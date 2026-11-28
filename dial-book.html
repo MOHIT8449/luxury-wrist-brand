@@ -33,6 +33,8 @@
     .db-num{color:var(--erp-muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
     .db-last{font-size:12px;color:var(--erp-muted);white-space:nowrap;text-align:right;min-width:92px}.db-last b{color:var(--erp-ink)}
     .db-call{background:#13824a;color:#fff;border:0;border-radius:6px;height:36px;padding:0 13px;font:inherit;font-weight:700;white-space:nowrap;cursor:pointer}
+    .db-ml{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
+    .db-wa.db-erpb{width:auto;padding:0 8px;white-space:nowrap;font-weight:700;color:#1b5e20;border-color:#a5d6a7;background:#f1f8e9}.db-em{color:#1565c0;margin-right:6px}.db-gh{margin:0 0 8px}
     .db-wa{background:#fff;border:1px solid var(--erp-line);border-radius:6px;height:36px;width:38px;font-size:15px;cursor:pointer;flex:none}
     .db-empty{padding:18px;text-align:center;color:var(--erp-muted)}
     .db-more{padding:8px;text-align:center}
@@ -91,7 +93,7 @@
     @media(max-width:640px){
       .db-num,.db-last,.db-hide{display:none}
       .db-row{padding:7px 10px;gap:8px}
-      .db-who small{white-space:normal;overflow:visible}.db-row{gap:6px}.db-wa{width:34px}.db-call{padding:0 10px}.db-call .t{display:none}
+      .db-who small{white-space:normal;overflow:visible}.db-row{gap:6px}.db-wa{width:34px}.db-wa.db-erpb{width:auto;padding:0 6px;font-size:13px}.db-call{padding:0 10px}.db-call .t{display:none}
       .db-log th,.db-log td{padding:6px 7px}
       .db-hb .t{display:none}.db-hb{min-width:40px;padding:0 10px}
     }
@@ -124,10 +126,10 @@
   </main>
   <script>
     const S=LWBSales,{client,el,esc,fmt}=S;
-    let me=null,B=null,SV={rows:[]},CO=[],coCo="",coPost="",COMPANIES=[],svGrp="",svCat="",tab="recent",err="",log=[],limit=150,dupOnly=false;
-    const TABS=[["recent","⭐ Recent"],["PARTY","🏪 Parties"],["TEAM","👥 Team"],["DRIVER","🚚 Drivers"],["SERVICE","🛠 Services"],["COMPANY","🏢 Company"],["log","🕘 Call log"]];
+    let GM={list:null,busy:false,err:""},me=null,B=null,SV={rows:[]},CO=[],coCo="",coPost="",COMPANIES=[],svGrp="",svCat="",tab="recent",err="",log=[],limit=150,dupOnly=false;
+    const TABS=[["recent","⭐ Recent"],["PARTY","🏪 Parties"],["TEAM","👥 Team"],["DRIVER","🚚 Drivers"],["SERVICE","🛠 Services"],["COMPANY","🏢 Company"],["GMAIL","📇 Gmail"],["log","🕘 Call log"]];
     // Company people (Mohit, 28 Nov 2026): brand company sales team. Post list = suggestions, any post can be typed.
-    const POSTS=["GSM","RSM","ASM","TSM","RTM","SO","SE","ISR","DSM","AE","KAM","JDP","MGR","SALES MANAGER","DISTRIBUTOR MANAGER","LOGISTICS","ACCOUNTS","CUSTOMER CARE"];
+    const POSTS=["GSM","RSM","ASM","TSM","RTM","SO","SE","ISR","DSM","AE","KAM","JDP","ZVP","MGR","SALES MANAGER","DISTRIBUTOR MANAGER","LOGISTICS","ACCOUNTS","CUSTOMER CARE"];
     const coShort=f=>/coca/i.test(f||"")?"CC":/rajni/i.test(f||"")?"RG":String(f||"").trim().toUpperCase();
     const coOf=x=>x.kind==="COMPANY"?CO.find(r=>String(r.id)===String(x.ref)):null;
     // Services (Mohit, 27 Nov 2026): Vendor (we buy from / pay), Service (agency), Complaint (when something breaks).
@@ -148,10 +150,10 @@
     function drawTabs(){
       const c=k=>contacts().filter(x=>kindTab(x.kind)===k).length;
       // Mohit 28 Nov: Recent + Call log (who called whom, when) only for Admin.
-      const T=TABS.filter(([k])=>(k!=="PARTY"||c("PARTY")||["admin","manager","accounts","sales"].includes(me.role))&&(isAdm()||(k!=="recent"&&k!=="log")));
+      const T=TABS.filter(([k])=>(k!=="PARTY"||c("PARTY")||["admin","manager","accounts","sales"].includes(me.role))&&(isAdm()||(k!=="recent"&&k!=="log"))&&(k!=="GMAIL"||(isAdm()&&B&&B.export)));
       if(!T.some(([k])=>k===tab))tab=T[0][0];
       el("tabs").innerHTML=T.map(([k,l])=>
-        '<button type="button" role="tab" class="db-tab'+(k===tab?" on":"")+'" data-tab="'+k+'">'+esc(l)+(k.length>4&&k!=="recent"?"<b>"+fmt(c(k))+"</b>":"")+"</button>").join("");
+        '<button type="button" role="tab" class="db-tab'+(k===tab?" on":"")+'" data-tab="'+k+'">'+esc(l)+(k==="GMAIL"?(GM.list?"<b>"+fmt(GM.list.length)+"</b>":""):k.length>4&&k!=="recent"?"<b>"+fmt(c(k))+"</b>":"")+"</button>").join("");
       el("t_book").hidden=tab==="log";el("t_log").hidden=tab!=="log";
       el("sm").hidden=!(tab==="PARTY"&&["admin","manager","accounts"].includes(me.role));
       el("svBar").hidden=tab!=="SERVICE"&&tab!=="COMPANY";if(tab==="SERVICE")drawSvBar();if(tab==="COMPANY")drawCoBar();
@@ -173,7 +175,7 @@
         (SV.can_edit?'<button type="button" class="sl-btn add" id="coAdd">+ Number</button>':"");
     }
     // Add / edit a company person (saved with the Services numbers, group COMPANY).
-    async function coEdit(r){
+    async function coEdit(r,gm){
       r=r||{firm:coCo||""};
       if(!COMPANIES.length){const c=await client.from("lwb_companies").select("name");COMPANIES=(c.data||[]).map(x=>String(x.name||"").toUpperCase()).filter(Boolean)}
       const b=sheet(r.id?"✏️ "+esc(r.name):"🏢 Company ka number",
@@ -181,7 +183,8 @@
         '<datalist id="coFs">'+[...new Set(COMPANIES.concat(CO.map(x=>x.firm)))].sort().map(c=>'<option value="'+esc(c)+'">').join("")+'</datalist>'+
         '<datalist id="coCs">'+[...new Set(POSTS.concat(CO.map(x=>x.category)))].map(c=>'<option value="'+esc(c)+'">').join("")+'</datalist>'+
         '<div class="db-g2"><label>Naam *<input id="coN" maxlength="80" value="'+esc(r.name||"")+'" placeholder="person" autocomplete="off"></label><label>Area<input id="coA" maxlength="60" value="'+esc(r.area||"")+'" placeholder="SURAT" autocomplete="off"></label></div>'+
-        '<label>Mobile *<input id="coM" type="tel" inputmode="tel" maxlength="16" placeholder="'+(r.id?"Saved "+esc(r.masked)+" (blank = same)":"10-digit mobile")+'" autocomplete="off" style="text-transform:none"></label>'+
+        '<div class="db-g2"><label>Mobile *<input id="coM" type="tel" inputmode="tel" maxlength="16" value="'+esc(r.mobile||"")+'" placeholder="'+(r.id?"Saved "+esc(r.masked)+" (blank = same)":"10-digit mobile")+'" autocomplete="off" style="text-transform:none"></label>'+
+        '<label>Email<input id="coE" type="email" inputmode="email" maxlength="120" value="'+esc(r.email||"")+'" placeholder="optional: name@gmail.com" autocomplete="off" style="text-transform:none"></label></div>'+
         '<label>Note<input id="coT" maxlength="200" value="'+esc(r.note||"")+'" placeholder="optional (jaise kis area / distributor ka hai)" autocomplete="off" style="text-transform:none"></label>'+
         '<p class="db-sm" id="coName"></p><div id="coMsg" class="db-sm" hidden></div>'+
         '<div class="db-sf">'+(r.id&&SV.can_remove?'<button type="button" class="sl-btn ghost" data-del style="color:#c62828">Remove</button>':'<button type="button" class="sl-btn ghost" data-x>Cancel</button>')+'<button type="button" class="sl-btn" data-save>Save</button></div>');
@@ -200,12 +203,45 @@
         if(q("#coC").value.trim().length<2){say("Post likhiye (jaise GSM, RTM)","bad");q("#coC").focus();return}
         if(!q("#coN").value.trim()){say("Naam likhiye","bad");q("#coN").focus();return}
         if((m||!r.id)&&!/^(?:\+?91|0)?[6-9]\d{9}$/.test(m)){say("10-digit mobile likhiye","bad");q("#coM").focus();return}
+        const em=q("#coE").value.trim();if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){say("Email sahi likhiye (jaise name@gmail.com)","bad");q("#coE").focus();return}
         const x=await client.rpc("lwb_dial_service_save",{p_id:r.id||null,p_grp:"COMPANY",p_category:q("#coC").value,p_name:q("#coN").value,p_firm:q("#coF").value,
-          p_area:q("#coA").value,p_mobile:m||null,p_note:q("#coT").value,p_source:"Dial Book"});
+          p_area:q("#coA").value,p_mobile:m||null,p_note:q("#coT").value,p_source:"Dial Book",p_email:em});
         if(x.error){say(String(x.error.message).replace(/^Company: /,""),"bad");return}
         if(!x.data.saved){say("Yeh number pehle se “"+(x.data.owner||"")+"” ke naam pe saved hai. Dobara save nahi kiya.","warn");return}
         b.remove();ERPShell.toast?.("Saved: "+x.data.masked,"success");load();
+        if(gm)adopt(gm);
       });
+    }
+    // ---- 📇 Gmail tab (Mohit, 28 Nov 2026): main Gmail contacts that are not in the ERP. ➕ ERP = Company number (company + post). ----
+    async function loadGmail(){
+      if(GM.busy)return;GM.busy=true;GM.err="";drawBook();
+      const x=await client.functions.invoke(GF,{body:{action:"gmail_list"}});GM.busy=false;
+      if(x.error){GM.err=await fnErr(x.error);GM.list=null}else{GM.list=x.data.list||[];GM.email=x.data.email}
+      drawTabs();drawBook();
+    }
+    function gRow(x,i){
+      const inErp=x.erp.filter(Boolean),all=inErp.length===x.phones.length,em=x.emails[0];
+      return '<div class="db-row" data-gi="'+i+'"><div class="db-av t">'+esc(ini(x.name))+'</div>'+
+        '<div class="db-who"><b>'+esc(x.name||"(bina naam)")+'</b><small>'+(inErp.length?'<span class="db-bd g" title="'+esc(inErp.join(", "))+'">✓ ERP: '+esc(inErp[0])+"</span>":"")+
+          (em?'<span class="db-em">'+esc(em)+"</span>":"")+'</small></div>'+
+        '<div class="db-num">'+x.phones.map(p=>esc(p.slice(0,5)+" "+p.slice(5))).join("<br>")+'</div>'+
+        (all?"":'<button type="button" class="db-wa db-erpb" data-gerp title="ERP me lo: company + post (GSM, ZVP, MGR ...)">➕<span class="t"> ERP</span></button>')+
+        (em?'<a class="db-wa db-ml" href="mailto:'+esc(em)+'" title="Mail: '+esc(em)+'">✉</a>':"")+
+        '<button type="button" class="db-wa" data-gwa title="WhatsApp">💬</button>'+
+        '<button type="button" class="db-call" data-gcall>📞<span class="t"> Call</span></button></div>';
+    }
+    function drawGmail(q,qd){
+      if(GM.busy||(!GM.list&&!GM.err)){el("list").innerHTML='<div class="db-empty">Gmail ke contacts aa rahe hain... (10-20 second)</div>';if(!GM.busy&&!GM.list)loadGmail();return}
+      if(GM.err){el("list").innerHTML='<div class="db-empty">'+esc(GM.err)+' <button type="button" class="sl-btn ghost" id="gmRe">Dobara</button></div>';return}
+      const L=GM.list.map((x,i)=>[x,i]).filter(([x])=>!q||String(x.name).toUpperCase().includes(q)||x.emails.some(e=>e.toUpperCase().includes(q))||(qd.length>=3&&x.phones.some(p=>p.includes(qd))));
+      el("list").innerHTML='<div class="db-sm db-gh">✉ <b>'+esc(GM.email||"Main Gmail")+"</b> ke "+fmt(GM.list.length)+" contact jo ERP me nahi hain. <b>➕ ERP</b> dabaiye: company + post (GSM, ZVP, MGR ...) chuniye, number ERP me aa jayega.</div>"+
+        (L.length?L.slice(0,limit).map(([x,i])=>gRow(x,i)).join("")+(L.length>limit?'<div class="db-more"><button type="button" class="sl-btn ghost" id="more">Aur dikhao ('+fmt(L.length-limit)+")</button></div>":""):'<div class="db-empty">Koi contact nahi mila.</div>');
+    }
+    async function adopt(gm){
+      const x=await client.functions.invoke(GF,{body:{action:"adopt",rn:gm.rn}});
+      GM.list=(GM.list||[]).filter(c=>c.rn!==gm.rn);if(tab==="GMAIL"){drawTabs();drawBook()}
+      if(x.error){ERPShell.toast?.("ERP me save ho gaya. Gmail update raat 2 baje hoga.","success");return}
+      ERPShell.toast?.(x.data.kept?(x.data.why==="other_numbers"?"ERP me save. Gmail me purana contact bhi rakha (usme dusre number bhi hain).":"ERP me save. Gmail update raat 2 baje hoga."):"ERP me save. Gmail me ab naya naam aa gaya.","success");
     }
     // Add / edit a service number. A number already in the ERP is not saved again (only a line says who has it).
     function svEdit(r){
@@ -215,7 +251,7 @@
         '<label>Category<input id="svC" list="svCats" maxlength="40" value="'+esc(r.category||"")+'" placeholder="like TYRE, ELECTRICIAN" autocomplete="off"></label><datalist id="svCats"></datalist>'+
         '<div class="db-g2"><label>Name<input id="svN" maxlength="80" value="'+esc(r.name||"")+'" placeholder="person" autocomplete="off"></label><label>Firm<input id="svF" maxlength="120" value="'+esc(r.firm||"")+'" placeholder="shop / agency" autocomplete="off"></label></div>'+
         '<div class="db-g2"><label>Mobile<input id="svM" type="tel" inputmode="tel" maxlength="16" placeholder="'+(r.id?"Saved "+esc(r.masked)+" (blank = same)":"10-digit mobile")+'" autocomplete="off" style="text-transform:none"></label><label>Area<input id="svA" maxlength="60" value="'+esc(r.area||"")+'" autocomplete="off"></label></div>'+
-        '<label>Note<input id="svT" maxlength="200" value="'+esc(r.note||"")+'" placeholder="optional" autocomplete="off" style="text-transform:none"></label>'+
+        '<div class="db-g2"><label>Email<input id="svE" type="email" inputmode="email" maxlength="120" value="'+esc(r.email||"")+'" placeholder="optional" autocomplete="off" style="text-transform:none"></label><label>Note<input id="svT" maxlength="200" value="'+esc(r.note||"")+'" placeholder="optional" autocomplete="off" style="text-transform:none"></label></div>'+
         '<p class="db-sm" id="svName"></p><div id="svMsg" class="db-sm" hidden></div>'+
         '<div class="db-sf">'+(r.id&&SV.can_remove?'<button type="button" class="sl-btn ghost" data-del style="color:#c62828">Remove</button>':'<button type="button" class="sl-btn ghost" data-x>Cancel</button>')+'<button type="button" class="sl-btn" data-save>Save</button></div>');
       const q=s=>b.querySelector(s),msg=q("#svMsg");
@@ -236,8 +272,9 @@
         if(q("#svC").value.trim().length<2){say("Category likhiye (jaise TYRE, ELECTRICIAN)","bad");q("#svC").focus();return}
         if(!q("#svN").value.trim()&&!q("#svF").value.trim()){say("Name ya Firm likhiye","bad");q("#svN").focus();return}
         if((m||!r.id)&&!/^(?:\+?91|0)?[6-9]\d{9}$/.test(m)){say("10-digit mobile likhiye","bad");q("#svM").focus();return}
+        const em=q("#svE").value.trim();if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){say("Email sahi likhiye (jaise name@gmail.com)","bad");q("#svE").focus();return}
         const x=await client.rpc("lwb_dial_service_save",{p_id:r.id||null,p_grp:grp,p_category:q("#svC").value,p_name:q("#svN").value,p_firm:q("#svF").value,
-          p_area:q("#svA").value,p_mobile:m||null,p_note:q("#svT").value,p_source:"Dial Book"});
+          p_area:q("#svA").value,p_mobile:m||null,p_note:q("#svT").value,p_source:"Dial Book",p_email:em});
         if(x.error){say(x.error.message,"bad");return}
         if(!x.data.saved){say("Yeh number pehle se “"+(x.data.owner||"")+"” ke naam pe saved hai. Dobara save nahi kiya.","warn");return}
         b.remove();ERPShell.toast?.("Saved: "+x.data.masked,"success");load();
@@ -294,6 +331,7 @@
         '<div class="db-who"><b>'+esc(x.name)+'</b><small>'+tag+(ex.length?'<span class="db-bd g" title="'+esc(ex.map(n=>(n.label||"Extra")+" "+n.masked).join(", "))+'">📞 '+(ex.length+1)+" no.</span>":"")+(dup?'<span class="db-bd r" title="Same number as: '+esc(x.dup_with.join(", "))+'">⚠ Same no.: '+esc(x.dup_with[0])+(x.dup_with.length>1?" +"+(x.dup_with.length-1):"")+"</span>":"")+esc(sub)+(x.last_result?' · <span class="db-res '+resCls(x.last_result)+'">'+esc(RES[x.last_result]||x.last_result)+"</span>":"")+'</small></div>'+
         '<div class="db-num">'+esc(x.masked||"")+'</div>'+(isAdm()?'<div class="db-last">'+last+'</div>':"")+
         (canNum(x)?'<button type="button" class="db-wa db-addn" data-addn title="Add another number (2nd / 3rd)">➕</button>':"")+
+        ((r=>r&&r.email?'<a class="db-wa db-ml" href="mailto:'+esc(r.email)+'" title="Mail: '+esc(r.email)+'">✉</a>':"")(coOf(x)||svOf(x)))+
         ((x.kind==="SERVICE"||x.kind==="COMPANY")&&SV.can_edit?'<button type="button" class="db-wa" data-sved title="Edit">✏️</button>':"")+
         (v&&canVeh()&&x.tag!=="Old driver"?'<button type="button" class="db-wa" data-loc="'+esc(x.vehicle_no)+'" title="WhatsApp godown location">📍</button>':'<button type="button" class="db-wa" data-wa title="WhatsApp">💬</button>')+
         '<button type="button" class="db-call" data-call>📞<span class="t"> Call</span></button></div>';
@@ -301,6 +339,7 @@
     function drawBook(){
       if(err){el("list").innerHTML='<div class="db-empty">'+esc(err)+"</div>";return}
       const q=el("q").value.trim().toUpperCase(),qd=q.replace(/\D/g,""),qk=LWBVeh.key(q),sm=el("sm").value;
+      if(tab==="GMAIL"){el("dupF").hidden=true;drawGmail(q,qd);return}
       let L;
       if(tab==="recent"){
         const by=new Map(contacts().map(x=>[x.kind+"|"+x.ref,x]));
@@ -543,6 +582,16 @@
         if(e.target.id==="svAdd"){svEdit();return}
         if(e.target.id==="coAdd"){coEdit();return}
         const cb=e.target.closest("#svBar [data-c]");if(cb){coCo=cb.dataset.c;coPost="";drawCoBar();drawBook();return}
+        if(e.target.id==="gmRe"){GM.err="";loadGmail();return}
+        const gr=e.target.closest("[data-gi]");
+        if(gr){const x=(GM.list||[])[Number(gr.dataset.gi)];if(!x)return;const p=x.phones.find((n,i)=>!x.erp[i])||x.phones[0];
+          if(e.target.closest("[data-gcall]")){location.href="tel:+91"+p;return}
+          if(e.target.closest("[data-gwa]")){window.open("https://wa.me/91"+p,"_blank");return}
+          if(e.target.closest("[data-gerp]")){ // Gmail name like "DHARMESH CC ZVP": company + post filled in, name = the rest
+            const W=String(x.name||"").toUpperCase().split(/\s+/).filter(Boolean),CO2={CC:"COCA-COLA",RG:"RAJNIGANDHA"};
+            const post=W.find(w=>POSTS.includes(w))||"",co=W.map(w=>CO2[w]).find(Boolean)||"",nm=W.filter(w=>w!==post&&!CO2[w]).join(" ");
+            coEdit({firm:co,category:post,name:nm||x.name,mobile:p,email:x.emails[0]||""},x);return}
+          return}
         const r=e.target.closest(".db-row");if(!r)return;
         const x=contacts().find(c=>c.kind===r.dataset.k&&c.ref===r.dataset.r);if(!x)return;
         const pt=e.target.closest("[data-pt]");
