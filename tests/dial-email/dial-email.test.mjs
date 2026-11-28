@@ -59,6 +59,7 @@ const co=await file('lwb_dial_company_setup.sql');await db.exec(co);await db.exe
 
 async function as(who){await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[who]||''])}
 const em=await file('lwb_dial_email_setup.sql');await db.exec(em);await db.exec(em); // safe to run again
+const cn=await file('lwb_dial_company_numbers_setup.sql');await db.exec(cn);await db.exec(cn);
 async function call(q,args=[]){await db.exec('SET ROLE authenticated');try{return (await db.query(q,args)).rows}finally{await db.exec('RESET ROLE')}}
 const save=o=>call('select lwb_dial_service_save(p_id=>$1,p_grp=>$2,p_category=>$3,p_name=>$4,p_firm=>$5,p_area=>$6,p_mobile=>$7,p_note=>null'+(o.email===undefined?'':',p_email=>$8')+') j',
   [o.id||null,o.grp,o.cat,o.name||null,o.firm||null,o.area||null,o.mob||null].concat(o.email===undefined?[]:[o.email])).then(r=>r[0].j);
@@ -92,4 +93,26 @@ test('Gmail sync list carries the email; no email = same hash as before', async(
   assert.equal(m.email,'mehul@rg.in');assert.equal(o.email,null);
   const h=(await db.query("select md5(concat_ws('|',$1::text,$2::text,$3::jsonb::text)) h",[o.name,o.sub,JSON.stringify(o.numbers)])).rows[0].h;
   assert.equal(o.hash,h);
+});
+
+test('Same company person twice: running the file merges into one contact with a Secondary number', async()=>{
+  await as('admin');
+  const a=await save({grp:'COMPANY',cat:'GSM',name:'Prashant Vithalani',firm:'Coca-Cola',mob:'9811133301'});
+  const b=await save({grp:'COMPANY',cat:'GSM',name:'PRASHANT VITHALANI',firm:'COCA-COLA',mob:'9911133302',email:'pv@cc.in'});
+  assert.equal(a.saved&&b.saved,true);
+  await db.exec(cn);
+  const L=await list();assert.equal(L.filter(x=>x.name==='PRASHANT VITHALANI').length,1);
+  const k=L.find(x=>x.id===a.id);assert.equal(k.email,'pv@cc.in');
+  const bk=(await call('select lwb_dial_book() j'))[0].j;const c=bk.contacts.find(x=>x.kind==='COMPANY'&&x.ref===String(a.id));
+  assert.equal(c.extras.length,1);assert.equal(c.extras[0].label,'Secondary');
+  // Call the Secondary number
+  const r=(await call('select lwb_dial_call($1,$2,$3,$4) j',['COMPANY',String(a.id),'Dial Book',c.extras[0].id]))[0].j;assert.equal(r.mobile,'9911133302');
+  // Add a 3rd number by hand; a number already in the ERP is refused quietly
+  const n=(await call('select lwb_dial_number_add($1,$2,$3,$4) j',['COMPANY',String(a.id),'9811133303','Office']))[0].j;assert.equal(n.saved,true);
+  const d=(await call('select lwb_dial_number_add($1,$2,$3,$4) j',['COMPANY',String(a.id),'9811133301','X']))[0].j;assert.equal(d.saved,false);
+  const s=(await save({grp:'COMPANY',cat:'MGR',name:'Other',firm:'CC',mob:'9911133302'}));assert.equal(s.saved,false);
+  // Gmail gets one contact with all numbers
+  const G=(await db.query('select lwb_gsync_contacts() j')).rows[0].j.find(x=>x.key==='COMPANY|'+a.id);
+  assert.deepEqual(G.numbers.map(x=>x.mobile).sort(),['9811133301','9811133303','9911133302']);
+  await as('sales');await assert.rejects(call('select lwb_dial_number_add($1,$2,$3,$4) j',['COMPANY',String(a.id),'9811133304',null]),/Only/);
 });
