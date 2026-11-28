@@ -63,7 +63,7 @@
     .db-lbls{display:flex;flex-wrap:wrap;gap:6px}.db-lbls button{border:1px solid var(--erp-line);background:#fff;border-radius:15px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
     .db-lbls button.on{background:var(--erp-red);border-color:var(--erp-red);color:#fff}
     .db-sm{font-size:12.5px;color:var(--erp-muted);margin:0}.db-sm.bad{color:#c62828;font-weight:600}.db-sm.warn{background:#fdf3e1;color:#8a5200;padding:7px 9px;border-radius:6px;font-weight:600}
-    .db-sf{display:flex;gap:6px;position:sticky;bottom:-10px;background:#fff;padding:8px 0 10px;margin-bottom:-10px;z-index:1}.db-sf .sl-btn{flex:1;height:40px}
+    .db-sf{display:flex;flex-wrap:wrap;gap:6px;position:sticky;bottom:-10px;background:#fff;padding:8px 0 10px;margin-bottom:-10px;z-index:1}.db-sf .sl-btn{flex:1;height:40px}
     .db-bd.s{background:#eef2ff;color:#3730a3}.db-bd.s.c{background:#fdecef;color:#b42318}.db-bd.s.v{background:#e8f6ee;color:#0d6b36}
     .db-sv{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.db-sv[hidden]{display:none}
     .db-sv button.db-svf{border:1px solid var(--erp-line);background:#fff;color:var(--erp-ink);border-radius:15px;padding:5px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
@@ -432,7 +432,7 @@
         '<div class="st no">'+fmt(G.length)+" number 2+ naam se save hain · "+fmt(fixed)+" ka ERP naam rahega · "+fmt(pick)+" me aap naam chuniye</div>"+
         '<p class="db-sm">Abhi kuch nahi badla. Pehle <b>Backup</b> download kariye. "Haan, saaf karo" dabane par hi baaki copies hategi. Jis contact me doosra number bhi hai, woh contact rahega, sirf yeh duplicate number hatega.</p>'+
         '<div class="db-dlist">'+G.map(row).join("")+"</div>"+
-        '<div id="ddMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-bk>⬇ Backup</button><button type="button" class="sl-btn" data-go>🧹 Haan, saaf karo</button></div>';
+        '<div class="db-sf"><div id="ddMsg" class="db-sm" hidden style="flex:1 1 100%"></div><button type="button" class="sl-btn ghost" data-bk>⬇ Backup</button><button type="button" class="sl-btn" data-go>🧹 Haan, saaf karo</button></div>';
       const b=sheet("🧹 Duplicate contacts",'<div class="db-gm" data-nocaps style="display:flex;flex-direction:column;gap:10px">'+body+"</div>");
       const say=(t,c)=>{const m=b.querySelector("#ddMsg");if(!m)return;m.hidden=false;m.className="db-sm "+(c||"");m.textContent=t};
       b.addEventListener("change",e=>{const r=e.target.closest("input[type=radio]");if(!r)return;const m=r.name.slice(2);picks[m]=Number(r.value);
@@ -460,7 +460,7 @@
         '<p class="db-sm">Doosre Gmail me se kuch nahi hatega. Naye contacts main Gmail me label <b>Doosre Gmail se</b> me aayenge. Pehle duplicate saaf kar lijiye, phir yeh. Aakhir me phone ki Settings › Accounts › doosre Gmail › Contacts sync <b>off</b> kar dijiye: phone me sirf ek Gmail ke contacts dikhenge.</p>'+
         (d.sample&&d.sample.length?'<div class="db-dlist">'+d.sample.map(x=>'<div class="db-dgi on fx"><span><b>'+esc(x.name)+"</b><small>"+esc(accN(x.acc))+(x.nums?" · "+esc(x.nums):"")+'</small></span><em>📥 Aayega</em></div>').join("")+
           (d.copy>d.sample.length?'<p class="db-sm">… aur '+fmt(d.copy-d.sample.length)+"</p>":"")+"</div>":"")+
-        '<div id="ddMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-bk>⬇ Backup</button><button type="button" class="sl-btn" data-go'+(d.copy?"":" disabled")+'>📥 Haan, le aao</button></div>';
+        '<div class="db-sf"><div id="ddMsg" class="db-sm" hidden style="flex:1 1 100%"></div><button type="button" class="sl-btn ghost" data-bk>⬇ Backup</button><button type="button" class="sl-btn" data-go'+(d.copy?"":" disabled")+'>📥 Haan, le aao</button></div>';
       const b=sheet("📥 Sab ek Gmail me",'<div class="db-gm" data-nocaps style="display:flex;flex-direction:column;gap:10px">'+body+"</div>");
       const say=(t,c)=>{const m=b.querySelector("#ddMsg");m.hidden=false;m.className="db-sm "+(c||"");m.textContent=t};
       b.addEventListener("click",async e=>{
