@@ -18,13 +18,11 @@
   const cnt=(N,k)=>{const v=N&&N[k];return v==null||v===""?0:Number(v)||0};
 
   function html(S){
-    const N=S.notes||{},L=S.last&&S.last.notes||null,P=S.parts||[];
-    // the taker's own count (one taker only): printed next to the giver's count, a different note is marked
-    const R=P.length===1&&P[0].recv_notes||null,rn=k=>Math.floor(cnt(R,k)),tk=R?esc(String(P[0].to_name||"").split(/\s+/)[0]):"";
-    const rows=NOTES.map(k=>{const n=Math.floor(cnt(N,k)),l=L?Math.floor(cnt(L,k)):null,d=l==null?null:n-l;
-      return '<tr><td><b>₹'+k+'</b></td><td class="n mut">'+(l==null?"—":l)+'</td><td class="n"><b>'+(n||"—")+'</b></td>'+(R?'<td class="n'+(rn(k)!==n?' bad':'')+'"><b>'+(rn(k)||"—")+'</b></td>':'')+
-        '<td class="n">'+(d==null||!d?'<span class="mut">'+(d==null?"":"0")+'</span>':(d>0?"+":"−")+Math.abs(d))+'</td><td class="n"><b>'+(n?rs(n*Number(k)):"—")+'</b></td></tr>'}).join("");
-    const coins=r2(cnt(N,"coins")),lc=L?r2(cnt(L,"coins")):null;
+    // Mohit 28 Nov 2026: only the notes of this handover: note × pcs = amount, total below (no last closing, no change)
+    const N=S.notes||{},P=S.parts||[];
+    const rows=NOTES.map(k=>{const n=Math.floor(cnt(N,k));
+      return '<tr><td><b>₹'+k+'</b></td><td class="n mut">×</td><td class="n"><b>'+(n||"—")+'</b></td><td class="n mut">=</td><td class="n"><b>'+(n?rs(n*Number(k)):"—")+'</b></td></tr>'}).join("");
+    const coins=r2(cnt(N,"coins"));
     const total=NOTES.reduce((a,k)=>a+Math.floor(cnt(N,k))*Number(k),0)+coins;
     const pcs=NOTES.reduce((a,k)=>a+Math.floor(cnt(N,k)),0);
     const ex=S.extra||[],D=S.diff,em=r2(ex.filter(x=>x.kind==="OFFICE").reduce((a,x)=>a+Number(x.amount),0)),oth=ex.filter(x=>x.kind!=="OFFICE");
@@ -39,7 +37,7 @@
       '.meta{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;margin:7px 0;padding:6px 8px;border:1px solid #cfd6de;border-radius:5px}'+
       '.meta div{display:flex;gap:5px}.meta span{color:#555;min-width:58px}'+
       'table{width:100%;border-collapse:collapse;margin-top:4px}th,td{border:1px solid #cfd6de;padding:3px 6px}th{background:#eef2f5;font-size:10px;text-align:left}'+
-      'td.bad{background:#fdecee;color:#c8102e}.n{text-align:right}.mut{color:#777}tfoot td{font-weight:800;background:#f6f8fa}.big{font-size:14px}'+
+      '.qt td:nth-child(2),.qt td:nth-child(4),.qt th:nth-child(2),.qt th:nth-child(4){width:18px;text-align:center;padding:3px 2px}.n{text-align:right}.mut{color:#777}tfoot td{font-weight:800;background:#f6f8fa}.big{font-size:14px}'+
       '.sum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:7px 0}.sum div{border:1px solid #cfd6de;border-radius:5px;padding:4px 7px}.sum span{display:block;color:#555;font-size:10px}.sum b{font-size:13px}'+
       '.sum .ok{border-color:#13824a;background:#eaf7ef}.sum .bad{border-color:#c8102e;background:#fdecee}.sum .bad b{color:#c8102e}'+
       '.em{display:flex;justify-content:space-between;align-items:center;margin:5px 0;padding:5px 8px;border:1.5px solid #1d5fbf;border-radius:5px;background:#eaf1fc;font-size:12px}.em>b{font-size:14px;color:#1d5fbf}'+
@@ -58,9 +56,9 @@
       '<div><span>Bag / seal</span><b>'+(S.bag_no?esc(S.bag_no):"________")+'</b></div>'+
       '<div style="grid-column:1/-1"><span>Given to</span><b>'+P.map(p=>(String(p.to_role||"").toLowerCase()==="admin"?"🔒 Tijori · ":"")+esc(p.to_name)+(P.length>1?" ("+rs(p.amount)+")":"")).join(" + ")+'</b></div></div>'+
       '<div class="h3">Notes count</div>'+
-      '<table><thead><tr><th>Note</th><th class="n">Last closing<br><span style="font-weight:400">'+(S.last?dmy(S.last.day).slice(0,5)+" "+hm(S.last.at):"—")+'</span></th><th class="n">Now (pcs)</th>'+(R?'<th class="n">'+tk+' counted</th>':'')+'<th class="n">Change</th><th class="n">Amount</th></tr></thead><tbody>'+rows+
-      '<tr><td><b>Coins</b></td><td class="n mut">'+(lc==null?"—":rs(lc))+'</td><td class="n">—</td>'+(R?'<td class="n'+(r2(cnt(R,"coins"))!==coins?' bad':'')+'">'+(cnt(R,"coins")?rs(cnt(R,"coins")):"—")+'</td>':'')+'<td></td><td class="n"><b>'+(coins?rs(coins):"—")+'</b></td></tr></tbody>'+
-      '<tfoot><tr><td>Total</td><td class="n">'+(S.last?rs(S.last.counted):"—")+'</td><td class="n">'+pcs+' pcs</td>'+(R?'<td class="n">'+NOTES.reduce((a,k)=>a+rn(k),0)+' pcs</td>':'')+'<td></td><td class="n big">'+rs(total)+'</td></tr></tfoot></table>'+
+      '<table class="qt"><thead><tr><th>Note</th><th></th><th class="n">Qty (pcs)</th><th></th><th class="n">Amount</th></tr></thead><tbody>'+rows+
+      '<tr><td><b>Coins</b></td><td></td><td class="n">—</td><td class="n mut">=</td><td class="n"><b>'+(coins?rs(coins):"—")+'</b></td></tr></tbody>'+
+      '<tfoot><tr><td>Total</td><td></td><td class="n">'+pcs+' pcs</td><td></td><td class="n big">'+rs(total)+'</td></tr></tfoot></table>'+
       '<div class="sum"><div><span>Cash should be (book)</span><b>'+rs(S.book)+'</b></div><div><span>Handed in the bag'+(em?' + emergency':'')+'</span><b>'+rs(S.total!=null?S.total:total)+'</b>'+(em?'<span>+ '+rs(em)+' = '+rs(r2((S.total!=null?S.total:total)+em))+'</span>':'')+'</div>'+
       (D?'<div class="bad"><span>Difference</span><b>'+(D.kind==="SHORT"?"Short ":"Extra ")+rs(D.amount)+'</b></div>':'<div class="ok"><span>Difference</span><b>✓ None</b></div>')+'</div>'+
       (em?'<div class="em"><span>🛟 <b>Emergency fund kept at godown</b> (not in the bag)</span><b>'+rs(em)+'</b></div>':"")+

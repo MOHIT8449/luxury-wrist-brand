@@ -962,7 +962,7 @@
       const k="lwbCashLater:"+mine.id;let t=0;try{t=Number(sessionStorage.getItem(k))||0}catch(e){}
       if(Date.now()-t<600000)return;
       // Mohit 28 Nov 2026: the person who takes the cash counts the notes himself (giver's count next to each note) and signs.
-      try{if(!window.LWBSlip||!window.LWBSlip.receive)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="handover-slip.js?v=20261128r";s.onload=ok;s.onerror=bad;document.head.appendChild(s)})}catch(e){}
+      try{if(!window.LWBSlip||!window.LWBSlip.receive)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="handover-slip.js?v=20261128s";s.onload=ok;s.onerror=bad;document.head.appendChild(s)})}catch(e){}
       if(window.LWBSlip&&window.LWBSlip.receive){
         const got=await window.LWBSlip.receive({db:c,part:mine,pending:P,me:S.me,onLater:()=>{try{sessionStorage.setItem(k,String(Date.now()))}catch(e){}}});
         if(!got)return;
