@@ -167,3 +167,13 @@ test('Admin sees the full number; every other login half hidden', async()=>{
   await as('admin');await call("select lwb_dial_call('PARTY',$1,'Dial Book')",[p.ref]);
   const lg=(await call('select lwb_dial_log(null,null) j'))[0].j;assert.ok(lg.some(x=>x.masked==='90000 11055'));
 });
+
+test('Party / login / extra number change marks Gmail quick sync due', async()=>{
+  const q=await file('lwb_gsync_quick_triggers_setup.sql');await db.exec(q);await db.exec(q);
+  await db.query("update lwb_gsync_config set refresh_token='x' where id=1");
+  const due=async(sql,a)=>{await db.query('update lwb_gsync_config set dirty_at=null where id=1');await db.query(sql,a);return (await db.query('select dirty_at from lwb_gsync_config where id=1')).rows[0].dirty_at!==null};
+  assert.equal(await due("update lwb_customer_master set mobile='9000011066' where customer_name='FM DISTRIBUTOR'"),true);
+  assert.equal(await due("update lwb_customer_master set customer_name=customer_name where false"),true); // statement trigger
+  assert.equal(await due("update user_profiles set full_name=full_name where id=$1",[ids.admin]),true);
+  assert.equal(await due("delete from lwb_contact_numbers where false"),true);
+});

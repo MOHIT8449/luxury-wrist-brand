@@ -409,7 +409,8 @@
         if(!L.length&&!q)L=contacts().filter(x=>x.kind==="VEHICLE").slice(0,10);
       }else L=contacts().filter(x=>kindTab(x.kind)===tab);
       if(q){const src=tab==="recent"?contacts():L;
-        L=src.filter(x=>[x.name,x.sub,x.tag].some(v=>String(v||"").toUpperCase().includes(q))||(qd.length>=3&&[x.last4].concat((x.extras||[]).map(n=>n.last4)).some(l=>String(l||"").includes(qd.slice(-4)))&&(!isAdm()||qd.length<5||[x.masked].concat((x.extras||[]).map(n=>n.masked)).some(m=>String(m||"").replace(/\D/g,"").includes(qd))))||(qk.length>=4&&LWBVeh.key(x.vehicle_no||"").includes(qk)))}
+        const qw=q.replace(/[()·,.\-]/g," ").split(/\s+/).filter(Boolean);
+        L=src.filter(x=>(qw.length&&(h=>qw.every(w=>h.includes(w)))([x.name,x.sub,x.tag,x.save_as].map(v=>String(v||"")).join(" ").toUpperCase().replace(/[()·,.\-]/g," ")))||(qd.length>=3&&[x.last4].concat((x.extras||[]).map(n=>n.last4)).some(l=>String(l||"").includes(qd.slice(-4)))&&(!isAdm()||qd.length<5||[x.masked].concat((x.extras||[]).map(n=>n.masked)).some(m=>String(m||"").replace(/\D/g,"").includes(qd))))||(qk.length>=4&&LWBVeh.key(x.vehicle_no||"").includes(qk)))}
       if(sm&&tab==="PARTY")L=L.filter(x=>String(x.sub||"").includes("Salesman: "+sm));
       const dn=contacts().filter(x=>kindTab(x.kind)===tab&&x.dup_with&&x.dup_with.length).length;
       el("dupF").hidden=!(dn&&["admin","manager","accounts"].includes(me.role)&&tab!=="recent");el("dupF").classList.toggle("on",dupOnly);
