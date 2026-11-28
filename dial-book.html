@@ -204,12 +204,21 @@
         if(!q("#coN").value.trim()){say("Naam likhiye","bad");q("#coN").focus();return}
         if((m||!r.id)&&!/^(?:\+?91|0)?[6-9]\d{9}$/.test(m)){say("10-digit mobile likhiye","bad");q("#coM").focus();return}
         const em=q("#coE").value.trim();if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){say("Email sahi likhiye (jaise name@gmail.com)","bad");q("#coE").focus();return}
+        // Same person (name + company) already saved: this number becomes his Secondary number, not a 2nd contact.
+        const nk=v=>String(v||"").trim().toUpperCase().replace(/\s+/g," "),same=!r.id&&CO.find(c=>nk(c.name)===nk(q("#coN").value)&&nk(c.firm)===nk(q("#coF").value));
+        if(same&&await confirm(same.name+" ("+same.firm+") pehle se saved hai: "+same.masked+".\n\nYeh number unka Secondary number bana dun? (ek hi contact me dono number)")){
+          const a=await client.rpc("lwb_dial_number_add",{p_kind:"COMPANY",p_ref:String(same.id),p_mobile:m,p_label:"Secondary"});
+          if(a.error){say(a.error.message,"bad");return}
+          if(!a.data.saved){say(a.data.same?"Yeh number pehle se isi ka hai.":"Yeh number pehle se “"+(a.data.owner||"")+"” ke naam pe saved hai. Dobara save nahi kiya.","warn");return}
+          b.remove();ERPShell.toast?.("Secondary number saved: "+a.data.masked,"success");await load();if(gm)adopt(gm);return}
         const x=await client.rpc("lwb_dial_service_save",{p_id:r.id||null,p_grp:"COMPANY",p_category:q("#coC").value,p_name:q("#coN").value,p_firm:q("#coF").value,
           p_area:q("#coA").value,p_mobile:m||null,p_note:q("#coT").value,p_source:"Dial Book",p_email:em});
         if(x.error){say(String(x.error.message).replace(/^Company: /,""),"bad");return}
         if(!x.data.saved){say("Yeh number pehle se “"+(x.data.owner||"")+"” ke naam pe saved hai. Dobara save nahi kiya.","warn");return}
-        b.remove();ERPShell.toast?.("Saved: "+x.data.masked,"success");load();
-        if(gm)adopt(gm);
+        b.remove();ERPShell.toast?.("Saved: "+x.data.masked,"success");
+        if(gm&&!r.id)for(const p of gm.phones.filter((p,i)=>p!==m.slice(-10)&&!gm.erp[i]).slice(0,3)) // Gmail contact with 2+ numbers: the rest as Secondary
+          await client.rpc("lwb_dial_number_add",{p_kind:"COMPANY",p_ref:String(x.data.id),p_mobile:p,p_label:"Secondary"});
+        load();if(gm)adopt(gm);
       });
     }
     // ---- 📇 Gmail tab (Mohit, 28 Nov 2026): main Gmail contacts that are not in the ERP. ➕ ERP = Company number (company + post). ----
@@ -281,7 +290,7 @@
       });
     }
     // ➕ extra number (Mohit, 27 Nov 2026): Admin / Sales Head / Accounts any party / team; Salesman own parties.
-    const canNum=x=>B&&B.add_num&&(x.kind==="PARTY"||(["TEAM","STAFF"].includes(x.kind)&&me.role!=="sales"));
+    const canNum=x=>B&&((B.add_num&&(x.kind==="PARTY"||(["TEAM","STAFF"].includes(x.kind)&&me.role!=="sales")))||(["COMPANY","SERVICE"].includes(x.kind)&&SV.can_edit));
     function sheet(title,body){
       const back=document.createElement("div");back.className="db-back";
       back.innerHTML='<div class="db-sheet" role="dialog" aria-modal="true"><div class="db-sh"><b>'+title+'</b><button type="button" class="db-x" data-x aria-label="Close">✕</button></div><div class="db-sb">'+body+"</div></div>";
@@ -302,10 +311,10 @@
       });
     }
     function addNumber(x){
-      const LB=["Owner","Shop","Office","Home","Munim","Other"];let lbl="";
+      const co=["COMPANY","SERVICE"].includes(x.kind),LB=co?["Secondary","Office","Personal","Other"]:["Owner","Shop","Office","Home","Munim","Other"];let lbl=co?"Secondary":"";
       const b=sheet("➕ Extra number · "+esc(x.name),'<p class="db-sm">Abhi: <b>Primary '+esc(x.masked)+"</b>"+(x.extras||[]).map(n=>" · "+esc(n.label||"Extra")+" "+esc(n.masked)).join("")+"</p>"+
         '<input id="anMob" type="tel" inputmode="tel" maxlength="16" placeholder="10-digit mobile" autocomplete="off">'+
-        '<div class="db-lbls">'+LB.map(l=>'<button type="button" data-l="'+l+'">'+l+"</button>").join("")+"</div>"+
+        '<div class="db-lbls">'+LB.map(l=>'<button type="button" data-l="'+l+'"'+(l===lbl?' class="on"':"")+'>'+l+"</button>").join("")+"</div>"+
         '<div id="anMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-x>Cancel</button><button type="button" class="sl-btn" data-save>Save number</button></div>');
       const mob=b.querySelector("#anMob"),msg=b.querySelector("#anMsg");setTimeout(()=>mob.focus(),50);
       const say=(t,c)=>{msg.hidden=false;msg.className="db-sm "+(c||"");msg.textContent=t};
