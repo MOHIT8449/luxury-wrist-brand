@@ -93,7 +93,7 @@
     @media(max-width:640px){
       .db-num,.db-last,.db-hide{display:none}
       .db-row{padding:7px 10px;gap:8px}
-      .db-who small{white-space:normal;overflow:visible}.db-row{gap:6px}.db-wa{width:34px}.db-wa.db-erpb{width:auto;padding:0 6px;font-size:13px}.db-call{padding:0 10px}.db-call .t{display:none}
+      .db-who small{white-space:normal;overflow:visible}.db-row{gap:6px}.db-wa{width:30px;font-size:14px}.db-row{gap:4px}.db-wa.db-erpb{width:auto;padding:0 6px;font-size:13px}.db-call{padding:0 10px}.db-call .t{display:none}
       .db-log th,.db-log td{padding:6px 7px}
       .db-hb .t{display:none}.db-hb{min-width:40px;padding:0 10px}
     }
@@ -236,7 +236,7 @@
         '<div class="db-num">'+x.phones.map(p=>esc(p.slice(0,5)+" "+p.slice(5))).join("<br>")+'</div>'+
         (all?"":'<button type="button" class="db-wa db-erpb" data-gerp title="ERP me lo: company + post (GSM, ZVP, MGR ...)">➕<span class="t"> ERP</span></button>')+
         (em?'<a class="db-wa db-ml" href="mailto:'+esc(em)+'" title="Mail: '+esc(em)+'">✉</a>':"")+
-        '<button type="button" class="db-wa" data-gwa title="WhatsApp">💬</button>'+
+        '<button type="button" class="db-wa" data-gwa title="WhatsApp">💬</button><button type="button" class="db-wa" data-gcp title="Number copy karo">📋</button>'+
         '<button type="button" class="db-call" data-gcall>📞<span class="t"> Call</span></button></div>';
     }
     function drawGmail(q,qd){
@@ -388,7 +388,14 @@
         ((r=>r&&r.email?'<a class="db-wa db-ml" href="mailto:'+esc(r.email)+'" title="Mail: '+esc(r.email)+'">✉</a>':"")(coOf(x)||svOf(x)))+
         ((x.kind==="SERVICE"||x.kind==="COMPANY")&&SV.can_edit?'<button type="button" class="db-wa" data-sved title="Edit">✏️</button>':"")+
         (v&&canVeh()&&x.tag!=="Old driver"?'<button type="button" class="db-wa" data-loc="'+esc(x.vehicle_no)+'" title="WhatsApp godown location">📍</button>':'<button type="button" class="db-wa" data-wa title="WhatsApp">💬</button>')+
+        '<button type="button" class="db-wa" data-cp title="Number copy karo">📋</button>'+
         '<button type="button" class="db-call" data-call>📞<span class="t"> Call</span></button></div>';
+    }
+    // 📋 Copy (Mohit, 28 Nov 2026): full number to the clipboard (logged like WhatsApp, source "Dial Book Copy").
+    async function copyNum(n){
+      try{await navigator.clipboard.writeText(n);ERPShell.toast?.("Number copy ho gaya: "+n,"success")}
+      catch(_){const t=document.createElement("textarea");t.value=n;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}t.remove();
+        ERPShell.toast?.(ok?"Number copy ho gaya: "+n:"Number: "+n,ok?"success":"info")}
     }
     function drawBook(){
       if(err){el("list").innerHTML='<div class="db-empty">'+esc(err)+"</div>";return}
@@ -641,6 +648,7 @@
         if(gr){const x=(GM.list||[])[Number(gr.dataset.gi)];if(!x)return;const p=x.phones.find((n,i)=>!x.erp[i])||x.phones[0];
           if(e.target.closest("[data-gcall]")){location.href="tel:+91"+p;return}
           if(e.target.closest("[data-gwa]")){window.open("https://wa.me/91"+p,"_blank");return}
+          if(e.target.closest("[data-gcp]")){copyNum(p);return}
           if(e.target.closest("[data-gerp]")){ // Gmail name like "DHARMESH CC ZVP": company + post filled in, name = the rest
             const W=String(x.name||"").toUpperCase().split(/\s+/).filter(Boolean),CO2={CC:"COCA-COLA",RG:"RAJNIGANDHA"};
             const post=W.find(w=>POSTS.includes(w))||"",co=W.map(w=>CO2[w]).find(Boolean)||"",nm=W.filter(w=>w!==post&&!CO2[w]).join(" ");
@@ -657,6 +665,8 @@
         if(e.target.closest("[data-addn]")){addNumber(x);return}
         if(e.target.closest("[data-pmob]")){partyMobile(x);return}
         if(e.target.closest("[data-vfix]")){driverFix(x);return}
+        if(e.target.closest("[data-cp]")){const c=await client.rpc("lwb_dial_call",{p_kind:x.kind,p_ref:x.ref,p_source:"Dial Book Copy"});
+          if(c.error){ERPShell.toast?.(c.error.message,"error");return}copyNum(c.data.mobile);return}
         if(e.target.closest("[data-sved]")){if(x.kind==="COMPANY")coEdit(coOf(x));else svEdit(svOf(x));return}
         if(e.target.closest("[data-call]")){if((x.extras||[]).length){pickNumber(x);return}await LWBDial.call({client,kind:x.kind,ref:x.ref,source:"Dial Book",name:x.name});return}
         const l=e.target.closest("[data-loc]");if(l){if(await LWBDial.sendLoc({client,vehicle:l.dataset.loc}))load();return}
