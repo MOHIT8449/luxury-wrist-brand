@@ -426,7 +426,7 @@
       const accN=i=>(d.accounts||[])[i]||"Gmail";
       const row=x=>'<div class="db-dg"><div class="db-dgh"><b>'+esc(x.masked)+"</b>"+(x.fixed?'<span class="db-erp">ERP naam rahega</span>':'<span class="db-dgc">'+x.items.length+" naam: ek chuniye</span>")+"</div>"+
         x.items.map(it=>{const on=it.i===x.keep;return '<label class="db-dgi'+(on?" on":"")+(x.fixed?" fx":"")+'"><input type="radio" name="dg'+esc(x.m)+'" value="'+it.i+'"'+(on?" checked":"")+(x.fixed?" disabled":"")+">"+
-          '<span><b>'+esc(it.name)+"</b>"+(it.erp?' <span class="db-erp">LWB ERP</span>':"")+"<small>"+esc(accN(it.acc))+(it.more?" · aur number bhi hai: woh rahega":"")+"</small></span>"+
+          '<span><b>'+esc(it.name)+"</b>"+"<small>"+esc(accN(it.acc))+(it.more?" · aur number bhi hai: woh rahega":"")+"</small></span>"+
           '<em>'+(on?"✓ Rahega":"Hatega")+"</em></label>"}).join("")+"</div>";
       const body=!G.length?'<div class="st ok">✓ Koi duplicate nahi. '+fmt(d.contacts)+" contacts check kiye ("+esc((d.accounts||[]).join(", "))+").</div>":
         '<div class="st no">'+fmt(G.length)+" number 2+ naam se save hain · "+fmt(fixed)+" ka ERP naam rahega · "+fmt(pick)+" me aap naam chuniye</div>"+
