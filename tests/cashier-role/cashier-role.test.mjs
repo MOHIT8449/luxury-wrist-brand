@@ -489,3 +489,20 @@ test('Night cash to Admin = Tijori: Admin is not in the @ list but can take the 
  const L=await one('select public.lwb_acc_shift_list(null,null)');assert.equal(L.holder.id,ids.admin);
  await as('sales');assert.deepEqual(await one('select public.lwb_acc_tijori_people()'),[]);
 });
+
+test('Receiver counts the notes too: Received with his own count, slip has both counts (Mohit 28 Nov 2026)',async()=>{
+ await db.exec(await sql('lwb_acc_recv_count_setup.sql'));
+ await db.exec(await sql('lwb_acc_recv_count_setup.sql')); // safe to run again
+ await as('manager');
+ const b=Math.round(Number((await dash()).closing)*100)/100;
+ const g=await one('select public.lwb_acc_shift_give3($1::jsonb,$2::jsonb,null,$3::jsonb)',[JSON.stringify([{to:ids.manager2,amount:b}]),JSON.stringify({coins:b}),'[]']);
+ await assert.rejects(one('select public.lwb_acc_shift_receive_count($1,$2::jsonb,null)',[g.id,JSON.stringify({coins:b})]),/Only/);
+ await as('manager2');
+ await assert.rejects(one('select public.lwb_acc_shift_receive_count($1,$2::jsonb,null)',[g.id,'{}']),/Count the notes/);
+ await assert.rejects(one('select public.lwb_acc_shift_receive_count($1,$2::jsonb,null)',[g.id,JSON.stringify({coins:b-10})]),/Write a note/);
+ const r=await one('select public.lwb_acc_shift_receive_count($1,$2::jsonb,null)',[g.id,JSON.stringify({coins:b,'500':0})]);
+ assert.equal(Number(r.amount),b);assert.deepEqual(Object.keys(r.notes),['coins']);
+ const S=await one('select public.lwb_acc_shift_slip($1)',[g.id]);
+ assert.equal(Number(S.parts[0].recv_notes.coins),b);assert.equal(S.parts[0].status,'RECEIVED');
+ await assert.rejects(one('select public.lwb_acc_shift_receive_count($1,$2::jsonb,null)',[g.id,JSON.stringify({coins:b})]),/not waiting/);
+});
