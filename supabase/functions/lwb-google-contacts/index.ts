@@ -9,9 +9,10 @@
 //   dedupe_scan                      every number saved 2+ times in all connected Gmail -> plan (nothing changes)
 //   dedupe_apply {run_id, picks}     delete the other copies (Admin pressed "Haan, saaf karo")
 //   move_scan / move_apply {run_id}  copy the other Gmail's contacts into the main Gmail once (label "Doosre Gmail se")
+//   upper_scan / upper_apply {run_id} every name in the main Gmail in CAPITAL letters (numbers untouched)
 // Only contacts in the label "LWB ERP" are created / changed / deleted. Refresh token never leaves the server.
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
-import { makePlan, actions, movePlan, mob, mask } from './plan.js';
+import { makePlan, actions, movePlan, upperPlan, mob, mask } from './plan.js';
 
 const ORIGINS=['https://luxurywristbrand.com','https://www.luxurywristbrand.com'];
 const REDIRECT='https://luxurywristbrand.com/dial-book.html';
@@ -50,7 +51,8 @@ async function g(at,method,path,body){
 }
 function person(x,grp){
   const nums=(x.numbers||[]).map((n,i)=>({value:'+91'+n.mobile,type:i===0?'mobile':'other'}));
-  return {names:[{unstructuredName:x.name,givenName:x.name}],phoneNumbers:nums,
+  const nm=String(x.name||'').toUpperCase();
+  return {names:[{unstructuredName:nm,givenName:nm}],phoneNumbers:nums,
     biographies:x.sub?[{value:'LWB ERP · '+x.sub,contentType:'TEXT_PLAIN'}]:[{value:'LWB ERP',contentType:'TEXT_PLAIN'}],
     memberships:[{contactGroupMembership:{contactGroupResourceName:grp}}]};
 }
@@ -204,6 +206,32 @@ async function moveApply(c,runId){
   return out;
 }
 
+// ---- All names in CAPITAL letters, main Gmail only (Mohit, 28 Nov 2026) ----
+async function upperScan(c,uid){
+  const at=await token(c),list=upperPlan(await listAll(at,'names'));
+  const ins=await db.from('lwb_gdedupe_runs').insert({by_user:uid,plan:{kind:'upper',list}}).select('id').single();
+  if(ins.error)throw Error('Cannot save the scan');
+  return {run_id:ins.data.id,kind:'upper',count:list.length,sample:list.slice(0,40).map(x=>({from:x.from,to:x.to})),backup:list.map(x=>[x.from,x.to])};
+}
+async function upperApply(c,runId){
+  const r=await db.from('lwb_gdedupe_runs').select('*').eq('id',runId).maybeSingle();
+  if(r.error||!r.data||r.data.plan?.kind!=='upper')throw Error('Scan not found. Press again.');
+  if(r.data.applied_at)throw Error('This is already done. Press again for a new check.');
+  if(Date.now()-Date.parse(r.data.created_at)>60*60e3)throw Error('This check is old. Press again.');
+  await db.from('lwb_gdedupe_runs').update({applied_at:new Date().toISOString(),result:{running:true}}).eq('id',runId);
+  const at=await token(c),list=r.data.plan.list||[],out={kind:'upper',changed:0,left:0,errors:[]},t0=Date.now();
+  for(let i=0;i<list.length;i+=200){
+    if(Date.now()-t0>110e3){out.left=list.length-i;break;}
+    const part=list.slice(i,i+200),contacts={};for(const x of part)contacts[x.rn]={etag:x.etag,names:x.names};
+    try{const j=await g(at,'POST','people:batchUpdateContacts',{contacts,updateMask:'names',readMask:'names'});out.changed+=Object.keys(j.updateResult||{}).length;}
+    catch(e){out.errors.push(String(e.message||e).slice(0,160));if(out.errors.length>2){out.left=list.length-i-200;break;}}
+    if(i+200<list.length)await sleep(1200);
+  }
+  out.left=Math.max(0,out.left);out.ok=!out.errors.length&&!out.left;out.errors=out.errors.slice(0,3);
+  await db.from('lwb_gdedupe_runs').update({result:out}).eq('id',runId);
+  return out;
+}
+
 Deno.serve(async req=>{
   const h=headers(req.headers.get('origin')||'');const reply=(s,v)=>new Response(JSON.stringify(v),{status:s,headers:h});
   if(req.method==='OPTIONS')return new Response('ok',{headers:h});
@@ -265,6 +293,8 @@ Deno.serve(async req=>{
       return reply(200,await apply(c,uid,Number(body.run_id),body.picks&&typeof body.picks==='object'?body.picks:{}));}
     if(body.action==='move_scan'){if(!c.refresh_token)return reply(400,{error:'Connect Gmail first'});return reply(200,await moveScan(c,uid));}
     if(body.action==='move_apply'){if(!c.refresh_token)return reply(400,{error:'Connect Gmail first'});return reply(200,await moveApply(c,Number(body.run_id)));}
+    if(body.action==='upper_scan'){if(!c.refresh_token)return reply(400,{error:'Connect Gmail first'});return reply(200,await upperScan(c,uid));}
+    if(body.action==='upper_apply'){if(!c.refresh_token)return reply(400,{error:'Connect Gmail first'});return reply(200,await upperApply(c,Number(body.run_id)));}
     if(body.action==='disconnect'){
       if(c.refresh_token)try{await fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(c.refresh_token),{method:'POST'});}catch(_){}
       await setCfg({refresh_token:null});return reply(200,{connected:false});
