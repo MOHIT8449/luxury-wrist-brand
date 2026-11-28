@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {makePlan,actions,movePlan,mob,mask} from '../../supabase/functions/lwb-google-contacts/plan.js';
+import {makePlan,actions,movePlan,upperPlan,mob,mask} from '../../supabase/functions/lwb-google-contacts/plan.js';
 
 // acc 0 = main Gmail (has the LWB ERP label), 1 / 2 = Mohit's other Gmail
 const C=[
@@ -67,4 +67,18 @@ test('Move: contact with one known and one new number copies only the new number
     {acc:1,rn:'a1',name:'Two',phones:['9876500001','9000000004'],emails:[],person:{names:[{displayName:'Two'}],phoneNumbers:[{value:'9876500001'},{value:'9000000004'}]}}];
   const {copy}=movePlan(C);
   assert.deepEqual(copy[0].body.phoneNumbers,[{value:'9000000004'}]);
+});
+
+test('Upper: only names that are not CAPITAL yet; phonetic names kept, no displayName sent', ()=>{
+  const L=upperPlan([
+    {resourceName:'p1',etag:'e1',names:[{displayName:'Dhaval Makeover',givenName:'Dhaval',familyName:'Makeover',unstructuredName:'Dhaval Makeover',phoneticGivenName:'dha'}]},
+    {resourceName:'p2',etag:'e2',names:[{displayName:'SHREE JAGDISH TRADER',givenName:'SHREE JAGDISH TRADER'}]},
+    {resourceName:'p3',etag:'e3'},
+    {resourceName:'p4',names:[{displayName:'no etag'}]},
+    {resourceName:'p5',etag:'e5',names:[{displayName:'Dr. Namu ✅'}]},
+  ]);
+  assert.deepEqual(L.map(x=>x.rn),['p1','p5']);
+  assert.equal(L[0].to,'DHAVAL MAKEOVER');
+  assert.deepEqual(L[0].names,[{unstructuredName:'DHAVAL MAKEOVER',givenName:'DHAVAL',familyName:'MAKEOVER',phoneticGivenName:'dha'}]);
+  assert.equal(L[1].to,'DR. NAMU ✅');
 });

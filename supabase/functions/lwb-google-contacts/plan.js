@@ -76,3 +76,19 @@ export function movePlan(contacts){
   }
   return {copy,skip};
 }
+
+// Every contact name in CAPITAL letters (Mohit, 28 Nov 2026). Only the name fields change; phonetic names stay.
+const UP=['unstructuredName','givenName','middleName','familyName','honorificPrefix','honorificSuffix','displayName'];
+export function upperPlan(people){
+  const out=[];
+  for(const p of people||[]){
+    const n=(p.names||[])[0];if(!n||!p.etag)continue;
+    const name=n.displayName||n.unstructuredName||[n.givenName,n.familyName].filter(Boolean).join(' ');
+    if(!name||name===name.toUpperCase())continue;
+    const nn={};for(const k of UP)if(n[k])nn[k]=String(n[k]).toUpperCase();
+    for(const k of ['phoneticGivenName','phoneticMiddleName','phoneticFamilyName','phoneticFullName'])if(n[k])nn[k]=n[k];
+    delete nn.displayName;
+    out.push({rn:p.resourceName,etag:p.etag,from:name,to:name.toUpperCase(),names:[nn]});
+  }
+  return out;
+}

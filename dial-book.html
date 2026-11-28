@@ -385,7 +385,8 @@
         '<div class="db-ddl"><span class="db-acc main">✉ '+esc(g.email||"Gmail")+' <small>main</small></span>'+(g.extra||[]).map(e=>'<span class="db-acc">✉ '+esc(e)+' <button type="button" data-grm="'+esc(e)+'" title="Hatao" aria-label="Remove '+esc(e)+'">✕</button></span>').join("")+"</div>"+
         (g.last_dedupe&&g.last_dedupe.at?'<p class="db-sm">Pichhla kaam '+esc(ago(g.last_dedupe.at))+": "+((g.last_dedupe.result||{}).kind==="move"?fmt((g.last_dedupe.result||{}).copied||0)+" contact main Gmail me aaye.":fmt((g.last_dedupe.result||{}).deleted||0)+" copy hatayi, "+fmt((g.last_dedupe.result||{}).changed||0)+" contact se number hataya.")+"</p>":"")+
         '<div class="db-sf"><button type="button" class="sl-btn ghost" data-gadd>➕ Doosra Gmail jodein</button><button type="button" class="sl-btn" data-gdd>🧹 Duplicate saaf karein</button></div>'+
-        ((g.extra||[]).length?'<button type="button" class="sl-btn ghost" data-gmv style="height:40px">📥 Sab contacts main Gmail me le aao</button>':"")+"</div>";
+        ((g.extra||[]).length?'<button type="button" class="sl-btn ghost" data-gmv style="height:40px">📥 Sab contacts main Gmail me le aao</button>':"")+
+        '<button type="button" class="sl-btn ghost" data-gup style="height:40px">🔠 Sab naam CAPITAL me</button>'+"</div>";
       const b=sheet("✉ Gmail auto sync",'<div class="db-gm" data-nocaps style="display:flex;flex-direction:column;gap:10px">'+body+"</div>");
       const say=(t,c)=>{const m=b.querySelector("#gMsg");m.hidden=false;m.className="db-sm "+(c||"");m.textContent=t};
       if(msg)say(msg[0],msg[1]);
@@ -413,6 +414,9 @@
         const mv=e.target.closest("[data-gmv]");
         if(mv){busy(mv,"Sab Gmail padh raha hai…");const x=await client.functions.invoke(GF,{body:{action:"move_scan"}});
           if(x.error){say(await fnErr(x.error),"bad");mv.disabled=false;mv.textContent="📥 Sab contacts main Gmail me le aao";return}b.remove();moveAll(x.data,g.email);return}
+        const up=e.target.closest("[data-gup]");
+        if(up){busy(up,"Gmail padh raha hai…");const x=await client.functions.invoke(GF,{body:{action:"upper_scan"}});
+          if(x.error){say(await fnErr(x.error),"bad");up.disabled=false;up.textContent="🔠 Sab naam CAPITAL me";await alert(await fnErr(x.error));return}b.remove();upperAll(x.data,g.email);return}
         const sy=e.target.closest("[data-gsync]");
         if(sy){busy(sy,"Sync ho raha hai…");const x=await client.functions.invoke(GF,{body:{action:"sync"}});b.remove();
           if(x.error){gmail([await fnErr(x.error),"bad"]);return}gmail(x.data&&x.data.status==="running"?["Sync pehle se chal raha hai. 2 minute baad dekhiye.","warn"]:null);return}
@@ -476,6 +480,31 @@
           if(x.error){const m=await fnErr(x.error);say(m,"bad");go.disabled=false;go.textContent="📥 Haan, le aao";await alert("Contacts nahi aaye: "+m+(/already|old|again/i.test(m)?"\n\nBox band karke 📥 wala button dobara dabaiye.":""));return}
           const r=x.data||{};b.remove();
           {const T=[(r.ok?"✓ Ho gaya: ":"Kuch hua, kuch reh gaya: ")+fmt(r.copied)+" contact main Gmail me aa gaye"+(r.left?", "+fmt(r.left)+" baaki: dobara dabaiye":"")+(r.errors&&r.errors.length?" · "+r.errors[0]:"")+". Ab phone me doosre Gmail ka Contacts sync off kar dijiye.",r.ok?"warn":"bad"];await alert(T[0]);gmail(T)}}
+      });
+    }
+    // Every name in the main Gmail in CAPITAL letters (Mohit, 28 Nov 2026): preview, auto backup, one OK.
+    function upperAll(d,main){
+      const L=d.sample||[];
+      const body='<div class="st no">'+(d.count?fmt(d.count)+" naam CAPITAL letters me honge ("+esc(main||"main Gmail")+"). Number nahi badlenge.":"Sab naam pehle se CAPITAL me hain ✓")+"</div>"+
+        (L.length?'<div class="db-dlist">'+L.map(x=>'<div class="db-dgi on fx"><span><small>'+esc(x.from)+'</small><b>'+esc(x.to)+"</b></span></div>").join("")+
+          (d.count>L.length?'<p class="db-sm">… aur '+fmt(d.count-L.length)+"</p>":"")+"</div>":"")+
+        '<div class="db-sf"><div id="ddMsg" class="db-sm" hidden style="flex:1 1 100%"></div><button type="button" class="sl-btn ghost" data-bk>⬇ Backup</button><button type="button" class="sl-btn" data-go'+(d.count?"":" disabled")+'>🔠 Haan, CAPITAL karo</button></div>'+
+        '<p class="db-sm" style="margin:0">Haan dabate hi backup file apne aap download hogi.</p>';
+      const b=sheet("🔠 Sab naam CAPITAL",'<div class="db-gm" data-nocaps style="display:flex;flex-direction:column;gap:10px">'+body+"</div>");
+      const say=(t,c)=>{const m=b.querySelector("#ddMsg");m.hidden=false;m.className="db-sm "+(c||"");m.textContent=t};
+      b.addEventListener("click",async e=>{
+        if(e.target.closest("[data-bk]")){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+          const csv="\ufeff"+[["Purana naam","Naya naam"],...(d.backup||[])].map(r=>r.map(q).join(",")).join("\r\n");
+          const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="names-backup-"+new Date().toISOString().slice(0,10)+".csv";a.click();
+          b.dataset.bk="1";say("✓ Backup download ho gaya ("+fmt((d.backup||[]).length)+" naam).","warn");return}
+        const go=e.target.closest("[data-go]");
+        if(go){if(!b.dataset.bk)b.querySelector("[data-bk]").click();
+          if(!await confirm(fmt(d.count)+" naam CAPITAL letters me honge. Pakka?"))return;
+          go.disabled=true;go.textContent="Badal raha hai…";
+          const x=await client.functions.invoke(GF,{body:{action:"upper_apply",run_id:d.run_id}});
+          if(x.error){const m=await fnErr(x.error);say(m,"bad");go.disabled=false;go.textContent="🔠 Haan, CAPITAL karo";await alert("Naam nahi badle: "+m+(/already|old|again/i.test(m)?"\n\nBox band karke 🔠 wala button dobara dabaiye.":""));return}
+          const r=x.data||{};b.remove();
+          {const T=[(r.ok?"✓ Ho gaya: ":"Kuch hua, kuch reh gaya: ")+fmt(r.changed)+" naam CAPITAL ho gaye"+(r.left?", "+fmt(r.left)+" baaki: 🔠 button dobara dabaiye":"")+(r.errors&&r.errors.length?" · "+r.errors[0]:"")+". Phone me 5-10 minute me dikhega.",r.ok?"warn":"bad"];await alert(T[0]);gmail(T)}}
       });
     }
     // Back from the Google page (?code=...&state=...): finish the login, then sync.
