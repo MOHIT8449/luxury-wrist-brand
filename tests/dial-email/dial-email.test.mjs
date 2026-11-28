@@ -134,3 +134,25 @@ test('Party wrong number: change to the right one, or remove; a number of anothe
   assert.deepEqual(log,[{old_mobile:'90000 11044',mobile:'9000011055'},{old_mobile:'9000011044',mobile:''}]);
   await assert.rejects(ch('admin',fm,'12345'),/10-digit/);
 });
+
+test('Truck driver: fix name / number, remove a test driver (old driver comes back as current)', async()=>{
+  const fx=await file('lwb_vehicle_driver_fix_setup.sql');await db.exec(fx);await db.exec(fx);
+  await as('admin');
+  await call("select lwb_vehicle_driver_save('GJ05ZZ1111','9811144401','Vasant',null,'Vikas Road Lines')");
+  await db.query("update lwb_vehicle_driver_hist set last_at=now()-interval '2 days' where vehicle_key='GJ05ZZ1111'");
+  await db.query("update lwb_vehicle_driver set updated_at=now()-interval '2 days' where vehicle_key='GJ05ZZ1111'");
+  await call("select lwb_vehicle_driver_save('GJ05ZZ1111','9811144402','Diken test',null,'Vikas Road Lines')");
+  const fix=(ref,n,m,r)=>call('select lwb_vehicle_driver_fix($1,$2,$3,$4) j',[ref,n,m,r]).then(x=>x[0].j);
+  await as('sales');await assert.rejects(fix('GJ05ZZ1111',null,null,true),/Only Admin/);
+  await as('admin');
+  // edit the old driver's name + number
+  let r=await fix('GJ05ZZ1111:9811144401','vasant bhai','9811144409',false);assert.equal(r.saved,true);
+  r=await fix('GJ05ZZ1111:9811144409',null,'9811144402',false);assert.equal(r.saved,false); // that number is on this gaadi already
+  // remove the current test driver: Vasant becomes current again
+  r=await fix('GJ05ZZ1111',null,null,true);assert.equal(r.removed,true);assert.equal(r.now_driver,'VASANT BHAI');
+  const cur=(await db.query("select driver_mobile,driver_name from lwb_vehicle_driver where vehicle_key='GJ05ZZ1111'")).rows[0];
+  assert.deepEqual(cur,{driver_mobile:'9811144409',driver_name:'VASANT BHAI'});
+  r=await fix('GJ05ZZ1111',null,null,true);assert.equal(r.now_driver,null);
+  assert.equal((await db.query("select count(*)::int n from lwb_vehicle_driver_hist where vehicle_key='GJ05ZZ1111'")).rows[0].n,0);
+  await assert.rejects(fix('GJ05ZZ1111',null,null,true),/not found/);
+});

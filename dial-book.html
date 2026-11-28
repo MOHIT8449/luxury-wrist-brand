@@ -329,6 +329,28 @@
         b.remove();ERPShell.toast?.(r.data.removed?"Number hata diya":"Naya number saved: "+r.data.masked,"success");load();
       });
     }
+    // Truck driver galat / testing wala: naam, number badlo ya hatao (Mohit, 28 Nov 2026). Admin / Sales Head.
+    function driverFix(x){
+      const nm=String(x.name||"").split(" · ").slice(1).join(" · ");
+      const b=sheet("✏️ Driver · "+esc(x.vehicle_no||""),'<p class="db-sm">Abhi: <b>'+esc(nm||"Driver")+" · "+esc(x.masked||"")+"</b> ("+esc(x.tag||"")+")</p>"+
+        '<div class="db-g2"><label>Driver naam<input id="vfN" maxlength="80" value="'+esc(nm)+'" autocomplete="off"></label>'+
+        '<label>Mobile<input id="vfM" type="tel" inputmode="tel" maxlength="16" placeholder="blank = same" autocomplete="off" style="text-transform:none"></label></div>'+
+        '<p class="db-sm">Testing wala ya galat driver ho to <b>🗑 Driver hatao</b> dabaiye. Purchase bill nahi badlenge.</p>'+
+        '<div id="vfMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-rmv style="color:#c62828">🗑 Driver hatao</button><button type="button" class="sl-btn" data-save>Save</button></div>');
+      const q=s=>b.querySelector(s),msg=q("#vfMsg");
+      const say=(t,c)=>{msg.hidden=false;msg.className="db-sm "+(c||"");msg.textContent=t};
+      b.addEventListener("click",async e=>{
+        const rmv=e.target.closest("[data-rmv]"),sv=e.target.closest("[data-save]");if(!rmv&&!sv)return;
+        const m=q("#vfM").value.replace(/[\s()-]/g,"");
+        if(sv&&m&&!/^(?:\+?91|0)?[6-9]\d{9}$/.test(m)){say("10-digit mobile likhiye","bad");q("#vfM").focus();return}
+        if(sv&&!q("#vfN").value.trim()){say("Driver ka naam likhiye","bad");q("#vfN").focus();return}
+        if(rmv&&!await confirm((x.vehicle_no||"")+" ke driver "+(nm||"")+" "+(x.masked||"")+" ko Dial Book se hata dun?"))return;
+        const r=await client.rpc("lwb_vehicle_driver_fix",{p_ref:x.ref,p_name:sv?q("#vfN").value:null,p_mobile:sv?(m||null):null,p_remove:!!rmv});
+        if(r.error){say(r.error.message,"bad");return}
+        if(sv&&!r.data.saved){say("Is gaadi pe yeh number pehle se doosre driver ka hai.","warn");return}
+        b.remove();ERPShell.toast?.(r.data.removed?(r.data.now_driver?"Hata diya. Ab driver: "+r.data.now_driver+" "+r.data.now_masked:"Driver hata diya"):"Saved: "+r.data.masked,"success");load();
+      });
+    }
     function addNumber(x){
       const co=["COMPANY","SERVICE"].includes(x.kind),LB=co?["Secondary","Office","Personal","Other"]:["Owner","Shop","Office","Home","Munim","Other"];let lbl=co?"Secondary":"";
       const b=sheet("➕ Extra number · "+esc(x.name),'<p class="db-sm">Abhi: <b>Primary '+esc(x.masked)+"</b>"+(x.extras||[]).map(n=>" · "+esc(n.label||"Extra")+" "+esc(n.masked)).join("")+
@@ -362,6 +384,7 @@
         '<div class="db-num">'+esc(x.masked||"")+'</div>'+(isAdm()?'<div class="db-last">'+last+'</div>':"")+
         (canNum(x)?'<button type="button" class="db-wa db-addn" data-addn title="Add another number (2nd / 3rd)">➕</button>':"")+
         (dup&&party?'<button type="button" class="db-wa" data-pmob title="Galat number: badlo ya hatao">✏️</button>':"")+
+        (v&&head?'<button type="button" class="db-wa" data-vfix title="Driver ka naam / number badlo ya hatao">✏️</button>':"")+
         ((r=>r&&r.email?'<a class="db-wa db-ml" href="mailto:'+esc(r.email)+'" title="Mail: '+esc(r.email)+'">✉</a>':"")(coOf(x)||svOf(x)))+
         ((x.kind==="SERVICE"||x.kind==="COMPANY")&&SV.can_edit?'<button type="button" class="db-wa" data-sved title="Edit">✏️</button>':"")+
         (v&&canVeh()&&x.tag!=="Old driver"?'<button type="button" class="db-wa" data-loc="'+esc(x.vehicle_no)+'" title="WhatsApp godown location">📍</button>':'<button type="button" class="db-wa" data-wa title="WhatsApp">💬</button>')+
@@ -633,6 +656,7 @@
           x.tag=nt;if(x.save_as)x.save_as=x.save_as.replace(/ (WS|RT)$/," "+nt);drawBook();ERPShell.toast?.("Saved: "+nt,"success");return}
         if(e.target.closest("[data-addn]")){addNumber(x);return}
         if(e.target.closest("[data-pmob]")){partyMobile(x);return}
+        if(e.target.closest("[data-vfix]")){driverFix(x);return}
         if(e.target.closest("[data-sved]")){if(x.kind==="COMPANY")coEdit(coOf(x));else svEdit(svOf(x));return}
         if(e.target.closest("[data-call]")){if((x.extras||[]).length){pickNumber(x);return}await LWBDial.call({client,kind:x.kind,ref:x.ref,source:"Dial Book",name:x.name});return}
         const l=e.target.closest("[data-loc]");if(l){if(await LWBDial.sendLoc({client,vehicle:l.dataset.loc}))load();return}
