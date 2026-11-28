@@ -30,6 +30,7 @@
     .db-bd{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px;margin-right:4px;vertical-align:1px;background:#eef1f4;color:#4b5763}
     .db-bd.p{background:var(--erp-red-soft);color:var(--erp-red)}
     button.db-pt{border:1px dashed currentColor;cursor:pointer;font:inherit;font-size:11px!important;font-weight:700;line-height:15px!important;height:auto!important;min-height:0!important;min-width:0!important;padding:0 5px!important;width:auto!important}.db-bd.g{background:#e5f4ec;color:#13824a}.db-bd.a{background:#fdf3e1;color:#8a5200}
+    .db-numm{display:none;font-weight:700;color:#0d47a1;margin-right:6px;font-variant-numeric:tabular-nums}
     .db-num{color:var(--erp-muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
     .db-last{font-size:12px;color:var(--erp-muted);white-space:nowrap;text-align:right;min-width:92px}.db-last b{color:var(--erp-ink)}
     .db-call{background:#13824a;color:#fff;border:0;border-radius:6px;height:36px;padding:0 13px;font:inherit;font-weight:700;white-space:nowrap;cursor:pointer}
@@ -91,7 +92,7 @@
     .db-dgi input{width:18px!important;height:18px!important;flex:none}.db-dgi span{flex:1;min-width:0;font-size:13.5px;color:#1f2a37}.db-dgi small{display:block;font-size:11.5px;color:var(--erp-muted);overflow-wrap:anywhere}
     .db-dgi em{font-style:normal;font-size:12px;font-weight:700;color:#b42318;white-space:nowrap}.db-dgi.on{background:#eef7f1}.db-dgi.on em{color:#0d6b36}.db-dgi.fx{cursor:default}
     @media(max-width:640px){
-      .db-num,.db-last,.db-hide{display:none}
+      .db-num,.db-last,.db-hide{display:none}.db-numm{display:inline}
       .db-row{padding:7px 10px;gap:8px}
       .db-who small{white-space:normal;overflow:visible}.db-row{gap:6px}.db-wa{width:30px;font-size:14px}.db-row{gap:4px}.db-wa.db-erpb{width:auto;padding:0 6px;font-size:13px}.db-call{padding:0 10px}.db-call .t{display:none}
       .db-log th,.db-log td{padding:6px 7px}
@@ -380,7 +381,7 @@
       const sub=[x.sub].filter(Boolean).join(" · "),ex=x.extras||[],dup=x.dup_with&&x.dup_with.length&&["admin","manager","accounts"].includes(me.role);
       const last=x.last_at?'Last call<br><b>'+esc(ago(x.last_at))+"</b>"+(x.last_by?" · "+esc(String(x.last_by).split(/\s+/)[0]):""):"—";
       return '<div class="db-row" data-k="'+esc(x.kind)+'" data-r="'+esc(x.ref)+'"><div class="db-av'+(v||x.kind==="DRIVER"?" v":party?"":" t")+'">'+esc(v?"🚚":x.kind==="SERVICE"?"🛠":x.kind==="COMPANY"?"🏢":ini(x.name))+'</div>'+
-        '<div class="db-who"><b>'+esc(x.name)+'</b><small>'+tag+(ex.length?'<span class="db-bd g" title="'+esc(ex.map(n=>(n.label||"Extra")+" "+n.masked).join(", "))+'">📞 '+(ex.length+1)+" no.</span>":"")+(dup?'<span class="db-bd r" title="Same number as: '+esc(x.dup_with.join(", "))+'">⚠ Same no.: '+esc(x.dup_with[0])+(x.dup_with.length>1?" +"+(x.dup_with.length-1):"")+"</span>":"")+esc(sub)+(x.last_result?' · <span class="db-res '+resCls(x.last_result)+'">'+esc(RES[x.last_result]||x.last_result)+"</span>":"")+'</small></div>'+
+        '<div class="db-who"><b>'+esc(x.name)+'</b><small>'+(isAdm()&&x.masked?'<span class="db-numm">'+esc(x.masked)+"</span>":"")+tag+(ex.length?'<span class="db-bd g" title="'+esc(ex.map(n=>(n.label||"Extra")+" "+n.masked).join(", "))+'">📞 '+(ex.length+1)+" no.</span>":"")+(dup?'<span class="db-bd r" title="Same number as: '+esc(x.dup_with.join(", "))+'">⚠ Same no.: '+esc(x.dup_with[0])+(x.dup_with.length>1?" +"+(x.dup_with.length-1):"")+"</span>":"")+esc(sub)+(x.last_result?' · <span class="db-res '+resCls(x.last_result)+'">'+esc(RES[x.last_result]||x.last_result)+"</span>":"")+'</small></div>'+
         '<div class="db-num">'+esc(x.masked||"")+'</div>'+(isAdm()?'<div class="db-last">'+last+'</div>':"")+
         (canNum(x)?'<button type="button" class="db-wa db-addn" data-addn title="Add another number (2nd / 3rd)">➕</button>':"")+
         (dup&&party?'<button type="button" class="db-wa" data-pmob title="Galat number: badlo ya hatao">✏️</button>':"")+
@@ -408,7 +409,7 @@
         if(!L.length&&!q)L=contacts().filter(x=>x.kind==="VEHICLE").slice(0,10);
       }else L=contacts().filter(x=>kindTab(x.kind)===tab);
       if(q){const src=tab==="recent"?contacts():L;
-        L=src.filter(x=>[x.name,x.sub,x.tag].some(v=>String(v||"").toUpperCase().includes(q))||(qd.length>=3&&[x.last4].concat((x.extras||[]).map(n=>n.last4)).some(l=>String(l||"").includes(qd.slice(-4))))||(qk.length>=4&&LWBVeh.key(x.vehicle_no||"").includes(qk)))}
+        L=src.filter(x=>[x.name,x.sub,x.tag].some(v=>String(v||"").toUpperCase().includes(q))||(qd.length>=3&&[x.last4].concat((x.extras||[]).map(n=>n.last4)).some(l=>String(l||"").includes(qd.slice(-4)))&&(!isAdm()||qd.length<5||[x.masked].concat((x.extras||[]).map(n=>n.masked)).some(m=>String(m||"").replace(/\D/g,"").includes(qd))))||(qk.length>=4&&LWBVeh.key(x.vehicle_no||"").includes(qk)))}
       if(sm&&tab==="PARTY")L=L.filter(x=>String(x.sub||"").includes("Salesman: "+sm));
       const dn=contacts().filter(x=>kindTab(x.kind)===tab&&x.dup_with&&x.dup_with.length).length;
       el("dupF").hidden=!(dn&&["admin","manager","accounts"].includes(me.role)&&tab!=="recent");el("dupF").classList.toggle("on",dupOnly);
@@ -634,7 +635,7 @@
       me=await S.start(["admin","manager","accounts","sales","warehouse","cashier","transport"]);if(!me)return;
       el("lFrom").value=today();el("lTo").value=today();
       el("addVeh").hidden=!canVeh();
-      el("note").textContent="Number aadha chhupa rahega. Call dabate hi record banta hai (kisne, kisko, kab). Website call ki duration ya recording nahi le sakti.";
+      el("note").textContent=(me.role==="admin"?"Admin ko poora number dikhta hai, baaki logon ko aadha. ":"Number aadha chhupa rahega. ")+"Call dabate hi record banta hai (kisne, kisko, kab). Website call ki duration ya recording nahi le sakti.";
       document.addEventListener("click",async e=>{
         const t=e.target.closest("[data-tab]");if(t){tab=t.dataset.tab;limit=150;drawTabs();if(tab==="log")loadLog();else drawBook();return}
         if(e.target.id==="more"){limit+=300;drawBook();return}
