@@ -156,3 +156,14 @@ test('Truck driver: fix name / number, remove a test driver (old driver comes ba
   assert.equal((await db.query("select count(*)::int n from lwb_vehicle_driver_hist where vehicle_key='GJ05ZZ1111'")).rows[0].n,0);
   await assert.rejects(fix('GJ05ZZ1111',null,null,true),/not found/);
 });
+
+test('Admin sees the full number; every other login half hidden', async()=>{
+  const fn=await file('lwb_dial_full_number_setup.sql');await db.exec(fn);await db.exec(fn);
+  await as('admin');let bk=(await call('select lwb_dial_book() j'))[0].j;
+  const p=bk.contacts.find(x=>x.name==='FM DISTRIBUTOR');assert.equal(p.masked,'90000 11055');
+  const c=bk.contacts.find(x=>x.kind==='COMPANY'&&x.extras.length);assert.match(c.extras[0].masked,/^\d{5} \d{5}$/);
+  await as('head');bk=(await call('select lwb_dial_book() j'))[0].j;
+  assert.match(bk.contacts.find(x=>x.name==='FM DISTRIBUTOR').masked,/•/);
+  await as('admin');await call("select lwb_dial_call('PARTY',$1,'Dial Book')",[p.ref]);
+  const lg=(await call('select lwb_dial_log(null,null) j'))[0].j;assert.ok(lg.some(x=>x.masked==='90000 11055'));
+});
