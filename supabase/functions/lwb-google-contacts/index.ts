@@ -10,6 +10,9 @@
 //   dedupe_apply {run_id, picks}     delete the other copies (Admin pressed "Haan, saaf karo")
 //   move_scan / move_apply {run_id}  copy the other Gmail's contacts into the main Gmail once (label "Doosre Gmail se")
 //   upper_scan / upper_apply {run_id} every name in the main Gmail in CAPITAL letters (numbers untouched)
+//   gmail_list                       main Gmail contacts that are not ERP contacts (Dial Book tab "📇 Gmail")
+//   adopt {rn}                       after one was saved in the ERP: sync, then delete the old Gmail copy (only when
+//                                    every number on it is now an ERP number, so nothing is lost)
 // Only contacts in the label "LWB ERP" are created / changed / deleted. Refresh token never leaves the server.
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { makePlan, actions, movePlan, upperPlan, mob, mask } from './plan.js';
@@ -52,7 +55,7 @@ async function g(at,method,path,body){
 function person(x,grp){
   const nums=(x.numbers||[]).map((n,i)=>({value:'+91'+n.mobile,type:i===0?'mobile':'other'}));
   const nm=String(x.name||'').toUpperCase();
-  return {names:[{unstructuredName:nm,givenName:nm}],phoneNumbers:nums,
+  return {names:[{unstructuredName:nm,givenName:nm}],phoneNumbers:nums,...(x.email?{emailAddresses:[{value:x.email,type:'work'}]}:{}),
     biographies:x.sub?[{value:'LWB ERP · '+x.sub,contentType:'TEXT_PLAIN'}]:[{value:'LWB ERP',contentType:'TEXT_PLAIN'}],
     memberships:[{contactGroupMembership:{contactGroupResourceName:grp}}]};
 }
@@ -232,6 +235,39 @@ async function upperApply(c,runId){
   return out;
 }
 
+// ---- Gmail contacts tab (Mohit, 28 Nov 2026; lwb_dial_email_setup.sql) ----
+async function erpNumbers(){
+  const l=await db.rpc('lwb_gsync_contacts');if(l.error)throw Error(l.error.message);
+  const m=new Map();for(const x of l.data||[])for(const n of x.numbers||[])if(!m.has(n.mobile))m.set(n.mobile,x.name);return m;
+}
+async function gmailList(c){
+  const at=await token(c),erp=await erpNumbers();
+  const m=await db.from('lwb_gsync_map').select('resource_name');const mine=new Set((m.data||[]).map(x=>x.resource_name));
+  const list=[];
+  for(const p of await listAll(at,'names,phoneNumbers,emailAddresses,memberships')){
+    if(mine.has(p.resourceName)||(p.memberships||[]).some(x=>c.group_rn&&x.contactGroupMembership?.contactGroupResourceName===c.group_rn))continue;
+    const phones=[...new Set((p.phoneNumbers||[]).map(x=>mob(x.value||x.canonicalForm)).filter(Boolean))];
+    if(!phones.length)continue;
+    const n=(p.names||[])[0]||{};
+    list.push({rn:p.resourceName,name:n.displayName||n.unstructuredName||'',phones,emails:(p.emailAddresses||[]).map(x=>x.value).filter(Boolean).slice(0,3),
+      erp:phones.map(x=>erp.get(x)||null)});
+  }
+  list.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  return {email:c.google_email,count:list.length,list};
+}
+async function adopt(c,rn){
+  if(!/^people\/c?\d+$/.test(rn))throw Error('Bad contact');
+  const at=await token(c);
+  const p=await g(at,'GET',rn+'?personFields=phoneNumbers,memberships');
+  if((p.memberships||[]).some(x=>c.group_rn&&x.contactGroupMembership?.contactGroupResourceName===c.group_rn))return {kept:true,why:'erp'};
+  const r=await sync(c,'Dial Book');
+  if(!r.ok)return {kept:true,why:r.status==='running'?'running':'sync',error:r.error||null};
+  const erp=await erpNumbers(),phones=(p.phoneNumbers||[]).map(x=>x.value||x.canonicalForm||'').filter(Boolean);
+  if(!phones.length||phones.some(x=>!mob(x)||!erp.has(mob(x))))return {kept:true,why:'other_numbers',synced:true};
+  try{await g(at,'DELETE',rn+':deleteContact');}catch(e){if(e.status!==404)throw e;}
+  return {kept:false,synced:true};
+}
+
 Deno.serve(async req=>{
   const h=headers(req.headers.get('origin')||'');const reply=(s,v)=>new Response(JSON.stringify(v),{status:s,headers:h});
   if(req.method==='OPTIONS')return new Response('ok',{headers:h});
@@ -295,6 +331,8 @@ Deno.serve(async req=>{
     if(body.action==='move_apply'){if(!c.refresh_token)return reply(400,{error:'Connect Gmail first'});return reply(200,await moveApply(c,Number(body.run_id)));}
     if(body.action==='upper_scan'){if(!c.refresh_token)return reply(400,{error:'Connect Gmail first'});return reply(200,await upperScan(c,uid));}
     if(body.action==='upper_apply'){if(!c.refresh_token)return reply(400,{error:'Connect Gmail first'});return reply(200,await upperApply(c,Number(body.run_id)));}
+    if(body.action==='gmail_list'){if(!c.refresh_token)return reply(400,{error:'Connect Gmail first'});return reply(200,await gmailList(c));}
+    if(body.action==='adopt'){if(!c.refresh_token)return reply(400,{error:'Connect Gmail first'});return reply(200,await adopt(c,String(body.rn||'')));}
     if(body.action==='disconnect'){
       if(c.refresh_token)try{await fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(c.refresh_token),{method:'POST'});}catch(_){}
       await setCfg({refresh_token:null});return reply(200,{connected:false});
