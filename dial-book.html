@@ -310,15 +310,36 @@
           if(r.error){ERPShell.toast?.(r.error.message,"error");return}b.remove();ERPShell.toast?.("Number removed","success");load()}
       });
     }
+    // Party ka galat (duplicate) number badlo ya hatao (Mohit, 28 Nov 2026). Admin / Sales Head / Accounts.
+    function partyMobile(x){
+      const b=sheet("✏️ Number badlo · "+esc(x.name),'<p class="db-sm">Abhi: <b>'+esc(x.masked||"—")+"</b>"+(x.dup_with&&x.dup_with.length?'<br><span class="db-bd r">⚠ Yahi number: '+esc(x.dup_with.join(", "))+"</span>":"")+"</p>"+
+        '<label>Sahi number<input id="pmMob" type="tel" inputmode="tel" maxlength="16" placeholder="10-digit mobile" autocomplete="off"></label>'+
+        '<p class="db-sm">Galat number hai aur sahi number abhi nahi pata to <b>🗑 Number hatao</b> dabaiye.</p>'+
+        '<div id="pmMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-rmv style="color:#c62828">🗑 Number hatao</button><button type="button" class="sl-btn" data-save>Save naya number</button></div>');
+      const mob=b.querySelector("#pmMob"),msg=b.querySelector("#pmMsg");setTimeout(()=>mob.focus(),50);
+      const say=(t,c)=>{msg.hidden=false;msg.className="db-sm "+(c||"");msg.textContent=t};
+      b.addEventListener("click",async e=>{
+        const rmv=e.target.closest("[data-rmv]"),sv=e.target.closest("[data-save]");if(!rmv&&!sv)return;
+        const v=sv?mob.value.replace(/[\s()-]/g,""):"";
+        if(sv&&!/^(?:\+?91|0)?[6-9]\d{9}$/.test(v)){say("10-digit mobile likhiye","bad");mob.focus();return}
+        if(rmv&&!await confirm(x.name+" ka number "+(x.masked||"")+" hata dun?\n\nParty rahegi, sirf number hatega. Baad me sahi number daal sakte hain."))return;
+        const r=await client.rpc("lwb_dial_party_mobile_change",{p_customer_id:x.ref,p_mobile:v||null});
+        if(r.error){say(r.error.message,"bad");return}
+        if(!r.data.saved){say(r.data.same?"Yahi number pehle se is party ka hai.":"Yeh number pehle se “"+(r.data.owner||"")+"” ke naam pe saved hai. Save nahi kiya.","warn");return}
+        b.remove();ERPShell.toast?.(r.data.removed?"Number hata diya":"Naya number saved: "+r.data.masked,"success");load();
+      });
+    }
     function addNumber(x){
       const co=["COMPANY","SERVICE"].includes(x.kind),LB=co?["Secondary","Office","Personal","Other"]:["Owner","Shop","Office","Home","Munim","Other"];let lbl=co?"Secondary":"";
-      const b=sheet("➕ Extra number · "+esc(x.name),'<p class="db-sm">Abhi: <b>Primary '+esc(x.masked)+"</b>"+(x.extras||[]).map(n=>" · "+esc(n.label||"Extra")+" "+esc(n.masked)).join("")+"</p>"+
+      const b=sheet("➕ Extra number · "+esc(x.name),'<p class="db-sm">Abhi: <b>Primary '+esc(x.masked)+"</b>"+(x.extras||[]).map(n=>" · "+esc(n.label||"Extra")+" "+esc(n.masked)).join("")+
+        (x.kind==="PARTY"&&["admin","manager","accounts"].includes(me.role)?' <button type="button" class="sl-btn ghost" data-pm style="height:28px;padding:0 8px">✏️ Primary badlo / hatao</button>':"")+"</p>"+
         '<input id="anMob" type="tel" inputmode="tel" maxlength="16" placeholder="10-digit mobile" autocomplete="off">'+
         '<div class="db-lbls">'+LB.map(l=>'<button type="button" data-l="'+l+'"'+(l===lbl?' class="on"':"")+'>'+l+"</button>").join("")+"</div>"+
         '<div id="anMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-x>Cancel</button><button type="button" class="sl-btn" data-save>Save number</button></div>');
       const mob=b.querySelector("#anMob"),msg=b.querySelector("#anMsg");setTimeout(()=>mob.focus(),50);
       const say=(t,c)=>{msg.hidden=false;msg.className="db-sm "+(c||"");msg.textContent=t};
       b.addEventListener("click",async e=>{
+        if(e.target.closest("[data-pm]")){b.remove();partyMobile(x);return}
         const l=e.target.closest("[data-l]");if(l){lbl=lbl===l.dataset.l?"":l.dataset.l;b.querySelectorAll("[data-l]").forEach(z=>z.classList.toggle("on",z.dataset.l===lbl));return}
         if(!e.target.closest("[data-save]"))return;
         const v=mob.value.replace(/[\s()-]/g,"");
@@ -340,6 +361,7 @@
         '<div class="db-who"><b>'+esc(x.name)+'</b><small>'+tag+(ex.length?'<span class="db-bd g" title="'+esc(ex.map(n=>(n.label||"Extra")+" "+n.masked).join(", "))+'">📞 '+(ex.length+1)+" no.</span>":"")+(dup?'<span class="db-bd r" title="Same number as: '+esc(x.dup_with.join(", "))+'">⚠ Same no.: '+esc(x.dup_with[0])+(x.dup_with.length>1?" +"+(x.dup_with.length-1):"")+"</span>":"")+esc(sub)+(x.last_result?' · <span class="db-res '+resCls(x.last_result)+'">'+esc(RES[x.last_result]||x.last_result)+"</span>":"")+'</small></div>'+
         '<div class="db-num">'+esc(x.masked||"")+'</div>'+(isAdm()?'<div class="db-last">'+last+'</div>':"")+
         (canNum(x)?'<button type="button" class="db-wa db-addn" data-addn title="Add another number (2nd / 3rd)">➕</button>':"")+
+        (dup&&party?'<button type="button" class="db-wa" data-pmob title="Galat number: badlo ya hatao">✏️</button>':"")+
         ((r=>r&&r.email?'<a class="db-wa db-ml" href="mailto:'+esc(r.email)+'" title="Mail: '+esc(r.email)+'">✉</a>':"")(coOf(x)||svOf(x)))+
         ((x.kind==="SERVICE"||x.kind==="COMPANY")&&SV.can_edit?'<button type="button" class="db-wa" data-sved title="Edit">✏️</button>':"")+
         (v&&canVeh()&&x.tag!=="Old driver"?'<button type="button" class="db-wa" data-loc="'+esc(x.vehicle_no)+'" title="WhatsApp godown location">📍</button>':'<button type="button" class="db-wa" data-wa title="WhatsApp">💬</button>')+
@@ -610,6 +632,7 @@
           if(u.error){ERPShell.toast?.(u.error.message,"error");return}
           x.tag=nt;if(x.save_as)x.save_as=x.save_as.replace(/ (WS|RT)$/," "+nt);drawBook();ERPShell.toast?.("Saved: "+nt,"success");return}
         if(e.target.closest("[data-addn]")){addNumber(x);return}
+        if(e.target.closest("[data-pmob]")){partyMobile(x);return}
         if(e.target.closest("[data-sved]")){if(x.kind==="COMPANY")coEdit(coOf(x));else svEdit(svOf(x));return}
         if(e.target.closest("[data-call]")){if((x.extras||[]).length){pickNumber(x);return}await LWBDial.call({client,kind:x.kind,ref:x.ref,source:"Dial Book",name:x.name});return}
         const l=e.target.closest("[data-loc]");if(l){if(await LWBDial.sendLoc({client,vehicle:l.dataset.loc}))load();return}

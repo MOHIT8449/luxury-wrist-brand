@@ -116,3 +116,21 @@ test('Same company person twice: running the file merges into one contact with a
   assert.deepEqual(G.numbers.map(x=>x.mobile).sort(),['9811133301','9811133303','9911133302']);
   await as('sales');await assert.rejects(call('select lwb_dial_number_add($1,$2,$3,$4) j',['COMPANY',String(a.id),'9811133304',null]),/Only/);
 });
+
+test('Party wrong number: change to the right one, or remove; a number of another contact is refused', async()=>{
+  await db.exec(`CREATE TABLE IF NOT EXISTS public.lwb_party_mobile_fills(id bigserial primary key,customer_id uuid,old_mobile text,mobile text not null,filled_by uuid,filled_by_name text,filled_at timestamptz default now())`);
+  const pc=await file('lwb_dial_party_mobile_change_setup.sql');await db.exec(pc);await db.exec(pc);
+  const mk=async(n,m)=>(await db.query('insert into lwb_customer_master(customer_name,mobile,city) values($1,$2,$3) returning id',[n,m,'Surat'])).rows[0].id;
+  const fm=await mk('FM DISTRIBUTOR','90000 11044'),dw=await mk('DWARKESH TRADERS','9000011044');
+  const ch=async(who,id,m)=>{await as(who);return (await call('select lwb_dial_party_mobile_change($1,$2) j',[id,m]))[0].j};
+  await assert.rejects(ch('sales',fm,'9000011055'),/Only Admin/);
+  assert.equal((await ch('admin',fm,'9000011044')).same,true);
+  assert.equal((await ch('admin',fm,'9811133301')).saved,false); // company person's number
+  const ok=await ch('admin',fm,'+91 90000 11055');assert.equal(ok.saved,true);
+  assert.equal((await db.query('select mobile from lwb_customer_master where id=$1',[fm])).rows[0].mobile,'9000011055');
+  const rm=await ch('acc',dw,'');assert.equal(rm.removed,true);
+  assert.equal((await db.query('select mobile from lwb_customer_master where id=$1',[dw])).rows[0].mobile,null);
+  const log=(await db.query('select old_mobile,mobile from lwb_party_mobile_fills order by id')).rows;
+  assert.deepEqual(log,[{old_mobile:'90000 11044',mobile:'9000011055'},{old_mobile:'9000011044',mobile:''}]);
+  await assert.rejects(ch('admin',fm,'12345'),/10-digit/);
+});
