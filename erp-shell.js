@@ -946,6 +946,8 @@
       };
       await draw().catch(e=>{const x=document.createElement("a");x.className="erp-cashier";x.textContent="💼 ⚠ "+String(e&&e.message||e).slice(0,70);const u=top.querySelector(".erp-user");if(u)u.prepend(x)});setInterval(()=>{if(!document.hidden)draw().catch(()=>{})},60000);
       document.addEventListener("visibilitychange",()=>{if(!document.hidden)draw().catch(()=>{})});
+      // live (Mohit 28 Nov 2026): a cash handover saved on another phone shows here at once (popup for the taker)
+      let lt=0;addEventListener("erp-live",e=>{const n=(e.detail&&e.detail.t)||[];if(n.some(x=>/shift/.test(x))){clearTimeout(lt);lt=setTimeout(()=>{if(!document.hidden)draw().catch(()=>{})},400)}});
     }catch(e){}
   }
 
@@ -959,6 +961,16 @@
       const S=o.data,P=S.pending,mine=P&&(P.parts||[]).find(x=>x.to===S.me&&x.status==="PENDING");if(!mine)return;
       const k="lwbCashLater:"+mine.id;let t=0;try{t=Number(sessionStorage.getItem(k))||0}catch(e){}
       if(Date.now()-t<600000)return;
+      // Mohit 28 Nov 2026: the person who takes the cash counts the notes himself (giver's count next to each note) and signs.
+      try{if(!window.LWBSlip||!window.LWBSlip.receive)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="handover-slip.js?v=20261128s";s.onload=ok;s.onerror=bad;document.head.appendChild(s)})}catch(e){}
+      if(window.LWBSlip&&window.LWBSlip.receive){
+        const got=await window.LWBSlip.receive({db:c,part:mine,pending:P,me:S.me,onLater:()=>{try{sessionStorage.setItem(k,String(Date.now()))}catch(e){}}});
+        if(!got)return;
+        toast("Cash received ₹"+Math.round(got).toLocaleString("en-IN"));
+        if(typeof window.ERPLiveRefresh==="function")try{window.ERPLiveRefresh()}catch(e){}
+        if(role==="manager"){setTimeout(()=>location.reload(),700);return}
+        redraw().catch(()=>{});return;
+      }
       const rs=v=>"₹"+Math.round(Number(v)||0).toLocaleString("en-IN");
       const split=(P.parts||[]).length>1?"\nCash split: "+P.parts.map(x=>String(x.to_name||"").split(/\s+/)[0]+" "+rs(x.amount)).join(" · "):"";
       const ok=await erpConfirm((P.by_name||"Someone")+" is handing you "+rs(mine.amount)+" cash."+"\n\nCount the cash first, then press Received ✓. If it is different, ask Accounts / Admin."+split,
@@ -1187,6 +1199,7 @@
     if(!msg||msg.from===tabId||!msg.id||seenIds.has(msg.id))return;
     seenIds.add(msg.id);if(seenIds.size>200)seenIds=new Set([...seenIds].slice(-100));
     want("other");
+    try{dispatchEvent(new CustomEvent("erp-live",{detail:msg}))}catch(e){}
   }
   if(bc)bc.onmessage=e=>heard(e.data);
   function connect(){
