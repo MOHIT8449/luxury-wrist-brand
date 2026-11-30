@@ -180,6 +180,9 @@
       // Daily Labour (Mohit, 26 Nov 2026): Godown Manager's one-day market labour (name, mobile, wage), morning plan, night cash.
       {t:"Daily Labour",h:"labour.html",i:"users",r:"admin manager warehouse accounts cashier",k:"daily labour dihadi dihari dahadi majdoor mazdoor majduri hamal market labour one day casual wage hajri attendance chhutak bahar se labour",vo:"accounts"},
       {t:"Loading & Dispatch",h:"loading-dispatch.html",i:"box",r:"admin manager warehouse"},
+      // Gate Pass (Mohit, 30 Nov 2026): one Godown Manager holds today's gate duty (hand over like the cash box, no cash):
+      // Out for delivery at the gate, market return check, purchase vehicle check + mismatch, gate register.
+      {t:"Gate Pass",h:"gate-pass.html",i:"truck",r:"admin manager warehouse",k:"gate pass gatepass gate duty out for delivery vehicle out exit market return check purchase vehicle check mismatch short damage leakage gasless gate register in out handover chowkidar security"},
       {t:"Transport Assignment",h:"transport-allocation.html",i:"truck",r:"admin manager transport"},
       // Vehicle Report (Mohit, 23 Nov 2026): per vehicle / driver for the day: tons loaded, cases delivered, parties, fixed driver.
       {t:"Vehicle Report",h:"vehicle-report.html",i:"truck",r:"admin manager transport accounts",k:"vehicle report driver dashboard ton tons cases delivered trip today gadi truck fixed driver",vo:"accounts"},

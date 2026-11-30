@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <title>Gate Pass | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script><script src="erp-recent.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261127p">
+  <link rel="stylesheet" href="sales.css">
+  <script src="erp-shell.js?v=20261130g"></script>
+  <script src="sales-common.js"></script>
+  <script src="purchase-damage.js?v=20261130g"></script>
+  <!-- Gate Pass (Mohit, 30 Nov 2026): one of the Godown Managers holds today's gate duty (handed over like the cash box,
+       no cash). At the gate he presses Out for delivery for billed + loaded vehicles, checks market returns, checks every
+       purchase vehicle (short / damage / gasless + mismatch per item) and keeps the gate register. Data: lwb_gate_pass_setup.sql. -->
+  <style>
+    .gp-duty{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:8px;margin-bottom:10px;border:1px solid var(--erp-line);background:#fff}
+    .gp-duty.me{background:#eefaf2;border-color:#b9e3c8}.gp-duty.wait{background:#fff6e6;border-color:#f1d29a}.gp-duty.none{background:#fdf1f3;border-color:#f0c4cd}
+    .gp-duty .ic{font-size:20px;line-height:1}
+    .gp-duty .who{font-size:15px}.gp-duty .who b{font-size:16px}
+    .gp-duty .sub{font-size:12.5px;color:var(--erp-muted)}
+    .gp-duty .grow{flex:1}
+    .gp-acts{display:flex;gap:6px;flex-wrap:nowrap}
+    .gp-kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px}
+    .gp-kpis .sl-kpi{padding:8px 12px;cursor:pointer}.gp-kpis .sl-kpi b{font-size:20px}
+    .gp-kpis .sl-kpi small{font-size:11.5px;color:var(--erp-muted)}
+    .sl-kpi.amber b{color:var(--erp-amber)}
+    .gp-bar{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+    .gp-bar .grow{flex:1}
+    .gp-tab{border:1.5px solid var(--erp-line);border-radius:99px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;background:#fff;color:var(--erp-ink);cursor:pointer;white-space:nowrap}
+    .gp-tab.on{background:#002f37;border-color:#002f37;color:#fff}
+    .gp-tab i{font-style:normal;display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:99px;background:var(--erp-red);color:#fff;font-size:11px;line-height:17px;text-align:center}
+    .gp-tab.on i{background:#fff;color:#002f37}
+    .gp-card{background:#fff;border:1px solid var(--erp-line);border-radius:8px;margin-bottom:10px;overflow:hidden}
+    .gp-card.ready{border-left:4px solid var(--erp-green)}.gp-card.hold{border-left:4px solid var(--erp-amber)}
+    .gp-head{display:flex;align-items:center;gap:8px;padding:7px 12px;flex-wrap:wrap;border-bottom:1px solid #edf0f3}
+    .gp-veh{font-weight:800;font-size:16px;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+    .gp-head .mut,.gp-mut{color:var(--erp-muted);font-size:12.5px}
+    .gp-head .grow{flex:1}
+    .gp-head a{color:inherit}
+    .gp-t{width:100%;border-collapse:collapse;font-size:13.5px}
+    .gp-t th{background:#f4f6f8;text-align:left;font-size:11px;font-weight:700;color:#4b5763;text-transform:uppercase;letter-spacing:.3px;padding:5px 10px;white-space:nowrap}
+    .gp-t td{padding:5px 10px;border-top:1px solid #edf0f3;vertical-align:middle}
+    .gp-t .n{text-align:right;white-space:nowrap}
+    .gp-t .x{width:1%;white-space:nowrap}
+    .gp-t .po{font-weight:700;white-space:nowrap}
+    .gp-t .cs{font-weight:700;font-size:14.5px}
+    .gp-t tr.off td{opacity:.6}
+    .gp-t .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:nowrap}
+    .gp-foot{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:7px 12px;background:#f8fafb;border-top:1px solid #edf0f3;font-size:13px}
+    .gp-foot label{display:inline-flex;align-items:center;gap:5px;font-weight:600;white-space:nowrap;cursor:pointer}
+    .gp-foot input[type=checkbox]{width:17px;height:17px;accent-color:#13824a}
+    .gp-foot .opt{font-weight:500;color:var(--erp-muted)}
+    .gp-foot .grow{flex:1}
+    .gp-empty{padding:10px 12px;color:var(--erp-muted);font-size:13px}
+    .gp-sec{font-size:12px;font-weight:700;color:#4b5763;text-transform:uppercase;letter-spacing:.3px;margin:12px 2px 6px}
+    .gp-log{list-style:none;margin:0;padding:0}
+    .gp-log li{display:grid;grid-template-columns:52px 92px minmax(0,1fr);gap:8px;padding:6px 12px;border-top:1px solid #edf0f3;font-size:13px;align-items:start}
+    .gp-log li:first-child{border-top:0}
+    .gp-log .tm{font-weight:700;font-variant-numeric:tabular-nums}
+    .gp-log .by{color:var(--erp-muted);font-size:12px}
+    .gp-help{font-size:12px;color:var(--erp-muted);margin:8px 2px 0;line-height:1.5}
+    .gp-help b{color:#4b5763}
+    .gp-dlg{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.3)}
+    .gp-dlg::backdrop{background:rgba(0,20,25,.45)}
+    .gp-dlg form{padding:14px 16px;display:grid;gap:9px}
+    .gp-dlg h3{margin:0;font-size:17px}.gp-dlg p{margin:0;font-size:12.5px;color:var(--erp-muted)}
+    .gp-dlg label{display:grid;gap:3px;font-size:12px;font-weight:700;color:#4b5763}
+    .gp-dlg input,.gp-dlg textarea,.gp-dlg select{font:inherit;font-size:14px;padding:7px 10px;border:1.5px solid var(--erp-line);border-radius:8px;width:100%;box-sizing:border-box;min-width:0}
+    .gp-dlg .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .gp-dlg .row{display:flex;gap:8px;justify-content:flex-end}
+    .gp-dlg .err{color:var(--erp-red);font-size:12.5px;font-weight:600}.gp-dlg .err:empty{display:none}
+    .gp-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .gp-seg button{height:36px;border-radius:8px;border:1.5px solid var(--erp-line);background:#fff;font:inherit;font-weight:700;cursor:pointer}
+    .gp-seg button.on{background:#002f37;border-color:#002f37;color:#fff}
+    .gp-ml{display:grid;grid-template-columns:118px minmax(0,1.3fr) minmax(0,1.2fr) 56px 56px 22px;gap:5px;align-items:center}
+    .gp-ml.hd span{font-size:10.5px;font-weight:700;color:var(--erp-muted);text-transform:uppercase}
+    .gp-ml input,.gp-ml select{padding:6px 7px;font-size:13px}
+    .gp-ml .del{border:0;background:none;cursor:pointer;font-size:15px;color:#6b7785;padding:0}
+    .gp-sum{border-radius:8px;background:#f6f7f9;padding:7px 10px;font-size:13px}
+    @media(max-width:760px){
+      .gp-kpis{grid-template-columns:1fr 1fr}
+      .gp-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+      .gp-tab .em{display:none}.gp-tab{padding:5px 2px;font-size:12.5px;text-align:center;overflow:hidden;text-overflow:ellipsis}
+      .gp-kpis{gap:6px}.gp-kpis .sl-kpi{padding:6px 10px}.gp-kpis .sl-kpi b{font-size:18px;margin-top:0}
+      .erp-pagehead{flex-wrap:wrap;gap:6px}
+      .gp-duty{padding:7px 10px}.gp-acts{width:100%}.gp-acts .sl-btn{flex:1;padding-left:6px;padding-right:6px}
+      .gp-t .hide-m{display:none}.gp-t td,.gp-t th{padding:5px 7px}
+      .gp-t .sub-m{display:block;color:var(--erp-muted);font-size:11.5px;font-weight:500}
+      .gp-head{padding:7px 10px}
+      .gp-foot .go{width:100%}
+      .gp-log li{grid-template-columns:44px minmax(0,1fr);padding:6px 10px}.gp-log li .k{grid-column:2;grid-row:1}.gp-log li .tx{grid-column:2}
+      .gp-ml{grid-template-columns:1fr 1fr 1fr 26px}
+      .gp-ml .w1{grid-column:1/2}.gp-ml .w2{grid-column:2/4}.gp-ml .w3{grid-column:1/4}
+      .gp-ml.hd{display:none}
+    }
+    .gp-t .m-acts{display:none}
+    @media(max-width:760px){.gp-t .m-acts:not(:empty){display:flex;gap:6px;margin-top:5px}.gp-t .m-acts .sl-btn{flex:1;justify-content:center}.gp-t .erp-badge{white-space:normal}}
+    @media(min-width:761px){.gp-t .sub-m{display:none}}
+  </style>
+</head>
+<body>
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main" hidden>
+    <div class="erp-pagehead"><h1>Gate Pass</h1><span class="erp-badge blue" id="dayBadge">Today</span><span class="grow"></span>
+      <button type="button" class="sl-btn ghost small" id="entry" title="Other vehicle / material in or out">＋ Gate entry</button>
+      <button type="button" class="sl-btn ghost small" id="refresh" aria-label="Refresh" title="Refresh">↻</button></div>
+    <div class="gp-duty" id="duty"></div>
+    <div class="sl-kpis gp-kpis" id="kpis"></div>
+    <div class="gp-bar">
+      <button type="button" class="gp-tab on" data-tab="out"><span class="em">🚚 </span>Out</button>
+      <button type="button" class="gp-tab" data-tab="ret"><span class="em">↩ </span>Returns</button>
+      <button type="button" class="gp-tab" data-tab="pur"><span class="em">🚛 </span>Purchase</button>
+      <button type="button" class="gp-tab" data-tab="log"><span class="em">📒 </span>Register</button>
+    </div>
+    <div id="view"></div>
+    <p class="gp-help" id="help"></p>
+  </main>
+
+  <dialog class="gp-dlg" id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+
+  <script>
+    const S=LWBSales,{client,el,esc}=S;
+    let me=null,B=null,tab="out",busy=false;
+    const qs=new URLSearchParams(location.search);
+    if(["out","ret","pur","log"].includes(qs.get("tab")))tab=qs.get("tab");
+    const num=v=>Number(v||0);
+    const cs=v=>{const n=num(v);return (Math.round(n*10)/10).toLocaleString("en-IN")};
+    const err=e=>String((e&&e.message)||e||"Something went wrong").replace(/^.*?ERROR:\s*/,"");
+    async function rpc(name,args){const {data,error}=await client.rpc(name,args);if(error)throw Error(err(error));return data}
+    const tm=v=>v?new Date(v).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit"}):"";
+    const ago=v=>{if(!v)return "";const m=Math.round((Date.now()-new Date(v))/6e4);return m<60?m+"m":m<1440?Math.floor(m/60)+"h "+(m%60)+"m":Math.floor(m/1440)+"d"};
+    const dm=v=>v?LWBDate.d(String(v).slice(0,10)):"";
+    const veh=v=>v||"No vehicle no.";
+    const REASON={LEAKAGE:"Damage",BREAKAGE:"Damage",DAMAGE:"Damage",GASLESS:"Gasless",LOW_FILL:"Low fill"};
+    const ISSUE={DAMAGE:"Damage",LEAKAGE:"Leakage",GASLESS:"Gasless",SHORTAGE:"Short"};
+
+    async function load(){
+      try{B=await rpc("lwb_gate_board",{})}
+      catch(e){el("view").innerHTML='<div class="sl-msg">'+esc(/lwb_gate_board/.test(e.message)?"Gate Pass is being set up. Try again in a few minutes.":e.message)+"</div>";el("kpis").innerHTML="";el("duty").innerHTML="";return}
+      render();
+    }
+    const readyOut=()=>(B.out_wait||[]).filter(o=>o.bill_no);
+    const retWait=()=>(B.returns||[]).filter(r=>r.status==="APPROVED"&&!r.received_at);
+    const purWait=()=>(B.purchases||[]).filter(p=>!p.checked_at);
+
+    // ---------- duty strip ----------
+    function duty(){
+      const h=B.holder,p=B.pending,a=[];
+      let cls="",txt="";
+      if(h){
+        cls=B.is_holder?"me":"";
+        txt='<span class="ic">🚧</span><span><span class="who">Gate duty today: <b>'+esc(h.name)+"</b>"+(B.is_holder?' <span class="erp-badge green">You</span>':"")+'</span><br><span class="sub">since '+esc(tm(h.since))+
+          (h.kind==="ASSIGN"?" · given by "+esc(h.by):h.kind==="HANDOVER"&&h.from?" · from "+esc(h.from):" · started himself")+(h.mobile&&!B.is_holder?' · <a href="tel:'+esc(h.mobile)+'">📞 Call</a>':"")+"</span></span>";
+      }else{cls="none";txt='<span class="ic">🚧</span><span><span class="who"><b>Nobody</b> has gate duty today</span><br><span class="sub">Vehicles cannot go out until a Godown Manager starts it</span></span>'}
+      if(p){
+        if(p.to_id===B.me){cls="wait";a.push('<button type="button" class="sl-btn small" data-a="accept">✓ Take duty</button>')}
+        else a.push('<span class="erp-badge amber">⏳ Handing to '+esc(p.to)+"</span>");
+        if(p.from_id===B.me||B.can_assign)a.push('<button type="button" class="sl-btn ghost small" data-a="cancelH">✕ Take back</button>');
+      }
+      if(h&&(B.is_holder||B.can_assign)&&!p)a.push('<button type="button" class="sl-btn ghost small" data-a="hand">🔁 Hand over</button>');
+      if(!h&&B.role==="warehouse")a.push('<button type="button" class="sl-btn small" data-a="start">▶ Start my duty</button>');
+      if(B.can_assign)a.push('<button type="button" class="sl-btn '+(h?"ghost ":"")+'small" data-a="assign">👤 Assign</button>');
+      el("duty").className="gp-duty "+cls;
+      el("duty").innerHTML=txt+'<span class="grow"></span><span class="gp-acts">'+a.join("")+"</span>";
+    }
+    function kpis(){
+      const pend=(B.out_wait||[]).length-readyOut().length,vehs=new Set(readyOut().map(o=>o.vehicle_no)).size;
+      const outV=new Set((B.out_today||[]).map(o=>o.vehicle_no)).size;
+      const k=[["out",readyOut().length?"green":"","To send out",readyOut().length,vehs+" vehicle"+(vehs===1?"":"s")+(pend?" · "+pend+" bill pending":"")],
+        ["out","blue","Out today",(B.out_today||[]).length,outV+" vehicle"+(outV===1?"":"s")],
+        ["ret",retWait().length?"amber":"","Returns to check",retWait().length,(B.returns||[]).filter(r=>r.status==="PENDING_OFFICE").length+" waiting approval"],
+        ["pur",purWait().length?"red":"","Purchase to check",purWait().length,(B.purchases||[]).filter(p=>p.checked_at).length+" checked today"]];
+      el("kpis").innerHTML=k.map(x=>'<div class="sl-kpi '+x[1]+'" data-go="'+x[0]+'"><span>'+esc(x[2])+"</span><b>"+x[3]+"</b><small>"+esc(x[4])+"</small></div>").join("");
+      const cnt={out:readyOut().length,ret:retWait().length,pur:purWait().length,log:0};
+      document.querySelectorAll("[data-tab]").forEach(b=>{const n=cnt[b.dataset.tab];b.innerHTML=b.innerHTML.replace(/<i>.*?<\/i>/,"")+(n?"<i>"+n+"</i>":"")});
+    }
+    function render(){
+      duty();kpis();
+      document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("on",x.dataset.tab===tab));
+      el("view").innerHTML=tab==="out"?outView():tab==="ret"?retView():tab==="pur"?purView():logView();
+      el("entry").hidden=!B.can_act;
+      el("help").innerHTML=HELP[tab];
+    }
+    const HELP={
+      out:"<b>Gate Pass duty:</b> stand at the gate when a loaded vehicle leaves. Check the Tally bill is with the driver and count the cases on the vehicle, then press <b>Out for delivery</b>. A PO without its Tally bill cannot go out. Salesman, Sales Head and Admin see “Out for delivery” on the PO.",
+      ret:"<b>Market returns:</b> when the vehicle comes back, count each SKU (good / damaged / short) and save. Good goes back to saleable stock, damaged to its damage place, short is reported to the salesman, Sales Head and Admin.",
+      pur:"<b>Purchase vehicle:</b> check every purchase vehicle before it is unloaded. <b>Check vehicle</b> = All OK, or short / damage / leakage / gasless per SKU with photos (kept out of saleable stock). <b>Mismatch</b> = wrong SKU, extra goods or goods not in the bill; Admin and Sales Head get it at once.",
+      log:"<b>Gate register:</b> everything that passed the gate today, with time and who. Use <b>＋ Gate entry</b> for any other vehicle or material going in / out (empty pallets, scrap, company van, sample goods)."};
+
+    // ---------- 1. out ----------
+    function outView(){
+      const groups=new Map();
+      for(const o of B.out_wait||[]){const k=o.vehicle_no||"—";if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o)}
+      let h="";
+      if(!groups.size)h+='<div class="gp-card"><div class="gp-empty">No loaded vehicle waiting at the gate.</div></div>';
+      for(const [v,rows] of groups){
+        const ok=rows.filter(o=>o.bill_no),hold=rows.length-ok.length,tot=rows.reduce((s,o)=>s+num(o.cases),0),d=rows.find(o=>o.driver)||{};
+        h+='<div class="gp-card '+(hold?"hold":"ready")+'" data-veh="'+esc(v)+'"><div class="gp-head"><span class="gp-veh">'+esc(v==="—"?"No vehicle no.":v)+"</span>"+
+          (d.driver?'<span class="mut">'+esc(d.driver)+(d.driver_mobile?' · <a href="tel:'+esc(d.driver_mobile)+'">📞</a>':"")+"</span>":"")+
+          '<span class="erp-badge">'+rows.length+" PO · "+cs(tot)+" CS</span>"+(hold?'<span class="erp-badge amber">'+hold+" bill pending</span>":'<span class="erp-badge green">✓ Ready</span>')+"</div>"+
+          '<table class="gp-t" data-cf-off><thead><tr><th class="x"></th><th>PO</th><th>Party</th><th>Tally bill</th><th class="n">Cases</th><th class="hide-m">Loaded</th></tr></thead><tbody>'+
+          rows.map(o=>'<tr class="'+(o.bill_no?"":"off")+'"><td class="x"><input type="checkbox" data-po="'+esc(o.order_id)+'" aria-label="Pick '+esc(o.order_no)+'"'+(o.bill_no&&B.can_act?" checked":" disabled")+'></td><td class="po">'+esc(o.order_no||"")+
+            '</td><td>'+esc(o.party||"")+'<span class="sub-m">'+(o.loaded_at?"Loaded "+esc(ago(o.loaded_at))+" ago":"")+"</span></td><td>"+(o.bill_no?'<span class="erp-badge green">'+esc(o.bill_no)+"</span>":'<span class="erp-badge red">Bill pending</span>')+
+            '</td><td class="n cs">'+cs(o.cases)+'</td><td class="hide-m gp-mut">'+(o.loaded_at?esc(tm(o.loaded_at))+" · "+esc(ago(o.loaded_at))+" ago":"")+(o.loaded_by?" · "+esc(o.loaded_by):"")+"</td></tr>").join("")+"</tbody></table>";
+        if(B.can_act&&ok.length)h+='<div class="gp-foot"><label><input type="checkbox" class="ckBill"> Tally bill given to driver</label><label><input type="checkbox" class="ckCount"> Cases counted</label><label><input type="checkbox" class="ckPallet"> Pallet / sheet <span class="opt">(if any)</span></label><span class="grow"></span>'+
+          '<button type="button" class="sl-btn small go" data-a="out" disabled>🚚 Out for delivery ('+ok.length+")</button></div>";
+        else if(!B.can_act&&ok.length)h+='<div class="gp-foot gp-mut">Only today\'s gate duty holder presses Out for delivery.</div>';
+        h+="</div>";
+      }
+      const done=B.out_today||[];
+      if(done.length){
+        h+='<div class="gp-sec">Went out today · '+done.length+'</div><div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Time</th><th>Vehicle</th><th>PO</th><th class="hide-m">Party</th><th class="hide-m">By</th><th class="x"></th></tr></thead><tbody>'+
+          done.map(o=>'<tr><td><b>'+esc(tm(o.out_at))+'</b></td><td class="po">'+esc(veh(o.vehicle_no))+'</td><td class="po">'+esc(o.order_no||"")+'<span class="sub-m">'+esc(o.party||"")+'</span></td><td class="hide-m">'+esc(o.party||"")+
+            '</td><td class="hide-m gp-mut">'+esc(o.out_by||"")+'</td><td class="x">'+(B.can_act&&o.can_undo?'<button type="button" class="sl-btn ghost small" data-a="undo" data-po="'+esc(o.order_id)+'" title="Vehicle did not go">↩</button>':"")+"</td></tr>").join("")+"</tbody></table></div>";
+      }
+      return h;
+    }
+    // ---------- 2. returns ----------
+    function retView(){
+      const rows=B.returns||[];
+      if(!rows.length)return '<div class="gp-card"><div class="gp-empty">No market return to check.</div></div>';
+      return '<div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Status</th><th>PO</th><th>Party</th><th class="n">Cases</th><th class="hide-m">Why</th><th class="hide-m">Driver</th><th class="x hide-m"></th></tr></thead><tbody>'+
+        rows.map(r=>{const st=r.received_at?'<span class="erp-badge green">✓ Checked '+esc(tm(r.received_at))+"</span>":r.status==="APPROVED"?'<span class="erp-badge amber">To check</span>':'<span class="erp-badge">⏳ Office approval</span>';
+          const why=String(r.reasons||"").split(",").filter(Boolean).map(x=>REASON[x]||x).filter((x,i,a)=>a.indexOf(x)===i).join(", ");
+          const go=!r.received_at&&B.can_act?'<a class="sl-btn small" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#fff" href="driver-returns.html?order='+encodeURIComponent(r.order_id)+'">'+(r.status==="APPROVED"?"Check return →":"Open →")+"</a>":r.received_at?'<span class="gp-mut">'+esc(r.received_by||"")+"</span>":"";
+          return '<tr><td>'+st+'</td><td class="po">'+esc(r.order_no||"")+'</td><td>'+esc(r.party||"")+'<span class="sub-m">'+esc(why)+(r.driver?" · "+esc(r.driver):"")+'</span><span class="m-acts">'+go+'</span></td><td class="n cs">'+cs(r.cases)+'</td><td class="hide-m">'+esc(why)+
+            '</td><td class="hide-m gp-mut">'+esc(r.driver||"")+(r.gm?" · loaded by "+esc(r.gm):"")+'</td><td class="x hide-m">'+go+"</td></tr>"}).join("")+"</tbody></table></div>";
+    }
+    // ---------- 3. purchase ----------
+    function purView(){
+      const rows=B.purchases||[];
+      if(!rows.length)return '<div class="gp-card"><div class="gp-empty">No purchase vehicle to check.</div></div>';
+      return '<div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Vehicle</th><th>Bill</th><th class="n">Cases</th><th class="hide-m">Check</th><th class="hide-m">Arrived</th><th class="x hide-m"></th></tr></thead><tbody>'+
+        rows.map(p=>{const iss=p.issues||{};const bad=Object.keys(iss).map(k=>(ISSUE[k]||k)+" "+cs(iss[k])).join(" · ");
+          const st=!p.checked_at?'<span class="erp-badge red">To check</span>':p.damage?'<span class="erp-badge amber">⚠ '+esc(bad||"Damage")+"</span>":'<span class="erp-badge green">✓ All OK</span>';
+          const acts=B.can_act?'<button type="button" class="sl-btn small'+(p.checked_at?" ghost":"")+'" data-a="pcheck">'+(p.checked_at?"Change":"Check vehicle")+'</button><button type="button" class="sl-btn ghost small" data-a="mis" title="Wrong SKU / extra / not in bill">⚠ Mismatch</button>':"";
+          return '<tr data-bill="'+esc(p.id)+'"><td class="po">'+esc(veh(p.vehicle_no))+'</td><td><b>'+esc(p.invoice_no||"")+"</b> · "+esc(p.supplier||"")+'<span class="sub-m">'+(p.time_in?"In "+esc(tm(p.time_in)):esc(dm(p.received_date||p.created_at)))+(p.gm?" · "+esc(p.gm):"")+'</span><span class="sub-m">'+st+(num(p.mismatch)?' <span class="erp-badge red">Mismatch '+num(p.mismatch)+"</span>":"")+'</span><span class="m-acts">'+acts+"</span></td>"+
+            '<td class="n cs">'+cs(p.cases)+'</td><td class="hide-m">'+st+(num(p.mismatch)?' <span class="erp-badge red">Mismatch '+num(p.mismatch)+"</span>":"")+'</td><td class="hide-m gp-mut">'+(p.time_in?"In "+esc(tm(p.time_in)):esc(dm(p.received_date||p.created_at)))+(p.gm?" · "+esc(p.gm):"")+(p.checked_by?" · ✓ "+esc(p.checked_by):"")+
+            '</td><td class="x hide-m"><span class="acts">'+acts+"</span></td></tr>"}).join("")+"</tbody></table></div>";
+    }
+    // ---------- 4. register ----------
+    const KIND={OUT:["green","🚚 Out"],UNDO_OUT:["amber","↩ Not gone"],MISMATCH:["red","⚠ Mismatch"],OTHER_IN:["blue","⬇ In"],OTHER_OUT:["blue","⬆ Out"],DUTY:["","🚧 Duty"],RET:["amber","↩ Return"],PUR:["blue","🚛 Purchase"]};
+    function logView(){
+      const rows=[...(B.log||[])];
+      for(const r of B.returns||[])if(r.received_at)rows.push({at:r.received_at,kind:"RET",title:"Return checked: "+(r.order_no||"")+" · "+(r.party||"")+" · "+cs(r.cases)+" CS",by:r.received_by,note:r.received_note});
+      for(const p of B.purchases||[])if(p.checked_at)rows.push({at:p.checked_at,kind:"PUR",vehicle_no:p.vehicle_no,title:"Purchase checked: "+(p.invoice_no||"")+" · "+(p.supplier||"")+(p.damage?" · damage":" · all OK"),by:p.checked_by});
+      rows.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+      if(!rows.length)return '<div class="gp-card"><div class="gp-empty">Nothing at the gate yet today.</div></div>';
+      return '<div class="gp-card"><ul class="gp-log">'+rows.map(r=>{const k=KIND[r.kind]||["",r.kind];
+        return '<li><span class="tm">'+esc(tm(r.at))+'</span><span class="k"><span class="erp-badge '+k[0]+'">'+esc(k[1])+'</span></span><span class="tx">'+(r.vehicle_no?"<b>"+esc(r.vehicle_no)+"</b> · ":"")+esc(r.title)+
+          (r.note?' <span class="gp-mut">· '+esc(r.note)+"</span>":"")+'<br><span class="by">by '+esc(r.by||"")+"</span></span></li>"}).join("")+"</ul></div>";
+    }
+
+    // ---------- dialogs ----------
+    function dialog(html,onSubmit){
+      const d=el("dlg"),f=el("dlgForm");f.innerHTML=html;d.showModal();
+      f.onsubmit=async e=>{e.preventDefault();const er=f.querySelector(".err"),sb=f.querySelector("[type=submit]");if(er)er.textContent="";if(sb)sb.disabled=true;
+        try{await onSubmit(f);d.close();await load()}catch(x){if(er)er.textContent=x.message}finally{if(sb)sb.disabled=false}};
+      f.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>d.close());
+      setTimeout(()=>{const i=f.querySelector("select,input,textarea");if(i)i.focus()},30);
+      return f;
+    }
+    const foot=t=>'<div class="err"></div><div class="row"><button type="button" class="sl-btn ghost" data-close>Cancel</button><button type="submit" class="sl-btn">'+(t||"Save")+"</button></div>";
+    const gmOpts=skip=>(B.gms||[]).filter(g=>g.id!==skip).map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+"</option>").join("");
+    function handDlg(assign){
+      const h=B.holder;
+      dialog("<h3>"+(assign?"👤 Assign today's gate duty":"🔁 Hand over gate duty")+"</h3><p>"+(assign?"The Godown Manager gets it at once and a notification.":"He gets a notification and presses <b>Take duty</b>. Till then "+esc(h?h.name:"")+" keeps it.")+"</p>"+
+        '<label>Godown Manager *<select name="to" required><option value="">Pick…</option>'+gmOpts(h&&h.user_id)+'</select></label><label>Note<input name="note" maxlength="300" placeholder="e.g. Ramesh on leave, going home at 2 PM"></label>'+foot(assign?"Assign":"Hand over"),
+        f=>{if(!f.to.value)throw Error("Pick the Godown Manager");return rpc(assign?"lwb_gate_assign":"lwb_gate_handover",{p_user:f.to.value,p_note:f.note.value||null})});
+    }
+    function outDlg(card){
+      const ids=[...card.querySelectorAll("input[data-po]:checked")].map(i=>i.dataset.po);
+      if(!ids.length)return ERPShell.toast("Pick a PO","error");
+      const rows=(B.out_wait||[]).filter(o=>ids.includes(o.order_id)),v=card.dataset.veh;
+      const checks={bill:card.querySelector(".ckBill").checked,count:card.querySelector(".ckCount").checked,pallet:card.querySelector(".ckPallet").checked};
+      dialog("<h3>🚚 Out for delivery · "+esc(v)+"</h3><p>"+rows.length+" PO · "+cs(rows.reduce((s,o)=>s+num(o.cases),0))+" CS leave the godown now ("+esc(tm(new Date()))+").</p>"+
+        '<div class="gp-sum">'+rows.map(o=>"<b>"+esc(o.order_no)+"</b> "+esc(o.party||"")+" · "+esc(o.bill_no)+" · "+cs(o.cases)+" CS").join("<br>")+"</div>"+
+        '<label>Note<input name="note" maxlength="300" placeholder="optional, e.g. 4 pallets on the vehicle"></label>'+foot("✓ Out for delivery"),
+        async f=>{const n=await rpc("lwb_gate_out",{p_ids:ids,p_vehicle:v==="—"?null:v,p_checks:checks,p_note:f.note.value||null});ERPShell.toast(n+" PO out for delivery · "+v)});
+    }
+    function undoDlg(id){
+      const o=(B.out_today||[]).find(x=>x.order_id===id);if(!o)return;
+      dialog("<h3>↩ Vehicle did not go?</h3><p>"+esc(o.order_no)+" · "+esc(o.party||"")+" goes back to Loaded.</p>"+'<label>Why? *<input name="why" maxlength="300" required placeholder="e.g. driver came back, tyre puncture"></label>'+foot("Take back"),
+        f=>rpc("lwb_gate_undo_out",{p_id:id,p_reason:f.why.value}));
+    }
+    function entryDlg(){
+      let dir="OTHER_IN";
+      const f=dialog('<h3>＋ Gate entry</h3><p>Any other vehicle or material at the gate (not a PO, return or purchase bill).</p><div class="gp-seg"><button type="button" class="on" data-d="OTHER_IN">⬇ Coming in</button><button type="button" data-d="OTHER_OUT">⬆ Going out</button></div>'+
+        '<div class="two"><label>Vehicle no.<input name="veh" maxlength="14" placeholder="GJ05AB1234" autocomplete="off"></label><label>From / to<input name="party" maxlength="80" placeholder="e.g. HCCB depot"></label></div>'+
+        '<label>What *<input name="what" maxlength="120" required placeholder="e.g. 20 empty pallets, scrap, company van"></label><label>Note<input name="note" maxlength="300"></label>'+foot(),
+        f=>rpc("lwb_gate_note",{p:{kind:dir,vehicle_no:f.veh.value,party:f.party.value,what:f.what.value,note:f.note.value}}));
+      f.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{dir=b.dataset.d;f.querySelectorAll("[data-d]").forEach(x=>x.classList.toggle("on",x===b))});
+    }
+    async function misDlg(id){
+      const p=(B.purchases||[]).find(x=>x.id===id);if(!p)return;
+      let skus=[];try{const r=await client.from("lwb_goods_inward_items").select("*").eq("inward_id",id);skus=(r.data||[]).map(x=>x.sku_name).filter(Boolean)}catch(e){}
+      const W=[["WRONG_SKU","Wrong SKU"],["EXTRA","Extra"],["NOT_BILLED","Not in bill"],["OTHER","Other"]];
+      const line=()=>'<div class="gp-ml"><select class="w1 wt" aria-label="Type">'+W.map(w=>'<option value="'+w[0]+'">'+w[1]+"</option>").join("")+'</select><select class="w2 bs" aria-label="Billed SKU"><option value="">Billed SKU…</option>'+skus.map(s=>'<option>'+esc(s)+"</option>").join("")+
+        '</select><input class="w3 gs" list="gpSku" maxlength="80" placeholder="SKU that came" aria-label="SKU that came"><input class="c" inputmode="numeric" placeholder="CS" aria-label="Cases"><input class="p" inputmode="numeric" placeholder="PCS" aria-label="PCS"><button type="button" class="del" aria-label="Remove">✕</button></div>';
+      const f=dialog("<h3>⚠ Mismatch · "+esc(veh(p.vehicle_no))+"</h3><p>"+esc(p.invoice_no||"")+" · "+esc(p.supplier||"")+". Short / damage / gasless go in <b>Check vehicle</b>. Here: wrong SKU, extra goods, goods not in the bill.</p>"+
+        '<datalist id="gpSku">'+skus.map(s=>'<option value="'+esc(s)+'">').join("")+'</datalist><div class="gp-ml hd"><span>Type</span><span>Billed SKU</span><span>SKU that came</span><span>CS</span><span>PCS</span><span></span></div><div id="mlines">'+line()+'</div>'+
+        '<button type="button" class="sl-btn ghost small" id="addL" style="justify-self:start">＋ Add line</button><label>Note<input name="note" maxlength="300" placeholder="e.g. driver says it was loaded at the depot"></label>'+foot("Send to Admin / Sales Head"),
+        f=>{const lines=[...f.querySelectorAll("#mlines .gp-ml")].map(r=>({what:r.querySelector(".wt").value,billed_sku:r.querySelector(".bs").value,got_sku:r.querySelector(".gs").value.trim(),cs:r.querySelector(".c").value.trim()||"0",pcs:r.querySelector(".p").value.trim()||"0"}))
+          .filter(l=>l.billed_sku||l.got_sku||num(l.cs)||num(l.pcs));
+          if(!lines.length)throw Error("Add a line");if(lines.some(l=>!(num(l.cs)+num(l.pcs))))throw Error("Enter cases or pcs on each line");
+          return rpc("lwb_gate_note",{p:{kind:"MISMATCH",inward_id:id,lines,note:f.note.value}})});
+      f.querySelector("#addL").onclick=()=>f.querySelector("#mlines").insertAdjacentHTML("beforeend",line());
+      f.querySelector("#mlines").addEventListener("click",e=>{if(e.target.closest(".del")&&f.querySelectorAll("#mlines .gp-ml").length>1)e.target.closest(".gp-ml").remove()});
+    }
+    async function act(a,b){
+      if(busy)return;
+      try{
+        if(a==="start"){if(!await confirm("Start today's gate pass duty? You will press Out for delivery, check returns and purchase vehicles."))return;busy=true;await rpc("lwb_gate_start",{p_note:null});ERPShell.toast("You have gate duty today")}
+        else if(a==="accept"){busy=true;await rpc("lwb_gate_accept",{p_id:B.pending.id});ERPShell.toast("You have gate duty now")}
+        else if(a==="cancelH"){busy=true;await rpc("lwb_gate_cancel",{p_id:B.pending.id})}
+        else if(a==="hand")return handDlg(false);
+        else if(a==="assign")return handDlg(true);
+        else if(a==="out")return outDlg(b.closest(".gp-card"));
+        else if(a==="undo")return undoDlg(b.dataset.po);
+        else if(a==="pcheck")return LWBPurchaseDamage.form({client,id:b.closest("tr").dataset.bill,role:me.role,onDone:load});
+        else if(a==="mis")return misDlg(b.closest("tr").dataset.bill);
+        await load();
+      }catch(e){alert(e.message)}finally{busy=false}
+    }
+
+    (async()=>{
+      me=await S.start(["admin","manager","warehouse"]);if(!me)return;
+      el("loading").hidden=true;el("page").hidden=false;
+      el("dayBadge").textContent="Today "+LWBDate.d(new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}));
+      el("refresh").onclick=load;el("entry").onclick=entryDlg;
+      document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;history.replaceState(null,"","?tab="+tab);render()});
+      el("kpis").addEventListener("click",e=>{const k=e.target.closest("[data-go]");if(k){tab=k.dataset.go;render()}});
+      el("duty").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)act(b.dataset.a,b)});
+      el("view").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)act(b.dataset.a,b)});
+      el("view").addEventListener("change",e=>{const c=e.target.closest(".gp-card");if(!c)return;const go=c.querySelector("[data-a=out]");if(!go)return;
+        const n=c.querySelectorAll("input[data-po]:checked").length,ok=c.querySelector(".ckBill").checked&&c.querySelector(".ckCount").checked&&n>0;
+        go.disabled=!ok;go.textContent="🚚 Out for delivery ("+n+")"});
+      await load();
+      const bill=qs.get("bill");if(bill&&tab==="pur"&&B&&B.can_act&&(B.purchases||[]).some(p=>p.id===bill&&!p.checked_at))LWBPurchaseDamage.form({client,id:bill,role:me.role,onDone:load});
+      setInterval(()=>{if(!document.hidden&&!el("dlg").open&&!document.querySelector(".pd-back"))load()},60000);
+    })();
+  </script>
+</body>
+</html>
