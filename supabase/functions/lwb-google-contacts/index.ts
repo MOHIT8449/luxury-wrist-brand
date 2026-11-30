@@ -290,7 +290,7 @@ Deno.serve(async req=>{
       if(body.extra&&!c.refresh_token)return reply(400,{error:'Connect the main Gmail first'});
       await setCfg({oauth_state:state,oauth_state_by:uid,oauth_state_at:new Date().toISOString(),oauth_extra:!!body.extra});
       const u=new URL('https://accounts.google.com/o/oauth2/v2/auth');
-      u.search=new URLSearchParams({client_id:c.client_id,redirect_uri:REDIRECT,response_type:'code',scope:SCOPE,access_type:'offline',prompt:'consent',include_granted_scopes:'true',state}).toString();
+      u.search=new URLSearchParams({client_id:c.client_id,redirect_uri:REDIRECT,response_type:'code',scope:SCOPE,access_type:'offline',prompt:'select_account consent',include_granted_scopes:'true',state}).toString();
       return reply(200,{url:u.toString()});
     }
     if(body.action==='callback'){
