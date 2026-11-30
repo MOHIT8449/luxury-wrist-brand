@@ -101,3 +101,45 @@ test('Head fills office parties; his task closes when all are filled', async()=>
   const t=await tasks();
   assert.ok(t.every(x=>x.status==='DONE'),JSON.stringify(t.map(x=>[x.who,x.status])));
 });
+
+test('Daily urgent task: open tasks made Urgent / due today with party names; new party next hour; morning bell', async()=>{
+  await db.query('update lwb_customer_master set mobile=null where id = any($1)',[[P.B1,P.O1]]);
+  const f=await readFile(new URL('../../lwb_party_mobile_daily_setup.sql',import.meta.url),'utf8');
+  await db.exec(f);await db.exec(f);
+  const today=(await db.query('select lwb_task_today() d')).rows[0].d;
+  let open=(await tasks()).filter(x=>['OPEN','IN_PROGRESS'].includes(x.status));
+  assert.ok(open.length>=1);
+  for(const t of open){assert.equal(t.priority,'URGENT');assert.equal(String(t.due_date),String(today));assert.match(t.title,/^📞 URGENT: fill mobile number of \d+ parties · ✅ complete today$/);}
+  const head=open.find(x=>x.who==='Head');assert.match(head.details,/• SHOP B1 – Amit/);assert.match(head.details,/• SHOP O1 – Office/);
+  assert.equal(open.filter(x=>x.who==='Head').length,1); // not given twice
+  // a new party of Ravi (his task was DONE) without number -> new urgent task + bell on the next hourly run
+  const id=(await db.query("insert into lwb_customer_master(customer_code,customer_name,city,mobile) values('N1','New Shop','Surat',null) returning id")).rows[0].id;
+  await db.query('insert into lwb_party_salesman values($1,$2)',[id,ids.s1]);
+  const b0=(await bells('s1')).length;
+  const r=(await db.query('select lwb_party_mobile_tasks_daily(false) r')).rows[0].r;assert.equal(r.new,1);
+  const rv=(await tasks()).filter(x=>x.who==='Ravi'&&x.status==='OPEN');
+  assert.equal(rv.length,1);assert.equal(rv[0].priority,'URGENT');assert.match(rv[0].details,/• NEW SHOP \(Surat\)/);
+  assert.equal((await bells('s1')).length,b0+1);
+  // hourly again: nothing new, no bell; morning: a reminder bell
+  assert.equal((await db.query('select lwb_party_mobile_tasks_daily(false) r')).rows[0].r.new,0);
+  assert.equal((await bells('s1')).length,b0+1);
+  await db.query('select lwb_party_mobile_tasks_daily(true)');
+  assert.equal((await bells('s1')).at(-1).notification_type,'TASK_DUE');
+});
+
+test('Duplicate number: Head + salesman get an Urgent task with both names; closes when fixed', async()=>{
+  await db.query("update lwb_customer_master set mobile='9000011044' where id = any($1)",[[P.A3,P.B1]]); // Ravi's A3 and Amit's B1 same no.
+  await db.query('select lwb_party_mobile_tasks_daily(false)');
+  const dup=async()=>(await db.query("select t.*,u.full_name who from lwb_tasks t join user_profiles u on u.id=t.assigned_to where auto_key='PARTY_DUP' order by t.id")).rows;
+  let d=(await dup()).filter(x=>x.status==='OPEN');
+  assert.deepEqual(d.map(x=>x.who).sort(),['Amit','Head','Ravi']);
+  const h=d.find(x=>x.who==='Head');assert.equal(h.priority,'URGENT');assert.match(h.title,/fix duplicate number of 2 parties · ✅ complete today/);
+  assert.match(h.details,/• SHOP A3 = same no\. as SHOP B1 – Ravi/);
+  assert.match(d.find(x=>x.who==='Ravi').details,/• SHOP A3 = same no\. as SHOP B1$/m);
+  // run again: no second task
+  await db.query('select lwb_party_mobile_tasks_daily(false)');assert.equal((await dup()).length,3);
+  // fixed -> all three close on the next run
+  await db.query("update lwb_customer_master set mobile='9000011045' where id=$1",[P.B1]);
+  const r=(await db.query('select lwb_party_mobile_tasks_daily(false) r')).rows[0].r;assert.equal(r.done,3);
+  assert.ok((await dup()).every(x=>x.status==='DONE'));
+});
