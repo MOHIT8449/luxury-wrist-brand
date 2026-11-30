@@ -92,3 +92,26 @@ export function upperPlan(people){
   }
   return out;
 }
+
+// ---- Team Gmail: put back what the duplicate cleaner took out (Mohit, 30 Nov 2026) ----
+// runs: applied cleaner plans [{accounts:[email], contacts:[{acc, rn, name, phones:[raw]}]}]
+// cur:  the Team Gmail now [{rn, etag, name, phones:[raw]}]   erp: Set of ERP mobiles (they come with LWB ERP contacts)
+// A number goes back on its old contact when the Team Gmail has it nowhere now and it is not an ERP number.
+// A contact that is gone is made again with its old name and the numbers that go back.
+export function restorePlan(runs,email,cur,erp){
+  const old=new Map();
+  for(const r of runs||[]){const a=(r.accounts||[]).indexOf(email);if(a<0)continue;
+    for(const c of r.contacts||[])if(c.acc===a){const o=old.get(c.rn)||{rn:c.rn,name:c.name||'',phones:[]};
+      for(const p of c.phones||[])if(!o.phones.includes(p))o.phones.push(p);old.set(c.rn,o);}}
+  const byRn=new Map((cur||[]).map(x=>[x.rn,x])),have=new Set();
+  for(const x of cur||[])for(const p of x.phones||[]){const m=mob(p);if(m)have.add(m);}
+  const upd=[],create=[];
+  for(const o of old.values()){
+    const add=[];
+    for(const p of o.phones){const m=mob(p);if(!m||have.has(m)||(erp&&erp.has(m)))continue;have.add(m);add.push(p);}
+    if(!add.length)continue;
+    const c=byRn.get(o.rn);
+    if(c)upd.push({rn:o.rn,etag:c.etag,keep:c.phones||[],add});else create.push({name:o.name,add});
+  }
+  return {upd,create};
+}

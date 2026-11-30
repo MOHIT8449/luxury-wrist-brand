@@ -177,3 +177,19 @@ test('Party / login / extra number change marks Gmail quick sync due', async()=>
   assert.equal(await due("update user_profiles set full_name=full_name where id=$1",[ids.admin]),true);
   assert.equal(await due("delete from lwb_contact_numbers where false"),true);
 });
+
+test('Team Gmail: the company Gmail becomes Team Gmail on run; status shows it; set_team is Admin only', async()=>{
+  await db.exec(await file('lwb_gmail_dedupe_setup.sql'));
+  await db.query("insert into lwb_gsync_accounts(email,refresh_token) values('team.co@gmail.com','r1'),('someone.else@gmail.com','r2') on conflict do nothing");
+  const {createHash}=await import('node:crypto');
+  const t=(await file('lwb_gsync_team_setup.sql')).replace(/md5\(lower\(email\)\) = '[0-9a-f]{32}'/,"md5(lower(email)) = '"+createHash('md5').update('team.co@gmail.com').digest('hex')+"'");await db.exec(t);await db.exec(t);
+  const m=(await db.query('select email,mirror from lwb_gsync_accounts order by email')).rows;
+  assert.deepEqual(m,[{email:'someone.else@gmail.com',mirror:false},{email:'team.co@gmail.com',mirror:true}]);
+  await db.query("insert into lwb_gsync_map2(email,key,resource_name,hash) values('team.co@gmail.com','PARTY|1','people/c1','h')");
+  await as('admin');const st=(await call('select lwb_gsync_status() j'))[0].j;
+  assert.deepEqual(st.team.map(x=>[x.email,Number(x.synced)]),[['team.co@gmail.com',1]]);
+  await as('sales');await assert.rejects(call("select lwb_gsync_set_team('someone.else@gmail.com',true)"),/Only Admin/);
+  await as('admin');await call("select lwb_gsync_set_team('someone.else@gmail.com',true)");
+  assert.equal((await db.query("select mirror from lwb_gsync_accounts where email='someone.else@gmail.com'")).rows[0].mirror,true);
+  await assert.rejects(call("select lwb_gsync_set_team('nobody@gmail.com',true)"),/not added/);
+});

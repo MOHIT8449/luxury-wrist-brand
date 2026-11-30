@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {makePlan,actions,movePlan,upperPlan,mob,mask} from '../../supabase/functions/lwb-google-contacts/plan.js';
+import {makePlan,actions,movePlan,upperPlan,restorePlan,mob,mask} from '../../supabase/functions/lwb-google-contacts/plan.js';
 
 // acc 0 = main Gmail (has the LWB ERP label), 1 / 2 = Mohit's other Gmail
 const C=[
@@ -81,4 +81,24 @@ test('Upper: only names that are not CAPITAL yet; phonetic names kept, no displa
   assert.equal(L[0].to,'DHAVAL MAKEOVER');
   assert.deepEqual(L[0].names,[{unstructuredName:'DHAVAL MAKEOVER',givenName:'DHAVAL',familyName:'MAKEOVER',phoneticGivenName:'dha'}]);
   assert.equal(L[1].to,'DR. NAMU ✅');
+});
+
+test('Team Gmail restore: numbers the cleaner took out come back; ERP numbers and numbers it has now do not', ()=>{
+  const runs=[{accounts:['main@x','team@x'],contacts:[
+    {acc:1,rn:'people/t1',name:'Kalu Tempo',phones:['98111 00002','9000000009']},  // 9000000009 still there
+    {acc:1,rn:'people/t2',name:'Rajesh coke',phones:['9876500001']},               // ERP number: comes with LWB ERP
+    {acc:1,rn:'people/t3',name:'Gone one',phones:['9000000005']},                  // contact deleted: made again
+    {acc:1,rn:'people/t4',name:'Twice',phones:['9000000006']},{acc:1,rn:'people/t5',name:'Twice 2',phones:['9000000006']},
+    {acc:0,rn:'people/m1',name:'Main only',phones:['9000000007']}]},               // main Gmail: not touched
+   {kind:'move',accounts:['main@x','team@x'],copy:[]}];
+  const cur=[{rn:'people/t1',etag:'e1',name:'Kalu Tempo',phones:['9000000009']},{rn:'people/t2',etag:'e2',phones:[]},
+    {rn:'people/t4',etag:'e4',phones:[]},{rn:'people/t5',etag:'e5',phones:[]}];
+  const {upd,create}=restorePlan(runs.filter(r=>!r.kind),'team@x',cur,new Set(['9876500001']));
+  assert.deepEqual(upd,[{rn:'people/t1',etag:'e1',keep:['9000000009'],add:['98111 00002']},{rn:'people/t4',etag:'e4',keep:[],add:['9000000006']}]);
+  assert.deepEqual(create,[{name:'Gone one',add:['9000000005']}]);
+  // run again after it is done: nothing
+  const cur2=[{rn:'people/t1',etag:'e1',phones:['9000000009','98111 00002']},{rn:'people/t4',etag:'e4',phones:['9000000006']},{rn:'people/t9',phones:['9000000005']}];
+  const r2=restorePlan(runs.filter(r=>!r.kind),'team@x',cur2,new Set(['9876500001']));
+  assert.deepEqual(r2,{upd:[],create:[]});
+  assert.deepEqual(restorePlan(runs,'other@x',cur,new Set()),{upd:[],create:[]});
 });

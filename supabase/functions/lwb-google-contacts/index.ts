@@ -11,11 +11,14 @@
 //   move_scan / move_apply {run_id}  copy the other Gmail's contacts into the main Gmail once (label "Doosre Gmail se")
 //   upper_scan / upper_apply {run_id} every name in the main Gmail in CAPITAL letters (numbers untouched)
 //   gmail_list                       main Gmail contacts that are not ERP contacts (Dial Book tab "📇 Gmail")
+//   (lwb_gsync_set_team RPC)         make an added Gmail a Team Gmail: every sync pushes the Dial Book contacts
+//                                    there too (own sync list lwb_gsync_map2) and puts back once what the
+//                                    cleaner took out of it (lwb_gsync_team_setup.sql)
 //   adopt {rn}                       after one was saved in the ERP: sync, then delete the old Gmail copy (only when
 //                                    every number on it is now an ERP number, so nothing is lost)
 // Only contacts in the label "LWB ERP" are created / changed / deleted. Refresh token never leaves the server.
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
-import { makePlan, actions, movePlan, upperPlan, mob, mask } from './plan.js';
+import { makePlan, actions, movePlan, upperPlan, restorePlan, mob, mask } from './plan.js';
 
 const ORIGINS=['https://luxurywristbrand.com','https://www.luxurywristbrand.com'];
 const REDIRECT='https://luxurywristbrand.com/dial-book.html';
@@ -82,33 +85,98 @@ async function sync(c,by){
   try{
     const at=await token(c),grp=await groupOf(at,c);
     const list=await db.rpc('lwb_gsync_contacts');if(list.error)throw Error(list.error.message);
-    const want=new Map((list.data||[]).map(x=>[x.key,x]));out.total=want.size;
     const m=await db.from('lwb_gsync_map').select('*');if(m.error)throw Error('Cannot read sync list');
-    const have=new Map((m.data||[]).map(x=>[x.key,x]));
-    const gone=[...have.values()].filter(x=>!want.has(x.key));
-    const changed=[...want.values()].filter(x=>have.has(x.key)&&have.get(x.key).hash!==x.hash);
-    const fresh=[...want.values()].filter(x=>!have.has(x.key));
-    // removed + changed: delete in Gmail (changed ones are created again below with the new name / numbers)
-    const del=gone.concat(changed.map(x=>have.get(x.key)));
-    if(del.length){await delMany(at,del.map(x=>x.resource_name));
-      const d=await db.from('lwb_gsync_map').delete().in('key',del.map(x=>x.key));if(d.error)throw Error('Cannot update sync list');}
-    out.removed=gone.length;out.updated=changed.length;out.added=fresh.length;
-    const make=changed.concat(fresh);
-    for(let i=0;i<make.length;i+=200){const part=make.slice(i,i+200);
-      const j=await g(at,'POST','people:batchCreateContacts',{contacts:part.map(x=>({contactPerson:person(x,grp)})),readMask:'names'});
-      const made=(j.createdPeople||[]).map((r,k)=>({key:part[k].key,resource_name:r.person?.resourceName,hash:part[k].hash,synced_at:new Date().toISOString()})).filter(r=>r.resource_name);
-      if(made.length){const u=await db.from('lwb_gsync_map').upsert(made,{onConflict:'key'});if(u.error)throw Error('Cannot save sync list');}
-      if(i+200<make.length)await sleep(1200);
-    }
+    Object.assign(out,await pushAll(at,grp,list.data||[],m.data||[],
+      async keys=>{const d=await db.from('lwb_gsync_map').delete().in('key',keys);if(d.error)throw Error('Cannot update sync list');},
+      async rows=>{const u=await db.from('lwb_gsync_map').upsert(rows,{onConflict:'key'});if(u.error)throw Error('Cannot save sync list');}));
+    try{out.team=await syncTeam(c,list.data||[]);}catch(e){out.team={ok:false,error:String(e.message||e).slice(0,200)};}
     out.ok=true;
   }catch(e){out.ok=false;out.error=String(e.message||e).slice(0,300);}
   await setCfg({last_sync_at:new Date().toISOString(),last_result:out,running_until:null});
+  if(out.team?.more)await setCfg({dirty_at:new Date(Date.now()+1000).toISOString()}); // finish in the next 10-minute check
   return out;
+}
+// Same Dial Book list -> one Gmail. have: [{key,resource_name,hash}]
+async function pushAll(at,grp,data,haveRows,delKeys,save){
+  const want=new Map(data.map(x=>[x.key,x])),have=new Map(haveRows.map(x=>[x.key,x]));
+  const gone=[...have.values()].filter(x=>!want.has(x.key));
+  const changed=[...want.values()].filter(x=>have.has(x.key)&&have.get(x.key).hash!==x.hash);
+  const fresh=[...want.values()].filter(x=>!have.has(x.key));
+  // removed + changed: delete in Gmail (changed ones are created again below with the new name / numbers)
+  const del=gone.concat(changed.map(x=>have.get(x.key)));
+  if(del.length){await delMany(at,del.map(x=>x.resource_name));await delKeys(del.map(x=>x.key));}
+  const make=changed.concat(fresh);
+  for(let i=0;i<make.length;i+=200){const part=make.slice(i,i+200);
+    const j=await g(at,'POST','people:batchCreateContacts',{contacts:part.map(x=>({contactPerson:person(x,grp)})),readMask:'names'});
+    const made=(j.createdPeople||[]).map((r,k)=>({key:part[k].key,resource_name:r.person?.resourceName,hash:part[k].hash,synced_at:new Date().toISOString()})).filter(r=>r.resource_name);
+    if(made.length)await save(made);
+    if(i+200<make.length)await sleep(1200);
+  }
+  return {total:want.size,added:fresh.length,updated:changed.length,removed:gone.length};
+}
+
+// ---- Team Gmail (Mohit, 30 Nov 2026) ----
+async function teamGroup(at,a){
+  if(a.group_rn){try{await g(at,'GET',a.group_rn+'?maxMembers=0');return a.group_rn;}catch(e){if(e.status!==404)throw e;}}
+  let page='',rn='';
+  do{const j=await g(at,'GET','contactGroups?pageSize=200'+(page?'&pageToken='+page:''));
+    const f=(j.contactGroups||[]).find(x=>x.groupType==='USER_CONTACT_GROUP'&&x.name===GROUP);if(f){rn=f.resourceName;break;}page=j.nextPageToken||'';}while(page);
+  if(!rn)rn=(await g(at,'POST','contactGroups',{contactGroup:{name:GROUP}})).resourceName;
+  await db.from('lwb_gsync_accounts').update({group_rn:rn}).eq('email',a.email);return rn;
+}
+async function syncTeam(c,data){
+  const ts=await db.from('lwb_gsync_accounts').select('*').eq('mirror',true).order('connected_at');
+  if(ts.error||!ts.data?.length)return null;
+  const res=[];let more=false;
+  for(const a of ts.data){
+    const r={email:a.email,at:new Date().toISOString()};
+    try{
+      const at=await token(c,a),grp=await teamGroup(at,a);
+      const m=await db.from('lwb_gsync_map2').select('key,resource_name,hash').eq('email',a.email);if(m.error)throw Error('Cannot read Team sync list');
+      Object.assign(r,await pushAll(at,grp,data,m.data||[],
+        async keys=>{const d=await db.from('lwb_gsync_map2').delete().eq('email',a.email).in('key',keys);if(d.error)throw Error('Cannot update Team sync list');},
+        async rows=>{const u=await db.from('lwb_gsync_map2').upsert(rows.map(x=>({...x,email:a.email})),{onConflict:'email,key'});if(u.error)throw Error('Cannot save Team sync list');}));
+      if(!a.restore_done_at){const x=await restoreTeam(at,a,data);r.restore=x;if(x.left)more=true;}
+      r.ok=true;
+    }catch(e){r.ok=false;r.error=String(e.message||e).slice(0,200);}
+    const keep=a.team_result?.restore&&!r.restore?{restore:a.team_result.restore}:{};
+    await db.from('lwb_gsync_accounts').update({team_result:{...keep,...r},...(r.restore&&!r.restore.left&&!r.restore.errors?.length?{restore_done_at:new Date().toISOString()}:{})}).eq('email',a.email);
+    res.push({email:a.email,ok:r.ok,added:r.added,removed:r.removed,updated:r.updated,restore:r.restore,error:r.error});
+  }
+  return {ok:res.every(x=>x.ok),list:res,more};
+}
+// Put back once what the duplicate cleaner took out of this Gmail (not ERP numbers, not numbers it has now).
+async function restoreTeam(at,a,data){
+  const t0=Date.now(),out={put_back:0,made:0,left:0,errors:[]};
+  const rs=await db.from('lwb_gdedupe_runs').select('plan').not('applied_at','is',null).order('id');if(rs.error)throw Error('Cannot read cleaner history');
+  const runs=(rs.data||[]).map(x=>x.plan).filter(p=>p&&!p.kind&&(p.accounts||[]).includes(a.email));
+  if(!runs.length)return out;
+  const erp=new Set();for(const x of data)for(const n of x.numbers||[])erp.add(n.mobile);
+  const cur=(await listAll(at,'names,phoneNumbers')).map(p=>({rn:p.resourceName,etag:p.etag,name:(p.names||[])[0]?.displayName||'',
+    phones:(p.phoneNumbers||[]).map(x=>x.value||x.canonicalForm||'').filter(Boolean),raw:p.phoneNumbers||[]}));
+  const raw=new Map(cur.map(x=>[x.rn,x.raw]));
+  const {upd,create}=restorePlan(runs,a.email,cur,erp);
+  for(let i=0;i<upd.length;i+=100){
+    if(Date.now()-t0>60e3){out.left+=upd.length-i;break;}
+    const part=upd.slice(i,i+100),contacts={};
+    for(const x of part)contacts[x.rn]={etag:x.etag,phoneNumbers:(raw.get(x.rn)||[]).map(n=>({value:n.value,type:n.type})).concat(x.add.map(v=>({value:v,type:'mobile'})))};
+    try{await g(at,'POST','people:batchUpdateContacts',{contacts,updateMask:'phoneNumbers',readMask:'names'});out.put_back+=part.length;}
+    catch(e){out.errors.push(String(e.message||e).slice(0,160));if(out.errors.length>2){out.left+=upd.length-i-part.length;break;}}
+    await sleep(1200);
+  }
+  for(let i=0;i<create.length;i+=200){
+    if(Date.now()-t0>80e3){out.left+=create.length-i;break;}
+    const part=create.slice(i,i+200);
+    try{await g(at,'POST','people:batchCreateContacts',{contacts:part.map(x=>({contactPerson:{names:[{unstructuredName:x.name,givenName:x.name}],phoneNumbers:x.add.map(v=>({value:v,type:'mobile'}))}})),readMask:'names'});out.made+=part.length;}
+    catch(e){out.errors.push(String(e.message||e).slice(0,160));break;}
+    await sleep(1200);
+  }
+  out.errors=out.errors.slice(0,3);return out;
 }
 
 // ---- Duplicate number cleaner (Mohit, 28 Nov 2026; lwb_gmail_dedupe_setup.sql, plan.js) ----
 async function accountsOf(c){
-  const ex=await db.from('lwb_gsync_accounts').select('email,refresh_token').order('connected_at');
+  const ex=await db.from('lwb_gsync_accounts').select('email,refresh_token').eq('mirror',false).order('connected_at');
   if(ex.error)throw Error('Run lwb_gmail_dedupe_setup.sql first');
   return [{email:c.google_email||'Main Gmail',main:true},...(ex.data||[]).map(x=>({email:x.email,extra:x}))];
 }
@@ -322,6 +390,7 @@ Deno.serve(async req=>{
     if(body.action==='remove_account'){
       const a=await db.from('lwb_gsync_accounts').select('refresh_token').eq('email',String(body.email||'')).maybeSingle();
       if(a.data?.refresh_token)try{await fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(a.data.refresh_token),{method:'POST'});}catch(_){}
+      await db.from('lwb_gsync_map2').delete().eq('email',String(body.email||''));
       await db.from('lwb_gsync_accounts').delete().eq('email',String(body.email||''));return reply(200,{removed:true});
     }
     if(body.action==='dedupe_scan'){if(!c.refresh_token)return reply(400,{error:'Connect Gmail first'});return reply(200,await scan(c,uid));}
