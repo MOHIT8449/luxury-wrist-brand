@@ -2,6 +2,7 @@
 --
 -- Mohit asked (28 Nov 2026): a party shows "⚠ Same no." because a wrong (duplicate) number was saved on it.
 -- From the Dial Book, Admin / Sales Head / Accounts can put the right number, or remove the wrong one.
+-- 30 Nov 2026: a salesman too, for his own parties (the daily "duplicate number" task, lwb_party_mobile_daily_setup.sql).
 --
 --   lwb_dial_party_mobile_change(customer_id, mobile)
 --       mobile = 10-digit  -> party mobile changed (refused quietly when that number is already someone else's)
@@ -16,8 +17,9 @@ CREATE OR REPLACE FUNCTION public.lwb_dial_party_mobile_change(p_customer_id uui
 RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = '' AS $fn$
 DECLARE r text := public.lwb_dial_role(); v_mob text := public.lwb_dial_mob(p_mobile); v_own jsonb; v_name text; m record;
 BEGIN
-  IF coalesce(r, '') NOT IN ('admin','manager','accounts') THEN
-    RAISE EXCEPTION 'Only Admin, Sales Head or Accounts can change a party number';
+  IF coalesce(r, '') NOT IN ('admin','manager','accounts')
+     AND NOT (r = 'sales' AND EXISTS (SELECT 1 FROM public.lwb_party_salesman a WHERE a.customer_id = p_customer_id AND a.salesman_id = auth.uid())) THEN
+    RAISE EXCEPTION 'Only Admin, Sales Head, Accounts or the party''s salesman can change a party number';
   END IF;
   IF v_mob IS NULL AND nullif(btrim(coalesce(p_mobile, '')), '') IS NOT NULL THEN RAISE EXCEPTION 'Enter a 10-digit mobile'; END IF;
   SELECT c.id, c.customer_name, c.mobile INTO m FROM public.lwb_customer_master c
