@@ -67,7 +67,7 @@
       .pb-t.resp.gst-t tr.pr td.st{grid-column:2;grid-row:1;padding-top:8px;text-align:right}.pb-t.resp.gst-t tr.sub>td{padding:0 0 8px}}
     .due{color:#b3122b;font-weight:800}.adv{color:#13824a;font-weight:700}.adv-chk{display:block;color:#9a5b00;font-weight:700;font-size:11.5px;margin-top:2px}
     .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
-    .t-red{background:#fdecef;color:#b3122b}.t-amb{background:#fdf0dc;color:#9a5b00}.t-grn{background:#e3f5ec;color:#13824a}.t-blu{background:#e6efff;color:#1d5fbf}.t-gry{background:#eef0f3;color:#3b4652}
+    .pb-lock{padding:8px 10px;border-radius:8px;background:#fff4e0;color:#7a4300;font-size:13px;line-height:1.4}.t-red{background:#fdecef;color:#b3122b}.t-amb{background:#fdf0dc;color:#9a5b00}.t-grn{background:#e3f5ec;color:#13824a}.t-blu{background:#e6efff;color:#1d5fbf}.t-gry{background:#eef0f3;color:#3b4652}
     .chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
     .chip{display:inline-flex;align-items:center;gap:4px;background:#eef2f7;border-radius:99px;padding:2px 9px;font-size:12px;color:#33404d}
     .chip button{border:0;background:none;color:#b3122b;font-size:14px;cursor:pointer;padding:0 0 0 2px;line-height:1}
@@ -244,7 +244,7 @@
       LWBAccHub.loadGst(client).then(d=>{gst=d;if(tab==="gst"&&info)render()});
       try{
         if(window.LWBDup)LWBDup.pending(client,true).then(d=>{DUPS=d||[];if(DUPS.length&&tab==="due"&&info)render()});
-        const [x,early,chg,mk,tb,pr,mm]=await Promise.all([LWBPartyPay.load(client),client.rpc("lwb_bills_before_loading"),client.rpc("lwb_bill_change_list",{p_days:(chgSpan=chgDays())}),client.rpc("lwb_admin_order_marks",{p_ids:null}),client.rpc("lwb_tax_bill_access"),client.rpc("lwb_tally_no_problems"),client.rpc("lwb_bill_mismatch_list",{p_days:400})]);
+        const [x,early,chg,mk,tb,pr,mm]=await Promise.all([LWBPartyPay.load(client).then(async v=>{await loadQk().catch(()=>{});return v}),client.rpc("lwb_bills_before_loading"),client.rpc("lwb_bill_change_list",{p_days:(chgSpan=chgDays())}),client.rpc("lwb_admin_order_marks",{p_ids:null}),client.rpc("lwb_tax_bill_access"),client.rpc("lwb_tally_no_problems"),client.rpc("lwb_bill_mismatch_list",{p_days:400})]);
         // Tax invoice print in the Tally layout (lwb_tax_bill_print_setup.sql): button only while Admin has it on for me.
         taxBill=!tb.error&&!!(tb.data&&tb.data.can);
         // Admin marked Loaded / Delivered by hand (lwb_admin_mark_load_deliver_setup.sql); missing function = none.
@@ -311,6 +311,11 @@
       return -p.net<10?"Paid "+rs(-p.net)+" extra (round off)":""};
     // + duplicate / torn note still pending on this party (lwb_acc_dup_note_setup.sql)
     let DUPS=[];
+    // Loaded qty differs from the PO (lwb_loading_qty_ok_setup.sql, 30 Nov 2026): bill only after the Sales Head OK.
+    let qkMap=new Map();
+    async function loadQk(){const r=await client.rpc("lwb_loading_qty_list");qkMap=new Map((r.error?[]:(r.data||[])).map(x=>[x.order_id,x]))}
+    const qkTag=id=>{const x=qkMap.get(id);return !x?"":x.status==="REJECTED"?` <span class="tag t-red" title="${esc("Sales Head sent it back: "+(x.note||""))}">↩ Qty sent back to Godown</span>`:` <span class="tag t-amb" title="${esc("Loaded "+x.loaded_cs+" of "+x.approved_cs+" CS: "+(x.lines||[]).map(l=>l.sku+" "+l.approved+"→"+l.loaded).join(", "))}">🔒 Sales Head qty OK pending</span>`};
+    const qkLock=id=>{const x=qkMap.get(id);return x?`<div class="pb-lock">🔒 <b>Loaded qty differs from the PO</b> (${(x.lines||[]).map(l=>esc(l.sku)+" "+esc(l.approved)+" → <b>"+esc(l.loaded)+"</b>").join(", ")}). ${x.status==="REJECTED"?"Sales Head sent it back to the Godown Manager to load again.":"Waiting for the Sales Head OK."} Make the bill after that; you get a bell.</div>`:""};
     const advTag=p=>{const n=advNote(p);return (window.LWBDup?LWBDup.badge(LWBDup.of(DUPS,p.party)):"")+(n?`<small class="adv-chk">⚠ ${esc(n)}</small>`:"")};
     const inB=c=>!fb||(c||"")===fb;
     const btag=c=>{const b=info.brandOf(c);return b?`<span class="btag" style="--bc:${esc(b.color||"#2362a4")}"><i></i>${esc(b.name)}</span>`:'<span class="btag" style="--bc:#8a94a3"><i></i>No brand</span>'};
@@ -470,7 +475,7 @@
         const d=DELIVERY[String(o.delivery||"").toUpperCase()],grp=key(o.parent)!==key(o.party),isOpen=mkOpen.has(o.order_id),ret=retOn(o.order_id);
         const names=[...new Set([o.parent,...membersOf(o.parent)])].filter(n=>key(n)!==key(o.party)),v=valOf(o);
         return `<tr class="pr${isOpen?" open":""}${btRow(o)}" data-o="${esc(o.order_id)}">
-          <td class="c1"><b class="pb-po" data-drill-order="${esc(o.order_id)}" data-drill-no="${esc(o.order_no)}">${esc(o.order_no)}</b>${btTag(o)}<small class="ph-only">${dmy(mkDate(o))}</small>${o.early?` <span class="tag t-amb">${o.vehicle_no?"Vehicle "+esc(o.vehicle_no)+" · not loaded":"Not loaded yet"}</span>`:""}${d?` <span class="tag ${d[0]}">${d[1]}</span>`:""}${fb&&!o.company_id?` <span class="tag t-amb" title="SKU of this PO not found in SKU Master, or lines of two brands. Shown under every brand so the bill is not missed.">No brand</span>`:""}${shortTag(o.order_id)}${markTag(o.order_id,!!d)}</td>
+          <td class="c1"><b class="pb-po" data-drill-order="${esc(o.order_id)}" data-drill-no="${esc(o.order_no)}">${esc(o.order_no)}</b>${btTag(o)}<small class="ph-only">${dmy(mkDate(o))}</small>${o.early?` <span class="tag t-amb">${o.vehicle_no?"Vehicle "+esc(o.vehicle_no)+" · not loaded":"Not loaded yet"}</span>`:""}${d?` <span class="tag ${d[0]}">${d[1]}</span>`:""}${fb&&!o.company_id?` <span class="tag t-amb" title="SKU of this PO not found in SKU Master, or lines of two brands. Shown under every brand so the bill is not missed.">No brand</span>`:""}${shortTag(o.order_id)}${qkTag(o.order_id)}${markTag(o.order_id,!!d)}</td>
           <td class="hide-ph" style="white-space:nowrap" title="${o.early?"Approved date":"Loaded date"}">${dmy(mkDate(o))}</td>
           <td class="w"><b>${esc(o.party)}</b>${grp?` <span class="tag t-blu">under ${esc(o.parent)}</span>`:""}${names.length?`<small title="${esc(names.join(", "))}">bill names: ${esc(names.join(", "))}</small>`:""}</td>
           <td class="n c4">${v.w?`<s class="was">${rs(v.erp)}</s> <b>${rs(v.val)}</b><small><button type="button" class="tag t-amb" data-wv="${esc(v.w.id)}" style="border:0;cursor:pointer" title="PO change waiting for Admin. Tap to see it.">⏳ ${sg(Number(v.w.diff))} Admin</button></small>`:
@@ -486,8 +491,8 @@
       // tap a row (or Make bill) to open the bill entry under it; others stay as typed
       const toggle=tr=>{const id=tr.dataset.o,o=list.find(x=>x.order_id===id),btn=tr.querySelector("[data-go]"),nx=tr.nextElementSibling;
         if(nx&&nx.classList.contains("sub")){nx.remove();mkOpen.delete(id);tr.classList.remove("open");btn.textContent="Make bill";btn.classList.add("pri");return null}
-        const sub=document.createElement("tr");sub.className="sub";sub.innerHTML=`<td colspan="5"><div class="pb-bill" data-o="${esc(id)}">${billForm(o)}</div></td>`;
-        tr.after(sub);mkOpen.add(id);tr.classList.add("open");btn.textContent="Close";btn.classList.remove("pri");
+        const sub=document.createElement("tr");sub.className="sub";const lock=qkLock(id);sub.innerHTML=`<td colspan="5">${lock||`<div class="pb-bill" data-o="${esc(id)}">${billForm(o)}</div>`}</td>`;
+        tr.after(sub);mkOpen.add(id);tr.classList.add("open");btn.textContent="Close";btn.classList.remove("pri");if(lock)return null;
         const card=sub.querySelector(".pb-bill");wireBill(card,o);return card};
       el("body").querySelectorAll("tr.pr").forEach(tr=>{
         tr.onclick=e=>{if(e.target.closest("[data-drill-order],button:not([data-go]),a,input"))return;const c=toggle(tr);if(c)c.querySelector(".no").focus()};

@@ -53,6 +53,9 @@ td,th{padding:14px;border-bottom:1px solid #e5eaf0}
 .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
 .qty{max-width:120px}
 .note{font-size:13px;color:#64748b}
+.qk{margin:8px 0;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.4;background:#fff4e0;color:#8a4b00;border:1px solid #f5cf8e}.qk.bad{background:#fdecea;color:#a3261b;border-color:#f3b8b3}.qk.ok{background:#e6f4ea;color:#1e7b34;border-color:#b7dfc2}
+.qty.less{border-color:#e08a00;background:#fff8ec;font-weight:bold}
+.badge.qw{background:#fff1dc;color:#9a5b00}.badge.qr{background:#fdecea;color:#b3261e}
 @media(max-width:700px){.stats,.details{grid-template-columns:1fr}header{flex-wrap:wrap}.toolbar{flex-wrap:wrap}.modalbody{padding:12px}}
 @media print{
 body{background:white}
@@ -165,6 +168,7 @@ body.tab-pur .stats,body.tab-pur #salesPanel{display:none!important}
 </table>
 </div>
 
+<p class="qk" id="qtyNote" hidden></p>
 <p class="note" id="assignedNote" hidden></p>
 <div class="panel">
 <label for="loadingRemarks">Loading Remarks</label>
@@ -289,6 +293,9 @@ const [r,m]=await Promise.all([db.from('lwb_delivery_reports').select('order_id'
 for(const x of (r.data||[]))done.add(x.order_id);for(const x of (m.data||[]))if(x.kind==='DELIVERED')done.add(x.order_id);}
 orders=orders.filter(o=>!done.has(o.id));
 }
+// Loaded qty check by the Sales Head (lwb_loading_qty_ok_setup.sql); missing table = no check shown.
+qchk=new Map();
+for(let i=0;i<ids.length;i+=150){const c=await db.from('lwb_loading_qty_checks').select('*').in('order_id',ids.slice(i,i+150));if(!c.error)for(const x of c.data||[])qchk.set(x.order_id,x);}
 if(BB.companies&&BB.companies.length>1)OB=await LWBBrand.orderBrands(db,ids);
 render();
 // Opened from a loading-assignment notification
@@ -305,6 +312,9 @@ const prioBadge=o=>prioOf(o)==='NORMAL'?'':`<span class="prio prio-${prioOf(o)}"
 const APPROVED=['approved','approved_next','manager_approved','warehouse_approved'];
 const waiting=o=>APPROVED.includes(String(o.status||'').toLowerCase());
 function assignment(id){return assignments.find(a=>a.order_id===id)||{};}
+// Loaded less than approved (Mohit, 30 Nov 2026): the Sales Head OKs it before the bill / Out for delivery.
+let qchk=new Map();
+const qOf=o=>{const c=qchk.get(o.id);return c&&((c.status==='PENDING'&&o.status==='loaded')||(c.status==='REJECTED'&&o.status==='loading'))?c:null;};
 // Only the Godown Manager chosen by the Sales Head loads the vehicle (Sales Head / Admin always can).
 // 30 Nov 2026 (Mohit): Mark Loaded = the Godown Manager doing the loading (or Admin). Sales Head: view only.
 function notMine(a){return role==='manager'||role==='warehouse'&&a.loading_manager_id!==user.id&&(pickups.get(a.order_id)||{}).godown_user_id!==user.id;}
@@ -334,7 +344,7 @@ return `<tr>
 <td>${safe(a.vehicle_no||(pickups.get(o.id)||{}).vehicle_no||'-')}${a.loaded_from?`<span class="ld-from">${safe(a.loaded_from)}</span>`:''}</td>
 <td>${safe(a.loading_person||'-')}</td>
 <td>${fmt(o.total_qty)}</td>
-<td><span class="badge">${safe(o.status==='loaded'?'VEHICLE LOADED':waiting(o)?'APPROVED · NO VEHICLE YET':o.status.replaceAll('_',' ').toUpperCase())}</span></td>
+<td><span class="badge">${safe(o.status==='loaded'?'VEHICLE LOADED':waiting(o)?'APPROVED · NO VEHICLE YET':o.status.replaceAll('_',' ').toUpperCase())}</span>${qOf(o)?(qOf(o).status==='PENDING'?' <span class="badge qw">⚠ QTY · SALES HEAD OK PENDING</span>':' <span class="badge qr">↩ QTY SENT BACK</span>'):''}</td>
 <td><button data-id="${safe(o.id)}">${o.status==='loaded'?'View / Print':waiting(o)?'View':'Verify Loading'}</button></td>
 </tr>`;
 }).join(''):'<tr><td colspan="9">No orders found.</td></tr>';
@@ -375,12 +385,13 @@ $('details').innerHTML=details.map(([k,v])=>`<div class="detail"><small>${safe(k
 $('itemRows').innerHTML=items.map((item,i)=>{
 const approved=number(item.approved_qty??item.ordered_qty);
 // Before loading the Loaded qty starts equal to Approved (the Godown Manager edits it only if less is loaded).
-const loaded=selected.status==='loaded'&&item.loaded_qty!=null?number(item.loaded_qty):approved;
+const qc=qOf(selected),back=qc&&qc.status==='REJECTED';
+const loaded=(selected.status==='loaded'||back)&&item.loaded_qty!=null?number(item.loaded_qty):approved;
 return `<tr>
 <td>${safe(item.sku_name)}</td>
 <td class="gm-off">${fmt(item.ordered_qty)}</td>
 <td>${fmt(approved)}</td>
-<td><input class="qty" type="number" min="0" max="${approved}" step="1" data-index="${i}" value="${loaded}" ${selected.status==='loaded'||waiting(selected)?'disabled':''}></td>
+<td><input class="qty${loaded<approved?' less':''}" type="number" min="0" max="${approved}" step="1" data-index="${i}" value="${loaded}" ${selected.status==='loaded'||waiting(selected)?'disabled':''}></td>
 <td class="rate-col gm-off">${money(item.rate)}</td>
 <td class="gm-off">${fmt(item.unit_weight)} KG</td>
 </tr>`;
@@ -398,6 +409,8 @@ $('completeBtn').style.display=selected.status==='loaded'||blocked||early?'none'
 $('printBtn').style.display=early?'none':'';
 $('assignedNote').hidden=!blocked&&!early;
 $('assignedNote').textContent=early?'PO approved: get the goods ready. Loading starts once the Sales Head gives the driver and vehicle.':blocked&&role==='manager'?'👀 View only: '+(a.loading_person||'the Godown Manager')+' starts and confirms the loading (or Admin). Call him to finish it.':blocked?'This vehicle is assigned to '+(a.loading_person||'another Godown Manager')+' for loading. Only that Godown Manager (or Admin) can confirm it.':'';
+showQtyNote();
+document.querySelectorAll('#itemRows .qty').forEach(x=>x.oninput=()=>{x.classList.toggle('less',Number(x.value)<Number(x.max));showQtyNote();});
 $('overlay').style.display='block';
 mountLoadDocs(id);
 // Opening the assigned order ends the "Vehicle Loading Assignment" reminder.
@@ -405,6 +418,18 @@ db.from('erp_notifications').update({is_read:true}).eq('user_id',user.id).eq('or
 }catch(e){message(e.message,true);}
 }
 
+// Note under the items: what the Sales Head decided, or that less qty goes to him for OK.
+function showQtyNote(){
+const n=$('qtyNote'),c=qOf(selected)||qchk.get(selected.id),lines=c&&c.lines||[];
+const ls=lines.map(l=>safe(l.sku)+' '+fmt(l.approved)+' → <b>'+fmt(l.loaded)+'</b>').join(', ');
+let h='',cls='qk';
+if(selected.status==='loading'&&c&&c.status==='REJECTED'){cls+=' bad';h='↩ <b>Sales Head '+safe(c.decided_by_name||'')+' sent the loaded qty back</b>: '+safe(c.note||'')+'<br>Was: '+ls+'. Fix the qty and confirm loading again.';}
+else if(selected.status==='loaded'&&c&&c.status==='PENDING'){h='⚠ <b>Loaded qty differs from the PO</b>: '+ls+'.<br>Sales Head OK pending. Bill and Out for delivery wait until then.';}
+else if(selected.status==='loaded'&&c&&c.status==='APPROVED'){cls+=' ok';h='✓ Loaded qty OK by Sales Head '+safe(c.decided_by_name||'')+(c.note?' · '+safe(c.note):'')+': '+ls;}
+else if(['transport_allocated','loading'].includes(selected.status)){const less=[...document.querySelectorAll('#itemRows .qty')].filter(x=>Number(x.value)<Number(x.max)).length;
+if(less){h='⚠ <b>'+less+' SKU loaded less than approved.</b> The Sales Head will be asked to OK it; the bill and Out for delivery wait for his OK. More qty or another SKU: ask the Sales Head (Edit PO).';}}
+n.className=cls;n.innerHTML=h;n.hidden=!h;
+}
 function quantities(){
 const inputs=[...document.querySelectorAll('#itemRows .qty')];
 return inputs.map(input=>{
@@ -458,7 +483,8 @@ if(pick.driver_mobile&&!/^[6-9]\d{9}$/.test(pick.driver_mobile)){alert('Driver m
 }
 if(loadDocs&&!loadDocs.has('LOADED')){alert('Add the loaded vehicle photo (number plate visible) under "Loaded vehicle photo".');return;}
 if(loadDocs&&/damage|leak|break|toot|tut|phat|short|gasless/i.test($('loadingRemarks').value)&&!loadDocs.has('DAMAGE')&&!await confirm('Remarks mention damage / leakage, but no photo is added.\n\nTake a photo with 📷 Camera under "Damage / leakage / breakage at loading". Confirm loading without a photo?'))return;
-if(!await confirm('Vehicle Loaded: confirm that the quantities above are loaded in vehicle '+(assignment(selected.id).vehicle_no||'')+' for '+selected.order_no+'?\n\nAccounts and the Sales Head will be notified to make the Tally bill.'))return;
+const short=quantitiesToSave.filter(x=>x.qty<number(x.item.approved_qty??x.item.ordered_qty));
+if(!await confirm('Vehicle Loaded: confirm that the quantities above are loaded in vehicle '+(assignment(selected.id).vehicle_no||'')+' for '+selected.order_no+'?\n\n'+(short.length?'Less than approved: '+short.map(x=>x.item.sku_name+' '+fmt(x.item.approved_qty??x.item.ordered_qty)+' → '+x.qty).join(', ')+'.\nThe Sales Head must OK this before the bill and Out for delivery.':'Accounts and the Sales Head will be notified to make the Tally bill.')))return;
 saving=true;
 try{
 const a=assignment(selected.id);
@@ -486,7 +512,7 @@ const {data,error:orderError}=await db.from('orders')
 if(orderError)throw orderError;
 if(!data?.length)throw Error('Order status changed. Refresh orders.');
 $('overlay').style.display='none';
-message('Vehicle loaded for '+selected.order_no+'. Accounts and Sales Head notified for the Tally bill.');
+message('Vehicle loaded for '+selected.order_no+(short.length?'. Qty differs: sent to the Sales Head for OK.':'. Accounts and Sales Head notified for the Tally bill.'));
 await load();
 }catch(e){
 message('Loading completion failed: '+e.message+'. Some item updates may already be saved; check before retrying.',true);
