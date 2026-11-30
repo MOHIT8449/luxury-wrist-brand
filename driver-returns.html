@@ -139,7 +139,9 @@ async function load(){
   const results=await Promise.all(STATUSES.map(s=>db.rpc("lwb_office_list_driver_returns",{p_status:s})));
   results.forEach((r,i)=>{if(r.error)throw r.error;lists[STATUSES[i]]=ERPRecent.sort(Array.isArray(r.data)?r.data:[])});
   // Godown Manager: only the returns of vehicles given to him (or to nobody) (18 Nov 2026).
-  if(role==="warehouse"){const oids=[...new Set(STATUSES.flatMap(s=>lists[s]).map(r=>r.order_id))],gm=new Map();
+  // Today's gate pass holder checks every vehicle's return (lwb_gate_pass_setup.sql, 30 Nov 2026).
+  let gate=false;if(role==="warehouse")try{const g=await db.rpc("lwb_gate_me");gate=!!(g.data&&g.data.is_holder)}catch(e){}
+  if(role==="warehouse"&&!gate){const oids=[...new Set(STATUSES.flatMap(s=>lists[s]).map(r=>r.order_id))],gm=new Map();
    for(let i=0;i<oids.length;i+=100){const a=await db.from("dispatch_assignments").select("order_id,loading_manager_id,id").in("order_id",oids.slice(i,i+100)).order("id");
     if(!a.error)for(const x of a.data||[])if(x.loading_manager_id)gm.set(x.order_id,x.loading_manager_id)}
    for(const s of STATUSES)lists[s]=lists[s].filter(r=>!gm.has(r.order_id)||gm.get(r.order_id)===UID)}

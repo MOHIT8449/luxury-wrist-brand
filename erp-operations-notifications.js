@@ -96,6 +96,11 @@
   [/^LABOUR_EXTRA$/,"👷","act","Labour extra cash","Approve"],
   [/^LABOUR_EXTRA_DONE$/,"👷","ok","Labour extra",""],
   [/^LABOUR_/,"👷","info","Daily labour",""],
+  [/^GATE_HANDOVER$/,"🚧","act","Gate duty handover","Take duty"],
+  [/^GATE_MISMATCH$/,"⚠","bad","Purchase mismatch at gate","Check"],
+  [/^GATE_PURCHASE$/,"🚛","act","Purchase vehicle at gate","Check"],
+  [/^GATE_RETURN$/,"↩","act","Market return at gate","Check"],
+  [/^GATE_/,"🚧","info","Gate pass",""],
   [/^ANNOUNCEMENT$/,"📢","info","",""],
   [/^SALES_PLAN$/,"📋","info","Today's plan",""],
   [/^PAYMENT_FOLLOWUP$/,"₹","act","Payment follow-up","Collect"],
@@ -262,6 +267,10 @@
   [/^RECEIPT_EDIT_/,["accounts-dashboard.html","accounts-books.html"]],
   [/^LABOUR_EXTRA$/,["approvals.html","labour.html"]],
   [/^LABOUR_/,["labour.html"]],
+  [/^GATE_MISMATCH$/,["gate-pass.html?tab=pur&bill={r}","purchase-register.html?report={r}"]],
+  [/^GATE_PURCHASE$/,["gate-pass.html?tab=pur&bill={r}","purchase-register.html?bill={r}"]],
+  [/^GATE_RETURN$/,["gate-pass.html?tab=ret","driver-returns.html?order={o}"]],
+  [/^GATE_/,["gate-pass.html"]],
   [/^GODOWN_/,["godown-report.html"]],
   [/^PURCHASE_MISSING$/,["purchase-register.html?missing=1"]],
   [/^PURCHASE_ARRIVED$/,["purchase-register.html?bill={r}"]],
@@ -472,7 +481,7 @@
   }
   // Godown Manager: only his own work (loading given to him, purchase vehicle to unload, tasks, his returns).
   // The database already sends / shows only these (lwb_gm_notify_scope_setup.sql); this is the same rule by type.
-  const GM_BELL=/^(LOADING_ASSIGNMENT_DISPATCH|PURCHASE_ARRIVED|TASK_|DELIVERY_RETURN_RECEIVE|ANNOUNCEMENT|LABOUR_)/;
+  const GM_BELL=/^(LOADING_ASSIGNMENT_DISPATCH|PURCHASE_ARRIVED|TASK_|DELIVERY_RETURN_RECEIVE|ANNOUNCEMENT|LABOUR_|GATE_)/;
   async function reloadData(){
    let qy=db.from("erp_notifications").select("*").eq("user_id",user.id);
    // A picked older date reads that day only, so it is not cut by the latest-70 limit.
