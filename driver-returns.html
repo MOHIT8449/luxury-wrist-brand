@@ -111,7 +111,8 @@ const STATUSES=["PENDING_OFFICE","APPROVED","REJECTED"];
 let UID="",role="",status="PENDING_OFFICE",lists={},busy=false,photos=new Map(),photoUrls=new Map(),receipts=new Map();
 let BB={get:()=>""},OB=new Map();
 const inBrand=r=>!BB.get()||LWBBrand.has(OB.get(r.order_id),BB.get());
-const canReceive=()=>role==="warehouse"||role==="manager"||role==="admin";
+// 30 Nov 2026 (Mohit): return goods are checked by the Godown Manager / Gate Pass holder (or Admin); Sales Head views.
+const canReceive=()=>role==="warehouse"||role==="admin";
 // Opened from a notification: driver-returns.html?order=<order id> shows only that order's returns.
 let onlyOrder=new URLSearchParams(location.search).get("order")||"";
 // Returned goods are checked by the Godown Manager (or Sales Head / Admin); Accounts only view them.

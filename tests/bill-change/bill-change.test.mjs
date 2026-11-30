@@ -324,3 +324,98 @@ test('Asked before loading, loaded with another qty since: clear send-back messa
  await assert.rejects(decide(r.id,true),/asked before loading, and MAAZA 600 was loaded 8 \(not 10\)/);
  assert.equal((await db.query('select status,qty_col from lwb_bill_changes where id=$1',[r.id])).rows[0].qty_col,'approved_qty');
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// 30 Nov 2026 (lwb_po_step_roles_setup.sql): Accounts / Sales Head fix a PO only after delivery.
+// Accounts -> Sales Head OK; Sales Head -> saved at once + "Tally this mismatch" task for Accounts; Admin any time.
+// ---------------------------------------------------------------------------------------------------------------
+test('After delivery only: Accounts asks Sales Head, Sales Head saves + Accounts task, Admin any time',async()=>{
+ const core=await sql('lwb_core_table_write_rules.sql');
+ await db.exec(between(core,'CREATE OR REPLACE FUNCTION public.lwb_active_role()','DO $rules$'));
+ await db.exec(`CREATE TABLE public.lwb_tasks(id bigserial primary key,batch_id bigint,title text not null,details text,due_date date not null,priority text default 'NORMAL',
+   status text default 'OPEN',assigned_to uuid not null,assigned_to_name text,assigned_to_role text,assigned_by uuid not null,assigned_by_name text,assigned_by_role text)`);
+ await db.exec('ALTER TABLE public.orders ADD COLUMN transportation text');
+ const f=await sql('lwb_po_step_roles_setup.sql');
+ await db.exec(f);await db.exec(f); // safe to run again
+ const mk=async(no,st,tr='GODOWN DELIVERY')=>{const id=(await db.query("insert into orders(order_no,customer_name,status,transportation) values($1,'NEW PARTY',$2,$3) returning id",[no,st,tr])).rows[0].id;
+  await db.query("insert into order_items(order_id,sku_name,ordered_qty,approved_qty,loaded_qty,rate) values ($1,'MAAZA 600',10,10,$2,500)",[id,st==='approved'?null:10]);return id};
+ const line=async id=>(await its(id)).items[0].item_id;
+ // before delivery: Accounts and Sales Head refused (approved and loaded), Admin saves
+ const ap=await mk('LXY-01','approved'),ld=await mk('LXY-02','loaded');
+ for(const who of ['accounts','manager']){
+  await as(who);
+  for(const id of [ap,ld]){const it=await line(id);
+   await assert.rejects(req(id,[{item_id:it,sku_name:'MAAZA 600',qty:9,rate:500}],'Less qty delivered'),/not delivered yet/)}
+ }
+ await as('accounts');assert.equal((await its(ld)).delivered,false);
+ await as('admin');
+ assert.equal((await req(ap,[{item_id:await line(ap),sku_name:'MAAZA 600',qty:9,rate:500}],null)).status,'APPROVED');
+ // driver reported Delivered -> Accounts asks, the bell says Sales Head OK
+ await db.query("insert into lwb_delivery_reports(order_id,delivery_status) values($1,'DELIVERED')",[ld]);
+ await as('accounts');
+ assert.equal((await its(ld)).delivered,true);assert.equal((await its(ld)).role,'accounts');
+ const w=await req(ld,[{item_id:await line(ld),sku_name:'MAAZA 600',qty:8,rate:500}],'Less qty delivered');
+ assert.equal(w.status,'WAITING');
+ const bl=await notes(ld,'BILL_CHANGE_APPROVAL');
+ assert.ok(bl.some(n=>n.role==='admin'&&/Sales Head OK needed/.test(n.title)));
+ assert.ok(bl.some(n=>n.role==='manager'),'Sales Head gets the OK bell');
+ assert.equal((await items(ld))[0].l,10,'nothing changes before OK');
+ await as('accounts');await assert.rejects(decide(w.id,true),/Only Admin or Sales Head/);
+ await as('manager');assert.equal((await decide(w.id,true)).status,'APPROVED');
+ assert.equal((await items(ld))[0].l,8);
+ assert.equal((await db.query('select count(*)::int n from lwb_tasks')).rows[0].n,0,'Accounts asked it: no task');
+ // Sales Head fixes a delivered PO himself: saved at once, Accounts gets the task + bell
+ await as('accounts');await saveBill(ld,'T900',4000);
+ await as('manager');
+ const h=await req(ld,[{item_id:await line(ld),sku_name:'MAAZA 600',qty:9,rate:500}],'Entry mismatch');
+ assert.equal(h.status,'APPROVED');assert.equal(h.tally_task,true);
+ assert.equal((await items(ld))[0].l,9);
+ const t=(await db.query('select * from lwb_tasks')).rows;
+ assert.equal(t.length,1);assert.equal(t[0].assigned_to,ids.accounts);assert.equal(t[0].priority,'URGENT');
+ assert.match(t[0].title,/Tally this mismatch: LXY-02/);
+ assert.match(t[0].details,/Rs 4000.00 → Rs 4500.00 \(\+Rs 500.00\).*MAAZA 600 8 → 9 CS.*Tally bill T900/);
+ assert.equal((await notes(ld,'TASK_NEW')).filter(n=>n.role==='accounts').length,1);
+ // Self Pickup counts as delivered once loaded
+ const sp=await mk('LXY-03','loaded','SELF PICKUP');
+ await as('accounts');assert.equal((await its(sp)).delivered,true);const spl=await line(sp);
+ // Godown Manager cannot change items
+ await as('warehouse');
+ await assert.rejects(req(sp,[{item_id:spl,sku_name:'MAAZA 600',qty:9,rate:500}],'x'),/Only Admin, Sales Head or Accounts/);
+});
+
+test('PO steps: Loaded = Godown Manager / Admin, Delivered = driver / Admin, Sales Head refused',async()=>{
+ await db.query("insert into auth.users values('00000000-0000-4000-8000-000000000009')");
+ await db.query("insert into user_profiles values('00000000-0000-4000-8000-000000000009','driver',true,'driver user')");
+ ids.driver='00000000-0000-4000-8000-000000000009';
+ const id=(await db.query("insert into orders(order_no,customer_name,status) values('LXY-10','P','transport_allocated') returning id")).rows[0].id;
+ const st=async s=>db.query('update orders set status=$2 where id=$1',[id,s]);
+ await as('manager');
+ await assert.rejects(st('loading'),/Only the Godown Manager doing the loading \(or Admin\) can mark LXY-10 loaded/);
+ await assert.rejects(st('loaded'),/Godown Manager/);
+ await as('warehouse');await st('loading');await st('loaded');
+ await as('manager');
+ await assert.rejects(st('delivered'),/Only the driver \(or Admin\) can mark LXY-10 delivered/);
+ await as('warehouse');await assert.rejects(st('delivered'),/Only the driver/);
+ await as('driver');await st('delivered');
+ await as('admin');await st('loaded');await st('delivered');
+ // other steps are not touched by this guard
+ await as('manager');await st('delivered');
+ const p2=(await db.query("insert into orders(order_no,customer_name,status) values('LXY-11','P','pending_approval') returning id")).rows[0].id;
+ await db.query("update orders set status='approved' where id=$1",[p2]);
+ // quick slip PO: the slip makes it loaded (Sales Head)
+ await db.exec('CREATE TABLE IF NOT EXISTS public.lwb_quick_slips(order_id uuid primary key)');
+ await db.query('insert into lwb_quick_slips values($1)',[p2]);
+ await db.query("update orders set status='loaded' where id=$1",[p2]);
+});
+
+test('Return goods: Godown Manager / Admin check them, Sales Head refused',async()=>{
+ await db.exec('ALTER TABLE public.lwb_driver_delivery_returns ADD COLUMN id bigserial, ADD COLUMN goods_received_at timestamptz');
+ await db.exec(await sql('lwb_po_step_roles_setup.sql')); // trigger needs the column first
+ await db.query("insert into lwb_driver_delivery_returns(order_id,status) values(gen_random_uuid(),'APPROVED'),(gen_random_uuid(),'APPROVED')");
+ const r=(await db.query('select id from lwb_driver_delivery_returns where goods_received_at is null order by id')).rows.map(x=>x.id);
+ const rcv=x=>db.query('update lwb_driver_delivery_returns set goods_received_at=now() where id=$1',[x]);
+ await as('manager');await assert.rejects(rcv(r[0]),/checked by the Godown Manager or the Gate Pass holder/);
+ await as('accounts');await assert.rejects(rcv(r[0]),/Godown Manager/);
+ await as('warehouse');await rcv(r[0]);
+ await as('admin');await rcv(r[1]);
+});

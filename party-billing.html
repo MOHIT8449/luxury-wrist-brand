@@ -16,7 +16,7 @@
   <script src="party-pay.js?v=20261128a"></script><script src="bill-type.js?v=20261128c"></script>
   <script src="dup-note.js?v=20261126d"></script>
   <script src="ledger-rows.js?v=20261123a"></script>
-  <script src="bill-change.js?v=20261125b"></script>
+  <script src="bill-change.js?v=20261130a"></script>
   <script src="acc-hub.js?v=20261128a"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
@@ -332,7 +332,7 @@
     const markTag=(id,hasReport)=>{const m=marks.get(id);if(!m)return "";const x=m.DELIVERED||m.LOADED,t=m.DELIVERED?"Delivered":"Loaded",who=x.marked_by_role==="MANAGER"?"Sales Head":"Admin";
       if(m.DELIVERED&&hasReport)return "";return ` <span class="tag ${m.DELIVERED?"t-grn":"t-amb"}" title="${esc("Marked by "+(x.marked_by_name||who)+" on "+dmy(x.mark_date)+(x.note?" · "+x.note:""))}">${t} · by ${who}</span>`};
     const waitOf=id=>changes.find(c=>c.order_id===id&&c.status==="WAITING");
-    const waitTag=id=>{const c=waitOf(id);return c?` <button type="button" class="tag t-amb" data-wv="${esc(c.id)}" style="border:0;cursor:pointer">⏳ Waiting Admin ${LWBBillChange.sg(Number(c.diff))}</button>`:""};
+    const waitTag=id=>{const c=waitOf(id);return c?` <button type="button" class="tag t-amb" data-wv="${esc(c.id)}" style="border:0;cursor:pointer">⏳ Waiting Sales Head ${LWBBillChange.sg(Number(c.diff))}</button>`:""};
     // Value the Tally bill should be (Mohit, 19 Nov 2026): PO change waiting with Admin = the new value (the bill follows it),
     // else the loaded value (PO value before loading); goods returned on the PO come off. Returns the latest approved change too.
     const sg=v=>(v<0?"−":"+")+rs(Math.abs(v));
@@ -878,7 +878,7 @@
       const left=r2(g("tax_3b")-g("itc_used")-g("paid"));
       c.innerHTML=f.querySelector('[data-k="tax_3b"]').value.trim()?"Tax "+rs(g("tax_3b"))+" − ITC "+rs(g("itc_used"))+" − paid "+rs(g("paid"))+" = "+(left>1?'<b class="due">'+rs(left)+" still to pay</b>":'<b class="adv">nothing to pay ✓</b>'):"Fill Tax as per 3B from the GST portal / Tally; the ERP figures are shown as a guide."}
     function renderChg(){
-      const q=el("q").value.trim().toLowerCase(),ST={WAITING:["t-amb","Waiting Admin"],APPROVED:["t-grn","Approved"],SENT_BACK:["t-red","Sent back"]};
+      const q=el("q").value.trim().toLowerCase(),ST={WAITING:["t-amb","Waiting Sales Head"],APPROVED:["t-grn","Approved"],SENT_BACK:["t-red","Sent back"]};
       const list=changes.filter(c=>(c.status==="WAITING"||inPer(c.requested_at))&&match(q,c.order_no,c.party,c.by,c.reason,c.note));
       sheet=[["Date","PO","Party","By","Reason","Old ₹","New ₹","Difference ₹","Status","Admin reply"],...list.map(c=>[dmy(String(c.requested_at).slice(0,10)),c.order_no,c.party,c.by||"",c.reason||"",r2(c.old_value),r2(c.new_value),r2(c.diff),(ST[c.status]||[,c.status])[1],c.reply||""])];
       if(!list.length){el("body").innerHTML='<div class="pb-empty">No PO change '+(GPER?"in these dates":"in the last 30 days")+'. Use ⓘ Items / Edit on a bill to change qty, rate or SKU.</div>';return}

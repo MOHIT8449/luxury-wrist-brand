@@ -14,6 +14,7 @@
   <script src="party-credit.js"></script>
   <script src="party-pay.js?v=20261128a"></script><script src="bill-type.js?v=20261128c"></script>
   <script src="sku-image.js"></script>
+  <script src="bill-change.js?v=20261130a"></script>
   <script src="erp-operations-notifications.js"></script>
 
   <style>
@@ -1406,7 +1407,9 @@
     .adm-mark[hidden] {display:none}
     .adm-mark .am-log {flex:1 1 220px;min-width:0;line-height:1.35}
     .adm-mark .am-log b {color:#1f2a37}
-    .adm-mark .am-btns {display:flex;gap:6px;margin-left:auto}
+    .adm-mark .am-btns {display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+    .adm-mark .am-who {display:block;color:#55686c;font-size:12.5px}
+    .adm-mark .am-who b {color:#00434d}
     .adm-mark .btn {padding:6px 10px!important;min-height:32px!important;font-size:12px!important;flex:0 0 auto!important;white-space:nowrap}
     .track-card .adm-mark {margin:10px 0 0}
     /* Bill change from Accounts (Billing ± Qty / Items), approved: what changed on this PO */
@@ -2426,8 +2429,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (CAN_PAY && !PO_CF_HEAD.includes("Party Due")) PO_CF_HEAD.push("Party Due");
     CAN_LH = ["admin", "manager", "accounts"].includes(role); // ⓘ qty / rate history in Order Review
     CAN_SP = ["admin", "manager", "accounts", "warehouse"].includes(role);
-    // Sales Head marks Loaded / Delivered too, until Admin unticks it in Manage Users > Pages (7 Nov 2026)
-    CAN_MARK = IS_ADMIN || (role === "manager" && !(window.ERPShell && ERPShell.hiddenPages().includes(MARK_KEY)));
+    // 30 Nov 2026 (Mohit): only Admin marks Loaded / Delivered by hand. Loaded = Godown Manager (Loading & Dispatch),
+    // Out for delivery = today's Gate Pass holder, Delivered = driver. Sales Head views and follows up.
+    CAN_MARK = IS_ADMIN;
+    PO_ROLE = role;
     if (VIEW_ONLY) {
       document.body.classList.add("po-view-only");
       const h = document.querySelector(".po-title h2"); if (h) h.textContent = "PO / Sales List";
@@ -4313,7 +4318,7 @@ function clearSelection() {
   renderOrders();
 }
 
-const canGoOut = o => CAN_BILL && flowOn && orderStage(o) === "loaded" && hasBill(o) && !isOutForDelivery(o);
+const canGoOut = o => IS_ADMIN && flowOn && orderStage(o) === "loaded" && hasBill(o) && !isOutForDelivery(o);
 function pickedOrders() {
   return [...pickedIds].map(id => orders.find(o => o.id === id)).filter(Boolean);
 }
@@ -4546,9 +4551,11 @@ async function renderAdminMark(order, boxId) {
     .concat(undos.map(u => `<span class="am-undo">↩ Admin <b>${escapeHtml(u.undone_by_name || "")}</b> took back <b>Delivered</b> → <b>${u.to_step === "OUT" ? "Out for delivery" : "Loaded"}</b> on ${escapeHtml(formatDateTime(u.undone_at))}</span>${u.reason ? " · " + escapeHtml(u.reason) : ""}${u.was_marked_by ? " (was marked by " + escapeHtml(u.was_marked_by) + ")" : u.had_driver_report ? " (driver report removed)" : ""}`)).join("<br>");
   const btns = (canMarkLoaded(order) ? `<button type="button" class="btn btn-light" onclick="openMark('${order.id}','LOADED')">✓ Mark Loaded</button>` : "")
     + (canMarkDelivered(order) ? `<button type="button" class="btn btn-green" onclick="openMark('${order.id}','DELIVERED')">✓ Mark Delivered</button>` : "")
-    + (canUndoDelivered(order) ? `<button type="button" class="btn btn-light am-undo" onclick="openUndo(['${order.id}'])" title="Delivered by mistake? Put it back to Loaded / Out for delivery">↩ Undo Delivered</button>` : "");
-  if (!log && !btns) return;
-  box.innerHTML = `<span class="am-log">${log || "Driver / Godown did not mark it in the app? Mark it here."}</span>${btns ? `<span class="am-btns">${btns}</span>` : ""}`;
+    + (canUndoDelivered(order) ? `<button type="button" class="btn btn-light am-undo" onclick="openUndo(['${order.id}'])" title="Delivered by mistake? Put it back to Loaded / Out for delivery">↩ Undo Delivered</button>` : "")
+    + (canQtyFix(order) ? `<button type="button" class="btn btn-light" onclick="openQtyFix('${order.id}')" title="Delivered qty is not what the PO says: fix it (Accounts: needs Sales Head OK; Sales Head: Accounts get a Tally task)">± Qty mismatch</button>` : "");
+  const who = stepWho(order);
+  if (!log && !btns && !who) return;
+  box.innerHTML = `<span class="am-log">${log || (CAN_MARK ? "Driver / Godown did not mark it in the app? Mark it here." : canQtyFix(order) ? "Delivered qty not the same as the PO? Fix it with <b>± Qty mismatch</b>." : "")}${who}</span>${btns ? `<span class="am-btns">${btns}</span>` : ""}`;
   box.hidden = false;
 }
 // Approved bill changes from Accounts (orders.bill_changes, lwb_bill_change_po_note_setup.sql): Mohit 17 Nov 2026,
@@ -4713,6 +4720,26 @@ async function openMark(id, kind) {
   setTimeout(() => d.focus(), 30);
 }
 function closeMark() { document.getElementById("markModal").classList.remove("show"); markFor = null; }
+
+/* Who presses the next step (Mohit, 30 Nov 2026): Sales Head / Accounts only view and follow up.
+   Loaded = Godown Manager doing the loading, Out for delivery = today's Gate Pass holder, Delivered = driver. */
+function stepWho(o) {
+  if (!o || CAN_MARK || isDeliveredOrder(o) || isPending(o) || isCancelled(o) || !["manager", "accounts"].includes(PO_ROLE)) return "";
+  const st = orderStage(o), j = listJourney.get(o.id) || {};
+  const gm = String(j.loading_person || "").trim(), drv = String(j.driver_name || "").trim();
+  const next = ["approved", "transport", "loading"].includes(st) ? `<b>Loaded</b> = Godown Manager${gm ? " " + escapeHtml(gm) : ""}`
+    : st === "loaded" && !isOutForDelivery(o) ? `<b>Out for delivery</b> = today's Gate Pass` : st === "loaded" ? `<b>Delivered</b> = driver${drv ? " " + escapeHtml(drv) : ""}` : "";
+  return next ? `<span class="am-who">👀 View only · next step: ${next}. Call them to finish it.</span>` : "";
+}
+/* ± Qty mismatch after delivery (lwb_po_step_roles_setup.sql): Sales Head saves at once and Accounts get
+   "Tally this mismatch"; Accounts send it to the Sales Head; Admin saves at once (any time). */
+const canQtyFix = o => !!o && !!window.LWBBillChange && ["admin", "manager", "accounts"].includes(PO_ROLE) && !isCancelled(o)
+  && (isDeliveredOrder(o) || (orderStage(o) === "loaded" && !markIsGodown(o)));
+function openQtyFix(id) {
+  const o = orders.find(x => String(x.id) === String(id)) || (selectedOrder && String(selectedOrder.id) === String(id) ? selectedOrder : null);
+  if (!o || !window.LWBBillChange) return;
+  LWBBillChange.open({ client: db, admin: IS_ADMIN, order: { order_id: o.id, order_no: o.order_no, party: o.customer_name }, onSaved: () => loadOrders && loadOrders() });
+}
 
 /* Admin: undo a wrong "Delivered" (Mohit, 25 Nov 2026: "actually loaded, galti se delivered mark ho gaya").
    lwb_admin_undo_delivered removes the Delivered mark (or a driver report with no money), status back to loaded,
@@ -4969,8 +4996,9 @@ function canMakeBill(order) {
 }
 function makeBillBtn(order) {
   if (!canMakeBill(order)) return "";
+  // Out for delivery: today's Gate Pass holder (Gate Pass page) or Admin (backup here), 30 Nov 2026
   if (orderStage(order) === "loaded" && hasBill(order) && flowOn)
-    return isOutForDelivery(order)
+    return !IS_ADMIN ? "" : isOutForDelivery(order)
       ? `<button class="btn btn-light" title="Marked by mistake: back to Loaded" onclick="event.stopPropagation();undoOutForDelivery('${order.id}')">↩<span class="lbl-long"> Undo out</span></button>`
       : `<button class="btn btn-blue" title="Tally bill given with the vehicle: mark Out for delivery" onclick="event.stopPropagation();markOutForDelivery(['${order.id}'])">🚚 Out for delivery</button>`;
   if (!VIEW_ONLY) return "";
@@ -6894,7 +6922,8 @@ let CAN_LH=false; // Admin, Sales Head, Accounts: ⓘ last 5 qty / rate in Order
 let CAN_HEAD=false; // Admin / Sales Head: cancel or modify at any stage before delivery
 let CAN_PAY=false; // Admin, Sales Head, Accounts: Payment column (paid / part / pending, mode) on the list
 let CAN_SP=false; // Admin / Sales Head / Accounts / Godown: pallet / sheet given + returned on a PO
-let CAN_MARK=false; // Admin, and Sales Head unless Admin turned it off: mark Loaded / Delivered by hand
+let CAN_MARK=false; // Admin only (30 Nov 2026): mark Loaded / Delivered by hand
+let PO_ROLE=""; // admin / manager / warehouse / accounts
 const MARK_KEY="warehouse-orders.html#mark"; // in the user's hidden list = turned off (Manage Users > Pages)
 // Rate below the minimum (lwb_cc_rate_limit_setup.sql): POs waiting for Admin's rate OK, and the min rate by SKU.
 let rateWait=new Map(), saleMin=null, rateOrderId=null;

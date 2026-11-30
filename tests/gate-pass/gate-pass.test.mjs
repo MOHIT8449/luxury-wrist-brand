@@ -123,7 +123,11 @@ test('gate out: holder only, loaded + billed + both ticks, undo with reason',asy
   await err('select lwb_gate_out($1,$2,$3)',[[c],'GJ05AB1234',{bill:true,count:true}],/Not loaded yet/);
   await as(gm1); // not the holder
   await err('select lwb_gate_out($1,$2,$3)',[[a],'GJ05AB1234',{bill:true,count:true}],/Only today's gate duty holder/);
+  await as(head); // Sales Head views only (30 Nov 2026)
+  await err('select lwb_gate_out($1,$2,$3)',[[a],'GJ05AB1234',{bill:true,count:true}],/Only today's gate duty holder \(or Admin\)/);
+  assert.equal((await board()).can_out,false);
   await as(gm3);
+  assert.equal((await board()).can_out,true);
   assert.equal((await one('select lwb_gate_out($1,$2,$3,$4) n',[[a],'GJ05AB1234',{bill:true,count:true,pallet:true},'2 pallets'])).n,1);
   await err('select lwb_gate_out($1,$2,$3)',[[a],'GJ05AB1234',{bill:true,count:true}],/Already out/);
   assert.equal((await one('select out_by_name from lwb_po_out_delivery where order_id=$1',[a])).out_by_name,'MAHESH (Gate)');
@@ -134,10 +138,15 @@ test('gate out: holder only, loaded + billed + both ticks, undo with reason',asy
   // flags used by the PO list show the gate person
   assert.equal((await one('select out_by_name from lwb_po_flow_flags($1)',[[a]])).out_by_name,'MAHESH (Gate)');
   await err('select lwb_gate_undo_out($1,$2)',[a,''],/Write why/);
+  await as(head);
+  await err('select lwb_gate_undo_out($1,$2)',[a,'x'],/Only today's gate duty holder/);
+  await as(gm3);
   await db.query('select lwb_gate_undo_out($1,$2)',[a,'Driver did not come']);
   assert.equal((await one('select count(*)::int n from lwb_po_out_delivery')).n,0);
-  // Accounts keeps the old button as backup
+  // Accounts no longer marks it (30 Nov 2026); Admin keeps the PO list button as backup
   await as(acc);
+  await err('select lwb_mark_out_for_delivery($1)',[[a]],/Gate Pass holder/);
+  await as(admin);
   assert.equal((await one('select lwb_mark_out_for_delivery($1) n',[[a]])).n,1);
 });
 

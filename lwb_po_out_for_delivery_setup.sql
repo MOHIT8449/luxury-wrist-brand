@@ -12,6 +12,10 @@
 --   * lwb_po_flow_flags(order ids): bill no. / bill time / loaded time / out for delivery time of each PO,
 --     for Admin, Sales Head, Godown Manager and Accounts (no amounts).
 
+-- 30 Nov 2026 (Mohit, from 1 Dec 2026): Out for delivery is pressed by today's Gate Pass holder (lwb_gate_out,
+-- gate-pass.html) or Admin. Accounts no longer mark / undo it here: lwb_mark_out_for_delivery and
+-- lwb_undo_out_for_delivery are Admin only (Admin's backup in the PO list).
+
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.lwb_po_out_delivery (
@@ -32,9 +36,9 @@ DECLARE
   v_bad text;
   v_n integer;
 BEGIN
-  SELECT coalesce(nullif(btrim(p.full_name),''), 'Accounts') INTO v_name FROM public.user_profiles p
-  WHERE p.id = auth.uid() AND p.active = true AND lower(btrim(p.role)) IN ('admin','accounts');
-  IF NOT FOUND THEN RAISE EXCEPTION 'Only Accounts / Admin can mark Out for delivery.'; END IF;
+  SELECT coalesce(nullif(btrim(p.full_name),''), 'Admin') INTO v_name FROM public.user_profiles p
+  WHERE p.id = auth.uid() AND p.active = true AND lower(btrim(p.role)) = 'admin';
+  IF NOT FOUND THEN RAISE EXCEPTION 'Out for delivery is pressed by today''s Gate Pass holder (Gate Pass page), or Admin.'; END IF;
   IF coalesce(cardinality(p_ids), 0) = 0 THEN RAISE EXCEPTION 'Pick a PO.'; END IF;
   IF cardinality(p_ids) > 200 THEN RAISE EXCEPTION 'Max 200 POs at a time.'; END IF;
 
@@ -64,8 +68,8 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.user_profiles p WHERE p.id = auth.uid() AND p.active = true
-                 AND lower(btrim(p.role)) IN ('admin','accounts')) THEN
-    RAISE EXCEPTION 'Only Accounts / Admin can change Out for delivery.';
+                 AND lower(btrim(p.role)) = 'admin') THEN
+    RAISE EXCEPTION 'Only Admin can change Out for delivery here (Gate Pass holder: Gate Pass page).';
   END IF;
   DELETE FROM public.lwb_po_out_delivery WHERE order_id = p_id;
 END;

@@ -306,7 +306,8 @@ const APPROVED=['approved','approved_next','manager_approved','warehouse_approve
 const waiting=o=>APPROVED.includes(String(o.status||'').toLowerCase());
 function assignment(id){return assignments.find(a=>a.order_id===id)||{};}
 // Only the Godown Manager chosen by the Sales Head loads the vehicle (Sales Head / Admin always can).
-function notMine(a){return role==='warehouse'&&a.loading_manager_id!==user.id&&(pickups.get(a.order_id)||{}).godown_user_id!==user.id;}
+// 30 Nov 2026 (Mohit): Mark Loaded = the Godown Manager doing the loading (or Admin). Sales Head: view only.
+function notMine(a){return role==='manager'||role==='warehouse'&&a.loading_manager_id!==user.id&&(pickups.get(a.order_id)||{}).godown_user_id!==user.id;}
 
 function render(){
 $('approvedCount').textContent=orders.filter(inB).filter(waiting).length;
@@ -396,7 +397,7 @@ $('startBtn').style.display=selected.status==='transport_allocated'&&!blocked?''
 $('completeBtn').style.display=selected.status==='loaded'||blocked||early?'none':'';
 $('printBtn').style.display=early?'none':'';
 $('assignedNote').hidden=!blocked&&!early;
-$('assignedNote').textContent=early?'PO approved: get the goods ready. Loading starts once the Sales Head gives the driver and vehicle.':blocked?'This vehicle is assigned to '+(a.loading_person||'another Godown Manager')+' for loading. Only that Godown Manager (or the Sales Head) can confirm it.':'';
+$('assignedNote').textContent=early?'PO approved: get the goods ready. Loading starts once the Sales Head gives the driver and vehicle.':blocked&&role==='manager'?'👀 View only: '+(a.loading_person||'the Godown Manager')+' starts and confirms the loading (or Admin). Call him to finish it.':blocked?'This vehicle is assigned to '+(a.loading_person||'another Godown Manager')+' for loading. Only that Godown Manager (or Admin) can confirm it.':'';
 $('overlay').style.display='block';
 mountLoadDocs(id);
 // Opening the assigned order ends the "Vehicle Loading Assignment" reminder.

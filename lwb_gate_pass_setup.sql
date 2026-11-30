@@ -18,8 +18,8 @@
 --   lwb_gate_handover(user, note)  holder hands the duty to another Godown Manager -> he presses "Take duty ✓"
 --   lwb_gate_accept(id)            the receiver (or Admin / Sales Head) takes it
 --   lwb_gate_cancel(id)            the giver (or Admin / Sales Head) takes a waiting handover back
---   lwb_gate_out(ids, vehicle, checks, note)  holder (or Admin / Sales Head): POs loaded + Tally bill -> Out for delivery
---   lwb_gate_undo_out(order, reason)          same people, today's gate-out only, back to Loaded
+--   lwb_gate_out(ids, vehicle, checks, note)  holder (or Admin; not Sales Head since 30 Nov 2026): POs loaded + Tally bill -> Out for delivery
+--   lwb_gate_undo_out(order, reason)          same people, today's gate-out only (older: Admin), back to Loaded
 --   lwb_gate_note(p)               MISMATCH lines of a purchase bill (bell to Admin + Sales Head) or OTHER_IN / OTHER_OUT
 --   lwb_gate_board()               everything the Gate Pass page shows (Godown Manager / Sales Head / Admin)
 -- Patched in place (text replace, safe to run again):
@@ -248,8 +248,9 @@ RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE v_bad text; v_n integer; v_nos text; v_by text;
 BEGIN
-  IF NOT public.lwb_gate_can(auth.uid()) THEN
-    RAISE EXCEPTION 'Only today''s gate duty holder (or Admin / Sales Head) can send a vehicle out.';
+  -- 30 Nov 2026 (Mohit): Out for delivery = today's holder or Admin only; a Sales Head views and follows up.
+  IF NOT (public.lwb_gate_is_holder(auth.uid()) OR public.lwb_gate_role(auth.uid()) IS NOT DISTINCT FROM 'admin') THEN
+    RAISE EXCEPTION 'Only today''s gate duty holder (or Admin) can send a vehicle out.';
   END IF;
   IF coalesce(cardinality(p_ids), 0) = 0 THEN RAISE EXCEPTION 'Pick a PO.'; END IF;
   IF cardinality(p_ids) > 60 THEN RAISE EXCEPTION 'Max 60 POs on one vehicle.'; END IF;
@@ -286,13 +287,15 @@ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE r public.lwb_po_out_delivery%ROWTYPE; v_no text;
 BEGIN
-  IF NOT public.lwb_gate_can(auth.uid()) THEN RAISE EXCEPTION 'Only today''s gate duty holder (or Admin / Sales Head) can change this.'; END IF;
+  IF NOT (public.lwb_gate_is_holder(auth.uid()) OR public.lwb_gate_role(auth.uid()) IS NOT DISTINCT FROM 'admin') THEN
+    RAISE EXCEPTION 'Only today''s gate duty holder (or Admin) can change this.';
+  END IF;
   IF nullif(btrim(coalesce(p_reason,'')),'') IS NULL THEN RAISE EXCEPTION 'Write why the vehicle did not go.'; END IF;
   SELECT * INTO r FROM public.lwb_po_out_delivery WHERE order_id = p_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'This PO is not out for delivery.'; END IF;
   IF (r.out_at AT TIME ZONE 'Asia/Kolkata')::date <> public.lwb_gate_today()
-     AND coalesce(public.lwb_gate_role(auth.uid()),'') NOT IN ('admin','manager') THEN
-    RAISE EXCEPTION 'Only today''s gate-out can be taken back here. Ask a Sales Head.';
+     AND coalesce(public.lwb_gate_role(auth.uid()),'') <> 'admin' THEN
+    RAISE EXCEPTION 'Only today''s gate-out can be taken back here. Ask Admin.';
   END IF;
   DELETE FROM public.lwb_po_out_delivery WHERE order_id = p_id;
   SELECT order_no INTO v_no FROM public.orders WHERE id = p_id;
@@ -453,6 +456,7 @@ BEGIN
 
   RETURN jsonb_build_object('day', v_day, 'me', auth.uid(), 'role', v_role,
     'is_holder', public.lwb_gate_is_holder(auth.uid()), 'can_act', public.lwb_gate_can(auth.uid()),
+    'can_out', public.lwb_gate_is_holder(auth.uid()) OR v_role = 'admin',
     'can_assign', v_role IN ('admin','manager'), 'holder', v_holder, 'pending', v_pending, 'gms', v_gms,
     'out_wait', v_out, 'out_today', v_done, 'returns', v_ret, 'purchases', v_pur, 'log', v_log);
 END;
