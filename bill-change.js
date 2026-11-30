@@ -1,7 +1,9 @@
-/* LUXURY WRIST BRAND ERP — PO item changes through Admin (lwb_bill_change_setup.sql)
+/* LUXURY WRIST BRAND ERP — PO item changes (lwb_bill_change_setup.sql, lwb_po_step_roles_setup.sql)
  * LWBBillChange.open({client, order:{order_id, order_no, party}, admin, onSaved})
  *   Items popup: qty + / −, rate, replace SKU, add / remove SKU, history of earlier changes.
- *   Accounts -> "Send to Admin" (WAITING); Admin -> "Save change" (applied at once).
+ *   30 Nov 2026: Accounts / Sales Head only after delivery (the database says delivered / role).
+ *   Accounts -> "Send to Sales Head" (WAITING); Sales Head -> saved at once + Accounts task "Tally this mismatch";
+ *   Admin -> "Save change" (applied at once, any time).
  * LWBBillChange.review({client, change, admin, onDone})
  *   Old value / new value / difference + every changed line; Admin: Approve / Send back.
  * LWBBillChange.ret({client, order:{order_id}|null, party, parties, onSaved})   (lwb_party_return_setup.sql)
@@ -16,9 +18,10 @@
  const dmy=v=>{const d=String(v||"").slice(0,10).split("-");return d.length===3?d[2]+"/"+d[1]+"/"+d[0]:""};
  const errText=e=>String((e&&(e.message||e.details))||e||"Error").replace(/^STALE: /,"");
  // Loading-time words: the bill is made when the vehicle is loaded, before the goods reach the party (Mohit, 16 Nov 2026)
- const REASONS=["Less qty loaded","Extra qty loaded","Wrong item loaded","Item not on PO but loaded","Qty change before loading","Rate change","Other"];
+ // 30 Nov 2026: changes are made after delivery (Accounts / Sales Head); the loading words stay for Admin / old changes
+ const REASONS=["Less qty delivered","Extra qty delivered","Entry mismatch","Wrong item delivered","Less qty loaded","Extra qty loaded","Wrong item loaded","Rate change","Other"];
  const KIND={QTY:"Qty",RATE:"Rate",SKU:"SKU replaced",ADD:"Added",REMOVE:"Removed"};
- const ST={WAITING:["bc-amb","Waiting Admin"],APPROVED:["bc-grn","Approved"],SENT_BACK:["bc-red","Sent back"]};
+ const ST={WAITING:["bc-amb","Waiting Sales Head"],APPROVED:["bc-grn","Approved"],SENT_BACK:["bc-red","Sent back"]};
 
  const css=`.bc-back{position:fixed;inset:0;z-index:1000;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}
  .bc-box{background:#fff;border-radius:12px;width:100%;max-width:860px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,47,55,.25);font-size:14px;color:var(--erp-ink,#10262b)}
@@ -53,7 +56,7 @@
  .bc-hist{margin-top:8px;font-size:13px}.bc-hist summary{cursor:pointer;font-weight:700;color:#33404d}
  .bc-hist .h{border-top:1px solid var(--erp-line,#e3e6e2);padding:5px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
  .bc-note{color:var(--erp-muted,#55686c);font-size:12.5px;margin-top:6px}
- .bc-stk{display:flex;gap:4px 6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:12.5px}.bc-stk small{color:var(--erp-muted,#55686c);width:100%}
+ .bc-stk{display:flex;gap:4px 6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:12.5px}.bc-stk[hidden]{display:none}.bc-stk small{color:var(--erp-muted,#55686c);width:100%}
  del{color:#8a969a}ins{text-decoration:none;font-weight:700}
  .bc-pcs{width:46px;text-align:center}.bc-pcs:disabled{background:#f4f6f5}
  .bc-t.rt td{white-space:nowrap}.bc-t.rt td.it{white-space:normal}
@@ -98,24 +101,28 @@
 
  /* ---------- Items / Edit ---------- */
  async function open(o){
-  const {client,order,admin}=o;
+  const {client,order}=o;
   const {data:d,error}=await client.rpc("lwb_bill_change_items",{p_order_id:order.order_id});
   if(error)return say(/lwb_bill_change_items|schema cache/i.test(error.message)?"Run lwb_bill_change_setup.sql first (merge the update).":errText(error));
+  // who asks (database role) and is the PO delivered: Accounts / Sales Head fix a PO only after delivery
+  const role=d.role||"",head=role==="manager",admin=role?role==="admin":!!o.admin,locked=!admin&&d.delivered===false;
+  const sendLbl=admin?"Save change":head?"Save + tell Accounts":"Send to Sales Head";
   const loaded=d.qty_col==="loaded_qty";
   const rows=d.items.map(i=>({id:i.item_id,sku0:i.sku_name,sku:i.sku_name,q0:Number(i.qty),q:Number(i.qty),r0:Number(i.rate),r:Number(i.rate),h:i,swap:false}));
   const wait=(d.changes||[]).find(c=>c.status==="WAITING");
   const bills=(d.bill&&d.bill.bills)||[];
-  const {b,close}=shell(`<div class="bc-hd"><div><h3>${esc(d.order_no)} · ${esc(d.party)}</h3><small>${loaded?"Loaded qty (on the vehicle)":"Approved qty (not loaded yet)"} · rate per case${d.bill&&d.bill.invoice_no?" · Tally bill "+esc(d.bill.invoice_no)+" "+rs(d.bill.amount):""}</small></div><button type="button" class="bc-x" aria-label="Close">✕</button></div>
-   ${wait?`<div class="bc-ban">⏳ A change of <b>${sg(wait.diff)}</b> by ${esc(wait.by||"")} is waiting for Admin.<button type="button" class="bc-lnk" data-wv>View</button>${o.edit?"<small>Editing it: change and send again, it replaces the one waiting.</small>":`<button type="button" class="bc-lnk" data-we>✎ Edit it</button>`}</div>`:""}
+  const {b,close}=shell(`<div class="bc-hd"><div><h3>${esc(d.order_no)} · ${esc(d.party)}</h3><small>${loaded?(d.delivered?"Delivered qty":"Loaded qty (on the vehicle)"):"Approved qty (not loaded yet)"} · rate per case${d.bill&&d.bill.invoice_no?" · Tally bill "+esc(d.bill.invoice_no)+" "+rs(d.bill.amount):""}</small></div><button type="button" class="bc-x" aria-label="Close">✕</button></div>
+   ${wait?`<div class="bc-ban">⏳ A change of <b>${sg(wait.diff)}</b> by ${esc(wait.by||"")} is waiting for the Sales Head.<button type="button" class="bc-lnk" data-wv>View</button>${o.edit?"<small>Editing it: change and send again, it replaces the one waiting.</small>":`<button type="button" class="bc-lnk" data-we>✎ Edit it</button>`}</div>`:""}
+   ${locked?`<div class="bc-ban">🚚 <b>Not delivered yet.</b> Fix a qty mismatch here after delivery. Before delivery only the Sales Head changes the PO (PO / Sales List › Edit PO).</div>`:""}
    <datalist id="bc-skus">${(d.skus||[]).map(s=>`<option value="${esc(s)}">`).join("")}</datalist>
    <div style="overflow:auto"><table class="bc-t ed"><thead><tr><th>Item</th><th>Qty (CS)</th><th class="n">Rate</th><th class="n">Amount</th><th></th></tr></thead><tbody></tbody></table></div>
    <div class="bc-row"><button type="button" class="bc-lnk" data-add>+ Add SKU</button>${loaded?`<button type="button" class="bc-lnk" data-ret title="Goods came back from the party (cases and pieces)">↩ Return goods</button>`:""}<span class="sp bc-sum" data-sum></span></div>
    ${loaded?`<div class="bc-stk" data-stk hidden></div>`:""}
    <div class="bc-row"><select class="bc-in" data-reason style="flex:1 1 170px"><option value="">Reason…</option>${REASONS.map(r=>`<option>${r}</option>`).join("")}</select>
-    <input class="bc-in" data-note maxlength="500" placeholder="Note for Admin" style="flex:2 1 200px">
+    <input class="bc-in" data-note maxlength="500" placeholder="${head?"Note for Accounts":admin?"Note":"Note for Sales Head"}" style="flex:2 1 200px">
     ${bills.length>1?`<select class="bc-in" data-bill title="Bill that takes the difference" style="flex:1 1 150px">${bills.map(x=>`<option value="${esc(x.no)}">Bill ${esc(x.no)} · ${esc(x.firm||"")}</option>`).join("")}</select>`:""}
-    <button type="button" class="bc-btn pri" data-send>${admin?"Save change":"Send to Admin"}</button></div>
-   <div class="bc-note">${loaded?"Fewer cases loaded on the vehicle? Press − here and choose “Less qty loaded” (no Return needed): on approve the bill goes down and those cases stay in godown stock. ":""}${admin?"Your change is saved at once.":"Nothing changes until Admin or Sales Head approves."} ${d.bill&&d.bill.amount?"After approval the Tally bill amount moves by the same difference, so To collect follows.":"The bill amount to make follows the new value."}</div>
+    <button type="button" class="bc-btn pri" data-send${locked?" disabled":""}>${sendLbl}</button></div>
+   <div class="bc-note">${loaded&&!d.delivered?"Fewer cases loaded on the vehicle? Press − here and choose “Less qty loaded” (no Return needed): on approve the bill goes down and those cases stay in godown stock. ":""}${admin?"Your change is saved at once.":head?"Saved at once; every Accounts login gets the task “🧾 Tally this mismatch”.":"Nothing changes until the Sales Head (or Admin) approves."} ${d.bill&&d.bill.amount?(head||admin?"The ERP bill amount moves by the same difference.":"After approval the Tally bill amount moves by the same difference, so To collect follows."):"The bill amount to make follows the new value."}</div>
    ${(d.changes||[]).length?`<details class="bc-hist"><summary>History (${d.changes.length})</summary>${d.changes.map(c=>`<div class="h"><span class="bc-tag ${(ST[c.status]||[])[0]||""}">${(ST[c.status]||[])[1]||c.status}</span> ${dmy(c.requested_at)} · ${esc(c.by||"")} · ${rs(c.old_value)} → ${rs(c.new_value)} <b class="${c.diff>=0?"bc-pos":"bc-neg"}">${sg(c.diff)}</b>${c.reason?" · "+esc(c.reason):""}${c.reply?` · Admin: ${esc(c.reply)}`:""} <button type="button" class="bc-lnk" data-hv="${esc(c.id)}">View</button></div>`).join("")}</details>`:""}`);
   const tb=b.querySelector("tbody"),sum=b.querySelector("[data-sum]");
   const oldV=rows.reduce((a,x)=>a+x.q0*x.r0,0);
@@ -137,7 +144,7 @@
    const nv=rows.reduce((a,x)=>a+x.q*x.r,0),df=r2(nv-oldV);
    const stk=b.querySelector("[data-stk]");
    if(stk){const m=stockMoves(rows.filter(x=>x.id||x.q>0).map(x=>({sku_old:x.id?x.sku0:null,qty_old:x.id?x.q0:0,sku:x.sku,qty:x.q})));
-    stk.hidden=!m.length;stk.innerHTML=`<b>${admin?"Godown stock":"On approve, godown stock"}</b>`+m.map(x=>`<span class="bc-tag ${x.c>0?"bc-grn":"bc-red"}">${esc(x.sku)} ${x.c>0?"+":"−"}${Math.abs(x.c)} CS</span>`).join("")}
+    stk.hidden=!m.length;stk.innerHTML=`<b>${admin||head?"Godown stock":"On approve, godown stock"}</b>`+m.map(x=>`<span class="bc-tag ${x.c>0?"bc-grn":"bc-red"}">${esc(x.sku)} ${x.c>0?"+":"−"}${Math.abs(x.c)} CS</span>`).join("")}
    sum.innerHTML=`Old ${rs(oldV)} → New ${rs(nv)} <span class="bc-tag ${df>0.004?"bc-grn":df<-0.004?"bc-red":"bc-amb"}">${Math.abs(df)>0.004?sg(df):"no change"}</span>`;
   }
   // ✎ Edit a change still waiting (Mohit 17 Nov 2026): start from what was sent, not from the PO
@@ -151,6 +158,9 @@
   }
   if(o.edit&&wait)fill();
   draw();
+  // not delivered yet (Accounts / Sales Head): view only, nothing to send
+  if(locked){b.querySelectorAll(".bc-box input,.bc-box select,.bc-box button:not(.bc-x)").forEach(x=>x.disabled=true);
+   b.querySelectorAll(".bc-note,[data-add],[data-ret],[data-stk]").forEach(x=>x.hidden=true)}
   const we=b.querySelector("[data-we]");if(we)we.onclick=()=>{close();open({...o,edit:true})};
   b.querySelector("[data-add]").onclick=()=>{rows.push({id:null,sku0:"",sku:"",q0:0,q:1,r0:0,r:0,h:null,swap:true});draw();const s=tb.querySelectorAll(".bc-sk");s[s.length-1].focus()};
   const rb=b.querySelector("[data-ret]");if(rb)rb.onclick=()=>{close();ret({client,order:{order_id:d.order_id},onSaved:o.onSaved})};
@@ -165,16 +175,17 @@
    const nv=rows.reduce((a,x)=>a+x.q*x.r,0),df=r2(nv-oldV);
    const reason=b.querySelector("[data-reason]").value,note=b.querySelector("[data-note]").value.trim(),bs=b.querySelector("[data-bill]");
    if(!admin&&!reason)return say("Choose the reason for the change.");
-   if(!await ask(`${admin?"Save":"Send to Admin"} this change on ${d.order_no}?\n\nOld ${rs(oldV)} → New ${rs(nv)} (${sg(df)})`))return;
-   btn.disabled=true;const label=btn.textContent;btn.textContent=admin?"Saving…":"Sending…";
+   if(locked)return say("Not delivered yet. Before delivery only the Sales Head changes the PO (PO / Sales List › Edit PO).");
+   if(!await ask(`${admin?"Save":head?"Save (Accounts get a Tally task)":"Send to Sales Head"} this change on ${d.order_no}?\n\nOld ${rs(oldV)} → New ${rs(nv)} (${sg(df)})`))return;
+   btn.disabled=true;const label=btn.textContent;btn.textContent=admin||head?"Saving…":"Sending…";
    let r,error;
    try{({data:r,error}=await client.rpc("lwb_bill_change_request",{p_order_id:d.order_id,p_items:items,p_reason:reason||null,p_note:note||null,p_bill_no:bs?bs.value:(bills[0]&&bills[0].no)||null}))}
    catch(x){error=x}
    if(error){btn.disabled=false;btn.textContent=label;return say(errText(error))}
    close();o.onSaved&&o.onSaved(r);
    const stock=loaded?stockText(rows.filter(x=>x.id||x.q>0).map(x=>({sku_old:x.id?x.sku0:null,qty_old:x.id?x.q0:0,sku:x.sku,qty:x.q}))):"";
-   done(r.status==="APPROVED"?"Change saved":"Sent to Admin",
-    `${d.order_no} · Old ${rs(oldV)} → New ${rs(nv)} (${sg(df)})`+(r.status==="APPROVED"?(stock?"\n\nStock: "+stock:""):"\n\nAdmin or Sales Head will approve it. Until then nothing changes."+(stock?"\nOn approve, stock: "+stock:"")))};
+   done(r.status==="APPROVED"?"Change saved":"Sent to Sales Head",
+    `${d.order_no} · Old ${rs(oldV)} → New ${rs(nv)} (${sg(df)})`+(r.status==="APPROVED"?(r.tally_task?"\n\nAccounts got the task “🧾 Tally this mismatch”.":"")+(stock?"\n\nStock: "+stock:""):"\n\nAdmin or Sales Head will approve it. Until then nothing changes."+(stock?"\nOn approve, stock: "+stock:"")))};
  }
 
  /* ---------- Goods return (CS + PCS) ---------- */

@@ -36,29 +36,18 @@ async function as(who,q,params){
 const today=(await db.query(`select (now() at time zone 'Asia/Kolkata')::date::text d`)).rows[0].d;
 const mark=(who,id,l,d,date=today,note=null)=>as(who,'select lwb_admin_mark_order($1,$2,$3,$4::date,$5) r',[id,l,d,date,note]).then(x=>x.rows[0].r);
 
-test('only Admin or an allowed Sales Head can mark',async()=>{
+test('only Admin can mark (Sales Head too is view only since 30 Nov 2026)',async()=>{
   const o=await order('P-1','approved');
   await assert.rejects(mark('accounts',o,true,false),/Only Admin/);
   await assert.rejects(mark('sales',o,true,false),/Only Admin/);
-  // Admin turned it off for this Sales Head (Manage Users > Pages)
-  await db.query(`insert into lwb_user_page_access(user_id,hidden) values($1,'{warehouse-orders.html#mark}')`,[ids.head2]);
-  await assert.rejects(mark('head2',o,true,false),/Only Admin/);
-  assert.equal((await as('head2','select lwb_can_mark_po() ok')).rows[0].ok,false);
-  assert.equal((await as('head','select lwb_can_mark_po() ok')).rows[0].ok,true);
-});
-
-test('Sales Head marks Loaded + Delivered; log keeps his role',async()=>{
-  const o=await order('P-11','approved');
-  const r=await mark('head',o,true,true);
-  assert.deepEqual(r.marked,['LOADED','DELIVERED']);
-  const m=(await as('admin','select * from lwb_admin_order_marks($1) order by kind',[[o]])).rows;
-  assert.deepEqual(m.map(x=>[x.kind,x.marked_by_name,x.marked_by_role]),[['DELIVERED','Vinesh','MANAGER'],['LOADED','Vinesh','MANAGER']]);
-  const b=(await db.query(`select title from erp_notifications where order_id=$1 and user_id=$2`,[o,ids.accounts])).rows[0];
-  assert.match(b.title,/^Sales Head marked/);
-  // a re-mark by Admin later shows ADMIN
+  await assert.rejects(mark('head',o,true,false),/Only Admin/);
+  await assert.rejects(mark('head',o,false,true),/Only Admin/);
+  assert.equal((await as('head','select lwb_can_mark_po() ok')).rows[0].ok,false);
+  assert.equal((await as('admin','select lwb_can_mark_po() ok')).rows[0].ok,true);
+  // an old Sales Head mark still shows his role in the log
   const o2=await order('P-12','approved');
-  await mark('admin',o2,true,false);
-  assert.equal((await as('head','select * from lwb_admin_order_marks($1)',[[o2]])).rows[0].marked_by_role,'ADMIN');
+  await db.query(`insert into lwb_admin_order_marks(order_id,kind,mark_date,marked_by,marked_by_name,marked_by_role) values($1,'LOADED',current_date,$2,'Vinesh','MANAGER')`,[o2,ids.head]);
+  assert.equal((await as('head','select * from lwb_admin_order_marks($1)',[[o2]])).rows[0].marked_by_role,'MANAGER');
 });
 
 test('Loaded: status, loaded qty, transport times, log, Accounts bell',async()=>{
@@ -135,5 +124,5 @@ test('Godown Delivery PO with no vehicle on Transport Assignment cannot be marke
   const sp=await order('P-22','approved',{vehicle:null,transportation:'SELF PICKUP'});
   assert.deepEqual((await mark('admin',sp,true,true)).marked,['LOADED','DELIVERED']);
   const dv=await order('P-23','approved',{vehicle:null,transportation:'DIRECT VEHICLE|ECRS'});
-  assert.deepEqual((await mark('head',dv,true,false)).marked,['LOADED']);
+  assert.deepEqual((await mark('admin',dv,true,false)).marked,['LOADED']);
 });

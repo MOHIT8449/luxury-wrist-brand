@@ -261,7 +261,8 @@
         lab.style.gridColumn="1/-1";lab.append(cb,document.createTextNode("See profit"),sm);grid.prepend(gl,lab);
       }
       // Not a page: Sales Head marks PO Loaded / Delivered by hand (lwb_can_mark_po). Unticked = stored in hidden.
-      if(MARK_ROLES.includes(role)){
+      // 30 Nov 2026: marking by hand is Admin only (lwb_can_mark_po), so the tick is not shown any more.
+      if(false&&MARK_ROLES.includes(role)){
         const lab=document.createElement("label"),cb=document.createElement("input");cb.type="checkbox";cb.value=MARK_KEY;cb.dataset.own="1";
         cb.checked=!off.includes(MARK_KEY);boxes.push(cb);
         const sm=document.createElement("small");sm.textContent="PO / Sales: one PO or many selected together";

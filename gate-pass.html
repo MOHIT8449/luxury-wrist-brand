@@ -123,6 +123,8 @@
   <script>
     const S=LWBSales,{client,el,esc}=S;
     let me=null,B=null,tab="out",busy=false;
+    // 30 Nov 2026 (Mohit): Out for delivery + return check = today's holder or Admin; Sales Head views and follows up.
+    const canOut=()=>!!B&&(B.can_out===undefined?B.can_act:B.can_out);
     const qs=new URLSearchParams(location.search);
     if(["out","ret","pur","log"].includes(qs.get("tab")))tab=qs.get("tab");
     const num=v=>Number(v||0);
@@ -201,19 +203,19 @@
           (d.driver?'<span class="mut">'+esc(d.driver)+(d.driver_mobile?' · <a href="tel:'+esc(d.driver_mobile)+'">📞</a>':"")+"</span>":"")+
           '<span class="erp-badge">'+rows.length+" PO · "+cs(tot)+" CS</span>"+(hold?'<span class="erp-badge amber">'+hold+" bill pending</span>":'<span class="erp-badge green">✓ Ready</span>')+"</div>"+
           '<table class="gp-t" data-cf-off><thead><tr><th class="x"></th><th>PO</th><th>Party</th><th>Tally bill</th><th class="n">Cases</th><th class="hide-m">Loaded</th></tr></thead><tbody>'+
-          rows.map(o=>'<tr class="'+(o.bill_no?"":"off")+'"><td class="x"><input type="checkbox" data-po="'+esc(o.order_id)+'" aria-label="Pick '+esc(o.order_no)+'"'+(o.bill_no&&B.can_act?" checked":" disabled")+'></td><td class="po">'+esc(o.order_no||"")+
+          rows.map(o=>'<tr class="'+(o.bill_no?"":"off")+'"><td class="x"><input type="checkbox" data-po="'+esc(o.order_id)+'" aria-label="Pick '+esc(o.order_no)+'"'+(o.bill_no&&canOut()?" checked":" disabled")+'></td><td class="po">'+esc(o.order_no||"")+
             '</td><td>'+esc(o.party||"")+'<span class="sub-m">'+(o.loaded_at?"Loaded "+esc(ago(o.loaded_at))+" ago":"")+"</span></td><td>"+(o.bill_no?'<span class="erp-badge green">'+esc(o.bill_no)+"</span>":'<span class="erp-badge red">Bill pending</span>')+
             '</td><td class="n cs">'+cs(o.cases)+'</td><td class="hide-m gp-mut">'+(o.loaded_at?esc(tm(o.loaded_at))+" · "+esc(ago(o.loaded_at))+" ago":"")+(o.loaded_by?" · "+esc(o.loaded_by):"")+"</td></tr>").join("")+"</tbody></table>";
-        if(B.can_act&&ok.length)h+='<div class="gp-foot"><label><input type="checkbox" class="ckBill"> Tally bill given to driver</label><label><input type="checkbox" class="ckCount"> Cases counted</label><label><input type="checkbox" class="ckPallet"> Pallet / sheet <span class="opt">(if any)</span></label><span class="grow"></span>'+
+        if(canOut()&&ok.length)h+='<div class="gp-foot"><label><input type="checkbox" class="ckBill"> Tally bill given to driver</label><label><input type="checkbox" class="ckCount"> Cases counted</label><label><input type="checkbox" class="ckPallet"> Pallet / sheet <span class="opt">(if any)</span></label><span class="grow"></span>'+
           '<button type="button" class="sl-btn small go" data-a="out" disabled>🚚 Out for delivery ('+ok.length+")</button></div>";
-        else if(!B.can_act&&ok.length)h+='<div class="gp-foot gp-mut">Only today\'s gate duty holder presses Out for delivery.</div>';
+        else if(!canOut()&&ok.length)h+='<div class="gp-foot gp-mut"><span class="erp-badge amber">👀 View only</span> Only today\'s gate duty holder (or Admin) presses Out for delivery. Call '+esc((B.holder&&B.holder.name)||"him")+' to send it.</div>';
         h+="</div>";
       }
       const done=B.out_today||[];
       if(done.length){
         h+='<div class="gp-sec">Went out today · '+done.length+'</div><div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Time</th><th>Vehicle</th><th>PO</th><th class="hide-m">Party</th><th class="hide-m">By</th><th class="x"></th></tr></thead><tbody>'+
           done.map(o=>'<tr><td><b>'+esc(tm(o.out_at))+'</b></td><td class="po">'+esc(veh(o.vehicle_no))+'</td><td class="po">'+esc(o.order_no||"")+'<span class="sub-m">'+esc(o.party||"")+'</span></td><td class="hide-m">'+esc(o.party||"")+
-            '</td><td class="hide-m gp-mut">'+esc(o.out_by||"")+'</td><td class="x">'+(B.can_act&&o.can_undo?'<button type="button" class="sl-btn ghost small" data-a="undo" data-po="'+esc(o.order_id)+'" title="Vehicle did not go">↩</button>':"")+"</td></tr>").join("")+"</tbody></table></div>";
+            '</td><td class="hide-m gp-mut">'+esc(o.out_by||"")+'</td><td class="x">'+(canOut()&&o.can_undo?'<button type="button" class="sl-btn ghost small" data-a="undo" data-po="'+esc(o.order_id)+'" title="Vehicle did not go">↩</button>':"")+"</td></tr>").join("")+"</tbody></table></div>";
       }
       return h;
     }
@@ -224,7 +226,7 @@
       return '<div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Status</th><th>PO</th><th>Party</th><th class="n">Cases</th><th class="hide-m">Why</th><th class="hide-m">Driver</th><th class="x hide-m"></th></tr></thead><tbody>'+
         rows.map(r=>{const st=r.received_at?'<span class="erp-badge green">✓ Checked '+esc(tm(r.received_at))+"</span>":r.status==="APPROVED"?'<span class="erp-badge amber">To check</span>':'<span class="erp-badge">⏳ Office approval</span>';
           const why=String(r.reasons||"").split(",").filter(Boolean).map(x=>REASON[x]||x).filter((x,i,a)=>a.indexOf(x)===i).join(", ");
-          const go=!r.received_at&&B.can_act?'<a class="sl-btn small" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#fff" href="driver-returns.html?order='+encodeURIComponent(r.order_id)+'">'+(r.status==="APPROVED"?"Check return →":"Open →")+"</a>":r.received_at?'<span class="gp-mut">'+esc(r.received_by||"")+"</span>":"";
+          const go=!r.received_at&&canOut()?'<a class="sl-btn small" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#fff" href="driver-returns.html?order='+encodeURIComponent(r.order_id)+'">'+(r.status==="APPROVED"?"Check return →":"Open →")+"</a>":r.received_at?'<span class="gp-mut">'+esc(r.received_by||"")+"</span>":"";
           return '<tr><td>'+st+'</td><td class="po">'+esc(r.order_no||"")+'</td><td>'+esc(r.party||"")+'<span class="sub-m">'+esc(why)+(r.driver?" · "+esc(r.driver):"")+'</span><span class="m-acts">'+go+'</span></td><td class="n cs">'+cs(r.cases)+'</td><td class="hide-m">'+esc(why)+
             '</td><td class="hide-m gp-mut">'+esc(r.driver||"")+(r.gm?" · loaded by "+esc(r.gm):"")+'</td><td class="x hide-m">'+go+"</td></tr>"}).join("")+"</tbody></table></div>";
     }

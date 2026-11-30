@@ -55,6 +55,7 @@
   [/^BILL_CHANGE_APPROVAL$/,"✏","act","PO change","Approve"],
   [/^BILL_CHANGE_APPROVED$/,"✅","ok","PO change approved",""],
   [/^BILL_CHANGE_SENT_BACK$/,"↩","bad","PO change sent back",""],
+  [/^BILL_CHANGE_TALLY$/,"🧾","act","Tally this mismatch","Open"],
   [/^(PO_)?RATE_APPROVAL$/,"₹","act","Rate below min","Approve"],
   [/^(PO_)?RATE_APPROVED$/,"✅","ok","Rate approved",""],
   [/^ORDER_RATE_CHECK$/,"⚠","act","Please check order","Check"],

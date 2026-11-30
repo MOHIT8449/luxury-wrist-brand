@@ -27,6 +27,11 @@
 -- until Transport Assignment has its vehicle ("transport assign ke time vehicle mandatory"), so the Vehicle Report
 -- never shows a delivery under "No vehicle given". Self Pickup / Direct Vehicle POs carry their own vehicle and are not held.
 
+-- Mark by hand back to Admin only (30 Nov 2026, Mohit, from 1 Dec 2026): Loaded = the Godown Manager doing the
+-- loading (Loading & Dispatch), Out for delivery = today's Gate Pass holder, Delivered = the driver. Admin can still
+-- do every step by hand here. A Sales Head only views and follows up (lwb_can_mark_po() = Admin only; the old
+-- "Mark PO Loaded / Delivered" tick in Manage Users does nothing any more). See lwb_po_step_roles_setup.sql.
+
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.lwb_admin_order_marks (
@@ -54,7 +59,7 @@ CREATE TABLE IF NOT EXISTS public.lwb_user_page_access (
 );
 
 -- ---------------------------------------------------------------------------
--- Who may mark: Admin always; Sales Head unless Admin unticked "Mark PO Loaded / Delivered"
+-- Who may mark: Admin only (1 Dec 2026). Sales Head views and follows up, the Godown Manager / driver mark it.
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.lwb_can_mark_po()
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
@@ -62,10 +67,7 @@ AS $fn$
   SELECT EXISTS (
     SELECT 1 FROM public.user_profiles p
     WHERE p.id = auth.uid() AND p.active = true
-      AND (lower(btrim(p.role)) = 'admin'
-           OR (lower(btrim(p.role)) = 'manager' AND NOT EXISTS (
-                 SELECT 1 FROM public.lwb_user_page_access a
-                 WHERE a.user_id = p.id AND 'warehouse-orders.html#mark' = ANY(a.hidden)))));
+      AND lower(btrim(p.role)) = 'admin');
 $fn$;
 REVOKE ALL ON FUNCTION public.lwb_can_mark_po() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.lwb_can_mark_po() TO authenticated;
@@ -92,7 +94,7 @@ DECLARE
   v_set text;
 BEGIN
   IF NOT public.lwb_can_mark_po() THEN
-    RAISE EXCEPTION 'Only Admin (or a Sales Head allowed by Admin) can mark a PO loaded / delivered';
+    RAISE EXCEPTION 'Only Admin can mark a PO loaded / delivered by hand. Loaded = the Godown Manager doing the loading, Delivered = the driver.';
   END IF;
   SELECT p.full_name, upper(btrim(p.role)) INTO v_me, v_role FROM public.user_profiles p WHERE p.id = auth.uid();
   v_who := CASE WHEN v_role = 'MANAGER' THEN 'Sales Head' ELSE 'Admin' END;
