@@ -203,7 +203,7 @@ Cess is not included: an SKU with Cess cannot be saved yet.">i</button></h2></di
     <div class="gi-editnote" id="editNote" hidden></div>
     <div class="dmg-box" id="dmgBox">
       <div class="dmg-head gi-check"><label for="dmgMode">Damage / Gasless?</label>
-        <select id="dmgMode" title="Damage / Leakage / Breakage, Gasless or Shortage in this vehicle"><option value="later">Check later (Godown Manager task)</option><option value="no">No: all received OK</option><option value="yes">Yes: damage / gasless / shortage</option></select>
+        <select id="dmgMode" title="Damage / Leakage / Breakage, Gasless or Shortage in this vehicle"><option value="later">Check at gate (Gate Pass / Godown Manager)</option><option value="no">No: all received OK (seen by me)</option><option value="yes">Yes: damage / gasless / shortage</option></select>
         <div id="giDocsBox" hidden><div id="giDocs"></div></div></div>
       <div id="dmgWrap" hidden><table class="dmg-table"><thead><tr><th>SKU</th><th>Damage / Leakage / Breakage<small>IC/CS · PCS</small></th><th class="gas">Gasless<small>IC/CS · PCS</small></th><th>Shortage<small>IC/CS · PCS</small></th></tr></thead><tbody id="dmgBody"></tbody></table>
         <div class="dmg-hint"><b>Quantity is optional.</b> If the exact count is not known now, leave it blank: the Godown Manager will verify the quantity and upload photos.</div>
@@ -562,9 +562,12 @@ async function loadGodownManagers(){
   godownList=r.error?null:(r.data||[]);
   $('godownRow').hidden=isGodown()||!!editBill||!godownList||!godownList.length;if(!godownList)return;
   let last='';try{last=localStorage.getItem('lwbGiGodown')||''}catch(e){}
-  const cur=$('godownMgr').value||last;
-  $('godownMgr').replaceChildren(new Option('Choose Godown Manager',''),...godownList.map(m=>new Option(m.full_name+(m.mobile?' · '+m.mobile:''),m.user_id)));
+  // Today's Gate Pass holder checks purchase vehicles at the gate, so he is picked by himself (Mohit, 30 Nov 2026).
+  let gate=null;try{const g=await db.rpc('lwb_gate_me');gate=!g.error&&g.data&&g.data.holder_id?g.data:null}catch(e){}
+  const cur=$('godownMgr').value||(gate&&godownList.some(m=>m.user_id===gate.holder_id)?gate.holder_id:last);
+  $('godownMgr').replaceChildren(new Option('Choose Godown Manager',''),...godownList.map(m=>new Option((gate&&m.user_id===gate.holder_id?'🚧 ':'')+m.full_name+(gate&&m.user_id===gate.holder_id?' · Gate pass today':m.mobile?' · '+m.mobile:''),m.user_id)));
   if(godownList.some(m=>m.user_id===cur))$('godownMgr').value=cur;
+  const hint=$('godownRow').querySelector('.hint');if(hint)hint.textContent=gate?'🚧 '+gate.holder+' has gate pass duty today: he checks this vehicle at the gate (popup + task go to him).':'Only this person gets the "vehicle arrived" popup.';
 }
 async function loadData(){
   if(!db)return;

@@ -438,6 +438,8 @@ BEGIN
              'cases', (SELECT round(sum(coalesce(nullif(to_jsonb(it)->>'cases','')::numeric,0)),1) FROM public.lwb_goods_inward_items it WHERE it.inward_id = g.id),
              'skus', (SELECT count(*) FROM public.lwb_goods_inward_items it WHERE it.inward_id = g.id),
              'mismatch', (SELECT count(*) FROM public.lwb_gate_log l WHERE l.inward_id = g.id AND l.kind = 'MISMATCH'),
+             'photo_due', c.id IS NOT NULL AND c.has_damage AND to_regclass('public.lwb_documents') IS NOT NULL
+                          AND public.lwb_purchase_todo(g.id) = 'PHOTO',
              'sort', CASE WHEN c.id IS NULL THEN '1' ELSE '2' END || coalesce(gj->>'created_at','')) AS x
     FROM public.lwb_goods_inward g
     CROSS JOIN LATERAL (SELECT to_jsonb(g) AS gj) z
