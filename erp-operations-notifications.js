@@ -56,6 +56,9 @@
   [/^BILL_CHANGE_APPROVED$/,"✅","ok","PO change approved",""],
   [/^BILL_CHANGE_SENT_BACK$/,"↩","bad","PO change sent back",""],
   [/^BILL_CHANGE_TALLY$/,"🧾","act","Tally this mismatch","Open"],
+  [/^LOAD_QTY_CHECK$/,"📦","act","Loaded qty differs","OK / Back"],
+  [/^LOAD_QTY_OK$/,"✅","act","Loaded qty OK","Open"],
+  [/^LOAD_QTY_REJECTED$/,"↩","bad","Loaded qty sent back","Fix"],
   [/^(PO_)?RATE_APPROVAL$/,"₹","act","Rate below min","Approve"],
   [/^(PO_)?RATE_APPROVED$/,"✅","ok","Rate approved",""],
   [/^ORDER_RATE_CHECK$/,"⚠","act","Please check order","Check"],
@@ -123,7 +126,7 @@
   [/^(TASK_|COMPLAINT_|SALES_PLAN$|ANNOUNCEMENT$)/,"task"],
   [/^(DELIVERY_COLLECTION|ACC_|HIRED_RATE_|TALLY_NOTE_|PAYMENT_FOLLOWUP|LABOUR_|RECEIPT_EDIT_|BILL_TYPE_MISMATCH)/,"money"],
   [/^BILL_TYPE_/,"order"],
-  [/^(ORDER_LOADED|ORDER_DISPATCHED|ORDER_DELIVERED|ORDER_PARTIAL|ORDER_NOT_DELIVERED|VEHICLE_LOADED|LOADING_ASSIGNMENT|TALLY_BILL_PENDING|PO_APPROVED_LOADING|DELIVERY_RETURN|RETURN_CHECKED)/,"delivery"],
+  [/^(ORDER_LOADED|ORDER_DISPATCHED|ORDER_DELIVERED|ORDER_PARTIAL|ORDER_NOT_DELIVERED|VEHICLE_LOADED|LOADING_ASSIGNMENT|TALLY_BILL_PENDING|PO_APPROVED_LOADING|DELIVERY_RETURN|RETURN_CHECKED|LOAD_QTY)/,"delivery"],
   [/^(STOCK_|GODOWN_|PURCHASE_|MARKET_)/,"stock"],
   [/^(ORDER_|PO_|RATE_|BILL_CHANGE_|TALLY_BILL_|SALES_RETURN|WEB_ORDER)/,"order"]
  ];
@@ -240,6 +243,9 @@
   // Sales Head "Tell Accounts" (lwb_sales_head_outstanding_setup.sql): Party & Collections > To collect; Cashier: Cashier view.
   [/^PAYMENT_FOLLOWUP$/,["party-billing.html#party","accounts-dashboard.html#cash","accounts-books.html?v=out"]],
   [/^PO_APPROVED_LOADING$/,["loading-dispatch.html?order={o}","warehouse-orders.html"]],
+  [/^LOAD_QTY_CHECK$/,["approvals.html#loadqty","warehouse-orders.html?order={o}"]],
+  [/^LOAD_QTY_OK$/,["party-billing.html?order={o}","loading-dispatch.html?order={o}","warehouse-orders.html?order={o}"]],
+  [/^LOAD_QTY_REJECTED$/,["loading-dispatch.html?order={o}","warehouse-orders.html?order={o}"]],
   [/^(VEHICLE_LOADED|TALLY_BILL_DONE)$/,["loading-dispatch.html?order={o}","party-billing.html?order={o}","warehouse-orders.html","driver-delivery.html?order={o}","my-sales.html#orders"]],
   [/^ORDER_NEW$/,["warehouse-orders.html?order={o}","my-sales.html#orders"]],
   [/^ORDER_DELAY_DELIVERY$/,["warehouse-orders.html?late=delivery"]],

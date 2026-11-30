@@ -139,11 +139,15 @@
     const ISSUE={DAMAGE:"Damage",LEAKAGE:"Leakage",GASLESS:"Gasless",SHORTAGE:"Short"};
 
     async function load(){
-      try{B=await rpc("lwb_gate_board",{})}
+      try{B=await rpc("lwb_gate_board",{});
+        // Loaded qty differs from the PO: waits for the Sales Head OK (lwb_loading_qty_ok_setup.sql); missing = none.
+        const q=await client.rpc("lwb_loading_qty_list");QK=new Map((q.error?[]:(q.data||[])).map(x=>[x.order_id,x]))}
       catch(e){el("view").innerHTML='<div class="sl-msg">'+esc(/lwb_gate_board/.test(e.message)?"Gate Pass is being set up. Try again in a few minutes.":e.message)+"</div>";el("kpis").innerHTML="";el("duty").innerHTML="";return}
       render();
     }
-    const readyOut=()=>(B.out_wait||[]).filter(o=>o.bill_no);
+    let QK=new Map();
+    const okOut=o=>!!o.bill_no&&!QK.has(o.order_id);
+    const readyOut=()=>(B.out_wait||[]).filter(okOut);
     const retWait=()=>(B.returns||[]).filter(r=>r.status==="APPROVED"&&!r.received_at);
     const purWait=()=>(B.purchases||[]).filter(p=>!p.checked_at);
 
@@ -170,7 +174,7 @@
     function kpis(){
       const pend=(B.out_wait||[]).length-readyOut().length,vehs=new Set(readyOut().map(o=>o.vehicle_no)).size;
       const outV=new Set((B.out_today||[]).map(o=>o.vehicle_no)).size;
-      const k=[["out",readyOut().length?"green":"","To send out",readyOut().length,vehs+" vehicle"+(vehs===1?"":"s")+(pend?" · "+pend+" bill pending":"")],
+      const k=[["out",readyOut().length?"green":"","To send out",readyOut().length,vehs+" vehicle"+(vehs===1?"":"s")+(pend?" · "+pend+" waiting":"")],
         ["out","blue","Out today",(B.out_today||[]).length,outV+" vehicle"+(outV===1?"":"s")],
         ["ret",retWait().length?"amber":"","Returns to check",retWait().length,(B.returns||[]).filter(r=>r.status==="PENDING_OFFICE").length+" waiting approval"],
         ["pur",purWait().length?"red":"","Purchase to check",purWait().length,(B.purchases||[]).filter(p=>p.checked_at).length+" checked today"]];
@@ -198,13 +202,13 @@
       let h="";
       if(!groups.size)h+='<div class="gp-card"><div class="gp-empty">No loaded vehicle waiting at the gate.</div></div>';
       for(const [v,rows] of groups){
-        const ok=rows.filter(o=>o.bill_no),hold=rows.length-ok.length,tot=rows.reduce((s,o)=>s+num(o.cases),0),d=rows.find(o=>o.driver)||{};
+        const ok=rows.filter(okOut),hold=rows.length-ok.length,tot=rows.reduce((s,o)=>s+num(o.cases),0),d=rows.find(o=>o.driver)||{};
         h+='<div class="gp-card '+(hold?"hold":"ready")+'" data-veh="'+esc(v)+'"><div class="gp-head"><span class="gp-veh">'+esc(v==="—"?"No vehicle no.":v)+"</span>"+
           (d.driver?'<span class="mut">'+esc(d.driver)+(d.driver_mobile?' · <a href="tel:'+esc(d.driver_mobile)+'">📞</a>':"")+"</span>":"")+
-          '<span class="erp-badge">'+rows.length+" PO · "+cs(tot)+" CS</span>"+(hold?'<span class="erp-badge amber">'+hold+" bill pending</span>":'<span class="erp-badge green">✓ Ready</span>')+"</div>"+
+          '<span class="erp-badge">'+rows.length+" PO · "+cs(tot)+" CS</span>"+(hold?'<span class="erp-badge amber">'+hold+" waiting</span>":'<span class="erp-badge green">✓ Ready</span>')+"</div>"+
           '<table class="gp-t" data-cf-off><thead><tr><th class="x"></th><th>PO</th><th>Party</th><th>Tally bill</th><th class="n">Cases</th><th class="hide-m">Loaded</th></tr></thead><tbody>'+
-          rows.map(o=>'<tr class="'+(o.bill_no?"":"off")+'"><td class="x"><input type="checkbox" data-po="'+esc(o.order_id)+'" aria-label="Pick '+esc(o.order_no)+'"'+(o.bill_no&&canOut()?" checked":" disabled")+'></td><td class="po">'+esc(o.order_no||"")+
-            '</td><td>'+esc(o.party||"")+'<span class="sub-m">'+(o.loaded_at?"Loaded "+esc(ago(o.loaded_at))+" ago":"")+"</span></td><td>"+(o.bill_no?'<span class="erp-badge green">'+esc(o.bill_no)+"</span>":'<span class="erp-badge red">Bill pending</span>')+
+          rows.map(o=>'<tr class="'+(okOut(o)?"":"off")+'"><td class="x"><input type="checkbox" data-po="'+esc(o.order_id)+'" aria-label="Pick '+esc(o.order_no)+'"'+(okOut(o)&&canOut()?" checked":" disabled")+'></td><td class="po">'+esc(o.order_no||"")+
+            '</td><td>'+esc(o.party||"")+'<span class="sub-m">'+(o.loaded_at?"Loaded "+esc(ago(o.loaded_at))+" ago":"")+"</span></td><td>"+(o.bill_no?'<span class="erp-badge green">'+esc(o.bill_no)+"</span>":'<span class="erp-badge red">Bill pending</span>')+(QK.has(o.order_id)?' <span class="erp-badge amber" title="Loaded qty differs from the PO">⚠ Sales Head qty OK pending</span>':"")+
             '</td><td class="n cs">'+cs(o.cases)+'</td><td class="hide-m gp-mut">'+(o.loaded_at?esc(tm(o.loaded_at))+" · "+esc(ago(o.loaded_at))+" ago":"")+(o.loaded_by?" · "+esc(o.loaded_by):"")+"</td></tr>").join("")+"</tbody></table>";
         if(canOut()&&ok.length)h+='<div class="gp-foot"><label><input type="checkbox" class="ckBill"> Tally bill given to driver</label><label><input type="checkbox" class="ckCount"> Cases counted</label><label><input type="checkbox" class="ckPallet"> Pallet / sheet <span class="opt">(if any)</span></label><span class="grow"></span>'+
           '<button type="button" class="sl-btn small go" data-a="out" disabled>🚚 Out for delivery ('+ok.length+")</button></div>";

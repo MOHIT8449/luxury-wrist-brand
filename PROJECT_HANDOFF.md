@@ -1560,3 +1560,11 @@
 - Follow-up (28 Nov): Transport is a dropdown (`<select>`) of Transport Master + "➕ Naya transport" (`lwb_transport_add_setup.sql`). Company dispatch: everything required except the company invoice no.; Gaadi driver popup: name + transport required.
 - Follow-up (28 Nov): call log, Recent tab and "Last call" only for Admin (`lwb_dial_calls_admin_only_setup.sql` redefines `lwb_dial_book` + `lwb_dial_log`; run it after the two Dial Book files if they run again).
 - Follow-up (28 Nov): 🏢 Company tab (brand company sales team: GSM, RTM ...). Saved in `lwb_dial_services` with grp COMPANY (firm = company, category = post); kind COMPANY in `lwb_dial_all` (now owned by `lwb_dial_company_setup.sql`; run it after the history / services files if they run again). Phone name: `RAJESH PATEL CC GSM SURAT`.
+
+## Loaded qty differs: Sales Head OK before bill / Out for delivery (30 Nov 2026)
+- `lwb_loading_qty_ok_setup.sql`: table `lwb_loading_qty_checks` (one row per PO: PENDING / APPROVED / REJECTED / MATCHED).
+  Trigger on orders status -> loaded compares `loaded_qty` with `approved_qty`; any difference = PENDING + `LOAD_QTY_CHECK` bell to Sales Head / Admin.
+- While PENDING / REJECTED: no insert / change of `lwb_tally_invoices` (bill) and no `lwb_po_out_delivery` row (Gate Pass / PO list Out).
+- `lwb_loading_qty_decide(order, ok, note)` (Sales Head / Admin): OK = `LOAD_QTY_OK` bell to Accounts + loader; Reject (reason) = PO back to `loading`, `LOAD_QTY_REJECTED` bell to the Godown Manager.
+- Godown Manager cannot set loaded qty above approved (trigger on order_items); more qty / new SKU = Sales Head Edit PO.
+- UI: loading-dispatch (note + badges), warehouse-orders (badge, OK / Send back on the PO), approvals.js section `loadqty`, party-billing (lock), gate-pass (not ready). Tests: tests/loading-qty-ok.

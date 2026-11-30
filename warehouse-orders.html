@@ -1412,6 +1412,13 @@
     .adm-mark .am-who b {color:#00434d}
     .adm-mark .btn {padding:6px 10px!important;min-height:32px!important;font-size:12px!important;flex:0 0 auto!important;white-space:nowrap}
     .track-card .adm-mark {margin:10px 0 0}
+    /* Loaded qty differs: Sales Head OK (30 Nov 2026) */
+    .qk-b {display:block;width:max-content;font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px;margin-top:4px;white-space:nowrap;background:#fff1dc;color:#9a5b00;border:1px solid #f5cf8e}
+    .qk-b.back {background:#fdecea;color:#b3261e;border-color:#f3b8b3}
+    .adm-mark .am-qk {display:block;margin:2px 0;padding:5px 8px;border-radius:6px;background:#fff1dc;color:#7a4300;font-size:12.5px}
+    .adm-mark .am-qk.back {background:#fdecea;color:#a3261b}
+    .adm-mark .am-qk b {color:inherit}
+    .adm-mark .am-qk .ln {white-space:nowrap}
     /* Bill change from Accounts (Billing ± Qty / Items), approved: what changed on this PO */
     .bc-po {margin:-4px 0 12px;padding:7px 10px;border:1px solid #f0c36d;border-left:4px solid #d97706;border-radius:8px;background:#fff8eb;font-size:12.5px;color:#5b4a1a}
     .bc-po .h {display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
@@ -2573,6 +2580,7 @@ async function loadOrders() {
     updateStats();
     renderOrders();
     loadFlowFlags();
+    loadQtyChecks();
     loadSummary();
     loadTrend();
     listLoadedAt = new Date();
@@ -3631,9 +3639,57 @@ async function loadFlowFlags() {
   } catch (e) { return; } finally { flowBusy = false; }
   renderOrders();
 }
+/* Loaded qty differs from the PO (lwb_loading_qty_ok_setup.sql, Mohit 30 Nov 2026): the Sales Head (or Admin) OKs it;
+   till then no Tally bill and no Out for delivery. Rejected = back to Loading for the Godown Manager. */
+const qtyChecks = new Map();
+let qtyOn = true;
+async function loadQtyChecks() {
+  if (!qtyOn) return;
+  const r = await db.rpc("lwb_loading_qty_list").then(x => x, () => ({ error: true }));
+  if (r.error) { if (/lwb_loading_qty_list/.test((r.error && r.error.message) || "")) qtyOn = false; return; }
+  qtyChecks.clear();
+  (r.data || []).forEach(x => qtyChecks.set(x.order_id, x));
+  if (qtyChecks.size) renderOrders();
+}
+const qtyHold = o => !!o && qtyChecks.has(o.id);
+function qtyBadge(order) {
+  const c = qtyChecks.get(order.id);
+  if (!c || isCancelled(order)) return "";
+  return c.status === "REJECTED"
+    ? `<span class="qk-b back" title="Sales Head ${escapeHtml(c.decided_by_name || "")}: ${escapeHtml(c.note || "")}">↩ Qty sent back to Godown</span>`
+    : `<span class="qk-b" title="Loaded ${escapeHtml(String(c.loaded_cs))} of ${escapeHtml(String(c.approved_cs))} CS. Bill and Out for delivery wait.">⚠ Qty differs · Sales Head OK</span>`;
+}
+function qtyPanel(order) {
+  const c = qtyChecks.get(order && order.id);
+  if (!c) return "";
+  const ln = (c.lines || []).map(l => `<span class="ln">${escapeHtml(l.sku)} ${formatNumber(l.approved)} → <b>${formatNumber(l.loaded)}</b> (${Number(l.diff) > 0 ? "+" : "−"}${formatNumber(Math.abs(Number(l.diff)))})</span>`).join(", ");
+  const val = Number(c.value_diff) ? ` · ₹${Math.round(Math.abs(Number(c.value_diff))).toLocaleString("en-IN")} ${Number(c.value_diff) < 0 ? "less" : "more"}` : "";
+  if (c.status === "REJECTED")
+    return `<span class="am-qk back">↩ <b>Loaded qty sent back</b> by ${escapeHtml(c.decided_by_name || "Sales Head")}: ${escapeHtml(c.note || "")}. Godown Manager fixes it and confirms loading again.</span>`;
+  return `<span class="am-qk">⚠ <b>Loaded qty differs from the PO</b>${val}: ${ln}${c.loaded_by_name ? " · by " + escapeHtml(c.loaded_by_name) : ""}. ${c.can_decide ? "OK it, or send it back to the Godown Manager." : "Waiting for the Sales Head OK: no bill and no Out for delivery till then."}</span>`;
+}
+async function qtyDecide(id, ok) {
+  const c = qtyChecks.get(id);
+  if (!c) return;
+  let note = null;
+  if (ok) {
+    if (!await confirm(c.order_no + ": OK the loaded qty?\n\nLoaded " + c.loaded_cs + " of " + c.approved_cs + " CS. Accounts can then make the bill on the loaded qty and the vehicle can go out.")) return;
+  } else {
+    note = await prompt("Why send it back? (the Godown Manager will see it)", "", { title: "Send back loaded qty · " + c.order_no, ok: "↩ Send back", danger: true, placeholder: "e.g. stock is there, load all 50" });
+    if (note === null) return;
+    if (String(note).trim().length < 3) return alert("Write the reason.");
+  }
+  const { error } = await db.rpc("lwb_loading_qty_decide", { p_order_id: id, p_ok: ok, p_note: note });
+  if (error) return alert(String(error.message || error).replace(/^.*?ERROR:\s*/, ""));
+  qtyChecks.delete(id);
+  showMessage(c.order_no + (ok ? ": loaded qty OK. Accounts told to make the bill." : ": sent back to the Godown Manager."), "success");
+  if (loadOrders) loadOrders(); else renderOrders();
+}
 async function markOutForDelivery(ids) {
   const list = ids.map(id => orders.find(o => String(o.id) === String(id))).filter(Boolean);
   if (!list.length) return;
+  const held = list.filter(qtyHold);
+  if (held.length) return alert("Loaded qty differs, Sales Head OK pending: " + held.map(o => o.order_no).join(", "));
   const noBill = list.filter(o => !hasBill(o));
   if (noBill.length) return alert("Make the Tally bill first: " + noBill.map(o => o.order_no).join(", "));
   if (!await confirm("Out for delivery: " + list.length + " PO?\n\n" + list.map(o => o.order_no + " · " + (o.customer_name || "")).slice(0, 12).join("\n") +
@@ -3885,7 +3941,7 @@ async function loadListExtras(pageOrders) {
   listJourneyFailed = !!j.error;
   if (CAN_BILL) ids.forEach(refreshMakeBill);
   pageOrders.forEach(order => document.querySelectorAll(`#ordersArea [data-flow="${order.id}"]`).forEach(el => {
-    el.innerHTML = outBadge(order) + billPendingBadge(order) + billMadeBadge(order) + settleBadge(order); }));
+    el.innerHTML = qtyBadge(order) + outBadge(order) + billPendingBadge(order) + billMadeBadge(order) + settleBadge(order); }));
   pageOrders.forEach(order => document.querySelectorAll(`#ordersArea [data-load="${order.id}"]`).forEach(el => {
     el.innerHTML = loadBadge(order); }));
   if (!p.error) { ids.forEach(id => listPrints.delete(id)); (p.data || []).forEach(r => listPrints.set(r.order_id, r)); }
@@ -4553,9 +4609,11 @@ async function renderAdminMark(order, boxId) {
     + (canMarkDelivered(order) ? `<button type="button" class="btn btn-green" onclick="openMark('${order.id}','DELIVERED')">✓ Mark Delivered</button>` : "")
     + (canUndoDelivered(order) ? `<button type="button" class="btn btn-light am-undo" onclick="openUndo(['${order.id}'])" title="Delivered by mistake? Put it back to Loaded / Out for delivery">↩ Undo Delivered</button>` : "")
     + (canQtyFix(order) ? `<button type="button" class="btn btn-light" onclick="openQtyFix('${order.id}')" title="Delivered qty is not what the PO says: fix it (Accounts: needs Sales Head OK; Sales Head: Accounts get a Tally task)">± Qty mismatch</button>` : "");
+  const qc = qtyChecks.get(order.id), qk = qtyPanel(order);
+  const qb = qc && qc.can_decide ? `<button type="button" class="btn btn-green" onclick="qtyDecide('${order.id}',true)">✓ OK loaded qty</button><button type="button" class="btn btn-light" onclick="qtyDecide('${order.id}',false)">↩ Send back</button>` : "";
   const who = stepWho(order);
-  if (!log && !btns && !who) return;
-  box.innerHTML = `<span class="am-log">${log || (CAN_MARK ? "Driver / Godown did not mark it in the app? Mark it here." : canQtyFix(order) ? "Delivered qty not the same as the PO? Fix it with <b>± Qty mismatch</b>." : "")}${who}</span>${btns ? `<span class="am-btns">${btns}</span>` : ""}`;
+  if (!log && !btns && !who && !qk) return;
+  box.innerHTML = `<span class="am-log">${qk}${log || (qk ? "" : CAN_MARK ? "Driver / Godown did not mark it in the app? Mark it here." : canQtyFix(order) ? "Delivered qty not the same as the PO? Fix it with <b>± Qty mismatch</b>." : "")}${who}</span>${qb || btns ? `<span class="am-btns">${qb}${btns}</span>` : ""}`;
   box.hidden = false;
 }
 // Approved bill changes from Accounts (orders.bill_changes, lwb_bill_change_po_note_setup.sql): Mohit 17 Nov 2026,
@@ -4725,6 +4783,7 @@ function closeMark() { document.getElementById("markModal").classList.remove("sh
    Loaded = Godown Manager doing the loading, Out for delivery = today's Gate Pass holder, Delivered = driver. */
 function stepWho(o) {
   if (!o || CAN_MARK || isDeliveredOrder(o) || isPending(o) || isCancelled(o) || !["manager", "accounts"].includes(PO_ROLE)) return "";
+  if (qtyHold(o)) return ""; // the loaded qty panel above says who acts next
   const st = orderStage(o), j = listJourney.get(o.id) || {};
   const gm = String(j.loading_person || "").trim(), drv = String(j.driver_name || "").trim();
   const next = ["approved", "transport", "loading"].includes(st) ? `<b>Loaded</b> = Godown Manager${gm ? " " + escapeHtml(gm) : ""}`
@@ -4998,12 +5057,12 @@ function makeBillBtn(order) {
   if (!canMakeBill(order)) return "";
   // Out for delivery: today's Gate Pass holder (Gate Pass page) or Admin (backup here), 30 Nov 2026
   if (orderStage(order) === "loaded" && hasBill(order) && flowOn)
-    return !IS_ADMIN ? "" : isOutForDelivery(order)
+    return !IS_ADMIN || (qtyHold(order) && !isOutForDelivery(order)) ? "" : isOutForDelivery(order)
       ? `<button class="btn btn-light" title="Marked by mistake: back to Loaded" onclick="event.stopPropagation();undoOutForDelivery('${order.id}')">↩<span class="lbl-long"> Undo out</span></button>`
       : `<button class="btn btn-blue" title="Tally bill given with the vehicle: mark Out for delivery" onclick="event.stopPropagation();markOutForDelivery(['${order.id}'])">🚚 Out for delivery</button>`;
   if (!VIEW_ONLY) return "";
   const j = listJourney.get(order.id);
-  if (hasBill(order) || (j ? j.bill_no : !listJourneyFailed)) return "";
+  if (hasBill(order) || (j ? j.bill_no : !listJourneyFailed) || qtyHold(order)) return "";
   return `<button class="btn btn-green" title="Make the Tally bill of this PO (bill no., amount, date)" onclick="event.stopPropagation();openBill('${order.id}')">🧾 Make Bill</button>`;
 }
 function refreshMakeBill(id) {
@@ -5016,6 +5075,7 @@ function refreshMakeBill(id) {
 async function openBill(id) {
   const order = orders.find(o => String(o.id) === String(id));
   if (!order || !CAN_BILL) return;
+  if (qtyHold(order)) return alert(order.order_no + ": loaded qty differs from the PO. Make the bill after the Sales Head OKs it.");
   billOrder = order;
   const rs = v => "₹" + Math.round(Number(v) || 0).toLocaleString("en-IN");
   document.getElementById("billTitle").textContent = "Tally bill · " + (order.order_no || "") + " · " + (order.customer_name || "");
@@ -5387,7 +5447,7 @@ function renderOrders() {
             </td>
 
             <td class="c-st">
-              ${ageBadge(order)}<span class="st-badge">${statusBadge(order)}</span><span class="flow-w" data-flow="${order.id}">${outBadge(order)}${billPendingBadge(order)}${billMadeBadge(order)}${settleBadge(order)}</span>
+              ${ageBadge(order)}<span class="st-badge">${statusBadge(order)}</span><span class="flow-w" data-flow="${order.id}">${qtyBadge(order)}${outBadge(order)}${billPendingBadge(order)}${billMadeBadge(order)}${settleBadge(order)}</span>
               ${stepTrack(order, true)}
               
             </td>

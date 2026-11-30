@@ -117,6 +117,22 @@
          page:"party-billing.html?tab=chg&change="+encodeURIComponent(r.order_id)}));
        return {items,amount:sum(items,i=>i.amount)};
      }},
+    // Loaded less than the approved qty (lwb_loading_qty_ok_setup.sql, Mohit 30 Nov 2026): Sales Head OK before the
+    // Tally bill and Out for delivery; Send back = the PO goes back to Loading for the Godown Manager.
+    {key:"loadqty",icon:"📦",title:"Loaded qty differs",sub:"Godown loaded less than PO",roles:["admin","manager"],page:"warehouse-orders.html",
+     async load(c){
+       const rows=((await rpc(c,"lwb_loading_qty_list"))||[]).filter(r=>r.can_decide);
+       const items=rows.map(r=>({id:r.order_id,orderId:r.order_id,person:r.sales_person,ref:r.order_no,party:r.party,amount:num(r.value_diff),signed:true,when:r.loaded_at,
+         lines:(r.lines||[]).map(l=>l.sku+" · approved "+num(l.approved)+" → loaded "+num(l.loaded)+" ("+(num(l.diff)>0?"+":"−")+Math.abs(num(l.diff))+")"),
+         meta:["Loaded "+num(r.loaded_cs)+" of "+num(r.approved_cs)+" CS",r.vehicle_no&&"Vehicle "+r.vehicle_no,r.loaded_by_name&&"By "+r.loaded_by_name,r.times>1&&"Loaded "+r.times+" times"].filter(Boolean),
+         detail:{info:[["Godown Manager",r.loaded_by_name],["Vehicle",r.vehicle_no],["Loaded",r.loaded_cs+" of "+r.approved_cs+" CS"],["Sales person",r.sales_person]],
+           why:"Bill and Out for delivery wait for your OK",whyList:(r.lines||[]).map(l=>l.sku+": "+num(l.approved)+" → "+num(l.loaded)),po:r.order_id},
+         acts:[{t:"✓ OK qty",kind:"ok",view:true,many:true,confirm:"OK the loaded qty of "+r.order_no+"?\n\nLoaded "+num(r.loaded_cs)+" of "+num(r.approved_cs)+" CS. Accounts then make the bill on the loaded qty.",
+                done:"Loaded qty OK.",doneNote:()=>"Accounts told to make the bill.",run:c2=>rpc(c2,"lwb_loading_qty_decide",{p_order_id:r.order_id,p_ok:true,p_note:null})},
+               {t:"↩ Send back",kind:"no",ask:"Why send it back? (the Godown Manager will see it)",run:(c2,i,f,why)=>rpc(c2,"lwb_loading_qty_decide",{p_order_id:r.order_id,p_ok:false,p_note:why})},
+               {t:"Open PO",kind:"go",href:orderLink(r.order_id)}]}));
+       return {items,amount:sum(items,i=>i.amount)};
+     }},
     {key:"rent",icon:"🚚",title:"Driver trip rent",sub:"Fixed rent to verify",roles:["admin"],page:"fleet-master.html#rates",
      async load(c){
        const d=await rpc(c,"lwb_hired_rate_list");
