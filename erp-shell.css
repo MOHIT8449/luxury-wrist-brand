@@ -1,6 +1,6 @@
 /* LUXURY WRIST BRAND ERP — shared app shell (top bar + side menu) and base look.
    Used by pages that load erp-shell.js. */
-@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Fira+Sans:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Fira+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap");
 :root{
   --erp-red:#c8102e;--erp-red-dark:#a00d25;--erp-red-soft:#fdecef;
   --erp-ink:#1f2a37;--erp-muted:#6b7785;--erp-line:#e3e7ec;--erp-bg:#f4f5f7;
@@ -764,3 +764,115 @@ body.erp-compact .erp-top.has-brand .erp-brandpick{margin-right:auto}
   body.erp.erp-compact .erp-top .lwb-op-bell{min-width:30px!important;min-height:30px!important}
   body.erp-compact .erp-top .erp-user>.erp-cashier{max-width:62px}
 }
+
+/* ===================================================================
+   ROYAL TEAL & GOLD — design option 1 picked by Mohit (30 Nov 2026).
+   White top bar, teal side menu with gold marker, warm ivory work area,
+   white cards with a soft shadow, gold strip on number tiles,
+   serif page titles, Manrope text, round status badges.
+   Presentation only: no page logic changes.
+   =================================================================== */
+:root{
+  --lwb-teal:#0b3b40;--lwb-teal-2:#13565c;--lwb-teal-line:#1a4f55;--lwb-teal-soft:#e3f1f1;
+  --lwb-gold:#c8a54b;--lwb-gold-hi:#e3c77a;--lwb-gold-deep:#8a6a1c;--lwb-gold-soft:#f5eedb;
+  --erp-red:#0b3b40;--erp-red-dark:#082d31;--erp-red-soft:#e3f1f1;
+  --erp-ink:#0f2a2e;--erp-muted:#6b7a7c;--erp-line:#e7e3d8;--erp-bg:#f6f4ee;
+  --erp-font:Manrope,"Fira Sans","Segoe UI",Roboto,Arial,sans-serif;
+  --lwb-serif:"DM Serif Display",Georgia,serif;
+  --erp-r:9px;--erp-r-sm:8px;
+  --erp-ring:0 0 0 3px rgba(11,59,64,.16);
+  --erp-shadow:0 1px 2px rgba(15,42,46,.05),0 4px 14px rgba(15,42,46,.04);
+}
+body.erp{background:var(--erp-bg);color:var(--erp-ink)}
+
+/* Top bar: white, teal icons, quiet borders */
+body.erp .erp-top{background:#fff;border-bottom:1px solid var(--erp-line);box-shadow:0 1px 2px rgba(15,42,46,.04);color:var(--erp-ink)}
+body.erp .erp-top .erp-burger{color:var(--lwb-teal)}
+body.erp .erp-top .erp-burger:hover{background:var(--lwb-gold-soft)}
+body.erp .erp-top .erp-crumb{color:var(--erp-muted)}
+body.erp .erp-crumb span,body.erp .erp-crumb .mid{color:#9aa6a7}
+body.erp .erp-crumb b{color:var(--lwb-teal);font-weight:700}
+body.erp .erp-top .erp-search input{background:#faf9f5;border:1px solid var(--erp-line);color:var(--erp-ink)}
+body.erp .erp-top .erp-search input::placeholder{color:#8f9b9c}
+body.erp .erp-top .erp-search input:hover{background:#fff;border-color:#d6d0c0}
+body.erp .erp-top .erp-search input:focus{background:#fff;border-color:var(--lwb-gold);box-shadow:0 0 0 3px rgba(200,165,75,.22)}
+body.erp .erp-search svg{color:#8f9b9c}
+body.erp .erp-user .who b{color:var(--erp-ink)}
+body.erp .erp-user .who small{color:var(--lwb-gold-deep)}
+body.erp .erp-avatar{box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(200,165,75,.6)}
+body.erp .erp-top .erp-logout{border-color:var(--erp-line);color:var(--lwb-teal);background:#fff}
+body.erp .erp-top .erp-logout:hover{background:var(--lwb-teal);border-color:var(--lwb-teal);color:#fff}
+body.erp .erp-top :is(.lwb-op-bell,.erp-quick-btn,.lc-btn,.erp-keys-btn){background:#faf9f5!important;border:1px solid var(--erp-line)!important;color:var(--lwb-teal)!important}
+body.erp .erp-top :is(.lwb-op-bell,.erp-quick-btn,.lc-btn,.erp-keys-btn):hover{background:var(--lwb-gold-soft)!important;border-color:#e4d6ad!important}
+body.erp .erp-top .erp-quick-btn.active{background:var(--lwb-teal)!important;border-color:var(--lwb-teal)!important;color:var(--lwb-gold-hi)!important}
+body.erp .erp-top .lwb-op-count{background:#c0262d!important;color:#fff!important;border-color:#fff}
+body.erp .erp-top .lc-lbl{color:var(--erp-ink)}
+body.erp .erp-top .erp-dial-btn{background:#e8f6ee;border-color:#9fd6b8;color:#13703f}
+body.erp .erp-top .erp-dial-btn:hover{background:#d6efe1}
+body.erp .erp-top .erp-dial-btn.active{background:#16803c;color:#fff}
+body.erp .erp-top :is(.erp-brandpick,.erp-datepick){background-color:#faf9f5;border-color:#e2d6b2;color:var(--erp-ink)}
+body.erp .erp-top :is(.erp-brandpick,.erp-datepick) select{color:var(--erp-ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a6a1c' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+body.erp .erp-top .erp-datepick>svg{stroke:var(--lwb-gold-deep)}
+body.erp .erp-top .erp-datepick .dp-c{color:var(--lwb-gold-deep);border-left-color:#e2d6b2}
+body.erp .erp-top .erp-datepick.cus{background:var(--lwb-gold-soft);border-color:var(--lwb-gold)}
+body.erp .erp-top :is(.erp-brandpick .bp-l,.erp-brandpick.one,.erp-datepick .dp-l){color:var(--erp-ink)}
+body.erp .erp-top .erp-brandpick.on{background-color:color-mix(in srgb,var(--bc) 16%,#fff);border-color:color-mix(in srgb,var(--bc) 60%,#fff)}
+body.erp .erp-top .erp-brandpick i{box-shadow:0 0 0 2px #fff}
+@media(max-width:760px){body.erp .erp-top .erp-brandpick{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a6a1c' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}}
+
+/* Side menu: Option 1 teal, gold marker */
+body.erp .erp-side{background:linear-gradient(180deg,#0b3b40 0%,#082d31 100%);border-right:0}
+body.erp .erp-link.active{background:rgba(200,165,75,.16);color:#f3dc9a}
+
+/* Page titles: serif, like the brochure */
+body.erp .erp-pagehead h1,:where(body.erp .erp-main) h1{font-family:var(--lwb-serif);font-weight:400;letter-spacing:0;color:var(--lwb-teal)}
+body.erp .bz-hd h2{font-family:var(--lwb-serif);font-weight:400;font-size:20px;color:var(--lwb-teal)}
+
+/* Cards */
+body.erp .erp-card,body.erp .rd-card,body.erp .bz-c{border-color:var(--erp-line);border-radius:12px;box-shadow:var(--erp-shadow)}
+:where(body.erp .erp-main) :is(.panel,.card,.table-card,.stat,.metric,.order,.history,.stock,.form-section),
+:where(body.erp .erp-main) section:not([class]){border-color:var(--erp-line);border-radius:12px;box-shadow:var(--erp-shadow)}
+
+/* Number tiles: white with a gold strip, big bold number */
+body.erp .bz-k{border-color:var(--erp-line);border-top:3px solid var(--lwb-gold);border-radius:12px;box-shadow:var(--erp-shadow);padding:9px 12px}
+body.erp .bz-k small{text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:600}
+body.erp .bz-k b{font-size:20px;font-weight:800;color:var(--erp-ink)}
+body.erp .bz-k span{font-weight:600}
+body.erp .rd-kpi::before{background:var(--lwb-gold)}
+body.erp .rd-kpi small{text-transform:none;letter-spacing:0;font-size:12px}
+body.erp .rd-kpi b{font-weight:800}
+
+/* Tables: plain header, normal case, more air between rows */
+body.erp .erp-table th,:where(body.erp .erp-main) th{background:#faf9f5;color:var(--erp-muted);font-size:11.5px;font-weight:700;text-transform:none;letter-spacing:0;border-bottom:1px solid var(--erp-line)}
+body.erp .bz-t th{background:#faf9f5;text-transform:none;letter-spacing:0;font-size:11.5px}
+body.erp .erp-table td,:where(body.erp .erp-main) td{border-bottom-color:#f1eee6}
+body.erp .erp-table tr:hover td,:where(body.erp .erp-main) tbody tr:hover td{background:#fbf9f3}
+body.erp .bz-t tfoot td{background:var(--lwb-gold-soft)}
+
+/* Buttons: teal main action, white secondary */
+body.erp .erp-btn{background:var(--lwb-teal)}
+body.erp .erp-btn:hover{background:#082d31}
+
+/* Status badges and pills: round */
+body.erp :is(.erp-badge,.rd-b,.bz-pill){border-radius:999px;padding:3px 9px;font-weight:700}
+body.erp .erp-badge.green{background:#e5f4ea;color:#16803c}
+body.erp .erp-badge.amber{background:#fbf0d9;color:#a86a00}
+body.erp .erp-badge.blue{background:#e3f1f4;color:#155e75}
+body.erp .erp-badge.red{background:#fbe9e9;color:#c0262d}
+body.erp .erp-pill.active{background:var(--lwb-teal);border-color:var(--lwb-teal)}
+body.erp .erp-pill .n{background:var(--lwb-teal)}
+body.erp .erp-pill.active .n{background:var(--lwb-gold);color:var(--lwb-teal)}
+body.erp .erp-ptabs a.on{background:var(--lwb-teal)}
+
+/* Phone bottom bar: white, teal round New button */
+@media(max-width:760px){
+  body.erp .erp-bnav a.active{color:var(--lwb-teal);background:var(--lwb-gold-soft)}
+  body.erp .erp-bnav a.new{background:var(--lwb-teal);color:var(--lwb-gold-hi)}
+}
+/* Phone: no left-right page scroll. Long tab names (Ledger & Outstanding) end with … inside their box. */
+@media(max-width:760px){
+  body.erp .erp-main{overflow-x:clip}
+  body.erp .hub-tabs :is(a.x,button){min-width:0;overflow:hidden;text-overflow:ellipsis;justify-content:center;padding:0 6px}
+}
+body.erp .erp-main h1{font-family:var(--lwb-serif);font-weight:400}
+body.erp .bz-k{background:#fff}
