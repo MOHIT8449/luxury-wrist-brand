@@ -26,6 +26,8 @@ CREATE TABLE public.lwb_goods_inward(id uuid default gen_random_uuid() primary k
 CREATE TABLE public.lwb_goods_inward_items(inward_id uuid,cases numeric);
 CREATE TABLE public.lwb_purchase_checks(id uuid default gen_random_uuid() primary key,inward_id uuid unique,has_damage boolean,created_at timestamptz default now(),updated_at timestamptz default now(),created_by uuid,updated_by uuid);
 CREATE TABLE public.lwb_purchase_check_items(check_id uuid,issue text,cases int,pcs int,pcs_per_case int);
+CREATE TABLE public.lwb_documents(id serial);
+CREATE FUNCTION public.lwb_purchase_todo(p uuid) RETURNS text LANGUAGE sql AS $$ SELECT CASE WHEN EXISTS (SELECT 1 FROM public.lwb_purchase_checks c WHERE c.inward_id=p AND c.has_damage) THEN 'PHOTO' ELSE '' END $$;
 -- same lines as the live functions that the setup patches
 CREATE FUNCTION public.lwb_gm_bell_ok(p_user uuid, p_type text, p_order uuid, p_ref_type text, p_ref_id text, p_title text)
 RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $fn$
@@ -185,6 +187,8 @@ test('returns + purchase: holder can check any return, bells mirrored, mismatch 
   assert.equal(m.ref_id,g);
   assert.equal(await bells(head,'GATE_MISMATCH'),1);
   assert.equal((await board()).purchases.find(x=>x.invoice_no==='INV-77').mismatch,1);
+  await db.query("insert into lwb_purchase_checks(inward_id,has_damage,created_by) values($1,true,$2)",[g,gm3]);
+  assert.equal((await board()).purchases.find(x=>x.invoice_no==='INV-77').photo_due,true,'damage without photo is flagged');
   // other gate entries
   await db.query('select lwb_gate_note($1)',[{kind:'OTHER_OUT',vehicle_no:'gj05 t 7',what:'Empty pallets 20 to HCCB depot'}]);
   await err('select lwb_gate_note($1)',[{kind:'OTHER_IN',what:''}],/Write what/);

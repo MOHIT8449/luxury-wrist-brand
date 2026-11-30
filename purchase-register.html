@@ -279,7 +279,9 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU Â
         const [h,s]=await Promise.all([q,client.from("sku_master").select("*")]);
         if(h.error)throw h.error;
         // Godown Manager: only the purchase vehicles given to him (Mohit, 18 Nov 2026).
-        bills=ERPRecent.sort(h.data||[]).filter(b=>me.role!=="warehouse"||b.godown_user_id===me.id||b.created_by===me.id);skuName=new Map((s.data||[]).map(x=>[String(x.id),x]));items=new Map();
+        // Today's Gate Pass holder checks every purchase vehicle, so he sees all bills (30 Nov 2026).
+        let gate=false;if(me.role==="warehouse")try{const g=await client.rpc("lwb_gate_me");gate=!!(g.data&&g.data.is_holder)}catch(e){}
+        bills=ERPRecent.sort(h.data||[]).filter(b=>me.role!=="warehouse"||gate||b.godown_user_id===me.id||b.created_by===me.id);skuName=new Map((s.data||[]).map(x=>[String(x.id),x]));items=new Map();
         // A bill opened from a task (?bill=) is shown even when it is older than the dates.
         const want=new URLSearchParams(location.search).get("bill")||new URLSearchParams(location.search).get("report");
         if(want&&!bills.some(b=>b.id===want)){const x=await client.from("lwb_goods_inward").select("*").eq("id",want).maybeSingle();if(x.data)bills.unshift(x.data)}
