@@ -84,7 +84,7 @@
     .db-gm label input{text-transform:none!important}
     .db-dd{border-top:1px solid var(--erp-line,#e3e7ec);padding-top:10px;display:flex;flex-direction:column;gap:7px}
     .db-ddl{display:flex;flex-wrap:wrap;gap:5px}.db-acc{display:inline-flex;align-items:center;gap:4px;border:1px solid #d5dbe1;border-radius:15px;padding:3px 9px;font-size:12.5px;max-width:100%;overflow-wrap:anywhere}
-    .db-acc.main{background:#e4f6e9;border-color:#bfe5cb}.db-acc small{color:var(--erp-muted)}.db-acc button{border:0;background:none;cursor:pointer;color:#c62828;font-size:13px;padding:0 2px}
+    .db-acc.main{background:#e4f6e9;border-color:#bfe5cb}.db-acc.team{background:#e8f0fe;border-color:#bcd0f5}.db-acc button.db-tm{color:inherit}.db-tmn{margin:6px 0 0}.db-acc small{color:var(--erp-muted)}.db-acc button{border:0;background:none;cursor:pointer;color:#c62828;font-size:13px;padding:0 2px}
     .db-dlist{display:flex;flex-direction:column;gap:8px}
     .db-dg{border:1px solid #e3e7ec;border-radius:8px;padding:7px 8px}.db-dgh{display:flex;gap:8px;align-items:center;margin-bottom:5px;font-size:13.5px}
     .db-erp{background:#e4f6e9;color:#0d6b36;border-radius:10px;padding:1px 7px;font-size:11.5px;font-weight:700;white-space:nowrap}.db-dgc{color:#8a5200;font-size:12px;font-weight:600}
@@ -484,7 +484,8 @@
         '<div id="gMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-gdis style="color:#c62828">Disconnect</button><button type="button" class="sl-btn" data-gsync>'+(g.running?"Sync chal raha hai…":"🔄 Sync now")+"</button></div>"+
         // Duplicate cleaner (Mohit, 28 Nov 2026; lwb_gmail_dedupe_setup.sql): his other Gmail too, one name per number.
         '<div class="db-dd"><b>🧹 Ek number, ek naam</b><p class="db-sm">Phone me 2-3 Gmail ke contacts aate hain, isliye ek number kai naam se dikhta hai. Apne doosre Gmail bhi jodiye, phir Duplicate saaf karein.</p>'+
-        '<div class="db-ddl"><span class="db-acc main">✉ '+esc(g.email||"Gmail")+' <small>main</small></span>'+(g.extra||[]).map(e=>'<span class="db-acc">✉ '+esc(e)+' <button type="button" data-grm="'+esc(e)+'" title="Hatao" aria-label="Remove '+esc(e)+'">✕</button></span>').join("")+"</div>"+
+        '<div class="db-ddl"><span class="db-acc main">✉ '+esc(g.email||"Gmail")+' <small>main</small></span>'+(g.extra||[]).map(e=>{const tm=(g.team||[]).find(t=>t.email===e);return '<span class="db-acc'+(tm?' team':'')+'">✉ '+esc(e)+(tm?' <small>📲 Team</small>':' <button type="button" class="db-tm" data-gteam="'+esc(e)+'" title="Team Gmail banao">📲</button>')+' <button type="button" data-grm="'+esc(e)+'" title="Hatao" aria-label="Remove '+esc(e)+'">✕</button></span>'}).join("")+"</div>"+
+        (g.team||[]).map(t=>{const r=t.result||{},rs=r.restore;return '<p class="db-sm db-tmn">📲 <b>'+esc(t.email)+'</b> (Team Gmail): '+fmt(t.synced||0)+' ERP contact'+(rs?' · '+fmt((rs.put_back||0)+(rs.made||0))+' contact me purane number wapas'+(rs.left?' (baaki '+fmt(rs.left)+', 10 min me)':''):(t.restored?'':' · purane number agle sync me wapas'))+(r.ok===false?' · <span style="color:#c62828">'+esc(r.error||'Error')+'</span>':'')+'</p>'}).join("")+
         (g.last_dedupe&&g.last_dedupe.at?'<p class="db-sm">Pichhla kaam '+esc(ago(g.last_dedupe.at))+": "+((g.last_dedupe.result||{}).kind==="move"?fmt((g.last_dedupe.result||{}).copied||0)+" contact main Gmail me aaye.":fmt((g.last_dedupe.result||{}).deleted||0)+" copy hatayi, "+fmt((g.last_dedupe.result||{}).changed||0)+" contact se number hataya.")+"</p>":"")+
         '<div class="db-sf"><button type="button" class="sl-btn ghost" data-gadd>➕ Doosra Gmail jodein</button><button type="button" class="sl-btn" data-gdd>🧹 Duplicate saaf karein</button></div>'+
         ((g.extra||[]).length?'<button type="button" class="sl-btn ghost" data-gmv style="height:40px">📥 Sab contacts main Gmail me le aao</button>':"")+
@@ -507,6 +508,10 @@
         if(ad){busy(ad,"Google khul raha hai…");const x=await client.functions.invoke(GF,{body:{action:"start",extra:true}});
           if(x.error){say(await fnErr(x.error),"bad");ad.disabled=false;ad.textContent="➕ Doosra Gmail jodein";return}
           say("Google page par apna DOOSRA Gmail chuniye (main wala nahi).","warn");setTimeout(()=>location.href=x.data.url,900);return}
+        const tb=e.target.closest("[data-gteam]");
+        if(tb){if(!await confirm(tb.dataset.gteam+" ko Team Gmail banayein? Isme Dial Book ke saare contacts (label LWB ERP) jayenge aur hamesha update rahenge. Personal contacts nahi jayenge."))return;
+          const x=await client.rpc("lwb_gsync_set_team",{p_email:tb.dataset.gteam,p_on:true});if(x.error){say(x.error.message,"bad");return}
+          busy(tb,"…");const y=await client.functions.invoke(GF,{body:{action:"sync"}});b.remove();gmail(y.error?[await fnErr(y.error),"bad"]:["Team Gmail ban gaya, contacts bhej diye.","ok"]);return}
         const rm=e.target.closest("[data-grm]");
         if(rm){if(!await confirm(rm.dataset.grm+" ko hatayein? Us Gmail ke contacts waise hi rahenge."))return;
           const x=await client.functions.invoke(GF,{body:{action:"remove_account",email:rm.dataset.grm}});b.remove();gmail(x.error?[await fnErr(x.error),"bad"]:["Hata diya.","warn"]);return}
