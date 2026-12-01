@@ -38,6 +38,12 @@ INSERT INTO sku_master(sku_name) VALUES ('COKE 250'),('THUMS UP 750'),('SPRITE 2
 `);
 for(const [k,id] of Object.entries(ids))await db.query('insert into user_profiles values($1,$2,true,$3,$4)',[id,role[k],k.toUpperCase(),k==='driver'?'+91 98765 43210':null]);
 await db.exec(await readFile(new URL('../../lwb_order_delete_cancel_setup.sql',import.meta.url),'utf8'));
+// LXY-00855 (1 Dec 2026): 17G RS 70/- added with Edit PO after loading, loaded qty 0 -> lwb_modify_loaded_line_fix.sql
+const fixO=(await db.query("insert into orders(order_no,customer_name,status) values('LXY-00855','RAVI SALES (GOPI PURA)','loaded') returning id")).rows[0].id;
+await db.query("insert into order_items(order_id,sku_name,ordered_qty,approved_qty,loaded_qty,rate) values($1,'00 0.25GM RS.4.5/- (BOX MRP-216/-)',960,960,960,208),($1,'17G RS 70/- (BOX MRP 840/-)',0,144,0,694)",[fixO]);
+const fixSql=await readFile(new URL('../../lwb_modify_loaded_line_fix.sql',import.meta.url),'utf8');
+await db.exec(fixSql);
+await db.exec(fixSql); // safe to run again
 await db.exec('GRANT USAGE ON SCHEMA public,auth TO authenticated');
 async function as(r){await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[r]])}
 async function call(sql,args){await db.exec('SET ROLE authenticated');try{return (await db.query(sql,args)).rows}finally{await db.exec('RESET ROLE')}}
@@ -66,7 +72,7 @@ test('Admin deletes a fully used dummy order with every linked row', async()=>{
   assert.equal(pre.orders[0].order_no,'DUMMY-1');
   assert.deepEqual(pre.linked,{order_items:1,dispatch_assignments:1,lwb_delivery_reports:1,lwb_driver_payments:1,
     lwb_driver_return_lines:1,lwb_tally_invoices:1,erp_notifications:1});
-  assert.equal(Number((await one('select count(*) n from orders')).n),2,'preview changes nothing');
+  assert.equal(Number((await one('select count(*) n from orders where order_no<>\'LXY-00855\'')).n),2,'preview changes nothing');
 
   const r=(await call('select lwb_admin_delete_orders($1::uuid[],$2) r',[[o],'dummy data']))[0].r;
   assert.deepEqual(r.deleted,['DUMMY-1']);
@@ -134,7 +140,7 @@ test('Sales Head modifies an order while loading: loaded cases cut down, SKU add
   assert.equal(r.changed,3);
   const lines=(await db.query('select sku_name,approved_qty,loaded_qty,amount from order_items where order_id=$1 order by sku_name',[o])).rows;
   assert.deepEqual(lines.map(l=>[l.sku_name,Number(l.approved_qty),Number(l.loaded_qty),Number(l.amount)]),
-    [['COKE 250',6,6,1800],['SPRITE 2L',2,0,1000]]);
+    [['COKE 250',6,6,1800],['SPRITE 2L',2,2,1000]],'PO already loaded: a new line is loaded with its cases');
   const ord=await one('select total_qty,total_amount,total_weight,manager_note,status from orders where id=$1',[o]);
   assert.deepEqual([Number(ord.total_qty),Number(ord.total_amount),Number(ord.total_weight),ord.manager_note,ord.status],[8,2800,90,'new note','loaded']);
   assert.deepEqual(await bells(o,'ORDER_EDITED'),['accounts','admin','driver','warehouse']);
@@ -155,4 +161,23 @@ test('Modify refused: wrong stage, wrong role, bad SKU, all zero', async()=>{
   assert.equal(r.changed,1);
   // loading stage: no Accounts bell yet
   assert.deepEqual(await bells(l,'ORDER_EDITED'),['driver','manager','warehouse']);
+});
+
+test('LXY-00855 fix: the line added after loading gets its loaded qty, nothing else moves', async()=>{
+  const rows=(await db.query("select i.sku_name,i.approved_qty,i.loaded_qty from order_items i join orders o on o.id=i.order_id where o.order_no='LXY-00855' order by i.sku_name")).rows;
+  assert.deepEqual(rows.map(r=>[Number(r.approved_qty),Number(r.loaded_qty)]),[[960,960],[144,144]]);
+  assert.equal(Number((await one("select count(*) n from lwb_order_audit where order_no='LXY-00855'")).n),1,'one audit row even when run twice');
+});
+
+test('Modify while loading leaves the loaded qty to the Godown Manager; after loading a qty increase follows', async()=>{
+  const l=await order('MOD-4','loading',{crew:true,items:[['COKE 250',10,0,300,12]]});
+  const d=await order('MOD-5','invoiced',{crew:true,items:[['COKE 250',10,10,300,12]]});
+  const li=(await one('select id from order_items where order_id=$1',[l])).id, di=(await one('select id from order_items where order_id=$1',[d])).id;
+  await as('manager');
+  await call('select lwb_head_modify_order($1,$2,$3,$4)',[l,JSON.stringify([{id:li,sku_name:'COKE 250',approved_qty:12,rate:300},{sku_name:'SPRITE 2L',approved_qty:3,rate:500}]),null,'more']);
+  const r=(await call('select lwb_head_modify_order($1,$2,$3,$4) r',[d,JSON.stringify([{id:di,sku_name:'COKE 250',approved_qty:12,rate:300}]),null,'party wants 2 more']))[0].r;
+  const q=async o=>(await db.query('select sku_name,loaded_qty from order_items where order_id=$1 order by sku_name',[o])).rows.map(x=>[x.sku_name,Number(x.loaded_qty)]);
+  assert.deepEqual(await q(l),[['COKE 250',0],['SPRITE 2L',0]]);
+  assert.deepEqual(await q(d),[['COKE 250',12]]);
+  assert.match(r.changes[0],/loaded 10→12/);
 });
