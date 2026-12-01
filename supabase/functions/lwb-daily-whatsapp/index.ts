@@ -1,5 +1,5 @@
 // LWB daily WhatsApp reports (lwb_daily_whatsapp_setup.sql).
-// Called only by the database (Close Day trigger, back-up cron, Admin "Send now" / "Test to my WhatsApp")
+// Called only by the database (Close Day trigger, cash handover done, back-up cron, Admin "Send now" / "Test to my WhatsApp")
 // with the secret in lwb_daily_wa_config. For each report: draw the purple table image (SVG -> PNG),
 // upload it to Meta, send it, and mark the log row SENT / FAILED.
 //   Normal send: approved template (image header + 2 body values: report name, date).
@@ -76,10 +76,14 @@ Deno.serve(async (req) => {
     if (!sameSecret(req.headers.get('x-lwb-wa-secret') || '', c.webhook_secret)) return json(401, { error: 'Unauthorized' });
     if (!Deno.env.get('WA_ACCESS_TOKEN') || !Deno.env.get('WA_PHONE_NUMBER_ID')) return json(503, { error: 'WhatsApp is not configured' });
     const body = await req.json();
-    const date = String(body?.date || '').slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json(400, { error: 'date required' });
-    const claim = await db.rpc('lwb_daily_wa_claim', { p_date: date, p_test_user: body?.test_user || null, p_only: body?.only || null });
+    // {handover: slip no.} = the cash handover image to the giver + receivers (lwb_acc_handover_whatsapp_setup.sql)
+    const hand = /^\d{1,15}$/.test(String(body?.handover ?? '')) ? Number(body.handover) : 0;
+    let date = String(body?.date || '').slice(0, 10);
+    if (!hand && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return json(400, { error: 'date required' });
+    const claim = hand ? await db.rpc('lwb_handover_wa_claim', { p_batch: hand })
+      : await db.rpc('lwb_daily_wa_claim', { p_date: date, p_test_user: body?.test_user || null, p_only: body?.only || null });
     if (claim.error) return json(500, { error: claim.error.message });
+    if (hand) date = String(claim.data?.date || '').slice(0, 10);
     const list = claim.data?.messages || [], test = !!claim.data?.test, dd = date.split('-').reverse().join('/');
     const tpl = { template: claim.data?.template || c.template, template_doc: claim.data?.template_doc, lang: claim.data?.lang || c.lang };
     if (!list.length) return json(200, { sent: 0 });
