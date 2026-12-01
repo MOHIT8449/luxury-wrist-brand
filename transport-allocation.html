@@ -46,7 +46,7 @@ tr.sgh.done td{background:#e9f8ef;border-top-color:#a6dfbd}
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261130t">
 <script src="erp-shell.js?v=20261127p" data-auto defer></script>
-<script src="dial-book.js?v=20261128j" defer></script>
+<script src="dial-book.js?v=20261201a" defer></script>
 </head>
 <body>
 <header><div><h2>LUXURY WRIST BRAND</h2><small>TRANSPORT ALLOCATION</small></div><div><span id="username"></span> &nbsp; <a class="link secondary" href="dashboard.html">Dashboard</a> <button class="secondary" id="logout">Logout</button></div></header>
@@ -108,7 +108,7 @@ function stage(o){const st=status(o.status);if(allocatedStatuses.has(st))return 
 const prioOf=o=>['URGENT','HIGH'].includes(String(o.priority||'').toUpperCase())?String(o.priority).toUpperCase():'NORMAL';
 const prioRank=o=>({URGENT:0,HIGH:1,NORMAL:2})[prioOf(o)];
 const prioBadge=o=>prioOf(o)==='NORMAL'?'':`<span class="prio prio-${prioOf(o)}">${prioOf(o)}</span>`;
-function rowHtml(o,extra=''){return `<tr><td class="ck"><input type="checkbox" data-pick="${safe(o.id)}" ${picked.has(o.id)?'checked':''} aria-label="Select ${safe(o.order_no)}"></td><td><b>${safe(o.order_no)}</b>${prioBadge(o)}</td><td>${safe(date(o.order_date))}</td><td>${safe(o.customer_name)}${window.LWBDial?LWBDial.btn('PARTY',o.customer_name,o.customer_name):''}${extra?'<div class="xrow">'+extra+'</div>':''}</td><td>${safe(o.sales_person)}</td><td>${number(o.total_qty)}</td><td>${money(o.total_amount)}</td><td class="nw">${number(o.total_weight)} KG</td><td><span class="pill ${stage(o)==='allocated'?'allocated':''}">${stage(o)==='allocated'?'ALLOCATED':'APPROVED'}</span>${tripTag(o)}</td><td><div class="acts"><button class="primary" data-order="${safe(o.id)}">${stage(o)==='allocated'?'Edit':'Allocate'}</button></div></td></tr>`;}
+function rowHtml(o,extra=''){return `<tr><td class="ck"><input type="checkbox" data-pick="${safe(o.id)}" ${picked.has(o.id)?'checked':''} aria-label="Select ${safe(o.order_no)}"></td><td><b>${safe(o.order_no)}</b>${prioBadge(o)}</td><td>${safe(date(o.order_date))}</td><td>${window.LWBDial?LWBDial.lead('PARTY',o.customer_name,o.customer_name,safe(o.customer_name)):safe(o.customer_name)}${extra?'<div class="xrow">'+extra+'</div>':''}</td><td>${safe(o.sales_person)}</td><td>${number(o.total_qty)}</td><td>${money(o.total_amount)}</td><td class="nw">${number(o.total_weight)} KG</td><td><span class="pill ${stage(o)==='allocated'?'allocated':''}">${stage(o)==='allocated'?'ALLOCATED':'APPROVED'}</span>${tripTag(o)}</td><td><div class="acts"><button class="primary" data-order="${safe(o.id)}">${stage(o)==='allocated'?'Edit':'Allocate'}</button></div></td></tr>`;}
 // One place (Mohit, 7 Nov 2026): 🧩 Merge (small POs, nearby ones in one vehicle) · 🚛 Full load (one PO fills a vehicle)
 // · ✓ Assigned (vehicle given, until loading starts) · 🏬 Self Pickup (party takes it from the godown) · All.
 const TA_TABS=[['merge','🧩 Merge'],['full','🚛 Full load'],['assigned','✓ Assigned'],['pickup','🏬 Self Pickup'],['all','All']];

@@ -46,6 +46,10 @@
 .dl-rb small{display:block;font-size:11.5px;color:#6b7785}
 .dl-cb{display:inline-flex!important;align-items:center;justify-content:center;gap:2px;height:26px!important;min-height:0!important;min-width:30px!important;width:auto!important;padding:0 7px!important;margin:0 0 0 5px!important;border:1px solid #13824a!important;background:#e9f7ef!important;color:#13824a!important;border-radius:6px!important;font:inherit;font-size:13px!important;font-weight:700!important;line-height:1!important;cursor:pointer;vertical-align:middle;flex:none!important;box-shadow:none!important;white-space:nowrap}
 .dl-cb[hidden]{display:none!important}.dl-cb:hover{background:#13824a!important;color:#fff!important}
+.dl-cb.lead{margin:0 6px 0 0!important;width:30px!important;min-width:30px!important;padding:0!important}
+.dl-cb.lead[hidden]{display:inline-flex!important;visibility:hidden}
+.dl-ln{display:inline-flex;align-items:flex-start;gap:0;max-width:100%;vertical-align:top}.dl-nm{min-width:0;overflow-wrap:anywhere;padding-top:3px}
+.dl-ln~small,.dl-cb.lead~small{padding-left:36px}
 .dl-pc{position:fixed;right:14px;top:132px;z-index:966;width:300px;max-width:calc(100% - 20px);background:#fff;border:1.5px solid #13824a;border-radius:12px;box-shadow:0 14px 40px rgba(15,23,42,.25);padding:10px 12px;font-size:13px;color:#1f2a37}
 .dl-pc .t{display:flex;gap:6px;align-items:center}.dl-pc .t b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .dl-pc .t button{border:0;background:none;font-size:16px;cursor:pointer;color:#6b7785}
@@ -308,6 +312,14 @@
     v=String(v==null?"":v).trim();if(!v)return "";
     return '<button type="button" class="dl-cb" hidden data-dc-k="'+esc(k)+'" data-dc-v="'+esc(v)+'" data-dc-n="'+esc(name||"")+'" title="Call'+(name?" "+esc(name):"")+'" aria-label="Call'+(name?" "+esc(name):"")+'">📞'+(label?"<span> "+esc(label)+"</span>":"")+"</button>";
   }
+  // LWBDial.lead(k, v, name): the same 📞, put BEFORE the name (Mohit, 1 Dec 2026). Fixed 30px slot that stays
+  //   even when the contact is not found, so every row's 📞 sits in one straight column and names line up.
+  //   html (already escaped) = the name: 📞 + name in one row; a long name wraps under the name, not under the 📞.
+  function lead(k,v,name,html){const b=btn(k,v,name).replace('class="dl-cb"','class="dl-cb lead"')||'<span class="dl-cb lead" hidden></span>';
+    return html==null?b:'<span class="dl-ln">'+b+'<span class="dl-nm">'+html+"</span></span>"}
+  // LWBDial.leadEl(el, k, v, name): same, for a cell already filled with the name text (moves that text into the row).
+  function leadEl(el,k,v,name){if(!el)return;const w=document.createElement("span");w.innerHTML=lead(k,v,name,"");const ln=w.firstChild,nm=ln.querySelector(".dl-nm");
+    while(el.firstChild)nm.appendChild(el.firstChild);el.appendChild(ln)}
   function cli(){
     if(window.__lwbBellClient)return window.__lwbBellClient;
     return window.supabase&&window.supabase.createClient?(window.__lwbBellClient=window.supabase.createClient(SB_URL,SB_KEY)):null;
@@ -344,5 +356,5 @@
     scan();
   }
   if(document.body)autoStart();else document.addEventListener("DOMContentLoaded",autoStart);
-  window.LWBDial={call,pcHelp,isPC,myRole,PC_ROLES,driverPopup,sendLoc,drivers,rowBtns,wire,RESULTS,waText,trShort,saveAs,trInput,btn,scan};
+  window.LWBDial={call,pcHelp,isPC,myRole,PC_ROLES,driverPopup,sendLoc,drivers,rowBtns,wire,RESULTS,waText,trShort,saveAs,trInput,btn,lead,leadEl,scan};
 })();
