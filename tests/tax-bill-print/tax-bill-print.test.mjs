@@ -20,6 +20,8 @@ CREATE TABLE public.lwb_customer_master(id uuid default gen_random_uuid() primar
 for(const [role,id] of Object.entries(ids))await db.query('insert into user_profiles values($1,$2,true,$3)',[id,role,role+' user']);
 await db.exec(src);
 await db.exec(src); // safe to run again
+const fix=await readFile(new URL('../../lwb_tax_bill_qty_rule.sql',import.meta.url),'utf8');
+await db.exec(fix);await db.exec(fix);
 const as=async(who,q,p=[])=>{await db.query(`select set_config('request.jwt.claim.sub',$1,false)`,[ids[who]||'']);return db.query(q,p)};
 const fails=async(who,q,p,re)=>assert.match(await as(who,q,p).then(()=>'no error',e=>e.message),re);
 
@@ -58,6 +60,15 @@ test('PO list and bill data: loaded qty, else approved; HSN / GST from SKU Maste
   assert.equal(d.party.state,'Gujarat');assert.equal(d.party.mobile,'9999999999');assert.equal(d.saved,null);
 });
 
+test('PO not loaded yet (loaded qty 0 on every line): all lines come with approved qty, else ordered qty', async()=>{
+  const p=(await db.query(`insert into orders(order_no,customer_name,status) values('PO-3','Y','transport_allocated') returning id`)).rows[0].id;
+  await db.query(`insert into order_items(order_id,sku_name,ordered_qty,approved_qty,loaded_qty,rate) values($1,'A',30,30,0,700),($1,'B',30,null,0,686.67),($1,'C',10,0,0,5)`,[p]);
+  const d=(await as('accounts','select lwb_tax_bill_data($1) d',[p])).rows[0].d;
+  assert.deepEqual(d.items.map(i=>[i.sku,Number(i.qty)]),[['A',30],['B',30],['C',10]]);
+  const l=(await as('accounts','select * from lwb_tax_bill_orders(30)')).rows.find(r=>r.order_no==='PO-3');
+  assert.equal(Number(l.qty),70);
+});
+
 test('save, change again, read back', async()=>{
   await fails('accounts','select lwb_tax_bill_save($1,current_date,$2,0)',[o,{lines:[{sku:'A'}]}],/total/);
   await fails('accounts','select lwb_tax_bill_save($1,current_date,$2,10)',[o,{lines:[]}],/at least one/);
@@ -65,7 +76,7 @@ test('save, change again, read back', async()=>{
   await as('accounts','select lwb_tax_bill_save($1,current_date,$2,3820)',[o,{lines:[{sku:'A',qty:5}]}]);
   const d=(await as('accounts','select lwb_tax_bill_data($1) d',[o])).rows[0].d;
   assert.equal(Number(d.saved.total),3820);assert.equal(d.saved.saves,2);assert.equal(d.saved.by,'accounts user');
-  assert.equal(Number((await as('accounts','select * from lwb_tax_bill_orders(30)')).rows[0].bill_total),3820);
+  assert.equal(Number((await as('accounts','select * from lwb_tax_bill_orders(30)')).rows.find(r=>r.order_no==='PO-1').bill_total),3820);
 });
 
 test('turn off: Accounts stops at once, Admin still can; tables closed to direct reads', async()=>{
