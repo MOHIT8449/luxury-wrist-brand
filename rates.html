@@ -557,7 +557,7 @@
       return w.length?w.join(" · "):"Every order with weight";
     }
     const diffTxt=d=>n(d)>0?"+"+fmt(d,n(d)%1?2:0):n(d)<0?"−"+fmt(-n(d),n(d)%1?2:0):"0";
-    /* Slab List tab: only the slabs (name, meaning, ₹ vs Base). Rule boxes are optional, in the Create / Edit popup. */
+    /* Slab List tab: only the slabs (name, meaning). Rule boxes are optional, in the Create / Edit popup. */
     function renderSlabRate(){
       el("tabTitle").textContent="Slab List";
       const on=slabs.filter(x=>x.active),base=on.find(x=>x.is_base)||{name:"BASE"};
@@ -568,7 +568,7 @@
         (ed?'<button type="button" class="sl-btn" id="slabAdd">+ Create slab</button>':"")+'<a class="sl-btn ghost" href="rates.html#slab-rate">Slab Rate page →</a></div>';
       h+='<div class="sl-list">'+slabs.map((x,k)=>'<div class="sl-row'+(x.active?"":" off")+'"><span class="sl-no">'+(k+1)+'</span><span class="sl-name">'+esc(x.name)+'</span>'+
         '<span class="sl-mean"><b>'+esc(x.note||"—")+'</b><small>'+esc(slabWhen(x))+'</small>'+(wrongBox(x)?'<small class="rt-warn">⚠ "Party name has" looks wrong. Open Edit and use Pallets from / KG from.</small>':"")+'</span>'+
-        '<span class="sl-diff '+(x.is_base?"base":"")+'">'+(x.is_base?"BASE":diffTxt(x.diff)+" ₹")+'</span>'+
+        '<span class="sl-diff base">'+(x.is_base?"BASE":"")+'</span>'+
         '<span class="sl-on '+(x.active?"y":"n")+'">'+(x.active?"ON":"OFF")+'</span>'+
         (ed?'<span class="sl-acts"><button type="button" class="rt-mini" data-sedit="'+k+'" title="Edit">✏</button><button type="button" class="rt-mini" data-smove="'+k+'|-1" title="Up"'+(k?"":" disabled")+'>↑</button><button type="button" class="rt-mini" data-smove="'+k+'|1" title="Down"'+(k<slabs.length-1?"":" disabled")+'>↓</button>'+
           (x.is_base?"":'<button type="button" class="rt-mini del" data-sdel="'+k+'" title="Remove">✕</button>')+'</span>':"")+'</div>').join("")+'</div>';
@@ -577,11 +577,11 @@
       h+=partySlabHtml();
       el("box").innerHTML=h;
     }
-    // Create / Edit one slab: name, meaning, ₹ vs Base; transport / KG / pallets are optional.
+    // Create / Edit one slab: name and meaning; transport / KG / pallets are optional.
     function openSlabEdit(k){
       const isNew=k==null,x=isNew?{code:"",name:"",note:"",party:"",transport:"",min_kg:"",below_kg:"",min_pallets:"",diff:0,is_base:false,in_image:true,active:true}:{...slabs[k]};
       const inp=(id,lbl,v,attr)=>'<label>'+lbl+'<input id="'+id+'" value="'+esc(v)+'" autocomplete="off"'+(attr||' inputmode="decimal"')+'></label>';
-      const body='<div class="rt-fixgrid sl-form">'+inp("seName","Slab name *",x.name,' maxlength="40" placeholder="e.g. A+"')+inp("seDiff","₹ vs Base (per case)",x.is_base?0:x.diff,x.is_base?' disabled':' inputmode="decimal" placeholder="e.g. 10"')+
+      const body='<div class="rt-fixgrid sl-form">'+inp("seName","Slab name *",x.name,' maxlength="40" placeholder="e.g. A+"')+
         '<label class="full">Meaning (shown with ⓘ)<input id="seNote" value="'+esc(x.note||"")+'" maxlength="200" placeholder="e.g. Direct vehicle / Pallet order" autocomplete="off"></label>'+
         '<label class="chk"><input type="checkbox" id="seOn"'+(x.active?" checked":"")+'> ON</label><label class="chk"><input type="checkbox" id="seBase"'+(x.is_base?" checked":"")+'> Base slab</label><label class="chk"><input type="checkbox" id="seImg"'+(x.in_image?" checked":"")+'> In WhatsApp image</label></div>'+
         '<details class="sl-rule"'+(x.transport||x.min_kg!==""||x.below_kg!==""||x.min_pallets!==""||x.party?" open":"")+'><summary>Auto rule (optional): when PO Entry picks this slab</summary><div class="rt-fixgrid sl-form">'+
@@ -590,14 +590,13 @@
         '<div class="rt-fixnote">Blank = any. A party with a Fixed slab always gets that slab.</div></details>';
       const w=fixPop(isNew?"Create slab":"Edit slab · "+esc(x.name),body,'<button type="button" class="rt-add rt-fixsave" id="seSave">'+(isNew?"Create &amp; save":"Save")+'</button>');
       w.querySelector("#seName").focus();
-      w.querySelector("#seBase").onchange=e=>{const d=w.querySelector("#seDiff");d.disabled=e.target.checked;if(e.target.checked)d.value=0};
       w.querySelector("#seSave").onclick=async()=>{
         const v=id=>w.querySelector(id).value.trim(),nb=id=>{const t=v(id);return t===""?"":(isNaN(+t)?null:+t)};
         const name=v("#seName").toUpperCase();if(!name){await ERPShell.alert("Enter the slab name.");return}
         if(slabs.some((y,j)=>j!==k&&y.name.trim()===name)){await ERPShell.alert("Slab "+name+" is already in the list.");return}
-        const nums={min_pallets:nb("#sePal"),min_kg:nb("#seKg"),below_kg:nb("#seBelow")},diff=nb("#seDiff");
-        if(Object.values(nums).includes(null)||diff===null){await ERPShell.alert("KG, pallets and ₹ must be numbers.");return}
-        const y={...x,name,note:v("#seNote"),diff:diff===""?0:diff,transport:w.querySelector("#seTp").value,party:v("#seParty").toUpperCase(),...nums,
+        const nums={min_pallets:nb("#sePal"),min_kg:nb("#seKg"),below_kg:nb("#seBelow")};
+        if(Object.values(nums).includes(null)){await ERPShell.alert("KG and pallets must be numbers.");return}
+        const y={...x,name,note:v("#seNote"),transport:w.querySelector("#seTp").value,party:v("#seParty").toUpperCase(),...nums,
           active:w.querySelector("#seOn").checked,in_image:w.querySelector("#seImg").checked,is_base:w.querySelector("#seBase").checked};
         if(y.is_base){y.diff=0;y.active=true;slabs.forEach(z=>{z.is_base=false})}
         else if(x.is_base){await ERPShell.alert("One slab must stay Base. Tick Base on another slab first.");return}
@@ -612,8 +611,8 @@
     function renderSlabPage(){
       const on=slabs.filter(x=>x.active),base=on.find(x=>x.is_base)||{name:"BASE"};
       el("tabTitle").textContent="Slab Rate";
-      el("tabInfo").textContent=on.length+" slabs · type only "+base.name+" (Base) in Update rate";
-      el("tabNote").textContent="Rate = "+base.name+" (Base) ± the slab difference, or the pack's own rate. Small number = margin over landing (green fine, orange below ₹5, red loss). Update rate saves a Rate Ledger entry with its date; Admin and Sales Head get a bell.";
+      el("tabInfo").textContent=on.length+" slabs · type each slab's rate in Update rate";
+      el("tabNote").textContent="Type each slab's rate for a pack in Update rate (a slab not typed yet shows "+base.name+" ± its old difference). Small number = margin over landing (green fine, orange below ₹5, red loss). Update rate saves a Rate Ledger entry with its date; Admin and Sales Head get a bell.";
       const mg=(c,rate)=>{const m=c.mg(rate);return '<small class="mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+"</small>"};
       const groups=new Map();
       packs.forEach((r,i)=>{if(r.active===false||!packShown(r))return;const k=sizeLabel(packSize(r));if(!groups.has(k))groups.set(k,{ml:packSize(r)??1e9,list:[]});groups.get(k).list.push([r,i])});
@@ -622,7 +621,7 @@
       const admin=me.realRole==="admin";
       const ncol=2+on.length+(admin?1:0)+1;
       h+='<table class="rt-table rt-grid sr-t" data-cf-off><colgroup><col class="c-pk"><col class="c-l">'+on.map(()=>'<col class="c-s">').join("")+(admin?'<col class="c-mn">':"")+'<col class="c-act"></colgroup><thead><tr><th class="l">PACK</th><th>LANDING</th>'+
-        on.map(x=>"<th>"+esc(x.name)+slabI(x)+"<small>"+(x.is_base?"BASE":diffTxt(x.diff))+"</small></th>").join("")+(admin?'<th class="mn">MIN MARGIN<small>Admin</small></th>':"")+'<th></th></tr></thead><tbody>';
+        on.map(x=>"<th>"+esc(x.name)+slabI(x)+(x.is_base?"<small>BASE</small>":"")+"</th>").join("")+(admin?'<th class="mn">MIN MARGIN<small>Admin</small></th>':"")+'<th></th></tr></thead><tbody>';
       [...groups.entries()].sort((a,b)=>a[1].ml-b[1].ml).forEach(([k,g])=>{
         h+='<tr class="sr-gh"><td colspan="'+ncol+'">'+esc(k)+'<small>'+g.list.length+' pack'+(g.list.length>1?"s":"")+'</small></td></tr>';
         g.list.forEach(([r,i])=>{const c=calcLanding(r);
