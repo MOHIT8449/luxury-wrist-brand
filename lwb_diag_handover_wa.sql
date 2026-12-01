@@ -1,4 +1,4 @@
--- lwb:no-auto-run
+-- Diagnostic only, never merge to main.
 -- Read-only check (1 Dec 2026): why did tonight's cash handover WhatsApp not arrive? Ends with an error on
 -- purpose so the summary shows in the run log and nothing is saved. No names or mobile numbers are printed.
 DO $d$
