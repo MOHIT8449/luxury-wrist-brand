@@ -1389,8 +1389,19 @@ async function loadMinWeights(party) {
     partyMinKg = null;
     const {data,error} = await db.from("lwb_customer_master").select("min_order_kg").eq("id", party.id).maybeSingle();
     if (!error && selectedParty === party && data?.min_order_kg != null) partyMinKg = number(data.min_order_kg);
+    loadPartySlab(party);
   }
   calculateTotals();
+}
+/* Fixed slab of the party (Party Master / Rate & Scheme, lwb_party_slab_setup.sql): Auto then uses it first. */
+let partySlabCode = null;
+async function loadPartySlab(party){
+  partySlabCode = null;
+  try{
+    const {data,error} = await db.from("lwb_customer_master").select("rate_slab_code").eq("id", party.id).maybeSingle();
+    if(!error && selectedParty === party) partySlabCode = data?.rate_slab_code || null;
+  }catch(e){}
+  if(selectedParty === party) calculateTotals();
 }
 const minOrderKg = () => cashSale() ? 0 : (partyMinKg ?? defaultMinKg);
 
@@ -3482,6 +3493,8 @@ function orderPallets(){
 const slabTitle = s => s.name.charAt(0) + s.name.slice(1).toLowerCase();
 /* fill = rate to fill in (no weight yet counts as a small order); else = the slab the order should get (same as the database check). */
 function pickSlab(fill){
+  const fixed = partySlabCode && selectedParty ? rateSlabs.find(x => x.active && x.code === partySlabCode) : null;
+  if(fixed) return {slab:fixed, why:slabTitle(fixed) + " (party's fixed slab)"};
   const party = String(document.getElementById("customerName").value || "").toUpperCase();
   const tp = String(document.getElementById("transportation").value || "").toUpperCase();
   const kg = orderWeightKg(), pal = orderPallets();
