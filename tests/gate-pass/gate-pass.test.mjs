@@ -113,6 +113,8 @@ test('gate out: holder only, loaded + billed + both ticks, undo with reason',asy
   const po=async(no,st)=>(await one('insert into orders(order_no,status,customer_name) values($1,$2,$3) returning id',[no,st,'PARTY '+no])).id;
   const a=await po('LXY-1','loaded'),b=await po('LXY-2','loaded'),c=await po('LXY-3','loading');
   for(const x of [a,b])await db.query("insert into dispatch_assignments(order_id,vehicle_no,driver_name,loading_completed_at,loading_manager_id) values($1,'gj 05 ab 1234','RAJU',now(),$2)",[x,gm1]);
+  const old=await po('LXY-OLD','loaded'); // loaded before Gate Pass went live (1 Dec 2026)
+  await db.query("insert into dispatch_assignments(order_id,vehicle_no,loading_completed_at) values($1,'GJ01X1','2026-11-28 10:00+05:30')",[old]);
   await db.query("insert into order_items(order_id,sku_name,loaded_qty) values($1,'THUMS UP 250',20),($1,'SPRITE 600',5),($2,'FANTA',10)",[a,b]);
   await db.query("insert into lwb_tally_invoices(order_id,invoice_no) values($1,'GST/101')",[a]);
   await as(gm3); // today's holder
@@ -120,6 +122,7 @@ test('gate out: holder only, loaded + billed + both ticks, undo with reason',asy
   const wa=bd.out_wait.find(r=>r.order_no==='LXY-1');
   assert.equal(wa.vehicle_no,'GJ05AB1234');assert.equal(Number(wa.cases),25);assert.equal(wa.bill_no,'GST/101');assert.equal(wa.loaded_by,'RAMESH');
   assert.equal(bd.out_wait.find(r=>r.order_no==='LXY-2').bill_no,null,'bill pending shows too');
+  assert.equal(bd.out_wait.find(r=>r.order_no==='LXY-OLD'),undefined,'old backlog hidden');
   await err('select lwb_gate_out($1,$2,$3)',[[a],'GJ05AB1234',{bill:true}],/Tick both/);
   await err('select lwb_gate_out($1,$2,$3)',[[a,b],'GJ05AB1234',{bill:true,count:true}],/Tally bill not made yet: LXY-2/);
   await err('select lwb_gate_out($1,$2,$3)',[[c],'GJ05AB1234',{bill:true,count:true}],/Not loaded yet/);
