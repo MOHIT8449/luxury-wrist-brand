@@ -948,6 +948,8 @@
     /* Where it is loaded (Mohit, 25 Nov 2026): vehicle + Godown Manager under Transport, from Transport Assigned on. */
     .ld-b {display:block;width:max-content;max-width:100%;margin-top:4px;font-size:11px;line-height:1.35;border-radius:6px;padding:2px 7px;background:#fff7e0;border:1px solid #f0d78a;color:#6b4a00}
     .ld-b b {font-weight:800;color:#3d2c00;white-space:nowrap}.ld-b .ld-sh {display:block;width:max-content;margin:2px 0 1px;font-weight:800;color:#fff;background:#b45309;border-radius:5px;padding:0 6px;white-space:nowrap}.ld-b .ld-m {display:block;color:#6b7785;font-weight:600}
+    .ld-b .ld-d {display:block;font-size:12.5px;color:#1f2a37}.ld-b .ld-d>.dl-ln>.dl-nm>b {color:#1f2a37;font-weight:700}
+    .ld-b.has-d {padding:3px 7px}.ld-b .ld-s {display:block;font-size:10.5px;font-weight:600;color:#6b7785;margin-top:1px}.ld-b .ld-s b {color:#4b5763}
     .ld-b.on {background:#fff1c9;border-color:#e0b43a}.ld-b.done {background:#eaf6ee;border-color:#b9dfc6;color:#1d6b3a}.ld-b.done b {color:#14532d}
     .tp-b.dl {background:#e8f0fc;color:#1d5fbf}.tp-b.sp {background:#fff4e0;color:#8a5200}.tp-b.dv {background:#f3eefc;color:#6b3fb5}
     .po-foot {display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 13px;border-top:1px solid #eee;font-size:13px;color:#4b5866}
@@ -3604,14 +3606,23 @@ function loadBadge(order) {
   const j = listJourney.get(order.id) || {};
   const veh = String(j.vehicle_no || "").trim(), gm = String(j.loading_person || "").trim();
   const sh = String(listShutter.get(order.id) || "").trim();
-  if (!veh && !gm && !sh) return "";
+  const dn = String(j.driver_name || "").trim(), dm = String(j.driver_mobile || "").trim();
+  if (!veh && !gm && !sh && !dn) return "";
   const when = st === "loading" && j.loading_started_at ? " · " + ageText(j.loading_started_at)
     : st === "loaded" && j.loading_completed_at ? " · " + ageText(j.loading_completed_at) + " ago" : "";
   const head = st === "loading" ? "⏳ Loading" : st === "loaded" ? "✓ Loaded" : "🚚";
+  // Assigned driver with a 📞 before the name (Mohit, 1 Dec 2026), same as customer / salesman. Button shows when the
+  // driver's mobile is in the Dial Book; the call is logged (lwb_dial_call).
+  // Mohit (1 Dec 2026, later): driver row like the salesman (📞 + name), then ONE small line: vehicle · time · 👷 manager.
+  const small = `<small class="ld-s">${head} <b>${escapeHtml(veh || "-")}</b>${escapeHtml(when)}${gm ? " · 👷 " + escapeHtml(gm) : ""}</small>`;
+  const nm = "<b>" + escapeHtml(dn) + "</b>" + small;
+  const drv = dn ? `<span class="ld-d">${window.LWBDial ? LWBDial.lead("MOB", dm, dn, nm) : nm}</span>` : "";
   const tip = [sh && "Shutter / gate " + sh, veh && "Vehicle " + veh, j.driver_name && "Driver " + j.driver_name, gm && "Godown Manager " + gm,
     j.loading_started_at && "Loading started " + formatDateTime(j.loading_started_at),
     j.loading_completed_at && "Loaded " + formatDateTime(j.loading_completed_at)].filter(Boolean).join(" · ");
-  return `<span class="ld-b${st === "loading" ? " on" : st === "loaded" ? " done" : ""}" title="${escapeHtml(tip)}">${head} <b>${escapeHtml(veh || "-")}</b>${escapeHtml(when)}` +
+  const cls = `ld-b${st === "loading" ? " on" : st === "loaded" ? " done" : ""}`;
+  if (dn) return `<span class="${cls} has-d" title="${escapeHtml(tip)}">${drv}` + (sh ? `<span class="ld-sh">🚪 ${escapeHtml(sh)}</span>` : "") + `</span>`;
+  return `<span class="${cls}" title="${escapeHtml(tip)}">${head} <b>${escapeHtml(veh || "-")}</b>${escapeHtml(when)}` +
     (sh ? `<span class="ld-sh">🚪 ${escapeHtml(sh)}</span>` : "") + (gm ? `<span class="ld-m">👷 ${escapeHtml(gm)}</span>` : "") + `</span>`;
 }
 // Delivered: how much of the bill Accounts has received (lwb_po_journey collected / due).
