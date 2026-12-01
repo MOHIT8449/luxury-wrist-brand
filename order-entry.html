@@ -1389,8 +1389,19 @@ async function loadMinWeights(party) {
     partyMinKg = null;
     const {data,error} = await db.from("lwb_customer_master").select("min_order_kg").eq("id", party.id).maybeSingle();
     if (!error && selectedParty === party && data?.min_order_kg != null) partyMinKg = number(data.min_order_kg);
+    loadPartySlab(party);
   }
   calculateTotals();
+}
+/* Fixed slab of the party (Party Master / Rate & Scheme, lwb_party_slab_setup.sql): Auto then uses it first. */
+let partySlabCode = null;
+async function loadPartySlab(party){
+  partySlabCode = null;
+  try{
+    const {data,error} = await db.from("lwb_customer_master").select("rate_slab_code").eq("id", party.id).maybeSingle();
+    if(!error && selectedParty === party) partySlabCode = data?.rate_slab_code || null;
+  }catch(e){}
+  if(selectedParty === party) calculateTotals();
 }
 const minOrderKg = () => cashSale() ? 0 : (partyMinKg ?? defaultMinKg);
 
@@ -3482,6 +3493,8 @@ function orderPallets(){
 const slabTitle = s => s.name.charAt(0) + s.name.slice(1).toLowerCase();
 /* fill = rate to fill in (no weight yet counts as a small order); else = the slab the order should get (same as the database check). */
 function pickSlab(fill){
+  const fixed = partySlabCode && selectedParty ? rateSlabs.find(x => x.active && x.code === partySlabCode) : null;
+  if(fixed) return {slab:fixed, why:slabTitle(fixed) + " (party's fixed slab)"};
   const party = String(document.getElementById("customerName").value || "").toUpperCase();
   const tp = String(document.getElementById("transportation").value || "").toUpperCase();
   const kg = orderWeightKg(), pal = orderPallets();
@@ -3522,7 +3535,9 @@ function slabRateFor(key, slab){
   if(slab == null || !slab3BySku.has(key)) return null;
   if(slab.is_base) return slab3BySku.get(key);
   const own = ownSlabRates.get(key + "|" + slab.code);
-  return own != null ? own : r2(slab3BySku.get(key) + Number(slab.diff || 0));
+  if(own != null) return own;
+  // Slab List from the database: a slab rate not typed for this pack is "not set" (Mohit, 1 Dec 2026). Built-in fallback list keeps Base ± difference.
+  return rateSlabs === DEF_SLABS ? r2(slab3BySku.get(key) + Number(slab.diff || 0)) : null;
 }
 
 /* Party's last bill rate moved by every Rate & Scheme change since that bill:
@@ -3591,6 +3606,9 @@ function applyRates(){
       hint.className = "rate-hint need";
     }else if(row.dataset.hand === "1" && slabRate != null && rateInput.value !== "" && rate < slabRate){
       hint.textContent = "Below slab rate ₹" + formatNumber(slabRate);
+      hint.className = "rate-hint warn";
+    }else if(!last && slab && !slab.is_base && slabRate == null && slab3BySku.has(key)){
+      hint.textContent = "⚠ " + slab.name + " rate not set in Slab Rate. Enter the rate";
       hint.className = "rate-hint warn";
     }else if(last){
       const moved = r2(lastRate - number(last.rate));
