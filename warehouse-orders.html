@@ -1543,6 +1543,40 @@
   #reviewModal .order-details{gap:4px 12px;padding:6px 9px}
   #reviewModal .rv-foot .summary-box{gap:3px 12px}
 }
+
+    /* Flipkart-style layout (Mohit, 1 Dec 2026): stage tabs as count boxes (number on top, step name below),
+       row click opens the PO as a side panel on the right (list stays visible), key numbers bold. Look only. */
+    @media (min-width:761px){
+      .po-tabs {gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+      .po-tab {flex-direction:column-reverse;align-items:flex-start;justify-content:flex-end;gap:1px;min-width:96px;flex:1 1 0;
+        border-radius:9px;padding:7px 12px 8px;font-size:12px;font-weight:600;color:#5b6573;background:#fff;border:1px solid #e3e7ec}
+      .po-tab .pt-l {white-space:nowrap}
+      .po-tab b {background:none!important;color:#1f2a37;font-size:20px;font-weight:800;padding:0;min-width:0;text-align:left;line-height:1.15}
+      .po-tab.zero b {color:#a3adb8}
+      .po-tab:hover {border-color:#b9c3cc}
+      .po-tab.on {background:#eef6f7;border:1.5px solid var(--lwb-teal,#0f3b45);color:var(--lwb-teal,#0f3b45);font-weight:800}
+      .po-tab.on b {color:var(--lwb-teal,#0f3b45)!important}
+      .po-tab.bp {background:#fff7f6}.po-tab.bp b {color:#c62828!important}
+      .po-tab.bm {background:#f3faf5}.po-tab.bm b {color:#1e7b34!important}
+      .po-tab.warn b {color:#b26b00!important}
+      #ordersArea td.c-amt {font-weight:800;font-size:14px;color:#111}
+      /* PO opens as a right side panel (like Flipkart "Listing Details") */
+      #reviewModal.show {justify-content:flex-end;align-items:stretch;padding:0;background:rgba(15,25,35,.32)}
+      #reviewModal .modal-card {width:min(920px,64vw);max-height:none;height:calc(100vh * var(--lwb-vz,1));border-radius:0;
+        background:#fff;box-shadow:-12px 0 32px rgba(0,0,0,.18);animation:poPanelIn .18s ease-out;display:flex;flex-direction:column}
+      #reviewModal .modal-card > .modal-footer {margin-top:auto}
+      @keyframes poPanelIn {from{transform:translateX(40px)}to{transform:none}}
+    }
+    @media (max-width:760px){
+      .po-tabs {display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none;margin-right:-10px;padding-right:10px}
+      .po-tabs::-webkit-scrollbar {display:none}
+      .po-tab {flex:0 0 auto;flex-direction:column-reverse;align-items:flex-start;gap:0;min-width:84px;padding:6px 10px 7px!important;border-radius:9px;font-size:11.5px!important;font-weight:600}
+      .po-tab b {background:none!important;color:#1f2a37;font-size:18px!important;font-weight:800;padding:0!important;min-width:0;text-align:left}
+      .po-tab.on {background:#eef6f7;border:1.5px solid var(--lwb-teal,#0f3b45);color:var(--lwb-teal,#0f3b45)}
+      .po-tab.on b {color:var(--lwb-teal,#0f3b45)!important}
+      .po-tab .lg {display:inline!important}
+      .po-tab.zero b {color:#a3adb8}
+    }
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261130t">
 <script src="trip-rent.js" defer></script>
@@ -3505,7 +3539,7 @@ function renderTabs(base, current) {
     if (tab.warn && !n) return "";
     const css = ["po-tab", tab.warn ? "warn" : "", tab.bill && n ? (tab.k === "billmade" ? "bm" : "bp") : "", tab.k === main ? "on" : "", n ? "" : "zero"].join(" ");
     const html = `<button type="button" role="tab" aria-selected="${tab.k === main}" class="${css}"
-      onclick="pickStatusFilter('${tab.k}')">${tab.warn ? "⚠ " : ""}${tab.t} <b>${n}</b></button>`;
+      onclick="pickStatusFilter('${tab.k}')"><span class="pt-l">${tab.warn ? "⚠ " : ""}${tab.t}</span> <b>${n}</b></button>`;
     if (tab.warn) return "";
     return html;
   }).join("");
