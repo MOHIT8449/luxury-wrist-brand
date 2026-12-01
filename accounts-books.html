@@ -16,7 +16,7 @@
   <script src="party-pay.js?v=20261201a"></script><script src="bill-type.js?v=20261128c"></script>
   <script src="dup-note.js?v=20261126d"></script>
   <script src="ledger-rows.js?v=20261123a"></script><script src="ledger-share.js?v=20261128e"></script>
-  <script src="dial-book.js?v=20261128j"></script>
+  <script src="dial-book.js?v=20261201a"></script>
   <style>
     /* Ledger & Outstanding (Mohit, 20 Nov 2026): the Accounts "Display" books in one place, like Tally.
        Outstanding → party → bill → items; Ledger row → voucher → bill → items; every row opens, Esc goes back. */
@@ -363,7 +363,7 @@
         tools('<input id="q" type="search" placeholder="Search party or bill name…" autocomplete="off">'+seg("oMode",[["party","Party-wise"],["bill","Bill-wise"]],outMode)+seg("oShow",[["due","To collect"],["adv","Advance"],["all","All"]],outShow));
         let L=outParties().filter(x=>outShow==="all"||(outShow==="due"?x.net>0.5:x.net<-0.5)).filter(x=>match(q,x.party,...x.members)).sort((a,b)=>outShow==="adv"?a.net-b.net:b.net-a.net);
         el("box").innerHTML=table("outP",[
-          {h:"Party",v:x=>x.party,p:1,html:x=>esc(x.party)+(window.LWBDial?LWBDial.btn("PARTY",x.party,x.party):"")+dupB(x.pk)+(x.members.length?'<small>'+esc(x.members.slice(0,3).join(", "))+(x.members.length>3?" …":"")+"</small>":"")+'<small class="ab-ph">'+x.bills+" bill"+(x.bills===1?"":"s")+(x.bills?' · <span class="'+dcls(x.oldest)+'">'+x.oldest+" days</span>":"")+"</small>"},
+          {h:"Party",v:x=>x.party,p:1,html:x=>(window.LWBDial?LWBDial.lead("PARTY",x.party,x.party,esc(x.party)):esc(x.party))+dupB(x.pk)+(x.members.length?'<small>'+esc(x.members.slice(0,3).join(", "))+(x.members.length>3?" …":"")+"</small>":"")+'<small class="ab-ph">'+x.bills+" bill"+(x.bills===1?"":"s")+(x.bills?' · <span class="'+dcls(x.oldest)+'">'+x.oldest+" days</span>":"")+"</small>"},
           {h:"Bills",v:x=>x.bills,n:1,hp:1},
           {h:"Oldest",v:x=>x.bills?x.oldest:"",n:1,hp:1,html:x=>x.bills?'<span class="ab-days '+dcls(x.oldest)+'">'+x.oldest+"d</span>":""},
           {h:"Adv / Opening",v:x=>r2(x.opening-x.advance-x.ret+x.other),n:1,hp:1,html:x=>{const v=r2(x.opening-x.advance-x.ret+x.other);return Math.abs(v)<0.5?"":v<0?'<span class="ab-adv">−'+rs(-v)+"</span>":'<span class="ab-dr">'+rs(v)+"</span>"}},
@@ -375,7 +375,7 @@
         el("box").innerHTML=table("outB",[
           {h:"Bill date",v:b=>String(b.invoice_date||"").slice(0,10),html:b=>dmy(b.invoice_date)+'<small class="ab-ph">'+esc(billNo(b))+"</small>"},
           {h:"Bill no.",v:b=>billNo(b),hp:1},
-          {h:"Party",v:b=>b.mainParty,p:1,html:b=>esc(b.mainParty)+(window.LWBDial?LWBDial.btn("PARTY",b.mainParty,b.mainParty):"")+(key(b.party)!==b.pk?"<small>"+esc(b.party)+"</small>":"")+(!fb&&multi()?" "+btag(b.company_id):"")},
+          {h:"Party",v:b=>b.mainParty,p:1,html:b=>(window.LWBDial?LWBDial.lead("PARTY",b.mainParty,b.mainParty,esc(b.mainParty)):esc(b.mainParty))+(key(b.party)!==b.pk?"<small>"+esc(b.party)+"</small>":"")+(!fb&&multi()?" "+btag(b.company_id):"")},
           {h:"PO",v:b=>b.order_no,hp:1},
           {h:"Days",v:b=>b.days,n:1,html:b=>'<span class="ab-days '+dcls(b.days)+'">'+b.days+"d</span>"},
           {h:"Bill",v:b=>r2(b.bill_amount),n:1,hp:1,sum:1,html:b=>rs(b.bill_amount)},
@@ -425,7 +425,7 @@
         crumb([["List of ledgers · "+pt+bLab()]]);
         const L=[...info.parties.keys(),...new Set(led.map(x=>x.pk))].filter((v,i,a)=>a.indexOf(v)===i).map(pk=>({pk,name:nameOf(pk),...ledOf(pk,p)})).filter(r=>Math.abs(r.open)>0.5||r.rows.length).sort((a,b)=>b.close-a.close);
         el("box").innerHTML=table("ledL",[
-          {h:"Party",v:r=>r.name,p:1,html:r=>esc(r.name)+(window.LWBDial?LWBDial.btn("PARTY",r.name,r.name):"")+dupB(r.pk)},
+          {h:"Party",v:r=>r.name,p:1,html:r=>(window.LWBDial?LWBDial.lead("PARTY",r.name,r.name,esc(r.name)):esc(r.name))+dupB(r.pk)},
           {h:"Opening",v:r=>r.open,n:1,hp:1,html:r=>bal(r.open)},
           {h:"Debit",v:r=>r.dr,n:1,sum:1,html:r=>r.dr?rs(r.dr):""},
           {h:"Credit",v:r=>r.cr,n:1,sum:1,html:r=>r.cr?'<span class="ab-adv">'+rs(r.cr)+"</span>":""},
