@@ -198,7 +198,7 @@
     const modeChips=m=>m.map(k=>'<span class="ab-mode">'+esc(MODE[k]||k)+'</span>').join("");
     const refOf=x=>String(x.ref_no||"").trim().split(/\s+/).slice(1).join(" ");
 
-    let DUPS=[],me=null,info=null,led=null,byNo=new Map(),fb="",sec="out",outMode="party",outShow="due",outPk="",ledPk="",ledFy=true,shown=300,cur=null,loadedAt=0;
+    let fixLog=new Map(),DUPS=[],me=null,info=null,led=null,byNo=new Map(),fb="",sec="out",outMode="party",outShow="due",outPk="",ledPk="",ledFy=true,shown=300,cur=null,loadedAt=0;
     const CF=LWBCol.create({onChange:()=>draw()});
 
     /* ---------- data ---------- */
@@ -222,6 +222,17 @@
           note:z.reason||"",created_at:z.at,company_id:z.company_id||null,cx_label:({RECEIPT:"Receipt",TALLY_BILL:"Tally bill",RETURN:"Goods return"}[z.kind]||z.kind)+" "+rs(z.amount)}))}catch(_){}
         led=(a.data||[]).concat(nr,cxr).map((x,i)=>({...x,i,pk:key(info.parentOf(x.customer_name)),debit:Number(x.debit)||0,credit:Number(x.credit)||0,d:String(x.entry_date||"").slice(0,10)}))
           .sort((x,y)=>x.d.localeCompare(y.d)||(x.entry_kind==="OPENING"?-1:y.entry_kind==="OPENING"?1:0)||String(x.created_at||"").localeCompare(String(y.created_at||"")));
+        // Every Tally bill of Bills made must be in the ledger (Mohit, 1 Dec 2026: SHIV TOBECO bill 3742 · PO LXY-00566 ₹42,912
+        // was in Bills made but not in the ledger). Bills made knows the PO itself; the ledger row is matched by PO number,
+        // so a bill under another brand / missing here is put right and named on the ledger (fixLog).
+        fixLog=new Map();
+        {const lb=new Map();for(const x of led)if(BILLK.has(x.entry_kind)&&x.order_no){const k=String(x.order_no)+"|"+x.pk;if(!lb.has(k))lb.set(k,[]);lb.get(k).push(x)}
+                    for(const o of info.raw.orders||[]){if(!o.invoice_no||!(Number(o.bill_amount)>0))continue;
+            const pk=key(info.parentOf(o.parent||o.party)),rows=lb.get(String(o.order_no)+"|"+pk),co=o.company_id||null,log=w=>{if(!fixLog.has(pk))fixLog.set(pk,[]);fixLog.get(pk).push({order_no:o.order_no,invoice_no:o.invoice_no,amount:r2(o.bill_amount),why:w,company_id:co||""})};
+            if(!rows){led.push({entry_date:o.invoice_date,entry_kind:"TALLY_BILL",customer_name:o.parent||o.party,ref_no:o.invoice_no,order_no:o.order_no,debit:r2(o.bill_amount),credit:0,
+              note:"Tally bill",created_at:o.entered_at||null,company_id:co,pk,d:String(o.invoice_date||"").slice(0,10),fixed:1});log("missing")}
+            else if(rows.some(r=>(r.company_id||"")!==(co||""))){for(const r of rows)r.company_id=co;log("brand")}}
+          if(fixLog.size)led.sort((x,y)=>x.d.localeCompare(y.d)||(x.entry_kind==="OPENING"?-1:y.entry_kind==="OPENING"?1:0)||String(x.created_at||"").localeCompare(String(y.created_at||"")))}
         led.forEach((x,i)=>x.i=i);
         // Party balance on this page = its own ledger closing (Mohit, 1 Dec 2026: SHIV TOBECO ledger ₹85,824 Cr but not in "Advance with us").
         if(LWBPartyPay.applyLedger){const g=new Map(),po=new Map();
@@ -334,6 +345,9 @@
     const dupOf=pk=>window.LWBDup?LWBDup.of(DUPS,nameOf(pk)).filter(r=>!fb||!r.company_id||r.company_id===fb):[];
     const dupB=pk=>window.LWBDup?LWBDup.badge(dupOf(pk)):"";
     const dupS=pk=>window.LWBDup?LWBDup.strip(dupOf(pk)):"";
+    // bills put right on this ledger (see load): shown so Accounts knows the ledger data had them wrong
+    const fixNote=pk=>{const X=(fixLog.get(pk)||[]).filter(y=>inB(y.company_id));if(!X.length)return "";
+      return '<p class="ab-xn">ℹ Added from Bills made: '+X.slice(0,6).map(y=>"bill "+esc(y.invoice_no)+" · PO "+esc(String(y.order_no).replace(/^PO\s*/i,""))+' <b style="color:#c62828">'+rs(y.amount)+"</b>"+(y.why==="brand"?" (was under another brand)":"")).join(" · ")+(X.length>6?" · +"+(X.length-6)+" more":"")+"</p>"};
     // POs where more money came than the bill (or money with no bill yet): this is why the balance is advance
     const extraNote=p=>{const X=(p&&p.extra||[]).filter(y=>y.amount>0.5);if(!X.length)return "";
       return '<p class="ab-xn">⚠ Paid more than the bill on '+X.slice(0,6).map(y=>"PO "+esc(String(y.order_no).replace(/^PO\s*/i,""))+(y.invoice_no?" (bill "+esc(y.invoice_no)+")":y.noBill?" (no bill)":"")+" <b>"+rs(y.amount)+"</b>").join(" · ")+(X.length>6?" · +"+(X.length-6)+" more":"")+
@@ -432,7 +446,7 @@
       const q=qVal();
       cur={k:"led",list:L.rows.map(x=>({x})),onRow:x=>openVoucher(x),ledger:{name,L,p}};
       el("box").innerHTML=(m.length?'<p class="ab-note" style="margin:0 0 6px">Bill names: '+esc(m.join(", "))+"</p>":"")+dupS(ledPk)+split+
-        '<div class="ab-sum"><div><small>Opening '+dmy(p.from)+'</small><b>'+bal(L.open)+'</b></div><div><small>Debit (bills)</small><b class="ab-due">'+rs(L.dr)+'</b></div><div><small>Credit (paid, returns)</small><b class="ab-adv">'+rs(L.cr)+'</b></div><div class="big '+(L.close>0.5?"dr":L.close<-0.5?"cr":"")+'"><small>Closing '+dmy(p.to)+'</small><b>'+bal(L.close)+"</b></div></div>"+extraNote(info.parties.get(ledPk)&&V(info.parties.get(ledPk)))+
+        '<div class="ab-sum"><div><small>Opening '+dmy(p.from)+'</small><b>'+bal(L.open)+'</b></div><div><small>Debit (bills)</small><b class="ab-due">'+rs(L.dr)+'</b></div><div><small>Credit (paid, returns)</small><b class="ab-adv">'+rs(L.cr)+'</b></div><div class="big '+(L.close>0.5?"dr":L.close<-0.5?"cr":"")+'"><small>Closing '+dmy(p.to)+'</small><b>'+bal(L.close)+"</b></div></div>"+extraNote(info.parties.get(ledPk)&&V(info.parties.get(ledPk)))+fixNote(ledPk)+
         '<table class="ab-t"><thead><tr><th class="hp" style="width:92px">Date</th><th>Particulars</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th></tr></thead><tbody>'+
         '<tr class="ob"><td class="hp">'+dmy(p.from)+'</td><td><b>Opening balance</b><small class="ab-ph">'+dmy(p.from)+'</small></td><td class="n"></td><td class="n"></td><td class="n">'+bal(L.open)+"</td></tr>"+
         (L.rows.map(vrow).join("")||'<tr class="ob"><td colspan="5" class="ab-empty">No entry in '+pt+(ledFy?"":" · try This FY")+"</td></tr>")+
