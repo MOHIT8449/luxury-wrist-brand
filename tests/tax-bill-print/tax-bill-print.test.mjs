@@ -20,7 +20,7 @@ CREATE TABLE public.lwb_customer_master(id uuid default gen_random_uuid() primar
 for(const [role,id] of Object.entries(ids))await db.query('insert into user_profiles values($1,$2,true,$3)',[id,role,role+' user']);
 await db.exec(src);
 await db.exec(src); // safe to run again
-const fix=await readFile(new URL('../../lwb_tax_bill_qty_rule.sql',import.meta.url),'utf8');
+const fix=await readFile(new URL('../../lwb_tax_bill_po_qty.sql',import.meta.url),'utf8');
 await db.exec(fix);await db.exec(fix);
 const as=async(who,q,p=[])=>{await db.query(`select set_config('request.jwt.claim.sub',$1,false)`,[ids[who]||'']);return db.query(q,p)};
 const fails=async(who,q,p,re)=>assert.match(await as(who,q,p).then(()=>'no error',e=>e.message),re);
@@ -53,10 +53,11 @@ test('only Admin turns it on; roles are checked', async()=>{
 
 test('PO list and bill data: loaded qty, else approved; HSN / GST from SKU Master; party matched by name', async()=>{
   const l=(await as('accounts','select * from lwb_tax_bill_orders(30)')).rows;
-  assert.equal(l.length,1);assert.equal(l[0].order_no,'PO-1');assert.equal(Number(l[0].qty),7);assert.equal(Number(l[0].amount),3815);
+  assert.equal(l.length,1);assert.equal(l[0].order_no,'PO-1');assert.equal(Number(l[0].qty),9);assert.equal(Number(l[0].amount),3835);
   const d=(await as('accounts','select lwb_tax_bill_data($1) d',[o])).rows[0].d;
-  assert.equal(d.items.length,2);
-  assert.deepEqual(d.items.map(i=>[i.qty,i.rate,i.hsn,i.gst]),[[4,455,'22021010',40],[3,665,'22021010',40]]);
+  assert.equal(d.items.length,3);
+  // ZERO = loaded qty 0 (added after loading): comes with its approved qty, like the PO print
+  assert.deepEqual(d.items.map(i=>[i.qty,i.rate,i.hsn,i.gst]),[[4,455,'22021010',40],[3,665,'22021010',40],[2,10,'',0]]);
   assert.equal(d.party.state,'Gujarat');assert.equal(d.party.mobile,'9999999999');assert.equal(d.saved,null);
 });
 
@@ -82,7 +83,7 @@ test('save, change again, read back', async()=>{
 test('turn off: Accounts stops at once, Admin still can; tables closed to direct reads', async()=>{
   await as('admin','select lwb_tax_bill_access_set(false)');
   await fails('accounts','select lwb_tax_bill_data($1)',[o],/off/);
-  assert.equal((await as('admin','select lwb_tax_bill_data($1) d',[o])).rows[0].d.items.length,2);
+  assert.equal((await as('admin','select lwb_tax_bill_data($1) d',[o])).rows[0].d.items.length,3);
   const r=(await db.query(`select has_table_privilege('authenticated','public.lwb_tax_bills','select') a, has_table_privilege('authenticated','public.lwb_tax_bill_settings','select') b`)).rows[0];
   assert.equal(r.a,false);assert.equal(r.b,false);
 });
