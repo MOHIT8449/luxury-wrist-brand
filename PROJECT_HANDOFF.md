@@ -5,6 +5,10 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## PO / Sales: Flipkart-style layout, step 1 (1 Dec 2026)
+- Mohit picked the Flipkart Seller Hub style (designs: project files `flipkart-style-designs/`) and asked to start with PO / Sales. Look only, same data.
+- `warehouse-orders.html` (CSS block "Flipkart-style layout" at the end of the page style + `.pt-l` label span in `renderTabs`): stage tabs are count boxes (big number on top, step name below; selected = teal border). Phone: one row that scrolls sideways. Web (761px+): clicking a row opens the PO (Order Review / Edit PO) as a panel on the right, full height, with the list still visible; buttons stay at the bottom of the panel. Amount on rows is bold. No SQL. Action column untouched (another thread is changing it). Screenshots (mocked data): project files `po-flipkart-layout/`.
+
 ## WhatsApp after the cash handover (1 Dec 2026)
 - Mohit: when the night cash handover is done (e.g. Yogesh bhai gives the cash to Admin and to the cashier Vishal), the giver and every receiver get a WhatsApp: how much cash, the notes.
 - SQL `lwb_acc_handover_whatsapp_setup.sql` (test `tests/daily-whatsapp/handover-whatsapp.test.mjs`, PGlite, 6 tests): trigger `trg_lwb_handover_wa` on `lwb_acc_shift_handovers` (last waiting part of a batch Received / Cancelled, at least one Received) -> `lwb_handover_wa_call(batch)` (pg_net -> Edge Function `lwb-daily-whatsapp` with `{handover: batch}`) -> `lwb_handover_wa_claim(batch)` (one `lwb_daily_wa_log` row per person, kind HANDOVER, report_key = slip no., once; FAILED may go again) -> image from `lwb_handover_wa_doc(batch)`: date / time, given by, cash handed, office / other, book cash, difference, each receiver given / received / status, office lines, note count, note. Same template `lwb_daily_report` (body "Cash handover", date). No Login Mobile = skipped. Off switch `lwb_daily_wa_config.handover_on` (default on, separate from the daily reports switch). Every handover (morning too), not only night. Edge Function: `{handover}` mode added. Screenshots (mocked data): project files `handover-whatsapp/`.
