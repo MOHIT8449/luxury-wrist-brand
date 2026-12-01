@@ -432,7 +432,7 @@
       const q=qVal();
       cur={k:"led",list:L.rows.map(x=>({x})),onRow:x=>openVoucher(x),ledger:{name,L,p}};
       el("box").innerHTML=(m.length?'<p class="ab-note" style="margin:0 0 6px">Bill names: '+esc(m.join(", "))+"</p>":"")+dupS(ledPk)+split+
-        '<div class="ab-sum"><div><small>Opening '+dmy(p.from)+'</small><b>'+bal(L.open)+'</b></div><div><small>Debit (bills)</small><b class="ab-due">'+rs(L.dr)+'</b></div><div><small>Credit (paid, returns)</small><b class="ab-adv">'+rs(L.cr)+'</b></div><div class="big '+(L.close>0.5?"dr":L.close<-0.5?"cr":"")+'"><small>Closing '+dmy(p.to)+'</small>'<b>'+bal(L.close)+"</b></div></div>"+extraNote(info.parties.get(ledPk)&&V(info.parties.get(ledPk)))+
+        '<div class="ab-sum"><div><small>Opening '+dmy(p.from)+'</small><b>'+bal(L.open)+'</b></div><div><small>Debit (bills)</small><b class="ab-due">'+rs(L.dr)+'</b></div><div><small>Credit (paid, returns)</small><b class="ab-adv">'+rs(L.cr)+'</b></div><div class="big '+(L.close>0.5?"dr":L.close<-0.5?"cr":"")+'"><small>Closing '+dmy(p.to)+'</small><b>'+bal(L.close)+"</b></div></div>"+extraNote(info.parties.get(ledPk)&&V(info.parties.get(ledPk)))+
         '<table class="ab-t"><thead><tr><th class="hp" style="width:92px">Date</th><th>Particulars</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th></tr></thead><tbody>'+
         '<tr class="ob"><td class="hp">'+dmy(p.from)+'</td><td><b>Opening balance</b><small class="ab-ph">'+dmy(p.from)+'</small></td><td class="n"></td><td class="n"></td><td class="n">'+bal(L.open)+"</td></tr>"+
         (L.rows.map(vrow).join("")||'<tr class="ob"><td colspan="5" class="ab-empty">No entry in '+pt+(ledFy?"":" · try This FY")+"</td></tr>")+
