@@ -242,4 +242,22 @@ REVOKE ALL ON FUNCTION public.lwb_party_slab_editor(), public.lwb_party_slab_set
 GRANT EXECUTE ON FUNCTION public.lwb_party_slab_editor(), public.lwb_party_slab_set(uuid, text), public.lwb_party_slab_info(),
   public.lwb_party_slab_editors_save(uuid[]), public.lwb_rate_slabs_save(jsonb, jsonb) TO authenticated;
 
+-- 1 Dec 2026 (Mohit): no more "Base ± ₹ difference". Every slab rate is typed per pack on the Slab Rate page,
+-- and a rate not typed shows "Set rate". So nothing changes on the day this goes live, today's Base ± difference
+-- is written once as each pack's typed rate (only where none is typed yet). Runs only once (slab_rates_typed).
+ALTER TABLE public.lwb_rate_settings ADD COLUMN IF NOT EXISTS slab_rates_typed boolean NOT NULL DEFAULT false;
+DO $seed$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.lwb_rate_settings WHERE slab_rates_typed) THEN RETURN; END IF;
+  INSERT INTO public.lwb_rate_slab_rates (pack_id, code, rate)
+  SELECT p.id, s.code, p.slab3_rate + s.diff
+    FROM public.lwb_rate_packs p
+    CROSS JOIN public.lwb_rate_slabs s
+   WHERE p.active IS DISTINCT FROM false AND coalesce(p.slab3_rate, 0) > 0
+     AND NOT s.is_base AND p.slab3_rate + s.diff > 0
+  ON CONFLICT (pack_id, code) DO NOTHING;
+  UPDATE public.lwb_rate_settings SET slab_rates_typed = true;
+END
+$seed$;
+
 COMMIT;

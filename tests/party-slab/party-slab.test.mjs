@@ -37,8 +37,13 @@ insert into lwb_rate_slabs(code,sort_no,name,party,transport,diff,is_base,active
  ('s3',3,'B+','3000KG','SELF PICKUP',10,false,true),('s4',4,'B','3000KG','DELIVERY',15,false,true),
  ('s5',5,'C+','1500KG','SELF PICKUP',15,false,true),('s6',6,'C','1500KG','DELIVERY',20,false,true),
  ('s7',7,'CASE SALE',NULL,NULL,25,false,false);`);
+const [pkA,pkB]=(await db.query(`insert into lwb_rate_packs(pack_name,slab3_rate) values('250ML CSD',246),('1L KINLEY',0) returning id`)).rows.map(r=>r.id);
+await db.query(`insert into lwb_rate_slab_rates(pack_id,code,rate) values($1,'s4',300)`,[pkA]); // typed before: kept
 const sql=await read('lwb_party_slab_setup.sql');
-await db.exec(sql);await db.exec(sql); // safe to run again
+await db.exec(sql);
+await db.query(`delete from lwb_rate_slab_rates where pack_id=$1 and code='s6'`,[pkA]); // cleared after go-live
+await db.exec(sql); // safe to run again (no second seed)
+const seeded=(await db.query('select p.pack_name n,r.code,r.rate::float v from lwb_rate_slab_rates r join lwb_rate_packs p on p.id=r.pack_id order by 1,2')).rows.map(x=>[x.n,x.code,x.v]);
 
 async function as(who){await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[who]])}
 async function run(who,q,params){await as(who);await db.exec('SET ROLE authenticated');try{return await db.query(q,params)}finally{await db.exec('RESET ROLE')}}
@@ -99,4 +104,9 @@ test('rate ledger entry rings Admin + Sales Head (not the saver)', async()=>{
   assert.match(b[0].message,/250ML MAAZA: Landing 440→437, OMS 12→15, A\+ 465→462, A 475→472/);
   await db.query(`insert into lwb_rate_history(created_by,note,rows) values($1,'same','[{"name":"250ML MAAZA","land":437,"oms":15,"s1":462,"s2":472},{"name":"1L KINLEY","land":148,"s1":165}]')`,[ids.admin]);
   assert.equal((await db.query(`select count(*)::int n from erp_notifications`)).rows[0].n,1); // nothing changed: no bell
+});
+
+test('one-time seed: Base ± difference written as typed rates, never again', async()=>{
+  assert.deepEqual(seeded,[['250ML CSD','s2',256],['250ML CSD','s3',256],['250ML CSD','s4',300],['250ML CSD','s5',261],['250ML CSD','s7',271]]);
+  assert.equal((await db.query('select slab_rates_typed t from lwb_rate_settings')).rows.every(x=>x.t),true);
 });

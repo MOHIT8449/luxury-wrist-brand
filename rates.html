@@ -210,7 +210,7 @@
     .sr-t td.mn input{width:100%;max-width:74px}
     .sr-t tr.sr-gh td{padding:6px 10px!important;background:var(--erp-red-soft,#e6f0f0);font-weight:800;color:var(--erp-red);font-size:14px;text-align:left}.sr-gh small{color:var(--erp-muted);font-weight:600;margin-left:6px;font-size:12px}
     .sr-t td,.sr-t th{border-left:0!important;border-right:0!important}
-    .sr-rate{display:block;font-weight:700;font-size:15px}.sr-rate.base{color:var(--erp-red)}.sr-rate.own{background:#fff3c4;border-radius:5px;padding:0 4px;display:inline-block}
+    .sr-rate{display:block;font-weight:700;font-size:15px}.sr-rate.base{color:var(--erp-red)}.sr-need{display:inline-block;font-size:12px;font-weight:800;color:#b45309;background:#fff4e0;border:1px dashed #f0b45a;border-radius:6px;padding:2px 7px}.ur-t input.need{border-color:#f0b45a!important;background:#fffaf0}
     .sr-act{text-align:right}
     @media(max-width:760px){
       .sl-row{grid-template-columns:22px 70px minmax(0,1fr) auto;gap:6px}
@@ -310,8 +310,9 @@
         return {name:r.pack_name,gr:n(r.gr),mepd:r2(c.E),fb:n(r.free_bottle),oms:r2(c.G),qps:n(r.qps),roi:n(settings.roi_main),land:r2(c.J),...Object.fromEntries(slabs.filter(x=>x.active).map(x=>[x.code,slabRate(r,x)]))}});
     }
     const codeNo=c=>+String(c).slice(1);
-    // Slab rate of a pack: Base = the typed Base rate (slab3_rate); others = own rate of this pack, or Base ± difference.
-    function slabRate(r,x){if(x.is_base)return n(r.slab3_rate);const o=(r.own||{})[x.code];return o!=null&&o!==""?+o:r2(n(r.slab3_rate)+n(x.diff))}
+    // Slab rate of a pack: Base = the typed Base rate (slab3_rate); others = the rate typed for this pack, or null = not set yet
+    // (Mohit, 1 Dec 2026: every item has its own margin, so no Base ± difference guess).
+    function slabRate(r,x){if(x.is_base)return n(r.slab3_rate);const o=(r.own||{})[x.code];return o!=null&&o!==""?+o:null}
     // Columns of the ledger: rates + every slab that is ON now or was in an old entry (s1..s4 = the old 4 slabs).
     function snapKeys(){const c=new Set(slabs.filter(x=>x.active).map(x=>x.code));history.forEach(e=>(e.rows||[]).forEach(r=>Object.keys(r).forEach(k=>{if(/^s\d+$/.test(k))c.add(k)})));
       return BASE_KEYS.concat([...c].sort((a,b)=>codeNo(a)-codeNo(b)))}
@@ -612,7 +613,7 @@
       const on=slabs.filter(x=>x.active),base=on.find(x=>x.is_base)||{name:"BASE"};
       el("tabTitle").textContent="Slab Rate";
       el("tabInfo").textContent=on.length+" slabs · type each slab's rate in Update rate";
-      el("tabNote").textContent="Type each slab's rate for a pack in Update rate (a slab not typed yet shows "+base.name+" ± its old difference). Small number = margin over landing (green fine, orange below ₹5, red loss). Update rate saves a Rate Ledger entry with its date; Admin and Sales Head get a bell.";
+      el("tabNote").textContent="Type each slab's rate for a pack in Update rate. Orange Set rate = not typed yet (PO Entry warns and leaves the rate for you to type). Small number = margin over landing (green fine, orange below ₹5, red loss). Update rate saves a Rate Ledger entry with its date; Admin and Sales Head get a bell.";
       const mg=(c,rate)=>{const m=c.mg(rate);return '<small class="mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+"</small>"};
       const groups=new Map();
       packs.forEach((r,i)=>{if(r.active===false||!packShown(r))return;const k=sizeLabel(packSize(r));if(!groups.has(k))groups.set(k,{ml:packSize(r)??1e9,list:[]});groups.get(k).list.push([r,i])});
@@ -626,7 +627,7 @@
         h+='<tr class="sr-gh"><td colspan="'+ncol+'">'+esc(k)+'<small>'+g.list.length+' pack'+(g.list.length>1?"s":"")+'</small></td></tr>';
         g.list.forEach(([r,i])=>{const c=calcLanding(r);
           h+='<tr><td class="l pk"><b>'+esc(r.pack_name)+"</b>"+packFlag(r)+'</td><td data-l="Landing" class="strong">'+fmt(c.J,2)+"</td>"+
-            on.map(x=>{const rate=slabRate(r,x),own=!x.is_base&&(r.own||{})[x.code]!=null;return '<td data-l="'+esc(x.name)+'"><span class="sr-rate'+(x.is_base?" base":"")+(own?" own":"")+'"'+(own?' title="Own rate of this pack"':"")+">"+fmt(rate,rate%1?2:0)+"</span>"+mg(c,rate)+"</td>"}).join("")+
+            on.map(x=>{const rate=slabRate(r,x),own=false;if(rate==null)return '<td data-l="'+esc(x.name)+'"><span class="sr-need">Set rate</span></td>';return '<td data-l="'+esc(x.name)+'"><span class="sr-rate'+(x.is_base?" base":"")+(own?" own":"")+'"'+(own?' title="Own rate of this pack"':"")+">"+fmt(rate,rate%1?2:0)+"</span>"+mg(c,rate)+"</td>"}).join("")+
             (admin?'<td data-l="Min margin" class="mn">'+cellInput(i,"min_margin",r.min_margin)+"</td>":"")+
             '<td class="act sr-act">'+(me.edit&&r.id?'<button type="button" class="rt-upd" data-upd="'+i+'">Update rate</button>':"")+"</td></tr>"});
       });
@@ -688,7 +689,7 @@
         else d=r2(st.base-n(r.slab3_rate));
         t.slab3_rate=r2(n(r.slab3_rate)+d);
         for(const k of Object.keys(t.own))t.own[k]=r2(t.own[k]+d);
-        if(st.mode==="rate")for(const [k,v] of Object.entries(st.own)){const x=slabs.find(y=>y.code===k);if(v===""||(x&&+v===r2(t.slab3_rate+n(x.diff))))delete t.own[k];else t.own[k]=+v}
+        if(st.mode==="rate")for(const [k,v] of Object.entries(st.own)){const x=slabs.find(y=>y.code===k);if(v==="")delete t.own[k];else t.own[k]=+v}
         return t}
       function draw(focus){
         const t=next(),c=calcLanding(t),dl=r2(c.J-c0.J);
@@ -699,9 +700,9 @@
           '<div class="ur-f"><label>Landing</label><span><span class="ur-old">'+fmt(c0.J,2)+'</span><b class="'+(dl<0?"ur-dn":dl>0?"ur-up":"")+'">'+fmt(c.J,2)+(dl?" "+(dl<0?"▼":"▲")+fmt(Math.abs(dl),2):"")+'</b></span></div>'+
           '<label class="ur-opt"><input type="radio" name="urKeep" value="1"'+(st.keep?" checked":"")+'><span><b>Move the rates by the same ₹ (margin stays)</b><small>Every slab rate '+(dl<=0?"−":"+")+fmt(Math.abs(dl),2)+'</small></span></label>'+
           '<label class="ur-opt"><input type="radio" name="urKeep" value="0"'+(st.keep?"":" checked")+'><span><b>Keep the rates (margin changes)</b><small>'+esc(B.name)+' margin '+fmt(c0.mg(n(r.slab3_rate)),2)+' → '+fmt(c.mg(n(r.slab3_rate)),2)+'</small></span></label>';
-        w.querySelector("#urRows").innerHTML=on.map(x=>{const old=slabRate(r,x),nw=slabRate(t,x),m=c.mg(nw),own=!x.is_base&&(t.own||{})[x.code]!=null;
-          const cell=x.is_base||st.mode==="oms"?'<b>'+fmt(nw,2)+'</b>':'<input data-uro="'+x.code+'" inputmode="decimal" value="'+esc(nw)+'"'+(own?' class="own" title="Own rate of this pack"':"")+'>';
-          return '<tr><td><b>'+esc(x.name)+'</b>'+slabI(x)+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</td><td>'+(old!==nw?'<span class="ur-old">'+fmt(old,2)+'</span>':'')+cell+'</td><td><span class="ur-mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+'</span></td></tr>'}).join("");
+        w.querySelector("#urRows").innerHTML=on.map(x=>{const old=slabRate(r,x),nw=slabRate(t,x),m=nw==null?null:c.mg(nw);
+          const cell=x.is_base||st.mode==="oms"?(nw==null?'<span class="sr-need">Set rate</span>':'<b>'+fmt(nw,2)+'</b>'):'<input data-uro="'+x.code+'" inputmode="decimal" placeholder="Set rate" value="'+esc(nw??"")+'"'+(nw==null?' class="need"':"")+'>';
+          return '<tr><td><b>'+esc(x.name)+'</b>'+slabI(x)+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</td><td>'+(old!=null&&old!==nw?'<span class="ur-old">'+fmt(old,2)+'</span>':'')+cell+'</td><td>'+(m==null?'<span class="ur-mg">—</span>':'<span class="ur-mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+'</span>')+'</td></tr>'}).join("");
         const ap=w.querySelector("#urApply"),vf=w.querySelector("#urVf").value;
         ap.textContent=(st.mode==="oms"?"Apply OMS ₹"+fmt(st.oms,2):"Apply "+B.name+" ₹"+fmt(t.slab3_rate))+(vf?" from "+dm(vf):"");
         if(focus){const f=w.querySelector(focus);if(f){f.focus();try{const L=f.value.length;f.setSelectionRange(L,L)}catch(e){}}}

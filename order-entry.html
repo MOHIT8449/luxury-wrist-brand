@@ -3535,7 +3535,9 @@ function slabRateFor(key, slab){
   if(slab == null || !slab3BySku.has(key)) return null;
   if(slab.is_base) return slab3BySku.get(key);
   const own = ownSlabRates.get(key + "|" + slab.code);
-  return own != null ? own : r2(slab3BySku.get(key) + Number(slab.diff || 0));
+  if(own != null) return own;
+  // Slab List from the database: a slab rate not typed for this pack is "not set" (Mohit, 1 Dec 2026). Built-in fallback list keeps Base ± difference.
+  return rateSlabs === DEF_SLABS ? r2(slab3BySku.get(key) + Number(slab.diff || 0)) : null;
 }
 
 /* Party's last bill rate moved by every Rate & Scheme change since that bill:
@@ -3604,6 +3606,9 @@ function applyRates(){
       hint.className = "rate-hint need";
     }else if(row.dataset.hand === "1" && slabRate != null && rateInput.value !== "" && rate < slabRate){
       hint.textContent = "Below slab rate ₹" + formatNumber(slabRate);
+      hint.className = "rate-hint warn";
+    }else if(!last && slab && !slab.is_base && slabRate == null && slab3BySku.has(key)){
+      hint.textContent = "⚠ " + slab.name + " rate not set in Slab Rate. Enter the rate";
       hint.className = "rate-hint warn";
     }else if(last){
       const moved = r2(lastRate - number(last.rate));
