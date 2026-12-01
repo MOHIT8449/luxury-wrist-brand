@@ -31,8 +31,10 @@
   /* ---------- data ---------- */
   async function load(client){
     // Goods returns (lwb_party_return_setup.sql); missing function = none, as before.
-    const [{data,error},rt,dl]=await Promise.all([client.rpc("lwb_party_billing",{p_days:400}),client.rpc("lwb_party_return_list",{p_days:400}).then(r=>r,()=>({error:1})),
-      client.rpc("lwb_receipt_date_log_list",{p_days:400}).then(r=>r,()=>({error:1}))]);
+    const [{data,error},rt,dl,lb]=await Promise.all([client.rpc("lwb_party_billing",{p_days:400}),client.rpc("lwb_party_return_list",{p_days:400}).then(r=>r,()=>({error:1})),
+      client.rpc("lwb_receipt_date_log_list",{p_days:400}).then(r=>r,()=>({error:1})),
+      // party balance = ledger closing (lwb_party_ledger_balance_setup.sql); missing function = old bill-list sum
+      Promise.resolve().then(()=>client.rpc("lwb_party_ledger_bal")).then(r=>r,()=>({error:1}))]);
     if(error)throw Error(errText(error));
     // date changes of receipts (lwb_receipt_date_change_setup.sql); missing function = none
     if(dl&&!dl.error&&Array.isArray(dl.data)&&data&&Array.isArray(data.receipts)){
@@ -72,10 +74,39 @@
         b.due=r2(b.due);b.advance=r2(b.advance);b.opening=r2(b.opening);b.ret=r2(b.ret);b.net=r2(b.due+b.opening-b.advance-b.ret)}
     }
     const brandOf=id=>companies.find(c=>c.id===id)||null;
-    return {raw:d,parties,parentOf,today:d.today||today(),companies,brandOf,branded:hasB&&companies.length>1,returns};
+    const info={raw:d,parties,parentOf,today:d.today||today(),companies,brandOf,branded:hasB&&companies.length>1,returns};
+    const L=lb&&!lb.error&&lb.data&&!Array.isArray(lb.data)&&Array.isArray(lb.data.rows)?lb.data:null;
+    if(L)applyLedger(info,L.rows,L.over);
+    return info;
+  }
+  // Mohit (1 Dec 2026): SHIV TOBECO ledger closing Rs 85,824 Cr but not in "Advance with us".
+  // The bill list keeps only bills still due, so money on a bill paid more than the bill (or paid
+  // with no bill yet) was lost there. Balance of a party = its ledger closing, per brand:
+  //   net = ledger (debit - credit) - goods return with no bill (that return is not in the ledger SQL)
+  //   other = net - (bills due + opening - advance - return)  -> money the bill list can not show
+  // rows: [{parent, company_id, bal}]; over: [{parent, company_id, order_no, amount}] POs paid more than billed.
+  function applyLedger(info,rows,over){
+    const {parties,parentOf}=info,k=p=>key(parentOf(p));
+    const get=p=>{const kk=k(p);if(!parties.has(kk))parties.set(kk,{party:parentOf(p),bills:[],due:0,advance:0,opening:0,ret:0,members:[],billed:0,oldest:"",brands:{}});return parties.get(kk)};
+    const slot=(x,c)=>{c=c||"";return x.brands[c]||(x.brands[c]={company_id:c,bills:[],due:0,advance:0,opening:0,ret:0,net:0,oldest:""})};
+    for(const x of parties.values())for(const b of Object.values(x.brands))b.led=0;
+    for(const r of rows||[]){const x=get(r.parent);slot(x,r.company_id).led=r2((slot(x,r.company_id).led||0)+(Number(r.bal)||0))}
+    // bills of the list that are paid more than the bill (due < 0): shown to Accounts as "paid extra"
+    const extra=new Map();
+    for(const o of (info.raw&&info.raw.orders)||[]){if(!o.invoice_no||!(Number(o.due)<-0.5))continue;
+      const kk=k(o.parent||o.party),a=extra.get(kk)||[];a.push({order_no:o.order_no,order_id:o.order_id,company_id:o.company_id||"",invoice_no:o.invoice_no,amount:r2(-o.due)});extra.set(kk,a)}
+    for(const z of over||[]){const kk=k(z.parent),a=extra.get(kk)||[];if(!a.some(y=>String(y.order_no)===String(z.order_no)))a.push({order_no:z.order_no,company_id:z.company_id||"",amount:r2(z.amount),noBill:true});extra.set(kk,a)}
+    for(const [kk,x] of parties){
+      let net=0,other=0;
+      for(const b of Object.values(x.brands)){const list=b.due+b.opening-b.advance-b.ret;b.net=r2((b.led||0)-b.ret);b.other=r2(b.net-list);net+=b.net;other+=b.other;
+        b.extra=(extra.get(kk)||[]).filter(y=>(y.company_id||"")===b.company_id)}
+      x.net=r2(net);x.other=r2(other);x.extra=extra.get(kk)||[];
+    }
+    info.ledgerBal=true;
+    return info;
   }
   // One brand of a party (id "" = money / bills with no brand). Same shape as a party, with its name and bill names.
-  const EMPTY={bills:[],due:0,advance:0,opening:0,ret:0,net:0,oldest:""};
+  const EMPTY={bills:[],due:0,advance:0,opening:0,ret:0,net:0,other:0,extra:[],oldest:""};
   function slice(x,c){if(!x)return null;const b=x.brands&&x.brands[c||""]||EMPTY;return {...b,company_id:c||"",party:x.party,members:x.members,brands:x.brands}}
   // ONE outstanding for every screen (Mohit, 24 Nov 2026: Dashboard ₹69.82 L vs Ledger & Outstanding ₹32.14 L).
   // Same rule as Ledger & Outstanding "To collect": per party (brand slice when c is given)
@@ -89,7 +120,8 @@
     for(const x of info.parties.values()){
       const p=c!=null?slice(x,c):x;if(!p)continue;
       const net=r2(p.net!=null?p.net:p.due+(p.opening||0)-p.advance-(p.ret||0));if(net<=0.5)continue;
-      let left=r2((p.advance||0)+(p.ret||0)),od=0;const open=Number(p.opening)||0;
+      let left=r2((p.advance||0)+(p.ret||0)),od=0;const open=Number(p.opening)||0,oth=Number(p.other)||0;
+      if(oth<0)left-=oth;else if(oth>0)od+=oth;   // ledger money the bill list can not show (applyLedger)
       if(open<0)left-=open;else if(open>0){const use=Math.min(left,open);left-=use;od+=open-use}
       for(const b of p.bills||[]){let due=r2(b.due);const use=Math.min(Math.max(left,0),due);left-=use;due-=use;if(due<0.5)continue;bills++;if(age(b.invoice_date)>lim)od+=due}
       od=Math.min(r2(od),net);total+=net;over+=od;
@@ -153,6 +185,7 @@
 .lpp td input{height:34px;font-size:15px;text-align:right;width:110px}
 .lpp .left{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#f6f8fa;border-radius:8px;padding:9px 11px}
 .lpp .left b.g{color:#13824a}.lpp .left b.r{color:#b3122b}
+.lpp .sum b.r{color:#b3122b}.lpp .sum b.g{color:#13824a}
 .lpp .err{background:#ffebeb;color:#9b2020;border-radius:8px;padding:9px 11px;white-space:pre-wrap}
 .lpp .hint{color:#66788e;font-size:13px;margin:0}
 .lpp .ksr{display:flex;align-items:flex-start;gap:9px;background:#fff6d6;border:1.5px solid #e9c46a;border-radius:9px;padding:8px 11px;cursor:pointer;font-size:13.5px;color:#4d3800}
@@ -331,9 +364,9 @@
     const plan=()=>split().money;
     function drawSum(){
       const p=P();
-      const n=r2(p.due+(p.opening||0)-p.advance-(p.ret||0)),both=p.advance>0.5&&p.bills.length>0;
-      q("[data-sum]").innerHTML=party&&(!BR.length||brand)?`<div class="${n>0.5?"due":"adv"}"><small>${bname()?esc(bname())+" · ":""}${n>0.5?"to collect":n<-0.5?"advance with us":"balance"}</small><b>${rs(Math.abs(n))}</b></div><div><small>Bills due (${p.bills.length})</small><b>${rs(p.due)}</b></div>`+
-        (both?`<div><small>Paid earlier, not set against bills</small><b>${rs(p.advance)}</b>${adjust?"":`<button type="button" class="lnk" data-adjnow style="display:block;margin-top:2px">Adjust now</button>`}</div>`:p.opening?`<div><small>Opening balance</small><b>${rs(p.opening)}</b></div>`:p.ret>0.5?`<div><small>Goods returned</small><b>${rs(p.ret)}</b></div>`:""):"";
+      const n=r2(p.net!=null?p.net:p.due+(p.opening||0)-p.advance-(p.ret||0)),both=p.advance>0.5&&p.bills.length>0;
+      q("[data-sum]").innerHTML=party&&(!BR.length||brand)?`<div class="${n>0.5?"due":"adv"}"><small>${bname()?esc(bname())+" · ":""}${n>0.5?"to collect":n<-0.5?"advance with us":"balance"}</small><b>${rs(Math.abs(n))}</b></div><div><small>Bills due (${p.bills.length})</small><b class="r">${rs(p.due)}</b></div>`+
+        (both?`<div><small>Paid earlier, not set against bills</small><b class="g">${rs(p.advance)}</b>${adjust?"":`<button type="button" class="lnk" data-adjnow style="display:block;margin-top:2px">Adjust now</button>`}</div>`:p.opening?`<div><small>Opening balance</small><b>${rs(p.opening)}</b></div>`:p.ret>0.5?`<div><small>Goods returned</small><b>${rs(p.ret)}</b></div>`:""):"";
       const a=q("[data-adjnow]");if(a)a.onclick=()=>{close();open({...o,party,brand,adjust:true})};
       q("[data-sum]").hidden=!party||(BR.length&&!brand);
     }
@@ -603,5 +636,5 @@
   // Brand of a bill to make (Mohit, 23 Nov 2026, LXY-00560): a PO whose brand is not known (SKU not matched, or lines of
   // two brands, company_id NULL) shows under every brand, so it never drops off the to-do list when a brand is picked.
   const makeInBrand=(o,b)=>!b||!o.company_id||o.company_id===b;
-  window.LWBPartyPay={load,open,changeDate,dateLogText,needsBill,makeInBrand,billNames,balText,key,rs,dmy,errText,slice,activeBrands,lookalike,core,outstanding,byBrand};
+  window.LWBPartyPay={load,applyLedger,open,changeDate,dateLogText,needsBill,makeInBrand,billNames,balText,key,rs,dmy,errText,slice,activeBrands,lookalike,core,outstanding,byBrand};
 })();

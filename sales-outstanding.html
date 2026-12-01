@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="sales.css">
   <script src="erp-shell.js?v=20261127p"></script>
   <script src="sales-common.js"></script>
-  <script src="party-pay.js?v=20261128a"></script><script src="bill-type.js?v=20261128c"></script>
+  <script src="party-pay.js?v=20261201a"></script><script src="bill-type.js?v=20261128c"></script>
   <script src="ledger-rows.js?v=20261123a"></script>
   <style>
     /* Sales Head Outstanding (Mohit, 20 Nov 2026): compact, no side scroll, due in red, paid in green. */
@@ -294,7 +294,7 @@
         '<td class="n"><span class="so-due">'+rs(x.net)+'</span></td><td class="n"><span class="so-days '+dcls(x.oldest)+'">'+(x.oldest?x.oldest+" days":"—")+'</span></td><td><div class="so-acts">'+acts(x)+"</div>"+told(x.told)+"</td></tr>").join("");
       const sum=k=>rows.reduce((a,b)=>a+b[k],0);
       const cards=rows.map(x=>'<div class="so-c"><div class="l1"><div><b>'+esc(x.party)+'</b><div class="so-mut">'+esc(x.sp||"No salesman")+" · "+x.bills+" bills · "+x.unpaid+' unpaid</div></div><div class="r"><span class="so-due">'+rs(x.net)+'</span><div class="so-days '+dcls(x.oldest)+'">'+(x.oldest?"oldest "+x.oldest+"d":"")+'</div></div></div>'+
-        '<div class="l2"><div><span class="so-mut">Billed '+rs(x.billed)+' · <span class="so-ok">Got '+rs(x.got)+"</span>"+(Math.abs(x.adv)>0.5?" · advance "+rs(x.adv):"")+"</span>"+told(x.told)+'</div><div class="so-acts">'+acts(x)+"</div></div></div>").join("");
+        '<div class="l2"><div><span class="so-mut">Billed '+rs(x.billed)+' · <span class="so-ok">Got '+rs(x.got)+"</span>"+(Math.abs(x.adv)>0.5?' · <span class="so-adv">advance '+rs(x.adv)+"</span>":"")+"</span>"+told(x.told)+'</div><div class="so-acts">'+acts(x)+"</div></div></div>").join("");
       return '<div class="so-tbl"><table class="so-t"><thead><tr><th>Party / Salesman</th><th class="n">Bills</th><th class="n">Total billed</th><th class="n">Received</th><th class="n">Bills due</th><th class="n">Advance</th><th class="n">Outstanding</th><th class="n">Oldest</th><th></th></tr></thead><tbody>'+tr+
         '</tbody><tfoot><tr><td>'+rows.length+' parties</td><td class="n">'+sum("bills")+'</td><td class="n">'+rs(sum("billed"))+'</td><td class="n">'+rs(sum("got"))+'</td><td class="n">'+rs(sum("due"))+'</td><td></td><td class="n so-due">'+rs(sum("net"))+'</td><td colspan="2"></td></tr></tfoot></table></div><div class="so-cards">'+cards+"</div>";
     }

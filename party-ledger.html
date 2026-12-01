@@ -37,7 +37,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .metric small{display:block;color:#58708b}.metric strong{display:block;font-size:24px;margin-top:8px}
 h2{font-size:19px;margin:0 0 12px}
 .wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:850px}th{background:#eaf0f8;text-align:left;padding:12px;font-size:11px}td{padding:12px;border-bottom:1px solid #edf0f4}
-.tot{font-weight:bold;color:#006b3a}.num{text-align:right;white-space:nowrap}
+.tot{font-weight:bold;color:#006b3a}
+/* Mohit (1 Dec 2026): advance / credit = green, outstanding / debit = red, everywhere */
+.dr{color:#ae3434}.cr{color:#006b3a}.num{text-align:right;white-space:nowrap}
 tr.pick{cursor:pointer}tr.pick:hover td{background:#f4f8fe}
 .kind div,td>div{margin-top:5px}.kind{display:inline-block;font-size:11px;font-weight:bold;border-radius:12px;padding:4px 8px;background:#e8edf4;white-space:nowrap}
 .kind.ERP_BILL,.kind.OLD_INVOICE,.kind.OPENING,.kind.TALLY_BILL,.kind.DEBIT_NOTE{background:#fde9d6;color:#7a3a00}.kind.PAYMENT,.kind.DRIVER_PAYMENT,.kind.OFFICE_PAYMENT,.kind.PARTY_PAYMENT{background:#daf2e2;color:#125b30}
@@ -210,7 +212,7 @@ function render(){
  sumParties();drawOpenings();
  const ent=entries.filter(inParty);
  const debit=ent.reduce((a,x)=>a+x.debit,0),credit=ent.reduce((a,x)=>a+x.credit,0);
- el("debit").textContent=fmt(debit);el("credit").textContent=fmt(credit);
+ el("debit").textContent=fmt(debit);el("credit").textContent=fmt(credit);el("debit").className="dr";el("credit").className="cr";
  el("balance").textContent=fmt(debit-credit);el("balance").className=debit-credit>0.005?"over":"tot";
  el("pending").textContent=fmt(bills.filter(inParty).reduce((a,x)=>a+Number(x.pending_amount||0),0));
  // Party summary (all parties)
@@ -220,7 +222,7 @@ function render(){
  if(!list.length)put(sum.insertRow(),"No parties found").colSpan=6;
  for(const [k,p] of list){
   const row=sum.insertRow();row.className="pick";row.onclick=()=>{el("party").value=k;el("search").value="";render();window.scrollTo(0,0)};
-  put(row,p.name);put(row,fmt(p.debit),"num");put(row,fmt(p.credit),"num");
+  put(row,p.name);put(row,fmt(p.debit),"num dr");put(row,fmt(p.credit),"num cr");
   const bal=p.debit-p.credit;put(row,fmt(bal),"num "+(bal>0.005?"over":"tot"));
   put(row,p.pending?fmt(p.pending):"—","num");put(row,p.last||"—");
  }
@@ -247,7 +249,7 @@ function render(){
    const ref=document.createElement("div");ref.textContent=x.ref_no||"—";k.append(span,ref);
    put(row,x.order_no||"—");
    if(brands.length&&!fb){const t=document.createElement("div");t.innerHTML=btagHtml(x.company_id);k.append(t)}
-   put(row,amt(x.debit),"num");put(row,amt(x.credit),"num tot");
+   put(row,amt(x.debit),"num dr");put(row,amt(x.credit),"num tot");
    put(row,fmt(bal),"num "+(bal>0.005?"over":"tot"));put(row,x.note||"");
    csvRows.push([x.entry_date,KIND[x.entry_kind]||x.entry_kind,x.ref_no||"",x.order_no||"",x.debit,x.credit,Math.round(bal*100)/100,x.note||""]);
   }

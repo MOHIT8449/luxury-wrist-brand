@@ -13,7 +13,7 @@
   <script src="brand-filter.js"></script>
   <script src="erp-period.js"></script>
   <script src="erp-colfilter.js"></script>
-  <script src="party-pay.js?v=20261128a"></script><script src="bill-type.js?v=20261128c"></script>
+  <script src="party-pay.js?v=20261201a"></script><script src="bill-type.js?v=20261128c"></script>
   <script src="dup-note.js?v=20261126d"></script>
   <script src="ledger-rows.js?v=20261123a"></script><script src="ledger-share.js?v=20261128e"></script>
   <script src="dial-book.js?v=20261128j"></script>
@@ -79,6 +79,11 @@
     .ab-t small,.ab-mut{display:block;color:var(--erp-muted);font-size:11.5px;font-weight:400}
     .ab-mut{display:inline}
     .ab-due{color:#c62828;font-weight:800}.ab-adv{color:#13824a;font-weight:700}.ab-zero{color:var(--erp-muted)}
+    /* Mohit (1 Dec 2026): everywhere advance / credit = green, outstanding / debit = red */
+    .ab-dr{color:#c62828}.ab-t td.ab-adv{font-weight:600}
+    .ab-sum .big.dr{background:#fdecec;border-color:#f3c1c1}.ab-sum .big.cr{background:#e8f6ee;border-color:#b9e2c9}
+    .ab-xn{margin:0 0 8px;padding:6px 9px;border-radius:8px;background:#fff7e0;border:1px solid #f0d58a;font-size:12.5px;color:#6b5200;line-height:1.45}
+    .ab-xn b{color:#13824a}
     .ab-dc{font-style:normal;font-size:11px;font-weight:700;color:var(--erp-muted);margin-left:3px}
     .ab-d1{color:#13824a}.ab-d2{color:#b26b00}.ab-d3{color:#c62828}.ab-d4{color:#fff;background:#c62828;border-radius:5px;padding:0 5px}
     .ab-days{font-weight:700;font-size:12.5px;white-space:nowrap}
@@ -218,6 +223,12 @@
         led=(a.data||[]).concat(nr,cxr).map((x,i)=>({...x,i,pk:key(info.parentOf(x.customer_name)),debit:Number(x.debit)||0,credit:Number(x.credit)||0,d:String(x.entry_date||"").slice(0,10)}))
           .sort((x,y)=>x.d.localeCompare(y.d)||(x.entry_kind==="OPENING"?-1:y.entry_kind==="OPENING"?1:0)||String(x.created_at||"").localeCompare(String(y.created_at||"")));
         led.forEach((x,i)=>x.i=i);
+        // Party balance on this page = its own ledger closing (Mohit, 1 Dec 2026: SHIV TOBECO ledger ₹85,824 Cr but not in "Advance with us").
+        if(LWBPartyPay.applyLedger){const g=new Map(),po=new Map();
+          for(const x of led){if(x.entry_kind==="PARTY_RETURN"||x.entry_kind==="CANCELLED")continue;
+            const k1=x.pk+"|"+(x.company_id||"");const a=g.get(k1)||{parent:x.customer_name,company_id:x.company_id||"",bal:0};a.bal+=x.debit-x.credit;g.set(k1,a);
+            if(x.order_no){const k2=k1+"|"+x.order_no;const b=po.get(k2)||{parent:x.customer_name,company_id:x.company_id||"",order_no:x.order_no,amount:0};b.amount+=x.credit-x.debit;po.set(k2,b)}}
+          LWBPartyPay.applyLedger(info,[...g.values()],[...po.values()].filter(z=>z.amount>0.5))}
         byNo=new Map();for(const o of info.raw.orders||[])byNo.set(String(o.order_no),o);
         fb=curBrand();loadedAt=Date.now();
         drawKpis();draw();
@@ -252,7 +263,7 @@
         for(const o of p.bills||[]){const d=daysOld(o.invoice_date),due=r2(o.due);b[d>90?3:d>60?2:d>30?1:0]+=due;oldest=Math.max(oldest,d)}
         const net=r2(p.net!=null?p.net:p.due+(p.opening||0)-p.advance-(p.ret||0));
         if(Math.abs(net)<0.5&&!(p.bills||[]).length)continue;
-        out.push({pk,party:p0.party,members:membersOf(pk),bills:(p.bills||[]).length,due:r2(p.due),opening:r2(p.opening||0),advance:r2(p.advance||0),ret:r2(p.ret||0),net,b,oldest})}
+        out.push({pk,party:p0.party,members:membersOf(pk),bills:(p.bills||[]).length,due:r2(p.due),opening:r2(p.opening||0),advance:r2(p.advance||0),ret:r2(p.ret||0),other:r2(p.other||0),net,b,oldest})}
       return out;
     }
     function dueBills(){
@@ -323,6 +334,10 @@
     const dupOf=pk=>window.LWBDup?LWBDup.of(DUPS,nameOf(pk)).filter(r=>!fb||!r.company_id||r.company_id===fb):[];
     const dupB=pk=>window.LWBDup?LWBDup.badge(dupOf(pk)):"";
     const dupS=pk=>window.LWBDup?LWBDup.strip(dupOf(pk)):"";
+    // POs where more money came than the bill (or money with no bill yet): this is why the balance is advance
+    const extraNote=p=>{const X=(p&&p.extra||[]).filter(y=>y.amount>0.5);if(!X.length)return "";
+      return '<p class="ab-xn">⚠ Paid more than the bill on '+X.slice(0,6).map(y=>"PO "+esc(String(y.order_no).replace(/^PO\s*/i,""))+(y.invoice_no?" (bill "+esc(y.invoice_no)+")":y.noBill?" (no bill)":"")+" <b>"+rs(y.amount)+"</b>").join(" · ")+(X.length>6?" · +"+(X.length-6)+" more":"")+
+        '. Check for a payment entered twice (driver money + party payment).</p>'};
 
     // 1. Outstanding (Receivables): party-wise or bill-wise, ageing; party → its bills; bill → voucher
     function drawOut(){
@@ -337,7 +352,7 @@
           {h:"Party",v:x=>x.party,p:1,html:x=>esc(x.party)+(window.LWBDial?LWBDial.btn("PARTY",x.party,x.party):"")+dupB(x.pk)+(x.members.length?'<small>'+esc(x.members.slice(0,3).join(", "))+(x.members.length>3?" …":"")+"</small>":"")+'<small class="ab-ph">'+x.bills+" bill"+(x.bills===1?"":"s")+(x.bills?' · <span class="'+dcls(x.oldest)+'">'+x.oldest+" days</span>":"")+"</small>"},
           {h:"Bills",v:x=>x.bills,n:1,hp:1},
           {h:"Oldest",v:x=>x.bills?x.oldest:"",n:1,hp:1,html:x=>x.bills?'<span class="ab-days '+dcls(x.oldest)+'">'+x.oldest+"d</span>":""},
-          {h:"Adv / Opening",v:x=>r2(x.opening-x.advance-x.ret),n:1,hp:1,html:x=>{const v=r2(x.opening-x.advance-x.ret);return Math.abs(v)<0.5?"":v<0?'<span class="ab-adv">−'+rs(-v)+"</span>":rs(v)}},
+          {h:"Adv / Opening",v:x=>r2(x.opening-x.advance-x.ret+x.other),n:1,hp:1,html:x=>{const v=r2(x.opening-x.advance-x.ret+x.other);return Math.abs(v)<0.5?"":v<0?'<span class="ab-adv">−'+rs(-v)+"</span>":'<span class="ab-dr">'+rs(v)+"</span>"}},
           {h:"Balance",v:x=>x.net,n:1,sum:1,html:x=>bal(x.net)}],L,x=>{outPk=x.pk;shown=300;draw()},{title:"Outstanding party-wise",empty:"No party "+(outShow==="adv"?"with advance":"to collect from")});
       }else{
         tools('<input id="q" type="search" placeholder="Search party, bill no., PO…" autocomplete="off">'+seg("oMode",[["party","Party-wise"],["bill","Bill-wise"]],outMode)+seg("oShow",[["due","All due"],["30","> 30 days"],["60","> 60 days"],["90","> 90 days"]],/^\d+$/.test(outShow)?outShow:"due"));
@@ -366,7 +381,7 @@
       const net=r2(p.net!=null?p.net:p.due+(p.opening||0)-p.advance-(p.ret||0)),m=membersOf(pk);
       const bills=(p.bills||[]).map(o=>({...o,pk,days:daysOld(o.invoice_date),got:r2((Number(o.driver)||0)+(Number(o.office)||0)),cn:r2((Number(o.credit_notes)||0)+(Number(o.approved_return)||0)-(Number(o.debit_notes)||0))}));
       el("box").innerHTML=(m.length?'<p class="ab-note" style="margin:0 0 6px">Bill names: '+esc(m.join(", "))+"</p>":"")+dupS(pk)+
-        '<div class="ab-sum" style="--n:5"><div><small>Bills due</small><b class="ab-due">'+rs(p.due)+'</b></div><div><small>Opening</small><b>'+rs(p.opening||0)+'</b></div><div><small>Advance (not set to a bill)</small><b class="ab-adv">'+rs(p.advance||0)+'</b></div><div><small>Goods return (no bill)</small><b>'+rs(p.ret||0)+'</b></div><div class="big"><small>Balance</small><b>'+bal(net)+"</b></div></div>"+
+        '<div class="ab-sum" style="--n:'+(Math.abs(p.other||0)>0.5?6:5)+'"><div><small>Bills due</small><b class="ab-due">'+rs(p.due)+'</b></div><div><small>Opening</small><b>'+rs(p.opening||0)+'</b></div><div><small>Advance (not set to a bill)</small><b class="ab-adv">'+rs(p.advance||0)+'</b></div><div><small>Goods return (no bill)</small><b class="ab-adv">'+rs(p.ret||0)+'</b></div>'+(Math.abs(p.other||0)>0.5?'<div><small>'+(p.other<0?"Paid extra on bills":"Not in bill list")+'</small><b class="'+(p.other<0?"ab-adv":"ab-due")+'">'+rs(Math.abs(p.other))+"</b></div>":"")+'<div class="big"><small>Balance (= ledger)</small><b>'+bal(net)+"</b></div></div>"+extraNote(p)+
         table("outPB",[
           {h:"Bill date",v:b=>String(b.invoice_date||"").slice(0,10),html:b=>dmy(b.invoice_date)+'<small class="ab-ph">'+esc(billNo(b))+"</small>"},
           {h:"Bill no.",v:b=>billNo(b),hp:1,html:b=>esc(billNo(b))+(key(b.party)!==pk?"<small>"+esc(b.party)+"</small>":"")},
@@ -413,15 +428,15 @@
         return '<tr tabindex="0" data-r="'+i+'"'+(x.entry_kind==="CANCELLED"?' class="cxr"':"")+'><td class="hp">'+dmy(x.d)+'</td><td class="p"><small class="ab-ph">'+dmy(x.d)+'</small><span class="ab-vt '+t[1]+'">'+esc(t[0])+"</span>"+
           (x.entry_kind==="CANCELLED"?'<span class="cxa">'+esc(t[2])+"</span>":esc(t[2]&&t[0]!=="Kasar"?t[2]:""))+(mo.length?" "+modeChips(mo):"")+
           '<small>'+[BILLK.has(x.entry_kind)||x.entry_kind==="CREDIT_NOTE"||x.entry_kind==="DEBIT_NOTE"||x.entry_kind==="PARTY_RETURN"||x.entry_kind==="SALES_RETURN"?(x.ref_no?"No. "+esc(x.ref_no):""):esc(refOf(x)),x.order_no?"PO "+esc(String(x.order_no).replace(/^PO\s*/i,"")):"",key(x.customer_name)!==ledPk?esc(x.customer_name):"",!fb&&multi()&&x.company_id?btag(x.company_id):"",x.note&&!BILLK.has(x.entry_kind)?esc(x.note):""].filter(Boolean).join(" · ")+"</small></td>"+
-          '<td class="n">'+(x.debit?rs2(x.debit):"")+'</td><td class="n ab-adv">'+(x.credit?rs2(x.credit):"")+'</td><td class="n">'+bal(x.bal)+"</td></tr>"};
+          '<td class="n ab-dr">'+(x.debit?rs2(x.debit):"")+'</td><td class="n ab-adv">'+(x.credit?rs2(x.credit):"")+'</td><td class="n">'+bal(x.bal)+"</td></tr>"};
       const q=qVal();
       cur={k:"led",list:L.rows.map(x=>({x})),onRow:x=>openVoucher(x),ledger:{name,L,p}};
       el("box").innerHTML=(m.length?'<p class="ab-note" style="margin:0 0 6px">Bill names: '+esc(m.join(", "))+"</p>":"")+dupS(ledPk)+split+
-        '<div class="ab-sum"><div><small>Opening '+dmy(p.from)+'</small><b>'+bal(L.open)+'</b></div><div><small>Debit (bills)</small><b>'+rs(L.dr)+'</b></div><div><small>Credit (paid, returns)</small><b class="ab-adv">'+rs(L.cr)+'</b></div><div class="big"><small>Closing '+dmy(p.to)+'</small><b>'+bal(L.close)+"</b></div></div>"+
+        '<div class="ab-sum"><div><small>Opening '+dmy(p.from)+'</small><b>'+bal(L.open)+'</b></div><div><small>Debit (bills)</small><b class="ab-due">'+rs(L.dr)+'</b></div><div><small>Credit (paid, returns)</small><b class="ab-adv">'+rs(L.cr)+'</b></div><div class="big '+(L.close>0.5?"dr":L.close<-0.5?"cr":"")+'"><small>Closing '+dmy(p.to)+'</small>'<b>'+bal(L.close)+"</b></div></div>"+extraNote(info.parties.get(ledPk)&&V(info.parties.get(ledPk)))+
         '<table class="ab-t"><thead><tr><th class="hp" style="width:92px">Date</th><th>Particulars</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th></tr></thead><tbody>'+
         '<tr class="ob"><td class="hp">'+dmy(p.from)+'</td><td><b>Opening balance</b><small class="ab-ph">'+dmy(p.from)+'</small></td><td class="n"></td><td class="n"></td><td class="n">'+bal(L.open)+"</td></tr>"+
         (L.rows.map(vrow).join("")||'<tr class="ob"><td colspan="5" class="ab-empty">No entry in '+pt+(ledFy?"":" · try This FY")+"</td></tr>")+
-        '</tbody><tfoot><tr><td class="hp"></td><td>Closing · '+L.rows.length+" entr"+(L.rows.length===1?"y":"ies")+'</td><td class="n">'+rs2(L.dr)+'</td><td class="n">'+rs2(L.cr)+'</td><td class="n">'+bal(L.close)+"</td></tr></tfoot></table>";
+        '</tbody><tfoot><tr><td class="hp"></td><td>Closing · '+L.rows.length+" entr"+(L.rows.length===1?"y":"ies")+'</td><td class="n ab-dr">'+rs2(L.dr)+'</td><td class="n ab-adv">'+rs2(L.cr)+'</td><td class="n">'+bal(L.close)+"</td></tr></tfoot></table>";
       void q;
     }
 
