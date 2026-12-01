@@ -187,6 +187,39 @@
     .ps-ed{display:flex;gap:6px 14px;flex-wrap:wrap;padding:6px 10px;font-size:13.5px}.ps-ed label{display:flex;gap:5px;align-items:center}
     .ps-pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;background:var(--erp-red);color:#fff}
     @media(max-width:760px){.ps-add input,.ps-add select{flex:1 1 100%!important}.ps-add button{flex:1}.ur-two{grid-template-columns:1fr}.rt-grid input.note{max-width:none;width:100%}.erp-main .rt-upd{height:30px;font-size:13px}.ps-row b{flex:1 1 100%}}
+    body.slab-page .rt-bar,body.slab-page #tabs{display:none!important}
+    .sl-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--erp-line)}
+    .sl-head b{font-size:15px;margin-right:6px}.sl-head small{color:var(--erp-muted);font-size:12.5px}.sl-head .grow{flex:1}
+    .sl-head input[type=date]{height:32px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 8px;font:inherit}
+    .sl-btn{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:7px;border:1px solid var(--erp-red);background:var(--erp-red);color:#fff;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;text-decoration:none;white-space:nowrap}
+    .sl-btn.ghost{background:#fff;color:var(--erp-red)}
+    .erp-main .sl-btn{min-height:0!important}
+    .sl-list{display:flex;flex-direction:column}
+    .sl-row{display:grid;grid-template-columns:28px 92px minmax(0,1fr) 78px 52px auto;gap:10px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--erp-line)}
+    .sl-row.off{opacity:.55}.sl-row.off .sl-acts{opacity:1}
+    .sl-no{color:var(--erp-muted);font-weight:700;font-size:12.5px}
+    .sl-name{font-weight:800;font-size:16px;background:var(--erp-red-soft,#e6f0f0);color:var(--erp-red);border-radius:8px;padding:3px 8px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .sl-mean b{display:block;font-size:14px}.sl-mean small{display:block;color:var(--erp-muted);font-size:12px}
+    .sl-diff{font-weight:800;text-align:right;font-size:14px}.sl-diff.base{color:var(--erp-green)}
+    .sl-on{font-size:11.5px;font-weight:800;border-radius:999px;padding:1px 8px;text-align:center}.sl-on.y{background:#e5f4ec;color:var(--erp-green)}.sl-on.n{background:#f1f3f6;color:var(--erp-muted)}
+    .sl-acts{display:flex;gap:3px;justify-content:flex-end}
+    .sl-form label.chk{flex-direction:row;align-items:center;gap:6px;font-size:13px}.sl-form label.chk input{width:auto;height:auto}
+    .sl-form select{height:34px;border:1.5px solid var(--erp-line);border-radius:7px;font:inherit;padding:0 6px}
+    .sl-rule{border:1px solid var(--erp-line);border-radius:8px;padding:6px 10px}.sl-rule summary{cursor:pointer;font-weight:700;font-size:13px}.sl-rule[open] summary{margin-bottom:6px}
+    .sr-t{table-layout:fixed;width:100%}.sr-t col.c-pk{width:22%}.sr-t col.c-l{width:9%}.sr-t col.c-mn{width:86px}.sr-t col.c-act{width:112px}
+    .sr-t td.mn input{width:100%;max-width:74px}
+    .sr-t tr.sr-gh td{padding:6px 10px!important;background:var(--erp-red-soft,#e6f0f0);font-weight:800;color:var(--erp-red);font-size:14px;text-align:left}.sr-gh small{color:var(--erp-muted);font-weight:600;margin-left:6px;font-size:12px}
+    .sr-t td,.sr-t th{border-left:0!important;border-right:0!important}
+    .sr-rate{display:block;font-weight:700;font-size:15px}.sr-rate.base{color:var(--erp-red)}.sr-rate.own{background:#fff3c4;border-radius:5px;padding:0 4px;display:inline-block}
+    .sr-act{text-align:right}
+    @media(max-width:760px){
+      .sl-row{grid-template-columns:22px 70px minmax(0,1fr) auto;gap:6px}
+      .sl-row .sl-on{display:none}.sl-row .sl-acts{grid-column:2/-1;justify-content:flex-start}
+      .sl-head .sl-btn{flex:1;justify-content:center}.sl-head .grow{display:none}.sl-head>div{flex:1 1 100%}.sl-head input[type=date]{flex:1}
+      .sr-t tr{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+      .sr-t{table-layout:auto}.sr-t tr.sr-gh{display:block!important;border:0;padding:0;margin:8px 0 4px;background:none}.sr-t tr.sr-gh td{display:block;border-radius:8px}
+      .sr-t td.sr-act{grid-column:1/-1}.sr-t td.sr-act .rt-upd{width:100%;margin:0;height:32px}
+    }
     [hidden]{display:none!important}
   </style>
 </head>
@@ -436,9 +469,12 @@
     }
 
     /* ---------- tabs ---------- */
-    const TABS=[["landing","Landing"],["slabrate","Slab Rate"],["mepd","MEPD Scheme"],["links","SKU Link"],["ledger","Rate Ledger"]];
+    const TABS=[["landing","Landing"],["slabrate","Slab List"],["mepd","MEPD Scheme"],["links","SKU Link"],["ledger","Rate Ledger"]];
     function renderTabs(){el("tabs").innerHTML=TABS.map(([id,l])=>'<button type="button" class="erp-pill'+(id===tab?" active":"")+'" data-tab="'+id+'">'+esc(l)+"</button>").join("")}
     function render(){
+      const sp=slabPage();document.body.classList.toggle("slab-page",sp);
+      document.querySelector(".erp-pagehead h1").textContent=sp?"Slab Rate":"Rate & Scheme";
+      if(sp){renderTabs();renderChips();renderSlabPage();showState();return}
       renderTabs();renderChips();
       if(tab==="landing")renderLanding();else if(tab==="slabrate")renderSlabRate();else if(tab==="mepd")renderSchemes();else if(tab==="slab")renderSlab();else if(tab==="links")renderLinks();else renderLedger();
       showState();
@@ -461,15 +497,16 @@
     const packShown=r=>(catF==="ALL"||packCats(r).includes(catF))&&(sizeF==="ALL"||sizeLabel(packSize(r))===sizeF);
     function renderChips(){
       const box=el("chips");
-      if(tab!=="landing"&&tab!=="slabrate"&&tab!=="ledger"){box.innerHTML="";return}
+      if(!slabPage()&&tab!=="landing"&&tab!=="ledger"){box.innerHTML="";return}
       const cc=new Map(),sc=new Map();
       packs.forEach(r=>{packCats(r).forEach(c=>cc.set(c,(cc.get(c)||0)+1));const sz=packSize(r),k=sizeLabel(sz);if(!sc.has(k))sc.set(k,{ml:sz==null?1e9:sz,n:0});sc.get(k).n++});
       const catList=[...cc.keys()].sort((a,b)=>(a==="NO CATEGORY")-(b==="NO CATEGORY")||a.localeCompare(b));
       const sizeList=[...sc.keys()].sort((a,b)=>sc.get(a).ml-sc.get(b).ml);
       if(catF!=="ALL"&&!cc.has(catF))catF="ALL";if(sizeF!=="ALL"&&!sc.has(sizeF))sizeF="ALL";
       const chip=(kind,v,cur,count)=>'<button type="button" class="rt-chip'+(v===cur?" on":"")+'" data-chip="'+kind+'" data-v="'+esc(v)+'">'+esc(v)+(count!=null?"<small>"+count+"</small>":"")+"</button>";
-      box.innerHTML='<div class="rt-chips"><b>CATEGORY</b>'+chip("cat","ALL",catF)+catList.map(c=>chip("cat",c,catF,cc.get(c))).join("")+"</div>"+
-        '<div class="rt-chips"><b>PACK SIZE</b>'+chip("size","ALL",sizeF)+sizeList.map(k=>chip("size",k,sizeF,sc.get(k).n)).join("")+"</div>";
+      const catRow='<div class="rt-chips"><b>CATEGORY</b>'+chip("cat","ALL",catF)+catList.map(c=>chip("cat",c,catF,cc.get(c))).join("")+"</div>",
+        sizeRow='<div class="rt-chips"><b>PACK SIZE</b>'+chip("size","ALL",sizeF)+sizeList.map(k=>chip("size",k,sizeF,sc.get(k).n)).join("")+"</div>";
+      box.innerHTML=slabPage()?sizeRow+catRow:catRow+sizeRow;
     }
     // ↑ ↓ in a rate box: same column, row above / below (Excel style). Enter / Tab still go to the next box.
     document.addEventListener("keydown",e=>{
@@ -520,53 +557,83 @@
       return w.length?w.join(" · "):"Every order with weight";
     }
     const diffTxt=d=>n(d)>0?"+"+fmt(d,n(d)%1?2:0):n(d)<0?"−"+fmt(-n(d),n(d)%1?2:0):"0";
+    /* Slab List tab: only the slabs (name, meaning, ₹ vs Base). Rule boxes are optional, in the Create / Edit popup. */
     function renderSlabRate(){
-      el("tabTitle").textContent="Slab Rate";
-      const on=slabs.filter(x=>x.active),base=on.find(x=>x.is_base)||{code:"s3",name:"BASE",is_base:true};
-      el("tabInfo").textContent=on.length+" slabs ON · type only the "+base.name+" (Base) rate";
-      el("tabNote").textContent="1. Slab List: top to bottom, the first slab whose rule fits the order is used (PO Entry picks it by itself, and Admin / Sales Head get the \"please check\" popup below it). Blank box = any. 2. Type only the Base rate; other slabs = Base ± difference. Type a rate in a slab box to give that pack its own rate (yellow); clear it to go back. Small number = margin over landing. Min rate = Landing + Min margin (Admin): a Sales Head can not approve a PO below it. Blank Min margin = no limit.";
-      const dis=me.edit&&slabsOn?"":" disabled";
-      const sIn=(k,f,v,w)=>'<input data-i="s'+k+'" data-f="sl_'+f+'" value="'+esc(v)+'"'+(w?' class="'+w+'"':' inputmode="decimal"')+' autocomplete="off"'+dis+">";
-      const td=(l,v,cls)=>'<td data-l="'+l+'"'+(cls?' class="'+cls+'"':"")+">"+v+"</td>";
-      // 1. Slab List
-      let h='<div class="erp-card-body rt-sub"><b>1. Slab List</b><small>Set once. Top to bottom: the first rule that fits is used.</small></div>'+
-        '<table class="rt-table rt-grid rt-slabs"><thead><tr><th>#</th><th class="l">SLAB NAME</th><th class="l">PARTY HAS</th><th class="l">TRANSPORT</th><th>KG FROM</th><th>KG BELOW</th><th>PALLETS FROM</th><th>₹ VS BASE<small>per case</small></th><th>BASE</th><th>IN IMAGE</th><th>ON</th><th></th></tr></thead><tbody>';
-      slabs.forEach((x,k)=>{
-        h+='<tr class="'+(x.active?"":"off")+'"><td class="idx">'+(k+1)+'</td><td class="l pk">'+sIn(k,"name",x.name,"name")+
-          '<input data-i="s'+k+'" data-f="sl_note" class="note" value="'+esc(x.note||"")+'" maxlength="200" placeholder="Meaning (ⓘ), e.g. Direct vehicle" autocomplete="off"'+dis+'>'+
-          '<div class="skus">'+esc(slabWhen(x))+"</div>"+(wrongBox(x)?'<div class="rt-warn">⚠ "Party has" = words in the party NAME. For a pallet order use "Pallets from", for KG use "KG from".</div>':"")+"</td>"+
-          td("Party has",sIn(k,"party",x.party,"txt"),"l")+
-          td("Transport",'<select data-i="s'+k+'" data-f="sl_transport"'+dis+'><option value="">Any</option>'+TRANSPORTS.map(t=>'<option'+(t===x.transport?" selected":"")+">"+t+"</option>").join("")+"</select>","l tp")+
-          td("Kg from",sIn(k,"min_kg",x.min_kg))+td("Kg below",sIn(k,"below_kg",x.below_kg))+td("Pallets from",sIn(k,"min_pallets",x.min_pallets))+
-          td("₹ vs Base",x.is_base?'<span class="rt-base">BASE</span>':sIn(k,"diff",x.diff))+
-          td("Base",'<input type="radio" name="slBase" aria-label="Base" data-i="s'+k+'" data-f="sl_base"'+(x.is_base?" checked":"")+dis+">","act")+
-          td("Image",'<input type="checkbox" aria-label="In image" data-i="s'+k+'" data-f="sl_image"'+(x.in_image?" checked":"")+dis+">","act")+
-          td("On",'<input type="checkbox" aria-label="On" data-i="s'+k+'" data-f="sl_on"'+(x.active?" checked":"")+dis+">","act")+
-          '<td class="act mv">'+(me.edit&&slabsOn?'<button type="button" class="rt-mini" data-smove="'+k+'|-1" title="Up"'+(k?"":" disabled")+'>↑</button><button type="button" class="rt-mini" data-smove="'+k+'|1" title="Down"'+(k<slabs.length-1?"":" disabled")+'>↓</button>'+
-            (x.is_base?"":'<button type="button" class="rt-mini del" data-sdel="'+k+'" title="Remove">✕</button>'):"")+"</td></tr>";
-      });
-      h+="</tbody></table>";
-      if(!slabsOn)h+='<div class="erp-card-body" style="color:#b42318;font-size:12.5px">Slab List is not set up yet (lwb_rate_slabs_setup.sql). Today\'s rule is shown; it can be changed once that file is applied.</div>';
-      else if(me.edit)h+='<div class="rt-acts"><button type="button" class="rt-add" id="slabAdd">+ New slab</button></div>';
-      // 2. Rates per pack
-      const cols=on.filter(x=>!x.is_base);
-      h+='<div class="erp-card-body rt-sub"><b>2. Slab Rate</b><small>Type only the '+esc(base.name)+' (Base) rate.</small></div>'+
-        '<div class="rt-bar" style="align-items:flex-end;padding:0 10px 6px"><div><label>Rate list date</label><input type="date" id="imgDate" value="'+esc(imgDate||LWBMepd.day())+'"></div>'+
-        '<button type="button" id="imgCopy">📋 Copy image (WhatsApp)</button><button type="button" id="imgSave" style="background:#fff;color:var(--erp-ink);border-color:var(--erp-line)">⬇ Image download</button></div>'+
-        '<table class="rt-table rt-grid"><thead><tr><th>#</th><th class="l">PACK</th><th>LANDING</th><th>'+esc(base.name)+slabI(base)+"<small>BASE · type here</small></th>"+
-        cols.map(x=>"<th>"+esc(x.name)+slabI(x)+"<small>"+diffTxt(x.diff)+"</small></th>").join("")+'<th class="mn">MIN MARGIN<small>Admin</small></th><th class="mn">MIN RATE</th></tr></thead><tbody>';
-      const mgn=(c,rate)=>{const m=c.mg(rate);return '<small class="mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+"</small>"};
-      packs.forEach((r,i)=>{if(!packShown(r))return;const c=calcLanding(r);
-        h+='<tr class="'+(r.active===false?"off":"")+'"><td class="idx">'+(i+1)+'</td><td class="l pk"><b>'+esc(r.pack_name)+"</b>"+packFlag(r)+(me.edit&&r.id?'<button type="button" class="rt-upd" data-upd="'+i+'">Update rate</button>':"")+"</td>"+td("Landing",fmt(c.J,2),"strong")+
-          td(esc(base.name)+" (Base)",cellInput(i,"slab3_rate",r.slab3_rate)+mgn(c,n(r.slab3_rate)),"bs")+
-          cols.map(x=>{const own=(r.own||{})[x.code]!=null,rate=slabRate(r,x),calc=r2(n(r.slab3_rate)+n(x.diff));
-            return td(esc(x.name),cellInput(i,"own:"+x.code,own?rate:"").replace("<input",'<input placeholder="'+esc(fmt(calc))+'"'+(own?' class="own" title="Own rate of this pack (Base '+esc(diffTxt(x.diff))+' = '+esc(fmt(calc))+')"':""))+mgn(c,rate))}).join("")+
-          td("Min margin",me.realRole==="admin"?cellInput(i,"min_margin",r.min_margin):esc(r.min_margin===""?"—":r.min_margin),"mn")+td("Min rate",r.min_margin===""||r.min_margin==null?'<span style="color:#889;font-weight:400">No limit</span>':fmt(r2(c.J+n(r.min_margin)),2),"mn strong")+"</tr>";
-      });
-      if(!packs.length)h+='<tr><td colspan="13" class="l">Create packs in the Landing tab first.</td></tr>';
-      h+="</tbody></table>";
-      if(me.edit)h+='<div class="rt-acts"><button type="button" class="rt-add" id="saveBelow" style="border-style:solid;background:var(--erp-red);color:#fff;border-color:var(--erp-red)"'+(isDirty()?"":" disabled")+'>Save</button></div>';
+      el("tabTitle").textContent="Slab List";
+      const on=slabs.filter(x=>x.active),base=on.find(x=>x.is_base)||{name:"BASE"};
+      el("tabInfo").textContent=on.length+" slabs ON · Base = "+base.name;
+      el("tabNote").textContent="Top to bottom: PO Entry uses the first ON slab whose rule fits the order (a party with a Fixed slab gets that slab). Rates of every pack are on the Slab Rate page.";
+      const ed=me.edit&&slabsOn;
+      let h='<div class="sl-head"><div><b>Slabs</b><small>Create the slabs once. Rates are typed on the Slab Rate page.</small></div><span class="grow"></span>'+
+        (ed?'<button type="button" class="sl-btn" id="slabAdd">+ Create slab</button>':"")+'<a class="sl-btn ghost" href="rates.html#slab-rate">Slab Rate page →</a></div>';
+      h+='<div class="sl-list">'+slabs.map((x,k)=>'<div class="sl-row'+(x.active?"":" off")+'"><span class="sl-no">'+(k+1)+'</span><span class="sl-name">'+esc(x.name)+'</span>'+
+        '<span class="sl-mean"><b>'+esc(x.note||"—")+'</b><small>'+esc(slabWhen(x))+'</small>'+(wrongBox(x)?'<small class="rt-warn">⚠ "Party name has" looks wrong. Open Edit and use Pallets from / KG from.</small>':"")+'</span>'+
+        '<span class="sl-diff '+(x.is_base?"base":"")+'">'+(x.is_base?"BASE":diffTxt(x.diff)+" ₹")+'</span>'+
+        '<span class="sl-on '+(x.active?"y":"n")+'">'+(x.active?"ON":"OFF")+'</span>'+
+        (ed?'<span class="sl-acts"><button type="button" class="rt-mini" data-sedit="'+k+'" title="Edit">✏</button><button type="button" class="rt-mini" data-smove="'+k+'|-1" title="Up"'+(k?"":" disabled")+'>↑</button><button type="button" class="rt-mini" data-smove="'+k+'|1" title="Down"'+(k<slabs.length-1?"":" disabled")+'>↓</button>'+
+          (x.is_base?"":'<button type="button" class="rt-mini del" data-sdel="'+k+'" title="Remove">✕</button>')+'</span>':"")+'</div>').join("")+'</div>';
+      if(!slabsOn)h+='<div class="erp-card-body" style="color:#b42318;font-size:12.5px">Slab List is not set up yet (lwb_rate_slabs_setup.sql).</div>';
+      else if(ed&&isDirty())h+='<div class="rt-acts" style="padding:0 10px 8px"><button type="button" class="rt-add" id="saveBelow" style="border-style:solid;background:var(--erp-red);color:#fff;border-color:var(--erp-red)">Save slabs</button></div>';
       h+=partySlabHtml();
+      el("box").innerHTML=h;
+    }
+    // Create / Edit one slab: name, meaning, ₹ vs Base; transport / KG / pallets are optional.
+    function openSlabEdit(k){
+      const isNew=k==null,x=isNew?{code:"",name:"",note:"",party:"",transport:"",min_kg:"",below_kg:"",min_pallets:"",diff:0,is_base:false,in_image:true,active:true}:{...slabs[k]};
+      const inp=(id,lbl,v,attr)=>'<label>'+lbl+'<input id="'+id+'" value="'+esc(v)+'" autocomplete="off"'+(attr||' inputmode="decimal"')+'></label>';
+      const body='<div class="rt-fixgrid sl-form">'+inp("seName","Slab name *",x.name,' maxlength="40" placeholder="e.g. A+"')+inp("seDiff","₹ vs Base (per case)",x.is_base?0:x.diff,x.is_base?' disabled':' inputmode="decimal" placeholder="e.g. 10"')+
+        '<label class="full">Meaning (shown with ⓘ)<input id="seNote" value="'+esc(x.note||"")+'" maxlength="200" placeholder="e.g. Direct vehicle / Pallet order" autocomplete="off"></label>'+
+        '<label class="chk"><input type="checkbox" id="seOn"'+(x.active?" checked":"")+'> ON</label><label class="chk"><input type="checkbox" id="seBase"'+(x.is_base?" checked":"")+'> Base slab</label><label class="chk"><input type="checkbox" id="seImg"'+(x.in_image?" checked":"")+'> In WhatsApp image</label></div>'+
+        '<details class="sl-rule"'+(x.transport||x.min_kg!==""||x.below_kg!==""||x.min_pallets!==""||x.party?" open":"")+'><summary>Auto rule (optional): when PO Entry picks this slab</summary><div class="rt-fixgrid sl-form">'+
+        '<label class="wide">Transport<select id="seTp"><option value="">Any</option>'+TRANSPORTS.map(t=>'<option'+(t===x.transport?" selected":"")+">"+t+"</option>").join("")+'</select></label>'+
+        inp("sePal","Pallets from",x.min_pallets)+inp("seKg","KG from",x.min_kg)+inp("seBelow","KG below",x.below_kg)+inp("seParty","Party name has",x.party,' placeholder="e.g. JAGDISH"')+'</div>'+
+        '<div class="rt-fixnote">Blank = any. A party with a Fixed slab always gets that slab.</div></details>';
+      const w=fixPop(isNew?"Create slab":"Edit slab · "+esc(x.name),body,'<button type="button" class="rt-add rt-fixsave" id="seSave">'+(isNew?"Create &amp; save":"Save")+'</button>');
+      w.querySelector("#seName").focus();
+      w.querySelector("#seBase").onchange=e=>{const d=w.querySelector("#seDiff");d.disabled=e.target.checked;if(e.target.checked)d.value=0};
+      w.querySelector("#seSave").onclick=async()=>{
+        const v=id=>w.querySelector(id).value.trim(),nb=id=>{const t=v(id);return t===""?"":(isNaN(+t)?null:+t)};
+        const name=v("#seName").toUpperCase();if(!name){await ERPShell.alert("Enter the slab name.");return}
+        if(slabs.some((y,j)=>j!==k&&y.name.trim()===name)){await ERPShell.alert("Slab "+name+" is already in the list.");return}
+        const nums={min_pallets:nb("#sePal"),min_kg:nb("#seKg"),below_kg:nb("#seBelow")},diff=nb("#seDiff");
+        if(Object.values(nums).includes(null)||diff===null){await ERPShell.alert("KG, pallets and ₹ must be numbers.");return}
+        const y={...x,name,note:v("#seNote"),diff:diff===""?0:diff,transport:w.querySelector("#seTp").value,party:v("#seParty").toUpperCase(),...nums,
+          active:w.querySelector("#seOn").checked,in_image:w.querySelector("#seImg").checked,is_base:w.querySelector("#seBase").checked};
+        if(y.is_base){y.diff=0;y.active=true;slabs.forEach(z=>{z.is_base=false})}
+        else if(x.is_base){await ERPShell.alert("One slab must stay Base. Tick Base on another slab first.");return}
+        if(isNew){const used=snapKeys().concat(slabs.map(z=>z.code)).filter(c=>/^s\d+$/.test(c)).map(codeNo);y.code="s"+(Math.max(0,...used)+1);slabs.push(y)}
+        else slabs[k]=y;
+        w.remove();render();await save();
+      };
+    }
+
+    /* Slab Rate page (rates.html#slab-rate): packs by pack size, every slab rate with its margin, Update rate per pack. */
+    const slabPage=()=>location.hash==="#slab-rate";
+    function renderSlabPage(){
+      const on=slabs.filter(x=>x.active),base=on.find(x=>x.is_base)||{name:"BASE"};
+      el("tabTitle").textContent="Slab Rate";
+      el("tabInfo").textContent=on.length+" slabs · type only "+base.name+" (Base) in Update rate";
+      el("tabNote").textContent="Rate = "+base.name+" (Base) ± the slab difference, or the pack's own rate. Small number = margin over landing (green fine, orange below ₹5, red loss). Update rate saves a Rate Ledger entry with its date; Admin and Sales Head get a bell.";
+      const mg=(c,rate)=>{const m=c.mg(rate);return '<small class="mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+"</small>"};
+      const groups=new Map();
+      packs.forEach((r,i)=>{if(r.active===false||!packShown(r))return;const k=sizeLabel(packSize(r));if(!groups.has(k))groups.set(k,{ml:packSize(r)??1e9,list:[]});groups.get(k).list.push([r,i])});
+      let h='<div class="sl-head"><div><b>Rate list</b><small>Pack size wise</small></div><span class="grow"></span><input type="date" id="imgDate" value="'+esc(imgDate||LWBMepd.day())+'" aria-label="Rate list date">'+
+        '<button type="button" class="sl-btn" id="imgCopy">📋 Copy image</button><button type="button" class="sl-btn ghost" id="imgSave">⬇ Download</button></div>';
+      const admin=me.realRole==="admin";
+      const ncol=2+on.length+(admin?1:0)+1;
+      h+='<table class="rt-table rt-grid sr-t" data-cf-off><colgroup><col class="c-pk"><col class="c-l">'+on.map(()=>'<col class="c-s">').join("")+(admin?'<col class="c-mn">':"")+'<col class="c-act"></colgroup><thead><tr><th class="l">PACK</th><th>LANDING</th>'+
+        on.map(x=>"<th>"+esc(x.name)+slabI(x)+"<small>"+(x.is_base?"BASE":diffTxt(x.diff))+"</small></th>").join("")+(admin?'<th class="mn">MIN MARGIN<small>Admin</small></th>':"")+'<th></th></tr></thead><tbody>';
+      [...groups.entries()].sort((a,b)=>a[1].ml-b[1].ml).forEach(([k,g])=>{
+        h+='<tr class="sr-gh"><td colspan="'+ncol+'">'+esc(k)+'<small>'+g.list.length+' pack'+(g.list.length>1?"s":"")+'</small></td></tr>';
+        g.list.forEach(([r,i])=>{const c=calcLanding(r);
+          h+='<tr><td class="l pk"><b>'+esc(r.pack_name)+"</b>"+packFlag(r)+'</td><td data-l="Landing" class="strong">'+fmt(c.J,2)+"</td>"+
+            on.map(x=>{const rate=slabRate(r,x),own=!x.is_base&&(r.own||{})[x.code]!=null;return '<td data-l="'+esc(x.name)+'"><span class="sr-rate'+(x.is_base?" base":"")+(own?" own":"")+'"'+(own?' title="Own rate of this pack"':"")+">"+fmt(rate,rate%1?2:0)+"</span>"+mg(c,rate)+"</td>"}).join("")+
+            (admin?'<td data-l="Min margin" class="mn">'+cellInput(i,"min_margin",r.min_margin)+"</td>":"")+
+            '<td class="act sr-act">'+(me.edit&&r.id?'<button type="button" class="rt-upd" data-upd="'+i+'">Update rate</button>':"")+"</td></tr>"});
+      });
+      h+="</tbody></table>";
+      if(!groups.size)h+='<div class="erp-empty">No pack. Create packs in Rate &amp; Scheme > Landing.</div>';
+      if(admin&&isDirty())h+='<div class="rt-acts" style="padding:0 10px 8px"><button type="button" class="rt-add" id="saveBelow" style="border-style:solid;background:var(--erp-red);color:#fff;border-color:var(--erp-red)">Save min margin</button></div>';
       el("box").innerHTML=h;
     }
     /* ---------- Slab meaning (ⓘ), pack history, Flipkart-style "Update rate" (lwb_party_slab_setup.sql) ---------- */
@@ -675,7 +742,7 @@
       if(!pslab.on)return "";
       const on=slabs.filter(x=>x.active),nm=c=>{const x=slabs.find(y=>y.code===c);return x?x.name:c};
       const sel=(id,cur)=>'<select data-ps="'+esc(id)+'"><option value="">Auto</option>'+on.map(x=>'<option value="'+x.code+'"'+(x.code===cur?" selected":"")+">"+esc(x.name)+(x.note?" · "+esc(x.note):"")+"</option>").join("")+(cur&&!on.some(x=>x.code===cur)?'<option value="'+esc(cur)+'" selected>'+esc(nm(cur))+" (OFF)</option>":"")+"</select>";
-      let h='<div class="ps-box"><div class="erp-card-body rt-sub"><b>3. Party slab</b><small>Auto = slab from the order (Slab List rules above). Fixed = this party always gets that slab'+(pslab.can_edit?"":" (only Admin or a person Admin allowed can change it)")+'.</small></div>';
+      let h='<div class="ps-box"><div class="erp-card-body rt-sub"><b>Party slab</b><small>Auto = slab from the order (Slab List rules above). Fixed = this party always gets that slab'+(pslab.can_edit?"":" (only Admin or a person Admin allowed can change it)")+'.</small></div>';
       h+=(pslab.parties||[]).map(p=>'<div class="ps-row"><b>'+esc(p.name)+'</b>'+(pslab.can_edit?sel(p.id,p.code):'<span class="ps-pill">'+esc(nm(p.code))+'</span>')+'<small>'+esc([p.by,p.at?dtTxt(p.at):""].filter(Boolean).join(" · "))+'</small></div>').join("")||'<div class="ps-row"><small>No party has a fixed slab. Every party is Auto.</small></div>';
       if(pslab.can_edit)h+='<div class="ps-add"><input id="psName" list="psList" placeholder="Party name" autocomplete="off"><datalist id="psList">'+partyList.map(p=>'<option value="'+esc(p.customer_name)+'">').join("")+'</datalist>'+
         '<select id="psCode">'+on.map(x=>'<option value="'+x.code+'">'+esc(x.name)+(x.note?" · "+esc(x.note):"")+"</option>").join("")+'</select><button type="button" id="psAdd">Fix slab</button></div>';
@@ -910,10 +977,8 @@
       const sd=e.target.closest("[data-sdel]");if(sd){(async()=>{const x=slabs[+sd.dataset.sdel];if(!x||x.is_base)return;
         if(!await ERPShell.confirm("Remove slab "+x.name+"?\n\nOld Rate Ledger entries keep its rates. It is removed when you Save.",{ok:"Remove",cancel:"Keep"}))return;
         slabs.splice(+sd.dataset.sdel,1);render()})();return}
-      if(e.target.id==="slabAdd"){const used=snapKeys().concat(slabs.map(x=>x.code)).filter(k=>/^s\d+$/.test(k)).map(codeNo);
-        slabs.push({code:"s"+(Math.max(0,...used)+1),name:"NEW SLAB",party:"",transport:"",min_kg:"",below_kg:"",min_pallets:"",diff:0,is_base:false,in_image:false,active:false});render();
-        const ins=document.querySelectorAll('input[data-f="sl_name"]');if(ins.length){ins[ins.length-1].focus();ins[ins.length-1].select()}
-        ERPShell.toast("New slab added OFF. Set its rule and ₹, move it up with ↑, then tick ON.","info");return}
+      if(e.target.id==="slabAdd"){openSlabEdit(null);return}
+      const se=e.target.closest("[data-sedit]");if(se){openSlabEdit(+se.dataset.sedit);return}
       if(e.target.id==="saveBelow"){el("save").click();return}
       if(e.target.id==="imgCopy"||e.target.id==="imgSave"){const copy=e.target.id==="imgCopy";
         (async()=>{try{const cv=slabImage();if(isDirty())ERPShell.toast("Note: changes are not saved yet; the image shows the new rates.","info");
@@ -1099,9 +1164,10 @@
     (async()=>{
       const u=await start(["admin","manager"]);if(!u)return;
       me={...u,edit:true};
-      ERPShell.mount({role:u.realRole||u.role,name:u.name,onLogout:logout,group:"Settings",title:"Rate & Scheme"});
+      ERPShell.mount({role:u.realRole||u.role,name:u.name,onLogout:logout,group:"Settings",title:location.hash==="#slab-rate"?"Slab Rate":"Rate & Scheme"});
       el("loading").hidden=true;el("page").hidden=false;
       el("save").onclick=save;
+      window.addEventListener("hashchange",()=>{tab=tab==="slabrate"&&slabPage()?"landing":tab;render();ERPShell.mount({role:u.realRole||u.role,name:u.name,onLogout:logout,group:"Settings",title:slabPage()?"Slab Rate":"Rate & Scheme"})});
       try{await load()}catch(e){}
     })();
   </script>
