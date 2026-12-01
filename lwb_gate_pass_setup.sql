@@ -358,7 +358,8 @@ AS $fn$
 DECLARE
   v_role text := public.lwb_gate_role(auth.uid());
   v_day date := public.lwb_gate_today();
-  v_from timestamptz := (v_day - 15)::timestamp AT TIME ZONE 'Asia/Kolkata';
+  -- Gate Pass went live on 1 Dec 2026: older loaded POs, returns and purchase vehicles are not gate work
+  v_from timestamptz := greatest((v_day - 15)::timestamp AT TIME ZONE 'Asia/Kolkata', timestamptz '2026-12-01 00:00+05:30');
   v_day0 timestamptz := v_day::timestamp AT TIME ZONE 'Asia/Kolkata';
   v_holder jsonb; v_pending jsonb; v_gms jsonb; v_out jsonb; v_done jsonb; v_ret jsonb; v_pur jsonb; v_log jsonb;
 BEGIN
@@ -374,7 +375,7 @@ BEGIN
   SELECT coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', coalesce(nullif(btrim(p.full_name),''),'User')) ORDER BY p.full_name), '[]')
   INTO v_gms FROM public.user_profiles p WHERE p.active = true AND lower(btrim(p.role)) = 'warehouse';
 
-  -- loaded POs not out yet (last 15 days), with or without the Tally bill
+  -- loaded POs not out yet (last 15 days, from go-live), with or without the Tally bill
   WITH o AS (
     SELECT o.id, o.order_no, o.customer_name, lower(btrim(o.status::text)) AS st, to_jsonb(o) AS oj
     FROM public.orders o
