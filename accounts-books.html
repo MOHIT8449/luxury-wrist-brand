@@ -186,7 +186,7 @@
     const SECS=[["out","Outstanding","Outst.","O"],["led","Ledger","Ledger","L"],["rec","Receipts","Receipts","R"],["sum","Party payments","Party pay","P"],["day","Day book","Day book","D"]];
     // Voucher type of every ledger row (Tally names): [name, colour class, short word for the row]
     const VT={OPENING:["Opening","op"],ERP_BILL:["Sales","dr","ERP bill"],TALLY_BILL:["Sales","dr","Tally bill"],OLD_INVOICE:["Sales","dr","Old invoice"],DEBIT_NOTE:["Debit Note","dr"],
-      PAYMENT:["Receipt","cr","Payment collection"],OFFICE_PAYMENT:["Receipt","cr","Payment collection"],DRIVER_PAYMENT:["Receipt","cr","Driver money"],PARTY_PAYMENT:["Receipt","cr","Party payment"],
+      PAYMENT:["Receipt","cr","Payment collection"],OFFICE_PAYMENT:["Receipt","cr","Payment collection"],DRIVER_PAYMENT:["Receipt","cr","Driver money"],PARTY_PAYMENT:["Receipt","cr","Party payment"],PARTY_REFUND:["Payment","dr","Refund to party"],
       DRIVER_RETURN:["Return","rt","Driver return"],SALES_RETURN:["Return","rt","Sales return"],PARTY_RETURN:["Return","rt","Goods return"],CREDIT_NOTE:["Credit Note","rt"]};
     const isKasar=x=>/^KASAR\b/i.test(String(x.ref_no||""))||/\bkasar\b/i.test(String(x.note||""));
     const vt=x=>x.entry_kind==="CANCELLED"?["Cancelled","cx",x.cx_label]:isKasar(x)?["Kasar","ks","Kasar"]:VT[x.entry_kind]||[x.entry_kind,"op"];
@@ -810,6 +810,7 @@
           return k==="ERP_BILL"?po(x.order_no)||ref:ref||po(x.order_no)}
         if(isKasar(x))return "Kasar";
         if(PAYK.has(k))return "Payment";
+        if(k==="PARTY_REFUND")return "Refund";
         if(k==="CREDIT_NOTE")return "Credit note"+(ref?" "+ref:"");
         if(k==="DEBIT_NOTE")return "Debit note"+(ref?" "+ref:"");
         if(k==="OPENING")return "Opening";

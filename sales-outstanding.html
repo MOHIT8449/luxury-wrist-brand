@@ -397,8 +397,8 @@
       const rows=all.filter(r=>!brand||(r.company_id||"")===brand).sort((a,b)=>String(a.entry_date).localeCompare(String(b.entry_date))||String(a.created_at||"").localeCompare(String(b.created_at||"")));
       let bal=0;const L=rows.map(r=>{bal+=Number(r.debit||0)-Number(r.credit||0);return {...r,bal}});
       const dr=rows.reduce((a,r)=>a+Number(r.debit||0),0),cr=rows.reduce((a,r)=>a+Number(r.credit||0),0);
-      const kind=r=>{const m=String(r.ref_no||"").split(" ")[0];return MODE[m]&&/PAYMENT/.test(r.entry_kind)?modeChip(m)+" ":""};
-      const label=r=>/_NOTE$/.test(r.entry_kind)&&/^KASAR/i.test(String(r.ref_no||""))?"✂ Kasar":({TALLY_BILL:"Bill",ERP_BILL:"Bill",OLD_INVOICE:"Bill",OPENING:"Opening balance",PARTY_PAYMENT:"Payment",OFFICE_PAYMENT:"Payment",DRIVER_PAYMENT:"Payment (driver)",PAYMENT:"Payment",CREDIT_NOTE:"Credit note",DEBIT_NOTE:"Debit note",DRIVER_RETURN:"Return",SALES_RETURN:"Return"}[r.entry_kind]||r.entry_kind);
+      const kind=r=>{const m=String(r.ref_no||"").split(" ")[0];return MODE[m]&&/PAYMENT|REFUND/.test(r.entry_kind)?modeChip(m)+" ":""};
+      const label=r=>/_NOTE$/.test(r.entry_kind)&&/^KASAR/i.test(String(r.ref_no||""))?"✂ Kasar":({TALLY_BILL:"Bill",ERP_BILL:"Bill",OLD_INVOICE:"Bill",OPENING:"Opening balance",PARTY_PAYMENT:"Payment",PARTY_REFUND:"Refund to party",OFFICE_PAYMENT:"Payment",DRIVER_PAYMENT:"Payment (driver)",PAYMENT:"Payment",CREDIT_NOTE:"Credit note",DEBIT_NOTE:"Debit note",DRIVER_RETURN:"Return",SALES_RETURN:"Return"}[r.entry_kind]||r.entry_kind);
       const per=[];
       if(!brand&&multi()){
         const ids=[...new Set(all.map(r=>r.company_id||""))].sort((a,b)=>(coOf(a)?0:1)-(coOf(b)?0:1));
