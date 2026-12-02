@@ -238,6 +238,9 @@
   // styles (one place, so sku-master.html stays as it is)
   const css=document.createElement("style");css.textContent=`
 .sp-btn{font-weight:700}
+.spstrip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;border:1px solid #d7e3e2;background:#f4f9f8;border-radius:8px;padding:8px 10px;margin:6px 0 10px}
+.spst-l{min-width:0;font-size:13px}.spst-v{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:3px;font-size:13px;color:#5b6b6f}.spst-v b{color:#002f37}.spst-v b.k{color:#00434d;font-size:14px}
+.spst-b{white-space:nowrap}
 .spx{position:fixed;inset:0;z-index:4600;background:rgba(11,19,32,.45);display:flex;justify-content:flex-end}
 .spd{width:min(1040px,100%);height:100%;overflow:auto;background:#fff;box-shadow:-8px 0 30px rgba(0,0,0,.2);display:flex;flex-direction:column}
 .sph{position:sticky;top:0;z-index:2;background:#fff;display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #e3e6e2}
@@ -291,5 +294,18 @@
  .sppt td.pd{grid-column:1/3}.sppt td.pd::before{display:none}.sppt td.by{text-align:right}.sppt td.by::before{text-align:right}
 }`;document.head.appendChild(css);
 
-  window.LWBSkuPrice={init,button,open,get on(){return on}};
+
+  /* ---------- strip inside the Edit SKU form ---------- */
+  function strip(box,item){
+    if(!box)return;box.innerHTML="";box.hidden=true;if(!on||!item)return;const pack=packOf(item);
+    if(!pack){box.hidden=false;box.innerHTML='<div class="spstrip"><span class="muted">Price, OMS, MEPD: this SKU is not in a price group yet. Add it on Rate &amp; Scheme first.</span></div>';return}
+    const v=nowVals(pack),L=landing(v,pack),pc=x=>x==null||x===""?"—":r2(n(x))+"%";
+    const oms=v.oms==null||v.oms===""?"—":(v.mode==="bottles"?r2(n(v.oms))+" btl":money(v.oms,0));
+    box.hidden=false;
+    box.innerHTML='<div class="spstrip"><div class="spst-l"><b>Price &amp; scheme</b> <span class="muted">· '+esc(pack.pack_name||"")+'</span><div class="spst-v">'
+      +'<span>Landing <b class="k">'+money(L.J,2)+'</b></span><span>GR <b>'+money(v.gr,0)+'</b></span><span>OMS <b>'+oms+'</b></span><span>MEPD <b>'+pc(v.mepd)+'</b></span><span>QPS <b>'+(n(v.qps)?money(v.qps,0):"—")+'</b></span><span>ROI <b>'+(v.roi==null||v.roi===""?"main":money(v.roi,0))+'</b></span><span>MRP <b>'+(v.mrp==null||v.mrp===""?"—":money(v.mrp,0))+'</b></span></div></div>'
+      +'<button type="button" class="spst-b">Edit price &amp; history</button></div>';
+    box.querySelector(".spst-b").addEventListener("click",()=>{try{window.MP&&MP.close()}catch(e){}open(item)});
+  }
+  window.LWBSkuPrice={init,button,open,strip,get on(){return on}};
 })();
