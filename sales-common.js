@@ -66,7 +66,7 @@
   }
   // Same formula as Rate & Scheme LANDING (excl. ROI) and PO Entry.
   function landing(pack,settings,scheme){
-    const n=num,C=n(pack.case_config),D=n(pack.gr),F=n(pack.free_bottle),H=n(pack.qps),I=n(settings.roi_main);
+    const n=num,C=n(pack.case_config),D=n(pack.gr),F=n(pack.free_bottle),H=n(pack.qps),I=n(pack.roi!=null?pack.roi:settings.roi_main);
     const blank=v=>v===""||v==null;
     const E=D*(scheme?n(scheme.mepd_pct):blank(pack.mepd_pct)?n(settings.mepd_pct):n(pack.mepd_pct))/100;
     const base=D-E-H-I-(C?D/C:0)*F,P=n(pack.slab3_rate);

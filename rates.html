@@ -283,7 +283,7 @@
 
     /* Same formulas as the CC PO Maker LANDING sheet */
     function calcLanding(r,roi){
-      const C=n(r.case_config),D=n(r.gr),F=n(r.free_bottle),H=n(r.qps),I=n(roi!=null?roi:settings.roi_main);
+      const C=n(r.case_config),D=n(r.gr),F=n(r.free_bottle),H=n(r.qps),I=n(roi!=null?roi:(r.roi!=null&&r.roi!==""?r.roi:settings.roi_main));
       const sc=packScheme(r);
       const E=D*(sc?n(sc.mepd_pct):blank(r.mepd_pct)?n(settings.mepd_pct):n(r.mepd_pct))/100;
       const base=D-E-H-I-(C?D/C:0)*F;
@@ -307,7 +307,7 @@
     }
     function snapRows(){
       return packs.filter(p=>p.active!==false).map(r=>{const c=calcLanding(r);
-        return {name:r.pack_name,gr:n(r.gr),mepd:r2(c.E),fb:n(r.free_bottle),oms:r2(c.G),qps:n(r.qps),roi:n(settings.roi_main),land:r2(c.J),...Object.fromEntries(slabs.filter(x=>x.active).map(x=>[x.code,slabRate(r,x)]))}});
+        return {name:r.pack_name,gr:n(r.gr),mepd:r2(c.E),fb:n(r.free_bottle),oms:r2(c.G),qps:n(r.qps),roi:n(r.roi!=null&&r.roi!==""?r.roi:settings.roi_main),land:r2(c.J),...Object.fromEntries(slabs.filter(x=>x.active).map(x=>[x.code,slabRate(r,x)]))}});
     }
     const codeNo=c=>+String(c).slice(1);
     // Slab rate of a pack: Base = the typed Base rate (slab3_rate); others = the rate typed for this pack, or null = not set yet

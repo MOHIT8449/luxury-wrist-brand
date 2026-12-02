@@ -27,7 +27,7 @@ BEGIN
     SELECT s.sku_key AS k, jsonb_build_object(
       'pack', p.pack_name, 'category', c.category,
       'case_config', p.case_config, 'gr', p.gr, 'free_bottle', p.free_bottle, 'oms', p.oms, 'qps', p.qps,
-      'slab3_rate', p.slab3_rate, 'roi', coalesce(v_set.roi_main, 0),
+      'slab3_rate', p.slab3_rate, 'roi', coalesce(p.roi, v_set.roi_main, 0),  -- pack ROI (SKU Master, 2 Dec 2026), else main ROI
       'mepd_pct', coalesce(m.mepd_pct, p.mepd_pct, v_set.mepd_pct, 0),
       'mepd_from', CASE WHEN m.mepd_pct IS NOT NULL THEN 'scheme' WHEN p.mepd_pct IS NOT NULL THEN 'pack' ELSE 'default' END,
       'scheme_to', m.valid_to, 'scheme_note', m.note) AS v
