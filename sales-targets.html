@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <title>Sales Targets | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261130t">
+  <link rel="stylesheet" href="sales.css">
+  <script src="erp-shell.js?v=20261127p"></script>
+  <script src="sales-common.js"></script>
+  <style>
+    /* Sales Targets (Mohit, 2 Dec 2026): premium, compact, no side scroll on phone. */
+    .tg{--t1:#002f37;--t2:#00434d;--t3:#0b5560;--gd:#c9b26a;--gd2:#e4d49b;--gdd:#7a6420;--gs:#f7f1de;--ok:#13824a;--oks:#e7f5ec;--bad:#c62828;--bads:#fdecec;--mid:#b26b00;--mids:#fff4e0;--bl:#1d5fbf;--bls:#e8f0fc;--mu:var(--erp-muted,#5d6f73);--ln:var(--erp-line,#e3e6e2)}
+    .tg *{box-sizing:border-box}
+    .tg-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+    .tg-bar .grow{flex:1}
+    .tg-seg{display:inline-flex;background:#fff;border:1px solid var(--ln);border-radius:8px;overflow:hidden;flex:none;max-width:100%}
+    .tg-seg button{border:0;background:none;padding:6px 9px;font-family:inherit;font-weight:600;font-size:12px;line-height:1.2;color:var(--mu);cursor:pointer;white-space:nowrap}
+    .tg-seg button.on{background:var(--t1);color:#fff}
+    .tg-in{height:30px;border:1px solid var(--ln);border-radius:7px;padding:0 8px;font-family:inherit;font-weight:600;font-size:12px;background:#fff;color:inherit;min-width:0}
+    .tg-btn{height:30px;padding:0 11px;border-radius:7px;border:1px solid var(--ln);background:#fff;font-family:inherit;font-weight:600;font-size:12px;color:var(--t1);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;text-decoration:none}
+    .tg-btn.pri{background:var(--t1);border-color:var(--t1);color:#fff}.tg-btn.gold{background:var(--gd);border-color:var(--gd);color:var(--t1)}.tg-btn.wa{background:#1fa855;border-color:#1fa855;color:#fff}
+    .tg-btn.sm{height:26px;padding:0 8px;font-size:11.5px}.tg-btn:disabled{opacity:.55;cursor:default}
+    .tg-g{display:grid;gap:8px;margin-bottom:8px}
+    .tg-c{background:#fff;border:1px solid var(--ln);border-radius:11px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,47,55,.06);min-width:0}
+    .tg-c h3{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tg-c h3 .r{margin-left:auto;font-weight:500;font-size:11.5px;color:var(--mu)}
+    .tg-pill{font-size:10.5px;padding:1px 7px;border-radius:9px;font-weight:700;white-space:nowrap;display:inline-block}
+    .tg-pill.ok{background:var(--oks);color:var(--ok)}.tg-pill.bad{background:var(--bads);color:var(--bad)}.tg-pill.mid{background:var(--mids);color:var(--mid)}.tg-pill.gd{background:var(--gs);color:var(--gdd)}.tg-pill.bl{background:var(--bls);color:var(--bl)}.tg-pill.n{background:#eef0ec;color:var(--mu)}
+    .tg .ok{color:var(--ok)}.tg .bad{color:var(--bad)}.tg .mid{color:var(--mid)}
+    b.ok,b.bad,b.mid{font-weight:700}
+    .tg-bar2{height:7px;background:#eef0ec;border-radius:4px;overflow:hidden;position:relative}.tg-bar2 i{display:block;height:100%;border-radius:4px;background:var(--ok)}
+    .tg-bar2 i.mid{background:var(--mid)}.tg-bar2 i.bad{background:var(--bad)}.tg-bar2 i.t{background:var(--t2)}
+    .tg-bar2 .pace{position:absolute;top:0;bottom:0;width:2px;background:#10262b}
+    .tg-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;background:#c8102e}.tg-dot.raj{background:#8a5a12}
+    .tg table{width:100%;border-collapse:collapse;font-size:12px}
+    .tg th{font-size:10.5px;text-transform:uppercase;color:var(--mu);text-align:left;padding:5px 6px;border-bottom:1px solid var(--ln);background:#fafaf7;white-space:nowrap;letter-spacing:.02em}
+    .tg td{padding:5px 6px;border-bottom:1px solid #f0f1ee;white-space:nowrap}.tg td.n,.tg th.n{text-align:right}
+    .tg tr.tot td{font-weight:700;background:var(--gs)}.tg tr.grp td{background:#f3f7f7;font-weight:700}
+    .tg-hero{background:linear-gradient(135deg,#002f37 0%,#00434d 60%,#0b5560 100%);color:#fff;border-radius:14px;padding:12px 14px;position:relative;overflow:hidden;box-shadow:0 4px 14px rgba(0,47,55,.18);min-width:0}
+    .tg-hero:after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;border:28px solid rgba(201,178,106,.10);pointer-events:none}
+    .tg-hero .lbl{font-size:10.5px;letter-spacing:.09em;color:var(--gd2);font-weight:700;text-transform:uppercase}
+    .tg-hero .big{font-size:25px;font-weight:800;margin:2px 0;white-space:nowrap}.tg-hero .big small{font-size:13px;color:#b9d0d2;font-weight:600}
+    .tg-hero .row{display:flex;gap:12px;align-items:center;position:relative;z-index:1}
+    .tg-hero .sub{font-size:11.5px;color:#b9d0d2;margin-top:5px}.tg-hero .sub b{color:#fff}
+    .tg-ring{width:94px;height:94px;flex:none;position:relative}.tg-ring svg{width:100%;height:100%;transform:rotate(-90deg)}.tg-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-weight:800}
+    .tg-hit{display:inline-block;background:var(--gd);color:var(--t1);font-weight:800;font-size:10.5px;padding:2px 8px;border-radius:10px;letter-spacing:.05em}
+    .tg-short{display:inline-block;background:#fff4e0;color:var(--mid);font-weight:800;font-size:10.5px;padding:2px 8px;border-radius:10px}
+    .tg-hs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;position:relative;z-index:1}
+    .tg-hs div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:6px 8px;min-width:0}
+    .tg-hs span{display:block;font-size:10px;color:#b9d0d2;font-weight:600;text-transform:uppercase;letter-spacing:.04em}.tg-hs b{font-size:14.5px;white-space:nowrap}.tg-hs em{font-style:normal;font-size:10.5px;color:var(--gd2);font-weight:700;margin-left:3px}
+    .tg-k{background:#fff;border:1px solid var(--ln);border-top:3px solid var(--t2);border-radius:9px;padding:7px 9px;min-width:0}
+    .tg-k.ok{border-top-color:var(--ok)}.tg-k.bad{border-top-color:var(--bad)}.tg-k.gd{border-top-color:var(--gd)}.tg-k.bl{border-top-color:var(--bl)}.tg-k.mid{border-top-color:var(--mid)}
+    .tg-k .l{font-size:10.5px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tg-k .v{font-size:17px;font-weight:800;margin:2px 0;color:var(--erp-ink,#10262b);white-space:nowrap}.tg-k .s{font-size:11px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tg-li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f0f1ee}.tg-li:last-child{border-bottom:0}
+    .tg-li .t{flex:1;min-width:0}.tg-li .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}.tg-li .t span{font-size:11px;color:var(--mu)}
+    .tg-chk{width:18px;height:18px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-weight:800}.tg-chk.y{background:var(--ok);color:#fff}.tg-chk.n{border:2px solid #cfd5d2}
+    .tg-rk{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-weight:800;background:#eef0ec;color:var(--mu)}.tg-rk.g1{background:var(--gd);color:var(--t1)}
+    .tg-mini{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.tg-mini div{border:1px solid var(--ln);border-radius:8px;padding:5px 4px;text-align:center;min-width:0}
+    .tg-mini b{display:block;font-size:15px}.tg-mini span{font-size:9.5px;color:var(--mu);font-weight:600;text-transform:uppercase;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tg-mini .ok b{color:var(--ok)}.tg-mini .bad b{color:var(--bad)}.tg-mini .bl b{color:var(--bl)}
+    .tg-sum{background:var(--gs);border:1px solid #eadfb8;border-radius:11px;padding:10px 12px;min-width:0}.tg-sum h3{margin:0 0 6px;font-size:13px}.tg-sum p{margin:3px 0;font-size:12px}
+    .tg-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:nowrap}
+    .tg-note{font-size:11px;color:var(--mu);margin:6px 0 0}
+    .tg-empty{padding:14px;text-align:center;color:var(--mu);font-size:12.5px}
+    .tg-num{width:108px;height:28px;border:1px solid var(--ln);border-radius:6px;padding:0 6px;font-family:inherit;font-weight:700;font-size:12px;text-align:right;background:#fff}
+    .tg-num.sm{width:76px}.tg-num:disabled{background:#f3f7f7;color:var(--t1)}
+    .tg-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+    .tg-cal div{border:1px solid var(--ln);border-radius:7px;padding:3px 4px;min-height:38px;font-size:10.5px;cursor:pointer;background:#fff;min-width:0}.tg-cal div b{display:block;font-size:12px}
+    .tg-cal .h{border:0;min-height:0;text-align:center;font-weight:700;color:var(--mu);font-size:10px;padding:0;cursor:default;background:none}
+    .tg-cal .off{background:#f3f3ef;color:#a3aaa6}.tg-cal .set{border-color:var(--gd);background:#fffaf0}.tg-cal .td{border:2px solid var(--gd)}.tg-cal .e{border:0;cursor:default;background:none}
+    .tg-cal .done{background:var(--oks);border-color:#bfe3cc}.tg-cal .miss{background:var(--bads);border-color:#f3c4c4}
+    .tg-lb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+    .tg-lbc{border:1px solid var(--ln);border-radius:10px;padding:8px 10px;background:#fff;min-width:0}.tg-lbc.g1{background:linear-gradient(135deg,#fffaf0,#f7f1de);border-color:#e4d49b}
+    .tg-lbc .nm{display:flex;align-items:center;gap:6px;font-weight:800;white-space:nowrap;overflow:hidden}.tg-lbc .v{font-size:18px;font-weight:800;margin:4px 0 3px}
+    .tg-modal{position:fixed;inset:0;background:rgba(0,20,24,.45);display:grid;place-items:center;z-index:9000;padding:12px}
+    .tg-modal>div{background:#fff;border-radius:12px;padding:14px;width:min(420px,100%);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .tg-modal h3{margin:0 0 10px;font-size:15px}.tg-modal label{display:block;font-size:11.5px;color:var(--mu);font-weight:600;margin:8px 0 3px}.tg-modal .tg-in{width:100%;height:34px}
+    .tg-scroll{overflow-x:auto}
+    .tg select.tg-in{height:30px!important;padding:0 24px 0 8px!important;line-height:normal}.tg input.tg-num{padding:0 6px!important}
+    .ph-only{display:none}
+    @media(max-width:700px){
+      .tg-g{grid-template-columns:1fr!important}.tg-g.k3{grid-template-columns:repeat(3,minmax(0,1fr))!important}.tg-g.k2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+      .hm{display:none!important}.ph-only{display:block}
+      .tg-seg button{padding:6px 7px;font-size:11.5px}.tg-hero .big{font-size:21px}.tg-ring{width:80px;height:80px}.tg-ring b{font-size:18px}
+      .tg td,.tg th{padding:5px 4px}.tg td:first-child{white-space:normal}.tg th{white-space:normal}
+      .tg-k .v{font-size:15px}.tg-k{padding:6px 7px}.tg-mini b{font-size:14px}
+      .tg-lb{grid-template-columns:repeat(2,minmax(0,1fr))}.tg-num{width:118px}.tg-num.sm{width:78px}
+      .tg-acts .tg-btn{flex:1 1 auto;justify-content:center;min-width:0}
+    }
+  </style>
+</head>
+<body>
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main tg" hidden>
+    <div class="erp-pagehead"><h1 id="h1">Sales Targets</h1><span class="grow"></span><span id="tabs" class="tg-seg"></span></div>
+    <div class="tg-bar" id="pbar"></div>
+    <div id="box"><div class="tg-empty">Loading...</div></div>
+  </main>
+  <script>
+    const S=LWBSales,{client,el,esc,fmt,short,num,key}=S;
+    let me=null,role="",tab="",D=null,err="",busy=false;
+    let renderMyFor=null,per="today",cFrom="",cTo="",headPick="",setupMonth="",setupPerson="",draft=null,skuMode="today";
+    const T=()=>S.isoDay(new Date());
+    const addDays=(d,n)=>S.isoDay(new Date(Date.parse(d+"T12:00:00+05:30")+n*864e5));
+    const mStart=d=>d.slice(0,8)+"01",mEnd=d=>S.monthRange(d.slice(0,7)).end;
+    const dow=d=>new Date(d+"T12:00:00Z").getUTCDay();
+    const ddmm=d=>d.slice(8,10)+"/"+d.slice(5,7);
+    const lakh=n=>{n=num(n);return Math.abs(n)>=1e7?"₹"+(n/1e7).toFixed(2)+" Cr":Math.abs(n)>=1e5?"₹"+(n/1e5).toFixed(2)+" L":"₹"+fmt(n)};
+    const rs=n=>"₹"+fmt(n);
+    const pc=(a,b)=>b>0?Math.floor(a/b*100):null;
+    const tone=p=>p==null?"n":p>=100?"ok":p>=90?"mid":"bad";
+    const pill=(p,txt)=>'<span class="tg-pill '+tone(p)+'">'+(txt||(p==null?"—":p+"%"))+"</span>";
+    // Dates that run past today: colour by the target up to today (pace), % of the full target.
+    const pillP=(g,full,soFar)=>'<span class="tg-pill '+tone(pc(g,soFar))+'">'+(pc(g,full)==null?"—":pc(g,full)+"%")+"</span>";
+    const bar=(p,cls,pace)=>'<div class="tg-bar2"><i class="'+(cls||(p>=100?"":p>=90?"mid":"bad"))+'" style="width:'+Math.max(0,Math.min(100,p||0))+'%"></i>'+(pace!=null?'<span class="pace" style="left:'+Math.min(99,pace)+'%"></span>':"")+"</div>";
+    const ring=p=>{const c=263.9,v=Math.max(0,Math.min(1,(p||0)/100));return '<div class="tg-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle cx="50" cy="50" r="42" fill="none" stroke="#c9b26a" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+(c*v).toFixed(1)+" "+c+'"/></svg><b>'+(p==null?"—":p+"%")+"</b></div>"};
+    const unitOf=sku=>(D&&D.sku_info[sku]||[])[1]||"cs";
+    const isRaj=sku=>/RAJNI/i.test((D&&D.sku_info[sku]||[])[0]||sku);
+    const skuDot=sku=>'<span class="tg-dot'+(isRaj(sku)?" raj":"")+'"></span>';
+    const nameOf=id=>((D&&D.people.find(p=>p.id===id))||{}).name||"—";
+
+    // ---- period
+    const PERIODS=[["today","Today"],["yday","Yesterday"],["week","Week"],["fort","2 Weeks"],["month","Month"],["custom","Custom"]];
+    function range(){
+      const t=T();
+      if(per==="yday"){const y=addDays(t,-1);return {from:y,to:y,label:"Yesterday"}}
+      if(per==="week"){const f=addDays(t,-((dow(t)+6)%7));return {from:f,to:addDays(f,6),label:"This week"}}
+      if(per==="fort"){const d=+t.slice(8,10);return d<=15?{from:mStart(t),to:t.slice(0,8)+"15",label:"1–15 "+t.slice(5,7)}:{from:t.slice(0,8)+"16",to:mEnd(t),label:"16–"+mEnd(t).slice(8)+" "+t.slice(5,7)}}
+      if(per==="month")return {from:mStart(t),to:mEnd(t),label:"This month"};
+      if(per==="custom"&&cFrom&&cTo&&cFrom<=cTo)return {from:cFrom,to:cTo,label:ddmm(cFrom)+" – "+ddmm(cTo)};
+      return {from:t,to:t,label:"Today"};
+    }
+    async function load(){
+      const t=T(),R=range();
+      let from=[R.from,mStart(t),addDays(t,-6)].sort()[0],to=[R.to,t].sort()[1];
+      if(tab==="setup"&&setupMonth){from=[from,mStart(addDays(setupMonth+"-01",-1))].sort()[0];to=[to,mEnd(setupMonth+"-01")].sort()[1]}
+      el("box").innerHTML='<div class="tg-empty">Loading...</div>';err="";
+      const r=await client.rpc("lwb_target_data",{p_from:from,p_to:to});
+      if(r.error){err=/lwb_target_data/.test(r.error.message)?"Sales Targets is being installed. Open again in a few minutes.":r.error.message;D=null}
+      else D=r.data;
+      render();
+    }
+
+    // ---- targets: month value / cases, day plan (Sundays off; short days spread on the days left)
+    const monthT=(id,m)=>D.targets.find(x=>x.id===id&&String(x.month).slice(0,7)===m.slice(0,7))||{amount:0,cases:0};
+    const soldOn=(id,from,to)=>D.o.reduce((a,x)=>a+(x[0]===id&&x[1]>=from&&x[1]<=to?num(x[3]):0),0);
+    const planCache=new Map();
+    function plan(id,m){
+      const k=id+"|"+m.slice(0,7);if(planCache.has(k))return planCache.get(k);
+      const A=num(monthT(id,m).amount),m0=mStart(m),m1=mEnd(m),t=T(),days=[];
+      const ov=new Map(D.days.filter(x=>x.id===id&&x.day>=m0&&x.day<=m1).map(x=>[x.day,x]));
+      for(let d=m0;d<=m1;d=addDays(d,1))days.push(d);
+      const fixed=d=>{const o=ov.get(d);return o?(o.off?0:num(o.amount)):null};
+      const auto=d=>!ov.has(d)&&dow(d)!==0;
+      const sumFixed=list=>list.reduce((a,d)=>a+(fixed(d)||0),0);
+      const all=days.filter(auto).length,stat=Math.max(0,A-sumFixed(days))/Math.max(1,all);
+      const fut=days.filter(d=>d>=t),before=t>m0?soldOn(id,m0,addDays(t,-1)):0;
+      const futAuto=fut.filter(auto).length,dyn=Math.max(0,A-before-sumFixed(fut))/Math.max(1,futAuto);
+      const out=new Map();
+      for(const d of days){const f=fixed(d);out.set(d,f!=null?f:!auto(d)?0:(d>=t&&t>=m0&&t<=m1?dyn:stat))}
+      const res={A,C:num(monthT(id,m).cases),day:out,ov};planCache.set(k,res);return res;
+    }
+    // target of one person in dates (month = month target)
+    function tgt(id,from,to){
+      let amt=0,cs=0,ratio=new Map();
+      for(let m=mStart(from);m<=to;m=addDays(mEnd(m),1)){
+        const P=plan(id,m),a=from<=mStart(m)&&to>=mEnd(m)?P.A:[...P.day].filter(([d])=>d>=from&&d<=to).reduce((s,[,v])=>s+v,0);
+        const r=P.A>0?Math.min(1,a/P.A):0;amt+=a;cs+=P.C*r;ratio.set(m.slice(0,7),r);
+      }
+      return {amt,cs,ratio};
+    }
+    function skuTargets(id,from,to){
+      const tr=tgt(id,from,to).ratio,out=new Map();
+      for(const x of D.skus_t)if(x.id===id){const r=tr.get(String(x.month).slice(0,7));if(r)out.set(x.sku,(out.get(x.sku)||0)+num(x.qty)*r)}
+      return out;
+    }
+    // achieved of one person in dates
+    function got(id,from,to){
+      const o=D.o.filter(x=>x[0]===id&&x[1]>=from&&x[1]<=to),l=D.l.filter(x=>x[0]===id&&x[1]>=from&&x[1]<=to);
+      const sku=new Map();for(const x of l){const s=sku.get(x[2])||{q:0,a:0};s.q+=num(x[3]);s.a+=num(x[4]);sku.set(x[2],s)}
+      return {amt:o.reduce((a,x)=>a+num(x[3]),0),pos:o.reduce((a,x)=>a+num(x[4]),0),parties:new Set(o.map(x=>x[2])),qty:l.reduce((a,x)=>a+num(x[3]),0),sku};
+    }
+    function outlets(id,from,to){
+      const t=T(),list=D.parties.filter(x=>x[0]===id),billed=got(id,from,to).parties;
+      const act=list.filter(x=>x[2]&&x[2]>addDays(t,-30)).length,idle=list.filter(x=>!x[2]||x[2]<=addDays(t,-15));
+      return {n:list.length,billed:billed.size,act,inact:list.length-act,idle,cov:list.length?Math.round(billed.size/list.length*100):null};
+    }
+    const team=()=>{
+      let p=D.people.filter(x=>x.active!==false);
+      if(role==="admin"&&headPick)p=p.filter(x=>headPick==="none"?x.role!=="manager"&&!x.head_id:x.id===headPick||x.head_id===headPick);
+      return p;
+    };
+    const heads=()=>D.people.filter(x=>x.role==="manager");
+    const sum=(ids,fn)=>ids.reduce((a,id)=>a+fn(id),0);
+
+    // ---- render
+    function render(){
+      const tabs=role==="admin"?[["report","Report"],["team","Team"],["setup","Setup"]]:role==="manager"?[["team","My Team"],["my","My Target"],["report","Report"]]:[];
+      el("tabs").innerHTML=tabs.map(([k,l])=>'<button type="button" data-tab="'+k+'" class="'+(k===tab?"on":"")+'">'+l+"</button>").join("");
+      el("tabs").hidden=!tabs.length;
+      el("h1").textContent=tab==="my"?(renderMyFor&&renderMyFor!==me.user.id?"Target · "+nameOf(renderMyFor):"My Target"):tab==="team"?"Team Target":tab==="setup"?"Target Setup":tab==="report"?"Target Report":"Sales Targets";
+      planCache.clear();
+      if(tab==="setup"){el("pbar").innerHTML="";return renderSetup()}
+      const R=range();
+      el("pbar").innerHTML='<span class="tg-seg" id="per">'+PERIODS.map(([k,l])=>'<button type="button" data-per="'+k+'" class="'+(k===per?"on":"")+(k==="fort"||k==="custom"?" hm-x":"")+'">'+l+"</button>").join("")+"</span>"+
+        (per==="custom"?'<input type="date" class="tg-in" id="cf" value="'+(cFrom||R.from)+'"><input type="date" class="tg-in" id="ct" value="'+(cTo||R.to)+'"><button class="tg-btn sm" data-go>Show</button>':"")+
+        (role==="admin"&&tab!=="my"?'<select class="tg-in" id="hp"><option value="">All teams</option>'+(D?heads().map(h=>'<option value="'+h.id+'"'+(h.id===headPick?" selected":"")+">"+esc(h.name)+" team</option>").join(""):"")+'<option value="none"'+(headPick==="none"?" selected":"")+'>No Sales Head</option></select>':"")+
+        '<span class="grow"></span><span class="tg-note hm" style="margin:0">'+esc(R.label)+" · "+LWBDate.d(R.from)+(R.to!==R.from?" – "+LWBDate.d(R.to):"")+"</span>";
+      if(err||!D){el("box").innerHTML='<div class="sl-msg">'+esc(err||"No data")+"</div>";return}
+      if(tab==="my")return renderMy(renderMyFor||me.user.id);
+      if(tab==="team")return renderTeam();
+      if(tab==="report")return renderReport();
+    }
+
+    // ---- My Target (salesman, or Sales Head's own)
+    function renderMy(id){
+      const R=range(),t=T(),y=addDays(t,-1),m0=mStart(t),m1=mEnd(t);
+      const tp=tgt(id,R.from,R.to),g=got(id,R.from,R.to),p=pc(g.amt,tp.amt);
+      const mt=tgt(id,m0,m1),mg=got(id,m0,t),mp=pc(mg.amt,mt.amt);
+      const wd=[];for(let d=m0;d<=m1;d=addDays(d,1))if(plan(id,m0).day.get(d)>0)wd.push(d);
+      const pace=wd.length?Math.round(wd.filter(d=>d<=t).length/wd.length*100):null;
+      const left=wd.filter(d=>d>t).length,need=Math.max(0,mt.amt-mg.amt)/Math.max(1,left+(wd.includes(t)?1:0));
+      const yt=tgt(id,y,y),yg=got(id,y,y);
+      const wf=addDays(t,-((dow(t)+6)%7)),wt=tgt(id,wf,addDays(wf,6)),wg=got(id,wf,t);
+      const st=skuTargets(id,skuMode==="month"?m0:R.from,skuMode==="month"?m1:R.to),sg=skuMode==="month"?got(id,m0,t).sku:g.sku;
+      const skus=[...new Set([...st.keys(),...sg.keys()])].map(k=>({k,t:st.get(k)||0,q:(sg.get(k)||{}).q||0,a:(sg.get(k)||{}).a||0}))
+        .sort((a,b)=>(b.t>0)-(a.t>0)||b.a-a.a);
+      const sold=skus.filter(s=>s.q>0).length,tsk=skus.filter(s=>s.t>0);
+      const ou=outlets(id,R.from,R.to),rk=D.rank;
+      const foc=D.focus.filter(f=>f.sm===id&&f.date>=R.from&&f.date<=R.to),fdone=foc.filter(f=>f.done).length;
+      const top=[...g.sku].map(([k,v])=>({k,...v})).sort((a,b)=>b.a-a.a).slice(0,5);
+      const raj=[...g.sku].filter(([k])=>isRaj(k)).reduce((a,[,v])=>a+v.q,0),coke=g.qty-raj;
+      const hit=tp.amt>0&&g.amt>=tp.amt;
+      const behind=tsk.filter(s=>s.q<s.t).sort((a,b)=>a.q/a.t-b.q/b.t).slice(0,2);
+      const nm=nameOf(id);
+      const hero='<div class="tg-hero"><div class="row">'+ring(p)+'<div style="min-width:0"><div class="lbl">'+esc(R.label)+" target · value</div>"+
+        '<div class="big">'+rs(g.amt)+" <small>/ "+(tp.amt?rs(tp.amt):"not set")+"</small></div>"+
+        (hit?'<span class="tg-hit">★ TARGET HIT +'+rs(g.amt-tp.amt)+"</span>":tp.amt?'<span class="tg-short">'+rs(tp.amt-g.amt)+" to go</span>":'<span class="tg-short">Ask Admin to set your target</span>')+
+        '<div class="sub">'+(rk&&rk.today&&rk.today.r?"Rank <b>#"+rk.today.r+" of "+rk.today.n+"</b> today · ":"")+"<b>"+g.pos+"</b> PO · <b>"+g.parties.size+"</b> parties</div></div></div>"+
+        '<div class="tg-hs"><div><span>Volume</span><b>'+fmt(coke)+" cs</b><em>"+(tp.cs?pc(g.qty,tp.cs)+"%":"")+'</em></div><div><span>Rajnigandha</span><b>'+fmt(raj)+' IC</b></div><div><span>SKUs sold</span><b>'+sold+(tsk.length?" / "+tsk.length:"")+"</b>"+(tsk.length&&tsk.length>sold?"<em>"+(tsk.length-tsk.filter(s=>s.q>0).length)+" left</em>":"")+"</div></div></div>";
+      const month='<div class="tg-c"><h3>'+new Date(m0+"T12:00:00").toLocaleDateString("en-IN",{month:"long"})+" target <span class=\"r\">"+left+" working days left</span></h3>"+
+        '<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap"><b style="font-size:21px">'+lakh(mg.amt)+'</b><span style="color:var(--mu)">of '+(mt.amt?lakh(mt.amt):"not set")+'</span><span style="flex:1"></span>'+
+        (mt.amt?pill(mp>=pace?100:mp>=pace*.9?95:50,(mp||0)+"% · "+(mp>=pace?"ahead":"behind")):"")+"</div>"+
+        '<div style="margin:7px 0 4px">'+bar(mp,"t",pace)+'</div><div class="tg-note" style="margin:0">Black line = where you should be today ('+(pace||0)+"%)</div>"+
+        '<div class="tg-g k3" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0 0">'+
+        '<div class="tg-k bl"><div class="l">Needed / day</div><div class="v">'+lakh(need)+'</div><div class="s">to finish month</div></div>'+
+        '<div class="tg-k gd"><div class="l">This week</div><div class="v">'+lakh(wg.amt)+'</div><div class="s">of '+lakh(wt.amt)+" · "+(pc(wg.amt,wt.amt)??"—")+'%</div></div>'+
+        '<div class="tg-k '+tone(pc(yg.amt,yt.amt))+'"><div class="l">Yesterday</div><div class="v">'+lakh(yg.amt)+'</div><div class="s"><b class="'+tone(pc(yg.amt,yt.amt))+'">'+(pc(yg.amt,yt.amt)??"—")+"%</b> of "+lakh(yt.amt)+"</div></div></div></div>";
+      const skuCard='<div class="tg-c"><h3>SKU target — '+(skuMode==="month"?"month":esc(R.label.toLowerCase()))+' <span class="r"><span class="tg-seg"><button type="button" data-sku="today" class="'+(skuMode!=="month"?"on":"")+'">'+esc(R.label)+'</button><button type="button" data-sku="month" class="'+(skuMode==="month"?"on":"")+'">Month</button></span></span></h3>'+
+        (skus.length?'<table><tr><th>SKU</th><th class="n">Target</th><th class="n">Sold</th><th class="hm" style="width:26%">Progress</th><th class="n">Status</th></tr>'+
+        skus.slice(0,14).map(s=>{const q=pc(s.q,s.t);return "<tr><td>"+skuDot(s.k)+esc(s.k)+'</td><td class="n">'+(s.t?fmt(s.t)+" "+unitOf(s.k):"—")+'</td><td class="n"><b class="'+(s.t?tone(q):"")+'">'+fmt(s.q)+'</b></td><td class="hm">'+(s.t?bar(q):"")+'</td><td class="n">'+(s.t?(s.q?pill(q):'<span class="tg-pill bad">Not sold</span>'):'<span class="tg-pill n">extra</span>')+"</td></tr>"}).join("")+"</table>"
+        :'<div class="tg-empty">No SKU sold or SKU target yet.</div>')+'<div class="tg-note">Coca-Cola in cases (cs), Rajnigandha in IC — same as the PO.</div></div>';
+      const outCard='<div class="tg-c"><h3>My outlets <span class="r">'+ou.n+" assigned</span></h3>"+
+        '<div class="tg-mini"><div class="bl"><b>'+ou.billed+"</b><span>Billed</span></div><div class=\"ok\"><b>"+ou.act+"</b><span>Active 30d</span></div><div class=\"bad\"><b>"+ou.inact+"</b><span>Inactive</span></div><div><b>"+ou.idle.length+"</b><span>Idle 15d+</span></div><div><b>"+(ou.cov==null?"—":ou.cov+"%")+"</b><span>Coverage</span></div></div>"+
+        (ou.idle.length?'<div class="tg-note">'+ou.idle.sort((a,b)=>num(b[3])-num(a[3])).slice(0,3).map(x=>"<b>"+esc(x[1])+"</b> "+(x[2]?S.daysBetween(x[2],t)+"d":"never")).join(" · ")+"</div>":"")+"</div>";
+      const focCard='<div class="tg-c"><h3>Focus parties <span class="r">'+(foc.length?"<b class=\"ok\">"+fdone+"</b> / "+foc.length+" done":"none set")+"</span></h3>"+
+        (foc.length?foc.map(f=>'<div class="tg-li"><span class="tg-chk '+(f.done?"y":"n")+'">'+(f.done?"✓":"")+'</span><div class="t"><b>'+esc(f.party)+"</b><span>"+esc(f.note||"")+(f.by?" · by "+esc(f.by):"")+(f.date!==t?" · "+ddmm(f.date):"")+"</span></div>"+(f.done?'<b class="ok">'+rs(f.amount)+"</b>":'<a class="tg-btn sm" href="order-entry.html?party='+encodeURIComponent(f.party)+'">Take order</a>')+(role==="admin"||role==="manager"?'<button type="button" class="tg-btn sm" data-unfocus="'+f.id+'" title="Remove">×</button>':"")+"</div>").join(""):'<div class="tg-empty" style="padding:6px">Your Sales Head has not set focus parties for these dates.</div>')+"</div>";
+      const topCard='<div class="tg-c"><h3>Top selling <span class="r">by value</span></h3>'+(top.length?top.map((s,i)=>'<div class="tg-li"><span class="tg-rk'+(i?"":" g1")+'">'+(i+1)+'</span><div class="t"><b>'+esc(s.k)+"</b><span>"+fmt(s.q)+" "+unitOf(s.k)+"</span></div><b>"+rs(s.a)+"</b></div>").join(""):'<div class="tg-empty">No sale in these dates yet.</div>')+"</div>";
+      const lines=[nm+" · "+R.label+" ("+LWBDate.d(R.from)+(R.to!==R.from?" – "+LWBDate.d(R.to):"")+")","Sales "+rs(g.amt)+" vs target "+rs(tp.amt)+" — "+(p??"—")+"%"+(hit?" ✓":""),
+        g.parties.size+" parties billed · "+g.pos+" PO · "+sold+" SKUs sold",foc.length?"Focus parties "+fdone+" / "+foc.length:"",
+        behind.length?"Behind: "+behind.map(s=>s.k+" ("+fmt(s.q)+" / "+fmt(s.t)+" "+unitOf(s.k)+")").join(", "):"",
+        "Month "+lakh(mg.amt)+" of "+lakh(mt.amt)+" · need "+lakh(need)+" / day"].filter(Boolean);
+      const sumCard='<div class="tg-sum"><h3>🌙 Summary</h3>'+lines.slice(1).map((x,i)=>"<p>"+(i===0?"<b>"+esc(x)+"</b>":esc(x))+"</p>").join("")+
+        '<div class="tg-acts"><a class="tg-btn wa" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(lines.join("\n"))+'">Share on WhatsApp</a><button type="button" class="tg-btn" data-copy="'+esc(lines.join("\n"))+'">Copy</button></div></div>';
+      el("box").innerHTML='<div class="tg-g" style="grid-template-columns:1.25fr 1fr">'+hero+month+"</div>"+
+        '<div class="tg-g" style="grid-template-columns:1.25fr 1fr">'+skuCard+'<div style="display:grid;gap:8px;align-content:start">'+outCard+focCard+"</div></div>"+
+        '<div class="tg-g" style="grid-template-columns:1fr 1.25fr">'+topCard+sumCard+"</div>"+
+        (role==="sales"||role==="salesman"?'<p class="tg-note">Only your own sales show here. Other salesmen show only as your rank.</p>':"");
+    }
+
+    // ---- Team (Sales Head: his team; Admin: all or one team)
+    function members(){return team().filter(x=>x.role!=="manager"||num(monthT(x.id,T()).amount)>0||D.o.some(o=>o[0]===x.id))}
+    function renderTeam(){
+      const R=range(),t=T(),m0=mStart(t),list=members(),ids=list.map(x=>x.id);
+      if(!list.length){el("box").innerHTML='<div class="tg-c"><div class="tg-empty">No salesman in this team yet.'+(role==="admin"?' Pick the Sales Head of each salesman in <b>Setup</b>.':"")+"</div></div>";return}
+      const T0=sum(ids,id=>tgt(id,R.from,R.to).amt),G0=sum(ids,id=>got(id,R.from,R.to).amt),P0=pc(G0,T0);
+      const MT=sum(ids,id=>tgt(id,m0,mEnd(t)).amt),MG=sum(ids,id=>got(id,m0,t).amt);
+      const QT=sum(ids,id=>tgt(id,R.from,R.to).cs),QG=sum(ids,id=>got(id,R.from,R.to).qty);
+      const billed=new Set(D.o.filter(o=>ids.includes(o[0])&&o[1]>=R.from&&o[1]<=R.to).map(o=>o[2])).size,assigned=D.parties.filter(x=>ids.includes(x[0])).length;
+      const rows=list.map(x=>{const tp=tgt(x.id,R.from,R.to),g=got(x.id,R.from,R.to),mt=tgt(x.id,m0,mEnd(t)),mg=got(x.id,m0,t),ou=outlets(x.id,R.from,R.to),
+        st=skuTargets(x.id,R.from,R.to),foc=D.focus.filter(f=>f.sm===x.id&&f.date>=R.from&&f.date<=R.to);
+        return {x,tp,g,p:pc(g.amt,tp.amt),mt,mg,mp:pc(mg.amt,mt.amt),ou,st,foc,yd:pc(got(x.id,addDays(t,-1),addDays(t,-1)).amt,tgt(x.id,addDays(t,-1),addDays(t,-1)).amt)}})
+        .sort((a,b)=>(b.p??-1)-(a.p??-1)||b.g.amt-a.g.amt);
+      const tl=role==="manager"?nameOf(me.user.id)+" team":headPick&&headPick!=="none"?nameOf(headPick)+" team":"All teams";
+      const hero='<div class="tg-hero"><div class="row">'+ring(P0)+'<div style="min-width:0"><div class="lbl">'+esc(tl)+" · "+esc(R.label)+'</div><div class="big">'+rs(G0)+" <small>/ "+rs(T0)+"</small></div>"+
+        (T0&&G0>=T0?'<span class="tg-hit">★ TEAM TARGET HIT</span>':T0?'<span class="tg-short">'+rs(T0-G0)+" short</span>":'<span class="tg-short">Target not set</span>')+
+        '<div class="sub">'+list.length+" people · month <b>"+lakh(MG)+"</b> of "+lakh(MT)+"</div></div></div>"+
+        '<div class="tg-hs"><div><span>Month</span><b>'+lakh(MG)+"</b><em>"+(pc(MG,MT)??"—")+'%</em></div><div><span>Volume</span><b>'+fmt(QG)+"</b><em>"+(QT?pc(QG,QT)+"%":"")+'</em></div><div><span>Billed</span><b>'+billed+"</b><em>of "+assigned+"</em></div></div></div>";
+      const cards=rows.map((r,i)=>'<div class="tg-c"><div style="display:flex;align-items:center;gap:8px"><span class="tg-rk'+(i?"":" g1")+'">'+(i+1)+'</span><b style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.x.name)+"</b>"+(r.x.role==="manager"?'<span class="tg-pill n">Sales Head</span>':"")+'<span style="flex:1"></span>'+
+        (r.tp.amt?pill(r.p,r.p+"%"+(r.p>=100?" · hit":" · "+lakh(r.tp.amt-r.g.amt)+" short")):'<span class="tg-pill n">no target</span>')+"</div>"+
+        '<div style="display:flex;align-items:baseline;gap:6px;margin:6px 0 4px"><b style="font-size:19px">'+rs(r.g.amt)+'</b><span style="color:var(--mu)">/ '+rs(r.tp.amt)+"</span></div>"+bar(r.p)+
+        '<div class="tg-note" style="margin:6px 0 3px">Month '+lakh(r.mg.amt)+" / "+lakh(r.mt.amt)+" · <b>"+(r.mp??"—")+"%</b></div>"+bar(r.mp,"t")+
+        '<div class="tg-mini" style="margin-top:8px"><div class="bl"><b>'+r.ou.billed+'</b><span>Billed</span></div><div><b>'+[...r.g.sku.keys()].length+(r.st.size?"/"+r.st.size:"")+'</b><span>SKUs</span></div><div class="'+(r.foc.length&&r.foc.every(f=>f.done)?"ok":r.foc.length?"bad":"")+'"><b>'+r.foc.filter(f=>f.done).length+"/"+r.foc.length+'</b><span>Focus</span></div><div class="bad"><b>'+r.ou.inact+'</b><span>Inactive</span></div><div><b>'+(r.yd==null?"—":r.yd+"%")+"</b><span>Yday</span></div></div>"+
+        '<div class="tg-acts"><button type="button" class="tg-btn sm" data-focus="'+r.x.id+'">★ Focus party</button><button type="button" class="tg-btn sm" data-my="'+r.x.id+'">Open</button></div></div>').join("");
+      // SKU x person
+      const skuSet=new Map();for(const r of rows){for(const [k,v] of r.st)skuSet.set(k,1);for(const [k] of r.g.sku)skuSet.set(k,1)}
+      const skus=[...skuSet.keys()].map(k=>({k,t:rows.reduce((a,r)=>a+(r.st.get(k)||0),0),q:rows.reduce((a,r)=>a+((r.g.sku.get(k)||{}).q||0),0)})).sort((a,b)=>(b.t>0)-(a.t>0)||b.q-a.q).slice(0,14);
+      const show=rows.slice(0,4);
+      const skuCard='<div class="tg-c"><h3>SKU target vs sold — '+esc(R.label.toLowerCase())+' <span class="r">sold / target</span></h3>'+(skus.length?'<table><tr><th>SKU</th>'+show.map(r=>'<th class="n">'+esc(r.x.name.split(" ")[0])+"</th>").join("")+'<th class="n">Team</th></tr>'+
+        skus.map(s=>"<tr><td>"+skuDot(s.k)+esc(s.k)+"</td>"+show.map(r=>{const t1=r.st.get(s.k)||0,q=(r.g.sku.get(s.k)||{}).q||0;return '<td class="n"><b class="'+(t1?tone(pc(q,t1)):"")+'">'+fmt(q)+"</b>"+(t1?" / "+fmt(t1):"")+"</td>"}).join("")+'<td class="n">'+(s.t?pill(pc(s.q,s.t)):fmt(s.q))+"</td></tr>").join("")+
+        '<tr class="tot"><td>Total value</td>'+show.map(r=>'<td class="n">'+lakh(r.g.amt)+"</td>").join("")+'<td class="n">'+(P0??"—")+"%</td></tr></table>"+(rows.length>4?'<div class="tg-note">First 4 people shown; pick one team on top to see the others.</div>':""):'<div class="tg-empty">No SKU sold yet.</div>')+"</div>";
+      const days=[];for(let d=t,i=0;i<7;d=addDays(d,-1),i++)days.push(d);
+      const dayCard='<div class="tg-c"><h3>Last 7 days</h3><table><tr><th>Day</th><th style="width:48%" class="hm">Team</th><th class="n">Achieved</th><th class="n">%</th></tr>'+
+        days.map(d=>{const a=sum(ids,id=>got(id,d,d).amt),b=sum(ids,id=>tgt(id,d,d).amt),p=pc(a,b);return "<tr><td>"+new Date(d+"T12:00:00").toLocaleDateString("en-IN",{weekday:"short"})+" "+ddmm(d)+'</td><td class="hm">'+(b?bar(p):"")+'</td><td class="n"><b>'+lakh(a)+'</b></td><td class="n">'+(b?pill(p):'<span class="tg-pill n">off</span>')+"</td></tr>"}).join("")+"</table></div>";
+      const idle=D.parties.filter(x=>ids.includes(x[0])&&(!x[2]||x[2]<=addDays(t,-15))).sort((a,b)=>num(b[3])-num(a[3]));
+      const idleCard='<div class="tg-c"><h3>Inactive outlets — make them focus <span class="r"><b class="bad">'+idle.length+"</b> idle 15+ days</span></h3>"+
+        (idle.length?idle.slice(0,6).map(x=>'<div class="tg-li"><div class="t"><b>'+esc(x[1])+"</b><span>"+esc(nameOf(x[0]))+" · "+(x[2]?"idle "+S.daysBetween(x[2],t)+" days":"never ordered")+"</span></div>"+(num(x[3])?"<b>"+rs(x[3])+"</b>":"")+'<button type="button" class="tg-btn sm" data-focus="'+x[0]+'" data-party="'+esc(x[1])+'">★ Focus</button></div>').join("")+'<div class="tg-note">Amount = usual order value of that party (last 90 days).</div>':'<div class="tg-empty">Every party ordered in the last 15 days.</div>')+"</div>";
+      el("box").innerHTML='<div class="tg-g" style="grid-template-columns:repeat('+Math.min(3,1+rows.length)+',minmax(0,1fr))">'+hero+cards+"</div>"+
+        '<div class="tg-g" style="grid-template-columns:1.35fr 1fr">'+skuCard+'<div style="display:grid;gap:8px;align-content:start">'+dayCard+idleCard+"</div></div>"+
+        '<p class="tg-note">Margin, ROI support and landing rate are not shown on this page.</p>';
+    }
+
+    // ---- Report (Admin all, Sales Head his team)
+    function renderReport(){
+      const R=range(),t=T(),list=members(),ids=list.map(x=>x.id),months=new Set();
+      for(let m=mStart(R.from);m<=R.to;m=addDays(mEnd(m),1))months.add(m.slice(0,7));
+      const co=D.company.filter(c=>months.has(String(c.month).slice(0,7)));
+      const whole=R.from===mStart(R.from)&&R.to===mEnd(R.to);
+      const coAmt=role==="admin"&&!headPick&&co.length&&whole?co.reduce((a,c)=>a+num(c.amount),0):sum(ids,id=>tgt(id,R.from,R.to).amt);
+      const G=sum(ids,id=>got(id,R.from,R.to).amt),Q=sum(ids,id=>got(id,R.from,R.to).qty),QT=sum(ids,id=>tgt(id,R.from,R.to).cs);
+      const raj=ids.reduce((a,id)=>a+[...got(id,R.from,R.to).sku].filter(([k])=>isRaj(k)).reduce((s,[,v])=>s+v.q,0),0);
+      const idle=D.parties.filter(x=>ids.includes(x[0])&&(!x[2]||x[2]<=addDays(t,-15))).length,assigned=D.parties.filter(x=>ids.includes(x[0])).length;
+      const tdT=sum(ids,id=>tgt(id,t,t).amt),tdG=sum(ids,id=>got(id,t,t).amt);
+      const rows=list.map(x=>{const tp=tgt(x.id,R.from,R.to),g=got(x.id,R.from,R.to),td=tgt(x.id,t,t),tg=got(x.id,t,t),ou=outlets(x.id,R.from,R.to),f=D.focus.filter(z=>z.sm===x.id&&z.date>=R.from&&z.date<=R.to);
+        const sf=R.to>t?tgt(x.id,R.from,t).amt:tp.amt;
+        return {x,tp,g,p:pc(g.amt,tp.amt),sf,td,tg,tdp:pc(tg.amt,td.amt),ou,f}});
+      const SF=rows.reduce((a,r)=>a+r.sf,0);
+      const kp=(c,l,v,s)=>'<div class="tg-k '+c+'"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+s+"</div></div>";
+      const k='<div class="tg-g k2" style="grid-template-columns:repeat(6,minmax(0,1fr))">'+
+        kp("gd",role==="admin"&&!headPick?"Company target":"Team target",lakh(coAmt),esc(R.label))+kp(tone(pc(G,SF)),"Achieved",lakh(G),'<b class="'+tone(pc(G,SF))+'">'+(pc(G,coAmt)??"—")+"%</b> of target")+
+        kp(tone(pc(tdG,tdT)),"Today",lakh(tdG),(pc(tdG,tdT)??"—")+"% of "+lakh(tdT))+kp("bl","Volume",fmt(Q-raj)+" cs",QT?pc(Q,QT)+"% of "+fmt(QT):"cases")+
+        kp("mid","Rajnigandha",fmt(raj)+" IC","in these dates")+kp("bad","Outlets idle 15d+",fmt(idle),"of "+fmt(assigned)+" assigned")+"</div>";
+      const lb=rows.filter(r=>r.x.role!=="manager"||r.tp.amt).sort((a,b)=>(b.p??-1)-(a.p??-1)||b.g.amt-a.g.amt);
+      const lbCard='<div class="tg-c" style="margin-bottom:8px"><h3>Leaderboard — '+esc(R.label)+'</h3><div class="tg-lb">'+lb.slice(0,8).map((r,i)=>'<div class="tg-lbc'+(i?"":" g1")+'"><div class="nm"><span class="tg-rk'+(i?"":" g1")+'">'+(i+1)+"</span>"+esc(r.x.name)+'</div><div class="v">'+lakh(r.g.amt)+"</div>"+bar(r.p,tone(pc(r.g.amt,r.sf))==="ok"?"":tone(pc(r.g.amt,r.sf)))+'<div class="tg-note" style="margin-top:4px"><b class="'+tone(pc(r.g.amt,r.sf))+'">'+(r.p??"—")+"%</b> of "+lakh(r.tp.amt)+" · today <b class=\""+tone(r.tdp)+"\">"+(r.tdp??"—")+"%</b></div></div>").join("")+"</div></div>";
+      // chain
+      const hs=role==="admin"?heads().filter(h=>!headPick||headPick===h.id):heads().filter(h=>h.id===me.user.id);
+      const line=(r,pad)=>'<tr><td style="padding-left:'+pad+'px">'+esc(r.x.name)+'</td><td class="n hm">'+lakh(r.td.amt)+'</td><td class="n">'+lakh(r.tg.amt)+'</td><td class="n">'+pill(r.tdp)+'</td><td class="n hm">'+lakh(r.tp.amt)+'</td><td class="n">'+lakh(r.g.amt)+'</td><td class="n">'+pillP(r.g.amt,r.tp.amt,r.sf)+'</td><td class="n hm">'+r.ou.billed+'</td><td class="n hm">'+r.f.filter(z=>z.done).length+"/"+r.f.length+"</td></tr>";
+      const agg=(rs2,label,cls)=>{const a=rs2.reduce((s,r)=>({sf:s.sf+r.sf,td:s.td+r.td.amt,tg:s.tg+r.tg.amt,tp:s.tp+r.tp.amt,g:s.g+r.g.amt,b:s.b+r.ou.billed,fd:s.fd+r.f.filter(z=>z.done).length,fn:s.fn+r.f.length}),{sf:0,td:0,tg:0,tp:0,g:0,b:0,fd:0,fn:0});
+        return '<tr class="'+cls+'"><td>'+label+'</td><td class="n hm">'+lakh(a.td)+'</td><td class="n">'+lakh(a.tg)+'</td><td class="n">'+pill(pc(a.tg,a.td))+'</td><td class="n hm">'+lakh(a.tp)+'</td><td class="n">'+lakh(a.g)+'</td><td class="n">'+pillP(a.g,a.tp,a.sf)+'</td><td class="n hm">'+a.b+'</td><td class="n hm">'+a.fd+"/"+a.fn+"</td></tr>"};
+      let body=agg(rows,role==="admin"&&!headPick?"🏢 COMPANY / ADMIN":"TOTAL","grp");
+      for(const h of hs){const tm=rows.filter(r=>r.x.id===h.id||r.x.head_id===h.id);if(!tm.length)continue;body+=agg(tm,"<b>"+esc(h.name)+'</b> <span style="color:var(--mu);font-weight:500">team</span>',"");body+=tm.map(r=>line(r,18)).join("")}
+      const rest=rows.filter(r=>r.x.role!=="manager"&&!hs.some(h=>h.id===r.x.head_id));
+      if(rest.length){body+=agg(rest,"<b>No Sales Head</b>","");body+=rest.map(r=>line(r,18)).join("")}
+      const chain='<div class="tg-c"><h3>Team chain — who did how much</h3><table><tr><th>Name</th><th class="n hm">Today target</th><th class="n">Today</th><th class="n">%</th><th class="n hm">Target</th><th class="n">Achieved</th><th class="n">%</th><th class="n hm">Billed</th><th class="n hm">Focus</th></tr>'+body+
+        '</table><p class="tg-note">Green = target done, amber = within 10%, red = more than 10% short.</p></div>';
+      // SKU-wise company
+      const cs=new Map();for(const x of D.skus_t)if(x.id==null&&months.has(String(x.month).slice(0,7)))cs.set(x.sku,(cs.get(x.sku)||0)+num(x.qty));
+      const ratio=whole?1:(()=>{const a=co.reduce((s,c)=>s+num(c.amount),0);return a>0?Math.min(1,coAmt/a):0})();
+      const sold=new Map();for(const id of ids)for(const [k2,v] of got(id,R.from,R.to).sku)sold.set(k2,(sold.get(k2)||0)+v.q);
+      const sk=[...new Set([...cs.keys(),...sold.keys()])].map(k2=>({k:k2,t:(cs.get(k2)||0)*ratio,q:sold.get(k2)||0})).sort((a,b)=>(b.t>0)-(a.t>0)||b.q-a.q).slice(0,12);
+      const skuCard='<div class="tg-c"><h3>SKU-wise <span class="r">sold / target</span></h3>'+(sk.length?'<table><tr><th>SKU</th><th class="n">Sold / target</th><th class="n">%</th></tr>'+sk.map(s=>"<tr><td>"+skuDot(s.k)+esc(s.k)+'</td><td class="n"><b class="'+(s.t?tone(pc(s.q,s.t)):"")+'">'+fmt(s.q)+"</b>"+(s.t?" / "+fmt(s.t):"")+" "+unitOf(s.k)+'</td><td class="n">'+(s.t?pill(pc(s.q,s.t)):"")+"</td></tr>").join("")+"</table>":'<div class="tg-empty">No SKU sold yet.</div>')+"</div>";
+      el("box").innerHTML='<div class="tg-bar" style="justify-content:flex-end"><button type="button" class="tg-btn gold" data-xl>Report for company (Excel)</button><button type="button" class="tg-btn wa" data-wa>WhatsApp</button></div>'+k+lbCard+
+        '<div class="tg-g" style="grid-template-columns:1.5fr 1fr">'+chain+skuCard+"</div>";
+      reportRows=rows;reportSku=sk;
+    }
+    let reportRows=[],reportSku=[];
+    async function excel(){
+      const R=range();
+      await S.excel("Sales target report "+R.from+" to "+R.to+".xlsx",[
+        {name:"Team",title:"Sales target report · "+R.label+" ("+R.from+" to "+R.to+")",head:["Name","Role","Sales Head","Target ₹","Achieved ₹","%","Today target ₹","Today ₹","Parties billed","Focus done"],
+         rows:reportRows.map(r=>[r.x.name,r.x.role==="manager"?"Sales Head":"Salesman",r.x.head_id?nameOf(r.x.head_id):"",Math.round(r.tp.amt),Math.round(r.g.amt),r.p??"",Math.round(r.td.amt),Math.round(r.tg.amt),r.ou.billed,r.f.filter(z=>z.done).length+"/"+r.f.length])},
+        {name:"SKU",title:"SKU-wise · "+R.label,head:["SKU","Unit","Target","Sold","%"],rows:reportSku.map(s=>[s.k,unitOf(s.k),Math.round(s.t),s.q,s.t?pc(s.q,s.t):""])}]);
+    }
+    function waText(){
+      const R=range(),tot=reportRows.reduce((a,r)=>({t:a.t+r.tp.amt,g:a.g+r.g.amt}),{t:0,g:0});
+      return ["*Sales target report* · "+R.label+" ("+LWBDate.d(R.from)+(R.to!==R.from?" – "+LWBDate.d(R.to):"")+")","Team: "+lakh(tot.g)+" of "+lakh(tot.t)+" ("+(pc(tot.g,tot.t)??"—")+"%)",""]
+        .concat(reportRows.slice().sort((a,b)=>(b.p??-1)-(a.p??-1)).map((r,i)=>(i+1)+". "+r.x.name+": "+lakh(r.g.amt)+" / "+lakh(r.tp.amt)+" ("+(r.p??"—")+"%)")).join("\n");
+    }
+
+    // ---- Setup (Admin)
+    function initDraft(){
+      const m=setupMonth+"-01",co=D.company.find(c=>String(c.month).slice(0,7)===setupMonth)||{amount:0,cases:0};
+      draft={month:m,company:{amount:num(co.amount),cases:num(co.cases)},people:{},skus:new Map(),days:new Map(),daysTouched:new Set()};
+      for(const p of D.people.filter(x=>x.active!==false)){const t1=monthT(p.id,m);draft.people[p.id]={head_id:p.head_id||"",amount:num(t1.amount),cases:num(t1.cases)}}
+      for(const x of D.skus_t)if(String(x.month).slice(0,7)===setupMonth){const r=draft.skus.get(x.sku)||{company:0,per:{}};if(x.id==null)r.company=num(x.qty);else r.per[x.id]=num(x.qty);draft.skus.set(x.sku,r)}
+      for(const x of D.days)if(String(x.day).slice(0,7)===setupMonth)draft.days.set(x.id+"|"+x.day,{amount:x.amount,off:x.off});
+    }
+    function lastMonthSale(id){const m=addDays(setupMonth+"-01",-1).slice(0,7);return D.o.reduce((a,x)=>a+(x[0]===id&&String(x[1]).slice(0,7)===m?num(x[3]):0),0)}
+    function renderSetup(){
+      if(err||!D){el("box").innerHTML='<div class="sl-msg">'+esc(err||"No data")+"</div>";return}
+      if(!draft||draft.month.slice(0,7)!==setupMonth)initDraft();
+      const ppl=D.people.filter(x=>x.active!==false),hs=ppl.filter(x=>x.role==="manager"),sm=ppl.filter(x=>x.role!=="manager");
+      const P=draft.people,tot=Object.values(P).reduce((a,x)=>a+num(x.amount),0),totCs=Object.values(P).reduce((a,x)=>a+num(x.cases),0),co=num(draft.company.amount),left=co-tot;
+      const okChain=!co||Math.abs(left)<1;
+      const inp=(id,f,v,cls)=>'<input class="tg-num'+(cls||"")+'" type="number" min="0" step="1000" data-p="'+id+'" data-f="'+f+'" value="'+(num(v)||"")+'" placeholder="0">';
+      const hsel=x=>'<select class="tg-in" data-p="'+x.id+'" data-f="head_id" style="max-width:140px"><option value="">— Sales Head —</option>'+hs.map(h=>'<option value="'+h.id+'"'+(P[x.id].head_id===h.id?" selected":"")+">"+esc(h.name)+"</option>").join("")+"</select>";
+      const row=(x,pad)=>'<tr><td style="padding-left:'+pad+'px">'+esc(x.name)+(x.role==="manager"?' <span class="tg-pill n hm">own sale</span>':"")+'</td><td class="hm">'+(x.role==="manager"?"":hsel(x))+'</td><td class="n hm">'+lakh(lastMonthSale(x.id))+'</td><td class="n">'+inp(x.id,"amount",P[x.id].amount)+'</td><td class="n hm">'+inp(x.id,"cases",P[x.id].cases," sm")+'</td><td class="n">'+(co?((num(P[x.id].amount)/co*100).toFixed(1)+"%"):"")+"</td></tr>";
+      let body='<tr class="grp"><td>🏢 COMPANY TARGET</td><td class="hm"></td><td class="n hm">'+lakh(sm.concat(hs).reduce((a,x)=>a+lastMonthSale(x.id),0))+'</td><td class="n"><input class="tg-num" type="number" min="0" step="10000" data-co="amount" value="'+(co||"")+'" placeholder="₹"></td><td class="n hm"><input class="tg-num sm" type="number" min="0" data-co="cases" value="'+(num(draft.company.cases)||"")+'" placeholder="cs"></td><td class="n">'+(co?'<span class="tg-pill bl">From company</span>':"")+"</td></tr>";
+      for(const h of hs){const tm=sm.filter(x=>P[x.id].head_id===h.id),ht=num(P[h.id].amount)+tm.reduce((a,x)=>a+num(P[x.id].amount),0);
+        body+='<tr style="background:#f8faf9"><td><b>'+esc(h.name)+'</b> <span style="color:var(--mu)">team</span></td><td class="hm"></td><td class="n hm"></td><td class="n"><b>'+lakh(ht)+'</b></td><td class="hm"></td><td class="n">'+(co?(ht/co*100).toFixed(1)+"%":"")+"</td></tr>"+row(h,18)+tm.map(x=>row(x,18)).join("")}
+      const none=sm.filter(x=>!hs.some(h=>h.id===P[x.id].head_id));
+      if(none.length)body+='<tr style="background:#f8faf9"><td colspan="6"><b>No Sales Head</b> <span style="color:var(--mu)">— pick one</span></td></tr>'+none.map(x=>row(x,18)).join("");
+      body+='<tr class="tot"><td>Given to team</td><td class="hm"></td><td class="hm"></td><td class="n">'+lakh(tot)+'</td><td class="n hm">'+fmt(totCs)+'</td><td class="n">'+(co?'<span class="tg-pill '+(okChain?"ok":"bad")+'">'+(okChain?"Left ₹0 ✓":(left>0?"Left ":"Over ")+lakh(Math.abs(left)))+"</span>":"")+"</td></tr>";
+      const chain='<div class="tg-c"><h3>Target chain — company to salesman <span class="r">'+(co?'<span class="tg-pill '+(okChain?"ok":"bad")+'">'+lakh(tot)+" given · "+(okChain?"₹0 left ✓":lakh(Math.abs(left))+(left>0?" left":" over"))+"</span>":"")+"</span></h3>"+
+        '<table><tr><th>Name</th><th class="hm">Sales Head</th><th class="n hm">Last month</th><th class="n">Target ₹</th><th class="n hm">Cases</th><th class="n">Share</th></tr>'+body+"</table>"+
+        '<p class="tg-note">Sales Head team = his own sale + his salesmen (auto). Save works only when the team total = company target. Phone: pick Sales Heads on the computer.</p></div>';
+      // day plan of one person
+      const sp=setupPerson&&ppl.some(x=>x.id===setupPerson)?setupPerson:(sm[0]||ppl[0]||{}).id;setupPerson=sp;
+      const cal=sp?calendar(sp):"";
+      // SKU grid
+      const skuKeys=[...draft.skus.keys()].sort();
+      const cols=ppl.filter(x=>x.role!=="manager"||num(P[x.id].amount)>0);
+      const skuRows=skuKeys.map(k2=>{const r=draft.skus.get(k2),given=Object.values(r.per).reduce((a,v)=>a+num(v),0),lf=num(r.company)-given;
+        return "<tr><td>"+skuDot(k2)+esc(k2)+' <span style="color:var(--mu)">'+unitOf(k2)+'</span></td><td class="n"><input class="tg-num sm" type="number" min="0" data-sku="'+esc(k2)+'" data-who="" value="'+(num(r.company)||"")+'"></td>'+
+          cols.map(x=>'<td class="n hm"><input class="tg-num sm" type="number" min="0" data-sku="'+esc(k2)+'" data-who="'+x.id+'" value="'+(num(r.per[x.id])||"")+'"></td>').join("")+
+          '<td class="n">'+(num(r.company)?'<span class="tg-pill '+(Math.abs(lf)<0.5?"ok":lf>0?"mid":"bad")+'">'+(Math.abs(lf)<0.5?"0 ✓":fmt(lf)+" left")+"</span>":"")+'</td><td><button type="button" class="tg-btn sm" data-skudel="'+esc(k2)+'" title="Remove">×</button></td></tr>'}).join("");
+      const avail=Object.keys(D.sku_info).filter(k2=>!draft.skus.has(k2)).sort();
+      const skuCard='<div class="tg-c"><h3>SKU-wise target — '+esc(setupMonth)+' <span class="r"><select class="tg-in" id="skuAdd" style="max-width:220px"><option value="">+ Add SKU</option>'+avail.map(k2=>'<option>'+esc(k2)+"</option>").join("")+'</select><button type="button" class="tg-btn sm" data-skusplit>Split by target share</button></span></h3>'+
+        (skuKeys.length?'<div class="tg-scroll"><table><tr><th>SKU</th><th class="n">Company</th>'+cols.map(x=>'<th class="n hm">'+esc(x.name.split(" ")[0])+"</th>").join("")+'<th class="n">Left</th><th></th></tr>'+skuRows+"</table></div>":'<div class="tg-empty">Add the SKUs the company gives a target on.</div>')+
+        '<p class="tg-note">Qty in the PO unit (Coca-Cola cases, Rajnigandha IC). Split by target share fills each person by his ₹ share. On phone only the company column shows; split on the computer.</p></div>';
+      el("box").innerHTML='<div class="tg-bar"><input type="month" class="tg-in" id="sm" value="'+setupMonth+'"><span class="grow"></span><button type="button" class="tg-btn hm" data-copylast>Copy last month</button><button type="button" class="tg-btn hm" data-split>Split by last month sale</button><button type="button" class="tg-btn pri" data-save'+(okChain?"":" disabled")+'>Save & send to team</button></div>'+
+        '<div class="tg-g" style="grid-template-columns:1.45fr 1fr">'+chain+cal+"</div>"+skuCard;
+    }
+    function calendar(id){
+      const m0=setupMonth+"-01",m1=mEnd(m0),t=T(),P=draft.people[id]||{amount:0};
+      const ov=d=>draft.days.get(id+"|"+d),A=num(P.amount);
+      const days=[];for(let d=m0;d<=m1;d=addDays(d,1))days.push(d);
+      const auto=d=>!ov(d)&&dow(d)!==0,fx=days.reduce((a,d)=>{const o=ov(d);return a+(o&&!o.off?num(o.amount):0)},0);
+      const per1=Math.max(0,A-fx)/Math.max(1,days.filter(auto).length);
+      let h='<div class="tg-cal">'+["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>'<div class="h">'+x+"</div>").join("");
+      for(let i=0;i<(dow(m0)+6)%7;i++)h+='<div class="e"></div>';
+      for(const d of days){const o=ov(d),off=o?o.off:dow(d)===0,v=o&&!o.off?num(o.amount):off?0:per1,g=got(id,d,d).amt;
+        const cls=off?"off":o?"set":"";const past=d<t&&!off&&v>0?(g>=v?" done":" miss"):"";
+        h+='<div class="'+cls+past+(d===t?" td":"")+'" data-day="'+d+'" title="Tap to change">'+(+d.slice(8))+"<b>"+(off?"off":(v/1e5).toFixed(2))+"</b></div>"}
+      h+="</div>";
+      const opts=D.people.filter(x=>x.active!==false).map(x=>'<option value="'+x.id+'"'+(x.id===id?" selected":"")+">"+esc(x.name)+"</option>").join("");
+      return '<div class="tg-c"><h3>Day-wise plan <span class="r"><select class="tg-in" id="sp">'+opts+"</select></span></h3>"+h+
+        '<p class="tg-note">₹ lakh per day. Sundays are off. Tap a day to give a different target or make it off (holiday, scheme day). Week, 2-week and custom targets add up these days; a short day is spread on the days left.</p></div>';
+    }
+    async function save(){
+      if(busy)return;const P=draft.people;
+      const body={month:draft.month,company:draft.company,
+        people:Object.entries(P).map(([id,x])=>({id,head_id:x.head_id||null,amount:num(x.amount),cases:num(x.cases)})),
+        skus:[...draft.skus].map(([sku,r])=>({sku,company:num(r.company),per:r.per})),
+        days_for:[...draft.daysTouched],days:[...draft.days].filter(([k2])=>draft.daysTouched.has(k2.split("|")[0])).map(([k2,v])=>({id:k2.split("|")[0],day:k2.split("|")[1],amount:v.amount,off:v.off}))};
+      if(!await confirm("Save targets of "+setupMonth+" and show them to the team?\nTeam total "+lakh(Object.values(P).reduce((a,x)=>a+num(x.amount),0))+(num(draft.company.amount)?" · company "+lakh(draft.company.amount):"")))return;
+      busy=true;const r=await client.rpc("lwb_target_save",{p:body});busy=false;
+      if(r.error){await alert("Not saved: "+r.error.message);return}
+      if(window.ERPShell&&ERPShell.toast)ERPShell.toast("Targets saved","success");else await alert("Targets saved.");
+      draft=null;await load();
+    }
+    async function editDay(d){
+      const id=setupPerson,k2=id+"|"+d,o=draft.days.get(k2);
+      const v=await prompt("Target of "+nameOf(id)+" on "+LWBDate.d(d)+" (₹).\n0 = off (holiday). Empty = auto (month target spread on working days).",o?(o.off?"0":String(num(o.amount))):"");
+      if(v===null||v===undefined||v===false)return;
+      const s=String(v).replace(/[,₹\s]/g,"");
+      if(s==="")draft.days.delete(k2);else if(!(Number(s)>=0)){await alert("Type a number.");return}else draft.days.set(k2,Number(s)===0?{amount:null,off:true}:{amount:Number(s),off:false});
+      draft.daysTouched.add(id);renderSetup();
+    }
+
+    // ---- focus party popup (Admin / Sales Head)
+    function focusPopup(sm,party){
+      const t=T(),list=D.parties.filter(x=>x[0]===sm).sort((a,b)=>(a[2]||"")<(b[2]||"")?-1:1);
+      const w=document.createElement("div");w.className="tg-modal";
+      w.innerHTML='<div role="dialog" aria-modal="true"><h3>★ Focus party for '+esc(nameOf(sm))+'</h3><label>Day</label><input type="date" class="tg-in" id="fd" value="'+t+'"><label>Party</label><input class="tg-in" id="fp" list="fpl" value="'+esc(party||"")+'" placeholder="Type or pick a party"><datalist id="fpl">'+
+        list.map(x=>'<option value="'+esc(x[1])+'">'+(x[2]?"idle "+S.daysBetween(x[2],t)+" days":"never ordered")+"</option>").join("")+'</datalist><label>Note for salesman (optional)</label><input class="tg-in" id="fn" maxlength="200" placeholder="e.g. Push 600ML MAAZA">'+
+        '<div class="tg-acts" style="justify-content:flex-end"><button type="button" class="tg-btn" data-x>Cancel</button><button type="button" class="tg-btn pri" data-ok>Add focus</button></div></div>';
+      document.body.append(w);w.querySelector("#fp").focus();
+      w.addEventListener("click",async e=>{
+        if(e.target===w||e.target.closest("[data-x]")){w.remove();return}
+        if(e.target.closest("[data-ok]")){const p=w.querySelector("#fp").value.trim(),d=w.querySelector("#fd").value;if(!p||!d){await alert("Pick a day and a party.");return}
+          const r=await client.rpc("lwb_target_focus_save",{p_date:d,p_salesman:sm,p_party:p,p_note:w.querySelector("#fn").value});
+          if(r.error){await alert(r.error.message);return}w.remove();await load()}
+      });
+    }
+
+    (async()=>{
+      me=await S.start(["admin","manager","sales","salesman"]);if(!me)return;
+      role=me.role==="salesman"?"sales":me.role;
+      tab=role==="admin"?"report":role==="manager"?"team":"my";
+      const h=location.hash.slice(1);if((role==="admin"&&["report","team","setup"].includes(h))||(role==="manager"&&["team","my","report"].includes(h)))tab=h;
+      setupMonth=T().slice(0,7);
+      document.addEventListener("click",async e=>{
+        const t=e.target;
+        const tb=t.closest("[data-tab]");if(tb){tab=tb.dataset.tab;renderMyFor=null;history.replaceState(null,"","#"+tab);if(tab==="setup")draft=null;load();return}
+        const pb=t.closest("[data-per]");if(pb){per=pb.dataset.per;if(per==="custom"){render();return}load();return}
+        if(t.closest("[data-go]")){cFrom=el("cf").value;cTo=el("ct").value;if(!cFrom||!cTo||cFrom>cTo){await alert("Pick a valid From and To date.");return}load();return}
+        const sb=t.closest("[data-sku]");if(sb&&sb.tagName==="BUTTON"){skuMode=sb.dataset.sku;render();return}
+        const cp=t.closest("[data-copy]");if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);ERPShell.toast&&ERPShell.toast("Copied","success")}catch(x){}return}
+        const fo=t.closest("[data-focus]");if(fo){focusPopup(fo.dataset.focus,fo.dataset.party||"");return}
+        const my=t.closest("[data-my]");if(my){const id=my.dataset.my;tab="my";renderMyFor=id;render();return}
+        if(t.closest("[data-xl]"))return excel();
+        if(t.closest("[data-wa]")){window.open("https://wa.me/?text="+encodeURIComponent(waText()),"_blank","noopener");return}
+        if(t.closest("[data-save]"))return save();
+        const dd=t.closest(".tg-cal [data-day]");if(dd)return editDay(dd.dataset.day);
+        const del=t.closest("[data-skudel]");if(del){draft.skus.delete(del.dataset.skudel);renderSetup();return}
+        if(t.closest("[data-skusplit]")){const P=draft.people,tot=Object.values(P).reduce((a,x)=>a+num(x.amount),0);if(!tot){await alert("Give the ₹ targets first.");return}
+          for(const [,r] of draft.skus){r.per={};let left=num(r.company);const ids=Object.keys(P).filter(id=>num(P[id].amount)>0);ids.forEach((id,i)=>{const q=i===ids.length-1?left:Math.round(num(r.company)*num(P[id].amount)/tot);r.per[id]=Math.max(0,q);left-=q})}
+          renderSetup();return}
+        if(t.closest("[data-split]")){const P=draft.people,co=num(draft.company.amount),ids=Object.keys(P),base=ids.reduce((a,id)=>a+lastMonthSale(id),0);
+          if(!co||!base){await alert(co?"No sale last month to split by.":"Type the company target first.");return}
+          let left=co;ids.forEach((id,i)=>{const v=i===ids.length-1?left:Math.round(co*lastMonthSale(id)/base/1000)*1000;P[id].amount=Math.max(0,v);left-=P[id].amount});renderSetup();return}
+        if(t.closest("[data-copylast]")){const m=addDays(setupMonth+"-01",-1).slice(0,7),r=await client.rpc("lwb_target_data",{p_from:m+"-01",p_to:m+"-01"});
+          if(r.error){await alert(r.error.message);return}const L=r.data;
+          for(const id of Object.keys(draft.people)){const x=L.targets.find(z=>z.id===id);draft.people[id].amount=x?num(x.amount):0;draft.people[id].cases=x?num(x.cases):0}
+          const c=L.company[0];if(c)draft.company={amount:num(c.amount),cases:num(c.cases)};
+          draft.skus=new Map();for(const x of L.skus_t){const r2=draft.skus.get(x.sku)||{company:0,per:{}};if(x.id==null)r2.company=num(x.qty);else r2.per[x.id]=num(x.qty);draft.skus.set(x.sku,r2)}
+          renderSetup();return}
+        const fx=t.closest("[data-unfocus]");if(fx){if(!await confirm("Remove this focus party?"))return;const r=await client.rpc("lwb_target_focus_delete",{p_id:+fx.dataset.unfocus});if(r.error)await alert(r.error.message);else load();return}
+      });
+      document.addEventListener("change",e=>{
+        const t=e.target;
+        if(t.id==="hp"){headPick=t.value;render();return}
+        if(t.id==="sm"&&t.value){setupMonth=t.value;draft=null;load();return}
+        if(t.id==="sp"){setupPerson=t.value;renderSetup();return}
+        if(t.id==="skuAdd"&&t.value){draft.skus.set(t.value,{company:0,per:{}});renderSetup();return}
+        if(t.dataset.p&&draft){draft.people[t.dataset.p][t.dataset.f]=t.dataset.f==="head_id"?t.value:num(t.value);renderSetup();return}
+        if(t.dataset.co&&draft){draft.company[t.dataset.co]=num(t.value);renderSetup();return}
+        if(t.dataset.sku!==undefined&&t.tagName==="INPUT"&&draft){const r=draft.skus.get(t.dataset.sku);if(!r)return;if(t.dataset.who)r.per[t.dataset.who]=num(t.value);else r.company=num(t.value);renderSetup();return}
+      });
+      el("loading").hidden=true;el("page").hidden=false;
+      await load();
+    })();
+  </script>
+</body>
+</html>

@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 14, "date": "2026-12-02", "roles": ["admin", "manager", "sales"], "page": "sales-targets.html",
+     "en": {"t": "New: Sales Targets — today, week, month and SKU-wise", "d": "Sales > Sales Targets. Salesman: My Target with today vs target, month pace, SKU targets, outlets, focus parties and a WhatsApp summary. Sales Head: his team and focus parties. Admin: Setup (company → Sales Head → salesman, day plan, SKU-wise) and Report."},
+     "hi": {"t": "नया: सेल्स टारगेट — आज, हफ़्ता, महीना और SKU-वाइज", "d": "Sales > Sales Targets। सेल्समैन: आज का टारगेट, महीने की रफ़्तार, SKU टारगेट, पार्टियाँ, फोकस पार्टी और WhatsApp समरी। सेल्स हेड: अपनी टीम और फोकस पार्टी। एडमिन: Setup (कंपनी → सेल्स हेड → सेल्समैन, दिन-वाइज, SKU-वाइज) और Report।"}},
     {"id": 13, "date": "2026-12-02", "roles": ["admin", "manager"], "page": "sku-master.html",
      "en": {"t": "SKU Master: edit price with dates + price history chart", "d": "In SKU Master press the ₹ landing button on a SKU. Change GR, MRP, OMS (cash-off or free bottles), MEPD, ROI, QPS with From / To dates. Below, Price history shows a chart and who changed what, for any month or year."},
      "hi": {"t": "SKU Master: तारीख के साथ रेट बदलें + रेट हिस्ट्री चार्ट", "d": "SKU Master में SKU का ₹ लैंडिंग बटन दबाएँ। GR, MRP, OMS (कैश ऑफ या फ्री बोतल), MEPD, ROI, QPS तारीख से तारीख तक बदलें। नीचे Price history में चार्ट और किसने कब क्या बदला, किसी भी महीने या साल का दिखेगा।"}},
