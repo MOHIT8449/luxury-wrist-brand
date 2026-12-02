@@ -75,8 +75,8 @@
     .tg-lb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
     .tg-lbc{border:1px solid var(--ln);border-radius:10px;padding:8px 10px;background:#fff;min-width:0}.tg-lbc.g1{background:linear-gradient(135deg,#fffaf0,#f7f1de);border-color:#e4d49b}
     .tg-lbc .nm{display:flex;align-items:center;gap:6px;font-weight:800;white-space:nowrap;overflow:hidden}.tg-lbc .v{font-size:18px;font-weight:800;margin:4px 0 3px}
-    .tg-modal{position:fixed;inset:0;background:rgba(0,20,24,.45);display:grid;place-items:center;z-index:9000;padding:12px}
-    .tg-modal>div{background:#fff;border-radius:12px;padding:14px;width:min(420px,100%);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .tg-modal,.tg-modal *{box-sizing:border-box}.tg-modal{position:fixed;inset:0;background:rgba(0,20,24,.45);display:grid;place-items:center;z-index:9000;padding:12px}
+    .tg-modal>div{min-width:0;max-width:100%;background:#fff;border-radius:12px;padding:14px;width:min(420px,100%);box-shadow:0 10px 30px rgba(0,0,0,.25)}
     .tg-modal h3{margin:0 0 10px;font-size:15px}.tg-modal label{display:block;font-size:11.5px;color:var(--mu);font-weight:600;margin:8px 0 3px}.tg-modal .tg-in{width:100%;height:34px}
     .tg-scroll{overflow-x:auto}
     .tg select.tg-in{height:30px!important;padding:0 24px 0 8px!important;line-height:normal}.tg input.tg-num{padding:0 6px!important}
@@ -256,8 +256,14 @@
       const outCard='<div class="tg-c"><h3>My outlets <span class="r">'+ou.n+" assigned</span></h3>"+
         '<div class="tg-mini"><div class="bl"><b>'+ou.billed+"</b><span>Billed</span></div><div class=\"ok\"><b>"+ou.act+"</b><span>Active 30d</span></div><div class=\"bad\"><b>"+ou.inact+"</b><span>Inactive</span></div><div><b>"+ou.idle.length+"</b><span>Idle 15d+</span></div><div><b>"+(ou.cov==null?"—":ou.cov+"%")+"</b><span>Coverage</span></div></div>"+
         (ou.idle.length?'<div class="tg-note">'+ou.idle.sort((a,b)=>num(b[3])-num(a[3])).slice(0,3).map(x=>"<b>"+esc(x[1])+"</b> "+(x[2]?S.daysBetween(x[2],t)+"d":"never")).join(" · ")+"</div>":"")+"</div>";
-      const focCard='<div class="tg-c"><h3>Focus parties <span class="r">'+(foc.length?"<b class=\"ok\">"+fdone+"</b> / "+foc.length+" done":"none set")+"</span></h3>"+
-        (foc.length?foc.map(f=>'<div class="tg-li"><span class="tg-chk '+(f.done?"y":"n")+'">'+(f.done?"✓":"")+'</span><div class="t"><b>'+esc(f.party)+"</b><span>"+esc(f.note||"")+(f.by?" · by "+esc(f.by):"")+(f.date!==t?" · "+ddmm(f.date):"")+"</span></div>"+(f.done?'<b class="ok">'+rs(f.amount)+"</b>":'<a class="tg-btn sm" href="order-entry.html?party='+encodeURIComponent(f.party)+'">Take order</a>')+(role==="admin"||role==="manager"?'<button type="button" class="tg-btn sm" data-unfocus="'+f.id+'" title="Remove">×</button>':"")+"</div>").join(""):'<div class="tg-empty" style="padding:6px">Your Sales Head has not set focus parties for these dates.</div>')+"</div>";
+      const fg=[...foc.reduce((m,f)=>{const k=f.party,g=m.get(k)||{party:k,ids:[],days:0,done:0,amount:0,note:f.note,by:f.by,date:f.date};g.ids.push(f.id);g.days++;if(f.done){g.done++;g.amount+=num(f.amount)}if(f.date===t)g.today=f;m.set(k,g);return m},new Map()).values()];
+      const fParties=fg.length,fToday=fg.filter(g=>g.today);
+      const focCard='<div class="tg-c"><h3>Focus parties <span class="r">'+(fParties?'<span class="tg-pill '+(fParties>=5?"ok":"bad")+'">'+fParties+" parties"+(fParties<5?" · min 5":"")+"</span> "+(R.from===R.to?"<b class=\"ok\">"+fdone+"</b> / "+foc.length+" ordered":"<b class=\"ok\">"+fdone+"</b> / "+foc.length+" party-days ordered"):"none set")+"</span></h3>"+
+        (fParties?fg.map(g=>{const dn=R.from===R.to?g.done>0:(g.today?g.today.done:g.done===g.days);
+          return '<div class="tg-li"><span class="tg-chk '+(dn?"y":"n")+'">'+(dn?"✓":"")+'</span><div class="t"><b>'+esc(g.party)+"</b><span>"+(R.from!==R.to?'<b class="'+(g.done?"ok":"bad")+'">'+g.done+" / "+g.days+" days ordered</b> · ":"")+esc(g.note||"")+(g.by?" · by "+esc(g.by):"")+(R.from===R.to&&g.date!==t?" · "+ddmm(g.date):"")+"</span></div>"+
+          (g.amount?'<b class="ok">'+rs(g.amount)+"</b>":"")+(!(g.today&&g.today.done)?'<a class="tg-btn sm" href="order-entry.html?party='+encodeURIComponent(g.party)+'">Take order</a>':"")+
+          (role==="admin"||role==="manager"?'<button type="button" class="tg-btn sm" data-unfocus="'+g.ids.join(",")+'" title="Remove">×</button>':"")+"</div>"}).join(""):'<div class="tg-empty" style="padding:6px">Your Sales Head has not set focus parties for these dates.</div>')+
+        (role==="admin"||role==="manager"?'<div class="tg-acts"><button type="button" class="tg-btn sm" data-focus="'+id+'">★ Add focus parties</button></div>':"")+"</div>";
       const topCard='<div class="tg-c"><h3>Top selling <span class="r">by value</span></h3>'+(top.length?top.map((s,i)=>'<div class="tg-li"><span class="tg-rk'+(i?"":" g1")+'">'+(i+1)+'</span><div class="t"><b>'+esc(s.k)+"</b><span>"+fmt(s.q)+" "+unitOf(s.k)+"</span></div><b>"+rs(s.a)+"</b></div>").join(""):'<div class="tg-empty">No sale in these dates yet.</div>')+"</div>";
       const lines=[nm+" · "+R.label+" ("+LWBDate.d(R.from)+(R.to!==R.from?" – "+LWBDate.d(R.to):"")+")","Sales "+rs(g.amt)+" vs target "+rs(tp.amt)+" — "+(p??"—")+"%"+(hit?" ✓":""),
         g.parties.size+" parties billed · "+g.pos+" PO · "+sold+" SKUs sold",foc.length?"Focus parties "+fdone+" / "+foc.length:"",
@@ -289,12 +295,12 @@
         (T0&&G0>=T0?'<span class="tg-hit">★ TEAM TARGET HIT</span>':T0?'<span class="tg-short">'+rs(T0-G0)+" short</span>":'<span class="tg-short">Target not set</span>')+
         '<div class="sub">'+list.length+" people · month <b>"+lakh(MG)+"</b> of "+lakh(MT)+"</div></div></div>"+
         '<div class="tg-hs"><div><span>Month</span><b>'+lakh(MG)+"</b><em>"+(pc(MG,MT)??"—")+'%</em></div><div><span>Volume</span><b>'+fmt(QG)+"</b><em>"+(QT?pc(QG,QT)+"%":"")+'</em></div><div><span>Billed</span><b>'+billed+"</b><em>of "+assigned+"</em></div></div></div>";
-      const cards=rows.map((r,i)=>'<div class="tg-c"><div style="display:flex;align-items:center;gap:8px"><span class="tg-rk'+(i?"":" g1")+'">'+(i+1)+'</span><b style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.x.name)+"</b>"+(r.x.role==="manager"?'<span class="tg-pill n">Sales Head</span>':"")+'<span style="flex:1"></span>'+
+      const cards=rows.map((r,i)=>'<div class="tg-c"><div style="display:flex;align-items:center;gap:8px"><span class="tg-rk'+(i?"":" g1")+'">'+(i+1)+'</span><b style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.x.name)+"</b>"+(r.x.role==="manager"?'<span class="tg-pill n">Sales Head</span>':"")+'<span style="flex:1"></span>'+(r.x.role!=="manager"?(n=>'<span class="tg-pill '+(n>=5?"ok":"bad")+'" title="Focus parties (min 5)">★ '+n+(n>=5?"":" / 5")+"</span>")(new Set(r.foc.map(f=>f.party)).size):"")+
         (r.tp.amt?pill(r.p,r.p+"%"+(r.p>=100?" · hit":" · "+lakh(r.tp.amt-r.g.amt)+" short")):'<span class="tg-pill n">no target</span>')+"</div>"+
         '<div style="display:flex;align-items:baseline;gap:6px;margin:6px 0 4px"><b style="font-size:19px">'+rs(r.g.amt)+'</b><span style="color:var(--mu)">/ '+rs(r.tp.amt)+"</span></div>"+bar(r.p)+
         '<div class="tg-note" style="margin:6px 0 3px">Month '+lakh(r.mg.amt)+" / "+lakh(r.mt.amt)+" · <b>"+(r.mp??"—")+"%</b></div>"+bar(r.mp,"t")+
         '<div class="tg-mini" style="margin-top:8px"><div class="bl"><b>'+r.ou.billed+'</b><span>Billed</span></div><div><b>'+[...r.g.sku.keys()].length+(r.st.size?"/"+r.st.size:"")+'</b><span>SKUs</span></div><div class="'+(r.foc.length&&r.foc.every(f=>f.done)?"ok":r.foc.length?"bad":"")+'"><b>'+r.foc.filter(f=>f.done).length+"/"+r.foc.length+'</b><span>Focus</span></div><div class="bad"><b>'+r.ou.inact+'</b><span>Inactive</span></div><div><b>'+(r.yd==null?"—":r.yd+"%")+"</b><span>Yday</span></div></div>"+
-        '<div class="tg-acts"><button type="button" class="tg-btn sm" data-focus="'+r.x.id+'">★ Focus party</button><button type="button" class="tg-btn sm" data-my="'+r.x.id+'">Open</button></div></div>').join("");
+        '<div class="tg-acts"><button type="button" class="tg-btn sm" data-focus="'+r.x.id+'">★ Focus parties</button><button type="button" class="tg-btn sm" data-my="'+r.x.id+'">Open</button></div></div>').join("");
       // SKU x person
       const skuSet=new Map();for(const r of rows){for(const [k,v] of r.st)skuSet.set(k,1);for(const [k] of r.g.sku)skuSet.set(k,1)}
       const skus=[...skuSet.keys()].map(k=>({k,t:rows.reduce((a,r)=>a+(r.st.get(k)||0),0),q:rows.reduce((a,r)=>a+((r.g.sku.get(k)||{}).q||0),0)})).sort((a,b)=>(b.t>0)-(a.t>0)||b.q-a.q).slice(0,14);
@@ -451,18 +457,43 @@
       draft.daysTouched.add(id);renderSetup();
     }
 
-    // ---- focus party popup (Admin / Sales Head)
+    // ---- focus party popup (Admin / Sales Head): many parties, from - till (same parties every day)
     function focusPopup(sm,party){
       const t=T(),list=D.parties.filter(x=>x[0]===sm).sort((a,b)=>(a[2]||"")<(b[2]||"")?-1:1);
+      const have=[...new Set(D.focus.filter(f=>f.sm===sm&&f.date===t).map(f=>f.party))];
+      const picked=party?[party.toUpperCase()]:[];
       const w=document.createElement("div");w.className="tg-modal";
-      w.innerHTML='<div role="dialog" aria-modal="true"><h3>★ Focus party for '+esc(nameOf(sm))+'</h3><label>Day</label><input type="date" class="tg-in" id="fd" value="'+t+'"><label>Party</label><input class="tg-in" id="fp" list="fpl" value="'+esc(party||"")+'" placeholder="Type or pick a party"><datalist id="fpl">'+
-        list.map(x=>'<option value="'+esc(x[1])+'">'+(x[2]?"idle "+S.daysBetween(x[2],t)+" days":"never ordered")+"</option>").join("")+'</datalist><label>Note for salesman (optional)</label><input class="tg-in" id="fn" maxlength="200" placeholder="e.g. Push 600ML MAAZA">'+
-        '<div class="tg-acts" style="justify-content:flex-end"><button type="button" class="tg-btn" data-x>Cancel</button><button type="button" class="tg-btn pri" data-ok>Add focus</button></div></div>';
-      document.body.append(w);w.querySelector("#fp").focus();
+      w.innerHTML='<div role="dialog" aria-modal="true"><h3>★ Focus parties for '+esc(nameOf(sm))+'</h3>'+
+        '<div class="tg-note" style="margin:0 0 4px">Minimum <b>5</b> parties (more is OK, e.g. 8). Today: <b class="'+(have.length>=5?"ok":"bad")+'">'+have.length+'</b> set. Same parties come every day From → Till.</div>'+
+        '<div style="display:flex;gap:6px"><div style="flex:1;min-width:0"><label>From</label><input type="date" class="tg-in" id="fd" value="'+t+'"></div><div style="flex:1;min-width:0"><label>Till</label><input type="date" class="tg-in" id="ft" value="'+mEnd(t)+'"></div></div>'+
+        '<label>Party</label><div style="display:flex;gap:6px"><input class="tg-in" id="fp" list="fpl" placeholder="Type or pick a party" style="flex:1"><button type="button" class="tg-btn" data-add style="height:34px">+ Add</button></div><datalist id="fpl">'+
+        list.map(x=>'<option value="'+esc(x[1])+'">'+(x[2]?"idle "+S.daysBetween(x[2],t)+" days":"never ordered")+"</option>").join("")+'</datalist>'+
+        '<div id="fchips" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px"></div>'+
+        '<label>Note for salesman (optional)</label><input class="tg-in" id="fn" maxlength="200" placeholder="e.g. Push 600ML MAAZA">'+
+        '<div class="tg-acts" style="justify-content:flex-end"><button type="button" class="tg-btn" data-x>Cancel</button><button type="button" class="tg-btn pri" data-ok>Save</button></div></div>';
+      (document.querySelector(".tg")||document.body).append(w);
+      const inp=w.querySelector("#fp"),chips=w.querySelector("#fchips"),ok=w.querySelector("[data-ok]");
+      const draw=()=>{const n=have.length+picked.filter(p=>!have.includes(p)).length;
+        chips.innerHTML=picked.map((p,i)=>'<span class="tg-pill bl" style="font-size:11.5px;padding:3px 8px">'+esc(p)+' <a href="#" data-rm="'+i+'" style="color:inherit;text-decoration:none;margin-left:3px">×</a></span>').join("")+
+          (picked.length?'<span class="tg-pill '+(n>=5?"ok":"bad")+'" style="font-size:11.5px;padding:3px 8px">'+n+' / 5'+(n>=5?" ✓":"")+'</span>':'');
+        ok.textContent=picked.length>1?"Save "+picked.length+" parties":"Save"};
+      const add=()=>{const v=inp.value.trim().toUpperCase();if(v&&!picked.includes(v))picked.push(v);inp.value="";draw();inp.focus()};
+      inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();add()}});
+      inp.addEventListener("change",()=>{if(list.some(x=>x[1].toUpperCase()===inp.value.trim().toUpperCase()))add()});
+      draw();inp.focus();
       w.addEventListener("click",async e=>{
         if(e.target===w||e.target.closest("[data-x]")){w.remove();return}
-        if(e.target.closest("[data-ok]")){const p=w.querySelector("#fp").value.trim(),d=w.querySelector("#fd").value;if(!p||!d){await alert("Pick a day and a party.");return}
-          const r=await client.rpc("lwb_target_focus_save",{p_date:d,p_salesman:sm,p_party:p,p_note:w.querySelector("#fn").value});
+        if(e.target.closest("[data-add]")){add();return}
+        const rm=e.target.closest("[data-rm]");if(rm){e.preventDefault();picked.splice(+rm.dataset.rm,1);draw();return}
+        if(e.target.closest("[data-ok]")){if(inp.value.trim())add();
+          const d=w.querySelector("#fd").value,d2=w.querySelector("#ft").value||d;
+          if(!picked.length||!d){await alert("Pick the From day and at least one party.");return}
+          if(d2<d){await alert("Till date cannot be before From date.");return}
+          ok.disabled=true;
+          let r=await client.rpc("lwb_target_focus_save_many",{p_from:d,p_to:d2,p_salesman:sm,p_parties:picked,p_note:w.querySelector("#fn").value});
+          if(r.error&&/lwb_target_focus_save_many/.test(r.error.message)&&d===d2){ // old database: one by one
+            for(const p of picked){r=await client.rpc("lwb_target_focus_save",{p_date:d,p_salesman:sm,p_party:p,p_note:w.querySelector("#fn").value});if(r.error)break}}
+          ok.disabled=false;
           if(r.error){await alert(r.error.message);return}w.remove();await load()}
       });
     }
@@ -499,7 +530,7 @@
           const c=L.company[0];if(c)draft.company={amount:num(c.amount),cases:num(c.cases)};
           draft.skus=new Map();for(const x of L.skus_t){const r2=draft.skus.get(x.sku)||{company:0,per:{}};if(x.id==null)r2.company=num(x.qty);else r2.per[x.id]=num(x.qty);draft.skus.set(x.sku,r2)}
           renderSetup();return}
-        const fx=t.closest("[data-unfocus]");if(fx){if(!await confirm("Remove this focus party?"))return;const r=await client.rpc("lwb_target_focus_delete",{p_id:+fx.dataset.unfocus});if(r.error)await alert(r.error.message);else load();return}
+        const fx=t.closest("[data-unfocus]");if(fx){const ids=fx.dataset.unfocus.split(",").map(Number);if(!await confirm(ids.length>1?"Remove this focus party for all "+ids.length+" days shown?":"Remove this focus party?"))return;let r={};for(const i of ids){r=await client.rpc("lwb_target_focus_delete",{p_id:i});if(r.error)break}if(r.error)await alert(r.error.message);else load();return}
       });
       document.addEventListener("change",e=>{
         const t=e.target;

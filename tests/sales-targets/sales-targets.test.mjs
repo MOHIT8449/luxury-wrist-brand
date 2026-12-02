@@ -30,6 +30,7 @@ INSERT INTO sku_master VALUES ('600ML MAAZA','00000000-0000-4000-9000-0000000000
 GRANT USAGE ON SCHEMA public,auth TO authenticated;`);
 await db.exec(await sql('lwb_sales_targets_plan_setup.sql'));
 await db.exec(await sql('lwb_sales_targets_plan_setup.sql')); // safe to run again
+await db.exec(await sql('lwb_target_focus_many_setup.sql'));await db.exec(await sql('lwb_target_focus_many_setup.sql'));
 
 const today=(await db.query("select (now() at time zone 'Asia/Kolkata')::date::text d")).rows[0].d;
 const month=today.slice(0,8)+'01';
@@ -113,6 +114,21 @@ test('focus parties: Sales Head for his team only, done when the party ordered t
   assert.equal(f['NAVKAR TRADING'].done,false); // only a cancelled PO
   await as('harsh');await call('select public.lwb_target_focus_delete($1)',[f['NAVKAR TRADING'].id]);
   await as('nadeem');assert.equal((await data()).focus.length,1);
+});
+
+test('focus parties: many at once, From → Till, one row per party per day',async()=>{
+  await as('harsh');
+  const tomorrow=(await db.query("select ($1::date+2)::text d",[today])).rows[0].d;
+  const n=(await call("select public.lwb_target_focus_save_many($1::date,$2::date,$3,array['p1',' P2 ','p1','P3','P4','P5','P6'],'daily')",[today,tomorrow,ids.mayur]))[0].lwb_target_focus_save_many;
+  assert.equal(n,18); // 6 parties x 3 days, duplicate p1 once
+  await call("select public.lwb_target_focus_save_many($1::date,$1::date,$2,array['P1'])",[today,ids.mayur]); // again: no double
+  await assert.rejects(call("select public.lwb_target_focus_save_many($1::date,$1::date,$2,array['X'])",[today,ids.vimal]),/not in your team/);
+  await assert.rejects(call("select public.lwb_target_focus_save_many($1::date,($1::date-1),$2,array['X'])",[today,ids.mayur]),/Till date/);
+  await as('mayur');
+  await assert.rejects(call("select public.lwb_target_focus_save_many($1::date,$1::date,$2,array['X'])",[today,ids.mayur]),/Admin or Sales Head/);
+  await as('admin');
+  const d=await data();const m=d.focus.filter(f=>f.sm===ids.mayur&&f.date===today);
+  assert.equal(m.length,6);assert.equal(m.find(f=>f.party==='P1').note,'daily');
 });
 
 test('tables are not readable directly',async()=>{
