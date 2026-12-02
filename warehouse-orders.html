@@ -1624,8 +1624,6 @@
         <div class="po-view" role="tablist" aria-label="View">
           <button type="button" role="tab" data-view="list" onclick="setPoView('list')">📋 PO List</button>
           <button type="button" role="tab" data-view="dash" onclick="setPoView('dash')">📊 Dashboard</button>
-          <!-- Direct Vehicle (Mohit, 23 Nov 2026): company truck straight to the party; advance, final qty, balance. -->
-          <button type="button" data-view="dv" onclick="location.href='direct-vehicle.html'" title="Direct Vehicle POs: party advance, final qty, balance">🚛 Direct Vehicle</button>
         </div>
         <!-- Total pending delivery on the PO List too (Mohit, 16 Nov 2026); the Dashboard view has the full card. -->
         <button type="button" class="po-pend-pill" id="poPendPill" hidden title="All POs not delivered yet · tap to see the list">🚚 Pending delivery <b id="poPendN">-</b> <span id="poPendAmt"></span></button>
@@ -4648,7 +4646,7 @@ async function renderAdminMark(order, boxId) {
   if (!mr.error) marks = mr.data || [];
   if (!ur.error) undos = ur.data || [];
   if (box.dataset.oid !== String(order.id)) return;
-  const log = marks.map(m => `${m.marked_by_role === "MANAGER" ? "Sales Head" : "Admin"} <b>${escapeHtml(m.marked_by_name || "")}</b> marked <b>${m.kind === "LOADED" ? "Loaded" : "Delivered"}</b> on ${dmy(m.mark_date)}${m.note ? " · " + escapeHtml(m.note) : ""}`)
+  const log = marks.map(m => m.marked_by_role === "AUTO" ? `✓ <b>Delivered</b> at loading on ${dmy(m.mark_date)} · ${escapeHtml(m.marked_by_name || "Auto")}${m.note ? " · " + escapeHtml(m.note) : ""}` : `${m.marked_by_role === "MANAGER" ? "Sales Head" : "Admin"} <b>${escapeHtml(m.marked_by_name || "")}</b> marked <b>${m.kind === "LOADED" ? "Loaded" : "Delivered"}</b> on ${dmy(m.mark_date)}${m.note ? " · " + escapeHtml(m.note) : ""}`)
     .concat(undos.map(u => `<span class="am-undo">↩ Admin <b>${escapeHtml(u.undone_by_name || "")}</b> took back <b>Delivered</b> → <b>${u.to_step === "OUT" ? "Out for delivery" : "Loaded"}</b> on ${escapeHtml(formatDateTime(u.undone_at))}</span>${u.reason ? " · " + escapeHtml(u.reason) : ""}${u.was_marked_by ? " (was marked by " + escapeHtml(u.was_marked_by) + ")" : u.had_driver_report ? " (driver report removed)" : ""}`)).join("<br>");
   const btns = (canMarkLoaded(order) ? `<button type="button" class="btn btn-light" onclick="openMark('${order.id}','LOADED')">✓ Mark Loaded</button>` : "")
     + (canMarkDelivered(order) ? `<button type="button" class="btn btn-green" onclick="openMark('${order.id}','DELIVERED')">✓ Mark Delivered</button>` : "")
