@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 13, "date": "2026-12-02", "roles": ["admin", "manager"], "page": "sku-master.html",
+     "en": {"t": "SKU Master: edit price with dates + price history chart", "d": "In SKU Master press the ₹ landing button on a SKU. Change GR, MRP, OMS (cash-off or free bottles), MEPD, ROI, QPS with From / To dates. Below, Price history shows a chart and who changed what, for any month or year."},
+     "hi": {"t": "SKU Master: तारीख के साथ रेट बदलें + रेट हिस्ट्री चार्ट", "d": "SKU Master में SKU का ₹ लैंडिंग बटन दबाएँ। GR, MRP, OMS (कैश ऑफ या फ्री बोतल), MEPD, ROI, QPS तारीख से तारीख तक बदलें। नीचे Price history में चार्ट और किसने कब क्या बदला, किसी भी महीने या साल का दिखेगा।"}},
     {"id": 12, "date": "2026-12-02", "roles": ["*"], "page": "",
      "en": {"t": "New: What's new popup", "d": "After every system update this box opens with the list of changes for your work, in English and Hindi. Press OK, seen and it will not open again. The ✨ button on top opens it any time."},
      "hi": {"t": "नया: क्या नया है पॉपअप", "d": "हर सिस्टम अपडेट के बाद यह बॉक्स खुलेगा, आपके काम से जुड़े बदलाव इंग्लिश और हिंदी में दिखेंगे। OK, देख लिया दबाएँ, फिर नहीं खुलेगा। ऊपर ✨ बटन से कभी भी देख सकते हैं।"}},

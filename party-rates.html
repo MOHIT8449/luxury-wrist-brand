@@ -581,7 +581,7 @@
 
     // Parts of S.landing (sales-common.js), same formula, for the Landing (i) popup.
     function parts(p,st,sc,ld){
-      const n=v=>Number(v)||0,C=n(p.case_config),D=n(p.gr),F=n(p.free_bottle),H=n(p.qps),I=n(st.roi_main),P=n(p.slab3_rate);
+      const n=v=>Number(v)||0,C=n(p.case_config),D=n(p.gr),F=n(p.free_bottle),H=n(p.qps),I=n(p.roi!=null?p.roi:st.roi_main),P=n(p.slab3_rate);
       const blank=v=>v===""||v==null,mp=sc?n(sc.mepd_pct):blank(p.mepd_pct)?n(st.mepd_pct):n(p.mepd_pct);
       const msrc=sc?"Scheme "+dshort(sc.valid_from)+" – "+dshort(sc.valid_to)+" ("+(sc.categories||[]).join(", ")+")"+(sc.note?" · "+sc.note:""):blank(p.mepd_pct)?"No scheme today: default MEPD of Rate setting":"No scheme today: MEPD of this pack";
       const E=D*mp/100,o={gr:D,mp,e:E,msrc,qps:H,im:I,ld,list:P,c:C};
