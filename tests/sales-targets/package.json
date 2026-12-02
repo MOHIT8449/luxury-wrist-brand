@@ -1,1 +1,1 @@
-{"private":true,"type":"module","scripts":{"test":"node --test sales-targets.test.mjs"},"devDependencies":{"@electric-sql/pglite":"0.5.13"}}
+{"private":true,"type":"module","scripts":{"test":"node --test sales-targets.test.mjs brand.test.mjs"},"devDependencies":{"@electric-sql/pglite":"0.5.13"}}

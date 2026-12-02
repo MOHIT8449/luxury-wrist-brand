@@ -6,6 +6,13 @@
 
 
 
+## Sales Targets brand-wise + Coca-Cola calendar (2 Dec 2026)
+- Mohit: Coca-Cola is counted on its own calendar (Dec 2026 = 28/11–31/12, weeks Sat–Fri), Rajnigandha on the normal month. Chosen: a separate target per brand.
+- `lwb_sales_targets_brand_setup.sql`: `lwb_brand_calendar` (Coca-Cola 2026 filled from the Coke calendar; no row = normal month), `lwb_target_days_b` (day plan per brand), `lwb_brand_month()`. Brand targets live in `lwb_company_targets`; `lwb_sales_targets` is kept = total of brands (old pages / WhatsApp report).
+- `lwb_target_data` now sends brands, cal, bt, old, days per brand and PO value split by line brand (o[5] = company). Brand-limited logins get only their brands. `lwb_target_save` is brand-wise; each brand's team total must equal its company target. Old one-number targets of one-brand people were copied to that brand; others: Admin splits in Setup ("before: ₹X all brands").
+- `sales-targets.html`: follows the top bar brand; Month / Week / 2 Weeks use each brand's own dates; Report has a Brand-wise card; Setup has a brand switch, editable month dates, per-brand chain, day plan and SKU grid.
+- Tests: `tests/sales-targets/brand.test.mjs`.
+
 ## Sales Targets: company → Admin → Sales Head → salesman (2 Dec 2026)
 - Mohit: company gives the target, Admin gives it down the chain (Sales Heads Harsh, Vishal → salesmen Mayur, Nadeem, Vimal, William). Month / 2 weeks / week / day / custom; value, volume, SKU-wise. Salesman sees today / yesterday vs target, SKUs, active / inactive outlets, focus parties, top items, evening summary; Sales Head his team; Admin all + company report. Salesmen never see margin / ROI support / landing rate / rate +/-.
 - Page `sales-targets.html` (menu Sales > Sales Targets, icon `target`, roles admin manager sales). Tabs: Salesman = My Target; Sales Head = My Team / My Target / Report; Admin = Report / Team / Setup. Period bar: Today, Yesterday, Week (Mon–Sun), 2 Weeks (1–15 / 16–end), Month, Custom.
