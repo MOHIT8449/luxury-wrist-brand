@@ -113,6 +113,13 @@
     .acx-due .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
     .acx-due .r{display:flex;justify-content:space-between;gap:8px;border-top:1px dashed #cfe9d9;padding-top:5px}
     .acx-due .r small{display:block;color:var(--erp-muted)}
+    /* Party refund (Cash Out > Party refund) */
+    .acx-rfd{margin:8px 0 0;border:1.5px solid #f1c7cc;background:#fff6f7;border-radius:10px;padding:8px 10px;display:grid;gap:6px;font-size:13px}
+    .acx-rfd .acx-chips button{height:auto;min-height:34px;padding:3px 11px;line-height:1.2;text-align:left;white-space:normal}
+    .acx-rfd .acx-chips small{display:block;font-weight:400;font-size:11.5px;color:var(--erp-muted)}
+    .acx-rfd .rr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+    .acx-rfd .rr b{font-size:15px}
+    .acx-rfd .warn{color:#a1121d;font-weight:600}
     .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap}
     .t-red{background:#fdecef;color:#b3122b}.t-amb{background:#fdf0dc;color:#9a5b00}.t-grn{background:#e3f5ec;color:#13824a}.t-blu{background:#e6efff;color:#1d5fbf}.t-tj{background:#2b2f3a;color:#ffd970}.t-gry{background:#eef0f3;color:#3b4652}
     .acx-ver{border:1px solid var(--erp-line);border-radius:10px;padding:10px 12px;margin:0 0 8px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
@@ -1569,7 +1576,7 @@
       const dueOf=n=>{const p=PI&&PI.parties.get(LWBPartyPay.key(PI.parentOf(n)));return p&&(p.due>0.5||p.advance>0.5)?p:null};
       const pSub=n=>{const p=dueOf(n),m=PI?PI.parentOf(n):n;return (LWBPartyPay.key(m)!==LWBPartyPay.key(n)?"under "+m+" · ":"")+(p?LWBPartyPay.balText(p):"Party Master")};
       const pn=[...(X.parties||[])];if(PI)for(const p of PI.parties.values())if(!pn.some(n=>n.toLowerCase()===p.party.toLowerCase()))pn.push(p.party);
-      for(const n of pn){if(seen.has(n.toLowerCase()))continue;seen.add(n.toLowerCase());const p=dueOf(n);out.push({t:"party",name:n,code:shortCode(n,taken),sub:pSub(n),due:p?Math.abs(p.net):0})}
+      for(const n of pn){if(seen.has(n.toLowerCase()))continue;seen.add(n.toLowerCase());const p=dueOf(n);out.push({t:"party",name:n,code:shortCode(n,taken),sub:pSub(n),due:p?Math.abs(p.net):0,adv:p&&p.net<-0.5?-p.net:0})}
       for(const n of X.payees||[]){if(seen.has(n.toLowerCase()))continue;seen.add(n.toLowerCase());out.push({t:"payee",name:n,sub:"Used before"})}
       return out;
     }
@@ -1581,7 +1588,10 @@
       if((kind==="DEPOSIT"||kind==="WITHDRAW")&&!banks.length){if(!LWBAccHub.has("setup")){ERPShell.alert("No bank account yet. Ask Accounts / Admin to add it (Heads & Banks).");return}ERPShell.alert("Add your bank account first (Heads & Banks).");tab="setup";renderTab();return}
       const io=kind==="IN"||kind==="OUT";
       const supCat=(D.categories||[]).find(c=>c.kind==="OUT"&&c.active&&String(c.name).trim().toLowerCase()==="supplier payment");
-      let st={dir:"B2C",kind,mode:"CASH",cat:pre.cat||(pre.company&&supCat?supCat.id:null)},files=[],cqFiles=[],pick=null;
+      // Party refund (Mohit, 2 Dec 2026): extra money taken from a party is given back as Cash Out > Party refund
+      const rfCat=(D.categories||[]).find(c=>c.kind==="OUT"&&c.active&&String(c.name).trim().toLowerCase()==="party refund");
+      let st={dir:"B2C",kind,mode:"CASH",cat:pre.cat||(pre.company&&supCat?supCat.id:null),rco:null},files=[],cqFiles=[],pick=null;
+      const isRefund=()=>st.kind==="OUT"&&!!rfCat&&st.cat===rfCat.id;
       const PL=partyList();
       if(pre.staff){const x=PL.find(p=>p.t==="staff"&&String(p.id)===String(pre.staff));if(x)pick=x}
       if(pre.vehicle){const x=PL.find(p=>p.t==="vehicle"&&p.id===pre.vehicle);if(x)pick=x}
@@ -1591,7 +1601,7 @@
           '<div id="eSwap" class="swp-box" hidden><div class="swp-dir" id="eSwDir"><button type="button" data-d="B2C">🏦→💵 Got in bank, gave cash<small>Friend sent to our bank, we gave cash</small></button><button type="button" data-d="C2B">💵→🏦 Got cash, sent from bank<small>Friend gave cash, we sent from bank</small></button></div>'+
           '<div class="f"><label for="eSwName">Friend / person name</label><input id="eSwName" type="text" maxlength="80" autocomplete="off" placeholder="e.g. RAJU BHAI" style="text-transform:uppercase"><div class="swp-sug" id="eSwSug"></div></div></div>')+
         '<div class="f2"><div class="f"><label>Date</label>'+dateBox("eDate",def,{max:D.today})+'</div><div class="f"><label for="eTime">Time</label><input id="eTime" type="time" value="'+nowHM()+'"></div></div>'+
-        '<div class="f acx-combo" id="ePartyBox"><label for="eParty" id="ePartyLab">Party</label><input id="eParty" type="text" maxlength="120" autocomplete="off" placeholder="Type party name or short code" value="'+esc(pick?pick.name:"")+'" role="combobox" aria-expanded="false" aria-controls="ePList"><div class="acx-clist" id="ePList" role="listbox" hidden></div><div class="acx-note" id="eStaffBal" style="margin:4px 0 0"></div><div id="eDue" hidden></div></div>'+
+        '<div class="f acx-combo" id="ePartyBox"><label for="eParty" id="ePartyLab">Party</label><input id="eParty" type="text" maxlength="120" autocomplete="off" placeholder="Type party name or short code" value="'+esc(pick?pick.name:"")+'" role="combobox" aria-expanded="false" aria-controls="ePList"><div class="acx-clist" id="ePList" role="listbox" hidden></div><div class="acx-note" id="eStaffBal" style="margin:4px 0 0"></div><div id="eDue" hidden></div><div id="eRfd" hidden></div></div>'+
         '<div class="f2" id="eMobRow" hidden><div class="f"><label for="eMob">Mobile (optional)</label><input id="eMob" type="tel" inputmode="tel" maxlength="16" autocomplete="off" placeholder="Saves in Dial Book"></div>'+
           '<div class="f"><label for="eMobG">Dial Book list</label><select id="eMobG"><option value="VENDOR">Vendor (bought / paid)</option><option value="SERVICE">Service agency</option><option value="COMPLAINT">Complaint no.</option></select></div></div>'+
         '<div class="f" id="eCoBox" hidden><label for="eCo">Company paid (shows in Company / Brand &gt; Pay company)</label><select id="eCo"><option value="">Not a company payment</option>'+(COS||[]).map(c=>'<option value="'+esc(c.id)+'"'+(c.id===pre.company?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select></div>'+
@@ -1662,7 +1672,8 @@
             p.photos.push(path);
           }
           let id;
-          try{id=await addEntry(p)}
+          if(isRefund()){id=await refundSave(p);if(id===false)return false}
+          else try{id=await addEntry(p)}
           catch(e){const m=errText(e);if(!/^OVER_SALARY/.test(m))throw e;const t=m.replace(/^OVER_SALARY:\s*/,"");
             if(!D.is_admin){await ERPShell.alert("⛔ More than the salary.\n\n"+t+"\n\nAsk Admin to save this entry.");return false}
             if(!await ERPShell.confirm("More than the salary.\n\n"+t+"\n\nYou are Admin: save "+rs(amt)+" anyway?"))return false;
@@ -1680,6 +1691,47 @@
         ERPShell.toast?ERPShell.toast("Saved "+rs(amt)):null;load();
         try{await dialSave(p,stf||veh)}catch(e){}
       }
+      // Party refund: brand + advance check, then one call saves the Cash Out entry, the ledger Debit and takes the advance.
+      async function refundSave(p){
+        const r=refundInfo(),amt=Number(p.amount)||0;
+        if(!r.p&&!r.name){await ERPShell.alert("Pick the party from the list (Party Master).");q("#eParty").focus();return false}
+        if(!r.name){await ERPShell.alert("“"+q("#eParty").value.trim()+"” is not a party. Pick the party from the list (Party Master).");q("#eParty").focus();return false}
+        if(r.slots.length>1&&st.rco==null){await ERPShell.alert("Choose the brand of the money you give back.");return false}
+        const co=st.rco==null?(r.slots[0]?r.slots[0].id:""):st.rco,s=r.slots.find(x=>x.id===co),a=s?s.adv:0,bn=s?s.name:"";
+        if(amt>a+0.5&&!D.is_admin){await ERPShell.alert("⛔ Only "+rs(a)+(bn?" of "+bn:"")+" is with us as advance of "+r.name+".\n\nAsk Admin to give back more.");return false}
+        if(!await ERPShell.confirm("Give back "+rs(amt)+" to "+r.name+(bn?" ("+bn+")":"")+"?\n\nParty ledger: Debit "+rs(amt)+"\nAdvance with us: "+rs(a)+" → "+rs(a-amt)+(amt>a+0.5?"\n\nMore than the advance: the party will owe "+rs(amt-a)+".":""),{ok:"Save refund"}))return false;
+        try{return await rpc("lwb_acc_party_refund",{p:{...p,party:r.name,refund_company_id:co||""}})}
+        catch(e){const m=errText(e);await ERPShell.alert(/lwb_acc_party_refund|schema cache|does not exist/i.test(m)?"Party refund is being set up. Try again in a few minutes.":m);return false}
+        finally{PI=null}
+      }
+      // The party picked + its money with us per brand (free advance = what can go back)
+      function refundInfo(){
+        const n=q("#eParty").value.trim(),x=n&&PL.find(y=>y.t==="party"&&y.name.toLowerCase()===n.toLowerCase());
+        const p=n&&PI?PI.parties.get(LWBPartyPay.key(PI.parentOf(n))):null,name=p?p.party:x?x.name:"";
+        const bName=id=>id?((PI&&PI.brandOf(id))||{}).name||"Brand":"No brand";
+        let slots=p?Object.values(p.brands||{}).filter(b=>b.advance>0.5||Number(b.net)<-0.5).map(b=>({id:b.company_id||"",name:bName(b.company_id),adv:Math.max(0,Number(b.advance)||0),cr:Math.max(0,-(Number(b.net)||0))})):[];
+        if(name&&!slots.length&&PI)slots=(PI.companies||[]).filter(c=>c.active!==false).map(c=>({id:c.id,name:c.name,adv:0,cr:0}));
+        return {p,name,slots};
+      }
+      function drawRefund(){
+        const box=q("#eRfd");if(!isRefund()){box.hidden=true;return}
+        box.hidden=false;
+        if(!PI){box.innerHTML='<div class="acx-rfd"><span class="acx-note" style="margin:0">Loading the party balance…</span></div>';
+          LWBPartyPay.load(client).then(i=>{PI=i;drawRefund()}).catch(()=>{box.innerHTML='<div class="acx-rfd"><span class="warn">Party balance could not load. Reload the page.</span></div>'});return}
+        const r=refundInfo();
+        if(!r.name){box.innerHTML='<div class="acx-rfd"><span class="acx-note" style="margin:0">Pick the party from the list. Parties with money with us come first.</span></div>';return}
+        if(st.rco!=null&&!r.slots.some(s=>s.id===st.rco))st.rco=null;
+        if(st.rco==null&&r.slots.length===1)st.rco=r.slots[0].id;
+        const s=r.slots.find(x=>x.id===st.rco),amt=num(q("#eAmt").value)||0,a=s?s.adv:0;
+        box.innerHTML='<div class="acx-rfd">'+
+          (r.slots.length>1||(s&&s.id)?'<div class="acx-chips" role="group" aria-label="Brand">'+r.slots.map(b=>'<button type="button" data-rco="'+esc(b.id)+'" aria-pressed="'+(b.id===st.rco)+'">'+esc(b.name)+'<small>'+(b.adv>0.5?"advance "+rs(b.adv):"no advance")+'</small></button>').join("")+'</div>':"")+
+          (s?'<div class="rr"><span>Advance with us</span><b class="plus">'+rs(a)+'</b></div>'+
+             '<div class="rr"><span>After this refund</span><b class="'+(a-amt< -0.5?"minus":"")+'">'+(a-amt< -0.5?"party owes "+rs(amt-a):rs(a-amt))+'</b></div>'+
+             (amt>a+0.5?'<div class="warn">'+(D.is_admin?"More than the advance (Admin only).":"More than the advance. Only Admin can save this.")+'</div>':"")
+            :r.slots.length>1?'<span class="acx-note" style="margin:0">Choose the brand of the money you give back.</span>':"")+
+          '</div>';
+        box.querySelectorAll("[data-rco]").forEach(b=>b.onclick=()=>{st.rco=b.dataset.rco;drawRefund()});
+      }
       // Payee mobile -> Dial Book > Services with the expense category. A number already in the ERP is not saved again (no popup).
       async function dialSave(p,skip){
         const m=q("#eMob").value.replace(/[\s()-]/g,"");
@@ -1692,7 +1744,7 @@
       function reset(){
         ["#eParty","#eMob","#eSwName","#eAmt","#eRemark","#eRef","#eBill","#eGstAmt","#eGstin","#eCqBank"].forEach(s=>q(s).value="");cqFiles=[];drawCq();
         box.querySelectorAll("[data-en]").forEach(i=>i.value="");q("#eNotes").hidden=true;q("#eCnt").textContent="Count notes";
-        pick=null;files=[];drawPhotos();q("#eGst").checked=false;q("#eMore").open=false;q("#eTime").value=nowHM();paint();q("#eParty").focus();
+        pick=null;st.rco=null;files=[];drawPhotos();q("#eGst").checked=false;q("#eMore").open=false;q("#eTime").value=nowHM();paint();q("#eParty").focus();
       }
       function fillCats(){
         const cats=(D.categories||[]).filter(c=>c.kind===st.kind&&c.active);
@@ -1711,7 +1763,7 @@
         q("#eCoBox").hidden=!(k==="OUT"&&supCat&&st.cat===supCat.id&&(COS||[]).length);
         q("#eCatRow").hidden=!io;q("#ePartyBox").hidden=!io;
         // Dial Book Services (Mohit, 27 Nov 2026): the payee mobile of an expense goes to Dial Book > Services.
-        q("#eMobRow").hidden=!(k==="OUT"&&!isStaffHead(st.cat));
+        q("#eMobRow").hidden=!(k==="OUT"&&!isStaffHead(st.cat))||isRefund();
         q("#eMode").value=st.mode;
         const nonCash=io&&st.mode!=="CASH";
         q("#eBankBox").hidden=io&&!nonCash||k==="IN"&&st.mode==="CHEQUE";   // a cheque's bank is chosen when it is deposited
@@ -1719,14 +1771,15 @@
         q("#eRefBox").hidden=!(nonCash||k==="DEPOSIT"||sw);
         q("#eRefLab").textContent=st.mode==="CHEQUE"?"Cheque no.":k==="DEPOSIT"?"Deposit slip no.":sw?"UTR / Ref no. (optional)":"UTR / Ref no.";
         q("#eCnt").hidden=io&&nonCash;if(io&&nonCash)q("#eNotes").hidden=true;
-        q("#eMore").hidden=k==="IN"||k==="WITHDRAW"||sw;q("#eChqBox").hidden=!(k==="IN"&&st.mode==="CHEQUE");q("#eGstWrap").hidden=k!=="OUT";q("#eGstBox").hidden=!q("#eGst").checked;
+        q("#eMore").hidden=k==="IN"||k==="WITHDRAW"||sw||isRefund();q("#eChqBox").hidden=!(k==="IN"&&st.mode==="CHEQUE");q("#eGstWrap").hidden=k!=="OUT";q("#eGstBox").hidden=!q("#eGst").checked;
         q("#eAmtLab").textContent=(k==="IN"?"Amount received":k==="OUT"?"Amount paid":"Amount")+" (₹)";
         q("#ePartyLab").textContent=k==="IN"?"Received from":"Paid to";
         staffBal();
         if(sw){swapEff();return}
         q("#eHint").textContent=k==="DEPOSIT"?"Cash leaves the cash in hand now; it shows in the bank after Admin checks the bank.":
           k==="IN"?"Money from a party with bills: pick the party and use “Receive against these bills” (or 💰 Party payment), so its bills and outstanding go down."+(nonCash?" Admin gets a bell to check this in the bank.":""):
-          isStaffHead(st.cat)?"Pick the staff name in "+q("#ePartyLab").textContent+"; it goes in the staff ledger.":"";
+          isStaffHead(st.cat)?"Pick the staff name in "+q("#ePartyLab").textContent+"; it goes in the staff ledger.":
+          isRefund()?"Party refund: money given back to the party. It shows as Debit in the party ledger and its advance with us goes down. Not an expense.":"";
       }
       // Friend swap: what it does to cash / bank, names used before
       function swapEff(){
@@ -1754,15 +1807,15 @@
         q("#eDueGo").onclick=()=>{const amt=num(q("#eAmt").value),mode=["CASH","UPI","BANK","CHEQUE"].includes(st.mode)?st.mode:st.mode==="RTGS"?"BANK":"CASH";
           box.closest(".acx-back")?box.closest(".acx-back").remove():null;document.body.style.overflow="";partyPay(p.party,amt,mode)};
       }
-      function staffBal(){partyDue();const p=io&&isStaffHead(st.cat)?staffOf():null,s=p&&S.find(x=>x.id===p.id),v=!p&&!isStaffHead(st.cat)&&vehOf();
+      function staffBal(){partyDue();drawRefund();const p=io&&isStaffHead(st.cat)?staffOf():null,s=p&&S.find(x=>x.id===p.id),v=!p&&!isStaffHead(st.cat)&&vehOf();
         q("#eStaffBal").textContent=s?(s.emp_code?s.emp_code+" · ":"")+balText(s.balance)+" · salary "+rs(s.monthly_salary)+"/month"+(st.kind==="OUT"?capText(s):""):v?"🚚 Vehicle expense: shows in the Vehicles tab. Shop / driver name: write it in Remark.":""}
       // Party box: type a name or short code, pick from staff, Party Master and names used before
       let hi=0,shown=[];
       function drawList(){
         const v=q("#eParty").value.trim().toLowerCase(),staffFirst=isStaffHead(st.cat);
         const vs=v.replace(/[\s-]/g,"");
-        shown=PL.filter(p=>!v||p.name.toLowerCase().includes(v)||(p.code&&p.code.toLowerCase().startsWith(v))||(p.t==="vehicle"&&vs&&p.name.toLowerCase().includes(vs)))
-          .sort((a,b)=>staffFirst?(a.t==="staff"?0:1)-(b.t==="staff"?0:1):st.kind==="IN"?(b.due||0)-(a.due||0):0).slice(0,40);
+        shown=PL.filter(p=>!isRefund()||p.t==="party").filter(p=>!v||p.name.toLowerCase().includes(v)||(p.code&&p.code.toLowerCase().startsWith(v))||(p.t==="vehicle"&&vs&&p.name.toLowerCase().includes(vs)))
+          .sort((a,b)=>staffFirst?(a.t==="staff"?0:1)-(b.t==="staff"?0:1):isRefund()?(b.adv||0)-(a.adv||0):st.kind==="IN"?(b.due||0)-(a.due||0):0).slice(0,40);
         hi=0;const L=q("#ePList");
         L.innerHTML=shown.map((p,i)=>'<button type="button" role="option" data-i="'+i+'"'+(i===hi?' class="on"':"")+'><b>'+esc(p.name)+'</b><small>'+(p.code?esc(p.code)+" · ":"")+esc(p.sub)+'</small></button>').join("")||
           (v?'<div class="acx-cnone">New name: "'+esc(q("#eParty").value.trim())+'"</div>':'<div class="acx-cnone">No names yet</div>');
@@ -1788,7 +1841,7 @@
       q("#eCo").onchange=()=>{const c=(COS||[]).find(x=>x.id===q("#eCo").value);if(c&&!q("#eParty").value.trim())q("#eParty").value=c.name};
       // Count notes fills the amount
       q("#eCnt").onclick=()=>{q("#eNotes").hidden=!q("#eNotes").hidden};
-      const noteSum=()=>{const t=notesTotal();q("#eCnt").textContent=t?"Note count: "+rs(t):"Count notes";if(t)q("#eAmt").value=t};
+      const noteSum=()=>{const t=notesTotal();q("#eCnt").textContent=t?"Note count: "+rs(t):"Count notes";if(t)q("#eAmt").value=t;if(isRefund())drawRefund()};
       box.querySelectorAll("[data-en]").forEach(i=>i.oninput=noteSum);
       box.querySelectorAll("#eNotes [data-d]").forEach(b=>b.onclick=()=>{const i=q('[data-en="'+b.dataset.d+'"]');i.value=Math.max(0,(Math.floor(num(i.value))||0)+Number(b.dataset.s))||"";noteSum()});
       q("#eGst").onchange=()=>{q("#eGstBox").hidden=!q("#eGst").checked};
@@ -1802,6 +1855,7 @@
       q("#eKind").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{st.kind=b.dataset.k;paint();if(st.kind==="SWAP")q("#eSwName").focus()});
       if(!io){q("#eSwDir").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{st.dir=b.dataset.d;paint()});
         q("#eAmt").addEventListener("input",()=>{if(st.kind==="SWAP")swapEff()});q("#eBank").addEventListener("change",()=>{if(st.kind==="SWAP")swapEff()})}
+      q("#eAmt").addEventListener("input",()=>{if(isRefund())drawRefund()});
       paint();if(pre.amount)q("#eAmt").value=r2(pre.amount);
       const preCo=pre.company&&!q("#eCoBox").hidden?(COS||[]).find(c=>c.id===pre.company):null;
       if(preCo){q("#eParty").value=preCo.name;pick=null}

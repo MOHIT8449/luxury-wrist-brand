@@ -678,7 +678,7 @@
 
     /* ---------- Party ledger (main party, date range) ---------- */
     const LK={OPENING:["Opening","dr"],ERP_BILL:["ERP bill","dr"],OLD_INVOICE:["Old invoice","dr"],TALLY_BILL:["Tally bill","dr"],DEBIT_NOTE:["Debit note","dr"],
-      PAYMENT:["Payment","cr"],DRIVER_PAYMENT:["Driver money","cr"],OFFICE_PAYMENT:["Payment collection","cr"],PARTY_PAYMENT:["Party payment","cr"],
+      PAYMENT:["Payment","cr"],DRIVER_PAYMENT:["Driver money","cr"],OFFICE_PAYMENT:["Payment collection","cr"],PARTY_PAYMENT:["Party payment","cr"],PARTY_REFUND:["Refund to party","dr"],
       DRIVER_RETURN:["Driver return","rt"],SALES_RETURN:["Sales return","rt"],CREDIT_NOTE:["Credit note","rt"],PARTY_RETURN:["Goods return","rt"]};
     const kName=k=>(LK[k]||[k])[0];
     const fyStart=t=>{const y=Number(t.slice(0,4)),m=Number(t.slice(5,7));return (m>=4?y:y-1)+"-04-01"};
