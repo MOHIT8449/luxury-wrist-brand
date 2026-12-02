@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 17, "date": "2026-12-02", "roles": ["admin", "manager", "sales"], "page": "sales-targets.html",
+     "en": {"t": "Sales Targets: separate Coca-Cola and Rajnigandha target", "d": "Each brand now has its own target. Coca-Cola sale counts by the Coca-Cola calendar (December = 28 Nov to 31 Dec, weeks Saturday to Friday); Rajnigandha by the normal month. The top brand picker shows one brand or both."},
+     "hi": {"t": "सेल्स टारगेट: कोका-कोला और रजनीगंधा का अलग टारगेट", "d": "अब हर ब्रांड का अपना टारगेट है। कोका-कोला की सेल कोक कैलेंडर से गिनी जाएगी (दिसंबर = 28 नवंबर से 31 दिसंबर, हफ्ता शनिवार से शुक्रवार), रजनीगंधा की सामान्य महीने से। ऊपर ब्रांड चुनकर एक या दोनों देखें।"}},
     {"id": 16, "date": "2026-12-02", "roles": ["admin", "manager"], "page": "sku-master.html",
      "en": {"t": "SKU Master: price box inside Edit SKU", "d": "Edit SKU now shows the price group with Landing, GR, OMS, MEPD, QPS, ROI and MRP. Press Edit price & history to change them with dates and see the chart."},
      "hi": {"t": "SKU Master: Edit SKU में कीमत का बॉक्स", "d": "Edit SKU में अब प्राइस ग्रुप की Landing, GR, OMS, MEPD, QPS, ROI और MRP दिखेगी। Edit price & history दबाकर तारीख के साथ बदलें और चार्ट देखें।"}},

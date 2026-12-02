@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="sales.css">
   <script src="erp-shell.js?v=20261127p"></script>
   <script src="sales-common.js"></script>
+  <script src="brand-filter.js"></script>
   <style>
     /* Sales Targets (Mohit, 2 Dec 2026): premium, compact, no side scroll on phone. */
     .tg{--t1:#002f37;--t2:#00434d;--t3:#0b5560;--gd:#c9b26a;--gd2:#e4d49b;--gdd:#7a6420;--gs:#f7f1de;--ok:#13824a;--oks:#e7f5ec;--bad:#c62828;--bads:#fdecec;--mid:#b26b00;--mids:#fff4e0;--bl:#1d5fbf;--bls:#e8f0fc;--mu:var(--erp-muted,#5d6f73);--ln:var(--erp-line,#e3e6e2)}
@@ -65,7 +66,7 @@
     .tg-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:nowrap}
     .tg-note{font-size:11px;color:var(--mu);margin:6px 0 0}
     .tg-empty{padding:14px;text-align:center;color:var(--mu);font-size:12.5px}
-    .tg-num{width:108px;height:28px;border:1px solid var(--ln);border-radius:6px;padding:0 6px;font-family:inherit;font-weight:700;font-size:12px;text-align:right;background:#fff}
+    .tg-num{width:100px;height:28px;border:1px solid var(--ln);border-radius:6px;padding:0 6px;font-family:inherit;font-weight:700;font-size:12px;text-align:right;background:#fff}
     .tg-num.sm{width:76px}.tg-num:disabled{background:#f3f7f7;color:var(--t1)}
     .tg-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
     .tg-cal div{border:1px solid var(--ln);border-radius:7px;padding:3px 4px;min-height:38px;font-size:10.5px;cursor:pointer;background:#fff;min-width:0}.tg-cal div b{display:block;font-size:12px}
@@ -89,6 +90,7 @@
       .tg-k .v{font-size:15px}.tg-k{padding:6px 7px}.tg-mini b{font-size:14px}
       .tg-lb{grid-template-columns:repeat(2,minmax(0,1fr))}.tg-num{width:118px}.tg-num.sm{width:78px}
       .tg-acts .tg-btn{flex:1 1 auto;justify-content:center;min-width:0}
+      .tg-c input[type=date].tg-in{width:122px;padding:0 4px;font-size:11.5px}
     }
   </style>
 </head>
@@ -117,74 +119,126 @@
     const pillP=(g,full,soFar)=>'<span class="tg-pill '+tone(pc(g,soFar))+'">'+(pc(g,full)==null?"—":pc(g,full)+"%")+"</span>";
     const bar=(p,cls,pace)=>'<div class="tg-bar2"><i class="'+(cls||(p>=100?"":p>=90?"mid":"bad"))+'" style="width:'+Math.max(0,Math.min(100,p||0))+'%"></i>'+(pace!=null?'<span class="pace" style="left:'+Math.min(99,pace)+'%"></span>':"")+"</div>";
     const ring=p=>{const c=263.9,v=Math.max(0,Math.min(1,(p||0)/100));return '<div class="tg-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle cx="50" cy="50" r="42" fill="none" stroke="#c9b26a" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+(c*v).toFixed(1)+" "+c+'"/></svg><b>'+(p==null?"—":p+"%")+"</b></div>"};
+    // ---- brands (Mohit, 2 Dec 2026): each brand has its own target and its own month dates.
+    // Coca-Cola counts on the Coca-Cola calendar (December = 28/11 – 31/12, weeks Saturday to Friday);
+    // a brand with no calendar row (Rajnigandha) counts on the normal month.
+    let brandSel="";
+    const brands=()=>(D&&D.brands)||[];
+    const brandOf=sku=>(D&&D.sku_info[sku]||[])[2]||"";
+    const bInfo=b=>brands().find(x=>x.id===b)||{id:"",name:"Other",unit:"cs",color:"#7d8b8e"};
+    const bName=b=>bInfo(b).name;
+    const BR=()=>{const l=brands().map(x=>x.id);return brandSel&&l.includes(brandSel)?[brandSel]:l.concat([""])};
+    const realBR=()=>BR().filter(Boolean);
     const unitOf=sku=>(D&&D.sku_info[sku]||[])[1]||"cs";
-    const isRaj=sku=>/RAJNI/i.test((D&&D.sku_info[sku]||[])[0]||sku);
-    const skuDot=sku=>'<span class="tg-dot'+(isRaj(sku)?" raj":"")+'"></span>';
+    const skuDot=sku=>'<span class="tg-dot" style="background:'+esc(bInfo(brandOf(sku)).color||"#c8102e")+'"></span>';
     const nameOf=id=>((D&&D.people.find(p=>p.id===id))||{}).name||"—";
+    const mKey=x=>String(x).slice(0,7);
+    const calOf=b=>b&&D?D.cal.filter(x=>x.c===b):[];
+    const isCal=b=>calOf(b).length>0;
+    function monthByKey(b,key){
+      const r=calOf(b).find(x=>mKey(x.month)===key);if(r)return {key,from:r.from,to:r.to,cal:true};
+      let from=key+"-01",to=mEnd(from);
+      for(const x of calOf(b)){if(x.to>=from&&x.from<from)from=addDays(x.to,1);if(x.from<=to&&x.to>to)to=addDays(x.from,-1)}
+      return {key,from,to,cal:false};
+    }
+    function monthOf(b,d){
+      const r=calOf(b).find(x=>x.from<=d&&x.to>=d);if(r)return {key:mKey(r.month),from:r.from,to:r.to,cal:true};
+      let k=d.slice(0,7);if(calOf(b).some(x=>mKey(x.month)===k))k=addDays(mEnd(k+"-01"),1).slice(0,7);
+      return monthByKey(b,k);
+    }
+    // weeks of a calendar brand month: Saturday to Friday (a first piece of 1–2 days joins the next week)
+    function weeksOf(M){
+      const w=[];for(let f=M.from;f<=M.to;){let e=addDays(f,(5-dow(f)+7)%7);if(e>M.to)e=M.to;w.push([f,e]);f=addDays(e,1)}
+      if(w.length>1&&S.daysBetween(w[0][0],w[0][1])<2){w[1][0]=w[0][0];w.shift()}return w;
+    }
+    // A "span" = dates per brand: {by(b)->{from,to}, from, to (outer dates), label}
+    function span(fn,label){const m=new Map();for(const b of BR())m.set(b,fn(b));const l=[...m.values()];
+      return {by:b=>m.get(b)||fn(b),from:l.map(x=>x.from).sort()[0],to:l.map(x=>x.to).sort().pop(),label,list:m}}
+    const X=(f,t,label)=>span(()=>({from:f,to:t}),label);
+    const RG=(a,b)=>typeof a==="object"?a:X(a,b);
+    const upTo=(R,t)=>span(b=>{const r=R.by(b);return {from:r.from,to:r.to<t?r.to:t}},R.label);
+    const MON=t=>span(b=>monthOf(b,t),"This month");
+    const WEEK=t=>span(b=>{if(isCal(b)){const w=weeksOf(monthOf(b,t)).find(x=>x[0]<=t&&x[1]>=t);return {from:w[0],to:w[1]}}const f=addDays(t,-((dow(t)+6)%7));return {from:f,to:addDays(f,6)}},"This week");
+    const FORT=t=>span(b=>{const M=monthOf(b,t);if(isCal(b)){const w=weeksOf(M),a={from:w[0][0],to:(w[1]||w[0])[1]};return t<=a.to||w.length<3?a:{from:w[2][0],to:M.to}}
+      const mid=M.from.slice(0,8)+"15";return t<=mid&&M.from<=mid?{from:M.from,to:mid}:{from:mid<M.from?M.from:addDays(mid,1),to:M.to}},"2 weeks");
+    // dates of each brand in words (only when brands differ)
+    function spanNote(R){const l=realBR().map(b=>[b,R.by(b)]);if(!l.length)return LWBDate.d(R.from)+(R.to!==R.from?" – "+LWBDate.d(R.to):"");
+      const same=l.every(([,r])=>r.from===l[0][1].from&&r.to===l[0][1].to);
+      return same?LWBDate.d(l[0][1].from)+(l[0][1].to!==l[0][1].from?" – "+LWBDate.d(l[0][1].to):""):l.map(([b,r])=>esc(bName(b))+" "+ddmm(r.from)+" – "+ddmm(r.to)).join(" · ")}
 
     // ---- period
     const PERIODS=[["today","Today"],["yday","Yesterday"],["week","Week"],["fort","2 Weeks"],["month","Month"],["custom","Custom"]];
     function range(){
       const t=T();
-      if(per==="yday"){const y=addDays(t,-1);return {from:y,to:y,label:"Yesterday"}}
-      if(per==="week"){const f=addDays(t,-((dow(t)+6)%7));return {from:f,to:addDays(f,6),label:"This week"}}
-      if(per==="fort"){const d=+t.slice(8,10);return d<=15?{from:mStart(t),to:t.slice(0,8)+"15",label:"1–15 "+t.slice(5,7)}:{from:t.slice(0,8)+"16",to:mEnd(t),label:"16–"+mEnd(t).slice(8)+" "+t.slice(5,7)}}
-      if(per==="month")return {from:mStart(t),to:mEnd(t),label:"This month"};
-      if(per==="custom"&&cFrom&&cTo&&cFrom<=cTo)return {from:cFrom,to:cTo,label:ddmm(cFrom)+" – "+ddmm(cTo)};
-      return {from:t,to:t,label:"Today"};
+      if(per==="yday"){const y=addDays(t,-1);return X(y,y,"Yesterday")}
+      if(per==="week")return WEEK(t);
+      if(per==="fort")return FORT(t);
+      if(per==="month")return MON(t);
+      if(per==="custom"&&cFrom&&cTo&&cFrom<=cTo)return X(cFrom,cTo,ddmm(cFrom)+" – "+ddmm(cTo));
+      return X(t,t,"Today");
     }
     async function load(){
       const t=T(),R=range();
-      let from=[R.from,mStart(t),addDays(t,-6)].sort()[0],to=[R.to,t].sort()[1];
-      if(tab==="setup"&&setupMonth){from=[from,mStart(addDays(setupMonth+"-01",-1))].sort()[0];to=[to,mEnd(setupMonth+"-01")].sort()[1]}
+      // a brand month can start before the 1st (Coca-Cola December starts 28 November): read 10 days more
+      let from=[R.from,addDays(mStart(t),-10),addDays(t,-6)].sort()[0],to=[R.to,t,MON(t).to].sort()[2];
+      if(tab==="setup"&&setupMonth){from=[from,addDays(mStart(addDays(setupMonth+"-01",-1)),-10)].sort()[0];to=[to,addDays(mEnd(setupMonth+"-01"),3)].sort()[1]}
       el("box").innerHTML='<div class="tg-empty">Loading...</div>';err="";
       const r=await client.rpc("lwb_target_data",{p_from:from,p_to:to});
       if(r.error){err=/lwb_target_data/.test(r.error.message)?"Sales Targets is being installed. Open again in a few minutes.":r.error.message;D=null}
-      else D=r.data;
+      else{D=r.data;D.brands=D.brands||[];D.cal=D.cal||[];D.bt=D.bt||[];D.old=D.old||[];if(window.LWBBrand)brandSel=LWBBrand.get(D.brands)}
       render();
     }
 
-    // ---- targets: month value / cases, day plan (Sundays off; short days spread on the days left)
-    const monthT=(id,m)=>D.targets.find(x=>x.id===id&&String(x.month).slice(0,7)===m.slice(0,7))||{amount:0,cases:0};
-    const soldOn=(id,from,to)=>D.o.reduce((a,x)=>a+(x[0]===id&&x[1]>=from&&x[1]<=to?num(x[3]):0),0);
+    // ---- targets: brand month value / cases, day plan (Sundays off; short days spread on the days left)
+    const bT=(id,b,key)=>(D.bt.find(x=>x.id===id&&x.c===b&&mKey(x.month)===key))||{amount:0,cases:0};
+    const soldOn=(id,b,from,to)=>D.o.reduce((a,x)=>a+(x[0]===id&&(x[5]||"")===b&&x[1]>=from&&x[1]<=to?num(x[3]):0),0);
     const planCache=new Map();
-    function plan(id,m){
-      const k=id+"|"+m.slice(0,7);if(planCache.has(k))return planCache.get(k);
-      const A=num(monthT(id,m).amount),m0=mStart(m),m1=mEnd(m),t=T(),days=[];
-      const ov=new Map(D.days.filter(x=>x.id===id&&x.day>=m0&&x.day<=m1).map(x=>[x.day,x]));
+    function plan(id,b,key){
+      const k=id+"|"+b+"|"+key;if(planCache.has(k))return planCache.get(k);
+      const M=monthByKey(b,key),T1=b?bT(id,b,key):{amount:0,cases:0},A=num(T1.amount),m0=M.from,m1=M.to,t=T(),days=[];
+      const ov=new Map(D.days.filter(x=>x.id===id&&x.c===b&&x.day>=m0&&x.day<=m1).map(x=>[x.day,x]));
       for(let d=m0;d<=m1;d=addDays(d,1))days.push(d);
       const fixed=d=>{const o=ov.get(d);return o?(o.off?0:num(o.amount)):null};
       const auto=d=>!ov.has(d)&&dow(d)!==0;
       const sumFixed=list=>list.reduce((a,d)=>a+(fixed(d)||0),0);
       const all=days.filter(auto).length,stat=Math.max(0,A-sumFixed(days))/Math.max(1,all);
-      const fut=days.filter(d=>d>=t),before=t>m0?soldOn(id,m0,addDays(t,-1)):0;
+      const fut=days.filter(d=>d>=t),before=t>m0?soldOn(id,b,m0,addDays(t,-1)):0;
       const futAuto=fut.filter(auto).length,dyn=Math.max(0,A-before-sumFixed(fut))/Math.max(1,futAuto);
       const out=new Map();
       for(const d of days){const f=fixed(d);out.set(d,f!=null?f:!auto(d)?0:(d>=t&&t>=m0&&t<=m1?dyn:stat))}
-      const res={A,C:num(monthT(id,m).cases),day:out,ov};planCache.set(k,res);return res;
+      const res={A,C:num(T1.cases),day:out,ov,M};planCache.set(k,res);return res;
     }
-    // target of one person in dates (month = month target)
-    function tgt(id,from,to){
-      let amt=0,cs=0,ratio=new Map();
-      for(let m=mStart(from);m<=to;m=addDays(mEnd(m),1)){
-        const P=plan(id,m),a=from<=mStart(m)&&to>=mEnd(m)?P.A:[...P.day].filter(([d])=>d>=from&&d<=to).reduce((s,[,v])=>s+v,0);
-        const r=P.A>0?Math.min(1,a/P.A):0;amt+=a;cs+=P.C*r;ratio.set(m.slice(0,7),r);
+    // target of one person and one brand in dates (whole brand month = month target)
+    function tgtB(id,b,from,to,ratio){
+      let amt=0,cs=0;if(!b)return {amt,cs};
+      for(let M=monthOf(b,from);M.from<=to;M=monthOf(b,addDays(M.to,1))){
+        const P=plan(id,b,M.key),a=from<=M.from&&to>=M.to?P.A:[...P.day].filter(([d])=>d>=from&&d<=to).reduce((s,[,v])=>s+v,0);
+        const r=P.A>0?Math.min(1,a/P.A):0;amt+=a;cs+=P.C*r;if(ratio)ratio.set(b+"|"+M.key,r);
       }
-      return {amt,cs,ratio};
+      return {amt,cs};
     }
-    function skuTargets(id,from,to){
-      const tr=tgt(id,from,to).ratio,out=new Map();
-      for(const x of D.skus_t)if(x.id===id){const r=tr.get(String(x.month).slice(0,7));if(r)out.set(x.sku,(out.get(x.sku)||0)+num(x.qty)*r)}
+    // target of one person in a span (each brand in its own dates)
+    function tgt(id,A,B){
+      const R=RG(A,B);let amt=0,cs=0;const ratio=new Map(),csBy=new Map();
+      for(const b of realBR()){const r=R.by(b),x=tgtB(id,b,r.from,r.to,ratio);amt+=x.amt;cs+=x.cs;csBy.set(b,x.cs)}
+      return {amt,cs,ratio,csBy};
+    }
+    function skuTargets(id,A,B){
+      const tr=tgt(id,A,B).ratio,out=new Map();
+      for(const x of D.skus_t)if(x.id===id){const r=tr.get(brandOf(x.sku)+"|"+mKey(x.month));if(r)out.set(x.sku,(out.get(x.sku)||0)+num(x.qty)*r)}
       return out;
     }
-    // achieved of one person in dates
-    function got(id,from,to){
-      const o=D.o.filter(x=>x[0]===id&&x[1]>=from&&x[1]<=to),l=D.l.filter(x=>x[0]===id&&x[1]>=from&&x[1]<=to);
-      const sku=new Map();for(const x of l){const s=sku.get(x[2])||{q:0,a:0};s.q+=num(x[3]);s.a+=num(x[4]);sku.set(x[2],s)}
-      return {amt:o.reduce((a,x)=>a+num(x[3]),0),pos:o.reduce((a,x)=>a+num(x[4]),0),parties:new Set(o.map(x=>x[2])),qty:l.reduce((a,x)=>a+num(x[3]),0),sku};
+    // achieved of one person in a span (a brand's sale counts in that brand's dates)
+    function got(id,A,B){
+      const R=RG(A,B),bs=new Set(BR()),inR=(b,d)=>{if(!bs.has(b))return false;const r=R.by(b);return d>=r.from&&d<=r.to};
+      const o=D.o.filter(x=>x[0]===id&&inR(x[5]||"",x[1])),l=D.l.filter(x=>x[0]===id&&inR(brandOf(x[2]),x[1]));
+      const sku=new Map(),qtyBy=new Map();for(const x of l){const s=sku.get(x[2])||{q:0,a:0};s.q+=num(x[3]);s.a+=num(x[4]);sku.set(x[2],s);const b=brandOf(x[2]);qtyBy.set(b,(qtyBy.get(b)||0)+num(x[3]))}
+      return {amt:o.reduce((a,x)=>a+num(x[3]),0),pos:o.reduce((a,x)=>a+num(x[4]),0),parties:new Set(o.map(x=>x[2])),qty:l.reduce((a,x)=>a+num(x[3]),0),sku,qtyBy};
     }
-    function outlets(id,from,to){
-      const t=T(),list=D.parties.filter(x=>x[0]===id),billed=got(id,from,to).parties;
+    // volume tiles: one per brand, in that brand's unit
+    const volTiles=(qtyBy,csBy)=>realBR().map(b=>{const q=qtyBy.get(b)||0,c=csBy?csBy.get(b)||0:0;return '<div><span>'+esc(bName(b))+"</span><b>"+fmt(q)+" "+esc(bInfo(b).unit)+"</b>"+(c?"<em>"+pc(q,c)+"%</em>":"")+"</div>"}).join("");
+    function outlets(id,A,B){
+      const t=T(),list=D.parties.filter(x=>x[0]===id),billed=got(id,A,B).parties;
       const act=list.filter(x=>x[2]&&x[2]>addDays(t,-30)).length,idle=list.filter(x=>!x[2]||x[2]<=addDays(t,-15));
       return {n:list.length,billed:billed.size,act,inact:list.length-act,idle,cov:list.length?Math.round(billed.size/list.length*100):null};
     }
@@ -208,7 +262,7 @@
       el("pbar").innerHTML='<span class="tg-seg" id="per">'+PERIODS.map(([k,l])=>'<button type="button" data-per="'+k+'" class="'+(k===per?"on":"")+(k==="fort"||k==="custom"?" hm-x":"")+'">'+l+"</button>").join("")+"</span>"+
         (per==="custom"?'<input type="date" class="tg-in" id="cf" value="'+(cFrom||R.from)+'"><input type="date" class="tg-in" id="ct" value="'+(cTo||R.to)+'"><button class="tg-btn sm" data-go>Show</button>':"")+
         (role==="admin"&&tab!=="my"?'<select class="tg-in" id="hp"><option value="">All teams</option>'+(D?heads().map(h=>'<option value="'+h.id+'"'+(h.id===headPick?" selected":"")+">"+esc(h.name)+" team</option>").join(""):"")+'<option value="none"'+(headPick==="none"?" selected":"")+'>No Sales Head</option></select>':"")+
-        '<span class="grow"></span><span class="tg-note hm" style="margin:0">'+esc(R.label)+" · "+LWBDate.d(R.from)+(R.to!==R.from?" – "+LWBDate.d(R.to):"")+"</span>";
+        '<span class="grow"></span><span class="tg-note hm" style="margin:0">'+esc(R.label)+" · "+spanNote(R)+"</span>";
       if(err||!D){el("box").innerHTML='<div class="sl-msg">'+esc(err||"No data")+"</div>";return}
       if(tab==="my")return renderMy(renderMyFor||me.user.id);
       if(tab==="team")return renderTeam();
@@ -217,22 +271,22 @@
 
     // ---- My Target (salesman, or Sales Head's own)
     function renderMy(id){
-      const R=range(),t=T(),y=addDays(t,-1),m0=mStart(t),m1=mEnd(t);
-      const tp=tgt(id,R.from,R.to),g=got(id,R.from,R.to),p=pc(g.amt,tp.amt);
-      const mt=tgt(id,m0,m1),mg=got(id,m0,t),mp=pc(mg.amt,mt.amt);
-      const wd=[];for(let d=m0;d<=m1;d=addDays(d,1))if(plan(id,m0).day.get(d)>0)wd.push(d);
-      const pace=wd.length?Math.round(wd.filter(d=>d<=t).length/wd.length*100):null;
+      const R=range(),t=T(),y=addDays(t,-1),MR=MON(t),MS=upTo(MR,t),m0=MR.from;
+      const tp=tgt(id,R),g=got(id,R),p=pc(g.amt,tp.amt);
+      const mt=tgt(id,MR),mg=got(id,MS),mp=pc(mg.amt,mt.amt);
+      // working days of the brand months (a day counts when any brand has a target on it)
+      const wd=[...new Set(realBR().flatMap(b=>{const P=plan(id,b,monthOf(b,t).key);return [...P.day].filter(([,v])=>v>0).map(([d])=>d)}))].sort();
+      const pace=mt.amt?Math.round(tgt(id,MS).amt/mt.amt*100):wd.length?Math.round(wd.filter(d=>d<=t).length/wd.length*100):null;
       const left=wd.filter(d=>d>t).length,need=Math.max(0,mt.amt-mg.amt)/Math.max(1,left+(wd.includes(t)?1:0));
       const yt=tgt(id,y,y),yg=got(id,y,y);
-      const wf=addDays(t,-((dow(t)+6)%7)),wt=tgt(id,wf,addDays(wf,6)),wg=got(id,wf,t);
-      const st=skuTargets(id,skuMode==="month"?m0:R.from,skuMode==="month"?m1:R.to),sg=skuMode==="month"?got(id,m0,t).sku:g.sku;
+      const WK=WEEK(t),wt=tgt(id,WK),wg=got(id,upTo(WK,t));
+      const st=skuTargets(id,skuMode==="month"?MR:R),sg=skuMode==="month"?mg.sku:g.sku;
       const skus=[...new Set([...st.keys(),...sg.keys()])].map(k=>({k,t:st.get(k)||0,q:(sg.get(k)||{}).q||0,a:(sg.get(k)||{}).a||0}))
         .sort((a,b)=>(b.t>0)-(a.t>0)||b.a-a.a);
       const sold=skus.filter(s=>s.q>0).length,tsk=skus.filter(s=>s.t>0);
-      const ou=outlets(id,R.from,R.to),rk=D.rank;
+      const ou=outlets(id,R),rk=D.rank;
       const foc=D.focus.filter(f=>f.sm===id&&f.date>=R.from&&f.date<=R.to),fdone=foc.filter(f=>f.done).length;
       const top=[...g.sku].map(([k,v])=>({k,...v})).sort((a,b)=>b.a-a.a).slice(0,5);
-      const raj=[...g.sku].filter(([k])=>isRaj(k)).reduce((a,[,v])=>a+v.q,0),coke=g.qty-raj;
       const hit=tp.amt>0&&g.amt>=tp.amt;
       const behind=tsk.filter(s=>s.q<s.t).sort((a,b)=>a.q/a.t-b.q/b.t).slice(0,2);
       const nm=nameOf(id);
@@ -240,19 +294,20 @@
         '<div class="big">'+rs(g.amt)+" <small>/ "+(tp.amt?rs(tp.amt):"not set")+"</small></div>"+
         (hit?'<span class="tg-hit">★ TARGET HIT +'+rs(g.amt-tp.amt)+"</span>":tp.amt?'<span class="tg-short">'+rs(tp.amt-g.amt)+" to go</span>":'<span class="tg-short">Ask Admin to set your target</span>')+
         '<div class="sub">'+(rk&&rk.today&&rk.today.r?"Rank <b>#"+rk.today.r+" of "+rk.today.n+"</b> today · ":"")+"<b>"+g.pos+"</b> PO · <b>"+g.parties.size+"</b> parties</div></div></div>"+
-        '<div class="tg-hs"><div><span>Volume</span><b>'+fmt(coke)+" cs</b><em>"+(tp.cs?pc(g.qty,tp.cs)+"%":"")+'</em></div><div><span>Rajnigandha</span><b>'+fmt(raj)+' IC</b></div><div><span>SKUs sold</span><b>'+sold+(tsk.length?" / "+tsk.length:"")+"</b>"+(tsk.length&&tsk.length>sold?"<em>"+(tsk.length-tsk.filter(s=>s.q>0).length)+" left</em>":"")+"</div></div></div>";
-      const month='<div class="tg-c"><h3>'+new Date(m0+"T12:00:00").toLocaleDateString("en-IN",{month:"long"})+" target <span class=\"r\">"+left+" working days left</span></h3>"+
+        '<div class="tg-hs" style="grid-template-columns:repeat('+(realBR().length+1)+',minmax(0,1fr))">'+volTiles(g.qtyBy,tp.csBy)+'<div><span>SKUs sold</span><b>'+sold+(tsk.length?" / "+tsk.length:"")+"</b>"+(tsk.length&&tsk.length>sold?"<em>"+(tsk.length-tsk.filter(s=>s.q>0).length)+" left</em>":"")+"</div></div></div>";
+      const mName=new Date(monthOf(realBR()[0]||"",t).key+"-15T12:00:00").toLocaleDateString("en-IN",{month:"long"});
+      const month='<div class="tg-c"><h3>'+mName+" target <span class=\"r\">"+left+" working days left</span></h3>"+
         '<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap"><b style="font-size:21px">'+lakh(mg.amt)+'</b><span style="color:var(--mu)">of '+(mt.amt?lakh(mt.amt):"not set")+'</span><span style="flex:1"></span>'+
         (mt.amt?pill(mp>=pace?100:mp>=pace*.9?95:50,(mp||0)+"% · "+(mp>=pace?"ahead":"behind")):"")+"</div>"+
-        '<div style="margin:7px 0 4px">'+bar(mp,"t",pace)+'</div><div class="tg-note" style="margin:0">Black line = where you should be today ('+(pace||0)+"%)</div>"+
+        '<div style="margin:7px 0 4px">'+bar(mp,"t",pace)+'</div><div class="tg-note" style="margin:0">Black line = where you should be today ('+(pace||0)+"%) · "+spanNote(MR)+"</div>"+
         '<div class="tg-g k3" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0 0">'+
         '<div class="tg-k bl"><div class="l">Needed / day</div><div class="v">'+lakh(need)+'</div><div class="s">to finish month</div></div>'+
         '<div class="tg-k gd"><div class="l">This week</div><div class="v">'+lakh(wg.amt)+'</div><div class="s">of '+lakh(wt.amt)+" · "+(pc(wg.amt,wt.amt)??"—")+'%</div></div>'+
         '<div class="tg-k '+tone(pc(yg.amt,yt.amt))+'"><div class="l">Yesterday</div><div class="v">'+lakh(yg.amt)+'</div><div class="s"><b class="'+tone(pc(yg.amt,yt.amt))+'">'+(pc(yg.amt,yt.amt)??"—")+"%</b> of "+lakh(yt.amt)+"</div></div></div></div>";
-      const skuCard='<div class="tg-c"><h3>SKU target — '+(skuMode==="month"?"month":esc(R.label.toLowerCase()))+' <span class="r"><span class="tg-seg"><button type="button" data-sku="today" class="'+(skuMode!=="month"?"on":"")+'">'+esc(R.label)+'</button><button type="button" data-sku="month" class="'+(skuMode==="month"?"on":"")+'">Month</button></span></span></h3>'+
+      const skuCard='<div class="tg-c"><h3>SKU target — '+(skuMode==="month"?"month":esc(R.label.toLowerCase()))+' <span class="r"'+(per==="month"?" hidden":"")+'><span class="tg-seg"><button type="button" data-sku="today" class="'+(skuMode!=="month"?"on":"")+'">'+esc(R.label)+'</button><button type="button" data-sku="month" class="'+(skuMode==="month"?"on":"")+'">Month</button></span></span></h3>'+
         (skus.length?'<table><tr><th>SKU</th><th class="n">Target</th><th class="n">Sold</th><th class="hm" style="width:26%">Progress</th><th class="n">Status</th></tr>'+
         skus.slice(0,14).map(s=>{const q=pc(s.q,s.t);return "<tr><td>"+skuDot(s.k)+esc(s.k)+'</td><td class="n">'+(s.t?fmt(s.t)+" "+unitOf(s.k):"—")+'</td><td class="n"><b class="'+(s.t?tone(q):"")+'">'+fmt(s.q)+'</b></td><td class="hm">'+(s.t?bar(q):"")+'</td><td class="n">'+(s.t?(s.q?pill(q):'<span class="tg-pill bad">Not sold</span>'):'<span class="tg-pill n">extra</span>')+"</td></tr>"}).join("")+"</table>"
-        :'<div class="tg-empty">No SKU sold or SKU target yet.</div>')+'<div class="tg-note">Coca-Cola in cases (cs), Rajnigandha in IC — same as the PO.</div></div>';
+        :'<div class="tg-empty">No SKU sold or SKU target yet.</div>')+'<div class="tg-note">Coca-Cola in cases (cs), Rajnigandha in IC — same as the PO. Each brand counts in its own month dates.</div></div>';
       const outCard='<div class="tg-c"><h3>My outlets <span class="r">'+ou.n+" assigned</span></h3>"+
         '<div class="tg-mini"><div class="bl"><b>'+ou.billed+"</b><span>Billed</span></div><div class=\"ok\"><b>"+ou.act+"</b><span>Active 30d</span></div><div class=\"bad\"><b>"+ou.inact+"</b><span>Inactive</span></div><div><b>"+ou.idle.length+"</b><span>Idle 15d+</span></div><div><b>"+(ou.cov==null?"—":ou.cov+"%")+"</b><span>Coverage</span></div></div>"+
         (ou.idle.length?'<div class="tg-note">'+ou.idle.sort((a,b)=>num(b[3])-num(a[3])).slice(0,3).map(x=>"<b>"+esc(x[1])+"</b> "+(x[2]?S.daysBetween(x[2],t)+"d":"never")).join(" · ")+"</div>":"")+"</div>";
@@ -265,7 +320,7 @@
           (role==="admin"||role==="manager"?'<button type="button" class="tg-btn sm" data-unfocus="'+g.ids.join(",")+'" title="Remove">×</button>':"")+"</div>"}).join(""):'<div class="tg-empty" style="padding:6px">Your Sales Head has not set focus parties for these dates.</div>')+
         (role==="admin"||role==="manager"?'<div class="tg-acts"><button type="button" class="tg-btn sm" data-focus="'+id+'">★ Add focus parties</button></div>':"")+"</div>";
       const topCard='<div class="tg-c"><h3>Top selling <span class="r">by value</span></h3>'+(top.length?top.map((s,i)=>'<div class="tg-li"><span class="tg-rk'+(i?"":" g1")+'">'+(i+1)+'</span><div class="t"><b>'+esc(s.k)+"</b><span>"+fmt(s.q)+" "+unitOf(s.k)+"</span></div><b>"+rs(s.a)+"</b></div>").join(""):'<div class="tg-empty">No sale in these dates yet.</div>')+"</div>";
-      const lines=[nm+" · "+R.label+" ("+LWBDate.d(R.from)+(R.to!==R.from?" – "+LWBDate.d(R.to):"")+")","Sales "+rs(g.amt)+" vs target "+rs(tp.amt)+" — "+(p??"—")+"%"+(hit?" ✓":""),
+      const lines=[nm+" · "+R.label+" ("+spanNote(R).replace(/&amp;/g,"&")+")","Sales "+rs(g.amt)+" vs target "+rs(tp.amt)+" — "+(p??"—")+"%"+(hit?" ✓":""),
         g.parties.size+" parties billed · "+g.pos+" PO · "+sold+" SKUs sold",foc.length?"Focus parties "+fdone+" / "+foc.length:"",
         behind.length?"Behind: "+behind.map(s=>s.k+" ("+fmt(s.q)+" / "+fmt(s.t)+" "+unitOf(s.k)+")").join(", "):"",
         "Month "+lakh(mg.amt)+" of "+lakh(mt.amt)+" · need "+lakh(need)+" / day"].filter(Boolean);
@@ -278,23 +333,23 @@
     }
 
     // ---- Team (Sales Head: his team; Admin: all or one team)
-    function members(){return team().filter(x=>x.role!=="manager"||num(monthT(x.id,T()).amount)>0||D.o.some(o=>o[0]===x.id))}
+    function members(){const MR=MON(T());return team().filter(x=>x.role!=="manager"||tgt(x.id,MR).amt>0||D.o.some(o=>o[0]===x.id))}
     function renderTeam(){
-      const R=range(),t=T(),m0=mStart(t),list=members(),ids=list.map(x=>x.id);
+      const R=range(),t=T(),MR=MON(t),MS=upTo(MR,t),list=members(),ids=list.map(x=>x.id);
       if(!list.length){el("box").innerHTML='<div class="tg-c"><div class="tg-empty">No salesman in this team yet.'+(role==="admin"?' Pick the Sales Head of each salesman in <b>Setup</b>.':"")+"</div></div>";return}
-      const T0=sum(ids,id=>tgt(id,R.from,R.to).amt),G0=sum(ids,id=>got(id,R.from,R.to).amt),P0=pc(G0,T0);
-      const MT=sum(ids,id=>tgt(id,m0,mEnd(t)).amt),MG=sum(ids,id=>got(id,m0,t).amt);
-      const QT=sum(ids,id=>tgt(id,R.from,R.to).cs),QG=sum(ids,id=>got(id,R.from,R.to).qty);
-      const billed=new Set(D.o.filter(o=>ids.includes(o[0])&&o[1]>=R.from&&o[1]<=R.to).map(o=>o[2])).size,assigned=D.parties.filter(x=>ids.includes(x[0])).length;
-      const rows=list.map(x=>{const tp=tgt(x.id,R.from,R.to),g=got(x.id,R.from,R.to),mt=tgt(x.id,m0,mEnd(t)),mg=got(x.id,m0,t),ou=outlets(x.id,R.from,R.to),
-        st=skuTargets(x.id,R.from,R.to),foc=D.focus.filter(f=>f.sm===x.id&&f.date>=R.from&&f.date<=R.to);
+      const T0=sum(ids,id=>tgt(id,R).amt),G0=sum(ids,id=>got(id,R).amt),P0=pc(G0,T0);
+      const MT=sum(ids,id=>tgt(id,MR).amt),MG=sum(ids,id=>got(id,MS).amt);
+      const QT=new Map(),QG=new Map();for(const id of ids){const a=tgt(id,R).csBy,b=got(id,R).qtyBy;for(const [k,v] of a)QT.set(k,(QT.get(k)||0)+v);for(const [k,v] of b)QG.set(k,(QG.get(k)||0)+v)}
+      const billed=new Set(ids.flatMap(id=>[...got(id,R).parties])).size,assigned=D.parties.filter(x=>ids.includes(x[0])).length;
+      const rows=list.map(x=>{const tp=tgt(x.id,R),g=got(x.id,R),mt=tgt(x.id,MR),mg=got(x.id,MS),ou=outlets(x.id,R),
+        st=skuTargets(x.id,R),foc=D.focus.filter(f=>f.sm===x.id&&f.date>=R.from&&f.date<=R.to);
         return {x,tp,g,p:pc(g.amt,tp.amt),mt,mg,mp:pc(mg.amt,mt.amt),ou,st,foc,yd:pc(got(x.id,addDays(t,-1),addDays(t,-1)).amt,tgt(x.id,addDays(t,-1),addDays(t,-1)).amt)}})
         .sort((a,b)=>(b.p??-1)-(a.p??-1)||b.g.amt-a.g.amt);
       const tl=role==="manager"?nameOf(me.user.id)+" team":headPick&&headPick!=="none"?nameOf(headPick)+" team":"All teams";
       const hero='<div class="tg-hero"><div class="row">'+ring(P0)+'<div style="min-width:0"><div class="lbl">'+esc(tl)+" · "+esc(R.label)+'</div><div class="big">'+rs(G0)+" <small>/ "+rs(T0)+"</small></div>"+
         (T0&&G0>=T0?'<span class="tg-hit">★ TEAM TARGET HIT</span>':T0?'<span class="tg-short">'+rs(T0-G0)+" short</span>":'<span class="tg-short">Target not set</span>')+
         '<div class="sub">'+list.length+" people · month <b>"+lakh(MG)+"</b> of "+lakh(MT)+"</div></div></div>"+
-        '<div class="tg-hs"><div><span>Month</span><b>'+lakh(MG)+"</b><em>"+(pc(MG,MT)??"—")+'%</em></div><div><span>Volume</span><b>'+fmt(QG)+"</b><em>"+(QT?pc(QG,QT)+"%":"")+'</em></div><div><span>Billed</span><b>'+billed+"</b><em>of "+assigned+"</em></div></div></div>";
+        '<div class="tg-hs" style="grid-template-columns:repeat('+(realBR().length+2)+',minmax(0,1fr))"><div><span>Month</span><b>'+lakh(MG)+"</b><em>"+(pc(MG,MT)??"—")+'%</em></div>'+volTiles(QG,QT)+'<div><span>Billed</span><b>'+billed+"</b><em>of "+assigned+"</em></div></div></div>";
       const cards=rows.map((r,i)=>'<div class="tg-c"><div style="display:flex;align-items:center;gap:8px"><span class="tg-rk'+(i?"":" g1")+'">'+(i+1)+'</span><b style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.x.name)+"</b>"+(r.x.role==="manager"?'<span class="tg-pill n">Sales Head</span>':"")+'<span style="flex:1"></span>'+(r.x.role!=="manager"?(n=>'<span class="tg-pill '+(n>=5?"ok":"bad")+'" title="Focus parties (min 5)">★ '+n+(n>=5?"":" / 5")+"</span>")(new Set(r.foc.map(f=>f.party)).size):"")+
         (r.tp.amt?pill(r.p,r.p+"%"+(r.p>=100?" · hit":" · "+lakh(r.tp.amt-r.g.amt)+" short")):'<span class="tg-pill n">no target</span>')+"</div>"+
         '<div style="display:flex;align-items:baseline;gap:6px;margin:6px 0 4px"><b style="font-size:19px">'+rs(r.g.amt)+'</b><span style="color:var(--mu)">/ '+rs(r.tp.amt)+"</span></div>"+bar(r.p)+
@@ -321,24 +376,20 @@
 
     // ---- Report (Admin all, Sales Head his team)
     function renderReport(){
-      const R=range(),t=T(),list=members(),ids=list.map(x=>x.id),months=new Set();
-      for(let m=mStart(R.from);m<=R.to;m=addDays(mEnd(m),1))months.add(m.slice(0,7));
-      const co=D.company.filter(c=>months.has(String(c.month).slice(0,7)));
-      const whole=R.from===mStart(R.from)&&R.to===mEnd(R.to);
-      const coAmt=role==="admin"&&!headPick&&co.length&&whole?co.reduce((a,c)=>a+num(c.amount),0):sum(ids,id=>tgt(id,R.from,R.to).amt);
-      const G=sum(ids,id=>got(id,R.from,R.to).amt),Q=sum(ids,id=>got(id,R.from,R.to).qty),QT=sum(ids,id=>tgt(id,R.from,R.to).cs);
-      const raj=ids.reduce((a,id)=>a+[...got(id,R.from,R.to).sku].filter(([k])=>isRaj(k)).reduce((s,[,v])=>s+v.q,0),0);
+      const R=range(),t=T(),list=members(),ids=list.map(x=>x.id),companyView=role==="admin"&&!headPick;
+      const coAmt=companyView?coTarget(R,ids):sum(ids,id=>tgt(id,R).amt);
+      const G=sum(ids,id=>got(id,R).amt);
+      const QT=new Map(),QG=new Map();for(const id of ids){for(const [k2,v] of tgt(id,R).csBy)QT.set(k2,(QT.get(k2)||0)+v);for(const [k2,v] of got(id,R).qtyBy)QG.set(k2,(QG.get(k2)||0)+v)}
       const idle=D.parties.filter(x=>ids.includes(x[0])&&(!x[2]||x[2]<=addDays(t,-15))).length,assigned=D.parties.filter(x=>ids.includes(x[0])).length;
       const tdT=sum(ids,id=>tgt(id,t,t).amt),tdG=sum(ids,id=>got(id,t,t).amt);
-      const rows=list.map(x=>{const tp=tgt(x.id,R.from,R.to),g=got(x.id,R.from,R.to),td=tgt(x.id,t,t),tg=got(x.id,t,t),ou=outlets(x.id,R.from,R.to),f=D.focus.filter(z=>z.sm===x.id&&z.date>=R.from&&z.date<=R.to);
-        const sf=R.to>t?tgt(x.id,R.from,t).amt:tp.amt;
+      const rows=list.map(x=>{const tp=tgt(x.id,R),g=got(x.id,R),td=tgt(x.id,t,t),tg=got(x.id,t,t),ou=outlets(x.id,R),f=D.focus.filter(z=>z.sm===x.id&&z.date>=R.from&&z.date<=R.to);
+        const sf=R.to>t?tgt(x.id,upTo(R,t)).amt:tp.amt;
         return {x,tp,g,p:pc(g.amt,tp.amt),sf,td,tg,tdp:pc(tg.amt,td.amt),ou,f}});
       const SF=rows.reduce((a,r)=>a+r.sf,0);
       const kp=(c,l,v,s)=>'<div class="tg-k '+c+'"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+s+"</div></div>";
-      const k='<div class="tg-g k2" style="grid-template-columns:repeat(6,minmax(0,1fr))">'+
+      const k='<div class="tg-g k2" style="grid-template-columns:repeat('+(4+realBR().length)+',minmax(0,1fr))">'+
         kp("gd",role==="admin"&&!headPick?"Company target":"Team target",lakh(coAmt),esc(R.label))+kp(tone(pc(G,SF)),"Achieved",lakh(G),'<b class="'+tone(pc(G,SF))+'">'+(pc(G,coAmt)??"—")+"%</b> of target")+
-        kp(tone(pc(tdG,tdT)),"Today",lakh(tdG),(pc(tdG,tdT)??"—")+"% of "+lakh(tdT))+kp("bl","Volume",fmt(Q-raj)+" cs",QT?pc(Q,QT)+"% of "+fmt(QT):"cases")+
-        kp("mid","Rajnigandha",fmt(raj)+" IC","in these dates")+kp("bad","Outlets idle 15d+",fmt(idle),"of "+fmt(assigned)+" assigned")+"</div>";
+        kp(tone(pc(tdG,tdT)),"Today",lakh(tdG),(pc(tdG,tdT)??"—")+"% of "+lakh(tdT))+realBR().map((b,i)=>{const q=QG.get(b)||0,c=QT.get(b)||0,u=bInfo(b).unit;return kp(i?"mid":"bl",esc(bName(b)),fmt(q)+" "+esc(u),c?pc(q,c)+"% of "+fmt(c)+" "+esc(u):ddmm(R.by(b).from)+" – "+ddmm(R.by(b).to))}).join("")+kp("bad","Outlets idle 15d+",fmt(idle),"of "+fmt(assigned)+" assigned")+"</div>";
       const lb=rows.filter(r=>r.x.role!=="manager"||r.tp.amt).sort((a,b)=>(b.p??-1)-(a.p??-1)||b.g.amt-a.g.amt);
       const lbCard='<div class="tg-c" style="margin-bottom:8px"><h3>Leaderboard — '+esc(R.label)+'</h3><div class="tg-lb">'+lb.slice(0,8).map((r,i)=>'<div class="tg-lbc'+(i?"":" g1")+'"><div class="nm"><span class="tg-rk'+(i?"":" g1")+'">'+(i+1)+"</span>"+esc(r.x.name)+'</div><div class="v">'+lakh(r.g.amt)+"</div>"+bar(r.p,tone(pc(r.g.amt,r.sf))==="ok"?"":tone(pc(r.g.amt,r.sf)))+'<div class="tg-note" style="margin-top:4px"><b class="'+tone(pc(r.g.amt,r.sf))+'">'+(r.p??"—")+"%</b> of "+lakh(r.tp.amt)+" · today <b class=\""+tone(r.tdp)+"\">"+(r.tdp??"—")+"%</b></div></div>").join("")+"</div></div>";
       // chain
@@ -353,16 +404,31 @@
       const chain='<div class="tg-c"><h3>Team chain — who did how much</h3><table><tr><th>Name</th><th class="n hm">Today target</th><th class="n">Today</th><th class="n">%</th><th class="n hm">Target</th><th class="n">Achieved</th><th class="n">%</th><th class="n hm">Billed</th><th class="n hm">Focus</th></tr>'+body+
         '</table><p class="tg-note">Green = target done, amber = within 10%, red = more than 10% short.</p></div>';
       // SKU-wise company
-      const cs=new Map();for(const x of D.skus_t)if(x.id==null&&months.has(String(x.month).slice(0,7)))cs.set(x.sku,(cs.get(x.sku)||0)+num(x.qty));
-      const ratio=whole?1:(()=>{const a=co.reduce((s,c)=>s+num(c.amount),0);return a>0?Math.min(1,coAmt/a):0})();
-      const sold=new Map();for(const id of ids)for(const [k2,v] of got(id,R.from,R.to).sku)sold.set(k2,(sold.get(k2)||0)+v.q);
-      const sk=[...new Set([...cs.keys(),...sold.keys()])].map(k2=>({k:k2,t:(cs.get(k2)||0)*ratio,q:sold.get(k2)||0})).sort((a,b)=>(b.t>0)-(a.t>0)||b.q-a.q).slice(0,12);
+      const cs=new Map();for(const x of D.skus_t)if(x.id==null){const b=brandOf(x.sku);if(!BR().includes(b))continue;const r=coRatio(b,mKey(x.month),R,ids);if(r)cs.set(x.sku,(cs.get(x.sku)||0)+num(x.qty)*r)}
+      const sold=new Map();for(const id of ids)for(const [k2,v] of got(id,R).sku)sold.set(k2,(sold.get(k2)||0)+v.q);
+      const sk=[...new Set([...cs.keys(),...sold.keys()])].map(k2=>({k:k2,t:cs.get(k2)||0,q:sold.get(k2)||0})).sort((a,b)=>(b.t>0)-(a.t>0)||b.q-a.q).slice(0,12);
       const skuCard='<div class="tg-c"><h3>SKU-wise <span class="r">sold / target</span></h3>'+(sk.length?'<table><tr><th>SKU</th><th class="n">Sold / target</th><th class="n">%</th></tr>'+sk.map(s=>"<tr><td>"+skuDot(s.k)+esc(s.k)+'</td><td class="n"><b class="'+(s.t?tone(pc(s.q,s.t)):"")+'">'+fmt(s.q)+"</b>"+(s.t?" / "+fmt(s.t):"")+" "+unitOf(s.k)+'</td><td class="n">'+(s.t?pill(pc(s.q,s.t)):"")+"</td></tr>").join("")+"</table>":'<div class="tg-empty">No SKU sold yet.</div>')+"</div>";
-      el("box").innerHTML='<div class="tg-bar" style="justify-content:flex-end"><button type="button" class="tg-btn gold" data-xl>Report for company (Excel)</button><button type="button" class="tg-btn wa" data-wa>WhatsApp</button></div>'+k+lbCard+
+      // brand-wise: each brand in its own month dates
+      const keep=brandSel,bRows=brands().length>1||brandSel?realBR().map(b=>{brandSel=b;const R2=range(),T2=companyView?coTarget(R2,ids):sum(ids,id=>tgt(id,R2).amt),G2=sum(ids,id=>got(id,R2).amt),S2=R2.to>t?sum(ids,id=>tgt(id,upTo(R2,t)).amt):T2;brandSel=keep;
+        return {b,r:R2.by(b),T2,G2,S2}}):[];brandSel=keep;
+      const brandCard=bRows.length?'<div class="tg-c" style="margin-bottom:8px"><h3>Brand-wise — '+esc(R.label)+' <span class="r">each brand in its own month dates</span></h3><table><tr><th>Brand</th><th class="hm">Dates</th><th class="n">Target</th><th class="n">Achieved</th><th class="n">%</th></tr>'+
+        bRows.map(x=>'<tr><td><span class="tg-dot" style="background:'+esc(bInfo(x.b).color||"#c8102e")+'"></span><b>'+esc(bName(x.b))+'</b>'+(isCal(x.b)?' <span class="tg-pill gd hm">own calendar</span>':"")+'</td><td class="hm">'+ddmm(x.r.from)+" – "+ddmm(x.r.to)+'</td><td class="n">'+lakh(x.T2)+'</td><td class="n"><b>'+lakh(x.G2)+'</b></td><td class="n">'+pillP(x.G2,x.T2,x.S2)+"</td></tr>").join("")+"</table></div>":"";
+      el("box").innerHTML='<div class="tg-bar" style="justify-content:flex-end"><button type="button" class="tg-btn gold" data-xl>Report for company (Excel)</button><button type="button" class="tg-btn wa" data-wa>WhatsApp</button></div>'+k+brandCard+lbCard+
         '<div class="tg-g" style="grid-template-columns:1.5fr 1fr">'+chain+skuCard+"</div>";
       reportRows=rows;reportSku=sk;
     }
     let reportRows=[],reportSku=[];
+    // company target of the brands in a span: a whole brand month = the company's brand target, part of a month = the team's day plan
+    function coTarget(R,ids){let a=0;
+      for(const b of realBR()){const r=R.by(b);
+        for(let M=monthOf(b,r.from);M.from<=r.to;M=monthOf(b,addDays(M.to,1))){const f=r.from>M.from?r.from:M.from,e=r.to<M.to?r.to:M.to;
+          const c=D.bt.find(x=>x.id==null&&x.c===b&&mKey(x.month)===M.key);
+          a+=c&&f===M.from&&e===M.to?num(c.amount):sum(ids,id=>tgtB(id,b,f,e).amt)}}
+      return a}
+    // part of a brand month that a span covers (by the team's day plan; by days when no plan)
+    function coRatio(b,key,R,ids){const M=monthByKey(b,key),r=R.by(b),f=r.from>M.from?r.from:M.from,e=r.to<M.to?r.to:M.to;if(f>e)return 0;
+      if(f===M.from&&e===M.to)return 1;const A=sum(ids,id=>plan(id,b,key).A);
+      return A>0?Math.min(1,sum(ids,id=>tgtB(id,b,f,e).amt)/A):(S.daysBetween(f,e)+1)/(S.daysBetween(M.from,M.to)+1)}
     async function excel(){
       const R=range();
       await S.excel("Sales target report "+R.from+" to "+R.to+".xlsx",[
@@ -376,85 +442,109 @@
         .concat(reportRows.slice().sort((a,b)=>(b.p??-1)-(a.p??-1)).map((r,i)=>(i+1)+". "+r.x.name+": "+lakh(r.g.amt)+" / "+lakh(r.tp.amt)+" ("+(r.p??"—")+"%)")).join("\n");
     }
 
-    // ---- Setup (Admin)
+    // ---- Setup (Admin): one brand at a time; each brand has its own month dates, chain, day plan and SKUs
+    let setupBrand="";
+    const curB=()=>{const l=brands().map(x=>x.id);if(brandSel&&l.includes(brandSel))setupBrand=brandSel;if(!l.includes(setupBrand))setupBrand=l[0]||"";return setupBrand};
+    const inBrand=(x,b)=>!x.brands||!x.brands.length||x.brands.includes(b);
     function initDraft(){
-      const m=setupMonth+"-01",co=D.company.find(c=>String(c.month).slice(0,7)===setupMonth)||{amount:0,cases:0};
-      draft={month:m,company:{amount:num(co.amount),cases:num(co.cases)},people:{},skus:new Map(),days:new Map(),daysTouched:new Set()};
-      for(const p of D.people.filter(x=>x.active!==false)){const t1=monthT(p.id,m);draft.people[p.id]={head_id:p.head_id||"",amount:num(t1.amount),cases:num(t1.cases)}}
-      for(const x of D.skus_t)if(String(x.month).slice(0,7)===setupMonth){const r=draft.skus.get(x.sku)||{company:0,per:{}};if(x.id==null)r.company=num(x.qty);else r.per[x.id]=num(x.qty);draft.skus.set(x.sku,r)}
-      for(const x of D.days)if(String(x.day).slice(0,7)===setupMonth)draft.days.set(x.id+"|"+x.day,{amount:x.amount,off:x.off});
+      const key=setupMonth;
+      draft={month:key+"-01",people:{},b:{},skus:new Map()};
+      for(const p of D.people.filter(x=>x.active!==false))draft.people[p.id]={head_id:p.head_id||""};
+      for(const br of brands()){const b=br.id,M=monthByKey(b,key),co=D.bt.find(x=>x.id==null&&x.c===b&&mKey(x.month)===key)||{amount:0,cases:0};
+        const B={cal:{from:M.from,to:M.to},calTouched:false,company:{amount:num(co.amount),cases:num(co.cases)},people:{},days:new Map(),daysTouched:new Set()};
+        for(const p of D.people.filter(x=>x.active!==false)){const t1=bT(p.id,b,key);B.people[p.id]={amount:num(t1.amount),cases:num(t1.cases)}}
+        for(const x of D.days)if(x.c===b&&x.day>=M.from&&x.day<=M.to)B.days.set(x.id+"|"+x.day,{amount:x.amount,off:x.off});
+        draft.b[b]=B}
+      for(const x of D.skus_t)if(mKey(x.month)===key){const r=draft.skus.get(x.sku)||{company:0,per:{}};if(x.id==null)r.company=num(x.qty);else r.per[x.id]=num(x.qty);draft.skus.set(x.sku,r)}
     }
-    function lastMonthSale(id){const m=addDays(setupMonth+"-01",-1).slice(0,7);return D.o.reduce((a,x)=>a+(x[0]===id&&String(x[1]).slice(0,7)===m?num(x[3]):0),0)}
+    const prevKey=()=>addDays(setupMonth+"-01",-1).slice(0,7);
+    function lastMonthSale(id,b){const M=monthByKey(b,prevKey());return soldOn(id,b,M.from,M.to)}
+    const oldT=id=>D.old.find(x=>x.id===id&&mKey(x.month)===setupMonth);
+    const hasBrandT=id=>D.bt.some(x=>x.id===id&&mKey(x.month)===setupMonth);
+    function chainOk(b){const B=draft.b[b];if(!B)return true;const co=num(B.company.amount),tot=Object.values(B.people).reduce((a,x)=>a+num(x.amount),0);return !co||Math.abs(co-tot)<1}
     function renderSetup(){
       if(err||!D){el("box").innerHTML='<div class="sl-msg">'+esc(err||"No data")+"</div>";return}
+      if(!brands().length){el("box").innerHTML='<div class="sl-msg">Add the brands (Coca-Cola, Rajnigandha) in Companies first.</div>';return}
       if(!draft||draft.month.slice(0,7)!==setupMonth)initDraft();
-      const ppl=D.people.filter(x=>x.active!==false),hs=ppl.filter(x=>x.role==="manager"),sm=ppl.filter(x=>x.role!=="manager");
-      const P=draft.people,tot=Object.values(P).reduce((a,x)=>a+num(x.amount),0),totCs=Object.values(P).reduce((a,x)=>a+num(x.cases),0),co=num(draft.company.amount),left=co-tot;
-      const okChain=!co||Math.abs(left)<1;
+      const b=curB(),B=draft.b[b],br=bInfo(b),u=br.unit;
+      const ppl=D.people.filter(x=>x.active!==false),hs=ppl.filter(x=>x.role==="manager"),sm=ppl.filter(x=>x.role!=="manager"&&(inBrand(x,b)||num(B.people[x.id].amount)>0));
+      const H=draft.people,P=B.people,tot=Object.values(P).reduce((a,x)=>a+num(x.amount),0),totCs=Object.values(P).reduce((a,x)=>a+num(x.cases),0),co=num(B.company.amount),left=co-tot;
+      const okChain=chainOk(b),bad=brands().filter(x=>!chainOk(x.id));
       const inp=(id,f,v,cls)=>'<input class="tg-num'+(cls||"")+'" type="number" min="0" step="1000" data-p="'+id+'" data-f="'+f+'" value="'+(num(v)||"")+'" placeholder="0">';
-      const hsel=x=>'<select class="tg-in" data-p="'+x.id+'" data-f="head_id" style="max-width:140px"><option value="">— Sales Head —</option>'+hs.map(h=>'<option value="'+h.id+'"'+(P[x.id].head_id===h.id?" selected":"")+">"+esc(h.name)+"</option>").join("")+"</select>";
-      const row=(x,pad)=>'<tr><td style="padding-left:'+pad+'px">'+esc(x.name)+(x.role==="manager"?' <span class="tg-pill n hm">own sale</span>':"")+'</td><td class="hm">'+(x.role==="manager"?"":hsel(x))+'</td><td class="n hm">'+lakh(lastMonthSale(x.id))+'</td><td class="n">'+inp(x.id,"amount",P[x.id].amount)+'</td><td class="n hm">'+inp(x.id,"cases",P[x.id].cases," sm")+'</td><td class="n">'+(co?((num(P[x.id].amount)/co*100).toFixed(1)+"%"):"")+"</td></tr>";
-      let body='<tr class="grp"><td>🏢 COMPANY TARGET</td><td class="hm"></td><td class="n hm">'+lakh(sm.concat(hs).reduce((a,x)=>a+lastMonthSale(x.id),0))+'</td><td class="n"><input class="tg-num" type="number" min="0" step="10000" data-co="amount" value="'+(co||"")+'" placeholder="₹"></td><td class="n hm"><input class="tg-num sm" type="number" min="0" data-co="cases" value="'+(num(draft.company.cases)||"")+'" placeholder="cs"></td><td class="n">'+(co?'<span class="tg-pill bl">From company</span>':"")+"</td></tr>";
-      for(const h of hs){const tm=sm.filter(x=>P[x.id].head_id===h.id),ht=num(P[h.id].amount)+tm.reduce((a,x)=>a+num(P[x.id].amount),0);
+      const hsel=x=>'<select class="tg-in" data-p="'+x.id+'" data-f="head_id" style="max-width:118px"><option value="">— Sales Head —</option>'+hs.map(h=>'<option value="'+h.id+'"'+(H[x.id].head_id===h.id?" selected":"")+">"+esc(h.name)+"</option>").join("")+"</select>";
+      const old=x=>{const o=oldT(x.id);return o&&num(o.amount)&&!hasBrandT(x.id)?'<br><span class="tg-note" style="margin:0">before: '+lakh(o.amount)+" all brands</span>":""};
+      const row=(x,pad)=>'<tr><td style="padding-left:'+pad+'px">'+esc(x.name)+(x.role==="manager"?' <span class="tg-pill n hm">own sale</span>':"")+old(x)+'</td><td class="hm">'+(x.role==="manager"?"":hsel(x))+'</td><td class="n hm">'+lakh(lastMonthSale(x.id,b))+'</td><td class="n">'+inp(x.id,"amount",P[x.id].amount)+'</td><td class="n hm">'+inp(x.id,"cases",P[x.id].cases," sm")+'</td><td class="n">'+(co?((num(P[x.id].amount)/co*100).toFixed(1)+"%"):"")+"</td></tr>";
+      let body='<tr class="grp"><td>🏢 '+esc(br.name)+' COMPANY TARGET</td><td class="hm"></td><td class="n hm">'+lakh(sm.concat(hs).reduce((a,x)=>a+lastMonthSale(x.id,b),0))+'</td><td class="n"><input class="tg-num" type="number" min="0" step="10000" data-co="amount" value="'+(co||"")+'" placeholder="₹"></td><td class="n hm"><input class="tg-num sm" type="number" min="0" data-co="cases" value="'+(num(B.company.cases)||"")+'" placeholder="'+esc(u)+'"></td><td class="n">'+(co?'<span class="tg-pill bl">From company</span>':"")+"</td></tr>";
+      for(const h of hs){const tm=sm.filter(x=>H[x.id].head_id===h.id),ht=num(P[h.id].amount)+tm.reduce((a,x)=>a+num(P[x.id].amount),0);
         body+='<tr style="background:#f8faf9"><td><b>'+esc(h.name)+'</b> <span style="color:var(--mu)">team</span></td><td class="hm"></td><td class="n hm"></td><td class="n"><b>'+lakh(ht)+'</b></td><td class="hm"></td><td class="n">'+(co?(ht/co*100).toFixed(1)+"%":"")+"</td></tr>"+row(h,18)+tm.map(x=>row(x,18)).join("")}
-      const none=sm.filter(x=>!hs.some(h=>h.id===P[x.id].head_id));
+      const none=sm.filter(x=>!hs.some(h=>h.id===H[x.id].head_id));
       if(none.length)body+='<tr style="background:#f8faf9"><td colspan="6"><b>No Sales Head</b> <span style="color:var(--mu)">— pick one</span></td></tr>'+none.map(x=>row(x,18)).join("");
       body+='<tr class="tot"><td>Given to team</td><td class="hm"></td><td class="hm"></td><td class="n">'+lakh(tot)+'</td><td class="n hm">'+fmt(totCs)+'</td><td class="n">'+(co?'<span class="tg-pill '+(okChain?"ok":"bad")+'">'+(okChain?"Left ₹0 ✓":(left>0?"Left ":"Over ")+lakh(Math.abs(left)))+"</span>":"")+"</td></tr>";
-      const chain='<div class="tg-c"><h3>Target chain — company to salesman <span class="r">'+(co?'<span class="tg-pill '+(okChain?"ok":"bad")+'">'+lakh(tot)+" given · "+(okChain?"₹0 left ✓":lakh(Math.abs(left))+(left>0?" left":" over"))+"</span>":"")+"</span></h3>"+
-        '<table><tr><th>Name</th><th class="hm">Sales Head</th><th class="n hm">Last month</th><th class="n">Target ₹</th><th class="n hm">Cases</th><th class="n">Share</th></tr>'+body+"</table>"+
-        '<p class="tg-note">Sales Head team = his own sale + his salesmen (auto). Save works only when the team total = company target. Phone: pick Sales Heads on the computer.</p></div>';
-      // day plan of one person
+      const cal=B.cal,calN=S.daysBetween(cal.from,cal.to)+1,normal=cal.from===setupMonth+"-01"&&cal.to===mEnd(setupMonth+"-01");
+      const dates='<div class="tg-bar" style="margin:0 0 8px;gap:6px"><b style="font-size:12px">Month dates</b><input type="date" class="tg-in" data-cal="from" value="'+cal.from+'"><span>–</span><input type="date" class="tg-in" data-cal="to" value="'+cal.to+'">'+
+        '<span class="tg-pill '+(normal?"n":"gd")+'">'+(normal?"Normal month":esc(br.name)+" calendar")+" · "+calN+" days</span></div>";
+      const chain='<div class="tg-c"><h3>'+esc(br.name)+' target — company to salesman <span class="r">'+(co?'<span class="tg-pill '+(okChain?"ok":"bad")+'">'+lakh(tot)+" given · "+(okChain?"₹0 left ✓":lakh(Math.abs(left))+(left>0?" left":" over"))+"</span>":"")+"</span></h3>"+dates+
+        '<table><tr><th>Name</th><th class="hm">Sales Head</th><th class="n hm">Last month</th><th class="n">Target ₹</th><th class="n hm">'+(u==="IC"?"IC":"Cases")+'</th><th class="n">Share</th></tr>'+body+"</table>"+
+        '<p class="tg-note">'+esc(br.name)+' sale counts only from '+LWBDate.d(cal.from)+" to "+LWBDate.d(cal.to)+'. Sales Head team = his own sale + his salesmen (auto). Save works only when each brand\'s team total = its company target.</p></div>';
       const sp=setupPerson&&ppl.some(x=>x.id===setupPerson)?setupPerson:(sm[0]||ppl[0]||{}).id;setupPerson=sp;
-      const cal=sp?calendar(sp):"";
-      // SKU grid
-      const skuKeys=[...draft.skus.keys()].sort();
-      const cols=ppl.filter(x=>x.role!=="manager"||num(P[x.id].amount)>0);
+      const calCard=sp?calendar(sp):"";
+      // SKU grid of this brand
+      const skuKeys=[...draft.skus.keys()].filter(k2=>(brandOf(k2)||b)===b).sort();
+      const cols=ppl.filter(x=>(x.role!=="manager"&&inBrand(x,b))||num(P[x.id].amount)>0);
       const skuRows=skuKeys.map(k2=>{const r=draft.skus.get(k2),given=Object.values(r.per).reduce((a,v)=>a+num(v),0),lf=num(r.company)-given;
         return "<tr><td>"+skuDot(k2)+esc(k2)+' <span style="color:var(--mu)">'+unitOf(k2)+'</span></td><td class="n"><input class="tg-num sm" type="number" min="0" data-sku="'+esc(k2)+'" data-who="" value="'+(num(r.company)||"")+'"></td>'+
           cols.map(x=>'<td class="n hm"><input class="tg-num sm" type="number" min="0" data-sku="'+esc(k2)+'" data-who="'+x.id+'" value="'+(num(r.per[x.id])||"")+'"></td>').join("")+
           '<td class="n">'+(num(r.company)?'<span class="tg-pill '+(Math.abs(lf)<0.5?"ok":lf>0?"mid":"bad")+'">'+(Math.abs(lf)<0.5?"0 ✓":fmt(lf)+" left")+"</span>":"")+'</td><td><button type="button" class="tg-btn sm" data-skudel="'+esc(k2)+'" title="Remove">×</button></td></tr>'}).join("");
-      const avail=Object.keys(D.sku_info).filter(k2=>!draft.skus.has(k2)).sort();
-      const skuCard='<div class="tg-c"><h3>SKU-wise target — '+esc(setupMonth)+' <span class="r"><select class="tg-in" id="skuAdd" style="max-width:220px"><option value="">+ Add SKU</option>'+avail.map(k2=>'<option>'+esc(k2)+"</option>").join("")+'</select><button type="button" class="tg-btn sm" data-skusplit>Split by target share</button></span></h3>'+
+      const avail=Object.keys(D.sku_info).filter(k2=>!draft.skus.has(k2)&&brandOf(k2)===b).sort();
+      const skuCard='<div class="tg-c"><h3>'+esc(br.name)+' SKU-wise target <span class="r"><select class="tg-in" id="skuAdd" style="max-width:220px"><option value="">+ Add SKU</option>'+avail.map(k2=>'<option>'+esc(k2)+"</option>").join("")+'</select><button type="button" class="tg-btn sm" data-skusplit>Split by target share</button></span></h3>'+
         (skuKeys.length?'<div class="tg-scroll"><table><tr><th>SKU</th><th class="n">Company</th>'+cols.map(x=>'<th class="n hm">'+esc(x.name.split(" ")[0])+"</th>").join("")+'<th class="n">Left</th><th></th></tr>'+skuRows+"</table></div>":'<div class="tg-empty">Add the SKUs the company gives a target on.</div>')+
-        '<p class="tg-note">Qty in the PO unit (Coca-Cola cases, Rajnigandha IC). Split by target share fills each person by his ₹ share. On phone only the company column shows; split on the computer.</p></div>';
-      el("box").innerHTML='<div class="tg-bar"><input type="month" class="tg-in" id="sm" value="'+setupMonth+'"><span class="grow"></span><button type="button" class="tg-btn hm" data-copylast>Copy last month</button><button type="button" class="tg-btn hm" data-split>Split by last month sale</button><button type="button" class="tg-btn pri" data-save'+(okChain?"":" disabled")+'>Save & send to team</button></div>'+
-        '<div class="tg-g" style="grid-template-columns:1.45fr 1fr">'+chain+cal+"</div>"+skuCard;
+        '<p class="tg-note">Qty in '+esc(u)+' (same as the PO). Split by target share fills each person by his ₹ share. On phone only the company column shows; split on the computer.</p></div>';
+      const seg='<span class="tg-seg">'+brands().map(x=>'<button type="button" data-sb="'+x.id+'" class="'+(x.id===b?"on":"")+'"><span class="tg-dot" style="background:'+esc(x.color||"#c8102e")+'"></span>'+esc(x.name)+(chainOk(x.id)?"":" ⚠")+"</button>").join("")+"</span>";
+      el("box").innerHTML='<div class="tg-bar"><input type="month" class="tg-in" id="sm" value="'+setupMonth+'">'+seg+'<span class="grow"></span><button type="button" class="tg-btn hm" data-copylast>Copy last month</button><button type="button" class="tg-btn hm" data-split>Split by last month sale</button><button type="button" class="tg-btn pri" data-save'+(bad.length?" disabled title=\"Team total is not equal to the company target: "+esc(bad.map(x=>x.name).join(", "))+"\"":"")+'>Save & send to team</button></div>'+
+        (bad.length?'<p class="tg-note" style="margin:0 0 6px"><b class="bad">⚠ '+esc(bad.map(x=>x.name).join(", "))+'</b>: team total is not equal to the company target.</p>':"")+
+        '<div class="tg-g" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">'+chain+calCard+"</div>"+skuCard;
     }
     function calendar(id){
-      const m0=setupMonth+"-01",m1=mEnd(m0),t=T(),P=draft.people[id]||{amount:0};
-      const ov=d=>draft.days.get(id+"|"+d),A=num(P.amount);
+      const b=curB(),B=draft.b[b],m0=B.cal.from,m1=B.cal.to,t=T(),A=num((B.people[id]||{}).amount);
+      const ov=d=>B.days.get(id+"|"+d);
       const days=[];for(let d=m0;d<=m1;d=addDays(d,1))days.push(d);
       const auto=d=>!ov(d)&&dow(d)!==0,fx=days.reduce((a,d)=>{const o=ov(d);return a+(o&&!o.off?num(o.amount):0)},0);
       const per1=Math.max(0,A-fx)/Math.max(1,days.filter(auto).length);
-      let h='<div class="tg-cal">'+["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>'<div class="h">'+x+"</div>").join("");
-      for(let i=0;i<(dow(m0)+6)%7;i++)h+='<div class="e"></div>';
-      for(const d of days){const o=ov(d),off=o?o.off:dow(d)===0,v=o&&!o.off?num(o.amount):off?0:per1,g=got(id,d,d).amt;
+      const cal=isCal(b)||m0!==setupMonth+"-01";
+      const H=cal?["Sat","Sun","Mon","Tue","Wed","Thu","Fri"]:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+      let h='<div class="tg-cal">'+H.map(x=>'<div class="h">'+x+"</div>").join("");
+      for(let i=0;i<(cal?(dow(m0)+1)%7:(dow(m0)+6)%7);i++)h+='<div class="e"></div>';
+      for(const d of days){const o=ov(d),off=o?o.off:dow(d)===0,v=o&&!o.off?num(o.amount):off?0:per1,g=soldOn(id,b,d,d);
         const cls=off?"off":o?"set":"";const past=d<t&&!off&&v>0?(g>=v?" done":" miss"):"";
-        h+='<div class="'+cls+past+(d===t?" td":"")+'" data-day="'+d+'" title="Tap to change">'+(+d.slice(8))+"<b>"+(off?"off":(v/1e5).toFixed(2))+"</b></div>"}
+        h+='<div class="'+cls+past+(d===t?" td":"")+'" data-day="'+d+'" title="Tap to change">'+(d.slice(8)==="01"||d===m0?ddmm(d):+d.slice(8))+"<b>"+(off?"off":(v/1e5).toFixed(2))+"</b></div>"}
       h+="</div>";
       const opts=D.people.filter(x=>x.active!==false).map(x=>'<option value="'+x.id+'"'+(x.id===id?" selected":"")+">"+esc(x.name)+"</option>").join("");
-      return '<div class="tg-c"><h3>Day-wise plan <span class="r"><select class="tg-in" id="sp">'+opts+"</select></span></h3>"+h+
-        '<p class="tg-note">₹ lakh per day. Sundays are off. Tap a day to give a different target or make it off (holiday, scheme day). Week, 2-week and custom targets add up these days; a short day is spread on the days left.</p></div>';
+      return '<div class="tg-c"><h3>Day-wise plan · '+esc(bName(b))+' <span class="r"><select class="tg-in" id="sp">'+opts+"</select></span></h3>"+h+
+        '<p class="tg-note">₹ lakh per day, '+ddmm(m0)+" to "+ddmm(m1)+(cal?" (weeks Saturday to Friday)":"")+'. Sundays are off. Tap a day to give a different target or make it off. Week, 2-week and custom targets add up these days; a short day is spread on the days left.</p></div>';
     }
     async function save(){
-      if(busy)return;const P=draft.people;
-      const body={month:draft.month,company:draft.company,
-        people:Object.entries(P).map(([id,x])=>({id,head_id:x.head_id||null,amount:num(x.amount),cases:num(x.cases)})),
-        skus:[...draft.skus].map(([sku,r])=>({sku,company:num(r.company),per:r.per})),
-        days_for:[...draft.daysTouched],days:[...draft.days].filter(([k2])=>draft.daysTouched.has(k2.split("|")[0])).map(([k2,v])=>({id:k2.split("|")[0],day:k2.split("|")[1],amount:v.amount,off:v.off}))};
-      if(!await confirm("Save targets of "+setupMonth+" and show them to the team?\nTeam total "+lakh(Object.values(P).reduce((a,x)=>a+num(x.amount),0))+(num(draft.company.amount)?" · company "+lakh(draft.company.amount):"")))return;
+      if(busy)return;
+      const bad=brands().filter(x=>!chainOk(x.id));if(bad.length){await alert(bad.map(x=>x.name).join(", ")+": team total is not equal to the company target.");return}
+      const body={month:draft.month,
+        people:Object.entries(draft.people).map(([id,x])=>({id,head_id:x.head_id||null})),
+        brands:Object.entries(draft.b).map(([c,B])=>({company_id:c,cal:B.calTouched?B.cal:null,company:B.company,
+          people:Object.entries(B.people).map(([id,x])=>({id,amount:num(x.amount),cases:num(x.cases)})),
+          days_for:[...B.daysTouched],days:[...B.days].filter(([k2])=>{const [id,d]=k2.split("|");return B.daysTouched.has(id)&&d>=B.cal.from&&d<=B.cal.to}).map(([k2,v])=>({id:k2.split("|")[0],day:k2.split("|")[1],amount:v.amount,off:v.off}))})),
+        skus:[...draft.skus].map(([sku,r])=>({sku,company:num(r.company),per:r.per}))};
+      const lines=Object.entries(draft.b).map(([c,B])=>bName(c)+" "+LWBDate.d(B.cal.from)+" – "+LWBDate.d(B.cal.to)+": team "+lakh(Object.values(B.people).reduce((a,x)=>a+num(x.amount),0))+(num(B.company.amount)?" · company "+lakh(B.company.amount):""));
+      if(!await confirm("Save targets of "+setupMonth+" and show them to the team?\n"+lines.join("\n")))return;
       busy=true;const r=await client.rpc("lwb_target_save",{p:body});busy=false;
       if(r.error){await alert("Not saved: "+r.error.message);return}
       if(window.ERPShell&&ERPShell.toast)ERPShell.toast("Targets saved","success");else await alert("Targets saved.");
       draft=null;await load();
     }
     async function editDay(d){
-      const id=setupPerson,k2=id+"|"+d,o=draft.days.get(k2);
-      const v=await prompt("Target of "+nameOf(id)+" on "+LWBDate.d(d)+" (₹).\n0 = off (holiday). Empty = auto (month target spread on working days).",o?(o.off?"0":String(num(o.amount))):"");
+      const id=setupPerson,B=draft.b[curB()],k2=id+"|"+d,o=B.days.get(k2);
+      const v=await prompt(bName(curB())+" target of "+nameOf(id)+" on "+LWBDate.d(d)+" (₹).\n0 = off (holiday). Empty = auto (month target spread on working days).",o?(o.off?"0":String(num(o.amount))):"");
       if(v===null||v===undefined||v===false)return;
       const s=String(v).replace(/[,₹\s]/g,"");
-      if(s==="")draft.days.delete(k2);else if(!(Number(s)>=0)){await alert("Type a number.");return}else draft.days.set(k2,Number(s)===0?{amount:null,off:true}:{amount:Number(s),off:false});
-      draft.daysTouched.add(id);renderSetup();
+      if(s==="")B.days.delete(k2);else if(!(Number(s)>=0)){await alert("Type a number.");return}else B.days.set(k2,Number(s)===0?{amount:null,off:true}:{amount:Number(s),off:false});
+      B.daysTouched.add(id);renderSetup();
     }
 
     // ---- focus party popup (Admin / Sales Head): many parties, from - till (same parties every day)
@@ -518,30 +608,37 @@
         if(t.closest("[data-save]"))return save();
         const dd=t.closest(".tg-cal [data-day]");if(dd)return editDay(dd.dataset.day);
         const del=t.closest("[data-skudel]");if(del){draft.skus.delete(del.dataset.skudel);renderSetup();return}
-        if(t.closest("[data-skusplit]")){const P=draft.people,tot=Object.values(P).reduce((a,x)=>a+num(x.amount),0);if(!tot){await alert("Give the ₹ targets first.");return}
-          for(const [,r] of draft.skus){r.per={};let left=num(r.company);const ids=Object.keys(P).filter(id=>num(P[id].amount)>0);ids.forEach((id,i)=>{const q=i===ids.length-1?left:Math.round(num(r.company)*num(P[id].amount)/tot);r.per[id]=Math.max(0,q);left-=q})}
+        const sbb=t.closest("[data-sb]");if(sbb){setupBrand=sbb.dataset.sb;renderSetup();return}
+        if(t.closest("[data-skusplit]")){const b=curB(),P=draft.b[b].people,tot=Object.values(P).reduce((a,x)=>a+num(x.amount),0);if(!tot){await alert("Give the ₹ targets first.");return}
+          for(const [k3,r] of draft.skus){if((brandOf(k3)||b)!==b)continue;r.per={};let left=num(r.company);const ids=Object.keys(P).filter(id=>num(P[id].amount)>0);ids.forEach((id,i)=>{const q=i===ids.length-1?left:Math.round(num(r.company)*num(P[id].amount)/tot);r.per[id]=Math.max(0,q);left-=q})}
           renderSetup();return}
-        if(t.closest("[data-split]")){const P=draft.people,co=num(draft.company.amount),ids=Object.keys(P),base=ids.reduce((a,id)=>a+lastMonthSale(id),0);
-          if(!co||!base){await alert(co?"No sale last month to split by.":"Type the company target first.");return}
-          let left=co;ids.forEach((id,i)=>{const v=i===ids.length-1?left:Math.round(co*lastMonthSale(id)/base/1000)*1000;P[id].amount=Math.max(0,v);left-=P[id].amount});renderSetup();return}
-        if(t.closest("[data-copylast]")){const m=addDays(setupMonth+"-01",-1).slice(0,7),r=await client.rpc("lwb_target_data",{p_from:m+"-01",p_to:m+"-01"});
-          if(r.error){await alert(r.error.message);return}const L=r.data;
-          for(const id of Object.keys(draft.people)){const x=L.targets.find(z=>z.id===id);draft.people[id].amount=x?num(x.amount):0;draft.people[id].cases=x?num(x.cases):0}
-          const c=L.company[0];if(c)draft.company={amount:num(c.amount),cases:num(c.cases)};
-          draft.skus=new Map();for(const x of L.skus_t){const r2=draft.skus.get(x.sku)||{company:0,per:{}};if(x.id==null)r2.company=num(x.qty);else r2.per[x.id]=num(x.qty);draft.skus.set(x.sku,r2)}
+        if(t.closest("[data-split]")){const b=curB(),B=draft.b[b],P=B.people,co=num(B.company.amount),ids=Object.keys(P),base=ids.reduce((a,id)=>a+lastMonthSale(id,b),0);
+          if(!co||!base){await alert(co?"No "+bName(b)+" sale last month to split by.":"Type the "+bName(b)+" company target first.");return}
+          let left=co;ids.forEach((id,i)=>{const v=i===ids.length-1?left:Math.round(co*lastMonthSale(id,b)/base/1000)*1000;P[id].amount=Math.max(0,v);left-=P[id].amount});renderSetup();return}
+        if(t.closest("[data-copylast]")){const m=prevKey(),b=curB(),B=draft.b[b],r=await client.rpc("lwb_target_data",{p_from:m+"-01",p_to:m+"-01"});
+          if(r.error){await alert(r.error.message);return}const L=r.data,lt=(L.bt||[]).filter(z=>z.c===b&&mKey(z.month)===m);
+          for(const id of Object.keys(B.people)){const x=lt.find(z=>z.id===id);B.people[id].amount=x?num(x.amount):0;B.people[id].cases=x?num(x.cases):0}
+          const c=lt.find(z=>z.id==null);B.company=c?{amount:num(c.amount),cases:num(c.cases)}:{amount:0,cases:0};
+          for(const k3 of [...draft.skus.keys()])if((brandOf(k3)||b)===b)draft.skus.delete(k3);
+          for(const x of L.skus_t||[]){if(mKey(x.month)!==m||(brandOf(x.sku)||b)!==b)continue;const r2=draft.skus.get(x.sku)||{company:0,per:{}};if(x.id==null)r2.company=num(x.qty);else r2.per[x.id]=num(x.qty);draft.skus.set(x.sku,r2)}
           renderSetup();return}
         const fx=t.closest("[data-unfocus]");if(fx){const ids=fx.dataset.unfocus.split(",").map(Number);if(!await confirm(ids.length>1?"Remove this focus party for all "+ids.length+" days shown?":"Remove this focus party?"))return;let r={};for(const i of ids){r=await client.rpc("lwb_target_focus_delete",{p_id:i});if(r.error)break}if(r.error)await alert(r.error.message);else load();return}
       });
-      document.addEventListener("change",e=>{
+      document.addEventListener("change",async e=>{
         const t=e.target;
         if(t.id==="hp"){headPick=t.value;render();return}
         if(t.id==="sm"&&t.value){setupMonth=t.value;draft=null;load();return}
         if(t.id==="sp"){setupPerson=t.value;renderSetup();return}
         if(t.id==="skuAdd"&&t.value){draft.skus.set(t.value,{company:0,per:{}});renderSetup();return}
-        if(t.dataset.p&&draft){draft.people[t.dataset.p][t.dataset.f]=t.dataset.f==="head_id"?t.value:num(t.value);renderSetup();return}
-        if(t.dataset.co&&draft){draft.company[t.dataset.co]=num(t.value);renderSetup();return}
+        if(t.dataset.p&&draft){if(t.dataset.f==="head_id")draft.people[t.dataset.p].head_id=t.value;else draft.b[curB()].people[t.dataset.p][t.dataset.f]=num(t.value);renderSetup();return}
+        if(t.dataset.co&&draft){draft.b[curB()].company[t.dataset.co]=num(t.value);renderSetup();return}
+        if(t.dataset.cal&&draft&&t.value){const B=draft.b[curB()],c={...B.cal,[t.dataset.cal]:t.value};
+          if(c.to<c.from||S.daysBetween(c.from,c.to)>45){await alert("Pick From before To, at most 46 days.");renderSetup();return}
+          B.cal=c;B.calTouched=true;renderSetup();return}
         if(t.dataset.sku!==undefined&&t.tagName==="INPUT"&&draft){const r=draft.skus.get(t.dataset.sku);if(!r)return;if(t.dataset.who)r.per[t.dataset.who]=num(t.value);else r.company=num(t.value);renderSetup();return}
       });
+      // the top bar brand (All / Coca-Cola / Rajnigandha) picks what this page counts
+      document.addEventListener("lwb:brand",e=>{brandSel=(e.detail&&e.detail.id)||"";if(D)render()});
       el("loading").hidden=true;el("page").hidden=false;
       await load();
     })();
