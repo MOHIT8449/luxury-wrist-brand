@@ -131,7 +131,11 @@
     const realBR=()=>BR().filter(Boolean);
     const unitOf=sku=>(D&&D.sku_info[sku]||[])[1]||"cs";
     const skuDot=sku=>'<span class="tg-dot" style="background:'+esc(bInfo(brandOf(sku)).color||"#c8102e")+'"></span>';
-    const nameOf=id=>((D&&D.people.find(p=>p.id===id))||{}).name||"—";
+    const nameOf=id=>((D&&D.people.find(p=>p.id===id))||{}).name||(D&&D.takers&&D.takers[id])||"—";
+    const first=id=>String(nameOf(id)).split(" ")[0];
+    // "Self ₹A · Harsh ₹B": who took the orders that count for this person
+    const byLine=g=>{if(!g.by||!g.by.size)return "";const o=[...g.by].sort((a,b)=>b[1]-a[1]),other=o.reduce((a,[,v])=>a+v,0);
+      return "Self <b>"+lakh(g.amt-other)+"</b> · "+o.map(([k,v])=>esc(first(k))+" <b>"+lakh(v)+"</b>").join(" · ")};
     const mKey=x=>String(x).slice(0,7);
     const calOf=b=>b&&D?D.cal.filter(x=>x.c===b):[];
     const isCal=b=>calOf(b).length>0;
@@ -233,7 +237,9 @@
       const R=RG(A,B),bs=new Set(BR()),inR=(b,d)=>{if(!bs.has(b))return false;const r=R.by(b);return d>=r.from&&d<=r.to};
       const o=D.o.filter(x=>x[0]===id&&inR(x[5]||"",x[1])),l=D.l.filter(x=>x[0]===id&&inR(brandOf(x[2]),x[1]));
       const sku=new Map(),qtyBy=new Map();for(const x of l){const s=sku.get(x[2])||{q:0,a:0};s.q+=num(x[3]);s.a+=num(x[4]);sku.set(x[2],s);const b=brandOf(x[2]);qtyBy.set(b,(qtyBy.get(b)||0)+num(x[3]))}
-      return {amt:o.reduce((a,x)=>a+num(x[3]),0),pos:o.reduce((a,x)=>a+num(x[4]),0),parties:new Set(o.map(x=>x[2])),qty:l.reduce((a,x)=>a+num(x[3]),0),sku,qtyBy};
+      // orders others took for this person's parties (Sales Head took for a salesman): taker -> value
+      const by=new Map();for(const x of o)if(x[6]&&x[6]!==id)by.set(x[6],(by.get(x[6])||0)+num(x[3]));
+      return {amt:o.reduce((a,x)=>a+num(x[3]),0),pos:o.reduce((a,x)=>a+num(x[4]),0),parties:new Set(o.map(x=>x[2])),qty:l.reduce((a,x)=>a+num(x[3]),0),sku,qtyBy,by};
     }
     // volume tiles: one per brand, in that brand's unit
     const volTiles=(qtyBy,csBy)=>realBR().map(b=>{const q=qtyBy.get(b)||0,c=csBy?csBy.get(b)||0:0;return '<div><span>'+esc(bName(b))+"</span><b>"+fmt(q)+" "+esc(bInfo(b).unit)+"</b>"+(c?"<em>"+pc(q,c)+"%</em>":"")+"</div>"}).join("");
@@ -293,7 +299,7 @@
       const hero='<div class="tg-hero"><div class="row">'+ring(p)+'<div style="min-width:0"><div class="lbl">'+esc(R.label)+" target · value</div>"+
         '<div class="big">'+rs(g.amt)+" <small>/ "+(tp.amt?rs(tp.amt):"not set")+"</small></div>"+
         (hit?'<span class="tg-hit">★ TARGET HIT +'+rs(g.amt-tp.amt)+"</span>":tp.amt?'<span class="tg-short">'+rs(tp.amt-g.amt)+" to go</span>":'<span class="tg-short">Ask Admin to set your target</span>')+
-        '<div class="sub">'+(rk&&rk.today&&rk.today.r?"Rank <b>#"+rk.today.r+" of "+rk.today.n+"</b> today · ":"")+"<b>"+g.pos+"</b> PO · <b>"+g.parties.size+"</b> parties</div></div></div>"+
+        '<div class="sub">'+(rk&&rk.today&&rk.today.r?"Rank <b>#"+rk.today.r+" of "+rk.today.n+"</b> today · ":"")+"<b>"+g.pos+"</b> PO · <b>"+g.parties.size+"</b> parties"+(g.by.size?"<br>"+byLine(g):"")+"</div></div></div>"+
         '<div class="tg-hs" style="grid-template-columns:repeat('+(realBR().length+1)+',minmax(0,1fr))">'+volTiles(g.qtyBy,tp.csBy)+'<div><span>SKUs sold</span><b>'+sold+(tsk.length?" / "+tsk.length:"")+"</b>"+(tsk.length&&tsk.length>sold?"<em>"+(tsk.length-tsk.filter(s=>s.q>0).length)+" left</em>":"")+"</div></div></div>";
       const mName=new Date(monthOf(realBR()[0]||"",t).key+"-15T12:00:00").toLocaleDateString("en-IN",{month:"long"});
       const month='<div class="tg-c"><h3>'+mName+" target <span class=\"r\">"+left+" working days left</span></h3>"+
@@ -321,7 +327,7 @@
         (role==="admin"||role==="manager"?'<div class="tg-acts"><button type="button" class="tg-btn sm" data-focus="'+id+'">★ Add focus parties</button></div>':"")+"</div>";
       const topCard='<div class="tg-c"><h3>Top selling <span class="r">by value</span></h3>'+(top.length?top.map((s,i)=>'<div class="tg-li"><span class="tg-rk'+(i?"":" g1")+'">'+(i+1)+'</span><div class="t"><b>'+esc(s.k)+"</b><span>"+fmt(s.q)+" "+unitOf(s.k)+"</span></div><b>"+rs(s.a)+"</b></div>").join(""):'<div class="tg-empty">No sale in these dates yet.</div>')+"</div>";
       const lines=[nm+" · "+R.label+" ("+spanNote(R).replace(/&amp;/g,"&")+")","Sales "+rs(g.amt)+" vs target "+rs(tp.amt)+" — "+(p??"—")+"%"+(hit?" ✓":""),
-        g.parties.size+" parties billed · "+g.pos+" PO · "+sold+" SKUs sold",foc.length?"Focus parties "+fdone+" / "+foc.length:"",
+        g.parties.size+" parties billed · "+g.pos+" PO · "+sold+" SKUs sold",g.by.size?byLine(g).replace(/<[^>]+>/g,""):"",foc.length?"Focus parties "+fdone+" / "+foc.length:"",
         behind.length?"Behind: "+behind.map(s=>s.k+" ("+fmt(s.q)+" / "+fmt(s.t)+" "+unitOf(s.k)+")").join(", "):"",
         "Month "+lakh(mg.amt)+" of "+lakh(mt.amt)+" · need "+lakh(need)+" / day"].filter(Boolean);
       const sumCard='<div class="tg-sum"><h3>🌙 Summary</h3>'+lines.slice(1).map((x,i)=>"<p>"+(i===0?"<b>"+esc(x)+"</b>":esc(x))+"</p>").join("")+
@@ -353,7 +359,7 @@
       const cards=rows.map((r,i)=>'<div class="tg-c"><div style="display:flex;align-items:center;gap:8px"><span class="tg-rk'+(i?"":" g1")+'">'+(i+1)+'</span><b style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.x.name)+"</b>"+(r.x.role==="manager"?'<span class="tg-pill n">Sales Head</span>':"")+'<span style="flex:1"></span>'+(r.x.role!=="manager"?(n=>'<span class="tg-pill '+(n>=5?"ok":"bad")+'" title="Focus parties (min 5)">★ '+n+(n>=5?"":" / 5")+"</span>")(new Set(r.foc.map(f=>f.party)).size):"")+
         (r.tp.amt?pill(r.p,r.p+"%"+(r.p>=100?" · hit":" · "+lakh(r.tp.amt-r.g.amt)+" short")):'<span class="tg-pill n">no target</span>')+"</div>"+
         '<div style="display:flex;align-items:baseline;gap:6px;margin:6px 0 4px"><b style="font-size:19px">'+rs(r.g.amt)+'</b><span style="color:var(--mu)">/ '+rs(r.tp.amt)+"</span></div>"+bar(r.p)+
-        '<div class="tg-note" style="margin:6px 0 3px">Month '+lakh(r.mg.amt)+" / "+lakh(r.mt.amt)+" · <b>"+(r.mp??"—")+"%</b></div>"+bar(r.mp,"t")+
+        (r.g.by.size?'<div class="tg-note" style="margin:0 0 3px">'+byLine(r.g)+"</div>":"")+'<div class="tg-note" style="margin:6px 0 3px">Month '+lakh(r.mg.amt)+" / "+lakh(r.mt.amt)+" · <b>"+(r.mp??"—")+"%</b></div>"+bar(r.mp,"t")+
         '<div class="tg-mini" style="margin-top:8px"><div class="bl"><b>'+r.ou.billed+'</b><span>Billed</span></div><div><b>'+[...r.g.sku.keys()].length+(r.st.size?"/"+r.st.size:"")+'</b><span>SKUs</span></div><div class="'+(r.foc.length&&r.foc.every(f=>f.done)?"ok":r.foc.length?"bad":"")+'"><b>'+r.foc.filter(f=>f.done).length+"/"+r.foc.length+'</b><span>Focus</span></div><div class="bad"><b>'+r.ou.inact+'</b><span>Inactive</span></div><div><b>'+(r.yd==null?"—":r.yd+"%")+"</b><span>Yday</span></div></div>"+
         '<div class="tg-acts"><button type="button" class="tg-btn sm" data-focus="'+r.x.id+'">★ Focus parties</button><button type="button" class="tg-btn sm" data-my="'+r.x.id+'">Open</button></div></div>').join("");
       // SKU x person
@@ -371,7 +377,7 @@
         (idle.length?idle.slice(0,6).map(x=>'<div class="tg-li"><div class="t"><b>'+esc(x[1])+"</b><span>"+esc(nameOf(x[0]))+" · "+(x[2]?"idle "+S.daysBetween(x[2],t)+" days":"never ordered")+"</span></div>"+(num(x[3])?"<b>"+rs(x[3])+"</b>":"")+'<button type="button" class="tg-btn sm" data-focus="'+x[0]+'" data-party="'+esc(x[1])+'">★ Focus</button></div>').join("")+'<div class="tg-note">Amount = usual order value of that party (last 90 days).</div>':'<div class="tg-empty">Every party ordered in the last 15 days.</div>')+"</div>";
       el("box").innerHTML='<div class="tg-g" style="grid-template-columns:repeat('+Math.min(3,1+rows.length)+',minmax(0,1fr))">'+hero+cards+"</div>"+
         '<div class="tg-g" style="grid-template-columns:1.35fr 1fr">'+skuCard+'<div style="display:grid;gap:8px;align-content:start">'+dayCard+idleCard+"</div></div>"+
-        '<p class="tg-note">Margin, ROI support and landing rate are not shown on this page.</p>';
+        '<p class="tg-note">Sale counts for the salesman the party is assigned to, even when the Sales Head took the order. A party not assigned to anyone counts for the brand\'s Sales Head. Margin, ROI support and landing rate are not shown on this page.</p>';
     }
 
     // ---- Report (Admin all, Sales Head his team)
