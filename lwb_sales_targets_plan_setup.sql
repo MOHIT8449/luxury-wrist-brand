@@ -123,7 +123,11 @@ BEGIN
   v_ids := coalesce(v_ids, ARRAY[]::uuid[]);
 
   -- Orders in the dates with the credited person (all people: the rank needs everyone).
-  CREATE TEMP TABLE lwb_tg_o ON COMMIT DROP AS
+  -- Scratch table for this call: lives until the end of the transaction; emptied first so a second call in
+  -- the same transaction works too.
+  CREATE TEMP TABLE IF NOT EXISTS lwb_tg_o (id uuid, party text, amount numeric, day date, person uuid) ON COMMIT DROP;
+  DELETE FROM pg_temp.lwb_tg_o WHERE true;
+  INSERT INTO pg_temp.lwb_tg_o (id, party, amount, day, person)
   SELECT o.id, upper(btrim(o.customer_name)) AS party, coalesce(o.total_amount,0)::numeric AS amount,
          timezone('Asia/Kolkata', o.order_date::timestamptz)::date AS day,
          coalesce(sp.id, CASE WHEN lower(btrim(coalesce(cb.role,''))) IN ('sales','salesman','manager') THEN cb.id END) AS person
@@ -194,7 +198,6 @@ BEGIN
       SELECT jsonb_build_object('today', jsonb_build_object('r', (SELECT t1.r FROM t1 WHERE t1.id = auth.uid()), 'n', (SELECT count(*) FROM t1)),
                                 'range', jsonb_build_object('r', (SELECT t2.r FROM t2 WHERE t2.id = auth.uid()), 'n', (SELECT count(*) FROM t2)))));
   END IF;
-  DROP TABLE IF EXISTS pg_temp.lwb_tg_o;
   RETURN res;
 END;
 $fn$;
