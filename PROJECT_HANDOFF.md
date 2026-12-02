@@ -6,6 +6,12 @@
 
 
 
+## Focus parties: many at once, From → Till (Mohit, 2 Dec 2026)
+- Urgent task given to Sales Head Harsh (`lwb_task_harsh_focus_party_2dec.sql`, key FOCUS_PARTY_SETUP): min 5 focus parties per salesman (Mayur, Nadeem, Vimal, William), up to 8; daily follow-up + daily review.
+- Sales Targets popup "★ Focus parties": add many parties as chips, From → Till (default today → month end), live "n / 5" count. New RPC `lwb_target_focus_save_many` (`lwb_target_focus_many_setup.sql`) writes one row per party per day, so daily done / not done still works.
+- Team card: ★ badge = focus parties set (red "n / 5" under 5). My Target card groups by party with "x / y days ordered" for multi-day ranges; × removes the party for all days shown.
+- Soft target for focus parties: later (Mohit).
+
 ## Sales Targets: company → Admin → Sales Head → salesman (2 Dec 2026)
 - Mohit: company gives the target, Admin gives it down the chain (Sales Heads Harsh, Vishal → salesmen Mayur, Nadeem, Vimal, William). Month / 2 weeks / week / day / custom; value, volume, SKU-wise. Salesman sees today / yesterday vs target, SKUs, active / inactive outlets, focus parties, top items, evening summary; Sales Head his team; Admin all + company report. Salesmen never see margin / ROI support / landing rate / rate +/-.
 - Page `sales-targets.html` (menu Sales > Sales Targets, icon `target`, roles admin manager sales). Tabs: Salesman = My Target; Sales Head = My Team / My Target / Report; Admin = Report / Team / Setup. Period bar: Today, Yesterday, Week (Mon–Sun), 2 Weeks (1–15 / 16–end), Month, Custom.

@@ -1,9 +1,12 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
-    {"id": 15, "date": "2026-12-02", "roles": ["admin", "manager"], "page": "sku-master.html",
+    {"id": 16, "date": "2026-12-02", "roles": ["admin", "manager"], "page": "sku-master.html",
      "en": {"t": "SKU Master: price box inside Edit SKU", "d": "Edit SKU now shows the price group with Landing, GR, OMS, MEPD, QPS, ROI and MRP. Press Edit price & history to change them with dates and see the chart."},
      "hi": {"t": "SKU Master: Edit SKU में कीमत का बॉक्स", "d": "Edit SKU में अब प्राइस ग्रुप की Landing, GR, OMS, MEPD, QPS, ROI और MRP दिखेगी। Edit price & history दबाकर तारीख के साथ बदलें और चार्ट देखें।"}},
+    {"id": 15, "date": "2026-12-02", "roles": ["admin", "manager", "sales"], "page": "sales-targets.html",
+     "en": {"t": "Focus parties: add many at once, From → Till", "d": "Sales Targets > Team > ★ Focus parties: pick 5 or more parties once with From and Till dates; they come every day. Each salesman card shows a red badge until 5 are set. Salesman sees each party with days ordered."},
+     "hi": {"t": "फोकस पार्टी: एक साथ कई, कब से कब तक", "d": "Sales Targets > Team > ★ Focus parties: एक बार में 5 या ज़्यादा पार्टी और कब से कब तक चुनें, रोज़ आएँगी। 5 पूरी न हों तो सेल्समैन के कार्ड पर लाल निशान। सेल्समैन को हर पार्टी के ऑर्डर वाले दिन दिखेंगे।"}},
     {"id": 14, "date": "2026-12-02", "roles": ["admin", "manager", "sales"], "page": "sales-targets.html",
      "en": {"t": "New: Sales Targets — today, week, month and SKU-wise", "d": "Sales > Sales Targets. Salesman: My Target with today vs target, month pace, SKU targets, outlets, focus parties and a WhatsApp summary. Sales Head: his team and focus parties. Admin: Setup (company → Sales Head → salesman, day plan, SKU-wise) and Report."},
      "hi": {"t": "नया: सेल्स टारगेट — आज, हफ़्ता, महीना और SKU-वाइज", "d": "Sales > Sales Targets। सेल्समैन: आज का टारगेट, महीने की रफ़्तार, SKU टारगेट, पार्टियाँ, फोकस पार्टी और WhatsApp समरी। सेल्स हेड: अपनी टीम और फोकस पार्टी। एडमिन: Setup (कंपनी → सेल्स हेड → सेल्समैन, दिन-वाइज, SKU-वाइज) और Report।"}},
