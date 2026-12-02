@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="../../erp-shell.css"></head><body>
+<main class="erp-main"><h2 style="margin:6px 0">Dashboard</h2><p style="color:#667">Test page for the What's new panel (stub database).</p></main>
+<script src="../../erp-shell.js"></script><script src="../../whats-new.js"></script>
+<script>
+// Stub database: lwb_whats_new_last = ?seen (default 0), lwb_whats_new_mark is recorded.
+const q=new URLSearchParams(location.search),role=q.get("role")||"admin";window.marked=[];
+ERPShell.mount({role,name:q.get("name")||"T"});
+const db={rpc:async(fn,a)=>{if(fn==="lwb_whats_new_last")return {data:+(q.get("seen")||0),error:null};if(fn==="lwb_whats_new_mark"){marked.push(a.p_id);return {data:a.p_id,error:null}}return {data:null,error:{message:"no"}}}};
+if(q.get("lang"))localStorage.setItem("lwbWnLang",q.get("lang"));
+// whats-new.js looks for whats-new.json next to the page: point it at the real file.
+const f0=window.fetch;window.fetch=(u,o)=>f0(String(u).startsWith("whats-new.json")?"../../"+u:u,o);
+LWBWhatsNew.init({db,user:{id:"u1"},role,mount:document.querySelector(".erp-user")});
+</script></body></html>

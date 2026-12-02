@@ -1,0 +1,42 @@
+# What's new popup (whats-new.js): every pull request that changes the ERP (pages, scripts,
+# styles, SQL, Edge Functions) must add its own entry at the top of whats-new.json
+# (EN + HI, roles), so staff see the change in the popup after the merge (Mohit, 2 Dec 2026).
+# A PR with no change staff can see (tests, docs, CI only) may skip it by writing
+#   whats-new: skip
+# in the PR description. The file's format is checked too (tests/whats-new).
+name: What's new entry
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+jobs:
+  whats-new:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Entry added
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          echo "$changed"
+          app=$(echo "$changed" | grep -E '\.(html|js|css|sql)$|^supabase/functions/' | grep -vE '^(tests|docs|\.github|android)/' || true)
+          [ -z "$app" ] && { echo "No ERP change, no entry needed"; exit 0; }
+          if printf '%s' "$BODY" | grep -qi 'whats-new:[[:space:]]*skip'; then echo "Skipped by 'whats-new: skip' in the PR description"; exit 0; fi
+          if ! echo "$changed" | grep -qx 'whats-new.json'; then
+            echo "::error file=whats-new.json::Add this PR's entry at the top of whats-new.json (id +1, date, roles, en + hi). See CLAUDE.md. Or write 'whats-new: skip' in the PR description if staff see no change."
+            exit 1
+          fi
+          old=$(git show "origin/${{ github.base_ref }}:whats-new.json" 2>/dev/null | python3 -c 'import json,sys;print(max([i["id"] for i in json.load(sys.stdin)["items"]] or [0]))' || echo 0)
+          new=$(python3 -c 'import json;print(max(i["id"] for i in json.load(open("whats-new.json"))["items"]))')
+          echo "top id: $old -> $new"
+          [ "$new" -gt "$old" ] || { echo "::error file=whats-new.json::Add a NEW entry with a higher id (top id is still $old)."; exit 1; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Format check
+        working-directory: tests/whats-new
+        run: npm install --no-audit --no-fund && node --test
