@@ -419,7 +419,7 @@
         return {b,r:R2.by(b),T2,G2,S2}}):[];brandSel=keep;
       const brandCard=bRows.length?'<div class="tg-c" style="margin-bottom:8px"><h3>Brand-wise — '+esc(R.label)+' <span class="r">each brand in its own month dates</span></h3><table><tr><th>Brand</th><th class="hm">Dates</th><th class="n">Target</th><th class="n">Achieved</th><th class="n">%</th></tr>'+
         bRows.map(x=>'<tr><td><span class="tg-dot" style="background:'+esc(bInfo(x.b).color||"#c8102e")+'"></span><b>'+esc(bName(x.b))+'</b>'+(isCal(x.b)?' <span class="tg-pill gd hm">own calendar</span>':"")+'</td><td class="hm">'+ddmm(x.r.from)+" – "+ddmm(x.r.to)+'</td><td class="n">'+lakh(x.T2)+'</td><td class="n"><b>'+lakh(x.G2)+'</b></td><td class="n">'+pillP(x.G2,x.T2,x.S2)+"</td></tr>").join("")+"</table></div>":"";
-      el("box").innerHTML='<div class="tg-bar" style="justify-content:flex-end"><button type="button" class="tg-btn gold" data-xl>Report for company (Excel)</button><button type="button" class="tg-btn wa" data-wa>WhatsApp</button></div>'+k+brandCard+lbCard+
+      el("box").innerHTML='<div class="tg-bar" style="justify-content:flex-end;flex-wrap:nowrap"><button type="button" class="tg-btn gold" data-xl title="Report for company (Excel)">Excel</button><button type="button" class="tg-btn wa" data-img>📷 Report image</button><button type="button" class="tg-btn" data-wa>WhatsApp text</button></div>'+k+brandCard+lbCard+
         '<div class="tg-g" style="grid-template-columns:1.5fr 1fr">'+chain+skuCard+"</div>";
       reportRows=rows;reportSku=sk;
     }
@@ -441,6 +441,71 @@
         {name:"Team",title:"Sales target report · "+R.label+" ("+R.from+" to "+R.to+")",head:["Name","Role","Sales Head","Target ₹","Achieved ₹","%","Today target ₹","Today ₹","Parties billed","Focus done"],
          rows:reportRows.map(r=>[r.x.name,r.x.role==="manager"?"Sales Head":"Salesman",r.x.head_id?nameOf(r.x.head_id):"",Math.round(r.tp.amt),Math.round(r.g.amt),r.p??"",Math.round(r.td.amt),Math.round(r.tg.amt),r.ou.billed,r.f.filter(z=>z.done).length+"/"+r.f.length])},
         {name:"SKU",title:"SKU-wise · "+R.label,head:["SKU","Unit","Target","Sold","%"],rows:reportSku.map(s=>[s.k,unitOf(s.k),Math.round(s.t),s.q,s.t?pc(s.q,s.t):""])}]);
+    }
+    // ---- Daily report image for the WhatsApp MGR group (Mohit, 2 Dec 2026): month target / achieved / today on top,
+    // each person's today target vs achieved, day total. Always today + this month, whatever period is picked.
+    function reportImage(){
+      const t=T(),MR=MON(t),MS=upTo(MR,t),list=members(),ids=list.map(x=>x.id),companyView=role==="admin"&&!headPick;
+      const mT=companyView?coTarget(MR,ids):sum(ids,id=>tgt(id,MR).amt),mG=sum(ids,id=>got(id,MS).amt);
+      const dT=sum(ids,id=>tgt(id,t,t).amt),dG=sum(ids,id=>got(id,t,t).amt);
+      const rows=list.map(x=>{const a=tgt(x.id,t,t).amt,g=got(x.id,t,t),m=tgt(x.id,MR).amt,mg=got(x.id,MS).amt;return {x,a,g:g.amt,by:g.by,m,mg}})
+        .filter(r=>r.a>0||r.g>0||r.m>0).sort((p,q)=>(pc(q.g,q.a)??-1)-(pc(p.g,p.a)??-1)||q.g-p.g);
+      const W=1080,rowH=78,top=496,H=top+80+rows.length*rowH+rowH+150,c=document.createElement("canvas");c.width=W;c.height=H;
+      const x=c.getContext("2d"),F='"Inter","Segoe UI",Arial,sans-serif';
+      const col={ok:"#13824a",mid:"#b26b00",bad:"#c62828",n:"#5d6f73"},soft={ok:"#e7f5ec",mid:"#fff4e0",bad:"#fdecec",n:"#eef0ec"};
+      const txt=(s,X,Y,size,w,color,align)=>{x.font=(w||600)+" "+size+"px "+F;x.fillStyle=color||"#10262b";x.textAlign=align||"left";x.fillText(s,X,Y)};
+      const rr=(X,Y,w,h,r,fill,stroke)=>{x.beginPath();x.roundRect(X,Y,w,h,r);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=2;x.stroke()}};
+      const pillC=(p,X,Y,align)=>{const k=tone(p),s=p==null?"—":p+"%";x.font="800 26px "+F;const w=x.measureText(s).width+26,L=align==="right"?X-w:X;rr(L,Y-30,w,40,20,soft[k]);txt(s,L+13,Y,26,800,col[k])};
+      x.fillStyle="#f6f5f0";x.fillRect(0,0,W,H);
+      // header
+      const g1=x.createLinearGradient(0,0,W,260);g1.addColorStop(0,"#002f37");g1.addColorStop(1,"#0b5560");x.fillStyle=g1;x.fillRect(0,0,W,250);
+      txt("LUXURY WRIST BRAND",48,66,26,800,"#e4d49b");
+      txt("Daily Sales Report",48,122,46,800,"#fff");
+      const day=new Date(t+"T12:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"2-digit",month:"short",year:"numeric"});
+      const who=role==="manager"?nameOf(me.user.id)+" team":headPick&&headPick!=="none"?nameOf(headPick)+" team":"All teams";
+      txt(day,48,172,28,600,"#b9d0d2");
+      txt((brandSel?bName(brandSel):"All brands")+" · "+who,48,214,26,700,"#c9b26a");
+      // KPI boxes
+      const mp=pc(mG,mT),dp=pc(dG,dT),bx=[["MONTH TARGET",lakh(mT),"this month",null],["MONTH ACHIEVED",lakh(mG),"of target",mp],["TODAY",lakh(dG),"of "+lakh(dT),dp]];
+      bx.forEach(([l,v,s,p],i)=>{const X=48+i*334,Y=280,w=316;rr(X,Y,w,160,18,"#fff","#e3e6e2");x.fillStyle=i?col[tone(p)]:"#c9b26a";x.fillRect(X+16,Y,w-32,6);
+        txt(l,X+22,Y+46,22,700,"#5d6f73");txt(v,X+22,Y+100,42,800);
+        if(p!=null){pillC(p,X+22,Y+142);x.font="600 22px "+F;txt(s,X+22+x.measureText(p+"%").width+48,Y+140,22,600,"#5d6f73")}
+        else{x.font="600 18px "+F;let ss=s;while(x.measureText(ss).width>w-44&&ss.length>4)ss=ss.slice(0,-2);txt(ss===s?s:ss+"…",X+22,Y+140,18,600,"#5d6f73")}});
+      txt("Month dates: "+spanNote(MR).replace(/&amp;/g,"&"),48,474,20,600,"#5d6f73");
+      // table
+      const cx=[48,92,520,640,880,1032];
+      rr(32,top,W-64,80+rows.length*rowH+rowH+10,18,"#fff","#e3e6e2");
+      [["#",cx[0]+16,"left"],["SALESMAN",cx[1],"left"],["TODAY TARGET",cx[2]+130,"right"],["ACHIEVED",cx[3]+150,"right"],["%",cx[4]+60,"right"],["MONTH",cx[5],"right"]]
+        .forEach(([h,X,a])=>txt(h,X,top+50,20,800,"#5d6f73",a));
+      rows.forEach((r,i)=>{const Y=top+80+i*rowH;if(i%2)x.fillStyle="#fafaf7",x.fillRect(34,Y,W-68,rowH);
+        x.fillStyle="#eef0ec";x.fillRect(48,Y,W-96,1);
+        const p=pc(r.g,r.a);rr(cx[0],Y+20,38,38,19,i===0&&p!=null?"#c9b26a":"#eef0ec");txt(String(i+1),cx[0]+19,Y+48,20,800,"#10262b","center");
+        let nm=r.x.name;x.font="700 28px "+F;while(x.measureText(nm).width>400&&nm.length>4)nm=nm.slice(0,-1);
+        txt(nm,cx[1],Y+(r.by&&r.by.size?40:50),28,700);
+        if(r.by&&r.by.size)txt([...r.by].map(([k,v])=>first(k)+" took "+lakh(v)).join(" · "),cx[1],Y+68,18,600,"#5d6f73");
+        txt(r.a?lakh(r.a):"—",cx[2]+130,Y+50,28,600,"#5d6f73","right");
+        txt(lakh(r.g),cx[3]+150,Y+50,30,800,r.a?col[tone(p)]:"#10262b","right");
+        if(r.a)pillC(p,cx[4]+60,Y+52,"right");else txt("—",cx[4]+60,Y+50,26,700,"#5d6f73","right");
+        txt((pc(r.mg,r.m)??"—")+(r.m?"%":""),cx[5],Y+50,26,700,r.m?col[tone(pc(r.mg,tgt(r.x.id,MS).amt))]:"#5d6f73","right")});
+      const Y=top+80+rows.length*rowH;rr(40,Y+6,W-80,rowH-4,12,"#f7f1de");
+      txt("TOTAL TODAY",cx[1],Y+56,28,800);txt(lakh(dT),cx[2]+130,Y+56,28,700,"#5d6f73","right");txt(lakh(dG),cx[3]+150,Y+56,32,800,col[tone(dp)],"right");pillC(dp,cx[4]+60,Y+58,"right");txt((mp??"—")+"%",cx[5],Y+56,26,800,"#10262b","right");
+      txt("Green = target done · Amber = within 10% · Red = short. MONTH = % of month target.",48,H-80,20,600,"#5d6f73");
+      txt("luxurywristbrand.com",48,H-44,22,800,"#00434d");
+      return {canvas:c,file:"Sales report "+t+".png",text:"Daily sales report · "+day+" · Today "+lakh(dG)+" of "+lakh(dT)+" ("+(dp??"—")+"%) · Month "+lakh(mG)+" of "+lakh(mT)+" ("+(mp??"—")+"%)"};
+    }
+    async function shareImage(){
+      const R=reportImage(),url=R.canvas.toDataURL("image/png");
+      const blob=await new Promise(ok=>R.canvas.toBlob(ok,"image/png"));
+      const w=document.createElement("div");w.className="tg-modal";
+      w.innerHTML='<div role="dialog" aria-modal="true" style="width:min(560px,100%);max-height:94vh;display:flex;flex-direction:column"><h3>Daily report image</h3><div style="overflow:auto;flex:1;border:1px solid var(--ln);border-radius:8px"><img alt="Daily sales report" style="width:100%;display:block" src="'+url+'"></div>'+
+        '<div class="tg-acts"><button type="button" class="tg-btn wa" data-sh>Share on WhatsApp</button><a class="tg-btn" download="'+esc(R.file)+'" href="'+url+'">Download</a><button type="button" class="tg-btn" data-x>Close</button></div></div>';
+      document.body.append(w);
+      w.addEventListener("click",async e=>{
+        if(e.target===w||e.target.closest("[data-x]")){w.remove();return}
+        if(e.target.closest("[data-sh]")){const f=new File([blob],R.file,{type:"image/png"});
+          if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:R.text})}catch(x2){}}
+          else{const a=document.createElement("a");a.href=url;a.download=R.file;a.click();await alert("Image downloaded. Open WhatsApp and attach it in the MGR group.")}}
+      });
     }
     function waText(){
       const R=range(),tot=reportRows.reduce((a,r)=>({t:a.t+r.tp.amt,g:a.g+r.g.amt}),{t:0,g:0});
@@ -610,6 +675,7 @@
         const fo=t.closest("[data-focus]");if(fo){focusPopup(fo.dataset.focus,fo.dataset.party||"");return}
         const my=t.closest("[data-my]");if(my){const id=my.dataset.my;tab="my";renderMyFor=id;render();return}
         if(t.closest("[data-xl]"))return excel();
+        if(t.closest("[data-img]"))return shareImage();
         if(t.closest("[data-wa]")){window.open("https://wa.me/?text="+encodeURIComponent(waText()),"_blank","noopener");return}
         if(t.closest("[data-save]"))return save();
         const dd=t.closest(".tg-cal [data-day]");if(dd)return editDay(dd.dataset.day);
