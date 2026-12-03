@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 19, "date": "2026-12-02", "roles": ["admin", "manager"], "page": "sales-targets.html#report",
+     "en": {"t": "Sales Targets: daily report image for WhatsApp", "d": "Report > Report image: a picture with month target, month achieved, today, and each salesman's today target vs achieved with the day total. Share it in the team WhatsApp group."},
+     "hi": {"t": "सेल्स टारगेट: WhatsApp के लिए रोज़ की रिपोर्ट इमेज", "d": "Report > Report image: महीने का टारगेट, महीने में कितना हुआ, आज का, और हर सेल्समैन का आज का टारगेट बनाम सेल व दिन का टोटल, एक फोटो में। टीम के WhatsApp ग्रुप में भेजें।"}},
     {"id": 18, "date": "2026-12-02", "roles": ["admin", "manager", "sales"], "page": "sales-targets.html",
      "en": {"t": "Sales Targets: sale counts for the party's salesman", "d": "An order counts for the salesman the party is assigned to, even when the Sales Head took it; his target shows 'Self' and 'Harsh' amounts. A party not assigned to anyone counts for the brand's Sales Head."},
      "hi": {"t": "सेल्स टारगेट: सेल पार्टी के सेल्समैन में गिनी जाएगी", "d": "ऑर्डर उसी सेल्समैन के टारगेट में गिना जाएगा जिसको पार्टी असाइन है, चाहे सेल्स हेड ने लिया हो। उसके टारगेट में 'Self' और 'Harsh' का अलग अमाउंट दिखेगा। बिना असाइन वाली पार्टी ब्रांड के सेल्स हेड में गिनी जाएगी।"}},

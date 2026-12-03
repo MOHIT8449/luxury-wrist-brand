@@ -6,6 +6,10 @@
 
 
 
+## Sales Targets: daily report image for the WhatsApp MGR group (2 Dec 2026)
+- Report tab > "📷 Report image": canvas PNG (1080 wide) with month target / month achieved / today, each person's today target vs achieved (+ "Harsh took ₹X"), day total and month %. Always today + this brand month, follows the top bar brand and the team picker. Phone: share sheet (WhatsApp); computer: download.
+- Code: `reportImage()` / `shareImage()` in `sales-targets.html`. No SQL.
+
 ## Sales Targets: sale counts for the party's salesman (2 Dec 2026)
 - Mohit: Harsh (Coca-Cola Sales Head) also takes orders for parties of Vimal / Mayur / Nadeem / William; the value counts for the salesman the party is assigned to (`lwb_party_salesman`), and the target shows "Self ₹A · Harsh ₹B". Unassigned parties count for the brand's Sales Head (one active MANAGER login with that brand in `lwb_user_companies`; else taker if manager, else taker's head, else taker).
 - `lwb_sales_targets_party_credit_setup.sql`: only `lwb_target_data` changes (o[6] = taker, `takers` = names). Other pages / daily WhatsApp report still credit the order taker.
