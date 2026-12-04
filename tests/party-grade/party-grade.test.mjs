@@ -177,3 +177,22 @@ test('special party rate ends when the landing changes; fixed lines get recheck'
   const fx=(await db.query(`select count(*)::int n from lwb_party_rate_offer_lines where item='1L KINLEY' and recheck_at is not null`)).rows[0].n;
   assert.equal(fx,0); // other pack: no mark
 });
+
+test('grade meaning + cash sale / no-grade party mapping; admin task once', async()=>{
+  await db.exec(`ALTER TABLE lwb_customer_master ADD COLUMN IF NOT EXISTS is_cash_sale boolean NOT NULL DEFAULT false; CREATE SEQUENCE IF NOT EXISTS lwb_task_batch_seq;
+    ALTER TABLE lwb_tasks ADD COLUMN IF NOT EXISTS batch_id bigint; ALTER TABLE lwb_tasks ADD COLUMN IF NOT EXISTS auto_key text;`);
+  await db.query(`insert into lwb_customer_master(customer_name,is_cash_sale) values('CASH SALE',true),('NEW PARTY',false)`);
+  const f=await read('lwb_grade_meaning_setup.sql');
+  await db.exec(f);await db.exec(f); // safe again
+  assert.equal((await db.query(`select count(*)::int n from lwb_tasks where auto_key='GRADE_MEANING_SETUP'`)).rows[0].n,1);
+  assert.equal(await pick('CASH SALE','SELF PICKUP',50,0),'CASE SALE');   // mapped on first run
+  assert.equal(await pick('NEW PARTY','DELIVERY',2000,0),'BELOW 3 TON');  // no mapping yet: old rule
+  const bp=await code('B+'),c=await code('C');
+  await assert.rejects(run('sales','select lwb_rate_grade_info_save($1)',[JSON.stringify({nograde:c})]),/Only Admin/);
+  await run('admin','select lwb_rate_grade_info_save($1)',[JSON.stringify({notes:[{code:bp,note:'Self pickup, 3 ton +'}],nograde:c})]);
+  assert.equal((await db.query('select note from lwb_rate_slabs where code=$1',[bp])).rows[0].note,'Self pickup, 3 ton +');
+  assert.equal(await pick('NEW PARTY','DELIVERY',2000,0),'C');
+  await run('head','select lwb_rate_grade_info_save($1)',[JSON.stringify({nograde:null})]);
+  assert.equal(await pick('NEW PARTY','DELIVERY',2000,0),'BELOW 3 TON');
+  await assert.rejects(run('admin','select lwb_rate_grade_info_save($1)',[JSON.stringify({cash:await code('3 & 4 TON')})]),/party grade/);
+});
