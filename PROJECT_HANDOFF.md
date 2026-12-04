@@ -13,6 +13,11 @@
 - `lwb_rajni_transport_flow_setup.sql`: `lwb_quick_slip_dispatch` needs a driver from Employee Master (Driver, 10-digit mobile; `driver_id` or `driver_mobile`) + vehicle and saves the `dispatch_assignments` row, so the driver's app lists the PO and only he marks Delivered. `lwb_quick_slip_out` / `_out_undo`: Out for delivery by `lwb_companies.slip_out_users` (set to the Godown Manager login named Harsh; page quick-slip.html ticked for him) or Admin. `lwb_quick_slip_list` adds out / delivery status and `can_out`. Test `tests/rajni-transport`.
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
+## Sales Head task: party brand + Coca-Cola grade (4 Dec 2026, Mohit)
+- lwb_party_brand_grade_task_setup.sql: one URGENT task per active Sales Head (auto_key PARTY_BRAND_GRADE).
+- tasks.html `pbBox`: party list inside the task (search, pending first, 60 shown). Each party: Coca-Cola / Rajnigandha / Both chips + Coca-Cola grade (a must for Coca-Cola / Both) + Save → `lwb_party_brand_grade_save(customer, brand, grade)` (sets `brand_ids` for those two companies, grade via `lwb_party_slab_set`). Task goes DONE when every party is done.
+- `lwb_party_brand_grade_list()` (Admin / Sales Head): active parties (not CASH SALE) + grades. Rajnigandha grade is decided later.
+
 ## ROI on a grade (pack wise) + grade meaning inside the task (4 Dec 2026, Mohit)
 - Slab Rate → Update rate has an ROI column: tap "ROI ₹X" on a grade for that pack. Stored in `lwb_rate_slab_roi(pack_id, code)` via `lwb_rate_slab_roi_set(pack, codes[])` (Admin / Sales Head). ROI ₹ = Party Rate Offer ROI setting (`lwb_party_roi_settings.roi_per_case`); no-ROI categories show "No ROI".
 - Margin of an ROI grade = rate − (landing − ROI) in the popup, the Slab Rate table (green ROI tag) and ± Grade rate preview. Display only: rates, PO Entry and the ROI report are unchanged.
