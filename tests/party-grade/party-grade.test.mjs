@@ -159,3 +159,21 @@ test('party offer follows grade: grade ± diff, grade rate change moves the offe
   const l=(await run('admin','select lwb_party_rate_offer_list(30,$1) x',['RAM STORES'])).rows[0].x[0].lines;
   assert.deepEqual([l[0].grade_name,Number(l[0].diff),l[1].grade],['B',-2,null]);
 });
+
+test('special party rate ends when the landing changes; fixed lines get recheck', async()=>{
+  await db.exec(await read('lwb_party_offer_reset_setup.sql'));
+  await db.exec(await read('lwb_party_offer_reset_setup.sql'));
+  const pk=(await db.query(`select id from lwb_rate_packs where pack_name='250ML CSD'`)).rows[0].id;
+  const b=await code('B');
+  const rate=async(party,item)=>Number((await db.query(`select rate from lwb_party_offer_rate_rows($1) where item=$2`,[party,item])).rows[0]?.rate);
+  await run('head','select lwb_party_rate_offer_save($1)',[JSON.stringify({party_name:'RAM STORES',lines:[{item:'250ML CSD',grade:b,diff:-5}]})]);
+  assert.equal(await rate('RAM STORES','250ML CSD'),460);           // 465 − 5
+  await db.query(`update lwb_rate_packs set slab3_rate=slab3_rate+5 where id=$1`,[pk]); // list rate only: special stays
+  assert.equal(await rate('RAM STORES','250ML CSD'),460);
+  await db.query(`update lwb_rate_packs set oms=coalesce(oms,0)+3 where id=$1`,[pk]); // landing change: back to grade
+  assert.equal(await rate('RAM STORES','250ML CSD'),465);
+  await db.query(`update lwb_rate_slab_rates set rate=470 where pack_id=$1 and code=$2`,[pk,b]); // grade moved: follows
+  assert.equal(await rate('RAM STORES','250ML CSD'),470);
+  const fx=(await db.query(`select count(*)::int n from lwb_party_rate_offer_lines where item='1L KINLEY' and recheck_at is not null`)).rows[0].n;
+  assert.equal(fx,0); // other pack: no mark
+});

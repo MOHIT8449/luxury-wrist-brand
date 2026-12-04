@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 23, "date": "2026-12-04", "roles": ["admin", "manager"], "page": "party-rates.html",
+     "en": {"t": "Rates in ₹5 steps; party special rate ends when landing changes", "d": "Rates that move by themselves (OMS change, margin box) go up to the next ₹5, e.g. 677 → 680. A party's special rate (e.g. B −5) holds until the landing changes, then the party gets the grade rate again."},
+     "hi": {"t": "Rate ₹5 के हिसाब से; landing बदले तो party का special rate खत्म", "d": "अपने आप बनने वाले rate (OMS बदलना, margin box) अगले ₹5 पर जाएँगे, जैसे 677 → 680। Party का special rate (जैसे B −5) landing बदलने तक चलेगा, फिर grade rate लगेगा।"}},
     {"id": 22, "date": "2026-12-04", "roles": ["admin", "manager"], "page": "party-rates.html",
      "en": {"t": "Party Rate Offer follows the grade: grade rate ± difference, many parties at once", "d": "Pick the grade, Fill all packs, then − / + per pack. When the grade rate changes on Slab Rate, the offer moves with it. Many parties: tick parties and save once. Slab Rate: ± Grade rate and − / + in Update rate."},
      "hi": {"t": "Party Rate Offer अब grade के साथ: grade rate ± फर्क, कई parties एक साथ", "d": "Grade चुनें, Fill all packs दबाएँ, फिर हर pack पर − / +। Slab Rate पर grade rate बदले तो offer भी बदलेगा। Many parties: parties tick करके एक बार Save। Slab Rate में ± Grade rate बटन।"}},

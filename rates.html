@@ -275,6 +275,7 @@
     const n=v=>(v===""||v==null||isNaN(+v))?0:+v;
     const blank=v=>v===""||v==null;
     const r2=v=>Math.round(+(v*100).toFixed(6))/100;
+    const up5=v=>Math.ceil(r2(v)/5-1e-9)*5;
     const fmt=(v,d=0)=>(v===""||v==null)?"":Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
     const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     const dtTxt=v=>LWBDate.dt(v);
@@ -741,8 +742,9 @@
         let d;
         if(st.mode==="oms"){t.oms=st.oms;const dl=r2(calcLanding(t).J-c0.J);d=st.keep?dl:0}
         else d=r2(st.base-n(r.slab3_rate));
-        t.slab3_rate=r2(n(r.slab3_rate)+d);
-        for(const k of Object.keys(t.own))t.own[k]=r2(t.own[k]+d);
+        // Rates that move by themselves go up to the next ₹5 (Mohit, 4 Dec 2026: 677 → 680, 447 → 450). A typed rate stays as typed.
+        t.slab3_rate=st.mode==="rate"?r2(st.base):d?up5(n(r.slab3_rate)+d):n(r.slab3_rate);
+        for(const k of Object.keys(t.own))t.own[k]=d?up5(t.own[k]+d):t.own[k];
         if(st.mode==="rate")for(const [k,v] of Object.entries(st.own)){const x=slabs.find(y=>y.code===k);if(v==="")delete t.own[k];else t.own[k]=+v}
         return t}
       function draw(focus){
@@ -752,7 +754,7 @@
         if(st.mode==="rate")top.innerHTML='<div class="ur-f"><label for="urBase">'+esc(B.name)+' rate (Base) ₹/case</label><input id="urBase" inputmode="decimal" value="'+esc(st.base)+'"></div>';
         else top.innerHTML='<div class="ur-f"><label>OMS now</label><span>₹'+fmt(c0.G,2)+'</span></div><div class="ur-f"><label for="urOms">New OMS (company) ₹</label><input id="urOms" inputmode="decimal" value="'+esc(st.oms)+'"></div>'+
           '<div class="ur-f"><label>Landing</label><span><span class="ur-old">'+fmt(c0.J,2)+'</span><b class="'+(dl<0?"ur-dn":dl>0?"ur-up":"")+'">'+fmt(c.J,2)+(dl?" "+(dl<0?"▼":"▲")+fmt(Math.abs(dl),2):"")+'</b></span></div>'+
-          '<label class="ur-opt"><input type="radio" name="urKeep" value="1"'+(st.keep?" checked":"")+'><span><b>Move the rates by the same ₹ (margin stays)</b><small>Every slab rate '+(dl<=0?"−":"+")+fmt(Math.abs(dl),2)+'</small></span></label>'+
+          '<label class="ur-opt"><input type="radio" name="urKeep" value="1"'+(st.keep?" checked":"")+'><span><b>Move the rates by the same ₹ (margin stays)</b><small>Every slab rate '+(dl<=0?"−":"+")+fmt(Math.abs(dl),2)+', then up to the next ₹5</small></span></label>'+
           '<label class="ur-opt"><input type="radio" name="urKeep" value="0"'+(st.keep?"":" checked")+'><span><b>Keep the rates (margin changes)</b><small>'+esc(B.name)+' margin '+fmt(c0.mg(n(r.slab3_rate)),2)+' → '+fmt(c.mg(n(r.slab3_rate)),2)+'</small></span></label>';
         w.querySelector("#urRows").innerHTML=on.map(x=>{const old=slabRate(r,x),nw=slabRate(t,x),m=nw==null?null:c.mg(nw);
           const cell=x.is_base||st.mode==="oms"?(nw==null?'<span class="sr-need">Set rate</span>':'<b>'+fmt(nw,2)+'</b>'):'<span class="ur-pm"><button type="button" data-urs="'+x.code+'|-1" aria-label="'+esc(x.name)+' −1">−</button><input data-uro="'+x.code+'" inputmode="decimal" placeholder="Set rate" value="'+esc(nw??"")+'"'+(nw==null?' class="need"':"")+'><button type="button" data-urs="'+x.code+'|1" aria-label="'+esc(x.name)+' +1">+</button></span>';
