@@ -135,3 +135,27 @@ test('landing change: one Verify rates task per Admin / Sales Head, with rates n
   assert.equal(t.length,2); // same open task, details added
   assert.match(t[0].details,/445\.00→441\.00\..*\| Earlier: /);
 });
+
+test('party offer follows grade: grade ± diff, grade rate change moves the offer, many parties at once', async()=>{
+  await db.exec(await read('lwb_party_offer_grade_setup.sql'));
+  await db.exec(await read('lwb_party_offer_grade_setup.sql')); // safe again
+  const pk=(await db.query(`select id from lwb_rate_packs where pack_name='250ML CSD'`)).rows[0].id;
+  const b=await code('B');
+  await db.query(`insert into lwb_rate_slab_rates(pack_id,code,rate) values($1,$2,460) on conflict do nothing`,[pk,b]);
+  await db.query(`update lwb_rate_slab_rates set rate=460 where pack_id=$1 and code=$2`,[pk,b]);
+  await assert.rejects(run('sales','select lwb_party_rate_offer_save_many($1)',[JSON.stringify({parties:['RAJ TRADERS'],lines:[{item:'250ML CSD',grade:b,diff:-2}]})]),/Only Admin/);
+  const r=(await run('head','select lwb_party_rate_offer_save_many($1) r',[JSON.stringify({parties:['RAJ TRADERS','RAM STORES','raj traders'],offer_type:'CONTINUOUS',
+    lines:[{item:'250ML CSD',grade:b,diff:-2,rate:1},{item:'1L KINLEY',rate:170}]})])).rows[0].r;
+  assert.equal(r.length,2);
+  const rate=async(party,item)=>Number((await db.query(`select rate from lwb_party_offer_rate_rows($1) where item=$2`,[party,item])).rows[0]?.rate);
+  assert.equal(await rate('RAM STORES','250ML CSD'),458);   // grade rate 460 − 2, sent rate ignored
+  assert.equal(await rate('RAJ TRADERS','1L KINLEY'),170);  // no grade: fixed
+  await db.query(`update lwb_rate_slab_rates set rate=470 where pack_id=$1 and code=$2`,[pk,b]);
+  assert.equal(await rate('RAJ TRADERS','250ML CSD'),468);  // followed the grade
+  // lwb_rate_slabs_save rewrites all rates (delete + insert): still follows
+  await db.query(`delete from lwb_rate_slab_rates where pack_id=$1 and code=$2`,[pk,b]);
+  await db.query(`insert into lwb_rate_slab_rates(pack_id,code,rate) values($1,$2,465)`,[pk,b]);
+  assert.equal(await rate('RAM STORES','250ML CSD'),463);
+  const l=(await run('admin','select lwb_party_rate_offer_list(30,$1) x',['RAM STORES'])).rows[0].x[0].lines;
+  assert.deepEqual([l[0].grade_name,Number(l[0].diff),l[1].grade],['B',-2,null]);
+});

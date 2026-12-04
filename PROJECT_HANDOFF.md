@@ -6,6 +6,11 @@
 
 
 
+## Party Rate Offer = grade ± difference, many parties (4 Dec 2026)
+- `lwb_party_offer_grade_setup.sql`: offer lines get `grade_code` + `diff`; save computes rate = grade Slab Rate + diff; trigger `lwb_party_offer_follow_grade` on `lwb_rate_slab_rates` moves running / upcoming offer lines when a grade rate changes (PO Entry reads the line rate as before). `lwb_party_rate_offer_save_many(p)` = same lines for many parties. List returns grade / diff.
+- party-rates.html: One party / Many parties toggle, Grade select (auto = party grade), Fill all packs, − / + per line with grade rate and diff.
+- rates.html#slab-rate: "± Grade rate" popup (one grade ± ₹ for shown packs with new margin) and − / + in Update rate.
+
 ## Slab Rate page: grades only + Create slab (4 Dec 2026)
 - rates.html#slab-rate: "Other slabs" toggle removed (shows grades + focus; old rule slabs only if no grade exists). "+ Create slab" button opens the same Create slab popup (saves at once).
 

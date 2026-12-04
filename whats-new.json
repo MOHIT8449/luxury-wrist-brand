@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 22, "date": "2026-12-04", "roles": ["admin", "manager"], "page": "party-rates.html",
+     "en": {"t": "Party Rate Offer follows the grade: grade rate ± difference, many parties at once", "d": "Pick the grade, Fill all packs, then − / + per pack. When the grade rate changes on Slab Rate, the offer moves with it. Many parties: tick parties and save once. Slab Rate: ± Grade rate and − / + in Update rate."},
+     "hi": {"t": "Party Rate Offer अब grade के साथ: grade rate ± फर्क, कई parties एक साथ", "d": "Grade चुनें, Fill all packs दबाएँ, फिर हर pack पर − / +। Slab Rate पर grade rate बदले तो offer भी बदलेगा। Many parties: parties tick करके एक बार Save। Slab Rate में ± Grade rate बटन।"}},
     {"id": 21, "date": "2026-12-04", "roles": ["admin", "manager"], "page": "rates.html#slab-rate",
      "en": {"t": "Slab Rate: create slab here, only party grades shown", "d": "Slab Rate page now shows only the party grades (and Focus party). Use + Create slab on the same page to add a new slab."},
      "hi": {"t": "Slab Rate: यहीं से slab बनाएँ, सिर्फ party grade दिखेंगे", "d": "Slab Rate page पर अब सिर्फ party grade (और Focus party) दिखते हैं। नया slab इसी page पर + Create slab से बनाएँ।"}},
