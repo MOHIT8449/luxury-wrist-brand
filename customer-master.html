@@ -42,6 +42,7 @@ body.pm-open{overflow:hidden}
   #party-list td.acts{grid-column:span 2;margin-top:4px;display:flex;gap:6px}#party-list td.acts button{flex:1;padding:7px 10px}#party-list td.acts button+button{margin-left:0}
 }
 .pm-slab{height:32px!important;min-height:32px!important;padding:0 6px!important;line-height:normal!important;font-size:13px!important;max-width:190px;width:auto}
+.pm-gcell{white-space:nowrap}.pm-gsign{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:32px;padding:0 6px;margin-right:6px;border-radius:8px;color:#fff;font-weight:900;font-size:18px;vertical-align:middle;box-shadow:0 1px 4px rgba(0,0,0,.18)}.pm-gsign.long{font-size:11px}
 </style><link rel="stylesheet" href="erp-shell.css?v=20261130t">
 <script src="erp-shell.js?v=20261127p" data-auto defer></script>
 <script src="trip-suggest.js" defer></script>
@@ -133,11 +134,14 @@ const td=cell(null,'acts'),bt=document.createElement('button');bt.className='sec
 let slabList=[],slabEdit=false;
 async function loadSlabs(){slabList=[];slabEdit=false;try{const [sl,inf,pc]=await Promise.all([db.from('lwb_rate_slabs').select('*').order('sort_no'),db.rpc('lwb_party_slab_info'),db.from('lwb_customer_master').select('id,rate_slab_code')]);
   if(sl.error||pc.error)return;slabList=(sl.data||[]).filter(x=>x.active&&x.kind!=='focus');slabEdit=!inf.error&&!!(inf.data||{}).can_edit;const mp=new Map(pc.data.map(x=>[x.id,x.rate_slab_code]));for(const x of all)x.rate_slab_code=mp.get(x.id)||null}catch(e){slabList=[]}}
+const gradeColor=n=>{n=String(n||'').toUpperCase();return n==='A+'?'#0b6b3a':n==='A'?'#2f8a4e':n==='B+'?'#1d4ed8':n==='B'?'#3b82c4':n==='C+'?'#c2410c':n==='C'?'#d97706':'#5b6770'};
+function gradeSign(b,code){const x=slabList.find(y=>y.code===code&&y.kind==='grade');b.hidden=!x;if(!x)return;b.textContent=x.name;b.className='pm-gsign'+(x.name.length>3?' long':'');b.style.background=gradeColor(x.name);b.title='Grade '+x.name}
 function slabCell(td,c){if(!slabList.length){td.textContent='—';return}const nm=k=>(slabList.find(x=>x.code===k)||{}).name||k;
-  if(!slabEdit){const sp=document.createElement('span');sp.className=c.rate_slab_code?'pill reg':'hint';sp.textContent=c.rate_slab_code?nm(c.rate_slab_code):'No grade';td.append(sp);return}
+  const gb=document.createElement('span');gradeSign(gb,c.rate_slab_code);td.classList.add("pm-gcell");td.append(gb);
+  if(!slabEdit){const sp=document.createElement('span');sp.className=c.rate_slab_code?'pill reg':'hint';sp.textContent=c.rate_slab_code?nm(c.rate_slab_code):'No grade';if(!gb.hidden)return;td.append(sp);return}
   const sel=document.createElement('select');sel.className='pm-slab';const og=(kd,t)=>{const l=slabList.filter(x=>(x.kind||'rule')===kd);return l.length?'<optgroup label="'+t+'">'+l.map(x=>'<option value="'+x.code+'">'+String(x.name).replace(/[<>&"]/g,'')+'</option>').join('')+'</optgroup>':''};
   sel.innerHTML='<option value="">No grade</option>'+og('grade','Grade')+og('rule','Other slab');sel.value=c.rate_slab_code||'';sel.title='Party grade: PO Entry fills this grade\'s fixed rate (next grade down when the order is smaller).';
-  sel.onchange=async()=>{sel.disabled=true;const {error}=await db.rpc('lwb_party_slab_set',{p_customer:c.id,p_code:sel.value||null});sel.disabled=false;if(error){m('Grade not saved: '+error.message,'error');sel.value=c.rate_slab_code||'';return}c.rate_slab_code=sel.value||null;m(c.customer_name+': grade '+(sel.value?nm(sel.value):'removed')+' saved.','success')};td.append(sel)}
+  sel.onchange=async()=>{sel.disabled=true;const {error}=await db.rpc('lwb_party_slab_set',{p_customer:c.id,p_code:sel.value||null});sel.disabled=false;if(error){m('Grade not saved: '+error.message,'error');sel.value=c.rate_slab_code||'';return}c.rate_slab_code=sel.value||null;gradeSign(gb,c.rate_slab_code);m(c.customer_name+': grade '+(sel.value?nm(sel.value):'removed')+' saved.','success')};td.append(sel)}
 async function refresh(){if(!db)return;const cols='id,customer_code,customer_name,gstin,pan,gst_registration_status,billing_address,city,state,pincode,contact_person,mobile,credit_days,is_active';
 // kyc_* columns come from lwb_party_details_rule_setup.sql; the page still works before it is run.
 // min_order_kg comes from lwb_min_order_weight_setup.sql.

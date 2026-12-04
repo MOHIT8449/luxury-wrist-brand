@@ -636,7 +636,7 @@
       const box=el("asks"),pend=asks.filter(a=>a.status==="PENDING"),done=asks.filter(a=>a.status!=="PENDING").slice(0,6);
       box.hidden=!asks.length;if(!asks.length)return;
       const ago=t=>t?new Date(t).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"";
-      box.innerHTML='<h2 id="asksT">Lower rate asks <span class="ask-n'+(pend.length?"":" zero")+'">'+pend.length+' waiting</span></h2>'+
+      box.innerHTML='<h2 id="asksT">Rate requests <span class="ask-n'+(pend.length?"":" zero")+'">'+pend.length+' waiting</span></h2>'+
         pend.map(a=>'<div class="ask-it"><div class="ask-main"><b>'+esc(a.party)+'</b><small>'+esc(a.order_no||"")+' · '+esc(a.sku)+' · '+money(a.qty)+' cs</small>'+
           '<div class="ask-rates"><span class="ask-fix">Fixed ₹'+money(a.fixed)+'</span><span class="ask-arrow">→</span><b class="ask-want">Asked ₹'+money(a.asked)+'</b><span class="ask-diff">−₹'+money(Number(a.fixed)-Number(a.asked))+' / cs</span></div>'+
           '<small class="ask-why">“'+esc(a.note||"")+'” · '+esc(a.by||"")+' · '+ago(a.at)+'</small></div>'+
