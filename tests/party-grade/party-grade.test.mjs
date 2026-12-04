@@ -209,3 +209,21 @@ test('ROI on a grade, pack wise: editors only, grades only, replace list', async
   assert.deepEqual(await got(),[bp]);
   assert.equal((await run('sales','select count(*)::int n from lwb_rate_slab_roi')).rows[0].n,1); // anyone can read
 });
+
+test('Sales Head task: party brand + Coca-Cola grade', async()=>{
+  await db.exec(`ALTER TABLE lwb_customer_master ADD COLUMN IF NOT EXISTS brand_ids uuid[];
+    insert into lwb_companies(name) values('Coca-Cola'),('Rajnigandha'); update lwb_customer_master set is_active=true;`);
+  const f=await read('lwb_party_brand_grade_task_setup.sql');await db.exec(f);await db.exec(f);
+  assert.equal((await db.query(`select count(*)::int n from lwb_tasks where auto_key='PARTY_BRAND_GRADE'`)).rows[0].n,1); // one Sales Head, once
+  await assert.rejects(run('sales','select lwb_party_brand_grade_list()'),/Only Admin/);
+  const L=(await run('head','select lwb_party_brand_grade_list() x')).rows[0].x;
+  assert.ok(L.grades.length>=6&&!L.parties.some(p=>p.name==='CASH SALE'));
+  const ram=L.parties.find(p=>p.name==='RAM STORES').id,b=await code('B');
+  await assert.rejects(run('head','select lwb_party_brand_grade_save($1,$2,$3)',[ram,'BOTH',null]),/Coca-Cola grade/);
+  await run('head','select lwb_party_brand_grade_save($1,$2,$3)',[ram,'BOTH',b]);
+  let p=(await run('head','select lwb_party_brand_grade_list() x')).rows[0].x.parties.find(z=>z.id===ram);
+  assert.deepEqual([p.coke,p.raj,p.grade],[true,true,b]);
+  await run('head','select lwb_party_brand_grade_save($1,$2,$3)',[ram,'RAJ',null]);
+  p=(await run('head','select lwb_party_brand_grade_list() x')).rows[0].x.parties.find(z=>z.id===ram);
+  assert.deepEqual([p.coke,p.raj],[false,true]);
+});
