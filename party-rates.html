@@ -78,6 +78,17 @@
     .pr-seg button.on{background:#0b3d91;color:#fff}
     .pr-to{flex:0 0 140px}.pr-to[hidden]{display:none}
     .pr-to label{display:block;font-size:11px;color:#556;font-weight:600;margin-bottom:2px}
+    .pr-gbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.pr-gbar label{font-size:11px;color:#556;font-weight:600}
+    .pr-gbar select{height:32px;width:auto;min-width:130px}.pr-gbar .grow{flex:1}
+    .pr-seg.sm button{padding:5px 10px;font-size:12.5px}
+    .pr-many{border:1px solid var(--erp-line,#dfe4ea);border-radius:8px;padding:6px 8px;margin:0 0 8px;background:#fbfcfe}.pr-many[hidden]{display:none}
+    .pr-many .mh{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.pr-many .mh input{height:30px;flex:1 1 160px;min-width:0}.pr-many .mh select{height:30px;width:auto}
+    .pr-many ul{list-style:none;margin:0;padding:0;max-height:180px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 10px}
+    .pr-many li label{display:flex;gap:6px;align-items:center;font-size:12.5px;padding:2px 0;cursor:pointer;min-width:0}.pr-many li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .pr-many .gb{font-size:10.5px;font-weight:800;color:#fff;border-radius:5px;padding:0 5px;flex:0 0 auto}
+    .pr-gline{display:flex;align-items:center;gap:4px;margin-top:3px;font-size:11.5px;white-space:nowrap}.pr-gline[hidden]{display:none}.pr-gline b{color:#1d4ed8}
+    .pr-gline .d{font-weight:800;min-width:30px;text-align:center}.pr-gline .d.up{color:#0f7a3d}.pr-gline .d.dn{color:#b42318}
+    .pr-gline button{width:22px;height:22px;min-height:0;border:1px solid #c9d1cf;border-radius:5px;background:#fff;color:#00434d;font-size:15px;font-weight:800;box-shadow:none;cursor:pointer;padding:0;line-height:1}
     .pr-lock{font-size:11.5px;color:#0f5132;background:#e8f6ee;border:1px solid #b7e1c7;border-radius:6px;padding:4px 8px;margin:0 0 8px}
     .pr-chips{display:flex;gap:4px;margin:0 0 6px;flex-wrap:wrap}
     .pr-chips::-webkit-scrollbar{display:none}
@@ -123,6 +134,7 @@
     .pr-list .r .st{margin:0 0 0 4px}
     @media(max-width:900px){.pr-wrap{grid-template-columns:minmax(0,1fr)}.pr-list{max-height:none}}
     @media(max-width:640px){
+      .pr-gbar #pmode{flex:1 1 100%;display:flex}.pr-gbar #pmode button{flex:1}.pr-gbar select{flex:1 1 0;min-width:0}.pr-gbar .grow{display:none}.pr-gbar #gInfo:not(:empty){flex:1 1 100%}
       .pr-top{grid-template-columns:minmax(0,1fr) 60px 128px}
       .pr-lines thead{display:none}
       /* Phone (Mohit, 22 Nov 2026: pack name was cut): row 1 = full-width pack name, row 2 = rate + margin, row 3 = ROI / last */
@@ -173,6 +185,19 @@
               <button type="button" data-t="DATED" title="Every order from the start date to the end date">Date range</button>
             </div></div>
           <div class="pr-to" id="toBox" hidden><label for="vto">To</label><input id="vto" class="pr-in" type="date"></div>
+        </div>
+        <div class="pr-gbar">
+          <div class="pr-seg sm" id="pmode" role="group" aria-label="Parties"><button type="button" data-m="one" class="on">One party</button><button type="button" data-m="many">Many parties</button></div>
+          <label for="grade">Grade</label><select id="grade" class="pr-in" title="Rates follow this grade: grade rate ± your difference"><option value="">No grade (fixed rate)</option></select>
+          <button type="button" class="sl-btn ghost small" id="fillGrade" title="Add every pack that has a rate in this grade">Fill all packs</button>
+          <span class="grow"></span><span class="mut" id="gInfo"></span>
+        </div>
+        <div class="pr-many" id="many" hidden>
+          <div class="mh"><input id="mq" class="pr-in" type="search" placeholder="Search party" aria-label="Search party">
+            <select id="mg" class="pr-in" aria-label="Show parties of grade"><option value="">All grades</option></select>
+            <button type="button" class="sl-btn ghost small" id="mAll">Select shown</button><button type="button" class="sl-btn ghost small" id="mNone">Clear</button>
+            <b id="mN">0 picked</b></div>
+          <ul id="mList"></ul>
         </div>
         <p class="pr-lock" id="lockNote"></p>
         <table class="pr-lines"><thead><tr><th>#</th><th>Category / pack</th><th>Rate ₹ / case</th><th>Margin ₹</th><th>ROI</th><th>Last given</th><th></th></tr></thead><tbody id="lines"></tbody></table>
@@ -233,7 +258,7 @@
     // "One-time · till 30 Nov" etc. for the list and popup
     const typeLine=o=>{const t=o.offer_type||"CONTINUOUS",f=o.valid_from||o.offer_date;
       return TYPES[t]+(t==="DATED"?" · "+dshort(f)+" – "+dshort(o.valid_to):" · from "+dshort(f))+(t==="ONE_TIME"&&o.used_order_no?" · used in "+o.used_order_no:"")};
-    let me=null,land=new Map(),brk=new Map(),packs=[],offers=[],last=new Map(),lastParty="",saved=null;
+    let me=null,grades=[],gRates=new Map(),custs=[],pickedParties=new Set(),manyMode=false,land=new Map(),brk=new Map(),packs=[],offers=[],last=new Map(),lastParty="",saved=null;
 
     // ROI (Mohit, 22 Nov 2026): company ROI ₹ / case on every category except the "no ROI" ones (Admin sets them).
     // ROI is used only when marked by hand (Mohit, 22 Nov 2026: normal rates are landing + margin, no ROI): tap ROI on a
@@ -247,7 +272,7 @@
     function lineRow(it){
       const tr=document.createElement("tr");
       tr.innerHTML='<td class="no"></td><td class="it"><input class="pr-in" data-f="item" list="itemList" maxlength="120" placeholder="e.g. 2.25L" aria-label="Category / pack"></td>'+
-        '<td class="rt"><input class="pr-in" data-f="rate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rate ₹" aria-label="Rate per case"></td>'+
+        '<td class="rt"><input class="pr-in" data-f="rate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Rate ₹" aria-label="Rate per case"><div class="pr-gline" hidden></div></td>'+
         '<td class="mg"><input class="pr-in" data-f="mg" type="number" step="0.5" inputmode="decimal" placeholder="± ₹" aria-label="Margin over landing" title="Margin over landing: rate = landing + margin"></td>'+
         '<td class="roi"></td><td class="last"></td><td class="act"><button type="button" class="pr-ib" data-act="hist" aria-label="Past rates" title="Past rates of this party">i</button> <button type="button" class="pr-x" data-act="del" aria-label="Remove line">✕</button></td>';
       tr.querySelector('[data-f=item]').value=it&&it.item||"";
@@ -266,6 +291,7 @@
         l.tr.querySelector(".no").textContent=i+1;
         const p=last.get(key(l.item)),cell=l.tr.querySelector(".last");
         if(l.item&&l.rate!=="")n++;
+        gradeLine(l);
         if(!l.item){cell.innerHTML="";l.tr.querySelector(".roi").innerHTML="";return}
         const pk=packs.find(x=>key(x.pack_name)===key(l.item));
         const on=roiOn(l);l.on=on;
@@ -307,8 +333,9 @@
       refresh();
     }
     function collect(){
-      const party=el("party").value.trim(),ls=lines().filter(l=>l.item||l.rate!=="");
+      const party=manyMode?"MANY":el("party").value.trim(),ls=lines().filter(l=>l.item||l.rate!=="");
       if(!party)throw Error("Pick the party.");
+      if(manyMode&&!pickedParties.size)throw Error("Tick the parties.");
       if(!ls.length)throw Error("Add at least one item with its rate.");
       const bad=ls.find(l=>!l.item||l.rate===""||!(Number(l.rate)>=0));
       if(bad)throw Error(bad.item?"Enter the rate for "+bad.item+".":"Write the category / pack on line "+(lines().indexOf(bad)+1)+".");
@@ -317,11 +344,12 @@
       if(otype==="DATED"&&!to)throw Error("Pick the end date.");
       if(otype==="DATED"&&to<from)throw Error("End date is before the start date.");
       return {party_name:party,offer_date:from,valid_from:from,offer_type:otype,valid_to:otype==="DATED"?to:null,note:"",
-        lines:ls.map(l=>{const ld=ldOf(l.item);return {item:l.item,rate:Number(l.rate),roi:roiOn(l)?roi():0,landing:ld}})};
+        lines:ls.map(l=>{const ld=ldOf(l.item),g=el("grade").value,gr=gRate(l.item,g);return {item:l.item,rate:Number(l.rate),roi:roiOn(l)?roi():0,landing:ld,
+          grade:gr!=null?g:null,diff:gr!=null?Math.round((Number(l.rate)-gr)*100)/100:null}})};
     }
     function resetForm(){
       el("lines").innerHTML="";saved=null;el("party").value="";el("odate").value=today();el("vto").value="";setType("CONTINUOUS");lastParty="x";
-      el("formTitle").textContent="New rate offer";
+      el("formTitle").textContent="New rate offer";el("grade").value="";el("gInfo").textContent="";pickedParties.clear();setMode("one");
       for(let i=0;i<3;i++)addLine();loadLast();msg("");
     }
 
@@ -438,6 +466,7 @@
     }
     function useAgain(o){
       el("lines").innerHTML="";el("party").value=o.party_name;el("odate").value=today();el("vto").value=o.offer_type==="DATED"&&o.valid_to>=today()?String(o.valid_to).slice(0,10):"";setType(o.offer_type);saved=null;
+      setMode("one");el("grade").value=(o.lines.find(l=>l.grade)||{}).grade||"";
       el("formTitle").textContent="New rate offer";o.lines.forEach(l=>addLine(l));loadLast();msg("Filled from "+o.offer_no+". Change the rates and Save.");
       window.scrollTo({top:0,behavior:"smooth"});
     }
@@ -504,6 +533,7 @@
     el("lines").addEventListener("click",e=>{
       const b=e.target.closest("button[data-act]");if(!b)return;const tr=b.closest("tr");
       if(b.dataset.act==="del"){tr.remove();if(!el("lines").children.length)addLine();refresh()}
+      else if(b.dataset.act==="up"||b.dataset.act==="dn"){const r=tr.querySelector('[data-f=rate]');r.value=String(Math.round((Number(r.value||0)+(b.dataset.act==="up"?1:-1))*100)/100);refresh()}
       else if(b.dataset.act==="noroi")msg(b.title,"bad");
       else if(b.dataset.act==="roi"){tr.dataset.roi=b.getAttribute("aria-pressed")==="true"?"0":"1";refresh()}
       else if(b.dataset.act==="ld"){const it=tr.querySelector('[data-f=item]').value.trim();landInfo(it,roiOk(it)&&tr.dataset.roi==="1",tr.querySelector('[data-f=rate]').value.trim())}
@@ -521,12 +551,19 @@
       [...last.values()].filter(r=>!have.has(r.item_key)).forEach(r=>addLine({item:r.item,rate:r.rate,roi:r.roi}));
       if(!el("lines").children.length)addLine();refresh();msg("Last rates filled. Change what is new and Save.");
     };
-    el("party").addEventListener("change",loadLast);
+    el("party").addEventListener("change",()=>{loadLast();setGradeFor(el("party").value.trim())});
     el("party").addEventListener("blur",loadLast);
     el("clear").onclick=resetForm;
     el("save").onclick=async()=>{
       let o;try{o=collect()}catch(e){msg(e.message,"bad");return}
       el("save").disabled=true;el("save").textContent="Saving...";
+      if(manyMode){
+        const {data,error}=await client.rpc("lwb_party_rate_offer_save_many",{p:{...o,party_name:null,parties:[...pickedParties]}});
+        el("save").disabled=false;el("save").textContent="💾 Save";
+        if(error){msg(errText(error),"bad");return}
+        msg((data||[]).length+" parties saved ("+TYPES[o.offer_type]+"). New orders of these parties get these rates.","ok");
+        await loadList();return;
+      }
       const {data,error}=await client.rpc("lwb_party_rate_offer_save",{p:o});
       el("save").disabled=false;el("save").textContent="💾 Save";
       if(error){msg(errText(error),"bad");return}
@@ -542,6 +579,67 @@
     el("days").addEventListener("change",loadList);
     if(window.LWBPeriod){LWBPeriod.hide(el("days"));el("days").parentElement.style.gridTemplateColumns="minmax(0,1fr)";LWBPeriod.on(loadList)}
     el("list").addEventListener("click",e=>{const li=e.target.closest("li[data-id]");if(!li)return;const o=offers.find(x=>String(x.id)===li.dataset.id);if(o)viewOffer(o)});
+
+    // ---------- Grade ± difference (lwb_party_offer_grade_setup.sql, Mohit 4 Dec 2026) ----------
+    // A line on a grade saves the grade + its ± difference; when the grade rate changes on Slab Rate the offer follows.
+    const gColor=n=>{n=String(n||"").toUpperCase();return n==="A+"?"#0b6b3a":n==="A"?"#2f8a4e":n==="B+"?"#1d4ed8":n==="B"?"#3b82c4":n==="C+"?"#c2410c":n==="C"?"#d97706":"#5b6770"};
+    const gName=c=>(grades.find(g=>g.code===c)||{}).name||"";
+    function gRate(item,code){if(!code||!item)return null;const pk=packs.find(x=>key(x.pack_name)===key(item));if(!pk)return null;const v=gRates.get(pk.id+"|"+code);return v==null?null:v}
+    function gradeLine(l){
+      const box=l.tr.querySelector(".pr-gline"),g=el("grade").value,gr=gRate(l.item,g);
+      if(gr==null){box.hidden=true;box.innerHTML="";return}
+      const r=l.tr.querySelector('[data-f=rate]');
+      if(l.rate===""&&document.activeElement!==r){r.value=String(gr);l.rate=String(gr)}
+      const d=l.rate===""?0:Math.round((Number(l.rate)-gr)*100)/100;
+      box.hidden=false;
+      box.innerHTML='<span>'+esc(gName(g))+' <b>₹'+money(gr)+'</b></span><button type="button" data-act="dn" aria-label="Rate −1">−</button><span class="d '+(d>0?"up":d<0?"dn":"")+'">'+(d>0?"+":"")+money(d)+'</span><button type="button" data-act="up" aria-label="Rate +1">+</button>';
+    }
+    function setGradeFor(party){
+      const c=custs.find(x=>key(x.customer_name)===key(party));
+      if(c&&grades.some(g=>g.code===c.rate_slab_code)){el("grade").value=c.rate_slab_code;el("gInfo").textContent="Party grade "+gName(c.rate_slab_code)}
+      else el("gInfo").textContent=party?"No grade for this party":"";
+      refresh();
+    }
+    function drawMany(){
+      const q=key(el("mq").value),g=el("mg").value;
+      const shown=custs.filter(c=>(!g||c.rate_slab_code===g)&&(!q||key(c.customer_name).includes(q)));
+      el("mList").innerHTML=shown.slice(0,400).map(c=>{const n=gName(c.rate_slab_code);return '<li><label><input type="checkbox" data-pp="'+esc(c.customer_name)+'"'+(pickedParties.has(c.customer_name)?" checked":"")+'>'+
+        (n?'<span class="gb" style="background:'+gColor(n)+'">'+esc(n)+'</span>':"")+'<span>'+esc(c.customer_name)+'</span></label></li>'}).join("")||'<li class="mut">No party</li>';
+      el("mN").textContent=pickedParties.size+" picked";
+    }
+    function setMode(m){
+      manyMode=m==="many";el("pmode").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+      el("many").hidden=!manyMode;el("party").disabled=manyMode;el("party").placeholder=manyMode?"Many parties: tick them below":"Type party name";
+      if(manyMode){el("party").value="";el("useLast").disabled=true;el("gInfo").textContent="";drawMany()}
+    }
+    el("pmode").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(b)setMode(b.dataset.m)});
+    el("grade").addEventListener("change",()=>{lines().forEach(l=>{if(l.item&&gRate(l.item,el("grade").value)!=null)l.tr.querySelector('[data-f=rate]').value=""});refresh()});
+    el("fillGrade").onclick=()=>{
+      const g=el("grade").value;if(!g){msg("Pick a grade first.","bad");return}
+      const have=new Set(lines().filter(l=>l.item).map(l=>key(l.item)));
+      lines().filter(l=>!l.item&&l.rate==="").forEach(l=>l.tr.remove());
+      const add=packs.filter(p=>gRates.has(p.id+"|"+g)&&!have.has(key(p.pack_name)));
+      add.forEach(p=>addLine({item:p.pack_name,rate:gRates.get(p.id+"|"+g)}));
+      if(!el("lines").children.length)addLine();refresh();
+      msg(add.length?add.length+" packs added at "+gName(g)+" rate. Use − / + for this party, then Save.":"Every pack of "+gName(g)+" is already in the list.");
+    };
+    el("mq").addEventListener("input",drawMany);el("mg").addEventListener("change",drawMany);
+    el("mList").addEventListener("change",e=>{const c=e.target.closest("[data-pp]");if(!c)return;if(c.checked)pickedParties.add(c.dataset.pp);else pickedParties.delete(c.dataset.pp);el("mN").textContent=pickedParties.size+" picked"});
+    el("mAll").onclick=()=>{el("mList").querySelectorAll("[data-pp]").forEach(c=>{c.checked=true;pickedParties.add(c.dataset.pp)});el("mN").textContent=pickedParties.size+" picked"};
+    el("mNone").onclick=()=>{pickedParties.clear();drawMany()};
+    async function loadGrades(){
+      try{
+        const [sl,sr,cm]=await Promise.all([client.from("lwb_rate_slabs").select("code,name,kind,active,sort_no").order("sort_no"),
+          client.from("lwb_rate_slab_rates").select("pack_id,code,rate"),
+          client.from("lwb_customer_master").select("customer_name,rate_slab_code,is_active").order("customer_name")]);
+        grades=sl.error?[]:(sl.data||[]).filter(x=>x.active&&(x.kind==="grade"||x.kind==="focus"));
+        gRates=new Map((sr.error?[]:sr.data||[]).filter(x=>x.rate!=null).map(x=>[x.pack_id+"|"+x.code,Number(x.rate)]));
+        custs=cm.error?[]:(cm.data||[]).filter(x=>x.is_active!==false&&x.customer_name);
+      }catch(e){}
+      const opts=grades.map(g=>'<option value="'+esc(g.code)+'">'+esc(g.name)+'</option>').join("");
+      el("grade").insertAdjacentHTML("beforeend",opts);el("mg").insertAdjacentHTML("beforeend",opts);
+      el("fillGrade").disabled=!grades.length;refresh();
+    }
 
     // ---------- ROI setting (Admin) + ROI report ----------
     function roiLabel(){el("roiBtn").textContent="₹"+money(roi())+" ⚙";el("roiBtn").title="ROI ₹"+money(roi())+" / case"+(roiSet.skip.size?" · no ROI: "+[...roiSet.skip].join(", "):"")}
@@ -623,7 +721,7 @@
         const names=new Map();packs.forEach(p=>names.set(key(p.pack_name),[p.pack_name,Number(p.slab3_rate)>0?"List ₹"+money(p.slab3_rate):"Rate List pack"]));
         allItems=[...names.values()];fillItems(null);
       }catch(e){}
-      refresh();loadList();loadRoi();loadAsks();
+      refresh();loadList();loadRoi();loadAsks();loadGrades();
     })();
     /* Lower rate asks (lwb_party_grade_setup.sql): a salesman asked less than the party's fixed grade rate. */
     let asks=[];
