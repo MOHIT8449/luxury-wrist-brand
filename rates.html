@@ -634,8 +634,7 @@
       const mg=(c,rate)=>{const m=c.mg(rate);return '<small class="mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+"</small>"};
       const groups=new Map();
       packs.forEach((r,i)=>{if(r.active===false||!packShown(r))return;const k=sizeLabel(packSize(r));if(!groups.has(k))groups.set(k,{ml:packSize(r)??1e9,list:[]});groups.get(k).list.push([r,i])});
-      const nG=slabs.filter(x=>x.active&&x.kind!=="rule").length,nR=slabs.filter(x=>x.active&&(x.kind||"rule")==="rule").length;
-      let h='<div class="sl-head"><div><b>Rate list</b><small>Pack size wise</small></div>'+(hasG?'<span class="sr-views"><button type="button" data-sview="grade" class="'+(slabView!=="rule"?"on":"")+'">Party grades '+nG+'</button><button type="button" data-sview="rule" class="'+(slabView==="rule"?"on":"")+'">Other slabs '+nR+'</button></span>':"")+'<span class="grow"></span><input type="date" id="imgDate" value="'+esc(imgDate||LWBMepd.day())+'" aria-label="Rate list date">'+
+      let h='<div class="sl-head"><div><b>Rate list</b><small>Pack size wise</small></div>'+(me.edit&&slabsOn?'<button type="button" class="sl-btn" id="slabAdd">+ Create slab</button>':"")+'<span class="grow"></span><input type="date" id="imgDate" value="'+esc(imgDate||LWBMepd.day())+'" aria-label="Rate list date">'+
         '<button type="button" class="sl-btn" id="imgCopy">📋 Copy image</button><button type="button" class="sl-btn ghost" id="imgSave">⬇ Download</button></div>';
       const admin=me.realRole==="admin";
       const ncol=2+on.length+(admin?1:0)+1;

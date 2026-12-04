@@ -6,6 +6,9 @@
 
 
 
+## Slab Rate page: grades only + Create slab (4 Dec 2026)
+- rates.html#slab-rate: "Other slabs" toggle removed (shows grades + focus; old rule slabs only if no grade exists). "+ Create slab" button opens the same Create slab popup (saves at once).
+
 ## Party grades + fixed rate + lower-rate ask (4 Dec 2026)
 - `lwb_party_grade_setup.sql`: `lwb_rate_slabs.kind` (rule / grade / focus). Seeds grades A+, A, B+, B, C+, C, CASE SALE (converts same-named slabs) and FOCUS PARTY. Party grade = `lwb_customer_master.rate_slab_code` (set via `lwb_party_slab_set`; Sales Head can now too).
 - Ladder: from the party's grade down, first ON grade whose condition (transport / kg / pallets) the order meets, else last grade (`lwb_rate_grade_pick`, same rule in order-entry `pickGrade`). Priority: Party Rate Offer > Focus rate (Team Target focus today) > grade rate.
