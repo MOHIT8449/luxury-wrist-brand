@@ -220,6 +220,19 @@ body.big-unit #itemsTable:not(.pallet-mode) .pal-col{display:table-cell!importan
 .pal-conv:empty{display:none}
 @media print{.unit-pick{display:none!important}}
 .slab-why{display:block;margin-top:5px;font-size:12px;color:#12632f;font-weight:600}
+.grade-tag{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px;font-size:12px}
+.gt-pill{background:#0f5132;color:#fff;font-weight:800;border-radius:999px;padding:2px 9px}.gt-pill.focus{background:#b7791f}
+.gt-txt{color:#0f5132;font-weight:700}.gt-more{color:#8a5a00;background:#fff4e0;border-radius:6px;padding:1px 7px;font-weight:600}
+.rate-hint.grade{color:#0f5132;font-weight:600}.rate-hint.asked{color:#8a5a00}
+.ask-btn{border:1px solid #c8102e;background:#fff;color:#c8102e;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:700;cursor:pointer;margin-left:4px}
+#itemsBody .ask-btn{min-height:0!important;height:22px!important;line-height:20px!important;padding:0 7px!important;font-size:11.5px!important;width:auto!important}
+#itemsBody tr.ask-low td:first-child{box-shadow:inset 4px 0 0 #b7791f}
+.ask-pop{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.ask-box{background:#fff;border-radius:12px;padding:16px;width:min(380px,100%);display:flex;flex-direction:column;gap:8px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.ask-box b{font-size:16px}.ask-box small{color:#607388;font-size:12px}.ask-box label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;font-weight:600;color:#33475b}
+.ask-box input{height:38px;border:1.5px solid #c9d1cf;border-radius:7px;padding:0 10px;font:inherit;font-size:15px}
+.ask-row{display:flex;justify-content:space-between;background:#eef6f2;border-radius:7px;padding:7px 10px;font-size:13px}.ask-row b{color:#0f5132;font-size:15px}
+.ask-acts{display:flex;gap:8px;margin-top:4px}.ask-acts button{flex:1;height:38px;border-radius:8px;font-weight:700}#askSend{background:#00434d;color:#fff;border:1px solid #00434d}
 .rates-off{display:block;margin-top:5px;font-size:12px;color:#9a6700}
 /* Salesman: no slab choice, no vehicle number, no Party Master link (rate is set automatically). */
 body.sales-entry #slabField,body.sales-entry #vehicleField,body.sales-entry .party-master-link{display:none!important}
@@ -380,7 +393,7 @@ body.compact-entry .share-more>summary{display:block;cursor:pointer;font-size:13
 @media(max-width:640px){
   body.compact-entry.order-advanced.show-landing #itemsBody td.mgr-col{display:block;grid-column:auto;padding:6px 0;border-top:1px solid #edf0f4;font-size:12px}
   body.compact-entry .form-group:has(> #transportation){grid-column:1/-1}
-  body.compact-entry .rate-hint:not(.warn){display:none}
+  body.compact-entry .rate-hint:not(.warn):not(.grade){display:none}
   body.compact-entry .rate-hint:empty{display:none}
   body.compact-entry .rate-hint{max-width:100%;font-size:10px}
   body.compact-entry .stock-hint{font-size:10px;line-height:1.3}
@@ -594,7 +607,7 @@ body.lwb-profit-on.pf-admin #itemsTable th[style*="min-width:250px"]{min-width:1
 .pm-pf{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:3px;font-size:12.5px}
 .pm-pf small{margin-right:auto;color:#6b7686;font-size:11.5px}
 /* Profit ON: the SKU cell keeps only warnings (no slab / stock / GR sub-lines), so each SKU is one line. */
-body.lwb-profit-on.pf-admin #itemsBody .rate-hint:not(.warn),body.lwb-profit-on.pf-admin #itemsBody .stock-hint:not(.low),body.lwb-profit-on.pf-admin #itemsBody .pf-line{display:none!important}
+body.lwb-profit-on.pf-admin #itemsBody .rate-hint:not(.warn):not(.grade),body.lwb-profit-on.pf-admin #itemsBody .stock-hint:not(.low),body.lwb-profit-on.pf-admin #itemsBody .pf-line{display:none!important}
 @media(max-width:640px){
   #oeMain .m-head{display:grid;grid-template-columns:minmax(0,1fr) 62px 74px 30px;gap:4px;padding:0 6px 2px;font-size:10.5px;font-weight:700;color:#6b7785;text-transform:uppercase;letter-spacing:.3px}
   #oeMain .m-head .q::after{content:"Qty"}
@@ -823,7 +836,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
           </div>
           <button type="button" id="newPartyBtn" class="new-party-btn" onclick="openPartyDialog('new')" title="Party not in the list? Add it here">+ New Party</button>
         </div>
-        <div id="partyHint" class="party-hint"></div><div id="dupBox"></div><div id="creditBox"></div>
+        <div id="partyHint" class="party-hint"></div><div id="gradeTag" class="grade-tag" hidden></div><div id="dupBox"></div><div id="creditBox"></div>
         <div id="partyKyc" class="party-kyc" role="status" hidden></div>
         <div id="cashBox" class="cash-box" role="group" aria-label="Cash sale buyer">
           <div class="cash-top"><span class="cash-tag">CASH SALE</span><span>No transport. Only buyer name &amp; mobile.</span></div>
@@ -1394,12 +1407,14 @@ async function loadMinWeights(party) {
   calculateTotals();
 }
 /* Fixed slab of the party (Party Master / Rate & Scheme, lwb_party_slab_setup.sql): Auto then uses it first. */
-let partySlabCode = null;
+let partySlabCode = null, partyFocus = false;
 async function loadPartySlab(party){
-  partySlabCode = null;
+  partySlabCode = null; partyFocus = false;
   try{
-    const {data,error} = await db.from("lwb_customer_master").select("rate_slab_code").eq("id", party.id).maybeSingle();
-    if(!error && selectedParty === party) partySlabCode = data?.rate_slab_code || null;
+    const [c, f] = await Promise.all([db.from("lwb_customer_master").select("rate_slab_code").eq("id", party.id).maybeSingle(),
+      db.rpc("lwb_party_focus_today", {p_party: party.customer_name || ""})]);
+    if(!c.error && selectedParty === party) partySlabCode = c.data?.rate_slab_code || null;
+    if(!f.error && selectedParty === party) partyFocus = f.data === true;
   }catch(e){}
   if(selectedParty === party) calculateTotals();
 }
@@ -1835,6 +1850,7 @@ function addItem(focus){
              step="0.01"
              value=""
              oninput="rateTyped(this)"
+             onchange="rateLeft(this)"
              onkeydown="handleRateTab(event,this)">
       <button type="button" class="step" tabindex="-1" title="Rate +1" onclick="rateStep(this,1)">+</button>
       <button type="button" class="rh-btn" tabindex="-1" title="Last 5 rates to this party" aria-label="Last 5 rates to this party" onclick="showRateHistory(this)" hidden>i</button>
@@ -2779,6 +2795,7 @@ async function saveOrder(){
       sku_name:sku, ordered_qty:cases, approved_qty:null, loaded_qty:0,
       rate:rate, unit_weight:unitWeight, amount:cases*rate, total_weight:cases*unitWeight
     };
+    if(row.dataset.askRate && number(row.dataset.askRate) < rate){ item.asked_rate = number(row.dataset.askRate); item.ask_note = row.dataset.askNote || ""; }
     if(quantityMode === "PALLET"){
       if(!master || !Number.isSafeInteger(Number(master.cases_per_pallet)) || Number(master.cases_per_pallet)<1){
         itemError = "SKU line " + (index+1) + ": set the real Cases per Pallet in SKU Master first.";
@@ -3492,13 +3509,42 @@ function orderPallets(){
 }
 const slabTitle = s => s.name.charAt(0) + s.name.slice(1).toLowerCase();
 /* fill = rate to fill in (no weight yet counts as a small order); else = the slab the order should get (same as the database check). */
+/* Party grade ladder (lwb_party_grade_setup.sql, Mohit 4 Dec 2026): from the party's grade down, the first ON grade whose
+   condition (transport / pallets / kg) the order meets; none = the last grade. Same rule as lwb_rate_grade_pick. */
+const gradeMeets = (x, tp, kg, pal) => (!x.transport || tp === x.transport) && (x.min_kg == null || kg >= Number(x.min_kg)) &&
+  (x.below_kg == null || kg < Number(x.below_kg)) && (x.min_pallets == null || pal >= Number(x.min_pallets));
+function pickGrade(){
+  if(!selectedParty || !partySlabCode) return null;
+  const start = rateSlabs.find(x => x.code === partySlabCode && x.kind === "grade");
+  if(!start) return null;
+  const ladder = rateSlabs.filter(x => x.kind === "grade" && x.active && (Number(x.sort_no) > Number(start.sort_no) || (Number(x.sort_no) === Number(start.sort_no) && x.code >= start.code)));
+  if(!ladder.length) return null;
+  const tp = String(document.getElementById("transportation").value || "").split("|")[0].trim().toUpperCase();
+  const kg = orderWeightKg(), pal = orderPallets();
+  const i = ladder.findIndex(x => gradeMeets(x, tp, kg, pal));
+  const slab = i >= 0 ? ladder[i] : ladder[ladder.length - 1];
+  const at = ladder.indexOf(slab);
+  // the grade just above (still within the party's grade): what is missing to get it
+  let more = "";
+  if(at > 0){
+    const up = ladder[at - 1], need = [];
+    if(up.transport && tp !== up.transport) need.push(up.transport.toLowerCase());
+    if(up.min_pallets != null && pal < Number(up.min_pallets)) need.push(formatNumber(r2(Number(up.min_pallets) - pal)) + " more pallet");
+    if(up.min_kg != null && kg < Number(up.min_kg)) need.push(formatNumber(Math.ceil(Number(up.min_kg) - kg)) + " kg more");
+    if(need.length) more = need.join(" + ") + " → " + up.name + " rate";
+  }
+  return {slab, start, more, why: "Grade " + start.name + (slab !== start ? " → " + slab.name + " rate (" + formatNumber(kg) + " kg)" : "")};
+}
+const focusSlab = () => selectedParty && partyFocus ? rateSlabs.find(x => x.kind === "focus" && x.active) || null : null;
 function pickSlab(fill){
-  const fixed = partySlabCode && selectedParty ? rateSlabs.find(x => x.active && x.code === partySlabCode) : null;
+  const g = pickGrade();
+  if(g) return {slab:g.slab, why:g.why, grade:g};
+  const fixed = partySlabCode && selectedParty ? rateSlabs.find(x => x.active && x.code === partySlabCode && (x.kind || "rule") === "rule") : null;
   if(fixed) return {slab:fixed, why:slabTitle(fixed) + " (party's fixed slab)"};
   const party = String(document.getElementById("customerName").value || "").toUpperCase();
   const tp = String(document.getElementById("transportation").value || "").toUpperCase();
   const kg = orderWeightKg(), pal = orderPallets();
-  const s = rateSlabs.find(x => x.active &&
+  const s = rateSlabs.find(x => x.active && (x.kind || "rule") === "rule" &&
     (!x.party || party.includes(x.party)) && (!x.transport || tp === x.transport) &&
     (x.min_kg == null || kg >= Number(x.min_kg)) && (x.below_kg == null || ((fill || kg > 0) && kg < Number(x.below_kg))) &&
     (x.min_pallets == null || pal >= Number(x.min_pallets)) &&
@@ -3527,6 +3573,7 @@ function currentSlab(){
   const pick = document.getElementById("rateSlab").value;
   if(pick === "") return {slab:null, why:"Enter rate manually"};
   if(pick !== "auto") return {slab:rateSlabs.find(x => x.code === pick) || null, why:""};
+  // a graded party always gets its grade (the slab choice is only for parties with no grade)
   return pickSlab(true);
 }
 
@@ -3554,8 +3601,11 @@ function shortDay(value){
 }
 
 function applyRates(){
-  const {slab, why} = currentSlab();
+  const cur = currentSlab();
+  const g = pickGrade(), fs = focusSlab();
+  const {slab, why} = g ? {slab:g.slab, why:g.why} : cur;
   let usedLast = false;
+  showGradeTag(g, fs);
   document.querySelectorAll("#itemsBody tr").forEach(row => {
     const name = row.querySelector(".sku-name").value;
     const key = skuKey(name);
@@ -3570,6 +3620,8 @@ function applyRates(){
     const auto = last ? lastRate : (slabRate ?? lim?.std ?? null);
     const offer = offerRates.get(key);
     const locked = !!offer && !offerCanChange;
+    row.classList.remove("ask-low");
+    if(!offer && (g || fs)){ if(gradeLine(row, key, g, fs, slabRate)) return; }
     row.classList.toggle("offer-lock", locked);
     rateInput.readOnly = locked;
     if(offer){
@@ -3631,6 +3683,79 @@ function applyRates(){
   document.getElementById("slabWhy").textContent =
     (document.getElementById("rateSlab").value === "auto" ? "→ " : "") + why +
     (usedLast ? " · SKUs with a previous bill use the last billed rate" : "");
+}
+
+/* Graded / focus party: one fixed rate per pack. Fills for every login; a salesman may go higher, a lower rate goes as an
+   "Ask lower rate" (the line keeps the fixed rate until Admin / Sales Head approves). Returns false when no rate is set. */
+const canLowerRate = () => isHeadLogin();
+function gradeFixed(row){
+  const key = skuKey(row.querySelector(".sku-name").value);
+  const g = pickGrade(), fs = focusSlab();
+  const fr = fs ? slabRateFor(key, fs) : null;
+  return fr != null ? {rate:fr, label:"Focus party"} : (g ? (slabRateFor(key, g.slab) != null ? {rate:slabRateFor(key, g.slab), label:"Grade " + g.slab.name} : null) : null);
+}
+function gradeLine(row, key, g, fs, gRate){
+  const fx = gradeFixed(row);
+  const hint = row.querySelector(".rate-hint"), rateInput = row.querySelector(".rate");
+  if(!fx){
+    if(!g) return false;
+    hint.textContent = "⚠ Grade " + g.slab.name + " rate not set in Slab Rate. Enter the rate";
+    hint.className = "rate-hint warn";
+    return true;
+  }
+  const want = String(fx.rate);
+  if(row.dataset.hand !== "1" && document.activeElement !== rateInput && rateInput.value !== want){ rateInput.value = want; refreshRowAmounts(row); }
+  const rate = number(rateInput.value);
+  if(!canLowerRate() && rateInput.value !== "" && rate < fx.rate && document.activeElement !== rateInput){
+    rateInput.value = want; row.dataset.hand = ""; refreshRowAmounts(row);
+  }
+  const ask = row.dataset.askRate ? " · Asked ₹" + formatNumber(row.dataset.askRate) + " (waits Admin / Sales Head OK)" : "";
+  const up = rateInput.value !== "" && number(rateInput.value) !== fx.rate ? " · now ₹" + formatNumber(rateInput.value) : "";
+  hint.innerHTML = "🔒 " + escHtml(fx.label) + " fixed ₹" + formatNumber(fx.rate) + escHtml(up + ask) +
+    (canLowerRate() ? "" : ' <button type="button" class="ask-btn" onclick="askLower(this)">' + (row.dataset.askRate ? "Change ask" : "Ask lower rate") + "</button>");
+  hint.className = "rate-hint grade" + (row.dataset.askRate ? " asked" : "");
+  row.classList.toggle("ask-low", !!row.dataset.askRate);
+  return true;
+}
+const escHtml = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function showGradeTag(g, fs){
+  const el = document.getElementById("gradeTag"); if(!el) return;
+  if(!selectedParty || (!g && !fs)){ el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
+  el.innerHTML = (g ? '<span class="gt-pill">Grade ' + escHtml(g.start.name) + "</span>" : "") + (fs ? '<span class="gt-pill focus">★ Focus party rate</span>' : "") +
+    (g && g.slab !== g.start ? '<span class="gt-txt">' + escHtml(g.slab.name) + " rate for this order</span>" : "") +
+    (g && g.more ? '<span class="gt-more">' + escHtml(g.more) + "</span>" : "");
+}
+/* Salesman typed below the fixed rate: rate goes back to fixed and the Ask popup opens with the typed rate. */
+function rateLeft(input){
+  const row = input.closest("tr"), fx = gradeFixed(row);
+  if(!fx || canLowerRate() || input.value === "" || number(input.value) >= fx.rate) return;
+  const typed = number(input.value);
+  input.value = String(fx.rate); row.dataset.hand = ""; calculateRow(input);
+  askLower(input, typed);
+}
+async function askLower(el, typed){
+  const row = el.closest("tr"), fx = gradeFixed(row); if(!fx) return;
+  const sku = row.querySelector(".sku-name").value.trim();
+  const w = document.createElement("div"); w.className = "ask-pop";
+  w.innerHTML = '<div class="ask-box" role="dialog" aria-label="Ask lower rate"><b>Ask lower rate</b><small>' + escHtml(sku) + "</small>" +
+    '<div class="ask-row"><span>' + escHtml(fx.label) + ' fixed</span><b>₹' + formatNumber(fx.rate) + "</b></div>" +
+    '<label>Party wants ₹<input id="askRate" type="number" inputmode="decimal" step="0.01" min="0" value="' + escHtml(typed ?? row.dataset.askRate ?? "") + '"></label>' +
+    '<label>Why?<input id="askNote" maxlength="300" placeholder="e.g. Other dealer gives ₹445" value="' + escHtml(row.dataset.askNote || "") + '"></label>' +
+    '<small>The PO keeps ₹' + formatNumber(fx.rate) + " until Admin / Sales Head approves your rate.</small>" +
+    '<div class="ask-acts"><button type="button" id="askSend">Send ask</button>' + (row.dataset.askRate ? '<button type="button" class="secondary" id="askDrop">Remove ask</button>' : "") +
+    '<button type="button" class="secondary" id="askCancel">Cancel</button></div></div>';
+  document.body.appendChild(w);
+  const close = () => { w.remove(); applyRates(); calculateTotals(); };
+  w.querySelector("#askRate").focus();
+  w.querySelector("#askCancel").onclick = () => w.remove();
+  if(w.querySelector("#askDrop")) w.querySelector("#askDrop").onclick = () => { delete row.dataset.askRate; delete row.dataset.askNote; close(); };
+  w.querySelector("#askSend").onclick = () => {
+    const r = number(w.querySelector("#askRate").value), note = w.querySelector("#askNote").value.trim();
+    if(!(r > 0) || r >= fx.rate){ alert("Enter a rate lower than ₹" + formatNumber(fx.rate) + "."); return; }
+    if(note.length < 3){ alert("Write why the party needs a lower rate."); return; }
+    row.dataset.askRate = String(r); row.dataset.askNote = note; close();
+  };
 }
 
 function refreshRowAmounts(row){

@@ -6,6 +6,13 @@
 
 
 
+## Party grades + fixed rate + lower-rate ask (4 Dec 2026)
+- `lwb_party_grade_setup.sql`: `lwb_rate_slabs.kind` (rule / grade / focus). Seeds grades A+, A, B+, B, C+, C, CASE SALE (converts same-named slabs) and FOCUS PARTY. Party grade = `lwb_customer_master.rate_slab_code` (set via `lwb_party_slab_set`; Sales Head can now too).
+- Ladder: from the party's grade down, first ON grade whose condition (transport / kg / pallets) the order meets, else last grade (`lwb_rate_grade_pick`, same rule in order-entry `pickGrade`). Priority: Party Rate Offer > Focus rate (Team Target focus today) > grade rate.
+- Salesman cannot go below the fixed rate: "Ask lower rate" saves `order_items.asked_rate/ask_note` (line keeps fixed rate). Bell + task to Admin / Sales Head; Approve / Reject on Party Rate Offer (`lwb_rate_ask_list`, `lwb_rate_ask_decide`, "Keep for this party" = Continuous offer).
+- Landing change on a pack -> "Verify rates: landing changed" task (lists low-margin grade rates). `rate-recheck.js` popup "Rates to check" for admin / manager (loaded by erp-shell.js).
+- Tests: `tests/party-grade`.
+
 ## Sales Targets: daily report image for the WhatsApp MGR group (2 Dec 2026)
 - Report tab > "📷 Report image": canvas PNG (1080 wide) with month target / month achieved / today, each person's today target vs achieved (+ "Harsh took ₹X"), day total and month %. Always today + this brand month, follows the top bar brand and the team picker. Phone: share sheet (WhatsApp); computer: download.
 - Code: `reportImage()` / `shareImage()` in `sales-targets.html`. No SQL.

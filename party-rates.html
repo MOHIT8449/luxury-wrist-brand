@@ -16,6 +16,14 @@
     /* Party Rate Offer (lwb_party_rate_offer_setup.sql, Mohit 16 Nov 2026): like a PO, party + category / pack + rate per case,
        saved as the rate given to that party, shared as an image; (i) = the rates this party got before. */
     .pr-wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:10px;align-items:start}
+    .pr-asks{margin-bottom:10px;border-color:#f0b45a;background:#fffdf7}.pr-asks h2{display:flex;align-items:center;gap:8px;font-size:15px;margin:0 0 6px}
+    .ask-n{background:#c8102e;color:#fff;border-radius:999px;padding:1px 9px;font-size:12px}.ask-n.zero{background:#9aa6ad}
+    .ask-it{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid #f1e3c5;padding:7px 0}
+    .ask-main{min-width:0;display:flex;flex-direction:column;gap:2px}.ask-main small{color:var(--erp-muted,#6b7a7e);font-size:12px}
+    .ask-rates{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.ask-fix{color:#6b7a7e;text-decoration:line-through}.ask-want{color:#c8102e;font-size:15px}.ask-diff{color:#8a5a00;font-weight:700;font-size:12px}
+    .ask-acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ask-keep{font-size:12px;display:flex;gap:4px;align-items:center;color:#33475b}
+    .pr-btn{height:32px;border-radius:7px;padding:0 12px;font-weight:700;border:1px solid var(--erp-line,#dfe4ea);background:#fff;cursor:pointer}.pr-btn.ok{background:#0f7a3d;border-color:#0f7a3d;color:#fff}.pr-btn.no{color:#b42318;border-color:#f3b8b0;background:#fff}
+    .ask-done{display:flex;flex-direction:column;gap:2px;border-top:1px solid #f1e3c5;padding-top:6px;font-size:12px;color:#6b7a7e}.ask-done b.y{color:#0f7a3d}.ask-done b.n{color:#c8102e}
     .pr-card{background:#fff;border:1px solid var(--erp-line,#dfe4ea);border-radius:8px;padding:10px 12px;min-width:0}
     .pr-card h2{font-size:14px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
     .pr-top{display:grid;grid-template-columns:minmax(0,1fr) 72px 140px;gap:6px;margin-bottom:8px}
@@ -148,6 +156,7 @@
   <main id="page" class="erp-main" hidden>
     <div class="erp-pagehead"><h1>Party Rate Offer<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Like making a PO: pick the party, add each category / pack with the rate per case, Save. The rate is kept as given to that party. Tap (i) on a line to see what rate this party got before. ROI: tap ROI on a line when the rate uses the company ROI (landing − ₹5); only marked lines count as ROI (normal rates are landing + margin). Offers and POs with ROI show in green. ROI report = ROI earned on the month's purchase vs ROI given to parties. When a pack's rate changes in Rate & Scheme, its running offers show ⚠ Recheck. Image / WhatsApp sends only party name, category and rate. Offer type: One-time = only the party's next order; Continuous = every order from the start date till cancelled; Date range = every order from start to end date. On those orders the rate fills by itself and the salesman cannot change it; Admin / Sales Head can.">i</button></h1></div>
     <div id="status" class="sl-msg" hidden></div>
+    <section class="pr-card pr-asks" id="asks" hidden aria-labelledby="asksT"></section>
     <div class="pr-wrap">
       <section class="pr-card" aria-labelledby="newT">
         <h2 id="newT"><span id="formTitle">New rate offer</span><span id="lastInfo" class="mut"></span></h2>
@@ -614,8 +623,36 @@
         const names=new Map();packs.forEach(p=>names.set(key(p.pack_name),[p.pack_name,Number(p.slab3_rate)>0?"List ₹"+money(p.slab3_rate):"Rate List pack"]));
         allItems=[...names.values()];fillItems(null);
       }catch(e){}
-      refresh();loadList();loadRoi();
+      refresh();loadList();loadRoi();loadAsks();
     })();
+    /* Lower rate asks (lwb_party_grade_setup.sql): a salesman asked less than the party's fixed grade rate. */
+    let asks=[];
+    const say=(t,k)=>window.ERPShell&&ERPShell.toast?ERPShell.toast(t,k==="err"?"error":"success"):msg(t,k);
+    async function loadAsks(){
+      try{const {data,error}=await client.rpc("lwb_rate_ask_list",{p_days:15});if(error)throw error;asks=data||[]}catch(e){asks=[]}
+      drawAsks();
+    }
+    function drawAsks(){
+      const box=el("asks"),pend=asks.filter(a=>a.status==="PENDING"),done=asks.filter(a=>a.status!=="PENDING").slice(0,6);
+      box.hidden=!asks.length;if(!asks.length)return;
+      const ago=t=>t?new Date(t).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+      box.innerHTML='<h2 id="asksT">Lower rate asks <span class="ask-n'+(pend.length?"":" zero")+'">'+pend.length+' waiting</span></h2>'+
+        pend.map(a=>'<div class="ask-it"><div class="ask-main"><b>'+esc(a.party)+'</b><small>'+esc(a.order_no||"")+' · '+esc(a.sku)+' · '+money(a.qty)+' cs</small>'+
+          '<div class="ask-rates"><span class="ask-fix">Fixed ₹'+money(a.fixed)+'</span><span class="ask-arrow">→</span><b class="ask-want">Asked ₹'+money(a.asked)+'</b><span class="ask-diff">−₹'+money(Number(a.fixed)-Number(a.asked))+' / cs</span></div>'+
+          '<small class="ask-why">“'+esc(a.note||"")+'” · '+esc(a.by||"")+' · '+ago(a.at)+'</small></div>'+
+          '<div class="ask-acts">'+(a.can_change?'<label class="ask-keep"><input type="checkbox" data-askkeep="'+esc(a.id)+'"> Keep for this party</label><button type="button" class="pr-btn ok" data-askok="'+esc(a.id)+'">Approve</button>':'<small class="mut">PO moved ahead</small>')+
+          '<button type="button" class="pr-btn no" data-askno="'+esc(a.id)+'">Reject</button></div></div>').join("")+
+        (done.length?'<div class="ask-done">'+done.map(a=>'<span><b class="'+(a.status==="APPROVED"?"y":"n")+'">'+(a.status==="APPROVED"?"✓ Approved":"✕ Rejected")+'</b> '+esc(a.party)+' · '+esc(a.sku)+' ₹'+money(a.asked)+(a.decided_by?' · '+esc(a.decided_by):"")+'</span>').join("")+'</div>':"");
+    }
+    document.addEventListener("click",async e=>{
+      const ok=e.target.closest("[data-askok]"),no=e.target.closest("[data-askno]");if(!ok&&!no)return;
+      const id=(ok||no).dataset.askok||(ok||no).dataset.askno,keep=!!document.querySelector('[data-askkeep="'+id+'"]:checked');
+      (ok||no).disabled=true;
+      const {error}=await client.rpc("lwb_rate_ask_decide",{p_item:id,p_ok:!!ok,p_keep:!!ok&&keep});
+      if(error){say(String(error.message).replace(/^.*?ERROR:\s*/,""),"err");(ok||no).disabled=false;return}
+      say(ok?(keep?"Approved and kept as this party's rate.":"Approved. The PO has the new rate."):"Rejected. The PO keeps the fixed rate.","ok");
+      await loadAsks();if(ok&&keep)loadList();
+    });
   </script>
 </body>
 </html>
