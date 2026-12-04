@@ -164,6 +164,12 @@
     .ur-f input[type=date]{width:150px;text-align:left}.ur-f input.wide{width:100%;text-align:left;font-weight:400;border-color:var(--erp-line)}
     .ur-t{width:100%;border-collapse:collapse;font-size:13.5px}
     .ur-t th{font-size:11px;color:var(--erp-muted);text-align:right;padding:4px 6px;border-bottom:1px solid var(--erp-line)}.ur-t th:first-child,.ur-t td:first-child{text-align:left}
+    .ur-pm{display:inline-flex;align-items:center;gap:3px}.ur-pm button{width:24px;height:26px;min-height:0;padding:0;border:1px solid var(--erp-line);border-radius:6px;background:#fff;color:#00434d;font-weight:800;font-size:15px;cursor:pointer;box-shadow:none}
+    .sr-shift{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sr-shift label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;min-width:0}
+    .sr-shift .pmrow{display:flex;gap:4px}.sr-shift .pmrow input{min-width:0;flex:1;text-align:center;font-weight:800}
+    .sr-shift .pmrow button{width:34px;min-height:0;border:1px solid var(--erp-line);border-radius:7px;background:#fff;color:#00434d;font-weight:800;font-size:16px;cursor:pointer;box-shadow:none}
+    .sr-prev{margin-top:8px;max-height:260px;overflow:auto;font-size:12.5px}.sr-prev div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--erp-line)}
+    .sr-prev .mg.neg{color:#b42318}.sr-prev .mg.lo{color:#b7791f}.sr-prev .mg.ok{color:#0f7a3d}
     .ur-t td{padding:4px 6px;border-bottom:1px solid var(--erp-line);text-align:right}
     .ur-t td small{display:block;color:var(--erp-muted);font-size:11px;font-weight:400}
     .ur-t input{width:78px;height:28px;border:1px solid var(--erp-line);border-radius:5px;text-align:right;font:inherit;font-weight:700;padding:0 5px}
@@ -634,8 +640,7 @@
       const mg=(c,rate)=>{const m=c.mg(rate);return '<small class="mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+"</small>"};
       const groups=new Map();
       packs.forEach((r,i)=>{if(r.active===false||!packShown(r))return;const k=sizeLabel(packSize(r));if(!groups.has(k))groups.set(k,{ml:packSize(r)??1e9,list:[]});groups.get(k).list.push([r,i])});
-      const nG=slabs.filter(x=>x.active&&x.kind!=="rule").length,nR=slabs.filter(x=>x.active&&(x.kind||"rule")==="rule").length;
-      let h='<div class="sl-head"><div><b>Rate list</b><small>Pack size wise</small></div>'+(hasG?'<span class="sr-views"><button type="button" data-sview="grade" class="'+(slabView!=="rule"?"on":"")+'">Party grades '+nG+'</button><button type="button" data-sview="rule" class="'+(slabView==="rule"?"on":"")+'">Other slabs '+nR+'</button></span>':"")+'<span class="grow"></span><input type="date" id="imgDate" value="'+esc(imgDate||LWBMepd.day())+'" aria-label="Rate list date">'+
+      let h='<div class="sl-head"><div><b>Rate list</b><small>Pack size wise</small></div>'+(me.edit&&slabsOn?'<button type="button" class="sl-btn" id="slabAdd">+ Create slab</button><button type="button" class="sl-btn ghost" id="gradeShift" title="Move one grade rate up or down for all shown packs">± Grade rate</button>':"")+'<span class="grow"></span><input type="date" id="imgDate" value="'+esc(imgDate||LWBMepd.day())+'" aria-label="Rate list date">'+
         '<button type="button" class="sl-btn" id="imgCopy">📋 Copy image</button><button type="button" class="sl-btn ghost" id="imgSave">⬇ Download</button></div>';
       const admin=me.realRole==="admin";
       const ncol=2+on.length+(admin?1:0)+1;
@@ -680,6 +685,37 @@
       const oms=h.ch.some(c=>c.k==="oms");
       return '<span class="rt-flag" title="'+esc(h.ch.map(chTxt).join(", "))+'">🚩 '+(oms?"OMS ":"Rate ")+esc(dm(d))+"</span>";
     }
+    /* ± Grade rate (Mohit, 4 Dec 2026): one grade up / down by ₹ for every shown pack (pack size / category filter),
+       with the new margin over landing. Party offers on that grade follow it (lwb_party_offer_grade_setup.sql). */
+    async function openGradeShift(){
+      if(isDirty()){await ERPShell.alert("Other changes on this page are not saved yet. Click Save first.");return}
+      const gs=slabs.filter(x=>x.active&&!x.is_base&&(x.kind==="grade"||x.kind==="focus"));
+      if(!gs.length){await ERPShell.alert("No party grade in the Slab List yet.");return}
+      const st={code:gs[0].code,amt:0};
+      const body='<div class="sr-shift"><label>Grade<select id="gsCode">'+gs.map(x=>'<option value="'+esc(x.code)+'">'+esc(x.name)+'</option>').join("")+'</select></label>'+
+        '<label>Change ₹ / case<span class="pmrow"><button type="button" data-gs="-1">−</button><input id="gsAmt" inputmode="decimal" value="0"><button type="button" data-gs="1">+</button></span></label>'+
+        '<label>Valid from<input type="date" id="gsVf" value="'+esc(LWBMepd.day())+'"></label></div><div class="sr-prev" id="gsPrev"></div>';
+      const w=fixPop("± Grade rate",body,'<button type="button" class="rt-add rt-fixsave" id="gsApply">Apply</button>');
+      const list=()=>packs.filter(r=>r.active!==false&&packShown(r)&&slabRate(r,slabs.find(y=>y.code===st.code))!=null);
+      function draw(){
+        const x=slabs.find(y=>y.code===st.code),L=list();
+        w.querySelector("#gsPrev").innerHTML=L.length?L.map(r=>{const old=slabRate(r,x),nw=r2(old+st.amt),m=calcLanding(r).mg(nw);
+          return '<div><span>'+esc(r.pack_name)+'</span><span>'+fmt(old,2)+' → <b>'+fmt(nw,2)+'</b> <span class="mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+'</span></span></div>'}).join(""):'<div class="rt-fixnote">No shown pack has a '+esc(x.name)+' rate.</div>';
+        w.querySelector("#gsApply").textContent="Apply "+x.name+" "+(st.amt>0?"+":"")+fmt(st.amt,2)+" to "+L.length+" pack"+(L.length===1?"":"s");
+      }
+      w.querySelector("#gsCode").onchange=e=>{st.code=e.target.value;draw()};
+      w.querySelector("#gsAmt").oninput=e=>{const v=+e.target.value;st.amt=isNaN(v)?0:v;draw()};
+      w.addEventListener("click",e=>{const b=e.target.closest("[data-gs]");if(!b)return;st.amt=r2(st.amt+Number(b.dataset.gs));w.querySelector("#gsAmt").value=st.amt;draw()});
+      draw();
+      w.querySelector("#gsApply").onclick=async()=>{
+        const x=slabs.find(y=>y.code===st.code),L=list();
+        if(!st.amt||!L.length){await ERPShell.alert(st.amt?"No pack to change.":"Enter the ₹ change.");return}
+        L.forEach(r=>{r.own={...(r.own||{})};r.own[x.code]=r2(slabRate(r,x)+st.amt)});
+        el("vf").value=w.querySelector("#gsVf").value||LWBMepd.day();
+        el("note").value=(x.name+" grade "+(st.amt>0?"+":"")+fmt(st.amt,2)+" on "+L.length+" pack"+(L.length===1?"":"s")).slice(0,200);
+        w.remove();render();await save();
+      };
+    }
     async function openUpdate(i){
       const r=packs[i];if(!r)return;
       if(isDirty()){await ERPShell.alert("Other changes on this page are not saved yet. Click Save first, then use Update rate.");return}
@@ -719,14 +755,16 @@
           '<label class="ur-opt"><input type="radio" name="urKeep" value="1"'+(st.keep?" checked":"")+'><span><b>Move the rates by the same ₹ (margin stays)</b><small>Every slab rate '+(dl<=0?"−":"+")+fmt(Math.abs(dl),2)+'</small></span></label>'+
           '<label class="ur-opt"><input type="radio" name="urKeep" value="0"'+(st.keep?"":" checked")+'><span><b>Keep the rates (margin changes)</b><small>'+esc(B.name)+' margin '+fmt(c0.mg(n(r.slab3_rate)),2)+' → '+fmt(c.mg(n(r.slab3_rate)),2)+'</small></span></label>';
         w.querySelector("#urRows").innerHTML=on.map(x=>{const old=slabRate(r,x),nw=slabRate(t,x),m=nw==null?null:c.mg(nw);
-          const cell=x.is_base||st.mode==="oms"?(nw==null?'<span class="sr-need">Set rate</span>':'<b>'+fmt(nw,2)+'</b>'):'<input data-uro="'+x.code+'" inputmode="decimal" placeholder="Set rate" value="'+esc(nw??"")+'"'+(nw==null?' class="need"':"")+'>';
+          const cell=x.is_base||st.mode==="oms"?(nw==null?'<span class="sr-need">Set rate</span>':'<b>'+fmt(nw,2)+'</b>'):'<span class="ur-pm"><button type="button" data-urs="'+x.code+'|-1" aria-label="'+esc(x.name)+' −1">−</button><input data-uro="'+x.code+'" inputmode="decimal" placeholder="Set rate" value="'+esc(nw??"")+'"'+(nw==null?' class="need"':"")+'><button type="button" data-urs="'+x.code+'|1" aria-label="'+esc(x.name)+' +1">+</button></span>';
           return '<tr><td><b>'+esc(x.name)+'</b>'+slabI(x)+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</td><td>'+(old!=null&&old!==nw?'<span class="ur-old">'+fmt(old,2)+'</span>':'')+cell+'</td><td>'+(m==null?'<span class="ur-mg">—</span>':'<span class="ur-mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+'</span>')+'</td></tr>'}).join("");
         const ap=w.querySelector("#urApply"),vf=w.querySelector("#urVf").value;
         ap.textContent=(st.mode==="oms"?"Apply OMS ₹"+fmt(st.oms,2):"Apply "+B.name+" ₹"+fmt(t.slab3_rate))+(vf?" from "+dm(vf):"");
         if(focus){const f=w.querySelector(focus);if(f){f.focus();try{const L=f.value.length;f.setSelectionRange(L,L)}catch(e){}}}
       }
       draw(st.mode==="rate"?"#urBase":"#urOms");
-      w.addEventListener("click",e=>{const b=e.target.closest("[data-urm]");if(b){st.mode=b.dataset.urm;st.own={};st.base=n(r.slab3_rate);draw(st.mode==="rate"?"#urBase":"#urOms")}});
+      w.addEventListener("click",e=>{const pm=e.target.closest("[data-urs]");if(pm){const [k,d]=pm.dataset.urs.split("|"),x=slabs.find(y=>y.code===k),cur=x?slabRate(next(),x):null;
+          if(cur==null)return;st.own[k]=r2(cur+Number(d));draw();return}
+        const b=e.target.closest("[data-urm]");if(b){st.mode=b.dataset.urm;st.own={};st.base=n(r.slab3_rate);draw(st.mode==="rate"?"#urBase":"#urOms")}});
       w.addEventListener("input",e=>{const t=e.target,v=t.value.trim();
         if(t.id==="urBase"){if(v!==""&&!isNaN(+v))st.base=+v;draw("#urBase");return}
         if(t.id==="urOms"){if(v!==""&&!isNaN(+v))st.oms=+v;draw("#urOms");return}
@@ -998,6 +1036,7 @@
         if(!await ERPShell.confirm("Remove slab "+x.name+"?\n\nOld Rate Ledger entries keep its rates. It is removed when you Save.",{ok:"Remove",cancel:"Keep"}))return;
         slabs.splice(+sd.dataset.sdel,1);render()})();return}
       if(e.target.id==="slabAdd"){openSlabEdit(null);return}
+      if(e.target.id==="gradeShift"){openGradeShift();return}
       const se=e.target.closest("[data-sedit]");if(se){openSlabEdit(+se.dataset.sedit);return}
       if(e.target.id==="saveBelow"){el("save").click();return}
       if(e.target.id==="imgCopy"||e.target.id==="imgSave"){const copy=e.target.id==="imgCopy";

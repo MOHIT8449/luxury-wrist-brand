@@ -13,6 +13,14 @@
 - `lwb_rajni_transport_flow_setup.sql`: `lwb_quick_slip_dispatch` needs a driver from Employee Master (Driver, 10-digit mobile; `driver_id` or `driver_mobile`) + vehicle and saves the `dispatch_assignments` row, so the driver's app lists the PO and only he marks Delivered. `lwb_quick_slip_out` / `_out_undo`: Out for delivery by `lwb_companies.slip_out_users` (set to the Godown Manager login named Harsh; page quick-slip.html ticked for him) or Admin. `lwb_quick_slip_list` adds out / delivery status and `can_out`. Test `tests/rajni-transport`.
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
+## Party Rate Offer = grade ± difference, many parties (4 Dec 2026)
+- `lwb_party_offer_grade_setup.sql`: offer lines get `grade_code` + `diff`; save computes rate = grade Slab Rate + diff; trigger `lwb_party_offer_follow_grade` on `lwb_rate_slab_rates` moves running / upcoming offer lines when a grade rate changes (PO Entry reads the line rate as before). `lwb_party_rate_offer_save_many(p)` = same lines for many parties. List returns grade / diff.
+- party-rates.html: One party / Many parties toggle, Grade select (auto = party grade), Fill all packs, − / + per line with grade rate and diff.
+- rates.html#slab-rate: "± Grade rate" popup (one grade ± ₹ for shown packs with new margin) and − / + in Update rate.
+
+## Slab Rate page: grades only + Create slab (4 Dec 2026)
+- rates.html#slab-rate: "Other slabs" toggle removed (shows grades + focus; old rule slabs only if no grade exists). "+ Create slab" button opens the same Create slab popup (saves at once).
+
 ## Party grades + fixed rate + lower-rate ask (4 Dec 2026)
 - `lwb_party_grade_setup.sql`: `lwb_rate_slabs.kind` (rule / grade / focus). Seeds grades A+, A, B+, B, C+, C, CASE SALE (converts same-named slabs) and FOCUS PARTY. Party grade = `lwb_customer_master.rate_slab_code` (set via `lwb_party_slab_set`; Sales Head can now too).
 - Ladder: from the party's grade down, first ON grade whose condition (transport / kg / pallets) the order meets, else last grade (`lwb_rate_grade_pick`, same rule in order-entry `pickGrade`). Priority: Party Rate Offer > Focus rate (Team Target focus today) > grade rate.
