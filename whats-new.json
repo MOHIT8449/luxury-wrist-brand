@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 25, "date": "2026-12-04", "roles": ["admin", "manager"], "page": "rates.html",
+     "en": {"t": "ROI on a grade in Update rate; grade meaning inside the task", "d": "Slab Rate → Update rate: tap ROI on a grade (A+, B+, focus ...) for that pack; its margin then counts landing − the month's ROI. The grade meaning task now has a box for each grade: type and Save."},
+     "hi": {"t": "Update rate में ग्रेड पर ROI; टास्क में ही ग्रेड का मतलब", "d": "Slab Rate → Update rate: किसी पैक में ग्रेड (A+, B+, फोकस...) पर ROI दबाएँ, तो मार्जिन landing − इस महीने का ROI पर दिखेगा। ग्रेड मतलब वाले टास्क में अब हर ग्रेड का बॉक्स है: लिखें और Save करें।"}},
     {"id": 24, "date": "2026-12-04", "roles": ["admin", "manager", "sales"], "page": "rates.html",
      "en": {"t": "Grade meaning on Slab Rate; cash sale counts as a grade", "d": "Update rate now shows only the party grades. New Grade meaning button: write what each grade means and pick the grade for a cash sale and for a party with no grade. PO Entry uses it."},
      "hi": {"t": "Slab Rate पर ग्रेड का मतलब; कैश सेल भी ग्रेड में", "d": "Update rate में अब सिर्फ़ पार्टी ग्रेड दिखते हैं। नया Grade meaning बटन: हर ग्रेड का मतलब लिखें और चुनें कि कैश सेल और बिना ग्रेड वाली पार्टी किस ग्रेड में गिनी जाए। PO Entry यही लेता है।"}},

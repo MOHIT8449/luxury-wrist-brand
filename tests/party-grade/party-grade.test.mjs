@@ -196,3 +196,16 @@ test('grade meaning + cash sale / no-grade party mapping; admin task once', asyn
   assert.equal(await pick('NEW PARTY','DELIVERY',2000,0),'BELOW 3 TON');
   await assert.rejects(run('admin','select lwb_rate_grade_info_save($1)',[JSON.stringify({cash:await code('3 & 4 TON')})]),/party grade/);
 });
+
+test('ROI on a grade, pack wise: editors only, grades only, replace list', async()=>{
+  const f=await read('lwb_grade_roi_setup.sql');await db.exec(f);await db.exec(f);
+  const pk=(await db.query(`select id from lwb_rate_packs where pack_name='250ML CSD'`)).rows[0].id;
+  const ap=await code('A+'),bp=await code('B+'),base=await code('3 & 4 TON');
+  await assert.rejects(run('sales','select lwb_rate_slab_roi_set($1,$2)',[pk,[ap]]),/Only Admin/);
+  await run('head','select lwb_rate_slab_roi_set($1,$2)',[pk,[ap,bp,base]]);
+  const got=async()=>(await db.query('select code from lwb_rate_slab_roi where pack_id=$1 order by code',[pk])).rows.map(r=>r.code);
+  assert.deepEqual(await got(),[ap,bp].sort());                 // rule slab left out
+  await run('admin','select lwb_rate_slab_roi_set($1,$2)',[pk,[bp]]);
+  assert.deepEqual(await got(),[bp]);
+  assert.equal((await run('sales','select count(*)::int n from lwb_rate_slab_roi')).rows[0].n,1); // anyone can read
+});

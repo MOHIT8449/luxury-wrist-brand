@@ -18,6 +18,10 @@
     .tk-siren{display:inline-flex;align-items:center;gap:3px;background:#c62828;color:#fff;border-radius:10px;padding:1px 8px;font-size:11.5px;font-weight:800;white-space:nowrap}
     .tk-siren.off{background:#eef0f3;color:#6b7480;font-weight:600}
     .tk-urgent small{display:block;font-weight:500;color:var(--erp-muted);font-size:11.5px}
+    .tk-gm{margin:8px 0;padding:10px;border:1.5px solid #13824a;border-radius:8px;background:#f3fbf6;display:flex;flex-direction:column;gap:6px}
+    .tk-gm-h{display:flex;align-items:center;gap:8px}.tk-gm-h b{font-size:14px;color:#0b4f2c}
+    .tk-gm-r{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;align-items:center;margin:0}.tk-gm-r b{font-size:14px;font-weight:800;color:#00434d}
+    .tk-gm-r input{min-width:0;width:100%;box-sizing:border-box;height:38px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 10px;font:inherit;font-size:15px;background:#fff}
     .tk-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .tk-form label.lb{display:block;font-size:12px;font-weight:600;color:#4b5763;margin-bottom:4px}
     .tk-form input[type=text],.tk-form input[type=date],.tk-form input[type=search],.tk-form textarea{width:100%;box-sizing:border-box;height:42px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 10px;font:inherit;font-size:16px;background:#fff}
@@ -395,6 +399,8 @@
       if(x.ref_type==="PURCHASE_BILL"&&x.ref_id)h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="purchase-register.html?bill='+encodeURIComponent(x.ref_id)+'">📷 Open bill: check + photos</a>';
       // Party mobile task (lwb_party_mobile_task_setup.sql): opens the pending list.
       if(x.auto_key==="PARTY_MOBILE"||/^📞 Fill mobile number/.test(x.title||""))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="party-mobile.html">📞 Open pending list: fill numbers</a>';
+      // Grade meaning task (lwb_grade_meaning_setup.sql, Mohit 4 Dec 2026): type each grade's meaning right here.
+      if(x.auto_key==="GRADE_MEANING_SETUP"&&pending(x))h+=gmBox(x);
       const list=updates.get(x.id);
       if(!list)h+='<div class="tk-meta">Loading...</div>';
       else if(list.length)h+='<div class="tk-thread">'+list.map(u=>'<div class="tk-msg"><small>'+esc(u.by_user===me.user.id?"You":u.by_name||"Staff")+" · "+when(u.created_at)+"</small>"+esc(u.body)+"</div>").join("")+"</div>";
@@ -415,6 +421,28 @@
         }else h+=B("OPEN","↺ Open again",1);
       }
       return h+"</div></div></div>";
+    }
+    let gm=null,gmBusy=false;const gmVal=new Map();
+    function gmBox(x){
+      if(!gm){if(!gmBusy){gmBusy=true;client.from("lwb_rate_slabs").select("code,name,note,kind,active,sort_no").in("kind",["grade","focus"]).order("sort_no").then(({data,error})=>{
+        gm=error?[]:(data||[]).filter(g=>g.active!==false&&(g.kind==="grade"||g.kind==="focus"));gm.forEach(g=>{if(!gmVal.has(g.code))gmVal.set(g.code,g.note||"")});gmBusy=false;render()})}
+        return '<div class="tk-gm"><div class="tk-meta">Loading grades...</div></div>'}
+      if(!gm.length)return '<div class="tk-gm"><div class="tk-meta">No party grade found. Open Slab Rate.</div></div>';
+      const n=gm.filter(g=>String(gmVal.get(g.code)||"").trim()).length;
+      return '<div class="tk-gm"><div class="tk-gm-h"><b>Grade meaning</b><span class="erp-badge '+(n===gm.length?"green":"amber")+'">'+n+' / '+gm.length+' filled</span></div>'+
+        gm.map(g=>'<label class="tk-gm-r"><b>'+esc(g.kind==="focus"?"FOCUS":g.name)+'</b><input data-gmc="'+esc(g.code)+'" maxlength="200" value="'+esc(gmVal.get(g.code)||"")+'" placeholder="e.g. Self pickup, 3 ton and more" autocomplete="off"></label>').join("")+
+        '<div class="tk-btns"><button type="button" class="sl-btn" data-gmsave="'+x.id+'">💾 Save meanings</button></div></div>';
+    }
+    async function gmSave(b){
+      const id=Number(b.dataset.gmsave),notes=gm.map(g=>({code:g.code,note:String(gmVal.get(g.code)||"").trim()}));
+      const filled=notes.filter(o=>o.note).length;
+      if(!filled){await alert("Please write the meaning of at least one grade.");return}
+      b.disabled=true;b.textContent="Saving...";
+      const {error}=await client.rpc("lwb_rate_grade_info_save",{p:{notes}});
+      if(error){b.disabled=false;b.textContent="💾 Save meanings";await alert("Could not save: "+(error.message||"database error"));return}
+      const all=filled===notes.length,txt="Grade meaning saved: "+notes.filter(o=>o.note).map(o=>gm.find(g=>g.code===o.code).name+" = "+o.note).join("; ");
+      await client.rpc("lwb_task_update",{p_id:id,p_status:all?"DONE":"IN_PROGRESS",p_note:txt.slice(0,2000),p_due:null});
+      gm=null;ERPShell.toast(all?"Grade meanings saved. TSK-"+id+" done. 🔔 sent.":"Saved "+filled+" of "+notes.length+". Fill the rest any time.");await load();
     }
     async function act(b){
       const id=Number(b.dataset.id),x=rows.find(r=>r.id===id),a=b.dataset.act,box=el("n"+id),note=box?box.value.trim():"";
@@ -460,6 +488,7 @@
         const k=e.target.closest("[data-kpi]");if(k){kpi=kpi===k.dataset.kpi?"":k.dataset.kpi;render();return}
         const w=e.target.closest("[data-who]");if(w){el("person").value=el("person").value===w.dataset.who?"":w.dataset.who;render();return}
         const a=e.target.closest("[data-act]");if(a){act(a);return}
+        const gs=e.target.closest("[data-gmsave]");if(gs){gmSave(gs);return}
         const bk=e.target.closest("[data-bulk]");if(bk){if(bk.dataset.bulk==="clear"){sel.clear();render()}else bulkDone(bk);return}
         if(e.target.closest("td.c,[data-all]"))return;
         const o=e.target.closest("[data-open]");if(o){toggle(Number(o.dataset.open));return}
@@ -471,7 +500,7 @@
             (shown.length>600&&vis.length===Math.min(600,shown.length)?shown:vis).forEach(id=>sel.add(id))}else sel.clear();render();return}
         const p=e.target.closest("[data-pid]");if(p){p.checked?picked.add(p.dataset.pid):picked.delete(p.dataset.pid);drawPeople()}});
       document.addEventListener("keydown",e=>{const o=e.target.closest&&!e.target.matches("input")&&e.target.closest("[data-open]");if(o&&(e.key==="Enter"||e.key===" ")){e.preventDefault();toggle(Number(o.dataset.open))}});
-      document.addEventListener("input",e=>{if(/^n\d+$/.test(e.target.id))drafts.set(Number(e.target.id.slice(1)),e.target.value)});
+      document.addEventListener("input",e=>{if(/^n\d+$/.test(e.target.id))drafts.set(Number(e.target.id.slice(1)),e.target.value);if(e.target.dataset&&e.target.dataset.gmc)gmVal.set(e.target.dataset.gmc,e.target.value)});
       el("f_due").addEventListener("change",drawDue);el("f_find").addEventListener("input",drawPeople);
       el("newBtn").onclick=openForm;el("cancel").onclick=closeForm;
       // The Give a Task form opens as a popup over the list (master-popup.js).

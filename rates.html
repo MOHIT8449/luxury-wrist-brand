@@ -175,6 +175,10 @@
     .sr-prev{margin-top:8px;max-height:260px;overflow:auto;font-size:12.5px}.sr-prev div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--erp-line)}
     .sr-prev .mg.neg{color:#b42318}.sr-prev .mg.lo{color:#b7791f}.sr-prev .mg.ok{color:#0f7a3d}
     .ur-t td{padding:4px 6px;border-bottom:1px solid var(--erp-line);text-align:right}
+    .ur-roi{height:24px;min-height:0;border:1.5px solid #cbd5e1;background:#fff;color:#64748b;border-radius:12px;font:inherit;font-size:11px;font-weight:700;padding:0 8px;cursor:pointer;white-space:nowrap;box-shadow:none}
+    .ur-roi.on{background:#13824a;border-color:#13824a;color:#fff}.ur-noroi{font-size:11px;color:#9aa4b2;font-weight:600;white-space:nowrap}
+    .sr-roi{margin-left:3px;padding:0 4px;border-radius:6px;background:#13824a;color:#fff;font-size:9.5px;font-weight:800;vertical-align:1px}
+    @media(max-width:600px){.ur-t td:first-child small{display:none}.ur-roi{padding:0 6px}}
     .ur-t td small{display:block;color:var(--erp-muted);font-size:11px;font-weight:400}
     .ur-t input{width:78px;height:28px;border:1px solid var(--erp-line);border-radius:5px;text-align:right;font:inherit;font-weight:700;padding:0 5px}
     .ur-t input.own{background:#fff3c4;border-color:#e0b100}
@@ -271,6 +275,11 @@
     const TRANSPORTS=["SELF PICKUP","DELIVERY","DIRECT VEHICLE"];
     let slabs=DEF_SLABS.map(x=>({...x})),slabsOn=false,slabView="grade";
 
+    /* ROI on a grade, pack wise (lwb_grade_roi_setup.sql, Mohit 4 Dec 2026): the company ROI of the month (ROI setting of
+       Party Rate Offer) lowers the landing of that grade on that pack, so its margin = rate − (landing − ROI). */
+    let gRoi=new Map(),roiSet={roi:0,skip:new Set()};
+    const roiOk=r=>roiSet.roi>0&&!packCats(r).some(c=>roiSet.skip.has(String(c).trim().toUpperCase()));
+    const roiOn=(r,x)=>!!(r&&r.id&&x&&roiOk(r)&&(gRoi.get(r.id)||new Set()).has(x.code));
     let schemes=[],schemeErr="",skuCat=new Map(),cats=[],schemeForm={cats:[],pct:"",from:"",to:"",note:""};
     let skus=[],links=new Map(),linksSaved="",linkErr="",backupLinks=null;
     let checkOn=false;
@@ -364,6 +373,9 @@
         if(!sl.error&&(sl.data||[]).length){slabsOn=true;slabs=sl.data.map(x=>({code:x.code,name:x.name,party:x.party||"",transport:x.transport||"",min_kg:numOrBlank(x.min_kg),below_kg:numOrBlank(x.below_kg),
           min_pallets:numOrBlank(x.min_pallets),diff:+x.diff,is_base:!!x.is_base,in_image:x.in_image!==false,active:x.active!==false,note:x.note||"",kind:x.kind||"rule",auto_for:x.auto_for||""}))}
         if(!sr.error)(sr.data||[]).forEach(x=>{const pk=packs.find(q=>q.id===x.pack_id);if(pk)pk.own[x.code]=+x.rate});
+        try{const [rs,rr]=await Promise.all([client.from("lwb_party_roi_settings").select("roi_per_case,no_roi_categories").eq("id",1).maybeSingle(),client.from("lwb_rate_slab_roi").select("pack_id,code")]);
+          if(!rs.error&&rs.data)roiSet={roi:Number(rs.data.roi_per_case)||0,skip:new Set((rs.data.no_roi_categories||[]).map(c=>String(c).trim().toUpperCase()))};
+          gRoi=new Map();if(!rr.error)(rr.data||[]).forEach(x=>{if(!gRoi.has(x.pack_id))gRoi.set(x.pack_id,new Set());gRoi.get(x.pack_id).add(x.code)})}catch(e){}
       }catch(e){slabsOn=false}
       await loadPartySlabs();
       try{const pp=await client.rpc("lwb_rate_history_people");people=pp.error?{}:(pp.data||{})}catch(e){people={}}
@@ -642,7 +654,7 @@
       el("tabTitle").textContent="Slab Rate";
       el("tabInfo").textContent=on.length+" slabs · type each slab's rate in Update rate";
       el("tabNote").textContent="Type each slab's rate for a pack in Update rate. Orange Set rate = not typed yet (PO Entry warns and leaves the rate for you to type). Small number = margin over landing (green fine, orange below ₹5, red loss). Update rate saves a Rate Ledger entry with its date; Admin and Sales Head get a bell.";
-      const mg=(c,rate)=>{const m=c.mg(rate);return '<small class="mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+"</small>"};
+      const mg=(c,rate,ro)=>{const m=r2(c.mg(rate)+(ro?roiSet.roi:0));return '<small class="mg '+(m<0?"neg":m<5?"lo":"ok")+'"'+(ro?' title="ROI ₹'+fmt(roiSet.roi,2)+' used: landing − ROI"':"")+'>'+(m>0?"+":"")+fmt(m,2)+(ro?'<b class="sr-roi">ROI</b>':"")+"</small>"};
       const groups=new Map();
       packs.forEach((r,i)=>{if(r.active===false||!packShown(r))return;const k=sizeLabel(packSize(r));if(!groups.has(k))groups.set(k,{ml:packSize(r)??1e9,list:[]});groups.get(k).list.push([r,i])});
       let h='<div class="sl-head"><div><b>Rate list</b><small>Pack size wise</small></div>'+(me.edit&&slabsOn?'<button type="button" class="sl-btn" id="slabAdd">+ Create slab</button><button type="button" class="sl-btn ghost" id="gradeShift" title="Move one grade rate up or down for all shown packs">± Grade rate</button><button type="button" class="sl-btn ghost" id="gradeInfo" title="What each grade means; grade for cash sale">ⓘ Grade meaning</button>':"")+'<span class="grow"></span><input type="date" id="imgDate" value="'+esc(imgDate||LWBMepd.day())+'" aria-label="Rate list date">'+
@@ -655,7 +667,7 @@
         h+='<tr class="sr-gh"><td colspan="'+ncol+'">'+esc(k)+'<small>'+g.list.length+' pack'+(g.list.length>1?"s":"")+'</small></td></tr>';
         g.list.forEach(([r,i])=>{const c=calcLanding(r);
           h+='<tr><td class="l pk"><b>'+esc(r.pack_name)+"</b>"+packFlag(r)+'</td><td data-l="Landing" class="strong">'+fmt(c.J,2)+"</td>"+
-            on.map(x=>{const rate=slabRate(r,x),own=false;if(rate==null)return '<td data-l="'+esc(x.name)+'"><span class="sr-need">Set rate</span></td>';return '<td data-l="'+esc(x.name)+'"><span class="sr-rate'+(x.is_base?" base":"")+(own?" own":"")+'"'+(own?' title="Own rate of this pack"':"")+">"+fmt(rate,rate%1?2:0)+"</span>"+mg(c,rate)+"</td>"}).join("")+
+            on.map(x=>{const rate=slabRate(r,x),own=false;if(rate==null)return '<td data-l="'+esc(x.name)+'"><span class="sr-need">Set rate</span></td>';return '<td data-l="'+esc(x.name)+'"><span class="sr-rate'+(x.is_base?" base":"")+(own?" own":"")+'"'+(own?' title="Own rate of this pack"':"")+">"+fmt(rate,rate%1?2:0)+"</span>"+mg(c,rate,roiOn(r,x))+"</td>"}).join("")+
             (admin?'<td data-l="Min margin" class="mn">'+cellInput(i,"min_margin",r.min_margin)+"</td>":"")+
             '<td class="act sr-act">'+(me.edit&&r.id?'<button type="button" class="rt-upd" data-upd="'+i+'">Update rate</button>':"")+"</td></tr>"});
       });
@@ -704,7 +716,7 @@
       const list=()=>packs.filter(r=>r.active!==false&&packShown(r)&&slabRate(r,slabs.find(y=>y.code===st.code))!=null);
       function draw(){
         const x=slabs.find(y=>y.code===st.code),L=list();
-        w.querySelector("#gsPrev").innerHTML=L.length?L.map(r=>{const old=slabRate(r,x),nw=r2(old+st.amt),m=calcLanding(r).mg(nw);
+        w.querySelector("#gsPrev").innerHTML=L.length?L.map(r=>{const old=slabRate(r,x),nw=r2(old+st.amt),m=r2(calcLanding(r).mg(nw)+(roiOn(r,x)?roiSet.roi:0));
           return '<div><span>'+esc(r.pack_name)+'</span><span>'+fmt(old,2)+' → <b>'+fmt(nw,2)+'</b> <span class="mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+'</span></span></div>'}).join(""):'<div class="rt-fixnote">No shown pack has a '+esc(x.name)+' rate.</div>';
         w.querySelector("#gsApply").textContent="Apply "+x.name+" "+(st.amt>0?"+":"")+fmt(st.amt,2)+" to "+L.length+" pack"+(L.length===1?"":"s");
       }
@@ -750,12 +762,13 @@
       const r=packs[i];if(!r)return;
       if(isDirty()){await ERPShell.alert("Other changes on this page are not saved yet. Click Save first, then use Update rate.");return}
       const B={...baseSlab(),name:"List rate"},on=slabs.filter(x=>x.active&&(x.kind==="grade"||x.kind==="focus")),fb=n(r.free_bottle)>0,c0=calcLanding(r);
-      const st={mode:"rate",base:n(r.slab3_rate),oms:r.oms===""?r2(c0.G):n(r.oms),keep:true,own:{}};
+      const st={mode:"rate",base:n(r.slab3_rate),oms:r.oms===""?r2(c0.G):n(r.oms),keep:true,own:{},roi:new Set(gRoi.get(r.id)||[])};
+      const rOk=roiOk(r),RV=roiSet.roi;
       const today=LWBMepd.day();
       const body='<div class="ur-cur"><span>Now: <b>'+esc(B.name)+' ₹'+fmt(r.slab3_rate)+'</b></span><span>Landing <b>₹'+fmt(c0.J,2)+'</b></span><span>Margin <b class="ur-up">'+(c0.mg(n(r.slab3_rate))>0?"+":"")+fmt(c0.mg(n(r.slab3_rate)),2)+'</b></span><span>OMS <b>₹'+fmt(c0.G,2)+'</b></span></div>'+
         '<div class="ur-two"><div>'+
           '<div class="ur-modes"><button type="button" data-urm="rate" class="on">Change rate</button>'+(fb?'':'<button type="button" data-urm="oms">Update OMS</button>')+'</div>'+
-          '<div id="urTop"></div><table class="ur-t" data-cf-off><thead><tr><th>SLAB</th><th>RATE ₹/case</th><th>MARGIN</th></tr></thead><tbody id="urRows"></tbody></table>'+
+          '<div id="urTop"></div><table class="ur-t" data-cf-off><thead><tr><th>SLAB</th><th>RATE ₹/case</th><th>MARGIN</th><th>ROI</th></tr></thead><tbody id="urRows"></tbody></table>'+
           '<div class="ur-f"><label for="urVf">Valid from</label><input type="date" id="urVf" value="'+esc(today)+'"></div>'+
           '<div class="ur-f"><input id="urNote" class="wide" maxlength="200" placeholder="Note / who informed (optional)"></div>'+
           (fb?'<div class="rt-fixnote">This pack has free bottles: OMS is worked out from the rate (Landing tab), so only the rate can be changed here.</div>':'')+
@@ -785,15 +798,18 @@
           '<div class="ur-f"><label>Landing</label><span><span class="ur-old">'+fmt(c0.J,2)+'</span><b class="'+(dl<0?"ur-dn":dl>0?"ur-up":"")+'">'+fmt(c.J,2)+(dl?" "+(dl<0?"▼":"▲")+fmt(Math.abs(dl),2):"")+'</b></span></div>'+
           '<label class="ur-opt"><input type="radio" name="urKeep" value="1"'+(st.keep?" checked":"")+'><span><b>Move the rates by the same ₹ (margin stays)</b><small>Every slab rate '+(dl<=0?"−":"+")+fmt(Math.abs(dl),2)+', then up to the next ₹5</small></span></label>'+
           '<label class="ur-opt"><input type="radio" name="urKeep" value="0"'+(st.keep?"":" checked")+'><span><b>Keep the rates (margin changes)</b><small>'+esc(B.name)+' margin '+fmt(c0.mg(n(r.slab3_rate)),2)+' → '+fmt(c.mg(n(r.slab3_rate)),2)+'</small></span></label>';
-        w.querySelector("#urRows").innerHTML=on.map(x=>{const old=slabRate(r,x),nw=slabRate(t,x),m=nw==null?null:c.mg(nw);
+        w.querySelector("#urRows").innerHTML=on.map(x=>{const old=slabRate(r,x),nw=slabRate(t,x),ro=rOk&&st.roi.has(x.code),m=nw==null?null:r2(c.mg(nw)+(ro?RV:0));
+          const rb=!rOk?'<span class="ur-noroi" title="'+(RV>0?"No ROI category (ROI setting in Party Rate Offer)":"ROI ₹ is 0 in the ROI setting")+'">No ROI</span>'
+            :'<button type="button" class="ur-roi'+(ro?" on":"")+'" data-urr="'+x.code+'" aria-pressed="'+ro+'" title="This grade uses the company ROI ₹'+fmt(RV,2)+' / case: landing − ROI">'+(ro?"✓ ":"")+'ROI ₹'+fmt(RV,RV%1?2:0)+'</button>';
           const cell=x.is_base||st.mode==="oms"?(nw==null?'<span class="sr-need">Set rate</span>':'<b>'+fmt(nw,2)+'</b>'):'<span class="ur-pm"><button type="button" data-urs="'+x.code+'|-1" aria-label="'+esc(x.name)+' −1">−</button><input data-uro="'+x.code+'" inputmode="decimal" placeholder="Set rate" value="'+esc(nw??"")+'"'+(nw==null?' class="need"':"")+'><button type="button" data-urs="'+x.code+'|1" aria-label="'+esc(x.name)+' +1">+</button></span>';
-          return '<tr><td><b>'+esc(x.name)+'</b>'+slabI(x)+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</td><td>'+(old!=null&&old!==nw?'<span class="ur-old">'+fmt(old,2)+'</span>':'')+cell+'</td><td>'+(m==null?'<span class="ur-mg">—</span>':'<span class="ur-mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+'</span>')+'</td></tr>'}).join("");
+          return '<tr><td><b>'+esc(x.name)+'</b>'+slabI(x)+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</td><td>'+(old!=null&&old!==nw?'<span class="ur-old">'+fmt(old,2)+'</span>':'')+cell+'</td><td>'+(m==null?'<span class="ur-mg">—</span>':'<span class="ur-mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+'</span>')+'</td><td>'+rb+'</td></tr>'}).join("");
         const ap=w.querySelector("#urApply"),vf=w.querySelector("#urVf").value;
         ap.textContent=(st.mode==="oms"?"Apply OMS ₹"+fmt(st.oms,2):"Apply "+B.name+" ₹"+fmt(t.slab3_rate))+(vf?" from "+dm(vf):"");
         if(focus){const f=w.querySelector(focus);if(f){f.focus();try{const L=f.value.length;f.setSelectionRange(L,L)}catch(e){}}}
       }
       draw(st.mode==="rate"?"#urBase":"#urOms");
-      w.addEventListener("click",e=>{const pm=e.target.closest("[data-urs]");if(pm){const [k,d]=pm.dataset.urs.split("|"),x=slabs.find(y=>y.code===k),cur=x?slabRate(next(),x):null;
+      w.addEventListener("click",e=>{const rq=e.target.closest("[data-urr]");if(rq){const k=rq.dataset.urr;st.roi.has(k)?st.roi.delete(k):st.roi.add(k);draw();return}
+        const pm=e.target.closest("[data-urs]");if(pm){const [k,d]=pm.dataset.urs.split("|"),x=slabs.find(y=>y.code===k),cur=x?slabRate(next(),x):null;
           if(cur==null)return;st.own[k]=r2(cur+Number(d));draw();return}
         const b=e.target.closest("[data-urm]");if(b){st.mode=b.dataset.urm;st.own={};st.base=n(r.slab3_rate);draw(st.mode==="rate"?"#urBase":"#urOms")}});
       w.addEventListener("input",e=>{const t=e.target,v=t.value.trim();
@@ -806,7 +822,13 @@
         const t=next(),vf=w.querySelector("#urVf").value;
         if(st.mode==="rate"&&!(st.base>0)){await ERPShell.alert("Enter the list rate.");return}
         if(st.mode==="oms"&&!(st.oms>=0)){await ERPShell.alert("Enter the new OMS.");return}
-        if(JSON.stringify([t.slab3_rate,t.oms,t.own])===JSON.stringify([r.slab3_rate,r.oms,r.own||{}])){await ERPShell.alert("Nothing changed.");return}
+        const same=JSON.stringify([t.slab3_rate,t.oms,t.own])===JSON.stringify([r.slab3_rate,r.oms,r.own||{}]),
+          roiCh=[...st.roi].sort().join()!==[...(gRoi.get(r.id)||[])].sort().join();
+        if(same&&!roiCh){await ERPShell.alert("Nothing changed.");return}
+        if(roiCh){const {error}=await client.rpc("lwb_rate_slab_roi_set",{p_pack:r.id,p_codes:[...st.roi]});
+          if(error){await ERPShell.alert(/lwb_rate_slab_roi_set/.test(error.message||"")?"ROI setup is pending. Try again in a few minutes.":"ROI not saved: "+(error.message||"database error"));return}
+          gRoi.set(r.id,new Set(st.roi))}
+        if(same){w.remove();render();ERPShell.toast("ROI saved.","success");return}
         if(vf>today&&!await ERPShell.confirm("Valid from is a future date ("+dm(vf)+").\n\nThe new rate is used from now on; the date is saved on the Rate Ledger entry. Continue?"))return;
         const own=w.querySelector("#urNote").value.trim();
         const auto=st.mode==="oms"?r.pack_name+": OMS "+fmt(c0.G,2)+" → "+fmt(st.oms,2)+(st.keep?" (rates moved)":" (rates same)"):r.pack_name+": "+B.name+" "+fmt(r.slab3_rate)+" → "+fmt(t.slab3_rate);
