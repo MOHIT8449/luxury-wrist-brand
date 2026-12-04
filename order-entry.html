@@ -150,7 +150,7 @@ td input{
 }
 
 /* Party PO rates: slab / last bill rate, pallet, landing (Admin / Sales head only) */
-.rate-hint{display:block;margin-top:4px;font-size:11.5px;color:#6b7686;white-space:normal}
+.rate-hint{display:block;margin-top:4px;font-size:11.5px;color:#6b7686;white-space:normal}.rate-hint.grade:empty{display:none}
 .stock-hint{display:block;margin-top:2px;font-size:11px;color:#9aa3ad;white-space:normal}
 .stock-hint b{font-weight:600;color:#7d8792}
 .stock-hint.low b.tot{color:#c0392b}
@@ -3712,10 +3712,9 @@ function gradeLine(row, key, g, fs, gRate){
   if(!canLowerRate() && rateInput.value !== "" && rate < fx.rate && document.activeElement !== rateInput){
     rateInput.value = want; row.dataset.hand = ""; refreshRowAmounts(row);
   }
-  const ask = row.dataset.askRate ? " · Rate request ₹" + formatNumber(row.dataset.askRate) + " sent to Admin / Sales Head" : "";
-  const up = rateInput.value !== "" && number(rateInput.value) !== fx.rate ? " · now ₹" + formatNumber(rateInput.value) : "";
-  hint.innerHTML = "🔒 " + escHtml(fx.label) + " fixed ₹" + formatNumber(fx.rate) + escHtml(up + ask) +
-    (row.dataset.askRate && !canLowerRate() ? ' <button type="button" class="ask-btn" onclick="askLower(this)">Change</button>' : "");
+  // 4 Dec 2026 (Mohit): no "Grade X fixed ₹" line under the SKU; the grade sign on top is enough. Only a sent rate request shows.
+  hint.innerHTML = row.dataset.askRate ? "Rate request ₹" + formatNumber(row.dataset.askRate) + " sent" +
+    (!canLowerRate() ? ' <button type="button" class="ask-btn" onclick="askLower(this)">Change</button>' : "") : "";
   hint.className = "rate-hint grade" + (row.dataset.askRate ? " asked" : "");
   row.classList.toggle("ask-low", !!row.dataset.askRate);
   return true;
