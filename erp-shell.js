@@ -916,6 +916,18 @@
     teamChat(role);
     taskSiren(role);
     whatsNew(top,role);
+    rateRecheck(role);
+  }
+
+  // Rates to check (Mohit, 4 Dec 2026): landing changed / lower rate asked -> popup for Admin / Sales Head (rate-recheck.js).
+  async function rateRecheck(role){
+    try{
+      if(!["admin","manager"].includes(role))return;
+      const c=window.__lwbBellClient;if(!c)return;
+      await new Promise(r=>setTimeout(r,2500));
+      if(!window.LWBRateRecheck)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="rate-recheck.js?v=20261204";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      await window.LWBRateRecheck.init({db:c,role});
+    }catch(e){}
   }
 
   // ✨ What's new (Mohit, 2 Dec 2026): after every update a side panel lists the changes for this role
