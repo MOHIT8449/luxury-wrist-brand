@@ -675,7 +675,7 @@ dialog.setup-dlg{position:fixed;inset:0;margin:auto;height:fit-content}
 .setup-dlg .su-body .brand-pick>b{flex:1 1 100%;font-size:11px;text-transform:uppercase;color:#5b6573}
 .setup-dlg .su-body .brand-pick .lwb-brands{margin:0}
 .setup-dlg .su-body .brand-pick small{flex:1 1 100%;font-size:11px;color:#6b7785}
-.setup-dlg .su-body .tp-chips,.setup-dlg .su-body .prio-chips{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px}
+.setup-dlg .su-body .tp-chips,.setup-dlg .su-body .prio-chips{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px}.setup-dlg .su-body .tp-chips{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}.tp-chips button[hidden]{display:none!important}
 .setup-dlg .su-body .tp-chips button,.setup-dlg .su-body .prio-chips button{min-height:42px}
 .setup-dlg .su-body .prio-tools{display:flex;margin-top:10px}
 .setup-dlg .su-go{width:100%;min-height:44px;font-size:15px}
@@ -1258,6 +1258,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const tpSel = document.getElementById("transportation");
       if(tpSel && !tpSel.value){ tpSel.value = "DIRECT VEHICLE"; tpSel.dispatchEvent(new Event("change")); }
     }
+    toggleVehicleField(); syncSlabToTransport();
     refreshDraftCount();
     document.getElementById("orderDate").addEventListener("change", updateLandingCells);
     calculateTotals();
@@ -2433,6 +2434,7 @@ function setQuantityMode(mode, force=false, after=null) {
 
 /* TRANSPORTATION / VEHICLE */
 function toggleVehicleField(){
+  transportChoices();
   if(document.getElementById("transportation").value) document.getElementById("tpGroup").classList.remove("tp-missing");
   const select = document.getElementById("transportation");
   const mode = select.value;
@@ -2507,6 +2509,17 @@ async function saveOrderPriority(orderId){
   return error ? "\n\nPriority not saved: " + (error.message || "database error") : "";
 }
 
+/* Transport choices (Mohit, 4 Dec 2026): Salesman = Delivery only (already picked). Sales Head / Admin = Self pickup or Delivery.
+   Direct vehicle is not offered here; it shows only for a PO opened from the Direct Vehicle page or an old Direct vehicle PO. */
+let tpDirectOk = new URLSearchParams(location.search).get("tp") === "dv";
+function transportChoices(){
+  const sel = document.getElementById("transportation"), cur = sel.value, head = isHeadLogin();
+  if(cur === "DIRECT VEHICLE") tpDirectOk = true;
+  if(!head && !cur && !cashSale()) sel.value = "DELIVERY";
+  const show = tp => tp === "DELIVERY" || (tp === "SELF PICKUP" && (head || sel.value === tp)) || (tp === "DIRECT VEHICLE" && tpDirectOk);
+  sel.querySelectorAll("option").forEach(o => { if(o.value){ o.hidden = !show(o.value); o.disabled = o.hidden; } });
+  document.querySelectorAll("#tpChips button").forEach(b => { b.hidden = !show(b.dataset.tp); });
+}
 function pickTransport(button){
   const select = document.getElementById("transportation");
   select.value = select.value === button.dataset.tp ? "" : button.dataset.tp;
@@ -2832,7 +2845,7 @@ async function saveOrder(){
     const g = document.getElementById("tpGroup");
     g.classList.add("tp-missing");
     g.scrollIntoView({block:"center", behavior:"smooth"});
-    await alert("Select Transport first: Delivery, Self pickup or Direct vehicle.\n\nTransport is compulsory on every PO.");
+    await alert("Select Transport first: Delivery or Self pickup.\n\nTransport is compulsory on every PO.");
     if(isPhone()){ openOrderSetup(); return; } // phone: Transport sits in the setup popup
     const chip = document.querySelector("#tpChips button");
     (chip && chip.offsetParent ? chip : document.getElementById("transportation")).focus();
