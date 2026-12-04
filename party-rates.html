@@ -527,7 +527,7 @@
         if(e.target.classList.contains("dupph")){e.target.classList.remove("dupph");e.target.placeholder="e.g. 2.25L"}}
       const t=e.target;
       if(t.dataset.f==="mg"){const tr=t.closest("tr"),it=tr.querySelector('[data-f=item]').value.trim(),ld=effLd(it,!!it&&roiOk(it)&&tr.dataset.roi==="1"),r=tr.querySelector('[data-f=rate]');
-        if(ld!=null)r.value=t.value.trim()===""?"":String(Math.round(ld+Number(t.value)))}
+        if(ld!=null)r.value=t.value.trim()===""?"":String(Math.ceil((ld+Number(t.value))/5-1e-9)*5)}
       refresh();
     });
     el("lines").addEventListener("click",e=>{

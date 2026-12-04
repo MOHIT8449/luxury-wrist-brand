@@ -6,6 +6,17 @@
 
 
 
+## Grade meaning + cash sale / no-grade mapping (4 Dec 2026, Mohit)
+- Slab Rate → Update rate shows only party grades (+ focus); the base rule slab is shown as "List rate (base)". Old rule slabs are hidden there (data kept).
+- New "ⓘ Grade meaning" popup (rates.html `openGradeInfo`): a meaning per grade (`lwb_rate_slabs.note`) and two mappings in `lwb_rate_slabs.auto_for`: `cash` (CASH SALE party) and `nograde` (party with no grade). Saved by `lwb_rate_grade_info_save(p)` (Admin / Sales Head).
+- `lwb_rate_grade_pick` (DB) and `pickGrade` (order-entry.html) start a party with no grade from the mapped grade; with no `nograde` mapping the old rule slabs still pick.
+- First run maps CASE SALE → cash, and gives each active Admin one URGENT task (auto_key GRADE_MEANING_SETUP) to write the meanings.
+- SQL: lwb_grade_meaning_setup.sql. Test: tests/party-grade (8 tests).
+
+## Rates in ₹5 steps + special party rate ends on landing change (4 Dec 2026)
+- rates.html Update rate: rates moved by themselves (Update OMS "move rates", other slabs following a typed base) go up to the next ₹5 (`up5`). Typed rates stay. party-rates.html margin box: landing + margin up to next ₹5.
+- `lwb_party_offer_reset_setup.sql`: `lwb_party_rate_pack_changed` now sets diff = 0 (back to grade rate) on grade offer lines when a landing field changes (GR, MEPD %, OMS, QPS, free bottle, case); list-rate only change keeps the special rate. Fixed-rate lines get the recheck mark as before.
+
 ## Party Rate Offer = grade ± difference, many parties (4 Dec 2026)
 - `lwb_party_offer_grade_setup.sql`: offer lines get `grade_code` + `diff`; save computes rate = grade Slab Rate + diff; trigger `lwb_party_offer_follow_grade` on `lwb_rate_slab_rates` moves running / upcoming offer lines when a grade rate changes (PO Entry reads the line rate as before). `lwb_party_rate_offer_save_many(p)` = same lines for many parties. List returns grade / diff.
 - party-rates.html: One party / Many parties toggle, Grade select (auto = party grade), Fill all packs, − / + per line with grade rate and diff.
