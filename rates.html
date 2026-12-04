@@ -168,6 +168,10 @@
     .sr-shift{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sr-shift label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;min-width:0}
     .sr-shift .pmrow{display:flex;gap:4px}.sr-shift .pmrow input{min-width:0;flex:1;text-align:center;font-weight:800}
     .sr-shift .pmrow button{width:34px;min-height:0;border:1px solid var(--erp-line);border-radius:7px;background:#fff;color:#00434d;font-weight:800;font-size:16px;cursor:pointer;box-shadow:none}
+    .gm-list{display:flex;flex-direction:column;gap:5px}.gm-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:center;margin:0}
+    .gm-row.off{opacity:.55}.gm-g{font-size:13px;font-weight:800;color:#00434d}.gm-row input{min-width:0;width:100%;padding:6px 8px;border:1px solid var(--erp-line);border-radius:6px;font:inherit;font-size:13px}
+    .gm-map{margin-top:10px;display:flex;flex-direction:column;gap:6px}.gm-map label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px);gap:8px;align-items:center;margin:0;font-size:13px;font-weight:700}
+    .gm-map small{display:block;font-weight:400;color:#6b7785;font-size:11px}.gm-map select{min-width:0;width:100%;padding:6px;border:1px solid var(--erp-line);border-radius:6px;font:inherit;font-weight:700}
     .sr-prev{margin-top:8px;max-height:260px;overflow:auto;font-size:12.5px}.sr-prev div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--erp-line)}
     .sr-prev .mg.neg{color:#b42318}.sr-prev .mg.lo{color:#b7791f}.sr-prev .mg.ok{color:#0f7a3d}
     .ur-t td{padding:4px 6px;border-bottom:1px solid var(--erp-line);text-align:right}
@@ -275,6 +279,7 @@
     const n=v=>(v===""||v==null||isNaN(+v))?0:+v;
     const blank=v=>v===""||v==null;
     const r2=v=>Math.round(+(v*100).toFixed(6))/100;
+    const up5=v=>Math.ceil(r2(v)/5-1e-9)*5;
     const fmt=(v,d=0)=>(v===""||v==null)?"":Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
     const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     const dtTxt=v=>LWBDate.dt(v);
@@ -357,7 +362,7 @@
       history=h.data||[];
       try{const [sl,sr]=await Promise.all([client.from("lwb_rate_slabs").select("*").order("sort_no").order("code"),client.from("lwb_rate_slab_rates").select("pack_id,code,rate")]);
         if(!sl.error&&(sl.data||[]).length){slabsOn=true;slabs=sl.data.map(x=>({code:x.code,name:x.name,party:x.party||"",transport:x.transport||"",min_kg:numOrBlank(x.min_kg),below_kg:numOrBlank(x.below_kg),
-          min_pallets:numOrBlank(x.min_pallets),diff:+x.diff,is_base:!!x.is_base,in_image:x.in_image!==false,active:x.active!==false,note:x.note||"",kind:x.kind||"rule"}))}
+          min_pallets:numOrBlank(x.min_pallets),diff:+x.diff,is_base:!!x.is_base,in_image:x.in_image!==false,active:x.active!==false,note:x.note||"",kind:x.kind||"rule",auto_for:x.auto_for||""}))}
         if(!sr.error)(sr.data||[]).forEach(x=>{const pk=packs.find(q=>q.id===x.pack_id);if(pk)pk.own[x.code]=+x.rate});
       }catch(e){slabsOn=false}
       await loadPartySlabs();
@@ -640,7 +645,7 @@
       const mg=(c,rate)=>{const m=c.mg(rate);return '<small class="mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+"</small>"};
       const groups=new Map();
       packs.forEach((r,i)=>{if(r.active===false||!packShown(r))return;const k=sizeLabel(packSize(r));if(!groups.has(k))groups.set(k,{ml:packSize(r)??1e9,list:[]});groups.get(k).list.push([r,i])});
-      let h='<div class="sl-head"><div><b>Rate list</b><small>Pack size wise</small></div>'+(me.edit&&slabsOn?'<button type="button" class="sl-btn" id="slabAdd">+ Create slab</button><button type="button" class="sl-btn ghost" id="gradeShift" title="Move one grade rate up or down for all shown packs">± Grade rate</button>':"")+'<span class="grow"></span><input type="date" id="imgDate" value="'+esc(imgDate||LWBMepd.day())+'" aria-label="Rate list date">'+
+      let h='<div class="sl-head"><div><b>Rate list</b><small>Pack size wise</small></div>'+(me.edit&&slabsOn?'<button type="button" class="sl-btn" id="slabAdd">+ Create slab</button><button type="button" class="sl-btn ghost" id="gradeShift" title="Move one grade rate up or down for all shown packs">± Grade rate</button><button type="button" class="sl-btn ghost" id="gradeInfo" title="What each grade means; grade for cash sale">ⓘ Grade meaning</button>':"")+'<span class="grow"></span><input type="date" id="imgDate" value="'+esc(imgDate||LWBMepd.day())+'" aria-label="Rate list date">'+
         '<button type="button" class="sl-btn" id="imgCopy">📋 Copy image</button><button type="button" class="sl-btn ghost" id="imgSave">⬇ Download</button></div>';
       const admin=me.realRole==="admin";
       const ncol=2+on.length+(admin?1:0)+1;
@@ -716,10 +721,35 @@
         w.remove();render();await save();
       };
     }
+    /* Grade meaning (Mohit, 4 Dec 2026): what each grade means, and which grade a cash sale / a party with no grade gets
+       (lwb_grade_meaning_setup.sql). */
+    async function openGradeInfo(){
+      if(isDirty()){await ERPShell.alert("Other changes on this page are not saved yet. Click Save first.");return}
+      const gs=slabs.filter(x=>x.kind==="grade"||x.kind==="focus"),gr=gs.filter(x=>x.kind==="grade");
+      if(!gs.length){await ERPShell.alert("No party grade in the Slab List yet.");return}
+      const cur=k=>(gr.find(x=>x.auto_for===k)||{}).code||"";
+      const sel=(id,k,none)=>'<select id="'+id+'"><option value="">'+none+'</option>'+gr.filter(x=>x.active).map(x=>'<option value="'+esc(x.code)+'"'+(x.code===cur(k)?" selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select>';
+      const body='<div class="gm-list">'+gs.map(x=>'<label class="gm-row'+(x.active?"":" off")+'"><b class="gm-g">'+esc(x.kind==="focus"?"FOCUS":x.name)+'</b><input data-gm="'+esc(x.code)+'" maxlength="200" value="'+esc(x.note||"")+'" placeholder="e.g. Self pickup, 3 ton and more" autocomplete="off"></label>').join("")+'</div>'+
+        '<div class="gm-map"><div class="ur-sec">Which grade</div>'+
+        '<label><span>Cash sale order<small>Walk-in buyer on the CASH SALE party</small></span>'+sel("gmCash","cash","— no grade —")+'</label>'+
+        '<label><span>Party with no grade<small>Empty = old slab rules still used</small></span>'+sel("gmNone","nograde","— old slab rules —")+'</label></div>';
+      const w=fixPop("Grade meaning",body,'<button type="button" class="rt-add rt-fixsave" id="gmSave">Save</button>');
+      w.querySelector("#gmSave").onclick=async()=>{
+        const notes=[...w.querySelectorAll("[data-gm]")].map(i=>({code:i.dataset.gm,note:i.value.trim()}));
+        const p={notes,cash:w.querySelector("#gmCash").value||null,nograde:w.querySelector("#gmNone").value||null};
+        const b=w.querySelector("#gmSave");b.disabled=true;b.textContent="Saving…";
+        const {error}=await client.rpc("lwb_rate_grade_info_save",{p});
+        if(error){b.disabled=false;b.textContent="Save";await ERPShell.alert(/lwb_rate_grade_info_save/.test(error.message||"")?"Grade meaning setup is pending. Try again in a few minutes.":(error.message||"Could not save."));return}
+        notes.forEach(o=>{const x=slabs.find(y=>y.code===o.code);if(x)x.note=o.note});
+        slabs.forEach(x=>{x.auto_for=x.code===p.cash?"cash":x.code===p.nograde?"nograde":""});
+        saved=stateNow();w.remove();render();ERPShell.toast("Grade meaning saved.","success");
+      };
+    }
+
     async function openUpdate(i){
       const r=packs[i];if(!r)return;
       if(isDirty()){await ERPShell.alert("Other changes on this page are not saved yet. Click Save first, then use Update rate.");return}
-      const B=baseSlab(),on=slabs.filter(x=>x.active),fb=n(r.free_bottle)>0,c0=calcLanding(r);
+      const B={...baseSlab(),name:"List rate"},on=slabs.filter(x=>x.active&&(x.kind==="grade"||x.kind==="focus")),fb=n(r.free_bottle)>0,c0=calcLanding(r);
       const st={mode:"rate",base:n(r.slab3_rate),oms:r.oms===""?r2(c0.G):n(r.oms),keep:true,own:{}};
       const today=LWBMepd.day();
       const body='<div class="ur-cur"><span>Now: <b>'+esc(B.name)+' ₹'+fmt(r.slab3_rate)+'</b></span><span>Landing <b>₹'+fmt(c0.J,2)+'</b></span><span>Margin <b class="ur-up">'+(c0.mg(n(r.slab3_rate))>0?"+":"")+fmt(c0.mg(n(r.slab3_rate)),2)+'</b></span><span>OMS <b>₹'+fmt(c0.G,2)+'</b></span></div>'+
@@ -741,18 +771,19 @@
         let d;
         if(st.mode==="oms"){t.oms=st.oms;const dl=r2(calcLanding(t).J-c0.J);d=st.keep?dl:0}
         else d=r2(st.base-n(r.slab3_rate));
-        t.slab3_rate=r2(n(r.slab3_rate)+d);
-        for(const k of Object.keys(t.own))t.own[k]=r2(t.own[k]+d);
+        // Rates that move by themselves go up to the next ₹5 (Mohit, 4 Dec 2026: 677 → 680, 447 → 450). A typed rate stays as typed.
+        t.slab3_rate=st.mode==="rate"?r2(st.base):d?up5(n(r.slab3_rate)+d):n(r.slab3_rate);
+        for(const k of Object.keys(t.own))t.own[k]=d?up5(t.own[k]+d):t.own[k];
         if(st.mode==="rate")for(const [k,v] of Object.entries(st.own)){const x=slabs.find(y=>y.code===k);if(v==="")delete t.own[k];else t.own[k]=+v}
         return t}
       function draw(focus){
         const t=next(),c=calcLanding(t),dl=r2(c.J-c0.J);
         w.querySelectorAll("[data-urm]").forEach(b=>b.classList.toggle("on",b.dataset.urm===st.mode));
         const top=w.querySelector("#urTop");
-        if(st.mode==="rate")top.innerHTML='<div class="ur-f"><label for="urBase">'+esc(B.name)+' rate (Base) ₹/case</label><input id="urBase" inputmode="decimal" value="'+esc(st.base)+'"></div>';
+        if(st.mode==="rate")top.innerHTML='<div class="ur-f"><label for="urBase">List rate (base) ₹/case</label><input id="urBase" inputmode="decimal" value="'+esc(st.base)+'"></div>';
         else top.innerHTML='<div class="ur-f"><label>OMS now</label><span>₹'+fmt(c0.G,2)+'</span></div><div class="ur-f"><label for="urOms">New OMS (company) ₹</label><input id="urOms" inputmode="decimal" value="'+esc(st.oms)+'"></div>'+
           '<div class="ur-f"><label>Landing</label><span><span class="ur-old">'+fmt(c0.J,2)+'</span><b class="'+(dl<0?"ur-dn":dl>0?"ur-up":"")+'">'+fmt(c.J,2)+(dl?" "+(dl<0?"▼":"▲")+fmt(Math.abs(dl),2):"")+'</b></span></div>'+
-          '<label class="ur-opt"><input type="radio" name="urKeep" value="1"'+(st.keep?" checked":"")+'><span><b>Move the rates by the same ₹ (margin stays)</b><small>Every slab rate '+(dl<=0?"−":"+")+fmt(Math.abs(dl),2)+'</small></span></label>'+
+          '<label class="ur-opt"><input type="radio" name="urKeep" value="1"'+(st.keep?" checked":"")+'><span><b>Move the rates by the same ₹ (margin stays)</b><small>Every slab rate '+(dl<=0?"−":"+")+fmt(Math.abs(dl),2)+', then up to the next ₹5</small></span></label>'+
           '<label class="ur-opt"><input type="radio" name="urKeep" value="0"'+(st.keep?"":" checked")+'><span><b>Keep the rates (margin changes)</b><small>'+esc(B.name)+' margin '+fmt(c0.mg(n(r.slab3_rate)),2)+' → '+fmt(c.mg(n(r.slab3_rate)),2)+'</small></span></label>';
         w.querySelector("#urRows").innerHTML=on.map(x=>{const old=slabRate(r,x),nw=slabRate(t,x),m=nw==null?null:c.mg(nw);
           const cell=x.is_base||st.mode==="oms"?(nw==null?'<span class="sr-need">Set rate</span>':'<b>'+fmt(nw,2)+'</b>'):'<span class="ur-pm"><button type="button" data-urs="'+x.code+'|-1" aria-label="'+esc(x.name)+' −1">−</button><input data-uro="'+x.code+'" inputmode="decimal" placeholder="Set rate" value="'+esc(nw??"")+'"'+(nw==null?' class="need"':"")+'><button type="button" data-urs="'+x.code+'|1" aria-label="'+esc(x.name)+' +1">+</button></span>';
@@ -773,7 +804,7 @@
       w.addEventListener("change",e=>{if(e.target.name==="urKeep"){st.keep=e.target.value==="1";draw()}});
       w.querySelector("#urApply").onclick=async()=>{
         const t=next(),vf=w.querySelector("#urVf").value;
-        if(st.mode==="rate"&&!(st.base>0)){await ERPShell.alert("Enter the "+B.name+" rate.");return}
+        if(st.mode==="rate"&&!(st.base>0)){await ERPShell.alert("Enter the list rate.");return}
         if(st.mode==="oms"&&!(st.oms>=0)){await ERPShell.alert("Enter the new OMS.");return}
         if(JSON.stringify([t.slab3_rate,t.oms,t.own])===JSON.stringify([r.slab3_rate,r.oms,r.own||{}])){await ERPShell.alert("Nothing changed.");return}
         if(vf>today&&!await ERPShell.confirm("Valid from is a future date ("+dm(vf)+").\n\nThe new rate is used from now on; the date is saved on the Rate Ledger entry. Continue?"))return;
@@ -1037,6 +1068,7 @@
         slabs.splice(+sd.dataset.sdel,1);render()})();return}
       if(e.target.id==="slabAdd"){openSlabEdit(null);return}
       if(e.target.id==="gradeShift"){openGradeShift();return}
+      if(e.target.id==="gradeInfo"){openGradeInfo();return}
       const se=e.target.closest("[data-sedit]");if(se){openSlabEdit(+se.dataset.sedit);return}
       if(e.target.id==="saveBelow"){el("save").click();return}
       if(e.target.id==="imgCopy"||e.target.id==="imgSave"){const copy=e.target.id==="imgCopy";

@@ -3561,8 +3561,10 @@ const slabTitle = s => s.name.charAt(0) + s.name.slice(1).toLowerCase();
 const gradeMeets = (x, tp, kg, pal) => (!x.transport || tp === x.transport) && (x.min_kg == null || kg >= Number(x.min_kg)) &&
   (x.below_kg == null || kg < Number(x.below_kg)) && (x.min_pallets == null || pal >= Number(x.min_pallets));
 function pickGrade(){
-  if(!selectedParty || !partySlabCode) return null;
-  const start = rateSlabs.find(x => x.code === partySlabCode && x.kind === "grade");
+  if(!selectedParty) return null;
+  // no grade: a cash sale / a party with no grade starts from the grade mapped on Slab Rate → Grade meaning (lwb_grade_meaning_setup.sql)
+  const start = partySlabCode ? rateSlabs.find(x => x.code === partySlabCode && x.kind === "grade")
+    : rateSlabs.find(x => x.kind === "grade" && x.active && x.auto_for === (cashSale() ? "cash" : "nograde"));
   if(!start) return null;
   const ladder = rateSlabs.filter(x => x.kind === "grade" && x.active && (Number(x.sort_no) > Number(start.sort_no) || (Number(x.sort_no) === Number(start.sort_no) && x.code >= start.code)));
   if(!ladder.length) return null;
@@ -3580,7 +3582,7 @@ function pickGrade(){
     if(up.min_kg != null && kg < Number(up.min_kg)) need.push(formatNumber(Math.ceil(Number(up.min_kg) - kg)) + " kg more");
     if(need.length) more = need.join(" + ") + " → " + up.name + " rate";
   }
-  return {slab, start, more, why: "Grade " + start.name + (slab !== start ? " → " + slab.name + " rate (" + formatNumber(kg) + " kg)" : "")};
+  return {slab, start, more, why: (partySlabCode ? "Grade " : cashSale() ? "Cash sale · grade " : "No grade · ") + start.name + (slab !== start ? " → " + slab.name + " rate (" + formatNumber(kg) + " kg)" : "")};
 }
 const focusSlab = () => selectedParty && partyFocus ? rateSlabs.find(x => x.kind === "focus" && x.active) || null : null;
 function pickSlab(fill){
