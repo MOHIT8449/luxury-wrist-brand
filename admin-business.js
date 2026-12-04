@@ -10,6 +10,9 @@
                   and GST / Tax paid (tax collected from parties, passed on). NOT_EXPENSE below.
    Every number opens a popup list of what makes it (tap / Enter; erp-list.js), Mohit 4 Nov 2026.
      Stock      = lwb_po_stock godown cases × landing.  Cash + Bank = closing cash + bank balances.
+     ROI (Mohit, 4 Dec 2026): landing here is BEFORE ROI, so Gross Profit has no ROI in it. Company ROI is its own line:
+                  Coca-Cola purchase cases × the ROI ₹ Admin set for that month (lwb_company_roi_month_setup.sql; no month
+                  row = company gave none). Net Profit = Gross Profit + Company ROI − Expenses.
    Range switch Today / Yesterday / 7 Days / 30 Days / This Month / Custom is kept per browser (localStorage lwbBizRange;
    Custom From–To in lwbBizFrom / lwbBizTo). Custom: picking From shows that one day (To = From), then pick To for a range
    (Mohit, 16 Nov 2026). */
@@ -81,25 +84,26 @@
 
   async function load(R){
     const C=CTX.C,len=span(R.from,R.to),prevFrom=shift(R.from,-len),start=[prevFrom,R.chartFrom].sort()[0],end=shift(R.to,1);
-    const [orders,land,rajni,inward,skus,acc,stock]=await Promise.all([
+    const [orders,land,rajni,inward,skus,acc,stock,roi]=await Promise.all([
       pages(()=>C.from("orders").select("id,order_no,order_date,created_at,customer_name,sales_person,status,total_amount").gte("order_date",start+"T00:00:00+05:30").lt("order_date",end+"T00:00:00+05:30").order("order_date")),
       CTX.landingData?CTX.landingData().catch(()=>null):null,
       safe(C.rpc("lwb_price_limits_get")),
       safe(C.from("lwb_goods_inward").select("id,received_date,invoice_no,supplier_name").gte("received_date",R.chartFrom).lte("received_date",R.to).limit(3000)),
       safe(C.from("sku_master").select("id,sku_name,company_id,pcs_per_case")),
       safe(C.rpc("lwb_acc_dashboard",{p_from:R.from,p_to:R.to})),
-      safe(C.rpc("lwb_po_stock"))]);
+      safe(C.rpc("lwb_po_stock")),
+      safe(C.rpc("lwb_company_roi_get",{p_from:R.from,p_to:R.to}))]);
     const O=orders.map(o=>({...o,day:istDay(o.order_date||o.created_at)})).filter(o=>!OFF.includes(st(o)));
     const cur=O.filter(o=>o.day>=R.chartFrom);
     const items=cur.length?await chunks(cur.map(o=>o.id),150,ids=>C.from("order_items").select("order_id,sku_name,ordered_qty,approved_qty,loaded_qty,rate").in("order_id",ids)):[];
     const inItems=inward&&inward.length?await chunks(inward.map(b=>b.id),100,ids=>C.from("lwb_goods_inward_items").select("*").in("inward_id",ids)).catch(()=>null):[];
-    return {O,items,land,rajni,inward:inward||null,inItems,skus:skus||[],acc,stock};
+    return {O,items,land,rajni,inward:inward||null,inItems,skus:skus||[],acc,stock,roi};
   }
 
   function build(D,R){
     const brandOf=CTX.brandOf,inBrand=CTX.inBrand,uOf=CTX.uOf;
     const rl=new Map();for(const x of (D.rajni&&D.rajni.rows)||[])if(x.landing!=null&&num(x.landing)>0)rl.set(key(x.sku_key),num(x.landing));
-    const landing=(sku,day)=>{let v=null;if(D.land&&CTX.landingOf){try{v=CTX.landingOf(D.land,sku,day)}catch(e){v=null}}
+    const landing=(sku,day)=>{let v=null;if(D.land&&CTX.landingOf){try{v=CTX.landingOf(D.land,sku,day,true)}catch(e){v=null}}
       if(v==null||!Number.isFinite(v))v=rl.has(key(sku))?rl.get(key(sku)):null;return v};
     const dayOf=new Map(D.O.map(o=>[o.id,o.day])),stOf=new Map(D.O.map(o=>[o.id,st(o)]));
     const days=[];for(let d=R.chartFrom;d<=R.to;d=shift(d,1))days.push(d);
@@ -160,7 +164,9 @@
     const cash=acc&&acc.closing_set?num(acc.closing):null;
     const nd=span(R.from,R.to);
     const skus=[...sku.values()].sort((a,b)=>b.sales-a.sales).map(s=>{const c=SV.cases.get(key(s.name));const perDay=s.qty/nd;return {...s,stock:c,days:c==null?null:perDay>0?(c/perDay<1?0.5:Math.floor(c/perDay)):null}});
-    return {S,byDay,days,brand,skus,prev,curTot,P,E,ec,cats,SV,cash,bank,acc,L,CL};
+    // Company ROI: Coca-Cola only, so 0 when another brand alone is picked.
+    const RO=D.roi&&(CTX.allBrands||!D.roi.coke_id||CTX.brandKey===D.roi.coke_id)?{ok:true,amount:num(D.roi.amount),unset:num(D.roi.unset),months:D.roi.months||[]}:{ok:!!D.roi,amount:0,unset:0,months:[]};
+    return {S,byDay,days,brand,skus,prev,curTot,P,E,ec,cats,SV,cash,bank,acc,L,CL,RO};
   }
 
   /* ---------- tap / Enter on any number → popup list of what makes that number (Mohit, 4 Nov 2026) ----------
@@ -284,8 +290,19 @@
     return '<svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">'+g+'<text x="60" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#10262b">'+esc(center[0])+'</text><text x="60" y="74" text-anchor="middle" font-size="9.5" fill="#55686c">'+esc(center[1])+"</text></svg>";
   }
 
+  // Admin sets the ROI ₹ / case the company gave for a month (blank = none that month).
+  async function setRoi(r){
+    const v=await ERPShell.prompt("Company ROI ₹ per case for "+r.mon+"\nLeave blank if the company gave no ROI that month.",r.roi==null?"":String(r.roi),{title:"Company ROI · "+r.mon,placeholder:"e.g. 5",ok:"Save"});
+    if(v==null)return;
+    const t=String(v).trim(),p=t===""?null:Number(t);
+    if(p!=null&&!(p>=0&&p<=1000)){await ERPShell.alert("Enter ROI ₹ per case, e.g. 5.");return}
+    const {error}=await CTX.C.rpc("lwb_company_roi_set",{p_month:r.mon+"-01",p_roi:p});
+    if(error){await ERPShell.alert("Not saved: "+(error.message||"database error"));return}
+    if(window.ERPList)ERPList.close();
+    cache=null;ERPShell.toast("Company ROI "+r.mon+(p==null?" removed.":" ₹"+p+" / case saved."),"success");run();
+  }
   function paint(M,R){
-    const {S,P,E,SV}=M,gpPct=pctTxt(S.gp,S.known),net=S.gp-E.total,ch=M.prev?Math.round((M.curTot-M.prev)/M.prev*100):null;
+    const {S,P,E,SV,RO}=M,gpPct=pctTxt(S.gp,S.known),net=S.gp+RO.amount-E.total,ch=M.prev?Math.round((M.curTot-M.prev)/M.prev*100):null;
     const rangeTxt=R.from===R.to?dmy(R.from):dm(R.from)+" – "+dm(R.to);
     const out=CTX.out,short=CTX.short,pend=CTX.pending;
     DET=new Map();
@@ -296,11 +313,15 @@
     const gpD=gp?()=>poList("Gross profit","(PO rate − landing) × qty, PO-wise"+rt+(S.missing?" · "+fmt(S.missing)+" lines without landing left out":""),M.L,"sales-tracking.html","g"):null;
     const costD=gp?()=>Object.assign(lineList("Cost of goods (landing)","Landing × qty of every sold SKU line"+rt,known,"rates.html"),{pageText:"Open Rate List →"}):null;
     const expD=(c,list)=>E.ok?()=>expList(c?c:"Expenses",(c?"Head "+c:"Accounts money-out entries, without Supplier payment / Contra / Asset purchase / GST")+rt,list||E.lines):null;
-    const netD=E.ok&&gp?()=>({title:"Net profit",sub:"Gross profit of each PO minus each expense"+rt,page:okPage("accounts-dashboard.html"),pageText:"Open Accounts →",
-      rows:poRows(M.L).filter(r=>r.known).map(r=>({type:"Gross profit",day:r.day,ref:r.po,detail:r.party,v:r.g,r})).concat(E.lines.map(l=>({type:"Expense",day:l.day,ref:l.cat,detail:[l.party,l.remark].filter(Boolean).join(" · "),v:-l.v})))
+    const netD=E.ok&&gp?()=>({title:"Net profit",sub:"Gross profit of each PO + company ROI − each expense"+rt,page:okPage("accounts-dashboard.html"),pageText:"Open Accounts →",
+      rows:poRows(M.L).filter(r=>r.known).map(r=>({type:"Gross profit",day:r.day,ref:r.po,detail:r.party,v:r.g,r})).concat(RO.months.filter(m=>num(m.amount)).map(m=>({type:"Company ROI",day:String(m.month).slice(0,10),ref:"ROI ₹"+num(m.roi)+" / case",detail:fmt(m.cases)+" cases bought",v:num(m.amount)}))).concat(E.lines.map(l=>({type:"Expense",day:l.day,ref:l.cat,detail:[l.party,l.remark].filter(Boolean).join(" · "),v:-l.v})))
         .sort((a,b)=>a.type.localeCompare(b.type)||b.v-a.v),
       cols:[{t:"Type",v:"type"},{t:"Date",v:"day",date:true},{t:"PO / Head",v:"ref"},{t:"Detail",v:"detail"},{t:"Amount ₹",v:"v",money:true,sum:true}],
       onRow:x=>{if(x.r)ERPList.open(poLines(x.r))}}):null;
+    const roiD=RO.ok?()=>({title:"Company ROI",sub:"Coca-Cola purchase cases × ROI ₹ the company gave that month"+rt+" · tap a month to set its ROI",
+      rows:RO.months.map(m=>({mon:String(m.month).slice(0,7),roi:m.roi,cases:num(m.cases),v:num(m.amount)})),page:okPage("party-rates.html"),pageText:"ROI report →",
+      cols:[{t:"Month",v:"mon"},{t:"ROI ₹ / case",v:"roi",html:r=>r.roi==null?notSet:esc("₹"+num(r.roi).toLocaleString("en-IN",{maximumFractionDigits:2}))},{t:"Cases bought",v:"cases",num:true,sum:true,dec:0},{t:"ROI ₹",v:"v",money:true,sum:true}],
+      onRow:r=>setRoi(r)}):null;
     const outD=out?()=>{
       if(out.parties)return {title:"Outstanding",sub:"Party-wise due after advance",rows:out.parties,page:okPage("party-billing.html"),pageText:"Open Accounts →",
         cols:[{t:"Party",v:"party"},{t:"Due ₹",v:"due",money:true,sum:true},{t:"Oldest bill (days)",v:"oldest",num:true,dec:0}]};
@@ -323,14 +344,15 @@
       kpiX("#b26b00","Outstanding",out?lakh(out.total):"—",out?'<em class="dn">'+lakh(out.over)+"</em> "+(out.brand?"past credit days":"over 30 days"):"Billing & Outstanding",outD,out&&out.total>0?stack([[out.over,"#c62828","Overdue "+lakh(out.over)],[Math.max(0,out.total-out.over),"#e9b949","In credit days "+lakh(Math.max(0,out.total-out.over))]]):""),
       kpiX("#1d5fbf","Stock Value",SV.ok?lakh(SV.total):"—",short?'<em class="dn">'+fmt(short)+" SKU"+(short==1?"":"s")+" short</em>":"Godown stock × landing",stockD,SV.ok&&SV.total>0?stack(bShare("stock")):"")];
     const k2=[
-      gp&&kpi(COL.gp,"Gross Profit",lakh(S.gp),gpPct+" margin"+(S.missing?" · "+fmt(S.missing)+" lines no landing":""),gpD),
-      gp&&kpi(net>=0?COL.gp:"#c62828","Net Profit",E.ok?lakh(net):"—",E.ok?'<em class="'+(net>=0?"up":"dn")+'">'+pctTxt(net,S.known)+"</em> of sales":"Needs Accounts",netD),
+      gp&&kpi(COL.gp,"Gross Profit",lakh(S.gp),gpPct+" margin · no ROI"+(S.missing?" · "+fmt(S.missing)+" lines no landing":""),gpD),
+      gp&&kpi(net>=0?COL.gp:"#c62828","Net Profit",E.ok?lakh(net):"—",E.ok?'<em class="'+(net>=0?"up":"dn")+'">'+pctTxt(net,S.known)+"</em> of sales"+(RO.amount?" · ROI +"+lakh(RO.amount):RO.unset?" · ROI not set":""):"Needs Accounts",netD),
       kpi("#7a3fb0","Pending Delivery",pend?fmt(pend.count)+" PO"+(pend.count==1?"":"s"):"—",pend?'<em class="dn">'+lakh(pend.amount)+"</em>"+(pend.oldest?" · since "+dm(pend.oldest):" to deliver"):"PO / Sales",pend&&pend.list),
       kpi(COL.sales,"Cash + Bank",M.acc?lakh(num(M.cash)+M.bank):"—",M.acc?"Cash "+(M.cash==null?"not set":lakh(M.cash))+" · Bank "+lakh(M.bank):"Accounts",cashD)].filter(Boolean);
     // P&L (every row opens its list)
     const restCats=new Set(M.cats.slice(5).map(x=>x[0]));
     const pl=[["Sales"+(S.missing?" (with landing)":""),rs(S.known),"",gp?()=>poList("Sales (with landing)","PO-wise"+rt,known,"sales-tracking.html"):salesD],
-      ["− Cost of goods (landing)",rs(S.known-S.gp),"",costD],["Gross profit",rs(S.gp),"h",gpD]]
+      ["− Cost of goods (landing, before ROI)",rs(S.known-S.gp),"",costD],["Gross profit",rs(S.gp),"h",gpD]]
+      .concat(RO.ok?[["+ Company ROI (support)"+(RO.unset?" · "+fmt(RO.unset)+" month not set":""),rs(RO.amount),RO.unset?"warn":"",roiD]]:[])
       .concat(E.ok?M.ec.map(x=>["− "+x[0],rs(x[1]),"",expD(x[0]==="Other"&&restCats.size?"Other heads":x[0],E.lines.filter(l=>x[0]==="Other"&&restCats.size?restCats.has(l.cat):l.cat===x[0]))]):[["− Expenses","Not available"]])
       .concat([["Net profit",E.ok?rs(net):"—",net>=0?"big":"big neg",netD]]);
     const plH='<table class="bz-pl">'+pl.map(r=>'<tr class="'+(r[2]||"")+'"'+da(r[3])+'><td>'+esc(r[0])+'</td><td class="n">'+r[1]+"</td></tr>").join("")+"</table>"+
@@ -356,7 +378,7 @@
     const seg='<div class="bz-seg" role="group" aria-label="Period">'+RANGES.map(r=>'<button type="button" data-bz="'+r[0]+'" title="'+r[1]+'"'+(r[0]===R.key?' class="on" aria-pressed="true"':' aria-pressed="false"')+'><span class="bz-fl">'+r[1]+'</span><span class="bz-sh">'+r[2]+"</span></button>").join("")+"</div>";
     const tday=today();
     const cus=R.key==="custom"?'<span class="bz-cus"><label>From <input type="date" id="bzFrom" value="'+R.from+'" max="'+tday+'" min="2020-01-01"></label><label>To <input type="date" id="bzTo" value="'+R.to+'" min="'+R.from+'" max="'+tday+'"></label></span>':"";
-    EL.innerHTML='<div class="bz-hd"><h2>Business Overview</h2>'+(window.LWBPeriod?"":seg+cus)+(window.LWBPeriod||!cus?'<span class="bz-rg">'+esc(rangeTxt)+"</span>":"")+'<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Sales = SKU qty × PO rate by order date (cancelled not counted). Gross profit = (rate − landing) × qty; landing from Rate &amp; Scheme (Coca-Cola) or Rajnigandha Rate List. Purchase = Goods Inward invoice total by received date. Expenses = Accounts money-out entries, without Supplier payment, Contra (bank transfer), Asset purchase and GST / Tax paid. Stock value = godown stock × landing.">i</button></div>'+
+    EL.innerHTML='<div class="bz-hd"><h2>Business Overview</h2>'+(window.LWBPeriod?"":seg+cus)+(window.LWBPeriod||!cus?'<span class="bz-rg">'+esc(rangeTxt)+"</span>":"")+'<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Sales = SKU qty × PO rate by order date (cancelled not counted). Gross profit = (rate − landing before ROI) × qty; landing from Rate &amp; Scheme (Coca-Cola) or Rajnigandha Rate List. Company ROI = Coca-Cola purchase cases × the ROI ₹ the company gave that month (tap the row to set a month). Net profit = Gross profit + Company ROI − Expenses. Purchase = Goods Inward invoice total by received date. Expenses = Accounts money-out entries, without Supplier payment, Contra (bank transfer), Asset purchase and GST / Tax paid. Stock value = godown stock × landing.">i</button></div>'+
       '<div class="bz-kpis bz-k5">'+k.join("")+"</div>"+
       '<div class="bz-kpis bz-k4">'+k2.join("")+"</div>"+
       '<div class="bz-g bz-r2"><section class="bz-c"><h3>Day-wise Sales<span class="bz-leg"><span><i style="background:'+COL.sales+'"></i>Sales</span>'+(gp?'<span><i style="background:'+COL.gp+'"></i>Gross profit (in sales)</span>':"")+'<span><i style="background:'+COL.purch+'"></i>Purchase</span>'+'</span></h3><div class="bz-chart" id="bzChart"></div></section>'+
