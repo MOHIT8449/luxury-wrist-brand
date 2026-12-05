@@ -13,6 +13,12 @@
 - `lwb_rajni_transport_flow_setup.sql`: `lwb_quick_slip_dispatch` needs a driver from Employee Master (Driver, 10-digit mobile; `driver_id` or `driver_mobile`) + vehicle and saves the `dispatch_assignments` row, so the driver's app lists the PO and only he marks Delivered. `lwb_quick_slip_out` / `_out_undo`: Out for delivery by `lwb_companies.slip_out_users` (set to the Godown Manager login named Harsh; page quick-slip.html ticked for him) or Admin. `lwb_quick_slip_list` adds out / delivery status and `can_out`. Test `tests/rajni-transport`.
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
+## Profit: Gross without ROI, Company ROI month wise (4 Dec 2026, Mohit)
+- role-dashboard.js `landingOf(R,sku,day,noRoi)`: Business Overview and Today's Profit use landing BEFORE ROI (noRoi = true). Stock value in Business Overview too.
+- lwb_company_roi_month_setup.sql: `lwb_company_roi_months(month, roi_per_case)`; `lwb_company_roi_set(month, roi)` (Admin, NULL = none); `lwb_company_roi_get(from, to)` = Coca-Cola Goods Inward cases (no-ROI categories left out) × that month's ROI.
+- ROI ON / OFF chip in the Business Overview head (localStorage lwbBizRoi, default OFF, Mohit 5 Dec): OFF = Gross / Net without ROI; ON = Gross + ROI, Net = Gross + ROI − Expenses, P&L shows the ROI row.
+- admin-business.js P&L: "+ Company ROI (support)" row (tap → months; tap a month → set ROI). Net = Gross + Company ROI − Expenses. Month with purchase but no ROI row shows "month not set" (amber).
+
 ## Sales Head task: party brand + Coca-Cola grade (4 Dec 2026, Mohit)
 - lwb_party_brand_grade_task_setup.sql: one URGENT task per active Sales Head (auto_key PARTY_BRAND_GRADE).
 - tasks.html `pbBox`: party list inside the task (search, pending first, 60 shown). Each party: Coca-Cola / Rajnigandha / Both chips + Coca-Cola grade (a must for Coca-Cola / Both) + Save → `lwb_party_brand_grade_save(customer, brand, grade)` (sets `brand_ids` for those two companies, grade via `lwb_party_slab_set`). Task goes DONE when every party is done.

@@ -227,3 +227,15 @@ test('Sales Head task: party brand + Coca-Cola grade', async()=>{
   p=(await run('head','select lwb_party_brand_grade_list() x')).rows[0].x.parties.find(z=>z.id===ram);
   assert.deepEqual([p.coke,p.raj],[false,true]);
 });
+
+test('company ROI month wise: Admin only, purchase cases × that month ROI', async()=>{
+  const f=await read('lwb_company_roi_month_setup.sql');await db.exec(f);await db.exec(f);
+  await assert.rejects(run('head','select lwb_company_roi_get($1,$2)',['2026-11-01','2026-12-31']),/Only Admin/);
+  await assert.rejects(run('head','select lwb_company_roi_set($1,$2)',['2026-12-01',5]),/Only Admin/);
+  await run('admin','select lwb_company_roi_set($1,$2)',['2026-12-15',5]);
+  assert.equal((await db.query(`select month::text m, roi_per_case::float r from lwb_company_roi_months`)).rows.map(x=>x.m+'='+x.r).join(),'2026-12-01=5');
+  const g=(await run('admin','select lwb_company_roi_get($1,$2) x',['2026-11-01','2026-12-31'])).rows[0].x;
+  assert.deepEqual(g.months.map(m=>[m.month,m.roi]),[['2026-11-01',null],['2026-12-01',5]]);
+  await run('admin','select lwb_company_roi_set($1,$2)',['2026-12-01',null]);
+  assert.equal((await db.query('select count(*)::int n from lwb_company_roi_months')).rows[0].n,0);
+});

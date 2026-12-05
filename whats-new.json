@@ -1,9 +1,12 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
-    {"id": 27, "date": "2026-12-04", "roles": ["admin", "manager", "accounts", "warehouse", "sales", "driver"], "page": "quick-slip.html",
+    {"id": 28, "date": "2026-12-05", "roles": ["admin", "manager", "accounts", "warehouse", "sales", "driver"], "page": "quick-slip.html",
      "en": {"t": "Self Pickup delivered at loading; Rajnigandha: transport before slip", "d": "Self Pickup, Cash Sale and Direct Vehicle POs become Delivered as soon as they are loaded (no Out for delivery). Direct Vehicle page is removed. Rajnigandha: pick the driver and vehicle before the slip; Harsh marks Out for delivery, the driver marks Delivered."},
      "hi": {"t": "सेल्फ पिकअप लोड होते ही डिलीवर्ड; रजनीगंधा: स्लिप से पहले ट्रांसपोर्ट", "d": "सेल्फ पिकअप, कैश सेल और डायरेक्ट व्हीकल PO लोड होते ही डिलीवर्ड हो जाएँगे। डायरेक्ट व्हीकल पेज हटा दिया। रजनीगंधा: स्लिप से पहले ड्राइवर और गाड़ी चुनना ज़रूरी; Out for delivery हर्ष करेंगे, Delivered ड्राइवर करेगा।"}},
+    {"id": 27, "date": "2026-12-04", "roles": ["admin"], "page": "dashboard.html",
+     "en": {"t": "Profit with an ROI ON / OFF switch", "d": "Dashboard Business Overview: ROI OFF shows Gross and Net profit without ROI. ROI ON adds the company ROI of the months it was given (+ Company ROI line; tap it to set a month's ROI ₹ / case)."},
+     "hi": {"t": "प्रॉफिट में ROI ON / OFF बटन", "d": "डैशबोर्ड: ROI OFF में Gross और Net प्रॉफिट बिना ROI के। ROI ON में जिन महीनों कंपनी ने ROI दिया वो जुड़ जाता है (+ Company ROI लाइन; दबाकर महीने का ROI ₹/केस भरें)।"}},
     {"id": 26, "date": "2026-12-04", "roles": ["admin", "manager"], "page": "tasks.html",
      "en": {"t": "Sales Head task: brand + Coca-Cola grade of every party", "d": "Open the urgent task in Tasks: for each party tap Coca-Cola, Rajnigandha or Both. Coca-Cola or Both needs the Coca-Cola grade. Save on each party; the task closes when all are done."},
      "hi": {"t": "सेल्स हेड टास्क: हर पार्टी का ब्रांड + कोका-कोला ग्रेड", "d": "Tasks में अर्जेंट टास्क खोलें: हर पार्टी पर Coca-Cola, Rajnigandha या Both चुनें। Coca-Cola या Both में Coca-Cola ग्रेड ज़रूरी है। हर पार्टी पर Save दबाएँ; सब हो जाने पर टास्क अपने-आप पूरा।"}},
