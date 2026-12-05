@@ -287,11 +287,12 @@
     LAND={at:Date.now(),S:{mepd_pct:num(s.mepd_pct),roi_main:num(s.roi_main)},bySku,cat,schemes:m||[]};
     return LAND;
   }
-  function landingOf(R,sku,day){
+  // noRoi (Business Overview, Mohit 4 Dec 2026): landing before ROI; company ROI is shown as its own line.
+  function landingOf(R,sku,day,noRoi){
     const u=nowK(sku),r=R.bySku.get(u);if(!r)return null;
     const c=R.cat.get(u);let sc=null;
     if(c)for(const x of R.schemes)if(x.valid_from<=day&&day<=x.valid_to&&(x.categories||[]).some(y=>String(y||"").replace(/\s+/g," ").trim().toUpperCase()===String(c).replace(/\s+/g," ").trim().toUpperCase())&&(!sc||String(x.created_at)>String(sc.created_at)))sc=x;
-    const S=R.S,C2=num(r.case_config),D=num(r.gr),F=num(r.free_bottle),H=num(r.qps),I=r.roi!=null?num(r.roi):S.roi_main;
+    const S=R.S,C2=num(r.case_config),D=num(r.gr),F=num(r.free_bottle),H=num(r.qps),I=noRoi?0:r.roi!=null?num(r.roi):S.roi_main;
     const E=D*(sc?num(sc.mepd_pct):r.mepd_pct===""||r.mepd_pct==null?S.mepd_pct:num(r.mepd_pct))/100;
     if(F>0&&C2){const base=D-E-H-I-(D/C2)*F,O=Math.round(((num(r.slab3_rate)-base)/(1+F/C2))*100)/100;return D-E-(((D/C2)*F)-((O/C2)*F))-H-I}
     return D-E-num(r.oms)-H-I;
@@ -302,7 +303,7 @@
     if(!items)return null;
     const by=new Map(list.map(o=>[o.id,{o,sale:0,cost:0,profit:0,cases:0,missing:0,lines:[]}]));
     for(const it of items){const x=by.get(it.order_id);if(!x||!inBrand(it.sku_name))continue;
-      const q=qtyOf(it),rate=num(it.rate),land=landingOf(R,it.sku_name,x.o.day),line={sku:String(it.sku_name||"").trim(),q,rate,land,p:land==null?null:(rate-land)*q};
+      const q=qtyOf(it),rate=num(it.rate),land=landingOf(R,it.sku_name,x.o.day,true),line={sku:String(it.sku_name||"").trim(),q,rate,land,p:land==null?null:(rate-land)*q};
       x.lines.push(line);x.cases+=q;x.sale+=rate*q;
       if(land==null)x.missing++;else{x.cost+=land*q;x.profit+=line.p}}
     const rows=[...by.values()].filter(x=>x.lines.length);

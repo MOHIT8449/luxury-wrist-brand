@@ -159,6 +159,8 @@ button.bz-k{cursor:pointer}a.bz-k:hover,button.bz-k:hover{box-shadow:0 2px 8px #
 @media(min-width:901px) and (max-width:1500px){.bz-t th,.bz-t td{padding:5px 4px}.bz-t{font-size:12px}}
 .bz-t th{font-size:10.5px;text-transform:uppercase;color:var(--erp-muted);text-align:left;padding:5px 6px;border-bottom:1px solid var(--erp-line);background:#fafaf7;white-space:nowrap;font-weight:700}
 .bz-t td,.bz-pl td{padding:5px 6px;border-bottom:1px solid #f0f1ee;white-space:nowrap}
+.bz-pl tr.warn td{color:#b26b00}
+.bz-roi{height:26px;min-height:0;padding:0 10px;border:1.5px solid #cbd5e1;border-radius:13px;background:#fff;color:#64748b;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;box-shadow:none}.bz-roi.on{background:#13824a;border-color:#13824a;color:#fff}
 .bz-t .n,.bz-pl .n{text-align:right;font-variant-numeric:tabular-nums}
 .bz-t tfoot td{font-weight:700;background:#f7f1de;border:0}
 .bz-pl td{padding:4px 6px}.bz-pl .h td{font-weight:700;border-top:1px solid var(--erp-line)}
