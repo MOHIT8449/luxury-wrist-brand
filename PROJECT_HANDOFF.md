@@ -13,6 +13,12 @@
 - `lwb_rajni_transport_flow_setup.sql`: `lwb_quick_slip_dispatch` needs a driver from Employee Master (Driver, 10-digit mobile; `driver_id` or `driver_mobile`) + vehicle and saves the `dispatch_assignments` row, so the driver's app lists the PO and only he marks Delivered. `lwb_quick_slip_out` / `_out_undo`: Out for delivery by `lwb_companies.slip_out_users` (set to the Godown Manager login named Harsh; page quick-slip.html ticked for him) or Admin. `lwb_quick_slip_list` adds out / delivery status and `can_out`. Test `tests/rajni-transport`.
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
+## PO Track: who did each step (5 Dec 2026)
+
+Mohit (LXY-00969 / LXY-00954): Track popup "Approved" showed only the time, no approver name.
+- SQL `lwb_po_journey_who_setup.sql` (test `tests/po-journey-who`, PGlite, 2 tests): `lwb_po_journey_who(ids)` (Admin / Sales Head / Godown Manager / Accounts, max 50) returns names: made_by (orders.created_by), approved_by (orders.approved_by, else change log status -> approved), assigned_by (change log on the PO's dispatch_assignments row), loading_by / loaded_by (change log loading_started_at / loading_completed_at or status, else Admin Mark Loaded), bill_by (lwb_tally_invoices.entered_by, else change log), delivered_by (Admin / Sales Head mark, else driver report, else change log). Adds index `lwb_change_log (table_name, row_id)`. Steps before the change log (5 Nov 2026) may have no name.
+- `warehouse-orders.html`: `loadJourneyData` also calls it (not for the bill popup); each step gets a "👤 Approved by / Assigned by / Started by / Loaded by / Bill by / Delivered by NAME" line (name bold green). PO made shows "Entered by" only when the login differs from the salesman. If the RPC fails the steps show without names. Screenshots (mocked data): project files `po-track-who/`.
+
 ## Order Entry: lower of Party Rate Offer and Grade / Focus rate (5 Dec 2026)
 
 HARDIK AGENCY (Grade A, focus) got 455 from old offer RO-1811-01 while Focus rate was 450 (offer always won).

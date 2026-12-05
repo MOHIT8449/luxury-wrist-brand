@@ -1135,6 +1135,8 @@
     .po-journey li.stop .dot {background:#c62828}
     .po-journey b {display:block;color:#1f2a37;font-size:12.5px}
     .po-journey small {display:block;overflow-wrap:anywhere}
+    .po-journey .jw {display:block;margin-top:2px;color:#4b5563}
+    .po-journey .jw b {display:inline;font-size:inherit;color:#0f5132}
     .track-card {width:min(980px,100%)}
     .track-card .modal-header h3 {font-size:16px;margin:0}
     .track-card .po-journey {margin:0}
@@ -4526,15 +4528,24 @@ async function bulkPrint() {
    Out for delivery = loading started AND Accounts entered the Tally bill no.
 ----------------------------- */
 
-async function loadJourneyData(order) {
+// Who did each step (Mohit, 5 Dec 2026): lwb_po_journey_who_setup.sql. Names only; if it fails the steps show without names.
+async function loadJourneyWho(id) {
+  try {
+    const r = await db.rpc("lwb_po_journey_who", { p_ids: [id] });
+    if (r.error) throw r.error;
+    return (r.data || [])[0] || {};
+  } catch (e) { console.warn("Journey: who-did-it names not loaded", e); return {}; }
+}
+
+async function loadJourneyData(order, withWho = true) {
   const id = order.id;
-  const rpc = await db.rpc("lwb_po_journey", { p_ids: [id] });
-  if (!rpc.error) return (rpc.data || [])[0] || {};
+  const [rpc, who] = await Promise.all([db.rpc("lwb_po_journey", { p_ids: [id] }), withWho ? loadJourneyWho(id) : {}]);
+  if (!rpc.error) return { ...((rpc.data || [])[0] || {}), who };
   console.warn("Journey: lwb_po_journey not available, using dispatch only", rpc.error);
   const { data, error } = await db.from("dispatch_assignments").select("*").eq("order_id", id)
     .order("assigned_at", { ascending: false }).limit(1);
-  if (error) { console.warn("Journey: transport not loaded", error); return null; }
-  return (data || [])[0] || {};
+  if (error) { console.warn("Journey: transport not loaded", error); return { who }; }
+  return { ...((data || [])[0] || {}), who };
 }
 
 function drawJourney(order, box, a) {
@@ -4557,17 +4568,23 @@ function drawJourney(order, box, a) {
   const billNo = a.bill_no || "";
   const outOn = !!billNo && loadingOn || ["invoiced", "dispatched"].includes(status);
   const outAt = billNo ? later(a.bill_at, loadStart) : null;
+  // "by Name" line under a step (who did it), from lwb_po_journey_who.
+  const w = a.who || {};
+  const by = (name, label = "By") => name ? `<span class="jw">👤 ${label} <b>${escapeHtml(name)}</b></span>` : "";
+  const same = (x, y) => String(x || "").trim().toLowerCase() === String(y || "").trim().toLowerCase();
   const steps = [
-    { t: "PO made", s: when(made) + (order.sales_person ? " · " + escapeHtml(order.sales_person) : ""), on: true },
-    { t: "Approved", s: when(order.approved_at) + took(made, order.approved_at),
+    { t: "PO made", s: when(made) + (order.sales_person ? " · " + escapeHtml(order.sales_person) : "") +
+        (w.made_by && !same(w.made_by, order.sales_person) ? by(w.made_by, "Entered by") : ""), on: true },
+    { t: "Approved", s: when(order.approved_at) + took(made, order.approved_at) + by(w.approved_by, "Approved by"),
       on: !isPending(order) && !isCancelled(order) || !!order.approved_at },
     { t: "Transport assigned", s: [when(a.assigned_at), a.vehicle_no, a.driver_name, a.driver_mobile && "📞 " + a.driver_mobile, a.loading_person && "Godown: " + a.loading_person]
-        .filter(Boolean).map(v => escapeHtml(String(v))).join(" · "), on: !!(a.assigned_at || a.driver_name || a.vehicle_no) },
-    { t: "Loading start", s: when(loadStart) + (a.loading_completed_at ? " · Loaded " + when(a.loading_completed_at) : ""), on: loadingOn },
-    { t: "Out for delivery", s: billNo ? "Bill " + escapeHtml(billNo) + (outAt ? " · " + when(outAt) : "") : "", on: outOn,
+        .filter(Boolean).map(v => escapeHtml(String(v))).join(" · ") + by(w.assigned_by, "Assigned by"), on: !!(a.assigned_at || a.driver_name || a.vehicle_no) },
+    { t: "Loading start", s: [when(loadStart), a.loading_completed_at && "Loaded " + when(a.loading_completed_at)].filter(Boolean).join(" · ") +
+        by(w.loading_by, "Started by") + (w.loaded_by && !same(w.loaded_by, w.loading_by) ? by(w.loaded_by, "Loaded by") : ""), on: loadingOn },
+    { t: "Out for delivery", s: billNo ? "Bill " + escapeHtml(billNo) + (outAt ? " · " + when(outAt) : "") + by(w.bill_by, "Bill by") : "", on: outOn,
       wait: billNo ? "Bill " + escapeHtml(billNo) + " made · waiting for loading"
         : a.loading_completed_at ? "Vehicle loaded · Tally bill pending" : loadingOn ? "Tally bill pending (Accounts)" : "" },
-    { t: "Delivered", s: when(delivered) + took(made, delivered) + (report === "PARTIAL" ? " · Partial" : ""), on: !!delivered,
+    { t: "Delivered", s: when(delivered) + took(made, delivered) + (report === "PARTIAL" ? " · Partial" : "") + by(w.delivered_by, "Delivered by"), on: !!delivered,
       wait: report === "NOT_DELIVERED" ? "Driver: not delivered · " + when(a.reported_at) : "" },
     collectionStep(a)
   ];
@@ -5128,7 +5145,7 @@ async function openBill(id) {
   document.getElementById("billMore").href = "party-billing.html?order=" + encodeURIComponent(order.id);
   info.textContent = "Checking…"; form.hidden = true; save.hidden = true;
   document.getElementById("billModal").classList.add("show");
-  const data = await loadJourneyData(order);
+  const data = await loadJourneyData(order, false);
   if (billOrder !== order) return;
   if (data?.bill_no) {
     info.innerHTML = "Bill <b>" + escapeHtml(data.bill_no) + "</b> is already saved" + (data.bill_amount != null ? " · " + rs(data.bill_amount) : "") +
