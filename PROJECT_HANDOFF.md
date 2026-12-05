@@ -6,6 +6,13 @@
 
 
 
+## Order Entry: lower of Party Rate Offer and Grade / Focus rate (5 Dec 2026)
+
+HARDIK AGENCY (Grade A, focus) got 455 from old offer RO-1811-01 while Focus rate was 450 (offer always won).
+order-entry.html applyRates: when gradeFixed(row) < offer rate, the offer is ignored, the Grade / Focus line runs and the
+hint says "Focus rate X used · offer Y (RO-..) is higher". lwb_offer_vs_grade_setup.sql: lwb_party_grade_rate(party, sku)
++ lwb_party_offer_item_lock lets a salesman save from the Grade / Focus rate up to the offer. Test in tests/party-grade.
+
 ## Slab Rate: "No SKU" tag + save check (5 Dec 2026)
 
 Mohit: CAN.325ML PEDEATOR MRP. 70 is in Slab Rate (NO CATEGORY, all Set rate) but "325" finds nothing in SKU Master.

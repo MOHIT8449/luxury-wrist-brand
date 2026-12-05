@@ -263,3 +263,17 @@ test('slab rates save (no bare DELETE, Supabase safeupdate) + lost grade rates p
   assert.deepEqual(await got(),{[ap]:270});
   assert.equal((await db.query('select count(*)::int n from lwb_rate_slab_rates where pack_id<>$1',[pk])).rows[0].n,others);
 });
+
+test('offer higher than the grade rate: salesman may bill the grade rate, never below it', async()=>{
+  const f=await read('lwb_offer_vs_grade_setup.sql');await db.exec(f);await db.exec(f);
+  const pk=(await db.query(`select pack_id from lwb_rate_pack_skus where sku_key='250ML CSD MRP.20'`)).rows[0].pack_id;
+  const raj=(await db.query(`select rate_slab_code c from lwb_customer_master where customer_name='RAJ TRADERS'`)).rows[0].c;
+  await db.query(`insert into lwb_rate_slab_rates(pack_id,code,rate) values($1,$2,450) on conflict (pack_id,code) do update set rate=450`,[pk,raj]);
+  await as('sales');assert.equal(Number((await db.query('select lwb_party_grade_rate($1,$2) r',['RAJ TRADERS','250ML CSD MRP.20'])).rows[0].r),450);
+  await run('head','select lwb_party_rate_offer_save_many($1)',[JSON.stringify({parties:['RAJ TRADERS'],offer_type:'CONTINUOUS',lines:[{item:'250ML CSD MRP.20',rate:455}]})]);
+  assert.equal(Number((await db.query(`select rate from lwb_party_offer_rate_rows('RAJ TRADERS',null) where sku_key='250ML CSD MRP.20'`)).rows[0].rate),455);
+  const o=(await run('sales',`insert into orders(order_no,customer_name,status,created_by,total_amount) values('PO-9','RAJ TRADERS','pending_approval',$1,9000) returning id`,[ids.sales])).rows[0].id;
+  await run('sales',`insert into order_items(order_id,sku_name,ordered_qty,rate,amount) values($1,'250ML CSD MRP.20',20,450,9000)`,[o]);   // grade rate: ok
+  await assert.rejects(run('sales',`insert into order_items(order_id,sku_name,ordered_qty,rate,amount) values($1,'250ML CSD MRP.20',20,440,8800)`,[o]),/OFFER_RATE_FIXED/);
+  await assert.rejects(run('sales',`insert into order_items(order_id,sku_name,ordered_qty,rate,amount) values($1,'250ML CSD MRP.20',20,460,9200)`,[o]),/OFFER_RATE_FIXED/);
+});

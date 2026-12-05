@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 33, "date": "2026-12-05", "roles": ["admin", "manager", "sales"], "page": "order-entry.html",
+     "en": {"t": "Order Entry: party gets the lower of offer and grade / focus rate", "d": "If a party's old Party Rate Offer is higher than its Grade or Focus rate, Order Entry now fills the Grade / Focus rate and shows 'offer is higher'. A salesman can save it; never below the Grade / Focus rate."},
+     "hi": {"t": "ऑर्डर एंट्री: ऑफर और ग्रेड / फोकस में जो कम हो वही रेट", "d": "अगर पार्टी का पुराना ऑफर रेट उसके ग्रेड या फोकस रेट से ज़्यादा है, तो अब ऑर्डर एंट्री में ग्रेड / फोकस रेट भरेगा और 'offer is higher' दिखेगा। सेल्समैन ये रेट सेव कर सकता है, पर ग्रेड / फोकस रेट से कम नहीं।"}},
     {"id": 32, "date": "2026-12-05", "roles": ["admin", "manager"], "page": "rates.html",
      "en": {"t": "Slab Rate: red 'No SKU' tag on a pack with no SKU", "d": "A pack that no SKU in SKU Master uses now shows a red 'No SKU' tag (PO Entry can not fill its rate). After saving, the page also checks that every rate really saved and warns if not."},
      "hi": {"t": "स्लैब रेट: बिना SKU वाले पैक पर लाल 'No SKU'", "d": "जिस पैक का कोई SKU, SKU Master में नहीं है, उस पर अब लाल 'No SKU' दिखेगा (PO Entry में उसका रेट नहीं भरेगा)। सेव के बाद पेज खुद चेक करेगा कि हर रेट सच में सेव हुआ, नहीं तो बताएगा।"}},
