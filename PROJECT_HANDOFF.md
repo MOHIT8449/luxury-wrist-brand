@@ -13,6 +13,13 @@
 - `lwb_rajni_transport_flow_setup.sql`: `lwb_quick_slip_dispatch` needs a driver from Employee Master (Driver, 10-digit mobile; `driver_id` or `driver_mobile`) + vehicle and saves the `dispatch_assignments` row, so the driver's app lists the PO and only he marks Delivered. `lwb_quick_slip_out` / `_out_undo`: Out for delivery by `lwb_companies.slip_out_users` (set to the Godown Manager login named Harsh; page quick-slip.html ticked for him) or Admin. `lwb_quick_slip_list` adds out / delivery status and `can_out`. Test `tests/rajni-transport`.
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
+## Order Entry: lower of Party Rate Offer and Grade / Focus rate (5 Dec 2026)
+
+HARDIK AGENCY (Grade A, focus) got 455 from old offer RO-1811-01 while Focus rate was 450 (offer always won).
+order-entry.html applyRates: when gradeFixed(row) < offer rate, the offer is ignored, the Grade / Focus line runs and the
+hint says "Focus rate X used · offer Y (RO-..) is higher". lwb_offer_vs_grade_setup.sql: lwb_party_grade_rate(party, sku)
++ lwb_party_offer_item_lock lets a salesman save from the Grade / Focus rate up to the offer. Test in tests/party-grade.
+
 ## Slab Rate: "No SKU" tag + save check (5 Dec 2026)
 
 Mohit: CAN.325ML PEDEATOR MRP. 70 is in Slab Rate (NO CATEGORY, all Set rate) but "325" finds nothing in SKU Master.

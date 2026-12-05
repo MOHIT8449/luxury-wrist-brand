@@ -226,6 +226,7 @@ body.big-unit #itemsTable:not(.pallet-mode) .pal-col{display:table-cell!importan
 .gt-badge small{font-size:9px;font-weight:700;letter-spacing:.08em;opacity:.85}.gt-badge b{font-size:24px;font-weight:900;margin-top:2px;white-space:nowrap}
 .gt-badge.long b{font-size:14px}
 .gt-txt{color:#0f5132;font-weight:700}.gt-more{color:#8a5a00;background:#fff4e0;border-radius:6px;padding:1px 7px;font-weight:600}
+.off-hi{color:#8a5a00;font-weight:700}
 .rate-hint.grade{color:#0f5132;font-weight:600}.rate-hint.asked{color:#8a5a00}
 .ask-btn{border:1px solid #c9d1cf;background:#fff;color:#00434d;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:700;cursor:pointer;margin-left:4px}
 #itemsBody .ask-btn{min-height:0!important;height:22px!important;line-height:20px!important;padding:0 7px!important;font-size:11.5px!important;width:auto!important}
@@ -3667,10 +3668,17 @@ function applyRates(){
     const lastRate = last ? partyRateNow(last, key) : null;
     const lim = saleLimits.get(key);
     const auto = last ? lastRate : (slabRate ?? lim?.std ?? null);
-    const offer = offerRates.get(key);
-    const locked = !!offer && !offerCanChange;
+    let offer = offerRates.get(key);
     row.classList.remove("ask-low");
-    if(!offer && (g || fs)){ if(gradeLine(row, key, g, fs, slabRate)) return; }
+    // 5 Dec 2026 (Mohit): an old Party Rate Offer (e.g. ₹455) must not beat a lower Grade / Focus rate (₹450).
+    // The party gets the lower of the two; the offer is shown as "higher, not used".
+    const gfx = offer && (g || fs) ? gradeFixed(row) : null, offHi = gfx && number(gfx.rate) < number(offer.rate) ? offer : null;
+    if(offHi) offer = null;
+    const locked = !!offer && !offerCanChange;
+    if(!offer && (g || fs)){ if(gradeLine(row, key, g, fs, slabRate)){
+      if(offHi){ row.classList.remove("offer-lock"); rateInput.readOnly = false;
+        hint.insertAdjacentHTML("beforeend", (hint.innerHTML ? " · " : "") + '<span class="off-hi">' + escHtml((fs ? "Focus" : "Grade " + (g ? g.slab.name : "")) + " rate ₹" + formatNumber(gfx.rate) + " used · offer ₹" + formatNumber(offHi.rate) + " (" + (offHi.offer_no || "") + ") is higher") + "</span>"); }
+      return; } }
     row.classList.toggle("offer-lock", locked);
     rateInput.readOnly = locked;
     if(offer){
