@@ -13,6 +13,12 @@
 - `lwb_rajni_transport_flow_setup.sql`: `lwb_quick_slip_dispatch` needs a driver from Employee Master (Driver, 10-digit mobile; `driver_id` or `driver_mobile`) + vehicle and saves the `dispatch_assignments` row, so the driver's app lists the PO and only he marks Delivered. `lwb_quick_slip_out` / `_out_undo`: Out for delivery by `lwb_companies.slip_out_users` (set to the Godown Manager login named Harsh; page quick-slip.html ticked for him) or Admin. `lwb_quick_slip_list` adds out / delivery status and `can_out`. Test `tests/rajni-transport`.
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
+## Slab Rate: "No SKU" tag + save check (5 Dec 2026)
+
+Mohit: CAN.325ML PEDEATOR MRP. 70 is in Slab Rate (NO CATEGORY, all Set rate) but "325" finds nothing in SKU Master.
+It is a rate pack with no SKU linked (no SKU exists), and no grade rate typed for it yet. rates.html: red "No SKU" tag
+on such packs; after Save, every slab rate sent is checked against the reloaded list and a miss is alerted. No SQL.
+
 ## Update rate: list rate optional (5 Dec 2026)
 
 Mohit could not save grade rates for 200ML CSD (list rate 0): Apply said "Apply List rate 0" and then "Enter the list
