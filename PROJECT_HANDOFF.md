@@ -13,6 +13,12 @@
 - `lwb_rajni_transport_flow_setup.sql`: `lwb_quick_slip_dispatch` needs a driver from Employee Master (Driver, 10-digit mobile; `driver_id` or `driver_mobile`) + vehicle and saves the `dispatch_assignments` row, so the driver's app lists the PO and only he marks Delivered. `lwb_quick_slip_out` / `_out_undo`: Out for delivery by `lwb_companies.slip_out_users` (set to the Godown Manager login named Harsh; page quick-slip.html ticked for him) or Admin. `lwb_quick_slip_list` adds out / delivery status and `can_out`. Test `tests/rajni-transport`.
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
+## Update rate: list rate optional (5 Dec 2026)
+
+Mohit could not save grade rates for 200ML CSD (list rate 0): Apply said "Apply List rate 0" and then "Enter the list
+rate". rates.html openUpdate: list rate is optional when at least one grade rate is typed; header shows "List rate not
+set" (no minus-landing margin); button reads "Save N grade rates (+ List rate X) from <date>". No SQL.
+
 ## Slab Rate: grade rates were never saved (5 Dec 2026)
 
 Mohit set 150ML MZ grade rates in Update rate; the Rate Ledger showed them but the list said "Set rate" everywhere.
