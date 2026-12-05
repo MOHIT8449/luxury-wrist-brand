@@ -6,6 +6,12 @@
 
 
 
+## Update rate: list rate optional (5 Dec 2026)
+
+Mohit could not save grade rates for 200ML CSD (list rate 0): Apply said "Apply List rate 0" and then "Enter the list
+rate". rates.html openUpdate: list rate is optional when at least one grade rate is typed; header shows "List rate not
+set" (no minus-landing margin); button reads "Save N grade rates (+ List rate X) from <date>". No SQL.
+
 ## Slab Rate: grade rates were never saved (5 Dec 2026)
 
 Mohit set 150ML MZ grade rates in Update rate; the Rate Ledger showed them but the list said "Set rate" everywhere.
