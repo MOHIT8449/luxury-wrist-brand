@@ -16,6 +16,7 @@ CREATE TABLE public.order_items(id bigserial primary key,order_id uuid,sku_name 
 CREATE TABLE public.dispatch_assignments(id uuid default gen_random_uuid() primary key,order_id uuid,vehicle_no text,loading_started_at timestamptz,loading_completed_at timestamptz);
 CREATE TABLE public.lwb_delivery_reports(order_id uuid,delivery_status text,reported_at timestamptz default now());
 CREATE TABLE public.lwb_tally_invoices(order_id uuid);
+CREATE TABLE public.lwb_po_out_delivery(order_id uuid primary key,out_at timestamptz default now());
 CREATE TABLE public.lwb_user_page_access(user_id uuid primary key,hidden text[] not null default '{}',updated_at timestamptz,updated_by uuid);
 CREATE TABLE public.erp_notifications(id bigserial primary key,user_id uuid,title text,message text,notification_type text,order_id uuid,is_read boolean default false);
 GRANT USAGE ON SCHEMA public, auth TO authenticated;
@@ -125,4 +126,12 @@ test('Godown Delivery PO with no vehicle on Transport Assignment cannot be marke
   assert.deepEqual((await mark('admin',sp,true,true)).marked,['LOADED','DELIVERED']);
   const dv=await order('P-23','approved',{vehicle:null,transportation:'DIRECT VEHICLE|ECRS'});
   assert.deepEqual((await mark('admin',dv,true,false)).marked,['LOADED']);
+});
+
+test('Out for delivery PO with no vehicle: Admin can still mark it Delivered (5 Dec 2026)',async()=>{
+  const o=await order('P-24','loaded',{vehicle:null});
+  await assert.rejects(mark('admin',o,false,true),/has no vehicle/);
+  await db.query('insert into lwb_po_out_delivery(order_id) values($1)',[o]);
+  assert.deepEqual((await mark('admin',o,false,true)).marked,['DELIVERED']);
+  await assert.rejects(mark('head',await order('P-25','loaded',{vehicle:null}),false,true),/Only Admin/);
 });

@@ -4785,8 +4785,10 @@ function renderBillChange(order) {
 }
 /* Vehicle first (Mohit, 24 Nov 2026): a Godown Delivery PO (Rajnigandha too) is marked Loaded / Delivered only after
    🚚 Transport has its vehicle, so the Vehicle Report never shows it under "No vehicle given". Self Pickup / Direct
-   Vehicle carry their own vehicle. lwb_admin_mark_order refuses it too; this only says it before the popup. */
-const markIsGodown = o => !/^(SELF|DIRECT)/i.test(String(o && o.transportation || "").split("|")[0].trim());
+   Vehicle carry their own vehicle. lwb_admin_mark_order refuses it too; this only says it before the popup.
+   Out for delivery (Mohit, 5 Dec 2026): the goods have already left the godown, so Admin marks it Delivered
+   without a vehicle (50 POs sent Out together had no vehicle and Mark Delivered only said "no vehicle"). */
+const markIsGodown = o => !/^(SELF|DIRECT)/i.test(String(o && o.transportation || "").split("|")[0].trim()) && !isOutForDelivery(o);
 async function markNoVehicle(list) {
   const ids = list.filter(markIsGodown).map(o => o.id);
   if (!ids.length) return new Set();

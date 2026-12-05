@@ -13,6 +13,10 @@
 - `lwb_rajni_transport_flow_setup.sql`: `lwb_quick_slip_dispatch` needs a driver from Employee Master (Driver, 10-digit mobile; `driver_id` or `driver_mobile`) + vehicle and saves the `dispatch_assignments` row, so the driver's app lists the PO and only he marks Delivered. `lwb_quick_slip_out` / `_out_undo`: Out for delivery by `lwb_companies.slip_out_users` (set to the Godown Manager login named Harsh; page quick-slip.html ticked for him) or Admin. `lwb_quick_slip_list` adds out / delivery status and `can_out`. Test `tests/rajni-transport`.
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
+## Admin Mark Delivered on Out for delivery POs (5 Dec 2026, Mohit)
+- Bug: 50 POs sent Out for delivery together (Admin, no vehicle on Transport) → bulk Mark Delivered only said "No vehicle given", no date popup.
+- Fix: the "vehicle first" rule skips a PO already Out for delivery (lwb_po_out_delivery row): `markIsGodown` in warehouse-orders.html and the vehicle check in `lwb_admin_mark_order` (lwb_admin_mark_load_deliver_setup.sql). Loaded / not-out POs still need the vehicle.
+
 ## Profit: Gross without ROI, Company ROI month wise (4 Dec 2026, Mohit)
 - role-dashboard.js `landingOf(R,sku,day,noRoi)`: Business Overview and Today's Profit use landing BEFORE ROI (noRoi = true). Stock value in Business Overview too.
 - lwb_company_roi_month_setup.sql: `lwb_company_roi_months(month, roi_per_case)`; `lwb_company_roi_set(month, roi)` (Admin, NULL = none); `lwb_company_roi_get(from, to)` = Coca-Cola Goods Inward cases (no-ROI categories left out) × that month's ROI.
