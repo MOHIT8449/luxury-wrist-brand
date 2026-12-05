@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 28, "date": "2026-12-05", "roles": ["admin"], "page": "warehouse-orders.html",
+     "en": {"t": "Mark Delivered works on Out for delivery POs", "d": "PO / Sales: select POs that are Out for delivery and press Mark Delivered. The date popup now opens even when Transport has no vehicle on them."},
+     "hi": {"t": "Out for delivery वाले PO पर Mark Delivered चालू", "d": "PO / Sales: Out for delivery वाले PO चुनकर Mark Delivered दबाएँ। अब गाड़ी न डाली हो तब भी तारीख वाला पॉपअप खुलेगा।"}},
     {"id": 27, "date": "2026-12-04", "roles": ["admin"], "page": "dashboard.html",
      "en": {"t": "Profit with an ROI ON / OFF switch", "d": "Dashboard Business Overview: ROI OFF shows Gross and Net profit without ROI. ROI ON adds the company ROI of the months it was given (+ Company ROI line; tap it to set a month's ROI ₹ / case)."},
      "hi": {"t": "प्रॉफिट में ROI ON / OFF बटन", "d": "डैशबोर्ड: ROI OFF में Gross और Net प्रॉफिट बिना ROI के। ROI ON में जिन महीनों कंपनी ने ROI दिया वो जुड़ जाता है (+ Company ROI लाइन; दबाकर महीने का ROI ₹/केस भरें)।"}},

@@ -6,6 +6,10 @@
 
 
 
+## Admin Mark Delivered on Out for delivery POs (5 Dec 2026, Mohit)
+- Bug: 50 POs sent Out for delivery together (Admin, no vehicle on Transport) → bulk Mark Delivered only said "No vehicle given", no date popup.
+- Fix: the "vehicle first" rule skips a PO already Out for delivery (lwb_po_out_delivery row): `markIsGodown` in warehouse-orders.html and the vehicle check in `lwb_admin_mark_order` (lwb_admin_mark_load_deliver_setup.sql). Loaded / not-out POs still need the vehicle.
+
 ## Profit: Gross without ROI, Company ROI month wise (4 Dec 2026, Mohit)
 - role-dashboard.js `landingOf(R,sku,day,noRoi)`: Business Overview and Today's Profit use landing BEFORE ROI (noRoi = true). Stock value in Business Overview too.
 - lwb_company_roi_month_setup.sql: `lwb_company_roi_months(month, roi_per_case)`; `lwb_company_roi_set(month, roi)` (Admin, NULL = none); `lwb_company_roi_get(from, to)` = Coca-Cola Goods Inward cases (no-ROI categories left out) × that month's ROI.

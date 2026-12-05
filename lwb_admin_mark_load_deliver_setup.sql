@@ -26,6 +26,8 @@
 -- Vehicle first (24 Nov 2026, Mohit): a Godown Delivery PO (Rajnigandha too) cannot be marked Loaded / Delivered
 -- until Transport Assignment has its vehicle ("transport assign ke time vehicle mandatory"), so the Vehicle Report
 -- never shows a delivery under "No vehicle given". Self Pickup / Direct Vehicle POs carry their own vehicle and are not held.
+-- Out for delivery is not held (5 Dec 2026, Mohit): a PO already marked Out for delivery (lwb_po_out_delivery) has left
+-- the godown, so Admin marks it Delivered (one or many selected) even when Transport has no vehicle on it.
 
 -- Mark by hand back to Admin only (30 Nov 2026, Mohit, from 1 Dec 2026): Loaded = the Godown Manager doing the
 -- loading (Loading & Dispatch), Out for delivery = today's Gate Pass holder, Delivered = the driver. Admin can still
@@ -117,7 +119,9 @@ BEGIN
   IF upper(btrim(split_part(coalesce(to_jsonb(v_o) ->> 'transportation', ''), '|', 1))) NOT LIKE 'SELF%'
      AND upper(btrim(split_part(coalesce(to_jsonb(v_o) ->> 'transportation', ''), '|', 1))) NOT LIKE 'DIRECT%'
      AND NOT EXISTS (SELECT 1 FROM public.dispatch_assignments a
-                     WHERE a.order_id = v_o.id AND nullif(btrim(coalesce(to_jsonb(a) ->> 'vehicle_no', '')), '') IS NOT NULL) THEN
+                     WHERE a.order_id = v_o.id AND nullif(btrim(coalesce(to_jsonb(a) ->> 'vehicle_no', '')), '') IS NOT NULL)
+     -- already Out for delivery (5 Dec 2026): the goods have left the godown, so Admin can mark it Delivered
+     AND NOT EXISTS (SELECT 1 FROM public.lwb_po_out_delivery od WHERE od.order_id = v_o.id) THEN
     RAISE EXCEPTION 'PO % has no vehicle. Open the PO, press Transport and give the vehicle and driver first', v_o.order_no;
   END IF;
 
