@@ -6,6 +6,13 @@
 
 
 
+## Order Entry grade tag: no ladder text on empty order / focus party (5 Dec 2026)
+
+Mohit saw GAYATRI COLDDRINK (Grade A, focus party) with "CASE SALE rate for this order · 1,500 kg more → C rate".
+Cause: with 0 kg the grade ladder (pickGrade) meets no condition and falls to the lowest grade; and for a focus party the
+Focus rate is filled anyway. Fix (order-entry.html showGradeTag): the "X rate for this order" / "more → rate" text is shown
+only when the order has weight and the party is not a focus party. Grade badge + ★ Focus pill stay. No SQL.
+
 ## Admin Mark Delivered on Out for delivery POs (5 Dec 2026, Mohit)
 - Bug: 50 POs sent Out for delivery together (Admin, no vehicle on Transport) → bulk Mark Delivered only said "No vehicle given", no date popup.
 - Fix: the "vehicle first" rule skips a PO already Out for delivery (lwb_po_out_delivery row): `markIsGodown` in warehouse-orders.html and the vehicle check in `lwb_admin_mark_order` (lwb_admin_mark_load_deliver_setup.sql). Loaded / not-out POs still need the vehicle.
