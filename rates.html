@@ -160,6 +160,7 @@
     .ur-modes button{flex:1;height:32px;border:1px solid var(--erp-line);background:#fff;border-radius:7px;font:inherit;font-weight:700;cursor:pointer}
     .ur-modes button.on{background:var(--erp-red);border-color:var(--erp-red);color:#fff}
     .ur-f{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--erp-line);font-size:14px}
+    .ur-opt-l{color:var(--erp-muted);font-weight:500;font-size:11px}
     .ur-f label{font-weight:600}.ur-f input{width:110px;height:32px;border:1.5px solid var(--erp-red);border-radius:6px;padding:0 8px;text-align:right;font:inherit;font-weight:700}
     .ur-f input[type=date]{width:150px;text-align:left}.ur-f input.wide{width:100%;text-align:left;font-weight:400;border-color:var(--erp-line)}
     .ur-t{width:100%;border-collapse:collapse;font-size:13.5px}
@@ -766,7 +767,9 @@
       const st={mode:"rate",base:n(r.slab3_rate),oms:r.oms===""?r2(c0.G):n(r.oms),keep:true,own:{},roi:new Set(gRoi.get(r.id)||[])};
       const rOk=roiOk(r),RV=roiSet.roi;
       const today=LWBMepd.day();
-      const body='<div class="ur-cur"><span>Now: <b>'+esc(B.name)+' ₹'+fmt(r.slab3_rate)+'</b></span><span>Landing <b>₹'+fmt(c0.J,2)+'</b></span><span>Margin <b class="ur-up">'+(c0.mg(n(r.slab3_rate))>0?"+":"")+fmt(c0.mg(n(r.slab3_rate)),2)+'</b></span><span>OMS <b>₹'+fmt(c0.G,2)+'</b></span></div>'+
+      // 5 Dec 2026 (Mohit): a pack with no list rate (0) showed "List rate ₹0 · Margin −522"; now "not set" and no margin.
+      const lr=n(r.slab3_rate)>0;
+      const body='<div class="ur-cur"><span>Now: <b>'+esc(B.name)+' '+(lr?'₹'+fmt(r.slab3_rate):'not set')+'</b></span><span>Landing <b>₹'+fmt(c0.J,2)+'</b></span>'+(lr?'<span>Margin <b class="ur-up">'+(c0.mg(n(r.slab3_rate))>0?"+":"")+fmt(c0.mg(n(r.slab3_rate)),2)+'</b></span>':'')+'<span>OMS <b>₹'+fmt(c0.G,2)+'</b></span></div>'+
         '<div class="ur-two"><div>'+
           '<div class="ur-modes"><button type="button" data-urm="rate" class="on">Change rate</button>'+(fb?'':'<button type="button" data-urm="oms">Update OMS</button>')+'</div>'+
           '<div id="urTop"></div><table class="ur-t" data-cf-off><thead><tr><th>SLAB</th><th>RATE ₹/case</th><th>MARGIN</th><th>ROI</th></tr></thead><tbody id="urRows"></tbody></table>'+
@@ -794,7 +797,7 @@
         const t=next(),c=calcLanding(t),dl=r2(c.J-c0.J);
         w.querySelectorAll("[data-urm]").forEach(b=>b.classList.toggle("on",b.dataset.urm===st.mode));
         const top=w.querySelector("#urTop");
-        if(st.mode==="rate")top.innerHTML='<div class="ur-f"><label for="urBase">List rate (base) ₹/case</label><input id="urBase" inputmode="decimal" value="'+esc(st.base)+'"></div>';
+        if(st.mode==="rate")top.innerHTML='<div class="ur-f"><label for="urBase">List rate (base) ₹/case <small class="ur-opt-l">optional</small></label><input id="urBase" inputmode="decimal" placeholder="Not set" value="'+esc(st.base>0?st.base:"")+'"></div>';
         else top.innerHTML='<div class="ur-f"><label>OMS now</label><span>₹'+fmt(c0.G,2)+'</span></div><div class="ur-f"><label for="urOms">New OMS (company) ₹</label><input id="urOms" inputmode="decimal" value="'+esc(st.oms)+'"></div>'+
           '<div class="ur-f"><label>Landing</label><span><span class="ur-old">'+fmt(c0.J,2)+'</span><b class="'+(dl<0?"ur-dn":dl>0?"ur-up":"")+'">'+fmt(c.J,2)+(dl?" "+(dl<0?"▼":"▲")+fmt(Math.abs(dl),2):"")+'</b></span></div>'+
           '<label class="ur-opt"><input type="radio" name="urKeep" value="1"'+(st.keep?" checked":"")+'><span><b>Move the rates by the same ₹ (margin stays)</b><small>Every slab rate '+(dl<=0?"−":"+")+fmt(Math.abs(dl),2)+', then up to the next ₹5</small></span></label>'+
@@ -805,7 +808,9 @@
           const cell=x.is_base||st.mode==="oms"?(nw==null?'<span class="sr-need">Set rate</span>':'<b>'+fmt(nw,2)+'</b>'):'<span class="ur-pm"><button type="button" data-urs="'+x.code+'|-1" aria-label="'+esc(x.name)+' −1">−</button><input data-uro="'+x.code+'" inputmode="decimal" placeholder="Set rate" value="'+esc(nw??"")+'"'+(nw==null?' class="need"':"")+'><button type="button" data-urs="'+x.code+'|1" aria-label="'+esc(x.name)+' +1">+</button></span>';
           return '<tr><td><b>'+esc(x.name)+'</b>'+slabI(x)+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</td><td>'+(old!=null&&old!==nw?'<span class="ur-old">'+fmt(old,2)+'</span>':'')+cell+'</td><td>'+(m==null?'<span class="ur-mg">—</span>':'<span class="ur-mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+'</span>')+'</td><td>'+rb+'</td></tr>'}).join("");
         const ap=w.querySelector("#urApply"),vf=w.querySelector("#urVf").value;
-        ap.textContent=(st.mode==="oms"?"Apply OMS ₹"+fmt(st.oms,2):"Apply "+B.name+" ₹"+fmt(t.slab3_rate))+(vf?" from "+dm(vf):"");
+        // Say what Apply saves: the grade rates (+ list rate when typed), not "List rate ₹0".
+        const ng=on.filter(x=>slabRate(t,x)!=null).length;
+        ap.textContent=(st.mode==="oms"?"Apply OMS ₹"+fmt(st.oms,2):"Save "+(ng?ng+" grade rate"+(ng>1?"s":""):"")+(t.slab3_rate>0?(ng?" + ":"")+B.name+" ₹"+fmt(t.slab3_rate):ng?"":"rates"))+(vf?" from "+dm(vf):"");
         if(focus){const f=w.querySelector(focus);if(f){f.focus();try{const L=f.value.length;f.setSelectionRange(L,L)}catch(e){}}}
       }
       draw(st.mode==="rate"?"#urBase":"#urOms");
@@ -814,14 +819,15 @@
           if(cur==null)return;st.own[k]=r2(cur+Number(d));draw();return}
         const b=e.target.closest("[data-urm]");if(b){st.mode=b.dataset.urm;st.own={};st.base=n(r.slab3_rate);draw(st.mode==="rate"?"#urBase":"#urOms")}});
       w.addEventListener("input",e=>{const t=e.target,v=t.value.trim();
-        if(t.id==="urBase"){if(v!==""&&!isNaN(+v))st.base=+v;draw("#urBase");return}
+        if(t.id==="urBase"){if(v==="")st.base=0;else if(!isNaN(+v))st.base=+v;draw("#urBase");return}
         if(t.id==="urOms"){if(v!==""&&!isNaN(+v))st.oms=+v;draw("#urOms");return}
         if(t.dataset.uro){st.own[t.dataset.uro]=v===""||isNaN(+v)?"":+v;draw('[data-uro="'+t.dataset.uro+'"]');return}
         if(t.id==="urVf")draw()});
       w.addEventListener("change",e=>{if(e.target.name==="urKeep"){st.keep=e.target.value==="1";draw()}});
       w.querySelector("#urApply").onclick=async()=>{
         const t=next(),vf=w.querySelector("#urVf").value;
-        if(st.mode==="rate"&&!(st.base>0)){await ERPShell.alert("Enter the list rate.");return}
+        if(st.mode==="rate"&&!(st.base>0)&&!on.some(x=>slabRate(t,x)!=null)){await ERPShell.alert("Type the grade rates (list rate is optional).");return}
+        if(st.mode==="rate"&&st.base<0){await ERPShell.alert("List rate can not be below 0.");return}
         if(st.mode==="oms"&&!(st.oms>=0)){await ERPShell.alert("Enter the new OMS.");return}
         const same=JSON.stringify([t.slab3_rate,t.oms,t.own])===JSON.stringify([r.slab3_rate,r.oms,r.own||{}]),
           roiCh=[...st.roi].sort().join()!==[...(gRoi.get(r.id)||[])].sort().join();
