@@ -239,3 +239,27 @@ test('company ROI month wise: Admin only, purchase cases × that month ROI', asy
   await run('admin','select lwb_company_roi_set($1,$2)',['2026-12-01',null]);
   assert.equal((await db.query('select count(*)::int n from lwb_company_roi_months')).rows[0].n,0);
 });
+
+test('slab rates save (no bare DELETE, Supabase safeupdate) + lost grade rates put back from the Rate Ledger', async()=>{
+  const f=await read('lwb_slab_rate_save_fix_setup.sql');
+  await db.exec(f);
+  const src=(await db.query(`select prosrc from pg_proc where proname='lwb_rate_slabs_save'`)).rows[0].prosrc;
+  assert.ok(!/DELETE\s+FROM\s+public\.lwb_rate_slab_rates\s*;/i.test(src));
+  const pk=(await db.query(`select id from lwb_rate_packs where pack_name='250ML CSD'`)).rows[0].id;
+  const ap=await code('A+'),a=await code('A'),c=await code('C');
+  // Rate Ledger has A+ 265 / A 270 (typed, but the list lost them); C is already in the list and stays.
+  await db.query(`delete from lwb_rate_slab_rates where pack_id=$1 and code = any($2)`,[pk,[ap,a,c]]);
+  await db.query(`insert into lwb_rate_slab_rates values($1,$2,300)`,[pk,c]);
+  await db.query(`insert into lwb_rate_history(created_at,rows) values('2026-12-04 10:00',$1),('2026-12-05 07:30',$2)`,
+    [JSON.stringify([{name:'250ML CSD',[ap]:250,[a]:255}]),JSON.stringify([{name:'250ML CSD',[ap]:265,[a]:null,[c]:280}])]);
+  await db.exec(f); // safe again
+  const got=async()=>Object.fromEntries((await db.query('select code,rate::float r from lwb_rate_slab_rates where pack_id=$1 and code = any($2)',[pk,[ap,a,c]])).rows.map(x=>[x.code,x.r]));
+  assert.deepEqual(await got(),{[ap]:265,[a]:255,[c]:300});
+  // Save from the page: rows sent are written, a rate left blank is removed, other packs untouched.
+  const slabs=(await db.query(`select code,name,party,transport,min_kg,below_kg,min_pallets,diff,is_base,in_image,active,note,kind from lwb_rate_slabs order by sort_no`)).rows;
+  const others=(await db.query('select count(*)::int n from lwb_rate_slab_rates where pack_id<>$1',[pk])).rows[0].n;
+  const keep=(await db.query('select pack_id,code,rate from lwb_rate_slab_rates where not (pack_id=$1 and code = any($2))',[pk,[ap,a,c]])).rows;
+  await run('head','select lwb_rate_slabs_save($1,$2)',[JSON.stringify(slabs),JSON.stringify(keep.concat([{pack_id:pk,code:ap,rate:270},{pack_id:pk,code:c,rate:''}]))]);
+  assert.deepEqual(await got(),{[ap]:270});
+  assert.equal((await db.query('select count(*)::int n from lwb_rate_slab_rates where pack_id<>$1',[pk])).rows[0].n,others);
+});

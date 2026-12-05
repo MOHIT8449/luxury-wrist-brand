@@ -6,6 +6,15 @@
 
 
 
+## Slab Rate: grade rates were never saved (5 Dec 2026)
+
+Mohit set 150ML MZ grade rates in Update rate; the Rate Ledger showed them but the list said "Set rate" everywhere.
+Cause: lwb_rate_slabs_save began with a bare `DELETE FROM lwb_rate_slab_rates`, which Supabase safeupdate refuses, so
+every slab save failed after the ledger entry was written. lwb_slab_rate_save_fix_setup.sql: delete only rows not sent
++ upsert; once, grade / focus rates typed since 4 Dec are put back from the Rate Ledger (latest typed value, only where
+missing). rates.html: history reads "A+ set 265" / "removed", auto note lists the grade rates, the 🚩 flag opens the
+pack's Update rate (history). Lesson: never write a DELETE / UPDATE without WHERE in a function called from the app.
+
 ## Order Entry grade tag: no ladder text on empty order / focus party (5 Dec 2026)
 
 Mohit saw GAYATRI COLDDRINK (Grade A, focus party) with "CASE SALE rate for this order · 1,500 kg more → C rate".
