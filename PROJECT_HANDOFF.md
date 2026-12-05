@@ -13,6 +13,15 @@
 - `lwb_rajni_transport_flow_setup.sql`: `lwb_quick_slip_dispatch` needs a driver from Employee Master (Driver, 10-digit mobile; `driver_id` or `driver_mobile`) + vehicle and saves the `dispatch_assignments` row, so the driver's app lists the PO and only he marks Delivered. `lwb_quick_slip_out` / `_out_undo`: Out for delivery by `lwb_companies.slip_out_users` (set to the Godown Manager login named Harsh; page quick-slip.html ticked for him) or Admin. `lwb_quick_slip_list` adds out / delivery status and `can_out`. Test `tests/rajni-transport`.
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
+## Slab Rate: grade rates were never saved (5 Dec 2026)
+
+Mohit set 150ML MZ grade rates in Update rate; the Rate Ledger showed them but the list said "Set rate" everywhere.
+Cause: lwb_rate_slabs_save began with a bare `DELETE FROM lwb_rate_slab_rates`, which Supabase safeupdate refuses, so
+every slab save failed after the ledger entry was written. lwb_slab_rate_save_fix_setup.sql: delete only rows not sent
++ upsert; once, grade / focus rates typed since 4 Dec are put back from the Rate Ledger (latest typed value, only where
+missing). rates.html: history reads "A+ set 265" / "removed", auto note lists the grade rates, the 🚩 flag opens the
+pack's Update rate (history). Lesson: never write a DELETE / UPDATE without WHERE in a function called from the app.
+
 ## Order Entry grade tag: no ladder text on empty order / focus party (5 Dec 2026)
 
 Mohit saw GAYATRI COLDDRINK (Grade A, focus party) with "CASE SALE rate for this order · 1,500 kg more → C rate".

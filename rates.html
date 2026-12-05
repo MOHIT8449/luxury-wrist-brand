@@ -152,7 +152,7 @@
     .rt-grid small.mg.ok{color:var(--erp-green);font-weight:600}.rt-grid small.mg.lo{color:var(--erp-amber);font-weight:700}
     .rt-upd{display:inline-block;margin-left:6px;border:1px solid var(--erp-red);background:#fff;color:var(--erp-red);border-radius:6px;padding:1px 8px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
     .erp-main .rt-upd{min-height:0!important;height:24px}
-    .rt-flag{display:inline-block;margin-left:6px;border-radius:999px;padding:0 7px;font-size:11px;font-weight:700;background:#fff4e0;color:#b26b00;white-space:nowrap}
+    .rt-flag{cursor:pointer;display:inline-block;margin-left:6px;border-radius:999px;padding:0 7px;font-size:11px;font-weight:700;background:#fff4e0;color:#b26b00;white-space:nowrap}
     .ur-sheet{width:min(880px,100%)}
     .ur-cur{display:flex;gap:14px;flex-wrap:wrap;background:#f6f7f9;border:1px solid var(--erp-line);border-radius:8px;padding:6px 10px;font-size:13.5px}
     .ur-two{display:grid;grid-template-columns:1.1fr 1fr;gap:12px}
@@ -695,12 +695,13 @@
       return out;
     }
     const f2=v=>v==null||v===""?"—":Number(v).toLocaleString("en-IN",{maximumFractionDigits:2});
-    const chTxt=c=>c.k==="open"?"First entry · "+c.t:(c.k==="land"?"Landing":c.k==="oms"?"OMS":c.k==="mepd"?"MEPD":slabLbl(c.k))+" "+f2(c.o)+" → "+f2(c.v);
+    const chTxt=c=>{if(c.k==="open")return "First entry · "+c.t;const l=c.k==="land"?"Landing":c.k==="oms"?"OMS":c.k==="mepd"?"MEPD":slabLbl(c.k);
+      return c.o==null||c.o===""?l+" set "+f2(c.v):c.v==null||c.v===""?l+" removed (was "+f2(c.o)+")":l+" "+f2(c.o)+" → "+f2(c.v)};
     function packFlag(r){
       const h=packHist(r.pack_name)[0];if(!h||h.ch[0].k==="open")return "";
       const d=entryDate(h.e),age=(new Date(LWBMepd.day())-new Date(d))/864e5;if(age>7)return "";
       const oms=h.ch.some(c=>c.k==="oms");
-      return '<span class="rt-flag" title="'+esc(h.ch.map(chTxt).join(", "))+'">🚩 '+(oms?"OMS ":"Rate ")+esc(dm(d))+"</span>";
+      return '<span class="rt-flag" role="button" tabindex="0" data-flag="'+packs.indexOf(r)+'" title="'+esc(h.ch.map(chTxt).join(", "))+' · click for history">🚩 '+(oms?"OMS ":"Rate ")+esc(dm(d))+"</span>";
     }
     /* ± Grade rate (Mohit, 4 Dec 2026): one grade up / down by ₹ for every shown pack (pack size / category filter),
        with the new margin over landing. Party offers on that grade follow it (lwb_party_offer_grade_setup.sql). */
@@ -831,7 +832,8 @@
         if(same){w.remove();render();ERPShell.toast("ROI saved.","success");return}
         if(vf>today&&!await ERPShell.confirm("Valid from is a future date ("+dm(vf)+").\n\nThe new rate is used from now on; the date is saved on the Rate Ledger entry. Continue?"))return;
         const own=w.querySelector("#urNote").value.trim();
-        const auto=st.mode==="oms"?r.pack_name+": OMS "+fmt(c0.G,2)+" → "+fmt(st.oms,2)+(st.keep?" (rates moved)":" (rates same)"):r.pack_name+": "+B.name+" "+fmt(r.slab3_rate)+" → "+fmt(t.slab3_rate);
+        const auto=st.mode==="oms"?r.pack_name+": OMS "+fmt(c0.G,2)+" → "+fmt(st.oms,2)+(st.keep?" (rates moved)":" (rates same)"):r.pack_name+": "+(t.slab3_rate!==r.slab3_rate?B.name+" "+fmt(r.slab3_rate)+" → "+fmt(t.slab3_rate):
+          slabs.filter(x=>!x.is_base&&String((r.own||{})[x.code]??"")!==String((t.own||{})[x.code]??"")).map(x=>x.name+" "+fmt((t.own||{})[x.code]??"")).join(", ")||"rates");
         r.slab3_rate=t.slab3_rate;r.own=t.own;if(st.mode==="oms")r.oms=t.oms;
         el("vf").value=vf||today;el("note").value=(auto+(own?" · "+own:"")).slice(0,200);
         w.remove();render();await save();
@@ -870,6 +872,7 @@
     document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.ps!=null){setPartySlab(t.dataset.ps,t.value)}});
     document.addEventListener("click",e=>{
       const u=e.target.closest("[data-upd]");if(u){openUpdate(+u.dataset.upd);return}
+      const fl=e.target.closest("[data-flag]");if(fl&&me.edit&&+fl.dataset.flag>=0){openUpdate(+fl.dataset.flag);return}
       if(e.target.id==="psAdd"){const v=skuKey(el("psName").value),p=partyList.find(x=>skuKey(x.customer_name)===v);
         if(!p){ERPShell.alert("Pick a party from the list.");return}setPartySlab(p.id,el("psCode").value);return}
       if(e.target.id==="psEdSave"){(async()=>{const ids=[...document.querySelectorAll("[data-psed]")].filter(x=>x.checked).map(x=>x.dataset.psed);
