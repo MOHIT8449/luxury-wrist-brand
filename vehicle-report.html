@@ -301,7 +301,7 @@
       el("list").innerHTML=html?'<table class="vr-t" data-cf-off>'+HEAD+"<tbody>"+html+'</tbody><tfoot><tr><td></td><td>Total</td><td></td><td class="n c-num" data-l="POs">'+fmt(T.pos)+'</td><td class="n c-num" data-l="Loaded">'+ton(T.kgLoaded)+' T</td><td class="n c-num" data-l="Delivered">'+fq(T.qDel)+'</td><td></td><td></td></tr></tfoot></table>':
         '<div class="erp-empty">No '+esc(ZONES[zone])+" PO on these days.</div>";
       el("help").textContent=zone==="GODOWN"?"Godown Delivery = our own / hired vehicles from the godown (Transport Assignment). Grey lines = no delivery in these days. Tap a vehicle to see its POs. Day = delivered day, else loading done. Tons = PO weight.":
-        zone==="SELF"?"Self Pickup = the party's own vehicle picks up at the godown (vehicle no. entered at loading).":"Direct Vehicle = company truck goes straight to the party (Direct Vehicle page).";
+        zone==="SELF"?"Self Pickup = the party's own vehicle picks up at the godown (vehicle no. entered at loading).":"Direct Vehicle = company truck goes straight to the party (delivered once loaded).";
     }
     (async()=>{
       me=await S.start(["admin","manager","transport","accounts"]);if(!me)return;

@@ -6,6 +6,13 @@
 
 
 
+## Self Pickup / Cash Sale / Direct Vehicle: Loaded = Delivered; Direct Vehicle page removed; Rajnigandha transport first (2 Dec 2026)
+- Mohit: a Self Pickup PO (Cash Sale is always Self Pickup) leaves with the party at loading, so Out for delivery / driver Delivered never happened (92 live POs sat in Loaded / Out). Direct Vehicle POs (8 live) were all marked Delivered by hand, but the Direct Vehicle page (advance / final qty / balance) was never filled, so they showed "Open, balance to collect". Mohit: remove that old flow; a new one comes later.
+- `lwb_self_pickup_loaded_delivered_setup.sql`: trigger on orders (status -> loaded) and on `lwb_loading_qty_checks` (Sales Head OK) -> `lwb_auto_deliver_pickup`: Self Pickup / Direct Vehicle PO gets an Out for delivery row and a DELIVERED mark (`lwb_admin_order_marks`, role AUTO, name "Auto (Self pickup)"), so every screen that reads the marks shows Delivered. Waits while the loaded qty check is open. One-time catch-up for old loaded POs (dated on the loading day, no bells). `marked_by` may now be null. Test `tests/self-pickup-delivered`.
+- Direct Vehicle page: menu, Reports link and PO / Sales button removed; `direct-vehicle.html` now opens PO / Sales. Tables `lwb_direct_vehicle*` kept (empty). New PO still offers Direct vehicle (pallet qty / rates).
+- `lwb_rajni_transport_flow_setup.sql`: `lwb_quick_slip_dispatch` needs a driver from Employee Master (Driver, 10-digit mobile; `driver_id` or `driver_mobile`) + vehicle and saves the `dispatch_assignments` row, so the driver's app lists the PO and only he marks Delivered. `lwb_quick_slip_out` / `_out_undo`: Out for delivery by `lwb_companies.slip_out_users` (set to the Godown Manager login named Harsh; page quick-slip.html ticked for him) or Admin. `lwb_quick_slip_list` adds out / delivery status and `can_out`. Test `tests/rajni-transport`.
+- Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
+- Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
 
 Mohit (LXY-00969 / LXY-00954): Track popup "Approved" showed only the time, no approver name.

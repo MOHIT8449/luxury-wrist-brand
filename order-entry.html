@@ -1083,16 +1083,17 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
   <form id="slipForm" novalidate>
     <div class="pickup-head">
       <span class="pickup-ico" aria-hidden="true">🧾</span>
-      <div><h3 id="qsTitle">Rajnigandha slip — driver &amp; vehicle</h3><small>PO saves, the slip prints and Accounts gets it for the Tally bill. No approval, transport or loading.</small></div>
+      <div><h3 id="qsTitle">Rajnigandha — assign transport</h3><small>No approval. Driver from Employee Master + vehicle, then the slip prints. The driver marks Delivered in his app.</small></div>
     </div>
     <div class="pd-two">
-      <label>Driver Name *<input id="qsDriverName" maxlength="80" autocomplete="off" placeholder="e.g. Ramesh Patel"></label>
-      <label>Vehicle Number *<input id="qsVehicle" maxlength="20" autocomplete="off" placeholder="e.g. GJ01AB1234"
-             oninput="this.value=this.value.toUpperCase()"></label>
+      <label>Driver *<select id="qsDriver"><option value="">Loading drivers…</option></select></label>
+      <label>Vehicle Number *<input id="qsVehicle" maxlength="20" autocomplete="off" placeholder="e.g. GJ01AB1234" list="qsVehList"
+             oninput="this.value=this.value.toUpperCase()"><datalist id="qsVehList"></datalist></label>
     </div>
     <p class="pd-note error" id="qsError"></p>
     <div class="pd-actions">
       <button type="button" class="btn btn-grey" onclick="document.getElementById('slipDlg').close('back')">Back</button>
+      <button type="button" id="qsLater" class="btn btn-grey" title="Save the PO now; assign transport and print the slip later on Rajnigandha Slips">Save, transport later</button>
       <button type="submit" id="qsSave" class="btn btn-green">Save PO &amp; Print Slip</button>
     </div>
   </form>
@@ -2684,23 +2685,51 @@ function splitBySlipBrand(items){
   items.forEach(i => { const c = quickCompany(skuCompanyId(i.sku_name)); if(c){ slip.push(i); brands.add(c.name); } else other.push(i); });
   return {slip, other, brands:[...brands]};
 }
+/* Rajnigandha transport first (Mohit, 2 Dec 2026, lwb_rajni_transport_flow_setup.sql): the driver is picked from
+   Employee Master (Driver, with mobile: his app finds the PO by it) + vehicle; no slip without it.
+   "Save, transport later" (Sales Head / Admin) saves the PO; transport + slip later on Rajnigandha Slips. */
+let slipDrivers = null;
+const slipEsc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function loadSlipDrivers(){
+  const sel = document.getElementById("qsDriver"), dl = document.getElementById("qsVehList");
+  if(!slipDrivers){
+    const [d, v] = await Promise.all([db.rpc("lwb_staff_pick", {p_role:"driver"}), db.rpc("lwb_vehicle_pick")]);
+    slipDrivers = (d.data || []).filter(x => String(x.mobile || "").replace(/\D/g, "").length >= 10);
+    dl.innerHTML = (v.data || []).map(x => '<option value="' + slipEsc(x.vehicle_no || "") + '"></option>').join("");
+    if(d.error) document.getElementById("qsError").textContent = "Driver list not loaded: " + (d.error.message || "error");
+  }
+  sel.innerHTML = '<option value="">Select driver</option>' + slipDrivers.map(x =>
+    '<option value="' + slipEsc(String(x.id)) + '">' + slipEsc(x.name) + " · " + slipEsc(String(x.mobile || "").replace(/\D/g, "").slice(-10)) +
+    (x.on_trip && x.on_trip.length ? " · on trip" : "") + "</option>").join("");
+  if(!slipDrivers.length) document.getElementById("qsError").textContent = "No driver with a mobile in Employee Master. Add the driver there first.";
+}
 function askSlipDetails(){
   const dlg = document.getElementById("slipDlg"), form = document.getElementById("slipForm"), err = document.getElementById("qsError");
+  const sel = document.getElementById("qsDriver"), veh = document.getElementById("qsVehicle"), later = document.getElementById("qsLater");
   err.textContent = "";
+  later.hidden = !(isHeadLogin() || isAdminLogin());
+  loadSlipDrivers().catch(e => { err.textContent = "Driver list not loaded: " + (e.message || e); });
   return new Promise(done => {
-    const v = id => document.getElementById(id).value.trim();
+    let out = null;
+    const pickDriver = () => { const d = (slipDrivers || []).find(x => String(x.id) === sel.value); if(d && d.vehicle_no && !veh.value.trim()) veh.value = String(d.vehicle_no).toUpperCase(); };
     const submit = e => {
       e.preventDefault();
-      const bad = !v("qsDriverName") ? ["qsDriverName","Enter the driver name."]
-        : v("qsVehicle").replace(/[^A-Z0-9]/gi,"").length < 4 ? ["qsVehicle","Enter the vehicle number."] : null;
-      if(bad){ err.textContent = bad[1]; document.getElementById(bad[0]).focus(); return; }
+      const d = (slipDrivers || []).find(x => String(x.id) === sel.value);
+      const bad = !d ? [sel,"Select the driver (Employee Master)."]
+        : veh.value.replace(/[^A-Z0-9]/gi,"").length < 4 ? [veh,"Enter the vehicle number."] : null;
+      if(bad){ err.textContent = bad[1]; bad[0].focus(); return; }
+      out = {driver_id:String(d.id), driver_name:d.name, driver_mobile:String(d.mobile || "").replace(/\D/g, "").slice(-10), vehicle_no:veh.value.trim().toUpperCase()};
       dlg.close("ok");
     };
+    const goLater = () => { out = {later:true}; dlg.close("ok"); };
+    sel.addEventListener("change", pickDriver);
     form.addEventListener("submit", submit);
-    dlg.addEventListener("close", () => { form.removeEventListener("submit", submit); done(dlg.returnValue === "ok" ? {driver_name:v("qsDriverName"), vehicle_no:v("qsVehicle").toUpperCase()} : null); }, {once:true});
+    later.addEventListener("click", goLater);
+    dlg.addEventListener("close", () => { form.removeEventListener("submit", submit); later.removeEventListener("click", goLater); sel.removeEventListener("change", pickDriver);
+      done(dlg.returnValue === "ok" ? out : null); }, {once:true});
     dlg.returnValue = "";
     try { dlg.showModal(); } catch(e) { dlg.setAttribute("open", ""); }
-    setTimeout(() => document.getElementById("qsDriverName").focus(), 30);
+    setTimeout(() => sel.focus(), 30);
   });
 }
 
@@ -2937,7 +2966,9 @@ async function saveOrder(){
           {...base, transportation:""});
         slipOrder = r.order; made.push({...r, slip:true});
         let slipError = null;
-        if(slipHeld){
+        if(slipDetails && slipDetails.later){
+          slipNote = "\n\nTransport not assigned yet: open Rajnigandha Slips, pick the driver & vehicle, then print the slip.";
+        }else if(slipHeld){
           slipNote = "\n\nThe party has money due, so this " + slipName + " PO went to Sales Head for approval. The driver & slip will be made after approval.";
         }else if(belowMinLines(split.slip).length){
           const {error} = await db.rpc("lwb_rate_request",{p_order_id:slipOrder.id,p:slipDetails,p_note:null});
