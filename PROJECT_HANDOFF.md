@@ -6,6 +6,12 @@
 
 
 
+## Slab Rate: "No SKU" tag + save check (5 Dec 2026)
+
+Mohit: CAN.325ML PEDEATOR MRP. 70 is in Slab Rate (NO CATEGORY, all Set rate) but "325" finds nothing in SKU Master.
+It is a rate pack with no SKU linked (no SKU exists), and no grade rate typed for it yet. rates.html: red "No SKU" tag
+on such packs; after Save, every slab rate sent is checked against the reloaded list and a miss is alerted. No SQL.
+
 ## Update rate: list rate optional (5 Dec 2026)
 
 Mohit could not save grade rates for 200ML CSD (list rate 0): Apply said "Apply List rate 0" and then "Enter the list

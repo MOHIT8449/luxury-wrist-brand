@@ -152,6 +152,7 @@
     .rt-grid small.mg.ok{color:var(--erp-green);font-weight:600}.rt-grid small.mg.lo{color:var(--erp-amber);font-weight:700}
     .rt-upd{display:inline-block;margin-left:6px;border:1px solid var(--erp-red);background:#fff;color:var(--erp-red);border-radius:6px;padding:1px 8px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
     .erp-main .rt-upd{min-height:0!important;height:24px}
+    .sr-nosku{display:inline-block;margin-left:6px;border-radius:999px;padding:0 7px;font-size:11px;font-weight:700;background:#fdecec;color:#b42318;white-space:nowrap;cursor:help}
     .rt-flag{cursor:pointer;display:inline-block;margin-left:6px;border-radius:999px;padding:0 7px;font-size:11px;font-weight:700;background:#fff4e0;color:#b26b00;white-space:nowrap}
     .ur-sheet{width:min(880px,100%)}
     .ur-cur{display:flex;gap:14px;flex-wrap:wrap;background:#f6f7f9;border:1px solid var(--erp-line);border-radius:8px;padding:6px 10px;font-size:13.5px}
@@ -667,7 +668,7 @@
       [...groups.entries()].sort((a,b)=>a[1].ml-b[1].ml).forEach(([k,g])=>{
         h+='<tr class="sr-gh"><td colspan="'+ncol+'">'+esc(k)+'<small>'+g.list.length+' pack'+(g.list.length>1?"s":"")+'</small></td></tr>';
         g.list.forEach(([r,i])=>{const c=calcLanding(r);
-          h+='<tr><td class="l pk"><b>'+esc(r.pack_name)+"</b>"+packFlag(r)+'</td><td data-l="Landing" class="strong">'+fmt(c.J,2)+"</td>"+
+          h+='<tr><td class="l pk"><b>'+esc(r.pack_name)+"</b>"+packFlag(r)+(skus.length&&!packLinkedSkus(r).length?'<span class="sr-nosku" title="No SKU in SKU Master uses this pack, so PO Entry can not fill its rate. Add the SKU in SKU Master, or link it in Rate &amp; Scheme → SKU Link.">No SKU</span>':"")+'</td><td data-l="Landing" class="strong">'+fmt(c.J,2)+"</td>"+
             on.map(x=>{const rate=slabRate(r,x),own=false;if(rate==null)return '<td data-l="'+esc(x.name)+'"><span class="sr-need">Set rate</span></td>';return '<td data-l="'+esc(x.name)+'"><span class="sr-rate'+(x.is_base?" base":"")+(own?" own":"")+'"'+(own?' title="Own rate of this pack"':"")+">"+fmt(rate,rate%1?2:0)+"</span>"+mg(c,rate,roiOn(r,x))+"</td>"}).join("")+
             (admin?'<td data-l="Min margin" class="mn">'+cellInput(i,"min_margin",r.min_margin)+"</td>":"")+
             '<td class="act sr-act">'+(me.edit&&r.id?'<button type="button" class="rt-upd" data-upd="'+i+'">Update rate</button>':"")+"</td></tr>"});
@@ -1233,12 +1234,13 @@
         const chkBefore=(JSON.parse(saved).settings||{}).check_margin??"",chkNow=settings.check_margin??"";
         const {error}=await client.rpc("lwb_save_rates",{p_settings:settings,p_packs:payload,p_note:note||(changed?"Rate update":null),p_snapshot:changed?snapRows():null});
         if(error)throw error;
+        let sent=null;
         if(slabsDirty){
           const ids=await client.from("lwb_rate_packs").select("id,pack_name");
           const idOf=new Map((ids.data||[]).map(x=>[skuKey(x.pack_name),x.id]));
           const rates=packs.flatMap(p=>Object.entries(p.own||{}).filter(([c])=>slabs.some(x=>x.code===c&&!x.is_base)).map(([code,rate])=>({pack_id:idOf.get(skuKey(p.pack_name)),code,rate}))).filter(x=>x.pack_id);
           const {error:se}=await client.rpc("lwb_rate_slabs_save",{p_slabs:slabs.map(x=>({...x,min_kg:x.min_kg===""?null:x.min_kg,below_kg:x.below_kg===""?null:x.below_kg,min_pallets:x.min_pallets===""?null:x.min_pallets})),p_rates:rates});
-          if(se)await ERPShell.alert("Rates saved, but the Slab List was not saved: "+se.message);
+          if(se)await ERPShell.alert("Rates saved, but the Slab List was not saved: "+se.message);else sent=rates;
         }
         if(checkOn&&String(chkBefore)!==String(chkNow)){
           const {error:ce}=await client.rpc("lwb_rate_check_margin_set",{p_margin:chkNow===""?null:n(chkNow)});
@@ -1250,6 +1252,9 @@
         const margins=new Map(packs.map(p=>[p.pack_name.trim().toUpperCase(),p.min_margin]));
         await load();
         await syncMinRates(margins);
+        // 5 Dec 2026: check that every slab / grade rate sent is really in the list after the reload (a failed save used to look fine).
+        if(sent){const miss=sent.filter(x=>{const p=packs.find(q=>q.id===x.pack_id);return n(x.rate)>0&&(!p||n((p.own||{})[x.code])!==n(x.rate))});
+          if(miss.length){await ERPShell.alert(miss.length+" slab rate(s) did not save ("+[...new Set(miss.map(x=>(packs.find(q=>q.id===x.pack_id)||{}).pack_name))].slice(0,3).join(", ")+"). Please send a screenshot to the admin.");}}
         ERPShell.toast("Rates saved"+(changed?", ledger entry created.":"."),"success");
         if(autoLinkAfterSave)await linkPendingSkus();
       }catch(e){await ERPShell.alert("Save failed: "+(e.message||e))}
