@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 29, "date": "2026-12-05", "roles": ["admin", "manager", "sales"], "page": "order-entry.html",
+     "en": {"t": "Order Entry: grade line no longer shows a wrong grade", "d": "In Order Entry the party tag no longer says 'CASE SALE rate for this order' while the order is empty, or for a Focus party (the Focus rate is used). The grade line shows only after items are added."},
+     "hi": {"t": "ऑर्डर एंट्री: ग्रेड वाली लाइन अब गलत ग्रेड नहीं दिखाएगी", "d": "ऑर्डर एंट्री में खाली ऑर्डर पर या Focus पार्टी पर अब 'CASE SALE rate for this order' नहीं आएगा (Focus पार्टी पर Focus रेट लगता है)। आइटम डालने के बाद ही ग्रेड वाली लाइन दिखेगी।"}},
     {"id": 28, "date": "2026-12-05", "roles": ["admin"], "page": "warehouse-orders.html",
      "en": {"t": "Mark Delivered works on Out for delivery POs", "d": "PO / Sales: select POs that are Out for delivery and press Mark Delivered. The date popup now opens even when Transport has no vehicle on them."},
      "hi": {"t": "Out for delivery वाले PO पर Mark Delivered चालू", "d": "PO / Sales: Out for delivery वाले PO चुनकर Mark Delivered दबाएँ। अब गाड़ी न डाली हो तब भी तारीख वाला पॉपअप खुलेगा।"}},
