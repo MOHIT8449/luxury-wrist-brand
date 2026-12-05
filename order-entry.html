@@ -3773,8 +3773,10 @@ function showGradeTag(g, fs){
   if(!selectedParty || (!g && !fs)){ el.hidden = true; el.innerHTML = ""; return; }
   el.hidden = false;
   el.innerHTML = (g ? '<span class="gt-badge' + (g.start.name.length > 3 ? " long" : "") + '" style="--gc:' + gradeColor(g.start.name) + '" title="Party grade"><small>GRADE</small><b>' + escHtml(g.start.name) + "</b></span>" : "") + (fs ? '<span class="gt-pill focus">★ Focus party rate</span>' : "") +
-    (g && g.slab !== g.start ? '<span class="gt-txt">' + escHtml(g.slab.name) + " rate for this order</span>" : "") +
-    (g && g.more ? '<span class="gt-more">' + escHtml(g.more) + "</span>" : "");
+    // 5 Dec 2026 (Mohit): no "X rate for this order" while the order is still empty (it showed the lowest grade), and none
+    // for a focus party (the focus rate is used, not the grade ladder).
+    (g && !fs && orderWeightKg() > 0 && g.slab !== g.start ? '<span class="gt-txt">' + escHtml(g.slab.name) + " rate for this order</span>" : "") +
+    (g && !fs && orderWeightKg() > 0 && g.more ? '<span class="gt-more">' + escHtml(g.more) + "</span>" : "");
 }
 /* Salesman typed below the fixed rate: rate goes back to fixed and the Ask popup opens with the typed rate. */
 function rateLeft(input){
