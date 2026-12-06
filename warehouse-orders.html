@@ -15,6 +15,7 @@
   <script src="party-pay.js?v=20261206b"></script><script src="bill-type.js?v=20261128c"></script>
   <script src="sku-image.js"></script>
   <script src="bill-change.js?v=20261206b"></script>
+  <script src="push-items.js?v=20261206a"></script>
   <script src="erp-operations-notifications.js"></script>
 
   <style>
@@ -1991,7 +1992,6 @@
             <label>Priority</label>
             <div class="prio-pick" id="dPriority">
               <button type="button" data-p="NORMAL" onclick="setOrderPriority('NORMAL')">Normal</button>
-              <button type="button" data-p="HIGH" onclick="setOrderPriority('HIGH')">High</button>
               <button type="button" data-p="URGENT" onclick="setOrderPriority('URGENT')">Urgent</button>
             </div>
           </div>
@@ -7202,6 +7202,12 @@ async function approveOrder(opts={}) {
     btNew = r.type; btDefault = r.setDefault;
   }
   if (!approving && lateEditable(selectedOrder)) return saveLateModify();
+  // Push items (Mohit, 6 Dec 2026, push-items.js): what the save popup showed + the party's open rate asks.
+  let pushOk = null;
+  if (approving && !opts.quiet && window.LWBPush) {
+    pushOk = await LWBPush.approveCheck(selectedOrder);
+    if (pushOk === false) return false;
+  }
   // Rate below the minimum: a Sales Head's approval sends the PO to Admin for a rate OK (database rule).
   const low=approving&&!IS_ADMIN?belowMinItems(selectedItems):[];
   if(low.length){
@@ -7210,7 +7216,7 @@ async function approveOrder(opts={}) {
     if(!await confirm("Rate below the minimum:\n"+list+"\n\nThe PO goes to Admin for a rate OK. After Admin approves it, assign transport as usual.",
       {title:"Send to Admin for rate OK",ok:"Send to Admin"}))return false;
   }
-  if (!opts.quiet && !low.length && !btNew && !await confirm(approving
+  if (!opts.quiet && !low.length && !btNew && !pushOk && !await confirm(approving
     ? 'Approve '+selectedOrder.order_no+' with '+selectedItems.length+' SKU(s)?'
     : 'Save changes to approved PO '+selectedOrder.order_no+' ('+selectedItems.length+' SKU)?')) return false;
   const btn=document.getElementById('approveOrderBtn');

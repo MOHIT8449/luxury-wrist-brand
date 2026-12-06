@@ -768,7 +768,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261206d">
 <script src="erp-shell.js?v=20261206f" data-auto defer></script>
-<script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js"></script><script src="sku-image.js"></script><script src="rate-card.js?v=20261206d"></script>
+<script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js"></script><script src="sku-image.js"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261206e"></script>
 </head>
 
 <body>
@@ -872,7 +872,6 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
         <label>Delivery Priority <span class="prio-hint" id="prioHint">Normal: deliver within 36 hours.</span></label>
         <div class="prio-chips" id="prioChips" role="group" aria-label="Delivery priority">
           <button type="button" data-p="NORMAL" class="on" onclick="pickPriority(this)">Normal</button>
-          <button type="button" data-p="HIGH" onclick="pickPriority(this)">High</button>
           <button type="button" data-p="URGENT" onclick="pickPriority(this)">Urgent</button>
         </div>
         <!-- Qty unit switch and + Add SKU sit under the priority buttons. -->
@@ -1323,6 +1322,7 @@ function pickParty(party, quiet) {
   partyInfo("Selected from Party Master: " + (party.customer_code || party.customer_name));
   setPartyMenu(false);
   loadPartyRates(party.customer_name);
+  if (window.LWBPush){ pushShown = false; pushPending = null; LWBPush.load(party.customer_name); if (window.rateCardPacksLoad) rateCardPacksLoad(); }
   loadPartyKyc(party);
   if (party.id) loadMinWeights(party);
   refreshCredit();
@@ -1700,6 +1700,7 @@ async function loadOrderForEdit(id) {
 
   const savedPriority = document.querySelector(`#prioChips button[data-p="${String(o.priority || "NORMAL").toUpperCase()}"]`);
   if (savedPriority) pickPriority(savedPriority);
+  else if (String(o.priority || "").toUpperCase() === "HIGH") keepOldHigh();
 
   const transport = String(o.transportation || "");
   const select = document.getElementById("transportation");
@@ -2496,6 +2497,19 @@ async function saveOrderSheetPallet(orderId, before){
 
 // Phone tap buttons for Transportation; tapping the chosen one again clears it (it is optional).
 let orderPriority = "NORMAL";
+var pushShown = false, pushPending = null;   // push-items.js save popup: shown once per order
+/* Add one PO line for an SKU with cases (save popup / Rate card "+"). Uses an empty line if there is one. */
+function addSkuLine(name, qty){
+  const key = skuKey(name);
+  const have = [...document.querySelectorAll("#itemsBody tr")].find(r => skuKey(r.querySelector(".sku-name").value) === key);
+  let row = have || [...document.querySelectorAll("#itemsBody tr")].find(r => !r.querySelector(".sku-name").value.trim() && !r.querySelector(".qty").value.trim());
+  if(!row){ addItem(); row = document.querySelector("#itemsBody tr:last-child"); }
+  const sku = row.querySelector(".sku-name");
+  if(!have){ sku.value = (skuMasterByName.get(key) || {}).sku_name || name; applySkuDefaultWeight(sku); }
+  if(qty){ const q = row.querySelector(".qty"); q.value = String(have ? Math.round(number(q.value)) + qty : qty); qtyInput(q); }
+  calculateTotals();
+  return row;
+}
 function pickPriority(button){
   orderPriority = button.dataset.p;
   document.querySelectorAll("#prioChips button").forEach(b => b.classList.toggle("on", b === button));
@@ -2504,6 +2518,12 @@ function pickPriority(button){
     HIGH: "High: Sales Head and Godown are told to deliver this first.",
     URGENT: "Urgent: needs immediate delivery. Sales Head and Godown get an alert."
   }[orderPriority];
+}
+// 6 Dec 2026 (Mohit): only Normal and Urgent. An old PO saved as High keeps High until Normal / Urgent is tapped.
+function keepOldHigh(){
+  orderPriority = "HIGH";
+  document.querySelectorAll("#prioChips button").forEach(b => b.classList.remove("on"));
+  document.getElementById("prioHint").textContent = "Old PO: High. Tap Normal or Urgent to change.";
 }
 async function saveOrderPriority(orderId){
   if(!orderId) return "";
@@ -2869,6 +2889,26 @@ async function saveOrder(){
     (chip && chip.offsetParent ? chip : document.getElementById("transportation")).focus();
     return;
   }
+  // Push items (Mohit, 6 Dec 2026, push-items.js): once per order, show the items of this brand the party has never
+  // bought / stopped (45+ days). Cases typed there are added as PO lines, then the save runs again.
+  if(!editOrder && !pushShown && window.LWBPush && !cashSale() && quantityMode !== "PALLET"){
+    const inOrder = new Set(items.map(i => skuKey(i.sku_name)));
+    const brands = new Set(items.map(i => skuCompanyId(i.sku_name)));
+    const candidates = [...skuMasterByName.values()].filter(m => {
+      const n = String(m.sku_name || "").trim();
+      return n && (brandChoice ? brandHasSku(n) : brands.has(skuCompanyId(n)));
+    }).map(m => ({key: skuKey(m.sku_name), name: String(m.sku_name).trim()}));
+    const res = await LWBPush.saveCheck({party: customer, brand: pickedBrand() ? pickedBrand().name : "", inOrder, candidates,
+      rateFor: k => typeof window.rateCardSkuRate === "function" ? window.rateCardSkuRate(k) : null,
+      itemFor: k => typeof window.rateCardPackOf === "function" ? window.rateCardPackOf(k) || k : k});
+    if(res === false) return;
+    pushShown = true; pushPending = res;
+    if(res && res.add.length){
+      res.add.forEach(a => addSkuLine(a.name, a.qty));
+      await new Promise(r => setTimeout(r, 0));
+      return saveOrder();
+    }
+  }
   if(split.slip.length && split.other.length && !await confirm(
     "This order has " + slipName + " and other brand SKUs. 2 POs will be saved:\n\n" +
     "1. " + slipName + " (" + split.slip.length + " SKU): slip prints, goes straight to Accounts.\n" +
@@ -2976,9 +3016,11 @@ async function saveOrder(){
     }
 
     document.getElementById("orderNo").value = made.map(m => m.orderNo).join(" + ");
+    const pushNote = window.LWBPush && pushPending ? await LWBPush.afterSave((createdOrder || (made[0] || {}).order || {}).id, customer, pushPending) : "";
+    pushPending = null;
     await dropDraftAfterSubmit();
     await markWebOrderDone((createdOrder || (made.find(m => m.order && m.order.id) || {}).order || {}).id);
-    const priorityNote = slipNote + (!createdOrder ? "" : (orderPriority === "NORMAL" ? "" : await saveOrderPriority(createdOrder.id))
+    const priorityNote = slipNote + pushNote + (!createdOrder ? "" : (orderPriority === "NORMAL" ? "" : await saveOrderPriority(createdOrder.id))
       + await saveOrderPickup(createdOrder.id, false)) + await saveCashBuyer(createdOrder?.id) + await saveCashBuyer(slipOrder?.id)
       + await saveBillNote(createdOrder?.id) + await saveBillNote(slipOrder?.id);
 
@@ -3223,6 +3265,7 @@ async function fillOrderForm(d){
   else if(d.customer){ await prefillParty(d.customer); if(!selectedParty) document.getElementById("customerName").value = d.customer; }
   const prio = document.querySelector(`#prioChips button[data-p="${String(d.priority || "NORMAL").toUpperCase()}"]`);
   if(prio) pickPriority(prio);
+  else if(String(d.priority || "").toUpperCase() === "HIGH") keepOldHigh();
   const select = document.getElementById("transportation");
   select.value = d.transportation || "";
   toggleVehicleField();
@@ -3326,6 +3369,7 @@ document.addEventListener("keydown", event => {
 async function resetOrder(){
 
   if(!await confirm("Create a new blank order?")) return;
+  pushShown = false; pushPending = null;
 
   document.getElementById("savedPoActions").hidden=true;
   document.getElementById("savedSlipPrint").hidden=true;
