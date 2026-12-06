@@ -10,6 +10,7 @@
   <script src="erp-shell.js?v=20261127p"></script>
   <script src="master-popup.js"></script>
   <script src="erp-docs.js"></script>
+  <script src="wa-share.js?v=20261206"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
     .roles-small{font-size:12px;color:var(--erp-muted);line-height:1.5;margin:4px 0 0}
@@ -47,6 +48,17 @@
     .roles-table button.pf-allow{display:inline-block;width:auto;margin:4px 0 0;padding:2px 9px;border-radius:10px;border:1px solid var(--erp-line);background:#fff;color:#5b6672;font:600 11px "Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;box-shadow:none}
     .roles-table button.pf-allow[aria-pressed=true]{background:#f3e8ff;color:#6b21a8;border-color:#d8b4fe}
     [hidden]{display:none!important}
+    .app-box{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:6px}
+    .app-pill{display:inline-block;padding:2px 9px;border-radius:10px;font:700 11.5px "Segoe UI",Roboto,Arial,sans-serif;white-space:nowrap}
+    .app-pill.on{background:#dcfce7;color:#166534}
+    .app-pill.off{background:#fef3c7;color:#92400e}
+    .roles-table button.ac-btn{width:auto;padding:4px 10px;font-size:12px;border-radius:6px;background:#0f766e}
+    .roles-table button.ac-btn.ghost{background:#fff;color:#0f766e;border:1px solid #0f766e}
+    .roles-table button.ac-wa{width:auto;padding:4px 10px;font-size:12px;border-radius:6px;background:#16a34a}
+    .roles-table button.ac-cp{width:auto;padding:4px 10px;font-size:12px;border-radius:6px;background:#fff;color:var(--erp-ink);border:1px solid var(--erp-line)}
+    .ac-code{font:800 17px/1 ui-monospace,Consolas,monospace;letter-spacing:3px;color:#0f172a;background:#fef9c3;border:1px dashed #ca8a04;border-radius:6px;padding:4px 8px}
+    .ac-row{display:inline-flex;gap:4px;align-items:center;flex-wrap:nowrap}
+    .login-cell .app-box small{display:inline;margin:0;color:var(--erp-muted);font-size:11px}
   </style>
 </head>
 <body>
@@ -68,7 +80,7 @@
           <div><button type="submit" class="nu-btn" id="nuSave">Create Login</button></div>
         </form>
         <div id="nuDocsBox" style="margin-top:14px" hidden><div class="ed-title">Staff photo and Aadhaar (recommended)</div><div id="nuDocs"></div></div>
-        <div class="nu-done" id="nuDone" hidden><pre id="nuDoneText"></pre><button type="button" class="nu-btn ghost" id="nuCopy">Copy login details</button></div>
+        <div class="nu-done" id="nuDone" hidden><pre id="nuDoneText"></pre><button type="button" class="nu-btn" id="nuWa" style="background:#16a34a">Send on WhatsApp</button><button type="button" class="nu-btn ghost" id="nuCopy">Copy login details</button></div>
       </div>
     </section>
 
@@ -157,6 +169,8 @@
         // Users with a working Authenticator OTP; empty until lwb_login_otp_setup.sql is run.
         const otp=await client.rpc("lwb_admin_otp_users"),otpSet=new Set(otp.error?[]:(otp.data||[]).map(r=>typeof r==="string"?r:r.lwb_admin_otp_users));
         // MPIN quick login (lwb_mpin_setup.sql): users with an MPIN on at least one phone.
+        // First-time access code (lwb_access_code_setup.sql): codes made by Admin and not used yet.
+        const ac=await client.rpc("lwb_admin_access_codes"),acMap=new Map(ac.error?[]:(ac.data||[]).map(r=>[r.user_id,r]));
         const mp=await client.rpc("lwb_admin_mpin_users"),mpinSet=new Set(mp.error?[]:(mp.data||[]).map(r=>typeof r==="string"?r:r.lwb_admin_mpin_users));
         // Who may see Profit on PO screens (lwb_profit_view_setup.sql); Admin always sees it.
         const pv=await client.rpc("lwb_profit_landing"),pfReady=!pv.error&&pv.data&&pv.data.admin===true,pfSet=new Set(pfReady?pv.data.viewers||[]:[]);
@@ -168,6 +182,7 @@
           const em=empOf.get(u.user_id);
           sub.textContent=[em?"Employee "+em.emp_code+" · "+(em.designation||"-"):"",u.mobile&&u.email?u.email:"",otp.error?"":otpSet.has(u.user_id)?"OTP set":"OTP not set",mp.error?"":mpinSet.has(u.user_id)?"MPIN set":"",u.last_sign_in_at?"Last sign-in "+LWBDate.d(u.last_sign_in_at):"Never signed in"].filter(Boolean).join(" · ");
           login.append(sub);
+          if(!ac.error)login.append(appBox(u,acMap.get(u.user_id)));
           if(userDocs){
             const ph=userPhotos.get(u.user_id);
             if(ph){const im=document.createElement("img");im.className="ed-av";im.alt="";im.src=ph;login.prepend(im)}
@@ -297,6 +312,37 @@
       row.after(tr);
     }
 
+    // App status + first-time access code, like the Members page of Everest (Mohit, 6 Dec 2026).
+    // Never signed in -> "Create access code"; signed in -> "App active" + "Reset code" (forgot password).
+    // The user opens login.html > "First time / Access code", types Login Mobile + code + new password.
+    function appBox(u,pend){
+      const box=document.createElement("div");box.className="app-box";
+      const on=!!u.last_sign_in_at,who=u.full_name||u.mobile||u.email||"this user";
+      const pill=document.createElement("span");pill.className="app-pill "+(on?"on":"off");pill.textContent=on?"App active":"Not started";box.append(pill);
+      if(u.is_active===false)return box;
+      if(!mobile10(u.mobile)){const s=document.createElement("small");s.textContent="Add Login Mobile for access code";box.append(s);return box}
+      const b=document.createElement("button");b.type="button";b.className="ac-btn"+(on?" ghost":"");b.textContent=on?"Reset code":"Create access code";
+      b.title=on?"New 6-digit code to set a new password (forgot password). Old password works until the code is used.":"6-digit code for the first login. Send it on WhatsApp.";
+      box.append(b);
+      if(pend){const s=document.createElement("small");s.textContent="Code given · till "+LWBDate.d(pend.expires_at);box.append(s)}
+      b.onclick=async()=>{
+        if(pend&&!await ERPShell.confirm("A code given to "+who+" is still unused. Make a new code? The old one stops working."))return;
+        b.disabled=true;
+        try{
+          const {data,error}=await client.rpc("lwb_admin_access_code",{p_user_id:u.user_id});
+          if(error)throw error;
+          const msg="*LUXURY WRIST BRAND ERP*\nHello "+(data.name||who)+",\n\nLink: "+LWBShare.SITE+"/login.html?first="+data.mobile+"\nLogin Mobile: "+data.mobile+"\nAccess code: *"+data.code+"* (valid 3 days, one time)\n\nOpen the link, tap \"First time / Access code\", type your mobile, this code and a new password of your choice. Then sign in with your mobile and the new password.";
+          box.replaceChildren(pill);
+          const code=document.createElement("span");code.className="ac-code";code.textContent=data.code;
+          const w=document.createElement("button");w.type="button";w.className="ac-wa";w.textContent="WhatsApp";w.title="Send the code on WhatsApp";w.onclick=()=>LWBShare.wa(msg,data.mobile);
+          const c=document.createElement("button");c.type="button";c.className="ac-cp";c.textContent="Copy";c.onclick=async()=>{ERPShell.toast(await LWBShare.copy(msg)?"Copied.":"Could not copy.")};
+          const row=document.createElement("span");row.className="ac-row";row.append(code,w,c);box.append(row);
+          roleMessage("Access code for "+who+": "+data.code+" (valid 3 days). Tap WhatsApp to send it.");
+        }catch(err){b.disabled=false;roleMessage("Could not make the access code: "+(/lwb_admin_access_code/.test(err.message||"")?"the setup is not applied yet.":err.message),true)}
+      };
+      return box;
+    }
+
     // Lost or new phone: the user scans a fresh QR on the Login page next time.
     async function resetMpin(u,btn){
       const who=u.full_name||u.mobile||u.email||"this user";
@@ -385,7 +431,7 @@
         let linkErr="";if(empId&&newId){const ln=await client.rpc("lwb_emp_link_login",{p_staff:Number(empId),p_user:newId});if(ln.error)linkErr=" Not linked to the employee: "+ln.error.message}
         const docErr=nuDocs&&newId?await nuDocs.flush(newId):"";
         newMessage((docErr?"Login created, but the photo / document was NOT saved: "+docErr+" Use 📷 Photo & Docs on the user's row.":"")+linkErr,!!(docErr||linkErr));
-        el("nuDoneText").textContent="Login created for "+name+" ("+(ROLES.find(r=>r[0]===role)||["",role])[1]+")\nWebsite: "+location.origin+"/login.html\nLogin: "+[mob,email].filter(Boolean).join(" or ")+"\nPassword: "+pass;
+        el("nuDoneText").textContent="Login created for "+name+" ("+(ROLES.find(r=>r[0]===role)||["",role])[1]+")\nWebsite: "+LWBShare.SITE+"/login.html\nLogin: "+[mob,email].filter(Boolean).join(" or ")+"\nPassword: "+pass;
         el("nuDone").hidden=false;
         el("newUserForm").reset();el("nuRole").value="";mountNewDocs();
         await loadRoleManager();
@@ -410,6 +456,7 @@
       el("nuGen").onclick=()=>{el("nuPass").value=makePassword()};
       el("newUserForm").addEventListener("submit",createUser);
       el("nuEmp").addEventListener("change",pickEmp);
+      el("nuWa").onclick=()=>LWBShare.wa(el("nuDoneText").textContent,el("nuMobile").value);
       el("nuCopy").onclick=async()=>{try{await navigator.clipboard.writeText(el("nuDoneText").textContent);ERPShell.toast("Copied. Paste it in WhatsApp.")}catch(e){await alert(el("nuDoneText").textContent)}};
       renderPreview();
       el("loading").hidden=true;el("page").hidden=false;
