@@ -238,14 +238,19 @@
     function pickDefaultBrand(){
       if(!BR.length){brand="";return}
       if(o.brand&&BR.some(c=>c.id===o.brand)){brand=o.brand;return}
+      // The brand chosen in the top bar comes first (Mohit, 6 Dec 2026: COCA-COLA on top never opens a Rajnigandha payment).
+      if(topB){brand=topB;return}
       const act=activeBrands(info.parties.get(key(party)));
       if(act.length===1){brand=act[0];return}
-      const sv=savedBrand();brand=act.length===0&&BR.some(c=>c.id===sv)?sv:"";
+      brand="";
     }
+    // Party search: with one brand on top, balances / order are of that brand and parties with only the other brand's money are left out.
+    const topB=(()=>{const v=o.brand||savedBrand();return BR.some(c=>c.id===v)?v:""})();
+    const bOf=x=>x&&topB?slice(x,topB):x;
     const names=(()=>{const m=new Map();
-      for(const x of info.parties.values())m.set(key(x.party),x.party);
-      for(const n of info.raw.parties||[]){const p=info.parentOf(n);if(!m.has(key(p)))m.set(key(p),p)}
-      return [...m.values()].sort((a,b)=>{const A=info.parties.get(key(a)),B=info.parties.get(key(b));return Math.abs((B&&B.net)||0)-Math.abs((A&&A.net)||0)||a.localeCompare(b)})})();
+      for(const x of info.parties.values()){const a=activeBrands(x);if(topB&&a.length&&!a.includes(topB))continue;m.set(key(x.party),x.party)}
+      for(const n of info.raw.parties||[]){const p=info.parentOf(n);if(!m.has(key(p))&&!(topB&&info.parties.has(key(p))))m.set(key(p),p)}
+      return [...m.values()].sort((a,b)=>{const A=bOf(info.parties.get(key(a))),B=bOf(info.parties.get(key(b)));const nv=x=>x?Math.abs(x.net!=null?x.net:(x.due||0)+(x.opening||0)-(x.advance||0)):0;return nv(B)-nv(A)||a.localeCompare(b)})})();
     const back=document.createElement("div");back.className="lpp-back";
     back.innerHTML=`<div class="lpp" role="dialog" aria-modal="true" aria-labelledby="lppT">
 <header><h3 id="lppT"></h3><button type="button" data-x aria-label="Close">✕</button></header>
@@ -469,7 +474,7 @@
     pin.value=party;
     if(o.party&&o.lockParty){pin.disabled=true}
     function drawList(){const v=key(pin.value);shown=names.filter(n=>!v||key(n).includes(v)||(info.parties.get(key(n))||{members:[]}).members.some(m=>key(m).includes(v))).slice(0,40);hi=0;
-      list.innerHTML=shown.map((n,i)=>{const x=info.parties.get(key(n));return `<button type="button" data-i="${i}"${i?"":' class="on"'}><span>${esc(n)}${x&&x.members.length?`<small style="display:block">${esc(x.members.slice(0,4).join(", "))}${x.members.length>4?" …":""}</small>`:""}</span><small>${x&&(x.due>0.5||x.advance>0.5||x.opening)?balText(x):""}</small></button>`}).join("")||'<p class="hint" style="padding:9px">Not in the Party Master</p>';
+      list.innerHTML=shown.map((n,i)=>{const x=info.parties.get(key(n));return `<button type="button" data-i="${i}"${i?"":' class="on"'}><span>${esc(n)}${x&&x.members.length?`<small style="display:block">${esc(x.members.slice(0,4).join(", "))}${x.members.length>4?" …":""}</small>`:""}</span><small>${(y=>y&&(y.due>0.5||y.advance>0.5||y.opening)?balText(y):"")(bOf(x))}</small></button>`}).join("")||'<p class="hint" style="padding:9px">Not in the Party Master</p>';
       list.hidden=false;list.querySelectorAll("[data-i]").forEach(b=>b.onmousedown=e=>{e.preventDefault();pick(shown[Number(b.dataset.i)])})}
     function pick(n){party=n;pin.value=n;list.hidden=true;manual=new Map();if(!o.brand||!brand)pickDefaultBrand();drawAll()}
     pin.onfocus=drawList;pin.oninput=()=>{party="";drawList();drawAll()};

@@ -74,14 +74,21 @@
     async function load(){
       const r=await client.from("lwb_web_orders").select("*").order("created_at",{ascending:false}).limit(500);
       if(r.error){el("list").innerHTML='<div class="sl-msg">'+esc(setupMsg(r.error.message))+"</div>";return}
+      if(!COS){const c=await client.from("lwb_companies").select("*");COS=c.error?[]:(c.data||[])}
       rows=r.data||[];render();
     }
+    // Only the brand picked in the top bar (Mohit 6 Dec 2026: brands stay separate everywhere).
+    let COS=null;
+    const topB=()=>{let v="";try{v=localStorage.getItem("lwbBrand")||""}catch(e){}return (COS||[]).some(c=>c.id===v)?v:""};
+    const inB=x=>{const b=topB();return !b||!x.company_id||x.company_id===b};
+    const unitOf=x=>{const c=(COS||[]).find(c=>c.id===x.company_id);return c&&c.pack_unit==="BOX"?"IC":"CS"};
+    document.addEventListener("lwb:brand",()=>render());
     function render(){
       const TABS=[["WAITING","Waiting"],["PO_MADE","PO made"],["REJECTED","Rejected"],["","All"]];
-      const n=k=>rows.filter(x=>!k||x.status===k).length;
+      const br=rows.filter(inB),n=k=>br.filter(x=>!k||x.status===k).length;
       el("tabs").innerHTML=TABS.map(([k,t])=>'<button type="button" class="wo-tab'+(tab===k?" on":"")+(k==="WAITING"&&n(k)?" wait":"")+'" data-tab="'+k+'">'+t+"<span>"+n(k)+"</span></button>").join("");
       const q=el("q").value.trim().toLowerCase();
-      const list=rows.filter(x=>(!tab||x.status===tab)&&(!q||["W-"+x.id,x.mobile,x.contact_name,x.shop_name,x.city,x.customer_name,x.order_no,x.brand_name,(x.items||[]).map(i=>i.sku).join(" ")].join(" ").toLowerCase().includes(q)));
+      const list=br.filter(x=>(!tab||x.status===tab)&&(!q||["W-"+x.id,x.mobile,x.contact_name,x.shop_name,x.city,x.customer_name,x.order_no,x.brand_name,(x.items||[]).map(i=>i.sku).join(" ")].join(" ").toLowerCase().includes(q)));
       el("list").innerHTML=list.length?list.map(item).join(""):'<div class="erp-empty">'+(tab==="WAITING"?"Nothing waiting. Orders from known parties become POs by themselves (PO / Sales > Pending Review).":"No website order here.")+"</div>";
     }
     function item(x){
@@ -100,7 +107,7 @@
         '<div class="cust"><b>'+esc(x.customer_name||x.shop_name||x.contact_name)+"</b><small>"+
           esc([x.customer_name?x.shop_name:"",x.contact_name,x.city].filter(Boolean).join(" · "))+' · <a href="tel:+91'+esc(x.mobile)+'">'+esc(x.mobile)+'</a> · <a href="'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a></small>'+
           (parties&&x.status==="WAITING"?'<small class="why">Parties with this number: '+esc(parties)+"</small>":"")+"</div>"+
-        '<div class="its"><b>'+esc(x.brand_name||"")+" · "+cases+" CS · "+items.length+" SKU</b><br>"+items.map(i=>esc(i.sku)+" <b>"+Number(i.qty)+"</b>").join(" · ")+
+        '<div class="its"><b>'+esc(x.brand_name||"")+" · "+cases+" "+unitOf(x)+" · "+items.length+" SKU</b><br>"+items.map(i=>esc(i.sku)+" <b>"+Number(i.qty)+"</b>").join(" · ")+
           (x.note?'<span class="note">📝 '+esc(x.note)+"</span>":"")+
           (x.status==="REJECTED"&&x.reject_reason?'<span class="note">Reason: '+esc(x.reject_reason)+"</span>":"")+
           (x.status!=="WAITING"&&x.handled_by_name?"<small> · "+esc(x.handled_by_name)+"</small>":"")+"</div>"+

@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="sales.css">
   <script src="erp-shell.js?v=20261206f"></script>
   <script src="sales-common.js"></script>
+  <script src="brand-filter.js"></script>
   <style>
     /* Tax invoice in the same layout as the Tally print (Mohit, 11 Nov 2026), without the sales invoice no.
        Hidden until Admin turns it on (lwb_tax_bill_print_setup.sql). Paper: A5 portrait. */
@@ -396,11 +397,14 @@
       if(P&&!r.error&&r.data)r.data=r.data.filter(o=>{const d=LWBPeriod.istDay(o.order_date);return !d||d>=P.from&&d<=P.to});
       el("reload").disabled=false;
       if(r.error){say(errText(r.error),true);list=[]}else list=r.data||[];
+      // Brand of each PO from its SKU lines: the list shows only the brand chosen on top (Mohit 6 Dec 2026).
+      if(window.LWBBrand&&BB.companies&&BB.companies.length>1)try{OB=await LWBBrand.orderBrands(client,list.map(o=>o.order_id))}catch(e){}
       drawList();
     }
+    let BB={get:()=>""},OB=new Map();
     function drawList(){
       const q=el("q").value.trim().toLowerCase();
-      const rows=list.filter(o=>!q||[o.order_no,o.party].some(v=>String(v||"").toLowerCase().includes(q)));
+      const rows=list.filter(o=>LWBBrand.has(OB.get(o.order_id),BB.get())).filter(o=>!q||[o.order_no,o.party].some(v=>String(v||"").toLowerCase().includes(q)));
       el("empty").hidden=!!rows.length;
       el("rows").innerHTML=rows.map(o=>`<tr><td><b>${esc(o.order_no)}</b><span class="sub">${esc(dmy(o.order_date))} · ${esc(o.status||"")}</span><span class="party ph">${esc(o.party)}</span></td>
         <td class="party hide-m">${esc(o.party)}</td><td class="n hide-m">${Number(o.qty||0).toLocaleString("en-IN")}</td><td class="n">${rs(o.amount)}</td>
@@ -522,6 +526,7 @@
       me=await S.start(["admin","accounts","manager","warehouse"]);if(!me)return;
       el("loading").hidden=true;el("page").hidden=false;
       await loadAccess();drawState();
+      if(window.LWBBrand)try{BB=await LWBBrand.mount(client,{onChange:drawList})}catch(e){}
       await loadList();
       const id=qs.get("order");
       if(DIRECT){if(!id||!acc.can){toParent("edit");return ERPShell.alert(acc.can?"PO not found.":"Tax invoice print is off for you.").then(()=>toParent("closed"))}

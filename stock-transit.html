@@ -111,6 +111,9 @@
           '<div class="tr-btns"><button type="button" class="sl-btn small" data-close="RECEIVED" data-ids="'+ids+'">Received in godown</button><button type="button" class="sl-btn ghost small" data-close="CANCELLED" data-ids="'+ids+'">Cancel</button></div></div>';
       }).join("");
     }
+    // SKU suggestions only of the brand chosen on top (Mohit 6 Dec 2026).
+    function fillSku(){el("skuList").innerHTML=skus.filter(inB).map(n=>'<option value="'+esc(n)+'">').join("")}
+    const unitHd=()=>{const c=(BB.companies||[]).find(x=>x.id===BB.get());return c&&c.pack_unit==="BOX"?"Total IC":"Total CS"};
     function renderStock(){
       const q=k(el("q").value),all=el("all").value==="1";
       const by=new Map(stock.map(r=>[k(r.sku_name),r]));
@@ -118,14 +121,14 @@
       const list=[...new Map(names.map(n=>[k(n),n])).values()].filter(n=>!q||k(n).includes(q)).map(n=>{const r=by.get(k(n))||{};const g=Math.max(0,Math.floor(Number(r.godown_cases)||0)),t=Number(r.transit_cases)||0;return {n,g,t}})
         .filter(x=>all||x.g||x.t).sort((a,b)=>a.n.localeCompare(b.n));
       if(!list.length){el("stock").innerHTML='<div class="erp-empty">'+(stock.length||all?"No SKU matches.":"No stock to show. If your role is not ticked in Sales Team Setup > Morning Plan, stock is hidden.")+"</div>";return}
-      el("stock").innerHTML='<div class="sl-scroll">'+S.table(["SKU","Godown","On way","Total CS"],list.map(x=>[esc(x.n),fmt(x.g),fmt(x.t),"<b>"+fmt(x.g+x.t)+"</b>"]),[1,2,3])+"</div>";
+      el("stock").innerHTML='<div class="sl-scroll">'+S.table(["SKU","Godown","On way",unitHd()],list.map(x=>[esc(x.n),fmt(x.g),fmt(x.t),"<b>"+fmt(x.g+x.t)+"</b>"]),[1,2,3])+"</div>";
     }
 
     (async()=>{
       me=await S.start(["admin","manager","warehouse"]);if(!me)return;
       const sk=await client.from("sku_master").select("sku_name").eq("is_active",true).order("sku_name");
       skus=(window.LWBSkuRank?(await LWBSkuRank.load(client).catch(()=>null),LWBSkuRank.sort(sk.data||[],x=>x.sku_name)):(sk.data||[])).map(s=>s.sku_name);
-      el("skuList").innerHTML=skus.map(n=>'<option value="'+esc(n)+'">').join("");
+      fillSku();
       addLine();
       el("addLine").onclick=()=>addLine().querySelector(".l-sku").focus();
       el("lines").addEventListener("click",e=>{const b=e.target.closest(".l-del");if(!b)return;b.closest(".tr-line").remove();if(!el("lines").children.length)addLine()});
@@ -141,7 +144,7 @@
       });
       el("q").addEventListener("input",renderStock);el("all").addEventListener("change",renderStock);el("refresh").onclick=load;
       el("loading").hidden=true;el("page").hidden=false;
-      if(window.LWBBrand)try{BB=await LWBBrand.mount(client,{into:"#page .erp-pagehead",after:true,onChange:load});if(BB.companies.length>1)SM=await LWBBrand.skuMap(client)}catch(e){}
+      if(window.LWBBrand)try{BB=await LWBBrand.mount(client,{into:"#page .erp-pagehead",after:true,onChange:()=>{fillSku();load()}});if(BB.companies.length>1){SM=await LWBBrand.skuMap(client);fillSku()}}catch(e){}
       await load();
     })();
   </script>

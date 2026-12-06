@@ -12,9 +12,9 @@
   <script src="brand-filter.js"></script>
   <script src="erp-period.js"></script>
   <script src="party-credit.js"></script>
-  <script src="party-pay.js?v=20261201a"></script><script src="bill-type.js?v=20261128c"></script>
+  <script src="party-pay.js?v=20261206b"></script><script src="bill-type.js?v=20261128c"></script>
   <script src="sku-image.js"></script>
-  <script src="bill-change.js?v=20261130a"></script>
+  <script src="bill-change.js?v=20261206b"></script>
   <script src="erp-operations-notifications.js"></script>
 
   <style>
@@ -2325,7 +2325,11 @@ function openWarehouseSkuPicker(input){
   if(!input||input.disabled)return;
   warehouseSkuInput=input;
   const words=input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  // Only the brand of this PO (its other lines), else the brand picked in the top bar (Mohit 6 Dec 2026: brands stay separate).
+  const poBr=new Set([...document.querySelectorAll("#itemsBody .warehouse-sku-input")].filter(x=>x!==input&&x.value.trim()).map(x=>itemBrand({sku_name:x.value})).filter(Boolean));
+  if(!poBr.size&&brandPick())poBr.add(brandPick());
   warehouseSkuMatches=warehouseSkuMaster.filter(sku=>{
+    if(poBr.size&&sku.company_id&&!poBr.has(sku.company_id))return false;
     const name=String(sku.sku_name||"").toLowerCase();
     return words.every(word=>name.includes(word));
   }).slice(0,40);
@@ -5562,7 +5566,7 @@ let draftsOn = false;
 async function loadDrafts() {
   if (!CAN_HEAD) { draftsOn = false; drafts = []; return; }
   const { data, error } = await db.from("lwb_po_drafts")
-    .select("id,customer_name,sales_person,transportation,line_count,total_qty,total_amount,total_weight,created_by_name,updated_by_name,created_at,updated_at")
+    .select("id,customer_name,sales_person,transportation,line_count,total_qty,total_amount,total_weight,created_by_name,updated_by_name,created_at,updated_at,brand:data->>brand")
     .order("updated_at", { ascending: false }).limit(500);
   if (error) { console.warn("Drafts not loaded", error); draftsOn = false; drafts = []; return; }
   draftsOn = true;
@@ -5575,6 +5579,8 @@ function matchesDraftFilters(d) {
   const tp = document.getElementById("tpFilter").value;
   if (sp && String(d.sales_person || "").trim() !== sp) return false;
   if (tp && String(d.transportation || "").trim() !== tp) return false;
+  // Draft of another brand than the top bar's is not shown (Mohit 6 Dec 2026); a draft with no brand shows always.
+  if (brandPick() && d.brand && d.brand !== brandPick()) return false;
   if (!search) return true;
   return [d.customer_name, d.sales_person, d.transportation, d.created_by_name, d.updated_by_name, "draft"]
     .join(" ").toLowerCase().includes(search);

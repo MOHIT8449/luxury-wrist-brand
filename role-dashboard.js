@@ -34,7 +34,7 @@
   // Company / brand filter (brand-filter.js, lwb_company_brand_setup.sql): list = my companies,
   // id = chosen brand ("" = all), map = SKU -> company. Chips for Admin and Sales Head.
   const BR={list:[],id:"",map:null,allow:null,all:[]};
-  const BRAND_ROLES=["admin","manager"];
+  const BRAND_ROLES=["admin","manager","accounts"];   // accounts: outstanding / on-vehicle POs follow the top bar brand (Mohit 6 Dec 2026)
 
   /* ---------- small helpers ---------- */
   const safe=p=>Promise.resolve(p).then(r=>r&&r.error?null:r?("data" in r?r.data:r):null).catch(()=>null);
@@ -524,11 +524,11 @@
       const t=today(),R=window.LWBPeriod?LWBPeriod.get():{key:"today",from:t,to:t,label:"Today"},F=R.from,T2=R.to;
       const one=F===T2,pl=R.key==="today"?"today":R.key==="yday"?"yesterday":one?dm(T2):R.key==="custom"?dm(F)+"–"+dm(T2):R.label;
       const [acc,PI,cq,vq,ov,bk,orders,dl,rp,ra,billed,md]=await Promise.all([safe(C.rpc("lwb_acc_dashboard",{p_from:F,p_to:T2})),window.LWBPartyPay?LWBPartyPay.load(C).catch(()=>null):null,
-        safe(C.rpc("lwb_acc_cheque_list")),verifyQueue(),overview(),safe(C.rpc("lwb_bank_stmt_open_count")),loadOrders(),
+        safe(C.rpc("lwb_acc_cheque_list")),verifyQueue(),overview(),safe(C.rpc("lwb_bank_stmt_open_count")),loadOrdersB(),
         safe(C.from("lwb_delivery_reports").select("order_id,delivery_status,reported_at,delivery_note").gte("reported_at",F+"T00:00:00+05:30").lt("reported_at",shift(T2,1)+"T00:00:00+05:30")),
         safe(C.rpc("lwb_office_list_driver_returns",{p_status:"PENDING_OFFICE"})),safe(C.rpc("lwb_office_list_driver_returns",{p_status:"APPROVED"})),
         // billed / dispatched POs of any month (loadOrders has this month + open ones only)
-        safe(C.from("orders").select(ORDER_COLS).in("status",["invoiced","dispatched"]).limit(3000)),makeBillsData()]);
+        safe(C.from("orders").select(ORDER_COLS).in("status",["invoiced","dispatched"]).limit(3000)).then(brandOrders),makeBillsData()]);
       setMakeBills(PI,md);
       sameOut(ov,PI);
       const A=acc?accTotals(acc):null,out=outstanding(PI,BR.id||null),drv=queueItem(vq,"DRIVER_PAYMENT"),cn=queueItem(vq,"CREDIT_NOTE");
