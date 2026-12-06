@@ -65,7 +65,7 @@
       ".lwb-ws .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}"+
       ".lwb-ws .chip{border:1px solid #d1d5db;background:#f9fafb;border-radius:16px;padding:5px 10px;font:600 12px inherit;cursor:pointer;color:#374151}"+
       ".lwb-ws .acts{display:flex;gap:8px;margin-top:12px}"+
-      ".lwb-ws .acts button{flex:1;border-radius:8px;padding:10px;font:700 14px inherit;cursor:pointer;border:1px solid #d1d5db;background:#fff;color:#111827}"+
+      ".lwb-ws .acts button[hidden]{display:none}.lwb-ws .acts .ns{background:#ecfdf5;border-color:#16a34a;color:#166534}.lwb-ws .acts button{flex:1;border-radius:8px;padding:10px;font:700 14px inherit;cursor:pointer;border:1px solid #d1d5db;background:#fff;color:#111827}"+
       ".lwb-ws .acts .go{background:#16a34a;border-color:#16a34a;color:#fff;flex:2}"+
       ".lwb-ws .hint{font-size:11.5px;color:#6b7280;margin-top:4px}"+
       ".lwb-ws .tobox{position:relative}.lwb-ws .sug{position:absolute;left:0;right:0;top:100%;z-index:2;background:#fff;border:1px solid #cfd6de;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.15);max-height:240px;overflow:auto;margin-top:2px}"+
@@ -85,7 +85,7 @@
       '<label>To (name or number, optional)</label><div class="tobox"><input type="search" autocomplete="off" maxlength="60" placeholder="Search party / driver / staff, or type 10 digits" class="to"><div class="sug" hidden></div></div><div class="picked" hidden></div>'+
       '<label>Message</label><textarea class="msg" placeholder="Type anything to send"></textarea>'+
       '<div class="chips"><button type="button" class="chip gd">🏭 Godown location</button><button type="button" class="chip of">🏢 Office address</button><button type="button" class="chip loc">📍 My location now</button><button type="button" class="chip pg">🔗 This page link</button></div>'+
-      '<div class="acts"><button type="button" class="cp">Copy</button><button type="button" class="go">Send on WhatsApp</button></div>'+
+      '<div class="acts"><button type="button" class="cp">Copy</button><button type="button" class="ns" hidden>Photo card</button><button type="button" class="go">Send on WhatsApp</button></div>'+
       '<div class="hint">WhatsApp opens with this message ready. Tap Send there.</div></div>';
     const q=s=>back.querySelector(s),msg=q(".msg"),to=q(".to");
     q("h3 span").textContent=o.title||"Share on WhatsApp";
@@ -147,6 +147,19 @@
       {enableHighAccuracy:true,timeout:15000,maximumAge:30000});
     };
     q(".cp").onclick=async()=>{if(!msg.value.trim()){say("Type a message first.","error");return}say(await copy(msg.value)?"Copied.":"Could not copy.",undefined)};
+    // Phone (iPhone): WhatsApp does not make the photo card for text that comes through a wa.me link.
+    // "Photo card" uses the phone's own share menu with the link as a link, then the user picks WhatsApp + the chat.
+    const ns=q(".ns");
+    if(navigator.share&&matchMedia("(pointer:coarse)").matches){
+      ns.hidden=false;q(".hint").textContent="Photo card: phone share menu > WhatsApp > pick the chat (shows the godown photo). Send on WhatsApp: opens the chat picked in To.";
+    }
+    ns.onclick=async()=>{
+      const t=clean(msg.value).trim();if(!t){say("Type a message first.","error");msg.focus();return}
+      const m=t.match(/https:\/\/\S+/),link=m?m[0]:"";
+      const rest=link?t.replace(link,"").replace(/^\s+/,""):t;
+      try{await navigator.share(link?{text:rest,url:link}:{text:t});close()}
+      catch(e){if(e&&e.name!=="AbortError")say("Share menu did not open: "+(e.message||e),"error")}
+    };
     q(".go").onclick=async()=>{
       const raw=to.value.trim();
       if(!pick&&raw&&!mobile10(raw)){say("Pick a name from the list, type a 10-digit mobile, or leave To empty.","error");to.focus();return}
