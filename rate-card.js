@@ -138,16 +138,32 @@ tr.rc-h td{background:#f6f9fd;padding:6px}
   // ROI ₹ per case used for "With ROI": the pack's own ROI, else ROI on Rate & Scheme (Landing ROI, else main ROI).
   // 6 Dec 2026 (Mohit): live packs have no own ROI and main ROI is 0, so "With ROI" showed the same landing as
   // "Without ROI". Now it uses the Landing ROI (the "ROI 5" of the PO grid) when the pack has none.
-  function roiOf(pk){
+  // 6 Dec 2026 (Mohit): ROI = the ₹ / case set on Party Rate Offer > ROI ⚙ (company gives ₹5 on purchase), except the
+  // categories ticked "No ROI" there. A pack's own ROI (Rate & Scheme) wins; with neither, Rate & Scheme Landing / main ROI.
+  let partyRoi = null;   // {roi, skip:Set of categories}
+  async function loadPartyRoi(){
+    if(partyRoi || !head()) return;
+    try{
+      const {data, error} = await db.from("lwb_party_roi_settings").select("roi_per_case,no_roi_categories").eq("id", 1).maybeSingle();
+      if(!error && data) partyRoi = {roi: number(data.roi_per_case), skip: new Set((data.no_roi_categories || []).map(rk))};
+    }catch(e){ console.warn("Rate card: ROI setting not loaded", e); }
+  }
+  function roiOf(pk, key){
     const S = rateSettings || {};
     const own = pk && pk.roi != null && pk.roi !== "" ? number(pk.roi) : 0;
-    return own > 0 ? own : number(S.roi_landing) > 0 ? number(S.roi_landing) : number(S.roi_main);
+    if(own > 0) return own;
+    if(partyRoi && partyRoi.roi > 0){
+      const p = packs && packs.find(x => x.skus.includes(key));
+      const cats = (p ? p.skus : [key]).map(k => rk(skuMasterByName.get(k)?.category)).filter(Boolean);
+      return cats.some(c => partyRoi.skip.has(c)) ? 0 : partyRoi.roi;
+    }
+    return number(S.roi_landing) > 0 ? number(S.roi_landing) : number(S.roi_main);
   }
   function landing(key){
     const pk = landingBySku.get(key);
     if(!pk || !rateSettings) return null;
     // Admin: with / without ROI. Sales Head: always net landing without ROI (Mohit, 6 Dec 2026).
-    return calcLanding(pk, admin() && roiOn ? roiOf(pk) : 0, key);
+    return calcLanding(pk, admin() && roiOn ? roiOf(pk, key) : 0, key);
   }
 
   function paint(){
@@ -173,7 +189,7 @@ tr.rc-h td{background:#f6f9fd;padding:6px}
         return '<tr data-i="' + i + '"' + (cls ? ' class="' + cls + '"' : "") + '><td class="rc-p"><b>' + esc(p.pack) + (canHist() ? '<button type="button" class="rc-i' + (histOpen === i ? " on" : "") + '" data-h="' + i + '" aria-label="Rate history of ' + esc(p.pack) + '" title="When this party\'s rate changed">i</button>' : "") + "</b><small" + (L.hi ? ' class="hi"' : "") + ">" + esc(L.src + (L.hi ? " · " + L.hi : "")) + "</small>" + tag + warn + "</td>" +
           "<td>" + (canEdit ? '<input class="rc-in" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(r == null ? "" : r) + '" aria-label="Rate for ' + esc(p.pack) + '">'
             : L.rate == null ? '<span class="rc-r none">Not set</span>' : '<span class="rc-r">₹' + nf(L.rate) + "</span>") + "</td>" +
-          (showL ? '<td class="rc-l">' + (land == null ? "—" : nf(land) + (admin() && roiOn ? '<small class="rc-roiv">ROI ' + nf(roiOf(landingBySku.get(L.key))) + "</small>" : "")) + '</td><td class="rc-m ' + (m == null ? "" : m > 0 ? "pos" : "neg") + '">' + (m == null ? "—" : (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m))) + "</td>" : "") + "</tr>" +
+          (showL ? '<td class="rc-l">' + (land == null ? "—" : nf(land) + (admin() && roiOn ? '<small class="rc-roiv">' + (roiOf(landingBySku.get(L.key), L.key) > 0 ? "ROI " + nf(roiOf(landingBySku.get(L.key), L.key)) : "No ROI") + "</small>" : "")) + '</td><td class="rc-m ' + (m == null ? "" : m > 0 ? "pos" : "neg") + '">' + (m == null ? "—" : (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m))) + "</td>" : "") + "</tr>" +
           (histOpen === i ? '<tr class="rc-h"><td colspan="' + (showL ? 4 : 2) + '">' + histHtml() + "</td></tr>" : "");
       }).join("") + "</tbody></table>";
     list.querySelectorAll(".rc-i").forEach(b => b.onclick = () => openHist(Number(b.dataset.h)));
@@ -298,7 +314,7 @@ tr.rc-h td{background:#f6f9fd;padding:6px}
     d.querySelector("#rcFind").value = "";
     paint();
     try { d.showModal(); } catch(e) { d.setAttribute("open", ""); }
-    await Promise.all([loadRoiLines(), loadInfo()]); paint();
+    await Promise.all([loadRoiLines(), loadInfo(), loadPartyRoi()]); paint();
     if(!packs){
       try{
         const {data, error} = await db.rpc("lwb_rate_card_packs");

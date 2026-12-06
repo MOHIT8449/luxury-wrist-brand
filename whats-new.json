@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 42, "date": "2026-12-06", "roles": ["admin"], "page": "order-entry.html",
+     "en": {"t": "Rate card: With ROI uses the ₹5 ROI of Party Rate Offer", "d": "With ROI in the Rate card now takes the ROI ₹ per case set on Party Rate Offer (ROI ⚙). Categories marked No ROI there show No ROI."},
+     "hi": {"t": "रेट कार्ड: With ROI में Party Rate Offer वाला ₹5 ROI", "d": "रेट कार्ड में With ROI अब Party Rate Offer (ROI ⚙) में डाला ROI ₹ प्रति केस लेता है। जिन category पर No ROI है वहाँ No ROI दिखता है।"}},
     {"id": 41, "date": "2026-12-06", "roles": ["admin", "manager", "sales"], "page": "order-entry.html",
      "en": {"t": "Rate card: ROI line in red, (i) rate history, who can change rates", "d": "Rate card: a pack given as ROI rate shows as a blinking light red line. (i) next to a pack shows when this party's rate changed. Only Admin and the sales logins Admin allows can change a rate."},
      "hi": {"t": "रेट कार्ड: ROI लाइन लाल, (i) रेट हिस्ट्री, कौन रेट बदल सकता है", "d": "रेट कार्ड: ROI देकर बना रेट हल्की लाल blink लाइन में। पैक के पास (i) दबाकर पार्टी का रेट कब बदला वह दिखता है। रेट सिर्फ़ Admin और Admin जिसे इजाज़त दे वही बदल सकता है।"}},

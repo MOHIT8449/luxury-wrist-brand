@@ -6,6 +6,12 @@
 
 
 
+## Rate card: ROI from Party Rate Offer setting (6 Dec 2026, Mohit)
+
+Live: Rate & Scheme Landing ROI and main ROI are 0, so With ROI showed "ROI 0". The ₹5 lives in lwb_party_roi_settings (Party Rate Offer > ROI ⚙,
+with No-ROI categories). rate-card.js roiOf(pack, sku): pack ROI, else that ₹ / case unless a linked SKU's category is No ROI ("No ROI"),
+else Rate & Scheme ROI. Same landing as the Party Rate Offer popup (e.g. 250ML CSD 442.67 - 5 = 437.67). No SQL.
+
 ## Rate card: (i) rate history + who can change rates (6 Dec 2026, Mohit)
 
 - lwb_rate_card_perm_setup.sql: `lwb_rate_card_editors` (Sales Head / Salesman Admin allows), `lwb_rate_card_can_edit()` (Admin or allowed),
