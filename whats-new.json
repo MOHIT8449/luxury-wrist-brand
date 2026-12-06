@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 39, "date": "2026-12-06", "roles": ["*"], "page": "order-entry.html",
+     "en": {"t": "Delete draft works again", "d": "Order Entry > Drafts: the 🗑 delete confirm now opens on top of the Drafts popup, so you can tap Yes and delete. Same fix for every Yes / Cancel box opened from a popup."},
+     "hi": {"t": "ड्राफ्ट डिलीट फिर से चालू", "d": "ऑर्डर एंट्री > Drafts: 🗑 दबाने पर पूछने वाला बॉक्स अब Drafts पॉपअप के ऊपर खुलेगा, Yes दबाकर ड्राफ्ट डिलीट करें। किसी भी पॉपअप में से खुलने वाले Yes / Cancel बॉक्स में भी यही ठीक हुआ।"}},
     {"id": 38, "date": "2026-12-06", "roles": ["admin", "manager", "sales"], "page": "order-entry.html",
      "en": {"t": "Order Entry: Rate card for the party", "d": "Pick a party, tap 📋 Rate card: every pack (250 ml, 600 ml ...) with this party's rate in one list. Admin / Sales Head can change a rate there and see landing and margin."},
      "hi": {"t": "ऑर्डर एंट्री: पार्टी का रेट कार्ड", "d": "पार्टी चुनें, 📋 Rate card दबाएँ: सभी पैक (250 ml, 600 ml ...) का इस पार्टी का रेट एक साथ। Admin / Sales Head वहीं रेट बदल सकते हैं और लैंडिंग व मार्जिन देख सकते हैं।"}},
