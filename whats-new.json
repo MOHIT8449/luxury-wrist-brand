@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 36, "date": "2026-12-06", "roles": ["*"],
+     "en": {"t": "Share: Godown location and Office address in one tap", "d": "Top bar Share > Godown location: Google Maps place link (photo card in WhatsApp) + address + your name and mobile. My location now shows how exact it is. Emoji no longer turn into a question mark on WhatsApp."},
+     "hi": {"t": "Share: गोदाम लोकेशन और ऑफिस पता एक टैप में", "d": "ऊपर Share > Godown location: Google Maps का लिंक (WhatsApp में फोटो वाला कार्ड) + पता + आपका नाम और मोबाइल। My location now में दिखेगा कि लोकेशन कितनी सही है। अब WhatsApp में ? वाला निशान नहीं आएगा।"}},
     {"id": 35, "date": "2026-12-06", "roles": ["*"], "page": "users.html",
      "en": {"t": "WhatsApp Share button + first-time access code", "d": "Top bar Share button: send any message, your location or this page link on WhatsApp in one tap. Admin: Manage Users shows App active / Create access code; new staff log in with First time / Access code."},
      "hi": {"t": "WhatsApp Share बटन + पहली बार का एक्सेस कोड", "d": "ऊपर Share बटन: कोई भी मैसेज, अपनी लोकेशन या इस पेज का लिंक एक टैप में WhatsApp पर भेजें। Admin: Manage Users में App active / Create access code; नया स्टाफ First time / Access code से लॉगिन करे।"}},

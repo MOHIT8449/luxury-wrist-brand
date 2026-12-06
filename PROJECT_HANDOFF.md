@@ -6,6 +6,12 @@
 
 
 
+## Share: Godown location card (6 Dec 2026, Mohit)
+
+Mohit sent "My location" from the computer: WhatsApp showed a bare 21°12'37"N pin (computer location is Wi-Fi based, approximate) and "�" for the 📍 emoji, twice (tapped twice).
+- wa-share.js: chips Godown location / Office address put the Google Maps PLACE link first (lwb_tracking_settings.godown_map_url via new `lwb_share_info()`, any active login) + bold title + English address + "Contact: name - mobile". Tapping again replaces the block (no duplicates). My location now: one block, shows accuracy, warns above 300 m.
+- `LWBShare.clean` drops emoji outside the basic plane from the wa.me text (WhatsApp Desktop shows them as "�"). SQL `lwb_share_places_setup.sql`.
+
 ## First-time access code + WhatsApp Share button (6 Dec 2026, Mohit)
 
 Like the Members page of Everest Savings Mandal.
