@@ -2352,8 +2352,8 @@ function newOrderButtonLabel(){
   // Coca-Cola: a Sales Head PO below the min rate goes to Admin for rate OK (lwb_cc_rate_limit_setup.sql).
   if(headCreatesApprovedPo() && !isAdminLogin() && document.querySelector("#itemsBody tr.below-min")) return "Send to Admin for rate OK";
   // Phone: short label so the total ₹ · cases · kg stays readable in the bottom bar.
-  if(isHeadLogin()) return "Save PO for Approval";
-  return headCreatesApprovedPo()?"Save & Approve PO":(matchMedia("(max-width:640px)").matches?"Submit Order":"Submit to Warehouse Manager");
+  // 6 Dec 2026 (Mohit): just "Save PO" for every login; approval comes later in PO / Sales List.
+  return headCreatesApprovedPo()?"Save & Approve PO":"Save PO";
 }
 
 /* CREATE ORDER NUMBER */
@@ -2890,7 +2890,7 @@ async function saveOrder(){
     return;
   }
   // Push items (Mohit, 6 Dec 2026, push-items.js): once per order, show the items of this brand the party has never
-  // bought / stopped (45+ days). Cases typed there are added as PO lines, then the save runs again.
+  // bought / stopped (30+ days). Cases typed there are added as PO lines, then the save runs again.
   if(!editOrder && !pushShown && window.LWBPush && !cashSale() && quantityMode !== "PALLET"){
     const inOrder = new Set(items.map(i => skuKey(i.sku_name)));
     const brands = new Set(items.map(i => skuCompanyId(i.sku_name)));
