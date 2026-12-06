@@ -14,6 +14,12 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## Party asks rate: only items not taken 30+ days + "Save PO" button (6 Dec 2026, Mohit)
+- Mohit: salesmen should not ask a new rate every time; allow it only for an item the party is not taking (discontinuing). Button just "Save PO" (approval comes later).
+- SQL `lwb_party_rate_ask_rules_setup.sql` (tests in `tests/party-sku-push`, 7 pass): `lwb_ask_item_last(party, item)` (SKU or Rate card pack via `lwb_rate_pack_skus`); `lwb_rate_ask_add` now refuses an item bought in the last 30 days, an item decided (Given / Counter / Rejected) in the last 30 days, and a 6th open ask per party.
+- `push-items.js`: stopped = 30+ days (was 45); `LWBPush.askBlock()`; save popup shows "Rejected 04-Dec · ask after 03-Jan" instead of the ask box. `rate-card.js`: ask box only on never / 30+ packs, "—" otherwise, filter "30+".
+- `order-entry.html` `newOrderButtonLabel`: "Save PO" for every login (was "Save PO for Approval" / "Submit to Warehouse Manager" / "Submit Order"); slip / rate-OK labels unchanged.
+
 ## Push items the party never bought + Party asks rate (6 Dec 2026, Mohit)
 - Mohit: while taking an order, highlight the items a party has never bought / stopped buying and push them; in the Rate card show when each was last bought; let the party "ask a rate"; Delivery priority only Normal / Urgent.
 - SQL `lwb_party_sku_push_setup.sql` (test `tests/party-sku-push`, PGlite, 6 tests): `lwb_party_sku_last(party)` (per SKU last PO date / cases / PO count, same qty rule as `lwb_sku_last_sale`, cancelled / rejected / draft / deleted left out; Admin, Sales Head, Salesman only his own party), `lwb_sku_party_count()` (parties per SKU, 90 days, count only), table `lwb_party_rate_asks` + `lwb_rate_ask_add / _list / _decide` (one open ask per party + item; Sales Head / Admin Give / Counter = continuous Party Rate Offer from today, note "Party asked rate"; Reject), table `lwb_order_push_notes` + `lwb_order_push_save / _get` (what the save popup showed for a PO). Tables closed to direct reads (RPC only).
