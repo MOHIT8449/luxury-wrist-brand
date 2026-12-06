@@ -53,6 +53,7 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
 .rc-foot button{height:34px;padding:0 14px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;border:1px solid #d5dae2;background:#fff;color:#1c2836;white-space:nowrap}
 .rc-foot .rc-save{background:#12632f;border-color:#12632f;color:#fff}
 .rc-foot .rc-save:disabled{opacity:.45;cursor:default}
+.rc-foot .rc-more{font-size:12px;font-weight:800;color:#1d4ed8;text-decoration:none;white-space:nowrap}
 .rc-empty{padding:14px 2px;color:#6b7686;font-size:13px}
 .rc-i{width:20px;height:20px;border-radius:50%;border:1px solid #1d5fa8;background:#eef4fc;color:#1d5fa8;font:italic 700 11px/1 Georgia,serif;cursor:pointer;padding:0;margin-left:5px;vertical-align:1px}
 .rc-i.on{background:#1d5fa8;color:#fff}
@@ -94,7 +95,7 @@ tr.rc-h td{background:#f6f9fd;padding:6px}
       '<button type="button" class="rc-x" aria-label="Close" data-close>✕</button></div>' +
       '<div class="rc-tools"><input id="rcFind" type="search" placeholder="Find pack (e.g. 250)" autocomplete="off"><button type="button" id="rcRoi" class="rc-roi on" hidden>With ROI</button><button type="button" id="rcPpl" class="rc-ppl" hidden title="Who can change rates">👥 Who can change</button></div>' +
       '<div class="rc-list" id="rcList"></div>' +
-      '<div class="rc-foot"><span class="rc-note" id="rcNote"></span><button type="button" id="rcSave" class="rc-save" hidden disabled>Save</button><button type="button" data-close>Close</button></div></div>';
+      '<div class="rc-foot"><span class="rc-note" id="rcNote"></span><a id="rcMore" class="rc-more" href="party-rates.html" target="_blank" rel="noopener" hidden title="One-time offer, many parties at once, WhatsApp image, ROI report">More ↗</a><button type="button" id="rcSave" class="rc-save" hidden disabled>Save</button><button type="button" data-close>Close</button></div></div>';
     document.body.appendChild(d);
     d.querySelectorAll("[data-close]").forEach(b => b.onclick = () => close());
     d.addEventListener("cancel", e => { if(edits.size && !confirm("Changed rates are not saved. Close?")) e.preventDefault(); });
@@ -171,6 +172,7 @@ tr.rc-h td{background:#f6f9fd;padding:6px}
     const canEdit = canEditRates, showL = head() && rateSettings && landingBySku.size > 0;
     d.querySelector("#rcRoi").hidden = !(admin() && showL) || peopleOpen;
     const pb = d.querySelector("#rcPpl"); pb.hidden = !admin(); pb.textContent = peopleOpen ? "← Rates" : "👥 Who can change";
+    d.querySelector("#rcMore").hidden = !head() || peopleOpen;
     if(peopleOpen) return;
     const rb = d.querySelector("#rcRoi"); rb.classList.toggle("on", roiOn); rb.textContent = roiOn ? "With ROI ✓" : "Without ROI";
     if(!packs){ list.innerHTML = '<p class="rc-empty">Loading…</p>'; return; }

@@ -6,6 +6,11 @@
 
 
 
+## Party Rate Offer folded into Rate card; Party ROI setting in Rate & Scheme (6 Dec 2026)
+- Menu: "Party Rate Offer" removed (erp-shell.js). Page still works; opens from Rate card footer "More ↗" (Admin / Sales Head), Rate recheck and ROI report links.
+- rates.html: new "Party ROI ⚙" button in the top bar shows lwb_party_roi_settings ₹/case; popup edits ₹/case + "ROI given on" categories (Admin only, `lwb_party_roi_settings_save`). Same data the Rate card "With ROI" uses.
+- erp-shell.js?v=20261206e, rate-card.js?v=20261206c. No SQL.
+
 ## Rate card: ROI from Party Rate Offer setting (6 Dec 2026, Mohit)
 
 Live: Rate & Scheme Landing ROI and main ROI are 0, so With ROI showed "ROI 0". The ₹5 lives in lwb_party_roi_settings (Party Rate Offer > ROI ⚙,
