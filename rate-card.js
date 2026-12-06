@@ -9,6 +9,7 @@
    rateSettings, pickGrade, focusSlab, slabRateFor, currentSlab, partyRateNow, calcLanding, loadPartyRates. */
 (function(){
   let packs = null, roiOn = true, edits = new Map(), busy = false;
+  let canEditRates = false, peopleOpen = false, histOpen = -1, histRows = null;
   let roiLines = new Map();   // pack / item key -> {roi, offer_no}: Party Rate Offer lines marked "ROI rate" (Admin / Sales Head)
   const css = `
 #rateCardDlg{width:min(600px,calc(100vw - 16px));max-height:calc(100dvh - 16px);margin:auto;inset:0;height:fit-content;border:0;border-radius:12px;padding:0;box-shadow:0 18px 50px #18284140}
@@ -53,6 +54,21 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
 .rc-foot .rc-save{background:#12632f;border-color:#12632f;color:#fff}
 .rc-foot .rc-save:disabled{opacity:.45;cursor:default}
 .rc-empty{padding:14px 2px;color:#6b7686;font-size:13px}
+.rc-i{width:20px;height:20px;border-radius:50%;border:1px solid #1d5fa8;background:#eef4fc;color:#1d5fa8;font:italic 700 11px/1 Georgia,serif;cursor:pointer;padding:0;margin-left:5px;vertical-align:1px}
+.rc-i.on{background:#1d5fa8;color:#fff}
+tr.rc-h td{background:#f6f9fd;padding:6px}
+.rc-hl{display:flex;flex-wrap:wrap;gap:5px}
+.rc-hc{border:1px solid #dbe3ee;border-radius:8px;background:#fff;padding:3px 7px;font-size:11px;color:#5b6770;line-height:1.3}
+.rc-hc b{font-size:13px;color:#1c2836}.rc-hc.first{border-color:#12632f;background:#f2faf4}.rc-hc.first b{color:#12632f}
+.rc-hc.off{opacity:.55;text-decoration:line-through}
+.rc-up{color:#b42318;font-weight:800}.rc-dn{color:#12632f;font-weight:800}
+.rc-ppl{flex:none;height:32px;padding:0 10px;border-radius:999px;border:1px solid #5b6770;background:#fff;color:#3c4654;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap}
+.rc-pp{display:grid;gap:6px;padding:6px 0}
+.rc-pp p{margin:0;font-size:12px;color:#6b7686}
+.rc-pr{display:flex;align-items:center;gap:8px;border:1px solid #e3e7ee;border-radius:8px;padding:7px 10px;font-size:13px}
+.rc-pr b{flex:1;min-width:0}.rc-pr small{color:#8a93a0;font-weight:700}
+.rc-pr button{height:28px;min-width:74px;border-radius:999px;border:1px solid #c5ccd6;background:#fff;font-weight:800;font-size:12px;cursor:pointer;color:#5b6770}
+.rc-pr button.on{background:#12632f;border-color:#12632f;color:#fff}
 .gt-rc{height:28px;padding:0 11px;border-radius:999px;border:1px solid #1d5fa8;background:#eef4fc;color:#1d5fa8;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap}
 .gt-rc:hover{background:#dbe8f8}
 @media (max-width:560px){
@@ -76,7 +92,7 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
     d = document.createElement("dialog"); d.id = "rateCardDlg"; d.setAttribute("aria-labelledby", "rcTitle");
     d.innerHTML = '<div class="rc-wrap"><div class="rc-head"><div style="flex:1;min-width:0"><h3 id="rcTitle">Rate card</h3><small id="rcSub"></small></div>' +
       '<button type="button" class="rc-x" aria-label="Close" data-close>✕</button></div>' +
-      '<div class="rc-tools"><input id="rcFind" type="search" placeholder="Find pack (e.g. 250)" autocomplete="off"><button type="button" id="rcRoi" class="rc-roi on" hidden>With ROI</button></div>' +
+      '<div class="rc-tools"><input id="rcFind" type="search" placeholder="Find pack (e.g. 250)" autocomplete="off"><button type="button" id="rcRoi" class="rc-roi on" hidden>With ROI</button><button type="button" id="rcPpl" class="rc-ppl" hidden title="Who can change rates">👥 Who can change</button></div>' +
       '<div class="rc-list" id="rcList"></div>' +
       '<div class="rc-foot"><span class="rc-note" id="rcNote"></span><button type="button" id="rcSave" class="rc-save" hidden disabled>Save</button><button type="button" data-close>Close</button></div></div>';
     document.body.appendChild(d);
@@ -85,6 +101,7 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
     d.querySelector("#rcFind").oninput = () => paint();
     d.querySelector("#rcRoi").onclick = () => { roiOn = !roiOn; paint(); };
     d.querySelector("#rcSave").onclick = save;
+    d.querySelector("#rcPpl").onclick = () => { peopleOpen = !peopleOpen; peopleOpen ? people() : paint(); foot(); };
     return d;
   }
   function close(){
@@ -135,8 +152,10 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
 
   function paint(){
     const d = dlg(), list = d.querySelector("#rcList"), q = d.querySelector("#rcFind").value.trim().toUpperCase();
-    const canEdit = head(), showL = head() && rateSettings && landingBySku.size > 0;
-    d.querySelector("#rcRoi").hidden = !(admin() && showL);
+    const canEdit = canEditRates, showL = head() && rateSettings && landingBySku.size > 0;
+    d.querySelector("#rcRoi").hidden = !(admin() && showL) || peopleOpen;
+    const pb = d.querySelector("#rcPpl"); pb.hidden = !admin(); pb.textContent = peopleOpen ? "← Rates" : "👥 Who can change";
+    if(peopleOpen) return;
     const rb = d.querySelector("#rcRoi"); rb.classList.toggle("on", roiOn); rb.textContent = roiOn ? "With ROI ✓" : "Without ROI";
     if(!packs){ list.innerHTML = '<p class="rc-empty">Loading…</p>'; return; }
     const rows = packs.filter(p => !q || p.pack.toUpperCase().includes(q) || p.skus.some(k => k.includes(q)));
@@ -151,11 +170,13 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
         // Admin sees "ROI ₹5 used"; Sales Head sees the red line as "Special rate" (no ROI word for the sales side).
         const tag = L.roiUsed ? '<span class="rc-roitag">' + (admin() ? "ROI ₹" + nf(L.roiUsed) + " used" : "Special rate") + "</span>" : "";
         const cls = [ed ? "rc-ch" : "", L.roiUsed ? "rc-roi" : ""].filter(Boolean).join(" ");
-        return '<tr data-i="' + i + '"' + (cls ? ' class="' + cls + '"' : "") + '><td class="rc-p"><b>' + esc(p.pack) + "</b><small" + (L.hi ? ' class="hi"' : "") + ">" + esc(L.src + (L.hi ? " · " + L.hi : "")) + "</small>" + tag + warn + "</td>" +
+        return '<tr data-i="' + i + '"' + (cls ? ' class="' + cls + '"' : "") + '><td class="rc-p"><b>' + esc(p.pack) + (canHist() ? '<button type="button" class="rc-i' + (histOpen === i ? " on" : "") + '" data-h="' + i + '" aria-label="Rate history of ' + esc(p.pack) + '" title="When this party\'s rate changed">i</button>' : "") + "</b><small" + (L.hi ? ' class="hi"' : "") + ">" + esc(L.src + (L.hi ? " · " + L.hi : "")) + "</small>" + tag + warn + "</td>" +
           "<td>" + (canEdit ? '<input class="rc-in" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(r == null ? "" : r) + '" aria-label="Rate for ' + esc(p.pack) + '">'
             : L.rate == null ? '<span class="rc-r none">Not set</span>' : '<span class="rc-r">₹' + nf(L.rate) + "</span>") + "</td>" +
-          (showL ? '<td class="rc-l">' + (land == null ? "—" : nf(land) + (admin() && roiOn ? '<small class="rc-roiv">ROI ' + nf(roiOf(landingBySku.get(L.key))) + "</small>" : "")) + '</td><td class="rc-m ' + (m == null ? "" : m > 0 ? "pos" : "neg") + '">' + (m == null ? "—" : (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m))) + "</td>" : "") + "</tr>";
+          (showL ? '<td class="rc-l">' + (land == null ? "—" : nf(land) + (admin() && roiOn ? '<small class="rc-roiv">ROI ' + nf(roiOf(landingBySku.get(L.key))) + "</small>" : "")) + '</td><td class="rc-m ' + (m == null ? "" : m > 0 ? "pos" : "neg") + '">' + (m == null ? "—" : (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m))) + "</td>" : "") + "</tr>" +
+          (histOpen === i ? '<tr class="rc-h"><td colspan="' + (showL ? 4 : 2) + '">' + histHtml() + "</td></tr>" : "");
       }).join("") + "</tbody></table>";
+    list.querySelectorAll(".rc-i").forEach(b => b.onclick = () => openHist(Number(b.dataset.h)));
     list.querySelectorAll(".rc-in").forEach(inp => {
       inp.oninput = () => {
         const i = Number(inp.closest("tr").dataset.i), L = line(packs[i]);
@@ -178,9 +199,9 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
   }
   function foot(){
     const d = dlg(), b = d.querySelector("#rcSave"), n = edits.size;
-    b.hidden = !head(); b.disabled = !n || busy;
+    b.hidden = !canEditRates || peopleOpen; b.disabled = !n || busy;
     b.textContent = busy ? "Saving…" : n ? "Save " + n + " rate" + (n > 1 ? "s" : "") : "Save";
-    d.querySelector("#rcNote").textContent = head() ? (n ? "Saved as this party's rate from today (Party Rate Offer)." : "Type a new rate to change it for this party.") : "View only";
+    d.querySelector("#rcNote").textContent = canEditRates ? (n ? "Saved as this party's rate from today (Party Rate Offer)." : "Type a new rate to change it for this party.") : "View only";
   }
 
   async function save(){
@@ -194,12 +215,12 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
     }
     busy = true; foot();
     try{
-      const {data, error} = await db.rpc("lwb_party_rate_offer_save", {p:{party_name: selectedParty.customer_name, party_code: selectedParty.customer_code || null,
-        offer_type: "CONTINUOUS", note: "Rate card (Order Entry, on call)", lines}});
+      // Admin / allowed Sales Head / Salesman (lwb_rate_card_perm_setup.sql): one continuous Party Rate Offer from today.
+      const {data, error} = await db.rpc("lwb_rate_card_save", {p:{party_name: selectedParty.customer_name, party_code: selectedParty.customer_code || null, lines}});
       if(error) throw error;
       edits.clear();
       await loadPartyRates(selectedParty.customer_name);
-      await loadRoiLines();
+      await loadRoiLines(); histOpen = -1;
       if(typeof applyRates === "function") applyRates();
       document.getElementById("rcNote").textContent = "Saved " + (data && data.offer_no ? data.offer_no : "") + ". Order lines use the new rate.";
     }catch(e){
@@ -217,16 +238,67 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
     }catch(e){ console.warn("Rate card: ROI lines not loaded", e); }
   }
 
+  const canHist = () => head() || canEditRates;
+  const hDay = v => { const d = new Date(String(v).length <= 10 ? v + "T12:00:00+05:30" : v); return isNaN(d) ? "" : d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"2-digit",timeZone:"Asia/Kolkata"}); };
+  function histHtml(){
+    if(histRows == null) return '<span class="rc-hc">Loading…</span>';
+    if(histRows === false) return '<span class="rc-hc">Could not load. Try again.</span>';
+    if(!histRows.length) return '<span class="rc-hc">No rate given to this party for this pack yet (Grade / Focus rate only).</span>';
+    const live = histRows.filter(x => x.status === "ACTIVE");
+    return '<div class="rc-hl">' + histRows.map(x => {
+      const on = x.status === "ACTIVE", k = live.indexOf(x), prev = on && k >= 0 ? live[k + 1] : null;
+      const ch = prev ? number(x.rate) - number(prev.rate) : 0;
+      return '<span class="rc-hc' + (on && k === 0 ? " first" : "") + (on ? "" : " off") + '" title="' + esc((x.offer_no || "") + (on ? "" : " · cancelled")) + '"><b>₹' + nf(x.rate) + "</b>" +
+        (ch ? ' <span class="' + (ch > 0 ? "rc-up" : "rc-dn") + '">' + (ch > 0 ? "+" : "−") + nf(Math.abs(ch)) + "</span>" : "") +
+        (number(x.roi) > 0 && admin() ? ' <span class="rc-roitag">ROI</span>' : "") +
+        "<br>" + esc(hDay(x.offer_date)) + " · " + esc(x.by || "") + "</span>";
+    }).join("") + "</div>";
+  }
+  async function openHist(i){
+    if(histOpen === i){ histOpen = -1; paint(); return; }
+    histOpen = i; histRows = null; paint();
+    try{
+      const {data, error} = await db.rpc("lwb_rate_card_history", {p_party: selectedParty.customer_name, p_item: packs[i].pack});
+      if(error) throw error;
+      if(histOpen === i){ histRows = Array.isArray(data) ? data : []; paint(); }
+    }catch(e){ if(histOpen === i){ histRows = false; paint(); } }
+  }
+  // Admin: tick which Sales Head / Salesman may change rates here.
+  async function people(){
+    const d = dlg(), list = d.querySelector("#rcList");
+    paint(); d.querySelector("#rcRoi").hidden = true;
+    list.innerHTML = '<p class="rc-empty">Loading…</p>';
+    let rows = [];
+    try{ const {data, error} = await db.rpc("lwb_rate_card_people"); if(error) throw error; rows = Array.isArray(data) ? data : []; }
+    catch(e){ list.innerHTML = '<p class="rc-empty">Could not load. Try again.</p>'; return; }
+    const draw = () => {
+      list.innerHTML = '<div class="rc-pp"><p>Admin can always change rates. Turn ON the sales-side logins who may change a party\'s rate in the Rate card. Others only see it.</p>' +
+        (rows.length ? rows.map((x, j) => '<div class="rc-pr"><b>' + esc(x.name) + '</b><small>' + (x.role === "manager" ? "Sales Head" : "Salesman") + '</small><button type="button" data-j="' + j + '" class="' + (x.allowed ? "on" : "") + '">' + (x.allowed ? "Can change" : "View only") + "</button></div>").join("")
+          : '<p>No active Sales Head / Salesman login.</p>') + "</div>";
+      list.querySelectorAll("button[data-j]").forEach(b => b.onclick = async () => {
+        const x = rows[Number(b.dataset.j)]; b.disabled = true;
+        const {error} = await db.rpc("lwb_rate_card_people_set", {p_user: x.id, p_on: !x.allowed});
+        if(error) alert("Not saved: " + error.message); else x.allowed = !x.allowed;
+        draw();
+      });
+    };
+    draw();
+  }
+  async function loadInfo(){
+    canEditRates = admin();
+    try{ const {data, error} = await db.rpc("lwb_rate_card_info"); if(!error && data) canEditRates = !!data.can_edit; }catch(e){}
+  }
+
   window.openRateCard = async function(){
     if(!selectedParty) return;
-    const d = dlg(); edits.clear();
+    const d = dlg(); edits.clear(); peopleOpen = false; histOpen = -1;
     d.querySelector("#rcTitle").textContent = "📋 Rate card · " + String(selectedParty.customer_name || "").toUpperCase();
     const g = pickGrade(), fs = focusSlab();
     d.querySelector("#rcSub").textContent = [fs ? "★ Focus party" : "", g ? "Grade " + (orderWeightKg() > 0 ? g.slab.name : g.start.name) : "", "rate per case"].filter(Boolean).join(" · ");
     d.querySelector("#rcFind").value = "";
     paint();
     try { d.showModal(); } catch(e) { d.setAttribute("open", ""); }
-    await loadRoiLines(); paint();
+    await Promise.all([loadRoiLines(), loadInfo()]); paint();
     if(!packs){
       try{
         const {data, error} = await db.rpc("lwb_rate_card_packs");
