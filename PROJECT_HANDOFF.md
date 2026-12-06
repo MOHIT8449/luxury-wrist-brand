@@ -13,6 +13,11 @@
 - SKU Master: Seq + "Sold 90d" (cases/IC, POs, #rank inside brand) columns; "Order: Sequence / Most sold" select; "⇅ Sequence" edit mode with Fill by sales + Save sequence.
 - Sorted by sequence: order-entry SKU list, rate card packs (lowest seq of linked SKUs), PO review lines + PO/challan print (warehouse-orders), PO share image (po-share.js), approvals PO lines, tax invoice lines, inventory stock, goods-inward + opening-stock SKU lists, dashboard / godown-report / stock-transit / market-report SKU lists.
 - Screenshots: project files `sku-sequence/`.
+## PO pages in Light Luxury Gold theme (6 Dec 2026, Mohit)
+- Mohit picked design "F2" (white + gold) out of 12 New Sales Order designs + 5 light colour combos (project files `po-entry-designs/`).
+- New `po-gold-theme.css`, loaded after erp-shell.css in `order-entry.html` and `warehouse-orders.html`; both pages have `<body class="po-gold">`. Colours only, no layout / JS change: cream page, white cards, gold chosen options (Normal, Case / IC, transport, PO List tab, selected stage tab), gold Save PO / + New PO / Start order, total in green, line being typed gets a gold band. Urgent stays red. No SQL.
+- Screenshots (mocked data): project files `po-gold-live/`.
+
 ## Party asks rate: only items not taken 30+ days + "Save PO" button (6 Dec 2026, Mohit)
 - Mohit: salesmen should not ask a new rate every time; allow it only for an item the party is not taking (discontinuing). Button just "Save PO" (approval comes later).
 - SQL `lwb_party_rate_ask_rules_setup.sql` (tests in `tests/party-sku-push`, 7 pass): `lwb_ask_item_last(party, item)` (SKU or Rate card pack via `lwb_rate_pack_skus`); `lwb_rate_ask_add` now refuses an item bought in the last 30 days, an item decided (Given / Counter / Rejected) in the last 30 days, and a 6th open ask per party.

@@ -1,0 +1,71 @@
+/* Light Luxury Gold theme (Mohit, 6 Dec 2026, design "F2"): New Sales Order (order-entry.html) and the
+   PO List (warehouse-orders.html). Cream page, white cards, gold for the chosen options and Save PO,
+   the order total stays green, the line being typed gets a soft gold band. Colours only: no layout change.
+   Pages opt in with <body class="po-gold">. */
+body.po-gold{--pg-gold:#c8982e;--pg-gold-dk:#9a6b00;--pg-gold-grad:linear-gradient(180deg,#d4a73c,#b8862a);--pg-cream:#f7f3ea;--pg-soft:#fbf3df;--pg-head:#fbf6ea;--pg-line:#eadfc6;--pg-in:#e3d6b8;--pg-lbl:#9a8a66;--pg-green:#1a7f3c}
+body.po-gold,body.po-gold .erp-main,body.po-gold main{background:var(--pg-cream)}
+
+/* ---------- New Sales Order ---------- */
+body.po-gold #oeMain .card{background:#fff;border-color:var(--pg-line);border-radius:14px;box-shadow:0 6px 24px rgba(184,150,74,.08)}
+body.po-gold #oeMain .form-group label,body.po-gold #oeMain .unit-pick{color:var(--pg-lbl)}
+body.po-gold #oeMain .form-control,body.po-gold #oeMain .party-picker input{border-color:var(--pg-in);background:#fffdf8}
+body.po-gold #oeMain .form-control:focus,body.po-gold #oeMain input:focus,body.po-gold #oeMain select:focus,body.po-gold #oeMain textarea:focus{outline:none;border-color:var(--pg-gold)!important;box-shadow:0 0 0 3px rgba(200,152,46,.18)}
+body.po-gold #oeMain .new-party-btn{border-color:var(--pg-gold);background:#fff8e6;color:var(--pg-gold-dk)}
+body.po-gold #oeMain .new-party-btn:hover{background:var(--pg-gold);color:#fff}
+body.po-gold #oeMain .po-list-link{border-color:var(--pg-in);background:#fffdf8;color:var(--pg-gold-dk)}
+body.po-gold #oeMain .po-list-link:hover{background:var(--pg-soft)}
+/* Chosen option = gold (Normal / Case / transport chip); Urgent keeps red so it is never missed */
+body.po-gold #oeMain .prio-chips button{border-color:var(--pg-in)}
+body.po-gold #oeMain .prio-chips button.on[data-p="NORMAL"],body.po-gold .setup-dlg .prio-chips button.on[data-p="NORMAL"]{background:var(--pg-gold);border-color:var(--pg-gold);color:#fff}
+body.po-gold #oeMain .prio-chips button[data-p="URGENT"]:not(.on){color:#c62828}
+body.po-gold #oeMain .unit-pick .seg{border-color:var(--pg-in)}
+body.po-gold #oeMain .unit-pick button.on,body.po-gold .setup-dlg .unit-pick button.on,body.po-gold #oeMain .qty-mode-btn.selected{background:var(--pg-gold);color:#fff}
+body.po-gold #oeMain .tp-chips button.on,body.po-gold .setup-dlg .tp-chips button.on{background:var(--pg-gold);border-color:var(--pg-gold);color:#fff}
+body.po-gold #oeMain .add-sku-top{background:var(--pg-gold-dk)}
+/* SKU table */
+body.po-gold #oeMain #itemsTable thead th{background:var(--pg-head)!important;color:var(--pg-lbl)!important}
+body.po-gold #oeMain #itemsBody td{border-bottom-color:#f1e9d6}
+body.po-gold #oeMain #itemsBody tr:hover td{background:#fffdf8}
+body.po-gold #oeMain #itemsBody tr:focus-within td{background:var(--pg-soft)!important}
+body.po-gold #oeMain #itemsBody tr:focus-within td:first-child{box-shadow:inset 3px 0 0 var(--pg-gold)}
+body.po-gold #oeMain #itemsBody .qty-box{border-color:var(--pg-gold)!important}
+body.po-gold #oeMain #itemsBody .qty-box .qstep{color:var(--pg-gold-dk)!important}
+body.po-gold #oeMain #itemsBody .qty-box .qstep:hover{background:var(--pg-soft)!important}
+body.po-gold #oeMain #itemsBody .qty-box:focus-within{box-shadow:0 0 0 3px rgba(200,152,46,.2)!important}
+body.po-gold #oeMain #itemsBody input.amount{color:var(--pg-gold-dk)!important}
+body.po-gold #oeMain .add-line{border-color:var(--pg-in);color:var(--pg-gold-dk);background:#fffdf8}
+/* Order summary + buttons */
+body.po-gold #oeMain .items-card>.oe-foot{border-color:var(--pg-line)!important;border-radius:14px!important;box-shadow:0 6px 24px rgba(184,150,74,.1)!important}
+body.po-gold #oeMain .oe-foot .os-title{color:var(--pg-lbl)!important;text-transform:uppercase;font-size:12px!important;letter-spacing:.06em}
+body.po-gold #oeMain .summary-row.sum-amount strong,body.po-gold #oeMain #totalAmount{color:var(--pg-green)!important;font-weight:900}
+body.po-gold #oeMain .sticky-total{color:var(--pg-green)}
+body.po-gold #saveBtn.btn-green,body.po-gold #saveBtn{background:var(--pg-gold-grad);border:1px solid #b8862a;color:#fff;box-shadow:0 2px 8px rgba(184,134,42,.3)}
+body.po-gold #saveBtn:hover{filter:brightness(1.05)}
+body.po-gold #oeMain .draft-btn,body.po-gold #oeMain .oe-foot .btn-light{border:1px solid var(--pg-in);background:#fff;color:#1f2a2e}
+body.po-gold #oeMain .weight-goal{border-color:var(--pg-line);background:#fffdf8}
+
+/* ---------- PO List ---------- */
+body.po-gold .po-view{border-color:var(--pg-line)}
+body.po-gold .po-view button.on{background:var(--pg-gold);color:#fff}
+body.po-gold .po-view button:hover:not(.on){background:var(--pg-soft)}
+body.po-gold .po-tabs .po-tab{background:#fff;border-color:var(--pg-line)}
+body.po-gold .po-tabs .po-tab:hover{border-color:var(--pg-in)}
+body.po-gold .po-tabs .po-tab.on{background:var(--pg-soft)!important;border:1.5px solid var(--pg-gold)!important;color:var(--pg-gold-dk)!important;box-shadow:0 2px 10px rgba(200,152,46,.15)}
+body.po-gold .po-tabs .po-tab.on b{color:var(--pg-gold-dk)!important}
+body.po-gold .po-search{border-color:var(--pg-in)!important;background:#fffdf8}
+body.po-gold .po-search:focus,body.po-gold .po-search:focus-within{border-color:var(--pg-gold)!important;box-shadow:0 0 0 3px rgba(200,152,46,.18)}
+body.po-gold .po-new,body.po-gold #poNewBtn{background:var(--pg-gold-grad);border:1px solid #b8862a;color:#fff}
+body.po-gold .table-card{border-color:var(--pg-line);border-radius:14px;box-shadow:0 6px 24px rgba(184,150,74,.08)}
+body.po-gold #ordersArea th{background:var(--pg-head);color:var(--pg-lbl);border-bottom:1px solid var(--pg-line)}
+body.po-gold #ordersArea td{border-bottom-color:#f1e9d6}
+body.po-gold #ordersArea tr:hover td{background:#fffdf8}
+body.po-gold #ordersArea tr.picked td,body.po-gold #ordersArea tr.sel td,body.po-gold #ordersArea tr:has(input[type=checkbox]:checked) td{background:var(--pg-soft)}
+body.po-gold #ordersArea .order-no,body.po-gold #ordersArea .order-no a{color:var(--pg-gold-dk)}
+body.po-gold #ordersArea td.c-amt{color:var(--pg-green)!important;font-weight:900!important}
+body.po-gold .po-foot{background:var(--pg-head);border-top:1px solid var(--pg-line)}
+body.po-gold .po-selbar{background:var(--pg-soft);border-color:var(--pg-gold)}
+body.po-gold .setup-dlg .su-go{background:var(--pg-gold-grad);border:1px solid #b8862a;color:#fff}
+body.po-gold .po-search input:focus{border-color:var(--pg-gold)!important}
+body.po-gold .sticky-total b{color:var(--pg-green)!important;font-weight:900}
+body.po-gold #oeMain .setup-sum{background:var(--pg-soft)!important;border-color:var(--pg-line)!important}
+body.po-gold #oeMain .setup-sum .su-edit{color:var(--pg-gold-dk)!important}
