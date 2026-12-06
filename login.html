@@ -113,8 +113,8 @@
     .otp-steps{font-size:13px;color:#444;line-height:1.6;margin:0 0 14px 18px}
     .otp-secret{font:600 13px monospace;word-break:break-all;background:#f6f3ea;border-radius:6px;padding:8px 10px;margin:0 0 16px;text-align:center;user-select:all}
     #otpCode,#waCode,#fpCode{font-size:22px;letter-spacing:8px;text-align:center}
-    #fpSendButton,#fpSaveButton{background:linear-gradient(135deg,var(--teal),var(--teal-2));box-shadow:0 10px 22px rgba(0,46,54,.22)}
-    #fpSendButton:hover,#fpSaveButton:hover{background:var(--gold);color:var(--teal)}
+    #fpSendButton,#fpSaveButton,#acSave{background:linear-gradient(135deg,var(--teal),var(--teal-2));box-shadow:0 10px 22px rgba(0,46,54,.22)}
+    #fpSendButton:hover,#fpSaveButton:hover,#acSave:hover{background:var(--gold);color:var(--teal)}
     .link-btn{display:block;width:auto;height:auto;margin:14px auto 0;padding:4px 8px;background:none;box-shadow:none;
       color:var(--gold-dk);font:600 13px Montserrat,"Segoe UI",Arial,sans-serif;letter-spacing:.2px;text-decoration:underline;text-underline-offset:3px}
     .link-btn:hover{background:none;color:var(--teal)}
@@ -217,6 +217,22 @@
     <button type="submit" id="loginButton">Sign In</button>
     <button type="button" class="secondary" id="useMpin" hidden>Login with MPIN</button>
     <button type="button" class="link-btn" id="forgotLink">Forgot password?</button>
+    <button type="button" class="link-btn" id="firstLink" style="margin-top:4px">First time / Access code</button>
+  </form>
+  <!-- First time / Access code (lwb_access_code_setup.sql): Admin gives a 6-digit code on WhatsApp from Manage Users.
+       Checked by lwb-forgot-password-wa ("reset"), then the user signs in with mobile + the new password. -->
+  <form id="acForm" hidden>
+    <p class="form-note">Type your <b>Login Mobile</b>, the <b>6-digit access code</b> from Admin and a <b>new password</b> of your choice.</p>
+    <label for="acMobile">Login Mobile</label>
+    <input type="tel" id="acMobile" inputmode="numeric" maxlength="14" placeholder="10-digit mobile" autocomplete="username" required>
+    <label for="acCode">Access Code</label>
+    <input type="text" id="acCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code" required>
+    <label for="acPass">New Password</label>
+    <input type="password" id="acPass" minlength="6" placeholder="At least 6 characters" autocomplete="new-password" required>
+    <label for="acPass2">Confirm New Password</label>
+    <input type="password" id="acPass2" minlength="6" placeholder="Same password again" autocomplete="new-password" required>
+    <button type="submit" id="acSave">Save Password</button>
+    <button type="button" class="secondary" id="acBack">Back to Login</button>
   </form>
   <!-- Forgot password: Login Mobile = code on WhatsApp (lwb-forgot-password-wa);
        Login Email = code by email (Supabase "Reset Password" email). -->
@@ -781,7 +797,7 @@ el("otpBack").addEventListener("click",async()=>{
   try{await client.auth.signOut({scope:"local"})}catch(e){}
   otpFactorId=otpUser=fpVerified=unlockBack=lockUser=null;clearInterval(waTimer);clearInterval(fpTimer);LWBUnlock.unlock();
   mpinLogin=false;el("useMpin").hidden=!(lwbIsApp()&&savedMpin());
-  ["otpForm","waForm","fpForm","fpCodeForm","lockForm","offerForm","mpinForm"].forEach(id=>el(id).hidden=true);
+  ["otpForm","waForm","fpForm","fpCodeForm","acForm","lockForm","offerForm","mpinForm"].forEach(id=>el(id).hidden=true);
   el("loginForm").hidden=false;el("password").value="";showMessage("");
 });
 
@@ -798,7 +814,7 @@ function fpCountdown(seconds){
   tick();fpTimer=setInterval(tick,1000);
 }
 function showOnly(id){
-  ["loginForm","otpForm","waForm","fpForm","fpCodeForm","lockForm","offerForm","mpinForm"].forEach(f=>el(f).hidden=f!==id);
+  ["loginForm","otpForm","waForm","fpForm","fpCodeForm","acForm","lockForm","offerForm","mpinForm"].forEach(f=>el(f).hidden=f!==id);
 }
 async function sendResetCode(email){
   const {error}=await client.auth.resetPasswordForEmail(email);
@@ -923,6 +939,34 @@ el("fpCodeForm").addEventListener("submit",async event=>{
 el("fpBack").addEventListener("click",()=>el("otpBack").click());
 el("fpBack2").addEventListener("click",()=>el("otpBack").click());
 el("useMpin").hidden=!(lwbIsApp()&&savedMpin());
+// ---- First time / Access code ----
+function openAccessCode(mobile){
+  showOnly("acForm");showMessage("");
+  el("acMobile").value=mobile||validIndianMobile(el("login").value.trim())||"";
+  ["acCode","acPass","acPass2"].forEach(id=>el(id).value="");
+  (el("acMobile").value?el("acCode"):el("acMobile")).focus();
+}
+el("firstLink").addEventListener("click",()=>openAccessCode(""));
+el("acBack").addEventListener("click",()=>el("otpBack").click());
+el("acForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(busy)return;
+  const mobile=validIndianMobile(el("acMobile").value.trim()),code=el("acCode").value.replace(/\D/g,""),pass=el("acPass").value;
+  if(!mobile){showMessage("Enter your 10-digit Login Mobile.",true);return;}
+  if(code.length!==6){showMessage("Enter the 6-digit access code from Admin.",true);return;}
+  if(pass.length<6){showMessage("New Password must be at least 6 characters.",true);return;}
+  if(pass!==el("acPass2").value){showMessage("Passwords do not match.",true);return;}
+  busy=true;el("acSave").disabled=true;el("acSave").textContent="Saving...";showMessage("");
+  try{
+    const r=await callFpWa({action:"reset",mobile,code,password:pass});
+    if(r.error)throw Error(/wrong|expired|tries/i.test(r.error)?"The access code is wrong, used or expired. Ask Admin for a new access code.":r.error);
+    showOnly("loginForm");
+    el("login").value=mobile;el("password").value="";el("password").focus();
+    showMessage("Password saved. Now sign in with your mobile and the new password.");
+  }catch(e){showMessage(e.message,true);}
+  finally{busy=false;el("acSave").disabled=false;el("acSave").textContent="Save Password";}
+});
+{const f=new URLSearchParams(location.search).get("first");if(f!==null)openAccessCode(validIndianMobile(f)||"");}
 checkExistingLogin();
 
 </script>

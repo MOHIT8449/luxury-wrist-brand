@@ -6,7 +6,13 @@
 
 
 
-## PO Track: who did each step (5 Dec 2026)
+## First-time access code + WhatsApp Share button (6 Dec 2026, Mohit)
+
+Like the Members page of Everest Savings Mandal.
+- users.html Login cell: "App active" (has signed in) or "Not started" pill. "Create access code" (never signed in) / "Reset code" (App active) -> `lwb_admin_access_code(user)` (Admin, active login with a Login Mobile) gives a 6-digit code, shown big with WhatsApp (wa.me to the user's mobile, message with luxurywristbrand.com/login.html?first=MOBILE) + Copy. "Code given · till" shows an unused code (`lwb_admin_access_codes()`).
+- SQL `lwb_access_code_setup.sql`: code kept as sha256("reset:"+user+":"+code) in `lwb_pw_reset_codes` (same table/hash as the WhatsApp forgot-password), 3 days, 5 tries, `issued_by` / `issued_at` added. Test `tests/access-code` (PGlite, 2 tests).
+- login.html "First time / Access code" form (`?first=MOBILE` opens it): mobile + code + new password -> Edge Function `lwb-forgot-password-wa` action "reset" (no change except `cashier` added to its roles, it was missing).
+- wa-share.js `LWBShare` (url / wa / open / copy / SITE): reusable one-tap WhatsApp. erp-shell.js adds a "Share" button in the top bar on every page: To (optional), message, 📍 My location (one-time, on tap only), 🔗 This page link (always luxurywristbrand.com). Create Login "Send on WhatsApp" also uses it.
 
 Mohit (LXY-00969 / LXY-00954): Track popup "Approved" showed only the time, no approver name.
 - SQL `lwb_po_journey_who_setup.sql` (test `tests/po-journey-who`, PGlite, 2 tests): `lwb_po_journey_who(ids)` (Admin / Sales Head / Godown Manager / Accounts, max 50) returns names: made_by (orders.created_by), approved_by (orders.approved_by, else change log status -> approved), assigned_by (change log on the PO's dispatch_assignments row), loading_by / loaded_by (change log loading_started_at / loading_completed_at or status, else Admin Mark Loaded), bill_by (lwb_tally_invoices.entered_by, else change log), delivered_by (Admin / Sales Head mark, else driver report, else change log). Adds index `lwb_change_log (table_name, row_id)`. Steps before the change log (5 Nov 2026) may have no name.
