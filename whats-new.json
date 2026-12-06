@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 41, "date": "2026-12-06", "roles": ["admin", "manager"], "page": "order-entry.html",
+     "en": {"t": "Rate card: ROI rate line in red", "d": "In the Rate card, a pack whose party rate was given as ROI rate (Party Rate Offer) now shows as a light red line that blinks, so you know it is already given."},
+     "hi": {"t": "रेट कार्ड: ROI वाला रेट लाल लाइन में", "d": "रेट कार्ड में जिस पैक का पार्टी रेट ROI देकर बनाया गया है (Party Rate Offer), उसकी पूरी लाइन हल्की लाल होकर blink करती है, ताकि पता रहे कि ROI पहले ही दे दिया है।"}},
     {"id": 40, "date": "2026-12-06", "roles": ["admin"], "page": "order-entry.html",
      "en": {"t": "Rate card: With ROI now changes landing", "d": "In the Rate card, With ROI now takes off the ROI per case (shown under each landing). Without ROI shows landing with no ROI."},
      "hi": {"t": "रेट कार्ड: With ROI से अब लैंडिंग बदलती है", "d": "रेट कार्ड में With ROI दबाने पर अब हर पैक की लैंडिंग में ROI घटता है (लैंडिंग के नीचे ROI दिखता है)। Without ROI में ROI के बिना लैंडिंग।"}},

@@ -9,6 +9,7 @@
    rateSettings, pickGrade, focusSlab, slabRateFor, currentSlab, partyRateNow, calcLanding, loadPartyRates. */
 (function(){
   let packs = null, roiOn = true, edits = new Map(), busy = false;
+  let roiLines = new Map();   // pack / item key -> {roi, offer_no}: Party Rate Offer lines marked "ROI rate" (Admin / Sales Head)
   const css = `
 #rateCardDlg{width:min(600px,calc(100vw - 16px));max-height:calc(100dvh - 16px);margin:auto;inset:0;height:fit-content;border:0;border-radius:12px;padding:0;box-shadow:0 18px 50px #18284140}
 #rateCardDlg::backdrop{background:#0f172a66}
@@ -35,6 +36,11 @@
 .rc-r.none{color:#9aa3ad;font-weight:600;font-size:12px}
 .rc-in{width:78px;min-width:0!important;margin:0;height:30px;text-align:right;font-weight:900;font-size:14px;color:#12632f;border:1px solid #cfd6df;border-radius:7px;padding:0 6px}
 tr.rc-ch td{background:#fff8e1}
+/* 6 Dec 2026 (Mohit): rate made with the ROI passed on (Party Rate Offer line marked ROI) -> whole line light red, blinks 3 times */
+@keyframes rcBlink{0%,100%{background:#fdecec}50%{background:#f6c4c4}}
+tr.rc-roi td{background:#fdecec;animation:rcBlink 1.1s ease-in-out 3}
+tr.rc-roi td:first-child{box-shadow:inset 4px 0 0 #d92d20}
+.rc-roitag{display:inline-block;margin-top:2px;padding:1px 7px;border-radius:999px;background:#d92d20;color:#fff;font-size:10px;font-weight:800;white-space:nowrap}
 tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
 .rc-l{color:#5b6770;white-space:nowrap}
 .rc-roiv{display:block;font-size:10px;color:#1d5fa8;font-weight:700}
@@ -57,6 +63,7 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
 }`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
+  const rk = t => String(t || "").trim().replace(/\s+/g, " ").toUpperCase();
   const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const nf = v => formatNumber(Math.round(v * 100) / 100);
   const role = () => String(currentProfile?.loginRole || currentProfile?.role || "").trim().toLowerCase();
@@ -106,7 +113,10 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
         else if(std != null){ rate = std; src = "Rate list"; }
       }
     }
-    return {key, rate, src, hi, base, baseLbl};
+    // ROI already passed on: the offer in use has its line marked "ROI rate" on the Party Rate Offer page.
+    const rl = offer && src.startsWith("Offer") ? (roiLines.get(rk(offer.item)) || roiLines.get(rk(p.pack))) : null;
+    var roiUsed = rl && number(rl.roi) > 0 && (!rl.offer_no || rl.offer_no === offer.offer_no) ? number(rl.roi) : 0;
+    return {key, rate, src, hi, base, baseLbl, roiUsed};
   }
   // ROI ₹ per case used for "With ROI": the pack's own ROI, else ROI on Rate & Scheme (Landing ROI, else main ROI).
   // 6 Dec 2026 (Mohit): live packs have no own ROI and main ROI is 0, so "With ROI" showed the same landing as
@@ -138,7 +148,10 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
         const L = line(p), i = packs.indexOf(p), ed = edits.has(i), r = ed ? edits.get(i) : L.rate;
         const land = showL ? landing(L.key) : null, m = land != null && r != null && r !== "" ? number(r) - land : null;
         const warn = ed && L.base != null && number(r) > number(L.base) ? '<span class="rc-warn">' + esc(L.baseLbl) + " ₹" + nf(L.base) + " is lower: party gets ₹" + nf(L.base) + "</span>" : "";
-        return '<tr data-i="' + i + '"' + (ed ? ' class="rc-ch"' : "") + '><td class="rc-p"><b>' + esc(p.pack) + "</b><small" + (L.hi ? ' class="hi"' : "") + ">" + esc(L.src + (L.hi ? " · " + L.hi : "")) + "</small>" + warn + "</td>" +
+        // Admin sees "ROI ₹5 used"; Sales Head sees the red line as "Special rate" (no ROI word for the sales side).
+        const tag = L.roiUsed ? '<span class="rc-roitag">' + (admin() ? "ROI ₹" + nf(L.roiUsed) + " used" : "Special rate") + "</span>" : "";
+        const cls = [ed ? "rc-ch" : "", L.roiUsed ? "rc-roi" : ""].filter(Boolean).join(" ");
+        return '<tr data-i="' + i + '"' + (cls ? ' class="' + cls + '"' : "") + '><td class="rc-p"><b>' + esc(p.pack) + "</b><small" + (L.hi ? ' class="hi"' : "") + ">" + esc(L.src + (L.hi ? " · " + L.hi : "")) + "</small>" + tag + warn + "</td>" +
           "<td>" + (canEdit ? '<input class="rc-in" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(r == null ? "" : r) + '" aria-label="Rate for ' + esc(p.pack) + '">'
             : L.rate == null ? '<span class="rc-r none">Not set</span>' : '<span class="rc-r">₹' + nf(L.rate) + "</span>") + "</td>" +
           (showL ? '<td class="rc-l">' + (land == null ? "—" : nf(land) + (admin() && roiOn ? '<small class="rc-roiv">ROI ' + nf(roiOf(landingBySku.get(L.key))) + "</small>" : "")) + '</td><td class="rc-m ' + (m == null ? "" : m > 0 ? "pos" : "neg") + '">' + (m == null ? "—" : (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m))) + "</td>" : "") + "</tr>";
@@ -186,11 +199,22 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
       if(error) throw error;
       edits.clear();
       await loadPartyRates(selectedParty.customer_name);
+      await loadRoiLines();
       if(typeof applyRates === "function") applyRates();
       document.getElementById("rcNote").textContent = "Saved " + (data && data.offer_no ? data.offer_no : "") + ". Order lines use the new rate.";
     }catch(e){
       alert("Rate not saved: " + (e && e.message ? e.message : e));
     }finally{ busy = false; paint(); if(!edits.size) document.getElementById("rcNote").textContent = "Saved. Order lines use the new rate."; }
+  }
+
+  async function loadRoiLines(){
+    roiLines = new Map();
+    if(!head() || !selectedParty) return;
+    try{
+      const {data, error} = await db.rpc("lwb_party_rate_last", {p_party: selectedParty.customer_name});
+      if(error) throw error;
+      (Array.isArray(data) ? data : []).forEach(x => { if(number(x.roi) > 0) roiLines.set(rk(x.item_key || x.item), {roi: x.roi, offer_no: x.offer_no || ""}); });
+    }catch(e){ console.warn("Rate card: ROI lines not loaded", e); }
   }
 
   window.openRateCard = async function(){
@@ -202,6 +226,7 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
     d.querySelector("#rcFind").value = "";
     paint();
     try { d.showModal(); } catch(e) { d.setAttribute("open", ""); }
+    await loadRoiLines(); paint();
     if(!packs){
       try{
         const {data, error} = await db.rpc("lwb_rate_card_packs");

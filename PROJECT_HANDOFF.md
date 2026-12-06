@@ -6,6 +6,12 @@
 
 
 
+## Rate card: ROI rate line in red (6 Dec 2026, Mohit)
+
+Mohit: a pack whose party rate was made with ROI passed on must stand out. rate-card.js loads `lwb_party_rate_last(party)` (Admin / Sales Head)
+and marks the pack whose rate comes from an offer line with roi > 0 (same offer no.): whole line light red, blinks 3 times, red tag
+"ROI ₹5 used" (Admin) / "Special rate" (Sales Head, no ROI word). Salesman: nothing. No SQL.
+
 ## Rate card: With ROI fix (6 Dec 2026, Mohit)
 
 Mohit: With ROI / Without ROI showed the same landing. Live packs have no own ROI and main ROI is 0, so calcLanding(pack, null) = no ROI.
