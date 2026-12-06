@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 47, "date": "2026-12-06", "roles": ["sales", "manager"], "page": "order-entry.html",
+     "en": {"t": "Push items the party never bought + Party asks rate", "d": "Save PO shows the brand items this party never bought / stopped 45+ days: add cases or pick why not. Rate card: last bought date, Never / 45+ filter, + to add, 'Party asks ₹'. Approve shows it; Give / Counter / Reject. Priority: Normal or Urgent."},
+     "hi": {"t": "पार्टी ने कभी नहीं लिए आइटम + पार्टी का माँगा रेट", "d": "Save PO पर इस ब्रांड के वो आइटम दिखेंगे जो पार्टी ने कभी नहीं लिए या 45+ दिन से बंद हैं: केस डालें या कारण चुनें। Rate card में आखिरी खरीद, Never / 45+ फ़िल्टर, + बटन और 'Party asks ₹'। Approve पर Give / Counter / Reject। Priority: सिर्फ Normal / Urgent।"}},
     {"id": 46, "date": "2026-12-06", "roles": ["admin", "accounts", "cashier", "manager", "sales"], "page": "tasks.html",
      "en": {"t": "Each person sees only their brand", "d": "Admin sets Coca-Cola, Rajnigandha or Both for every Accounts, Cashier, Sales Head and Salesman login (Tasks list with role / brand filter, or Manage Users > Brands). One brand: only that brand shows, no brand picker on top."},
      "hi": {"t": "हर व्यक्ति को सिर्फ़ उसका ब्रांड", "d": "Admin हर Accounts, Cashier, Sales Head और Salesman के लिए Coca-Cola, Rajnigandha या Both तय करेगा (Tasks में role / brand filter वाली लिस्ट, या Manage Users > Brands)। एक ब्रांड वाले को सिर्फ़ वही दिखेगा, ऊपर ब्रांड चुनने का बटन नहीं।"}},
