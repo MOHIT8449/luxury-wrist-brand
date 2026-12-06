@@ -24,7 +24,7 @@ const corsFor = (origin, asked) => ({
   "Vary": "Origin",
 });
 const CODE_MINUTES = 10, RESEND_SECONDS = 45, MAX_SENDS_PER_HOUR = 5, MAX_TRIES = 5;
-const ERP_ROLES = ["admin", "manager", "sales", "warehouse", "transport", "accounts", "driver"];
+const ERP_ROLES = ["admin", "manager", "sales", "warehouse", "transport", "accounts", "cashier", "driver"];
 
 const clean = (x) => String(x ?? "").trim();
 function mobile10(raw) {
