@@ -37,6 +37,7 @@
 tr.rc-ch td{background:#fff8e1}
 tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
 .rc-l{color:#5b6770;white-space:nowrap}
+.rc-roiv{display:block;font-size:10px;color:#1d5fa8;font-weight:700}
 .rc-m{font-weight:800;white-space:nowrap}
 .rc-m.pos{color:#12632f}.rc-m.neg{color:#b42318}
 .rc-warn{font-size:10.5px;color:#b45309;font-weight:700;display:block}
@@ -107,18 +108,26 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
     }
     return {key, rate, src, hi, base, baseLbl};
   }
+  // ROI ₹ per case used for "With ROI": the pack's own ROI, else ROI on Rate & Scheme (Landing ROI, else main ROI).
+  // 6 Dec 2026 (Mohit): live packs have no own ROI and main ROI is 0, so "With ROI" showed the same landing as
+  // "Without ROI". Now it uses the Landing ROI (the "ROI 5" of the PO grid) when the pack has none.
+  function roiOf(pk){
+    const S = rateSettings || {};
+    const own = pk && pk.roi != null && pk.roi !== "" ? number(pk.roi) : 0;
+    return own > 0 ? own : number(S.roi_landing) > 0 ? number(S.roi_landing) : number(S.roi_main);
+  }
   function landing(key){
     const pk = landingBySku.get(key);
     if(!pk || !rateSettings) return null;
     // Admin: with / without ROI. Sales Head: always net landing without ROI (Mohit, 6 Dec 2026).
-    return calcLanding(pk, admin() && roiOn ? null : 0, key);
+    return calcLanding(pk, admin() && roiOn ? roiOf(pk) : 0, key);
   }
 
   function paint(){
     const d = dlg(), list = d.querySelector("#rcList"), q = d.querySelector("#rcFind").value.trim().toUpperCase();
     const canEdit = head(), showL = head() && rateSettings && landingBySku.size > 0;
     d.querySelector("#rcRoi").hidden = !(admin() && showL);
-    const rb = d.querySelector("#rcRoi"); rb.classList.toggle("on", roiOn); rb.textContent = roiOn ? "With ROI" : "Without ROI";
+    const rb = d.querySelector("#rcRoi"); rb.classList.toggle("on", roiOn); rb.textContent = roiOn ? "With ROI ✓" : "Without ROI";
     if(!packs){ list.innerHTML = '<p class="rc-empty">Loading…</p>'; return; }
     const rows = packs.filter(p => !q || p.pack.toUpperCase().includes(q) || p.skus.some(k => k.includes(q)));
     if(!rows.length){ list.innerHTML = '<p class="rc-empty">' + (packs.length ? "No pack matches." : "No rate packs in Rate & Scheme yet.") + "</p>"; return; }
@@ -132,7 +141,7 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
         return '<tr data-i="' + i + '"' + (ed ? ' class="rc-ch"' : "") + '><td class="rc-p"><b>' + esc(p.pack) + "</b><small" + (L.hi ? ' class="hi"' : "") + ">" + esc(L.src + (L.hi ? " · " + L.hi : "")) + "</small>" + warn + "</td>" +
           "<td>" + (canEdit ? '<input class="rc-in" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(r == null ? "" : r) + '" aria-label="Rate for ' + esc(p.pack) + '">'
             : L.rate == null ? '<span class="rc-r none">Not set</span>' : '<span class="rc-r">₹' + nf(L.rate) + "</span>") + "</td>" +
-          (showL ? '<td class="rc-l">' + (land == null ? "—" : nf(land)) + '</td><td class="rc-m ' + (m == null ? "" : m > 0 ? "pos" : "neg") + '">' + (m == null ? "—" : (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m))) + "</td>" : "") + "</tr>";
+          (showL ? '<td class="rc-l">' + (land == null ? "—" : nf(land) + (admin() && roiOn ? '<small class="rc-roiv">ROI ' + nf(roiOf(landingBySku.get(L.key))) + "</small>" : "")) + '</td><td class="rc-m ' + (m == null ? "" : m > 0 ? "pos" : "neg") + '">' + (m == null ? "—" : (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m))) + "</td>" : "") + "</tr>";
       }).join("") + "</tbody></table>";
     list.querySelectorAll(".rc-in").forEach(inp => {
       inp.oninput = () => {

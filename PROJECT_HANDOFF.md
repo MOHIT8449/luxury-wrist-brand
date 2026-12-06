@@ -14,6 +14,10 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## Rate card: With ROI fix (6 Dec 2026, Mohit)
+
+Mohit: With ROI / Without ROI showed the same landing. Live packs have no own ROI and main ROI is 0, so calcLanding(pack, null) = no ROI.
+rate-card.js roiOf(pack): pack ROI, else Rate & Scheme Landing ROI (roi_landing, the "ROI 5" of the PO grid), else main ROI; the value shows under each landing. No SQL.
 ## Confirm popup on top of a modal <dialog> (6 Dec 2026, Mohit)
 
 - Bug: Order Entry > Drafts > 🗑 opened "Delete this draft?" behind the Drafts popup and it could not be clicked.
