@@ -296,8 +296,7 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU Â
         tasks=new Map(((t&&t.data)||[]).map(x=>[String(x.inward_id),x]));
         docSum=await ERPDocs.summary(client,"PURCHASE_BILL");
         await loadStages();
-        const sups=[...new Set(bills.map(b=>b.supplier_name).filter(Boolean))].sort(),cur=el("sup").value;
-        el("sup").innerHTML='<option value="">All suppliers</option>'+sups.map(x=>'<option'+(x===cur?" selected":"")+">"+esc(x)+"</option>").join("");
+        fillSup();
         // ?bill= (task / "vehicle arrived") opens the check popup; ?report= (Admin / Sales Head bell) the report.
         const rep=new URLSearchParams(location.search).get("report");
         const bq=new URLSearchParams(location.search).get("bill");
@@ -352,8 +351,19 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU Â
       if(t)h+='<span class="tg task" title="'+esc(t.people)+'">ðŸ“· Task: '+esc(String(t.people||"").split(",")[0])+(t.tasks>1?" +"+(t.tasks-1):"")+"</span>";
       return h;
     }
+    // Supplier drop-down only from bills of the brand chosen on top (Mohit 6 Dec 2026: brands stay separate).
+    function fillSup(){
+      const sups=[...new Set(bills.filter(inB).map(b=>b.supplier_name).filter(Boolean))].sort(),cur=el("sup").value;
+      el("sup").innerHTML='<option value="">All suppliers</option>'+sups.map(x=>'<option'+(x===cur?" selected":"")+">"+esc(x)+"</option>").join("");
+      if(cur&&!sups.includes(cur))el("sup").value="";
+    }
+    // Claims badge: only damaged checks of this brand's bills.
+    const billOk=id=>{const b=bills.find(x=>x.id===id);return !b||inB(b)};
+    // Missing bills come from the Coca-Cola company statement: hidden when another brand is chosen on top.
+    const missOk=()=>{const c=(BB.companies||[]).find(x=>x.id===BB.get());return !c||/coca/i.test(c.name||"")};
     function render(){
-      el("segN").textContent=[...checks.values()].filter(c=>c.has_damage&&["mail","approval","return","due"].includes(claimStage(c))).length||"";
+      fillSup();if(el("missBar"))el("missBar").hidden=!MISS.length||!missOk();
+      el("segN").textContent=[...checks.values()].filter(c=>billOk(c.inward_id)&&c.has_damage&&["mail","approval","return","due"].includes(claimStage(c))).length||"";
       el("seg").querySelectorAll("[data-pv]").forEach(b=>{const on=b.dataset.pv===(STG.ok?view:"bills");b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
       el("seg").querySelector('[data-pv="stages"]').hidden=!STG.ok;
       if(STG.ok&&view==="stages")return renderStages();
@@ -362,7 +372,7 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU Â
     }
     function renderBills(){
       const base=filtered(),list=shown(),amt=can.amounts;
-      el("segN").textContent=[...checks.values()].filter(c=>c.has_damage&&["mail","approval","return","due"].includes(claimStage(c))).length||"";
+      el("segN").textContent=[...checks.values()].filter(c=>billOk(c.inward_id)&&c.has_damage&&["mail","approval","return","due"].includes(claimStage(c))).length||"";
       el("tabs").innerHTML=TABS.map(([k,l,f,cls])=>{const n=base.filter(f).length;if(k==="nobill"&&(!docSum||!can.billDoc)||(["check","photo","claim","ok"].includes(k)&&checksMissing))return "";
         return '<button type="button" role="tab" class="pr-tab'+(k===tab?" on":"")+(n?(k!=="all"&&k!=="ok"?" "+cls:""):" zero")+'" data-tab="'+k+'" aria-selected="'+(k===tab)+'">'+l+"<b>"+fmt(n)+"</b></button>"}).join("");
       const tot={ls:[],tax:0,gross:0};for(const b of list){tot.ls.push(...lines(b));tot.tax+=sum(b,"taxable_amount");tot.gross+=sum(b,"total_amount")}
@@ -793,7 +803,7 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU Â
     async function loadMissing(){
       if(!can.missing)return;
       const r=await client.rpc("lwb_purchase_missing_list");MISS=r.error?[]:(r.data||[]);
-      const bar=el("missBar"),n=MISS.length;bar.hidden=!n;if(!n)return;
+      const bar=el("missBar"),n=MISS.length;bar.hidden=!n||!missOk();if(!n)return;
       const last=MISS.reduce((a,x)=>!a||x.submitted_at>a.submitted_at?x:a,null);
       bar.innerHTML='<span>âš </span><b class="n">'+fmt(n)+"</b><b>purchase bill"+(n>1?"s":"")+" not entered</b><small>Company statement Â· sent by "+esc(last.submitted_by_name||"Staff")+" Â· "+dmy(String(last.submitted_at).slice(0,10))+'</small><button type="button" id="missOpen">View &amp; enter</button>';
     }

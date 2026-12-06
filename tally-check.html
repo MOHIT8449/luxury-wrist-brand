@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="erp-shell.css?v=20261206d">
   <script src="erp-shell.js?v=20261206f"></script>
   <script src="excel-io.js"></script>
+  <script src="brand-filter.js"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
     .tc-sub{margin:-8px 0 14px;color:var(--erp-muted);font-size:15px}
@@ -430,7 +431,9 @@
           client.rpc("lwb_tally_check_parties"),client.rpc("lwb_tally_party_maps")]);
         const e=o.error||p.error||m.error;
         if(e)throw Error(/lwb_tally|function|schema cache/i.test(e.message)?"Tally Bill Check is not set up in Supabase yet. Run lwb_cashbook_tally_check_setup.sql once in the Supabase SQL Editor, then click Check.\n("+e.message+")":e.message);
-        orders=(o.data||[]).map(x=>({...x,amount:Number(x.amount)||0}));
+        ordersAll=(o.data||[]).map(x=>({...x,amount:Number(x.amount)||0}));
+        try{OB=BB.companies&&BB.companies.length>1?await LWBBrand.orderBrands(client,ordersAll.map(x=>x.order_id)):new Map()}catch(er){OB=new Map()}
+        orders=ordersAll.filter(inBO);
         parties=(p.data||[]).map(x=>x.customer_name);
         orders.forEach(x=>{if(!parties.some(p=>norm(p)===norm(x.party)))parties.push(x.party)});
         parties.sort();
@@ -476,6 +479,10 @@
       });
       return [...out.values()];
     }
+    let BB={get:()=>""},SM=null,OB=new Map(),ordersAll=null,stockSrc=null;
+    const inBO=o=>!BB.get()||LWBBrand.has(OB.get(o.order_id),BB.get());
+    const inBS=n=>!BB.get()||!SM||SM.get(LWBBrand.skuKey(n))===BB.get();
+    function onBrand(){if(ordersAll){orders=ordersAll.filter(inBO);match();render()}buildStock()}
     async function runStock(){
       const f=el("stFile").files[0];if(!f)return;
       el("stOut").innerHTML='<p class="status" style="padding:20px">Checking stock...</p>';
@@ -484,11 +491,19 @@
         if(!tl.length)throw Error("No stock items with a quantity were found in "+f.name+".");
         const {data,error}=await client.from("lwb_live_stock").select("sku_name,pcs_per_case,saleable_pcs,damaged_pcs").order("sku_name");
         if(error)throw error;
-        const erp=new Map((data||[]).map(x=>[norm(x.sku_name),x]));
+        stockSrc={f,tl,data:data||[]};buildStock();
+      }catch(e){el("stOut").innerHTML='<div class="tc-err">'+esc(e.message)+'</div>'}
+      finally{el("stFile").value=""}
+    }
+    // Only SKUs of the brand chosen on top (Mohit 6 Dec 2026): a Tally item of the other brand is left out too.
+    function buildStock(){
+      if(!stockSrc)return;const {f,tl,data}=stockSrc;
+      {
+        const erp=new Map(data.filter(x=>inBS(x.sku_name)).map(x=>[norm(x.sku_name),x]));
         const rows=[];
         for(const t of tl){
           const e=erp.get(norm(t.name));if(e)erp.delete(norm(t.name));
-          if(!e){rows.push({kind:"tally",name:t.name,t});continue}
+          if(!e){if(inBS(t.name)||!SM||!SM.has(LWBBrand.skuKey(t.name)))rows.push({kind:"tally",name:t.name,t});continue}
           const pcs=Number(e.saleable_pcs)||0,ppc=Number(e.pcs_per_case)||0,cases=ppc?r2(pcs/ppc):null;
           // Tally may keep the item in cases (box / ctn / case) or pieces
           const inCases=/\b(cases?|box(es)?|ics?|ctns?|cartons?|cs)\b/i.test(t.unit)&&cases!=null;
@@ -497,8 +512,7 @@
         }
         for(const e of erp.values())if(Number(e.saleable_pcs))rows.push({kind:"erp",name:e.sku_name,pcs:Number(e.saleable_pcs)||0,cases:Number(e.pcs_per_case)?r2(e.saleable_pcs/e.pcs_per_case):null});
         stock={file:f.name,rows};renderStock();
-      }catch(e){el("stOut").innerHTML='<div class="tc-err">'+esc(e.message)+'</div>'}
-      finally{el("stFile").value=""}
+      }
     }
     const SK={ok:["Same","t-ok"],diff:["Quantity differs","t-diff"],tally:["In Tally only","t-extra"],erp:["In ERP only","t-miss"]};
     function renderStock(){
@@ -531,6 +545,7 @@
       const me=await start();if(!me)return;
       ERPShell.mount({role:me.realRole||me.role,name:me.name,onLogout:async()=>{await client.auth.signOut();location.replace("login.html")}});
       el("loading").hidden=true;el("page").hidden=false;
+      if(window.LWBBrand)try{BB=await LWBBrand.mount(client,{onChange:onBrand});if(BB.companies.length>1)SM=await LWBBrand.skuMap(client)}catch(e){}
       isAdmin=(me.realRole||me.role)==="admin";
       el("qAll").onchange=()=>{qAll=el("qAll").checked;loadQueries()};
       loadQueries();

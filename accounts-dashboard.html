@@ -12,9 +12,9 @@
   <script src="erp-shell.js?v=20261206f"></script>
 <script src="erp-list.js"></script>
   <script src="excel-io.js"></script>
-  <script src="party-pay.js?v=20261201a"></script><script src="bill-type.js?v=20261128c"></script>
+  <script src="party-pay.js?v=20261206b"></script><script src="bill-type.js?v=20261128c"></script>
   <script src="dup-note.js?v=20261126d"></script>
-  <script src="acc-hub.js?v=20261128a"></script>
+  <script src="acc-hub.js?v=20261206b"></script>
   <script src="handover-slip.js?v=20261128s"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
@@ -997,13 +997,17 @@
     /* ---------- Duplicate / torn notes from parties (Mohit, 26 Nov 2026) ----------
        The cashier enters only the good cash in the party payment and the duplicate / torn note apart. It stays due
        on the party (ledger) and shows on its next PO. ✓ Collected = party payment of the good note, then it closes. */
-    const dupPend=()=>DUP?(DUP.rows||[]).filter(r=>r.status==="PENDING"):[];
+    // Only the brand chosen in the top bar (Mohit, 6 Dec 2026); a note with no brand shows under every brand.
+    const dupB=()=>window.LWBBrand?LWBBrand.get():"";
+    const dupRows=()=>{const b=dupB();return DUP?(DUP.rows||[]).filter(r=>!b||!r.company_id||r.company_id===b):[]};
+    const dupPend=()=>dupRows().filter(r=>r.status==="PENDING");
+    document.addEventListener("lwb:brand",()=>{if(!DUP)return;if(tab==="dup")renderDup();if(D)try{renderBanners()}catch(e){}});
     function dupAlerts(){const P=dupPend();if(!P.length)return [];
       return [{c:"",b:"🧾 "+P.length+" duplicate / torn note"+(P.length>1?"s":"")+" pending · "+rs(P.reduce((a,r)=>a+Number(r.amount),0)),
         s:P.slice(0,3).map(r=>esc(r.party)+" "+rs(r.amount)).join(" · ")+(P.length>3?" …":""),t:"dup",go:"Open"}]}
     function renderDup(){
       if(!DUP){el("tabBody").innerHTML='<div class="acx-empty">Duplicate notes are not set up yet. It sets itself up when this change is merged (lwb_acc_dup_note_setup.sql).</div>';return}
-      const all=DUP.rows||[],P=dupPend(),L=dupShow==="PENDING"?P:all,tot=P.reduce((a,r)=>a+Number(r.amount),0);
+      const all=dupRows(),P=dupPend(),L=dupShow==="PENDING"?P:all,tot=P.reduce((a,r)=>a+Number(r.amount),0);
       const ST={PENDING:["Pending","t-red"],COLLECTED:["✓ Collected","t-grn"],CANCELLED:["Cancelled","t-gry"]};
       el("tabBody").innerHTML='<div class="lg-head"><h3>🧾 Duplicate / torn notes</h3><span class="lg-bal '+(P.length?"t-red":"t-grn")+'">'+(P.length?P.length+" pending · "+rs(tot):"✓ Nothing pending")+'</span><span class="sp"></span>'+
           '<span class="acx-seg" style="display:inline-flex;gap:4px">'+[["PENDING","Pending"],["ALL","All"]].map(([k,l])=>'<button type="button" class="acx-btn'+(dupShow===k?" pri":"")+'" data-dupv="'+k+'">'+l+'</button>').join("")+'</span>'+
@@ -1722,6 +1726,8 @@
         if(!r.name){box.innerHTML='<div class="acx-rfd"><span class="acx-note" style="margin:0">Pick the party from the list. Parties with money with us come first.</span></div>';return}
         if(st.rco!=null&&!r.slots.some(s=>s.id===st.rco))st.rco=null;
         if(st.rco==null&&r.slots.length===1)st.rco=r.slots[0].id;
+        // Brand chosen in the top bar comes first when the party has money in it (Mohit, 6 Dec 2026).
+        if(st.rco==null&&window.LWBBrand){const tb=LWBBrand.get(PI.companies||[]);if(tb&&r.slots.some(x=>x.id===tb))st.rco=tb}
         const s=r.slots.find(x=>x.id===st.rco),amt=num(q("#eAmt").value)||0,a=s?s.adv:0;
         box.innerHTML='<div class="acx-rfd">'+
           (r.slots.length>1||(s&&s.id)?'<div class="acx-chips" role="group" aria-label="Brand">'+r.slots.map(b=>'<button type="button" data-rco="'+esc(b.id)+'" aria-pressed="'+(b.id===st.rco)+'">'+esc(b.name)+'<small>'+(b.adv>0.5?"advance "+rs(b.adv):"no advance")+'</small></button>').join("")+'</div>':"")+
@@ -1866,7 +1872,7 @@
     async function partyPay(party,amount,mode,opt){
       opt=opt||{};
       try{if(!PI)PI=await LWBPartyPay.load(client)}catch(e){await ERPShell.alert(e.message);return}
-      LWBPartyPay.open({client,info:PI,party:party||"",amount,mode,brand:opt.brand||undefined,remark:opt.remark,lockParty:!!opt.lockParty,dupOpen:!!opt.dupOpen,
+      LWBPartyPay.open({client,info:PI,party:party||"",amount,mode,brand:opt.brand||(window.LWBBrand&&PI.companies&&LWBBrand.get(PI.companies))||undefined,remark:opt.remark,lockParty:!!opt.lockParty,dupOpen:!!opt.dupOpen,
         canDup:!!(DUP&&DUP.can_add)&&!opt.noDup,onSaved:async r=>{
         if(opt.after){try{await opt.after(r)}catch(e){await ERPShell.alert(errText(e))}}
         if(r.dupOnly){ERPShell.toast&&ERPShell.toast("🧾 "+(r.dupKind==="TORN"?"Torn":"Duplicate")+" note "+rs(r.dup)+" saved · "+r.party+" · Admin informed");outRows=null;PI=null;load();return}
@@ -2003,7 +2009,10 @@
       catch(e){if(!p.company_id&&/lwb_acc_add_entry5|schema cache|does not exist/i.test(errText(e)))return rpc("lwb_acc_add_entry4",{p});throw e}
     }
     let COS=null;
-    async function loadCompanies(){if(COS)return;const r=await client.from("lwb_companies").select("id,name").order("name");COS=r.error?[]:(r.data||[])}
+    // Only active brands this login may work on (Manage Users > Brands), as in the top bar (Mohit, 6 Dec 2026).
+    async function loadCompanies(){if(COS)return;
+      if(window.LWBBrand){try{const i=await LWBBrand.load(client);if(!i.missing){COS=(i.companies||[]).filter(c=>!i.mine||i.mine.includes(c.id)).map(c=>({id:c.id,name:c.name})).sort((a,b)=>String(a.name).localeCompare(String(b.name)));return}}catch(e){}}
+      const r=await client.from("lwb_companies").select("id,name").order("name");COS=r.error?[]:(r.data||[])}
 
     let wasWide=wide();
     window.addEventListener("resize",()=>{if(wide()!==wasWide){wasWide=wide();if(D&&tab==="book")renderBook()}});

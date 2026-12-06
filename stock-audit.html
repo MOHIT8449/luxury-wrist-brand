@@ -134,9 +134,10 @@
     }
     function renderSum(){
       let n=0,bad=0;const sl=[],el2=[];
-      for(const r of rows){const d=diffOf(r);if(d==null)continue;n++;if(d<0){sl.push([-d,r]);bad++}else if(d>0){el2.push([d,r]);bad++}}
+      const mine=rows.filter(r=>inB(r.sku_name)); // only the brand chosen on top (Mohit 6 Dec 2026)
+      for(const r of mine){const d=diffOf(r);if(d==null)continue;n++;if(d<0){sl.push([-d,r]);bad++}else if(d>0){el2.push([d,r]);bad++}}
       const short=tot(sl),extra=tot(el2);
-      const withStock=rows.filter(r=>expected(r)>0).length;
+      const withStock=mine.filter(r=>expected(r)>0).length;
       el("sumTxt").textContent=n+" of "+withStock+" SKUs with stock counted"+(el("blind").checked&&!submitted?"":" · "+bad+" differences · short "+short+" · extra "+extra);
     }
     function onInput(e){
@@ -208,7 +209,8 @@
       if(!shown.length){el("past").innerHTML='<div class="erp-empty">No audit in these dates. Change the date at the top.</div>';return}
       el("past").innerHTML='<div class="sl-scroll">'+S.table(["Date","Status","SKUs","Matched","Differences","System IC / CS","Physical IC / CS","Short IC / CS","Extra IC / CS","By"],
         shown.map(a=>({attr:' data-day="'+a.audit_date+'" style="cursor:pointer"',cells:[S.shortDate(a.audit_date),'<span class="erp-badge '+(a.status==="SUBMITTED"?"green":"amber")+'">'+esc(a.status==="SUBMITTED"?"Submitted":"Draft")+"</span>",
-          fmt(a.skus),fmt(a.match_skus),a.diff_skus?'<b style="color:var(--erp-red)">'+fmt(a.diff_skus)+"</b>":"0",fmt(a.system_cases),fmt(a.physical_cases),fmt(a.short_cases),fmt(a.excess_cases),esc(a.counted_by||"")]})),[2,3,4,5,6,7,8])+"</div>";
+          fmt(a.skus),fmt(a.match_skus),a.diff_skus?'<b style="color:var(--erp-red)">'+fmt(a.diff_skus)+"</b>":"0",fmt(a.system_cases),fmt(a.physical_cases),fmt(a.short_cases),fmt(a.excess_cases),esc(a.counted_by||"")]})),[2,3,4,5,6,7,8])+"</div>"+
+        (BB.get()?'<p style="margin:6px 0 0;font-size:12px;color:#6b7280">Past audit totals are for both brands together (one audit counts every SKU).</p>':"");
     }
     function renderKpis(){
       const open=diffs.filter(d=>d.status==="OPEN"),shortCs=tot(open.filter(d=>d.diff_pcs<0).map(d=>[-d.diff_pcs,d]));
@@ -238,7 +240,7 @@
       el("print").onclick=()=>window.print();
       window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
       el("loading").hidden=true;el("page").hidden=false;
-      if(window.LWBBrand)try{BB=await LWBBrand.mount(client,{into:"#page .erp-pagehead",after:true,onChange:()=>{renderSheet();loadDiffs()}});if(BB.companies.length>1)SM=await LWBBrand.skuMap(client)}catch(e){}
+      if(window.LWBBrand)try{BB=await LWBBrand.mount(client,{into:"#page .erp-pagehead",after:true,onChange:()=>{renderSheet();loadDiffs();loadPast()}});if(BB.companies.length>1)SM=await LWBBrand.skuMap(client)}catch(e){}
       if(window.LWBBrand)try{U=await LWBBrand.units(client)}catch(e){}
       await Promise.all([loadSheet(),loadDiffs(),loadPast()]);
       if(window.LWBPeriod)LWBPeriod.on(()=>loadPast());

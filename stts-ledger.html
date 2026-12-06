@@ -10,6 +10,7 @@
   <script src="erp-shell.js?v=20261206f"></script>
   <script src="excel-io.js"></script>
   <script src="stts-match.js"></script>
+  <script src="brand-filter.js"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
     [hidden]{display:none!important}
@@ -119,8 +120,9 @@
     </div>
     <div id="msg" class="st-msg" hidden></div>
     <section id="preview" class="st-card" hidden></section>
+    <div id="noBrand" class="erp-empty" hidden>STTS Ledger is for Coca-Cola only. Pick <b>COCA-COLA</b> or <b>All brands</b> on top to see it.</div>
     <div class="st-kpis" id="kpis"></div>
-    <section class="st-card">
+    <section class="st-card" id="sttsCard">
       <div class="st-tabs" id="tabs">
         <button type="button" data-t="PROB">Problem bills<span class="cnt" id="cProb" hidden></span></button>
         <button type="button" data-t="ALL">All bills</button>
@@ -406,6 +408,11 @@
       if(!p||p.active!==true||!["admin","accounts","manager"].includes(role)){location.replace("dashboard.html");return}
       ERPShell.mount({role:realRole||role,name:p.full_name||session.user.email,onLogout:async()=>{await client.auth.signOut();location.replace("login.html")}});
       el("loading").hidden=true;el("page").hidden=false;
+      // Coca-Cola data only: with another brand chosen on top, show a note instead (Mohit 6 Dec 2026).
+      const brandOk=()=>{const c=(BB.companies||[]).find(x=>x.id===BB.get());const ok=!c||/coca/i.test(c.name||"");el("noBrand").hidden=ok;el("kpis").hidden=!ok;el("sttsCard").hidden=!ok};
+      let BB={get:()=>""};
+      if(window.LWBBrand)try{BB=await LWBBrand.mount(client,{onChange:brandOk})}catch(e){}
+      brandOk();
       await load();
     })();
   </script>

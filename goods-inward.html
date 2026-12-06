@@ -356,7 +356,7 @@ const billingOf=sku=>companyOf(sku)?.purchase_billing==='MRP'?'MRP':'TAXABLE';
 const unitOf=sku=>(sku?.pack_unit||companyOf(sku)?.pack_unit)==='BOX'?'BOX':'CASE';
 const pickedSupplier=()=>suppliers.find(s=>s.id===$('supplier').value)||null;
 // A supplier tied to a company only offers that company's SKUs.
-function supplierSkus(){const c=pickedSupplier()?.company_id;return c?skus.filter(s=>s.company_id===c):skus;}
+function supplierSkus(){const c=pickedSupplier()?.company_id,b=BB.get();return c?skus.filter(s=>s.company_id===c):skus.filter(s=>!b||!s.company_id||s.company_id===b);}
 function readRows(){
   const rows=[];
   for(const tr of $('itemsBody').children){

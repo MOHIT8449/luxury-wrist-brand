@@ -12,8 +12,8 @@
   <script src="brand-filter.js"></script>
   <script src="erp-period.js"></script>
   <script src="erp-list.js"></script>
-  <script src="party-pay.js?v=20261201a"></script><script src="bill-type.js?v=20261128c"></script>
-  <script src="acc-hub.js?v=20261128a"></script>
+  <script src="party-pay.js?v=20261206b"></script><script src="bill-type.js?v=20261128c"></script>
+  <script src="acc-hub.js?v=20261206b"></script>
   <style>
     /* Finance home (Mohit, 20 Nov 2026): the ONE money page for Admin / Accounts / Cashier.
        Top bar brand + dates drive everything. Each block answers one question and every number opens what makes it:
@@ -390,7 +390,8 @@
       if(!isCashier()&&PI){
         const mk=(PI.raw.orders||[]).filter(x=>LP.makeInBrand(x,b)&&LP.needsBill(x,MARKS)).concat(EARLY.filter(x=>LP.makeInBrand(x,b)));
         if(mk.length)A.push({t:"red",i:"🧮",b:mk.length+" bill"+(mk.length===1?"":"s")+" to make",s:mk.filter(x=>x.early).length?mk.filter(x=>x.early).length+" not loaded yet":"Loaded POs without a Tally bill",a:mk.reduce((a,x)=>a+num(x.erp_amount),0),h:"party-billing.html?tab=make#tally"});
-        const w=CHG.filter(c=>c.status==="WAITING");
+        const coId=new Map(((PI&&PI.raw.orders)||[]).concat(EARLY||[]).map(o=>[o.order_id,o.company_id||""]));
+        const w=CHG.filter(c=>c.status==="WAITING"&&fbOk(coId.get(c.order_id)||b||""));
         if(w.length)A.push({t:"amb",i:"✏",b:w.length+" PO change"+(w.length===1?"":"s")+" waiting",s:"Qty / item change to approve",h:"party-billing.html?tab=chg#tally"});
         const old=sumOf(mine,"old");
         if(old>0.5){const n=new Set(mine.flatMap(x=>x.oldB.map(o=>o.parent))).size;A.push({t:"red",i:"⏰",b:"Over 60 days due",s:n+" parties · call them",a:old,h:"accounts-books.html?v=out"})}

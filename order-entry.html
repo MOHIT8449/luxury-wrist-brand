@@ -768,7 +768,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261206d">
 <script src="erp-shell.js?v=20261206f" data-auto defer></script>
-<script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js"></script><script src="sku-image.js"></script><script src="rate-card.js?v=20261206c"></script>
+<script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js"></script><script src="sku-image.js"></script><script src="rate-card.js?v=20261206d"></script>
 </head>
 
 <body>
@@ -2681,6 +2681,7 @@ function useBrand(id){
 }
 function brandChanged(){
   const b = pickedBrand();
+  if(typeof refreshDraftCount === "function") refreshDraftCount().catch(() => {});
   document.getElementById("company").value = b ? b.name : "ALL BRANDS";
   const slipName = (unitCompanies.find(c => c.quick_slip === true) || {}).name;
   const hint = b && b.quick_slip === true
@@ -3297,9 +3298,9 @@ async function dropDraftAfterSubmit(){
 
 async function refreshDraftCount(){
   const link = document.getElementById("draftsLink");
-  const {count, error} = await db.from("lwb_po_drafts").select("id", {count: "exact", head: true});
+  const {data, error} = await db.from("lwb_po_drafts").select("id,brand:data->>brand").limit(500);
   if(error){ link.hidden = true; return; }
-  document.getElementById("draftCount").textContent = count || 0;
+  document.getElementById("draftCount").textContent = (data || []).filter(draftInBrand).length;
   link.hidden = false;
 }
 
@@ -3307,13 +3308,16 @@ function draftAge(at){
   const d = new Date(at);
   return isNaN(d) ? "" : d.toLocaleString("en-IN", {day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"});
 }
+// Drafts of the brand picked in the top bar only (Mohit 6 Dec 2026); a draft with no brand shows always.
+function draftInBrand(d){ return !brandChoice || !d.brand || d.brand === brandChoice || (currentDraft && currentDraft.id === d.id); }
 async function openDraftList(){
   const dlg = document.getElementById("draftDlg"), box = document.getElementById("draftList");
   box.innerHTML = '<div class="df-empty">Loading drafts…</div>';
   try { dlg.showModal(); } catch(e) { dlg.setAttribute("open", ""); }
-  const {data, error} = await db.from("lwb_po_drafts")
-    .select("id,customer_name,sales_person,line_count,total_qty,total_amount,created_by_name,updated_by_name,updated_at")
+  let {data, error} = await db.from("lwb_po_drafts")
+    .select("id,customer_name,sales_person,line_count,total_qty,total_amount,created_by_name,updated_by_name,updated_at,brand:data->>brand")
     .order("updated_at", {ascending: false}).limit(200);
+  if(data) data = data.filter(draftInBrand);
   if(error){ box.innerHTML = '<div class="df-empty">' + (draftSetupMissing(error) ? "Drafts are not set up yet (lwb_po_draft_setup.sql)." : "Could not load drafts.") + '</div>'; return; }
   document.getElementById("draftCount").textContent = (data || []).length;
   if(!(data || []).length){ box.innerHTML = '<div class="df-empty">No draft orders.</div>'; return; }
