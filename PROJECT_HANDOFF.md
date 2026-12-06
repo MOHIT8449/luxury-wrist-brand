@@ -14,6 +14,23 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## Rate card: (i) rate history + who can change rates (6 Dec 2026, Mohit)
+
+- lwb_rate_card_perm_setup.sql: `lwb_rate_card_editors` (Sales Head / Salesman Admin allows), `lwb_rate_card_can_edit()` (Admin or allowed),
+  `lwb_rate_card_info()`, `lwb_rate_card_people()` / `lwb_rate_card_people_set(user, on)` (Admin), `lwb_rate_card_save(p)` (allowed login:
+  one CONTINUOUS Party Rate Offer from today; landing kept only for Admin / Sales Head), `lwb_rate_card_history(party, item)`.
+  Test tests/rate-card/perm.test.mjs (PGlite, 2 tests).
+- rate-card.js: rate boxes + Save only when can_edit (a Sales Head without permission sees rates + net landing, no boxes);
+  Admin "👥 Who can change" list with Can change / View only per login; (i) on each pack opens the party's rate history
+  (newest first, ± change, who, ROI tag, cancelled struck out).
+- tests/whats-new: Admin list is capped at 40 rows (whats-new.js MAX_ROWS); the test now expects min(rows, 40).
+
+## Rate card: ROI rate line in red (6 Dec 2026, Mohit)
+
+Mohit: a pack whose party rate was made with ROI passed on must stand out. rate-card.js loads `lwb_party_rate_last(party)` (Admin / Sales Head)
+and marks the pack whose rate comes from an offer line with roi > 0 (same offer no.): whole line light red, blinks 3 times, red tag
+"ROI ₹5 used" (Admin) / "Special rate" (Sales Head, no ROI word). Salesman: nothing. No SQL.
+
 ## Rate card: With ROI fix (6 Dec 2026, Mohit)
 
 Mohit: With ROI / Without ROI showed the same landing. Live packs have no own ROI and main ROI is 0, so calcLanding(pack, null) = no ROI.

@@ -71,8 +71,8 @@ test('panel: role filter, numbered, EN / HI, OK saves the top id',{skip:!chromiu
     const rows=j.items;
     // Accounts: only entries for accounts or everyone, numbered 1, 2, 3 …
     let p=await page('role=accounts&name=VISHAL&lang=hi');
-    const want=rows.filter(i=>i.roles.includes('*')||i.roles.includes('accounts')).length;
-    assert.equal(await p.locator('.lwb-wn-it').count(),Math.min(want,40));
+    const want=Math.min(40,rows.filter(i=>i.roles.includes('*')||i.roles.includes('accounts')).length);
+    assert.equal(await p.locator('.lwb-wn-it').count(),want);
     assert.equal(await p.locator('.lwb-wn-no').first().textContent(),'1');
     assert.match(await p.locator('.lwb-wn-hd').textContent(),/क्या नया है/);
     assert.equal((await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)),true,'no sideways scroll');
@@ -87,7 +87,7 @@ test('panel: role filter, numbered, EN / HI, OK saves the top id',{skip:!chromiu
     await p.close();
     // Admin sees every entry with role tags.
     p=await page('role=admin&name=MOHIT&lang=hi');
-    assert.equal(await p.locator('.lwb-wn-it').count(),Math.min(rows.length,40)); // panel shows the newest 40 (MAX_ROWS)
+    assert.equal(await p.locator('.lwb-wn-it').count(),Math.min(rows.length,40));  // whats-new.js MAX_ROWS = 40 newest
     assert.ok(await p.locator('.lwb-wn-tag:not(.nwb)').count()>0,'role tags for admin');
     await shot(p,'3-admin-all-roles-web.png');await p.close();
     // Godown Manager on phone: bottom sheet, own entries only, no sideways scroll.
