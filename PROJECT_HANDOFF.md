@@ -14,6 +14,16 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## Confirm popup on top of a modal <dialog> (6 Dec 2026, Mohit)
+
+- Bug: Order Entry > Drafts > 🗑 opened "Delete this draft?" behind the Drafts popup and it could not be clicked.
+  The Drafts popup is a `<dialog>` opened with `showModal()` (browser top layer, page made inert), so the
+  z-index 5000 `.erp-dlg-back` from `erp-shell.js` stayed under it.
+- Fix (`erp-shell.js` alert / confirm / prompt): when a `dialog:modal` is open, the popup is put inside its own
+  `<dialog class="erp-dlg-host">` opened with `showModal()`, so it is the newest top-layer item and works. Esc / Cancel
+  close only the confirm; the page popup stays open. Fixes every confirm opened from any modal dialog on any page.
+- Cache: erp-shell.js / erp-shell.css bumped to `?v=20261206d` on all pages.
+
 ## Order Entry: Rate card popup (6 Dec 2026, Mohit)
 
 Mohit: on a call the party asks "250 ml me kya rate?"; all pack rates should show at once after picking the party.
