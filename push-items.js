@@ -1,6 +1,6 @@
 /* Push items a party does not buy (Mohit, 6 Dec 2026). lwb_party_sku_push_setup.sql
    - LWBPush.load(party): per SKU last bought date / cases for this party, parties per SKU (90 days), party asked rates.
-   - LWBPush.status(skuKey): never / stopped (45+ days) / slow (16-45) / ok, for badges (Rate card, save popup).
+   - LWBPush.status(skuKey): never / stopped (30+ days) / slow (16-30) / ok, for badges (Rate card, save popup).
    - Order Entry "Save PO": one popup with the never-bought / stopped items of the brand: add qty, "Party asks ₹",
      why not. LWBPush.afterSave() keeps what was shown (Sales Head / Admin see it when approving) and sends the asks.
    - PO / Sales List "Approve": LWBPush.approveCheck() shows that note + the party's open rate asks
@@ -96,7 +96,7 @@
     const x = S.last.get(rk(key));
     if(!x) return {kind: "never", days: null};
     const days = Math.max(0, Math.round((todayIst() - new Date(String(x.last_date).slice(0, 10) + "T12:00:00")) / 864e5));
-    return {kind: days > 45 ? "stopped" : days > 15 ? "slow" : "ok", days, last: x.last_date, qty: num(x.last_qty), n: x.po_count};
+    return {kind: days > 30 ? "stopped" : days > 15 ? "slow" : "ok", days, last: x.last_date, qty: num(x.last_qty), n: x.po_count};
   }
   // Best (newest) status over many SKU keys (a Rate card pack has several SKUs).
   function statusOf(keys){
@@ -110,6 +110,18 @@
     return '<span class="lp-badge ' + s.kind + '" title="Last bought ' + esc(day(s.last)) + '">' + (s.kind === "ok" ? day(s.last) : s.days + " days") + "</span>";
   }
   const parties = key => (S.counts && S.counts.get(rk(key))) || 0;
+  /* Rate ask rules (lwb_party_rate_ask_rules_setup.sql, Mohit 6 Dec 2026): only an item never bought / not ordered
+     for 30+ days, and once in 30 days after Sales Head / Admin decided. Returns why not, or "" when allowed. */
+  function askBlock(items, st){
+    if(st && st.kind !== "never" && st.kind !== "stopped") return "Bought in the last 30 days";
+    const ks = (items || []).map(rk);
+    const d = S.asks.filter(a => a.status !== "PENDING" && a.decided_at && ks.includes(rk(a.item_key || a.item)))
+      .sort((a, b) => String(b.decided_at).localeCompare(String(a.decided_at)))[0];
+    if(!d) return "";
+    const at = new Date(d.decided_at), next = new Date(at.getTime() + 30 * 864e5);
+    if(next <= new Date()) return "";
+    return (d.status === "REJECTED" ? "Rejected" : "Given ₹" + nf(d.final_rate)) + " " + day(at.toISOString()) + " · ask after " + day(next.toISOString());
+  }
   const openAsk = item => S.asks.find(a => a.status === "PENDING" && rk(a.item_key || a.item) === rk(item));
 
   function dialog(id){
@@ -136,19 +148,20 @@
       const finish = v => { if(settled) return; settled = true; try{ d.close(); }catch(e){} done(v); };
       d.innerHTML = '<div class="lp-w"><div class="lp-h"><div style="flex:1;min-width:0"><h3>🎯 Before saving · push these items</h3><small>' + esc(o.party) +
         (nAll ? ' has <b style="color:#d92d20">never bought ' + nAll + "</b>" : "") + (nAll && sAll ? " and" : sAll ? " has" : "") +
-        (sAll ? ' <b style="color:#b54708">stopped ' + sAll + "</b> (45+ days)" : "") + " items" + (o.brand ? " of " + esc(o.brand) : "") + "</small></div>" +
+        (sAll ? ' <b style="color:#b54708">stopped ' + sAll + "</b> (30+ days)" : "") + " items" + (o.brand ? " of " + esc(o.brand) : "") + "</small></div>" +
         '<button type="button" class="lp-x" data-back aria-label="Back to the order">✕</button></div>' +
         '<div class="lp-b"><table class="lp-t" data-cf-off><colgroup><col><col class="lp-ph" style="width:64px"><col style="width:' + (mobQ ? 86 : 112) + 'px"><col style="width:' + (mobQ ? 66 : 90) + 'px"><col class="lp-ph" style="width:128px"></colgroup>' +
         "<thead><tr><th>Item</th><th class=\"lp-ph\">Rate ₹</th><th>Qty</th><th>" + (mobQ ? "Asks ₹" : "Party asks ₹") + "</th><th class=\"lp-ph\">If not, why?</th></tr></thead><tbody>" +
         rows.map((c, i) => {
           const r = o.rateFor ? o.rateFor(c.key) : null, pc = parties(c.key);
           const sub = c.s.kind === "never" ? (pc ? pc + " parties buy" : "") : "Last " + day(c.s.last) + " · " + nf(c.s.qty) + " cs";
+          const blk = askBlock([o.itemFor ? o.itemFor(c.key) : c.name, c.name], c.s);
           const sel = '<select class="lp-s" data-i="' + i + '" aria-label="Why not"><option value="">—</option>' + REASONS.map(x => "<option>" + esc(x) + "</option>").join("") + "</select>";
           return '<tr class="' + (c.s.kind === "never" ? "nv" : "st") + '" data-i="' + i + '"><td class="lp-n"><b>' + esc(c.name) + "</b><small>" + badge(c.s) + " " + esc(sub) + (r == null ? "" : ' <span class="lp-mr">₹' + nf(r) + "</span>") + "</small>" +
             '<div class="lp-mob" style="margin-top:4px">' + sel.replace('class="lp-s"', 'class="lp-s lp-s2"') + "</div></td>" +
             '<td class="lp-r lp-ph">' + (r == null ? '<span style="color:#9aa3ad;font-weight:600">—</span>' : "₹" + nf(r)) + "</td>" +
             '<td><span class="lp-q"><button type="button" data-d="-1">−</button><input class="lp-qi" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Cases"><button type="button" data-d="1">+</button></span></td>' +
-            '<td><input class="lp-a" type="number" inputmode="decimal" min="0" step="0.01" placeholder="₹" aria-label="Party asks rate"></td>' +
+            '<td>' + (blk ? '<small style="display:block;font-size:10.5px;color:#8a93a0;font-weight:700;line-height:1.25" title="Rate ask: once in 30 days">' + esc(blk) + "</small>" : '<input class="lp-a" type="number" inputmode="decimal" min="0" step="0.01" placeholder="₹" aria-label="Party asks rate">') + "</td>" +
             '<td class="lp-ph">' + sel + "</td></tr>";
         }).join("") + "</tbody></table></div>" +
         '<div class="lp-f"><span class="lp-sum" id="lpSum"></span><button type="button" class="lp-btn" data-skip>Skip, save as is</button><button type="button" class="lp-btn go" data-go>Save PO</button></div></div>';
@@ -161,7 +174,7 @@
         rowsEl.forEach(tr => {
           const q = Math.max(0, Math.round(num(tr.querySelector(".lp-qi").value))), c = rows[+tr.dataset.i], r = o.rateFor ? o.rateFor(c.key) : null;
           if(q > 0){ n++; amt += q * num(r); }
-          const a = tr.querySelector(".lp-a"); a.classList.toggle("on", num(a.value) > 0); if(num(a.value) > 0) asks++;
+          const a = tr.querySelector(".lp-a"); if(a){ a.classList.toggle("on", num(a.value) > 0); if(num(a.value) > 0) asks++; }
         });
         d.querySelector("#lpSum").innerHTML = (n ? "Adding <b>" + n + " new item" + (n > 1 ? "s" : "") + (amt ? " · +₹" + nf(amt) : "") + "</b>" : "Add cases to push an item") +
           (asks ? " · " + asks + " rate ask" + (asks > 1 ? "s" : "") + " go to Sales Head / Admin" : "");
@@ -172,7 +185,7 @@
       const collect = withQty => {
         const add = [], notes = [], asks = [];
         rowsEl.forEach(tr => {
-          const c = rows[+tr.dataset.i], q = withQty ? Math.max(0, Math.round(num(tr.querySelector(".lp-qi").value))) : 0, a = num(tr.querySelector(".lp-a").value), why = reasonOf(tr);
+          const c = rows[+tr.dataset.i], q = withQty ? Math.max(0, Math.round(num(tr.querySelector(".lp-qi").value))) : 0, a = tr.querySelector(".lp-a") ? num(tr.querySelector(".lp-a").value) : 0, why = reasonOf(tr);
           const r = o.rateFor ? o.rateFor(c.key) : null;
           if(q > 0) add.push({name: c.name, qty: q});
           notes.push({sku: c.name, kind: c.s.kind === "never" ? "NEVER" : "STOPPED", last: c.s.last ? String(c.s.last).slice(0, 10) : null,
@@ -275,6 +288,6 @@
     });
   }
 
-  window.LWBPush = {load, status, statusOf, badge, parties, openAsk, saveCheck, afterSave, approveCheck, askRows, wireAsks, decide,
+  window.LWBPush = {load, status, statusOf, badge, parties, openAsk, askBlock, saveCheck, afterSave, approveCheck, askRows, wireAsks, decide,
     get state(){ return S; }, isHead, day, nf};
 })();

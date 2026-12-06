@@ -41,6 +41,11 @@ CREATE FUNCTION public.lwb_party_rate_today() RETURNS date LANGUAGE sql STABLE A
 const read=f=>readFile(new URL('../../'+f,import.meta.url),'utf8');
 const sql=await read('lwb_party_sku_push_setup.sql');
 await db.exec(sql); await db.exec(sql); // safe to run again
+await db.exec(`CREATE TABLE public.lwb_rate_packs(id uuid primary key default gen_random_uuid(),pack_name text);
+CREATE TABLE public.lwb_rate_pack_skus(sku_key text primary key,pack_id uuid);
+WITH p AS (INSERT INTO lwb_rate_packs(pack_name) VALUES ('250ML CSD') RETURNING id) INSERT INTO lwb_rate_pack_skus SELECT '250 ML COCA COLA PET',id FROM p;`);
+const rules=await read('lwb_party_rate_ask_rules_setup.sql');
+await db.exec(rules); await db.exec(rules);
 async function run(who,q,p){await db.query("select set_config('request.jwt.claim.sub',$1,false)",[who?ids[who]:'']);await db.exec('SET ROLE authenticated');try{return await db.query(q,p)}finally{await db.exec('RESET ROLE')}}
 
 test('last bought per SKU for one party; cancelled PO left out',async()=>{
@@ -90,4 +95,18 @@ test('push notes: maker saves once, Sales Head reads, other salesman cannot',asy
 test('tables are closed to direct reads',async()=>{
   await assert.rejects(run('admin','select * from lwb_party_rate_asks'),/permission/);
   await assert.rejects(run('s1','select * from lwb_order_push_notes'),/permission/);
+});
+
+test('rate ask rules: only items not taken for 30+ days, once in 30 days, max 5 open',async()=>{
+  const add=(item,asked)=>run('s1','select lwb_rate_ask_add($1) n',[JSON.stringify({party_name:'Shree Jagdish',lines:[{item,asked}]})]);
+  await assert.rejects(add('250 ML COCA COLA PET',600),/in the last 30 days/);
+  await assert.rejects(add('250ml csd',600),/in the last 30 days/);          // pack of a bought SKU
+  assert.equal((await add('600 ML LIMCA PET',500)).rows[0].n,1);            // last bought 50 days ago
+  await assert.rejects(add('150 ML MAAZA TETRA',230),/rate ask was given/);   // decided in the test above
+  const id=(await run('s1',"select lwb_rate_ask_list('Shree Jagdish') l")).rows[0].l.find(x=>x.item_key==='600 ML LIMCA PET').id;
+  await run('head','select lwb_rate_ask_decide($1,$2)',[id,'REJECT']);
+  await assert.rejects(add('600 ML LIMCA PET',490),/rejected on .* Ask again after/);
+  for(const k of ['A1','A2','A3','A4','A5']) await add('NEW SKU '+k,100);
+  await assert.rejects(add('NEW SKU A6',100),/5 open rate asks/);
+  assert.equal((await add('NEW SKU A1',99)).rows[0].n,1);                   // correcting an open ask is fine
 });

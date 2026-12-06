@@ -205,7 +205,7 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     // SKU Master sequence (Mohit 6 Dec 2026): packs follow the lowest sequence of their SKUs; packs with none keep Rate & Scheme order.
     const pseq = p => { const n = window.LWBSkuRank ? p.skus.map(k => LWBSkuRank.seq(k)).filter(Boolean) : []; return n.length ? Math.min(...n) : Infinity; };
     const bp = packs.filter(inBrand).map((p, i) => [p, pseq(p), i]).sort((a, b) => (a[1] - b[1]) || (a[2] - b[2])).map(x => x[0]);
-    // Never bought / stopped (45+ days) for this party + its asked rates (push-items.js, Mohit 6 Dec 2026).
+    // Never bought / stopped (30+ days) for this party + its asked rates (push-items.js, Mohit 6 Dec 2026).
     const PS = window.LWBPush && LWBPush.state.ok ? LWBPush : null;
     const stOf = p => PS ? PS.statusOf(p.skus) : null;
     const askOf = p => { if(!PS) return null; const ks = [rk(p.pack)].concat(p.skus); return PS.state.asks.find(a => ks.includes(rk(a.item_key || a.item))) || null; };
@@ -213,7 +213,7 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     if(PS){
       const nN = bp.filter(p => stOf(p).kind === "never").length, nS = bp.filter(p => stOf(p).kind === "stopped").length, nA = bp.filter(p => { const a = askOf(p); return a && a.status === "PENDING"; }).length;
       if(flt === "asked" && !nA) flt = "all";
-      fb.innerHTML = [["all", "All"], ["never", "Never " + nN, "nv"], ["stopped", "45+ " + nS]].concat(nA ? [["asked", "Asked " + nA]] : [])
+      fb.innerHTML = [["all", "All"], ["never", "Never " + nN, "nv"], ["stopped", "30+ " + nS]].concat(nA ? [["asked", "Asked " + nA]] : [])
         .map(x => '<button type="button" data-f="' + x[0] + '" class="' + (x[2] || "") + (flt === x[0] ? " on" : "") + '">' + x[1] + "</button>").join("");
       fb.querySelectorAll("button").forEach(b => b.onclick = () => { flt = b.dataset.f; paint(); });
     } else fb.innerHTML = "";
@@ -235,12 +235,15 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
         const pend = ask && ask.status === "PENDING" && PS && PS.isHead() ? '<div class="rc-pa">Party asks ₹' + nf(ask.asked) + (ask.by ? " · " + esc(ask.by) : "") +
           ' <button type="button" class="g" data-ask="' + ask.id + '" data-act="GIVE">Give</button><button type="button" data-ask="' + ask.id + '" data-act="COUNTER">Counter</button><button type="button" class="x" data-ask="' + ask.id + '" data-act="REJECT" aria-label="Reject">✕</button></div>' : "";
         const aw = askEdits.has(i) ? askEdits.get(i) : "";
+        // Rate ask only for an item not taken for 30+ days, once in 30 days (lwb_party_rate_ask_rules_setup.sql).
+        const blk = PS && !(ask && ask.status === "PENDING") ? PS.askBlock([p.pack].concat(p.skus), ps) : "";
         const aSt = !ask ? "" : ask.status === "PENDING" ? '<span class="rc-as p">₹' + nf(ask.asked) + " pending</span>" : ask.status === "REJECTED" ? '<span class="rc-as r">₹' + nf(ask.asked) + " rejected</span>" : '<span class="rc-as g">Given ₹' + nf(ask.final_rate) + "</span>";
         return '<tr data-i="' + i + '"' + (cls ? ' class="' + cls + '"' : "") + '><td class="rc-p">' + (skuAdd ? '<button type="button" class="rc-add" data-add="' + i + '" title="Add ' + esc(skuAdd) + ' to this PO" aria-label="Add to PO">+</button>' : "") + "<b>" + esc(p.pack) + (ps ? PS.badge(ps) : "") + (canHist() ? '<button type="button" class="rc-i' + (histOpen === i ? " on" : "") + '" data-h="' + i + '" aria-label="Rate history of ' + esc(p.pack) + '" title="When this party\'s rate changed">i</button>' : "") + "</b><small" + (L.hi ? ' class="hi"' : "") + ">" + esc(L.src + (L.hi ? " · " + L.hi : "")) + (ps && ps.kind === "never" && PS.parties(skuAdd || p.skus[0]) ? " · " + PS.parties(skuAdd || p.skus[0]) + " parties buy" : ps && ps.kind !== "never" && ps.qty ? " · last " + nf(ps.qty) + " cs" : "") + "</small>" + tag + warn + pend + "</td>" +
           "<td>" + (canEdit ? '<input class="rc-in" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(r == null ? "" : r) + '" aria-label="Rate for ' + esc(p.pack) + '">'
             : L.rate == null ? '<span class="rc-r none">Not set</span>' : '<span class="rc-r">₹' + nf(L.rate) + "</span>") + "</td>" +
           (showL ? '<td class="rc-l">' + (land == null ? "—" : nf(land) + (admin() && roiOn ? '<small class="rc-roiv">' + (roiOf(landingBySku.get(L.key), L.key) > 0 ? "ROI " + nf(roiOf(landingBySku.get(L.key), L.key)) : "No ROI") + "</small>" : "")) + '</td><td class="rc-m ' + (m == null ? "" : m > 0 ? "pos" : "neg") + '">' + (m == null ? "—" : (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m))) + "</td>" : "") +
-          (showA ? '<td><input class="rc-ask' + (aw ? " on" : "") + '" type="number" inputmode="decimal" step="0.01" min="0" placeholder="₹" value="' + esc(aw) + '" aria-label="Rate the party asks for ' + esc(p.pack) + '">' + aSt + "</td>" : "") + "</tr>" +
+          (showA ? "<td>" + (blk ? '<span class="rc-as" style="color:#8a93a0;white-space:normal" title="Rate ask only for items not taken for 30+ days, once in 30 days">' + (blk === "Bought in the last 30 days" ? "—" : esc(blk)) + "</span>"
+            : '<input class="rc-ask' + (aw ? " on" : "") + '" type="number" inputmode="decimal" step="0.01" min="0" placeholder="₹" value="' + esc(aw) + '" aria-label="Rate the party asks for ' + esc(p.pack) + '">' + aSt) + "</td>" : "") + "</tr>" +
           (histOpen === i ? '<tr class="rc-h"><td colspan="' + ((showL ? 4 : 2) + (showA ? 1 : 0)) + '">' + histHtml() + "</td></tr>" : "");
       }).join("") + "</tbody></table>";
     list.querySelectorAll(".rc-i").forEach(b => b.onclick = () => openHist(Number(b.dataset.h)));
@@ -294,7 +297,7 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     ab.textContent = askBusy ? "Sending…" : na ? "Send " + na + " rate ask" + (na > 1 ? "s" : "") : "Send rate ask";
     b.hidden = !canEditRates || peopleOpen; b.disabled = !n || busy;
     b.textContent = busy ? "Saving…" : n ? "Save " + n + " rate" + (n > 1 ? "s" : "") : "Save";
-    d.querySelector("#rcNote").textContent = canEditRates ? (n ? "Saved as this party's rate from today (Party Rate Offer)." : "Type a new rate to change it for this party.") : window.LWBPush && LWBPush.state.ok ? "Party asks a lower rate? Type it: Sales Head / Admin decide." : "View only";
+    d.querySelector("#rcNote").textContent = canEditRates ? (n ? "Saved as this party's rate from today (Party Rate Offer)." : "Type a new rate to change it for this party.") : window.LWBPush && LWBPush.state.ok ? "Party asks ₹: only for items not taken 30+ days, once in 30 days." : "View only";
   }
 
   async function save(){
