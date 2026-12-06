@@ -6,6 +6,17 @@
 
 
 
+## Order Entry: Rate card popup (6 Dec 2026, Mohit)
+
+Mohit: on a call the party asks "250 ml me kya rate?"; all pack rates should show at once after picking the party.
+- rate-card.js: "📋 Rate card" button in the grade tag line (shown for every picked party). Popup lists every active rate pack
+  (new `lwb_rate_card_packs()` in lwb_rate_card_setup.sql, any PO-entry login, names + SKU keys only) with the party's rate:
+  same rule as the PO lines (lower of Party Rate Offer and Grade / Focus; else last bill; else slab; else rate list) + source line.
+- Admin / Sales Head: rate box per pack, changed rows yellow, "Save N rates" -> `lwb_party_rate_offer_save` (CONTINUOUS, from today,
+  item = pack name), then party rates reload so order lines use the new rate. Typing above the Grade / Focus rate warns that the lower one wins.
+- Landing + margin per case: Admin "With ROI / Without ROI" switch (calcLanding with pack ROI or 0); Sales Head "Net landing" (ROI 0), the word ROI never shows.
+- Salesman: view only, rate only. Test tests/rate-card (PGlite, 2 tests). Screenshots (mocked data): project files `rate-card/`.
+
 ## Share: Photo card button on phones (6 Dec 2026, Mohit)
 
 iPhone WhatsApp did not build the Google Maps photo card for text that came through wa.me (PC WhatsApp does). wa-share.js: on touch phones with navigator.share a "Photo card" button opens the phone share menu with the first https link as url and the rest as text; the user picks WhatsApp + chat. Not tested on a real iPhone at merge time.
