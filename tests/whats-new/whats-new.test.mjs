@@ -72,7 +72,7 @@ test('panel: role filter, numbered, EN / HI, OK saves the top id',{skip:!chromiu
     // Accounts: only entries for accounts or everyone, numbered 1, 2, 3 …
     let p=await page('role=accounts&name=VISHAL&lang=hi');
     const want=rows.filter(i=>i.roles.includes('*')||i.roles.includes('accounts')).length;
-    assert.equal(await p.locator('.lwb-wn-it').count(),want);
+    assert.equal(await p.locator('.lwb-wn-it').count(),Math.min(want,40));
     assert.equal(await p.locator('.lwb-wn-no').first().textContent(),'1');
     assert.match(await p.locator('.lwb-wn-hd').textContent(),/क्या नया है/);
     assert.equal((await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)),true,'no sideways scroll');
@@ -87,12 +87,12 @@ test('panel: role filter, numbered, EN / HI, OK saves the top id',{skip:!chromiu
     await p.close();
     // Admin sees every entry with role tags.
     p=await page('role=admin&name=MOHIT&lang=hi');
-    assert.equal(await p.locator('.lwb-wn-it').count(),rows.length);
+    assert.equal(await p.locator('.lwb-wn-it').count(),Math.min(rows.length,40)); // panel shows the newest 40 (MAX_ROWS)
     assert.ok(await p.locator('.lwb-wn-tag:not(.nwb)').count()>0,'role tags for admin');
     await shot(p,'3-admin-all-roles-web.png');await p.close();
     // Godown Manager on phone: bottom sheet, own entries only, no sideways scroll.
     p=await page('role=warehouse&name=SURESH&lang=hi',{width:390,height:844});
-    assert.equal(await p.locator('.lwb-wn-it').count(),rows.filter(i=>i.roles.includes('*')||i.roles.includes('warehouse')).length);
+    assert.equal(await p.locator('.lwb-wn-it').count(),Math.min(40,rows.filter(i=>i.roles.includes('*')||i.roles.includes('warehouse')).length));
     assert.equal((await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)),true,'phone: no sideways scroll');
     await shot(p,'4-godown-hindi-phone.png');await p.close();
     p=await page('role=sales&name=RAMESH&lang=en',{width:390,height:844});await shot(p,'5-salesman-english-phone.png');await p.close();
