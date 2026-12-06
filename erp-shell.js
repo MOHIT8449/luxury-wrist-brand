@@ -293,12 +293,21 @@
       if(asks){no=document.createElement("button");no.type="button";no.className="erp-dlg-no";no.textContent=opts.cancel||"Cancel";row.append(no)}
       row.append(ok);box.append(row);back.append(box);
       const last=document.activeElement;
-      document.body.append(back);
+      // A page popup opened with showModal() sits in the browser's top layer, above any z-index,
+      // and makes the rest of the page unclickable. Then this popup goes in its own modal <dialog>
+      // so it opens on top and works (Mohit, 6 Dec 2026: Draft delete confirm was hidden behind Drafts).
+      let host=null;
+      try{if(document.querySelector("dialog:modal")&&HTMLDialogElement.prototype.showModal){
+        host=document.createElement("dialog");host.className="erp-dlg-host";
+        host.addEventListener("cancel",e=>e.preventDefault());
+        host.append(back);document.body.append(host);host.showModal();
+      }}catch(e){host=null}
+      if(!host)document.body.append(back);
       requestAnimationFrame(()=>back.classList.add("show"));
       (input||ok).focus();
       function close(v){
         back.classList.remove("show");document.removeEventListener("keydown",key,true);
-        setTimeout(()=>back.remove(),160);
+        setTimeout(()=>{if(host){try{host.close()}catch(e){}host.remove()}else back.remove()},160);
         try{last&&last.focus&&last.focus()}catch(e){}
         done(v);
       }

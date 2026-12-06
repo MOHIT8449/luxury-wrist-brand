@@ -13,6 +13,17 @@
 - users.html: for Sales Head / Salesman rows a small "Brands: All / COCA-COLA" pill under Login opens a Brands row (chips + Save Brands) -> existing `lwb_set_user_companies` / `lwb_brand_team` (same data as Companies > Team brands and Sales Team Setup). All ticked = saved as all. No SQL.
 - Screenshots (mocked data): project files `one-brand-picker/`.
 
+## Confirm popup on top of a modal <dialog> (6 Dec 2026, Mohit)
+
+- Bug: Order Entry > Drafts > 🗑 opened "Delete this draft?" behind the Drafts popup and it could not be clicked.
+  The Drafts popup is a `<dialog>` opened with `showModal()` (browser top layer, page made inert), so the
+  z-index 5000 `.erp-dlg-back` from `erp-shell.js` stayed under it.
+- Fix (`erp-shell.js` alert / confirm / prompt): when a `dialog:modal` is open, the popup is put inside its own
+  `<dialog class="erp-dlg-host">` opened with `showModal()`, so it is the newest top-layer item and works. Esc / Cancel
+  close only the confirm; the page popup stays open. Fixes every confirm opened from any modal dialog on any page.
+- Cache: erp-shell.js / erp-shell.css bumped to `?v=20261206d` on all pages.
+  (then erp-shell.js `?v=20261206e` for the one-brand top bar change)
+
 ## Order Entry: Rate card popup (6 Dec 2026, Mohit)
 
 Mohit: on a call the party asks "250 ml me kya rate?"; all pack rates should show at once after picking the party.
