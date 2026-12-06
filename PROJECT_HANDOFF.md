@@ -13,6 +13,11 @@
 - users.html: for Sales Head / Salesman rows a small "Brands: All / COCA-COLA" pill under Login opens a Brands row (chips + Save Brands) -> existing `lwb_set_user_companies` / `lwb_brand_team` (same data as Companies > Team brands and Sales Team Setup). All ticked = saved as all. No SQL.
 - Screenshots (mocked data): project files `one-brand-picker/`.
 
+
+## Rate card: With ROI fix (6 Dec 2026, Mohit)
+
+Mohit: With ROI / Without ROI showed the same landing. Live packs have no own ROI and main ROI is 0, so calcLanding(pack, null) = no ROI.
+rate-card.js roiOf(pack): pack ROI, else Rate & Scheme Landing ROI (roi_landing, the "ROI 5" of the PO grid), else main ROI; the value shows under each landing. No SQL.
 ## Confirm popup on top of a modal <dialog> (6 Dec 2026, Mohit)
 
 - Bug: Order Entry > Drafts > 🗑 opened "Delete this draft?" behind the Drafts popup and it could not be clicked.

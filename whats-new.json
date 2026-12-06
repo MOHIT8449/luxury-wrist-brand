@@ -1,9 +1,12 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
-    {"id": 40, "date": "2026-12-06", "roles": ["admin", "manager", "sales"], "page": "order-entry.html",
+    {"id": 41, "date": "2026-12-06", "roles": ["admin", "manager", "sales"], "page": "order-entry.html",
      "en": {"t": "One brand picker: top bar only", "d": "Order Entry no longer has its own Brand chips: the brand picked in the top bar (All / Coca-Cola / Rajnigandha) decides the order. Admin: Manage Users > Brands sets which brands a Sales Head / Salesman sees; one brand = no picker."},
      "hi": {"t": "ब्रांड सिर्फ़ ऊपर से चुनें", "d": "ऑर्डर एंट्री में अब अलग Brand बटन नहीं: ऊपर जो ब्रांड चुना (All / Coca-Cola / Rajnigandha) वही चलेगा। Admin: Manage Users > Brands में तय करें किस सेल्समैन को कौन सा ब्रांड दिखे; एक ब्रांड वाले को ऊपर चुनने का बटन नहीं दिखेगा।"}},
+    {"id": 40, "date": "2026-12-06", "roles": ["admin"], "page": "order-entry.html",
+     "en": {"t": "Rate card: With ROI now changes landing", "d": "In the Rate card, With ROI now takes off the ROI per case (shown under each landing). Without ROI shows landing with no ROI."},
+     "hi": {"t": "रेट कार्ड: With ROI से अब लैंडिंग बदलती है", "d": "रेट कार्ड में With ROI दबाने पर अब हर पैक की लैंडिंग में ROI घटता है (लैंडिंग के नीचे ROI दिखता है)। Without ROI में ROI के बिना लैंडिंग।"}},
     {"id": 39, "date": "2026-12-06", "roles": ["*"], "page": "order-entry.html",
      "en": {"t": "Delete draft works again", "d": "Order Entry > Drafts: the 🗑 delete confirm now opens on top of the Drafts popup, so you can tap Yes and delete. Same fix for every Yes / Cancel box opened from a popup."},
      "hi": {"t": "ड्राफ्ट डिलीट फिर से चालू", "d": "ऑर्डर एंट्री > Drafts: 🗑 दबाने पर पूछने वाला बॉक्स अब Drafts पॉपअप के ऊपर खुलेगा, Yes दबाकर ड्राफ्ट डिलीट करें। किसी भी पॉपअप में से खुलने वाले Yes / Cancel बॉक्स में भी यही ठीक हुआ।"}},
