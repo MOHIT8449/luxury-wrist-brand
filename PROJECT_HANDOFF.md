@@ -14,6 +14,10 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## Share: Photo card button on phones (6 Dec 2026, Mohit)
+
+iPhone WhatsApp did not build the Google Maps photo card for text that came through wa.me (PC WhatsApp does). wa-share.js: on touch phones with navigator.share a "Photo card" button opens the phone share menu with the first https link as url and the rest as text; the user picks WhatsApp + chat. Not tested on a real iPhone at merge time.
+
 ## Share: Godown location card (6 Dec 2026, Mohit)
 
 Mohit sent "My location" from the computer: WhatsApp showed a bare 21°12'37"N pin (computer location is Wi-Fi based, approximate) and "�" for the 📍 emoji, twice (tapped twice).

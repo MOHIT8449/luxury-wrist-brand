@@ -538,7 +538,7 @@
         const wb=document.createElement("button");wb.type="button";wb.className="erp-dial-btn erp-wa-btn";wb.title="Share on WhatsApp";wb.setAttribute("aria-label","Share on WhatsApp");
         wb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 10c.5 2 2 3.5 4 4l1.2-1.2 2 .9c-.3 1.2-1.3 1.8-2.4 1.6A7 7 0 0 1 8.4 9.8c-.2-1.1.4-2.1 1.6-2.4l.9 2z"/></svg><span>Share</span>';
         wb.onclick=async()=>{
-          try{if(!window.LWBShare)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="wa-share.js?v=20261206c";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});window.LWBShare.open({})}
+          try{if(!window.LWBShare)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="wa-share.js?v=20261206d";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});window.LWBShare.open({})}
           catch(e){location.href="https://wa.me/"}
         };
         if(db&&db.isConnected)db.after(wb);else user.prepend(wb);
