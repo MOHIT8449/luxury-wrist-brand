@@ -768,7 +768,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261130t">
 <script src="erp-shell.js?v=20261127p" data-auto defer></script>
-<script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js"></script><script src="sku-image.js"></script>
+<script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js"></script><script src="sku-image.js"></script><script src="rate-card.js?v=20261206a"></script>
 </head>
 
 <body>
@@ -3778,13 +3778,15 @@ const escHtml = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",
 function gradeColor(n){ n = String(n || "").toUpperCase(); return n === "A+" ? "#0b6b3a" : n === "A" ? "#2f8a4e" : n === "B+" ? "#1d4ed8" : n === "B" ? "#3b82c4" : n === "C+" ? "#c2410c" : n === "C" ? "#d97706" : "#5b6770"; }
 function showGradeTag(g, fs){
   const el = document.getElementById("gradeTag"); if(!el) return;
-  if(!selectedParty || (!g && !fs)){ el.hidden = true; el.innerHTML = ""; return; }
+  // 6 Dec 2026 (Mohit): 📋 Rate card button for every picked party (rate-card.js), with or without a grade.
+  if(!selectedParty){ el.hidden = true; el.innerHTML = ""; return; }
   el.hidden = false;
   el.innerHTML = (g ? '<span class="gt-badge' + (g.start.name.length > 3 ? " long" : "") + '" style="--gc:' + gradeColor(g.start.name) + '" title="Party grade"><small>GRADE</small><b>' + escHtml(g.start.name) + "</b></span>" : "") + (fs ? '<span class="gt-pill focus">★ Focus party rate</span>' : "") +
     // 5 Dec 2026 (Mohit): no "X rate for this order" while the order is still empty (it showed the lowest grade), and none
     // for a focus party (the focus rate is used, not the grade ladder).
     (g && !fs && orderWeightKg() > 0 && g.slab !== g.start ? '<span class="gt-txt">' + escHtml(g.slab.name) + " rate for this order</span>" : "") +
-    (g && !fs && orderWeightKg() > 0 && g.more ? '<span class="gt-more">' + escHtml(g.more) + "</span>" : "");
+    (g && !fs && orderWeightKg() > 0 && g.more ? '<span class="gt-more">' + escHtml(g.more) + "</span>" : "") +
+    (window.rateCardButton ? rateCardButton() : "");
 }
 /* Salesman typed below the fixed rate: rate goes back to fixed and the Ask popup opens with the typed rate. */
 function rateLeft(input){
