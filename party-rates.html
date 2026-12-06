@@ -263,7 +263,7 @@
     // ROI (Mohit, 22 Nov 2026): company ROI ₹ / case on every category except the "no ROI" ones (Admin sets them).
     // ROI is used only when marked by hand (Mohit, 22 Nov 2026: normal rates are landing + margin, no ROI): tap ROI on a
     // line, or "ROI rate for this party" for every line.
-    let roiSet={roi:5,skip:new Set()},skuCat=new Map(),packCats=new Map();
+    let roiSet={roi:5,skip:new Set()},skuCat=new Map(),packCats=new Map(),coCats=null;
     const roi=()=>Number(roiSet.roi)||0;
     const itemCats=item=>packCats.get(key(item))||(skuCat.has(key(item))?[skuCat.get(key(item))]:[]);
     const roiOk=item=>roi()>0&&!itemCats(item).some(c=>roiSet.skip.has(c));
@@ -642,20 +642,20 @@
     }
 
     // ---------- ROI setting (Admin) + ROI report ----------
-    function roiLabel(){el("roiBtn").textContent="₹"+money(roi())+" ⚙";el("roiBtn").title="ROI ₹"+money(roi())+" / case"+(roiSet.skip.size?" · no ROI: "+[...roiSet.skip].join(", "):"")}
+    function roiLabel(){el("roiBtn").textContent="₹"+money(roi())+" ⚙";el("roiBtn").title="ROI ₹"+money(roi())+" / case"+(()=>{const k=[...roiSet.skip].filter(x=>!coCats||!coCats.size||coCats.has(x));return k.length?" · no ROI: "+k.join(", "):""})()}
     async function loadRoi(){
       const {data,error}=await client.from("lwb_party_roi_settings").select("roi_per_case,no_roi_categories").eq("id",1).maybeSingle();
       if(!error&&data)roiSet={roi:Number(data.roi_per_case)||0,skip:new Set((data.no_roi_categories||[]).map(key))};
       roiLabel();refresh();
     }
     function roiSettings(){
-      const cats=[...new Set([...skuCat.values(),...roiSet.skip])].sort(),admin=me.role==="admin";
+      const cats=coCats&&coCats.size?[...coCats].sort():[...new Set([...skuCat.values(),...roiSet.skip])].sort(),admin=me.role==="admin";
       openDlg("ROI setting",'<div class="pr-top" style="grid-template-columns:140px minmax(0,1fr);align-items:end"><div><label for="roiV">ROI ₹ per case</label><input id="roiV" class="pr-in" type="number" min="0" step="0.5" inputmode="decimal" value="'+roi()+'"'+(admin?"":" disabled")+'></div>'+
         '<p class="mut" style="margin:0 0 6px">Ticked = company gives ROI on this category. Untick the 1-2 categories with no ROI.</p></div>'+
         '<b style="font-size:12.5px">✓ ROI given on</b> <span class="mut" style="font-size:12px">(untick = No ROI)</span><div class="pr-cats">'+(cats.length?cats.map(c=>'<label><input type="checkbox" value="'+esc(c)+'"'+(roiSet.skip.has(c)?"":" checked")+(admin?"":" disabled")+'>'+esc(c)+'</label>').join(""):'<span class="mut">No category in SKU Master.</span>')+'</div>'+
         (admin?"":'<p class="mut">Only Admin can change this.</p>'),
         admin?[["💾 Save",async()=>{
-          const v=Number(document.getElementById("roiV").value),c=[...el("dlgB").querySelectorAll(".pr-cats input:not(:checked)")].map(x=>x.value);
+          const v=Number(document.getElementById("roiV").value),c=[...el("dlgB").querySelectorAll(".pr-cats input:not(:checked)")].map(x=>x.value).concat([...roiSet.skip].filter(x=>!cats.includes(x)));
           if(!(v>=0)){dlgMsg("Enter ROI ₹ per case.",true);return}
           const {error}=await client.rpc("lwb_party_roi_settings_save",{p_roi:v,p_categories:c});
           if(error){dlgMsg(errText(error),true);return}
@@ -704,7 +704,7 @@
         const [pk,st,ln,cm,sc]=await Promise.all([client.from("lwb_rate_packs").select("*").eq("active",true).order("sort_no"),
           client.from("lwb_rate_settings").select("mepd_pct,roi_main").eq("id",1).maybeSingle(),
           client.from("lwb_rate_pack_skus").select("sku_key,pack_id"),
-          client.from("sku_master").select("sku_name,category"),
+          client.from("sku_master").select("sku_name,category,company_id"),
           client.from("lwb_mepd_schemes").select("categories,mepd_pct,valid_from,valid_to,created_at,note")]);
         packs=pk.error?[]:(pk.data||[]);
         // Landing (excl. ROI) per pack, same formula as Rate & Scheme: today's MEPD scheme of the linked SKUs' category.
@@ -713,6 +713,9 @@
           const schemes=sc.error?[]:(sc.data||[]),links=ln.error?[]:(ln.data||[]);
           // Category of each pack (its linked SKUs) for the ROI "no ROI" check
           cat.forEach((c,k)=>skuCat.set(k,key(c)));
+          // ROI ⚙ lists only Coca-Cola categories (ROI is a per-case Coca-Cola scheme; Mohit 6 Dec 2026: Rajnigandha categories showed).
+          try{const co=await client.from("lwb_companies").select("id,name");const cc=((co.data||[]).find(x=>/coca/i.test(x.name||""))||{}).id;
+            coCats=new Set((cm.error?[]:cm.data||[]).filter(x=>x.category&&(!cc||x.company_id===cc)).map(x=>key(x.category)))}catch(e){coCats=null}
           packs.forEach(p=>{const cs=[...new Set(links.filter(l=>l.pack_id===p.id).map(l=>cat.get(key(l.sku_key))).filter(Boolean).map(key))];if(cs.length)packCats.set(key(p.pack_name),cs)});
           packs.forEach(p=>{let best=null;
             if(window.LWBMepd)links.filter(l=>l.pack_id===p.id).forEach(l=>{const x=LWBMepd.find(schemes,cat.get(key(l.sku_key)));if(x&&(!best||String(x.created_at)>String(best.created_at)))best=x});

@@ -176,8 +176,11 @@ tr.rc-h td{background:#f6f9fd;padding:6px}
     if(peopleOpen) return;
     const rb = d.querySelector("#rcRoi"); rb.classList.toggle("on", roiOn); rb.textContent = roiOn ? "With ROI ✓" : "Without ROI";
     if(!packs){ list.innerHTML = '<p class="rc-empty">Loading…</p>'; return; }
-    const rows = packs.filter(p => !q || p.pack.toUpperCase().includes(q) || p.skus.some(k => k.includes(q)));
-    if(!rows.length){ list.innerHTML = '<p class="rc-empty">' + (packs.length ? "No pack matches." : "No rate packs in Rate & Scheme yet.") + "</p>"; return; }
+    // Only packs of the brand picked in the top bar (Mohit 6 Dec 2026): Rajnigandha shows no Coca-Cola pack.
+    const inBrand = p => typeof brandHasSku !== "function" || typeof brandChoice === "undefined" || !brandChoice || p.skus.some(k => brandHasSku(k));
+    const bp = packs.filter(inBrand);
+    const rows = bp.filter(p => !q || p.pack.toUpperCase().includes(q) || p.skus.some(k => k.includes(q)));
+    if(!rows.length){ list.innerHTML = '<p class="rc-empty">' + (bp.length ? "No pack matches." : packs.length ? "Rate card has no pack of the brand picked on top." : "No rate packs in Rate & Scheme yet.") + "</p>"; return; }
     const lh = admin() ? "Landing" : "Net landing";
     list.innerHTML = '<table class="rc-t" data-cf-off><colgroup><col><col class="rc-cr">' + (showL ? '<col class="rc-cl"><col class="rc-cm">' : "") + "</colgroup>" +
       "<thead><tr><th>Pack</th><th>Rate ₹</th>" + (showL ? "<th>" + lh + "</th><th>Margin</th>" : "") + "</tr></thead><tbody>" +

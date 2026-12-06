@@ -8,9 +8,10 @@
   <script src="erp-date.js"></script>
   <script src="erp-period.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261206d">
+  <script src="brand-filter.js"></script>
   <script src="erp-shell.js?v=20261206f"></script>
   <script src="excel-io.js"></script>
-  <script src="party-pay.js?v=20261201a"></script><script src="bill-type.js?v=20261128c"></script>
+  <script src="party-pay.js?v=20261206b"></script><script src="bill-type.js?v=20261128c"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
     [hidden]{display:none!important}
@@ -158,6 +159,7 @@
       return m.replace(/^.*?ERROR:\s*/,"")};
     const HOW={CONTRA:"Contra (bank transfer)",AUTO:"Matched by itself",MATCH:"Matched",PARTY:"Party payment",DEPOSIT:"Cash deposit",WITHDRAW:"Cash withdrawn",IN:"Other income",OUT:"Expense",IGNORE:"Ignored"};
     const SRC={ENTRY:"Accounts entry",PAYMENT:"Party payment",DRIVER_ONLINE:"Driver money",DRIVER_CASH:"Driver money",OLD:"Old payment"};
+    const topB=()=>window.LWBBrand&&bankCos.length?LWBBrand.get(bankCos):"";
     let D=null,bankId=null,tab="OPEN",dir="all",q="",days=90,sel=new Set(),parties=[],pinfo=null,suppliers=[],bankCos=[],cur=0,vis=[],pending=null,shown=200;
 
     function say(t,kind){el("msg").hidden=!t;el("msg").textContent=t||"";el("msg").className="bs-msg"+(kind?" "+kind:"")}
@@ -315,7 +317,7 @@
         '<div><div class="amt '+(isIn?"in":"out")+'">'+(isIn?"+":"−")+rs(+l.credit||+l.debit)+'</div><div style="font-size:13px;color:var(--erp-muted);overflow-wrap:anywhere">'+esc(l.narration||"")+(l.ref?" · Ref "+esc(l.ref):"")+'</div></div>'+
         '<label id="kCat"><span>Category</span><input id="kC" autocomplete="off" enterkeyhint="next" placeholder="Type or pick: '+(isIn?"Sales, Party payment…":"Purchase, Rent, Asset…")+'"></label>'+
         '<label id="kParty"><span></span><input id="kP" autocomplete="off" enterkeyhint="next"></label>'+
-        '<label id="kBrand" hidden><span>Brand (Rajnigandha / Coca-Cola) *</span><select id="kBr"><option value="">Choose brand…</option>'+bankCos.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("")+'</select></label>'+
+        '<label id="kBrand" hidden><span>Brand (Rajnigandha / Coca-Cola) *</span><select id="kBr"><option value="">Choose brand…</option>'+bankCos.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===topB()?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select></label>'+
         '<label id="kBank"><span>'+(isIn?"Came from which of our banks":"Sent to which of our banks")+'</span><select id="kB">'+D.banks.filter(b=>b.id!==bankId).map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join("")+'</select></label>'+
         '<label id="kRem"><span>Remark (optional)</span><input id="kR" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="Like Tally narration"></label>'+
         '<div class="note" id="kNote"></div>'+
@@ -400,7 +402,7 @@
         h.hidden=!["IN","OUT"].includes(v);const bb=bar.querySelector("#bBrand");if(bb)bb.hidden=v!=="PARTY";
         h.innerHTML='<option value="">Choose head…</option>'+D.categories.filter(c=>c.kind===v).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join("");
         if(v==="PARTY"&&!p.value){const g=[...new Set(ins.map(guessParty))];if(g.length===1&&g[0])p.value=g[0]}};
-      t.onchange=()=>{p.value="";paint()};p.value=pval;paint();if(bar.querySelector("#bBrand"))bar.querySelector("#bBrand").value=bval;
+      t.onchange=()=>{p.value="";paint()};p.value=pval;paint();if(bar.querySelector("#bBrand"))bar.querySelector("#bBrand").value=bval||topB();
       bar.querySelector("#bClear").onclick=()=>{sel.clear();renderTab()};
       bar.querySelector("#bSave").onclick=()=>save(L,t.value,p.value.trim(),h.value,bar.querySelector("#bSave"),false,(bar.querySelector("#bBrand")||{}).value);
     }
@@ -589,12 +591,14 @@
       await load();
       if(window.LWBPeriod)LWBPeriod.on(()=>load());
       if(D&&D.bank_id!==bankId){bankId=D.bank_id}
-      Promise.all([client.from("lwb_supplier_master").select("*"),client.from("lwb_companies").select("id,name,active")]).then(([sp,co])=>{
+      // Brand drop-downs list only this login's brands and start on the top bar brand; suppliers of the other brand are left out (Mohit, 6 Dec 2026).
+      Promise.all([client.from("lwb_supplier_master").select("*"),client.from("lwb_companies").select("id,name,active"),window.LWBBrand?LWBBrand.load(client).catch(()=>null):null]).then(([sp,co,bi])=>{
         const cos=co.error?[]:(co.data||[]).filter(c=>c.active!==false),coName=id=>(cos.find(c=>c.id===id)||{}).name||"";
         const m=new Map();for(const x of sp.error?[]:sp.data||[])if(x.is_active!==false&&x.supplier_name)m.set(key(x.supplier_name),{name:x.supplier_name,coId:x.company_id||null,coName:coName(x.company_id)});
         for(const c of cos)if(!m.has(key(c.name)))m.set(key(c.name),{name:c.name,coId:c.id,coName:c.name});
-        bankCos=cos.length>1?cos:[];
-        suppliers=[...m.values()].sort((a,b)=>a.name.localeCompare(b.name))}).catch(()=>{});
+        bankCos=cos.length>1?cos.filter(c=>!bi||!bi.mine||bi.mine.includes(c.id)):[];
+        const tb=topB();
+        suppliers=[...m.values()].filter(x=>!tb||!x.coId||x.coId===tb).sort((a,b)=>a.name.localeCompare(b.name))}).catch(()=>{});
       LWBPartyPay.load(client).then(i=>{pinfo=i;const m=new Map();for(const x of i.parties.values())m.set(key(x.party),x.party);for(const n of i.raw.parties||[]){const pp=i.parentOf(n);if(!m.has(key(pp)))m.set(key(pp),pp)}
         parties=[...m.values()].sort();const dl=document.createElement("datalist");dl.id="bsParties";dl.innerHTML=parties.map(n=>'<option value="'+esc(n)+'">').join("");document.body.append(dl);if(D)renderTab()}).catch(()=>{});
     })();

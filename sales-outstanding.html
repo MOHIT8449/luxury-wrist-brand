@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="sales.css">
   <script src="erp-shell.js?v=20261206f"></script>
   <script src="sales-common.js"></script>
-  <script src="party-pay.js?v=20261201a"></script><script src="bill-type.js?v=20261128c"></script>
+  <script src="party-pay.js?v=20261206b"></script><script src="bill-type.js?v=20261128c"></script>
   <script src="ledger-rows.js?v=20261123a"></script>
   <style>
     /* Sales Head Outstanding (Mohit, 20 Nov 2026): compact, no side scroll, due in red, paid in green. */
@@ -150,6 +150,13 @@
     const pkey=v=>String(v==null?"":v).toUpperCase().replace(/[^A-Z0-9]+/g," ").trim(); // same key as party-pay.js
     const dcls=d=>d>60?"so-d3":d>30?"so-d2":"so-d1";
 
+    // Salesman drop-down: only salesmen with bills of the top bar brand (Mohit, 6 Dec 2026).
+    function smList(){
+      const sms=[...new Set(bills.filter(b=>!brand||b.company_id===brand).map(b=>b.sales_person||"").filter(Boolean))].sort();
+      const cur=el("fSm").value;
+      el("fSm").innerHTML='<option value="">All salesmen</option>'+sms.map(s=>'<option>'+esc(s)+"</option>").join("")+'<option value="-">No salesman</option>';
+      el("fSm").value=[...el("fSm").options].some(o=>o.value===cur)?cur:"";
+    }
     async function load(){
       el("box").innerHTML="Loading...";el("err").innerHTML="";
       const r=await client.rpc("lwb_sales_outstanding",{p_days:400});
@@ -177,12 +184,8 @@
       const k=await client.rpc("lwb_kasar_list",{p_days:400});
       kasar=k.error?[]:(k.data||[]);kasarBy=new Map();
       for(const x of kasar)kasarBy.set(x.order_id,r2((kasarBy.get(x.order_id)||0)+(x.kind==="EXTRA"?-1:1)*Number(x.amount||0)));
-      const sms=[...new Set(bills.map(b=>b.sales_person||"").filter(Boolean))].sort();
-      const cur=el("fSm").value;
-      el("fSm").innerHTML='<option value="">All salesmen</option>'+sms.map(s=>'<option>'+esc(s)+"</option>").join("")+'<option value="-">No salesman</option>';
-      el("fSm").value=[...el("fSm").options].some(o=>o.value===cur)?cur:"";
       // Brand = the ONE picker in the top bar (All / Coca-Cola / Rajnigandha), no picker inside the page.
-      brand=curBrand();
+      brand=curBrand();smList();
       el("upd").textContent="Updated "+new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
       render();
     }
@@ -474,7 +477,7 @@
         if(t.dataset.tellp)return openTell(null,t.dataset.tellp);
       });
       // Top bar brand changed: the list and an open ledger follow it.
-      document.addEventListener("lwb:brand",()=>{if(!raw)return;brand=curBrand();shown=150;render();if(ledParty)openLedger(ledParty)});
+      document.addEventListener("lwb:brand",()=>{if(!raw)return;brand=curBrand();smList();shown=150;render();if(ledParty)openLedger(ledParty)});
       el("pop").addEventListener("click",e=>{if(e.target.classList.contains("so-ov"))close()});
       document.addEventListener("keydown",e=>{if(e.key==="Escape"&&el("pop").innerHTML)close()});
       await load();

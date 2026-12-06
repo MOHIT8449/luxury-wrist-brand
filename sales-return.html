@@ -286,6 +286,16 @@ async function searchInvoice() {
 
     invoiceItems = items.data || [];
 
+    // A PO with both brands: only the lines of the brand chosen on top (Mohit 6 Dec 2026).
+    if (BB.get() && invoiceItems.length && window.LWBBrand) {
+      const map = await LWBBrand.skuMap(db);
+      if (map) {
+        const mine = invoiceItems.filter(i => { const c = map.get(LWBBrand.skuKey(i.sku_name)); return !c || c === BB.get(); });
+        if (!mine.length) throw new Error("This invoice has no SKU of the brand chosen on top. Pick All brands on top to return it.");
+        invoiceItems = mine;
+      }
+    }
+
     if (!invoiceItems.length) {
       // Salesman: SKU lines of a PO taken by the office are not shown to him (lwb_salesman_office_order_hide_setup.sql).
       throw new Error("No invoice items found. If this bill is of a PO taken by the office, ask the Sales Head to make the return.");

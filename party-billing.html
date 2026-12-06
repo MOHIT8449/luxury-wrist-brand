@@ -13,11 +13,11 @@
   <script src="tally-note.js" defer></script>
   <script src="brand-filter.js"></script>
   <script src="erp-period.js"></script>
-  <script src="party-pay.js?v=20261201a"></script><script src="bill-type.js?v=20261128c"></script>
+  <script src="party-pay.js?v=20261206b"></script><script src="bill-type.js?v=20261128c"></script>
   <script src="dup-note.js?v=20261126d"></script>
   <script src="ledger-rows.js?v=20261123a"></script>
-  <script src="bill-change.js?v=20261130a"></script>
-  <script src="acc-hub.js?v=20261128a"></script>
+  <script src="bill-change.js?v=20261206b"></script>
+  <script src="acc-hub.js?v=20261206b"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
     [hidden]{display:none!important}
@@ -270,10 +270,16 @@
       try{const ids=toMake().map(o=>o.order_id).concat(made().slice(0,600).map(o=>o.order_id));
         const [m,f]=await Promise.all([LWBBillType.load(client,ids),client.rpc("lwb_bill_type_flag_list",{p_days:60})]);
         btMap=m;btFlags=f.error?[]:(f.data||[]);
-        LWBAccHub.counts({bt:btFlags.filter(x=>!x.ok_at).length});
+        LWBAccHub.counts({bt:btFl().filter(x=>!x.ok_at).length});
         const typing=[...document.querySelectorAll(".pb-bill .no")].some(i=>i.value.trim());
         if(["make","made","bt"].includes(tab)&&!typing)render()}catch(e){console.warn("bill type",e)}
     }
+    // Brand of a PO by its id (Mohit, 6 Dec 2026): PO changes and GST / Cash check follow the top bar brand too.
+    let coMapAt=null,coMap=new Map();
+    const coOf=id=>{const o=info&&info.raw;if(coMapAt!==o){coMapAt=o;coMap=new Map();for(const x of ((o&&o.orders)||[]).concat((info&&info.early)||[]))if(x&&x.order_id)coMap.set(x.order_id,x.company_id||"")}return coMap.get(id)||""};
+    const idInB=id=>LWBPartyPay.makeInBrand({company_id:id?coOf(id):""},fb);
+    const btFl=()=>btFlags.filter(f=>idInB(f.order_id));
+    const chgB=()=>changes.filter(c=>idInB(c.order_id));
     const btOf=o=>btMap.get(o.order_id);
     const btNeed=o=>{const b=btOf(o);return !!(b&&b.required&&!b.bill_type)};
     function btTag(o){const b=btOf(o);if(!b||!window.LWBBillType)return "";
@@ -369,7 +375,7 @@
       LWBAccHub.kpis(LWBAccHub.billKpis({make:make.length,makeAmt:make.reduce((a,o)=>a+Number(o.erp_amount||0),0),early:make.filter(o=>o.early).length,
         due:totDue,dueN:parties.filter(p=>p.net>0.5).length,dueSub:per(1),adv:totAdv,advN:parties.filter(p=>p.net<-0.5).length,advSub:per(-1),
         brand:fb&&info.brandOf?(info.brandOf(fb)||{}).name:""}));
-      LWBAccHub.counts({make:make.length,chg:changes.filter(c=>c.status==="WAITING").length});LWBAccHub.setTab(tab);
+      LWBAccHub.counts({make:make.length,chg:chgB().filter(c=>c.status==="WAITING").length,bt:btFl().filter(x=>!x.ok_at).length});LWBAccHub.setTab(tab);
       el("xl").hidden=false;el("q").hidden=tab==="led";
       ({make:renderMake,made:renderMade,due:renderDue,led:renderLed,pay:renderPay,ret:renderRet,grp:renderGroups,chg:renderChg,gst:renderGst,bt:renderBt})[tab]();
       wireChg(el("body"));
@@ -503,7 +509,7 @@
     let btAll=false;
     function renderBt(){
       const q=el("q").value.trim().toLowerCase();
-      const all=btFlags.filter(f=>match(q,f.order_no,f.party,f.reason,f.created_by_name)),open=all.filter(f=>!f.ok_at),list=btAll?all:open;
+      const all=btFl().filter(f=>match(q,f.order_no,f.party,f.reason,f.created_by_name)),open=all.filter(f=>!f.ok_at),list=btAll?all:open;
       const T=LWBBillType.tag,gotTag=f=>f.kind==="BILL"?T(f.got)+' <small class="mut">bill made</small>':(f.got==="CASH"?'<span class="lbt c">💵 CASH</span>':'<span class="lbt g">'+esc(f.got)+'</span>')+' <small class="mut">payment</small>';
       sheet=[["Date","Kind","PO No.","Party","PO is","Got","Amount ₹","Reason","By","OK by"],...list.map(f=>[dmy(String(f.created_at).slice(0,10)),f.kind==="BILL"?"Bill made as":"Payment mode",f.order_no,f.party,f.bill_type,f.got,r2(Number(f.amount)||0),f.reason,f.created_by_name,f.ok_by_name||""])];
       const bar=`<div class="mk-bar"><div class="mk-chips" role="group" aria-label="Show"><button type="button" data-bta="0"${btAll?"":' class="on"'}>To check<i>${open.length}</i></button><button type="button" data-bta="1"${btAll?' class="on"':""}>All 60 days<i>${all.length}</i></button></div>
@@ -884,7 +890,7 @@
       c.innerHTML=f.querySelector('[data-k="tax_3b"]').value.trim()?"Tax "+rs(g("tax_3b"))+" − ITC "+rs(g("itc_used"))+" − paid "+rs(g("paid"))+" = "+(left>1?'<b class="due">'+rs(left)+" still to pay</b>":'<b class="adv">nothing to pay ✓</b>'):"Fill Tax as per 3B from the GST portal / Tally; the ERP figures are shown as a guide."}
     function renderChg(){
       const q=el("q").value.trim().toLowerCase(),ST={WAITING:["t-amb","Waiting Sales Head"],APPROVED:["t-grn","Approved"],SENT_BACK:["t-red","Sent back"]};
-      const list=changes.filter(c=>(c.status==="WAITING"||inPer(c.requested_at))&&match(q,c.order_no,c.party,c.by,c.reason,c.note));
+      const list=chgB().filter(c=>(c.status==="WAITING"||inPer(c.requested_at))&&match(q,c.order_no,c.party,c.by,c.reason,c.note));
       sheet=[["Date","PO","Party","By","Reason","Old ₹","New ₹","Difference ₹","Status","Admin reply"],...list.map(c=>[dmy(String(c.requested_at).slice(0,10)),c.order_no,c.party,c.by||"",c.reason||"",r2(c.old_value),r2(c.new_value),r2(c.diff),(ST[c.status]||[,c.status])[1],c.reply||""])];
       if(!list.length){el("body").innerHTML='<div class="pb-empty">No PO change '+(GPER?"in these dates":"in the last 30 days")+'. Use ⓘ Items / Edit on a bill to change qty, rate or SKU.</div>';return}
       el("body").innerHTML=`<div class="pb-scroll"><table class="pb-t resp chg"><thead><tr><th>PO / party</th><th class="hide-ph">By</th><th class="n hide-ph">Old → New</th><th class="n">Difference</th><th>Status</th><th></th></tr></thead><tbody>${list.map(c=>{const st=ST[c.status]||["t-gry",c.status];

@@ -272,7 +272,9 @@
       const brand=PI.branded&&window.LWBBrand?LWBBrand.get(PI.companies):"";
       kpis(billFrom(PI,marks,early.error?[]:(early.data||[]).map(x=>({...x,early:true})),brand));
       const L=(PI.raw.orders||[]).filter(x=>LP.makeInBrand(x,brand)&&LP.needsBill(x,marks)).length+(early.error?0:(early.data||[]).filter(x=>LP.makeInBrand(x,brand)).length);
-      counts({make:L,chg:(chg.error?[]:(chg.data||[])).filter(c=>c.status==="WAITING").length});
+      // PO changes: only POs of the top bar brand (a PO not found / no brand counts everywhere) (Mohit, 6 Dec 2026)
+      const co=new Map((PI.raw.orders||[]).concat(early.error?[]:(early.data||[])).map(x=>[x.order_id,x.company_id||""]));
+      counts({make:L,chg:(chg.error?[]:(chg.data||[])).filter(c=>c.status==="WAITING"&&LP.makeInBrand({company_id:co.get(c.order_id)||""},brand)).length});
     }catch(e){kpis({make:{v:"—",s:""},due:{v:"—",s:""},adv:{v:"—",s:""}})}
   }
 

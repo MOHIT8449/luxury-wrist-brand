@@ -99,6 +99,18 @@
  const qtyText=l=>Number(l.qty_old)!==Number(l.qty)?`<del>${Number(l.qty_old)}</del> <ins>${Number(l.qty)}</ins>`:String(Number(l.qty));
  const rateText=l=>l.rate_old!=null&&Number(l.rate_old)!==Number(l.rate)?`<del>${Number(l.rate_old)}</del> <ins>${Number(l.rate)}</ins>`:String(Number(l.rate));
 
+ /* Brand separation (Mohit, 6 Dec 2026): the SKU list of a popup offers only the brand(s) of the PO,
+    else (no PO) the brand chosen in the top bar. No brand helper / map = the list as before. */
+ async function brandSkus(client,list,poSkus,name){
+  const B=window.LWBBrand;if(!B||!list||!list.length)return list;
+  try{
+   const m=await B.skuMap(client);if(!m)return list;
+   let want=new Set((poSkus||[]).map(s=>m.get(B.skuKey(s))).filter(Boolean));
+   if(!want.size){const info=await B.load(client),cos=(info.companies||[]).filter(c=>!info.mine||info.mine.includes(c.id)),b=B.get(cos);if(b)want=new Set([b])}
+   if(!want.size)return list;
+   return list.filter(x=>{const c=m.get(B.skuKey(name?name(x):x));return !c||want.has(c)});
+  }catch(e){return list}
+ }
  /* ---------- Items / Edit ---------- */
  async function open(o){
   const {client,order}=o;
@@ -108,6 +120,7 @@
   const role=d.role||"",head=role==="manager",admin=role?role==="admin":!!o.admin,locked=!admin&&d.delivered===false;
   const sendLbl=admin?"Save change":head?"Save + tell Accounts":"Send to Sales Head";
   const loaded=d.qty_col==="loaded_qty";
+  d.skus=await brandSkus(client,d.skus||[],(d.items||[]).map(i=>i.sku_name));
   const rows=d.items.map(i=>({id:i.item_id,sku0:i.sku_name,sku:i.sku_name,q0:Number(i.qty),q:Number(i.qty),r0:Number(i.rate),r:Number(i.rate),h:i,swap:false}));
   const wait=(d.changes||[]).find(c=>c.status==="WAITING");
   const bills=(d.bill&&d.bill.bills)||[];
@@ -195,6 +208,7 @@
   const {client,order}=o,oid=order&&order.order_id||null;
   const {data:d,error}=await client.rpc("lwb_party_return_form",{p_order_id:oid,p_party:oid?null:(o.party||null)});
   if(error)return say(/lwb_party_return_form|schema cache/i.test(error.message)?"Run lwb_party_return_setup.sql first (merge the update).":errText(error));
+  d.skus=await brandSkus(client,d.skus||[],oid?(d.items||[]).map(i=>i.sku_name):[],x=>x.sku);
   const sk=new Map((d.skus||[]).map(x=>[x.sku.toUpperCase(),x]));
   const rows=(d.items||[]).map(i=>({id:i.item_id,sku:i.sku_name,cs:0,pc:0,r:Number(i.rate)||0,ppc:i.ppc||null,max:r2(Number(i.cases)-Number(i.returned)),cases:Number(i.cases),back:Number(i.returned)||0}));
   if(!rows.length)rows.push({id:null,sku:"",cs:0,pc:0,r:0,ppc:null});

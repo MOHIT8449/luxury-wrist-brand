@@ -6,6 +6,13 @@
 
 
 
+## Brands separate everywhere: site audit (6 Dec 2026, Mohit)
+- Mohit: Rate & Scheme > Party ROI popup listed Rajnigandha categories with COCA-COLA on top. Audited all 88 pages; fixed popups / dropdowns / SKU + category lists / counts that ignored the top brand.
+- Coca-Cola-only pages (rates.html, party-rates.html ROI popup, ecrs.html SKU list, stts-ledger.html) use only Coca-Cola SKUs (lwb_companies name /coca/i). ROI save keeps other brands' hidden "no ROI" categories.
+- Follow top brand + lwb:brand now: sales-team SKU Visibility, web-orders list/counts, dashboard approval pill + Focus SKU list, warehouse-orders Add SKU (PO's brand) + drafts, order-entry drafts, market-report, rate-card.js, sku-master categories, role-dashboard Accounts home, goods-inward SKU search, stock-transit/godown-report SKU lists, purchase-damage arrived popup, purchase-register suppliers/claims/missing bar, reports dropdowns, stock-audit summary, tax-invoice PO list, tally-check, sales-return lines, bill-change SKU lists, party-pay brand default + search balance, accounts-dashboard pay/dup notes/company paid/refund, party-billing PO changes + GST check, acc-hub/finance counts, customer-master, party-ledger opening brand, sales-outstanding salesmen, bank-statement.
+- Not done (need SQL or owner's call): cashbook outstanding, stock-transfer Daily, gate-pass, transport-allocation, Salesman / Godown home, brand-wise targets, mixed-PO totals.
+- Screenshots (mocked data): project files `brand-separation-audit/`. No SQL.
+
 ## Party Rate Offer folded into Rate card; Party ROI setting in Rate & Scheme (6 Dec 2026)
 - Menu: "Party Rate Offer" removed (erp-shell.js). Page still works; opens from Rate card footer "More ↗" (Admin / Sales Head), Rate recheck and ROI report links.
 - rates.html: new "Party ROI ⚙" button in the top bar shows lwb_party_roi_settings ₹/case; popup edits ₹/case + "ROI given on" categories (Admin only, `lwb_party_roi_settings_save`). Same data the Rate card "With ROI" uses.

@@ -52,7 +52,7 @@
       },()=>{});
       const [pa,sk,ru,ta,no,st]=await Promise.all([
         client.rpc("lwb_party_activity"),
-        client.from("sku_master").select("sku_name,category,is_active").order("sku_name"),
+        client.from("sku_master").select("sku_name,category,is_active,company_id").order("sku_name"),
         client.from("lwb_sku_salesman_rules").select("sku_key,salesman_id,rule"),
         client.from("lwb_sales_targets").select("month,salesman_id,target_amount,target_cases"),
         client.from("lwb_sales_plan_notes").select("id,plan_date,salesman_id,note,created_at").eq("plan_date",S.isoDay(new Date())).order("created_at"),
@@ -218,9 +218,13 @@
       const r=rules.filter(x=>x.sku_key===key(name));
       return {mode:r.length?r[0].rule:"ALL",ids:new Set(r.map(x=>x.salesman_id))};
     }
+    // SKU Visibility shows only the brand picked in the top bar (Mohit 6 Dec 2026: brands stay separate everywhere).
+    const topB=()=>{let v="";try{v=localStorage.getItem("lwbBrand")||""}catch(e){}return brands.some(c=>c.id===v)?v:""};
+    document.addEventListener("lwb:brand",()=>{if(tab==="skus")render()});
     function renderSkus(card){
-      const q=key(pf.sq||""),list=skus.filter(s=>!q||key(s.sku_name+" "+(s.category||"")).includes(q));
-      const limited=skus.filter(s=>skuRule(s.sku_name).mode!=="ALL").length;
+      const b=topB(),bs=skus.filter(s=>!b||!s.company_id||s.company_id===b);
+      const q=key(pf.sq||""),list=bs.filter(s=>!q||key(s.sku_name+" "+(s.category||"")).includes(q));
+      const limited=bs.filter(s=>skuRule(s.sku_name).mode!=="ALL").length;
       const rows=list.map(s=>{const r=skuRule(s.sku_name);return {attr:' data-sku="'+esc(s.sku_name)+'"',cells:[esc(s.sku_name),esc(s.category||"—"),
         '<select class="sl-in" data-mode><option value="ALL">All salesmen</option><option value="ONLY"'+(r.mode==="ONLY"?" selected":"")+'>Only selected</option><option value="HIDE"'+(r.mode==="HIDE"?" selected":"")+'>Hide for selected</option></select>',
         '<div class="sl-chips"'+(r.mode==="ALL"?" hidden":"")+">"+salesmen().filter(t=>!isHead(t)).concat(team.filter(t=>(!isSales(t)||isHead(t))&&r.ids.has(t.user_id))).map(t=>'<label class="sl-chip'+(r.ids.has(t.user_id)?" on":"")+'"><input type="checkbox" value="'+t.user_id+'"'+(r.ids.has(t.user_id)?" checked":"")+">"+esc(t.full_name)+"</label>").join("")+"</div>",

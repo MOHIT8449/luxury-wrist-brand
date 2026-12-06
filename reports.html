@@ -223,19 +223,23 @@
     const REP={
       sales:{t:"Sales",views:[["reg","Register (PO-wise)"],["day","Day-wise"],["party","Party-wise"],["sku","SKU-wise"],["sm","Salesman-wise"]],
         filters:()=>[
-          ["party","All parties",uniq(D.sales.orders.map(o=>o.customer_name))],
-          ["sm","All salesmen",uniq(D.sales.orders.map(o=>o.sm))],
+          ["party","All parties",uniq(brandOrders().map(o=>o.customer_name))],
+          ["sm","All salesmen",uniq(brandOrders().map(o=>o.sm))],
           ["st","",SALES_ST],
           ["basis","",[["booked","Booked qty"],["loaded","Loaded qty"]]]],
         load:loadSales,build:buildSales},
       purchase:{t:"Purchase",views:[["sku","SKU-wise"],["sup","Supplier-wise"],["bill","Bill-wise"]],
-        filters:()=>[["sup","All suppliers",uniq(D.purchase.bills.map(b=>b.supplier_name))]],
+        filters:()=>[["sup","All suppliers",uniq(brandBills().map(b=>b.supplier_name))]],
         load:loadPurchase,build:buildPurchase},
       money:{t:"Cash & Expenses",views:[["exp","Expense head-wise"],["reg","Cash In / Out register"]],
         filters:()=>[view==="exp"?null:["kind","",[["","In + Out + Bank"],["IN","Cash / Money In"],["OUT","Money Out"],["DEPOSIT","Deposit to bank"],["WITHDRAW","Cash from bank"]]],
           ["head","All heads",uniq(D.money.lines.filter(l=>view!=="exp"||l.kind==="OUT").map(l=>l.category||"—"))],["mode","All modes",uniq(D.money.lines.map(l=>l.mode))]].filter(Boolean),
         load:loadMoney,build:buildMoney}
     };
+    // Drop-down choices only from POs / bills that have a line of the brand chosen on top (Mohit 6 Dec 2026).
+    function brandOrders(){const b=BB.get(),m=D.skuMap;return b&&m?D.sales.orders.filter(o=>o.lines.some(it=>m.get(S.skuKey(it.sku_name))===b)):D.sales.orders}
+    function brandBills(){const b=BB.get(),sk=D.purchase.skus;if(!b||!sk)return D.purchase.bills;
+      return D.purchase.bills.filter(x=>x.lines.some(it=>{const s=sk.get(String(it.sku_id))||{};return s.company_id===b||(x.company_id===b&&!s.company_id)}))}
     const uniq=a=>[...new Set(a.map(x=>String(x||"").trim()).filter(Boolean))].sort();
     let R=null,view="",D={},F={},sortBy=null,sortUp=false,shown=300,cur=null;
 
@@ -441,7 +445,7 @@
       if(me.realRole!=="admin"){location.replace("dashboard.html");return}
       el("loading").hidden=true;el("page").hidden=false;
       if(window.LWBBrand){
-        try{BB=await LWBBrand.mount(client,{onChange:()=>{when();draw()}})}catch(e){}
+        try{BB=await LWBBrand.mount(client,{onChange:()=>{when();if(R&&D[R.key])drawFilters();draw()}})}catch(e){}
         try{const [info,map,u]=await Promise.all([LWBBrand.load(client),LWBBrand.skuMap(client),LWBBrand.units(client)]);
           D.skuMap=map;unitOf=u;const cs=(info&&(info.all||info.companies))||[];D.brandName=id=>(cs.find(c=>c.id===id)||{}).name||""}catch(e){}
       }

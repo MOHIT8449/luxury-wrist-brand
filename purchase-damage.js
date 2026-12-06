@@ -262,6 +262,18 @@
   /* ---------------- "vehicle arrived" popup ---------------- */
   const SNOOZE='lwbPurchaseSnooze';
   let open=false;
+  async function ofBrand(client,bills){
+    try{
+      if(!window.LWBBrand)return bills;
+      const info=await LWBBrand.load(client),list=(info.companies||[]).filter(c=>!info.mine||info.mine.includes(c.id)),b=LWBBrand.get(list);
+      if(!b||list.length<2)return bills;
+      const ids=bills.map(x=>x.id),[g,it,sk]=await Promise.all([client.from('lwb_goods_inward').select('id,company_id').in('id',ids),
+        client.from('lwb_goods_inward_items').select('inward_id,sku_id').in('inward_id',ids),client.from('sku_master').select('id,company_id')]);
+      const co=new Map((g.data||[]).map(x=>[x.id,x.company_id])),skc=new Map((sk.data||[]).map(x=>[String(x.id),x.company_id])),by=new Map();
+      for(const x of it.data||[]){const c=skc.get(String(x.sku_id));if(!c)continue;if(!by.has(x.inward_id))by.set(x.inward_id,new Set());by.get(x.inward_id).add(c)}
+      return bills.filter(x=>co.get(x.id)?co.get(x.id)===b:(by.get(x.id)||new Set()).has(b));
+    }catch(e){return bills}
+  }
   async function arrivals(o){
     if(open)return;
     try{if(Date.now()<Number(localStorage.getItem(SNOOZE)||0))return}catch(e){}
@@ -276,8 +288,11 @@
     const gone=ids.filter(id=>done.has(id)||!(g.data||[]).some(b=>b.id===id));
     // Already checked (or bill removed): mark those bells read, no popup.
     if(gone.length)await client.from('erp_notifications').update({is_read:true}).in('id',gone.map(id=>byBill.get(id).id)).eq('notification_type','PURCHASE_ARRIVED');
-    const bills=(g.data||[]).filter(b=>!done.has(b.id));
+    let bills=(g.data||[]).filter(b=>!done.has(b.id));
     if(!bills.length){o.onDone&&o.onDone();return}
+    // Only bills of the brand chosen on top (Mohit 6 Dec 2026: brands stay separate everywhere). Others wait, still unread.
+    bills=await ofBrand(client,bills);
+    if(!bills.length)return;
     open=true;
     const msgOf=b=>String(byBill.get(b.id).message||'');
     const back=shell('<div class="pd-h"><span class="ic">🚛</span><div><h3>Purchase vehicle arrived'+(bills.length>1?' ('+bills.length+')':'')+'</h3><small>Check the goods. Any damage, gasless or shortage? Verify the quantity and add photos.</small></div></div>'+
