@@ -14,6 +14,16 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## Party Rate Offer folded into Rate card; Party ROI setting in Rate & Scheme (6 Dec 2026)
+- Menu: "Party Rate Offer" removed (erp-shell.js). Page still works; opens from Rate card footer "More ↗" (Admin / Sales Head), Rate recheck and ROI report links.
+- rates.html: new "Party ROI ⚙" button in the top bar shows lwb_party_roi_settings ₹/case; popup edits ₹/case + "ROI given on" categories (Admin only, `lwb_party_roi_settings_save`). Same data the Rate card "With ROI" uses.
+- erp-shell.js?v=20261206f, rate-card.js?v=20261206c. No SQL.
+
+## Rate card: ROI from Party Rate Offer setting (6 Dec 2026, Mohit)
+
+Live: Rate & Scheme Landing ROI and main ROI are 0, so With ROI showed "ROI 0". The ₹5 lives in lwb_party_roi_settings (Party Rate Offer > ROI ⚙,
+with No-ROI categories). rate-card.js roiOf(pack, sku): pack ROI, else that ₹ / case unless a linked SKU's category is No ROI ("No ROI"),
+else Rate & Scheme ROI. Same landing as the Party Rate Offer popup (e.g. 250ML CSD 442.67 - 5 = 437.67). No SQL.
 ## One brand picker: Order Entry follows the top bar + Manage Users > Brands (6 Dec 2026, Mohit)
 - Mohit: Order Entry had its own BRAND chips (local, not synced) next to the top bar picker, so top showed RAJNIGANDHA while the page chip was COCA-COLA. Keep only the top bar one.
 - order-entry.html: no brand chips any more. `brandChoice` starts from `LWBBrand.get` and follows the `lwb:brand` event of the top bar. `#brandPick` now only holds the hint (slip / 2 POs), hidden when empty; the phone setup popup no longer carries Brand. A draft / website order of one brand switches the top bar to it (`useBrand` -> `LWBBrand.pick`).

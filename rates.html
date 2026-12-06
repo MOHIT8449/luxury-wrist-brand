@@ -7,7 +7,7 @@
   <script src="erp-date.js"></script><script src="erp-recent.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261206d">
-  <script src="erp-shell.js?v=20261206e"></script>
+  <script src="erp-shell.js?v=20261206f"></script>
   <script src="pack-match.js"></script>
   <script src="mepd-scheme.js"></script>
   <script src="slab-image.js"></script>
@@ -45,6 +45,8 @@
     .rt-fixlog small{color:var(--erp-muted)}
     @media(max-width:760px){.rt-fixgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.rt-fixgrid input{font-size:16px}}
     .rt-clip{border:1px solid var(--erp-line);background:#fff;border-radius:5px;padding:1px 6px;cursor:pointer;font:inherit;font-size:12.5px;margin:0 2px}
+    .rt-bar button.rt-proi{background:#fff;color:#7a1f1f;border-color:#e6b3b3;font-weight:800}
+    .rt-pcats{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px}.rt-pcats label{display:inline-flex;gap:5px;align-items:center;font-size:13px;font-weight:600}
     .rt-bar .grow{flex:1;min-width:200px}.rt-bar .grow input{width:100%}
     .rt-bar button,.rt-file{height:34px;border-radius:6px;padding:0 14px;font-weight:600;cursor:pointer;border:1px solid var(--erp-red);background:var(--erp-red);color:#fff;display:inline-flex;align-items:center;font-size:14px;white-space:nowrap}
     .rt-bar button:disabled{opacity:.45;cursor:not-allowed}
@@ -250,6 +252,7 @@
     <div class="rt-bar">
       <div><label for="mepd">MEPD % (when no scheme)</label><input id="mepd" type="number" step="0.01"></div>
       <div><label for="roi" title="ROI per case, only when the company supports it (e.g. 5). Blank = no ROI. Landing = after ROI.">ROI ₹ (per case)</label><input id="roi" type="number" step="0.01" min="0" placeholder="0"></div>
+      <div id="proiWrap" hidden><label for="proiBtn" title="ROI ₹ per case given to parties on purchase (Rate card / party offers). Untick categories with no ROI.">Party ROI</label><button type="button" id="proiBtn" class="rt-proi">₹0 ⚙</button></div>
       <div id="chkWrap" hidden><label for="chk" title="A market PO with a rate below Landing + this ₹ is not stopped: Admin and Sales Head get a &quot;please check this order&quot; popup. Blank = off.">Check margin ₹</label><input id="chk" type="number" step="0.5" min="0" placeholder="Off"></div>
       <div class="vfw"><label for="vf" title="Date the company scheme starts. Saved with the Rate Ledger entry.">Valid from</label><input id="vf" type="date"></div>
       <div class="grow"><label for="note">Note (e.g. "Company budget 24 Oct")</label><input id="note" maxlength="200" placeholder="What changed and who informed"></div>
@@ -377,6 +380,7 @@
         if(!sr.error)(sr.data||[]).forEach(x=>{const pk=packs.find(q=>q.id===x.pack_id);if(pk)pk.own[x.code]=+x.rate});
         try{const [rs,rr]=await Promise.all([client.from("lwb_party_roi_settings").select("roi_per_case,no_roi_categories").eq("id",1).maybeSingle(),client.from("lwb_rate_slab_roi").select("pack_id,code")]);
           if(!rs.error&&rs.data)roiSet={roi:Number(rs.data.roi_per_case)||0,skip:new Set((rs.data.no_roi_categories||[]).map(c=>String(c).trim().toUpperCase()))};
+          el("proiWrap").hidden=rs.error||!rs.data;
           gRoi=new Map();if(!rr.error)(rr.data||[]).forEach(x=>{if(!gRoi.has(x.pack_id))gRoi.set(x.pack_id,new Set());gRoi.get(x.pack_id).add(x.code)})}catch(e){}
       }catch(e){slabsOn=false}
       await loadPartySlabs();
@@ -385,6 +389,7 @@
       saved=stateNow();
       await loadLinks();await loadSchemes();
       el("mepd").value=settings.mepd_pct;el("roi").value=settings.roi_main||"";el("chk").value=settings.check_margin??"";
+      proiLabel();
       render();
     }
 
@@ -940,6 +945,24 @@
     const byTxt=e=>e.created_by?(people[e.created_by]||"—"):"";
     const clips=e=>(e.files||[]).map((f,i)=>'<button type="button" class="rt-clip" data-circ="'+esc(f)+'" title="'+esc(f.split("/").pop())+'">📎'+(e.files.length>1?i+1:"")+"</button>").join("");
     const fromTxt=e=>e.valid_from?LWBDate.d(new Date(e.valid_from+"T00:00:00")):"";
+    /* Party ROI setting moved here from Party Rate Offer (Mohit, 6 Dec 2026): one place for company rates + ROI. */
+    function proiLabel(){const b=el("proiBtn");if(!b)return;b.textContent="₹"+(+roiSet.roi.toFixed(2))+" ⚙";b.title="ROI ₹"+(+roiSet.roi.toFixed(2))+" / case"+(roiSet.skip.size?" · no ROI: "+[...roiSet.skip].join(", "):"")}
+    function partyRoiSet(){
+      const adm=me&&me.realRole==="admin",all=[...new Set([...skuCat.values(),...roiSet.skip])].sort();
+      const w=fixPop("Party ROI setting",'<label style="font-weight:700;font-size:12.5px">ROI ₹ per case <input id="proiV" type="number" min="0" step="0.5" inputmode="decimal" value="'+esc(roiSet.roi)+'" style="width:90px;height:32px;margin-left:6px"'+(adm?"":" disabled")+'></label>'+
+        '<p class="rt-muted" style="margin:6px 0 2px;font-size:12.5px;color:#6b7280">Used on Rate card (With ROI) and party offers. Ticked = ROI given. Untick categories with no ROI.</p>'+
+        '<div class="rt-pcats">'+(all.length?all.map(c=>'<label><input type="checkbox" value="'+esc(c)+'"'+(roiSet.skip.has(c)?"":" checked")+(adm?"":" disabled")+'>'+esc(c)+'</label>').join(""):'<span>No category in SKU Master.</span>')+'</div>'+
+        (adm?'<p id="proiMsg" style="margin:6px 0 0;font-size:12.5px"></p>':'<p style="margin:6px 0 0;font-size:12.5px;color:#6b7280">Only Admin can change this.</p>'),
+        adm?'<button type="button" class="rt-add" id="proiSave" style="background:var(--erp-red);color:#fff;border-color:var(--erp-red)">💾 Save</button>':"");
+      const sv=w.querySelector("#proiSave");if(!sv)return;
+      sv.onclick=async()=>{
+        const v=Number(w.querySelector("#proiV").value),c=[...w.querySelectorAll(".rt-pcats input:not(:checked)")].map(x=>x.value),m=w.querySelector("#proiMsg");
+        if(!(v>=0)){m.textContent="Enter ROI ₹ per case.";m.style.color="#b42318";return}
+        sv.disabled=true;const {error}=await client.rpc("lwb_party_roi_settings_save",{p_roi:v,p_categories:c});sv.disabled=false;
+        if(error){m.textContent=error.message;m.style.color="#b42318";return}
+        roiSet={roi:v,skip:new Set(c.map(x=>String(x).trim().toUpperCase()))};proiLabel();render();w.remove();
+      };
+    }
     /* Fix a wrong old entry (Mohit, 13 Nov 2026): Admin only, with a reason; old values stay in the fix log. */
     const canFix=()=>me&&me.realRole==="admin";
     const fixBtn=(e,name)=>canFix()&&e&&e.id!=null?'<button type="button" class="rt-fix" data-fix="'+esc(e.id)+'" data-fixp="'+esc(name)+'" title="Fix a wrong number or the valid from date of this entry">✏ Fix</button>':"";
@@ -1294,6 +1317,7 @@
       ERPShell.mount({role:u.realRole||u.role,name:u.name,onLogout:logout,group:"Settings",title:location.hash==="#slab-rate"?"Slab Rate":"Rate & Scheme"});
       el("loading").hidden=true;el("page").hidden=false;
       el("save").onclick=save;
+      el("proiBtn").onclick=partyRoiSet;
       window.addEventListener("hashchange",()=>{tab=tab==="slabrate"&&slabPage()?"landing":tab;render();ERPShell.mount({role:u.realRole||u.role,name:u.name,onLogout:logout,group:"Settings",title:slabPage()?"Slab Rate":"Rate & Scheme"})});
       try{await load()}catch(e){}
     })();
