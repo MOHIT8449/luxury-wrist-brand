@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 39, "date": "2026-12-06", "roles": ["admin"], "page": "order-entry.html",
+     "en": {"t": "Rate card: With ROI now changes landing", "d": "In the Rate card, With ROI now takes off the ROI per case (shown under each landing). Without ROI shows landing with no ROI."},
+     "hi": {"t": "रेट कार्ड: With ROI से अब लैंडिंग बदलती है", "d": "रेट कार्ड में With ROI दबाने पर अब हर पैक की लैंडिंग में ROI घटता है (लैंडिंग के नीचे ROI दिखता है)। Without ROI में ROI के बिना लैंडिंग।"}},
     {"id": 38, "date": "2026-12-06", "roles": ["admin", "manager", "sales"], "page": "order-entry.html",
      "en": {"t": "Order Entry: Rate card for the party", "d": "Pick a party, tap 📋 Rate card: every pack (250 ml, 600 ml ...) with this party's rate in one list. Admin / Sales Head can change a rate there and see landing and margin."},
      "hi": {"t": "ऑर्डर एंट्री: पार्टी का रेट कार्ड", "d": "पार्टी चुनें, 📋 Rate card दबाएँ: सभी पैक (250 ml, 600 ml ...) का इस पार्टी का रेट एक साथ। Admin / Sales Head वहीं रेट बदल सकते हैं और लैंडिंग व मार्जिन देख सकते हैं।"}},
