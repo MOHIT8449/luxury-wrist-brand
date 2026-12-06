@@ -13,6 +13,12 @@
 - SKU Master: Seq + "Sold 90d" (cases/IC, POs, #rank inside brand) columns; "Order: Sequence / Most sold" select; "⇅ Sequence" edit mode with Fill by sales + Save sequence.
 - Sorted by sequence: order-entry SKU list, rate card packs (lowest seq of linked SKUs), PO review lines + PO/challan print (warehouse-orders), PO share image (po-share.js), approvals PO lines, tax invoice lines, inventory stock, goods-inward + opening-stock SKU lists, dashboard / godown-report / stock-transit / market-report SKU lists.
 - Screenshots: project files `sku-sequence/`.
+## Brand of every staff login + Admin task (6 Dec 2026, Mohit)
+- Mohit: give Admin a task with a filter to set Coca-Cola / Rajnigandha / Both for Accounts, Cashier, Sales Head, Salesman; then each sees only their brand.
+- SQL `lwb_user_brand_task_setup.sql` (test `tests/user-brands`, PGlite, 4 tests): table `lwb_user_brand_set` (who Admin has set; "Both" = all brands stored as no rows, still counted). `lwb_set_user_companies` now also takes Accounts / Cashier (Admin only), every active brand ticked = all, marks the login set. `lwb_my_brands()` = brands of the signed-in login for every brand role (Accounts / Cashier included). `lwb_user_brand_list()` Admin only. One URGENT task (auto_key USER_BRANDS) for the main Admin. NOTE: re-running `lwb_company_brand_setup.sql` puts back the old `lwb_set_user_companies`; run this file again after it.
+- Accounts / Cashier are limited on the pages only (brand-filter.js `mine` = lwb_my_companies, else lwb_my_brands; top bar hidden for one brand; role-dashboard.js uses it for Accounts). Database row rules (lwb_my_companies) stay only for Sales Head / Salesman, so cash, bank and day book stay shared.
+- tasks.html `ubBox`: role + brand (Not set yet / one brand / Both) filters, search, chips per company + Both, Save per person; task goes DONE when every login is set. users.html Brands pill now also for Accounts / Cashier.
+- Screenshots (mocked data): project files `staff-brand-task/`.
 
 ## Brands separate everywhere: site audit (6 Dec 2026, Mohit)
 - Mohit: Rate & Scheme > Party ROI popup listed Rajnigandha categories with COCA-COLA on top. Audited all 88 pages; fixed popups / dropdowns / SKU + category lists / counts that ignored the top brand.
