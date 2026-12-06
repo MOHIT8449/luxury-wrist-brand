@@ -1,6 +1,12 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 44, "date": "2026-12-06", "roles": ["admin", "manager"], "page": "rates.html",
+     "en": {"t": "Party Rate Offer moved into Rate card; Party ROI setting in Rate & Scheme", "d": "Party rates are now changed only in Order Entry > Rate card. Its \"More ↗\" link opens the old page for one-time offers, many parties and the ROI report. The ROI ₹/case setting is now in Rate & Scheme (Party ROI ⚙)."},
+     "hi": {"t": "Party Rate Offer अब Rate card में; Party ROI setting Rate & Scheme में", "d": "पार्टी का रेट अब Order Entry > Rate card से ही बदलें। पुराना पेज Rate card के \"More ↗\" से खुलेगा। ROI ₹/केस की setting अब Rate & Scheme में (Party ROI ⚙) है।"}},
+    {"id": 43, "date": "2026-12-06", "roles": ["admin"], "page": "order-entry.html",
+     "en": {"t": "Rate card: With ROI uses the ₹5 ROI of Party Rate Offer", "d": "With ROI in the Rate card now takes the ROI ₹ per case set on Party Rate Offer (ROI ⚙). Categories marked No ROI there show No ROI."},
+     "hi": {"t": "रेट कार्ड: With ROI में Party Rate Offer वाला ₹5 ROI", "d": "रेट कार्ड में With ROI अब Party Rate Offer (ROI ⚙) में डाला ROI ₹ प्रति केस लेता है। जिन category पर No ROI है वहाँ No ROI दिखता है।"}},
     {"id": 42, "date": "2026-12-06", "roles": ["admin", "manager", "sales"], "page": "order-entry.html",
      "en": {"t": "One brand picker: top bar only", "d": "Order Entry no longer has its own Brand chips: the brand picked in the top bar (All / Coca-Cola / Rajnigandha) decides the order. Admin: Manage Users > Brands sets which brands a Sales Head / Salesman sees; one brand = no picker."},
      "hi": {"t": "ब्रांड सिर्फ़ ऊपर से चुनें", "d": "ऑर्डर एंट्री में अब अलग Brand बटन नहीं: ऊपर जो ब्रांड चुना (All / Coca-Cola / Rajnigandha) वही चलेगा। Admin: Manage Users > Brands में तय करें किस सेल्समैन को कौन सा ब्रांड दिखे; एक ब्रांड वाले को ऊपर चुनने का बटन नहीं दिखेगा।"}},

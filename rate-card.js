@@ -53,6 +53,7 @@ tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
 .rc-foot button{height:34px;padding:0 14px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;border:1px solid #d5dae2;background:#fff;color:#1c2836;white-space:nowrap}
 .rc-foot .rc-save{background:#12632f;border-color:#12632f;color:#fff}
 .rc-foot .rc-save:disabled{opacity:.45;cursor:default}
+.rc-foot .rc-more{font-size:12px;font-weight:800;color:#1d4ed8;text-decoration:none;white-space:nowrap}
 .rc-empty{padding:14px 2px;color:#6b7686;font-size:13px}
 .rc-i{width:20px;height:20px;border-radius:50%;border:1px solid #1d5fa8;background:#eef4fc;color:#1d5fa8;font:italic 700 11px/1 Georgia,serif;cursor:pointer;padding:0;margin-left:5px;vertical-align:1px}
 .rc-i.on{background:#1d5fa8;color:#fff}
@@ -94,7 +95,7 @@ tr.rc-h td{background:#f6f9fd;padding:6px}
       '<button type="button" class="rc-x" aria-label="Close" data-close>✕</button></div>' +
       '<div class="rc-tools"><input id="rcFind" type="search" placeholder="Find pack (e.g. 250)" autocomplete="off"><button type="button" id="rcRoi" class="rc-roi on" hidden>With ROI</button><button type="button" id="rcPpl" class="rc-ppl" hidden title="Who can change rates">👥 Who can change</button></div>' +
       '<div class="rc-list" id="rcList"></div>' +
-      '<div class="rc-foot"><span class="rc-note" id="rcNote"></span><button type="button" id="rcSave" class="rc-save" hidden disabled>Save</button><button type="button" data-close>Close</button></div></div>';
+      '<div class="rc-foot"><span class="rc-note" id="rcNote"></span><a id="rcMore" class="rc-more" href="party-rates.html" target="_blank" rel="noopener" hidden title="One-time offer, many parties at once, WhatsApp image, ROI report">More ↗</a><button type="button" id="rcSave" class="rc-save" hidden disabled>Save</button><button type="button" data-close>Close</button></div></div>';
     document.body.appendChild(d);
     d.querySelectorAll("[data-close]").forEach(b => b.onclick = () => close());
     d.addEventListener("cancel", e => { if(edits.size && !confirm("Changed rates are not saved. Close?")) e.preventDefault(); });
@@ -138,16 +139,32 @@ tr.rc-h td{background:#f6f9fd;padding:6px}
   // ROI ₹ per case used for "With ROI": the pack's own ROI, else ROI on Rate & Scheme (Landing ROI, else main ROI).
   // 6 Dec 2026 (Mohit): live packs have no own ROI and main ROI is 0, so "With ROI" showed the same landing as
   // "Without ROI". Now it uses the Landing ROI (the "ROI 5" of the PO grid) when the pack has none.
-  function roiOf(pk){
+  // 6 Dec 2026 (Mohit): ROI = the ₹ / case set on Party Rate Offer > ROI ⚙ (company gives ₹5 on purchase), except the
+  // categories ticked "No ROI" there. A pack's own ROI (Rate & Scheme) wins; with neither, Rate & Scheme Landing / main ROI.
+  let partyRoi = null;   // {roi, skip:Set of categories}
+  async function loadPartyRoi(){
+    if(partyRoi || !head()) return;
+    try{
+      const {data, error} = await db.from("lwb_party_roi_settings").select("roi_per_case,no_roi_categories").eq("id", 1).maybeSingle();
+      if(!error && data) partyRoi = {roi: number(data.roi_per_case), skip: new Set((data.no_roi_categories || []).map(rk))};
+    }catch(e){ console.warn("Rate card: ROI setting not loaded", e); }
+  }
+  function roiOf(pk, key){
     const S = rateSettings || {};
     const own = pk && pk.roi != null && pk.roi !== "" ? number(pk.roi) : 0;
-    return own > 0 ? own : number(S.roi_landing) > 0 ? number(S.roi_landing) : number(S.roi_main);
+    if(own > 0) return own;
+    if(partyRoi && partyRoi.roi > 0){
+      const p = packs && packs.find(x => x.skus.includes(key));
+      const cats = (p ? p.skus : [key]).map(k => rk(skuMasterByName.get(k)?.category)).filter(Boolean);
+      return cats.some(c => partyRoi.skip.has(c)) ? 0 : partyRoi.roi;
+    }
+    return number(S.roi_landing) > 0 ? number(S.roi_landing) : number(S.roi_main);
   }
   function landing(key){
     const pk = landingBySku.get(key);
     if(!pk || !rateSettings) return null;
     // Admin: with / without ROI. Sales Head: always net landing without ROI (Mohit, 6 Dec 2026).
-    return calcLanding(pk, admin() && roiOn ? roiOf(pk) : 0, key);
+    return calcLanding(pk, admin() && roiOn ? roiOf(pk, key) : 0, key);
   }
 
   function paint(){
@@ -155,6 +172,7 @@ tr.rc-h td{background:#f6f9fd;padding:6px}
     const canEdit = canEditRates, showL = head() && rateSettings && landingBySku.size > 0;
     d.querySelector("#rcRoi").hidden = !(admin() && showL) || peopleOpen;
     const pb = d.querySelector("#rcPpl"); pb.hidden = !admin(); pb.textContent = peopleOpen ? "← Rates" : "👥 Who can change";
+    d.querySelector("#rcMore").hidden = !head() || peopleOpen;
     if(peopleOpen) return;
     const rb = d.querySelector("#rcRoi"); rb.classList.toggle("on", roiOn); rb.textContent = roiOn ? "With ROI ✓" : "Without ROI";
     if(!packs){ list.innerHTML = '<p class="rc-empty">Loading…</p>'; return; }
@@ -173,7 +191,7 @@ tr.rc-h td{background:#f6f9fd;padding:6px}
         return '<tr data-i="' + i + '"' + (cls ? ' class="' + cls + '"' : "") + '><td class="rc-p"><b>' + esc(p.pack) + (canHist() ? '<button type="button" class="rc-i' + (histOpen === i ? " on" : "") + '" data-h="' + i + '" aria-label="Rate history of ' + esc(p.pack) + '" title="When this party\'s rate changed">i</button>' : "") + "</b><small" + (L.hi ? ' class="hi"' : "") + ">" + esc(L.src + (L.hi ? " · " + L.hi : "")) + "</small>" + tag + warn + "</td>" +
           "<td>" + (canEdit ? '<input class="rc-in" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(r == null ? "" : r) + '" aria-label="Rate for ' + esc(p.pack) + '">'
             : L.rate == null ? '<span class="rc-r none">Not set</span>' : '<span class="rc-r">₹' + nf(L.rate) + "</span>") + "</td>" +
-          (showL ? '<td class="rc-l">' + (land == null ? "—" : nf(land) + (admin() && roiOn ? '<small class="rc-roiv">ROI ' + nf(roiOf(landingBySku.get(L.key))) + "</small>" : "")) + '</td><td class="rc-m ' + (m == null ? "" : m > 0 ? "pos" : "neg") + '">' + (m == null ? "—" : (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m))) + "</td>" : "") + "</tr>" +
+          (showL ? '<td class="rc-l">' + (land == null ? "—" : nf(land) + (admin() && roiOn ? '<small class="rc-roiv">' + (roiOf(landingBySku.get(L.key), L.key) > 0 ? "ROI " + nf(roiOf(landingBySku.get(L.key), L.key)) : "No ROI") + "</small>" : "")) + '</td><td class="rc-m ' + (m == null ? "" : m > 0 ? "pos" : "neg") + '">' + (m == null ? "—" : (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m))) + "</td>" : "") + "</tr>" +
           (histOpen === i ? '<tr class="rc-h"><td colspan="' + (showL ? 4 : 2) + '">' + histHtml() + "</td></tr>" : "");
       }).join("") + "</tbody></table>";
     list.querySelectorAll(".rc-i").forEach(b => b.onclick = () => openHist(Number(b.dataset.h)));
@@ -298,7 +316,7 @@ tr.rc-h td{background:#f6f9fd;padding:6px}
     d.querySelector("#rcFind").value = "";
     paint();
     try { d.showModal(); } catch(e) { d.setAttribute("open", ""); }
-    await Promise.all([loadRoiLines(), loadInfo()]); paint();
+    await Promise.all([loadRoiLines(), loadInfo(), loadPartyRoi()]); paint();
     if(!packs){
       try{
         const {data, error} = await db.rpc("lwb_rate_card_packs");
