@@ -37,9 +37,11 @@
   async function load(client,fresh){
     if(cache&&!fresh)return cache;
     cache=(async()=>{
-      const [c,m]=await Promise.all([client.from("lwb_companies").select("*").order("sort_no").order("name"),client.rpc("lwb_my_companies")]);
+      // lwb_my_brands (lwb_user_brand_task_setup.sql, 6 Dec 2026): brands Admin gave this login, for Accounts / Cashier too.
+      const [c,m,mb]=await Promise.all([client.from("lwb_companies").select("*").order("sort_no").order("name"),client.rpc("lwb_my_companies"),client.rpc("lwb_my_brands")]);
       if(c.error)return {companies:[],mine:null,missing:true};
-      return {companies:(c.data||[]).filter(x=>x.active!==false),all:c.data||[],mine:m.error?null:(m.data||null)};
+      const mine=(!m.error&&m.data)||(!mb.error&&mb.data)||null;
+      return {companies:(c.data||[]).filter(x=>x.active!==false),all:c.data||[],mine:mine&&mine.length?mine:null};
     })().catch(()=>({companies:[],mine:null,missing:true}));
     return cache;
   }

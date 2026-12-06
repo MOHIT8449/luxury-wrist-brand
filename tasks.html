@@ -32,6 +32,12 @@
     .tk-pb-a select{height:32px;padding:0 22px 0 8px;line-height:28px;border:1.5px solid var(--erp-line);border-radius:6px;font:inherit;font-size:12.5px;font-weight:700;max-width:130px}.tk-pb-a select.need{border-color:#d93025;background:#fff5f5}
     .tk-pb-a .sl-btn{height:30px;min-height:0;padding:0 12px}
     @media(max-width:600px){.tk-pb-r{grid-template-columns:1fr}.tk-pb-a{justify-content:flex-start}}
+    .tk-ub-f{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.tk-ub-f select{height:34px;border:1.5px solid var(--erp-line);border-radius:6px;font:inherit;font-size:13px;font-weight:600;padding:0 22px 0 8px;line-height:30px;max-width:48%}
+    body .erp-main .tk-gm .tk-ub-f select{padding:0 22px 0 8px}
+    .tk-ub-f input[type=search]{flex:1 1 140px;min-width:0;height:34px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 10px;font:inherit;font-size:14px}
+    .tk-ub-role{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:9px;background:#eef2f6;color:#475569;margin-left:6px;vertical-align:1px}
+    .tk-pb-c.on.co{background:var(--bc);border-color:var(--bc);color:#fff}
+    @media(max-width:600px){.tk-ub-r .tk-pb-a{flex-wrap:nowrap;gap:4px}.tk-ub-r .tk-pb-c{padding:0 7px;font-size:11px}.tk-ub-r .sl-btn,.tk-ub-r .erp-badge{flex:none;padding:0 9px}}
     .tk-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .tk-form label.lb{display:block;font-size:12px;font-weight:600;color:#4b5763;margin-bottom:4px}
     .tk-form input[type=text],.tk-form input[type=date],.tk-form input[type=search],.tk-form textarea{width:100%;box-sizing:border-box;height:42px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 10px;font:inherit;font-size:16px;background:#fff}
@@ -413,6 +419,8 @@
       if(x.auto_key==="GRADE_MEANING_SETUP"&&pending(x))h+=gmBox(x);
       // Party brand + Coca-Cola grade task (lwb_party_brand_grade_task_setup.sql, Mohit 4 Dec 2026): pick right here.
       if(x.auto_key==="PARTY_BRAND_GRADE"&&pending(x))h+=pbBox(x);
+      // Staff brand task (lwb_user_brand_task_setup.sql, Mohit 6 Dec 2026): Admin picks each login's brand right here.
+      if(x.auto_key==="USER_BRANDS"&&pending(x))h+=ubBox(x);
       const list=updates.get(x.id);
       if(!list)h+='<div class="tk-meta">Loading...</div>';
       else if(list.length)h+='<div class="tk-thread">'+list.map(u=>'<div class="tk-msg"><small>'+esc(u.by_user===me.user.id?"You":u.by_name||"Staff")+" · "+when(u.created_at)+"</small>"+esc(u.body)+"</div>").join("")+"</div>";
@@ -464,6 +472,46 @@
         '<div class="tk-pb-f"><input id="pbQ" type="search" placeholder="Search party / city" value="'+esc(pbQ)+'" autocomplete="off"><label><input type="checkbox" id="pbAll"'+(pbAll?" checked":"")+'> Show saved too</label></div>'+
         (S.length?S.map(row).join(""):'<div class="tk-meta">'+(done===P.length?"All parties done. Mark the task done.":"No party matches.")+'</div>')+
         (L.length>S.length?'<div class="tk-meta">Showing 60 of '+L.length+'. Search to find more.</div>':"")+'</div>';
+    }
+    // Staff brand: Coca-Cola / Rajnigandha / Both for every Accounts, Cashier, Sales Head, Salesman login. Filter by role + brand.
+    let ub=null,ubBusy=false,ubQ="",ubRole="",ubBr="";const ubPick=new Map();
+    const UB_ROLE={admin:"Admin",accounts:"Accounts",cashier:"Cashier",manager:"Sales Head",sales:"Salesman",salesman:"Salesman"};
+    const ubCan=u=>u.role!=="admin";
+    const ubVal=u=>ubPick.has(u.id)?ubPick.get(u.id):(u.ids||[]).length===1?u.ids[0]:"ALL";
+    const ubCur=u=>(u.ids||[]).length===1?u.ids[0]:"ALL";
+    function ubLoad(){if(ubBusy)return;ubBusy=true;client.rpc("lwb_user_brand_list").then(({data,error})=>{ub=error?{err:error.message}:data;ubBusy=false;render()})}
+    function ubBox(x){
+      if(!ub){ubLoad();return '<div class="tk-gm"><div class="tk-meta">Loading staff...</div></div>'}
+      if(ub.err)return '<div class="tk-gm"><div class="tk-meta">'+esc(/lwb_user_brand_list/.test(ub.err)?"Setup is pending. Try again in a few minutes.":ub.err)+'</div></div>';
+      const C=ub.companies||[],U=ub.users||[],can=U.filter(ubCan),done=can.filter(u=>u.set).length,q=ubQ.trim().toUpperCase();
+      const L=U.filter(u=>(!ubRole||u.role===ubRole||(ubRole==="sales"&&u.role==="salesman"))&&(!q||u.name.toUpperCase().includes(q))&&
+        (!ubBr||(ubBr==="NOTSET"?ubCan(u)&&!u.set:ubBr==="ALL"?(u.role==="admin"||u.set&&ubCur(u)==="ALL"):u.set&&ubCur(u)===ubBr)));
+      const name=id=>(C.find(c=>c.id===id)||{}).name||"";
+      const row=u=>{
+        if(!ubCan(u))return '<div class="tk-pb-r ok"><div class="tk-pb-n"><b>'+esc(u.name)+'<span class="tk-ub-role">Admin</span></b></div><div class="tk-pb-a"><span class="erp-badge green">All brands always</span></div></div>';
+        const v=ubVal(u),ok=u.set&&!ubPick.has(u.id);
+        const chip=(id,t,col)=>'<button type="button" class="tk-pb-c'+(v===id?" on "+(id==="ALL"?"both":"co"):"")+'" style="--bc:'+esc(col||"#00434d")+'" data-ubb="'+esc(u.id)+'|'+esc(id)+'">'+esc(t)+'</button>';
+        return '<div class="tk-pb-r tk-ub-r'+(ok?" ok":"")+'"><div class="tk-pb-n"><b>'+esc(u.name)+'<span class="tk-ub-role">'+esc(UB_ROLE[u.role]||u.role)+'</span></b>'+
+          (u.set?'<small>Now: '+esc(ubCur(u)==="ALL"?"Both (all brands)":name(ubCur(u))+" only")+'</small>':'<small style="color:#b45309;font-weight:700">Not set yet</small>')+'</div>'+
+          '<div class="tk-pb-a"><span class="tk-pb-cs">'+C.map(c=>chip(c.id,c.name,c.color)).join("")+chip("ALL","Both")+'</span>'+
+          (ok?'<span class="erp-badge green">✓ Saved</span>':'<button type="button" class="sl-btn" data-ubs="'+esc(u.id)+'|'+x.id+'">Save</button>')+'</div></div>'};
+      const opt=(v,t,cur)=>'<option value="'+esc(v)+'"'+(v===cur?" selected":"")+'>'+esc(t)+'</option>';
+      return '<div class="tk-gm"><div class="tk-gm-h"><b>Brand of every staff login</b><span class="erp-badge '+(done===can.length?"green":"amber")+'">'+done+' / '+can.length+' set</span></div>'+
+        '<div class="tk-ub-f"><select id="ubRole" aria-label="Role">'+opt("","All roles",ubRole)+opt("accounts","Accounts",ubRole)+opt("cashier","Cashier",ubRole)+opt("manager","Sales Head",ubRole)+opt("sales","Salesman",ubRole)+opt("admin","Admin",ubRole)+'</select>'+
+        '<select id="ubBr" aria-label="Brand">'+opt("","Any brand",ubBr)+opt("NOTSET","Not set yet",ubBr)+C.map(c=>opt(c.id,c.name+" only",ubBr)).join("")+opt("ALL","Both",ubBr)+'</select>'+
+        '<input id="ubQ" type="search" placeholder="Search name" value="'+esc(ubQ)+'" autocomplete="off"></div>'+
+        (L.length?L.map(row).join(""):'<div class="tk-meta">'+(done===can.length?"Everyone is set. Mark the task done.":"No one matches.")+'</div>')+
+        '<div class="tk-meta">One brand: that person sees only that brand, no brand picker on top. Both: sees all brands.</div></div>';
+    }
+    async function ubSave(b){
+      const [uid,tid]=b.dataset.ubs.split("|"),u=ub.users.find(z=>z.id===uid),v=ubVal(u);
+      b.disabled=true;b.textContent="Saving...";
+      const {error}=await client.rpc("lwb_set_user_companies",{p_user_id:uid,p_company_ids:v==="ALL"?[]:[v]});
+      if(error){b.disabled=false;b.textContent="Save";await alert("Could not save: "+(error.message||"database error"));return}
+      u.ids=v==="ALL"?[]:[v];u.set=true;ubPick.delete(uid);
+      const left=ub.users.filter(z=>ubCan(z)&&!z.set).length;
+      if(!left){await client.rpc("lwb_task_update",{p_id:Number(tid),p_status:"DONE",p_note:"Brand set for all "+ub.users.filter(ubCan).length+" staff logins.",p_due:null});ERPShell.toast("Everyone set. Task done.");await load();return}
+      ERPShell.toast(u.name+" saved. "+left+" left.");render();
     }
     async function pbSave(b){
       const [pid,tid]=b.dataset.pbs.split("|"),p=pb.parties.find(z=>z.id===pid),c=pbPick.get(pid)||{brand:pbBrand(p),grade:p.grade||""};
@@ -536,6 +584,8 @@
         const pbb=e.target.closest("[data-pbb]");if(pbb){const [id,v]=pbb.dataset.pbb.split("|"),p=pb.parties.find(z=>z.id===id),c=pbPick.get(id)||{brand:pbBrand(p),grade:p.grade||""};
           pbPick.set(id,{brand:v,grade:v==="RAJ"?"":c.grade});render();return}
         const pbs=e.target.closest("[data-pbs]");if(pbs){pbSave(pbs);return}
+        const ubb=e.target.closest("[data-ubb]");if(ubb){const [id,v]=ubb.dataset.ubb.split("|"),u=ub.users.find(z=>z.id===id);if(u.set&&ubCur(u)===v)ubPick.delete(id);else ubPick.set(id,v);render();return}
+        const ubs=e.target.closest("[data-ubs]");if(ubs){ubSave(ubs);return}
         const bk=e.target.closest("[data-bulk]");if(bk){if(bk.dataset.bulk==="clear"){sel.clear();render()}else bulkDone(bk);return}
         if(e.target.closest("td.c,[data-all]"))return;
         const o=e.target.closest("[data-open]");if(o){toggle(Number(o.dataset.open));return}
@@ -548,9 +598,11 @@
         const p=e.target.closest("[data-pid]");if(p){p.checked?picked.add(p.dataset.pid):picked.delete(p.dataset.pid);drawPeople()}});
       document.addEventListener("keydown",e=>{const o=e.target.closest&&!e.target.matches("input")&&e.target.closest("[data-open]");if(o&&(e.key==="Enter"||e.key===" ")){e.preventDefault();toggle(Number(o.dataset.open))}});
       document.addEventListener("input",e=>{if(/^n\d+$/.test(e.target.id))drafts.set(Number(e.target.id.slice(1)),e.target.value);if(e.target.dataset&&e.target.dataset.gmc)gmVal.set(e.target.dataset.gmc,e.target.value);
-        if(e.target.id==="pbQ"){pbQ=e.target.value;render();const q=el("pbQ");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}});
+        if(e.target.id==="pbQ"){pbQ=e.target.value;render();const q=el("pbQ");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+        if(e.target.id==="ubQ"){ubQ=e.target.value;render();const q=el("ubQ");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}});
       document.addEventListener("change",e=>{const g=e.target.dataset&&e.target.dataset.pbg;if(g){const p=pb.parties.find(z=>z.id===g),c=pbPick.get(g)||{brand:pbBrand(p),grade:p.grade||""};pbPick.set(g,{...c,grade:e.target.value});render();return}
-        if(e.target.id==="pbAll"){pbAll=e.target.checked;render()}});
+        if(e.target.id==="pbAll"){pbAll=e.target.checked;render()}
+        if(e.target.id==="ubRole"){ubRole=e.target.value;render()}if(e.target.id==="ubBr"){ubBr=e.target.value;render()}});
       el("f_due").addEventListener("change",drawDue);el("f_find").addEventListener("input",drawPeople);
       el("newBtn").onclick=openForm;el("cancel").onclick=closeForm;
       // The Give a Task form opens as a popup over the list (master-popup.js).

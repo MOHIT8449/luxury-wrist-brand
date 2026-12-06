@@ -695,10 +695,10 @@
     const b=await LWBBrand.load(C).catch(()=>null);BR.all=(b&&b.all)||[];
     if(BR.all.some(c=>c.pack_unit==="BOX"))BR.map=await LWBBrand.skuMap(C);
     if(!["admin","manager","accounts"].includes(ROLE))return;
-    BR.list=(b&&b.companies)||[];
+    BR.list=((b&&b.companies)||[]).filter(c=>!(b&&b.mine)||b.mine.includes(c.id));
     // A Sales Head tied to one company always sees only it; chips choose between several.
     if(BRAND_ROLES.includes(ROLE)&&BR.list.length>1)BR.id=LWBBrand.get(BR.list);
-    if(BR.id)BR.allow=new Set([BR.id]);else if(b&&b.mine&&b.mine.length&&ROLE!=="accounts")BR.allow=new Set(b.mine);
+    if(BR.id)BR.allow=new Set([BR.id]);else if(b&&b.mine&&b.mine.length)BR.allow=new Set(b.mine);
     if(BR.allow)BR.map=await LWBBrand.skuMap(C);
   }
   document.addEventListener("lwb:brand",()=>{if(ROLE&&box)render()});
