@@ -1060,6 +1060,9 @@
       if(!window.LWBBrand)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="brand-filter.js";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       const info=await window.LWBBrand.load(c);
       const list=(info.companies||[]).filter(x=>!info.mine||info.mine.includes(x.id));
+      // One brand (Admin gave this login only Coca-Cola, say): no picker and no label at all (Mohit, 6 Dec 2026).
+      // Every page already shows only that brand; the saved choice is set to it so pages that read it agree.
+      if(list.length===1){if(window.LWBBrand.get(list)!==list[0].id)window.LWBBrand.set(list[0].id);return}
       if(!list.length)return;
       const box=document.createElement("div");box.className="erp-brandpick";box.setAttribute("data-nosearch","");
       const crumb=top.querySelector(".erp-crumb");crumb.after(box);top.classList.add("has-brand");
@@ -1068,9 +1071,6 @@
       const short=n=>String(n||"").trim().split(/[\s\-_/.]+/)[0].slice(0,5)||String(n||"").slice(0,5);
       const paint=id=>{const b=list.find(x=>x.id===id);box.style.setProperty("--bc",b?b.color||"#c9b26a":"#c9b26a");box.classList.toggle("on",!!b);
         const l=box.querySelector(".bp-l");if(l)l.textContent=b?short(b.name):"All"};
-      if(list.length===1){
-        box.classList.add("one");box.title="Your brand";box.innerHTML='<i></i><span class="bp-l">'+esc(short(list[0].name))+'</span><b>'+esc(list[0].name)+'</b>';box.querySelector(".bp-l").className="bp-s";paint(list[0].id);return;
-      }
       const v=window.LWBBrand.get(list);
       const sel=document.createElement("select");sel.setAttribute("aria-label","Brand (whole site)");sel.title="Brand for every page";
       sel.innerHTML='<option value="">All brands</option>'+list.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");

@@ -767,7 +767,7 @@ body:not(.oe-ready) #oeMain{visibility:hidden}
 body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:0;top:45%;text-align:center;color:#6b7785;font:600 15px "Fira Sans",Arial,sans-serif;pointer-events:none}
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261206d">
-<script src="erp-shell.js?v=20261206d" data-auto defer></script>
+<script src="erp-shell.js?v=20261206e" data-auto defer></script>
 <script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js"></script><script src="sku-image.js"></script><script src="rate-card.js?v=20261206a"></script>
 </head>
 
@@ -797,7 +797,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
   <section class="card">
     <!-- One header line: page name, brand chips and the PO list link (Mohit: compact, 10 SKUs on one screen). -->
     <div class="card-title card-title-row oe-head"><h2 id="pageHeading">New Sales Order</h2>
-      <div class="brand-pick" id="brandPick" hidden><b>Brand</b><span id="brandChips"></span><small id="brandHint"></small></div>
+      <div class="brand-pick" id="brandPick" hidden><small id="brandHint"></small></div>
       <button type="button" id="draftsLink" class="drafts-link" onclick="openDraftList()" hidden>📝 Drafts <b id="draftCount">0</b></button>
       <a id="poListLink" class="po-list-link" href="warehouse-orders.html">📋 PO List</a></div>
 
@@ -1934,7 +1934,7 @@ function addItem(focus){
    The real controls move into the popup and back, so every existing handler keeps working. On the phone the form
    then shows only the party, with a one-line summary that reopens the popup. */
 const isPhone = () => matchMedia("(max-width:640px)").matches;
-const setupParts = () => ["brandPick","tpGroup","prioGroup"].map(id => document.getElementById(id)).filter(Boolean);
+const setupParts = () => ["tpGroup","prioGroup"].map(id => document.getElementById(id)).filter(Boolean);
 let setupSlots = null;
 function openOrderSetup(){
   const dlg = document.getElementById("setupDlg");
@@ -1951,7 +1951,8 @@ function orderSetupDone(){
   document.body.classList.add("setup-done");
   const sum = document.getElementById("setupSum");
   const tp = document.getElementById("transportation").value;
-  const brand = !document.getElementById("brandPick").hidden ? ((typeof pickedBrand === "function" && pickedBrand()) ? pickedBrand().name : "All brands") : "";
+  // Brand is not repeated here: the top bar brand picker shows it (Mohit, 6 Dec 2026).
+  const brand = "";
   const unit = (typeof unitWords === "function" ? unitWords() : ["Case","Pallet"])[bigUnit ? 1 : 0];
   const prio = {NORMAL:"Normal", HIGH:"High", URGENT:"Urgent"}[orderPriority] || "Normal";
   sum.replaceChildren();
@@ -2651,33 +2652,48 @@ function skuCompanyId(name){ return String((skuMasterByName.get(String(name || "
 function pickedBrand(){ return brandChoice ? unitCompanies.find(c => c.id === brandChoice) || null : null; }
 function brandHasSku(name){ return !brandChoice || skuCompanyId(name) === brandChoice; }
 function quickCompany(id){ return unitCompanies.find(c => c.id === id && c.quick_slip === true) || null; }
+/* ONE brand picker (Mohit, 6 Dec 2026): the page has no Brand chips of its own any more; the top bar
+   All / Coca-Cola / Rajnigandha picker decides the brand of the order. A login with one brand has no
+   picker at all and always orders that brand. */
+let brandList = [];
 async function initBrandPick(){
   if(!window.LWBBrand || editOrder) return;
   const info = await LWBBrand.load(db).catch(() => null);
   let list = (info && info.companies) || [];
   if(info && Array.isArray(info.mine)) list = list.filter(c => info.mine.includes(c.id));
   if(!list.length) return;
-  brandChoice = LWBBrand.get(list);
-  if(list.length === 1) brandChoice = list[0].id;
-  const box = document.getElementById("brandChips");
-  box.replaceChildren(LWBBrand.chips(list.length === 1 ? [] : list, brandChoice, v => { brandChoice = v; brandChanged(); }, {local: true}));
-  if(list.length === 1){ box.firstChild.innerHTML = ""; box.textContent = list[0].name; box.style.fontWeight = "700"; }
-  document.getElementById("brandPick").hidden = false;
+  brandList = list;
+  brandChoice = list.length === 1 ? list[0].id : LWBBrand.get(list);
   brandChanged();
+  document.addEventListener("lwb:brand", e => {
+    if(editOrder) return;
+    const id = (e.detail && e.detail.id) || "";
+    const v = brandList.length === 1 ? brandList[0].id : brandList.some(c => c.id === id) ? id : "";
+    if(v === brandChoice) return;
+    brandChoice = v; brandChanged();
+  });
+}
+// Draft / website order of one brand: the top bar switches to that brand (if this login has it).
+function useBrand(id){
+  id = id || "";
+  if(brandList.length < 2 || id === brandChoice || (id && !brandList.some(c => c.id === id))) return;
+  LWBBrand.pick(id);
 }
 function brandChanged(){
   const b = pickedBrand();
   document.getElementById("company").value = b ? b.name : "ALL BRANDS";
   const slipName = (unitCompanies.find(c => c.quick_slip === true) || {}).name;
-  document.getElementById("brandHint").textContent = b && b.quick_slip === true
+  const hint = b && b.quick_slip === true
     ? "Driver name + vehicle no. are asked on save, a small slip prints and the PO goes straight to Accounts for the Tally bill."
     : !b && slipName ? "A party taking " + slipName + " and other brands: one save makes 2 POs (" + slipName + " slip + normal PO)." : "";
+  document.getElementById("brandHint").textContent = hint;
+  document.getElementById("brandPick").hidden = !hint;
   const btn = document.getElementById("saveBtn");
   if(btn && !btn.disabled) btn.textContent = newOrderButtonLabel();
   updateUnitPick();
   if(typeof refreshCredit === "function") refreshCredit();
   const off = [...document.querySelectorAll("#itemsBody .sku-name")].filter(i => i.value.trim() && !brandHasSku(i.value)).length;
-  if(off) showMessage(off + " SKU line(s) are not " + (b ? b.name : "") + ". Remove them or pick All brands.", "error");
+  if(off) showMessage(off + " SKU line(s) are not " + (b ? b.name : "") + ". Remove them or pick All brands in the top bar.", "error");
 }
 // Lines of a quick-slip brand (Rajnigandha) vs the rest.
 function splitBySlipBrand(items){
@@ -3230,8 +3246,7 @@ async function markWebOrderDone(orderId){
 }
 
 async function fillOrderForm(d){
-  const chip = document.querySelector(`#brandChips button[data-b="${CSS.escape(d.brand || "")}"]`);
-  if(chip && chip.getAttribute("aria-pressed") !== "true") chip.click();
+  useBrand(d.brand);
   if(d.orderDate) document.getElementById("orderDate").value = d.orderDate;
   if(d.salesPerson && !document.getElementById("salesPerson").value) document.getElementById("salesPerson").value = d.salesPerson;
   if(d.party && d.party.customer_name){ pickParty(d.party, true); orderSetupDone(); }

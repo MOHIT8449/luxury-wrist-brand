@@ -14,6 +14,14 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## One brand picker: Order Entry follows the top bar + Manage Users > Brands (6 Dec 2026, Mohit)
+- Mohit: Order Entry had its own BRAND chips (local, not synced) next to the top bar picker, so top showed RAJNIGANDHA while the page chip was COCA-COLA. Keep only the top bar one.
+- order-entry.html: no brand chips any more. `brandChoice` starts from `LWBBrand.get` and follows the `lwb:brand` event of the top bar. `#brandPick` now only holds the hint (slip / 2 POs), hidden when empty; the phone setup popup no longer carries Brand. A draft / website order of one brand switches the top bar to it (`useBrand` -> `LWBBrand.pick`).
+- erp-shell.js `brandTop`: a login with exactly ONE brand gets no picker and no label at all (saved brand set to it).
+- users.html: for Sales Head / Salesman rows a small "Brands: All / COCA-COLA" pill under Login opens a Brands row (chips + Save Brands) -> existing `lwb_set_user_companies` / `lwb_brand_team` (same data as Companies > Team brands and Sales Team Setup). All ticked = saved as all. No SQL.
+- Screenshots (mocked data): project files `one-brand-picker/`.
+
+
 ## Rate card: (i) rate history + who can change rates (6 Dec 2026, Mohit)
 
 - lwb_rate_card_perm_setup.sql: `lwb_rate_card_editors` (Sales Head / Salesman Admin allows), `lwb_rate_card_can_edit()` (Admin or allowed),
@@ -44,6 +52,7 @@ rate-card.js roiOf(pack): pack ROI, else Rate & Scheme Landing ROI (roi_landing,
   `<dialog class="erp-dlg-host">` opened with `showModal()`, so it is the newest top-layer item and works. Esc / Cancel
   close only the confirm; the page popup stays open. Fixes every confirm opened from any modal dialog on any page.
 - Cache: erp-shell.js / erp-shell.css bumped to `?v=20261206d` on all pages.
+  (then erp-shell.js `?v=20261206e` for the one-brand top bar change)
 
 ## Order Entry: Rate card popup (6 Dec 2026, Mohit)
 
