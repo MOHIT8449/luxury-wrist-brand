@@ -6,6 +6,13 @@
 
 
 
+## One brand picker: Order Entry follows the top bar + Manage Users > Brands (6 Dec 2026, Mohit)
+- Mohit: Order Entry had its own BRAND chips (local, not synced) next to the top bar picker, so top showed RAJNIGANDHA while the page chip was COCA-COLA. Keep only the top bar one.
+- order-entry.html: no brand chips any more. `brandChoice` starts from `LWBBrand.get` and follows the `lwb:brand` event of the top bar. `#brandPick` now only holds the hint (slip / 2 POs), hidden when empty; the phone setup popup no longer carries Brand. A draft / website order of one brand switches the top bar to it (`useBrand` -> `LWBBrand.pick`).
+- erp-shell.js `brandTop`: a login with exactly ONE brand gets no picker and no label at all (saved brand set to it).
+- users.html: for Sales Head / Salesman rows a small "Brands: All / COCA-COLA" pill under Login opens a Brands row (chips + Save Brands) -> existing `lwb_set_user_companies` / `lwb_brand_team` (same data as Companies > Team brands and Sales Team Setup). All ticked = saved as all. No SQL.
+- Screenshots (mocked data): project files `one-brand-picker/`.
+
 ## Order Entry: Rate card popup (6 Dec 2026, Mohit)
 
 Mohit: on a call the party asks "250 ml me kya rate?"; all pack rates should show at once after picking the party.
