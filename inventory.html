@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
   <title>Inventory | Luxury Wrist Brand ERP</title>
   <script src="erp-date.js"></script><script src="erp-recent.js"></script>
-  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script><script src="sku-rank.js?v=20261206s"></script>
   <script src="party-list.js" defer></script>
   <script src="brand-filter.js"></script><script src="erp-period.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261206d">
@@ -154,6 +154,7 @@
         for(const s of (liveRes.data||[]))if(!skus.has(String(s.sku_id))){const x={id:String(s.sku_id),name:s.sku_name,pack:Math.max(1,num(s.pcs_per_case)),unit:"CASE"};skus.set(x.id,x);skuByName.set(nameKey(s.sku_name),x)}
         if(liveRes.error)errors.stock=liveRes.error.message;
         live=liveRes.data||[];
+        if(window.LWBSkuRank)live=await LWBSkuRank.lines(client,live);  // SKU Master sequence (6 Dec 2026)
       }catch(e){errors.stock=e.message||String(e)}
 
       await Promise.all([loadIn(start,end),loadLedger(from,to),loadMoves(start,end)]);

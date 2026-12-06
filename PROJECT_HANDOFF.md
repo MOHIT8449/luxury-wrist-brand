@@ -6,6 +6,14 @@
 
 
 
+## SKU sequence everywhere (6 Dec 2026, Mohit)
+- Mohit: add a sequence per SKU in SKU Master (Thums Up 1, Sprite 2, 250 ml, then 250 ml Maaza Tetra...) and show SKUs in that order everywhere; give sales data to decide; make a task for him.
+- lwb_sku_sequence_setup.sql: sku_master.seq_no (1-9999, blank allowed), RPC lwb_set_sku_seq(jsonb) (Admin / Sales Head, own brands), one task for Admin (auto_key SKU_SEQUENCE_SETUP) + bell.
+- sku-rank.js?v=20261206s: order = seq_no asc (per name), then sold 90 days desc, then A-Z. New LWBSkuRank.cmp / setSeq / lines(db,rows) / seq / orders.
+- SKU Master: Seq + "Sold 90d" (cases/IC, POs, #rank inside brand) columns; "Order: Sequence / Most sold" select; "⇅ Sequence" edit mode with Fill by sales + Save sequence.
+- Sorted by sequence: order-entry SKU list, rate card packs (lowest seq of linked SKUs), PO review lines + PO/challan print (warehouse-orders), PO share image (po-share.js), approvals PO lines, tax invoice lines, inventory stock, goods-inward + opening-stock SKU lists, dashboard / godown-report / stock-transit / market-report SKU lists.
+- Screenshots: project files `sku-sequence/`.
+
 ## Brands separate everywhere: site audit (6 Dec 2026, Mohit)
 - Mohit: Rate & Scheme > Party ROI popup listed Rajnigandha categories with COCA-COLA on top. Audited all 88 pages; fixed popups / dropdowns / SKU + category lists / counts that ignored the top brand.
 - Coca-Cola-only pages (rates.html, party-rates.html ROI popup, ecrs.html SKU list, stts-ledger.html) use only Coca-Cola SKUs (lwb_companies name /coca/i). ROI save keeps other brands' hidden "no ROI" categories.

@@ -80,7 +80,7 @@
     const [o,it,mn]=await Promise.all([client.from("orders").select("*").eq("id",id).maybeSingle(),client.from("order_items").select("*").eq("order_id",id).order("id"),minRates(client)]);
     if(o.error)throw o.error;if(it.error)throw it.error;if(!o.data)throw Error("Order not found.");
     const role=await maker(client,o.data.created_by);
-    const items=it.data||[];
+    const items=window.LWBSkuRank?await LWBSkuRank.lines(client,it.data||[]):(it.data||[]);  // SKU Master sequence (6 Dec 2026)
     let cpp=new Map();
     const names=[...new Set(items.filter(i=>!n(i.cases_per_pallet_snapshot)).map(i=>i.sku_name).filter(Boolean))];
     if(names.length){const s=await client.from("sku_master").select("sku_name,cases_per_pallet").in("sku_name",names);

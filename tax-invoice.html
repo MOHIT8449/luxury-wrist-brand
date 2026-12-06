@@ -6,6 +6,7 @@
   <title>Tax Invoice Print | Luxury Wrist Brand ERP</title>
   <script src="erp-date.js"></script><script src="erp-period.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script>
+  <script src="sku-rank.js?v=20261206s"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261206d">
   <link rel="stylesheet" href="sales.css">
@@ -447,7 +448,7 @@
       const p=d.party||{},addr=[p.address,[p.city,p.pincode].filter(Boolean).join(" - ")].filter(Boolean).join("\n");
       const fresh={date:d.today,copy:"ORIGINAL FOR RECIPIENT",incl:true,same:true,
         bill:{name:p.name||d.order.party,address:addr,state:p.state||"",gstin:p.gstin||"",mobile:p.mobile||""},ship:{name:"",address:"",state:"",gstin:"",mobile:""},
-        lines:(d.items||[]).map(i=>({sku:i.sku,hsn:i.hsn||"",qty:String(i.qty),rate:String(i.rate),gst:String(i.gst),cess:i.cess||0}))};
+        lines:(window.LWBSkuRank?await LWBSkuRank.lines(client,d.items||[],i=>i.sku):(d.items||[])).map(i=>({sku:i.sku,hsn:i.hsn||"",qty:String(i.qty),rate:String(i.rate),gst:String(i.gst),cess:i.cess||0}))};
       const b=d.saved&&d.saved.data?{...fresh,...d.saved.data,date:d.saved.bill_date||d.saved.data.date||d.today}:fresh;
       // Saved bill + PO changed later (Mohit, 1 Dec 2026): the items always follow the PO now. Every PO line comes with
       // its PO qty; HSN / GST / rate typed on the saved bill stay for the same item; a line no longer on the PO drops off.
