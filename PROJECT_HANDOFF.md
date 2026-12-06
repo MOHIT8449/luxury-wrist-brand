@@ -10,6 +10,15 @@
 
 Mohit: With ROI / Without ROI showed the same landing. Live packs have no own ROI and main ROI is 0, so calcLanding(pack, null) = no ROI.
 rate-card.js roiOf(pack): pack ROI, else Rate & Scheme Landing ROI (roi_landing, the "ROI 5" of the PO grid), else main ROI; the value shows under each landing. No SQL.
+## Confirm popup on top of a modal <dialog> (6 Dec 2026, Mohit)
+
+- Bug: Order Entry > Drafts > 🗑 opened "Delete this draft?" behind the Drafts popup and it could not be clicked.
+  The Drafts popup is a `<dialog>` opened with `showModal()` (browser top layer, page made inert), so the
+  z-index 5000 `.erp-dlg-back` from `erp-shell.js` stayed under it.
+- Fix (`erp-shell.js` alert / confirm / prompt): when a `dialog:modal` is open, the popup is put inside its own
+  `<dialog class="erp-dlg-host">` opened with `showModal()`, so it is the newest top-layer item and works. Esc / Cancel
+  close only the confirm; the page popup stays open. Fixes every confirm opened from any modal dialog on any page.
+- Cache: erp-shell.js / erp-shell.css bumped to `?v=20261206d` on all pages.
 
 ## Order Entry: Rate card popup (6 Dec 2026, Mohit)
 
