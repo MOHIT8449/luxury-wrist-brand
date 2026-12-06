@@ -7,7 +7,7 @@
   <script src="erp-date.js"></script><script src="erp-recent.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261206d">
-  <script src="erp-shell.js?v=20261206e"></script>
+  <script src="erp-shell.js?v=20261206f"></script>
   <script src="master-popup.js"></script>
   <script src="erp-docs.js"></script>
   <script src="wa-share.js?v=20261206d"></script>
@@ -48,6 +48,13 @@
     .roles-table button.pf-allow{display:inline-block;width:auto;margin:4px 0 0;padding:2px 9px;border-radius:10px;border:1px solid var(--erp-line);background:#fff;color:#5b6672;font:600 11px "Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;box-shadow:none}
     .roles-table button.pf-allow[aria-pressed=true]{background:#f3e8ff;color:#6b21a8;border-color:#d8b4fe}
     [hidden]{display:none!important}
+    .br-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+    .br-chips label{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1.5px solid #d6dde6;border-radius:99px;font-size:13px;font-weight:600;cursor:pointer;background:#fff}
+    .br-chips label:has(input:checked){border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff)}
+    .br-chips input{width:15px;height:15px;accent-color:var(--c)}
+    .br-note{font-size:12px;color:var(--erp-muted);margin-top:6px}
+    .roles-table button.br-btn{display:block}
+    .roles-table button.br-btn.br-on{border-color:#c9b26a;background:#fff8e6;color:#7a5200}
     .app-box{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:6px}
     .app-pill{display:inline-block;padding:2px 9px;border-radius:10px;font:700 11.5px "Segoe UI",Roboto,Arial,sans-serif;white-space:nowrap}
     .app-pill.on{background:#dcfce7;color:#166534}
@@ -128,6 +135,7 @@
     const mobile10=v=>{let d=String(v||"").replace(/\D/g,"");if(d.length===12&&d.startsWith("91"))d=d.slice(2);if(d.length===11&&d.startsWith("0"))d=d.slice(1);return /^[6-9]\d{9}$/.test(d)?d:""};
     const setupHint=e=>/lwb_admin_set_page_access|lwb_user_page_access/.test(e.message||"")?"Run lwb_user_page_access_setup.sql in Supabase first.":/lwb_admin_users|lwb_admin_create_user|lwb_admin_set_login|function/.test(e.message||"")?"Run lwb_user_login_setup.sql in Supabase first.":e.message;
     let pageAccess={},pageExtra={},extraReady=false;
+    const BRAND_ROLES=["manager","sales"];let brandCos=[],brandOf=new Map();
     const PROFIT_KEY="dashboard.html#profit",PROFIT_ROLES=["admin","manager"];
     // Sales Head may mark a PO Loaded / Delivered (one or many selected) on PO / Sales. ON unless unticked here.
     const MARK_KEY="warehouse-orders.html#mark",MARK_ROLES=["manager"];
@@ -173,6 +181,11 @@
         const ac=await client.rpc("lwb_admin_access_codes"),acMap=new Map(ac.error?[]:(ac.data||[]).map(r=>[r.user_id,r]));
         const mp=await client.rpc("lwb_admin_mpin_users"),mpinSet=new Set(mp.error?[]:(mp.data||[]).map(r=>typeof r==="string"?r:r.lwb_admin_mpin_users));
         // Who may see Profit on PO screens (lwb_profit_view_setup.sql); Admin always sees it.
+        // Brands per Sales Head / Salesman (lwb_user_companies; same as Companies > Team brands). Mohit, 6 Dec 2026.
+        brandCos=[];brandOf=new Map();
+        try{if(!window.LWBBrand)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="brand-filter.js";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+          const B=await LWBBrand.load(client,true),bt=await client.rpc("lwb_brand_team");
+          if(!bt.error){brandCos=B.companies||[];for(const t of bt.data||[])brandOf.set(t.user_id,t.company_ids||[])}}catch(e){}
         const pv=await client.rpc("lwb_profit_landing"),pfReady=!pv.error&&pv.data&&pv.data.admin===true,pfSet=new Set(pfReady?pv.data.viewers||[]:[]);
         for(const u of users){
           const row=body.insertRow();
@@ -204,6 +217,12 @@
           count();role.addEventListener("change",count);
           pages.onclick=()=>togglePages(row,u,role,count);
           const acts=document.createElement("div");acts.className="role-actions";acts.append(save,pages);
+          if(brandCos.length>1&&BRAND_ROLES.includes(u.erp_role)){
+            const bb=document.createElement("button");bb.type="button";bb.className="pf-allow br-btn";
+            const showB=()=>{const ids=brandOf.get(u.user_id)||[],names=brandCos.filter(c=>ids.includes(c.id)).map(c=>c.name);
+              bb.textContent="Brands: "+(names.length&&names.length<brandCos.length?names.join(" + "):"All");bb.classList.toggle("br-on",!!names.length&&names.length<brandCos.length);
+              bb.title="Which brands this login sees (SKUs, POs, targets). One brand = no brand picker in the top bar."};
+            showB();bb.onclick=()=>toggleBrands(row,u,showB);login.append(bb)}
           if(userDocs){const dc=document.createElement("button");dc.type="button";dc.className="pg-btn";dc.textContent="📷 Photo & Docs";
             dc.onclick=async()=>{await ERPDocs.open({client,entity:"USER",id:u.user_id,title:"Photo & documents · "+(u.full_name||u.mobile||u.email||""),info:true});userPhotos.delete(u.user_id);loadRoleManager()};
             acts.append(dc)}
@@ -233,6 +252,32 @@
         cell(body.insertRow(),setupHint(err)).colSpan=8;
         roleMessage("Users could not be loaded: "+setupHint(err),true);
       }
+    }
+
+    // Brands panel (Mohit, 6 Dec 2026): Admin ticks the brands a Sales Head / Salesman sees.
+    // None or every brand ticked = all brands (top bar picker with All). One brand = only that brand, no picker.
+    function toggleBrands(row,u,showB){
+      const next=row.nextElementSibling;
+      if(next&&next.classList.contains("pages-row")){next.remove();if(next.dataset.k==="br")return}
+      const tr=document.createElement("tr");tr.className="pages-row";tr.dataset.k="br";
+      const td=tr.insertCell();td.colSpan=8;
+      const head=document.createElement("div");head.className="pg-head";
+      const title=document.createElement("b");title.textContent="Brands for "+(u.full_name||u.mobile||u.email);
+      const save=document.createElement("button");save.type="button";save.textContent="Save Brands";
+      head.append(title,save);
+      const have=brandOf.get(u.user_id)||[],chips=document.createElement("div");chips.className="br-chips";
+      for(const c of brandCos){const lab=document.createElement("label"),cb=document.createElement("input");cb.type="checkbox";cb.value=c.id;cb.checked=have.includes(c.id);
+        lab.style.setProperty("--c",c.color||"#2362a4");lab.append(cb,document.createTextNode(c.name));chips.append(lab)}
+      const note=document.createElement("div");note.className="br-note";
+      note.textContent="Tick only the brands this person works on. One brand: sees only that brand, no brand picker on top. Nothing ticked = all brands.";
+      save.onclick=async()=>{
+        let ids=[...chips.querySelectorAll("input:checked")].map(x=>x.value);if(ids.length===brandCos.length)ids=[];
+        save.disabled=true;const {error}=await client.rpc("lwb_set_user_companies",{p_user_id:u.user_id,p_company_ids:ids});save.disabled=false;
+        if(error){roleMessage("Brands not saved: "+error.message,true);return}
+        brandOf.set(u.user_id,ids);showB();tr.remove();
+        roleMessage((u.full_name||"User")+": "+(ids.length?"only "+brandCos.filter(c=>ids.includes(c.id)).map(c=>c.name).join(" + "):"all brands")+". Shows on their next page open.");
+      };
+      td.append(head,chips,note);row.after(tr);
     }
 
     // Pages panel: the role's default pages, ticked unless Admin unticked them for this user.
