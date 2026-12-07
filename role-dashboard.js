@@ -39,7 +39,9 @@
   /* ---------- small helpers ---------- */
   const safe=p=>Promise.resolve(p).then(r=>r&&r.error?null:r?("data" in r?r.data:r):null).catch(()=>null);
   const hidden=()=>{try{return ERPShell.hiddenPages()}catch(e){return []}};
-  const can=h=>!hidden().includes(String(h).split(/[?#]/)[0]);
+  // Payment hide ON (erp-shell.js, lwb_pay_hide_setup.sql): no money cards, no links to the closed payment pages.
+  const PH=()=>!!(window.ERPShell&&ERPShell.payHidden&&ERPShell.payHidden());
+  const can=h=>!hidden().includes(String(h).split(/[?#]/)[0])&&!(window.ERPShell&&ERPShell.payPage&&ERPShell.payPage(h));
   const go=(h,t)=>h&&can(h)?'<a href="'+esc(h)+'">'+t+"</a>":"";
   // Count card → list popup (erp-list.js). lst(title, sub, rows|loader, cols, page) returns an id
   // the card carries in data-list; paint() makes those cards open the list.
@@ -156,7 +158,7 @@
   const loadOrdersB=()=>loadOrders().then(brandOrders);
   async function overview(){
     if(!BR.list.length)return null;
-    const t=today();return rpcM("lwb_company_overview",{p_from:t.slice(0,8)+"01",p_to:t});
+    const t=today();return rpcM("lwb_company_overview",{p_from:t.slice(0,8)+"01",p_to:t}).then(o=>o&&PH()?{...o,outstanding:null,payable:null}:o);
   }
   // Brand-wise: this month's sales vs target, market outstanding, money to pay the company.
   function brandCard(ov){
@@ -405,8 +407,8 @@
         kpi("green","Today's Sales",rs(tv),(ch==null?"":'<span class="'+(ch>=0?"up":"dn")+'">'+(ch>=0?"▲ ":"▼ ")+Math.abs(ch)+"%</span> ")+"vs yesterday "+rs(yv),"sales-tracking.html",orders&&lst("Today's Sales","Orders taken today (cancelled not counted)",td,null,"sales-tracking.html")),
         profitKpi(PR,td.length,"violet"),
         kpi("blue",new Date().toLocaleDateString("en-IN",{month:"long"})+" Sales",rs(mv),tgt?pct(mv,tgt)+"% of "+lakh(tgt)+" target":fmt(mo.length)+" orders","sales-tracking.html",orders&&lst(new Date().toLocaleDateString("en-IN",{month:"long"})+" Sales","Orders this month (cancelled not counted)",mo,null,"sales-tracking.html")),
-        kpi("red","Total Outstanding",out?rs(out.total):"—",out?(out.brand?'<span class="dn">'+rs(out.over)+"</span> past credit days":'<span class="dn">'+rs(out.over30)+"</span> over 30 days"):"Billing & Outstanding","party-billing.html",out&&out.parties&&lst("Total Outstanding","Party-wise due after advance",out.parties,PCOLS,"party-billing.html")),
-        kpi("teal","Cash in Hand",acc&&acc.closing_set?rs(acc.closing):"—",A?"Bank deposit today "+rs(A.dep):"Accounts Dashboard","accounts-dashboard.html",acc&&lst("Today's cash book","All money entries today",acc.lines||[],ACOLS,"accounts-dashboard.html")),
+        !PH()&&kpi("red","Total Outstanding",out?rs(out.total):"—",out?(out.brand?'<span class="dn">'+rs(out.over)+"</span> past credit days":'<span class="dn">'+rs(out.over30)+"</span> over 30 days"):"Billing & Outstanding","party-billing.html",out&&out.parties&&lst("Total Outstanding","Party-wise due after advance",out.parties,PCOLS,"party-billing.html")),
+        !PH()&&kpi("teal","Cash in Hand",acc&&acc.closing_set?rs(acc.closing):"—",A?"Bank deposit today "+rs(A.dep):"Accounts Dashboard","accounts-dashboard.html",acc&&lst("Today's cash book","All money entries today",acc.lines||[],ACOLS,"accounts-dashboard.html")),
         kpi("amber","Short Stock SKUs",short?fmt(short.length):"—",short?(short.length?"Less than open orders":"All open orders covered"):"Stock not available","inventory.html",short&&lst("Short Stock SKUs","Godown stock less than approved, not yet loaded orders",short,SCOLS,"inventory.html"))];
       const c=s=>O.filter(o=>st(o)===s).length,wait=O.filter(o=>WAIT.includes(st(o))&&live(o));
       const late=wait.filter(o=>Date.now()-Date.parse(o.created_at||o.order_date)>APPROVAL_HOURS*36e5).length;
@@ -431,15 +433,15 @@
       if(sumy&&sumy.late_approval&&num(sumy.late_approval.count))al.push(dot("red",'<b>'+fmt(sumy.late_approval.count)+"</b> order"+(sumy.late_approval.count==1?"":"s")+" waiting approval over "+APPROVAL_HOURS+" h (oldest "+fmt(sumy.late_approval.max_hours)+" h)"));
       if(sumy&&sumy.late_delivery&&num(sumy.late_delivery.count))al.push(dot("red",'<b>'+fmt(sumy.late_delivery.count)+"</b> order"+(sumy.late_delivery.count==1?"":"s")+" not delivered in 36 h · "+rs(sumy.late_delivery.amount)));
       (short||[]).slice(0,3).forEach(x=>al.push(dot("amb",esc(x.sku)+": only <b>"+fmt(x.have)+" "+uOf(x.sku)+"</b> in godown, "+fmt(x.need)+" "+uOf(x.sku)+" ordered")));
-      const cs=chequesSoon(cq).filter(x=>String(x.cheque_date)<=shift(t,1));
+      const cs=PH()?[]:chequesSoon(cq).filter(x=>String(x.cheque_date)<=shift(t,1));
       if(cs.length)al.push(dot("amb",fmt(cs.length)+" cheque"+(cs.length==1?"":"s")+" to deposit by "+dmy(shift(t,1))+" · "+rs(sum(cs,x=>x.amount))));
-      if(acc&&acc.last_close&&String(acc.last_close)<y)al.push(dot("blu","Night cash handover not closed since "+dmy(shift(String(acc.last_close),1))));
+      if(!PH()&&acc&&acc.last_close&&String(acc.last_close)<y)al.push(dot("blu","Night cash handover not closed since "+dmy(shift(String(acc.last_close),1))));
       // Business Overview (admin-business.js, Mohit's design A): sales, purchase, P&L, brand-wise, expenses,
       // top SKUs; the alerts show in its "Needs attention" card. The old Today KPI row and 7-day chart are inside it.
       if(window.LWBBizDash){
         if(!BR.map&&window.LWBBrand)BR.map=await LWBBrand.skuMap(C).catch(()=>null);
         BIZ={C,can,landingData:()=>landingData(),landingOf,brandOf,inBrand,uOf,companies:BR.list.length?BR.list:BR.all,allow:BR.allow,allBrands:!BR.allow,brandKey:BR.id,
-          colorOf:s=>{const c=BR.all.find(x=>x.id===brandOf(s));return (c&&c.color)||"#9aa5a8"},out:out?{total:out.total,over:out.brand?out.over:out.over30,brand:out.brand,parties:out.parties||null}:ov&&ov.outstanding?{total:Object.values(ov.outstanding).reduce((a,x)=>a+num(x&&x.due),0),over:Object.values(ov.outstanding).reduce((a,x)=>a+num(x&&x.overdue),0),brand:1}:null,
+          colorOf:s=>{const c=BR.all.find(x=>x.id===brandOf(s));return (c&&c.color)||"#9aa5a8"},out:PH()?null:out?{total:out.total,over:out.brand?out.over:out.over30,brand:out.brand,parties:out.parties||null}:ov&&ov.outstanding?{total:Object.values(ov.outstanding).reduce((a,x)=>a+num(x&&x.due),0),over:Object.values(ov.outstanding).reduce((a,x)=>a+num(x&&x.overdue),0),brand:1}:null,
           short:short?short.length:null,ov,alerts:al.join(""),profitOk:profitOk(),fresh:BIZFRESH,
           // Total pending delivery (all dates, all brands): every PO not cancelled and not delivered yet (Mohit, 16 Nov 2026).
           pending:sumy&&sumy.pending?{count:num(sumy.pending.count),amount:num(sumy.pending.amount),oldest:sumy.pending.oldest||null,
@@ -585,6 +587,7 @@
       if(acc){const c=(acc.closes||[]).find(x=>x.date===T2&&!x.is_start),past=T2<t;
         night=card("🌙 Night cash handover"+(T2===t?"":" · "+dm(T2)),"",'<div class="rd-bd rd-line">'+(c?badge("g","Closed")+"<span>Counted "+rs(c.counted)+(c.handed_to_name?" · with "+esc(c.handed_to_name):"")+"</span>":
           past?badge("r","Not closed")+"<span>Day "+dm(T2)+" was not closed</span>":badge("a","Not closed")+"<span>Close today after counting the notes</span>"+go("accounts-dashboard.html?new=CLOSE",'<span class="rd-btn">Close day</span>'))+"</div>")}
+      if(PH())return qa+shell([],[where,rets],[brandCard(ov)]);
       return qa+shell(k,[where,rets,ost],[night,cheques,brandCard(ov)]);
     },
 

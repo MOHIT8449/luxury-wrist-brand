@@ -1585,7 +1585,7 @@
 <script src="trip-rent.js" defer></script>
 <script src="trip-rent-ask.js" defer></script>
 <script src="trip-suggest.js" defer></script>
-<script src="erp-shell.js?v=20261206f" data-auto defer></script>
+<script src="erp-shell.js?v=20261207p" data-auto defer></script>
 <script src="dial-book.js?v=20261201a" defer></script>
 <script src="erp-list.js"></script>
 <script src="erp-colfilter.js"></script>
@@ -2472,7 +2472,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     CAN_BILL = ["accounts", "admin"].includes(role);
     IS_ADMIN = role === "admin";
     CAN_HEAD = ["admin", "manager"].includes(role);
-    CAN_PAY = ["admin", "manager", "accounts"].includes(role);
+    // Payment hide ON (erp-shell.js): no Party Due column, no Outstanding pill, for everybody.
+    CAN_PAY = ["admin", "manager", "accounts"].includes(role) && !(window.ERPShell && ERPShell.payHidden && ERPShell.payHidden());
     if (CAN_PAY && !PO_CF_HEAD.includes("Party Due")) PO_CF_HEAD.push("Party Due");
     CAN_LH = ["admin", "manager", "accounts"].includes(role); // ⓘ qty / rate history in Order Review
     CAN_SP = ["admin", "manager", "accounts", "warehouse"].includes(role);
