@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 50, "date": "2026-12-07", "roles": ["*"], "page": "users.html",
+     "en": {"t": "WhatsApp share sends the message only once", "d": "Send on WhatsApp opened WhatsApp twice on the computer, so the godown location / access code came two times in one message. Now it opens once."},
+     "hi": {"t": "WhatsApp शेयर में मैसेज अब एक ही बार जाएगा", "d": "कंप्यूटर पर Send on WhatsApp दबाने से WhatsApp दो बार खुलता था, इसलिए गोडाउन लोकेशन / कोड एक मैसेज में दो बार आता था। अब एक ही बार खुलेगा।"}},
     {"id": 49, "date": "2026-12-06", "roles": ["sales", "manager", "accounts", "warehouse"], "page": "order-entry.html",
      "en": {"t": "New look: New Sales Order and PO List in white + gold", "d": "Cream background, white cards, chosen options and Save PO in gold, order total in big green. The SKU line you are typing gets a soft gold band. Nothing else changed."},
      "hi": {"t": "नया लुक: New Sales Order और PO List सफ़ेद + गोल्ड में", "d": "हल्का क्रीम बैकग्राउंड, सफ़ेद कार्ड, चुना हुआ विकल्प और Save PO गोल्ड में, कुल रकम बड़े हरे अक्षरों में। जिस SKU लाइन पर टाइप कर रहे हैं, वो हल्की गोल्ड पट्टी से दिखती है। बाक़ी सब पहले जैसा।"}},
