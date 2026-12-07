@@ -1,9 +1,6 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
-    {"id": 51, "date": "2026-12-07", "roles": ["admin"],
-     "en": {"t": "Payment hide switch (owner only)", "d": "Owner can hide every payment / accounts detail for all logins with a code word in Module Search and a WhatsApp OTP. PO and delivery keep working."},
-     "hi": {"t": "पेमेंट हाइड स्विच (सिर्फ़ मालिक)", "d": "मालिक Module Search में कोड वर्ड और WhatsApp OTP से सभी लॉगिन के लिए पेमेंट / अकाउंट की हर जानकारी छुपा सकते हैं। PO और डिलीवरी चलती रहेगी।"}},
     {"id": 50, "date": "2026-12-07", "roles": ["*"], "page": "users.html",
      "en": {"t": "WhatsApp share sends the message only once", "d": "Send on WhatsApp opened WhatsApp twice on the computer, so the godown location / access code came two times in one message. Now it opens once."},
      "hi": {"t": "WhatsApp शेयर में मैसेज अब एक ही बार जाएगा", "d": "कंप्यूटर पर Send on WhatsApp दबाने से WhatsApp दो बार खुलता था, इसलिए गोडाउन लोकेशन / कोड एक मैसेज में दो बार आता था। अब एक ही बार खुलेगा।"}},

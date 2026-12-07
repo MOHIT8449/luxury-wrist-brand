@@ -438,6 +438,12 @@
     "sales-outstanding.html","party-ledger.html","payment-collection.html","accounts-reset.html","daily-report.html","whatsapp-reports.html"];
   function payHidden(){try{return localStorage.getItem(PAY_KEY)==="1"}catch(e){return false}}
   const payPage=h=>PAY_PAGES.includes(String(h||"").split(/[?#]/)[0]);
+  // A page left open when the switch goes ON: the first refused call (hint lwb_ph) reloads it at once, so it closes
+  // before any error shows; payHideCheck also re-reads the switch every 30 s.
+  if(window.fetch&&!window.__lwbPhFetch){window.__lwbPhFetch=1;const f0=window.fetch;
+    window.fetch=function(){const u=String((arguments[0]&&arguments[0].url)||arguments[0]||"");return f0.apply(this,arguments).then(r=>{
+      if(r.status===404&&/supabase\.co\/rest\//.test(u)&&!payHidden())r.clone().text().then(t=>{if(/"hint"\s*:\s*"lwb_ph"/.test(t)){try{localStorage.setItem(PAY_KEY,"1")}catch(e){}location.reload()}}).catch(()=>{});
+      return r})}}
   if(payHidden()){document.documentElement.classList.add("pay-hidden");
     const st=document.createElement("style");st.textContent=".pay-hidden #billMore,.pay-hidden #poDuePill,.pay-hidden .c-pay,.pay-hidden .erp-cashier,.pay-hidden .lwb-cr{display:none!important}";(document.head||document.documentElement).appendChild(st)}
   function menuForMe(role){return menuFor(role,hiddenPages(),extraPages()).map(g=>({group:g.group,so:g.so,items:g.items.filter(i=>!i.hide&&!(payHidden()&&payPage(i.h)))})).filter(g=>g.items.length)}
@@ -777,11 +783,9 @@
     return true;
   }
 
-  // Payment hide: page closed while ON (no menu, no data; the database refuses its calls anyway).
-  function payClosed(){
-    document.body.innerHTML='<div style="font:15px system-ui;padding:48px 16px;text-align:center;color:#334155"><b style="font-size:18px">This page is closed right now.</b>'+
-      '<br><span style="color:#64748b">यह पेज अभी बंद है।</span><br><br><a href="dashboard.html" style="display:inline-block;padding:9px 18px;border-radius:9px;background:#002f37;color:#fff;text-decoration:none;font-weight:700">Dashboard</a></div>';
-  }
+  // Payment hide: a payment page while ON goes straight to the Dashboard, with no message (Mohit 7 Dec 2026:
+  // nobody may see that anything is hidden).
+  function payClosed(){document.body.innerHTML="";location.replace("dashboard.html")}
   // Reads ON / OFF from the database on every page; a change reloads the page so it shows / hides at once.
   // Admin before any code word is set: "payment hide" in Module Search opens the setup (search-only item).
   async function payHideCheck(role,top){
@@ -792,11 +796,14 @@
       const on=!!r.data.hidden;
       if(r.data.setup&&role==="admin"&&top){const inp=top.querySelector(".erp-search input");
         if(inp)inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&/^(payment|pay|पेमेंट)\s*(hide|हाइड)$/i.test(inp.value.trim())){e.stopImmediatePropagation();e.preventDefault();location.href="pay-hide.html"}},true)}
+      if(!payTimer){payTimer=setInterval(()=>{if(!document.hidden)payHideCheck(role,null)},30000);
+        document.addEventListener("visibilitychange",()=>{if(!document.hidden)payHideCheck(role,null)})}
       if(on===payHidden())return;
       try{localStorage.setItem(PAY_KEY,on?"1":"0")}catch(e){}
       location.reload();
     }catch(e){}
   }
+  let payTimer=0;
   // Admin typed a word in Module Search: is it the Payment hide code word? Then open the switch page.
   async function payWordOpen(role,w){
     try{

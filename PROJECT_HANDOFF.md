@@ -6,6 +6,12 @@
 
 
 
+## Payment hide: fully silent (7 Dec 2026, Mohit)
+- Mohit: Accounts saw the Accounts · Tally page with "Payment details are hidden." Nobody may see any sign that something is hidden; no notification either.
+- erp-shell.js (?v=20261207q): a payment page while ON goes straight to the Dashboard with no message. A page left open when the switch goes ON reloads at the first refused call (404 hint `lwb_ph`), and the switch is re-read every 30 s / when the tab comes back.
+- `lwb_pay_hide_setup.sql` (run again on merge): refused calls now answer a plain 404 "Not found" (was PT403 "Payment details are hidden."). New `lwb_pay_note(type, title)`; restrictive SELECT policy `lwb_pay_hide_notes` on erp_notifications hides payment / cash bells while ON (they come back when OFF); `lwb_push_enqueue()` sends no phone push for them while ON. NOTE: if lwb_web_push_setup.sql is run again, run lwb_pay_hide_setup.sql after it.
+- What's new entry 51 (Payment hide) taken out so other logins never read about it; next entry id is 52.
+
 ## Payment hide: secret owner switch (7 Dec 2026, Mohit)
 - Mohit: one Admin option, opened only by a code word in Module Search and turned ON / OFF with a WhatsApp OTP, that hides every payment / accounting detail (advance, due, outstanding, cashier, cash in / out, receipts, ledgers) from everybody (Admin, Accounts, Cashier, Sales Head, Salesman). Only the PO / order flow stays.
 - SQL `lwb_pay_hide_setup.sql` (test `tests/pay-hide`, PGlite, 7 tests): table `lwb_pay_hide` (one row: is_on, code word SHA-256, owner = main Admin, OTP hash / tries / sends), `lwb_pay_hide_log`. `lwb_pay_hidden()`, `lwb_pay_hide_state()` (every page), `lwb_pay_hide_word_ok(word)` (Admin, 10 wrong / 15 min lock), `lwb_pay_hide_info(word)`, `lwb_pay_hide_set(word, otp, on, new_word)`. No code word in the repo (public): before one is set, Admin types "payment hide" in Module Search once and sets it with the OTP.

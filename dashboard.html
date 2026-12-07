@@ -7,7 +7,7 @@
   <script src="erp-date.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261206d">
-  <script src="erp-shell.js?v=20261207p"></script>
+  <script src="erp-shell.js?v=20261207q"></script>
   <script src="party-pay.js?v=20261206b"></script><script src="bill-type.js?v=20261128c"></script>
   <script src="brand-filter.js"></script><script src="erp-period.js" data-roles="admin accounts"></script><script src="sku-rank.js"></script>
   <script src="role-dashboard.js?v=20261207p"></script>
@@ -825,6 +825,8 @@
     // Driver / Transport keep the order-status Dashboard below. Admin can look at another role's view.
     const ROLE_NOTE={admin:"Whole business at one place: sales, money, stock, team.",manager:"PO approval, team target, delivery follow-up.",
       accounts:"Cash in / out, bank match, orders on the way, returns.",warehouse:"Only my work: loading, purchase unloading and photos, my tasks.",sales:"Today's plan, my target, my orders, my parties."};
+    // Payment hide ON: no word about money / cash on top (erp-shell.js).
+    if(window.ERPShell&&ERPShell.payHidden&&ERPShell.payHidden()){ROLE_NOTE.admin="Whole business at one place: sales, stock, team.";ROLE_NOTE.accounts="Orders on the way, returns, bills.";}
     function roleDashboard(role,name,uid,plan){
       if(!window.LWBRoleDash||!LWBRoleDash.has(role))return false;
       const main=document.getElementById("dashboard"),head=main.querySelector(".erp-pagehead"),welcome=document.getElementById("welcomeText");
