@@ -6,6 +6,11 @@
 
 
 
+## Rate requests decided in the popup / Rate card, no Party Rate Offer link (7 Dec 2026, Mohit)
+- Mohit still landed on Party Rate Offer: the "Rates to check" popup (rate-recheck.js, every page for Admin / Sales Head) had "Open asks" -> party-rates.html#asks and "Party offers" links.
+- rate-recheck.js: pending PO lower-rate asks come from `lwb_rate_ask_list(p_days)` and get Keep / Approve / Reject inline (`lwb_rate_ask_decide(uuid,bool,bool)`); landing-changed tasks keep Open Slab Rate + Checked. `LWBRateRecheck.open()` / `.pending()`.
+- rate-card.js: "Rate requests N" button (Admin / Sales Head) opens that popup. party-rates.html stays only behind Rate card "More ↗". No SQL.
+
 ## Payment hide: fully silent (7 Dec 2026, Mohit)
 - Mohit: Accounts saw the Accounts · Tally page with "Payment details are hidden." Nobody may see any sign that something is hidden; no notification either.
 - erp-shell.js (?v=20261207q): a payment page while ON goes straight to the Dashboard with no message. A page left open when the switch goes ON reloads at the first refused call (404 hint `lwb_ph`), and the switch is re-read every 30 s / when the tab comes back.

@@ -20,8 +20,8 @@
 .rc-head h3{font-size:15px;margin:0;line-height:1.2;overflow-wrap:anywhere}
 .rc-head small{display:block;font-size:11.5px;color:#6b7686;font-weight:600;margin-top:2px}
 .rc-x{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid #d5dae2;background:#fff;font-size:15px;cursor:pointer;color:#3c4654}
-.rc-tools{display:flex;gap:6px;align-items:center;padding:6px 12px}
-.rc-tools input{flex:1;min-width:0;height:32px;padding:0 10px;border:1px solid #d5dae2;border-radius:8px;font-size:13px}
+.rc-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 12px}
+.rc-tools input{flex:1 1 120px;min-width:100px;height:32px;padding:0 10px;border:1px solid #d5dae2;border-radius:8px;font-size:13px}
 .rc-roi{flex:none;height:32px;padding:0 10px;border-radius:999px;border:1px solid #1d5fa8;background:#fff;color:#1d5fa8;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap}
 .rc-roi.on{background:#1d5fa8;color:#fff}
 .rc-list{overflow:auto;padding:0 12px 6px;flex:1;min-height:0}
@@ -64,6 +64,7 @@ tr.rc-h td{background:#f6f9fd;padding:6px}
 .rc-hc b{font-size:13px;color:#1c2836}.rc-hc.first{border-color:#12632f;background:#f2faf4}.rc-hc.first b{color:#12632f}
 .rc-hc.off{opacity:.55;text-decoration:line-through}
 .rc-up{color:#b42318;font-weight:800}.rc-dn{color:#12632f;font-weight:800}
+.rc-req b{background:#c8102e;color:#fff;border-radius:999px;padding:0 7px;margin-left:3px;font-size:11px}.rc-req b:empty{display:none}
 .rc-ppl{flex:none;height:32px;padding:0 10px;border-radius:999px;border:1px solid #5b6770;background:#fff;color:#3c4654;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap}
 .rc-pp{display:grid;gap:6px;padding:6px 0}
 .rc-pp p{margin:0;font-size:12px;color:#6b7686}
@@ -116,9 +117,9 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     d = document.createElement("dialog"); d.id = "rateCardDlg"; d.setAttribute("aria-labelledby", "rcTitle");
     d.innerHTML = '<div class="rc-wrap"><div class="rc-head"><div style="flex:1;min-width:0"><h3 id="rcTitle">Rate card</h3><small id="rcSub"></small></div>' +
       '<button type="button" class="rc-x" aria-label="Close" data-close>✕</button></div>' +
-      '<div class="rc-tools"><input id="rcFind" type="search" placeholder="Find pack (e.g. 250)" autocomplete="off"><button type="button" id="rcRoi" class="rc-roi on" hidden>With ROI</button><button type="button" id="rcPpl" class="rc-ppl" hidden title="Who can change rates">👥 Who can change</button><span class="rc-flt" id="rcFlt"></span></div>' +
+      '<div class="rc-tools"><input id="rcFind" type="search" placeholder="Find pack (e.g. 250)" autocomplete="off"><button type="button" id="rcRoi" class="rc-roi on" hidden>With ROI</button><button type="button" id="rcPpl" class="rc-ppl" hidden title="Who can change rates">👥 Who can change</button><button type="button" id="rcReq" class="rc-ppl rc-req" hidden title="Lower rates salesmen asked on POs: Approve / Reject here">📩 Requests <b id="rcReqN"></b></button><span class="rc-flt" id="rcFlt"></span></div>' +
       '<div class="rc-list" id="rcList"></div>' +
-      '<div class="rc-foot"><span class="rc-note" id="rcNote"></span><a id="rcMore" class="rc-more" href="party-rates.html" target="_blank" rel="noopener" hidden title="One-time offer, many parties at once, WhatsApp image, ROI report">More ↗</a><button type="button" id="rcAsk" class="rc-asks" hidden disabled title="Send the rate the party asks to Sales Head / Admin">Send rate ask</button><button type="button" id="rcSave" class="rc-save" hidden disabled>Save</button><button type="button" data-close>Close</button></div></div>';
+      '<div class="rc-foot"><span class="rc-note" id="rcNote"></span><a id="rcMore" class="rc-more" href="party-rates.html" target="_blank" rel="noopener" hidden title="Rarely needed: one-time offer, many parties at once, WhatsApp image, ROI report">More ↗</a><button type="button" id="rcAsk" class="rc-asks" hidden disabled title="Send the rate the party asks to Sales Head / Admin">Send rate ask</button><button type="button" id="rcSave" class="rc-save" hidden disabled>Save</button><button type="button" data-close>Close</button></div></div>';
     document.body.appendChild(d);
     d.querySelectorAll("[data-close]").forEach(b => b.onclick = () => close());
     d.addEventListener("cancel", e => { if((edits.size || askEdits.size) && !confirm("Changed rates are not saved. Close?")) e.preventDefault(); });
@@ -126,6 +127,8 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     d.querySelector("#rcRoi").onclick = () => { roiOn = !roiOn; paint(); };
     d.querySelector("#rcSave").onclick = save;
     d.querySelector("#rcAsk").onclick = sendAsks;
+    d.querySelector("#rcReq").onclick = () => { if(window.LWBRateRecheck) LWBRateRecheck.open(); };
+    document.addEventListener("lwb-rate-ask-decided", reqCount);
     d.querySelector("#rcPpl").onclick = () => { peopleOpen = !peopleOpen; peopleOpen ? people() : paint(); foot(); };
     return d;
   }
@@ -403,6 +406,13 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     try{ const {data, error} = await db.rpc("lwb_rate_card_info"); if(!error && data) canEditRates = !!data.can_edit; }catch(e){}
   }
 
+  /* Rate requests (Mohit, 7 Dec 2026): salesmen's lower-rate asks on POs are approved from here, not the old Party Rate Offer page. */
+  async function reqCount(){
+    const b = document.getElementById("rcReq"); if(!b) return;
+    b.hidden = !head() || !window.LWBRateRecheck; if(b.hidden) return;
+    let n = 0; try { n = await LWBRateRecheck.pending(db); } catch(e) {}
+    document.getElementById("rcReqN").textContent = n ? n : "";
+  }
   window.openRateCard = async function(){
     if(!selectedParty) return;
     const d = dlg(); edits.clear(); askEdits.clear(); peopleOpen = false; histOpen = -1; flt = "all";
@@ -413,7 +423,7 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     paint();
     try { d.showModal(); } catch(e) { d.setAttribute("open", ""); }
     const pushLoad = window.LWBPush && LWBPush.state.party !== rk(selectedParty.customer_name) ? LWBPush.load(selectedParty.customer_name) : null;
-    await Promise.all([loadRoiLines(), loadInfo(), loadPartyRoi(), pushLoad]); paint();
+    await Promise.all([loadRoiLines(), loadInfo(), loadPartyRoi(), pushLoad, reqCount()]); paint();
     if(!packs){
       try{
         const {data, error} = await db.rpc("lwb_rate_card_packs");
