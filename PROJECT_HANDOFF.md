@@ -6,6 +6,10 @@
 
 
 
+## Godown Manager dashboard = today's work as tasks (7 Dec 2026)
+- Mohit: the Godown Manager / Gate Pass holder should see his work on the dashboard as tasks (which vehicle to load, which to unload, gate steps in order) and act from there.
+- `role-dashboard.js` `warehouse()` rewritten (no SQL; reads `lwb_gate_board` when allowed): Gate Pass duty strip (yours / X has it + Call / nobody → "▶ Start my duty" = `lwb_gate_start` / handover → "✓ Take duty" = `lwb_gate_accept`), "N jobs to do · M done today" + chips (Load / Gate out / Unload / Returns / Tasks, tap = jump). Task cards per vehicle with number plate, driver 📞, PO · cases, step bar and one button: 1 Load (Came → Loading → Loaded → Tally bill → Gate out; Start loading / Continue → loading-dispatch.html?order=), 2 Gate out (holder: every loaded vehicle at the gate, Out for delivery → gate-pass.html?tab=out, bill pending = waiting; others: their own loaded vehicles, "Gate: NAME"), 3 Unload purchase (holder: every unchecked / photo-pending vehicle; others: given to them; "✓ Check & photo" / "📷 Add photo" opens purchase-damage.js form on the dashboard), 4 Returns (holder: list → driver-returns.html?order=; others: count). Side: My tasks, Done today, SKU-wise pending qty. CSS in role-dashboard.css ("Godown Manager: today's work as tasks"). Screenshots (mocked data): project files `gm-task-dashboard/`.
+
 ## Rate requests decided in the popup / Rate card, no Party Rate Offer link (7 Dec 2026, Mohit)
 - Mohit still landed on Party Rate Offer: the "Rates to check" popup (rate-recheck.js, every page for Admin / Sales Head) had "Open asks" -> party-rates.html#asks and "Party offers" links.
 - rate-recheck.js: pending PO lower-rate asks come from `lwb_rate_ask_list(p_days)` and get Keep / Approve / Reject inline (`lwb_rate_ask_decide(uuid,bool,bool)`); landing-changed tasks keep Open Slab Rate + Checked. `LWBRateRecheck.open()` / `.pending()`.

@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 54, "date": "2026-12-07", "roles": ["warehouse"], "page": "dashboard.html",
+     "en": {"t": "Dashboard = today's work as tasks", "d": "Each vehicle is one card: Load, Gate out, Unload purchase, Returns, with its steps in order and one button to do it. Gate Pass duty (Start / Take duty) is on top."},
+     "hi": {"t": "डैशबोर्ड पर आज का काम टास्क की तरह", "d": "हर गाड़ी का एक कार्ड: लोड, गेट आउट, परचेज़ अनलोड, रिटर्न। स्टेप क्रम से दिखते हैं और एक बटन से काम होता है। गेट पास ड्यूटी (शुरू / लो) सबसे ऊपर।"}},
     {"id": 53, "date": "2026-12-07", "roles": ["admin", "manager"], "page": "order-entry.html",
      "en": {"t": "Rate requests: Approve / Reject right in the popup or Rate card", "d": "Salesmen's lower-rate requests now open in the \"Rates to check\" popup with Approve / Reject. The Rate card has a \"Rate requests\" button with the waiting count. No need to open Party Rate Offer."},
      "hi": {"t": "Rate request: popup या Rate card में ही Approve / Reject", "d": "सेल्समैन ने कम रेट माँगा तो \"Rates to check\" popup में ही Approve / Reject करें। Rate card में \"Rate requests\" बटन पर कितने बाकी हैं दिखता है। Party Rate Offer पेज खोलने की ज़रूरत नहीं।"}},
