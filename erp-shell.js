@@ -1015,7 +1015,7 @@
       if(!["admin","manager"].includes(role))return;
       const c=window.__lwbBellClient;if(!c)return;
       await new Promise(r=>setTimeout(r,2500));
-      if(!window.LWBRateRecheck)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="rate-recheck.js?v=20261204";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBRateRecheck)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="rate-recheck.js?v=20261207";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       await window.LWBRateRecheck.init({db:c,role});
     }catch(e){}
   }
