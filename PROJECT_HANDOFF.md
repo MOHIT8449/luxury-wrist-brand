@@ -14,6 +14,11 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## WhatsApp share: open WhatsApp only once (7 Dec 2026, Mohit)
+- Mohit: godown location came twice in one WhatsApp message (2nd link stuck to the phone number).
+- Cause: `wa-share.js` `wa()` used `window.open(u,"_blank","noopener")`, which always returns null, so the `if(!w)location.href=u` fallback also ran. wa.me opened twice and WhatsApp Desktop appended the 2nd text to the same chat draft.
+- Fix: `window.open(u,"_blank")` + `w.opener=null`; fallback only when the popup is really blocked. Same path is used by Users > access code WhatsApp. `wa-share.js?v=20261207a`.
+
 ## PO pages in Light Luxury Gold theme (6 Dec 2026, Mohit)
 - Mohit picked design "F2" (white + gold) out of 12 New Sales Order designs + 5 light colour combos (project files `po-entry-designs/`).
 - New `po-gold-theme.css`, loaded after erp-shell.css in `order-entry.html` and `warehouse-orders.html`; both pages have `<body class="po-gold">`. Colours only, no layout / JS change: cream page, white cards, gold chosen options (Normal, Case / IC, transport, PO List tab, selected stage tab), gold Save PO / + New PO / Start order, total in green, line being typed gets a gold band. Urgent stays red. No SQL.

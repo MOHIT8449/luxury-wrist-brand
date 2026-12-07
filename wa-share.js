@@ -37,7 +37,9 @@
   function placeText(p,i){return [p.url,"",p.head,p.addr,contact(i)].filter((x,k)=>x||k===1).join("\n")}
   function wa(text,mobile){
     const u=url(text,mobile);
-    let w=null;try{w=window.open(u,"_blank","noopener")}catch(e){}
+    // Open WhatsApp ONCE (Mohit, 7 Dec 2026). window.open(...,"noopener") always returns null, so the old
+    // "if(!w)" fallback opened wa.me a second time and WhatsApp Desktop added the text again (godown block twice).
+    let w=null;try{w=window.open(u,"_blank");if(w)w.opener=null}catch(e){}
     if(!w)location.href=u;
   }
   const say=(t,k)=>{if(window.ERPShell&&ERPShell.toast)ERPShell.toast(t,k||"success");else alert(t)};
