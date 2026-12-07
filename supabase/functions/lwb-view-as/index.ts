@@ -72,7 +72,10 @@ Deno.serve(async (req) => {
     const { data: link, error: linkError } = await server.auth.admin.generateLink({ type: "magiclink", email });
     const tokenHash = link?.properties?.hashed_token;
     if (linkError || !tokenHash) return reply(502, { error: "View could not be opened. Try again." });
-    const { data: opened, error: openError } = await server.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
+    // Own client for the sign-in: verifyOtp keeps the new session inside the client it runs on, and the
+    // calls after it (lwb_view_as_open) must still go with the server key, not as the person.
+    const opener = createClient(serverUrl, serverSecret, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data: opened, error: openError } = await opener.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
     const session = opened?.session, sessionId = session ? sessionIdOf(session.access_token) : "";
     if (openError || !session || !UUID.test(sessionId) || opened?.user?.id !== target)
       return reply(502, { error: "View could not be opened. Try again." });
