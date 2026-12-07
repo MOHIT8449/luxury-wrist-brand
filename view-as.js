@@ -50,16 +50,23 @@
   }
 
   // ---------- Start (Admin) ----------
-  async function start(target){
-    const t=tok();
+  // Returns true (page moves on) or the error text. `quiet` = caller shows the error itself (picker).
+  async function start(target,client,quiet){
     if(on()){toast("Exit the current view first.");return false}
-    if(!t||!t.access_token){location.href="login.html";return false}
+    // A fresh Admin token (supabase-js renews an old one); the saved one can be over an hour old.
+    let access="";
+    try{if(client){const {data}=await client.auth.getSession();access=(data&&data.session&&data.session.access_token)||""}}catch(e){}
+    const t=tok();if(!access)access=(t&&t.access_token)||"";
+    if(!t||!access){location.href="login.html";return false}
     let r,j={};
+    const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),30e3);
     try{
-      r=await nativeFetch(URL_+"/functions/v1/lwb-view-as",{method:"POST",headers:{apikey:KEY_,Authorization:"Bearer "+t.access_token,"Content-Type":"application/json"},body:JSON.stringify({target})});
+      r=await nativeFetch(URL_+"/functions/v1/lwb-view-as",{method:"POST",signal:ac.signal,headers:{apikey:KEY_,Authorization:"Bearer "+access,"Content-Type":"application/json"},body:JSON.stringify({target})});
       j=await r.json().catch(()=>({}));
-    }catch(e){j={error:"Network problem. Try again."}}
-    if(!j.ok||!j.session){await (window.ERPShell?ERPShell.alert:alert)(j.error||"View could not be opened. Try again.");return false}
+      if(!j.ok&&!j.error)j.error="Server answered "+r.status+(j.message||j.msg?": "+(j.message||j.msg):"")+".";
+    }catch(e){j={error:e&&e.name==="AbortError"?"Server did not answer in 30 seconds. Try again.":"Network problem. Try again."}}
+    finally{clearTimeout(timer)}
+    if(!j.ok||!j.session){const why=j.error||"View could not be opened. Try again.";if(!quiet)await (window.ERPShell?ERPShell.alert:alert)(why);return why}
     const back=(location.pathname.split("/").pop()||"users.html")+location.search;
     try{
       localStorage.setItem(BAK,JSON.stringify(t));
@@ -80,7 +87,7 @@
       +'<p class="va-note">See the website / app exactly as this person sees it (menu, pages, brand, data). View only: nothing can be saved.</p>'
       +'<div class="va-tools"><input type="search" placeholder="Search name / mobile" aria-label="Search"><select aria-label="Role"><option value="">All roles</option>'
       +Object.entries(ROLE_NAME).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</select></div>'
-      +'<div class="va-list"><p class="va-muted">Loading…</p></div><div class="va-log"></div></div>';
+      +'<p class="va-err" role="alert" hidden></p><div class="va-list"><p class="va-muted">Loading…</p></div><div class="va-log"></div></div>';
     document.body.appendChild(back);
     const close=()=>back.remove();
     back.querySelector(".va-x").onclick=close;back.addEventListener("click",e=>{if(e.target===back)close()});
@@ -99,8 +106,11 @@
     };
     q.oninput=draw;role.onchange=draw;draw();setTimeout(()=>q.focus(),50);
     list.addEventListener("click",async e=>{const b=e.target.closest(".va-row");if(!b||b.disabled)return;
+      const err=back.querySelector(".va-err");err.hidden=true;
       list.querySelectorAll(".va-row").forEach(x=>x.disabled=true);b.querySelector("i").textContent="Opening…";
-      if(!await start(b.dataset.id)){list.querySelectorAll(".va-row").forEach(x=>x.disabled=false);b.querySelector("i").textContent="👁 View"}});
+      const res=await start(b.dataset.id,client,true);
+      if(res!==true){list.querySelectorAll(".va-row").forEach(x=>x.disabled=false);b.querySelector("i").textContent="👁 View";
+        if(typeof res==="string"){err.textContent="⚠ "+res;err.hidden=false}}});
     try{
       const {data}=await client.rpc("lwb_view_as_log");
       if(data&&data.length)back.querySelector(".va-log").innerHTML='<div class="va-lh">Last views</div>'+data.slice(0,5).map(l=>'<div>'+esc(l.admin_name||"Admin")+' → <b>'+esc(l.target_name||"")+'</b> <small>'
@@ -130,6 +140,7 @@
    +".va-row small{color:#94a3b8;font-size:11.5px}.va-row i{font-style:normal;font-weight:700;color:#5b21b6;font-size:12.5px;white-space:nowrap}"
    +".va-r{font-size:11px;font-weight:700;border-radius:9px;padding:2px 8px;background:#eef2f7;color:#475569;white-space:nowrap}.va-sales{background:#dcfce7;color:#166534}.va-manager{background:#dbeafe;color:#1e40af}"
    +".va-accounts,.va-cashier{background:#fef3c7;color:#92400e}.va-warehouse{background:#ffe4e6;color:#9f1239}.va-driver,.va-transport{background:#e0f2fe;color:#075985}"
+   +".va-err{margin:0 14px 8px;padding:8px 10px;border-radius:8px;background:#fee2e2;color:#991b1b;font-weight:700;font-size:13px}.va-err[hidden]{display:none}"
    +".va-muted{color:#94a3b8;font-size:13px;padding:10px 6px;margin:0}.va-log{border-top:1px solid #eef1f4;padding:8px 14px 12px;font-size:12px;color:#475569}.va-log:empty{display:none}.va-lh{font-weight:700;color:#94a3b8;font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}.va-log small{color:#94a3b8}";
   (document.head||document.documentElement).appendChild(css);
 
