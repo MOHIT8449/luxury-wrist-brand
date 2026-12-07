@@ -601,6 +601,11 @@ tr.pf-loss td.pf-land{background:#f4e6ec!important}
 .pfp.neg{background:#fde4e4;color:#b3261e}
 .pft{font-weight:800;color:#12632f}.pft.neg{color:#b3261e}
 .pf-na{font-size:11.5px;color:#8a93a0}
+/* ROI on a line (Mohit, 7 Dec 2026): rate not working -> use the company ROI; the line turns light red, no loss. */
+.pf-roib{height:22px;padding:0 7px;border-radius:999px;border:1px dashed #d92d20;background:#fff;color:#b42318;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+.pf-roib.on{background:#d92d20;border-style:solid;color:#fff}
+#itemsBody tr.pf-roi>td{background:#fdecec!important}
+.pf-roiu{display:inline-block;padding:1px 7px;border-radius:999px;background:#c8102e;color:#fff;font-size:10.5px;font-weight:800;white-space:nowrap;margin-left:4px}
 .pf-mob{display:none}
 body.lwb-profit-on.pf-admin #itemsTable th[style*="min-width:250px"]{min-width:180px!important}
 @media(min-width:641px){body.lwb-profit-on.pf-admin #itemsBody td input.qty{min-width:56px;width:70px}body.lwb-profit-on.pf-admin #itemsBody .rate-box input{min-width:64px}body.lwb-profit-on.pf-admin #itemsTable th[style*="min-width:250px"]{min-width:230px!important}}
@@ -767,8 +772,8 @@ body:not(.oe-ready) #oeMain{visibility:hidden}
 body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:0;top:45%;text-align:center;color:#6b7785;font:600 15px "Fira Sans",Arial,sans-serif;pointer-events:none}
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261206d"><link rel="stylesheet" href="po-gold-theme.css?v=20261206a">
-<script src="erp-shell.js?v=20261207t" data-auto defer></script>
-<script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js"></script><script src="sku-image.js"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261207a"></script>
+<script src="erp-shell.js?v=20261207u" data-auto defer></script>
+<script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js"></script><script src="sku-image.js"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261207b"></script>
 </head>
 
 <body class="po-gold">
@@ -1321,7 +1326,7 @@ function pickParty(party, quiet) {
   document.getElementById("customerName").value = party.customer_name;
   partyInfo("Selected from Party Master: " + (party.customer_code || party.customer_name));
   setPartyMenu(false);
-  loadPartyRates(party.customer_name);
+  loadPartyRates(party.customer_name).then(() => window.rateCardPreload && rateCardPreload()).then(() => { if(typeof paintProfit === "function") paintProfit(); });
   if (window.LWBPush){ pushShown = false; pushPending = null; LWBPush.load(party.customer_name); if (window.rateCardPacksLoad) rateCardPacksLoad(); }
   loadPartyKyc(party);
   if (party.id) loadMinWeights(party);
@@ -1735,6 +1740,7 @@ async function loadOrderForEdit(id) {
     row.querySelector(".qty").value = String(pallet ? i.ordered_pallet_qty : (i.ordered_qty ?? ""));
     row.querySelector(".rate").value = i.rate == null ? "" : String(i.rate);
     row.dataset.hand = "1";   // keep the rate the order was taken at; −/+ still changes it
+    if (i.roi_used != null) row.dataset.roiUse = String(Number(i.roi_used) || 0);
     calculateRow(row.querySelector(".qty"));
   }
   if (!(items || []).length) addItem();
@@ -2937,6 +2943,8 @@ async function saveOrder(){
     try{
       const {data,error} = await db.rpc("lwb_sales_modify_order",{p_order_id:editOrder.id,p_transportation:transportation||"",p_items:items});
       if(error) throw error;
+      const rm = roiMarksOf(true);
+      if(rm.length){ const {error:re} = await db.rpc("lwb_order_roi_mark",{p_order_id:editOrder.id,p_lines:rm}); if(re) console.warn("ROI mark not saved", re); }
       const priorityNote = (String(editOrder.priority || "NORMAL").toUpperCase() === orderPriority ? "" : await saveOrderPriority(editOrder.id))
         + await saveOrderPickup(editOrder.id, true) + await saveOrderSheetPallet(editOrder.id, editOrder)
         + (document.getElementById("billNote").value.trim() === String(editOrder.bill_note || "").trim() ? "" : await saveBillNote(editOrder.id, true));
@@ -3015,12 +3023,20 @@ async function saveOrder(){
       }
     }
 
+    // ROI used on PO lines (Admin): saved on the lines, so the PO List shows "ROI used" instead of a loss.
+    const roiMarks = roiMarksOf();
+    let roiNote = "";
+    if(roiMarks.length) for(const m of made){
+      if(!m.order || !m.order.id) continue;
+      const {error} = await db.rpc("lwb_order_roi_mark", {p_order_id: m.order.id, p_lines: roiMarks});
+      if(error) roiNote = "\n\nROI mark not saved: " + (error.message || "database error");
+    }
     document.getElementById("orderNo").value = made.map(m => m.orderNo).join(" + ");
     const pushNote = window.LWBPush && pushPending ? await LWBPush.afterSave((createdOrder || (made[0] || {}).order || {}).id, customer, pushPending) : "";
     pushPending = null;
     await dropDraftAfterSubmit();
     await markWebOrderDone((createdOrder || (made.find(m => m.order && m.order.id) || {}).order || {}).id);
-    const priorityNote = slipNote + pushNote + (!createdOrder ? "" : (orderPriority === "NORMAL" ? "" : await saveOrderPriority(createdOrder.id))
+    const priorityNote = slipNote + roiNote + pushNote + (!createdOrder ? "" : (orderPriority === "NORMAL" ? "" : await saveOrderPriority(createdOrder.id))
       + await saveOrderPickup(createdOrder.id, false)) + await saveCashBuyer(createdOrder?.id) + await saveCashBuyer(slipOrder?.id)
       + await saveBillNote(createdOrder?.id) + await saveBillNote(slipOrder?.id);
 
@@ -3902,14 +3918,18 @@ function paintLandingCells(row, P, sku, rateRaw, q){
   const keys = ["gr","mepd","oms","roi","qps","land","pcs","tot"];
   if(!cell("gr") || !mob) return;
   keys.forEach(c => { cell(c).innerHTML = ""; cell(c).className = "pf-col n pf-" + c; });
-  mob.innerHTML = ""; row.classList.remove("pf-neg");
+  mob.innerHTML = ""; row.classList.remove("pf-neg", "pf-roi");
   if(!P || !String(sku || "").trim()) return;
   const l = P.landing(sku), pt = P.parts ? P.parts(sku) : null;
   if(l == null && !pt){ cell("land").innerHTML = '<span class="pf-na">No landing</span>'; return; }
-  const nf = v => formatNumber(Math.round(v * 100) / 100), lv = l == null ? pt.landing : l;
+  const nf = v => formatNumber(Math.round(v * 100) / 100), ro = lineRoi(row, sku, rateRaw), lv = (l == null ? pt.landing : l) - ro;
   const parts = pt ? [pt.gr, pt.mepd, pt.oms, pt.roi, pt.qps] : [null, null, null, null, null];
   ["gr","mepd","oms","roi","qps"].forEach((c, i) => { cell(c).textContent = parts[i] == null ? "—" : nf(parts[i]); if(i && !(parts[i] > 0)) cell(c).classList.add("z"); });
   if(pt && pt.omsLabel === "Free bottle") cell("oms").title = "Free bottle";
+  const av = window.rateCardRoiAv ? rateCardRoiAv(sku) : 0;
+  if(ro > 0) cell("roi").innerHTML = '<button type="button" class="pf-roib on" data-roi title="ROI ₹' + nf(ro) + ' / case used on this line. Tap to remove.">ROI ' + nf(ro) + ' ✓</button>';
+  else if(av > 0 && rateRaw !== "") cell("roi").innerHTML = '<button type="button" class="pf-roib" data-roi title="Rate not working? Use the company ROI ₹' + nf(av) + ' / case on this line">+ ROI ' + nf(av) + '</button>';
+  row.classList.toggle("pf-roi", ro > 0);
   cell("land").innerHTML = '<b>' + nf(lv) + '</b>';
   let per = null;
   if(rateRaw !== ""){
@@ -3920,10 +3940,40 @@ function paintLandingCells(row, P, sku, rateRaw, q){
   }
   // Phone: same fixed boxes GR · MEPD · OMS · ROI · QPS · LANDING, then the profit line.
   const lab = ["GR","MEPD","OMS","ROI","QPS"];
+  if(ro > 0) parts[3] = (parts[3] || 0) + ro;
   mob.innerHTML = '<div class="pm-grid">' + lab.map((k, i) => '<span><small>' + (i ? "−" : "") + k + '</small>' + (parts[i] == null ? "—" : nf(parts[i])) + '</span>').join("") +
     '<span class="L"><small>LANDING</small>' + nf(lv) + '</span></div>' +
     (per == null ? "" : '<div class="pm-pf"><small>Profit</small><b class="pfp' + (per <= 0 ? ' neg' : '') + '">' + (per > 0 ? "+" : per < 0 ? "−" : "") + nf(Math.abs(per)) + ' /cs</b>' +
-      (q ? '<b class="pft' + (per <= 0 ? ' neg' : '') + '">' + (per < 0 ? "−" : "") + "₹" + nf(Math.abs(per * q)) + '</b>' : '') + '</div>');
+      (q ? '<b class="pft' + (per <= 0 ? ' neg' : '') + '">' + (per < 0 ? "−" : "") + "₹" + nf(Math.abs(per * q)) + '</b>' : '') +
+      (ro > 0 ? '<button type="button" class="pf-roib on" data-roi>ROI ' + nf(ro) + ' ✓</button>' : av > 0 ? '<button type="button" class="pf-roib" data-roi>+ ROI ' + nf(av) + '</button>' : '') + '</div>');
+}
+
+/* ROI on an order line (Mohit, 7 Dec 2026): Admin taps "+ ROI 5" when the rate does not work for the party.
+   row.dataset.roiUse: "" = not decided (follow the party's ROI offer from the Rate card), "0" = off, "5" = ₹ / case used. */
+function lineRoi(row, sku, rateRaw){
+  if(!isAdminLogin() || rateRaw === "" || !String(sku || "").trim()) return 0;
+  const d = row.dataset.roiUse;
+  if(d != null && d !== "") return number(d);
+  const auto = window.rateCardRoiFor ? rateCardRoiFor(sku) : 0;  // party's saved ROI rate for this pack
+  if(auto > 0){ const o = offerRates.get(skuKey(sku)); if(o && number(o.rate) === number(rateRaw)) return auto; }
+  return 0;
+}
+document.addEventListener("change", e => { const s = e.target.closest("#itemsBody .sku-name"); if(s) delete s.closest("tr").dataset.roiUse; });
+document.addEventListener("click", e => {
+  const b = e.target.closest("#itemsBody [data-roi]"); if(!b) return;
+  const row = b.closest("tr"), sku = row.querySelector(".sku-name").value, rateRaw = row.querySelector(".rate").value;
+  const on = lineRoi(row, sku, rateRaw) > 0, av = window.rateCardRoiAv ? rateCardRoiAv(sku) : 0;
+  row.dataset.roiUse = on ? "0" : String(av || 0);
+  paintProfit();
+});
+function roiMarksOf(all){
+  if(!isAdminLogin()) return [];
+  const out = [];
+  document.querySelectorAll("#itemsBody tr").forEach(row => {
+    const sku = (row.querySelector(".sku-name") || {}).value || "", rateRaw = (row.querySelector(".rate") || {}).value || "";
+    const ro = lineRoi(row, sku, rateRaw); if(ro > 0 || (all && sku.trim())) out.push({sku: sku.trim(), roi: ro > 0 ? ro : null});
+  });
+  return out;
 }
 
 // Profit per SKU line (rate − landing) for Admin / a person Admin allowed, when the top-bar Profit
@@ -3941,8 +3991,9 @@ function paintProfit(){
     slot.innerHTML = on && !adm && rateRaw !== "" ? P.tag(sku, number(rateRaw), q) : "";
     const ln = row.querySelector(".pf-line"); if(ln) ln.innerHTML = on && !adm && P.line ? P.line(sku) : "";
     paintLandingCells(row, on && isAdminLogin() ? P : null, sku, rateRaw, q);
-    row.classList.toggle("pf-loss", on && rateRaw !== "" && P.loss(sku, number(rateRaw)));
-    if(on && rateRaw !== "") lines.push({sku, rate:number(rateRaw), qty:q});
+    const ro = on && isAdminLogin() ? lineRoi(row, sku, rateRaw) : 0;
+    row.classList.toggle("pf-loss", on && rateRaw !== "" && P.loss(sku, number(rateRaw), ro));
+    if(on && rateRaw !== "") lines.push({sku, rate:number(rateRaw), qty:q, roi:ro});
   });
   const row = document.getElementById("profitRow"); if(!row) return;
   const t = on ? P.total(lines) : null;
@@ -3950,7 +4001,7 @@ function paintProfit(){
   if(t && t.known){
     const el = document.getElementById("totalProfit");
     el.textContent = t.text; el.classList.toggle("neg", t.profit <= 0);
-    document.getElementById("profitNote").textContent = t.missing ? "(" + t.missing + " SKU no landing)" : "";
+    document.getElementById("profitNote").innerHTML = (t.roiUsed > 0 ? '<span class="pf-roiu">ROI ₹' + formatNumber(Math.round(t.roiUsed * 100) / 100) + ' used</span> ' : "") + (t.missing ? "(" + t.missing + " SKU no landing)" : "");
   }
 }
 document.addEventListener("lwb:profit", () => paintProfit());
