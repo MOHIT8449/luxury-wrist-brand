@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 54, "date": "2026-12-07", "roles": ["admin"], "page": "order-entry.html",
+     "en": {"t": "Use ROI on a party's rate: line turns red, no false loss", "d": "Rate not working for a party? In Order Entry tap \"+ ROI 5\" on that line (or \"Use ROI\" in the Rate card when you change the rate). Profit is counted after ROI, the line is light red and the PO shows \"ROI ₹X used\"."},
+     "hi": {"t": "पार्टी के रेट में ROI लगाओ: लाइन लाल, झूठा घाटा नहीं", "d": "किसी पार्टी में रेट नहीं बैठ रहा? Order Entry में उस लाइन पर \"+ ROI 5\" दबाएँ (या Rate card में रेट बदलते समय \"Use ROI\")। Profit ROI के बाद गिना जाएगा, लाइन हल्की लाल होगी और PO में \"ROI ₹X used\" दिखेगा।"}},
     {"id": 52, "date": "2026-12-07", "roles": ["admin"], "page": "users.html",
      "en": {"t": "View as user: see the site exactly as any staff login", "d": "Manage Users > 👁 View (or 'View as User' in the menu): the website / app opens as that person, with his menu, pages, brand and data. View only, nothing is saved. ⚙ Settings opens his Pages / Brands; ✕ Exit brings you back."},
      "hi": {"t": "यूज़र की तरह देखें: किसी भी स्टाफ़ को क्या दिखता है", "d": "Manage Users > 👁 View (या मेनू में View as User): वेबसाइट / ऐप उसी व्यक्ति जैसा खुलेगा, उसका मेनू, पेज, ब्रांड और डेटा। सिर्फ़ देखना, कुछ सेव नहीं होगा। ⚙ से उसके पेज / ब्रांड बदलें, ✕ Exit से वापस।"}},
