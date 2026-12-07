@@ -428,7 +428,19 @@
   function extraPages(){const c=access();const x=c&&Array.isArray(c.extra)?c.extra:[];return onDuty()?x.concat(DUTY_PAGES.filter(h=>!x.includes(h))):x}
   // hide:1 pages (Cashbook) are never listed in the menu, search or dashboard; they open only
   // from their own private link. menuFor still has them, so Manage Users can tick them.
-  function menuForMe(role){return menuFor(role,hiddenPages(),extraPages()).map(g=>({group:g.group,so:g.so,items:g.items.filter(i=>!i.hide)})).filter(g=>g.items.length)}
+  // 🙈 Payment hide (Mohit, 7 Dec 2026, lwb_pay_hide_setup.sql): one secret Admin switch (code word in Module Search +
+  // owner's WhatsApp OTP, pay-hide.html). While ON nobody (Admin too) sees any payment / accounting page or number;
+  // the database refuses those calls too (lwb_pay_hide_blocks). The ON / OFF is cached here so the menu is right at once,
+  // then read again on every page (payHideCheck); <html class="pay-hidden"> lets pages / CSS drop money parts.
+  const PAY_KEY="lwbPayHide";
+  const PAY_PAGES=["finance.html","accounts-dashboard.html","party-billing.html","accounts-books.html","bank-statement.html",
+    "driver-collections.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
+    "sales-outstanding.html","party-ledger.html","payment-collection.html","accounts-reset.html","daily-report.html","whatsapp-reports.html"];
+  function payHidden(){try{return localStorage.getItem(PAY_KEY)==="1"}catch(e){return false}}
+  const payPage=h=>PAY_PAGES.includes(String(h||"").split(/[?#]/)[0]);
+  if(payHidden()){document.documentElement.classList.add("pay-hidden");
+    const st=document.createElement("style");st.textContent=".pay-hidden #billMore,.pay-hidden #poDuePill,.pay-hidden .c-pay,.pay-hidden .erp-cashier,.pay-hidden .lwb-cr{display:none!important}";(document.head||document.documentElement).appendChild(st)}
+  function menuForMe(role){return menuFor(role,hiddenPages(),extraPages()).map(g=>({group:g.group,so:g.so,items:g.items.filter(i=>!i.hide&&!(payHidden()&&payPage(i.h)))})).filter(g=>g.items.length)}
   const herePage=()=>(location.pathname.split("/").pop()||"dashboard.html").replace(/^$/,"dashboard.html");
   const withHtml=p=>/\.html$/.test(p)?p:p+".html";
   // Role a page should treat this user as. His own role when the page is his;
@@ -473,6 +485,7 @@
     const role=String(opts.role||"").toLowerCase();
     const page=(location.pathname.split("/").pop()||"dashboard.html").replace(/^$/,"dashboard.html");
     if(blocked(role,page,hiddenPages()))return {menu:[]};
+    if(role&&payHidden()&&payPage(page)){payClosed();payHideCheck(role,null);return {menu:[]}}
     // Godown Manager: loading, stock, returns and purchase photos only (Mohit, 18 Nov 2026). Sales pages
     // (PO / Sales list, slips, sales return, tax invoice) and Masters do not open, unless Admin ticked the page.
     // Godown Manager works only on what is assigned: no brand (company) chips, no brand filter.
@@ -636,8 +649,12 @@
     input.addEventListener("keydown",e=>{
       if(e.key==="Enter"&&hits[pos]){location.href=hits[pos].h}
       // Cashbook code word (e.g. 401): no module has that name, so it opens the Cashbook with the code;
-      // the database checks the code (lwb_cashbook_ok), a wrong one shows nothing
-      else if(e.key==="Enter"&&/^[A-Za-z0-9_-]{3,64}$/.test(input.value.trim())){location.href="cashbook.html#k="+input.value.trim()}
+      // the database checks the code (lwb_cashbook_ok), a wrong one shows nothing.
+      // Admin: the Payment hide code word is checked first (lwb_pay_hide_word_ok); it opens pay-hide.html.
+      else if(e.key==="Enter"&&/^[A-Za-z0-9_-]{3,64}$/.test(input.value.trim())){
+        const w=input.value.trim();e.preventDefault();
+        payWordOpen(role,w).then(ok=>{if(!ok)location.href="cashbook.html#k="+w});
+      }
       if(e.key==="Escape"){input.value="";show()}
       if((e.key==="ArrowDown"||e.key==="ArrowUp")&&hits.length){
         e.preventDefault();pos=(pos+(e.key==="ArrowDown"?1:hits.length-1))%hits.length;
@@ -651,7 +668,7 @@
     watchKeyboard();
     // Inline success messages already confirm saves; avoid a second toast for the same event.
     compactTables();
-    if(role){if(!stayLoggedIn(role))idleLogout();otpGuard();}
+    if(role){if(!stayLoggedIn(role))idleLogout();otpGuard();payHideCheck(role,top);}
     bell(top,role);
     brandTop(top,role);
     dateTop(top,role);
@@ -758,6 +775,38 @@
     if(first){location.replace(first.h);return true}
     document.body.innerHTML='<div style="font:16px system-ui;padding:40px 16px;text-align:center"><b>No ERP page is open for your login.</b><br>Please ask Admin to tick your pages in Manage Users.<br><br><a href="login.html">Back to Login</a></div>';
     return true;
+  }
+
+  // Payment hide: page closed while ON (no menu, no data; the database refuses its calls anyway).
+  function payClosed(){
+    document.body.innerHTML='<div style="font:15px system-ui;padding:48px 16px;text-align:center;color:#334155"><b style="font-size:18px">This page is closed right now.</b>'+
+      '<br><span style="color:#64748b">यह पेज अभी बंद है।</span><br><br><a href="dashboard.html" style="display:inline-block;padding:9px 18px;border-radius:9px;background:#002f37;color:#fff;text-decoration:none;font-weight:700">Dashboard</a></div>';
+  }
+  // Reads ON / OFF from the database on every page; a change reloads the page so it shows / hides at once.
+  // Admin before any code word is set: "payment hide" in Module Search opens the setup (search-only item).
+  async function payHideCheck(role,top){
+    try{
+      if(!window.supabase)return;
+      const c=window.__lwbBellClient||(window.__lwbBellClient=window.supabase.createClient(URL_,KEY_));
+      const r=await c.rpc("lwb_pay_hide_state");if(r.error||!r.data)return;  // setup SQL not run yet: off
+      const on=!!r.data.hidden;
+      if(r.data.setup&&role==="admin"&&top){const inp=top.querySelector(".erp-search input");
+        if(inp)inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&/^(payment|pay|पेमेंट)\s*(hide|हाइड)$/i.test(inp.value.trim())){e.stopImmediatePropagation();e.preventDefault();location.href="pay-hide.html"}},true)}
+      if(on===payHidden())return;
+      try{localStorage.setItem(PAY_KEY,on?"1":"0")}catch(e){}
+      location.reload();
+    }catch(e){}
+  }
+  // Admin typed a word in Module Search: is it the Payment hide code word? Then open the switch page.
+  async function payWordOpen(role,w){
+    try{
+      if(role!=="admin"||!window.supabase)return false;
+      const c=window.__lwbBellClient||(window.__lwbBellClient=window.supabase.createClient(URL_,KEY_));
+      const r=await c.rpc("lwb_pay_hide_word_ok",{p_word:w});
+      if(r.error||r.data!==true)return false;
+      try{sessionStorage.setItem("lwbPayWord",w)}catch(e){}
+      location.href="pay-hide.html";return true;
+    }catch(e){return false}
   }
 
   async function refreshAccess(role){
@@ -930,9 +979,8 @@
     }catch(e){}
     profitSwitch(top,role);
     // liveLocation();  // 📍 Switched OFF by the owner 23 Nov 2026: no location is asked or sent. Remove // to bring back.
-    cashierChip(top,role);
+    if(!payHidden()){cashierChip(top,role);eveningReport(role)}
     tripRent(role);
-    eveningReport(role);
     teamChat(role);
     taskSiren(role);
     whatsNew(top,role);
@@ -1167,7 +1215,7 @@
   if(!window.LWBKeys&&!document.querySelector('script[src*="erp-keys.js"]')){const s=document.createElement("script");s.src="erp-keys.js";document.head.appendChild(s)}
   // Every drop-down searches like the SKU box in New PO (erp-select.js).
   if(!window.LWBSelect&&!document.querySelector('script[src*="erp-select.js"]')){const s=document.createElement("script");s.src="erp-select.js";document.head.appendChild(s)}
-  window.ERPShell={mount,findModules,onDuty,dutyInfo,security:openSecurity,isApp:appMode,menuFor,viewOnly,menuForMe,hiddenPages,extraPages,pageRole,pageRoleFresh,allPages,icon:svg,alert:erpAlert,confirm:erpConfirm,prompt:erpPrompt,toast,done:erpDone};
+  window.ERPShell={mount,findModules,payHidden,payPage:h=>payHidden()&&payPage(h),onDuty,dutyInfo,security:openSecurity,isApp:appMode,menuFor,viewOnly,menuForMe,hiddenPages,extraPages,pageRole,pageRoleFresh,allPages,icon:svg,alert:erpAlert,confirm:erpConfirm,prompt:erpPrompt,toast,done:erpDone};
   const me=document.currentScript;
   if(me&&me.hasAttribute("data-auto")){
     if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",auto);else auto();
