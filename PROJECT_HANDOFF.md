@@ -13,6 +13,10 @@
 - SKU Master: Seq + "Sold 90d" (cases/IC, POs, #rank inside brand) columns; "Order: Sequence / Most sold" select; "⇅ Sequence" edit mode with Fill by sales + Save sequence.
 - Sorted by sequence: order-entry SKU list, rate card packs (lowest seq of linked SKUs), PO review lines + PO/challan print (warehouse-orders), PO share image (po-share.js), approvals PO lines, tax invoice lines, inventory stock, goods-inward + opening-stock SKU lists, dashboard / godown-report / stock-transit / market-report SKU lists.
 - Screenshots: project files `sku-sequence/`.
+## View as user fix: "permission denied for function lwb_view_as_open" (7 Dec 2026, Mohit)
+- Live: picker stuck on "Opening…"; the error popup sat behind the picker. Cause: `lwb-view-as` ran verifyOtp on the server client, so the next call (lwb_view_as_open) went as the person, not with the server key. Now a separate client opens the session.
+- view-as.js?v=20261207b: errors show in red inside the picker, 30 s time limit, fresh Admin token via client.auth.getSession().
+
 ## View as user: Admin sees the site exactly as any login (7 Dec 2026, Mohit)
 - Mohit: check from the app and the web what each user (e.g. Nadim 3) sees, and change his view from there.
 - Manage Users: "👁 View as user" button (picker: search + role filter + last 5 views) and "👁 View" on every active non-Admin row; side menu Admin > "View as User" (users.html#viewas).
