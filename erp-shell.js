@@ -379,7 +379,7 @@
   // nm = not in the side menu for these roles, but still allowed and found by Module Search / Dashboard search.
   const noMenuItem=(i,role)=>!!i.nm&&i.nm.split(" ").includes(role);
   function menuFor(role,hidden,extra){
-    const off=new Set(hidden||[]),plus=new Set(extra||[]),vo=[],nm=[];
+    const off=new Set((hidden||[]).filter(h=>h!=="dashboard.html")),plus=new Set(extra||[]),vo=[],nm=[];
     const out=MENU.map(g=>({group:g.group,items:g.items.filter(i=>{
       if(role!=="admin"&&i.h==="live-tracking.html")return false;
       const ok=(allowed(i,role)&&!off.has(i.h))||plus.has(i.h);
@@ -425,7 +425,8 @@
     try{const c=JSON.parse(localStorage.getItem(ACCESS_KEY)||"null");const sid=sessionUid();if(c&&Array.isArray(c.hidden)&&(!sid||c.uid===sid))return c}catch(e){}
     return null;
   }
-  function hiddenPages(){const c=access();return c?c.hidden:[]}
+  // Dashboard is always open for every login (Mohit 7 Dec 2026: Godown Manager had no Dashboard in the menu after an old untick).
+  function hiddenPages(){const c=access();return c?c.hidden.filter(h=>h!=="dashboard.html"):[]}
   // Today's cashier (Mohit, 26 Nov 2026): the Sales Head who holds the cash box now (Cash handover, Received ✓)
   // gets the Cashier page as if Admin had ticked it (lwb_acc_duty_cashier_setup.sql, lwb_acc_on_duty()).
   // It goes away by itself when he hands the box on and the next person presses Received ✓.
