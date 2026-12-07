@@ -108,7 +108,7 @@
   // Same role lists as the dashboard cards and each page's own role check.
   // Side menu (Mohit, 16 Nov 2026): Dashboard, Approvals, Tasks and Complaint Box stay on top; every other
   // group is one row that opens and closes (one open at a time, the open page's group opens by itself).
-  const GROUP_ICON={"Sales":"chart","Purchase":"inbox","Stock & Dispatch":"truck","Accounts":"cash","Masters":"users","Admin":"gear","View only":"note"};
+  const GROUP_ICON={"Sales":"chart","Purchase":"inbox","Stock & Dispatch":"truck","Accounts":"cash","Bills & Documents":"note","Masters":"users","Admin":"gear","View only":"note"};
   const MENU=[
     {group:"",items:[{t:"Dashboard",h:"dashboard.html",i:"home",r:"*"},
       // Approvals (Mohit, 7 Nov 2026): everything waiting for Admin / Sales Head OK, one card each (approvals.js).
@@ -435,7 +435,12 @@
   const PAY_KEY="lwbPayHide";
   const PAY_PAGES=["finance.html","accounts-dashboard.html","party-billing.html","accounts-books.html","bank-statement.html",
     "driver-collections.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
-    "sales-outstanding.html","party-ledger.html","payment-collection.html","accounts-reset.html","daily-report.html","whatsapp-reports.html"];
+    "sales-outstanding.html","party-ledger.html","payment-collection.html","accounts-reset.html","daily-report.html","whatsapp-reports.html","stts-ledger.html"];
+  // While ON the word "Accounts" is not shown anywhere (Mohit 7 Dec 2026): the group left (bills, documents) is
+  // "Bills & Documents", and the Accounts / Cashier login shows as "Office".
+  const PAY_GROUP="Bills & Documents";
+  const payGroup=g=>payHidden()&&g==="Accounts"?PAY_GROUP:g;
+  const payRoleName=r=>payHidden()&&["accounts","cashier"].includes(String(r||"").toLowerCase())?"Office":"";
   function payHidden(){try{return localStorage.getItem(PAY_KEY)==="1"}catch(e){return false}}
   const payPage=h=>PAY_PAGES.includes(String(h||"").split(/[?#]/)[0]);
   // A page left open when the switch goes ON: the first refused call (hint lwb_ph) reloads it at once, so it closes
@@ -446,7 +451,7 @@
       return r})}}
   if(payHidden()){document.documentElement.classList.add("pay-hidden");
     const st=document.createElement("style");st.textContent=".pay-hidden #billMore,.pay-hidden #poDuePill,.pay-hidden .c-pay,.pay-hidden .erp-cashier,.pay-hidden .lwb-cr{display:none!important}";(document.head||document.documentElement).appendChild(st)}
-  function menuForMe(role){return menuFor(role,hiddenPages(),extraPages()).map(g=>({group:g.group,so:g.so,items:g.items.filter(i=>!i.hide&&!(payHidden()&&payPage(i.h)))})).filter(g=>g.items.length)}
+  function menuForMe(role){return menuFor(role,hiddenPages(),extraPages()).map(g=>({group:payGroup(g.group),so:g.so,items:g.items.filter(i=>!i.hide&&!(payHidden()&&payPage(i.h)))})).filter(g=>g.items.length)}
   const herePage=()=>(location.pathname.split("/").pop()||"dashboard.html").replace(/^$/,"dashboard.html");
   const withHtml=p=>/\.html$/.test(p)?p:p+".html";
   // Role a page should treat this user as. His own role when the page is his;
@@ -505,7 +510,7 @@
     MENU.forEach(g=>g.items.forEach(i=>{if(!current&&allowed(i,role)&&i.h.split("#")[0]===page&&!i.h.includes("#")){current=i;currentGroup=g.group}}));
     MENU.forEach(g=>g.items.forEach(i=>{if(!current&&allowed(i,role)&&i.h.split("#")[0]===page){current=i;currentGroup=g.group}}));
     const title=opts.title||(current&&current.t)||document.title.split("|")[0].trim();
-    const group=opts.group!=null?opts.group:currentGroup;
+    const group=payGroup(opts.group!=null?opts.group:currentGroup);
 
     document.body.classList.add("erp", "erp-compact");
     document.body.dataset.erpPage = page.replace(/\.html$/, "");
@@ -516,7 +521,7 @@
       '<div class="erp-crumb" aria-label="Breadcrumb">'+(group?'<a class="mid" href="dashboard.html" style="text-decoration:none">'+esc(group)+'</a><span>/</span>':'')+'<b>'+esc(title)+'</b></div>'+
       '<div class="erp-search"><input type="search" placeholder="Module Search" aria-label="Module Search">'+
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><div class="erp-results"></div></div>'+
-      '<div class="erp-user"><button class="erp-keys-btn" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">'+svg("keyboard")+'</button><div class="who"><b>'+esc(opts.name||"User")+'</b><small>'+esc(role.toUpperCase())+'</small></div>'+
+      '<div class="erp-user"><button class="erp-keys-btn" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">'+svg("keyboard")+'</button><div class="who"><b>'+esc(opts.name||"User")+'</b><small>'+esc((payRoleName(role)||role).toUpperCase())+'</small></div>'+
       '<div class="erp-avatar">'+esc((opts.name||"U").trim().charAt(0).toUpperCase())+'</div>'+
       '<button class="erp-logout" type="button" title="Logout" aria-label="Logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span>Logout</span></button></div>';
 
@@ -1222,7 +1227,7 @@
   if(!window.LWBKeys&&!document.querySelector('script[src*="erp-keys.js"]')){const s=document.createElement("script");s.src="erp-keys.js";document.head.appendChild(s)}
   // Every drop-down searches like the SKU box in New PO (erp-select.js).
   if(!window.LWBSelect&&!document.querySelector('script[src*="erp-select.js"]')){const s=document.createElement("script");s.src="erp-select.js";document.head.appendChild(s)}
-  window.ERPShell={mount,findModules,payHidden,payPage:h=>payHidden()&&payPage(h),onDuty,dutyInfo,security:openSecurity,isApp:appMode,menuFor,viewOnly,menuForMe,hiddenPages,extraPages,pageRole,pageRoleFresh,allPages,icon:svg,alert:erpAlert,confirm:erpConfirm,prompt:erpPrompt,toast,done:erpDone};
+  window.ERPShell={mount,findModules,payHidden,payRoleName,payPage:h=>payHidden()&&payPage(h),onDuty,dutyInfo,security:openSecurity,isApp:appMode,menuFor,viewOnly,menuForMe,hiddenPages,extraPages,pageRole,pageRoleFresh,allPages,icon:svg,alert:erpAlert,confirm:erpConfirm,prompt:erpPrompt,toast,done:erpDone};
   const me=document.currentScript;
   if(me&&me.hasAttribute("data-auto")){
     if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",auto);else auto();
