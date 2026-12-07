@@ -14,6 +14,10 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## Rate requests decided in the popup / Rate card, no Party Rate Offer link (7 Dec 2026, Mohit)
+- Mohit still landed on Party Rate Offer: the "Rates to check" popup (rate-recheck.js, every page for Admin / Sales Head) had "Open asks" -> party-rates.html#asks and "Party offers" links.
+- rate-recheck.js: pending PO lower-rate asks come from `lwb_rate_ask_list(p_days)` and get Keep / Approve / Reject inline (`lwb_rate_ask_decide(uuid,bool,bool)`); landing-changed tasks keep Open Slab Rate + Checked. `LWBRateRecheck.open()` / `.pending()`.
+- rate-card.js: "Rate requests N" button (Admin / Sales Head) opens that popup. party-rates.html stays only behind Rate card "More ↗". No SQL.
 ## View as user fix: "permission denied for function lwb_view_as_open" (7 Dec 2026, Mohit)
 - Live: picker stuck on "Opening…"; the error popup sat behind the picker. Cause: `lwb-view-as` ran verifyOtp on the server client, so the next call (lwb_view_as_open) went as the person, not with the server key. Now a separate client opens the session.
 - view-as.js?v=20261207b: errors show in red inside the picker, 30 s time limit, fresh Admin token via client.auth.getSession().
