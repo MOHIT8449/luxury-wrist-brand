@@ -7,15 +7,15 @@
   <script src="erp-date.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261206d">
-  <script src="erp-shell.js?v=20261207u"></script>
+  <script src="erp-shell.js?v=20261207v"></script>
   <script src="party-pay.js?v=20261206b"></script><script src="bill-type.js?v=20261128c"></script>
   <script src="brand-filter.js"></script><script src="erp-period.js" data-roles="admin accounts"></script><script src="sku-rank.js"></script>
-  <script src="role-dashboard.js?v=20261207gm"></script>
+  <script src="role-dashboard.js?v=20261207rd"></script>
   <script src="admin-business.js?v=20261207p"></script>
   <script src="erp-list.js"></script>
   <script src="approvals.js"></script>
   <script src="labour.js?v=20261126a"></script>
-  <link rel="stylesheet" href="role-dashboard.css?v=20261207gm">
+  <link rel="stylesheet" href="role-dashboard.css?v=20261207rd">
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
     .welcome{color:var(--erp-muted);font-size:13px;margin:-6px 0 14px}
@@ -165,6 +165,16 @@
     #dashboard.rd-admin .erp-pagehead .grow{order:3;flex:1}#dashboard.rd-admin .erp-pagehead .adm-find{order:4}#dashboard.rd-admin .erp-pagehead #refreshBtn{order:5}#dashboard.rd-admin .erp-pagehead #todayText{order:6}
     #dashboard.rd-admin .erp-pagehead .erp-iconbtn{width:34px;height:34px;min-width:34px;padding:0;display:grid;place-items:center;flex:none}
     #dashboard.rd-admin .erp-pagehead .erp-iconbtn svg{width:17px;height:17px}
+    /* Every role (Mohit 7 Dec 2026): one slim top row (name + role chip), pending-task strip as one line. */
+    #dashboard.rd-compact .erp-pagehead .rd-who{order:0;display:flex;align-items:center;gap:6px;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden}
+    #dashboard.rd-compact .erp-pagehead .rd-who b{overflow:hidden;text-overflow:ellipsis}
+    #dashboard.rd-compact .erp-pagehead .rd-who .dash-role{margin:0}
+    #dashboard.rd-compact>.tk-alert{margin:0 0 8px}
+    #dashboard.rd-compact>.tk-alert .tk-al{padding:5px 10px;font-size:13px;flex-basis:260px}
+    #dashboard.rd-compact>.tk-alert .tk-al small{display:none}
+    #dashboard.rd-compact>.tk-alert .tk-al .tx b{font-size:13.5px}
+    #dashboard.rd-compact>.tk-alert .tk-al .go{padding:3px 8px;font-size:12px}
+    #dashboard.rd-compact>.focus{margin-bottom:8px}
     .adm-tools{margin:4px 0 12px;padding-top:10px;border-top:1px dashed var(--erp-line)}
     .adm-th{margin:0 0 8px;font-size:12px;font-weight:700;color:var(--erp-muted);text-transform:uppercase;letter-spacing:.04em}
     .adm-tools .hero{margin:0 0 10px!important}
@@ -341,7 +351,8 @@
         a.append(ic,t,c);list.appendChild(a);
       });
       if(!due.length){const n=document.createElement("div");n.className="none";n.textContent="✓ Nothing waiting for you to verify.";list.appendChild(n)}
-      card.hidden=false;
+      // Role dashboards (Mohit 7 Dec 2026): an empty "Pending Work" box only takes space, so it shows only when there is work.
+      card.hidden=!due.length&&document.getElementById("dashboard").classList.contains("rd-compact");
     }
     window.LWBVerifyRedraw=drawVerify;
     // Approvals waiting (approvals.js): "Waiting approval N" next to the Admin view dropdown, opens approvals.html.
@@ -429,7 +440,7 @@
       const lateN=rows.filter(x=>late(x)>0).length;
       tn.textContent=rows.length;tn.hidden=!rows.length;tn.classList.toggle("late",lateN>0);tb.title=rows.length?rows.length+" pending"+(lateN?" · "+lateN+" overdue":""):"No pending task";
       // Accounts gets its own tasks; giving tasks stays with Admin / Sales Head / Godown (Mohit, 4 Nov 2026).
-      tb.hidden=false;gb.hidden=currentRole==="accounts";
+      tb.hidden=false;gb.hidden=["accounts","cashier","driver"].includes(currentRole);
       if(!tb.dataset.on){tb.dataset.on="1";tb.onclick=()=>{const open=card.hidden;card.hidden=!open;tb.setAttribute("aria-expanded",String(open))}}
       card.hidden=tb.getAttribute("aria-expanded")!=="true";
       taskPopup(rows.filter(x=>late(x)>=0),late,today);
@@ -821,12 +832,9 @@
       document.getElementById("banners").addEventListener("click",onRemove);
     }
     document.getElementById("refreshBtn").onclick=()=>{loadSummary();if(currentRole==="admin")loadCashBox();loadFocus();loadVerify();loadTasks();if(window.LWBRoleDash)LWBRoleDash.refresh()};
-    // Role-wise home (role-dashboard.js): Admin, Sales Head, Accounts, Godown Manager, Salesman.
-    // Driver / Transport keep the order-status Dashboard below. Admin can look at another role's view.
-    const ROLE_NOTE={admin:"Whole business at one place: sales, money, stock, team.",manager:"PO approval, team target, delivery follow-up.",
-      accounts:"Cash in / out, bank match, orders on the way, returns.",warehouse:"Only my work: loading, purchase unloading and photos, my tasks.",sales:"Today's plan, my target, my orders, my parties."};
-    // Payment hide ON: no word about money / cash on top (erp-shell.js).
-    if(window.ERPShell&&ERPShell.payHidden&&ERPShell.payHidden()){ROLE_NOTE.admin="Whole business at one place: sales, stock, team.";ROLE_NOTE.accounts="Orders on the way, returns, bills.";}
+    // Role-wise home (role-dashboard.js): every login gets its own Dashboard (Mohit, 7 Dec 2026): Admin, Sales Head,
+    // Accounts, Cashier, Godown Manager, Salesman, Transport, Driver. Admin can look at another role's view.
+    const ROLE_NAME={admin:"Admin",manager:"Sales Head",accounts:"Accounts",cashier:"Cashier",warehouse:"Godown Manager",sales:"Salesman",transport:"Transport",driver:"Driver"};
     function roleDashboard(role,name,uid,plan){
       if(!window.LWBRoleDash||!LWBRoleDash.has(role))return false;
       const main=document.getElementById("dashboard"),head=main.querySelector(".erp-pagehead"),welcome=document.getElementById("welcomeText");
@@ -834,35 +842,37 @@
       main.prepend(head,welcome,main.querySelector(".hero"));
       ["kpis","accDash","pills"].forEach(id=>document.getElementById(id).hidden=true);
       document.querySelector(".dash-grid").hidden=true;
-      const h=(new Date().getUTCHours()*60+new Date().getUTCMinutes()+330)%1440;
-      head.querySelector("h1").textContent=(h<720?"Good morning":h<1020?"Good afternoon":"Good evening")+", "+(String(name||"").trim().split(/\s+/)[0]||"there");
-      const note=document.createElement("span");note.className="rd-sub";note.textContent=ROLE_NOTE[role];welcome.appendChild(note);
       const box=document.getElementById("roleDash");box.hidden=false;
+      // Mohit (7 Dec 2026): the page opens straight on today's work numbers for every role (was greeting, role note,
+      // big search and banners first). One slim top row: name + role, search button, refresh, date. Search, task list
+      // and photo banners move below the dashboard; the pending-task strip stays on top as one line.
+      main.classList.add("rd-admin","rd-compact");
+      if(role!=="admin"){const who=document.createElement("span");who.className="rd-who";
+        const b=document.createElement("b");b.textContent=String(name||"").trim().split(/\s+/)[0]||"";
+        const r=document.createElement("span");r.className="dash-role";r.textContent=(window.ERPShell&&ERPShell.payRoleName&&ERPShell.payRoleName(role))||ROLE_NAME[role]||role;
+        who.append(b,r);head.prepend(who)}
       if(role==="admin"){
         const sel=document.createElement("select");sel.className="rd-view";sel.setAttribute("aria-label","See dashboard of");
-        [["admin","Admin view"],["manager","Sales Head view"],["accounts","Accounts view"],["warehouse","Godown Manager view"],["sales","Salesman view"]].forEach(([v,t])=>sel.add(new Option(t,v)));
+        [["admin","Admin view"],["manager","Sales Head view"],["accounts","Accounts view"],["cashier","Cashier view"],["warehouse","Godown Manager view"],["sales","Salesman view"],["transport","Transport view"],["driver","Driver view"]].forEach(([v,t])=>sel.add(new Option(t,v)));
         sel.onchange=()=>LWBRoleDash.start({client,role:sel.value,uid,plan:null,box});
         head.querySelector(".grow").after(sel);
-        // Mohit (21 Nov 2026): Admin home opens straight on the numbers (Sales, Purchase, Expenses, Outstanding,
-        // Stock value + charts). Greeting and role note go; search, task buttons, staff tasks, cash box and
-        // banners move below the Business Overview. A 🔍 button in the top row jumps to the search.
-        main.classList.add("rd-admin");
         // Mohit (24 Nov 2026): after a refresh the Order Flow / Salesman cards showed first and the Business
         // Overview then pushed them down, which looked like the old page. Now only "Loading..." shows until the
         // overview is drawn, then the whole page appears at once (8 s safety so nothing stays hidden).
         if(window.LWBBizDash){main.classList.add("rd-wait");const show=()=>main.classList.remove("rd-wait");
           document.addEventListener("lwb:bizready",show,{once:true});setTimeout(show,8000)}
-        const tools=document.createElement("section");tools.className="adm-tools";tools.id="admTools";
-        tools.innerHTML='<h3 class="adm-th">Tasks · Cash box · Search</h3>';
-        ["taskAlert","cashBox"].forEach(id=>tools.appendChild(document.getElementById(id)));
-        tools.appendChild(main.querySelector(".hero"));
-        ["taskCard","banners","focus","focusForm"].forEach(id=>tools.appendChild(document.getElementById(id)));
-        box.after(tools);
-        const sb=document.createElement("button");sb.type="button";sb.className="erp-iconbtn ghost adm-find";sb.title="Search Party, PO No. or Module";sb.setAttribute("aria-label","Search");
-        sb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
-        sb.onclick=()=>{const i=document.getElementById("heroSearch");i.scrollIntoView({block:"center",behavior:"smooth"});setTimeout(()=>i.focus(),250)};
-        document.getElementById("refreshBtn").before(sb);
       }
+      const tools=document.createElement("section");tools.className="adm-tools";tools.id="admTools";
+      tools.innerHTML='<h3 class="adm-th">'+(role==="admin"?"Tasks · Cash box · Search":"Search · My tasks")+'</h3>';
+      (role==="admin"?["taskAlert","cashBox"]:["cashBox"]).forEach(id=>tools.appendChild(document.getElementById(id)));
+      tools.appendChild(main.querySelector(".hero"));
+      ["taskCard","banners","focusForm"].forEach(id=>tools.appendChild(document.getElementById(id)));
+      if(role==="admin")tools.appendChild(document.getElementById("focus"));
+      box.after(tools);
+      const sb=document.createElement("button");sb.type="button";sb.className="erp-iconbtn ghost adm-find";sb.title="Search Party, PO No. or Module";sb.setAttribute("aria-label","Search");
+      sb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+      sb.onclick=()=>{const i=document.getElementById("heroSearch");i.scrollIntoView({block:"center",behavior:"smooth"});setTimeout(()=>i.focus(),250)};
+      document.getElementById("refreshBtn").before(sb);
       LWBRoleDash.start({client,role,uid,plan,box});
       return true;
     }
@@ -916,10 +926,8 @@
         }
 
         const role = String(profile.role || "").toLowerCase();
-        // Cashier (20 Nov 2026): only the cash book, so Home = Cashier page
-        if (role === "cashier") { window.location.replace("accounts-dashboard.html#cash"); return; }
-
-        if (!["admin", "manager", "accounts", "sales", "warehouse", "transport", "driver"].includes(role)) {
+        // Cashier (7 Dec 2026, Mohit): has its own Dashboard now (was sent straight to the Cashier page).
+        if (!["admin", "manager", "accounts", "cashier", "sales", "warehouse", "transport", "driver"].includes(role)) {
 
           await client.auth.signOut();
 
@@ -937,7 +945,7 @@
         ERPShell.mount({role,name:profile.full_name||user.email,onLogout:logout});
         startClock();
 
-        const labels={admin:"Admin",manager:"Sales Head",sales:"Salesman",warehouse:"Godown Manager",transport:"Transport",accounts:"Accounts",driver:"Driver"};
+        const labels={...ROLE_NAME};
         if(window.ERPShell&&ERPShell.payRoleName&&ERPShell.payRoleName("accounts")){labels.accounts="Office";labels.cashier="Office";}
         const welcome=document.getElementById("welcomeText");welcome.replaceChildren();
         const hello=document.createElement("b");hello.textContent=profile.full_name||"User";

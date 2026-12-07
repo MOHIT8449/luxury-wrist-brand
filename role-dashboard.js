@@ -386,8 +386,11 @@
     if(sel.options.length!==want.length||want.some((w,i)=>sel.options[i].value!==String(w[0])))sel.replaceChildren(...want.map(w=>new Option(w[1],w[0])));
     sel.value=BR.id||"";sel.hidden=false;
   }
+  // Today strip (Mohit, 7 Dec 2026): every role's Dashboard opens on its key numbers in one compact row.
+  // A first item "rd-cnt" = counts only: three tiles a row on a phone.
+  const strip=k=>{const cnt=k[0]==="rd-cnt";k=k.filter(x=>x&&x!=="rd-cnt");return k.length?'<div class="rd-kpis rd-tl'+(k.length>5?" rd-k6":"")+(cnt?" rd-cnt":"")+'">'+k.join("")+"</div>":""};
   function shell(kpis,main,side){
-    return ('<div class="rd-kpis'+(kpis.length>5?" rd-k6":"")+'">'+kpis.join("")+'</div><div class="rd-grid"><div class="rd-col">'+main.filter(Boolean).join("")+'</div><div class="rd-col" id="rdSide">'+side.filter(Boolean).join("")+"</div></div>");
+    return (strip(kpis)+'<div class="rd-grid"><div class="rd-col">'+main.filter(Boolean).join("")+'</div><div class="rd-col" id="rdSide">'+side.filter(Boolean).join("")+"</div></div>");
   }
   const ROLES={
     /* ===== Admin: whole business ===== */
@@ -588,7 +591,7 @@
         night=card("🌙 Night cash handover"+(T2===t?"":" · "+dm(T2)),"",'<div class="rd-bd rd-line">'+(c?badge("g","Closed")+"<span>Counted "+rs(c.counted)+(c.handed_to_name?" · with "+esc(c.handed_to_name):"")+"</span>":
           past?badge("r","Not closed")+"<span>Day "+dm(T2)+" was not closed</span>":badge("a","Not closed")+"<span>Close today after counting the notes</span>"+go("accounts-dashboard.html?new=CLOSE",'<span class="rd-btn">Close day</span>'))+"</div>")}
       if(PH())return qa+shell([],[where,rets],[brandCard(ov)]);
-      return qa+shell(k,[where,rets,ost],[night,cheques,brandCard(ov)]);
+      return strip(k)+qa+shell([],[where,rets,ost],[night,cheques,brandCard(ov)]);
     },
 
     /* ===== Godown Manager: today's work as tasks (Mohit, 7 Dec 2026) =====
@@ -696,61 +699,164 @@
       const skc=pend.length&&it?card("📦 Pending loading qty — SKU wise",go("loading-dispatch.html","Load →"),'<div class="rd-scroll"><table><thead><tr><th>SKU</th><th class="n">Orders</th><th class="n">Approved qty</th></tr></thead><tbody>'+
         sk.map(x=>"<tr><td>"+esc(x.sku)+'</td><td class="n">'+x.orders.size+'</td><td class="n"><b>'+fmt(x.cases)+" "+uOf(x.sku)+"</b></td></tr>").join("")+'</tbody><tfoot><tr><td>Total</td><td></td><td class="n"><b>'+fmt(pendQ)+"</b></td></tr></tfoot></table></div>"):"";
 
-      /* Top: Gate Pass duty strip + today's work count with one chip per job (tap = jump to it) */
+      /* Top (Mohit, 7 Dec 2026: "the page went on highlighting other things"): one row of work numbers, tap = jump to
+         that work; Gate Pass duty is one slim line under it. The task cards follow straight away. */
       let duty="";
       if(G){const h=G.holder,p=G.pending,meP=p&&p.to_id===UID;
-        const act=meP?'<button type="button" class="rd-go" data-gate="accept" data-id="'+esc(p.id)+'">✓ Take duty</button>':!h&&G.role==="warehouse"?'<button type="button" class="rd-go" data-gate="start">▶ Start my duty</button>':HOLD?btn("gate-pass.html","Open Gate Pass →",true):"";
-        duty='<div class="rd-duty '+(HOLD?"me":meP?"wt":h?"":"none")+'"><span class="ic">🚧</span><span class="tx">'+(HOLD?"<b>Gate Pass duty is yours today</b><small>Send loaded vehicles out, check returns and every purchase vehicle.</small>":
-          meP?"<b>"+esc(p.from||"Gate holder")+" is handing you Gate Pass duty</b><small>Press Take duty to start.</small>":h?"Gate Pass today: <b>"+esc(h.name)+"</b>"+(h.mobile?' <a href="tel:'+esc(h.mobile)+'">📞 Call</a>':"")+"<small>Loaded vehicles go out through him.</small>":
-          "<b>Nobody has Gate Pass duty today</b><small>Vehicles cannot go out until a Godown Manager starts it.</small>")+"</span>"+act+"</div>"}
+        const act=meP?'<button type="button" class="rd-go" data-gate="accept" data-id="'+esc(p.id)+'">✓ Take duty</button>':!h&&G.role==="warehouse"?'<button type="button" class="rd-go" data-gate="start">▶ Start my duty</button>':HOLD?btn("gate-pass.html","Gate Pass →",true):"";
+        duty='<div class="rd-duty slim '+(HOLD?"me":meP?"wt":h?"":"none")+'"><span class="ic">🚧</span><span class="tx">'+(HOLD?"<b>Gate Pass duty: you</b>":
+          meP?"<b>"+esc(p.from||"Gate holder")+" is handing you Gate Pass duty</b>":h?"Gate Pass today: <b>"+esc(h.name)+"</b>"+(h.mobile?' <a href="tel:'+esc(h.mobile)+'">📞</a>':""):
+          "<b>Nobody has Gate Pass duty today</b>")+"</span>"+act+"</div>"}
       const todo=L.length+gateReady.length*(HOLD?1:0)+P.length+retN+tk.length;
-      const chip=(id,n,txt,tone)=>'<a class="rd-chip'+(n?" "+tone:"")+'" href="#'+id+'"><b>'+n+"</b>"+txt+"</a>";
-      const head='<div class="rd-today-w"><div class="rd-tw-n"><b class="'+(todo?"":"g")+'">'+todo+"</b><span>"+(todo?"jobs to do":"All done ✓")+"<small>"+doneN+" done today</small></span></div>"+
-        '<div class="rd-chips">'+chip("rdLoad",L.length,"Load","amb")+(HOLD?chip("rdGate",gateReady.length,"Gate out","grn"):"")+chip("rdPur",P.length,"Unload","red")+chip("rdRet",retN,"Returns","amb")+chip("rdTask",tk.length,"Tasks"+(tkLate?" ("+tkLate+" late)":""),tkLate?"red":"blu")+"</div></div>";
-      return duty+head+'<div class="rd-grid"><div class="rd-col">'+[loadC,gateC,purC,retC].filter(Boolean).join("")+'</div><div class="rd-col" id="rdSide">'+[tkC,doneC,skc].filter(Boolean).join("")+"</div></div>";
+      const jump=(id,tone,label,n,foot)=>kpi(n?tone:"green",label,n?fmt(n):"✓ 0",foot,"#"+id);
+      const top=strip([
+        "rd-cnt",jump("rdLoad","amber","🚛 Load vehicle",L.length,L.length?fmt(L.reduce((n,x)=>n+x.q,0))+" "+qWord()+" to load":"Nothing to load"),
+        HOLD||GV.length?jump("rdGate","blue","🚧 Gate out",HOLD?gateReady.length:GV.length,HOLD?(GV.length-gateReady.length?(GV.length-gateReady.length)+" waiting for bill":"Ready to send"):"Waiting at gate"):"",
+        jump("rdPur","red","📦 Unload purchase",P.length,P.length?P.filter(x=>x.photo).length+" photo pending":"No purchase vehicle"),
+        jump("rdRet","amber","↩️ Returns to check",retN,retN?"Goods back from market":"Nothing to check"),
+        jump("rdTask","violet","📝 My tasks",tk.length,tkLate?'<span class="dn">'+tkLate+" late</span>":tk.length?"Due soon":"No task"),
+        kpi(doneN?"green":"teal","✔️ Done today",fmt(doneN),todo?todo+" jobs left":"All done ✓")]);
+      return top+duty+'<div class="rd-grid"><div class="rd-col">'+[loadC,gateC,purC,retC].filter(Boolean).join("")+'</div><div class="rd-col" id="rdSide">'+[tkC,doneC,skc].filter(Boolean).join("")+"</div></div>";
     },
 
-    /* ===== Salesman: plan, target, my orders (phone first) ===== */
+    /* ===== Salesman: today's orders, today's / month target, delivery, date-wise (Mohit, 7 Dec 2026) ===== */
     async sales(){
       const t=today(),m0=t.slice(0,8)+"01";
       const [mine,tg0,bills,pl,cm]=await Promise.all([safe(C.rpc("lwb_my_orders",{p_days:45})),safe(C.from("lwb_sales_targets").select("target_amount").eq("month",m0).eq("salesman_id",UID).maybeSingle()),
-        safe(C.rpc("lwb_party_bills")),PLAN?PLAN:safe(C.rpc("lwb_my_sales_plan")),safe(C.rpc("lwb_company_month",{p_month:m0}))]);
+        PH()?null:safe(C.rpc("lwb_party_bills")),PLAN?PLAN:safe(C.rpc("lwb_my_sales_plan")),safe(C.rpc("lwb_company_month",{p_month:m0}))]);
       // Brand targets (Company / Brand page): used when no overall target is set, and shown brand-wise.
       const myT=cm&&cm.targets?cm.targets.filter(x=>x.salesman_id===UID&&num(x.target_amount)>0):[];
       const tg=tg0&&num(tg0.target_amount)?tg0:myT.length?{target_amount:sum(myT,x=>x.target_amount)}:tg0;
       const plan=pl&&typeof pl==="object"?pl:null;
       const M=Array.isArray(mine)?mine:[],L=M.filter(live).map(o=>({...o,day:istDay(o.order_date)}));
-      const mo=L.filter(o=>o.day>=m0),td=L.filter(o=>o.day===t),mv=sum(mo,o=>o.total_amount),tgt=tg?num(tg.target_amount):0,p=pct(mv,tgt);
-      const left=daysLeft(),need=tgt>mv?(tgt-mv)/left:0;
-      const QA=[["order-entry.html","🛒","New PO"],["party-calls.html","📞","Call list"],["market-report.html","📊","Market report"],["party-ledger.html","📒","Party ledger"]].filter(x=>can(x[0]));
-      const qa=QA.length?'<div class="rd-qa">'+QA.map(x=>'<a href="'+x[0]+'"><span>'+x[1]+"</span>"+x[2]+"</a>").join("")+"</div>":"";
-      const r=15.9,arc=p==null?0:Math.min(100,p),tone=p==null?"#6b7785":p>=75?"#147d4c":p>=50?"#956000":"#b3263f";
-      const ring=card("🎯 My target","",'<div class="rd-bd rd-ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="'+r+'" fill="none" stroke="#eef1f5" stroke-width="3.4"/>'+
-        (p!=null?'<circle cx="18" cy="18" r="'+r+'" fill="none" stroke="'+tone+'" stroke-width="3.4" stroke-dasharray="'+arc+' 100" pathLength="100" stroke-linecap="round" transform="rotate(-90 18 18)"/>':"")+
-        '<text x="18" y="20.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="'+tone+'">'+(p==null?"—":p+"%")+'</text></svg><div class="t"><small>'+new Date().toLocaleDateString("en-IN",{month:"long"})+"</small><b>"+lakh(mv)+"</b><small>"+(tgt?"of "+lakh(tgt)+(need?" · need "+rs(need)+" / day":" · target done 🎉"):"Target not set · ask Sales Head")+
-        '</small><div class="rd-today"><small>Today</small><b>'+rs(sum(td,o=>o.total_amount))+"</b><small>"+fmt(td.length)+" order"+(td.length==1?"":"s")+" · "+fmt(sum(td,o=>o.total_qty))+" "+qWord()+"</small></div></div></div>");
+      const mo=L.filter(o=>o.day>=m0),td=L.filter(o=>o.day===t),mv=sum(mo,o=>o.total_amount),tv=sum(td,o=>o.total_amount),tgt=tg?num(tg.target_amount):0,p=pct(mv,tgt);
+      const mName=new Date().toLocaleDateString("en-IN",{month:"long"});
+      // Today's target = what is still needed this month ÷ days left (today included), counted from this morning.
+      const left=daysLeft(),need0=tgt?Math.max(0,(tgt-(mv-tv))/left):0,tp=need0?pct(tv,need0):null;
+      const done=o=>o.delivery_status==="DELIVERED"||o.delivery_status==="PARTIAL",s2=st,dDay=o=>o.delivered_at?istDay(o.delivered_at):"";
+      const delT=L.filter(o=>done(o)&&dDay(o)===t),pend=L.filter(o=>!done(o)&&!["delivered"].includes(s2(o)));
+      const waiting=L.filter(o=>WAIT.includes(s2(o))),appr=L.filter(o=>s2(o)==="approved"||s2(o)==="transport_allocated"),way=L.filter(o=>["loading","loaded","invoiced","dispatched"].includes(s2(o))&&!done(o));
+      const k=[
+        kpi("blue","Today's orders",rs(tv),fmt(td.length)+" order"+(td.length==1?"":"s")+" · "+fmt(sum(td,o=>o.total_qty))+" "+qWord(),"my-sales.html#orders",mine&&lst("Today's orders","My orders taken today",td)),
+        kpi(tp==null?"teal":tp>=100?"green":"amber","Today's target",need0?rs(need0):tgt?"✓ Done":"Not set",
+          need0?(tv>=need0?'<span class="up">✓ Reached</span> · sold '+rs(tv):'<span class="dn">'+rs(need0-tv)+" more</span> to reach"):tgt?"Month target reached 🎉":"Ask Sales Head"),
+        kpi(p==null?"teal":p>=75?"green":p>=50?"amber":"red",mName+" target",p==null?lakh(mv):p+"%",tgt?lakh(mv)+" of "+lakh(tgt)+" · "+left+" day"+(left==1?"":"s")+" left":"Sold "+lakh(mv)+" · target not set","sales-targets.html",mine&&lst(mName+" orders","My orders this month",mo)),
+        kpi("green","Delivered today",fmt(delT.length),delT.length?rs(sum(delT,o=>o.total_amount))+" · "+fmt(sum(delT,o=>o.total_qty))+" "+qWord():"No delivery yet today","",mine&&lst("Delivered today","My orders delivered today",delT)),
+        kpi(pend.length?"amber":"green","Pending delivery",fmt(pend.length),waiting.length?'<span class="dn">'+waiting.length+" waiting approval</span>":"All approved","my-sales.html#orders",mine&&lst("Pending delivery","My orders not delivered yet (45 days)",pend))];
+      const QA=[["order-entry.html","🛒","New PO"],["party-calls.html","📞","Call list"],["market-report.html","📊","Market"],["party-ledger.html","📒","Ledger"]].filter(x=>can(x[0]));
+      const qa=QA.length?'<div class="rd-qa rd-qa-row">'+QA.map(x=>'<a href="'+x[0]+'"><span>'+x[1]+"</span>"+x[2]+"</a>").join("")+"</div>":"";
+      // Date-wise: last 7 days, orders taken and delivered each day; month total below.
+      const dw=[];for(let i=0;i<7;i++){const d=shift(t,-i),od=L.filter(o=>o.day===d),dd=L.filter(o=>done(o)&&dDay(o)===d);dw.push({d,n:od.length,v:sum(od,o=>o.total_amount),q:sum(od,o=>o.total_qty),dl:dd.length,dv:sum(dd,o=>o.total_amount)})}
+      const moD=L.filter(o=>done(o)&&dDay(o)>=m0);
+      const dateWise=mine?card("📅 Date-wise — my orders & delivery",go("my-sales.html","My Sales →"),'<div class="rd-scroll"><table><thead><tr><th>Date</th><th class="n">Orders</th><th class="n">Amount ₹</th><th class="n hide-sm">'+esc(qWord())+'</th><th class="n">Delivered</th></tr></thead><tbody>'+
+        dw.map(r=>'<tr'+(r.d===t?' class="rd-hl"':"")+"><td>"+(r.d===t?"<b>Today</b>":dm(r.d))+'</td><td class="n">'+(r.n?"<b>"+r.n+"</b>":'<span class="rd-mut">0</span>')+'</td><td class="n">'+(r.v?fmt(r.v):'<span class="rd-mut">—</span>')+'</td><td class="n hide-sm">'+(r.q?fmt(r.q):'<span class="rd-mut">—</span>')+'</td><td class="n">'+(r.dl?badge("g",r.dl+" · "+lakh(r.dv)):'<span class="rd-mut">0</span>')+"</td></tr>").join("")+
+        '</tbody><tfoot><tr><td>'+esc(mName)+'</td><td class="n"><b>'+mo.length+'</b></td><td class="n"><b>'+fmt(mv)+'</b></td><td class="n hide-sm"><b>'+fmt(sum(mo,o=>o.total_qty))+'</b></td><td class="n"><b>'+moD.length+"</b></td></tr></tfoot></table></div>"):"";
       const pp=(plan&&plan.parties)||[],notes=(plan&&plan.notes)||[];
       const planCard=plan?card("📍 Today's plan",go("my-sales.html","My Sales →"),(notes.length?'<div class="rd-alert rd-headnote"><span>📢</span><span><b>Sales Head:</b> '+notes.map(esc).join(" · ")+"</span></div>":"")+
-        (pp.length?pp.slice(0,8).map(x=>'<div class="rd-alert">'+badge(x.days==null||x.days>=10?"r":x.days>=5?"a":"b",x.days==null?"New":x.days+" days")+"<span><b>"+esc(x.name)+"</b><br><small>"+(x.city?esc(x.city)+" · ":"")+(x.days==null?"No order yet":"Last order "+dmy(x.last_order_date))+"</small></span>"+
+        (pp.length?pp.slice(0,6).map(x=>'<div class="rd-alert">'+badge(x.days==null||x.days>=10?"r":x.days>=5?"a":"b",x.days==null?"New":x.days+" days")+"<span><b>"+esc(x.name)+"</b><br><small>"+(x.city?esc(x.city)+" · ":"")+(x.days==null?"No order yet":"Last order "+dmy(x.last_order_date))+"</small></span>"+
           go("order-entry.html?party="+encodeURIComponent(x.name),'<span class="rd-btn">+ PO</span>')+"</div>").join(""):'<div class="rd-empty">'+(plan.setup===false?"Sales Head has not set up your parties yet.":"✓ Every party has ordered recently. Good work!")+"</div>"),
-        pp.length>8?"Showing 8 of "+pp.length+" parties due":pp.length?"Parties with no order for "+(plan.due_after_days||3)+"+ days":""):"";
-      const done=o=>o.delivery_status==="DELIVERED"||o.delivery_status==="PARTIAL",s2=st;
-      const waiting=L.filter(o=>WAIT.includes(s2(o))),appr=L.filter(o=>s2(o)==="approved"||s2(o)==="transport_allocated"),way=L.filter(o=>["loading","loaded","invoiced","dispatched"].includes(s2(o))&&!done(o)),week=Date.now()-7*864e5;
+        pp.length>6?"Showing 6 of "+pp.length+" parties due":pp.length?"Parties with no order for "+(plan.due_after_days||3)+"+ days":""):"";
       const stage=o=>o.delivery_status==="DELIVERED"?badge("g","Delivered"):o.delivery_status==="PARTIAL"?badge("a","Part delivered"):o.delivery_status==="NOT_DELIVERED"?badge("r","Not delivered"):
         WAIT.includes(s2(o))?badge("a","Waiting"):s2(o)==="approved"?badge("b","Approved"):s2(o)==="transport_allocated"?badge("b","Driver assigned"):s2(o)==="loading"?badge("b","Loading"):badge("b","On the way");
-      const orders=mine?card("🧾 My orders",go("my-sales.html#orders","All →"),'<div class="rd-bd"><div class="rd-flow rd-flow4">'+step(waiting.length,"Waiting approval","",waiting.length>0,"my-sales.html#orders",lst("Waiting approval","My orders waiting for Sales Head",waiting))+step(appr.length,"Approved","",0,"",lst("Approved","My approved orders",appr))+step(way.length,"On the way","",0,"",lst("On the way","Loaded / dispatched, not delivered yet",way))+
-        step('<span class="g">'+L.filter(o=>done(o)&&Date.parse(o.delivered_at)>=week).length+"</span>","Delivered (7 d)","",0,"",lst("Delivered (7 days)","My orders delivered in the last 7 days",L.filter(o=>done(o)&&Date.parse(o.delivered_at)>=week)))+"</div></div>"+(L.length?"<table><tbody>"+L.slice(0,5).map(o=>'<tr><td><b class="rd-po">'+esc(o.order_no||"—")+"</b> "+esc(o.customer_name||"")+'</td><td class="n">'+stage(o)+"</td></tr>").join("")+"</tbody></table>":'<div class="rd-empty">No order in the last 45 days.</div>')):"";
+      const orders=mine?card("🧾 My orders — where are they",go("my-sales.html#orders","All →"),'<div class="rd-bd"><div class="rd-flow rd-flow3">'+step(waiting.length,"Waiting approval","",waiting.length>0,"my-sales.html#orders",lst("Waiting approval","My orders waiting for Sales Head",waiting))+step(appr.length,"Approved","",0,"",lst("Approved","My approved orders",appr))+step(way.length,"On the way","",0,"",lst("On the way","Loaded / dispatched, not delivered yet",way))+"</div></div>"+
+        (L.length?"<table><tbody>"+L.slice(0,5).map(o=>'<tr><td><b class="rd-po">'+esc(o.order_no||"—")+"</b> "+esc(o.customer_name||"")+'</td><td class="n">'+stage(o)+"</td></tr>").join("")+"</tbody></table>":'<div class="rd-empty">No order in the last 45 days.</div>')):"";
       // To collect: outstanding of parties this salesman ordered for (45 days) or has in his plan.
       let coll="";
       if(Array.isArray(bills)){const mineP=new Set(M.map(o=>key(o.customer_name)).concat(pp.map(x=>key(x.name)))),g=new Map();
         for(const b of bills){const k2=key(b.customer_name);if(!mineP.has(k2))continue;g.set(k2,{n:b.customer_name,v:(g.get(k2)||{v:0}).v+num(b.outstanding_amount)})}
         const list=[...g.values()].filter(x=>x.v>=1).sort((a,b)=>b.v-a.v);
-        if(list.length)coll=card("💰 My parties — to collect",go("party-ledger.html","Ledger →"),"<table><tbody>"+list.slice(0,6).map(x=>"<tr><td>"+esc(x.n)+'</td><td class="n">'+rs(x.v)+"</td></tr>").join("")+"</tbody></table>","Total "+rs(sum(list,x=>x.v))+" · "+list.length+" part"+(list.length==1?"y":"ies"))}
+        if(list.length)coll=card("💰 My parties — to collect",go("party-ledger.html","Ledger →"),"<table><tbody>"+list.slice(0,5).map(x=>"<tr><td>"+esc(x.n)+'</td><td class="n"><b>'+rs(x.v)+"</b></td></tr>").join("")+"</tbody></table>","Total "+rs(sum(list,x=>x.v))+" · "+list.length+" part"+(list.length==1?"y":"ies"))}
       let brands="";
       if(myT.length&&window.LWBBrand){const bl=(await LWBBrand.load(C).catch(()=>({companies:[]}))).companies||[];
-        brands=card("🏷️ My brand targets","","<div class=\"rd-bd\">"+myT.map(x=>{const c=bl.find(y=>y.id===x.company_id)||{name:"Brand",color:"#2362a4"},v=sum((cm.sales||[]).filter(s=>s.company_id===x.company_id),s=>s.amount),q=pct(v,num(x.target_amount));
+        brands=card("🏷️ My brand targets — "+mName,"","<div class=\"rd-bd\">"+myT.map(x=>{const c=bl.find(y=>y.id===x.company_id)||{name:"Brand",color:"#2362a4"},v=sum((cm.sales||[]).filter(s=>s.company_id===x.company_id),s=>s.amount),q=pct(v,num(x.target_amount));
           return '<div class="rd-rowp"><span><span class="rd-dot" style="background:'+esc(c.color)+'"></span>'+esc(c.name)+"</span>"+bar(q,q<50?"red":q<75?"amb":"")+'<b class="sm">'+lakh(v)+" / "+lakh(x.target_amount)+"</b></div>"}).join("")+"</div>")}
-      return (qa+'<div class="rd-grid"><div class="rd-col">'+ring+brands+planCard+'</div><div class="rd-col" id="rdSide">'+orders+coll+"</div></div>");
+      return strip(k)+qa+'<div class="rd-grid"><div class="rd-col">'+dateWise+orders+planCard+'</div><div class="rd-col" id="rdSide">'+brands+coll+"</div></div>";
+    },
+
+    /* ===== Driver: my trips, POs to deliver, cash collected (Mohit, 7 Dec 2026) ===== */
+    async driver(){
+      const t=today();
+      const [dl,asg,dw]=await Promise.all([safe(C.rpc("lwb_driver_my_delivery_orders")),safe(C.rpc("lwb_driver_list_assigned_orders")),safe(C.rpc("lwb_driver_my_days",{p_days:30}))]);
+      const D=Array.isArray(dl)?dl:[],A=Array.isArray(asg)?asg:[],ids=new Set(D.map(x=>x.order_id));
+      const rep=x=>x&&x.report&&typeof x.report==="object"?x.report:null,rs2=x=>(rep(x)||{}).delivery_status||"";
+      const wait=A.filter(x=>!ids.has(x.order_id)).concat(D.filter(x=>!rep(x)&&(x.loading_pending===true||["transport_allocated","loading"].includes(String(x.order_status||"").toLowerCase()))));
+      const go2=D.filter(x=>!rep(x)&&!wait.includes(x));
+      const repT=D.filter(x=>rep(x)&&istDay(rep(x).reported_at)===t),okT=repT.filter(x=>["DELIVERED","PARTIAL"].includes(rs2(x))),badT=repT.filter(x=>rs2(x)==="NOT_DELIVERED");
+      const val=x=>num(x.loaded_goods_value),cs=x=>num(x.loaded_cases??x.planned_cases),cash=sum(repT,x=>rep(x).cash_reported);
+      const day0=(Array.isArray(dw)?dw:[]).find(x=>String(x.day)===t)||null,trips=day0?num(day0.trips):new Set(D.concat(A).filter(x=>!rep(x)||istDay(rep(x).reported_at)===t).map(x=>String(x.vehicle_no||"").toUpperCase().replace(/[^A-Z0-9]/g,""))).size;
+      const mo=(Array.isArray(dw)?dw:[]).filter(x=>String(x.day)>=t.slice(0,8)+"01");
+      const DCOLS=[{t:"PO No.",v:"order_no"},{t:"Party",v:"party_name"},{t:"City",v:"party_city"},{t:"Vehicle",v:"vehicle_no"},{t:"Cases",v:x=>cs(x),num:true,sum:true,dec:0},{t:"Goods ₹",v:x=>val(x),money:true,sum:true}];
+      const k=[
+        kpi(go2.length?"amber":"green","🚚 To deliver now",fmt(go2.length),go2.length?fmt(sum(go2,cs))+" cases · "+rs(sum(go2,val)):"Nothing on the vehicle","#rdDel",lst("To deliver now","Loaded on my vehicle, not delivered yet",go2,DCOLS,"driver-delivery.html")),
+        kpi("green","Delivered today",fmt(okT.length),okT.length?rs(sum(okT,val))+(badT.length?' · <span class="dn">'+badT.length+" not delivered</span>":""):badT.length?'<span class="dn">'+badT.length+" not delivered</span>":"No delivery yet","",lst("Delivered today","My delivery reports today",okT,DCOLS,"driver-delivery.html")),
+        kpi("teal","Cash collected today",rs(cash),"Give it to the office","",lst("Money collected today","From my delivery reports",repT.filter(x=>num(rep(x).cash_reported)),[{t:"PO No.",v:"order_no"},{t:"Party",v:"party_name"},{t:"Mode",v:x=>rep(x).payment_mode||""},{t:"Amount",v:x=>num(rep(x).cash_reported),money:true,sum:true}],"driver-delivery.html")),
+        kpi(wait.length?"blue":"teal","Waiting for loading",fmt(wait.length),wait.length?"At the godown":"No vehicle at godown","#rdWait"),
+        kpi("violet","My trips today",fmt(trips),mo.length?fmt(sum(mo,x=>x.trips))+" trips · "+fmt(sum(mo,x=>x.delivered))+" PO this month":"This month","#rdDays")];
+      const veh=x=>String(x.vehicle_no||"").toUpperCase().replace(/[^A-Z0-9]/g,"")||"No vehicle no.";
+      const btn=(href,txt)=>can(href.split("?")[0])?'<a class="rd-go" href="'+esc(href)+'">'+txt+"</a>":"";
+      const task=(cls,pl,head,meta,b)=>'<div class="rd-task '+cls+'"><div class="rd-tk-h"><span class="rd-plate">'+esc(pl)+"</span>"+head+'</div><div class="rd-tk-m"><span>'+meta+"</span>"+(b||"")+"</div></div>";
+      const delC=card("🚚 Deliver now",go("driver-delivery.html","All deliveries →"),go2.length?'<div class="rd-tasks">'+go2.map(x=>task("now",veh(x),'<span class="rd-tk-w">'+esc(x.party_city||"")+"</span>"+badge("a","To deliver"),
+          "<b>"+esc(x.party_name||"Party")+"</b><br><small>"+esc(x.order_no||"")+" · "+fmt(cs(x))+" cases"+(val(x)?" · "+rs(val(x)):"")+"</small>",btn("driver-delivery.html?order="+encodeURIComponent(x.order_id),"Deliver →"))).join("")+"</div>"
+        :'<div class="rd-empty">✓ Nothing to deliver right now.</div>',go2.length?"Open the PO, give the goods, take the photo / sign, enter money received, Submit.":"","rdDel");
+      const waitC=wait.length?card("📦 Waiting for loading","",'<div class="rd-tasks">'+wait.map(x=>task("wt",veh(x),badge("b","At godown"),"<b>"+esc(x.party_name||"Party")+"</b><br><small>"+esc(x.order_no||"")+" · "+fmt(cs(x))+" cases"+(x.loading_person?" · loading by "+esc(x.loading_person):"")+"</small>","")).join("")+"</div>","Godown Manager loads these on your vehicle.","rdWait"):"";
+      const doneC=card("✔️ Done today",go("driver-delivery.html","Delivery / POD →"),repT.length?"<table><tbody>"+repT.map(x=>"<tr><td><b class=\"rd-po\">"+esc(x.order_no||"")+"</b> "+esc(x.party_name||"")+'</td><td class="n">'+(rs2(x)==="DELIVERED"?badge("g","Delivered"):rs2(x)==="PARTIAL"?badge("a","Part"):badge("r","Not delivered"))+(num(rep(x).cash_reported)?" <b>"+rs(rep(x).cash_reported)+"</b>":"")+"</td></tr>").join("")+"</tbody></table>":'<div class="rd-empty">Nothing delivered yet today.</div>');
+      const DW=(Array.isArray(dw)?dw:[]).slice(0,10);
+      const daysC=card("📅 My trips — date-wise","",DW.length?'<div class="rd-scroll"><table><thead><tr><th>Date</th><th class="n">Trips</th><th class="n">PO delivered</th><th class="n hide-sm">Cases</th><th class="n">Cash ₹</th></tr></thead><tbody>'+
+        DW.map(x=>'<tr'+(String(x.day)===t?' class="rd-hl"':"")+"><td>"+(String(x.day)===t?"<b>Today</b>":dm(String(x.day)))+'</td><td class="n"><b>'+fmt(x.trips)+'</b></td><td class="n">'+fmt(x.delivered)+(num(x.not_delivered)?' <span class="rd-b rd-b-r">'+fmt(x.not_delivered)+" not</span>":"")+'</td><td class="n hide-sm">'+fmt(x.cases)+'</td><td class="n">'+(num(x.cash)?fmt(x.cash):'<span class="rd-mut">—</span>')+"</td></tr>").join("")+
+        "</tbody>"+(mo.length?'<tfoot><tr><td>This month</td><td class="n"><b>'+fmt(sum(mo,x=>x.trips))+'</b></td><td class="n"><b>'+fmt(sum(mo,x=>x.delivered))+'</b></td><td class="n hide-sm"><b>'+fmt(sum(mo,x=>x.cases))+'</b></td><td class="n"><b>'+fmt(sum(mo,x=>x.cash))+"</b></td></tr></tfoot>":"")+"</table></div>"
+        :'<div class="rd-empty">'+(ROLE==="driver"&&dw?"No trip in the last 30 days.":"Shows when a Driver logs in.")+"</div>","","rdDays");
+      return strip(k)+'<div class="rd-grid"><div class="rd-col">'+delC+waitC+'</div><div class="rd-col" id="rdSide">'+doneC+daysC+"</div></div>";
+    },
+
+    /* ===== Transport: POs to give a vehicle, vehicles out today, free vehicles (Mohit, 7 Dec 2026) ===== */
+    async transport(){
+      const t=today();
+      const [orders,vd]=await Promise.all([loadOrders(),safe(C.rpc("lwb_vehicle_day",{p_from:t,p_to:t}))]);
+      const O=(orders||[]).filter(live),toA=O.filter(o=>st(o)==="approved"),atG=O.filter(o=>["transport_allocated","loading"].includes(st(o)));
+      const V=vd&&Array.isArray(vd.vehicles)?vd.vehicles:[],R=vd&&Array.isArray(vd.rows)?vd.rows:[];
+      const vk=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+      const byV=new Map();for(const r of R){if(r.kind&&r.kind!=="GODOWN")continue;const k2=r.vehicle_key||vk(r.vehicle_no);if(!k2)continue;const x=byV.get(k2)||{v:r.vehicle_no,d:r.driver_name,m:r.driver_mobile,rows:[]};x.rows.push(r);byV.set(k2,x)}
+      const used=[...byV.values()],free=V.filter(v=>!byV.has(vk(v.vehicle_no)));
+      const isDel=r=>r.report==="DELIVERED"||r.report==="PARTIAL"||!!r.mark_delivered;
+      const delR=R.filter(isDel),age=o=>Date.now()-Date.parse(o.created_at||o.order_date);
+      const TC=[{t:"Vehicle",v:"vehicle_no"},{t:"Driver",v:"driver_name"},{t:"PO No.",v:"order_no"},{t:"Party",v:"party"},{t:"Cases",v:"cases",num:true,sum:true,dec:0},{t:"Kg",v:"kg",num:true,sum:true,dec:0}];
+      const k=[
+        kpi(toA.length?"amber":"green","🚚 PO to give vehicle",fmt(toA.length),toA.length?fmt(sum(toA,o=>o.total_qty))+" "+qWord()+" · "+fmt(sum(toA,o=>o.total_weight))+" kg":"All POs have a vehicle","transport-allocation.html",orders&&lst("PO to give vehicle","Approved, no vehicle yet",toA,null,"transport-allocation.html")),
+        kpi("blue","Vehicles out today",fmt(used.length),V.length?"of "+V.length+" vehicles":"Today","#rdVeh",vd&&lst("Vehicles today","Every PO on a vehicle today",R.filter(r=>!r.kind||r.kind==="GODOWN"),TC,"vehicle-report.html")),
+        kpi(free.length?"teal":"green","Free vehicles",fmt(free.length),free.length?"No trip yet today":"All vehicles working","#rdFree"),
+        kpi(atG.length?"violet":"green","At godown loading",fmt(atG.length),"Vehicle given, not loaded","loading-dispatch.html",orders&&lst("At godown loading","Vehicle given, loading not finished",atG,null,"loading-dispatch.html")),
+        kpi("green","Delivered today",fmt(delR.length),delR.length?fmt(sum(delR,r=>r.cases))+" "+qWord():"No delivery yet","",vd&&lst("Delivered today","Driver report or Mark delivered today",delR,TC,"vehicle-report.html"))];
+      const q=toA.slice().sort((a,b)=>({URGENT:0}[a.priority]??1)-({URGENT:0}[b.priority]??1)||age(b)-age(a)).slice(0,10);
+      const toC=orders?card("🚚 PO to give a vehicle",go("transport-allocation.html","Transport Assignment →"),q.length?'<div class="rd-scroll"><table><thead><tr><th>PO No.</th><th>Party</th><th class="n">'+esc(qWord())+'</th><th class="n hide-sm">Kg</th><th>Waiting</th></tr></thead><tbody>'+
+        q.map(o=>{const h=age(o)/36e5;return orderRow(o,'<td class="n"><b>'+fmt(o.total_qty)+'</b></td><td class="n hide-sm">'+fmt(o.total_weight)+"</td><td>"+(o.priority==="URGENT"?badge("r","Urgent")+" ":"")+badge(h>24?"r":h>8?"a":"g",ago(o.created_at||o.order_date))+"</td>")}).join("")+"</tbody></table></div>"
+        :'<div class="rd-empty">✓ Every approved PO has a vehicle.</div>',toA.length>q.length?"Showing "+q.length+" of "+toA.length+" · urgent first, then oldest":"","rdTo"):"";
+      const vehC=vd?card("🚛 Vehicles today",go("vehicle-report.html","Vehicle Report →"),used.length?'<div class="rd-scroll"><table><thead><tr><th>Vehicle</th><th class="hide-sm">Driver</th><th class="n">PO</th><th class="n">'+esc(qWord())+"</th><th>Status</th></tr></thead><tbody>"+
+        used.sort((a,b)=>b.rows.length-a.rows.length).map(x=>{const dd=x.rows.filter(isDel).length,ld=x.rows.filter(r=>r.loaded_at).length;
+          return '<tr><td><span class="rd-plate">'+esc(vk(x.v))+'</span></td><td class="hide-sm">'+esc(x.d||"—")+(x.m?' <a class="rd-tel" href="tel:'+esc(x.m)+'">📞</a>':"")+'</td><td class="n"><b>'+x.rows.length+'</b></td><td class="n">'+fmt(sum(x.rows,r=>r.cases))+"</td><td>"+(dd===x.rows.length?badge("g","Delivered"):dd?badge("a",dd+"/"+x.rows.length+" delivered"):ld?badge("b","On road"):badge("a","Loading"))+"</td></tr>"}).join("")+"</tbody></table></div>"
+        :'<div class="rd-empty">No vehicle has a trip yet today.</div>',"","rdVeh"):"";
+      const freeC=vd?card("🅿️ Free vehicles",go("fleet-master.html#vehicles","Vehicles →"),free.length?'<div class="rd-bd rd-frees">'+free.map(v=>'<span class="rd-free"><span class="rd-plate">'+esc(vk(v.vehicle_no))+"</span><small>"+esc([v.vehicle_type,(v.drivers&&v.drivers[0]&&v.drivers[0].name)||""].filter(Boolean).join(" · "))+"</small></span>").join("")+"</div>":'<div class="rd-empty">✓ Every vehicle is working today.</div>',"","rdFree"):"";
+      return strip(k)+'<div class="rd-grid"><div class="rd-col">'+toC+vehC+'</div><div class="rd-col" id="rdSide">'+freeC+"</div></div>";
+    },
+
+    /* ===== Cashier: cash in hand, today's in / out, money with drivers, night handover (Mohit, 7 Dec 2026) ===== */
+    async cashier(){
+      const t=today();
+      if(PH())return '<div class="rd-empty">Nothing to show right now.</div>';
+      const [acc,cq,vq]=await Promise.all([safe(C.rpc("lwb_acc_dashboard",{p_from:t,p_to:t})),safe(C.rpc("lwb_acc_cheque_list")),verifyQueue()]);
+      const A=acc?accTotals(acc):null,drv=queueItem(vq,"DRIVER_PAYMENT"),c=acc&&(acc.closes||[]).find(x=>x.date===t&&!x.is_start);
+      const k=[
+        kpi("teal","Cash in Hand now",acc&&acc.closing_set?rs(acc.closing):"—",acc?(acc.opening_set?"Opening "+rs(acc.opening):'<strong class="rd-warn">Opening cash not set</strong>'):"Cashier page","accounts-dashboard.html#cash",acc&&lst("Today's cash book","All money entries today",acc.lines||[],ACOLS,"accounts-dashboard.html#cash")),
+        kpi("green","Money In today",A?rs(A.cashIn+A.upi+A.bank+A.cheque):"—",A?"Cash "+rs(A.cashIn)+" · UPI "+rs(A.upi)+" · Bank "+rs(A.bank):"","accounts-dashboard.html#cash",acc&&lst("Money In today","Cash, UPI, bank and cheque received",(acc.lines||[]).filter(l=>l.kind==="IN"),ACOLS,"accounts-dashboard.html#cash")),
+        kpi("red","Cash Out today",A?rs(A.cashOut):"—",A?"Bank deposit "+rs(A.dep):"","accounts-dashboard.html#cash",acc&&lst("Money Out today","Expenses and bank deposits",(acc.lines||[]).filter(l=>l.kind!=="IN"),ACOLS,"accounts-dashboard.html#cash")),
+        kpi(drv&&num(drv.cnt)?"amber":"green","To receive from drivers",drv?rs(drv.amount):"₹0",drv?fmt(drv.cnt)+" to receive":"Nothing to receive",drv?drv.page:"accounts-dashboard.html#cash"),
+        kpi(c?"green":"amber","Night handover",c?"✓ Closed":"Not closed",c?"Counted "+rs(c.counted):"Close after counting the notes","accounts-dashboard.html?new=CLOSE")];
+      const qa='<div class="rd-qa rd-qa-row">'+[["accounts-dashboard.html?new=IN","+","Cash In"],["accounts-dashboard.html?new=OUT","−","Cash Out"],["accounts-dashboard.html?new=CLOSE","🌙","Close day"],["accounts-dashboard.html#cash","📒","Day book"]]
+        .filter(x=>can(x[0])).map(x=>'<a href="'+x[0]+'"><span>'+x[1]+"</span>"+x[2]+"</a>").join("")+"</div>";
+      const ln=((acc&&acc.lines)||[]).slice().reverse().slice(0,8);
+      const linesC=acc?card("📒 Today's entries",go("accounts-dashboard.html#cash","Day book →"),ln.length?"<table><tbody>"+ln.map(l=>"<tr><td>"+esc(l.category||"—")+"<br><small class=\"rd-mut\">"+esc([l.party,l.mode].filter(Boolean).join(" · "))+'</small></td><td class="n"><b class="'+(l.kind==="IN"?"rd-pos":"rd-neg")+'">'+(l.kind==="IN"?"+":"−")+rs(Math.abs(num(l.amount)))+"</b></td></tr>").join("")+"</tbody></table>":'<div class="rd-empty">No entry yet today.</div>',(acc.lines||[]).length>8?"Last 8 of "+acc.lines.length+" entries":""):"";
+      const cs=chequesSoon(cq);
+      const cheques=cq?card("📅 Cheques to deposit",go("accounts-dashboard.html#cheques","Cheques →"),cs.length?"<table><tbody>"+cs.slice(0,6).map(x=>"<tr><td>"+(String(x.cheque_date)<=t?badge("a",dmy(x.cheque_date)):dmy(x.cheque_date))+"</td><td>"+esc(x.party||"—")+'</td><td class="n"><b>'+rs(x.amount)+"</b></td></tr>").join("")+"</tbody></table>":'<div class="rd-empty">✓ No cheque due this week.</div>'):"";
+      return strip(k)+qa+'<div class="rd-grid"><div class="rd-col">'+linesC+'</div><div class="rd-col" id="rdSide">'+cheques+"</div></div>";
     }
   };
 
