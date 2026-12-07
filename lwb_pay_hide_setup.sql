@@ -232,14 +232,56 @@ BEGIN
     v_pay := false;
   END;
   IF v_pay THEN
-    RAISE SQLSTATE 'PT403' USING
-      MESSAGE = 'Payment details are hidden.',
-      HINT = 'lwb_pay_hide';
+    -- plain "Not found": nothing on screen may say that payments are hidden (Mohit 7 Dec 2026)
+    RAISE SQLSTATE 'PT404' USING
+      MESSAGE = 'Not found',
+      HINT = 'lwb_ph';
   END IF;
 END;
 $fn$;
 REVOKE ALL ON FUNCTION public.lwb_maintenance_gate() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.lwb_maintenance_gate() TO anon, authenticated, service_role;
+
+-- Notifications (Mohit 7 Dec 2026: "no notification to anybody"): while ON, payment / cash bells are not shown
+-- (bell, popup, live) and no phone push is sent for them. They come back in the bell when it is turned OFF.
+CREATE OR REPLACE FUNCTION public.lwb_pay_note(p_type text, p_title text)
+RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path = ''
+AS $fn$
+  SELECT upper(coalesce(p_type, '')) ~ '^(ACC_|PAYMENT|RECEIPT|CASH|CHEQUE|BANK|DUP_NOTE|DELIVERY_COLLECTION|DRIVER_PAY|TALLY_PAY|PARTY_PAY|OUTSTANDING|EVENING|GST|DOC_GST|KASAR|LEDGER|TIJORI)'
+      OR coalesce(p_title, '') ~* '(payment|cheque|receipt|outstanding|tijori|cash (in|out|handover)|handover|upad|ledger|collection)';
+$fn$;
+REVOKE ALL ON FUNCTION public.lwb_pay_note(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.lwb_pay_note(text, text) TO authenticated, service_role;
+
+DO $$
+BEGIN
+  IF to_regclass('public.erp_notifications') IS NOT NULL
+     AND (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid = 'public.erp_notifications'::regclass) THEN
+    DROP POLICY IF EXISTS lwb_pay_hide_notes ON public.erp_notifications;
+    CREATE POLICY lwb_pay_hide_notes ON public.erp_notifications AS RESTRICTIVE FOR SELECT TO authenticated
+      USING (NOT ((SELECT public.lwb_pay_hidden()) AND public.lwb_pay_note(notification_type, title)));
+  END IF;
+END $$;
+
+-- Phone push (lwb_web_push_setup.sql), same as before plus: no push for a payment bell while ON.
+-- NOTE: if lwb_web_push_setup.sql is ever run again, run this file again after it.
+DO $do$
+BEGIN
+  IF to_regclass('public.lwb_push_config') IS NULL OR to_regclass('public.lwb_push_jobs') IS NULL THEN RETURN; END IF;
+  CREATE OR REPLACE FUNCTION public.lwb_push_enqueue()
+  RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+  BEGIN
+   IF NOT EXISTS(SELECT 1 FROM public.lwb_push_config WHERE id=1 AND enabled AND vapid_public IS NOT NULL) THEN RETURN NEW; END IF;
+   IF coalesce(NEW.is_read,false) OR upper(coalesce(NEW.notification_type,'')) LIKE 'CC\_%' ESCAPE '\' THEN RETURN NEW; END IF;
+   IF public.lwb_pay_hidden() AND public.lwb_pay_note(NEW.notification_type, NEW.title) THEN RETURN NEW; END IF;
+   INSERT INTO public.lwb_push_jobs(notification_id) VALUES(NEW.id::text) ON CONFLICT DO NOTHING;
+   PERFORM public.lwb_push_notify(NEW.id::text);
+   RETURN NEW;
+  EXCEPTION WHEN OTHERS THEN RETURN NEW;
+  END $$;
+  REVOKE ALL ON FUNCTION public.lwb_push_enqueue() FROM PUBLIC,anon,authenticated;
+END
+$do$;
 
 -- Hook on (same as the Maintenance file). Refuses to replace a different pre-request hook.
 DO $$

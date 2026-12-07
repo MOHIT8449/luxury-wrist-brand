@@ -19,7 +19,9 @@ GRANT EXECUTE ON FUNCTION public.lwb_is_admin() TO authenticated;
 CREATE TABLE public.orders(id serial primary key,name text);
 CREATE TABLE public.lwb_acc_entries(id serial primary key,amount numeric);
 CREATE TABLE storage.objects(id serial primary key,bucket_id text,name text);
-CREATE TABLE public.erp_notifications(id serial primary key,user_id uuid,title text);
+CREATE TABLE public.erp_notifications(id serial primary key,user_id uuid,title text,notification_type text);
+ALTER TABLE public.erp_notifications ENABLE ROW LEVEL SECURITY;
+CREATE POLICY open_all ON public.erp_notifications FOR ALL TO authenticated USING (true) WITH CHECK (true);
 CREATE PUBLICATION supabase_realtime FOR TABLE public.erp_notifications;
 GRANT USAGE ON SCHEMA public, auth, storage TO anon, authenticated, service_role;
 GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
@@ -28,6 +30,7 @@ INSERT INTO public.user_profiles VALUES
   ('${ids.acc}','Yogesh','accounts',true,null),('${ids.sm}','Harsh','sales',true,null);
 INSERT INTO public.orders(name) VALUES ('PO1'),('PO2');
 INSERT INTO public.lwb_acc_entries(amount) VALUES (100);
+INSERT INTO public.erp_notifications(title,notification_type) VALUES ('PO approved','ORDER_APPROVED'),('Cash handover waiting','ACC_CASH_HANDOVER'),('Cheque due','ACC_CHEQUE_REMINDER');
 `);
 const read=async f=>(await readFile(new URL('../../'+f,import.meta.url),'utf8')).replace(/^NOTIFY .*$/gm,'');
 await db.exec(await read('lwb_maintenance_mode_setup.sql'));
@@ -91,14 +94,17 @@ test('ON: payment tables + RPCs refused for everyone (Admin too), PO flow works'
   assert.equal((await set('admin','zebra91','333333',true)).rows[0].r.hidden,true);
   for(const who of ['admin','admin2','acc','sm']){
     const r=await as(who,'select * from lwb_acc_entries','/lwb_acc_entries');
-    assert.equal(r.ok,false);assert.equal(r.code,'PT403');
-    assert.equal((await as(who,'select 1','/rpc/lwb_sales_outstanding')).code,'PT403');
-    assert.equal((await as(who,'select 1','/rpc/lwb_party_ledger_bal')).code,'PT403');
-    assert.equal((await as(who,'select 1','/rpc/lwb_cashbook_load')).code,'PT403');
+    assert.equal(r.ok,false);assert.equal(r.code,'PT404');
+    assert.equal((await as(who,'select 1','/rpc/lwb_sales_outstanding')).code,'PT404');
+    assert.equal((await as(who,'select 1','/rpc/lwb_party_ledger_bal')).code,'PT404');
+    assert.equal((await as(who,'select 1','/rpc/lwb_cashbook_load')).code,'PT404');
     assert.equal((await as(who,'select * from orders','/orders')).rows.length,2);
     assert.equal((await as(who,'select 1 x','/rpc/lwb_po_approval_summary')).ok,true);
     assert.equal((await as(who,'select public.lwb_pay_hide_state() s','/rpc/lwb_pay_hide_state')).rows[0].s.hidden,true);
   }
+  // payment bells hidden, order bells stay; error says nothing about payments
+  assert.deepEqual((await as('acc','select title from erp_notifications order by id','/erp_notifications')).rows.map(x=>x.title),['PO approved']);
+  assert.equal((await as('acc','select 1','/rpc/lwb_acc_dashboard')).error,'Not found');
   // Edge Functions (service role) are not stopped
   assert.equal((await as('service','select 1','/lwb_acc_entries')).ok,true);
 });
@@ -108,6 +114,7 @@ test('another Admin with the word still needs the owner OTP; OFF opens everythin
   await giveOtp('444444');
   assert.equal((await set('admin2','zebra91','444444',false)).rows[0].r.hidden,false);
   assert.equal((await as('acc','select * from lwb_acc_entries','/lwb_acc_entries')).rows.length,1);
+  assert.equal((await as('acc','select * from erp_notifications','/erp_notifications')).rows.length,3);
   const log=(await as('admin',"select public.lwb_pay_hide_info('zebra91') i",'/rpc/lwb_pay_hide_info')).rows[0].i.log;
   assert.deepEqual(log.map(x=>x.action),['Payments shown (OFF)','Payments hidden (ON)','Code word set']);
 });
