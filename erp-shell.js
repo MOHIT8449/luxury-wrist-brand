@@ -11,7 +11,7 @@
   const vaOn=()=>{try{return !!localStorage.getItem("lwbViewAs")}catch(e){return false}};
   if(vaOn()&&!window.LWBViewAs&&!document.querySelector('script[src*="view-as.js"]')){
     const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
-    const s=document.createElement("script");s.src=base+"view-as.js?v=20261207a";(document.head||document.documentElement).appendChild(s);
+    const s=document.createElement("script");s.src=base+"view-as.js?v=20261207b";(document.head||document.documentElement).appendChild(s);
   }
   const toLock=()=>{document.documentElement.style.visibility="hidden";location.replace("login.html?lock=1")};
   try{if(localStorage.getItem("lwbLocked"))toLock()}catch(e){}

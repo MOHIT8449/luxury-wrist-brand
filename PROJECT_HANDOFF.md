@@ -14,6 +14,10 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## View as user fix: "permission denied for function lwb_view_as_open" (7 Dec 2026, Mohit)
+- Live: picker stuck on "Opening…"; the error popup sat behind the picker. Cause: `lwb-view-as` ran verifyOtp on the server client, so the next call (lwb_view_as_open) went as the person, not with the server key. Now a separate client opens the session.
+- view-as.js?v=20261207b: errors show in red inside the picker, 30 s time limit, fresh Admin token via client.auth.getSession().
+
 ## View as user: Admin sees the site exactly as any login (7 Dec 2026, Mohit)
 - Mohit: check from the app and the web what each user (e.g. Nadim 3) sees, and change his view from there.
 - Manage Users: "👁 View as user" button (picker: search + role filter + last 5 views) and "👁 View" on every active non-Admin row; side menu Admin > "View as User" (users.html#viewas).
