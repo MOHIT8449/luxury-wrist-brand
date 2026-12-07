@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <meta name="robots" content="noindex,nofollow">
+  <title>Payment Hide | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261206d">
+  <link rel="stylesheet" href="sales.css">
+  <script src="erp-shell.js?v=20261207p"></script>
+  <script src="sales-common.js"></script>
+  <style>
+    /* Payment Hide (Mohit, 7 Dec 2026, lwb_pay_hide_setup.sql): secret Admin switch. Opens only from Module Search
+       with the code word; every ON / OFF / code word change needs the owner's WhatsApp OTP (lwb-pay-hide-otp). */
+    .ph-card{background:#fff;border:1px solid var(--erp-line,#dfe4ea);border-radius:10px;padding:12px;max-width:640px;min-width:0;margin-bottom:10px}
+    .ph-state{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .ph-badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:15px;padding:6px 12px;border-radius:999px}
+    .ph-badge.on{background:#fde8eb;color:#b00020;border:1.5px solid #f3b3bd}
+    .ph-badge.off{background:#e7f6ec;color:#0f7a3a;border:1.5px solid #a9dfbb}
+    .ph-when{font-size:12px;color:#6b7785}
+    .ph-row{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;margin-top:10px;min-width:0}
+    .ph-row input{height:38px;border:1.5px solid #e3e7ec;border-radius:7px;padding:0 10px;font:inherit;font-size:15px;min-width:0}
+    .ph-row input:focus{border-color:#002f37;outline:none}
+    #otp{width:120px;letter-spacing:3px;text-align:center;font-weight:700}
+    #newWord{flex:1;max-width:240px}
+    .ph-row .sl-btn{height:38px}
+    .sl-btn.dark{background:#002f37;border-color:#002f37}
+    .sl-btn.green{background:#0f7a3a;border-color:#0f7a3a}
+    .ph-to{font-size:12px;color:#6b7785;white-space:nowrap}
+    .ph-msg{font-size:13px;font-weight:600;margin-top:8px;min-height:18px}
+    .ph-msg.bad{color:#b00020}.ph-msg.ok{color:#0f7a3a}
+    .ph-h{font-size:13px;font-weight:700;color:#334;margin:0 0 6px}
+    .ph-list{margin:0;padding-left:18px;font-size:12.5px;color:#556}
+    .ph-list li{margin:1px 0}
+    .ph-log{width:100%;border-collapse:collapse;font-size:12.5px}
+    .ph-log td{padding:4px 6px;border-bottom:1px solid #eef1f4;color:#445}
+    .ph-log td:first-child{font-weight:600;color:#223}
+    .ph-log td:last-child{text-align:right;color:#6b7785;white-space:nowrap}
+    .ph-shut{padding:40px 16px;text-align:center;color:#556;font-size:14px}
+    @media(max-width:640px){
+      .ph-card{padding:10px}
+      .ph-row{flex-wrap:wrap}
+      #otp{flex:1;width:auto}
+      #go{flex:1 1 100%}
+      .ph-to{width:100%}
+      .ph-log td:nth-child(2){display:none}
+    }
+  </style>
+</head>
+<body>
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main" hidden>
+    <div class="erp-pagehead"><h1>🙈 Payment Hide</h1></div>
+    <div id="shut" class="ph-shut" hidden>Open this from <b>Module Search</b> with your code word.<br><span class="ph-when">Module Search में अपना कोड वर्ड लिखकर Enter दबाएँ।</span></div>
+    <div id="main" hidden>
+      <div class="ph-card">
+        <div class="ph-state"><span id="badge" class="ph-badge off">—</span><span class="ph-when" id="when"></span></div>
+        <div class="ph-row" id="wordRow" hidden>
+          <input id="newWord" maxlength="40" autocomplete="off" placeholder="New code word" aria-label="Code word">
+          <span class="ph-to">4-40 letters / numbers, no space</span>
+        </div>
+        <div class="ph-row">
+          <button type="button" class="sl-btn ghost" id="send">📲 Send OTP</button>
+          <input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="OTP" aria-label="WhatsApp OTP">
+          <button type="button" class="sl-btn" id="go" disabled>Hide payments</button>
+        </div>
+        <div class="ph-to" id="to" style="margin-top:4px"></div>
+        <div class="ph-msg" id="msg"></div>
+        <button type="button" class="sl-btn ghost small" id="chg" hidden>Change code word</button>
+      </div>
+      <div class="ph-card">
+        <p class="ph-h">When ON, nobody sees (Admin too):</p>
+        <ul class="ph-list">
+          <li>Party advance, due, outstanding (PO list Party Due + Outstanding)</li>
+          <li>Finance, Accounts · Tally, Cashier, Party &amp; Collections, Ledger, Bank, Cheques, GST</li>
+          <li>Cash in / out, receipts, driver collections, day book, cashier chip</li>
+        </ul>
+        <p class="ph-when" style="margin:6px 0 0">PO / orders, loading, delivery and stock keep working. Turn OFF any time: everything comes back.</p>
+      </div>
+      <div class="ph-card" id="logCard" hidden>
+        <p class="ph-h">Last changes</p>
+        <table class="ph-log"><tbody id="log"></tbody></table>
+      </div>
+    </div>
+  </main>
+  <script>
+    const S=LWBSales,{client,el,esc}=S;
+    let word="",info=null,changeWord=false;
+    try{word=sessionStorage.getItem("lwbPayWord")||""}catch(e){}
+    const msg=(t,ok)=>{el("msg").textContent=t||"";el("msg").className="ph-msg "+(ok?"ok":"bad")};
+    const when=v=>v?LWBDate.d(v)+" "+new Date(v).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}):"";
+    function render(){
+      const on=!!info.hidden,setup=!info.word_set;
+      el("badge").className="ph-badge "+(on?"on":"off");
+      el("badge").textContent=on?"🙈 ON · Payments hidden":"👁 OFF · Payments visible";
+      el("when").textContent=info.changed_at?"Last change "+when(info.changed_at)+(info.changed_by?" by "+info.changed_by:""):"";
+      el("wordRow").hidden=!(setup||changeWord);
+      el("newWord").placeholder=setup?"Set your code word":"New code word";
+      el("chg").hidden=setup||changeWord;
+      el("go").textContent=setup?"Save code word":changeWord?"Save new code word":on?"Show payments (OFF)":"Hide payments (ON)";
+      el("go").className="sl-btn "+(setup||changeWord?"dark":on?"green":"");
+      el("to").textContent=info.to?"OTP goes on WhatsApp to "+(info.owner||"owner")+" "+info.to:"Owner's Login Mobile is not saved (Manage Users).";
+      el("send").disabled=!info.to;
+      el("logCard").hidden=!(info.log||[]).length;
+      el("log").innerHTML=(info.log||[]).map(x=>'<tr><td>'+esc(x.action)+'</td><td>'+esc(x.by||"")+'</td><td>'+esc(when(x.at))+'</td></tr>').join("");
+      check();
+    }
+    function check(){el("go").disabled=!/^\d{6}$/.test(el("otp").value.trim())||((!info.word_set||changeWord)&&!/^[A-Za-z0-9_-]{4,40}$/.test(el("newWord").value.trim()))}
+    async function load(){
+      const r=await client.rpc("lwb_pay_hide_info",{p_word:word||null});
+      if(r.error||!r.data||!r.data.ok){el("main").hidden=true;el("shut").hidden=false;return false}
+      info=r.data;el("shut").hidden=true;el("main").hidden=false;render();return true;
+    }
+    let tmr=0;
+    function countdown(s){clearInterval(tmr);let left=s|0;const t=()=>{el("send").disabled=left>0;el("send").textContent=left>0?"Resend ("+left+"s)":"📲 Send OTP";left--;if(left<-1)clearInterval(tmr)};t();tmr=setInterval(t,1000)}
+    el("send").onclick=async()=>{
+      el("send").disabled=true;msg("");
+      try{
+        const {data,error}=await client.functions.invoke("lwb-pay-hide-otp",{body:{word}});
+        let d=data||{};if(error){try{d=await error.context.json()}catch(e){d={error:error.message}}}
+        if(d.error){msg(d.error);el("send").disabled=false;return}
+        if(d.sent)msg("OTP sent on WhatsApp to "+d.to,true);else msg("OTP already sent. Wait "+d.wait+" s.",true);
+        countdown(d.wait||45);el("otp").focus();
+      }catch(e){msg(e.message||String(e));el("send").disabled=false}
+    };
+    el("otp").addEventListener("input",check);el("newWord").addEventListener("input",check);
+    el("chg").onclick=()=>{changeWord=true;render();el("newWord").focus()};
+    el("go").onclick=async()=>{
+      el("go").disabled=true;msg("");
+      const nw=(!info.word_set||changeWord)?el("newWord").value.trim():null;
+      // the code word must not be a module name, else Module Search would open that module
+      if(nw&&window.ERPShell&&ERPShell.findModules(ERPShell.menuForMe("admin").flatMap(g=>g.items),nw).length){msg("This word matches a module name. Pick another code word.");check();return}
+      const on=nw?null:!info.hidden;
+      const r=await client.rpc("lwb_pay_hide_set",{p_word:word||null,p_code:el("otp").value.trim(),p_on:on,p_new_word:nw});
+      if(r.error){msg(r.error.message);check();return}
+      if(!r.data||!r.data.ok){msg((r.data&&r.data.error)||"Not saved");check();return}
+      if(nw){word=nw;try{sessionStorage.setItem("lwbPayWord",nw)}catch(e){}}
+      try{localStorage.setItem("lwbPayHide",r.data.hidden?"1":"0")}catch(e){}
+      el("otp").value="";el("newWord").value="";changeWord=false;
+      await load();
+      msg(nw?"Code word saved. Type it in Module Search to open this page.":r.data.hidden?"Payments are hidden for everybody now.":"Payments are visible again.",true);
+    };
+    (async()=>{
+      const me=await S.start(["admin"]);if(!me)return;
+      el("loading").hidden=true;el("page").hidden=false;
+      await load();
+    })();
+  </script>
+</body>
+</html>
