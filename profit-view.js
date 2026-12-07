@@ -7,7 +7,8 @@
      LWBProfit.on()                 true when allowed and the switch is ON
      LWBProfit.landing(sku)         landing per case / box, or null
      LWBProfit.tag(sku, rate, qty)  small coloured tag HTML ("" when off / no landing)
-     LWBProfit.loss(sku, rate)      true when rate ≤ landing (the page turns the whole line red)
+     LWBProfit.loss(sku, rate, roi?)  true when rate ≤ landing − ROI used (the page turns the whole line red)
+     LWBProfit.cols(sku, rate, qty, roi?) / total([{sku, rate, qty, roi?}]): roi = ₹ / case company ROI used on the line
      LWBProfit.total(lines)         {profit, known} for [{sku, rate, qty}]
      LWBProfit.parts(sku)           what makes up the landing (GR, MEPD, OMS / free bottle, QPS, ROI), or null
      LWBProfit.breakdown(title, lines)  popup with that for every SKU of a PO (Mohit, 13 Nov 2026)
@@ -31,15 +32,17 @@
       (per>0?"+":"")+rs(per)+(q?'<small> · '+rs(per*q)+'</small>':'')+'</span>';
   }
   // true when the switch is ON and the rate is at or below landing (no profit).
-  function loss(sku,rate){
+  // roi (optional, ₹ / case): company ROI used on this line (Mohit, 7 Dec 2026) -> landing − ROI, so it is not a loss.
+  function loss(sku,rate,roi){
     if(!on())return false;
     const l=landing(sku);if(l==null||rate===""||rate==null||!Number.isFinite(Number(rate)))return false;
-    return num(rate)-l<=0;
+    return num(rate)-(l-num(roi))<=0;
   }
   function total(lines){
     let profit=0,known=0,missing=0;
-    for(const x of lines||[]){const l=landing(x.sku),q=num(x.qty);if(!q||!k(x.sku))continue;if(l==null){missing++;continue}profit+=(num(x.rate)-l)*q;known++}
-    return {profit,known,missing,text:rs(profit)};
+    let roiUsed=0;
+    for(const x of lines||[]){const l=landing(x.sku),q=num(x.qty);if(!q||!k(x.sku))continue;if(l==null){missing++;continue}const ro=num(x.roi);profit+=(num(x.rate)-(l-ro))*q;roiUsed+=ro*q;known++}
+    return {profit,known,missing,roiUsed,text:rs(profit)};
   }
   const r2=v=>Math.round(v*100)/100;
   const esc=v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -68,18 +71,18 @@
   }
   // Columns for a PO SKU table, same as the popup (Mohit 13 Nov 2026): GR, MEPD, OMS / Free, QPS, ROI, Landing, Profit/CS, Profit.
   const COLS=["GR","MEPD","OMS / Free","QPS","ROI","Landing","Profit/CS","Profit"];
-  function cols(sku,rate,qty){
-    const q=num(qty),l=on()?landing(sku):null,pt=on()?parts(sku):null,has=rate!==""&&rate!=null&&Number.isFinite(Number(rate));
+  function cols(sku,rate,qty,roi){
+    const ro=num(roi),q=num(qty),l0=on()?landing(sku):null,l=l0==null?null:l0-ro,pt=on()?parts(sku):null,has=rate!==""&&rate!=null&&Number.isFinite(Number(rate));
     const per=l==null||!has?null:num(rate)-l,cls=per==null?"":per>0?"pf":"pf neg";
     const warn=pt&&l!=null&&Math.abs(pt.landing-l)>0.5?' <b class="pfw" title="Rate &amp; Scheme today gives ₹'+nf(pt.landing)+'. Save Rate &amp; Scheme to update the landing.">!</b>':"";
     const sm=v=>'<small>'+v+'</small>';
     const html=[pt?nf(pt.gr):"—",
       pt?nf(pt.mepd)+' '+sm(nf(pt.mepdPct)+'%'):"—",
       pt?nf(pt.oms)+(pt.omsTag?' <small class="pf-gt">'+esc(pt.omsTag)+'</small>':''):"—",
-      pt?nf(pt.qps):"—",pt?nf(pt.roi):"—",
+      pt?nf(pt.qps):"—",ro>0?'<b class="pf-roiu" title="Company ROI used on this line: landing − ₹'+nf(ro)+'">ROI ₹'+nf(ro+(pt?pt.roi:0))+'</b>':pt?nf(pt.roi):"—",
       l==null?"—":'<b>'+nf(l)+'</b>'+warn,
       per==null?"—":(per>0?"+":"")+nf(per),per==null?"—":rs(per*q)];
-    return {html,cls:["","","","","","",cls,cls],sum:{gr:pt?q*pt.gr:0,mepd:pt?q*pt.mepd:0,oms:pt?q*pt.oms:0,qps:pt?q*pt.qps:0,roi:pt?q*pt.roi:0,land:l==null?0:q*l,profit:per==null?0:q*per,sale:l==null||!has?0:q*num(rate)},loss:per!=null&&per<=0,pack:pt?pt.pack:l!=null?"Rate List landing":""};
+    return {html,cls:["","","","","","",cls,cls],roiUsed:ro>0,sum:{gr:pt?q*pt.gr:0,mepd:pt?q*pt.mepd:0,oms:pt?q*pt.oms:0,qps:pt?q*pt.qps:0,roi:(pt?q*pt.roi:0)+q*ro,land:l==null?0:q*l,profit:per==null?0:q*per,sale:l==null||!has?0:q*num(rate)},loss:per!=null&&per<=0,pack:pt?pt.pack:l!=null?"Rate List landing":""};
   }
   // Scheme chips (MEPD % per category) for the SKUs given.
   function schemes(skus){
@@ -154,6 +157,8 @@
       ".lwb-pf-line{display:block;margin-top:2px;color:#6b21a8;font:400 11px/1.35 'Segoe UI',Roboto,Arial,sans-serif;white-space:normal}.lwb-pf-line b{font-weight:700}.lwb-pf-line i{font-style:normal;color:#8a94a0}.lwb-pf-line:empty{display:none}"+
       ".lwb-pf-line .pfw{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#fde68a;color:#7a4b00;font-size:10px;cursor:help}"+
       ".lwb-pf-sch{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0 0 6px}.lwb-pf-sch:empty{display:none}.lwb-pf-sch span{background:#f7f1de;color:#7a6420;border:1px solid #e4d08f;border-radius:10px;padding:1px 8px;font-size:11.5px;font-weight:600}"+
+      ".pf-roiu{display:inline-block;padding:1px 7px;border-radius:999px;background:#c8102e;color:#fff;font-size:11px;font-weight:800;white-space:nowrap}"+
+      "tr.pf-roi>td{background:#fdecec!important}"+
       "td.lwb-pf-c{white-space:nowrap;text-align:right}td.lwb-pf-c small{color:#8a94a0;font-size:10.5px}td.lwb-pf-c small.pf-gt{color:#0e7490;font-weight:600}td.lwb-pf-c.pf{color:#6b21a8;font-weight:700}td.lwb-pf-c.pf.neg{color:#b3261e}td.lwb-pf-c .pfw{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#fde68a;color:#7a4b00;font-size:10px;cursor:help}"+
       /* Profit breakdown popup */
       ".lwb-pf-dlg{position:fixed;inset:0;margin:auto;height:fit-content;border:0;padding:0;border-radius:12px;width:min(1180px,calc(100vw - 24px));max-height:calc(100vh - 24px);box-shadow:0 20px 50px rgba(0,0,0,.35);font:13px 'Segoe UI',Roboto,Arial,sans-serif;color:#1f2a37}"+
