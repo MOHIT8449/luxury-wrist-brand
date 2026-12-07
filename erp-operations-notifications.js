@@ -549,6 +549,7 @@
   // Permission / test controls are loaded only once inside the notification panel.
   (async()=>{
    try{
+    if(localStorage.getItem('lwbViewAs'))return; // View as user: Admin's phone alerts stay as they are
     if(!window.LWBPhonePush)await new Promise((ok,bad)=>{const script=document.createElement('script');script.src='erp-push.js';script.onload=ok;script.onerror=bad;document.head.append(script)});
     const actualRole=role||document.querySelector('.erp-user .who small')?.textContent?.toLowerCase();
     await window.LWBPhonePush.init({db,user,role:actualRole,mount:foot});
