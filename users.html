@@ -11,7 +11,7 @@
   <script src="master-popup.js"></script>
   <script src="erp-docs.js"></script>
   <script src="wa-share.js?v=20261207a"></script>
-  <script src="view-as.js?v=20261207a"></script>
+  <script src="view-as.js?v=20261207b"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
     .roles-small{font-size:12px;color:var(--erp-muted);line-height:1.5;margin:4px 0 0}
@@ -228,7 +228,7 @@
           if(window.LWBViewAs&&u.erp_role&&u.erp_role!=="admin"&&u.is_active!==false){
             const va=document.createElement("button");va.type="button";va.className="pg-btn va-btn";va.textContent="👁 View";
             va.title="See the website / app exactly as "+(u.full_name||"this user")+" sees it (view only)";
-            va.onclick=async()=>{va.disabled=true;va.textContent="Opening…";if(!await LWBViewAs.start(u.user_id)){va.disabled=false;va.textContent="👁 View"}};
+            va.onclick=async()=>{va.disabled=true;va.textContent="Opening…";if(await LWBViewAs.start(u.user_id,client)!==true){va.disabled=false;va.textContent="👁 View"}};
             acts.append(va)}
           if(brandCos.length>1&&BRAND_ROLES.includes(u.erp_role)){
             const bb=document.createElement("button");bb.type="button";bb.className="pf-allow br-btn";
