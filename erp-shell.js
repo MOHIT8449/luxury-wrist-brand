@@ -6,6 +6,13 @@
 (function(){
   // Quick unlock (quick-unlock.js): while the ERP is locked after 15 idle minutes, every ERP
   // page goes to the lock screen first, and a lock in another tab locks this tab too.
+  // 👁 View as user (view-as.js, Mohit 7 Dec 2026): Admin sees the site as another login, view only.
+  // While it is on: purple strip with Exit, Logout = Exit, no idle logout, no task siren / phone alerts.
+  const vaOn=()=>{try{return !!localStorage.getItem("lwbViewAs")}catch(e){return false}};
+  if(vaOn()&&!window.LWBViewAs&&!document.querySelector('script[src*="view-as.js"]')){
+    const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
+    const s=document.createElement("script");s.src=base+"view-as.js?v=20261207a";(document.head||document.documentElement).appendChild(s);
+  }
   const toLock=()=>{document.documentElement.style.visibility="hidden";location.replace("login.html?lock=1")};
   try{if(localStorage.getItem("lwbLocked"))toLock()}catch(e){}
   window.addEventListener("storage",e=>{if(e.key==="lwbLocked"&&e.newValue)toLock()});
@@ -43,6 +50,7 @@
   document.addEventListener("click",e=>{
     const b=e.target.closest&&e.target.closest("button,a");
     if(!b||!(b.classList.contains("erp-logout")||b.id==="logout"||/^\s*logout\s*$/i.test(b.textContent||"")))return;
+    if(vaOn()&&window.LWBViewAs){e.preventDefault();e.stopImmediatePropagation();window.LWBViewAs.exit();return}
     // Phone alerts stop only on a real Logout tap (erp-push.js), not on the 15-minute idle logout.
     try{localStorage.setItem("lwbPushLogout",String(Date.now()))}catch(e){}
     const uid=unlockUid();if(!uid)return;
@@ -239,6 +247,8 @@
     {group:"Admin",items:[
       {t:"Settings",h:"settings.html",i:"gear",r:"admin manager"},
       {t:"Manage Users",h:"users.html",i:"lock",r:"admin"},
+      // View as user (Mohit, 7 Dec 2026): see the site exactly as one login sees it, view only (view-as.js).
+      {t:"View as User",h:"users.html#viewas",i:"users",r:"admin",k:"view as user see what staff sees login as preview check user view nadim salesman"},
       {t:"Team Work Report",h:"team-report.html",i:"users",r:"admin manager"},
       // Change History (Mohit, 5 Nov 2026): who added / edited / deleted what. Admin only.
       {t:"Change History",h:"change-history.html",i:"undo",r:"admin",k:"history audit log who edited changed deleted added employee activity"},
@@ -850,7 +860,7 @@
   const IDLE_MS=60*60e3,IDLE_KEY="lwbLastActive";
   let idleOn=false;
   function idleLogout(){
-    if(idleOn)return;idleOn=true;
+    if(idleOn||vaOn())return;idleOn=true;
     const read=()=>{try{return Number(localStorage.getItem(IDLE_KEY))||0}catch(e){return 0}};
     let last=0,out=false;
     const mark=()=>{const now=Date.now();if(out||now-last<10e3)return;last=now;try{localStorage.setItem(IDLE_KEY,String(now))}catch(e){}};
@@ -986,7 +996,7 @@
       const {data}=await c.auth.getSession();const user=data&&data.session&&data.session.user;if(!user)return;
       // Login page "type your email, MPIN pad opens" needs the login name next to this phone's MPIN flag.
       try{const o=JSON.parse(localStorage.getItem("lwbMpin")||"null");if(o&&o.uid===user.id&&!o.who&&mpinWho(user)){o.who=mpinWho(user);localStorage.setItem("lwbMpin",JSON.stringify(o))}}catch(e){}
-      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20261128";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20261207";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       window.LWBOperationsNotifications.init({db:c,user,role,mount:top.querySelector(".erp-user"),pages:menuForMe(role).flatMap(g=>g.items.map(i=>i.h.split("#")[0]))});
     }catch(e){}
     profitSwitch(top,role);
@@ -1099,6 +1109,7 @@
   // (task-siren.js, lwb_task_siren_setup.sql). Until the SQL is run nothing shows.
   async function taskSiren(role){
     try{
+      if(vaOn())return;
       const c=window.__lwbBellClient;if(!c||!role)return;
       const {data}=await c.auth.getSession();const user=data&&data.session&&data.session.user;if(!user)return;
       if(!window.LWBSiren)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="task-siren.js";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
