@@ -14,6 +14,13 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## ROI on a party / PO line: highlighted, not a loss (7 Dec 2026, Mohit)
+- Mohit: "rate not working for a party -> I use ROI there; highlight it; with ROI it is not a loss".
+- lwb_order_roi_setup.sql: `order_items.roi_used` (₹ / case), `lwb_order_roi_mark(order, [{sku, roi}])` (Admin), `lwb_rate_card_save` keeps lines[].roi when Admin saves.
+- order-entry.html (Admin, Profit ON): ROI column has "+ ROI 5" / "ROI 5 ✓" per line (row.dataset.roiUse); landing − ROI, row light red (pf-roi), loss only if still below; summary "ROI ₹X used". Auto ✓ when the party's ROI offer rate is on the line (rate-card.js `rateCardRoiFor`, preloaded on party pick). Marks saved after PO save / modify.
+- rate-card.js: landing always without ROI; "With ROI" toggle removed. Admin changing a rate gets "Use ROI ₹5" on that row -> margin after ROI, saved as offer line roi.
+- profit-view.js (?v=20261207): cols/total/loss take roi; warehouse-orders PO view shows "ROI ₹X" chip, red row, "ROI ₹X used" in summary.
+
 ## Rate requests decided in the popup / Rate card, no Party Rate Offer link (7 Dec 2026, Mohit)
 - Mohit still landed on Party Rate Offer: the "Rates to check" popup (rate-recheck.js, every page for Admin / Sales Head) had "Open asks" -> party-rates.html#asks and "Party offers" links.
 - rate-recheck.js: pending PO lower-rate asks come from `lwb_rate_ask_list(p_days)` and get Keep / Approve / Reject inline (`lwb_rate_ask_decide(uuid,bool,bool)`); landing-changed tasks keep Open Slab Rate + Checked. `LWBRateRecheck.open()` / `.pending()`.

@@ -1190,7 +1190,7 @@
   async function profitSwitch(top,role){
     try{
       const c=window.__lwbBellClient;if(!c||role==="driver")return;
-      if(!window.LWBProfit)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="profit-view.js";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBProfit)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="profit-view.js?v=20261207";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       await window.LWBProfit.init({client:c,mount:top.querySelector(".erp-user")});
     }catch(e){}
   }

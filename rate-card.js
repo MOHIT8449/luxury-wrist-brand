@@ -8,7 +8,7 @@
    Uses the page's own globals (order-entry.html): selectedParty, offerRates, partyRates, slab3BySku, landingBySku,
    rateSettings, pickGrade, focusSlab, slabRateFor, currentSlab, partyRateNow, calcLanding, loadPartyRates. */
 (function(){
-  let packs = null, roiOn = true, edits = new Map(), busy = false;
+  let packs = null, roiOn = false, edits = new Map(), busy = false, roiPick = new Set();
   let canEditRates = false, peopleOpen = false, histOpen = -1, histRows = null;
   let roiLines = new Map();
   let flt = "all", askEdits = new Map(), askBusy = false;   // filter chip, typed "Party asks ₹" per pack   // pack / item key -> {roi, offer_no}: Party Rate Offer lines marked "ROI rate" (Admin / Sales Head)
@@ -42,6 +42,7 @@ tr.rc-ch td{background:#fff8e1}
 @keyframes rcBlink{0%,100%{background:#fdecec}50%{background:#f6c4c4}}
 tr.rc-roi td{background:#fdecec;animation:rcBlink 1.1s ease-in-out 3}
 tr.rc-roi td:first-child{box-shadow:inset 4px 0 0 #d92d20}
+.rc-roib{display:inline-block;margin:2px 0 0 4px;height:22px;padding:0 8px;border-radius:999px;border:1px dashed #d92d20;background:#fff;color:#b42318;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap}.rc-roib.on{background:#d92d20;color:#fff;border-style:solid}
 .rc-roitag{display:inline-block;margin-top:2px;padding:1px 7px;border-radius:999px;background:#d92d20;color:#fff;font-size:10px;font-weight:800;white-space:nowrap}
 tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
 .rc-l{color:#5b6770;white-space:nowrap}
@@ -191,13 +192,24 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     const pk = landingBySku.get(key);
     if(!pk || !rateSettings) return null;
     // Admin: with / without ROI. Sales Head: always net landing without ROI (Mohit, 6 Dec 2026).
-    return calcLanding(pk, admin() && roiOn ? roiOf(pk, key) : 0, key);
+    // 7 Dec 2026 (Mohit): landing is always without ROI; ROI comes off only on a line where ROI is used (roiLine).
+    return calcLanding(pk, 0, key);
   }
+  // ROI ₹ / case used on this pack line: picked now on a changed rate (Admin), or the party's saved ROI offer.
+  function roiLine(i, L){
+    if(edits.has(i)) return roiPick.has(i) ? roiOf(landingBySku.get(L.key), L.key) : 0;
+    return L.roiUsed || 0;
+  }
+  window.rateCardRoiFor = function(sku){  // order line: ROI ₹ of the party's ROI offer for this SKU (0 = none)
+    if(!packs || !admin()) return 0;
+    const k = rk(sku), p = packs.find(x => x.skus.includes(k)); if(!p) return 0;
+    return line(p).roiUsed || 0;
+  };
 
   function paint(){
     const d = dlg(), list = d.querySelector("#rcList"), q = d.querySelector("#rcFind").value.trim().toUpperCase();
     const canEdit = canEditRates, showL = head() && rateSettings && landingBySku.size > 0;
-    d.querySelector("#rcRoi").hidden = !(admin() && showL) || peopleOpen;
+    d.querySelector("#rcRoi").hidden = true;
     const pb = d.querySelector("#rcPpl"); pb.hidden = !admin(); pb.textContent = peopleOpen ? "← Rates" : "👥 Who can change";
     d.querySelector("#rcMore").hidden = !head() || peopleOpen;
     if(peopleOpen) return;
@@ -227,27 +239,31 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
       "<thead><tr><th>Pack</th><th>Rate ₹</th>" + (showL ? "<th>" + lh + "</th><th>Margin</th>" : "") + (showA ? "<th>Party asks ₹</th>" : "") + "</tr></thead><tbody>" +
       rows.map(p => {
         const L = line(p), i = packs.indexOf(p), ed = edits.has(i), r = ed ? edits.get(i) : L.rate;
-        const land = showL ? landing(L.key) : null, m = land != null && r != null && r !== "" ? number(r) - land : null;
+        const ro = showL ? roiLine(i, L) : 0, land0 = showL ? landing(L.key) : null, land = land0 == null ? null : land0 - ro, m = land != null && r != null && r !== "" ? number(r) - land : null;
+        const roiAv = admin() && showL && ed && land0 != null ? roiOf(landingBySku.get(L.key), L.key) : 0;
+        const roiBtn = roiAv > 0 ? '<button type="button" class="rc-roib' + (roiPick.has(i) ? " on" : "") + '" data-roi="' + i + '" title="Rate not working for this party? Use the company ROI ₹' + nf(roiAv) + ' / case on this rate">' + (roiPick.has(i) ? "ROI ₹" + nf(roiAv) + " ✓" : "Use ROI ₹" + nf(roiAv)) + "</button>" : "";
         const warn = ed && L.base != null && number(r) > number(L.base) ? '<span class="rc-warn">' + esc(L.baseLbl) + " ₹" + nf(L.base) + " is lower: party gets ₹" + nf(L.base) + "</span>" : "";
         // Admin sees "ROI ₹5 used"; Sales Head sees the red line as "Special rate" (no ROI word for the sales side).
-        const tag = L.roiUsed ? '<span class="rc-roitag">' + (admin() ? "ROI ₹" + nf(L.roiUsed) + " used" : "Special rate") + "</span>" : "";
+        const roU = ed ? ro : L.roiUsed;
+        const tag = roU ? '<span class="rc-roitag">' + (admin() ? "ROI ₹" + nf(roU) + " used" : "Special rate") + "</span>" : "";
         const ps = stOf(p), ask = askOf(p), skuAdd = addSku(p);
-        const cls = [ed ? "rc-ch" : "", L.roiUsed ? "rc-roi" : "", ps && ps.kind === "never" ? "rc-nv" : ps && ps.kind === "stopped" ? "rc-st" : ""].filter(Boolean).join(" ");
+        const cls = [ed ? "rc-ch" : "", roU ? "rc-roi" : "", ps && ps.kind === "never" ? "rc-nv" : ps && ps.kind === "stopped" ? "rc-st" : ""].filter(Boolean).join(" ");
         const pend = ask && ask.status === "PENDING" && PS && PS.isHead() ? '<div class="rc-pa">Party asks ₹' + nf(ask.asked) + (ask.by ? " · " + esc(ask.by) : "") +
           ' <button type="button" class="g" data-ask="' + ask.id + '" data-act="GIVE">Give</button><button type="button" data-ask="' + ask.id + '" data-act="COUNTER">Counter</button><button type="button" class="x" data-ask="' + ask.id + '" data-act="REJECT" aria-label="Reject">✕</button></div>' : "";
         const aw = askEdits.has(i) ? askEdits.get(i) : "";
         // Rate ask only for an item not taken for 30+ days, once in 30 days (lwb_party_rate_ask_rules_setup.sql).
         const blk = PS && !(ask && ask.status === "PENDING") ? PS.askBlock([p.pack].concat(p.skus), ps) : "";
         const aSt = !ask ? "" : ask.status === "PENDING" ? '<span class="rc-as p">₹' + nf(ask.asked) + " pending</span>" : ask.status === "REJECTED" ? '<span class="rc-as r">₹' + nf(ask.asked) + " rejected</span>" : '<span class="rc-as g">Given ₹' + nf(ask.final_rate) + "</span>";
-        return '<tr data-i="' + i + '"' + (cls ? ' class="' + cls + '"' : "") + '><td class="rc-p">' + (skuAdd ? '<button type="button" class="rc-add" data-add="' + i + '" title="Add ' + esc(skuAdd) + ' to this PO" aria-label="Add to PO">+</button>' : "") + "<b>" + esc(p.pack) + (ps ? PS.badge(ps) : "") + (canHist() ? '<button type="button" class="rc-i' + (histOpen === i ? " on" : "") + '" data-h="' + i + '" aria-label="Rate history of ' + esc(p.pack) + '" title="When this party\'s rate changed">i</button>' : "") + "</b><small" + (L.hi ? ' class="hi"' : "") + ">" + esc(L.src + (L.hi ? " · " + L.hi : "")) + (ps && ps.kind === "never" && PS.parties(skuAdd || p.skus[0]) ? " · " + PS.parties(skuAdd || p.skus[0]) + " parties buy" : ps && ps.kind !== "never" && ps.qty ? " · last " + nf(ps.qty) + " cs" : "") + "</small>" + tag + warn + pend + "</td>" +
+        return '<tr data-i="' + i + '"' + (cls ? ' class="' + cls + '"' : "") + '><td class="rc-p">' + (skuAdd ? '<button type="button" class="rc-add" data-add="' + i + '" title="Add ' + esc(skuAdd) + ' to this PO" aria-label="Add to PO">+</button>' : "") + "<b>" + esc(p.pack) + (ps ? PS.badge(ps) : "") + (canHist() ? '<button type="button" class="rc-i' + (histOpen === i ? " on" : "") + '" data-h="' + i + '" aria-label="Rate history of ' + esc(p.pack) + '" title="When this party\'s rate changed">i</button>' : "") + "</b><small" + (L.hi ? ' class="hi"' : "") + ">" + esc(L.src + (L.hi ? " · " + L.hi : "")) + (ps && ps.kind === "never" && PS.parties(skuAdd || p.skus[0]) ? " · " + PS.parties(skuAdd || p.skus[0]) + " parties buy" : ps && ps.kind !== "never" && ps.qty ? " · last " + nf(ps.qty) + " cs" : "") + "</small>" + tag + roiBtn + warn + pend + "</td>" +
           "<td>" + (canEdit ? '<input class="rc-in" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(r == null ? "" : r) + '" aria-label="Rate for ' + esc(p.pack) + '">'
             : L.rate == null ? '<span class="rc-r none">Not set</span>' : '<span class="rc-r">₹' + nf(L.rate) + "</span>") + "</td>" +
-          (showL ? '<td class="rc-l">' + (land == null ? "—" : nf(land) + (admin() && roiOn ? '<small class="rc-roiv">' + (roiOf(landingBySku.get(L.key), L.key) > 0 ? "ROI " + nf(roiOf(landingBySku.get(L.key), L.key)) : "No ROI") + "</small>" : "")) + '</td><td class="rc-m ' + (m == null ? "" : m > 0 ? "pos" : "neg") + '">' + (m == null ? "—" : (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m))) + "</td>" : "") +
+          (showL ? '<td class="rc-l">' + (land == null ? "—" : nf(land) + (admin() && ro > 0 ? '<small class="rc-roiv">ROI −' + nf(ro) + "</small>" : "")) + '</td><td class="rc-m ' + (m == null ? "" : m > 0 ? "pos" : "neg") + '">' + (m == null ? "—" : (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m))) + "</td>" : "") +
           (showA ? "<td>" + (blk ? '<span class="rc-as" style="color:#8a93a0;white-space:normal" title="Rate ask only for items not taken for 30+ days, once in 30 days">' + (blk === "Bought in the last 30 days" ? "—" : esc(blk)) + "</span>"
             : '<input class="rc-ask' + (aw ? " on" : "") + '" type="number" inputmode="decimal" step="0.01" min="0" placeholder="₹" value="' + esc(aw) + '" aria-label="Rate the party asks for ' + esc(p.pack) + '">' + aSt) + "</td>" : "") + "</tr>" +
           (histOpen === i ? '<tr class="rc-h"><td colspan="' + ((showL ? 4 : 2) + (showA ? 1 : 0)) + '">' + histHtml() + "</td></tr>" : "");
       }).join("") + "</tbody></table>";
     list.querySelectorAll(".rc-i").forEach(b => b.onclick = () => openHist(Number(b.dataset.h)));
+    list.querySelectorAll(".rc-roib").forEach(b => b.onclick = () => { const i = Number(b.dataset.roi); roiPick.has(i) ? roiPick.delete(i) : roiPick.add(i); paint(); });
     list.querySelectorAll(".rc-add").forEach(b => b.onclick = () => {
       const p = packs[Number(b.dataset.add)], name = addSku(p);
       if(!name || typeof addSkuLine !== "function") return;
@@ -273,9 +289,12 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     });
     list.querySelectorAll(".rc-in").forEach(inp => {
       inp.oninput = () => {
-        const i = Number(inp.closest("tr").dataset.i), L = line(packs[i]);
+        const i = Number(inp.closest("tr").dataset.i), L = line(packs[i]), was = edits.has(i);
         if(inp.value === "" || (L.rate != null && number(inp.value) === number(L.rate))) edits.delete(i); else edits.set(i, inp.value);
-        repaintRow(inp.closest("tr"), i); foot();
+        if(!edits.has(i)) roiPick.delete(i);
+        if(admin() && was !== edits.has(i)){ paint(); const ni = document.querySelector('#rcList tr[data-i="' + i + '"] .rc-in'); if(ni){ ni.focus(); const v = ni.value; ni.value = ""; ni.value = v; } }
+        else repaintRow(inp.closest("tr"), i);
+        foot();
       };
     });
     foot();
@@ -287,7 +306,7 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     const w = tr.querySelector(".rc-warn"); if(w) w.remove();
     if(ed && L.base != null && number(r) > number(L.base)) tr.querySelector(".rc-p").insertAdjacentHTML("beforeend", '<span class="rc-warn">' + esc(L.baseLbl) + " ₹" + nf(L.base) + " is lower: party gets ₹" + nf(L.base) + "</span>");
     const mc = tr.querySelector(".rc-m"); if(!mc) return;
-    const land = landing(L.key), m = land != null && r != null && r !== "" ? number(r) - land : null;
+    const l0 = landing(L.key), land = l0 == null ? null : l0 - roiLine(i, L), m = land != null && r != null && r !== "" ? number(r) - land : null;
     mc.className = "rc-m " + (m == null ? "" : m > 0 ? "pos" : "neg");
     mc.textContent = m == null ? "—" : (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m));
   }
@@ -308,14 +327,15 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
       const r = Number(v);
       if(!(r > 0)){ alert("Enter a rate above 0 for " + packs[i].pack + "."); return; }
       const lk = line(packs[i]).key, land = landingBySku.get(lk) && rateSettings ? calcLanding(landingBySku.get(lk), null, lk) : null;
-      lines.push({item: packs[i].pack, rate: r, landing: land == null ? null : Math.round(land * 100) / 100});
+      const roi = roiPick.has(i) ? roiOf(landingBySku.get(lk), lk) : 0;
+      lines.push({item: packs[i].pack, rate: r, landing: land == null ? null : Math.round(land * 100) / 100, roi: roi > 0 ? roi : null});
     }
     busy = true; foot();
     try{
       // Admin / allowed Sales Head / Salesman (lwb_rate_card_perm_setup.sql): one continuous Party Rate Offer from today.
       const {data, error} = await db.rpc("lwb_rate_card_save", {p:{party_name: selectedParty.customer_name, party_code: selectedParty.customer_code || null, lines}});
       if(error) throw error;
-      edits.clear();
+      edits.clear(); roiPick.clear();
       await loadPartyRates(selectedParty.customer_name);
       await loadRoiLines(); histOpen = -1;
       if(typeof applyRates === "function") applyRates();
@@ -406,6 +426,22 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     try{ const {data, error} = await db.rpc("lwb_rate_card_info"); if(!error && data) canEditRates = !!data.can_edit; }catch(e){}
   }
 
+  // Party picked (Admin): load packs + the party's ROI offers quietly, so order lines can mark "ROI used" by themselves.
+  window.rateCardPreload = async function(){
+    if(!admin() || !selectedParty) return;
+    try{
+      if(!packs){
+        const {data, error} = await db.rpc("lwb_rate_card_packs");
+        if(!error) packs = (Array.isArray(data) ? data : []).map(x => ({pack: String(x.pack || ""), skus: (x.skus || []).map(k => String(k).toUpperCase())}));
+      }
+      await Promise.all([loadRoiLines(), loadPartyRoi()]);
+    }catch(e){}
+  };
+  window.rateCardRoiAv = function(sku){  // ROI ₹ that may be used on this SKU (0 = No-ROI category)
+    if(!admin() || !partyRoi) return 0;
+    const k = rk(sku), pk = landingBySku.get(k);
+    return roiOf(pk, k);
+  };
   /* Rate requests (Mohit, 7 Dec 2026): salesmen's lower-rate asks on POs are approved from here, not the old Party Rate Offer page. */
   async function reqCount(){
     const b = document.getElementById("rcReq"); if(!b) return;
@@ -415,7 +451,7 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
   }
   window.openRateCard = async function(){
     if(!selectedParty) return;
-    const d = dlg(); edits.clear(); askEdits.clear(); peopleOpen = false; histOpen = -1; flt = "all";
+    const d = dlg(); edits.clear(); roiPick.clear(); askEdits.clear(); peopleOpen = false; histOpen = -1; flt = "all";
     d.querySelector("#rcTitle").textContent = "📋 Rate card · " + String(selectedParty.customer_name || "").toUpperCase();
     const g = pickGrade(), fs = focusSlab();
     d.querySelector("#rcSub").textContent = [fs ? "★ Focus party" : "", g ? "Grade " + (orderWeightKg() > 0 ? g.slab.name : g.start.name) : "", "rate per case"].filter(Boolean).join(" · ");

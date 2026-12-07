@@ -1585,7 +1585,7 @@
 <script src="trip-rent.js" defer></script>
 <script src="trip-rent-ask.js" defer></script>
 <script src="trip-suggest.js" defer></script>
-<script src="erp-shell.js?v=20261207t" data-auto defer></script>
+<script src="erp-shell.js?v=20261207u" data-auto defer></script>
 <script src="dial-book.js?v=20261201a" defer></script>
 <script src="erp-list.js"></script>
 <script src="erp-colfilter.js"></script>
@@ -6924,11 +6924,12 @@ function paintProfit(){
   const P=window.LWBProfit, on=!!(P&&P.on()&&P.cols);
   const T={qty:0,amt:0,gr:0,mepd:0,oms:0,qps:0,roi:0,land:0,profit:0,sale:0};
   selectedItems.forEach((item,i)=>{
-    const q=viewQty(item), c=on?P.cols(item.sku_name,item.rate,q):null;
+    const q=viewQty(item), c=on?P.cols(item.sku_name,item.rate,q,item.roi_used):null;
     PF_COLS.forEach((h,j)=>{const td=document.getElementById('itemPc'+i+'_'+j); if(!td) return;
       td.innerHTML=c?c.html[j]:''; td.className='lwb-pf-c lwb-pf-only'+(c&&c.cls[j]?' '+c.cls[j]:'');});
     const pk=document.getElementById('itemPack'+i); if(pk) pk.textContent=c?c.pack:'';
     document.getElementById('itemRow'+i)?.classList.toggle('pf-loss', !!(c&&c.loss));
+    document.getElementById('itemRow'+i)?.classList.toggle('pf-roi', !!(c&&c.roiUsed&&!c.loss));
     if(c){T.qty+=q;T.amt+=q*(Number(item.rate)||0);for(const k in c.sum)T[k]+=c.sum[k];}
   });
   const sch=document.getElementById('pfSchemes'); if(sch) sch.innerHTML=on?P.schemes(selectedItems.map(it=>it.sku_name)):'';
@@ -6938,12 +6939,12 @@ function paintProfit(){
       foot.innerHTML=`<tr><td></td><td>Total</td><td style="text-align:right">${formatNumber(T.qty)}</td><td></td><td style="text-align:right">${formatMoney(T.amt)}</td>`+
         [f(T.gr),f(T.mepd),f(T.oms),f(T.qps),f(T.roi),f(T.land),pct+'%',f(T.profit)].map((v,j)=>`<td class="lwb-pf-c${j>=6?(T.profit>0?' pf':' pf neg'):''}">${v}</td>`).join('')+'<td></td></tr>';}}
   const row=document.getElementById('summaryProfitRow'); if(!row) return;
-  const t=on?P.total(selectedItems.map(it=>({sku:it.sku_name,rate:it.rate,qty:viewQty(it)}))):null;
+  const t=on?P.total(selectedItems.map(it=>({sku:it.sku_name,rate:it.rate,qty:viewQty(it),roi:it.roi_used}))):null;
   row.hidden=!t||!t.known;
   if(t&&t.known){
     const el=document.getElementById('summaryProfit');
     el.textContent=t.text; el.classList.toggle('neg',t.profit<=0);
-    document.getElementById('summaryProfitNote').textContent=t.missing?'('+t.missing+' SKU no landing)':'';
+    document.getElementById('summaryProfitNote').innerHTML=(t.roiUsed>0?'<b class="pf-roiu">ROI ₹'+formatNumber(Math.round(t.roiUsed*100)/100)+' used</b> ':'')+(t.missing?'('+t.missing+' SKU no landing)':'');
   }
 }
 document.addEventListener('lwb:profit',()=>{if(typeof selectedItems!=='undefined'&&selectedItems)paintProfit();});
