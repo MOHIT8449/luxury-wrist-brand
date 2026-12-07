@@ -591,61 +591,123 @@
       return qa+shell(k,[where,rets,ost],[night,cheques,brandCard(ov)]);
     },
 
-    /* ===== Godown Manager: only the orders the Sales Head / Admin gave to this login (Mohit, 18 Nov 2026) ===== */
+    /* ===== Godown Manager: today's work as tasks (Mohit, 7 Dec 2026) =====
+       Each vehicle is one task card with its steps in order and one button that opens that exact work:
+       Sales vehicle  : Vehicle came → Load qty + photo → Mark loaded → Tally bill → Gate out
+       Purchase       : Vehicle came → Check goods → Photo → Done
+       Market return  : Came back → Office OK → Check goods
+       Only work given to this login (Sales Head / Admin assigned) + every gate job while he holds today's Gate Pass duty. */
     async warehouse(){
       const t=today();
-      // Godown Manager: only work given to him (loading, purchase unloading / photos, tasks, his returns).
-      const [orders,vq]=await Promise.all([loadOrders(),verifyQueue()]);
+      const [orders,vq,gb0]=await Promise.all([loadOrders(),verifyQueue(),safe(C.rpc("lwb_gate_board"))]);
+      const G=gb0&&typeof gb0==="object"&&!Array.isArray(gb0)?gb0:null,HOLD=!!(G&&G.is_holder);
       const O=orders||[],all=O.filter(o=>["transport_allocated","loading","loaded"].includes(st(o)));
       const ids=all.map(o=>o.id),asg=[],pick=[];
       for(let i=0;i<ids.length;i+=100){const part=ids.slice(i,i+100);
-        const [r,p]=await Promise.all([safe(C.from("dispatch_assignments").select("order_id,vehicle_no,driver_name,id,loading_manager_id").in("order_id",part)),
+        const [r,p]=await Promise.all([safe(C.from("dispatch_assignments").select("*").in("order_id",part)),
           safe(C.from("lwb_order_pickup").select("order_id,godown_user_id,vehicle_no,driver_name").in("order_id",part))]);
         if(r)asg.push(...r);if(p)pick.push(...p)}
       const mine=new Set(asg.filter(a=>a.loading_manager_id===UID).map(a=>a.order_id).concat(pick.filter(p=>p.godown_user_id===UID).map(p=>p.order_id)));
-      const gone=await deliveredSet(all.filter(o=>st(o)==="loaded"&&mine.has(o.id)).map(o=>o.id));
-      const load=all.filter(o=>mine.has(o.id)&&!gone.has(o.id));
       const aOf=new Map();for(const a of asg.sort((x,y)=>String(x.id).localeCompare(String(y.id))))aOf.set(a.order_id,a);
       const pOf=new Map(pick.map(p=>[p.order_id,p]));
-      const veh=o=>{const a=aOf.get(o.id)||{},p=pOf.get(o.id)||{};return String(a.vehicle_no||p.vehicle_no||"").toUpperCase()||"No vehicle"};
-      const drv=o=>{const a=aOf.get(o.id)||{},p=pOf.get(o.id)||{};return a.driver_name||p.driver_name||""};
-      const pend=load.filter(o=>st(o)!=="loaded"),done=load.filter(o=>st(o)==="loaded");
+      const plate=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+      const veh=o=>{const a=aOf.get(o.id)||{},p=pOf.get(o.id)||{};return plate(a.vehicle_no||p.vehicle_no)||"—"};
+      const drv=o=>{const a=aOf.get(o.id)||{},p=pOf.get(o.id)||{};return {name:a.driver_name||p.driver_name||"",mob:a.driver_mobile||""}};
+      const pend=all.filter(o=>mine.has(o.id)&&st(o)!=="loaded");
       // Approved cases still to load, order-wise and SKU-wise.
       const it=pend.length?await itemsOf(pend.map(o=>o.id),"order_id,sku_name,ordered_qty,approved_qty"):[];
       const cs=x=>num(x.approved_qty??x.ordered_qty),byO=new Map(),byS=new Map();
       for(const x of it||[]){byO.set(x.order_id,(byO.get(x.order_id)||0)+cs(x));const k=key(x.sku_name),y=byS.get(k)||{sku:x.sku_name,cases:0,orders:new Set()};y.cases+=cs(x);y.orders.add(x.order_id);byS.set(k,y)}
       const qOf=o=>it?byO.get(o.id)||0:num(o.total_qty),pendQ=pend.reduce((n,o)=>n+qOf(o),0);
-      const rows=pend.map(o=>({...o,vehicle:veh(o),driver:drv(o),cases:qOf(o)}));
-      const ret=queueItem(vq,"RETURN_RECEIVE");
-      const OC=[{t:"Party",v:"customer_name"},{t:"Date",v:"order_date",date:true},{t:"Vehicle",v:"vehicle"},{t:"Driver",v:"driver"},{t:"Cases",v:"cases",num:true,sum:true,dec:0}];
-      // Purchase vehicles given to me to unload / check / add photos (not checked yet, last 30 days).
+      const tm=v=>v?new Date(v).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit"}):"";
+      const groupBy=(rows,f)=>{const m=new Map();for(const r of rows){const k=f(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)}return m};
+      const parties=rows=>{const n=[...new Set(rows.map(o=>o.customer_name||o.party).filter(Boolean))];return esc(n.slice(0,2).join(", "))+(n.length>2?" +"+(n.length-2):"")};
+      // Steps: done ✓ / now (amber) / later (grey). k = index of the current step.
+      const steps=(names,k,warn)=>'<ol class="rd-st">'+names.map((n,i)=>'<li class="'+(i<k?"ok":i===k?(warn?"wt":"now"):"")+'">'+(i<k?"✓ ":"")+esc(n)+"</li>").join("")+"</ol>";
+      const tel=m=>m?' <a class="rd-tel" href="tel:'+esc(m)+'" aria-label="Call driver">📞</a>':"";
+      const task=(cls,plateTxt,head,meta,stp,btn)=>'<div class="rd-task '+cls+'"><div class="rd-tk-h"><span class="rd-plate">'+esc(plateTxt)+"</span>"+head+'</div><div class="rd-tk-m"><span>'+meta+"</span>"+(btn||"")+"</div>"+stp+"</div>";
+      const btn=(href,txt,ghost)=>href&&can(href.split("?")[0])?'<a class="rd-go'+(ghost?" gh":"")+'" href="'+esc(href)+'">'+txt+"</a>":"";
+
+      /* 1. Load: my vehicles not loaded yet (grouped by vehicle) */
+      const L=[...groupBy(pend,veh)].map(([v,rows])=>{const a=aOf.get(rows[0].id)||{},d=drv(rows[0]),on=rows.some(o=>st(o)==="loading");
+        return {v,rows,on,d,q:rows.reduce((n,o)=>n+qOf(o),0),since:a.assigned_at||rows[0].created_at}}).sort((x,y)=>(y.on-x.on)||String(x.since).localeCompare(String(y.since)));
+      const SL=["Came","Loading","Loaded","Tally bill","Gate out"];
+      const loadC=card("🚛 1 · Load vehicle",go("loading-dispatch.html","All loading →"),L.length?'<div class="rd-tasks">'+L.map(x=>{const first=x.rows.find(o=>st(o)==="loading")||x.rows[0];
+        return task(x.on?"now":"",x.v==="—"?"No vehicle no.":x.v,(x.d.name?'<span class="rd-tk-w">'+esc(x.d.name)+tel(x.d.mob)+"</span>":"")+badge(x.on?"a":"r",x.on?"Loading":"To load"),
+          "<b>"+x.rows.length+" PO · "+fmt(x.q)+" "+qWord()+"</b> <small>"+parties(x.rows)+(x.since?" · "+ago(x.since)+" ago":"")+"</small>",
+          steps(SL,x.on?1:0),btn("loading-dispatch.html?order="+encodeURIComponent(first.id),x.on?"Continue →":"▶ Start loading"))}).join("")+"</div>":'<div class="rd-empty">✓ No vehicle to load right now.</div>',
+        L.length?"Open the vehicle, enter loaded qty, add the vehicle photo (number plate), press Mark loaded.":"","rdLoad");
+
+      /* 2. Gate out (Gate Pass holder): loaded vehicles at the gate. Others see their loaded vehicles waiting for the gate. */
+      const okBill=o=>!!o.bill_no;
+      const gw=G?(G.out_wait||[]).filter(o=>HOLD||mine.has(o.order_id)):[];
+      const GV=[...groupBy(gw,o=>o.vehicle_no||"—")].map(([v,rows])=>({v,rows,ok:rows.filter(okBill).length,q:rows.reduce((n,o)=>n+num(o.cases),0),d:rows.find(o=>o.driver)||{},at:rows.map(o=>o.loaded_at).filter(Boolean).sort()[0]}))
+        .sort((x,y)=>(y.ok===y.rows.length)-(x.ok===x.rows.length)||String(x.at).localeCompare(String(y.at)));
+      const gateReady=GV.filter(x=>x.ok);
+      const gateC=G&&(HOLD||GV.length)?card("🚧 2 · Gate out"+(HOLD?"":" (waiting)"),go("gate-pass.html","Gate Pass →"),GV.length?'<div class="rd-tasks">'+GV.map(x=>{const all1=x.ok===x.rows.length;
+        return task(all1?"go":"wt",x.v==="—"?"No vehicle no.":x.v,(x.d.driver?'<span class="rd-tk-w">'+esc(x.d.driver)+tel(x.d.driver_mobile)+"</span>":"")+(all1?badge("g","Ready to go"):badge("a",(x.rows.length-x.ok)+" bill pending")),
+          "<b>"+x.rows.length+" PO · "+fmt(x.q)+" "+qWord()+"</b> <small>"+parties(x.rows)+(x.at?" · loaded "+tm(x.at):"")+"</small>",
+          steps(SL,x.ok?4:3,!x.ok),HOLD&&x.ok?btn("gate-pass.html?tab=out","🚚 Out for delivery"):!HOLD?'<small class="rd-tk-x">Gate: '+esc((G.holder&&G.holder.name)||"nobody yet")+"</small>":'<small class="rd-tk-x">Wait for Tally bill</small>')}).join("")+"</div>":'<div class="rd-empty">✓ No loaded vehicle at the gate.</div>',
+        HOLD?"Check the Tally bill is with the driver, count the cases, then Out for delivery.":"Today's Gate Pass holder sends these out.","rdGate"):"";
+
+      /* 3. Unload purchase: given to me (or every vehicle while I hold the gate) */
       const from30=shift(t,-30);
-      const gb=await safe(C.from("lwb_goods_inward").select("id,invoice_no,supplier_name,vehicle_no,received_date").eq("godown_user_id",UID).gte("received_date",from30).order("received_date",{ascending:false}).limit(200));
-      let pur=[];
-      if(gb&&gb.length){const chk=new Set(),gi=gb.map(x=>x.id);
-        for(let i=0;i<gi.length;i+=100){const c=await safe(C.from("lwb_purchase_checks").select("inward_id").in("inward_id",gi.slice(i,i+100)));(c||[]).forEach(x=>chk.add(x.inward_id))}
-        pur=gb.filter(x=>!chk.has(x.id))}
-      // Tasks given to me (the purchase photo task is one of them).
+      const gb=(await safe(C.from("lwb_goods_inward").select("id,invoice_no,supplier_name,vehicle_no,received_date,created_at").eq("godown_user_id",UID).gte("received_date",from30).order("received_date",{ascending:false}).limit(200)))||[];
+      const chk=new Set();
+      if(gb.length){const gi=gb.map(x=>x.id);for(let i=0;i<gi.length;i+=100){const c=await safe(C.from("lwb_purchase_checks").select("inward_id").in("inward_id",gi.slice(i,i+100)));(c||[]).forEach(x=>chk.add(x.inward_id))}}
+      const gbIds=new Set(gb.map(x=>x.id)),GP=new Map(((G&&G.purchases)||[]).map(p=>[p.id,p]));
+      const P=(HOLD?[...GP.values()].filter(p=>!p.checked_at||p.photo_due).map(p=>({id:p.id,inv:p.invoice_no,sup:p.supplier,v:p.vehicle_no,cases:p.cases,at:p.time_in||p.created_at,photo:!!p.checked_at}))
+        :gb.filter(x=>!chk.has(x.id)).map(x=>{const g=GP.get(x.id)||{};return {id:x.id,inv:x.invoice_no,sup:x.supplier_name,v:x.vehicle_no,cases:g.cases,at:g.time_in||x.created_at||x.received_date,photo:false}})
+          .concat([...GP.values()].filter(p=>p.photo_due&&gbIds.has(p.id)).map(p=>({id:p.id,inv:p.invoice_no,sup:p.supplier,v:p.vehicle_no,cases:p.cases,at:p.time_in||p.created_at,photo:true}))))
+        .sort((x,y)=>(x.photo-y.photo)||String(x.at).localeCompare(String(y.at)));
+      const SP=["Came","Check","Photo","Done"];
+      const purC=card("📦 3 · Unload purchase",go(HOLD?"gate-pass.html?tab=pur":"loading-dispatch.html?tab=purchase","All purchase →"),P.length?'<div class="rd-tasks">'+P.map(p=>
+        task(p.photo?"wt":"now",plate(p.v)||"No vehicle no.",'<span class="rd-tk-w">'+esc(p.sup||"Supplier")+"</span>"+(p.photo?badge("r","📷 Photo pending"):badge("a","To check")),
+          "<b>Inv "+esc(p.inv||"-")+(p.cases?" · "+fmt(p.cases)+" cs":"")+"</b> <small>"+(p.at?ago(p.at)+" ago":"")+"</small>",
+          steps(SP,p.photo?2:1,p.photo),'<button type="button" class="rd-go" data-pcheck="'+esc(p.id)+'">'+(p.photo?"📷 Add photo":"✓ Check & photo")+"</button>")).join("")+"</div>":'<div class="rd-empty">✓ No purchase vehicle to unload.</div>',
+        P.length?"Count every SKU, mark short / damage / gasless (or All OK), add the vehicle photo, Submit.":"","rdPur");
+
+      /* 4. Market returns to check */
+      const R=HOLD?((G.returns)||[]).filter(r=>r.status==="APPROVED"&&!r.received_at):[];
+      const retQ=queueItem(vq,"RETURN_RECEIVE"),retN=HOLD?R.length:retQ?num(retQ.cnt):0;
+      const SR=["Came back","Office OK","Check goods"];
+      const retC=retN?card("↩️ 4 · Returns to check",go("driver-returns.html","All returns →"),R.length?'<div class="rd-tasks">'+R.slice(0,8).map(r=>
+        task("now",r.order_no||"Return",'<span class="rd-tk-w">'+esc(r.party||"")+"</span>"+badge("a","To check"),"<b>"+fmt(r.cases)+" "+qWord()+"</b> <small>"+esc(r.driver||"")+(r.created_at?" · "+ago(r.created_at)+" ago":"")+"</small>",
+          steps(SR,2),btn("driver-returns.html?order="+encodeURIComponent(r.order_id),"Check return →"))).join("")+"</div>"
+        :'<div class="rd-tasks">'+task("now","Returns",'<span class="rd-tk-w">Goods back from my vehicles</span>'+badge("a",retN+" to check"),"<b>"+retN+" return"+(retN==1?"":"s")+"</b>",steps(SR,2),btn("driver-returns.html","Check returns →"))+"</div>",
+        "Count good / damaged / short for each SKU and save.","rdRet"):"";
+
+      /* Tasks given to me */
       const tk=(await safe(C.from("lwb_tasks").select("id,title,due_date,priority,status,assigned_by_name").eq("assigned_to",UID).in("status",["OPEN","IN_PROGRESS"]).order("due_date").limit(300)))||[];
       const lateD=x=>days(String(x.due_date||t).slice(0,10),t),tkLate=tk.filter(x=>lateD(x)>0).length;
-      const k=[
-        kpi("amber","To load",fmt(pend.length),pend.length?fmt(pendQ)+" "+qWord()+" · "+fmt(byS.size)+" SKU"+(byS.size==1?"":"s"):"Nothing assigned","loading-dispatch.html",orders&&lst("To load","Assigned to me, not loaded yet",rows,OC,"loading-dispatch.html")),
-        kpi("blue","To unload (purchase)",fmt(pur.length),pur.length?"Check goods + photos":"No purchase vehicle","loading-dispatch.html?tab=purchase"),
-        kpi(tkLate?"red":"teal","My tasks",fmt(tk.length),tk.length?(tkLate?'<span class="dn">'+tkLate+" overdue</span>":"Given to me"):"No pending task","tasks.html")];
-      k.push(kpi("red","Returns to check",ret?fmt(ret.cnt):"0","Goods back from my vehicles","driver-returns.html"));
-      const SB={transport_allocated:["r","To load"],loading:["a","Loading"]};
-      const my=orders?card("🚛 My orders to load",go("loading-dispatch.html","Loading & Dispatch →"),rows.length?'<div class="rd-scroll"><table><thead><tr><th>Party</th><th class="hide-sm">Date</th><th>Vehicle / Driver</th><th class="n">Cases</th><th></th></tr></thead><tbody>'+
-        rows.slice(0,30).map(o=>{const b=SB[st(o)]||["r","To load"];return '<tr class="rd-click" onclick="location.href=\'loading-dispatch.html?order='+encodeURIComponent(o.id)+'\'"><td><b>'+esc(o.customer_name||"—")+"</b><br><small>"+esc(o.order_no||"")+'<span class="show-sm"> · '+esc(dmy(o.order_date))+'</span></small></td><td class="hide-sm">'+esc(dmy(o.order_date))+"</td><td>"+esc(o.vehicle)+"<br><small>"+esc(o.driver||"—")+'</small></td><td class="n"><b>'+fmt(o.cases)+'</b></td><td>'+badge(b[0],b[1])+"</td></tr>"}).join("")+
-        "</tbody></table></div>":'<div class="rd-empty">No order assigned to you right now.</div>',"Only orders the Sales Head / Admin gave you. Tap an order to load it."):"";
+      const tkC=card("📝 My tasks",go("tasks.html","All tasks →"),tk.length?"<table><tbody>"+tk.slice(0,6).map(x=>{const d=lateD(x);
+        return '<tr class="rd-click" onclick="location.href=\'tasks.html?id='+encodeURIComponent(x.id)+'\'"><td><b>'+esc(x.title||"Task")+"</b><br><small>TSK-"+esc(x.id)+(x.assigned_by_name?" · from "+esc(x.assigned_by_name):"")+'</small></td><td class="n">'+(x.priority==="URGENT"?badge("r","Urgent")+" ":"")+(d>0?badge("r","Overdue "+d+"d"):d===0?badge("a","Today"):badge("b",esc(dmy(x.due_date))))+"</td></tr>"}).join("")+"</tbody></table>":'<div class="rd-empty">✓ No pending task for you.</div>',"","rdTask");
+
+      /* Done today */
+      const loadedT=asg.filter(a=>mine.has(a.order_id)&&a.loading_completed_at&&istDay(a.loading_completed_at)===t);
+      const outT=G?(G.out_today||[]).filter(o=>HOLD?/\(Gate\)$/.test(o.out_by||""):mine.has(o.order_id)):[];
+      const purT=[...GP.values()].filter(p=>p.checked_at&&(HOLD||gbIds.has(p.id)));
+      const retT=HOLD?((G.returns)||[]).filter(r=>r.received_at):[];
+      const doneN=new Set(loadedT.map(a=>plate(a.vehicle_no)||a.order_id)).size+new Set(outT.map(o=>o.vehicle_no||o.order_id)).size+purT.length+retT.length;
+      const dl=(n,txt)=>n?"<li><b>"+n+"</b> "+txt+"</li>":"";
+      const doneC=card("✔️ Done today",go("gate-pass.html?tab=log","Register →"),doneN?'<ul class="rd-done">'+dl(new Set(loadedT.map(a=>plate(a.vehicle_no)||a.order_id)).size,"vehicle loaded ("+loadedT.length+" PO)")+dl(new Set(outT.map(o=>o.vehicle_no||o.order_id)).size,"vehicle out for delivery ("+outT.length+" PO)")+dl(purT.length,"purchase vehicle checked")+dl(retT.length,"return checked")+"</ul>":'<div class="rd-empty">Nothing finished yet today.</div>');
+
       const sk=[...byS.values()].sort((a,b)=>b.cases-a.cases);
       const skc=pend.length&&it?card("📦 Pending loading qty — SKU wise",go("loading-dispatch.html","Load →"),'<div class="rd-scroll"><table><thead><tr><th>SKU</th><th class="n">Orders</th><th class="n">Approved qty</th></tr></thead><tbody>'+
         sk.map(x=>"<tr><td>"+esc(x.sku)+'</td><td class="n">'+x.orders.size+'</td><td class="n"><b>'+fmt(x.cases)+" "+uOf(x.sku)+"</b></td></tr>").join("")+'</tbody><tfoot><tr><td>Total</td><td></td><td class="n"><b>'+fmt(pendQ)+"</b></td></tr></tfoot></table></div>"):"";
-      const purC=card("📦 Purchase to unload",go("loading-dispatch.html?tab=purchase","Unloading →"),pur.length?'<div class="rd-scroll"><table><thead><tr><th>Supplier</th><th>Vehicle</th><th class="hide-sm">Date</th><th></th></tr></thead><tbody>'+
-        pur.slice(0,10).map(x=>'<tr class="rd-click" onclick="location.href=\'loading-dispatch.html?tab=purchase\'"><td><b>'+esc(x.supplier_name||"Supplier")+"</b><br><small>Inv "+esc(x.invoice_no||"-")+'<span class="show-sm"> · '+esc(dmy(x.received_date))+'</span></small></td><td><b>'+esc(String(x.vehicle_no||"—").toUpperCase())+'</b></td><td class="hide-sm">'+esc(dmy(x.received_date))+"</td><td>"+badge("a","Unload")+"</td></tr>").join("")+
-        "</tbody></table></div>":'<div class="rd-empty">No purchase vehicle given to you right now.</div>',"Check goods, add vehicle / damage photos, submit.");
-      const tkC=card("📝 My tasks",go("tasks.html","All tasks →"),tk.length?"<table><tbody>"+tk.slice(0,6).map(x=>{const d=lateD(x);
-        return '<tr class="rd-click" onclick="location.href=\'tasks.html?id='+encodeURIComponent(x.id)+'\'"><td><b>'+esc(x.title||"Task")+"</b><br><small>TSK-"+esc(x.id)+(x.assigned_by_name?" · from "+esc(x.assigned_by_name):"")+'</small></td><td class="n">'+(x.priority==="URGENT"?badge("r","Urgent")+" ":"")+(d>0?badge("r","Overdue "+d+"d"):d===0?badge("a","Today"):badge("b",esc(dmy(x.due_date))))+"</td></tr>"}).join("")+"</tbody></table>":'<div class="rd-empty">✓ No pending task for you.</div>');
-      return shell(k,[my,purC],[tkC,skc]);
+
+      /* Top: Gate Pass duty strip + today's work count with one chip per job (tap = jump to it) */
+      let duty="";
+      if(G){const h=G.holder,p=G.pending,meP=p&&p.to_id===UID;
+        const act=meP?'<button type="button" class="rd-go" data-gate="accept" data-id="'+esc(p.id)+'">✓ Take duty</button>':!h&&G.role==="warehouse"?'<button type="button" class="rd-go" data-gate="start">▶ Start my duty</button>':HOLD?btn("gate-pass.html","Open Gate Pass →",true):"";
+        duty='<div class="rd-duty '+(HOLD?"me":meP?"wt":h?"":"none")+'"><span class="ic">🚧</span><span class="tx">'+(HOLD?"<b>Gate Pass duty is yours today</b><small>Send loaded vehicles out, check returns and every purchase vehicle.</small>":
+          meP?"<b>"+esc(p.from||"Gate holder")+" is handing you Gate Pass duty</b><small>Press Take duty to start.</small>":h?"Gate Pass today: <b>"+esc(h.name)+"</b>"+(h.mobile?' <a href="tel:'+esc(h.mobile)+'">📞 Call</a>':"")+"<small>Loaded vehicles go out through him.</small>":
+          "<b>Nobody has Gate Pass duty today</b><small>Vehicles cannot go out until a Godown Manager starts it.</small>")+"</span>"+act+"</div>"}
+      const todo=L.length+gateReady.length*(HOLD?1:0)+P.length+retN+tk.length;
+      const chip=(id,n,txt,tone)=>'<a class="rd-chip'+(n?" "+tone:"")+'" href="#'+id+'"><b>'+n+"</b>"+txt+"</a>";
+      const head='<div class="rd-today-w"><div class="rd-tw-n"><b class="'+(todo?"":"g")+'">'+todo+"</b><span>"+(todo?"jobs to do":"All done ✓")+"<small>"+doneN+" done today</small></span></div>"+
+        '<div class="rd-chips">'+chip("rdLoad",L.length,"Load","amb")+(HOLD?chip("rdGate",gateReady.length,"Gate out","grn"):"")+chip("rdPur",P.length,"Unload","red")+chip("rdRet",retN,"Returns","amb")+chip("rdTask",tk.length,"Tasks"+(tkLate?" ("+tkLate+" late)":""),tkLate?"red":"blu")+"</div></div>";
+      return duty+head+'<div class="rd-grid"><div class="rd-col">'+[loadC,gateC,purC,retC].filter(Boolean).join("")+'</div><div class="rd-col" id="rdSide">'+[tkC,doneC,skc].filter(Boolean).join("")+"</div></div>";
     },
 
     /* ===== Salesman: plan, target, my orders (phone first) ===== */
@@ -713,11 +775,27 @@
     BIZ=null;
     try{await brands();const html=await ROLES[ROLE]();if(my===seq){paint(html);if(BIZ&&window.LWBBizDash)LWBBizDash.mount(box.querySelector("#bzDash"),BIZ)}}catch(e){console.error(e);if(my===seq&&!box.querySelector(".rd-card"))paint('<div class="rd-empty">Dashboard could not load. Tap refresh.</div>')}
   }
+  // Godown Manager task buttons: purchase check opens the same popup as the Purchase List / Gate Pass (purchase-damage.js);
+  // gate duty Start / Take duty call the Gate Pass RPCs. Then the dashboard redraws.
+  const addJs=src=>new Promise((ok,bad)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=bad;document.head.append(s)});
+  async function gmAct(e){
+    const pc=e.target.closest("[data-pcheck]"),g=e.target.closest("[data-gate]");if(!pc&&!g)return;
+    e.preventDefault();
+    try{
+      if(pc){if(!window.LWBPurchaseDamage)await addJs("purchase-damage.js?v=20261206b");
+        return LWBPurchaseDamage.form({client:C,id:pc.dataset.pcheck,role:ROLE,onDone:()=>window.LWBRoleDash.refresh()})}
+      if(g.dataset.gate==="start"){if(!await confirm("Start today's Gate Pass duty? You will send loaded vehicles out, check returns and purchase vehicles."))return;
+        const r=await C.rpc("lwb_gate_start",{p_note:null});if(r.error)throw r.error}
+      else{const r=await C.rpc("lwb_gate_accept",{p_id:Number(g.dataset.id)});if(r.error)throw r.error}
+      if(window.ERPShell&&ERPShell.toast)ERPShell.toast("You have Gate Pass duty today");
+      window.LWBRoleDash.refresh();
+    }catch(x){alert(String((x&&x.message)||x).replace(/^.*?ERROR:\s*/,""))}
+  }
   window.LWBRoleDash={
     roles:Object.keys(ROLES),
     has:role=>Object.prototype.hasOwnProperty.call(ROLES,role),
     start(o){C=o.client;ROLE=o.role;UID=o.uid||"";PLAN=o.plan||null;box=o.box;
-      if(!box.dataset.rdTap){box.dataset.rdTap="1";document.addEventListener("erp:access",()=>{if(ROLE)render()});box.addEventListener("click",e=>{if(e.target.closest("[data-profit]"))showProfit(today())})}if(!box.querySelector(".rd-card"))paint('<div class="rd-empty">Loading your dashboard…</div>');return render()},
+      if(!box.dataset.rdTap){box.dataset.rdTap="1";document.addEventListener("erp:access",()=>{if(ROLE)render()});box.addEventListener("click",e=>{if(e.target.closest("[data-profit]"))showProfit(today());gmAct(e)})}if(!box.querySelector(".rd-card"))paint('<div class="rd-empty">Loading your dashboard…</div>');return render()},
     refresh(){if(ROLE){BIZFRESH=true;MEMO.clear();ITEMS={at:0,by:new Map()};return render()}}
   };
 })();
