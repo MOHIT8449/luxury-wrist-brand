@@ -13,7 +13,7 @@
 <script src="erp-list.js"></script>
 <script src="erp-docs.js"></script>
 <script src="purchase-damage.js"></script>
-<script src="purchase-stage.js?v=20261128d"></script>
+<script src="purchase-stage.js?v=20261208e"></script>
 <script src="vehicle-no.js?v=20261127n"></script><script src="dial-book.js?v=20261201a"></script>
 <script src="excel-io.js"></script>
   <style>
@@ -163,6 +163,19 @@
     .pr-acts a{display:inline-flex;align-items:center;height:30px;padding:0 9px;border-radius:5px;border:1px solid var(--erp-line);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;color:var(--erp-ink)}
     .pr-acts a.red{background:#c8102e;border-color:#c8102e;color:#fff}
     .st-table td.c-trk{width:1%}
+    /* SKU chips of an order + ⋯ menu (Mohit, 8 Dec 2026) */
+    .skl{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;max-width:640px}
+    .skl span,.skl button{display:inline-flex;align-items:baseline;gap:4px;max-width:210px;padding:1px 6px;border-radius:4px;background:#f1f4f7;border:0;font:inherit;font-size:11.5px;color:#4b5663;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .skl span i{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0}.skl span b{color:#1f2a37;font-weight:800;flex:none}.skl span.sent b{color:#c8102e}
+    .skl button{cursor:pointer;background:#e8f0fe;color:#1a56c4;font-weight:700}
+    .pr-acts button.more{width:32px;padding:0;font-size:17px;line-height:1;letter-spacing:1px}
+    .pmenu{position:fixed;z-index:960;min-width:210px;background:#fff;border:1px solid var(--erp-line);border-radius:8px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:4px;display:flex;flex-direction:column}
+    .pmenu button{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:0;background:none;border-radius:6px;font:inherit;font-size:13.5px;font-weight:700;color:var(--erp-ink);cursor:pointer;text-align:left;white-space:nowrap}
+    .pmenu button:hover,.pmenu button:focus-visible{background:#f1f4f7}.pmenu button.red{color:#c8102e}.pmenu button.warn{color:#b26b00}
+    .pmenu small{display:block;padding:2px 10px 4px;font-size:11.5px;color:var(--erp-muted);white-space:normal;max-width:240px}
+    .pr-tab.cxl{background:#f6f7f9;color:#5b6773}.pr-tab.cxl.on{background:#5b6773;border-color:#5b6773;color:#fff}
+    .jh{margin-top:10px;font-size:12.5px;color:var(--erp-muted)}.jh:empty{display:none}.jh b{color:var(--erp-ink)}
+    .jh li{margin:0 0 3px}.jh ul{margin:4px 0 0;padding-left:18px}
     /* journey popup */
     .jr-pop{width:min(900px,100%)}.jr-pop .mb-h h3{min-width:0}.jr-sub{display:block;font-size:12.5px;color:var(--erp-muted);font-weight:500}
     .jr{list-style:none;margin:0 0 12px;padding:10px 12px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;background:#f8fafb;border:1px solid var(--erp-line);border-radius:10px}
@@ -188,6 +201,7 @@
     .jl select{height:34px;border:1px solid #cfd6de;border-radius:6px;padding:0 8px;font:inherit;font-size:13px;flex:1 1 220px;min-width:0;max-width:100%}
     .jr-f{display:flex;gap:6px;padding:10px 14px;border-top:1px solid var(--erp-line);flex-wrap:wrap}
     .jr-f button,.jr-f a{flex:1 1 0;min-width:0;height:36px!important;justify-content:center}
+    .jr-f button.red{color:#c8102e;border-color:#f0c2c2}.jr-f button.warn{color:#b26b00;border-color:#f3d39b}
     @media(max-width:1280px){.trk{min-width:220px}.trk span{font-size:10px}}
     @media(max-width:760px){
       .pr-kpis.k5{grid-template-columns:repeat(3,minmax(0,1fr))}.pr-kpis.k5 .pr-kpi:nth-child(n+4){display:none}
@@ -200,6 +214,7 @@
       .pr-table tr.bill>td.c-act{width:auto}.pr-head-btns{flex-wrap:wrap;justify-content:flex-end;min-width:0}
       .st-table tr.bill{grid-template-columns:minmax(0,1fr) auto}.st-table tr.bill>td{min-width:0}.st-table td small.sup{max-width:100%}
       .st-acts a{flex:1;justify-content:center;height:34px}
+      .st-acts button.more{flex:0 0 40px!important}.skl{max-width:100%}.skl span{max-width:170px}
       .jr{grid-template-columns:1fr;gap:0}.jr li{padding:0 0 10px 32px;min-height:30px}
       .jr li::before{top:22px;bottom:0;left:10px;right:auto;width:2px;height:auto}
       .jb{grid-template-columns:1fr 1fr}.jb>div:last-child{grid-column:1/-1}
@@ -459,7 +474,7 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
       const q=el("q").value.trim().toUpperCase(),sp=el("sup").value;
       const R=filtered().map(b=>({b,t:STG.truckOf.get(String(b.id))||null}));
       if(!sp)for(const t of STG.trucks){
-        if(t.inward_id||t.closed_at||!truckBrandOk(t))continue;
+        if(t.inward_id||!truckBrandOk(t))continue;
         if(q&&![t.vehicle_no,t.invoice_no,"ORDER "+t.no,"ECRS"].some(v=>String(v||"").toUpperCase().includes(q)))continue;
         R.push({b:null,t});
       }
@@ -472,6 +487,7 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
       const s=x.s,ch=x.b?checks.get(x.b.id):null,dmg=!!(ch&&ch.has_damage),claim=dmg?claimOpen(ch)?"now":"d":"skip";
       const step=[["Order","d"],["Dispatch",x.b||s==="way"?"d":"now"],["Recd",x.b?"d":s==="way"?"now":""],[dmg?"Damage":"Check",x.b?(s==="check"?"now":dmg?"bad":"d"):""],["Tally",x.b?(tallyOf(x.b)?"d":s==="acc"?"now":""):""],["Claim",x.b?claim:"skip"]];
       if(!x.t){step[0][1]="skip";step[1][1]="skip"}
+      if(s==="closed")step[1][1]="bad";
       if(x.b&&s==="claim")step[4][1]=tallyOf(x.b)?"d":"";
       if(x.b&&s==="acc"&&!tallyOf(x.b))step[4][1]="now";
       if(x.b&&claim==="now"&&s!=="claim")step[5][1]="";
@@ -502,22 +518,79 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
         if(x.s==="ord"&&can.dispatch)a+='<button type="button" class="blue" data-disp="'+t.id+'">🚚 Add vehicle / qty</button>';
         if(x.s==="way"&&can.receive)a+='<button type="button" class="go" data-recv="'+t.id+'">📥 Receive</button>';
         if(x.s==="way"&&can.dispatch)a+='<button type="button" data-disp="'+t.id+'" title="Change vehicle / invoice / cases" aria-label="Edit dispatch">✏️</button>';
-        return a+'<button type="button" data-jt="'+t.id+'">Open</button>'}
+        return a+moreBtn(x)+'<button type="button" data-jt="'+t.id+'">Open</button>'}
       const t=todo(x.b),d=docs(x.b);
       if(x.s==="check"&&can.check&&!checksMissing)a+='<button type="button" class="go" data-verify="'+id+'">'+(t==="PHOTO"?"📷 Photos":"Verify")+"</button>";
       if(x.s==="acc"){if(d&&can.billDoc&&!d.has("BILL"))a+='<button type="button" class="pdf" data-billpdf="'+id+'">⬆ PDF</button>';
         if(!tallyOf(x.b)&&can.tally)a+='<button type="button" class="pur" data-tally="'+id+'">✓ Tally done</button>'}
       if(x.s==="claim"&&can.claims){const ch=checks.get(x.b.id);a+='<a class="red" href="purchase-claims.html?claim='+esc(ch.id)+'">✉ Claim ›</a>'}
-      return a+'<button type="button" data-jb="'+id+'">Open</button>';
+      return a+moreBtn(x)+'<button type="button" data-jb="'+id+'">Open</button>';
     }
     // 📞 / 📍 driver of this vehicle, or "+ Driver" (Dial Book, Mohit 27 Nov 2026). Not for closed / old rows.
     const drvBtns=(veh,t)=>window.LWBDial?'<div class="st-drv">'+LWBDial.rowBtns(veh,DRV,{canSave:can.drv,ecrs:t&&!t.closed_at?t.id:null,noAdd:!!t})+"</div>":"";
     const openTrucks=()=>STG.trucks.filter(t=>!t.inward_id&&!t.closed_at).map(t=>({id:t.id,label:"ECRS Order "+t.no+" · "+dmy(t.day)+(t.vehicle_no?" · "+t.vehicle_no:"")}));
+    // SKU-wise cases of an order / bill, biggest first (Mohit, 8 Dec 2026: "sku order me dikhe").
+    function truckSkus(t){const sent=new Map((Array.isArray(t.sent_rows)?t.sent_rows:[]).map(r=>[String(r.sku_id),num(r.cs)]));
+      return (t.rows||[]).map(r=>{const s=skuName.get(String(r.sku_id));const o=num(r.cs),x=sent.has(String(r.sku_id))?sent.get(String(r.sku_id)):null;
+        return {name:(s&&s.sku_name)||r.name||"SKU",cs:x!=null?x:o,short:x!=null&&x+0.05<o}}).sort((a,b)=>b.cs-a.cs)}
+    function billSkus(b){const m=new Map();lines(b).forEach(it=>{const s=skuName.get(String(it.sku_id))||{},k=String(it.sku_id||pick(it,["sku_name"]));
+        const o=m.get(k)||{name:pick(it,["sku_name"])||s.sku_name||"SKU",cs:0};o.cs+=pcsOf(it)/packOf(it);m.set(k,o)});
+      return [...m.values()].sort((a,b)=>b.cs-a.cs)}
+    function skuChips(L,kind,id){if(!L.length)return "";const N=4;
+      return '<div class="skl">'+L.slice(0,N).map(x=>'<span'+(x.short?' class="sent"':"")+' title="'+esc(x.name)+(x.short?" · company sent less":"")+'">'+"<i>"+esc(x.name)+"</i><b>"+cs(x.cs)+"</b></span>").join("")+
+        (L.length>N?'<button type="button" data-'+kind+'="'+esc(id)+'" title="See all SKUs">+'+(L.length-N)+" more</button>":"")+"</div>"}
+    // ⋯ menu of a row: Update / Cancel / Delete (Mohit, 8 Dec 2026)
+    function menuItems(x){const M=[];
+      if(!x.b){const t=x.t;if(t.inward_id)return M;
+        if(can.ordEdit&&!t.closed_at)M.push(["ordedit",t.id,"✏️ Update order (SKU / pallets)",""]);
+        if(can.dispatch)M.push(t.closed_at?["ordopen",t.id,"↩ Open again (coming)",""]:["ordcancel",t.id,"✕ Cancel order (Not coming)","warn"]);
+        if(can.ordDel)M.push(["orddel",t.id,"🗑 Delete order","red"])}
+      else{if(can.bill)M.push(["billedit",x.b.id,"✏️ Update bill",""]);
+        if(can.del)M.push(["billdel",x.b.id,"🗑 Delete bill (stock back)","red"])}
+      return M}
+    const moreBtn=x=>menuItems(x).length?'<button type="button" class="more" data-more="'+(x.b?"b:"+x.b.id:"t:"+x.t.id)+'" title="Update / Cancel / Delete" aria-label="More: update, cancel, delete" aria-haspopup="menu">⋯</button>':"";
+    function closeMenu(){const m=document.getElementById("pMenu");if(m)m.remove()}
+    function openMenu(btn){const was=document.getElementById("pMenu");closeMenu();if(was&&was.dataset.for===btn.dataset.more)return;
+      const k=btn.dataset.more.slice(0,1),id=btn.dataset.more.slice(2),x=k==="b"?rowOfBill(id):rowOfTruck(id);if(!x)return;
+      const M=menuItems(x);if(!M.length)return;
+      const m=document.createElement("div");m.id="pMenu";m.className="pmenu";m.setAttribute("role","menu");m.dataset.for=btn.dataset.more;
+      m.innerHTML=M.map(([a,v,l,c])=>'<button type="button" role="menuitem" class="'+c+'" data-'+a+'="'+esc(v)+'">'+l+"</button>").join("")+
+        (!x.b&&x.t.dispatched_at&&!x.t.closed_at?'<small>Vehicle already given: cancel / delete only if the company will not send it.</small>':"");
+      document.body.appendChild(m);placeMenu(m,btn);
+      const f=m.querySelector("button");if(f)f.focus()}
+    document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
+    // Menu follows its button while the page scrolls; closes when the button leaves the screen.
+    window.addEventListener("scroll",()=>{const m=document.getElementById("pMenu");if(!m)return;const b=document.querySelector('[data-more="'+m.dataset.for+'"]');
+      if(!b)return closeMenu();const r=b.getBoundingClientRect();if(r.bottom<0||r.top>window.innerHeight)return closeMenu();placeMenu(m,b)},{passive:true});
+    window.addEventListener("resize",closeMenu);
+    function placeMenu(m,btn){const r=btn.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;
+      m.style.left=Math.max(6,Math.min(window.innerWidth-w-6,r.right-w))+"px";
+      m.style.top=(r.bottom+4+h>window.innerHeight-6?Math.max(6,r.top-4-h):r.bottom+4)+"px"}
+    // Update / cancel / delete an ECRS order
+    function ordEdit(id){const t=STG.byTruck.get(String(id));if(!t||!window.LWBPurchaseStage||!LWBPurchaseStage.editOrder)return;
+      const sk=[...skuName.values()].filter(s=>num(s.cases_per_pallet)>0&&s.active!==false&&(!BB.get()||!s.company_id||s.company_id===BB.get())).map(s=>({id:s.id,name:s.sku_name,ppp:num(s.cases_per_pallet)}));
+      LWBPurchaseStage.editOrder({client,truck:t,skus:sk,onDone:async()=>{ERPShell.toast("ECRS Order "+t.no+" updated.","success");await loadStages();render()}})}
+    const ordLbl=t=>"ECRS Order "+t.no+" · "+dmy(t.day)+"\n"+fmt((t.rows||[]).reduce((a,r)=>a+num(r.pal),0))+" pallets · "+cs(tOrd(t))+" CS"+(t.vehicle_no?" · "+t.vehicle_no:"");
+    async function ordCancel(id,on){const t=STG.byTruck.get(String(id));if(!t)return;
+      let note=null;
+      if(on){note=await prompt("CANCEL THIS ORDER?\n\n"+ordLbl(t)+"\n\nIt moves to the ✕ Cancelled tab (Not coming). Stock and accounts do not change. You can open it again.\n\nReason:","",{title:"Cancel order",ok:"✕ Cancel order",placeholder:"e.g. company did not send"});
+        if(note==null)return;if(note.trim().length<3){await alert("Please write the reason for cancelling.");return}}
+      else if(!await confirm("Open ECRS Order "+t.no+" again (it is coming)?",{ok:"↩ Open again"}))return;
+      const r=await client.rpc("lwb_ecrs_close",{p_truck:t.id,p_close:on,p_note:on?note.trim():null});
+      if(r.error)return ERPShell.toast("Not saved: "+String(r.error.message).replace(/^.*?ERROR:\s*/,""),"error");
+      ERPShell.toast(on?"ECRS Order "+t.no+" cancelled.":"ECRS Order "+t.no+" opened again.","success");await loadStages();render()}
+    async function ordDelete(id){const t=STG.byTruck.get(String(id));if(!t)return;
+      const why=await prompt("DELETE THIS ORDER?\n\n"+ordLbl(t)+"\n"+truckSkus(t).map(x=>"• "+x.name+": "+cs(x.cs)+" CS").join("\n")+"\n\nThe order is removed from the Purchase List and the ECRS page. A copy is kept. Stock and accounts do not change.\nOrder numbers of the same day move up by one.\n\nReason:","",{title:"Delete order",ok:"🗑 Delete order",placeholder:"e.g. entered twice"});
+      if(why==null)return;if(why.trim().length<3){await alert("Please write the reason for deleting.");return}
+      const r=await client.rpc("lwb_ecrs_truck_delete",{p_truck:t.id,p_reason:why.trim()});
+      if(r.error)return alert("Order NOT deleted: "+String(r.error.message).replace(/^.*?ERROR:\s*/,""));
+      ERPShell.toast("ECRS Order "+t.no+" deleted.","success");await loadStages();render()}
     function renderStages(){
-      const all=stageRows(),list=all.filter(x=>stab==="all"?x.s!=="closed":stab==="short"?isShort(x):x.s===stab);
+      const all=stageRows(),list=all.filter(x=>stab==="all"?x.s!=="closed":stab==="short"?isShort(x)&&x.s!=="closed":x.s===stab);
       el("tabs").innerHTML=STAGE_TABS.map(([k,l,n],i)=>{const c=all.filter(x=>k==="all"?x.s!=="closed":x.s===k).length;
         return (i?'<span class="pr-arw" aria-hidden="true">›</span>':"")+'<button type="button" role="tab" class="pr-tab'+(k===stab?" on":"")+(k==="done"?" done":"")+(c?"":" zero")+'" data-stab="'+k+'" aria-selected="'+(k===stab)+'">'+(n?"<i>"+n+"</i>":"")+l+"<b>"+fmt(c)+"</b></button>"}).join("")+
-        (()=>{const c=all.filter(isShort).length;return '<button type="button" role="tab" class="pr-tab sw'+(stab==="short"?" on":"")+(c?" warnb":" zero")+'" data-stab="short" aria-selected="'+(stab==="short")+'">Short / Damage<b>'+fmt(c)+"</b></button>"})();
+        (()=>{const c=all.filter(x=>isShort(x)&&x.s!=="closed").length;return '<button type="button" role="tab" class="pr-tab sw'+(stab==="short"?" on":"")+(c?" warnb":" zero")+'" data-stab="short" aria-selected="'+(stab==="short")+'">Short / Damage<b>'+fmt(c)+"</b></button>"})()+
+        (()=>{const c=all.filter(x=>x.s==="closed").length;return c||stab==="closed"?'<button type="button" role="tab" class="pr-tab cxl'+(stab==="closed"?" on":"")+'" data-stab="closed" aria-selected="'+(stab==="closed")+'" title="ECRS orders cancelled (Not coming)">✕ Cancelled<b>'+fmt(c)+"</b></button>":""})();
       // KPIs of the rows in this tab
       const T=list.filter(x=>x.t),ord=T.reduce((a,x)=>a+tOrd(x.t),0),sent=T.reduce((a,x)=>a+(x.b?recCs(x.b):tSent(x.t)!=null?tSent(x.t):tOrd(x.t)),0);
       const dmg=list.reduce((a,x)=>a+(x.b?dmgCs(checks.get(x.b.id)):0),0),tp=list.filter(x=>x.b&&!tallyOf(x.b)).length;
@@ -528,9 +601,9 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
       let h='<table class="pr-table st-table"><thead><tr><th>Order / Invoice</th><th>Vehicle / Dates</th><th class="n">Qty</th><th>Stage</th><th>Accounts</th><th></th></tr></thead><tbody>';
       for(const x of list.slice(0,shownMax)){
         const b=x.b,t=x.t;let c1,c2;
-        if(b){c1='<button type="button" class="pr-inv" data-jb="'+b.id+'">'+esc(b.invoice_no)+"</button><small>"+(t?"ECRS Order "+esc(t.no)+" · ":"")+"Inv "+dmy(b.invoice_date)+"</small>"+'<small class="sup">'+esc(b.supplier_name)+"</small>";
+        if(b){c1='<button type="button" class="pr-inv" data-jb="'+b.id+'">'+esc(b.invoice_no)+"</button><small>"+(t?"ECRS Order "+esc(t.no)+" · ":"")+"Inv "+dmy(b.invoice_date)+"</small>"+'<small class="sup">'+esc(b.supplier_name)+"</small>"+skuChips(billSkus(b),"jb",b.id);
           c2=esc(b.vehicle_no||"—")+"<small>Recd "+dmy(b.received_date)+(b.driver_name?" · "+esc(b.driver_name):"")+(b.lr_no?" · LR "+esc(b.lr_no):"")+"</small>"+drvBtns(b.vehicle_no,t)}
-        else{c1='<button type="button" class="pr-inv" data-jt="'+t.id+'">ECRS Order '+esc(t.no)+"</button><small>Ordered "+dmy(t.day)+" · "+fmt((t.rows||[]).reduce((a,r)=>a+num(r.pal),0))+" pallets</small>";
+        else{c1='<button type="button" class="pr-inv" data-jt="'+t.id+'">ECRS Order '+esc(t.no)+"</button><small>Ordered "+dmy(t.day)+" · "+fmt((t.rows||[]).reduce((a,r)=>a+num(r.pal),0))+" pallets · "+fmt((t.rows||[]).length)+" SKU"+((t.rows||[]).length===1?"":"s")+(t.closed_at&&t.close_note?" · "+esc(t.close_note):"")+"</small>"+skuChips(truckSkus(t),"jt",t.id);
           c2=(t.dispatched_at?esc(t.vehicle_no||"—")+"<small>"+(t.invoice_no?"Inv "+esc(t.invoice_no)+" · ":"")+"Dispatched "+dtm(t.dispatched_at)+"</small>":t.vehicle_no?esc(t.vehicle_no)+'<small>Ordered '+dtm(t.created_at)+"</small>":'<span class="mut">Vehicle not given yet</span><small>Ordered '+dtm(t.created_at)+"</small>")+drvBtns(t.vehicle_no,t)}
         const badge='<span class="st '+x.s+'">'+STAGE_LBL[x.s]+(x.s==="way"?" · "+ageH(t.dispatched_at):x.s==="claim"?": "+esc(({mail:"mail not sent",approval:"awaiting company",return:"return goods",due:"amount due"})[claimStage(checks.get(b.id))]||""):"")+"</span>";
         h+='<tr class="bill"><td class="c-inv">'+c1+'</td><td class="c-veh">'+c2+'</td><td class="n c-qty qty">'+stQty(x)+'</td><td class="c-trk">'+tracker(x)+badge+'</td><td class="c-acc">'+accTags(x)+'</td><td class="c-act"><div class="pr-acts st-acts">'+stActs(x)+"</div></td></tr>";
@@ -576,20 +649,25 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
       // Footer: the stage action first, then the rest in one row
       let F="";
       if(!b){if(can.receive&&t.dispatched_at)F+='<button type="button" class="go" data-recv="'+t.id+'">📥 Receive</button>';
-        if(can.dispatch)F+='<button type="button" class="'+(t.dispatched_at?"":"blue")+'" data-disp="'+t.id+'">'+(t.dispatched_at?"✏️ Dispatch":"🚚 Add vehicle / qty")+"</button>"}
+        if(can.dispatch&&!t.closed_at)F+='<button type="button" class="'+(t.dispatched_at?"":"blue")+'" data-disp="'+t.id+'">'+(t.dispatched_at?"✏️ Dispatch":"🚚 Add vehicle / qty")+"</button>";
+        menuItems(x).forEach(([a,v,l,c])=>{F+='<button type="button" class="'+c+'" data-'+a+'="'+esc(v)+'">'+l.replace(" (SKU / pallets)","").replace(" (Not coming)","").replace(" (coming)","").replace(" (stock back)","")+"</button>"})}
       else{if(todo(b)&&can.check&&!checksMissing)F+='<button type="button" class="go" data-verify="'+b.id+'">Verify</button>';
         if(can.tally)F+=tl?'<button type="button" data-untally="'+b.id+'">↩ Tally undo</button>':'<button type="button" class="pur" data-tally="'+b.id+'">✓ Tally done</button>';
         if(dmg&&can.claims)F+='<a class="red" href="purchase-claims.html?claim='+esc(ch.id)+'">✉ Claim ›</a>';
         if(docSum)F+='<button type="button" data-docs="'+b.id+'">📎 Files</button>';
-        if(can.bill)F+='<button type="button" data-billedit="'+b.id+'">✏️ Bill</button>'}
+        if(can.bill)F+='<button type="button" data-billedit="'+b.id+'">✏️ Bill</button>';
+        if(can.del)F+='<button type="button" data-billdel="'+b.id+'">🗑 Delete</button>'}
       const title=b?esc(b.invoice_no)+" · "+esc(b.supplier_name):"ECRS Order "+esc(t.no)+" · "+dmy(t.day);
       const sub=b?esc([b.vehicle_no,b.driver_name,b.lr_no?"LR "+b.lr_no:"",t?"ECRS Order "+t.no+" of "+dmy(t.day):""].filter(Boolean).join(" · ")):esc([t.vehicle_no,t.invoice_no?"Inv "+t.invoice_no:""].filter(Boolean).join(" · ")||"Vehicle not given yet");
       const back=document.createElement("div");back.className="mb-back jr-back";
-      back.innerHTML='<div class="mb-pop jr-pop" role="dialog" aria-modal="true" aria-label="Purchase journey"><div class="mb-h"><h3>'+title+'<small class="jr-sub">'+sub+'</small></h3><button type="button" class="mb-btn" data-jx aria-label="Close">✕</button></div><div class="mb-b">'+J+Q+B+'</div>'+(F?'<div class="jr-f pr-acts">'+F+"</div>":"")+"</div>";
+      back.innerHTML='<div class="mb-pop jr-pop" role="dialog" aria-modal="true" aria-label="Purchase journey"><div class="mb-h"><h3>'+title+'<small class="jr-sub">'+sub+'</small></h3><button type="button" class="mb-btn" data-jx aria-label="Close">✕</button></div><div class="mb-b">'+J+Q+B+(b?"":'<div class="jh" id="jHist"></div>')+'</div>'+(F?'<div class="jr-f pr-acts">'+F+"</div>":"")+"</div>";
       document.body.appendChild(back);
       const close=()=>{back.remove();document.removeEventListener("keydown",k)},k=e=>{if(e.key==="Escape")close()};
       document.addEventListener("keydown",k);
-      back.addEventListener("click",e=>{if(e.target===back||e.target.closest("[data-jx]"))return close();if(e.target.closest("button[data-recv],button[data-disp],button[data-verify],button[data-tally],button[data-untally],button[data-docs],button[data-billedit]"))close()});
+      back.addEventListener("click",e=>{if(e.target===back||e.target.closest("[data-jx]"))return close();if(e.target.closest("button[data-recv],button[data-disp],button[data-verify],button[data-tally],button[data-untally],button[data-docs],button[data-billedit],button[data-billdel],button[data-ordedit],button[data-ordcancel],button[data-ordopen],button[data-orddel]"))close()});
+      if(!b&&can.dispatch)client.rpc("lwb_ecrs_truck_log_list",{p_truck:t.id}).then(r=>{const L=r&&!r.error?r.data||[]:[],box=back.querySelector("#jHist");if(!box||!L.length)return;
+        const A={UPDATE:"✏️ Updated",CANCEL:"✕ Cancelled",REOPEN:"↩ Opened again",DELETE:"🗑 Deleted"};
+        box.innerHTML="<h4>Changes</h4><ul>"+L.slice(0,8).map(l=>"<li><b>"+esc(A[l.action]||l.action)+"</b> · "+dtm(l.at)+(l.by?" · "+esc(l.by):"")+(l.reason?" · "+esc(l.reason):"")+"</li>").join("")+"</ul>"}).catch(()=>{});
       const sel=back.querySelector("#jLink");
       if(sel)sel.addEventListener("change",async()=>{const r=await client.rpc("lwb_purchase_link_ecrs",{p_inward:b.id,p_truck:sel.value?Number(sel.value):null});
         if(r.error)return ERPShell.toast("Not saved: "+String(r.error.message).replace(/^.*?ERROR:\s*/,""),"error");
@@ -833,7 +911,7 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
     }
 
     document.addEventListener("click",e=>{
-      const t=e.target.closest("button");if(!t)return;
+      const t=e.target.closest("button");if(!t||!t.closest("#pMenu")&&!t.dataset.more)closeMenu();if(!t)return;
       if(t.dataset.tab){tab=t.dataset.tab;shownMax=PAGE;return render()}
       if(t.dataset.stab){stab=t.dataset.stab;shownMax=PAGE;return render()}
       if(t.dataset.pv)return setView(t.dataset.pv);
@@ -852,8 +930,13 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
       if(t.dataset.docs)return openDocs(t.dataset.docs);
       if(t.dataset.billpdf)return openBillPdf(t.dataset.billpdf);
       if(t.dataset.task)return giveTask(t.dataset.task);
-      if(t.dataset.billedit)return editBill(t.dataset.billedit);
-      if(t.dataset.billdel)return deleteBill(t.dataset.billdel);
+      if(t.dataset.billedit){closeMenu();return editBill(t.dataset.billedit)}
+      if(t.dataset.billdel){closeMenu();return deleteBill(t.dataset.billdel)}
+      if(t.dataset.more)return openMenu(t);
+      if(t.dataset.ordedit){closeMenu();return ordEdit(t.dataset.ordedit)}
+      if(t.dataset.ordcancel){closeMenu();return ordCancel(t.dataset.ordcancel,true)}
+      if(t.dataset.ordopen){closeMenu();return ordCancel(t.dataset.ordopen,false)}
+      if(t.dataset.orddel){closeMenu();return ordDelete(t.dataset.orddel)}
       if(t.dataset.view){openId=openId===t.dataset.view?"":t.dataset.view;render()}
     });
     el("q").addEventListener("input",()=>{shownMax=PAGE;render()});
@@ -868,6 +951,8 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
       // Purchase stages: dispatch / link = Admin, Sales Head, Accounts; Tally = Admin, Accounts; Receive = who makes New Purchase.
       Object.assign(can,{dispatch:["admin","manager","accounts"].includes(r),link:["admin","manager","accounts"].includes(r),tally:["admin","accounts"].includes(r),receive:["admin","manager"].includes(r)});
       can.drv=["admin","manager","sales","accounts"].includes(r);
+      // ECRS order: Update = Admin / Sales Head (same as the ECRS page), Cancel = dispatch rights, Delete = Admin (Mohit, 8 Dec 2026).
+      can.ordEdit=["admin","manager"].includes(r);can.ordDel=r==="admin"&&me.realRole==="admin";
       if(window.LWBDial)LWBDial.wire(document,{client,source:"Purchase List",trucks:openTrucks,onDone:async()=>{await loadStages();render()}});
       el("matchLink").hidden=!can.bill;can.missing=["admin","manager","accounts"].includes(r);
       el("newLink").hidden=!["admin","manager"].includes(r);el("sbsLink").hidden=!["admin","manager","accounts"].includes(r);
