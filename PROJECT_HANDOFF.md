@@ -15,6 +15,10 @@
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
 
+## Purchase List: bulk Verify (All OK) / Tally done (8 Dec 2026, Mohit)
+- Mohit: one-go Verify / Tally for the whole purchase list.
+- purchase-register.html (Stages): tick box on every bill still needing the vehicle check (can.check) or the Tally mark (can.tally); header box selects all shown rows (ECRS orders too). Blue bar: "✓ Verify: All OK (n)" = lwb_purchase_damage_report(bill, today, "All OK (bulk verify)", []) per bill, "✓ Tally done (n)" = lwb_purchase_tally_done(bill, true, one optional voucher). Damage still goes through the row's Verify form. No SQL.
+
 ## Row click = view popup, edit inside (8 Dec 2026, Mohit)
 - Mohit: clicking / double-clicking a Purchase List row did nothing; he wants a plain view popup (like the PO list, with SKUs) and Edit from inside it. Check every page for the same.
 - Fixed: purchase-register.html (Stages + Bills rows `tr[data-row]` -> journey popup; Bills invoice no. now opens the view, was goods-inward edit), purchase-claims.html (row -> LWBPurchaseDamage.view, purchase-damage.js now loaded), sales-outstanding.html (bill / payment rows + cards -> data-drill-order, party rows -> data-drill-party), gate-pass.html (gone-out rows -> PO view), tax-invoice.html (rows -> PO view), sales-return.html (row -> ERPList popup with sales_return_items), credit-note.html (row -> Preview), sales-bill-scans.html (row -> open PDF).
