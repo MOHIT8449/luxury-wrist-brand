@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 58, "date": "2026-12-08", "roles": ["admin", "manager", "accounts"], "page": "purchase-register.html",
+     "en": {"t": "Purchase List: Update, Cancel, Delete an ECRS order + SKUs on every order", "d": "Each order shows its SKUs and cases. Tap ⋯ on a row (or Open) to update SKU / pallets, cancel (Not coming, own tab) or delete with a reason. History is kept; stock does not change."},
+     "hi": {"t": "Purchase List: ECRS ऑर्डर Update, Cancel, Delete + हर ऑर्डर में SKU", "d": "हर ऑर्डर में SKU और पेटी दिखती हैं। लाइन पर ⋯ (या Open) दबाकर SKU / पैलेट बदलें, Cancel करें (Not coming, अलग टैब) या कारण लिखकर Delete करें। पुराना रिकॉर्ड रहता है, स्टॉक नहीं बदलता।"}},
     {"id": 57, "date": "2026-12-08", "roles": ["admin", "manager", "accounts"], "page": "sku-master.html",
      "en": {"t": "One brand picker: SKU Master and Pay company follow the top bar", "d": "Brand is chosen only in the top bar now. SKU Master has no brand buttons; the Company column hides when one brand is picked. Set company shows only after you tick SKUs."},
      "hi": {"t": "ब्रांड सिर्फ़ ऊपर वाले बटन से: SKU Master और Pay company", "d": "ब्रांड अब सिर्फ़ ऊपर की पट्टी से चुनें। SKU Master में ब्रांड के अलग बटन हटा दिए; एक ब्रांड चुनने पर Company कॉलम छुप जाता है। SKU टिक करने पर ही Set company दिखेगा।"}},

@@ -128,5 +128,54 @@
     if(window.LWBVeh)LWBVeh.attach($("#pstVeh"));
     setTimeout(()=>{const v=$("#pstVeh");if(v)v.focus()},30);
   }
-  window.LWBPurchaseStage={dispatch};
+  /* Update an ECRS order (Mohit, 8 Dec 2026, lwb_ecrs_order_edit_setup.sql): SKU-wise pallets, truck size, reason.
+     truck = {id,no,day,cap,rows:[{sku_id,name,pal,cs}]}; skus = [{id,name,ppp}] (SKUs that can be added). */
+  function editOrder({client,truck,skus,onDone}){
+    css();const t=truck,S=new Map((skus||[]).map(s=>[String(s.id),s]));
+    const ppp=r=>{const s=S.get(String(r.sku_id));return s&&num(s.ppp)?num(s.ppp):num(r.pal)?num(r.cs)/num(r.pal):0};
+    let rows=(t.rows||[]).map(r=>({sku_id:String(r.sku_id),name:r.name||"",pal:num(r.pal),ppp:ppp(r)}));
+    const back=document.createElement("div");back.className="pst-back";
+    back.innerHTML=`<div class="pst-pop" role="dialog" aria-modal="true" aria-label="Update ECRS order">
+      <div class="pst-h"><h3>✏️ Update ECRS Order ${esc(t.no||"")}<small>Ordered ${esc(dmy(t.day))} · change SKU / pallets</small></h3><button type="button" class="pst-x" data-x aria-label="Close">✕</button></div>
+      <div class="pst-b"><div id="peSum" class="pst-same"></div>
+        <table class="pst-t"><thead><tr><th>SKU</th><th>Pallets</th><th>CS</th><th></th></tr></thead><tbody id="peRows"></tbody>
+          <tfoot><tr><td>Total</td><td id="pePal"></td><td id="peCs"></td><td></td></tr></tfoot></table>
+        <div class="pst-f" style="grid-template-columns:2fr 1fr;margin:10px 0 0"><label>+ Add SKU<select id="peAdd"></select></label><label>Truck size (plt)<input id="peCap" type="number" min="1" max="60" value="${num(t.cap)||24}"></label></div>
+        <div class="pst-f" style="grid-template-columns:1fr;margin:0"><label>Reason *<input id="peWhy" maxlength="300" placeholder="e.g. company changed the SKU" autocomplete="off"></label></div>
+        <p class="pst-hint">Only the ECRS order changes. Stock and accounts do not change (stock comes in only with the purchase bill). Old order is kept in the history.</p>
+        <div id="peErr" class="pst-err" hidden></div></div>
+      <div class="pst-ft"><button type="button" class="go" data-save>Save changes</button><button type="button" data-x>Cancel</button></div></div>`;
+    document.body.appendChild(back);
+    const $=q=>back.querySelector(q);
+    const draw=()=>{
+      $("#peRows").innerHTML=rows.map((r,i)=>`<tr><td>${esc(r.name)}</td><td><input type="number" min="0" step="1" inputmode="numeric" data-p="${i}" value="${r.pal}" aria-label="Pallets ${esc(r.name)}"></td><td data-c="${i}">${fmt(r.pal*r.ppp)}</td><td><button type="button" class="pst-x" style="width:28px;height:28px;font-size:13px" data-rm="${i}" aria-label="Remove ${esc(r.name)}">✕</button></td></tr>`).join("")||'<tr><td colspan="4" style="text-align:center;color:#6b7785">No SKU. Add one below.</td></tr>';
+      const used=new Set(rows.map(r=>r.sku_id));
+      $("#peAdd").innerHTML='<option value="">Choose SKU…</option>'+[...S.values()].filter(s=>!used.has(String(s.id))).sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+      back.querySelectorAll("input[data-p]").forEach(el=>el.addEventListener("input",()=>{rows[+el.dataset.p].pal=Math.max(0,Math.round(num(el.value)));tot()}));
+      back.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{rows.splice(+b.dataset.rm,1);draw()});
+      tot()};
+    const tot=()=>{rows.forEach((r,i)=>{const c=$('[data-c="'+i+'"]');if(c)c.textContent=fmt(r.pal*r.ppp)});
+      const p=rows.reduce((a,r)=>a+r.pal,0),c=rows.reduce((a,r)=>a+r.pal*r.ppp,0),cap=Math.max(1,Math.round(num($("#peCap").value))||24);
+      $("#pePal").textContent=fmt(p);$("#peCs").textContent=fmt(c);
+      const s=$("#peSum");s.className="pst-same "+(p===cap?"ok":"bad");s.textContent=p===cap?"✓ Truck full: "+fmt(p)+"/"+cap+" pallets · "+fmt(c)+" cs":fmt(p)+"/"+cap+" pallets · "+(p<cap?fmt(cap-p)+" pallet space left":fmt(p-cap)+" pallet too many")+" · "+fmt(c)+" cs"};
+    $("#peAdd").addEventListener("change",e=>{const s=S.get(e.target.value);if(!s)return;rows.push({sku_id:String(s.id),name:s.name,pal:0,ppp:num(s.ppp)});draw();const ins=back.querySelectorAll("input[data-p]");if(ins.length)ins[ins.length-1].focus()});
+    $("#peCap").addEventListener("input",tot);
+    draw();
+    const close=()=>{back.remove();document.removeEventListener("keydown",key)};
+    const key=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",key);
+    back.querySelectorAll("[data-x]").forEach(b=>b.onclick=close);
+    back.addEventListener("click",e=>{if(e.target===back)close()});
+    const err=m=>{$("#peErr").hidden=!m;$("#peErr").textContent=m||""};
+    $("[data-save]").onclick=async()=>{
+      const keep=rows.filter(r=>r.pal>0),why=$("#peWhy").value.trim();
+      if(!keep.length)return err("Kam se kam ek SKU me pallet likhiye (poora order hatana ho to Delete use kijiye).");
+      if(why.length<3){$("#peWhy").focus();return err("Badlav ka reason likhiye.")}
+      $("[data-save]").disabled=true;
+      const r=await client.rpc("lwb_ecrs_truck_update",{p_truck:t.id,p_rows:keep.map(x=>({sku_id:x.sku_id,name:x.name,pal:x.pal})),p_cap:Math.round(num($("#peCap").value))||null,p_reason:why});
+      if(r.error){$("[data-save]").disabled=false;return err(/function|schema cache/i.test(r.error.message)?"Not set up yet (lwb_ecrs_order_edit_setup.sql runs by itself when merged).":"Not saved: "+String(r.error.message).replace(/^.*?ERROR:\s*/,""))}
+      close();if(onDone)onDone();
+    };
+    setTimeout(()=>{const i=back.querySelector("input[data-p]");if(i)i.focus()},30);
+  }
+  window.LWBPurchaseStage={dispatch,editOrder};
 })();
