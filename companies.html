@@ -115,6 +115,7 @@
       catch(e){say(errText(e),true)}
       finally{el("reload").disabled=false}
     }
+    document.addEventListener("lwb:brand",()=>{if(tab==="pay"&&B.companies.length)render()});
     async function render(){
       el("tabs").querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.t===tab)));
       el("note").textContent="";
@@ -206,13 +207,14 @@
 
     /* ---------- Pay company ---------- */
     async function renderPay(){
-      if(!payCo||!B.companies.some(c=>c.id===payCo))payCo=(B.companies[0]||{}).id||"";
+      // ONE brand picker (Mohit, 8 Dec 2026): the company to pay is the top bar brand; "All brands" on top = first company.
+      const topB=window.LWBBrand?LWBBrand.get(B.companies):"";payCo=topB||(B.companies[0]||{}).id||"";
       if(!payCo){el("body").innerHTML='<div class="cb-empty">No company yet.</div>';return}
       const {data:P,error}=await client.rpc("lwb_company_payables",{p_company_id:payCo});if(error)throw error;
       const c=B.companies.find(x=>x.id===payCo),t=P.today,bills=P.bills||[],open=bills.filter(b=>num(b.balance)>0.005);
       const total=open.reduce((a,b)=>a+num(b.balance),0),late=open.filter(b=>b.due_date<t).reduce((a,b)=>a+num(b.balance),0);
       const status=b=>num(b.balance)<=0.005?'<span class="tag t-grn">Paid</span>':b.due_date<t?'<span class="tag t-red">Late '+dayDiff(b.due_date,t)+" d</span>":b.due_date===t?'<span class="tag t-amb">Due today</span>':'<span class="tag t-blu">In '+dayDiff(t,b.due_date)+" d</span>";
-      el("body").innerHTML='<div class="cb-bar"><div><label for="pCo">Company</label><select id="pCo">'+B.companies.map(x=>'<option value="'+x.id+'"'+(x.id===payCo?" selected":"")+">"+esc(x.name)+"</option>").join("")+"</select></div>"+
+      el("body").innerHTML='<div class="cb-bar"><div><small style="color:var(--erp-muted)">Company</small><div style="font-size:16px;font-weight:800;color:'+esc(c.color||"#002f37")+'">'+esc(c.name)+"</div>"+(topB?"":'<small style="color:var(--erp-muted)">Pick the brand in the top bar to change</small>')+"</div>"+
         '<div style="margin-left:auto;text-align:right"><small style="color:var(--erp-muted)">To pay '+esc(c.name)+'</small><div style="font-size:22px;font-weight:800">'+rs(total)+'</div><small class="'+(late>0?"red":"grn")+'">'+(late>0?rs(late)+" late":"Nothing late")+"</small></div></div>"+
         (P.error?'<p class="cb-msg bad">'+esc(P.error)+"</p>":"")+
         (ro()?'<p class="cb-msg">To pay '+esc(c.name)+', make one entry on Accounts: <b>− Cash Out → Supplier payment</b> and pick the company. It shows here by itself. <a href="accounts-dashboard.html?new=OUT&amp;company='+encodeURIComponent(c.id)+'">Pay '+esc(c.name)+' →</a></p>':
@@ -229,7 +231,6 @@
         ((P.payments||[]).length?'<div class="cb-scroll"><table class="cb-t resp"><thead><tr><th>Date</th><th class="n">Amount ₹</th><th>Mode</th><th>Ref / note</th><th></th></tr></thead><tbody>'+
           P.payments.map(p=>"<tr"+(p.cancelled?' style="opacity:.55"':"")+"><td>"+dmy(p.pay_date)+(p.by?"<small>"+esc(p.by)+"</small>":"")+'</td><td class="n" data-l="₹"><b>'+fmt(p.amount)+"</b></td><td>"+esc(MODES[p.mode]||p.mode)+"</td><td>"+esc([p.ref_no,p.note].filter(Boolean).join(" · ")||"—")+"</td><td>"+
             (p.cancelled?'<span class="tag t-gry">Cancelled</span>':role==="admin"?'<button type="button" class="lnk red" data-cancel="'+p.id+'">Cancel</button>':"")+"</td></tr>").join("")+"</tbody></table></div>":'<div class="cb-empty">No payment saved yet.</div>');
-      el("pCo").onchange=()=>{payCo=el("pCo").value;renderPay()};
       if(el("pForm"))el("pForm").onsubmit=async e=>{e.preventDefault();const amt=num(el("pAmt").value);if(amt<=0)return ERPShell.alert("Enter the amount.");
         if(!await ERPShell.confirm("Save payment to "+c.name+"?\n\n"+rs(amt)+" · "+MODES[el("pMode").value]+" · "+dmy(el("pDate").value)))return;
         el("pSave").disabled=true;const {error}=await client.rpc("lwb_company_pay",{p_company_id:payCo,p_date:el("pDate").value,p_amount:amt,p_mode:el("pMode").value,p_ref:el("pRef").value,p_note:el("pNote").value});
@@ -247,7 +248,7 @@
       const edit=may("admin manager accounts")&&!ro();
       el("body").innerHTML='<div class="cb-grid" style="margin:0 0 14px">'+B.companies.map(c=>'<div class="cb-co" style="--c:'+esc(c.color)+'"><h3>'+esc(c.name)+'</h3><div class="cb-row"><span>Market credit (all parties)</span><b>'+num(c.market_credit_days)+' days</b></div><div class="cb-row"><span>Company gives us</span><b>'+num(c.supplier_credit_days)+" days</b></div></div>").join("")+"</div>"+
         (edit?'<form class="cb-form" id="uForm"><div class="cb-f" style="grid-column:span 2"><label for="uParty">Party</label><input id="uParty" list="uList" autocomplete="off" placeholder="Type party name" required><datalist id="uList">'+cache.parties.filter(p=>p.is_active!==false).map(p=>'<option value="'+esc(p.customer_name)+'">').join("")+"</datalist></div>"+
-          '<div class="cb-f"><label for="uCo">Company</label><select id="uCo">'+B.companies.map(c=>'<option value="'+c.id+'">'+esc(c.name)+"</option>").join("")+'</select></div><div class="cb-f"><label for="uDays">Credit days</label><input id="uDays" type="number" min="0" max="365" step="1" required></div>'+
+          '<div class="cb-f"><label for="uCo">Company</label><select id="uCo">'+B.companies.map(c=>'<option value="'+c.id+'"'+(c.id===LWBBrand.get(B.companies)?" selected":"")+'>'+esc(c.name)+"</option>").join("")+'</select></div><div class="cb-f"><label for="uDays">Credit days</label><input id="uDays" type="number" min="0" max="365" step="1" required></div>'+
           '<div class="cb-f"><button type="submit" class="cb-btn pri">Save</button></div></form>':"")+
         (list.length?'<div class="cb-scroll"><table class="cb-t"><thead><tr><th>Party</th><th>Company</th><th class="n">Credit days</th><th></th></tr></thead><tbody>'+
           list.map(r=>"<tr><td>"+esc(r.party_key)+'</td><td><span class="dot" style="--c:'+esc(coColor(r.company_id))+'"></span>'+esc(coName(r.company_id))+'</td><td class="n"><b>'+r.credit_days+"</b></td><td>"+(edit?'<button type="button" class="lnk red" data-del="'+esc(r.party_key)+'" data-c="'+r.company_id+'">Remove</button>':"")+"</td></tr>").join("")+"</tbody></table></div>"

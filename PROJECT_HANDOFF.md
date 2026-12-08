@@ -13,6 +13,14 @@
 - SKU Master: Seq + "Sold 90d" (cases/IC, POs, #rank inside brand) columns; "Order: Sequence / Most sold" select; "⇅ Sequence" edit mode with Fill by sales + Save sequence.
 - Sorted by sequence: order-entry SKU list, rate card packs (lowest seq of linked SKUs), PO review lines + PO/challan print (warehouse-orders), PO share image (po-share.js), approvals PO lines, tax invoice lines, inventory stock, goods-inward + opening-stock SKU lists, dashboard / godown-report / stock-transit / market-report SKU lists.
 - Screenshots: project files `sku-sequence/`.
+
+## One brand picker everywhere: SKU Master + Company / Brand > Pay company (8 Dec 2026, Mohit)
+
+- Site-wide audit: every page already follows the top bar picker (erp-shell.js `brandTop`, `lwb:brand`) except SKU Master (visible chips with `{local:true}`, did not follow top bar changes) and Company / Brand > Pay company (own Company drop-down).
+- sku-master.html: chips removed; `brand` follows `LWBBrand.get` + `lwb:brand`. "⚠ No company (N)" is a warning toggle shown only when SKUs have no company. Company column hidden (`table.one-brand .co-name`) when a brand is picked. Bulk "Set company" row shows only when SKUs are ticked. Unit filter stays (not a brand).
+- companies.html Pay company: company = top bar brand (All brands = first company, with a muted hint); re-renders on `lwb:brand`. Party credit form's Company starts from the top bar brand.
+- Form fields that save a brand on a record (SKU / supplier company, payment brand in party-pay.js, bank row brand, WhatsApp MGR brand, Brand reset) are data, not filters, and stay. No SQL.
+
 ## Every role has its own Dashboard, work numbers first (7 Dec 2026, Mohit)
 - Mohit: Godown Manager Harsh Gajera had no Dashboard in the menu ("where does he start?"); the GM task dashboard spent most of the page on other things. Tally every role's work and give each a suitable dashboard.
 - Dashboard always on: erp-shell.js `hiddenPages()` / `menuFor()` drop dashboard.html from hidden; users.html Pages shows it ticked + locked ("always on"). `lwb_dashboard_always_on_setup.sql` removes dashboard.html from every saved hidden list (cause for Harsh). erp-shell.js ?v=20261207v on every page.
