@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 57, "date": "2026-12-08", "roles": ["admin", "manager", "accounts"], "page": "sku-master.html",
+     "en": {"t": "One brand picker: SKU Master and Pay company follow the top bar", "d": "Brand is chosen only in the top bar now. SKU Master has no brand buttons; the Company column hides when one brand is picked. Set company shows only after you tick SKUs."},
+     "hi": {"t": "ब्रांड सिर्फ़ ऊपर वाले बटन से: SKU Master और Pay company", "d": "ब्रांड अब सिर्फ़ ऊपर की पट्टी से चुनें। SKU Master में ब्रांड के अलग बटन हटा दिए; एक ब्रांड चुनने पर Company कॉलम छुप जाता है। SKU टिक करने पर ही Set company दिखेगा।"}},
     {"id": 56, "date": "2026-12-07", "roles": ["*"], "page": "dashboard.html",
      "en": {"t": "Your own Dashboard, today's work numbers on top", "d": "Every login has Dashboard in the menu. It opens on your key numbers: Salesman today's orders, today's and month target, delivery date-wise; Driver trips and POs to deliver; Godown loading / gate / unload; Transport vehicles; Cashier cash."},
      "hi": {"t": "आपका अपना Dashboard, ऊपर आज के काम के नंबर", "d": "हर login के menu में Dashboard है। खुलते ही आपके काम के नंबर: Salesman के आज के order, आज और महीने का target, date-wise delivery; Driver की trips और deliver करने वाले PO; Godown का loading / gate / unload; Transport की गाड़ियाँ; Cashier का cash।"}},
