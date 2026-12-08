@@ -609,6 +609,11 @@ async function loadReturns() {
         tr.lastElementChild.append(approve,reject);
       }
 
+      // Click anywhere on the row = read-only view with the SKU lines (Mohit, 8 Dec 2026).
+      tr.style.cursor = "pointer";
+      tr.title = "Click to view the SKU lines";
+      tr.addEventListener("click", e => { if (!e.target.closest("button,a,input,select")) viewReturn(r); });
+
       tbody.appendChild(tr);
     }
 
@@ -620,6 +625,22 @@ async function loadReturns() {
   } catch(err) {
     showMessage(err.message);
   }
+}
+
+function viewReturn(r) {
+  if (!window.ERPList) return;
+  ERPList.open({
+    title: "Return " + (r.return_no || ""),
+    sub: [r.return_date, r.original_invoice_no ? "Bill " + r.original_invoice_no : "", r.status || "pending", r.reason || ""].filter(Boolean).join(" · "),
+    empty: "No SKU line on this return.",
+    load: async () => {
+      const q = await db.from("sales_return_items").select("*").eq("sales_return_id", r.id);
+      if (q.error) throw q.error;
+      return q.data || [];
+    },
+    cols: [{t: "SKU", v: "sku_name"}, {t: "Qty", v: "qty", num: true, sum: true, dec: 2},
+           {t: "Rate", v: "rate", money: true, dec: 2}, {t: "Amount", v: "amount", money: true, sum: true}]
+  });
 }
 
 async function decide(r,decision) {

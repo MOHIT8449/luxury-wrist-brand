@@ -163,6 +163,11 @@
     .pr-acts a{display:inline-flex;align-items:center;height:30px;padding:0 9px;border-radius:5px;border:1px solid var(--erp-line);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;color:var(--erp-ink)}
     .pr-acts a.red{background:#c8102e;border-color:#c8102e;color:#fff}
     .st-table td.c-trk{width:1%}
+    input.pk{width:17px;height:17px;margin:0 7px 0 0;vertical-align:-3px;cursor:pointer;accent-color:#1a56c4}
+    .pk-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#eef4ff;border-bottom:1px solid #c9dafc;font-size:13.5px}
+    .pk-bar b{color:#1a56c4;margin-right:auto}.pk-bar button{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--erp-line);background:#fff;color:var(--erp-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+    .pk-bar button.red{background:#c8102e;border-color:#c8102e;color:#fff}.pk-bar button.warn{color:#b26b00;border-color:#f3d39b}
+    tr[data-row]{cursor:pointer}tr[data-row]:hover>td{background:#f7f9fb}
     /* SKU chips of an order + ⋯ menu (Mohit, 8 Dec 2026) */
     .skl{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;max-width:640px}
     .skl span,.skl button{display:inline-flex;align-items:baseline;gap:4px;max-width:210px;padding:1px 6px;border-radius:4px;background:#f1f4f7;border:0;font:inherit;font-size:11.5px;color:#4b5663;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -414,7 +419,7 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
           acts+='<button type="button" class="pdf'+(hasPdf?" ok":"")+'" data-billpdf="'+b.id+'" title="'+(hasPdf?"Bill PDF: open, download or replace":"Upload the bill PDF / scan")+'">'+(hasPdf?"📄 PDF":"⬆ PDF")+"</button>"+
             '<button type="button" data-docs="'+b.id+'" title="Bill copy and damage photos / videos" aria-label="All files">📎</button>'}
         if(can.task&&t&&!hasTask)acts+='<button type="button" class="task" data-task="'+b.id+'" title="Give the Godown Manager a task to check / upload photos">📷 Task</button>';
-        h+='<tr class="bill'+(b.id===openId?" open":"")+'"><td class="c-rec">'+dmy(b.received_date)+'</td><td class="c-inv">'+(can.bill?'<button type="button" class="pr-inv" data-billedit="'+b.id+'" title="Open this purchase bill">'+esc(b.invoice_no)+'</button><button type="button" class="pr-tog" data-view="'+b.id+'" title="Show / hide the SKU lines" aria-label="SKU lines">'+(b.id===openId?"▴":"▾")+"</button>":'<button type="button" class="pr-inv" data-view="'+b.id+'" title="Show / hide the SKU lines">'+esc(b.invoice_no)+(b.id===openId?" ▴":" ▾")+"</button>")+"<small>Recd "+dmy(b.received_date)+" · Inv "+dmy(b.invoice_date)+"</small><div>"+tags(b)+'</div></td><td class="c-sup">'+esc(b.supplier_name)+
+        h+='<tr class="bill'+(b.id===openId?" open":"")+'" data-row="b:'+b.id+'" title="Click to view"><td class="c-rec">'+dmy(b.received_date)+'</td><td class="c-inv">'+(can.bill?'<button type="button" class="pr-inv" data-jb="'+b.id+'" title="View this purchase bill">'+esc(b.invoice_no)+'</button><button type="button" class="pr-tog" data-view="'+b.id+'" title="Show / hide the SKU lines" aria-label="SKU lines">'+(b.id===openId?"▴":"▾")+"</button>":'<button type="button" class="pr-inv" data-view="'+b.id+'" title="Show / hide the SKU lines">'+esc(b.invoice_no)+(b.id===openId?" ▴":" ▾")+"</button>")+"<small>Recd "+dmy(b.received_date)+" · Inv "+dmy(b.invoice_date)+"</small><div>"+tags(b)+'</div></td><td class="c-sup">'+esc(b.supplier_name)+
           '</td><td class="c-veh">'+esc(b.vehicle_no||"—")+"<small>"+esc([b.driver_name,b.lr_no?"LR "+b.lr_no:""].filter(Boolean).join(" · "))+"</small>"+(b.time_in?"<small>🕘 "+esc(vTime(b))+"</small>":"")+'</td><td class="n c-pcs">'+esc(qtySum(ls))+"</td>"+
           (amt?'<td class="n c-amt">'+rs(sum(b,"total_amount"))+"</td>":"")+'<td class="c-chk">'+checkTag(b)+'</td><td class="c-act"><div class="pr-acts">'+acts+"</div></td></tr>";
         if(b.id===openId)h+='<tr class="pr-items"><td colspan="'+cols+'"><div class="scroll"><table><thead><tr><th>#</th><th>SKU</th><th class="n">Quantity</th>'+(amt?'<th class="n">Taxable ₹</th><th class="n">Total ₹</th>':"")+"</tr></thead><tbody>"+
@@ -539,6 +544,23 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
     function skuChips(L,kind,id){if(!L.length)return "";const N=4;
       return '<div class="skl">'+L.slice(0,N).map(x=>'<span'+(x.short?' class="sent"':"")+' title="'+esc(x.name)+(x.short?" · company sent less":"")+'">'+"<i>"+esc(x.name)+"</i><b>"+cs(x.cs)+"</b></span>").join("")+
         (L.length>N?'<button type="button" data-'+kind+'="'+esc(id)+'" title="See all SKUs">+'+(L.length-N)+" more</button>":"")+"</div>"}
+    // Tick many ECRS orders, then Cancel / Delete them together (Mohit, 8 Dec 2026: "select karke delete").
+    const SEL=new Set();
+    const canPick=t=>!!t&&!t.inward_id&&(can.ordDel||can.dispatch&&!t.closed_at);
+    async function bulk(kind){
+      if(kind==="clear"){SEL.clear();return render()}
+      const T=[...SEL].map(k=>STG.byTruck.get(k)).filter(t=>t&&!t.inward_id&&(kind==="delete"||!t.closed_at));
+      if(!T.length){await alert(kind==="cancel"?"The selected orders are already cancelled.":"Nothing to delete.");return}
+      const L=T.slice(0,12).map(t=>"• ECRS Order "+t.no+" · "+dmy(t.day)+" · "+cs(tOrd(t))+" CS").join("\n")+(T.length>12?"\n… and "+(T.length-12)+" more":"");
+      const why=await prompt((kind==="delete"?"DELETE ":"CANCEL ")+T.length+" ECRS ORDER"+(T.length>1?"S":"")+"?\n\n"+L+"\n\n"+(kind==="delete"?"They are removed from the Purchase List and the ECRS page. A copy is kept.":"They move to the ✕ Cancelled tab (Not coming). You can open them again.")+" Stock and accounts do not change.\n\nReason (for all):","",
+        {title:kind==="delete"?"Delete orders":"Cancel orders",ok:kind==="delete"?"🗑 Delete "+T.length:"✕ Cancel "+T.length,placeholder:kind==="delete"?"e.g. old orders, made again":"e.g. company did not send"});
+      if(why==null)return;if(why.trim().length<3){await alert("Please write the reason.");return}
+      let ok=0;const bad=[];
+      for(const t of T){const r=kind==="delete"?await client.rpc("lwb_ecrs_truck_delete",{p_truck:t.id,p_reason:why.trim()}):await client.rpc("lwb_ecrs_close",{p_truck:t.id,p_close:true,p_note:why.trim()});
+        if(r.error)bad.push("Order "+t.no+" ("+dmy(t.day)+"): "+String(r.error.message).replace(/^.*?ERROR:\s*/,""));else{ok++;SEL.delete(String(t.id))}}
+      ERPShell.toast(ok+" order"+(ok===1?"":"s")+(kind==="delete"?" deleted.":" cancelled."),ok?"success":"error");
+      if(bad.length)await alert("Not done for "+bad.length+":\n"+bad.join("\n"));
+      await loadStages();render()}
     // ⋯ menu of a row: Update / Cancel / Delete (Mohit, 8 Dec 2026)
     function menuItems(x){const M=[];
       if(!x.b){const t=x.t;if(t.inward_id)return M;
@@ -598,15 +620,21 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
         ["Damage / Leak / Short",cs(dmg),"CS",dmg?"warn":""],["Tally pending",fmt(tp),"bills",tp?"warn":""]];
       el("kpis").className="pr-kpis k5";
       el("kpis").innerHTML=K.map(([a,b,u,c])=>'<div class="pr-kpi '+c+'"><span>'+a+"</span><b>"+b+"</b><small>"+u+"</small></div>").join("");
-      let h='<table class="pr-table st-table"><thead><tr><th>Order / Invoice</th><th>Vehicle / Dates</th><th class="n">Qty</th><th>Stage</th><th>Accounts</th><th></th></tr></thead><tbody>';
+      const pickable=list.slice(0,shownMax).filter(x=>!x.b&&canPick(x.t)).map(x=>String(x.t.id));
+      for(const k of [...SEL])if(!STG.byTruck.has(k)||STG.byTruck.get(k).inward_id)SEL.delete(k);
+      const allOn=pickable.length&&pickable.every(k=>SEL.has(k));
+      let h=SEL.size?'<div class="pk-bar"><b>'+fmt(SEL.size)+" ECRS order"+(SEL.size>1?"s":"")+" selected</b>"+
+        (can.dispatch?'<button type="button" class="warn" data-bulk="cancel">✕ Cancel</button>':"")+(can.ordDel?'<button type="button" class="red" data-bulk="delete">🗑 Delete</button>':"")+
+        '<button type="button" data-bulk="clear">Clear</button></div>':"";
+      h+='<table class="pr-table st-table"><thead><tr><th>'+(pickable.length?'<input type="checkbox" class="pk" data-pickall="1"'+(allOn?" checked":"")+' aria-label="Select all ECRS orders shown" title="Select all ECRS orders shown">':"")+'Order / Invoice</th><th>Vehicle / Dates</th><th class="n">Qty</th><th>Stage</th><th>Accounts</th><th></th></tr></thead><tbody>';
       for(const x of list.slice(0,shownMax)){
         const b=x.b,t=x.t;let c1,c2;
         if(b){c1='<button type="button" class="pr-inv" data-jb="'+b.id+'">'+esc(b.invoice_no)+"</button><small>"+(t?"ECRS Order "+esc(t.no)+" · ":"")+"Inv "+dmy(b.invoice_date)+"</small>"+'<small class="sup">'+esc(b.supplier_name)+"</small>"+skuChips(billSkus(b),"jb",b.id);
           c2=esc(b.vehicle_no||"—")+"<small>Recd "+dmy(b.received_date)+(b.driver_name?" · "+esc(b.driver_name):"")+(b.lr_no?" · LR "+esc(b.lr_no):"")+"</small>"+drvBtns(b.vehicle_no,t)}
-        else{c1='<button type="button" class="pr-inv" data-jt="'+t.id+'">ECRS Order '+esc(t.no)+"</button><small>Ordered "+dmy(t.day)+" · "+fmt((t.rows||[]).reduce((a,r)=>a+num(r.pal),0))+" pallets · "+fmt((t.rows||[]).length)+" SKU"+((t.rows||[]).length===1?"":"s")+(t.closed_at&&t.close_note?" · "+esc(t.close_note):"")+"</small>"+skuChips(truckSkus(t),"jt",t.id);
+        else{c1=(canPick(t)?'<input type="checkbox" class="pk" data-pick="'+t.id+'"'+(SEL.has(String(t.id))?" checked":"")+' aria-label="Select ECRS Order '+esc(t.no)+'">':"")+'<button type="button" class="pr-inv" data-jt="'+t.id+'">ECRS Order '+esc(t.no)+"</button><small>Ordered "+dmy(t.day)+" · "+fmt((t.rows||[]).reduce((a,r)=>a+num(r.pal),0))+" pallets · "+fmt((t.rows||[]).length)+" SKU"+((t.rows||[]).length===1?"":"s")+(t.closed_at&&t.close_note?" · "+esc(t.close_note):"")+"</small>"+skuChips(truckSkus(t),"jt",t.id);
           c2=(t.dispatched_at?esc(t.vehicle_no||"—")+"<small>"+(t.invoice_no?"Inv "+esc(t.invoice_no)+" · ":"")+"Dispatched "+dtm(t.dispatched_at)+"</small>":t.vehicle_no?esc(t.vehicle_no)+'<small>Ordered '+dtm(t.created_at)+"</small>":'<span class="mut">Vehicle not given yet</span><small>Ordered '+dtm(t.created_at)+"</small>")+drvBtns(t.vehicle_no,t)}
         const badge='<span class="st '+x.s+'">'+STAGE_LBL[x.s]+(x.s==="way"?" · "+ageH(t.dispatched_at):x.s==="claim"?": "+esc(({mail:"mail not sent",approval:"awaiting company",return:"return goods",due:"amount due"})[claimStage(checks.get(b.id))]||""):"")+"</span>";
-        h+='<tr class="bill"><td class="c-inv">'+c1+'</td><td class="c-veh">'+c2+'</td><td class="n c-qty qty">'+stQty(x)+'</td><td class="c-trk">'+tracker(x)+badge+'</td><td class="c-acc">'+accTags(x)+'</td><td class="c-act"><div class="pr-acts st-acts">'+stActs(x)+"</div></td></tr>";
+        h+='<tr class="bill" data-row="'+(b?"b:"+b.id:"t:"+t.id)+'" title="Click to view"><td class="c-inv">'+c1+'</td><td class="c-veh">'+c2+'</td><td class="n c-qty qty">'+stQty(x)+'</td><td class="c-trk">'+tracker(x)+badge+'</td><td class="c-acc">'+accTags(x)+'</td><td class="c-act"><div class="pr-acts st-acts">'+stActs(x)+"</div></td></tr>";
       }
       if(!list.length)h+='<tr><td colspan="6" class="erp-empty">Nothing in this stage.</td></tr>';
       h+="</tbody></table>";
@@ -911,7 +939,13 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
     }
 
     document.addEventListener("click",e=>{
-      const t=e.target.closest("button");if(!t||!t.closest("#pMenu")&&!t.dataset.more)closeMenu();if(!t)return;
+      const t=e.target.closest("button");if(!t||!t.closest("#pMenu")&&!t.dataset.more)closeMenu();
+      const pk=e.target.closest("input[data-pick],input[data-pickall]");
+      if(pk){if(pk.dataset.pickall){const on=pk.checked;document.querySelectorAll("input[data-pick]").forEach(c=>{on?SEL.add(c.dataset.pick):SEL.delete(c.dataset.pick)})}
+        else pk.checked?SEL.add(pk.dataset.pick):SEL.delete(pk.dataset.pick);return render()}
+      // Click anywhere on a row = view popup (Mohit, 8 Dec 2026: "khali view, edit andar se").
+      if(!t){const tr=e.target.closest("tr[data-row]");if(!tr||e.target.closest("a,input,select,textarea,label,summary")||String(window.getSelection&&getSelection()||"").trim())return;
+        const k=tr.dataset.row.slice(0,1),id=tr.dataset.row.slice(2),x=k==="b"?rowOfBill(id):rowOfTruck(id);if(x)journey(x);return}
       if(t.dataset.tab){tab=t.dataset.tab;shownMax=PAGE;return render()}
       if(t.dataset.stab){stab=t.dataset.stab;shownMax=PAGE;return render()}
       if(t.dataset.pv)return setView(t.dataset.pv);
@@ -933,6 +967,7 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
       if(t.dataset.billedit){closeMenu();return editBill(t.dataset.billedit)}
       if(t.dataset.billdel){closeMenu();return deleteBill(t.dataset.billdel)}
       if(t.dataset.more)return openMenu(t);
+      if(t.dataset.bulk)return bulk(t.dataset.bulk);
       if(t.dataset.ordedit){closeMenu();return ordEdit(t.dataset.ordedit)}
       if(t.dataset.ordcancel){closeMenu();return ordCancel(t.dataset.ordcancel,true)}
       if(t.dataset.ordopen){closeMenu();return ordCancel(t.dataset.ordopen,false)}
