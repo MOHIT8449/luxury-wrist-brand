@@ -61,6 +61,7 @@
       .sb-hit{flex-wrap:wrap}
     }
     [hidden]{display:none!important}
+      tr[data-row]{cursor:pointer}tr[data-row]:hover>td{background:#f7f9fb}
   </style>
 </head>
 <body>
@@ -167,7 +168,7 @@ Later type any invoice number in Find to open its PDF.
       let h='<table class="sb-table"><thead><tr><th>Bill date</th><th>Invoice numbers</th><th>File</th><th>Uploaded</th><th></th></tr></thead><tbody>';
       for(const s of scans){
         const acts='<button type="button" class="sb-btn sm main" data-open="'+s.id+'">Open PDF</button>'+(canEdit?'<button type="button" class="sb-btn sm" data-edit="'+s.id+'">Edit nos.</button><button type="button" class="sb-btn sm" data-del="'+s.id+'" style="color:var(--erp-red)">Remove</button>':"");
-        h+='<tr><td class="c-date"><b>'+dmy(s.bill_date)+"</b>"+(missByDay.get(s.bill_date)?'<span class="sb-miss">'+missByDay.get(s.bill_date)+" not in PDF</span>":"")+'</td><td class="c-inv inv"><b>'+esc(shortList(s.invoice_nos||[]))+"</b><small>"+esc(s.invoice_text||"")+(s.note?" · "+esc(s.note):"")+'</small></td><td class="c-file">'+esc(s.file_name||"PDF")+"<small>"+(s.size_bytes?(s.size_bytes/1048576).toFixed(1)+" MB":"")+'</small></td><td class="c-by">'+esc(s.uploaded_by_name||"")+"<small>"+esc(window.LWBDate?LWBDate.dt(s.created_at):dmy(String(s.created_at).slice(0,10)))+'</small></td><td class="c-act"><div class="sb-acts">'+acts+"</div></td></tr>";
+        h+='<tr data-row="'+s.id+'" title="Click to open the PDF"><td class="c-date"><b>'+dmy(s.bill_date)+"</b>"+(missByDay.get(s.bill_date)?'<span class="sb-miss">'+missByDay.get(s.bill_date)+" not in PDF</span>":"")+'</td><td class="c-inv inv"><b>'+esc(shortList(s.invoice_nos||[]))+"</b><small>"+esc(s.invoice_text||"")+(s.note?" · "+esc(s.note):"")+'</small></td><td class="c-file">'+esc(s.file_name||"PDF")+"<small>"+(s.size_bytes?(s.size_bytes/1048576).toFixed(1)+" MB":"")+'</small></td><td class="c-by">'+esc(s.uploaded_by_name||"")+"<small>"+esc(window.LWBDate?LWBDate.dt(s.created_at):dmy(String(s.created_at).slice(0,10)))+'</small></td><td class="c-act"><div class="sb-acts">'+acts+"</div></td></tr>";
       }
       // Days with Tally bills but no PDF at all
       for(const [d,n] of [...missByDay].filter(([d])=>!days.has(d)).sort((a,b)=>b[0].localeCompare(a[0])))
@@ -255,7 +256,10 @@ Later type any invoice number in Find to open its PDF.
       document.querySelectorAll("#chips button").forEach(x=>x.classList.toggle("on",x.dataset.days===k));load();
     }
     document.addEventListener("click",e=>{
-      const t=e.target.closest("button");if(!t)return;
+      const t=e.target.closest("button");
+      // Click anywhere on a PDF row = open the PDF (view only; Edit / Remove stay as buttons). Mohit, 8 Dec 2026.
+      if(!t){const tr=e.target.closest("tr[data-row]");if(!tr||e.target.closest("a,input,select,label")||String(getSelection()||"").trim())return;
+        const s=scans.find(x=>String(x.id)===tr.dataset.row);if(s)openPdf(s.path);return}
       if(t.dataset.days&&t.closest("#chips"))return setRange(t.dataset.days);
       if(t.id==="findBtn")return find();
       if(t.id==="upBtn")return upload();

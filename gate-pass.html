@@ -218,7 +218,7 @@
       const done=B.out_today||[];
       if(done.length){
         h+='<div class="gp-sec">Went out today · '+done.length+'</div><div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Time</th><th>Vehicle</th><th>PO</th><th class="hide-m">Party</th><th class="hide-m">By</th><th class="x"></th></tr></thead><tbody>'+
-          done.map(o=>'<tr><td><b>'+esc(tm(o.out_at))+'</b></td><td class="po">'+esc(veh(o.vehicle_no))+'</td><td class="po">'+esc(o.order_no||"")+'<span class="sub-m">'+esc(o.party||"")+'</span></td><td class="hide-m">'+esc(o.party||"")+
+          done.map(o=>'<tr data-drill-order="'+esc(o.order_id)+'" data-drill-no="'+esc(o.order_no||"")+'"><td><b>'+esc(tm(o.out_at))+'</b></td><td class="po">'+esc(veh(o.vehicle_no))+'</td><td class="po">'+esc(o.order_no||"")+'<span class="sub-m">'+esc(o.party||"")+'</span></td><td class="hide-m">'+esc(o.party||"")+
             '</td><td class="hide-m gp-mut">'+esc(o.out_by||"")+'</td><td class="x">'+(canOut()&&o.can_undo?'<button type="button" class="sl-btn ghost small" data-a="undo" data-po="'+esc(o.order_id)+'" title="Vehicle did not go">↩</button>':"")+"</td></tr>").join("")+"</tbody></table></div>";
       }
       return h;

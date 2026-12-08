@@ -407,7 +407,7 @@
       const q=el("q").value.trim().toLowerCase();
       const rows=list.filter(o=>LWBBrand.has(OB.get(o.order_id),BB.get())).filter(o=>!q||[o.order_no,o.party].some(v=>String(v||"").toLowerCase().includes(q)));
       el("empty").hidden=!!rows.length;
-      el("rows").innerHTML=rows.map(o=>`<tr><td><b>${esc(o.order_no)}</b><span class="sub">${esc(dmy(o.order_date))} · ${esc(o.status||"")}</span><span class="party ph">${esc(o.party)}</span></td>
+      el("rows").innerHTML=rows.map(o=>`<tr data-drill-order="${esc(o.order_id)}" data-drill-no="${esc(o.order_no||"")}"><td><b>${esc(o.order_no)}</b><span class="sub">${esc(dmy(o.order_date))} · ${esc(o.status||"")}</span><span class="party ph">${esc(o.party)}</span></td>
         <td class="party hide-m">${esc(o.party)}</td><td class="n hide-m">${Number(o.qty||0).toLocaleString("en-IN")}</td><td class="n">${rs(o.amount)}</td>
         <td class="n hide-m">${o.bill_total!=null?`<span class="ti-tag">${rs(o.bill_total)}</span>`:"—"}</td>
         <td class="n"><button type="button" class="sl-btn small${o.bill_total!=null?" ghost":""}" data-open="${esc(o.order_id)}">${o.bill_total!=null?"Open":"Make bill"}</button></td></tr>`).join("");
