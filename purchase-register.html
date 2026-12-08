@@ -167,6 +167,7 @@
     .pk-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#eef4ff;border-bottom:1px solid #c9dafc;font-size:13.5px}
     .pk-bar b{color:#1a56c4;margin-right:auto}.pk-bar button{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--erp-line);background:#fff;color:var(--erp-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
     .pk-bar button.red{background:#c8102e;border-color:#c8102e;color:#fff}.pk-bar button.warn{color:#b26b00;border-color:#f3d39b}
+    .pk-bar button.go{background:#13824a;border-color:#13824a;color:#fff}.pk-bar button.pur{background:#5b2a86;border-color:#5b2a86;color:#fff}
     tr[data-row]{cursor:pointer}tr[data-row]:hover>td{background:#f7f9fb}
     /* SKU chips of an order + ⋯ menu (Mohit, 8 Dec 2026) */
     .skl{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;max-width:640px}
@@ -545,10 +546,28 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
       return '<div class="skl">'+L.slice(0,N).map(x=>'<span'+(x.short?' class="sent"':"")+' title="'+esc(x.name)+(x.short?" · company sent less":"")+'">'+"<i>"+esc(x.name)+"</i><b>"+cs(x.cs)+"</b></span>").join("")+
         (L.length>N?'<button type="button" data-'+kind+'="'+esc(id)+'" title="See all SKUs">+'+(L.length-N)+" more</button>":"")+"</div>"}
     // Tick many ECRS orders, then Cancel / Delete them together (Mohit, 8 Dec 2026: "select karke delete").
-    const SEL=new Set();
+    const SEL=new Set(),BSEL=new Set();
+    // Bills: tick many, then Verify (All OK) / Tally done together (Mohit, 8 Dec 2026: "ek hi saath verify / tally").
+    const needChk=b=>can.check&&!checksMissing&&todo(b)==="CHECK";
+    const needTally=b=>can.tally&&!tallyOf(b);
+    const canPickB=b=>!!b&&(needChk(b)||needTally(b));
+    async function bulkBills(kind){
+      const B=[...BSEL].map(k=>bills.find(z=>String(z.id)===k)).filter(b=>b&&(kind==="verify"?needChk(b):needTally(b)));
+      if(!B.length)return;
+      const L=B.slice(0,12).map(b=>"• "+b.invoice_no+" · "+(b.vehicle_no||"")+" · "+qtySum(lines(b))).join("\n")+(B.length>12?"\n… and "+(B.length-12)+" more":"");
+      let v=null;
+      if(kind==="verify"){if(!await confirm("VERIFY "+B.length+" BILL"+(B.length>1?"S":"")+": ALL OK?\n\n"+L+"\n\nEach vehicle is marked: all goods OK, no damage, gasless or shortage (checked today). If any vehicle has damage, untick it and use Verify on that row.",{ok:"✓ All OK ("+B.length+")"}))return}
+      else{v=await prompt("TALLY ENTRY DONE FOR "+B.length+" BILL"+(B.length>1?"S":"")+"?\n\n"+L+"\n\nVoucher no. (optional, same for all; leave empty if each bill has its own):","",{title:"Tally done",ok:"✓ Tally done ("+B.length+")",placeholder:"optional"});if(v==null)return}
+      let ok=0;const bad=[],day=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
+      for(const b of B){const r=kind==="verify"?await client.rpc("lwb_purchase_damage_report",{p_inward_id:b.id,p_verified_on:day,p_note:"All OK (bulk verify)",p_items:[]}):await client.rpc("lwb_purchase_tally_done",{p_inward:b.id,p_done:true,p_voucher:v.trim()||null});
+        if(r.error)bad.push(b.invoice_no+": "+String(r.error.message).replace(/^.*?ERROR:\s*/,""));else{ok++;if(!(kind==="verify"?needTally(b):false))BSEL.delete(String(b.id))}}
+      ERPShell.toast(ok+" bill"+(ok===1?"":"s")+(kind==="verify"?" verified: All OK.":" marked Tally done."),ok?"success":"error");
+      if(bad.length)await alert("Not done for "+bad.length+":\n"+bad.join("\n"));
+      await load()}
     const canPick=t=>!!t&&!t.inward_id&&(can.ordDel||can.dispatch&&!t.closed_at);
     async function bulk(kind){
-      if(kind==="clear"){SEL.clear();return render()}
+      if(kind==="clear"){SEL.clear();BSEL.clear();return render()}
+      if(kind==="verify"||kind==="tally")return bulkBills(kind);
       const T=[...SEL].map(k=>STG.byTruck.get(k)).filter(t=>t&&!t.inward_id&&(kind==="delete"||!t.closed_at));
       if(!T.length){await alert(kind==="cancel"?"The selected orders are already cancelled.":"Nothing to delete.");return}
       const L=T.slice(0,12).map(t=>"• ECRS Order "+t.no+" · "+dmy(t.day)+" · "+cs(tOrd(t))+" CS").join("\n")+(T.length>12?"\n… and "+(T.length-12)+" more":"");
@@ -620,16 +639,19 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
         ["Damage / Leak / Short",cs(dmg),"CS",dmg?"warn":""],["Tally pending",fmt(tp),"bills",tp?"warn":""]];
       el("kpis").className="pr-kpis k5";
       el("kpis").innerHTML=K.map(([a,b,u,c])=>'<div class="pr-kpi '+c+'"><span>'+a+"</span><b>"+b+"</b><small>"+u+"</small></div>").join("");
-      const pickable=list.slice(0,shownMax).filter(x=>!x.b&&canPick(x.t)).map(x=>String(x.t.id));
+      const shown=list.slice(0,shownMax),pickable=shown.filter(x=>!x.b&&canPick(x.t)).map(x=>String(x.t.id)),pickB=shown.filter(x=>x.b&&canPickB(x.b)).map(x=>String(x.b.id));
       for(const k of [...SEL])if(!STG.byTruck.has(k)||STG.byTruck.get(k).inward_id)SEL.delete(k);
-      const allOn=pickable.length&&pickable.every(k=>SEL.has(k));
-      let h=SEL.size?'<div class="pk-bar"><b>'+fmt(SEL.size)+" ECRS order"+(SEL.size>1?"s":"")+" selected</b>"+
-        (can.dispatch?'<button type="button" class="warn" data-bulk="cancel">✕ Cancel</button>':"")+(can.ordDel?'<button type="button" class="red" data-bulk="delete">🗑 Delete</button>':"")+
+      for(const k of [...BSEL]){const bb=bills.find(z=>String(z.id)===k);if(!bb||!canPickB(bb))BSEL.delete(k)}
+      const allOn=(pickable.length+pickB.length)>0&&pickable.every(k=>SEL.has(k))&&pickB.every(k=>BSEL.has(k));
+      const bSel=[...BSEL].map(k=>bills.find(z=>String(z.id)===k)).filter(Boolean),nChk=bSel.filter(needChk).length,nTl=bSel.filter(needTally).length;
+      let h=SEL.size||BSEL.size?'<div class="pk-bar"><b>'+[SEL.size?fmt(SEL.size)+" ECRS order"+(SEL.size>1?"s":""):"",BSEL.size?fmt(BSEL.size)+" bill"+(BSEL.size>1?"s":""):""].filter(Boolean).join(" + ")+" selected</b>"+
+        (SEL.size&&can.dispatch?'<button type="button" class="warn" data-bulk="cancel">✕ Cancel</button>':"")+(SEL.size&&can.ordDel?'<button type="button" class="red" data-bulk="delete">🗑 Delete</button>':"")+
+        (nChk?'<button type="button" class="go" data-bulk="verify">✓ Verify: All OK ('+nChk+")</button>":"")+(nTl?'<button type="button" class="pur" data-bulk="tally">✓ Tally done ('+nTl+")</button>":"")+
         '<button type="button" data-bulk="clear">Clear</button></div>':"";
-      h+='<table class="pr-table st-table"><thead><tr><th>'+(pickable.length?'<input type="checkbox" class="pk" data-pickall="1"'+(allOn?" checked":"")+' aria-label="Select all ECRS orders shown" title="Select all ECRS orders shown">':"")+'Order / Invoice</th><th>Vehicle / Dates</th><th class="n">Qty</th><th>Stage</th><th>Accounts</th><th></th></tr></thead><tbody>';
+      h+='<table class="pr-table st-table"><thead><tr><th>'+(pickable.length+pickB.length?'<input type="checkbox" class="pk" data-pickall="1"'+(allOn?" checked":"")+' aria-label="Select all rows shown" title="Select all rows shown">':"")+'Order / Invoice</th><th>Vehicle / Dates</th><th class="n">Qty</th><th>Stage</th><th>Accounts</th><th></th></tr></thead><tbody>';
       for(const x of list.slice(0,shownMax)){
         const b=x.b,t=x.t;let c1,c2;
-        if(b){c1='<button type="button" class="pr-inv" data-jb="'+b.id+'">'+esc(b.invoice_no)+"</button><small>"+(t?"ECRS Order "+esc(t.no)+" · ":"")+"Inv "+dmy(b.invoice_date)+"</small>"+'<small class="sup">'+esc(b.supplier_name)+"</small>"+skuChips(billSkus(b),"jb",b.id);
+        if(b){c1=(canPickB(b)?'<input type="checkbox" class="pk" data-pickb="'+b.id+'"'+(BSEL.has(String(b.id))?" checked":"")+' aria-label="Select bill '+esc(b.invoice_no)+'">':"")+'<button type="button" class="pr-inv" data-jb="'+b.id+'">'+esc(b.invoice_no)+"</button><small>"+(t?"ECRS Order "+esc(t.no)+" · ":"")+"Inv "+dmy(b.invoice_date)+"</small>"+'<small class="sup">'+esc(b.supplier_name)+"</small>"+skuChips(billSkus(b),"jb",b.id);
           c2=esc(b.vehicle_no||"—")+"<small>Recd "+dmy(b.received_date)+(b.driver_name?" · "+esc(b.driver_name):"")+(b.lr_no?" · LR "+esc(b.lr_no):"")+"</small>"+drvBtns(b.vehicle_no,t)}
         else{c1=(canPick(t)?'<input type="checkbox" class="pk" data-pick="'+t.id+'"'+(SEL.has(String(t.id))?" checked":"")+' aria-label="Select ECRS Order '+esc(t.no)+'">':"")+'<button type="button" class="pr-inv" data-jt="'+t.id+'">ECRS Order '+esc(t.no)+"</button><small>Ordered "+dmy(t.day)+" · "+fmt((t.rows||[]).reduce((a,r)=>a+num(r.pal),0))+" pallets · "+fmt((t.rows||[]).length)+" SKU"+((t.rows||[]).length===1?"":"s")+(t.closed_at&&t.close_note?" · "+esc(t.close_note):"")+"</small>"+skuChips(truckSkus(t),"jt",t.id);
           c2=(t.dispatched_at?esc(t.vehicle_no||"—")+"<small>"+(t.invoice_no?"Inv "+esc(t.invoice_no)+" · ":"")+"Dispatched "+dtm(t.dispatched_at)+"</small>":t.vehicle_no?esc(t.vehicle_no)+'<small>Ordered '+dtm(t.created_at)+"</small>":'<span class="mut">Vehicle not given yet</span><small>Ordered '+dtm(t.created_at)+"</small>")+drvBtns(t.vehicle_no,t)}
@@ -940,8 +962,9 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
 
     document.addEventListener("click",e=>{
       const t=e.target.closest("button");if(!t||!t.closest("#pMenu")&&!t.dataset.more)closeMenu();
-      const pk=e.target.closest("input[data-pick],input[data-pickall]");
-      if(pk){if(pk.dataset.pickall){const on=pk.checked;document.querySelectorAll("input[data-pick]").forEach(c=>{on?SEL.add(c.dataset.pick):SEL.delete(c.dataset.pick)})}
+      const pk=e.target.closest("input[data-pick],input[data-pickb],input[data-pickall]");
+      if(pk){if(pk.dataset.pickall){const on=pk.checked;document.querySelectorAll("input[data-pick]").forEach(c=>{on?SEL.add(c.dataset.pick):SEL.delete(c.dataset.pick)});document.querySelectorAll("input[data-pickb]").forEach(c=>{on?BSEL.add(c.dataset.pickb):BSEL.delete(c.dataset.pickb)})}
+        else if(pk.dataset.pickb)pk.checked?BSEL.add(pk.dataset.pickb):BSEL.delete(pk.dataset.pickb);
         else pk.checked?SEL.add(pk.dataset.pick):SEL.delete(pk.dataset.pick);return render()}
       // Click anywhere on a row = view popup (Mohit, 8 Dec 2026: "khali view, edit andar se").
       if(!t){const tr=e.target.closest("tr[data-row]");if(!tr||e.target.closest("a,input,select,textarea,label,summary")||String(window.getSelection&&getSelection()||"").trim())return;
