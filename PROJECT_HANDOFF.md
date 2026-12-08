@@ -7,6 +7,13 @@
 
 
 
+## Purchase List: Update / Cancel / Delete an ECRS order, SKUs on every order (8 Dec 2026, Mohit)
+- Mohit (screenshot of Stages > ECRS Ordered): "ae sabhi bill delete update cancel karna he ... sku order me dikhe". The rows there are ECRS orders (lwb_ecrs_trucks), not bills yet.
+- purchase-register.html: every row shows SKU chips (name + cases, biggest first, 4 + "+N more" = Open); bills show their SKU lines the same way; a short-sent SKU is red. New "⋯" button per row (one row of buttons kept): ECRS order = ✏️ Update order (Admin / Sales Head), ✕ Cancel order = Not coming with a reason (Admin / Sales Head / Accounts, existing lwb_ecrs_close), ↩ Open again, 🗑 Delete order (Admin only, reason). Received bill = ✏️ Update bill / 🗑 Delete bill (existing flows, stock taken back). Same buttons in the Open popup, which also lists the order's change history. Cancelled orders now show in their own "✕ Cancelled" tab (were hidden).
+- purchase-stage.js (?v=20261208e): `LWBPurchaseStage.editOrder` popup: SKU-wise pallets / cases, remove, + Add SKU (SKU Master with cases per pallet, top bar brand), truck size, reason.
+- SQL `lwb_ecrs_order_edit_setup.sql` (test `tests/ecrs-order-edit`, PGlite, 4 tests): `lwb_ecrs_truck_log` + trigger on lwb_ecrs_trucks (every SKU / pallet change, cancel, reopen, delete, also from the ECRS page), `lwb_ecrs_truck_update(truck, rows, cap, reason)`, `lwb_ecrs_truck_delete(truck, reason)`, `lwb_ecrs_truck_log_list(truck)`. An order already received on a bill is refused (change / delete the bill instead). ECRS orders never move stock or money.
+- Screenshots (mocked data): project files `purchase-ecrs-edit/`.
+
 ## One brand picker everywhere: SKU Master + Company / Brand > Pay company (8 Dec 2026, Mohit)
 
 - Site-wide audit: every page already follows the top bar picker (erp-shell.js `brandTop`, `lwb:brand`) except SKU Master (visible chips with `{local:true}`, did not follow top bar changes) and Company / Brand > Pay company (own Company drop-down).
