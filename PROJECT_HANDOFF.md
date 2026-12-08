@@ -14,6 +14,10 @@
 - Sorted by sequence: order-entry SKU list, rate card packs (lowest seq of linked SKUs), PO review lines + PO/challan print (warehouse-orders), PO share image (po-share.js), approvals PO lines, tax invoice lines, inventory stock, goods-inward + opening-stock SKU lists, dashboard / godown-report / stock-transit / market-report SKU lists.
 - Screenshots: project files `sku-sequence/`.
 
+## Purchase List: bulk Verify (All OK) / Tally done (8 Dec 2026, Mohit)
+- Mohit: one-go Verify / Tally for the whole purchase list.
+- purchase-register.html (Stages): tick box on every bill still needing the vehicle check (can.check) or the Tally mark (can.tally); header box selects all shown rows (ECRS orders too). Blue bar: "✓ Verify: All OK (n)" = lwb_purchase_damage_report(bill, today, "All OK (bulk verify)", []) per bill, "✓ Tally done (n)" = lwb_purchase_tally_done(bill, true, one optional voucher). Damage still goes through the row's Verify form. No SQL.
+
 ## Row click = view popup, edit inside (8 Dec 2026, Mohit)
 - Mohit: clicking / double-clicking a Purchase List row did nothing; he wants a plain view popup (like the PO list, with SKUs) and Edit from inside it. Check every page for the same.
 - Fixed: purchase-register.html (Stages + Bills rows `tr[data-row]` -> journey popup; Bills invoice no. now opens the view, was goods-inward edit), purchase-claims.html (row -> LWBPurchaseDamage.view, purchase-damage.js now loaded), sales-outstanding.html (bill / payment rows + cards -> data-drill-order, party rows -> data-drill-party), gate-pass.html (gone-out rows -> PO view), tax-invoice.html (rows -> PO view), sales-return.html (row -> ERPList popup with sales_return_items), credit-note.html (row -> Preview), sales-bill-scans.html (row -> open PDF).
