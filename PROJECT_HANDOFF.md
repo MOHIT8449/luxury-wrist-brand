@@ -6,6 +6,12 @@
 
 
 
+## Every saved name in CAPITAL letters (8 Dec 2026, Mohit)
+- Mohit (screenshot, Company dispatch Transport list: "buraq logistics", "mehta excel" next to "DEVANSHI SHIPPING"): everything on the website in CAPITAL; change old small-letter names, new ones capital by themselves, tell him what changed.
+- Typing was already capital on every ERP page (erp-caps.js via erp-shell.js); the small-letter rows were older data. order.html (public order form) now loads erp-caps.js too.
+- SQL `lwb_caps_names_setup.sql` (test `tests/caps-names`, PGlite): `lwb_caps_columns()` picks name-type text columns (name, full_name, *_name, transport, city, area, address, firm, shop, vehicle_no, designation ...), skipping key / e-mail / link / file / Tally words, PK and FK columns, and tables that copy outside data or keep logs (tally, gsync, gmail, stts, sp_stmt, bank_stmt, sku_alias, history, audit, backup, chat, push, wa, login, settings ...). upper() on every such cell with page triggers paused (session_replication_role = replica, else ALTER TABLE ... DISABLE TRIGGER USER); a row that clashes (unique) stays and is counted as skipped. Old values in `lwb_caps_backup` (run_at, tbl, col, pk_col, pk, old_value), counts in `lwb_caps_report`. Masters get trigger `zz_lwb_caps_upper` (lwb_caps_upper(cols...)) so new / edited names save capital (Excel import too).
+- Supabase apply workflow now prints `RAISE NOTICE 'LWB-REPORT ...'` lines (counts only) to the run log / summary.
+
 
 ## ECRS Company dispatch: send godown location to driver (8 Dec 2026, Mohit)
 - Mohit: after typing the driver number in the Company dispatch popup, send that driver the godown location on WhatsApp from there.

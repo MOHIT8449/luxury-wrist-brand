@@ -161,6 +161,11 @@ jobs:
             echo "Applied $f"
             echo "::endgroup::"
             echo "- Applied \`$f\`" >> "$GITHUB_STEP_SUMMARY"
+            # Counts only: a file may RAISE NOTICE 'LWB-REPORT ...' lines (table / column names and
+            # numbers, never row data); they are shown here so the result can be checked.
+            if grep -q 'LWB-REPORT' "$RUNNER_TEMP/psql.log"; then
+              grep -o 'LWB-REPORT .*' "$RUNNER_TEMP/psql.log" | head -400 | sed 's/^LWB-REPORT /  - /' | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
           done
           # Change History: new tables made by these files get the history trigger (lwb_change_history_setup.sql).
           psql "$DB_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -c "
