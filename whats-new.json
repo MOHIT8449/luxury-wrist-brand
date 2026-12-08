@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 60, "date": "2026-12-08", "roles": ["admin", "manager", "accounts", "warehouse"], "page": "purchase-register.html",
+     "en": {"t": "Purchase List: Verify (All OK) or Tally done for many bills at once", "d": "Tick the bills (or the box on top for all), then press Verify: All OK or Tally done in the blue bar. A vehicle with damage: untick it and use Verify on that row."},
+     "hi": {"t": "Purchase List: कई बिल एक साथ Verify (All OK) या Tally done", "d": "बिल पर टिक करें (या ऊपर वाले बॉक्स से सब), फिर नीली पट्टी में Verify: All OK या Tally done दबाएँ। जिस गाड़ी में डैमेज हो, उसका टिक हटाकर उसी लाइन पर Verify करें।"}},
     {"id": 59, "date": "2026-12-08", "roles": ["admin", "manager", "accounts", "warehouse", "sales"], "page": "purchase-register.html",
      "en": {"t": "Tap a row to view it: Purchase List, Claims, Outstanding, Returns and more", "d": "Clicking anywhere on a row now opens a view popup with its SKUs. Edit / delete buttons are inside that popup. Purchase List: tick many ECRS orders to Cancel / Delete together."},
      "hi": {"t": "लाइन पर क्लिक = देखने का पॉपअप: Purchase List, Claims, Outstanding, Returns", "d": "अब किसी भी लाइन पर क्लिक करने से उसका पॉपअप खुलता है जिसमें SKU दिखते हैं। Edit / Delete के बटन उसी पॉपअप के अंदर हैं। Purchase List में कई ECRS ऑर्डर पर टिक करके एक साथ Cancel / Delete करें।"}},
