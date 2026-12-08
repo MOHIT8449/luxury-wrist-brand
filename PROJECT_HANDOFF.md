@@ -10,6 +10,7 @@
 ## Row click = view popup, edit inside (8 Dec 2026, Mohit)
 - Mohit: clicking / double-clicking a Purchase List row did nothing; he wants a plain view popup (like the PO list, with SKUs) and Edit from inside it. Check every page for the same.
 - Fixed: purchase-register.html (Stages + Bills rows `tr[data-row]` -> journey popup; Bills invoice no. now opens the view, was goods-inward edit), purchase-claims.html (row -> LWBPurchaseDamage.view, purchase-damage.js now loaded), sales-outstanding.html (bill / payment rows + cards -> data-drill-order, party rows -> data-drill-party), gate-pass.html (gone-out rows -> PO view), tax-invoice.html (rows -> PO view), sales-return.html (row -> ERPList popup with sales_return_items), credit-note.html (row -> Preview), sales-bill-scans.html (row -> open PDF).
+- Purchase List: tick box on every ECRS order not yet received + select-all in the header; bar "N selected · ✕ Cancel · 🗑 Delete (Admin) · Clear" runs lwb_ecrs_close / lwb_ecrs_truck_delete per order with one reason (Mohit: old ECRS orders select karke delete).
 - Already fine: PO List, My Sales, Party Billing, Party Ledger, Finance, Accounts Books, Loading / Dispatch, Transport Allocation, Daily report, Money overview, Direct Vehicle, Quick Slip, Tasks, ECRS page (SKUs on the card), Stock Transfer (one SKU per row). Masters (Customer / SKU / Supplier / Fleet / Users) open their edit form on purpose.
 - Site pattern: a row with `data-drill-order` / `data-drill-party` opens the ERPList view (erp-list.js, loaded by erp-shell.js). No SQL.
 
