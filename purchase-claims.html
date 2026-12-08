@@ -6,7 +6,7 @@
   <title>Purchase Claims | Luxury Wrist Brand ERP</title>
   <script src="erp-date.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script>
-<script src="brand-filter.js"></script><script src="erp-docs.js"></script>
+<script src="brand-filter.js"></script><script src="erp-docs.js"></script><script src="purchase-damage.js"></script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
   <link rel="stylesheet" href="erp-shell.css?v=20261206d">
   <script src="erp-shell.js?v=20261207v"></script>
@@ -20,6 +20,7 @@
     .pc-kpi span{display:block;font-size:14px;color:#4b5763}.pc-kpi b{font-size:22px}.pc-kpi small{display:block;color:var(--erp-muted);font-size:13px}
     .pc-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
     .pc-table{border-collapse:collapse;width:100%;font-size:15px}
+    .pc-table tr[data-row]{cursor:pointer}.pc-table tr[data-row]:hover>td{background:#f7f9fb}
     .pc-table th,.pc-table td{border-bottom:1px solid var(--erp-line);padding:9px 12px;text-align:left;white-space:nowrap;vertical-align:top}
     .pc-table th{background:#f6f7f9;font-size:14px;font-weight:700;color:#2b3440}
     .pc-table .n{text-align:right}
@@ -211,7 +212,7 @@
       let h='<table class="pc-table"><thead><tr><th>Checked</th><th>Invoice</th><th>Supplier</th><th>Vehicle</th><th>Damage / Leakage / Breakage</th><th>Gasless</th><th>Shortage</th><th class="n">Total</th><th>Status</th><th></th></tr></thead><tbody>';
       for(const ch of list){
         const b=billOf(ch),t=tot(ch),lo=t.cases<NORM_CASES,g=stage(ch),id=ch.id,B=(a,l,c)=>'<button type="button"'+(c?' class="pri"':"")+' data-act="'+a+'" data-id="'+id+'">'+l+"</button>";
-        h+='<tr'+(act&&act.id===id?' class="sel"':"")+"><td>"+dmy(ch.verified_on)+"</td><td><b>"+esc(b.invoice_no||"—")+"</b><small>"+dmy(b.invoice_date)+"</small></td><td style='white-space:normal;min-width:180px'>"+esc(b.supplier_name||"")+"</td><td>"+esc(b.vehicle_no||"—")+"<small>"+esc(b.lr_no?"LR "+b.lr_no:"")+"</small></td>"+
+        h+='<tr'+(act&&act.id===id?' class="sel"':"")+' data-row="'+esc(ch.inward_id)+'" title="Click to view the damage report">'+"<td>"+dmy(ch.verified_on)+"</td><td><b>"+esc(b.invoice_no||"—")+"</b><small>"+dmy(b.invoice_date)+"</small></td><td style='white-space:normal;min-width:180px'>"+esc(b.supplier_name||"")+"</td><td>"+esc(b.vehicle_no||"—")+"<small>"+esc(b.lr_no?"LR "+b.lr_no:"")+"</small></td>"+
           ["DAMAGE","GASLESS","SHORTAGE"].map(x=>"<td>"+qtyTxt(t[x][0],t[x][1],t.u)+"</td>").join("")+
           '<td class="n"><b>'+esc(t.txt)+'</b><small class="norm '+(lo?"lo":"hi")+'">'+(lo?"Below "+NORM_CASES+": no return":NORM_CASES+"+ cases: return may be asked")+"</small></td>"+
           '<td style="white-space:normal;min-width:190px"><span class="st '+g+'">'+esc(STAGE[g]||g)+"</span>"+chainTxt(ch).map(x=>"<small>"+esc(x)+"</small>").join("")+(ch.note?"<small>Note: "+esc(ch.note)+"</small>":"")+(NEXT[g]?'<small class="next">'+esc(NEXT[g])+"</small>":"")+"</td><td>"+
@@ -463,7 +464,10 @@
       t.classList.toggle("ok",!!v);ERPShell.toast("Batch no. saved.","success");
       const sc=el("mBody").scrollLeft;renderAct();el("mBody").scrollLeft=sc});
     function printDoc(html,name){el("printArea").innerHTML=html;const t=document.title;if(name)document.title=name;setTimeout(()=>{window.print();document.title=t},50)}
-    document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(t)doAct(t.dataset.act,t.dataset.id)});
+    document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(t)return doAct(t.dataset.act,t.dataset.id);
+      // Click anywhere on a claim row = read-only damage report (SKU lines, photos); Edit is inside it (Mohit, 8 Dec 2026).
+      const tr=e.target.closest("tr[data-row]");if(!tr||e.target.closest("a,button,input,select,textarea,label")||String(getSelection()||"").trim()||!window.LWBPurchaseDamage)return;
+      LWBPurchaseDamage.view({client,id:tr.dataset.row,role:me.role,onEdit:()=>location.reload()})});
     function setTab(){const f=location.hash.replace("#","");filter=["open","mail","approval","return","due","RECEIVED","REJECTED","all"].includes(f)?f:"open";render()}
     window.addEventListener("hashchange",setTab);
     window.addEventListener("afterprint",()=>{el("printArea").innerHTML=""});

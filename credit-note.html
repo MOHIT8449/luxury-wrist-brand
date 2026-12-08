@@ -178,6 +178,9 @@ async function loadReturns(){
    btn.onclick=()=>previewReturn(i);
    td.appendChild(btn);
    tr.appendChild(td);
+   // Click anywhere on the row = preview (Mohit, 8 Dec 2026).
+   tr.style.cursor="pointer";tr.title="Click to preview";
+   tr.addEventListener("click",e=>{if(!e.target.closest("button,a,input"))previewReturn(i)});
    tbody.appendChild(tr);
   });
  }
