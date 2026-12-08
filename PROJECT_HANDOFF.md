@@ -13,6 +13,12 @@
 - SKU Master: Seq + "Sold 90d" (cases/IC, POs, #rank inside brand) columns; "Order: Sequence / Most sold" select; "⇅ Sequence" edit mode with Fill by sales + Save sequence.
 - Sorted by sequence: order-entry SKU list, rate card packs (lowest seq of linked SKUs), PO review lines + PO/challan print (warehouse-orders), PO share image (po-share.js), approvals PO lines, tax invoice lines, inventory stock, goods-inward + opening-stock SKU lists, dashboard / godown-report / stock-transit / market-report SKU lists.
 - Screenshots: project files `sku-sequence/`.
+## Every saved name in CAPITAL letters (8 Dec 2026, Mohit)
+- Mohit (screenshot, Company dispatch Transport list: "buraq logistics", "mehta excel" next to "DEVANSHI SHIPPING"): everything on the website in CAPITAL; change old small-letter names, new ones capital by themselves, tell him what changed.
+- Typing was already capital on every ERP page (erp-caps.js via erp-shell.js); the small-letter rows were older data. order.html (public order form) now loads erp-caps.js too.
+- SQL `lwb_caps_names_setup.sql` (test `tests/caps-names`, PGlite): `lwb_caps_columns()` picks name-type text columns (name, full_name, *_name, transport, city, area, address, firm, shop, vehicle_no, designation ...), skipping key / e-mail / link / file / Tally words, PK and FK columns, and tables that copy outside data or keep logs (tally, gsync, gmail, stts, sp_stmt, bank_stmt, sku_alias, history, audit, backup, chat, push, wa, login, settings ...). upper() on every such cell with page triggers paused (session_replication_role = replica, else ALTER TABLE ... DISABLE TRIGGER USER); a row that clashes (unique) stays and is counted as skipped. Old values in `lwb_caps_backup` (run_at, tbl, col, pk_col, pk, old_value), counts in `lwb_caps_report`. Masters get trigger `zz_lwb_caps_upper` (lwb_caps_upper(cols...)) so new / edited names save capital (Excel import too).
+- Supabase apply workflow now prints `RAISE NOTICE 'LWB-REPORT ...'` lines (counts only) to the run log / summary.
+
 
 ## Purchase List: bulk Verify (All OK) / Tally done (8 Dec 2026, Mohit)
 - Mohit: one-go Verify / Tally for the whole purchase list.
