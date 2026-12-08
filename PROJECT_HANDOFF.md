@@ -7,6 +7,10 @@
 
 
 
+## ECRS Company dispatch: send godown location to driver (8 Dec 2026, Mohit)
+- Mohit: after typing the driver number in the Company dispatch popup, send that driver the godown location on WhatsApp from there.
+- purchase-stage.js dispatch(): new footer button "📍 Save + Location" (only when dial-book.js / LWBDial.sendLoc is loaded). It opens a blank tab on tap (beats popup blocker), runs the normal save (lwb_ecrs_dispatch + lwb_ecrs_on_way, which stores driver on the vehicle), then LWBDial.sendLoc({client, vehicle, win}) fills WhatsApp with the Hindi godown location for the driver number; the send is logged in Dial Book (lwb_vehicle_loc_sent). Popup widened to 600px; buttons wrap 2x2 on phone. Script ver 20261208w. No SQL.
+
 ## Purchase List: bulk Verify (All OK) / Tally done (8 Dec 2026, Mohit)
 - Mohit: one-go Verify / Tally for the whole purchase list.
 - purchase-register.html (Stages): tick box on every bill still needing the vehicle check (can.check) or the Tally mark (can.tally); header box selects all shown rows (ECRS orders too). Blue bar: "✓ Verify: All OK (n)" = lwb_purchase_damage_report(bill, today, "All OK (bulk verify)", []) per bill, "✓ Tally done (n)" = lwb_purchase_tally_done(bill, true, one optional voucher). Damage still goes through the row's Verify form. No SQL.
