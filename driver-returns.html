@@ -17,7 +17,8 @@ nav{display:flex;gap:10px;flex-wrap:wrap}nav a{border:1px solid #8599b3;color:wh
 main{max-width:1300px;margin:auto;padding:22px}
 #message{margin-bottom:14px;padding:12px;border-radius:8px;background:#e3edfb}
 #message.error{background:#fde4e4;color:#9c2020}#message.success{background:#e1f6e8;color:#11643c}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}.tabs.vonly .tab:not([data-status=VERIFY]){display:none}.tabs.vonly{grid-template-columns:1fr}
+.tab.vf strong{color:#b26b00}
 .tab{background:white;border:2px solid var(--line);border-radius:12px;padding:12px;text-align:left;cursor:pointer;color:#142841;font:inherit}
 .tab small{display:block;color:#58708b;font-size:12px}.tab strong{display:block;font-size:22px;margin-top:4px}
 .tab.active{border-color:var(--blue);background:#eef4fe}
@@ -65,8 +66,40 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .rcv-note{width:100%;margin:8px 0;padding:9px;border:1px solid #bbcbdd;border-radius:8px;font:14px Arial}
 .rcv-btns{display:flex;gap:8px}.rcv-btns button{flex:1;padding:10px 8px}
 @media(min-width:600px){.rcv-chips{grid-template-columns:1fr 2fr 1fr 1fr}}
+/* Return count at the gate + Sales verify (lwb_return_verify_setup.sql, 9 Dec 2026) */
+.rcv-box.wide{width:min(860px,100%)}
+.ct{width:100%;border-collapse:collapse;font-size:13px}
+.ct th{background:#f4f6f8;font-size:10.5px;text-transform:uppercase;color:#4b5763;padding:5px 6px;text-align:center;white-space:nowrap}.ct th:first-child{text-align:left}
+.ct td{padding:5px 6px;border-top:1px solid #edf0f3;text-align:center;vertical-align:middle}.ct td:first-child{text-align:left;font-weight:700}
+.ct .gd{background:#f1faf4}.ct .dm{background:#fdf1f1}.ct .gl{background:#f2f5fd}.ct .lk{background:#fff7e8}
+.ct .qi{display:inline-flex;gap:3px;align-items:center}.ct .qi input{width:46px;padding:6px 3px;border:1.5px solid #bbcbdd;border-radius:6px;font:700 14px Arial;text-align:center}
+.ct .qi small{font-size:10px;color:#58708b}
+.ct .sm{display:none}.ct .sh{font-weight:800;color:#13824a;white-space:nowrap}.ct .sh.short{color:#b62e2e}.ct .sh.over{color:#b62e2e}
+.ct tr.tot td{font-weight:800;background:#fafbfc}
+.vf-sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0}
+.vf-sum div{border-radius:8px;padding:5px 8px;font-size:11px;color:#4b5763;font-weight:700;text-transform:uppercase}.vf-sum b{display:block;font-size:16px;text-transform:none}
+.vf-sum .g{background:#f1faf4}.vf-sum .g b{color:#13824a}.vf-sum .d{background:#fdf1f1}.vf-sum .d b{color:#b62e2e}.vf-sum .s{background:#f2f5fd}.vf-sum .s b{color:#1f5fa8}.vf-sum .k{background:#fff7e8}.vf-sum .k b{color:#9a5b00}.vf-sum .x{background:#f4f4f4}.vf-sum .x b.r{color:#b62e2e}
+.vcard{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.vcard.wait{border-left:4px solid #e0a100}.vcard.back{border-left:4px solid #b62e2e}.vcard.done{border-left:4px solid #13824a}
+.vhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px solid #edf0f3}.vhead .grow{flex:1}
+.veh{font:800 13px monospace;border:1.5px solid #142841;border-radius:5px;padding:1px 6px;letter-spacing:.5px}
+.vbody{padding:0 12px 8px}
+.vfoot{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#f8fafb;border-top:1px solid #edf0f3}
+.vfoot input{flex:1;min-width:0;padding:8px 9px;border:1px solid #bbcbdd;border-radius:8px;font:14px Arial}.vfoot button{padding:8px 12px;white-space:nowrap}
+.bdg{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.bdg.a{background:#fff1d6;color:#8a5a00}.bdg.r{background:#fde4e4;color:#b62e2e}.bdg.g{background:#e3f4ea;color:#13824a}
+.cnt-st{margin-top:6px;font-size:12.5px;font-weight:700}.cnt-st.a{color:#8a5a00}.cnt-st.r{color:#b62e2e}
+@media(max-width:640px){
+ .vf-sum{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.vf-sum b{font-size:14px}
+ .ct.ent thead{display:none}.ct.ent tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;padding:7px 2px;border-top:1px solid #edf0f3}
+ .ct.ent td{border:0;padding:0;text-align:left;background:none!important}.ct.ent td:first-child{grid-column:1/3}
+ .ct.ent td[data-l]::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:700;color:#58708b;text-transform:uppercase}
+ .ct.ent .qi input{width:54px}.ct.ent tr.tot{display:none}
+ .ct.vt th,.ct.vt td{padding:5px 3px;font-size:12px}.ct.vt .hm{display:none}.ct.vt .sm{display:inline}.ct.vt small.sm{display:block;font-weight:500;color:#58708b;font-size:11px}
+ .vfoot{padding:7px 8px;gap:6px;flex-wrap:wrap}.vfoot input{flex:1 1 100%}.vfoot button{flex:1;padding:9px 8px;font-size:13px}
+}
 @media(min-width:900px){
- .tabs{grid-template-columns:repeat(3,200px)}.tab strong{font-size:20px}
+ .tabs{grid-template-columns:repeat(4,200px)}.tab strong{font-size:20px}
  .card{grid-template-columns:270px 1fr 150px;grid-template-areas:"info lines amt" "info lines act";column-gap:20px;padding:14px 18px}
  .lines{margin:0;font-size:13px}.lines th,.lines td{padding:6px 8px}
  .actions{flex-direction:column;gap:8px;margin-top:10px}.actions button{padding:8px 12px;font-size:13px}
@@ -75,24 +108,25 @@ button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:640px){main{padding:12px}.tab{padding:9px}.tab strong{font-size:18px}.lines th,.lines td{padding:6px 4px;font-size:12px}.amount{font-size:17px}}
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261206d">
-<script src="erp-shell.js?v=20261207v" data-auto defer></script>
+<script src="erp-shell.js?v=20261209rv" data-auto defer></script>
 </head>
 <body>
 <header><div><h1>LUXURY WRIST BRAND</h1><small>OFFICE / DRIVER RETURN APPROVAL</small></div>
 <nav><a href="dashboard.html">Dashboard</a><a href="party-ledger.html">Party Ledger</a></nav></header>
 <main>
 <div id="message">Connecting to ERP...</div>
-<div class="tabs">
+<div class="tabs" id="tabs">
 <button class="tab active" type="button" data-status="PENDING_OFFICE"><small>Pending</small><strong id="countPENDING_OFFICE">—</strong></button>
 <button class="tab" type="button" data-status="APPROVED"><small>Approved</small><strong id="countAPPROVED">—</strong></button>
 <button class="tab" type="button" data-status="REJECTED"><small>Rejected</small><strong id="countREJECTED">—</strong></button>
+<button class="tab vf" type="button" data-status="VERIFY"><small>Count to verify</small><strong id="countVERIFY">—</strong></button>
 </div>
 <div class="only" id="only" hidden><span id="onlyText"></span><button id="onlyAll" class="secondary" type="button">Show all</button></div>
 <div class="tools"><input id="search" data-party-list placeholder="Party, PO No, Driver or Vehicle"><button id="refresh" class="secondary" type="button">Refresh</button></div>
 <div id="list"></div>
-<div class="rcv-bg" id="rcvDlg" hidden role="dialog" aria-modal="true" aria-labelledby="rcvTitle"><div class="rcv-box">
+<div class="rcv-bg" id="rcvDlg" hidden role="dialog" aria-modal="true" aria-labelledby="rcvTitle"><div class="rcv-box" id="rcvBox">
 <div class="rcv-head"><b id="rcvTitle">Receive goods</b><button type="button" class="secondary" id="rcvX" aria-label="Close">✕</button></div>
-<div class="muted" style="margin:0 0 8px">Count each SKU: good and damaged, in cases + pcs. The rest is short.</div>
+<div class="muted" style="margin:0 0 8px" id="rcvHelp">Count each SKU: good and damaged, in cases + pcs. The rest is short.</div>
 <div id="rcvBody"></div>
 <input id="rcvNote" maxlength="300" placeholder="Note (optional)" class="rcv-note">
 <div class="rcv-btns"><button type="button" class="secondary" id="rcvCancel">Cancel</button><button type="button" class="approve" id="rcvOk">✅ Submit check</button></div>
@@ -110,6 +144,11 @@ const REASON={LEAKAGE:"Damage / Leakage / Breakage",BREAKAGE:"Damage / Leakage /
 const STATUSES=["PENDING_OFFICE","APPROVED","REJECTED"];
 let UID="",role="",status="PENDING_OFFICE",lists={},busy=false,photos=new Map(),photoUrls=new Map(),receipts=new Map();
 let BB={get:()=>""},OB=new Map();
+// 9 Dec 2026 (Mohit): the godown counts Good / Damage / Gasless / Leakage-Breakage at the gate; the return waits until the
+// Sales Head or the salesman of the PO verifies; only then the goods go into stock (lwb_return_verify_setup.sql).
+// vlist = null: that SQL is not live yet (old direct "check return goods" is used).
+let vlist=null,vmap=new Map();
+const canVerifyRole=()=>role==="admin"||role==="manager"||role==="sales";
 const inBrand=r=>!BB.get()||LWBBrand.has(OB.get(r.order_id),BB.get());
 // 30 Nov 2026 (Mohit): return goods are checked by the Godown Manager / Gate Pass holder (or Admin); Sales Head views.
 const canReceive=()=>role==="warehouse"||role==="admin";
@@ -128,7 +167,10 @@ async function init(){
   const p=await db.from("user_profiles").select("role,active").eq("id",data.user.id).single();
   if(p.error)throw p.error;
   role=await lwbPageRole(String(p.data.role||"").toLowerCase().trim());
-  if(p.data.active!==true||!["admin","accounts","manager","warehouse"].includes(role))throw Error("Only office staff can open Driver Return Approval.");
+  if(p.data.active!==true||!["admin","accounts","manager","warehouse","sales"].includes(role))throw Error("Only office staff can open Driver Return Approval.");
+  // Salesman: only the return counts of his own POs to verify.
+  if(role==="sales"){status="VERIFY";el("tabs").classList.add("vonly")}
+  if(new URLSearchParams(location.search).get("verify"))status="VERIFY";
   if(window.LWBBrand)try{BB=await LWBBrand.mount(db,{into:"main",onChange:render})}catch(e){}
   if(window.LWBBrand)try{U=await LWBBrand.units(db)}catch(e){}
   await load();
@@ -137,6 +179,11 @@ async function init(){
 async function load(){
  try{
   message("Loading driver returns...");
+  const vr=await db.rpc("lwb_return_verify_list");
+  vlist=vr.error?null:(vr.data||[]);vmap=new Map((vlist||[]).map(x=>[x.id,x]));
+  el("tabs").querySelector('[data-status=VERIFY]').hidden=vlist===null;
+  if(vlist===null&&status==="VERIFY")status="PENDING_OFFICE";
+  if(role==="sales"){STATUSES.forEach(s=>lists[s]=[]);if(onlyOrder&&!(vlist||[]).some(x=>x.order_id===onlyOrder))onlyOrder="";render();message(vlist===null?"Return verify is being set up. Try again in a few minutes.":"");return}
   const results=await Promise.all(STATUSES.map(s=>db.rpc("lwb_office_list_driver_returns",{p_status:s})));
   results.forEach((r,i)=>{if(r.error)throw r.error;lists[STATUSES[i]]=ERPRecent.sort(Array.isArray(r.data)?r.data:[])});
   // Godown Manager: only the returns of vehicles given to him (or to nobody) (18 Nov 2026).
@@ -151,9 +198,11 @@ async function load(){
   let note=canReview()?"":"View only. Godown Manager, Sales Head or Admin approve / reject returns.";
   if(onlyOrder){
    const s=STATUSES.find(x=>lists[x].some(r=>r.order_id===onlyOrder));
-   if(s&&!lists[status].some(r=>r.order_id===onlyOrder))status=s;
+   const vx=(vlist||[]).find(x=>x.order_id===onlyOrder&&(x.status==="WAITING"||canVerifyRole()&&x.status!=="SENT_BACK"));
+   if(vx&&canVerifyRole())status="VERIFY";
+   else if(s&&!(lists[status]||[]).some(r=>r.order_id===onlyOrder))status=s;
    if(canReceive()&&!canReview()&&lists.APPROVED.some(r=>r.order_id===onlyOrder&&!receipts.get(r.id)))status="APPROVED";
-   if(!s){onlyOrder="";note="That return was changed or cancelled by the driver. Showing all returns.";history.replaceState(null,"",location.pathname)}
+   if(!s&&!vx){onlyOrder="";note="That return was changed or cancelled by the driver. Showing all returns.";history.replaceState(null,"",location.pathname)}
   }
   render();
   message(note);
@@ -184,6 +233,7 @@ async function receive(r){
   if(note===null)return;
   return doReceive(r,null,note,"lwb_receive_return_goods");
  }
+ if(vlist!==null)return countDlg(r,lines);
  // Godown Manager counts each SKU (18 Nov 2026, lwb_gm_return_check_setup.sql): Good and Damaged in cases + pcs,
  // damage type; what is not entered is Short. Sales Head, Admin and the salesman get the result.
  const oln=b=>b==="LEAKAGE"||b==="BREAKAGE"?"DAMAGE":b;
@@ -218,6 +268,107 @@ async function receive(r){
  el("rcvNote").value="";dlg.hidden=false;
  el("rcvOk").onclick=()=>{if(total())return;dlg.hidden=true;
   doReceive(r,lines.map(l=>{const x=st.get(l.item_id);return {item_id:l.item_id,good_cs:Math.floor(x.g/x.per),good_pcs:x.g%x.per,bad_cs:Math.floor(x.b/x.per),bad_pcs:x.b%x.per,bad_bucket:x.t}}),el("rcvNote").value,"lwb_receive_return_goods3")};
+}
+// Godown count at the gate (9 Dec 2026): Good / Damage / Gasless / Leakage-Breakage per SKU in cases + pcs,
+// rest = Short. Saved as "waiting for verify"; stock changes only when Sales verifies.
+const KINDS=[["good","✓ Good","gd"],["damage","Damage","dm"],["gasless","Gasless","gl"],["leak","Leakage / Breakage","lk"]];
+function countDlg(r,lines){
+ const prev=vmap.get(r.id),old=new Map(((prev&&prev.lines)||[]).map(x=>[x.item_id,x]));
+ const uw=l=>LWBBrand.short(U(l.sku_name));
+ const st=new Map(lines.map(l=>{const per=Math.max(1,Number(l.pcs_per_case)||1),o=old.get(l.item_id)||{};
+  return [l.item_id,{per,q:Number(l.qty_pcs)||0,good:+o.good||0,damage:+o.damage||0,gasless:+o.gasless||0,leak:+o.leak||0}]}));
+ el("rcvBox").classList.add("wide");
+ el("rcvTitle").textContent="Count return · "+(r.order_no||"")+" · "+(r.party_name||"");
+ el("rcvHelp").innerHTML="Count each SKU in cases + pcs. What is not entered is <b style='color:#b62e2e'>Short</b>. Stock changes only after the Sales Head / salesman verifies.";
+ const t=node("table",null,"ct ent");t.setAttribute("data-cf-off","");
+ t.innerHTML='<thead><tr><th>SKU</th><th>Driver</th>'+KINDS.map(k=>'<th class="'+k[2]+'">'+k[1]+'</th>').join("")+'<th>Short</th></tr></thead>';
+ const tb=t.createTBody(),totRow=node("tr",null,"tot"),shorts=new Map();
+ const left=x=>x.q-x.good-x.damage-x.gasless-x.leak;
+ const total=()=>{let over=false;
+  for(const l of lines){const x=st.get(l.item_id),d=left(x),c=shorts.get(l.item_id);if(d<0)over=true;
+   c.className="sh"+(d<0?" over":d>0?" short":"");c.textContent=d<0?"Over "+csTxt(-d,x.per,l.sku_name):d>0?csTxt(d,x.per,l.sku_name):"0"}
+  const sum=k=>LWBBrand.packSum(lines.map(l=>({unit:U(l.sku_name),per:st.get(l.item_id).per,pcs:k?st.get(l.item_id)[k]:left(st.get(l.item_id))})));
+  totRow.innerHTML='<td>Total</td><td>'+sum("q")+'</td>'+KINDS.map(k=>'<td class="'+k[2]+'">'+sum(k[0])+'</td>').join("")+'<td class="sh short">'+sum("")+'</td>';
+  el("rcvOk").disabled=over;return over};
+ for(const l of lines){
+  const x=st.get(l.item_id),tr=tb.insertRow();
+  const c0=tr.insertCell();c0.textContent=l.sku_name;if(!l.sku_id)c0.append(node("div","Not in SKU Master: stock will not change","rcv-warn"));
+  const c1=tr.insertCell();c1.dataset.l="Driver";c1.append(node("b",csTxt(x.q,x.per,l.sku_name)));
+  for(const [k,lab,cls] of KINDS){
+   const td=tr.insertCell();td.className=cls;td.dataset.l=lab;const w=node("span",null,"qi");
+   const mk=(v,ph)=>{const i=document.createElement("input");i.type="number";i.min="0";i.step="1";i.inputMode="numeric";i.placeholder="0";i.value=v||"";i.setAttribute("aria-label",l.sku_name+" "+lab+" "+ph);return i};
+   const cs=mk(Math.floor(x[k]/x.per),uw(l)),pc=mk(x[k]%x.per,"pcs");
+   cs.oninput=pc.oninput=()=>{x[k]=Math.max(0,Math.floor(Number(cs.value)||0))*x.per+Math.max(0,Math.floor(Number(pc.value)||0));total()};
+   w.append(cs,node("small",uw(l)),pc,node("small","pcs"));td.append(w);
+  }
+  const sh=tr.insertCell();sh.dataset.l="Short";const b=node("span",null,"sh");sh.append(b);shorts.set(l.item_id,b);
+ }
+ tb.append(totRow);el("rcvBody").replaceChildren(t);total();
+ el("rcvNote").value=(prev&&prev.status==="SENT_BACK"&&prev.count_note)||"";
+ el("rcvOk").textContent="Send for verify →";el("rcvDlg").hidden=false;
+ el("rcvOk").onclick=async()=>{if(total()||busy)return;
+  const sh=lines.filter(l=>left(st.get(l.item_id))>0);
+  if(sh.length&&!await confirm("Short: "+sh.map(l=>l.sku_name+" "+csTxt(left(st.get(l.item_id)),st.get(l.item_id).per,l.sku_name)).join(", ")+"\nSend for verify with this short?"))return;
+  el("rcvDlg").hidden=true;busy=true;
+  try{
+   const {data,error}=await db.rpc("lwb_return_count",{p_return_id:r.id,p_note:el("rcvNote").value.trim()||null,
+    p_lines:lines.map(l=>{const x=st.get(l.item_id),o={item_id:l.item_id};
+     for(const [k,p] of [["good","good"],["damage","dmg"],["gasless","gas"],["leak","leak"]]){o[p+"_cs"]=Math.floor(x[k]/x.per);o[p+"_pcs"]=x[k]%x.per}return o})});
+   if(error)throw error;
+   await load();
+   message("Count of "+r.order_no+" sent for verify. Sales Head and salesman got a notification. Stock changes after they verify."+(data&&data.short_pcs>0?" Short is shown to them.":""),"success");
+  }catch(e){message("Failed: "+e.message,"error");render()}
+  finally{busy=false}};
+}
+// Sales Head / salesman / Admin: verify the count (goods go into stock) or send it back to the godown.
+async function verify(v,ok,note){
+ if(busy)return;
+ note=String(note||"").trim();
+ if(!ok&&note.length<3){message("Write why the count is sent back (in the note box).","error");return}
+ if(ok&&!await confirm("Verify return count of "+v.order_no+" · "+v.party+"?\nGood goes to saleable stock; Damage, Gasless and Leakage / Breakage to their stock places."))return;
+ busy=true;document.querySelectorAll(".vfoot button").forEach(b=>b.disabled=true);
+ try{
+  const {data,error}=await db.rpc("lwb_return_verify",{p_return_id:v.id,p_ok:ok,p_note:note||null});
+  if(error)throw error;
+  await load();
+  const sk=data&&data.skipped&&data.skipped.length?" Not in SKU Master (stock not changed): "+data.skipped.join(", ")+".":"";
+  message(ok?"Verified. "+v.order_no+" return is in stock ("+(data&&data.lines||0)+" stock line"+(data&&data.lines==1?"":"s")+")."+sk:"Sent back to the godown to count again.",sk?"error":"success");
+ }catch(e){message("Failed: "+e.message,"error");render()}
+ finally{busy=false}
+}
+function verifyCard(v){
+ const L=v.lines||[],st=v.status,c=node("div",null,"vcard "+(st==="WAITING"?"wait":st==="SENT_BACK"?"back":"done"));
+ const h=node("div",null,"vhead");
+ if(v.vehicle_no)h.append(node("span",String(v.vehicle_no).toUpperCase().replace(/[^A-Z0-9]/g,""),"veh"));
+ h.append(node("b",v.order_no||""),node("span",(v.party||"")+(v.salesman?" · Salesman: "+v.salesman:""),"muted"),node("span",null,"grow"));
+ const ago=v.count_at?Math.round((Date.now()-new Date(v.count_at))/6e4):0,agoT=ago<60?ago+"m":ago<1440?Math.floor(ago/60)+"h":Math.floor(ago/1440)+"d";
+ h.append(node("span",st==="WAITING"?"⏳ Verify pending · "+agoT:st==="SENT_BACK"?"↩ Sent back":"✓ In stock","bdg "+(st==="WAITING"?"a":st==="SENT_BACK"?"r":"g")));
+ c.append(h);
+ const b=node("div",null,"vbody"),U2=x=>U(x.sku_name),sum=k=>LWBBrand.packSum(L.map(x=>({unit:U2(x),per:x.per,pcs:x[k]})));
+ const sh=L.reduce((a,x)=>a+(+x.short||0),0),sm=node("div",null,"vf-sum");
+ sm.innerHTML='<div class="g">Good<b>'+sum("good")+'</b></div><div class="d">Damage<b>'+sum("damage")+'</b></div><div class="s">Gasless<b>'+sum("gasless")+'</b></div><div class="k">Leak / Break<b>'+sum("leak")+'</b></div><div class="x">Short<b class="'+(sh?"r":"")+'">'+sum("short")+'</b></div>';
+ b.append(sm);
+ const t=node("table",null,"ct vt"),q=(x,k)=>+x[k]?csTxt(+x[k],x.per,x.sku_name):"–";
+ t.setAttribute("data-cf-off","");
+ t.innerHTML='<thead><tr><th>SKU</th><th class="hm">Driver</th><th class="gd">Good</th><th class="dm"><span class="hm">Damage</span><span class="sm">Dmg</span></th><th class="gl"><span class="hm">Gasless</span><span class="sm">Gas</span></th><th class="lk"><span class="hm">Leak/Break</span><span class="sm">L/B</span></th><th>Short</th></tr></thead>';
+ const tb=t.createTBody();
+ for(const x of L){const tr=tb.insertRow();tr.insertCell().textContent=x.sku_name;
+  const dc=tr.insertCell();dc.className="hm";dc.textContent=csTxt(+x.driver,x.per,x.sku_name);
+  tr.cells[0].append(node("small"," · Driver "+csTxt(+x.driver,x.per,x.sku_name),"sm"));
+  for(const [k,,cls] of KINDS){const td=tr.insertCell();td.className=cls;td.textContent=q(x,k);if(k==="good"&&+x.good)td.style.cssText="color:#13824a;font-weight:800"}
+  const s2=tr.insertCell();s2.textContent=q(x,"short");if(+x.short)s2.className="sh short"}
+ b.append(t);
+ b.append(node("div","Counted by "+(v.count_by||"—")+" · "+when(v.count_at)+(v.driver?" · Driver: "+v.driver:"")+(v.count_note?" · Note: "+v.count_note:""),"meta"));
+ if(st==="SENT_BACK")b.append(node("div","↩ Sent back by "+(v.verify_by||"—")+" · "+when(v.verify_at)+(v.verify_note?" · "+v.verify_note:"")+" · Godown counts again.","cnt-st r"));
+ if(st==="VERIFIED")b.append(node("div","✓ Verified by "+(v.verify_by||"—")+" · "+when(v.verify_at)+(v.verify_note?" · "+v.verify_note:""),"meta"));
+ c.append(b);
+ if(v.can_verify){
+  const f=node("div",null,"vfoot"),inp=document.createElement("input");inp.maxLength=300;inp.placeholder="Note (needed for Send back)";
+  const no=node("button","↩ Send back","reject"),ok=node("button","✓ Verify & add to stock","approve");no.type=ok.type="button";
+  no.onclick=()=>verify(v,false,inp.value);ok.onclick=()=>verify(v,true,inp.value);
+  f.append(inp,no,ok);c.append(f);
+ }else if(st==="WAITING")b.append(node("div","Waiting for the Sales Head / salesman of this PO to verify.","cnt-st a"));
+ return c;
 }
 async function doReceive(r,lines,note,fn){
  busy=true;document.querySelectorAll(".actions button").forEach(b=>b.disabled=true);
@@ -269,7 +420,18 @@ if(window.LWBPeriod)LWBPeriod.on(()=>render());
 function render(){
  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.status===status));
  STATUSES.forEach(s=>el("count"+s).textContent=(lists[s]||[]).filter(r=>inBrand(r)&&inPer(s,r)).length);
+ const vw=(vlist||[]).filter(v=>v.status==="WAITING"&&(v.can_verify||!canVerifyRole()));
+ el("countVERIFY").textContent=vw.length;
  const q=el("search").value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+ if(status==="VERIFY"){
+  el("only").hidden=!onlyOrder;
+  const vs=(vlist||[]).filter(v=>(!onlyOrder||v.order_id===onlyOrder)&&(onlyOrder||inBrand(v))&&q.every(w=>[v.party,v.order_no,v.driver,v.vehicle_no,v.salesman].join(" ").toLowerCase().includes(w)));
+  if(onlyOrder){const o=vs[0];el("onlyText").textContent="From notification: "+(o?.order_no||"order")+" · "+(o?.party||"")}
+  const list=el("list");list.replaceChildren();
+  if(!vs.length){list.append(node("div","No return count to verify.","empty"));return}
+  for(const v of vs)list.append(verifyCard(v));
+  return;
+ }
  const all=(lists[status]||[]).filter(r=>(!onlyOrder||r.order_id===onlyOrder)&&(onlyOrder||inBrand(r)&&inPer(status,r)));
  el("only").hidden=!onlyOrder;
  if(onlyOrder){const o=STATUSES.flatMap(x=>lists[x]).find(r=>r.order_id===onlyOrder);el("onlyText").textContent="From notification: "+(o?.order_no||"order")+" · "+(o?.party_name||"")}
@@ -300,7 +462,10 @@ function render(){
   if(status==="APPROVED"&&receipts){
    const got=receipts.get(r.id);
    if(got)info.append(node("div","📦 Goods received by "+(got.received_by_name||"—")+" · "+when(got.received_at)+(got.received_note?" · "+got.received_note:""),"meta"));
-   else if(canReceive()){const act=node("div",null,"actions"),b=node("button","📦 Check return goods (case + pcs)","approve");b.type="button";b.onclick=()=>receive(r);act.append(b);card.append(act)}
+   else if(vmap.get(r.id)&&vmap.get(r.id).status==="WAITING"){const v=vmap.get(r.id);info.append(node("div","⏳ Counted by "+(v.count_by||"—")+" · "+when(v.count_at)+" · waiting for Sales Head / salesman to verify","cnt-st a"))}
+   else if(canReceive()){const v=vmap.get(r.id),back=v&&v.status==="SENT_BACK";
+    if(back)info.append(node("div","↩ Sent back by "+(v.verify_by||"—")+(v.verify_note?": "+v.verify_note:"")+" · count again","cnt-st r"));
+    const act=node("div",null,"actions"),b=node("button",back?"🔁 Count again":vlist!==null?"📦 Count return goods":"📦 Check return goods (case + pcs)","approve");b.type="button";b.onclick=()=>receive(r);act.append(b);card.append(act)}
    else info.append(node("div","📦 Godown has not received the goods yet","meta"));
   }
   if(status==="PENDING_OFFICE"&&canReview()){
