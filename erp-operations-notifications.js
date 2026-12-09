@@ -265,7 +265,7 @@
   [/^DELIVERY_COLLECTION_(INFO|RECEIVED)$/,["driver-collections.html?order={o}","my-sales.html#orders","loading-dispatch.html"]],
   [/^RETURN_CHECKED$/,["driver-returns.html?order={o}","my-sales.html#orders"]],
   [/^RETURN_VERIFY$/,["driver-returns.html?verify=1&order={o}"]],
-  [/^GATE_RETURN_BACK$/,["driver-returns.html?order={o}","gate-pass.html?tab=ret"]],
+  [/^GATE_RETURN_BACK$/,["driver-returns.html?verify=1&order={o}","gate-pass.html?tab=ret"]],
   [/^DELIVERY_RETURN_INFO$/,["driver-returns.html?order={o}","my-sales.html#orders"]],
   [/^TALLY_NOTE_/,["accounts-invoice.html?order={o}"]],
   [/^SALES_RETURN_NEW$/,["sales-return.html","accounts-invoice.html?order={o}","credit-note.html"]],

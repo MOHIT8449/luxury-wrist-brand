@@ -6,6 +6,12 @@
 
 
 
+## Return without a bill, added at the gate (9 Dec 2026, Mohit)
+- Mohit: an old return of a party that is not on today's bill must also be added at the gate by party name, with the same count + Sales verify.
+- SQL `lwb_return_no_bill_setup.sql` (test `tests/return-no-bill`, PGlite, 3 tests): table `lwb_gate_returns` (GR-0001, party, customer_id, bill_ref, salesman from `lwb_party_salesman`, lines in pcs, WAITING / SENT_BACK / VERIFIED / CANCELLED). `lwb_gate_return_add(p)` (Godown, Sales Head, Admin; also count again after Send back; bell RETURN_VERIFY ref_type GATE_RETURN_NB), `lwb_gate_return_verify(id, ok, note)` (Sales Head, Admin, party's salesman; stock moves SALEABLE / DAMAGE / GASLESS / LEAKAGE with no order), `lwb_gate_return_cancel(id, note)`, `lwb_gate_return_list()`. `lwb_my_verify_queue` + RETURN_VERIFY_NB. Party money is not changed.
+- UI: `driver-returns.html` "+ Add return (no bill)" (party datalist, old bill no., SKU rows with 4 counts, + Add SKU), no-bill cards in Count to verify (No bill tag, Count again / Cancel); `?add=1` opens the popup. `gate-pass.html` Returns tab link "+ Add return (no bill)". GATE_RETURN_BACK bell opens the Verify tab.
+- Checked with a mocked database at 1366 / 390 px: no side scroll, no JS errors. Screenshots: project files `return-no-bill/`.
+
 ## Market return: Godown counts at the gate, Sales verifies, then stock (9 Dec 2026, Mohit)
 - Mohit: when the vehicle comes back, the Godown Manager (gate pass) enters the return as Damage / Gasless / Leakage-Breakage; the return stays pending until the Sales Head or the salesman verifies; only then it goes into inventory. Mohit picked: Leakage / Breakage gets its own stock place (LEAKAGE), not Damage (OLN).
 - SQL `lwb_return_verify_setup.sql` (test `tests/return-verify`, PGlite, 3 tests): `lwb_driver_delivery_returns.count_status` (WAITING / SENT_BACK / VERIFIED), `count_lines` (pcs per SKU: good, damage, gasless, leak, short), `count_by/at/note`, `verify_by/at/note`. `lwb_return_count(return, lines, note)` (Godown of the vehicle / gate holder / nobody given, Sales Head, Admin; no stock change; bell RETURN_VERIFY to salesman of the PO + Sales Heads + Admin). `lwb_return_verify(return, ok, note)` (Sales Head, Admin, salesman of the PO): ok = stock moves Good -> SALEABLE, Damage -> DAMAGE, Gasless -> GASLESS, Leak/Break -> LEAKAGE, goods received, bell RETURN_CHECKED; not ok = note needed, SENT_BACK, bell GATE_RETURN_BACK to the counter + loading GM. `lwb_return_verify_list()`.
