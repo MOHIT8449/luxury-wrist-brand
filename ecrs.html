@@ -96,6 +96,9 @@ body.noscroll{overflow:hidden}
 .ec-modal .ec-card{max-width:460px;width:100%;margin:0}
 .ec-modal textarea{width:100%;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--erp-line);border-radius:6px;padding:6px}
 .ec-done{max-width:min(1100px,96vw)!important}
+.ec-dl button.d-ecrs{background:#fff3c4!important;color:#6b5200!important;border:1px solid #e0c25a!important;font-weight:700}
+.ec-dl button.d-ord{background:#dff1e4!important;color:#1d6b35!important;border:1px solid #8cc79d!important;font-weight:700}
+.ec-dl button.d-pen{background:#fbe3d6!important;color:#a3401a!important;border:1px solid #e9a07f!important;font-weight:700}
 .ec-sumh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .ec-sumh h3{margin:0}
 .ec-sumh button{height:34px;padding:0 14px}
@@ -167,6 +170,12 @@ body.noscroll{overflow:hidden}
     <div class="ec-add"><input id="addSku" list="skuDL" placeholder="SKU (type to search SKU Master)" autocomplete="off"><input id="addCs" type="number" min="0" step="1" inputmode="numeric" placeholder="ECRS cases"><button onclick="addSku()">+ Add</button><span class="ec-sep"></span><input id="discAll" type="number" min="0" max="100" step="any" placeholder="Disc % all"><button class="ghost" onclick="discToAll()">Apply to all</button></div>
     <p class="hint" style="margin:4px 0 8px">Pick the date on top, then add each SKU of the ECRS plan with its cases. Enter = add, then the next SKU.</p>
     <div id="list" class="ec-list"></div>
+    <div class="ec-btns ec-dl" id="dlBar" hidden>
+      <button class="d-ecrs" title="Download ECRS image" onclick="dlPart('ecrs')">⬇ ECRS</button>
+      <button class="d-ord" title="Download Ordered image" onclick="dlPart('ord')">⬇ Order</button>
+      <button class="d-pen" title="Download Pending image" onclick="dlPart('pen')">⬇ Pend</button>
+      <button class="dark" title="ECRS + Ordered + Pending in one image" onclick="dlPart('all')">⬇ All 3</button>
+    </div>
     <datalist id="skuDL"></datalist>
     <p id="miss" class="hint"></p></div>
   <div class="ec-card ec-plan" id="plan" hidden><h3 id="planTitle">Make truck</h3>
@@ -310,6 +319,7 @@ function render(){
   if(R.length) h+=`<div class="ec-row tot"><div>TOTAL</div><div>${fmt(T.q)}<span class="sub">${plt(T.qP)} plt</span><span class="sub">₹${fmt(T.qN)}</span></div><div>${fmt(T.o)}<span class="sub">${plt(T.oP)} plt</span><span class="sub">₹${fmt(T.oN)}</span></div><div>${fmt(T.p)}<span class="sub">${plt(T.pP)} plt</span><span class="sub">₹${fmt(T.pN)}</span></div></div>`;
   if(R.length) h+=`<div class="ec-row tot"><div>TOTAL GR</div><div>₹${fmt(T.qG)}</div><div>₹${fmt(T.oG)}</div><div>₹${fmt(T.pG)}</div></div>`;
   $('list').innerHTML=WEB()&&R.length?webTable(R,T):h;
+  $('dlBar').hidden=!R.length;
   $('list').querySelectorAll('input[data-f]').forEach(el=>el.addEventListener('change',e=>{
     const id=e.target.dataset.id, f=e.target.dataset.f; let l=lineOf(id);
     if(!l){ const s=byId.get(id)||{}; l={sku_id:id,name:s.name,cs:0,disc:0}; DAY.lines.push(l); }
@@ -585,6 +595,51 @@ function joinCanvases(cvs){
   const x=out.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,out.width,out.height);
   let y=gap; for(let r=0;r<rws;r++){ cvs.slice(r*cols,r*cols+cols).forEach((c,j)=>x.drawImage(c,gap+j*(cw+gap),y)); y+=rh[r]+gap; }
   return out;
+}
+/* ---------- download ECRS / Ordered / Pending as images (Mohit 9 Dec 2026) ---------- */
+const PART={ecrs:{t:'ECRS (COMPANY)',k:'q',bg:'#7a5c00',lt:'#fff3c4',lt2:'#fffbe6'},
+  ord:{t:'ORDERED',k:'o',bg:'#1d6b35',lt:'#dff1e4',lt2:'#eef7f0'},
+  pen:{t:'PENDING',k:'p',bg:'#a3401a',lt:'#fbe3d6',lt2:'#fdf3ec'}};
+function partVals(x,k){ const pp=x.ppp||1, cs=k==='p'?Math.max(0,x.p):x[k];
+  return {cs,pl:Math.floor(cs/pp+1e-9),g:x[k+'G'],pay:x[k+'N']}; }
+function partCanvas(keys){
+  const {R}=rows(), P=keys.map(k=>PART[k]), one=keys.length===1;
+  const items=R.filter(x=>keys.some(k=>partVals(x,PART[k].k).cs>0)); if(!items.length) return null;
+  const tot=P.map(p=>items.reduce((a,x)=>{ const v=partVals(x,p.k); a.cs+=v.cs; a.pl+=v.pl; a.g+=v.g; a.pay+=v.pay; return a; },{cs:0,pl:0,g:0,pay:0}));
+  const nameW=one?250:240, cW=one?80:72, pW=one?60:52, aW=one?120:104, gW=cW+pW+aW, W=nameW+gW*P.length, rowH=36, sc=3;
+  const rowsN=2+(one?1:2)+items.length+4;
+  const cv=document.createElement('canvas'); cv.width=W*sc; cv.height=(rowsN*rowH+2)*sc;
+  const x=cv.getContext('2d'); x.scale(sc,sc);
+  const LINE='#9aa3ad', INK='#1f2937';
+  const font=(b,sz)=>`${b?'bold ':''}${sz}px "Bahnschrift","Segoe UI","Arial Narrow",Arial,sans-serif`;
+  x.fillStyle='#fff'; x.fillRect(0,0,W,rowsN*rowH+2);
+  const cell=(cx,cy,w,bg,txt,color,bold,align)=>{ txt=String(txt);
+    x.fillStyle=bg; x.fillRect(cx,cy,w,rowH); x.strokeStyle=LINE; x.lineWidth=1; x.strokeRect(cx+.5,cy+.5,w-1,rowH-1);
+    let sz=16; x.font=font(bold,sz); while(x.measureText(txt).width>w-12&&sz>8){ sz--; x.font=font(bold,sz); }
+    x.fillStyle=color; x.textBaseline='middle'; const al=align||'c';
+    x.textAlign=al==='l'?'left':al==='r'?'right':'center'; x.fillText(txt,al==='l'?cx+8:al==='r'?cx+w-8:cx+w/2,cy+rowH/2+1); };
+  let y=1;
+  const row=(cells,bg,color,bold)=>{ let cx=0; cells.forEach(c=>{ const [w,t,al,b2,c2,bo]=c; cell(cx,y,w,b2||bg,t,c2||color,bo??bold,al); cx+=w; }); y+=rowH; };
+  const hd=one?P[0].bg:'#00434d';
+  row([[W,BRAND]],hd,'#fff',true);
+  row([[W,(one?P[0].t:'ECRS · ORDERED · PENDING')+'   ·   DATE '+dIN(DAY.day)]],one?P[0].lt:'#e6eef0',INK,true);
+  if(!one) row([[nameW,''],...P.map(p=>[gW,p.t,'c',p.bg,'#fff'])],'#fff',INK,true);
+  row([[nameW,'SKU','l'],...P.flatMap(p=>[[cW,'CASE','c',one?p.bg:p.lt,one?'#fff':INK],[pW,'PLT','c',one?p.bg:p.lt,one?'#fff':INK],[aW,'PAY ₹','c',one?p.bg:p.lt,one?'#fff':INK]])],'#374151','#fff',true);
+  items.forEach((it,i)=>row([[nameW,it.name,'l'],...P.flatMap(p=>{ const v=partVals(it,p.k), z=v.cs?'':'#b0b7bf';
+    return [[cW,fmt(v.cs),'c',p.lt2,z||INK,true],[pW,fmt(v.pl),'c',p.lt2,z||INK],[aW,fmt(v.pay),'r',p.lt2,z||INK]]; })],i%2?'#f7f8fa':'#fff',INK,false));
+  row([[nameW,'TOTAL CASE / PLT / PAY','l'],...P.flatMap((p,j)=>[[cW,fmt(tot[j].cs),'c',p.lt],[pW,fmt(tot[j].pl),'c',p.lt],[aW,fmt(tot[j].pay),'r',p.lt]])],'#e5e7eb',INK,true);
+  row([[nameW,'TOTAL GR (before disc)','l'],...P.map((p,j)=>[gW,'₹'+fmt(tot[j].g),'r',p.lt2])],'#f3f4f6',INK,false);
+  row([[nameW,'TOTAL DISCOUNT','l'],...P.map((p,j)=>[gW,'− ₹'+fmt(tot[j].g-tot[j].pay),'r',p.lt2,'#b42318'])],'#f3f4f6',INK,true);
+  row([[nameW,'PAY (after disc)','l','#111827','#fff'],...P.map((p,j)=>[gW,'₹'+fmt(tot[j].pay),'r',p.bg,'#fff'])],'#111827','#fff',true);
+  return cv;
+}
+async function dlPart(k){
+  const keys=k==='all'?['ecrs','ord','pen']:[k], cv=partCanvas(keys);
+  if(!cv){ toast(k==='ord'?'No truck ordered yet.':k==='pen'?'Nothing pending.':'Enter ECRS cases first.'); return; }
+  const nm={ecrs:'ECRS',ord:'Ordered',pen:'Pending',all:'ECRS Ordered Pending'}[k];
+  const a=document.createElement('a'); a.href=URL.createObjectURL(await blobOf(cv)); a.download=`${nm} ${DAY.day}.png`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast(nm+' image downloaded.');
 }
 const blobOf=cv=>new Promise(r=>cv.toBlob(r,'image/png'));
 async function copyCanvas(cv){
