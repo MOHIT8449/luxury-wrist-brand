@@ -141,9 +141,8 @@
     if(t){skip.add(t.id+"@"+t.siren_count);show(t,{demo:String(t.id)==="0"})}
   }
   function init(o){
-    if(db)return;db=o.db;me=o.user;
-    const q=new URLSearchParams(location.search).get("siren");
-    if(q==="demo"&&String(o.role||"").toLowerCase()==="admin")setTimeout(()=>demo(),300);
+    // 🔕 Admin: no siren of any kind (Mohit 9 Dec 2026; lwb_admin_no_siren_setup.sql).
+    if(db||String(o.role||"").toLowerCase()==="admin")return;db=o.db;me=o.user;
     check();timer=setInterval(check,60000);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});
     if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="LWB_SIREN")setTimeout(check,1500)});

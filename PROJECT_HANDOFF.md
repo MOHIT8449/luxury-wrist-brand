@@ -14,6 +14,9 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## No siren for Admin (9 Dec 2026, Mohit)
+"एडमिन के पेज पे कोई भी जात का सायरन नहीं बजना चाहिए।" `lwb_admin_no_siren_setup.sql`: trigger `trg_lwb_task_siren_zz_admin_off` keeps `siren` off for any task with an Admin; `lwb_task_my_sirens()` returns nothing for Admin (web + Android app); `lwb_task_siren_test()` raises "Siren is off for Admin"; clean-up of old Admin sirens / unread TASK_SIREN bells. Web: `task-siren.js` / `erp-shell.js` skip Admin, tasks.html hides the Siren demo button, `erp-notify-popup.js` (quiet for Admin) turns the "alert" and "delivery" sounds into the soft ding. Other roles unchanged. Tests: `tests/admin-no-siren`.
+
 ## GPS Vehicles access: Admin, Sales Head, Godown Manager only (9 Dec 2026, Mohit)
 - Mohit: GPS of any vehicle only for Sales Head, Godown Manager and Admin; nobody else, nowhere else.
 - `lwb_gps_can_view()` roles admin / manager / warehouse (Transport removed); all GPS RPCs and `/api/gps` use it. `erp-shell.js` `GPS_ROLES`: menu item only for these real roles, never via extra pages (menuFor + pageRole). `vehicle-gps.html` checks the real role too. Test `tests/gps-tracker/history.test.mjs` (salesman and transport refused).
