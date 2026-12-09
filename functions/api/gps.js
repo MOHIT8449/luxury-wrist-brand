@@ -2,7 +2,7 @@
 // The Reflect Tracker (app1.multitrackvts.com) API token is a Cloudflare Pages secret
 // (REFLECT_GPS_TOKEN). It is never sent to the browser and never stored in this public repo.
 // The caller must send its ERP login (Supabase access token); Supabase decides whether this
-// login may see GPS (lwb_gps_can_view: Admin, Sales Head, Transport).
+// login may see GPS (lwb_gps_can_view: Admin, Sales Head, Godown Manager only).
 const SB = "https://qstgwhbgbznxemajtave.supabase.co";
 const SB_KEY = "sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o";
 const GPS = "https://app1.multitrackvts.com:8087/positionsByToken?token=";
@@ -111,7 +111,7 @@ export async function onRequest({ request, env }) {
   if (!jwt) return json({ error: "Login needed" }, 401);
   const who = await canView(jwt).catch(() => null);
   if (!who) return json({ error: "Login expired. Please log in again." }, 401);
-  if (!who.ok) return json({ error: "GPS Vehicles is only for Admin, Sales Head and Transport" }, 403);
+  if (!who.ok) return json({ error: "GPS Vehicles is only for Admin, Sales Head and Godown Manager" }, 403);
   if (!env.REFLECT_GPS_TOKEN) return json({ error: "GPS token is not set on the server" }, 500);
 
   const got = await fetchVehicles(env);
