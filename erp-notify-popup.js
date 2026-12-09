@@ -158,7 +158,9 @@
   if(!show.length)return;
   // Highest-priority sound of the batch, once.
   const rank=["alert","order","approve","task","money","delivery","stock","other"];
-  const snd=show.map(it=>soundOf(String(it.n.notification_type||"").toUpperCase(),it.sum)).sort((a,b)=>rank.indexOf(a)-rank.indexOf(b))[0];
+  let snd=show.map(it=>soundOf(String(it.n.notification_type||"").toUpperCase(),it.sum)).sort((a,b)=>rank.indexOf(a)-rank.indexOf(b))[0];
+  // 🔕 Admin (Mohit 9 Dec 2026): nothing siren-like. The warning tone and the horn become one soft ding.
+  if(window.LWBNotifyPopup.quiet&&(snd==="alert"||snd==="delivery"))snd="other";
   play(snd);
   // Purchase vehicle arrived has its own big popup (purchase-damage.js): sound only.
   queue.push(...show.filter(it=>String(it.n.notification_type||"").toUpperCase()!=="PURCHASE_ARRIVED").reverse());
@@ -177,11 +179,11 @@
   const row=mk("div","lnp-set"),tr=mk("button",null,"▶ Try sounds"),list=mk("div","lnp-try");
   tr.type="button";
   tr.addEventListener("click",e=>{e.stopPropagation();row.classList.toggle("open")});
-  for(const k of Object.keys(SOUNDS)){const b=mk("button",null,"▶ "+LABEL[k]);b.type="button";b.addEventListener("click",e=>{e.stopPropagation();play(k)});list.append(b)}
+  for(const k of Object.keys(SOUNDS)){if(window.LWBNotifyPopup.quiet&&(k==="alert"||k==="delivery"))continue;const b=mk("button",null,"▶ "+LABEL[k]);b.type="button";b.addEventListener("click",e=>{e.stopPropagation();play(k)});list.append(b)}
   row.append(mk("b",null,"🔊 Notification sounds"),tr,list);
   mount.prepend(row);
  }
- window.LWBNotifyPopup={feed,play,controls,soundOf,sounds:Object.keys(SOUNDS),
+ window.LWBNotifyPopup={feed,play,controls,soundOf,sounds:Object.keys(SOUNDS),quiet:false,
   // Admin / testing: LWBNotifyPopup.demo() shows sample popups with their sounds.
   demo(){known=known||new Set();const S=[
    {cat:"order",tone:"act",head:"New order",action:"Approve",line2:"Shree Dev Trading",amount:"₹48,600",details:["LXY-00712","120 CS","By Ramesh"]},
