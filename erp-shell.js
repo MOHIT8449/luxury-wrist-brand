@@ -200,7 +200,7 @@
       {t:"Driver Delivery / POD",h:"driver-delivery.html",i:"pin",r:"admin manager driver accounts",nm:"accounts"},
       {t:"Live Tracking",h:"live-tracking.html",i:"pin",r:"admin"},
       // GPS Vehicles (Mohit, 9 Dec 2026): all vehicles from the Reflect Tracker GPS on one map (ignition, speed, place, km).
-      {t:"GPS Vehicles",h:"vehicle-gps.html",i:"pin",r:"admin manager transport",k:"gps vehicle tracking reflect tracker gadi truck location ignition speed km map live"}]},
+      {t:"GPS Vehicles",h:"vehicle-gps.html",i:"pin",r:"admin manager warehouse",k:"gps vehicle tracking reflect tracker gadi truck location ignition speed km map live"}]},
     {group:"Accounts",items:[
       // Finance home (Mohit, 20 Nov 2026): one money page for Admin / Accounts / Cashier: money now, work waiting,
       // brand-wise and party-wise split, money in / out, rough P&L, expenses; every number opens what makes it.
@@ -379,10 +379,13 @@
   const viewOnlyItem=(i,role)=>!!i.vo&&i.vo.split(" ").includes(role);
   // nm = not in the side menu for these roles, but still allowed and found by Module Search / Dashboard search.
   const noMenuItem=(i,role)=>!!i.nm&&i.nm.split(" ").includes(role);
+  // GPS Vehicles (Mohit, 9 Dec 2026): only these real roles, never through extra pages.
+  const GPS_ROLES=["admin","manager","warehouse"];
   function menuFor(role,hidden,extra){
     const off=new Set((hidden||[]).filter(h=>h!=="dashboard.html")),plus=new Set(extra||[]),vo=[],nm=[];
     const out=MENU.map(g=>({group:g.group,items:g.items.filter(i=>{
       if(role!=="admin"&&i.h==="live-tracking.html")return false;
+      if(i.h==="vehicle-gps.html"&&!GPS_ROLES.includes(role))return false;
       const ok=(allowed(i,role)&&!off.has(i.h))||plus.has(i.h);
       if(ok&&noMenuItem(i,role)){nm.push({...i,g:g.group});return false}
       if(ok&&viewOnlyItem(i,role)){vo.push(i);return false}
@@ -471,6 +474,7 @@
   function pageRole(role,page){
     page=withHtml(page||herePage());
     if(role!=="admin"&&page==="live-tracking.html")return role;
+    if(page==="vehicle-gps.html")return role;
     const items=MENU.flatMap(g=>g.items).filter(i=>i.h.split("#")[0]===page);
     if(!items.length||items.some(i=>allowed(i,role)))return role;
     if(!extraPages().some(h=>h.split("#")[0]===page))return role;

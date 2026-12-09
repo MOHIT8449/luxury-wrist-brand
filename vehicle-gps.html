@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="sales.css">
   <link rel="stylesheet" href="assets/leaflet/leaflet.css">
   <script src="assets/leaflet/leaflet.js"></script>
-  <script src="erp-shell.js?v=20261209gp"></script>
+  <script src="erp-shell.js?v=20261209gr"></script>
   <script src="sales-common.js"></script>
   <script src="vehicle-no.js"></script>
   <script src="gps-report.js?v=20261209a"></script>
@@ -393,7 +393,9 @@
     el("rawBtn").onclick=()=>{el("raw").textContent=JSON.stringify(sample,null,2);el("rawDlg").showModal()};
     (async()=>{
       try{
-        me=await S.start(["admin","manager","transport"]);if(!me)return;
+        me=await S.start(["admin","manager","warehouse"]);if(!me)return;
+        // Mohit 9 Dec: only Admin, Sales Head, Godown Manager by their own role (no page override).
+        if(!["admin","manager","warehouse"].includes(me.realRole)){location.replace("dashboard.html");return}
         el("loading").hidden=true;el("page").hidden=false;
         initMap();setTab("live");await load();
         const sp=new URLSearchParams(location.search).get("tab");

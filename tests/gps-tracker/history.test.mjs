@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
-const ids = { admin: "00000000-0000-4000-8000-000000000001", tr: "00000000-0000-4000-8000-000000000002", sales: "00000000-0000-4000-8000-000000000003" };
+const ids = { admin: "00000000-0000-4000-8000-000000000001", tr: "00000000-0000-4000-8000-000000000002", sales: "00000000-0000-4000-8000-000000000003", transport: "00000000-0000-4000-8000-000000000004" };
 const db = new PGlite({ extensions: { pgcrypto } });
 await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth; CREATE SCHEMA extensions;
@@ -23,7 +23,7 @@ INSERT INTO public.lwb_tracking_settings VALUES (1, 21.0, 72.0, 200);
 CREATE FUNCTION public.lwb_geo_m(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision)
 RETURNS double precision LANGUAGE sql IMMUTABLE AS $$ SELECT 2*6371000*asin(least(1,sqrt(power(sin(radians(lat2-lat1)/2),2)+cos(radians(lat1))*cos(radians(lat2))*power(sin(radians(lng2-lng1)/2),2)))) $$;
 GRANT USAGE ON SCHEMA public, auth TO authenticated, anon;
-INSERT INTO public.user_profiles VALUES ('${ids.admin}','Admin',true,'A'),('${ids.tr}','transport',true,'T'),('${ids.sales}','sales',true,'S');
+INSERT INTO public.user_profiles VALUES ('${ids.admin}','Admin',true,'A'),('${ids.tr}','Warehouse',true,'GM'),('00000000-0000-4000-8000-000000000004','transport',true,'TR'),('${ids.sales}','sales',true,'S');
 INSERT INTO public.lwb_vehicles(vehicle_no) VALUES ('GJ05CY1702');
 INSERT INTO public.lwb_customer_master VALUES ('C1','Party A','Surat',21.045,72.0),('C2','Party B','Surat',null,null);
 INSERT INTO public.orders VALUES ('10000000-0000-4000-8000-000000000001','PO-1','Party A','loaded'),('10000000-0000-4000-8000-000000000002','PO-2','Party B','invoiced');
@@ -64,8 +64,13 @@ test("points are saved once, cleaned key, and the party is reached within 250 m"
   assert.equal(p.length, 3); assert.equal(p[2][7], "Party A road");
 });
 
-test("salesman cannot read GPS history or trips", async () => {
-  await as("sales");
-  await assert.rejects(call("authenticated", "select lwb_gps_points_day(null,null)"), /only for Admin/);
-  await assert.rejects(call("authenticated", "select lwb_gps_trips(null)"), /only for Admin/);
+test("only Admin, Sales Head, Godown Manager: salesman and transport are refused", async () => {
+  for (const who of ["sales", "transport"]) {
+    await as(who);
+    assert.equal((await call("authenticated", "select lwb_gps_can_view() j"))[0].j.ok, false);
+    await assert.rejects(call("authenticated", "select lwb_gps_points_day(null,null)"), /only for Admin, Sales Head and Godown Manager/);
+    await assert.rejects(call("authenticated", "select lwb_gps_trips(null)"), /only for Admin/);
+    await assert.rejects(call("authenticated", "select lwb_gps_vehicles()"), /only for Admin/);
+  }
+  for (const who of ["admin", "tr"]) { await as(who); assert.equal((await call("authenticated", "select lwb_gps_can_view() j"))[0].j.ok, true); }
 });
