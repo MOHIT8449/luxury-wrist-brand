@@ -77,9 +77,52 @@
     for(const k of ["run","idle","stop","nodata"])R[k]=Math.round(R[k]);
     return R;
   }
+
+  // Porter-style rounds (Mohit, 9 Dec 2026): godown -> parties -> back to godown.
+  // legs(rows, {godown:{lat,lng}, parties:[{name,lat,lng}], reach}) -> {rounds:[{from,to,back,drops[],outKm,backKm,outMin,backMin,
+  //   outLine,backLine,farKm}]}. A round starts when the vehicle leaves the godown circle and ends when it is
+  // inside it again (to = null: still out). "Out" is up to the last party reached in the round (no party reached:
+  // the farthest point); "back" is from there to the godown.
+  function legs(rows,opt){
+    const o=opt||{},g=o.godown,reach=Math.max(Number(o.reach)||250,250);
+    const P=(rows||[]).map(pt).filter(p=>Number.isFinite(p.ms)&&Number.isFinite(p.lat)).sort((a,b)=>a.ms-b.ms);
+    const out={rounds:[]};
+    if(!P.length||!g||g.lat==null)return out;
+    const gm=p=>meters(p.lat,p.lng,g.lat,g.lng),home=p=>gm(p)<=reach;
+    const kmOf=seg=>{let k=0;for(let q=0;q+1<seg.length;q++){const d=meters(seg[q].lat,seg[q].lng,seg[q+1].lat,seg[q+1].lng);if(d>30)k+=d/1000}return Math.round(k*10)/10};
+    const parties=(o.parties||[]).filter(x=>x&&x.lat!=null&&x.lng!=null);
+    let i=0;
+    while(i<P.length){
+      while(i<P.length&&home(P[i]))i++;                 // at the godown
+      if(i>=P.length)break;
+      const a=Math.max(0,i-1);                          // last point at the godown (or day start)
+      let j=i;while(j<P.length&&!home(P[j]))j++;        // out until back inside
+      const b=Math.min(j,P.length-1),back=j<P.length;
+      const seg=P.slice(a,b+1);
+      if(kmOf(seg)<0.5){i=j;continue}                   // GPS jitter near the godown
+      const drops=[];
+      for(const x of parties){
+        const n=seg.findIndex(p=>meters(p.lat,p.lng,x.lat,x.lng)<=reach);
+        if(n>=0)drops.push({name:x.name,order_no:x.order_no||"",at:seg[n].at,n,lat:x.lat,lng:x.lng});
+      }
+      drops.sort((x,y)=>x.n-y.n);
+      let d=drops.length?drops[drops.length-1].n:0;
+      if(!drops.length){let far=-1;seg.forEach((p,n)=>{const m=gm(p);if(m>far){far=m;d=n}})}
+      const outSeg=seg.slice(0,d+1),backSeg=seg.slice(d);
+      const ms=p=>p?p.ms:0;
+      out.rounds.push({from:seg[0].at,to:back?seg[seg.length-1].at:null,back,drops:drops.map(({n,...x})=>x),
+        turnAt:seg[d].at,turn:{lat:seg[d].lat,lng:seg[d].lng,addr:seg[d].addr},
+        outKm:kmOf(outSeg),backKm:kmOf(backSeg),outMin:Math.round((ms(outSeg[outSeg.length-1])-ms(outSeg[0]))/6e4),
+        backMin:Math.round((ms(backSeg[backSeg.length-1])-ms(backSeg[0]))/6e4),
+        outLine:outSeg.map(p=>[p.lat,p.lng]),backLine:backSeg.map(p=>[p.lat,p.lng]),
+        nowKm:back?0:Math.round(gm(seg[seg.length-1])/100)/10});
+      i=j;
+    }
+    return out;
+  }
   // Group lwb_gps_points_day rows by vehicle.
   function byVehicle(rows){const m=new Map();for(const r of rows||[]){if(!m.has(r[0]))m.set(r[0],[]);m.get(r[0]).push(r)}return m}
   const hm=m=>{m=Math.round(m||0);return m<60?m+" min":Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")+" min"};
-  const api={analyse,byVehicle,meters,hm,RUN_KMPH,STOP_MIN,GAP_MIN};
+  const api={analyse,legs,byVehicle,meters,hm,RUN_KMPH,STOP_MIN,GAP_MIN};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.LWBGps=api;
 })(typeof window!=="undefined"?window:globalThis);
