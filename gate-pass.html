@@ -227,13 +227,15 @@
     // ---------- 2. returns ----------
     function retView(){
       const rows=B.returns||[];
-      if(!rows.length)return '<div class="gp-card"><div class="gp-empty">No market return to check.</div></div>';
+      // 9 Dec 2026 (Mohit): an old return of a party that is not on a bill is added here (lwb_return_no_bill_setup.sql).
+      const add=canOut()?'<div class="gp-foot"><span class="grow gp-mut">Old return of a party, not on a bill?</span><a class="sl-btn small" style="display:inline-flex;align-items:center;text-decoration:none;color:#fff" href="driver-returns.html?add=1">＋ Add return (no bill)</a></div>':"";
+      if(!rows.length)return '<div class="gp-card"><div class="gp-empty">No market return to check.</div>'+add+'</div>';
       return '<div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Status</th><th>PO</th><th>Party</th><th class="n">Cases</th><th class="hide-m">Why</th><th class="hide-m">Driver</th><th class="x hide-m"></th></tr></thead><tbody>'+
         rows.map(r=>{const st=r.received_at?'<span class="erp-badge green">✓ In stock '+esc(tm(r.received_at))+"</span>":r.count_status==="WAITING"?'<span class="erp-badge amber">⏳ Sales verify</span>':r.count_status==="SENT_BACK"?'<span class="erp-badge red" title="'+esc(r.verify_note||"")+'">↩ Sent back</span>':r.status==="APPROVED"?'<span class="erp-badge amber">To check</span>':'<span class="erp-badge">⏳ Office approval</span>';
           const why=String(r.reasons||"").split(",").filter(Boolean).map(x=>REASON[x]||x).filter((x,i,a)=>a.indexOf(x)===i).join(", ");
           const go=r.count_status==="WAITING"?'<span class="gp-mut">Counted by '+esc(r.count_by||"")+"</span>":!r.received_at&&canOut()?'<a class="sl-btn small" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#fff" href="driver-returns.html?order='+encodeURIComponent(r.order_id)+'">'+(r.count_status==="SENT_BACK"?"Count again →":r.status==="APPROVED"?"Check return →":"Open →")+"</a>":r.received_at?'<span class="gp-mut">'+esc(r.received_by||"")+"</span>":"";
           return '<tr><td>'+st+'</td><td class="po">'+esc(r.order_no||"")+'</td><td>'+esc(r.party||"")+'<span class="sub-m">'+esc(why)+(r.driver?" · "+esc(r.driver):"")+'</span><span class="m-acts">'+go+'</span></td><td class="n cs">'+cs(r.cases)+'</td><td class="hide-m">'+esc(why)+
-            '</td><td class="hide-m gp-mut">'+esc(r.driver||"")+(r.gm?" · loaded by "+esc(r.gm):"")+'</td><td class="x hide-m">'+go+"</td></tr>"}).join("")+"</tbody></table></div>";
+            '</td><td class="hide-m gp-mut">'+esc(r.driver||"")+(r.gm?" · loaded by "+esc(r.gm):"")+'</td><td class="x hide-m">'+go+"</td></tr>"}).join("")+"</tbody></table>"+add+"</div>";
     }
     // ---------- 3. purchase ----------
     function purView(){
