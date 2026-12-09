@@ -252,6 +252,7 @@
     .tj-g label span{font-weight:800;font-size:13px;line-height:1.05}.tj-g label small{display:block;font-weight:500;font-size:10px;color:var(--erp-muted,#6b7785)}
     .tj-g input{height:30px;border:1px solid #d5dce5;border-radius:6px;text-align:center;font:inherit;font-size:15px;font-weight:700;width:100%;box-sizing:border-box;min-width:0}
     @media(max-width:560px){.sub-b span{display:none}}
+    .cd-t{margin-bottom:12px}.cd-t td small{display:block;color:var(--erp-muted,#6b7785)}.cd-t .cd-d{font-size:15px;color:#00434d}.cd-t .cd-dt{white-space:normal}.cd-t .mut{color:var(--erp-muted,#6b7785)}
     .sh-acts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.sh-head .sh-acts .acx-btn{margin-left:0}.tg-quick button.on{background:#00434d;color:#fff;border-color:#00434d}
     .ho-top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#f6f7f9;border-radius:10px;padding:8px 12px;font-size:14px}
     .ho-top b{font-size:16px}
@@ -413,6 +414,7 @@
     let LATE=[];   // party payments entered in these dates with an older paid on date (lwb_acc_paid_on_strict_setup.sql)
     let SWN=null;  // friend swap names used before (lwb_acc_friend_swap_setup.sql)
     let TJ=[];     // Admin logins = the tijori (safe) for the night cash (lwb_acc_tijori_setup.sql)
+    let CDY=null;  // cashier days of the month (lwb_acc_cashier_morning_setup.sql)
     let SH=null;   // shift handover in the day (lwb_acc_shift_handover_setup.sql); null = not set up
     // lwb_acc_cash_diff_damaged_setup.sql: Office / Other heads of a handover, Cash Difference ledger, Damaged cash box
     let SX={rows:[]},CDF=null,DMG=null;
@@ -455,6 +457,7 @@
         const [ex,st,vl,vr,cq,hv,pr]=await Promise.all([client.rpc("lwb_acc_extras",{p_from:from,p_to:to}),client.rpc("lwb_acc_staff_list",{p_month:to}),
           client.rpc("lwb_acc_vehicles"),client.rpc("lwb_acc_vehicle_report",{p_from:from,p_to:to}),client.rpc("lwb_acc_cheque_list"),client.rpc("lwb_hired_list",{p_from:from,p_to:to}),client.rpc("lwb_trip_rent_list",{p_from:from,p_to:to})]);
         const sh=await client.rpc("lwb_acc_shift_list",{p_from:from,p_to:to});SH=sh.error?null:sh.data;
+        try{const cd=await client.rpc("lwb_acc_cashier_days",{p_from:to.slice(0,8)+"01",p_to:to});CDY=cd.error?null:cd.data}catch(_){CDY=null}
         try{const tj=await client.rpc("lwb_acc_tijori_people");TJ=tj.error?[]:(tj.data||[])}catch(_){TJ=[]}
         const [sx,cdf,dmg]=await Promise.all([client.rpc("lwb_acc_shift_extras",{p_from:from,p_to:to}),client.rpc("lwb_acc_cdiff_get"),client.rpc("lwb_acc_dmg_get")]);
         SX=sx.error||!sx.data?{rows:[]}:sx.data;CDF=cdf.error?null:cdf.data;DMG=dmg.error?null:dmg.data;
@@ -666,7 +669,7 @@
 
     function renderCloses(){
       const C=(D.closes||[]).filter(c=>c.date>=shift(from,-1));
-      el("tabBody").innerHTML=shiftTable()+'<h3 class="acx-h3">Night close</h3>'+(C.length?'<div style="overflow:auto"><table class="acx-t"><thead><tr><th>Night of</th><th class="n">Book cash</th><th class="n">Counted</th><th>Handed to</th><th>Morning</th><th></th></tr></thead><tbody>'+
+      el("tabBody").innerHTML=shiftTable()+cashierDays()+'<h3 class="acx-h3">Night close</h3>'+(C.length?'<div style="overflow:auto"><table class="acx-t"><thead><tr><th>Night of</th><th class="n">Book cash</th><th class="n">Counted</th><th>Handed to</th><th>Morning</th><th></th></tr></thead><tbody>'+
         C.map(c=>{const d=r2(c.counted-c.expected);
           return '<tr><td><b>'+dmy(c.date)+'</b><small>'+(c.is_start?"Opening cash set":"by "+esc(c.closed_by||"")+" · "+hm(c.closed_at))+'</small></td><td class="n">'+rs(c.expected)+'</td><td class="n"><b>'+rs(c.counted)+'</b>'+(Math.abs(d)>=1?'<small class="'+(d<0?"minus":"plus")+'">'+(d<0?"short ":"extra ")+rs(Math.abs(d))+'</small>':"")+'</td>'+
           '<td>'+(c.is_start?"":c.handed_to_name?esc(c.handed_to_name):'<span class="tag t-gry">Kept in office</span>')+(c.note?'<small>'+esc(c.note)+'</small>':"")+'</td>'+
@@ -757,7 +760,7 @@
     function shiftTable(){
       if(!SH)return "";
       const R=SH.rows||[],ST={PENDING:'<span class="tag t-amb">Waiting</span>',CANCELLED:'<span class="tag t-gry">Cancelled</span>'};
-      return '<div class="sh-head"><h3 class="acx-h3">Shift handover · in the day</h3><span class="sh-acts"><button type="button" class="acx-btn pri" data-shgive'+(SH.pending?" disabled":"")+'>⇄ Hand over cash</button>'+(SH.is_admin?'<button type="button" class="acx-btn" data-shsub'+(SH.pending?" disabled":"")+' title="Cashier on leave / late">👤 Substitute cashier</button>':"")+'</span></div>'+
+      return '<div class="sh-head"><h3 class="acx-h3">Shift handover · in the day</h3><span class="sh-acts"><button type="button" class="acx-btn pri" data-shgive'+(SH.pending?" disabled":"")+'>⇄ Hand over cash</button>'+(SH.is_admin?'<button type="button" class="acx-btn sub-b" data-shsub'+(SH.pending?" disabled":"")+' title="Cashier on leave / late" aria-label="Substitute cashier">👤<span> Substitute cashier</span></button>':"")+'</span></div>'+
         (R.length?'<div style="overflow:auto"><table class="acx-t sh-t"><thead><tr><th>Time</th><th>From → To</th><th class="n">Book cash</th><th class="n">Handed</th><th>Received</th><th></th></tr></thead><tbody>'+
         R.map(r=>{const hx=batchExtras(r.batch||r.id).length>0,sp=r.batch_parts>1,d=sp||hx?0:r2(r.counted-r.book),sd=sp&&!hx?r2(r.batch_total-r.book):0,rd=r.status==="RECEIVED"?r2(r.received-r.counted):0;
           const ex=R.find(y=>(y.batch||y.id)===(r.batch||r.id))===r?batchExtras(r.batch||r.id):[];
@@ -766,6 +769,18 @@
             '<td>'+(r.status==="RECEIVED"?'<span class="tag '+(Math.abs(rd)>=1?"t-red":"t-grn")+'">'+(Math.abs(rd)>=1?(rd<0?"Short ":"Extra ")+rs(Math.abs(rd)):"✓ "+rs(r.received))+'</span><small>'+hm(r.received_at)+(r.receive_note?" · "+esc(r.receive_note):"")+'</small>':ST[r.status]||"")+'</td>'+
             '<td class="n">'+(r.status!=="CANCELLED"&&R.find(y=>(y.batch||y.id)===(r.batch||r.id)&&y.status!=="CANCELLED")===r?'<button type="button" class="acx-btn" data-shslip="'+r.id+'" title="Print A5 handover slip">🖨 Slip</button>':"")+'</td></tr>'}).join("")+'</tbody></table></div>'
         :'<div class="acx-empty">No shift handover in these dates.</div>');
+    }
+    // 📅 Cashier days (Mohit 9 Dec 2026): month of the top-bar date; who was cashier how many days, how many as 👤 substitute
+    function cashierDays(){
+      if(!CDY||!(CDY.people||[]).length&&!(CDY.no_cashier||[]).length)return "";
+      const M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],mo=M[Number(String(CDY.from).slice(5,7))-1]+" "+String(CDY.from).slice(0,4);
+      const dd=a=>(a||[]).slice().sort().map(d=>String(d).slice(8,10)).join(", ");
+      return '<h3 class="acx-h3">📅 Cashier days · '+mo+'</h3><div style="overflow:auto"><table class="acx-t cd-t"><thead><tr><th>Cashier</th><th class="n">Days</th><th class="n">👤 Substitute</th><th>Dates</th></tr></thead><tbody>'+
+        (CDY.people||[]).map(p=>'<tr><td><b>'+esc(p.name)+'</b><small>'+roleName(p.role)+'</small></td><td class="n"><b class="cd-d">'+p.days+'</b></td>'+
+          '<td class="n">'+(p.sub_days?'<span class="tag t-amb">'+p.sub_days+'</span>':'<span class="mut">—</span>')+'</td>'+
+          '<td><small class="cd-dt">'+dd(p.dates)+(p.sub_days?' · <b>sub:</b> '+dd(p.sub_dates):'')+'</small></td></tr>').join("")+
+        ((CDY.no_cashier||[]).length?'<tr><td><span class="tag t-red">No cashier</span></td><td class="n"><b>'+CDY.no_cashier.length+'</b></td><td></td><td><small class="cd-dt">'+dd(CDY.no_cashier)+'</small></td></tr>':"")+
+        '</tbody></table></div>';
     }
     async function shiftGive(){
       let PP;try{PP=(await rpc("lwb_acc_cash_people_get",{}))||{}}catch(e){await ERPShell.alert(e.message);return}
