@@ -6,6 +6,14 @@
 
 
 
+## PO made by Admin is private (9 Dec 2026, Mohit)
+- Mohit: "एडमिन ने जो PO बनाया ना सेल्स हेड और अकाउंट के अलावा किसी को भी नहीं दिखना चाहिए।" Salesman must not see the PO, its rate, the vehicle or that the party got goods.
+- SQL `lwb_admin_po_private_setup.sql` (test `tests/admin-po-private`, PGlite, 3 tests). Settings row `lwb_admin_po_settings`: `maker_roles` (default admin) = POs whose `created_by` has this role are "Admin POs"; `viewer_roles` (admin, manager, accounts, cashier, warehouse, transport, driver) still see them. Everyone else (sales, any other role, inactive) is "blind" (`lwb_admin_po_blind()`); no login (cron / system) is never blind.
+- Restrictive read policy `lwb_admin_po_scope` on `orders` and on every RLS table with an `order_id uuid` column (order_items, dispatch_assignments, erp_notifications, delivery reports ...). Trigger `trg_lwb_admin_po_bell_guard` drops new erp_notifications about an Admin PO for a non-viewer; old unread ones marked read.
+- SECURITY DEFINER functions: `lwb_admin_po_repatch()` rewrites, from the live text, every STABLE definer function and a list of read functions salesman pages call (lwb_my_orders, last rates, party activity, targets, call list, returns ...): `FROM / JOIN public.orders [alias]` -> filtered subquery marked `/*lwb_admin_po_filter*/`. No effect for viewer roles. Volatile write functions (numbering, saves) are not touched. Log: `lwb_admin_po_patch_log`. The Supabase apply workflow runs `lwb_admin_po_repatch()` after every apply, so a file that rewrites one of these functions gets the filter back.
+- UI: warehouse-orders.html shows a "🔒 Admin" tag on Admin POs, only for Admin / Sales Head / Accounts / Cashier.
+- To also hide Sales Head POs: `update lwb_admin_po_settings set maker_roles = '{admin,manager}'`. To hide from Godown / Transport / Driver too: remove them from `viewer_roles`.
+
 ## GPS Route: Porter-style trips, godown -> party -> back (9 Dec 2026, Mohit)
 `LWBGps.legs(rows,{godown,parties,reach})` (gps-report.js) splits a day into rounds: leaves the godown circle (≥250 m) -> parties reached in order -> back inside the circle. Going = up to the last party reached (none: farthest point), return = rest. vehicle-gps.html Route tab shows a trip card per round (going / return km and time, status badge) and draws going as a solid blue line, return as a dashed grey line, with arrows; green G pin = godown, red numbered pins = parties. Test in tests/gps-tracker/report.test.mjs.
 
