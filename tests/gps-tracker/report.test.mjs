@@ -34,3 +34,23 @@ test("a gap of more than 15 minutes is no data, not running", () => {
   assert.equal(G.analyse([], {}).km, 0);
   assert.equal(G.hm(75), "1 h 15 min");
 });
+
+test("Porter-style round: godown -> party -> back to godown", () => {
+  const r = [...rows];
+  for (let m = 41; m <= 50; m++) r.push(row(m, 21.09 - (m - 34) * 0.009 < 21.0 ? 21.0 : 21.09 - (m - 34) * 0.009, 40, true));
+  for (let m = 51; m <= 55; m++) r.push(row(m, 21.0, 0, false, "Godown"));
+  const L = G.legs(r, { godown: { lat: 21.0, lng: 72.8 }, parties: [{ name: "Party A", lat: 21.09, lng: 72.8 }, { name: "Far party", lat: 22, lng: 72.8 }], reach: 250 });
+  assert.equal(L.rounds.length, 1);
+  const x = L.rounds[0];
+  assert.equal(x.back, true);
+  assert.equal(x.from, r[9][1]);                 // left the godown after minute 9
+  assert.deepEqual(x.drops.map(d => d.name), ["Party A"]);
+  assert.equal(x.drops[0].at, r[19][1]);
+  assert.ok(x.outKm > 9 && x.outKm < 11, "out " + x.outKm);
+  assert.ok(x.backKm > 9 && x.backKm < 11, "back " + x.backKm);
+  assert.ok(x.to);
+  // Still out (no return yet): open round, km from godown shown.
+  const open = G.legs(rows, { godown: { lat: 21.0, lng: 72.8 }, parties: [], reach: 250 }).rounds[0];
+  assert.equal(open.back, false); assert.equal(open.to, null); assert.ok(open.nowKm > 3 && open.nowKm < 5, "now " + open.nowKm);
+  assert.equal(G.legs(rows, { godown: null }).rounds.length, 0);
+});

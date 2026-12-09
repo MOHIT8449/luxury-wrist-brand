@@ -13,6 +13,9 @@
 - SKU Master: Seq + "Sold 90d" (cases/IC, POs, #rank inside brand) columns; "Order: Sequence / Most sold" select; "⇅ Sequence" edit mode with Fill by sales + Save sequence.
 - Sorted by sequence: order-entry SKU list, rate card packs (lowest seq of linked SKUs), PO review lines + PO/challan print (warehouse-orders), PO share image (po-share.js), approvals PO lines, tax invoice lines, inventory stock, goods-inward + opening-stock SKU lists, dashboard / godown-report / stock-transit / market-report SKU lists.
 - Screenshots: project files `sku-sequence/`.
+## GPS Route: Porter-style trips, godown -> party -> back (9 Dec 2026, Mohit)
+`LWBGps.legs(rows,{godown,parties,reach})` (gps-report.js) splits a day into rounds: leaves the godown circle (≥250 m) -> parties reached in order -> back inside the circle. Going = up to the last party reached (none: farthest point), return = rest. vehicle-gps.html Route tab shows a trip card per round (going / return km and time, status badge) and draws going as a solid blue line, return as a dashed grey line, with arrows; green G pin = godown, red numbered pins = parties. Test in tests/gps-tracker/report.test.mjs.
+
 ## No siren for Admin (9 Dec 2026, Mohit)
 "एडमिन के पेज पे कोई भी जात का सायरन नहीं बजना चाहिए।" `lwb_admin_no_siren_setup.sql`: trigger `trg_lwb_task_siren_zz_admin_off` keeps `siren` off for any task with an Admin; `lwb_task_my_sirens()` returns nothing for Admin (web + Android app); `lwb_task_siren_test()` raises "Siren is off for Admin"; clean-up of old Admin sirens / unread TASK_SIREN bells. Web: `task-siren.js` / `erp-shell.js` skip Admin, tasks.html hides the Siren demo button, `erp-notify-popup.js` (quiet for Admin) turns the "alert" and "delivery" sounds into the soft ding. Other roles unchanged. Tests: `tests/admin-no-siren`.
 
