@@ -684,14 +684,14 @@
         P.length?"Vehicle comes: ▶ Vehicle in. Count every SKU (All OK or damage) + photo. Unloading over: 🏁 Vehicle empty (Time Out).":"","rdPur");
 
       /* 4. Market returns to check */
-      const R=HOLD?((G.returns)||[]).filter(r=>r.status==="APPROVED"&&!r.received_at):[];
+      const R=HOLD?((G.returns)||[]).filter(r=>r.status==="APPROVED"&&!r.received_at&&r.count_status!=="WAITING"):[];
       const retQ=queueItem(vq,"RETURN_RECEIVE"),retN=HOLD?R.length:retQ?num(retQ.cnt):0;
-      const SR=["Came back","Office OK","Check goods"];
+      const SR=["Came back","Office OK","Count goods","Sales verify"];
       const retC=retN?card("↩️ 4 · Returns to check",go("driver-returns.html","All returns →"),R.length?'<div class="rd-tasks">'+R.slice(0,8).map(r=>
-        task("now",r.order_no||"Return",'<span class="rd-tk-w">'+esc(r.party||"")+"</span>"+badge("a","To check"),"<b>"+fmt(r.cases)+" "+qWord()+"</b> <small>"+esc(r.driver||"")+(r.created_at?" · "+ago(r.created_at)+" ago":"")+"</small>",
+        task("now",r.order_no||"Return",'<span class="rd-tk-w">'+esc(r.party||"")+"</span>"+(r.count_status==="SENT_BACK"?badge("r","Sent back"):badge("a","To check")),"<b>"+fmt(r.cases)+" "+qWord()+"</b> <small>"+esc(r.driver||"")+(r.created_at?" · "+ago(r.created_at)+" ago":"")+"</small>",
           steps(SR,2),btn("driver-returns.html?order="+encodeURIComponent(r.order_id),"Check return →"))).join("")+"</div>"
         :'<div class="rd-tasks">'+task("now","Returns",'<span class="rd-tk-w">Goods back from my vehicles</span>'+badge("a",retN+" to check"),"<b>"+retN+" return"+(retN==1?"":"s")+"</b>",steps(SR,2),btn("driver-returns.html","Check returns →"))+"</div>",
-        "Count good / damaged / short for each SKU and save.","rdRet"):"";
+        "Count Good / Damage / Gasless / Leakage-Breakage for each SKU and send for verify.","rdRet"):"";
 
       /* Tasks given to me */
       const tk=(await safe(C.from("lwb_tasks").select("id,title,due_date,priority,status,assigned_by_name").eq("assigned_to",UID).in("status",["OPEN","IN_PROGRESS"]).order("due_date").limit(300)))||[];
