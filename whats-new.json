@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 65, "date": "2026-12-09", "roles": ["admin", "accounts", "cashier", "manager"], "page": "accounts-dashboard.html",
+     "en": {"t": "Night cash to Admin: no Received step, note count on WhatsApp; Substitute cashier", "d": "Cash handed to Admin (Tijori) is done at once: Admin does not count or press Received, he gets the note count on WhatsApp. In a split, count Admin's notes in the Tijori box. Admin: 👤 Substitute gives the cash box to someone else when the cashier is on leave or late."},
+     "hi": {"t": "रात का कैश एडमिन को: Received नहीं, नोट का हिसाब WhatsApp पर; बदली कैशियर", "d": "एडमिन (तिजोरी) को दिया कैश तुरंत पूरा: एडमिन को गिनना या Received दबाना नहीं, नोट का हिसाब WhatsApp पर आएगा। बँटवारे में एडमिन के नोट तिजोरी बॉक्स में गिनें। कैशियर छुट्टी या लेट हो तो एडमिन 👤 Substitute से किसी और को कैश बॉक्स दे सकते हैं।"}},
     {"id": 64, "date": "2026-12-09", "roles": ["admin", "manager", "sales"], "page": "party-rates.html",
      "en": {"t": "Lower rate request rings only the salesman's own Sales Head", "d": "A salesman's lower rate request now rings (siren) only his own Sales Head. Other Sales Heads do not get it. Admin gets a quiet bell 'Approval came (info)' and can still approve if needed."},
      "hi": {"t": "कम रेट की मांग अब सिर्फ अपने सेल्स हेड को", "d": "सेल्समैन की कम रेट वाली मांग का सायरन अब सिर्फ उसके अपने सेल्स हेड को बजेगा। दूसरे सेल्स हेड को नहीं जाएगा। एडमिन को सिर्फ बेल में जानकारी आएगी, चाहें तो वहीं से अप्रूव कर सकते हैं।"}},

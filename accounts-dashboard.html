@@ -244,6 +244,15 @@
     /* handover slip (28 Nov 2026) */
     .tg-quick .tj{border-color:#2b2f3a!important;background:#2b2f3a!important;color:#ffd970!important;font-weight:700}
     .tg-part.tjp{border-color:#2b2f3a;background:#f4f1e6}
+    .tj-box{margin-top:6px;border:1.5px solid #2b2f3a;background:#f4f1e6;border-radius:10px;padding:6px 8px}
+    .tj-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px}.tj-h b{margin-right:auto}
+    .tj-s{font-weight:800;border-radius:7px;padding:2px 8px;font-size:13px}.tj-s.ok{background:#e3f5ec;color:#13824a}.tj-s.bad{background:#fdecef;color:#b3122b}
+    .tj-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:5px;margin-top:5px}
+    .tj-g label{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px;background:#fff;border:1px solid #d5dce5;border-radius:8px;padding:3px 5px}
+    .tj-g label span{font-weight:800;font-size:13px;line-height:1.05}.tj-g label small{display:block;font-weight:500;font-size:10px;color:var(--erp-muted,#6b7785)}
+    .tj-g input{height:30px;border:1px solid #d5dce5;border-radius:6px;text-align:center;font:inherit;font-size:15px;font-weight:700;width:100%;box-sizing:border-box;min-width:0}
+    @media(max-width:560px){.sub-b span{display:none}}
+    .sh-acts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.sh-head .sh-acts .acx-btn{margin-left:0}.tg-quick button.on{background:#00434d;color:#fff;border-color:#00434d}
     .ho-top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#f6f7f9;border-radius:10px;padding:8px 12px;font-size:14px}
     .ho-top b{font-size:16px}
     .note b .ho-l{display:block;font-size:11px;font-weight:600;color:var(--erp-muted,#6b7785);line-height:1.1}
@@ -693,7 +702,7 @@
           (SH.is_admin?wait.filter(x=>x.to!==me).map(x=>' <button type="button" class="btn grn" data-shrecv="'+x.id+'">✓ '+first(x.to_name)+'</button>').join(""):"")}];}
       const H=HS[0],EX=lastExtras().filter(x=>x.kind!=="DIFF");
       return [{c:"blue",b:H?(HS.every(h=>isTJ(h.id))?"🔒 In Tijori (Admin) ":"💼 Cash with ")+HS.map(h=>(isTJ(h.id)&&!HS.every(x=>isTJ(x.id))?"🔒 ":"")+esc(h.name)+(HS.length>1||EX.length||isTJ(h.id)?" "+rs(h.amount):"")).join(" · ")+EX.map(x=>" · "+exName(x)+" "+rs(x.amount)).join(""):"💼 Who has the cash?",s:H?"since "+hm(H.since)+(String(H.since).slice(0,10)!==D.today?" "+dmy(String(H.since).slice(0,10)):""):"hand over when the person changes",
-        html:(SH.is_admin&&H&&HS.length===1&&H.id!==me&&H.mobile?'<a class="btn" href="tel:'+esc(String(H.mobile).replace(/[^\d+]/g,""))+'">📞 Call</a> ':"")+(SH.can_give===false?"":'<button type="button" class="btn" data-shgive>⇄ Hand over</button>')}];
+        html:(SH.is_admin&&H&&HS.length===1&&H.id!==me&&H.mobile?'<a class="btn" href="tel:'+esc(String(H.mobile).replace(/[^\d+]/g,""))+'">📞 Call</a> ':"")+(SH.can_give===false?"":'<button type="button" class="btn" data-shgive>⇄ Hand over</button>')+(SH.is_admin?' <button type="button" class="btn sub-b" data-shsub title="Cashier on leave / late: give the cash box to someone else" aria-label="Substitute cashier">👤<span> Substitute</span></button>':"")}];
     }
     // Office / Other heads + Difference of a handover (lwb_acc_shift_extras)
     const batchExtras=b=>(SX.rows||[]).filter(x=>String(x.batch)===String(b));
@@ -748,7 +757,7 @@
     function shiftTable(){
       if(!SH)return "";
       const R=SH.rows||[],ST={PENDING:'<span class="tag t-amb">Waiting</span>',CANCELLED:'<span class="tag t-gry">Cancelled</span>'};
-      return '<div class="sh-head"><h3 class="acx-h3">Shift handover · in the day</h3><button type="button" class="acx-btn pri" data-shgive'+(SH.pending?" disabled":"")+'>⇄ Hand over cash</button></div>'+
+      return '<div class="sh-head"><h3 class="acx-h3">Shift handover · in the day</h3><span class="sh-acts"><button type="button" class="acx-btn pri" data-shgive'+(SH.pending?" disabled":"")+'>⇄ Hand over cash</button>'+(SH.is_admin?'<button type="button" class="acx-btn" data-shsub'+(SH.pending?" disabled":"")+' title="Cashier on leave / late">👤 Substitute cashier</button>':"")+'</span></div>'+
         (R.length?'<div style="overflow:auto"><table class="acx-t sh-t"><thead><tr><th>Time</th><th>From → To</th><th class="n">Book cash</th><th class="n">Handed</th><th>Received</th><th></th></tr></thead><tbody>'+
         R.map(r=>{const hx=batchExtras(r.batch||r.id).length>0,sp=r.batch_parts>1,d=sp||hx?0:r2(r.counted-r.book),sd=sp&&!hx?r2(r.batch_total-r.book):0,rd=r.status==="RECEIVED"?r2(r.received-r.counted):0;
           const ex=R.find(y=>(y.batch||y.id)===(r.batch||r.id))===r?batchExtras(r.batch||r.id):[];
@@ -773,7 +782,7 @@
         '<div class="f"><div class="tg-lab"><label for="tQ">Hand the cash box to <small>@ tag one or more · split the amount</small></label>'+(PP.is_admin?'<button type="button" class="tg-set" id="tSet">⚙ Who can take cash</button>':"")+'</div>'+
         '<div id="tParts" class="tg-parts"></div>'+
         '<div class="tg-in"><input id="tQ" type="text" autocomplete="off" placeholder="Type @ and a name"><div class="acx-clist" id="tList" hidden></div></div>'+
-        '<div class="pills tg-quick" id="tQuick"></div><div class="tg-sum" id="tSum" hidden></div></div>'+
+        '<div class="pills tg-quick" id="tQuick"></div><div class="tg-sum" id="tSum" hidden></div><div id="tjBox" class="tj-box" hidden></div></div>'+
         '<div class="f"><label>Not in the bag <small style="font-weight:400;color:var(--erp-muted)">emergency fund at godown / given to someone · stays in cash in hand</small></label><div id="xParts" class="tg-parts"></div>'+
         '<div class="pills tg-quick"><button type="button" class="add" data-xadd="OFFICE">+ 🛟 Emergency fund · Godown</button><button type="button" class="add" data-xadd="OTHER">+ 👤 Given to someone</button></div></div>'+
         '<div class="xb" id="xBal"></div>'+
@@ -788,6 +797,7 @@
         const bad=parts.find(p=>!(p.amt>0));if(bad){await ERPShell.alert("Write the amount for "+bad.name+".");return false}
         const left=r2(c-parts.reduce((a,p)=>a+p.amt,0));
         if(Math.abs(left)>=0.01){await ERPShell.alert(left>0?rs(left)+" is not given to anyone. Add it to a person.":"The parts are "+rs(-left)+" more than the counted cash.");return false}
+        const tjp0=parts.find(p=>p.tj);if(tjp0&&parts.length>1){const ts=tjSum();if(Math.abs(ts-tjp0.amt)>=0.01){await ERPShell.alert("Tijori notes "+rs(ts)+" ≠ Admin part "+rs(tjp0.amt)+". Count Admin's notes.");return false}}
         const xb=ex.find(x=>!(x.amt>0)||(x.kind==="OTHER"&&x.name.trim().length<2));
         if(xb){await ERPShell.alert(xb.kind==="OTHER"&&xb.name.trim().length<2?"Write the name of the person who has the cash.":"Write the amount for "+(xb.kind==="OFFICE"?"Emergency fund":xb.name)+".");return false}
         const xs=r2(ex.reduce((a,x)=>a+x.amt,0)),df=r2(book-c-xs);
@@ -796,11 +806,11 @@
         if(!await ERPShell.confirm("Hand "+rs(c)+(parts.length>1?":\n"+parts.map(p=>"• "+p.name+" "+rs(p.amt)).join("\n"):" to "+parts[0].name)+
           (ex.length?"\n\nRest of the cash (stays in cash in hand):\n"+ex.map(x=>"• "+(x.kind==="OFFICE"?"Emergency fund (Godown)":x.name.trim())+" "+rs(x.amt)).join("\n"):"")+
           (Math.abs(df)>=1?"\n\nDifference "+rs(Math.abs(df))+(df>0?" short: goes out of cash in hand":" extra: comes into cash in hand")+" → Cash Difference ledger.":"")+
-          "\n\n"+(parts.length>1?"Each one presses":parts[0].name+" presses")+" Received ✓ after counting."))return false;
-        let gr;try{gr=await rpc("lwb_acc_shift_give3",{p_parts:parts.map(p=>({to:p.id,amount:p.amt})),p_notes:notes,p_note:note||null,p_extra:ex.map(x=>({kind:x.kind,name:x.kind==="OTHER"?x.name.trim():null,amount:x.amt}))})}catch(e){await ERPShell.alert(e.message);return false}
+          "\n\n"+(parts.some(p=>p.tj)?"🔒 Admin (tijori): no Received needed, the note count goes on WhatsApp."+(parts.some(p=>!p.tj)?"\n":""):"")+(parts.some(p=>!p.tj)?(parts.filter(p=>!p.tj).length>1?"Each one presses":parts.find(p=>!p.tj).name+" presses")+" Received ✓ after counting.":"")))return false;
+        let gr;try{gr=await rpc("lwb_acc_shift_give4",{p_parts:parts.map(p=>p.tj&&parts.length>1?{to:p.id,amount:p.amt,notes:tjNotes()}:{to:p.id,amount:p.amt}),p_notes:notes,p_note:note||null,p_extra:ex.map(x=>({kind:x.kind,name:x.kind==="OTHER"?x.name.trim():null,amount:x.amt}))})}catch(e){await ERPShell.alert(e.message);return false}
         const bid=gr&&(gr.batch||gr.id),bag=b.querySelector("#sBag").value.trim();
         if(bid&&gPad)try{await rpc("lwb_acc_shift_sign",{p_id:Number(bid),p_side:"GIVE",p_sign:gPad.png(),p_bag:bag||null})}catch(e){toastMsg("Handed over · sign not saved: "+e.message)}
-        toastMsg("Handed to "+parts.map(p=>p.name.split(/\s+/)[0]).join(" + ")+" · waiting for Received");shLive("lwb_acc_shift_give3");load();
+        toastMsg("Handed to "+parts.map(p=>p.name.split(/\s+/)[0]).join(" + ")+(parts.some(p=>!p.tj)?" · waiting for Received":" · 🔒 in tijori, WhatsApp sent"));shLive("lwb_acc_shift_give4");load();
         if(bid)setTimeout(async()=>{if(await ERPShell.confirm("Print the A5 handover slip now?"))printSlip(bid)},200);
       },"pri");
       const q=box.querySelector("#tQ"),list=box.querySelector("#tList");
@@ -836,10 +846,28 @@
         s.className="tg-sum "+(Math.abs(left)<0.01&&counted>0?"ok":"bad");
         s.innerHTML=(Math.abs(left)<0.01&&counted>0?"✓ Split "+rs(g)+" = counted cash":left>0?"Left to give <b>"+rs(left)+"</b>":"<b>"+rs(-left)+"</b> more than counted")+
           (parts.length>1?' <button type="button" class="tg-eq" id="tEq">Equal split</button>':"");
-        const eq=s.querySelector("#tEq");if(eq)eq.onclick=()=>{parts.forEach(p=>p.typed=false);share();drawParts()}}
+        const eq=s.querySelector("#tEq");if(eq)eq.onclick=()=>{parts.forEach(p=>p.typed=false);share();drawParts()};drawTj()}
+      // 🔒 Admin's own notes when the cash is split (Mohit 9 Dec 2026): the WhatsApp shows what went into the tijori.
+      // Filled by itself (big notes first) from the full count; the giver can change it.
+      let tjN={},tjTyped=false;
+      const allN=()=>{const o={};box.querySelectorAll("[data-n]").forEach(i=>{const v=num(i.value);if(v>0)o[i.dataset.n]=i.dataset.n==="coins"?r2(v):Math.floor(v)});return o};
+      const tjSum=()=>r2(NOTE_KEYS.reduce((a,k)=>a+(Number(tjN[k])||0)*Number(k),0)+(Number(tjN.coins)||0));
+      const tjNotes=()=>{const o={};Object.keys(tjN).forEach(k=>{if(Number(tjN[k])>0)o[k]=tjN[k]});return o};
+      function tjAuto(amt){const A=allN();let left=r2(amt);tjN={};
+        NOTE_KEYS.forEach(k=>{const n=Math.min(A[k]||0,Math.floor(left/Number(k)));if(n>0){tjN[k]=n;left=r2(left-n*Number(k))}});
+        if(left>0&&A.coins)tjN.coins=r2(Math.min(A.coins,left))}
+      function drawTj(){const w=box.querySelector("#tjBox"),T=parts.find(p=>p.tj);if(!w)return;
+        if(!T||parts.length<2){w.hidden=true;w.innerHTML="";return}
+        if(!tjTyped)tjAuto(T.amt||0);
+        const A=allN(),s=tjSum(),ok=Math.abs(s-(T.amt||0))<0.01&&s>0;w.hidden=false;
+        w.innerHTML='<div class="tj-h"><b>🔒 Tijori notes · '+esc(T.name.split(/\s+/)[0])+' '+rs(T.amt||0)+'</b><span class="tj-s '+(ok?"ok":"bad")+'">'+(ok?"✓ "+rs(s):rs(s)+" · "+(s<(T.amt||0)?"less ":"more ")+rs(Math.abs((T.amt||0)-s)))+'</span>'+(tjTyped?'<button type="button" class="tg-eq" data-tjauto>Auto</button>':'')+'</div>'+
+          '<div class="tj-g">'+NOTE_KEYS.concat(["coins"]).filter(k=>A[k]||tjN[k]).map(k=>'<label><span>'+(k==="coins"?"Coins":"₹"+k)+'<small>of '+(A[k]||0)+'</small></span><input type="text" inputmode="'+(k==="coins"?"decimal":"numeric")+'" data-tj="'+k+'" value="'+(tjN[k]||"")+'" placeholder="0" aria-label="Tijori '+k+' notes"></label>').join("")+'</div>';
+        w.querySelectorAll("[data-tj]").forEach(i=>i.oninput=()=>{const v=num(i.value);tjN[i.dataset.tj]=v>0?(i.dataset.tj==="coins"?r2(v):Math.floor(v)):0;tjTyped=true;
+          const s2=tjSum(),ok2=Math.abs(s2-(T.amt||0))<0.01&&s2>0,b=w.querySelector(".tj-s");b.className="tj-s "+(ok2?"ok":"bad");b.textContent=ok2?"✓ "+rs(s2):rs(s2)+" · "+(s2<(T.amt||0)?"less ":"more ")+rs(Math.abs((T.amt||0)-s2))});
+        const au=w.querySelector("[data-tjauto]");if(au)au.onclick=()=>{tjTyped=false;drawTj()}}
       function drawParts(){
         const w=box.querySelector("#tParts");
-        w.innerHTML=parts.map((p,i)=>'<div class="tg-part'+(p.tj?' tjp':'')+'"><span class="tg-who"><b>'+(p.tj?'🔒 Tijori · ':'@')+esc(p.name)+'</b><small>'+(p.tj?'Admin · confirms with Received ✓':roleName(p.role))+'</small></span>'+
+        w.innerHTML=parts.map((p,i)=>'<div class="tg-part'+(p.tj?' tjp':'')+'"><span class="tg-who"><b>'+(p.tj?'🔒 Tijori · ':'@')+esc(p.name)+'</b><small>'+(p.tj?'Admin · no Received · WhatsApp':roleName(p.role))+'</small></span>'+
           '<input type="text" inputmode="decimal" data-amt="'+i+'" value="'+(p.amt>0?p.amt:"")+'" placeholder="₹ amount" aria-label="Amount for '+esc(p.name)+'">'+
           '<button type="button" data-rm="'+i+'" aria-label="Remove '+esc(p.name)+'">✕</button></div>').join("");
         w.querySelectorAll("[data-amt]").forEach(i=>i.oninput=()=>{const p=parts[Number(i.dataset.amt)];p.amt=r2(num(i.value)||0);p.typed=true;
@@ -938,6 +966,32 @@
     addEventListener("erp-live",e=>{const t=(e.detail&&e.detail.t)||[];if(!t.length||t.some(n=>/shift|manual/.test(n)))setTimeout(shiftQuick,300)});
     setInterval(shiftQuick,20000);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)shiftQuick()});
+    // 👤 Substitute cashier (Mohit 9 Dec 2026): the cashier is on leave / late and has not handed the box over.
+    // Admin gives the box to someone in the cash list; that person counts, signs and presses Received ✓ (normal popup)
+    // and is today's cashier: every payment / Cash In / Out is under his own name. When the cashier comes, normal Hand over.
+    async function shiftSub(){
+      if(SH&&SH.pending){await ERPShell.alert("A handover is already waiting. Finish or cancel it first.");return}
+      let PP;try{PP=(await rpc("lwb_acc_cash_people_get",{}))||{}}catch(e){await ERPShell.alert(e.message);return}
+      const HS=shiftHolders(),hold=HS.filter(h=>!isTJ(h.id)),from=hold[0]||null;
+      const people=(PP.list||[]).filter(p=>!isTJ(p.id)&&!HS.some(h=>h.id===p.id));
+      if(!people.length){await ERPShell.alert("Nobody else in the cash list. Add people with ⚙ Who can take cash (Hand over).");return}
+      let pick=null;
+      const box=sheet("👤 Substitute cashier",
+        '<div class="ho-top"><span>Cash box now with <b>'+(from?esc(from.name):"🔒 Tijori (Admin)")+'</b></span><span>Book cash <b>'+rs(D.today===to?Number(D.closing):0)+'</b></span></div>'+
+        '<div class="f"><label>Who works as cashier today?</label><div class="pills tg-quick" id="sbP">'+people.map(p=>'<button type="button" data-sb="'+p.id+'">@'+esc(p.name.split(/\s+/)[0])+' <small>'+roleName(p.role)+'</small></button>').join("")+'</div></div>'+
+        '<div class="f"><label for="sbW">Why</label><div class="pills tg-quick" id="sbQ">'+["On leave","Late","Not well"].map(t=>'<button type="button" data-sbq="'+esc(t)+'">'+esc(t)+'</button>').join("")+'</div>'+
+        '<input id="sbW" type="text" maxlength="150" placeholder="e.g. on leave today" style="margin-top:6px"></div>'+
+        '<p class="acx-note" style="margin:0">He gets the Receive popup: counts the notes, signs, presses Received ✓ and is today\'s cashier (his entries under his name). When '+(from?esc(first(from.name)):"the cashier")+' comes, a normal ⇄ Hand over gives it back.</p>',
+        "Give cash box",async b=>{
+          const why=b.querySelector("#sbW").value.trim();
+          if(!pick){await ERPShell.alert("Choose who works as cashier today.");return false}
+          if(!why){await ERPShell.alert("Write why (leave / late).");b.querySelector("#sbW").focus();return false}
+          try{await rpc("lwb_acc_shift_assign",{p_to:pick,p_reason:(from?String(from.name).split(/\s+/)[0]+" ":"Cashier ")+why})}catch(e){await ERPShell.alert(e.message);return false}
+          toastMsg("Cash box → "+people.find(p=>p.id===pick).name.split(/\s+/)[0]+" · waiting for his count");shLive("lwb_acc_shift_assign");load();
+        },"pri");
+      box.querySelectorAll("[data-sb]").forEach(x=>x.onclick=()=>{pick=x.dataset.sb;box.querySelectorAll("[data-sb]").forEach(y=>y.classList.toggle("on",y===x))});
+      box.querySelectorAll("[data-sbq]").forEach(x=>x.onclick=()=>{const w=box.querySelector("#sbW");w.value=x.dataset.sbq.toLowerCase()+" today";w.focus()});
+    }
     async function shiftCancel(id){
       if(!await ERPShell.confirm("Cancel this handover? Parts still waiting are cancelled; the cash stays with the person who handed it."))return;
       act(null,()=>rpc("lwb_acc_shift_cancel",{p_id:Number(id),p_note:null}));
@@ -1989,8 +2043,8 @@
     /* ---------- wiring ---------- */
     document.addEventListener("click",e=>{
       const sp=e.target.closest("[data-shslip]");if(sp){e.preventDefault();printSlip(sp.dataset.shslip);return}
-      const sg=e.target.closest("[data-shgive],[data-shrecv],[data-shcancel]");
-      if(sg){e.preventDefault();if(sg.hasAttribute("data-shgive"))shiftGive();else if(sg.dataset.shrecv)shiftReceive(sg.dataset.shrecv);else shiftCancel(sg.dataset.shcancel);return}
+      const sg=e.target.closest("[data-shgive],[data-shrecv],[data-shcancel],[data-shsub]");
+      if(sg){e.preventDefault();if(sg.hasAttribute("data-shsub"))shiftSub();else if(sg.hasAttribute("data-shgive"))shiftGive();else if(sg.dataset.shrecv)shiftReceive(sg.dataset.shrecv);else shiftCancel(sg.dataset.shcancel);return}
       const t=e.target.closest("[data-tab],[data-return],[data-reopen]");if(!t)return;
       if(t.dataset.tab){e.preventDefault();if(!LWBAccHub.has(t.dataset.tab))return;tab=t.dataset.tab;renderTab();el("hubTabs").scrollIntoView({behavior:"smooth",block:"start"})}
       else if(t.dataset.return)cashBack(t.dataset.return);
