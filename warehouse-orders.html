@@ -1189,6 +1189,7 @@
     .sp-b {display:inline-block;margin:2px 0 0 4px;padding:0 5px;border-radius:5px;background:#e6f0ff;color:#1d4ed8;font-size:10.5px;font-weight:800;vertical-align:middle;white-space:nowrap}
     .sp-b.due {background:#fde8e8;color:#b91c1c}
     .sp-b.ok {background:#dcfce7;color:#166534}
+    .apo-b {display:inline-block;margin:2px 0 0 4px;padding:0 5px;border-radius:5px;background:#3b0764;color:#fff;font-size:10.5px;font-weight:800;vertical-align:middle;white-space:nowrap}
     .track-modal .sp-card {width:min(440px,100%)}
     .sp-card .modal-body {padding:12px 14px}
     .sp-grid {display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 8px;align-items:center}
@@ -2605,7 +2606,8 @@ async function loadOrders() {
     // approved, transport assigned, loading) whatever its date, so nothing to act on is hidden.
     const [inRange, open] = await Promise.all([
       fetchAllOrders(q => q.gte("order_date", from).lte("order_date", to + "T23:59:59")),
-      fetchAllOrders(q => q.or("status.is.null,status.in.(" + OPEN_STATUSES.join(",") + ")"))
+      fetchAllOrders(q => q.or("status.is.null,status.in.(" + OPEN_STATUSES.join(",") + ")")),
+      loadAdminPoMakers()
     ]);
     const byId = new Map();
     [...inRange, ...open].forEach(order => byId.set(order.id, order));
@@ -5022,6 +5024,19 @@ const spText = (p, s) => [p ? p + " Pallet" : "", s ? s + " Sheet" : ""].filter(
 function spButtonFor(o) {
   return CAN_SP && !isCancelled(o) && ["loaded", "delivered"].includes(orderStage(o));
 }
+// Admin PO (Mohit, 9 Dec 2026): a PO made by an Admin login is hidden from salesmen and other staff
+// (lwb_admin_po_private_setup.sql). The list marks it so Admin / Sales Head / Accounts know.
+let adminPoMakers = null;
+async function loadAdminPoMakers() {
+  const r0 = String(currentProfile && currentProfile.role || "").trim().toLowerCase();
+  if (adminPoMakers || !["admin", "manager", "accounts", "cashier"].includes(r0)) return;
+  try { const r = await db.rpc("lwb_admin_po_makers"); if (!r.error) adminPoMakers = new Set(r.data || []); } catch (e) {}
+}
+function adminPoBadge(o) {
+  if (!adminPoMakers || !o || !adminPoMakers.has(o.created_by)) return "";
+  const tip = "Admin PO · hidden from salesmen and other staff";
+  return `<span class="apo-b" title="${tip}" aria-label="${tip}">🔒 Admin</span>`;
+}
 function spBadge(o) {
   const g = spGiven(o), r = spBack(o);
   if (!g.p && !g.s && !r.p && !r.s) return "";
@@ -5480,7 +5495,7 @@ function renderOrders() {
             <td class="order-no c-no">
               <input type="checkbox" class="po-sel" data-id="${order.id}" ${pickedIds.has(order.id) ? "checked" : ""}
                 onclick="event.stopPropagation()" onchange="togglePick('${order.id}', this.checked)"
-                aria-label="Select ${escapeHtml(order.order_no || "")}">${escapeHtml(order.order_no || "-")}${billTypeBadge(order)}${order.id === justSavedId ? '<span class="just-saved">Just saved</span>' : ""}${priorityBadge(order)}${reapBadge(order)}${billBadge(order)}${spBadge(order)}<span class="prn-w" data-prn="${order.id}">${printBadge(order.id)}</span>
+                aria-label="Select ${escapeHtml(order.order_no || "")}">${escapeHtml(order.order_no || "-")}${adminPoBadge(order)}${billTypeBadge(order)}${order.id === justSavedId ? '<span class="just-saved">Just saved</span>' : ""}${priorityBadge(order)}${reapBadge(order)}${billBadge(order)}${spBadge(order)}<span class="prn-w" data-prn="${order.id}">${printBadge(order.id)}</span>
             </td>
 
             <td class="c-date">

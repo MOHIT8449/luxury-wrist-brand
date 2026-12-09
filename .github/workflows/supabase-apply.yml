@@ -172,6 +172,12 @@ jobs:
             do \$\$ begin
               if to_regprocedure('public.lwb_change_log_attach()') is not null then perform public.lwb_change_log_attach(); end if;
             end \$\$;"
+          # Admin POs stay hidden (lwb_admin_po_private_setup.sql): a file that rewrote a function that
+          # reads orders gets the hide filter back.
+          psql "$DB_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -c "
+            do \$\$ begin
+              if to_regprocedure('public.lwb_admin_po_repatch()') is not null then perform public.lwb_admin_po_repatch(); end if;
+            end \$\$;"
 
       - uses: supabase/setup-cli@v1
         if: steps.changes.outputs.functions == 'true'
