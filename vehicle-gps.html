@@ -20,7 +20,7 @@
     .gv-side{display:grid;gap:8px;max-height:calc(100vh - 210px);min-height:420px;overflow-y:auto;padding-right:2px;align-content:start}
     .gv-card{background:#fff;border:1px solid var(--erp-line);border-left:4px solid #98a2b3;border-radius:var(--erp-r,10px);padding:9px 11px;display:grid;gap:4px;cursor:pointer}
     .gv-card:hover,.gv-card.on{box-shadow:0 0 0 3px rgba(201,178,106,.22)}
-    .gv-card.run{border-left-color:#16803c}.gv-card.idle{border-left-color:#d48806}.gv-card.lost{border-left-color:#c0262d}
+    .gv-card.run{border-left-color:#16803c}.gv-card.idle{border-left-color:#d4a106}.gv-card.off{border-left-color:#c0262d}.gv-card.lost{border-left-color:#b8c0c8}
     .gv-top{display:flex;gap:8px;align-items:center;min-width:0}
     .gv-top b{font-size:15px;letter-spacing:.3px;white-space:nowrap}
     .gv-top .grow{flex:1;min-width:0}
@@ -71,12 +71,13 @@
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b>GPS company data (1 vehicle, for setup)</b><span style="flex:1"></span><button type="button" class="sl-btn ghost small" onclick="this.closest('dialog').close()">Close</button></div>
       <pre class="gv-raw" id="raw"></pre>
     </dialog>
-    <button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Live data from the GPS company (Reflect Tracker), refreshed every 30 seconds. Moving = speed above 3 km/h. Stopped = ignition ON but not moving. Ignition OFF = engine off. No signal = GPS not updated for 30 minutes. Vehicle numbers are matched with the Vehicle Master.">i</button>
+    <button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Live data from the GPS company (Reflect Tracker), refreshed every 30 seconds. Same as the GPS app: Running = moving (above 3 km/h). Idle = engine ON but standing. Stopped = engine OFF. No data = GPS not updated for 30 minutes. Vehicle numbers are matched with the Vehicle Master.">i</button>
   </main>
   <script>
     const S=LWBSales,{client,el,esc}=S;
     const LOST_MIN=30;
-    const ST={run:["Moving","green","#16803c"],idle:["Stopped","amber","#d48806"],off:["Ignition OFF","","#667085"],lost:["No signal","red","#c0262d"]};
+    // Same words and colours as the Reflect Tracker app: Running, Idle (engine ON, standing), Stopped (engine OFF), No data.
+    const ST={run:["Running","green","#16803c"],idle:["Idle","amber","#d4a106"],off:["Stopped","red","#c0262d"],lost:["No data","","#8a94a0"]};
     let me=null,list=[],fleet=new Map(),sample=null,filt="all",focus="",map=null,layer=null,markers=new Map(),fitted=false;
 
     const key=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
@@ -100,7 +101,7 @@
     function render(){
       const q=el("q").value.trim().toLowerCase();
       const n=s=>list.filter(v=>v.st===s).length;
-      const F=[["all","All",list.length,""],["run","🟢 Moving",n("run"),"g"],["idle","🟠 Stopped",n("idle"),"a"],["off","⚪ Ignition OFF",n("off"),""],["lost","🔴 No signal",n("lost"),"r"]];
+      const F=[["all","All",list.length,""],["run","🟢 Running",n("run"),"g"],["idle","🟡 Idle",n("idle"),"a"],["off","🔴 Stopped",n("off"),"r"],["lost","⚪ No data",n("lost"),""]];
       el("filt").innerHTML=F.map(([k,t,c,cl])=>'<button type="button" data-f="'+k+'" class="'+cl+(k===filt?" on":"")+'">'+t+"<b>"+c+"</b></button>").join("");
       const order={run:0,idle:1,off:2,lost:3};
       const rows=list.filter(v=>filt==="all"||v.st===filt)
