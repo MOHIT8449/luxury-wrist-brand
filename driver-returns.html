@@ -88,6 +88,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .vfoot input{flex:1;min-width:0;padding:8px 9px;border:1px solid #bbcbdd;border-radius:8px;font:14px Arial}.vfoot button{padding:8px 12px;white-space:nowrap}
 .bdg{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
 .bdg.a{background:#fff1d6;color:#8a5a00}.bdg.r{background:#fde4e4;color:#b62e2e}.bdg.g{background:#e3f4ea;color:#13824a}
+.nb-tag{display:inline-block;font-size:11px;font-weight:800;border-radius:5px;padding:1px 6px;background:#efe7ff;color:#5b3aa8}
+.nb-top{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:8px}.nb-top label{display:grid;gap:3px;font-size:12px;font-weight:700;color:#4b5763}
+.nb-top input,.nb-sku{padding:8px 9px;border:1px solid #bbcbdd;border-radius:8px;font:14px Arial;width:100%;min-width:0;box-sizing:border-box}
+.ct td .nb-sku{min-width:210px}@media(max-width:640px){.ct td .nb-sku{min-width:0}}
+.nb-x{background:none;color:#8a96a3;padding:2px 6px;font-size:16px}.nb-add{margin:6px 0}
+@media(max-width:640px){.nb-top{grid-template-columns:1fr}.tools{flex-wrap:wrap}.tools input{flex:1 1 100%}.tools button{flex:1}}
 .cnt-st{margin-top:6px;font-size:12.5px;font-weight:700}.cnt-st.a{color:#8a5a00}.cnt-st.r{color:#b62e2e}
 @media(max-width:640px){
  .vf-sum{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.vf-sum b{font-size:14px}
@@ -122,7 +128,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <button class="tab vf" type="button" data-status="VERIFY"><small>Count to verify</small><strong id="countVERIFY">—</strong></button>
 </div>
 <div class="only" id="only" hidden><span id="onlyText"></span><button id="onlyAll" class="secondary" type="button">Show all</button></div>
-<div class="tools"><input id="search" data-party-list placeholder="Party, PO No, Driver or Vehicle"><button id="refresh" class="secondary" type="button">Refresh</button></div>
+<div class="tools"><input id="search" data-party-list placeholder="Party, PO No, Driver or Vehicle"><button id="addNb" class="approve" type="button" hidden>＋ Add return (no bill)</button><button id="refresh" class="secondary" type="button">Refresh</button></div>
 <div id="list"></div>
 <div class="rcv-bg" id="rcvDlg" hidden role="dialog" aria-modal="true" aria-labelledby="rcvTitle"><div class="rcv-box" id="rcvBox">
 <div class="rcv-head"><b id="rcvTitle">Receive goods</b><button type="button" class="secondary" id="rcvX" aria-label="Close">✕</button></div>
@@ -147,7 +153,7 @@ let BB={get:()=>""},OB=new Map();
 // 9 Dec 2026 (Mohit): the godown counts Good / Damage / Gasless / Leakage-Breakage at the gate; the return waits until the
 // Sales Head or the salesman of the PO verifies; only then the goods go into stock (lwb_return_verify_setup.sql).
 // vlist = null: that SQL is not live yet (old direct "check return goods" is used).
-let vlist=null,vmap=new Map();
+let vlist=null,vmap=new Map(),nblist=null;
 const canVerifyRole=()=>role==="admin"||role==="manager"||role==="sales";
 const inBrand=r=>!BB.get()||LWBBrand.has(OB.get(r.order_id),BB.get());
 // 30 Nov 2026 (Mohit): return goods are checked by the Godown Manager / Gate Pass holder (or Admin); Sales Head views.
@@ -171,9 +177,13 @@ async function init(){
   // Salesman: only the return counts of his own POs to verify.
   if(role==="sales"){status="VERIFY";el("tabs").classList.add("vonly")}
   if(new URLSearchParams(location.search).get("verify"))status="VERIFY";
+  const wantAdd=new URLSearchParams(location.search).get("add");
   if(window.LWBBrand)try{BB=await LWBBrand.mount(db,{into:"main",onChange:render})}catch(e){}
   if(window.LWBBrand)try{U=await LWBBrand.units(db)}catch(e){}
   await load();
+  if(wantAdd&&!el("addNb").hidden){status="VERIFY";render();nbDlg(null)}
+  // Opened with nothing pending for the office but a count to verify / a no-bill return sent back: show the Verify tab.
+  else if(status==="PENDING_OFFICE"&&!onlyOrder&&!(lists.PENDING_OFFICE||[]).length&&(vlist||[]).some(v=>v.can_verify||v.can_count)){status="VERIFY";render()}
  }catch(e){message("Could not start: "+e.message,"error")}
 }
 async function load(){
@@ -181,6 +191,11 @@ async function load(){
   message("Loading driver returns...");
   const vr=await db.rpc("lwb_return_verify_list");
   vlist=vr.error?null:(vr.data||[]);vmap=new Map((vlist||[]).map(x=>[x.id,x]));
+  // Returns without a bill added at the gate (lwb_return_no_bill_setup.sql): same Verify tab.
+  const nr=vlist===null?{error:1}:await db.rpc("lwb_gate_return_list");
+  nblist=nr.error?null:(nr.data||[]).map(x=>({...x,nb:true,order_no:x.return_no}));
+  if(nblist)vlist=[...vlist.filter(x=>x.status==="WAITING"),...nblist.filter(x=>x.status==="WAITING"),...vlist.filter(x=>x.status!=="WAITING"),...nblist.filter(x=>x.status!=="WAITING")];
+  el("addNb").hidden=!(nblist&&["warehouse","manager","admin"].includes(role));
   el("tabs").querySelector('[data-status=VERIFY]').hidden=vlist===null;
   if(vlist===null&&status==="VERIFY")status="PENDING_OFFICE";
   if(role==="sales"){STATUSES.forEach(s=>lists[s]=[]);if(onlyOrder&&!(vlist||[]).some(x=>x.order_id===onlyOrder))onlyOrder="";render();message(vlist===null?"Return verify is being set up. Try again in a few minutes.":"");return}
@@ -328,19 +343,86 @@ async function verify(v,ok,note){
  if(ok&&!await confirm("Verify return count of "+v.order_no+" · "+v.party+"?\nGood goes to saleable stock; Damage, Gasless and Leakage / Breakage to their stock places."))return;
  busy=true;document.querySelectorAll(".vfoot button").forEach(b=>b.disabled=true);
  try{
-  const {data,error}=await db.rpc("lwb_return_verify",{p_return_id:v.id,p_ok:ok,p_note:note||null});
+  const {data,error}=v.nb?await db.rpc("lwb_gate_return_verify",{p_id:v.id,p_ok:ok,p_note:note||null}):await db.rpc("lwb_return_verify",{p_return_id:v.id,p_ok:ok,p_note:note||null});
   if(error)throw error;
   await load();
   const sk=data&&data.skipped&&data.skipped.length?" Not in SKU Master (stock not changed): "+data.skipped.join(", ")+".":"";
-  message(ok?"Verified. "+v.order_no+" return is in stock ("+(data&&data.lines||0)+" stock line"+(data&&data.lines==1?"":"s")+")."+sk:"Sent back to the godown to count again.",sk?"error":"success");
+  message(ok?"Verified. "+v.order_no+" ("+v.party+") return is in stock ("+(data&&data.lines||0)+" stock line"+(data&&data.lines==1?"":"s")+")."+sk:"Sent back to the godown to count again.",sk?"error":"success");
  }catch(e){message("Failed: "+e.message,"error");render()}
+ finally{busy=false}
+}
+// Return without a bill (old return of a party), added at the gate: party + old bill no. + SKU lines, counted the same way.
+let SKUS=null;
+async function nbDlg(prev){
+ if(busy)return;
+ if(!SKUS){const r=await db.from("sku_master").select("sku_name,pcs_per_case").eq("is_active",true).order("sku_name");SKUS=new Map((r.data||[]).map(x=>[String(x.sku_name).trim().toUpperCase(),Math.max(1,Number(x.pcs_per_case)||1)]))}
+ let dl=el("nbSkuList");if(!dl){dl=document.createElement("datalist");dl.id="nbSkuList";document.body.append(dl);for(const k of SKUS.keys())dl.append(new Option(k))}
+ el("rcvBox").classList.add("wide");
+ el("rcvTitle").textContent=prev?"Count again · "+prev.return_no+" · "+prev.party:"＋ Return without a bill";
+ el("rcvHelp").innerHTML="Old return of a party, not on today's bill. Pick the party, add each SKU and count it. Stock changes only after the Sales Head / salesman verifies. Party money is not changed here.";
+ const top=node("div",null,"nb-top");
+ top.innerHTML='<label>Party *<input id="nbParty" list="lwbPartyList" data-party-list autocomplete="off" placeholder="Type party name"></label><label>Old bill / PO no. (optional)<input id="nbRef" maxlength="60" placeholder="e.g. 7012790909"></label>';
+ const t=node("table",null,"ct ent");t.setAttribute("data-cf-off","");
+ t.innerHTML='<thead><tr><th>SKU</th>'+KINDS.map(k=>'<th class="'+k[2]+'">'+k[1]+'</th>').join("")+'<th></th></tr></thead>';
+ const tb=t.createTBody(),rows=[];
+ const addRow=init=>{
+  const tr=tb.insertRow(),row={tr,v:{good:0,damage:0,gasless:0,leak:0},per:1};
+  const c0=tr.insertCell(),si=document.createElement("input");si.className="nb-sku";si.setAttribute("list","nbSkuList");si.placeholder="Type SKU";si.autocomplete="off";
+  const ins=[];
+  si.onchange=()=>{row.per=SKUS.get(si.value.trim().toUpperCase())||1;for(const f of ins)f()};
+  c0.append(si);
+  for(const [k,lab,cls] of KINDS){
+   const td=tr.insertCell();td.className=cls;td.dataset.l=lab;const w=node("span",null,"qi");
+   const mk=ph=>{const i=document.createElement("input");i.type="number";i.min="0";i.step="1";i.inputMode="numeric";i.placeholder="0";i.setAttribute("aria-label",lab+" "+ph);return i};
+   const cs=mk("cases"),pc=mk("pcs");cs.oninput=pc.oninput=()=>{row.v[k]=[Math.max(0,Math.floor(+cs.value||0)),Math.max(0,Math.floor(+pc.value||0))]};
+   w.append(cs,node("small","CS"),pc,node("small","pcs"));td.append(w);
+   ins.push(()=>{});row["i_"+k]=[cs,pc];
+  }
+  const cx=tr.insertCell(),x=node("button","✕","nb-x");x.type="button";x.setAttribute("aria-label","Remove SKU");x.onclick=()=>{tr.remove();rows.splice(rows.indexOf(row),1)};cx.append(x);
+  row.si=si;rows.push(row);
+  if(init){si.value=init.sku_name;row.per=init.per;for(const [k] of KINDS){const p=+init[k]||0,[cs,pc]=row["i_"+k];cs.value=Math.floor(p/init.per)||"";pc.value=p%init.per||"";row.v[k]=[Math.floor(p/init.per),p%init.per]}}
+ };
+ for(const l of (prev&&prev.lines)||[null])addRow(l);
+ const more=node("button","＋ Add SKU","secondary nb-add");more.type="button";more.onclick=()=>{addRow();rows[rows.length-1].si.focus()};
+ el("rcvBody").replaceChildren(top,t,more);
+ if(window.LWBParties)LWBParties.attach?.([el("nbParty")]);
+ if(prev){el("nbParty").value=prev.party||"";el("nbRef").value=prev.bill_ref||""}
+ el("rcvNote").value=(prev&&prev.count_note)||"";
+ el("rcvOk").textContent="Send for verify →";el("rcvOk").disabled=false;el("rcvDlg").hidden=false;
+ if(!prev)el("nbParty").focus();
+ el("rcvOk").onclick=async()=>{
+  if(busy)return;
+  const party=el("nbParty").value.trim();
+  if(!party)return message("Choose the party.","error");
+  const lines=rows.filter(r=>r.si.value.trim()).map(r=>{const o={sku_name:r.si.value.trim()};
+   for(const [k,p] of [["good","good"],["damage","dmg"],["gasless","gas"],["leak","leak"]]){const [c,q]=Array.isArray(r.v[k])?r.v[k]:[0,0];o[p+"_cs"]=c;o[p+"_pcs"]=q}return o});
+  if(!lines.length)return message("Add at least one SKU.","error");
+  busy=true;
+  try{
+   const {data,error}=await db.rpc("lwb_gate_return_add",{p:{id:prev?prev.id:null,party,bill_ref:el("nbRef").value.trim()||null,note:el("rcvNote").value.trim()||null,lines}});
+   if(error)throw error;
+   el("rcvDlg").hidden=true;status="VERIFY";await load();
+   message((data&&data.return_no||"Return")+" for "+party.toUpperCase()+" sent for verify."+(data&&data.salesman?" The party's salesman and Sales Head got a notification.":" No salesman is set for this party: Sales Head verifies."),"success");
+  }catch(e){message("Failed: "+e.message,"error")}
+  finally{busy=false}};
+}
+async function nbCancel(v){
+ if(busy)return;
+ const why=await prompt("Why cancel "+v.return_no+" ("+v.party+")?");
+ if(why===null)return;
+ if(why.trim().length<3)return message("Write why it is cancelled.","error");
+ busy=true;
+ try{const {error}=await db.rpc("lwb_gate_return_cancel",{p_id:v.id,p_note:why.trim()});if(error)throw error;await load();message(v.return_no+" cancelled.","success")}
+ catch(e){message("Failed: "+e.message,"error")}
  finally{busy=false}
 }
 function verifyCard(v){
  const L=v.lines||[],st=v.status,c=node("div",null,"vcard "+(st==="WAITING"?"wait":st==="SENT_BACK"?"back":"done"));
  const h=node("div",null,"vhead");
  if(v.vehicle_no)h.append(node("span",String(v.vehicle_no).toUpperCase().replace(/[^A-Z0-9]/g,""),"veh"));
- h.append(node("b",v.order_no||""),node("span",(v.party||"")+(v.salesman?" · Salesman: "+v.salesman:""),"muted"),node("span",null,"grow"));
+ if(v.nb)h.append(node("span","No bill","nb-tag"));
+ h.append(node("b",v.order_no||""),node("span",(v.party||"")+(v.bill_ref?" · Old bill "+v.bill_ref:"")+(v.salesman?" · Salesman: "+v.salesman:v.nb?" · No salesman set: Sales Head verifies":""),"muted"),node("span",null,"grow"));
+ if(st==="CANCELLED")return c.append(h,node("div","✕ Cancelled · "+(v.verify_note||""),"meta")),c;
  const ago=v.count_at?Math.round((Date.now()-new Date(v.count_at))/6e4):0,agoT=ago<60?ago+"m":ago<1440?Math.floor(ago/60)+"h":Math.floor(ago/1440)+"d";
  h.append(node("span",st==="WAITING"?"⏳ Verify pending · "+agoT:st==="SENT_BACK"?"↩ Sent back":"✓ In stock","bdg "+(st==="WAITING"?"a":st==="SENT_BACK"?"r":"g")));
  c.append(h);
@@ -352,13 +434,15 @@ function verifyCard(v){
  t.setAttribute("data-cf-off","");
  t.innerHTML='<thead><tr><th>SKU</th><th class="hm">Driver</th><th class="gd">Good</th><th class="dm"><span class="hm">Damage</span><span class="sm">Dmg</span></th><th class="gl"><span class="hm">Gasless</span><span class="sm">Gas</span></th><th class="lk"><span class="hm">Leak/Break</span><span class="sm">L/B</span></th><th>Short</th></tr></thead>';
  const tb=t.createTBody();
+ if(v.nb)sm.lastChild.remove(),t.tHead.rows[0].lastChild.remove(),t.tHead.rows[0].cells[1].remove();
  for(const x of L){const tr=tb.insertRow();tr.insertCell().textContent=x.sku_name;
+  if(v.nb){for(const [k,,cls] of KINDS){const td=tr.insertCell();td.className=cls;td.textContent=q(x,k);if(k==="good"&&+x.good)td.style.cssText="color:#13824a;font-weight:800"}continue}
   const dc=tr.insertCell();dc.className="hm";dc.textContent=csTxt(+x.driver,x.per,x.sku_name);
   tr.cells[0].append(node("small"," · Driver "+csTxt(+x.driver,x.per,x.sku_name),"sm"));
   for(const [k,,cls] of KINDS){const td=tr.insertCell();td.className=cls;td.textContent=q(x,k);if(k==="good"&&+x.good)td.style.cssText="color:#13824a;font-weight:800"}
   const s2=tr.insertCell();s2.textContent=q(x,"short");if(+x.short)s2.className="sh short"}
  b.append(t);
- b.append(node("div","Counted by "+(v.count_by||"—")+" · "+when(v.count_at)+(v.driver?" · Driver: "+v.driver:"")+(v.count_note?" · Note: "+v.count_note:""),"meta"));
+ b.append(node("div",(v.nb?"Added by ":"Counted by ")+(v.count_by||"—")+" · "+when(v.count_at)+(v.driver?" · Driver: "+v.driver:"")+(v.count_note?" · Note: "+v.count_note:""),"meta"));
  if(st==="SENT_BACK")b.append(node("div","↩ Sent back by "+(v.verify_by||"—")+" · "+when(v.verify_at)+(v.verify_note?" · "+v.verify_note:"")+" · Godown counts again.","cnt-st r"));
  if(st==="VERIFIED")b.append(node("div","✓ Verified by "+(v.verify_by||"—")+" · "+when(v.verify_at)+(v.verify_note?" · "+v.verify_note:""),"meta"));
  c.append(b);
@@ -367,7 +451,13 @@ function verifyCard(v){
   const no=node("button","↩ Send back","reject"),ok=node("button","✓ Verify & add to stock","approve");no.type=ok.type="button";
   no.onclick=()=>verify(v,false,inp.value);ok.onclick=()=>verify(v,true,inp.value);
   f.append(inp,no,ok);c.append(f);
- }else if(st==="WAITING")b.append(node("div","Waiting for the Sales Head / salesman of this PO to verify.","cnt-st a"));
+ }else if(st==="WAITING")b.append(node("div","Waiting for the Sales Head / salesman of this "+(v.nb?"party":"PO")+" to verify.","cnt-st a"));
+ if(v.nb&&(v.can_count||v.can_cancel)&&!v.can_verify){
+  const f=node("div",null,"vfoot");
+  if(v.can_cancel){const x=node("button","✕ Cancel","secondary");x.type="button";x.onclick=()=>nbCancel(v);f.append(x)}
+  if(v.can_count){const a=node("button","🔁 Count again","approve");a.type="button";a.onclick=()=>nbDlg(v);f.append(a)}
+  c.append(f);
+ }
  return c;
 }
 async function doReceive(r,lines,note,fn){
@@ -506,6 +596,7 @@ async function review(r,action){
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{status=t.dataset.status;render()});
 el("search").addEventListener("input",render);
 el("refresh").onclick=load;
+el("addNb").onclick=()=>nbDlg(null);
 el("onlyAll").onclick=()=>{onlyOrder="";history.replaceState(null,"",location.pathname);render()};
 init();
 </script>
