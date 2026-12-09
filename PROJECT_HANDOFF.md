@@ -6,6 +6,12 @@
 
 
 
+## Lower rate ask rings only the salesman's own Sales Head (9 Dec 2026, Mohit)
+- Mohit (screenshot: TSK-158 siren "Lower rate asked: H M TRADERS" from NADIM TINWALA ringing for Admin): it must go only to the Sales Head that salesman works under; no other Sales Head; Admin no siren, only a note "approval aaya, dena ho to de dijiye".
+- SQL `lwb_rate_ask_head_only_setup.sql` (test `tests/rate-ask-head-only`, PGlite): `lwb_rate_ask_head(by, party)` = asker's `lwb_salesmen.head_id` (active manager), else head of the party's salesman. `lwb_rate_ask_tell` sends RATE_ASK bell + URGENT task only to that head; Admin gets a RATE_ASK_INFO bell (no task). No head found / a Sales Head asked: Admin gets a NORMAL task (no siren). `lwb_rate_ask_list` / `lwb_rate_ask_decide`: a Sales Head sees / decides only own team (+ asks with no head); Admin all. Clean-up cancels open wrong-person sirens; LWB-REPORT prints counts + salesmen without a head.
+- rate-recheck.js (?v=20261209): Admin's login popup no longer opens by itself for rate asks (still via Rate card "Rate requests"). erp-operations-notifications.js (?v=20261209): RATE_ASK / RATE_ASK_INFO / RATE_ASK_DONE labels, "Asked ₹x" amount, link party-rates.html#asks.
+- Checked other auto URGENT tasks: none else is a salesman's ask sent to every head. "Verify rates: landing changed" still goes to Admin + every Sales Head (company-wide, by design).
+
 ## Every saved name in CAPITAL letters (8 Dec 2026, Mohit)
 - Mohit (screenshot, Company dispatch Transport list: "buraq logistics", "mehta excel" next to "DEVANSHI SHIPPING"): everything on the website in CAPITAL; change old small-letter names, new ones capital by themselves, tell him what changed.
 - Typing was already capital on every ERP page (erp-caps.js via erp-shell.js); the small-letter rows were older data. order.html (public order form) now loads erp-caps.js too.
