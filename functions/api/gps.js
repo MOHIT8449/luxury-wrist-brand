@@ -87,6 +87,24 @@ function sample(rec) {
   return out;
 }
 
+// Shared with /api/gps-collect: read every vehicle from the GPS company.
+export async function fetchVehicles(env) {
+  let r, text;
+  try {
+    r = await fetch(GPS + encodeURIComponent(env.REFLECT_GPS_TOKEN), {
+      headers: { accept: "application/json" }, signal: AbortSignal.timeout(20000),
+    });
+    text = await r.text();
+  } catch (e) {
+    return { error: "GPS company server did not answer. Try again in a minute." };
+  }
+  if (!r.ok) return { error: "GPS company server error " + r.status };
+  let body;
+  try { body = JSON.parse(text); } catch { return { error: "GPS company sent data we could not read", raw: text.slice(0, 1500) }; }
+  return { list: records(body) };
+}
+export { normalise };
+
 export async function onRequest({ request, env }) {
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
   const jwt = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
@@ -96,23 +114,13 @@ export async function onRequest({ request, env }) {
   if (!who.ok) return json({ error: "GPS Vehicles is only for Admin, Sales Head and Transport" }, 403);
   if (!env.REFLECT_GPS_TOKEN) return json({ error: "GPS token is not set on the server" }, 500);
 
-  let r, text;
-  try {
-    r = await fetch(GPS + encodeURIComponent(env.REFLECT_GPS_TOKEN), {
-      headers: { accept: "application/json" }, signal: AbortSignal.timeout(20000),
-      cf: { cacheTtl: 15, cacheEverything: true },
-    });
-    text = await r.text();
-  } catch (e) {
-    return json({ error: "GPS company server did not answer. Try again in a minute." }, 502);
-  }
-  if (!r.ok) return json({ error: "GPS company server error " + r.status }, 502);
-  let body;
-  try { body = JSON.parse(text); } catch { return json({ error: "GPS company sent data we could not read", admin_sample: who.role === "admin" ? text.slice(0, 1500) : undefined }, 502); }
-  const list = records(body);
+  const got = await fetchVehicles(env);
+  if (got.error) return json({ error: got.error, admin_sample: who.role === "admin" ? got.raw : undefined }, 502);
+  const list = got.list;
   return json({
     fetched_at: new Date().toISOString(),
     vehicles: list.map(normalise),
+    maps_key: env.GOOGLE_MAPS_KEY || undefined,   // browser key, locked to luxurywristbrand.com in Google Cloud
     admin_sample: who.role === "admin" && list.length ? sample(list[0]) : undefined,
   });
 }

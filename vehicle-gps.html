@@ -13,14 +13,18 @@
   <script src="erp-shell.js?v=20261209gp"></script>
   <script src="sales-common.js"></script>
   <script src="vehicle-no.js"></script>
+  <script src="gps-report.js?v=20261209a"></script>
   <style>
-    /* GPS Vehicles (Mohit, 9 Dec 2026): all GPS vehicles from Reflect Tracker on one map. */
+    /* GPS Vehicles (Mohit, 9 Dec 2026): Reflect Tracker GPS. Live map, route of a day with parties, reports. */
+    .gv-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+    .gv-head h1{margin:0}
+    .gv-head .grow{flex:1}
     .gv-grid{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:12px;align-items:start}
-    .gv-map{height:calc(100vh - 210px);min-height:420px;border-radius:var(--erp-r,10px);border:1px solid var(--erp-line);overflow:hidden;position:sticky;top:calc(var(--erp-top) + 10px);background:#e9eef0}
-    .gv-side{display:grid;gap:8px;max-height:calc(100vh - 210px);min-height:420px;overflow-y:auto;padding-right:2px;align-content:start}
-    .gv-card{background:#fff;border:1px solid var(--erp-line);border-left:4px solid #98a2b3;border-radius:var(--erp-r,10px);padding:9px 11px;display:grid;gap:4px;cursor:pointer}
+    .gv-map{height:calc(100vh - 200px);min-height:420px;border-radius:var(--erp-r,10px);border:1px solid var(--erp-line);overflow:hidden;position:sticky;top:calc(var(--erp-top) + 10px);background:#e9eef0}
+    .gv-side{display:grid;gap:8px;max-height:calc(100vh - 200px);min-height:420px;overflow-y:auto;padding-right:2px;align-content:start}
+    .gv-card{background:#fff;border:1px solid var(--erp-line);border-left:4px solid #b8c0c8;border-radius:var(--erp-r,10px);padding:9px 11px;display:grid;gap:4px;cursor:pointer}
     .gv-card:hover,.gv-card.on{box-shadow:0 0 0 3px rgba(201,178,106,.22)}
-    .gv-card.run{border-left-color:#16803c}.gv-card.idle{border-left-color:#d4a106}.gv-card.off{border-left-color:#c0262d}.gv-card.lost{border-left-color:#b8c0c8}
+    .gv-card.run{border-left-color:#16803c}.gv-card.idle{border-left-color:#d4a106}.gv-card.off{border-left-color:#c0262d}
     .gv-top{display:flex;gap:8px;align-items:center;min-width:0}
     .gv-top b{font-size:15px;letter-spacing:.3px;white-space:nowrap}
     .gv-top .grow{flex:1;min-width:0}
@@ -28,65 +32,129 @@
     .gv-spd small{font-size:11px;font-weight:600;color:var(--erp-muted)}
     .gv-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--erp-muted)}
     .gv-row .k{font-weight:700;color:#1f2a30}
-    .gv-addr{font-size:12px;color:var(--erp-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .gv-act{display:flex;gap:10px}
-    .gv-act a,.gv-act button{background:none;border:0;padding:0;color:var(--erp-blue,#1d5fbf);font:600 12px/1.4 inherit;cursor:pointer;text-decoration:none}
+    .gv-addr{font-size:12px;color:var(--erp-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+    .gv-lnk{background:none;border:0;padding:0;color:var(--erp-blue,#1d5fbf);font:600 12px/1.4 inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
+    .gv-pty{display:flex;gap:4px;flex-wrap:wrap}
+    .gv-pty span{font-size:11px;font-weight:600;border-radius:10px;padding:2px 7px;background:#fff2dc;color:#8a5a00;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+    .gv-pty span.ok{background:#e3f3ea;color:#17643a}
     .gv-tools{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
     .gv-tools .grow{flex:1}
+    .gv-tools select,.gv-tools input{height:34px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 8px;font:inherit;background:#fff}
     .gv-filt{display:flex;gap:6px;flex-wrap:wrap}
     .gv-filt button{border:1px solid var(--erp-line);background:#fff;border-radius:14px;padding:4px 10px;font:600 12px/1.2 inherit;cursor:pointer;color:#344;white-space:nowrap}
     .gv-filt button b{margin-left:3px}
     .gv-filt button.on{background:var(--lwb-teal,#002f37);color:#fff;border-color:var(--lwb-teal,#002f37)}
     .gv-filt .g b{color:#16803c}.gv-filt .a b{color:#a86a00}.gv-filt .r b{color:#c0262d}
     .gv-filt button.on b{color:#fff}
-    .gv-mk{display:grid;place-items:center;border-radius:9px;color:#fff;font:700 15px/1 Arial;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-    .leaflet-tooltip.gv-tip{font:700 11px/1.2 var(--erp-font,Arial);padding:2px 5px;border-radius:5px}
+    .gv-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .gv-sum div{background:#fff;border:1px solid var(--erp-line);border-radius:8px;padding:6px 8px;min-width:0}
+    .gv-sum small{display:block;font-size:11px;color:var(--erp-muted)}
+    .gv-sum b{font-size:15px;white-space:nowrap}
+    .gv-sum .km b{color:#16803c}
+    .gv-tl{background:#fff;border:1px solid var(--erp-line);border-radius:var(--erp-r,10px);padding:4px 10px}
+    .gv-ev{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--erp-line);font-size:12.5px;cursor:pointer}
+    .gv-ev:last-child{border-bottom:0}
+    .gv-ev .tm{font-weight:700;white-space:nowrap;min-width:62px}
+    .gv-ev .tx{flex:1;min-width:0}
+    .gv-ev .tx small{display:block;color:var(--erp-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    /* App-like vehicle marker: coloured truck + black number label */
+    .gv-mk{display:grid;place-items:center;border-radius:50%;color:#fff;font:16px/1 Arial;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+    .leaflet-tooltip.gv-lbl{background:#111;color:#fff;border:0;border-radius:4px;font:700 11px/1.1 Arial,sans-serif;padding:3px 6px;box-shadow:0 1px 3px rgba(0,0,0,.4);letter-spacing:.2px}
+    .leaflet-tooltip.gv-lbl:before{border-top-color:#111}
+    .leaflet-tooltip.gv-tip{font:600 11.5px/1.25 var(--erp-font,Arial);padding:3px 6px;border-radius:6px}
+    .gv-sq{display:grid;place-items:center;font-size:18px;line-height:1;text-shadow:0 1px 2px #fff}
+    .gv-stop{display:grid;place-items:center;border-radius:50%;background:#d4a106;color:#fff;font:700 11px/1 Arial;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+    .gv-rep{display:none}
     .gv-raw{max-height:50vh;overflow:auto;background:#0f1d21;color:#d7f0e4;font:12px/1.45 ui-monospace,Consolas,monospace;padding:10px;border-radius:8px;white-space:pre-wrap;word-break:break-all;margin:0}
+    body.rep .gv-grid{display:none}body.rep .gv-rep{display:block}
+    .gv-rep .erp-table td,.gv-rep .erp-table th{padding:6px 8px;font-size:12.5px}
+    .gv-rep .erp-table td small{display:block;color:var(--erp-muted);font-size:11px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .gv-note{font-size:12px;color:var(--erp-muted);margin:6px 0}
     @media(max-width:900px){
       .gv-grid{grid-template-columns:1fr}
       .gv-map{position:relative;top:0;height:46vh;min-height:280px;order:-1}
       .gv-side{max-height:none;min-height:0;overflow:visible}
-      #q{flex:1 1 auto;order:5;min-width:0!important;height:32px!important}
-      .gv-tools .grow,.gv-t{display:none}.gv-tools .sl-btn{order:6;flex:none!important;width:36px!important;min-width:0!important;padding:0!important;height:32px}
+      .gv-tools .grow,.gv-t{display:none}
+      #q{flex:1 1 auto;min-width:0!important;order:5}
+      .gv-tools select{flex:1 1 auto;min-width:0}
+      .gv-tools .ib{order:6;flex:none!important;width:36px!important;min-width:0!important;padding:0!important;height:34px}
       .gv-filt{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
+      .gv-sum b{font-size:13px}
+      .gv-rep .erp-table td small{max-width:120px}
+      .gv-rep .erp-table td,.gv-rep .erp-table th{padding:5px 5px;font-size:11.5px}
+      .gv-tools input[type=date]{width:138px;flex:none}
+      /* phone: keep the key columns only (Excel has all) */
+      #rep[data-r=daily] :is(th,td):is(:nth-child(4),:nth-child(5),:nth-child(7)),
+      #rep[data-r=stop] :is(th,td):is(:nth-child(3),:nth-child(5)),
+      #rep[data-r=trip] :is(th,td):nth-child(6),
+      #rep[data-r=ign] :is(th,td):nth-child(4),
+      #rep[data-r=over] :is(th,td):nth-child(4){display:none}
     }
   </style>
 </head>
 <body>
   <div id="loading" class="status">Checking account access...</div>
   <main id="page" class="erp-main" hidden>
-    <div class="erp-pagehead"><h1>GPS Vehicles</h1><span class="grow"></span><span class="lt-meta erp-muted" id="stamp" style="font-size:12px"></span></div>
-    <div class="gv-tools">
+    <div class="gv-head">
+      <h1>GPS Vehicles</h1>
+      <div class="erp-pills" id="tabs" style="margin:0"></div>
+      <span class="grow"></span>
+      <span class="erp-muted" id="stamp" style="font-size:12px"></span>
+    </div>
+
+    <!-- Live -->
+    <div class="gv-tools" id="liveTools">
       <div class="gv-filt" id="filt"></div>
       <span class="grow"></span>
-      <input id="q" type="search" placeholder="Search vehicle / driver / place" autocomplete="off" style="height:34px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 10px;min-width:220px">
-      <button type="button" class="sl-btn ghost small" id="refresh" title="Refresh">↻<span class="gv-t"> Refresh</span></button>
-      <button type="button" class="sl-btn ghost small" id="rawBtn" title="GPS data" hidden>ℹ<span class="gv-t"> GPS data</span></button>
+      <input id="q" type="search" placeholder="Search vehicle / driver / party" autocomplete="off" style="min-width:200px">
+      <button type="button" class="sl-btn ghost small ib" id="refresh" title="Refresh">↻<span class="gv-t"> Refresh</span></button>
+      <button type="button" class="sl-btn ghost small ib" id="rawBtn" title="GPS data" hidden>ℹ<span class="gv-t"> GPS data</span></button>
     </div>
+    <!-- Route of a day -->
+    <div class="gv-tools" id="routeTools" hidden>
+      <select id="rVeh" aria-label="Vehicle"></select>
+      <input id="rDay" type="date" aria-label="Day">
+      <span class="grow"></span>
+      <a class="gv-lnk" id="rGmap" target="_blank" rel="noopener" hidden>Google Maps ↗</a>
+    </div>
+    <!-- Reports -->
+    <div class="gv-tools" id="repTools" hidden>
+      <div class="gv-filt" id="repPick"></div>
+      <span class="grow"></span>
+      <select id="pVeh" aria-label="Vehicle"></select>
+      <input id="pDay" type="date" aria-label="Day">
+      <button type="button" class="sl-btn ghost small ib" id="xls" title="Excel">⬇<span class="gv-t"> Excel</span></button>
+    </div>
+
     <div class="gv-grid">
       <div class="gv-side" id="side"><div class="erp-empty">Loading GPS…</div></div>
       <div class="gv-map" id="map"></div>
     </div>
+    <div class="gv-rep" id="rep"></div>
+
     <dialog id="rawDlg" style="max-width:min(720px,94vw);width:100%;border:0;border-radius:12px;padding:14px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b>GPS company data (1 vehicle, for setup)</b><span style="flex:1"></span><button type="button" class="sl-btn ghost small" onclick="this.closest('dialog').close()">Close</button></div>
       <pre class="gv-raw" id="raw"></pre>
     </dialog>
-    <button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Live data from the GPS company (Reflect Tracker), refreshed every 30 seconds. Same as the GPS app: Running = moving (above 3 km/h). Idle = engine ON but standing. Stopped = engine OFF. No data = GPS not updated for 30 minutes. Vehicle numbers are matched with the Vehicle Master.">i</button>
+    <button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Live data from the GPS company (Reflect Tracker), every 30 seconds. Same words as the GPS app: Running = moving (above 3 km/h), Idle = engine ON but standing, Stopped = engine OFF, No data = GPS not updated for 30 minutes. Route and reports use the positions the ERP saves every minute (from the day saving started). A party counts as reached when the vehicle comes within 250 m of the party pin. A stop is standing 5 minutes or more.">i</button>
   </main>
   <script>
-    const S=LWBSales,{client,el,esc}=S;
+    const S=LWBSales,{client,el,esc}=S,G=LWBGps;
     const LOST_MIN=30;
-    // Same words and colours as the Reflect Tracker app: Running, Idle (engine ON, standing), Stopped (engine OFF), No data.
     const ST={run:["Running","green","#16803c"],idle:["Idle","amber","#d4a106"],off:["Stopped","red","#c0262d"],lost:["No data","","#8a94a0"]};
-    let me=null,list=[],fleet=new Map(),sample=null,filt="all",focus="",map=null,layer=null,markers=new Map(),fitted=false;
+    const REPS=[["daily","Daily"],["trip","Trip"],["stop","Stoppage"],["ign","Ignition"],["over","Over speed"]];
+    let me=null,tab="live",list=[],fleet=new Map(),sample=null,mapsKey=null,filt="all",focus="",map=null,base=null,layer=null,markers=new Map(),fitted=false;
+    let trips={trips:[],godown:null,overspeed_kmph:60},rep="daily",repData=null,routeData=null;
 
     const key=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+    const today=()=>new Date(Date.now()+5.5*36e5).toISOString().slice(0,10);
     const time=v=>v?new Date(v).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"}):"";
     const ago=v=>{if(!v)return "no time";const m=Math.round((Date.now()-new Date(v))/6e4);return m<1?"just now":m<60?m+" min ago":m<1440?Math.floor(m/60)+" h "+(m%60)+" min ago":Math.floor(m/1440)+" day ago"};
+    const place=(a,lat,lng)=>a||(lat!=null?Number(lat).toFixed(4)+", "+Number(lng).toFixed(4):"");
+    const done=x=>!!(x.reached_at||x.report_status);
     function state(v){
       if(v.lat==null||!v.at||Date.now()-new Date(v.at)>LOST_MIN*6e4)return "lost";
       if((v.speed||0)>3||v.motion===true)return "run";
-      if(v.ignition===false)return "off";
       if(v.ignition===true)return "idle";
       return "off";
     }
@@ -97,84 +165,241 @@
       return null;
     }
     const label=v=>v.fleet?LWBVeh.fmt(v.fleet.vehicle_no):(v.name||"Device "+v.id);
+    const vkey=v=>key(v.name||v.id);
+    const same=(a,b)=>!!a&&!!b&&(a===b||(a.length>=6&&b.includes(a))||(b.length>=6&&a.includes(b)));
+    const vehTrips=k=>trips.trips.filter(t=>same(t.vehicle_key,k));
+    const vName=k=>{const v=list.find(x=>vkey(x)===k);return v?label(v):(window.LWBVeh?LWBVeh.fmt(k):k)};
 
-    function render(){
+    // ---------- Map ----------
+    function initMap(){
+      map=L.map("map",{zoomControl:true}).setView([21.17,72.83],10);
+      base=L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{maxZoom:20,subdomains:"abcd",attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(map);
+      layer=L.layerGroup().addTo(map);
+    }
+    // Google Maps (same map as the GPS app) once the Google key is set on the server.
+    function useGoogle(k){
+      if(!k||mapsKey)return;mapsKey=k;
+      window.__gvG=()=>{const m=document.createElement("script");m.src="assets/leaflet/Leaflet.GoogleMutant.js";
+        m.onload=()=>{const g=L.gridLayer.googleMutant({type:"roadmap",maxZoom:21});g.addTo(map);if(base)map.removeLayer(base);base=g};document.head.appendChild(m)};
+      const s=document.createElement("script");
+      s.src="https://maps.googleapis.com/maps/api/js?key="+encodeURIComponent(k)+"&region=IN&language=en&loading=async&callback=__gvG";
+      document.head.appendChild(s);
+    }
+    const icon=(html,cls,size,bg)=>L.divIcon({className:"",html:'<div class="'+cls+'" style="width:'+size+'px;height:'+size+'px'+(bg?";background:"+bg:"")+'">'+html+"</div>",iconSize:[size,size],iconAnchor:[size/2,size/2]});
+    function vehMarker(v,to){
+      return L.marker([v.lat,v.lng],{icon:icon("🚚","gv-mk",30,ST[v.st][2]),zIndexOffset:v.st==="run"?500:0})
+        .bindTooltip(esc(key(label(v)))+(v.speed?" · "+v.speed+" km/h":""),{className:"gv-lbl",direction:"top",offset:[0,-16],permanent:true}).addTo(to);
+    }
+    function partyMarker(t,to){
+      if(t.lat==null)return null;
+      return L.marker([t.lat,t.lng],{icon:icon(done(t)?"✅":"🏪","gv-sq",26),zIndexOffset:-50})
+        .bindTooltip(esc(t.party_name)+" · "+esc(t.order_no||"")+(t.reached_at?" · reached "+time(t.reached_at):t.report_status?" · delivered":" · not reached yet"),{className:"gv-tip"}).addTo(to);
+    }
+    function godown(to,pts){
+      const g=trips.godown;if(!g||g.lat==null)return;
+      L.marker([g.lat,g.lng],{icon:icon("🏭","gv-sq",28),zIndexOffset:-100}).bindTooltip("Godown",{className:"gv-tip"}).addTo(to);
+      if(pts)pts.push([g.lat,g.lng]);
+    }
+
+    // ---------- Tabs ----------
+    function setTab(t){
+      tab=t;document.body.classList.toggle("rep",t==="rep");
+      el("tabs").innerHTML=[["live","🛰 Live"],["route","〰 Route"],["rep","📊 Reports"]].map(([k,x])=>'<button type="button" class="erp-pill'+(k===tab?" active":"")+'" data-tab="'+k+'">'+x+"</button>").join("");
+      el("liveTools").hidden=t!=="live";el("routeTools").hidden=t!=="route";el("repTools").hidden=t!=="rep";
+      if(t==="live"){fitted=false;renderLive()}
+      else if(t==="route")loadRoute();
+      else loadRep();
+      if(map)setTimeout(()=>map.invalidateSize(),50);
+    }
+    function vehOptions(sel,all){
+      const keys=[...new Set([...list.map(vkey),...trips.trips.map(t=>t.vehicle_key)].filter(Boolean))].sort((a,b)=>vName(a).localeCompare(vName(b)));
+      const cur=sel.value;
+      sel.innerHTML=(all?'<option value="">All vehicles</option>':"")+keys.map(k=>'<option value="'+esc(k)+'">'+esc(vName(k))+"</option>").join("");
+      if(cur&&keys.includes(cur))sel.value=cur;
+      else if(!all){ // first pick: a running vehicle with parties, else any running one
+        const o={run:0,idle:1,off:2,lost:3},best=list.slice().sort((a,b)=>(vehTrips(vkey(b)).length>0)-(vehTrips(vkey(a)).length>0)||o[a.st]-o[b.st])[0];
+        if(best)sel.value=vkey(best);
+      }
+    }
+
+    // ---------- Live ----------
+    function renderLive(){
+      if(tab!=="live")return;
       const q=el("q").value.trim().toLowerCase();
       const n=s=>list.filter(v=>v.st===s).length;
       const F=[["all","All",list.length,""],["run","🟢 Running",n("run"),"g"],["idle","🟡 Idle",n("idle"),"a"],["off","🔴 Stopped",n("off"),"r"],["lost","⚪ No data",n("lost"),""]];
       el("filt").innerHTML=F.map(([k,t,c,cl])=>'<button type="button" data-f="'+k+'" class="'+cl+(k===filt?" on":"")+'">'+t+"<b>"+c+"</b></button>").join("");
       const order={run:0,idle:1,off:2,lost:3};
       const rows=list.filter(v=>filt==="all"||v.st===filt)
-        .filter(v=>!q||[label(v),v.name,v.address,v.fleet&&v.fleet.driver_name,v.driver].join(" ").toLowerCase().includes(q))
+        .filter(v=>!q||[label(v),v.name,v.address,v.fleet&&v.fleet.driver_name,v.driver,...vehTrips(vkey(v)).map(t=>t.party_name)].join(" ").toLowerCase().includes(q))
         .sort((a,b)=>order[a.st]-order[b.st]||label(a).localeCompare(label(b)));
       el("side").innerHTML=rows.length?rows.map(card).join(""):'<div class="erp-empty">'+(list.length?"No vehicle in this filter.":"No GPS vehicles came from the GPS company.")+"</div>";
-      draw();
+      layer.clearLayers();markers.clear();const pts=[];
+      godown(layer,null);
+      for(const v of list){
+        if(v.lat==null||(filt!=="all"&&v.st!==filt))continue;
+        const m=vehMarker(v,layer);m.on("click",()=>select(v.uid));markers.set(v.uid,m);pts.push([v.lat,v.lng]);
+        for(const t of vehTrips(vkey(v)))if(!done(t)&&t.lat!=null)L.polyline([[v.lat,v.lng],[t.lat,t.lng]],{color:ST[v.st][2],weight:2,dashArray:"5 6",opacity:.6}).addTo(layer);
+      }
+      const seen=new Set();for(const t of trips.trips){const k=t.party_name+"|"+t.lat;if(seen.has(k))continue;seen.add(k);partyMarker(t,layer)}
+      if(!fitted&&pts.length){fitted=true;pts.length===1?map.setView(pts[0],14):map.fitBounds(pts,{padding:[30,30],maxZoom:15})}
     }
     function card(v){
-      const [t,cls]=ST[v.st],f=v.fleet,drv=(f&&f.driver_name)||v.driver;
-      const ign=v.ignition==null?"":'<span>🔑 <span class="k" style="color:'+(v.ignition?"#16803c":"#667085")+'">'+(v.ignition?"ON":"OFF")+"</span></span>";
-      const km=v.today_km!=null?'<span>· Today <span class="k">'+v.today_km+" km</span></span>":"";
+      const [t,cls]=ST[v.st],f=v.fleet,drv=(f&&f.driver_name)||v.driver,tr=vehTrips(vkey(v)),got=tr.filter(done).length;
+      const ign=v.ignition==null?"":'<span>🔑 <span class="k" style="color:'+(v.ignition?"#16803c":"#c0262d")+'">'+(v.ignition?"ON":"OFF")+"</span></span>";
       return '<div class="gv-card '+v.st+(v.uid===focus?" on":"")+'" data-k="'+esc(v.uid)+'">'+
         '<div class="gv-top"><span style="font-size:18px">🚚</span><div class="grow"><b>'+esc(label(v))+"</b>"+
           '<div class="gv-row">'+(drv?esc(drv):"")+(f?(f.ownership==="TRANSPORTER"?" · Hired":""):'<span class="erp-badge amber" style="font-size:10.5px;padding:1px 6px">Not in Vehicle Master</span>')+"</div></div>"+
           '<div style="text-align:right"><div class="gv-spd" style="color:'+ST[v.st][2]+'">'+(v.speed!=null?v.speed+" <small>km/h</small>":"–")+'</div><span class="erp-badge '+cls+'" style="font-size:11px">'+t+"</span></div></div>"+
-        '<div class="gv-row">'+ign+"<span>🕒 "+esc(ago(v.at))+"</span>"+km+(v.odometer_km!=null?'<span title="Odometer">· Odo '+Math.round(v.odometer_km).toLocaleString("en-IN")+" km</span>":"")+"</div>"+
-        '<div class="gv-row" style="flex-wrap:nowrap"><span class="gv-addr" style="flex:1" title="'+esc(v.address||"")+'">📍 '+esc(v.address||(v.lat!=null?v.lat.toFixed(4)+", "+v.lng.toFixed(4):"No location"))+"</span>"+
-        (v.lat!=null?'<a class="gv-act" style="color:var(--erp-blue,#1d5fbf);font-weight:600;white-space:nowrap;text-decoration:none" href="https://www.google.com/maps?q='+v.lat+","+v.lng+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">Map ↗</a>':"")+"</div>"+
+        '<div class="gv-row">'+ign+"<span>🕒 "+esc(ago(v.at))+"</span>"+(v.today_km!=null?'<span>· Today <span class="k">'+v.today_km+" km</span></span>":"")+
+          (tr.length?'<span>· Parties <span class="k" style="color:'+(got===tr.length?"#16803c":"#a86a00")+'">'+got+"/"+tr.length+"</span></span>":"")+"</div>"+
+        '<div class="gv-row" style="flex-wrap:nowrap"><span class="gv-addr" title="'+esc(v.address||"")+'">📍 '+esc(place(v.address,v.lat,v.lng)||"No location")+"</span>"+
+          '<button type="button" class="gv-lnk" data-route="'+esc(vkey(v))+'">〰 Route</button></div>'+
+        (tr.length?'<div class="gv-pty">'+tr.map(x=>'<span class="'+(done(x)?"ok":"")+'" title="'+esc(x.order_no||"")+'">'+(x.reached_at?"✓ "+time(x.reached_at)+" ":x.report_status?"✓ ":"⏳ ")+esc(x.party_name)+"</span>").join("")+"</div>":"")+
         "</div>";
     }
-    function initMap(){
-      map=L.map("map",{zoomControl:true}).setView([21.17,72.83],10);
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-      layer=L.layerGroup().addTo(map);
-    }
-    function draw(){
-      layer.clearLayers();markers.clear();const pts=[];
-      for(const v of list){
-        if(v.lat==null)continue;
-        if(filt!=="all"&&v.st!==filt)continue;
-        const col=ST[v.st][2],short=key(label(v)).slice(-4);
-        const m=L.marker([v.lat,v.lng],{icon:L.divIcon({className:"",html:'<div class="gv-mk" style="width:30px;height:30px;background:'+col+'">🚚</div>',iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:v.st==="run"?500:0})
-          .bindTooltip(esc(short)+(v.speed?" · "+v.speed+" km/h":""),{className:"gv-tip",direction:"top",offset:[0,-14],permanent:true});
-        m.on("click",()=>select(v.uid));m.addTo(layer);markers.set(v.uid,m);pts.push([v.lat,v.lng]);
-      }
-      if(!fitted&&pts.length){fitted=true;pts.length===1?map.setView(pts[0],14):map.fitBounds(pts,{padding:[30,30],maxZoom:15})}
-    }
     function select(k){
-      focus=k;render();
+      focus=k;renderLive();
       const c=document.querySelector('.gv-card[data-k="'+CSS.escape(k)+'"]');if(c)c.scrollIntoView({behavior:"smooth",block:"nearest"});
-      const m=markers.get(k);if(m){map.setView(m.getLatLng(),Math.max(map.getZoom(),14));}
+      const m=markers.get(k);if(m)map.setView(m.getLatLng(),Math.max(map.getZoom(),14));
     }
+
+    // ---------- Route of a day ----------
+    const dayTrips=d=>d===trips.day?Promise.resolve({data:trips}):client.rpc("lwb_gps_trips",{p_day:d});
+    async function loadRoute(){
+      vehOptions(el("rVeh"),false);
+      if(!el("rDay").value)el("rDay").value=today();
+      const k=el("rVeh").value,d=el("rDay").value;
+      layer.clearLayers();markers.clear();
+      if(!k){el("side").innerHTML='<div class="erp-empty">No vehicle.</div>';return}
+      el("side").innerHTML='<div class="erp-empty">Loading route…</div>';
+      const [p,t]=await Promise.all([client.rpc("lwb_gps_points_day",{p_day:d,p_vehicle:k}),dayTrips(d)]);
+      if(p.error||t.error){el("side").innerHTML='<div class="erp-empty">⚠ '+esc((p.error||t.error).message)+"</div>";return}
+      routeData={k,d,R:G.analyse(p.data,{overspeed:t.data.overspeed_kmph}),trips:(t.data.trips||[]).filter(x=>same(x.vehicle_key,k))};
+      drawRoute();
+    }
+    function drawRoute(){
+      const {k,d,R,trips:tr}=routeData,pts=[];
+      const sum=[["Km",R.km+" km","km"],["Running",G.hm(R.run)],["Idle",G.hm(R.idle)],["Stopped",G.hm(R.stop)],["Stops",R.stops.length],["Max speed",R.maxSpeed+" km/h"],["Over speed",R.overspeed.length],["Parties",tr.length?tr.filter(done).length+"/"+tr.length:"–"]];
+      const ev=[];
+      if(R.firstRun){const a=R.trips[0];ev.push({at:R.firstRun,i:"🟢",t:"Started moving",s:a?place(a.fromAddr,a.fromLat,a.fromLng):"",lat:a&&a.fromLat,lng:a&&a.fromLng})}
+      R.stops.forEach((s,n)=>ev.push({at:s.from,i:"🛑",t:"Stop "+(n+1)+" · <b>"+G.hm(s.min)+"</b>"+(s.to?" (till "+time(s.to)+")":" (still standing)")+(s.engine?" · engine "+s.engine:""),s:place(s.addr,s.lat,s.lng),lat:s.lat,lng:s.lng}));
+      for(const x of tr)ev.push({at:x.reached_at||x.reported_at||null,i:done(x)?"✅":"⏳",t:(x.reached_at?"Reached ":x.report_status?"Delivered ":"Not reached · ")+"<b>"+esc(x.party_name)+"</b>",s:(x.order_no||"")+(x.lat==null?" · party not pinned on map":"")+(x.reported_at?" · delivery report "+time(x.reported_at):""),lat:x.lat,lng:x.lng});
+      if(R.last)ev.push({at:R.last.at,i:"🏁",t:"Last GPS point",s:place(R.last.addr,R.last.lat,R.last.lng),lat:R.last.lat,lng:R.last.lng});
+      ev.sort((a,b)=>(a.at?Date.parse(a.at):9e15)-(b.at?Date.parse(b.at):9e15));
+      el("side").innerHTML='<div class="gv-sum">'+sum.map(([a,b,c])=>'<div class="'+(c||"")+'"><small>'+a+"</small><b>"+b+"</b></div>").join("")+"</div>"+
+        (R.points?"":'<div class="gv-note">No saved GPS points for '+esc(vName(k))+" on this day. Saving runs every minute from the day it was switched on.</div>")+
+        '<div class="gv-tl">'+(ev.length?ev.map((e,n)=>'<div class="gv-ev" data-ev="'+n+'"><span class="tm">'+(e.at?time(e.at):"–")+"</span><span>"+e.i+'</span><span class="tx">'+e.t+(e.s?"<small>"+esc(e.s)+"</small>":"")+"</span></div>").join(""):'<div class="gv-note">Nothing yet.</div>')+"</div>";
+      routeData.ev=ev;
+      layer.clearLayers();godown(layer,pts);
+      if(R.line.length>1){
+        L.polyline(R.line,{color:"#1465d4",weight:4,opacity:.8}).addTo(layer);pts.push(...R.line);
+        L.circleMarker(R.line[0],{radius:7,color:"#16803c",fillColor:"#fff",fillOpacity:1,weight:3}).bindTooltip("Start "+time(R.firstRun||R.last.at),{className:"gv-tip"}).addTo(layer);
+      }
+      R.stops.forEach((s,n)=>L.marker([s.lat,s.lng],{icon:icon(String(n+1),"gv-stop",22)}).bindTooltip("Stop "+(n+1)+" · "+time(s.from)+" · "+G.hm(s.min)+(s.addr?"<br>"+esc(s.addr):""),{className:"gv-tip"}).addTo(layer));
+      for(const o of R.overspeed)L.circleMarker([o.lat,o.lng],{radius:5,color:"#c0262d",fillColor:"#c0262d",fillOpacity:.9}).bindTooltip("Over speed "+o.maxSpeed+" km/h · "+time(o.from),{className:"gv-tip"}).addTo(layer);
+      for(const x of tr)if(partyMarker(x,layer))pts.push([x.lat,x.lng]);
+      if(R.last){const v=list.find(z=>vkey(z)===k)||{name:k,st:"lost",speed:null},isToday=d===today();
+        vehMarker({...v,lat:R.last.lat,lng:R.last.lng,st:isToday?v.st:"lost",speed:isToday?v.speed:null},layer)}
+      el("rGmap").hidden=!R.last;if(R.last)el("rGmap").href="https://www.google.com/maps?q="+R.last.lat+","+R.last.lng;
+      if(pts.length)pts.length===1?map.setView(pts[0],14):map.fitBounds(pts,{padding:[30,30],maxZoom:16});
+    }
+
+    // ---------- Reports ----------
+    async function loadRep(){
+      vehOptions(el("pVeh"),true);
+      if(!el("pDay").value)el("pDay").value=today();
+      el("repPick").innerHTML=REPS.map(([k,t])=>'<button type="button" data-rep="'+k+'" class="'+(k===rep?"on":"")+'">'+t+"</button>").join("");
+      const d=el("pDay").value,k=el("pVeh").value||null;
+      el("rep").innerHTML='<div class="erp-empty">Loading report…</div>';
+      const [p,t]=await Promise.all([client.rpc("lwb_gps_points_day",{p_day:d,p_vehicle:k}),dayTrips(d)]);
+      if(p.error||t.error){el("rep").innerHTML='<div class="erp-empty">⚠ '+esc((p.error||t.error).message)+"</div>";return}
+      const by=G.byVehicle(p.data),over=t.data.overspeed_kmph||60;
+      const keys=k?[k]:[...new Set([...by.keys(),...list.map(vkey)])].sort((a,b)=>vName(a).localeCompare(vName(b)));
+      repData={d,over,rows:keys.map(x=>({k:x,R:G.analyse(by.get(x)||[],{overspeed:over}),tr:(t.data.trips||[]).filter(y=>same(y.vehicle_key,x))}))
+        .sort((a,b)=>b.R.km-a.R.km||vName(a.k).localeCompare(vName(b.k)))};
+      drawRep();
+    }
+    function repTable(){
+      const {rows,over}=repData,V=r=>"<b>"+esc(vName(r.k))+"</b>",P=(a,lat,lng)=>"<small>"+esc(place(a,lat,lng))+"</small>";
+      const flat=f=>rows.flatMap(r=>f(r).map(x=>({r,x})));
+      if(rep==="daily")return {head:["Vehicle","Km","Running","Idle","Stopped","Stops","Max km/h","Party"],num:[1,5,6],it:rows.map(r=>({r})),
+        xl:({r})=>[vName(r.k),r.R.km,G.hm(r.R.run),G.hm(r.R.idle),G.hm(r.R.stop),r.R.stops.length,r.R.maxSpeed,r.tr.length?r.tr.filter(done).length+"/"+r.tr.length:""],
+        rows:rows.map(r=>[V(r)+"<small>"+(r.R.firstRun?time(r.R.firstRun)+" – "+time(r.R.lastRun):"No movement")+"</small>",'<b style="color:#16803c">'+r.R.km+"</b>",G.hm(r.R.run),G.hm(r.R.idle),G.hm(r.R.stop),r.R.stops.length,
+          '<b style="color:'+(r.R.maxSpeed>over?"#c0262d":"inherit")+'">'+r.R.maxSpeed+"</b>",r.tr.length?'<b style="color:'+(r.tr.every(done)?"#16803c":"#a86a00")+'">'+r.tr.filter(done).length+"/"+r.tr.length+"</b>":"–"])};
+      if(rep==="trip"){const it=flat(r=>r.R.trips);return {head:["Vehicle","From","To","Km","Time","Max km/h"],num:[3,5],it,
+        xl:({r,x})=>[vName(r.k),time(x.from)+" "+place(x.fromAddr,x.fromLat,x.fromLng),time(x.to)+" "+place(x.toAddr,x.toLat,x.toLng),x.km,G.hm(x.min),x.maxSpeed],
+        rows:it.map(({r,x})=>[V(r),"<b>"+time(x.from)+"</b>"+P(x.fromAddr,x.fromLat,x.fromLng),"<b>"+time(x.to)+"</b>"+P(x.toAddr,x.toLat,x.toLng),'<b style="color:#16803c">'+x.km+"</b>",G.hm(x.min),x.maxSpeed])}}
+      if(rep==="stop"){const it=flat(r=>r.R.stops);return {head:["Vehicle","From","Till","Standing","Engine","Place"],num:[],it,
+        xl:({r,x})=>[vName(r.k),time(x.from),x.to?time(x.to):"still",G.hm(x.min),x.engine,place(x.addr,x.lat,x.lng)],
+        rows:it.map(({r,x})=>[V(r),"<b>"+time(x.from)+"</b>",x.to?time(x.to):"still",'<b style="color:'+(x.min>=60?"#c0262d":"#a86a00")+'">'+G.hm(x.min)+"</b>",x.engine?'<span class="erp-badge '+(x.engine==="ON"?"amber":"red")+'">'+x.engine+"</span>":"",P(x.addr,x.lat,x.lng)])}}
+      if(rep==="ign"){const it=flat(r=>r.R.ignition);return {head:["Vehicle","Ignition","From","Till","Duration","Place"],num:[],it,
+        xl:({r,x})=>[vName(r.k),x.on?"ON":"OFF",time(x.from),x.to?time(x.to):"now",G.hm(x.min),place(x.addr,x.lat,x.lng)],
+        rows:it.map(({r,x})=>[V(r),'<span class="erp-badge '+(x.on?"green":"red")+'">'+(x.on?"ON":"OFF")+"</span>","<b>"+time(x.from)+"</b>",x.to?time(x.to):"now",G.hm(x.min),P(x.addr,x.lat,x.lng)])}}
+      const it=flat(r=>r.R.overspeed);
+      return {head:["Vehicle","Time","Max km/h","Duration","Place"],num:[2],it,
+        xl:({r,x})=>[vName(r.k),time(x.from),x.maxSpeed,G.hm(x.min),place(x.addr,x.lat,x.lng)],
+        rows:it.map(({r,x})=>[V(r),"<b>"+time(x.from)+"</b>",'<b style="color:#c0262d">'+x.maxSpeed+"</b>",G.hm(x.min),P(x.addr,x.lat,x.lng)])};
+    }
+    function drawRep(){
+      if(!repData)return;
+      el("repPick").innerHTML=REPS.map(([k,t])=>'<button type="button" data-rep="'+k+'" class="'+(k===rep?"on":"")+'">'+t+"</button>").join("");
+      const T=repTable(),title=REPS.find(r=>r[0]===rep)[1],none=!repData.rows.some(r=>r.R.points);
+      el("rep").dataset.r=rep;
+      el("rep").innerHTML='<section class="erp-card"><div class="erp-card-head"><h2>'+esc(title)+" report · "+esc(new Date(repData.d+"T12:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}))+"</h2></div>"+
+        '<div class="erp-card-body" style="padding:0">'+(T.rows.length&&!none?S.table(T.head,T.rows,T.num):'<div class="erp-empty">'+(none?"No saved GPS points for this day yet. Saving runs every minute from the day it was switched on.":"Nothing in this report for the day.")+"</div>")+"</div></section>"+
+        (rep==="over"?'<div class="gv-note">Over speed = above '+repData.over+" km/h.</div>":"");
+    }
+    el("xls").onclick=()=>{
+      if(!repData)return;const T=repTable(),title=REPS.find(r=>r[0]===rep)[1];
+      S.excel("GPS "+title+" "+repData.d,[{name:title,title:"GPS "+title+" report "+repData.d,head:T.head,rows:T.it.map(T.xl)}]);
+    };
+
+    // ---------- Data ----------
     async function load(){
       el("refresh").disabled=true;
       try{
         const {data:{session}}=await client.auth.getSession();
         if(!session){location.replace("login.html");return}
-        const [r,fv]=await Promise.all([
+        const [r,fv,tr]=await Promise.all([
           fetch("/api/gps",{headers:{authorization:"Bearer "+session.access_token},cache:"no-store"}),
-          fleet.size?Promise.resolve(null):client.rpc("lwb_gps_vehicles")]);
+          fleet.size?Promise.resolve(null):client.rpc("lwb_gps_vehicles"),
+          client.rpc("lwb_gps_trips",{p_day:null})]);
         if(fv&&!fv.error)fleet=new Map((fv.data||[]).map(f=>[key(f.vehicle_no),f]));
+        if(tr&&!tr.error&&tr.data)trips=tr.data;
         const body=await r.json().catch(()=>({error:"Server error "+r.status}));
         if(!r.ok)throw Error(body.error||("Server error "+r.status));
         sample=body.admin_sample||null;el("rawBtn").hidden=!sample;
+        useGoogle(body.maps_key);
         list=(body.vehicles||[]).map((v,i)=>{const o={...v,uid:v.id||v.name||String(i)};o.fleet=match(v.name)||match(v.id);o.st=state(o);return o});
         el("stamp").textContent="Updated "+time(body.fetched_at||new Date());
-        render();
-      }catch(e){el("side").innerHTML='<div class="erp-empty">⚠ '+esc(e.message||e)+"</div>"}
+        renderLive();
+      }catch(e){if(tab==="live")el("side").innerHTML='<div class="erp-empty">⚠ '+esc(e.message||e)+"</div>"}
       el("refresh").disabled=false;
     }
-    el("filt").onclick=e=>{const b=e.target.closest("[data-f]");if(b){filt=b.dataset.f;fitted=false;render()}};
-    el("q").oninput=render;
+    el("tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab)};
+    el("filt").onclick=e=>{const b=e.target.closest("[data-f]");if(b){filt=b.dataset.f;fitted=false;renderLive()}};
+    el("repPick").onclick=e=>{const b=e.target.closest("[data-rep]");if(b){rep=b.dataset.rep;drawRep()}};
+    el("q").oninput=renderLive;
     el("refresh").onclick=load;
-    el("side").onclick=e=>{const c=e.target.closest(".gv-card");if(c)select(c.dataset.k)};
+    el("rVeh").onchange=loadRoute;el("rDay").onchange=loadRoute;
+    el("pVeh").onchange=loadRep;el("pDay").onchange=loadRep;
+    el("side").addEventListener("click",e=>{
+      if(tab==="route"){const r=e.target.closest("[data-ev]");const x=r&&routeData&&routeData.ev[r.dataset.ev];if(x&&x.lat!=null)map.setView([x.lat,x.lng],16);return}
+      if(tab!=="live")return;
+      const r=e.target.closest("[data-route]");if(r){vehOptions(el("rVeh"),false);el("rVeh").value=r.dataset.route;el("rDay").value=today();setTab("route");return}
+      const c=e.target.closest(".gv-card");if(c)select(c.dataset.k);
+    });
     el("rawBtn").onclick=()=>{el("raw").textContent=JSON.stringify(sample,null,2);el("rawDlg").showModal()};
     (async()=>{
       try{
         me=await S.start(["admin","manager","transport"]);if(!me)return;
         el("loading").hidden=true;el("page").hidden=false;
-        initMap();await load();
-        setInterval(()=>{if(!document.hidden)load()},30e3);
-        document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+        initMap();setTab("live");await load();
+        const sp=new URLSearchParams(location.search).get("tab");
+        if(sp==="rep"||sp==="route")setTab(sp);
+        setInterval(()=>{if(!document.hidden&&tab==="live")load()},30e3);
+        document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tab==="live")load()});
       }catch(e){el("loading").textContent="Error: "+(e.message||e)}
     })();
   </script>
