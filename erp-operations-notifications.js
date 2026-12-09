@@ -566,8 +566,8 @@
   let lastLoad=Date.now(),liveOk=false,soon=0;
   const load=()=>{lastLoad=Date.now();return reloadData()};
   // Popup + sound for new notifications; loaded first so the first load is only the "already there" list.
-  const popReady=window.LWBNotifyPopup?Promise.resolve():new Promise(ok=>{const s=document.createElement("script");s.src="erp-notify-popup.js?v=20261128";s.onload=ok;s.onerror=ok;document.head.append(s)});
-  popReady.then(()=>{try{window.LWBNotifyPopup&&window.LWBNotifyPopup.controls(foot)}catch(e){}load()});
+  const popReady=window.LWBNotifyPopup?Promise.resolve():new Promise(ok=>{const s=document.createElement("script");s.src="erp-notify-popup.js?v=20261209ns";s.onload=ok;s.onerror=ok;document.head.append(s)});
+  popReady.then(()=>{try{if(window.LWBNotifyPopup)window.LWBNotifyPopup.quiet=String(role||"").toLowerCase()==="admin";window.LWBNotifyPopup&&window.LWBNotifyPopup.controls(foot)}catch(e){}load()});
   // Phone app open on screen: the push comes here instead of a second banner (sw.js), so read at once.
   if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="LWB_PUSH_IN"){clearTimeout(soon);soon=setTimeout(load,300)}});
   // Backup check: every 30 s while the instant (Realtime) link is down, every 2 min while it works
