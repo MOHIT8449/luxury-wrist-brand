@@ -166,7 +166,7 @@
       {t:"Sales Team Setup",h:"sales-team.html",i:"users",r:"admin manager"},
       // One "Returns" item (Mohit, 4 Nov 2026): Sales Return and Credit Note are tabs on top of it (PAGE_TABS);
       // they leave the side menu only for roles that also have Driver Returns (Salesman keeps Sales Return).
-      {t:"Returns",h:"driver-returns.html",i:"undo",r:"admin accounts manager warehouse",pt:"Driver Returns Approval"},
+      {t:"Returns",h:"driver-returns.html",i:"undo",r:"admin accounts manager warehouse sales",pt:"Driver Returns Approval"},
       {t:"Sales Return",h:"sales-return.html",i:"undo",r:"admin sales",nm:"admin",par:"driver-returns.html"},
       {t:"Credit Note Preview",h:"credit-note.html",i:"note",r:"admin accounts",nm:"admin accounts",par:"driver-returns.html"}]},
     // Purchase in one place (Mohit, 2 Nov 2026): entry, the list of every purchase bill (like the PO list),
@@ -997,7 +997,7 @@
       const {data}=await c.auth.getSession();const user=data&&data.session&&data.session.user;if(!user)return;
       // Login page "type your email, MPIN pad opens" needs the login name next to this phone's MPIN flag.
       try{const o=JSON.parse(localStorage.getItem("lwbMpin")||"null");if(o&&o.uid===user.id&&!o.who&&mpinWho(user)){o.who=mpinWho(user);localStorage.setItem("lwbMpin",JSON.stringify(o))}}catch(e){}
-      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20261209";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20261209rv";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       window.LWBOperationsNotifications.init({db:c,user,role,mount:top.querySelector(".erp-user"),pages:menuForMe(role).flatMap(g=>g.items.map(i=>i.h.split("#")[0]))});
     }catch(e){}
     profitSwitch(top,role);

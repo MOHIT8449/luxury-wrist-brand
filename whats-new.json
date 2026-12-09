@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 66, "date": "2026-12-09", "roles": ["manager", "sales", "warehouse"], "page": "driver-returns.html",
+     "en": {"t": "Market return: Godown counts, Sales verifies, then stock", "d": "Godown counts each SKU as Good / Damage / Gasless / Leakage-Breakage and sends for verify. Sales Head or the salesman of the PO verifies (or sends back) in Returns > Count to verify; only then it goes into stock."},
+     "hi": {"t": "मार्केट रिटर्न: गोडाउन गिनेगा, सेल्स वेरीफाई करेगा, फिर स्टॉक", "d": "गोडाउन हर SKU को अच्छा / डैमेज / गैसलेस / लीकेज-ब्रेकेज में गिनकर वेरीफाई के लिए भेजेगा। Sales Head या उस PO का सेल्समैन Returns > Count to verify में वेरीफाई (या वापस) करेगा; तभी माल स्टॉक में जुड़ेगा।"}},
     {"id": 65, "date": "2026-12-09", "roles": ["admin", "manager", "warehouse"], "page": "dashboard.html",
      "en": {"t": "Gate Pass duty reminder + purchase vehicle In / Empty", "d": "If nobody has Gate Pass duty today, Admin and Sales Head get a popup every 5 minutes till they assign a Godown Manager. Purchase vehicle: tap ▶ Vehicle in when it comes, and 🏁 Vehicle empty when unloading is over (Time Out)."},
      "hi": {"t": "गेट पास ड्यूटी याद + खरीदी गाड़ी In / खाली", "d": "आज गेट पास ड्यूटी किसी को नहीं दी तो Admin और Sales Head को हर 5 मिनट पॉपअप आएगा, जब तक असाइन न करें। खरीदी गाड़ी: आते ही ▶ Vehicle in दबाएँ, खाली होने पर 🏁 Vehicle empty दबाएँ (Time Out अपने आप)।"}},
