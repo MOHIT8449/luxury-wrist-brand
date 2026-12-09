@@ -264,6 +264,8 @@
   [/^PO_RATE_APPROVED$/,["warehouse-orders.html?order={o}","my-sales.html#orders"]],
   [/^DELIVERY_COLLECTION_(INFO|RECEIVED)$/,["driver-collections.html?order={o}","my-sales.html#orders","loading-dispatch.html"]],
   [/^RETURN_CHECKED$/,["driver-returns.html?order={o}","my-sales.html#orders"]],
+  [/^RETURN_VERIFY$/,["driver-returns.html?verify=1&order={o}"]],
+  [/^GATE_RETURN_BACK$/,["driver-returns.html?order={o}","gate-pass.html?tab=ret"]],
   [/^DELIVERY_RETURN_INFO$/,["driver-returns.html?order={o}","my-sales.html#orders"]],
   [/^TALLY_NOTE_/,["accounts-invoice.html?order={o}"]],
   [/^SALES_RETURN_NEW$/,["sales-return.html","accounts-invoice.html?order={o}","credit-note.html"]],
@@ -533,7 +535,7 @@
    if(!a.length||pdLoading||document.querySelector(".pd-back"))return;
    pdLoading=true;
    try{
-    if(!window.LWBPurchaseDamage)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="purchase-damage.js";s.onload=ok;s.onerror=bad;document.head.append(s)});
+    if(!window.LWBPurchaseDamage)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="purchase-damage.js?v=20261209";s.onload=ok;s.onerror=bad;document.head.append(s)});
     await window.LWBPurchaseDamage.arrivals({client:db,rows:a,role:String(role||"").toLowerCase(),onDone:()=>reloadData()});
    }catch(e){}
    pdLoading=false;

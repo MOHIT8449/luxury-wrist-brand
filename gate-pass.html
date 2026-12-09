@@ -8,9 +8,9 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261206d">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261207v"></script>
+  <script src="erp-shell.js?v=20261209rv"></script>
   <script src="sales-common.js"></script>
-  <script src="purchase-damage.js?v=20261206b"></script>
+  <script src="purchase-damage.js?v=20261209"></script>
   <!-- Gate Pass (Mohit, 30 Nov 2026): one of the Godown Managers holds today's gate duty (handed over like the cash box,
        no cash). At the gate he presses Out for delivery for billed + loaded vehicles, checks market returns, checks every
        purchase vehicle (short / damage / gasless + mismatch per item) and keeps the gate register. Data: lwb_gate_pass_setup.sql. -->
@@ -148,7 +148,8 @@
     let QK=new Map();
     const okOut=o=>!!o.bill_no&&!QK.has(o.order_id);
     const readyOut=()=>(B.out_wait||[]).filter(okOut);
-    const retWait=()=>(B.returns||[]).filter(r=>r.status==="APPROVED"&&!r.received_at);
+    // 9 Dec 2026: a counted return waits for Sales verify (count_status WAITING) and is not "to check" any more.
+    const retWait=()=>(B.returns||[]).filter(r=>r.status==="APPROVED"&&!r.received_at&&r.count_status!=="WAITING");
     const purWait=()=>(B.purchases||[]).filter(p=>!p.checked_at);
 
     // ---------- duty strip ----------
@@ -176,7 +177,7 @@
       const outV=new Set((B.out_today||[]).map(o=>o.vehicle_no)).size;
       const k=[["out",readyOut().length?"green":"","To send out",readyOut().length,vehs+" vehicle"+(vehs===1?"":"s")+(pend?" · "+pend+" waiting":"")],
         ["out","blue","Out today",(B.out_today||[]).length,outV+" vehicle"+(outV===1?"":"s")],
-        ["ret",retWait().length?"amber":"","Returns to check",retWait().length,(B.returns||[]).filter(r=>r.status==="PENDING_OFFICE").length+" waiting approval"],
+        ["ret",retWait().length?"amber":"","Returns to check",retWait().length,[(B.returns||[]).filter(r=>r.status==="PENDING_OFFICE").length+" office",(B.returns||[]).filter(r=>r.count_status==="WAITING").length+" Sales verify"].join(" · ")],
         ["pur",purWait().length?"red":"","Purchase to check",purWait().length,(B.purchases||[]).filter(p=>p.checked_at).length+" checked today"]];
       el("kpis").innerHTML=k.map(x=>'<div class="sl-kpi '+x[1]+'" data-go="'+x[0]+'"><span>'+esc(x[2])+"</span><b>"+x[3]+"</b><small>"+esc(x[4])+"</small></div>").join("");
       const cnt={out:readyOut().length,ret:retWait().length,pur:purWait().length,log:0};
@@ -191,7 +192,7 @@
     }
     const HELP={
       out:"<b>Gate Pass duty:</b> stand at the gate when a loaded vehicle leaves. Check the Tally bill is with the driver and count the cases on the vehicle, then press <b>Out for delivery</b>. A PO without its Tally bill cannot go out. Salesman, Sales Head and Admin see “Out for delivery” on the PO.",
-      ret:"<b>Market returns:</b> when the vehicle comes back, count each SKU (good / damaged / short) and save. Good goes back to saleable stock, damaged to its damage place, short is reported to the salesman, Sales Head and Admin.",
+      ret:"<b>Market returns:</b> when the vehicle comes back, count each SKU: Good / Damage / Gasless / Leakage-Breakage (rest = Short) and send for verify. The Sales Head or the salesman of the PO verifies; only then the goods go into stock. Sent back = count again.",
       pur:"<b>Purchase vehicle:</b> check every purchase vehicle before it is unloaded. <b>Check vehicle</b> = All OK, or short / damage / leakage / gasless per SKU with photos (kept out of saleable stock). <b>Mismatch</b> = wrong SKU, extra goods or goods not in the bill; Admin and Sales Head get it at once.",
       log:"<b>Gate register:</b> everything that passed the gate today, with time and who. Use <b>＋ Gate entry</b> for any other vehicle or material going in / out (empty pallets, scrap, company van, sample goods)."};
 
@@ -228,9 +229,9 @@
       const rows=B.returns||[];
       if(!rows.length)return '<div class="gp-card"><div class="gp-empty">No market return to check.</div></div>';
       return '<div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Status</th><th>PO</th><th>Party</th><th class="n">Cases</th><th class="hide-m">Why</th><th class="hide-m">Driver</th><th class="x hide-m"></th></tr></thead><tbody>'+
-        rows.map(r=>{const st=r.received_at?'<span class="erp-badge green">✓ Checked '+esc(tm(r.received_at))+"</span>":r.status==="APPROVED"?'<span class="erp-badge amber">To check</span>':'<span class="erp-badge">⏳ Office approval</span>';
+        rows.map(r=>{const st=r.received_at?'<span class="erp-badge green">✓ In stock '+esc(tm(r.received_at))+"</span>":r.count_status==="WAITING"?'<span class="erp-badge amber">⏳ Sales verify</span>':r.count_status==="SENT_BACK"?'<span class="erp-badge red" title="'+esc(r.verify_note||"")+'">↩ Sent back</span>':r.status==="APPROVED"?'<span class="erp-badge amber">To check</span>':'<span class="erp-badge">⏳ Office approval</span>';
           const why=String(r.reasons||"").split(",").filter(Boolean).map(x=>REASON[x]||x).filter((x,i,a)=>a.indexOf(x)===i).join(", ");
-          const go=!r.received_at&&canOut()?'<a class="sl-btn small" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#fff" href="driver-returns.html?order='+encodeURIComponent(r.order_id)+'">'+(r.status==="APPROVED"?"Check return →":"Open →")+"</a>":r.received_at?'<span class="gp-mut">'+esc(r.received_by||"")+"</span>":"";
+          const go=r.count_status==="WAITING"?'<span class="gp-mut">Counted by '+esc(r.count_by||"")+"</span>":!r.received_at&&canOut()?'<a class="sl-btn small" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#fff" href="driver-returns.html?order='+encodeURIComponent(r.order_id)+'">'+(r.count_status==="SENT_BACK"?"Count again →":r.status==="APPROVED"?"Check return →":"Open →")+"</a>":r.received_at?'<span class="gp-mut">'+esc(r.received_by||"")+"</span>":"";
           return '<tr><td>'+st+'</td><td class="po">'+esc(r.order_no||"")+'</td><td>'+esc(r.party||"")+'<span class="sub-m">'+esc(why)+(r.driver?" · "+esc(r.driver):"")+'</span><span class="m-acts">'+go+'</span></td><td class="n cs">'+cs(r.cases)+'</td><td class="hide-m">'+esc(why)+
             '</td><td class="hide-m gp-mut">'+esc(r.driver||"")+(r.gm?" · loaded by "+esc(r.gm):"")+'</td><td class="x hide-m">'+go+"</td></tr>"}).join("")+"</tbody></table></div>";
     }
@@ -241,9 +242,9 @@
       return '<div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Vehicle</th><th>Bill</th><th class="n">Cases</th><th class="hide-m">Check</th><th class="hide-m">Arrived</th><th class="x hide-m"></th></tr></thead><tbody>'+
         rows.map(p=>{const iss=p.issues||{};const bad=Object.keys(iss).map(k=>(ISSUE[k]||k)+" "+cs(iss[k])).join(" · ");
           const st=!p.checked_at?'<span class="erp-badge red">To check</span>':p.damage?'<span class="erp-badge amber">⚠ '+esc(bad||"Damage")+"</span>":'<span class="erp-badge green">✓ All OK</span>';
-          const acts=B.can_act?'<button type="button" class="sl-btn small'+(p.checked_at?" ghost":"")+'" data-a="pcheck">'+(p.checked_at?"Change":"Check vehicle")+'</button><button type="button" class="sl-btn ghost small" data-a="mis" title="Wrong SKU / extra / not in bill">⚠ Mismatch</button>':"";
-          return '<tr data-bill="'+esc(p.id)+'"><td class="po">'+esc(veh(p.vehicle_no))+'</td><td><b>'+esc(p.invoice_no||"")+"</b> · "+esc(p.supplier||"")+'<span class="sub-m">'+(p.time_in?"In "+esc(tm(p.time_in)):esc(dm(p.received_date||p.created_at)))+(p.gm?" · "+esc(p.gm):"")+'</span><span class="sub-m">'+st+(num(p.mismatch)?' <span class="erp-badge red">Mismatch '+num(p.mismatch)+"</span>":"")+(p.photo_due?' <span class="erp-badge red">📷 Photo pending</span>':"")+'</span><span class="m-acts">'+acts+"</span></td>"+
-            '<td class="n cs">'+cs(p.cases)+'</td><td class="hide-m">'+st+(num(p.mismatch)?' <span class="erp-badge red">Mismatch '+num(p.mismatch)+"</span>":"")+(p.photo_due?' <span class="erp-badge red">📷 Photo pending</span>':"")+'</td><td class="hide-m gp-mut">'+(p.time_in?"In "+esc(tm(p.time_in)):esc(dm(p.received_date||p.created_at)))+(p.gm?" · "+esc(p.gm):"")+(p.checked_by?" · ✓ "+esc(p.checked_by):"")+
+          const acts=B.can_act?(!p.time_in?'<button type="button" class="sl-btn small" data-a="pin">▶ In</button>':!p.time_out?'<button type="button" class="sl-btn small" data-a="pout" title="Unloading over: Time Out = now">🏁 Empty</button>':"")+'<button type="button" class="sl-btn small'+(p.checked_at||!p.time_in?" ghost":"")+'" data-a="pcheck">'+(p.checked_at?"Change":"Check vehicle")+'</button><button type="button" class="sl-btn ghost small" data-a="mis" title="Wrong SKU / extra / not in bill">⚠ Mismatch</button>':"";
+          return '<tr data-bill="'+esc(p.id)+'"><td class="po">'+esc(veh(p.vehicle_no))+'</td><td><b>'+esc(p.invoice_no||"")+"</b> · "+esc(p.supplier||"")+'<span class="sub-m">'+(p.time_in?"In "+esc(tm(p.time_in))+(p.time_out?" · Out "+esc(tm(p.time_out)):""):esc(dm(p.received_date||p.created_at)))+(p.gm?" · "+esc(p.gm):"")+'</span><span class="sub-m">'+st+(num(p.mismatch)?' <span class="erp-badge red">Mismatch '+num(p.mismatch)+"</span>":"")+(p.photo_due?' <span class="erp-badge red">📷 Photo pending</span>':"")+'</span><span class="m-acts">'+acts+"</span></td>"+
+            '<td class="n cs">'+cs(p.cases)+'</td><td class="hide-m">'+st+(num(p.mismatch)?' <span class="erp-badge red">Mismatch '+num(p.mismatch)+"</span>":"")+(p.photo_due?' <span class="erp-badge red">📷 Photo pending</span>':"")+'</td><td class="hide-m gp-mut">'+(p.time_in?"In "+esc(tm(p.time_in))+(p.time_out?" · Out "+esc(tm(p.time_out)):""):esc(dm(p.received_date||p.created_at)))+(p.gm?" · "+esc(p.gm):"")+(p.checked_by?" · ✓ "+esc(p.checked_by):"")+
             '</td><td class="x hide-m"><span class="acts">'+acts+"</span></td></tr>"}).join("")+"</tbody></table></div>";
     }
     // ---------- 4. register ----------
@@ -326,6 +327,7 @@
         else if(a==="out")return outDlg(b.closest(".gp-card"));
         else if(a==="undo")return undoDlg(b.dataset.po);
         else if(a==="pcheck")return LWBPurchaseDamage.form({client,id:b.closest("tr").dataset.bill,role:me.role,onDone:load});
+        else if(a==="pin"||a==="pout"){const id=b.closest("tr").dataset.bill,p=(B.purchases||[]).find(x=>x.id===id)||{};return LWBPurchaseDamage.mark({client,id,kind:a==="pin"?"IN":"OUT",vehicle:veh(p.vehicle_no),onDone:load})}
         else if(a==="mis")return misDlg(b.closest("tr").dataset.bill);
         await load();
       }catch(e){alert(e.message)}finally{busy=false}
