@@ -533,7 +533,7 @@
    if(!a.length||pdLoading||document.querySelector(".pd-back"))return;
    pdLoading=true;
    try{
-    if(!window.LWBPurchaseDamage)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="purchase-damage.js";s.onload=ok;s.onerror=bad;document.head.append(s)});
+    if(!window.LWBPurchaseDamage)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="purchase-damage.js?v=20261209";s.onload=ok;s.onerror=bad;document.head.append(s)});
     await window.LWBPurchaseDamage.arrivals({client:db,rows:a,role:String(role||"").toLowerCase(),onDone:()=>reloadData()});
    }catch(e){}
    pdLoading=false;

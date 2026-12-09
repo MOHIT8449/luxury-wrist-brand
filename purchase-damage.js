@@ -3,7 +3,8 @@
  * Needs lwb_purchase_damage_report_setup.sql. Loaded by the bell (erp-operations-notifications.js)
  * and by the Purchase List.
  *
- *   LWBPurchaseDamage.form({client, id, role, mode, arrivedAt, onDone}) -> popup: Time In / Out, All OK, or lines (SKU · type · cases · PCS) + photos + note.
+ *   LWBPurchaseDamage.mark({client, id, kind:'IN'|'OUT', vehicle, onDone}) -> one tap: Vehicle In now / Vehicle empty (Out) now.
+ *   LWBPurchaseDamage.form({client, id, role, mode, arrivedAt, onDone}) -> popup: Time In (Out = Vehicle empty button), All OK, or lines (SKU · type · cases · PCS) + photos + note.
  *                                                         Submit = lwb_purchase_damage_report (Admin + Sales Head get the report).
  *   LWBPurchaseDamage.view({client, id, role, onEdit})  -> read-only report: lines, photos, who / when, claim status.
  *   LWBPurchaseDamage.arrivals({client, rows, role, onDone}) -> "Purchase vehicle arrived" popup for unread
@@ -58,7 +59,7 @@
 .pd-time .pd-opt{font-weight:500;color:#8a949e}
 .pd-time input{height:36px;border:1.5px solid #e3e7ec;border-radius:6px;padding:0 6px;font:inherit;font-size:14px;min-width:0;width:100%}
 .pd-time button{height:36px;border:1px solid #cfd6de;border-radius:6px;background:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:0 8px;flex:none}
-.pd-dur{flex:1 1 100%;font-size:12.5px;font-weight:700;color:#0d6b36}.pd-dur:empty{display:none}
+.pd-time label:first-child{flex:1 1 130px}.pd-out{flex:2 1 180px;align-self:center;font-size:12.5px;color:#6b7785}.pd-out b{color:#0d6b36}
 .pd-lab{font-size:12.5px;font-weight:700;color:#4b5763;margin:8px 0 4px}
 .pd-line{display:grid;grid-template-columns:minmax(0,1fr) 170px 58px 58px 88px 32px;gap:5px;align-items:center;margin-bottom:5px}
 .pd-line select,.pd-line input,.pd-note{height:36px;border:1.5px solid #e3e7ec;border-radius:6px;padding:0 6px;font:inherit;font-size:14px;background:#fff;min-width:0;width:100%}
@@ -144,7 +145,9 @@
     const back=shell('<div class="pd-h"><span class="ic">🚛</span><div><h3>'+esc(vehOf(d.bill))+' · Vehicle check</h3><small>'+esc(subOf(d))+'</small></div><button type="button" class="x" data-a="close" aria-label="Close">✕</button></div>'+
       '<div class="pd-skus">'+d.skus.map(s=>'<b>'+esc(s.name)+'</b> '+qtyTxt(s.cs,s.pc,s.unit)).join(' · ')+'</div>'+
       '<div class="pd-pick"><button type="button" class="ok" data-m="ok">✓ All OK</button><button type="button" class="bad" data-m="dmg">⚠ Damage / Gasless</button></div>'+
-      '<div class="pd-time"><label><span>Time In <small class="pd-opt">(optional)</small></span><input type="time" class="tin"></label><button type="button" data-now="tin">Now</button><label><span>Time Out <small class="pd-opt">(optional)</small></span><input type="time" class="tout"></label><button type="button" data-now="tout">Now</button><span class="pd-dur"></span></div>'+
+      // 9 Dec 2026 (Mohit): In and Out are not typed together. Time In here (or "Vehicle In" on the task);
+      // Time Out is saved by "🏁 Vehicle empty" when unloading is over.
+      '<div class="pd-time"><label><span>Time In <small class="pd-opt">(optional)</small></span><input type="time" class="tin"></label><button type="button" data-now="tin">Now</button><span class="pd-out"></span></div>'+
       '<div class="pd-dmg" hidden><div class="pd-hd"><span>SKU</span><span>Type</span><span>IC / CS</span><span>PCS</span><span>Batch no.</span><span></span></div><div class="pd-lines"></div><button type="button" class="pd-add" data-a="add">+ Add line</button><div class="pd-err" hidden></div></div>'+
       // Photos show for All OK too: the vehicle photo is taken at every unloading (Mohit, 18 Nov 2026).
       '<div class="pd-lab">Photos: vehicle (number plate) and any damaged / gasless cases</div><div class="pd-photos"></div>'+
@@ -153,10 +156,11 @@
     const $=s=>back.querySelector(s);
     $('.pd-note').value=ck&&ck.note||'';
     const day=ck&&ck.verified_on||today();
-    $('.tin').value=hhmm(d.bill.time_in||o.arrivedAt||'');$('.tout').value=hhmm(d.bill.time_out||'');
-    const times=()=>{const a=isoOf(day,$('.tin').value);let b=isoOf(day,$('.tout').value);if(a&&b&&b<a)b=new Date(new Date(b).getTime()+864e5).toISOString();return [a,b]};
-    const showDur=()=>{const [a,b]=times();$('.pd-dur').textContent=a&&b?'⏱ '+durTxt(a,b):''};
-    back.querySelectorAll('.pd-time input').forEach(i=>i.addEventListener('input',showDur));showDur();
+    $('.tin').value=hhmm(d.bill.time_in||o.arrivedAt||'');
+    const out0=d.bill.time_out||null;
+    $('.pd-out').innerHTML=out0?'<b>Out '+hhmm(out0)+'</b>'+(d.bill.time_in?' · ⏱ '+durTxt(d.bill.time_in,out0):''):'Out: press <b>🏁 Vehicle empty</b> when unloading is over';
+    const times=()=>{const a=isoOf(day,$('.tin').value);return [a,a&&out0&&out0>=a?out0:null]};
+    const showDur=()=>{};
     let docs=null;
     if(await needDocs()){docs=ERPDocs.panel({client,mount:$('.pd-photos'),entity:'PURCHASE_BILL',id:o.id,slots:['VEHICLE','DAMAGE']})}else $('.pd-photos').textContent='Photos: not available on this page.';
     const skuOpts=v=>'<option value="">Choose SKU</option>'+d.skus.map(s=>'<option value="'+esc(s.id)+'"'+(s.id===v?' selected':'')+'>'+esc(s.name)+' ('+qtyTxt(s.cs,s.pc,s.unit)+')</option>').join('');
@@ -208,13 +212,13 @@
         if(docs&&docs.busy())return toast('Photo upload in progress, please wait.','error');
         const [tIn,tOut]=times();
         // Time In / Out optional (Mohit, 18 Nov 2026). Out alone is not saved without In.
-        if(!tIn&&tOut){toast('Enter Time In too, or leave both times empty.','error');$('.tin').focus();return}
+        if(tIn&&out0&&out0<tIn){toast('Time In must be before Time Out '+hhmm(out0)+'.','error');$('.tin').focus();return}
         const photos=docs?docs.has('DAMAGE'):0;
         const txt=mode==='ok'?'All goods OK: no damage, gasless or shortage.':items.map(x=>x.sku_name+' · '+issueTxt(x.issue)+': '+qtyTxt(x.cases,x.pcs,unitOfSku(d,x.sku_id))).join('\n')+'\nPhotos: '+photos;
         if(mode==='dmg'&&docs&&!photos&&!await confirm('NO PHOTO ADDED\n\nA photo helps the company accept the claim. Submit without a photo?'))return;
-        if(!await confirm((mode==='ok'?'SUBMIT: ALL OK?':'SUBMIT DAMAGE REPORT?')+'\n\n'+vehOf(d.bill)+' · Inv '+d.bill.invoice_no+'\n'+txt+(tIn?'\nTime In '+hhmm(tIn)+(tOut?' · Out '+hhmm(tOut)+' ('+durTxt(tIn,tOut)+')':' · Out not entered'):'\nVehicle time not entered')+'\n\nAdmin and Sales Head will get this report.'))return;
+        if(!await confirm((mode==='ok'?'SUBMIT: ALL OK?':'SUBMIT DAMAGE REPORT?')+'\n\n'+vehOf(d.bill)+' · Inv '+d.bill.invoice_no+'\n'+txt+(tIn?'\nTime In '+hhmm(tIn)+(tOut?' · Out '+hhmm(tOut)+' ('+durTxt(tIn,tOut)+')':' · Out: when vehicle is empty'):'\nVehicle time not entered')+'\n\nAdmin and Sales Head will get this report.'))return;
         busy=true;b.disabled=true;
-        const tm=tIn?await client.rpc('lwb_purchase_vehicle_time',{p_inward:o.id,p_in:tIn,p_out:tOut}):{};
+        const tm=tIn&&!(d.bill.time_in&&hhmm(d.bill.time_in)===$('.tin').value)?await client.rpc('lwb_purchase_vehicle_time',{p_inward:o.id,p_in:tIn,p_out:tOut}):{};
         if(tm.error){busy=false;b.disabled=false;return toast('Vehicle time not saved: '+tm.error.message,'error')}
         const r=await client.rpc('lwb_purchase_damage_report',{p_inward_id:o.id,p_verified_on:ck&&ck.verified_on||today(),p_note:$('.pd-note').value.trim(),p_items:items});
         busy=false;b.disabled=false;
@@ -248,7 +252,7 @@
         '<tr><td colspan="2"><b>Total</b></td><td class="n"><b>'+esc(cs)+'</b></td></tr></tbody></table><div class="pd-meta">Stock: damage / leakage / breakage moved out of saleable to Damage, gasless to Gasless; shortage taken off saleable (Loss).</div>':'')+
       (ck&&ck.note?'<div class="pd-meta"><b>Note:</b> '+esc(ck.note)+'</div>':'')+
       '<div class="pd-lab">Photos</div><div class="pd-photos"></div>'+
-      '<div class="pd-foot">'+(canEdit?'<button type="button" class="go" data-a="edit">'+(ck?'✏ Change':'Check now')+'</button>':'')+(ck&&ck.has_damage&&['admin','manager'].includes(o.role)?'<button type="button" data-a="claim">Claims →</button>':'')+'<button type="button" data-a="close">Close</button></div>');
+      '<div class="pd-foot">'+(canEdit&&d.bill.time_in&&!d.bill.time_out?'<button type="button" class="ok" data-a="empty">🏁 Vehicle empty</button>':'')+(canEdit?'<button type="button" class="go" data-a="edit">'+(ck?'✏ Change':'Check now')+'</button>':'')+(ck&&ck.has_damage&&['admin','manager'].includes(o.role)?'<button type="button" data-a="claim">Claims →</button>':'')+'<button type="button" data-a="close">Close</button></div>');
     if(await needDocs())ERPDocs.panel({client,mount:back.querySelector('.pd-photos'),entity:'PURCHASE_BILL',id:o.id,slots:['VEHICLE','DAMAGE'],canEdit:false});
     back.addEventListener('click',e=>{
       if(e.target===back)return back.remove();
@@ -256,7 +260,20 @@
       if(b.dataset.a==='close')back.remove();
       if(b.dataset.a==='edit'){back.remove();form(o)}
       if(b.dataset.a==='claim')location.href='purchase-claims.html';
+      if(b.dataset.a==='empty')mark({client,id:o.id,kind:'OUT',vehicle:vehOf(d.bill),onDone:()=>{back.remove();o.onEdit&&o.onEdit()}});
     });
+  }
+
+  /* ---------------- Vehicle In now / Vehicle empty now (9 Dec 2026) ----------------
+     One tap saves the time of that moment (lwb_purchase_vehicle_mark): In when the vehicle comes, Out when it is empty. */
+  async function mark(o){
+    const out=o.kind==='OUT',v=o.vehicle?o.vehicle+': ':'';
+    if(!await confirm(out?v+'Vehicle empty? Time Out = now ('+hhmm(new Date())+').':v+'Vehicle came in? Time In = now ('+hhmm(new Date())+').'))return false;
+    const r=await o.client.rpc('lwb_purchase_vehicle_mark',{p_inward:o.id,p_kind:out?'OUT':'IN'});
+    if(r.error){toast(String(r.error.message||r.error),'error');return false}
+    const t=r.data||{};
+    toast(out?'Vehicle out '+hhmm(t.time_out)+(t.time_in?' · in godown '+durTxt(t.time_in,t.time_out):''):'Vehicle in '+hhmm(t.time_in),'success');
+    o.onDone&&o.onDone(t);return true;
   }
 
   /* ---------------- "vehicle arrived" popup ---------------- */
@@ -307,5 +324,5 @@
       if(t.dataset.ok){close();return form({client,id:t.dataset.ok,role:o.role,mode:'ok',arrivedAt:byBill.get(t.dataset.ok).created_at,onDone:o.onDone})}
     });
   }
-  window.LWBPurchaseDamage={form,view,arrivals};
+  window.LWBPurchaseDamage={form,view,arrivals,mark};
 })();
