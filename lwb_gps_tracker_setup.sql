@@ -2,12 +2,12 @@
 -- The vehicle GPS company (Reflect Tracker, app1.multitrackvts.com) gives live positions by an API token.
 -- The token is a Cloudflare Pages secret (REFLECT_GPS_TOKEN); the page calls /api/gps on our own domain,
 -- which asks this function (with the user's login) whether the user may see the GPS map, then fetches.
--- Who: Admin, Sales Head, Transport (real role, page overrides do not grant it).
+-- Who: Admin, Sales Head, Godown Manager only (real role, page overrides do not grant it). Mohit 9 Dec: nobody else, nowhere else.
 
 CREATE OR REPLACE FUNCTION public.lwb_gps_can_view()
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $fn$
   SELECT jsonb_build_object(
-    'ok', coalesce(lower(btrim(p.role)) IN ('admin','manager','transport'), false),
+    'ok', coalesce(lower(btrim(p.role)) IN ('admin','manager','warehouse'), false),
     'role', lower(btrim(p.role)))
   FROM public.user_profiles p
   WHERE p.id = auth.uid() AND p.active IS TRUE
@@ -23,7 +23,7 @@ RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $
 DECLARE v jsonb;
 BEGIN
   IF NOT coalesce((public.lwb_gps_can_view()->>'ok')::boolean, false) THEN
-    RAISE EXCEPTION 'GPS Vehicles is only for Admin, Sales Head and Transport';
+    RAISE EXCEPTION 'GPS Vehicles is only for Admin, Sales Head and Godown Manager';
   END IF;
   SELECT coalesce(jsonb_agg(jsonb_build_object(
       'vehicle_no', x.vehicle_no, 'vehicle_type', x.vehicle_type, 'ownership', x.ownership,

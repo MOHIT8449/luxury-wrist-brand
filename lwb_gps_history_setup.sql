@@ -103,7 +103,7 @@ RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $
 DECLARE d date := coalesce(p_day, (now() AT TIME ZONE 'Asia/Kolkata')::date); c public.lwb_gps_config%ROWTYPE; v jsonb; g jsonb;
 BEGIN
   IF NOT coalesce((public.lwb_gps_can_view()->>'ok')::boolean, false) THEN
-    RAISE EXCEPTION 'GPS Vehicles is only for Admin, Sales Head and Transport';
+    RAISE EXCEPTION 'GPS Vehicles is only for Admin, Sales Head and Godown Manager';
   END IF;
   SELECT * INTO c FROM public.lwb_gps_config WHERE id = 1;
   SELECT coalesce(jsonb_agg(x ORDER BY x->>'vehicle_key', x->>'reached_at' NULLS LAST, x->>'order_no'), '[]'::jsonb) INTO v FROM (
@@ -147,7 +147,7 @@ DECLARE d date := coalesce(p_day, (now() AT TIME ZONE 'Asia/Kolkata')::date);
         k text := nullif(upper(regexp_replace(coalesce(p_vehicle, ''), '[^A-Za-z0-9]', '', 'g')), ''); v jsonb;
 BEGIN
   IF NOT coalesce((public.lwb_gps_can_view()->>'ok')::boolean, false) THEN
-    RAISE EXCEPTION 'GPS Vehicles is only for Admin, Sales Head and Transport';
+    RAISE EXCEPTION 'GPS Vehicles is only for Admin, Sales Head and Godown Manager';
   END IF;
   SELECT coalesce(jsonb_agg(jsonb_build_array(p.vehicle_key, p.at, round(p.lat::numeric, 6), round(p.lng::numeric, 6),
                   round(p.speed::numeric), p.ignition, p.odometer_km, p.address) ORDER BY p.vehicle_key, p.at), '[]'::jsonb)
