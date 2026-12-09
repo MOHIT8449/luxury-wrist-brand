@@ -22,6 +22,9 @@
   const money=n=>{const v=Number(n);return Number.isFinite(v)?(Math.round(v*100)/100).toLocaleString("en-IN"):"0"};
   const ago=t=>t?new Date(t).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"";
   let DB=null,ROLE="";
+  /* 9 Dec 2026 (Mohit): a rate request rings only the salesman's own Sales Head. Admin gets a quiet bell, so this popup
+     does not open by itself for Admin's asks; Admin opens them from the bell or the Rate card "Rate requests" button. */
+  const isAdmin=()=>String(ROLE||"").toLowerCase()==="admin";
   /* Rate requests are decided right here (Mohit, 7 Dec 2026): Party Rate Offer page is off the menu, so no link to it. */
   async function loadAsks(db){
     try{const {data,error}=await db.rpc("lwb_rate_ask_list",{p_days:15});if(error)throw error;return (data||[]).filter(a=>a.status==="PENDING")}catch(e){return []}
@@ -41,7 +44,7 @@
       db.from("lwb_tasks").select("id,title,details,priority,created_at").eq("assigned_to",me.id).in("status",["OPEN","IN_PROGRESS"]).eq("title","Verify rates: landing changed").order("created_at",{ascending:false}).limit(8),
       loadAsks(db)]);
     let seen=[];try{seen=JSON.parse(sessionStorage.getItem("lwbRrkSeen")||"[]")}catch(e){}
-    const tasks=(tq.data||[]).filter(t=>force||!seen.includes(t.id)),ak=asks.filter(a=>force||!seen.includes("a"+a.id));
+    const tasks=(tq.data||[]).filter(t=>force||!seen.includes(t.id)),ak=asks.filter(a=>force||(!isAdmin()&&!seen.includes("a"+a.id)));
     if(!tasks.length&&!ak.length){if(force)alert("No rate request or rate check waiting.");return 0}
     if(!document.getElementById("rrkCss")){const st=document.createElement("style");st.id="rrkCss";st.textContent=css;document.head.appendChild(st)}
     document.querySelectorAll(".rrk-bd").forEach(x=>x.remove());
