@@ -1,9 +1,12 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
-    {"id": 62, "date": "2026-12-09", "roles": ["admin", "manager", "sales"], "page": "party-rates.html",
+    {"id": 63, "date": "2026-12-09", "roles": ["admin", "manager", "sales"], "page": "party-rates.html",
      "en": {"t": "Lower rate request rings only the salesman's own Sales Head", "d": "A salesman's lower rate request now rings (siren) only his own Sales Head. Other Sales Heads do not get it. Admin gets a quiet bell 'Approval came (info)' and can still approve if needed."},
      "hi": {"t": "कम रेट की मांग अब सिर्फ अपने सेल्स हेड को", "d": "सेल्समैन की कम रेट वाली मांग का सायरन अब सिर्फ उसके अपने सेल्स हेड को बजेगा। दूसरे सेल्स हेड को नहीं जाएगा। एडमिन को सिर्फ बेल में जानकारी आएगी, चाहें तो वहीं से अप्रूव कर सकते हैं।"}},
+    {"id": 62, "date": "2026-12-08", "roles": ["admin", "manager", "accounts"], "page": "purchase-register.html",
+     "en": {"t": "Send godown location to the driver from Company dispatch", "d": "In ECRS Company dispatch, type the driver number and tap \"📍 Save + Location\". It saves the dispatch and opens WhatsApp with the godown location for that driver."},
+     "hi": {"t": "Company dispatch से ड्राइवर को गोडाउन लोकेशन भेजें", "d": "ECRS Company dispatch में ड्राइवर का नंबर डालें और \"📍 Save + Location\" दबाएँ। डिस्पैच सेव होगा और ड्राइवर के नंबर पर WhatsApp में गोडाउन लोकेशन खुल जाएगी।"}},
     {"id": 61, "date": "2026-12-08", "roles": ["*"], "page": "purchase-register.html",
      "en": {"t": "All names now in CAPITAL letters", "d": "Old names written in small letters (transport, party, supplier, SKU, vehicle, driver, city, address ...) are changed to CAPITAL. New names in the masters are saved in CAPITAL by themselves, also from Excel."},
      "hi": {"t": "सभी नाम अब CAPITAL अक्षरों में", "d": "छोटे अक्षरों में लिखे पुराने नाम (ट्रांसपोर्ट, पार्टी, सप्लायर, SKU, गाड़ी, ड्राइवर, शहर, पता ...) CAPITAL कर दिए गए। मास्टर में नया नाम अपने आप CAPITAL में सेव होगा, Excel से भी।"}},
