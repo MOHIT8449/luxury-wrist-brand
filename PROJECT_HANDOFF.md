@@ -6,6 +6,16 @@
 
 
 
+## Gate Pass duty reminder + purchase vehicle In / Empty (9 Dec 2026, Mohit)
+- `gate-duty-nag.js` (loaded by erp-shell.js for Admin / Sales Head): if nobody holds today's Gate Pass duty
+  (`lwb_gate_nag()` gives holder + Godown Managers), a popup asks to assign; "Later" = 5 min (localStorage
+  `lwbGateNagAt`, shared by all pages/tabs); checks every minute, 8 AM–9 PM IST. Assign = `lwb_gate_assign`.
+- Purchase vehicle check popup no longer asks Time Out. Time In stays; Out is one tap "🏁 Vehicle empty"
+  (`lwb_purchase_vehicle_mark(bill,'IN'|'OUT')`, time = now). Godown dashboard purchase task steps:
+  In → Check → Photo → Empty; a vehicle checked today stays on the card till Vehicle empty. Gate Pass page
+  purchase rows get ▶ In / 🏁 Empty; Purchase report popup gets 🏁 Vehicle empty.
+- SQL: `lwb_gate_duty_nag_vehicle_out_setup.sql` (new functions only). Test: tests/gate-pass.
+
 ## Lower rate ask rings only the salesman's own Sales Head (9 Dec 2026, Mohit)
 - Mohit (screenshot: TSK-158 siren "Lower rate asked: H M TRADERS" from NADIM TINWALA ringing for Admin): it must go only to the Sales Head that salesman works under; no other Sales Head; Admin no siren, only a note "approval aaya, dena ho to de dijiye".
 - SQL `lwb_rate_ask_head_only_setup.sql` (test `tests/rate-ask-head-only`, PGlite): `lwb_rate_ask_head(by, party)` = asker's `lwb_salesmen.head_id` (active manager), else head of the party's salesman. `lwb_rate_ask_tell` sends RATE_ASK bell + URGENT task only to that head; Admin gets a RATE_ASK_INFO bell (no task). No head found / a Sales Head asked: Admin gets a NORMAL task (no siren). `lwb_rate_ask_list` / `lwb_rate_ask_decide`: a Sales Head sees / decides only own team (+ asks with no head); Admin all. Clean-up cancels open wrong-person sirens; LWB-REPORT prints counts + salesmen without a head.
