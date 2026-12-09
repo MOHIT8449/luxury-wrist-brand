@@ -6,6 +6,10 @@
 
 
 
+## ECRS Order: download ECRS / Ordered / Pending as images (9 Dec 2026, Mohit)
+- Mohit (screenshot of the ECRS table): below the table, download each of the three parts (ECRS company, Ordered, Pending) as its own image with total cases, total discount; plus one image with all three.
+- `ecrs.html`: button row under the table (`#dlBar`, shown when there are SKUs): ⬇ ECRS, ⬇ Order, ⬇ Pend, ⬇ All 3. `partCanvas(keys)` draws a canvas (3x scale) with SKU rows (CASE bold, PLT, PAY ₹ after disc) for SKUs that have cases in that part, then TOTAL CASE/PLT/PAY, TOTAL GR (before disc), TOTAL DISCOUNT (red), PAY (after disc). Group colours match the table (yellow / green / orange). `dlPart(k)` downloads a PNG named `ECRS|Ordered|Pending|ECRS Ordered Pending YYYY-MM-DD.png`. Pending uses max(0, ECRS − ordered), same as the table. No SQL.
+
 ## Every saved name in CAPITAL letters (8 Dec 2026, Mohit)
 - Mohit (screenshot, Company dispatch Transport list: "buraq logistics", "mehta excel" next to "DEVANSHI SHIPPING"): everything on the website in CAPITAL; change old small-letter names, new ones capital by themselves, tell him what changed.
 - Typing was already capital on every ERP page (erp-caps.js via erp-shell.js); the small-letter rows were older data. order.html (public order form) now loads erp-caps.js too.
