@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="sales.css">
   <script src="erp-shell.js?v=20261207v"></script>
   <script src="sales-common.js"></script>
-  <script src="purchase-damage.js?v=20261206b"></script>
+  <script src="purchase-damage.js?v=20261209"></script>
   <!-- Gate Pass (Mohit, 30 Nov 2026): one of the Godown Managers holds today's gate duty (handed over like the cash box,
        no cash). At the gate he presses Out for delivery for billed + loaded vehicles, checks market returns, checks every
        purchase vehicle (short / damage / gasless + mismatch per item) and keeps the gate register. Data: lwb_gate_pass_setup.sql. -->
@@ -241,9 +241,9 @@
       return '<div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Vehicle</th><th>Bill</th><th class="n">Cases</th><th class="hide-m">Check</th><th class="hide-m">Arrived</th><th class="x hide-m"></th></tr></thead><tbody>'+
         rows.map(p=>{const iss=p.issues||{};const bad=Object.keys(iss).map(k=>(ISSUE[k]||k)+" "+cs(iss[k])).join(" · ");
           const st=!p.checked_at?'<span class="erp-badge red">To check</span>':p.damage?'<span class="erp-badge amber">⚠ '+esc(bad||"Damage")+"</span>":'<span class="erp-badge green">✓ All OK</span>';
-          const acts=B.can_act?'<button type="button" class="sl-btn small'+(p.checked_at?" ghost":"")+'" data-a="pcheck">'+(p.checked_at?"Change":"Check vehicle")+'</button><button type="button" class="sl-btn ghost small" data-a="mis" title="Wrong SKU / extra / not in bill">⚠ Mismatch</button>':"";
-          return '<tr data-bill="'+esc(p.id)+'"><td class="po">'+esc(veh(p.vehicle_no))+'</td><td><b>'+esc(p.invoice_no||"")+"</b> · "+esc(p.supplier||"")+'<span class="sub-m">'+(p.time_in?"In "+esc(tm(p.time_in)):esc(dm(p.received_date||p.created_at)))+(p.gm?" · "+esc(p.gm):"")+'</span><span class="sub-m">'+st+(num(p.mismatch)?' <span class="erp-badge red">Mismatch '+num(p.mismatch)+"</span>":"")+(p.photo_due?' <span class="erp-badge red">📷 Photo pending</span>':"")+'</span><span class="m-acts">'+acts+"</span></td>"+
-            '<td class="n cs">'+cs(p.cases)+'</td><td class="hide-m">'+st+(num(p.mismatch)?' <span class="erp-badge red">Mismatch '+num(p.mismatch)+"</span>":"")+(p.photo_due?' <span class="erp-badge red">📷 Photo pending</span>':"")+'</td><td class="hide-m gp-mut">'+(p.time_in?"In "+esc(tm(p.time_in)):esc(dm(p.received_date||p.created_at)))+(p.gm?" · "+esc(p.gm):"")+(p.checked_by?" · ✓ "+esc(p.checked_by):"")+
+          const acts=B.can_act?(!p.time_in?'<button type="button" class="sl-btn small" data-a="pin">▶ In</button>':!p.time_out?'<button type="button" class="sl-btn small" data-a="pout" title="Unloading over: Time Out = now">🏁 Empty</button>':"")+'<button type="button" class="sl-btn small'+(p.checked_at||!p.time_in?" ghost":"")+'" data-a="pcheck">'+(p.checked_at?"Change":"Check vehicle")+'</button><button type="button" class="sl-btn ghost small" data-a="mis" title="Wrong SKU / extra / not in bill">⚠ Mismatch</button>':"";
+          return '<tr data-bill="'+esc(p.id)+'"><td class="po">'+esc(veh(p.vehicle_no))+'</td><td><b>'+esc(p.invoice_no||"")+"</b> · "+esc(p.supplier||"")+'<span class="sub-m">'+(p.time_in?"In "+esc(tm(p.time_in))+(p.time_out?" · Out "+esc(tm(p.time_out)):""):esc(dm(p.received_date||p.created_at)))+(p.gm?" · "+esc(p.gm):"")+'</span><span class="sub-m">'+st+(num(p.mismatch)?' <span class="erp-badge red">Mismatch '+num(p.mismatch)+"</span>":"")+(p.photo_due?' <span class="erp-badge red">📷 Photo pending</span>':"")+'</span><span class="m-acts">'+acts+"</span></td>"+
+            '<td class="n cs">'+cs(p.cases)+'</td><td class="hide-m">'+st+(num(p.mismatch)?' <span class="erp-badge red">Mismatch '+num(p.mismatch)+"</span>":"")+(p.photo_due?' <span class="erp-badge red">📷 Photo pending</span>':"")+'</td><td class="hide-m gp-mut">'+(p.time_in?"In "+esc(tm(p.time_in))+(p.time_out?" · Out "+esc(tm(p.time_out)):""):esc(dm(p.received_date||p.created_at)))+(p.gm?" · "+esc(p.gm):"")+(p.checked_by?" · ✓ "+esc(p.checked_by):"")+
             '</td><td class="x hide-m"><span class="acts">'+acts+"</span></td></tr>"}).join("")+"</tbody></table></div>";
     }
     // ---------- 4. register ----------
@@ -326,6 +326,7 @@
         else if(a==="out")return outDlg(b.closest(".gp-card"));
         else if(a==="undo")return undoDlg(b.dataset.po);
         else if(a==="pcheck")return LWBPurchaseDamage.form({client,id:b.closest("tr").dataset.bill,role:me.role,onDone:load});
+        else if(a==="pin"||a==="pout"){const id=b.closest("tr").dataset.bill,p=(B.purchases||[]).find(x=>x.id===id)||{};return LWBPurchaseDamage.mark({client,id,kind:a==="pin"?"IN":"OUT",vehicle:veh(p.vehicle_no),onDone:load})}
         else if(a==="mis")return misDlg(b.closest("tr").dataset.bill);
         await load();
       }catch(e){alert(e.message)}finally{busy=false}
