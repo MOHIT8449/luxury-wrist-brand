@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who should see it (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; Admin always sees all), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 67, "date": "2026-12-09", "roles": ["admin", "accounts", "cashier", "manager"], "page": "accounts-dashboard.html",
+     "en": {"t": "Tijori cash: no Received for Admin, WhatsApp note count; Substitute cashier", "d": "Cash to Admin (Tijori) is done at once, note count on WhatsApp (split: count Admin's notes in the Tijori box). 9 AM tijori WhatsApp, 10 AM bell if no cashier. Admin: 👤 Substitute when the cashier is on leave / late. Cash handover tab: Cashier days of the month."},
+     "hi": {"t": "तिजोरी कैश: एडमिन को Received नहीं, नोट WhatsApp पर; बदली कैशियर", "d": "एडमिन (तिजोरी) को दिया कैश तुरंत पूरा, नोट का हिसाब WhatsApp पर। सुबह 9 बजे तिजोरी का WhatsApp, 10 बजे तक कैशियर न बने तो bell। छुट्टी/लेट पर एडमिन 👤 Substitute से कैश बॉक्स दे। Cash handover टैब में महीने के कैशियर दिन।"}},
     {"id": 66, "date": "2026-12-09", "roles": ["manager", "sales", "warehouse"], "page": "driver-returns.html",
      "en": {"t": "Market return: Godown counts, Sales verifies, then stock", "d": "Godown counts each SKU as Good / Damage / Gasless / Leakage-Breakage and sends for verify. Sales Head or the salesman of the PO verifies (or sends back) in Returns > Count to verify; only then it goes into stock."},
      "hi": {"t": "मार्केट रिटर्न: गोडाउन गिनेगा, सेल्स वेरीफाई करेगा, फिर स्टॉक", "d": "गोडाउन हर SKU को अच्छा / डैमेज / गैसलेस / लीकेज-ब्रेकेज में गिनकर वेरीफाई के लिए भेजेगा। Sales Head या उस PO का सेल्समैन Returns > Count to verify में वेरीफाई (या वापस) करेगा; तभी माल स्टॉक में जुड़ेगा।"}},

@@ -78,9 +78,12 @@ Deno.serve(async (req) => {
     const body = await req.json();
     // {handover: slip no.} = the cash handover image to the giver + receivers (lwb_acc_handover_whatsapp_setup.sql)
     const hand = /^\d{1,15}$/.test(String(body?.handover ?? '')) ? Number(body.handover) : 0;
-    let date = String(body?.date || '').slice(0, 10);
+    // {tijori: date} = 9 AM "cash in tijori" image to the Admin keeping it (lwb_acc_cashier_morning_setup.sql)
+    const tij = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.tijori ?? '')) ? String(body.tijori) : '';
+    let date = tij || String(body?.date || '').slice(0, 10);
     if (!hand && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return json(400, { error: 'date required' });
     const claim = hand ? await db.rpc('lwb_handover_wa_claim', { p_batch: hand })
+      : tij ? await db.rpc('lwb_tijori_wa_claim', { p_date: tij })
       : await db.rpc('lwb_daily_wa_claim', { p_date: date, p_test_user: body?.test_user || null, p_only: body?.only || null });
     if (claim.error) return json(500, { error: claim.error.message });
     if (hand) date = String(claim.data?.date || '').slice(0, 10);
