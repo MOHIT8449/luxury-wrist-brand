@@ -8,7 +8,7 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261206d">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261209gr"></script>
+  <script src="erp-shell.js?v=20261209ns"></script>
   <script src="master-popup.js"></script>
   <script src="sales-common.js"></script>
   <style>
@@ -568,8 +568,7 @@
         :rank<5?"Give a task to your level or below. You also see the tasks of everyone below you (Team).":"Your tasks with due date. Mark them done; the giver gets a 🔔. You can also give a task to your own level.";
       el("chainNote").textContent="Admin › Sales Head › Godown Manager › Accounts › Salesman / Driver / Transport. You can give to your level or below.";
       const qs=new URLSearchParams(location.search),qid=Number(qs.get("id")||qs.get("siren"));
-      // Admin: hear and see the siren alarm (task-siren.js) with a sample task.
-      if(isAdmin()){el("sirenDemo").hidden=false;el("sirenDemo").onclick=()=>{if(window.LWBSiren)LWBSiren.demo();else ERPShell.toast("Siren is loading, try again.")}}
+      // 🔕 Admin hears no siren (Mohit 9 Dec 2026), so the Admin siren demo button stays hidden.
       document.addEventListener("lwb:task-changed",()=>load());
       if(qs.get("tab")==="ALL"&&me.realRole==="admin")tab="ALL";
       document.addEventListener("click",e=>{
