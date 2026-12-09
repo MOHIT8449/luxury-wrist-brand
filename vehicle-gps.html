@@ -13,7 +13,7 @@
   <script src="erp-shell.js?v=20261209ns"></script>
   <script src="sales-common.js"></script>
   <script src="vehicle-no.js"></script>
-  <script src="gps-report.js?v=20261209a"></script>
+  <script src="gps-report.js?v=20261209tr"></script>
   <style>
     /* GPS Vehicles (Mohit, 9 Dec 2026): Reflect Tracker GPS. Live map, route of a day with parties, reports. */
     .gv-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
@@ -64,6 +64,28 @@
     .leaflet-tooltip.gv-tip{font:600 11.5px/1.25 var(--erp-font,Arial);padding:3px 6px;border-radius:6px}
     .gv-sq{display:grid;place-items:center;font-size:18px;line-height:1;text-shadow:0 1px 2px #fff}
     .gv-stop{display:grid;place-items:center;border-radius:50%;background:#d4a106;color:#fff;font:700 11px/1 Arial;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+    /* Porter-style rounds: godown -> parties -> back to godown */
+    .gv-rd{background:#fff;border:1px solid var(--erp-line);border-radius:var(--erp-r,10px);padding:8px 10px;display:grid;gap:6px;cursor:pointer}
+    .gv-rd:hover{box-shadow:0 0 0 3px rgba(20,101,212,.15)}
+    .gv-rd-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--erp-muted)}
+    .gv-rd-h b{font-size:14px;color:#1f2a30}
+    .gv-rd-h .km{font-size:15px;color:#1465d4;font-weight:800}
+    .gv-rd-h .grow{flex:1}
+    .gv-bdg{font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;white-space:nowrap}
+    .gv-bdg.ok{background:#e3f3ea;color:#17643a}.gv-bdg.go{background:#e6effc;color:#1465d4}.gv-bdg.ret{background:#fff2dc;color:#8a5a00}
+    .gv-steps{display:grid;gap:0;margin-left:4px}
+    .gv-st{display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:start;font-size:12.5px;position:relative;padding-bottom:6px}
+    .gv-st:not(:last-child):before{content:"";position:absolute;left:6px;top:13px;bottom:-1px;border-left:2px solid #1465d4}
+    .gv-st.rt:not(:last-child):before{border-left:2px dashed #7a8794}
+    .gv-st i{width:12px;height:12px;border-radius:50%;margin-top:2px;border:2px solid #fff;box-shadow:0 0 0 1.5px currentColor;background:currentColor}
+    .gv-st i.g{color:#16803c}.gv-st i.p{color:#c0262d}.gv-st i.t{color:#7a8794;background:#fff}
+    .gv-st .tx{min-width:0}.gv-st .tx small{display:block;color:var(--erp-muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .gv-st .tm{font-weight:700;white-space:nowrap;font-size:12px}
+    .gv-pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.4)}
+    .gv-pin span{transform:rotate(45deg);color:#fff;font:800 12px/1 Arial}
+    .gv-pin.g{background:#16803c}.gv-pin.p{background:#c0262d}.gv-pin.w{background:#d4a106}
+    .gv-arw{color:#1465d4;font:900 13px/1 Arial;text-shadow:0 0 2px #fff,0 0 2px #fff}
+    .gv-arw.b{color:#5b6b78}
     .gv-rep{display:none}
     .gv-raw{max-height:50vh;overflow:auto;background:#0f1d21;color:#d7f0e4;font:12px/1.45 ui-monospace,Consolas,monospace;padding:10px;border-radius:8px;white-space:pre-wrap;word-break:break-all;margin:0}
     body.rep .gv-grid{display:none}body.rep .gv-rep{display:block}
@@ -276,7 +298,35 @@
       const [p,t]=await Promise.all([client.rpc("lwb_gps_points_day",{p_day:d,p_vehicle:k}),dayTrips(d)]);
       if(p.error||t.error){el("side").innerHTML='<div class="erp-empty">⚠ '+esc((p.error||t.error).message)+"</div>";return}
       routeData={k,d,R:G.analyse(p.data,{overspeed:t.data.overspeed_kmph}),trips:(t.data.trips||[]).filter(x=>same(x.vehicle_key,k))};
+      routeData.godown=t.data.godown||trips.godown;routeData.reach=t.data.reach_m;
+      routeData.legs=G.legs(p.data,{godown:t.data.godown||trips.godown,reach:t.data.reach_m,
+        parties:routeData.trips.map(x=>({name:x.party_name,order_no:x.order_no,lat:x.lat,lng:x.lng}))}).rounds;
       drawRoute();
+    }
+    // Porter-style round cards: Godown -> parties -> back to Godown.
+    function roundsHtml(rd){
+      if(!rd||!rd.length)return "";
+      return rd.map((x,n)=>{
+        const tot=Math.round((x.outKm+x.backKm)*10)/10,mins=x.outMin+x.backMin;
+        const bdg=x.back?'<span class="gv-bdg ok">✓ Back at godown</span>':x.backMin>0&&x.backKm>0.3?'<span class="gv-bdg ret">↩ Coming back · '+x.nowKm+' km away</span>':'<span class="gv-bdg go">➤ Going</span>';
+        const st=[['g',"Left godown",time(x.from),"",""]];
+        let prev=x.from;
+        x.drops.forEach(d=>{st.push(['p',"<b>"+esc(d.name)+"</b> ✅",time(d.at),(d.order_no?esc(d.order_no)+" · ":"")+G.hm((Date.parse(d.at)-Date.parse(prev))/6e4)+(prev===x.from?" from godown":" from last party"),""]);prev=d.at});
+        if(!x.drops.length)st.push(['p',"Farthest point",time(x.turnAt),esc(place(x.turn.addr,x.turn.lat,x.turn.lng)),""]);
+        st.push(x.back?['g',"Back at godown",time(x.to),"Return "+x.backKm+" km · "+G.hm(x.backMin),"rt"]:['t',"On the way back","now",x.nowKm+" km from godown","rt"]);
+        return '<div class="gv-rd" data-round="'+n+'"><div class="gv-rd-h"><b>Trip '+(n+1)+'</b><span class="km">'+tot+' km</span><span>'+G.hm(mins)+'</span><span class="grow"></span>'+bdg+'</div>'+
+          '<div class="gv-st-sum gv-rd-h"><span>Going <b style="font-size:12.5px;color:#1465d4">'+x.outKm+' km</b> · '+G.hm(x.outMin)+'</span><span>Return <b style="font-size:12.5px;color:#5b6b78">'+x.backKm+' km</b> · '+G.hm(x.backMin)+'</span></div>'+
+          '<div class="gv-steps">'+st.map(([c,t,tm,sub,cls],i)=>'<div class="gv-st'+(st[i+1]&&st[i+1][4]==="rt"?" rt":"")+'"><i class="'+c+'"></i><span class="tx">'+t+(sub?"<small>"+sub+"</small>":"")+'</span><span class="tm">'+tm+"</span></div>").join("")+"</div></div>";
+      }).join("");
+    }
+    // Small direction arrows along a route line.
+    function arrows(line,cls){
+      const n=line.length,every=Math.max(6,Math.floor(n/5));
+      for(let i=Math.floor(every/2);i+1<n;i+=every){
+        const [a,b]=[line[i],line[Math.min(n-1,i+2)]];if(a[0]===b[0]&&a[1]===b[1])continue;
+        const ang=Math.atan2(b[0]-a[0],(b[1]-a[1])*Math.cos(a[0]*Math.PI/180))*180/Math.PI;
+        L.marker(a,{icon:L.divIcon({className:"",html:'<div class="gv-arw '+cls+'" style="transform:rotate('+(-ang)+'deg)">➤</div>',iconSize:[14,14],iconAnchor:[7,7]}),interactive:false,zIndexOffset:-20}).addTo(layer);
+      }
     }
     function drawRoute(){
       const {k,d,R,trips:tr}=routeData,pts=[];
@@ -289,16 +339,33 @@
       ev.sort((a,b)=>(a.at?Date.parse(a.at):9e15)-(b.at?Date.parse(b.at):9e15));
       el("side").innerHTML='<div class="gv-sum">'+sum.map(([a,b,c])=>'<div class="'+(c||"")+'"><small>'+a+"</small><b>"+b+"</b></div>").join("")+"</div>"+
         (R.points?"":'<div class="gv-note">No saved GPS points for '+esc(vName(k))+" on this day. Saving runs every minute from the day it was switched on.</div>")+
+        roundsHtml(routeData.legs)+
         '<div class="gv-tl">'+(ev.length?ev.map((e,n)=>'<div class="gv-ev" data-ev="'+n+'"><span class="tm">'+(e.at?time(e.at):"–")+"</span><span>"+e.i+'</span><span class="tx">'+e.t+(e.s?"<small>"+esc(e.s)+"</small>":"")+"</span></div>").join(""):'<div class="gv-note">Nothing yet.</div>')+"</div>";
       routeData.ev=ev;
-      layer.clearLayers();godown(layer,pts);
+      layer.clearLayers();if(!(routeData.legs||[]).length)godown(layer,pts);else if(routeData.godown&&routeData.godown.lat!=null)pts.push([routeData.godown.lat,routeData.godown.lng]);
       if(R.line.length>1){
-        L.polyline(R.line,{color:"#1465d4",weight:4,opacity:.8}).addTo(layer);pts.push(...R.line);
+        const rd=routeData.legs||[]; // rounds (Porter style)
+        if(rd.length){
+          L.polyline(R.line,{color:"#9aa6b2",weight:3,opacity:.35}).addTo(layer);   // the rest of the day, faint
+          for(const x of rd){
+            if(x.backLine.length>1){L.polyline(x.backLine,{color:"#5b6b78",weight:4,opacity:.85,dashArray:"8 7"}).addTo(layer);arrows(x.backLine,"b")}
+            if(x.outLine.length>1){L.polyline(x.outLine,{color:"#1465d4",weight:5,opacity:.9}).addTo(layer);arrows(x.outLine,"")}
+          }
+        }else L.polyline(R.line,{color:"#1465d4",weight:4,opacity:.8}).addTo(layer);
+        pts.push(...R.line);
         L.circleMarker(R.line[0],{radius:7,color:"#16803c",fillColor:"#fff",fillOpacity:1,weight:3}).bindTooltip("Start "+time(R.firstRun||R.last.at),{className:"gv-tip"}).addTo(layer);
       }
-      R.stops.forEach((s,n)=>L.marker([s.lat,s.lng],{icon:icon(String(n+1),"gv-stop",22)}).bindTooltip("Stop "+(n+1)+" · "+time(s.from)+" · "+G.hm(s.min)+(s.addr?"<br>"+esc(s.addr):""),{className:"gv-tip"}).addTo(layer));
+      const rd=routeData.legs||[],gd=(routeData.godown||trips.godown),rch=Math.max(Number(routeData.reach)||250,250);
+      const near=(a,b)=>b&&b.lat!=null&&G.meters(a.lat,a.lng,b.lat,b.lng)<=rch;
+      const pin=(c,txt)=>L.divIcon({className:"",html:'<div class="gv-pin '+c+'"><span>'+txt+"</span></div>",iconSize:[26,26],iconAnchor:[4,30]});
+      if(rd.length){
+        // Porter style: green pin = godown (pickup), red numbered pins = parties (drop). Stops at those places are not repeated.
+        if(gd&&gd.lat!=null)L.marker([gd.lat,gd.lng],{icon:pin("g","G"),zIndexOffset:300}).bindTooltip("Godown",{className:"gv-lbl",direction:"right",offset:[14,-16],permanent:true}).addTo(layer);
+        let dn=0;for(const x of rd)for(const d of x.drops)L.marker([d.lat,d.lng],{icon:pin("p",++dn),zIndexOffset:300}).bindTooltip(esc(d.name)+" · "+time(d.at),{className:"gv-tip",direction:"right",offset:[14,-16]}).addTo(layer);
+      }
+      R.stops.forEach((s,n)=>(rd.length&&(near(s,gd)||tr.some(x=>near(s,x))))?0:L.marker([s.lat,s.lng],{icon:icon(String(n+1),"gv-stop",22)}).bindTooltip("Stop "+(n+1)+" · "+time(s.from)+" · "+G.hm(s.min)+(s.addr?"<br>"+esc(s.addr):""),{className:"gv-tip"}).addTo(layer));
       for(const o of R.overspeed)L.circleMarker([o.lat,o.lng],{radius:5,color:"#c0262d",fillColor:"#c0262d",fillOpacity:.9}).bindTooltip("Over speed "+o.maxSpeed+" km/h · "+time(o.from),{className:"gv-tip"}).addTo(layer);
-      for(const x of tr)if(partyMarker(x,layer))pts.push([x.lat,x.lng]);
+      for(const x of tr){if(rd.length&&x.lat!=null&&rd.some(r=>r.drops.some(d=>d.name===x.party_name))){pts.push([x.lat,x.lng]);continue}if(partyMarker(x,layer))pts.push([x.lat,x.lng])}
       if(R.last){const v=list.find(z=>vkey(z)===k)||{name:k,st:"lost",speed:null},isToday=d===today();
         vehMarker({...v,lat:R.last.lat,lng:R.last.lng,st:isToday?v.st:"lost",speed:isToday?v.speed:null},layer)}
       el("rGmap").hidden=!R.last;if(R.last)el("rGmap").href="https://www.google.com/maps?q="+R.last.lat+","+R.last.lng;
@@ -385,7 +452,7 @@
     el("rVeh").onchange=loadRoute;el("rDay").onchange=loadRoute;
     el("pVeh").onchange=loadRep;el("pDay").onchange=loadRep;
     el("side").addEventListener("click",e=>{
-      if(tab==="route"){const r=e.target.closest("[data-ev]");const x=r&&routeData&&routeData.ev[r.dataset.ev];if(x&&x.lat!=null)map.setView([x.lat,x.lng],16);return}
+      if(tab==="route"){const rc=e.target.closest("[data-round]"),rx=rc&&routeData&&routeData.legs&&routeData.legs[rc.dataset.round];if(rx){map.fitBounds(rx.outLine.concat(rx.backLine),{padding:[30,30],maxZoom:16});return}const r=e.target.closest("[data-ev]");const x=r&&routeData&&routeData.ev[r.dataset.ev];if(x&&x.lat!=null)map.setView([x.lat,x.lng],16);return}
       if(tab!=="live")return;
       const r=e.target.closest("[data-route]");if(r){vehOptions(el("rVeh"),false);el("rVeh").value=r.dataset.route;el("rDay").value=today();setTab("route");return}
       const c=e.target.closest(".gv-card");if(c)select(c.dataset.k);
