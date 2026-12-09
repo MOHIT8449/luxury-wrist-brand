@@ -60,6 +60,9 @@
   [/^LOAD_QTY_OK$/,"✅","act","Loaded qty OK","Open"],
   [/^LOAD_QTY_REJECTED$/,"↩","bad","Loaded qty sent back","Fix"],
   [/^(PO_)?RATE_APPROVAL$/,"₹","act","Rate below min","Approve"],
+  [/^RATE_ASK$/,"₹","act","Lower rate asked","Approve"],
+  [/^RATE_ASK_INFO$/,"₹","info","Approval came (info)","Open"],
+  [/^RATE_ASK_DONE$/,"✅","ok","Rate request decided",""],
   [/^(PO_)?RATE_APPROVED$/,"✅","ok","Rate approved",""],
   [/^ORDER_RATE_CHECK$/,"⚠","act","Please check order","Check"],
   [/^STOCK_MOVE_PENDING$/,"📦","act","Stock transfer","Approve"],
@@ -188,6 +191,8 @@
   if(delta)amount=delta[1]+inr(num(delta[2]));
   else{const a=(m.match(/(?:Rs\.?|₹)\s?([\d,]+(?:\.\d+)?)/i)||[])[1];
    if(a)amount=inr(num(a));else if(ord?.total_amount!=null&&/^(ORDER_|PO_|LOADING|VEHICLE|TALLY_BILL)/.test(t))amount=inr(Number(ord.total_amount))}
+  // Lower rate ask: show the asked rate, not the fixed one (9 Dec 2026).
+  if(/^RATE_ASK(_INFO)?$/.test(t)){const x=(m.match(/asked ₹\s?([\d,]+(?:\.\d+)?)/)||[])[1];if(x)amount="Asked "+inr(num(x))}
   const d=[];
   if(ref)d.push(ref);
   const qty=(m.match(/\b(\d[\d,]*)\s?(?:CS|cases)\b/i)||[])[1];if(qty)d.push(num(qty)+" CS");
@@ -251,6 +256,7 @@
   [/^ORDER_DELAY_DELIVERY$/,["warehouse-orders.html?late=delivery"]],
   [/^ORDER_DELAY_APPROVAL$/,["warehouse-orders.html?late=approval"]],
   [/^RATE_APPROVAL$/,["quick-slip.html?review={o}"]],
+  [/^RATE_ASK(_INFO)?$/,["party-rates.html#asks"]],
   [/^BILL_CHANGE_/,["party-billing.html?tab=chg&change={o}"]],
   [/^RATE_APPROVED$/,["quick-slip.html?order={o}"]],
   [/^PO_RATE_APPROVAL$/,["warehouse-orders.html?rate={o}"]],
