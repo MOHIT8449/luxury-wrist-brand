@@ -203,3 +203,28 @@ test('returns + purchase: holder can check any return, bells mirrored, mismatch 
   const me=(await one('select lwb_gate_me() m')).m;
   assert.equal(me.holder,'MAHESH');assert.equal(me.is_holder,false);
 });
+
+// lwb_gate_duty_nag_vehicle_out_setup.sql (9 Dec 2026): reminder when nobody has gate duty; vehicle In now / Empty (Out) now.
+test('gate duty reminder + purchase vehicle In / Empty', async()=>{
+  await db.exec(`CREATE OR REPLACE FUNCTION public.lwb_pc_checker() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+    AS $$ SELECT coalesce((SELECT lower(btrim(p.role)) FROM public.user_profiles p WHERE p.id = auth.uid()) IN ('admin','manager','warehouse','accounts'), false) $$`);
+  const s=await readFile(new URL('../../lwb_gate_duty_nag_vehicle_out_setup.sql',import.meta.url),'utf8');
+  await db.exec(s);await db.exec(s);
+  await db.query("update lwb_gate_duty set status='DONE' where status in ('ACTIVE','PENDING')");
+  await as(gm1);assert.equal((await one('select lwb_gate_nag() n')).n,null,'Godown Manager gets no reminder');
+  await as(head);let n=(await one('select lwb_gate_nag() n')).n;
+  assert.equal(n.holder,null);assert.equal(n.gms.length,3);
+  await db.query('select lwb_gate_assign($1,null)',[gm2]);
+  n=(await one('select lwb_gate_nag() n')).n;assert.equal(n.holder,'SURESH');assert.equal(n.gms,undefined);
+  // vehicle In now, then Empty (Out) now
+  const g=(await one("insert into lwb_goods_inward(invoice_no,supplier_name,vehicle_no) values('INV-90','HCCB','GJ05CY2735') returning id")).id;
+  await as(acc);await err('select lwb_purchase_vehicle_mark($1,$2)',[g,'OUT'],/Mark Vehicle In first/);
+  await as(gm1);
+  const a=(await one('select lwb_purchase_vehicle_mark($1,$2) r',[g,'IN'])).r;assert.ok(a.time_in);assert.equal(a.time_out,null);
+  await err('select lwb_purchase_vehicle_mark($1,$2)',[g,'IN'],/already in/);
+  const b=(await one('select lwb_purchase_vehicle_mark($1,$2) r',[g,'OUT'])).r;assert.ok(b.time_out);
+  await err('select lwb_purchase_vehicle_mark($1,$2)',[g,'OUT'],/already out/);
+  await err('select lwb_purchase_vehicle_mark($1,$2)',[g,'X'],/IN or OUT/);
+  await db.query("insert into user_profiles values($1,'SALES','sales',true,null)",[U(7)]);
+  await as(U(7));await err('select lwb_purchase_vehicle_mark($1,$2)',[g,'IN'],/Only Admin/);
+});

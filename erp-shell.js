@@ -1007,6 +1007,18 @@
     taskSiren(role);
     whatsNew(top,role);
     rateRecheck(role);
+    gateNag(role);
+  }
+
+  // Gate Pass duty reminder (Mohit, 9 Dec 2026): nobody has today's gate duty -> Admin / Sales Head popup every 5 min till assigned.
+  async function gateNag(role){
+    try{
+      if(!["admin","manager"].includes(role))return;
+      const c=window.__lwbBellClient;if(!c)return;
+      await new Promise(r=>setTimeout(r,4000));
+      if(!window.LWBGateNag)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="gate-duty-nag.js?v=20261209";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      window.LWBGateNag.init({db:c,role});
+    }catch(e){}
   }
 
   // Rates to check (Mohit, 4 Dec 2026): landing changed / lower rate asked -> popup for Admin / Sales Head (rate-recheck.js).
