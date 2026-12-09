@@ -16,7 +16,7 @@
     if(document.getElementById("pstCss"))return;
     const s=document.createElement("style");s.id="pstCss";
     s.textContent=`.pst-back{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:950;display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px;overflow:auto}
-.pst-pop{width:min(560px,100%);background:#fff;border-radius:12px;box-shadow:0 24px 60px rgba(15,23,42,.3);color:#1f2a37;font-size:14px}
+.pst-pop{width:min(600px,100%);background:#fff;border-radius:12px;box-shadow:0 24px 60px rgba(15,23,42,.3);color:#1f2a37;font-size:14px}
 .pst-h{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid #e3e7ec}.pst-h h3{margin:0;font-size:16px;flex:1;min-width:0}
 .pst-h h3 small{display:block;font-size:12.5px;color:#6b7785;font-weight:500}
 .pst-x{border:1px solid #e3e7ec;background:#fff;border-radius:6px;width:32px;height:32px;font-size:15px;cursor:pointer;flex:none}
@@ -38,9 +38,9 @@
 .pst-as{margin:0 0 8px;font-size:12.5px;color:#1d4d33}.pst-as:empty{display:none}
 .pst-err{background:#ffebeb;color:#9b2020;padding:7px 10px;border-radius:6px;margin-top:8px;font-size:13px}
 .pst-ft{display:flex;gap:6px;padding:10px 14px;border-top:1px solid #e3e7ec}
-.pst-ft button{height:36px;padding:0 12px;border-radius:6px;border:1px solid #e3e7ec;background:#fff;color:#1f2a37;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;flex:1 1 0;min-width:0;white-space:nowrap}
-.pst-ft .go{background:#1a56c4;border-color:#1a56c4;color:#fff}.pst-ft .no{color:#b42318;border-color:#f0c2c2}
-@media(max-width:540px){.pst-back{padding:0}.pst-pop{border-radius:0;min-height:100%}.pst-f{grid-template-columns:1fr 1fr}.pst-f label:first-child{grid-column:1/-1}.pst-f label:nth-child(3){grid-column:auto}.pst-f label:nth-child(6){grid-column:1/-1}.pst-t td input{width:68px}.pst-lg{display:none}}`;
+.pst-ft button{height:36px;padding:0 12px;border-radius:6px;border:1px solid #e3e7ec;background:#fff;color:#1f2a37;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;flex:1 1 auto;min-width:0;white-space:nowrap}
+.pst-ft .go{background:#1a56c4;border-color:#1a56c4;color:#fff}.pst-ft .wa{background:#13824a;border-color:#13824a;color:#fff}.pst-ft .no{color:#b42318;border-color:#f0c2c2}
+@media(max-width:540px){.pst-back{padding:0}.pst-pop{border-radius:0;min-height:100%}.pst-f{grid-template-columns:1fr 1fr}.pst-f label:first-child{grid-column:1/-1}.pst-f label:nth-child(3){grid-column:auto}.pst-f label:nth-child(6){grid-column:1/-1}.pst-t td input{width:68px}.pst-lg{display:none}.pst-ft{flex-wrap:wrap}.pst-ft button{flex:1 1 40%}}`;
     document.head.appendChild(s);
   }
   function dispatch({client,truck,onDone,driver}){
@@ -66,7 +66,7 @@
         <p class="pst-hint">* wale sab zaroori hain, sirf company invoice no. optional. Bill cases same: just Save (same driver) or enter the new driver mobile. Different: change the cases. Saving with the driver sends "Vehicle on the way" to the Godown Manager and Sales Head.</p>
         <div id="pstErr" class="pst-err" hidden></div>
       </div>
-      <div class="pst-ft"><button type="button" class="go" data-save>Save dispatch</button>${t.closed_at?'<button type="button" data-open>Open again</button>':'<button type="button" class="no" data-close>✕ Not coming</button>'}<button type="button" data-x>Cancel</button></div></div>`;
+      <div class="pst-ft"><button type="button" class="go" data-save>Save dispatch</button>${window.LWBDial&&LWBDial.sendLoc?'<button type="button" class="wa" data-savewa title="Save, then send the godown location to this driver on WhatsApp">📍 Save + Location</button>':""}${t.closed_at?'<button type="button" data-open>Open again</button>':'<button type="button" class="no" data-close>✕ Not coming</button>'}<button type="button" data-x>Cancel</button></div></div>`;
     document.body.appendChild(back);
     const $=s=>back.querySelector(s);
     const diff=(a,b)=>{const d=a-b;return d?'<span class="pst-d '+(d<0?"m":"p")+'">'+(d>0?"+":"")+fmt(d)+"</span>":'<span class="pst-d ok">✓</span>'};
@@ -89,7 +89,19 @@
     back.addEventListener("click",e=>{if(e.target===back)close()});
     const err=m=>{$("#pstErr").hidden=!m;$("#pstErr").textContent=m||""};
     const clean=m=>String(m||"").replace(/^.*?ERROR:\s*/,"");
-    $("[data-save]").onclick=async()=>{
+    // "📍 Save + Location" (Mohit, 8 Dec 2026): same save, then WhatsApp the godown location to the driver (Dial Book).
+    // The WhatsApp tab is opened at the tap (else the browser blocks it) and filled after saving.
+    const sw=$("[data-savewa]");
+    $("[data-save]").onclick=()=>save(false);
+    if(sw)sw.onclick=()=>save(true);
+    const save=async wa=>{
+      let w=null;if(wa){try{w=window.open("","_blank")}catch(e){}}
+      const res=await save1();
+      if(!res){if(w)w.close();return}
+      if(wa&&res.veh){const ok=await LWBDial.sendLoc({client,vehicle:res.veh,win:w});if(!ok&&w)w.close()}else if(w)w.close();
+      close();if(onDone)onDone("dispatch",res.ow);
+    };
+    const save1=async()=>{
       const vc=window.LWBVeh?LWBVeh.check($("#pstVeh").value):null;
       if(vc&&!vc.empty&&!vc.ok){if($("#pstVeh").lwbVehShow)$("#pstVeh").lwbVehShow();return err("Vehicle no.: "+vc.err)}
       const veh=vc&&vc.ok?vc.value:$("#pstVeh").value.trim(),inv=$("#pstInv").value.trim();
@@ -101,16 +113,17 @@
       if(!mob&&!(sd&&sd.checked)){$("#pstMob").focus();return err("Driver mobile likhiye (ya Same driver par tick kijiye)")}
       if(!dname){$("#pstDrv").focus();return err("Driver ka naam likhiye")}
       const trv=$("#pstTr").value;if(!trv||trv==="__new__"){$("#pstTr").focus();return err("Transport chuniye")}
-      $("[data-save]").disabled=true;
+      const B=back.querySelectorAll("[data-save],[data-savewa]"),dis=v=>B.forEach(b=>b.disabled=v);
+      dis(true);
       const r=await client.rpc("lwb_ecrs_dispatch",{p_truck:t.id,p_vehicle:veh,p_invoice:inv,p_invoice_date:$("#pstDt").value||null,
         p_rows:rows.map(x=>({sku_id:x.sku_id,name:x.name,cs:x.sent}))});
-      if(r.error){$("[data-save]").disabled=false;return err(/function|schema cache/i.test(r.error.message)?"Purchase stages are not set up yet (lwb_purchase_stages_setup.sql runs by itself when merged).":"Not saved: "+clean(r.error.message))}
+      if(r.error){dis(false);err(/function|schema cache/i.test(r.error.message)?"Purchase stages are not set up yet (lwb_purchase_stages_setup.sql runs by itself when merged).":"Not saved: "+clean(r.error.message));return null}
       let ow=null;const same=!mob&&sd&&sd.checked&&vc&&vc.ok;
       if(mob||same){const o=rows.reduce((a,x)=>a+x.cs,0);
         const w=await client.rpc("lwb_ecrs_on_way",{p_truck:t.id,p_mobile:mob||"",p_name:dname||null,p_ordered_cs:o,p_transport:trv});
-        if(w.error){$("[data-save]").disabled=false;return err("Dispatch saved, but driver not saved: "+clean(w.error.message))}
+        if(w.error){dis(false);err("Dispatch saved, but driver not saved: "+clean(w.error.message));return null}
         ow=w.data||{}}
-      close();if(onDone)onDone("dispatch",ow);
+      return {ow,veh:ow?veh:null};
     };
     const cl=$("[data-close]"),op=$("[data-open]");
     if(cl)cl.onclick=async()=>{
