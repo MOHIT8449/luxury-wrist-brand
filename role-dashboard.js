@@ -655,20 +655,33 @@
 
       /* 3. Unload purchase: given to me (or every vehicle while I hold the gate) */
       const from30=shift(t,-30);
-      const gb=(await safe(C.from("lwb_goods_inward").select("id,invoice_no,supplier_name,vehicle_no,received_date,created_at").eq("godown_user_id",UID).gte("received_date",from30).order("received_date",{ascending:false}).limit(200)))||[];
+      const gb=(await safe(C.from("lwb_goods_inward").select("id,invoice_no,supplier_name,vehicle_no,received_date,created_at,time_in,time_out").eq("godown_user_id",UID).gte("received_date",from30).order("received_date",{ascending:false}).limit(200)))||[];
       const chk=new Set();
       if(gb.length){const gi=gb.map(x=>x.id);for(let i=0;i<gi.length;i+=100){const c=await safe(C.from("lwb_purchase_checks").select("inward_id").in("inward_id",gi.slice(i,i+100)));(c||[]).forEach(x=>chk.add(x.inward_id))}}
       const gbIds=new Set(gb.map(x=>x.id)),GP=new Map(((G&&G.purchases)||[]).map(p=>[p.id,p]));
-      const P=(HOLD?[...GP.values()].filter(p=>!p.checked_at||p.photo_due).map(p=>({id:p.id,inv:p.invoice_no,sup:p.supplier,v:p.vehicle_no,cases:p.cases,at:p.time_in||p.created_at,photo:!!p.checked_at}))
-        :gb.filter(x=>!chk.has(x.id)).map(x=>{const g=GP.get(x.id)||{};return {id:x.id,inv:x.invoice_no,sup:x.supplier_name,v:x.vehicle_no,cases:g.cases,at:g.time_in||x.created_at||x.received_date,photo:false}})
-          .concat([...GP.values()].filter(p=>p.photo_due&&gbIds.has(p.id)).map(p=>({id:p.id,inv:p.invoice_no,sup:p.supplier,v:p.vehicle_no,cases:p.cases,at:p.time_in||p.created_at,photo:true}))))
-        .sort((x,y)=>(x.photo-y.photo)||String(x.at).localeCompare(String(y.at)));
-      const SP=["Came","Check","Photo","Done"];
-      const purC=card("📦 3 · Unload purchase",go(HOLD?"gate-pass.html?tab=pur":"loading-dispatch.html?tab=purchase","All purchase →"),P.length?'<div class="rd-tasks">'+P.map(p=>
-        task(p.photo?"wt":"now",plate(p.v)||"No vehicle no.",'<span class="rd-tk-w">'+esc(p.sup||"Supplier")+"</span>"+(p.photo?badge("r","📷 Photo pending"):badge("a","To check")),
-          "<b>Inv "+esc(p.inv||"-")+(p.cases?" · "+fmt(p.cases)+" cs":"")+"</b> <small>"+(p.at?ago(p.at)+" ago":"")+"</small>",
-          steps(SP,p.photo?2:1,p.photo),'<button type="button" class="rd-go" data-pcheck="'+esc(p.id)+'">'+(p.photo?"📷 Add photo":"✓ Check & photo")+"</button>")).join("")+"</div>":'<div class="rd-empty">✓ No purchase vehicle to unload.</div>',
-        P.length?"Count every SKU, mark short / damage / gasless (or All OK), add the vehicle photo, Submit.":"","rdPur");
+      /* 9 Dec 2026 (Mohit): Time In and Out are not typed together. Steps: In (tap when the vehicle comes) → Check → Photo →
+         Empty (tap when unloading is over = Time Out). A vehicle checked today stays here till "Vehicle empty" is pressed. */
+      const purOf=(p,ck)=>({id:p.id,inv:p.invoice_no,sup:p.supplier||p.supplier_name,v:p.vehicle_no,cases:p.cases,tin:p.time_in||null,tout:p.time_out||null,
+        at:p.time_in||p.created_at||p.received_date,photo:!!(ck&&p.photo_due),chk:!!ck});
+      const waitOut=p=>p.checked_at&&p.time_in&&!p.time_out&&!p.photo_due;
+      const P=(HOLD?[...GP.values()].filter(p=>!p.checked_at||p.photo_due||waitOut(p)).map(p=>purOf(p,!!p.checked_at))
+        :gb.filter(x=>!chk.has(x.id)).map(x=>{const g=GP.get(x.id)||{};return purOf({...x,cases:g.cases},false)})
+          .concat([...GP.values()].filter(p=>(p.photo_due||waitOut(p))&&gbIds.has(p.id)).map(p=>purOf(p,true))))
+        .sort((x,y)=>(x.chk-y.chk)||(x.photo-y.photo)||String(x.at).localeCompare(String(y.at)));
+      const SP=["In","Check","Photo","Empty"];
+      const kOf=p=>!p.chk?(p.tin?1:0):p.photo?2:3;
+      const hm=v=>v?tm(v):"";
+      const purBtn=p=>{const k=kOf(p);
+        return k===0?'<div class="rd-btns"><button type="button" class="rd-go" data-pmark="IN" data-id="'+esc(p.id)+'" data-v="'+esc(plate(p.v))+'">▶ Vehicle in</button><button type="button" class="rd-go gh" data-pcheck="'+esc(p.id)+'">Check</button></div>'
+          :k===1?'<button type="button" class="rd-go" data-pcheck="'+esc(p.id)+'">✓ Check & photo</button>'
+          :k===2?'<button type="button" class="rd-go" data-pcheck="'+esc(p.id)+'">📷 Add photo</button>'
+          :'<button type="button" class="rd-go ok" data-pmark="OUT" data-id="'+esc(p.id)+'" data-v="'+esc(plate(p.v))+'">🏁 Vehicle empty</button>'};
+      const purBadge=p=>{const k=kOf(p);return k===0?badge("r","Not in yet"):k===1?badge("a","To check"):k===2?badge("r","📷 Photo pending"):badge("g","Checked · unloading")};
+      const purC=card("📦 3 · Unload purchase",go(HOLD?"gate-pass.html?tab=pur":"loading-dispatch.html?tab=purchase","All purchase →"),P.length?'<div class="rd-tasks">'+P.map(p=>{const k=kOf(p);
+        return task(k===2?"wt":k===3?"go":"now",plate(p.v)||"No vehicle no.",'<span class="rd-tk-w">'+esc(p.sup||"Supplier")+"</span>"+purBadge(p),
+          "<b>Inv "+esc(p.inv||"-")+(p.cases?" · "+fmt(p.cases)+" cs":"")+"</b> <small>"+(p.tin?"In "+hm(p.tin)+" · "+ago(p.tin)+" in godown":p.at?"bill "+ago(p.at)+" ago":"")+"</small>",
+          steps(SP,k,k===2),purBtn(p))}).join("")+"</div>":'<div class="rd-empty">✓ No purchase vehicle to unload.</div>',
+        P.length?"Vehicle comes: ▶ Vehicle in. Count every SKU (All OK or damage) + photo. Unloading over: 🏁 Vehicle empty (Time Out).":"","rdPur");
 
       /* 4. Market returns to check */
       const R=HOLD?((G.returns)||[]).filter(r=>r.status==="APPROVED"&&!r.received_at&&r.count_status!=="WAITING"):[];
@@ -712,7 +725,7 @@
       const top=strip([
         "rd-cnt",jump("rdLoad","amber","🚛 Load vehicle",L.length,L.length?fmt(L.reduce((n,x)=>n+x.q,0))+" "+qWord()+" to load":"Nothing to load"),
         HOLD||GV.length?jump("rdGate","blue","🚧 Gate out",HOLD?gateReady.length:GV.length,HOLD?(GV.length-gateReady.length?(GV.length-gateReady.length)+" waiting for bill":"Ready to send"):"Waiting at gate"):"",
-        jump("rdPur","red","📦 Unload purchase",P.length,P.length?P.filter(x=>x.photo).length+" photo pending":"No purchase vehicle"),
+        jump("rdPur","red","📦 Unload purchase",P.length,P.length?[P.filter(x=>!x.chk).length+" to check",P.filter(x=>kOf(x)===3).length+" unloading"].filter(t=>t[0]!=="0").join(" · ")||P.filter(x=>x.photo).length+" photo pending":"No purchase vehicle"),
         jump("rdRet","amber","↩️ Returns to check",retN,retN?"Goods back from market":"Nothing to check"),
         jump("rdTask","violet","📝 My tasks",tk.length,tkLate?'<span class="dn">'+tkLate+" late</span>":tk.length?"Due soon":"No task"),
         kpi(doneN?"green":"teal","✔️ Done today",fmt(doneN),todo?todo+" jobs left":"All done ✓")]);
@@ -885,10 +898,12 @@
   // gate duty Start / Take duty call the Gate Pass RPCs. Then the dashboard redraws.
   const addJs=src=>new Promise((ok,bad)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=bad;document.head.append(s)});
   async function gmAct(e){
-    const pc=e.target.closest("[data-pcheck]"),g=e.target.closest("[data-gate]");if(!pc&&!g)return;
+    const pc=e.target.closest("[data-pcheck]"),g=e.target.closest("[data-gate]"),pm=e.target.closest("[data-pmark]");if(!pc&&!g&&!pm)return;
     e.preventDefault();
     try{
-      if(pc){if(!window.LWBPurchaseDamage)await addJs("purchase-damage.js?v=20261206b");
+      if(pm){if(!window.LWBPurchaseDamage)await addJs("purchase-damage.js?v=20261209");
+        return LWBPurchaseDamage.mark({client:C,id:pm.dataset.id,kind:pm.dataset.pmark,vehicle:pm.dataset.v,onDone:()=>window.LWBRoleDash.refresh()})}
+      if(pc){if(!window.LWBPurchaseDamage)await addJs("purchase-damage.js?v=20261209");
         return LWBPurchaseDamage.form({client:C,id:pc.dataset.pcheck,role:ROLE,onDone:()=>window.LWBRoleDash.refresh()})}
       if(g.dataset.gate==="start"){if(!await confirm("Start today's Gate Pass duty? You will send loaded vehicles out, check returns and purchase vehicles."))return;
         const r=await C.rpc("lwb_gate_start",{p_note:null});if(r.error)throw r.error}

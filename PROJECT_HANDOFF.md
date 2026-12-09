@@ -12,6 +12,15 @@
 - Patched in place: `lwb_receive_return_goods3/2` refuse a Godown login (must count + verify) and any return with an open count; `lwb_my_verify_queue` RETURN_RECEIVE leaves out WAITING, new RETURN_VERIFY item (manager / sales / admin); `lwb_gate_board` returns carry count_status / count_by / verify_note.
 - UI: `driver-returns.html` count popup (4 columns, cases + pcs, Short auto), Approved cards show Waiting verify / Sent back (Count again); new tab "Count to verify" (Verify & add to stock / Send back); salesman opens this page with only that tab (menu Returns now also for Salesman). `gate-pass.html` Returns tab statuses Sales verify / Sent back / In stock. `role-dashboard.js` GM card skips counted returns. Bell routes RETURN_VERIFY, GATE_RETURN_BACK. `dashboard.html` Pending Work for Salesman too.
 - Checked with a mocked database at 1366 / 390 px: no side scroll, no JS errors. Screenshots: project files `return-verify/`.
+## Gate Pass duty reminder + purchase vehicle In / Empty (9 Dec 2026, Mohit)
+- `gate-duty-nag.js` (loaded by erp-shell.js for Admin / Sales Head): if nobody holds today's Gate Pass duty
+  (`lwb_gate_nag()` gives holder + Godown Managers), a popup asks to assign; "Later" = 5 min (localStorage
+  `lwbGateNagAt`, shared by all pages/tabs); checks every minute, 8 AM–9 PM IST. Assign = `lwb_gate_assign`.
+- Purchase vehicle check popup no longer asks Time Out. Time In stays; Out is one tap "🏁 Vehicle empty"
+  (`lwb_purchase_vehicle_mark(bill,'IN'|'OUT')`, time = now). Godown dashboard purchase task steps:
+  In → Check → Photo → Empty; a vehicle checked today stays on the card till Vehicle empty. Gate Pass page
+  purchase rows get ▶ In / 🏁 Empty; Purchase report popup gets 🏁 Vehicle empty.
+- SQL: `lwb_gate_duty_nag_vehicle_out_setup.sql` (new functions only). Test: tests/gate-pass.
 
 ## Lower rate ask rings only the salesman's own Sales Head (9 Dec 2026, Mohit)
 - Mohit (screenshot: TSK-158 siren "Lower rate asked: H M TRADERS" from NADIM TINWALA ringing for Admin): it must go only to the Sales Head that salesman works under; no other Sales Head; Admin no siren, only a note "approval aaya, dena ho to de dijiye".
