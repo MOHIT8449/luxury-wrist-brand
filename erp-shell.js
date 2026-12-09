@@ -198,7 +198,9 @@
       // Vehicle Report (Mohit, 23 Nov 2026): per vehicle / driver for the day: tons loaded, cases delivered, parties, fixed driver.
       {t:"Vehicle Report",h:"vehicle-report.html",i:"truck",r:"admin manager transport accounts",k:"vehicle report driver dashboard ton tons cases delivered trip today gadi truck fixed driver",vo:"accounts"},
       {t:"Driver Delivery / POD",h:"driver-delivery.html",i:"pin",r:"admin manager driver accounts",nm:"accounts"},
-      {t:"Live Tracking",h:"live-tracking.html",i:"pin",r:"admin"}]},
+      {t:"Live Tracking",h:"live-tracking.html",i:"pin",r:"admin"},
+      // GPS Vehicles (Mohit, 9 Dec 2026): all vehicles from the Reflect Tracker GPS on one map (ignition, speed, place, km).
+      {t:"GPS Vehicles",h:"vehicle-gps.html",i:"pin",r:"admin manager transport",k:"gps vehicle tracking reflect tracker gadi truck location ignition speed km map live"}]},
     {group:"Accounts",items:[
       // Finance home (Mohit, 20 Nov 2026): one money page for Admin / Accounts / Cashier: money now, work waiting,
       // brand-wise and party-wise split, money in / out, rough P&L, expenses; every number opens what makes it.
