@@ -288,7 +288,15 @@ jobs:
           # Database copy every day (30 days kept + the 1st of each month for ever); files only the weekly
           # full copy (last 3 kept), so the free 15 GB does not fill up.
           curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1 || command -v rclone >/dev/null
-          rclone config create gdrive drive scope=drive.file token="$GDRIVE_TOKEN" --non-interactive >/dev/null
+          # New rclone prints the token as base64 of {"client_id","client_secret","token"}; old rclone prints the token JSON.
+          tok=$(python3 -c 'import os,sys,json,base64
+          t="".join(os.environ["GDRIVE_TOKEN"].split())
+          if not t.startswith("{"):
+              d=json.loads(base64.urlsafe_b64decode(t+"="*(-len(t)%4)))
+              t=d.get("token") or ""
+          json.loads(t); print(t)') || { echo "::error::GDRIVE_RCLONE_TOKEN is not an rclone token"; exit 1; }
+          echo "::add-mask::$tok"
+          rclone config create gdrive drive scope=drive.file token="$tok" --non-interactive >/dev/null
           D="gdrive:LWB ERP Backup"
           rclone copy "$BK/out-db/" "$D/database/daily/" --quiet
           [ "$DOM" = 01 ] && rclone copyto "$BK/out-db/lwb-db-$DAY.dump.gpg" "$D/database/monthly/lwb-db-$MONTH.dump.gpg" --quiet
