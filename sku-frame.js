@@ -71,7 +71,7 @@
     const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(img,0,0,w,h);
     let id;try{id=g.getImageData(0,0,w,h);}catch(e){return {c,box:[0,0,w,h]};}
     const d=id.data,n=w*h,on=new Uint8Array(n);
-    for(let i=0;i<n;i++){const j=i*4;on[i]=(d[j]<235||d[j+1]<235||d[j+2]<235)?1:0;}
+    for(let i=0;i<n;i++){const j=i*4;on[i]=(d[j]<246||d[j+1]<246||d[j+2]<246)?1:0;}
     const white=i=>{const j=i*4;d[j]=d[j+1]=d[j+2]=255;on[i]=0;};
     // Old side band: tall solid columns from the right edge, 7% - 45% of the width.
     const col=x=>{let m=0;for(let y=0;y<h;y++)m+=on[y*w+x];return m/h;};
@@ -79,11 +79,14 @@
     const solid=(xa,xb)=>{const px=[];for(let y=0;y<h;y+=3)for(let x=xa;x<=xb;x+=3){const i=y*w+x;if(on[i])px.push(i*4);}
       if(px.length<50)return null;const med=o=>{const v=px.map(j=>d[j+o]).sort((a,b)=>a-b);return v[v.length>>1];},cc=[med(0),med(1),med(2)];
       return px.filter(j=>Math.abs(d[j]-cc[0])+Math.abs(d[j+1]-cc[1])+Math.abs(d[j+2]-cc[2])<70).length/px.length>=0.55?cc:null;};
-    const share=(x,cc)=>{let m=0;for(let y=0;y<h;y++){const j=(y*w+x)*4;if(Math.abs(d[j]-cc[0])+Math.abs(d[j+1]-cc[1])+Math.abs(d[j+2]-cc[2])<70)m++;}return m/h;};
-    let xr=w-1;while(xr>w*0.96&&col(xr)<0.5)xr--;
+    const share=(x,cc)=>{let m=0;for(let y=0;y<h;y++){const j=(y*w+x)*4;if(on[y*w+x]&&Math.abs(d[j]-cc[0])+Math.abs(d[j+1]-cc[1])+Math.abs(d[j+2]-cc[2])<70)m++;}return m/h;};
+    let xr=w-1;while(xr>w*0.94&&col(xr)<0.5)xr--;
     if(col(xr)>=0.6){let xs=xr;while(xs>0&&col(xs-1)>=0.6)xs--;const cc=xr-xs+1>=w*0.03?solid(xs,xr):null;
       // The brand name / size printed on the band are white: go on left while the band colour still fills 30% of the column.
-      if(cc){while(xs>0&&share(xs-1,cc)>=0.3)xs--;const bw=xr-xs+1;
+      if(cc){while(xs>0&&share(xs-1,cc)>=0.3)xs--;
+        // ... and on to the white gap before the product (a band with big white text / a light panel).
+        let xg=xs;while(xg>0&&col(xg-1)>=0.15)xg--;if(xr-xg+1<=w*0.45)xs=xg;
+        const bw=xr-xs+1;
         if(bw>=w*0.07&&bw<=w*0.45){const cut=Math.max(0,xs-Math.round(w*0.015));for(let y=0;y<h;y++)for(let x=cut;x<w;x++)white(y*w+x);}}}
     // Parts: keep the biggest one and everything that sits inside it; loose small bits outside go white.
     const lab=new Int32Array(n).fill(-1),parts=[],st=new Int32Array(n);
@@ -95,7 +98,9 @@
     if(!parts.length){g.putImageData(id,0,0);return {c,box:[0,0,w,h]};}
     const big=parts.reduce((m,p)=>p.a>m.a?p:m,parts[0]),mx=w*0.02,my=h*0.02;
     const inside=p=>p.x0>=big.x0-mx&&p.x1<=big.x1+mx&&p.y0>=big.y0-my&&p.y1<=big.y1+my;
-    const drop=parts.map(p=>p!==big&&p.a<big.a*0.12&&!inside(p));
+    // Only bits fully BESIDE the product (left / right, like a sticker) or tiny specks go; a cap or neck above a label stays.
+    const beside=p=>p.x1<big.x0-mx||p.x0>big.x1+mx;
+    const drop=parts.map(p=>p!==big&&((p.a<big.a*0.12&&beside(p))||(p.a<n*0.0002&&!inside(p))));
     let bx0=w,by0=h,bx1=-1,by1=-1;
     parts.forEach((p,i)=>{if(drop[i])return;if(p.x0<bx0)bx0=p.x0;if(p.y0<by0)by0=p.y0;if(p.x1>bx1)bx1=p.x1;if(p.y1>by1)by1=p.y1;});
     if(drop.some(Boolean))for(let i=0;i<n;i++){const l=lab[i];if(l>=0&&drop[l]){white(i);
