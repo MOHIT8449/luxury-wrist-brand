@@ -451,7 +451,19 @@ async function init(){
 }
 // Opened from a notification: driver-delivery.html?order=<order id>[&tab=return] opens that order.
 async function openFromLink(){
- const q=new URLSearchParams(location.search),id=q.get("order");
+ const q=new URLSearchParams(location.search),id=q.get("order"),reach=q.get("reach");
+ // From the driver's "Out for delivery" WhatsApp: ?reach=<order id> = 📍 Reached (saves his phone location).
+ if(reach&&!id){
+  history.replaceState(null,"",location.pathname);
+  if(role!=="driver")return;
+  const r=records.find(x=>x.order_id===reach);
+  if(!r){message("That order is no longer in your delivery list.",true);return}
+  await loadReached();
+  if(reachedMap.has(reach)){message("📍 Reached "+(r.party_name||"")+" is already saved.");return}
+  if(r.report){message("Delivery report of this order is already done.");return}
+  await markReached(r,document.createElement("button"));
+  return;
+ }
  if(!id)return;
  history.replaceState(null,"",location.pathname);
  if(!records.some(x=>x.order_id===id)){message("That order is no longer in your delivery list.",true);return}
