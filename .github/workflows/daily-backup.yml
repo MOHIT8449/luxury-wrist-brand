@@ -10,7 +10,9 @@
 #     The private key + its password are with Mohit (project files backups/), never in GitHub.
 #  5. Stored as run artifacts for 90 days; on the 1st of each month the database copy is also put on
 #     the "db-monthly-backups" release (kept for ever).
-#  6. One row in public.lwb_backup_log (Admin sees it on Settings > Daily Backup, backups.html).
+#  6. When the GDRIVE_RCLONE_TOKEN secret is set: the same locked copies also go to the owner's Google Drive
+#     (folder "LWB ERP Backup"): database daily (31 days) + monthly, files weekly (last 3).
+#  7. One row in public.lwb_backup_log (Admin sees it on Settings > Daily Backup, backups.html).
 # GitHub e-mails the repo owner when a scheduled run fails.
 #
 # Secrets used (already set for "Supabase apply"): NEW_SUPABASE_DB_PASSWORD (or SUPABASE_DB_URL),
@@ -40,6 +42,7 @@ env:
   SUPABASE_DB_HOST: aws-0-ap-south-1.pooler.supabase.com
   SUPABASE_URL: https://qstgwhbgbznxemajtave.supabase.co
   BACKUP_KEY_FPR: EC2ED533441465CB57756EDD96525A5BC6B3D891
+  HAS_DRIVE: ${{ secrets.GDRIVE_RCLONE_TOKEN != '' }}
 
 jobs:
   backup:
@@ -273,6 +276,31 @@ jobs:
           gh release upload db-monthly-backups "$BK/lwb-db-$MONTH.dump.gpg" --clobber
           echo "MONTHLY=true" >> "$GITHUB_ENV"
 
+      - name: Second copy on Google Drive
+        id: drive
+        if: env.HAS_DRIVE == 'true'
+        continue-on-error: true
+        env:
+          GDRIVE_TOKEN: ${{ secrets.GDRIVE_RCLONE_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Owner's Google Drive, folder "LWB ERP Backup" (rclone, scope drive.file = only files rclone made).
+          # Database copy every day (30 days kept + the 1st of each month for ever); files only the weekly
+          # full copy (last 3 kept), so the free 15 GB does not fill up.
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1 || command -v rclone >/dev/null
+          rclone config create gdrive drive scope=drive.file token="$GDRIVE_TOKEN" --non-interactive >/dev/null
+          D="gdrive:LWB ERP Backup"
+          rclone copy "$BK/out-db/" "$D/database/daily/" --quiet
+          [ "$DOM" = 01 ] && rclone copyto "$BK/out-db/lwb-db-$DAY.dump.gpg" "$D/database/monthly/lwb-db-$MONTH.dump.gpg" --quiet
+          rclone delete "$D/database/daily/" --min-age 31d --quiet || true
+          if [ "$FILES_MODE" = full ] && [ -n "$(ls -A "$BK/out-files" 2>/dev/null)" ]; then
+            rclone copy "$BK/out-files/" "$D/files/" --quiet
+            rclone lsf "$D/files/" --files-only | sort | head -n -3 | while read -r f; do rclone deletefile "$D/files/$f" --quiet; done
+          fi
+          rm -f "$HOME/.config/rclone/rclone.conf"
+          echo "DRIVE=ok" >> "$GITHUB_ENV"
+          echo "Google Drive copy OK"
+
       - name: Write the backup log
         if: always()
         run: |
@@ -285,6 +313,7 @@ jobs:
           note=""
           [ "${{ steps.files.outcome }}" = failure ] && note="Storage files copy failed (${FILES_FAILED:-?} files). "
           [ "${{ steps.db.outcome }}" = success ] || note="${note}Database copy failed. "
+          [ "${{ steps.drive.outcome }}" = failure ] && note="${note}Google Drive copy failed. "
           psql "$DB_URL" -q -v ON_ERROR_STOP=1 -o /dev/null \
             -v started="$STARTED_AT" -v status="$status" -v trig="${{ github.event_name }}" \
             -v db_bytes="${DB_BYTES:-}" -v db_tables="${DB_TABLES:-}" -v db_rows="${DB_ROWS:-}" \
@@ -305,6 +334,7 @@ jobs:
             echo "- Test restore: ${RESTORE_NOTE:-not run}"
             echo "- Files ($FILES_MODE): ${FILES_COUNT:-0} copied, $(numfmt --to=iec "${FILES_BYTES:-0}") (Storage has ${FILES_TOTAL:-?})"
             echo "- Supabase own backups: ${SUPABASE_BACKUPS:-unknown}"
+            echo "- Google Drive copy: ${DRIVE:-not set up}"
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$status" = ok ] || exit 1
 
