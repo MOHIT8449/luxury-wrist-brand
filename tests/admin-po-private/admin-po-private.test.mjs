@@ -68,8 +68,11 @@ await db.query(`insert into order_items(order_id,sku_name,rate,ordered_qty,appro
 await db.query(`insert into dispatch_assignments(order_id,driver_name,vehicle_no) values($1,'Ramesh','GJ05AB1234'),($2,'Suresh','GJ05XY9999')`,[O[1],O[2]]);
 await db.query(`insert into erp_notifications(user_id,order_id,title,notification_type) values($1,$2,'old bell','ORDER_APPROVED')`,[ids.nadim,O[2]]);
 
+// 9 Dec file first (old filter text), then the 10 Dec fix; both safe to run again
 await load('lwb_admin_po_private_setup.sql');
-await load('lwb_admin_po_private_setup.sql'); // safe to run again
+await load('lwb_admin_po_private_setup.sql');
+await load('lwb_admin_po_filter_fix.sql');
+await load('lwb_admin_po_filter_fix.sql');
 
 async function run(who,q,params){
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[who]]);
@@ -127,7 +130,7 @@ test('PL/pgSQL function with a created_by output column still runs (10 Dec 2026 
   await db.exec(`CREATE FUNCTION public.t_old() RETURNS TABLE(order_no text, created_by uuid) LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $f$
   BEGIN RETURN QUERY SELECT o.order_no, o.created_by FROM (SELECT * FROM public.orders WHERE NOT (SELECT public.lwb_admin_po_blind()) OR created_by IS NULL OR NOT (created_by = ANY ((SELECT public.lwb_admin_po_makers())::uuid[])) /*lwb_admin_po_filter*/) o ORDER BY o.order_no; END $f$;`);
   await assert.rejects(run('nadim','select * from t_old()'),/ambiguous/);
-  await load('lwb_admin_po_private_setup.sql');
+  await load('lwb_admin_po_filter_fix.sql');
   assert.deepEqual((await run('nadim','select order_no from t_old()')).rows.map(r=>r.order_no),['LXY-1','LXY-2']);
   assert.equal((await run('head','select order_no from t_old()')).rows.length,3);
 });

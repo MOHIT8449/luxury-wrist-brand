@@ -8,7 +8,7 @@
 
 ## Fix: Admin Dashboard Expenses "—" / Accounts not loading (10 Dec 2026, Mohit)
 - Cause: the 9 Dec Admin-PO filter (`lwb_admin_po_repatch`) wrote bare `created_by` inside `(SELECT * FROM public.orders WHERE ... created_by ...)`. In a PL/pgSQL function that has an OUT / RETURNS TABLE column `created_by` (e.g. `lwb_acc_lines()`) that is "column reference created_by is ambiguous", so `lwb_acc_dashboard` failed for everyone: Admin home Expenses / Net profit / Cash + Bank showed "—".
-- Fix in `lwb_admin_po_private_setup.sql`: filter now `public.orders lwb_apo ... lwb_apo.created_by`; new `lwb_admin_po_refilter()` swaps the old text in functions already patched. Test `tests/admin-po-private` (4 tests, one with a created_by output column).
+- Fix SQL `lwb_admin_po_filter_fix.sql` (functions only, no table locks; re-running the 9 Dec file hit a deadlock on `orders` policies): `lwb_admin_po_repatch()` filter now `public.orders lwb_apo ... lwb_apo.created_by`; new `lwb_admin_po_refilter()` swaps the old text in functions already patched. The Supabase apply workflow runs `lwb_admin_po_refilter()` after every apply too. NOTE: if `lwb_admin_po_private_setup.sql` is run again, run the fix file after it. Test `tests/admin-po-private` (4 tests, one with a created_by output column).
 
 ## PO made by Admin is private (9 Dec 2026, Mohit)
 - Mohit: "एडमिन ने जो PO बनाया ना सेल्स हेड और अकाउंट के अलावा किसी को भी नहीं दिखना चाहिए।" Salesman must not see the PO, its rate, the vehicle or that the party got goods.

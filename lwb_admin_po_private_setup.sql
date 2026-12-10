@@ -165,10 +165,8 @@ DECLARE
   v_never text[] := ARRAY['lwb_next_order_no','lwb_admin_po_hidden','lwb_admin_po_blind','lwb_admin_po_makers',
     'lwb_admin_po_bell_guard','lwb_admin_po_repatch'];
   -- the filtered orders; @@T@@ is put back to "orders" at the end so the patterns below do not match it again
-  -- created_by is written as lwb_apo.created_by: a PL/pgSQL function with an OUT / RETURNS TABLE column named
-  -- created_by (e.g. lwb_acc_lines) failed with "column reference created_by is ambiguous" (fix 10 Dec 2026).
-  v_f text := '(SELECT * FROM public.@@T@@ lwb_apo WHERE NOT (SELECT public.lwb_admin_po_blind()) OR lwb_apo.created_by IS NULL'
-           || ' OR NOT (lwb_apo.created_by = ANY ((SELECT public.lwb_admin_po_makers())::uuid[])) /*lwb_admin_po_filter*/)';
+  v_f text := '(SELECT * FROM public.@@T@@ WHERE NOT (SELECT public.lwb_admin_po_blind()) OR created_by IS NULL'
+           || ' OR NOT (created_by = ANY ((SELECT public.lwb_admin_po_makers())::uuid[])) /*lwb_admin_po_filter*/)';
   v_kw text := '(?:where|on|join|left|right|inner|outer|full|cross|natural|group|order|limit|offset|for|using|union|except'
             || '|intersect|window|having|returning|set|lateral|tablesample|and|or|then|else|end|loop|into|as|with|select|values)';
 BEGIN
@@ -210,49 +208,9 @@ END;
 $fn$;
 REVOKE ALL ON FUNCTION public.lwb_admin_po_repatch() FROM PUBLIC, anon, authenticated;
 
--- Fix (Mohit, 10 Dec 2026: Admin Dashboard Expenses / Net profit / Cash + Bank showed "—", Accounts could not load):
--- functions patched on 9 Dec with the first filter text (bare created_by) get the qualified text.
--- Only the filter text changes; the rest of each function is kept as it is live.
-CREATE OR REPLACE FUNCTION public.lwb_admin_po_refilter()
-RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $fn$
-DECLARE
-  r record; d text; nd text; n int := 0;
-  v_old text := '(SELECT * FROM public.orders WHERE NOT (SELECT public.lwb_admin_po_blind()) OR created_by IS NULL'
-             || ' OR NOT (created_by = ANY ((SELECT public.lwb_admin_po_makers())::uuid[])) /*lwb_admin_po_filter*/)';
-  v_new text := '(SELECT * FROM public.orders lwb_apo WHERE NOT (SELECT public.lwb_admin_po_blind()) OR lwb_apo.created_by IS NULL'
-             || ' OR NOT (lwb_apo.created_by = ANY ((SELECT public.lwb_admin_po_makers())::uuid[])) /*lwb_admin_po_filter*/)';
-BEGIN
-  FOR r IN
-    SELECT p.oid, p.oid::regprocedure::text AS sig
-    FROM pg_proc p JOIN pg_namespace ns ON ns.oid = p.pronamespace AND ns.nspname = 'public'
-    WHERE p.prokind = 'f' AND position(v_old IN p.prosrc) > 0
-  LOOP
-    BEGIN
-      d := pg_get_functiondef(r.oid);
-      nd := replace(d, v_old, v_new);
-      IF nd = d THEN CONTINUE; END IF;
-      EXECUTE nd;
-      n := n + 1;
-      INSERT INTO public.lwb_admin_po_patch_log(fn, status, note) VALUES (r.sig, 'PATCHED', NULL)
-      ON CONFLICT (fn) DO UPDATE SET status = excluded.status, note = NULL, at = now();
-    EXCEPTION WHEN OTHERS THEN
-      INSERT INTO public.lwb_admin_po_patch_log(fn, status, note) VALUES (r.sig, 'FAILED', left('refilter: ' || SQLERRM, 300))
-      ON CONFLICT (fn) DO UPDATE SET status = excluded.status, note = excluded.note, at = now();
-    END;
-  END LOOP;
-  RETURN n;
-END;
-$fn$;
-REVOKE ALL ON FUNCTION public.lwb_admin_po_refilter() FROM PUBLIC, anon, authenticated;
-
 DO $do$
-DECLARE n int; f int; s int; t int; bad text; v_left int;
+DECLARE n int; f int; s int; t int; bad text;
 BEGIN
-  n := public.lwb_admin_po_refilter();
-  SELECT count(*) INTO v_left FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
-    AND p.prosrc LIKE '%(SELECT * FROM public.orders WHERE NOT (SELECT public.lwb_admin_po_blind()) OR created_by IS NULL%';
-  RAISE NOTICE 'LWB-REPORT admin PO filter fix: % functions given the qualified filter, % still with the old text', n, v_left;
   n := public.lwb_admin_po_repatch();
   SELECT count(*) FILTER (WHERE status = 'FAILED'), count(*) FILTER (WHERE status = 'SKIPPED'),
          count(*) FILTER (WHERE status = 'PATCHED')
