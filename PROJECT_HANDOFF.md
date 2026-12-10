@@ -6,6 +6,10 @@
 
 
 
+## Fix: Admin Dashboard Expenses "—" / Accounts not loading (10 Dec 2026, Mohit)
+- Cause: the 9 Dec Admin-PO filter (`lwb_admin_po_repatch`) wrote bare `created_by` inside `(SELECT * FROM public.orders WHERE ... created_by ...)`. In a PL/pgSQL function that has an OUT / RETURNS TABLE column `created_by` (e.g. `lwb_acc_lines()`) that is "column reference created_by is ambiguous", so `lwb_acc_dashboard` failed for everyone: Admin home Expenses / Net profit / Cash + Bank showed "—".
+- Fix in `lwb_admin_po_private_setup.sql`: filter now `public.orders lwb_apo ... lwb_apo.created_by`; new `lwb_admin_po_refilter()` swaps the old text in functions already patched. Test `tests/admin-po-private` (4 tests, one with a created_by output column).
+
 ## PO made by Admin is private (9 Dec 2026, Mohit)
 - Mohit: "एडमिन ने जो PO बनाया ना सेल्स हेड और अकाउंट के अलावा किसी को भी नहीं दिखना चाहिए।" Salesman must not see the PO, its rate, the vehicle or that the party got goods.
 - SQL `lwb_admin_po_private_setup.sql` (test `tests/admin-po-private`, PGlite, 3 tests). Settings row `lwb_admin_po_settings`: `maker_roles` (default admin) = POs whose `created_by` has this role are "Admin POs"; `viewer_roles` (admin, manager, accounts, cashier, warehouse, transport, driver) still see them. Everyone else (sales, any other role, inactive) is "blind" (`lwb_admin_po_blind()`); no login (cron / system) is never blind.
