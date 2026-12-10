@@ -63,7 +63,7 @@
  .bc-pty{width:100%;margin:0 0 6px}
  .bc-bl{margin:0 0 8px;border:1px solid #e3e8ea;border-radius:8px;padding:6px 8px;background:#f7fafa}.bc-bl>b{display:block;font-size:12.5px;margin-bottom:4px}
  .bc-bl .bl{display:flex;flex-wrap:wrap;gap:6px}.bc-bl button{border:1px solid #c9d6d9;background:#fff;border-radius:8px;padding:5px 9px;font:inherit;font-size:13px;cursor:pointer;text-align:left}
- .bc-bl button:hover{border-color:#00434d}.bc-bl button small{display:block;color:#55686c;font-size:11.5px}
+ .bc-bl button:hover{border-color:#00434d}.bc-bl button small{display:block;color:#55686c;font-size:11.5px}.bc-bl .bl{max-height:132px;overflow-y:auto}.bc-bl .mu{font-weight:400;color:#55686c}.bc-bl .bc-tag{font-size:11px;padding:0 5px}
  @media(max-width:600px){.bc-back{padding:8px}.bc-box{padding:10px}
   .bc-t.rt thead{display:none}.bc-t.rt tr{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:4px 6px;align-items:center;border-bottom:1px solid var(--erp-line,#e3e6e2);padding:6px 0}
   .bc-t.rt td{border:0;padding:0}.bc-t.rt td.it{grid-column:1 / -1}.bc-t.rt td.am{text-align:right}.bc-t.rt td.rr{text-align:left}
@@ -213,7 +213,7 @@
   const rows=(d.items||[]).map(i=>({id:i.item_id,sku:i.sku_name,cs:0,pc:0,r:Number(i.rate)||0,ppc:i.ppc||null,max:r2(Number(i.cases)-Number(i.returned)),cases:Number(i.cases),back:Number(i.returned)||0}));
   if(!rows.length)rows.push({id:null,sku:"",cs:0,pc:0,r:0,ppc:null});
   const bill=d.bill,parties=o.parties||[];
-  const {b,close}=shell(`<div class="bc-hd"><div><h3>↩ ${oid?"Return · "+esc(d.order_no)+" · "+esc(d.party):"New return"}</h3><small>${oid?(bill?"Tally bill "+esc(bill.invoice_no)+" "+rs(bill.amount):"No Tally bill yet")+" · ":"Goods back from a party, not against a bill · "}rate per case · PCS = pieces</small></div><button type="button" class="bc-x" aria-label="Close">✕</button></div>
+  const {b,close}=shell(`<div class="bc-hd"><div><h3>↩ ${oid?"Return · "+esc(d.order_no)+" · "+esc(d.party):"New return"}</h3><small>${oid?(bill?"Tally bill "+esc(bill.invoice_no)+" "+rs(bill.amount):"No Tally bill yet")+" · ":"Goods back from a party · pick its bill below, or no bill · "}rate per case · PCS = pieces</small></div><button type="button" class="bc-x" aria-label="Close">✕</button></div>
    ${oid?"":`<input class="bc-in bc-pty" data-party list="bc-pl" maxlength="200" placeholder="Party (who gave the goods back)" aria-label="Party" value="${esc(o.party||"")}"><datalist id="bc-pl">${parties.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>${o.billsOf?`<div class="bc-bl" data-bl hidden></div>`:""}`}
    <datalist id="bc-rskus">${(d.skus||[]).map(s=>`<option value="${esc(s.sku)}">`).join("")}</datalist>
    <div style="overflow:auto"><table class="bc-t rt"><thead><tr><th>Item</th><th>CS</th><th>PCS</th><th class="n">Rate</th><th class="n">Return ₹</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -246,8 +246,8 @@
   draw();
   // New return: list the party's bills, so the return can be taken against one bill (credit note on that bill)
   const bl=b.querySelector("[data-bl]"),pin0=b.querySelector("[data-party]");
-  function drawBills(){if(!bl)return;const bs=(o.billsOf(pin0.value.trim())||[]).slice(0,30);bl.hidden=!bs.length;
-   bl.innerHTML=bs.length?`<b>Return against which bill? (tap a bill · or enter below for no bill)</b><div class="bl">${bs.map(x=>`<button type="button" data-bo="${esc(x.order_id)}">${esc(x.order_no)} · bill ${esc(x.invoice_no||"—")}<small>${esc(String(x.invoice_date||"").split("-").reverse().join("/"))} · due ${rs(x.due)}</small></button>`).join("")}</div>`:"";
+  function drawBills(){if(!bl)return;const n=pin0.value.trim(),all=n?(o.billsOf(n)||[]):[],bs=all.slice(0,30);bl.hidden=!n;
+   bl.innerHTML=bs.length?`<b>Bill reference · tap the bill the goods came back on <span class="mu">(${all.length} bill${all.length>1?"s":""}${all.length>30?", newest 30":""} · or fill below = no bill)</span></b><div class="bl">${bs.map(x=>`<button type="button" data-bo="${esc(x.order_id)}"><b>Bill ${esc(x.invoice_no||"—")}</b> · ${esc(x.order_no)} · ${rs(x.bill_amount)}<small>${esc(String(x.invoice_date||"").slice(0,10).split("-").reverse().join("/"))} · ${Number(x.due)>0.5?`<span class="bc-tag bc-red">Due ${rs(x.due)}</span>`:`<span class="bc-tag bc-grn">Paid</span>`}</small></button>`).join("")}</div>`:`<b>No bill made for this party yet <span class="mu">· fill below = return without a bill</span></b>`;
    bl.querySelectorAll("[data-bo]").forEach(t=>t.onclick=()=>{close();ret({...o,order:{order_id:t.dataset.bo}})})}
   if(bl){drawBills();pin0.addEventListener("change",drawBills);pin0.addEventListener("input",drawBills)}
   b.querySelector("[data-add]").onclick=()=>{rows.push({id:null,sku:"",cs:0,pc:0,r:0,ppc:null});draw();const s=tb.querySelectorAll(".bc-sk");s[s.length-1].focus()};
