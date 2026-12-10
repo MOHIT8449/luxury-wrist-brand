@@ -6,6 +6,14 @@
 
 
 
+## SKU photos: one design for every SKU (10 Dec 2026)
+
+- Mohit: all SKU Master photos in one style, like the Limca packshot he sent (product on white, brand-colour band with the brand name turned up, dark size box "250 / ml" at the bottom). Asked about Canva; done in the browser instead so every photo is exactly the same and new photos get it on upload.
+- `sku-frame.js` (`LWBSkuFrame.info / make / blob / load`): 800 px canvas; brand + colour from the SKU name (rules list at the top: Coke, Thums Up, Sprite, Fanta, Limca, Maaza, Kinley, Soda, Charged, Predator, Monster, Rajnigandha ...; unknown = first words, dark blue-grey); size from "250ML / 2.25L / 100 GM"; white edges of the photo are cut so the product fills the space.
+- SQL `lwb_sku_photo_design_setup.sql` (test in `tests/sku-photo`): `sku_master.image_raw_url` = plain photo the design was made from (https only). `image_url` stays the photo shown everywhere.
+- `sku-master.html` (Admin / Sales Head): orange bar "N SKU photos are not in the new design yet" > Make one design popup (preview grid, Tick all / Save ticked / Close; "Show done ones too" to make again). Source = plain photo, else current photo, else suggested photo (`assets/sku-photos`). The old suggested-photo bar is hidden while this works. Add / Change photo now saves the plain photo + the design.
+- Checked with a mocked client at 1366 / 390 px: no side scroll, 18 saved in the flow. Screenshots: project files `sku-photos/uniform/`.
+
 ## New return shows the party's bills as bill reference (10 Dec 2026, Mohit)
 Accounts · Tally › Return (no bill picked): the bill list came only from bills still due, so a paid bill (SAWARIYA TRADERS bill 11193, cash) never showed. `billsOf` in `party-billing.html` now lists every made bill of the main party (paid too, newest first, 30 max) with a Paid / Due tag; tapping one opens the return on that bill (credit note on it). Fill below = return without a bill, as before. No SQL.
 
