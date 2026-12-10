@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <title>Daily Backup | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261206d">
+  <link rel="stylesheet" href="sales.css">
+  <script src="erp-shell.js?v=20261209ns"></script>
+  <script src="sales-common.js"></script>
+  <style>
+    /* Daily Backup (Mohit, 10 Dec 2026): last nightly backups from .github/workflows/daily-backup.yml
+       (lwb_daily_backup_setup.sql -> lwb_backup_status). Admin only. Restore steps: docs/BACKUP_RESTORE.md */
+    .bk-card{background:#fff;border:1px solid var(--erp-line,#dfe4ea);border-radius:8px;padding:10px 12px;min-width:0;margin-bottom:10px}
+    .bk-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .bk-badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 11px;font-weight:700;font-size:13.5px;white-space:nowrap}
+    .bk-badge.ok{background:#e6f4ec;color:#13623a;border:1px solid #b5dcc5}
+    .bk-badge.bad{background:#fdecee;color:#a1121f;border:1px solid #f3c0c6}
+    .bk-badge.late{background:#fff6e5;color:#7a4b00;border:1px solid #f3d29a}
+    .bk-when{font-size:14px}.bk-when b{font-weight:700}
+    .mut{color:#6b7785;font-size:12px}
+    .bk-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+    .bk-tile{border:1px solid #eef1f4;border-radius:6px;padding:6px 9px;background:#fafbfc;min-width:0}
+    .bk-tile small{display:block;color:#6b7785;font-size:11.5px}
+    .bk-tile b{display:block;font-size:17px;font-weight:700;overflow-wrap:anywhere}
+    .bk-tile b.g{color:#13623a}.bk-tile b.r{color:#a1121f}
+    .bk-tile span{display:block;color:#6b7785;font-size:11.5px;overflow-wrap:anywhere}
+    .bk-row{display:flex;gap:6px;margin-top:8px}
+    .bk-row .sl-btn{flex:1 1 0;min-width:0;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+    .bk-help{font-size:13px;line-height:1.45}
+    .bk-help ol{margin:4px 0 0;padding-left:20px}.bk-help li{margin:3px 0}
+    .bk-help h2{font-size:14px;margin:0 0 4px}
+    .bk-list{font-size:13px}
+    .bk-r{display:grid;grid-template-columns:minmax(0,1.3fr) 90px minmax(0,.9fr) minmax(0,2fr) minmax(0,.7fr) 90px;gap:0 10px;align-items:start;padding:6px 6px;border-bottom:1px solid #eef1f4}
+    .bk-r.h{font-size:11.5px;color:#556;font-weight:600;background:#f7f8fa;border-bottom:1px solid #e3e7ec;padding:5px 6px}
+    .bk-r>div{min-width:0;overflow-wrap:anywhere}
+    .bk-r .n{text-align:right;white-space:nowrap}
+    .bk-r small{display:block;color:#6b7785;font-size:11.5px}
+    .bk-r .bad-t{color:#a1121f}
+    .bk-row a.sl-btn{color:#fff}
+    .bk-pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;white-space:nowrap}
+    .bk-pill.ok{background:#e6f4ec;color:#13623a}.bk-pill.bad{background:#fdecee;color:#a1121f}
+    @media(max-width:900px){.bk-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.bk-tiles .bk-tile:first-child{grid-column:1/-1}}
+    @media(max-width:700px){
+      .bk-r{grid-template-columns:minmax(0,1fr) auto auto;gap:2px 8px}
+      .bk-r.h,.bk-r .c-restore,.bk-r .c-files{display:none}
+      .bk-r .c-run{grid-column:1/-1;font-size:12px}
+      .bk-r .c-run:empty{display:none}
+      .bk-row .sl-btn{font-size:13px}
+    }
+  </style>
+</head>
+<body>
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main" hidden>
+    <div class="erp-pagehead"><h1>Daily Backup<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Every night at 3 AM the whole ERP database (all data, logins) and all photos / bills / PDFs are copied outside Supabase, locked with a password (AES-256), and the database copy is test-restored to check it opens. Copies are kept 90 days, and the copy of the 1st of each month is kept for ever.">i</button></h1></div>
+    <div id="status" class="sl-msg" hidden></div>
+    <div class="bk-card" id="now"><span class="mut">Loading...</span></div>
+    <div class="bk-card bk-help" id="help" hidden>
+      <h2>If the system crashes: how we get the data back</h2>
+      <ol>
+        <li>Make a new Supabase project (or use the same one if it is back).</li>
+        <li>On GitHub, Actions &gt; Daily backup, open the last green run and download <b>lwb-db-date</b> (and <b>lwb-files-full</b> of the last Sunday + the days after it).</li>
+        <li>Open the lock with the backup key (kept with Mohit) and load it with the restore command in <b>docs/BACKUP_RESTORE.md</b>. Then upload the photos back and point the website to the project.</li>
+      </ol>
+      <p class="mut" style="margin:6px 0 0">Every night the copy is already test-restored into an empty database, so we know it opens. Website code is on GitHub; the website itself is on Cloudflare.</p>
+    </div>
+    <div class="bk-card" style="padding:4px 6px">
+      <div class="bk-list"><div class="bk-r h"><div>Date</div><div>Status</div><div class="n">Database</div><div class="c-restore">Test restore</div><div class="c-files n">Files</div><div class="c-run">Run</div></div><div id="rows"></div></div>
+    </div>
+  </main>
+  <script>
+    const S=LWBSales,{client,el,esc}=S;
+    const RUNS="https://github.com/MOHIT8449/luxury-wrist-brand/actions/workflows/daily-backup.yml";
+    const setupMsg="The backup log is not set up yet (lwb_daily_backup_setup.sql runs by itself when the PR is merged).";
+    const num=n=>Number(n||0).toLocaleString("en-IN");
+    const size=b=>{b=Number(b||0);if(!b)return "—";const u=["B","KB","MB","GB","TB"];let i=0;while(b>=1024&&i<4){b/=1024;i++}return b.toLocaleString("en-IN",{maximumFractionDigits:b<10&&i?1:0})+" "+u[i]};
+    const when=v=>{const d=new Date(v);return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"})+", "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"})};
+    const ago=v=>{const h=(Date.now()-Date.parse(v))/36e5;return h<1?Math.max(1,Math.round(h*60))+" min ago":h<48?Math.round(h)+" h ago":Math.round(h/24)+" days ago"};
+    function msg(t){el("status").hidden=!t;el("status").textContent=t||""}
+
+    function renderNow(list){
+      const last=list[0],okRun=list.find(r=>r.status==="ok");
+      if(!last){el("now").innerHTML='<div class="bk-top"><span class="bk-badge late">⏳ No backup yet</span><span class="mut">The first backup runs tonight at 3 AM.</span></div>'+buttons();return}
+      const late=okRun?(Date.now()-Date.parse(okRun.started_at))/36e5>30:true;
+      const badge=last.status!=="ok"?'<span class="bk-badge bad">✗ Last backup failed</span>':late?'<span class="bk-badge late">⚠ Backup is late</span>':'<span class="bk-badge ok">✓ Backup OK</span>';
+      const r=okRun||last,kept=list.filter(x=>x.status==="ok").length;
+      el("now").innerHTML='<div class="bk-top">'+badge+'<span class="bk-when">Last good copy: <b>'+(okRun?esc(when(okRun.started_at)):"none yet")+'</b> <span class="mut">'+(okRun?esc(ago(okRun.started_at)):"")+'</span></span></div>'+
+        (last.status!=="ok"&&last.note?'<div class="mut" style="color:#a1121f;margin-top:4px">'+esc(when(last.started_at))+': '+esc(last.note)+'</div>':'')+
+        '<div class="bk-tiles">'+
+          '<div class="bk-tile"><small>Database copy</small><b>'+size(r.db_bytes)+'</b><span>'+num(r.db_tables)+' tables · '+num(r.db_rows)+' rows</span></div>'+
+          '<div class="bk-tile"><small>Test restore</small><b class="'+(r.restore_ok?"g":"r")+'">'+(r.restore_ok?"✓ Opens":"✗ Problem")+'</b><span>'+esc(r.restore_note||"")+'</span></div>'+
+          '<div class="bk-tile"><small>Photos / files</small><b>'+num(r.files_total)+'</b><span>'+num(r.files_count)+' copied ('+(r.files_mode==="full"?"all":"new")+') · '+size(r.files_bytes)+'</span></div>'+
+          '<div class="bk-tile"><small>Copies kept</small><b>'+num(kept)+'</b><span>90 days + 1st of every month</span></div>'+
+          '<div class="bk-tile"><small>Supabase own backup</small>'+native(r.supabase_backups)+'</div>'+
+        '</div>'+buttons();
+    }
+    // "0 daily copies (Free plan has none), PITR off" -> None + muted details.
+    function native(t){
+      if(!t||t==="unknown")return '<b>—</b><span>Could not read</span>';
+      const n=parseInt(t,10);
+      return n>0?'<b class="g">'+n+' days</b><span>'+esc(t)+'</span>':'<b class="r">None</b><span>Free plan · our nightly copy is the only one</span>';
+    }
+    function buttons(){
+      return '<div class="bk-row"><a class="sl-btn" href="'+RUNS+'" target="_blank" rel="noopener noreferrer">▶ Run now</a>'+
+        '<button type="button" class="sl-btn ghost" id="helpBtn">📖 Restore</button>'+
+        '<button type="button" class="sl-btn ghost" id="reload">↻ Refresh</button></div>';
+    }
+    function renderRows(list){
+      el("rows").innerHTML=list.map(r=>'<div class="bk-r">'+
+        '<div><b>'+esc(when(r.started_at))+'</b><small>'+(r.trigger==="workflow_dispatch"?"Run by hand":"Nightly")+(r.monthly_copy?" · monthly copy":"")+'</small></div>'+
+        '<div><span class="bk-pill '+(r.status==="ok"?"ok":"bad")+'">'+(r.status==="ok"?"✓ OK":"✗ Failed")+'</span></div>'+
+        '<div class="n"><b>'+size(r.db_bytes)+'</b><small>'+(r.db_rows==null?"—":num(r.db_rows)+' rows')+'</small></div>'+
+        '<div class="c-restore"><b class="'+(r.restore_ok?"":"bad-t")+'">'+(r.restore_ok?'✓':'✗')+'</b> <span class="mut">'+esc(r.restore_note||"")+'</span>'+(r.note?'<small class="bad-t">'+esc(r.note)+'</small>':'')+'</div>'+
+        '<div class="c-files n">'+(r.files_count==null?"—":num(r.files_count))+'<small>'+(r.files_mode==="full"?"all files":"new files")+'</small></div>'+
+        '<div class="c-run">'+(r.run_url?'<a href="'+esc(r.run_url)+'" target="_blank" rel="noopener noreferrer">Open run ↗</a>':'')+'</div>'+
+      '</div>').join("")||'<div class="mut" style="padding:8px">No backup yet.</div>';
+    }
+    async function load(){
+      msg("");
+      const {data,error}=await client.rpc("lwb_backup_status",{p_limit:60});
+      if(error){msg(/lwb_backup_status/.test(error.message||"")?setupMsg:(error.message||String(error)));renderNow([]);renderRows([]);return}
+      renderNow(data||[]);renderRows(data||[]);
+    }
+    document.addEventListener("click",e=>{
+      if(e.target.closest("#helpBtn"))el("help").hidden=!el("help").hidden;
+      if(e.target.closest("#reload"))load();
+    });
+    (async()=>{
+      const me=await S.start(["admin"]);if(!me)return;
+      el("loading").hidden=true;el("page").hidden=false;
+      load();
+    })();
+  </script>
+</body>
+</html>

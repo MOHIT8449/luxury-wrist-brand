@@ -1,0 +1,313 @@
+# Daily backup of the live ERP (Mohit, 10 Dec 2026). Restore steps: docs/BACKUP_RESTORE.md
+#
+# Every night at 3:00 AM IST (and with "Run workflow" on the Actions tab):
+#  1. Database: full copy (pg_dump) of the public, auth (logins) and storage schemas, plus pg_cron jobs.
+#  2. Test restore: the copy is loaded into an empty Postgres 17 here and every table is counted.
+#  3. Files: Supabase Storage (photos, bills, PDFs). New / changed files of the last 2 days every night,
+#     ALL files every Sunday (and when "all_files" is ticked).
+#  4. Everything is locked with AES-256 (gpg) before it is stored, because this repo is public.
+#     The lock key comes from luxurywristbrand.com/api/backup-key (Cloudflare secret LWB_BACKUP_KEY),
+#     which gives it only to this workflow on main (GitHub OIDC). A copy of the key is with Mohit.
+#  5. Stored as run artifacts for 90 days; on the 1st of each month the database copy is also put on
+#     the "db-monthly-backups" release (kept for ever).
+#  6. One row in public.lwb_backup_log (Admin sees it on Settings > Daily Backup, backups.html).
+# GitHub e-mails the repo owner when a scheduled run fails.
+#
+# Secrets used (already set for "Supabase apply"): NEW_SUPABASE_DB_PASSWORD (or SUPABASE_DB_URL),
+# SUPABASE_ACCESS_TOKEN (reads the service key for Storage and Supabase's own backup list).
+# The repo is public: no data, file names or keys are ever printed, only counts and sizes.
+name: Daily backup
+
+on:
+  schedule:
+    - cron: "30 21 * * *" # 03:00 IST
+  workflow_dispatch:
+    inputs:
+      all_files:
+        description: "Copy ALL Storage files (not only the last 2 days)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # monthly copy on the db-monthly-backups release
+  id-token: write # proves to luxurywristbrand.com that this is our backup job
+
+concurrency:
+  group: daily-backup
+  cancel-in-progress: false
+
+env:
+  SUPABASE_PROJECT_REF: qstgwhbgbznxemajtave
+  SUPABASE_DB_HOST: aws-0-ap-south-1.pooler.supabase.com
+  SUPABASE_URL: https://qstgwhbgbznxemajtave.supabase.co
+  KEY_URL: https://luxurywristbrand.com/api/backup-key
+  KEY_AUDIENCE: luxurywristbrand.com/backup
+
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    services:
+      restoretest:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: restoretest
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start
+        run: |
+          echo "STARTED_AT=$(date -u +%FT%TZ)" >> "$GITHUB_ENV"
+          echo "DAY=$(TZ=Asia/Kolkata date +%F)" >> "$GITHUB_ENV"
+          echo "MONTH=$(TZ=Asia/Kolkata date +%Y-%m)" >> "$GITHUB_ENV"
+          echo "DOM=$(TZ=Asia/Kolkata date +%d)" >> "$GITHUB_ENV"
+          echo "DOW=$(TZ=Asia/Kolkata date +%u)" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/bk" && chmod 700 "$RUNNER_TEMP/bk"
+          echo "BK=$RUNNER_TEMP/bk" >> "$GITHUB_ENV"
+
+      - name: Install PostgreSQL 17 tools
+        run: |
+          if ! /usr/lib/postgresql/17/bin/pg_dump --version >/dev/null 2>&1; then
+            sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null 2>&1 || {
+              sudo install -d /usr/share/postgresql-common/pgdg
+              sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+              echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+              sudo apt-get update -qq; }
+            sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          fi
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Get the lock key
+        run: |
+          set -euo pipefail
+          oidc=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$KEY_AUDIENCE" | jq -r .value)
+          echo "::add-mask::$oidc"
+          key=$(curl -sS --retry 3 -X POST -H "Authorization: Bearer $oidc" "$KEY_URL" | jq -r '.key // empty')
+          [ -n "$key" ] || { echo "::error::luxurywristbrand.com/api/backup-key did not give the key (is LWB_BACKUP_KEY set on Cloudflare Pages?)"; exit 1; }
+          echo "::add-mask::$key"
+          umask 077; printf '%s' "$key" > "$RUNNER_TEMP/lock.key"
+          echo "Lock key OK"
+
+      - name: Connect
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          DB_PASSWORD: ${{ secrets.NEW_SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "$DB_PASSWORD" ]; then
+            DB_URL="postgresql://postgres.$SUPABASE_PROJECT_REF:$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["DB_PASSWORD"].strip(),safe=""))')@$SUPABASE_DB_HOST:5432/postgres"
+          fi
+          [ -n "$DB_URL" ] || { echo "::error::Database password secret is not set"; exit 1; }
+          echo "::add-mask::$DB_URL"
+          umask 077; printf '%s' "$DB_URL" > "$RUNNER_TEMP/db.url"
+          PGCONNECT_TIMEOUT=20 psql "$DB_URL" -qAt -c "select 'Connected, Postgres ' || current_setting('server_version')"
+
+      - name: Database copy
+        id: db
+        run: |
+          set -euo pipefail
+          DB_URL=$(cat "$RUNNER_TEMP/db.url")
+          # Same snapshot for every table; errors only to the log.
+          if ! pg_dump "$DB_URL" -Fc -Z 6 -n public -n auth -n storage -f "$BK/lwb-db.dump" 2> "$BK/dump.log"; then
+            grep -E 'error|ERROR' "$BK/dump.log" | sed -E 's/"[^"]*"/"…"/g' | head -10
+            echo "::error::pg_dump failed"; exit 1
+          fi
+          # Scheduled jobs (pg_cron) separately: a missing / locked cron schema must not stop the main copy.
+          pg_dump "$DB_URL" -Fc -n cron -f "$BK/lwb-cron.dump" 2>/dev/null || { rm -f "$BK/lwb-cron.dump"; echo "::warning::pg_cron jobs not copied"; }
+          # Exact row count per table right after the copy (for the restore check).
+          psql "$DB_URL" -qAt -F $'\t' -v ON_ERROR_STOP=1 > "$BK/src-counts.tsv" <<'SQL'
+          create function pg_temp.lwb_cnt(s text, t text) returns bigint language plpgsql as $$
+          declare n bigint; begin execute format('select count(*) from %I.%I', s, t) into n; return n;
+          exception when others then return -1; end $$;
+          select n.nspname || '.' || c.relname, pg_temp.lwb_cnt(n.nspname, c.relname)
+          from pg_class c join pg_namespace n on n.oid = c.relnamespace
+          where c.relkind in ('r', 'p') and n.nspname in ('public', 'auth', 'storage') and not c.relispartition
+          order by 1;
+          SQL
+          echo "DB_TABLES=$(pg_restore -l "$BK/lwb-db.dump" | grep -c ' TABLE DATA ')" >> "$GITHUB_ENV"
+          echo "DB_ROWS=$(awk -F'\t' '$2>0{s+=$2} END{print s+0}' "$BK/src-counts.tsv")" >> "$GITHUB_ENV"
+          echo "Database copy: $(du -h "$BK/lwb-db.dump" | cut -f1), $(wc -l < "$BK/src-counts.tsv") tables"
+
+      - name: Test restore into an empty Postgres
+        id: restore
+        continue-on-error: true
+        env:
+          R: postgresql://postgres:restoretest@localhost:5433/postgres
+        run: |
+          set -uo pipefail
+          # Supabase roles / extensions the dump expects; the data itself needs nothing else.
+          psql "$R" -q -o /dev/null <<'SQL'
+          do $$ declare r text; begin
+            foreach r in array array['anon','authenticated','service_role','authenticator','supabase_admin',
+              'supabase_auth_admin','supabase_storage_admin','dashboard_user','pgbouncer','supabase_realtime_admin']
+            loop if not exists (select 1 from pg_roles where rolname = r) then execute format('create role %I nologin', r); end if; end loop;
+          end $$;
+          create schema if not exists extensions;
+          create extension if not exists pgcrypto schema extensions;
+          create extension if not exists "uuid-ossp" schema extensions;
+          create extension if not exists pg_trgm schema extensions;
+          create extension if not exists citext schema extensions;
+          SQL
+          PGOPTIONS='-c check_function_bodies=off' pg_restore --no-owner --no-privileges -d "$R" "$BK/lwb-db.dump" > "$BK/restore.log" 2>&1
+          echo "pg_restore warnings: $(grep -c 'error:' "$BK/restore.log") (Supabase-only extensions / roles are expected)"
+          psql "$R" -qAt -F $'\t' > "$BK/dst-counts.tsv" <<'SQL'
+          create function pg_temp.lwb_cnt(s text, t text) returns bigint language plpgsql as $$
+          declare n bigint; begin execute format('select count(*) from %I.%I', s, t) into n; return n;
+          exception when others then return -1; end $$;
+          select n.nspname || '.' || c.relname, pg_temp.lwb_cnt(n.nspname, c.relname)
+          from pg_class c join pg_namespace n on n.oid = c.relnamespace
+          where c.relkind in ('r', 'p') and n.nspname in ('public', 'auth', 'storage') and not c.relispartition
+          order by 1;
+          SQL
+          # A table is bad when it is missing after the restore, or live had rows and the copy has none.
+          bad=$(awk -F'\t' 'NR==FNR{d[$1]=$2; next} { if (!($1 in d) || d[$1] < 0 || ($2 > 0 && d[$1] == 0)) n++ } END{print n+0}' "$BK/dst-counts.tsv" "$BK/src-counts.tsv")
+          restored=$(awk -F'\t' '$2>0{s+=$2} END{print s+0}' "$BK/dst-counts.tsv")
+          tables=$(wc -l < "$BK/src-counts.tsv")
+          echo "RESTORE_ROWS=$restored" >> "$GITHUB_ENV"
+          if [ "$bad" = 0 ]; then
+            echo "RESTORE_OK=true" >> "$GITHUB_ENV"
+            echo "RESTORE_NOTE=All $tables tables restored, $restored rows (live $DB_ROWS)" >> "$GITHUB_ENV"
+          else
+            echo "RESTORE_OK=false" >> "$GITHUB_ENV"
+            echo "RESTORE_NOTE=$bad of $tables tables did not restore" >> "$GITHUB_ENV"
+            echo "::warning::$bad tables did not restore"
+          fi
+          echo "Restore test: bad tables $bad of $tables, rows $restored (live $DB_ROWS)"
+
+      - name: Storage files
+        id: files
+        continue-on-error: true
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          ALL_FILES: ${{ inputs.all_files }}
+        run: |
+          set -euo pipefail
+          DB_URL=$(cat "$RUNNER_TEMP/db.url")
+          mode=new; { [ "$DOW" = 7 ] || [ "$ALL_FILES" = true ]; } && mode=full
+          echo "FILES_MODE=$mode" >> "$GITHUB_ENV"
+          echo "FILES_TOTAL=$(psql "$DB_URL" -qAt -c "select count(*) from storage.objects")" >> "$GITHUB_ENV"
+          where="true"; [ "$mode" = new ] && where="coalesce(updated_at, created_at) > now() - interval '2 days'"
+          psql "$DB_URL" -qAt -F $'\t' -c "select bucket_id, name from storage.objects where $where order by bucket_id, name" > "$BK/files.tsv"
+          echo "Files to copy ($mode): $(wc -l < "$BK/files.tsv")"
+          if [ ! -s "$BK/files.tsv" ]; then
+            echo "FILES_COUNT=0" >> "$GITHUB_ENV"; echo "FILES_BYTES=0" >> "$GITHUB_ENV"; exit 0
+          fi
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::SUPABASE_ACCESS_TOKEN secret is not set"; exit 1; }
+          curl -sSf -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/api-keys?reveal=true" -o "$BK/keys.json"
+          SERVICE_KEY=$(jq -r '([.[] | select(.name == "service_role") | .api_key] + [.[] | select(.type == "secret") | .api_key] | map(select(. != null and . != "")))[0] // empty' "$BK/keys.json")
+          rm -f "$BK/keys.json"
+          [ -n "$SERVICE_KEY" ] || { echo "::error::Could not read the Storage service key"; exit 1; }
+          echo "::add-mask::$SERVICE_KEY"
+          mkdir -p "$BK/files"
+          set +e
+          SERVICE_KEY="$SERVICE_KEY" python3 .github/scripts/backup-files.py "$BK/files.tsv" "$BK/files"; rc=$?
+          set -e
+          echo "FILES_COUNT=$(jq -r .copied "$BK/files-result.json")" >> "$GITHUB_ENV"
+          echo "FILES_BYTES=$(jq -r .bytes "$BK/files-result.json")" >> "$GITHUB_ENV"
+          echo "FILES_FAILED=$(jq -r .failed "$BK/files-result.json")" >> "$GITHUB_ENV"
+          exit $rc
+
+      - name: Supabase's own backups (plan)
+        continue-on-error: true
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          txt="unknown"
+          if curl -sSf -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/backups" -o "$BK/native.json" 2>/dev/null; then
+            txt=$(jq -r '"\((.backups // []) | length) daily copies" + (if ((.backups // []) | length) > 0 then ", latest " + ((.backups | map(.inserted_at) | max) // "" | .[0:10]) else " (Free plan has none)" end) + ", PITR " + (if .pitr_enabled then "on" else "off" end)' "$BK/native.json")
+          fi
+          echo "SUPABASE_BACKUPS=$txt" >> "$GITHUB_ENV"
+          echo "Supabase own backups: $txt"
+
+      - name: Lock (AES-256)
+        run: |
+          set -euo pipefail
+          lock() { gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-file "$RUNNER_TEMP/lock.key" \
+                     --symmetric --cipher-algo AES256 --compress-algo none -o "$2" "$1"; }
+          mkdir -p "$BK/out-db" "$BK/out-files"
+          lock "$BK/lwb-db.dump" "$BK/out-db/lwb-db-$DAY.dump.gpg"
+          [ -f "$BK/lwb-cron.dump" ] && lock "$BK/lwb-cron.dump" "$BK/out-db/lwb-cron-$DAY.dump.gpg"
+          if [ -d "$BK/files" ] && [ -n "$(ls -A "$BK/files" 2>/dev/null)" ]; then
+            tar -C "$BK/files" -cf - . | gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-file "$RUNNER_TEMP/lock.key" \
+              --symmetric --cipher-algo AES256 --compress-algo none -o "$BK/out-files/lwb-files-$FILES_MODE-$DAY.tar.gpg"
+          fi
+          rm -rf "$BK/files"
+          echo "DB_BYTES=$(stat -c %s "$BK/out-db/lwb-db-$DAY.dump.gpg")" >> "$GITHUB_ENV"
+          ls -l "$BK/out-db" "$BK/out-files" | awk 'NF>5{print $5, $9}'
+
+      - name: Keep database copy (90 days)
+        uses: actions/upload-artifact@v4
+        with:
+          name: lwb-db-${{ env.DAY }}
+          path: ${{ env.BK }}/out-db/
+          retention-days: 90
+          compression-level: 0
+
+      - name: Keep files copy (90 days)
+        uses: actions/upload-artifact@v4
+        with:
+          name: lwb-files-${{ env.FILES_MODE }}-${{ env.DAY }}
+          path: ${{ env.BK }}/out-files/
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: ignore
+
+      - name: Monthly copy (kept for ever)
+        if: env.DOM == '01'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view db-monthly-backups >/dev/null 2>&1 || \
+            gh release create db-monthly-backups --latest=false --title "Monthly database backups (locked)" \
+              --notes "Locked (AES-256) database copy from the 1st of each month. Only the owner's lock key opens it. See docs/BACKUP_RESTORE.md."
+          cp "$BK/out-db/lwb-db-$DAY.dump.gpg" "$BK/lwb-db-$MONTH.dump.gpg"
+          gh release upload db-monthly-backups "$BK/lwb-db-$MONTH.dump.gpg" --clobber
+          echo "MONTHLY=true" >> "$GITHUB_ENV"
+
+      - name: Write the backup log
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/db.url" ] || exit 0
+          DB_URL=$(cat "$RUNNER_TEMP/db.url")
+          status=ok
+          [ "${{ job.status }}" = success ] || status=failed
+          [ "${{ steps.files.outcome }}" = failure ] && status=failed
+          [ "${RESTORE_OK:-false}" = true ] || status=failed
+          note=""
+          [ "${{ steps.files.outcome }}" = failure ] && note="Storage files copy failed (${FILES_FAILED:-?} files). "
+          [ "${{ steps.db.outcome }}" = success ] || note="${note}Database copy failed. "
+          psql "$DB_URL" -q -v ON_ERROR_STOP=1 -o /dev/null \
+            -v started="$STARTED_AT" -v status="$status" -v trig="${{ github.event_name }}" \
+            -v db_bytes="${DB_BYTES:-}" -v db_tables="${DB_TABLES:-}" -v db_rows="${DB_ROWS:-}" \
+            -v restore_ok="${RESTORE_OK:-false}" -v restore_note="${RESTORE_NOTE:-not run}" \
+            -v files_mode="${FILES_MODE:-}" -v files_count="${FILES_COUNT:-}" -v files_bytes="${FILES_BYTES:-}" -v files_total="${FILES_TOTAL:-}" \
+            -v monthly="${MONTHLY:-false}" -v native="${SUPABASE_BACKUPS:-unknown}" -v note="$note" \
+            -v url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" <<'SQL'
+          insert into public.lwb_backup_log(started_at, status, trigger, db_bytes, db_tables, db_rows, restore_ok, restore_note,
+            files_mode, files_count, files_bytes, files_total, monthly_copy, supabase_backups, note, run_url)
+          values (:'started'::timestamptz, :'status', :'trig', nullif(:'db_bytes','')::bigint, nullif(:'db_tables','')::int,
+            nullif(:'db_rows','')::bigint, :'restore_ok'::boolean, :'restore_note', nullif(:'files_mode',''),
+            nullif(:'files_count','')::int, nullif(:'files_bytes','')::bigint, nullif(:'files_total','')::int,
+            :'monthly'::boolean, :'native', nullif(:'note',''), :'url');
+          SQL
+          {
+            echo "### Backup $DAY: $status"
+            echo "- Database: $(numfmt --to=iec "${DB_BYTES:-0}") locked, ${DB_TABLES:-?} tables, ${DB_ROWS:-?} rows"
+            echo "- Test restore: ${RESTORE_NOTE:-not run}"
+            echo "- Files ($FILES_MODE): ${FILES_COUNT:-0} copied, $(numfmt --to=iec "${FILES_BYTES:-0}") (Storage has ${FILES_TOTAL:-?})"
+            echo "- Supabase own backups: ${SUPABASE_BACKUPS:-unknown}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$status" = ok ] || exit 1
+
+      - name: Clean up
+        if: always()
+        run: rm -rf "$BK" "$RUNNER_TEMP/lock.key" "$RUNNER_TEMP/db.url"
