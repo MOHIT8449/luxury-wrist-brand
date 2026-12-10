@@ -9,7 +9,7 @@
 ## Daily backup of database + Storage files (10 Dec 2026, Mohit)
 - Mohit: "सिस्टम क्रैश हो जाए या सर्वर कुछ भी हो जाए तो हिस्टोरिकल बैकअप चाहिए, हर दिन बैकअप लेते रहें।" Supabase is on the Free plan (no Supabase backups of its own).
 - `.github/workflows/daily-backup.yml` 3:00 AM IST + Run workflow: `pg_dump -Fc` of public / auth / storage (+ cron best-effort), exact row counts, test restore into a `postgres:17` service container (every table present, no table that had rows comes back empty), Storage files (new/changed 2 days nightly, all on Sunday or `all_files`) via `.github/scripts/backup-files.py` with the service key read from the Management API (`SUPABASE_ACCESS_TOKEN`). gpg AES-256, artifacts 90 days, 1st of month also on release `db-monthly-backups`. Repo is public: only counts / sizes in logs.
-- Lock key: Cloudflare Pages secret `LWB_BACKUP_KEY` (production), served by `functions/api/backup-key.js` only to a GitHub OIDC token of this repo + `daily-backup.yml` on main (schedule / workflow_dispatch). Copy in project files `backups/BACKUP-KEY.txt`.
+- Lock: gpg public-key encryption to `.github/backup-public-key.asc` (RSA-4096, fpr EC2ED533441465CB57756EDD96525A5BC6B3D891); the job never has the private key. Private key + password: project files `backups/BACKUP-PRIVATE-KEY.asc` + `BACKUP-KEY.txt`. (First version fetched a shared key from `/api/backup-key` with GitHub OIDC; Cloudflare Bot Fight Mode challenged the GitHub runner, so it was replaced, 10 Dec.)
 - SQL `lwb_daily_backup_setup.sql`: `lwb_backup_log` (no API access), `lwb_backup_status(limit)` Admin only. Page `backups.html` (Settings > Daily Backup). Tests `tests/daily-backup` (OIDC check, log access).
 - Restore steps: `docs/BACKUP_RESTORE.md`.
 
