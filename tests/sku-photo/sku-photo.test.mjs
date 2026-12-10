@@ -62,3 +62,11 @@ test('image_url: https link only, NULL clears it', async()=>{
   await assert.rejects(db.query(`update sku_master set image_url='https://a.b/x" onerror="y'`),/sku_master_image_url_ok/);
   await db.query("update sku_master set image_url=null");
 });
+
+test('design setup: image_raw_url keeps the plain photo, https link only, safe to run again', async()=>{
+  const d=await readFile(new URL('../../lwb_sku_photo_design_setup.sql',import.meta.url),'utf8');
+  await db.exec(d);await db.exec(d);
+  await db.query("update sku_master set image_raw_url='https://x.supabase.co/storage/v1/object/public/lwb-sku-photos/'||id||'/1-raw.jpg'");
+  await assert.rejects(db.query("update sku_master set image_raw_url='javascript:alert(1)'"),/sku_master_image_raw_url_ok/);
+  await db.query("update sku_master set image_raw_url=null");
+});
