@@ -6,6 +6,12 @@
 
 
 
+## Party owner name + PAN task (10 Dec 2026, Mohit)
+- Mohit: "सभी को एक टास्क देना है ... सेल्समैन की पार्टी जितनी है उसको, और सेल साइड को सभी पार्टी ... नाम मैंडेटरी और पान कार्ड नंबर ऑप्शनल". Read as: owner / proprietor name (lwb_customer_master.contact_person) must, PAN optional, for every active party.
+- SQL `lwb_party_owner_pan_task_setup.sql` (test `tests/party-owner`, PGlite, 5 tests), same pattern as the party mobile task. `lwb_party_owner_fills` = one row per party checked (old / new name + PAN, who, when); a party with a row is done for everyone. Tasks `auto_key = 'PARTY_OWNER_PAN'`, due today, one per salesman (own parties) + one per Sales Head (all parties), given on merge; close by themselves when the person's list is empty (bell to Admin).
+- RPCs: `lwb_party_owner_pending()`, `_pending_count()`, `_set(customer, name, pan)` (name upper-cased, PAN AAAAA9999A or blank = keep saved PAN), `_tasks_give(due)`, `_progress()`.
+- Page `party-owner.html` (menu Sales > Party Owner + PAN): name pre-filled if saved (tag "name saved · check"), PAN pre-filled from saved PAN or GSTIN; Dashboard strip "🪪 N parties need owner name + PAN"; Tasks page button opens the list.
+
 ## PO made by Admin is private (9 Dec 2026, Mohit)
 - Mohit: "एडमिन ने जो PO बनाया ना सेल्स हेड और अकाउंट के अलावा किसी को भी नहीं दिखना चाहिए।" Salesman must not see the PO, its rate, the vehicle or that the party got goods.
 - SQL `lwb_admin_po_private_setup.sql` (test `tests/admin-po-private`, PGlite, 3 tests). Settings row `lwb_admin_po_settings`: `maker_roles` (default admin) = POs whose `created_by` has this role are "Admin POs"; `viewer_roles` (admin, manager, accounts, cashier, warehouse, transport, driver) still see them. Everyone else (sales, any other role, inactive) is "blind" (`lwb_admin_po_blind()`); no login (cron / system) is never blind.
