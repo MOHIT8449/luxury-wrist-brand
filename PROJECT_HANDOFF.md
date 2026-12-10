@@ -6,6 +6,9 @@
 
 
 
+## GPS trip tracking + alerts, Porter / Blinkit style (10 Dec 2026, Mohit)
+`lwb_gps_trip_events_setup.sql`: AFTER INSERT trigger on `lwb_gps_points` keeps a per-vehicle state (`lwb_gps_vstate`: godown / out, party it stands at) and writes `lwb_gps_events` (START, LEFT_GODOWN, REACHED_PARTY, LEFT_PARTY with minutes at party, BACK_GODOWN with trip minutes + km). Godown = Settings godown pin (`lwb_tracking_settings`), party = dispatch party pin (same rule as `lwb_gps_trips`). Bells GPS_START / GPS_OUT / GPS_REACHED / GPS_BACK go to admin, manager, warehouse only. `lwb_gps_events_day(day)` feeds vehicle-gps.html: status line on each Live card and Reports > Deliveries (one row per trip, Excel). Errors in the trigger never stop saving points. Test: tests/gps-tracker/trip-events.test.mjs.
+
 ## Daily backup of database + Storage files (10 Dec 2026, Mohit)
 - Mohit: "सिस्टम क्रैश हो जाए या सर्वर कुछ भी हो जाए तो हिस्टोरिकल बैकअप चाहिए, हर दिन बैकअप लेते रहें।" Supabase itself keeps 8 daily DB copies (paid plan, PITR off; checked by the first run), inside Supabase only and without Storage files.
 - `.github/workflows/daily-backup.yml` 3:00 AM IST + Run workflow: `pg_dump -Fc` of public / auth / storage (+ cron best-effort), exact row counts, test restore into a `postgres:17` service container (every table present, no table that had rows comes back empty), Storage files (new/changed 2 days nightly, all on Sunday or `all_files`) via `.github/scripts/backup-files.py` with the service key read from the Management API (`SUPABASE_ACCESS_TOKEN`). gpg AES-256, artifacts 90 days, 1st of month also on release `db-monthly-backups`. Repo is public: only counts / sizes in logs.
