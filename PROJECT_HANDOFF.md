@@ -14,6 +14,12 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## SKU photo design: full bottle, light old bands (10 Dec 2026)
+
+- Mohit's run showed: Limca / Kinley Soda tops cut, Monster Ultra light-grey old panel kept, Charged Gold photo with a street background.
+- `sku-frame.js`: "not white" is now < 246 (clear bottles and white caps count); only bits fully left / right of the product (or tiny specks) are removed, so a cap above a label stays; old band search follows on to the white gap before the product and counts only coloured pixels (fixes a near-white band). Cache: `?v=20261210d` (#772 added no-cache for this file).
+- Photos with a real scene behind (Charged Gold, Sprite 330 ml) can't be cleaned by this: need a new white-background photo.
+
 ## SKU photo design fixes: one band only, loose bits removed (10 Dec 2026)
 
 - Mohit (after the first run): photos that already had a side band got a second one; Kinley Soda should be black; Sprite photo had extra bits; Campa needs proper photos.
