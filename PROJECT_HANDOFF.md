@@ -6,6 +6,13 @@
 
 
 
+## New Sales Order: compact layout + SKU list with photos (10 Dec 2026)
+
+- Mohit: lots of empty space, the real work (SKU lines) not highlighted, photos not prominent, SKU drop-down opened far from the box with no photos.
+- Cause of the far-away list: the browser's own `<datalist>` popup is placed wrong under erp-fit.js CSS zoom (80-90% on computers).
+- New `sku-pick.js` (inputs with `data-sku-pick="<datalist id>"`): own list under the box (above it when no room), photo (`LWBSkuImg.url`), name with the typed words marked, stock badge from the option label (green, amber < 200, red = no stock). Uses `LWBFit.z()` for the zoom. Keys: ↑ ↓ PgUp PgDn, Enter / Tab pick, Esc closes only the list (capture phase, so the page's Enter / Esc keys don't fire). A pick fires `input` (insertReplacementText) + `change`, like a datalist pick, so `lineSkuPicked` still jumps to Qty. The `<datalist id="skuMasterList">` stays as the data source (refreshSkuOptions unchanged).
+- `order-entry.html` CSS block "Compact New Sales Order": computer = 3 columns (party | transport + bill note | priority + pallet & sheet), party due / missing details as slim strips, + Add SKU as a dashed bar under the lines (top one hidden ≥1180px), 54px photos, bold qty / rate, landing / profit pills, Order Summary rows wrap (numbers were cut) and 290px wide. Phone: 32px photo before the SKU name.
+
 ## SKU photo design: full bottle, light old bands (10 Dec 2026)
 
 - Mohit's run showed: Limca / Kinley Soda tops cut, Monster Ultra light-grey old panel kept, Charged Gold photo with a street background.

@@ -766,6 +766,75 @@ dialog.setup-dlg{position:fixed;inset:0;margin:auto;height:fit-content}
   #oeMain .oe-foot .actions>#printBtn[hidden]{display:none}
   #oeMain .oe-foot .actions:has(#printBtn[hidden])>#draftBtn{grid-column:1/-1}
 }
+/* Compact New Sales Order (Mohit, 10 Dec 2026): no empty half-screen on top, the SKU lines are the hero.
+   Computer: party | transport + bill note | priority + pallet & sheet in 3 columns, party due / missing details as
+   slim one-line strips, bigger SKU photos, bold qty / rate, the + Add SKU bar right under the lines.
+   The SKU list itself is sku-pick.js (photo + stock badge, opens under the box). */
+#oeMain #creditBox .lwb-cr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:5px 0 0;padding:5px 10px;font-size:12.5px;border-radius:8px}
+#oeMain #creditBox .lwb-cr .h{margin:0;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#6b7686}
+#oeMain #creditBox .lwb-cr:not(.ok) .h{color:#b3261e}
+#oeMain #creditBox .lwb-cr .ln b{font-size:13.5px;font-weight:800}
+#oeMain .party-kyc{margin-top:5px;padding:4px 5px 4px 10px;font-size:12px;gap:6px 10px;font-weight:600}
+#oeMain .party-kyc span{min-width:0}
+#oeMain .party-kyc button{padding:4px 11px;font-size:12px;border-radius:6px;white-space:nowrap}
+#oeMain #partyHint{display:inline-block;margin:3px 10px 0 0;vertical-align:middle;color:#8a93a0}
+#oeMain #gradeTag{display:inline-flex;margin-top:3px;vertical-align:middle}
+#oeMain #gradeTag[hidden]{display:none}
+/* Phone: the SKU photo sits before the SKU name on each line too. */
+@media(max-width:640px){
+  #oeMain #itemsBody .sku-cell{display:flex;align-items:center;gap:5px;min-width:0}
+  #oeMain #itemsBody .sku-main{display:block;flex:1;min-width:0}
+  #oeMain #itemsBody .oe-th{display:block;flex:0 0 32px;width:32px;height:36px}
+  #oeMain #itemsBody .oe-th:empty{display:none}
+  #oeMain #itemsBody .oe-th .sku-th{width:32px;height:36px;border-radius:6px;border-color:#eadfc6}
+  #oeMain #itemsBody input.sku-name{font-size:14.5px;padding-left:5px;padding-right:4px}
+  #oeMain .party-kyc span{flex:1 1 0}
+}
+@media(min-width:761px){
+  #oeMain .oe-head{margin-bottom:6px}
+  #oeMain #spqField .sp-row{gap:8px}
+  #oeMain #spqField .sp-in input{padding:6px}
+  #oeMain #spqField .sp-note{display:inline;margin:0 0 0 6px;font-size:10.5px;color:#9aa3ad}
+  #oeMain #spqField>label{display:inline}
+  #oeMain #billNoteGroup .form-control{padding:7px 10px}
+}
+@media(min-width:1180px){
+  #oeMain .form-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;align-items:start}
+  #oeMain .form-grid>.form-group:has(#customerName){grid-column:1;grid-row:1/span 3}
+  #oeMain #tpGroup{grid-column:2;grid-row:1}
+  #oeMain #billNoteGroup{grid-column:2!important;grid-row:2}
+  #oeMain #vehicleField{grid-column:2;grid-row:3}
+  #oeMain #prioGroup{grid-column:3;grid-row:1}
+  #oeMain #spqField{grid-column:3;grid-row:2}
+  #oeMain #slabField{grid-column:3;grid-row:3}
+  #oeMain #qtyModeField{grid-column:2/span 2;grid-row:4}
+  /* + Add SKU lives under the SKU lines (one place), not up in the priority box. */
+  #oeMain .prio-tools .add-sku-top{display:none}
+  #oeMain .items-card>.add-line{display:block;width:100%;margin:6px 0 0;padding:8px;border:1.5px dashed #d9c28d;border-radius:10px;background:#fffdf8;color:#9a6b00;font-weight:800;font-size:13.5px;cursor:pointer}
+  #oeMain .items-card>.add-line:hover{background:#fbf3df;border-color:#c8982e}
+  /* SKU lines: photo + name stand out, qty / rate / amount bold */
+  #oeMain #itemsBody td{padding:7px 6px}
+  #oeMain #itemsBody .oe-th{flex:0 0 54px;width:54px;height:54px}
+  #oeMain #itemsBody .oe-th .sku-th{width:54px;height:54px;border-radius:10px;border-color:#eadfc6;box-shadow:0 1px 4px rgba(184,150,74,.15)}
+  #oeMain #itemsBody .oe-th:empty{border-radius:10px;border-color:#e3d6b8;background:#fbf8f1}
+  #oeMain #itemsBody input.sku-name{font-size:15px;font-weight:800;letter-spacing:.1px}
+  #oeMain #itemsBody input.sku-name:placeholder-shown{font-size:14px}
+  #oeMain #itemsBody .qty-box{height:36px}
+  #oeMain #itemsBody .qty-box input.qty{width:56px;font-size:16px;font-weight:800;color:#1f2a2e}
+  #oeMain #itemsBody .rate-box input.rate{font-size:15.5px;font-weight:800;color:#1f2a2e;height:34px}
+  #oeMain #itemsBody input.amount{font-size:16px}
+  #oeMain #itemsBody td.row-number{font-weight:700;color:#b5a27a}
+  body.po-gold #oeMain #itemsBody tr:has(.sku-name:not(:placeholder-shown)) td.row-number{color:#9a6b00}
+  /* Landing / Profit (Admin): landing blue pill, profit green pill, profit total bold */
+  #oeMain td.pf-land b{display:inline-block;padding:2px 9px;border-radius:999px;background:#dce8f8;font-size:14.5px}
+  #oeMain td.pf-col .pfp{font-size:14px;padding:2px 10px}
+  #oeMain td.pf-col .pft{font-size:15px}
+  #oeMain #itemsTable thead th{font-size:11.5px;font-weight:800;letter-spacing:.02em}
+  /* Order Summary numbers were cut at the right edge: rows may wrap, the big total goes under its label. */
+  #oeMain .oe-foot .summary-row{min-width:0;flex-wrap:wrap;gap:0 8px}
+  #oeMain .oe-foot .summary-row strong{margin-left:auto}
+  #oeMain .items-card{grid-template-columns:minmax(0,1fr) 290px}
+}
 /* Mohit (24 Nov 2026): the old long form (Order No, Date, Company, Rate slab, "Submit Order") showed for a moment
    after a refresh before the compact New PO form. The form now stays hidden until it is set up (body.oe-ready). */
 body:not(.oe-ready) #oeMain{visibility:hidden}
@@ -773,7 +842,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261206d"><link rel="stylesheet" href="po-gold-theme.css?v=20261206a">
 <script src="erp-shell.js?v=20261210gt" data-auto defer></script>
-<script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js"></script><script src="sku-image.js"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261207b"></script>
+<script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261207b"></script>
 </head>
 
 <body class="po-gold">
@@ -1822,7 +1891,7 @@ function addItem(focus){
 
     <td class="sku-td"><div class="sku-cell"><span class="oe-th" aria-hidden="true"></span><div class="sku-main">
        <input class="sku-name" aria-label="SKU / Product" enterkeyhint="next"
-             list="skuMasterList"
+             data-sku-pick="skuMasterList" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lwbSkuPick"
              autocomplete="off"
              oninput="applySkuDefaultWeight(this)"
              onchange="applySkuDefaultWeight(this)"
