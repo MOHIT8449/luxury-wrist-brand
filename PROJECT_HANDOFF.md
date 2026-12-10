@@ -10,6 +10,13 @@
 - Cause: the 9 Dec Admin-PO filter (`lwb_admin_po_repatch`) wrote bare `created_by` inside `(SELECT * FROM public.orders WHERE ... created_by ...)`. In a PL/pgSQL function that has an OUT / RETURNS TABLE column `created_by` (e.g. `lwb_acc_lines()`) that is "column reference created_by is ambiguous", so `lwb_acc_dashboard` failed for everyone: Admin home Expenses / Net profit / Cash + Bank showed "—".
 - Fix SQL `lwb_admin_po_filter_fix.sql` (functions only, no table locks; re-running the 9 Dec file hit a deadlock on `orders` policies): `lwb_admin_po_repatch()` filter now `public.orders lwb_apo ... lwb_apo.created_by`; new `lwb_admin_po_refilter()` swaps the old text in functions already patched. The Supabase apply workflow runs `lwb_admin_po_refilter()` after every apply too. NOTE: if `lwb_admin_po_private_setup.sql` is run again, run the fix file after it. Test `tests/admin-po-private` (4 tests, one with a created_by output column).
 
+## New Sales Order: compact layout + SKU list with photos (10 Dec 2026)
+
+- Mohit: lots of empty space, the real work (SKU lines) not highlighted, photos not prominent, SKU drop-down opened far from the box with no photos.
+- Cause of the far-away list: the browser's own `<datalist>` popup is placed wrong under erp-fit.js CSS zoom (80-90% on computers).
+- New `sku-pick.js` (inputs with `data-sku-pick="<datalist id>"`): own list under the box (above it when no room), photo (`LWBSkuImg.url`), name with the typed words marked, stock badge from the option label (green, amber < 200, red = no stock). Uses `LWBFit.z()` for the zoom. Keys: ↑ ↓ PgUp PgDn, Enter / Tab pick, Esc closes only the list (capture phase, so the page's Enter / Esc keys don't fire). A pick fires `input` (insertReplacementText) + `change`, like a datalist pick, so `lineSkuPicked` still jumps to Qty. The `<datalist id="skuMasterList">` stays as the data source (refreshSkuOptions unchanged).
+- `order-entry.html` CSS block "Compact New Sales Order": computer = 3 columns (party | transport + bill note | priority + pallet & sheet), party due / missing details as slim strips, + Add SKU as a dashed bar under the lines (top one hidden ≥1180px), 54px photos, bold qty / rate, landing / profit pills, Order Summary rows wrap (numbers were cut) and 290px wide. Phone: 32px photo before the SKU name.
+
 ## SKU photo design: full bottle, light old bands (10 Dec 2026)
 
 - Mohit's run showed: Limca / Kinley Soda tops cut, Monster Ultra light-grey old panel kept, Charged Gold photo with a street background.
