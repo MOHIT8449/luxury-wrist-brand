@@ -14,6 +14,13 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## SKU photo design fixes: one band only, loose bits removed (10 Dec 2026)
+
+- Mohit (after the first run): photos that already had a side band got a second one; Kinley Soda should be black; Sprite photo had extra bits; Campa needs proper photos.
+- `sku-frame.js` `clean()`: an old band at the right edge (one colour, 7-45% of the width, found from the edge and followed left while the band colour fills 30% of a column) is cut off before the new band is added; small loose parts outside the product (< 12% of the biggest part and not inside it, e.g. a "24" badge) are made white. Kinley Soda band #141414. Campa rules (Cola, Zero, Orange, Lemon, Power Up, Energy, Cricket, Jeera, other).
+- To redo saved ones: SKU Master > Make one design > tick "Show done ones too" > Tick all > Save (made from the kept plain photo).
+- Campa photos: none in the repo and the image sites are blocked from the build machine; upload with the Photo button (design is added on upload).
+
 ## SKU photos: one design for every SKU (10 Dec 2026)
 
 - Mohit: all SKU Master photos in one style, like the Limca packshot he sent (product on white, brand-colour band with the brand name turned up, dark size box "250 / ml" at the bottom). Asked about Canva; done in the browser instead so every photo is exactly the same and new photos get it on upload.
