@@ -60,6 +60,8 @@
   Cache-Control: no-cache
 /erp-fit.js
   Cache-Control: no-cache
+/sku-frame.js
+  Cache-Control: no-cache
 /esc-close.js
   Cache-Control: no-cache
 /erp-info.js
