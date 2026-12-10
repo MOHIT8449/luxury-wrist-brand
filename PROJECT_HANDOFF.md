@@ -10,6 +10,12 @@
 - Cause: the 9 Dec Admin-PO filter (`lwb_admin_po_repatch`) wrote bare `created_by` inside `(SELECT * FROM public.orders WHERE ... created_by ...)`. In a PL/pgSQL function that has an OUT / RETURNS TABLE column `created_by` (e.g. `lwb_acc_lines()`) that is "column reference created_by is ambiguous", so `lwb_acc_dashboard` failed for everyone: Admin home Expenses / Net profit / Cash + Bank showed "—".
 - Fix SQL `lwb_admin_po_filter_fix.sql` (functions only, no table locks; re-running the 9 Dec file hit a deadlock on `orders` policies): `lwb_admin_po_repatch()` filter now `public.orders lwb_apo ... lwb_apo.created_by`; new `lwb_admin_po_refilter()` swaps the old text in functions already patched. The Supabase apply workflow runs `lwb_admin_po_refilter()` after every apply too. NOTE: if `lwb_admin_po_private_setup.sql` is run again, run the fix file after it. Test `tests/admin-po-private` (4 tests, one with a created_by output column).
 
+## SKU photo design: full bottle, light old bands (10 Dec 2026)
+
+- Mohit's run showed: Limca / Kinley Soda tops cut, Monster Ultra light-grey old panel kept, Charged Gold photo with a street background.
+- `sku-frame.js`: "not white" is now < 246 (clear bottles and white caps count); only bits fully left / right of the product (or tiny specks) are removed, so a cap above a label stays; old band search follows on to the white gap before the product and counts only coloured pixels (fixes a near-white band). Cache: `?v=20261210d` (#772 added no-cache for this file).
+- Photos with a real scene behind (Charged Gold, Sprite 330 ml) can't be cleaned by this: need a new white-background photo.
+
 ## SKU photo design fixes: one band only, loose bits removed (10 Dec 2026)
 
 - Mohit (after the first run): photos that already had a side band got a second one; Kinley Soda should be black; Sprite photo had extra bits; Campa needs proper photos.
