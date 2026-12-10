@@ -357,7 +357,8 @@
     const retOn=id=>r2(RT().filter(r=>r.order_id===id).reduce((a,r)=>a+Number(r.amount),0));
     const partyNames=()=>[...new Set([...info.parties.values()].map(p=>p.party).concat(info.raw.parties||[]))].sort();
     function newReturn(order,party){LWBBillChange.ret({client,order:order?{order_id:order}:null,party,parties:partyNames(),onSaved:load,
-      billsOf:n=>{if(!n)return [];const x=info.parties.get(String(info.parentOf(n)).toUpperCase().replace(/[^A-Z0-9]+/g," ").trim());return x?x.bills.filter(b=>b.invoice_no):[]}})}
+      // every bill made for this party (paid ones too), newest first; due = what is still to collect
+      billsOf:n=>{if(!n||!info)return [];const k=key(info.parentOf(n));return made().filter(o=>key(o.parent||info.parentOf(o.party))===k).map(o=>({...o,due:Math.max(0,r2(Number(o.due)||0))}))}})}
     function editItems(id){const o=orders().find(x=>x.order_id===id)||(info.early||[]).find(x=>x.order_id===id);
       LWBBillChange.open({client,admin,order:{order_id:id,order_no:o&&o.order_no,party:o&&o.party},onSaved:load})}
     function viewChange(id){const c=changes.find(x=>x.id===id);if(c)LWBBillChange.review({client,admin,change:c,onDone:load})}
