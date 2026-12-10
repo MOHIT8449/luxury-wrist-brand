@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="sales.css">
   <link rel="stylesheet" href="assets/leaflet/leaflet.css">
   <script src="assets/leaflet/leaflet.js"></script>
-  <script src="erp-shell.js?v=20261210po"></script>
+  <script src="erp-shell.js?v=20261210gt"></script>
   <script src="sales-common.js"></script>
   <script src="vehicle-no.js"></script>
   <script src="gps-report.js?v=20261209tr"></script>
@@ -92,6 +92,8 @@
     .gv-rep .erp-table td,.gv-rep .erp-table th{padding:6px 8px;font-size:12.5px}
     .gv-rep .erp-table td small{display:block;color:var(--erp-muted);font-size:11px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .gv-note{font-size:12px;color:var(--erp-muted);margin:6px 0}
+    #rep[data-r=dlv] td small{max-width:none;white-space:normal}
+    .gv-ph{display:none!important}
     @media(max-width:900px){
       .gv-grid{grid-template-columns:1fr}
       .gv-map{position:relative;top:0;height:46vh;min-height:280px;order:-1}
@@ -106,6 +108,8 @@
       .gv-rep .erp-table td,.gv-rep .erp-table th{padding:5px 5px;font-size:11.5px}
       .gv-tools input[type=date]{width:138px;flex:none}
       /* phone: keep the key columns only (Excel has all) */
+      #rep[data-r=dlv] :is(th,td):is(:nth-child(4),:nth-child(5),:nth-child(6)),
+      #rep[data-r=dlv] .gv-ph{display:block!important}
       #rep[data-r=daily] :is(th,td):is(:nth-child(4),:nth-child(5),:nth-child(7)),
       #rep[data-r=stop] :is(th,td):is(:nth-child(3),:nth-child(5)),
       #rep[data-r=trip] :is(th,td):nth-child(6),
@@ -164,9 +168,9 @@
     const S=LWBSales,{client,el,esc}=S,G=LWBGps;
     const LOST_MIN=30;
     const ST={run:["Running","green","#16803c"],idle:["Idle","amber","#d4a106"],off:["Stopped","red","#c0262d"],lost:["No data","","#8a94a0"]};
-    const REPS=[["daily","Daily"],["trip","Trip"],["stop","Stoppage"],["ign","Ignition"],["over","Over speed"]];
+    const REPS=[["dlv","Deliveries"],["daily","Daily"],["trip","Trip"],["stop","Stoppage"],["ign","Ignition"],["over","Over speed"]];
     let me=null,tab="live",list=[],fleet=new Map(),sample=null,mapsKey=null,filt="all",focus="",map=null,base=null,layer=null,markers=new Map(),fitted=false;
-    let trips={trips:[],godown:null,overspeed_kmph:60},rep="daily",repData=null,routeData=null;
+    let trips={trips:[],godown:null,overspeed_kmph:60},evDay={events:[],state:[]},rep="dlv",repData=null,routeData=null;
 
     const key=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
     const today=()=>new Date(Date.now()+5.5*36e5).toISOString().slice(0,10);
@@ -266,6 +270,29 @@
       const seen=new Set();for(const t of trips.trips){const k=t.party_name+"|"+t.lat;if(seen.has(k))continue;seen.add(k);partyMarker(t,layer)}
       if(!fitted&&pts.length){fitted=true;pts.length===1?map.setView(pts[0],14):map.fitBounds(pts,{padding:[30,30],maxZoom:15})}
     }
+    // Porter-style trip status of a vehicle now (lwb_gps_trip_events_setup.sql).
+    function tripLine(k){
+      const s=(evDay.state||[]).find(x=>same(x.vehicle_key,k));if(!s)return "";
+      const ev=(evDay.events||[]).filter(e=>same(e.vehicle_key,k)),cur=s.round_from?ev.filter(e=>e.round_from===s.round_from):[];
+      const got=cur.filter(e=>e.kind==="REACHED_PARTY").length,back=ev.filter(e=>e.kind==="BACK_GODOWN").length;
+      let b;
+      if(s.phase!=="out")b='<span class="gv-bdg ok">🏭 At godown</span>'+(back?'<span>· '+back+" trip"+(back>1?"s":"")+" today</span>":"");
+      else if(s.party_name)b='<span class="gv-bdg ret">📍 At '+esc(s.party_name)+'</span><span>since <span class="k">'+time(s.party_since)+"</span></span>";
+      else b='<span class="gv-bdg go">🚚 On the way</span><span>left <span class="k">'+time(s.round_from)+"</span>"+(got?" · "+got+" delivered":"")+"</span>";
+      return '<div class="gv-row">'+b+"</div>";
+    }
+    // Deliveries report: one row per trip (left godown -> parties -> back), from saved trip events.
+    function dlvRounds(events,k){
+      const m=new Map();
+      for(const e of events||[]){if(k&&!same(e.vehicle_key,k))continue;if(!e.round_from)continue;
+        const id=e.vehicle_key+"|"+e.round_from;if(!m.has(id))m.set(id,{k:e.vehicle_key,from:e.round_from,parties:[],back:null});
+        const r=m.get(id);
+        if(e.kind==="REACHED_PARTY")r.parties.push({name:e.party_name,order_no:e.order_no,at:e.at,after:e.minutes,stay:null});
+        if(e.kind==="LEFT_PARTY"){const p=r.parties.find(x=>x.order_no===e.order_no&&x.stay==null);if(p)p.stay=e.minutes}
+        if(e.kind==="BACK_GODOWN")r.back={at:e.at,min:e.minutes,km:e.km};
+      }
+      return [...m.values()].sort((a,b)=>vName(a.k).localeCompare(vName(b.k))||Date.parse(a.from)-Date.parse(b.from));
+    }
     function card(v){
       const [t,cls]=ST[v.st],f=v.fleet,drv=(f&&f.driver_name)||v.driver,tr=vehTrips(vkey(v)),got=tr.filter(done).length;
       const ign=v.ignition==null?"":'<span>🔑 <span class="k" style="color:'+(v.ignition?"#16803c":"#c0262d")+'">'+(v.ignition?"ON":"OFF")+"</span></span>";
@@ -275,6 +302,7 @@
           '<div style="text-align:right"><div class="gv-spd" style="color:'+ST[v.st][2]+'">'+(v.speed!=null?v.speed+" <small>km/h</small>":"–")+'</div><span class="erp-badge '+cls+'" style="font-size:11px">'+t+"</span></div></div>"+
         '<div class="gv-row">'+ign+"<span>🕒 "+esc(ago(v.at))+"</span>"+(v.today_km!=null?'<span>· Today <span class="k">'+v.today_km+" km</span></span>":"")+
           (tr.length?'<span>· Parties <span class="k" style="color:'+(got===tr.length?"#16803c":"#a86a00")+'">'+got+"/"+tr.length+"</span></span>":"")+"</div>"+
+        tripLine(vkey(v))+
         '<div class="gv-row" style="flex-wrap:nowrap"><span class="gv-addr" title="'+esc(v.address||"")+'">📍 '+esc(place(v.address,v.lat,v.lng)||"No location")+"</span>"+
           '<button type="button" class="gv-lnk" data-route="'+esc(vkey(v))+'">〰 Route</button></div>'+
         (tr.length?'<div class="gv-pty">'+tr.map(x=>'<span class="'+(done(x)?"ok":"")+'" title="'+esc(x.order_no||"")+'">'+(x.reached_at?"✓ "+time(x.reached_at)+" ":x.report_status?"✓ ":"⏳ ")+esc(x.party_name)+"</span>").join("")+"</div>":"")+
@@ -379,17 +407,24 @@
       el("repPick").innerHTML=REPS.map(([k,t])=>'<button type="button" data-rep="'+k+'" class="'+(k===rep?"on":"")+'">'+t+"</button>").join("");
       const d=el("pDay").value,k=el("pVeh").value||null;
       el("rep").innerHTML='<div class="erp-empty">Loading report…</div>';
-      const [p,t]=await Promise.all([client.rpc("lwb_gps_points_day",{p_day:d,p_vehicle:k}),dayTrips(d)]);
+      const [p,t,ev]=await Promise.all([client.rpc("lwb_gps_points_day",{p_day:d,p_vehicle:k}),dayTrips(d),client.rpc("lwb_gps_events_day",{p_day:d})]);
       if(p.error||t.error){el("rep").innerHTML='<div class="erp-empty">⚠ '+esc((p.error||t.error).message)+"</div>";return}
       const by=G.byVehicle(p.data),over=t.data.overspeed_kmph||60;
       const keys=k?[k]:[...new Set([...by.keys(),...list.map(vkey)])].sort((a,b)=>vName(a).localeCompare(vName(b)));
-      repData={d,over,rows:keys.map(x=>({k:x,R:G.analyse(by.get(x)||[],{overspeed:over}),tr:(t.data.trips||[]).filter(y=>same(y.vehicle_key,x))}))
+      repData={d,over,dlv:dlvRounds(ev&&!ev.error&&ev.data?ev.data.events:[],k),rows:keys.map(x=>({k:x,R:G.analyse(by.get(x)||[],{overspeed:over}),tr:(t.data.trips||[]).filter(y=>same(y.vehicle_key,x))}))
         .sort((a,b)=>b.R.km-a.R.km||vName(a.k).localeCompare(vName(b.k)))};
       drawRep();
     }
     function repTable(){
       const {rows,over}=repData,V=r=>"<b>"+esc(vName(r.k))+"</b>",P=(a,lat,lng)=>"<small>"+esc(place(a,lat,lng))+"</small>";
       const flat=f=>rows.flatMap(r=>f(r).map(x=>({r,x})));
+      if(rep==="dlv"){const it=repData.dlv.map(x=>({x}));
+        const pl=x=>x.parties.map(p=>p.name+" "+time(p.at)+(p.stay!=null?" ("+G.hm(p.stay)+")":"")).join(", ");
+        return {head:["Vehicle","Left godown","Parties reached · time there","Back","Trip time","Km"],num:[5],it,
+        xl:({x})=>[vName(x.k),time(x.from),pl(x)||"–",x.back?time(x.back.at):"Still out",x.back?G.hm(x.back.min):"",x.back?x.back.km:""],
+        rows:it.map(({x})=>["<b>"+esc(vName(x.k))+"</b>","<b>"+time(x.from)+"</b>"+'<small class="gv-ph">'+(x.back?'Back <b>'+time(x.back.at)+'</b> · '+G.hm(x.back.min)+' · <b style="color:#16803c">'+x.back.km+" km</b>":'<b style="color:#a86a00">Still out</b>')+"</small>",
+          x.parties.length?x.parties.map(p=>'<div>✅ <b>'+esc(p.name)+"</b> "+time(p.at)+"<small>"+esc(p.order_no||"")+" · "+G.hm(p.after)+" from godown"+(p.stay!=null?' · <b style="color:#a86a00">'+G.hm(p.stay)+" at party</b>":" · still there")+"</small></div>").join(""):'<span class="erp-muted">No party reached</span>',
+          x.back?"<b>"+time(x.back.at)+"</b>":'<span class="erp-badge amber">Still out</span>',x.back?'<b style="color:#1465d4">'+G.hm(x.back.min)+"</b>":"–",x.back?'<b style="color:#16803c">'+x.back.km+"</b>":"–"])}}
       if(rep==="daily")return {head:["Vehicle","Km","Running","Idle","Stopped","Stops","Max km/h","Party"],num:[1,5,6],it:rows.map(r=>({r})),
         xl:({r})=>[vName(r.k),r.R.km,G.hm(r.R.run),G.hm(r.R.idle),G.hm(r.R.stop),r.R.stops.length,r.R.maxSpeed,r.tr.length?r.tr.filter(done).length+"/"+r.tr.length:""],
         rows:rows.map(r=>[V(r)+"<small>"+(r.R.firstRun?time(r.R.firstRun)+" – "+time(r.R.lastRun):"No movement")+"</small>",'<b style="color:#16803c">'+r.R.km+"</b>",G.hm(r.R.run),G.hm(r.R.idle),G.hm(r.R.stop),r.R.stops.length,
@@ -411,10 +446,10 @@
     function drawRep(){
       if(!repData)return;
       el("repPick").innerHTML=REPS.map(([k,t])=>'<button type="button" data-rep="'+k+'" class="'+(k===rep?"on":"")+'">'+t+"</button>").join("");
-      const T=repTable(),title=REPS.find(r=>r[0]===rep)[1],none=!repData.rows.some(r=>r.R.points);
+      const T=repTable(),title=REPS.find(r=>r[0]===rep)[1],none=rep!=="dlv"&&!repData.rows.some(r=>r.R.points);
       el("rep").dataset.r=rep;
       el("rep").innerHTML='<section class="erp-card"><div class="erp-card-head"><h2>'+esc(title)+" report · "+esc(new Date(repData.d+"T12:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}))+"</h2></div>"+
-        '<div class="erp-card-body" style="padding:0">'+(T.rows.length&&!none?S.table(T.head,T.rows,T.num):'<div class="erp-empty">'+(none?"No saved GPS points for this day yet. Saving runs every minute from the day it was switched on.":"Nothing in this report for the day.")+"</div>")+"</div></section>"+
+        '<div class="erp-card-body" style="padding:0">'+(T.rows.length&&!none?S.table(T.head,T.rows,T.num):'<div class="erp-empty">'+(none?"No saved GPS points for this day yet. Saving runs every minute from the day it was switched on.":(rep==="dlv"?"No delivery trips saved for this day. A trip is saved when a vehicle leaves the godown pin and comes back (from 10 Dec 2026).":"Nothing in this report for the day."))+"</div>")+"</div></section>"+
         (rep==="over"?'<div class="gv-note">Over speed = above '+repData.over+" km/h.</div>":"");
     }
     el("xls").onclick=()=>{
@@ -428,12 +463,14 @@
       try{
         const {data:{session}}=await client.auth.getSession();
         if(!session){location.replace("login.html");return}
-        const [r,fv,tr]=await Promise.all([
+        const [r,fv,tr,evr]=await Promise.all([
           fetch("/api/gps",{headers:{authorization:"Bearer "+session.access_token},cache:"no-store"}),
           fleet.size?Promise.resolve(null):client.rpc("lwb_gps_vehicles"),
-          client.rpc("lwb_gps_trips",{p_day:null})]);
+          client.rpc("lwb_gps_trips",{p_day:null}),
+          client.rpc("lwb_gps_events_day",{p_day:null})]);
         if(fv&&!fv.error)fleet=new Map((fv.data||[]).map(f=>[key(f.vehicle_no),f]));
         if(tr&&!tr.error&&tr.data)trips=tr.data;
+        if(evr&&!evr.error&&evr.data)evDay=evr.data;
         const body=await r.json().catch(()=>({error:"Server error "+r.status}));
         if(!r.ok)throw Error(body.error||("Server error "+r.status));
         sample=body.admin_sample||null;el("rawBtn").hidden=!sample;

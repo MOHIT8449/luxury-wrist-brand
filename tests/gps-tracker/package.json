@@ -1,6 +1,6 @@
 {
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test gps.test.mjs history.test.mjs report.test.mjs" },
+  "scripts": { "test": "node --test gps.test.mjs history.test.mjs report.test.mjs trip-events.test.mjs" },
   "devDependencies": { "@electric-sql/pglite": "0.5.13" }
 }
