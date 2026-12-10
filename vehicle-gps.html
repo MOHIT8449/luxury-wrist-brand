@@ -502,8 +502,10 @@
         if(!["admin","manager","warehouse"].includes(me.realRole)){location.replace("dashboard.html");return}
         el("loading").hidden=true;el("page").hidden=false;
         initMap();setTab("live");await load();
-        const sp=new URLSearchParams(location.search).get("tab");
-        if(sp==="rep"||sp==="route")setTab(sp);
+        const qs=new URLSearchParams(location.search),sp=qs.get("tab"),rv=key(qs.get("route")||"");
+        // ?route=GJ05CY1702 (from the PO popup live map): open that vehicle's route of today.
+        if(rv){vehOptions(el("rVeh"),false);const o=[...el("rVeh").options].find(x=>same(key(x.value),rv));if(o)el("rVeh").value=o.value;el("rDay").value=today();setTab("route")}
+        else if(sp==="rep"||sp==="route")setTab(sp);
         setInterval(()=>{if(!document.hidden&&tab==="live")load()},30e3);
         document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tab==="live")load()});
       }catch(e){el("loading").textContent="Error: "+(e.message||e)}

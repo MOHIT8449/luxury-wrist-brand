@@ -45,6 +45,9 @@
 ## New return shows the party's bills as bill reference (10 Dec 2026, Mohit)
 Accounts · Tally › Return (no bill picked): the bill list came only from bills still due, so a paid bill (SAWARIYA TRADERS bill 11193, cash) never showed. `billsOf` in `party-billing.html` now lists every made bill of the main party (paid too, newest first, 30 max) with a Paid / Due tag; tapping one opens the return on that bill (credit note on it). Fill below = return without a bill, as before. No SQL.
 
+## Live vehicle map in PO Track popup (10 Dec 2026, Mohit)
+`po-live-map.js` (LWBPoMap.show/hide), loaded by warehouse-orders.html trackOrder() when the next step is "Delivered" (= Out for delivery) and the PO has a vehicle. Only if `lwb_gps_can_view` is ok (Admin, Sales Head, Godown Manager). Uses /api/gps (live truck), lwb_gps_trips (party pin, reached_at), lwb_gps_points_day (today's road since loading). Shows status, km to party, Reached time, "Open GPS" -> vehicle-gps.html?route=<vehicle> (opens that vehicle's Route tab).
+
 ## Driver "📍 Reached" button (10 Dec 2026, Mohit)
 `lwb_driver_reached_setup.sql`: `lwb_driver_reached(order, lat, lng, accuracy)` (driver only, own delivery list) saves the tap in `lwb_driver_reached`; a party with no pin gets `geo_lat/geo_lng` from it when accuracy ≤ 150 m (pinned parties are never moved; > 500 m away is flagged in the bell); adds a REACHED_PARTY trip event (source = driver) + GPS_REACHED bell if GPS did not see it today. `lwb_driver_my_reached()` feeds the card line. driver-delivery.html: blue 📍 Reached button on pending cards (phone GPS, 4 buttons in one row on phone). WhatsApp link to drivers needs a new Meta template (not done). Test: tests/gps-tracker/driver-reached.test.mjs.
 
