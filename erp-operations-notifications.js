@@ -20,6 +20,10 @@
  // tone: act = needs you · move = dispatch · money = cash · ok = done · bad = cancel/reject · info = update
  const KIND=[
   [/^ORDER_NEW$/,"🛒","act","New order","Approve"],
+  [/^GPS_START$/,"🔑","info","Vehicle started",""],
+  [/^GPS_OUT$/,"🚚","move","Vehicle on the way",""],
+  [/^GPS_REACHED$/,"📍","ok","Reached party",""],
+  [/^GPS_BACK$/,"🏭","info","Back at godown",""],
   [/^ORDER_DELAY_DELIVERY$/,"⚠","bad","Delivery late 36h+","Deliver"],
   [/^ORDER_DELAY_APPROVAL$/,"⚠","act","Approval late 12h+","Approve"],
   [/^ORDER_APPROVED$/,"✅","ok","PO approved",""],
@@ -129,7 +133,7 @@
   [/^(TASK_|COMPLAINT_|SALES_PLAN$|ANNOUNCEMENT$)/,"task"],
   [/^(DELIVERY_COLLECTION|ACC_|HIRED_RATE_|TALLY_NOTE_|PAYMENT_FOLLOWUP|LABOUR_|RECEIPT_EDIT_|BILL_TYPE_MISMATCH)/,"money"],
   [/^BILL_TYPE_/,"order"],
-  [/^(ORDER_LOADED|ORDER_DISPATCHED|ORDER_DELIVERED|ORDER_PARTIAL|ORDER_NOT_DELIVERED|VEHICLE_LOADED|LOADING_ASSIGNMENT|TALLY_BILL_PENDING|PO_APPROVED_LOADING|DELIVERY_RETURN|RETURN_CHECKED|LOAD_QTY)/,"delivery"],
+  [/^(ORDER_LOADED|ORDER_DISPATCHED|ORDER_DELIVERED|ORDER_PARTIAL|ORDER_NOT_DELIVERED|VEHICLE_LOADED|LOADING_ASSIGNMENT|TALLY_BILL_PENDING|PO_APPROVED_LOADING|DELIVERY_RETURN|RETURN_CHECKED|LOAD_QTY|GPS_)/,"delivery"],
   [/^(STOCK_|GODOWN_|PURCHASE_|MARKET_)/,"stock"],
   [/^(ORDER_|PO_|RATE_|BILL_CHANGE_|TALLY_BILL_|SALES_RETURN|WEB_ORDER)/,"order"]
  ];
@@ -287,6 +291,7 @@
   [/^GATE_RETURN$/,["gate-pass.html?tab=ret","driver-returns.html?order={o}"]],
   [/^GATE_/,["gate-pass.html"]],
   [/^GODOWN_/,["godown-report.html"]],
+  [/^GPS_/,["vehicle-gps.html"]],
   [/^PURCHASE_MISSING$/,["purchase-register.html?missing=1"]],
   [/^PURCHASE_ARRIVED$/,["purchase-register.html?bill={r}"]],
   [/^PURCHASE_/,["purchase-register.html?report={r}"]],

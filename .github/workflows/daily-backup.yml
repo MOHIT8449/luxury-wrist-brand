@@ -5,12 +5,14 @@
 #  2. Test restore: the copy is loaded into an empty Postgres 17 here and every table is counted.
 #  3. Files: Supabase Storage (photos, bills, PDFs). New / changed files of the last 2 days every night,
 #     ALL files every Sunday (and when "all_files" is ticked).
-#  4. Everything is locked with AES-256 (gpg) before it is stored, because this repo is public.
-#     The lock key comes from luxurywristbrand.com/api/backup-key (Cloudflare secret LWB_BACKUP_KEY),
-#     which gives it only to this workflow on main (GitHub OIDC). A copy of the key is with Mohit.
+#  4. Everything is locked (gpg, AES-256 with the RSA-4096 public key .github/backup-public-key.asc) before
+#     it is stored, because this repo is public. The job holds only the public key: it can lock, never open.
+#     The private key + its password are with Mohit (project files backups/), never in GitHub.
 #  5. Stored as run artifacts for 90 days; on the 1st of each month the database copy is also put on
 #     the "db-monthly-backups" release (kept for ever).
-#  6. One row in public.lwb_backup_log (Admin sees it on Settings > Daily Backup, backups.html).
+#  6. When the GDRIVE_RCLONE_TOKEN secret is set: the same locked copies also go to the owner's Google Drive
+#     (folder "LWB ERP Backup"): database daily (31 days) + monthly, files weekly (last 3).
+#  7. One row in public.lwb_backup_log (Admin sees it on Settings > Daily Backup, backups.html).
 # GitHub e-mails the repo owner when a scheduled run fails.
 #
 # Secrets used (already set for "Supabase apply"): NEW_SUPABASE_DB_PASSWORD (or SUPABASE_DB_URL),
@@ -30,7 +32,6 @@ on:
 
 permissions:
   contents: write # monthly copy on the db-monthly-backups release
-  id-token: write # proves to luxurywristbrand.com that this is our backup job
 
 concurrency:
   group: daily-backup
@@ -40,8 +41,8 @@ env:
   SUPABASE_PROJECT_REF: qstgwhbgbznxemajtave
   SUPABASE_DB_HOST: aws-0-ap-south-1.pooler.supabase.com
   SUPABASE_URL: https://qstgwhbgbznxemajtave.supabase.co
-  KEY_URL: https://luxurywristbrand.com/api/backup-key
-  KEY_AUDIENCE: luxurywristbrand.com/backup
+  BACKUP_KEY_FPR: EC2ED533441465CB57756EDD96525A5BC6B3D891
+  HAS_DRIVE: ${{ secrets.GDRIVE_RCLONE_TOKEN != '' }}
 
 jobs:
   backup:
@@ -82,16 +83,14 @@ jobs:
           echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
           /usr/lib/postgresql/17/bin/pg_dump --version
 
-      - name: Get the lock key
+      - name: Load the lock (public key)
         run: |
           set -euo pipefail
-          oidc=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$KEY_AUDIENCE" | jq -r .value)
-          echo "::add-mask::$oidc"
-          key=$(curl -sS --retry 3 -X POST -H "Authorization: Bearer $oidc" "$KEY_URL" | jq -r '.key // empty')
-          [ -n "$key" ] || { echo "::error::luxurywristbrand.com/api/backup-key did not give the key (is LWB_BACKUP_KEY set on Cloudflare Pages?)"; exit 1; }
-          echo "::add-mask::$key"
-          umask 077; printf '%s' "$key" > "$RUNNER_TEMP/lock.key"
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"; mkdir -m 700 -p "$GNUPGHOME"
+          gpg --batch --quiet --import .github/backup-public-key.asc
+          gpg --batch --with-colons --list-keys "$BACKUP_KEY_FPR" | grep -q "^fpr:::::::::$BACKUP_KEY_FPR:" \
+            || { echo "::error::backup-public-key.asc is not key $BACKUP_KEY_FPR"; exit 1; }
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
           echo "Lock key OK"
 
       - name: Connect
@@ -140,6 +139,9 @@ jobs:
         env:
           R: postgresql://postgres:restoretest@localhost:5433/postgres
         run: |
+          # The runner shell is "bash -e"; pg_restore always ends with a few expected errors (Supabase-only
+          # extensions / roles, schema public exists), so do not stop on them: the table check below decides.
+          set +e
           set -uo pipefail
           # Supabase roles / extensions the dump expects; the data itself needs nothing else.
           psql "$R" -q -o /dev/null <<'SQL'
@@ -166,7 +168,8 @@ jobs:
           order by 1;
           SQL
           # A table is bad when it is missing after the restore, or live had rows and the copy has none.
-          bad=$(awk -F'\t' 'NR==FNR{d[$1]=$2; next} { if (!($1 in d) || d[$1] < 0 || ($2 > 0 && d[$1] == 0)) n++ } END{print n+0}' "$BK/dst-counts.tsv" "$BK/src-counts.tsv")
+          bad=$(awk -F'\t' -v dst="$BK/dst-counts.tsv" 'BEGIN{while ((getline l < dst) > 0) {split(l, a, "\t"); d[a[1]] = a[2]}}
+                 { if (!($1 in d) || d[$1] < 0 || ($2 > 0 && d[$1] == 0)) n++ } END{print n+0}' "$BK/src-counts.tsv")
           restored=$(awk -F'\t' '$2>0{s+=$2} END{print s+0}' "$BK/dst-counts.tsv")
           tables=$(wc -l < "$BK/src-counts.tsv")
           echo "RESTORE_ROWS=$restored" >> "$GITHUB_ENV"
@@ -230,14 +233,14 @@ jobs:
       - name: Lock (AES-256)
         run: |
           set -euo pipefail
-          lock() { gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-file "$RUNNER_TEMP/lock.key" \
-                     --symmetric --cipher-algo AES256 --compress-algo none -o "$2" "$1"; }
+          lock() { gpg --batch --yes --quiet --trust-model always -r "$BACKUP_KEY_FPR" \
+                     --encrypt --cipher-algo AES256 --compress-algo none -o "$2" "$1"; }
           mkdir -p "$BK/out-db" "$BK/out-files"
           lock "$BK/lwb-db.dump" "$BK/out-db/lwb-db-$DAY.dump.gpg"
           [ -f "$BK/lwb-cron.dump" ] && lock "$BK/lwb-cron.dump" "$BK/out-db/lwb-cron-$DAY.dump.gpg"
           if [ -d "$BK/files" ] && [ -n "$(ls -A "$BK/files" 2>/dev/null)" ]; then
-            tar -C "$BK/files" -cf - . | gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-file "$RUNNER_TEMP/lock.key" \
-              --symmetric --cipher-algo AES256 --compress-algo none -o "$BK/out-files/lwb-files-$FILES_MODE-$DAY.tar.gpg"
+            tar -C "$BK/files" -cf - . | gpg --batch --yes --quiet --trust-model always -r "$BACKUP_KEY_FPR" \
+              --encrypt --cipher-algo AES256 --compress-algo none -o "$BK/out-files/lwb-files-$FILES_MODE-$DAY.tar.gpg"
           fi
           rm -rf "$BK/files"
           echo "DB_BYTES=$(stat -c %s "$BK/out-db/lwb-db-$DAY.dump.gpg")" >> "$GITHUB_ENV"
@@ -268,10 +271,43 @@ jobs:
           set -euo pipefail
           gh release view db-monthly-backups >/dev/null 2>&1 || \
             gh release create db-monthly-backups --latest=false --title "Monthly database backups (locked)" \
-              --notes "Locked (AES-256) database copy from the 1st of each month. Only the owner's lock key opens it. See docs/BACKUP_RESTORE.md."
+              --notes "Locked database copy from the 1st of each month. Only the owner's private backup key opens it. See docs/BACKUP_RESTORE.md."
           cp "$BK/out-db/lwb-db-$DAY.dump.gpg" "$BK/lwb-db-$MONTH.dump.gpg"
           gh release upload db-monthly-backups "$BK/lwb-db-$MONTH.dump.gpg" --clobber
           echo "MONTHLY=true" >> "$GITHUB_ENV"
+
+      - name: Second copy on Google Drive
+        id: drive
+        if: env.HAS_DRIVE == 'true'
+        continue-on-error: true
+        env:
+          GDRIVE_TOKEN: ${{ secrets.GDRIVE_RCLONE_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Owner's Google Drive, folder "LWB ERP Backup" (rclone, scope drive.file = only files rclone made).
+          # Database copy every day (30 days kept + the 1st of each month for ever); files only the weekly
+          # full copy (last 3 kept), so the free 15 GB does not fill up.
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1 || command -v rclone >/dev/null
+          # New rclone prints the token as base64 of {"client_id","client_secret","token"}; old rclone prints the token JSON.
+          tok=$(python3 -c 'import os,sys,json,base64
+          t="".join(os.environ["GDRIVE_TOKEN"].split())
+          if not t.startswith("{"):
+              d=json.loads(base64.urlsafe_b64decode(t+"="*(-len(t)%4)))
+              t=d.get("token") or ""
+          json.loads(t); print(t)') || { echo "::error::GDRIVE_RCLONE_TOKEN is not an rclone token"; exit 1; }
+          echo "::add-mask::$tok"
+          rclone config create gdrive drive scope=drive.file token="$tok" --non-interactive >/dev/null
+          D="gdrive:LWB ERP Backup"
+          rclone copy "$BK/out-db/" "$D/database/daily/" --quiet
+          [ "$DOM" = 01 ] && rclone copyto "$BK/out-db/lwb-db-$DAY.dump.gpg" "$D/database/monthly/lwb-db-$MONTH.dump.gpg" --quiet
+          rclone delete "$D/database/daily/" --min-age 31d --quiet || true
+          if [ "$FILES_MODE" = full ] && [ -n "$(ls -A "$BK/out-files" 2>/dev/null)" ]; then
+            rclone copy "$BK/out-files/" "$D/files/" --quiet
+            rclone lsf "$D/files/" --files-only | sort | head -n -3 | while read -r f; do rclone deletefile "$D/files/$f" --quiet; done
+          fi
+          rm -f "$HOME/.config/rclone/rclone.conf"
+          echo "DRIVE=ok" >> "$GITHUB_ENV"
+          echo "Google Drive copy OK"
 
       - name: Write the backup log
         if: always()
@@ -285,6 +321,7 @@ jobs:
           note=""
           [ "${{ steps.files.outcome }}" = failure ] && note="Storage files copy failed (${FILES_FAILED:-?} files). "
           [ "${{ steps.db.outcome }}" = success ] || note="${note}Database copy failed. "
+          [ "${{ steps.drive.outcome }}" = failure ] && note="${note}Google Drive copy failed. "
           psql "$DB_URL" -q -v ON_ERROR_STOP=1 -o /dev/null \
             -v started="$STARTED_AT" -v status="$status" -v trig="${{ github.event_name }}" \
             -v db_bytes="${DB_BYTES:-}" -v db_tables="${DB_TABLES:-}" -v db_rows="${DB_ROWS:-}" \
@@ -305,9 +342,10 @@ jobs:
             echo "- Test restore: ${RESTORE_NOTE:-not run}"
             echo "- Files ($FILES_MODE): ${FILES_COUNT:-0} copied, $(numfmt --to=iec "${FILES_BYTES:-0}") (Storage has ${FILES_TOTAL:-?})"
             echo "- Supabase own backups: ${SUPABASE_BACKUPS:-unknown}"
+            echo "- Google Drive copy: ${DRIVE:-not set up}"
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$status" = ok ] || exit 1
 
       - name: Clean up
         if: always()
-        run: rm -rf "$BK" "$RUNNER_TEMP/lock.key" "$RUNNER_TEMP/db.url"
+        run: rm -rf "$BK" "$RUNNER_TEMP/db.url"
