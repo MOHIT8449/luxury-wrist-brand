@@ -1,0 +1,33 @@
+name: tmp stock diag
+on:
+  push:
+    branches: [tmp-stock-diag]
+env:
+  SUPABASE_PROJECT_REF: qstgwhbgbznxemajtave
+  SUPABASE_DB_HOST: aws-0-ap-south-1.pooler.supabase.com
+  FPR: EC2ED533441465CB57756EDD96525A5BC6B3D891
+jobs:
+  q:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: run
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          DB_PASSWORD: ${{ secrets.NEW_SUPABASE_DB_PASSWORD }}
+        run: |
+          if [ -n "$DB_PASSWORD" ]; then
+            DB_URL="postgresql://postgres.$SUPABASE_PROJECT_REF:$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["DB_PASSWORD"].strip(),safe=""))')@$SUPABASE_DB_HOST:5432/postgres"
+            echo "::add-mask::$DB_URL"
+          fi
+          command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          gpg --batch --quiet --import .github/backup-public-key.asc
+          PGCONNECT_TIMEOUT=20 psql "$DB_URL" -X -f .diag/q.sql > out.txt 2>&1 || true
+          echo "lines: $(wc -l < out.txt)"
+          gpg --batch --yes --quiet --trust-model always -r "$FPR" --encrypt -o out.gpg out.txt
+          rm out.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diag
+          path: out.gpg
+          retention-days: 1
