@@ -114,6 +114,9 @@ th{font-size:11px;text-align:left;background:#e9f0f9}th,td{padding:11px 10px;bor
 .notif-wrap{position:relative}.notif-bell{position:relative}.notif-count{display:none;position:absolute;top:-7px;right:-5px;min-width:19px;padding:1px 5px;border-radius:12px;background:#d63b35;color:white;font-size:11px;text-align:center}.notif-panel{position:absolute;right:0;top:calc(100% + 9px);width:min(370px,calc(100vw - 28px));max-height:380px;overflow:auto;background:white;color:#172c45;border:1px solid #cbd7e5;box-shadow:0 12px 35px #10243b40;border-radius:10px;z-index:45;padding:12px}.notif-panel[hidden]{display:none}.notif-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.notif-item{border-top:1px solid #e3eaf3;padding:11px 2px}.notif-item.unread{background:#eef5ff}.notif-item p{font-size:12px;overflow-wrap:anywhere}.notif-actions{display:flex;gap:7px;margin-top:7px}.notif-actions button{font-size:11px;padding:6px 9px}.notif-error{color:#a52626;font-size:12px}
 .return-highlight{background:#ffca45!important;color:#4b3000!important;border:2px solid #b47a12!important;border-radius:8px!important;font-weight:800!important;box-shadow:0 0 0 3px #fff0bf!important;letter-spacing:.2px;white-space:nowrap}
 .pay-highlight{background:#e7f6ec!important;color:#0f5a2c!important;border:2px solid #1f8a4c!important;border-radius:8px!important;font-weight:800!important;white-space:nowrap}
+.reach-highlight{background:#e6effc!important;color:#0d4fa8!important;border:2px solid #1465d4!important;border-radius:8px!important;font-weight:800!important;white-space:nowrap}
+.reach-highlight:disabled{opacity:.6}
+.info.reached{color:#0d4fa8;font-weight:700}
 .pay-highlight:hover,.pay-highlight:focus-visible{background:#cdeed8!important;outline:2px solid #0f5a2c;outline-offset:1px}
 .return-highlight:hover,.return-highlight:focus-visible{background:#ffdf76!important;outline:2px solid #734e00;outline-offset:1px}
 .return-feature{border:1px solid #bfd3e8;border-radius:10px;padding:14px;margin:15px 0;background:#f8fbff}.return-summary{margin:12px 0;display:flex;gap:10px;flex-wrap:wrap}.return-summary span{background:white;border:1px solid #d9e5f0;border-radius:6px;padding:8px 10px}.return-summary b{display:block;font-size:17px}.return-row{display:grid;grid-template-columns:minmax(180px,2fr) 75px 75px 100px 115px 100px auto;align-items:end;gap:7px;padding:10px 0;border-top:1px solid #dce5ef}.return-row label{font-size:11px;font-weight:700}.return-row label input,.return-row label select{margin-top:3px;padding:8px 5px}.return-row .line-total{font-weight:700;padding-bottom:9px;white-space:nowrap}.return-row button{padding:8px;background:#a44242}.return-note{font-size:12px;color:#526c84}.return-error{color:#a52626;white-space:pre-wrap}.return-ok{color:#16663b;white-space:pre-wrap}@media(max-width:850px){.return-row{grid-template-columns:repeat(2,minmax(0,1fr))}.return-row label:first-child{grid-column:span 2}}
@@ -194,7 +197,7 @@ th{font-size:11px;text-align:left;background:#e9f0f9}th,td{padding:11px 10px;bor
  .controls{margin-bottom:10px}.controls input{min-width:0}
  .orders{gap:8px}
  .order{padding:12px;border-radius:12px}
- .order .actions{margin-top:9px}.order .actions button{flex:1;padding:10px 8px}
+ .order .actions{margin-top:9px;flex-wrap:nowrap;gap:6px}.order .actions button{flex:1 1 0;min-width:0;padding:10px 3px;font-size:12.5px;white-space:nowrap}.order .actions button:first-child:not(:only-child){flex:.7 1 0}
  .dnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:#fff;border-top:1px solid #dfe3e8;box-shadow:0 -4px 14px rgba(16,24,40,.06);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
  .dnav button{flex:1;background:none;color:#5b6573;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;font-size:11px;border-radius:8px;min-width:0}
  .dnav b{font-size:18px;line-height:1.1}
@@ -482,6 +485,7 @@ async function refresh(){
   render();
   loadReturnSummary();
   loadNotifications();
+  loadReached();
   if(assigned.error){
    message("Loading Pending Orders unavailable until Supabase RPC is installed: "+assigned.error.message,true);
   }else{$("message").style.display="none";}
@@ -492,7 +496,32 @@ async function refresh(){
  finally{$("refresh").disabled=false}
 }
 // Return status on each order card (Approved / Waiting / Rejected), from the driver's own returns.
-let returnSummary=new Map(),paySummary=new Map();
+let returnSummary=new Map(),paySummary=new Map(),reachedMap=new Map();
+// 📍 Driver "Reached" (lwb_driver_reached_setup.sql): phone GPS saved at the party; an unpinned party gets its pin.
+async function loadReached(){
+ if(role!=="driver")return;
+ const {data,error}=await db.rpc("lwb_driver_my_reached");
+ if(error||!Array.isArray(data))return;
+ reachedMap=new Map(data.map(x=>[x.order_id,x]));render();
+}
+function phoneFix(){
+ return new Promise((ok,bad)=>{
+  if(!navigator.geolocation){bad(Error("This phone does not give location."));return}
+  navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>bad(Error(e.code===1?"Location permission is off. Allow location for this app and try again.":"Phone location not found. Go outside / turn on GPS and try again.")),
+   {enableHighAccuracy:true,timeout:20000,maximumAge:30000});
+ });
+}
+async function markReached(r,btn){
+ btn.disabled=true;const t=btn.textContent;btn.textContent="📍 Getting location…";
+ try{
+  const c=await phoneFix();
+  const {data,error}=await db.rpc("lwb_driver_reached",{p_order_id:r.order_id,p_lat:c.latitude,p_lng:c.longitude,p_accuracy:Math.round(c.accuracy||0)});
+  if(error)throw error;
+  reachedMap.set(r.order_id,{order_id:r.order_id,at:data.at,pinned:data.pinned});
+  message("📍 Reached "+(r.party_name||"")+" saved."+(data.pinned?" Party location saved for next time.":""));
+  render();
+ }catch(e){message("📍 "+(e.message||e),true);btn.disabled=false;btn.textContent=t}
+}
 // Brand filter for office view (All / Rajnigandha / Coca-Cola): a PO counts in a brand when it has an SKU of it.
 let BB={get:()=>""},OB=new Map();
 // Rajnigandha sells in IC, Coca-Cola in CS (brand-filter.js); U = SKU name -> unit.
@@ -600,10 +629,19 @@ function render(){
   else if(r.report)card.append(elt("p","💰 "+money(r.report.cash_reported)+" • "+(r.report.collection_review_status==="PENDING_OFFICE"?"Payment verification pending":"Payment not collected"),"info"));
   for(const [t,c] of returnCardLines(r))card.append(elt("p",t,"info "+c));
   if(waiting)card.append(elt("p","Delivery opens after loading is completed.","info"));
+  const rc=reachedMap.get(r.order_id);
+  if(rc)card.append(elt("p","📍 Reached "+LWBDate.dt(rc.at,"")+(rc.pinned?" · party location saved":""),"info reached"));
   card.onclick=e=>{if(!e.target.closest("button"))openOrder(r.order_id)};
   const actions=elt("div",undefined,"actions"),btn=elt("button",waiting?"View Order":r.report?"View Report":"Open Delivery");
   btn.type="button";btn.onclick=()=>openOrder(r.order_id);
   actions.append(btn);
+  if(!waiting&&role==="driver"&&!r.report&&!rc){
+    btn.textContent="Open";   // 4 buttons in one row on the phone
+    const rb=elt("button","📍 Reached","reach-highlight");
+    rb.title="Tap at the party: your phone location is saved (पहुँच गया)";
+    rb.type="button";rb.onclick=()=>markReached(r,rb);
+    actions.append(rb);
+  }
   if(!waiting&&role==="driver"){
     const ret=elt("button","↩ Return","return-highlight");
     ret.title="Damage / Leakage / Breakage (OLN) • Gasless • Low Fill — Driver Return";

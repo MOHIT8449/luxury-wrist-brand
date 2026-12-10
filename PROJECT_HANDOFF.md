@@ -6,6 +6,9 @@
 
 
 
+## Driver "📍 Reached" button (10 Dec 2026, Mohit)
+`lwb_driver_reached_setup.sql`: `lwb_driver_reached(order, lat, lng, accuracy)` (driver only, own delivery list) saves the tap in `lwb_driver_reached`; a party with no pin gets `geo_lat/geo_lng` from it when accuracy ≤ 150 m (pinned parties are never moved; > 500 m away is flagged in the bell); adds a REACHED_PARTY trip event (source = driver) + GPS_REACHED bell if GPS did not see it today. `lwb_driver_my_reached()` feeds the card line. driver-delivery.html: blue 📍 Reached button on pending cards (phone GPS, 4 buttons in one row on phone). WhatsApp link to drivers needs a new Meta template (not done). Test: tests/gps-tracker/driver-reached.test.mjs.
+
 ## GPS trip tracking + alerts, Porter / Blinkit style (10 Dec 2026, Mohit)
 `lwb_gps_trip_events_setup.sql`: AFTER INSERT trigger on `lwb_gps_points` keeps a per-vehicle state (`lwb_gps_vstate`: godown / out, party it stands at) and writes `lwb_gps_events` (START, LEFT_GODOWN, REACHED_PARTY, LEFT_PARTY with minutes at party, BACK_GODOWN with trip minutes + km). Godown = Settings godown pin (`lwb_tracking_settings`), party = dispatch party pin (same rule as `lwb_gps_trips`). Bells GPS_START / GPS_OUT / GPS_REACHED / GPS_BACK go to admin, manager, warehouse only. `lwb_gps_events_day(day)` feeds vehicle-gps.html: status line on each Live card and Reports > Deliveries (one row per trip, Excel). Errors in the trigger never stop saving points. Test: tests/gps-tracker/trip-events.test.mjs.
 
