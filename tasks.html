@@ -8,7 +8,7 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261206d">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261209ns"></script>
+  <script src="erp-shell.js?v=20261210po"></script>
   <script src="master-popup.js"></script>
   <script src="sales-common.js"></script>
   <style>
@@ -415,6 +415,8 @@
       if(x.ref_type==="PURCHASE_BILL"&&x.ref_id)h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="purchase-register.html?bill='+encodeURIComponent(x.ref_id)+'">📷 Open bill: check + photos</a>';
       // Party mobile task (lwb_party_mobile_task_setup.sql): opens the pending list.
       if(x.auto_key==="PARTY_MOBILE"||/^📞 Fill mobile number/.test(x.title||""))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="party-mobile.html">📞 Open pending list: fill numbers</a>';
+      // Party owner name + PAN task (lwb_party_owner_pan_task_setup.sql): opens the pending list.
+      if(x.auto_key==="PARTY_OWNER_PAN"||/^🪪 Fill owner name/.test(x.title||""))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="party-owner.html">🪪 Open pending list: fill owner name + PAN</a>';
       // Grade meaning task (lwb_grade_meaning_setup.sql, Mohit 4 Dec 2026): type each grade's meaning right here.
       if(x.auto_key==="GRADE_MEANING_SETUP"&&pending(x))h+=gmBox(x);
       // Party brand + Coca-Cola grade task (lwb_party_brand_grade_task_setup.sql, Mohit 4 Dec 2026): pick right here.

@@ -156,6 +156,8 @@
       {t:"Party Call List",h:"party-calls.html",i:"phone",r:"admin manager sales"},
       // Party Mobile Pending (Mohit, 21 Nov 2026): parties without a mobile number; fill here, task closes by itself.
       {t:"Party Mobile Pending",h:"party-mobile.html",i:"phone",r:"admin manager sales",k:"mobile number missing phone party contact fill pending task"},
+      // Party Owner + PAN (Mohit, 10 Dec 2026): owner name (must) + PAN (optional) of every party; task closes by itself.
+      {t:"Party Owner + PAN",h:"party-owner.html",i:"users",r:"admin manager sales",k:"owner name proprietor pan card contact person party fill pending task kyc"},
       {t:"Outside Market Stock",h:"market-report.html",i:"pin",r:"admin manager sales"},
       // Sales Targets (Mohit, 2 Dec 2026): Company > Admin > Sales Head > Salesman targets (month / 2 weeks / week / day / custom,
       // value, volume, SKU-wise), focus parties, team report. Salesman: My Target; Sales Head: team; Admin: Setup + Report.
