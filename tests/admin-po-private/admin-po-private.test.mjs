@@ -52,7 +52,9 @@ for(const t of ['orders','order_items','dispatch_assignments','erp_notifications
 await db.exec(`CREATE FUNCTION public.t_lock_po(p uuid) RETURNS text LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path='' AS $f$
   DECLARE v public.orders%ROWTYPE; BEGIN SELECT * INTO v FROM public.orders WHERE id = p FOR UPDATE; RETURN v.order_no; END $f$;
   CREATE FUNCTION public.t_count_po(p text) RETURNS int LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $f$
-  SELECT count(*)::int FROM public.orders AS x JOIN public.order_items i ON i.order_id = x.id WHERE x.customer_name = p $f$;`);
+  SELECT count(*)::int FROM public.orders AS x JOIN public.order_items i ON i.order_id = x.id WHERE x.customer_name = p $f$;
+  CREATE FUNCTION public.t_lines() RETURNS TABLE(order_no text, created_by uuid) LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $f$
+  BEGIN RETURN QUERY SELECT o.order_no, o.created_by FROM public.orders o ORDER BY o.order_no; END $f$;`);
 
 const BR='11111111-1111-4111-8111-111111111111';
 await db.query("insert into sku_master(sku_name,company_id) values('COKE 1L',$1)",[BR]);
@@ -66,8 +68,11 @@ await db.query(`insert into order_items(order_id,sku_name,rate,ordered_qty,appro
 await db.query(`insert into dispatch_assignments(order_id,driver_name,vehicle_no) values($1,'Ramesh','GJ05AB1234'),($2,'Suresh','GJ05XY9999')`,[O[1],O[2]]);
 await db.query(`insert into erp_notifications(user_id,order_id,title,notification_type) values($1,$2,'old bell','ORDER_APPROVED')`,[ids.nadim,O[2]]);
 
+// 9 Dec file first (old filter text), then the 10 Dec fix; both safe to run again
 await load('lwb_admin_po_private_setup.sql');
-await load('lwb_admin_po_private_setup.sql'); // safe to run again
+await load('lwb_admin_po_private_setup.sql');
+await load('lwb_admin_po_filter_fix.sql');
+await load('lwb_admin_po_filter_fix.sql');
 
 async function run(who,q,params){
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[who]]);
@@ -97,7 +102,7 @@ test('salesman: My Orders and PO Entry rates leave out the Admin PO', async()=>{
   assert.equal((await run('nadim','select t_lock_po($1) v',[O[2]])).rows[0].v,'LXY-3');
   // the filter shape also works with FOR UPDATE (some listed functions lock rows)
   const f=(await db.query("select prosrc from pg_proc where proname='t_count_po'")).rows[0].prosrc;
-  const sub=f.match(/\(SELECT \* FROM public\.orders WHERE .*?\/\*lwb_admin_po_filter\*\/\)/)[0];
+  const sub=f.match(/\(SELECT \* FROM public\.orders lwb_apo WHERE .*?\/\*lwb_admin_po_filter\*\/\)/)[0];
   assert.equal((await run('nadim',`select order_no from ${sub} o where o.id=$1 for update`,[O[0]])).rows[0].order_no,'LXY-1');
   assert.equal((await run('nadim',`select order_no from ${sub} o where o.id=$1 for update`,[O[2]])).rows.length,0);
 });
@@ -116,4 +121,16 @@ test('Admin, Sales Head, Accounts, Godown and system jobs still see it', async()
   assert.equal((await db.query("select t_count_po('NADIM SHOP') v")).rows[0].v,3);   // no login = system job
   const log=(await db.query("select status,count(*)::int n from lwb_admin_po_patch_log group by 1")).rows;
   assert.deepEqual(log.filter(r=>r.status!=='PATCHED'),[]);
+});
+
+test('PL/pgSQL function with a created_by output column still runs (10 Dec 2026 fix)', async()=>{
+  assert.deepEqual((await run('nadim','select order_no from t_lines()')).rows.map(r=>r.order_no),['LXY-1','LXY-2']);
+  assert.equal((await run('admin','select order_no from t_lines()')).rows.length,3);
+  // a function patched with the first (9 Dec) filter text gets the qualified text
+  await db.exec(`CREATE FUNCTION public.t_old() RETURNS TABLE(order_no text, created_by uuid) LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $f$
+  BEGIN RETURN QUERY SELECT o.order_no, o.created_by FROM (SELECT * FROM public.orders WHERE NOT (SELECT public.lwb_admin_po_blind()) OR created_by IS NULL OR NOT (created_by = ANY ((SELECT public.lwb_admin_po_makers())::uuid[])) /*lwb_admin_po_filter*/) o ORDER BY o.order_no; END $f$;`);
+  await assert.rejects(run('nadim','select * from t_old()'),/ambiguous/);
+  await load('lwb_admin_po_filter_fix.sql');
+  assert.deepEqual((await run('nadim','select order_no from t_old()')).rows.map(r=>r.order_no),['LXY-1','LXY-2']);
+  assert.equal((await run('head','select order_no from t_old()')).rows.length,3);
 });

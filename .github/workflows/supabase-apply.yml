@@ -177,6 +177,7 @@ jobs:
           psql "$DB_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -c "
             do \$\$ begin
               if to_regprocedure('public.lwb_admin_po_repatch()') is not null then perform public.lwb_admin_po_repatch(); end if;
+              if to_regprocedure('public.lwb_admin_po_refilter()') is not null then perform public.lwb_admin_po_refilter(); end if;
             end \$\$;"
 
       - uses: supabase/setup-cli@v1

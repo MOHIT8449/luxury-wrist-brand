@@ -13,6 +13,10 @@
 - SKU Master: Seq + "Sold 90d" (cases/IC, POs, #rank inside brand) columns; "Order: Sequence / Most sold" select; "⇅ Sequence" edit mode with Fill by sales + Save sequence.
 - Sorted by sequence: order-entry SKU list, rate card packs (lowest seq of linked SKUs), PO review lines + PO/challan print (warehouse-orders), PO share image (po-share.js), approvals PO lines, tax invoice lines, inventory stock, goods-inward + opening-stock SKU lists, dashboard / godown-report / stock-transit / market-report SKU lists.
 - Screenshots: project files `sku-sequence/`.
+## Fix: Admin Dashboard Expenses "—" / Accounts not loading (10 Dec 2026, Mohit)
+- Cause: the 9 Dec Admin-PO filter (`lwb_admin_po_repatch`) wrote bare `created_by` inside `(SELECT * FROM public.orders WHERE ... created_by ...)`. In a PL/pgSQL function that has an OUT / RETURNS TABLE column `created_by` (e.g. `lwb_acc_lines()`) that is "column reference created_by is ambiguous", so `lwb_acc_dashboard` failed for everyone: Admin home Expenses / Net profit / Cash + Bank showed "—".
+- Fix SQL `lwb_admin_po_filter_fix.sql` (functions only, no table locks; re-running the 9 Dec file hit a deadlock on `orders` policies): `lwb_admin_po_repatch()` filter now `public.orders lwb_apo ... lwb_apo.created_by`; new `lwb_admin_po_refilter()` swaps the old text in functions already patched. The Supabase apply workflow runs `lwb_admin_po_refilter()` after every apply too. NOTE: if `lwb_admin_po_private_setup.sql` is run again, run the fix file after it. Test `tests/admin-po-private` (4 tests, one with a created_by output column).
+
 ## New Sales Order: compact layout + SKU list with photos (10 Dec 2026)
 
 - Mohit: lots of empty space, the real work (SKU lines) not highlighted, photos not prominent, SKU drop-down opened far from the box with no photos.
