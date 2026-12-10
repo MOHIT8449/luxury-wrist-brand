@@ -68,6 +68,6 @@ Monthly copies older than 90 days: GitHub > Releases > `db-monthly-backups` > `l
 
 ## Google Drive setup (once)
 
-On a computer with rclone: `rclone authorize "drive" "eyJzY29wZSI6ImRyaXZlLmZpbGUifQ"` (= scope `drive.file`), sign in
+On a computer with rclone: `rclone authorize "drive" "eyJzY29wZSI6ImRyaXZlLmZpbGUifQ=="` (= scope `drive.file`), sign in
 with the owner's Google account, Allow. Copy the token JSON it prints into the GitHub secret
 `GDRIVE_RCLONE_TOKEN` (Settings > Secrets and variables > Actions). The next nightly run also copies to Drive.
