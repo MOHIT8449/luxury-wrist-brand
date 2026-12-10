@@ -7,6 +7,7 @@
 | Database: all ERP data (`public`), logins (`auth`), Storage file list (`storage`) | `pg_dump` every night 3:00 AM IST, `.github/workflows/daily-backup.yml` | 90 days (run artifacts `lwb-db-YYYY-MM-DD`) + the 1st of every month for ever (release `db-monthly-backups`) |
 | Scheduled jobs (pg_cron) | `pg_dump -n cron` in the same artifact (`lwb-cron-…`) | same |
 | Photos / bills / PDFs (Supabase Storage) | new + changed files of the last 2 days every night (`lwb-files-new-…`), ALL files every Sunday (`lwb-files-full-…`) | 90 days |
+| Second copy on the owner's Google Drive, folder "LWB ERP Backup" (when the `GDRIVE_RCLONE_TOKEN` secret is set; rclone, scope `drive.file`) | database daily + 1st of month, Storage weekly full copy | database 31 days + monthly for ever, files last 3 weeks |
 | Website code, SQL files, Edge Functions | GitHub repo (every change is a commit) | for ever |
 | Website hosting | Cloudflare Pages (`luxurywristbrand.com`), builds again from GitHub | — |
 
@@ -64,3 +65,9 @@ Needs: a computer with PostgreSQL 17 client tools (`pg_restore`, `psql`) and `gp
 (`pg_restore --no-owner -d scratch lwb-db.dump`), find the rows, and copy just those back.
 
 Monthly copies older than 90 days: GitHub > Releases > `db-monthly-backups` > `lwb-db-YYYY-MM.dump.gpg`.
+
+## Google Drive setup (once)
+
+On a computer with rclone: `rclone authorize "drive" "eyJzY29wZSI6ImRyaXZlLmZpbGUifQ"` (= scope `drive.file`), sign in
+with the owner's Google account, Allow. Copy the token JSON it prints into the GitHub secret
+`GDRIVE_RCLONE_TOKEN` (Settings > Secrets and variables > Actions). The next nightly run also copies to Drive.
