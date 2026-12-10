@@ -136,6 +136,9 @@ jobs:
         env:
           R: postgresql://postgres:restoretest@localhost:5433/postgres
         run: |
+          # The runner shell is "bash -e"; pg_restore always ends with a few expected errors (Supabase-only
+          # extensions / roles, schema public exists), so do not stop on them: the table check below decides.
+          set +e
           set -uo pipefail
           # Supabase roles / extensions the dump expects; the data itself needs nothing else.
           psql "$R" -q -o /dev/null <<'SQL'
@@ -162,7 +165,8 @@ jobs:
           order by 1;
           SQL
           # A table is bad when it is missing after the restore, or live had rows and the copy has none.
-          bad=$(awk -F'\t' 'NR==FNR{d[$1]=$2; next} { if (!($1 in d) || d[$1] < 0 || ($2 > 0 && d[$1] == 0)) n++ } END{print n+0}' "$BK/dst-counts.tsv" "$BK/src-counts.tsv")
+          bad=$(awk -F'\t' -v dst="$BK/dst-counts.tsv" 'BEGIN{while ((getline l < dst) > 0) {split(l, a, "\t"); d[a[1]] = a[2]}}
+                 { if (!($1 in d) || d[$1] < 0 || ($2 > 0 && d[$1] == 0)) n++ } END{print n+0}' "$BK/src-counts.tsv")
           restored=$(awk -F'\t' '$2>0{s+=$2} END{print s+0}' "$BK/dst-counts.tsv")
           tables=$(wc -l < "$BK/src-counts.tsv")
           echo "RESTORE_ROWS=$restored" >> "$GITHUB_ENV"

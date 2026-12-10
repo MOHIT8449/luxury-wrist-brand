@@ -10,9 +10,9 @@
 | Website code, SQL files, Edge Functions | GitHub repo (every change is a commit) | for ever |
 | Website hosting | Cloudflare Pages (`luxurywristbrand.com`), builds again from GitHub | — |
 
-Supabase itself: the project is on the **Free plan**, which keeps **no** database backups of its own
-(Pro plan keeps 7 daily copies; Storage files are never in Supabase's database backups). So the nightly
-copy above is the only copy outside the live database. The backup page shows what Supabase reports.
+Supabase itself (first run, 10 Dec 2026): the live project keeps **7–8 daily database copies** of its own
+(paid plan, no PITR). Those live inside Supabase, are kept only about a week, and never include the Storage
+files (photos / PDFs). So the nightly copy above is the only copy outside the live database. The backup page shows what Supabase reports.
 
 Every copy is **locked** (gpg: AES-256, with the RSA-4096 public key `.github/backup-public-key.asc`,
 fingerprint `EC2E D533 4414 65CB 5775 6EDD 9652 5A5B C6B3 D891`) because this repo is public. The nightly job
