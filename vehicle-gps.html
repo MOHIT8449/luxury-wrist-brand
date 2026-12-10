@@ -99,7 +99,7 @@
       .gv-map{position:relative;top:0;height:46vh;min-height:280px;order:-1}
       .gv-side{max-height:none;min-height:0;overflow:visible}
       .gv-tools .grow,.gv-t{display:none}
-      #q{flex:1 1 auto;min-width:0!important;order:5}
+      #q{flex:1 1 120px;width:120px;min-width:0!important;order:5}
       .gv-tools select{flex:1 1 auto;min-width:0}
       .gv-tools .ib{order:6;flex:none!important;width:36px!important;min-width:0!important;padding:0!important;height:34px}
       .gv-filt{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
@@ -135,6 +135,7 @@
       <input id="q" type="search" placeholder="Search vehicle / driver / party" autocomplete="off" style="min-width:200px">
       <button type="button" class="sl-btn ghost small ib" id="refresh" title="Refresh">↻<span class="gv-t"> Refresh</span></button>
       <button type="button" class="sl-btn ghost small ib" id="rawBtn" title="GPS data" hidden>ℹ<span class="gv-t"> GPS data</span></button>
+      <button type="button" class="sl-btn ghost small ib" id="waBtn" title="Driver WhatsApp test" hidden>📲<span class="gv-t"> WhatsApp test</span></button>
     </div>
     <!-- Route of a day -->
     <div class="gv-tools" id="routeTools" hidden>
@@ -161,6 +162,12 @@
     <dialog id="rawDlg" style="max-width:min(720px,94vw);width:100%;border:0;border-radius:12px;padding:14px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b>GPS company data (1 vehicle, for setup)</b><span style="flex:1"></span><button type="button" class="sl-btn ghost small" onclick="this.closest('dialog').close()">Close</button></div>
       <pre class="gv-raw" id="raw"></pre>
+    </dialog>
+    <dialog id="waDlg" style="max-width:min(560px,94vw);width:100%;border:0;border-radius:12px;padding:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b>📲 Driver WhatsApp</b><span style="flex:1"></span><button type="button" class="sl-btn small" id="waSend">Send test to me</button><button type="button" class="sl-btn ghost small" onclick="this.closest('dialog').close()">Close</button></div>
+      <div class="erp-muted" style="font-size:12px;margin-bottom:8px">When a vehicle leaves the godown, its driver gets PO, party, cases, party location and a 📍 Reached link. Test = a sample of the latest PO to your Login Mobile.</div>
+      <div id="waNote" style="font-size:13px;margin-bottom:6px"></div>
+      <div id="waLog" style="max-height:50vh;overflow:auto"></div>
     </dialog>
     <button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Live data from the GPS company (Reflect Tracker), every 30 seconds. Same words as the GPS app: Running = moving (above 3 km/h), Idle = engine ON but standing, Stopped = engine OFF, No data = GPS not updated for 30 minutes. Route and reports use the positions the ERP saves every minute (from the day saving started). A party counts as reached when the vehicle comes within 250 m of the party pin. A stop is standing 5 minutes or more.">i</button>
   </main>
@@ -495,12 +502,38 @@
       const c=e.target.closest(".gv-card");if(c)select(c.dataset.k);
     });
     el("rawBtn").onclick=()=>{el("raw").textContent=JSON.stringify(sample,null,2);el("rawDlg").showModal()};
+    // Admin: driver "Out for delivery" WhatsApp — send a sample to myself and see the last sends.
+    const WA_ST={SENT:["Sent","green"],FAILED:["Failed","red"],QUEUED:["Sending…","amber"]};
+    async function waLog(){
+      const {data,error}=await client.rpc("lwb_trip_wa_last");
+      if(error){el("waLog").innerHTML='<div class="erp-empty">'+esc(error.message)+"</div>";return []}
+      const rows=data||[];
+      el("waLog").innerHTML=rows.length?rows.map(r=>{const st=WA_ST[r.status]||[r.status,""];
+        return '<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid #eef0f3;font-size:12.5px">'+
+          '<span class="erp-badge '+st[1]+'" style="white-space:nowrap">'+st[0]+"</span>"+
+          '<div style="flex:1;min-width:0"><b>'+esc(r.order_no||"-")+"</b> → "+esc(r.name||"")+' <span class="erp-muted">…'+esc(r.mobile||"")+(r.test?" · test":"")+(r.how?" · "+esc(r.how):"")+"</span>"+
+          (r.error?'<div style="color:#c0262d;overflow-wrap:anywhere">'+esc(r.error)+"</div>":"")+"</div>"+
+          '<span class="erp-muted" style="white-space:nowrap">'+new Date(r.at).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})+"</span></div>"}).join(""):'<div class="erp-empty">No WhatsApp sent yet.</div>';
+      return rows;
+    }
+    el("waBtn").onclick=()=>{el("waNote").textContent="";el("waDlg").showModal();waLog()};
+    el("waSend").onclick=async()=>{
+      const b=el("waSend");b.disabled=true;el("waNote").textContent="Sending…";
+      try{
+        const {data,error}=await client.rpc("lwb_trip_wa_test");if(error)throw error;
+        el("waNote").innerHTML="Sample of <b>"+esc(data.order_no)+"</b> ("+esc(data.party||"")+") sent to …"+esc(data.mobile)+". Result in a few seconds.";
+        await waLog();
+        for(let i=0;i<6;i++){await new Promise(r=>setTimeout(r,3000));const rows=await waLog(),x=rows.find(r=>r.id===data.id);if(x&&x.status!=="QUEUED")break}
+      }catch(e){el("waNote").innerHTML='<span style="color:#c0262d">'+esc(e.message||e)+"</span>"}
+      finally{b.disabled=false}
+    };
     (async()=>{
       try{
         me=await S.start(["admin","manager","warehouse"]);if(!me)return;
         // Mohit 9 Dec: only Admin, Sales Head, Godown Manager by their own role (no page override).
         if(!["admin","manager","warehouse"].includes(me.realRole)){location.replace("dashboard.html");return}
         el("loading").hidden=true;el("page").hidden=false;
+        el("waBtn").hidden=me.realRole!=="admin";
         initMap();setTab("live");await load();
         const qs=new URLSearchParams(location.search),sp=qs.get("tab"),rv=key(qs.get("route")||"");
         // ?route=GJ05CY1702 (from the PO popup live map): open that vehicle's route of today.
