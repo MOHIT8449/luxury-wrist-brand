@@ -14,6 +14,13 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## Daily backup of database + Storage files (10 Dec 2026, Mohit)
+- Mohit: "सिस्टम क्रैश हो जाए या सर्वर कुछ भी हो जाए तो हिस्टोरिकल बैकअप चाहिए, हर दिन बैकअप लेते रहें।" Supabase is on the Free plan (no Supabase backups of its own).
+- `.github/workflows/daily-backup.yml` 3:00 AM IST + Run workflow: `pg_dump -Fc` of public / auth / storage (+ cron best-effort), exact row counts, test restore into a `postgres:17` service container (every table present, no table that had rows comes back empty), Storage files (new/changed 2 days nightly, all on Sunday or `all_files`) via `.github/scripts/backup-files.py` with the service key read from the Management API (`SUPABASE_ACCESS_TOKEN`). gpg AES-256, artifacts 90 days, 1st of month also on release `db-monthly-backups`. Repo is public: only counts / sizes in logs.
+- Lock key: Cloudflare Pages secret `LWB_BACKUP_KEY` (production), served by `functions/api/backup-key.js` only to a GitHub OIDC token of this repo + `daily-backup.yml` on main (schedule / workflow_dispatch). Copy in project files `backups/BACKUP-KEY.txt`.
+- SQL `lwb_daily_backup_setup.sql`: `lwb_backup_log` (no API access), `lwb_backup_status(limit)` Admin only. Page `backups.html` (Settings > Daily Backup). Tests `tests/daily-backup` (OIDC check, log access).
+- Restore steps: `docs/BACKUP_RESTORE.md`.
+
 ## Party owner name + PAN task (10 Dec 2026, Mohit)
 - Mohit: "सभी को एक टास्क देना है ... सेल्समैन की पार्टी जितनी है उसको, और सेल साइड को सभी पार्टी ... नाम मैंडेटरी और पान कार्ड नंबर ऑप्शनल". Read as: owner / proprietor name (lwb_customer_master.contact_person) must, PAN optional, for every active party.
 - SQL `lwb_party_owner_pan_task_setup.sql` (test `tests/party-owner`, PGlite, 5 tests), same pattern as the party mobile task. `lwb_party_owner_fills` = one row per party checked (old / new name + PAN, who, when); a party with a row is done for everyone. Tasks `auto_key = 'PARTY_OWNER_PAN'`, due today, one per salesman (own parties) + one per Sales Head (all parties), given on merge; close by themselves when the person's list is empty (bell to Admin).
