@@ -11,7 +11,7 @@
   <script src="erp-shell.js?v=20261211cb"></script>
   <script src="master-popup.js"></script>
   <script src="sales-common.js"></script>
-  <script src="task-center.js?v=20261211tc"></script>
+  <script src="task-center.js?v=20261211tr"></script>
   <style>
     .tk-new{height:44px;font-size:15px}
     .tk-top{display:flex;gap:8px;margin-bottom:14px}
@@ -154,7 +154,7 @@
     .tk-mini{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--erp-muted)}
     .tk-mini i{width:54px;height:6px;border-radius:4px;background:#ece9e0;overflow:hidden;display:inline-block}.tk-mini i>u{display:block;height:100%;background:#13824a}
     .tk-tag{display:inline-block;font-size:11px;font-weight:800;border-radius:9px;padding:1px 7px;background:#eef0ee;color:#5b6a6c;white-space:nowrap}
-    .tk-tag.p{background:#f1ebfb;color:#6b3fb5}.tk-tag.b{background:#e8f0fc;color:#1d5fbf}
+    .tk-tag.p{background:#f1ebfb;color:#6b3fb5}.tk-tag.b{background:#e8f0fc;color:#1d5fbf}.tk-tag.up{background:#fff1d6;color:#9a5b00}
     .tk-steps{background:#fff;border:1px solid var(--erp-line);border-radius:8px;padding:6px 10px}
     .tk-steps h4{margin:0 0 4px;font-size:13px;display:flex;gap:8px;align-items:center}.tk-steps h4 .sp{flex:1}
     .tk-step{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #ece9e0;font-size:13.5px;cursor:pointer;margin:0}.tk-step:last-child{border-bottom:0}
@@ -264,7 +264,7 @@
       const q=el("f_find").value.trim().toLowerCase();
       const groups=new Map();
       people.filter(p=>!q||p.name.toLowerCase().includes(q)||p.role_label.toLowerCase().includes(q)).forEach(p=>{
-        const k=p.role_label;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)});
+        const k=(p.kind==="REQUEST"?"⬆ Request · ":"")+p.role_label;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)});
       if(!people.length){el("people").innerHTML='<div class="tk-grp">No staff found.</div>';return}
       if(!groups.size){el("people").innerHTML='<div class="tk-grp">No name matches.</div>';return}
       el("people").innerHTML=[...groups].map(([k,list])=>{
@@ -274,12 +274,15 @@
       }).join("");
       const n=picked.size,names=people.filter(p=>picked.has(p.id)).map(p=>p.name);
       el("selCount").textContent=n?n+" selected: "+names.slice(0,6).join(", ")+(n>6?" +"+(n-6)+" more":""):"Nobody selected";
+      const up=people.filter(p=>picked.has(p.id)&&p.kind==="REQUEST").length;
+      if(up)el("selCount").textContent+=" · ⬆ "+up+" as Request (Normal, no siren)";
       el("send").textContent=n>1?"Give Task to "+n+" people":"Give Task";
     }
     async function loadPeople(){
-      const {data,error}=await client.rpc("lwb_task_people");
+      let {data,error}=await client.rpc("lwb_task_targets");
+      if(error&&/lwb_task_targets/.test(error.message))({data,error}=await client.rpc("lwb_task_people")); // tree setup not applied yet
       if(error){el("people").innerHTML='<div class="tk-grp">'+esc(setupMsg(error.message))+"</div>";return}
-      people=data||[];drawPeople();
+      people=(data||[]).slice().sort((a,b)=>(a.kind==="REQUEST")-(b.kind==="REQUEST")||a.rank-b.rank||a.name.localeCompare(b.name));drawPeople();
     }
     function openForm(){
       el("formCard").hidden=false;el("newBtn").hidden=true;
@@ -459,6 +462,7 @@
       let h="";const p=stepPct(x),k=kidsOf(x);
       if(p!=null&&pending(x))h+='<span class="tk-mini"><i><u style="width:'+p+'%"></u></i>'+p+"%</span>";
       if(k.length&&pending(x))h+='<span class="tk-tag b">⤵ '+k.filter(z=>z.status==="DONE").length+"/"+k.length+" team</span>";
+      if(x.kind==="REQUEST")h+='<span class="tk-tag up">⬆ Request</span>';
       if(x.auto_key||x.ref_type)h+='<span class="tk-tag p">⚙ Auto</span>';
       if(x.repeat_every&&x.repeat_every!=="ONCE")h+='<span class="tk-tag">🔁 '+(x.repeat_every==="DAILY"?"Daily":"Weekly")+"</span>";
       if(x.proof==="PHOTO"&&pending(x))h+='<span class="tk-tag">📷 '+(x.proof_path?"photo ✓":"photo needed")+"</span>";
@@ -485,7 +489,7 @@
           (pending(x)&&(toMe(x)||giver(x))?'<label class="sl-btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">'+(x.proof_path?"Change photo":"📷 Add photo")+'<input type="file" accept="image/*" capture="environment" data-proofup="'+x.id+'" hidden></label>':"")+"</div>";
       }
       if(passOpen===x.id){
-        const myRank=RANK[me.realRole]||99,list=people.filter(p=>!p.is_me&&p.id!==x.assigned_to&&(isAdmin()||p.rank>=myRank));
+        const myRank=RANK[me.realRole]||99,list=people.filter(p=>!p.is_me&&p.id!==x.assigned_to&&p.kind!=="REQUEST"&&(isAdmin()||p.rank>=myRank));
         h+='<div class="tk-pass"><b style="font-size:13px">⤵ Pass down to my team</b><div class="tk-ppl">'+(people.length?list.map(p=>'<label class="tk-p'+(passPick.has(p.id)?" on":"")+'"><input type="checkbox" data-passp="'+p.id+'"'+(passPick.has(p.id)?" checked":"")+">"+esc(p.name)+' <small style="color:var(--erp-muted)">'+esc(p.role_label)+"</small></label>").join(""):"Loading staff...")+"</div>"+
           '<div class="tk-meta">Each one gets own copy with the same steps. This task closes by itself when they finish. Your note below goes with it.</div>'+
           '<div class="tk-btns" style="margin:0"><button type="button" class="sl-btn" data-passgo="'+x.id+'"'+(passPick.size?"":" disabled")+">⤵ Pass to "+(passPick.size||"")+"</button>"+'<button type="button" class="sl-btn ghost" data-passx="1">Close</button></div></div>';
@@ -689,7 +693,7 @@
       el("who").textContent=roleName(me.realRole);
       el("sub").textContent=rank===1?"Give a task to anyone. You see every task and its progress; the person gets a 🔔 at once."
         :rank<5?"Give a task to your level or below. You also see the tasks of everyone below you (Team).":"Your tasks with due date. Mark them done; the giver gets a 🔔. You can also give a task to your own level.";
-      el("chainNote").textContent="Admin › Sales Head › Godown Manager › Accounts › Salesman / Driver / Transport. You can give to your level or below.";
+      el("chainNote").textContent="Admin › Sales Head › Godown Manager › Accounts › Salesman / Driver / Transport. You give a task to your level, below, or your team in the tree. To a senior or Admin it goes as ⬆ Request (Normal, no siren).";
       const qs=new URLSearchParams(location.search),qid=Number(qs.get("id")||qs.get("siren"));
       // 🔕 Admin hears no siren (Mohit 9 Dec 2026), so the Admin siren demo button stays hidden.
       document.addEventListener("lwb:task-changed",()=>load());
