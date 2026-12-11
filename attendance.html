@@ -20,6 +20,15 @@
     .sl-btn.green{background:#0f7a3a;border-color:#0f7a3a}
     .at-sync{font-size:12px;color:#6b7785;margin-left:auto;white-space:nowrap}
     .at-sync.bad{color:#b00020;font-weight:600}
+    .at-tiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#fff;border:1px solid var(--erp-line,#dfe4ea);border-radius:10px;overflow:hidden;margin-bottom:8px}
+    .at-tile{border:0;border-right:1px solid #eef1f4;background:#fff;padding:7px 10px;text-align:left;cursor:pointer;font:inherit;min-width:0}
+    .at-tile:last-child{border-right:0}
+    .at-tile span{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .at-tile b{display:block;font-size:24px;line-height:1.15;font-weight:800}
+    .at-tile:hover{background:#f8fafc}
+    .at-tile.on{background:#eef4ff;box-shadow:inset 0 -3px 0 currentColor}
+    .t-all{color:#3b5bdb}.t-p{color:#0f7a3a}.t-a{color:#d0021b}.t-h{color:#e67700}.t-l{color:#7b2ff7}.t-e{color:#1c7ed6}.t-n{color:#6b7785}
+    .early{color:#1c7ed6;font-size:11px;font-weight:600;margin-left:4px}
     .at-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
     .at-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;border:1px solid transparent}
     .at-chip.p{background:#e7f6ec;color:#0f7a3a;border-color:#a9dfbb}
@@ -68,6 +77,7 @@
     .at-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
     @media(max-width:700px){
       .at-sync{margin-left:0;width:100%}
+      .at-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.at-tile{border-bottom:1px solid #eef1f4;padding:6px 8px}.at-tile b{font-size:20px}.at-tile span{font-size:11px}
       .at-bar{flex-wrap:nowrap}.at-bar input[type=month]{width:172px;min-width:0}.at-bar .lg{display:none}.at-bar .sl-btn{padding:0 10px}
       .at-bar{flex-wrap:wrap}.at-bar>*:not(.at-sync){flex:0 0 auto}
       .at-t thead{display:none}
@@ -92,6 +102,7 @@
       <button type="button" class="sl-btn green" id="fill">💰 Fill salary<span class="lg"> from attendance</span></button>
       <span class="at-sync" id="last"></span>
     </div>
+    <div class="at-tiles" id="tiles"></div>
     <div class="at-chips" id="chips"></div>
     <div class="at-card"><table class="at-t" id="tbl"><thead><tr><th>Staff</th><th id="todayH">Today</th><th>P</th><th>½</th><th>A</th><th>Off</th><th>Paid days</th><th>Salary (attendance)</th><th>Saved salary</th></tr></thead><tbody id="rows"></tbody></table></div>
     <p class="at-note">Paid days = Present + Over Time + Weekly Off + Holiday + ½ for Half Day. Salary = monthly salary ÷ days in month × paid days. Tap a staff to see every day.</p>
@@ -105,7 +116,11 @@
     const CODE={present:"P",absent:"A","half day":"H","over time":"OT",overtime:"OT",holiday:"HO"};
     const code=s=>{s=String(s||"").toLowerCase();return CODE[s]||(s.startsWith("weekly off")?"WO":"X")};
     const LBL={P:"Present",A:"Absent",H:"Half day",OT:"Over time",WO:"Weekly off",HO:"Holiday",X:"—"};
-    let D=null;
+    let D=null,F="all";
+    // tile filters on today's punch (PagarGuru dashboard style)
+    const TF={all:x=>true,p:x=>x.today&&["P","OT"].includes(code(x.today.status)),a:x=>x.today&&code(x.today.status)==="A",
+      h:x=>x.today&&code(x.today.status)==="H",l:x=>x.today&&/late/i.test(x.today.status2||""),e:x=>x.today&&/early/i.test(x.today.status2||""),
+      n:x=>!x.today||code(x.today.status)==="X"};
     const isoMonth=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}).slice(0,7);
     const monName=m=>new Date(m+"-01T12:00:00Z").toLocaleDateString("en-IN",{month:"long",year:"numeric",timeZone:"UTC"});
     async function load(){
@@ -115,19 +130,21 @@
     }
     function render(){
       const rows=D.rows||[],linked=rows.filter(x=>x.code),cur=D.upto===D.today;
-      const t=linked.map(x=>x.today?code(x.today.status):null);
-      const cnt=k=>t.filter(v=>v===k).length;
       el("todayH").textContent=cur?"Today":LWBDate.d(D.upto);
-      el("chips").innerHTML=(cur?'<span class="at-chip p">✔ Present '+(cnt("P")+cnt("OT"))+'</span><span class="at-chip a">✖ Absent '+cnt("A")+'</span>'+(cnt("H")?'<span class="at-chip h">½ Half day '+cnt("H")+'</span>':""):
-        '<span class="at-chip n">'+esc(monName(D.month.slice(0,7)))+' · '+D.days_counted+' days</span>')+
-        '<span class="at-chip n">'+linked.length+' staff linked</span>'+((rows.length-linked.length)?'<span class="at-chip h">'+(rows.length-linked.length)+' staff not in PagarGuru</span>':"");
+      const tl=[["all","Total"],["p","Present"],["a","Absent"],["h","Half Day"],["l","Late Comers"],["e","Early Leaving"],["n","No punch"]];
+      el("tiles").innerHTML=tl.map(([k,l])=>'<button type="button" class="at-tile t-'+k+(F===k?" on":"")+'" data-f="'+k+'"><span>'+l+'</span><b>'+linked.filter(TF[k]).length+'</b></button>').join("");
+      el("tiles").querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{F=F===b.dataset.f?"all":b.dataset.f;render()});
+      el("chips").innerHTML=(cur?"":'<span class="at-chip n">'+esc(monName(D.month.slice(0,7)))+' · tiles = '+esc(LWBDate.d(D.upto))+'</span>')+
+        (F!=="all"?'<span class="at-chip h">Showing: '+tl.find(t=>t[0]===F)[1]+' · tap again for all</span>':"")+
+        ((rows.length-linked.length)&&F==="all"?'<span class="at-chip n">'+(rows.length-linked.length)+' staff not in PagarGuru</span>':"");
       const ls=D.last_sync?new Date(D.last_sync):null;
       el("last").className="at-sync"+(D.last_error&&(!ls||Date.now()-ls>6*3600e3)?" bad":"");
       el("last").textContent=ls?"Last sync "+ls.toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}):"Not synced yet";
-      el("rows").innerHTML=rows.map(x=>{
+      const shown=F==="all"?rows:linked.filter(TF[F]);
+      el("rows").innerHTML=shown.map(x=>{
         if(!x.code)return '<tr class="nolink"><td class="m1 at-nm"><b>'+esc(x.name)+'</b><small>'+esc(x.emp_code||"")+(x.mobile?" · "+esc(x.mobile):"")+'</small></td><td class="m2" colspan="8">Not linked to PagarGuru</td></tr>';
         const td=x.today,c=td?code(td.status):"X";
-        const today='<span class="bd '+c+'">'+(c==="X"?"No punch":LBL[c])+'</span>'+(td&&td.in?'<span class="tm">'+hm(td.in)+(td.out?"–"+hm(td.out):"")+'</span>':"")+(td&&/late/i.test(td.status2||"")?'<span class="late">Late</span>':"");
+        const today='<span class="bd '+c+'">'+(c==="X"?"No punch":LBL[c])+'</span>'+(td&&td.in?'<span class="tm">'+hm(td.in)+(td.out?"–"+hm(td.out):"")+'</span>':"")+(td&&/late/i.test(td.status2||"")?'<span class="late">Late</span>':"")+(td&&/early/i.test(td.status2||"")?'<span class="early">Early</span>':"");
         const sv=x.saved_salary,diff=sv!=null&&x.calc_salary!=null&&Math.abs(sv-x.calc_salary)>=1;
         return '<tr data-id="'+x.id+'"><td class="m1 at-nm"><b>'+esc(x.name)+'</b><small>'+esc([x.emp_code,x.designation].filter(Boolean).join(" · "))+' · '+rs(x.monthly_salary)+'/mo</small></td>'+
           '<td class="m2">'+today+'</td><td>'+nz(x.p+x.ot)+'</td><td>'+nz(x.h)+'</td><td>'+nz(x.a)+'</td><td>'+nz(x.wo+x.hol)+'</td>'+
