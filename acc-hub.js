@@ -28,7 +28,8 @@
       row:[["Tally",["make","made","chg","ret","bt"]],["Party",["books"]],["Bank & GST",["verify","deps","cheques","gst"]],["Cash",["book","sum"]]],more:["grp","close","cdiff","dmg","dup","staff","veh","setup"],
       kpis:["make","verify","gst","chq","coll","hand"],first:"make"},
     cash:{name:"Cashier",chip:"Cashier",acts:["pay","IN","OUT","DEPOSIT","close"],
-      row:[["",["book","deps","cheques","close","cdiff","dmg","dup","staff","veh"]]],more:[],kpis:["open","cin","cout","dep","chq","hand"],first:"book"},
+      // Bills to make / Bills made for Cashier too (Mohit, 11 Dec 2026); his bills wait for the Accounts Verify
+      row:[["Bills",["make","made"]],["Cash",["book","deps","cheques","close","cdiff","dmg","dup","staff","veh"]]],more:[],kpis:["open","cin","cout","dep","chq","hand"],first:"book"},
     party:{name:"Party & Collections",chip:"Party",acts:["pay","ret"],
       row:[["",["due","pay","ret","grp","bt"]],["",["books","acrs"]]],more:[],kpis:["due","adv","coll","chq"],first:"due"}};
   const FILE={bill:"party-billing.html",cash:"accounts-dashboard.html"};
@@ -120,7 +121,7 @@
   }
 
   /* ---------- tabs ---------- */
-  const badge=t=>{const n={make:cnt.make,chg:cnt.chg,cheques:cnt.chq,verify:cnt.verify,bt:cnt.bt}[t];return n?'<span class="n">'+n+'</span>':""};
+  const badge=t=>{const n={make:cnt.make,made:cnt.vfy,chg:cnt.chg,cheques:cnt.chq,verify:cnt.verify,bt:cnt.bt}[t];return n?'<span class="n">'+n+'</span>':""};
   const tb=t=>t==="acrs"?'<a class="x" href="ecrs.html">'+esc(T[t])+'</a>':t==="books"?'<a class="x" href="accounts-books.html" title="Ledger, Outstanding, Receipts, Day book (Ctrl+Alt+L)">'+esc(T[t])+'</a>':'<button type="button" data-hub-t="'+t+'" aria-pressed="'+(t===tab)+'">'+esc(T[t])+badge(t)+'</button>';
   function drawTabs(){const b=el("hubTabs");if(!b)return;
     const V=VIEWS[view],MORE=V.more,inMore=MORE.includes(tab),retMore=V.acts.includes("ret")&&V.acts.length>=3;
