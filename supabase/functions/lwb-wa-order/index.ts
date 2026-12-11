@@ -78,6 +78,14 @@ Deno.serve(async (req) => {
     for (const change of entry?.changes || []) {
       const v = change?.value || {};
       if (String(v?.metadata?.phone_number_id || "") !== phoneId) continue;   // another number of the account
+      // Delivery result of messages we sent (driver trip WhatsApp log; other messages are ignored there).
+      for (const st of v.statuses || []) {
+        const id = String(st?.id || ""), status = String(st?.status || "");
+        if (!id || !status) continue;
+        const er = (st.errors || [])[0];
+        const msg = er ? ((er.code ? er.code + ": " : "") + (er.error_data?.details || er.title || er.message || "")).slice(0, 280) : null;
+        try { await db.rpc("lwb_trip_wa_status", { p_wa_id: id, p_status: status, p_error: msg }); } catch { /* not set up */ }
+      }
       const names = new Map((v.contacts || []).map((c: any) => [String(c.wa_id), String(c?.profile?.name || "").slice(0, 60)]));
       for (const msg of v.messages || []) {
         const from = String(msg.from || ""), mobile = mobile10(from);

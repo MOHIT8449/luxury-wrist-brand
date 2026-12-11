@@ -21,6 +21,12 @@
 - SQL `lwb_stock_count_load_out_setup.sql` (applied directly on live, re-run on merge is safe): `lwb_count_load_out()` + `lwb_live_stock_base` now takes loaded qty x pack out for PO lines loaded at / after the SKU's latest `COUNT-...` row (loading done time, else Admin LOADED mark, else quick slip, else PO time when status is loaded or later). SKUs with no count (Rajnigandha) unchanged. 31 ms.
 - Next count: insert ADJUSTMENT rows with reference_no `COUNT-<date>` at the count time.
 
+## Driver WhatsApp test did not arrive: real delivery status (11 Dec 2026, Mohit)
+- Mohit pressed "Send test to me" twice, nothing came. Cause: Meta accepts a normal text even outside the 24 h window (returns a message id, we logged SENT) and only later reports failed 131047 on the webhook, which `lwb-wa-order` ignored.
+- `lwb_driver_trip_wa_status_setup.sql`: `lwb_trip_wa_log` + wa_status / wa_status_at / open_window; `lwb_trip_wa_status(wa_id, status, error)` (service role) from the webhook; `lwb_trip_wa_window(mobile10)` = a message from that mobile in `lwb_wa_seen` in the last 24 h; `lwb_trip_wa_test()` sends `window` (true = text, false = template) and returns it; `lwb_trip_wa_last()` returns wa_status + window.
+- `lwb-wa-order` writes `value.statuses` (sent / delivered / read / failed + error) through `lwb_trip_wa_status`. `lwb-driver-trip-wa` test: text only inside the window, else template.
+- vehicle-gps.html dialog: "send hi to 99926 99905 first" note, Delivered / Read badges, waits up to 30 s, "server did not answer" when still queued. Test `tests/gps-tracker/trip-wa.test.mjs` (5).
+
 ## Driver "Out for delivery" WhatsApp + 📍 Reached link (10 Dec 2026, Mohit)
 - `lwb_driver_trip_wa_setup.sql`: when a GPS trip event LEFT_GODOWN is saved, each undelivered loaded PO (last 3 days) of that vehicle sends ONE WhatsApp (log `lwb_trip_wa_log`, unique per order) to the dispatch driver mobile, through Edge Function `lwb-driver-trip-wa` (same secret / project URL as `lwb_daily_wa_config`, same Meta secrets WA_ACCESS_TOKEN / WA_PHONE_NUMBER_ID).
 - Real send = Meta template `lwb_driver_out_for_delivery` (lang en, Utility): body {{1}} PO, {{2}} party, {{3}} vehicle, {{4}} cases; URL button "📍 Reached" = `https://luxurywristbrand.com/driver-delivery.html?reach={{1}}` (order id). Template missing -> text (only delivered inside 24 h). `lwb_trip_wa_config.auto_on` turns it off.
