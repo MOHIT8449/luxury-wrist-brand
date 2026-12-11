@@ -6,6 +6,13 @@
 
 
 
+## Cashier makes Tally bills, Accounts verifies (11 Dec 2026, Mohit)
+- Mohit: Bills to make (given to Accounts) also for Cashier, because Cashier also makes bills. A bill made by Cashier gets a Verify option for Accounts; a bill made by Accounts needs nothing.
+- `lwb_cashier_bill_verify_setup.sql`: `lwb_tally_invoices` + `made_by_role`, `verify_needed`, `verified_by`, `verified_at`. `lwb_bill_cashier()` = Cashier login or today's cashier (`lwb_acc_cashier()`), not Accounts / Admin. `lwb_save_tally_bills` lets Cashier in: his bill = to verify + bell (`TALLY_BILL_VERIFY`) to Accounts / Admin; he can change it only until verified; Accounts changing it = verified. `lwb_save_tally_invoice` lets Cashier in only through `lwb_save_tally_bills` (`lwb.cashier_bill` setting). Read lists of Bills to make (`lwb_bills_before_loading`, `lwb_tally_no_check`, `lwb_tally_no_problems`, `lwb_bill_mismatch_note/list`, `lwb_bill_made_as`, `lwb_admin_order_marks`) patched in place to allow Cashier. New `lwb_tally_bill_verify(order ids)` (Accounts / Admin) and `lwb_tally_verify_list(days)`.
+- `acc-hub.js`: Cashier view tab row = Bills (Bills to make, Bills made) | Cash (...). "Bills made" tab badge = Cashier bills to verify (Accounts view).
+- `party-billing.html`: opens for Cashier (view #cash); no ± Qty / Details for Cashier; Bills made: amber "⏳ To verify · NAME" tag + green "✓ Verify" button (Accounts / Admin), strip "N bills by Cashier to verify" with Show these / Verify all; verified = small green "✓ Verified" (title: who / when). Cashier: ✏️ Edit only on his unverified bills, else 🔒. Bills to make (Accounts) shows a strip "N bills by Cashier to verify · Verify now".
+- `erp-shell.js`: menu "Bills to make" (party-billing.html#cash, Cashier), bottom bar "Bills", today's cashier gets the page too; `pageRole` takes the role of the ticked page itself. `role-dashboard.js`: Cashier home quick row + "🧾 Bills to make".
+
 ## Coca-Cola godown stock from the 10 Dec count + loading takes stock out (11 Dec 2026, Mohit)
 - Mohit sent the 10.12.2026 godown count sheet (cases per SKU, Coca-Cola): set it as the opening; loaded / out for delivery / delivered POs are already out, POs waiting for loading are still godown stock.
 - Found: `lwb_live_stock_base` = only Opening + Purchase rows, loading never took stock out (150 ml Maaza showed 21,842 cs, count 1,731).

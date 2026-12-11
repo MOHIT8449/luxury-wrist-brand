@@ -214,6 +214,8 @@
       // Accounts · Tally (Yogesh bhai: Tally bills, bank check, GST + cash), Cashier (cash only), Party & Collections (Admin).
       {t:"Accounts · Tally",h:"party-billing.html",i:"bill",r:"admin accounts",k:"accounts tally bills to make bills made party ledger statement khata tally bill merge sales bill gst gstr gstr-1 gstr-3b gst paid filed bank check verify bank entry cheque po change credit note return cash in cash out bank deposit close day day book",pt:"Accounts · Tally (Bills, Ledger, Bank check, GST)"},
       {t:"Cashier",h:"accounts-dashboard.html#cash",i:"cash",r:"admin cashier",k:"cashier cash in cash out bank deposit close day day book cash book cash ledger cash in hand cheque handover staff advance upad salary vehicle expense party payment received",pt:"Cashier (Cash In / Out, Day book)"},
+      // Cashier makes Tally bills too (Mohit, 11 Dec 2026): Bills to make / Bills made in the Cashier view; Accounts verifies them.
+      {t:"Bills to make",h:"party-billing.html#cash",i:"bill",r:"cashier",k:"bills to make tally bill bill banana bills made invoice no cashier bill verify",pt:"Bills to make (Cashier)"},
       {t:"Party & Collections",h:"party-billing.html#party",i:"users",r:"admin",k:"party payment received pending outstanding to collect collection party ledger statement khata advance returns party groups acrs ecrs",pt:"Party & Collections (To collect, Ledger, ACRS)"},
       // Ledger & Outstanding (Mohit, 20 Nov 2026): Tally "Display" books in one page, Ctrl+Alt+L from anywhere.
       {t:"Ledger & Outstanding",h:"accounts-books.html",i:"book",r:"admin accounts manager",k:"ledger outstanding receivable receivables bill wise party wise ageing overdue 30 60 90 days receipt register receipts payment received party payment summary day book voucher khata statement tally ctrl alt l kasar party ledger hisab khatabook baki udhar",a:"ledger outstanding khata hisab baki udhar",pt:"Ledger & Outstanding (Ctrl+Alt+L)"},
@@ -437,7 +439,7 @@
   // Today's cashier (Mohit, 26 Nov 2026): the Sales Head who holds the cash box now (Cash handover, Received ✓)
   // gets the Cashier page as if Admin had ticked it (lwb_acc_duty_cashier_setup.sql, lwb_acc_on_duty()).
   // It goes away by itself when he hands the box on and the next person presses Received ✓.
-  const DUTY_KEY="lwbDutyCash",DUTY_PAGES=["accounts-dashboard.html#cash"];
+  const DUTY_KEY="lwbDutyCash",DUTY_PAGES=["accounts-dashboard.html#cash","party-billing.html#cash"];
   function dutyInfo(){
     try{const c=JSON.parse(localStorage.getItem(DUTY_KEY)||"null");const sid=sessionUid();if(c&&c.on&&(!sid||c.uid===sid))return c}catch(e){}
     return null;
@@ -480,8 +482,9 @@
     if(page==="vehicle-gps.html")return role;
     const items=MENU.flatMap(g=>g.items).filter(i=>i.h.split("#")[0]===page);
     if(!items.length||items.some(i=>allowed(i,role)))return role;
-    if(!extraPages().some(h=>h.split("#")[0]===page))return role;
-    const rs=items[0].r.split(" ");return rs.find(r=>r!=="admin")||rs[0];
+    const ex=extraPages();if(!ex.some(h=>h.split("#")[0]===page))return role;
+    // the ticked page itself decides (party-billing.html#cash = Cashier, party-billing.html = Accounts)
+    const rs=(items.find(i=>ex.includes(i.h))||items[0]).r.split(" ");return rs.find(r=>r!=="admin")||rs[0];
   }
   // Same, but re-reads the ticks first when the cached ones do not open this page.
   async function pageRoleFresh(role,page){
@@ -742,7 +745,7 @@
       admin:[["Home","dashboard.html","home"],["New Order","order-entry.html","cart"],["PO List","warehouse-orders.html","note"],["Stock","inventory.html","stock"]],
       manager:[["Home","dashboard.html","home"],["New Order","order-entry.html","cart"],["PO List","warehouse-orders.html","note"],["Dispatch","loading-dispatch.html","truck"]],
       accounts:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Accounts","party-billing.html","bill"],["Ledger","accounts-books.html","book"]],
-      cashier:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Cashier","accounts-dashboard.html#cash","cash"]],
+      cashier:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Cashier","accounts-dashboard.html#cash","cash"],["Bills","party-billing.html#cash","bill"]],
       warehouse:[["Home","dashboard.html","home"],["Loading","loading-dispatch.html","truck"],["Purchase","purchase-register.html","note"],["Stock","inventory.html","stock"]],
       transport:[["Home","dashboard.html","home"],["Assign","transport-allocation.html","truck"],["Vehicles","fleet-master.html#vehicles","box"],["Drivers","fleet-master.html#drivers","users"]]
     };
