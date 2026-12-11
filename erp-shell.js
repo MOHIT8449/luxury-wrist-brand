@@ -13,6 +13,11 @@
     const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
     const s=document.createElement("script");s.src=base+"view-as.js?v=20261207b";(document.head||document.documentElement).appendChild(s);
   }
+  // LWB loading sign (lwb-loader.js, Mohit 11 Dec 2026): every "Loading…" on ERP pages shows the LWB logo with a gold ring.
+  if(!window.LWBLoader&&!document.querySelector('script[src*="lwb-loader.js"]')){
+    const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
+    const s=document.createElement("script");s.src=base+"lwb-loader.js?v=20261211a";(document.head||document.documentElement).appendChild(s);
+  }
   const toLock=()=>{document.documentElement.style.visibility="hidden";location.replace("login.html?lock=1")};
   try{if(localStorage.getItem("lwbLocked"))toLock()}catch(e){}
   window.addEventListener("storage",e=>{if(e.key==="lwbLocked"&&e.newValue)toLock()});
