@@ -531,6 +531,7 @@
       // Approval / outstanding / report tasks (lwb_task_auto_links_setup.sql, lwb_task_report_setup.sql, Mohit 11 Dec 2026).
       if(String(x.auto_key||"").startsWith("APPR_")&&pending(x))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="'+esc(x.link_id||"approvals.html")+'">✓ Open & approve</a>';
       if(/^OUTSTANDING/.test(x.auto_key||"")&&pending(x))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="'+(x.auto_key==="OUTSTANDING_NOHEAD"?"customer-master.html":"sales-outstanding.html")+'">'+(x.auto_key==="OUTSTANDING_NOHEAD"?"👤 Party Master: give salesman":"₹ Open outstanding + ledger")+"</a>";
+      if(/^BANK_(UPLOAD|SUSPENSE)$/.test(x.auto_key||"")&&pending(x))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="bank-statement.html">'+(x.auto_key==="BANK_UPLOAD"?"⬆ Open Bank Statement: upload":"🏦 Open Bank Statement: confirm / book")+"</a>";
       if(String(x.auto_key||"").startsWith("REPORT_"))h+=repBox(x);
       // Grade meaning task (lwb_grade_meaning_setup.sql, Mohit 4 Dec 2026): type each grade's meaning right here.
       if(x.auto_key==="GRADE_MEANING_SETUP"&&pending(x))h+=gmBox(x);
