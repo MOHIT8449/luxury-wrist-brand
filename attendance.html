@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <meta name="robots" content="noindex,nofollow">
+  <title>Attendance | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261206d">
+  <link rel="stylesheet" href="sales.css">
+  <script src="erp-shell.js?v=20261210gt"></script>
+  <script src="sales-common.js"></script>
+  <style>
+    /* Attendance (Mohit, 11 Dec 2026, lwb_pagarguru_attendance_setup.sql): PagarGuru attendance pulled by
+       Edge Function lwb-pagarguru-sync (11 AM / 3 PM / 9 PM). Month per staff + salary from paid days. */
+    .at-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;min-width:0}
+    .at-bar input[type=month]{height:36px;border:1.5px solid #e3e7ec;border-radius:7px;padding:0 8px;font:inherit;font-size:14px}
+    .at-bar .sl-btn{height:36px;white-space:nowrap}
+    .sl-btn.green{background:#0f7a3a;border-color:#0f7a3a}
+    .at-sync{font-size:12px;color:#6b7785;margin-left:auto;white-space:nowrap}
+    .at-sync.bad{color:#b00020;font-weight:600}
+    .at-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+    .at-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;border:1px solid transparent}
+    .at-chip.p{background:#e7f6ec;color:#0f7a3a;border-color:#a9dfbb}
+    .at-chip.a{background:#fde8eb;color:#b00020;border-color:#f3b3bd}
+    .at-chip.h{background:#fff4e0;color:#9a5b00;border-color:#f5d39b}
+    .at-chip.n{background:#eef1f4;color:#556}
+    .at-card{background:#fff;border:1px solid var(--erp-line,#dfe4ea);border-radius:10px;overflow:hidden;min-width:0;margin-bottom:10px}
+    .at-t{width:100%;border-collapse:collapse;font-size:13px}
+    .at-t th{background:#f5f7f9;color:#556;font-weight:600;text-align:right;padding:6px 8px;font-size:12px;white-space:nowrap}
+    .at-t th:first-child,.at-t th:nth-child(2){text-align:left}
+    .at-t td{padding:5px 8px;border-top:1px solid #eef1f4;text-align:right;white-space:nowrap}
+    .at-t td:first-child,.at-t td:nth-child(2){text-align:left}
+    .at-t tr[data-id]{cursor:pointer}.at-t tr[data-id]:hover td{background:#f8fafc}
+    .at-nm b{display:block;font-size:13px;color:#1d2733}
+    .at-nm small{color:#8a94a0;font-size:11.5px}
+    .bd{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11.5px;font-weight:700}
+    .bd.P{background:#e7f6ec;color:#0f7a3a}.bd.A{background:#fde8eb;color:#b00020}.bd.H{background:#fff4e0;color:#9a5b00}
+    .bd.OT{background:#e3efff;color:#1556b8}.bd.WO,.bd.HO{background:#eef1f4;color:#556}.bd.X{background:#f5f5f5;color:#999}
+    .tm{color:#6b7785;font-size:11.5px;margin-left:4px}
+    .late{color:#b45f00;font-size:11px;font-weight:600;margin-left:4px}
+    .n0{color:#b9c0c8}
+    .sal{font-weight:800;color:#0b3d2e;font-size:14px}
+    .saved{color:#6b7785;font-size:12px}
+    .saved.diff{color:#b45f00;font-weight:700}
+    .nolink td{color:#8a94a0}
+    .at-h{font-size:13px;font-weight:700;color:#334;margin:0;padding:8px 10px;border-bottom:1px solid #eef1f4;display:flex;justify-content:space-between;gap:8px}
+    .at-h small{font-weight:500;color:#8a94a0}
+    .lk{display:flex;gap:8px;align-items:center;padding:6px 10px;border-top:1px solid #eef1f4;font-size:13px;flex-wrap:wrap}
+    .lk span{flex:1;min-width:150px}
+    .lk select{height:32px;border:1.5px solid #e3e7ec;border-radius:7px;font:inherit;font-size:13px;max-width:220px;min-width:0}
+    .lk .sl-btn{height:32px}
+    .at-note{font-size:12px;color:#6b7785;margin:4px 0 10px}
+    /* day sheet */
+    .at-dlg{position:fixed;inset:0;background:rgba(10,20,30,.45);display:flex;align-items:center;justify-content:center;z-index:9000;padding:10px}
+    .at-box{background:#fff;border-radius:12px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:12px}
+    .at-box h3{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+    .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}
+    .cal div{border-radius:6px;text-align:center;padding:4px 0;font-size:11px;color:#8a94a0;background:#f7f8fa}
+    .cal div b{display:block;font-size:12.5px}
+    .cal .P{background:#e7f6ec;color:#0f7a3a}.cal .A{background:#fde8eb;color:#b00020}.cal .H{background:#fff4e0;color:#9a5b00}
+    .cal .OT{background:#e3efff;color:#1556b8}
+    .sr{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eef1f4;font-size:13px}
+    .sr span{flex:1;min-width:0}
+    .sr small{color:#8a94a0}
+    .sr b{white-space:nowrap}
+    .at-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+    @media(max-width:700px){
+      .at-sync{margin-left:0;width:100%}
+      .at-bar{flex-wrap:nowrap}.at-bar input[type=month]{width:172px;min-width:0}.at-bar .lg{display:none}.at-bar .sl-btn{padding:0 10px}
+      .at-bar{flex-wrap:wrap}.at-bar>*:not(.at-sync){flex:0 0 auto}
+      .at-t thead{display:none}
+      .at-t,.at-t tbody,.at-t tr{display:block;width:100%}
+      .at-t tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:7px 10px;border-top:1px solid #eef1f4}
+      .at-t td.m1{min-width:0;overflow:hidden}.at-t td.m1 small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .at-t td.m2{white-space:normal;max-width:180px}.at-t td.m2 .tm{margin-left:2px}
+      .at-t td{display:none;border:0;padding:0;text-align:left}
+      .at-t td.m1,.at-t td.m2,.at-t td.m3,.at-t td.m4{display:block}
+      .at-t td.m2,.at-t td.m4{text-align:right}
+      .at-t td.m3{font-size:12px;color:#556}
+    }
+  </style>
+</head>
+<body>
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main" hidden>
+    <div class="erp-pagehead"><h1>🕒 Attendance <small style="font-size:13px;color:#8a94a0;font-weight:500">from PagarGuru</small></h1></div>
+    <div class="at-bar">
+      <input type="month" id="mon" aria-label="Month">
+      <button type="button" class="sl-btn ghost" id="sync">🔄 Sync<span class="lg"> now</span></button>
+      <button type="button" class="sl-btn green" id="fill">💰 Fill salary<span class="lg"> from attendance</span></button>
+      <span class="at-sync" id="last"></span>
+    </div>
+    <div class="at-chips" id="chips"></div>
+    <div class="at-card"><table class="at-t" id="tbl"><thead><tr><th>Staff</th><th id="todayH">Today</th><th>P</th><th>½</th><th>A</th><th>Off</th><th>Paid days</th><th>Salary (attendance)</th><th>Saved salary</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p class="at-note">Paid days = Present + Over Time + Weekly Off + Holiday + ½ for Half Day. Salary = monthly salary ÷ days in month × paid days. Tap a staff to see every day.</p>
+    <div class="at-card" id="linkCard" hidden></div>
+  </main>
+  <script>
+    const S=LWBSales,{client,el,esc}=S;
+    const rs=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:0});
+    const nz=v=>Number(v)>0?String(Number(v)):'<span class="n0">0</span>';
+    const hm=v=>{if(!v)return "";const m=String(v).match(/T?(\d{2}):(\d{2})/);if(!m)return "";let h=+m[1];const ap=h>=12?"pm":"am";h=h%12||12;return h+":"+m[2]+ap};
+    const CODE={present:"P",absent:"A","half day":"H","over time":"OT",overtime:"OT",holiday:"HO"};
+    const code=s=>{s=String(s||"").toLowerCase();return CODE[s]||(s.startsWith("weekly off")?"WO":"X")};
+    const LBL={P:"Present",A:"Absent",H:"Half day",OT:"Over time",WO:"Weekly off",HO:"Holiday",X:"—"};
+    let D=null;
+    const isoMonth=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}).slice(0,7);
+    const monName=m=>new Date(m+"-01T12:00:00Z").toLocaleDateString("en-IN",{month:"long",year:"numeric",timeZone:"UTC"});
+    async function load(){
+      const r=await client.rpc("lwb_pg_month",{p_month:el("mon").value+"-01"});
+      if(r.error){el("rows").innerHTML='<tr><td colspan="9">'+esc(r.error.message)+'</td></tr>';return}
+      D=r.data;render();
+    }
+    function render(){
+      const rows=D.rows||[],linked=rows.filter(x=>x.code),cur=D.upto===D.today;
+      const t=linked.map(x=>x.today?code(x.today.status):null);
+      const cnt=k=>t.filter(v=>v===k).length;
+      el("todayH").textContent=cur?"Today":LWBDate.d(D.upto);
+      el("chips").innerHTML=(cur?'<span class="at-chip p">✔ Present '+(cnt("P")+cnt("OT"))+'</span><span class="at-chip a">✖ Absent '+cnt("A")+'</span>'+(cnt("H")?'<span class="at-chip h">½ Half day '+cnt("H")+'</span>':""):
+        '<span class="at-chip n">'+esc(monName(D.month.slice(0,7)))+' · '+D.days_counted+' days</span>')+
+        '<span class="at-chip n">'+linked.length+' staff linked</span>'+((rows.length-linked.length)?'<span class="at-chip h">'+(rows.length-linked.length)+' staff not in PagarGuru</span>':"");
+      const ls=D.last_sync?new Date(D.last_sync):null;
+      el("last").className="at-sync"+(D.last_error&&(!ls||Date.now()-ls>6*3600e3)?" bad":"");
+      el("last").textContent=ls?"Last sync "+ls.toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}):"Not synced yet";
+      el("rows").innerHTML=rows.map(x=>{
+        if(!x.code)return '<tr class="nolink"><td class="m1 at-nm"><b>'+esc(x.name)+'</b><small>'+esc(x.emp_code||"")+(x.mobile?" · "+esc(x.mobile):"")+'</small></td><td class="m2" colspan="8">Not linked to PagarGuru</td></tr>';
+        const td=x.today,c=td?code(td.status):"X";
+        const today='<span class="bd '+c+'">'+(c==="X"?"No punch":LBL[c])+'</span>'+(td&&td.in?'<span class="tm">'+hm(td.in)+(td.out?"–"+hm(td.out):"")+'</span>':"")+(td&&/late/i.test(td.status2||"")?'<span class="late">Late</span>':"");
+        const sv=x.saved_salary,diff=sv!=null&&x.calc_salary!=null&&Math.abs(sv-x.calc_salary)>=1;
+        return '<tr data-id="'+x.id+'"><td class="m1 at-nm"><b>'+esc(x.name)+'</b><small>'+esc([x.emp_code,x.designation].filter(Boolean).join(" · "))+' · '+rs(x.monthly_salary)+'/mo</small></td>'+
+          '<td class="m2">'+today+'</td><td>'+nz(x.p+x.ot)+'</td><td>'+nz(x.h)+'</td><td>'+nz(x.a)+'</td><td>'+nz(x.wo+x.hol)+'</td>'+
+          '<td class="m3"><b>'+x.paid_days+'</b><span class="mob-only"> paid days · P '+(x.p+x.ot)+' · A '+x.a+(x.h?' · ½ '+x.h:"")+'</span></td>'+
+          '<td class="m4"><span class="sal">'+(x.calc_salary!=null?rs(x.calc_salary):"—")+'</span></td>'+
+          '<td><span class="saved'+(diff?" diff":"")+'">'+(sv!=null?rs(sv):"not saved")+'</span></td></tr>'}).join("")||'<tr><td colspan="9">No staff</td></tr>';
+      document.querySelectorAll(".mob-only").forEach(s=>s.hidden=innerWidth>700);
+      el("rows").querySelectorAll("tr[data-id]").forEach(tr=>tr.onclick=()=>days(rows.find(x=>String(x.id)===tr.dataset.id)));
+      renderLinks();
+      el("fill").disabled=!linked.some(x=>x.calc_salary!=null);
+    }
+    function renderLinks(){
+      const nol=(D.rows||[]).filter(x=>!x.code),un=D.unlinked||[];
+      el("linkCard").hidden=!nol.length;
+      if(!nol.length)return;
+      const opts='<option value="">Pick PagarGuru name…</option>'+un.map(u=>'<option value="'+esc(u.code)+'">'+esc(u.name)+' · '+esc(u.mobile||"")+'</option>').join("");
+      el("linkCard").innerHTML='<p class="at-h">Link staff to PagarGuru <small>mobile number is different</small></p>'+
+        nol.map(x=>'<div class="lk"><span><b>'+esc(x.name)+'</b> <small style="color:#8a94a0">'+esc(x.mobile||"no mobile")+'</small></span><select data-s="'+x.id+'">'+opts+'</select><button type="button" class="sl-btn small" data-l="'+x.id+'">Link</button></div>').join("");
+      el("linkCard").querySelectorAll("[data-l]").forEach(b=>b.onclick=async()=>{
+        const v=el("linkCard").querySelector('select[data-s="'+b.dataset.l+'"]').value;if(!v)return;
+        b.disabled=true;const r=await client.rpc("lwb_pg_link",{p_staff:Number(b.dataset.l),p_code:v});
+        if(r.error){await ERPShell.alert(r.error.message);b.disabled=false;return}
+        await load();
+      });
+    }
+    function dlg(html){
+      const w=document.createElement("div");w.className="at-dlg";w.innerHTML='<div class="at-box">'+html+'</div>';
+      w.onclick=e=>{if(e.target===w||e.target.closest("[data-x]"))w.remove()};
+      document.addEventListener("keydown",function k(e){if(e.key==="Escape"){w.remove();document.removeEventListener("keydown",k)}});
+      document.body.appendChild(w);return w;
+    }
+    function days(x){
+      const m=D.month.slice(0,7),first=new Date(m+"-01T12:00:00Z").getUTCDay(),pad=(first+6)%7;
+      let cells=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>'<div style="background:none"><b>'+d+'</b></div>').join("")+'<div style="background:none"></div>'.repeat(pad);
+      for(let d=1;d<=D.days_in_month;d++){const c=(x.days||{})[d]||"";cells+='<div class="'+c+'"><b>'+d+'</b>'+(c||"·")+'</div>'}
+      dlg('<h3><span>'+esc(x.name)+' <small style="color:#8a94a0;font-weight:500">'+esc(monName(m))+'</small></span><button type="button" class="sl-btn ghost small" data-x>✕</button></h3>'+
+        '<div class="at-chips"><span class="at-chip p">P '+(x.p+x.ot)+'</span><span class="at-chip a">A '+x.a+'</span>'+(x.h?'<span class="at-chip h">½ '+x.h+'</span>':"")+'<span class="at-chip n">Off '+(x.wo+x.hol)+'</span></div>'+
+        '<div class="cal">'+cells+'</div>'+
+        '<div class="sr"><span>Paid days <small>of '+D.days_in_month+'</small></span><b>'+x.paid_days+'</b></div>'+
+        '<div class="sr"><span>Salary <small>'+rs(x.monthly_salary)+' ÷ '+D.days_in_month+' × '+x.paid_days+'</small></span><b class="sal">'+(x.calc_salary!=null?rs(x.calc_salary):"—")+'</b></div>'+
+        '<div class="sr"><span>PagarGuru <small>'+esc(x.pg_name||"")+' · code '+esc(x.code)+(x.manual?" (linked by hand)":" (same mobile)")+'</small></span></div>');
+    }
+    function fill(){
+      const list=(D.rows||[]).filter(x=>x.code&&x.calc_salary!=null),cur=D.upto===D.today&&D.days_counted<D.days_in_month;
+      const w=dlg('<h3><span>Salary of '+esc(monName(D.month.slice(0,7)))+'</span><button type="button" class="sl-btn ghost small" data-x>✕</button></h3>'+
+        (cur?'<p class="at-note" style="color:#b45f00;font-weight:600">Month is not over: salary is only till '+esc(LWBDate.d(D.upto))+'. Fill again at month end.</p>':"")+
+        '<p class="at-note">Ticked staff get this salary in the Staff ledger (Accounts). Change the amount if needed.</p>'+
+        list.map(x=>'<div class="sr" data-r="'+x.id+'"><input type="checkbox" checked aria-label="Fill '+esc(x.name)+'"><span><b>'+esc(x.name)+'</b><br><small>'+x.paid_days+' paid days · '+rs(x.monthly_salary)+'/mo'+(x.saved_salary!=null?' · saved '+rs(x.saved_salary):"")+'</small></span>'+
+          '<input type="text" inputmode="decimal" value="'+x.calc_salary+'" style="width:90px;height:32px;border:1.5px solid #e3e7ec;border-radius:7px;text-align:right;font-weight:700;padding:0 6px"></div>').join("")+
+        '<div class="at-acts"><button type="button" class="sl-btn ghost" data-x>Cancel</button><button type="button" class="sl-btn green" id="fsave">Save salary</button></div>');
+      w.querySelector("#fsave").onclick=async()=>{
+        const out=[...w.querySelectorAll("[data-r]")].filter(r=>r.querySelector("input[type=checkbox]").checked).map(r=>{
+          const x=list.find(z=>String(z.id)===r.dataset.r);
+          return {staff_id:x.id,amount:Number(r.querySelector("input[type=text]").value)||0,
+            note:"PagarGuru: P "+(x.p+x.ot)+" · A "+x.a+(x.h?" · ½ "+x.h:"")+" · Off "+(x.wo+x.hol)+" = "+x.paid_days+" paid days"}});
+        if(!out.length)return;
+        w.querySelector("#fsave").disabled=true;
+        const r=await client.rpc("lwb_acc_save_salaries",{p_month:D.month,p_rows:out});
+        if(r.error){await ERPShell.alert(r.error.message);w.querySelector("#fsave").disabled=false;return}
+        w.remove();await load();await ERPShell.alert("Salary saved for "+out.length+" staff. See Accounts > Staff ledger.");
+      };
+    }
+    el("sync").onclick=async()=>{
+      const b=el("sync");b.disabled=true;b.textContent="⏳ Syncing…";
+      try{
+        const m=D.month.slice(0,7);
+        const {data,error}=await client.functions.invoke("lwb-pagarguru-sync",{body:{action:"attendance",from:m+"-01",to:D.upto,refresh_employees:true}});
+        let d=data||{};if(error){try{d=await error.context.json()}catch(e){d={error:error.message}}}
+        if(d.error)await ERPShell.alert("Sync failed: "+d.error);else if(d.skipped)await ERPShell.alert("Synced a minute ago. Try again in 3 minutes.");
+      }catch(e){await ERPShell.alert(e.message||String(e))}
+      b.disabled=false;b.innerHTML='🔄 Sync<span class="lg"> now</span>';await load();
+    };
+    el("fill").onclick=fill;
+    el("mon").onchange=load;
+    (async()=>{
+      const me=await S.start(["admin","accounts"]);if(!me)return;
+      if(innerWidth<=700)el("tbl").setAttribute("data-cf-off","");   // phone: cards, no column filter grid
+      el("mon").value=isoMonth();el("mon").max=isoMonth();
+      el("loading").hidden=true;el("page").hidden=false;
+      await load();
+    })();
+  </script>
+</body>
+</html>
