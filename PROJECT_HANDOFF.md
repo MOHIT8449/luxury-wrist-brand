@@ -14,6 +14,13 @@
 - Pages: order-entry Rajnigandha popup = driver select (Employee Master) + vehicle (Vehicle Master list), "Save, transport later" for Sales Head / Admin; quick-slip.html: "Transport pending" list, 🚚 Assign transport, status tag (Slip made / Out for delivery / Delivered), 🚚 Out / ↩ for Harsh / Admin.
 - Live on 2 Dec 2026: 0 of 16 Rajnigandha slip drivers are in Employee Master; only 2 of 10 master drivers have a driver login. Drivers must be added (with login) for the app Delivered to work.
 ## PO Track: who did each step (5 Dec 2026)
+## Coca-Cola godown stock from the 10 Dec count + loading takes stock out (11 Dec 2026, Mohit)
+- Mohit sent the 10.12.2026 godown count sheet (cases per SKU, Coca-Cola): set it as the opening; loaded / out for delivery / delivered POs are already out, POs waiting for loading are still godown stock.
+- Found: `lwb_live_stock_base` = only Opening + Purchase rows, loading never took stock out (150 ml Maaza showed 21,842 cs, count 1,731).
+- Done directly on live (11 Dec): 44 `lwb_inventory_movements` ADJUSTMENT rows, reference_no `COUNT-10-12-2026`, time 10 Dec 8:00 PM IST (last loading was 7:50 PM, nothing moved after 8 PM). All 54 sheet SKUs matched SKU Master (sheet names differ: THUMSUP = THUMS UP, TETRA = 150ML MAAZA, PULPPY = PULPY ORANGE, TONIC MRP 70 = TONIC WATER MRP 60, CAN 330 ML MRP 40 = MRP 70, ZERO MRP 20 = MRP 10). GINGER ALE (0 on sheet) has no SKU. Coca-Cola saleable now 1,054,748 pcs = sheet. Undo: delete those rows.
+- SQL `lwb_stock_count_load_out_setup.sql` (applied directly on live, re-run on merge is safe): `lwb_count_load_out()` + `lwb_live_stock_base` now takes loaded qty x pack out for PO lines loaded at / after the SKU's latest `COUNT-...` row (loading done time, else Admin LOADED mark, else quick slip, else PO time when status is loaded or later). SKUs with no count (Rajnigandha) unchanged. 31 ms.
+- Next count: insert ADJUSTMENT rows with reference_no `COUNT-<date>` at the count time.
+
 ## Driver "Out for delivery" WhatsApp + 📍 Reached link (10 Dec 2026, Mohit)
 - `lwb_driver_trip_wa_setup.sql`: when a GPS trip event LEFT_GODOWN is saved, each undelivered loaded PO (last 3 days) of that vehicle sends ONE WhatsApp (log `lwb_trip_wa_log`, unique per order) to the dispatch driver mobile, through Edge Function `lwb-driver-trip-wa` (same secret / project URL as `lwb_daily_wa_config`, same Meta secrets WA_ACCESS_TOKEN / WA_PHONE_NUMBER_ID).
 - Real send = Meta template `lwb_driver_out_for_delivery` (lang en, Utility): body {{1}} PO, {{2}} party, {{3}} vehicle, {{4}} cases; URL button "📍 Reached" = `https://luxurywristbrand.com/driver-delivery.html?reach={{1}}` (order id). Template missing -> text (only delivered inside 24 h). `lwb_trip_wa_config.auto_on` turns it off.
