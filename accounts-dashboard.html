@@ -1735,6 +1735,19 @@
         if(st.kind==="IN"&&st.mode==="CHEQUE"&&q("#eCqDate .dtxt").value.trim()&&!dval("eCqDate")){await ERPShell.alert("Enter the cheque date as DD/MM/YYYY");return false}
         if(io&&!st.cat){await ERPShell.alert("Choose the category");return false}
         if(staffOn&&!stf){await ERPShell.alert(S.some(x=>x.active)?"Salary / advance: pick the staff name in Party.":"Add the staff first in Staff ledger.");return false}
+        // Money from a party = Party payment, never a plain Cash In (Mohit, 11 Dec 2026: RUDRA TRADERS ₹45,850 and
+        // SHREE OM TRADERS ₹58,523 were saved as Cash In "PARTY PAYMENT" on 9 Dec: in the Day book, not in the party ledger).
+        if(st.kind==="IN"&&!staffOn&&p.party){
+          const cn=String(((D.categories||[]).find(c=>c.id===st.cat)||{}).name||""),isPP=/party\s*pay/i.test(cn);
+          if(!PI)try{PI=await LWBPartyPay.load(client)}catch(e){}
+          const pp=PI?PI.parties.get(LWBPartyPay.key(PI.parentOf(p.party))):null;
+          if(isPP||pp){
+            const nm=pp?pp.party:p.party,mode=["CASH","UPI","BANK","CHEQUE"].includes(st.mode)?st.mode:st.mode==="RTGS"||st.mode==="NEFT"?"BANK":"CASH";
+            const go=isPP?(await ERPShell.alert("Money from a party goes in 💰 Party payment, not in Cash In.\n\nParty payment opens now with "+rs(amt)+" from "+nm+": it goes in the party ledger and its bills, and in cash in hand the same way.",{kind:"info",title:"💰 Party payment"}),true)
+              :await ERPShell.confirm(nm+" is a party with bills.\n\nIs this "+rs(amt)+" its payment? Then save it in 💰 Party payment, so the party ledger and its bills get it.",{ok:"💰 Party payment",cancel:"No, other Cash In"});
+            if(go){const bk=q("#eAmt").closest(".acx-back");if(bk)bk.remove();document.body.style.overflow="";partyPay(nm,amt,mode,{date:p.date,remark:p.remark||undefined});return false}
+          }
+        }
         if(st.kind==="OUT"&&st.mode==="CASH"&&D.closing_set&&p.date===D.today&&amt>Number(D.closing)+0.5&&to===D.today){
           if(!await ERPShell.confirm("Cash in hand is only "+rs(D.closing)+". Save "+rs(amt)+" Cash Out anyway?"))return false}
         try{
@@ -1941,7 +1954,7 @@
     async function partyPay(party,amount,mode,opt){
       opt=opt||{};
       try{if(!PI)PI=await LWBPartyPay.load(client)}catch(e){await ERPShell.alert(e.message);return}
-      LWBPartyPay.open({client,info:PI,party:party||"",amount,mode,brand:opt.brand||(window.LWBBrand&&PI.companies&&LWBBrand.get(PI.companies))||undefined,remark:opt.remark,lockParty:!!opt.lockParty,dupOpen:!!opt.dupOpen,
+      LWBPartyPay.open({client,info:PI,party:party||"",amount,mode,date:opt.date||undefined,brand:opt.brand||(window.LWBBrand&&PI.companies&&LWBBrand.get(PI.companies))||undefined,remark:opt.remark,lockParty:!!opt.lockParty,dupOpen:!!opt.dupOpen,
         canDup:!!(DUP&&DUP.can_add)&&!opt.noDup,onSaved:async r=>{
         if(opt.after){try{await opt.after(r)}catch(e){await ERPShell.alert(errText(e))}}
         if(r.dupOnly){ERPShell.toast&&ERPShell.toast("🧾 "+(r.dupKind==="TORN"?"Torn":"Duplicate")+" note "+rs(r.dup)+" saved · "+r.party+" · Admin informed");outRows=null;PI=null;load();return}
