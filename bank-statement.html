@@ -66,6 +66,12 @@
     .bs-r .x{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
     .tag{display:inline-block;border-radius:99px;padding:0 7px;font-size:11.5px;font-weight:700;line-height:19px;white-space:nowrap}
     .t-grn{background:#e3f5ec;color:#13824a}.t-blu{background:#e8f0fd;color:#1d4f9a}.t-amb{background:#fff1d6;color:#8a5300}.t-gry{background:#eef0f3;color:#4b5763}
+    .bs-steps{font-size:12.5px;color:var(--erp-muted);margin:0 0 6px;line-height:1.6}
+    .bs-sure{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 6px;font-size:12.5px;color:var(--erp-muted)}
+    .bs-sure span{flex:1 1 220px;min-width:0}
+    .bs-r .n small.lk .sg{color:#4b5763;font-weight:400}.bs-r .n small.lk .sg b{color:#1d4f9a}.bs-r .n small.lk .sg.ok b{color:#13824a}
+    .bs-r .n small.lk .sg i{font-style:normal;color:var(--erp-muted)}
+    .bs-btn.okl{border-color:#13824a;color:#13824a;background:#fff}
     .bs-empty{color:var(--erp-muted);font-size:14px;padding:12px 2px}
     .bs-more{text-align:center;padding:8px}
     .bs-bar{position:sticky;bottom:0;z-index:20;background:#002f37;color:#fff;border-radius:10px;padding:8px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;box-shadow:0 -6px 20px rgba(0,0,0,.15)}
@@ -160,7 +166,7 @@
     const HOW={CONTRA:"Contra (bank transfer)",AUTO:"Matched by itself",MATCH:"Matched",PARTY:"Party payment",DEPOSIT:"Cash deposit",WITHDRAW:"Cash withdrawn",IN:"Other income",OUT:"Expense",IGNORE:"Ignored"};
     const SRC={ENTRY:"Accounts entry",PAYMENT:"Party payment",DRIVER_ONLINE:"Driver money",DRIVER_CASH:"Driver money",OLD:"Old payment"};
     const topB=()=>window.LWBBrand&&bankCos.length?LWBBrand.get(bankCos):"";
-    let D=null,bankId=null,tab="OPEN",dir="all",q="",days=90,sel=new Set(),parties=[],pinfo=null,suppliers=[],bankCos=[],cur=0,vis=[],pending=null,shown=200;
+    let H=new Map(),isAdm=false,D=null,bankId=null,tab="OPEN",dir="all",q="",days=90,sel=new Set(),parties=[],pinfo=null,suppliers=[],bankCos=[],cur=0,vis=[],pending=null,shown=200;
 
     function say(t,kind){el("msg").hidden=!t;el("msg").textContent=t||"";el("msg").className="bs-msg"+(kind?" "+kind:"")}
     async function rpc(name,args){const {data,error}=await client.rpc(name,args);if(error)throw Error(errText(error));return data}
@@ -172,6 +178,8 @@
       const R=window.LWBPeriod?LWBPeriod.get():{from:shift(today(),-days),to:today()};
       try{D=await rpc("lwb_bank_stmt_list",{p_bank_id:bankId,p_from:R.from,p_to:R.to})}
       catch(e){say(errText(e),"bad");return}
+      // who sent the money (UPI handle / account no. / IMPS name) + parties he paid for before
+      try{H=new Map((await rpc("lwb_bank_stmt_hints",{p_bank_id:D.bank_id})||[]).map(h=>[h.id,h]))}catch(_){H=new Map()}
       if(D.banks.length&&!D.banks.some(b=>b.id===D.bank_id)){bankId=D.banks[0].id;return load()}
       if(!bankId){const busy=D.banks.filter(b=>b.open>0).sort((x,y)=>y.open-x.open)[0];if(busy&&busy.id!==D.bank_id){bankId=busy.id;return load()}}
       bankId=D.bank_id;
@@ -200,12 +208,14 @@
       let list=D.lines.filter(l=>l.status===tab&&(dir==="all"||(dir==="in"?+l.credit>0:+l.debit>0))&&
         (!words.length||words.every(w=>(String(l.narration||"")+" "+(l.ref||"")+" "+(l.party||"")+" "+(+l.credit||+l.debit)).toUpperCase().includes(w))));
       const admin=D.is_admin&&tab==="OPEN";
+      const sure=admin?list.map(l=>({l,b:best(l)})).filter(x=>x.b&&x.b.sure&&(x.b.kind==="MATCH"||x.b.co||!bankCos.length)):[];
       vis=list.slice(0,shown);if(cur>=vis.length)cur=Math.max(0,vis.length-1);
       el("body").innerHTML='<div class="bs-filter"><input type="search" id="q" placeholder="Search narration, ref, party, amount" value="'+esc(q)+'" autocomplete="off">'+
         '<select id="dir" aria-label="In or out"><option value="all">In + Out</option><option value="in"'+(dir==="in"?" selected":"")+'>Money in</option><option value="out"'+(dir==="out"?" selected":"")+'>Money out</option></select>'+
         (tab==="OPEN"||window.LWBPeriod?"":'<select id="days" aria-label="Days">'+[30,90,180,365].map(n=>'<option value="'+n+'"'+(n===days?" selected":"")+'>Last '+n+' days</option>').join("")+'</select>')+'</div>'+
         (admin&&list.length?'<div class="bs-keys">Keyboard: <kbd>↑</kbd> <kbd>↓</kbd> line · <kbd>Enter</kbd> book · <kbd>Space</kbd> tick · <kbd>Ctrl</kbd>+<kbd>A</kbd> tick all · <kbd>B</kbd> book ticked · <kbd>/</kbd> search · <kbd>M</kbd> match · <kbd>Esc</kbd> close</div>':"")+
-        (admin&&list.length?'<div class="bs-hint">Press <b>✍ Book</b> on a line, pick or type its category (a new one is added), add a remark, press Enter. To book many lines the same way, tick them and use the bar below.</div>':"")+
+        (admin?'<div class="bs-steps">Daily: <b>①</b> download yesterday\'s statement (Excel) from net banking · <b>②</b> ⬆ Upload · <b>③</b> <span class="tag t-grn">✓ Confirm</span> the suggestions · <b>④</b> ✍ Book the rest</div>':"")+
+        (admin&&sure.length?'<div class="bs-sure"><button type="button" class="bs-btn grn" id="allSure">✓ Confirm all sure ('+sure.length+' · '+rs(sure.reduce((a,x)=>a+Number(x.l.credit),0))+')</button><span>Green = same sender as before, or the only ERP entry of that amount. Others: check, then Confirm.</span></div>':"")+
         (list.length?'<div class="bs-list"><div class="bs-r head">'+(admin?'<input type="checkbox" id="all" aria-label="Tick all shown"'+(vis.length&&vis.every(l=>sel.has(l.id))?" checked":"")+'>':"<span></span>")+'<span>Date</span><span>Narration</span><span style="text-align:right">Amount</span><span></span></div>'+
           vis.map(l=>row(l,admin)).join("")+'</div>'+(list.length>shown?'<div class="bs-more"><button type="button" class="bs-btn sm" id="more">Show '+Math.min(200,list.length-shown)+' more of '+(list.length-shown)+'</button></div>':"")
         :'<div class="bs-empty">'+(tab==="OPEN"?(D.lines.length?"Suspense is empty. Every line is booked.":"Upload the bank statement (Excel / CSV) to start."):"Nothing here.")+'</div>')+
@@ -218,6 +228,8 @@
       el("body").querySelectorAll("[data-ck]").forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.ck):sel.delete(c.dataset.ck);c.closest(".bs-r").classList.toggle("sel",c.checked);drawBar()});
       el("body").querySelectorAll("[data-bk]").forEach(b=>b.onclick=()=>bookOne(D.lines.find(l=>l.id===b.dataset.bk)));
       el("body").querySelectorAll("[data-sg]").forEach(b=>b.onclick=()=>suggest(D.lines.find(l=>l.id===b.dataset.sg)));
+      el("body").querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>{const l=D.lines.find(x=>x.id===b.dataset.ok);confirmOne(l,best(l),b)});
+      if(el("allSure"))el("allSure").onclick=()=>confirmAll(sure,el("allSure"));
       el("body").querySelectorAll("[data-undo]").forEach(b=>b.onclick=()=>undo(D.lines.find(l=>l.id===b.dataset.undo),b));
       if(admin)drawBar();
       paintCur(false);
@@ -255,22 +267,73 @@
       return await ERPShell.confirm("Book on "+name+" anyway?\n\nIt will show as advance with 0 bills.")?name:""}
     function guessParty(l){const n=key(l.narration);if(n.length<5)return "";
       let best="";for(const p of parties){const k=key(p);if(k.length>=5&&n.includes(k.slice(0,Math.min(14,k.length)))&&k.length>key(best).length)best=p}return best}
+    /* ---------- suggestion: which ERP entry / party this money is (one tap Confirm) ---------- */
+    const coName=id=>(bankCos.find(c=>c.id===id)||{}).name||"";
+    function partyBrand(party,amt){
+      const x=pinfo&&pinfo.parties.get(LWBPartyPay.key(party));if(!x)return {due:null,co:""};
+      const br=Object.values(x.brands||{}).filter(b=>b.company_id&&(b.due>0.5||b.bills.length));
+      const hit=br.find(b=>b.bills.some(o=>Math.abs(r2(o.due)-amt)<0.5)||Math.abs(r2(b.due)-amt)<0.5);
+      const b=hit||(br.length===1?br[0]:null);
+      return {due:r2(b?b.due:x.due),co:b?b.company_id:""};
+    }
+    function best(l){
+      if(l.status!=="OPEN")return null;
+      const h=H.get(l.id),amt=r2(+l.credit||+l.debit);
+      if(l.sugg&&l.sugg.length){
+        let c=l.sugg.length===1?l.sugg[0]:null;
+        if(!c&&h&&h.sure){const m=l.sugg.filter(x=>key(x.party)===key(h.sure));if(m.length===1)c=m[0]}
+        if(!c)return null;
+        return {kind:"MATCH",c,sure:true,label:c.party||c.category||"ERP entry",why:"ERP "+(SRC[c.src]||c.src).toLowerCase()+" · "+c.mode+" · "+dmy(c.date)};
+      }
+      if(!(+l.credit>0))return null;
+      let party="",why="",sure=false,co="";
+      if(h&&h.map&&h.map.length){const t=h.map[0];party=t.party;co=t.company_id||"";sure=!!h.sure;why="paid from this account before ("+t.n+"×)"+(h.map.length>1?" · also "+h.map.slice(1,3).map(m=>m.party).join(", "):"")}
+      if(!party&&h&&h.name){const n=key(h.name);if(n.length>=4){const m=parties.filter(p=>key(p).startsWith(n.slice(0,12))||n.startsWith(key(p).slice(0,12)));if(m.length===1){party=m[0];why="name in narration"}}}
+      if(!party){const g=guessParty(l);if(g){party=g;why="name in narration"}}
+      if(!party&&pinfo){const hits=[];for(const x of pinfo.parties.values()){const b=(x.bills||[]).find(o=>Math.abs(r2(o.due)-amt)<0.5);if(b)hits.push([x.party,"same as bill "+(b.no||b.invoice_no||"")]);else if(Math.abs(r2(x.due)-amt)<0.5)hits.push([x.party,"same as total due"])}
+        if(hits.length===1){party=hits[0][0];why=hits[0][1]}}
+      if(!party)return null;
+      const pb=partyBrand(party,amt);if(!co)co=pb.co;
+      return {kind:"PARTY",party,label:party,why,sure,co,coName:bankCos.length>1?coName(co):"",due:pb.due};
+    }
+    async function confirmOne(l,b,btn,quiet){
+      if(!b)return false;
+      let p;
+      if(b.kind==="MATCH")p={type:"MATCH",src:b.c.src,id:b.c.id};
+      else{if(bankCos.length&&!b.co){if(!quiet)bookOne(l,{party:b.party});return false}
+        const nm=quiet?b.party:await checkParty(b.party);if(!nm)return false;p={type:"PARTY",party:nm};if(b.co)p.company_id=b.co}
+      if(btn)btn.disabled=true;
+      try{const r=await rpc("lwb_bank_stmt_assign",{p_ids:[l.id],p});if(r.errors&&r.errors.length)throw Error(r.errors[0].error);
+        if(!quiet){sel.delete(l.id);await load();ERPShell.toast&&ERPShell.toast(b.kind==="MATCH"?"Matched":"Booked on "+p.party)}return true}
+      catch(e){if(btn)btn.disabled=false;if(quiet)throw e;await ERPShell.alert(errText(e));return false}
+    }
+    async function confirmAll(list,btn){
+      const sum=list.reduce((a,x)=>a+Number(x.l.credit),0);
+      if(!await ERPShell.confirm("Confirm "+list.length+" line"+(list.length>1?"s":"")+" ("+rs(sum)+")?\n\n"+list.slice(0,8).map(x=>dmy(x.l.date)+" "+rs(x.l.credit)+" → "+x.b.label).join("\n")+(list.length>8?"\n…":"")))return;
+      btn.disabled=true;let ok=0;const bad=[];
+      for(const x of list){try{if(await confirmOne(x.l,x.b,null,true))ok++}catch(e){bad.push(dmy(x.l.date)+" "+rs(x.l.credit)+": "+errText(e))}}
+      await load();
+      if(bad.length)await ERPShell.alert(ok+" confirmed. Not done:\n"+bad.join("\n"));else ERPShell.toast&&ERPShell.toast(ok+" confirmed")
+    }
     function row(l,admin){
       const amt=+l.credit>0?'<span class="a in">+'+rs(l.credit)+'</span>':'<span class="a out">−'+rs(l.debit)+'</span>';
       const sub=[l.ref?"Ref "+esc(l.ref):"",l.balance!=null?"Bal "+rs(l.balance):""].filter(Boolean).join(" · ");
       let x="",info="";
       if(l.status==="OPEN"){
+        const bb=best(l);
+        if(bb){info='<span class="sg'+(bb.sure?" ok":"")+'">'+(bb.kind==="MATCH"?"🔗 ":"👤 ")+'<b>'+esc(bb.label)+'</b>'+(bb.due!=null?' · due <b>'+rs(bb.due)+'</b>':"")+(bb.coName?' · '+esc(bb.coName):"")+' <i>'+esc(bb.why)+'</i></span>';
+          if(D.is_admin)x+='<button type="button" class="bs-btn sm '+(bb.sure?"grn":"okl")+'" data-ok="'+l.id+'" title="'+(bb.kind==="MATCH"?"Match with this ERP entry":"Book as party payment of "+esc(bb.label))+'">✓ Confirm</button>'}
         if(D.is_admin)x+='<button type="button" class="bs-btn sm pri" data-bk="'+l.id+'">✍ Book</button>';
-        if(l.sugg&&l.sugg.length)x+='<button type="button" class="bs-btn sm" data-sg="'+l.id+'">🔗 Match'+(l.sugg.length>1?" ("+l.sugg.length+")":"")+'</button>';
-        const g=+l.credit>0&&guessParty(l);if(g)x+='<span class="tag t-blu" title="Party name found in the narration">👤 '+esc(g)+'</span>';
+        if(l.sugg&&l.sugg.length&&!(bb&&bb.kind==="MATCH"&&l.sugg.length===1))x+='<button type="button" class="bs-btn sm" data-sg="'+l.id+'">🔗 Match'+(l.sugg.length>1?" ("+l.sugg.length+")":"")+'</button>';
       }else{
         const k=l.linked||{};
         x='<span class="tag '+(l.status==="MATCHED"?"t-grn":l.status==="IGNORED"?"t-gry":"t-blu")+'">'+esc(HOW[l.how]||l.status)+'</span>';
         info=[l.party||k.party,l.category&&l.how!=="PARTY"?l.category:(k.category&&l.status==="MATCHED"?k.category:""),k.mode&&l.status==="MATCHED"?k.mode:"",k.date&&k.date!==l.date?"ERP date "+dmy(k.date):"",l.note].filter(Boolean).map(esc).join(" · ");
-        if(D.is_admin)x+='<button type="button" class="bs-btn sm" data-undo="'+l.id+'">Undo</button>';
+        if(isAdm)x+='<button type="button" class="bs-btn sm" data-undo="'+l.id+'" title="Only Admin: confirmed money is locked">Undo</button>';
+        else x+='<span class="tag t-gry" title="Confirmed in the bank: only Admin can change it">🔒</span>';
       }
       return '<div class="bs-r'+(sel.has(l.id)?" sel":"")+'" data-row="'+l.id+'">'+(admin?'<input type="checkbox" data-ck="'+l.id+'" aria-label="Tick"'+(sel.has(l.id)?" checked":"")+'>':"<span></span>")+
-        '<span class="d">'+dmy(l.date)+'</span><span class="n"><span class="pd">'+dmy(l.date)+' · </span>'+esc(l.narration||"—")+(sub?'<small>'+sub+'</small>':"")+(info?'<small class="lk">→ '+info+'</small>':"")+'</span>'+amt+'<span class="x">'+x+'</span></div>';
+        '<span class="d">'+dmy(l.date)+'</span><span class="n"><span class="pd">'+dmy(l.date)+' · </span>'+esc(l.narration||"—")+(sub?'<small>'+sub+'</small>':"")+(info?(l.status==="OPEN"?'<small class="lk">'+info+'</small>':'<small class="lk">→ '+info+'</small>'):"")+'</span>'+amt+'<span class="x">'+x+'</span></div>';
     }
 
     /* ---------- bulk booking ---------- */
@@ -303,7 +366,7 @@
         else if(e.key==="Escape"){e.stopPropagation();box.hidden=true}});
       return {open:()=>!box.hidden};
     }
-    function bookOne(l){
+    function bookOne(l,pre){
       const isIn=+l.credit>0,kind=isIn?"IN":"OUT";
       // Category = one box: the fixed ones (they do special work) + your own categories (Accounts heads).
       // Type a new name and it is added on Save, and shows in the list next time.
@@ -377,7 +440,8 @@
         if(e.target===C&&cur()){next();return}if(!sv.disabled)go(sv)});
       // a name in the narration picks the category by itself
       if(isIn&&guessParty(l))C.value="Party payment";else if(!isIn&&guessSupplier(l))C.value="Supplier / Company payment";
-      paint();setTimeout(()=>{const f=C.value?P:C;f.focus();f.select()},30);
+      if(pre&&isIn){C.value="Party payment";paint();P.value=pre.party||"";if(pre.co)B.querySelector("#kBr").value=pre.co;note()}
+      paint();setTimeout(()=>{const f=pre&&isIn?(bankCos.length?B.querySelector("#kBr"):P):C.value?P:C;f.focus();if(f.select)f.select()},30);
     }
     function drawBar(){
       const bar=el("bar");if(!bar)return;
@@ -568,9 +632,10 @@
       try{const r=await rpc("lwb_bank_stmt_import",{p_bank_id:bankId,p_file:file,p_rows:rows});
         try{localStorage.setItem(mapKey(),JSON.stringify({row:det.row,map:det.map,sig:key((aoa[det.row]||[]).join("|"))}))}catch(_){}
         pending=null;el("preview").hidden=true;tab="OPEN";dir="all";
+        try{r.matched+=await rpc("lwb_bank_rematch",{p_bank_id:bankId})||0}catch(_){}
         await load();
         const left=D.lines.filter(l=>l.status==="OPEN").length;
-        say("Uploaded "+dmy(r.from)+" – "+dmy(r.to)+": "+r.new+" new line"+(r.new===1?"":"s")+", "+r.skipped+" already there (skipped), "+r.matched+" matched with ERP by itself. "+left+" in Suspense.","ok")}
+        say("Uploaded "+dmy(r.from)+" – "+dmy(r.to)+": "+r.new+" new line"+(r.new===1?"":"s")+", "+r.skipped+" already there (skipped), "+r.matched+" matched with ERP by itself. "+left+" in Suspense"+(left?": press ✓ Confirm on the suggestions.":"."),"ok")}
       catch(e){btn.disabled=false;say(errText(e),"bad")}
     }
 
@@ -585,6 +650,7 @@
       const {data:p}=await client.from("user_profiles").select("full_name,role,active").eq("id",session.user.id).single();
       const realRole=String((p&&p.role)||"").toLowerCase().trim(),role=p?await ERPShell.pageRoleFresh(realRole):realRole;
       if(!p||p.active!==true||!["admin","accounts"].includes(role)){location.replace("dashboard.html");return}
+      isAdm=realRole==="admin";
       ERPShell.mount({role:realRole||role,name:p.full_name||session.user.email,onLogout:async()=>{await client.auth.signOut();location.replace("login.html")}});
       el("loading").hidden=true;el("page").hidden=false;
       try{bankId=Number(localStorage.getItem("lwbBankStmtBank"))||null}catch(_){}
