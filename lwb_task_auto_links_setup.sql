@@ -145,7 +145,7 @@ BEGIN
   IF v_admin IS NULL THEN RETURN jsonb_build_object('error','no admin'); END IF;
 
   CREATE TEMP TABLE IF NOT EXISTS lwb_appr_items (k text, item text, ref text, party text, by_uid uuid, by_name text, amount numeric, at timestamptz, owner uuid);
-  TRUNCATE pg_temp.lwb_appr_items;
+  DELETE FROM pg_temp.lwb_appr_items;
 
   -- Read the lists as the Admin (same functions as the Approvals page).
   PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
@@ -316,14 +316,14 @@ BEGIN
   IF v_admin IS NULL OR to_regprocedure('public.lwb_party_ledger_b()') IS NULL THEN RETURN jsonb_build_object('skipped', true); END IF;
 
   CREATE TEMP TABLE IF NOT EXISTS lwb_os_led (entry_date date, customer_name text, debit numeric, credit numeric);
-  TRUNCATE pg_temp.lwb_os_led;
+  DELETE FROM pg_temp.lwb_os_led;
   PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
   EXECUTE 'INSERT INTO pg_temp.lwb_os_led SELECT l.entry_date, upper(regexp_replace(btrim(l.customer_name),''\s+'','' '',''g'')), coalesce(l.debit,0), coalesce(l.credit,0)
            FROM public.lwb_party_ledger_b() l WHERE nullif(btrim(coalesce(l.customer_name,'''')),'''') IS NOT NULL';
   PERFORM set_config('request.jwt.claim.sub', coalesce(v_old,''), true);
 
   CREATE TEMP TABLE IF NOT EXISTS lwb_os_party (party text, bal numeric, age integer, paid_today numeric, sm uuid, sm_name text, owner uuid);
-  TRUNCATE pg_temp.lwb_os_party;
+  DELETE FROM pg_temp.lwb_os_party;
   INSERT INTO pg_temp.lwb_os_party(party, bal, paid_today)
   SELECT customer_name, round(sum(debit - credit)), sum(credit) FILTER (WHERE entry_date = v_today) FROM pg_temp.lwb_os_led GROUP BY 1;
   -- Age = days since the oldest bill still unpaid (newest bills cover the balance first).
