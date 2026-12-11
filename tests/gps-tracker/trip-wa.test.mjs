@@ -13,6 +13,7 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current
 CREATE TABLE net.calls(id serial, url text, body jsonb, headers jsonb);
 CREATE FUNCTION net.http_post(url text, body jsonb, params jsonb, headers jsonb, timeout_milliseconds integer) RETURNS bigint LANGUAGE sql AS
   $$ INSERT INTO net.calls(url, body, headers) VALUES (url, body, headers) RETURNING id $$;
+CREATE TABLE public.lwb_wa_seen(msg_id text primary key, mobile text, at timestamptz default now());
 CREATE TABLE public.lwb_daily_wa_config(id int primary key, project_url text, webhook_secret text);
 INSERT INTO public.lwb_daily_wa_config VALUES (1, 'https://x.supabase.co', 'sec');
 CREATE TABLE public.erp_notifications(id bigserial primary key,user_id uuid,title text,message text,notification_type text,order_id uuid,is_read boolean not null default false,created_at timestamptz default now());
@@ -44,7 +45,7 @@ INSERT INTO public.dispatch_assignments(order_id, vehicle_no, driver_name, drive
  ('10000000-0000-4000-8000-000000000004','GJ05AB0001','Other','9876500000');
 INSERT INTO public.lwb_delivery_reports(order_id, delivery_status) VALUES ('10000000-0000-4000-8000-000000000002','DELIVERED');
 `);
-for (const f of ["lwb_gps_tracker_setup.sql", "lwb_gps_history_setup.sql", "lwb_gps_trip_events_setup.sql", "lwb_driver_trip_wa_setup.sql", "lwb_driver_trip_wa_setup.sql"])
+for (const f of ["lwb_gps_tracker_setup.sql", "lwb_gps_history_setup.sql", "lwb_gps_trip_events_setup.sql", "lwb_driver_trip_wa_setup.sql", "lwb_driver_trip_wa_status_setup.sql", "lwb_driver_trip_wa_setup.sql", "lwb_driver_trip_wa_status_setup.sql"])
   await db.exec(await readFile(new URL("../../" + f, import.meta.url), "utf8"));
 
 const as = async who => db.query("select set_config('request.jwt.claim.sub',$1,false)", [ids[who] || ""]);
@@ -95,5 +96,23 @@ test("Admin test goes to his Login Mobile; others cannot", async () => {
   const rows = (await call("select lwb_trip_wa_last() j"))[0].j;
   assert.equal(rows[0].id, r.id); assert.equal(rows[0].test, true); assert.equal(rows[0].name, "Mohit (test)");
   await call("select lwb_trip_wa_test()");          // tests can repeat (not once-only)
-  assert.equal((await call("select lwb_trip_wa_last() j"))[0].j.length, 3);
+  assert.equal((await call("select lwb_trip_wa_last() j"))[0].j.length, 3);  // + 1 real send earlier
+});
+
+test("test send knows the 24 h window; webhook writes delivered / failed", async () => {
+  await as("admin");
+  let r = (await call("select lwb_trip_wa_test() j"))[0].j;
+  assert.equal(r.window, false); assert.equal((await calls()).at(-1).body.messages[0].window, false);
+  await db.exec("insert into lwb_wa_seen values ('wamid.in1', '9825012345', now() - interval '2 hours')");
+  r = (await call("select lwb_trip_wa_test() j"))[0].j;
+  assert.equal(r.window, true); assert.equal((await calls()).at(-1).body.messages[0].window, true);
+  await db.query("select lwb_trip_wa_mark($1, true, 'text', 'wamid.out1', null)", [r.id]);
+  await db.query("select lwb_trip_wa_status('wamid.out1', 'read', null)");
+  await db.query("select lwb_trip_wa_status('wamid.out1', 'delivered', null)");     // late delivered keeps read
+  let row = (await call("select lwb_trip_wa_last() j"))[0].j[0];
+  assert.equal(row.status, "SENT"); assert.equal(row.wa_status, "read"); assert.equal(row.window, true);
+  await db.query("select lwb_trip_wa_status('wamid.out1', 'failed', '131047: Re-engagement message')");
+  row = (await call("select lwb_trip_wa_last() j"))[0].j[0];
+  assert.equal(row.status, "FAILED"); assert.match(row.error, /131047/);
+  await assert.rejects(call("select lwb_trip_wa_status('x', 'read')"), /permission denied/);
 });
