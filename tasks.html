@@ -11,7 +11,7 @@
   <script src="erp-shell.js?v=20261211cb"></script>
   <script src="master-popup.js"></script>
   <script src="sales-common.js"></script>
-  <script src="task-center.js?v=20261211tr"></script>
+  <script src="task-center.js?v=20261211al"></script>
   <style>
     .tk-new{height:44px;font-size:15px}
     .tk-top{display:flex;gap:8px;margin-bottom:14px}
@@ -155,6 +155,9 @@
     .tk-mini i{width:54px;height:6px;border-radius:4px;background:#ece9e0;overflow:hidden;display:inline-block}.tk-mini i>u{display:block;height:100%;background:#13824a}
     .tk-tag{display:inline-block;font-size:11px;font-weight:800;border-radius:9px;padding:1px 7px;background:#eef0ee;color:#5b6a6c;white-space:nowrap}
     .tk-tag.p{background:#f1ebfb;color:#6b3fb5}.tk-tag.b{background:#e8f0fc;color:#1d5fbf}.tk-tag.up{background:#fff1d6;color:#9a5b00}
+    .tk-rep{border:1.5px solid #e7e3d8;border-radius:9px;padding:8px 10px;margin:6px 0;background:#fffdf7}.tk-rep textarea{text-transform:none!important;width:100%;box-sizing:border-box;border:1.5px solid var(--erp-line);border-radius:7px;font:inherit;font-size:13px;padding:6px 8px}
+    .tk-rep-n{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}.tk-rep-n span{background:#f3f1ea;border-radius:8px;padding:3px 8px;font-size:12px;color:#4b5a5c}.tk-rep-n b{font-size:13.5px;color:#1d5fbf}.tk-rep-n b.g{color:#13824a}.tk-rep-n b.a{color:#b26b00}.tk-rep-n b.r{color:#c62828}
+    .tk-rep-q{display:block;font-size:11.5px;font-weight:700;color:#4b5a5c;margin-top:6px}.tk-rep-a{font-size:13px;white-space:pre-wrap}
     .tk-steps{background:#fff;border:1px solid var(--erp-line);border-radius:8px;padding:6px 10px}
     .tk-steps h4{margin:0 0 4px;font-size:13px;display:flex;gap:8px;align-items:center}.tk-steps h4 .sp{flex:1}
     .tk-step{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #ece9e0;font-size:13.5px;cursor:pointer;margin:0}.tk-step:last-child{border-bottom:0}
@@ -169,7 +172,7 @@
     .tk-pass .tk-ppl{max-height:150px;overflow:auto}
     #listView[hidden],#tcBox[hidden],.tk-views[hidden]{display:none}
     .tk-body a.sl-btn{color:#fff}
-    @media(max-width:600px){.tk-top{flex-wrap:wrap;gap:6px;margin-bottom:8px}.tk-top .tk-views{flex:1 1 100%;flex-wrap:nowrap}.tk-view{flex:1;padding:6px 4px;font-size:12px;white-space:nowrap}
+    @media(max-width:600px){.tk-top{flex-wrap:wrap;gap:6px;margin-bottom:8px}.tk-top .tk-views{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.tk-view{flex:1;padding:6px 4px;font-size:12px;white-space:nowrap}
       .tk-top .sp{display:none}.tk-top .tk-new{flex:1;height:38px;font-size:14px}}
   </style>
 </head>
@@ -179,7 +182,7 @@
     <div class="erp-pagehead"><h1>✅ Tasks</h1><span class="grow"></span><span class="erp-badge blue" id="who"></span></div>
     <p class="sl-sub" id="sub"></p>
 
-    <div class="tk-top"><div class="tk-views" id="views" hidden style="margin:0"><button type="button" class="tk-view" data-view="ov">📊 Overview</button><button type="button" class="tk-view" data-view="tree">🌳 Team tree</button><button type="button" class="tk-view" data-view="list">📋 Task list</button></div><span class="sp"></span><button type="button" class="sl-btn tk-new" id="newBtn">+ Give a Task</button><button type="button" class="sl-btn tk-demo" id="sirenDemo" hidden>🚨 Siren demo</button></div>
+    <div class="tk-top"><div class="tk-views" id="views" hidden style="margin:0"><button type="button" class="tk-view" data-view="ov">📊 Overview</button><button type="button" class="tk-view" data-view="tree">🌳 Team tree</button><button type="button" class="tk-view" data-view="ap">⚙ Approvals</button><button type="button" class="tk-view" data-view="os">₹ Payments</button><button type="button" class="tk-view" data-view="rp">📝 Reporting</button><button type="button" class="tk-view" data-view="list">📋 Task list</button></div><span class="sp"></span><button type="button" class="sl-btn tk-new" id="newBtn">+ Give a Task</button><button type="button" class="sl-btn tk-demo" id="sirenDemo" hidden>🚨 Siren demo</button></div>
 
     <section class="erp-card" id="formCard" hidden style="margin-bottom:14px">
       <div class="erp-card-head"><h2>Give a Task</h2><button type="button" class="sl-btn ghost small" id="cancel">Close</button></div>
@@ -472,8 +475,8 @@
     function centerBits(x){
       let h="";
       const par=x.parent_id?rows.find(r=>r.id===Number(x.parent_id)):null;
-      if(x.parent_id||x.link_label)h+='<div class="tk-chain">'+(x.parent_id?'⤵ Passed down from <a data-goto="'+Number(x.parent_id)+'">TSK-'+Number(x.parent_id)+"</a>"+(par?" ("+esc(par.assigned_to_name||"")+")":""):"")+
-        (x.link_label?'<span class="tk-tag">🔗 '+esc(x.link_label)+"</span>":"")+"</div>";
+      if(x.parent_id||(x.link_label&&!["PAGE","REPORT"].includes(x.link_type)))h+='<div class="tk-chain">'+(x.parent_id?'⤵ Passed down from <a data-goto="'+Number(x.parent_id)+'">TSK-'+Number(x.parent_id)+"</a>"+(par?" ("+esc(par.assigned_to_name||"")+")":""):"")+
+        (x.link_label&&!["PAGE","REPORT"].includes(x.link_type)?'<span class="tk-tag">🔗 '+esc(x.link_label)+"</span>":"")+"</div>";
       const S=steps(x);
       if(S.length){const n=S.filter(z=>z.d).length,can=pending(x)&&(toMe(x)||giver(x));
         h+='<div class="tk-steps"><h4>☑ Steps <span class="sp"></span><span class="erp-badge '+(n===S.length?"green":"amber")+'">'+n+" / "+S.length+" done</span></h4>"+
@@ -496,6 +499,27 @@
       }
       return h;
     }
+    // 📝 Report task: questions + numbers filled by itself + Send report (lwb_task_report_setup.sql).
+    const repForm=new Map();
+    function repBox(x){
+      const f=repForm.get(x.id);
+      if(!f){if(!repForm.has(x.id)){repForm.set(x.id,null);client.rpc("lwb_task_report_form",{p_task:x.id}).then(({data,error})=>{repForm.set(x.id,error?{err:setupMsg(error.message)}:data);render()})}return '<div class="tk-meta">Loading report...</div>'}
+      if(f.err)return '<div class="tk-meta">'+esc(f.err)+"</div>";
+      const a=f.auto||{},inr=n=>"₹"+Math.round(Number(n)||0).toLocaleString("en-IN");
+      let h='<div class="tk-rep"><div class="tk-rep-n">'+(a.orders!=null?'<span><b>'+a.orders+"</b> PO · "+inr(a.order_value)+"</span>":"")+'<span><b class="g">'+(a.done||0)+'</b> done today</span><span><b class="a">'+(a.pending||0)+"</b> pending"+(a.late?' · <b class="r">'+a.late+" late</b>":"")+"</span></div>";
+      if(f.sent_at||!f.mine)h+=(f.questions||[]).map((q,i)=>'<div class="tk-rep-q">'+esc(q)+'</div><div class="tk-rep-a">'+esc((f.answers||[])[i]||"—")+"</div>").join("")+(f.sent_at?'<div class="tk-meta">✅ Sent '+when(f.sent_at)+"</div>":'<div class="tk-meta">Not sent yet.</div>');
+      else h+=(f.questions||[]).map((q,i)=>'<label class="tk-rep-q">'+esc(q)+(i?"":' <i style="color:var(--erp-red);font-style:normal">*</i>')+'</label><textarea id="rq'+x.id+"_"+i+'" maxlength="1000" rows="2"></textarea>').join("")+
+        '<button type="button" class="sl-btn" data-repsend="'+x.id+'" style="margin-top:6px">📝 Send report</button>';
+      return h+"</div>";
+    }
+    async function repSend(id){
+      const f=repForm.get(id);if(!f)return;
+      const ans=(f.questions||[]).map((q,i)=>{const t=el("rq"+id+"_"+i);return t?t.value.trim():""});
+      if(!ans[0]){await alert("Please answer the first question.");return}
+      const {error}=await client.rpc("lwb_task_report_send",{p_task:id,p_answers:ans});
+      if(error){await alert(setupMsg(error.message));return}
+      ERPShell.toast("📝 Report sent. Your boss gets a 🔔.");repForm.delete(id);await load();
+    }
     function body(x){
       let h='<div class="tk-body">'+(x.details?'<div class="tk-details">'+esc(x.details).replace(/^(⭐.*)$/gm,'<mark class="tk-push">$1</mark>')+"</div>":"")+centerBits(x);
       // Purchase photo task (lwb_purchase_register_setup.sql): opens that bill's Verify + photos.
@@ -504,6 +528,10 @@
       if(x.auto_key==="PARTY_MOBILE"||/^📞 Fill mobile number/.test(x.title||""))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="party-mobile.html">📞 Open pending list: fill numbers</a>';
       // Party owner name + PAN task (lwb_party_owner_pan_task_setup.sql): opens the pending list.
       if(x.auto_key==="PARTY_OWNER_PAN"||/^🪪 Fill owner name/.test(x.title||""))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="party-owner.html">🪪 Open pending list: fill owner name + PAN</a>';
+      // Approval / outstanding / report tasks (lwb_task_auto_links_setup.sql, lwb_task_report_setup.sql, Mohit 11 Dec 2026).
+      if(String(x.auto_key||"").startsWith("APPR_")&&pending(x))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="'+esc(x.link_id||"approvals.html")+'">✓ Open & approve</a>';
+      if(/^OUTSTANDING/.test(x.auto_key||"")&&pending(x))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="'+(x.auto_key==="OUTSTANDING_NOHEAD"?"customer-master.html":"sales-outstanding.html")+'">'+(x.auto_key==="OUTSTANDING_NOHEAD"?"👤 Party Master: give salesman":"₹ Open outstanding + ledger")+"</a>";
+      if(String(x.auto_key||"").startsWith("REPORT_"))h+=repBox(x);
       // Grade meaning task (lwb_grade_meaning_setup.sql, Mohit 4 Dec 2026): type each grade's meaning right here.
       if(x.auto_key==="GRADE_MEANING_SETUP"&&pending(x))h+=gmBox(x);
       // Party brand + Coca-Cola grade task (lwb_party_brand_grade_task_setup.sql, Mohit 4 Dec 2026): pick right here.
@@ -519,7 +547,7 @@
       h+='<div class="tk-reply"><textarea id="n'+x.id+'" maxlength="2000" placeholder="'+(toMe(x)?"Write what you did / a problem":"Write a note")+'">'+d+'</textarea><div class="tk-btns">';
       const B=(act,t,ghost)=>'<button type="button" class="sl-btn'+(ghost?" ghost":"")+'" data-act="'+act+'" data-id="'+x.id+'">'+t+"</button>";
       if(pending(x)){
-        if(toMe(x)||giver(x))h+=B("DONE","✅ Mark done");
+        if((toMe(x)||giver(x))&&!String(x.auto_key||"").startsWith("REPORT_"))h+=B("DONE","✅ Mark done");
         if(toMe(x)&&x.status==="OPEN")h+=B("IN_PROGRESS","▶ Started",1);
         if((toMe(x)||isAdmin())&&x.allow_pass!==false&&RANK[me.realRole]<5&&passOpen!==x.id)h+=B("PASS","⤵ Pass down",1);
       }
@@ -673,7 +701,7 @@
     function setView(v){
       view=v;document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===v));
       el("tcBox").hidden=v==="list";el("listView").hidden=v!=="list";
-      if(v!=="list"){if(!setView.m){setView.m=1;LWBTaskCenter.mount(el("tcBox"),{client,view:v,mine:()=>rows.filter(x=>toMe(x)&&pending(x)),
+      if(v!=="list"){if(!setView.m){setView.m=1;LWBTaskCenter.mount(el("tcBox"),{client,view:v,tasks:()=>rows,mine:()=>rows.filter(x=>toMe(x)&&pending(x)),
         onView:w=>setView(w),onPerson:(id,n)=>{pid=id;pname=n;tab="PERSON";el("st").value="OPEN";kpi="";setView("list");render();scrollTo({top:0})},onTask:id=>goTask(id)})}
         else{LWBTaskCenter.view(v);LWBTaskCenter.reload()}}
     }
@@ -701,6 +729,7 @@
       document.addEventListener("click",e=>{
         const c=e.target.closest("[data-due]");if(c){el("f_due").value=addDays(Number(c.dataset.due));drawDue();return}
         const vw=e.target.closest("[data-view]");if(vw){setView(vw.dataset.view);return}
+        const rs=e.target.closest("[data-repsend]");if(rs){repSend(Number(rs.dataset.repsend));return}
         const rp=e.target.closest("[data-rep]");if(rp){fRep=rp.dataset.rep;optChips();return}
         const pf=e.target.closest("[data-proof]");if(pf){fProof=pf.dataset.proof;optChips();return}
         const gt=e.target.closest("[data-goto]");if(gt){e.preventDefault();goTask(Number(gt.dataset.goto));return}
@@ -753,12 +782,14 @@
       await load();
       // Task Center for Admin / Sales Head / Godown Manager: opens on the Overview (not when a task / tab / form is asked for).
       if(["admin","manager","warehouse"].includes(me.realRole)){el("views").hidden=false;
-        setView(qid||qs.get("tab")||qs.get("new")?"list":(qs.get("view")==="tree"?"tree":"ov"))}
+        setView(qid||qs.get("tab")||qs.get("new")?"list":(["tree","ap","os","rp"].includes(qs.get("view"))?qs.get("view"):"ov"))}
       if(qid){
         const x=rows.find(r=>r.id===qid);
         if(x){tab=toMe(x)?"ME":byMe(x)?"BY":"TEAM";el("st").value="";await toggle(qid);const n=el("t"+qid);if(n)n.scrollIntoView({block:"center"})}
       }else if(tab!=="ALL"&&!rows.some(x=>toMe(x)&&pending(x))&&rows.some(x=>byMe(x)&&!toMe(x)))tab="BY",render();
       if(qs.get("new")==="1")openForm();
+      // Approval / outstanding tasks are made every 10 min; opening Tasks makes them now (once in 3 min).
+      client.rpc("lwb_task_auto_sync_now").then(({data,error})=>{if(!error&&data&&!data.skipped)load()});
     })();
   </script>
 </body>
