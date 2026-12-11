@@ -1,5 +1,5 @@
 /* Task Center (Mohit, 11 Dec 2026): one page for who has which task, how much is done, what is late.
-   Used by tasks.html for Admin / Sales Head / Godown Manager. Data: lwb_task_center(p_days) (lwb_task_center_setup.sql).
+   Used by tasks.html for Admin / Sales Head / Godown Manager. Data: lwb_task_center(p_days) (lwb_task_center_setup.sql); Admin edits the tree with lwb_task_set_boss (lwb_task_tree_setup.sql).
    LWBTaskCenter.mount(box, {client, view:"ov"|"tree", mine:()=>[tasks], onPerson(id,name), onTask(id)}) */
 (function(){
   const CSS=`
@@ -38,6 +38,15 @@
   .tc-tree .tc-who{padding-left:calc(var(--lv,0) * 22px);position:relative}
   .tc-tree .tc-row.kid .tc-who:before{content:"";position:absolute;left:calc(var(--lv) * 22px - 14px);top:-8px;height:22px;width:10px;border-left:2px solid #cfd9d8;border-bottom:2px solid #cfd9d8;border-bottom-left-radius:6px}
   .tc-note{font-size:11.5px;color:var(--erp-muted);margin-top:6px}
+  .tc-ed{font-size:12.5px!important;height:30px!important;min-height:0!important;line-height:1.2!important;padding:2px 6px!important;box-sizing:border-box;max-width:100%;border:1.5px solid #c9a24a;border-radius:7px;background:#fffaf0;font:inherit;font-size:12px;font-weight:700;color:var(--erp-ink);padding:0 4px;min-width:0;width:100%}
+  .tc-ed.auto{border-color:var(--erp-line);background:#fff;color:var(--erp-muted);font-weight:600}
+  .tc-tree.edit .tc-row{grid-template-columns:minmax(0,1fr) 62px 62px minmax(150px,300px)}
+  .tc-pin{display:inline-block;font-size:10px;font-weight:800;color:#8a6a12;background:#fbf1d6;border-radius:8px;padding:0 6px;margin-left:4px;vertical-align:1px}
+  .tc-rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 12px;margin:0 0 4px}
+  .tc-rule{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;line-height:1.35;min-width:0}.tc-rule>div{min-width:0}.tc-rule b{overflow-wrap:anywhere}.tc-rule small{color:var(--erp-muted)}
+  .tc-rule .tc-pl{flex:none;margin-top:1px}
+  .tc-edbtn{height:30px;padding:0 11px;border:1.5px solid #c9a24a;border-radius:8px;background:#fffaf0;color:#8a6a12;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+  .tc-edbtn.on{background:#c9a24a;color:#fff}
   @media(max-width:1100px){.tc-g{grid-template-columns:1fr}.tc-g>.tc-side{order:-1}.tc-k{grid-template-columns:repeat(4,minmax(0,1fr))}.tc-k .tc-k4{display:none}}
   @media(max-width:700px){
     .tc-bar .tc-note{display:none}.tc-chip{padding:3px 10px}.tc-donut-card{display:none}
@@ -47,13 +56,15 @@
     .tc-pc b{min-width:30px;font-size:12px}.tc-kp b{font-size:19px}.tc-kp{padding:6px 8px}
     .tc-tree .tc-who{padding-left:calc(var(--lv,0) * 14px)}.tc-tree .tc-row.kid .tc-who:before{left:calc(var(--lv) * 14px - 11px);width:8px}
     .tc-who b{font-size:12.5px}
+    .tc-tree.edit .tc-row{grid-template-columns:minmax(0,1fr) 40px 40px 128px}.tc-tree.edit .tc-row>.d,.tc-tree.edit .tc-row>.o{display:block}
+    .tc-rules{grid-template-columns:1fr}
   }`;
   const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ini=n=>String(n||"?").trim().split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
   const pctCls=p=>p==null?"x":p>=70?"g":p>=40?"a":"r";
   const bar=p=>'<div class="tc-pc '+pctCls(p)+'"><i><u style="width:'+(p||0)+'%"></u></i><b>'+(p==null?"—":p+"%")+"</b></div>";
   const old=d=>d==null?'<span class="c-m">—</span>':'<span class="'+(d>=4?"c-r":"c-m")+'" style="font-weight:700;font-size:12.5px">'+(d===0?"today":d+" d")+"</span>";
-  let o=null,box=null,days=7,data=null,err="",busy=false;
+  let o=null,box=null,days=7,data=null,err="",busy=false,edit=false,saving="";
 
   function style(){if(document.getElementById("tcCss"))return;const s=document.createElement("style");s.id="tcCss";s.textContent=CSS;document.head.appendChild(s)}
   async function load(){
@@ -82,8 +93,8 @@
   const hdr='<div class="tc-row h"><div>Person</div><div class="n">Pending</div><div class="n d">Done today</div><div class="n">Late</div><div class="n o">Oldest</div><div>Done %</div><div class="go"></div></div>';
   function row(p,cls,lv,team){
     const v=team||p;
-    return '<div class="tc-row '+(cls||"")+'" style="--lv:'+(lv||0)+'"><div class="tc-who"><span class="tc-av '+esc(p.role)+'">'+esc(ini(p.name))+'</span><div><b>'+esc(p.name)+(p.id===data.me?" (you)":"")+"</b><small>"+esc(p.role_label)+
-      (team?" · team "+team.size:"")+(p.auto_open?" · ⚙ "+p.auto_open+" auto":"")+(p.given_open?" · gave "+p.given_open:"")+"</small></div></div>"+
+    return '<div class="tc-row '+(cls||"")+'" style="--lv:'+(lv||0)+'"><div class="tc-who"><span class="tc-av '+esc(p.role)+'">'+esc(ini(p.name))+'</span><div><b>'+esc(p.name)+(p.id===data.me?" (you)":"")+(p.up_manual?'<span class="tc-pin" title="Set by Admin">📌 set</span>':"")+"</b><small>"+esc(p.role_label)+
+      (team?" · team "+team.size:"")+(p.requests?" · ⬆ "+p.requests+" request"+(p.requests>1?"s":""):"")+(p.auto_open?" · ⚙ "+p.auto_open+" auto":"")+(p.given_open?" · gave "+p.given_open:"")+"</small></div></div>"+
       '<div class="n c-a">'+v.pending+'</div><div class="n d c-g">'+v.done_today+'</div><div class="n '+(v.overdue?"c-r":"c-m")+'">'+v.overdue+'</div><div class="n o">'+old(v.oldest)+"</div><div>"+bar(v.pct!==undefined?v.pct:v.done_pct)+"</div>"+
       '<div class="go"><button type="button" class="tc-open" data-tcp="'+esc(p.id)+'" data-tcn="'+esc(p.name)+'">Tasks</button></div></div>';
   }
@@ -108,16 +119,41 @@
       '<div class="tc-donut" style="background:conic-gradient(#13824a 0 '+a1+'%,#e0a21b '+a1+"% "+a2+'%,#e05252 '+a2+'% 100%)"><div><b>'+(t.pct==null?"—":t.pct+"%")+"</b><small>Completed</small></div></div>"+
       '<div class="tc-leg"><div><b class="c-g">'+g+'</b><small>Done</small></div><div><b class="c-a">'+pe+'</b><small>Pending</small></div><div><b class="c-r">'+t.overdue+"</b><small>Overdue</small></div></div></div></div></div>";
   }
+  function rules(){
+    const R=(c,who,to,note)=>'<div class="tc-rule"><span class="tc-pl '+c+'">'+who+"</span><div><b>→ "+to+"</b>"+(note?"<br><small>"+note+"</small>":"")+"</div></div>";
+    return '<div class="tc-card" style="margin-bottom:10px"><h3>🔑 Who can give a task to whom</h3><div class="tc-rules">'+
+      R("u","Admin","anyone","Sales Head, Godown Manager, Accounts, Salesman, Driver")+
+      R("b","Sales Head","own level + all below","Godown Manager, Accounts, Salesman, Driver")+
+      R("b","Godown Manager","Accounts, Salesman, Driver","+ his team in this tree")+
+      R("p","Accounts","Salesman, Driver","+ his team in this tree")+
+      R("a","Salesman / Driver","own level","+ his team in this tree")+
+      R("r","Anyone","⬆ Request to a senior / Admin","Normal only, no siren. Shows as “⬆ Request” in his list.")+
+      "</div></div>";
+  }
   function tree(){
     const P=people(),by=new Map(P.map(p=>[p.id,p])),kids=new Map();
     P.forEach(p=>{const up=p.up_id&&by.has(p.up_id)&&p.up_id!==p.id?p.up_id:null;p._up=up;if(up){if(!kids.has(up))kids.set(up,[]);kids.get(up).push(p)}});
-    const sum=p=>{const all=[p];const walk=x=>(kids.get(x.id)||[]).forEach(k=>{all.push(k);walk(k)});walk(p);const t=totals(all);t.size=all.length-1;return t};
+    const below=p=>{const all=[];const seen=new Set([p.id]);const walk=x=>(kids.get(x.id)||[]).forEach(k=>{if(seen.has(k.id))return;seen.add(k.id);all.push(k);walk(k)});walk(p);return all};
+    const sum=p=>{const all=[p].concat(below(p));const t=totals(all);t.size=all.length-1;return t};
     const order=(a,b)=>(a.role_label>b.role_label?1:a.role_label<b.role_label?-1:0)||b.overdue-a.overdue||a.name.localeCompare(b.name);
+    const ed=edit&&data.can_edit;
+    const pick=p=>{if(p.role==="admin")return '<span class="c-m" style="font-size:12px">Top</span>';
+      const no=new Set([p.id].concat(below(p).map(x=>x.id)));
+      return '<select class="tc-ed'+(p.up_manual?"":" auto")+'" data-tcb="'+esc(p.id)+'"'+(saving===p.id?" disabled":"")+'><option value="">Auto'+(p._up&&!p.up_manual?" ("+esc(by.get(p._up).name)+")":"")+"</option>"+
+        P.filter(x=>!no.has(x.id)).sort((a,b)=>(a.role==="admin"?-1:b.role==="admin"?1:0)||order(a,b)).map(x=>'<option value="'+esc(x.id)+'"'+(p.up_manual&&p.up_id===x.id?" selected":"")+">"+esc(x.name)+" · "+esc(x.role_label)+"</option>").join("")+"</select>"};
+    const erow=(p,cls,lv,team)=>{const v=team||p;
+      return '<div class="tc-row '+(cls||"")+'" style="--lv:'+(lv||0)+'"><div class="tc-who"><span class="tc-av '+esc(p.role)+'">'+esc(ini(p.name))+'</span><div><b>'+esc(p.name)+(p.up_manual?'<span class="tc-pin">📌 set</span>':"")+"</b><small>"+esc(p.role_label)+(team?" · team "+team.size:"")+"</small></div></div>"+
+        '<div class="n c-a">'+v.pending+'</div><div class="n '+(v.overdue?"c-r":"c-m")+'">'+v.overdue+"</div><div>"+pick(p)+"</div></div>"};
     const out=[];const seen=new Set();
     const walk=(p,lv)=>{if(seen.has(p.id))return;seen.add(p.id);const k=kids.get(p.id)||[];
-      out.push(row(p,(lv===1&&k.length?"l1 ":"")+(lv?"kid":""),lv,k.length?sum(p):null));k.slice().sort(order).forEach(c=>walk(c,lv+1))};
+      out.push((ed?erow:row)(p,(lv===1&&k.length?"l1 ":"")+(lv?"kid":""),lv,k.length?sum(p):null));k.slice().sort(order).forEach(c=>walk(c,lv+1))};
     P.filter(p=>!p._up).sort((a,b)=>(a.role==="admin"?-1:b.role==="admin"?1:0)||order(a,b)).forEach(p=>walk(p,0));
-    return head()+'<div class="tc-card tc-tree">'+hdr+out.join("")+'<div class="tc-note">A row with a team = own tasks + everyone below. Salesman sits under his Sales Head; others under the senior who gives them tasks.</div></div>';
+    P.forEach(p=>walk(p,0)); // anyone left by a loop shows at the top level
+    const eh='<div class="tc-row h"><div>Person</div><div class="n">Pending</div><div class="n">Late</div><div>Reports to</div></div>';
+    return head()+rules()+'<div class="tc-card tc-tree'+(ed?" edit":"")+'"><h3>🌳 Team tree <span class="sp"></span>'+
+      (data.can_edit?'<button type="button" class="tc-edbtn'+(ed?" on":"")+'" data-tce="1">'+(ed?"✓ Done":"✏️ Edit tree")+"</button>":"")+"</h3>"+
+      (ed?'<div class="tc-note" style="margin:0 0 6px;color:#8a6a12;font-weight:700">Pick “Reports to” for a person. It saves at once. Auto = salesman under his Sales Head, others under the senior who gives them most tasks.</div>':"")+
+      (ed?eh:hdr)+out.join("")+'<div class="tc-note">A row with a team = own tasks + everyone below. 📌 = set by Admin; the boss can give tasks to his team and sees their tasks.</div></div>';
   }
   function draw(){
     if(!box)return;style();
@@ -131,9 +167,19 @@
     const v=e.target.closest("[data-tcv]");if(v){o.view=v.dataset.tcv;o.onView&&o.onView(o.view);draw();return}
     const p=e.target.closest("[data-tcp]");if(p){o.onPerson&&o.onPerson(p.dataset.tcp,p.dataset.tcn);return}
     const t=e.target.closest("[data-tct]");if(t){o.onTask&&o.onTask(Number(t.dataset.tct));return}
+    const x=e.target.closest("[data-tce]");if(x){edit=!edit;draw();return}
+  }
+  async function change(e){
+    const sel=e.target.closest&&e.target.closest("[data-tcb]");if(!sel||!box||!box.contains(sel))return;
+    const id=sel.dataset.tcb,boss=sel.value||null;saving=id;draw();
+    const r=await o.client.rpc("lwb_task_set_boss",{p_user:id,p_boss:boss});saving="";
+    if(r.error){const m=/lwb_task_set_boss/.test(r.error.message)?"Tree setup is pending. Try again in a few minutes.":r.error.message;
+      if(window.ERPShell&&ERPShell.toast)ERPShell.toast(m);else alert(m);draw();return}
+    if(window.ERPShell&&ERPShell.toast)ERPShell.toast(boss?"Saved. Tree updated.":"Set back to Auto.");
+    load();
   }
   window.LWBTaskCenter={
-    mount(el,opts){box=el;o=opts;if(!this._c){document.addEventListener("click",click);this._c=1}draw();load()},
+    mount(el,opts){box=el;o=opts;if(!this._c){document.addEventListener("click",click);document.addEventListener("change",change);this._c=1}draw();load()},
     view(v){if(o){o.view=v;draw()}},
     reload(){if(o)load()},
     redraw:draw
