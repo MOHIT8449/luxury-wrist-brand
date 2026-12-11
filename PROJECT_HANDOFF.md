@@ -6,6 +6,12 @@
 
 
 
+## PagarGuru attendance + salary from present days (11 Dec 2026, Mohit)
+- Mohit uses PagarGuru (attendance app, account LUXURY GROUP, Pro). Free "API Core" plan = read-only APIs (employees, attendance log, payroll log); webhooks need paid plans (not used). API key made in PagarGuru Setting > Integration/API Setting ("LWB ERP"), saved by Mohit as Edge Function secret `PAGARGURU_API_KEY`.
+- Edge Function `lwb-pagarguru-sync` (supabase/functions, verify_jwt on, service role writes): `{"action":"employees"}` -> `lwb_pg_employee`; `{"action":"attendance","from","to","refresh_employees"}` -> `lwb_pg_attendance` (one PGA_ATTENDANCE_LOG_GET call per active employee); every run logged in `lwb_pg_sync_log`; one run per action per 3 min. pg_cron (set directly on live, not in the SQL file): `lwb-pg-employees` 05:15 UTC, `lwb-pg-attendance` 05:30 / 09:30 / 15:30 UTC (yesterday + today).
+- `lwb_pagarguru_attendance_setup.sql`: tables (RLS on, no grants), `lwb_acc_staff.pg_code` (hand link), `lwb_pg_code_of(staff)` = hand link, else active PagarGuru employee with same 10-digit mobile, else same name; `lwb_pg_month(month)` (Accounts / Admin): per staff P / ½ / A / OT / Off, paid days = P + OT + Weekly Off + Holiday + ½ Half Day, salary = monthly ÷ days in month × paid days (current month till today), today's punch, day map, unlinked PagarGuru employees; `lwb_pg_link(staff, code)`.
+- `attendance.html` (Accounts > Attendance, admin + accounts): month picker, Sync now, Fill salary from attendance (writes `lwb_acc_save_salaries` with a note), tap a staff = calendar. Phone = cards, column filter off. Top tiles like PagarGuru's dashboard (Total / Present / Absent / Half Day / Late Comers / Early Leaving / No punch, from today's punch of linked staff); tap a tile = only those staff. HR auto tasks (absent streak, vacancy, left) are with the task-management thread. Test `tests/pagarguru` (3).
+
 ## Day book shows party cash, ledger does not: Cash In "PARTY PAYMENT" (11 Dec 2026, Mohit)
 - Cause: on 9 Dec RUDRA TRADERS ₹45,850 and SHREE OM TRADERS ₹58,523 cash were saved as a plain Cash In (head PARTY PAYMENT).
   A plain Cash In (lwb_acc_entries) is only in the cash book / Day book; the party ledger reads lwb_tally_payments, so the bills stayed due.
