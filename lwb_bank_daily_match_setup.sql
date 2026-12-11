@@ -17,7 +17,7 @@
 --    lwb_bank_rematch(bank): both passes, for the page after an upload.
 -- 4. Tasks (every 10 minutes, cron lwb_bank_daily_sync): BANK_UPLOAD "Upload bank statement" for
 --    Accounts each day (one step per bank, ticked when that bank is uploaded today or is up to
---    yesterday), BANK_SUSPENSE "Book bank lines" while any line waits in Suspense. Both close by
+--    yesterday), BANK_SUSPENSE "Book bank lines" (Accounts + Admin) while any line waits in Suspense. Both close by
 --    themselves. Old open lines are also matched again, so payments entered after the upload still
 --    leave the bank check.
 
@@ -254,7 +254,7 @@ SET search_path TO ''
 AS $$
 DECLARE
   v_today date := public.lwb_task_today(); v_y date := public.lwb_task_today() - 1;
-  v_admin uuid; v_to uuid[]; u uuid; v_steps jsonb; v_left integer; v_banks integer; v_due date; v_out jsonb := '{}'::jsonb;
+  v_admin uuid; v_to uuid[]; v_to2 uuid[]; u uuid; v_steps jsonb; v_left integer; v_banks integer; v_due date; v_out jsonb := '{}'::jsonb;
   v_cnt integer; v_in numeric; v_out_amt numeric; v_in_n integer; v_since date; v_res text;
 BEGIN
   IF to_regprocedure('public.lwb_task_auto_put(text,uuid,text,text,date,text,jsonb,jsonb,boolean)') IS NULL THEN
@@ -265,6 +265,8 @@ BEGIN
   SELECT array_agg(p.id ORDER BY p.full_name) INTO v_to FROM public.user_profiles p WHERE p.active AND lower(btrim(p.role)) = 'accounts';
   IF v_to IS NULL THEN v_to := ARRAY[v_admin]; END IF;
   IF v_to IS NULL OR v_to = ARRAY[NULL::uuid] THEN RETURN jsonb_build_object('skipped', 'nobody'); END IF;
+  -- Suspense (money nobody has placed yet) goes to Accounts AND Admin (Mohit, 11 Dec 2026).
+  v_to2 := v_to || CASE WHEN v_admin IS NULL OR v_admin = ANY(v_to) THEN '{}'::uuid[] ELSE ARRAY[v_admin] END;
 
   -- Upload: one step per active bank, ticked when uploaded today or the statement already reaches yesterday.
   SELECT coalesce(jsonb_agg(jsonb_build_object(
@@ -310,7 +312,7 @@ BEGIN
            row_number() OVER (ORDER BY s.txn_date, s.seq) AS o
     FROM public.lwb_bank_stmt_lines s JOIN public.lwb_acc_banks b ON b.id = s.bank_id AND b.active
     WHERE s.status = 'OPEN' ORDER BY s.txn_date, s.seq LIMIT 25) x;
-  FOREACH u IN ARRAY v_to LOOP
+  FOREACH u IN ARRAY v_to2 LOOP
     IF v_cnt = 0 THEN
       v_res := public.lwb_task_auto_put('BANK_SUSPENSE', u, NULL, NULL, NULL, NULL, jsonb_build_object('lines', 0), '[]'::jsonb, false);
     ELSE
@@ -327,7 +329,8 @@ BEGIN
   END LOOP;
   -- people who are no longer Accounts: close their bank tasks
   UPDATE public.lwb_tasks t SET status = 'DONE', done_at = now(), closed_by_name = 'System', last_activity_at = now()
-  WHERE t.auto_key IN ('BANK_UPLOAD','BANK_SUSPENSE') AND t.status IN ('OPEN','IN_PROGRESS') AND NOT (t.assigned_to = ANY(v_to));
+  WHERE t.status IN ('OPEN','IN_PROGRESS')
+    AND ((t.auto_key = 'BANK_UPLOAD' AND NOT (t.assigned_to = ANY(v_to))) OR (t.auto_key = 'BANK_SUSPENSE' AND NOT (t.assigned_to = ANY(v_to2))));
   RETURN v_out;
 END;
 $$;

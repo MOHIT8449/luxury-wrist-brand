@@ -146,11 +146,12 @@ test('daily tasks: upload task per bank, suspense task; both close by themselves
  await db.query("update lwb_bank_stmt_lines set txn_date=txn_date-5");
  const bank2=(await owner("insert into lwb_acc_banks(name,active) values('VARACHHA 0509',true) returning id"))[0].id;
  const r=(await owner('select public.lwb_bank_daily_sync() r'))[0].r;
- assert.equal(r.tasks.upload_new,1);assert.equal(r.tasks.suspense_new,1);
+ assert.equal(r.tasks.upload_new,1);assert.equal(r.tasks.suspense_new,2,'Accounts + Admin');
  let T=await owner("select * from lwb_tasks where auto_key='BANK_UPLOAD'");
  assert.equal(T[0].assigned_to,ids.accounts,'Accounts gets it');
  assert.match(T[0].title,/2 of 2 banks left/);
- const S=(await owner("select * from lwb_tasks where auto_key='BANK_SUSPENSE'"))[0];
+ const SS=await owner("select * from lwb_tasks where auto_key='BANK_SUSPENSE' order by assigned_to");const S=SS[0];
+ assert.deepEqual(SS.map(x=>x.assigned_to).sort(),[ids.admin,ids.accounts].sort());
  assert.match(S.title,/Book bank lines: 1 in Suspense/);assert.equal(S.checklist.length,1);
  // upload today for both banks -> ticked -> closed
  await as('admin');
@@ -166,5 +167,5 @@ test('daily tasks: upload task per bank, suspense task; both close by themselves
  const L2=await one('select public.lwb_bank_stmt_list($1,$2,$3)',[bank2,D(60),today]);
  for(const l of L2.lines.filter(l=>l.status==='OPEN'))await one('select public.lwb_bank_stmt_assign($1::uuid[],$2::jsonb)',['{'+l.id+'}',JSON.stringify({type:'IGNORE'})]);
  (await owner('select public.lwb_bank_daily_sync() r'))[0].r;
- assert.equal((await owner("select status from lwb_tasks where auto_key='BANK_SUSPENSE'"))[0].status,'DONE');
+ assert.deepEqual((await owner("select status from lwb_tasks where auto_key='BANK_SUSPENSE'")).map(x=>x.status),['DONE','DONE']);
 });
