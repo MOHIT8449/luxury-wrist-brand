@@ -90,6 +90,9 @@
     .pb-line .ner button{border:1px solid #d0213f;background:#fff;color:#b3122b;border-radius:6px;padding:2px 8px;font:inherit;font-size:12px;cursor:pointer}
     .pb-fix{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:7px 10px;margin:0 0 8px;border:1px solid #f3b9c3;background:#fff5f6;border-radius:8px;font-size:13.5px;color:#7d0c1e}
     .pb-fix b{color:#b3122b}.pb-fix .pb-btn{margin-left:auto}
+    .pb-vf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:7px 10px;margin:0 0 8px;border:1px solid #f3d08a;background:#fff7e6;border-radius:8px;font-size:13.5px;color:#6b4200}
+    .pb-vf b{color:#9a5b00}.pb-vf span{flex:1 1 220px;min-width:0}.pb-vf .pb-btn{flex:0 0 auto}
+    @media(max-width:600px){.pb-vf{flex-wrap:nowrap;gap:6px;padding:6px 8px;font-size:12.5px;line-height:1.3}.pb-vf span{flex:1 1 0}.pb-vf .pb-btn{min-height:0;height:30px;padding:0 9px;font-size:12px}}
     .pb-foot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
     .pb-bt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 8px;font-size:13px}
     .pb-bt .seg{display:inline-flex;border:1px solid #cfd6de;border-radius:8px;overflow:hidden}
@@ -228,6 +231,10 @@
     let probs={merged:[],dupes:[]},probMap=new Map(),mdFix=false;
     // GST / Cash bill per PO (lwb_order_bill_type_setup.sql); missing function = none, billing as before
     let btMap=new Map(),btFlags=[];
+    // Cashier makes bills too (Mohit, 11 Dec 2026, lwb_cashier_bill_verify_setup.sql): his bills wait for the Accounts
+    // Verify. cashier = Cashier login (or today's cashier); vfMap = Cashier bills (made by, verified by); mdVf = only "to verify"
+    let cashier=false,vfMap=new Map(),mdVf=false;
+    const vfOf=id=>vfMap.get(id),vfOpen=id=>{const v=vfMap.get(id);return !!(v&&!v.verified_at)};
     // one box = one invoice no. ("3673,3674", "3661 & 3662", "3673 3674", "3673-3675" are several)
     const isMerged=v=>{v=String(v||"").trim();return /[,;&+|]/.test(v)||/\d\s+\d/.test(v)||/\d\s*(and|to)\s*\d/i.test(v)||/^\d+\s*-\s*\d+$/.test(v)};
     const noKey=v=>{const x=String(v||"").replace(/\s+/g,"").toUpperCase();return /^\d+$/.test(x)?(x.replace(/^0+/,"")||"0"):x};
@@ -244,7 +251,7 @@
       LWBAccHub.loadGst(client).then(d=>{gst=d;if(tab==="gst"&&info)render()});
       try{
         if(window.LWBDup)LWBDup.pending(client,true).then(d=>{DUPS=d||[];if(DUPS.length&&tab==="due"&&info)render()});
-        const [x,early,chg,mk,tb,pr,mm]=await Promise.all([LWBPartyPay.load(client).then(async v=>{await loadQk().catch(()=>{});return v}),client.rpc("lwb_bills_before_loading"),client.rpc("lwb_bill_change_list",{p_days:(chgSpan=chgDays())}),client.rpc("lwb_admin_order_marks",{p_ids:null}),client.rpc("lwb_tax_bill_access"),client.rpc("lwb_tally_no_problems"),client.rpc("lwb_bill_mismatch_list",{p_days:400})]);
+        const [x,early,chg,mk,tb,pr,mm,vf]=await Promise.all([LWBPartyPay.load(client).then(async v=>{await loadQk().catch(()=>{});return v}),client.rpc("lwb_bills_before_loading"),client.rpc("lwb_bill_change_list",{p_days:(chgSpan=chgDays())}),client.rpc("lwb_admin_order_marks",{p_ids:null}),client.rpc("lwb_tax_bill_access"),client.rpc("lwb_tally_no_problems"),client.rpc("lwb_bill_mismatch_list",{p_days:400}),client.rpc("lwb_tally_verify_list",{p_days:400})]);
         // Tax invoice print in the Tally layout (lwb_tax_bill_print_setup.sql): button only while Admin has it on for me.
         taxBill=!tb.error&&!!(tb.data&&tb.data.can);
         // Admin marked Loaded / Delivered by hand (lwb_admin_mark_load_deliver_setup.sql); missing function = none.
@@ -253,6 +260,8 @@
         changes=chg.error?[]:(chg.data||[]);
         // Amount mismatches OK'd by Accounts (lwb_bill_amount_mismatch_setup.sql); missing function = no tag.
         mism=new Map((mm.error?[]:(mm.data||[])).map(m=>[m.order_id,m]));
+        // Cashier bills (lwb_cashier_bill_verify_setup.sql); missing function = none.
+        vfMap=new Map((vf.error?[]:(vf.data||[])).map(v=>[v.order_id,v]));
         // Bills to fix (lwb_tally_invoice_no_rules_setup.sql); missing function = no banner.
         probs=pr.error||!pr.data?{merged:[],dupes:[]}:pr.data;probMap=new Map();
         for(const m of probs.merged||[])probMap.set(m.order_id,{t:"Merged bill nos.",tip:"Bill "+m.no+" has more than one invoice no. Edit > Split, enter each bill's amount."});
@@ -376,11 +385,12 @@
       LWBAccHub.kpis(LWBAccHub.billKpis({make:make.length,makeAmt:make.reduce((a,o)=>a+Number(o.erp_amount||0),0),early:make.filter(o=>o.early).length,
         due:totDue,dueN:parties.filter(p=>p.net>0.5).length,dueSub:per(1),adv:totAdv,advN:parties.filter(p=>p.net<-0.5).length,advSub:per(-1),
         brand:fb&&info.brandOf?(info.brandOf(fb)||{}).name:""}));
-      LWBAccHub.counts({make:make.length,chg:chgB().filter(c=>c.status==="WAITING").length,bt:btFl().filter(x=>!x.ok_at).length});LWBAccHub.setTab(tab);
+      LWBAccHub.counts({make:make.length,chg:chgB().filter(c=>c.status==="WAITING").length,bt:btFl().filter(x=>!x.ok_at).length,vfy:cashier?0:made().filter(o=>vfOpen(o.order_id)).length});LWBAccHub.setTab(tab);
       el("xl").hidden=false;el("q").hidden=tab==="led";
       ({make:renderMake,made:renderMade,due:renderDue,led:renderLed,pay:renderPay,ret:renderRet,grp:renderGroups,chg:renderChg,gst:renderGst,bt:renderBt})[tab]();
       wireChg(el("body"));
-      el("note").textContent=tab==="make"?"Every PO still waiting for its Tally bill shows here, of any date; search a party to see its list; tap a row or Make bill to enter its Tally bill. Every approved PO comes here at once (its quantity is final), so the bill can be made before loading; loaded ones show their loaded value. Enter one line per Tally bill: the name the bill is made in, its invoice no. and amount. Saved bills go to To collect on the main party at once, and show in the Accounts Dashboard Cash In.":
+      el("note").textContent=cashier&&(tab==="make"||tab==="made")?"Cashier: make the Tally bill here like Accounts. Every bill you save shows ⏳ To verify until Accounts checks it and taps ✓ Verify. You can change your bill until it is verified; after that ask Accounts.":
+        tab==="make"?"Every PO still waiting for its Tally bill shows here, of any date; search a party to see its list; tap a row or Make bill to enter its Tally bill. Every approved PO comes here at once (its quantity is final), so the bill can be made before loading; loaded ones show their loaded value. Enter one line per Tally bill: the name the bill is made in, its invoice no. and amount. Saved bills go to To collect on the main party at once, and show in the Accounts Dashboard Cash In.":
         tab==="made"?"Every PO whose Tally bill is entered, newest bill first. Dates = bill (invoice) date. Green Paid = nothing left to collect; red = still due. ✏️ Edit fixes the bill name, invoice no., amount or date (To collect follows at once). ± Qty / Items changes the PO lines (goes to Admin).":
         tab==="due"&&!fb&&BR().length?"All brands: every brand in its own column. Money of one brand never goes to another brand's bill; Total is only to look at. Choose a brand above to see its bills, advance and opening, and to adjust.":
         tab==="due"?"To collect = Tally bill − credit notes (a return on a bill saves one) − driver money − payments split to it, on the main party (all its bill names together), minus money paid earlier and not yet set against a bill, minus goods returned without a bill. One balance per party: red = to collect, green = advance. Party Ledger shows the same on the main party.":
@@ -412,7 +422,7 @@
       const used=[...new Set(orders().filter(x=>key(x.parent)===key(o.parent)).flatMap(x=>(x.bills||[]).map(b=>String(b.firm||"").trim())).filter(Boolean))].filter(n=>!names.some(m=>key(m)===key(n)));
       return `<datalist id="dl-${esc(o.order_id)}">${names.concat(used).map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
           ${btLine(o)}<div class="pb-lines"></div>
-          <div class="pb-foot mk"><button type="button" class="lnk" data-add>+ <span class="lg">Another </span>bill</button>${dateBox(edit&&o.invoice_date?String(o.invoice_date).slice(0,10):info.today)}<button type="button" class="pb-btn sm" data-it="${esc(o.order_id)}" title="Less / more cases reached? Change qty here (not Return), also rate / SKU. Goes to Admin.">± Qty<span class="lg"> / Items</span></button>${taxBill?`<a class="pb-btn sm" href="tax-invoice.html?order=${encodeURIComponent(o.order_id)}" title="Make and print the tax invoice (Tally layout)">🧾<span class="lg"> Tax bill</span></a>`:""}<span class="tot"></span><button type="button" class="pb-btn pri" data-save>${edit?'Save<span class="lg"> changes</span>':'Save<span class="lg"> bill</span>'}</button></div>`}
+          <div class="pb-foot mk"><button type="button" class="lnk" data-add>+ <span class="lg">Another </span>bill</button>${dateBox(edit&&o.invoice_date?String(o.invoice_date).slice(0,10):info.today)}${cashier?"":`<button type="button" class="pb-btn sm" data-it="${esc(o.order_id)}" title="Less / more cases reached? Change qty here (not Return), also rate / SKU. Goes to Admin.">± Qty<span class="lg"> / Items</span></button>`}${taxBill?`<a class="pb-btn sm" href="tax-invoice.html?order=${encodeURIComponent(o.order_id)}" title="Make and print the tax invoice (Tally layout)">🧾<span class="lg"> Tax bill</span></a>`:""}<span class="tot"></span><button type="button" class="pb-btn pri" data-save>${edit?'Save<span class="lg"> changes</span>':'Save<span class="lg"> bill</span>'}</button></div>`}
     function wireBill(card,o,edit){
       const lines=card.querySelector(".pb-lines"),tot=card.querySelector(".tot"),was=edit?r2(Number(o.bill_amount)||0):0;
       // Bill value always on view (PO change waiting = new value, old struck through); typed total gets short / extra / matches
@@ -475,7 +485,8 @@
       const span=mkSpan(mkRange),list=all.filter(o=>inSpan(o,span));
       const sum=list.reduce((a,o)=>a+valOf(o).val,0);
       sheet=[["PO No.","Date","Stage","Party","Main party","Value ₹"],...list.map(o=>[o.order_no,dmy(mkDate(o)),o.early?"Approved, not loaded":"Loaded",o.party,o.parent,r2(o.erp_amount)])];
-      const bar=`<div class="mk-bar"><div class="mk-chips" role="group" aria-label="Date">${MK_R.map(([k,t])=>`<button type="button" data-mr="${k}"${mkRange===k?' class="on"':""}>${t}<i>${k==="all"?all.length:all.filter(o=>inSpan(o,mkSpan(k))).length}</i></button>`).join("")}</div>
+      const vfN=cashier?0:made().filter(o=>vfOpen(o.order_id)).length;
+      const bar=(vfN?`<div class="pb-vf" role="status">⏳ <span><b>${vfN} bill${vfN===1?"":"s"} by Cashier</b> to verify in Bills made.</span><button type="button" class="pb-btn sm pri" data-govf>Verify now</button></div>`:"")+`<div class="mk-bar"><div class="mk-chips" role="group" aria-label="Date">${MK_R.map(([k,t])=>`<button type="button" data-mr="${k}"${mkRange===k?' class="on"':""}>${t}<i>${k==="all"?all.length:all.filter(o=>inSpan(o,mkSpan(k))).length}</i></button>`).join("")}</div>
         <label class="mk-dates${mkRange==="custom"?" on":""}" title="Custom dates (loaded date)"><input type="date" id="mkF" value="${mkRange==="custom"?mkFrom:span[0]}" max="${info.today}" aria-label="From date"><span>to</span><input type="date" id="mkT" value="${mkRange==="custom"?mkTo:span[1]==="9999-12-31"?"":span[1]}" max="${info.today}" aria-label="To date"></label>
         <span class="mk-sum"><b>${list.length}</b> bill${list.length===1?"":"s"} · <b>${rs(sum)}</b></span></div>`;
       const rows=list.map(o=>{
@@ -493,6 +504,7 @@
         all.length?`<div class="pb-empty">No bill to make in these dates. <button type="button" class="lnk" data-mr="all">Show all ${all.length}</button></div>`:
         `<div class="pb-empty">${q?"No bill to make for “"+esc(el("q").value.trim())+"”.":"✓ No approved PO is waiting for a Tally bill."}</div>`);
       el("body").querySelectorAll("[data-mr]").forEach(b=>b.onclick=()=>{mkRange=b.dataset.mr;renderMake()});
+      const gv=el("body").querySelector("[data-govf]");if(gv)gv.onclick=()=>{mdVf=true;LWBAccHub.setTab("made");tab="made";render()};
       const dates=()=>{let f=el("mkF").value,t=el("mkT").value;if(f&&t&&f>t)[f,t]=[t,f];mkFrom=f;mkTo=t;mkRange=f||t?"custom":"all";renderMake()};
       el("mkF").onchange=dates;el("mkT").onchange=dates;
       // tap a row (or Make bill) to open the bill entry under it; others stay as typed
@@ -536,39 +548,51 @@
     const misMade=o=>{const m=mism.get(o.order_id);if(!m||Math.abs(Number(o.bill_amount)-Number(m.bill_amount))>0.5)return "";const d=Number(m.diff);
       return ` <span class="tag ${d<0?"t-red":"t-amb"}" title="${esc("Bill "+rs(m.bill_amount)+", value "+rs(m.expected)+". Saved anyway by "+(m.noted_by||"Accounts")+" on "+dmy(String(m.noted_at).slice(0,10)))}">⚠ ${rs(Math.abs(d))} ${d<0?"short":"extra"}</span>`};
     const billsOf=o=>(o.bills||[]).length?o.bills:[{firm:o.party,no:o.invoice_no,amount:o.bill_amount}];
+    // Cashier bill tag: amber "To verify · by NAME" until Accounts verifies, then a small green "✓ Verified"
+    function vfTag(o){const v=vfOf(o.order_id);if(!v)return "";const who=String(v.made_by||"Cashier").split(" ")[0];
+      return v.verified_at?` <span class="tag t-grn" title="${esc("Made by "+(v.made_by||"Cashier")+" · verified by "+(v.verified_by||"Accounts")+" on "+dmy(String(v.verified_at).slice(0,10)))}">✓ Verified</span>`:
+        ` <span class="tag t-amb" title="${esc("Made by "+(v.made_by||"Cashier")+" (Cashier) on "+dmy(String(v.made_at).slice(0,10))+". Accounts to verify.")}">⏳ To verify · ${esc(who)}</span>`}
+    async function verify(rows,btn){rows=rows.filter(Boolean);if(!rows.length)return;
+      if(rows.length>1&&!await ERPShell.confirm("Verify "+rows.length+" Cashier bills?\n\n"+rows.slice(0,12).map(o=>o.order_no+" · bill "+o.invoice_no+" · "+rs(o.bill_amount)).join("\n")+(rows.length>12?"\n…":""),{ok:"✓ Verify "+rows.length}))return;
+      btn.disabled=true;const {data,error}=await client.rpc("lwb_tally_bill_verify",{p_order_ids:rows.map(o=>o.order_id)});
+      if(error){btn.disabled=false;return ERPShell.alert("Not verified: "+errText(error))}
+      toast((data||0)+" bill"+(data===1?"":"s")+" verified");if(mdVf&&rows.length>1)mdVf=false;await load()}
     function renderMade(){
       gper();
       const q=el("q").value.trim().toLowerCase();
       const all=made().filter(o=>match(q,o.order_no,o.party,o.parent,o.invoice_no,...billsOf(o).flatMap(b=>[b.firm,b.no])));
-      const span=mkSpan(mdRange,mdFrom,mdTo),inS=(o,[f,t])=>{const d=mdDate(o);return d>=f&&d<=t},list=mdFix?all.filter(o=>probMap.has(o.order_id)):all.filter(o=>inS(o,span));
+      const span=mkSpan(mdRange,mdFrom,mdTo),inS=(o,[f,t])=>{const d=mdDate(o);return d>=f&&d<=t},vfAll=all.filter(o=>vfOpen(o.order_id)),list=mdVf?vfAll:mdFix?all.filter(o=>probMap.has(o.order_id)):all.filter(o=>inS(o,span));
       const sum=r2(list.reduce((a,o)=>a+Number(o.bill_amount||0),0)),dueSum=r2(list.reduce((a,o)=>a+Math.max(0,Number(o.due)||0),0));
       sheet=[["Bill date","PO No.","Party","Main party","Bill in name","Invoice no.","Bill amount ₹","Due now ₹","Delivery"],...list.flatMap(o=>billsOf(o).map((b,i)=>[dmy(mdDate(o)),o.order_no,o.party,o.parent,b.firm||o.party,b.no,r2(b.amount),i?"":r2(Math.max(0,Number(o.due)||0)),i?"":((DELIVERY[String(o.delivery||"").toUpperCase()]||[,""])[1])]))];
       const bar=`<div class="mk-bar"><div class="mk-chips md" role="group" aria-label="Bill date">${MK_R.map(([k,t])=>`<button type="button" data-dr="${k}"${mdRange===k?' class="on"':""}>${t}<i>${k==="all"?all.length:all.filter(o=>inS(o,mkSpan(k))).length}</i></button>`).join("")}</div>
         <label class="mk-dates${mdRange==="custom"?" on":""}" title="Custom dates (bill date)"><input type="date" id="mdF" value="${mdRange==="custom"?mdFrom:span[0]}" max="${info.today}" aria-label="From date"><span>to</span><input type="date" id="mdT" value="${mdRange==="custom"?mdTo:span[1]==="9999-12-31"?"":span[1]}" max="${info.today}" aria-label="To date"></label>
         <span class="mk-sum"><b>${list.length}</b> bill${list.length===1?"":"s"} · <b>${rs(sum)}</b>${dueSum>0.5?` · <b class="due">${rs(dueSum)}</b> due`:""}</span></div>`+
+        (vfAll.length||mdVf?`<div class="pb-vf" role="status">⏳ <span><b>${vfAll.length} bill${vfAll.length===1?"":"s"} by Cashier</b> ${cashier?"waiting for Accounts to verify. You can change a bill until it is verified.":"to verify. Check the bill no. and amount, then tap ✓ Verify."}</span>${!cashier&&mdVf&&vfAll.length>1?`<button type="button" class="pb-btn sm grn" data-vf="all">✓ Verify all ${vfAll.length}</button>`:""}<button type="button" class="pb-btn sm${mdVf?"":" pri"}" data-vfo>${mdVf?"Show all bills":"Show these"}</button></div>`:"")+
         (probMap.size?`<div class="pb-fix" role="status">⚠ <span><b>${probMap.size} bill${probMap.size===1?"":"s"} to fix</b>${(probs.merged||[]).length?` · ${probs.merged.length} with many invoice nos. in one line`:""}${(probs.dupes||[]).length?` · ${probs.dupes.length} invoice no.${probs.dupes.length===1?"":"s"} used twice`:""}. Tap ✏️ Edit, Split, enter each bill's amount.</span><button type="button" class="pb-btn sm${mdFix?"":" pri"}" data-fix>${mdFix?"Show all bills":"Show these"}</button></div>`:"");
       const rows=list.map(o=>{
         const d=DELIVERY[String(o.delivery||"").toUpperCase()],due=r2(Number(o.due)||0),bl=billsOf(o),isOpen=mdEdit===o.order_id;
         const st=due>0.5?`<small><span class="tag t-red">Due ${rs(due)}</span></small>`:`<small><span class="tag t-grn">Paid</span></small>`;
         return `<tr class="pr${isOpen?" open":""}${btRow(o)}" data-o="${esc(o.order_id)}">
-          <td class="c1"><b class="pb-po" data-drill-order="${esc(o.order_id)}" data-drill-no="${esc(o.order_no)}" data-drill-bill="${esc(o.invoice_no)}">${esc(o.order_no)}</b>${btTag(o)}<small class="ph-only">${dmy(mdDate(o))}</small>${!fb&&BR().length?" "+btag(o.company_id):""}${d?` <span class="tag ${d[0]}">${d[1]}</span>`:""}${waitTag(o.order_id)}${misMade(o)}${probMap.has(o.order_id)?` <span class="tag t-red" title="${esc(probMap.get(o.order_id).tip)}">⚠ ${esc(probMap.get(o.order_id).t)}</span>`:""}</td>
+          <td class="c1"><b class="pb-po" data-drill-order="${esc(o.order_id)}" data-drill-no="${esc(o.order_no)}" data-drill-bill="${esc(o.invoice_no)}">${esc(o.order_no)}</b>${btTag(o)}<small class="ph-only">${dmy(mdDate(o))}</small>${!fb&&BR().length?" "+btag(o.company_id):""}${d?` <span class="tag ${d[0]}">${d[1]}</span>`:""}${waitTag(o.order_id)}${vfTag(o)}${misMade(o)}${probMap.has(o.order_id)?` <span class="tag t-red" title="${esc(probMap.get(o.order_id).tip)}">⚠ ${esc(probMap.get(o.order_id).t)}</span>`:""}</td>
           <td class="hide-ph" style="white-space:nowrap" title="Bill date">${dmy(mdDate(o))}</td>
           <td class="w"><b>${esc(o.party)}</b>${key(o.parent)!==key(o.party)?` <span class="tag t-blu">under ${esc(o.parent)}</span>`:""}<small title="${esc(bl.map(b=>(b.firm||o.party)+" · "+b.no+" · "+rs(b.amount)).join("\n"))}">${bl.map(b=>(key(b.firm||o.party)!==key(o.party)?esc(b.firm)+" · ":"")+"Bill <b"+(isMerged(b.no)?' class="due"':"")+">"+esc(b.no)+"</b>"+(bl.length>1?" · "+rs(b.amount):"")).join(" | ")}</small></td>
           <td class="n c4"><b>${rs(o.bill_amount)}</b>${st}</td>
-          <td class="n c5"><span class="md-act"><button type="button" class="pb-btn sm go" data-ed>${isOpen?"Close":"✏️ Edit"}</button><a class="pb-btn sm hide-ph" href="accounts-invoice.html?order=${encodeURIComponent(o.order_id)}" title="PO and bill details">Details</a></span></td></tr>`}).join("");
+          <td class="n c5"><span class="md-act">${!cashier&&vfOpen(o.order_id)?`<button type="button" class="pb-btn sm grn" data-vf="${esc(o.order_id)}" title="Bill no. and amount checked">✓ Verify</button>`:""}${!cashier||vfOpen(o.order_id)?`<button type="button" class="pb-btn sm go" data-ed>${isOpen?"Close":"✏️ Edit"}</button>`:`<span class="mut" title="Made or verified by Accounts. Ask Accounts to change it.">🔒</span>`}${cashier?"":`<a class="pb-btn sm hide-ph" href="accounts-invoice.html?order=${encodeURIComponent(o.order_id)}" title="PO and bill details">Details</a>`}</span></td></tr>`}).join("");
       el("body").innerHTML=bar+(list.length?`<div class="pb-scroll"><table class="pb-t mk"><thead><tr><th>PO No.</th><th class="hide-ph">Bill date</th><th>Party · bill no.</th><th class="n">Bill</th><th></th></tr></thead><tbody>${rows}</tbody>
           <tfoot><tr><td>${list.length} bill${list.length===1?"":"s"} made</td><td class="hide-ph"></td><td class="hide-ph"></td><td class="n">${rs(sum)}</td><td class="hide-ph"></td></tr></tfoot></table></div>`:
         all.length?`<div class="pb-empty">No bill made in these dates.${GPER?" Change the date at the top.":` <button type="button" class="lnk" data-dr="all">Show all ${all.length}</button>`}</div>`:
         `<div class="pb-empty">${q?"No bill made for “"+esc(el("q").value.trim())+"”.":"No Tally bill entered yet. Bills you make in Bills to make come here."}</div>`);
       el("body").querySelectorAll("[data-dr]").forEach(b=>b.onclick=()=>{mdRange=b.dataset.dr;mdFix=false;renderMade()});
-      const fx=el("body").querySelector("[data-fix]");if(fx)fx.onclick=()=>{mdFix=!mdFix;renderMade()};
+      const fx=el("body").querySelector("[data-fix]");if(fx)fx.onclick=()=>{mdFix=!mdFix;mdVf=false;renderMade()};
+      const vo=el("body").querySelector("[data-vfo]");if(vo)vo.onclick=()=>{mdVf=!mdVf;mdFix=false;renderMade()};
+      el("body").querySelectorAll("[data-vf]").forEach(b=>b.onclick=e=>{e.stopPropagation();verify(b.dataset.vf==="all"?vfAll:[list.find(o=>o.order_id===b.dataset.vf)],b)});
       const dates=()=>{let f=el("mdF").value,t=el("mdT").value;if(f&&t&&f>t)[f,t]=[t,f];mdFrom=f;mdTo=t;mdRange=f||t?"custom":"all";renderMade()};
       el("mdF").onchange=dates;el("mdT").onchange=dates;
       // Edit: one bill open at a time, under its row, filled with the saved bill lines and date
       const openEdit=tr=>{const o=list.find(x=>x.order_id===tr.dataset.o),sub=document.createElement("tr");sub.className="sub";
         sub.innerHTML=`<td colspan="5"><div class="pb-bill" data-o="${esc(o.order_id)}">${billForm(o,true)}</div></td>`;tr.after(sub);wireBill(sub.querySelector(".pb-bill"),o,true);return sub};
       el("body").querySelectorAll("tr.pr").forEach(tr=>{
-        tr.querySelector("[data-ed]").onclick=e=>{e.stopPropagation();mdEdit=mdEdit===tr.dataset.o?null:tr.dataset.o;renderMade();
+        const ed=tr.querySelector("[data-ed]");if(ed)ed.onclick=e=>{e.stopPropagation();mdEdit=mdEdit===tr.dataset.o?null:tr.dataset.o;renderMade();
           const n=el("body").querySelector("tr.sub .no");if(n)n.focus()};
         if(mdEdit===tr.dataset.o)openEdit(tr)});
     }
@@ -618,7 +642,7 @@
           const r=await client.rpc("lwb_bill_made_as",{p_order_id:o.order_id,p_made_as:madeFinal,p_reason:btReason});
           if(r.error)ERPShell.alert("Bill saved. GST / Cash note NOT saved: "+errText(r.error))}
         if(edit)mdEdit=null;
-        toast("Bill "+lines.map(l=>l.no).join(", ")+(edit?" changed · "+rs(total):" saved · "+rs(total)+" to collect from "+o.parent+" · see Bills made")+(mis?" · "+rs(Math.abs(d))+(d<0?" short":" extra")+" noted":""));
+        toast("Bill "+lines.map(l=>l.no).join(", ")+(edit?" changed · "+rs(total):" saved · "+rs(total)+" to collect from "+o.parent+" · see Bills made")+(cashier?" · sent to Accounts to verify":"")+(mis?" · "+rs(Math.abs(d))+(d<0?" short":" extra")+" noted":""));
         await load();
       }catch(e){btn.disabled=false;if(/Login expired/i.test(errText(e)))return loginGone();ERPShell.alert("Could not save the bill: "+errText(e))}
     }
@@ -941,8 +965,8 @@
       if(!session){location.replace("login.html");return}
       const {data:p}=await client.from("user_profiles").select("full_name,role,active").eq("id",session.user.id).single();
       const realRole=String((p&&p.role)||"").toLowerCase().trim(),role=p?await ERPShell.pageRoleFresh(realRole):realRole;
-      if(!p||p.active!==true||!["admin","accounts"].includes(role)){location.replace("dashboard.html");return}
-      admin=realRole==="admin";
+      if(!p||p.active!==true||!["admin","accounts","cashier"].includes(role)){location.replace("dashboard.html");return}
+      admin=realRole==="admin";cashier=role==="cashier";
       ERPShell.mount({role:realRole||role,name:p.full_name||session.user.email,onLogout:async()=>{await client.auth.signOut();location.replace("login.html")}});
       // Accounts header (acc-hub.js): view Tally / Party (Admin also Cashier) from the URL hash; Billing tabs open here,
       // Cash & Bank tabs open accounts-dashboard.html. Party & Collections = Admin, or Accounts when Admin ticked it.
