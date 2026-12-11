@@ -61,9 +61,12 @@ Deno.serve(async (req) => {
       let wa = '', how = '';
       try {
         if (m.test) {
-          // Test: normal text first (shows the full message); outside 24 h -> the approved template.
-          try { wa = await viaText(m); how = 'text'; }
-          catch (e) { if (e.code === 131047) { wa = await viaTemplate(m, tpl); how = 'template'; } else throw e; }
+          // Test: inside the 24 h window (Admin wrote to the business number) -> normal text (full message);
+          // else the template, because Meta accepts a text outside 24 h but never delivers it.
+          if (m.window) {
+            try { wa = await viaText(m); how = 'text'; }
+            catch (e) { if (e.code === 131047) { wa = await viaTemplate(m, tpl); how = 'template'; } else throw e; }
+          } else { wa = await viaTemplate(m, tpl); how = 'template'; }
         } else {
           try { wa = await viaTemplate(m, tpl); how = 'template'; }
           catch (e) { if (TEMPLATE_PROBLEM.includes(e.code)) { wa = await viaText(m); how = 'text'; } else throw e; }
@@ -73,7 +76,7 @@ Deno.serve(async (req) => {
       } catch (e) {
         failed++;
         const msg = e.code === 131047 ? 'Outside 24 hours: first send any message (hi) to the business WhatsApp number, or get the template approved'
-          : TEMPLATE_PROBLEM.includes(e.code) ? 'Template lwb_driver_out_for_delivery not approved yet: ' + e.message : e.message;
+          : TEMPLATE_PROBLEM.includes(e.code) ? (m.test && !m.window ? 'Send "hi" on WhatsApp to the business number first (template not approved yet): ' : 'Template lwb_driver_out_for_delivery not approved yet: ') + e.message : e.message;
         await db.rpc('lwb_trip_wa_mark', { p_id: m.id, p_ok: false, p_how: how || null, p_wa_id: null, p_error: msg });
       }
     }

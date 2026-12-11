@@ -166,6 +166,7 @@
     <dialog id="waDlg" style="max-width:min(560px,94vw);width:100%;border:0;border-radius:12px;padding:14px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b>📲 Driver WhatsApp</b><span style="flex:1"></span><button type="button" class="sl-btn small" id="waSend">Send test to me</button><button type="button" class="sl-btn ghost small" onclick="this.closest('dialog').close()">Close</button></div>
       <div class="erp-muted" style="font-size:12px;margin-bottom:8px">When a vehicle leaves the godown, its driver gets PO, party, cases, party location and a 📍 Reached link. Test = a sample of the latest PO to your Login Mobile.</div>
+      <div style="font-size:12.5px;margin-bottom:8px;padding:6px 8px;border-radius:6px;background:#fff7e0">First send <b>hi</b> on WhatsApp to <b>99926 99905</b> from your phone, then press Send test. (WhatsApp gives a normal message only if you wrote to that number in the last 24 hours.)</div>
       <div id="waNote" style="font-size:13px;margin-bottom:6px"></div>
       <div id="waLog" style="max-height:50vh;overflow:auto"></div>
     </dialog>
@@ -508,7 +509,7 @@
       const {data,error}=await client.rpc("lwb_trip_wa_last");
       if(error){el("waLog").innerHTML='<div class="erp-empty">'+esc(error.message)+"</div>";return []}
       const rows=data||[];
-      el("waLog").innerHTML=rows.length?rows.map(r=>{const st=WA_ST[r.status]||[r.status,""];
+      el("waLog").innerHTML=rows.length?rows.map(r=>{const st=r.status==="SENT"&&r.wa_status==="read"?["Read ✓✓","green"]:r.status==="SENT"&&r.wa_status==="delivered"?["Delivered","green"]:WA_ST[r.status]||[r.status,""];
         return '<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid #eef0f3;font-size:12.5px">'+
           '<span class="erp-badge '+st[1]+'" style="white-space:nowrap">'+st[0]+"</span>"+
           '<div style="flex:1;min-width:0"><b>'+esc(r.order_no||"-")+"</b> → "+esc(r.name||"")+' <span class="erp-muted">…'+esc(r.mobile||"")+(r.test?" · test":"")+(r.how?" · "+esc(r.how):"")+"</span>"+
@@ -521,9 +522,12 @@
       const b=el("waSend");b.disabled=true;el("waNote").textContent="Sending…";
       try{
         const {data,error}=await client.rpc("lwb_trip_wa_test");if(error)throw error;
-        el("waNote").innerHTML="Sample of <b>"+esc(data.order_no)+"</b> ("+esc(data.party||"")+") sent to …"+esc(data.mobile)+". Result in a few seconds.";
+        el("waNote").innerHTML="Sample of <b>"+esc(data.order_no)+"</b> ("+esc(data.party||"")+") sent to …"+esc(data.mobile)+". Result in a few seconds."+
+          (data.window===false?'<div style="color:#b26b00;margin-top:4px">⚠ No message from your mobile to 99926 99905 in the last 24 hours: send <b>hi</b> there first, or it comes only after Meta approves the template.</div>':"");
         await waLog();
-        for(let i=0;i<6;i++){await new Promise(r=>setTimeout(r,3000));const rows=await waLog(),x=rows.find(r=>r.id===data.id);if(x&&x.status!=="QUEUED")break}
+        let x=null;
+        for(let i=0;i<10;i++){await new Promise(r=>setTimeout(r,3000));const rows=await waLog();x=rows.find(r=>r.id===data.id);if(x&&(x.status==="FAILED"||x.wa_status==="delivered"||x.wa_status==="read"))break}
+        if(x&&x.status==="QUEUED")el("waNote").insertAdjacentHTML("beforeend",'<div style="color:#c0262d;margin-top:4px">WhatsApp server did not answer. Try again in a minute.</div>');
       }catch(e){el("waNote").innerHTML='<span style="color:#c0262d">'+esc(e.message||e)+"</span>"}
       finally{b.disabled=false}
     };
