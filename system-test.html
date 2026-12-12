@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <title>System Test Report | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261211ld">
+  <link rel="stylesheet" href="sales.css">
+  <script src="erp-shell.js?v=20261211ld"></script>
+  <script src="sales-common.js"></script>
+  <style>
+    /* System Test Report (Mohit, 12 Dec 2026): nightly robot results from .github/workflows/test-db-schema.yml
+       (tests/system/run.mjs -> lwb_system_test_log -> lwb_system_test_runs). Admin only. */
+    .st-head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:8px}
+    .st-when{color:#6b7785;font-size:12px}
+    .st-btns{margin-left:auto;display:flex;gap:6px}
+    .st-btns .sl-btn{padding:0 10px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+    .st-btns a.sl-btn{color:#fff}
+    .st-btns .sl-btn.on{background:#fdecef;color:#a1121f;border-color:#f3c0c6}
+    .st-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:8px}
+    .st-tile{background:#fff;border:1px solid var(--erp-line,#dfe4ea);border-radius:8px;padding:6px 10px;min-width:0}
+    .st-tile small{display:block;color:#6b7785;font-size:11.5px}
+    .st-tile b{display:block;font-size:21px;font-weight:800}
+    .st-tile.ok b{color:#13623a}.st-tile.bad b{color:#a1121f}.st-tile.warn b{color:#9a5b00}
+    .st-tile.bad.has{background:#fdecef;border-color:#f3c0c6}
+    .st-areas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px}
+    .st-area{background:#fff;border:1px solid var(--erp-line,#dfe4ea);border-radius:8px;padding:6px 10px;display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer;text-align:left;font:inherit;color:inherit}
+    .st-area.on{border-color:#002f37;box-shadow:inset 0 0 0 1px #002f37}
+    .st-area>div:first-child{flex:1;min-width:0}
+    .st-area .n{font-weight:700;font-size:13px}.st-area .s{color:#6b7785;font-size:11px}
+    .st-area .p{font-weight:800;font-size:13px;white-space:nowrap}
+    .st-bar{height:5px;background:#fdecef;border-radius:4px;overflow:hidden;margin-top:4px}.st-bar i{display:block;height:100%;background:#13824a}
+    .st-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+    .st-tab{padding:4px 10px;border-radius:14px;background:#fff;border:1px solid var(--erp-line,#dfe4ea);font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;font-family:inherit;color:inherit}
+    .st-tab.on{background:#002f37;color:#fff;border-color:#002f37}
+    .st-tab .c{background:#fdecef;color:#a1121f;border-radius:8px;padding:0 5px;margin-left:4px}
+    .st-card{background:#fff;border:1px solid var(--erp-line,#dfe4ea);border-radius:8px;overflow:hidden;margin-bottom:10px}
+    .st-r{display:grid;grid-template-columns:78px minmax(0,1.6fr) 80px minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr);gap:0 10px;padding:6px 8px;border-top:1px solid #eef1f4;font-size:13px;align-items:start}
+    .st-r.h{border-top:0;background:#f7f8fa;color:#556;font-size:11.5px;font-weight:600;padding:5px 8px}
+    .st-r>div{min-width:0;overflow-wrap:anywhere}
+    .st-r.bad{background:#fffafb}
+    .st-r small{display:block;color:#6b7785;font-size:11.5px}
+    .st-pill{display:inline-block;padding:1px 8px;border-radius:999px;font-weight:700;font-size:11.5px;white-space:nowrap}
+    .st-pill.ok{background:#e6f4ec;color:#13623a}.st-pill.bad{background:#fdecef;color:#a1121f}.st-pill.warn{background:#fff4e0;color:#9a5b00}
+    .st-role{font-size:11.5px;color:#6b7785}
+    .st-num{font-weight:700;font-variant-numeric:tabular-nums}
+    .st-num.r{color:#a1121f}.st-num.g{color:#13623a}.st-num.a{color:#9a5b00}
+    .st-why{color:#a1121f;font-size:12.5px}.mut{color:#6b7785;font-size:12px}
+    .st-lab,.st-m{display:none}
+    .st-runs .st-run{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,64px) 90px;gap:0 10px;padding:6px 8px;border-top:1px solid #eef1f4;font-size:13px;cursor:pointer;align-items:center}
+    .st-runs .st-run.h{border-top:0;background:#f7f8fa;color:#556;font-size:11.5px;font-weight:600;cursor:default}
+    .st-runs .st-run.cur{background:#f7f1de}
+    .st-runs .st-run>div{min-width:0}
+    @media(max-width:700px){
+      .st-btns{margin-left:0;width:100%}.st-btns .sl-btn{flex:1 1 0;min-width:0;padding:0 4px;font-size:13px}
+      .st-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.st-tile{padding:5px 7px}.st-tile b{font-size:18px}.st-tile.diff{display:none}
+      .st-areas{grid-template-columns:1fr 1fr;gap:6px}
+      .st-r{grid-template-columns:auto auto minmax(0,1fr);gap:2px 8px;padding:7px 9px}
+      .st-r.h,.st-r .c-role{display:none}
+      .st-r .c-st{grid-column:1/-1;display:flex;gap:6px;align-items:center}.st-m{display:inline}
+      .st-r .c-t,.st-r .c-why{grid-column:1/-1}
+      .st-lab{display:inline;color:#6b7785;font-weight:400;font-size:12px}
+      .st-r .c-why:empty,.st-r .ok-why{display:none}
+      .st-runs .st-run{grid-template-columns:minmax(0,1fr) repeat(3,44px)}.st-runs .st-run .c-link{display:none}
+    }
+  </style>
+</head>
+<body>
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main" hidden>
+    <div class="erp-pagehead"><h1>System Test Report<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="हर रात 2 बजे Robot अलग Test database पर (असली हिसाब को छुए बिना) website के काम करके देखता है: Cash In / Out, Goods Inward, Damage, हर role को क्या मिलना चाहिए क्या नहीं, Cyber security, और असली data में Cash व Stock का मिलान (सिर्फ़ पढ़ता है)। Fail पर कारण लिखा होता है।">i</button></h1></div>
+    <div id="status" class="sl-msg" hidden></div>
+    <div class="st-head"><span class="st-when" id="when">Loading...</span>
+      <div class="st-btns"><a class="sl-btn" id="runNow" target="_blank" rel="noopener noreferrer">▶ अभी Test चलाएँ</a>
+        <button type="button" class="sl-btn ghost" id="onlyFail">सिर्फ़ Fail</button>
+        <button type="button" class="sl-btn ghost" id="oldBtn">पुराने Report</button></div></div>
+    <div class="st-card st-runs" id="runs" hidden></div>
+    <div class="st-tiles" id="tiles"></div>
+    <div class="st-areas" id="areas"></div>
+    <div class="st-tabs" id="tabs"></div>
+    <div class="st-card"><div class="st-r h"><div>नतीजा</div><div>क्या Test किया</div><div>Role</div><div>होना चाहिए</div><div>हुआ</div><div>कारण</div></div><div id="rows"></div></div>
+  </main>
+  <script>
+    const S=LWBSales,{client,el,esc}=S;
+    const RUNS="https://github.com/MOHIT8449/luxury-wrist-brand/actions/workflows/test-db-schema.yml";
+    const AREAS=[["func","⚙ Function Test","हर role का काम"],["recon","⚖ हिसाब मिलान","Cash · Stock (असली data)"],["access","🔑 Role Access","कौन क्या कर सके"],["security","🛡 Cyber Security","RLS · Login · Headers"]];
+    const ROLE={admin:"Admin",manager:"Sales Head",accounts:"Accounts",cashier:"Cashier",sales:"Salesman",warehouse:"Godown",driver:"Driver",transport:"Transport",anon:"बिना login"};
+    const AREA_LABEL={func:"Function",recon:"मिलान",access:"Access",security:"Security"};
+    const ST={PASS:["ok","✅ Pass"],FAIL:["bad","❌ Fail"],WARN:["warn","⚠ ध्यान"]};
+    let data=null,filter={area:"",tab:"",fail:false};
+    const when=v=>{const d=new Date(v);return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",timeZone:"Asia/Kolkata"})+", "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"})};
+    const trig=t=>t==="schedule"?"रात का Auto test":t==="workflow_dispatch"?"हाथ से चलाया":t==="pull_request"?"नए बदलाव पर":"Test";
+    function msg(t){el("status").hidden=!t;el("status").textContent=t||""}
+    const who=r=>r.role?(ROLE[r.role]||r.role):AREA_LABEL[r.area]||"";
+    const tabOf=r=>r.area==="security"?"Security":r.area==="recon"?"मिलान":who(r);
+
+    function render(){
+      const c=data&&data.current;
+      el("runNow").href=RUNS;
+      if(!c){el("when").textContent="अभी कोई report नहीं। पहला test आज रात 2 बजे चलेगा।";["tiles","areas","tabs","rows"].forEach(i=>el(i).innerHTML="");return}
+      const res=c.results||[],prev=data.previous;
+      el("when").innerHTML='<b>'+esc(when(c.run_at))+'</b> · '+esc(trig(c.trigger))+' · '+Math.max(1,Math.round((c.seconds||0)/60))+' मिनट · Test data पर (असली हिसाब नहीं छुआ)';
+      const d=prev?c.fail-prev.fail:null;
+      el("tiles").innerHTML=
+        '<div class="st-tile"><small>कुल Test</small><b>'+c.total+'</b></div>'+
+        '<div class="st-tile ok"><small>✅ Pass</small><b>'+c.pass+'</b></div>'+
+        '<div class="st-tile bad'+(c.fail?' has':'')+'"><small>❌ Fail</small><b>'+c.fail+'</b></div>'+
+        '<div class="st-tile warn"><small>⚠ ध्यान दें</small><b>'+c.warn+'</b></div>'+
+        '<div class="st-tile diff"><small>पिछले run से</small><b style="color:'+(d>0?'#a1121f':d<0?'#13623a':'#6b7785')+'">'+(d==null?'—':d>0?'+'+d+' Fail':d<0?d+' Fail':'वही')+'</b></div>';
+      el("areas").innerHTML=AREAS.map(([k,n,s])=>{
+        const list=res.filter(r=>r.area===k),f=list.filter(r=>r.status==="FAIL").length,w=list.filter(r=>r.status==="WARN").length,p=list.length?Math.round(100*list.filter(r=>r.status==="PASS").length/list.length):0;
+        return '<button type="button" class="st-area'+(filter.area===k?' on':'')+'" data-area="'+k+'"><div><div class="n">'+n+'</div><div class="s">'+s+' · '+list.length+' test</div><div class="st-bar"><i style="width:'+p+'%"></i></div></div><div class="p" style="color:'+(f?'#a1121f':w?'#9a5b00':'#13623a')+'">'+(f?f+' ❌':w?w+' ⚠':'✓')+'</div></button>';
+      }).join("");
+      const inArea=res.filter(r=>!filter.area||r.area===filter.area);
+      const tabs=[...new Set(inArea.map(tabOf))];
+      if(filter.tab&&!tabs.includes(filter.tab))filter.tab="";
+      const bad=t=>inArea.filter(r=>r.status==="FAIL"&&(!t||tabOf(r)===t)).length;
+      el("tabs").innerHTML=['',...tabs].map(t=>'<button type="button" class="st-tab'+(filter.tab===t?' on':'')+'" data-tab="'+esc(t)+'">'+(t?esc(t):'सब')+(bad(t)?'<span class="c">'+bad(t)+'</span>':'')+'</button>').join("");
+      const order={FAIL:0,WARN:1,PASS:2};
+      const rows=inArea.filter(r=>(!filter.tab||tabOf(r)===filter.tab)&&(!filter.fail||r.status!=="PASS")).sort((a,b)=>order[a.status]-order[b.status]);
+      el("rows").innerHTML=rows.map(r=>{const s=ST[r.status]||ST.WARN,cls=r.status==="FAIL"?"r":r.status==="WARN"?"a":"g";
+        return '<div class="st-r'+(r.status==="FAIL"?' bad':'')+'">'+
+          '<div class="c-st"><span class="st-pill '+s[0]+'">'+s[1]+'</span><span class="st-m st-role">· '+esc(who(r))+'</span></div>'+
+          '<div class="c-t"><b>'+esc(r.title)+'</b>'+(r.where?'<small>'+esc(r.where)+'</small>':'')+'</div>'+
+          '<div class="c-role st-role">'+esc(who(r))+'</div>'+
+          '<div class="st-num"><span class="st-lab">होना: </span>'+esc(r.expected||"—")+'</div>'+
+          '<div class="st-num '+cls+'"><span class="st-lab">हुआ: </span>'+esc(r.actual||"—")+'</div>'+
+          '<div class="c-why '+(r.status==="PASS"?'mut ok-why':r.status==="WARN"?'mut':'st-why')+'">'+esc(r.reason||"")+'</div></div>'}).join("")||'<div class="mut" style="padding:8px">इस filter में कोई test नहीं।</div>';
+      el("onlyFail").classList.toggle("on",filter.fail);
+      el("runs").innerHTML='<div class="st-run h"><div>कब</div><div>Pass</div><div>Fail</div><div>ध्यान</div><div class="c-link">GitHub</div></div>'+
+        (data.runs||[]).map(x=>'<div class="st-run'+(x.id===c.id?' cur':'')+'" data-id="'+x.id+'"><div><b>'+esc(when(x.run_at))+'</b> <span class="mut">'+esc(trig(x.trigger))+'</span></div>'+
+          '<div class="st-num g">'+x.pass+'</div><div class="st-num'+(x.fail?' r':'')+'">'+x.fail+'</div><div class="st-num'+(x.warn?' a':'')+'">'+x.warn+'</div>'+
+          '<div class="c-link">'+(x.run_url?'<a href="'+esc(x.run_url)+'" target="_blank" rel="noopener noreferrer">खोलें ↗</a>':'')+'</div></div>').join("");
+    }
+    async function load(id){
+      msg("");
+      const {data:d,error}=await client.rpc("lwb_system_test_runs",{p_limit:60,p_id:id||null});
+      if(error){msg(/lwb_system_test_runs/.test(error.message||"")?"Test report अभी set up नहीं हुआ (merge होते ही अपने-आप बन जाएगा).":(error.message||String(error)));data=null;render();return}
+      data=d;render();
+    }
+    document.addEventListener("click",e=>{
+      const a=e.target.closest("[data-area]");if(a){filter.area=filter.area===a.dataset.area?"":a.dataset.area;filter.tab="";render();return}
+      const t=e.target.closest("[data-tab]");if(t){filter.tab=t.dataset.tab;render();return}
+      if(e.target.closest("#onlyFail")){filter.fail=!filter.fail;render();return}
+      if(e.target.closest("#oldBtn")){el("runs").hidden=!el("runs").hidden;return}
+      const r=e.target.closest(".st-run[data-id]");if(r&&!e.target.closest("a")){el("runs").hidden=true;load(Number(r.dataset.id))}
+    });
+    (async()=>{
+      const me=await S.start(["admin"]);if(!me)return;
+      el("loading").hidden=true;el("page").hidden=false;
+      load();
+    })();
+  </script>
+</body>
+</html>
