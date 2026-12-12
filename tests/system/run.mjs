@@ -183,13 +183,45 @@ async function securityTests() {
   });
 }
 
+// ---------- ⚖ हिसाब मिलान (LIVE, read only) ----------
+const liveAdmin = `select set_config('request.jwt.claims', json_build_object('sub',(select id from public.user_profiles where lower(role)='admin' and active order by created_at limit 1),'role','authenticated')::text, true); set local role authenticated;`;
+async function reconTests() {
+  await check({area: 'recon', title: 'कल का Closing Cash = आज का Opening Cash', where: 'Live › Accounts Dashboard'}, async () => {
+    const r = (await live(`${liveAdmin} select (public.lwb_acc_dashboard(public.lwb_acc_today()-1,public.lwb_acc_today()-1)->>'closing')::numeric y,
+      (public.lwb_acc_dashboard(public.lwb_acc_today(),public.lwb_acc_today())->>'opening')::numeric t`))[0];
+    const d = Number(r.t) - Number(r.y);
+    return {expected: 'फ़र्क ₹0', actual: d ? `फ़र्क ${inr(d)}` : `${inr(r.t)} = ${inr(r.y)}`, status: d ? 'FAIL' : 'PASS',
+      reason: d ? `कल Closing ${inr(r.y)}, आज Opening ${inr(r.t)}` : 'ठीक'};
+  });
+  await check({area: 'recon', title: 'कोई SKU का stock minus में न हो', where: 'Live › Inventory'}, async () => {
+    const rows = await live(`select sku_name, pcs_per_case, saleable_pcs, damaged_pcs from public.lwb_live_stock where saleable_pcs<0 or damaged_pcs<0 order by sku_name`);
+    const fmt = x => { const c = Math.trunc(x.saleable_pcs / x.pcs_per_case), p = x.saleable_pcs % x.pcs_per_case; return `${x.sku_name}: ${c} पेटी${p ? ' ' + p + ' pcs' : ''}`; };
+    return {expected: '0 SKU', actual: `${rows.length} SKU`, status: rows.length ? 'FAIL' : 'PASS',
+      reason: rows.length ? 'Minus stock: ' + rows.slice(0, 6).map(fmt).join(', ') : 'ठीक'};
+  });
+}
+
 const t0 = Date.now();
 await functionTests();
 await roleTests();
 await securityTests();
+await reconTests();
 const count = s => results.filter(r => r.status === s).length;
 const out = {run_at: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000),
   total: results.length, pass: count('PASS'), fail: count('FAIL'), warn: count('WARN'), results};
 writeFileSync(process.env.OUT || 'results.json', JSON.stringify(out, null, 1));
 console.log(`PASS ${out.pass}  FAIL ${out.fail}  WARN ${out.warn}  (${out.seconds}s)`);
 for (const r of results.filter(r => r.status !== 'PASS')) console.log(`${r.status}  [${r.area}] ${r.title} — ${r.reason}`);
+
+// Save the run on LIVE for the admin report page (System Test Report). Only this one insert writes to live;
+// it keeps the newest 60 runs. Before lwb_system_test_setup.sql is applied the table is missing: just warn.
+if (process.env.SAVE_LIVE_LOG === '1') {
+  const lit = s => s == null ? 'null' : `'${String(s).replace(/'/g, "''")}'`;
+  try {
+    await api(LIVE_REF, `insert into public.lwb_system_test_log(run_at,seconds,total,pass,fail,warn,trigger,results,run_url)
+      values (${lit(out.run_at)}::timestamptz,${out.seconds},${out.total},${out.pass},${out.fail},${out.warn},${lit(process.env.RUN_TRIGGER || 'manual')},
+      ${lit(JSON.stringify(results))}::jsonb,${lit(process.env.RUN_URL)});
+      delete from public.lwb_system_test_log where id not in (select id from public.lwb_system_test_log order by run_at desc limit 60)`);
+    console.log('Saved to live System Test Report');
+  } catch (e) { console.log('::warning::Could not save to live report: ' + e.message); }
+}

@@ -4,15 +4,21 @@
 # no parties, bills, cash, users or settings leave the live database.
 # The files are pushed to the side branch "test-db-schema-files" (never merged), then loaded into the
 # test project with the Supabase Management API. Web calls (WhatsApp, push) are stubbed off there.
-name: Test DB schema copy
+name: System test
 
 on:
   pull_request:
     paths: [".github/workflows/test-db-schema.yml", ".github/scripts/test-db-apply.py", "tests/system/**"]
   workflow_dispatch:
+  schedule:
+    - cron: "30 20 * * *"   # every night 2:00 AM IST
 
 permissions:
   contents: write
+
+concurrency:
+  group: lwb-test-db
+  cancel-in-progress: false
 
 env:
   SUPABASE_PROJECT_REF: qstgwhbgbznxemajtave
@@ -95,6 +101,9 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           LIVE_REF: ${{ env.SUPABASE_PROJECT_REF }}
           OUT: ${{ runner.temp }}/results.json
+          SAVE_LIVE_LOG: "1"
+          RUN_TRIGGER: ${{ github.event_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node repo/tests/system/run.mjs
 
       - name: Save results to branch test-db-schema-files
