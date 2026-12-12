@@ -360,7 +360,8 @@
       crumb([["Outstanding (Receivables) · as on "+dmy(today())+bLab()]]);
       const q=qVal();
       if(outMode==="party"){
-        tools('<input id="q" type="search" placeholder="Search party or bill name…" autocomplete="off">'+seg("oMode",[["party","Party-wise"],["bill","Bill-wise"]],outMode)+seg("oShow",[["due","To collect"],["adv","Advance"],["all","All"]],outShow));
+        tools('<input id="q" type="search" placeholder="Search party or bill name…" autocomplete="off">'+seg("oMode",[["party","Party-wise"],["bill","Bill-wise"]],outMode)+seg("oShow",[["due","To collect"],["adv","Advance"],["all","All"],["chk","⚠ Check"]],outShow));
+        if(outShow==="chk")return drawCheck(q);
         let L=outParties().filter(x=>outShow==="all"||(outShow==="due"?x.net>0.5:x.net<-0.5)).filter(x=>match(q,x.party,...x.members)).sort((a,b)=>outShow==="adv"?a.net-b.net:b.net-a.net);
         el("box").innerHTML=table("outP",[
           {h:"Party",v:x=>x.party,p:1,html:x=>(window.LWBDial?LWBDial.lead("PARTY",x.party,x.party,esc(x.party)):esc(x.party))+dupB(x.pk)+(x.members.length?'<small>'+esc(x.members.slice(0,3).join(", "))+(x.members.length>3?" …":"")+"</small>":"")+'<small class="ab-ph">'+x.bills+" bill"+(x.bills===1?"":"s")+(x.bills?' · <span class="'+dcls(x.oldest)+'">'+x.oldest+" days</span>":"")+"</small>"},
@@ -383,6 +384,26 @@
           {h:"CN / Return",v:b=>b.cn,n:1,hp:1,sum:1,html:b=>b.cn?rs(b.cn):""},
           {h:"Due",v:b=>r2(b.due),n:1,sum:1,html:b=>'<b class="ab-due">'+rs(b.due)+"</b>"}],L,b=>openBill({order_id:b.order_id,order_no:b.order_no,pk:b.pk}),{title:"Outstanding bill-wise",empty:"No bill due"});
       }
+      wireSeg();
+    }
+    // ⚠ Check (Mohit, 1 Dec 2026: "check every party's ledger, tell me any query"): every party of the brand whose
+    // ledger needs a look: bill of Bills made missing / under another brand, PO paid more than the bill,
+    // ledger closing not equal to the bill list (bills due + opening − advance − return).
+    function issuesOf(pk,p0){const p=p0?V(p0):null,out=[];
+      for(const y of (fixLog.get(pk)||[]).filter(y=>inB(y.company_id)))out.push({t:y.why==="brand"?"Bill under another brand":"Bill missing in ledger",a:y.amount,d:"bill "+y.invoice_no+" · PO "+y.order_no,c:"ab-due"});
+      for(const y of ((p&&p.extra)||[]).filter(y=>y.amount>0.5))out.push({t:y.noBill?"Paid, no bill yet":"Paid more than bill",a:y.amount,d:"PO "+y.order_no+(y.invoice_no?" · bill "+y.invoice_no:""),c:"ab-adv"});
+      if(p&&Math.abs(p.other||0)>0.5&&!out.some(z=>z.c==="ab-adv"))out.push({t:p.other<0?"Ledger has more credit than bill list":"Ledger has more debit than bill list",a:Math.abs(p.other),d:"check payments / bills of this party",c:p.other<0?"ab-adv":"ab-due"});
+      return out}
+    function drawCheck(q){
+      const L=[];for(const [pk,p0] of info.parties){const I=issuesOf(pk,p0);if(!I.length)continue;const p=V(p0);
+        if(!match(q,p0.party,...(p0.members||[])))continue;L.push({pk,party:p0.party,I,net:r2(p&&p.net||0)})}
+      for(const pk of fixLog.keys())if(!info.parties.has(pk)){const I=issuesOf(pk,null);if(I.length)L.push({pk,party:nameOf(pk),I,net:0})}
+      L.sort((a,b)=>b.I.reduce((s,z)=>s+z.a,0)-a.I.reduce((s,z)=>s+z.a,0));
+      el("box").innerHTML='<p class="ab-xn" style="margin-top:0">'+L.length+" part"+(L.length===1?"y":"ies")+" to check"+bLab()+". Click a party to open its ledger. Nothing is changed by itself; tell Admin which entry is wrong.</p>"+
+        table("chk",[
+          {h:"Party",v:x=>x.party,p:1,html:x=>esc(x.party)+'<small class="ab-ph">'+x.I.map(z=>esc(z.t)).join(" · ")+"</small>"},
+          {h:"What to check",v:x=>x.I.map(z=>z.t).join(", "),hp:1,html:x=>x.I.map(z=>"<div>"+esc(z.t)+' <b class="'+z.c+'">'+rs(z.a)+"</b> <small style=\"display:inline\">"+esc(z.d)+"</small></div>").join("")},
+          {h:"Balance (ledger)",v:x=>x.net,n:1,html:x=>bal(x.net)}],L,x=>{ledPk=x.pk;sec="led";shown=300;draw()},{title:"Ledger check",empty:"No party to check. Ledger and outstanding agree for every party."});
       wireSeg();
     }
     const poT=n=>/^PO\b/i.test(String(n))?String(n):"PO "+n;
