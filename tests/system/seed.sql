@@ -38,7 +38,7 @@ END $$;
 
 -- masters
 INSERT INTO lwb_warehouses(id,warehouse_code,warehouse_name,is_active)
-VALUES ('00000000-0000-4000-b000-000000000001','TST','Test Godown',true) ON CONFLICT DO NOTHING;
+VALUES ('00000000-0000-4000-b000-000000000001','MAIN','Test Godown',true) ON CONFLICT DO NOTHING;
 INSERT INTO lwb_companies(id,name,active,sort_no)
 VALUES ('00000000-0000-4000-b000-000000000101','Test Brand',true,1) ON CONFLICT DO NOTHING;
 INSERT INTO sku_master(id,sku_name,pcs_per_case,is_active,gst_rate,unit_weight_kg,company_id,mrp_per_case,hsn_code)
@@ -52,3 +52,11 @@ VALUES ('00000000-0000-4000-b000-000000000301','TEST PARTY ONE','Ahmedabad','Guj
 ON CONFLICT DO NOTHING;
 INSERT INTO lwb_user_companies(user_id,company_id)
 SELECT id,'00000000-0000-4000-b000-000000000101' FROM user_profiles WHERE id::text LIKE '00000000-0000-4000-a000-%' ON CONFLICT DO NOTHING;
+INSERT INTO lwb_supplier_master(id,supplier_name,gstin,state,is_active,company_id)
+VALUES ('00000000-0000-4000-b000-000000000401','TEST SUPPLIER','24AAAAA0000A1Z5','Gujarat',true,'00000000-0000-4000-b000-000000000101')
+ON CONFLICT DO NOTHING;
+-- Cash In / Cash Out heads (same names as live)
+INSERT INTO lwb_acc_categories(kind,name,sort)
+SELECT k,n,s FROM (VALUES ('IN','PARTY PAYMENT',10),('IN','OTHER INCOME',990),('OUT','CANTEEN',20),('OUT','SALARY',40),
+  ('OUT','SUPPLIER PAYMENT',160),('OUT','OTHER EXPENSE',990)) v(k,n,s)
+WHERE NOT EXISTS (SELECT 1 FROM lwb_acc_categories c WHERE c.kind=v.k AND c.name=v.n);
