@@ -54,6 +54,15 @@ jobs:
           # Storage bucket settings (names, public / private) only; no files.
           pg_dump "$DB_URL" --data-only --no-owner --inserts -t storage.buckets -f out/storage-buckets.sql
           psql "$DB_URL" -qAt -c "select extname from pg_extension order by 1" > out/extensions.txt
+          # Storage file rules (who may upload / read photos), same as live.
+          psql "$DB_URL" -qAt -v ON_ERROR_STOP=1 > out/storage-policies.sql <<'SQL'
+          select format('DROP POLICY IF EXISTS %I ON %I.%I; CREATE POLICY %I ON %I.%I AS %s FOR %s TO %s%s%s;',
+            policyname, schemaname, tablename, policyname, schemaname, tablename, permissive, cmd,
+            array_to_string(roles, ', '),
+            case when qual is not null then ' USING (' || qual || ')' else '' end,
+            case when with_check is not null then ' WITH CHECK (' || with_check || ')' else '' end)
+          from pg_policies where schemaname = 'storage' order by tablename, policyname;
+          SQL
           wc -c out/*
           grep -c '^CREATE FUNCTION\|^CREATE TABLE' out/public-schema.sql || true
 

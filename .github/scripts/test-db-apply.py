@@ -74,11 +74,18 @@ if ins:
     q("\n".join(l.rstrip(";") + " ON CONFLICT (id) DO NOTHING;" for l in ins))
 print(f"buckets ok ({len(ins)})")
 
+sp = os.path.join(OUT, "storage-policies.sql")
+if os.path.exists(sp):
+    t = open(sp, encoding="utf8").read()
+    if t.strip(): q("SET search_path = public, extensions;\n" + t)
+    print(f"storage policies ok ({t.count('CREATE POLICY')})")
+
 r = q("""select (select count(*) from pg_tables where schemaname='public') tables,
  (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public') functions,
  (select count(*) from pg_policies where schemaname='public') policies,
  (select count(*) from pg_tables where schemaname='public' and not rowsecurity) no_rls,
- (select count(*) from storage.buckets) buckets""")
+ (select count(*) from storage.buckets) buckets,
+ (select count(*) from pg_policies where schemaname='storage') storage_policies""")
 print("TEST DB:", json.dumps(r))
 with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/null"), "a") as f:
     f.write(f"### Test DB loaded\n`{json.dumps(r)}`\n")
