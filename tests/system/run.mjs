@@ -125,8 +125,8 @@ async function roleTests() {
 
 // ---------- 🛡 Cyber security ----------
 // Functions that are meant to work before login (login page, website order form).
-const OPEN_OK = /^(lwb_login_email|lwb_mpin_(status|verify|weak|is_admin)|lwb_maintenance_(status|gate|on)|lwb_web_catalog|lwb_web_order_submit|current_user_role|lwb_reset_own_password|lwb_is_admin|lwb_active_role|lwb_role_in|lwb_pay_hidden|lwb_view_as_mode|lwb_sku_id_of|lwb_sku_now)$/;
-// (last 4 checked 12 Dec 2026: they return only an on/off flag or a SKU id / name, used inside security rules)
+const OPEN_OK = /^(lwb_login_email|lwb_mpin_(status|verify|weak|is_admin)|lwb_maintenance_(status|gate|on)|lwb_web_catalog|lwb_web_order_submit|current_user_role|lwb_reset_own_password|lwb_is_admin|lwb_active_role|lwb_role_in|lwb_pay_hidden|lwb_pay_hide_blocks|lwb_view_as_mode|lwb_data_open|lwb_gps_save|lwb_gps_collect_ok)$/;
+// (pay_hidden / pay_hide_blocks / view_as_mode / data_open: on/off flags used inside security rules; gps_*: GPS device with its secret key)
 async function securityTests() {
   await check({area: 'security', title: 'हर table पर security rule (RLS) चालू', where: 'Live database'}, async () => {
     const r = (await live(`select count(*) filter (where not rowsecurity) n, count(*) t, string_agg(tablename, ', ') filter (where not rowsecurity) l from pg_tables where schemaname='public'`))[0];
@@ -143,12 +143,13 @@ async function securityTests() {
       and has_function_privilege('anon',p.oid,'EXECUTE') order by 1`);
     const open = rows.filter(r => !OPEN_OK.test(r.n));
     const bad = [...new Set(open.filter(r => r.writes && !r.guard).map(r => r.n))];
-    const look = [...new Set(open.filter(r => !(r.writes && !r.guard) && r.sd && r.reads && !r.guard).map(r => r.n))].filter(n => !bad.includes(n));
+    // any other owner-rights (SECURITY DEFINER) function open without login = look at it (12 Dec 2026: none left)
+    const look = [...new Set(open.filter(r => r.sd).map(r => r.n))].filter(n => !bad.includes(n));
     const total = new Set(open.map(r => r.n)).size;
     return {expected: '0 खतरनाक', actual: `${bad.length} खतरनाक, ${look.length} जाँचें (${total} खुले)`,
       status: bad.length ? 'FAIL' : look.length ? 'WARN' : 'PASS',
       reason: bad.length ? 'बिना login data बदल सकते हैं: ' + bad.slice(0, 10).join(', ')
-        : look.length ? 'बिना login data पढ़ सकते हैं (जाँचें): ' + look.slice(0, 10).join(', ') : `ठीक (${total} खुले function में login / role की जाँच है या वो data नहीं छूते)`};
+        : look.length ? 'बिना login खुले owner-rights function (जाँचें): ' + look.slice(0, 10).join(', ') : `ठीक (${total} खुले function में login / role की जाँच है या वो data नहीं छूते)`};
   });
   await check({area: 'security', title: 'बिना login कोई View (report) न खुले', where: 'Live database (anon key)'}, async () => {
     const rows = await live(`select c.relname n from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('v','m')
@@ -173,6 +174,22 @@ async function securityTests() {
         begin perform public.lwb_acc_reset_run(current_date,'RESET',0,'[]'::jsonb); insert into _ok values ('accounts reset'); exception when others then null; end;
       end $$; select count(*) c, string_agg(f, ', ') l from _ok; rollback;`))[0];
     return {expected: 'सब रोके जाएँ', actual: Number(r.c) ? `${r.c} हो गए` : 'सब रोके गए', status: Number(r.c) ? 'FAIL' : 'PASS', reason: Number(r.c) ? 'Salesman से हो गया: ' + r.l : 'ठीक'};
+  });
+  // Every function a page button calls (client.rpc("lwb_...")) must stay callable after a security change,
+  // else that page breaks. Checked on the TEST project, where a PR's own SQL is applied first.
+  await check({area: 'access', title: 'हर page के button का function login वाले user के लिए खुला', where: 'Test database (PR की SQL के साथ)'}, async () => {
+    const root = new URL('../../', import.meta.url).pathname, names = new Set();
+    for (const f of readdirSync(root).filter(f => /\.(html|js)$/.test(f))) {
+      const t = readFileSync(root + f, 'utf8');
+      for (const m of t.matchAll(/rpc\([^)]{0,60}?["'`](lwb_\w+)["'`]/g)) names.add(m[1]);
+    }
+    const list = [...names].map(n => `'${n}'`).join(',');
+    const rows = await test(`select n, bool_or(has_function_privilege('authenticated',p.oid,'EXECUTE') or has_function_privilege('anon',p.oid,'EXECUTE')) ok
+      from unnest(array[${list}]::text[]) n left join pg_proc p on p.proname=n and p.pronamespace='public'::regnamespace group by n`);
+    const missing = rows.filter(r => r.ok === null).map(r => r.n), closed = rows.filter(r => r.ok === false).map(r => r.n);
+    return {expected: '0 बंद', actual: `${closed.length} बंद, ${names.size} function`, status: closed.length ? 'FAIL' : missing.length ? 'WARN' : 'PASS',
+      reason: closed.length ? 'Page इन्हें call करता है पर ये बंद हैं: ' + closed.slice(0, 10).join(', ')
+        : missing.length ? 'Page में नाम है पर database में function नहीं: ' + missing.slice(0, 10).join(', ') : 'ठीक'};
   });
   await check({area: 'security', title: 'Website code में कोई secret key न हो', where: 'Website files'}, async () => {
     const root = new URL('../../', import.meta.url).pathname, bad = [];
