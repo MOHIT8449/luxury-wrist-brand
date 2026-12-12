@@ -80,6 +80,18 @@ if os.path.exists(sp):
     if t.strip(): q("SET search_path = public, extensions;\n" + t)
     print(f"storage policies ok ({t.count('CREATE POLICY')})")
 
+# 5. test logins (one per role) + small master data, fresh random password each run
+seed = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tests", "system", "seed.sql")
+if os.path.exists(seed):
+    import secrets
+    pw = secrets.token_urlsafe(18)
+    q(open(seed, encoding="utf8").read().replace("__TEST_PASSWORD__", pw))
+    gh_env = os.environ.get("GITHUB_ENV")
+    if gh_env:
+        print(f"::add-mask::{pw}")
+        with open(gh_env, "a") as f: f.write(f"LWB_TEST_PASSWORD={pw}\n")
+    print("seed ok")
+
 r = q("""select (select count(*) from pg_tables where schemaname='public') tables,
  (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public') functions,
  (select count(*) from pg_policies where schemaname='public') policies,
