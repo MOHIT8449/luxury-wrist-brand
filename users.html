@@ -15,14 +15,10 @@
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
     .roles-small{font-size:12px;color:var(--erp-muted);line-height:1.5;margin:4px 0 0}
-    .roles-table{min-width:1180px}
-    .roles-table input[type=email]{min-width:190px}
-    .roles-table input[type=tel]{min-width:120px}
-    .roles-table input,.roles-table select,.nu-grid input,.nu-grid select{width:100%;padding:8px;border:1px solid #cfd6de;border-radius:6px;font:inherit;font-size:13px;background:#fff;box-sizing:border-box}
-    .roles-table button,.nu-btn{padding:8px 12px;background:var(--erp-red);border:0;border-radius:6px;color:#fff;font-weight:600;cursor:pointer;white-space:nowrap;font:inherit;font-size:13px}
-    .roles-table button:disabled,.nu-btn:disabled{opacity:.5;cursor:not-allowed}
+    .nu-grid input,.nu-grid select{width:100%;padding:8px;border:1px solid #cfd6de;border-radius:6px;font:inherit;font-size:13px;background:#fff;box-sizing:border-box}
+    .nu-btn{padding:8px 12px;background:var(--erp-red);border:0;border-radius:6px;color:#fff;font-weight:600;cursor:pointer;white-space:nowrap;font:inherit;font-size:13px}
+    .nu-btn:disabled{opacity:.5;cursor:not-allowed}
     .nu-btn.ghost{background:#fff;color:var(--erp-ink);border:1px solid var(--erp-line)}
-    .roles-table select{min-width:120px}
     .role-actions{display:flex;gap:8px;flex:none}
     #roleManagerMessage,#newUserMessage{color:#315a83;margin:0 0 10px;font-size:13px;white-space:pre-wrap}
     .nu-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) auto;gap:10px;align-items:end}
@@ -30,13 +26,11 @@
     .nu-pass{display:flex;gap:6px}
     .nu-done{margin-top:12px;padding:12px 14px;border-radius:8px;background:#e3f4ea;color:#14532d;font-size:13px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
     .nu-done pre{margin:0;font:inherit;white-space:pre-wrap;flex:1}
-    .login-cell small{display:block;color:var(--erp-muted);font-size:11.5px;margin-top:3px;overflow-wrap:anywhere}
     .preview-table td:first-child{font-weight:700;white-space:nowrap}
     .preview-table td{font-size:13px;vertical-align:top}
     .erp-card+.erp-card{margin-top:14px}
     @media(max-width:1100px){.nu-grid{grid-template-columns:1fr 1fr}}
     @media(max-width:560px){.nu-grid{grid-template-columns:1fr}.role-actions{flex-wrap:wrap}}
-    .pages-row>td{background:#f7f9fb}
     .pg-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:13px}
     .pg-head b{margin-right:auto}
     .pg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 16px}
@@ -45,31 +39,99 @@
     .pg-grid label input{width:16px;height:16px;flex:none;accent-color:var(--erp-red)}
     .pg-grid label.off{color:#a0a8b1;cursor:not-allowed}
     .pg-grid label small{color:#a0a8b1;font-size:11px}
-    .roles-table button.pg-btn{background:#fff;color:var(--erp-ink);border:1px solid var(--erp-line)}
-    .roles-table button.pf-allow{display:inline-block;width:auto;margin:4px 0 0;padding:2px 9px;border-radius:10px;border:1px solid var(--erp-line);background:#fff;color:#5b6672;font:600 11px "Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;box-shadow:none}
-    .roles-table button.pf-allow[aria-pressed=true]{background:#f3e8ff;color:#6b21a8;border-color:#d8b4fe}
     [hidden]{display:none!important}
     .br-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
     .br-chips label{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1.5px solid #d6dde6;border-radius:99px;font-size:13px;font-weight:600;cursor:pointer;background:#fff}
     .br-chips label:has(input:checked){border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff)}
     .br-chips input{width:15px;height:15px;accent-color:var(--c)}
     .br-note{font-size:12px;color:var(--erp-muted);margin-top:6px}
-    .roles-table button.br-btn{display:block}
-    .roles-table button.br-btn.br-on{border-color:#c9b26a;background:#fff8e6;color:#7a5200}
     .app-box{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:6px}
     .app-pill{display:inline-block;padding:2px 9px;border-radius:10px;font:700 11.5px "Segoe UI",Roboto,Arial,sans-serif;white-space:nowrap}
     .app-pill.on{background:#dcfce7;color:#166534}
     .app-pill.off{background:#fef3c7;color:#92400e}
-    .roles-table button.ac-btn{width:auto;padding:4px 10px;font-size:12px;border-radius:6px;background:#0f766e}
-    .roles-table button.ac-btn.ghost{background:#fff;color:#0f766e;border:1px solid #0f766e}
-    .roles-table button.ac-wa{width:auto;padding:4px 10px;font-size:12px;border-radius:6px;background:#16a34a}
-    .roles-table button.ac-cp{width:auto;padding:4px 10px;font-size:12px;border-radius:6px;background:#fff;color:var(--erp-ink);border:1px solid var(--erp-line)}
+    .app-box button{border:0;color:#fff;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit;height:30px}
+    .app-box button:disabled{opacity:.5}
+    .app-box button.ac-btn{width:auto;padding:4px 10px;font-size:12px;border-radius:6px;background:#0f766e}
+    .app-box button.ac-btn.ghost{background:#fff;color:#0f766e;border:1px solid #0f766e}
+    .app-box button.ac-wa{width:auto;padding:4px 10px;font-size:12px;border-radius:6px;background:#16a34a}
+    .app-box button.ac-cp{width:auto;padding:4px 10px;font-size:12px;border-radius:6px;background:#fff;color:var(--erp-ink);border:1px solid var(--erp-line)}
     .ac-code{font:800 17px/1 ui-monospace,Consolas,monospace;letter-spacing:3px;color:#0f172a;background:#fef9c3;border:1px dashed #ca8a04;border-radius:6px;padding:4px 8px}
     .ac-row{display:inline-flex;gap:4px;align-items:center;flex-wrap:nowrap}
-    .roles-table button.va-btn{background:#5b21b6;color:#fff}
-    .roles-table tr.va-focus>td{background:#f5f3ff;box-shadow:inset 0 2px 0 #7c3aed}
     #vaOpen{background:#5b21b6;color:#fff;border-color:#5b21b6}
-    .login-cell .app-box small{display:inline;margin:0;color:var(--erp-muted);font-size:11px}
+    .app-box small{display:inline;margin:0;color:var(--erp-muted);font-size:11px}
+    /* Manage Users: search + filters + compact list + side panel (11 Dec 2026) */
+    .um-tools{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px}
+    .um-tools input,.um-tools select,.um-form input,.um-form select{width:100%;height:36px;padding:0 10px;border:1px solid #cfd6de;border-radius:8px;font:inherit;font-size:13px;background:#fff;box-sizing:border-box;min-width:0}
+    .um-tools input:focus,.um-form input:focus,.um-form select:focus{outline:0;border-color:var(--erp-red);box-shadow:var(--erp-ring,0 0 0 3px rgba(0,67,77,.16))}
+    .um-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+    .um-chip{height:28px;padding:0 11px;border:1px solid var(--erp-line);border-radius:99px;background:#fff;color:var(--erp-ink);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+    .um-chip b{font-weight:800;margin-left:2px}
+    .um-chip.warn b{color:#b42318}
+    .um-chip.on{background:var(--erp-red);border-color:var(--erp-red);color:#fff}.um-chip.on b{color:#fff}
+    #roleManagerMessage{font-size:12.5px;margin:2px 0 8px;color:var(--erp-muted)}
+    .um-list{border:1px solid var(--erp-line);border-radius:10px;overflow:hidden;background:#fff}
+    .um-row{display:grid;grid-template-columns:36px minmax(0,1.5fr) minmax(0,.9fr) minmax(0,1.7fr) auto;gap:4px 12px;align-items:center;padding:8px 12px;border-top:1px solid var(--erp-line);cursor:pointer}
+    .um-row:first-child{border-top:0}
+    .um-row:hover{background:#f7faf9}
+    .um-row.sel{background:#eef6f5;box-shadow:inset 3px 0 0 var(--erp-red)}
+    .um-row.off{opacity:.62}
+    .um-av{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#e6eeee;color:var(--erp-red);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex:none}
+    .um-av.lg{width:46px;height:46px;font-size:19px}
+    .um-who{min-width:0}
+    .um-who b{display:block;font-size:14px;font-weight:700;color:var(--erp-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .um-who small,.um-rl small{display:block;color:var(--erp-muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .um-rl{min-width:0}
+    .um-rb{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.03em;background:#eef1f4;color:#334155;white-space:nowrap}
+    .um-rb.r-admin{background:#fde2e4;color:#9f1239}.um-rb.r-manager{background:#ede9fe;color:#5b21b6}.um-rb.r-sales{background:#dbeafe;color:#1e40af}
+    .um-rb.r-warehouse{background:#fef3c7;color:#92400e}.um-rb.r-transport{background:#e0f2fe;color:#075985}.um-rb.r-accounts{background:#dcfce7;color:#166534}
+    .um-rb.r-cashier{background:#ccfbf1;color:#115e59}.um-rb.r-driver{background:#f1f5f9;color:#334155}.um-rb.r-none{background:#fee2e2;color:#b42318}
+    .um-tags{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+    .um-t{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap;background:#f1f5f9;color:#64748b}
+    .um-t.ok{background:#dcfce7;color:#166534}.um-t.bad{background:#fee2e2;color:#b42318}.um-t.warn{background:#fef3c7;color:#92400e}
+    .um-t.code{background:#fef9c3;color:#854d0e}.um-t.pf{background:#f3e8ff;color:#6b21a8}.um-t.br{background:#fff8e6;color:#7a5200}.um-t.mute{background:#f1f5f9;color:#94a3b8;font-weight:600}
+    .um-btns,.um-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+    .um-btns{flex-wrap:nowrap;justify-content:flex-end;min-width:142px}
+    .um-sec .um-acts{gap:5px}.um-sec .um-acts .um-b{padding:0 9px}.um-sec .um-acts .um-b.save{padding:0 16px}
+    .um-acts .app-box{margin:0;margin-right:4px}
+    .um-b{height:32px;padding:0 11px;border:1px solid var(--erp-line);border-radius:8px;background:#fff;color:var(--erp-ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+    .um-b:hover{border-color:#b9c3cc}
+    .um-b:disabled{opacity:.5;cursor:not-allowed}
+    .um-b.pri{border-color:var(--erp-red);color:var(--erp-red)}
+    .um-b.save{background:var(--erp-red);border-color:var(--erp-red);color:#fff;font-weight:700;padding:0 18px}
+    .um-b.va{background:#5b21b6;border-color:#5b21b6;color:#fff}
+    .um-b.um-tg[aria-pressed=true]{background:#f3e8ff;color:#6b21a8;border-color:#d8b4fe}
+    .um-empty{padding:28px 14px;text-align:center;color:var(--erp-muted);font-size:13px}
+    .um-clear{border:0;background:none;color:var(--erp-red);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+    body.um-lock{overflow:hidden}
+    .um-drawer{position:fixed;inset:0;z-index:1150}
+    .um-back{position:absolute;inset:0;background:rgba(15,23,42,.35)}
+    .um-panel{position:absolute;top:0;right:0;bottom:0;width:min(580px,100vw);background:#fff;box-shadow:-8px 0 30px rgba(15,23,42,.18);display:flex;flex-direction:column;animation:umIn .18s ease-out}
+    @keyframes umIn{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}
+    .um-ph{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid var(--erp-line);background:#fafbfa}
+    .um-hd{display:flex;gap:10px;align-items:center;min-width:0;flex:1}
+    .um-hd .um-who b{font-size:16px;white-space:normal}
+    .um-hd .um-who small{white-space:normal}
+    .um-hd .um-tags{margin-top:5px}
+    .um-x{flex:none;width:34px;height:34px;border:1px solid var(--erp-line);border-radius:8px;background:#fff;font-size:15px;cursor:pointer;color:var(--erp-ink)}
+    .um-body{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px 14px 18px}
+    .um-sec{padding:10px 0;border-bottom:1px solid var(--erp-line)}
+    .um-sec:last-of-type{border-bottom:0}
+    .um-st{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--erp-muted);margin-bottom:8px}
+    .um-form{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-bottom:10px}
+    .um-f{display:block;min-width:0}
+    .um-f>span{display:block;font-size:11.5px;font-weight:600;color:#4b5763;margin-bottom:3px}
+    .um-pw{display:flex;gap:6px}.um-pw .um-b{height:36px}
+    #umMsg{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:#f0fdf4;font-size:12.5px;font-weight:600;white-space:pre-wrap}
+    .um-subp:not(:empty){margin-top:6px;padding:10px;border:1px solid var(--erp-line);border-radius:10px;background:#f7f9fb}
+    .um-subp .pg-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+    .um-sec .app-box{margin-top:0}
+    @media(max-width:900px){.um-tools{grid-template-columns:repeat(4,minmax(0,1fr))}.um-tools input{grid-column:1/-1}
+      .um-row{grid-template-columns:36px minmax(0,1fr) auto;grid-template-areas:"av who btn" "av rl rl" "av tg tg"}
+      .um-row>.um-av{grid-area:av;align-self:start}.um-row>.um-who{grid-area:who}.um-row>.um-rl{grid-area:rl;display:flex;gap:8px;align-items:center}.um-row>.um-tags{grid-area:tg}.um-row>.um-btns{grid-area:btn}}
+    @media(max-width:560px){.um-tools{grid-template-columns:1fr 1fr}.um-f.wide{grid-column:1/-1}
+      #roleManager>.erp-card-head{flex-wrap:wrap;gap:8px}#roleManager .role-actions{width:100%;flex-wrap:nowrap}#roleManager .role-actions>*{flex:1;padding-left:6px;padding-right:6px;font-size:12.5px;white-space:nowrap}
+      .um-sec .um-acts .um-b{padding:0 8px;font-size:12px}.um-btns{min-width:0}
+      .um-row{padding:9px 10px}.um-row .um-b.va{display:none}.um-panel{width:100vw}}
   </style>
 </head>
 <body>
@@ -105,13 +167,16 @@
         </div>
       </div>
       <div class="erp-card-body">
-        <p id="roleManagerMessage">Loading users...</p>
-        <div class="erp-scroll">
-          <table class="erp-table roles-table">
-            <thead><tr><th>Login</th><th>Full Name</th><th>ERP Role</th><th>Login Mobile</th><th>Login Email</th><th>New Password</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody id="roleManagerRows"><tr><td colspan="8">Loading...</td></tr></tbody>
-          </table>
+        <div class="um-tools">
+          <input id="umQ" type="search" placeholder="🔍 Search name, mobile, email, emp. code" autocomplete="off" aria-label="Search users">
+          <select id="umRole" aria-label="Role"><option value="">All roles</option></select>
+          <select id="umSt" aria-label="Status"><option value="">Any status</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+          <select id="umApp" aria-label="App"><option value="">App: any</option><option value="on">App active</option><option value="off">Not started</option><option value="code">Code given</option></select>
+          <select id="umPh" aria-label="Photo"><option value="">Photo: any</option><option value="no">No photo</option><option value="yes">Has photo</option></select>
         </div>
+        <div class="um-chips" id="umChips"></div>
+        <p id="roleManagerMessage">Loading users...</p>
+        <div class="um-list" id="umList"></div>
       </div>
     </section>
 
@@ -121,6 +186,13 @@
       <div class="erp-scroll"><table class="erp-table preview-table"><thead><tr><th>Role</th><th>Who</th><th>Menu</th></tr></thead><tbody id="previewRows"></tbody></table></div>
     </section>
   </main>
+  <div class="um-drawer" id="umDrawer" hidden>
+    <div class="um-back" data-close="1"></div>
+    <aside class="um-panel" id="umPanel" role="dialog" aria-label="Edit user">
+      <div class="um-ph"><div class="um-hd" id="umHead"></div><button type="button" class="um-x" data-close="1" aria-label="Close">✕</button></div>
+      <div class="um-body" id="umBody"></div>
+    </aside>
+  </div>
   <script>
     const client=supabase.createClient("https://qstgwhbgbznxemajtave.supabase.co","sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o");
     const el=id=>document.getElementById(id);
@@ -151,7 +223,8 @@
       el("nuDocsBox").hidden=false;
       nuDocs=ERPDocs.panel({client,mount:el("nuDocs"),entity:"USER",id:null,slots:["PHOTO","AADHAAR"]});
     }
-    function roleMessage(value,isError=false){const m=el("roleManagerMessage");m.textContent=value;m.style.color=isError?"#b12b2b":"#315a83"}
+    // Message for an action: inside the side panel when it is open, else above the list.
+    function roleMessage(value,isError=false){const d=el("umMsg"),m=d&&!el("umDrawer").hidden?d:el("roleManagerMessage");m.hidden=!value;m.textContent=value;m.style.color=isError?"#b12b2b":"#13824a"}
     function newMessage(value,isError=false){const m=el("newUserMessage");m.hidden=!value;m.textContent=value;m.style.color=isError?"#b12b2b":"#315a83"}
     function select(options,initial){const s=document.createElement("select");for(const [v,t] of options)s.add(new Option(t,v));s.value=initial;return s}
     function cell(tr,node){const td=tr.insertCell();if(node instanceof Node)td.appendChild(node);else td.textContent=node==null?"":String(node);return td}
@@ -159,10 +232,16 @@
     function makePassword(){const a="abcdefghjkmnpqrstuvwxyz",d="23456789",pick=s=>s[crypto.getRandomValues(new Uint32Array(1))[0]%s.length];
       let p="";for(let i=0;i<4;i++)p+=pick(a);for(let i=0;i<4;i++)p+=pick(d);return p.charAt(0).toUpperCase()+p.slice(1)}
 
+    // Manage Users list (Mohit, 11 Dec 2026): search + filters + compact rows; editing opens in a side panel.
+    let UM=[],umCtx={},umOpen=null;const umF={q:"",role:"",st:"",app:"",ph:""};
+    const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+    const roleShort=r=>r?((ROLES.find(x=>x[0]===r)||["",r.toUpperCase()])[1].split(" — ")[0]):"NO ROLE";
+    const uName=u=>u.full_name||String(u.email||"").split("@")[0]||u.mobile||"—";
+    function listMessage(value,isError=false){const m=el("roleManagerMessage");m.textContent=value;m.style.color=isError?"#b12b2b":"var(--erp-muted)"}
+
     async function loadRoleManager(){
       if(!roleAdminReady)return;
-      roleMessage("Loading users...");
-      const body=el("roleManagerRows");body.replaceChildren();
+      listMessage("Loading users...");
       try{
         const {data,error}=await client.rpc("lwb_admin_users");
         if(error)throw error;
@@ -174,110 +253,175 @@
         if(userDocs){const ids=users.filter(u=>(userDocs.get(u.user_id)||new Set()).has("PHOTO")&&!userPhotos.has(u.user_id)).map(u=>u.user_id);
           if(ids.length){const got=await ERPDocs.avatars(client,"USER",ids);for(const id of ids)userPhotos.set(id,got.get(id)||"")}}
         if(!nuDocs)mountNewDocs();
-        if(!users.length){cell(body.insertRow(),"No users yet.").colSpan=8;return}
         let pa=await client.from("lwb_user_page_access").select("user_id,hidden,extra");
         extraReady=!pa.error;
         if(pa.error)pa=await client.from("lwb_user_page_access").select("user_id,hidden");
         pageAccess={};pageExtra={};for(const r of (pa.error?[]:pa.data||[])){pageAccess[r.user_id]=r.hidden||[];pageExtra[r.user_id]=r.extra||[]}
         // Users with a working Authenticator OTP; empty until lwb_login_otp_setup.sql is run.
         const otp=await client.rpc("lwb_admin_otp_users"),otpSet=new Set(otp.error?[]:(otp.data||[]).map(r=>typeof r==="string"?r:r.lwb_admin_otp_users));
-        // MPIN quick login (lwb_mpin_setup.sql): users with an MPIN on at least one phone.
         // First-time access code (lwb_access_code_setup.sql): codes made by Admin and not used yet.
         const ac=await client.rpc("lwb_admin_access_codes"),acMap=new Map(ac.error?[]:(ac.data||[]).map(r=>[r.user_id,r]));
+        // MPIN quick login (lwb_mpin_setup.sql): users with an MPIN on at least one phone.
         const mp=await client.rpc("lwb_admin_mpin_users"),mpinSet=new Set(mp.error?[]:(mp.data||[]).map(r=>typeof r==="string"?r:r.lwb_admin_mpin_users));
-        // Who may see Profit on PO screens (lwb_profit_view_setup.sql); Admin always sees it.
-        // Brands per Sales Head / Salesman (lwb_user_companies; same as Companies > Team brands). Mohit, 6 Dec 2026.
+        // Brands per Sales Head / Salesman / Accounts / Cashier (lwb_user_companies; same as Companies > Team brands).
         brandCos=[];brandOf=new Map();
         try{if(!window.LWBBrand)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="brand-filter.js";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
-          // lwb_user_brand_list (Accounts / Cashier too, 6 Dec 2026); older database: lwb_brand_team (Sales Head / Salesman).
           const B=await LWBBrand.load(client,true),ub=await client.rpc("lwb_user_brand_list");
           if(!ub.error&&ub.data){brandCos=B.companies||[];for(const t of ub.data.users||[])brandOf.set(t.id,t.ids||[])}
           else{const bt=await client.rpc("lwb_brand_team");if(!bt.error){brandCos=B.companies||[];for(const t of bt.data||[])brandOf.set(t.user_id,t.company_ids||[])}}}catch(e){}
+        // Who may see Profit on PO screens (lwb_profit_view_setup.sql); Admin always sees it.
         const pv=await client.rpc("lwb_profit_landing"),pfReady=!pv.error&&pv.data&&pv.data.admin===true,pfSet=new Set(pfReady?pv.data.viewers||[]:[]);
-        for(const u of users){
-          const row=body.insertRow();row.dataset.uid=u.user_id;
-          const login=document.createElement("div");login.className="login-cell";
-          login.textContent=u.mobile||u.email||"—";
-          const sub=document.createElement("small");
-          const em=empOf.get(u.user_id);
-          sub.textContent=[em?"Employee "+em.emp_code+" · "+(em.designation||"-"):"",u.mobile&&u.email?u.email:"",otp.error?"":otpSet.has(u.user_id)?"OTP set":"OTP not set",mp.error?"":mpinSet.has(u.user_id)?"MPIN set":"",u.last_sign_in_at?"Last sign-in "+LWBDate.d(u.last_sign_in_at):"Never signed in"].filter(Boolean).join(" · ");
-          login.append(sub);
-          if(!ac.error)login.append(appBox(u,acMap.get(u.user_id)));
-          if(userDocs){
-            const ph=userPhotos.get(u.user_id);
-            if(ph){const im=document.createElement("img");im.className="ed-av";im.alt="";im.src=ph;login.prepend(im)}
-            const tg=document.createElement("div");tg.innerHTML=ERPDocs.badge("USER",userDocs.get(u.user_id)||new Set(),["PHOTO"]);login.append(tg);
-          }
-          cell(row,login);
-          const name=input(u.full_name||String(u.email||"").split("@")[0],{maxLength:150});cell(row,name);
-          const role=select([["","Select Role"],...ROLES],String(u.erp_role||""));cell(row,role);
-          const mob=input(u.mobile,{type:"tel",inputMode:"numeric",maxLength:14,placeholder:"10 digits"});cell(row,mob);
-          const mail=input(u.email,{type:"email",maxLength:254,placeholder:"name@example.com",autocomplete:"off"});cell(row,mail);
-          const pass=input("",{placeholder:"Keep current",autocomplete:"new-password"});cell(row,pass);
-          const active=select([["true","ACTIVE"],["false","INACTIVE"]],u.is_active===false?"false":"true");cell(row,active);
-          const save=document.createElement("button");save.type="button";save.textContent="Save";
-          if(u.user_id===roleAdminUserId){role.disabled=true;active.disabled=true}
-          save.onclick=()=>saveUser(u,{name,role,mob,mail,pass,active},save);
-          const pages=document.createElement("button");pages.type="button";pages.className="pg-btn";
-          const count=()=>{const mine=ERPShell.menuFor(role.value).flatMap(g=>g.items),off=pageAccess[u.user_id]||[],plus=(pageExtra[u.user_id]||[]).filter(h=>!mine.some(i=>i.h===h));
-            pages.textContent="Pages "+mine.filter(i=>!off.includes(i.h)).length+"/"+mine.length+(plus.length?" +"+plus.length:"")+(PROFIT_ROLES.includes(role.value)&&off.includes(PROFIT_KEY)?" · Profit off":"")+(MARK_ROLES.includes(role.value)&&off.includes(MARK_KEY)?" · Mark off":"")};
-          count();role.addEventListener("change",count);
-          pages.onclick=()=>togglePages(row,u,role,count);
-          const acts=document.createElement("div");acts.className="role-actions";acts.append(save,pages);
-          // 👁 View as user (7 Dec 2026): opens the whole site as this login, view only (view-as.js).
-          if(window.LWBViewAs&&u.erp_role&&u.erp_role!=="admin"&&u.is_active!==false){
-            const va=document.createElement("button");va.type="button";va.className="pg-btn va-btn";va.textContent="👁 View";
-            va.title="See the website / app exactly as "+(u.full_name||"this user")+" sees it (view only)";
-            va.onclick=async()=>{va.disabled=true;va.textContent="Opening…";if(await LWBViewAs.start(u.user_id,client)!==true){va.disabled=false;va.textContent="👁 View"}};
-            acts.append(va)}
-          if(brandCos.length>1&&BRAND_ROLES.includes(u.erp_role)){
-            const bb=document.createElement("button");bb.type="button";bb.className="pf-allow br-btn";
-            const showB=()=>{const ids=brandOf.get(u.user_id)||[],names=brandCos.filter(c=>ids.includes(c.id)).map(c=>c.name);
-              bb.textContent="Brands: "+(names.length&&names.length<brandCos.length?names.join(" + "):"All");bb.classList.toggle("br-on",!!names.length&&names.length<brandCos.length);
-              bb.title="Which brands this login sees (SKUs, POs, targets). One brand = no brand picker in the top bar."};
-            showB();bb.onclick=()=>toggleBrands(row,u,showB);login.append(bb)}
-          if(userDocs){const dc=document.createElement("button");dc.type="button";dc.className="pg-btn";dc.textContent="📷 Photo & Docs";
-            dc.onclick=async()=>{await ERPDocs.open({client,entity:"USER",id:u.user_id,title:"Photo & documents · "+(u.full_name||u.mobile||u.email||""),info:true});userPhotos.delete(u.user_id);loadRoleManager()};
-            acts.append(dc)}
-          if(pfReady&&u.erp_role!=="admin"&&u.erp_role!=="driver"){
-            const pf=document.createElement("button");pf.type="button";pf.className="pf-allow";
-            const show=()=>{const y=pfSet.has(u.user_id);pf.setAttribute("aria-pressed",String(y));pf.textContent=y?"Profit: ON":"Profit: OFF";
-              pf.title=y?"Sees profit (rate − landing) on PO screens. Tap to stop.":"Does not see profit. Tap to allow profit on PO screens."};
-            show();
-            pf.onclick=async()=>{const y=!pfSet.has(u.user_id);pf.disabled=true;
-              const {error}=await client.rpc("lwb_price_viewer_set",{p_user:u.user_id,p_on:y});pf.disabled=false;
-              if(error){roleMessage("Profit permission not saved: "+error.message,true);return}
-              y?pfSet.add(u.user_id):pfSet.delete(u.user_id);show();
-              roleMessage((u.full_name||u.mobile||u.email)+(y?" now sees profit on PO screens.":" no longer sees profit."))};
-            login.append(pf)}
-          if(!otp.error&&otpSet.has(u.user_id)){
-            const reset=document.createElement("button");reset.type="button";reset.className="pg-btn";reset.textContent="Reset OTP";
-            reset.onclick=()=>resetOtp(u,reset);acts.append(reset);
-          }
-          if(!mp.error&&mpinSet.has(u.user_id)){
-            const rm=document.createElement("button");rm.type="button";rm.className="pg-btn";rm.textContent="Reset MPIN";
-            rm.onclick=()=>resetMpin(u,rm);acts.append(rm);
-          }
-          cell(row,acts);
-        }
-        roleMessage(users.length+" users. Mobile login works for users with a Login Mobile.");
+        umCtx={otpReady:!otp.error,mpReady:!mp.error,acReady:!ac.error,pfReady,pfSet};
+        UM=users.map(u=>{const em=empOf.get(u.user_id)||null;
+          return {u,em,otp:otpSet.has(u.user_id),mpin:mpinSet.has(u.user_id),pend:acMap.get(u.user_id)||null,docs:userDocs?(userDocs.get(u.user_id)||new Set()):null,
+            hay:[u.full_name,u.mobile,u.email,em&&em.emp_code,em&&em.designation,roleShort(u.erp_role)].filter(Boolean).join(" ").toLowerCase()}});
+        renderList();
+        if(umOpen)openUser(umOpen);
         focusUser();
       }catch(err){
-        cell(body.insertRow(),setupHint(err)).colSpan=8;
-        roleMessage("Users could not be loaded: "+setupHint(err),true);
+        el("umList").innerHTML='<div class="um-empty">'+esc(setupHint(err))+'</div>';
+        listMessage("Users could not be loaded: "+setupHint(err),true);
       }
+    }
+
+    function umMatch(x,skip){
+      const u=x.u,f=umF;
+      if(skip!=="role"&&f.role&&String(u.erp_role||"")!==f.role)return false;
+      if(skip!=="st"&&f.st==="active"&&u.is_active===false)return false;
+      if(skip!=="st"&&f.st==="inactive"&&u.is_active!==false)return false;
+      if(skip!=="app"&&f.app==="on"&&!u.last_sign_in_at)return false;
+      if(skip!=="app"&&f.app==="off"&&u.last_sign_in_at)return false;
+      if(skip!=="app"&&f.app==="code"&&!x.pend)return false;
+      if(skip!=="ph"&&f.ph==="no"&&!(x.docs&&!x.docs.has("PHOTO")))return false;
+      if(skip!=="ph"&&f.ph==="yes"&&!(x.docs&&x.docs.has("PHOTO")))return false;
+      if(f.q){const words=f.q.toLowerCase().split(/\s+/).filter(Boolean);if(!words.every(w=>x.hay.includes(w)))return false}
+      return true;
+    }
+    // Status pills of one user (row + side panel). Key status bold and coloured, the rest muted.
+    function umTags(x){
+      const u=x.u,t=[];
+      t.push(u.is_active===false?'<span class="um-t bad">Inactive</span>':'<span class="um-t ok">Active</span>');
+      if(umCtx.acReady)t.push(u.last_sign_in_at?'<span class="um-t ok">App active</span>':'<span class="um-t warn">Not started</span>');
+      if(x.pend)t.push('<span class="um-t code">Code given</span>');
+      if(x.docs&&!x.docs.has("PHOTO"))t.push('<span class="um-t bad">No photo</span>');
+      if(umCtx.pfReady&&umCtx.pfSet.has(u.user_id))t.push('<span class="um-t pf">Profit ON</span>');
+      const bIds=brandOf.get(u.user_id)||[];
+      if(brandCos.length>1&&BRAND_ROLES.includes(u.erp_role)&&bIds.length&&bIds.length<brandCos.length)
+        t.push('<span class="um-t br">'+esc(brandCos.filter(c=>bIds.includes(c.id)).map(c=>c.name).join(" + "))+'</span>');
+      if(x.otp)t.push('<span class="um-t mute">OTP</span>');
+      if(x.mpin)t.push('<span class="um-t mute">MPIN</span>');
+      return t.join("");
+    }
+    function umAvatar(x,cls){
+      const ph=userPhotos.get(x.u.user_id),n=uName(x.u);
+      return ph?'<img class="'+cls+'" alt="" src="'+esc(ph)+'">':'<span class="'+cls+' um-ini">'+esc(n.trim().charAt(0).toUpperCase()||"?")+'</span>';
+    }
+    function umSub(x){const u=x.u;
+      return [u.mobile,x.em?x.em.emp_code:"",x.em&&x.em.designation?x.em.designation:"",u.email&&u.mobile?u.email:(!u.mobile?u.email:"")].filter(Boolean).map(esc).join(" · ")}
+
+    function renderList(){
+      const box=el("umList");
+      // Quick count chips: each one is a filter in one tap.
+      const n=(k,v)=>UM.filter(x=>{const s=umF[k];umF[k]=v;const ok=umMatch(x,null);umF[k]=s;return ok}).length;
+      const chips=[["","","All",UM.length],["st","active","Active",n("st","active")],["st","inactive","Inactive",n("st","inactive")]];
+      if(umCtx.acReady)chips.push(["app","off","Not started",n("app","off")],["app","code","Code given",n("app","code")]);
+      if(userDocs)chips.push(["ph","no","No photo",n("ph","no")]);
+      el("umChips").innerHTML=chips.map(([k,v,t,c])=>{const on=k?umF[k]===v:!umF.st&&!umF.app&&!umF.ph&&!umF.role&&!umF.q;
+        return '<button type="button" class="um-chip'+(on?" on":"")+(k&&c&&(v==="inactive"||v==="off"||v==="no")?" warn":"")+'" data-k="'+k+'" data-v="'+v+'">'+t+' <b>'+c+'</b></button>'}).join("");
+      const list=UM.filter(x=>umMatch(x));
+      box.replaceChildren();
+      if(!UM.length){box.innerHTML='<div class="um-empty">No users yet.</div>'}
+      else if(!list.length){box.innerHTML='<div class="um-empty">No user matches. <button type="button" class="um-clear">Clear search &amp; filters</button></div>'}
+      for(const x of list){
+        const u=x.u,r=document.createElement("div");r.className="um-row"+(u.is_active===false?" off":"")+(u.user_id===umOpen?" sel":"");r.dataset.uid=u.user_id;
+        r.innerHTML=umAvatar(x,"um-av")+
+          '<div class="um-who"><b>'+esc(uName(u))+'</b><small>'+(umSub(x)||"—")+'</small></div>'+
+          '<div class="um-rl"><span class="um-rb r-'+esc(u.erp_role||"none")+'">'+esc(roleShort(u.erp_role))+'</span><small>'+(u.last_sign_in_at?"Last sign-in "+esc(LWBDate.d(u.last_sign_in_at)):"Never signed in")+'</small></div>'+
+          '<div class="um-tags">'+umTags(x)+'</div>'+
+          '<div class="um-btns"><button type="button" class="um-b pri" data-a="edit">✎ Edit</button>'+
+          (window.LWBViewAs&&u.erp_role&&u.erp_role!=="admin"&&u.is_active!==false?'<button type="button" class="um-b va" data-a="view" title="See the website / app exactly as '+esc(uName(u))+' sees it (view only)">👁 View</button>':'')+'</div>';
+        box.append(r);
+      }
+      const act=UM.filter(x=>x.u.is_active!==false).length;
+      listMessage((list.length===UM.length?UM.length+" users":"Showing "+list.length+" of "+UM.length+" users")+" · "+act+" active. Tap a user to edit.");
+    }
+    async function umViewAs(u,btn){btn.disabled=true;const t=btn.textContent;btn.textContent="Opening…";if(await LWBViewAs.start(u.user_id,client)!==true){btn.disabled=false;btn.textContent=t}}
+
+    // Side panel: every edit and action for one user (Save, Pages, View, Photo & Docs, access code, Reset OTP / MPIN, Profit, Brands).
+    function closeUser(){umOpen=null;el("umDrawer").hidden=true;document.body.classList.remove("um-lock");el("umBody").replaceChildren();
+      for(const r of el("umList").querySelectorAll(".um-row.sel"))r.classList.remove("sel")}
+    function openUser(id){
+      const x=UM.find(y=>y.u.user_id===id);if(!x){closeUser();return null}
+      const u=x.u,body=el("umBody");umOpen=id;
+      for(const r of el("umList").querySelectorAll(".um-row"))r.classList.toggle("sel",r.dataset.uid===id);
+      el("umHead").innerHTML=umAvatar(x,"um-av lg")+'<div class="um-who"><b>'+esc(uName(u))+'</b><small>'+(umSub(x)||"—")+'</small><div class="um-tags">'+
+        '<span class="um-rb r-'+esc(u.erp_role||"none")+'">'+esc(roleShort(u.erp_role))+'</span>'+umTags(x)+'</div></div>';
+      const msg=document.createElement("p");msg.id="umMsg";msg.hidden=true;
+      const sec=(t)=>{const d=document.createElement("div");d.className="um-sec";if(t){const h=document.createElement("div");h.className="um-st";h.textContent=t;d.append(h)}return d};
+      // 1. Login details
+      const f1=sec("Login details"),g=document.createElement("div");g.className="um-form";
+      const fld=(label,node,wide)=>{const w=document.createElement("label");w.className="um-f"+(wide?" wide":"");const s=document.createElement("span");s.textContent=label;w.append(s,node);g.append(w);return node};
+      const name=fld("Full Name",input(uName(u),{maxLength:150}));
+      const role=fld("ERP Role",select([["","Select Role"],...ROLES],String(u.erp_role||"")));
+      const mob=fld("Login Mobile",input(u.mobile,{type:"tel",inputMode:"numeric",maxLength:14,placeholder:"10 digits"}));
+      const active=fld("Status",select([["true","ACTIVE"],["false","INACTIVE"]],u.is_active===false?"false":"true"));
+      const mail=fld("Login Email",input(u.email,{type:"email",maxLength:254,placeholder:"name@example.com",autocomplete:"off"}),"w");
+      const pw=document.createElement("div");pw.className="um-pw";const pass=input("",{placeholder:"Keep current",autocomplete:"new-password"});
+      const gen=document.createElement("button");gen.type="button";gen.className="um-b";gen.textContent="Auto";gen.title="Make a password";gen.onclick=()=>{pass.value=makePassword()};pw.append(pass,gen);
+      fld("New Password",pw,"w");
+      if(u.user_id===roleAdminUserId){role.disabled=true;active.disabled=true}
+      f1.append(g);
+      // 2. Actions in one row
+      const acts=document.createElement("div");acts.className="um-acts";
+      const btn=(t,cls,fn,title)=>{const b=document.createElement("button");b.type="button";b.className="um-b"+(cls?" "+cls:"");b.textContent=t;if(title)b.title=title;b.onclick=()=>fn(b);acts.append(b);return b};
+      const save=btn("Save","save",b=>saveUser(u,{name,role,mob,mail,pass,active},b));
+      const sub=document.createElement("div");sub.className="um-subp";
+      const pages=btn("Pages","",()=>togglePages(sub,u,role,count),"Tick or untick single pages for this user");
+      const count=()=>{const mine=ERPShell.menuFor(role.value).flatMap(g=>g.items),off=pageAccess[u.user_id]||[],plus=(pageExtra[u.user_id]||[]).filter(h=>!mine.some(i=>i.h===h));
+        pages.textContent="Pages "+mine.filter(i=>!off.includes(i.h)).length+"/"+mine.length+(plus.length?" +"+plus.length:"")+(PROFIT_ROLES.includes(role.value)&&off.includes(PROFIT_KEY)?" · Profit off":"")};
+      count();role.addEventListener("change",count);
+      if(window.LWBViewAs&&u.erp_role&&u.erp_role!=="admin"&&u.is_active!==false)btn("👁 View","va",b=>umViewAs(u,b),"See the website / app exactly as "+uName(u)+" sees it (view only)");
+      if(userDocs)btn("📷 Photo & Docs","",async()=>{await ERPDocs.open({client,entity:"USER",id:u.user_id,title:"Photo & documents · "+uName(u),info:true});userPhotos.delete(u.user_id);loadRoleManager()});
+      f1.append(acts);
+      // 3. App access: first-login code / forgot password, Reset OTP, Reset MPIN
+      const f2=sec("App access"),lg=document.createElement("div");lg.className="um-acts";
+      if(umCtx.acReady)lg.append(appBox(u,x.pend));
+      const rb=(t,fn,title)=>{const b=document.createElement("button");b.type="button";b.className="um-b";b.textContent=t;b.title=title;b.onclick=()=>fn(b);lg.append(b)};
+      if(umCtx.otpReady&&x.otp)rb("Reset OTP",b=>resetOtp(u,b),"Authenticator OTP: scan a new QR at next login");
+      if(umCtx.mpReady&&x.mpin)rb("Reset MPIN",b=>resetMpin(u,b),"Lost phone or forgotten MPIN");
+      if(lg.children.length)f2.append(lg);else f2.hidden=true;
+      // 4. Rights: Profit and Brands
+      const rights=document.createElement("div");rights.className="um-acts";
+      if(umCtx.pfReady&&u.erp_role!=="admin"&&u.erp_role!=="driver"){
+        const pf=document.createElement("button");pf.type="button";pf.className="um-b um-tg";
+        const show=()=>{const y=umCtx.pfSet.has(u.user_id);pf.setAttribute("aria-pressed",String(y));pf.textContent=y?"Profit: ON":"Profit: OFF";
+          pf.title=y?"Sees profit (rate − landing) on PO screens. Tap to stop.":"Does not see profit. Tap to allow profit on PO screens."};
+        show();
+        pf.onclick=async()=>{const y=!umCtx.pfSet.has(u.user_id);pf.disabled=true;
+          const {error}=await client.rpc("lwb_price_viewer_set",{p_user:u.user_id,p_on:y});pf.disabled=false;
+          if(error){roleMessage("Profit permission not saved: "+error.message,true);return}
+          y?umCtx.pfSet.add(u.user_id):umCtx.pfSet.delete(u.user_id);show();renderList();
+          roleMessage(uName(u)+(y?" now sees profit on PO screens.":" no longer sees profit."))};
+        rights.append(pf)}
+      if(brandCos.length>1&&BRAND_ROLES.includes(u.erp_role)){
+        const bb=document.createElement("button");bb.type="button";bb.className="um-b um-tg";
+        const showB=()=>{const ids=brandOf.get(u.user_id)||[],names=brandCos.filter(c=>ids.includes(c.id)).map(c=>c.name),lim=!!names.length&&names.length<brandCos.length;
+          bb.textContent="Brands: "+(lim?names.join(" + "):"All");bb.setAttribute("aria-pressed",String(lim));
+          bb.title="Which brands this login sees (SKUs, POs, targets). One brand = no brand picker in the top bar."};
+        showB();bb.onclick=()=>toggleBrands(sub,u,()=>{showB();renderList()});rights.append(bb)}
+      if(rights.children.length){const f3=sec("Rights");f3.append(rights);body.replaceChildren(msg,f1,f2,f3,sub)}
+      else body.replaceChildren(msg,f1,f2,sub);
+      const d=el("umDrawer");if(d.hidden){d.hidden=false;document.body.classList.add("um-lock");el("umPanel").scrollTop=0}
+      return {pages};
     }
 
     // Brands panel (Mohit, 6 Dec 2026): Admin ticks the brands a Sales Head / Salesman sees.
     // None or every brand ticked = all brands (top bar picker with All). One brand = only that brand, no picker.
-    function toggleBrands(row,u,showB){
-      const next=row.nextElementSibling;
-      if(next&&next.classList.contains("pages-row")){next.remove();if(next.dataset.k==="br")return}
-      const tr=document.createElement("tr");tr.className="pages-row";tr.dataset.k="br";
-      const td=tr.insertCell();td.colSpan=8;
+    function toggleBrands(host,u,showB){
+      if(host.dataset.k==="br"){host.replaceChildren();host.dataset.k="";return}
       const head=document.createElement("div");head.className="pg-head";
-      const title=document.createElement("b");title.textContent="Brands for "+(u.full_name||u.mobile||u.email);
-      const save=document.createElement("button");save.type="button";save.textContent="Save Brands";
+      const title=document.createElement("b");title.textContent="Brands for "+uName(u);
+      const save=document.createElement("button");save.type="button";save.className="um-b save";save.textContent="Save Brands";
       head.append(title,save);
       const have=brandOf.get(u.user_id)||[],chips=document.createElement("div");chips.className="br-chips";
       for(const c of brandCos){const lab=document.createElement("label"),cb=document.createElement("input");cb.type="checkbox";cb.value=c.id;cb.checked=have.includes(c.id);
@@ -288,26 +432,23 @@
         let ids=[...chips.querySelectorAll("input:checked")].map(x=>x.value);if(ids.length===brandCos.length)ids=[];
         save.disabled=true;const {error}=await client.rpc("lwb_set_user_companies",{p_user_id:u.user_id,p_company_ids:ids});save.disabled=false;
         if(error){roleMessage("Brands not saved: "+error.message,true);return}
-        brandOf.set(u.user_id,ids);showB();tr.remove();
-        roleMessage((u.full_name||"User")+": "+(ids.length?"only "+brandCos.filter(c=>ids.includes(c.id)).map(c=>c.name).join(" + "):"all brands")+". Shows on their next page open.");
+        brandOf.set(u.user_id,ids);host.replaceChildren();host.dataset.k="";showB();
+        roleMessage(uName(u)+": "+(ids.length?"only "+brandCos.filter(c=>ids.includes(c.id)).map(c=>c.name).join(" + "):"all brands")+". Shows on their next page open.");
       };
-      td.append(head,chips,note);row.after(tr);
+      host.replaceChildren(head,chips,note);host.dataset.k="br";host.scrollIntoView({block:"nearest",behavior:"smooth"});
     }
 
     // Pages panel: the role's default pages, ticked unless Admin unticked them for this user.
-    function togglePages(row,u,roleSel,count){
-      const next=row.nextElementSibling;
-      if(next&&next.classList.contains("pages-row")){next.remove();return}
+    function togglePages(host,u,roleSel,count){
+      if(host.dataset.k==="pg"){host.replaceChildren();host.dataset.k="";return}
       const role=roleSel.value;
       if(!role){roleMessage("Select a Role first.",true);return}
-      const tr=document.createElement("tr");tr.className="pages-row";
-      const td=tr.insertCell();td.colSpan=8;
       const head=document.createElement("div");head.className="pg-head";
       const title=document.createElement("b");
-      title.textContent="Pages for "+(u.full_name||u.mobile||u.email)+" · "+(ROLES.find(r=>r[0]===role)||["",role.toUpperCase()])[1];
-      const all=document.createElement("button");all.type="button";all.className="pg-btn";all.textContent="Role default";
-      const every=document.createElement("button");every.type="button";every.className="pg-btn";every.textContent="Tick every page";
-      const save=document.createElement("button");save.type="button";save.textContent="Save Pages";
+      title.textContent="Pages · "+roleShort(role);
+      const all=document.createElement("button");all.type="button";all.className="um-b";all.textContent="Role default";
+      const every=document.createElement("button");every.type="button";every.className="um-b";every.textContent="Tick all";
+      const save=document.createElement("button");save.type="button";save.className="um-b save";save.textContent="Save Pages";
       head.append(title,all,every,save);
       const grid=document.createElement("div");grid.className="pg-grid";
       // Own-role pages: untick to hide. Other-role pages: tick to give (Admin already has every page).
@@ -334,17 +475,7 @@
         const sm=document.createElement("small");sm.textContent="Today's Profit card, order-wise profit";
         lab.style.gridColumn="1/-1";lab.append(cb,document.createTextNode("See profit"),sm);grid.prepend(gl,lab);
       }
-      // Not a page: Sales Head marks PO Loaded / Delivered by hand (lwb_can_mark_po). Unticked = stored in hidden.
-      // 30 Nov 2026: marking by hand is Admin only (lwb_can_mark_po), so the tick is not shown any more.
-      if(false&&MARK_ROLES.includes(role)){
-        const lab=document.createElement("label"),cb=document.createElement("input");cb.type="checkbox";cb.value=MARK_KEY;cb.dataset.own="1";
-        cb.checked=!off.includes(MARK_KEY);boxes.push(cb);
-        const sm=document.createElement("small");sm.textContent="PO / Sales: one PO or many selected together";
-        lab.style.gridColumn="1/-1";lab.append(cb,document.createTextNode("Mark PO Loaded / Delivered"),sm);
-        const gl=grid.querySelector(".pg-group");
-        if(gl&&gl.textContent==="Dashboard rights")(gl.nextElementSibling||gl).after(lab);
-        else{const g2=document.createElement("div");g2.className="pg-group";g2.textContent="Dashboard rights";grid.prepend(g2,lab)}
-      }
+      // 30 Nov 2026: marking a PO Loaded / Delivered by hand is Admin only (lwb_can_mark_po), so no tick for MARK_KEY.
       all.onclick=()=>boxes.forEach(b=>{b.checked=!!b.dataset.own});
       every.onclick=()=>boxes.forEach(b=>{if(!b.disabled)b.checked=true});
       save.onclick=async()=>{
@@ -362,13 +493,12 @@
             if(error)throw Error(setupHint(error));
             saved={hidden:data||[],extra:[]};
           }
-          pageAccess[u.user_id]=saved.hidden;pageExtra[u.user_id]=saved.extra;count();tr.remove();
-          roleMessage("Saved pages for "+(u.full_name||"user")+". The user sees the change on the next page they open.");
+          pageAccess[u.user_id]=saved.hidden;pageExtra[u.user_id]=saved.extra;count();host.replaceChildren();host.dataset.k="";
+          roleMessage("Saved pages for "+uName(u)+". The user sees the change on the next page they open.");
         }catch(err){roleMessage("Could not save pages: "+err.message,true)}
         finally{save.disabled=false}
       };
-      td.append(head,grid);
-      row.after(tr);
+      host.replaceChildren(head,grid);host.dataset.k="pg";host.scrollIntoView({block:"nearest",behavior:"smooth"});
     }
 
     // App status + first-time access code, like the Members page of Everest (Mohit, 6 Dec 2026).
@@ -498,13 +628,11 @@
       finally{el("nuSave").disabled=false}
     }
 
-    // Back from "View as user" > ⚙ Settings (users.html?u=<id>): that user's row is marked and its Pages panel opens.
+    // Back from "View as user" > ⚙ Settings (users.html?u=<id>): that user's side panel opens with Pages.
     function focusUser(){
       const id=new URLSearchParams(location.search).get("u");if(!id)return;
       history.replaceState(null,"",location.pathname+location.hash);
-      const row=[...el("roleManagerRows").rows].find(r=>r.dataset.uid===id);if(!row)return;
-      row.classList.add("va-focus");row.scrollIntoView({block:"center"});
-      const pg=row.querySelector("button.pg-btn:not(.va-btn)");if(pg)pg.click();
+      const o=openUser(id);if(o)o.pages.click();
     }
     function viewAsHash(){if(location.hash==="#viewas"&&window.LWBViewAs){history.replaceState(null,"",location.pathname+location.search);LWBViewAs.pick(client)}}
 
@@ -527,6 +655,19 @@
       el("nuEmp").addEventListener("change",pickEmp);
       el("nuWa").onclick=()=>LWBShare.wa(el("nuDoneText").textContent,el("nuMobile").value);
       el("nuCopy").onclick=async()=>{try{await navigator.clipboard.writeText(el("nuDoneText").textContent);ERPShell.toast("Copied. Paste it in WhatsApp.")}catch(e){await alert(el("nuDoneText").textContent)}};
+      for(const [v,t] of ROLES)el("umRole").add(new Option(t.split(" — ")[0],v));
+      let qT=0;el("umQ").addEventListener("input",()=>{clearTimeout(qT);qT=setTimeout(()=>{umF.q=el("umQ").value.trim();renderList()},120)});
+      for(const [id,k] of [["umRole","role"],["umSt","st"],["umApp","app"],["umPh","ph"]])el(id).addEventListener("change",()=>{umF[k]=el(id).value;renderList()});
+      const syncF=()=>{el("umQ").value=umF.q;el("umRole").value=umF.role;el("umSt").value=umF.st;el("umApp").value=umF.app;el("umPh").value=umF.ph;renderList()};
+      el("umChips").addEventListener("click",e=>{const b=e.target.closest(".um-chip");if(!b)return;const k=b.dataset.k;
+        if(!k)Object.assign(umF,{q:"",role:"",st:"",app:"",ph:""});else umF[k]=umF[k]===b.dataset.v?"":b.dataset.v;syncF()});
+      el("umList").addEventListener("click",e=>{
+        if(e.target.closest(".um-clear")){Object.assign(umF,{q:"",role:"",st:"",app:"",ph:""});syncF();return}
+        const r=e.target.closest(".um-row");if(!r)return;const b=e.target.closest("button[data-a=view]");
+        if(b){const x=UM.find(y=>y.u.user_id===r.dataset.uid);if(x)umViewAs(x.u,b);return}
+        openUser(r.dataset.uid)});
+      el("umDrawer").addEventListener("click",e=>{if(e.target.closest("[data-close]"))closeUser()});
+      document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!el("umDrawer").hidden&&!document.querySelector(".erp-dlg-back,.ed-back"))closeUser()});
       renderPreview();
       el("loading").hidden=true;el("page").hidden=false;
       loadRoleManager();
