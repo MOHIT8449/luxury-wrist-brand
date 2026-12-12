@@ -186,7 +186,9 @@ async function securityTests() {
     const list = [...names].map(n => `'${n}'`).join(',');
     const rows = await test(`select n, bool_or(has_function_privilege('authenticated',p.oid,'EXECUTE') or has_function_privilege('anon',p.oid,'EXECUTE')) ok
       from unnest(array[${list}]::text[]) n left join pg_proc p on p.proname=n and p.pronamespace='public'::regnamespace group by n`);
-    const missing = rows.filter(r => r.ok === null).map(r => r.n), closed = rows.filter(r => r.ok === false).map(r => r.n);
+    // old fallback call kept in users.html for a database without the newer setup (never runs on live)
+    const OLD_FALLBACK = new Set(['lwb_admin_set_page_access']);
+    const missing = rows.filter(r => r.ok === null && !OLD_FALLBACK.has(r.n)).map(r => r.n), closed = rows.filter(r => r.ok === false).map(r => r.n);
     return {expected: '0 बंद', actual: `${closed.length} बंद, ${names.size} function`, status: closed.length ? 'FAIL' : missing.length ? 'WARN' : 'PASS',
       reason: closed.length ? 'Page इन्हें call करता है पर ये बंद हैं: ' + closed.slice(0, 10).join(', ')
         : missing.length ? 'Page में नाम है पर database में function नहीं: ' + missing.slice(0, 10).join(', ') : 'ठीक'};
