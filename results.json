@@ -1,0 +1,360 @@
+{
+ "run_at": "2026-12-12T15:58:55.659Z",
+ "seconds": 62,
+ "total": 35,
+ "pass": 33,
+ "fail": 1,
+ "warn": 1,
+ "results": [
+  {
+   "area": "func",
+   "role": "accounts",
+   "expected": "₹5,000 → ₹5,100",
+   "actual": "₹5,000 → ₹5,100",
+   "reason": "ठीक",
+   "where": "Accounts Dashboard › Cash In",
+   "title": "Cash In ₹100 → Cash बढ़े",
+   "status": "PASS"
+  },
+  {
+   "area": "func",
+   "role": "accounts",
+   "expected": "₹5,000 → ₹4,970",
+   "actual": "₹5,000 → ₹4,970",
+   "reason": "ठीक",
+   "where": "Accounts Dashboard › Cash Out",
+   "title": "Cash Out ₹30 → Cash घटे",
+   "status": "PASS"
+  },
+  {
+   "area": "func",
+   "role": "accounts",
+   "expected": "₹5,000 (वापस)",
+   "actual": "₹5,000",
+   "reason": "ठीक",
+   "where": "Accounts Dashboard › Cancel",
+   "title": "Cash Out रद्द (cancel) → Cash वापस",
+   "status": "PASS"
+  },
+  {
+   "area": "func",
+   "role": "admin",
+   "expected": "0 → 240 pcs",
+   "actual": "0 → 240 pcs",
+   "reason": "ठीक",
+   "where": "Goods Inward › Inventory",
+   "title": "Goods Inward 10 पेटी → Stock बढ़े",
+   "status": "PASS"
+  },
+  {
+   "area": "func",
+   "role": "warehouse",
+   "expected": "240 pcs (बिना बदलाव)",
+   "actual": "240 pcs",
+   "reason": "ठीक",
+   "where": "Stock Transfer / Damage",
+   "title": "Damage entry → approve से पहले stock न घटे",
+   "status": "PASS"
+  },
+  {
+   "area": "func",
+   "role": "manager",
+   "expected": "Saleable −24, Damage +24",
+   "actual": "Saleable 240→216, Damage 0→24",
+   "reason": "ठीक",
+   "where": "Approvals › Stock move",
+   "title": "Damage approve → Saleable घटे, Damage बढ़े",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "manager",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Only active Accounts or Admin can enter money",
+   "where": "Database rule",
+   "title": "manager → \"Cash entry\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "sales",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Only active Accounts or Admin can enter money",
+   "where": "Database rule",
+   "title": "sales → \"Cash entry\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "warehouse",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Only active Accounts or Admin can enter money",
+   "where": "Database rule",
+   "title": "warehouse → \"Cash entry\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "driver",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Only active Accounts or Admin can enter money",
+   "where": "Database rule",
+   "title": "driver → \"Cash entry\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "accounts",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Only an active admin or manager can post goods inward",
+   "where": "Database rule",
+   "title": "accounts → \"Goods Inward\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "cashier",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Only an active admin or manager can post goods inward",
+   "where": "Database rule",
+   "title": "cashier → \"Goods Inward\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "sales",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Only an active admin or manager can post goods inward",
+   "where": "Database rule",
+   "title": "sales → \"Goods Inward\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "driver",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Only an active admin or manager can post goods inward",
+   "where": "Database rule",
+   "title": "driver → \"Goods Inward\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "accounts",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Only Godown Manager, Sales Head or Admin can move stock",
+   "where": "Database rule",
+   "title": "accounts → \"Stock move request\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "cashier",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Only Godown Manager, Sales Head or Admin can move stock",
+   "where": "Database rule",
+   "title": "cashier → \"Stock move request\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "sales",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Only Godown Manager, Sales Head or Admin can move stock",
+   "where": "Database rule",
+   "title": "sales → \"Stock move request\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "driver",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Only Godown Manager, Sales Head or Admin can move stock",
+   "where": "Database rule",
+   "title": "driver → \"Stock move request\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "manager",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Active ERP Admin required",
+   "where": "Database rule",
+   "title": "manager → \"User का role बदलना\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "accounts",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Active ERP Admin required",
+   "where": "Database rule",
+   "title": "accounts → \"User का role बदलना\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "cashier",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Active ERP Admin required",
+   "where": "Database rule",
+   "title": "cashier → \"User का role बदलना\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "sales",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Active ERP Admin required",
+   "where": "Database rule",
+   "title": "sales → \"User का role बदलना\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "warehouse",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Active ERP Admin required",
+   "where": "Database rule",
+   "title": "warehouse → \"User का role बदलना\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "driver",
+   "expected": "रोका जाए",
+   "actual": "रोका गया",
+   "reason": "Active ERP Admin required",
+   "where": "Database rule",
+   "title": "driver → \"User का role बदलना\" न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "0 बिना rule",
+   "actual": "0 / 290",
+   "reason": "ठीक",
+   "where": "Live database",
+   "title": "हर table पर security rule (RLS) चालू",
+   "status": "PASS"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "0 खतरनाक",
+   "actual": "0 खतरनाक, 0 जाँचें (48 खुले)",
+   "reason": "ठीक (48 खुले function में login / role की जाँच है या वो data नहीं छूते)",
+   "where": "Live database (anon key)",
+   "title": "बिना login खतरनाक function न चलें",
+   "status": "PASS"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "0 view",
+   "actual": "0 view",
+   "reason": "ठीक",
+   "where": "Live database (anon key)",
+   "title": "बिना login कोई View (report) न खुले",
+   "status": "PASS"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "0 table",
+   "actual": "0 table",
+   "reason": "ठीक",
+   "where": "Test database (anon key)",
+   "title": "बिना login कोई data न दिखे",
+   "status": "PASS"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "सब रोके जाएँ",
+   "actual": "सब रोके गए",
+   "reason": "ठीक",
+   "where": "Test database",
+   "title": "Salesman, Admin का काम न कर पाए",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "",
+   "expected": "0 बंद",
+   "actual": "0 बंद, 637 function",
+   "reason": "ठीक",
+   "where": "Test database (PR की SQL के साथ)",
+   "title": "हर page के button का function login वाले user के लिए खुला",
+   "status": "PASS"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "0 file",
+   "actual": "0 file",
+   "reason": "ठीक (सिर्फ़ public key)",
+   "where": "Website files",
+   "title": "Website code में कोई secret key न हो",
+   "status": "PASS"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "सब headers",
+   "actual": "सब हैं",
+   "reason": "ठीक",
+   "where": "luxurywristbrand.com",
+   "title": "Website security headers",
+   "status": "PASS"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "0 ERROR",
+   "actual": "0 ERROR, 725 WARN",
+   "reason": "Public Can Execute SECURITY DEFINER Function, Signed-In Users Can Execute SECURITY DEFINER Function",
+   "where": "Live project",
+   "title": "Supabase security advisor",
+   "status": "WARN"
+  },
+  {
+   "area": "recon",
+   "role": "",
+   "expected": "फ़र्क ₹0",
+   "actual": "₹1,48,641 = ₹1,48,641",
+   "reason": "ठीक",
+   "where": "Live › Accounts Dashboard",
+   "title": "कल का Closing Cash = आज का Opening Cash",
+   "status": "PASS"
+  },
+  {
+   "area": "recon",
+   "role": "",
+   "expected": "0 SKU",
+   "actual": "1 SKU",
+   "reason": "Minus stock: 250ML THUMS UP MRP 20: -15 पेटी",
+   "where": "Live › Inventory",
+   "title": "कोई SKU का stock minus में न हो",
+   "status": "FAIL"
+  }
+ ]
+}
