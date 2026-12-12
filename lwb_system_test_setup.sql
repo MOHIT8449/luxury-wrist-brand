@@ -48,4 +48,16 @@ $fn$;
 REVOKE ALL ON FUNCTION public.lwb_system_test_runs(int, bigint) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.lwb_system_test_runs(int, bigint) TO authenticated;
 
+-- First robot run (12 Dec 2026) found: the old view dashboard_summary (total sales / purchase / collection, from the
+-- first version of the ERP, no page uses it) ran with the owner's rights and could be read WITHOUT login.
+-- Make it follow the reader's own rules and close it to anon.
+DO $v$
+BEGIN
+  IF to_regclass('public.dashboard_summary') IS NOT NULL THEN
+    EXECUTE 'ALTER VIEW public.dashboard_summary SET (security_invoker = true)';
+    EXECUTE 'REVOKE ALL ON public.dashboard_summary FROM PUBLIC, anon';
+  END IF;
+END
+$v$;
+
 COMMIT;

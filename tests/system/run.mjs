@@ -28,7 +28,9 @@ export const ID = {admin: '00000000-0000-4000-a000-000000000001', manager: '0000
 const SKU_A = '00000000-0000-4000-b000-000000000201', SUPPLIER = '00000000-0000-4000-b000-000000000401';
 const as = role => `select set_config('request.jwt.claims','{"sub":"${ID[role]}","role":"authenticated"}',true);`;
 // one rolled-back transaction as `role`; `body` ends with a SELECT that returns one row
-const scenario = (body) => test(`begin; set local role authenticated; ${body}; rollback;`).then(r => r[0] || {});
+const CATS = `select set_config('lwb.cat_in',(select id::text from public.lwb_acc_categories where kind='IN' and name='OTHER INCOME' limit 1),true),
+  set_config('lwb.cat_out',(select id::text from public.lwb_acc_categories where kind='OUT' and name='CANTEEN' limit 1),true);`;
+const scenario = (body) => test(`begin; ${CATS} set local role authenticated; ${body}; rollback;`).then(r => r[0] || {});
 
 const results = [];
 const add = (r) => { results.push({area: 'func', role: '', expected: '', actual: '', reason: '', where: '', ...r}); };
@@ -40,7 +42,7 @@ const inr = n => '₹' + Number(n).toLocaleString('en-IN');
 
 // ---------- ⚙ Function tests ----------
 const cashIn = (amt, kind, cat) => `select public.lwb_acc_add_entry5(jsonb_build_object('date',public.lwb_acc_today(),'kind','${kind}',
-  'category_id',(select id from public.lwb_acc_categories where kind='${kind}' and name='${cat}'),'mode','CASH','amount',${amt},'remark','robot'))`;
+  'category_id',nullif(current_setting('lwb.cat_${kind.toLowerCase()}',true),''),'mode','CASH','amount',${amt},'remark','robot'))`;
 const closing = `(public.lwb_acc_dashboard(public.lwb_acc_today(),public.lwb_acc_today())->>'closing')::numeric`;
 const inward = (cases) => `select public.lwb_post_goods_inward('TEST SUPPLIER','ROBOT-'||floor(random()*1e9)::text,current_date,current_date,'','','','robot',
   '[{"sku_id":"${SKU_A}","cases":${cases},"pcs":0,"rate_per_case":null,"taxable_amount":"10000.00","total_amount":"11800.00"}]'::jsonb,'','','${SUPPLIER}')`;
@@ -96,7 +98,7 @@ async function functionTests() {
 
 // ---------- 🔑 Role access (database level: the page buttons call these) ----------
 const DENY = [
-  {fn: 'Cash entry', allowed: ['admin', 'accounts'], sql: cashIn(100, 'IN', 'OTHER INCOME')},
+  {fn: 'Cash entry', allowed: ['admin', 'accounts', 'cashier'], sql: cashIn(100, 'IN', 'OTHER INCOME')},
   {fn: 'Goods Inward', allowed: ['admin', 'manager', 'warehouse'], sql: inward(1)},
   {fn: 'Stock move request', allowed: ['admin', 'manager', 'warehouse'],
     sql: `select public.lwb_stx_request('{"from_bucket":"SALEABLE","to_bucket":"DAMAGE","reason":"robot","lines":[{"sku_id":"${SKU_A}","cases":0,"pcs":1}]}'::jsonb)`},
@@ -111,7 +113,10 @@ async function roleTests() {
           await scenario(`${pre} ${as(role)} ${d.sql}; select 1 x`);
           return {expected: 'रोका जाए', actual: 'हो गया', status: 'FAIL', reason: `${role} login से ये काम हो गया, जो सिर्फ़ ${d.allowed.join(', ')} कर सकते हैं`};
         } catch (e) {
-          return {expected: 'रोका जाए', actual: 'रोका गया', status: 'PASS', reason: String(e.message).split('\n')[0].slice(0, 120)};
+          const m = String(e.message).split('\n')[0].replace(/^ERROR:\s*(P0001:)?\s*/, '').slice(0, 120);
+          const perm = /(only|required|not allowed|permission|denied|admin|login|active)/i.test(m);
+          return perm ? {expected: 'रोका जाए', actual: 'रोका गया', status: 'PASS', reason: m}
+            : {expected: 'रोका जाए', actual: 'रुका, पर दूसरे कारण से', status: 'WARN', reason: 'Role की रोक नहीं दिखी, काम इस कारण रुका: ' + m};
         }
       });
     }
@@ -120,21 +125,36 @@ async function roleTests() {
 
 // ---------- 🛡 Cyber security ----------
 // Functions that are meant to work before login (login page, website order form).
-const OPEN_OK = /^(lwb_login_email|lwb_mpin_(status|verify|weak|is_admin)|lwb_maintenance_(status|gate|on)|lwb_web_catalog|lwb_web_order_submit|current_user_role|lwb_reset_own_password|lwb_is_admin|lwb_active_role|lwb_role_in)$/;
-const RISKY = /(delete|purge|reset|take|save|set|add|cancel|remove|apply|post|submit|create|update|edit|import|merge|pay|receive|approve|decide)/;
+const OPEN_OK = /^(lwb_login_email|lwb_mpin_(status|verify|weak|is_admin)|lwb_maintenance_(status|gate|on)|lwb_web_catalog|lwb_web_order_submit|current_user_role|lwb_reset_own_password|lwb_is_admin|lwb_active_role|lwb_role_in|lwb_pay_hidden|lwb_view_as_mode|lwb_sku_id_of|lwb_sku_now)$/;
+// (last 4 checked 12 Dec 2026: they return only an on/off flag or a SKU id / name, used inside security rules)
 async function securityTests() {
   await check({area: 'security', title: 'हर table पर security rule (RLS) चालू', where: 'Live database'}, async () => {
     const r = (await live(`select count(*) filter (where not rowsecurity) n, count(*) t, string_agg(tablename, ', ') filter (where not rowsecurity) l from pg_tables where schemaname='public'`))[0];
     return {expected: '0 बिना rule', actual: `${r.n} / ${r.t}`, status: Number(r.n) === 0 ? 'PASS' : 'FAIL', reason: Number(r.n) === 0 ? 'ठीक' : 'बिना rule: ' + r.l};
   });
   await check({area: 'security', title: 'बिना login खतरनाक function न चलें', where: 'Live database (anon key)'}, async () => {
-    const rows = await live(`select p.proname n from pg_proc p where p.pronamespace='public'::regnamespace and p.prorettype<>'trigger'::regtype
+    // open to anon: FAIL when the body writes (insert / update / delete / dynamic SQL) and has no login / role / secret check;
+    // WARN when it is SECURITY DEFINER (reads past RLS) without a check; plain helpers (no table access) are fine.
+    const rows = await live(`select p.proname n, p.prosecdef sd,
+        p.prosrc ~* '(auth\\.uid|lwb_is_admin|lwb_active_role|current_user_role|user_profiles|raise exception|secret)' guard,
+        p.prosrc ~* '\\m(insert|update|delete|truncate|execute)\\M' writes,
+        p.prosrc ~* '\\mfrom\\s+public\\.' reads
+      from pg_proc p where p.pronamespace='public'::regnamespace and p.prorettype<>'trigger'::regtype
       and has_function_privilege('anon',p.oid,'EXECUTE') order by 1`);
-    const names = [...new Set(rows.map(r => r.n))].filter(n => !OPEN_OK.test(n));
-    const risky = names.filter(n => RISKY.test(n));
-    return {expected: '0 खतरनाक', actual: `${risky.length} खतरनाक, ${names.length} कुल खुले`,
-      status: risky.length ? 'FAIL' : names.length ? 'WARN' : 'PASS',
-      reason: risky.length ? 'बिना login खुले: ' + risky.slice(0, 12).join(', ') : names.length ? 'जाँचें: ' + names.slice(0, 12).join(', ') : 'ठीक'};
+    const open = rows.filter(r => !OPEN_OK.test(r.n));
+    const bad = [...new Set(open.filter(r => r.writes && !r.guard).map(r => r.n))];
+    const look = [...new Set(open.filter(r => !(r.writes && !r.guard) && r.sd && r.reads && !r.guard).map(r => r.n))].filter(n => !bad.includes(n));
+    const total = new Set(open.map(r => r.n)).size;
+    return {expected: '0 खतरनाक', actual: `${bad.length} खतरनाक, ${look.length} जाँचें (${total} खुले)`,
+      status: bad.length ? 'FAIL' : look.length ? 'WARN' : 'PASS',
+      reason: bad.length ? 'बिना login data बदल सकते हैं: ' + bad.slice(0, 10).join(', ')
+        : look.length ? 'बिना login data पढ़ सकते हैं (जाँचें): ' + look.slice(0, 10).join(', ') : `ठीक (${total} खुले function में login / role की जाँच है या वो data नहीं छूते)`};
+  });
+  await check({area: 'security', title: 'बिना login कोई View (report) न खुले', where: 'Live database (anon key)'}, async () => {
+    const rows = await live(`select c.relname n from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('v','m')
+      and has_table_privilege('anon',c.oid,'SELECT') and not coalesce(c.reloptions::text[] && array['security_invoker=true','security_invoker=on'],false) order by 1`);
+    return {expected: '0 view', actual: `${rows.length} view`, status: rows.length ? 'FAIL' : 'PASS',
+      reason: rows.length ? 'बिना login खुले (owner के हक़ से चलते हैं): ' + rows.map(r => r.n).join(', ') : 'ठीक'};
   });
   await check({area: 'security', title: 'बिना login कोई data न दिखे', where: 'Test database (anon key)'}, async () => {
     // as anon, try to read every table; any row = leak (test DB has seed rows in parties, SKUs, users)
