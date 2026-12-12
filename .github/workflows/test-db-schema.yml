@@ -1,0 +1,62 @@
+# Test database copy (Mohit, 12 Dec 2026): the auto test robot runs on a separate
+# Supabase project "lwb-erp-test", never on live. This job copies only the STRUCTURE
+# of the live database (tables, functions, rules, security policies) and NO data:
+# no parties, bills, cash, users or settings leave the live database.
+# The schema file is kept as a run artifact for 1 day; Claude applies it to the test project.
+name: Test DB schema copy
+
+on:
+  pull_request:
+    paths: [".github/workflows/test-db-schema.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SUPABASE_PROJECT_REF: qstgwhbgbznxemajtave
+  SUPABASE_DB_HOST: aws-0-ap-south-1.pooler.supabase.com
+
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install PostgreSQL 17 tools
+        run: |
+          if ! /usr/lib/postgresql/17/bin/pg_dump --version >/dev/null 2>&1; then
+            sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null 2>&1 || {
+              sudo install -d /usr/share/postgresql-common/pgdg
+              sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+              echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+              sudo apt-get update -qq; }
+            sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          fi
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+
+      - name: Copy structure only (no data)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          DB_PASSWORD: ${{ secrets.NEW_SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "$DB_PASSWORD" ]; then
+            DB_URL="postgresql://postgres.$SUPABASE_PROJECT_REF:$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["DB_PASSWORD"].strip(),safe=""))')@$SUPABASE_DB_HOST:5432/postgres"
+          fi
+          [ -n "$DB_URL" ] || { echo "::error::Database password secret is not set"; exit 1; }
+          echo "::add-mask::$DB_URL"
+          mkdir -p out
+          pg_dump "$DB_URL" --schema-only --no-owner --no-privileges -n public -f out/public-schema.sql
+          # Grants are copied separately so the test database gets the same anon / authenticated access as live.
+          pg_dump "$DB_URL" --schema-only --no-owner -n public | grep -E '^(GRANT|REVOKE|ALTER DEFAULT PRIVILEGES)' > out/public-grants.sql || true
+          # Storage bucket settings (names, public / private) only; no files.
+          pg_dump "$DB_URL" --data-only --no-owner -t storage.buckets -f out/storage-buckets.sql
+          psql "$DB_URL" -qAt -c "select extname from pg_extension order by 1" > out/extensions.txt
+          wc -c out/*
+          grep -c '^CREATE FUNCTION\|^CREATE TABLE' out/public-schema.sql || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lwb-test-db-schema
+          path: out/
+          retention-days: 1
