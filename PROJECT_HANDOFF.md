@@ -4,6 +4,11 @@
 **Purpose:** Continue the same ERP project from a new ChatGPT conversation without restarting or losing the agreed requirements.
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
+## PAN of every other bill name of a group party (15 Dec 2026, Mohit)
+- Mohit: a group party (SHREE JAGDISH TRADERS, GST on the main party, pakka bills) also buys kachcha in other Tally names (ROHIT TRADERS, ARATI TRADERS); PAN of each such name is a must; ledger stays on the main party.
+- SQL `lwb_party_bill_name_pan_setup.sql` (test `tests/party-bill-name-pan`, PGlite, 3 tests): `lwb_tally_party_map.pan / pan_set_by / pan_set_at`. `lwb_party_bill_names()` = names under each main party (top of the group links) that are not Party Master parties themselves (salesman: own main parties). `lwb_party_bill_name_set(main id, name, pan)`: PAN must + format; a new name is linked via `lwb_party_group_set` (Admin / Accounts only); same PAN inside one group ok, on another party / group refused.
+- `party-owner.html`: per main party a "👥 N other names · M PAN pending" button opens a panel (name, PAN, Save; Admin: + Add new name with PAN). Chip "Other names: PAN pending" (hidden at 0). Screenshots (mocked data): project files `party-gst-pan/6..8-*`.
+
 ## Parties split into GST / PAN only (15 Dec 2026, Mohit)
 - Mohit: many parties are GST registered and many have only a PAN card; keep them separate.
 - SQL `lwb_party_gst_pan_type_setup.sql` (test `tests/party-gst-pan`, PGlite, 5 tests): `lwb_customer_master.tax_reg` ('GST' / 'PAN' / NULL = not given, check constraint). `lwb_gstin_ok`, `lwb_pan_ok`. Trigger `lwb_customer_tax_reg_sync` keeps it right on any GSTIN / PAN save (valid GSTIN -> GST + PAN from GSTIN letters 3-12 when blank; GSTIN removed -> PAN or NULL; PAN removed -> NULL). Existing parties sorted once. `lwb_party_tax_list()` (Admin / Sales Head all, salesman own; owner_pending flag) and `lwb_party_tax_set(id, type, number, name)` (GST: GSTIN format, PAN auto; PAN: PAN format, GSTIN cleared; same number on another active party refused; with a name it also does the owner-name save of `lwb_party_owner_set`).
