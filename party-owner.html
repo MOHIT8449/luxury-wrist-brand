@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
-  <title>Party Owner + PAN | Luxury Wrist Brand ERP</title>
+  <title>Party Owner + GST / PAN | Luxury Wrist Brand ERP</title>
   <script src="erp-date.js"></script><script src="erp-recent.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261211ld">
@@ -55,12 +55,28 @@
     .po-badge.open{background:#fdecea;color:#c62828}
     .po-badge.done{background:#e6f5ec;color:var(--erp-green)}
     .po-badge.none{background:#f0f2f5;color:var(--erp-muted)}
+    /* Mohit (15 Dec 2026): GST / PAN-only split (lwb_party_gst_pan_type_setup.sql). */
+    .po-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+    .po-chip{height:32px;border:1.5px solid var(--erp-line);background:#fff;border-radius:16px;padding:0 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;gap:6px;align-items:center;color:var(--erp-ink)}
+    .po-chip b{font-size:14px}
+    .po-chip.on{border-color:var(--erp-ink);background:var(--erp-ink);color:#fff}
+    .po-chip.gst b{color:#1b7f3b}.po-chip.pan b{color:#1f5fbf}.po-chip.none b,.po-chip.own b{color:#c62828}
+    .po-chip.on b{color:#fff}
+    .po-tag.gst{background:#e6f5ec;color:#1b7f3b}.po-tag.pan{background:#e7efff;color:#1f5fbf}.po-tag.nil{background:#fdecea;color:#c62828}
+    .po-seg{display:inline-flex;border:1.5px solid var(--erp-line);border-radius:6px;overflow:hidden;flex:0 0 auto}
+    .po-seg button{height:33px;border:0;background:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:0 10px;cursor:pointer;color:var(--erp-muted)}
+    .po-seg button+button{border-left:1.5px solid var(--erp-line)}
+    .po-seg button.on[data-t=GST]{background:#1b7f3b;color:#fff}.po-seg button.on[data-t=PAN]{background:#1f5fbf;color:#fff}
+    .po-row input.tx{width:170px;letter-spacing:.5px}
+    .po-row .hint{font-size:11.5px;color:var(--erp-muted);white-space:nowrap;width:118px;overflow:hidden;text-overflow:ellipsis}
     @media(max-width:560px){
       .po-kpi{padding:6px 8px}.po-kpi b{font-size:19px}
       .po-row{flex-wrap:wrap;padding:8px 10px}
       .po-row .who{flex:1 1 100%}
       .po-row input.nm{flex:1 1 100%;width:auto}
-      .po-row input.pn{flex:1;width:auto}
+      .po-row input.tx{flex:1;width:auto}
+      .po-row .hint{flex:1 1 100%;order:9;width:auto;margin-top:-4px}
+      .po-chip{height:30px;padding:0 9px;font-size:12px}
       .po-acts{flex-wrap:wrap}.po-acts input{flex:1 1 100%}.po-acts select{flex:1;max-width:none}
       .po-prog th,.po-prog td{padding:6px 7px}
     }
@@ -69,35 +85,45 @@
 <body>
   <div id="loading" class="status">Checking account access...</div>
   <main id="page" class="erp-main" hidden>
-    <div class="erp-pagehead"><h1>🪪 Party Owner + PAN</h1></div>
+    <div class="erp-pagehead"><h1>🪪 Party Owner + GST / PAN</h1></div>
     <div class="po-kpis" id="kpis"></div>
     <section class="po-card" id="progCard" hidden>
       <h2><span>Progress, person-wise</span><span class="grow"></span><button type="button" class="sl-btn small" id="give">🔔 Give task</button></h2>
       <div class="sl-scroll"><table class="po-prog" id="prog"></table></div>
     </section>
+    <div class="po-chips" id="chips"></div>
     <div class="po-acts">
       <input id="q" type="search" placeholder="Search party, code, city, owner" autocomplete="off" aria-label="Search">
       <select id="sm" hidden aria-label="Salesman"></select>
       <button type="button" class="sl-btn ghost" id="refresh">Refresh</button>
     </div>
     <section class="po-card"><div id="list">Loading...</div></section>
-    <p class="sl-note">Owner name is a must. PAN card no. is optional (5 letters + 4 numbers + 1 letter). Press Save (or Enter): the party leaves the list. Later changes in Party Master.</p>
+    <p class="sl-note">Choose <b>GST</b> (15-letter GSTIN, PAN is taken from it) or <b>PAN</b> (PAN card only, 5 letters + 4 numbers + 1 letter). Owner name is a must for parties in "Owner name pending". Press Save (or Enter).</p>
   </main>
   <script>
     const S=LWBSales,{client,el,esc,fmt}=S;
-    let me=null,head=false,rows=[],prog=[],filledNow=0;
-    const setupMsg=m=>/lwb_party_owner/.test(m||"")?"Party owner list is being set up. Please try again in a few minutes.":m;
+    let me=null,head=false,rows=[],prog=[],filledNow=0,tab=null;
+    const setupMsg=m=>/lwb_party_(owner|tax)/.test(m||"")?"Party list is being set up. Please try again in a few minutes.":m;
     const up=v=>String(v||"").trim().replace(/\s+/g," ").toUpperCase();
-    const panOk=v=>!v||/^[A-Z]{5}\d{4}[A-Z]$/.test(v);
+    const panOk=v=>/^[A-Z]{5}\d{4}[A-Z]$/.test(v);
+    const gstOk=v=>/^[0-3]\d[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(v);
     const nameOk=v=>v.length>=2&&/[A-Z]/.test(v);
+    const TABS=[["own","Owner name pending",x=>x.owner_pending],["GST","GST",x=>x.tax_reg==="GST"],["PAN","PAN only",x=>x.tax_reg==="PAN"],
+      ["none","Not given",x=>!x.tax_reg],["all","All",()=>true]];
+    const inTab=(x,t)=>TABS.find(z=>z[0]===t)[2](x);
 
     function kpis(){
-      const pend=rows.length,filled=prog.reduce((s,x)=>s+(x.filled||0),0)||filledNow,today=prog.reduce((s,x)=>s+(x.filled_today||0),0)||filledNow;
+      const pend=rows.filter(x=>x.owner_pending).length,filled=prog.reduce((s,x)=>s+(x.filled||0),0)||filledNow,today=prog.reduce((s,x)=>s+(x.filled_today||0),0)||filledNow;
       const all=pend+filled,pc=all?Math.round(filled/all*100):100;
       el("kpis").innerHTML=
-        '<div class="po-kpi red"><span>'+(head?"Pending":"My pending")+"</span><b>"+fmt(pend)+"</b></div>"+
-        '<div class="po-kpi green"><span>Done</span><b>'+fmt(filled)+'</b><div class="po-bar"><i style="width:'+pc+'%"></i></div></div>'+
+        '<div class="po-kpi red"><span>Owner name '+(head?"pending":"pending (mine)")+"</span><b>"+fmt(pend)+"</b></div>"+
+        '<div class="po-kpi green"><span>Owner name done</span><b>'+fmt(filled)+'</b><div class="po-bar"><i style="width:'+pc+'%"></i></div></div>'+
         '<div class="po-kpi"><span>Done today</span><b>'+fmt(today)+"</b></div>";
+    }
+    function chips(){
+      const sm=el("sm").value,base=rows.filter(x=>!sm||(sm==="none"?!x.owner_id:x.owner_id===sm));
+      el("chips").innerHTML=TABS.map(([k,t])=>{const n=base.filter(x=>inTab(x,k)).length;
+        return '<button type="button" class="po-chip '+(k==="own"?"own":k.toLowerCase())+(tab===k?" on":"")+'" data-tab="'+k+'">'+esc(t)+" <b>"+fmt(n)+"</b></button>"}).join("");
     }
     function drawProg(){
       el("progCard").hidden=!head;if(!head)return;
@@ -110,33 +136,46 @@
     }
     function list(){
       const q=el("q").value.trim().toLowerCase(),sm=el("sm").value;
-      return rows.filter(x=>(!q||[x.customer_name,x.customer_code,x.city,x.contact_person,x.mobile].some(v=>String(v||"").toLowerCase().includes(q)))&&
+      return rows.filter(x=>inTab(x,tab)&&(!q||[x.customer_name,x.customer_code,x.city,x.contact_person,x.mobile,x.gstin,x.pan].some(v=>String(v||"").toLowerCase().includes(q)))&&
         (!sm||(sm==="none"?!x.owner_id:x.owner_id===sm)));
     }
+    const typeTag=x=>x.tax_reg==="GST"?'<span class="po-tag gst">GST</span>':x.tax_reg==="PAN"?'<span class="po-tag pan">PAN only</span>':'<span class="po-tag nil">GST / PAN not given</span>';
+    function hint(t,v){
+      v=up(v).replace(/\s/g,"");
+      if(t==="GST")return v.length===15?(gstOk(v)?"✓ PAN "+v.slice(2,12):"✗ GSTIN format wrong"):"GSTIN "+v.length+"/15";
+      if(t==="PAN")return v.length===10?(panOk(v)?"✓ PAN ok":"✗ PAN format wrong"):"PAN "+v.length+"/10";
+      return v?v.length+" letters · GSTIN 15 / PAN 10":"Choose GST or PAN";
+    }
     function draw(){
-      kpis();
-      const L=list().sort((a,b)=>head?String(a.owner_name||"").localeCompare(String(b.owner_name||""))||String(a.customer_name).localeCompare(b.customer_name):0);
-      if(!rows.length){el("list").innerHTML='<div class="po-none">✓ Owner name of every party is done. Nothing pending.</div>';return}
-      if(!L.length){el("list").innerHTML='<div class="po-none" style="color:var(--erp-muted)">No party matches.</div>';return}
+      kpis();chips();
+      const L=list().sort((a,b)=>head?String(a.owner_name||"").localeCompare(String(b.owner_name||""))||String(a.customer_name).localeCompare(b.customer_name):String(a.customer_name).localeCompare(b.customer_name));
+      if(!rows.length){el("list").innerHTML='<div class="po-none">No party in your list.</div>';return}
+      if(!L.length){el("list").innerHTML='<div class="po-none">'+(tab==="own"?"✓ Owner name of every party is done.":tab==="none"?"✓ GST / PAN of every party is given.":'<span style="color:var(--erp-muted)">No party matches.</span>')+"</div>";return}
       let h="",grp=null;
       L.slice(0,400).forEach(x=>{
         const g=x.owner_name||"Office (no salesman)";
-        if(head&&g!==grp){grp=g;h+='<div class="po-group">'+esc(g)+" · "+L.filter(r=>(r.owner_name||"Office (no salesman)")===g).length+" pending</div>"}
-        const pan=x.pan||(x.gstin&&String(x.gstin).length===15?String(x.gstin).slice(2,12):"");
-        h+='<div class="po-row" data-id="'+esc(x.customer_id)+'"><div class="who"><b>'+esc(x.customer_name)+
-          (x.contact_person?'<span class="po-tag has">name saved · check</span>':'<span class="po-tag no">no name</span>')+"</b><small>"+
-          esc([x.customer_code,x.city,x.mobile].filter(Boolean).join(" · "))+"</small></div>"+
-          '<input class="nm" type="text" maxlength="100" autocomplete="off" placeholder="Owner name *" value="'+esc(x.contact_person||"")+'" aria-label="Owner name for '+esc(x.customer_name)+'">'+
-          '<input class="pn" type="text" maxlength="10" autocomplete="off" placeholder="PAN (optional)" value="'+esc(pan)+'" aria-label="PAN for '+esc(x.customer_name)+'">'+
-          '<button type="button" class="sl-btn" data-save>Save</button></div>';
+        if(head&&g!==grp){grp=g;h+='<div class="po-group">'+esc(g)+" · "+L.filter(r=>(r.owner_name||"Office (no salesman)")===g).length+" parties</div>"}
+        const t=x.tax_reg||"",no=t==="GST"?x.gstin||"":x.pan||"";
+        h+='<div class="po-row" data-id="'+esc(x.customer_id)+'" data-t="'+t+'"><div class="who"><b>'+esc(x.customer_name)+" "+typeTag(x)+
+          (x.owner_pending?(x.contact_person?'<span class="po-tag has">name saved · check</span>':'<span class="po-tag no">no name</span>'):"")+"</b><small>"+
+          esc([x.customer_code,x.city,x.mobile,!x.owner_pending&&x.contact_person?"Owner: "+x.contact_person:""].filter(Boolean).join(" · "))+"</small></div>"+
+          (x.owner_pending?'<input class="nm" type="text" maxlength="100" autocomplete="off" placeholder="Owner name *" value="'+esc(x.contact_person||"")+'" aria-label="Owner name for '+esc(x.customer_name)+'">':"")+
+          '<span class="po-seg" role="group" aria-label="GST or PAN"><button type="button" data-t="GST"'+(t==="GST"?' class="on"':"")+'>GST</button><button type="button" data-t="PAN"'+(t==="PAN"?' class="on"':"")+">PAN</button></span>"+
+          '<input class="tx" type="text" maxlength="15" autocomplete="off" placeholder="'+(t==="GST"?"GSTIN (15)":t==="PAN"?"PAN (10)":"GSTIN or PAN")+'" value="'+esc(no)+'" aria-label="GSTIN or PAN for '+esc(x.customer_name)+'">'+
+          '<button type="button" class="sl-btn" data-save>Save</button><span class="hint">'+esc(no?hint(t,no):x.owner_pending?"GST / PAN optional now":hint(t,""))+"</span></div>";
       });
       if(L.length>400)h+='<div class="po-group">Showing 400 of '+L.length+". Search to find others.</div>";
       el("list").innerHTML=h;
     }
+    function setType(row,t){
+      row.dataset.t=t;row.querySelectorAll(".po-seg button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+      const n=row.querySelector(".tx");n.placeholder=t==="GST"?"GSTIN (15)":"PAN (10)";row.querySelector(".hint").textContent=hint(t,n.value);
+    }
     async function load(){
-      const [r,p]=await Promise.all([client.rpc("lwb_party_owner_pending"),head?client.rpc("lwb_party_owner_progress"):Promise.resolve({data:[]})]);
+      const [r,p]=await Promise.all([client.rpc("lwb_party_tax_list"),head?client.rpc("lwb_party_owner_progress"):Promise.resolve({data:[]})]);
       if(r.error){el("list").innerHTML='<div class="po-none" style="color:var(--erp-red)">'+esc(setupMsg(r.error.message))+"</div>";rows=[]}else rows=r.data||[];
       prog=p.error?[]:p.data||[];
+      if(!tab)tab=rows.some(x=>x.owner_pending)?"own":rows.some(x=>!x.tax_reg)?"none":"all";
       if(head){
         const sms=new Map();rows.forEach(x=>{if(x.owner_id)sms.set(x.owner_id,x.owner_name)});
         const cur=el("sm").value;
@@ -147,30 +186,44 @@
     }
     const toast=(m,t)=>ERPShell.toast?ERPShell.toast(m,t):alert(m);
     async function save(row){
-      const nm=row.querySelector(".nm"),pn=row.querySelector(".pn"),btn=row.querySelector("[data-save]");
-      const name=up(nm.value),pan=up(pn.value).replace(/\s/g,"");
-      if(!nameOk(name)){nm.classList.add("err");nm.focus();toast("Owner name is a must.","error");return}
-      if(!panOk(pan)){pn.classList.add("err");pn.focus();toast("PAN format: 5 letters + 4 numbers + 1 letter (e.g. ABCDE1234F). Or leave it empty.","error");return}
+      const x=rows.find(r=>r.customer_id===row.dataset.id);if(!x)return;
+      const nm=row.querySelector(".nm"),no=row.querySelector(".tx"),btn=row.querySelector("[data-save]");
+      const name=nm?up(nm.value):"",num=up(no.value).replace(/\s/g,"");let t=row.dataset.t;
+      if(num&&!t)t=num.length===15?"GST":num.length===10?"PAN":"";
+      if(nm&&!nameOk(name)){nm.classList.add("err");nm.focus();toast("Owner name is a must.","error");return}
+      if(!num&&!nm){no.classList.add("err");no.focus();toast("Type the GSTIN or PAN.","error");return}
+      if(num&&!t){no.classList.add("err");toast("Choose GST or PAN.","error");return}
+      if(num&&t==="GST"&&!gstOk(num)){no.classList.add("err");no.focus();toast("GSTIN must be 15 letters, e.g. 24ABCDE1234F1Z5.","error");return}
+      if(num&&t==="PAN"&&!panOk(num)){no.classList.add("err");no.focus();toast("PAN: 5 letters + 4 numbers + 1 letter (e.g. ABCDE1234F).","error");return}
       btn.disabled=true;btn.textContent="Saving...";
-      const {data,error}=await client.rpc("lwb_party_owner_set",{p_customer_id:row.dataset.id,p_name:name,p_pan:pan||null});
+      const {data,error}=num?await client.rpc("lwb_party_tax_set",{p_customer_id:x.customer_id,p_type:t,p_number:num,p_name:nm?name:null})
+        :await client.rpc("lwb_party_owner_set",{p_customer_id:x.customer_id,p_name:name,p_pan:null});
       if(error){btn.disabled=false;btn.textContent="Save";toast(setupMsg(error.message),"error");return}
-      filledNow++;
-      const x=rows.find(r=>r.customer_id===row.dataset.id);
-      rows=rows.filter(r=>r.customer_id!==row.dataset.id);
-      const pv=prog.find(p=>x&&(x.owner_id?p.person_id===x.owner_id:p.role_label==="Sales Head"));if(pv)pv.pending=Math.max(0,pv.pending-1);
-      const mine=prog.find(p=>p.person_id===me.user.id);if(mine){mine.filled++;mine.filled_today++}
+      if(num){x.tax_reg=t;x.gstin=t==="GST"?num:null;x.pan=t==="GST"?num.slice(2,12):num}
+      if(nm){
+        x.owner_pending=false;x.contact_person=name;filledNow++;
+        const pv=prog.find(p=>x.owner_id?p.person_id===x.owner_id:p.role_label==="Sales Head");if(pv)pv.pending=Math.max(0,pv.pending-1);
+        const mine=prog.find(p=>p.person_id===me.user.id);if(mine){mine.filled++;mine.filled_today++}
+      }
       row.classList.add("saved");btn.textContent="✓ Saved";
-      toast("Saved: "+(x?x.customer_name:"party")+" · "+data.name+(data.pan?" · "+data.pan:""),"success");
+      toast("Saved: "+x.customer_name+(nm?" · "+name:"")+(num?" · "+(t==="GST"?"GST "+num:"PAN "+num):""),"success");
       const nextId=row.nextElementSibling&&row.nextElementSibling.dataset.id;
-      setTimeout(()=>{draw();drawProg();const n=nextId&&[...document.querySelectorAll(".po-row")].find(r=>r.dataset.id===nextId);if(n)n.querySelector(".nm").focus()},500);
+      setTimeout(()=>{draw();drawProg();const n=nextId&&[...document.querySelectorAll(".po-row")].find(r=>r.dataset.id===nextId);if(n)(n.querySelector(".nm")||n.querySelector(".tx")).focus()},500);
     }
     (async()=>{
       me=await S.start(["admin","manager","sales"]);if(!me)return;
       head=["admin","manager"].includes(me.role);
       el("sm").hidden=!head;
-      el("list").addEventListener("click",e=>{const b=e.target.closest("[data-save]");if(b)save(b.closest(".po-row"))});
+      el("chips").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){tab=b.dataset.tab;draw()}});
+      el("list").addEventListener("click",e=>{
+        const s=e.target.closest(".po-seg button");if(s){const row=s.closest(".po-row");setType(row,s.dataset.t);row.querySelector(".tx").focus();return}
+        const b=e.target.closest("[data-save]");if(b)save(b.closest(".po-row"))});
       el("list").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("input")){e.preventDefault();save(e.target.closest(".po-row"))}});
-      el("list").addEventListener("input",e=>{if(e.target.matches("input"))e.target.classList.remove("err")});
+      el("list").addEventListener("input",e=>{
+        if(!e.target.matches("input"))return;e.target.classList.remove("err");
+        if(e.target.matches(".tx")){const row=e.target.closest(".po-row"),v=up(e.target.value).replace(/\s/g,"");
+          if(v.length===15&&row.dataset.t!=="GST")setType(row,"GST");else if(v.length===10&&/^[A-Z]{5}/.test(v)&&!row.dataset.t)setType(row,"PAN");
+          row.querySelector(".hint").textContent=hint(row.dataset.t,v)}});
       el("q").addEventListener("input",draw);el("sm").addEventListener("change",draw);
       el("refresh").onclick=load;
       el("give").onclick=async()=>{
