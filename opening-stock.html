@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"><script src="erp-fit.js"></script>
   <title>Opening Stock | Luxury Wrist Brand</title>
   <script src="erp-date.js"></script>
-  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script><script src="sku-rank.js?v=20261206s"></script>
 <script src="brand-filter.js"></script><script src="master-popup.js"></script><script src="page-role.js"></script>
   <style>
     :root{font-family:Arial,Helvetica,sans-serif;color:#16243b;background:#f3f6fa}
@@ -125,7 +125,7 @@ async function loadAll(){
     const old=$('sku').value;
     if(window.LWBBrand&&!BB.companies)try{BB=await LWBBrand.mount(db,{into:'main',onChange:()=>loadAll()})}catch(e){}
     if(window.LWBBrand&&!cos.length)try{const r=await LWBBrand.load(db);cos=r.all||r.companies||[]}catch(e){}
-    allSkus=(skuRes.data||[]).filter(s=>Number(s.pcs_per_case)>0);
+    allSkus=(skuRes.data||[]).filter(s=>Number(s.pcs_per_case)>0);if(window.LWBSkuRank)allSkus=await LWBSkuRank.lines(db,allSkus);  // SKU Master sequence (6 Dec 2026)
     skus=allSkus.filter(s=>!BB.get()||s.company_id===BB.get());
     balances=stockRes.data||[];
     openingSkuIds=new Set((openRes.data||[]).map(o=>o.sku_id));

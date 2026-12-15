@@ -217,7 +217,9 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     if(!packs){ list.innerHTML = '<p class="rc-empty">Loading…</p>'; return; }
     // Only packs of the brand picked in the top bar (Mohit 6 Dec 2026): Rajnigandha shows no Coca-Cola pack.
     const inBrand = p => typeof brandHasSku !== "function" || typeof brandChoice === "undefined" || !brandChoice || p.skus.some(k => brandHasSku(k));
-    const bp = packs.filter(inBrand);
+    // SKU Master sequence (Mohit 6 Dec 2026): packs follow the lowest sequence of their SKUs; packs with none keep Rate & Scheme order.
+    const pseq = p => { const n = window.LWBSkuRank ? p.skus.map(k => LWBSkuRank.seq(k)).filter(Boolean) : []; return n.length ? Math.min(...n) : Infinity; };
+    const bp = packs.filter(inBrand).map((p, i) => [p, pseq(p), i]).sort((a, b) => (a[1] - b[1]) || (a[2] - b[2])).map(x => x[0]);
     // Never bought / stopped (30+ days) for this party + its asked rates (push-items.js, Mohit 6 Dec 2026).
     const PS = window.LWBPush && LWBPush.state.ok ? LWBPush : null;
     const stOf = p => PS ? PS.statusOf(p.skus) : null;
