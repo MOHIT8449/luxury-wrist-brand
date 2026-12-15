@@ -414,7 +414,9 @@
     if(!orderId)return null;
     const [o,it]=await Promise.all([c.from("orders").select("*").eq("id",orderId).maybeSingle(),c.from("order_items").select("*").eq("order_id",orderId)]);
     if(o.error&&it.error)return null;
-    return {order:o.data||null,items:it.error?null:(it.data||[]).sort((a,b)=>String(a.sku_name).localeCompare(String(b.sku_name)))};
+    // PO lines in SKU Master sequence (Mohit 6 Dec 2026); A-Z if sku-rank.js is not on the page.
+    const rows=it.error?null:(window.LWBSkuRank?await LWBSkuRank.lines(c,it.data||[]):(it.data||[]).sort((a,b)=>String(a.sku_name).localeCompare(String(b.sku_name))));
+    return {order:o.data||null,items:rows};
   }
   window.LWBApprovals={load,filter,total,changeView,detailView,poData,SECTIONS,esc,inr,short,dmy,errText};
 })();

@@ -9,7 +9,7 @@
 <script src="erp-date.js"></script>
 <script src="vendor/supabase-js-2.119.0.js"></script><script src="page-role.js"></script>
 <script src="mepd-scheme.js"></script>
-<script src="po-share.js"></script>
+<script src="po-share.js?v=20261206s"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -842,7 +842,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261211ld"><link rel="stylesheet" href="po-gold-theme.css?v=20261206a">
 <script src="erp-shell.js?v=20261211ld" data-auto defer></script>
-<script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261207b"></script>
+<script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js?v=20261206s"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261209s"></script>
 </head>
 
 <body class="po-gold">
@@ -1852,6 +1852,7 @@ async function loadSkuMaster() {
   if (error) throw error;
   if (window.LWBSkuImg) LWBSkuImg.load(rows || []);
   await ranked;
+  if (window.LWBSkuRank) LWBSkuRank.setSeq(rows || []);   // SKU Master sequence first (Mohit 6 Dec 2026)
   const data = window.LWBSkuRank ? LWBSkuRank.sort(rows || [], s => s.sku_name) : rows;
   // Pack unit (Company / Brand): Rajnigandha SKUs are boxes, Coca-Cola cases.
   if (window.LWBBrand) unitCompanies = ((await LWBBrand.load(db).catch(() => null)) || {}).all || [];
