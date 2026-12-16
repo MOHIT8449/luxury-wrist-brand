@@ -4,6 +4,17 @@
 **Purpose:** Continue the same ERP project from a new ChatGPT conversation without restarting or losing the agreed requirements.
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
+## Landing Rate card on staff WhatsApp (16 Dec 2026, Mohit)
+
+- Admin / Sales Head: WhatsApp 99926 99905 > Hi > More Services > "📋 Landing Rate" (or type "landing") gives a photo card
+  of every active pack: PACK | GR | LANDING | BASE | MARGIN for today (negative margin red, packs with no Base show —).
+- Formula = rates.html calcLanding (PO Maker LANDING sheet), today's MEPD scheme of the pack's SKU categories applied (* on the card).
+  Checked: all 26 landing values match the last saved Rate List snapshot.
+- `lwb_wa_staff_landing_setup.sql`: `lwb_wa_staff_landing(p_user)` (service role only; admin/manager only) gives packs + settings + today's schemes.
+- `supabase/functions/lwb-wa-order/landing.js` (pure calc + SVG card + text fallback); index.ts renders PNG with resvg-wasm + Roboto,
+  uploads to Meta media and sends type image. If the photo fails, the same rates go as text.
+- Tests: tests/whatsapp-order/landing-card.test.mjs.
+
 ## ERP on WhatsApp for staff, SBI-style menu (16 Dec 2026, Mohit)
 - Mohit: like SBI WhatsApp banking, staff send "Hi" to 99926 99905; first time verify the number; then role-wise menu (Admin all, Salesman only his data), date pick (today / yesterday / month / previous month / FY / custom), orders, pending, delivered, outstanding.
 - Meta: app 1442079171401437 now has the WABA webhook (callback https://luxurywristbrand.com/api/whatsapp, field messages, set 16 Dec via Graph `/{app}/subscriptions` with the app token); `WA_APP_SECRET` added by Mohit. So incoming messages reach `lwb-wa-order` for the first time (customer order chat goes live too).
