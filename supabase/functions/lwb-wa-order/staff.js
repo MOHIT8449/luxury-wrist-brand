@@ -270,8 +270,9 @@ export function reportText(d) {
   }
   if (d.outstanding) {
     const o = d.outstanding;
-    L.push("", "💰 आउटस्टैंडिंग: *" + rs(o.total) + "* · " + o.parties + " पार्टी");
-    if (o.list && o.list.length) L.push(list(o.list, (r) => r.party + " — *" + rs(r.amount) + "*", full ? 15 : 5));
+    L.push("", "💰 आउटस्टैंडिंग: *" + rs(o.total) + "* · " + o.parties + " पार्टी" + (o.bills ? " · " + o.bills + " बिल" : ""));
+    if (o.list && o.list.length) L.push(list(o.list, (r) => (r.days > 30 ? "🔴 " : "") + r.party + " — *" + rs(r.amount) + "*" + (r.days != null ? " · " + r.days + " दिन" : ""), full ? 15 : 5));
+    if (full && o.list && o.list.some((r) => r.days > 30)) L.push("_🔴 = 30 दिन से पुराना बिल_");
   }
   L.push("", "_पूरी डिटेल: https://luxurywristbrand.com_");
   let t = L.join("\n");

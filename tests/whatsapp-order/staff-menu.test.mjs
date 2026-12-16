@@ -79,10 +79,10 @@ test('report text: rupees Indian style, key numbers bold, buttons',()=>{
   pending:{count:35,amount:2413130,by_status:{loaded:11},list:[]},
   payments:{count:3,amount:90000,verified:60000,pending:30000,by_mode:{CASH:60000,UPI:30000}},
   cash:{opening:10000,cash_in:60000,cash_out:5000,closing:65000,last_close:'2026-12-15'},
-  outstanding:{total:5223481,parties:66,list:[{party:'MAK ENTERPRISE',amount:1428576}]}};
+  outstanding:{total:5223481,parties:66,bills:90,list:[{party:'MAK ENTERPRISE',amount:1428576,days:2},{party:'OLD ONE',amount:5000,days:41}]}};
  const t=reportText(d);
  assert.match(t,/आज 16\/12\/2026/);assert.match(t,/\*31\*/);assert.match(t,/\*₹32,27,768\*/);assert.match(t,/₹52,23,481/);
- assert.match(t,/MAK ENTERPRISE/);assert.match(t,/luxurywristbrand\.com/);assert.doesNotMatch(t,/pages\.dev/);
+ assert.match(t,/MAK ENTERPRISE — \*₹14,28,576\* · 2 दिन/);assert.match(t,/🔴 OLD ONE/);assert.match(t,/luxurywristbrand\.com/);assert.doesNotMatch(t,/pages\.dev/);
  const r=reportReplies({...d,kind:'orders'});
  assert.equal(r[0].type,'text');assert.deepEqual(r[1].buttons.map(b=>b.id),['m:menu','s:orders','s:more']);
  assert.equal(reportReplies({...d,kind:'outstanding'})[1].buttons.length,2);

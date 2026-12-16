@@ -220,16 +220,17 @@ BEGIN
     out := out || jsonb_build_object('pending', a);
   END IF;
 
+  -- Outstanding = bill-wise due of the bills of this user's orders (same rows as the Outstanding page).
   IF k IN ('summary','outstanding') AND r IN ('admin','manager','accounts','sales','salesman') THEN
-    WITH led AS (
-      SELECT btrim(l.customer_name) AS party, sum(coalesce(l.debit,0) - coalesce(l.credit,0)) AS bal
-      FROM public.lwb_party_ledger() l GROUP BY 1),
-    mine AS (
-      SELECT DISTINCT upper(btrim(public.lwb_party_parent(o.customer_name))) AS p FROM public.lwb_wa_my_orders() o
-      UNION SELECT upper(btrim(public.lwb_party_parent(n))) FROM public.lwb_my_party_names() n WHERE is_sales),
-    b AS (SELECT * FROM led WHERE bal > 0.5 AND (NOT is_sales OR upper(party) IN (SELECT p FROM mine)))
-    SELECT jsonb_build_object('total', round(coalesce(sum(bal),0),0), 'parties', count(*),
-      'list', (SELECT coalesce(jsonb_agg(z), '[]') FROM (SELECT party, round(bal,0) AS amount FROM b ORDER BY bal DESC LIMIT 15) z))
+    WITH b AS (
+      SELECT r2.party, sum(r2.due) AS bal, min(r2.invoice_date) AS oldest, count(*) AS bills
+      FROM public.lwb_tally_bill_rows(400) r2
+      JOIN public.lwb_wa_my_orders() o ON o.id = r2.order_id
+      WHERE r2.invoice_no IS NOT NULL AND r2.due > 0.5
+      GROUP BY 1)
+    SELECT jsonb_build_object('total', round(coalesce(sum(bal),0),0), 'parties', count(*), 'bills', coalesce(sum(bills),0),
+      'list', (SELECT coalesce(jsonb_agg(z), '[]') FROM (
+         SELECT party, round(bal,0) AS amount, (today - oldest::date) AS days FROM b ORDER BY bal DESC LIMIT 15) z))
     INTO a FROM b;
     out := out || jsonb_build_object('outstanding', a);
   END IF;
