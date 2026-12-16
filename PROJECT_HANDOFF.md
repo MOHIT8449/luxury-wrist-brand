@@ -5,6 +5,16 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Money fixes from the bug check (16 Dec 2026, Mohit)
+
+- Bug check doc items 7 to 11.
+- `lwb_money_fixes_setup.sql`: `lwb_receipt_edit_check` now sets `needs_admin` for a locked payment entered on an earlier day or confirmed in the bank when its amounts / modes / date really change, not only when cash changes. Before, a UPI / bank payment showed 🔒 "Send to Admin" but the press tried a direct save that `lwb_money_lock_payment` refused, so nothing reached Admin. Remark / reference-only changes stay free. Tried on the test project (rolled back): same lines = false, UPI amount change = true, date change = true.
+- Same file: `lwb_money_lock_entry` locks a cash book entry only when it was entered on an earlier day (rule C); a back-dated entry made today can be corrected today. Closed days stay locked by the day-close check.
+- Both functions are also defined in `lwb_receipt_past_edit_setup.sql` / `lwb_money_lock_setup.sql`: run `lwb_money_fixes_setup.sql` again after either.
+- `accounts-invoice.html`: orders, bills, Tally invoices and payments are read in pages of 1000 (the API gives at most 1000 rows per call; payments were sorted oldest first, so the newest ~490 were missing).
+- `sales-outstanding.html`: payment lines are read 200 bills at a time and a full batch is split again, so no line is cut at 1000.
+- `bank-statement.html`: "Confirm all sure" and the confirm box use the debit amount for money-out lines (were ₹0).
+
 ## Login and security fixes from the bug check (16 Dec 2026, Mohit)
 
 - Bug check doc "Luxury Wrist Brand website: bug check, 16 Dec 2026", items 1, 3, 5, MPIN login and the maps key.
@@ -21,6 +31,7 @@
 - On 16 Dec, "Supabase apply" on main failed 8 times ("canceling statement due to statement timeout", once "deadlock detected"); each needed "Re-run jobs", and `lwb_staff_app_board_setup.sql` was applied by hand. No SQL file was wrong.
 - Cause: "System test" (every PR push) and "Daily backup" copy the live database with pg_dump, which holds a read lock on every table for 6 to 15 minutes. The apply job's first step ran `alter table lwb_sql_apply_log enable row level security` + `revoke` on every push; that needs the table to itself, so it waited behind the copy until the 2 minute statement limit (postgres role) stopped it.
 - `.github/workflows/supabase-apply.yml`: before applying, waits (up to 20 min, every 20 s) while any other session has a transaction open for more than 30 s, then applies; the log table is only altered / revoked when it still needs it. No SQL file changed.
+
 
 ## View as: 👁 button in Admin's top bar + role chips + ⇄ Switch (16 Dec 2026, Mohit)
 
