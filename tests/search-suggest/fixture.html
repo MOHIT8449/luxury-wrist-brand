@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body>
+<main class="erp-main">
+  <input id="q" type="search" placeholder="Search party">
+  <input id="dl" type="text" placeholder="Search SKU" list="x"><datalist id="x"></datalist>
+  <input id="name" type="text" placeholder="Party name">
+  <div class="erp-search"><input id="mod" type="search" placeholder="Module Search"></div>
+  <table><thead><tr><th>Party</th><th>Amount</th></tr></thead><tbody id="rows"></tbody></table>
+  <p id="log"></p>
+</main>
+<script>
+const ALL=["Shree Jagdish Stores","Shree Mamta Traders","Shri Krishna Agency","Jagdish Kirana","Patel Traders"];
+let hits=[];
+function draw(q){q=(q||"").toLowerCase();hits=ALL.filter(n=>n.toLowerCase().includes(q));
+  document.getElementById("rows").innerHTML=hits.map((n,i)=>"<tr><td><b>"+n+"</b></td><td>₹ "+(1000*(i+1)).toLocaleString("en-IN")+"</td></tr>").join("")}
+draw("");
+document.getElementById("q").addEventListener("input",e=>draw(e.target.value));
+</script>
+<script src="../../erp-suggest.js"></script>
+</body></html>
