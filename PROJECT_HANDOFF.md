@@ -5,6 +5,16 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Money fixes from the bug check (16 Dec 2026, Mohit)
+
+- Bug check doc items 7 to 11.
+- `lwb_money_fixes_setup.sql`: `lwb_receipt_edit_check` now sets `needs_admin` for a locked payment entered on an earlier day or confirmed in the bank when its amounts / modes / date really change, not only when cash changes. Before, a UPI / bank payment showed 🔒 "Send to Admin" but the press tried a direct save that `lwb_money_lock_payment` refused, so nothing reached Admin. Remark / reference-only changes stay free. Tried on the test project (rolled back): same lines = false, UPI amount change = true, date change = true.
+- Same file: `lwb_money_lock_entry` locks a cash book entry only when it was entered on an earlier day (rule C); a back-dated entry made today can be corrected today. Closed days stay locked by the day-close check.
+- Both functions are also defined in `lwb_receipt_past_edit_setup.sql` / `lwb_money_lock_setup.sql`: run `lwb_money_fixes_setup.sql` again after either.
+- `accounts-invoice.html`: orders, bills, Tally invoices and payments are read in pages of 1000 (the API gives at most 1000 rows per call; payments were sorted oldest first, so the newest ~490 were missing).
+- `sales-outstanding.html`: payment lines are read 200 bills at a time and a full batch is split again, so no line is cut at 1000.
+- `bank-statement.html`: "Confirm all sure" and the confirm box use the debit amount for money-out lines (were ₹0).
+
 ## View as: 👁 button in Admin's top bar + role chips + ⇄ Switch (16 Dec 2026, Mohit)
 
 - Mohit wants to test every function as each role (driver, godown, cashier…) from his own phone. "View as user" (7 Dec, `view-as.js` + Edge Function `lwb-view-as`, read-only session) already did this but was only in Manage Users.

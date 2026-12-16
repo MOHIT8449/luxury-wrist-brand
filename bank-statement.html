@@ -215,7 +215,7 @@
         (tab==="OPEN"||window.LWBPeriod?"":'<select id="days" aria-label="Days">'+[30,90,180,365].map(n=>'<option value="'+n+'"'+(n===days?" selected":"")+'>Last '+n+' days</option>').join("")+'</select>')+'</div>'+
         (admin&&list.length?'<div class="bs-keys">Keyboard: <kbd>↑</kbd> <kbd>↓</kbd> line · <kbd>Enter</kbd> book · <kbd>Space</kbd> tick · <kbd>Ctrl</kbd>+<kbd>A</kbd> tick all · <kbd>B</kbd> book ticked · <kbd>/</kbd> search · <kbd>M</kbd> match · <kbd>Esc</kbd> close</div>':"")+
         (admin?'<div class="bs-steps">Daily: <b>①</b> download yesterday\'s statement (Excel) from net banking · <b>②</b> ⬆ Upload · <b>③</b> <span class="tag t-grn">✓ Confirm</span> the suggestions · <b>④</b> ✍ Book the rest</div>':"")+
-        (admin&&sure.length?'<div class="bs-sure"><button type="button" class="bs-btn grn" id="allSure">✓ Confirm all sure ('+sure.length+' · '+rs(sure.reduce((a,x)=>a+Number(x.l.credit),0))+')</button><span>Green = same sender as before, or the only ERP entry of that amount. Others: check, then Confirm.</span></div>':"")+
+        (admin&&sure.length?'<div class="bs-sure"><button type="button" class="bs-btn grn" id="allSure">✓ Confirm all sure ('+sure.length+' · '+rs(sure.reduce((a,x)=>a+(+x.l.credit||+x.l.debit||0),0))+')</button><span>Green = same sender as before, or the only ERP entry of that amount. Others: check, then Confirm.</span></div>':"")+
         (list.length?'<div class="bs-list"><div class="bs-r head">'+(admin?'<input type="checkbox" id="all" aria-label="Tick all shown"'+(vis.length&&vis.every(l=>sel.has(l.id))?" checked":"")+'>':"<span></span>")+'<span>Date</span><span>Narration</span><span style="text-align:right">Amount</span><span></span></div>'+
           vis.map(l=>row(l,admin)).join("")+'</div>'+(list.length>shown?'<div class="bs-more"><button type="button" class="bs-btn sm" id="more">Show '+Math.min(200,list.length-shown)+' more of '+(list.length-shown)+'</button></div>':"")
         :'<div class="bs-empty">'+(tab==="OPEN"?(D.lines.length?"Suspense is empty. Every line is booked.":"Upload the bank statement (Excel / CSV) to start."):"Nothing here.")+'</div>')+
@@ -308,10 +308,10 @@
       catch(e){if(btn)btn.disabled=false;if(quiet)throw e;await ERPShell.alert(errText(e));return false}
     }
     async function confirmAll(list,btn){
-      const sum=list.reduce((a,x)=>a+Number(x.l.credit),0);
-      if(!await ERPShell.confirm("Confirm "+list.length+" line"+(list.length>1?"s":"")+" ("+rs(sum)+")?\n\n"+list.slice(0,8).map(x=>dmy(x.l.date)+" "+rs(x.l.credit)+" → "+x.b.label).join("\n")+(list.length>8?"\n…":"")))return;
+      const sum=list.reduce((a,x)=>a+(+x.l.credit||+x.l.debit||0),0);
+      if(!await ERPShell.confirm("Confirm "+list.length+" line"+(list.length>1?"s":"")+" ("+rs(sum)+")?\n\n"+list.slice(0,8).map(x=>dmy(x.l.date)+" "+rs(+x.l.credit||+x.l.debit)+" → "+x.b.label).join("\n")+(list.length>8?"\n…":"")))return;
       btn.disabled=true;let ok=0;const bad=[];
-      for(const x of list){try{if(await confirmOne(x.l,x.b,null,true))ok++}catch(e){bad.push(dmy(x.l.date)+" "+rs(x.l.credit)+": "+errText(e))}}
+      for(const x of list){try{if(await confirmOne(x.l,x.b,null,true))ok++}catch(e){bad.push(dmy(x.l.date)+" "+rs(+x.l.credit||+x.l.debit)+": "+errText(e))}}
       await load();
       if(bad.length)await ERPShell.alert(ok+" confirmed. Not done:\n"+bad.join("\n"));else ERPShell.toast&&ERPShell.toast(ok+" confirmed")
     }
