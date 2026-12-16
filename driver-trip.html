@@ -98,9 +98,12 @@
     body.tp-fs .tp-nav{top:calc(8px + env(safe-area-inset-top,0px))}
     body.tp-fs .tp-nav .nv-top b{font-size:22px}body.tp-fs .tp-nav .nv-ic{font-size:38px}
     body.tp-fs .tp-go{display:none}
-    body.tp-fs .tp-fsbar{display:block;background:#fff;border-top:1px solid var(--erp-line);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 8px rgba(0,0,0,.12)}
-    .tp-fsbar .tp-row b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .tp-fsbar .tp-btns{margin-top:6px}.tp-fsbar .tp-btns .x{flex:.6}
+    body.tp-fs .tp-fsbar{display:block;background:#fff;border-top:1px solid var(--erp-line);padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 8px rgba(0,0,0,.12)}
+    .tp-fsbar .fs1{display:flex;gap:6px;align-items:center;font-size:12.5px;white-space:nowrap;overflow:hidden}
+    .tp-fsbar .fs1 .tp-n{width:20px;height:20px;font-size:11px}
+    .tp-fsbar .fs1 b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+    .tp-fsbar .fs1 .tp-mut{flex:none}.tp-fsbar .fs1 .tp-amt{font-size:13px}
+    .tp-fsbar .tp-btns{margin-top:4px;gap:5px}.tp-fsbar .tp-btns>*{height:34px;font-size:12.5px}.tp-fsbar .tp-btns .x{flex:.55}
   </style>
 </head>
 <body>
@@ -283,11 +286,11 @@
       if(go)go.hidden=!d||fsOn;
       if(!d){if(fsOn)fsSet(false);return}
       const t=data.trip,L=t.stops,nx=L.findIndex(s=>!s.done),s=t.status==="STARTED"?L[nx]:null;
-      b.innerHTML=s?'<div class="tp-row"><span class="tp-n next">'+(nx+1)+'</span><div class="tp-grow"><b>'+esc(s.party)+'</b><span class="tp-mut">'+esc(s.order_no||"")+" · "+num(s.cases)+" cs · Stop "+(nx+1)+" of "+L.length+'</span></div><span class="tp-amt">'+rs(s.value)+"</span></div>"+
+      b.innerHTML=s?'<div class="fs1"><span class="tp-n next">'+(nx+1)+'</span><b>'+esc(s.party)+'</b><span class="tp-mut">'+num(s.cases)+' cs</span><span class="tp-amt">'+rs(s.value)+"</span></div>"+
           '<div class="tp-btns"><button type="button" class="x" data-fs="0">✕ Close</button>'+
           (s.reached_at?"":'<button type="button" class="gd" data-fsr="'+esc(s.order_id)+'">📍 Reached</button>')+
           '<a class="gr" href="driver-delivery.html?order='+esc(s.order_id)+'">✓ Deliver</a></div>'
-        :'<div class="tp-row"><span class="tp-n g">G</span><div class="tp-grow"><b>Back to Godown</b><span class="tp-mut">trip closes by itself when you reach</span></div></div>'+
+        :'<div class="fs1"><span class="tp-n g">G</span><b>Back to Godown</b><span class="tp-mut">closes by itself</span></div>'+
           '<div class="tp-btns"><button type="button" class="x" data-fs="0">✕ Close</button></div>';
     }
     async function fsSet(on,popped){
