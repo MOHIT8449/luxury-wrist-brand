@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <title>My Trip / Live Trips | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script><script src="erp-recent.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261211ld">
+  <link rel="stylesheet" href="sales.css">
+  <link rel="stylesheet" href="assets/leaflet/leaflet.css">
+  <script src="assets/leaflet/leaflet.js"></script>
+  <script src="erp-shell.js?v=20261216tr"></script>
+  <script src="sales-common.js"></script>
+  <style>
+    /* Driver trip, Porter / Rapido style (Mohit, 16 Dec 2026; lwb_driver_trip_setup.sql).
+       Driver: gate OTP -> route map + next stop -> deliver (Driver Delivery / POD) -> back to godown (auto close).
+       Office (Admin, Sales Head, Godown Manager): every trip live, gate OTP, Admin backup start / close. */
+    .tp-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+    @media(min-width:900px){.tp-grid{grid-template-columns:400px minmax(0,1fr);align-items:start}}
+    .tp-card{background:#fff;border:1px solid var(--erp-line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+    .tp-card h2{font-size:15px;margin:0;display:flex;gap:8px;align-items:center}
+    .tp-row{display:flex;gap:8px;align-items:center;min-width:0}.tp-grow{flex:1;min-width:0}
+    .tp-mut{color:var(--erp-muted);font-size:12px}
+    .tp-pill{display:inline-flex;align-items:center;border-radius:12px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+    .tp-pill.ready{background:#fff4e0;color:#8a5a00}.tp-pill.started{background:#e7efff;color:#1f5fbf}
+    .tp-pill.returning{background:#e6f5ec;color:#1b7f3b}.tp-pill.closed{background:#eef1f5;color:#4b5763}
+    .tp-nums{display:flex;gap:16px;margin-top:6px;flex-wrap:wrap}
+    .tp-nums b{display:block;font-size:20px;line-height:1.15}.tp-nums span{font-size:12px;color:var(--erp-muted)}
+    .tp-green{color:var(--erp-green)!important}.tp-red{color:#c62828!important}.tp-blue{color:#1f5fbf!important}
+    .tp-btns{display:flex;gap:6px;margin-top:8px}
+    .tp-btns>*{flex:1;min-width:0;height:42px;border-radius:8px;border:1px solid var(--erp-line);background:#f6f4ef;color:var(--erp-ink);font:inherit;font-weight:700;font-size:13.5px;
+      display:inline-flex;align-items:center;justify-content:center;gap:4px;text-decoration:none;cursor:pointer;padding:0 6px;white-space:nowrap;overflow:hidden}
+    .tp-btns .pr{background:#0f3b3f;color:#fff;border-color:#0f3b3f}.tp-btns .gd{background:#c9a24a;color:#1c2b2d;border-color:#c9a24a}
+    .tp-btns .gr{background:#1b7f3b;color:#fff;border-color:#1b7f3b}
+    .tp-btns>*:disabled{opacity:.5;cursor:not-allowed}
+    .tp-otp{display:flex;gap:8px;justify-content:center;margin:8px 0}
+    .tp-otp input{width:50px;height:54px;text-align:center;font-size:26px;font-weight:800;border:2px solid var(--erp-line);border-radius:8px;font-family:inherit}
+    .tp-otp input:focus{outline:none;border-color:#0f3b3f}
+    .tp-stop{display:flex;gap:8px;padding:7px 0;border-top:1px dashed var(--erp-line);align-items:flex-start}
+    .tp-stop:first-of-type{border-top:0}
+    .tp-n{width:24px;height:24px;border-radius:50%;background:#c62828;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+    .tp-n.done{background:#1b7f3b}.tp-n.next{background:#1f5fbf}.tp-n.g{background:#0f3b3f;color:#c9a24a}
+    .tp-stop b{display:block;font-size:14px;overflow-wrap:anywhere}
+    .tp-grow>b{display:block;overflow-wrap:anywhere}
+    @media(max-width:899px){#mapbox{order:-1}.tp-map{height:270px!important}}
+    .tp-amt{font-weight:800;color:var(--erp-green);white-space:nowrap}
+    .tp-strip{display:flex;gap:4px;overflow:hidden}
+    .tp-strip span{flex:1;min-width:0;text-align:center;font-size:11.5px;padding:4px 2px;border-radius:6px;background:#eef1f5;color:var(--erp-muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tp-strip .done{background:#e6f5ec;color:#1b7f3b}.tp-strip .next{background:#1f5fbf;color:#fff}
+    .tp-banner{background:#0f3b3f;color:#fff;border-radius:10px;padding:9px 12px;display:flex;gap:10px;align-items:center;margin-bottom:10px}
+    .tp-banner .ic{font-size:26px;color:#c9a24a;font-weight:800}
+    .tp-banner b{font-size:16px;display:block}.tp-banner small{opacity:.85;font-size:12px}
+    .tp-map{height:330px;border-radius:10px;border:1px solid var(--erp-line);background:#eeebe3;z-index:0}
+    @media(min-width:900px){.tp-map{height:calc(100vh - 150px);min-height:440px}#mapbox{position:sticky;top:60px}}
+    .tp-note{font-size:12px;background:#fff8e6;border:1px solid #f0dfb0;border-radius:8px;padding:6px 8px;color:#6b5100;margin-top:8px}
+    .tp-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+    @media(min-width:900px){.tp-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}}
+    .tp-kpi{background:#fff;border:1px solid var(--erp-line);border-radius:8px;padding:6px 10px}
+    .tp-kpi span{display:block;font-size:12px;color:var(--erp-muted)}.tp-kpi b{font-size:19px}
+    .tp-prog{display:flex;gap:3px;margin-top:6px}.tp-prog i{flex:1;height:6px;border-radius:3px;background:#e4ded2}
+    .tp-prog i.done{background:#1b7f3b}.tp-prog i.next{background:#1f5fbf}
+    .tp-trip{cursor:pointer}.tp-trip.sel{border-color:#0f3b3f;box-shadow:0 0 0 1px #0f3b3f}
+    .tp-code{font-size:34px;font-weight:800;letter-spacing:10px;text-align:center;color:#0f3b3f;margin:4px 0}
+    .tp-mk{border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font:700 12px/1 Arial;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+    .tp-empty{padding:18px 12px;text-align:center;color:var(--erp-muted)}
+    @media(max-width:560px){.tp-btns>*{font-size:12.5px;height:40px}.tp-nums{gap:12px}.tp-nums b{font-size:18px}}
+  </style>
+</head>
+<body>
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main" hidden>
+    <div class="erp-pagehead"><h1 id="title">🚚 My Trip</h1></div>
+    <div id="root"><div id="top"></div><div class="tp-grid"><div id="left"></div><div id="mapbox" hidden><div id="map" class="tp-map"></div></div></div></div>
+  </main>
+  <script>
+    const S=LWBSales,{client,el,esc}=S;
+    let me=null,data=null,map=null,layer=null,pos=null,watch=null,timer=null,selTrip=null,backBusy=false,fitted=false;
+    const rs=n=>"₹"+Math.round(Number(n)||0).toLocaleString("en-IN");
+    const num=n=>Math.round(Number(n)||0).toLocaleString("en-IN");
+    const tm=t=>t?new Date(t).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}):"";
+    const km=m=>m>=1000?(m/1000).toFixed(1)+" km":Math.round(m)+" m";
+    const geoM=(a,b,c,d)=>{const R=6371000,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(x)))};
+    const setupMsg=m=>/lwb_dtrip/.test(m||"")?"Trip system is being set up. Please try again in a few minutes.":m;
+    const ST={READY:["ready","At godown · waiting gate OTP"],STARTED:["started","On the way"],RETURNING:["returning","Returning to godown"],CLOSED:["closed","Back at godown"]};
+    const pill=s=>'<span class="tp-pill '+(ST[s]||ST.CLOSED)[0]+'">'+(ST[s]||[0,s])[1]+"</span>";
+    // Google Maps place: party pin, else name + address (Google finds it); traffic + faster road = Google Maps app.
+    const place=s=>s.lat!=null?s.lat+","+s.lng:encodeURIComponent([s.party,s.address,s.city,"Surat"].filter(Boolean).join(", "));
+    const gPlace=g=>g&&g.lat!=null?g.lat+","+g.lng:"";
+    function navUrl(dest,waypoints){
+      return "https://www.google.com/maps/dir/?api=1&travelmode=driving&dir_action=navigate&destination="+dest+
+        (waypoints&&waypoints.length?"&waypoints="+waypoints.join("%7C"):"");
+    }
+    const sum=(L,f)=>L.reduce((a,x)=>a+(Number(f(x))||0),0);
+
+    // ---------- Map ----------
+    function ensureMap(){
+      const box=el("map");if(!box)return null;
+      if(map){setTimeout(()=>map.invalidateSize(),50);return map}
+      map=L.map(box,{zoomControl:true,attributionControl:true}).setView([21.2,72.85],12);
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{maxZoom:20,subdomains:"abcd",attribution:"&copy; OpenStreetMap &copy; CARTO"}).addTo(map);
+      layer=L.layerGroup().addTo(map);fitted=false;return map;
+    }
+    const dot=(html,bg,size)=>L.divIcon({className:"",html:'<div class="tp-mk" style="width:'+size+"px;height:"+size+"px;background:"+bg+'">'+html+"</div>",iconSize:[size,size],iconAnchor:[size/2,size/2]});
+    function drawTrips(trips,g,opt){
+      if(!ensureMap())return;layer.clearLayers();const pts=[];
+      if(g&&g.lat!=null){L.marker([g.lat,g.lng],{icon:dot("G","#0f3b3f",28)}).bindTooltip("Godown").addTo(layer);
+        L.circle([g.lat,g.lng],{radius:g.radius_m||300,color:"#0f3b3f",weight:1,dashArray:"4 4",fillOpacity:.06}).addTo(layer);pts.push([g.lat,g.lng])}
+      trips.forEach(t=>{
+        const nx=t.stops.findIndex(s=>!s.done),line=g&&g.lat!=null?[[g.lat,g.lng]]:[];
+        t.stops.forEach((s,i)=>{if(s.lat==null)return;
+          const c=s.done?"#1b7f3b":i===nx&&t.status!=="READY"?"#1f5fbf":"#c62828";
+          L.marker([s.lat,s.lng],{icon:dot(s.done?"✓":String(i+1),c,26)}).bindTooltip(esc(s.party)+" · "+esc(s.order_no||"")+(s.done?" · delivered":s.reached_at?" · reached "+tm(s.reached_at):"")).addTo(layer);
+          line.push([s.lat,s.lng]);pts.push([s.lat,s.lng])});
+        if(g&&g.lat!=null&&line.length>1)line.push([g.lat,g.lng]);
+        if(line.length>1)L.polyline(line,{color:"#1f5fbf",weight:3,opacity:.65,dashArray:"7 6"}).addTo(layer);
+        const d=t.driver_loc;
+        if(d&&d.lat!=null&&(opt.office||!pos)){L.marker([d.lat,d.lng],{icon:dot("🚚",t.status==="RETURNING"?"#1b7f3b":"#0f3b3f",30),zIndexOffset:500})
+          .bindTooltip(esc(t.driver_name||"Driver")+" · "+tm(d.at),{permanent:!!opt.office,direction:"top",offset:[0,-14]}).addTo(layer);pts.push([d.lat,d.lng])}
+      });
+      if(pos){L.marker([pos.lat,pos.lng],{icon:dot("🚚","#0f3b3f",30),zIndexOffset:600}).bindTooltip("You").addTo(layer);pts.push([pos.lat,pos.lng])}
+      if(!fitted&&pts.length){map.fitBounds(pts,{padding:[30,30],maxZoom:15});fitted=true}
+    }
+
+    // ---------- Driver ----------
+    function stopRow(s,i,nx,trip){
+      const cls=s.done?"done":i===nx&&trip.status!=="READY"?"next":"";
+      return '<div class="tp-stop"><span class="tp-n '+cls+'">'+(s.done?"✓":i+1)+'</span><div class="tp-grow"><b>'+esc(s.party)+'</b><span class="tp-mut">'+esc(s.order_no||"")+
+        (s.city?" · "+esc(s.city):"")+" · "+num(s.cases)+" cs"+(s.lat==null?" · no pin":"")+(s.done?" · delivered "+tm(s.report&&s.report.at):s.reached_at?" · reached "+tm(s.reached_at):"")+
+        '</span></div><span class="tp-amt">'+rs(s.value)+"</span></div>";
+    }
+    function headCard(t){
+      const L=t.stops,done=L.filter(s=>s.done).length;
+      return '<div class="tp-card"><div class="tp-row"><h2>Trip '+esc(t.trip_no)+"</h2>"+pill(t.status)+'<span class="tp-grow"></span><span class="tp-mut">'+esc(t.vehicle_no||"")+"</span></div>"+
+        '<div class="tp-nums"><div><b>'+(t.status==="READY"?L.length:done+"/"+L.length)+"</b><span>"+(t.status==="READY"?"stops":"done")+"</span></div>"+
+        "<div><b>"+num(sum(L,s=>s.cases))+"</b><span>cases</span></div>"+
+        '<div><b class="tp-green">'+rs(sum(L,s=>s.value))+"</b><span>goods value</span></div>"+
+        (t.started_at?"<div><b>"+tm(t.started_at)+"</b><span>started</span></div>":"")+"</div></div>";
+    }
+    function drawDriver(){
+      const t=data.trip,g=data.godown,R=el("left");
+      el("mapbox").hidden=!t;
+      if(!t){
+        const l=data.last;
+        R.innerHTML=l?'<div class="tp-card"><div class="tp-row"><h2>Trip '+esc(l.trip_no)+" done</h2>"+pill("CLOSED")+'</div><div class="tp-nums"><div><b class="tp-green">'+l.stops.filter(s=>s.done).length+"/"+l.stops.length+
+          "</b><span>delivered</span></div><div><b>"+tm(l.started_at)+"</b><span>started</span></div><div><b>"+tm(l.closed_at)+'</b><span>back at godown</span></div></div><div class="tp-note">Hand over the cash and return cases to the cashier. A new trip opens here when your next load is ready.</div></div>'
+          :'<div class="tp-card tp-empty">No loaded trip right now. Your trip shows here as soon as your vehicle is loaded.</div>';
+        return;
+      }
+      const L=t.stops,nx=L.findIndex(s=>!s.done),next=L[nx];
+      let left="";
+      if(t.status==="READY"){
+        left=headCard(t)+'<div class="tp-card"><div class="tp-row"><b>Gate OTP to start trip</b><span class="tp-grow"></span><span class="tp-pill started">from Gate Pass</span></div>'+
+          '<div class="tp-mut">The gate person checks the load and bill, sends you out and tells you a 4-digit OTP.</div>'+
+          '<div class="tp-otp" id="otp">'+[0,1,2,3].map(i=>'<input inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="OTP digit '+(i+1)+'">').join("")+"</div>"+
+          '<div class="tp-btns"><button type="button" id="refresh">⟳ Refresh</button><button type="button" class="pr" id="start">▶ Start trip</button></div></div>'+
+          '<div class="tp-card"><div class="tp-row"><b>Stops (best route order)</b><span class="tp-grow"></span><span class="tp-mut">nearest first</span></div>'+
+          L.map((s,i)=>stopRow(s,i,-1,t)).join("")+
+          '<div class="tp-stop"><span class="tp-n g">G</span><div class="tp-grow"><b>Back to Godown</b><span class="tp-mut">trip closes by itself when you reach</span></div></div></div>';
+      }else if(t.status==="STARTED"&&next){
+        const away=pos&&next.lat!=null?geoM(pos.lat,pos.lng,next.lat,next.lng):null;
+        const rest=L.filter((s,i)=>i>nx&&!s.done).map(place);
+        left='<div class="tp-banner"><span class="ic">➜</span><div class="tp-grow"><b>Stop '+(nx+1)+" of "+L.length+" · "+esc(next.party)+"</b><small>"+(away!=null?km(away)+" away · ":"")+
+          (next.lat==null?"no pin yet: Google finds it by name · ":"")+"Navigate = Google Maps with live traffic</small></div></div>"+
+          '<div class="tp-card"><div class="tp-row"><span class="tp-n next">'+(nx+1)+'</span><div class="tp-grow"><b style="font-size:16px">'+esc(next.party)+'</b><span class="tp-mut">'+esc(next.order_no||"")+
+          (next.address?" · "+esc(next.address):"")+" · "+num(next.cases)+' cs</span></div><span class="tp-amt">'+rs(next.value)+"</span></div>"+
+          '<div class="tp-btns"><a class="pr" target="_blank" rel="noopener" href="'+navUrl(place(next))+'">🧭 Navigate</a>'+
+          (next.mobile?'<a href="tel:'+esc(next.mobile)+'">📞 Call</a>':"")+
+          (next.reached_at?'<a class="gr" href="driver-delivery.html?order='+esc(next.order_id)+'">✓ Deliver</a>':'<button type="button" class="gd" id="reached" data-id="'+esc(next.order_id)+'">📍 Reached</button>')+"</div>"+
+          (next.reached_at?'<div class="tp-mut" style="margin-top:6px">Reached '+tm(next.reached_at)+". Unload, then Deliver: photo, return, payment (same as before).</div>":
+            '<div class="tp-mut" style="margin-top:6px">At the shop press 📍 Reached (saves your phone location), then ✓ Deliver.</div>')+"</div>"+
+          '<div class="tp-card"><div class="tp-strip">'+L.map((s,i)=>'<span class="'+(s.done?"done":i===nx?"next":"")+'">'+(s.done?"✓ ":"")+(i+1)+" "+esc(String(s.party).split(" ")[0])+"</span>").join("")+'<span>G</span></div>'+
+          '<div class="tp-row tp-mut" style="margin-top:6px"><span>Done <b class="tp-green">'+L.filter(s=>s.done).length+"/"+L.length+'</b></span><span class="tp-grow"></span>'+
+          (rest.length?'<a target="_blank" rel="noopener" href="'+navUrl(gPlace(g)||rest[rest.length-1],[place(next),...rest])+'">🗺 Full route in Google Maps</a>':"")+"</div></div>"+
+          '<div class="tp-card">'+L.map((s,i)=>stopRow(s,i,nx,t)).join("")+"</div>";
+      }else{ // RETURNING (or started with nothing left)
+        const away=pos&&g&&g.lat!=null?geoM(pos.lat,pos.lng,g.lat,g.lng):null;
+        left='<div class="tp-banner"><span class="ic">⌂</span><div class="tp-grow"><b>Going back to Godown</b><small>All '+L.length+" stops done"+(away!=null?" · "+km(away)+" away":"")+"</small></div></div>"+
+          headCard(t)+'<div class="tp-card"><div class="tp-btns">'+(g&&g.lat!=null?'<a class="pr" target="_blank" rel="noopener" href="'+navUrl(gPlace(g))+'">🧭 Navigate to godown</a>':"")+
+          '<button type="button" class="gd" id="back">🏭 Reached godown</button></div><div class="tp-note">The trip closes by itself when you (or the vehicle GPS) come inside the godown circle. Then hand over cash and return cases to the cashier.</div></div>'+
+          '<div class="tp-card">'+L.map((s,i)=>stopRow(s,i,-1,t)).join("")+"</div>";
+      }
+      R.innerHTML=left;
+      drawTrips([t],g,{});
+      const o=el("otp");
+      if(o){const ins=[...o.querySelectorAll("input")];ins[0].focus();
+        ins.forEach((x,i)=>{x.oninput=()=>{x.value=x.value.replace(/\D/g,"").slice(-1);if(x.value&&ins[i+1])ins[i+1].focus();if(ins.every(y=>y.value))start()};
+          x.onkeydown=e=>{if(e.key==="Backspace"&&!x.value&&ins[i-1])ins[i-1].focus()}});
+        o.addEventListener("paste",e=>{const v=(e.clipboardData.getData("text")||"").replace(/\D/g,"").slice(0,4);if(v.length===4){e.preventDefault();ins.forEach((x,i)=>x.value=v[i]);start()}})}
+      if(el("start"))el("start").onclick=start;
+      if(el("refresh"))el("refresh").onclick=load;
+      if(el("reached"))el("reached").onclick=()=>reached(el("reached"));
+      if(el("back"))el("back").onclick=()=>back(true);
+    }
+    async function start(){
+      const ins=[...document.querySelectorAll("#otp input")],code=ins.map(x=>x.value).join("");
+      if(!/^\d{4}$/.test(code)){toast("Type the 4-digit OTP from the gate.","error");return}
+      const b=el("start");if(b.disabled)return;b.disabled=true;
+      const {data:r,error}=await client.rpc("lwb_dtrip_start",{p_code:code,p_lat:pos?pos.lat:null,p_lng:pos?pos.lng:null});
+      b.disabled=false;
+      if(error){toast(setupMsg(error.message),"error");return}
+      if(!r.ok){toast("Wrong OTP"+(r.left>0?" · "+r.left+" tries left":" · ask the gate for a new OTP"),"error");ins.forEach(x=>x.value="");ins[0].focus();return}
+      toast("Trip started 🚚 Safe drive!","success");await load();
+    }
+    function here(){return new Promise((ok,bad)=>{if(!navigator.geolocation){bad(Error("Location is not available on this phone"));return}
+      navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>bad(Error(e.code===1?"Allow location for this site and try again.":"Phone location not found. Try again outside.")),{enableHighAccuracy:true,timeout:15000,maximumAge:20000})})}
+    async function reached(b){
+      b.disabled=true;b.textContent="📍 Finding location...";
+      try{const c=await here();
+        const {error}=await client.rpc("lwb_driver_reached",{p_order_id:b.dataset.id,p_lat:c.latitude,p_lng:c.longitude,p_accuracy:Math.round(c.accuracy||0)});
+        if(error)throw error;toast("📍 Reached saved","success");await load();
+      }catch(e){toast(e.message,"error");b.disabled=false;b.textContent="📍 Reached"}
+    }
+    async function back(hand){
+      if(backBusy)return;backBusy=true;
+      try{
+        let c=pos;if(hand||!c){const x=await here();c={lat:x.latitude,lng:x.longitude}}
+        const {data:r,error}=await client.rpc("lwb_dtrip_back",{p_lat:c.lat,p_lng:c.lng});
+        if(error)throw error;
+        if(r.ok){toast("🏭 Back at godown. Trip closed.","success");await load()}
+        else if(hand)toast("You are "+km(r.away_m)+" from the godown. The trip closes when you reach.","error");
+      }catch(e){if(hand)toast(setupMsg(e.message),"error")}
+      finally{backBusy=false}
+    }
+    function track(){
+      if(watch!=null||!navigator.geolocation)return;
+      watch=navigator.geolocation.watchPosition(p=>{
+        const first=!pos;pos={lat:p.coords.latitude,lng:p.coords.longitude};
+        const t=data&&data.trip,g=data&&data.godown;
+        // Auto close: inside the godown circle on the way back.
+        if(t&&t.status==="RETURNING"&&g&&g.lat!=null&&geoM(pos.lat,pos.lng,g.lat,g.lng)<=(g.radius_m||300))back(false);
+        if(first&&data)drawDriver();
+      },()=>{},{enableHighAccuracy:true,maximumAge:15000,timeout:30000});
+    }
+
+    // ---------- Office ----------
+    function drawOffice(){
+      const T=data.trips||[],g=data.godown;el("mapbox").hidden=false;
+      const on=T.filter(t=>t.status==="STARTED"||t.status==="RETURNING"),allS=T.flatMap(t=>t.stops);
+      const pend=on.reduce((a,t)=>a+t.stops.filter(s=>!s.done).length,0),noPin=T.filter(t=>t.status!=="CLOSED").reduce((a,t)=>a+t.stops.filter(s=>s.lat==null).length,0);
+      const kpi=(l,v,c)=>'<div class="tp-kpi"><span>'+l+"</span><b"+(c?' class="'+c+'"':"")+">"+v+"</b></div>";
+      el("top").innerHTML='<div class="tp-kpis">'+kpi("Trips today",T.length)+kpi("On road",on.length,"tp-blue")+kpi("At gate",T.filter(t=>t.status==="READY").length,"")+
+        kpi("Stops done",allS.filter(s=>s.done).length+"/"+allS.length,"tp-green")+kpi("Stops left",pend,pend?"tp-red":"")+kpi("Parties no pin",noPin,noPin?"tp-red":"")+"</div>";
+      const list=T.map(t=>{
+        const L=t.stops,nx=L.findIndex(s=>!s.done),next=L[nx],d=t.driver_loc;
+        const line=t.status==="READY"?"Waiting at gate · "+L.length+" stops":t.status==="STARTED"&&next?"Stop "+(nx+1)+" · "+esc(next.party)+(next.reached_at?" · reached "+tm(next.reached_at):"")
+          :t.status==="RETURNING"?"Back to godown"+(d&&g&&g.lat!=null?" · "+km(geoM(d.lat,d.lng,g.lat,g.lng)):""):"Closed "+tm(t.closed_at)+(t.close_how?" · "+t.close_how.toLowerCase():"");
+        return '<div class="tp-card tp-trip'+(selTrip===t.id?" sel":"")+'" data-trip="'+t.id+'"><div class="tp-row"><span style="font-size:18px">🚚</span><div class="tp-grow"><b>'+esc(t.driver_name||"Driver")+
+          ' <span class="tp-mut">· '+esc(t.trip_no)+'</span></b><div class="tp-mut">'+esc(t.vehicle_no||"")+" · "+line+(d?" · 📍 "+tm(d.at):"")+"</div></div>"+pill(t.status)+"</div>"+
+          '<div class="tp-prog">'+L.map((s,i)=>'<i class="'+(s.done?"done":i===nx&&t.status==="STARTED"?"next":"")+'"></i>').join("")+'<i style="flex:.6" class="'+(t.status==="RETURNING"?"next":t.status==="CLOSED"?"done":"")+'"></i></div>'+
+          (t.status==="READY"?'<div class="tp-btns"><button type="button" class="pr" data-code="'+t.id+'">🔑 Gate OTP</button>'+(data.can_admin?'<button type="button" data-adm="START" data-id="'+t.id+'">Start without OTP</button>':"")+"</div>":"")+
+          ((t.status==="STARTED"||t.status==="RETURNING")&&data.can_admin?'<div class="tp-btns"><button type="button" data-adm="CLOSE" data-id="'+t.id+'">Close trip (Admin)</button></div>':"")+
+          (selTrip===t.id?'<div style="margin-top:6px">'+L.map((s,i)=>stopRow(s,i,nx,t)).join("")+"</div>":"")+"</div>";
+      }).join("");
+      el("left").innerHTML=(list||'<div class="tp-card tp-empty">No driver trip today. A trip opens by itself when a driver\'s vehicle is loaded.</div>')+
+        '<div class="tp-mut">Gate OTP: today\'s gate duty holder (or Sales Head / Admin) gives it when the vehicle goes out. Tap a trip to see its stops.</div>';
+      drawTrips(selTrip?T.filter(t=>t.id===selTrip):T.filter(t=>t.status!=="CLOSED"),g,{office:true});
+    }
+    async function gateCode(id,b){
+      b.disabled=true;
+      const {data:r,error}=await client.rpc("lwb_dtrip_gate_code",{p_trip:Number(id)});
+      b.disabled=false;
+      if(error){toast(setupMsg(error.message),"error");return}
+      b.closest(".tp-btns").insertAdjacentHTML("afterend",'<div class="tp-note" style="text-align:center">Tell the driver this OTP (valid 30 min):<div class="tp-code">'+esc(r.code)+"</div></div>");
+      b.remove();
+    }
+    async function admin(id,act,b){
+      if(!await confirm(act==="START"?"Start this trip without the gate OTP?":"Close this trip now (driver did not reach the godown on GPS)?"))return;
+      b.disabled=true;
+      const {error}=await client.rpc("lwb_dtrip_admin",{p_trip:Number(id),p_action:act});
+      if(error){b.disabled=false;toast(setupMsg(error.message),"error");return}
+      toast(act==="START"?"Trip started":"Trip closed","success");load();
+    }
+
+    async function load(){
+      const office=me.role!=="driver";
+      const {data:r,error}=await client.rpc(office?"lwb_dtrip_live":"lwb_dtrip_my");
+      if(error){el("left").innerHTML='<div class="tp-card tp-empty" style="color:var(--erp-red)">'+esc(setupMsg(error.message))+"</div>";return}
+      // Office: keep a shown gate OTP on screen while refreshing.
+      if(office&&document.querySelector(".tp-code"))return;
+      data=r;office?drawOffice():drawDriver();
+    }
+    (async()=>{
+      me=await S.start(["driver","admin","manager","warehouse"]);if(!me)return;
+      el("title").textContent=me.role==="driver"?"🚚 My Trip":"🚚 Live Trips";
+      el("root").addEventListener("click",e=>{
+        const c=e.target.closest("[data-code]");if(c){gateCode(c.dataset.code,c);return}
+        const a=e.target.closest("[data-adm]");if(a){admin(a.dataset.id,a.dataset.adm,a);return}
+        if(e.target.closest("a,button,.tp-map"))return;
+        const t=e.target.closest("[data-trip]");if(t){const id=Number(t.dataset.trip);selTrip=selTrip===id?null:id;fitted=false;drawOffice()}
+      });
+      el("loading").hidden=true;el("page").hidden=false;
+      await load();
+      if(me.role==="driver")track();
+      timer=setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches?.("input"))load()},30000);
+    })();
+  </script>
+</body>
+</html>
