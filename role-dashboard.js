@@ -729,7 +729,23 @@
         jump("rdRet","amber","↩️ Returns to check",retN,retN?"Goods back from market":"Nothing to check"),
         jump("rdTask","violet","📝 My tasks",tk.length,tkLate?'<span class="dn">'+tkLate+" late</span>":tk.length?"Due soon":"No task"),
         kpi(doneN?"green":"teal","✔️ Done today",fmt(doneN),todo?todo+" jobs left":"All done ✓")]);
-      return top+duty+'<div class="rd-grid"><div class="rd-col">'+[loadC,gateC,purC,retC].filter(Boolean).join("")+'</div><div class="rd-col" id="rdSide">'+[tkC,doneC,skc].filter(Boolean).join("")+"</div></div>";
+      /* Mohit 16 Dec 2026: "why the whole list on the dashboard?" Top = plain totals only (pending, loading, delivered,
+         remaining, returns), one Damage button. Tap a total = its list in a popup. Work cards stay folded below. */
+      const gone=["loaded","invoiced","dispatched","out_for_delivery","delivered"];
+      const waitL=O.filter(o=>["pending_approval","approved","transport_allocated"].includes(st(o))),inLoad=O.filter(o=>st(o)==="loading");
+      const onWay=O.filter(o=>gone.includes(st(o))&&o.day>=shift(t,-6));
+      const dset=onWay.length?await deliveredSet(onWay.map(o=>o.id)):new Set();
+      const delT=onWay.filter(o=>dset.has(o.id)),remain=onWay.filter(o=>!dset.has(o.id)&&st(o)!=="delivered");
+      const qs=l=>fmt(l.reduce((n,o)=>n+num(o.total_qty),0))+" "+qWord();
+      const tot=strip([
+        kpi(waitL.length?"amber":"green","Pending orders",fmt(waitL.length),waitL.length?qs(waitL)+" not loaded":"Nothing pending","",orders&&lst("Pending orders","Not loaded yet",waitL)),
+        kpi(inLoad.length?"blue":"teal","In loading",fmt(inLoad.length),inLoad.length?qs(inLoad):"No vehicle loading","",orders&&lst("In loading","Vehicles loading now",inLoad)),
+        kpi("green","Delivered",fmt(delT.length),"Last 7 days loaded","",orders&&lst("Delivered","Loaded in the last 7 days and delivered",delT)),
+        kpi(remain.length?"red":"green","Delivery left",fmt(remain.length),remain.length?qs(remain)+" on vehicle":"All delivered","",orders&&lst("Delivery left","Loaded, not delivered yet",remain)),
+        kpi(retN?"amber":"green","Returns",fmt(retN),retN?"To check":"Nothing to check","driver-returns.html")]);
+      const act='<div class="rd-qa rd-qa-row">'+[["damage-register.html?new=damage","⚠️","Damage / Leakage / Gasless"],["gate-pass.html","🚧","Gate Pass"],["stock-audit.html","🌙","Night Audit"],["damage-register.html","🧾","Damage Register"]]
+        .filter(x=>can(x[0].split("?")[0])).map(x=>'<a href="'+x[0]+'"><span>'+x[1]+"</span>"+x[2]+"</a>").join("")+"</div>";
+      return tot+act+duty+'<details class="rd-more"><summary>My work details ('+todo+' jobs) ▾</summary>'+top+'<div class="rd-grid"><div class="rd-col">'+[loadC,gateC,purC,retC].filter(Boolean).join("")+'</div><div class="rd-col" id="rdSide">'+[tkC,doneC,skc].filter(Boolean).join("")+"</div></div></details>";
     },
 
     /* ===== Salesman: today's orders, today's / month target, delivery, date-wise (Mohit, 7 Dec 2026) ===== */

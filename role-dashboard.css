@@ -292,3 +292,7 @@ button.bz-k:focus-visible{outline:2px solid #c9b26a;outline-offset:2px}
 .rd-tl .rd-kpi{position:relative}
 .rd-tl .rd-kpi .erp-drill-hint{position:absolute;top:6px;right:8px;margin:0;font-size:0!important;width:auto}
 .rd-tl .rd-kpi .erp-drill-hint::after{content:"›";font-size:16px;font-weight:700;color:var(--t)}
+
+/* Godown dashboard: work cards folded under the totals (Mohit 16 Dec 2026) */
+.rd-more{margin-top:4px}.rd-more>summary{cursor:pointer;font-weight:700;font-size:14px;padding:9px 12px;background:#fff;border:1px solid var(--erp-line);border-radius:10px;list-style:none;margin-bottom:10px}
+.rd-more>summary::-webkit-details-marker{display:none}.rd-more[open]>summary{border-color:var(--erp-red)}
