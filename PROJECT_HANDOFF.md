@@ -7,7 +7,8 @@
 
 ## Orders, stock and search fixes from the bug check (16 Dec 2026, Mohit)
 
-- Bug check doc items 20 to 23 and 25. Item 24 (hide "Saleable X CS" from the Godown Manager in the Damage Register) waits on Mohit.
+- Bug check doc items 20 to 25.
+- `damage-register.html` New entry: "Saleable X CS" and the over-stock red mark show only to Sales Head / Admin (`appr`); the Godown Manager sees the pcs per case only, and an over-stock entry gets an alert without the number, so the blind night count stays blind (Mohit: fix all bugs). The page still reads `lwb_live_stock`, so the number is still in the network data.
 - `dashboard.html` `#heroSearch` and `finance.html` `#fq` get `data-nosuggest`: the page's own result list and arrow / Esc keys work again; `erp-suggest.js` (#814) skips them.
 - `erp-suggest.js` (v=20261216sy): Party / SKU lists are cached per login (`sessionStorage lwbSugM:<user id>`, user id read from the Supabase auth token) and recent searches too (`localStorage lwbSugR:<user id>:...`), so the next person on the same phone / PC doesn't see them; the old shared `lwbSugM` is removed. A list closed by Esc, Enter or a pick no longer re-opens when the lists finish loading (`cur.shut`, cleared by typing).
 - Cache keys: `erp-suggest.js?v=20261216sy` (erp-shell.js, cashbook.html), `erp-shell.js?v=20261216sy` on all 88 pages.
