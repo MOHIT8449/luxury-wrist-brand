@@ -4,6 +4,12 @@
 **Purpose:** Continue the same ERP project from a new ChatGPT conversation without restarting or losing the agreed requirements.
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
+
+## Rate card: 📷 Image (pack + rate only) and "With ROI" switch back (16 Dec 2026, Mohit)
+- Mohit: "rate card ka photo khali chahiye, rate aur name" + "ROI ka option kyon nikal gaya".
+- ROI: #739 (7 Dec) hid the "With ROI" toggle (landing always without ROI; "Use ROI ₹5" only on a row whose rate Admin changes). Now the toggle is back for Admin (default OFF): ON = every pack's landing − company ROI (`roiView`), "No ROI" for No-ROI categories; red "ROI ₹X used" lines unchanged.
+- 📷 Image (everyone who sees the card): canvas PNG of the packs on screen (search / chip), saved rate only: party name, brand, date, PACK / RATE ₹. Phone: Share sheet; computer: Copy / Download. No SQL.
+
 ## Trip map: Google map + driver's phone live location (16 Dec 2026, Mohit)
 - `driver-trip.html`: Google map (GoogleMutant roadmap + TrafficLayer, same key as GPS Vehicles) via new
   `functions/api/maps-key.js` (any ERP login; returns env `GOOGLE_MAPS_KEY`). CARTO only until Google loads.
