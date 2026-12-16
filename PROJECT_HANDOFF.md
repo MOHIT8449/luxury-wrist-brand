@@ -9,6 +9,12 @@
 - Fixed: created UTILITY templates `lwb_daily_report` (IMAGE header) and `lwb_daily_report_pdf` (DOCUMENT header), language `en`, body "Your Luxury Wrist Brand ERP update is ready: {{1}} for {{2}}. Full details are in the attached file.", footer "Automatic message from Luxury Wrist Brand ERP" (via Graph API with the system user token; resumable upload under app 1442079171401437).
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
+## What's new = Admin only (16 Dec 2026, Mohit)
+- Mohit: system change notes were reaching every role; only Admin should ever see what changed in the system.
+- `erp-shell.js` loads `whats-new.js` only for role admin; `whats-new.js` init / list return nothing for any other role (no ✨ button, no red count, no popup).
+- `functions/_middleware.js`: `/whats-new.json` is served only when the request carries a login token for which Supabase `lwb_is_admin()` is true (else 404, `no-store`); `whats-new.js` sends the token. No SQL change.
+- Tests `tests/whats-new` (5): non-admin roles get nothing and never download the list; admin panel as before; server gate 404 / 200.
+
 ## ERP on WhatsApp for staff, SBI-style menu (16 Dec 2026, Mohit)
 - Mohit: like SBI WhatsApp banking, staff send "Hi" to 99926 99905; first time verify the number; then role-wise menu (Admin all, Salesman only his data), date pick (today / yesterday / month / previous month / FY / custom), orders, pending, delivered, outstanding.
 - Meta: app 1442079171401437 now has the WABA webhook (callback https://luxurywristbrand.com/api/whatsapp, field messages, set 16 Dec via Graph `/{app}/subscriptions` with the app token); `WA_APP_SECRET` added by Mohit. So incoming messages reach `lwb-wa-order` for the first time (customer order chat goes live too).
