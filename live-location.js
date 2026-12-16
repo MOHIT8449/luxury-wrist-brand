@@ -119,8 +119,8 @@
   }
 
   // ---------- Full-screen gate ----------
-  // 23 Nov 2026: lock switched OFF by the owner ("close it for now"). Set to true to bring it back.
-  const GATE_ON=false;
+  // 16 Dec 2026: lock ON again (owner: location is mandatory; no location = no other ERP access).
+  const GATE_ON=true;
   function showGate(kind){
     if(!GATE_ON)return;
     if(typeof document==="undefined"||!document.body||!document.createElement||!st.hours)return;
@@ -144,7 +144,7 @@
     st.gate.innerHTML='<div class="box"><div class="ic">📍</div><h2>Location चालू करें</h2>'+
       "<p>काम के समय (<b>"+(st.hours.work_start||"")+" – "+(st.hours.work_end||"")+"</b>) में ERP चलाने के लिए location चालू रखना ज़रूरी है।</p>"+
       "<ol>"+steps+"</ol>"+
-      '<p class="hi">Location '+(kind==="denied"?"block":"बंद")+" है — Admin को पता चल गया है।</p>"+
+      '<p class="hi">Location '+(kind==="denied"?"block":"बंद")+" है — Admin को Live Tracking में दिख रहा है।</p>"+
       '<button type="button">📍 Location ON — check again</button></div>';
     if(!st.gate.isConnected)document.body.appendChild(st.gate);
     try{document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}catch(e){}

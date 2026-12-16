@@ -10,6 +10,13 @@
 - ROI: #739 (7 Dec) hid the "With ROI" toggle (landing always without ROI; "Use ROI ₹5" only on a row whose rate Admin changes). Now the toggle is back for Admin (default OFF): ON = every pack's landing − company ROI (`roiView`), "No ROI" for No-ROI categories; red "ROI ₹X used" lines unchanged.
 - 📷 Image (everyone who sees the card): canvas PNG of the packs on screen (search / chip), saved rate only: party name, brand, date, PACK / RATE ₹. Phone: Share sheet; computer: Copy / Download. No SQL.
 
+## Location mandatory again (16 Dec 2026, Mohit)
+- Owner: "location mandatory; no location = no other access". `erp-shell.js` calls `liveLocation()` again and
+  `live-location.js` has `GATE_ON=true`: phones (not desktop) in work hours (Live Tracking settings, 08:00–21:00,
+  roles accounts/driver/manager/sales/transport/warehouse; Admin never) send location every 25 s / 50 m and get the
+  full-screen "Location चालू करें" lock when permission is denied or GPS is off. Admin bell alert stays paused.
+  erp-shell.js?v=20261216lm, live-location.js?v=20261216lm.
+
 ## Trip map: Google map + driver's phone live location (16 Dec 2026, Mohit)
 - `driver-trip.html`: Google map (GoogleMutant roadmap + TrafficLayer, same key as GPS Vehicles) via new
   `functions/api/maps-key.js` (any ERP login; returns env `GOOGLE_MAPS_KEY`). CARTO only until Google loads.
