@@ -1,0 +1,99 @@
+/* Claude design preview (Mohit, 17 Dec 2026): a cleaner look for the Dashboard only.
+   Built from Claude's UI/UX design guide: one clean font (Inter) with even-width digits, cool neutral
+   background, plain white cards (no gold top lines), the key number of each card coloured by meaning
+   (green = money in / profit, red = due / late, amber = cost), muted labels, 44 px touch targets on phone,
+   clear focus ring, reduced motion respected. Brand teal stays for the side menu and main buttons.
+   Only CSS: nothing in the page logic changes. Remove this file's <link> to go back. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+:root{
+  --cu-bg:#f5f6f8;--cu-card:#fff;--cu-line:#e6e8ec;--cu-line2:#f0f1f4;
+  --cu-ink:#0f172a;--cu-ink2:#334155;--cu-muted:#64748b;
+  --cu-teal:#00434d;--cu-teal-ink:#002f37;--cu-gold:#c9a24a;--cu-gold-soft:#fbf6e9;
+  --cu-green:#0f7a43;--cu-green-bg:#e8f6ee;--cu-red:#c4231d;--cu-red-bg:#fdeeed;--cu-amber:#a85f00;--cu-amber-bg:#fff4e2;--cu-blue:#1d5fbf;
+  --cu-r:12px;--cu-sh:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);
+  --erp-ink:var(--cu-ink);--erp-muted:var(--cu-muted);--erp-line:var(--cu-line);--erp-bg:var(--cu-bg);
+}
+html body.erp,html body{font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;background:var(--cu-bg);color:var(--cu-ink);
+  font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
+html body .erp-main{background:var(--cu-bg)}
+body b,body .num,body td,body .bz-k b,body .kpi b{font-variant-numeric:tabular-nums}
+body :focus-visible{outline:2px solid var(--cu-teal)!important;outline-offset:2px}
+
+/* Top bar + side menu: calmer, one font */
+html body .erp-top{border-bottom:1px solid var(--cu-line);box-shadow:none}
+html body .erp-top input,html body .erp-top button{font-family:inherit}
+html body .erp-side{background:var(--cu-teal-ink)}
+html body .erp-side a{font-family:inherit}
+
+/* Page title row */
+html body .erp-pagehead h1,html body .bz-hd h2{font-family:Inter,sans-serif!important;font-weight:700;letter-spacing:-.01em;color:var(--cu-ink);font-size:18px}
+html body .bz-hd{gap:8px;margin-bottom:10px}
+html body .bz-rg{font-size:12px;color:var(--cu-muted);font-weight:500}
+
+/* KPI cards: white, no gold top line, label small + muted, number big + coloured by meaning */
+html body .bz-kpis{gap:10px;margin-bottom:10px}
+html body .bz-k,html body .bz-kx{background:var(--cu-card)!important;border:1px solid var(--cu-line)!important;border-radius:var(--cu-r)!important;
+  box-shadow:var(--cu-sh)!important;padding:11px 13px 10px!important;position:relative;transition:border-color .15s,box-shadow .15s}
+html body .bz-k::before{content:"";position:absolute;left:13px;top:15px;width:7px;height:7px;border-radius:50%;background:var(--c,#00434d)}
+html body .bz-k small{padding-left:13px;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--cu-muted)}
+html body .bz-k b{font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--cu-ink);margin:4px 0 2px}
+html body .bz-k span{font-size:11.5px;color:var(--cu-muted)}
+html body button.bz-k:hover,html body a.bz-k:hover{border-color:#cbd2da!important;box-shadow:0 4px 14px rgba(15,23,42,.08)!important}
+/* Key numbers by meaning (card order from admin-business.js: Sales, Purchase, Expenses, Outstanding, Stock, Gross, Net, Pending, Cash) */
+html body .bz-k5>.bz-k:nth-child(1) b{color:var(--cu-teal)}
+html body .bz-k5>.bz-k:nth-child(3) b{color:var(--cu-amber)}
+html body .bz-k5>.bz-k:nth-child(4) b{color:var(--cu-red)}
+html body .bz-k4>.bz-k:nth-child(1) b,html body .bz-k4>.bz-k:nth-child(2) b{color:var(--cu-green)}
+html body .bz-k4>.bz-k:nth-child(2){background:linear-gradient(180deg,var(--cu-green-bg),#fff 70%)!important;border-color:#bfe3cd!important}
+html body .bz .up{color:var(--cu-green)}html body .bz .dn{color:var(--cu-red)}
+
+/* Cards / panels */
+html body .bz-c,html body .rd-card,html body .erp-card,html body .tk-dash{background:var(--cu-card);border:1px solid var(--cu-line)!important;border-radius:var(--cu-r)!important;box-shadow:var(--cu-sh)!important}
+html body .bz-c{padding:12px 14px}
+html body .bz-c h3,html body .rd-card h3,html body .erp-card-head h3{font-family:inherit;font-size:14px;font-weight:700;color:var(--cu-ink);letter-spacing:-.005em}
+html body .bz-g{gap:10px;margin-bottom:10px}
+html body .bz-r,html body .bz-leg{color:var(--cu-muted)}
+html body .bz-r a,html body .rd-card a{color:var(--cu-blue)}
+
+/* Tables: muted small header, roomy rows, numbers right and even */
+html body .bz-t th,html body .bz-pl th{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--cu-muted);background:#f8f9fb;border-bottom:1px solid var(--cu-line)}
+html body .bz-t td,html body .bz-pl td{border-bottom:1px solid var(--cu-line2);color:var(--cu-ink2)}
+html body .bz-t tbody tr:hover td{background:#f8fafc}
+html body .bz-t tfoot td,html body .bz-t tr.tot td{background:#f1f5f9!important;color:var(--cu-ink);font-weight:700}
+html body .bz-pl tr.big td,html body .bz-pl tr.h td{font-weight:700;color:var(--cu-ink)}
+html body .bz-pl tr:last-child td{background:var(--cu-green-bg)!important;color:var(--cu-green)!important;font-size:14px;font-weight:800}
+html body .bz-pill.g{background:var(--cu-green-bg);color:var(--cu-green)}
+html body .bz-pill.r{background:var(--cu-red-bg);color:var(--cu-red)}
+html body .bz-pill.a{background:var(--cu-amber-bg);color:var(--cu-amber)}
+html body .bz-bar{background:#eef1f4;height:6px}
+
+/* Buttons and pills: one height, one radius, brand teal for the main action */
+html body .erp-pagehead .erp-iconbtn,html body .hero-btn,html body .bz-seg,html body .bz-roi,html body .ap-pill,html body .rd-view{border-radius:10px;font-family:inherit}
+html body .hero-btn.pri{background:var(--cu-teal);border-color:var(--cu-teal);color:#fff}
+html body .ap-pill{border-color:#f3d48a;background:#fff8e6;color:#4a3500;font-weight:600}
+html body .ap-pill b{background:var(--cu-red)}
+
+/* Order flow + salesman cards */
+html body .rd-step{border:1px solid var(--cu-line)!important;border-radius:10px!important;background:#fff!important}
+html body .rd-step b{font-size:22px;font-weight:700;color:var(--cu-ink)}
+html body .rd-step.hot{background:var(--cu-amber-bg)!important;border-color:#f1cf8f!important}
+html body .rd-step.hot b{color:var(--cu-amber)}
+html body .rd-note,html body .bz-note{color:var(--cu-muted)}
+
+/* Search row at the bottom */
+html body .hero-search input{border-radius:10px;border-color:var(--cu-line);font-family:inherit;box-shadow:none}
+
+/* Phone: big enough to tap, no sideways scroll */
+@media(max-width:600px){
+  html body .bz-k b{font-size:19px}
+  html body .bz-kpis{gap:8px}
+  html body .hero-btn,html body .bz-seg button{min-height:44px}
+  html body .bz-c{padding:10px 11px}
+}
+@media(prefers-reduced-motion:reduce){html body *{transition:none!important;animation:none!important}}
+/* Section titles: one weight everywhere */
+html body .bz-hd h2,html body .bz-c h3,html body .rd-card h2,html body .erp-card-head h3,html body .erp-card-head b{font-weight:700!important}
+html body .bz-k5>.bz-k:nth-child(3)::before{background:var(--cu-amber)}
+html body .bz-k5>.bz-k:nth-child(4)::before{background:var(--cu-red)}
+html body .bz-k4>.bz-k:nth-child(-n+2)::before{background:var(--cu-green)}
