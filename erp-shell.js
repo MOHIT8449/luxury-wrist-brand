@@ -789,6 +789,17 @@
       top.querySelector(".erp-burger").after(lg);
     }
     const si=top.querySelector(".erp-search input");if(si){si.placeholder="Search any page or module…  (Ctrl K)";si.setAttribute("aria-label","Search any page or module")}
+    // Ctrl K search (Mohit, 17 Dec 2026): party name -> New order / Receive payment / Ledger, recent orders, pages.
+    // A tap / click on the top-bar search opens it too; a word that matches nothing goes on as before (Cashbook code).
+    const ck=()=>{if(!window.LWBCmdK)return;LWBCmdK.mount({items:groups.flatMap(g=>g.items.map(i=>({...i,g:g.group}))),role,can,find:findModules,
+      onWord:w=>payWordOpen(role,w).then(ok=>{if(!ok)location.href="cashbook.html#k="+w})})};
+    if(window.LWBCmdK)ck();
+    else if(!document.querySelector('script[src*="erp-cmdk.js"]')){const s=document.createElement("script");s.src="erp-cmdk.js?v=20261217ck";s.onload=ck;document.head.appendChild(s)}
+    else document.querySelector('script[src*="erp-cmdk.js"]').addEventListener("load",ck);
+    if(si&&!si.dataset.ck){si.dataset.ck="1";si.readOnly=false;
+      const pop=e=>{if(!window.LWBCmdK)return;e.preventDefault();const v=si.value;si.value="";si.blur();top.querySelector(".erp-results")?.classList.remove("open");LWBCmdK.open(v)};
+      si.addEventListener("mousedown",pop);si.addEventListener("focus",pop);
+      if(role!=="driver")si.placeholder="Search party, order or page…  (Ctrl K)";}
     const user=top.querySelector(".erp-user");
     let np=top.querySelector(".erp-newpo");
     if(can("order-entry.html")&&role!=="driver"){
@@ -827,7 +838,7 @@
     if(!window.__lwbCorpKeys){window.__lwbCorpKeys=true;
       document.addEventListener("keydown",e=>{
         if(e.key==="Escape"&&document.body.classList.contains("erp-mega-open")){document.querySelector(".erp-hnav button.open")?.focus();document.querySelector(".erp-hnav")?.dispatchEvent(new Event("mouseleave"));document.querySelector(".erp-mega").hidden=true;document.body.classList.remove("erp-mega-open");document.querySelectorAll(".erp-hnav button.erp-hn").forEach(b=>{b.classList.remove("open");b.setAttribute("aria-expanded","false")})}
-        if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==="k"){const i=document.querySelector(".erp-top .erp-search input");if(i&&i.offsetParent){e.preventDefault();i.focus();i.select()}}
+        // Ctrl K = the search box over the page (erp-cmdk.js, Mohit 17 Dec 2026); erp-cmdk.js handles the key itself.
       });
       document.addEventListener("click",e=>{if(!e.target.closest(".erp-hnav")&&document.body.classList.contains("erp-mega-open")){document.querySelector(".erp-mega").hidden=true;document.body.classList.remove("erp-mega-open");document.querySelectorAll(".erp-hnav button.erp-hn").forEach(b=>{b.classList.remove("open");b.setAttribute("aria-expanded","false")})}});
       document.addEventListener("click",e=>{const f=e.target.closest("[data-fs]");if(f){fsSet(Number(f.dataset.fs));return}if(e.target.closest(".erp-hc-btn"))hcSet(!document.body.classList.contains("erp-hc"))});

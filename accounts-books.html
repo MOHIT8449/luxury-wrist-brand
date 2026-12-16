@@ -8,7 +8,7 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261216va">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261217co"></script>
+  <script src="erp-shell.js?v=20261217ck"></script>
   <script src="sales-common.js"></script>
   <script src="brand-filter.js"></script>
   <script src="erp-period.js"></script>
@@ -911,6 +911,8 @@
       const P=U.get("party");
       if(P&&info){const pk=key(info.parentOf(P));if(sec==="out")outPk=pk;else{sec=sec==="out"?"out":"led";ledPk=pk}draw()}
       if(U.get("find")==="1")findLedger();
+      // Ctrl K search "Receive payment from <party>" (?pay=1, Mohit 17 Dec 2026): opens the same Receive popup.
+      if(U.get("pay")==="1"&&info){const u=new URL(location.href);u.searchParams.delete("pay");history.replaceState(null,"",u);pay(sec==="out"?outPk:ledPk)}
     })().catch(e=>{el("loading").textContent=e.message||String(e)});
   })();
   </script>

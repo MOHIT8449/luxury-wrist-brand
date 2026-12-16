@@ -10,7 +10,7 @@
    ↑ ↓          move between the rows of a list / table (rows and cards you can click
                 get the focus too); Enter or Space opens the row.
    ← →          move between buttons that sit in one row (tabs, chips, Today / 7 Days ...).
-   / or Ctrl+K  page search            Alt+M  Module Search      Alt+N  "+ New" button
+   /  page search   Ctrl+K  search party / order / page (erp-cmdk.js)           Alt+M  Module Search      Alt+N  "+ New" button
    Ctrl+S/Alt+S Save / Submit          Alt+1..9  tab 1..9         Alt+H  Dashboard
    ? or F1      list of shortcuts      Esc  closes the popup on top (esc-close.js)
    A popup that opens puts the cursor in its first field; Tab stays inside the popup and the
@@ -246,7 +246,7 @@
     [["Enter"],"Next field · on the last field: Save button"],[["Shift+Enter"],"Previous field"],
     [["Tab","Shift+Tab"],"Forward / back"],[["↑","↓"],"Move up / down the rows of a list or table"],[["Enter","Space"],"Open a row or card"],
     [["↑","↓","Enter"],"Pick from a name list (party / SKU)"],
-    [["←","→"],"Buttons in one row (Today, 7 Days, tabs)"],[["/","Ctrl+K"],"Page search"],[["Alt+M"],"Module Search (open any page)"],
+    [["←","→"],"Buttons in one row (Today, 7 Days, tabs)"],[["/"],"Page search"],[["Ctrl+K"],"Search party, order or page (New order, Payment, Ledger)"],[["Alt+M"],"Module Search (open any page)"],
     [["Alt+N"],"+ New"],[["Ctrl+S","Alt+S"],"Save / Submit"],[["Alt+1…9"],"Tab 1 … 9"],
     [["Alt+H"],"Dashboard"],[["Esc"],"Close the popup"],[["?","F1"],"List of shortcuts"]];
   // Tally keys for Accounts (Mohit, 20 Nov 2026): from any page straight into Ledger & Outstanding (accounts-books.html).
@@ -267,7 +267,7 @@
     "party-billing.html":[[["Enter"],"After bill no. / amount: Save"]],
     "accounts-books.html":[[["Ctrl+Alt+L"],"Ledger: type the party name"],[["Ctrl+Alt+O"],"Outstanding (party-wise / bill-wise)"],[["Ctrl+Alt+R"],"Receipts register"],
       [["Ctrl+Alt+P"],"Party payment summary"],[["Ctrl+Alt+D"],"Day book"],[["Enter"],"Open the row: party → bills → bill → items"],[["L"],"In a party's bills: its ledger"],[["Esc"],"One step back (popup, then party)"]],
-    "finance.html":[[["/","Ctrl+K"],"Find party, bill no, PO, cheque, amount"],[["↑","↓","Enter"],"Open a search result"],[["Esc"],"Close the popup"]],
+    "finance.html":[[["/"],"Find party, bill no, PO, cheque, amount"],[["↑","↓","Enter"],"Open a search result"],[["Esc"],"Close the popup"]],
     "complaint-box.html":[[["Enter","Space"],"Open / close a complaint"]],
     "tasks.html":[[["Enter","Space"],"Open / close a task"]]
   };
