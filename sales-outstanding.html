@@ -10,7 +10,7 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261216va">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261216vb"></script>
+  <script src="erp-shell.js?v=20261216sx"></script>
   <script src="sales-common.js"></script>
   <script src="party-pay.js?v=20261211cb"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="ledger-rows.js?v=20261123a"></script>
@@ -176,11 +176,16 @@
       });
       // Payment lines (mode, who, cheque) of bills that got money.
       const ids=bills.filter(b=>b.got>0).map(b=>b.order_id);pays=new Map();payRows=[];
-      for(let i=0;i<ids.length;i+=1000){
-        const p=await client.rpc("lwb_order_payments",{p_ids:ids.slice(i,i+1000)});
-        if(p.error){console.warn("payments",p.error);break}
+      // The server returns at most 1000 rows per call and a bill can have several payment lines, so
+      // bills go 200 at a time, and a batch that comes back full is split again (no line is cut off).
+      const getPays=async part=>{
+        const p=await client.rpc("lwb_order_payments",{p_ids:part});
+        if(p.error){console.warn("payments",p.error);return false}
+        if((p.data||[]).length>=1000&&part.length>1){const h=Math.ceil(part.length/2);return await getPays(part.slice(0,h))&&await getPays(part.slice(h))}
         for(const x of p.data||[]){if(!pays.has(x.order_id))pays.set(x.order_id,[]);pays.get(x.order_id).push(x);payRows.push(x)}
-      }
+        return true;
+      };
+      for(let i=0;i<ids.length;i+=200)if(!await getPays(ids.slice(i,i+200)))break;
       const k=await client.rpc("lwb_kasar_list",{p_days:400});
       kasar=k.error?[]:(k.data||[]);kasarBy=new Map();
       for(const x of kasar)kasarBy.set(x.order_id,r2((kasarBy.get(x.order_id)||0)+(x.kind==="EXTRA"?-1:1)*Number(x.amount||0)));

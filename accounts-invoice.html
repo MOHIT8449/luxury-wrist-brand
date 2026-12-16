@@ -123,7 +123,7 @@ button.pay{background:#157a48}
 }
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261216va">
-<script src="erp-shell.js?v=20261216vb" data-auto defer></script>
+<script src="erp-shell.js?v=20261216sx" data-auto defer></script>
 </head>
 <body>
 <header>
@@ -237,16 +237,19 @@ async function reload(){
  if(!loaded||loading)return;
  loading=true;$("refresh").disabled=true;
  try{
+  // The server gives at most 1000 rows per call, so each list is read in pages of 1000
+  // (before: .limit(1500 / 2000 / 5000) silently stopped at 1000 and the newest payments were missing).
+  const pg=async(mk,max)=>{const out=[];for(let f=0;f<max;f+=1000){const n=Math.min(1000,max-f),r=await mk().range(f,f+n-1);if(r.error)return r;out.push(...(r.data||[]));if((r.data||[]).length<n)break}return {data:out,error:null}};
   const [o,b,legacy,tally,fl,fm,py]=await Promise.all([
-   db.from("orders").select("*")
-    .in("status",["loaded","invoiced","dispatched","delivered"]).order("order_date",{ascending:false}).limit(1500),
-   db.from("lwb_internal_bills").select("id,order_id,internal_bill_no,bill_date,customer_name,loaded_qty,goods_amount,items,created_at")
-    .order("created_at",{ascending:false}).limit(2000),
-   db.from("tax_invoices").select("order_id").limit(2000),
-   db.from("lwb_tally_invoices").select("*").limit(5000),
+   pg(()=>db.from("orders").select("*")
+    .in("status",["loaded","invoiced","dispatched","delivered"]).order("order_date",{ascending:false}).order("id"),1500),
+   pg(()=>db.from("lwb_internal_bills").select("id,order_id,internal_bill_no,bill_date,customer_name,loaded_qty,goods_amount,items,created_at")
+    .order("created_at",{ascending:false}).order("id"),2000),
+   pg(()=>db.from("tax_invoices").select("order_id").order("id"),2000),
+   pg(()=>db.from("lwb_tally_invoices").select("*").order("order_id"),5000),
    db.rpc("lwb_tally_bill_status",{p_days:120}),
    db.rpc("lwb_tally_party_maps"),
-   db.from("lwb_tally_payments").select("id,receipt_id,order_id,pay_date,mode,amount,ref_no,cash_notes,remark,cancelled_at,created_at").order("created_at").limit(5000)
+   pg(()=>db.from("lwb_tally_payments").select("id,receipt_id,order_id,pay_date,mode,amount,ref_no,cash_notes,remark,cancelled_at,created_at").order("created_at").order("id"),5000)
   ]);
   pays=py.error?[]:(py.data||[]);
   firmMap=fm.error?[]:(fm.data||[]);
