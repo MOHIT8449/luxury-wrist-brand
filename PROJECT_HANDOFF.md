@@ -5,6 +5,11 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## My Trip: tap a PO → order sheet (16 Dec 2026)
+
+- `driver-trip.html`: Loading now (one pill per PO), trip stop rows and Done today rows open a sheet: items with cases (to load / loaded) and value, totals, next step and buttons (Navigate / Call / ✓ Deliver for a pending stop; Call / Payment / Return for a done one).
+- `lwb_dtrip_order_setup.sql`: `lwb_dtrip_order(order_id)`, driver only, order must be assigned to the driver's mobile. Read only. Applied live 16 Dec.
+
 ## Location gate: unblock steps (16 Dec 2026)
 
 - `live-location.js`: a site whose location is blocked never asks again, so 'Allow Location' alone did nothing (MEHUL VALVI's phone). The gate now lists Hindi steps (Chrome Site settings → Location → Allow; phone Settings → Apps → Chrome / LWB → Location). GPS-off shows its own one-line step. Cache keys bumped (`live-location.js?v=20261216lm3`, `erp-shell.js?v=20261216lg`).

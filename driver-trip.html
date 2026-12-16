@@ -70,6 +70,15 @@
     .tp-loc{width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#1a73e8;font:700 20px/1 Arial;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}
     .tp-mk{border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font:700 12px/1 Arial;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
     .tp-empty{padding:18px 12px;text-align:center;color:var(--erp-muted)}
+    /* Order sheet (tap a stop / Loading now PO / Done today row). */
+    .tp-tap{cursor:pointer}.tp-tap:active{background:#f6f4ef}
+    .tp-sheet{position:fixed;inset:0;z-index:3000;background:rgba(0,30,36,.55);display:flex;align-items:flex-end;justify-content:center}
+    .tp-sheet .bx{background:#fff;width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:14px 14px 0 0;padding:12px 14px 16px}
+    @media(min-width:700px){.tp-sheet{align-items:center}.tp-sheet .bx{border-radius:14px}}
+    .tp-sheet table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+    .tp-sheet th{text-align:left;font-size:11.5px;color:var(--erp-muted);font-weight:700;border-bottom:1px solid var(--erp-line);padding:4px 2px}
+    .tp-sheet td{padding:5px 2px;border-bottom:1px dashed var(--erp-line)}.tp-sheet td.n,.tp-sheet th.n{text-align:right;white-space:nowrap}
+    .tp-sheet tfoot td{font-weight:800;border:0}.tp-sheet .x{border:0;background:#eef1f5;border-radius:50%;width:32px;height:32px;font-size:16px;cursor:pointer;flex:none}
     /* In-app navigation card on the map (Porter / Rapido style). */
     #mapbox{position:relative}
     .tp-nav{position:absolute;left:8px;right:8px;top:8px;z-index:500;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none}
@@ -136,6 +145,45 @@
         s.src="https://maps.googleapis.com/maps/api/js?key="+encodeURIComponent(k)+"&region=IN&language=en&loading=async&callback=__tpG";
         document.head.appendChild(s);
       }catch(e){}
+    }
+    // ---------- Order sheet (Mohit, 16 Dec 2026: tap a PO to see its cases and what to do next) ----------
+    const STN={LOADING:["started","Loading at godown"],PENDING:["ready","To deliver"],DELIVERED:["closed","✓ Delivered"],PARTIAL:["ready","Part delivered"],
+      NOT_DELIVERED:["red","✕ Not delivered"],OFFICE:["closed","✓ Delivered (office)"]};
+    function ordState(o){
+      if(o.report)return o.report.status||"DELIVERED";
+      if(o.office_at)return "OFFICE";
+      if(["approved","transport_allocated","loading","pending","draft"].includes(o.status))return "LOADING";
+      return "PENDING";
+    }
+    function closeOrd(){const x=document.querySelector(".tp-sheet");if(x)x.remove()}
+    async function openOrd(id){
+      closeOrd();
+      const sh=document.createElement("div");sh.className="tp-sheet";sh.innerHTML='<div class="bx"><div class="tp-mut">Loading…</div></div>';
+      sh.addEventListener("click",e=>{if(e.target===sh||e.target.closest(".x"))closeOrd()});document.body.appendChild(sh);
+      const {data:o,error}=await client.rpc("lwb_dtrip_order",{p_order:id});
+      const bx=sh.querySelector(".bx");if(!bx)return;
+      if(error||!o){bx.innerHTML='<div class="tp-row"><b class="tp-grow tp-red">'+esc(error?setupMsg(error.message):"Order not found")+'</b><button type="button" class="x">✕</button></div>';return}
+      const st=ordState(o),[pc,pt]=STN[st]||STN.PENDING,ld=st==="LOADING";
+      const qty=i=>ld||!(Number(i.loaded)>0)?Number(i.approved??i.ordered)||0:Number(i.loaded)||0;
+      const items=(o.items||[]).filter(i=>qty(i)>0||Number(i.ordered)>0);
+      const tc=items.reduce((a,i)=>a+qty(i),0),tv=items.reduce((a,i)=>a+(Number(i.value)||0),0);
+      const tripStop=data&&data.trip&&data.trip.stops.find(s=>s.order_id===o.order_id&&!s.done);
+      let next="",btn="";
+      if(ld){next="📦 Loading at godown"+(o.loading_person?" by <b>"+esc(o.loading_person)+"</b>":"")+". After loading, the gate gives you the 4-digit OTP and the trip starts here.";}
+      else if(st==="PENDING"){next="🚚 Go to the shop → 📍 Reached → unload → <b>✓ Deliver</b> (photo, return, payment).";
+        btn=(o.lat!=null||o.address?'<a class="pr" target="_blank" rel="noopener" href="'+navUrl(o.lat!=null?o.lat+","+o.lng:encodeURIComponent([o.party,o.address,o.city,"Surat"].filter(Boolean).join(", ")))+'">🧭 Navigate</a>':"")+
+          (o.mobile?'<a href="tel:'+esc(o.mobile)+'">📞 Call</a>':"")+'<a class="gr" href="driver-delivery.html?order='+esc(o.order_id)+'">✓ Deliver</a>';}
+      else{next=(st==="OFFICE"?"✓ Office marked it delivered "+tm(o.office_at):"✓ "+pt+" "+tm(o.report&&o.report.at))+
+          ((o.report&&Number(o.report.cash))?" · cash <b>"+rs(o.report.cash)+"</b>":"")+". Payment or return case left? Enter it here.";
+        btn=(o.mobile?'<a href="tel:'+esc(o.mobile)+'">📞 Call</a>':"")+'<a class="gd" href="driver-delivery.html?order='+esc(o.order_id)+'">💰 Payment / ↩ Return</a>';}
+      bx.innerHTML='<div class="tp-row"><div class="tp-grow"><b style="font-size:16px">'+esc(o.party)+'</b><span class="tp-mut">'+esc(o.order_no)+" · "+esc(o.vehicle_no||"")+(o.city?" · "+esc(o.city):"")+"</span></div>"+
+        '<span class="tp-pill '+pc+'">'+pt+'</span><button type="button" class="x" aria-label="Close">✕</button></div>'+
+        (o.address?'<div class="tp-mut" style="margin-top:4px">'+esc(o.address)+"</div>":"")+
+        '<table><thead><tr><th>Item</th><th class="n">'+(ld?"Cases (to load)":"Cases")+'</th><th class="n">Value</th></tr></thead><tbody>'+
+        items.map(i=>"<tr><td>"+esc(i.sku)+'</td><td class="n"><b>'+num(qty(i))+"</b>"+(!ld&&Number(i.loaded)>0&&Number(i.approved)!==Number(i.loaded)&&i.approved!=null?' <span class="tp-mut">/ '+num(i.approved)+"</span>":"")+'</td><td class="n tp-mut">'+rs(i.value)+"</td></tr>").join("")+
+        '</tbody><tfoot><tr><td>Total</td><td class="n">'+num(tc)+' cs</td><td class="n tp-green">'+rs(tv)+"</td></tr></tfoot></table>"+
+        '<div class="tp-note">'+next+"</div>"+(btn?'<div class="tp-btns">'+btn+"</div>":"")+
+        (tripStop?'<div class="tp-mut" style="margin-top:6px">Stop '+tripStop.n+" of your trip.</div>":"");
     }
     // ---------- In-app navigation (Mohit, 16 Dec 2026: "like Porter / Rapido, the route inside the app") ----------
     // Road route from the driver's live phone location to the next stop (or the godown when returning):
@@ -265,7 +313,7 @@
     // ---------- Driver ----------
     function stopRow(s,i,nx,trip){
       const cls=s.done?"done":i===nx&&trip.status!=="READY"?"next":"";
-      return '<div class="tp-stop"><span class="tp-n '+cls+'">'+(s.done?"✓":i+1)+'</span><div class="tp-grow"><b>'+esc(s.party)+'</b><span class="tp-mut">'+esc(s.order_no||"")+
+      return '<div class="tp-stop tp-tap" data-ord="'+esc(s.order_id)+'"><span class="tp-n '+cls+'">'+(s.done?"✓":i+1)+'</span><div class="tp-grow"><b>'+esc(s.party)+'</b><span class="tp-mut">'+esc(s.order_no||"")+
         (s.city?" · "+esc(s.city):"")+" · "+num(s.cases)+" cs"+(s.lat==null?" · no pin":"")+(s.done?" · delivered "+tm(s.report&&s.report.at):s.reached_at?" · reached "+tm(s.reached_at):"")+
         '</span></div><span class="tp-amt">'+rs(s.value)+"</span></div>";
     }
@@ -285,15 +333,15 @@
       const T=today||[];if(!today){el("top").innerHTML="";return}
       const pend=T.filter(x=>x.state==="PENDING"||x.state==="LOADING").length,dl=T.filter(x=>["DELIVERED","PARTIAL","OFFICE"].includes(x.state)).length,nd=T.filter(x=>x.state==="NOT_DELIVERED").length;
       const kpi=(l,v,c,sub)=>'<div class="tp-kpi"><span>'+l+"</span><b"+(c?' class="'+c+'"':"")+">"+v+"</b>"+(sub?'<small class="tp-mut"> '+sub+"</small>":"")+"</div>";
-      const lv=new Map();T.filter(x=>x.state==="LOADING").forEach(x=>{const k=x.vehicle_no||"No vehicle no.",o=lv.get(k)||{n:0,cs:0};o.n++;o.cs+=Number(x.cases)||0;lv.set(k,o)});
+      const LD=T.filter(x=>x.state==="LOADING");
       el("top").innerHTML='<div class="tp-kpis tp-k3">'+kpi("Today total",T.length)+kpi("Pending",pend,pend?"tp-red":"")+kpi("Delivered",dl,"tp-green",nd?'· <b class="tp-red">'+nd+" not delivered</b>":"")+"</div>"+
-        (lv.size?'<div class="tp-load">📦 <b>Loading now</b>'+[...lv].map(([v,o])=>'<span class="tp-pill started">'+esc(v)+" · "+o.n+" PO · "+num(o.cs)+" cs</span>").join("")+"</div>":"");
+        (LD.length?'<div class="tp-load">📦 <b>Loading now</b>'+LD.map(x=>'<span class="tp-pill started tp-tap" data-ord="'+esc(x.order_id)+'">'+esc(x.order_no||"")+" · "+esc(String(x.party||"").split(" (")[0])+" · "+num(x.cases)+" cs ›</span>").join("")+"</div>":"");
     }
     function doneCard(){
       const D=(today||[]).filter(x=>DONE.includes(x.state));
       if(!today)return "";
       return '<div class="tp-card"><div class="tp-row"><b>✔ Done today</b><span class="tp-grow"></span><span class="tp-mut">'+D.length+"</span></div>"+(D.length?D.map(x=>
-        '<div class="tp-stop"><div class="tp-grow"><b>'+esc(x.party)+'</b><span class="tp-mut">'+esc(x.order_no||"")+" · "+num(x.cases)+" cs"+(x.at?" · "+tm(x.at):"")+(Number(x.cash)?' · cash <b class="tp-green">'+rs(x.cash)+"</b>":"")+
+        '<div class="tp-stop tp-tap" data-ord="'+esc(x.order_id)+'"><div class="tp-grow"><b>'+esc(x.party)+'</b><span class="tp-mut">'+esc(x.order_no||"")+" · "+num(x.cases)+" cs"+(x.at?" · "+tm(x.at):"")+(Number(x.cash)?' · cash <b class="tp-green">'+rs(x.cash)+"</b>":"")+
         '</span></div><span class="tp-pill '+SB[x.state][0]+'">'+SB[x.state][1]+"</span></div>").join(""):'<div class="tp-mut">Nothing delivered yet today.</div>')+"</div>";
     }
     function drawDriver(){
@@ -451,6 +499,7 @@
         const c=e.target.closest("[data-code]");if(c){gateCode(c.dataset.code,c);return}
         const a=e.target.closest("[data-adm]");if(a){admin(a.dataset.id,a.dataset.adm,a);return}
         if(e.target.closest("a,button,.tp-map"))return;
+        const od=e.target.closest("[data-ord]");if(od&&me.role==="driver"){openOrd(od.dataset.ord);return}
         const t=e.target.closest("[data-trip]");if(t){const id=Number(t.dataset.trip);selTrip=selTrip===id?null:id;fitted=false;drawOffice()}
       });
       el("loading").hidden=true;el("page").hidden=false;
