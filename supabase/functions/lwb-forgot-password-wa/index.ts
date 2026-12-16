@@ -131,7 +131,11 @@ Deno.serve(async (req) => {
       if (!userId || !row?.code_hash || Date.parse(row.expires_at) < now)
         return reply(400, { error: "The code is wrong or has expired. Tap Resend Code." });
       if ((row.tries || 0) >= MAX_TRIES) return reply(429, { error: "Too many wrong tries. Tap Resend Code." });
-      await server.from("lwb_pw_reset_codes").update({ tries: (row.tries || 0) + 1 }).eq("user_id", userId);
+      // Count this try only if no other request counted it first, so many tries at once can not
+      // get past the 5-try limit.
+      const { data: counted } = await server.from("lwb_pw_reset_codes").update({ tries: (row.tries || 0) + 1 })
+        .eq("user_id", userId).eq("tries", row.tries || 0).select("user_id");
+      if (!counted?.length) return reply(429, { error: "Please wait a moment and try again." });
       if (await sha256("reset:" + userId + ":" + code) !== row.code_hash)
         return reply(400, { error: "Wrong code. Check WhatsApp and try again." });
       const { error: pwError } = await server.auth.admin.updateUserById(userId, { password });
