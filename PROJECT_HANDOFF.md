@@ -5,6 +5,12 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Website order: Verify button next to Mobile (16 Dec 2026, Mohit)
+
+- Mohit wanted the WhatsApp check next to the mobile box, with a known party's details filled in by themselves. Before: the code box was only in the review sheet, and a known party typed everything again.
+- New `lwb_web_order_verify_setup.sql`: columns `token_hash`, `token_expires` on `lwb_web_order_otp`; `lwb_web_otp_verify(mobile, code)` (anon) checks the code with the same rules (10 minutes, 5 tries, a wrong code returns `{error}` so the try stays counted) and returns a 30-minute token (kept as a sha256 hash) plus `party {name, shop, city}` only when exactly one active party in `lwb_customer_master` has that mobile (`parties` gives the count). `lwb_web_order_submit` now takes `p.token` (good for 30 minutes, more than one order) or `p.code` as before, and answers `{error, need_verify}`. Party details show only after the right code. Tried on the test project (rolled back): wrong code, right code with party, code used once, token twice, bad and old token, no token, new number, code path, grants.
+- `order.html`: Verify button in the Mobile box sends the code (Edge Function `lwb-web-order-otp`, not changed); a code row opens under the details, checks by itself at 6 digits, then "✓ Verified" and fills name, shop and area for a known party. Changing the mobile undoes the check. Send Order asks for Verify first; the review sheet has no code box now.
+
 ## Website orders need a WhatsApp code (bug check item 4, 16 Dec 2026, Mohit)
 
 - Before: `order.html` (no login) could send an order with any mobile; for a known party's mobile `lwb_web_order_intake` made a pending PO in that party's name at once.
