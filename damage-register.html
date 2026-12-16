@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <title>Damage Register | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script><script src="erp-period.js"></script><script src="erp-recent.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <script src="brand-filter.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261211ld">
+  <link rel="stylesheet" href="sales.css">
+  <script src="erp-shell.js?v=20261216dx"></script>
+  <script src="erp-list.js"></script>
+  <script src="sales-common.js"></script>
+  <script src="erp-docs.js"></script>
+  <style>
+    .dr-work{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+    .dr-work a{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--erp-line);border-radius:999px;background:#fff;color:var(--erp-ink);text-decoration:none;font-size:13px;cursor:pointer}
+    .dr-work a b{min-width:20px;text-align:center;border-radius:999px;padding:0 6px;background:#eef1f4;font-size:12.5px}
+    .dr-work a.hot{border-color:#f0b4b4;background:#fff5f5}.dr-work a.hot b{background:var(--erp-red);color:#fff}
+    .dr-work a.ok b{background:#e3f4e8;color:var(--erp-green)}
+    .dr-work .lbl{font-size:12px;color:var(--erp-muted);align-self:center;font-weight:600}
+    #kpis{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:8px}
+    #kpis .sl-kpi{padding:9px 12px}#kpis .sl-kpi b{font-size:17px}
+    .sl-kpi.amber b{color:#b26b00}
+    .dr-allow{font-size:12.5px;color:var(--erp-muted);margin:0 0 10px;padding:7px 10px;border:1px dashed var(--erp-line);border-radius:8px;background:#fafbfc}
+    .dr-allow b{color:var(--erp-ink)}
+    .dr-grp{background:#fff;border:1px solid var(--erp-line);border-left:4px solid var(--erp-red);border-radius:8px;padding:8px 12px;margin-bottom:8px}
+    .dr-grp.claim{border-left-color:var(--erp-blue)}.dr-grp.repack{border-left-color:var(--erp-green)}
+    .dr-gh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dr-gh b{font-size:14.5px}.dr-gh .grow{flex:1}
+    .dr-gh .tot{font-weight:700}
+    .dr-grp table{margin-top:6px}
+    .dr-meta{font-size:12px;color:var(--erp-muted)}
+    .dr-acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.dr-acts .sl-btn b{margin-left:4px;background:#eef1f4;border-radius:999px;padding:0 7px;font-size:12.5px}.dr-acts .sl-btn.hot b{background:var(--erp-red);color:#fff}
+    .dr-li{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:6px 0;border-top:1px solid #eef1f4;font-size:13.5px}.dr-li span{flex:1;min-width:0}.dr-li b{white-space:nowrap}.dr-li small{flex-basis:100%;font-size:12px;color:var(--erp-muted)}.dr-li small.w{color:#b26b00}
+    .dr-sec{font-size:14.5px;margin:12px 0 6px;display:flex;gap:8px;align-items:center}
+    .dr-dlg{border:0;border-radius:12px;padding:0;width:min(680px,calc(100vw - 24px));box-shadow:0 20px 60px rgba(0,0,0,.3)}
+    .dr-dlg::backdrop{background:rgba(0,20,25,.45)}
+    .dr-dlg form{padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.dr-dlg form>*{min-width:0}.dr-dlg{overflow-x:hidden}.dr-dlg .dr-gh .grow{flex-basis:0}
+    .dr-dlg h3{margin:0;font-size:16px}
+    .dr-dlg label{display:grid;gap:3px;font-size:12px;font-weight:700;color:#4b5763}
+    .dr-dlg input,.dr-dlg select{font:inherit;font-size:14px;height:36px;padding:0 9px;border:1.5px solid var(--erp-line);border-radius:7px;width:100%;box-sizing:border-box;min-width:0;background:#fff}
+    .dr-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .dr-types{display:flex;gap:6px;flex-wrap:wrap}
+    .dr-types button{font:inherit;font-size:13px;padding:6px 10px;border:1.5px solid var(--erp-line);border-radius:999px;background:#fff;cursor:pointer}
+    .dr-types button.on{border-color:var(--erp-red);background:var(--erp-red-soft);font-weight:700}
+    .dr-line{display:grid;grid-template-columns:minmax(0,1fr) 70px 70px 30px;gap:6px;align-items:end}
+    .dr-line .av{grid-column:1/-1;font-size:11.5px;color:var(--erp-muted);margin-top:-3px}.dr-line .av.bad{color:var(--erp-red);font-weight:600}
+    .dr-line button{height:36px;border:1px solid var(--erp-line);border-radius:7px;background:#fff;color:var(--erp-muted);cursor:pointer}
+    .dr-row{display:flex;gap:8px;justify-content:flex-end;align-items:center}.dr-row small{flex:1;color:var(--erp-muted);font-size:12px}
+    .dr-q{width:58px!important;height:30px!important;padding:0 5px!important;text-align:right}
+    .dr-box{font-size:12px}.dr-box b{color:var(--erp-green)}
+    .num0{color:#b8bec6}
+    @media(max-width:860px){#kpis .sl-kpi small{display:none}#kpis .sl-kpi{padding:8px 10px}.dr-acts .sl-btn{flex:1 1 30%;padding-left:6px;padding-right:6px}#newBtn{width:100%}#kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#kpis .sl-kpi:first-child{grid-column:1/-1}.dr-two{grid-template-columns:1fr}
+      .dr-grp .erp-table th:nth-child(3),.dr-grp .erp-table td:nth-child(3){display:none}}
+  </style>
+</head>
+<body>
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main" hidden>
+    <div class="erp-pagehead"><h1>Damage Register<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Damage, leakage, breakage, gasless and loose-packed stock from the godown, market returns and company purchase. Godown / market damage is destroyed, purchase damage and all gasless are claimed from the company, loose stock is repacked back to saleable. Every step needs Sales Head or Admin approval.">i</button></h1>
+      <span class="grow"></span>
+      <button type="button" class="sl-btn" id="newBtn">➕ Damage / Leakage / Gasless</button>
+      <a class="sl-btn ghost small" href="stock-audit.html">🌙 Night Audit</a>
+      <a class="sl-btn ghost small" href="gate-pass.html">🚪 Gate Pass</a>
+    </div>
+
+    <div class="dr-work" id="work" hidden></div>
+    <div class="dr-acts" id="acts">
+      <button type="button" class="sl-btn ghost" data-open="DESTROY">🔥 Destroy <b id="nD">0</b></button>
+      <button type="button" class="sl-btn ghost" data-open="CLAIM">🏭 Claim <b id="nC">0</b></button>
+      <button type="button" class="sl-btn ghost" data-open="REPACK">📦 Repack <b id="nR">0</b></button>
+      <button type="button" class="sl-btn ghost" data-open="APPROVE">✅ Approve <b id="pendN">0</b></button>
+      <button type="button" class="sl-btn ghost" data-open="HISTORY">📜 History</button>
+    </div>
+    <div class="sl-kpis" id="kpis"></div>
+    <div class="dr-allow" id="allow" hidden></div>
+
+    <div id="todo" hidden></div><div id="pend" hidden></div><div id="hist" hidden></div>
+    <input id="h_from" type="hidden"><input id="h_to" type="hidden">
+  </main>
+
+  <dialog class="dr-dlg" id="dlg"><form method="dialog" id="dlgForm" autocomplete="off"></form></dialog>
+  <datalist id="skuList"></datalist>
+
+  <script>
+    const S=LWBSales,{client,el,esc,fmt}=S;
+    const LABEL={SALEABLE:"Saleable",DAMAGE:"Damage",LEAKAGE:"Leakage",BREAKAGE:"Breakage",GASLESS:"Gasless",EXPIRY:"Expiry",LOOSE:"Loose packing",LOSS:"Loss",DESTROYED:"Destroyed",COMPANY_RETURN:"Claim to company",PARTY:"Party return"};
+    const SRC={INHOUSE:"Godown",MARKET:"Market return",PURCHASE:"Company purchase"};
+    const ROUTE={DESTROY:{t:"To destroy",ic:"🔥",btn:"🔥 Destroy",cls:"",hint:"Godown / market damage, leakage, breakage"},
+      CLAIM:{t:"To claim from company",ic:"🏭",btn:"🏭 Claim",cls:"claim",hint:"Purchase damage + all gasless"},
+      REPACK:{t:"Loose packing to repack",ic:"📦",btn:"📦 Repack",cls:"repack",hint:"Good stock, repack and send back to saleable"}};
+    const TYPES=["DAMAGE","LEAKAGE","BREAKAGE","GASLESS","LOOSE"];
+    const PCT=0.15;
+    const setupMsg="Damage Register is being set up (lwb_damage_register_setup.sql runs when the update is merged).";
+    const errText=e=>/lwb_dmg_|lwb_stx_/.test(e.message||"")&&/function|schema cache/.test(e.message||"")?setupMsg:(e.message||String(e));
+    let openKind=null,me=null,B=null,stock=[],tab="Todo",appr=false,user=false,docs=null,docSum=null;
+    let U=()=>"CASE";
+    const cs=(p,ppc,name)=>LWBBrand.pack(p,ppc,U(name));
+    const sh=name=>LWBBrand.short(U(name));
+    const tot=(l,f)=>LWBBrand.packSum(l.map(x=>({pcs:f(x),per:x.pcs_per_case,unit:U(x.sku_name)})));
+    const cell=(p,ppc,name)=>Number(p)?cs(p,ppc,name):'<span class="num0">—</span>';
+    const csNum=(p,ppc)=>Math.round((Number(p)||0)/Math.max(1,Number(ppc)||1)*100)/100;
+    const today=()=>S.isoDay(new Date()),daysAgo=n=>S.isoDay(new Date(Date.now()-n*864e5));
+    const rupee=n=>"₹"+Math.round(Number(n)||0).toLocaleString("en-IN");
+    const left=r=>Math.max(0,Number(r.bal_pcs||0)-Number(r.pending_out||0));
+
+    // ------------------------------------------------------------- load
+    async function load(){
+      const {data,error}=await client.rpc("lwb_dmg_board",{p_from:el("h_from").value||null,p_to:el("h_to").value||null});
+      if(error){el("todo").innerHTML='<div class="sl-msg">'+esc(errText(error))+"</div>";return}
+      B=data;docSum=await ERPDocs.summary(client,"STOCK_MOVE");
+      el("pendN").textContent=B.pending.length;
+      renderKpis();renderAllow();counts();
+      if(el("dlg").open&&el("lstBody")&&openKind)openList(openKind);
+    }
+    function renderWork(){
+      const w=B.work||{},a=w.audit_status||"NOT_DONE";
+      const items=[["🚛 Purchase vehicles to check",w.purchase_to_check,"purchase-register.html"],
+        ["↩ Returns to count",w.returns_to_count,"gate-pass.html#ret"],
+        ["✔ Returns for Sales to verify",w.returns_to_verify,"driver-returns.html"],
+        ["🧱 Pallet / sheet returns","","sheet-pallet.html"],
+        ["✅ Damage approvals",B.pending.length,"#approvals"],
+        ["🌙 Night audit",a==="SUBMITTED"?"Done":a==="DRAFT"?"Draft":"Not done","stock-audit.html"]];
+      el("work").innerHTML='<span class="lbl">Today’s work:</span>'+items.map(([t,n,h])=>{
+        const hot=typeof n==="number"?n>0:n==="Not done"||n==="Draft",ok=n===0||n==="Done";
+        return '<a href="'+h+'" class="'+(hot?"hot":ok?"ok":"")+'">'+esc(t)+(n===""||n==null?"":" <b>"+esc(String(n))+"</b>")+"</a>";
+      }).join("");
+    }
+    const rowsOf=route=>B.skus.filter(r=>r.route===route);
+    function renderKpis(){
+      const k=[["Today (new)",tot(B.skus,r=>r.in_today),"Damage, leakage, gasless, loose entered today","red",r=>Number(r.in_today)>0,r=>r.in_today],
+        ["Till date (total)",tot(B.skus,r=>r.in_all),"All entries since start","",r=>Number(r.in_all)>0,r=>r.in_all],
+        ["🔥 To destroy",tot(rowsOf("DESTROY"),r=>r.bal_pcs),"Godown + market damage","red",r=>r.route==="DESTROY"&&Number(r.bal_pcs)>0,r=>r.bal_pcs],
+        ["🏭 To claim",tot(rowsOf("CLAIM"),r=>r.bal_pcs),"Purchase damage + gasless","blue",r=>r.route==="CLAIM"&&Number(r.bal_pcs)>0,r=>r.bal_pcs],
+        ["📦 Loose to repack",tot(rowsOf("REPACK"),r=>r.bal_pcs),"Back to saleable after repack","amber",r=>r.route==="REPACK"&&Number(r.bal_pcs)>0,r=>r.bal_pcs]];
+      el("kpis").innerHTML=k.map(c=>'<div class="sl-kpi '+c[3]+'"><span>'+esc(c[0])+"</span><b>"+(c[1]||"0")+"</b><small>"+esc(c[2])+"</small></div>").join("");
+      if(window.ERPList)el("kpis").querySelectorAll(".sl-kpi").forEach((c,i)=>ERPList.card(c,()=>({title:k[i][0],rows:B.skus.filter(k[i][4]),
+        cols:[{t:"SKU",v:r=>r.sku_name},{t:"From",v:r=>SRC[r.src]},{t:"Type",v:r=>LABEL[r.bucket]},{t:"Qty",v:r=>cs(k[i][5](r),r.pcs_per_case,r.sku_name),num:true}]})));
+    }
+    function renderAllow(){
+      const a=(B.allowance||[]).filter(x=>Number(x.purchase)>0);
+      el("allow").hidden=!a.length;
+      el("allow").innerHTML="ℹ Company damage allowance (no manual claim): "+a.map(x=>"<b>"+esc(x.company)+"</b> purchase this month "+rupee(x.purchase)+" × "+PCT+"% ≈ <b>"+rupee(x.purchase*PCT/100)+"</b>").join(" · ");
+    }
+    // Box suggestion for loose stock: full boxes it fills + pieces that stay loose
+    const boxes=r=>{const l=left(r),p=Number(r.pcs_per_case)||1;return {full:Math.floor(l/p),rest:l%p}};
+    function counts(){
+      const n=route=>B.skus.filter(r=>r.route===route&&left(r)>0).length;
+      for(const [id,v] of [["nD",n("DESTROY")],["nC",n("CLAIM")],["nR",n("REPACK")],["pendN",B.pending.length]]){el(id).textContent=v;el(id).parentElement.classList.toggle("hot",v>0)}
+    }
+    function routeHtml(only){
+      const list=B.skus.filter(r=>Number(r.bal_pcs)>0);
+      let h="";
+      for(const route of [only]){
+        const R=ROUTE[route],rs=list.filter(r=>r.route===route);
+        h+='<div class="dr-meta">'+esc(R.hint)+"</div>";
+        if(!rs.length){h+='<div class="erp-empty" style="padding:10px">Nothing pending.</div>';continue}
+        const groups=new Map();for(const r of rs){const k=r.src+"|"+r.bucket;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}
+        for(const [k,g] of groups){
+          const [s,b]=k.split("|"),wait=g.some(r=>Number(r.pending_out)>0);
+          const head=route==="REPACK"?["SKU","Loose","Waiting","Boxes needed"]:["SKU","Left","Waiting","Till date in"];
+          h+='<div class="dr-grp '+R.cls+'"><div class="dr-gh"><b>'+esc(SRC[s])+" · "+esc(LABEL[b])+'</b><span class="tot">'+tot(g,left)+"</span>"+(wait?'<span class="erp-badge amber">Waiting approval</span>':"")+
+            '<span class="grow"></span>'+(user&&g.some(r=>left(r)>0)?'<button type="button" class="sl-btn small" data-act="'+route+'" data-src="'+s+'" data-b="'+b+'">'+R.btn+"</button>":"")+
+            (route==="CLAIM"&&s==="PURCHASE"?'<a class="sl-btn ghost small" href="purchase-claims.html">Claim mail</a>':"")+"</div>"+
+            g.map(r=>{const bx=boxes(r);return '<div class="dr-li"><span>'+esc(r.sku_name)+"</span><b>"+cs(left(r),r.pcs_per_case,r.sku_name)+"</b>"+
+              (Number(r.pending_out)?'<small class="w">'+cs(r.pending_out,r.pcs_per_case,r.sku_name)+" waiting</small>":"")+
+              (route==="REPACK"?'<small class="dr-box">Need <b>'+bx.full+" box"+(bx.full===1?"":"es")+"</b> of "+r.pcs_per_case+(bx.rest?" · "+bx.rest+" pcs stay loose":"")+"</small>":"")+"</div>"}).join("")+"</div>";
+        }
+      }
+      return h;
+    }
+    function todoExcel(){
+      S.excel("Damage-register-"+today(),[{name:"To do",title:"Damage register "+today(),head:["To do","From","Type","SKU","Unit","Left","Waiting approval","Today in","Till date in","Destroyed","Claimed","Repacked"],
+        rows:B.skus.map(r=>{const p=r.pcs_per_case;return [ROUTE[r.route]?ROUTE[r.route].t:"",SRC[r.src],LABEL[r.bucket],r.sku_name,sh(r.sku_name),csNum(r.bal_pcs,p),csNum(r.pending_out,p),csNum(r.in_today,p),csNum(r.in_all,p),csNum(r.destroyed_all,p),csNum(r.claimed_all,p),csNum(r.repacked_all,p)]})}]);
+    }
+
+    // ------------------------------------------------------------- approvals
+    const pendKey=g=>String(Math.min(...g.map(m=>Number(m.id))));
+    function pendingHtml(){
+      const P=B.pending;
+      if(!P.length)return '<div class="erp-empty">Nothing waiting for approval.</div>';
+      const groups=new Map();for(const m of P){if(!groups.has(m.batch_id))groups.set(m.batch_id,[]);groups.get(m.batch_id).push(m)}
+      const canAll=P.filter(m=>m.can_decide);
+      return (canAll.length>1?'<div class="dr-row" style="margin-bottom:8px"><small>'+canAll.length+' lines you can approve</small><button type="button" class="sl-btn small" data-all="1">✅ Approve all ('+canAll.length+")</button></div>":"")+
+        [...groups.values()].map(g=>{
+        const x=g[0],canD=g.some(m=>m.can_decide),canC=g.some(m=>m.can_cancel),idl=g.map(m=>m.id).join(",");
+        const photo=docSum&&docSum.get(pendKey(g))?' · <a href="#" data-docs="'+pendKey(g)+'">📷 Photos</a>':(x.from_bucket==="SALEABLE"||x.kind==="DESTROY"?' · <span style="color:var(--erp-red)">no photo</span>':"");
+        return '<div class="dr-grp '+(x.to_bucket==="COMPANY_RETURN"||x.to_bucket==="GASLESS"?"claim":x.to_bucket==="SALEABLE"||x.to_bucket==="LOOSE"?"repack":"")+'"><div class="dr-gh"><b>'+esc(LABEL[x.from_bucket]+" → "+LABEL[x.to_bucket])+'</b><span class="erp-badge">'+esc(SRC[x.src])+'</span><span class="tot">'+tot(g,m=>m.qty_pcs)+'</span><span class="grow"></span>'+
+          (canD?'<button type="button" class="sl-btn small" data-dec="APPROVE" data-ids="'+idl+'">✅ Approve</button><button type="button" class="sl-btn ghost small" data-dec="REJECT" data-ids="'+idl+'">Reject</button>':
+            '<span class="dr-meta">'+(appr?"You asked: Admin / other Sales Head approves":"Waiting for Sales Head")+"</span>")+
+          (canC?'<button type="button" class="sl-btn ghost small" data-dec="CANCEL" data-ids="'+idl+'">Cancel</button>':"")+"</div>"+
+          '<div class="dr-meta">STM-'+g.map(m=>m.id).join(", ")+" · "+S.shortDate(x.move_date)+" · by "+esc(x.requested_by_name)+" · "+esc(x.reason)+(x.note?" · "+esc(x.note):"")+(x.witness?" · Witness <b>"+esc(x.witness)+"</b>":"")+photo+"</div>"+
+          g.map(m=>'<div class="dr-li"><span>'+esc(m.sku_name)+"</span><b>"+cs(m.qty_pcs,m.pcs_per_case,m.sku_name)+"</b></div>").join("")+"</div>";
+      }).join("");
+    }
+    async function onPending(e){
+      const d=e.target.closest("[data-docs]");if(d){e.preventDefault();ERPDocs.open({client,entity:"STOCK_MOVE",id:d.dataset.docs,title:"Photos · STM-"+d.dataset.docs,slots:[{k:"DAMAGE",l:"Photos of the goods",img:1,cam:"environment",max:6}],canEdit:false});return}
+      const all=e.target.closest("[data-all]"),b=e.target.closest("[data-dec]");if(!all&&!b)return;
+      const idl=all?B.pending.filter(m=>m.can_decide).map(m=>Number(m.id)):b.dataset.ids.split(",").map(Number),act=all?"APPROVE":b.dataset.dec;
+      if(act==="CANCEL"){if(!await confirm("Cancel this request?",{danger:true,ok:"Cancel request",cancel:"Keep"}))return;
+        const {error}=await client.rpc("lwb_stx_cancel",{p_ids:idl});if(error){await alert(errText(error));return}ERPShell.toast("Cancelled.");return load()}
+      let note=null;
+      if(act==="REJECT"){note=await prompt("Reason for rejecting (the godown will see it):","");if(note==null)return;if(!note.trim()){await alert("Enter the reason.");return}note=note.trim()}
+      else if(!await confirm("Approve "+idl.length+" line"+(idl.length>1?"s":"")+"?\n\nStock moves now.",{ok:"Approve"}))return;
+      const {error}=await client.rpc("lwb_stx_decide",{p_ids:idl,p_action:act,p_note:note,p_qty:null});
+      if(error){await alert(errText(error));return}
+      ERPShell.toast(act==="APPROVE"?"Approved. Stock updated.":"Rejected.");load();
+    }
+
+    // ------------------------------------------------------------- history
+    function openHistory(){
+      const H=B.history||[];
+      ERPList.open({title:"History",sub:"Last 30 days · approved, rejected, cancelled",rows:H,drill:false,
+        cols:[{t:"Date",v:r=>S.shortDate(r.move_date)},{t:"SKU",v:r=>r.sku_name},{t:"From",v:r=>SRC[r.src]},{t:"Move",v:r=>LABEL[r.from_bucket]+" → "+LABEL[r.to_bucket]},
+          {t:"Qty",v:r=>cs(r.qty_pcs,r.pcs_per_case,r.sku_name),num:true},{t:"By",v:r=>r.requested_by_name},{t:"Status",v:r=>r.status}]});
+    }
+    function histExcel(){
+      S.excel("Damage-history",[{name:"History",title:"Damage register history "+el("h_from").value+" to "+el("h_to").value,head:["STM","Date","SKU","From","Move from","Move to","Unit","Qty","PCS","Reason","Note","Witness","By","Status","Approved by"],
+        rows:(B.history||[]).map(m=>["STM-"+m.id,m.move_date,m.sku_name,SRC[m.src],LABEL[m.from_bucket],LABEL[m.to_bucket],sh(m.sku_name),csNum(m.qty_pcs,m.pcs_per_case),m.qty_pcs,m.reason,m.note||"",m.witness||"",m.requested_by_name,m.status,m.decided_by_name||""])}]);
+    }
+
+    // ------------------------------------------------------------- list popups (Mohit 16 Dec 2026: no long list on the page)
+    function openList(kind){openKind=kind;
+      const T={DESTROY:"🔥 To destroy",CLAIM:"🏭 To claim from company",REPACK:"📦 Loose packing to repack",APPROVE:"✅ Waiting for approval"}[kind];
+      F().innerHTML='<div class="dr-row" style="justify-content:space-between"><h3>'+T+'</h3><button type="button" class="sl-btn ghost small" id="dlgX">✕</button></div>'+
+        '<div id="lstBody">'+(kind==="APPROVE"?pendingHtml():routeHtml(kind)||'<div class="erp-empty">Nothing pending.</div>')+"</div>";
+      el("dlgX").onclick=()=>el("dlg").close();
+      el("lstBody").onclick=e=>{const b=e.target.closest("[data-act]");if(b){el("dlg").close();openClose(b.dataset.act,b.dataset.src,b.dataset.b);return}if(kind==="APPROVE")onPending(e)};
+      if(!el("dlg").open)el("dlg").showModal();
+    }
+
+    // ------------------------------------------------------------- popups
+    const F=()=>el("dlgForm");
+    function lineHtml(name,c,p,av){return '<div class="dr-line"><label>SKU<input class="l-sku" list="skuList" value="'+esc(name||"")+'" placeholder="Type SKU name"'+(av!=null?" readonly":"")+'></label>'+
+      '<label class="l-u">CS<input class="l-cs" type="number" min="0" step="1" inputmode="numeric" value="'+(c||"")+'" placeholder="0"></label>'+
+      '<label>PCS<input class="l-pcs" type="number" min="0" step="1" inputmode="numeric" value="'+(p||"")+'" placeholder="0"></label>'+
+      '<button type="button" class="l-del" aria-label="Remove">✕</button><div class="av">'+(av||"")+"</div></div>"}
+    const skuOf=n=>stock.find(s=>S.key(s.sku_name)===S.key(n));
+    function readLines(max){
+      const out=[];
+      for(const d of F().querySelectorAll(".dr-line")){
+        const n=d.querySelector(".l-sku").value.trim(),c=d.querySelector(".l-cs").value.trim(),p=d.querySelector(".l-pcs").value.trim();
+        if(!n&&!c&&!p)continue;
+        const s=skuOf(n);if(!s)throw Error("Select "+(n||"the SKU")+" from the SKU list.");
+        if(!/^\d*$/.test(c)||!/^\d*$/.test(p))throw Error("Enter whole cases / pieces for "+s.sku_name+".");
+        const q=Number(c||0)*s.pcs_per_case+Number(p||0);if(!q)continue;
+        if(max&&q>(max.get(s.sku_id)||0))throw Error(s.sku_name+": only "+cs(max.get(s.sku_id)||0,s.pcs_per_case,s.sku_name)+" left.");
+        out.push({sku_id:s.sku_id,cases:Number(c||0),pcs:Number(p||0),name:s.sku_name,q,ppc:s.pcs_per_case});
+      }
+      if(!out.length)throw Error("Enter at least one SKU and its quantity.");
+      return out;
+    }
+    function avail(){
+      for(const d of F().querySelectorAll(".dr-line")){
+        const s=skuOf(d.querySelector(".l-sku").value),a=d.querySelector(".av");if(!s||d.dataset.fixed)continue;
+        d.querySelector(".l-u").firstChild.textContent=sh(s.sku_name);
+        const q=Number(d.querySelector(".l-cs").value||0)*s.pcs_per_case+Number(d.querySelector(".l-pcs").value||0);
+        a.textContent="Saleable "+cs(Math.max(0,s.saleable_pcs),s.pcs_per_case,s.sku_name)+" · "+s.pcs_per_case+" pcs / "+sh(s.sku_name);a.classList.toggle("bad",q>s.saleable_pcs);
+      }
+    }
+    function mountDocs(req){docs=ERPDocs.panel({client,mount:el("dlgDocs"),entity:"STOCK_MOVE",id:null,slots:[{k:"DAMAGE",l:"Photos of the goods"+(req?" *":""),img:1,cam:"environment",max:6}]})}
+    function openEntry(type){
+      let t=TYPES.includes(type)?type:"DAMAGE";
+      F().innerHTML='<h3>New entry · Godown</h3>'+
+        '<div class="dr-types" id="dlgTypes">'+TYPES.map(x=>'<button type="button" data-t="'+x+'"'+(x===t?' class="on"':"")+">"+LABEL[x]+"</button>").join("")+"</div>"+
+        '<div class="dr-meta" id="dlgHint"></div>'+
+        '<div class="dr-two"><label>Date<input id="e_date" type="date" value="'+today()+'" max="'+today()+'" min="'+daysAgo(31)+'"></label><label>Note<input id="e_note" maxlength="500" placeholder="Stack, row, cause"></label></div>'+
+        '<div id="dlgLines">'+lineHtml()+"</div>"+
+        '<div class="dr-row" style="justify-content:flex-start"><button type="button" class="sl-btn ghost small" id="addLine">+ Add SKU</button></div>'+
+        '<div><label>Photos * (compulsory)</label><div id="dlgDocs"></div></div>'+
+        '<div class="dr-row"><small>Saleable goes down only after Sales Head / Admin approves.</small><button type="button" class="sl-btn ghost" value="cancel" id="dlgX">Cancel</button><button type="button" class="sl-btn" id="dlgOk">Send for approval</button></div>';
+      const hint=()=>{el("dlgHint").textContent=t==="LOOSE"?"Good stock, loose packing: kept aside, repacked later and sent back to saleable. Not counted in the night audit.":
+        t==="GASLESS"?"Gasless: claimed from the company.":"Damage / leakage / breakage in the godown: destroyed later with a witness."};hint();
+      mountDocs(true);
+      el("dlgTypes").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;t=b.dataset.t;for(const x of el("dlgTypes").children)x.classList.toggle("on",x===b);hint()};
+      el("addLine").onclick=()=>{el("dlgLines").insertAdjacentHTML("beforeend",lineHtml());el("dlgLines").lastChild.querySelector(".l-sku").focus()};
+      el("dlgLines").oninput=avail;
+      el("dlgLines").onclick=e=>{const b=e.target.closest(".l-del");if(b&&el("dlgLines").children.length>1)b.closest(".dr-line").remove()};
+      el("dlgX").onclick=()=>el("dlg").close();
+      el("dlgOk").onclick=async()=>{
+        let lines;try{lines=readLines()}catch(err){await alert(err.message);return}
+        for(const l of lines){const s=skuOf(l.name);if(l.q>s.saleable_pcs){await alert(l.name+": only "+cs(Math.max(0,s.saleable_pcs),s.pcs_per_case,s.sku_name)+" saleable.");return}}
+        if(!docs.has("DAMAGE")){await alert("Take at least one photo of the goods (📷). It is the proof for the Sales Head.");return}
+        const b=el("dlgOk");b.disabled=true;
+        try{
+          const {data,error}=await client.rpc("lwb_dmg_entry",{p:{type:t,move_date:el("e_date").value,note:el("e_note").value.trim(),lines:lines.map(({sku_id,cases,pcs})=>({sku_id,cases,pcs}))}});
+          if(error)throw error;
+          const bad=await docs.flush(String(Math.min(...data.ids.map(Number))));
+          el("dlg").close();
+          if(bad)await alert("Sent for approval: STM-"+data.ids[0]+"\n\nBut the photos were NOT saved: "+bad);else ERPShell.toast("Sent for approval: STM-"+data.ids[0]);
+          await load();
+        }catch(err){await alert("Could not save: "+errText(err))}finally{b.disabled=false}
+      };
+      el("dlg").showModal();
+    }
+    function openClose(route,src,bucket){
+      const g=B.skus.filter(r=>r.src===src&&r.bucket===bucket&&left(r)>0),max=new Map(g.map(r=>[r.sku_id,left(r)]));
+      const R=ROUTE[route],title=(route==="DESTROY"?"Destroy":route==="CLAIM"?"Claim to company":"Repack → saleable")+" · "+SRC[src]+" "+LABEL[bucket].toLowerCase();
+      F().innerHTML='<h3>'+R.ic+" "+esc(title)+"</h3>"+
+        '<div class="dr-meta">All that is left is filled in. Change the quantity if only part is '+(route==="DESTROY"?"destroyed":route==="CLAIM"?"claimed":"repacked")+".</div>"+
+        '<div id="dlgLines">'+g.map(r=>{const l=left(r);return lineHtml(r.sku_name,Math.floor(l/r.pcs_per_case),l%r.pcs_per_case,"Left "+cs(l,r.pcs_per_case,r.sku_name))}).join("")+"</div>"+
+        (route==="DESTROY"?'<div class="dr-two"><label>Witness (who saw it destroyed) *<input id="c_wit" maxlength="120" placeholder="Name"></label><label>How destroyed<input id="c_meth" maxlength="120" placeholder="Crushed / drained / scrap dealer"></label></div>':"")+
+        '<div class="dr-two"><label>Date<input id="c_date" type="date" value="'+today()+'" max="'+today()+'" min="'+daysAgo(31)+'"></label><label>'+(route==="CLAIM"?"Claim no. / note":"Note")+'<input id="c_note" maxlength="500"></label></div>'+
+        '<div><label>Photos'+(route==="DESTROY"?" * (compulsory)":"")+'</label><div id="dlgDocs"></div></div>'+
+        '<div class="dr-row"><small>Sales Head / Admin approves before stock moves.</small><button type="button" class="sl-btn ghost" id="dlgX">Cancel</button><button type="button" class="sl-btn" id="dlgOk">Send for approval</button></div>';
+      for(const d of F().querySelectorAll(".dr-line")){d.dataset.fixed=1;d.querySelector(".l-del").style.visibility="hidden";const s=skuOf(d.querySelector(".l-sku").value);if(s)d.querySelector(".l-u").firstChild.textContent=sh(s.sku_name)}
+      mountDocs(route==="DESTROY");
+      el("dlgX").onclick=()=>el("dlg").close();
+      el("dlgOk").onclick=async()=>{
+        let lines;try{lines=readLines(max)}catch(err){await alert(err.message);return}
+        if(route==="DESTROY"&&!el("c_wit").value.trim()){await alert("Enter who witnessed the destroy.");el("c_wit").focus();return}
+        if(route==="DESTROY"&&!docs.has("DAMAGE")){await alert("Take a photo of the goods being destroyed (📷).");return}
+        const b=el("dlgOk");b.disabled=true;
+        try{
+          const {data,error}=await client.rpc("lwb_dmg_close",{p:{action:route,src,bucket,move_date:el("c_date").value,note:el("c_note").value.trim(),
+            witness:route==="DESTROY"?el("c_wit").value.trim():null,method:route==="DESTROY"?el("c_meth").value.trim():null,lines:lines.map(({sku_id,cases,pcs})=>({sku_id,cases,pcs}))}});
+          if(error)throw error;
+          const bad=docs.count()?await docs.flush(String(Math.min(...data.ids.map(Number)))):"";
+          el("dlg").close();
+          if(bad)await alert("Sent for approval: STM-"+data.ids[0]+"\n\nBut the photos were NOT saved: "+bad);else ERPShell.toast("Sent for approval: STM-"+data.ids[0]);
+          await load();
+        }catch(err){await alert("Could not save: "+errText(err))}finally{b.disabled=false}
+      };
+      el("dlg").showModal();
+    }
+
+    // ------------------------------------------------------------- start
+    (async()=>{
+      me=await S.start(["admin","manager","warehouse","accounts"]);if(!me)return;
+      appr=["admin","manager"].includes(me.realRole);user=["admin","manager","warehouse"].includes(me.role);
+      el("newBtn").hidden=!user;
+      el("h_from").value=daysAgo(30);el("h_to").value=today();
+      el("work").addEventListener("click",e=>{const a=e.target.closest('a[href="#approvals"]');if(a){e.preventDefault();openList("APPROVE")}});
+      el("acts").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(!b)return;b.dataset.open==="HISTORY"?openHistory():openList(b.dataset.open)});
+      el("dlg").addEventListener("close",()=>{openKind=null});
+      el("newBtn").onclick=()=>openEntry();
+
+      el("loading").hidden=true;el("page").hidden=false;
+      if(window.LWBBrand)try{U=await LWBBrand.units(client)}catch(e){}
+      const st=await client.from("lwb_live_stock").select("sku_id,sku_name,pcs_per_case,saleable_pcs");
+      stock=(st.data||[]).map(s=>({...s,saleable_pcs:Number(s.saleable_pcs)||0,pcs_per_case:Math.max(1,Number(s.pcs_per_case)||1)}));
+      el("skuList").innerHTML=stock.map(x=>'<option value="'+esc(x.sku_name)+'">').join("");
+      await load();
+      const h=location.hash.slice(1);if(["destroy","claim","repack","approve"].includes(h))openList(h.toUpperCase());
+      const nt=new URLSearchParams(location.search).get("new");if(nt&&user)openEntry(nt.toUpperCase());
+    })();
+  </script>
+</body>
+</html>
