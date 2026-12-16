@@ -788,6 +788,8 @@
 
     /* ===== Driver: my trips, POs to deliver, cash collected (Mohit, 7 Dec 2026) ===== */
     async driver(){
+      // Mohit (16 Dec 2026): a driver's home is My Trip (today's work + trip map); this card view stays for Admin's preview.
+      if(ROLE==="driver"){location.replace("driver-trip.html");return ""}
       const t=today();
       const [dl,asg,dw]=await Promise.all([safe(C.rpc("lwb_driver_my_delivery_orders")),safe(C.rpc("lwb_driver_list_assigned_orders")),safe(C.rpc("lwb_driver_my_days",{p_days:30}))]);
       const D=Array.isArray(dl)?dl:[],A=Array.isArray(asg)?asg:[],ids=new Set(D.map(x=>x.order_id));
