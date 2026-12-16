@@ -5,6 +5,10 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Claude design preview on the Dashboard (17 Dec 2026, Mohit)
+
+- Mohit asked for a demo of Claude's own design on one page. New `claude-ui.css` (CSS only, loaded last in `dashboard.html`): Inter font with even-width digits, cool grey background, white cards with no gold top line, a coloured dot + coloured key number per card (Expenses amber, Outstanding red, Gross / Net Profit green, Net Profit card tinted), muted table headers, bold section titles, 44 px buttons on phone, teal focus ring, reduced motion. No JS or SQL change; drop the `<link>` to go back. Screenshots (mocked data): project files `claude-design-demo/`.
+
 ## Website order: Verify button next to Mobile (16 Dec 2026, Mohit)
 
 - Mohit wanted the WhatsApp check next to the mobile box, with a known party's details filled in by themselves. Before: the code box was only in the review sheet, and a known party typed everything again.
