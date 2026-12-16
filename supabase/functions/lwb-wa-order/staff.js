@@ -33,6 +33,9 @@ export const SERVICES = [
     roles: ["admin", "manager", "accounts", "cashier"] },
   { id: "cash", title: "🏦 Cash Book", desc: "Opening, cash in, cash out, closing", dated: true,
     roles: ["admin", "accounts", "cashier"] },
+  // Today's landing / base / margin as a rate-list photo (landing.js). Admin + Sales Head only, like the Rate List page.
+  { id: "landing", title: "📋 Landing Rate", desc: "Today's landing, base rate and margin card", dated: false,
+    roles: ["admin", "manager"] },
 ];
 export const servicesFor = (role) => SERVICES.filter((s) => s.roles.includes(role));
 const svc = (id) => SERVICES.find((s) => s.id === id);
@@ -128,6 +131,7 @@ export const menu = (ctx, lead) => [welcome(ctx, lead), moreList(ctx)];
 
 const START = /^(hi+|hello|hey|hii+|menu|start|namaste|नमस्ते|हाय|मेनू|jai shree krishna|kem cho)\b/i;
 const WORDS = [
+  [/landing|लैंडिंग|rate ?list|रेट/i, "landing"],
   [/outstanding|आउटस्टैंडिंग|baki|बाकी/i, "outstanding"],
   [/pending|पेंडिंग/i, "pending"],
   [/deliver|डिलीवर/i, "delivered"],
