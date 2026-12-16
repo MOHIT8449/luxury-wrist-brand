@@ -15,7 +15,7 @@
   `live-location.js` has `GATE_ON=true`: phones (not desktop) in work hours (Live Tracking settings, 08:00–21:00,
   roles accounts/driver/manager/sales/transport/warehouse; Admin never) send location every 25 s / 50 m and get the
   full-screen "Location चालू करें" lock when permission is denied or GPS is off. Admin bell alert stays paused.
-  erp-shell.js?v=20261216lm, live-location.js?v=20261216lm.
+  erp-shell.js?v=20261216lm2, live-location.js?v=20261216lm2. Lock screen: English only, title + status (Permission: Denied / Location: Off) + "Allow Location".
 
 ## Trip map: Google map + driver's phone live location (16 Dec 2026, Mohit)
 - `driver-trip.html`: Google map (GoogleMutant roadmap + TrafficLayer, same key as GPS Vehicles) via new
