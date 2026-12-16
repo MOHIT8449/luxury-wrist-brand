@@ -103,6 +103,34 @@
     .gp-trip{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--erp-line);border-left:4px solid #c9a24a;border-radius:8px;padding:6px 10px;margin-bottom:8px;flex-wrap:wrap}
     .gp-trip .who{flex:1;min-width:0}.gp-trip .who b{font-size:14px}.gp-trip .who small{display:block;color:var(--erp-muted);font-size:12px}
     .gp-trip .code{font-size:26px;font-weight:800;letter-spacing:7px;color:#0f3b3f}
+    /* Pallets (Mohit, 16 Dec 2026; lwb_gate_pallet_setup.sql): the gate holder counts the pallets / sheets that come back
+       on each vehicle and approves them; a party's own vehicle bringing pallets back goes to the Sales Head to verify. */
+    .gp-sub{display:flex;gap:6px;margin:-2px 0 8px;flex-wrap:wrap}
+    .gp-sub button{border:1px solid var(--erp-line);border-radius:7px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:600;background:#f6f7f9;color:#4b5763;cursor:pointer}
+    .gp-sub button.on{background:#e7f1f2;border-color:#7fb3b9;color:#0f3b3f}
+    .gp-sub b{color:var(--erp-red)}
+    .gp-pal{font-weight:800;color:#0f3b3f;background:#fbf3df;border:1px solid #ecd9a6;border-radius:99px;padding:1px 8px;font-size:12.5px;white-space:nowrap}
+    .gp-t input.pn{width:52px;padding:4px 6px;font:inherit;font-size:14px;font-weight:700;text-align:right;border:1.5px solid var(--erp-line);border-radius:6px;box-sizing:border-box}
+    .gp-t input.pn:focus{border-color:#0f3b3f;outline:0}
+    .gp-t .left{font-weight:800;white-space:nowrap;text-align:right}
+    .gp-t .left.l-red{color:var(--erp-red)}.gp-t .left.l-green{color:var(--erp-green)}.gp-t .left.l-blue{color:#1f5fbf}
+    .gp-foot .tot{font-size:13.5px}.gp-foot .tot b{font-size:15px}
+    .gp-foot input.note{flex:1;min-width:120px;font:inherit;font-size:13px;padding:5px 8px;border:1.5px solid var(--erp-line);border-radius:7px}
+    .gp-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+    .gp-two .gp-card{margin-bottom:0}
+    .gp-ch{display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid #edf0f3;font-weight:700;font-size:13.5px}
+    .gp-ch .grow{flex:1}.gp-ch input{font:inherit;font-size:13px;padding:4px 8px;border:1.5px solid var(--erp-line);border-radius:7px;width:150px}
+    .gp-scroll{max-height:420px;overflow:auto}
+    .gp-ph{display:flex;gap:6px;flex-wrap:wrap}
+    .gp-ph img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--erp-line);cursor:pointer}
+    @media(max-width:760px){
+      .gp-two{grid-template-columns:1fr}
+      .gp-bar{grid-template-columns:repeat(5,minmax(0,1fr))}
+      .gp-t input.pn{width:44px;font-size:13.5px;padding:4px 4px}
+      .gp-foot input.note{width:100%;flex:auto}
+      .gp-ch input{width:120px}
+      .gp-sub{flex-wrap:nowrap;gap:4px}.gp-sub button{flex:1;padding:4px 2px;white-space:nowrap}.gp-sub .em{display:none}
+    }
   </style>
 </head>
 <body>
@@ -117,6 +145,7 @@
     <div class="gp-bar">
       <button type="button" class="gp-tab on" data-tab="out"><span class="em">🚚 </span>Out</button>
       <button type="button" class="gp-tab" data-tab="ret"><span class="em">↩ </span>Returns</button>
+      <button type="button" class="gp-tab" data-tab="pal"><span class="em">▦ </span>Pallets</button>
       <button type="button" class="gp-tab" data-tab="pur"><span class="em">🚛 </span>Purchase</button>
       <button type="button" class="gp-tab" data-tab="log"><span class="em">📒 </span>Register</button>
     </div>
@@ -132,7 +161,7 @@
     // 30 Nov 2026 (Mohit): Out for delivery + return check = today's holder or Admin; Sales Head views and follows up.
     const canOut=()=>!!B&&(B.can_out===undefined?B.can_act:B.can_out);
     const qs=new URLSearchParams(location.search);
-    if(["out","ret","pur","log"].includes(qs.get("tab")))tab=qs.get("tab");
+    if(["out","ret","pal","pur","log"].includes(qs.get("tab")))tab=qs.get("tab");
     const num=v=>Number(v||0);
     const cs=v=>{const n=num(v);return (Math.round(n*10)/10).toLocaleString("en-IN")};
     const err=e=>String((e&&e.message)||e||"Something went wrong").replace(/^.*?ERROR:\s*/,"");
@@ -147,7 +176,7 @@
     async function load(){
       try{B=await rpc("lwb_gate_board",{});
         // Loaded qty differs from the PO: waits for the Sales Head OK (lwb_loading_qty_ok_setup.sql); missing = none.
-        const q=await client.rpc("lwb_loading_qty_list");QK=new Map((q.error?[]:(q.data||[])).map(x=>[x.order_id,x]))}
+        const [q]=await Promise.all([client.rpc("lwb_loading_qty_list"),loadP()]);QK=new Map((q.error?[]:(q.data||[])).map(x=>[x.order_id,x]))}
       catch(e){el("view").innerHTML='<div class="sl-msg">'+esc(/lwb_gate_board/.test(e.message)?"Gate Pass is being set up. Try again in a few minutes.":e.message)+"</div>";el("kpis").innerHTML="";el("duty").innerHTML="";return}
       render();loadTrips();
     }
@@ -195,18 +224,20 @@
         ["ret",retWait().length?"amber":"","Returns to check",retWait().length,[(B.returns||[]).filter(r=>r.status==="PENDING_OFFICE").length+" office",(B.returns||[]).filter(r=>r.count_status==="WAITING").length+" Sales verify"].join(" · ")],
         ["pur",purWait().length?"red":"","Purchase to check",purWait().length,(B.purchases||[]).filter(p=>p.checked_at).length+" checked today"]];
       el("kpis").innerHTML=k.map(x=>'<div class="sl-kpi '+x[1]+'" data-go="'+x[0]+'"><span>'+esc(x[2])+"</span><b>"+x[3]+"</b><small>"+esc(x[4])+"</small></div>").join("");
-      const cnt={out:readyOut().length,ret:retWait().length,pur:purWait().length,log:0};
+      const cnt={out:readyOut().length,ret:retWait().length,pal:openTrips().length+pendIns().length,pur:purWait().length,log:0};
       document.querySelectorAll("[data-tab]").forEach(b=>{const n=cnt[b.dataset.tab];b.innerHTML=b.innerHTML.replace(/<i>.*?<\/i>/,"")+(n?"<i>"+n+"</i>":"")});
     }
     function render(){
       duty();kpis();
       document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("on",x.dataset.tab===tab));
-      el("view").innerHTML=tab==="out"?outView():tab==="ret"?retView():tab==="pur"?purView():logView();
+      el("view").innerHTML=tab==="out"?outView():tab==="ret"?retView():tab==="pal"?palView():tab==="pur"?purView():logView();
+      if(tab==="pal")palCalc();dirty=false;
       el("entry").hidden=!B.can_act;
       el("help").innerHTML=HELP[tab];
     }
     const HELP={
       out:"<b>Gate Pass duty:</b> stand at the gate when a loaded vehicle leaves. Check the Tally bill is with the driver and count the cases on the vehicle, then press <b>Out for delivery</b>. A PO without its Tally bill cannot go out. Salesman, Sales Head and Admin see “Out for delivery” on the PO.",
+      pal:"<b>Pallets:</b> when a vehicle comes back, count the pallets / sheets of each party on it and press <b>Approve pallets</b>. Given − back = left with that party (its balance). If a party sends pallets back with its own vehicle, use <b>＋ Party pallets in</b> with photos; the Sales Head verifies it, then the party balance goes down.",
       ret:"<b>Market returns:</b> when the vehicle comes back, count each SKU: Good / Damage / Gasless / Leakage-Breakage (rest = Short) and send for verify. The Sales Head or the salesman of the PO verifies; only then the goods go into stock. Sent back = count again.",
       pur:"<b>Purchase vehicle:</b> check every purchase vehicle before it is unloaded. <b>Check vehicle</b> = All OK, or short / damage / leakage / gasless per SKU with photos (kept out of saleable stock). <b>Mismatch</b> = wrong SKU, extra goods or goods not in the bill; Admin and Sales Head get it at once.",
       log:"<b>Gate register:</b> everything that passed the gate today, with time and who. Use <b>＋ Gate entry</b> for any other vehicle or material going in / out (empty pallets, scrap, company van, sample goods)."};
@@ -219,14 +250,15 @@
       if(!groups.size)h+='<div class="gp-card"><div class="gp-empty">No loaded vehicle waiting at the gate.</div></div>';
       for(const [v,rows] of groups){
         const ok=rows.filter(okOut),hold=rows.length-ok.length,tot=rows.reduce((s,o)=>s+num(o.cases),0),d=rows.find(o=>o.driver)||{};
+        const pw=PW(),vp=rows.reduce((a,o)=>{const w=pw.get(o.order_id);if(w){a[0]+=num(w.p);a[1]+=num(w.s)}return a},[0,0]);
         h+='<div class="gp-card '+(hold?"hold":"ready")+'" data-veh="'+esc(v)+'"><div class="gp-head"><span class="gp-veh">'+esc(v==="—"?"No vehicle no.":v)+"</span>"+
           (d.driver?'<span class="mut">'+esc(d.driver)+(d.driver_mobile?' · <a href="tel:'+esc(d.driver_mobile)+'">📞</a>':"")+"</span>":"")+
-          '<span class="erp-badge">'+rows.length+" PO · "+cs(tot)+" CS</span>"+(hold?'<span class="erp-badge amber">'+hold+" waiting</span>":'<span class="erp-badge green">✓ Ready</span>')+"</div>"+
+          '<span class="erp-badge">'+rows.length+" PO · "+cs(tot)+" CS</span>"+(vp[0]+vp[1]?'<span class="gp-pal" title="Pallets / sheets on the POs of this vehicle">▦ '+esc(ps(vp[0],vp[1]))+"</span>":"")+(hold?'<span class="erp-badge amber">'+hold+" waiting</span>":'<span class="erp-badge green">✓ Ready</span>')+"</div>"+
           '<table class="gp-t" data-cf-off><thead><tr><th class="x"></th><th>PO</th><th>Party</th><th>Tally bill</th><th class="n">Cases</th><th class="hide-m">Loaded</th></tr></thead><tbody>'+
           rows.map(o=>'<tr class="'+(okOut(o)?"":"off")+'"><td class="x"><input type="checkbox" data-po="'+esc(o.order_id)+'" aria-label="Pick '+esc(o.order_no)+'"'+(okOut(o)&&canOut()?" checked":" disabled")+'></td><td class="po">'+esc(o.order_no||"")+
             '</td><td>'+esc(o.party||"")+'<span class="sub-m">'+(o.loaded_at?"Loaded "+esc(ago(o.loaded_at))+" ago":"")+"</span></td><td>"+(o.bill_no?'<span class="erp-badge green">'+esc(o.bill_no)+"</span>":'<span class="erp-badge red">Bill pending</span>')+(QK.has(o.order_id)?' <span class="erp-badge amber" title="Loaded qty differs from the PO">⚠ Sales Head qty OK pending</span>':"")+
             '</td><td class="n cs">'+cs(o.cases)+'</td><td class="hide-m gp-mut">'+(o.loaded_at?esc(tm(o.loaded_at))+" · "+esc(ago(o.loaded_at))+" ago":"")+(o.loaded_by?" · "+esc(o.loaded_by):"")+"</td></tr>").join("")+"</tbody></table>";
-        if(canOut()&&ok.length)h+='<div class="gp-foot"><label><input type="checkbox" class="ckBill"> Tally bill given to driver</label><label><input type="checkbox" class="ckCount"> Cases counted</label><label><input type="checkbox" class="ckPallet"> Pallet / sheet <span class="opt">(if any)</span></label><span class="grow"></span>'+
+        if(canOut()&&ok.length)h+='<div class="gp-foot"><label><input type="checkbox" class="ckBill"> Tally bill given to driver</label><label><input type="checkbox" class="ckCount"> Cases counted</label>'+(vp[0]+vp[1]?'<label><input type="checkbox" class="ckPallet" data-need="1"> ▦ '+esc(ps(vp[0],vp[1]))+' counted</label>':'<label><input type="checkbox" class="ckPallet"> Pallet / sheet <span class="opt">(if any)</span></label>')+'<span class="grow"></span>'+
           '<button type="button" class="sl-btn small go" data-a="out" disabled>🚚 Out for delivery ('+ok.length+")</button></div>";
         else if(!canOut()&&ok.length)h+='<div class="gp-foot gp-mut"><span class="erp-badge amber">👀 View only</span> Only today\'s gate duty holder (or Admin) presses Out for delivery. Call '+esc((B.holder&&B.holder.name)||"him")+' to send it.</div>';
         h+="</div>";
@@ -251,6 +283,102 @@
           const go=r.count_status==="WAITING"?'<span class="gp-mut">Counted by '+esc(r.count_by||"")+"</span>":!r.received_at&&canOut()?'<a class="sl-btn small" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#fff" href="driver-returns.html?order='+encodeURIComponent(r.order_id)+'">'+(r.count_status==="SENT_BACK"?"Count again →":r.status==="APPROVED"?"Check return →":"Open →")+"</a>":r.received_at?'<span class="gp-mut">'+esc(r.received_by||"")+"</span>":"";
           return '<tr><td>'+st+'</td><td class="po">'+esc(r.order_no||"")+'</td><td>'+esc(r.party||"")+'<span class="sub-m">'+esc(why)+(r.driver?" · "+esc(r.driver):"")+'</span><span class="m-acts">'+go+'</span></td><td class="n cs">'+cs(r.cases)+'</td><td class="hide-m">'+esc(why)+
             '</td><td class="hide-m gp-mut">'+esc(r.driver||"")+(r.gm?" · loaded by "+esc(r.gm):"")+'</td><td class="x hide-m">'+go+"</td></tr>"}).join("")+"</tbody></table>"+add+"</div>";
+    }
+    // ---------- pallets (lwb_gate_pallet_setup.sql) ----------
+    let P=null,psub=["count","party","bal","done"].includes(qs.get("sub"))?qs.get("sub"):"count",dirty=false,pq="";const reopen=new Set();
+    async function loadP(){const {data,error}=await client.rpc("lwb_gate_pallet_board",{p_days:30});
+      P=error?{err:/lwb_gate_pallet_board/.test(error.message||"")?"Pallet check is being set up. Try again in a few minutes.":err(error)}:data}
+    const ps=(p,s)=>{p=num(p);s=num(s);return [p||!s?p+" P":"",s?s+" S":""].filter(Boolean).join(" · ")};
+    const PW=()=>new Map(((P&&P.wait)||[]).map(w=>[w.order_id,w]));
+    const tkey=t=>t.day+"|"+t.vehicle_no;
+    const openTrips=()=>((P&&P.trips)||[]).filter(t=>!t.check);
+    const pendIns=()=>((P&&P.ins)||[]).filter(i=>i.status==="PENDING");
+    const leftB=(g,b)=>{const d=num(g)-num(b);return d>0?'<span class="left l-red">'+d+"</span>":d<0?'<span class="left l-blue" title="Old pallets came back">+'+(-d)+" old</span>":'<span class="left l-green">✓ 0</span>'};
+    function palView(){
+      if(!P)return '<div class="gp-card"><div class="gp-empty">Loading…</div></div>';
+      if(P.err)return '<div class="sl-msg">'+esc(P.err)+"</div>";
+      const tr=P.trips||[],done=tr.filter(t=>t.check),toCount=tr.filter(t=>!t.check||reopen.has(tkey(t)));
+      const sub=[["count","🚚","Vehicles back",openTrips().length],["party","🏪","Party vehicle",pendIns().length],["bal","📒","Balance",0],["done","✓","Checked",0]];
+      let h='<div class="gp-sub">'+sub.map(x=>'<button type="button" data-psub="'+x[0]+'" class="'+(psub===x[0]?"on":"")+'"><span class="em">'+x[1]+" </span>"+x[2]+(x[3]?" <b>"+x[3]+"</b>":"")+"</button>").join("")+"</div>";
+      if(psub==="count"){
+        if(!toCount.length)h+='<div class="gp-card"><div class="gp-empty">No vehicle with pallets to count. Vehicles that took pallets show here when they go out.</div></div>';
+        for(const t of toCount){
+          const rc=!!t.check;
+          h+='<div class="gp-card '+(rc?"ready":"hold")+'" data-trip="'+esc(tkey(t))+'"><div class="gp-head"><span class="gp-veh">'+esc(t.vehicle_no||"No vehicle no.")+"</span>"+
+            (t.driver?'<span class="mut">'+esc(t.driver)+(t.driver_mobile?' · <a href="tel:'+esc(t.driver_mobile)+'">📞</a>':"")+"</span>":"")+
+            '<span class="mut">Out '+esc(dm(t.day))+" "+esc(tm(t.out_at))+'</span><span class="grow"></span><span class="gp-pal">▦ Out '+esc(ps(t.gp,t.gs))+"</span>"+(rc?'<span class="erp-badge amber">Re-count</span>':"")+"</div>"+
+            '<table class="gp-t" data-cf-off><thead><tr><th>Party</th><th class="n">Given</th><th class="n">Back P</th><th class="n">Back S</th><th class="n">Left</th></tr></thead><tbody>'+
+            t.pos.map(o=>'<tr data-o="'+esc(o.order_id)+'" data-gp="'+num(o.gp)+'" data-gs="'+num(o.gs)+'"><td><b>'+esc(o.party||"")+'</b><span class="gp-mut hide-m"> · '+esc(o.order_no||"")+'</span><span class="sub-m">'+esc(o.order_no||"")+'</span></td><td class="n cs">'+esc(ps(o.gp,o.gs))+
+              '</td><td class="n"><input class="pn" data-k="p" inputmode="numeric" maxlength="3" placeholder="0" aria-label="Pallets back" value="'+(num(o.rp)||"")+'"'+(P.can_check?"":" disabled")+'></td><td class="n"><input class="pn" data-k="s" inputmode="numeric" maxlength="4" placeholder="0" aria-label="Sheets back" value="'+(num(o.rs)||"")+'"'+(P.can_check?"":" disabled")+'></td><td class="n lf"></td></tr>').join("")+"</tbody></table>"+
+            '<div class="gp-foot"><span class="tot"></span>'+(P.can_check?'<input class="note" maxlength="300" placeholder="Note (optional)" value="'+esc((t.check&&t.check.note)||"")+'"><button type="button" class="sl-btn small" data-a="palok">✓ Approve pallets</button>'+(rc?'<button type="button" class="sl-btn ghost small" data-a="palx">✕</button>':""):'<span class="grow"></span><span class="erp-badge amber">👀 View only · gate duty holder approves</span>')+"</div></div>";
+        }
+      }else if(psub==="party"){
+        const L=P.ins||[];
+        h+='<div class="gp-card"><div class="gp-ch"><span>Pallets back with the party\'s own vehicle</span><span class="grow"></span>'+(P.can_add?'<button type="button" class="sl-btn small" data-a="palin">＋ Party pallets in</button>':"")+"</div>"+
+          (L.length?'<table class="gp-t" data-cf-off><thead><tr><th>Status</th><th>Party</th><th class="n">Back</th><th class="hide-m">Photos</th><th class="hide-m">By</th><th class="x"></th></tr></thead><tbody>'+
+          L.map(i=>{const st=i.status==="PENDING"?'<span class="erp-badge amber">⏳ Sales verify</span>':i.status==="VERIFIED"?'<span class="erp-badge green">✓ Verified</span>':'<span class="erp-badge red" title="'+esc(i.vnote||"")+'">✕ Not OK</span>';
+            const acts=i.status==="PENDING"&&P.can_verify?'<span class="acts"><button type="button" class="sl-btn small" data-a="inok" data-id="'+i.id+'">✓ Verify</button><button type="button" class="sl-btn ghost small" data-a="inno" data-id="'+i.id+'">✕</button></span>':"";
+            const ph='<span class="gp-ph" data-ph="'+i.id+'">'+(i.photos||[]).map((x,k)=>'<img alt="Photo '+(k+1)+'" data-path="'+esc(x)+'">').join("")+"</span>";
+            return '<tr><td>'+st+'</td><td><b>'+esc(i.party)+'</b>'+(i.vehicle_no?'<span class="gp-mut hide-m"> · '+esc(i.vehicle_no)+"</span>":"")+'<span class="sub-m">'+esc([i.vehicle_no,dm(i.day)+" "+tm(i.at),i.by].filter(Boolean).join(" · "))+'</span>'+(i.note?'<br><span class="gp-mut">'+esc(i.note)+"</span>":"")+(i.vnote?'<br><span class="gp-mut">'+esc(i.vby||"")+": "+esc(i.vnote)+"</span>":"")+'<span class="sub-m">'+ph+'</span><span class="m-acts">'+acts+'</span></td><td class="n cs">'+esc(ps(i.p,i.s))+
+              '</td><td class="hide-m">'+ph+'</td><td class="hide-m gp-mut">'+esc(dm(i.day))+" "+esc(tm(i.at))+"<br>"+esc(i.by||"")+(i.vby&&i.status!=="PENDING"?"<br>✓ "+esc(i.vby):"")+'</td><td class="x hide-m">'+acts+"</td></tr>"}).join("")+"</tbody></table>":'<div class="gp-empty">Nothing yet. When a party sends pallets back with its own vehicle, count them, take a photo and press ＋ Party pallets in.</div>')+"</div>";
+      }else if(psub==="bal"){
+        const V=P.vehicles||[],Q=(P.parties||[]).filter(x=>!pq||String(x.party).toLowerCase().includes(pq.toLowerCase()));
+        const tp=(P.parties||[]).reduce((a,x)=>{if(num(x.p)>0)a[0]+=num(x.p);if(num(x.s)>0)a[1]+=num(x.s);return a},[0,0]);
+        h+='<div class="gp-two"><div class="gp-card"><div class="gp-ch"><span>🚚 By vehicle / driver</span><span class="grow"></span><span class="gp-mut">from '+esc(dm(P.from))+"</span></div>"+
+          (V.length?'<div class="gp-scroll"><table class="gp-t" data-cf-off><thead><tr><th>Vehicle</th><th class="n">Out</th><th class="n">Back</th><th class="n">Not counted</th></tr></thead><tbody>'+
+          V.map(v=>'<tr><td><b>'+esc(v.vehicle_no||"No vehicle no.")+'</b><span class="gp-mut"> · '+esc(v.driver||"")+" · "+v.trips+" trip"+(v.trips===1?"":"s")+'</span></td><td class="n cs">'+num(v.gp)+'</td><td class="n cs">'+num(v.bp)+'</td><td class="n">'+(v.open?'<span class="erp-badge red">'+v.open+" trip"+(v.open===1?"":"s")+" · "+num(v.open_p)+" P</span>":'<span class="erp-badge green">✓</span>')+"</td></tr>").join("")+"</tbody></table></div>":'<div class="gp-empty">No vehicle took pallets yet.</div>')+"</div>"+
+          '<div class="gp-card"><div class="gp-ch"><span>🏪 With parties · <span style="color:var(--erp-red)">'+esc(ps(tp[0],tp[1]))+'</span></span><span class="grow"></span><input id="pq" placeholder="Search party" value="'+esc(pq)+'"><a class="gp-mut" href="sheet-pallet.html">Ledger →</a></div>'+
+          (Q.length?'<div class="gp-scroll"><table class="gp-t" data-cf-off><thead><tr><th>Party</th><th class="n">Pallets</th><th class="n">Sheets</th></tr></thead><tbody>'+
+          Q.map(x=>'<tr><td>'+esc(x.party)+'<span class="sub-m">last '+esc(dm(x.last))+'</span></td><td class="n"><span class="left '+(num(x.p)>0?"l-red":"l-blue")+'">'+num(x.p)+'</span></td><td class="n gp-mut">'+num(x.s)+"</td></tr>").join("")+"</tbody></table></div>":'<div class="gp-empty">No party has pallets pending.</div>')+"</div></div>";
+      }else{
+        h+='<div class="gp-card">'+(done.length?'<table class="gp-t" data-cf-off><thead><tr><th>Trip</th><th class="n">Out</th><th class="n">Back</th><th class="n">Left</th><th class="hide-m">Checked</th><th class="x"></th></tr></thead><tbody>'+
+          done.map(t=>{const c=t.check,can=P.can_check&&(P.is_admin||c.day===P.day);return '<tr data-trip="'+esc(tkey(t))+'"><td><b>'+esc(t.vehicle_no||"No vehicle no.")+'</b><span class="gp-mut"> · '+esc(dm(t.day))+(t.driver?" · "+esc(t.driver):"")+'</span><span class="sub-m">'+esc(c.by||"")+" "+esc(tm(c.at))+'</span></td><td class="n cs">'+esc(ps(t.gp,t.gs))+'</td><td class="n cs">'+esc(ps(c.bp,c.bs))+'</td><td class="n">'+leftB(t.gp,c.bp)+
+            '</td><td class="hide-m gp-mut">'+esc(c.by||"")+" · "+esc(dm(String(c.at).slice(0,10)))+" "+esc(tm(c.at))+(c.note?" · "+esc(c.note):"")+'</td><td class="x">'+(can?'<button type="button" class="sl-btn ghost small" data-a="palre" title="Count again">↻</button>':"")+"</td></tr>"}).join("")+"</tbody></table>":'<div class="gp-empty">No pallet check in the last 30 days.</div>')+"</div>";
+      }
+      return h;
+    }
+    // live totals on the count cards
+    function palCalc(){
+      document.querySelectorAll("[data-trip]").forEach(c=>{if(!c.classList.contains("gp-card"))return;let g=0,b=0,gs=0,bs=0;
+        c.querySelectorAll("tr[data-o]").forEach(r=>{const p=num(r.querySelector("[data-k=p]").value),s=num(r.querySelector("[data-k=s]").value);g+=num(r.dataset.gp);gs+=num(r.dataset.gs);b+=p;bs+=s;r.querySelector(".lf").innerHTML=leftB(r.dataset.gp,p)});
+        const l=g-b;c.querySelector(".tot").innerHTML="Back <b>"+b+"</b> of "+g+" P"+(gs+bs?" · <b>"+bs+"</b> of "+gs+" S":"")+(l>0?' · <b style="color:var(--erp-red)">'+l+" left with parties</b>":l<0?' · <b style="color:#1f5fbf">+'+(-l)+" old back</b>":' · <b style="color:var(--erp-green)">all back</b>')});
+      document.querySelectorAll(".gp-ph img[data-path]").forEach(async i=>{const r=await client.storage.from("lwb-gate-pallet-photos").createSignedUrl(i.dataset.path,3600);if(r.data){i.src=r.data.signedUrl;i.onclick=()=>window.open(r.data.signedUrl,"_blank")}});
+    }
+    async function palOk(card){
+      const [day,vehicle]=card.dataset.trip.split("|"),lines=[...card.querySelectorAll("tr[data-o]")].map(r=>({order_id:r.dataset.o,p:num(r.querySelector("[data-k=p]").value),s:num(r.querySelector("[data-k=s]").value)}));
+      if(lines.some(l=>!Number.isInteger(l.p)||!Number.isInteger(l.s)||l.p<0||l.s<0)){ERPShell.toast("Write whole numbers only","error");return false}
+      const g=lines.reduce((a,l,i)=>a+num(card.querySelectorAll("tr[data-o]")[i].dataset.gp),0),b=lines.reduce((a,l)=>a+l.p,0);
+      if(!await confirm("Approve pallets of "+(vehicle||"this vehicle")+"?\n\nBack "+b+" of "+g+" pallets"+(g-b>0?"\n"+(g-b)+" stay with the parties (added to their balance).":"")))return false;
+      const r=await rpc("lwb_gate_pallet_check",{p:{day,vehicle,lines,note:card.querySelector("input.note").value}});
+      reopen.delete(card.dataset.trip);ERPShell.toast("✓ Pallets approved · "+r.bp+" of "+r.gp+" back");return true;
+    }
+    function shrink(file){
+      return new Promise((ok,bad)=>{const img=new Image(),url=URL.createObjectURL(file);
+        img.onload=()=>{const s=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+          c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?ok(b):bad(Error("Photo could not be read")),"image/jpeg",0.8)};
+        img.onerror=()=>bad(Error("Photo could not be read"));img.src=url});
+    }
+    function palInDlg(){
+      const bal=new Map((P.parties||[]).map(x=>[String(x.party).toUpperCase(),x]));
+      const names=[...new Set((P.parties||[]).filter(x=>num(x.p)>0||num(x.s)>0).map(x=>x.party).concat(P.names||[]))];
+      const f=dialog("<h3>▦ Party pallets in</h3><p>A party sent pallets / sheets back with its own vehicle. Count them, take a photo and submit. The Sales Head verifies; then the party balance goes down.</p>"+
+        '<label>Party *<input name="party" list="gpParties" required autocomplete="off" placeholder="Type to search"></label><datalist id="gpParties">'+names.map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist><div class="gp-sum" id="pbal" hidden></div>'+
+        '<div class="two"><label>Pallets back<input name="p" inputmode="numeric" maxlength="3" placeholder="0"></label><label>Sheets back<input name="s" inputmode="numeric" maxlength="4" placeholder="0"></label></div>'+
+        '<label>Vehicle no.<input name="veh" maxlength="14" placeholder="GJ05AB1234" autocomplete="off"></label>'+
+        '<label>Photos * (1 to 6)<input name="ph" type="file" accept="image/*" capture="environment" multiple></label><div class="gp-ph" id="phv"></div>'+
+        '<label>Note<input name="note" maxlength="300" placeholder="optional, e.g. 2 pallets broken"></label>'+foot("Send to Sales Head"),
+        async f=>{const files=[...f.ph.files].slice(0,6),p=f.p.value.trim(),s=f.s.value.trim();
+          if(!f.party.value.trim())throw Error("Pick the party");if(!(num(p)+num(s)))throw Error("Write the pallets or sheets that came back");if(!files.length)throw Error("Take at least one photo");
+          const paths=[];for(let i=0;i<files.length;i++){const path=me.user.id+"/"+Date.now()+"-"+i+".jpg";const up=await client.storage.from("lwb-gate-pallet-photos").upload(path,await shrink(files[i]),{contentType:"image/jpeg"});if(up.error)throw Error("Photo upload failed: "+up.error.message);paths.push(path)}
+          await rpc("lwb_gate_pallet_in_add",{p:{party:f.party.value.trim(),vehicle:f.veh.value,pallets:p,sheets:s,photos:paths,note:f.note.value}});psub="party";ERPShell.toast("Sent to Sales Head to verify")});
+      f.party.oninput=()=>{const x=bal.get(f.party.value.trim().toUpperCase()),b=el("pbal");b.hidden=!x;if(x)b.innerHTML="Pending with party now: <b style='color:var(--erp-red)'>"+esc(ps(x.p,x.s))+"</b>"};
+      f.ph.onchange=()=>{el("phv").innerHTML=[...f.ph.files].slice(0,6).map(x=>'<img alt="" src="'+URL.createObjectURL(x)+'">').join("")};
+    }
+    function inDlg(id,ok){
+      const i=(P.ins||[]).find(x=>String(x.id)===String(id));if(!i)return;
+      dialog("<h3>"+(ok?"✓ Verify pallets":"✕ Not OK")+" · "+esc(i.party)+"</h3><p>"+esc(ps(i.p,i.s))+" back"+(i.vehicle_no?" · "+esc(i.vehicle_no):"")+" · gate "+esc(i.by||"")+". "+(ok?"The party balance goes down by this.":"The gate person counts again.")+"</p>"+
+        '<label>'+(ok?"Note":"Why? *")+'<input name="note" maxlength="300"'+(ok?"":" required")+'></label>'+foot(ok?"✓ Verify":"Send back"),
+        f=>rpc("lwb_gate_pallet_in_verify",{p_id:Number(id),p_ok:ok,p_note:f.note.value||null}));
     }
     // ---------- 3. purchase ----------
     function purView(){
@@ -346,6 +474,11 @@
         else if(a==="pcheck")return LWBPurchaseDamage.form({client,id:b.closest("tr").dataset.bill,role:me.role,onDone:load});
         else if(a==="pin"||a==="pout"){const id=b.closest("tr").dataset.bill,p=(B.purchases||[]).find(x=>x.id===id)||{};return LWBPurchaseDamage.mark({client,id,kind:a==="pin"?"IN":"OUT",vehicle:veh(p.vehicle_no),onDone:load})}
         else if(a==="mis")return misDlg(b.closest("tr").dataset.bill);
+        else if(a==="palok"){busy=true;if(!await palOk(b.closest(".gp-card")))return}
+        else if(a==="palre"){reopen.add(b.closest("tr").dataset.trip);psub="count";return render()}
+        else if(a==="palx"){reopen.delete(b.closest(".gp-card").dataset.trip);return render()}
+        else if(a==="palin")return palInDlg();
+        else if(a==="inok"||a==="inno")return inDlg(b.dataset.id,a==="inok");
         await load();
       }catch(e){alert(e.message)}finally{busy=false}
     }
@@ -363,12 +496,15 @@
         if(error){b.disabled=false;alert(err(error));return}
         b.outerHTML='<span class="code" title="Valid 30 minutes">'+esc(data.code)+'</span><small class="sub" style="color:var(--erp-muted)">tell the driver · 30 min</small>'});
       el("view").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)act(b.dataset.a,b)});
+      el("view").addEventListener("click",e=>{const b=e.target.closest("[data-psub]");if(b){psub=b.dataset.psub;history.replaceState(null,"","?tab=pal&sub="+psub);render()}});
+      el("view").addEventListener("input",e=>{if(e.target.matches("input.pn")){e.target.value=e.target.value.replace(/\D/g,"");dirty=true;palCalc()}else if(e.target.matches("input.note"))dirty=true;
+        else if(e.target.id==="pq"){pq=e.target.value;const at=e.target.selectionStart;render();const q=el("pq");if(q){q.focus();q.setSelectionRange(at,at)}}});
       el("view").addEventListener("change",e=>{const c=e.target.closest(".gp-card");if(!c)return;const go=c.querySelector("[data-a=out]");if(!go)return;
-        const n=c.querySelectorAll("input[data-po]:checked").length,ok=c.querySelector(".ckBill").checked&&c.querySelector(".ckCount").checked&&n>0;
+        const n=c.querySelectorAll("input[data-po]:checked").length,pk=c.querySelector(".ckPallet"),ok=c.querySelector(".ckBill").checked&&c.querySelector(".ckCount").checked&&(!pk.dataset.need||pk.checked)&&n>0;
         go.disabled=!ok;go.textContent="🚚 Out for delivery ("+n+")"});
       await load();
       const bill=qs.get("bill");if(bill&&tab==="pur"&&B&&B.can_act&&(B.purchases||[]).some(p=>p.id===bill&&!p.checked_at))LWBPurchaseDamage.form({client,id:bill,role:me.role,onDone:load});
-      setInterval(()=>{if(!document.hidden&&!el("dlg").open&&!document.querySelector(".pd-back"))load()},60000);
+      setInterval(()=>{if(!document.hidden&&!el("dlg").open&&!document.querySelector(".pd-back")&&!dirty)load()},60000);
     })();
   </script>
 </body>
