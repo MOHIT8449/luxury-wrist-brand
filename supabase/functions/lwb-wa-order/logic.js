@@ -200,5 +200,6 @@ export function apiBody(to, m) {
   if (m.type === "list") return { ...base, type: "interactive", interactive: { type: "list", body: { text: cut(m.body, 1024) },
     action: { button: cut(m.button, 20), sections: m.sections.map((s) => ({ title: cut(s.title, 24),
       rows: s.rows.slice(0, MAX_ROWS).map((r) => ({ id: cut(r.id, 200), title: cut(r.title, 24), ...(r.description ? { description: cut(r.description, 72) } : {}) })) })) } } };
+  if (m.type === "image") return { ...base, type: "image", image: { id: m.media_id, ...(m.caption ? { caption: cut(m.caption, 1024) } : {}) } };
   return { ...base, type: "text", text: { body: cut(m.body, 4096), preview_url: false } };
 }

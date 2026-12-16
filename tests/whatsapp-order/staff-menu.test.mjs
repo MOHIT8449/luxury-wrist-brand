@@ -25,7 +25,7 @@ test('verified admin: hi shows 3 quick buttons + services list like SBI',()=>{
  const r=staffStep({},T('hi'),ctx('admin'));
  assert.equal(r.replies.length,2);
  assert.deepEqual(r.replies[0].buttons.map(b=>b.id),['q:today','s:orders','s:outstanding']);
- assert.deepEqual(rowsOf(r.replies[1]).map(x=>x.id),['s:summary','s:orders','s:pending','s:delivered','s:outstanding','s:payments','s:cash','x:logout']);
+ assert.deepEqual(rowsOf(r.replies[1]).map(x=>x.id),['s:summary','s:orders','s:pending','s:delivered','s:outstanding','s:payments','s:cash','s:landing','x:logout']);
  for(const m of r.replies) apiBody('919999999999',m);   // fits WhatsApp limits
 });
 

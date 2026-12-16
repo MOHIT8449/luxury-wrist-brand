@@ -9,6 +9,16 @@
 - Fixed: created UTILITY templates `lwb_daily_report` (IMAGE header) and `lwb_daily_report_pdf` (DOCUMENT header), language `en`, body "Your Luxury Wrist Brand ERP update is ready: {{1}} for {{2}}. Full details are in the attached file.", footer "Automatic message from Luxury Wrist Brand ERP" (via Graph API with the system user token; resumable upload under app 1442079171401437).
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
+## Landing Rate card on staff WhatsApp (16 Dec 2026, Mohit)
+
+- Admin / Sales Head: WhatsApp 99926 99905 > Hi > More Services > "📋 Landing Rate" (or type "landing") gives a photo card
+  of every active pack: PACK | GR | LANDING | BASE | MARGIN for today (negative margin red, packs with no Base show —).
+- Formula = rates.html calcLanding (PO Maker LANDING sheet), today's MEPD scheme of the pack's SKU categories applied (* on the card).
+  Checked: all 26 landing values match the last saved Rate List snapshot.
+- `lwb_wa_staff_landing_setup.sql`: `lwb_wa_staff_landing(p_user)` (service role only; admin/manager only) gives packs + settings + today's schemes.
+- `supabase/functions/lwb-wa-order/landing.js` (pure calc + SVG card + text fallback); index.ts renders PNG with resvg-wasm + Roboto,
+  uploads to Meta media and sends type image. If the photo fails, the same rates go as text.
+- Tests: tests/whatsapp-order/landing-card.test.mjs.
 ## What's new = Admin only (16 Dec 2026, Mohit)
 - Mohit: system change notes were reaching every role; only Admin should ever see what changed in the system.
 - `erp-shell.js` loads `whats-new.js` only for role admin; `whats-new.js` init / list return nothing for any other role (no ✨ button, no red count, no popup).

@@ -17,10 +17,28 @@
  * Staff menu (16 Dec 2026, lwb_wa_staff_bot_setup.sql + staff.js): when the sender's number is the Login Mobile
  * of one active ERP user, the SBI-style staff menu runs instead of the order chat. First time a 6-digit code
  * (template lwb_login_otp) verifies the number; reports run in the database as that ERP user.
+ * Landing Rate (16 Dec 2026, lwb_wa_staff_landing_setup.sql + landing.js): Admin / Sales Head get today's landing,
+ * base rate and margin as a photo card (same formula as rates.html); if the photo fails the same rates go as text.
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { step, fresh, inputOf, apiBody, doneText } from "./logic.js";
 import { staffStep, menu as staffMenu, reportReplies } from "./staff.js";
+import { landingRows, landingSvg, landingCaption, landingText } from "./landing.js";
+import { initWasm, Resvg } from "npm:@resvg/resvg-wasm@2.6.2";
+
+// Photo cards (Landing Rate): SVG -> PNG with resvg + Roboto, same engine and files as lwb-daily-whatsapp.
+const WASM_URL = "https://cdn.jsdelivr.net/npm/@resvg/resvg-wasm@2.6.2/index_bg.wasm";
+const FONT_URLS = [
+  "https://cdn.jsdelivr.net/npm/@expo-google-fonts/roboto@0.2.3/Roboto_400Regular.ttf",
+  "https://cdn.jsdelivr.net/npm/@expo-google-fonts/roboto@0.2.3/Roboto_700Bold.ttf",
+];
+let wasmReady: any = null, fonts: any = null;
+async function svgToPng(svg: string) {
+  if (!wasmReady) wasmReady = fetch(WASM_URL).then((r) => { if (!r.ok) throw Error("image engine download failed"); return r.arrayBuffer(); }).then((b) => initWasm(b));
+  await wasmReady;
+  if (!fonts) fonts = await Promise.all(FONT_URLS.map(async (u) => { const r = await fetch(u); if (!r.ok) throw Error("font download failed"); return new Uint8Array(await r.arrayBuffer()); }));
+  return new Resvg(svg, { font: { fontBuffers: fonts, defaultFontFamily: "Roboto", loadSystemFonts: false }, fitTo: { mode: "zoom", value: 1.5 } }).render().asPng();
+}
 
 const SESSION_HOURS = 6;
 const enc = new TextEncoder();
@@ -45,7 +63,8 @@ function mobile10(raw: string) {
 const indiaToday = () => new Date(Date.now() + 330 * 60e3).toISOString().slice(0, 10);
 
 // One message from an ERP staff number. Returns the replies to send.
-async function staffTurn(db: any, mobile: string, who: any, input: any, sendOtp: (code: string) => Promise<boolean>) {
+async function staffTurn(db: any, mobile: string, who: any, input: any, sendOtp: (code: string) => Promise<boolean>,
+  uploadPng: (bytes: Uint8Array, name: string) => Promise<string>) {
   const sess = await db.from("lwb_wa_sessions").select("state,updated_at").eq("mobile", mobile).maybeSingle();
   let state: any = sess.data?.state?.mode === "staff" ? sess.data.state : {};
   if (sess.data && Date.now() - Date.parse(sess.data.updated_at) > SESSION_HOURS * 3600e3) state = {};
@@ -71,6 +90,22 @@ async function staffTurn(db: any, mobile: string, who: any, input: any, sendOtp:
       const body = e === "wrong" ? "❌ Wrong code. " + (c.data.left > 0 ? c.data.left + " tries left." : "Please ask for a new code.")
         : "⌛ The code has expired. Please ask for a new code.";
       replies = [{ type: "buttons", body, buttons: [{ id: "v:resend", title: "🔁 Send new code" }] }];
+    }
+  } else if (a?.type === "report" && a.kind === "landing") {
+    const rep = await db.rpc("lwb_wa_staff_landing", { p_user: who.user_id });
+    if (rep.error || !rep.data || rep.data.error) {
+      console.error("staff landing", rep.error?.message || rep.data?.error);
+      replies = [{ type: "text", body: "Could not make the Landing Rate card right now. Please try again or open https://luxurywristbrand.com/rates.html" }];
+    } else {
+      const rows = landingRows(rep.data), day = rep.data.today || ctx.today;
+      const next3 = { type: "buttons", body: "What would you like to see next? 👇", buttons: [{ id: "m:menu", title: "🏠 Main Menu" }, { id: "s:more", title: "☰ More Services" }] };
+      try {
+        const id = await uploadPng(await svgToPng(landingSvg(rows, day)), "landing-rate-" + day + ".png");
+        replies = [{ type: "image", media_id: id, caption: landingCaption(rows, day) }, next3];
+      } catch (e) {
+        console.error("landing card", String(e).slice(0, 300));
+        replies = [{ type: "text", body: landingText(rows, day) }, next3];   // photo failed: same rates as text
+      }
     }
   } else if (a?.type === "report") {
     const rep = await db.rpc("lwb_wa_staff_report", { p_user: who.user_id, p_kind: a.kind, p_from: a.from, p_to: a.to });
@@ -159,7 +194,17 @@ Deno.serve(async (req) => {
               if (!r.ok) console.error("staff code send failed", r.status, (await r.text()).slice(0, 300));
               return r.ok;
             };
-            const replies = await staffTurn(db, mobile, who.data, input, sendOtp);
+            const uploadPng = async (bytes: Uint8Array, name: string) => {
+              const f = new FormData();
+              f.append("messaging_product", "whatsapp");
+              f.append("type", "image/png");
+              f.append("file", new Blob([bytes], { type: "image/png" }), name);
+              const r = await fetch("https://graph.facebook.com/" + graph + "/" + phoneId + "/media", { method: "POST", headers: { Authorization: "Bearer " + token }, body: f });
+              const j = await r.json().catch(() => ({}));
+              if (!r.ok || !j.id) throw Error("media upload " + r.status + " " + JSON.stringify(j).slice(0, 200));
+              return String(j.id);
+            };
+            const replies = await staffTurn(db, mobile, who.data, input, sendOtp, uploadPng);
             for (const m of replies) await send(from, m);
             continue;
           }
