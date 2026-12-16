@@ -16,6 +16,12 @@
 - Cache keys: `erp-shell.js?v=20261216sx`, `view-as.js?v=20261216sx`.
 - Not done here (need Mohit): web order check for `lwb_web_order_intake` (item 4), Supabase Auth CAPTCHA / rate limit against lockout abuse (item 2), making the repo private (item 6).
 
+## Supabase apply: wait for database copies instead of failing (16 Dec 2026)
+
+- On 16 Dec, "Supabase apply" on main failed 8 times ("canceling statement due to statement timeout", once "deadlock detected"); each needed "Re-run jobs", and `lwb_staff_app_board_setup.sql` was applied by hand. No SQL file was wrong.
+- Cause: "System test" (every PR push) and "Daily backup" copy the live database with pg_dump, which holds a read lock on every table for 6 to 15 minutes. The apply job's first step ran `alter table lwb_sql_apply_log enable row level security` + `revoke` on every push; that needs the table to itself, so it waited behind the copy until the 2 minute statement limit (postgres role) stopped it.
+- `.github/workflows/supabase-apply.yml`: before applying, waits (up to 20 min, every 20 s) while any other session has a transaction open for more than 30 s, then applies; the log table is only altered / revoked when it still needs it. No SQL file changed.
+
 ## View as: 👁 button in Admin's top bar + role chips + ⇄ Switch (16 Dec 2026, Mohit)
 
 - Mohit wants to test every function as each role (driver, godown, cashier…) from his own phone. "View as user" (7 Dec, `view-as.js` + Edge Function `lwb-view-as`, read-only session) already did this but was only in Manage Users.
