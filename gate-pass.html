@@ -8,7 +8,7 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261211ld">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261211ld"></script>
+  <script src="erp-shell.js?v=20261216tr"></script>
   <script src="sales-common.js"></script>
   <script src="purchase-damage.js?v=20261209"></script>
   <!-- Gate Pass (Mohit, 30 Nov 2026): one of the Godown Managers holds today's gate duty (handed over like the cash box,
@@ -98,6 +98,11 @@
     .gp-t .m-acts{display:none}
     @media(max-width:760px){.gp-t .m-acts:not(:empty){display:flex;gap:6px;margin-top:5px}.gp-t .m-acts .sl-btn{flex:1;justify-content:center}.gp-t .erp-badge{white-space:normal}}
     @media(min-width:761px){.gp-t .sub-m{display:none}}
+    /* Trip OTP (Mohit, 16 Dec 2026; lwb_driver_trip_setup.sql): the gate person tells the driver a 4-digit OTP when the
+       vehicle goes out; the driver types it in My Trip to start (Porter-style pickup OTP). */
+    .gp-trip{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--erp-line);border-left:4px solid #c9a24a;border-radius:8px;padding:6px 10px;margin-bottom:8px;flex-wrap:wrap}
+    .gp-trip .who{flex:1;min-width:0}.gp-trip .who b{font-size:14px}.gp-trip .who small{display:block;color:var(--erp-muted);font-size:12px}
+    .gp-trip .code{font-size:26px;font-weight:800;letter-spacing:7px;color:#0f3b3f}
   </style>
 </head>
 <body>
@@ -107,6 +112,7 @@
       <button type="button" class="sl-btn ghost small" id="entry" title="Other vehicle / material in or out">＋ Gate entry</button>
       <button type="button" class="sl-btn ghost small" id="refresh" aria-label="Refresh" title="Refresh">↻</button></div>
     <div class="gp-duty" id="duty"></div>
+    <div id="trips"></div>
     <div class="sl-kpis gp-kpis" id="kpis"></div>
     <div class="gp-bar">
       <button type="button" class="gp-tab on" data-tab="out"><span class="em">🚚 </span>Out</button>
@@ -143,9 +149,18 @@
         // Loaded qty differs from the PO: waits for the Sales Head OK (lwb_loading_qty_ok_setup.sql); missing = none.
         const q=await client.rpc("lwb_loading_qty_list");QK=new Map((q.error?[]:(q.data||[])).map(x=>[x.order_id,x]))}
       catch(e){el("view").innerHTML='<div class="sl-msg">'+esc(/lwb_gate_board/.test(e.message)?"Gate Pass is being set up. Try again in a few minutes.":e.message)+"</div>";el("kpis").innerHTML="";el("duty").innerHTML="";return}
-      render();
+      render();loadTrips();
     }
     let QK=new Map();
+    async function loadTrips(){
+      const box=el("trips");if(!B||!(B.is_holder||["admin","manager"].includes(me.role))){box.innerHTML="";return}
+      if(box.querySelector(".code"))return;  // keep a shown OTP on screen
+      const {data,error}=await client.rpc("lwb_dtrip_live");
+      const T=error?[]:(data.trips||[]).filter(t=>t.status==="READY");
+      box.innerHTML=T.map(t=>'<div class="gp-trip"><span style="font-size:18px">🔑</span><span class="who"><b>'+esc(t.driver_name||"Driver")+"</b> · "+esc(t.vehicle_no||"")+
+        "<small>Trip "+esc(t.trip_no)+" · "+t.stops.length+" stop"+(t.stops.length===1?"":"s")+" · waiting for the gate OTP to start</small></span>"+
+        '<button type="button" class="sl-btn small" data-otp="'+t.id+'">🔑 Trip OTP</button></div>').join("");
+    }
     const okOut=o=>!!o.bill_no&&!QK.has(o.order_id);
     const readyOut=()=>(B.out_wait||[]).filter(okOut);
     // 9 Dec 2026: a counted return waits for Sales verify (count_status WAITING) and is not "to check" any more.
@@ -343,6 +358,10 @@
       document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;history.replaceState(null,"","?tab="+tab);render()});
       el("kpis").addEventListener("click",e=>{const k=e.target.closest("[data-go]");if(k){tab=k.dataset.go;render()}});
       el("duty").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)act(b.dataset.a,b)});
+      el("trips").addEventListener("click",async e=>{const b=e.target.closest("[data-otp]");if(!b)return;b.disabled=true;
+        const {data,error}=await client.rpc("lwb_dtrip_gate_code",{p_trip:Number(b.dataset.otp)});
+        if(error){b.disabled=false;alert(err(error));return}
+        b.outerHTML='<span class="code" title="Valid 30 minutes">'+esc(data.code)+'</span><small class="sub" style="color:var(--erp-muted)">tell the driver · 30 min</small>'});
       el("view").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)act(b.dataset.a,b)});
       el("view").addEventListener("change",e=>{const c=e.target.closest(".gp-card");if(!c)return;const go=c.querySelector("[data-a=out]");if(!go)return;
         const n=c.querySelectorAll("input[data-po]:checked").length,ok=c.querySelector(".ckBill").checked&&c.querySelector(".ckCount").checked&&n>0;

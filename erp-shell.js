@@ -205,6 +205,9 @@
       // Vehicle Report (Mohit, 23 Nov 2026): per vehicle / driver for the day: tons loaded, cases delivered, parties, fixed driver.
       {t:"Vehicle Report",h:"vehicle-report.html",i:"truck",r:"admin manager transport accounts",k:"vehicle report driver dashboard ton tons cases delivered trip today gadi truck fixed driver",vo:"accounts"},
       {t:"Driver Delivery / POD",h:"driver-delivery.html",i:"pin",r:"admin manager driver accounts",nm:"accounts"},
+      // Driver trip, Porter / Rapido style (Mohit, 16 Dec 2026): driver = gate OTP, route map, next stop, back to godown;
+      // Admin / Sales Head / Godown Manager = every trip live + gate OTP (lwb_driver_trip_setup.sql).
+      {t:"My Trip / Live Trips",h:"driver-trip.html",i:"truck",r:"admin manager warehouse driver",k:"trip my trip live trips porter rapido driver route map navigate google maps traffic gate otp start trip next stop reached return godown back wapas",pt:"My Trip (driver) / Live Trips"},
       {t:"Live Tracking",h:"live-tracking.html",i:"pin",r:"admin"},
       // GPS Vehicles (Mohit, 9 Dec 2026): all vehicles from the Reflect Tracker GPS on one map (ignition, speed, place, km).
       {t:"GPS Vehicles",h:"vehicle-gps.html",i:"pin",r:"admin manager warehouse",k:"gps vehicle tracking reflect tracker gadi truck location ignition speed km map live"}]},
