@@ -10,6 +10,12 @@
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
+## Android app: page location gate off (16 Dec 2026)
+
+- Inside the Android app (TWA, `ERPShell.isApp()`), Chrome's page geolocation can fail (POSITION_UNAVAILABLE) even with GPS on, while the native `DriverLocationService` sends GPS fine. `live-location.js` no longer shows the Location gate or sends OFF / DENIED inside the app.
+- `driver-trip.html`: when the page has no GPS, uses `trip.driver_loc` (native app location, if under 3 min old) for the route and for 📍 Reached.
+- Cache keys: `live-location.js?v=20261216lm4`, `erp-shell.js?v=20261216la`. Proper long-term fix: TWA location delegation in the APK.
+
 ## My Trip: tap a PO → order sheet (16 Dec 2026)
 
 - `driver-trip.html`: Loading now (one pill per PO), trip stop rows and Done today rows open a sheet: items with cases (to load / loaded) and value, totals, next step and buttons (Navigate / Call / ✓ Deliver for a pending stop; Call / Payment / Return for a done one).
