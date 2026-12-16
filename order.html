@@ -115,7 +115,12 @@ button{cursor:pointer}
 .otp-row{display:flex;gap:8px}
 .otp-row input{flex:1;letter-spacing:4px;font-weight:700;text-align:center}
 .otp-row .btn{height:40px;padding:0 12px;font-size:13px}
-.otp .hint{font-size:12px;color:var(--muted);margin:4px 0 0}
+.otp .hint,.vhint{font-size:12px;color:var(--muted);margin:4px 0 0}
+.vhint.bad{color:var(--red)}.vhint.good{color:var(--green)}
+.mob{display:flex;gap:6px}.mob input{min-width:0}
+.mob .btn{height:40px;padding:0 10px;font-size:13px;flex:none}
+.mob .btn.done{border-color:var(--green);color:var(--green)}
+.vrow{grid-column:1/-1}
 .ok{text-align:center;padding:6px 0 2px}
 .ok .tick{width:54px;height:54px;border-radius:50%;background:#e3f4ea;color:var(--green);display:grid;place-items:center;margin:0 auto 8px;font-size:28px;font-weight:700}
 .ok .ref{display:inline-block;background:var(--gold-lt);color:var(--teal);font-weight:700;font-size:20px;letter-spacing:.04em;border-radius:9px;padding:4px 14px;margin:6px 0}
@@ -152,10 +157,14 @@ button{cursor:pointer}
     <section class="card" aria-labelledby="h1">
       <h2 id="h1"><span class="n">1</span>Your details</h2>
       <div class="who">
-        <div class="f"><label for="mobile">Mobile <i>*</i></label><input id="mobile" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="10-digit mobile" required></div>
+        <div class="f"><label for="mobile">Mobile <i>*</i></label><div class="mob"><input id="mobile" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="10-digit mobile" required><button type="button" class="btn btn-line" id="vBtn">Verify</button></div></div>
         <div class="f"><label for="name">Your name <i>*</i></label><input id="name" name="name" autocomplete="name" maxlength="60" placeholder="Name" required></div>
         <div class="f"><label for="shop">Shop / firm name</label><input id="shop" name="organization" autocomplete="organization" maxlength="100" placeholder="Shop name"></div>
         <div class="f"><label for="city">Area / city</label><input id="city" name="city" autocomplete="address-level2" maxlength="60" placeholder="e.g. Varachha, Surat"></div>
+        <div class="f otp vrow" id="vBox" hidden><label for="otp">WhatsApp code <i>*</i></label>
+          <div class="otp-row"><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="6 digits"><button type="button" class="btn btn-gold" id="vOk">Verify</button></div>
+        </div>
+        <p class="vhint vrow" id="vHint">Tap Verify. We send a 6-digit code on WhatsApp, so nobody can order in your name. If you have ordered before, your details fill in by themselves.</p>
       </div>
       <div class="hp" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
     </section>
@@ -186,10 +195,6 @@ button{cursor:pointer}
       <p class="to" id="rvTo"></p>
       <table class="lines" id="rvLines"></table>
       <div class="f"><label for="note">Note for us (optional)</label><textarea id="note" maxlength="300" placeholder="Delivery time, address, scheme you want"></textarea></div>
-      <div class="f otp"><label for="otp">WhatsApp code <i>*</i></label>
-        <div class="otp-row"><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="6 digits"><button type="button" class="btn btn-line" id="otpSend">Send code</button></div>
-        <p class="hint" id="otpHint">We send a 6-digit code on WhatsApp to your mobile, so nobody can order in your name.</p>
-      </div>
       <div class="err" id="rvErr" hidden></div>
       <div class="row"><button type="button" class="btn btn-line" id="rvBack">Change</button><button type="button" class="btn btn-gold" id="rvSend">Confirm &amp; Send</button></div>
     </div>
@@ -214,8 +219,9 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const store={get(k){try{return localStorage.getItem(k)||""}catch(e){return ""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 let cat={brands:[],skus:[]},brand="",category="",cart=new Map(),busy=false;
-// WhatsApp code for this order: the mobile it was sent to, and when the next one may be asked for.
-let codeFor="",resendAt=0,codeTimer=0;
+// Mobile check: the mobile the WhatsApp code went to, when the next code may be asked for,
+// and the mobile that is verified with the token the server gave for it (good for 30 minutes).
+let codeFor="",resendAt=0,codeTimer=0,verMob="",token="",vBusy=false;
 const shownAt=Date.now();
 
 async function rpc(name,body){
@@ -234,24 +240,47 @@ async function sendCode(mobile){
   if(!r.ok||!j)throw new Error((j&&j.error)||"Could not send the code. Please try again.");
   return j;
 }
-function drawCode(){
-  const left=Math.ceil((resendAt-Date.now())/1000);
-  $("otpSend").disabled=left>0;
-  $("otpSend").textContent=left>0?"Resend "+left+"s":codeFor?"Resend code":"Send code";
-  if(!busy)$("rvSend").textContent=codeFor?"Confirm & Send":"Get WhatsApp code";
+const curMob=()=>$("mobile").value.replace(/\D/g,"").slice(-10);
+function vSay(m,kind){$("vHint").textContent=m;$("vHint").className="vhint vrow"+(kind?" "+kind:"")}
+function drawVerify(){
+  const left=Math.ceil((resendAt-Date.now())/1000),done=!!verMob&&verMob===curMob();
+  const b=$("vBtn");b.classList.toggle("done",done);
+  b.disabled=done||vBusy||(left>0&&codeFor===curMob());
+  b.textContent=done?"✓ Verified":vBusy&&!codeFor?"Sending…":left>0&&codeFor===curMob()?left+"s":codeFor===curMob()?"Resend":"Verify";
   if(left<=0)clearInterval(codeTimer);
 }
 async function askCode(){
-  const d=details();if(!d||busy)return;
-  if(Date.now()<resendAt&&codeFor===d.mobile)return;
-  busy=true;$("otpSend").disabled=true;$("rvSend").disabled=true;$("otpSend").textContent="Sending…";
+  const mob=curMob();if(vBusy)return;
+  if(!/^[6-9]\d{9}$/.test(mob)){$("mobile").classList.add("bad");$("mobile").focus();vSay("Enter your 10-digit mobile number, then tap Verify.","bad");return}
+  if(Date.now()<resendAt&&codeFor===mob)return;
+  vBusy=true;codeFor="";drawVerify();
   try{
-    const r=await sendCode(d.mobile);
+    const r=await sendCode(mob);
     resendAt=Date.now()+(Number(r.wait)||45)*1000;
-    if(r.sent){codeFor=d.mobile;$("otp").value="";$("otpHint").textContent="Code sent on WhatsApp to "+(r.to||d.mobile)+". It works for 10 minutes.";$("rvErr").hidden=true;$("otp").focus()}
-    else showErr("Please wait "+(Number(r.wait)||45)+" seconds, then tap Resend code.");
-  }catch(e){showErr(e.message)}
-  finally{busy=false;$("rvSend").disabled=false;clearInterval(codeTimer);codeTimer=setInterval(drawCode,1000);drawCode()}
+    if(r.sent){codeFor=mob;$("otp").value="";$("vBox").hidden=false;vSay("Code sent on WhatsApp to "+(r.to||mob)+". It works for 10 minutes.");$("otp").focus()}
+    else vSay("Please wait "+(Number(r.wait)||45)+" seconds, then tap Resend.","bad");
+  }catch(e){vSay(e.message,"bad")}
+  finally{vBusy=false;clearInterval(codeTimer);codeTimer=setInterval(drawVerify,1000);drawVerify()}
+}
+async function checkCode(){
+  const mob=curMob(),code=$("otp").value.replace(/\D/g,"");
+  if(vBusy||codeFor!==mob)return;
+  if(code.length!==6){vSay("Enter the 6-digit code we sent on WhatsApp.","bad");$("otp").focus();return}
+  vBusy=true;$("vOk").disabled=true;$("vOk").textContent="Checking…";
+  try{
+    const r=await rpc("lwb_web_otp_verify",{p_mobile:mob,p_code:code});
+    if(!r||r.error){if(r&&r.need_code){codeFor="";$("vBox").hidden=true}vSay((r&&r.error)||"Could not check the code. Please try again.","bad");return}
+    verMob=mob;token=r.token;codeFor="";$("vBox").hidden=true;$("otp").value="";
+    const p=r.party;
+    if(p){["name","shop","city"].forEach(k=>{if(p[k])$(k).value=p[k]});["mobile","name"].forEach(id=>$(id).classList.remove("bad"));vSay("Welcome back"+(p.shop?", "+p.shop:"")+". Your details are filled in. Check them once.","good")}
+    else if(r.parties>1){vSay("Verified. This number is on more than one of our parties, so please fill in your name, shop and area.","good");$("name").focus()}
+    else{vSay("Verified. New number: please fill in your name, shop and area.","good");$("name").focus()}
+  }catch(e){vSay(e.message,"bad")}
+  finally{vBusy=false;$("vOk").disabled=false;$("vOk").textContent="Verify";drawVerify()}
+}
+function needVerify(m){
+  verMob="";token="";$("review").hidden=true;drawVerify();
+  $("mobile").scrollIntoView({block:"center"});vSay(m||"Tap Verify next to Mobile first. We send a code on WhatsApp.","bad");$("vBtn").focus();
 }
 const initials=n=>String(n||"").replace(/^\d+\s*(ML|L|LTR|GM|G|KG)\b\s*/i,"").split(/\s+/).filter(w=>/^[A-Z]+$/i.test(w)).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"•";
 const brandSkus=()=>cat.skus.filter(s=>s.brand===brand);
@@ -307,13 +336,14 @@ function details(){
   return {mobile:mob,name,shop:$("shop").value.trim(),city:$("city").value.trim()};
 }
 function openReview(){
-  const d=details();if(!d||!cart.size)return;
+  if(!cart.size)return;
+  const mob=curMob();
+  if(/^[6-9]\d{9}$/.test(mob)&&(verMob!==mob||!token)){needVerify();return}
+  const d=details();if(!d)return;
   const b=cat.brands.find(x=>x.id===brand)||{};
   $("rvTo").textContent=[d.shop||d.name,d.city,d.mobile].filter(Boolean).join(" · ")+" · "+(b.name||"");
   let tot=0;const rows=[...cart].map(([sku,n])=>{tot+=n;return "<tr><td>"+esc(sku)+"</td><td>"+n+" "+unitWord(cat.skus.find(s=>s.name===sku),n)+"</td></tr>"});
   $("rvLines").innerHTML=rows.join("")+'<tr class="tot"><td>Total</td><td>'+tot+" cases</td></tr>";
-  if(codeFor!==d.mobile){codeFor="";$("otp").value="";$("otpHint").textContent="We send a 6-digit code on WhatsApp to "+d.mobile+", so nobody can order in your name."}
-  drawCode();
   $("rvErr").hidden=true;$("rvBody").hidden=false;$("okBody").hidden=true;$("review").hidden=false;
   $("rvSend").focus();
 }
@@ -322,16 +352,14 @@ async function send(){
   const d=details();if(!d)return;
   // Too fast for a person: a bot. (The database checks the rest.)
   if(Date.now()-shownAt<4000){showErr("Please check your order once and tap again.");return}
-  if(codeFor!==d.mobile){askCode();return}
-  const code=$("otp").value.replace(/\D/g,"");
-  if(code.length!==6){showErr("Enter the 6-digit code we sent on WhatsApp.");$("otp").focus();return}
+  if(verMob!==d.mobile||!token){needVerify();return}
   busy=true;$("rvSend").disabled=true;$("rvSend").textContent="Sending…";
   try{
     const items=[...cart].map(([sku,qty])=>({sku,qty}));
-    const r=await rpc("lwb_web_order_submit",{p:{...d,note:$("note").value.trim(),brand,items,website:$("website").value,code}});
+    const r=await rpc("lwb_web_order_submit",{p:{...d,note:$("note").value.trim(),brand,items,website:$("website").value,token}});
     if(r&&r.error){
-      if(r.need_code){codeFor="";$("otp").value=""}
-      showErr(r.error);$("otp").focus();return;
+      if(r.need_verify){needVerify(r.error);return}
+      showErr(r.error);return;
     }
     store.set("lwbOrderWho",JSON.stringify(d));
     const b=(cat.brands.find(x=>x.id===brand)||{}).name||"";
@@ -339,9 +367,9 @@ async function send(){
     $("okRef").textContent=r.ref;$("okMob").textContent=d.mobile;
     $("okWa").href="https://wa.me/"+OFFICE_WA+"?text="+encodeURIComponent(txt);
     $("rvBody").hidden=true;$("okBody").hidden=false;
-    cart.clear();$("note").value="";$("otp").value="";codeFor="";drawList();drawSum();
+    cart.clear();$("note").value="";drawList();drawSum();
   }catch(e){showErr(e.message)}
-  finally{busy=false;$("rvSend").disabled=false;drawCode()}
+  finally{busy=false;$("rvSend").disabled=false;$("rvSend").textContent="Confirm & Send"}
 }
 function showErr(m){$("rvErr").textContent=m;$("rvErr").hidden=false}
 
@@ -356,8 +384,12 @@ $("q").addEventListener("input",drawList);
 $("send").onclick=openReview;
 $("rvBack").onclick=()=>{$("review").hidden=true};
 $("rvSend").onclick=send;
-$("otpSend").onclick=askCode;
-$("otp").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
+$("vBtn").onclick=askCode;
+$("vOk").onclick=checkCode;
+$("otp").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();checkCode()}});
+$("otp").addEventListener("input",()=>{if($("otp").value.replace(/\D/g,"").length===6)checkCode()});
+const V_HINT=$("vHint").textContent;
+$("mobile").addEventListener("input",()=>{if(verMob&&verMob!==curMob()){verMob="";token="";vSay(V_HINT)}if(codeFor&&codeFor!==curMob())$("vBox").hidden=true;drawVerify()});
 $("okNew").onclick=()=>{$("review").hidden=true;scrollTo({top:0,behavior:"smooth"})};
 $("review").addEventListener("click",e=>{if(e.target===$("review"))$("review").hidden=true});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("review").hidden)$("review").hidden=true});
