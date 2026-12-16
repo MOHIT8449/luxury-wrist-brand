@@ -5,6 +5,13 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Search suggestions in every search box (16 Dec 2026, Mohit)
+
+- Mohit: "search bar me 'Shree' likhun to neeche Shree Jagdish Stores, Shree Mamta ... sab suggestion aane chahiye, har ek search me".
+- New `erp-suggest.js` (`window.LWBSearchSuggest`; `LWBSuggest` is the trip-suggest script), loaded by `erp-shell.js` (`?v=20261216sg` on all pages) and directly by `cashbook.html`. Works on every `type=search` box and text boxes whose placeholder / label / id says search, find, filter, खोज. Skips boxes with their own list (`list`, `role=combobox`, `aria-autocomplete`, `data-sku-pick`, `data-party-list`), Module Search, side menu Find a page, `data-nosuggest`.
+- Suggestions: names on the page (kept even after the page's own filter hides rows), then Party Master + SKU Master (read once per tab, 30 min, RLS scope), empty box = last 8 searches of that box. Case-insensitive, every word anywhere, starts-with first; श्री / shri / sri = shree. ↑ ↓ Enter / tap picks and fires input + change + keyup. No SQL.
+- Test: `tests/search-suggest` (`CHROME_PATH=... node --test`).
+
 ## My Trip: full-screen drive mode (16 Dec 2026)
 
 - driver-trip.html: when the driver has a STARTED (or RETURNING) trip, `body.tp-fs` makes `#mapbox` fixed full screen: turn card on top, `#fsbar` at the bottom (stop, ₹, ✕ Close / 📍 Reached / ✓ Deliver).
