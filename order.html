@@ -111,6 +111,11 @@ button{cursor:pointer}
 .row{display:flex;gap:8px;margin-top:10px}
 .row .btn{flex:1}
 .err{background:#fff6f5;border:1px solid #f3c7c2;color:var(--red);border-radius:9px;padding:8px 10px;font-size:13px;margin-top:8px}
+.otp{margin-top:10px}
+.otp-row{display:flex;gap:8px}
+.otp-row input{flex:1;letter-spacing:4px;font-weight:700;text-align:center}
+.otp-row .btn{height:40px;padding:0 12px;font-size:13px}
+.otp .hint{font-size:12px;color:var(--muted);margin:4px 0 0}
 .ok{text-align:center;padding:6px 0 2px}
 .ok .tick{width:54px;height:54px;border-radius:50%;background:#e3f4ea;color:var(--green);display:grid;place-items:center;margin:0 auto 8px;font-size:28px;font-weight:700}
 .ok .ref{display:inline-block;background:var(--gold-lt);color:var(--teal);font-weight:700;font-size:20px;letter-spacing:.04em;border-radius:9px;padding:4px 14px;margin:6px 0}
@@ -181,6 +186,10 @@ button{cursor:pointer}
       <p class="to" id="rvTo"></p>
       <table class="lines" id="rvLines"></table>
       <div class="f"><label for="note">Note for us (optional)</label><textarea id="note" maxlength="300" placeholder="Delivery time, address, scheme you want"></textarea></div>
+      <div class="f otp"><label for="otp">WhatsApp code <i>*</i></label>
+        <div class="otp-row"><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="6 digits"><button type="button" class="btn btn-line" id="otpSend">Send code</button></div>
+        <p class="hint" id="otpHint">We send a 6-digit code on WhatsApp to your mobile, so nobody can order in your name.</p>
+      </div>
       <div class="err" id="rvErr" hidden></div>
       <div class="row"><button type="button" class="btn btn-line" id="rvBack">Change</button><button type="button" class="btn btn-gold" id="rvSend">Confirm &amp; Send</button></div>
     </div>
@@ -205,6 +214,8 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const store={get(k){try{return localStorage.getItem(k)||""}catch(e){return ""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 let cat={brands:[],skus:[]},brand="",category="",cart=new Map(),busy=false;
+// WhatsApp code for this order: the mobile it was sent to, and when the next one may be asked for.
+let codeFor="",resendAt=0,codeTimer=0;
 const shownAt=Date.now();
 
 async function rpc(name,body){
@@ -214,6 +225,33 @@ async function rpc(name,body){
   const j=await r.json().catch(()=>null);
   if(!r.ok)throw new Error((j&&j.message)||"Could not reach the server. Please try again.");
   return j;
+}
+async function sendCode(mobile){
+  const r=await fetch(SUPABASE_URL+"/functions/v1/lwb-web-order-otp",{method:"POST",
+    headers:{"apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+SUPABASE_PUBLISHABLE_KEY,"Content-Type":"application/json"},
+    body:JSON.stringify({action:"send",mobile})});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok||!j)throw new Error((j&&j.error)||"Could not send the code. Please try again.");
+  return j;
+}
+function drawCode(){
+  const left=Math.ceil((resendAt-Date.now())/1000);
+  $("otpSend").disabled=left>0;
+  $("otpSend").textContent=left>0?"Resend "+left+"s":codeFor?"Resend code":"Send code";
+  if(!busy)$("rvSend").textContent=codeFor?"Confirm & Send":"Get WhatsApp code";
+  if(left<=0)clearInterval(codeTimer);
+}
+async function askCode(){
+  const d=details();if(!d||busy)return;
+  if(Date.now()<resendAt&&codeFor===d.mobile)return;
+  busy=true;$("otpSend").disabled=true;$("rvSend").disabled=true;$("otpSend").textContent="Sending…";
+  try{
+    const r=await sendCode(d.mobile);
+    resendAt=Date.now()+(Number(r.wait)||45)*1000;
+    if(r.sent){codeFor=d.mobile;$("otp").value="";$("otpHint").textContent="Code sent on WhatsApp to "+(r.to||d.mobile)+". It works for 10 minutes.";$("rvErr").hidden=true;$("otp").focus()}
+    else showErr("Please wait "+(Number(r.wait)||45)+" seconds, then tap Resend code.");
+  }catch(e){showErr(e.message)}
+  finally{busy=false;$("rvSend").disabled=false;clearInterval(codeTimer);codeTimer=setInterval(drawCode,1000);drawCode()}
 }
 const initials=n=>String(n||"").replace(/^\d+\s*(ML|L|LTR|GM|G|KG)\b\s*/i,"").split(/\s+/).filter(w=>/^[A-Z]+$/i.test(w)).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"•";
 const brandSkus=()=>cat.skus.filter(s=>s.brand===brand);
@@ -274,6 +312,8 @@ function openReview(){
   $("rvTo").textContent=[d.shop||d.name,d.city,d.mobile].filter(Boolean).join(" · ")+" · "+(b.name||"");
   let tot=0;const rows=[...cart].map(([sku,n])=>{tot+=n;return "<tr><td>"+esc(sku)+"</td><td>"+n+" "+unitWord(cat.skus.find(s=>s.name===sku),n)+"</td></tr>"});
   $("rvLines").innerHTML=rows.join("")+'<tr class="tot"><td>Total</td><td>'+tot+" cases</td></tr>";
+  if(codeFor!==d.mobile){codeFor="";$("otp").value="";$("otpHint").textContent="We send a 6-digit code on WhatsApp to "+d.mobile+", so nobody can order in your name."}
+  drawCode();
   $("rvErr").hidden=true;$("rvBody").hidden=false;$("okBody").hidden=true;$("review").hidden=false;
   $("rvSend").focus();
 }
@@ -282,19 +322,26 @@ async function send(){
   const d=details();if(!d)return;
   // Too fast for a person: a bot. (The database checks the rest.)
   if(Date.now()-shownAt<4000){showErr("Please check your order once and tap again.");return}
+  if(codeFor!==d.mobile){askCode();return}
+  const code=$("otp").value.replace(/\D/g,"");
+  if(code.length!==6){showErr("Enter the 6-digit code we sent on WhatsApp.");$("otp").focus();return}
   busy=true;$("rvSend").disabled=true;$("rvSend").textContent="Sending…";
   try{
     const items=[...cart].map(([sku,qty])=>({sku,qty}));
-    const r=await rpc("lwb_web_order_submit",{p:{...d,note:$("note").value.trim(),brand,items,website:$("website").value}});
+    const r=await rpc("lwb_web_order_submit",{p:{...d,note:$("note").value.trim(),brand,items,website:$("website").value,code}});
+    if(r&&r.error){
+      if(r.need_code){codeFor="";$("otp").value=""}
+      showErr(r.error);$("otp").focus();return;
+    }
     store.set("lwbOrderWho",JSON.stringify(d));
     const b=(cat.brands.find(x=>x.id===brand)||{}).name||"";
     const txt="Hello Luxury Wrist Brand, my order "+r.ref+" ("+b+"):\n"+items.map(i=>"• "+i.sku+" — "+i.qty).join("\n")+"\n"+[d.shop||d.name,d.city,d.mobile].filter(Boolean).join(", ");
     $("okRef").textContent=r.ref;$("okMob").textContent=d.mobile;
     $("okWa").href="https://wa.me/"+OFFICE_WA+"?text="+encodeURIComponent(txt);
     $("rvBody").hidden=true;$("okBody").hidden=false;
-    cart.clear();$("note").value="";drawList();drawSum();
+    cart.clear();$("note").value="";$("otp").value="";codeFor="";drawList();drawSum();
   }catch(e){showErr(e.message)}
-  finally{busy=false;$("rvSend").disabled=false;$("rvSend").textContent="Confirm & Send"}
+  finally{busy=false;$("rvSend").disabled=false;drawCode()}
 }
 function showErr(m){$("rvErr").textContent=m;$("rvErr").hidden=false}
 
@@ -309,6 +356,8 @@ $("q").addEventListener("input",drawList);
 $("send").onclick=openReview;
 $("rvBack").onclick=()=>{$("review").hidden=true};
 $("rvSend").onclick=send;
+$("otpSend").onclick=askCode;
+$("otp").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
 $("okNew").onclick=()=>{$("review").hidden=true;scrollTo({top:0,behavior:"smooth"})};
 $("review").addEventListener("click",e=>{if(e.target===$("review"))$("review").hidden=true});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("review").hidden)$("review").hidden=true});
