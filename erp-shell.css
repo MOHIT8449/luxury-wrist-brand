@@ -881,3 +881,8 @@ body.erp .erp-ptabs a.on{background:var(--lwb-teal)}
 }
 body.erp .erp-main h1{font-family:var(--lwb-serif);font-weight:400}
 body.erp .bz-k{background:#fff}
+/* 👁 View as (Admin top bar, Mohit 16 Dec 2026): one tap to see the site as any staff login, view only. */
+.erp-va-btn{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 10px;margin:0;border-radius:var(--erp-r,8px);border:1px solid #c4b5fd;background:#f5f3ff;color:#5b21b6;font:700 12.5px 'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;flex:none;white-space:nowrap}
+.erp-va-btn:hover{background:#ede9fe}
+body.erp .erp-top .erp-va-btn{background:#f5f3ff!important;border-color:#c4b5fd!important;color:#5b21b6!important}
+@media (max-width:700px){.erp-va-btn{width:34px;padding:0;justify-content:center;font-size:15px}.erp-va-btn span{display:none}}
