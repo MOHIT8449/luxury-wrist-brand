@@ -15,5 +15,14 @@ export async function onRequest({ request, env }) {
   if (!jwt) return json({ error: "Login needed" }, 401);
   const r = await fetch(SB + "/auth/v1/user", { headers: { apikey: SB_KEY, authorization: "Bearer " + jwt } }).catch(() => null);
   if (!r || !r.ok) return json({ error: "Login expired. Please log in again." }, 401);
+  // Only an active ERP login (16 Dec 2026): a switched-off staff login still had a valid token.
+  const me = await r.json().catch(() => null);
+  const id = me && me.id;
+  if (!id) return json({ error: "Login expired. Please log in again." }, 401);
+  const p = await fetch(SB + "/rest/v1/user_profiles?select=active&id=eq." + encodeURIComponent(id), {
+    headers: { apikey: SB_KEY, authorization: "Bearer " + jwt },
+  }).catch(() => null);
+  const rows = p && p.ok ? await p.json().catch(() => []) : [];
+  if (!rows.length || rows[0].active !== true) return json({ error: "This login is not active." }, 403);
   return json({ maps_key: env.GOOGLE_MAPS_KEY || null });
 }

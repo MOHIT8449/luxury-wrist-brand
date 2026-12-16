@@ -153,7 +153,11 @@ Deno.serve(async (req) => {
         return reply(400, { error: "OTP expired. Tap Resend OTP." });
       if ((row.tries || 0) >= MAX_TRIES)
         return reply(429, { error: "Too many wrong tries. Tap Resend OTP." });
-      await server.from("lwb_login_otp_codes").update({ tries: (row.tries || 0) + 1 }).eq("user_id", user.id);
+      // Count this try only if no other request counted it first, so many tries at once can not
+      // get past the 5-try limit.
+      const { data: counted } = await server.from("lwb_login_otp_codes").update({ tries: (row.tries || 0) + 1 })
+        .eq("user_id", user.id).eq("tries", row.tries || 0).select("user_id");
+      if (!counted?.length) return reply(429, { error: "Please wait a moment and try again." });
       if (await sha256(user.id + ":" + code) !== row.code_hash)
         return reply(400, { error: "Wrong OTP. Check WhatsApp and try again." });
       await server.from("lwb_login_otp_codes").update({ code_hash: null, expires_at: null }).eq("user_id", user.id);
