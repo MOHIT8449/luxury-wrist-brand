@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
@@ -75,7 +75,7 @@
 <body>
   <div id="loading" class="status">Checking account access...</div>
   <main id="page" class="erp-main" hidden>
-    <div class="erp-pagehead"><h1>Staff App Use<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="हर कर्मचारी (Employee Master + हर login) एक जगह: Login बनी या नहीं, App कब खोला (आखिरी बार दिखे), आज क्या काम किया। 🟢 Online = पिछले ~1 घंटे में app खुला। ड्राइवर: Trip के लिए Ready = Driver role की login + पिछले 2 दिन में app खोला। 📱 App = Android app से login, 🌐 = browser से। 🔔 = notification चालू।"></button></h1></div>
+    <div class="erp-pagehead"><h1>Staff App Use<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Every employee (Employee Master + every login) in one place: login made or not, when the app was last opened, and today's work. 🟢 Online = app open in the last ~1 hour. Driver ready for a trip = Driver-role login + app opened in the last 2 days. 📱 App = logged in from the Android app, 🌐 = from a browser. 🔔 = notifications on."></button></h1></div>
     <div id="status" class="sl-msg" hidden></div>
     <div class="sa-head"><span class="sa-when" id="when">Loading...</span>
       <div class="sa-btns"><button type="button" class="sl-btn" id="refresh">↻ Refresh</button>
@@ -84,95 +84,95 @@
     <div class="sa-tiles" id="tiles"></div>
     <section class="sa-card" id="drivers"></section>
     <section class="sa-card">
-      <div class="sa-ch"><h2>👥 सभी कर्मचारी</h2><span class="mut" id="allCount"></span></div>
+      <div class="sa-ch"><h2>👥 All staff</h2><span class="mut" id="allCount"></span></div>
       <div class="sa-fil" id="chips"></div>
-      <div class="sa-fil"><input id="q" type="search" placeholder="नाम / मोबाइल / पद खोजें" autocomplete="off">
-        <div class="sp2"><select id="stSel" aria-label="Status"><option value="">Status: सब</option></select></div></div>
-      <div class="sa-r al h"><div>कर्मचारी</div><div>Status</div><div>App</div><div>आज का काम</div><div></div></div>
+      <div class="sa-fil"><input id="q" type="search" placeholder="Search name / mobile / post" autocomplete="off">
+        <div class="sp2"><select id="stSel" aria-label="Status"><option value="">Status: All</option></select></div></div>
+      <div class="sa-r al h"><div>Staff</div><div>Status</div><div>App</div><div>Work today</div><div></div></div>
       <div id="rows"></div>
     </section>
   </main>
   <script>
     const S=LWBSales,{client,el,esc}=S;
     const SITE="https://luxurywristbrand.com";
-    const GRP={driver:"🚚 ड्राइवर",sales:"🧑‍💼 Salesman",godown:"🏭 Godown",office:"🏢 Office",loader:"📦 Loader"};
+    const GRP={driver:"🚚 Drivers",sales:"🧑‍💼 Salesmen",godown:"🏭 Godown",office:"🏢 Office",loader:"📦 Loaders"};
     const ROLE={admin:"Admin",manager:"Sales Head",accounts:"Accounts",cashier:"Cashier",sales:"Salesman",warehouse:"Godown Manager",driver:"Driver",transport:"Transport"};
-    const ST={ONLINE:["p-on","🟢 Online"],TODAY:["p-today","आज खोला"],IDLE:["p-idle","आज नहीं"],INACTIVE:["p-off","Inactive"],NEVER:["p-never","कभी नहीं खोला"],NO_LOGIN:["p-none","Login नहीं"]};
+    const ST={ONLINE:["p-on","🟢 Online"],TODAY:["p-today","Used today"],IDLE:["p-idle","Not today"],INACTIVE:["p-off","Inactive"],NEVER:["p-never","Never opened"],NO_LOGIN:["p-none","No login"]};
     const STORD=["ONLINE","TODAY","IDLE","INACTIVE","NEVER","NO_LOGIN"];
-    const TRIP={READY:"Trip ready (OTP बाकी)",STARTED:"🚚 Trip पर",RETURNING:"↩ वापस आ रहा",CLOSED:"✓ Trip पूरी"};
+    const TRIP={READY:"Trip ready (OTP pending)",STARTED:"🚚 On trip",RETURNING:"↩ Returning",CLOSED:"✓ Trip done"};
     let data=null,F={grp:"",st:"",q:"",tile:""};
 
     const t=v=>new Date(v).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"});
     const istDay=v=>new Date(v).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
     function ago(v){
-      if(!v)return "कभी नहीं";
+      if(!v)return "Never";
       const m=Math.round((Date.now()-Date.parse(v))/6e4);
-      if(m<2)return "अभी";if(m<60)return m+" मिनट पहले";
+      if(m<2)return "Just now";if(m<60)return m+" min ago";
       const today=istDay(Date.now()),d=istDay(v);
-      if(d===today)return "आज "+t(v);
-      if(d===istDay(Date.now()-864e5))return "कल "+t(v);
+      if(d===today)return "Today "+t(v);
+      if(d===istDay(Date.now()-864e5))return "Yesterday "+t(v);
       const days=Math.round((Date.parse(today)-Date.parse(d))/864e5);
-      return days<60?days+" दिन पहले":new Date(v).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"2-digit"});
+      return days<60?days+" days ago":new Date(v).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"2-digit"});
     }
     const m10=v=>{const d=String(v||"").replace(/\D/g,"");return d.length>=10?d.slice(-10):""};
     function msg(x){el("status").hidden=!x;el("status").textContent=x||""}
     const pill=s=>{const x=ST[s]||ST.NO_LOGIN;return '<span class="pill '+x[0]+'">'+x[1]+'</span>'};
-    const who=p=>'<b>'+esc(p.name)+'</b><small>'+[p.designation||ROLE[p.role]||"",m10(p.mobile),p.emp_code].filter(Boolean).map(esc).join(" · ")+(p.third_party?' · <span class="tag">बाहर का</span>':'')+'</small>';
+    const who=p=>'<b>'+esc(p.name)+'</b><small>'+[p.designation||ROLE[p.role]||"",m10(p.mobile),p.emp_code].filter(Boolean).map(esc).join(" · ")+(p.third_party?' · <span class="tag">Outside</span>':'')+'</small>';
     function device(p){
       if(!p.user_id)return '<span class="mut">—</span>';
-      return (p.android_app?'<span class="tag g">📱 App</span>':p.last_sign_in_at?'<span class="tag">🌐 Browser</span>':'')+(p.push_on?'<span class="tag g">🔔</span>':'')+(p.code_given?'<span class="tag">🔑 Code दिया</span>':'');
+      return (p.android_app?'<span class="tag g">📱 App</span>':p.last_sign_in_at?'<span class="tag">🌐 Browser</span>':'')+(p.push_on?'<span class="tag g">🔔</span>':'')+(p.code_given?'<span class="tag">🔑 Code given</span>':'');
     }
     function work(p){
-      if(!p.today_n)return '<span class="mut">आज कोई entry नहीं</span>';
+      if(!p.today_n)return '<span class="mut">No entry today</span>';
       const k=Object.entries(p.today_kinds||{}).sort((a,b)=>b[1]-a[1]).map(([w,n])=>'<span class="tag">'+esc(w)+' <b>'+n+'</b></span>').join("");
-      return '<span class="num">'+p.today_n+'</span> <span class="mut">काम · आखिरी: '+esc(p.today_last_what||"")+' '+t(p.today_last_at)+'</span><div>'+k+'</div>';
+      return '<span class="num">'+p.today_n+'</span> <span class="mut">entries · last: '+esc(p.today_last_what||"")+' '+t(p.today_last_at)+'</span><div>'+k+'</div>';
     }
     function wa(p,txt){const m=m10(p.mobile);return m?'<a href="https://wa.me/91'+m+'?text='+encodeURIComponent(txt)+'" target="_blank" rel="noopener noreferrer" title="WhatsApp">💬</a>':''}
     function acts(p){
       const m=m10(p.mobile),b=[];
-      if(!p.user_id&&p.staff_id)b.push('<a class="main" href="users.html?emp='+encodeURIComponent(p.staff_id)+'">➕ Login बनाएँ</a>');
+      if(!p.user_id&&p.staff_id)b.push('<a class="main" href="users.html?emp='+encodeURIComponent(p.staff_id)+'">➕ Make login</a>');
       else if(p.user_id&&(p.status==="NEVER"||p.status==="INACTIVE"||(p.driver&&!p.driver.ready)))b.push('<a class="main" href="users.html?u='+encodeURIComponent(p.user_id)+'&a=app">🔑 Code / Login</a>');
-      if(p.user_id&&p.status!=="ONLINE"&&p.status!=="TODAY")b.push(wa(p,"नमस्ते "+(p.name||"")+", कृपया Luxury Wrist Brand ERP app खोलें और login करें: "+SITE+"/login.html"));
+      if(p.user_id&&p.status!=="ONLINE"&&p.status!=="TODAY")b.push(wa(p,"Hello "+(p.name||"")+", please open the Luxury Wrist Brand ERP app and log in: "+SITE+"/login.html"));
       if(m)b.push('<a href="tel:'+m+'" title="Call">📞</a>');
       return '<div class="acts">'+b.join("")+'</div>';
     }
 
     function render(){
       const P=(data&&data.people)||[];
-      el("when").innerHTML='<b>'+esc(new Date(data.now).toLocaleDateString("en-IN",{day:"numeric",month:"short",timeZone:"Asia/Kolkata"}))+', '+esc(t(data.now))+'</b> तक का data'+(data.tracking_on?'':' · <span class="mut">📍 Location tracking अभी बंद है (Settings)</span>');
+      el("when").innerHTML='<b>'+esc(new Date(data.now).toLocaleDateString("en-IN",{day:"numeric",month:"short",timeZone:"Asia/Kolkata"}))+', '+esc(t(data.now))+'</b> data'+(data.tracking_on?'':' · <span class="mut">📍 Location tracking is off (Settings)</span>');
       const n=f=>P.filter(f).length,staffN=n(p=>p.staff_id!=null);
-      const T=[["all","","कुल कर्मचारी",P.length,'<i> · '+staffN+' Employee Master</i>'],
-        ["login","ok","Login बनी",n(p=>p.user_id),'<i> / '+P.length+'</i>'],
-        ["today","blue","आज App use किया",n(p=>p.status==="ONLINE"||p.status==="TODAY"),""],
-        ["online","ok","🟢 अभी Online",n(p=>p.status==="ONLINE"),""],
-        ["off","bad","आज App नहीं खोला",n(p=>p.user_id&&!["ONLINE","TODAY"].includes(p.status)),""]];
+      const T=[["all","","Total staff",P.length,'<i> · '+staffN+' Employee Master</i>'],
+        ["login","ok","Login made",n(p=>p.user_id),'<i> / '+P.length+'</i>'],
+        ["today","blue","Used app today",n(p=>p.status==="ONLINE"||p.status==="TODAY"),""],
+        ["online","ok","🟢 Online now",n(p=>p.status==="ONLINE"),""],
+        ["off","bad","Not opened today",n(p=>p.user_id&&!["ONLINE","TODAY"].includes(p.status)),""]];
       el("tiles").innerHTML=T.map(([k,c,l,v,x],i)=>'<button type="button" class="sa-tile '+c+(F.tile===k?' on':'')+(i===0?' hide-m':'')+'" data-tile="'+k+'"><small>'+l+'</small><b>'+v+x+'</b></button>').join("");
 
       // Drivers first: who can get a trip today.
       const D=P.filter(p=>p.grp==="driver"),ready=D.filter(p=>p.driver&&p.driver.ready).length;
       const workNoApp=D.filter(p=>p.driver&&!p.driver.ready&&(p.driver.loads||p.driver.today_loads||(p.driver.trip&&p.driver.trip.status!=="CLOSED")));
-      el("drivers").innerHTML='<div class="sa-ch"><h2>🚚 ड्राइवर — Trip के लिए कौन Ready</h2><div class="sp">'+
+      el("drivers").innerHTML='<div class="sa-ch"><h2>🚚 Drivers: who is ready for a trip</h2><div class="sp">'+
         '<span class="pill p-ready">✓ Ready '+ready+' / '+D.length+'</span>'+
-        (workNoApp.length?'<span class="pill p-not">⚠ काम है पर App नहीं: '+workNoApp.length+'</span>':'')+
-        '<span class="pill p-none">Login नहीं: '+D.filter(p=>!p.user_id).length+'</span></div></div>'+
-        '<div class="sa-r dr h"><div>ड्राइवर</div><div>App</div><div>Trip Ready?</div><div>आज का काम</div><div></div></div>'+
+        (workNoApp.length?'<span class="pill p-not">⚠ Has load, no app: '+workNoApp.length+'</span>':'')+
+        '<span class="pill p-none">No login: '+D.filter(p=>!p.user_id).length+'</span></div></div>'+
+        '<div class="sa-r dr h"><div>Driver</div><div>App</div><div>Trip Ready?</div><div>Work today</div><div></div></div>'+
         D.sort((a,b)=>(b.driver.ready-a.driver.ready)||(workNoApp.includes(b)-workNoApp.includes(a))).map(p=>{
           const d=p.driver||{},tr=d.trip,alert=workNoApp.includes(p);
-          const job=[d.today_loads?'<span class="tag">आज load <b>'+d.today_loads+'</b></span>':'',
-            d.loads?'<span class="tag">Deliver बाकी <b>'+d.loads+'</b></span>':'',
+          const job=[d.today_loads?'<span class="tag">Loaded today <b>'+d.today_loads+'</b></span>':'',
+            d.loads?'<span class="tag">To deliver <b>'+d.loads+'</b></span>':'',
             d.delivered_today?'<span class="tag g">Delivered <b>'+d.delivered_today+'</b></span>':'',
-            tr?'<span class="pill p-trip">'+esc(TRIP[tr.status]||tr.status)+(tr.stops?' · '+tr.stops+' stop':'')+'</span>':''].join("");
+            tr?'<span class="pill p-trip">'+esc(TRIP[tr.status]||tr.status)+(tr.stops?' · '+tr.stops+' stops':'')+'</span>':''].join("");
           return '<div class="sa-r dr'+(alert?' alert':'')+'">'+
             '<div>'+who(p)+(d.vehicle||tr&&tr.vehicle_no?'<small>🚛 '+esc((tr&&tr.vehicle_no)||d.vehicle)+'</small>':'')+'</div>'+
             '<div class="c-st">'+pill(p.status)+'<small>'+esc(ago(p.last_seen))+'</small></div>'+
-            '<div class="c-wide">'+(d.ready?'<span class="pill p-ready">✓ Trip दे सकते हैं</span> '+device(p):'<span class="pill p-not">✗ Ready नहीं</span> <span class="why">'+esc(d.why||"")+'</span>')+'</div>'+
-            '<div class="c-job">'+(job||'<span class="mut">आज कोई load नहीं</span>')+(alert?'<div class="warnline">⚠ Load है, पर ड्राइवर App पर नहीं</div>':'')+'</div>'+
+            '<div class="c-wide">'+(d.ready?'<span class="pill p-ready">✓ Can get a trip</span> '+device(p):'<span class="pill p-not">✗ Not ready</span> <span class="why">'+esc(d.why||"")+'</span>')+'</div>'+
+            '<div class="c-job">'+(job||'<span class="mut">No load today</span>')+(alert?'<div class="warnline">⚠ Has a load, but the driver is not on the app</div>':'')+'</div>'+
             '<div class="c-act">'+acts(p)+'</div></div>';
-        }).join("")||'<div class="mut" style="padding:8px 10px">Employee Master में कोई ड्राइवर नहीं।</div>';
+        }).join("")||'<div class="mut" style="padding:8px 10px">No driver in Employee Master.</div>';
 
       // All staff.
       const gc=g=>P.filter(p=>!g||p.grp===g).length;
-      el("chips").innerHTML=['',...Object.keys(GRP)].filter(g=>!g||gc(g)).map(g=>'<button type="button" class="chip'+(F.grp===g?' on':'')+'" data-grp="'+g+'">'+(g?GRP[g]:'सब')+'<span class="c">'+gc(g)+'</span></button>').join("");
+      el("chips").innerHTML=['',...Object.keys(GRP)].filter(g=>!g||gc(g)).map(g=>'<button type="button" class="chip'+(F.grp===g?' on':'')+'" data-grp="'+g+'">'+(g?GRP[g]:'All')+'<span class="c">'+gc(g)+'</span></button>').join("");
       const words=F.q.toLowerCase().split(/\s+/).filter(Boolean);
       const tileOk=p=>!F.tile||F.tile==="all"||(F.tile==="login"&&p.user_id)||(F.tile==="today"&&["ONLINE","TODAY"].includes(p.status))||(F.tile==="online"&&p.status==="ONLINE")||(F.tile==="off"&&p.user_id&&!["ONLINE","TODAY"].includes(p.status));
       const list=P.filter(p=>(!F.grp||p.grp===F.grp)&&(!F.st||p.status===F.st)&&tileOk(p)&&
@@ -184,13 +184,13 @@
         '<div class="c-st">'+pill(p.status)+'<small>'+esc(p.user_id?ago(p.last_seen):"")+'</small></div>'+
         '<div class="c-wide"><span class="lab">App: </span>'+device(p)+'</div>'+
         '<div class="c-job">'+work(p)+'</div>'+
-        '<div class="c-act">'+acts(p)+'</div></div>').join("")||'<div class="mut" style="padding:8px 10px">इस filter में कोई नहीं।</div>';
+        '<div class="c-act">'+acts(p)+'</div></div>').join("")||'<div class="mut" style="padding:8px 10px">Nobody in this filter.</div>';
     }
     async function load(){
       msg("");el("refresh").disabled=true;
       const {data:d,error}=await client.rpc("lwb_staff_app_board");
       el("refresh").disabled=false;
-      if(error){msg(/lwb_staff_app_board/.test(error.message||"")?"यह page अभी set up हो रहा है, थोड़ी देर में Refresh करें।":(error.message||String(error)));return}
+      if(error){msg(/lwb_staff_app_board/.test(error.message||"")?"This page is still being set up. Refresh in a few minutes.":(error.message||String(error)));return}
       data=d;render();
     }
     document.addEventListener("click",e=>{

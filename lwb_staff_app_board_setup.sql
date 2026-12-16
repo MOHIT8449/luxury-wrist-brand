@@ -54,19 +54,19 @@ BEGIN
     FROM auth.sessions s GROUP BY s.user_id
   ),
   ev AS (
-    SELECT created_by AS uid, created_at AS at, 'PO बनाया' AS what FROM public.orders WHERE created_at >= v_from AND created_by IS NOT NULL
-    UNION ALL SELECT driver_user_id, coalesce(reported_at, created_at), 'Delivery की' FROM public.lwb_delivery_reports WHERE coalesce(reported_at, created_at) >= v_from
-    UNION ALL SELECT driver_id, at, 'पार्टी पर पहुँचा' FROM public.lwb_driver_reached WHERE at >= v_from
-    UNION ALL SELECT driver_id, started_at, 'Trip शुरू की' FROM public.lwb_dtrip WHERE started_at >= v_from
-    UNION ALL SELECT driver_id, closed_at, 'Godown वापस' FROM public.lwb_dtrip WHERE closed_at >= v_from
-    UNION ALL SELECT assigned_by, assigned_at, 'Loading assign की' FROM public.dispatch_assignments WHERE assigned_at >= v_from
-    UNION ALL SELECT loading_manager_id, loading_completed_at, 'Loading पूरी की' FROM public.dispatch_assignments WHERE loading_completed_at >= v_from
+    SELECT created_by AS uid, created_at AS at, 'PO made' AS what FROM public.orders WHERE created_at >= v_from AND created_by IS NOT NULL
+    UNION ALL SELECT driver_user_id, coalesce(reported_at, created_at), 'Delivery' FROM public.lwb_delivery_reports WHERE coalesce(reported_at, created_at) >= v_from
+    UNION ALL SELECT driver_id, at, 'Reached party' FROM public.lwb_driver_reached WHERE at >= v_from
+    UNION ALL SELECT driver_id, started_at, 'Trip started' FROM public.lwb_dtrip WHERE started_at >= v_from
+    UNION ALL SELECT driver_id, closed_at, 'Back at godown' FROM public.lwb_dtrip WHERE closed_at >= v_from
+    UNION ALL SELECT assigned_by, assigned_at, 'Loading assigned' FROM public.dispatch_assignments WHERE assigned_at >= v_from
+    UNION ALL SELECT loading_manager_id, loading_completed_at, 'Loading done' FROM public.dispatch_assignments WHERE loading_completed_at >= v_from
     UNION ALL SELECT created_by, created_at, 'Cash entry' FROM public.lwb_acc_entries WHERE created_at >= v_from
     UNION ALL SELECT created_by, created_at, 'Payment entry' FROM public.lwb_tally_payments WHERE created_at >= v_from
     UNION ALL SELECT created_by, created_at, 'Goods inward' FROM public.lwb_goods_inward WHERE created_at >= v_from
     UNION ALL SELECT created_by, created_at, 'Market report' FROM public.lwb_market_reports WHERE created_at >= v_from
     UNION ALL SELECT by_user, created_at, 'Task update' FROM public.lwb_task_updates WHERE created_at >= v_from
-    UNION ALL SELECT submitted_by, created_at, 'Collection दी' FROM public.lwb_payment_collections WHERE created_at >= v_from
+    UNION ALL SELECT submitted_by, created_at, 'Collection' FROM public.lwb_payment_collections WHERE created_at >= v_from
     UNION ALL SELECT created_by, created_at, 'Return entry' FROM public.lwb_party_returns WHERE created_at >= v_from
     UNION ALL SELECT created_by, created_at, 'Labour entry' FROM public.lwb_labour WHERE created_at >= v_from
     UNION ALL SELECT created_by, created_at, 'Gate duty' FROM public.lwb_gate_duty WHERE created_at >= v_from
@@ -131,10 +131,10 @@ BEGIN
           'ready', (r.user_id IS NOT NULL AND lower(coalesce(r.role, '')) = 'driver' AND r.last_sign_in_at IS NOT NULL
                     AND coalesce(r.last_seen, r.last_sign_in_at) >= v_now - interval '2 days'),
           'why', CASE
-            WHEN r.user_id IS NULL THEN 'Login ID नहीं बनी'
-            WHEN lower(coalesce(r.role, '')) <> 'driver' THEN 'Login का role Driver नहीं (' || coalesce(r.role, '-') || ')'
-            WHEN r.last_sign_in_at IS NULL THEN 'App में कभी login नहीं किया'
-            WHEN coalesce(r.last_seen, r.last_sign_in_at) < v_now - interval '2 days' THEN '2 दिन से app नहीं खोला'
+            WHEN r.user_id IS NULL THEN 'No login ID'
+            WHEN lower(coalesce(r.role, '')) <> 'driver' THEN 'Login role is not Driver (' || coalesce(r.role, '-') || ')'
+            WHEN r.last_sign_in_at IS NULL THEN 'Never logged in to the app'
+            WHEN coalesce(r.last_seen, r.last_sign_in_at) < v_now - interval '2 days' THEN 'App not opened in 2 days'
             ELSE NULL END)
       ) END)
       ORDER BY CASE r.grp WHEN 'driver' THEN 0 WHEN 'sales' THEN 1 WHEN 'godown' THEN 2 WHEN 'office' THEN 3 ELSE 4 END,
