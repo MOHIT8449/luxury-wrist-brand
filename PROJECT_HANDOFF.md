@@ -10,6 +10,13 @@
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
+## My Trip: ✓ Deliver always shown (16 Dec 2026)
+
+- `driver-trip.html`: the next-stop card showed ✓ Deliver only after 📍 Reached was saved. Reached needs phone GPS, so a driver with location off never got Deliver (LXY-01299, MEHUL VALVI). Now Deliver is always there; Reached stays first and highlighted while not done. A failed Reached toast says Deliver still works.
+- In-app navigation (Porter / Rapido style) on `driver-trip.html`: road route from the driver's live phone location to the next stop (or godown when returning), next turn in Hindi + km, km / minutes left, arrival time. Google DirectionsService (traffic, finds an unpinned party by name), fallback OSRM public router (pinned party only). Re-routes when >70 m off the line, every 5 min otherwise.
+- `lwb_driver_location_on.sql`: driver logins tracked again (`lwb_track_me` tracked only for role driver; `lwb_driver_track_ping` driver only). Other staff stay off (23 Nov switch-off). Applied live on 16 Dec.
+- `lwb_driver_reached_godown_guard.sql`: Reached inside the godown circle is refused; 2 party pins that were saved at the godown were cleared. Applied live on 16 Dec.
+
 ## Driver Returns: "Count to verify" 14 but list empty under a brand (16 Dec 2026, Mohit)
 - Bug: with brand COCA-COLA picked, the Count to verify tab showed 14 but the list said "No return count to verify". The 14 were no-bill gate returns (GR-0001..GR-0014, all COCA-COLA). The count was not brand filtered; the list filtered by the brand of the PO (`OB`, from order_items), and a no-bill return has no PO, so every one was hidden.
 - Fix (`driver-returns.html`): each return count gets its brand from its own SKU lines (`v._br` via `LWBBrand.skuMap`), `vBrand()` used for both the count and the list, so they always match. No SQL.
