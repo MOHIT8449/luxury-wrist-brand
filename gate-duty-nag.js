@@ -25,7 +25,7 @@
     if(open||!DB||(!force&&!due()))return;
     const h=hourIST();if(!force&&(h<8||h>=21))return;
     const {data,error}=await DB.rpc("lwb_gate_nag");
-    if(error||!data||data.holder){later();return}
+    if(error||!data||data.holder){if(!error||error.code!=="PGRST301")later();return}
     show(data);
   }
   function show(d){
@@ -58,8 +58,10 @@
   window.LWBGateNag={
     init(o){
       const role=String(o&&o.role||"").toLowerCase();if(!["admin","manager"].includes(role)||!o.db||DB)return;
+      if(window.LWBViewAs&&window.LWBViewAs.on&&window.LWBViewAs.on())return; // View as: view only
       DB=o.db;check();
-      timer=setInterval(()=>check(),60e3);
+      // Bug check fix: no check from a hidden tab, where the login may be out of date (401s on live).
+      timer=setInterval(()=>{if(!document.hidden)check()},60e3);
       document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});
     },
     open:()=>check(true)
