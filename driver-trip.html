@@ -114,7 +114,7 @@
   </main>
   <script>
     const S=LWBSales,{client,el,esc}=S;
-    let navLayer=null,today=null,me=null,data=null,map=null,layer=null,pos=null,watch=null,timer=null,selTrip=null,backBusy=false,fitted=false,base=null,gTried=false,meDot=null,meAcc=null,follow=true;
+    let navLayer=null,today=null,me=null,data=null,map=null,layer=null,pos=null,watch=null,timer=null,selTrip=null,backBusy=false,otpShown=false,canGate=false,fitted=false,base=null,gTried=false,meDot=null,meAcc=null,follow=true;
     const rs=n=>"₹"+Math.round(Number(n)||0).toLocaleString("en-IN");
     const num=n=>Math.round(Number(n)||0).toLocaleString("en-IN");
     const tm=t=>t?new Date(t).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}):"";
@@ -211,7 +211,7 @@
     function srvPos(){
       const d=data&&data.trip&&data.trip.driver_loc;
       if(!d||d.lat==null||!d.at||Date.now()-new Date(d.at)>180000)return null;
-      return {lat:d.lat,lng:d.lng,acc:50,heading:null,srv:true};
+      return {lat:d.lat,lng:d.lng,acc:50,heading:null,srv:true,at:new Date(d.at).getTime()};
     }
     function navDest(){
       const t=data&&data.trip;if(!t||me.role!=="driver")return null;
@@ -441,10 +441,17 @@
           '<div class="tp-card"><div class="tp-btns">'+(g&&g.lat!=null?'<a class="pr" target="_blank" rel="noopener" href="'+navUrl(gPlace(g))+'">🧭 Navigate to godown</a>':"")+
           '<button type="button" class="gd" id="back">🏭 Reached godown</button></div><div class="tp-note">The trip closes by itself when your phone location comes inside the godown circle. Then hand over cash and return cases to the cashier.</div></div>'+doneCard();
       }
+      // Refresh keeps the gate OTP digits already typed and the box in focus; the first box gets focus
+      // only the first time the OTP box shows (before: focus on every draw, typed digits wiped).
+      const was=[...document.querySelectorAll("#otp input")],keep=was.map(x=>x.value),foc=was.indexOf(document.activeElement);
       R.innerHTML=left;
       drawTrips([t],g,{});navTick();fsBar();fsAuto();
       const o=el("otp");
-      if(o){const ins=[...o.querySelectorAll("input")];ins[0].focus();
+      if(!o)otpShown=false;
+      if(o){const ins=[...o.querySelectorAll("input")];
+        if(was.length){ins.forEach((x,i)=>x.value=keep[i]||"");if(foc>=0)ins[foc].focus()}
+        else if(!otpShown)ins[0].focus();
+        otpShown=true;
         ins.forEach((x,i)=>{x.oninput=()=>{x.value=x.value.replace(/\D/g,"").slice(-1);if(x.value&&ins[i+1])ins[i+1].focus();if(ins.every(y=>y.value))start()};
           x.onkeydown=e=>{if(e.key==="Backspace"&&!x.value&&ins[i-1])ins[i-1].focus()}});
         o.addEventListener("paste",e=>{const v=(e.clipboardData.getData("text")||"").replace(/\D/g,"").slice(0,4);if(v.length===4){e.preventDefault();ins.forEach((x,i)=>x.value=v[i]);start()}})}
@@ -467,7 +474,9 @@
       navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>bad(Error(e.code===1?"Allow location for this site and try again.":"Phone location not found. Try again outside.")),{enableHighAccuracy:true,timeout:15000,maximumAge:20000})})}
     async function reached(b){
       b.disabled=true;b.textContent="📍 Finding location...";
-      try{let c;try{c=await here()}catch(ge){const sp=srvPos();if(!sp)throw ge;c={latitude:sp.lat,longitude:sp.lng,accuracy:sp.acc}}
+      // App location older than 45 s still saves Reached, but is sent as a weak fix (999 m) so it never
+      // becomes the party's map pin (the server pins only fixes up to 150 m).
+      try{let c;try{c=await here()}catch(ge){const sp=srvPos();if(!sp)throw ge;c={latitude:sp.lat,longitude:sp.lng,accuracy:Date.now()-sp.at>45000?999:sp.acc}}
         const {error}=await client.rpc("lwb_driver_reached",{p_order_id:b.dataset.id,p_lat:c.latitude,p_lng:c.longitude,p_accuracy:Math.round(c.accuracy||0)});
         if(error)throw error;toast("📍 Reached saved","success");await load();
       }catch(e){toast(e.message+" You can still press ✓ Deliver.","error");b.disabled=false;b.textContent="📍 Reached"}
@@ -475,7 +484,9 @@
     async function back(hand){
       if(backBusy)return;backBusy=true;
       try{
-        let c=pos;if(hand||!c){const x=await here();c={lat:x.latitude,lng:x.longitude}}
+        let c=pos;
+        if(hand||!c){try{const x=await here();c={lat:x.latitude,lng:x.longitude}}
+          catch(ge){const sp=srvPos();if(!sp)throw ge;c={lat:sp.lat,lng:sp.lng}}}  // no page GPS (Android app): app's location
         const {data:r,error}=await client.rpc("lwb_dtrip_back",{p_lat:c.lat,p_lng:c.lng});
         if(error)throw error;
         if(r.ok){toast("🏭 Back at godown. Trip closed.","success");await load()}
@@ -510,7 +521,7 @@
         return '<div class="tp-card tp-trip'+(selTrip===t.id?" sel":"")+'" data-trip="'+t.id+'"><div class="tp-row"><span style="font-size:18px">🚚</span><div class="tp-grow"><b>'+esc(t.driver_name||"Driver")+
           ' <span class="tp-mut">· '+esc(t.trip_no)+'</span></b><div class="tp-mut">'+esc(t.vehicle_no||"")+" · "+line+(d?" · 📍 "+tm(d.at):"")+"</div></div>"+pill(t.status)+"</div>"+
           '<div class="tp-prog">'+L.map((s,i)=>'<i class="'+(s.done?"done":i===nx&&t.status==="STARTED"?"next":"")+'"></i>').join("")+'<i style="flex:.6" class="'+(t.status==="RETURNING"?"next":t.status==="CLOSED"?"done":"")+'"></i></div>'+
-          (t.status==="READY"?'<div class="tp-btns"><button type="button" class="pr" data-code="'+t.id+'">🔑 Gate OTP</button>'+(data.can_admin?'<button type="button" data-adm="START" data-id="'+t.id+'">Start without OTP</button>':"")+"</div>":"")+
+          (t.status==="READY"?'<div class="tp-btns">'+(codeOf(t.id)||!canGate?"":'<button type="button" class="pr" data-code="'+t.id+'">🔑 Gate OTP</button>')+(data.can_admin?'<button type="button" data-adm="START" data-id="'+t.id+'">Start without OTP</button>':"")+"</div>"+(codeOf(t.id)?codeHtml(codeOf(t.id)):""):"")+
           ((t.status==="STARTED"||t.status==="RETURNING")&&data.can_admin?'<div class="tp-btns"><button type="button" data-adm="CLOSE" data-id="'+t.id+'">Close trip (Admin)</button></div>':"")+
           (selTrip===t.id?'<div style="margin-top:6px">'+L.map((s,i)=>stopRow(s,i,nx,t)).join("")+"</div>":"")+"</div>";
       }).join("");
@@ -523,9 +534,12 @@
       const {data:r,error}=await client.rpc("lwb_dtrip_gate_code",{p_trip:Number(id)});
       b.disabled=false;
       if(error){toast(setupMsg(error.message),"error");return}
-      b.closest(".tp-btns").insertAdjacentHTML("afterend",'<div class="tp-note" style="text-align:center">Tell the driver this OTP (valid 30 min):<div class="tp-code">'+esc(r.code)+"</div></div>");
+      shownCodes.set(Number(id),{code:r.code,until:Date.now()+30*60e3});
+      b.closest(".tp-btns").insertAdjacentHTML("afterend",codeHtml(r.code));
       b.remove();
     }
+    const shownCodes=new Map(),codeOf=id=>{const c=shownCodes.get(Number(id));return c&&c.until>Date.now()?c.code:""};
+    const codeHtml=c=>'<div class="tp-note" style="text-align:center">Tell the driver this OTP (valid 30 min):<div class="tp-code">'+esc(c)+"</div></div>";
     async function admin(id,act,b){
       if(!await confirm(act==="START"?"Start this trip without the gate OTP?":"Close this trip now (driver's phone did not reach the godown)?"))return;
       b.disabled=true;
@@ -536,11 +550,13 @@
 
     async function load(){
       const office=me.role!=="driver";
-      const [{data:r,error},td]=await Promise.all([client.rpc(office?"lwb_dtrip_live":"lwb_dtrip_my"),office?Promise.resolve({}):client.rpc("lwb_dtrip_today")]);
+      // Bug check fix: the Gate OTP button shows only to those who can give it (Admin, Sales Head, today's gate duty holder).
+      const [{data:r,error},td,gb]=await Promise.all([client.rpc(office?"lwb_dtrip_live":"lwb_dtrip_my"),office?Promise.resolve({}):client.rpc("lwb_dtrip_today"),
+        office&&me.role==="warehouse"?client.rpc("lwb_gate_me"):Promise.resolve({})]);
+      canGate=office&&(["admin","manager"].includes(me.role)||!!(gb&&!gb.error&&gb.data&&gb.data.is_holder));
       today=td&&!td.error&&td.data?td.data.orders||[]:null;
       if(error){el("left").innerHTML='<div class="tp-card tp-empty" style="color:var(--erp-red)">'+esc(setupMsg(error.message))+"</div>";return}
-      // Office: keep a shown gate OTP on screen while refreshing.
-      if(office&&document.querySelector(".tp-code"))return;
+      // Office: a shown gate OTP stays on screen (shownCodes, 30 min) and the list still refreshes.
       data=r;
       if(!office&&(!pos||pos.srv)){const sp=srvPos();if(sp)pos=sp}
       office?drawOffice():drawDriver();
@@ -563,7 +579,8 @@
       document.addEventListener("visibilitychange",async()=>{if(fsOn&&!document.hidden&&!wake)try{wake=await navigator.wakeLock?.request("screen")}catch(e){}});
       await load();
       if(me.role==="driver")track();
-      timer=setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches?.("input"))load()},me.role==="driver"?30000:15000);
+      timer=setInterval(()=>{const a=document.activeElement,otpEmpty=a?.closest?.("#otp")&&[...document.querySelectorAll("#otp input")].every(x=>!x.value);
+        if(!document.hidden&&(!a?.matches?.("input")||otpEmpty))load()},me.role==="driver"?30000:15000);
     })();
   </script>
 </body>

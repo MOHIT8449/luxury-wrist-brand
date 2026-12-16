@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 126, "date": "2026-12-16", "roles": ["admin", "manager", "warehouse", "driver"], "page": "driver-trip.html",
+     "en": {"t": "🚚 Driver trips: fixes from the bug check", "d": "Reached godown now works in the Android app, so the next trip can open. A shown Gate OTP no longer stops Live Trips and Gate Pass from refreshing, and typed OTP digits stay put. Last evening's deliveries stay on the driver's list for 12 hours. The Gate OTP button shows only to those who can give it."},
+     "hi": {"t": "🚚 ड्राइवर ट्रिप: बग चेक के सुधार", "d": "Android ऐप में Reached godown अब चलता है, तो अगली ट्रिप खुल सकती है। Gate OTP दिखने के बाद भी Live Trips और Gate Pass रिफ्रेश होते रहेंगे, और टाइप किए OTP अंक नहीं मिटेंगे। कल शाम की डिलीवरी ड्राइवर की लिस्ट में 12 घंटे तक रहेगी। Gate OTP बटन सिर्फ़ उन्हें दिखेगा जो OTP दे सकते हैं।"}},
     {"id": 123, "date": "2026-12-16", "roles": ["admin"], "page": "dashboard.html",
      "en": {"t": "👁 View as: one tap from the top bar", "d": "Every page's top bar has 👁 View as. Tap a role (Driver, Salesman, Godown…) and a name: the app opens exactly as that person sees it, view only. ⇄ Switch on the purple strip picks another person."},
      "hi": {"t": "👁 View as: ऊपर वाले बटन से किसी का भी व्यू", "d": "हर पेज के ऊपर 👁 View as बटन है। रोल (Driver, Salesman, Godown…) और नाम चुनो: ऐप बिल्कुल उस आदमी जैसा खुलेगा, सिर्फ़ देखने के लिए। बैंगनी पट्टी पर ⇄ Switch से दूसरा आदमी चुनो।"}},
