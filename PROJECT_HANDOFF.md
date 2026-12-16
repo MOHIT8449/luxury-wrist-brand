@@ -9,6 +9,12 @@
 - Fixed: created UTILITY templates `lwb_daily_report` (IMAGE header) and `lwb_daily_report_pdf` (DOCUMENT header), language `en`, body "Your Luxury Wrist Brand ERP update is ready: {{1}} for {{2}}. Full details are in the attached file.", footer "Automatic message from Luxury Wrist Brand ERP" (via Graph API with the system user token; resumable upload under app 1442079171401437).
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
+
+## Rate card: 📷 Image (pack + rate only) and "With ROI" switch back (16 Dec 2026, Mohit)
+- Mohit: "rate card ka photo khali chahiye, rate aur name" + "ROI ka option kyon nikal gaya".
+- ROI: #739 (7 Dec) hid the "With ROI" toggle (landing always without ROI; "Use ROI ₹5" only on a row whose rate Admin changes). Now the toggle is back for Admin (default OFF): ON = every pack's landing − company ROI (`roiView`), "No ROI" for No-ROI categories; red "ROI ₹X used" lines unchanged.
+- 📷 Image (everyone who sees the card): canvas PNG of the packs on screen (search / chip), saved rate only: party name, brand, date, PACK / RATE ₹. Phone: Share sheet; computer: Copy / Download. No SQL.
+
 ## Trip map: Google map + driver's phone live location (16 Dec 2026, Mohit)
 - `driver-trip.html`: Google map (GoogleMutant roadmap + TrafficLayer, same key as GPS Vehicles) via new
   `functions/api/maps-key.js` (any ERP login; returns env `GOOGLE_MAPS_KEY`). CARTO only until Google loads.
