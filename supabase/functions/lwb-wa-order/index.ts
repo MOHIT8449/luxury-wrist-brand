@@ -56,27 +56,27 @@ async function staffTurn(db: any, mobile: string, who: any, input: any, sendOtp:
   if (a?.type === "send_code") {
     const c = await db.rpc("lwb_wa_staff_new_code", { p_mobile: mobile });
     if (c.data?.code) {
-      if (!(await sendOtp(c.data.code))) replies = [{ type: "text", body: "कोड नहीं भेज पाए। थोड़ी देर बाद फिर \"Hi\" भेजें।" }];
+      if (!(await sendOtp(c.data.code))) replies = [{ type: "text", body: "Could not send the code. Please send \"Hi\" again after some time." }];
     } else {
-      replies = [{ type: "text", body: c.data?.error === "too_many" ? "एक घंटे में 5 कोड हो गए। 1 घंटे बाद फिर \"Hi\" भेजें।" : "अभी वेरिफिकेशन नहीं हो पाया। थोड़ी देर बाद फिर कोशिश करें।" }];
+      replies = [{ type: "text", body: c.data?.error === "too_many" ? "5 codes sent in the last hour. Please send \"Hi\" again after 1 hour." : "Verification failed right now. Please try again after some time." }];
     }
   } else if (a?.type === "check_code") {
     const c = await db.rpc("lwb_wa_staff_check_code", { p_mobile: mobile, p_code: a.code });
     if (c.data?.ok) {
       ctx.who.verified = true;
       next = { mode: "staff", stage: "idle", kind: "", codeAt: 0 };
-      replies = staffMenu(ctx, "✅ नंबर वेरिफाई हो गया। अब यह नंबर आपके ERP से जुड़ गया है।");
+      replies = staffMenu(ctx, "✅ Number verified. This number is now linked to your ERP login.");
     } else {
       const e = c.data?.error;
-      const body = e === "wrong" ? "❌ कोड गलत है। " + (c.data.left > 0 ? c.data.left + " बार और कोशिश कर सकते हैं।" : "नया कोड मँगाएँ।")
-        : "⌛ कोड पुराना हो गया। नया कोड मँगाएँ।";
-      replies = [{ type: "buttons", body, buttons: [{ id: "v:resend", title: "🔁 नया कोड भेजो" }] }];
+      const body = e === "wrong" ? "❌ Wrong code. " + (c.data.left > 0 ? c.data.left + " tries left." : "Please ask for a new code.")
+        : "⌛ The code has expired. Please ask for a new code.";
+      replies = [{ type: "buttons", body, buttons: [{ id: "v:resend", title: "🔁 Send new code" }] }];
     }
   } else if (a?.type === "report") {
     const rep = await db.rpc("lwb_wa_staff_report", { p_user: who.user_id, p_kind: a.kind, p_from: a.from, p_to: a.to });
     if (rep.error || !rep.data || rep.data.error) {
       console.error("staff report", rep.error?.message || rep.data?.error);
-      replies = [{ type: "text", body: "अभी रिपोर्ट नहीं बन पाई। थोड़ी देर बाद फिर कोशिश करें या https://luxurywristbrand.com देखें।" }];
+      replies = [{ type: "text", body: "Could not make the report right now. Please try again or open https://luxurywristbrand.com" }];
     } else replies = reportReplies(rep.data);
   } else if (a?.type === "logout") {
     await db.rpc("lwb_wa_staff_logout", { p_mobile: mobile });
@@ -164,12 +164,12 @@ Deno.serve(async (req) => {
             continue;
           }
           if (who.data?.many) {
-            await send(from, { type: "text", body: "यह नंबर ERP में एक से ज़्यादा लोगों के नाम पर है। Admin से Login Mobile ठीक कराएँ।" });
+            await send(from, { type: "text", body: "This number is on more than one ERP user. Please ask Admin to fix the Login Mobile." });
             continue;
           }
         } catch (e) {
           console.error("staff menu failed", String(e).slice(0, 300));
-          await send(from, { type: "text", body: "अभी कुछ गड़बड़ है। थोड़ी देर बाद फिर \"Hi\" भेजें।" });
+          await send(from, { type: "text", body: "Something went wrong. Please send \"Hi\" again after some time." });
           continue;
         }
 

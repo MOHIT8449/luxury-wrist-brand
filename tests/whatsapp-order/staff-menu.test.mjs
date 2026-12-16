@@ -10,10 +10,10 @@ const rowsOf=m=>m.sections.flatMap(s=>s.rows);
 
 test('first time: hi sends a code, 6 digits are checked, nothing else is shown',()=>{
  const r=staffStep({},T('Hi'),ctx('admin',false));
- assert.equal(r.action.type,'send_code');assert.match(r.replies[0].body,/6 अंक/);
+ assert.equal(r.action.type,'send_code');assert.match(r.replies[0].body,/6-digit code/);
  // asking a report before verifying does not run it
  const r2=staffStep(r.state,P('s:outstanding'),ctx('admin',false));
- assert.equal(r2.action,undefined);assert.match(r2.replies[0].body,/कोड/);
+ assert.equal(r2.action,undefined);assert.match(r2.replies[0].body,/code/);
  const r3=staffStep(r.state,T('123 456'),ctx('admin',false));
  assert.deepEqual(r3.action,{type:'check_code',code:'123456'});
  // after 10 minutes a new code is sent
@@ -34,7 +34,7 @@ test('salesman: no payments / cash; cashier: no outstanding',()=>{
  assert.ok(ids.includes('outstanding'));assert.ok(!ids.includes('payments'));assert.ok(!ids.includes('cash'));
  assert.ok(!servicesFor('cashier').map(s=>s.id).includes('outstanding'));
  const r=staffStep({},P('s:cash'),ctx('sales'));
- assert.equal(r.action,undefined);assert.match(r.replies[0].body,/आपके लिए नहीं/);
+ assert.equal(r.action,undefined);assert.match(r.replies[0].body,/not available for you/);
  assert.equal(staffStep({},T('hi'),ctx('warehouse')).replies[0].buttons[2].id,'s:pending');
 });
 
@@ -81,16 +81,16 @@ test('report text: rupees Indian style, key numbers bold, buttons',()=>{
   cash:{opening:10000,cash_in:60000,cash_out:5000,closing:65000,last_close:'2026-12-15'},
   outstanding:{total:5223481,parties:66,bills:90,list:[{party:'MAK ENTERPRISE',amount:1428576,days:2},{party:'OLD ONE',amount:5000,days:41}]}};
  const t=reportText(d);
- assert.match(t,/आज 16\/12\/2026/);assert.match(t,/\*31\*/);assert.match(t,/\*₹32,27,768\*/);assert.match(t,/₹52,23,481/);
- assert.match(t,/MAK ENTERPRISE — \*₹14,28,576\* · 2 दिन/);assert.match(t,/🔴 OLD ONE/);assert.match(t,/luxurywristbrand\.com/);assert.doesNotMatch(t,/pages\.dev/);
+ assert.match(t,/Today 16\/12\/2026/);assert.match(t,/\*31\*/);assert.match(t,/\*₹32,27,768\*/);assert.match(t,/₹52,23,481/);
+ assert.match(t,/MAK ENTERPRISE — \*₹14,28,576\* · 2 days/);assert.match(t,/🔴 OLD ONE/);assert.match(t,/luxurywristbrand\.com/);assert.doesNotMatch(t,/pages\.dev/);
  const r=reportReplies({...d,kind:'orders'});
  assert.equal(r[0].type,'text');assert.deepEqual(r[1].buttons.map(b=>b.id),['m:menu','s:orders','s:more']);
  assert.equal(reportReplies({...d,kind:'outstanding'})[1].buttons.length,2);
- assert.match(reportText({...d,role:'sales'}),/सिर्फ आपके/);
+ assert.match(reportText({...d,role:'sales'}),/Only your orders/);
 });
 
 test('godown manager sees counts, no rupees',()=>{
  const t=reportText({kind:'orders',from:today,to:today,today,role:'warehouse',
   orders:{count:5,amount:120000,cases:300,cancelled:0,by_sales:[{name:'A',count:5,amount:120000}],list:[{party:'X',amount:5000,status:'loaded'}]}});
- assert.doesNotMatch(t,/₹/);assert.match(t,/\*5\*/);assert.match(t,/300 केस/);assert.match(t,/X \(लोड हो गया\)/);
+ assert.doesNotMatch(t,/₹/);assert.match(t,/\*5\*/);assert.match(t,/300 cases/);assert.match(t,/X \(Loaded\)/);
 });

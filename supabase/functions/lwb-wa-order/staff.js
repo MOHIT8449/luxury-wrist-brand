@@ -19,19 +19,19 @@ export const MENU_ROLES = ["admin", "manager", "accounts", "cashier", "sales", "
 
 // Services and who may open them (the database checks the same again).
 export const SERVICES = [
-  { id: "summary", title: "📊 पूरा सार", desc: "ऑर्डर, डिलीवरी, पेमेंट, आउटस्टैंडिंग एक साथ", dated: true,
+  { id: "summary", title: "📊 Full Summary", desc: "Orders, delivery, payments, outstanding together", dated: true,
     roles: ["admin", "manager", "accounts", "cashier", "sales", "salesman", "warehouse"] },
-  { id: "orders", title: "📦 ऑर्डर", desc: "कितने ऑर्डर, कितनी रकम, कौन से ऑर्डर", dated: true,
+  { id: "orders", title: "📦 Orders", desc: "Number of orders, amount, which orders", dated: true,
     roles: ["admin", "manager", "accounts", "cashier", "sales", "salesman", "warehouse"] },
-  { id: "pending", title: "⏳ पेंडिंग ऑर्डर", desc: "जो अभी तक डिलीवर नहीं हुए", dated: false,
+  { id: "pending", title: "⏳ Pending Orders", desc: "Orders not delivered yet", dated: false,
     roles: ["admin", "manager", "accounts", "cashier", "sales", "salesman", "warehouse"] },
-  { id: "delivered", title: "✅ डिलीवर्ड ऑर्डर", desc: "चुनी तारीख पर डिलीवर हुए ऑर्डर", dated: true,
+  { id: "delivered", title: "✅ Delivered Orders", desc: "Orders delivered on the chosen dates", dated: true,
     roles: ["admin", "manager", "accounts", "cashier", "sales", "salesman", "warehouse"] },
-  { id: "outstanding", title: "💰 आउटस्टैंडिंग", desc: "आज तक का बाकी पैसा, पार्टी वाइज़", dated: false,
+  { id: "outstanding", title: "💰 Outstanding", desc: "Money due till today, party-wise", dated: false,
     roles: ["admin", "manager", "accounts", "sales", "salesman"] },
-  { id: "payments", title: "💵 पेमेंट मिले", desc: "पार्टी से आए पेमेंट: कैश, UPI, बैंक", dated: true,
+  { id: "payments", title: "💵 Payments Received", desc: "Party payments: cash, UPI, bank", dated: true,
     roles: ["admin", "manager", "accounts", "cashier"] },
-  { id: "cash", title: "🏦 कैश बुक", desc: "ओपनिंग, कैश आया, कैश गया, क्लोज़िंग", dated: true,
+  { id: "cash", title: "🏦 Cash Book", desc: "Opening, cash in, cash out, closing", dated: true,
     roles: ["admin", "accounts", "cashier"] },
 ];
 export const servicesFor = (role) => SERVICES.filter((s) => s.roles.includes(role));
@@ -44,15 +44,15 @@ const parts = (s) => s.split("-").map(Number);
 export const dmy = (s) => { const [y, m, d] = parts(s); return pad(d) + "/" + pad(m) + "/" + y; };
 
 export const PERIODS = [
-  { id: "today", title: "आज", desc: "Today" },
-  { id: "yday", title: "कल", desc: "Yesterday" },
-  { id: "week", title: "पिछले 7 दिन", desc: "Last 7 days" },
-  { id: "month", title: "इस महीने", desc: "Current Month" },
-  { id: "pmonth", title: "पिछला महीना", desc: "Previous Month" },
-  { id: "3m", title: "पिछले 3 महीने", desc: "Previous 3 Months" },
-  { id: "fy", title: "इस फाइनेंशियल ईयर", desc: "Current Financial Year" },
-  { id: "pfy", title: "पिछला फाइनेंशियल ईयर", desc: "Previous Financial Year" },
-  { id: "custom", title: "अपनी तारीख", desc: "Custom: 15/12 या 01/12 - 15/12" },
+  { id: "today", title: "Today" },
+  { id: "yday", title: "Yesterday" },
+  { id: "week", title: "Last 7 Days" },
+  { id: "month", title: "Current Month" },
+  { id: "pmonth", title: "Previous Month" },
+  { id: "3m", title: "Previous 3 Months" },
+  { id: "fy", title: "Current Financial Year" },
+  { id: "pfy", title: "Previous Financial Year" },
+  { id: "custom", title: "Custom Date Range", desc: "e.g. 15/12 or 01/12 - 15/12" },
 ];
 
 export function periodRange(id, today) {
@@ -71,8 +71,8 @@ export function periodRange(id, today) {
   }
 }
 export function rangeLabel(from, to, today) {
-  if (from === to) return from === today ? "आज " + dmy(from) : dmy(from);
-  return dmy(from) + " से " + dmy(to);
+  if (from === to) return from === today ? "Today " + dmy(from) : dmy(from);
+  return dmy(from) + " to " + dmy(to);
 }
 
 // "15/12", "15-12-2026", "1/12 - 15/12", "01/12/2026 se 15/12/2026", "15.12.26"
@@ -106,23 +106,23 @@ function welcome(ctx, lead) {
   const third = s.find((x) => x.id === "outstanding") || s.find((x) => x.id === "pending");
   return {
     type: "buttons",
-    body: (lead ? lead + "\n\n" : "") + "🙏 *Luxury Wrist Brand ERP* में आपका स्वागत है।\nनमस्ते *" + w.name + "* (" + (ROLE_NAME[w.role] || w.role) + ")\n\nनीचे से चुनें 👇",
+    body: (lead ? lead + "\n\n" : "") + "🙏 Welcome to *Luxury Wrist Brand ERP*\nHello *" + w.name + "* (" + (ROLE_NAME[w.role] || w.role) + ")\n\nExplore our services 👇",
     buttons: [
-      { id: "q:today", title: "📊 आज का सार" },
-      { id: "s:orders", title: "📦 ऑर्डर" },
-      { id: "s:" + third.id, title: third.id === "outstanding" ? "💰 आउटस्टैंडिंग" : "⏳ पेंडिंग ऑर्डर" },
+      { id: "q:today", title: "📊 Today Summary" },
+      { id: "s:orders", title: "📦 Orders" },
+      { id: "s:" + third.id, title: third.id === "outstanding" ? "💰 Outstanding" : "⏳ Pending Orders" },
     ],
   };
 }
 function moreList(ctx) {
   const rows = servicesFor(ctx.who.role).map((s) => ({ id: "s:" + s.id, title: s.title, description: s.desc }));
-  rows.push({ id: "x:logout", title: "🚪 लॉगआउट", description: "इस नंबर से ERP WhatsApp बंद करें" });
-  return { type: "list", body: "सारी सेवाएँ देखने के लिए नीचे दबाएँ 👇", button: "☰ और सेवाएँ",
-    sections: [{ title: "सेवाएँ", rows: rows.slice(0, 10) }] };
+  rows.push({ id: "x:logout", title: "🚪 Logout", description: "Stop ERP WhatsApp on this number" });
+  return { type: "list", body: "Tap below to explore More Services 👇", button: "☰ More Services",
+    sections: [{ title: "Services", rows: rows.slice(0, 10) }] };
 }
 function dateList(kind) {
-  return { type: "list", body: (svc(kind)?.title || "") + "\nकिस तारीख का देखना है? 📅", button: "📅 तारीख चुनें",
-    sections: [{ title: "तारीख", rows: PERIODS.map((p) => ({ id: "d:" + kind + ":" + p.id, title: p.title, ...(p.desc ? { description: p.desc } : {}) })) }] };
+  return { type: "list", body: (svc(kind)?.title || "") + "\nSelect the duration 📅", button: "📅 Select Duration",
+    sections: [{ title: "Duration", rows: PERIODS.map((p) => ({ id: "d:" + kind + ":" + p.id, title: p.title, ...(p.desc ? { description: p.desc } : {}) })) }] };
 }
 export const menu = (ctx, lead) => [welcome(ctx, lead), moreList(ctx)];
 
@@ -147,7 +147,7 @@ export function staffStep(state, input, ctx) {
   const now = ctx.now || Date.now();
 
   if (!MENU_ROLES.includes(w.role)) {
-    return out([{ type: "text", body: "नमस्ते " + w.name + " 🙏\nअभी " + (ROLE_NAME[w.role] || w.role) + " के लिए WhatsApp मेनू नहीं है। ERP वेबसाइट https://luxurywristbrand.com इस्तेमाल करें।" }]);
+    return out([{ type: "text", body: "Hello " + w.name + " 🙏\nThe WhatsApp menu is not available for " + (ROLE_NAME[w.role] || w.role) + " yet. Please use https://luxurywristbrand.com" }]);
   }
 
   // ---- first time: verify the number with a 6-digit code ----
@@ -156,15 +156,15 @@ export function staffStep(state, input, ctx) {
     if (code && st.stage === "code") return out([], { type: "check_code", code: code[0] });
     if (pick === "v:resend" || st.stage !== "code" || now - (st.codeAt || 0) > 10 * 60e3) {
       st = { ...st, stage: "code", codeAt: now };
-      return out([{ type: "text", body: "नमस्ते *" + w.name + "* 🙏\nयह नंबर ERP में *" + (ROLE_NAME[w.role] || w.role) + "* के नाम पर है।\n\n🔐 पहली बार वेरिफिकेशन: अभी आपको 6 अंक का कोड भेजा है। वह कोड यहाँ लिखकर भेजें (10 मिनट तक चलेगा)।" }],
+      return out([{ type: "text", body: "Hello *" + w.name + "* 🙏\nThis number is registered in the ERP as *" + (ROLE_NAME[w.role] || w.role) + "*.\n\n🔐 First-time verification: we have sent you a 6-digit code. Please type the code here (valid for 10 minutes)." }],
         { type: "send_code" });
     }
-    return out([{ type: "buttons", body: "🔐 ऊपर आया 6 अंक का कोड यहाँ लिखें।", buttons: [{ id: "v:resend", title: "🔁 नया कोड भेजो" }] }]);
+    return out([{ type: "buttons", body: "🔐 Please type the 6-digit code sent above.", buttons: [{ id: "v:resend", title: "🔁 Send new code" }] }]);
   }
 
   if (pick === "x:logout") {
     st = { mode: "staff", stage: "idle", kind: "", codeAt: 0 };
-    return out([{ type: "text", body: "✅ लॉगआउट हो गया। अगली बार \"Hi\" भेजने पर फिर से कोड से वेरिफाई करना होगा।" }], { type: "logout" });
+    return out([{ type: "text", body: "✅ Logged out. Next time you send \"Hi\" you will need to verify with a code again." }], { type: "logout" });
   }
   if (pick === "m:menu" || pick === "v:resend" || (!pick && START.test(text))) {
     st = { ...st, stage: "idle", kind: "" };
@@ -177,7 +177,7 @@ export function staffStep(state, input, ctx) {
   }
   if (pick.startsWith("s:")) {
     const s = svc(pick.slice(2));
-    if (!s || !s.roles.includes(w.role)) return out(menu(ctx, "यह सेवा आपके लिए नहीं है।"));
+    if (!s || !s.roles.includes(w.role)) return out(menu(ctx, "This service is not available for you."));
     if (!s.dated) return out([], { type: "report", kind: s.id, from: ctx.today, to: ctx.today });
     st = { ...st, stage: "pick", kind: s.id };
     return out([dateList(s.id)]);
@@ -188,7 +188,7 @@ export function staffStep(state, input, ctx) {
     if (!s || !s.roles.includes(w.role)) return out(menu(ctx));
     if (pid === "custom") {
       st = { ...st, stage: "date", kind };
-      return out([{ type: "text", body: "📅 तारीख लिखें:\n• एक दिन: *15/12*\n• कई दिन: *01/12 - 15/12*\n• साल के साथ: *01/04/2026 - 31/03/2027*" }]);
+      return out([{ type: "text", body: "📅 Type the date:\n• One day: *15/12*\n• Date range: *01/12 - 15/12*\n• With year: *01/04/2026 - 31/03/2027*" }]);
     }
     const r = periodRange(pid, ctx.today);
     if (!r) return out([dateList(kind)]);
@@ -197,7 +197,7 @@ export function staffStep(state, input, ctx) {
   }
   if (st.stage === "date" && text) {
     const r = parseDates(text, ctx.today);
-    if (!r) return out([{ type: "text", body: "तारीख समझ नहीं आई। ऐसे लिखें: 15/12 या 01/12 - 15/12" }]);
+    if (!r) return out([{ type: "text", body: "Could not read the date. Type like: 15/12 or 01/12 - 15/12" }]);
     st = { ...st, stage: "idle" };
     return out([], { type: "report", kind: st.kind || "summary", from: r.from, to: r.to });
   }
@@ -215,7 +215,7 @@ export function staffStep(state, input, ctx) {
       return out([dateList(s.id)]);
     }
   }
-  return out(menu(ctx, "समझ नहीं आया 🙂 नीचे से चुनें।"));
+  return out(menu(ctx, "Sorry, I did not understand 🙂 Please choose below."));
 }
 
 // ---- report text -----------------------------------------------------------------------------
@@ -225,56 +225,56 @@ export function rs(n) {
   const last3 = s.slice(-3), rest = s.slice(0, -3);
   return (neg ? "-" : "") + "₹" + (rest ? rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," : "") + last3;
 }
-const STATUS = { pending_approval: "मंज़ूरी बाकी", approved: "मंज़ूर", transport_allocated: "गाड़ी तय", loading: "लोडिंग",
-  loaded: "लोड हो गया", invoiced: "बिल बना", dispatched: "निकल गया", cancelled: "रद्द" };
+const STATUS = { pending_approval: "Approval pending", approved: "Approved", transport_allocated: "Vehicle assigned", loading: "Loading",
+  loaded: "Loaded", invoiced: "Billed", dispatched: "Dispatched", cancelled: "Cancelled" };
 const st = (s) => STATUS[s] || s;
 const list = (rows, f, n) => (rows || []).slice(0, n || 10).map((r, i) => (i + 1) + ". " + f(r)).join("\n");
 
 export function reportText(d) {
   const L = [];
   const label = rangeLabel(d.from, d.to, d.today);
-  const head = { summary: "📊 *सार*", orders: "📦 *ऑर्डर*", pending: "⏳ *पेंडिंग ऑर्डर*", delivered: "✅ *डिलीवर्ड ऑर्डर*",
-    outstanding: "💰 *आउटस्टैंडिंग*", payments: "💵 *पेमेंट मिले*", cash: "🏦 *कैश बुक*" }[d.kind] || "📊";
+  const head = { summary: "📊 *Summary*", orders: "📦 *Orders*", pending: "⏳ *Pending Orders*", delivered: "✅ *Delivered Orders*",
+    outstanding: "💰 *Outstanding*", payments: "💵 *Payments Received*", cash: "🏦 *Cash Book*" }[d.kind] || "📊";
   const asNow = d.kind === "pending" || d.kind === "outstanding";
-  L.push(head + " · " + (asNow ? "अभी तक (" + dmy(d.today) + ")" : label));
-  if (d.role === "sales" || d.role === "salesman") L.push("_सिर्फ आपके ऑर्डर / पार्टी_");
+  L.push(head + " · " + (asNow ? "as of " + dmy(d.today) : label));
+  if (d.role === "sales" || d.role === "salesman") L.push("_Only your orders / parties_");
   const full = d.kind !== "summary";
 
   if (d.orders) {
     const o = d.orders;
-    L.push("", "📦 ऑर्डर: *" + o.count + "* · *" + rs(o.amount) + "* · " + o.cases + " केस" + (o.cancelled ? " · रद्द " + o.cancelled : ""));
-    if (full && o.by_sales && o.by_sales.length) L.push("सेल्समैन वाइज़:\n" + list(o.by_sales, (r) => r.name + " — " + r.count + " · " + rs(r.amount), 8));
-    if (full && o.list && o.list.length) L.push("बड़े ऑर्डर:\n" + list(o.list, (r) => r.party + " — *" + rs(r.amount) + "* (" + st(r.status) + ")"));
+    L.push("", "📦 Orders: *" + o.count + "* · *" + rs(o.amount) + "* · " + o.cases + " cases" + (o.cancelled ? " · cancelled " + o.cancelled : ""));
+    if (full && o.by_sales && o.by_sales.length) L.push("Salesman-wise:\n" + list(o.by_sales, (r) => r.name + " — " + r.count + " · " + rs(r.amount), 8));
+    if (full && o.list && o.list.length) L.push("Top orders:\n" + list(o.list, (r) => r.party + " — *" + rs(r.amount) + "* (" + st(r.status) + ")"));
   }
   if (d.delivered) {
     const o = d.delivered;
-    L.push("", "✅ डिलीवर्ड: *" + o.count + "* · *" + rs(o.amount) + "*");
+    L.push("", "✅ Delivered: *" + o.count + "* · *" + rs(o.amount) + "*");
     if (full && o.list && o.list.length) L.push(list(o.list, (r) => r.party + " — " + rs(r.amount)));
   }
   if (d.pending) {
     const o = d.pending;
     const bs = Object.entries(o.by_status || {}).map(([k, v]) => st(k) + " " + v).join(" · ");
-    L.push("", "⏳ पेंडिंग (अभी): *" + o.count + "* · *" + rs(o.amount) + "*" + (bs ? "\n" + bs : ""));
+    L.push("", "⏳ Pending (now): *" + o.count + "* · *" + rs(o.amount) + "*" + (bs ? "\n" + bs : ""));
     if (full && o.list && o.list.length) L.push(list(o.list, (r) => dmy(r.date).slice(0, 5) + " " + r.party + " — " + rs(r.amount) + " (" + st(r.status) + ")", 15));
   }
   if (d.payments) {
     const p = d.payments;
     const bm = Object.entries(p.by_mode || {}).map(([k, v]) => k + " " + rs(v)).join(" · ");
-    L.push("", "💵 पेमेंट: *" + rs(p.amount) + "* (" + p.count + ")" + (p.pending ? " · ⚠️ चेक बाकी " + rs(p.pending) : "") + (bm ? "\n" + bm : ""));
+    L.push("", "💵 Payments: *" + rs(p.amount) + "* (" + p.count + ")" + (p.pending ? " · ⚠️ to verify " + rs(p.pending) : "") + (bm ? "\n" + bm : ""));
   }
   if (d.cash) {
     const c = d.cash;
-    if (c.error) L.push("", "🏦 कैश: अभी नहीं मिला");
-    else L.push("", "🏦 कैश: ओपनिंग " + rs(c.opening) + "\n➕ आया *" + rs(c.cash_in) + "* · ➖ गया *" + rs(c.cash_out) + "*\n🟰 क्लोज़िंग *" + rs(c.closing) + "*" +
-      (c.last_close ? "\n_आखिरी Close Day: " + dmy(c.last_close) + "_" : ""));
+    if (c.error) L.push("", "🏦 Cash: not available now");
+    else L.push("", "🏦 Cash: opening " + rs(c.opening) + "\n➕ In *" + rs(c.cash_in) + "* · ➖ Out *" + rs(c.cash_out) + "*\n🟰 Closing *" + rs(c.closing) + "*" +
+      (c.last_close ? "\n_Last Close Day: " + dmy(c.last_close) + "_" : ""));
   }
   if (d.outstanding) {
     const o = d.outstanding;
-    L.push("", "💰 आउटस्टैंडिंग: *" + rs(o.total) + "* · " + o.parties + " पार्टी" + (o.bills ? " · " + o.bills + " बिल" : ""));
-    if (o.list && o.list.length) L.push(list(o.list, (r) => (r.days > 30 ? "🔴 " : "") + r.party + " — *" + rs(r.amount) + "*" + (r.days != null ? " · " + r.days + " दिन" : ""), full ? 15 : 5));
-    if (full && o.list && o.list.some((r) => r.days > 30)) L.push("_🔴 = 30 दिन से पुराना बिल_");
+    L.push("", "💰 Outstanding: *" + rs(o.total) + "* · " + o.parties + " parties" + (o.bills ? " · " + o.bills + " bills" : ""));
+    if (o.list && o.list.length) L.push(list(o.list, (r) => (r.days > 30 ? "🔴 " : "") + r.party + " — *" + rs(r.amount) + "*" + (r.days != null ? " · " + r.days + (r.days === 1 ? " day" : " days") : ""), full ? 15 : 5));
+    if (full && o.list && o.list.some((r) => r.days > 30)) L.push("_🔴 = bill older than 30 days_");
   }
-  L.push("", "_पूरी डिटेल: https://luxurywristbrand.com_");
+  L.push("", "_Full details: https://luxurywristbrand.com_");
   let t = L.join("\n");
   // Godown Manager: counts and cases only, no rupees (same as the website).
   if (d.role === "warehouse") t = t.replace(/\s*[·—]?\s*\*?₹[\d,]+\*?/g, "");
@@ -282,8 +282,8 @@ export function reportText(d) {
 }
 
 export function reportReplies(d) {
-  const buttons = [{ id: "m:menu", title: "🏠 मेन मेनू" }, { id: "s:more", title: "☰ और सेवाएँ" }];
+  const buttons = [{ id: "m:menu", title: "🏠 Main Menu" }, { id: "s:more", title: "☰ More Services" }];
   const s = svc(d.kind);
-  if (s && s.dated) buttons.splice(1, 0, { id: "s:" + d.kind, title: "📅 दूसरी तारीख" });
-  return [{ type: "text", body: reportText(d) }, { type: "buttons", body: "आगे क्या देखना है? 👇", buttons }];
+  if (s && s.dated) buttons.splice(1, 0, { id: "s:" + d.kind, title: "📅 Other Dates" });
+  return [{ type: "text", body: reportText(d) }, { type: "buttons", body: "What would you like to see next? 👇", buttons }];
 }
