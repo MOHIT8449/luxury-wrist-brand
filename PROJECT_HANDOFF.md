@@ -14,6 +14,11 @@
 - `supabase/functions/lwb-wa-order/landing.js` (pure calc + SVG card + text fallback); index.ts renders PNG with resvg-wasm + Roboto,
   uploads to Meta media and sends type image. If the photo fails, the same rates go as text.
 - Tests: tests/whatsapp-order/landing-card.test.mjs.
+## What's new = Admin only (16 Dec 2026, Mohit)
+- Mohit: system change notes were reaching every role; only Admin should ever see what changed in the system.
+- `erp-shell.js` loads `whats-new.js` only for role admin; `whats-new.js` init / list return nothing for any other role (no ✨ button, no red count, no popup).
+- `functions/_middleware.js`: `/whats-new.json` is served only when the request carries a login token for which Supabase `lwb_is_admin()` is true (else 404, `no-store`); `whats-new.js` sends the token. No SQL change.
+- Tests `tests/whats-new` (5): non-admin roles get nothing and never download the list; admin panel as before; server gate 404 / 200.
 
 ## ERP on WhatsApp for staff, SBI-style menu (16 Dec 2026, Mohit)
 - Mohit: like SBI WhatsApp banking, staff send "Hi" to 99926 99905; first time verify the number; then role-wise menu (Admin all, Salesman only his data), date pick (today / yesterday / month / previous month / FY / custom), orders, pending, delivered, outstanding.

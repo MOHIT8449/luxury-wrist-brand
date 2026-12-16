@@ -59,7 +59,7 @@ const require=createRequire(import.meta.url);
 let chromium;try{({chromium}=require('playwright'))}catch(e){}
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const shots=process.env.WN_SHOTS||'';
-test('panel: role filter, numbered, EN / HI, OK saves the top id',{skip:!chromium&&'playwright not installed'},async()=>{
+test('panel: Admin only, numbered, EN / HI, OK saves the top id',{skip:!chromium&&'playwright not installed'},async()=>{
   const srv=createServer(async(q,s)=>{try{const p=decodeURIComponent(new URL(q.url,'http://x').pathname);const b=await readFile(join(root,p));
     s.writeHead(200,{'content-type':{'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json'}[extname(p)]||'application/octet-stream'});s.end(b)}catch(e){s.writeHead(404);s.end()}});
   await new Promise(r=>srv.listen(0,r));const base='http://127.0.0.1:'+srv.address().port+'/tests/whats-new/fixture.html';
@@ -69,41 +69,60 @@ test('panel: role filter, numbered, EN / HI, OK saves the top id',{skip:!chromiu
     await p.route(/supabase\.co/,r=>r.abort());await p.goto(base+'?'+qs);await p.waitForSelector('.lwb-wn',{timeout:5000});return p};
   try{
     const rows=j.items;
-    // Accounts: only entries for accounts or everyone, numbered 1, 2, 3 …
-    let p=await page('role=accounts&name=VISHAL&lang=hi');
-    const want=Math.min(40,rows.filter(i=>i.roles.includes('*')||i.roles.includes('accounts')).length);
-    assert.equal(await p.locator('.lwb-wn-it').count(),want);
-    assert.equal(await p.locator('.lwb-wn-no').first().textContent(),'1');
-    assert.match(await p.locator('.lwb-wn-hd').textContent(),/क्या नया है/);
-    assert.equal((await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)),true,'no sideways scroll');
-    await shot(p,'1-accounts-hindi-web.png');
-    await p.click('.lwb-wn-lang button[data-l=en]');
-    assert.match(await p.locator('.lwb-wn-hd').textContent(),/What's new/);
-    await shot(p,'2-accounts-english-web.png');
-    await p.click('.lwb-wn-ok');
-    assert.equal(await p.$('.lwb-wn'),null,'closed after OK');
-    assert.deepEqual(await p.evaluate(()=>marked),[Math.max(...rows.filter(i=>i.roles.includes('*')||i.roles.includes('accounts')).map(i=>i.id))]);
-    assert.equal(await p.$('.lwb-wn-dot'),null,'red count gone');
-    await p.close();
-    // Admin sees every entry with role tags.
-    p=await page('role=admin&name=MOHIT&lang=hi');
+    // Admin only (16 Dec 2026): every other role gets no panel, no ✨ button, no list download.
+    for(const [r,vp,n] of [['accounts',{width:1366,height:768},'1-accounts-nothing-web.png'],['manager',{width:1366,height:768},'2-sales-head-nothing-web.png'],
+                           ['warehouse',{width:390,height:844},'4-godown-nothing-phone.png'],['sales',{width:390,height:844},'5-salesman-nothing-phone.png']]){
+      const ph=vp.width<500;const p=await b.newPage({viewport:vp,deviceScaleFactor:ph?2:1,isMobile:ph,hasTouch:ph});
+      await p.route(/supabase\.co/,x=>x.abort());await p.goto(base+'?role='+r+'&lang=hi');await p.waitForTimeout(2000);
+      assert.equal(await p.$('.lwb-wn'),null,r+': no panel');
+      assert.equal(await p.$('.lwb-wn-btn'),null,r+': no button');
+      assert.deepEqual(await p.evaluate(()=>fetched),[],r+': list never downloaded');
+      await p.evaluate(()=>LWBWhatsNew.open());assert.equal(await p.locator('.lwb-wn-it').count(),0,r+': even forced open shows nothing');
+      await p.evaluate(()=>LWBWhatsNew.close());
+      await shot(p,n);await p.close();
+    }
+    // Admin sees every entry with role tags, list fetched with the login token.
+    let p=await page('role=admin&name=MOHIT&lang=hi');
     assert.equal(await p.locator('.lwb-wn-it').count(),Math.min(rows.length,40));  // whats-new.js MAX_ROWS = 40 newest
     assert.ok(await p.locator('.lwb-wn-tag:not(.nwb)').count()>0,'role tags for admin');
-    await shot(p,'3-admin-all-roles-web.png');await p.close();
-    // Godown Manager on phone: bottom sheet, own entries only, no sideways scroll.
-    p=await page('role=warehouse&name=SURESH&lang=hi',{width:390,height:844});
-    assert.equal(await p.locator('.lwb-wn-it').count(),Math.min(40,rows.filter(i=>i.roles.includes('*')||i.roles.includes('warehouse')).length));
+    assert.equal((await p.evaluate(()=>fetched))[0],'Bearer tok-admin','list asked with login token');
+    assert.equal((await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)),true,'no sideways scroll');
+    await shot(p,'3-admin-all-roles-web.png');
+    await p.click('.lwb-wn-lang button[data-l=en]');
+    assert.match(await p.locator('.lwb-wn-hd').textContent(),/What's new/);
+    await p.click('.lwb-wn-ok');
+    assert.equal(await p.$('.lwb-wn'),null,'closed after OK');
+    assert.deepEqual(await p.evaluate(()=>marked),[Math.max(...rows.map(i=>i.id))]);
+    await p.close();
+    p=await page('role=admin&name=MOHIT&lang=hi',{width:390,height:844});
     assert.equal((await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)),true,'phone: no sideways scroll');
-    await shot(p,'4-godown-hindi-phone.png');await p.close();
-    p=await page('role=sales&name=RAMESH&lang=en',{width:390,height:844});await shot(p,'5-salesman-english-phone.png');await p.close();
+    await shot(p,'6-admin-phone.png');await p.close();
     // Already seen everything: does not open by itself; ✨ button opens it with no NEW.
     const top=Math.max(...rows.map(i=>i.id));
     const q=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
-    await q.goto(base+'?role=accounts&lang=hi&seen='+top);await q.waitForTimeout(2000);
+    await q.goto(base+'?role=admin&lang=hi&seen='+top);await q.waitForTimeout(2000);
     assert.equal(await q.$('.lwb-wn'),null,'seen: no popup');
-    await shot(q,'6-seen-topbar-button-phone.png');
+    await shot(q,'7-admin-seen-topbar-button-phone.png');
     await q.click('.lwb-wn-btn');await q.waitForSelector('.lwb-wn');
     assert.equal(await q.locator('.lwb-wn-it.nw').count(),0);
-    await shot(q,'7-open-from-button-old-updates-phone.png');
+    await shot(q,'8-admin-open-from-button-phone.png');
   }finally{await b.close();srv.close()}
+});
+
+// Server gate: /whats-new.json only for an Admin login (functions/_middleware.js).
+test('server: whats-new.json is 404 unless Supabase says Admin',async()=>{
+  const {onRequest}=await import('../../functions/_middleware.js');
+  const f0=globalThis.fetch;const asked=[];
+  globalThis.fetch=async(u,o)=>{asked.push(o.headers.authorization);return new Response(JSON.stringify(o.headers.authorization==='Bearer ADMIN'),{status:200})};
+  const next=async()=>new Response('{"items":[]}',{status:200,headers:{'cache-control':'public, max-age=600'}});
+  const go=h=>onRequest({request:new Request('https://luxurywristbrand.com/whats-new.json?t=1',{headers:h}),next});
+  try{
+    assert.equal((await go({})).status,404,'no login');
+    assert.equal((await go({authorization:'Bearer SALES'})).status,404,'other role');
+    const ok=await go({authorization:'Bearer ADMIN'});
+    assert.equal(ok.status,200,'admin');assert.equal(ok.headers.get('cache-control'),'no-store, private');
+    assert.deepEqual(asked,['Bearer SALES','Bearer ADMIN']);
+    const other=await onRequest({request:new Request('https://luxurywristbrand.com/dashboard.html'),next});
+    assert.equal(other.status,200,'other pages untouched');
+  }finally{globalThis.fetch=f0}
 });
