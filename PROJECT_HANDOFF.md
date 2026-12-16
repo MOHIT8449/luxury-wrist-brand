@@ -8,6 +8,9 @@
 ## My Trip: ✓ Deliver always shown (16 Dec 2026)
 
 - `driver-trip.html`: the next-stop card showed ✓ Deliver only after 📍 Reached was saved. Reached needs phone GPS, so a driver with location off never got Deliver (LXY-01299, MEHUL VALVI). Now Deliver is always there; Reached stays first and highlighted while not done. A failed Reached toast says Deliver still works.
+- In-app navigation (Porter / Rapido style) on `driver-trip.html`: road route from the driver's live phone location to the next stop (or godown when returning), next turn in Hindi + km, km / minutes left, arrival time. Google DirectionsService (traffic, finds an unpinned party by name), fallback OSRM public router (pinned party only). Re-routes when >70 m off the line, every 5 min otherwise.
+- `lwb_driver_location_on.sql`: driver logins tracked again (`lwb_track_me` tracked only for role driver; `lwb_driver_track_ping` driver only). Other staff stay off (23 Nov switch-off). Applied live on 16 Dec.
+- `lwb_driver_reached_godown_guard.sql`: Reached inside the godown circle is refused; 2 party pins that were saved at the godown were cleared. Applied live on 16 Dec.
 
 ## Driver Returns: "Count to verify" 14 but list empty under a brand (16 Dec 2026, Mohit)
 - Bug: with brand COCA-COLA picked, the Count to verify tab showed 14 but the list said "No return count to verify". The 14 were no-bill gate returns (GR-0001..GR-0014, all COCA-COLA). The count was not brand filtered; the list filtered by the brand of the PO (`OB`, from order_items), and a no-bill return has no PO, so every one was hidden.
