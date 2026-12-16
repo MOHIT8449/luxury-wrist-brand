@@ -328,7 +328,7 @@
     }
   </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261216va">
-<script src="erp-shell.js?v=20261216sx" data-auto defer></script>
+<script src="erp-shell.js?v=20261216sy" data-auto defer></script>
 </head>
 
 <body>
@@ -729,7 +729,7 @@ async function initialize() {
 
 
     document.getElementById("invoiceDate").value =
-      new Date().toISOString().split("T")[0];
+      new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}); // IST day (was the UTC day before 5:30 AM)
 
 
     document.getElementById("loading").style.display =

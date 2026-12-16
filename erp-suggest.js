@@ -87,20 +87,26 @@
     if(!client.c)client.c=window.supabase.createClient("https://qstgwhbgbznxemajtave.supabase.co","sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o");
     return client.c;
   }
+  // Lists are kept per login (bug check fix): after a logout the next person on the same phone / PC
+  // must not see the last person's party names or recent searches.
+  function uid(){try{const a=JSON.parse(localStorage.getItem("sb-qstgwhbgbznxemajtave-auth-token")||"null");return (a&&a.user&&a.user.id)||""}catch(e){return ""}}
+  try{sessionStorage.removeItem("lwbSugM")}catch(e){} // old shared copy
   function loadMasters(){
+    if(masters&&masters.u!==uid()){masters=null;mIdx=null;mIdxOf=null}
     if(masters||mLoading)return mLoading;
-    try{const c=JSON.parse(sessionStorage.getItem("lwbSugM")||"null");if(c&&Date.now()-c.t<30*60e3){masters=c;return null}}catch(e){}
+    const u=uid();if(!u)return null;
+    try{const c=JSON.parse(sessionStorage.getItem("lwbSugM:"+u)||"null");if(c&&c.u===u&&Date.now()-c.t<30*60e3){masters=c;return null}}catch(e){}
     mLoading=(async()=>{
       try{
         const db=client();if(!db)return;
-        const {data:{session}}=await db.auth.getSession();if(!session)return;
+        const {data:{session}}=await db.auth.getSession();if(!session||session.user.id!==u)return;
         const [p,s]=await Promise.all([
           db.from("lwb_customer_master").select("customer_name").eq("is_active",true).order("customer_name").limit(5000),
           db.from("sku_master").select("sku_name").order("sku_name").limit(5000)]);
         const uniq=a=>[...new Set(a.map(clean).filter(Boolean))];
-        masters={t:Date.now(),p:uniq(((p&&p.data)||[]).map(r=>r.customer_name)),s:uniq(((s&&s.data)||[]).map(r=>r.sku_name))};
-        if(masters.p.length||masters.s.length)try{sessionStorage.setItem("lwbSugM",JSON.stringify(masters))}catch(e){}
-        if(cur)render();
+        masters={t:Date.now(),u,p:uniq(((p&&p.data)||[]).map(r=>r.customer_name)),s:uniq(((s&&s.data)||[]).map(r=>r.sku_name))};
+        if(masters.p.length||masters.s.length)try{sessionStorage.setItem("lwbSugM:"+u,JSON.stringify(masters))}catch(e){}
+        if(cur&&!cur.shut)render(); // not when the person closed the list (Esc / pick) meanwhile
       }catch(e){}finally{mLoading=null}
     })();
     return mLoading;
@@ -113,10 +119,10 @@
   }
 
   // ---- 3. recent searches (per page + box) ----
-  const rKey=i=>"lwbSugR:"+location.pathname.replace(/^.*\//,"")+":"+(i.id||i.name||i.placeholder||"q").slice(0,40);
+  const rKey=i=>"lwbSugR:"+uid()+":"+location.pathname.replace(/^.*\//,"")+":"+(i.id||i.name||i.placeholder||"q").slice(0,40);
   function recent(i){try{return JSON.parse(localStorage.getItem(rKey(i))||"[]")}catch(e){return []}}
   function remember(i,v){
-    v=clean(v);if(v.length<2)return;
+    v=clean(v);if(v.length<2||!uid())return;
     try{const a=recent(i).filter(x=>norm(x)!==norm(v));a.unshift(v);localStorage.setItem(rKey(i),JSON.stringify(a.slice(0,8)))}catch(e){}
   }
 
@@ -199,6 +205,7 @@
     const c=cur;if(!c)return;const x=c.items[k];if(!x)return;
     const inp=c.inp;
     hide();
+    c.shut=true;
     inp.value=x.t;
     remember(inp,x.t);
     try{inp.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"insertReplacementText",data:x.t}))}catch(e){inp.dispatchEvent(new Event("input",{bubbles:true}))}
@@ -237,6 +244,7 @@
   let tm=0;
   D.addEventListener("input",e=>{
     const c=cur;if(!c||e.target!==c.inp||e.isComposing)return;
+    c.shut=false; // typing again opens the list again
     if(!clean(c.inp.value))harvest(false); // box emptied: the page shows its full list again
     clearTimeout(tm);tm=setTimeout(render,60);
   });
@@ -250,8 +258,8 @@
       // keep erp-keys.js from jumping to the next field after this pick
       e.preventDefault();e.stopPropagation();c.inp.setAttribute("aria-expanded","true");pick(c.hi);
       const inp=c.inp;setTimeout(()=>{if(!cur||cur.inp!==inp||cur.box.style.display==="none")inp.removeAttribute("aria-expanded")},80);
-    }else if(k==="Enter"){remember(c.inp,c.inp.value);hide()}
-    else if((k==="Escape"||k==="Esc")&&open){e.preventDefault();e.stopPropagation();hide()}
+    }else if(k==="Enter"){remember(c.inp,c.inp.value);c.shut=true;hide()}
+    else if((k==="Escape"||k==="Esc")&&open){e.preventDefault();e.stopPropagation();c.shut=true;hide()}
     else if(k==="Tab"&&open&&c.hi>=0){pick(c.hi)}
   },true);
   addEventListener("resize",()=>cur&&place());
