@@ -76,17 +76,23 @@
     box.innerHTML='<div class="pm"><div class="pm-msg">🛰 Loading live vehicle…</div></div>';
     try{
       const {data:{session}}=await db.auth.getSession();
-      const [r,t,p]=await Promise.all([
+      const [r,t,p,,ph0]=await Promise.all([
         fetch("/api/gps",{headers:{authorization:"Bearer "+(session&&session.access_token)},cache:"no-store"}).then(x=>x.json().then(j=>x.ok?j:Promise.reject(Error(j.error||"GPS error")))),
         db.rpc("lwb_gps_trips",{p_day:null}),
         db.rpc("lwb_gps_points_day",{p_day:null,p_vehicle:vk}),
-        loadLeaflet()]);
+        loadLeaflet(),
+        // Driver's phone (Driver login): shown when the vehicle GPS device is silent (16 Dec 2026).
+        db.rpc("lwb_po_driver_phone",{p_order_no:String(o.order_no||"")}).then(x=>x,()=>({data:null}))]);
       if(box.dataset.pm!==id)return;
-      const v=(r.vehicles||[]).find(x=>same(key(x.name||x.id),vk));
+      let v=(r.vehicles||[]).find(x=>same(key(x.name||x.id),vk));
       const td=t.data||{},trip=(td.trips||[]).find(x=>same(x.vehicle_key,vk)&&String(x.order_no)===String(o.order_no));
       const g=td.godown&&td.godown.lat!=null?td.godown:null;
-      if(!v){box.innerHTML='<div class="pm"><div class="pm-msg">🛰 '+esc(o.vehicle_no)+' has no GPS device in Reflect Tracker, so no live map.</div></div>';return}
-      const [st,stT]=state(v),reached=trip&&trip.reached_at;
+      const ph=ph0&&ph0.data&&ph0.data.lat!=null&&Date.now()-new Date(ph0.data.at)<=30*6e4?ph0.data:null;
+      if(!v&&!ph){box.innerHTML='<div class="pm"><div class="pm-msg">🛰 '+esc(o.vehicle_no)+' has no GPS device in Reflect Tracker, so no live map.</div></div>';return}
+      let [st,stT]=v?state(v):["lost","No GPS data"];const reached=trip&&trip.reached_at;
+      // Vehicle GPS silent but the driver's phone is live: the phone is the truck on the map.
+      const usePh=st==="lost"&&ph;
+      if(usePh){v={name:(v&&v.name)||o.vehicle_no,lat:ph.lat,lng:ph.lng,speed:ph.speed?Math.round(ph.speed):0,at:ph.at};st="run";stT="📱 Driver phone live"}
       const far=trip&&trip.lat!=null&&v.lat!=null?meters(v.lat,v.lng,trip.lat,trip.lng)/1000:null;
       const since=o.since?new Date(o.since).getTime():Date.now()-6*36e5;
       const road=(Array.isArray(p.data)?p.data:[]).filter(x=>new Date(x[1]).getTime()>=since-10*6e4).map(x=>[Number(x[2]),Number(x[3])]);
