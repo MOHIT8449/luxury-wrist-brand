@@ -648,6 +648,7 @@
     const shade=document.createElement("div");shade.className="erp-shade";
     document.body.prepend(top,side,shade);
     drawQuick();
+    corp(top,side,groups,isActive,role,page,title,group,opts);
 
     const narrow=()=>window.matchMedia("(max-width:980px)").matches;
     let closed=false;
@@ -729,7 +730,7 @@
     refreshAccess(role).then(changed=>{
       if(!changed)return;
       if(blocked(role,page,hiddenPages()))return;
-      groups=menuForMe(role);flat=groups.flatMap(g=>g.items.map(i=>({...i,g:g.group})));drawSide();drawQuick();
+      groups=menuForMe(role);flat=groups.flatMap(g=>g.items.map(i=>({...i,g:g.group})));drawSide();drawQuick();corp(top,side,groups,isActive,role,page,title,group,opts);
       if(role!=="driver")bottomNav(page,role);
       pageTabs(page,role);
       document.dispatchEvent(new CustomEvent("erp:access"));
@@ -756,28 +757,120 @@
     root.prepend(nav);
   }
 
+
+  /* Corporate look (Mohit, 17 Dec 2026: "professional, corporate, like a big bank / MNC site, green + gold").
+     Computer: thin strip on top (live, date, help, A- / A / A+, high contrast), logo + big search + New PO in
+     the top bar, and one menu bar under it whose groups open a wide drop-down panel (the side menu is not
+     used there). Breadcrumb at the top of every page. Phone: side menu with your name and A- / A / A+ on top,
+     bottom bar with Home, two daily pages, New PO and Menu. Only the look changes: same pages, same rights. */
+  const FS_KEY="lwbFs",HC_KEY="lwbHc",FS=[0.92,1,1.1];
+  function fsSet(n){n=Math.max(0,Math.min(2,n|0));try{localStorage.setItem(FS_KEY,String(n))}catch(e){}
+    document.documentElement.style.setProperty("--erp-zoom",FS[n]);document.querySelectorAll("[data-fs]").forEach(b=>b.classList.toggle("on",Number(b.dataset.fs)===n))}
+  function fsGet(){let n=1;try{n=Number(localStorage.getItem(FS_KEY)??1)}catch(e){}return Number.isFinite(n)?n:1}
+  function hcSet(on){document.body.classList.toggle("erp-hc",!!on);try{localStorage.setItem(HC_KEY,on?"1":"0")}catch(e){}document.querySelectorAll(".erp-hc-btn").forEach(b=>b.setAttribute("aria-pressed",String(!!on)))}
+  function corp(top,side,groups,isActive,role,page,title,group,opts){
+    if(!document.getElementById("lwbCorpCss")){const l=document.createElement("link");l.id="lwbCorpCss";l.rel="stylesheet";l.href="lwb-corporate.css?v=20261217co";document.head.appendChild(l)}
+    document.body.classList.add("erp-corp");
+    const can=h=>groups.some(g=>g.items.some(i=>i.h.split("#")[0]===h));
+    const fsBtns='<span class="erp-fs" role="group" aria-label="Text size">'+["A-","A","A+"].map((t,n)=>'<button type="button" data-fs="'+n+'" aria-label="Text size '+t+'">'+t+"</button>").join("")+"</span>";
+    // 1. Strip on top (computer)
+    let util=document.querySelector(".erp-util");
+    if(!util){util=document.createElement("div");util.className="erp-util";document.body.prepend(util)}
+    const now=new Date(),day=now.toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric",timeZone:"Asia/Kolkata"});
+    util.innerHTML='<span class="erp-ulive"><i></i>System live</span><span class="sep"></span><span class="erp-util-day">'+esc(day)+'</span><span class="grow"></span>'+
+      '<a href="keyboard-shortcuts.html">'+svg("keyboard")+'Shortcuts</a><span class="sep"></span>'+
+      (can("whatsapp-reports.html")?'<a href="whatsapp-reports.html">'+svg("chat")+'WhatsApp Reports</a><span class="sep"></span>':"")+
+      (can("complaint-box.html")?'<a href="complaint-box.html">'+svg("megaphone")+'Help &amp; Complaints</a><span class="sep"></span>':"")+
+      fsBtns+'<button type="button" class="erp-hc-btn" aria-pressed="false" title="High contrast" aria-label="High contrast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>';
+    // 2. Logo + New PO in the top bar
+    if(!top.querySelector(".erp-tlogo")){
+      const lg=document.createElement("a");lg.className="erp-tlogo";lg.href="dashboard.html";lg.setAttribute("aria-label","Dashboard");
+      lg.innerHTML='<span class="erp-mark" aria-hidden="true">lwb</span><span><b>LUXURY WRIST</b><small>BUSINESS ERP</small></span>';
+      top.querySelector(".erp-burger").after(lg);
+    }
+    const si=top.querySelector(".erp-search input");if(si){si.placeholder="Search any page or module…  (Ctrl K)";si.setAttribute("aria-label","Search any page or module")}
+    const user=top.querySelector(".erp-user");
+    let np=top.querySelector(".erp-newpo");
+    if(can("order-entry.html")&&role!=="driver"){
+      if(!np){np=document.createElement("a");np.className="erp-newpo";np.href="order-entry.html";np.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>New PO</span>';user.querySelector(".who")?.before(np)}
+    }else np?.remove();
+    // 3. Menu bar + wide drop-down (computer)
+    let nav=document.querySelector(".erp-hnav");
+    if(!nav){nav=document.createElement("nav");nav.className="erp-hnav";nav.setAttribute("aria-label","Main menu");top.after(nav)}
+    const secs=groups.filter(g=>!g.so);
+    const loose=secs.filter(g=>!g.group).flatMap(g=>g.items).filter(i=>!i.top||i.h==="dashboard.html");
+    const tabs=[];
+    loose.filter(i=>i.h==="dashboard.html").forEach(i=>tabs.push({t:"Dashboard",i:"home",h:i.h,on:isActive(i)}));
+    secs.filter(g=>g.group&&g.group!=="View only").forEach(g=>tabs.push({t:g.group,i:GROUP_ICON[g.group]||"note",g,on:g.items.some(isActive)}));
+    const vo=secs.find(g=>g.group==="View only");if(vo)tabs.push({t:"View only",i:"note",g:vo,on:vo.items.some(isActive)});
+    loose.filter(i=>i.h!=="dashboard.html").forEach(i=>tabs.push({t:i.t,i:i.i,h:i.h,on:isActive(i)}));
+    const quick=secs.flatMap(g=>g.items).filter(i=>i.top&&i.h!=="dashboard.html");
+    nav.innerHTML='<div class="erp-hnav-w">'+tabs.map((t,n)=>t.g?
+      '<button type="button" class="erp-hn'+(t.on?" on":"")+'" data-n="'+n+'" aria-expanded="false" aria-haspopup="true">'+svg(t.i)+"<span>"+esc(t.t)+'</span><svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>':
+      '<a class="erp-hn'+(t.on?" on":"")+'" href="'+esc(t.h)+'">'+svg(t.i)+"<span>"+esc(t.t)+"</span></a>").join("")+
+      '<span class="grow"></span>'+quick.map(i=>'<a class="erp-hq'+(isActive(i)?" on":"")+'" href="'+esc(i.h)+'">'+svg(i.i)+"<span>"+esc(i.t)+"</span></a>").join("")+
+      '</div><div class="erp-mega" hidden></div>';
+    const mega=nav.querySelector(".erp-mega");
+    const closeMega=()=>{mega.hidden=true;nav.querySelectorAll("button.erp-hn").forEach(b=>{b.classList.remove("open");b.setAttribute("aria-expanded","false")});document.body.classList.remove("erp-mega-open")};
+    const openMega=b=>{
+      const t=tabs[Number(b.dataset.n)];if(!t||!t.g)return;
+      const items=t.g.items,cols=items.length>12?4:items.length>6?3:items.length>3?2:1;
+      const per=Math.ceil(items.length/cols),parts=[];for(let c=0;c<cols;c++)parts.push(items.slice(c*per,c*per+per));
+      mega.innerHTML='<div class="erp-mega-w" style="--cols:'+cols+'"><div class="erp-mega-h">'+svg(t.i)+"<b>"+esc(t.t)+"</b><small>"+items.length+" pages</small></div>"+
+        parts.map(col=>'<div class="erp-mega-c">'+col.map(i=>'<a href="'+esc(i.h)+'" class="'+(isActive(i)?"on":"")+'"><span class="mi">'+svg(i.i)+"</span><span>"+esc(i.t)+"</span></a>").join("")+"</div>").join("")+"</div>";
+      mega.hidden=false;nav.querySelectorAll("button.erp-hn").forEach(x=>{const on=x===b;x.classList.toggle("open",on);x.setAttribute("aria-expanded",String(on))});
+      document.body.classList.add("erp-mega-open");
+    };
+    nav.onclick=e=>{const b=e.target.closest("button.erp-hn");if(!b)return;if(b.classList.contains("open"))closeMega();else openMega(b)};
+    let hv=0;nav.onmouseover=e=>{const b=e.target.closest("button.erp-hn");if(!b||!matchMedia("(hover:hover)").matches)return;clearTimeout(hv);hv=setTimeout(()=>openMega(b),140)};
+    nav.onmouseleave=()=>{clearTimeout(hv);hv=setTimeout(closeMega,220)};nav.onmouseenter=()=>clearTimeout(hv);
+    if(!window.__lwbCorpKeys){window.__lwbCorpKeys=true;
+      document.addEventListener("keydown",e=>{
+        if(e.key==="Escape"&&document.body.classList.contains("erp-mega-open")){document.querySelector(".erp-hnav button.open")?.focus();document.querySelector(".erp-hnav")?.dispatchEvent(new Event("mouseleave"));document.querySelector(".erp-mega").hidden=true;document.body.classList.remove("erp-mega-open");document.querySelectorAll(".erp-hnav button.erp-hn").forEach(b=>{b.classList.remove("open");b.setAttribute("aria-expanded","false")})}
+        if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==="k"){const i=document.querySelector(".erp-top .erp-search input");if(i&&i.offsetParent){e.preventDefault();i.focus();i.select()}}
+      });
+      document.addEventListener("click",e=>{if(!e.target.closest(".erp-hnav")&&document.body.classList.contains("erp-mega-open")){document.querySelector(".erp-mega").hidden=true;document.body.classList.remove("erp-mega-open");document.querySelectorAll(".erp-hnav button.erp-hn").forEach(b=>{b.classList.remove("open");b.setAttribute("aria-expanded","false")})}});
+      document.addEventListener("click",e=>{const f=e.target.closest("[data-fs]");if(f){fsSet(Number(f.dataset.fs));return}if(e.target.closest(".erp-hc-btn"))hcSet(!document.body.classList.contains("erp-hc"))});
+    }
+    // 4. Breadcrumb at the top of the page
+    const main=document.querySelector(".erp-main");
+    if(main&&page!=="dashboard.html"){let bc=main.querySelector(":scope>.erp-bc");if(!bc){bc=document.createElement("nav");bc.className="erp-bc";bc.setAttribute("aria-label","Breadcrumb");main.prepend(bc)}
+      bc.innerHTML='<a href="dashboard.html">'+svg("home")+"Home</a>"+(group?'<span aria-hidden="true">›</span><span>'+esc(group)+"</span>":"")+(page!=="dashboard.html"?'<span aria-hidden="true">›</span><b>'+esc(title)+"</b>":'<span aria-hidden="true">›</span><b>Dashboard</b>');}
+    // 5. Phone side menu: who + text size on top
+    if(!side.querySelector(".erp-side-who")){
+      const w=document.createElement("div");w.className="erp-side-who";
+      w.innerHTML='<span class="erp-avatar">'+esc((opts.name||"U").trim().charAt(0).toUpperCase())+'</span><span class="t"><b>'+esc(opts.name||"User")+"</b><small>"+esc((payRoleName(role)||role).toUpperCase())+"</small></span>"+fsBtns;
+      side.prepend(w);
+    }
+    fsSet(fsGet());let hc=false;try{hc=localStorage.getItem(HC_KEY)==="1"}catch(e){}hcSet(hc);
+  }
+
   // Small role-specific shortcuts; actual permission checks remain on each page / RPC.
   function bottomNav(page,role){
     document.querySelector(".erp-bnav")?.remove();
     document.body.classList.remove("has-bnav");
-    if(page==="dashboard.html")return; // Dashboard uses its menu and search, without a fixed shortcut bar.
+    // Corporate look (17 Dec 2026): the bar shows on every page, Dashboard too: Home · 2 daily pages · New PO · Menu.
     const presets={
       sales:[["Home","dashboard.html","home"],["New Order","order-entry.html","cart"],["PO List","my-sales.html#orders","note"],["My Sales","my-sales.html","chart"]],
-      admin:[["Home","dashboard.html","home"],["New Order","order-entry.html","cart"],["PO List","warehouse-orders.html","note"],["Stock","inventory.html","stock"]],
+      admin:[["Home","dashboard.html","home"],["New Order","order-entry.html","cart"],["PO List","warehouse-orders.html","note"],["Accounts","party-billing.html","bill"]],
       manager:[["Home","dashboard.html","home"],["New Order","order-entry.html","cart"],["PO List","warehouse-orders.html","note"],["Dispatch","loading-dispatch.html","truck"]],
       accounts:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Accounts","party-billing.html","bill"],["Ledger","accounts-books.html","book"]],
       cashier:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Cashier","accounts-dashboard.html#cash","cash"],["Bills","party-billing.html#cash","bill"]],
       warehouse:[["Home","dashboard.html","home"],["Loading","loading-dispatch.html","truck"],["Purchase","purchase-register.html","note"],["Stock","inventory.html","stock"]],
       transport:[["Home","dashboard.html","home"],["Assign","transport-allocation.html","truck"],["Vehicles","fleet-master.html#vehicles","box"],["Drivers","fleet-master.html#drivers","users"]]
     };
-    const permitted=new Set(menuForMe(role).flatMap(g=>g.items.map(i=>i.h.split("#")[0])));
-    let list=presets[role]||[];
+    const permitted=new Set(menuForMe(role).flatMap(g=>g.items.map(i=>i.h.split("#")[0])));permitted.add("dashboard.html");
+    let list=presets[role]||[["Home","dashboard.html","home"]];
     if(role==="manager"&&onDuty())list=list.slice(0,3).concat([["Cashier","accounts-dashboard.html#cash","cash"]],list.slice(3));   // today's cashier
-    const items=list.filter(i=>permitted.has(i[1].split("#")[0]));
-    if(items.length<2)return;
+    let items=list.filter(i=>permitted.has(i[1].split("#")[0]));
+    const newPo=items.find(i=>i[1]==="order-entry.html");
+    items=items.filter(i=>i[1]!=="order-entry.html").slice(0,newPo?3:4);
+    if(newPo)items.splice(Math.min(2,items.length),0,newPo);
     const active=h=>(page==="accounts-dashboard.html"&&h==="party-billing.html")||h===(page+(location.hash||"")) || (!h.includes("#") && h===page && !items.some(i=>i[1]===(page+(location.hash||""))));
     const nav=document.createElement("nav");nav.className="erp-bnav";nav.setAttribute("aria-label","Quick menu");
-    nav.innerHTML=items.map(([t,h,i])=>'<a href="'+h+'" class="'+(h==="order-entry.html"?"new":"")+(active(h)?" active":"")+'"'+(active(h)?' aria-current="page"':'')+'>'+svg(i)+"<span>"+esc(t)+"</span></a>").join("");
+    nav.innerHTML=items.map(([t,h,i])=>'<a href="'+h+'" class="'+(h==="order-entry.html"?"new":"")+(active(h)?" active":"")+'"'+(active(h)?' aria-current="page"':'')+'>'+(h==="order-entry.html"?'<span class="c">'+svg("cart")+"</span>":svg(i))+"<span>"+esc(h==="order-entry.html"?"New PO":t)+"</span></a>").join("")+
+      '<a href="#menu" class="menu" role="button" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></a>';
+    nav.querySelector("a.menu").onclick=e=>{e.preventDefault();document.querySelector(".erp-top .erp-burger")?.click()};
     document.body.appendChild(nav);document.body.classList.add("has-bnav");
     nav.dataset.page=page;
     if(!window.__lwbNavHash){window.__lwbNavHash=true;window.addEventListener("hashchange",()=>bottomNav(page,role))}
