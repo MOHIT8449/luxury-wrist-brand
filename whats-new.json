@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 118, "date": "2026-12-16", "roles": ["driver", "admin"],
+     "en": {"t": "Location Required screen shows how to unblock location", "d": "When the phone has blocked location for the ERP, the screen now shows simple steps (Chrome Site settings, phone app permissions) before Allow Location."},
+     "hi": {"t": "Location Required स्क्रीन पर लोकेशन चालू करने के स्टेप", "d": "फ़ोन ने ERP की लोकेशन ब्लॉक की हो तो स्क्रीन पर आसान स्टेप दिखेंगे: Chrome Site settings और फ़ोन की ऐप permission, फिर Allow Location।"}},
     {"id": 117, "date": "2026-12-16", "roles": ["driver", "admin"], "page": "driver-trip.html",
      "en": {"t": "My Trip: route inside the app, Deliver always shown, driver location on", "d": "Driver sees the road route, next turn, km and minutes left inside My Trip. ✓ Deliver shows even before 📍 Reached. Driver app asks to Allow location again. Reached at the godown is refused."},
      "hi": {"t": "My Trip: ऐप में रास्ता, Deliver हमेशा, ड्राइवर लोकेशन चालू", "d": "My Trip में ही रास्ता, अगला मोड़, बचे km और मिनट दिखेंगे। ✓ Deliver बटन Reached से पहले भी दिखेगा। ड्राइवर ऐप फिर से लोकेशन Allow माँगेगा। गोडाउन में Reached नहीं होगा।"}},

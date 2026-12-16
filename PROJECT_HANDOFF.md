@@ -5,6 +5,10 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Location gate: unblock steps (16 Dec 2026)
+
+- `live-location.js`: a site whose location is blocked never asks again, so 'Allow Location' alone did nothing (MEHUL VALVI's phone). The gate now lists Hindi steps (Chrome Site settings → Location → Allow; phone Settings → Apps → Chrome / LWB → Location). GPS-off shows its own one-line step. Cache keys bumped (`live-location.js?v=20261216lm3`, `erp-shell.js?v=20261216lg`).
+
 ## My Trip: ✓ Deliver always shown (16 Dec 2026)
 
 - `driver-trip.html`: the next-stop card showed ✓ Deliver only after 📍 Reached was saved. Reached needs phone GPS, so a driver with location off never got Deliver (LXY-01299, MEHUL VALVI). Now Deliver is always there; Reached stays first and highlighted while not done. A failed Reached toast says Deliver still works.
