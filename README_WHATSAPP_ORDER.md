@@ -31,3 +31,9 @@ If the sender's number is the Login Mobile of an active ERP user, the staff menu
 "Hi" -> first time a 6-digit code (template `lwb_login_otp`) -> menu by role (Admin / Sales Head / Accounts / Cashier /
 Salesman / Godown Manager) -> date -> report. Code: `staff.js`, SQL `lwb_wa_staff_bot_setup.sql`. Webhook and
 `WA_APP_SECRET` were set on 16 Dec 2026.
+
+## Landing Rate card (16 Dec 2026)
+
+Admin and Sales Head: More Services > "📋 Landing Rate" (or type "landing") sends today's landing / base rate / margin of every
+active Coca-Cola pack as a photo card (same formula as the Rate List page). Data: `lwb_wa_staff_landing(user)` from
+`lwb_wa_staff_landing_setup.sql`; card: `supabase/functions/lwb-wa-order/landing.js`.

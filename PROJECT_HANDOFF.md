@@ -4,6 +4,16 @@
 **Purpose:** Continue the same ERP project from a new ChatGPT conversation without restarting or losing the agreed requirements.
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
+## Landing Rate card on staff WhatsApp (16 Dec 2026, Mohit)
+
+- Admin / Sales Head: WhatsApp 99926 99905 > Hi > More Services > "📋 Landing Rate" (or type "landing") gives a photo card
+  of every active pack: PACK | GR | LANDING | BASE | MARGIN for today (negative margin red, packs with no Base show —).
+- Formula = rates.html calcLanding (PO Maker LANDING sheet), today's MEPD scheme of the pack's SKU categories applied (* on the card).
+  Checked: all 26 landing values match the last saved Rate List snapshot.
+- `lwb_wa_staff_landing_setup.sql`: `lwb_wa_staff_landing(p_user)` (service role only; admin/manager only) gives packs + settings + today's schemes.
+- `supabase/functions/lwb-wa-order/landing.js` (pure calc + SVG card + text fallback); index.ts renders PNG with resvg-wasm + Roboto,
+  uploads to Meta media and sends type image. If the photo fails, the same rates go as text.
+- Tests: tests/whatsapp-order/landing-card.test.mjs.
 ## What's new = Admin only (16 Dec 2026, Mohit)
 - Mohit: system change notes were reaching every role; only Admin should ever see what changed in the system.
 - `erp-shell.js` loads `whats-new.js` only for role admin; `whats-new.js` init / list return nothing for any other role (no ✨ button, no red count, no popup).
