@@ -49,6 +49,9 @@
     location.replace(bak?(to||s.back||"users.html"):"login.html");
   }
 
+  // This page (name + query) for Exit / Switch; a page Admin cannot open (e.g. Driver's My Deliveries) still works for Admin or sends him home.
+  const here=()=>(location.pathname.split("/").pop()||"dashboard.html")+location.search;
+
   // ---------- Start (Admin) ----------
   // Returns true (page moves on) or the error text. `quiet` = caller shows the error itself (picker).
   async function start(target,client,quiet){
@@ -85,13 +88,13 @@
     const back=document.createElement("div");back.className="va-back";
     back.innerHTML='<div class="va-dlg" role="dialog" aria-label="View as user"><div class="va-head"><b>👁 View as user</b><button type="button" class="va-x" aria-label="Close">✕</button></div>'
       +'<p class="va-note">See the website / app exactly as this person sees it (menu, pages, brand, data). View only: nothing can be saved.</p>'
-      +'<div class="va-tools"><input type="search" placeholder="Search name / mobile" aria-label="Search"><select aria-label="Role"><option value="">All roles</option>'
-      +Object.entries(ROLE_NAME).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</select></div>'
+      +'<div class="va-tools"><input type="search" placeholder="Search name / mobile" aria-label="Search"></div><div class="va-chips" role="group" aria-label="Role"></div>'
       +'<p class="va-err" role="alert" hidden></p><div class="va-list"><p class="va-muted">Loading…</p></div><div class="va-log"></div></div>';
     document.body.appendChild(back);
     const close=()=>back.remove();
     back.querySelector(".va-x").onclick=close;back.addEventListener("click",e=>{if(e.target===back)close()});
-    const q=back.querySelector("input"),role=back.querySelector("select"),list=back.querySelector(".va-list");
+    // Role chips with counts (Mohit, 16 Dec 2026): tap Driver → only drivers; one tap on a name opens his view.
+    const q=back.querySelector("input"),chips=back.querySelector(".va-chips"),list=back.querySelector(".va-list"),role={value:""};
     let users=[];
     try{
       const {data,error}=await client.rpc("lwb_admin_users");if(error)throw error;
@@ -104,7 +107,10 @@
         +'</span><span class="va-r va-'+esc(u.erp_role)+'">'+esc(ROLE_NAME[u.erp_role]||u.erp_role)+'</span><small>'+esc(u.mobile||"")+'</small><i>👁 View</i></button>').join("")
         :'<p class="va-muted">No active login found.</p>';
     };
-    q.oninput=draw;role.onchange=draw;draw();setTimeout(()=>q.focus(),50);
+    const n=r=>users.filter(u=>!r||u.erp_role===r).length;
+    chips.innerHTML=[["","All"]].concat(Object.entries(ROLE_NAME)).filter(([k])=>!k||n(k)).map(([k,v])=>'<button type="button" class="va-chip'+(k?' va-'+k:'')+'" data-r="'+k+'" aria-pressed="'+(!k)+'">'+esc(v)+' <b>'+n(k)+'</b></button>').join("");
+    chips.onclick=e=>{const c=e.target.closest(".va-chip");if(!c)return;role.value=c.dataset.r;chips.querySelectorAll(".va-chip").forEach(x=>x.setAttribute("aria-pressed",String(x===c)));draw()};
+    q.oninput=draw;draw();setTimeout(()=>q.focus(),50);
     list.addEventListener("click",async e=>{const b=e.target.closest(".va-row");if(!b||b.disabled)return;
       const err=back.querySelector(".va-err");err.hidden=true;
       list.querySelectorAll(".va-row").forEach(x=>x.disabled=true);b.querySelector("i").textContent="Opening…";
@@ -134,7 +140,10 @@
    +".va-dlg{background:#fff;border-radius:12px;width:min(520px,100%);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25);font:14px 'Segoe UI',Roboto,Arial,sans-serif}"
    +".va-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 4px}.va-head b{font-size:16px;color:#5b21b6}"
    +".va-x{border:0;background:none;font-size:18px;cursor:pointer;color:#64748b}.va-note{margin:0 14px 8px;color:#64748b;font-size:12.5px}"
-   +".va-tools{display:flex;gap:8px;padding:0 14px 8px}.va-tools input{flex:1;min-width:0}.va-tools input,.va-tools select{height:34px;border:1px solid #cfd6de;border-radius:8px;padding:0 10px;font:inherit;font-size:13px}"
+   +".va-tools{display:flex;gap:8px;padding:0 14px 6px}"
+   +".va-chips{display:flex;flex-wrap:wrap;gap:5px;padding:0 14px 8px}.va-chip{border:1px solid #e2e8f0;border-radius:14px;padding:3px 9px;font:600 12px 'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;background:#fff;color:#475569}"
+   +".va-chip b{font-weight:800}.va-chip[aria-pressed=true]{background:#5b21b6!important;color:#fff!important;border-color:#5b21b6}"
+   +".va-tools input{flex:1;min-width:0}.va-tools input,.va-tools select{height:34px;border:1px solid #cfd6de;border-radius:8px;padding:0 10px;font:inherit;font-size:13px}"
    +".va-list{overflow-y:auto;padding:0 8px 8px;flex:1}.va-row{display:flex;align-items:center;gap:8px;width:100%;border:0;border-bottom:1px solid #eef1f4;background:#fff;padding:8px 6px;cursor:pointer;text-align:left;font:inherit}"
    +".va-row:hover{background:#f5f3ff}.va-row:disabled{opacity:.6;cursor:wait}.va-n{font-weight:700;color:#0f172a;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
    +".va-row small{color:#94a3b8;font-size:11.5px}.va-row i{font-style:normal;font-weight:700;color:#5b21b6;font-size:12.5px;white-space:nowrap}"
@@ -150,9 +159,12 @@
     const d=document.createElement("div");d.className="va-strip";d.setAttribute("role","status");
     d.innerHTML='<span aria-hidden="true">👁</span><span class="va-who"><span class="va-hide">Viewing as </span><b>'+esc(s.name||"user")+'</b> · '+esc(ROLE_NAME[s.role]||s.role||"")+'</span>'
       +'<span class="va-ro">VIEW ONLY</span><button type="button" class="va-set" title="Change this user\'s pages, brand, role in Manage Users">⚙ <span class="va-hide">Settings</span></button>'
+      +'<button type="button" class="va-sw" title="View as another person">⇄ <span class="va-hide">Switch</span></button>'
       +'<button type="button" class="va-exit" title="Back to your Admin login">✕ Exit</button>';
     document.body.prepend(d);
     d.querySelector(".va-exit").onclick=()=>exit();
+    // ⇄ Switch: back to Admin on this same page, then the picker opens again (erp-shell.js reads lwbVaPick).
+    d.querySelector(".va-sw").onclick=()=>{try{sessionStorage.setItem("lwbVaPick","1")}catch(e){}exit(here())};
     d.querySelector(".va-set").onclick=()=>exit("users.html?u="+encodeURIComponent(s.target));
   }
 
