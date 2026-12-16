@@ -70,6 +70,15 @@
     .tp-loc{width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#1a73e8;font:700 20px/1 Arial;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}
     .tp-mk{border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font:700 12px/1 Arial;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
     .tp-empty{padding:18px 12px;text-align:center;color:var(--erp-muted)}
+    /* In-app navigation card on the map (Porter / Rapido style). */
+    #mapbox{position:relative}
+    .tp-nav{position:absolute;left:8px;right:8px;top:8px;z-index:500;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none}
+    .tp-nav .nv-top{display:flex;gap:10px;align-items:center;background:#1b7f3b;color:#fff;padding:8px 10px}
+    .tp-nav .nv-ic{font-size:30px;line-height:1;font-weight:800;min-width:34px;text-align:center}
+    .tp-nav .nv-top b{display:block;font-size:17px;line-height:1.2}.tp-nav .nv-top small{display:block;font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tp-nav .nv-bot{display:flex;gap:6px;align-items:center;background:#fff;color:var(--erp-ink);padding:5px 10px;font-size:13px;white-space:nowrap;overflow:hidden}
+    .tp-nav .nv-bot b{color:#1b7f3b}.tp-nav .nv-bot span{color:var(--erp-muted);overflow:hidden;text-overflow:ellipsis}
+    .tp-nav.wait .nv-top{background:#0f3b3f}.tp-nav.here .nv-top{background:#c9a24a;color:#1c2b2d}
     @media(max-width:560px){.tp-btns>*{font-size:12.5px;height:40px}.tp-nums{gap:12px}.tp-nums b{font-size:18px}}
   </style>
 </head>
@@ -77,11 +86,11 @@
   <div id="loading" class="status">Checking account access...</div>
   <main id="page" class="erp-main" hidden>
     <div class="erp-pagehead"><h1 id="title">🚚 My Trip</h1></div>
-    <div id="root"><div id="top"></div><div class="tp-grid"><div id="left"></div><div id="mapbox" hidden><div id="map" class="tp-map"></div></div></div></div>
+    <div id="root"><div id="top"></div><div class="tp-grid"><div id="left"></div><div id="mapbox" hidden><div id="map" class="tp-map"></div><div id="navbar" class="tp-nav" hidden></div></div></div></div>
   </main>
   <script>
     const S=LWBSales,{client,el,esc}=S;
-    let today=null,me=null,data=null,map=null,layer=null,pos=null,watch=null,timer=null,selTrip=null,backBusy=false,fitted=false,base=null,gTried=false,meDot=null,meAcc=null,follow=true;
+    let navLayer=null,today=null,me=null,data=null,map=null,layer=null,pos=null,watch=null,timer=null,selTrip=null,backBusy=false,fitted=false,base=null,gTried=false,meDot=null,meAcc=null,follow=true;
     const rs=n=>"₹"+Math.round(Number(n)||0).toLocaleString("en-IN");
     const num=n=>Math.round(Number(n)||0).toLocaleString("en-IN");
     const tm=t=>t?new Date(t).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}):"";
@@ -106,7 +115,7 @@
       map=L.map(box,{zoomControl:true,attributionControl:true}).setView([21.2,72.85],12);
       // Light map only until the Google map loads (same Google map as GPS Vehicles).
       base=L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{maxZoom:20,subdomains:"abcd",attribution:"&copy; OpenStreetMap &copy; CARTO"}).addTo(map);
-      layer=L.layerGroup().addTo(map);fitted=false;
+      layer=L.layerGroup().addTo(map);navLayer=L.layerGroup().addTo(map);fitted=false;
       // "My location" button (Google Maps style): back to the driver's live blue dot and follow it.
       const Me=L.Control.extend({options:{position:"bottomright"},onAdd(){const b=L.DomUtil.create("button","tp-loc");b.type="button";b.title="My location";b.innerHTML="◎";
         L.DomEvent.disableClickPropagation(b);b.onclick=()=>{follow=true;if(pos)map.setView([pos.lat,pos.lng],Math.max(map.getZoom(),16));else toast("Waiting for your phone location…")};return b}});
@@ -127,6 +136,99 @@
         s.src="https://maps.googleapis.com/maps/api/js?key="+encodeURIComponent(k)+"&region=IN&language=en&loading=async&callback=__tpG";
         document.head.appendChild(s);
       }catch(e){}
+    }
+    // ---------- In-app navigation (Mohit, 16 Dec 2026: "like Porter / Rapido, the route inside the app") ----------
+    // Road route from the driver's live phone location to the next stop (or the godown when returning):
+    // thick blue line on the map, next turn + distance, km and minutes left, arrival time. Google Directions
+    // (live traffic, finds an unpinned party by name); if Google says no, the free OSRM road route (pinned
+    // party only). Re-routes when the driver leaves the line. 🧭 Navigate (Google Maps app, voice) stays.
+    let nav={key:"",path:null,cum:null,steps:[],total:0,dur:0,at:0,busy:false,fail:"",zoomed:""};
+    function navDest(){
+      const t=data&&data.trip;if(!t||me.role!=="driver")return null;
+      if(t.status==="STARTED"){const s=t.stops.find(x=>!x.done);if(!s)return null;
+        return {key:s.order_id+"|"+(s.lat!=null?s.lat+","+s.lng:""),lat:s.lat,lng:s.lng,q:[s.party,s.address,s.city,"Surat","Gujarat"].filter(Boolean).join(", "),name:s.party,shop:1}}
+      const g=data.godown;
+      if(t.status==="RETURNING"&&g&&g.lat!=null)return {key:"godown",lat:g.lat,lng:g.lng,name:"Godown"};
+      return null;
+    }
+    function gRoute(o,d){
+      return new Promise((ok,bad)=>{
+        const G=window.google&&google.maps;if(!G||!G.DirectionsService){bad(Error("google"));return}
+        new G.DirectionsService().route({origin:o,destination:d.lat!=null?{lat:d.lat,lng:d.lng}:d.q,travelMode:"DRIVING",region:"in",
+          drivingOptions:{departureTime:new Date(),trafficModel:"bestguess"}},(r,st)=>{
+          if(st!=="OK"||!r.routes.length){bad(Error(st));return}
+          const leg=r.routes[0].legs[0],path=[],steps=[];
+          leg.steps.forEach(x=>{steps.push({i:path.length,m:x.maneuver||"",txt:(x.instructions||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()});
+            x.path.forEach(q=>path.push([q.lat(),q.lng()]))});
+          ok({path,steps,dur:(leg.duration_in_traffic||leg.duration).value});
+        });
+      });
+    }
+    async function oRoute(o,d){
+      if(d.lat==null)throw Error("no pin");
+      const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+o.lng+","+o.lat+";"+d.lng+","+d.lat+"?overview=false&steps=true&geometries=geojson");
+      const j=await r.json();if(j.code!=="Ok"||!j.routes.length)throw Error(j.code||"route");
+      const path=[],steps=[];
+      j.routes[0].legs[0].steps.forEach(x=>{const m=x.maneuver||{},t=m.type||"",md=(m.modifier||"").replace(/ /g,"-");
+        steps.push({i:path.length,m:t==="arrive"?"arrive":/roundabout|rotary/.test(t)?"roundabout-"+md:md==="uturn"?"uturn":md?(/slight/.test(md)?"turn-"+md:"turn-"+md):"straight",
+          txt:(t==="arrive"?"Arrive":t.replace(/^\w/,c=>c.toUpperCase())+(md?" "+md.replace(/-/g," "):""))+(x.name?" · "+x.name:"")});
+        x.geometry.coordinates.forEach(c=>path.push([c[1],c[0]]))});
+      return {path,steps,dur:j.routes[0].duration};
+    }
+    function turnOf(m){
+      m=m||"";
+      if(m==="arrive")return ["🏁","पहुँच जाएँगे"];
+      if(/uturn/.test(m))return ["⮌","यू-टर्न लें"];
+      if(/roundabout/.test(m))return ["⟳","गोल चक्कर से निकलें"];
+      if(/right/.test(m))return /slight|keep|fork|ramp/.test(m)?["↗","थोड़ा दाएँ रखें"]:["↱","दाएँ मुड़ें"];
+      if(/left/.test(m))return /slight|keep|fork|ramp/.test(m)?["↖","थोड़ा बाएँ रखें"]:["↰","बाएँ मुड़ें"];
+      return ["↑","सीधे चलें"];
+    }
+    function navProgress(){
+      const P=nav.path;let j=0,best=1e12;
+      for(let k=0;k<P.length;k++){const d=geoM(pos.lat,pos.lng,P[k][0],P[k][1]);if(d<best){best=d;j=k}}
+      const st=nav.steps.find(x=>x.i>j),left=Math.max(0,nav.total-nav.cum[j]);
+      return {j,off:best,left,st,toTurn:st?nav.cum[st.i]-nav.cum[j]:left};
+    }
+    function navDraw(p){
+      if(!navLayer)return;navLayer.clearLayers();
+      if(!nav.path||!p)return;
+      const rest=[[pos.lat,pos.lng],...nav.path.slice(p.j+1)];
+      L.polyline(rest,{color:"#fff",weight:10,opacity:.9,interactive:false}).addTo(navLayer);
+      L.polyline(rest,{color:"#1a73e8",weight:6,opacity:.95,interactive:false}).addTo(navLayer);
+    }
+    function navShow(d,p){
+      const b=el("navbar");if(!b)return;
+      if(!d||!pos){b.hidden=true;return}
+      b.hidden=false;b.className="tp-nav";
+      if(!nav.path){b.classList.add("wait");
+        b.innerHTML='<div class="nv-top"><span class="nv-ic">🧭</span><div class="tp-grow"><b>'+(nav.fail?esc(nav.fail):"रास्ता ढूँढ रहे हैं…")+"</b><small>"+esc(d.name)+"</small></div></div>";return}
+      if(p.left<=80){b.classList.add("here");
+        b.innerHTML='<div class="nv-top"><span class="nv-ic">🏁</span><div class="tp-grow"><b>पहुँच गए · '+esc(d.name)+"</b><small>"+(d.shop?"📍 Reached दबाएँ, फिर ✓ Deliver":"गोडाउन")+"</small></div></div>";return}
+      const [ic,hi]=p.st?turnOf(p.st.m):["🏁","पहुँच जाएँगे"],sec=nav.total?nav.dur*p.left/nav.total:0;
+      b.innerHTML='<div class="nv-top"><span class="nv-ic">'+ic+'</span><div class="tp-grow"><b>'+km(p.toTurn)+" · "+hi+"</b><small>"+esc(p.st&&p.st.txt||d.name)+"</small></div></div>"+
+        '<div class="nv-bot"><b>'+km(p.left)+"</b>·<b>"+Math.max(1,Math.round(sec/60))+" min</b>· पहुँचेंगे "+tm(Date.now()+sec*1000)+"<span>· "+esc(d.name)+"</span></div>";
+    }
+    async function navTick(){
+      const d=navDest();
+      if(!d||!pos||!map){nav.key="";nav.path=null;if(navLayer)navLayer.clearLayers();navShow(null);return}
+      if(nav.key!==d.key){nav.key=d.key;nav.path=null;nav.fail="";nav.at=0}
+      let p=nav.path?navProgress():null;
+      const age=Date.now()-nav.at;
+      if(!nav.busy&&(!nav.path&&age>30000||p&&p.off>70&&age>20000||age>300000)){
+        nav.busy=true;nav.at=Date.now();const o={lat:pos.lat,lng:pos.lng},k=d.key;
+        try{
+          let r;try{r=await gRoute(o,d)}catch(e){r=await oRoute(o,d)}
+          if(nav.key===k&&r.path.length>1){
+            const cum=[0];for(let i=1;i<r.path.length;i++)cum.push(cum[i-1]+geoM(r.path[i-1][0],r.path[i-1][1],r.path[i][0],r.path[i][1]));
+            Object.assign(nav,{path:r.path,steps:r.steps,cum,total:cum[cum.length-1],dur:r.dur,fail:""});
+          }
+        }catch(e){if(nav.key===k&&!nav.path)nav.fail=d.lat==null?"पार्टी की लोकेशन नहीं है · 🧭 Navigate दबाएँ":"रास्ता नहीं मिला · 🧭 Navigate दबाएँ"}
+        finally{nav.busy=false}
+        p=nav.path&&nav.key===k?navProgress():null;
+        if(p&&nav.zoomed!==k&&follow){nav.zoomed=k;map.setView([pos.lat,pos.lng],16)}
+      }
+      navDraw(p);navShow(d,p);
     }
     // Driver's own live location: blue dot + accuracy circle + heading, moved on every phone fix.
     function drawMe(){
@@ -224,9 +326,12 @@
           (next.address?" · "+esc(next.address):"")+" · "+num(next.cases)+' cs</span></div><span class="tp-amt">'+rs(next.value)+"</span></div>"+
           '<div class="tp-btns"><a class="pr" target="_blank" rel="noopener" href="'+navUrl(place(next))+'">🧭 Navigate</a>'+
           (next.mobile?'<a href="tel:'+esc(next.mobile)+'">📞 Call</a>':"")+
-          (next.reached_at?'<a class="gr" href="driver-delivery.html?order='+esc(next.order_id)+'">✓ Deliver</a>':'<button type="button" class="gd" id="reached" data-id="'+esc(next.order_id)+'">📍 Reached</button>')+"</div>"+
+          // Mohit (16 Dec 2026): ✓ Deliver is always there. Before, it came only after 📍 Reached, so a phone with
+          // location off (Reached fails) never showed Deliver. Reached stays as the first, highlighted step.
+          (next.reached_at?"":'<button type="button" class="gd" id="reached" data-id="'+esc(next.order_id)+'">📍 Reached</button>')+
+          '<a class="gr" href="driver-delivery.html?order='+esc(next.order_id)+'">✓ Deliver</a></div>'+
           (next.reached_at?'<div class="tp-mut" style="margin-top:6px">Reached '+tm(next.reached_at)+". Unload, then Deliver: photo, return, payment (same as before).</div>":
-            '<div class="tp-mut" style="margin-top:6px">At the shop press 📍 Reached (saves your phone location), then ✓ Deliver.</div>')+"</div>"+
+            '<div class="tp-mut" style="margin-top:6px">At the shop press 📍 Reached (saves your phone location), then ✓ Deliver. Location not working? Press ✓ Deliver directly.</div>')+"</div>"+
           '<div class="tp-card"><div class="tp-strip">'+L.map((s,i)=>'<span class="'+(s.done?"done":i===nx?"next":"")+'">'+(s.done?"✓ ":"")+(i+1)+" "+esc(String(s.party).split(" ")[0])+"</span>").join("")+'<span>G</span></div>'+
           '<div class="tp-row tp-mut" style="margin-top:6px"><span>Done <b class="tp-green">'+L.filter(s=>s.done).length+"/"+L.length+'</b></span><span class="tp-grow"></span>'+
           (rest.length?'<a target="_blank" rel="noopener" href="'+navUrl(gPlace(g)||rest[rest.length-1],[place(next),...rest])+'">🗺 Full route in Google Maps</a>':"")+"</div>"+
@@ -238,7 +343,7 @@
           '<button type="button" class="gd" id="back">🏭 Reached godown</button></div><div class="tp-note">The trip closes by itself when your phone location comes inside the godown circle. Then hand over cash and return cases to the cashier.</div></div>'+doneCard();
       }
       R.innerHTML=left;
-      drawTrips([t],g,{});
+      drawTrips([t],g,{});navTick();
       const o=el("otp");
       if(o){const ins=[...o.querySelectorAll("input")];ins[0].focus();
         ins.forEach((x,i)=>{x.oninput=()=>{x.value=x.value.replace(/\D/g,"").slice(-1);if(x.value&&ins[i+1])ins[i+1].focus();if(ins.every(y=>y.value))start()};
@@ -266,7 +371,7 @@
       try{const c=await here();
         const {error}=await client.rpc("lwb_driver_reached",{p_order_id:b.dataset.id,p_lat:c.latitude,p_lng:c.longitude,p_accuracy:Math.round(c.accuracy||0)});
         if(error)throw error;toast("📍 Reached saved","success");await load();
-      }catch(e){toast(e.message,"error");b.disabled=false;b.textContent="📍 Reached"}
+      }catch(e){toast(e.message+" You can still press ✓ Deliver.","error");b.disabled=false;b.textContent="📍 Reached"}
     }
     async function back(hand){
       if(backBusy)return;backBusy=true;
@@ -283,7 +388,7 @@
       if(watch!=null||!navigator.geolocation)return;
       watch=navigator.geolocation.watchPosition(p=>{
         const c0=p.coords,first=!pos;pos={lat:c0.latitude,lng:c0.longitude,acc:Math.round(c0.accuracy||0),heading:c0.heading!=null&&!isNaN(c0.heading)&&c0.speed>0.5?Math.round(c0.heading):null};
-        drawMe();
+        drawMe();navTick();
         const t=data&&data.trip,g=data&&data.godown;
         // Auto close: inside the godown circle on the way back.
         if(t&&t.status==="RETURNING"&&g&&g.lat!=null&&geoM(pos.lat,pos.lng,g.lat,g.lng)<=(g.radius_m||300))back(false);
