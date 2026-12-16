@@ -8,6 +8,7 @@
 ## Location gate: unblock steps (16 Dec 2026)
 
 - `live-location.js`: a site whose location is blocked never asks again, so 'Allow Location' alone did nothing (MEHUL VALVI's phone). The gate now lists Hindi steps (Chrome Site settings → Location → Allow; phone Settings → Apps → Chrome / LWB → Location). GPS-off shows its own one-line step. Cache keys bumped (`live-location.js?v=20261216lm3`, `erp-shell.js?v=20261216lg`).
+- Order popup live map (`po-live-map.js`, v=20261216ph): when the vehicle GPS device is silent (>30 min) and the assigned driver's phone sent a location in the last 30 min, the phone is the truck on the map (badge "📱 Driver phone live"). New read-only RPC `lwb_po_driver_phone(order_no)` in `lwb_po_driver_phone_setup.sql` (same viewers as the map; applied live 16 Dec).
 
 ## My Trip: ✓ Deliver always shown (16 Dec 2026)
 
