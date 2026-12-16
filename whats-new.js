@@ -4,7 +4,8 @@
    (lwb_whats_new_mark + this phone), so it does not open again until the next update.
    The ✨ button in the top bar opens it any time (older updates too).
    The list itself is whats-new.json: EVERY PR adds its own entry there (see CLAUDE.md).
-   Admin sees every update; other roles see entries whose roles include theirs or "*".
+   ADMIN ONLY (Mohit, 16 Dec 2026): no other role gets the panel, the ✨ button, the red count
+   or the popup, and the server (functions/_middleware.js) gives whats-new.json only to an Admin login.
    Loaded by erp-shell.js (bell), init({db,user,role,mount}). */
 (function(){
   if(window.LWBWhatsNew)return;
@@ -63,7 +64,8 @@
   function fmtDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?m[3]+"/"+m[2]+"/"+m[1]:""}
   function mine(items){
     const r=S.role;
-    return items.filter(i=>i&&Number.isInteger(i.id)&&i.en&&i.hi&&(r==="admin"||(Array.isArray(i.roles)&&(i.roles.includes("*")||i.roles.includes(r)))))
+    if(r!=="admin")return [];
+    return items.filter(i=>i&&Number.isInteger(i.id)&&i.en&&i.hi)
       .sort((a,b)=>b.id-a.id).slice(0,MAX_ROWS);
   }
   // New = above the last number this login pressed OK on, and not older than 14 days
@@ -73,7 +75,9 @@
 
   async function load(){
     try{
-      const r=await fetch("whats-new.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return false;
+      if(S.role!=="admin")return false;
+      let tok="";try{const {data}=await S.db.auth.getSession();tok=(data&&data.session&&data.session.access_token)||""}catch(e){}
+      const r=await fetch("whats-new.json?t="+Date.now(),{cache:"no-store",headers:tok?{authorization:"Bearer "+tok}:{}});if(!r.ok)return false;
       const j=await r.json();S.items=mine(Array.isArray(j.items)?j.items:[]);return true;
     }catch(e){return false}
   }
@@ -144,6 +148,7 @@
   async function init(o){
     if(!o||!o.db||!o.user)return;
     S.db=o.db;S.user=o.user;S.role=String(o.role||"").toLowerCase();
+    if(S.role!=="admin")return;   // only Admin ever sees system updates
     css();button(o.mount);
     await loadSeen();
     // Open by itself shortly after the page opens, when an update this login has not seen is live.

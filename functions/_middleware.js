@@ -10,6 +10,26 @@ const MOVE = new Set(["luxury-wrist-brand.pages.dev", "www.luxurywristbrand.com"
 // Android app download on our own domain (Mohit, 22 Nov 2026): /app.apk -> latest signed APK.
 const APK = "https://github.com/MOHIT8449/luxury-wrist-brand/releases/download/android-app/lwb-erp.apk";
 
+// What's new list = Admin only (Mohit, 16 Dec 2026): /whats-new.json (system change notes) is served
+// only to a logged-in Admin. The page sends its login token; Supabase lwb_is_admin() decides.
+// Everyone else (other roles, not logged in, direct link) gets 404, so no one else can read what changed.
+const SB = "https://qstgwhbgbznxemajtave.supabase.co";
+const SB_KEY = "sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o";
+async function isAdmin(request) {
+  const jwt = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!jwt) return false;
+  try {
+    const r = await fetch(SB + "/rest/v1/rpc/lwb_is_admin", {
+      method: "POST",
+      headers: { apikey: SB_KEY, authorization: "Bearer " + jwt, "content-type": "application/json" },
+      body: "{}",
+    });
+    return r.ok && (await r.json()) === true;
+  } catch (e) {
+    return false;
+  }
+}
+
 export async function onRequest({ request, next }) {
   const url = new URL(request.url);
   if (url.hostname === OWN && (url.pathname === "/app.apk" || url.pathname === "/app")) {
@@ -20,6 +40,15 @@ export async function onRequest({ request, next }) {
     url.hostname = OWN;
     url.port = "";
     return Response.redirect(url.toString(), 301);
+  }
+  if (url.pathname === "/whats-new.json") {
+    if (!(await isAdmin(request))) {
+      return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+    }
+    const res = await next();
+    const out = new Response(res.body, res);
+    out.headers.set("cache-control", "no-store, private");
+    return out;
   }
   return next();
 }
