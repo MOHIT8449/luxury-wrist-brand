@@ -93,6 +93,7 @@
   async function start(db){
     if(db)st.db=db;
     if(!st.db||st.on)return;
+    if(window.LWBViewAs&&window.LWBViewAs.on&&window.LWBViewAs.on())return; // View as: view only, the database refuses pings (bug check fix)
     try{
       const {data,error}=await st.db.rpc("lwb_track_me");
       if(error||!data||!data.tracked)return; // Admin / not tracked (or SQL not run yet)

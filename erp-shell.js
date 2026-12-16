@@ -1057,7 +1057,7 @@
       if(!["admin","manager"].includes(role))return;
       const c=window.__lwbBellClient;if(!c)return;
       await new Promise(r=>setTimeout(r,4000));
-      if(!window.LWBGateNag)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="gate-duty-nag.js?v=20261209";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBGateNag)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="gate-duty-nag.js?v=20261216sz";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       window.LWBGateNag.init({db:c,role});
     }catch(e){}
   }
@@ -1256,7 +1256,7 @@
   async function liveLocation(){
     try{
       const c=window.__lwbBellClient;if(!c)return;
-      if(!window.LWBLocation)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="live-location.js?v=20261216lm4";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBLocation)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="live-location.js?v=20261216sz";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       window.LWBLocation.start(c);
     }catch(e){}
   }

@@ -1586,7 +1586,7 @@
 <script src="trip-rent.js" defer></script>
 <script src="trip-rent-ask.js" defer></script>
 <script src="trip-suggest.js" defer></script>
-<script src="erp-shell.js?v=20261216vb" data-auto defer></script>
+<script src="erp-shell.js?v=20261216sz" data-auto defer></script>
 <script src="dial-book.js?v=20261201a" defer></script>
 <script src="erp-list.js"></script>
 <script src="erp-colfilter.js"></script>
@@ -3588,6 +3588,8 @@ function renderLateStrip(base, current) {
 }
 function sendDelayAlerts() {
   // Bell for POs that just crossed 12 / 36 hrs (once per PO). pg_cron also runs it every 30 min.
+  // Bug check fix: only for the roles lwb_order_delay_notify allows, and not while viewing as someone.
+  if (!["admin", "manager", "warehouse", "accounts"].includes(PO_ROLE) || (window.LWBViewAs && window.LWBViewAs.on && window.LWBViewAs.on())) return;
   try { db.rpc("lwb_order_delay_notify").then(() => {}, () => {}); } catch (e) {}
 }
 

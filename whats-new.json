@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 128, "date": "2026-12-16", "roles": ["admin"], "page": "dashboard.html",
+     "en": {"t": "🧹 Fewer failed calls in the background", "d": "The Dashboard asks for the cash box only for those who can hold it, the PO list sends the late-PO bell only for allowed roles, and View as no longer sends location or task bells. The Gate Pass reminder skips hidden tabs. Four duplicate database indexes are removed. Nothing changes on screen."},
+     "hi": {"t": "🧹 बैकग्राउंड में कम फेल कॉल", "d": "Dashboard अब कैश बॉक्स सिर्फ़ उन्हीं के लिए पूछता है जो उसे रख सकते हैं, PO लिस्ट देर वाले PO की बेल सिर्फ़ अनुमति वाले रोल के लिए भेजती है, और View as में लोकेशन या टास्क बेल नहीं जाती। Gate Pass रिमाइंडर छुपे टैब में नहीं चलता। डेटाबेस के 4 डुप्लिकेट इंडेक्स हटाए। स्क्रीन पर कुछ नहीं बदलता।"}},
     {"id": 123, "date": "2026-12-16", "roles": ["admin"], "page": "dashboard.html",
      "en": {"t": "👁 View as: one tap from the top bar", "d": "Every page's top bar has 👁 View as. Tap a role (Driver, Salesman, Godown…) and a name: the app opens exactly as that person sees it, view only. ⇄ Switch on the purple strip picks another person."},
      "hi": {"t": "👁 View as: ऊपर वाले बटन से किसी का भी व्यू", "d": "हर पेज के ऊपर 👁 View as बटन है। रोल (Driver, Salesman, Godown…) और नाम चुनो: ऐप बिल्कुल उस आदमी जैसा खुलेगा, सिर्फ़ देखने के लिए। बैंगनी पट्टी पर ⇄ Switch से दूसरा आदमी चुनो।"}},
