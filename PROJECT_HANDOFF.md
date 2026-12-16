@@ -5,6 +5,13 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## View as: 👁 button in Admin's top bar + role chips + ⇄ Switch (16 Dec 2026, Mohit)
+
+- Mohit wants to test every function as each role (driver, godown, cashier…) from his own phone. "View as user" (7 Dec, `view-as.js` + Edge Function `lwb-view-as`, read-only session) already did this but was only in Manage Users.
+- `erp-shell.js`: Admin (not while viewing) gets a purple "👁 View as" button in the top bar on every page (icon only on phone); it loads `view-as.js` if needed and opens the picker.
+- `view-as.js` (v=20261216va): picker role chips with counts (All / Sales Head / Salesman / Godown / Transport / Accounts / Cashier / Driver) instead of the role dropdown. Purple strip gets "⇄ Switch": Exit back to Admin on the same page and the picker opens again (`sessionStorage lwbVaPick`).
+- Cache keys: `erp-shell.js?v=20261216va`, `erp-shell.css?v=20261216va`. No SQL; view-only safety unchanged (database read-only for the view session).
+
 ## My Trip: full-screen drive mode (16 Dec 2026)
 
 - driver-trip.html: when the driver has a STARTED (or RETURNING) trip, `body.tp-fs` makes `#mapbox` fixed full screen: turn card on top, `#fsbar` at the bottom (stop, ₹, ✕ Close / 📍 Reached / ✓ Deliver).

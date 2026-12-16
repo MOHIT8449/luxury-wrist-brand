@@ -11,7 +11,7 @@
   const vaOn=()=>{try{return !!localStorage.getItem("lwbViewAs")}catch(e){return false}};
   if(vaOn()&&!window.LWBViewAs&&!document.querySelector('script[src*="view-as.js"]')){
     const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
-    const s=document.createElement("script");s.src=base+"view-as.js?v=20261207b";(document.head||document.documentElement).appendChild(s);
+    const s=document.createElement("script");s.src=base+"view-as.js?v=20261216va";(document.head||document.documentElement).appendChild(s);
   }
   // LWB loading sign (lwb-loader.js, Mohit 11 Dec 2026): every "Loading…" on ERP pages shows the LWB logo with a gold ring.
   if(!window.LWBLoader&&!document.querySelector('script[src*="lwb-loader.js"]')){
@@ -557,7 +557,7 @@
       '<div class="erp-crumb" aria-label="Breadcrumb">'+(group?'<a class="mid" href="dashboard.html" style="text-decoration:none">'+esc(group)+'</a><span>/</span>':'')+'<b>'+esc(title)+'</b></div>'+
       '<div class="erp-search"><input type="search" placeholder="Module Search" aria-label="Module Search">'+
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><div class="erp-results"></div></div>'+
-      '<div class="erp-user"><button class="erp-keys-btn" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">'+svg("keyboard")+'</button><div class="who"><b>'+esc(opts.name||"User")+'</b><small>'+esc((payRoleName(role)||role).toUpperCase())+'</small></div>'+
+      '<div class="erp-user">'+(role==="admin"&&!vaOn()?'<button class="erp-va-btn" type="button" aria-label="View as user" title="View as user: see the site as any staff login (view only)">👁<span>View as</span></button>':'')+'<button class="erp-keys-btn" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">'+svg("keyboard")+'</button><div class="who"><b>'+esc(opts.name||"User")+'</b><small>'+esc((payRoleName(role)||role).toUpperCase())+'</small></div>'+
       '<div class="erp-avatar">'+esc((opts.name||"U").trim().charAt(0).toUpperCase())+'</div>'+
       '<button class="erp-logout" type="button" title="Logout" aria-label="Logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span>Logout</span></button></div>';
 
@@ -675,6 +675,13 @@
     top.querySelector(".erp-burger").addEventListener("click",armHide);
     side.addEventListener("mouseleave",armHide);side.addEventListener("focusout",armHide);side.addEventListener("input",armHide);
     armHide();
+    // 👁 View as (Mohit, 16 Dec 2026): one tap from any page's top bar for Admin (was only in Manage Users).
+    const vaBtn=top.querySelector(".erp-va-btn");
+    if(vaBtn){
+      vaBtn.onclick=()=>openViewAs();
+      // "⇄ Switch" on the purple strip comes back here with this flag: open the picker again.
+      try{if(sessionStorage.getItem("lwbVaPick")){sessionStorage.removeItem("lwbVaPick");setTimeout(openViewAs,300)}}catch(e){}
+    }
     top.querySelector(".erp-keys-btn").onclick=()=>{if(window.LWBKeys&&LWBKeys.help)LWBKeys.help();else location.href="keyboard-shortcuts.html"};
     top.querySelector(".erp-logout").onclick=opts.onLogout||(()=>{location.href="login.html"});
     side.addEventListener("click",e=>{if(e.target.closest(".erp-side-logout"))top.querySelector(".erp-logout").click()});
@@ -857,6 +864,14 @@
     }catch(e){return false}
   }
 
+  // Loads view-as.js when the page does not have it, then opens its picker (Admin only; the Edge Function checks again).
+  function openViewAs(){
+    const go=()=>{if(!window.LWBViewAs||!window.supabase)return;
+      const c=window.__lwbBellClient||(window.__lwbBellClient=window.supabase.createClient(URL_,KEY_));LWBViewAs.pick(c)};
+    if(window.LWBViewAs){go();return}
+    const cur=document.querySelector('script[src*="erp-shell.js"]'),base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
+    const s=document.createElement("script");s.src=base+"view-as.js?v=20261216va";s.onload=go;document.head.appendChild(s);
+  }
   async function refreshAccess(role){
     try{
       if(!window.supabase)return false;
