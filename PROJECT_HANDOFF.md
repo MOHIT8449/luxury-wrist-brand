@@ -10,6 +10,14 @@
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
+## Corporate look on every page (17 Dec 2026, Mohit)
+
+- Mohit: the whole system should look professional / corporate like a bank or MNC site (sent yonobusiness.sbi screenshots), in our green (teal) + gold. Design preview: project files `claude-design-demo/corporate/`.
+- `erp-shell.js` `corp()` (runs on every page after the shell mounts, again after access refresh): computer (981 px+) gets a dark strip on top (System live, date, Shortcuts, WhatsApp Reports, Help & Complaints, A- / A / A+ text size in `localStorage lwbFs` → `--erp-zoom` on `.erp-main`, high contrast `lwbHc` → `body.erp-hc`), a logo + big module search (Ctrl K) + New PO (only when `order-entry.html` is allowed) in the top bar, and a menu bar (`.erp-hnav`) built from the same `menuForMe()` groups, each group opening a wide drop-down (`.erp-mega`, hover or click, Esc closes); the side menu is hidden there. Breadcrumb `.erp-bc` at the top of every page except Dashboard. Phone: logo in the top bar, side menu with name + A- / A / A+ on top.
+- `bottomNav()`: now on every page, Dashboard too: Home · 2 daily pages · New PO (centre, only if allowed) · Menu (opens the side menu).
+- New `lwb-corporate.css` (loaded by `corp()`): Inter font, neutral background, white 12 px cards, uppercase muted table heads, teal buttons, gold focus ring, round status badges. Presentation only; no SQL, no page logic.
+- Cache key `erp-shell.js?v=20261217co` on all 88 pages.
+
 ## Claude design preview on the Dashboard (17 Dec 2026, Mohit)
 
 - Mohit asked for a demo of Claude's own design on one page. New `claude-ui.css` (CSS only, loaded last in `dashboard.html`): Inter font with even-width digits, cool grey background, white cards with no gold top line, a coloured dot + coloured key number per card (Expenses amber, Outstanding red, Gross / Net Profit green, Net Profit card tinted), muted table headers, bold section titles, 44 px buttons on phone, teal focus ring, reduced motion. No JS or SQL change; drop the `<link>` to go back. Screenshots (mocked data): project files `claude-design-demo/`.

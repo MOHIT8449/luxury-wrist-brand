@@ -1,0 +1,208 @@
+/* LWB corporate look (Mohit, 17 Dec 2026): professional, bank / MNC style, in our teal-green + gold.
+   Loaded on every ERP page by erp-shell.js (corp()). Presentation only: pages, rights and data are unchanged.
+   Computer (981 px and up): strip on top · top bar with logo, big search, brand, date, New PO · menu bar with
+   wide drop-down panels · breadcrumb. Phone: logo top bar, side menu with your name + text size, bottom bar.
+   Built with Claude's UI/UX guide: one font (Inter) with even digits, 4.5:1 text contrast, visible focus,
+   44 px touch targets on phone, key numbers bold / coloured, secondary text muted, reduced motion respected. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@600;700&display=swap");
+
+body.erp.erp-corp{
+  --c-teal-950:#001e24;--c-teal-900:#002f37;--c-teal-800:#00434d;--c-teal-700:#0b5a66;--c-teal-50:#eaf4f3;--c-teal-100:#d5e9e7;
+  --c-gold:#c9a24a;--c-gold-hi:#e8cf8a;--c-gold-deep:#8a6a1c;--c-gold-50:#fbf6e9;
+  --c-ink:#0f1f23;--c-ink2:#334247;--c-muted:#5f6f73;--c-line:#e1e7e6;--c-line2:#eef2f1;--c-bg:#f3f5f4;
+  --c-green:#0f7a43;--c-green-50:#e8f6ee;--c-red:#c4231d;--c-red-50:#fdeeed;--c-amber:#a85f00;--c-amber-50:#fff4e2;--c-blue:#1d5fbf;--c-blue-50:#eaf1fc;
+  --c-sh:0 1px 2px rgba(15,31,35,.04),0 1px 3px rgba(15,31,35,.07);--c-sh-lg:0 18px 44px rgba(15,31,35,.18);
+  --erp-red:var(--c-teal-800);--erp-red-dark:var(--c-teal-900);--erp-red-soft:var(--c-teal-50);
+  --erp-ink:var(--c-ink);--erp-muted:var(--c-muted);--erp-line:var(--c-line);--erp-bg:var(--c-bg);
+  --erp-font:Inter,"Segoe UI",Roboto,Arial,sans-serif;--lwb-serif:Inter,"Segoe UI",sans-serif;
+  --erp-shadow:var(--c-sh);--erp-r:10px;
+  --u-h:32px;--t-h:62px;--n-h:46px;
+  font-family:var(--erp-font);background:var(--c-bg);color:var(--c-ink);-webkit-font-smoothing:antialiased;font-feature-settings:"cv11"}
+body.erp.erp-corp :is(b,strong,td,th,.num){font-variant-numeric:tabular-nums}
+body.erp.erp-corp .erp-main{font-family:var(--erp-font);zoom:var(--erp-zoom,1)}
+body.erp.erp-corp :is(button,input,select,textarea){font-family:inherit}
+body.erp.erp-corp :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--c-gold)!important;outline-offset:2px}
+
+/* ---------- 1. Strip on top ---------- */
+.erp-util{display:none}
+/* ---------- 3. Menu bar ---------- */
+.erp-hnav{display:none}
+.erp-tlogo{display:none}
+.erp-newpo{display:none}
+.erp-side-who{display:none}
+
+@media(min-width:981px){
+  body.erp.erp-corp.erp-compact{--erp-top:calc(var(--u-h) + var(--t-h) + var(--n-h))}
+  body.erp-corp .erp-util{display:flex;align-items:center;gap:14px;position:fixed;top:0;left:0;right:0;height:var(--u-h);padding:0 24px;z-index:42;background:var(--c-teal-950);color:#cfdcde;font-size:12.5px}
+  .erp-util .sep{width:1px;height:14px;background:rgba(255,255,255,.18)}
+  .erp-util .grow{flex:1}
+  .erp-util a{display:inline-flex;align-items:center;gap:6px;color:#e6eeef;text-decoration:none;font-weight:500}
+  .erp-util a:hover{color:var(--c-gold-hi)}
+  .erp-util a svg{width:14px;height:14px}
+  .erp-ulive{display:inline-flex;align-items:center;gap:7px;color:#9ee2b8;font-weight:600}
+  .erp-ulive i{width:7px;height:7px;border-radius:50%;background:#34d27a;box-shadow:0 0 0 3px rgba(52,210,122,.22)}
+  .erp-util .erp-fs{display:inline-flex;gap:2px}
+  .erp-util .erp-fs button,.erp-util .erp-hc-btn{border:0;background:none;color:#e6eeef;padding:2px 7px;border-radius:5px;font-weight:700;font-size:12px;cursor:pointer;min-height:0;box-shadow:none}
+  .erp-util .erp-fs button.on,.erp-util .erp-hc-btn[aria-pressed=true]{background:rgba(255,255,255,.16);color:#fff}
+  .erp-util .erp-hc-btn svg{width:15px;height:15px;vertical-align:-3px}
+
+  /* ---------- 2. Top bar ---------- */
+  body.erp.erp-corp .erp-top{top:var(--u-h);height:var(--t-h);padding:0 24px;gap:14px;box-shadow:none;border-bottom:1px solid var(--c-line);background:#fff}
+  body.erp.erp-corp .erp-top .erp-burger,body.erp.erp-corp .erp-top .erp-crumb{display:none}
+  body.erp-corp .erp-tlogo{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none;margin-right:6px}
+  .erp-tlogo .erp-mark{width:40px;height:40px;border-radius:10px;background:linear-gradient(145deg,var(--c-teal-800),var(--c-teal-950));display:grid;place-items:center;color:var(--c-gold-hi);font:700 19px "Cormorant Garamond",Georgia,serif}
+  .erp-tlogo b{display:block;font:700 17px "Cormorant Garamond",Georgia,serif;letter-spacing:.14em;color:var(--c-teal-900);line-height:1;white-space:nowrap}
+  .erp-tlogo small{display:block;font-size:9.5px;letter-spacing:.3em;color:var(--c-gold-deep);font-weight:700;margin-top:3px;white-space:nowrap}
+  body.erp.erp-corp .erp-top .erp-search{flex:1 1 420px;max-width:560px;width:auto;margin-left:6px;margin-right:auto}
+  body.erp.erp-corp .erp-top .erp-search input{height:42px;border:1.5px solid #cdd8d6;border-radius:11px;background:#fff;padding:0 40px 0 14px;font-size:14.5px}
+  body.erp.erp-corp .erp-top .erp-search input:focus{border-color:var(--c-gold);box-shadow:0 0 0 3px rgba(201,162,74,.22)}
+  body.erp.erp-corp .erp-top .erp-search svg{top:11px;color:var(--c-teal-800)}
+  body.erp.erp-corp .erp-top .erp-results{top:48px;border-radius:12px;box-shadow:var(--c-sh-lg)}
+  body.erp-corp .erp-newpo{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 16px;border-radius:10px;background:linear-gradient(135deg,var(--c-teal-800),var(--c-teal-950));color:#fff;font-weight:700;font-size:13.5px;text-decoration:none;white-space:nowrap;box-shadow:0 4px 12px rgba(0,47,55,.22);flex:none}
+  .erp-newpo svg{width:16px;height:16px;color:var(--c-gold-hi)}
+  .erp-newpo:hover{filter:brightness(1.12)}
+  body.erp.erp-corp .erp-top .erp-user{gap:8px}
+  body.erp.erp-corp .erp-top :is(.lwb-op-bell,.erp-quick-btn,.lc-btn,.erp-keys-btn){border-radius:10px!important;background:#fff!important;border:1.5px solid var(--c-line)!important;color:var(--c-teal-800)!important}
+  body.erp.erp-corp .erp-top .erp-quick{display:none}
+  /* Order: logo · big search · brand · date · icons · New PO · you. Labels go, icons stay, so the search has room. */
+  body.erp.erp-corp .erp-top>.erp-search{order:1}
+  body.erp.erp-corp .erp-top>:is(.erp-brandpick,.erp-datepick){order:2;flex:none}
+  body.erp.erp-corp .erp-top>.erp-user{order:3;flex:none}
+  body.erp.erp-corp .erp-top .erp-search{min-width:260px}
+  body.erp.erp-corp .erp-top :is(.erp-keys-btn){display:none}
+  body.erp.erp-corp .erp-top :is(.erp-dial-btn,.erp-va-btn,.erp-logout)>span{display:none}
+  body.erp.erp-corp .erp-top :is(.erp-dial-btn,.erp-va-btn){width:38px;padding:0;justify-content:center}
+  body.erp.erp-corp .erp-top .erp-logout{padding:0 10px;display:inline-flex;align-items:center}
+  body.erp.erp-corp .erp-top .erp-logout svg{width:17px;height:17px;display:block}
+  body.erp.erp-corp .erp-top .erp-avatar{width:36px;height:36px;background:var(--c-gold-50);color:var(--c-teal-900);border:2px solid var(--c-gold);box-shadow:none;font-weight:800}
+  body.erp.erp-corp .erp-top .who b{font-size:13px;white-space:nowrap}
+  body.erp.erp-corp .erp-top .who small{color:var(--c-gold-deep);letter-spacing:.08em;font-weight:700}
+
+  /* ---------- 3. Menu bar + wide drop-down ---------- */
+  body.erp-corp .erp-hnav{display:block;position:fixed;top:calc(var(--u-h) + var(--t-h));left:0;right:0;height:var(--n-h);background:#fff;border-bottom:1px solid var(--c-line);z-index:39;box-shadow:0 2px 6px rgba(15,31,35,.04)}
+  .erp-hnav-w{display:flex;align-items:stretch;height:100%;padding:0 12px;gap:2px}
+  .erp-hnav .grow{flex:1}
+  .erp-hn,.erp-hq{display:inline-flex;align-items:center;gap:7px;padding:0 13px;height:100%;border:0;border-bottom:3px solid transparent;background:none;color:var(--c-ink2);font:600 13.5px var(--erp-font);text-decoration:none;white-space:nowrap;cursor:pointer;border-radius:0;box-shadow:none;min-height:0}
+  .erp-hn svg,.erp-hq svg{width:16px;height:16px;color:var(--c-muted)}
+  .erp-hn .cv{width:13px;height:13px;transition:transform .15s}
+  .erp-hn:hover,.erp-hq:hover{color:var(--c-teal-900);background:var(--c-teal-50)}
+  .erp-hn.on,.erp-hq.on{color:var(--c-teal-900);border-bottom-color:var(--c-gold)}
+  .erp-hn.on svg,.erp-hq.on svg{color:var(--c-teal-800)}
+  .erp-hn.open{background:var(--c-teal-50);color:var(--c-teal-900);border-bottom-color:var(--c-teal-800)}
+  .erp-hn.open .cv{transform:rotate(180deg)}
+  .erp-hq{font-weight:500;font-size:13px;padding:0 10px}
+  .erp-mega{position:absolute;left:0;right:0;top:100%;background:#fff;border-bottom:1px solid var(--c-line);box-shadow:var(--c-sh-lg);max-height:calc(100vh - var(--erp-top) - 20px);overflow:auto}
+  .erp-mega[hidden]{display:none}
+  .erp-mega-w{display:grid;grid-template-columns:200px repeat(var(--cols),minmax(0,1fr));gap:8px 26px;padding:20px 28px 22px;max-width:1440px}
+  .erp-mega-h{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:12px;background:linear-gradient(160deg,var(--c-teal-800),var(--c-teal-950));color:#d6e4e5;align-self:start}
+  .erp-mega-h svg{width:26px;height:26px;color:var(--c-gold-hi)}
+  .erp-mega-h b{color:#fff;font-size:16px}
+  .erp-mega-h small{font-size:12px}
+  .erp-mega-c{display:flex;flex-direction:column;gap:2px}
+  .erp-mega-c a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:10px;color:var(--c-ink);text-decoration:none;font-weight:600;font-size:13.5px}
+  .erp-mega-c a .mi{width:32px;height:32px;border-radius:9px;background:var(--c-teal-50);color:var(--c-teal-800);display:grid;place-items:center;flex:none}
+  .erp-mega-c a .mi svg{width:16px;height:16px}
+  .erp-mega-c a:hover{background:var(--c-teal-50)}
+  .erp-mega-c a:hover .mi,.erp-mega-c a.on .mi{background:var(--c-teal-800);color:#fff}
+  .erp-mega-c a.on{color:var(--c-teal-900)}
+  body.erp-mega-open::after{content:"";position:fixed;inset:var(--erp-top) 0 0 0;background:rgba(15,31,35,.25);z-index:38}
+
+  /* No side menu on a computer: the menu bar has every page */
+  body.erp.erp-corp .erp-side,body.erp.erp-corp .erp-shade{display:none}
+  body.erp.erp-corp.erp-compact .erp-main{margin-left:0;padding:calc(var(--erp-top) + 14px) 24px 30px}
+  body.erp.erp-corp .erp-main>main{max-width:1440px;margin-inline:auto}
+  @media(max-width:1280px){.erp-hq span{display:none}.erp-hn{padding:0 10px}.erp-tlogo span:last-child{display:none}}
+  @media(max-width:1100px){.erp-hn>svg:first-child{display:none}.erp-hnav-w{padding:0 4px}.erp-hn{padding:0 9px;font-size:13px}}
+}
+
+/* ---------- 4. Breadcrumb ---------- */
+.erp-bc{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--c-muted,#64748b);margin:0 0 8px!important;padding:0!important;max-width:none!important;flex-wrap:wrap;background:none!important;border:0!important;box-shadow:none!important}
+.erp-bc a{display:inline-flex;align-items:center;gap:5px;color:var(--c-muted,#64748b);text-decoration:none;border:0!important;background:none!important;padding:0!important;box-shadow:none!important;min-height:0!important;height:auto!important;font:inherit!important}
+.erp-bc a:hover{color:var(--c-teal-800)}
+.erp-bc svg{width:13px;height:13px}
+.erp-bc b{color:var(--c-ink2,#334155);font-weight:600}
+
+/* ---------- 5. Phone / tablet ---------- */
+@media(max-width:980px){
+  body.erp.erp-corp .erp-top{background:#fff}
+  body.erp.erp-corp .erp-top .erp-crumb{display:none}
+  body.erp-corp .erp-tlogo{display:flex;align-items:center;gap:8px;text-decoration:none;flex:none;min-width:0;margin-right:auto}
+  .erp-tlogo .erp-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,var(--c-teal-800),var(--c-teal-950));display:grid;place-items:center;color:var(--c-gold-hi);font:700 16px "Cormorant Garamond",Georgia,serif;flex:none}
+  .erp-tlogo b{display:block;font:700 14px "Cormorant Garamond",Georgia,serif;letter-spacing:.1em;color:var(--c-teal-900);line-height:1;white-space:nowrap}
+  .erp-tlogo small{display:block;font-size:8px;letter-spacing:.26em;color:var(--c-gold-deep);font-weight:700;margin-top:2px;white-space:nowrap}
+  .erp-tlogo>span:last-child{display:none}
+  @media(max-width:420px){body.erp-corp .erp-tlogo{display:none}}
+  body.erp.erp-corp .erp-bnav a.new{background:none!important;box-shadow:none!important}
+  body.erp.erp-corp .erp-side{background:#fff}
+  body.erp-corp .erp-side-who{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:16px 14px;margin:-10px 0 6px;background:linear-gradient(160deg,var(--c-teal-800),var(--c-teal-950));color:#fff}
+  .erp-side-who .erp-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--c-gold-50);color:var(--c-teal-900);border:2px solid var(--c-gold);font-weight:800}
+  .erp-side-who .t{flex:1;min-width:0}.erp-side-who b{display:block;font-size:15px;color:#fff}.erp-side-who small{display:block;color:var(--c-gold-hi);font-weight:700;letter-spacing:.08em;font-size:11px}
+  .erp-side-who .erp-fs{display:flex;gap:6px;width:100%}
+  .erp-side-who .erp-fs button{flex:1;height:36px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;font-weight:700;min-height:0}
+  .erp-side-who .erp-fs button.on{background:var(--c-gold);border-color:var(--c-gold);color:var(--c-teal-950)}
+  body.erp.erp-corp .erp-side :is(.erp-link,.erp-group){color:var(--c-ink2)}
+  body.erp.erp-corp .erp-side .erp-group svg{color:var(--c-teal-800)}
+  body.erp.erp-corp .erp-side .erp-link.active{background:var(--c-teal-50);color:var(--c-teal-900);font-weight:700}
+  body.erp.erp-corp .erp-side .erp-menu-find{background:#fff}
+  body.erp.erp-corp .erp-side .erp-brand{display:none}
+  body.erp.erp-corp .erp-side .erp-side-logout{color:var(--c-red)}
+  body.erp.erp-corp .erp-side :is(.erp-sec,.erp-group){border-color:var(--c-line2)!important}
+  .erp-bc{display:none}
+}
+@media(max-width:760px){
+  body.erp.erp-corp .erp-bnav{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));padding:5px 4px calc(5px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--c-line);box-shadow:0 -4px 16px rgba(15,31,35,.07)}
+  body.erp.erp-corp .erp-bnav a{min-height:50px;font-size:10.5px;font-weight:600;color:var(--c-muted);background:none;justify-content:center;gap:3px}
+  body.erp.erp-corp .erp-bnav a.active{color:var(--c-teal-900);background:none}
+  body.erp.erp-corp .erp-bnav a.active svg{color:var(--c-teal-800)}
+  body.erp.erp-corp .erp-bnav a.new{background:none;color:var(--c-teal-900)}
+  body.erp.erp-corp .erp-bnav a.new .c{width:46px;height:46px;border-radius:14px;margin-top:-20px;background:linear-gradient(135deg,var(--c-teal-800),var(--c-teal-950));color:var(--c-gold-hi);display:grid;place-items:center;box-shadow:0 6px 14px rgba(0,47,55,.3)}
+  body.erp.erp-corp .erp-bnav a.new .c svg{width:22px;height:22px}
+}
+
+/* ---------- 6. One look for every page ---------- */
+body.erp.erp-corp .erp-main :is(h1,h2,h3){font-family:var(--erp-font)}
+body.erp.erp-corp .erp-main h1,body.erp.erp-corp .erp-pagehead h1,body.erp.erp-corp .bz-hd h2{font-family:var(--erp-font)!important;font-weight:800!important;letter-spacing:-.02em;color:var(--c-ink)!important;font-size:22px}
+body.erp.erp-corp .erp-main :is(h2,h3){font-weight:700;color:var(--c-ink)}
+/* Cards and panels */
+body.erp.erp-corp .erp-main :is(.panel,.card,.table-card,.stat,.metric,.form-section,.erp-card,.rd-card,.bz-c,.tk-dash),
+body.erp.erp-corp .erp-main section:not([class]){background:#fff;border:1px solid var(--c-line);border-radius:12px;box-shadow:var(--c-sh)}
+/* Number tiles: label muted, number big and bold */
+body.erp.erp-corp .erp-main :is(.stat,.metric){border-top:1px solid var(--c-line)}
+body.erp.erp-corp .erp-main :is(.stat,.metric)>:is(small,span,label){color:var(--c-muted);font-weight:600}
+body.erp.erp-corp .erp-main :is(.stat,.metric) :is(.number,strong,b){font-weight:800;letter-spacing:-.02em}
+body.erp.erp-corp .bz-k{border-top:1px solid var(--c-line)!important}
+/* Tables */
+body.erp.erp-corp .erp-main th,body.erp.erp-corp .erp-table th{background:#f6f8f8;color:var(--c-muted);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--c-line)}
+body.erp.erp-corp .erp-main td{border-bottom-color:var(--c-line2);color:var(--c-ink2)}
+body.erp.erp-corp .erp-main tbody tr:hover td{background:#f7faf9}
+body.erp.erp-corp .erp-main tfoot td{background:#f6f8f8;color:var(--c-ink);font-weight:700}
+/* Buttons: teal main action, white secondary, one radius */
+body.erp.erp-corp .erp-main :is(button,.btn,.erp-btn){border-radius:9px}
+body.erp.erp-corp .erp-main :is(.btn-blue,.btn-primary,.btn-dark,.primary,.erp-btn){background:var(--c-teal-800);color:#fff}
+body.erp.erp-corp .erp-main :is(.secondary,.btn-light,.btn-grey){background:#fff;color:var(--c-ink2);border:1.5px solid var(--c-line)}
+body.erp.erp-corp .erp-main :is(.secondary,.btn-light,.btn-grey):hover{border-color:var(--c-teal-800);color:var(--c-teal-900);background:var(--c-teal-50)}
+body.erp.erp-corp .erp-main :is(.green,.btn-green,.approve,.accept){background:var(--c-green);color:#fff}
+/* Inputs */
+body.erp.erp-corp .erp-main :is(input:not([type=checkbox],[type=radio],[type=file],[type=range]),select,textarea){border:1.5px solid #d3dcdb;border-radius:9px}
+body.erp.erp-corp .erp-main :is(input,select,textarea):focus{border-color:var(--c-gold);box-shadow:0 0 0 3px rgba(201,162,74,.2);outline:none}
+body.erp.erp-corp .erp-main label{color:var(--c-ink2);font-weight:600}
+/* Tabs and pills */
+body.erp.erp-corp .erp-pill.active,body.erp.erp-corp .erp-ptabs a.on{background:var(--c-teal-800);border-color:var(--c-teal-800);color:#fff}
+body.erp.erp-corp .erp-main .tab.active{border-color:var(--c-teal-800);background:var(--c-teal-50);color:var(--c-teal-900)}
+/* Status badges: round, coloured by meaning */
+body.erp.erp-corp :is(.erp-badge,.rd-b,.bz-pill){border-radius:999px;font-weight:700}
+body.erp.erp-corp .erp-badge.green{background:var(--c-green-50);color:var(--c-green)}
+body.erp.erp-corp .erp-badge.amber{background:var(--c-amber-50);color:var(--c-amber)}
+body.erp.erp-corp .erp-badge.red{background:var(--c-red-50);color:var(--c-red)}
+body.erp.erp-corp .erp-badge.blue{background:var(--c-blue-50);color:var(--c-blue)}
+/* Notices */
+body.erp.erp-corp .erp-main :is(.notice,.banner){background:var(--c-amber-50);border:1px solid #f1d6a4;border-left:4px solid var(--c-gold);color:#5c4314;border-radius:10px}
+/* Pop-ups */
+body.erp.erp-corp :is(.erp-dlg,.erp-dlg-box){border-radius:14px}
+
+/* ---------- 7. High contrast (strip button) ---------- */
+body.erp.erp-corp.erp-hc{--c-muted:#2f3d41;--c-ink2:#111c1f;--c-line:#9fb0ae;--c-line2:#c9d3d2;--erp-muted:#2f3d41}
+body.erp.erp-corp.erp-hc .erp-main :is(td,th,small,span,label){color:inherit}
+
+@media(prefers-reduced-motion:reduce){body.erp.erp-corp *{transition:none!important;animation:none!important}}
+@media print{.erp-util,.erp-hnav,.erp-bc{display:none!important}}
