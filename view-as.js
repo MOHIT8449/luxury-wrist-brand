@@ -24,16 +24,32 @@
   function state(){
     const s=getJ(ST);if(!s)return null;
     if(uidNow()!==s.target){ // another tab put Admin back, or logged out: view is over here
-      try{localStorage.removeItem(ST);if(uidNow()&&getJ(BAK)&&uidNow()===(getJ(BAK).user||{}).id)localStorage.removeItem(BAK)}catch(e){}
+      // Admin's kept login is dropped too once the view is over here (logged out, or Admin is back),
+      // so it does not stay on this device.
+      try{localStorage.removeItem(ST);const b=getJ(BAK);if(b&&(!uidNow()||uidNow()===(b.user||{}).id))localStorage.removeItem(BAK)}catch(e){}
       return null;
     }
     return s;
   }
   const on=()=>!!state();
 
+  // Logout tapped while viewing (16 Dec 2026): end the view AND Admin's own login on this device,
+  // so the phone is really logged out (before, Logout put Admin's login back and opened Manage Users).
+  async function signOutAdmin(bak){
+    let a=null;try{a=JSON.parse(bak||"null")}catch(e){}
+    if(!a)return;
+    let access=a.access_token||"";
+    // The kept token can be over an hour old: renew it first so the logout is accepted.
+    if(a.refresh_token){
+      try{const r=await nativeFetch(URL_+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:KEY_,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:a.refresh_token})});
+        const j=await r.json().catch(()=>({}));if(r.ok&&j.access_token)access=j.access_token}catch(e){}
+    }
+    if(access)try{await nativeFetch(URL_+"/auth/v1/logout",{method:"POST",headers:{apikey:KEY_,Authorization:"Bearer "+access}})}catch(e){}
+  }
+
   // ---------- Exit: end the view session, put Admin's login back ----------
   let leaving=false;
-  async function exit(to){
+  async function exit(to,logout){
     if(leaving)return;leaving=true;
     const s=getJ(ST)||{},t=tok(),bak=localStorage.getItem(BAK);
     const h={apikey:KEY_,"Content-Type":"application/json"};if(t&&t.access_token)h.Authorization="Bearer "+t.access_token;
@@ -41,12 +57,14 @@
       try{await nativeFetch(URL_+"/rest/v1/rpc/lwb_view_as_end",{method:"POST",headers:h,body:"{}"})}catch(e){}
       try{await nativeFetch(URL_+"/auth/v1/logout?scope=local",{method:"POST",headers:h})}catch(e){}
     }
+    if(logout)await signOutAdmin(bak);
     try{
-      if(bak)localStorage.setItem(TOK,bak);else localStorage.removeItem(TOK);
+      if(bak&&!logout)localStorage.setItem(TOK,bak);else localStorage.removeItem(TOK);
       localStorage.removeItem(ST);localStorage.removeItem(BAK);
       ["lwbHiddenPages","lwbDutyCash"].forEach(k=>localStorage.removeItem(k));
+      if(logout)localStorage.setItem("lwbPushLogout",String(Date.now()));
     }catch(e){}
-    location.replace(bak?(to||s.back||"users.html"):"login.html");
+    location.replace(bak&&!logout?(to||s.back||"users.html"):"login.html");
   }
 
   // This page (name + query) for Exit / Switch; a page Admin cannot open (e.g. Driver's My Deliveries) still works for Admin or sends him home.
