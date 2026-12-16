@@ -1052,11 +1052,12 @@
 
   // ✨ What's new (Mohit, 2 Dec 2026): after every update a side panel lists the changes for this role
   // in English / Hindi; "OK, seen" keeps it closed until the next update (whats-new.js + whats-new.json).
+  // Admin only (Mohit, 16 Dec 2026): other roles never get the button, popup or list.
   async function whatsNew(top,role){
     try{
-      const c=window.__lwbBellClient;if(!c||!role)return;
+      const c=window.__lwbBellClient;if(!c||role!=="admin")return;
       const {data}=await c.auth.getSession();const user=data&&data.session&&data.session.user;if(!user)return;
-      if(!window.LWBWhatsNew)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="whats-new.js?v=20261202";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBWhatsNew)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="whats-new.js?v=20261216";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       await window.LWBWhatsNew.init({db:c,user,role,mount:top.querySelector(".erp-user")});
     }catch(e){}
   }

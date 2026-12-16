@@ -5,8 +5,9 @@ Running notes of every feature: `PROJECT_HANDOFF.md` (add a section on top for e
 
 ## What's new entry — REQUIRED in every PR (Mohit, 2 Dec 2026)
 
-Staff see a "What's new" side panel (`whats-new.js`) after each update. Its list is
-`whats-new.json`. **Every PR that changes anything staff can see adds ONE entry at the
+Admin sees a "What's new" side panel (`whats-new.js`) after each update. Its list is
+`whats-new.json`. **Admin only** (Mohit, 16 Dec 2026): no other role ever gets the panel, button
+or popup, and `functions/_middleware.js` serves `whats-new.json` only to an Admin login. **Every PR that changes anything staff can see adds ONE entry at the
 top of `items`** — do it without being asked:
 
 ```json
@@ -15,9 +16,9 @@ top of `items`** — do it without being asked:
  "hi": {"t": "छोटा टाइटल", "d": "आसान हिंदी में एक-दो लाइन: क्या बदला और कहाँ।"}}
 ```
 
-- `roles`: who should see it — `admin`, `manager` (Sales Head), `accounts`, `cashier`,
+- `roles`: who the change is for (shown to Admin as tags) — `admin`, `manager` (Sales Head), `accounts`, `cashier`,
   `sales` (Salesman), `warehouse` (Godown Manager), `transport`, `driver`, or `"*"` for
-  everyone. Admin always sees every entry.
+  everyone. Only Admin sees the list.
 - `page`: page to open (optional, `name.html`). Title ≤ 90 letters, text ≤ 320 letters.
 - Write for staff, not developers: no table / function names. Hindi in Devanagari, simple words.
 - Newest first; ids only go up; never edit an old entry's id.
