@@ -17,8 +17,8 @@
     hi:{h:"क्या नया है",sub:"आपके लिए सिस्टम अपडेट",nw:n=>n+" नए",ok:"OK, देख लिया",close:"बंद करें",open:"पेज खोलें",earlier:"पहले के अपडेट",none:"अभी कोई अपडेट नहीं।",all:"सभी रोल (एडमिन व्यू)"}
   };
   const esc=v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  let S={db:null,user:null,role:"",items:[],seen:0,btn:null,panel:null,lang:"hi"};
-  try{S.lang=localStorage.getItem(LANG_KEY)==="en"?"en":"hi"}catch(e){}
+  let S={db:null,user:null,role:"",items:[],seen:0,btn:null,panel:null,lang:"en"};
+  try{S.lang=localStorage.getItem(LANG_KEY)==="hi"?"hi":"en"}catch(e){}
 
   function css(){
     if(document.getElementById("lwbWnCss"))return;
