@@ -10,6 +10,15 @@
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
+## Smaller items from the bug check (16 Dec 2026, Mohit)
+
+- Calls that kept failing on live, now not made: `dashboard.html` asks `lwb_acc_shift_list` (cash box) only for Admin, Accounts, Cashier and Sales Head (the only roles `lwb_acc_shift_can_take` / `lwb_acc_shift_ok` ever allow); `warehouse-orders.html` `sendDelayAlerts` only for admin / manager / warehouse / accounts (as `lwb_order_delay_notify` allows) and not while viewing as someone.
+- View as (view only): `live-location.js` does not start pinging, `gate-duty-nag.js` does not start, `dashboard.html` skips `lwb_task_due_bells`.
+- `gate-duty-nag.js`: the 60-second check skips hidden tabs (their login can be out of date: the 401s on live), and an expired-login answer doesn't snooze the reminder.
+- New `lwb_drop_duplicate_indexes.sql`: drops `idx_dispatch_order`, `idx_order_items_order`, `idx_orders_created_by`, `idx_orders_status`, each an exact copy of an `lwb_` index from `lwb_speed_setup.sql` (dropped only while the twin exists). Tried on the test project (rolled back). The 4 slower table rules from the database advisor are left as they are (not bugs).
+- MPIN login and the Maps key for inactive users are in the login and security PR.
+- Cache keys: `live-location.js` and `gate-duty-nag.js` `?v=20261216sz` (in erp-shell.js), `erp-shell.js?v=20261216sz` on all 88 pages.
+
 ## Orders, stock and search fixes from the bug check (16 Dec 2026, Mohit)
 
 - Bug check doc items 20 to 25.
