@@ -263,6 +263,9 @@
     {group:"Admin",items:[
       {t:"Settings",h:"settings.html",i:"gear",r:"admin manager"},
       {t:"Manage Users",h:"users.html",i:"lock",r:"admin"},
+      // Staff App Use (Mohit, 16 Dec 2026): every employee, drivers first: login made, app used today, online /
+      // inactive, today's work, driver ready for a trip (lwb_staff_app_board_setup.sql). Admin only.
+      {t:"Staff App Use",h:"staff-app.html",i:"users",r:"admin",k:"staff app use usage active inactive online offline login installed driver ready trip assign last seen employee 42 kaun app chala raha activity dashboard"},
       // View as user (Mohit, 7 Dec 2026): see the site exactly as one login sees it, view only (view-as.js).
       {t:"View as User",h:"users.html#viewas",i:"users",r:"admin",k:"view as user see what staff sees login as preview check user view nadim salesman"},
       {t:"Team Work Report",h:"team-report.html",i:"users",r:"admin manager"},

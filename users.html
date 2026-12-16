@@ -247,7 +247,7 @@
         if(error)throw error;
         const users=ERPRecent.sort(await ERPRecent.attach(client,"user_profiles",data||[],"user_id","id")); // latest added / edited user first
         // Employee Master: which employee each login belongs to (lwb_employee_login_link_setup.sql).
-        const ek=await client.rpc("lwb_emp_logins");emps=ek.error?null:(ek.data||[]);fillEmpPick();
+        const ek=await client.rpc("lwb_emp_logins");emps=ek.error?null:(ek.data||[]);fillEmpPick();newFromEmp();
         const empOf=new Map((emps||[]).filter(x=>x.user_id).map(x=>[x.user_id,x]));
         userDocs=await ERPDocs.summary(client,"USER");
         if(userDocs){const ids=users.filter(u=>(userDocs.get(u.user_id)||new Set()).has("PHOTO")&&!userPhotos.has(u.user_id)).map(u=>u.user_id);
@@ -630,9 +630,17 @@
 
     // Back from "View as user" > ⚙ Settings (users.html?u=<id>): that user's side panel opens with Pages.
     function focusUser(){
-      const id=new URLSearchParams(location.search).get("u");if(!id)return;
+      // ?a=app (from Staff App Use) opens the panel on App access instead of Pages.
+      const q=new URLSearchParams(location.search),id=q.get("u"),a=q.get("a");if(!id)return;
       history.replaceState(null,"",location.pathname+location.hash);
-      const o=openUser(id);if(o)o.pages.click();
+      const o=openUser(id);if(o&&a!=="app")o.pages.click();
+    }
+    // Staff App Use (staff-app.html?emp=<employee id>): Add New User filled from that employee.
+    function newFromEmp(){
+      const q=new URLSearchParams(location.search),id=q.get("emp");if(!id||!emps)return;
+      q.delete("emp");history.replaceState(null,"",location.pathname+(q.toString()?"?"+q:"")+location.hash);
+      const sel=el("nuEmp");if(![...sel.options].some(o=>o.value===id))return;
+      sel.value=id;pickEmp();el("newUser").scrollIntoView({block:"start"});el("nuMobile").focus();
     }
     function viewAsHash(){if(location.hash==="#viewas"&&window.LWBViewAs){history.replaceState(null,"",location.pathname+location.search);LWBViewAs.pick(client)}}
 
