@@ -68,7 +68,10 @@ Deno.serve(async (req) => {
     const { data: link, error: linkError } = await server.auth.admin.generateLink({ type: "magiclink", email });
     const tokenHash = link?.properties?.hashed_token;
     if (linkError || !tokenHash) return reply(502, { error: "Login could not be opened. Please log in with your password." });
-    const { data: opened, error: openError } = await server.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
+    // Opened with its own client: verifyOtp signs that client in as the user, and the OTP-session row
+    // below must still be written with the server key (as lwb-view-as does).
+    const opener = createClient(serverUrl, serverSecret, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data: opened, error: openError } = await opener.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
     const session = opened?.session, sessionId = session ? sessionIdOf(session.access_token) : "";
     if (openError || !session || !sessionId || opened?.user?.id !== uid)
       return reply(502, { error: "Login could not be opened. Please log in with your password." });

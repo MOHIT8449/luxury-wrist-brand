@@ -137,6 +137,23 @@ jobs:
           fi
           command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
           export PGCONNECT_TIMEOUT=20
+          # Wait for database copies first (16 Dec 2026: 8 failed runs). "System test" (every PR push) and
+          # "Daily backup" copy the live database with pg_dump, which holds a read lock on every table for
+          # up to ~15 minutes. A change that needs a table to itself then waits until the 2 minute
+          # statement limit stops it ("canceling statement due to statement timeout").
+          busy_sql="select count(*) from pg_stat_activity
+            where backend_type = 'client backend' and pid <> pg_backend_pid() and datname = current_database()
+              and state <> 'idle' and xact_start < now() - interval '30 seconds'"
+          busy=0
+          for i in $(seq 1 60); do
+            busy=$(psql "$DB_URL" -qAt -v ON_ERROR_STOP=1 -c "$busy_sql") || busy=0
+            [ "$busy" = 0 ] && break
+            [ "$i" = 1 ] && echo "Waiting for $busy long database session(s) to finish (a database copy?), up to 20 minutes"
+            sleep 20
+          done
+          [ "$busy" = 0 ] || echo "::warning::Long database sessions still running after 20 minutes; applying anyway"
+          # The log table is only changed when it still needs it: ALTER TABLE / REVOKE wait for every
+          # reader of the table, and they used to run on every push although nothing had changed.
           psql "$DB_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -c "
             create table if not exists public.lwb_sql_apply_log (
               id bigserial primary key,
@@ -145,8 +162,16 @@ jobs:
               applied_at timestamptz not null default now(),
               run_url text
             );
-            alter table public.lwb_sql_apply_log enable row level security;
-            revoke all on public.lwb_sql_apply_log from anon, authenticated;"
+            do \$\$ begin
+              if not (select c.relrowsecurity from pg_class c where c.oid = 'public.lwb_sql_apply_log'::regclass) then
+                alter table public.lwb_sql_apply_log enable row level security;
+              end if;
+              if exists (select 1 from pg_class c, aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
+                         where c.oid = 'public.lwb_sql_apply_log'::regclass
+                           and a.grantee in ('anon'::regrole, 'authenticated'::regrole)) then
+                revoke all on public.lwb_sql_apply_log from anon, authenticated;
+              end if;
+            end \$\$;"
           for f in "${run[@]}"; do
             echo "::group::Applying $f"
             if ! psql "$DB_URL" -q -v ON_ERROR_STOP=1 -o /dev/null -f "$f" > "$RUNNER_TEMP/psql.log" 2>&1; then
