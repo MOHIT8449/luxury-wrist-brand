@@ -156,6 +156,8 @@ let BB={get:()=>""},OB=new Map();
 let vlist=null,vmap=new Map(),nblist=null;
 const canVerifyRole=()=>role==="admin"||role==="manager"||role==="sales";
 const inBrand=r=>!BB.get()||LWBBrand.has(OB.get(r.order_id),BB.get());
+// Return counts (with or without a bill): brand from their own SKU lines, as a no-bill return has no PO (Mohit 16 Dec 2026).
+const vBrand=v=>!BB.get()||LWBBrand.has(v._br&&v._br.size?v._br:OB.get(v.order_id),BB.get());
 // 30 Nov 2026 (Mohit): return goods are checked by the Godown Manager / Gate Pass holder (or Admin); Sales Head views.
 const canReceive=()=>role==="warehouse"||role==="admin";
 // Opened from a notification: driver-returns.html?order=<order id> shows only that order's returns.
@@ -195,6 +197,7 @@ async function load(){
   const nr=vlist===null?{error:1}:await db.rpc("lwb_gate_return_list");
   nblist=nr.error?null:(nr.data||[]).map(x=>({...x,nb:true,order_no:x.return_no}));
   if(nblist)vlist=[...vlist.filter(x=>x.status==="WAITING"),...nblist.filter(x=>x.status==="WAITING"),...vlist.filter(x=>x.status!=="WAITING"),...nblist.filter(x=>x.status!=="WAITING")];
+  if(vlist&&BB.companies&&BB.companies.length>1){const sm=await LWBBrand.skuMap(db);if(sm)for(const v of vlist)v._br=new Set((v.lines||[]).map(x=>sm.get(LWBBrand.skuKey(x.sku_name))).filter(Boolean))}
   el("addNb").hidden=!(nblist&&["warehouse","manager","admin"].includes(role));
   el("tabs").querySelector('[data-status=VERIFY]').hidden=vlist===null;
   if(vlist===null&&status==="VERIFY")status="PENDING_OFFICE";
@@ -510,12 +513,12 @@ if(window.LWBPeriod)LWBPeriod.on(()=>render());
 function render(){
  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.status===status));
  STATUSES.forEach(s=>el("count"+s).textContent=(lists[s]||[]).filter(r=>inBrand(r)&&inPer(s,r)).length);
- const vw=(vlist||[]).filter(v=>v.status==="WAITING"&&(v.can_verify||!canVerifyRole()));
+ const vw=(vlist||[]).filter(v=>v.status==="WAITING"&&(v.can_verify||!canVerifyRole())&&vBrand(v));
  el("countVERIFY").textContent=vw.length;
  const q=el("search").value.toLowerCase().trim().split(/\s+/).filter(Boolean);
  if(status==="VERIFY"){
   el("only").hidden=!onlyOrder;
-  const vs=(vlist||[]).filter(v=>(!onlyOrder||v.order_id===onlyOrder)&&(onlyOrder||inBrand(v))&&q.every(w=>[v.party,v.order_no,v.driver,v.vehicle_no,v.salesman].join(" ").toLowerCase().includes(w)));
+  const vs=(vlist||[]).filter(v=>(!onlyOrder||v.order_id===onlyOrder)&&(onlyOrder||vBrand(v))&&q.every(w=>[v.party,v.order_no,v.driver,v.vehicle_no,v.salesman].join(" ").toLowerCase().includes(w)));
   if(onlyOrder){const o=vs[0];el("onlyText").textContent="From notification: "+(o?.order_no||"order")+" · "+(o?.party||"")}
   const list=el("list");list.replaceChildren();
   if(!vs.length){list.append(node("div","No return count to verify.","empty"));return}

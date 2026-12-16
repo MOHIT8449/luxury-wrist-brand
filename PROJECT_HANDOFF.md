@@ -5,6 +5,10 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Driver Returns: "Count to verify" 14 but list empty under a brand (16 Dec 2026, Mohit)
+- Bug: with brand COCA-COLA picked, the Count to verify tab showed 14 but the list said "No return count to verify". The 14 were no-bill gate returns (GR-0001..GR-0014, all COCA-COLA). The count was not brand filtered; the list filtered by the brand of the PO (`OB`, from order_items), and a no-bill return has no PO, so every one was hidden.
+- Fix (`driver-returns.html`): each return count gets its brand from its own SKU lines (`v._br` via `LWBBrand.skuMap`), `vBrand()` used for both the count and the list, so they always match. No SQL.
+
 ## Rate card: 📷 Image (pack + rate only) and "With ROI" switch back (16 Dec 2026, Mohit)
 - Mohit: "rate card ka photo khali chahiye, rate aur name" + "ROI ka option kyon nikal gaya".
 - ROI: #739 (7 Dec) hid the "With ROI" toggle (landing always without ROI; "Use ROI ₹5" only on a row whose rate Admin changes). Now the toggle is back for Admin (default OFF): ON = every pack's landing − company ROI (`roiView`), "No ROI" for No-ROI categories; red "ROI ₹X used" lines unchanged.
