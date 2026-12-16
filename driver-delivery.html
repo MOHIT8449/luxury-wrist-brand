@@ -483,15 +483,18 @@ async function refresh(){
  if(busy||!user)return;
  $("refresh").disabled=true;
  try{
-  const [loaded,assigned]=await Promise.all([
+  const [loaded,assigned,todayR]=await Promise.all([
    listDeliveryOrders(),
-   role==="driver"?db.rpc("lwb_driver_list_assigned_orders"):Promise.resolve({data:[],error:null})
+   role==="driver"?db.rpc("lwb_driver_list_assigned_orders"):Promise.resolve({data:[],error:null}),
+   role==="driver"?db.rpc("lwb_dtrip_today"):Promise.resolve({data:null})
   ]);
   if(loaded.error)throw loaded.error;
   const loadedRows=Array.isArray(loaded.data)?loaded.data:[];
   const assignedRows=!assigned.error&&Array.isArray(assigned.data)?assigned.data:[];
   const loadedIds=new Set(loadedRows.map(x=>x.order_id));
   records=[...assignedRows.filter(x=>!loadedIds.has(x.order_id)),...loadedRows];
+  // Mohit (16 Dec 2026): a driver sees only today's work (loading, on the vehicle, done today), no old days.
+  if(role==="driver"&&todayR&&!todayR.error&&todayR.data){const keep=new Set((todayR.data.orders||[]).map(x=>x.order_id));records=records.filter(x=>keep.has(x.order_id))}
   if(window.ERPOrderDays&&role!=="driver")records=await ERPOrderDays.filter(db,records,"order_id");
   if(BB.companies&&BB.companies.length>1)OB=await LWBBrand.orderBrands(db,records.map(r=>r.order_id));
   render();
