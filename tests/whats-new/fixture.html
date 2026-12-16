@@ -6,9 +6,9 @@
 // Stub database: lwb_whats_new_last = ?seen (default 0), lwb_whats_new_mark is recorded.
 const q=new URLSearchParams(location.search),role=q.get("role")||"admin";window.marked=[];
 ERPShell.mount({role,name:q.get("name")||"T"});
-const db={rpc:async(fn,a)=>{if(fn==="lwb_whats_new_last")return {data:+(q.get("seen")||0),error:null};if(fn==="lwb_whats_new_mark"){marked.push(a.p_id);return {data:a.p_id,error:null}}return {data:null,error:{message:"no"}}}};
+const db={auth:{getSession:async()=>({data:{session:{access_token:"tok-"+role}}})},rpc:async(fn,a)=>{if(fn==="lwb_whats_new_last")return {data:+(q.get("seen")||0),error:null};if(fn==="lwb_whats_new_mark"){marked.push(a.p_id);return {data:a.p_id,error:null}}return {data:null,error:{message:"no"}}}};
 if(q.get("lang"))localStorage.setItem("lwbWnLang",q.get("lang"));
 // whats-new.js looks for whats-new.json next to the page: point it at the real file.
-const f0=window.fetch;window.fetch=(u,o)=>f0(String(u).startsWith("whats-new.json")?"../../"+u:u,o);
+window.fetched=[];const f0=window.fetch;window.fetch=(u,o)=>{if(String(u).startsWith("whats-new.json")){fetched.push((o&&o.headers&&o.headers.authorization)||"");return f0("../../"+u,o)}return f0(u,o)};
 LWBWhatsNew.init({db,user:{id:"u1"},role,mount:document.querySelector(".erp-user")});
 </script></body></html>
