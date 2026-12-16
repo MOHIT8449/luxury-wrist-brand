@@ -1,6 +1,23 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {
+      "id": 130,
+      "date": "2026-12-16",
+      "roles": [
+        "admin",
+        "manager"
+      ],
+      "page": "web-orders.html",
+      "en": {
+        "t": "✅ Website order: Verify button next to Mobile",
+        "d": "The buyer taps Verify next to Mobile and enters the WhatsApp code there. If the number is already our party, name, shop and area fill in by themselves. A new number fills in its own details."
+      },
+      "hi": {
+        "t": "✅ वेबसाइट ऑर्डर: मोबाइल के बगल में Verify बटन",
+        "d": "खरीदार मोबाइल के बगल में Verify दबाकर वहीं WhatsApp कोड डालता है। नंबर पहले से हमारी पार्टी का हो तो नाम, दुकान और एरिया अपने आप भर जाते हैं। नया नंबर अपनी डिटेल्स खुद भरता है।"
+      }
+    },
     {"id": 129, "date": "2026-12-16", "roles": ["admin", "manager"], "page": "web-orders.html",
      "en": {"t": "🔐 Website orders need a WhatsApp code", "d": "Before a website order is sent, the buyer gets a 6-digit code on WhatsApp on the mobile they typed and enters it. Now nobody can put a fake PO on a real party's number. WhatsApp orders work as before."},
      "hi": {"t": "🔐 वेबसाइट ऑर्डर पर WhatsApp कोड", "d": "वेबसाइट ऑर्डर भेजने से पहले खरीदार को उसके डाले गए मोबाइल पर WhatsApp पर 6 अंकों का कोड आता है, वो कोड डालकर ही ऑर्डर जाता है। अब कोई किसी असली पार्टी के नंबर पर नकली PO नहीं डाल सकता। WhatsApp ऑर्डर पहले जैसे चलते हैं।"}},
