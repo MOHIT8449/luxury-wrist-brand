@@ -5,6 +5,10 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## My Trip: ✓ Deliver always shown (16 Dec 2026)
+
+- `driver-trip.html`: the next-stop card showed ✓ Deliver only after 📍 Reached was saved. Reached needs phone GPS, so a driver with location off never got Deliver (LXY-01299, MEHUL VALVI). Now Deliver is always there; Reached stays first and highlighted while not done. A failed Reached toast says Deliver still works.
+
 ## Driver Returns: "Count to verify" 14 but list empty under a brand (16 Dec 2026, Mohit)
 - Bug: with brand COCA-COLA picked, the Count to verify tab showed 14 but the list said "No return count to verify". The 14 were no-bill gate returns (GR-0001..GR-0014, all COCA-COLA). The count was not brand filtered; the list filtered by the brand of the PO (`OB`, from order_items), and a no-bill return has no PO, so every one was hidden.
 - Fix (`driver-returns.html`): each return count gets its brand from its own SKU lines (`v._br` via `LWBBrand.skuMap`), `vBrand()` used for both the count and the list, so they always match. No SQL.

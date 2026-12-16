@@ -224,9 +224,12 @@
           (next.address?" · "+esc(next.address):"")+" · "+num(next.cases)+' cs</span></div><span class="tp-amt">'+rs(next.value)+"</span></div>"+
           '<div class="tp-btns"><a class="pr" target="_blank" rel="noopener" href="'+navUrl(place(next))+'">🧭 Navigate</a>'+
           (next.mobile?'<a href="tel:'+esc(next.mobile)+'">📞 Call</a>':"")+
-          (next.reached_at?'<a class="gr" href="driver-delivery.html?order='+esc(next.order_id)+'">✓ Deliver</a>':'<button type="button" class="gd" id="reached" data-id="'+esc(next.order_id)+'">📍 Reached</button>')+"</div>"+
+          // Mohit (16 Dec 2026): ✓ Deliver is always there. Before, it came only after 📍 Reached, so a phone with
+          // location off (Reached fails) never showed Deliver. Reached stays as the first, highlighted step.
+          (next.reached_at?"":'<button type="button" class="gd" id="reached" data-id="'+esc(next.order_id)+'">📍 Reached</button>')+
+          '<a class="gr" href="driver-delivery.html?order='+esc(next.order_id)+'">✓ Deliver</a></div>'+
           (next.reached_at?'<div class="tp-mut" style="margin-top:6px">Reached '+tm(next.reached_at)+". Unload, then Deliver: photo, return, payment (same as before).</div>":
-            '<div class="tp-mut" style="margin-top:6px">At the shop press 📍 Reached (saves your phone location), then ✓ Deliver.</div>')+"</div>"+
+            '<div class="tp-mut" style="margin-top:6px">At the shop press 📍 Reached (saves your phone location), then ✓ Deliver. Location not working? Press ✓ Deliver directly.</div>')+"</div>"+
           '<div class="tp-card"><div class="tp-strip">'+L.map((s,i)=>'<span class="'+(s.done?"done":i===nx?"next":"")+'">'+(s.done?"✓ ":"")+(i+1)+" "+esc(String(s.party).split(" ")[0])+"</span>").join("")+'<span>G</span></div>'+
           '<div class="tp-row tp-mut" style="margin-top:6px"><span>Done <b class="tp-green">'+L.filter(s=>s.done).length+"/"+L.length+'</b></span><span class="tp-grow"></span>'+
           (rest.length?'<a target="_blank" rel="noopener" href="'+navUrl(gPlace(g)||rest[rest.length-1],[place(next),...rest])+'">🗺 Full route in Google Maps</a>':"")+"</div>"+
@@ -266,7 +269,7 @@
       try{const c=await here();
         const {error}=await client.rpc("lwb_driver_reached",{p_order_id:b.dataset.id,p_lat:c.latitude,p_lng:c.longitude,p_accuracy:Math.round(c.accuracy||0)});
         if(error)throw error;toast("📍 Reached saved","success");await load();
-      }catch(e){toast(e.message,"error");b.disabled=false;b.textContent="📍 Reached"}
+      }catch(e){toast(e.message+" You can still press ✓ Deliver.","error");b.disabled=false;b.textContent="📍 Reached"}
     }
     async function back(hand){
       if(backBusy)return;backBusy=true;
