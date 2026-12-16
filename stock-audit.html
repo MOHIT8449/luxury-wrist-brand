@@ -10,7 +10,7 @@
 <script src="brand-filter.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261211ld">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261216tr"></script>
+  <script src="erp-shell.js?v=20261216dr"></script>
   <script src="erp-list.js"></script>
   <script src="sales-common.js"></script>
   <style>
@@ -70,6 +70,7 @@
       <label class="au-blind" title="Hide system stock while counting, so the count is not copied"><input type="checkbox" id="blind"> Blind count</label>
       <button type="button" class="sl-btn ghost" id="print">🖨 Print sheet</button>
     </div>
+    <div class="st-warn" id="blindNote" hidden style="background:#eef5ff;border:1px solid #bcd3f5;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:8px">🔒 <b>Blind count:</b> count every SKU in the godown (cases + pcs, 0 if none). Do not count stock kept aside for damage / leakage / gasless / loose. System stock shows after Submit. After Submit the count cannot be changed.</div>
     <div id="sheet"></div>
     <div class="au-bar" id="bar">
       <small id="sumTxt"></small>
@@ -92,7 +93,7 @@
     const tot=l=>LWBBrand.packSum(l.map(([p,x])=>({pcs:p,per:x.pcs_per_case,unit:U(x.sku_name)})));
     const csNum=(p,ppc)=>Math.round((Number(p)||0)/Math.max(1,Number(ppc)||1)*100)/100;
     const today=()=>S.isoDay(new Date()),daysAgo=n=>S.isoDay(new Date(Date.now()-n*864e5));
-    let me=null,user=false,rows=[],counts=new Map(),diffs=[],past=[],submitted=false,dirty=false;
+    let me=null,user=false,rows=[],counts=new Map(),diffs=[],past=[],submitted=false,dirty=false,srvBlind=false;
     // Brand filter shows only that brand's SKUs; the count sheet still saves every SKU.
     let BB={get:()=>""},SM=null;
     const inB=n=>!BB.get()||!SM||SM.get(LWBBrand.skuKey(n))===BB.get();
@@ -101,6 +102,11 @@
       const {data,error}=await client.rpc("lwb_stx_audit_sheet",{p_date:el("day").value});
       if(error){el("sheet").innerHTML='<div class="sl-msg">'+esc(errText(error))+"</div>";return}
       rows=data||[];submitted=rows.some(r=>r.audit_status==="SUBMITTED");counts=new Map();
+      // Godown Manager: the server gives no system number until the audit is submitted (blind count, Mohit 16 Dec 2026)
+      srvBlind=!submitted&&rows.length>0&&rows.every(r=>r.system_pcs==null);
+      el("blind").checked=srvBlind||el("blind").checked;el("blind").disabled=srvBlind;
+      if(srvBlind&&el("filter").value==="stock")el("filter").value="all";
+      el("blindNote").hidden=!srvBlind;
       for(const r of rows)if(r.physical_pcs!=null)counts.set(r.sku_id,{pcs:Number(r.physical_pcs),note:r.line_note||""});
       const st=rows[0]&&rows[0].audit_status;
       el("auState").textContent=st==="SUBMITTED"?"Submitted":st==="DRAFT"?"Draft saved":"Not started";
@@ -109,8 +115,8 @@
       el("sheetH").textContent="Count sheet · "+S.shortDate(el("day").value);
       renderSheet();
     }
-    const expected=r=>Number(r.system_pcs)-Number(r.pending_pcs||0);
-    function diffOf(r){const c=counts.get(r.sku_id);return c==null?null:(submitted&&r.diff_pcs!=null?Number(r.diff_pcs):c.pcs-expected(r))}
+    const expected=r=>r.system_pcs==null?0:Number(r.system_pcs)-Number(r.pending_pcs||0);
+    function diffOf(r){const c=counts.get(r.sku_id);return c==null||(srvBlind&&!submitted)?null:(submitted&&r.diff_pcs!=null?Number(r.diff_pcs):c.pcs-expected(r))}
     function renderSheet(){
       const q=S.key(el("q").value),f=el("filter").value,blind=el("blind").checked&&!submitted;
       const list=rows.filter(r=>inB(r.sku_name)&&(!q||S.key(r.sku_name).includes(q))&&(f==="all"||(f==="stock"&&(expected(r)>0||counts.has(r.sku_id)||Number(r.open_diff_pcs)))||(f==="todo"&&!counts.has(r.sku_id))||(f==="diff"&&diffOf(r))));
@@ -124,10 +130,10 @@
            '<input type="number" min="0" step="1" inputmode="numeric" data-sku="'+r.sku_id+'" data-f="p" value="'+(c?cp:"")+'" placeholder="PCS" aria-label="Pieces">',
            blind?"":'<button type="button" class="au-ok" data-same="'+r.sku_id+'" title="Counted, same as system">✓</button>'];
         return {attr:' class="'+cls+'"',cells:[esc(r.sku_name)+'<br><small class="au-meta">'+ppc+" pcs / "+sh(r.sku_name)+"</small>",
-          blind?'<span class="au-muted">hidden</span>':cs(expected(r),ppc,r.sku_name)+(Number(r.pending_pcs)?'<br><small class="au-meta">'+cs(r.pending_pcs,ppc,r.sku_name)+" loss waiting</small>":""),
+          blind?'<span class="au-muted">hidden</span>':cs(expected(r),ppc,r.sku_name)+(Number(r.pending_pcs)?'<br><small class="au-meta">'+cs(r.pending_pcs,ppc,r.sku_name)+" set aside (waiting approval)</small>":""),
           Number(r.open_diff_pcs)?'<span class="erp-badge red">'+cs(r.open_diff_pcs,ppc,r.sku_name)+"</span>"+(r.open_since?'<br><small class="au-meta">since '+S.shortDate(r.open_since)+"</small>":""):'<span class="au-muted">—</span>',
           ...inputs,
-          d==null?'<span class="au-muted">not counted</span>':blind?'<span class="au-muted">after submit</span>':'<span class="au-d '+cls+'">'+(d===0?"✓ Match":(d>0?"+":"")+cs(d,ppc,r.sku_name))+"</span>",
+          d==null?(c?'<span class="au-d ok">✓ Counted</span>':'<span class="au-muted">not counted</span>'):blind?'<span class="au-muted">after submit</span>':'<span class="au-d '+cls+'">'+(d===0?"✓ Match":(d>0?"+":"")+cs(d,ppc,r.sku_name))+"</span>",
           submitted||!user?esc(c&&c.note||""):'<input data-sku="'+r.sku_id+'" data-f="n" value="'+esc(c&&c.note||"")+'" maxlength="200" placeholder="note" style="width:120px;text-align:left">']};
       }),[1,3,4,6])+"</div>";
       renderSum();
@@ -138,7 +144,7 @@
       for(const r of mine){const d=diffOf(r);if(d==null)continue;n++;if(d<0){sl.push([-d,r]);bad++}else if(d>0){el2.push([d,r]);bad++}}
       const short=tot(sl),extra=tot(el2);
       const withStock=mine.filter(r=>expected(r)>0).length;
-      el("sumTxt").textContent=n+" of "+withStock+" SKUs with stock counted"+(el("blind").checked&&!submitted?"":" · "+bad+" differences · short "+short+" · extra "+extra);
+      el("sumTxt").textContent=srvBlind?n+" of "+mine.length+" SKUs counted (write 0 if none)":n+" of "+withStock+" SKUs with stock counted"+(el("blind").checked&&!submitted?"":" · "+bad+" differences · short "+short+" · extra "+extra);
     }
     function onInput(e){
       const i=e.target.closest("input[data-sku]");if(!i)return;
@@ -156,13 +162,16 @@
     async function save(submit){
       for(const [id,c] of counts)if(!Number.isInteger(c.pcs)||c.pcs<0){await alert("Enter whole, positive counts for "+rows.find(r=>r.sku_id===id).sku_name+".");return}
       if(submit){
-        const left=rows.filter(r=>expected(r)>0&&!counts.has(r.sku_id)).length;
+        const left=rows.filter(r=>(srvBlind||expected(r)>0)&&!counts.has(r.sku_id)).length;
+        if(srvBlind&&left){await alert("Count every SKU before submitting ("+left+" left). Write 0 if a SKU is not in the godown.");el("filter").value="todo";renderSheet();return}
         if(!counts.size){await alert("Count at least one SKU before submitting.");return}
         let bad=0;const sl=[];for(const r of rows){const d=diffOf(r);if(d){bad++;if(d<0)sl.push([-d,r])}}const short=sl.length?tot(sl):"";
-        if(!await confirm("Submit the night audit of "+S.shortDate(el("day").value)+"?\n\n"+counts.size+" SKUs counted"+(left?" · "+left+" SKUs with stock NOT counted":"")+"\nDifferences: "+bad+(short?" · short "+short:"")+"\n\nSystem stock is taken at this moment. After submit the count cannot be changed. Admin and Sales Head get the result.",{ok:"Submit"}))return;
+        if(!await confirm("Submit the night audit of "+S.shortDate(el("day").value)+"?\n\n"+counts.size+" SKUs counted"+(left?" · "+left+" SKUs with stock NOT counted":"")+"\nDifferences: "+bad+(srvBlind?"":(short?" · short "+short:""))+"\n\nSystem stock is taken at this moment. After submit the count cannot be changed. Admin and Sales Head get the result.",{ok:"Submit"}))return;
       }
       const b=el(submit?"submit":"saveDraft");b.disabled=true;
-      const {data,error}=await client.rpc("lwb_stx_audit_save",{p_date:el("day").value,p_lines:payload(),p_submit:submit,p_note:el("note").value.trim()});
+      const args={p_date:el("day").value,p_lines:payload(),p_submit:submit,p_note:el("note").value.trim()};
+      let {data,error}=await client.rpc("lwb_stx_audit_save2",args);
+      if(error&&/audit_save2/.test(error.message||"")&&/function|schema cache/.test(error.message||""))({data,error}=await client.rpc("lwb_stx_audit_save",args));
       b.disabled=false;
       if(error){await alert("Could not save: "+errText(error));return}
       ERPShell.toast(submit?(data.diff_skus?"Audit submitted: "+data.diff_skus+" differences opened.":"Audit submitted: all matched."):"Draft saved.");

@@ -9,7 +9,7 @@
 <script src="brand-filter.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261211ld">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261216tr"></script>
+  <script src="erp-shell.js?v=20261216dr"></script>
   <script src="erp-list.js"></script>
   <script src="sales-common.js"></script>
   <script src="erp-docs.js"></script>
@@ -50,7 +50,7 @@
 <body>
   <div id="loading" class="status">Checking account access...</div>
   <main id="page" class="erp-main" hidden>
-    <div class="erp-pagehead"><h1>Stock Transfer<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Move stock out of Saleable into Damage, Leakage, Breakage, Gasless, Expiry or Loss. Saleable stock goes down only after Sales Head or Admin approves. Destroy, Return to company and Back to saleable also need approval.">i</button></h1><span class="grow"></span><a class="sl-btn ghost small" href="stock-audit.html">🌙 Night Audit</a></div>
+    <div class="erp-pagehead"><h1>Stock Transfer<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Move stock out of Saleable into Damage, Leakage, Breakage, Gasless, Expiry or Loss. Saleable stock goes down only after Sales Head or Admin approves. Destroy, Return to company and Back to saleable also need approval.">i</button></h1><span class="grow"></span><a class="sl-btn ghost small" href="damage-register.html">🧾 Damage Register</a><a class="sl-btn ghost small" href="stock-audit.html">🌙 Night Audit</a></div>
     <div id="linkWarn" class="st-warn" hidden></div>
 
     <div class="erp-pills" id="tabs">
@@ -142,7 +142,7 @@
   <script>
     const S=LWBSales,{client,el,esc,fmt}=S;
     const HELD=["DAMAGE","LEAKAGE","BREAKAGE","GASLESS","EXPIRY"],CATS=[...HELD,"LOSS"];
-    const LABEL={PARTY:"Party return",SALEABLE:"Saleable",DAMAGE:"Damage",LEAKAGE:"Leakage",BREAKAGE:"Breakage",GASLESS:"Gasless",EXPIRY:"Expiry",LOSS:"Loss",DESTROYED:"Destroyed",COMPANY_RETURN:"Return to company"};
+    const LABEL={LOOSE:"Loose packing",PARTY:"Party return",SALEABLE:"Saleable",DAMAGE:"Damage",LEAKAGE:"Leakage",BREAKAGE:"Breakage",GASLESS:"Gasless",EXPIRY:"Expiry",LOSS:"Loss",DESTROYED:"Destroyed",COMPANY_RETURN:"Return to company"};
     const TYPES={
       TRANSFER:{title:"Saleable → Damage etc.",from:["SALEABLE"],to:CATS,reasons:["Leakage found in stack","Broken in loading / unloading","Gasless bottles","Expired / near expiry","Damaged in vehicle","Lost / not found"]},
       DESTROY:{title:"Destroy damaged stock",from:HELD,to:["DESTROYED"],reasons:["Monthly destroy","Company asked to destroy","Not fit for sale"]},
@@ -200,9 +200,14 @@
         {title:k[i][0],rows:stock.filter(k[i][3]),cols:[{t:"SKU",v:r=>r.sku_name},{t:"Qty",v:r=>cs(i===0?r.saleable_pcs:i===2?held(r):i===3?r.loss_pcs:r.open_short_pcs,r.pcs_per_case,r.sku_name),num:true}]}));
       const list=stock.filter(x=>(!q||S.key(x.sku_name).includes(q))&&(all||held(x)||Number(x.loss_pcs)||Number(x.pending_out_pcs)||Number(x.destroyed_pcs)||Number(x.company_return_pcs)||Number(x.open_short_pcs)||Number(x.open_excess_pcs)));
       if(!list.length){el("statusTable").innerHTML='<div class="erp-empty">'+(stock.length?'No damage, loss or waiting request. Choose "All SKUs" to see every SKU.':"No SKU.")+"</div>";return}
-      el("statusTable").innerHTML='<div class="sl-scroll">'+S.table(["SKU","Saleable","Waiting","Damage","Leakage","Breakage","Gasless","Expiry","Loss","Destroyed","Co. return","Audit short"],
-        list.map(x=>{const p=x.pcs_per_case;return [esc(x.sku_name),"<b>"+cs(x.saleable_pcs,p,x.sku_name)+"</b>",cell(x.pending_out_pcs,p,x.sku_name),cell(x.damage_pcs,p,x.sku_name),cell(x.leakage_pcs,p,x.sku_name),cell(x.breakage_pcs,p,x.sku_name),cell(x.gasless_pcs,p,x.sku_name),cell(x.expiry_pcs,p,x.sku_name),cell(x.loss_pcs,p,x.sku_name),cell(x.destroyed_pcs,p,x.sku_name),cell(x.company_return_pcs,p,x.sku_name),
-          Number(x.open_short_pcs)?'<span class="erp-badge red">'+cs(x.open_short_pcs,p,x.sku_name)+"</span>":Number(x.open_excess_pcs)?'<span class="erp-badge amber">+'+cs(x.open_excess_pcs,p,x.sku_name)+"</span>":'<span class="st-num0">—</span>']}),[1,2,3,4,5,6,7,8,9,10,11])+"</div>";
+      // Only columns that have something (Mohit 16 Dec 2026: no empty, useless columns)
+      const C=[["Waiting","pending_out"],["Damage","damage"],["Leakage","leakage"],["Breakage","breakage"],["Gasless","gasless"],["Expiry","expiry"],["Loose","loose"],["Loss","loss"],["Destroyed","destroyed"],["Co. return","company_return"]]
+        .filter(([,f])=>list.some(x=>Number(x[f+"_pcs"])));
+      const aud=list.some(x=>Number(x.open_short_pcs)||Number(x.open_excess_pcs));
+      el("statusTable").innerHTML='<div class="sl-scroll">'+S.table(["SKU","Saleable",...C.map(c=>c[0]),...(aud?["Audit short"]:[])],
+        list.map(x=>{const p=x.pcs_per_case;return [esc(x.sku_name),"<b>"+cs(x.saleable_pcs,p,x.sku_name)+"</b>",...C.map(([,f])=>cell(x[f+"_pcs"],p,x.sku_name)),
+          ...(aud?[Number(x.open_short_pcs)?'<span class="erp-badge red">'+cs(x.open_short_pcs,p,x.sku_name)+"</span>":Number(x.open_excess_pcs)?'<span class="erp-badge amber">+'+cs(x.open_excess_pcs,p,x.sku_name)+"</span>":'<span class="st-num0">—</span>']:[])]}),
+        Array.from({length:C.length+(aud?2:1)},(_,i)=>i+1))+"</div>";
     }
     function statusExcel(){
       const head=["SKU","Unit","Pcs per unit","Saleable","Waiting","Damage","Leakage","Breakage","Gasless","Expiry","Loss","Destroyed","Return to company","Audit short","Audit extra"];
