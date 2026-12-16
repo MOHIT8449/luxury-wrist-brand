@@ -31,10 +31,12 @@
     .dr-gh .tot{font-weight:700}
     .dr-grp table{margin-top:6px}
     .dr-meta{font-size:12px;color:var(--erp-muted)}
+    .dr-acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.dr-acts .sl-btn b{margin-left:4px;background:#eef1f4;border-radius:999px;padding:0 7px;font-size:12.5px}.dr-acts .sl-btn.hot b{background:var(--erp-red);color:#fff}
+    .dr-li{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:6px 0;border-top:1px solid #eef1f4;font-size:13.5px}.dr-li span{flex:1;min-width:0}.dr-li b{white-space:nowrap}.dr-li small{flex-basis:100%;font-size:12px;color:var(--erp-muted)}.dr-li small.w{color:#b26b00}
     .dr-sec{font-size:14.5px;margin:12px 0 6px;display:flex;gap:8px;align-items:center}
     .dr-dlg{border:0;border-radius:12px;padding:0;width:min(680px,calc(100vw - 24px));box-shadow:0 20px 60px rgba(0,0,0,.3)}
     .dr-dlg::backdrop{background:rgba(0,20,25,.45)}
-    .dr-dlg form{padding:12px 14px;display:grid;gap:8px}
+    .dr-dlg form{padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.dr-dlg form>*{min-width:0}.dr-dlg{overflow-x:hidden}.dr-dlg .dr-gh .grow{flex-basis:0}
     .dr-dlg h3{margin:0;font-size:16px}
     .dr-dlg label{display:grid;gap:3px;font-size:12px;font-weight:700;color:#4b5763}
     .dr-dlg input,.dr-dlg select{font:inherit;font-size:14px;height:36px;padding:0 9px;border:1.5px solid var(--erp-line);border-radius:7px;width:100%;box-sizing:border-box;min-width:0;background:#fff}
@@ -49,7 +51,7 @@
     .dr-q{width:58px!important;height:30px!important;padding:0 5px!important;text-align:right}
     .dr-box{font-size:12px}.dr-box b{color:var(--erp-green)}
     .num0{color:#b8bec6}
-    @media(max-width:860px){#kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#kpis .sl-kpi:first-child{grid-column:1/-1}.dr-two{grid-template-columns:1fr}
+    @media(max-width:860px){#kpis .sl-kpi small{display:none}#kpis .sl-kpi{padding:8px 10px}.dr-acts .sl-btn{flex:1 1 30%;padding-left:6px;padding-right:6px}#newBtn{width:100%}#kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#kpis .sl-kpi:first-child{grid-column:1/-1}.dr-two{grid-template-columns:1fr}
       .dr-grp .erp-table th:nth-child(3),.dr-grp .erp-table td:nth-child(3){display:none}}
   </style>
 </head>
@@ -58,39 +60,24 @@
   <main id="page" class="erp-main" hidden>
     <div class="erp-pagehead"><h1>Damage Register<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Damage, leakage, breakage, gasless and loose-packed stock from the godown, market returns and company purchase. Godown / market damage is destroyed, purchase damage and all gasless are claimed from the company, loose stock is repacked back to saleable. Every step needs Sales Head or Admin approval.">i</button></h1>
       <span class="grow"></span>
-      <button type="button" class="sl-btn small" id="newBtn">+ New entry</button>
+      <button type="button" class="sl-btn" id="newBtn">➕ Damage / Leakage / Gasless</button>
       <a class="sl-btn ghost small" href="stock-audit.html">🌙 Night Audit</a>
       <a class="sl-btn ghost small" href="gate-pass.html">🚪 Gate Pass</a>
     </div>
 
-    <div class="dr-work" id="work"></div>
+    <div class="dr-work" id="work" hidden></div>
+    <div class="dr-acts" id="acts">
+      <button type="button" class="sl-btn ghost" data-open="DESTROY">🔥 Destroy <b id="nD">0</b></button>
+      <button type="button" class="sl-btn ghost" data-open="CLAIM">🏭 Claim <b id="nC">0</b></button>
+      <button type="button" class="sl-btn ghost" data-open="REPACK">📦 Repack <b id="nR">0</b></button>
+      <button type="button" class="sl-btn ghost" data-open="APPROVE">✅ Approve <b id="pendN">0</b></button>
+      <button type="button" class="sl-btn ghost" data-open="HISTORY">📜 History</button>
+    </div>
     <div class="sl-kpis" id="kpis"></div>
     <div class="dr-allow" id="allow" hidden></div>
 
-    <div class="erp-pills" id="tabs">
-      <a class="erp-pill" data-tab="Todo">To do</a>
-      <a class="erp-pill" data-tab="Approvals">Approvals <span class="n" id="pendN">0</span></a>
-      <a class="erp-pill" data-tab="History">History</a>
-    </div>
-
-    <section id="tabTodo">
-      <div class="sl-filters">
-        <div class="grow"><label for="q">Search SKU</label><input id="q" type="search" placeholder="SKU name"></div>
-        <div><label for="src">From</label><select id="src"><option value="">All sources</option><option value="INHOUSE">Godown</option><option value="MARKET">Market return</option><option value="PURCHASE">Company purchase</option></select></div>
-        <button type="button" class="sl-btn ghost" id="xlTodo">Excel</button>
-      </div>
-      <div id="todo"></div>
-    </section>
-    <section id="tabApprovals" hidden><div id="pend"></div></section>
-    <section id="tabHistory" hidden>
-      <div class="sl-filters">
-        <div><label for="h_from">From</label><input id="h_from" type="date"></div>
-        <div><label for="h_to">To</label><input id="h_to" type="date"></div>
-        <div class="grow"><label for="h_q">Search</label><input id="h_q" type="search" placeholder="SKU / reason / STM no."></div>
-        <button type="button" class="sl-btn ghost" id="xlHist">Excel</button>
-      </div>
-      <div id="hist"></div>
-    </section>
+    <div id="todo" hidden></div><div id="pend" hidden></div><div id="hist" hidden></div>
+    <input id="h_from" type="hidden"><input id="h_to" type="hidden">
   </main>
 
   <dialog class="dr-dlg" id="dlg"><form method="dialog" id="dlgForm" autocomplete="off"></form></dialog>
@@ -107,7 +94,7 @@
     const PCT=0.15;
     const setupMsg="Damage Register is being set up (lwb_damage_register_setup.sql runs when the update is merged).";
     const errText=e=>/lwb_dmg_|lwb_stx_/.test(e.message||"")&&/function|schema cache/.test(e.message||"")?setupMsg:(e.message||String(e));
-    let me=null,B=null,stock=[],tab="Todo",appr=false,user=false,docs=null,docSum=null;
+    let openKind=null,me=null,B=null,stock=[],tab="Todo",appr=false,user=false,docs=null,docSum=null;
     let U=()=>"CASE";
     const cs=(p,ppc,name)=>LWBBrand.pack(p,ppc,U(name));
     const sh=name=>LWBBrand.short(U(name));
@@ -124,7 +111,8 @@
       if(error){el("todo").innerHTML='<div class="sl-msg">'+esc(errText(error))+"</div>";return}
       B=data;docSum=await ERPDocs.summary(client,"STOCK_MOVE");
       el("pendN").textContent=B.pending.length;
-      renderWork();renderKpis();renderAllow();renderTodo();renderPending();renderHistory();
+      renderKpis();renderAllow();counts();
+      if(el("dlg").open&&el("lstBody")&&openKind)openList(openKind);
     }
     function renderWork(){
       const w=B.work||{},a=w.audit_status||"NOT_DONE";
@@ -157,13 +145,16 @@
     }
     // Box suggestion for loose stock: full boxes it fills + pieces that stay loose
     const boxes=r=>{const l=left(r),p=Number(r.pcs_per_case)||1;return {full:Math.floor(l/p),rest:l%p}};
-    function renderTodo(){
-      const q=S.key(el("q").value),src=el("src").value;
-      const list=B.skus.filter(r=>Number(r.bal_pcs)>0&&(!src||r.src===src)&&(!q||S.key(r.sku_name).includes(q)));
+    function counts(){
+      const n=route=>B.skus.filter(r=>r.route===route&&left(r)>0).length;
+      for(const [id,v] of [["nD",n("DESTROY")],["nC",n("CLAIM")],["nR",n("REPACK")],["pendN",B.pending.length]]){el(id).textContent=v;el(id).parentElement.classList.toggle("hot",v>0)}
+    }
+    function routeHtml(only){
+      const list=B.skus.filter(r=>Number(r.bal_pcs)>0);
       let h="";
-      for(const route of ["DESTROY","CLAIM","REPACK"]){
+      for(const route of [only]){
         const R=ROUTE[route],rs=list.filter(r=>r.route===route);
-        h+='<div class="dr-sec">'+R.ic+" "+esc(R.t)+' <span class="dr-meta">'+esc(R.hint)+"</span></div>";
+        h+='<div class="dr-meta">'+esc(R.hint)+"</div>";
         if(!rs.length){h+='<div class="erp-empty" style="padding:10px">Nothing pending.</div>';continue}
         const groups=new Map();for(const r of rs){const k=r.src+"|"+r.bucket;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}
         for(const [k,g] of groups){
@@ -172,11 +163,12 @@
           h+='<div class="dr-grp '+R.cls+'"><div class="dr-gh"><b>'+esc(SRC[s])+" · "+esc(LABEL[b])+'</b><span class="tot">'+tot(g,left)+"</span>"+(wait?'<span class="erp-badge amber">Waiting approval</span>':"")+
             '<span class="grow"></span>'+(user&&g.some(r=>left(r)>0)?'<button type="button" class="sl-btn small" data-act="'+route+'" data-src="'+s+'" data-b="'+b+'">'+R.btn+"</button>":"")+
             (route==="CLAIM"&&s==="PURCHASE"?'<a class="sl-btn ghost small" href="purchase-claims.html">Claim mail</a>':"")+"</div>"+
-            '<div class="sl-scroll">'+S.table(head,g.map(r=>{const bx=boxes(r);return [esc(r.sku_name),"<b>"+cs(left(r),r.pcs_per_case,r.sku_name)+"</b>",cell(r.pending_out,r.pcs_per_case,r.sku_name),
-              route==="REPACK"?'<span class="dr-box"><b>'+bx.full+" box"+(bx.full===1?"":"es")+"</b> of "+r.pcs_per_case+(bx.rest?" · "+bx.rest+" pcs stay loose":"")+"</span>":cs(r.in_all,r.pcs_per_case,r.sku_name)]}),[1,2,3])+"</div></div>";
+            g.map(r=>{const bx=boxes(r);return '<div class="dr-li"><span>'+esc(r.sku_name)+"</span><b>"+cs(left(r),r.pcs_per_case,r.sku_name)+"</b>"+
+              (Number(r.pending_out)?'<small class="w">'+cs(r.pending_out,r.pcs_per_case,r.sku_name)+" waiting</small>":"")+
+              (route==="REPACK"?'<small class="dr-box">Need <b>'+bx.full+" box"+(bx.full===1?"":"es")+"</b> of "+r.pcs_per_case+(bx.rest?" · "+bx.rest+" pcs stay loose":"")+"</small>":"")+"</div>"}).join("")+"</div>";
         }
       }
-      el("todo").innerHTML=h;
+      return h;
     }
     function todoExcel(){
       S.excel("Damage-register-"+today(),[{name:"To do",title:"Damage register "+today(),head:["To do","From","Type","SKU","Unit","Left","Waiting approval","Today in","Till date in","Destroyed","Claimed","Repacked"],
@@ -185,12 +177,12 @@
 
     // ------------------------------------------------------------- approvals
     const pendKey=g=>String(Math.min(...g.map(m=>Number(m.id))));
-    function renderPending(){
+    function pendingHtml(){
       const P=B.pending;
-      if(!P.length){el("pend").innerHTML='<div class="erp-empty">Nothing waiting for approval.</div>';return}
+      if(!P.length)return '<div class="erp-empty">Nothing waiting for approval.</div>';
       const groups=new Map();for(const m of P){if(!groups.has(m.batch_id))groups.set(m.batch_id,[]);groups.get(m.batch_id).push(m)}
       const canAll=P.filter(m=>m.can_decide);
-      el("pend").innerHTML=(canAll.length>1?'<div class="dr-row" style="margin-bottom:8px"><small>'+canAll.length+' lines you can approve</small><button type="button" class="sl-btn small" data-all="1">✅ Approve all ('+canAll.length+")</button></div>":"")+
+      return (canAll.length>1?'<div class="dr-row" style="margin-bottom:8px"><small>'+canAll.length+' lines you can approve</small><button type="button" class="sl-btn small" data-all="1">✅ Approve all ('+canAll.length+")</button></div>":"")+
         [...groups.values()].map(g=>{
         const x=g[0],canD=g.some(m=>m.can_decide),canC=g.some(m=>m.can_cancel),idl=g.map(m=>m.id).join(",");
         const photo=docSum&&docSum.get(pendKey(g))?' · <a href="#" data-docs="'+pendKey(g)+'">📷 Photos</a>':(x.from_bucket==="SALEABLE"||x.kind==="DESTROY"?' · <span style="color:var(--erp-red)">no photo</span>':"");
@@ -199,7 +191,7 @@
             '<span class="dr-meta">'+(appr?"You asked: Admin / other Sales Head approves":"Waiting for Sales Head")+"</span>")+
           (canC?'<button type="button" class="sl-btn ghost small" data-dec="CANCEL" data-ids="'+idl+'">Cancel</button>':"")+"</div>"+
           '<div class="dr-meta">STM-'+g.map(m=>m.id).join(", ")+" · "+S.shortDate(x.move_date)+" · by "+esc(x.requested_by_name)+" · "+esc(x.reason)+(x.note?" · "+esc(x.note):"")+(x.witness?" · Witness <b>"+esc(x.witness)+"</b>":"")+photo+"</div>"+
-          '<div class="sl-scroll">'+S.table(["SKU","Qty"],g.map(m=>[esc(m.sku_name),"<b>"+cs(m.qty_pcs,m.pcs_per_case,m.sku_name)+"</b>"]),[1])+"</div></div>";
+          g.map(m=>'<div class="dr-li"><span>'+esc(m.sku_name)+"</span><b>"+cs(m.qty_pcs,m.pcs_per_case,m.sku_name)+"</b></div>").join("")+"</div>";
       }).join("");
     }
     async function onPending(e){
@@ -217,19 +209,25 @@
     }
 
     // ------------------------------------------------------------- history
-    function renderHistory(){
-      const q=S.key(el("h_q").value);
-      const list=(B.history||[]).filter(m=>!q||S.key(m.sku_name+" "+m.reason+" STM-"+m.id+" "+(m.note||"")).includes(q));
-      if(!list.length){el("hist").innerHTML='<div class="erp-empty">No entry in these dates.</div>';return}
-      const badge={APPROVED:"green",REJECTED:"red",CANCELLED:""};
-      el("hist").innerHTML='<div class="sl-scroll">'+S.table(["Date","SKU","From","Move","Qty","Reason","By","Status"],
-        list.map(m=>[S.shortDate(m.move_date),esc(m.sku_name),esc(SRC[m.src]),esc(LABEL[m.from_bucket]+" → "+LABEL[m.to_bucket]),"<b>"+cs(m.qty_pcs,m.pcs_per_case,m.sku_name)+"</b>",
-          esc(m.reason)+(m.witness?'<br><small class="dr-meta">Witness '+esc(m.witness)+"</small>":""),esc(m.requested_by_name)+(m.decided_by_name?'<br><small class="dr-meta">✔ '+esc(m.decided_by_name)+"</small>":""),
-          '<span class="erp-badge '+(badge[m.status]||"")+'">'+esc(m.status)+"</span>"]),[4])+"</div>";
+    function openHistory(){
+      const H=B.history||[];
+      ERPList.open({title:"History",sub:"Last 30 days · approved, rejected, cancelled",rows:H,drill:false,
+        cols:[{t:"Date",v:r=>S.shortDate(r.move_date)},{t:"SKU",v:r=>r.sku_name},{t:"From",v:r=>SRC[r.src]},{t:"Move",v:r=>LABEL[r.from_bucket]+" → "+LABEL[r.to_bucket]},
+          {t:"Qty",v:r=>cs(r.qty_pcs,r.pcs_per_case,r.sku_name),num:true},{t:"By",v:r=>r.requested_by_name},{t:"Status",v:r=>r.status}]});
     }
     function histExcel(){
       S.excel("Damage-history",[{name:"History",title:"Damage register history "+el("h_from").value+" to "+el("h_to").value,head:["STM","Date","SKU","From","Move from","Move to","Unit","Qty","PCS","Reason","Note","Witness","By","Status","Approved by"],
         rows:(B.history||[]).map(m=>["STM-"+m.id,m.move_date,m.sku_name,SRC[m.src],LABEL[m.from_bucket],LABEL[m.to_bucket],sh(m.sku_name),csNum(m.qty_pcs,m.pcs_per_case),m.qty_pcs,m.reason,m.note||"",m.witness||"",m.requested_by_name,m.status,m.decided_by_name||""])}]);
+    }
+
+    // ------------------------------------------------------------- list popups (Mohit 16 Dec 2026: no long list on the page)
+    function openList(kind){openKind=kind;
+      const T={DESTROY:"🔥 To destroy",CLAIM:"🏭 To claim from company",REPACK:"📦 Loose packing to repack",APPROVE:"✅ Waiting for approval"}[kind];
+      F().innerHTML='<div class="dr-row" style="justify-content:space-between"><h3>'+T+'</h3><button type="button" class="sl-btn ghost small" id="dlgX">✕</button></div>'+
+        '<div id="lstBody">'+(kind==="APPROVE"?pendingHtml():routeHtml(kind)||'<div class="erp-empty">Nothing pending.</div>')+"</div>";
+      el("dlgX").onclick=()=>el("dlg").close();
+      el("lstBody").onclick=e=>{const b=e.target.closest("[data-act]");if(b){el("dlg").close();openClose(b.dataset.act,b.dataset.src,b.dataset.b);return}if(kind==="APPROVE")onPending(e)};
+      if(!el("dlg").open)el("dlg").showModal();
     }
 
     // ------------------------------------------------------------- popups
@@ -327,32 +325,24 @@
       el("dlg").showModal();
     }
 
-    // ------------------------------------------------------------- tabs + start
-    function show(t){
-      tab=t;for(const a of el("tabs").children)a.classList.toggle("active",a.dataset.tab===t);
-      for(const s of ["Todo","Approvals","History"])el("tab"+s).hidden=s!==t;
-      history.replaceState(null,"","#"+t.toLowerCase());
-    }
+    // ------------------------------------------------------------- start
     (async()=>{
       me=await S.start(["admin","manager","warehouse","accounts"]);if(!me)return;
       appr=["admin","manager"].includes(me.realRole);user=["admin","manager","warehouse"].includes(me.role);
       el("newBtn").hidden=!user;
       el("h_from").value=daysAgo(30);el("h_to").value=today();
-      el("tabs").addEventListener("click",e=>{const a=e.target.closest("[data-tab]");if(a)show(a.dataset.tab)});
-      el("work").addEventListener("click",e=>{const a=e.target.closest('a[href="#approvals"]');if(a){e.preventDefault();show("Approvals")}});
+      el("work").addEventListener("click",e=>{const a=e.target.closest('a[href="#approvals"]');if(a){e.preventDefault();openList("APPROVE")}});
+      el("acts").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(!b)return;b.dataset.open==="HISTORY"?openHistory():openList(b.dataset.open)});
+      el("dlg").addEventListener("close",()=>{openKind=null});
       el("newBtn").onclick=()=>openEntry();
-      el("todo").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)openClose(b.dataset.act,b.dataset.src,b.dataset.b)});
-      el("pend").addEventListener("click",onPending);
-      el("q").addEventListener("input",renderTodo);el("src").addEventListener("change",renderTodo);el("xlTodo").onclick=todoExcel;
-      for(const id of ["h_from","h_to"])el(id).addEventListener("change",load);el("h_q").addEventListener("input",renderHistory);el("xlHist").onclick=histExcel;
-      if(window.LWBPeriod)LWBPeriod.bind("h_from","h_to",{hide:[el("h_from").parentElement,el("h_to").parentElement],run:load});
+
       el("loading").hidden=true;el("page").hidden=false;
       if(window.LWBBrand)try{U=await LWBBrand.units(client)}catch(e){}
       const st=await client.from("lwb_live_stock").select("sku_id,sku_name,pcs_per_case,saleable_pcs");
       stock=(st.data||[]).map(s=>({...s,saleable_pcs:Number(s.saleable_pcs)||0,pcs_per_case:Math.max(1,Number(s.pcs_per_case)||1)}));
       el("skuList").innerHTML=stock.map(x=>'<option value="'+esc(x.sku_name)+'">').join("");
       await load();
-      const h=location.hash.slice(1);show(h==="approvals"?"Approvals":h==="history"?"History":h==="todo"?"Todo":(appr&&B&&B.pending.length?"Approvals":"Todo"));
+      const h=location.hash.slice(1);if(["destroy","claim","repack","approve"].includes(h))openList(h.toUpperCase());
       const nt=new URLSearchParams(location.search).get("new");if(nt&&user)openEntry(nt.toUpperCase());
     })();
   </script>
