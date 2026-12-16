@@ -1586,7 +1586,7 @@
 <script src="trip-rent.js" defer></script>
 <script src="trip-rent-ask.js" defer></script>
 <script src="trip-suggest.js" defer></script>
-<script src="erp-shell.js?v=20261216dx" data-auto defer></script>
+<script src="erp-shell.js?v=20261216lg" data-auto defer></script>
 <script src="dial-book.js?v=20261201a" defer></script>
 <script src="erp-list.js"></script>
 <script src="erp-colfilter.js"></script>
@@ -4651,7 +4651,7 @@ function trackOrder(id) {
     const nowStep = document.querySelector("#trackJourney li.now b")?.textContent;
     if (data?.vehicle_no && nowStep === "Delivered" && document.getElementById("trackJourney").dataset.oid === String(id)) {
       const go = () => LWBPoMap.show(liveBox, { db, order_no: order.order_no, vehicle_no: data.vehicle_no, since: data.loading_completed_at || data.bill_at });
-      if (window.LWBPoMap) go(); else { const s = document.createElement("script"); s.src = "po-live-map.js?v=20261210pm"; s.onload = go; document.head.appendChild(s); }
+      if (window.LWBPoMap) go(); else { const s = document.createElement("script"); s.src = "po-live-map.js?v=20261216ph"; s.onload = go; document.head.appendChild(s); }
     }
     if (!canMakeBill(order) || document.getElementById("trackJourney").dataset.oid !== String(id)) return;
     foot.innerHTML = data?.bill_no
