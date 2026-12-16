@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <title>Staff App Use | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261211ld">
+  <link rel="stylesheet" href="sales.css">
+  <script src="erp-shell.js?v=20261216tr"></script>
+  <script src="sales-common.js"></script>
+  <style>
+    /* Staff App Use (Mohit, 16 Dec 2026): every employee, drivers first: login made, app used today,
+       online / inactive, today's work, driver ready for a trip. Data: lwb_staff_app_board() (Admin only). */
+    .sa-head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:8px}
+    .sa-when{color:#6b7785;font-size:12px}
+    .sa-btns{margin-left:auto;display:flex;gap:6px}
+    .sa-btns .sl-btn{padding:0 10px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+    .sa-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:8px}
+    .sa-tile{background:#fff;border:1px solid var(--erp-line,#dfe4ea);border-radius:8px;padding:6px 10px;min-width:0;cursor:pointer;text-align:left;font:inherit;color:inherit}
+    .sa-tile small{display:block;color:#6b7785;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sa-tile b{display:block;font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
+    .sa-tile b i{font-style:normal;font-size:12px;color:#6b7785;font-weight:600}
+    .sa-tile.ok b{color:#13623a}.sa-tile.bad b{color:#a1121f}.sa-tile.warn b{color:#9a5b00}.sa-tile.blue b{color:#0b5cad}
+    .sa-tile.on{border-color:#002f37;box-shadow:inset 0 0 0 1px #002f37}
+    .sa-card{background:#fff;border:1px solid var(--erp-line,#dfe4ea);border-radius:8px;overflow:hidden;margin-bottom:10px}
+    .sa-ch{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:7px 10px;background:#f7f8fa;border-bottom:1px solid #eef1f4}
+    .sa-ch h2{margin:0;font-size:14.5px}
+    .sa-ch .sp{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+    .sa-r{display:grid;gap:0 10px;padding:6px 10px;border-top:1px solid #eef1f4;font-size:13px;align-items:center}
+    .sa-r:first-child{border-top:0}
+    .sa-r>div{min-width:0;overflow-wrap:anywhere}
+    .sa-r.h{background:#f7f8fa;color:#556;font-size:11.5px;font-weight:600;padding:5px 10px}
+    .sa-r small{display:block;color:#6b7785;font-size:11.5px}
+    .sa-r.alert{background:#fffafb}
+    .dr{grid-template-columns:minmax(0,1.5fr) 128px minmax(0,1.5fr) minmax(0,1.4fr) auto}
+    .al{grid-template-columns:minmax(0,1.6fr) 128px 110px minmax(0,1.8fr) auto}
+    .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-weight:700;font-size:11.5px;white-space:nowrap}
+    .p-on{background:#e6f4ec;color:#13623a}.p-today{background:#e8f1fb;color:#0b5cad}.p-idle{background:#fff4e0;color:#9a5b00}
+    .p-off{background:#fdecef;color:#a1121f}.p-never{background:#fdecef;color:#a1121f}.p-none{background:#eef0f3;color:#556}
+    .p-ready{background:#13824a;color:#fff}.p-not{background:#fdecef;color:#a1121f}.p-trip{background:#002f37;color:#fff}
+    .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#13a05a;margin-right:4px;vertical-align:middle;box-shadow:0 0 0 2px #d6f2e3}
+    .tag{display:inline-block;padding:0 6px;border-radius:5px;font-size:11px;background:#eef0f3;color:#445;margin:1px 3px 1px 0;white-space:nowrap}
+    .tag.g{background:#e6f4ec;color:#13623a}.tag.r{background:#fdecef;color:#a1121f}
+    .why{color:#a1121f;font-size:12px;font-weight:600}
+    .warnline{color:#a1121f;font-weight:700;font-size:12px}
+    .num{font-weight:800;font-variant-numeric:tabular-nums}
+    .mut{color:#6b7785;font-size:12px}
+    .acts{display:flex;gap:4px;justify-content:flex-end;flex-wrap:nowrap}
+    .acts a{display:inline-flex;align-items:center;height:28px;padding:0 8px;border-radius:6px;border:1px solid var(--erp-line,#dfe4ea);background:#fff;color:#002f37;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap}
+    .acts a.main{background:#002f37;color:#fff;border-color:#002f37}
+    .sa-fil{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 10px;border-bottom:1px solid #eef1f4}
+    .chip{padding:3px 10px;border-radius:14px;background:#fff;border:1px solid var(--erp-line,#dfe4ea);font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;font-family:inherit;color:inherit}
+    .chip.on{background:#002f37;color:#fff;border-color:#002f37}
+    .chip .c{opacity:.7;margin-left:3px}
+    .sa-fil input,.sa-fil select{height:30px;border:1px solid var(--erp-line,#dfe4ea);border-radius:6px;padding:0 8px;font:inherit;font-size:13px;min-width:0}
+    .sa-fil input{flex:1 1 160px;max-width:260px}
+    .sa-fil .sp2{margin-left:auto;display:flex;gap:6px}
+    .lab{display:none;color:#6b7785;font-size:11.5px;font-weight:400}
+    @media(max-width:760px){
+      .sa-btns{margin-left:0;width:100%}.sa-btns .sl-btn{flex:1 1 0;min-width:0;padding:0 4px;font-size:12.5px}
+      .sa-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.sa-tile small{font-size:10.5px;white-space:normal;line-height:1.2}.sa-tile{padding:5px 7px}.sa-tile b{font-size:18px}
+      .sa-tile.hide-m{display:none}
+      .sa-r.h{display:none}
+      .dr,.al{grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;padding:7px 10px}
+      .sa-r .c-st{grid-column:2;grid-row:1;text-align:right}
+      .sa-r .c-wide{grid-column:1/-1}
+      .sa-r .c-job{grid-column:1}.sa-r .c-act{grid-column:2;align-self:end}
+      .lab{display:inline}
+      .sa-fil input{flex:1 1 100%;max-width:none}.sa-fil .sp2{margin-left:0;width:100%}.sa-fil select{flex:1}
+    }
+  </style>
+</head>
+<body>
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main" hidden>
+    <div class="erp-pagehead"><h1>Staff App Use<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="हर कर्मचारी (Employee Master + हर login) एक जगह: Login बनी या नहीं, App कब खोला (आखिरी बार दिखे), आज क्या काम किया। 🟢 Online = पिछले ~1 घंटे में app खुला। ड्राइवर: Trip के लिए Ready = Driver role की login + पिछले 2 दिन में app खोला। 📱 App = Android app से login, 🌐 = browser से। 🔔 = notification चालू।"></button></h1></div>
+    <div id="status" class="sl-msg" hidden></div>
+    <div class="sa-head"><span class="sa-when" id="when">Loading...</span>
+      <div class="sa-btns"><button type="button" class="sl-btn" id="refresh">↻ Refresh</button>
+        <a class="sl-btn ghost" href="users.html">👥 Manage Users</a>
+        <a class="sl-btn ghost" href="driver-trip.html">🚚 Live Trips</a></div></div>
+    <div class="sa-tiles" id="tiles"></div>
+    <section class="sa-card" id="drivers"></section>
+    <section class="sa-card">
+      <div class="sa-ch"><h2>👥 सभी कर्मचारी</h2><span class="mut" id="allCount"></span></div>
+      <div class="sa-fil" id="chips"></div>
+      <div class="sa-fil"><input id="q" type="search" placeholder="नाम / मोबाइल / पद खोजें" autocomplete="off">
+        <div class="sp2"><select id="stSel" aria-label="Status"><option value="">Status: सब</option></select></div></div>
+      <div class="sa-r al h"><div>कर्मचारी</div><div>Status</div><div>App</div><div>आज का काम</div><div></div></div>
+      <div id="rows"></div>
+    </section>
+  </main>
+  <script>
+    const S=LWBSales,{client,el,esc}=S;
+    const SITE="https://luxurywristbrand.com";
+    const GRP={driver:"🚚 ड्राइवर",sales:"🧑‍💼 Salesman",godown:"🏭 Godown",office:"🏢 Office",loader:"📦 Loader"};
+    const ROLE={admin:"Admin",manager:"Sales Head",accounts:"Accounts",cashier:"Cashier",sales:"Salesman",warehouse:"Godown Manager",driver:"Driver",transport:"Transport"};
+    const ST={ONLINE:["p-on","🟢 Online"],TODAY:["p-today","आज खोला"],IDLE:["p-idle","आज नहीं"],INACTIVE:["p-off","Inactive"],NEVER:["p-never","कभी नहीं खोला"],NO_LOGIN:["p-none","Login नहीं"]};
+    const STORD=["ONLINE","TODAY","IDLE","INACTIVE","NEVER","NO_LOGIN"];
+    const TRIP={READY:"Trip ready (OTP बाकी)",STARTED:"🚚 Trip पर",RETURNING:"↩ वापस आ रहा",CLOSED:"✓ Trip पूरी"};
+    let data=null,F={grp:"",st:"",q:"",tile:""};
+
+    const t=v=>new Date(v).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"});
+    const istDay=v=>new Date(v).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
+    function ago(v){
+      if(!v)return "कभी नहीं";
+      const m=Math.round((Date.now()-Date.parse(v))/6e4);
+      if(m<2)return "अभी";if(m<60)return m+" मिनट पहले";
+      const today=istDay(Date.now()),d=istDay(v);
+      if(d===today)return "आज "+t(v);
+      if(d===istDay(Date.now()-864e5))return "कल "+t(v);
+      const days=Math.round((Date.parse(today)-Date.parse(d))/864e5);
+      return days<60?days+" दिन पहले":new Date(v).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"2-digit"});
+    }
+    const m10=v=>{const d=String(v||"").replace(/\D/g,"");return d.length>=10?d.slice(-10):""};
+    function msg(x){el("status").hidden=!x;el("status").textContent=x||""}
+    const pill=s=>{const x=ST[s]||ST.NO_LOGIN;return '<span class="pill '+x[0]+'">'+x[1]+'</span>'};
+    const who=p=>'<b>'+esc(p.name)+'</b><small>'+[p.designation||ROLE[p.role]||"",m10(p.mobile),p.emp_code].filter(Boolean).map(esc).join(" · ")+(p.third_party?' · <span class="tag">बाहर का</span>':'')+'</small>';
+    function device(p){
+      if(!p.user_id)return '<span class="mut">—</span>';
+      return (p.android_app?'<span class="tag g">📱 App</span>':p.last_sign_in_at?'<span class="tag">🌐 Browser</span>':'')+(p.push_on?'<span class="tag g">🔔</span>':'')+(p.code_given?'<span class="tag">🔑 Code दिया</span>':'');
+    }
+    function work(p){
+      if(!p.today_n)return '<span class="mut">आज कोई entry नहीं</span>';
+      const k=Object.entries(p.today_kinds||{}).sort((a,b)=>b[1]-a[1]).map(([w,n])=>'<span class="tag">'+esc(w)+' <b>'+n+'</b></span>').join("");
+      return '<span class="num">'+p.today_n+'</span> <span class="mut">काम · आखिरी: '+esc(p.today_last_what||"")+' '+t(p.today_last_at)+'</span><div>'+k+'</div>';
+    }
+    function wa(p,txt){const m=m10(p.mobile);return m?'<a href="https://wa.me/91'+m+'?text='+encodeURIComponent(txt)+'" target="_blank" rel="noopener noreferrer" title="WhatsApp">💬</a>':''}
+    function acts(p){
+      const m=m10(p.mobile),b=[];
+      if(!p.user_id&&p.staff_id)b.push('<a class="main" href="users.html?emp='+encodeURIComponent(p.staff_id)+'">➕ Login बनाएँ</a>');
+      else if(p.user_id&&(p.status==="NEVER"||p.status==="INACTIVE"||(p.driver&&!p.driver.ready)))b.push('<a class="main" href="users.html?u='+encodeURIComponent(p.user_id)+'&a=app">🔑 Code / Login</a>');
+      if(p.user_id&&p.status!=="ONLINE"&&p.status!=="TODAY")b.push(wa(p,"नमस्ते "+(p.name||"")+", कृपया Luxury Wrist Brand ERP app खोलें और login करें: "+SITE+"/login.html"));
+      if(m)b.push('<a href="tel:'+m+'" title="Call">📞</a>');
+      return '<div class="acts">'+b.join("")+'</div>';
+    }
+
+    function render(){
+      const P=(data&&data.people)||[];
+      el("when").innerHTML='<b>'+esc(new Date(data.now).toLocaleDateString("en-IN",{day:"numeric",month:"short",timeZone:"Asia/Kolkata"}))+', '+esc(t(data.now))+'</b> तक का data'+(data.tracking_on?'':' · <span class="mut">📍 Location tracking अभी बंद है (Settings)</span>');
+      const n=f=>P.filter(f).length,staffN=n(p=>p.staff_id!=null);
+      const T=[["all","","कुल कर्मचारी",P.length,'<i> · '+staffN+' Employee Master</i>'],
+        ["login","ok","Login बनी",n(p=>p.user_id),'<i> / '+P.length+'</i>'],
+        ["today","blue","आज App use किया",n(p=>p.status==="ONLINE"||p.status==="TODAY"),""],
+        ["online","ok","🟢 अभी Online",n(p=>p.status==="ONLINE"),""],
+        ["off","bad","आज App नहीं खोला",n(p=>p.user_id&&!["ONLINE","TODAY"].includes(p.status)),""]];
+      el("tiles").innerHTML=T.map(([k,c,l,v,x],i)=>'<button type="button" class="sa-tile '+c+(F.tile===k?' on':'')+(i===0?' hide-m':'')+'" data-tile="'+k+'"><small>'+l+'</small><b>'+v+x+'</b></button>').join("");
+
+      // Drivers first: who can get a trip today.
+      const D=P.filter(p=>p.grp==="driver"),ready=D.filter(p=>p.driver&&p.driver.ready).length;
+      const workNoApp=D.filter(p=>p.driver&&!p.driver.ready&&(p.driver.loads||p.driver.today_loads||(p.driver.trip&&p.driver.trip.status!=="CLOSED")));
+      el("drivers").innerHTML='<div class="sa-ch"><h2>🚚 ड्राइवर — Trip के लिए कौन Ready</h2><div class="sp">'+
+        '<span class="pill p-ready">✓ Ready '+ready+' / '+D.length+'</span>'+
+        (workNoApp.length?'<span class="pill p-not">⚠ काम है पर App नहीं: '+workNoApp.length+'</span>':'')+
+        '<span class="pill p-none">Login नहीं: '+D.filter(p=>!p.user_id).length+'</span></div></div>'+
+        '<div class="sa-r dr h"><div>ड्राइवर</div><div>App</div><div>Trip Ready?</div><div>आज का काम</div><div></div></div>'+
+        D.sort((a,b)=>(b.driver.ready-a.driver.ready)||(workNoApp.includes(b)-workNoApp.includes(a))).map(p=>{
+          const d=p.driver||{},tr=d.trip,alert=workNoApp.includes(p);
+          const job=[d.today_loads?'<span class="tag">आज load <b>'+d.today_loads+'</b></span>':'',
+            d.loads?'<span class="tag">Deliver बाकी <b>'+d.loads+'</b></span>':'',
+            d.delivered_today?'<span class="tag g">Delivered <b>'+d.delivered_today+'</b></span>':'',
+            tr?'<span class="pill p-trip">'+esc(TRIP[tr.status]||tr.status)+(tr.stops?' · '+tr.stops+' stop':'')+'</span>':''].join("");
+          return '<div class="sa-r dr'+(alert?' alert':'')+'">'+
+            '<div>'+who(p)+(d.vehicle||tr&&tr.vehicle_no?'<small>🚛 '+esc((tr&&tr.vehicle_no)||d.vehicle)+'</small>':'')+'</div>'+
+            '<div class="c-st">'+pill(p.status)+'<small>'+esc(ago(p.last_seen))+'</small></div>'+
+            '<div class="c-wide">'+(d.ready?'<span class="pill p-ready">✓ Trip दे सकते हैं</span> '+device(p):'<span class="pill p-not">✗ Ready नहीं</span> <span class="why">'+esc(d.why||"")+'</span>')+'</div>'+
+            '<div class="c-job">'+(job||'<span class="mut">आज कोई load नहीं</span>')+(alert?'<div class="warnline">⚠ Load है, पर ड्राइवर App पर नहीं</div>':'')+'</div>'+
+            '<div class="c-act">'+acts(p)+'</div></div>';
+        }).join("")||'<div class="mut" style="padding:8px 10px">Employee Master में कोई ड्राइवर नहीं।</div>';
+
+      // All staff.
+      const gc=g=>P.filter(p=>!g||p.grp===g).length;
+      el("chips").innerHTML=['',...Object.keys(GRP)].filter(g=>!g||gc(g)).map(g=>'<button type="button" class="chip'+(F.grp===g?' on':'')+'" data-grp="'+g+'">'+(g?GRP[g]:'सब')+'<span class="c">'+gc(g)+'</span></button>').join("");
+      const words=F.q.toLowerCase().split(/\s+/).filter(Boolean);
+      const tileOk=p=>!F.tile||F.tile==="all"||(F.tile==="login"&&p.user_id)||(F.tile==="today"&&["ONLINE","TODAY"].includes(p.status))||(F.tile==="online"&&p.status==="ONLINE")||(F.tile==="off"&&p.user_id&&!["ONLINE","TODAY"].includes(p.status));
+      const list=P.filter(p=>(!F.grp||p.grp===F.grp)&&(!F.st||p.status===F.st)&&tileOk(p)&&
+        words.every(w=>[p.name,p.mobile,p.designation,p.emp_code,ROLE[p.role],GRP[p.grp]].join(" ").toLowerCase().includes(w)))
+        .sort((a,b)=>(STORD.indexOf(a.status)-STORD.indexOf(b.status))||(Date.parse(b.last_seen||0)-Date.parse(a.last_seen||0)));
+      el("allCount").textContent=list.length+" / "+P.length;
+      el("rows").innerHTML=list.map(p=>'<div class="sa-r al">'+
+        '<div>'+who(p)+'</div>'+
+        '<div class="c-st">'+pill(p.status)+'<small>'+esc(p.user_id?ago(p.last_seen):"")+'</small></div>'+
+        '<div class="c-wide"><span class="lab">App: </span>'+device(p)+'</div>'+
+        '<div class="c-job">'+work(p)+'</div>'+
+        '<div class="c-act">'+acts(p)+'</div></div>').join("")||'<div class="mut" style="padding:8px 10px">इस filter में कोई नहीं।</div>';
+    }
+    async function load(){
+      msg("");el("refresh").disabled=true;
+      const {data:d,error}=await client.rpc("lwb_staff_app_board");
+      el("refresh").disabled=false;
+      if(error){msg(/lwb_staff_app_board/.test(error.message||"")?"यह page अभी set up हो रहा है, थोड़ी देर में Refresh करें।":(error.message||String(error)));return}
+      data=d;render();
+    }
+    document.addEventListener("click",e=>{
+      const g=e.target.closest("[data-grp]");if(g){F.grp=g.dataset.grp;render();return}
+      const ti=e.target.closest("[data-tile]");if(ti){F.tile=F.tile===ti.dataset.tile?"":ti.dataset.tile;render();el("rows").scrollIntoView({block:"nearest"});return}
+      if(e.target.closest("#refresh"))load();
+    });
+    (async()=>{
+      const me=await S.start(["admin"]);if(!me)return;
+      el("loading").hidden=true;el("page").hidden=false;
+      for(const s of STORD)el("stSel").add(new Option(ST[s][1].replace("🟢 ",""),s));
+      el("stSel").addEventListener("change",()=>{F.st=el("stSel").value;render()});
+      let qT=0;el("q").addEventListener("input",()=>{clearTimeout(qT);qT=setTimeout(()=>{F.q=el("q").value.trim();render()},120)});
+      load();setInterval(()=>{if(!document.hidden)load()},120000);
+    })();
+  </script>
+</body>
+</html>
