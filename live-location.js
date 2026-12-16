@@ -53,7 +53,13 @@
     if(!st.on&&st.db&&st.hours)watchOn();
     if(Date.now()-st.sentAt>=SEND_MS||dist(p,st.sentPos)>=MOVE_M)send(p);
   }
+  // Android app (Mohit, 16 Dec 2026): its own location service already sends GPS to Admin
+  // ("LWB · Location sharing" notification), and the app asks for location before it opens the ERP.
+  // Inside the app Chrome's page location can fail even when GPS is on, so the page never
+  // locks the screen there and never reports OFF / DENIED over the app's good location.
+  const inApp=()=>{try{return !!(window.ERPShell&&window.ERPShell.isApp&&window.ERPShell.isApp())}catch(e){return false}};
   function onErr(e){
+    if(inApp()){api.status=e&&e.code===1?"denied":"weak";return}
     if(e&&e.code===1){
       api.status="denied";
       if(!st.denied){st.denied=true;send(null,"DENIED")}
@@ -122,7 +128,7 @@
   // 16 Dec 2026: lock ON again (owner: location is mandatory; no location = no other ERP access).
   const GATE_ON=true;
   function showGate(kind){
-    if(!GATE_ON)return;
+    if(!GATE_ON||inApp())return;
     if(typeof document==="undefined"||!document.body||!document.createElement||!st.hours)return;
     if(!st.gate){
       const css=document.createElement("style");

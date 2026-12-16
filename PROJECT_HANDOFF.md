@@ -5,6 +5,12 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Android app: page location gate off (16 Dec 2026)
+
+- Inside the Android app (TWA, `ERPShell.isApp()`), Chrome's page geolocation can fail (POSITION_UNAVAILABLE) even with GPS on, while the native `DriverLocationService` sends GPS fine. `live-location.js` no longer shows the Location gate or sends OFF / DENIED inside the app.
+- `driver-trip.html`: when the page has no GPS, uses `trip.driver_loc` (native app location, if under 3 min old) for the route and for 📍 Reached.
+- Cache keys: `live-location.js?v=20261216lm4`, `erp-shell.js?v=20261216la`. Proper long-term fix: TWA location delegation in the APK.
+
 ## My Trip: tap a PO → order sheet (16 Dec 2026)
 
 - `driver-trip.html`: Loading now (one pill per PO), trip stop rows and Done today rows open a sheet: items with cases (to load / loaded) and value, totals, next step and buttons (Navigate / Call / ✓ Deliver for a pending stop; Call / Payment / Return for a done one).
