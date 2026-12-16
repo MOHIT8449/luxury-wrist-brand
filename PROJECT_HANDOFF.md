@@ -14,6 +14,55 @@
 - MPIN login and the Maps key for inactive users are in the login and security PR.
 - Cache keys: `live-location.js` and `gate-duty-nag.js` `?v=20261216sz` (in erp-shell.js), `erp-shell.js?v=20261216sz` on all 88 pages.
 
+## Orders, stock and search fixes from the bug check (16 Dec 2026, Mohit)
+
+- Bug check doc items 20 to 25.
+- `damage-register.html` New entry: "Saleable X CS" and the over-stock red mark show only to Sales Head / Admin (`appr`); the Godown Manager sees the pcs per case only, and an over-stock entry gets an alert without the number, so the blind night count stays blind (Mohit: fix all bugs). The page still reads `lwb_live_stock`, so the number is still in the network data.
+- `dashboard.html` `#heroSearch` and `finance.html` `#fq` get `data-nosuggest`: the page's own result list and arrow / Esc keys work again; `erp-suggest.js` (#814) skips them.
+- `erp-suggest.js` (v=20261216sy): Party / SKU lists are cached per login (`sessionStorage lwbSugM:<user id>`, user id read from the Supabase auth token) and recent searches too (`localStorage lwbSugR:<user id>:...`), so the next person on the same phone / PC doesn't see them; the old shared `lwbSugM` is removed. A list closed by Esc, Enter or a pick no longer re-opens when the lists finish loading (`cur.shut`, cleared by typing).
+- Cache keys: `erp-suggest.js?v=20261216sy` (erp-shell.js, cashbook.html), `erp-shell.js?v=20261216sy` on all 88 pages.
+- New `lwb_stock_audit_lock_old_save.sql`: logins can no longer call the old `lwb_stx_audit_save` (it skipped the "count every SKU" check of #802); `lwb_stx_audit_save2` (SECURITY DEFINER) still uses it inside. `stock-audit.html` has no fallback to the old save. Run this file again after `lwb_stock_transfer_setup.sql` or `lwb_security_restore_revokes.sql`. Tried on the test project (rolled back): save2 works as a Godown Manager.
+- `sales.html` invoice date and `po-maker.html` `today()` use the IST day (were the UTC day before 5:30 AM).
+
+## Driver trip fixes from the bug check (16 Dec 2026, Mohit)
+
+- Bug check doc items 12 to 19.
+- `driver-trip.html` Reached godown: when the page's own location fails (Android app WebView, #811), it uses the app's server location (`srvPos()`), as Reached already did. Before, the trip stayed Returning and the driver's next trip could not open.
+- `driver-trip.html` and `gate-pass.html` office lists: a shown Gate OTP no longer stops the refresh. The code is kept for its 30 minutes (`shownCodes` / `GOTP` maps) and drawn on its trip card on every redraw, so Start without OTP / Close trip show at once.
+- `driver-trip.html` driver: the OTP box is focused only the first time it shows; typed digits and focus are kept on every redraw, and an empty focused box no longer stops the refresh.
+- `driver-trip.html` Reached: an app location older than 45 seconds is sent with accuracy 999, so the server (pins only at 150 m or better) never saves it as the party's pin.
+- `driver-delivery.html` driver list: a delivery reported in the last 12 hours stays even after IST midnight, so payment / returns can still be entered for last evening's deliveries.
+- `driver-trip.html` Gate OTP button: shown only to Admin, Sales Head and today's gate duty holder (`lwb_gate_me().is_holder` for Godown Managers); the server already refused the rest.
+- New `lwb_driver_trip_fixes_setup.sql`: `lwb_dtrip_ensure` takes a per-driver transaction advisory lock (no "duplicate key" on `lwb_dtrip_open_one` when two screens refresh together), and a started trip's stop also counts as finished when its PO is no longer loaded / invoiced / dispatched (cancelled or taken off the vehicle), so the trip doesn't stay on road forever. Also defined in `lwb_driver_trip_setup.sql`: run this file again after it. Tried on the test project (rolled back).
+
+## Money fixes from the bug check (16 Dec 2026, Mohit)
+
+- Bug check doc items 7 to 11.
+- `lwb_money_fixes_setup.sql`: `lwb_receipt_edit_check` now sets `needs_admin` for a locked payment entered on an earlier day or confirmed in the bank when its amounts / modes / date really change, not only when cash changes. Before, a UPI / bank payment showed 🔒 "Send to Admin" but the press tried a direct save that `lwb_money_lock_payment` refused, so nothing reached Admin. Remark / reference-only changes stay free. Tried on the test project (rolled back): same lines = false, UPI amount change = true, date change = true.
+- Same file: `lwb_money_lock_entry` locks a cash book entry only when it was entered on an earlier day (rule C); a back-dated entry made today can be corrected today. Closed days stay locked by the day-close check.
+- Both functions are also defined in `lwb_receipt_past_edit_setup.sql` / `lwb_money_lock_setup.sql`: run `lwb_money_fixes_setup.sql` again after either.
+- `accounts-invoice.html`: orders, bills, Tally invoices and payments are read in pages of 1000 (the API gives at most 1000 rows per call; payments were sorted oldest first, so the newest ~490 were missing).
+- `sales-outstanding.html`: payment lines are read 200 bills at a time and a full batch is split again, so no line is cut at 1000.
+- `bank-statement.html`: "Confirm all sure" and the confirm box use the debit amount for money-out lines (were ₹0).
+
+## Login and security fixes from the bug check (16 Dec 2026, Mohit)
+
+- Bug check doc "Luxury Wrist Brand website: bug check, 16 Dec 2026", items 1, 3, 5, MPIN login and the maps key.
+- `lwb_login_otp_enforce_setup.sql`: `lwb_maintenance_gate()` (PostgREST pre-request hook) now refuses any API call from a login that has not passed the OTP (`lwb_login_otp_ok()` false): HTTP 403, hint `lwb_otp`. Before, the OTP was only checked by the pages (`erp-shell.js` otpGuard), so a password alone opened the data through the API. Open without OTP: login page calls (user_profiles / lwb_user_page_access GET, lwb_login_otp_ok/today/remember, lwb_mpin_status/remove, lwb_reset_own_password, lwb_maintenance_status, lwb_view_as_end) and the Android app's own calls (lwb_track_me, lwb_driver_track_ping, lwb_gps_agree, lwb_task_my_sirens, lwb_task_siren_seen, lwb_task_update). On 16 Dec every live session without OTP was the Android app. View-as sessions are skipped. Any error in the check lets the call through. Realtime and Storage do not pass this hook. Other files that define the gate (maintenance, pay hide, view as): run this file again after any of them.
+- Edge Functions `lwb-forgot-password-wa` (forgot password + Admin access code) and `login-whatsapp-otp`: a wrong-code try is counted with a conditional update (`.eq("tries", n)`), so many tries sent at once can no longer get past the 5-try limit.
+- Edge Function `lwb-mpin-login`: the one-time link is opened with its own client (as `lwb-view-as`), so the OTP-session row is written with the server key. Before, `verifyOtp` signed the server client in as the user and the row could not be saved ("Login could not be opened").
+- `view-as.js` + `erp-shell.js`: Logout while viewing as someone now ends the view AND signs Admin out on that device (before it put Admin's login back and opened Manage Users). ✕ Exit / Switch / Settings still go back to Admin. Admin's kept login (`lwbViewAsAdmin`) is also dropped when the view ends by a logout in another tab.
+- `functions/api/maps-key.js`: the Google Maps key is given only to an active login (user_profiles.active).
+- Cache keys: `erp-shell.js?v=20261216sx`, `view-as.js?v=20261216sx`.
+- Not done here (need Mohit): web order check for `lwb_web_order_intake` (item 4), Supabase Auth CAPTCHA / rate limit against lockout abuse (item 2), making the repo private (item 6).
+
+## Supabase apply: wait for database copies instead of failing (16 Dec 2026)
+
+- On 16 Dec, "Supabase apply" on main failed 8 times ("canceling statement due to statement timeout", once "deadlock detected"); each needed "Re-run jobs", and `lwb_staff_app_board_setup.sql` was applied by hand. No SQL file was wrong.
+- Cause: "System test" (every PR push) and "Daily backup" copy the live database with pg_dump, which holds a read lock on every table for 6 to 15 minutes. The apply job's first step ran `alter table lwb_sql_apply_log enable row level security` + `revoke` on every push; that needs the table to itself, so it waited behind the copy until the 2 minute statement limit (postgres role) stopped it.
+- `.github/workflows/supabase-apply.yml`: before applying, waits (up to 20 min, every 20 s) while any other session has a transaction open for more than 30 s, then applies; the log table is only altered / revoked when it still needs it. No SQL file changed.
+
+
 ## View as: 👁 button in Admin's top bar + role chips + ⇄ Switch (16 Dec 2026, Mohit)
 
 - Mohit wants to test every function as each role (driver, godown, cashier…) from his own phone. "View as user" (7 Dec, `view-as.js` + Edge Function `lwb-view-as`, read-only session) already did this but was only in Manage Users.

@@ -729,7 +729,7 @@ async function initialize() {
 
 
     document.getElementById("invoiceDate").value =
-      new Date().toISOString().split("T")[0];
+      new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}); // IST day (was the UTC day before 5:30 AM)
 
 
     document.getElementById("loading").style.display =

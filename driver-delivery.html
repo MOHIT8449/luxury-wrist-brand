@@ -494,7 +494,8 @@ async function refresh(){
   const loadedIds=new Set(loadedRows.map(x=>x.order_id));
   records=[...assignedRows.filter(x=>!loadedIds.has(x.order_id)),...loadedRows];
   // Mohit (16 Dec 2026): a driver sees only today's work (loading, on the vehicle, done today), no old days.
-  if(role==="driver"&&todayR&&!todayR.error&&todayR.data){const keep=new Set((todayR.data.orders||[]).map(x=>x.order_id));records=records.filter(x=>keep.has(x.order_id))}
+  // Bug check fix: a delivery reported late in the evening stays for 12 hours, so it doesn't vanish at midnight.
+  if(role==="driver"&&todayR&&!todayR.error&&todayR.data){const keep=new Set((todayR.data.orders||[]).map(x=>x.order_id));records=records.filter(x=>keep.has(x.order_id)||(x.report&&x.report.reported_at&&Date.now()-new Date(x.report.reported_at)<12*36e5))}
   if(window.ERPOrderDays&&role!=="driver")records=await ERPOrderDays.filter(db,records,"order_id");
   if(BB.companies&&BB.companies.length>1)OB=await LWBBrand.orderBrands(db,records.map(r=>r.order_id));
   render();

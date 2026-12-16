@@ -170,8 +170,8 @@
       }
       const b=el(submit?"submit":"saveDraft");b.disabled=true;
       const args={p_date:el("day").value,p_lines:payload(),p_submit:submit,p_note:el("note").value.trim()};
-      let {data,error}=await client.rpc("lwb_stx_audit_save2",args);
-      if(error&&/audit_save2/.test(error.message||"")&&/function|schema cache/.test(error.message||""))({data,error}=await client.rpc("lwb_stx_audit_save",args));
+      // Only the new save (it checks every SKU is counted); the old one is closed (lwb_stock_audit_lock_old_save.sql).
+      const {data,error}=await client.rpc("lwb_stx_audit_save2",args);
       b.disabled=false;
       if(error){await alert("Could not save: "+errText(error));return}
       ERPShell.toast(submit?(data.diff_skus?"Audit submitted: "+data.diff_skus+" differences opened.":"Audit submitted: all matched."):"Draft saved.");

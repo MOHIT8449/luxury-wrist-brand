@@ -381,7 +381,7 @@ function newPOState(party,lines){ return {no:null, dt:nowLocal(), company:'COCA 
 const WT_MAP=[[/300ML THUMSUP/,9],[/^250ML (SPRITE|FANTA|LIMCA|COKE|THUMSUP)/,7.6],[/740ML/,19.2],[/1\.25L/,16.25],[/2\.25L/,21.5],[/250ML MAZZA/,8.4],[/PULPPY/,8.5],[/150ML TETRA/,6.7],[/600ML MAZA/,15.4],[/850ML MAZZA/,13.8],[/KINLEY|KINLY/,15.5],[/750ML SODA/,18.7],[/250ML SODA/,7.3],[/CAN|TONIC/,8],[/ZERO/,7.6],[/PREDETOR/,8],[/MONSTER/,9.3],[/RIM ZIM/,7.6]];
 function defWt(name){ const m=WT_MAP.find(([re])=>re.test(String(name).toUpperCase())); return m?m[1]:''; }
 function newCPOState(){ return {no:null, dt:nowLocal(), company:'COCA COLA', by:'LUXURY', size:24, remarks:'', lines:[{i:-1,sku:'',pal:''}]}; }
-function today(){const t=new Date();return t.toISOString().slice(0,10)}
+function today(){return new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})} // IST day (was the UTC day before 5:30 AM)
 let S;
 try{ S = JSON.parse(localStorage.getItem(KEY)) }catch(e){ S=null }
 if(!S || !S.landing) S = fresh();

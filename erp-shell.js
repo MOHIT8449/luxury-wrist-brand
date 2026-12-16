@@ -11,7 +11,7 @@
   const vaOn=()=>{try{return !!localStorage.getItem("lwbViewAs")}catch(e){return false}};
   if(vaOn()&&!window.LWBViewAs&&!document.querySelector('script[src*="view-as.js"]')){
     const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
-    const s=document.createElement("script");s.src=base+"view-as.js?v=20261216va";(document.head||document.documentElement).appendChild(s);
+    const s=document.createElement("script");s.src=base+"view-as.js?v=20261216sx";(document.head||document.documentElement).appendChild(s);
   }
   // LWB loading sign (lwb-loader.js, Mohit 11 Dec 2026): every "Loading…" on ERP pages shows the LWB logo with a gold ring.
   if(!window.LWBLoader&&!document.querySelector('script[src*="lwb-loader.js"]')){
@@ -55,7 +55,8 @@
   document.addEventListener("click",e=>{
     const b=e.target.closest&&e.target.closest("button,a");
     if(!b||!(b.classList.contains("erp-logout")||b.id==="logout"||/^\s*logout\s*$/i.test(b.textContent||"")))return;
-    if(vaOn()&&window.LWBViewAs){e.preventDefault();e.stopImmediatePropagation();window.LWBViewAs.exit();return}
+    // Logout while viewing as a user logs out fully (view and Admin); ✕ Exit on the strip goes back to Admin.
+    if(vaOn()&&window.LWBViewAs){e.preventDefault();e.stopImmediatePropagation();window.LWBViewAs.exit(null,true);return}
     // Phone alerts stop only on a real Logout tap (erp-push.js), not on the 15-minute idle logout.
     try{localStorage.setItem("lwbPushLogout",String(Date.now()))}catch(e){}
     const uid=unlockUid();if(!uid)return;
@@ -870,7 +871,7 @@
       const c=window.__lwbBellClient||(window.__lwbBellClient=window.supabase.createClient(URL_,KEY_));LWBViewAs.pick(c)};
     if(window.LWBViewAs){go();return}
     const cur=document.querySelector('script[src*="erp-shell.js"]'),base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
-    const s=document.createElement("script");s.src=base+"view-as.js?v=20261216va";s.onload=go;document.head.appendChild(s);
+    const s=document.createElement("script");s.src=base+"view-as.js?v=20261216sx";s.onload=go;document.head.appendChild(s);
   }
   async function refreshAccess(role){
     try{
@@ -1294,7 +1295,7 @@
   // Every drop-down searches like the SKU box in New PO (erp-select.js).
   if(!window.LWBSelect&&!document.querySelector('script[src*="erp-select.js"]')){const s=document.createElement("script");s.src="erp-select.js";document.head.appendChild(s)}
   // Suggestions under every search box: names on the page + Party / SKU master (erp-suggest.js, Mohit 16 Dec 2026).
-  if(!window.LWBSearchSuggest&&!document.querySelector('script[src*="erp-suggest.js"]')){const s=document.createElement("script");s.src="erp-suggest.js?v=20261216sg";document.head.appendChild(s)}
+  if(!window.LWBSearchSuggest&&!document.querySelector('script[src*="erp-suggest.js"]')){const s=document.createElement("script");s.src="erp-suggest.js?v=20261216sy";document.head.appendChild(s)}
   window.ERPShell={mount,findModules,payHidden,payRoleName,payPage:h=>payHidden()&&payPage(h),onDuty,dutyInfo,security:openSecurity,isApp:appMode,menuFor,viewOnly,menuForMe,hiddenPages,extraPages,pageRole,pageRoleFresh,allPages,icon:svg,alert:erpAlert,confirm:erpConfirm,prompt:erpPrompt,toast,done:erpDone};
   const me=document.currentScript;
   if(me&&me.hasAttribute("data-auto")){

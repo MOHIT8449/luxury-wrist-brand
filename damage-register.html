@@ -256,7 +256,8 @@
         const s=skuOf(d.querySelector(".l-sku").value),a=d.querySelector(".av");if(!s||d.dataset.fixed)continue;
         d.querySelector(".l-u").firstChild.textContent=sh(s.sku_name);
         const q=Number(d.querySelector(".l-cs").value||0)*s.pcs_per_case+Number(d.querySelector(".l-pcs").value||0);
-        a.textContent="Saleable "+cs(Math.max(0,s.saleable_pcs),s.pcs_per_case,s.sku_name)+" · "+s.pcs_per_case+" pcs / "+sh(s.sku_name);a.classList.toggle("bad",q>s.saleable_pcs);
+        // Bug check fix (blind night count): the Godown Manager doesn't see the saleable count, only Sales Head / Admin.
+        a.textContent=(appr?"Saleable "+cs(Math.max(0,s.saleable_pcs),s.pcs_per_case,s.sku_name)+" · ":"")+s.pcs_per_case+" pcs / "+sh(s.sku_name);a.classList.toggle("bad",appr&&q>s.saleable_pcs);
       }
     }
     function mountDocs(req){docs=ERPDocs.panel({client,mount:el("dlgDocs"),entity:"STOCK_MOVE",id:null,slots:[{k:"DAMAGE",l:"Photos of the goods"+(req?" *":""),img:1,cam:"environment",max:6}]})}
@@ -280,7 +281,7 @@
       el("dlgX").onclick=()=>el("dlg").close();
       el("dlgOk").onclick=async()=>{
         let lines;try{lines=readLines()}catch(err){await alert(err.message);return}
-        for(const l of lines){const s=skuOf(l.name);if(l.q>s.saleable_pcs){await alert(l.name+": only "+cs(Math.max(0,s.saleable_pcs),s.pcs_per_case,s.sku_name)+" saleable.");return}}
+        for(const l of lines){const s=skuOf(l.name);if(l.q>s.saleable_pcs){await alert(appr?l.name+": only "+cs(Math.max(0,s.saleable_pcs),s.pcs_per_case,s.sku_name)+" saleable.":l.name+": more than the saleable stock. Check the quantity.");return}}
         if(!docs.has("DAMAGE")){await alert("Take at least one photo of the goods (📷). It is the proof for the Sales Head.");return}
         const b=el("dlgOk");b.disabled=true;
         try{
