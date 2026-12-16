@@ -1,24 +1,7 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
-    {"id": 132, "date": "2026-12-16", "roles": ["admin", "accounts", "cashier"], "page": "whatsapp-reports.html", "en": {"t": "Cash handover and report WhatsApp now reach your phone", "d": "The WhatsApp template was missing on Meta, so handover, tijori and daily report messages did not reach anyone. New templates are made. If a message may not reach, WhatsApp Reports now shows ⚠ May not reach."}, "hi": {"t": "कैश हैंडओवर और रिपोर्ट के WhatsApp अब फोन पर आएँगे", "d": "Meta पर WhatsApp टेम्पलेट नहीं था, इसलिए हैंडओवर, तिजोरी और रोज़ की रिपोर्ट किसी तक नहीं पहुँच रही थी। नए टेम्पलेट बना दिए। अगर कोई मैसेज न पहुँच सके तो WhatsApp Reports में ⚠ दिखेगा।"}},
-    {
-      "id": 130,
-      "date": "2026-12-16",
-      "roles": [
-        "admin",
-        "manager"
-      ],
-      "page": "web-orders.html",
-      "en": {
-        "t": "✅ Website order: Verify button next to Mobile",
-        "d": "The buyer taps Verify next to Mobile and enters the WhatsApp code there. If the number is already our party, name, shop and area fill in by themselves. A new number fills in its own details."
-      },
-      "hi": {
-        "t": "✅ वेबसाइट ऑर्डर: मोबाइल के बगल में Verify बटन",
-        "d": "खरीदार मोबाइल के बगल में Verify दबाकर वहीं WhatsApp कोड डालता है। नंबर पहले से हमारी पार्टी का हो तो नाम, दुकान और एरिया अपने आप भर जाते हैं। नया नंबर अपनी डिटेल्स खुद भरता है।"
-      }
-    },
+    {"id": 132, "date": "2026-12-17", "roles": ["admin", "accounts", "cashier"], "page": "whatsapp-reports.html", "en": {"t": "Cash handover and report WhatsApp now reach your phone", "d": "The WhatsApp template was missing on Meta, so handover, tijori and daily report messages did not reach anyone. New templates are made. If a message may not reach, WhatsApp Reports now shows ⚠ May not reach."}, "hi": {"t": "कैश हैंडओवर और रिपोर्ट के WhatsApp अब फोन पर आएँगे", "d": "Meta पर WhatsApp टेम्पलेट नहीं था, इसलिए हैंडओवर, तिजोरी और रोज़ की रिपोर्ट किसी तक नहीं पहुँच रही थी। नए टेम्पलेट बना दिए। अगर कोई मैसेज न पहुँच सके तो WhatsApp Reports में ⚠ दिखेगा।"}},
     {"id": 131, "date": "2026-12-17", "roles": ["*"], "page": "dashboard.html", "en": {"t": "Dashboard: new clean design", "d": "One clean font, white cards without gold lines, and the key number of each card in colour: green = profit, red = due, amber = cost. Nothing else changes."}, "hi": {"t": "डैशबोर्ड: नया साफ़ डिज़ाइन", "d": "एक साफ़ फ़ॉन्ट, सफ़ेद कार्ड, और हर कार्ड का मुख्य आँकड़ा रंग में: हरा = मुनाफ़ा, लाल = बकाया, नारंगी = खर्च। बाकी सब वैसा ही है।"}},
     {
       "id": 130,
