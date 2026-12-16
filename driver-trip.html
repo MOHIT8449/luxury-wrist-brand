@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="sales.css">
   <link rel="stylesheet" href="assets/leaflet/leaflet.css">
   <script src="assets/leaflet/leaflet.js"></script>
-  <script src="erp-shell.js?v=20261216lg"></script>
+  <script src="erp-shell.js?v=20261216la"></script>
   <script src="sales-common.js"></script>
   <style>
     /* Driver trip, Porter / Rapido style (Mohit, 16 Dec 2026; lwb_driver_trip_setup.sql).
@@ -191,6 +191,13 @@
     // (live traffic, finds an unpinned party by name); if Google says no, the free OSRM road route (pinned
     // party only). Re-routes when the driver leaves the line. 🧭 Navigate (Google Maps app, voice) stays.
     let nav={key:"",path:null,cum:null,steps:[],total:0,dur:0,at:0,busy:false,fail:"",zoomed:""};
+    // Inside the Android app the page may get no GPS, but the app's own location service keeps
+    // lwb_staff_location fresh (trip.driver_loc). Use that when the phone gave the page nothing.
+    function srvPos(){
+      const d=data&&data.trip&&data.trip.driver_loc;
+      if(!d||d.lat==null||!d.at||Date.now()-new Date(d.at)>180000)return null;
+      return {lat:d.lat,lng:d.lng,acc:50,heading:null,srv:true};
+    }
     function navDest(){
       const t=data&&data.trip;if(!t||me.role!=="driver")return null;
       if(t.status==="STARTED"){const s=t.stops.find(x=>!x.done);if(!s)return null;
@@ -416,7 +423,7 @@
       navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>bad(Error(e.code===1?"Allow location for this site and try again.":"Phone location not found. Try again outside.")),{enableHighAccuracy:true,timeout:15000,maximumAge:20000})})}
     async function reached(b){
       b.disabled=true;b.textContent="📍 Finding location...";
-      try{const c=await here();
+      try{let c;try{c=await here()}catch(ge){const sp=srvPos();if(!sp)throw ge;c={latitude:sp.lat,longitude:sp.lng,accuracy:sp.acc}}
         const {error}=await client.rpc("lwb_driver_reached",{p_order_id:b.dataset.id,p_lat:c.latitude,p_lng:c.longitude,p_accuracy:Math.round(c.accuracy||0)});
         if(error)throw error;toast("📍 Reached saved","success");await load();
       }catch(e){toast(e.message+" You can still press ✓ Deliver.","error");b.disabled=false;b.textContent="📍 Reached"}
@@ -490,7 +497,9 @@
       if(error){el("left").innerHTML='<div class="tp-card tp-empty" style="color:var(--erp-red)">'+esc(setupMsg(error.message))+"</div>";return}
       // Office: keep a shown gate OTP on screen while refreshing.
       if(office&&document.querySelector(".tp-code"))return;
-      data=r;office?drawOffice():drawDriver();
+      data=r;
+      if(!office&&(!pos||pos.srv)){const sp=srvPos();if(sp)pos=sp}
+      office?drawOffice():drawDriver();
     }
     (async()=>{
       me=await S.start(["driver","admin","manager","warehouse"]);if(!me)return;
