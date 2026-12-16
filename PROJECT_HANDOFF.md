@@ -10,6 +10,14 @@
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
+## Website orders need a WhatsApp code (bug check item 4, 16 Dec 2026, Mohit)
+
+- Before: `order.html` (no login) could send an order with any mobile; for a known party's mobile `lwb_web_order_intake` made a pending PO in that party's name at once.
+- New `lwb_web_order_otp_setup.sql`: table `lwb_web_order_otp` (server key only, code kept as a sha256 hash), `lwb_web_otp_reserve(mobile, hash)` (server key only: 45 s between codes, 4 an hour, 10 a day per mobile, 60 mobiles an hour for the whole site; 10-minute code), and `lwb_web_order_submit` now plpgsql: needs `p.code`, 5 wrong tries, a wrong / old code returns `{error, need_code}` instead of raising so the try stays counted. `lwb_web_order_intake` and WhatsApp orders (`lwb-wa-order`, channel WHATSAPP) do not change. Tried on the test project (rolled back): no code, wait, wrong code, right code (PO made), same code again, grants.
+- `lwb_web_order_setup.sql` no longer defines `lwb_web_order_submit`, so running it again can not take the check away.
+- New Edge Function `lwb-web-order-otp` (Verify JWT off, in `supabase/config.toml`): `{action:"send", mobile}` reserves, then sends the same Meta template as the login OTP (`WA_OTP_TEMPLATE_NAME`). Every send is one paid WhatsApp message.
+- `order.html`: a WhatsApp code box in the review sheet. The main button reads "Get WhatsApp code" until a code is sent for that mobile, then "Confirm & Send"; Resend with a timer.
+
 ## Smaller items from the bug check (16 Dec 2026, Mohit)
 
 - Calls that kept failing on live, now not made: `dashboard.html` asks `lwb_acc_shift_list` (cash box) only for Admin, Accounts, Cashier and Sales Head (the only roles `lwb_acc_shift_can_take` / `lwb_acc_shift_ok` ever allow); `warehouse-orders.html` `sendDelayAlerts` only for admin / manager / warehouse / accounts (as `lwb_order_delay_notify` allows) and not while viewing as someone.
