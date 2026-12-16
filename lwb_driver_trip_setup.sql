@@ -362,8 +362,7 @@ GRANT EXECUTE ON FUNCTION public.lwb_dtrip_back(double precision, double precisi
 
 -- 16 Dec 2026 (Mohit): the trip map uses only the driver's own phone location. The vehicle GPS
 -- (Reflect tracker) no longer closes a trip, so its old trigger is removed.
-DROP TRIGGER IF EXISTS trg_lwb_dtrip_on_gps_back ON public.lwb_gps_events;
-DROP FUNCTION IF EXISTS public.lwb_dtrip_on_gps_back();
+-- (Removed by lwb_driver_trip_phone_only.sql, outside this transaction: no lock on the GPS tables here.)
 
 COMMIT;
 NOTIFY pgrst, 'reload schema';

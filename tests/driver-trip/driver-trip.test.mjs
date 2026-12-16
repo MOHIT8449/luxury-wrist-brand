@@ -39,6 +39,7 @@ INSERT INTO public.dispatch_assignments(order_id, vehicle_no, driver_mobile, loa
 `);
 await db.exec(await readFile(new URL("../../lwb_driver_trip_setup.sql", import.meta.url), "utf8"));
 await db.exec(await readFile(new URL("../../lwb_driver_trip_setup.sql", import.meta.url), "utf8"));   // safe to run again
+await db.exec(await readFile(new URL("../../lwb_driver_trip_phone_only.sql", import.meta.url), "utf8"));
 
 const as = async who => db.query("select set_config('request.jwt.claim.sub',$1,false)", [ids[who] || ""]);
 async function call(q, args = []) { await db.exec("SET ROLE authenticated"); try { return (await db.query(q, args)).rows } finally { await db.exec("RESET ROLE") } }
