@@ -5,6 +5,11 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## My Trip: full-screen drive mode (16 Dec 2026)
+
+- driver-trip.html: when the driver has a STARTED (or RETURNING) trip, `body.tp-fs` makes `#mapbox` fixed full screen: turn card on top, `#fsbar` at the bottom (stop, ₹, ✕ Close / 📍 Reached / ✓ Deliver).
+- Opens by itself once per trip per session (`sessionStorage lwbFs<trip id>`); "▶ Start" button on the map opens it again; phone Back closes it (history state). Screen kept awake (Wake Lock) while open.
+
 ## Android app: page location gate off (16 Dec 2026)
 
 - Inside the Android app (TWA, `ERPShell.isApp()`), Chrome's page geolocation can fail (POSITION_UNAVAILABLE) even with GPS on, while the native `DriverLocationService` sends GPS fine. `live-location.js` no longer shows the Location gate or sends OFF / DENIED inside the app.
