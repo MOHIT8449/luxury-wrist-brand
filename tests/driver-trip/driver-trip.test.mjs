@@ -85,16 +85,15 @@ test("all delivered -> RETURNING; phone far = not closed; inside circle = CLOSED
   assert.equal(after.trip, null); assert.equal(after.last.id, tripId);
 });
 
-test("vehicle GPS BACK_GODOWN closes a returning trip; Admin can start without OTP", async () => {
+test("vehicle GPS does not close a trip (phone only); Admin can start without OTP", async () => {
   await db.exec(`insert into orders values ('10000000-0000-4000-8000-000000000005','PO-5','NEAR PARTY','loaded'); insert into dispatch_assignments(order_id, vehicle_no, driver_mobile) values ('10000000-0000-4000-8000-000000000005','GJ05CY1702','9876500001')`);
   await as("drv"); const t = (await one("select lwb_dtrip_my() j")).trip;
   assert.equal(t.status, "READY"); assert.equal(t.stops.length, 1);
   await as("gm"); await assert.rejects(call("select lwb_dtrip_admin($1,'START')", [t.id]), /Admin only/);
   await as("admin"); assert.equal((await one("select lwb_dtrip_admin($1,'START') j", [t.id])).status, "STARTED");
-  await db.exec("insert into lwb_gps_events(vehicle_key, kind) values ('GJ05CY1702','BACK_GODOWN')");
-  assert.equal((await db.query("select status from lwb_dtrip where id=$1", [t.id])).rows[0].status, "STARTED");   // stop not done: stays
   await db.exec(`insert into lwb_delivery_reports(order_id, delivery_status) values ('10000000-0000-4000-8000-000000000005','DELIVERED')`);
   await db.exec("insert into lwb_gps_events(vehicle_key, kind) values ('GJ05CY1702','BACK_GODOWN')");
-  const x = (await db.query("select status, close_how from lwb_dtrip where id=$1", [t.id])).rows[0];
-  assert.equal(x.status, "CLOSED"); assert.equal(x.close_how, "GPS");
+  assert.equal((await db.query("select status from lwb_dtrip where id=$1", [t.id])).rows[0].status, "STARTED");   // vehicle GPS ignored
+  await as("drv"); const b = await one("select lwb_dtrip_back(21.001, 72.0) j");
+  assert.equal(b.ok, true); assert.equal(b.trip.close_how, "PHONE");
 });

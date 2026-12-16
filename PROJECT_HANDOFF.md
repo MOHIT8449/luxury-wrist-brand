@@ -4,6 +4,14 @@
 **Purpose:** Continue the same ERP project from a new ChatGPT conversation without restarting or losing the agreed requirements.
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
+## Trip map: Google map + driver's phone live location (16 Dec 2026, Mohit)
+- `driver-trip.html`: Google map (GoogleMutant roadmap + TrafficLayer, same key as GPS Vehicles) via new
+  `functions/api/maps-key.js` (any ERP login; returns env `GOOGLE_MAPS_KEY`). CARTO only until Google loads.
+- Driver: own live blue dot + accuracy circle + heading from the phone (watchPosition), map follows on the
+  way; ◎ button = back to my location. Office: driver trucks from phone location (live-location.js ping), refresh 15 s.
+- Reflect vehicle GPS removed from trips: trigger `trg_lwb_dtrip_on_gps_back` / `lwb_dtrip_on_gps_back()` dropped
+  (`lwb_driver_trip_setup.sql`); trip auto-closes only on the driver's phone inside the godown circle.
+
 ## Driver home = today's work only (16 Dec 2026, Mohit)
 - Mohit: driver page had too much scroll and old deliveries; show only today's work: total / pending / delivered, which vehicle is loading (short), and the trip location once loading is done. Old history later only with permission (not built yet).
 - SQL `lwb_driver_today_setup.sql`: `lwb_dtrip_today()` (driver only): today's POs with state LOADING (transport_allocated / loading), PENDING (same rule as the trip stops), DELIVERED / PARTIAL / NOT_DELIVERED (report today IST), OFFICE (Admin Delivered mark today).
