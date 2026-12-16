@@ -1,1 +1,1 @@
-{"private":true,"type":"module","scripts":{"test":"node --test whatsapp-order.test.mjs"}}
+{"private":true,"type":"module","scripts":{"test":"node --test whatsapp-order.test.mjs staff-menu.test.mjs"}}

@@ -25,3 +25,9 @@ Code: `supabase/functions/lwb-wa-order` (logic.js = chat steps, tested in `tests
 
 Cost (approx., Meta changes it): replies within 24 h of the customer's message are free; each template
 message ~₹0.80–0.90 (marketing) / ~₹0.12–0.15 (utility).
+
+## Staff menu (16 Dec 2026)
+If the sender's number is the Login Mobile of an active ERP user, the staff menu runs instead of the order chat:
+"Hi" -> first time a 6-digit code (template `lwb_login_otp`) -> menu by role (Admin / Sales Head / Accounts / Cashier /
+Salesman / Godown Manager) -> date -> report. Code: `staff.js`, SQL `lwb_wa_staff_bot_setup.sql`. Webhook and
+`WA_APP_SECRET` were set on 16 Dec 2026.

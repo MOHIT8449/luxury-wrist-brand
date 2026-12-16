@@ -13,9 +13,14 @@
  * Function name: lwb-wa-order (verify_jwt = false in supabase/config.toml: Meta has no Supabase login).
  * Secrets: WA_ACCESS_TOKEN, WA_PHONE_NUMBER_ID (already set), WA_APP_SECRET, optional WA_VERIFY_TOKEN, WA_GRAPH_VERSION.
  * Needs lwb_whatsapp_order_setup.sql.
+ *
+ * Staff menu (16 Dec 2026, lwb_wa_staff_bot_setup.sql + staff.js): when the sender's number is the Login Mobile
+ * of one active ERP user, the SBI-style staff menu runs instead of the order chat. First time a 6-digit code
+ * (template lwb_login_otp) verifies the number; reports run in the database as that ERP user.
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { step, fresh, inputOf, apiBody, doneText } from "./logic.js";
+import { staffStep, menu as staffMenu, reportReplies } from "./staff.js";
 
 const SESSION_HOURS = 6;
 const enc = new TextEncoder();
@@ -35,6 +40,49 @@ function mobile10(raw: string) {
   let d = String(raw || "").replace(/\D/g, "");
   if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
   return /^[6-9]\d{9}$/.test(d) ? d : "";
+}
+
+const indiaToday = () => new Date(Date.now() + 330 * 60e3).toISOString().slice(0, 10);
+
+// One message from an ERP staff number. Returns the replies to send.
+async function staffTurn(db: any, mobile: string, who: any, input: any, sendOtp: (code: string) => Promise<boolean>) {
+  const sess = await db.from("lwb_wa_sessions").select("state,updated_at").eq("mobile", mobile).maybeSingle();
+  let state: any = sess.data?.state?.mode === "staff" ? sess.data.state : {};
+  if (sess.data && Date.now() - Date.parse(sess.data.updated_at) > SESSION_HOURS * 3600e3) state = {};
+  const ctx: any = { who: { name: who.name, role: who.role, verified: !!who.verified }, today: indiaToday(), now: Date.now() };
+  const r: any = staffStep(state, input, ctx);
+  let replies: any[] = r.replies, next = r.state;
+  const a = r.action;
+  if (a?.type === "send_code") {
+    const c = await db.rpc("lwb_wa_staff_new_code", { p_mobile: mobile });
+    if (c.data?.code) {
+      if (!(await sendOtp(c.data.code))) replies = [{ type: "text", body: "कोड नहीं भेज पाए। थोड़ी देर बाद फिर \"Hi\" भेजें।" }];
+    } else {
+      replies = [{ type: "text", body: c.data?.error === "too_many" ? "एक घंटे में 5 कोड हो गए। 1 घंटे बाद फिर \"Hi\" भेजें।" : "अभी वेरिफिकेशन नहीं हो पाया। थोड़ी देर बाद फिर कोशिश करें।" }];
+    }
+  } else if (a?.type === "check_code") {
+    const c = await db.rpc("lwb_wa_staff_check_code", { p_mobile: mobile, p_code: a.code });
+    if (c.data?.ok) {
+      ctx.who.verified = true;
+      next = { mode: "staff", stage: "idle", kind: "", codeAt: 0 };
+      replies = staffMenu(ctx, "✅ नंबर वेरिफाई हो गया। अब यह नंबर आपके ERP से जुड़ गया है।");
+    } else {
+      const e = c.data?.error;
+      const body = e === "wrong" ? "❌ कोड गलत है। " + (c.data.left > 0 ? c.data.left + " बार और कोशिश कर सकते हैं।" : "नया कोड मँगाएँ।")
+        : "⌛ कोड पुराना हो गया। नया कोड मँगाएँ।";
+      replies = [{ type: "buttons", body, buttons: [{ id: "v:resend", title: "🔁 नया कोड भेजो" }] }];
+    }
+  } else if (a?.type === "report") {
+    const rep = await db.rpc("lwb_wa_staff_report", { p_user: who.user_id, p_kind: a.kind, p_from: a.from, p_to: a.to });
+    if (rep.error || !rep.data || rep.data.error) {
+      console.error("staff report", rep.error?.message || rep.data?.error);
+      replies = [{ type: "text", body: "अभी रिपोर्ट नहीं बन पाई। थोड़ी देर बाद फिर कोशिश करें या https://luxurywristbrand.com देखें।" }];
+    } else replies = reportReplies(rep.data);
+  } else if (a?.type === "logout") {
+    await db.rpc("lwb_wa_staff_logout", { p_mobile: mobile });
+  }
+  await db.from("lwb_wa_sessions").upsert({ mobile, state: next, updated_at: new Date().toISOString() });
+  return replies;
 }
 
 Deno.serve(async (req) => {
@@ -94,6 +142,36 @@ Deno.serve(async (req) => {
         // Meta may send the same message again: handle it once.
         const seen = await db.from("lwb_wa_seen").insert({ msg_id: String(msg.id || "").slice(0, 200), mobile });
         if (seen.error) { if (seen.error.code === "23505") continue; console.error("seen", seen.error.message); }
+
+        // ERP staff number: staff menu, never the customer order chat.
+        try {
+          const who = await db.rpc("lwb_wa_staff_who", { p_mobile: mobile });
+          if (who.data?.staff) {
+            const sendOtp = async (code: string) => {
+              const r = await fetch("https://graph.facebook.com/" + graph + "/" + phoneId + "/messages", {
+                method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+                body: JSON.stringify({ messaging_product: "whatsapp", to: from, type: "template", template: {
+                  name: Deno.env.get("WA_OTP_TEMPLATE_NAME") || "lwb_login_otp",
+                  language: { code: Deno.env.get("WA_OTP_TEMPLATE_LANG") || "en_US" },
+                  components: [{ type: "body", parameters: [{ type: "text", text: code }] },
+                    { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] }] } }),
+              });
+              if (!r.ok) console.error("staff code send failed", r.status, (await r.text()).slice(0, 300));
+              return r.ok;
+            };
+            const replies = await staffTurn(db, mobile, who.data, input, sendOtp);
+            for (const m of replies) await send(from, m);
+            continue;
+          }
+          if (who.data?.many) {
+            await send(from, { type: "text", body: "यह नंबर ERP में एक से ज़्यादा लोगों के नाम पर है। Admin से Login Mobile ठीक कराएँ।" });
+            continue;
+          }
+        } catch (e) {
+          console.error("staff menu failed", String(e).slice(0, 300));
+          await send(from, { type: "text", body: "अभी कुछ गड़बड़ है। थोड़ी देर बाद फिर \"Hi\" भेजें।" });
+          continue;
+        }
 
         try {
           if (!catalog) {
