@@ -148,7 +148,7 @@ Luxury Wrist Brand ERP</pre>
     const dmy=d=>String(d||"").slice(0,10).split("-").reverse().join("/");
     const hm=t=>t?new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"}):"";
     const KINDS=[["EVENING","Evening report"],["DAYBOOK","Day Book · Sales"],["ACCBOOK","Day Book · Accounts"],["SALESMAN","Salesman"],["MGR","MGR"],["TEAM","Team"],["ADMIN","Admin"],["ACCOUNTS","Accounts"],["GODOWN","Godown"]];
-    const KNAME=Object.fromEntries(KINDS);
+    const KNAME=Object.fromEntries([...KINDS,["HANDOVER","Cash handover"],["TIJORI","Tijori 9 AM"]]);
     const ROLE={admin:"Admin",manager:"Sales Head",sales:"Salesman",salesman:"Salesman",accounts:"Accounts",warehouse:"Godown Mgr",transport:"Transport",cashier:"Cashier"};
     let P=null,dirty=new Map();
     const fail=e=>{el("err").textContent=e&&e.message||String(e);el("err").hidden=false};
@@ -224,7 +224,7 @@ Luxury Wrist Brand ERP</pre>
       // Log
       el("logSub").textContent=P.log.length?P.log.length+" messages":"";
       el("log").innerHTML="<tr><th>Time</th><th>Report</th><th>To</th><th>Status</th></tr>"+(P.log.length?P.log.map(l=>"<tr><td>"+esc(hm(l.at))+"</td><td>"+esc(KNAME[l.kind]||l.kind)+(l.test?' <span class="tag b">test</span>':"")+"</td><td>"+esc(l.name)+" <small>…"+esc(l.mobile||"")+"</small></td><td>"+
-        (l.status==="SENT"?'<span class="tag g">✓ Sent</span>':l.status==="FAILED"?'<span class="tag r">Failed</span> <small>'+esc(l.error||"")+"</small>":'<span class="tag a">Sending…</span>')+"</td></tr>").join(""):"<tr><td colspan='4'><small>Nothing sent for this date yet.</small></td></tr>");
+        (l.status==="SENT"&&/^NO_TEMPLATE/.test(l.error||"")?'<span class="tag a" title="'+esc(String(l.error).replace(/^NO_TEMPLATE: /,""))+'">⚠ May not reach</span> <small>No approved template · reaches only if they wrote to us in 24 h</small>':l.status==="SENT"?'<span class="tag g">✓ Sent</span>':l.status==="FAILED"?'<span class="tag r">Failed</span> <small>'+esc(l.error||"")+"</small>":'<span class="tag a">Sending…</span>')+"</td></tr>").join(""):"<tr><td colspan='4'><small>Nothing sent for this date yet.</small></td></tr>");
     }
     async function load(){
       el("err").hidden=true;

@@ -4,6 +4,12 @@
 **Purpose:** Continue the same ERP project from a new ChatGPT conversation without restarting or losing the agreed requirements.
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
+## Cash handover WhatsApp did not reach anyone: template missing on Meta (16 Dec 2026)
+- Mohit: the cash handover WhatsApp to Admin is not coming. Found: on 15/12 nobody pressed Hand over (no handover row); the 14/12 and older handover / tijori / daily messages were all logged SENT, but Meta had only `lwb_login_otp` (WABA 1820525175808453): `lwb_daily_report` / `lwb_daily_report_pdf` never existed, so the Edge Function fell back to a plain image (code 132001), which Meta accepts but delivers only inside the 24 h window. A plain text test (after Mohit sent "hi") reached him.
+- Fixed: created UTILITY templates `lwb_daily_report` (IMAGE header) and `lwb_daily_report_pdf` (DOCUMENT header), language `en`, body "Your Luxury Wrist Brand ERP update is ready: {{1}} for {{2}}. Full details are in the attached file.", footer "Automatic message from Luxury Wrist Brand ERP" (via Graph API with the system user token; resumable upload under app 1442079171401437).
+- `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
+- Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
+
 ## PAN of every other bill name of a group party (15 Dec 2026, Mohit)
 - Mohit: a group party (SHREE JAGDISH TRADERS, GST on the main party, pakka bills) also buys kachcha in other Tally names (ROHIT TRADERS, ARATI TRADERS); PAN of each such name is a must; ledger stays on the main party.
 - SQL `lwb_party_bill_name_pan_setup.sql` (test `tests/party-bill-name-pan`, PGlite, 3 tests): `lwb_tally_party_map.pan / pan_set_by / pan_set_at`. `lwb_party_bill_names()` = names under each main party (top of the group links) that are not Party Master parties themselves (salesman: own main parties). `lwb_party_bill_name_set(main id, name, pan)`: PAN must + format; a new name is linked via `lwb_party_group_set` (Admin / Accounts only); same PAN inside one group ok, on another party / group refused.

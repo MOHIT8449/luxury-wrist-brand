@@ -103,15 +103,22 @@ Deno.serve(async (req) => {
             : { pdf: false, id: await upload(png(m.doc), base + '.png') });
         }
         const f = media.get(key);
-        let wa;
+        let wa, warn = null;
         if (test) {
           try { wa = await viaImage(m, f, dd); }
           catch (e) { if (e.code === 131047) wa = await viaTemplate(m, f, tpl, dd); else throw e; }
         } else {
           try { wa = await viaTemplate(m, f, tpl, dd); }
-          catch (e) { if (TEMPLATE_PROBLEM.includes(e.code)) wa = await viaImage(m, f, dd); else throw e; }
+          catch (e) {
+            if (!TEMPLATE_PROBLEM.includes(e.code)) throw e;
+            // Meta accepts this plain image but delivers it only when the person wrote to the business number
+            // in the last 24 hours (16 Dec 2026: template missing on Meta = nothing reached anyone for 2 weeks).
+            wa = await viaImage(m, f, dd);
+            warn = 'NO_TEMPLATE: WhatsApp template "' + (f.pdf ? (tpl.template_doc || 'lwb_daily_report_pdf') : tpl.template)
+              + '" not approved on Meta (' + e.message + '). Sent as a plain message: reaches only if this person wrote to the business number in the last 24 hours.';
+          }
         }
-        await db.rpc('lwb_daily_wa_mark', { p_id: m.id, p_ok: true, p_wa_id: wa, p_error: null });
+        await db.rpc('lwb_daily_wa_mark', { p_id: m.id, p_ok: true, p_wa_id: wa, p_error: warn });
         sent++;
       } catch (e) {
         failed++;
