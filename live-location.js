@@ -101,10 +101,10 @@
   async function retry(){
     if(!st.db)return null;
     const b=st.gate&&st.gate.querySelector("button");
-    if(b){b.disabled=true;b.textContent="Checking location…"}
+    if(b){b.disabled=true;b.textContent="Checking…"}
     st.unavail=Math.max(st.unavail,1);
     const p=await fix();
-    if(b){b.disabled=false;b.textContent="📍 Location ON — check again"}
+    if(b){b.disabled=false;b.textContent="Allow Location"}
     if(p){hideGate();stop();watchOn();send(p)}
     return p;
   }
@@ -119,16 +119,17 @@
   }
 
   // ---------- Full-screen gate ----------
-  // 23 Nov 2026: lock switched OFF by the owner ("close it for now"). Set to true to bring it back.
-  const GATE_ON=false;
+  // 16 Dec 2026: lock ON again (owner: location is mandatory; no location = no other ERP access).
+  const GATE_ON=true;
   function showGate(kind){
     if(!GATE_ON)return;
     if(typeof document==="undefined"||!document.body||!document.createElement||!st.hours)return;
     if(!st.gate){
       const css=document.createElement("style");
       css.textContent=".lwb-gate{position:fixed;inset:0;z-index:2147483000;background:rgba(0,30,36,.92);display:grid;place-items:center;padding:16px;font-family:var(--erp-font,Arial,sans-serif)}"+
-        ".lwb-gate .box{background:#fff;border-radius:14px;max-width:380px;width:100%;padding:20px 18px;text-align:center;display:grid;gap:10px;box-shadow:0 10px 40px rgba(0,0,0,.35)}"+
-        ".lwb-gate .ic{font-size:40px;line-height:1}.lwb-gate h2{margin:0;font-size:19px;color:#b42318}"+
+        ".lwb-gate .box{background:#fff;border-radius:14px;max-width:320px;width:100%;padding:20px 18px;text-align:center;display:grid;gap:10px;box-shadow:0 10px 40px rgba(0,0,0,.35)}"+
+        ".lwb-gate .ic{font-size:36px;line-height:1}.lwb-gate h2{margin:0;font-size:19px;color:#002f37}"+
+        ".lwb-gate .st{justify-self:center;padding:4px 12px;border-radius:999px;background:#fdecea;color:#b42318;font:700 13px/1.4 inherit}"+
         ".lwb-gate p{margin:0;font-size:14px;color:#334;line-height:1.45}.lwb-gate .hi{font-size:13px;color:#667}"+
         ".lwb-gate ol{margin:0;padding:10px 12px 10px 30px;text-align:left;font-size:13.5px;background:#fff6e5;border:1px solid #f0d9a8;border-radius:8px;color:#5d4d17;line-height:1.5}"+
         ".lwb-gate button{height:44px;border:0;border-radius:8px;background:#002f37;color:#fff;font:700 15px/1 inherit;cursor:pointer}"+
@@ -138,14 +139,9 @@
       st.gate.addEventListener("click",e=>{if(e.target.closest("button"))retry()});
       document.addEventListener("keydown",e=>{if(st.gate&&st.gate.isConnected&&e.key!=="Tab"){e.stopPropagation()}},true);
     }
-    const steps=kind==="denied"
-      ?"<li>Browser में: ऊपर <b>🔒 / ⓘ</b> → <b>Location → Allow</b></li><li>App में: फ़ोन <b>Settings → Apps → LWB ERP → Permissions → Location → Allow</b></li><li>फिर नीचे वाला बटन दबाएँ</li>"
-      :"<li>फ़ोन में ऊपर से नीचे swipe करें</li><li><b>Location</b> (📍) चालू करें</li><li>नीचे वाला बटन दबाएँ</li>";
-    st.gate.innerHTML='<div class="box"><div class="ic">📍</div><h2>Location चालू करें</h2>'+
-      "<p>काम के समय (<b>"+(st.hours.work_start||"")+" – "+(st.hours.work_end||"")+"</b>) में ERP चलाने के लिए location चालू रखना ज़रूरी है।</p>"+
-      "<ol>"+steps+"</ol>"+
-      '<p class="hi">Location '+(kind==="denied"?"block":"बंद")+" है — Admin को पता चल गया है।</p>"+
-      '<button type="button">📍 Location ON — check again</button></div>';
+    st.gate.innerHTML='<div class="box"><div class="ic">📍</div><h2>Location Required</h2>'+
+      '<span class="st">'+(kind==="denied"?"Permission: Denied":"Location: Off")+"</span>"+
+      '<button type="button">Allow Location</button></div>';
     if(!st.gate.isConnected)document.body.appendChild(st.gate);
     try{document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}catch(e){}
   }
