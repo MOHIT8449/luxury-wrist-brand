@@ -89,13 +89,25 @@
     .tp-nav .nv-bot b{color:#1b7f3b}.tp-nav .nv-bot span{color:var(--erp-muted);overflow:hidden;text-overflow:ellipsis}
     .tp-nav.wait .nv-top{background:#0f3b3f}.tp-nav.here .nv-top{background:#c9a24a;color:#1c2b2d}
     @media(max-width:560px){.tp-btns>*{font-size:12.5px;height:40px}.tp-nums{gap:12px}.tp-nums b{font-size:18px}}
+    /* Full-screen drive mode (Google Maps "Start" style): map + turn card fill the phone, stop + buttons at the bottom. */
+    .tp-go{position:absolute;left:8px;bottom:22px;z-index:500;border:0;border-radius:22px;background:#1a73e8;color:#fff;font:700 14px/1 Arial;padding:11px 16px;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer}
+    .tp-fsbar{display:none}
+    body.tp-fs{overflow:hidden}
+    body.tp-fs #mapbox{position:fixed;inset:0;z-index:2500;background:#fff;display:flex;flex-direction:column;top:0}
+    body.tp-fs #map{flex:1;height:auto!important;min-height:0;border:0;border-radius:0}
+    body.tp-fs .tp-nav{top:calc(8px + env(safe-area-inset-top,0px))}
+    body.tp-fs .tp-nav .nv-top b{font-size:22px}body.tp-fs .tp-nav .nv-ic{font-size:38px}
+    body.tp-fs .tp-go{display:none}
+    body.tp-fs .tp-fsbar{display:block;background:#fff;border-top:1px solid var(--erp-line);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 8px rgba(0,0,0,.12)}
+    .tp-fsbar .tp-row b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .tp-fsbar .tp-btns{margin-top:6px}.tp-fsbar .tp-btns .x{flex:.6}
   </style>
 </head>
 <body>
   <div id="loading" class="status">Checking account access...</div>
   <main id="page" class="erp-main" hidden>
     <div class="erp-pagehead"><h1 id="title">🚚 My Trip</h1></div>
-    <div id="root"><div id="top"></div><div class="tp-grid"><div id="left"></div><div id="mapbox" hidden><div id="map" class="tp-map"></div><div id="navbar" class="tp-nav" hidden></div></div></div></div>
+    <div id="root"><div id="top"></div><div class="tp-grid"><div id="left"></div><div id="mapbox" hidden><div id="map" class="tp-map"></div><div id="navbar" class="tp-nav" hidden></div><button type="button" class="tp-go" id="fsgo" hidden>▶ Start</button><div class="tp-fsbar" id="fsbar"></div></div></div></div>
   </main>
   <script>
     const S=LWBSales,{client,el,esc}=S;
@@ -264,6 +276,35 @@
       b.innerHTML='<div class="nv-top"><span class="nv-ic">'+ic+'</span><div class="tp-grow"><b>'+km(p.toTurn)+" · "+hi+"</b><small>"+esc(p.st&&p.st.txt||d.name)+"</small></div></div>"+
         '<div class="nv-bot"><b>'+km(p.left)+"</b>·<b>"+Math.max(1,Math.round(sec/60))+" min</b>· पहुँचेंगे "+tm(Date.now()+sec*1000)+"<span>· "+esc(d.name)+"</span></div>";
     }
+    // Mohit (16 Dec 2026): after the trip starts, the whole phone screen shows the way (like Google Maps Start).
+    let fsOn=false,wake=null;
+    function fsBar(){
+      const b=el("fsbar"),go=el("fsgo"),d=navDest();if(!b)return;
+      if(go)go.hidden=!d||fsOn;
+      if(!d){if(fsOn)fsSet(false);return}
+      const t=data.trip,L=t.stops,nx=L.findIndex(s=>!s.done),s=t.status==="STARTED"?L[nx]:null;
+      b.innerHTML=s?'<div class="tp-row"><span class="tp-n next">'+(nx+1)+'</span><div class="tp-grow"><b>'+esc(s.party)+'</b><span class="tp-mut">'+esc(s.order_no||"")+" · "+num(s.cases)+" cs · Stop "+(nx+1)+" of "+L.length+'</span></div><span class="tp-amt">'+rs(s.value)+"</span></div>"+
+          '<div class="tp-btns"><button type="button" class="x" data-fs="0">✕ Close</button>'+
+          (s.reached_at?"":'<button type="button" class="gd" data-fsr="'+esc(s.order_id)+'">📍 Reached</button>')+
+          '<a class="gr" href="driver-delivery.html?order='+esc(s.order_id)+'">✓ Deliver</a></div>'
+        :'<div class="tp-row"><span class="tp-n g">G</span><div class="tp-grow"><b>Back to Godown</b><span class="tp-mut">trip closes by itself when you reach</span></div></div>'+
+          '<div class="tp-btns"><button type="button" class="x" data-fs="0">✕ Close</button></div>';
+    }
+    async function fsSet(on,popped){
+      if(on===fsOn)return;fsOn=on;document.body.classList.toggle("tp-fs",on);
+      if(on){follow=true;fsBar();if(history.state?.fs!==1)history.pushState({fs:1},"");
+        try{wake=await navigator.wakeLock?.request("screen");wake?.addEventListener("release",()=>{wake=null})}catch(e){}
+        if(map&&pos)setTimeout(()=>{map.invalidateSize();map.setView([pos.lat,pos.lng],17)},60);
+      }else{try{wake&&wake.release()}catch(e){}wake=null;if(!popped&&history.state?.fs===1)history.back();
+        if(map)setTimeout(()=>map.invalidateSize(),60)}
+      const go=el("fsgo");if(go)go.hidden=on||!navDest();
+    }
+    // Open by itself once per trip (after Start trip / on opening My Trip). ✕ Close keeps it closed; ▶ Start opens again.
+    function fsAuto(){
+      const t=data&&data.trip,d=navDest();if(!t||!d||fsOn)return;
+      const k="lwbFs"+t.id;if(sessionStorage.getItem(k))return;
+      sessionStorage.setItem(k,"1");fsSet(true);
+    }
     async function navTick(){
       const d=navDest();
       if(!d||!pos||!map){nav.key="";nav.path=null;if(navLayer)navLayer.clearLayers();navShow(null);return}
@@ -359,7 +400,7 @@
         R.innerHTML=l?'<div class="tp-card"><div class="tp-row"><h2>Trip '+esc(l.trip_no)+" done</h2>"+pill("CLOSED")+'</div><div class="tp-nums"><div><b class="tp-green">'+l.stops.filter(s=>s.done).length+"/"+l.stops.length+
           "</b><span>delivered</span></div><div><b>"+tm(l.started_at)+"</b><span>started</span></div><div><b>"+tm(l.closed_at)+'</b><span>back at godown</span></div></div><div class="tp-note">Hand over the cash and return cases to the cashier. A new trip opens here when your next load is ready.</div></div>'
           :'<div class="tp-card tp-empty">No loaded trip right now. Your trip shows here as soon as your vehicle is loaded.</div>';
-        R.innerHTML+=doneCard();
+        R.innerHTML+=doneCard();fsBar();
         return;
       }
       const L=t.stops,nx=L.findIndex(s=>!s.done),next=L[nx];
@@ -398,7 +439,7 @@
           '<button type="button" class="gd" id="back">🏭 Reached godown</button></div><div class="tp-note">The trip closes by itself when your phone location comes inside the godown circle. Then hand over cash and return cases to the cashier.</div></div>'+doneCard();
       }
       R.innerHTML=left;
-      drawTrips([t],g,{});navTick();
+      drawTrips([t],g,{});navTick();fsBar();fsAuto();
       const o=el("otp");
       if(o){const ins=[...o.querySelectorAll("input")];ins[0].focus();
         ins.forEach((x,i)=>{x.oninput=()=>{x.value=x.value.replace(/\D/g,"").slice(-1);if(x.value&&ins[i+1])ins[i+1].focus();if(ins.every(y=>y.value))start()};
@@ -512,6 +553,11 @@
         const t=e.target.closest("[data-trip]");if(t){const id=Number(t.dataset.trip);selTrip=selTrip===id?null:id;fitted=false;drawOffice()}
       });
       el("loading").hidden=true;el("page").hidden=false;
+      el("fsgo").onclick=()=>fsSet(true);
+      el("fsbar").addEventListener("click",e=>{const x=e.target.closest("[data-fs]");if(x){fsSet(false);return}
+        const r=e.target.closest("[data-fsr]");if(r){r.dataset.id=r.dataset.fsr;reached(r)}});
+      window.addEventListener("popstate",()=>{if(fsOn)fsSet(false,true)});  // phone Back button closes drive mode
+      document.addEventListener("visibilitychange",async()=>{if(fsOn&&!document.hidden&&!wake)try{wake=await navigator.wakeLock?.request("screen")}catch(e){}});
       await load();
       if(me.role==="driver")track();
       timer=setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches?.("input"))load()},me.role==="driver"?30000:15000);
