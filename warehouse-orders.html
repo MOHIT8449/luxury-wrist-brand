@@ -1586,7 +1586,7 @@
 <script src="trip-rent.js" defer></script>
 <script src="trip-rent-ask.js" defer></script>
 <script src="trip-suggest.js" defer></script>
-<script src="erp-shell.js?v=20261217co" data-auto defer></script>
+<script src="erp-shell.js?v=20261217ck" data-auto defer></script>
 <script src="dial-book.js?v=20261201a" defer></script>
 <script src="erp-list.js"></script>
 <script src="erp-colfilter.js"></script>
@@ -2515,6 +2515,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     sendDelayAlerts();
     const lateParam = new URLSearchParams(location.search).get('late');
     if (lateParam === 'delivery' || lateParam === 'approval') pickStatusFilter('late_' + lateParam);
+    // Ctrl K search "Find order <no>" (?find=..., Mohit 17 Dec 2026): typed into the PO search on the All tab.
+    const findParam=new URLSearchParams(location.search).get('find');
+    if(findParam){const sb=document.getElementById('searchBox');if(sb){sb.value=findParam.slice(0,80);pickStatusFilter('all')}const u=new URL(location.href);u.searchParams.delete('find');history.replaceState(null,'',u)}
     const rateId=new URLSearchParams(location.search).get('rate');
     if(rateId){if(rateWait.has(rateId))openRateOk(rateId);else showMessage('This PO is not waiting for a rate OK any more.','success');}
     // Just saved on PO Entry (?saved=<id>): this PO first in the list, highlighted (Mohit, 18 Nov 2026).

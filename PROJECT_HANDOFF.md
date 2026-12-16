@@ -5,6 +5,18 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Ctrl K search: party → New order / Payment / Ledger (17 Dec 2026, Mohit)
+
+- New `erp-cmdk.js` (loaded by `erp-shell.js` corp()): Ctrl K / Cmd K, or a click / tap on the top-bar search, opens one box over the page.
+- Finds parties (`lwb_customer_master`, RLS scoped), and for the marked party lists New order (`order-entry.html?party=`),
+  Receive payment (Admin / Accounts: `accounts-books.html?v=out&party=&pay=1`), Ledger (`accounts-books.html?v=led&party=`
+  or `party-ledger.html?party=`), Outstanding, plus the party's last 5 orders (`warehouse-orders.html?find=<order no>`).
+  Only pages the login's menu allows are offered; the pages check rights again. Pages / modules found with the same
+  `findModules` as Module Search. Empty box: recent parties + quick actions. A word that matches nothing still goes to the
+  Cashbook code / Payment hide word (`payWordOpen`).
+- `accounts-books.html`: `?pay=1` opens the Receive popup for the party. `warehouse-orders.html`: `?find=` fills the PO search on All.
+- `erp-keys.js`: Ctrl+K is now this search; `/` stays the page search. Test: `tests/cmdk`. No SQL.
+
 ## Corporate look on every page (17 Dec 2026, Mohit)
 
 - Mohit: the whole system should look professional / corporate like a bank or MNC site (sent yonobusiness.sbi screenshots), in our green (teal) + gold. Design preview: project files `claude-design-demo/corporate/`.
