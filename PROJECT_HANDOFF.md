@@ -5,6 +5,16 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Orders, stock and search fixes from the bug check (16 Dec 2026, Mohit)
+
+- Bug check doc items 20 to 25.
+- `damage-register.html` New entry: "Saleable X CS" and the over-stock red mark show only to Sales Head / Admin (`appr`); the Godown Manager sees the pcs per case only, and an over-stock entry gets an alert without the number, so the blind night count stays blind (Mohit: fix all bugs). The page still reads `lwb_live_stock`, so the number is still in the network data.
+- `dashboard.html` `#heroSearch` and `finance.html` `#fq` get `data-nosuggest`: the page's own result list and arrow / Esc keys work again; `erp-suggest.js` (#814) skips them.
+- `erp-suggest.js` (v=20261216sy): Party / SKU lists are cached per login (`sessionStorage lwbSugM:<user id>`, user id read from the Supabase auth token) and recent searches too (`localStorage lwbSugR:<user id>:...`), so the next person on the same phone / PC doesn't see them; the old shared `lwbSugM` is removed. A list closed by Esc, Enter or a pick no longer re-opens when the lists finish loading (`cur.shut`, cleared by typing).
+- Cache keys: `erp-suggest.js?v=20261216sy` (erp-shell.js, cashbook.html), `erp-shell.js?v=20261216sy` on all 88 pages.
+- New `lwb_stock_audit_lock_old_save.sql`: logins can no longer call the old `lwb_stx_audit_save` (it skipped the "count every SKU" check of #802); `lwb_stx_audit_save2` (SECURITY DEFINER) still uses it inside. `stock-audit.html` has no fallback to the old save. Run this file again after `lwb_stock_transfer_setup.sql` or `lwb_security_restore_revokes.sql`. Tried on the test project (rolled back): save2 works as a Godown Manager.
+- `sales.html` invoice date and `po-maker.html` `today()` use the IST day (were the UTC day before 5:30 AM).
+
 ## Driver trip fixes from the bug check (16 Dec 2026, Mohit)
 
 - Bug check doc items 12 to 19.
