@@ -5,6 +5,17 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Driver trip fixes from the bug check (16 Dec 2026, Mohit)
+
+- Bug check doc items 12 to 19.
+- `driver-trip.html` Reached godown: when the page's own location fails (Android app WebView, #811), it uses the app's server location (`srvPos()`), as Reached already did. Before, the trip stayed Returning and the driver's next trip could not open.
+- `driver-trip.html` and `gate-pass.html` office lists: a shown Gate OTP no longer stops the refresh. The code is kept for its 30 minutes (`shownCodes` / `GOTP` maps) and drawn on its trip card on every redraw, so Start without OTP / Close trip show at once.
+- `driver-trip.html` driver: the OTP box is focused only the first time it shows; typed digits and focus are kept on every redraw, and an empty focused box no longer stops the refresh.
+- `driver-trip.html` Reached: an app location older than 45 seconds is sent with accuracy 999, so the server (pins only at 150 m or better) never saves it as the party's pin.
+- `driver-delivery.html` driver list: a delivery reported in the last 12 hours stays even after IST midnight, so payment / returns can still be entered for last evening's deliveries.
+- `driver-trip.html` Gate OTP button: shown only to Admin, Sales Head and today's gate duty holder (`lwb_gate_me().is_holder` for Godown Managers); the server already refused the rest.
+- New `lwb_driver_trip_fixes_setup.sql`: `lwb_dtrip_ensure` takes a per-driver transaction advisory lock (no "duplicate key" on `lwb_dtrip_open_one` when two screens refresh together), and a started trip's stop also counts as finished when its PO is no longer loaded / invoiced / dispatched (cancelled or taken off the vehicle), so the trip doesn't stay on road forever. Also defined in `lwb_driver_trip_setup.sql`: run this file again after it. Tried on the test project (rolled back).
+
 ## Money fixes from the bug check (16 Dec 2026, Mohit)
 
 - Bug check doc items 7 to 11.
