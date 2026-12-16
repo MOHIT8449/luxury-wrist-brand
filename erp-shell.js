@@ -191,6 +191,7 @@
       // still found by Module Search and ticked in Manage Users.
       {t:"Inventory",h:"inventory.html",i:"stock",r:"admin manager warehouse accounts",vo:"accounts",pt:"Inventory / Stock Report"},
       {t:"Goods in Transit",h:"stock-transit.html",i:"truck",r:"admin manager warehouse",nm:"admin manager warehouse",par:"inventory.html"},
+      {t:"Damage Register",h:"damage-register.html",i:"undo",r:"admin manager warehouse accounts",vo:"accounts",k:"damage leakage breakage gasless loose repack destroy claim godown"},
       {t:"Stock Transfer / Damage",h:"stock-transfer.html",i:"undo",r:"admin manager warehouse accounts",vo:"accounts",nm:"admin manager warehouse accounts",par:"inventory.html"},
       {t:"Night Stock Audit",h:"stock-audit.html",i:"stock",r:"admin manager warehouse accounts",vo:"accounts",nm:"admin manager warehouse accounts",par:"inventory.html"},
       {t:"Opening Stock",h:"opening-stock.html",i:"box",r:"admin",nm:"admin",par:"inventory.html"},
@@ -734,7 +735,7 @@
     [["Driver Returns","driver-returns.html"],["Sales Return","sales-return.html"],["Credit Note","credit-note.html"]],
     [["Coca-Cola","rates.html"],["Rajnigandha","rajni-rates.html"]],
     [["Sales Tracking","sales-tracking.html"],["Party Buying","party-buying.html"]],
-    [["Stock","inventory.html"],["Transit","stock-transit.html"],["Transfer","stock-transfer.html"],["Audit","stock-audit.html"],["Opening","opening-stock.html"]]
+    [["Stock","inventory.html"],["Transit","stock-transit.html"],["Damage","damage-register.html"],["Transfer","stock-transfer.html"],["Audit","stock-audit.html"],["Opening","opening-stock.html"]]
   ];
   function pageTabs(page,role){
     document.querySelector(".erp-ptabs")?.remove();
