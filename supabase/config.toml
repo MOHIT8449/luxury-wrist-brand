@@ -18,6 +18,11 @@ verify_jwt = false
 [functions.lwb-forgot-password-wa]
 verify_jwt = false
 
+# Website orders (order.html): buyers have no login, so there is no JWT. This only sends a 6-digit
+# WhatsApp code; the order RPC checks it. Limits are kept in the database (lwb_web_order_otp_setup.sql).
+[functions.lwb-web-order-otp]
+verify_jwt = false
+
 # Customer orders on WhatsApp: Meta calls this webhook (via luxurywristbrand.com/api/whatsapp), it has no
 # Supabase login. Every message is checked with the Meta App Secret signature (WA_APP_SECRET).
 [functions.lwb-wa-order]

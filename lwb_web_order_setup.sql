@@ -297,11 +297,9 @@ $fn$;
 REVOKE ALL ON FUNCTION public.lwb_web_order_po(bigint, uuid) FROM PUBLIC, anon, authenticated;
 
 -- The public order page calls this (no login).
-CREATE OR REPLACE FUNCTION public.lwb_web_order_submit(p jsonb)
-RETURNS jsonb LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = ''
-AS $fn$ SELECT public.lwb_web_order_intake(p, 'WEB'); $fn$;
-REVOKE ALL ON FUNCTION public.lwb_web_order_submit(jsonb) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.lwb_web_order_submit(jsonb) TO anon, authenticated;
+-- lwb_web_order_submit (the order page's RPC) lives in lwb_web_order_otp_setup.sql since 16 Dec 2026:
+-- it needs the WhatsApp code for the mobile first. Do not define it here again, or running this file
+-- would take the code check away.
 
 -- ---------------------------------------------------------------------------
 -- 4. Staff: after New PO is submitted from a waiting website order, or to reject one.
