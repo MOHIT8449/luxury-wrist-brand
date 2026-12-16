@@ -3,7 +3,7 @@
 --         और वहाँ से रिटर्न गोडाउन तक ऑटोमेटिक."
 --
 --   * One open trip per driver (lwb_dtrip): READY (loaded, at the godown) -> STARTED (gate OTP) ->
---     RETURNING (every stop done) -> CLOSED (back inside the godown circle: phone GPS or vehicle GPS).
+--     RETURNING (every stop done) -> CLOSED (back inside the godown circle: driver's phone location).
 --   * Stops = the driver's loaded POs (last 3 days) with no delivery report / Admin "Delivered" mark,
 --     sorted godown -> nearest pinned party -> next nearest; parties without a pin go last.
 --   * Gate OTP: today's Gate Pass holder (Sales Head / Admin as backup) shows a 4-digit code
@@ -360,26 +360,10 @@ END $fn$;
 REVOKE ALL ON FUNCTION public.lwb_dtrip_back(double precision, double precision) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.lwb_dtrip_back(double precision, double precision) TO authenticated;
 
--- Vehicle GPS says BACK_GODOWN: close that vehicle's trip when every stop is done (phone closed too).
-CREATE OR REPLACE FUNCTION public.lwb_dtrip_on_gps_back()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $fn$
-DECLARE t public.lwb_dtrip%ROWTYPE; v_all boolean;
-BEGIN
-  IF NEW.kind <> 'BACK_GODOWN' OR NEW.vehicle_key IS NULL THEN RETURN NULL; END IF;
-  BEGIN
-    FOR t IN SELECT * FROM public.lwb_dtrip WHERE vehicle_key = NEW.vehicle_key AND status IN ('STARTED','RETURNING') LOOP
-      SELECT bool_and(public.lwb_dtrip_done(x)) INTO v_all FROM unnest(t.stops) x;
-      IF t.status = 'RETURNING' OR coalesce(v_all, true) THEN PERFORM public.lwb_dtrip_closed_msg(t, 'GPS'); END IF;
-    END LOOP;
-  EXCEPTION WHEN OTHERS THEN RAISE WARNING 'lwb_dtrip_on_gps_back: %', SQLERRM;
-  END;
-  RETURN NULL;
-END $fn$;
-REVOKE ALL ON FUNCTION public.lwb_dtrip_on_gps_back() FROM PUBLIC, anon, authenticated;
+-- 16 Dec 2026 (Mohit): the trip map uses only the driver's own phone location. The vehicle GPS
+-- (Reflect tracker) no longer closes a trip, so its old trigger is removed.
 DROP TRIGGER IF EXISTS trg_lwb_dtrip_on_gps_back ON public.lwb_gps_events;
-CREATE TRIGGER trg_lwb_dtrip_on_gps_back AFTER INSERT ON public.lwb_gps_events
-  FOR EACH ROW EXECUTE FUNCTION public.lwb_dtrip_on_gps_back();
+DROP FUNCTION IF EXISTS public.lwb_dtrip_on_gps_back();
 
 COMMIT;
 NOTIFY pgrst, 'reload schema';
