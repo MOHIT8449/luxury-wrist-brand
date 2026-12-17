@@ -10,6 +10,19 @@
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
+## Phone app look: Dashboard + PO list, phone only (18 Dec 2026, Mohit)
+- Mohit: keep the running system, give the PHONE a professional app look (Flipkart / banking app feel); NO design change on
+  the computer. Approved from phone screenshots (Admin, Salesman, Godown dashboards, PO list). Look only, no SQL, same data.
+- New `lwb-app.css` (every rule inside `@media (max-width:760px)`, link tag also has `media="(max-width:760px)"`) and
+  `lwb-app.js` (does nothing unless that media query matches; removes itself above 760 px). Loaded by erp-shell.js `corp()`,
+  which also sets `body[data-la-role]` (the real role; `#dashboard.rd-admin` is on for every role, so do not read the role from it).
+- Dashboard: `section.la-home` on top = greeting + date + role chip, search button (opens LWBCmdK), Admin-only money card that
+  copies the `#bzDash` tiles Sales / Outstanding / Cash + Bank (originals get `.la-dup`, a tap opens the original tile), quick
+  buttons = QUICK list filtered by `ERPShell.menuForMe(role)` (max 8), Approvals badge from `#apPill`.
+- PO list (`warehouse-orders`): `tr.po-row` as a card (PO no + status badge, party, meta line, big amount, 6-step progress
+  bars, actions in one row), `#poTabs` sticky pill chips. Shell: gold centre button in the bottom nav, press feedback, page fade.
+- Next pages get the same look by adding rules to lwb-app.css only. Stage 1 data model SQL (batches / beats / approvals) is NOT
+  merged; it waits for Mohit's OK.
 ## No left-right scroll at any width / browser zoom (17 Dec 2026, Mohit)
 - Mohit: Party Master showed a sideways scroll bar after the redesign; asked for Flipkart Seller Hub behaviour (50%-200% zoom
   reflows, no side scroll) on every page.
