@@ -17,11 +17,16 @@
  * Staff menu (16 Dec 2026, lwb_wa_staff_bot_setup.sql + staff.js): when the sender's number is the Login Mobile
  * of one active ERP user, the SBI-style staff menu runs instead of the order chat. First time a 6-digit code
  * (template lwb_login_otp) verifies the number; reports run in the database as that ERP user.
+ * WhatsApp catalog (17 Dec 2026, Mohit): GET ?feed=catalog (https://luxurywristbrand.com/api/wa-catalog) gives the
+ * English product list for Meta Commerce Manager (feed.js). With secret WA_CATALOG = "on", "Hi" sends WhatsApp's own
+ * catalog; a cart sent from it is one order per brand. Without that secret the list chat runs as before.
+ * Chat language: English first, English / हिंदी / ગુજરાતી buttons (kept in the session).
  * Landing Rate (16 Dec 2026, lwb_wa_staff_landing_setup.sql + landing.js): Admin / Sales Head get today's landing,
  * base rate and margin as a photo card (same formula as rates.html); if the photo fails the same rates go as text.
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { step, fresh, inputOf, apiBody, doneText } from "./logic.js";
+import { step, fresh, inputOf, apiBody, doneText, orderGroups, mainMenu, tr } from "./logic.js";
+import { feedCsv } from "./feed.js";
 import { staffStep, menu as staffMenu, reportReplies } from "./staff.js";
 import { landingRows, landingSvg, landingCaption, landingText } from "./landing.js";
 import { initWasm, Resvg } from "npm:@resvg/resvg-wasm@2.6.2";
@@ -120,8 +125,25 @@ async function staffTurn(db: any, mobile: string, who: any, input: any, sendOtp:
   return replies;
 }
 
+function serverDb() {
+  const serverUrl = Deno.env.get("SUPABASE_URL");
+  let projectSecret = "";
+  try { projectSecret = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}").default || ""; } catch { /* legacy */ }
+  const serverSecret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("LWB_DB_SECRET_KEY") || projectSecret;
+  if (!serverUrl || !serverSecret) return null;
+  return createClient(serverUrl, serverSecret, { auth: { autoRefreshToken: false, persistSession: false } });
+}
+
 Deno.serve(async (req) => {
   const url = new URL(req.url);
+  // Product list for the WhatsApp catalog (Meta Commerce Manager reads it on a schedule). Public: same data as order.html.
+  if (req.method === "GET" && url.searchParams.get("feed") === "catalog") {
+    const db = serverDb();
+    if (!db) return new Response("not configured", { status: 503 });
+    const c = await db.rpc("lwb_web_catalog");
+    if (c.error || !c.data) { console.error("feed", c.error?.message); return new Response("catalog not available", { status: 503 }); }
+    return new Response(feedCsv(c.data), { headers: { "content-type": "text/csv; charset=utf-8", "cache-control": "public, max-age=900" } });
+  }
   if (req.method === "GET") {
     const want = Deno.env.get("WA_VERIFY_TOKEN") || "lwb-wa-order";
     if (url.searchParams.get("hub.mode") === "subscribe" && url.searchParams.get("hub.verify_token") === want) {
@@ -140,12 +162,9 @@ Deno.serve(async (req) => {
   let body: any;
   try { body = JSON.parse(raw); } catch { return new Response("ok"); }
   const token = Deno.env.get("WA_ACCESS_TOKEN"), phoneId = Deno.env.get("WA_PHONE_NUMBER_ID");
-  const serverUrl = Deno.env.get("SUPABASE_URL");
-  let projectSecret = "";
-  try { projectSecret = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}").default || ""; } catch { /* legacy */ }
-  const serverSecret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("LWB_DB_SECRET_KEY") || projectSecret;
-  if (!token || !phoneId || !serverUrl || !serverSecret) { console.error("WhatsApp order not configured"); return new Response("ok"); }
-  const db = createClient(serverUrl, serverSecret, { auth: { autoRefreshToken: false, persistSession: false } });
+  const db = serverDb();
+  if (!token || !phoneId || !db) { console.error("WhatsApp order not configured"); return new Response("ok"); }
+  const catalogOn = /^(on|1|true|yes)$/i.test(Deno.env.get("WA_CATALOG") || "");
   const graph = Deno.env.get("WA_GRAPH_VERSION") || "v26.0";
 
   const send = async (to: string, m: any) => {
@@ -154,6 +173,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify(apiBody(to, m)),
     });
     if (!r.ok) console.error("WhatsApp send failed", r.status, (await r.text()).slice(0, 300));
+    return r.ok;
   };
 
   let catalog: any = null;
@@ -218,6 +238,7 @@ Deno.serve(async (req) => {
           continue;
         }
 
+        let lang = "en";
         try {
           if (!catalog) {
             const c = await db.rpc("lwb_web_catalog");
@@ -225,33 +246,51 @@ Deno.serve(async (req) => {
           }
           const who = await db.rpc("lwb_wa_party", { p_mobile: mobile });
           const party = who.data && who.data.count === 1 ? { name: who.data.name } : null;
-          const ctx = { catalog, party, profileName: names.get(from) || "" };
+          const ctx: any = { catalog, party, profileName: names.get(from) || "", catalogOn };
           const sess = await db.from("lwb_wa_sessions").select("state,updated_at").eq("mobile", mobile).maybeSingle();
           let state = sess.data?.state || fresh();
-          if (sess.data && Date.now() - Date.parse(sess.data.updated_at) > SESSION_HOURS * 3600e3) state = fresh();
+          // Old session: start again, but keep the chosen language.
+          if (sess.data && Date.now() - Date.parse(sess.data.updated_at) > SESSION_HOURS * 3600e3) state = { ...fresh(), lang: state.lang || "" };
+          lang = state.lang || "en";
 
           const r: any = step(state, input, ctx);
           let replies = r.replies;
           let next = r.state;
           if (r.submit) {
-            const p = {
-              mobile, name: (party?.name || ctx.profileName || r.submit.shop || "WhatsApp customer").slice(0, 60),
-              shop: r.submit.shop || party?.name || "", city: r.submit.city || "", brand: next.brand,
-              items: next.cart.map((c: any) => ({ sku: c.sku, qty: c.qty })), note: "WhatsApp order",
-            };
-            const res = await db.rpc("lwb_web_order_intake", { p, p_channel: "WHATSAPP" });
-            if (res.error) {
-              replies = [{ type: "text", body: "ऑर्डर नहीं गया: " + String(res.error.message || "").slice(0, 200) + "\nकृपया 92743 82694 पर कॉल करें।" }];
-            } else {
-              replies = [{ type: "text", body: doneText(ctx, next, res.data?.ref || "") }];
-              next = { ...fresh(), shop: next.shop, city: next.city };   // remember the shop for next time
+            // One order per brand (a catalog cart can hold more than one brand).
+            const done: any[] = [], bad: string[] = [], badBrands: string[] = [];
+            const note = typeof next.note === "string" ? "WhatsApp catalog order" + (next.note ? ": " + next.note : "") : "WhatsApp order";
+            for (const g of orderGroups(next)) {
+              const p = {
+                mobile, name: (party?.name || ctx.profileName || r.submit.shop || "WhatsApp customer").slice(0, 60),
+                shop: r.submit.shop || party?.name || "", city: r.submit.city || "", brand: g.brand,
+                items: g.items, note: note.slice(0, 300),
+              };
+              const res = await db.rpc("lwb_web_order_intake", { p, p_channel: "WHATSAPP" });
+              if (res.error) { bad.push(String(res.error.message || "").slice(0, 200)); badBrands.push(g.brand); }
+              else done.push({ ...g, ref: res.data?.ref || "" });
             }
+            replies = [];
+            if (done.length) replies.push({ type: "text", body: doneText(ctx, next, done) });
+            if (bad.length) replies.push({ type: "text", body: tr(next.lang, "failed", { e: bad.join("; ") }) });
+            if (!bad.length) next = { ...fresh(), shop: next.shop, city: next.city, lang: next.lang };   // remember the shop for next time
+            else if (done.length) next = { ...next, cart: next.cart.filter((c: any) => badBrands.includes(c.brand || next.brand)) };   // keep only what did not go
           }
           await db.from("lwb_wa_sessions").upsert({ mobile, state: next, updated_at: new Date().toISOString() });
-          for (const m of replies) await send(from, m);
+          for (const m of replies) {
+            const ok = await send(from, m);
+            // Catalog not linked to this number yet (or Meta refused it): fall back to the list chat.
+            if (!ok && m.type === "catalog") {
+              const st2 = { ...next, stage: "idle" };
+              const fb = mainMenu({ ...ctx, catalogOn: false }, st2);
+              for (const f of fb) await send(from, f);
+              await db.from("lwb_wa_sessions").upsert({ mobile, state: st2, updated_at: new Date().toISOString() });
+              break;
+            }
+          }
         } catch (e) {
           console.error("order chat failed", String(e).slice(0, 300));
-          await send(from, { type: "text", body: "अभी कुछ गड़बड़ है। कृपया थोड़ी देर बाद फिर लिखें या 92743 82694 पर कॉल करें।" });
+          await send(from, { type: "text", body: tr(lang, "error") });
         }
       }
     }
