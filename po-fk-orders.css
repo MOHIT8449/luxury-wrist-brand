@@ -1,0 +1,89 @@
+/* PO / Sales in the Flipkart Seller Hub "Orders" look (Mohit, 17 Dec 2026). Loaded after po-gold-theme.css.
+   Look only: title menu, salesman picker, search icon, status tiles in groups, friendly empty list. LWB colours. */
+:root{--fk-line:#e3e6ea;--fk-ink:#212121;--fk-mute:#6b7280;--fk-gold:#b8892a;--fk-gold-dk:#8a6416;--fk-soft:#fbf6ea;--fk-teal:#0f3b45}
+
+/* Title row */
+.po-title{gap:10px!important;align-items:center}
+.pofk-menu{position:relative}
+.pofk-mbtn{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:2px 4px 2px 0;cursor:pointer;color:var(--fk-ink)}
+.pofk-mbtn h2{margin:0;font-size:21px;font-weight:600;letter-spacing:-.2px;color:var(--fk-ink)}
+.pofk-mbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.pofk-menu.open .pofk-mbtn svg{transform:rotate(180deg)}
+.pofk-fly{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:270px;background:#fff;border-radius:10px;
+  box-shadow:0 10px 30px rgba(15,25,35,.16),0 0 0 1px rgba(15,25,35,.05);padding:6px 0}
+.pofk-menu.open .pofk-fly{display:block}
+@media (hover:hover) and (min-width:761px){.pofk-menu:hover .pofk-fly{display:block}.pofk-menu:hover .pofk-mbtn svg{transform:rotate(180deg)}
+  .pofk-fly::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}}
+.pofk-fly a{display:flex;flex-direction:column;gap:1px;padding:8px 16px;text-decoration:none;color:var(--fk-ink)}
+.pofk-fly a:hover,.pofk-fly a:focus{background:#f5f6f8;outline:none}
+.pofk-fly a b{font-size:14.5px;font-weight:500}
+.pofk-fly a small{font-size:12px;color:var(--fk-mute)}
+.pofk-fly a[hidden]{display:none}
+.pofk-fh{margin:6px 16px 2px;padding-top:8px;border-top:1px solid var(--fk-line);font-size:11.5px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--fk-mute)}
+
+/* Salesman picker (like Flipkart's Warehouse picker) */
+.pofk-pick{display:inline-flex;align-items:center;gap:8px;height:36px;box-sizing:border-box;border:1px solid var(--fk-line);border-radius:8px;
+  background:#fff;padding:0 6px 0 11px;font-size:14px;color:var(--fk-ink);cursor:pointer;max-width:100%}
+.pofk-pick svg{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:#4b5563;stroke-width:1.9}
+.pofk-pick select{appearance:auto;border:0!important;background:#f1f2f4!important;border-radius:6px!important;height:26px!important;min-height:0!important;padding:0 4px!important;margin:0!important;
+  font:inherit;font-size:13px!important;font-weight:600;color:#374151;width:auto!important;max-width:170px;cursor:pointer;box-shadow:none!important}
+.pofk-pick select:focus{outline:2px solid var(--fk-gold);outline-offset:1px}
+body.po-view-dash .pofk-pick{display:none}
+
+/* Search on the right of the title row (stays a box: the page puts the cursor in it on open, keyboard first) */
+.po-title .po-search{padding-left:36px!important;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8892a' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 10px center/18px no-repeat!important}
+@media (min-width:761px){
+  .po-title .po-search{flex:1 1 200px!important;min-width:180px!important;max-width:340px!important;height:36px!important;margin-left:auto;padding:0 10px 0 36px!important;
+    border:1px solid var(--fk-line)!important;border-radius:8px;color:var(--fk-ink);
+    background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8892a' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 10px center/18px no-repeat!important}
+  .po-title .po-search:focus{border-color:var(--fk-gold)!important}
+  .po-pend-pill{height:36px;box-sizing:border-box}
+}
+/* Status tiles: number on top, step name below, thin line between groups */
+.po-tabs .pt-sep{flex:0 0 1px;align-self:stretch;margin:6px 4px;background:#d9dde2}
+@media (min-width:761px){
+  .po-tabs{gap:10px!important;overflow-x:auto;padding:2px 0 4px!important;margin-bottom:10px!important}
+  .po-tabs .po-tab{flex:1 1 0!important;min-width:0!important;padding:9px 12px 10px!important;border-radius:8px!important;border:1px solid var(--fk-line)!important;
+    background:#fff!important;font-size:13px!important;font-weight:500!important;color:#374151!important;box-shadow:none!important;transition:border-color .12s,background .12s}
+  .po-tabs .po-tab{justify-content:flex-end!important}
+  .po-tabs .po-tab .pt-l{white-space:normal!important;line-height:1.2;text-align:left}
+  .po-tabs .po-tab b{font-size:22px!important;font-weight:500!important;color:var(--fk-ink)!important;line-height:1.2!important}
+  .po-tabs .po-tab.zero b{color:#9aa3ad!important}
+  .po-tabs .po-tab:hover{border-color:#c4cad1!important}
+  .po-tabs .po-tab.on{background:var(--fk-soft)!important;border:1.5px solid var(--fk-gold)!important;color:var(--fk-gold-dk)!important}
+  .po-tabs .po-tab.on b{color:var(--fk-gold-dk)!important;font-weight:600!important}
+  .po-tabs .po-tab.bp:not(.on) b{color:#c62828!important}
+  .po-tabs .po-tab.bm:not(.on) b{color:#1e7b34!important}
+}
+@media (min-width:761px) and (max-width:1280px){
+  .po-tabs .po-tab{padding:7px 9px 8px!important;font-size:12px!important}
+  .po-tabs .po-tab b{font-size:19px!important}
+}
+@media (max-width:760px){
+  .po-tabs .pt-sep{margin:8px 2px}
+  .po-tabs .po-tab{background:#fff!important;border:1px solid var(--fk-line)!important;font-weight:500!important;color:#374151!important}
+  .po-tabs .po-tab b{font-weight:500!important;color:var(--fk-ink)}
+  .po-tabs .po-tab.on{background:var(--fk-soft)!important;border:1.5px solid var(--fk-gold)!important;color:var(--fk-gold-dk)!important}
+  .po-tabs .po-tab.on b{color:var(--fk-gold-dk)!important;font-weight:600!important}
+  .po-title .pofk-mbtn h2{display:block!important;font-size:19px}
+  .po-title{flex-wrap:wrap}
+  .pofk-fly{width:min(270px,88vw)}
+  .pofk-pick{height:34px;font-size:13px}
+  .pofk-pick span{display:none}
+}
+
+/* Friendly empty list */
+#ordersArea.empty{background:#fff;border:1px solid var(--fk-line);border-radius:10px;padding:34px 16px 40px!important}
+.pofk-empty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.pofk-empty svg{width:210px;max-width:62vw;height:auto;margin-bottom:6px}
+.pofk-empty b{font-size:16px;font-weight:600;color:var(--fk-ink)}
+.pofk-empty span{font-size:13.5px;color:var(--fk-mute);max-width:460px}
+.pofk-eb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+
+/* PO List / Dashboard / Direct Vehicle switch lives in the title menu now (Flipkart style); the switch shows
+   only on the Dashboard view, to go back to the list. */
+body.po-view-list .po-title .po-view{display:none!important}
+.po-refresh .po-updated{font-size:11.5px;color:#9aa3ad}
+@media (max-width:640px){.page-title .po-refresh{display:none!important}}
+.pofk-eb a.btn,.pofk-eb button.btn{display:inline-flex;align-items:center;height:36px;padding:0 16px!important;border-radius:8px;font-size:13.5px;font-weight:700;text-decoration:none!important}
+.pofk-eb a.btn-gold{background:var(--fk-gold)!important;color:#fff!important;border:0}
