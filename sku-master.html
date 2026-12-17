@@ -266,9 +266,16 @@ async function saveRateGroup(oldName,newName){
   const oldKey=skuKey(oldName),newKey=skuKey(newName),changes=[];
   if(oldKey&&oldKey!==newKey&&links.has(oldKey))changes.push({sku_name:oldKey,pack_id:null});
   if(oldKey&&oldKey!==newKey&&links.has(oldKey)&&!links.has(newKey))changes.push({sku_name:newKey,pack_id:links.get(oldKey)});
-  if(!changes.length)return'';
+  // Mohit 17 Dec 2026: a new (or still unlinked) SKU joins its Rate & Scheme pack by itself, so its
+  // landing, increase, scheme and slab rates come from that pack with no work in SKU Link.
+  let auto=null;
+  if(newKey&&!links.has(newKey)&&!changes.some(c=>c.sku_name===newKey)&&window.LWBPackMatch){
+    auto=LWBPackMatch.match(newName,packs);if(auto)changes.push({sku_name:newKey,pack_id:auto.id});
+  }
+  if(!changes.length)return newKey&&!links.has(newKey)&&/\d\s*(ML|LTR|L)\b/.test(newKey)?' No rate pack matches this SKU: add its pack in Rate & Scheme, it links by itself.':'';
   const {error}=await db.rpc('lwb_link_rate_skus',{p_links:changes});
-  return error?' Rate group not saved: '+error.message:'';
+  if(error)return' Rate group not saved: '+error.message;
+  return auto?' Linked to rate pack '+auto.pack_name+' (rate, slab and scheme come from it).':'';
 }
 async function loadSkus(){const {data,error}=await db.from('sku_master').select('*').order('sku_name');if(error){notice('SKU list load failed: '+error.message,true);$('status').textContent='Load failed';return;}skus=data||[];seqOn=skus.length?Object.prototype.hasOwnProperty.call(skus[0],'seq_no'):false;if(window.LWBSkuRank){LWBSkuRank.setSeq(skus);if(!rankAsked){rankAsked=true;LWBSkuRank.load(db).then(()=>{LWBSkuRank.setSeq(skus);rankReady=true;render()}).catch(()=>{})}}
 const hasCol=async c=>skus.length?skus.some(x=>Object.prototype.hasOwnProperty.call(x,c)):!(await db.from('sku_master').select(c).limit(1)).error;
@@ -328,7 +335,7 @@ if(mrpColumnAvailable){
   payload.mrp_per_case=mrp===null?null:Math.round(mrp*100)/100;
 }
 const oldName=editingId?(skus.find(x=>x.id===editingId)||{}).sku_name:'';
-$('saveBtn').disabled=true;try{let query=editingId?db.from('sku_master').update(payload).eq('id',editingId):db.from('sku_master').insert(payload);const {error}=await query;if(error)throw error;const rgErr=await saveRateGroup(oldName,name);resetForm();window.MP&&MP.close();await loadRateGroups();await loadSkus();notice('SKU saved successfully.'+rgErr,!!rgErr);}catch(e){notice('Save failed: '+e.message,true);}finally{$('saveBtn').disabled=!canEdit;}}
+$('saveBtn').disabled=true;try{let query=editingId?db.from('sku_master').update(payload).eq('id',editingId):db.from('sku_master').insert(payload);const {error}=await query;if(error)throw error;const rgErr=await saveRateGroup(oldName,name);resetForm();window.MP&&MP.close();await loadRateGroups();await loadSkus();notice('SKU saved successfully.'+rgErr,/not saved/.test(rgErr));}catch(e){notice('Save failed: '+e.message,true);}finally{$('saveBtn').disabled=!canEdit;}}
 /* Bulk Add: "CATEGORY <tab> SKU [<tab> PCS/Case]" lines pasted from Excel. */
 const normSku=v=>String(v||'').replace(/\s+/g,' ').trim().toUpperCase();
 let bulkPlan=null;

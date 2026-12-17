@@ -391,6 +391,7 @@
       el("mepd").value=settings.mepd_pct;el("roi").value=settings.roi_main||"";el("chk").value=settings.check_margin??"";
       proiLabel();
       render();
+      await linkPendingSkus();
     }
 
     /* ---------- MEPD scheme: % for chosen categories for a period ---------- */
@@ -1220,10 +1221,16 @@
       ERPShell.toast(added+" new packs, "+updated+" updated. Review them, then click Save; SKUs are linked automatically after saving.","success");
       if(off.length)await ERPShell.alert("Landing for these packs differs from Excel by more than ₹1. Please check:\n"+off.join("\n"));
     }
+    // Mohit 17 Dec 2026: any active SKU with no pack joins its single clear match by itself — on page open and
+    // after every save (a new pack picks up its SKUs). Other unsaved link edits are left alone.
     async function linkPendingSkus(){
-      autoLinkAfterSave=false;let c=0;
-      for(const x of skus){if(links.has(skuKey(x)))continue;const p=suggestPack(x);if(p){links.set(skuKey(x),p.id);c++}}
-      if(c)await saveLinks();
+      autoLinkAfterSave=false;if(!me.edit||linkErr||linksDirty())return;
+      const add=[];for(const x of skus){if(links.has(skuKey(x)))continue;const p=suggestPack(x);if(p)add.push({sku_name:skuKey(x),pack_id:p.id,pack:p.pack_name})}
+      if(!add.length)return;
+      const {error}=await client.rpc("lwb_link_rate_skus",{p_links:add.map(({sku_name,pack_id})=>({sku_name,pack_id}))});
+      if(error){ERPShell.toast("New SKU not linked: "+error.message,"error");return}
+      await loadLinks();render();
+      ERPShell.toast(add.length+" new SKU linked: "+add.slice(0,3).map(x=>x.sku_name+" → "+x.pack).join(", ")+(add.length>3?" …":""),"success");
     }
 
     /* Min rate (lwb_cc_rate_limit_setup.sql): every save sends each pack's landing (excl. ROI) so the min rate of its
@@ -1289,7 +1296,6 @@
         if(sent){const miss=sent.filter(x=>{const p=packs.find(q=>q.id===x.pack_id);return n(x.rate)>0&&(!p||n((p.own||{})[x.code])!==n(x.rate))});
           if(miss.length){await ERPShell.alert(miss.length+" slab rate(s) did not save ("+[...new Set(miss.map(x=>(packs.find(q=>q.id===x.pack_id)||{}).pack_name))].slice(0,3).join(", ")+"). Please send a screenshot to the admin.");}}
         ERPShell.toast("Rates saved"+(changed?", ledger entry created.":"."),"success");
-        if(autoLinkAfterSave)await linkPendingSkus();
       }catch(e){await ERPShell.alert("Save failed: "+(e.message||e))}
       finally{busy=false;showState()}
     }

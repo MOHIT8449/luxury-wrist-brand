@@ -5,6 +5,16 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## New SKU links to its rate pack by itself (17 Dec 2026, Mohit)
+- Mohit asked if a new SKU added in SKU Master shows up by itself on its pack in Rate & Scheme (landing, increase, scheme, slab).
+  It did only for Bulk add; the single "New SKU" form never linked, so 4 Coca-Cola SKUs had no pack (one, 250ML SALTY LEMON SODA,
+  had a clear match: 250 ML KS MRP.10; the other three have no pack yet: 600ML CSD MRP 30, CAN 180ML CHARGE x2).
+- sku-master.html `saveRateGroup`: a new / unlinked SKU is linked with `LWBPackMatch.match` (single clear match only) via
+  `lwb_link_rate_skus`; the notice names the pack, or says no pack matches.
+- rates.html `linkPendingSkus`: runs after every load (page open and after Save) for editors when SKU Link has no unsaved edits;
+  links each unlinked active SKU to its single clear match (`suggestPack`) and shows a toast. Rajnigandha SKUs never match.
+- Slab / grade rates, scheme, landing are per pack, so a linked SKU gets all of them. No SQL change.
+
 ## Speed: phone alerts, Live refresh, code files kept on the phone (17 Dec 2026, Mohit)
 - Mohit: the ERP app was slow (web almost OK) and data should show at once. On 17 Dec the database (Micro, 1 GB RAM) ran out of
   memory and stopped answering 9:42-10:01 IST; Mohit moved it to Large (8 GB, 2 dedicated CPU) at 10:41 IST. Causes found in the
