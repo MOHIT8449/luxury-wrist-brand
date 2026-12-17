@@ -5,6 +5,20 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## All Listings: stock, landing, grade rates and SKU on one page (17 Dec 2026, Mohit)
+- Mohit wanted one page like Flipkart Seller Hub "All Listings" instead of four (Inventory saleable stock, Rate & Scheme landing,
+  Slab Rate list, SKU Master), with edit buttons in the same place. His Flipkart screenshots: listing table, Update price popover,
+  Update stock popover, Edit Listing side panel, ⋮ menu.
+- New `listings.html` (Masters > All Listings, Admin + Sales Head): one row per SKU = photo + name (category, pcs, MRP, HSN, rate pack),
+  Free stock (stock now − booked; same `lwb_inventory_ledger` today + `lwb_live_stock` as Inventory), last sale, Landing (same formula
+  as rates.html `calcLanding`, incl. MEPD scheme), every grade / focus rate with margin (same colours as Slab Rate, ROI per grade),
+  status badges. Tabs: All, In stock, Low, Out of stock, Rate not set, No rate pack, No sale 30+ days, Inactive. Search, category, sort, Excel.
+  Row tap = side panel with stock, landing breakdown, all slab rates (grades + order size / transport) and SKU details.
+- Editing reuses the existing pages' own popups and saves (no new save code): new `erp-embed.js` opens `rates.html?upd=<pack>&embed=1`
+  (Update rate) or `sku-master.html?edit=<id>&embed=1` / `?new=1` (Edit / New SKU) in a see-through frame over the list; the frame tells
+  the list "saved" (list reloads) or "closed". Same links without embed open the full page. `inventory.html?q=` fills the search.
+- Rajnigandha SKUs show stock; their rates stay in Rajnigandha Rate List (link). No SQL.
+
 ## New SKU links to its rate pack by itself (17 Dec 2026, Mohit)
 - Mohit asked if a new SKU added in SKU Master shows up by itself on its pack in Rate & Scheme (landing, increase, scheme, slab).
   It did only for Bulk add; the single "New SKU" form never linked, so 4 Coca-Cola SKUs had no pack (one, 250ML SALTY LEMON SODA,

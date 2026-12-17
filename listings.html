@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <title>All Listings | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script><script src="erp-recent.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script><script src="sku-rank.js?v=20261206s"></script>
+  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261216va">
+  <script src="erp-shell.js?v=20261217sp"></script>
+  <style>
+    /* All Listings (Mohit 17 Dec 2026): looks and works like Flipkart Seller Hub "All Listings". One row per SKU:
+       product, landing + list rate (tap = Update rate with every grade inside), stock (tap = stock popup), sold, status,
+       info icons, actions (edit, open, ⋮). Same numbers as Inventory, Rate & Scheme, Slab Rate and SKU Master. */
+    .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
+    .fk{--b:#2874f0;--bd:#1a5fd0;--line:#e7eaf0;--box:#f4f6fa;--mut:#6b7684;--ink:#212121;color:var(--ink)}
+    .fk-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 12px}
+    .fk-head h1{font-size:22px;font-weight:600;margin:0}
+    .fk-seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+    .fk-seg button{border:0;border-right:1px solid var(--line);background:#fff;font:inherit;font-size:14px;padding:7px 14px;cursor:pointer;color:#333;display:inline-flex;align-items:center;gap:6px}
+    .fk-seg button:last-child{border-right:0}
+    .fk-seg button i{width:9px;height:9px;border-radius:50%;background:var(--c,#999)}
+    .fk-seg button.on{background:#eef4ff;color:var(--b);font-weight:600}
+    .fk-head .grow{flex:1}
+    .fk-sbtn{width:40px;height:38px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--b);display:grid;place-items:center;cursor:pointer}
+    .fk-sbtn svg{width:19px;height:19px}
+    .fk-add{height:40px;border:0;border-radius:6px;background:var(--b);color:#fff;font:inherit;font-weight:600;font-size:14.5px;padding:0 18px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;cursor:pointer}
+    .fk-add:hover{background:var(--bd)}
+    .fk-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px;flex-wrap:wrap}
+    .fk-tab{border:0;background:none;font:inherit;font-size:15px;padding:10px 12px 11px;cursor:pointer;color:#333;border-bottom:3px solid transparent;margin-bottom:-1px;display:inline-flex;gap:8px;align-items:center}
+    .fk-tab b{font-size:13.5px;font-weight:500;background:#f0f2f5;color:#333;border-radius:4px;padding:1px 7px}
+    .fk-tab.on{color:var(--b);border-bottom-color:var(--b)}
+    .fk-chips{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+    .fk-chip{border:1px solid var(--line);background:#fff;border-radius:20px;font:inherit;font-size:14px;font-weight:600;color:#333;padding:7px 15px;cursor:pointer}
+    .fk-chip.on{background:#eef4ff;border-color:#eef4ff;color:var(--b)}
+    .fk-chip.warn:not(.on) span{color:#c2410c}
+    .fk-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 6px}
+    .fk-fg{display:inline-flex;border:1px solid var(--line);border-radius:6px;background:#fff;overflow:hidden}
+    .fk-fg>*{border:0;border-right:1px solid var(--line);height:42px;background:#fff;font:inherit;font-size:14.5px;color:#333;padding:0 14px}
+    .fk-fg>*:last-child{border-right:0}
+    .fk-fg .ico{display:grid;place-items:center;color:#555;padding:0 12px}.fk-fg .ico svg{width:20px;height:20px}
+    .fk-fg select{cursor:pointer;appearance:auto}
+    .fk-q{height:42px;border:1px solid var(--line);border-radius:6px;padding:0 12px;font:inherit;font-size:14px;min-width:240px;flex:0 1 320px}
+    .fk-q:focus{outline:none;border-color:var(--b)}
+    .fk-ob{height:40px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--b);font:inherit;font-weight:600;font-size:14.5px;padding:0 15px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+    .fk-ob.dark{color:#212121}
+    .fk-ob:hover{border-color:var(--b)}
+    .fk-cnt{color:var(--mut);font-size:13px}
+    table.fk-t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:14px;background:#fff}
+    .fk-t th{text-align:left;font-weight:600;font-size:14.5px;color:#333;padding:16px 10px;white-space:nowrap;background:#fff}
+    .fk-t th .so{border:0;background:none;padding:0 0 0 4px;cursor:pointer;color:#333;vertical-align:middle}.fk-t th .so svg{width:16px;height:16px}
+    .fk-t th .so.on{color:var(--b)}
+    .fk-t td{padding:16px 10px;border-top:1px solid var(--line);vertical-align:top}
+    .fk-t tbody tr{transition:box-shadow .15s}
+    .fk-t tbody tr:hover{box-shadow:0 2px 12px #0000001f;position:relative}
+    .fk-t tr.off td{opacity:.55}
+    .fk-t col.c-ck{width:44px}.fk-t col.c-p{width:27%}.fk-t col.c-pr{width:17%}.fk-t col.c-s{width:12%}.fk-t col.c-so{width:10%}.fk-t col.c-st{width:13%}.fk-t col.c-i{width:9%}.fk-t col.c-a{width:112px}
+    .fk-t input[type=checkbox]{width:17px;height:17px;margin:2px 0 0 4px;accent-color:var(--b)}
+    .fk-prod{display:flex;gap:14px;align-items:flex-start;min-width:0}
+    .fk-prod .sku-th{width:80px;height:80px;border-radius:4px;border-color:#eceff3}
+    .fk-prod .sku-th.none{font-size:18px}
+    .fk-pt{min-width:0}
+    .fk-cat{display:block;color:#555;font-size:13.5px;margin:2px 0 3px}
+    .fk-nm{display:block;font-size:15px;font-weight:500;color:#212121;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .fk-code{display:inline-block;margin-top:5px;font-size:13.5px;color:#212121;border-bottom:1.5px dashed #9aa3ad;line-height:1.3}
+    .fk-code.none{color:#c2410c;border-color:#f0b27a}
+    .fk-box{display:block;background:var(--box);border-radius:8px;padding:10px 12px;position:relative;cursor:pointer;color:#333;font-size:14px;line-height:1.75}
+    .fk-box:hover{background:#eceff5}
+    .fk-box .mu{color:#6b7684}
+    .fk-box b{font-weight:600;color:#212121}
+    .fk-box.chev{padding-right:30px}
+    .fk-box.chev::after{content:"";position:absolute;right:12px;top:50%;width:7px;height:7px;border-right:2px solid #333;border-top:2px solid #333;transform:translateY(-50%) rotate(45deg)}
+    .fk-box .pen{position:absolute;right:10px;top:12px;width:15px;height:15px;color:var(--b);opacity:0}.fk-box:hover .pen{opacity:1}
+    .fk-box.st{line-height:1.5}
+    .fk-box .neg{color:#d32f2f}
+    .fk-box small{display:block;font-size:12px;color:#6b7684;line-height:1.4}
+    .fk-box.plain{cursor:default}.fk-box.plain:hover{background:var(--box)}
+    .fk-pill{display:inline-block;border-radius:4px;padding:2px 9px;font-size:13.5px;font-weight:500}
+    .fk-pill.g{background:#e6f6ec;color:#137333}.fk-pill.a{background:#fff4e0;color:#a35a00}.fk-pill.r{background:#fdecea;color:#c62828}.fk-pill.n{background:#eef0f3;color:#555}
+    .fk-info{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-top:4px}
+    .fk-info span{display:inline-grid;place-items:center;width:26px;height:26px}
+    .fk-info svg{width:23px;height:23px}
+    .fk-info .r{color:#e0245e}.fk-info .ok{color:#26a541}.fk-info .gr{color:#555}
+    .fk-acts{display:flex;gap:14px;justify-content:flex-end;padding-top:4px}
+    .fk-ic{border:0;background:none;padding:0;color:var(--b);cursor:pointer;display:inline-grid;place-items:center;text-decoration:none}
+    .fk-ic svg{width:21px;height:21px}
+    .fk-ic em{display:none}
+    .fk-empty{padding:40px;text-align:center;color:var(--mut)}
+    .fk-note{font-size:12.5px;color:var(--mut);margin:10px 2px 0}
+    /* popovers: Update stock / menu, like Flipkart */
+    .fk-pop{position:absolute;z-index:3500;background:#fff;border-radius:8px;box-shadow:0 6px 28px #0000002e;padding:18px 20px;width:330px}
+    .fk-pop h4{margin:0 0 12px;font-size:17px;font-weight:500}
+    .fk-pop .row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f0f2f5;font-size:14.5px;color:#333}
+    .fk-pop .row b{font-weight:600}
+    .fk-pop .row.key b{font-size:17px;color:#137333}.fk-pop .row.key b.neg{color:#c62828}
+    .fk-pop p{font-size:13px;color:#555;margin:12px 0}
+    .fk-pop .go{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:8px 16px;color:var(--b);font-weight:600;text-decoration:none;font-size:14.5px}
+    .fk-menu{position:absolute;z-index:3500;background:#fff;border-radius:8px;box-shadow:0 6px 28px #0000002e;padding:6px 0;min-width:220px}
+    .fk-menu a,.fk-menu button{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:15px;padding:11px 20px;color:var(--b);text-decoration:none;cursor:pointer}
+    .fk-menu a:hover,.fk-menu button:hover{background:#f1f5fd}
+    /* Edit / details side panel */
+    .ls-dr{position:fixed;inset:0;z-index:3000;background:#0b132066;display:none}
+    .ls-dr.show{display:block}
+    .ls-dr aside{position:absolute;top:0;right:0;bottom:0;width:min(560px,100%);background:#fff;overflow:auto;box-shadow:-6px 0 24px #0002}
+    .ls-dr header{display:flex;gap:14px;align-items:flex-start;padding:16px 20px;border-bottom:1px solid #e7eaf0;position:sticky;top:0;background:#fff;z-index:1}
+    .ls-dr header .sku-th{width:64px;height:64px}
+    .ls-dr header b{font-size:17px;display:block;color:#2874f0;font-weight:500}
+    .ls-dr header small{display:block;color:#555;font-size:13px;margin-top:3px}
+    .ls-dr header .x{margin-left:auto;border:0;background:none;font-size:22px;cursor:pointer;flex:0 0 auto;color:#333}
+    .ls-dr .acts{display:flex;gap:8px;padding:12px 20px;flex-wrap:wrap}
+    .ls-dr section{padding:12px 20px;border-top:1px solid #f0f2f5}
+    .ls-dr h3{margin:0 0 10px;font-size:15px;font-weight:600;color:#212121}
+    .ls-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .ls-kv div{background:#f4f6fa;border-radius:8px;padding:8px 10px}
+    .ls-kv i{display:block;font-style:normal;font-size:12px;color:#6b7684}
+    .ls-kv b{font-size:15px;font-weight:600}
+    .ls-kv div.key b{color:#137333;font-size:17px}.ls-kv div.bad b{color:#c62828}
+    table.ls-sl{width:100%;border-collapse:collapse;font-size:14px}
+    .ls-sl td{padding:7px 4px;border-bottom:1px solid #f0f2f5}
+    .ls-sl td:nth-child(2),.ls-sl td:nth-child(3){text-align:right;white-space:nowrap}
+    .ls-sl small{color:#6b7684}
+    .ls-sl tr.grp td{font-weight:600;color:#6b7684;font-size:12px;text-transform:uppercase;padding-top:12px}
+    .ls-sl .ok{color:#137333;font-weight:600}.ls-sl .lo{color:#b45309;font-weight:600}.ls-sl .neg{color:#c62828;font-weight:600}
+    .ls-emb{position:fixed;inset:0;z-index:4000;width:100%;height:100%;border:0;background:transparent}
+    .ls-wait{position:fixed;inset:0;z-index:3990;background:#0b132040;display:grid;place-items:center;color:#fff;font-weight:600}
+    @media(max-width:1200px){.fk-t col.c-i{width:0}.fk-t th.i,.fk-t td.i{display:none}.fk-t col.c-so{width:9%}}
+    @media(max-width:760px){
+      .fk-head{gap:8px}.fk-head h1{font-size:19px;flex:1;order:0}.fk-head .grow{display:none}.fk-sbtn{order:1;height:36px;width:36px}.fk-add{order:2}.fk-seg{order:3;flex-basis:100%;display:flex}.fk-seg button{flex:1;justify-content:center;padding:6px 8px;font-size:13px}
+      .fk-add{height:36px;padding:0 12px;font-size:13.5px}
+      .fk-tabs,.fk-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.fk-tab,.fk-chip{white-space:nowrap;flex:0 0 auto}
+      .fk-tab{font-size:14px;padding:8px 8px}.fk-chip{font-size:13px;padding:6px 12px}
+      .fk-bar{gap:8px}.fk-q{flex:1 1 100%;min-width:0}.fk-fg{flex:1 1 100%;min-width:0;display:flex}.fk-fg .ico{flex:0 0 auto}.fk-fg select{min-width:0;flex:1;padding:0 6px;font-size:13.5px}.fk-cnt,.fk-ob.opt{display:none}
+      .fk-t colgroup,.fk-t thead{display:none}
+      .fk-t,.fk-t tbody,.fk-t tr{display:block;width:100%}
+      .fk-t tr{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 4px;border-top:1px solid #e7eaf0}
+      .fk-t td{display:block;border:0;padding:0;min-width:0}
+      .fk-t td.ck,.fk-t td.i{display:none}
+      .fk-t td.p{grid-column:1/-1}
+      .fk-t td.st{grid-column:1/3}.fk-t td.a{grid-column:3/4}
+      .fk-prod .sku-th{width:60px;height:60px}
+      .fk-box{padding:7px 8px;font-size:12.5px;line-height:1.5}.fk-box.chev{padding-right:20px}.fk-box.chev::after{right:8px;width:6px;height:6px}
+      .fk-box b{display:block;font-size:14.5px}.fk-box .lbl{display:block;font-size:11px;line-height:1.3}.fk-box br{display:none}.fk-box small{font-size:11px}
+      .fk-acts{gap:16px;padding-top:2px}
+      .ls-kv{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .fk-pop{width:min(330px,calc(100vw - 16px))}
+    }
+    @media(min-width:761px){.fk-box .lbl{display:inline}}
+    .fk .fk-t th{text-transform:none!important;letter-spacing:0!important;font-size:14.5px!important;color:#333!important;background:#fff!important}
+    .fk .fk-ic,.fk-ic,.fk-menu a,.fk-menu button{color:#2874f0!important}
+    .fk .fk-fg select{border:0!important;border-right:1px solid #e7eaf0!important;border-radius:0!important;box-shadow:none!important;height:42px!important;margin:0!important}
+    .fk .fk-fg select:last-child{border-right:0!important}
+    .fk a.fk-add,.fk a.fk-add:visited,.ls-dr a.fk-add{color:#fff!important}
+    .fk a.fk-ob,.ls-dr a.fk-ob{color:#2874f0!important}
+    .fk-t td.st .fk-box{min-height:52px}
+    [hidden]{display:none!important}
+  </style>
+
+</head>
+<body>
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main fk" hidden>
+    <div class="fk-head">
+      <h1>All Listings</h1>
+      <div class="fk-seg" id="seg"></div>
+      <span class="grow"></span>
+      <button type="button" class="fk-sbtn" id="qBtn" title="Search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <a class="fk-add" href="sku-master.html?new=1" data-emb id="newBtn">Add Listing</a>
+    </div>
+    <div class="fk-tabs" id="tabs"></div>
+    <div class="fk-chips" id="chips"></div>
+    <div class="fk-bar">
+      <div class="fk-fg"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span>
+        <select id="cat" aria-label="Category"><option value="">Category</option></select>
+        <select id="sort" aria-label="Sort by">
+          <option value="seq">Sort: Sequence</option><option value="free_d">Stock: high to low</option><option value="free_a">Stock: low to high</option>
+          <option value="sold">Most sold (90 days)</option><option value="land">Landing: high to low</option><option value="name">Name A-Z</option>
+        </select></div>
+      <input id="q" class="fk-q" type="search" placeholder="Search SKU, pack, category, HSN" autocomplete="off" hidden>
+      <span class="grow" style="flex:1"></span><span class="fk-cnt" id="count"></span>
+      <button type="button" class="fk-ob opt" id="excel">Downloads</button>
+      <a class="fk-ob opt" href="rates.html#slab-rate">Slab Rate list</a>
+    </div>
+    <table class="fk-t" id="tbl" data-cf-off></table>
+    <p class="fk-note" id="note"></p>
+  </main>
+  <iframe id="emb" class="ls-emb" title="Edit" hidden allowtransparency="true"></iframe><div class="ls-wait" id="wait" hidden>Opening...</div>
+  <div class="fk-menu" id="menu" hidden></div><div class="fk-pop" id="pop" hidden></div>
+  <div class="ls-dr" id="dr"><aside id="drBox" aria-modal="true" role="dialog"></aside></div>
+  <script>
+    const client=supabase.createClient("https://qstgwhbgbznxemajtave.supabase.co","sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o");
+    const el=id=>document.getElementById(id);
+    const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const n=v=>(v===""||v==null||isNaN(+v))?0:+v;
+    const blank=v=>v===""||v==null;
+    const r2=v=>Math.round(+(v*100).toFixed(6))/100;
+    const fmt=(v,d=0)=>(v===""||v==null)?"":Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
+    const money=v=>fmt(v,v%1?2:0);
+    const key=v=>String(v||"").trim().toUpperCase();
+    const nkey=v=>key(v).replace(/\s+/g," ");
+    const today=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
+    const LOW_CASES=5,IDLE_DAYS=30;
+    const IC={
+      edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>',
+      rate:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12M6 9h12M13 20L6 13h3a4 4 0 000-8"/></svg>',
+      stock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>',
+      more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+      pen:'<svg class="ls-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>'
+    };
+
+    const skuUrl=r=>"sku-master.html?edit="+encodeURIComponent(r.id);
+    const rateUrl=r=>"rates.html?upd="+encodeURIComponent(r.pack.id)+"#slab-rate";
+    const stockUrl=r=>"inventory.html?q="+encodeURIComponent(r.s.sku_name);
+    // Edit popups of SKU Master / Slab Rate open over this page (erp-embed.js); they save with their own page's code.
+    function openEmbed(url){
+      const [a,h]=url.split("#");el("dr").classList.remove("show");el("menu").hidden=true;
+      el("wait").hidden=false;const f=el("emb");f.hidden=false;f.src=a+(a.includes("?")?"&":"?")+"embed=1"+(h?"#"+h:"");
+      f.onload=()=>setTimeout(()=>{el("wait").hidden=true},400);
+    }
+    window.addEventListener("message",async e=>{
+      if(e.origin!==location.origin||!e.data||!e.data.lwbEmbed)return;
+      const f=el("emb");f.hidden=true;f.src="about:blank";el("wait").hidden=true;
+      if(e.data.lwbEmbed==="saved"){ERPShell.toast("Saved. List updated.","success");await load()}
+    });
+    async function start(allowed){
+      const {data:{session}}=await client.auth.getSession();
+      if(!session){location.replace("login.html");return null}
+      const {data:p}=await client.from("user_profiles").select("full_name,role,active").eq("id",session.user.id).single();
+      const realRole=String((p&&p.role)||"").toLowerCase().trim(),role=p?await ERPShell.pageRoleFresh(realRole):realRole;
+      if(!p||p.active!==true||!allowed.includes(role)){location.replace("dashboard.html");return null}
+      return {user:session.user,role,realRole,name:p.full_name||session.user.email};
+    }
+    async function logout(){await client.auth.signOut();location.replace("login.html")}
+
+    let me=null,rows=[],brand="",brands=[],allCos=[],tab="all";
+    let settings={mepd_pct:1,roi_main:0},packs=new Map(),links=new Map(),schemes=[],slabs=[],roiSet={roi:0,skip:new Set()},gRoi=new Map();
+    let errs=[];
+
+    /* Landing: same formula as Rate & Scheme (rates.html calcLanding, CC PO Maker LANDING sheet). */
+    function packCats(p){return (p.skuKeys||[]).map(k=>p.cat.get(k)).filter(Boolean)}
+    function packScheme(p){let best=null;for(const c of packCats(p)){const s=LWBMepd.find(schemes,c);if(s&&(!best||String(s.created_at)>String(best.created_at)))best=s}return best}
+    function calcLanding(r){
+      const C=n(r.case_config),D=n(r.gr),F=n(r.free_bottle),H=n(r.qps),I=n(r.roi!=null&&r.roi!==""?r.roi:settings.roi_main);
+      const sc=packScheme(r),mp=sc?n(sc.mepd_pct):blank(r.mepd_pct)?n(settings.mepd_pct):n(r.mepd_pct);
+      const E=D*mp/100,base=D-E-H-I-(C?D/C:0)*F,P=n(r.slab3_rate);
+      let G,J,mg;
+      if(F>0&&C){mg=rate=>r2((rate-base)/(1+F/C));const O=mg(P);G=((D/C)*F)-((O/C)*F);J=D-E-G-H-I}
+      else{G=n(r.oms);J=D-E-G-H-I;mg=rate=>r2(rate-J)}
+      return {E,G,J,mg,mp,scheme:sc,I};
+    }
+    const roiOk=p=>roiSet.roi>0&&!packCats(p).some(c=>roiSet.skip.has(key(c)));
+    const roiOn=(p,x)=>!!(p&&x&&roiOk(p)&&(gRoi.get(p.id)||new Set()).has(x.code));
+    function slabRate(p,x){if(x.is_base)return n(p.slab3_rate);const o=p.own[x.code];return o!=null&&o!==""?+o:null}
+    const gradeSlabs=()=>slabs.filter(x=>x.active&&(x.kind==="grade"||x.kind==="focus"));
+    const ruleSlabs=()=>slabs.filter(x=>x.active&&(x.kind||"rule")==="rule");
+    const shortName=x=>x.kind==="focus"?"FOCUS":x.name==="CASE SALE"?"CASE":x.name;
+    const mgCls=m=>m<0?"neg":m<5?"lo":"ok";
+
+    async function load(){
+      errs=[];
+      const safe=p=>Promise.resolve(p).then(r=>r,e=>({error:e}));
+      const [sk,live,led,lk,pk,sr,sl,st,sc,rs,rr,last]=await Promise.all([
+        safe(client.from("sku_master").select("*").order("sku_name")),
+        safe(client.from("lwb_live_stock").select("sku_id,sku_name,pcs_per_case,saleable_pcs,damaged_pcs")),
+        safe(client.rpc("lwb_inventory_ledger",{p_from:today(),p_to:today()})),
+        safe(client.from("lwb_rate_pack_skus").select("sku_key,pack_id")),
+        safe(client.from("lwb_rate_packs").select("*").order("sort_no")),
+        safe(client.from("lwb_rate_slab_rates").select("pack_id,code,rate")),
+        safe(client.from("lwb_rate_slabs").select("*").order("sort_no")),
+        safe(client.from("lwb_rate_settings").select("mepd_pct,roi_main").eq("id",1).maybeSingle()),
+        safe(client.from("lwb_mepd_schemes").select("*")),
+        safe(client.from("lwb_party_roi_settings").select("roi_per_case,no_roi_categories").eq("id",1).maybeSingle()),
+        safe(client.from("lwb_rate_slab_roi").select("pack_id,code")),
+        safe(client.rpc("lwb_sku_last_sale")),
+        window.LWBSkuRank?safe(LWBSkuRank.load(client)):null
+      ]);
+      if(sk.error){errs.push("SKU Master: "+(sk.error.message||sk.error));}
+      if(live.error)errs.push("Stock: "+(live.error.message||live.error));
+      if(pk.error)errs.push("Rates: "+(pk.error.message||pk.error));
+      if(st.data)settings={mepd_pct:n(st.data.mepd_pct),roi_main:n(st.data.roi_main)};
+      schemes=sc.data||[];
+      slabs=(sl.data||[]).map(x=>({code:x.code,name:x.name,kind:x.kind||"rule",is_base:!!x.is_base,active:x.active!==false,note:x.note||""}));
+      if(rs.data)roiSet={roi:n(rs.data.roi_per_case),skip:new Set((rs.data.no_roi_categories||[]).map(key))};
+      gRoi=new Map();(rr.data||[]).forEach(x=>{if(!gRoi.has(x.pack_id))gRoi.set(x.pack_id,new Set());gRoi.get(x.pack_id).add(x.code)});
+      const cat=new Map((sk.data||[]).map(s=>[key(s.sku_name),s.category]));
+      packs=new Map((pk.data||[]).map(p=>[p.id,{...p,own:{},skuKeys:[],cat}]));
+      (sr.data||[]).forEach(x=>{const p=packs.get(x.pack_id);if(p)p.own[x.code]=+x.rate});
+      links=new Map((lk.data||[]).map(x=>[x.sku_key,x.pack_id]));
+      for(const [k,id] of links){const p=packs.get(id);if(p)p.skuKeys.push(k)}
+      const liveBy=new Map((live.data||[]).map(x=>[String(x.sku_id),x]));
+      const ledBy=new Map(((led.data&&led.data.rows)||[]).map(x=>[String(x.sku_id),x]));
+      const lastBy=new Map((last.data||[]).map(x=>[nkey(x.sku_key),x]));
+      LWBSkuImg.load(sk.data||[]);
+      const now=Date.parse(today());
+      rows=(sk.data||[]).map(s=>{
+        const id=String(s.id),L=liveBy.get(id),D=ledBy.get(id),per=Math.max(1,n(s.pcs_per_case)||n(L&&L.pcs_per_case)||1);
+        const unit=LWBBrand.unitOf(s,allCos);
+        const close=D?n(D.book_pcs):n(L&&L.saleable_pcs),booked=n(D&&D.booked_pcs),free=close-booked,damaged=n(L&&L.damaged_pcs);
+        const ls=lastBy.get(nkey(s.sku_name)),days=ls&&ls.last_date?Math.max(0,Math.round((now-Date.parse(String(ls.last_date).slice(0,10)))/864e5)):null;
+        const pack=packs.get(links.get(key(s.sku_name)))||null,c=pack?calcLanding(pack):null;
+        const sold=window.LWBSkuRank&&LWBSkuRank.qty?n(LWBSkuRank.qty(s.sku_name)):n(ls&&ls.qty_90);
+        const st=close<=0?"out":Math.floor(close/per)<LOW_CASES?"low":"in";
+        const grades=pack?gradeSlabs().map(x=>({x,rate:slabRate(pack,x)})):[];
+        const need=grades.filter(g=>g.rate==null).length;
+        return {s,id,per,unit,close,booked,free,damaged,days,last:ls&&ls.last_date,sold,pack,c,st,grades,need,active:s.is_active!==false,
+          rg:LWBBrand.short(unit)==="IC"};
+      });
+      if(window.LWBSkuRank)rows=LWBSkuRank.sort(rows,r=>r.s.sku_name);
+      const cats=[...new Set(rows.map(r=>r.s.category).filter(Boolean))].sort();
+      el("cat").innerHTML='<option value="">Category: All</option>'+cats.map(c=>'<option>'+esc(c)+"</option>").join("");
+      render();
+    }
+
+    const TABS=[["act","Active"],["low","Low stock"],["out","Out of stock"],["off","Inactive"]];
+    const CHIPS=[["all","All"],["rate","Rate not set",1],["nopack","No rate pack",1],["idle","No sale 30+ days",1],["nophoto","No photo",1]];
+    let chip="all",sortKey="";
+    const inTab=(r,t)=>t==="off"?!r.active:!r.active?false:t==="low"?r.st==="low":t==="out"?r.st==="out":true;
+    const inChip=(r,c)=>c==="rate"?!!r.pack&&r.need>0:c==="nopack"?!r.pack&&!r.rg:c==="idle"?r.close>0&&(r.days==null||r.days>=IDLE_DAYS):c==="nophoto"?!LWBSkuImg.url(r.s.sku_name):true;
+    function shown(){
+      const q=key(el("q").value),cat=el("cat").value;
+      let base=rows.filter(r=>(!brand||r.s.company_id===brand)&&(!cat||r.s.category===cat));
+      if(q)base=base.filter(r=>key([r.s.sku_name,r.s.category,r.s.hsn_code,r.pack&&r.pack.pack_name].join(" ")).includes(q));
+      const inT=base.filter(r=>inTab(r,tab));
+      let list=inT.filter(r=>inChip(r,chip));
+      const so=sortKey||el("sort").value;
+      const by={free_d:(a,b)=>b.free/b.per-a.free/a.per,free_a:(a,b)=>a.free/a.per-b.free/b.per,sold:(a,b)=>b.sold-a.sold,land:(a,b)=>(b.c?b.c.J:-1)-(a.c?a.c.J:-1),land_a:(a,b)=>(a.c?a.c.J:1e9)-(b.c?b.c.J:1e9),name:(a,b)=>a.s.sku_name.localeCompare(b.s.sku_name)}[so];
+      if(by)list=list.slice().sort(by);
+      return {list,base,inT};
+    }
+    const qty=(pcs,r)=>LWBBrand.pack(pcs,r.per,r.unit);
+    function pill(r){
+      const p=!r.active?["Inactive","n"]:r.st==="out"?["Out of stock","r"]:r.st==="low"?["Low stock","a"]:["In stock","g"];
+      return '<span class="fk-pill '+p[1]+'">'+p[0]+"</span>";
+    }
+    function saleTxt(r){
+      if(r.days==null)return r.close>0?"Never sold":"No sale yet";
+      if(r.days===0)return "Last sale today";
+      return (r.close>0&&r.days>=IDLE_DAYS?"⚠ ":"")+"Last sale "+r.days+" days ago";
+    }
+    const SV={
+      photo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>',
+      rate:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
+      link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1"/><path d="M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/></svg>',
+      clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+      ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>',
+      edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>',
+      open:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>',
+      dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+      sort:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg>'
+    };
+    function info(r){
+      const a=[];
+      if(!LWBSkuImg.url(r.s.sku_name))a.push(['r','photo','No photo: add it in Edit SKU / SKU Master']);
+      if(r.active&&r.need)a.push(['r','rate',r.need+' grade rate'+(r.need>1?"s":"")+' not set: open Update rate']);
+      if(r.active&&!r.pack&&!r.rg)a.push(['r','link','No rate pack: PO Entry can not fill the rate']);
+      if(r.active&&r.close>0&&(r.days==null||r.days>=IDLE_DAYS))a.push(['r','clock','In stock but no sale for '+IDLE_DAYS+'+ days']);
+      if(!a.length)a.push(['ok','ok','All OK']);
+      return '<div class="fk-info">'+a.map(x=>'<span class="'+x[0]+'" title="'+esc(x[2])+'">'+SV[x[1]]+"</span>").join("")+"</div>";
+    }
+    function priceBox(r){
+      if(r.rg)return '<span class="fk-box plain"><span class="mu">Rate in</span> <a href="rajni-rates.html" data-stop>Rajnigandha Rate List</a></span>';
+      if(!r.pack)return '<span class="fk-box plain"><span class="mu">No rate pack</span><small>Link it in Rate &amp; Scheme → SKU Link</small></span>';
+      const lr=n(r.pack.slab3_rate);
+      return '<span class="fk-box chev" data-rate="'+esc(r.id)+'" title="Update rate (all grades)"><span class="lbl mu">Landing: </span><b>₹'+fmt(r.c.J,2)+"</b><br>"+
+        '<span class="lbl mu">List rate: </span>'+(lr>0?"<b>₹"+money(lr)+"</b>":'<b style="color:#a35a00">Set rate</b>')+"</span>";
+    }
+    function render(){
+      const {list,base,inT}=shown();
+      el("seg").innerHTML='<button type="button" data-br=""'+(brand?"":' class="on"')+'>'+(brand?"":"✓ ")+'All</button>'+brands.map(c=>'<button type="button" data-br="'+esc(c.id)+'"'+(brand===c.id?' class="on"':"")+' style="--c:'+esc(c.color||"#999")+'"><i></i>'+esc(LWBCase(c.name))+"</button>").join("");
+      el("tabs").innerHTML=TABS.map(([id,t])=>'<button type="button" class="fk-tab'+(tab===id?" on":"")+'" data-tab="'+id+'">'+esc(t)+" <b>"+fmt(base.filter(r=>inTab(r,id)).length)+"</b></button>").join("");
+      el("chips").innerHTML=CHIPS.map(([id,t,w])=>{const k=inT.filter(r=>inChip(r,id)).length;if(w&&!k&&chip!==id)return "";return '<button type="button" class="fk-chip'+(chip===id?" on":"")+(w?" warn":"")+'" data-chip="'+id+'">'+esc(t)+' <span>('+fmt(k)+")</span></button>"}).join("");
+      el("count").textContent=list.length+" listings";
+      const so=k=>'<button type="button" class="so'+(sortKey&&sortKey.startsWith(k)?" on":"")+'" data-sort="'+k+'" aria-label="Sort">'+SV.sort+"</button>";
+      let h='<colgroup><col class="c-ck"><col class="c-p"><col class="c-pr"><col class="c-s"><col class="c-so"><col class="c-st"><col class="c-i"><col class="c-a"></colgroup>'+
+        '<thead><tr><th><input type="checkbox" aria-label="Select all" data-stop></th><th>Product Details</th><th>Landing &amp; Rate'+so("land")+'</th><th>Stock'+so("free")+'</th><th>Sold (90 days)</th><th>Status</th><th class="i">Additional Info</th><th>Actions</th></tr></thead><tbody>';
+      if(!list.length)h+='<tr><td colspan="8" class="fk-empty">'+(errs.length?esc(errs.join(" · ")):"No listing here.")+"</td></tr>";
+      for(const r of list){
+        const s=r.s,u=LWBBrand.short(r.unit);
+        h+='<tr data-open="'+esc(r.id)+'" class="'+(r.active?"":"off")+'">'+
+          '<td class="ck"><input type="checkbox" aria-label="Select" data-stop></td>'+
+          '<td class="p"><div class="fk-prod">'+LWBSkuImg.html(s.sku_name)+'<div class="fk-pt"><span class="fk-cat">'+esc([s.category||"No category",fmt(r.per)+" pcs / "+u].join(" · "))+'</span><span class="fk-nm" title="'+esc(s.sku_name)+'">'+esc(s.sku_name)+"</span>"+
+            (r.rg?'<span class="fk-code">'+esc(s.hsn_code?"HSN "+s.hsn_code:"Rajnigandha")+"</span>":r.pack?'<span class="fk-code">'+esc(r.pack.pack_name)+"</span>":'<span class="fk-code none">No rate pack</span>')+"</div></div></td>"+
+          '<td class="pr">'+priceBox(r)+"</td>"+
+          '<td class="s"><span class="fk-box st" data-stock="'+esc(r.id)+'" title="Stock details">'+SV.edit.replace("<svg",'<svg class="pen"')+'<span class="lbl mu">Free </span><b'+(r.free<0?' class="neg"':"")+">"+esc(qty(r.free,r))+"</b>"+(r.booked?"<small>Booked "+esc(qty(r.booked,r))+"</small>":"<small>Stock "+esc(qty(r.close,r))+"</small>")+"</span></td>"+
+          '<td class="so"><span class="fk-box plain st"><span class="lbl mu">Sold </span><b>'+fmt(r.sold)+" "+u+"</b><small>"+fmt(r.s?((LWBSkuRank.orders&&LWBSkuRank.orders(s.sku_name))||0):0)+" POs</small></span></td>"+
+          '<td class="st"><span class="fk-box st chev">'+pill(r)+"<small>"+esc(saleTxt(r))+"</small></span></td>"+
+          '<td class="i">'+info(r)+"</td>"+
+          '<td class="a"><div class="fk-acts"><a class="fk-ic" href="'+skuUrl(r)+'" data-emb title="Edit listing (SKU)">'+SV.edit+'</a><a class="fk-ic" href="'+stockUrl(r)+'" title="Open stock report" data-stop>'+SV.open+'</a><button type="button" class="fk-ic" data-menu="'+esc(r.id)+'" title="More">'+SV.dots+"</button></div></td></tr>";
+      }
+      el("tbl").innerHTML=h+"</tbody>";
+      el("note").textContent="Free = stock now − booked (POs given, not loaded yet). Tap Landing & Rate to change the rate of every grade; tap Stock for its details; tap a row for everything about the SKU.";
+    }
+    function openStock(id,anchor){
+      const r=rows.find(x=>x.id===id);if(!r)return;const p=el("pop");el("menu").hidden=true;
+      p.innerHTML='<h4>Stock · '+esc(r.s.sku_name)+'</h4><div class="row key"><span>Free to sell</span><b'+(r.free<0?' class="neg"':"")+">"+esc(qty(r.free,r))+'</b></div><div class="row"><span>Stock now</span><b>'+esc(qty(r.close,r))+'</b></div><div class="row"><span>Booked (POs not loaded)</span><b>'+esc(qty(r.booked,r))+'</b></div><div class="row"><span>Damaged</span><b>'+esc(qty(r.damaged,r))+'</b></div><div class="row"><span>Last sale</span><b>'+(r.last?esc(LWBDate.d(r.last)):"Never")+"</b></div>"+
+        '<p>Stock changes by itself from Goods Inward, dispatch and returns. To correct it use Stock Transfer / Damage or Opening Stock.</p><a class="go" href="'+stockUrl(r)+'">Stock report</a> <a class="go" href="stock-transfer.html">Transfer / Damage</a>';
+      place(p,anchor);
+    }
+    function place(p,anchor){
+      p.hidden=false;const R=anchor.getBoundingClientRect(),W=p.offsetWidth,vw=document.documentElement.clientWidth;
+      p.style.top=(R.bottom+window.scrollY+6)+"px";p.style.left=Math.max(8,Math.min(R.left+window.scrollX,vw-W-8))+"px";
+    }
+    const LWBCase=t=>String(t||"").toLowerCase().replace(/(^|[\s-])\S/g,m=>m.toUpperCase());
+
+    function openDr(id){
+      const r=rows.find(x=>x.id===id);if(!r)return;
+      const s=r.s,u=LWBBrand.short(r.unit);
+      let h='<header>'+LWBSkuImg.html(s.sku_name)+'<div><b>'+esc(s.sku_name)+'</b><small>'+esc([s.category,fmt(r.per)+" pcs / "+u,r.pack?r.pack.pack_name:""].filter(Boolean).join(" · "))+"</small>"+pill(r)+'</div><button type="button" class="x" data-close aria-label="Close">✕</button></header>';
+      h+='<div class="acts"><a class="fk-ob" href="'+skuUrl(r)+'" data-emb>Edit SKU</a>'+(r.pack?'<a class="fk-add" href="'+rateUrl(r)+'" data-emb>Update rate</a>':"")+'<a class="fk-ob" href="'+stockUrl(r)+'">Stock report</a></div>';
+      h+='<section><h3>Stock</h3><div class="ls-kv"><div class="key'+(r.free<0?" bad":"")+'"><i>Free to sell</i><b>'+esc(qty(r.free,r))+'</b></div><div><i>Stock now</i><b>'+esc(qty(r.close,r))+'</b></div><div><i>Booked</i><b>'+esc(qty(r.booked,r))+'</b></div>'+
+        '<div'+(r.damaged?' class="bad"':"")+'><i>Damaged</i><b>'+esc(qty(r.damaged,r))+'</b></div><div><i>Sold 90 days</i><b>'+fmt(r.sold)+" "+u+'</b></div><div><i>Last sale</i><b>'+(r.last?esc(LWBDate.d(r.last)):"Never")+"</b></div></div></section>";
+      if(r.c){
+        const p=r.pack,c=r.c;
+        h+='<section><h3>Landing · '+esc(p.pack_name)+'</h3><div class="ls-kv"><div><i>GR</i><b>'+money(n(p.gr))+'</b></div><div><i>MEPD '+fmt(c.mp,2)+'%'+(c.scheme?" (scheme)":"")+'</i><b>'+fmt(c.E,2)+'</b></div><div><i>'+(n(p.free_bottle)>0?"Free bottle "+fmt(p.free_bottle,1):"OMS")+'</i><b>'+fmt(c.G,2)+'</b></div>'+
+          '<div><i>QPS</i><b>'+money(n(p.qps))+'</b></div><div><i>ROI</i><b>'+fmt(c.I,2)+'</b></div><div class="key"><i>Landing</i><b>₹'+fmt(c.J,2)+"</b></div></div></section>";
+        const line=x=>{const rate=slabRate(p,x);if(rate==null)return '<tr><td>'+esc(x.name)+'</td><td><span class="lo">Set rate</span></td><td></td></tr>';const m=r2(c.mg(rate)+(roiOn(p,x)?roiSet.roi:0));
+          return "<tr><td>"+esc(x.name)+(x.is_base?" <small>BASE</small>":"")+(x.note?"<br><small>"+esc(x.note)+"</small>":"")+"</td><td><b>₹"+money(rate)+'</b></td><td class="'+mgCls(m)+'">'+(m>0?"+":"")+fmt(m,2)+"</td></tr>"};
+        h+='<section><h3>All rates (margin over landing)</h3><table class="ls-sl"><tr class="grp"><td colspan="3">Grades</td></tr>'+gradeSlabs().map(line).join("")+'<tr class="grp"><td colspan="3">Order size / transport</td></tr>'+ruleSlabs().map(line).join("")+"</table></section>";
+      }else if(!r.rg){h+='<section><h3>Rate</h3><span style="color:#a35a00">No rate pack is linked to this SKU, so PO Entry can not fill its rate. Link it in Rate &amp; Scheme → SKU Link.</span></section>'}
+      h+='<section><h3>SKU details</h3><div class="ls-kv"><div><i>HSN</i><b>'+esc(s.hsn_code||"—")+'</b></div><div><i>GST</i><b>'+(s.gst_rate!=null?fmt(s.gst_rate)+"%":"—")+'</b></div><div><i>MRP / '+u+'</i><b>'+(s.mrp_per_case?"₹"+money(n(s.mrp_per_case)):"—")+'</b></div>'+
+        '<div><i>Weight / '+u+'</i><b>'+(s.unit_weight_kg?fmt(s.unit_weight_kg,1)+" kg":"—")+'</b></div><div><i>'+u+' / pallet</i><b>'+(s.cases_per_pallet?fmt(s.cases_per_pallet):"—")+'</b></div><div><i>Sequence</i><b>'+(s.seq_no!=null?s.seq_no:"—")+"</b></div></div></section>";
+      el("drBox").innerHTML=h;el("dr").classList.add("show");
+    }
+
+    function openMenu(b){
+      const r=rows.find(x=>x.id===b.dataset.menu);if(!r)return;const m=el("menu");
+      m.innerHTML='<button type="button" data-open="'+esc(r.id)+'">All details</button><a href="'+skuUrl(r)+'" data-emb>Edit SKU</a>'+(r.pack?'<a href="'+rateUrl(r)+'" data-emb>Update rate</a><a href="rates.html">Landing &amp; scheme (Rate &amp; Scheme)</a>':"")+
+        '<a href="'+stockUrl(r)+'">Stock in / out</a><a href="sku-master.html?q='+encodeURIComponent(r.s.sku_name)+'">Photo &amp; sequence (SKU Master)</a>';
+      m.hidden=false;const R=b.getBoundingClientRect(),W=m.offsetWidth;
+      m.style.top=(R.bottom+window.scrollY+4)+"px";m.style.left=Math.max(8,Math.min(R.right+window.scrollX-W,document.documentElement.clientWidth-W-8))+"px";
+    }
+    async function exportExcel(){
+      try{
+        if(!window.XLSX)await new Promise((ok,no)=>{const t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";t.onload=ok;t.onerror=()=>no(Error("Could not load Excel tool. Check internet."));document.head.appendChild(t)});
+        const gs=gradeSlabs(),{list}=shown();
+        const head=["SKU","Category","Pcs / unit","Unit","Stock","Booked","Free","Last sale","Sold 90 days","Pack","GR","Landing",...gs.map(x=>x.name),"Status"];
+        const data=list.map(r=>[r.s.sku_name,r.s.category||"",r.per,LWBBrand.short(r.unit),LWBBrand.packNum(r.close,r.per),LWBBrand.packNum(r.booked,r.per),LWBBrand.packNum(r.free,r.per),r.last||"",r.sold,r.pack?r.pack.pack_name:"",r.pack?n(r.pack.gr):"",r.c?r2(r.c.J):"",
+          ...gs.map(x=>r.pack?slabRate(r.pack,x)??"":""),!r.active?"Inactive":r.st==="out"?"Out of stock":r.st==="low"?"Low stock":"In stock"]);
+        const sh=XLSX.utils.aoa_to_sheet(LWBDate.rows([["LUXURY WRIST BRAND — All Listings"],[LWBDate.d(today())],[],head,...data]));
+        const b=XLSX.utils.book_new();XLSX.utils.book_append_sheet(b,sh,"Listings");XLSX.writeFile(b,"Listings-"+today()+".xlsx");
+      }catch(e){await ERPShell.alert("Excel export failed: "+e.message)}
+    }
+
+    (async()=>{
+      me=await start(["admin","manager"]);if(!me)return;
+      ERPShell.mount({role:me.realRole||me.role,name:me.name,onLogout:logout,group:"Masters",title:"All Listings"});
+      el("loading").hidden=true;el("page").hidden=false;
+      try{const r=await LWBBrand.load(client);brands=r.companies||[];allCos=r.all||brands;brand=LWBBrand.get(brands)}catch(e){}
+      document.addEventListener("lwb:brand",e=>{const v=e.detail.id;brand=brands.some(c=>c.id===v)?v:"";render()});
+      const p=new URLSearchParams(location.search);if(TABS.some(x=>x[0]===p.get("tab")))tab=p.get("tab");else tab="act";if(p.get("q")){el("q").value=p.get("q");el("q").hidden=false}
+      el("qBtn").onclick=()=>{el("q").hidden=!el("q").hidden;if(!el("q").hidden)el("q").focus();else{el("q").value="";render()}};
+      ["q","cat","sort"].forEach(id=>el(id).addEventListener("input",()=>{if(id==="sort")sortKey="";render()}));
+      document.addEventListener("click",e=>{
+        const em=e.target.closest("a[data-emb]");if(em&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();openEmbed(em.getAttribute("href"));return}
+        const tb=e.target.closest("[data-tab]");if(tb){tab=tb.dataset.tab;chip="all";render();return}
+        const ch=e.target.closest("[data-chip]");if(ch){chip=ch.dataset.chip;render();return}
+        const bb=e.target.closest("[data-br]");if(bb){brand=bb.dataset.br;render();return}
+        const sb=e.target.closest("[data-sort]");if(sb){const k=sb.dataset.sort,d=k==="land"?["land","land_a"]:["free_d","free_a"];sortKey=sortKey===d[0]?d[1]:d[0];render();return}
+        const mb=e.target.closest("[data-menu]");if(mb){e.stopPropagation();el("pop").hidden=true;openMenu(mb);return}
+        if(!e.target.closest("#menu"))el("menu").hidden=true;
+        if(!e.target.closest("#pop"))el("pop").hidden=true;
+        if(e.target.closest("#menu [data-open]")){el("menu").hidden=true;openDr(e.target.closest("[data-open]").dataset.open);return}
+        if(!e.target.closest("#tbl")||e.target.closest("[data-stop],a,.sku-th"))return;
+        const sk=e.target.closest("[data-stock]");if(sk){e.stopPropagation();openStock(sk.dataset.stock,sk);return}
+        const rc=e.target.closest("[data-rate]");if(rc){const r=rows.find(x=>x.id===rc.dataset.rate);if(r&&r.pack){openEmbed(rateUrl(r));return}}
+        const t=e.target.closest("[data-open]");if(t)openDr(t.dataset.open)});
+      el("dr").addEventListener("click",e=>{if(e.target===el("dr")||e.target.closest("[data-close]"))el("dr").classList.remove("show")});
+      document.addEventListener("keydown",e=>{if(e.key==="Escape"){el("dr").classList.remove("show");el("menu").hidden=true;el("pop").hidden=true}});
+      el("excel").onclick=exportExcel;
+      el("tbl").innerHTML='<tr><td class="fk-empty">Loading listings...</td></tr>';
+      await load();
+    })();
+  </script>
+</body>
+</html>

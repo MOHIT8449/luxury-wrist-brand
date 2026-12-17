@@ -422,6 +422,7 @@
       el("to").value=isoDay(now);el("from").value=isoDay(past);
       try{const t=localStorage.getItem("lwb_inventory_tab");if(TABS.some(x=>x[0]===t))tab=t}catch(e){}
       const p=new URLSearchParams(location.search).get("tab");if(TABS.some(x=>x[0]===p))tab=p;
+      const pq=new URLSearchParams(location.search).get("q");if(pq)el("q").value=pq; // All Listings → Stock of one SKU
       document.addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;if(b.dataset.idle!=null){const n=Number(b.dataset.idle)||0;idle=n&&idle===n&&tab==="stock"?0:n}setTab(b.dataset.tab)});
       el("idle").addEventListener("change",e=>{idle=Number(e.target.value)||0;render()});
       el("q").addEventListener("input",render);

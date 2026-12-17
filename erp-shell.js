@@ -252,6 +252,7 @@
       {t:"Cashbook",h:"cashbook.html",i:"cash",r:"admin",hide:1}]},
     {group:"Masters",items:[
       {t:"Customer / Party Master",h:"customer-master.html",i:"users",r:"admin manager"},
+      {t:"All Listings",h:"listings.html",i:"tag",r:"admin manager",k:"listings flipkart sku stock inventory free booked landing rate slab grade margin edit",pt:"All Listings (SKU, stock, landing, slab rate on one page)"},
       {t:"SKU Master",h:"sku-master.html",i:"tag",r:"admin manager"},
       {t:"Rate List",h:"rates.html",i:"tag",r:"admin manager",k:"rate scheme mepd landing slab rajnigandha coca-cola brand",pt:"Rate List (Coca-Cola Rate & Scheme)"},
       {t:"Slab Rate",h:"rates.html#slab-rate",i:"tag",r:"admin manager",k:"slab rate a+ b+ c+ pack size update rate oms margin party slab",pt:"Slab Rate (pack size wise)"},
