@@ -5,6 +5,20 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## No left-right scroll at any width / browser zoom (17 Dec 2026, Mohit)
+- Mohit: Party Master showed a sideways scroll bar after the redesign; asked for Flipkart Seller Hub behaviour (50%-200% zoom
+  reflows, no side scroll) on every page.
+- erp-shell.js `fitTop(top)`: `.erp-top[data-fit=0..6]` steps until the bar fits (1 name, 2 button labels + keys, 3 quick icons +
+  narrower search, 4 Logout/Live off and Logout shown in the side menu via `body.erp-top-tight`, 5 smaller buttons, 6 avatar/logo off).
+  Re-run by ResizeObserver + MutationObserver on the bar.
+- erp-shell.js `fitTable(wrap)` for every `.erp-data-scroll` (compactTables): table wider than its box -> `.erp-tfit` (tight padding,
+  selects max 130px, words wrap); still wider -> `.erp-tcards` (each row a grid card, `td[data-erp-l]` label from the header row;
+  header row = last thead row or a first all-<th> row, marked `.erp-thr`). `#itemsTable` (New PO grid) only goes tight.
+  Opt out: `data-noreflow`. `ERPFit.tables()` re-checks. Print shows the normal table.
+- erp-shell.css: `.erp-main{overflow-x:clip}`, td words break only when a single word is wider than the cell (no "SURA T").
+- customer-master.html phone card order fixed for the Grade column. Known: New PO item grid still scrolls inside its box at
+  641-1099 px (admin profit columns); it has its own phone layout below 641 px. No SQL.
+
 ## Menu: old rate / SKU pages hidden, All Listings in their place (17 Dec 2026, Mohit)
 - erp-shell.js MENU: Rate List, Slab Rate, SKU Master get `hide:1` (not in menu / Ctrl K, pages still open by link and keep
   their access rules). All Listings keywords include "rate list slab rate sku master" so search finds it. Inventory unchanged.

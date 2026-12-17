@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 142, "date": "2026-12-17", "roles": ["*"], "page": "customer-master.html",
+     "en": {"t": "No left-right scroll at any zoom: tables fit the screen", "d": "Every page now fits the screen at any browser zoom or width. A wide table first gets tighter; if it still does not fit, each row shows as a card with the column name above each value. The top bar hides labels one by one instead of getting cut."},
+     "hi": {"t": "किसी भी ज़ूम पर साइड स्क्रॉल नहीं: टेबल स्क्रीन में फिट", "d": "अब हर पेज किसी भी ज़ूम या स्क्रीन पर फिट होता है। चौड़ी टेबल पहले छोटी होती है, फिर भी फिट न हो तो हर लाइन कार्ड बनकर दिखती है, हर वैल्यू के ऊपर कॉलम का नाम। ऊपर की पट्टी कटने की जगह नाम छोटे कर लेती है।"}},
     {"id": 141, "date": "2026-12-17", "roles": ["admin", "manager", "accounts", "warehouse"], "page": "customer-master.html",
      "en": {"t": "Party, Supplier, Employee, Vehicle, Asset and User popups in the new look", "d": "Add / Edit popups of these masters now look like the SKU popup: tabs with counts, label on the left, help ⓘ, and a live name card with photos on the right. Same fields and same Save."},
      "hi": {"t": "पार्टी, सप्लायर, कर्मचारी, गाड़ी, एसेट और यूज़र पॉपअप नए रूप में", "d": "इन मास्टर के Add / Edit पॉपअप अब SKU पॉपअप जैसे हैं: टैब में गिनती, बाएँ नाम, ⓘ मदद, और दाएँ नाम का कार्ड व फ़ोटो। फ़ील्ड और Save वही हैं।"}},

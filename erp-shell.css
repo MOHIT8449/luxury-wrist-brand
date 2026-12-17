@@ -886,3 +886,52 @@ body.erp .bz-k{background:#fff}
 .erp-va-btn:hover{background:#ede9fe}
 body.erp .erp-top .erp-va-btn{background:#f5f3ff!important;border-color:#c4b5fd!important;color:#5b21b6!important}
 @media (max-width:700px){.erp-va-btn{width:34px;padding:0;justify-content:center;font-size:15px}.erp-va-btn span{display:none}}
+
+/* ===================================================================
+   No left-right scroll at any width or browser zoom (Mohit, 17 Dec 2026).
+   Like Flipkart Seller Hub at 50% - 200% zoom: the page reflows instead of scrolling sideways.
+   erp-shell.js fitTop() sets .erp-top[data-fit=0..6]; fitTable() sets .erp-tfit / .erp-tcards. */
+body.erp .erp-main{overflow-x:clip;min-width:0}
+body.erp .erp-main :is(img,video,canvas,iframe){max-width:100%}
+body.erp .erp-main :is(main,.container,.wrap,.page,.panel,.card,section){min-width:0}
+/* Top bar steps (each level keeps the ones before it) */
+.erp-top[data-fit]:not([data-fit="0"]) .erp-user .who{display:none}
+.erp-top:is([data-fit="2"],[data-fit="3"],[data-fit="4"],[data-fit="5"],[data-fit="6"]) :is(.erp-dial-btn,.erp-va-btn,.erp-newpo,.erp-live)>span{display:none}
+.erp-top:is([data-fit="2"],[data-fit="3"],[data-fit="4"],[data-fit="5"],[data-fit="6"]) :is(.erp-dial-btn,.erp-va-btn){width:36px;padding:0;justify-content:center}
+.erp-top:is([data-fit="2"],[data-fit="3"],[data-fit="4"],[data-fit="5"],[data-fit="6"]) .erp-newpo{padding:0 11px}
+.erp-top:is([data-fit="2"],[data-fit="3"],[data-fit="4"],[data-fit="5"],[data-fit="6"]) .erp-keys-btn{display:none}
+.erp-top:is([data-fit="3"],[data-fit="4"],[data-fit="5"],[data-fit="6"]) .erp-quick{display:none}
+body.erp.erp-corp .erp-top:is([data-fit="3"],[data-fit="4"],[data-fit="5"],[data-fit="6"]) .erp-search{min-width:150px;flex-basis:200px}
+.erp-top:is([data-fit="4"],[data-fit="5"],[data-fit="6"]) :is(.erp-logout,.erp-live){display:none!important}
+body.erp-top-tight .erp-side-logout{display:flex;align-items:center;gap:9px;width:calc(100% - 16px);margin:14px 8px 8px;padding:10px 12px;border:1px solid var(--erp-line);border-radius:8px;background:none;color:var(--c-red,#c4231d);font:600 14px inherit;cursor:pointer;text-align:left}
+body.erp-top-tight .erp-side-logout svg{width:18px;height:18px;flex:none}
+.erp-top:is([data-fit="5"],[data-fit="6"]),.erp-top:is([data-fit="5"],[data-fit="6"]) .erp-user{gap:4px!important}
+.erp-top:is([data-fit="5"],[data-fit="6"]) :is(.lc-fab.lc-top .lc-btn,.lwb-op-wrap>button,.erp-dial-btn,.erp-va-btn,.erp-quick-btn,.lwb-wn-btn){width:32px!important;height:32px!important;min-width:0!important;min-height:32px!important;padding:0!important}
+.erp-top:is([data-fit="5"],[data-fit="6"]) .erp-newpo{height:34px;padding:0 9px}
+.erp-top[data-fit="6"] .erp-avatar{display:none}
+.erp-top[data-fit="6"] .erp-tlogo{display:none!important}
+.erp-top[data-fit="6"] .erp-cashier{max-width:60px}
+
+/* Tables: step 1, tight */
+.erp-data-scroll.erp-tfit :is(th,td){padding:7px 8px!important}
+.erp-data-scroll.erp-tfit th{white-space:normal!important}
+.erp-data-scroll.erp-tfit td{overflow-wrap:break-word!important;word-break:normal!important}
+.erp-data-scroll.erp-tfit td select{max-width:130px!important;width:auto}
+.erp-data-scroll.erp-tfit td :is(input:not([type=checkbox],[type=radio])){max-width:140px}
+/* Tables: step 2, each row a card (header name above each value) */
+.erp-data-scroll.erp-tcards{overflow-x:visible!important}
+.erp-data-scroll.erp-tcards>table,.erp-data-scroll.erp-tcards table:not(table table){display:block;width:100%!important;min-width:0!important;border:0}
+.erp-data-scroll.erp-tcards table:not(table table)>thead{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.erp-data-scroll.erp-tcards table:not(table table)>:is(tbody,tfoot){display:block}
+.erp-data-scroll.erp-tcards table:not(table table)>tbody>tr.erp-thr{display:none!important}
+.erp-data-scroll.erp-tcards table:not(table table)>:is(tbody,tfoot)>tr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 16px;align-items:start;padding:10px 12px;border-bottom:1px solid var(--erp-line,#e1e7e6)}
+.erp-data-scroll.erp-tcards table:not(table table)>tbody>tr:nth-child(even){background:#fbfcfc}
+.erp-data-scroll.erp-tcards table:not(table table)>:is(tbody,tfoot)>tr>:is(td,th){display:block;border:0!important;padding:0!important;min-width:0!important;max-width:none!important;width:auto!important;white-space:normal!important;overflow-wrap:break-word;text-align:left!important;background:none!important}
+.erp-data-scroll.erp-tcards table:not(table table)>:is(tbody,tfoot)>tr>:is(td,th)[data-erp-l]:not([data-erp-l=""])::before{content:attr(data-erp-l);display:block;margin-bottom:2px;color:var(--erp-muted,#5f6f73);font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.erp-data-scroll.erp-tcards table:not(table table)>:is(tbody,tfoot)>tr>:is(td,th)[colspan]:not([colspan="1"]){grid-column:1/-1}
+.erp-data-scroll.erp-tcards table:not(table table)>:is(tbody,tfoot)>tr>td:empty{display:none}
+.erp-data-scroll.erp-tcards table:not(table table)>:is(tbody,tfoot)>tr>td:has(>button,>a.btn,>.btn){white-space:nowrap!important}
+@media print{.erp-data-scroll.erp-tcards table:not(table table){display:table}.erp-data-scroll.erp-tcards table:not(table table)>thead{position:static!important;width:auto;height:auto;clip:auto}.erp-data-scroll.erp-tcards table:not(table table)>:is(tbody,tfoot){display:table-row-group}.erp-data-scroll.erp-tcards table:not(table table)>:is(tbody,tfoot)>tr{display:table-row}.erp-data-scroll.erp-tcards table:not(table table)>:is(tbody,tfoot)>tr>td{display:table-cell}.erp-data-scroll.erp-tcards td::before{content:none!important}}
+/* Words break only between letters when a word alone is wider than its cell (no "SURA T"); a table that
+   then does not fit goes tight / cards above. */
+body.erp .erp-main td{overflow-wrap:break-word;word-break:normal}
