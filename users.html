@@ -688,5 +688,18 @@
 // The popup stays open after Create Login so the login details can be copied.
 window.MP=LWBMasterPopup.mount({panel:"newUser",bar:document.querySelector("#roleManager .role-actions"),newLabel:"+ New User"});
 </script>
+<script src="lwb-fk-form.js?v=20261217a"></script>
+<script>
+/* Flipkart-style Add user popup (Mohit, 17 Dec 2026). Same fields and Create Login. */
+(function(){const v=LWBFkForm.val,c=document.getElementById("newUser"),sv=document.getElementById("nuSave");if(!c||!sv)return;
+sv.setAttribute("form","newUserForm");const box=sv.parentElement,cb=document.createElement("button");cb.type="button";cb.className="secondary";cb.textContent="Cancel";cb.onclick=()=>window.MP&&MP.close();box.appendChild(cb);
+LWBFkForm.mount({key:"nu",card:c,title:c.querySelector(".erp-card-head h2"),grid:"newUserForm",actions:box,primary:sv,
+  hide:[c.querySelector(".erp-card-head")],docs:"nuDocsBox",
+  sections:[{title:"User Details",ids:["nuEmp","nuName","nuMobile","nuEmail"]},{title:"Login & Role",ids:["nuPass","nuRole","nuActive"]}],
+  tips:{nuEmp:"Pick a person already in Employee Master, or make a new one.",nuName:"Name shown in the ERP.",nuMobile:"10-digit mobile. The user can log in with it.",
+    nuEmail:"Optional email login.",nuPass:"At least 6 letters. Auto makes one.",nuRole:"Decides which pages the user sees.",nuActive:"Inactive users cannot log in."},
+  side:()=>({heading:"User name will be shown here",title:v("nuName"),empty:"Type the full name",lines:[["Mobile",v("nuMobile")],["Role",v("nuRole")],["Status",v("nuActive")]]})});
+})();
+</script>
 </body>
 </html>

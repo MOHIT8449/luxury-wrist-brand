@@ -137,5 +137,22 @@ resetForm();
 window.MP=LWBMasterPopup.mount({panel:'editPanel',bar:document.querySelector('#refresh').parentNode,newLabel:'+ New Supplier',
   onNew:()=>resetForm(),canNew:()=>typeof isAdmin==='function'&&isAdmin(),cancelAfter:'clear',cards:'#list',mainCol:1});
 </script>
+<script src="lwb-fk-form.js?v=20261217a"></script>
+<script>
+/* Flipkart-style Add / Edit supplier popup (Mohit, 17 Dec 2026). Same fields and save. */
+(function(){const v=LWBFkForm.val,c=document.getElementById("editPanel");
+LWBFkForm.mount({key:"sup",card:c,title:"formHeading",grid:c.querySelector(".form-grid"),actions:c.querySelector(".actions"),primary:"save",
+  tag:"access",hide:[c.querySelector(".sectionhead")],docs:"docsBox",
+  sections:[{title:"Supplier Information",ids:["supplierName","company","contactPerson","mobile","email"]},
+    {title:"Tax Details",ids:["gstin","pan"]},
+    {title:"Address Details",ids:["address","city","state","pincode"]},
+    {title:"Payment & Status",ids:["terms","isActive"]}],
+  tips:{supplierName:"Company name as on its bill, e.g. Hindustan Coca-Cola Beverages.",company:"Brand this supplier sends. Goods Inward and payments use it.",
+    contactPerson:"Person to call for orders or bills.",mobile:"Contact mobile number.",email:"Bills / statements email.",gstin:"15-character GSTIN of the supplier.",
+    pan:"10-character PAN.",address:"Supplier address.",terms:"How many days to pay, e.g. 15 Days.",isActive:"Inactive suppliers are hidden from Goods Inward."},
+  side:()=>({heading:"Supplier name will be shown here",title:v("supplierName"),empty:"Type the supplier name",
+    lines:[["Brand",v("company")],["Contact",[v("contactPerson"),v("mobile")].filter(Boolean).join(" · ")],["GSTIN",v("gstin")],["City",[v("city"),v("state")].filter(Boolean).join(", ")],["Terms",v("terms")]]})});
+})();
+</script>
 </body>
 </html>

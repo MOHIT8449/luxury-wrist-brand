@@ -308,4 +308,26 @@ $('dupOnly').onchange=render;$('missOnly').onchange=render;$('brandOnly').onchan
 // The list follows the brand chosen in the top bar (Mohit, 6 Dec 2026); the dropdown here can still narrow it.
 document.addEventListener('lwb:brand',e=>{const s=$('brandOnly'),id=e.detail.id||'';if([...s.options].some(o=>o.value===id)){s.value=id;render()}});
 $('save').onclick=save;$('reset').onclick=reset;$('refresh').onclick=refresh;$('areaBtn').onclick=()=>{if(!db||!window.LWBSuggest)return m('Connecting… try again in a moment.','info');LWBSuggest.areas({db,onSaved:n=>m((n||0)+' party areas saved.','success')});};$('search').oninput=render;$('keyBtn').onclick=()=>connect(val('key'));findKey().then(k=>k?connect(k):($('keyRow').style.display='flex',m('Publishable key not detected. Paste the browser-safe key.','info')));
-</script></body></html>
+</script><script src="lwb-fk-form.js?v=20261217a"></script>
+<script>
+/* Flipkart-style Add / Edit party popup (Mohit, 17 Dec 2026). Same fields and save. */
+(function(){const v=LWBFkForm.val,c=document.getElementById("pmForm");
+LWBFkForm.mount({key:"party",card:c,title:"formTitle",grid:c.querySelector(".grid"),actions:c.querySelector(".pm-foot"),primary:"save",
+  tag:"roleTag",hide:[c.querySelector(".pm-head")],close:"pmClose",docs:"docsBox",
+  sections:[{title:"Party Information",ids:["name","contact","mobile","salesman"]},
+    {title:"Tax Details",ids:["regStatus","pan","gstin"]},
+    {title:"Address Details",ids:["address","city","state","pincode"]},
+    {title:"Credit & Order Rules",ids:["credit","creditLimit","minKg","kycFree"]},
+    {title:"Brands & Status",ids:["brandBox","active"]}],
+  units:{credit:"DAYS",creditLimit:"INR",minKg:"KG",kycFree:"ORDERS"},
+  tips:{name:"Shop / firm name as it should come on the bill.",contact:"Owner or person to talk to.",mobile:"10-digit mobile. WhatsApp bills and reminders go here.",
+    salesman:"Whose party this is. The salesman sees it in his list.",regStatus:"GST registered parties need a GSTIN; others can give PAN.",
+    pan:"10-character PAN, e.g. ABCDE1234F.",gstin:"15-character GSTIN. Needed for a GST bill.",address:"Billing address printed on the bill.",
+    state:"State decides IGST or CGST + SGST.",credit:"Days the party gets to pay. 0 = cash.",creditLimit:"Most the party may owe for one brand. Blank = no limit.",
+    minKg:"Smallest order (by weight) the party can book. Blank = Sales Team Setup default.",kycFree:"Orders a salesman can punch while PAN / GST / photo are missing.",
+    brandBox:"Brands this party sells. Party Buying uses it.",active:"Inactive parties are hidden from orders."},
+  side:()=>({heading:"Party name will be shown here",title:v("name"),empty:"Type the party name",
+    lines:[["Mobile",v("mobile")],["GSTIN",v("gstin")],["PAN",v("pan")],["City",[v("city"),v("state")].filter(Boolean).join(", ")],["Salesman",v("salesman")],["Credit",v("credit")?v("credit")+" days":""]]})});
+})();
+</script>
+</body></html>
