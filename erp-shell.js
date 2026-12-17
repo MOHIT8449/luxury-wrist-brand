@@ -723,7 +723,7 @@
     // Driver keeps its own bottom menu. Keyboard handling applies to every role.
     watchKeyboard();
     // Inline success messages already confirm saves; avoid a second toast for the same event.
-    compactTables();
+    compactTables();fitTop(top);
     if(role){if(!stayLoggedIn(role))idleLogout();otpGuard();payHideCheck(role,top);}
     bell(top,role);
     brandTop(top,role);
@@ -888,19 +888,77 @@
     if(!window.__lwbNavHash){window.__lwbNavHash=true;window.addEventListener("hashchange",()=>bottomNav(page,role))}
   }
 
-  // Keep large reports scrollable inside their panel, rather than widening the phone page.
+  // No left-right scroll at any width or browser zoom (Mohit, 17 Dec 2026, Flipkart Seller Hub style).
+  // 1. Top bar: when its buttons do not fit, it steps down one level at a time (name, labels, quick
+  //    icons, Logout to the side menu, smaller buttons) until they fit. Re-checked on every resize.
+  // 2. Tables: a table wider than its box first goes "tight" (less padding, smaller selects, words
+  //    wrap). If it still does not fit, each row becomes a card: header name above each value, cells
+  //    wrap to the next line. The New PO item grid (#itemsTable) only goes tight; it has its own phone layout.
+  //    Opt out on a table or its box: data-noreflow.
+  const FIT_MAX=6;
+  function fitTop(top){
+    if(!top||top.__lwbFit)return;top.__lwbFit=true;
+    let busy=false;
+    const run=()=>{if(busy)return;busy=true;
+      try{
+        for(let n=0;n<=FIT_MAX;n++){
+          top.dataset.fit=String(n);document.body.classList.toggle("erp-top-tight",n>=4);
+          if(top.scrollWidth<=top.clientWidth+1)break;
+        }
+      }finally{busy=false}};
+    let raf=0;const later=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;run()})};
+    run();
+    if(window.ResizeObserver)new ResizeObserver(later).observe(top);else window.addEventListener("resize",later);
+    new MutationObserver(later).observe(top,{childList:true,subtree:true,characterData:true});
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(later);
+  }
+  // Header row: the last row of <thead>, or a first body row made only of <th> (tables built without <thead>).
+  function headRow(t){
+    if(t.tHead&&t.tHead.rows.length)return t.tHead.rows[t.tHead.rows.length-1];
+    const r=t.rows[0];if(r&&r.cells.length>1&&[...r.cells].every(c=>c.tagName==="TH")){r.classList.add("erp-thr");return r}
+    return null;
+  }
+  function tableLabels(t){
+    const head=headRow(t);if(!head)return;
+    const names=[];for(const th of head.cells){const span=th.colSpan||1,txt=(th.textContent||"").replace(/[▲▼↑↓⇅]/g,"").replace(/\s+/g," ").trim();for(let k=0;k<span;k++)names.push(txt)}
+    for(const body of [...t.tBodies,...(t.tFoot?[t.tFoot]:[])])for(const tr of body.rows){if(tr===head)continue;let c=0;
+      for(const td of tr.cells){const l=names[c]||"";if(td.getAttribute("data-erp-l")!==l)td.setAttribute("data-erp-l",l);c+=td.colSpan||1}}
+  }
+  function cardOk(t){
+    if(t.id==="itemsTable"||t.closest("[data-noreflow]"))return false;
+    return !!headRow(t);
+  }
+  function fitTable(w){
+    const t=w.querySelector(":scope>table")||w.querySelector("table");if(!t||w.closest("[data-noreflow]")&&!w.matches(".erp-tcards"))return;
+    if(!w.clientWidth||!t.offsetParent)return; // hidden tab: check again when shown
+    const was=w.classList.contains("erp-tcards")?2:w.classList.contains("erp-tfit")?1:0;
+    w.classList.remove("erp-tfit","erp-tcards");
+    let lv=0;
+    if(t.scrollWidth>w.clientWidth+1){lv=1;w.classList.add("erp-tfit");
+      if(t.scrollWidth>w.clientWidth+1&&cardOk(t)){lv=2;tableLabels(t);w.classList.add("erp-tcards")}}
+    if(lv===2&&was!==2)tableLabels(t);
+  }
+  let fitWraps=new Set(),fitRaf=0,fitRO=null;
+  function fitAllTables(){if(fitRaf)return;fitRaf=requestAnimationFrame(()=>{fitRaf=0;for(const w of fitWraps){if(!w.isConnected){fitWraps.delete(w);fitRO&&fitRO.unobserve(w);continue}fitTable(w)}})}
+  function watchTable(w){if(fitWraps.has(w))return;fitWraps.add(w);if(window.ResizeObserver){fitRO=fitRO||new ResizeObserver(fitAllTables);fitRO.observe(w)}}
+  window.ERPFit={tables:fitAllTables};
+
+  // Keep large reports inside their panel, rather than widening the page (fitted by fitTable).
   function compactTables(){
     const root=document.querySelector(".erp-main");if(!root)return;
     const scan=()=>root.querySelectorAll("table").forEach(t=>{
-      if(t.closest(".erp-data-scroll, .modal, .overlay, dialog") || t.id==="itemsTable")return;
+      const own=t.closest(".erp-data-scroll");if(own&&root.contains(own)){watchTable(own);return}
+      if(t.id==="itemsTable"){const p=t.parentElement;if(p&&/scroll|wrap|table/i.test(p.className))watchTable(p);return} // New PO grid: tight only, never cards
+      if(t.closest(".modal, .overlay, dialog"))return;
       const p=t.parentElement;if(!p)return;
-      if(/scroll|wrap|table/i.test(p.className)){p.classList.add("erp-data-scroll");return}
+      if(/scroll|wrap|table/i.test(p.className)){p.classList.add("erp-data-scroll");watchTable(p);return}
       const wrap=document.createElement("div");wrap.className="erp-data-scroll";
-      t.before(wrap);wrap.append(t);
+      t.before(wrap);wrap.append(t);watchTable(wrap);
     });
-    scan();
+    scan();fitAllTables();
+    if(!window.ResizeObserver)window.addEventListener("resize",fitAllTables);
     let pending=false;
-    new MutationObserver(()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;scan()})}).observe(root,{childList:true,subtree:true});
+    new MutationObserver(()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;scan();fitAllTables()})}).observe(root,{childList:true,subtree:true});
   }
 
   // While typing, the phone keyboard pushes fixed bars up over the page; hide them until typing ends.
