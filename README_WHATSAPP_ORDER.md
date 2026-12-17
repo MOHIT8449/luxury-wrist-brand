@@ -37,3 +37,22 @@ Salesman / Godown Manager) -> date -> report. Code: `staff.js`, SQL `lwb_wa_staf
 Admin and Sales Head: More Services > "📋 Landing Rate" (or type "landing") sends today's landing / base rate / margin of every
 active Coca-Cola pack as a photo card (same formula as the Rate List page). Data: `lwb_wa_staff_landing(user)` from
 `lwb_wa_staff_landing_setup.sql`; card: `supabase/functions/lwb-wa-order/landing.js`.
+
+## WhatsApp catalog and languages (17 Dec 2026)
+
+The chat starts in English; the first "Hi" also shows **English / हिंदी / ગુજરાતી** buttons (typing "Language" shows them again).
+Once the catalog is on, "Hi" sends WhatsApp's own catalog: the party scrolls photos, adds cases with **+**, sends the cart,
+and gets "✅ Order received: W-41". The cart goes to `lwb_web_order_intake` like every WhatsApp order. Rajnigandha is not
+allowed in a WhatsApp catalog (tobacco), so the party types "Rajnigandha" and gets the list chat.
+
+One-time setup (Admin, in Meta; nothing to run in the database):
+1. Meta **Commerce Manager** → Add catalog → E-commerce → Upload product info, owned by the same business as the WhatsApp number.
+2. Catalog → Data sources → Add items → **Data feed** → Scheduled feed → URL `https://luxurywristbrand.com/api/wa-catalog`,
+   repeat **daily**, currency INR. About 57 Coca-Cola products come in with photo, case size and price.
+3. WhatsApp Manager → Account tools → **Catalog** → choose this catalog → link it to 99926 99905.
+4. WhatsApp Manager → Phone numbers → 99926 99905 → Settings → **Commerce settings**: turn on "Show catalog" and "Enable cart".
+5. Supabase → Edge Functions → Secrets → add `WA_CATALOG` = `on`. (Remove it to go back to the list chat.)
+6. Test: send "Hi" from your own phone, open the catalog, add 1 case, send the cart, check Sales > Website Orders.
+
+Price in the catalog = MRP x pieces per case, only a guide; the bill has the party's own rate. A product shows only when it has a
+photo, pieces per case and "MRP" in its SKU name. Cost: replies to the party within 24 hours are free (same as today).

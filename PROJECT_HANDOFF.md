@@ -5,6 +5,14 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## WhatsApp: order from WhatsApp's own photo catalog; chat in English / हिंदी / ગુજરાતી (17 Dec 2026, Mohit)
+
+- Mohit wanted parties to order on 99926 99905 the way WhatsApp shops work: scroll product photos, + per product, send the cart. Catalog text in English. Chat starts in English with English / हिंदी / ગુજરાતી buttons; the choice is kept per mobile (session `lang`, kept after the 6 h expiry). Previews: project files `screenshots/whatsapp-catalog-english/`.
+- `supabase/functions/lwb-wa-order/feed.js` (new): product list for Meta Commerce Manager, from `lwb_web_catalog()`. Title `250ML Thums Up (Case of 28)`, price = MRP in the name x pieces per case (a guide; the bill has the party's rate), photo from SKU Master, product_type / custom_label_0 = category. A product needs a photo, pieces per case and "MRP" in its name. Brands with any tobacco / pan masala product (Rajnigandha) are never in it: WhatsApp's Commerce Policy bans tobacco. Retailer id = `lwb-` + hash of the SKU name (renaming a SKU gives it a new id at the next feed fetch).
+- Feed URL: `https://luxurywristbrand.com/api/wa-catalog` (`functions/api/wa-catalog.js` → Edge Function `?feed=catalog`, CSV).
+- `logic.js`: input `{kind:'order'}` = cart from the catalog (`inputOf` reads Meta's `order` message). Known party: order at once; new number: shop name and area first. One `lwb_web_order_intake` per brand, note "WhatsApp catalog order[: party's cart note]". With secret `WA_CATALOG=on`, "Hi" sends a `catalog_message` and a line "To order RAJNIGANDHA, type "RAJNIGANDHA"" (typing a brand name opens its list chat). Without the secret, and when Meta refuses the catalog message (catalog not linked yet), the list chat runs. Also fixed: Coca-Cola's 12 categories now page with "More categories ▶" (TONIC and WATER were missing), Rajnigandha shows boxes instead of cases.
+- Mohit's own steps (Meta, not code): `README_WHATSAPP_ORDER.md` → "WhatsApp catalog". Tests: `tests/whatsapp-order` (`catalog-lang.test.mjs`). No SQL.
+
 ## Ctrl K search: party → New order / Payment / Ledger (17 Dec 2026, Mohit)
 
 - New `erp-cmdk.js` (loaded by `erp-shell.js` corp()): Ctrl K / Cmd K, or a click / tap on the top-bar search, opens one box over the page.

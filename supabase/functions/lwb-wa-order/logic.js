@@ -1,55 +1,136 @@
 // WhatsApp order chat (Mohit, 21 Nov 2026): pure steps, no network / database here, so it is tested
 // with node (tests/whatsapp-order). index.ts reads the message, keeps the state per mobile and sends the replies.
 //
+// 17 Dec 2026 (Mohit): chat starts in English; English / हिंदी / ગુજરાતી buttons change it (kept per mobile).
+// When the WhatsApp catalog is on (ctx.catalogOn), "Hi" sends WhatsApp's own catalog: the customer adds
+// cases with +, sends the cart, and the cart comes back here as {kind:'order'}. Brands that are not in the
+// catalog (Rajnigandha: tobacco is not allowed in WhatsApp shopping) keep the list chat: type the brand name.
+//
 // step(state, input, ctx) -> {state, replies:[msg...], submit?:{shop, city}}
-//   state  : {stage, brand, cat, page, sku, cart:[{sku,qty}], shop, city}
-//   input  : {kind:'text', text} | {kind:'pick', id}   (list row / reply button id or quick-reply payload)
-//   ctx    : {catalog:{brands:[{id,name}], skus:[{name,brand,category,pcs}]}, party:{name}|null, profileName}
+//   state  : {stage, brand, cat, page, sku, cart:[{sku,qty,brand?}], shop, city, lang}
+//   input  : {kind:'text', text} | {kind:'pick', id} | {kind:'order', items:[{id, qty}], note}
+//   ctx    : {catalog:{brands:[{id,name}], skus:[{name,brand,category,pcs,unit}]}, party:{name}|null, profileName, catalogOn}
 //   msg    : {type:'text', body} | {type:'buttons', body, buttons:[{id,title}]}
 //            | {type:'list', body, button, sections:[{title, rows:[{id,title,description}]}]}
+//            | {type:'catalog', body, footer}
 // WhatsApp limits: list = max 10 rows in all, row title 24, row description 72, section title 24,
-// list button 20, reply buttons max 3 with title 20.
+// list button 20, reply buttons max 3 with title 20, footer 60.
+import { catalogBrandIds, cartIndex } from "./feed.js";
 
 export const MAX_ROWS = 10;
-const keep = (st) => ({ ...fresh(), shop: st.shop || "", city: st.city || "" });
-export const fresh = () => ({ stage: "idle", brand: "", cat: "", page: 0, sku: "", cart: [], shop: "", city: "" });
+export const LANGS = ["en", "hi", "gu"];
+const PHONE = "92743 82694";
+
+const S = {
+  hello: { en: "Hello", hi: "नमस्ते", gu: "નમસ્તે" },
+  welcome: { en: "Welcome to Luxury Wrist Brand.", hi: "Luxury Wrist Brand में आपका स्वागत है।", gu: "Luxury Wrist Brand માં આપનું સ્વાગત છે." },
+  closed: { en: "Online orders are closed right now. Please call " + PHONE + ".", hi: "अभी ऑनलाइन ऑर्डर बंद है। कृपया " + PHONE + " पर कॉल करें।", gu: "હાલ ઓનલાઇન ઓર્ડર બંધ છે. કૃપા કરી " + PHONE + " પર કૉલ કરો." },
+  whichBrand: { en: "Which brand do you want to order?", hi: "कौन से ब्रांड का ऑर्डर देना है?", gu: "કઈ બ્રાન્ડનો ઓર્ડર આપવો છે?" },
+  brandBtn: { en: "Choose brand", hi: "ब्रांड चुनें", gu: "બ્રાન્ડ પસંદ કરો" },
+  brands: { en: "Brands", hi: "ब्रांड", gu: "બ્રાન્ડ" },
+  noProducts: { en: "{b}: no product is online right now.", hi: "{b} का कोई प्रोडक्ट अभी ऑनलाइन नहीं है।", gu: "{b} ની કોઈ પ્રોડક્ટ હાલ ઓનલાઇન નથી." },
+  pickCat: { en: "{b}: choose a category 👇", hi: "{b}: कैटेगरी चुनें 👇", gu: "{b}: કેટેગરી પસંદ કરો 👇" },
+  catBtn: { en: "Category", hi: "कैटेगरी", gu: "કેટેગરી" },
+  nProducts: { en: "{n} products", hi: "{n} प्रोडक्ट", gu: "{n} પ્રોડક્ટ" },
+  moreCats: { en: "More categories ▶", hi: "और कैटेगरी ▶", gu: "વધુ કેટેગરી ▶" },
+  moreCatsD: { en: "See the other categories", hi: "बाकी कैटेगरी देखें", gu: "બાકીની કેટેગરી જુઓ" },
+  moreProds: { en: "More products ▶", hi: "और प्रोडक्ट ▶", gu: "વધુ પ્રોડક્ટ ▶" },
+  moreProdsD: { en: "See the next products", hi: "अगले प्रोडक्ट देखें", gu: "આગળની પ્રોડક્ટ જુઓ" },
+  pickProduct: { en: "{t}: choose a product 👇", hi: "{t}: प्रोडक्ट चुनें 👇", gu: "{t}: પ્રોડક્ટ પસંદ કરો 👇" },
+  productBtn: { en: "Products", hi: "प्रोडक्ट", gu: "પ્રોડક્ટ" },
+  perCase: { en: "{n} pcs / {u}", hi: "{n} pcs / {u}", gu: "{n} pcs / {u}" },
+  yourOrder: { en: "🛒 Your order ({b})", hi: "🛒 आपका ऑर्डर ({b})", gu: "🛒 તમારો ઓર્ડર ({b})" },
+  total: { en: "Total", hi: "कुल", gu: "કુલ" },
+  bMore: { en: "➕ More products", hi: "➕ और प्रोडक्ट", gu: "➕ વધુ પ્રોડક્ટ" },
+  bSend: { en: "✅ Send order", hi: "✅ ऑर्डर भेजो", gu: "✅ ઓર્ડર મોકલો" },
+  bCancel: { en: "❌ Cancel", hi: "❌ रद्द करें", gu: "❌ રદ કરો" },
+  cancelled: { en: "OK, the order is cancelled. Type \"Order\" to start a new one.", hi: "ठीक है, ऑर्डर रद्द कर दिया। नया ऑर्डर देने के लिए \"Order\" लिखें।", gu: "બરાબર, ઓર્ડર રદ કર્યો. નવો ઓર્ડર આપવા \"Order\" લખો." },
+  pending: { en: "Your last order is still open:", hi: "आपका पिछला ऑर्डर अभी बाकी है:", gu: "તમારો છેલ્લો ઓર્ડર હજી બાકી છે:" },
+  noBrand: { en: "This brand is not available now.", hi: "ये ब्रांड अभी नहीं है।", gu: "આ બ્રાન્ડ હાલ નથી." },
+  oneBrand: { en: "One brand per order. Send or cancel this order first, then order {b}.", hi: "एक ऑर्डर में एक ही ब्रांड। पहले ये ऑर्डर भेजें या रद्द करें, फिर {b} का ऑर्डर दें।", gu: "એક ઓર્ડરમાં એક જ બ્રાન્ડ. પહેલા આ ઓર્ડર મોકલો કે રદ કરો, પછી {b} નો ઓર્ડર આપો." },
+  howMany: { en: "{s}: how many {u}? Type a number", hi: "{s}: कितने {u}? नंबर लिखें", gu: "{s}: કેટલા {u}? નંબર લખો" },
+  had: { en: " (now {n}, type 0 to remove)", hi: " (अभी {n}, 0 लिखें तो हट जाएगा)", gu: " (હાલ {n}, 0 લખો તો નીકળી જશે)" },
+  stop: { en: ".", hi: "।", gu: "." },
+  nothing: { en: "No product chosen yet.", hi: "अभी कोई प्रोडक्ट नहीं चुना।", gu: "હજી કોઈ પ્રોડક્ટ પસંદ નથી કરી." },
+  askShop: { en: "Last step: type your shop name and area.\nFor example: Jay Ambe Store, Varachha Surat", hi: "आखिरी कदम: अपनी दुकान का नाम और एरिया लिखें।\nजैसे: Jay Ambe Store, Varachha Surat", gu: "છેલ્લું પગલું: તમારી દુકાનનું નામ અને વિસ્તાર લખો.\nજેમ કે: Jay Ambe Store, Varachha Surat" },
+  onlyNumber: { en: "Type only the number of {u}, for example 10.", hi: "सिर्फ़ {u} का नंबर लिखें, जैसे 10।", gu: "ફક્ત {u} નો નંબર લખો, જેમ કે 10." },
+  shopAgain: { en: "Type your shop name and area, for example: Jay Ambe Store, Varachha Surat", hi: "दुकान का नाम और एरिया लिखें, जैसे: Jay Ambe Store, Varachha Surat", gu: "દુકાનનું નામ અને વિસ્તાર લખો, જેમ કે: Jay Ambe Store, Varachha Surat" },
+  notGot: { en: "Sorry, I did not get that. Choose below 👇", hi: "समझ नहीं आया। नीचे से चुनें 👇", gu: "સમજાયું નહીં. નીચેથી પસંદ કરો 👇" },
+  done: { en: "✅ Order received: {ref}", hi: "✅ ऑर्डर मिल गया: {ref}", gu: "✅ ઓર્ડર મળી ગયો: {ref}" },
+  doneLine: { en: "{b} · {n} {u} · {k} products", hi: "{b} · {n} {u} · {k} प्रोडक्ट", gu: "{b} · {n} {u} · {k} પ્રોડક્ટ" },
+  doneEnd: { en: "Our team will confirm the rate and delivery. Thank you 🙏", hi: "हमारी टीम रेट और डिलीवरी कन्फ़र्म करेगी। धन्यवाद 🙏", gu: "અમારી ટીમ રેટ અને ડિલિવરી કન્ફર્મ કરશે. આભાર 🙏" },
+  failed: { en: "The order did not go: {e}\nPlease call " + PHONE + ".", hi: "ऑर्डर नहीं गया: {e}\nकृपया " + PHONE + " पर कॉल करें।", gu: "ઓર્ડર ગયો નહીં: {e}\nકૃપા કરી " + PHONE + " પર કૉલ કરો." },
+  error: { en: "Something went wrong. Please write again after a while or call " + PHONE + ".", hi: "अभी कुछ गड़बड़ है। कृपया थोड़ी देर बाद फिर लिखें या " + PHONE + " पर कॉल करें।", gu: "હાલ કંઈક ગડબડ છે. થોડી વાર પછી ફરી લખો અથવા " + PHONE + " પર કૉલ કરો." },
+  langSet: { en: "OK, I will write in English.", hi: "ठीक है, अब हिंदी में लिखेंगे।", gu: "બરાબર, હવે ગુજરાતીમાં લખીશું." },
+  catalog: { en: "Tap the button below to see all products. Add cases with +, then send the cart 🛒\nPrice shown is about MRP × pieces; your bill has your own rate.",
+    hi: "नीचे बटन दबाकर सारे प्रोडक्ट देखें। + से केस डालें, फिर कार्ट भेजें 🛒\nदिखाया दाम लगभग MRP × पीस है; बिल में आपका अपना रेट लगेगा।",
+    gu: "નીચે બટન દબાવી બધી પ્રોડક્ટ જુઓ. + થી કેસ ઉમેરો, પછી કાર્ટ મોકલો 🛒\nબતાવેલો ભાવ અંદાજે MRP × પીસ છે; બિલમાં તમારો પોતાનો રેટ લાગશે." },
+  footer: { en: "To change language, type Language", hi: "भाषा बदलने के लिए Language लिखें", gu: "ભાષા બદલવા Language લખો" },
+  other: { en: "To order {b}, type \"{b}\".", hi: "{b} का ऑर्डर देना हो तो \"{b}\" लिखें।", gu: "{b} નો ઓર્ડર આપવો હોય તો \"{b}\" લખો." },
+  gone: { en: "{n} product(s) in your cart are not available now, so I left them out.", hi: "कार्ट के {n} प्रोडक्ट अभी नहीं मिलते, उन्हें छोड़ दिया।", gu: "કાર્ટની {n} પ્રોડક્ટ હાલ મળતી નથી, એ છોડી દીધી." },
+  noneLeft: { en: "None of the products in your cart is available now. Please call " + PHONE + ".", hi: "कार्ट का कोई प्रोडक्ट अभी नहीं मिलता। कृपया " + PHONE + " पर कॉल करें।", gu: "કાર્ટની કોઈ પ્રોડક્ટ હાલ મળતી નથી. કૃપા કરી " + PHONE + " પર કૉલ કરો." },
+  case1: { en: "case", hi: "केस", gu: "કેસ" }, caseN: { en: "cases", hi: "केस", gu: "કેસ" },
+  box1: { en: "box", hi: "बॉक्स", gu: "બોક્સ" }, boxN: { en: "boxes", hi: "बॉक्स", gu: "બોક્સ" },
+};
+const L = (st) => (LANGS.includes(st && st.lang) ? st.lang : "en");
+export function tr(lang, k, vars) {
+  const e = S[k] || {}; let t = e[LANGS.includes(lang) ? lang : "en"] || e.en || k;
+  for (const [a, b] of Object.entries(vars || {})) t = t.split("{" + a + "}").join(String(b));
+  return t;
+}
+// Language chooser: always in all three, so anyone can read it.
+export function langMenu(lead) {
+  return { type: "buttons", body: (lead ? lead + "\n\n" : "") + "Choose your language 👇\nअपनी भाषा चुनें · તમારી ભાષા પસંદ કરો",
+    buttons: [{ id: "l:en", title: "English" }, { id: "l:hi", title: "हिंदी" }, { id: "l:gu", title: "ગુજરાતી" }] };
+}
+
+const keep = (st) => ({ ...fresh(), shop: st.shop || "", city: st.city || "", lang: st.lang || "" });
+export const fresh = () => ({ stage: "idle", brand: "", cat: "", page: 0, sku: "", cart: [], shop: "", city: "", lang: "" });
 const cut = (s, n) => { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-const START = /^(hi+|hello|hey|hii|order|order karen|order karein|order करें|ऑर्डर|ऑर्डर करें|menu|start|namaste|नमस्ते|jai shree krishna|kem cho)\b/i;
-const CANCEL = /^(cancel|stop|रद्द|रद्द करें|band|बंद)\b/i;
+const START = /^(hi+|hello|hey|hii|order|order karen|order karein|order करें|ऑर्डर|ऑर्डर करें|menu|start|namaste|नमस्ते|jai shree krishna|kem cho|કેમ છો|નમસ્તે|ઓર્ડર)\b/i;
+const CANCEL = /^(cancel|stop|रद्द|रद्द करें|band|बंद|રદ|બંધ)\b/i;
+const LANGWORD = /^(language|lang|bhasha|bhasa|भाषा|ભાષા)$/i;
 
 function brandSkus(ctx, brand) { return (ctx.catalog.skus || []).filter((s) => s.brand === brand); }
 function brandName(ctx, id) { return ((ctx.catalog.brands || []).find((b) => b.id === id) || {}).name || ""; }
 function cats(list) { return [...new Set(list.map((s) => s.category || "Other"))]; }
-function caseWord(n) { return n === 1 ? "केस" : "केस"; }
+function skuOf(ctx, name) { return (ctx.catalog.skus || []).find((s) => s.name === name) || null; }
+const isBox = (s) => /box/i.test((s && s.unit) || "");
+function unitWord(lang, sku, n) { return tr(lang, (isBox(sku) ? "box" : "case") + (n === 1 ? "1" : "N")); }
+const brandOf = (st, c) => c.brand || st.brand;
 
-export function hello(ctx) {
+export function hello(ctx, lang) {
   const who = ctx.party && ctx.party.name ? ctx.party.name : ctx.profileName || "";
-  return "नमस्ते" + (who ? " " + who : "") + " 🙏";
+  return tr(lang, "hello") + (who ? " " + who : "") + " 🙏";
 }
 
-function brandMenu(ctx, lead) {
+function brandMenu(ctx, lang, lead) {
   const brands = (ctx.catalog.brands || []).slice(0, MAX_ROWS);
-  if (!brands.length) return { type: "text", body: "अभी ऑनलाइन ऑर्डर बंद है। कृपया 92743 82694 पर कॉल करें।" };
+  if (!brands.length) return { type: "text", body: tr(lang, "closed") };
   return {
-    type: "list", body: (lead ? lead + "\n" : "") + "कौन से ब्रांड का ऑर्डर देना है?", button: "ब्रांड चुनें",
-    sections: [{ title: "ब्रांड", rows: brands.map((b) => {
+    type: "list", body: (lead ? lead + "\n" : "") + tr(lang, "whichBrand"), button: tr(lang, "brandBtn"),
+    sections: [{ title: tr(lang, "brands"), rows: brands.map((b) => {
       const some = brandSkus(ctx, b.id).slice(0, 4).map((s) => s.name).join(", ");
       return { id: "b:" + b.id, title: cut(b.name, 24), description: cut(some, 72) };
     }) }],
   };
 }
 
-// Products of the brand: one list when they fit, else categories first, then pages of 9 + "More".
+// Products of the brand: one list when they fit, else categories first (pages of 9 + "More"), then pages of 9 + "More".
 function productMenu(ctx, st) {
+  const lang = L(st);
   const all = brandSkus(ctx, st.brand);
   const bn = brandName(ctx, st.brand);
-  if (!all.length) return { type: "text", body: bn + " का कोई प्रोडक्ट अभी ऑनलाइन नहीं है।" };
+  if (!all.length) return { type: "text", body: tr(lang, "noProducts", { b: bn }) };
   const cs = cats(all);
   if (all.length > MAX_ROWS && cs.length > 1 && !st.cat) {
-    return { type: "list", body: bn + ": कैटेगरी चुनें 👇", button: "कैटेगरी",
-      sections: [{ title: "कैटेगरी", rows: cs.slice(0, MAX_ROWS).map((c, i) => ({ id: "c:" + i, title: cut(c, 24),
-        description: cut(all.filter((s) => (s.category || "Other") === c).length + " प्रोडक्ट", 72) })) }] };
+    const per = cs.length > MAX_ROWS ? MAX_ROWS - 1 : MAX_ROWS;
+    const page = Math.max(0, Math.min(st.page || 0, Math.ceil(cs.length / per) - 1));
+    const rows = cs.slice(page * per, page * per + per).map((c, j) => ({ id: "c:" + (page * per + j), title: cut(c, 24),
+      description: cut(tr(lang, "nProducts", { n: all.filter((s) => (s.category || "Other") === c).length }), 72) }));
+    if (cs.length > per * (page + 1)) rows.push({ id: "cp:" + (page + 1), title: tr(lang, "moreCats"), description: tr(lang, "moreCatsD") });
+    return { type: "list", body: tr(lang, "pickCat", { b: bn }), button: tr(lang, "catBtn"), sections: [{ title: tr(lang, "catBtn"), rows }] };
   }
   const list = st.cat ? all.filter((s) => (s.category || "Other") === st.cat) : all;
   const per = list.length > MAX_ROWS ? MAX_ROWS - 1 : MAX_ROWS;
@@ -57,28 +138,58 @@ function productMenu(ctx, st) {
   const rows = list.slice(page * per, page * per + per).map((s) => {
     const inCart = (st.cart || []).find((c) => c.sku === s.name);
     return { id: "p:" + s.name, title: cut(s.name, 24),
-      description: cut([s.name.length > 24 ? s.name : "", s.pcs ? s.pcs + " pcs / case" : "", inCart ? "🛒 " + inCart.qty + " केस" : ""].filter(Boolean).join(" · "), 72) };
+      description: cut([s.name.length > 24 ? s.name : "", s.pcs ? tr(lang, "perCase", { n: s.pcs, u: unitWord(lang, s, 1) }) : "",
+        inCart ? "🛒 " + inCart.qty + " " + unitWord(lang, s, inCart.qty) : ""].filter(Boolean).join(" · "), 72) };
   });
-  if (list.length > per * (page + 1)) rows.push({ id: "pg:" + (page + 1), title: "और प्रोडक्ट ▶", description: "अगले प्रोडक्ट देखें" });
-  return { type: "list", body: bn + (st.cat ? " · " + st.cat : "") + ": प्रोडक्ट चुनें 👇", button: "प्रोडक्ट",
+  if (list.length > per * (page + 1)) rows.push({ id: "pg:" + (page + 1), title: tr(lang, "moreProds"), description: tr(lang, "moreProdsD") });
+  return { type: "list", body: tr(lang, "pickProduct", { t: bn + (st.cat ? " · " + st.cat : "") }), button: tr(lang, "productBtn"),
     sections: [{ title: cut(st.cat || bn, 24), rows }] };
 }
 
+function totalLine(ctx, lang, items) {
+  const n = items.reduce((a, c) => a + c.qty, 0);
+  const box = items.length && items.every((c) => isBox(skuOf(ctx, c.sku)));
+  return { n, u: tr(lang, (box ? "box" : "case") + (n === 1 ? "1" : "N")) };
+}
 export function cartText(ctx, st) {
-  const total = st.cart.reduce((a, c) => a + c.qty, 0);
-  return "🛒 आपका ऑर्डर (" + brandName(ctx, st.brand) + ")\n" +
-    st.cart.map((c) => "• " + c.sku + " — " + c.qty + " " + caseWord(c.qty)).join("\n") +
-    "\nकुल: " + total + " केस";
+  const lang = L(st);
+  const brands = [...new Set(st.cart.map((c) => brandOf(st, c)))];
+  const t = totalLine(ctx, lang, st.cart);
+  return tr(lang, "yourOrder", { b: brands.map((b) => brandName(ctx, b)).join(", ") }) + "\n" +
+    st.cart.map((c) => "• " + c.sku + " — " + c.qty + " " + unitWord(lang, skuOf(ctx, c.sku), c.qty)).join("\n") +
+    "\n" + tr(lang, "total") + ": " + t.n + " " + t.u;
 }
 function cartMenu(ctx, st, lead) {
+  const lang = L(st);
   return { type: "buttons", body: (lead ? lead + "\n\n" : "") + cartText(ctx, st),
-    buttons: [{ id: "a:more", title: "➕ और प्रोडक्ट" }, { id: "a:send", title: "✅ ऑर्डर भेजो" }, { id: "a:cancel", title: "❌ रद्द करें" }] };
+    buttons: [{ id: "a:more", title: tr(lang, "bMore") }, { id: "a:send", title: tr(lang, "bSend") }, { id: "a:cancel", title: tr(lang, "bCancel") }] };
 }
 
-// Whole cases: "10", "10 case", "१०".
+// What "Hi" opens: WhatsApp's own catalog (when on), else the brand list.
+export function mainMenu(ctx, st, lead) {
+  const lang = L(st);
+  const inCat = ctx.catalogOn ? catalogBrandIds(ctx.catalog) : [];
+  if (inCat.length) {
+    st.stage = "brand";
+    const out = [{ type: "catalog", body: (lead ? lead + "\n\n" : "") + tr(lang, "catalog"), footer: tr(lang, "footer") }];
+    const others = (ctx.catalog.brands || []).filter((b) => !inCat.includes(b.id) && brandSkus(ctx, b.id).length);
+    if (others.length) out.push({ type: "text", body: others.map((b) => tr(lang, "other", { b: b.name })).join("\n") });
+    return out;
+  }
+  const brands = ctx.catalog.brands || [];
+  if (brands.length === 1) {
+    st.brand = brands[0].id; st.stage = "product";
+    return [...(lead ? [{ type: "text", body: lead }] : []), productMenu(ctx, st)];
+  }
+  st.stage = "brand";
+  return [brandMenu(ctx, lang, lead)];
+}
+
+// Whole cases: "10", "10 case", "१०", "૧૦".
 export function parseQty(text) {
-  const t = String(text || "").replace(/[०-९]/g, (d) => String("०१२३४५६७८९".indexOf(d))).trim();
-  const m = t.match(/^(\d{1,4})\s*(cs|case|cases|केस|पेटी|peti|box)?\.?$/i);
+  const t = String(text || "").replace(/[०-९]/g, (d) => String("०१२३४५६७८९".indexOf(d)))
+    .replace(/[૦-૯]/g, (d) => String("૦૧૨૩૪૫૬૭૮૯".indexOf(d))).trim();
+  const m = t.match(/^(\d{1,4})\s*(cs|case|cases|केस|पेटी|peti|box|boxes|बॉक्स|કેસ|પેટી|બોક્સ)?\.?$/i);
   return m ? Number(m[1]) : null;
 }
 
@@ -89,6 +200,12 @@ function findSku(ctx, brand, text) {
   const hits = brandSkus(ctx, brand).filter((s) => words.every((w) => norm(s.name).includes(w)));
   return hits.length === 1 ? hits[0] : null;
 }
+// Typed a brand name ("Rajnigandha").
+function findBrand(ctx, text) {
+  const t = norm(text);
+  if (!t) return null;
+  return (ctx.catalog.brands || []).find((b) => norm(b.name) === t || norm(b.name).replace(/ /g, "") === t.replace(/ /g, "")) || null;
+}
 
 export function step(state, input, ctx) {
   let st = { ...fresh(), ...(state || {}) };
@@ -96,25 +213,62 @@ export function step(state, input, ctx) {
   const out = (replies, extra) => ({ state: st, replies, ...(extra || {}) });
   const pick = input.kind === "pick" ? String(input.id || "") : "";
   const text = input.kind === "text" ? String(input.text || "").trim() : "";
+  let lang = L(st);
+  const firstTime = !st.lang;
+
+  // Cart sent from the WhatsApp catalog: it is the whole order.
+  if (input.kind === "order") {
+    const idx = cartIndex(ctx.catalog);
+    const items = [];
+    let gone = 0;
+    for (const it of input.items || []) {
+      const p = idx.get(String(it.id || ""));
+      const q = Math.floor(Number(it.qty) || 0);
+      if (!p || q <= 0) { gone++; continue; }
+      const had = items.find((c) => c.sku === p.sku);
+      if (had) had.qty += q; else items.push({ sku: p.sku, qty: q, brand: p.brand });
+    }
+    st = keep(st);
+    if (!items.length) return out([{ type: "text", body: tr(lang, "noneLeft") }]);
+    st.cart = items.slice(0, 60);
+    st.brand = items[0].brand;
+    st.note = String(input.note || "").replace(/\s+/g, " ").trim().slice(0, 200);
+    const pre = gone ? [{ type: "text", body: tr(lang, "gone", { n: gone }) }] : [];
+    if (!ctx.party && !st.shop) {
+      st.stage = "shop";
+      return out([...pre, { type: "text", body: cartText(ctx, st) + "\n\n" + tr(lang, "askShop") }]);
+    }
+    return out(pre, { submit: { shop: st.shop, city: st.city } });
+  }
+
+  if (pick.startsWith("l:") && LANGS.includes(pick.slice(2))) {
+    st.lang = lang = pick.slice(2);
+    if (st.cart.length) return out([cartMenu(ctx, st, tr(lang, "langSet"))]);
+    st = keep(st);
+    return out(mainMenu(ctx, st, tr(lang, "langSet")));
+  }
+  if (!pick && LANGWORD.test(text)) return out([langMenu()]);
 
   if (pick === "a:cancel" || CANCEL.test(text)) {
     st = keep(st);
-    return out([{ type: "text", body: "ठीक है, ऑर्डर रद्द कर दिया। नया ऑर्डर देने के लिए \"Order\" लिखें।" }]);
+    return out([{ type: "text", body: tr(lang, "cancelled") }]);
   }
   // Template "Order करें" button, or hi / order typed: start (keep a half-made cart).
   if (/^(order|start|ORDER)$/i.test(pick) || (!pick && START.test(text) && st.stage !== "qty" && st.stage !== "shop")) {
-    if (st.cart.length) return out([cartMenu(ctx, st, hello(ctx) + " आपका पिछला ऑर्डर अभी बाकी है:")]);
+    const head = hello(ctx, lang) + " " + tr(lang, "welcome");
+    if (st.cart.length) return out([cartMenu(ctx, st, hello(ctx, lang) + " " + tr(lang, "pending"))]);
     st = keep(st);
-    const brands = ctx.catalog.brands || [];
-    if (brands.length === 1) { st.brand = brands[0].id; st.stage = "product"; return out([{ type: "text", body: hello(ctx) }, productMenu(ctx, st)]); }
-    st.stage = "brand";
-    return out([brandMenu(ctx, hello(ctx))]);
+    // Before a language is chosen: English, with the language buttons first.
+    if (firstTime) return out([langMenu(head), ...mainMenu(ctx, st)]);
+    return out(mainMenu(ctx, st, head));
   }
-  if (pick.startsWith("b:")) {
-    const id = pick.slice(2);
-    if (!brandName(ctx, id)) return out([brandMenu(ctx, "ये ब्रांड अभी नहीं है।")]);
-    if (st.cart.length && st.brand && st.brand !== id) {
-      return out([cartMenu(ctx, st, "एक ऑर्डर में एक ही ब्रांड। पहले ये ऑर्डर भेजें या रद्द करें, फिर " + brandName(ctx, id) + " का ऑर्डर दें।")]);
+  const typedBrand = !pick && text && st.stage !== "qty" && st.stage !== "shop" ? findBrand(ctx, text) : null;
+  const bpick = pick.startsWith("b:") ? pick.slice(2) : typedBrand ? typedBrand.id : "";
+  if (bpick) {
+    const id = bpick;
+    if (!brandName(ctx, id)) return out([brandMenu(ctx, lang, tr(lang, "noBrand"))]);
+    if (st.cart.length && st.cart.some((c) => brandOf(st, c) !== id)) {
+      return out([cartMenu(ctx, st, tr(lang, "oneBrand", { b: brandName(ctx, id) }))]);
     }
     st.brand = id; st.cat = ""; st.page = 0; st.stage = "product";
     return out([productMenu(ctx, st)]);
@@ -124,29 +278,35 @@ export function step(state, input, ctx) {
     st.cat = c || ""; st.page = 0; st.stage = "product";
     return out([productMenu(ctx, st)]);
   }
+  if (pick.startsWith("cp:")) { st.cat = ""; st.page = Number(pick.slice(3)) || 0; st.stage = "product"; return out([productMenu(ctx, st)]); }
   if (pick.startsWith("pg:")) { st.page = Number(pick.slice(3)) || 0; return out([productMenu(ctx, st)]); }
   if (pick.startsWith("p:")) {
     const s = brandSkus(ctx, st.brand).find((x) => x.name === pick.slice(2));
     if (!s) return out([productMenu(ctx, st)]);
     st.sku = s.name; st.stage = "qty";
     const had = st.cart.find((c) => c.sku === s.name);
-    return out([{ type: "text", body: s.name + ": कितने केस? नंबर लिखें" + (had ? " (अभी " + had.qty + ", 0 लिखें तो हट जाएगा)" : "") + "।" }]);
+    return out([{ type: "text", body: tr(lang, "howMany", { s: s.name, u: unitWord(lang, s, 2) }) + (had ? tr(lang, "had", { n: had.qty }) : "") + tr(lang, "stop") }]);
   }
-  if (pick === "a:more") { st.cat = ""; st.page = 0; st.stage = "product"; return out([productMenu(ctx, st)]); }
+  if (pick === "a:more") {
+    st.cat = ""; st.page = 0; st.stage = "product";
+    if (!st.brand) return out(mainMenu(ctx, st));
+    return out([productMenu(ctx, st)]);
+  }
   if (pick === "a:send") {
-    if (!st.cart.length) return out([st.brand ? productMenu(ctx, st) : brandMenu(ctx, "अभी कोई प्रोडक्ट नहीं चुना।")]);
+    if (!st.cart.length) return out(st.brand ? [productMenu(ctx, st)] : mainMenu(ctx, st, tr(lang, "nothing")));
     if (!ctx.party && !st.shop) {
       st.stage = "shop";
-      return out([{ type: "text", body: "आखिरी कदम: अपनी दुकान का नाम और एरिया लिखें।\nजैसे: Jay Ambe Store, Varachha Surat" }]);
+      return out([{ type: "text", body: tr(lang, "askShop") }]);
     }
     return out([], { submit: { shop: st.shop, city: st.city } });
   }
 
   if (st.stage === "qty" && text) {
     const n = parseQty(text);
-    if (n == null || n > 5000) return out([{ type: "text", body: "सिर्फ़ केस का नंबर लिखें, जैसे 10।" }]);
+    const sku = skuOf(ctx, st.sku);
+    if (n == null || n > 5000) return out([{ type: "text", body: tr(lang, "onlyNumber", { u: unitWord(lang, sku, 2) }) }]);
     st.cart = st.cart.filter((c) => c.sku !== st.sku);
-    if (n > 0) st.cart.push({ sku: st.sku, qty: n });
+    if (n > 0) st.cart.push({ sku: st.sku, qty: n, brand: st.brand });
     if (st.cart.length > 60) st.cart = st.cart.slice(0, 60);
     st.sku = ""; st.stage = "cart";
     if (!st.cart.length) return out([productMenu(ctx, st)]);
@@ -154,7 +314,7 @@ export function step(state, input, ctx) {
   }
   if (st.stage === "shop" && text) {
     const clean = text.replace(/\s+/g, " ").slice(0, 160);
-    if (clean.length < 3 || /(https?:\/\/|www\.)/i.test(clean)) return out([{ type: "text", body: "दुकान का नाम और एरिया लिखें, जैसे: Jay Ambe Store, Varachha Surat" }]);
+    if (clean.length < 3 || /(https?:\/\/|www\.)/i.test(clean)) return out([{ type: "text", body: tr(lang, "shopAgain") }]);
     const i = clean.indexOf(",");
     st.shop = (i > 0 ? clean.slice(0, i) : clean).trim().slice(0, 100);
     st.city = (i > 0 ? clean.slice(i + 1) : "").trim().slice(0, 60);
@@ -163,20 +323,36 @@ export function step(state, input, ctx) {
   // Typed a product name while choosing products: "thums up 250".
   if (text && st.brand && (st.stage === "product" || st.stage === "cart")) {
     const s = findSku(ctx, st.brand, text);
-    if (s) { st.sku = s.name; st.stage = "qty"; return out([{ type: "text", body: s.name + ": कितने केस? नंबर लिखें।" }]); }
-    return out([st.cart.length ? cartMenu(ctx, st, "समझ नहीं आया। नीचे से चुनें 👇") : productMenu(ctx, st)]);
+    if (s) { st.sku = s.name; st.stage = "qty"; return out([{ type: "text", body: tr(lang, "howMany", { s: s.name, u: unitWord(lang, s, 2) }) + tr(lang, "stop") }]); }
+    return out([st.cart.length ? cartMenu(ctx, st, tr(lang, "notGot")) : productMenu(ctx, st)]);
   }
   // Anything else: start.
   if (st.cart.length) return out([cartMenu(ctx, st)]);
-  st = keep(st); st.stage = "brand";
-  return out([brandMenu(ctx, hello(ctx) + " Luxury Wrist Brand में आपका स्वागत है।")]);
+  st = keep(st);
+  const head = hello(ctx, lang) + " " + tr(lang, "welcome");
+  if (firstTime) return out([langMenu(head), ...mainMenu(ctx, st)]);
+  return out(mainMenu(ctx, st, head));
 }
 
-// After the order is saved.
-export function doneText(ctx, st, ref) {
-  const total = st.cart.reduce((a, c) => a + c.qty, 0);
-  return "✅ ऑर्डर मिल गया: " + ref + "\n" + brandName(ctx, st.brand) + " · " + total + " केस · " + st.cart.length + " प्रोडक्ट\n" +
-    "हमारी टीम रेट और डिलीवरी कन्फ़र्म करेगी। धन्यवाद 🙏";
+// Cart split by brand: one order per brand (an order has one brand).
+export function orderGroups(st) {
+  const m = new Map();
+  for (const c of st.cart || []) {
+    const b = brandOf(st, c);
+    if (!m.has(b)) m.set(b, []);
+    m.get(b).push({ sku: c.sku, qty: c.qty });
+  }
+  return [...m].map(([brand, items]) => ({ brand, items }));
+}
+
+// After the order is saved. done = [{brand, items, ref}] (or a ref string for one brand).
+export function doneText(ctx, st, done) {
+  const lang = L(st);
+  const list = typeof done === "string" || done == null ? orderGroups(st).map((g) => ({ ...g, ref: done || "" })) : done;
+  return list.map((g) => {
+    const t = totalLine(ctx, lang, g.items);
+    return tr(lang, "done", { ref: g.ref }) + "\n" + tr(lang, "doneLine", { b: brandName(ctx, g.brand), n: t.n, u: t.u, k: g.items.length });
+  }).join("\n\n") + "\n" + tr(lang, "doneEnd");
 }
 
 // Meta webhook message -> input. Returns null for messages we do not read (status, reaction...).
@@ -186,6 +362,11 @@ export function inputOf(msg) {
   if (msg.type === "interactive") {
     const r = msg.interactive?.list_reply || msg.interactive?.button_reply;
     return r ? { kind: "pick", id: String(r.id || "").slice(0, 200) } : null;
+  }
+  // Cart sent from the WhatsApp catalog.
+  if (msg.type === "order") {
+    const items = (msg.order?.product_items || []).slice(0, 100).map((p) => ({ id: String(p?.product_retailer_id || "").slice(0, 100), qty: Number(p?.quantity) || 0 }));
+    return { kind: "order", items, note: String(msg.order?.text || "").slice(0, 300) };
   }
   // Template quick-reply button ("Order करें").
   if (msg.type === "button") return { kind: "pick", id: /order/i.test(String(msg.button?.payload || msg.button?.text || "")) ? "order" : String(msg.button?.payload || "").slice(0, 200) };
@@ -200,6 +381,9 @@ export function apiBody(to, m) {
   if (m.type === "list") return { ...base, type: "interactive", interactive: { type: "list", body: { text: cut(m.body, 1024) },
     action: { button: cut(m.button, 20), sections: m.sections.map((s) => ({ title: cut(s.title, 24),
       rows: s.rows.slice(0, MAX_ROWS).map((r) => ({ id: cut(r.id, 200), title: cut(r.title, 24), ...(r.description ? { description: cut(r.description, 72) } : {}) })) })) } } };
+  if (m.type === "catalog") return { ...base, type: "interactive", interactive: { type: "catalog_message", body: { text: cut(m.body, 1024) },
+    ...(m.footer ? { footer: { text: cut(m.footer, 60) } } : {}),
+    action: { name: "catalog_message", ...(m.thumb ? { parameters: { thumbnail_product_retailer_id: m.thumb } } : {}) } } };
   if (m.type === "image") return { ...base, type: "image", image: { id: m.media_id, ...(m.caption ? { caption: cut(m.caption, 1024) } : {}) } };
   return { ...base, type: "text", text: { body: cut(m.body, 4096), preview_url: false } };
 }
