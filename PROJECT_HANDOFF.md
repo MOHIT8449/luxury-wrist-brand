@@ -10,6 +10,15 @@
   their access rules). All Listings keywords include "rate list slab rate sku master" so search finds it. Inventory unchanged.
   Reached from All Listings: Slab Rate list button, ⋮ menu (Landing & scheme, Photo & sequence), Update rate / Edit SKU popups.
 
+## Every master's Add / Edit popup in the same Flipkart look (17 Dec 2026, Mohit)
+- After the SKU popup, Mohit asked the same look for every "first time add" master. New shared `lwb-fk-form.js`
+  (`LWBFkForm.mount({card,title,grid,actions,primary,sections,tips,units,side,docs})`) re-dresses a page's own popup:
+  header (‹ back, title, Save first in blue, Clear / Cancel), section tabs with filled counts, rows label | ⓘ | box | unit,
+  red * from the label's "*", right panel = live name card + the page's photo / document uploads. Rows stay inside their
+  own grid (e.g. fleet's `#form [data-drv]` still works); forms that re-render (fleet tabs) are re-dressed by an observer.
+- Used in: customer-master (party), supplier-master, fleet-master (vehicle + employee), fixed-assets, users (Add user;
+  Create Login is linked to its form with `form=`). Company / Brand stays an inline form (not a popup). No SQL.
+
 ## Add / Edit SKU popup in Flipkart "Add a Single Listing" style (17 Dec 2026, Mohit)
 - Mohit sent Flipkart's single-listing form screenshots and asked the SKU popup to look like it, still a popup with the same fields and flow.
 - New `sku-form-fk.js` (loaded by `sku-master.html` after master-popup) only re-arranges `#skuFormPanel`: header with ‹ back + title +
