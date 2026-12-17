@@ -806,5 +806,34 @@
       setTab();
     })();
   </script>
+<script src="lwb-fk-form.js?v=20261217a"></script>
+<script>
+/* Flipkart-style Add / Edit popup for Vehicle and Employee Master (Mohit, 17 Dec 2026). Same fields and save. */
+(function(){const v=LWBFkForm.val,c=document.getElementById("formCard"),has=id=>!!document.getElementById(id);
+LWBFkForm.mount({key:"fleet",card:c,title:"formTitle",tag:"formInfo",grid:"form",actions:c.querySelector(".fm-actions"),primary:"save",
+  hide:[c.querySelector(".erp-card-head")],docs:"docsBox",
+  sections:()=>has("f_vehicle_no")?[
+    {title:"Vehicle Information",ids:["f_vehicle_no","f_vehicle_type","f_capacity_kg","f_size_ton"]},
+    {title:"Owner Details",ids:["f_ownership","f_transporter_name","f_owner_mobile"]},
+    {title:"Document Expiry",ids:["f_insurance_expiry","f_puc_expiry","f_fitness_expiry","f_permit_expiry"]},
+    {title:"Status Details",ids:["f_is_active","f_note"]}]:[
+    {title:"Employee Information",ids:["f_emp_code","f_name","f_designation","f_third_party","f_mobile","f_alt_mobile"]},
+    {title:"Salary & Joining",ids:["f_monthly_salary","f_joining_date","f_is_active"]},
+    {title:"Driver Details",ids:["f_license_no","f_license_expiry","f_default_vehicle_id","f_transporter_name","f_address"]},
+    {title:"Other Details",ids:["f_note"]}],
+  units:{f_capacity_kg:"KG",f_monthly_salary:"INR"},
+  tips:{f_vehicle_no:"Number plate, e.g. GJ05FW9821.",f_vehicle_type:"Tempo, Truck, Pickup…",f_capacity_kg:"Most weight the vehicle can carry.",
+    f_size_ton:"Size used for per-party trip rent.",f_ownership:"Own vehicle, transporter's, or hired at a fixed rent.",f_owner_mobile:"Owner / transporter mobile.",
+    f_insurance_expiry:"Expiry alerts show before this date.",f_is_active:"Inactive / Left are hidden from new trips and lists.",
+    f_emp_code:"Blank = next ID by itself.",f_name:"Full name of the person.",f_designation:"Work / Post. Driver = shows in the driver list.",
+    f_third_party:"Third-party driver: no salary, rent is paid on the vehicle.",f_mobile:"10-digit mobile. A driver logs in to Driver Portal with it.",
+    f_monthly_salary:"Salary per month. Salary and advances use it.",f_joining_date:"DD/MM/YYYY.",f_license_no:"Driving licence number.",
+    f_default_vehicle_id:"Vehicle this driver usually drives."},
+  side:()=>has("f_vehicle_no")?{heading:"Vehicle number will be shown here",title:v("f_vehicle_no"),empty:"Type the vehicle number",
+      lines:[["Type",v("f_vehicle_type")],["Capacity",v("f_capacity_kg")?v("f_capacity_kg")+" KG":""],["Ownership",v("f_ownership")],["Owner",v("f_transporter_name")],["Status",v("f_is_active")]]}
+    :{heading:"Employee name will be shown here",title:v("f_name"),empty:"Type the employee name",
+      lines:[["ID",v("f_emp_code")],["Work / Post",v("f_designation")],["Mobile",v("f_mobile")],["Salary",v("f_monthly_salary")?"₹"+v("f_monthly_salary"):""],["Status",v("f_is_active")]]}});
+})();
+</script>
 </body>
 </html>

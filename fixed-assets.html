@@ -202,5 +202,21 @@
 window.MP=LWBMasterPopup.mount({panel:"formCard",bar:document.querySelector("#listTitle").parentNode.querySelector(".fa-tools"),newLabel:"+ New Asset",
   onNew:()=>document.getElementById("clear").click(),canNew:()=>!!(window.faCan&&faCan()),cancelAfter:"clear",cards:"#list",mainCol:1});
 </script>
+<script src="lwb-fk-form.js?v=20261217a"></script>
+<script>
+/* Flipkart-style Add / Edit asset popup (Mohit, 17 Dec 2026). Same fields and save. */
+(function(){const v=LWBFkForm.val,c=document.getElementById("formCard");
+LWBFkForm.mount({key:"fa",card:c,title:"formTitle",grid:"form",actions:c.querySelector(".fa-actions"),primary:"save",
+  hide:[c.querySelector(".erp-card-head")],docs:document.getElementById("docsTitle").parentNode,
+  sections:[{title:"Asset Information",ids:["f_asset_code","f_asset_name","f_category","f_serial_no"]},
+    {title:"Purchase Details",ids:["f_purchase_date","f_supplier_name","f_bill_no","f_amount","f_gst_amount","f_warranty_till"]},
+    {title:"Location & Status",ids:["f_location","f_assigned_to","f_status","f_status_date","f_note"]}],
+  units:{f_amount:"INR",f_gst_amount:"INR"},
+  tips:{f_asset_code:"Blank = next ID by itself (FA001…).",f_asset_name:"What it is, e.g. HP LaserJet printer.",f_category:"Group for the list and filters.",
+    f_amount:"Price without GST.",f_gst_amount:"GST paid on the bill.",f_location:"Where it is kept.",f_assigned_to:"Who uses it.",f_status:"In use, repair, sold, scrapped or lost."},
+  side:()=>({heading:"Asset name will be shown here",title:v("f_asset_name"),empty:"Type the asset name",
+    lines:[["Asset ID",v("f_asset_code")],["Category",v("f_category")],["Amount",v("f_amount")?"₹"+v("f_amount"):""],["Location",v("f_location")],["Status",v("f_status")]]})});
+})();
+</script>
 </body>
 </html>
