@@ -10,6 +10,7 @@
   <script src="erp-shell.js?v=20261217sp"></script>
   <script src="pack-match.js"></script>
   <script src="mepd-scheme.js"></script>
+  <script src="erp-embed.js"></script>
   <script src="slab-image.js"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
@@ -859,7 +860,9 @@
           slabs.filter(x=>!x.is_base&&String((r.own||{})[x.code]??"")!==String((t.own||{})[x.code]??"")).map(x=>x.name+" "+fmt((t.own||{})[x.code]??"")).join(", ")||"rates");
         r.slab3_rate=t.slab3_rate;r.own=t.own;if(st.mode==="oms")r.oms=t.oms;
         el("vf").value=vf||today;el("note").value=(auto+(own?" · "+own:"")).slice(0,200);
+        if(window.LWBEmbed)LWBEmbed.saving();
         w.remove();render();await save();
+        if(window.LWBEmbed)LWBEmbed.done(!isDirty());
       };
     }
 
@@ -1336,6 +1339,11 @@
       el("proiBtn").onclick=partyRoiSet;
       window.addEventListener("hashchange",()=>{tab=tab==="slabrate"&&slabPage()?"landing":tab;render();ERPShell.mount({role:u.realRole||u.role,name:u.name,onLogout:logout,group:"Settings",title:slabPage()?"Slab Rate":"Rate & Scheme"})});
       try{await load()}catch(e){}
+      // All Listings (listings.html): ?upd=<pack id> opens Update rate of that pack; with &embed=1 only the popup shows.
+      const upd=new URLSearchParams(location.search).get("upd");
+      if(upd){const i=packs.findIndex(x=>x.id===upd);
+        if(i>=0){if(window.LWBEmbed)LWBEmbed.watch(".rt-back");await openUpdate(i)}
+        else if(window.LWBEmbed&&LWBEmbed.on){await ERPShell.alert("This pack was not found.");LWBEmbed.close()}}
     })();
   </script>
 </body>
