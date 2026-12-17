@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 140, "date": "2026-12-17", "roles": ["admin", "manager"], "page": "listings.html",
+     "en": {"t": "New look for the Add / Edit SKU popup", "d": "The SKU popup now looks like Flipkart's listing form: sections with tabs and counts, label on the left, unit next to each box, and a live product title with the photo on the right. Same fields and same Save."},
+     "hi": {"t": "SKU जोड़ने / बदलने का पॉपअप नए रूप में", "d": "SKU पॉपअप अब Flipkart के लिस्टिंग फॉर्म जैसा है: टैब में गिनती, बाएँ नाम, हर बॉक्स के साथ यूनिट, और दाएँ प्रोडक्ट का नाम व फ़ोटो। फ़ील्ड और Save वही हैं।"}},
     {"id": 139, "date": "2026-12-17", "roles": ["admin", "manager"], "page": "listings.html",
      "en": {"t": "Menu: Rate List, Slab Rate and SKU Master now open from All Listings", "d": "Masters menu shows All Listings in place of Rate List, Slab Rate and SKU Master. They still open from All Listings: Slab Rate list button, Update rate, Edit SKU and the ⋮ menu. Inventory stays in the menu."},
      "hi": {"t": "मेनू: Rate List, Slab Rate और SKU Master अब All Listings से खुलेंगे", "d": "Masters मेनू में Rate List, Slab Rate और SKU Master की जगह अब All Listings है। ये पेज All Listings से ही खुलेंगे: Slab Rate list बटन, Update rate, Edit SKU और ⋮ मेनू। Inventory मेनू में रहेगा।"}},
