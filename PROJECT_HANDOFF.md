@@ -10,6 +10,23 @@
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
+## Speed: phone alerts, Live refresh, code files kept on the phone (17 Dec 2026, Mohit)
+- Mohit: the ERP app was slow (web almost OK) and data should show at once. On 17 Dec the database (Micro, 1 GB RAM) ran out of
+  memory and stopped answering 9:42-10:01 IST; Mohit moved it to Large (8 GB, 2 dedicated CPU) at 10:41 IST. Causes found in the
+  logs: (1) every bell made the database call `lwb-web-push` (about 8 database reads each) even for people with no phone alerts:
+  about 1,150 bells a day, only about 15 in 100 for people with alerts on; a burst of 40 urgent-order bells in one minute came just
+  before the stop. (2) Live auto refresh: any save by anyone reloaded the whole list on every open ERP page within seconds.
+  (3) About 1 MB of code downloaded / checked again on every page open.
+- `lwb_speed_push_skip_setup.sql`: `lwb_push_enqueue()` (same as `lwb_pay_hide_setup.sql`'s version) now makes the phone-alert job
+  only when the person has a subscription on https://luxurywristbrand.com; index on lwb_push_subscriptions(user_id, origin).
+  Bells themselves are unchanged. If lwb_web_push_setup.sql or lwb_pay_hide_setup.sql is run again, run this file again after it.
+- erp-shell.js `ERPLive`: the page remembers the words of the tables / functions it reads (party_payments -> party, payment).
+  Another user's save whose names share a word refreshes the page as before (2-5 s, at most once in 20 s, spread over a few seconds);
+  other saves wait for one shared refresh at most once a minute. Own saves unchanged. The erp-live event still fires for every note.
+- sw.js: same-origin .js / .css with ?v=... and /vendor/ files are answered from the phone's cache at once and fetched fresh in the
+  background (stale-while-revalidate, cache lwb-code-v1, one copy per file). Pages, data and unversioned files are never kept.
+  Bump the ?v= when a page needs the new code in the same open (a file changed without a new ?v= is live from the next open).
+
 ## WhatsApp / website order: party's own grade rate and the order weight (17 Dec 2026, Mohit)
 - Mohit: a party ordering from its own number (WhatsApp proves it; the website needs the WhatsApp code) should get the rate that runs
   for its grade, and the order weight should be added up automatically like in our system.
