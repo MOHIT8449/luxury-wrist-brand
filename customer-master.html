@@ -33,19 +33,21 @@ body.pm-open{overflow:hidden}
   #party-list tbody td{border:0;padding:0;font-size:12.5px;min-width:0}
   #party-list tbody td[colspan]{grid-column:span 2}
   #party-list td.pname{grid-column:span 2;order:1;min-width:0;font-size:14px}
-  #party-list td:nth-child(1){order:2;color:#61738a}#party-list td:nth-child(8){order:3;text-align:right}
+  /* Phone card (fixed 17 Dec 2026 after the Grade column came in): name, code | status, GSTIN | registration,
+     city | salesman, grade | credit days, buttons. */
+  #party-list td:nth-child(1){order:2;color:#61738a}#party-list td:nth-child(9){order:3;text-align:right}
   #party-list td:nth-child(3){order:4}#party-list td:nth-child(4){order:5;text-align:right}
   #party-list td:nth-child(5){order:6}#party-list td:nth-child(6){order:7;text-align:right}
-  #party-list td:nth-child(7){order:8}#party-list td:nth-child(7)::before{content:"Credit days: ";color:#61738a}
-  #party-list td.acts{order:9}
+  #party-list td:nth-child(7){order:8}#party-list td:nth-child(8){order:9;text-align:right}#party-list td:nth-child(8)::before{content:"Credit days: ";color:#61738a}
+  #party-list td.acts{order:10}
   #party-list .miss{margin-top:2px;font-size:11.5px}
   #party-list td.acts{grid-column:span 2;margin-top:4px;display:flex;gap:6px}#party-list td.acts button{flex:1;padding:7px 10px}#party-list td.acts button+button{margin-left:0}
 }
 .pm-slab{height:32px!important;min-height:32px!important;padding:0 6px!important;line-height:normal!important;font-size:13px!important;max-width:190px;width:auto}
 .pm-gcell{white-space:nowrap}.pm-gsign{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:32px;padding:0 6px;margin-right:6px;border-radius:8px;color:#fff;font-weight:900;font-size:18px;vertical-align:middle;box-shadow:0 1px 4px rgba(0,0,0,.18)}.pm-gsign.long{font-size:11px}
-</style><link rel="stylesheet" href="erp-shell.css?v=20261216va">
+</style><link rel="stylesheet" href="erp-shell.css?v=20261217fit">
 <script src="brand-filter.js"></script>
-<script src="erp-shell.js?v=20261217sp" data-auto defer></script>
+<script src="erp-shell.js?v=20261217fit" data-auto defer></script>
 <script src="trip-suggest.js" defer></script>
 <script src="dial-book.js?v=20261201a" defer></script>
 </head><body>
