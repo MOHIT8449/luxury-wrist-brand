@@ -10,6 +10,11 @@
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
+## Menu: old rate / SKU pages hidden, All Listings in their place (17 Dec 2026, Mohit)
+- erp-shell.js MENU: Rate List, Slab Rate, SKU Master get `hide:1` (not in menu / Ctrl K, pages still open by link and keep
+  their access rules). All Listings keywords include "rate list slab rate sku master" so search finds it. Inventory unchanged.
+  Reached from All Listings: Slab Rate list button, ⋮ menu (Landing & scheme, Photo & sequence), Update rate / Edit SKU popups.
+
 ## All Listings: stock, landing, grade rates and SKU on one page (17 Dec 2026, Mohit)
 - Mohit wanted one page like Flipkart Seller Hub "All Listings" instead of four (Inventory saleable stock, Rate & Scheme landing,
   Slab Rate list, SKU Master), with edit buttons in the same place. His Flipkart screenshots: listing table, Update price popover,
