@@ -5,6 +5,15 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Phone app look on every page + Tasks as a small strip (18 Dec 2026, Mohit)
+- Mohit liked the phone look and asked it on every page, and the Dashboard task card small "like an icon" (banking-app style).
+- lwb-app.css section 4 (all pages, phone only): page background, 20px titles, round cards (`.erp-card,.panel,.card,.stat`),
+  44px fields with 16px text (no zoom on tap; not inside tables), 42px buttons, pill badges, `.erp-tcards` rows as cards,
+  `.overlay/.modal-overlay` popups as bottom sheets (`laUp`), `.erp-ptabs` as swipe chips, bottom-bar links never boxed.
+- Section 5: `.tks` (task-side.js) is one strip on a phone on every page: "Tasks" + Pending / Overdue / Done today; a tap on it
+  toggles `.la-open` (list, tabs, Task Center link). On the Dashboard lwb-app.js moves it under the quick buttons (and back to
+  `.tks-wrap` above 760 px). `#taskAlert` reminder lines become small chips in one swipe row (`body.la-on`).
+- Checked: all 98 pages at 390 px have no sideways scroll; 1440 px unchanged (CSS media not applied). No SQL.
 ## Phone app look: Dashboard + PO list, phone only (18 Dec 2026, Mohit)
 - Mohit: keep the running system, give the PHONE a professional app look (Flipkart / banking app feel); NO design change on
   the computer. Approved from phone screenshots (Admin, Salesman, Godown dashboards, PO list). Look only, no SQL, same data.
