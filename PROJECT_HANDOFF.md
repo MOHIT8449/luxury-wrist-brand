@@ -15,6 +15,13 @@
   their access rules). All Listings keywords include "rate list slab rate sku master" so search finds it. Inventory unchanged.
   Reached from All Listings: Slab Rate list button, ⋮ menu (Landing & scheme, Photo & sequence), Update rate / Edit SKU popups.
 
+## Add / Edit SKU popup in Flipkart "Add a Single Listing" style (17 Dec 2026, Mohit)
+- Mohit sent Flipkart's single-listing form screenshots and asked the SKU popup to look like it, still a popup with the same fields and flow.
+- New `sku-form-fk.js` (loaded by `sku-master.html` after master-popup) only re-arranges `#skuFormPanel`: header with ‹ back + title +
+  Save / Clear / Cancel in one row, tabs per section with filled counts (green ✓ when complete), rows label | ⓘ | input | unit
+  (INR, PCS, KG, PERCENTAGE), red * on required, right panel with live product title + "Front view" photo tile (opens the photo popup
+  for a saved SKU). Phone: labels above inputs, side panel on top. No save logic or SQL changed.
+
 ## All Listings: stock, landing, grade rates and SKU on one page (17 Dec 2026, Mohit)
 - Mohit wanted one page like Flipkart Seller Hub "All Listings" instead of four (Inventory saleable stock, Rate & Scheme landing,
   Slab Rate list, SKU Master), with edit buttons in the same place. His Flipkart screenshots: listing table, Update price popover,
