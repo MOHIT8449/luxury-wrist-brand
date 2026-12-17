@@ -7,15 +7,16 @@ const many=Array.from({length:14},(_,i)=>sk('COKE ITEM '+(i+1),'cc',i<11?'CSD':'
 const catalog={brands:[{id:'cc',name:'Coca-Cola'},{id:'rj',name:'Rajnigandha'}],skus:[...many,sk('THUMS UP 250ML PET','cc','CSD'),sk('RAJNIGANDHA 4G','rj','PAN MASALA')]};
 const known={catalog,party:{name:'SHREE GANESH STORES'},profileName:'Ganesh'};
 const newc={catalog,party:null,profileName:'Rakesh'};
-const run=(ctx,steps,st=fresh())=>{let r;for(const s of steps){r=step(st,s,ctx);st=r.state}return r};
+const H={...fresh(),lang:'hi'};   // these tests run in Hindi (chosen language)
+const run=(ctx,steps,st=H)=>{let r;for(const s of steps){r=step(st,s,ctx);st=r.state}return r};
 const T=t=>({kind:'text',text:t}),P=id=>({kind:'pick',id});
 const rowsOf=m=>m.sections.flatMap(s=>s.rows);
 
 test('hi shows brands with party name; template Order button starts too',()=>{
- const r=step(fresh(),T('Hi'),known);
+ const r=step(H,T('Hi'),known);
  assert.equal(r.replies[0].type,'list');assert.match(r.replies[0].body,/SHREE GANESH STORES/);
  assert.deepEqual(rowsOf(r.replies[0]).map(x=>x.id),['b:cc','b:rj']);
- assert.equal(step(fresh(),inputOf({type:'button',button:{text:'Order करें',payload:'Order करें'}}),known).replies[0].type,'list');
+ assert.equal(step(H,inputOf({type:'button',button:{text:'Order करें',payload:'Order करें'}}),known).replies[0].type,'list');
 });
 
 test('more than 10 products: categories, then pages with More',()=>{
@@ -33,7 +34,7 @@ test('pick product, cases, cart buttons; 0 removes; typed name works',()=>{
  assert.match(r.replies[0].body,/कितने केस/);
  r=step(r.state,T('abc'),known);assert.match(r.replies[0].body,/नंबर/);
  r=step(r.state,T('10 case'),known);
- assert.equal(r.replies[0].type,'buttons');assert.deepEqual(r.state.cart,[{sku:'THUMS UP 250ML PET',qty:10}]);
+ assert.equal(r.replies[0].type,'buttons');assert.deepEqual(r.state.cart,[{sku:'THUMS UP 250ML PET',qty:10,brand:'cc'}]);
  assert.deepEqual(r.replies[0].buttons.map(b=>b.id),['a:more','a:send','a:cancel']);
  r=step(r.state,T('coke item 12'),known);assert.match(r.replies[0].body,/COKE ITEM 12: कितने केस/);
  r=step(r.state,T('५'),known);assert.equal(r.state.cart.length,2);assert.match(r.replies[0].body,/कुल: 15 केस/);
