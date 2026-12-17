@@ -43,9 +43,10 @@ test('pick product, cases, cart buttons; 0 removes; typed name works',()=>{
  r=step(r.state,T('0'),known);assert.deepEqual(r.state.cart.map(c=>c.sku),['THUMS UP 250ML PET']);
 });
 
-test('known party: Send submits at once; new customer asked shop first',()=>{
+test('known party: Send shows the bill first, Confirm submits; new customer asked shop first',()=>{
  const base=[T('hi'),P('b:rj'),P('p:RAJNIGANDHA 4G'),T('3')];
- let r=run(known,[...base,P('a:send')]);assert.deepEqual(r.submit,{shop:'',city:''});
+ let r=run(known,[...base,P('a:send')]);assert.ok(!r.submit);assert.equal(r.quote,true);assert.equal(r.state.stage,'confirm');
+ r=step(r.state,P('a:ok'),known);assert.deepEqual(r.submit,{shop:'',city:''});assert.equal(r.state.quoted,true);
  r=run(newc,[...base,P('a:send')]);assert.ok(!r.submit);assert.match(r.replies[0].body,/दुकान का नाम/);
  r=step(r.state,T('Jay Ambe Store, Varachha Surat'),newc);
  assert.deepEqual(r.submit,{shop:'Jay Ambe Store',city:'Varachha Surat'});
