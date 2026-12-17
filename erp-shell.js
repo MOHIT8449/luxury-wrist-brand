@@ -1414,6 +1414,10 @@
    - Tab in the background: refreshes when it comes back. Waits while you type, scroll, select text or
      have a popup open, and runs at most once in 6 s (own save) / once in 20 s (other users' saves, so a
      busy office does not keep every open page reloading its whole list: speed fix, 17 Nov 2026).
+   - Speed (17 Dec 2026): another user's save refreshes this page within seconds only when it touched the
+     same kind of data this page shows (orders, party, payment, stock...: matched by the table / function
+     names the page has read). Other saves wait and are refreshed together at most once a minute, so 30-40
+     people saving at once no longer make every open page reload its whole list again and again.
    The page's own Refresh is used: window.ERPLiveRefresh(), [data-live-refresh], #refresh, #reload or
    #refreshBtn. A page without any of these is left as it is. ERPLive.quiet is true during an auto refresh
    so a page can skip its "Loading..." placeholder. Only the table / function name is sent, no data. */
@@ -1428,9 +1432,26 @@
   const READ_END=/_(preview|list|queue|get|status|options|info)$/;
   const tabId=Math.random().toString(36).slice(2);
   const live={quiet:false,on:!OFF.test(PAGE),last:0,refreshing:false};
-  const SELF_GAP=6000,OTHER_GAP=20000;
-  let gesture=0,touch=0,inflight=0,lastRead=0,pending=false,pendingSelf=false,timer=0,seenIds=new Set();
-  const gap=()=>pendingSelf?SELF_GAP:OTHER_GAP;
+  const SELF_GAP=6000,OTHER_GAP=20000,FAR_GAP=60000;
+  let gesture=0,touch=0,inflight=0,lastRead=0,pending=false,pendingSelf=false,pendingNear=false,timer=0,seenIds=new Set();
+  const gap=()=>pendingSelf?SELF_GAP:pendingNear?OTHER_GAP:FAR_GAP;
+  // Words of the table / function names this page reads, e.g. "lwb_party_ledger_bal" -> party, ledger, bal.
+  const SKIP_WORD=/^(lwb|erp|rpc|the|and|for|by|of|all|my|new|old|get|list|info|status|options|preview|queue|rows|row|data|now|day|today|admin|internal|check|count|log|logs|one|two|apply|after|before|center|main|home|page|auto|v)$/;
+  const readWords=new Set();
+  function words(name){
+    const out=[];
+    String(name||"").toLowerCase().split(/[^a-z]+/).forEach(w=>{
+      if(w.length<3||SKIP_WORD.test(w)||WRITE_RPC.test(w))return;
+      w=w.replace(/ies$/,"y").replace(/(x|ch|sh|ss)es$/,"$1").replace(/([^s])s$/,"$1");
+      if(w.length>=3)out.push(w);
+    });
+    return out;
+  }
+  function related(tables){
+    if(!tables||!tables.length||!readWords.size)return true;
+    for(const t of tables){if(t==="manual")return true;const ws=words(t);if(!ws.length)return true;if(ws.some(w=>readWords.has(w)))return true}
+    return false;
+  }
 
   // A write counts only right after a real tap / key (so an automatic reload never starts a refresh chain).
   ["pointerdown","keydown","touchstart"].forEach(ev=>document.addEventListener(ev,e=>{if(e.isTrusted){gesture=touch=Date.now()}},{capture:true,passive:true}));
@@ -1452,7 +1473,7 @@
     }catch(e){}
     if(!info)return nativeFetch(input,init);
     inflight++;
-    if(info.read)lastRead=Date.now();
+    if(info.read){lastRead=Date.now();if(readWords.size<400)words(info.name).forEach(w=>readWords.add(w))}
     const userWrite=info.write&&!live.refreshing&&Date.now()-gesture<60e3;
     return nativeFetch(input,init).then(res=>{
       inflight--;
@@ -1481,7 +1502,7 @@
   function heard(msg){
     if(!msg||msg.from===tabId||!msg.id||seenIds.has(msg.id))return;
     seenIds.add(msg.id);if(seenIds.size>200)seenIds=new Set([...seenIds].slice(-100));
-    want("other");
+    want(related(msg.t)?"other":"far");
     try{dispatchEvent(new CustomEvent("erp-live",{detail:msg}))}catch(e){}
   }
   if(bc)bc.onmessage=e=>heard(e.data);
@@ -1525,16 +1546,24 @@
   }
   function want(why){
     if(!live.on)return;
-    pending=true;if(why!=="other")pendingSelf=true;clearTimeout(timer);timer=setTimeout(tryRun,why==="self"?0:800+Math.random()*1200);
+    pending=true;
+    if(why==="far"){
+      // Not this page's data: wait for the once-a-minute shared refresh (an earlier timer keeps its turn).
+      if(!timer)timer=setTimeout(tryRun,800+Math.random()*4000);
+      return;
+    }
+    if(why==="other")pendingNear=true;else pendingSelf=true;
+    // Many pages hear one save at the same moment: spread their reloads over a few seconds.
+    clearTimeout(timer);timer=setTimeout(tryRun,why==="self"?0:800+Math.random()*2700);
   }
   function tryRun(){
-    clearTimeout(timer);
+    clearTimeout(timer);timer=0;
     if(!pending)return;
     const b=busyNow();
     if(b==="hidden")return; // visibilitychange runs it
     if(b){timer=setTimeout(tryRun,b==="soon"?gap()-(Date.now()-live.last)+50:1500);return}
-    const fn=refresher();if(!fn){pending=pendingSelf=false;return}
-    pending=pendingSelf=false;run(fn);
+    const fn=refresher();if(!fn){pending=pendingSelf=pendingNear=false;return}
+    pending=pendingSelf=pendingNear=false;run(fn);
   }
   async function run(fn){
     const keep=[[window,scrollX,scrollY]];
