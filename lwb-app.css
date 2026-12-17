@@ -1,0 +1,127 @@
+/* LWB phone app look (Mohit, 18 Dec 2026): banking / shopping-app feel on the PHONE only.
+   Loaded by erp-shell.js corp() with media="(max-width:760px)", so a computer never reads this file:
+   the web look is unchanged. Presentation only: no page logic, rights or data change.
+   1. Shell: bottom bar with a gold centre button, press feedback, soft page-in, toast at the bottom.
+   2. Dashboard: app home (greeting, search, money card, quick buttons) built by lwb-app.js.
+   3. PO / Sales: status chips stick under the top bar and swipe sideways; each PO is one clean card
+      with party, amount, dues and a 6-step progress line.
+   Motion is 150-250 ms and off under "Reduce motion". */
+@media (max-width:760px){
+:root{--la-teal:#00434d;--la-teal-900:#002f37;--la-gold:#c9a24a;--la-ink:#0f1f23;--la-ink2:#334247;--la-muted:#5f6f73;--la-line:#e1e7e6;--la-line2:#eef2f1;--la-bg:#f3f5f4;
+  --la-green:#0f7a43;--la-green-bg:#e8f6ee;--la-red:#c4231d;--la-red-bg:#fdeeed;--la-amber:#a85f00;--la-amber-bg:#fff4e2;--la-blue:#1d5fbf;--la-blue-bg:#eaf1fc}
+
+/* ---------- 1. Shell ---------- */
+body.erp.erp-corp .erp-bnav{height:auto;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--la-line);box-shadow:0 -6px 20px rgba(15,31,35,.06)}
+body.erp.erp-corp .erp-bnav a{min-height:52px;font-size:11px;font-weight:600;color:var(--la-muted);transition:color .15s,transform .15s}
+body.erp.erp-corp .erp-bnav a.active{color:var(--la-teal)}
+body.erp.erp-corp .erp-bnav a.active svg{color:var(--la-teal);stroke-width:2.3}
+body.erp.erp-corp .erp-bnav a:active{transform:scale(.94)}
+body.erp.erp-corp .erp-bnav a.new .c{width:54px;height:54px;border-radius:18px;margin-top:-26px;background:var(--la-gold)!important;color:var(--la-teal-900)!important;box-shadow:0 6px 16px rgba(201,162,74,.45);display:grid;place-items:center}
+body.erp.erp-corp .erp-bnav a.new .c svg{width:24px;height:24px;stroke-width:2.2}
+body.erp.erp-corp .erp-bnav a.new{color:var(--la-ink)}
+body.erp .erp-main :is(button,.erp-btn,a.bz-k,button.bz-k,.la-q,.la-hero a,.la-hero button,tr.po-row):active{transform:scale(.985)}
+body.erp .erp-main :is(button,.erp-btn,.bz-k,.la-q,tr.po-row){transition:transform .12s ease,box-shadow .15s ease,background-color .15s ease}
+body.erp .erp-main>*{animation:laIn .22s ease both}
+@keyframes laIn{from{opacity:0;transform:translateY(6px)}}
+body.erp .erp-toasts{top:auto!important;bottom:calc(84px + env(safe-area-inset-bottom));left:12px;right:12px}
+body.erp .erp-toast{border-left:0;border-radius:12px;background:var(--la-ink);color:#fff;border-color:var(--la-ink);transform:translateY(12px)}
+body.erp .erp-toast.show{transform:none}
+.la-skel{border-radius:8px;background:linear-gradient(90deg,#e9eeed 25%,#f5f7f6 37%,#e9eeed 63%);background-size:400% 100%;animation:laSk 1.2s ease infinite;color:transparent!important}
+@keyframes laSk{from{background-position:100% 0}to{background-position:0 0}}
+
+/* ---------- 2. Dashboard: app home ---------- */
+.la-home{margin:-8px -8px 12px}
+.la-top{background:var(--la-teal);color:#fff;padding:14px 14px 58px;border-radius:0 0 18px 18px}
+.la-hi{display:flex;align-items:center;gap:10px}
+.la-hi .lg{width:36px;height:36px;border-radius:10px;background:var(--la-gold);color:var(--la-teal-900);display:grid;place-items:center;font:800 13px Inter,sans-serif;flex:none}
+.la-hi .t{flex:1;min-width:0}
+.la-hi small{display:block;font-size:12px;color:#b9d3d1}
+.la-hi b{display:block;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.la-hi .role{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:#fff;white-space:nowrap}
+.la-find{margin-top:12px;display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 14px;border:0;border-radius:12px;background:#fff;color:var(--la-muted);font:14px Inter,sans-serif;text-align:left}
+.la-find svg{width:18px;height:18px;flex:none}
+.la-hero{margin:-46px 12px 0;background:#fff;border-radius:16px;box-shadow:0 6px 20px rgba(15,31,35,.10);padding:14px}
+.la-hero .h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.la-hero .h span{font-size:12.5px;color:var(--la-muted);font-weight:600}
+.la-hero .big{display:block;width:100%;border:0;background:none;padding:0;text-align:left;font:800 30px Inter,sans-serif;letter-spacing:-.5px;color:var(--la-teal);margin-top:2px;font-variant-numeric:tabular-nums}
+.la-hero .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.la-hero .two button{border:0;border-radius:12px;padding:9px 12px;text-align:left;font-family:Inter,sans-serif;min-height:56px}
+.la-hero .two small{display:block;font-size:11.5px;font-weight:600}
+.la-hero .two b{display:block;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.la-hero .due{background:var(--la-red-bg)}.la-hero .due small{color:#8a2a24}.la-hero .due b{color:var(--la-red)}
+.la-hero .cash{background:#eaf4f3}.la-hero .cash small{color:#0b5a66}.la-hero .cash b{color:var(--la-teal)}
+.la-hero[hidden]{display:none}
+.la-hero.plain{padding:12px 14px;font-size:13px;color:var(--la-muted)}
+.la-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 4px;padding:16px 10px 4px}
+.la-q{display:flex;flex-direction:column;align-items:center;gap:6px;font:500 11.5px/1.2 Inter,sans-serif;color:var(--la-ink);text-align:center;text-decoration:none;min-width:0}
+.la-q i{width:48px;height:48px;border-radius:14px;background:#eaf4f3;display:grid;place-items:center;position:relative;color:var(--la-teal)}
+.la-q i svg{width:22px;height:22px}
+.la-q em{position:absolute;top:-5px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:var(--la-red);color:#fff;font:700 11px/20px Inter,sans-serif;padding:0 5px;font-style:normal}
+.la-q span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* the money card shows these three, so their tiles leave the grid on phone (still opened from the card) */
+body.la-on #bzDash .bz-k.la-dup{display:none}
+body.la-on #bzDash .bz-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.la-on #bzDash .bz-k5>.bz-k{grid-column:auto!important}
+body.la-on[data-erp-page=dashboard] .erp-pagehead{margin-top:2px}
+body.la-on[data-erp-page=dashboard] .erp-pagehead .adm-find{display:none}
+body.la-on #bzDash :is(.bz-k,.bz-c),body.la-on .rd-card,body.la-on .erp-card{border-radius:16px!important}
+
+/* ---------- 3. PO / Sales ---------- */
+body[data-erp-page=warehouse-orders] #poTabs{position:sticky;top:var(--erp-top,52px);z-index:20;display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -8px 8px;padding:8px;background:#f7f3ea;scroll-snap-type:x proximity}
+body[data-erp-page=warehouse-orders] #poTabs::-webkit-scrollbar{display:none}
+body[data-erp-page=warehouse-orders] #poTabs .pt-sep{display:none}
+body[data-erp-page=warehouse-orders] #poTabs .po-tab{flex:none;flex-direction:row-reverse;align-items:center;gap:6px;height:38px;min-height:38px;min-width:0;width:auto;padding:0 13px;border-radius:999px;border:1px solid var(--la-line);background:#fff;box-shadow:none;scroll-snap-align:start}
+body[data-erp-page=warehouse-orders] #poTabs .po-tab .pt-l{font-size:12.5px;font-weight:600;color:var(--la-ink2);white-space:nowrap}
+body[data-erp-page=warehouse-orders] #poTabs .po-tab b{font-size:13px;font-weight:800;color:var(--la-ink);line-height:1}
+body[data-erp-page=warehouse-orders] #poTabs .po-tab.zero{opacity:.6}
+body[data-erp-page=warehouse-orders] #poTabs .po-tab.on{background:var(--la-teal)!important;border-color:var(--la-teal)!important;opacity:1}
+body[data-erp-page=warehouse-orders] #poTabs .po-tab.on :is(.pt-l,b){color:#fff!important}
+body[data-erp-page=warehouse-orders] .table-card{background:none;border:0;box-shadow:none;overflow:visible}
+body[data-erp-page=warehouse-orders] #ordersArea{overflow:visible!important;border:0;background:none}
+body[data-erp-page=warehouse-orders] #ordersArea table,body[data-erp-page=warehouse-orders] #ordersArea tbody{display:block;border:0;background:none}
+body[data-erp-page=warehouse-orders] #ordersArea thead{display:none}
+body[data-erp-page=warehouse-orders] #ordersArea tr.po-row{position:relative;display:flex!important;flex-wrap:wrap;align-items:center;gap:3px 8px;margin:0 0 10px;padding:12px 14px;background:#fff;border:1px solid var(--la-line);border-radius:14px;box-shadow:0 1px 2px rgba(15,31,35,.04)}
+body[data-erp-page=warehouse-orders] #ordersArea tr.po-row.row-urgent{border-left:3px solid var(--la-red)}
+body[data-erp-page=warehouse-orders] #ordersArea tr.po-row>td{display:block;width:auto;min-width:0;padding:0!important;border:0!important;background:none!important;text-align:left!important;font-size:12.5px;color:var(--la-muted);grid-area:auto}
+body[data-erp-page=warehouse-orders] #ordersArea tr.po-row>td::before{display:none!important}
+body[data-erp-page=warehouse-orders] #ordersArea tr.po-row>td.c-trk{display:none}
+body[data-erp-page=warehouse-orders] #ordersArea .dl-cb[hidden]{display:none!important}
+body[data-erp-page=warehouse-orders] #ordersArea tr.po-row>td.c-no{order:1;flex:1 1 100%;padding-right:150px!important;display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px;font-size:14px;font-weight:700;color:#8a6a1c}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-no .po-sel{width:20px;height:20px;margin:0}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-no :is(.lbt,.prio){font-size:10.5px;padding:2px 7px;border-radius:999px}
+body[data-erp-page=warehouse-orders] #ordersArea tr.po-row>td.c-st{display:contents}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-st .st-badge{display:none}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-st .trk-now{display:inline-block!important;position:absolute;top:12px;right:14px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--la-amber-bg);color:var(--la-amber);white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;margin:0}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-st .trk-now.ok{background:var(--la-green-bg);color:var(--la-green)}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-st .trk-now.x{background:var(--la-red-bg);color:var(--la-red)}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-st .dlv-h{order:8;flex:none;margin-top:6px}
+body[data-erp-page=warehouse-orders] #ordersArea tr.po-row>td.c-cust{order:4;flex:1 1 100%;margin-top:4px;font-size:15px;font-weight:600;color:var(--la-ink);line-height:1.3}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-cust .dl-nm{white-space:normal}
+body[data-erp-page=warehouse-orders] #ordersArea tr.po-row>td:is(.c-sp,.c-date,.c-qty,.c-wt,.c-tp){order:5;flex:none;max-width:100%}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-date::after{content:"·";margin-left:8px;color:#b3bfbd}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-sp .dl-nm{white-space:nowrap;text-transform:capitalize}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-qty{color:var(--la-ink2)!important;font-weight:600}
+body[data-erp-page=warehouse-orders] #ordersArea tr.po-row>td.c-qty::before{display:inline!important;content:"Qty "!important;font-weight:400;color:var(--la-muted);position:static;text-transform:none;font-size:inherit;letter-spacing:0}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-qty .fill-w{display:inline-block;margin-left:6px;vertical-align:middle}
+body[data-erp-page=warehouse-orders] #ordersArea tr.po-row::after{content:"";order:6;flex:1 1 100%;height:0}
+body[data-erp-page=warehouse-orders] #ordersArea tr.po-row>td.c-amt{order:7;flex:1 1 0;margin-top:6px;font-size:19px;font-weight:800;color:var(--la-ink)!important;font-variant-numeric:tabular-nums}
+body[data-erp-page=warehouse-orders] #ordersArea tr.po-row>td.c-pay{order:9;flex:none;margin-top:6px}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-st .po-trk{order:10;flex:1 1 100%;width:auto!important;max-width:none;display:flex;gap:4px;margin:10px 0 0}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-st .po-trk span{flex:1;height:4px;border-radius:2px;background:var(--la-line);font-size:0}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-st .po-trk span i,body[data-erp-page=warehouse-orders] #ordersArea td.c-st .po-trk span::before{display:none!important}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-st .po-trk span.ok{background:var(--la-green)}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-st .po-trk span.now{background:var(--la-gold)}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-st .po-trk span.x{background:var(--la-red)}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-st .flow-w{order:11;flex:1 1 100%}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-st .flow-w:empty{display:none}
+body[data-erp-page=warehouse-orders] #ordersArea tr.po-row>td.c-act{order:12;flex:1 1 100%;margin-top:10px;padding-top:10px!important;border-top:1px solid var(--la-line2)!important}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-act .act-row{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-act .btn{flex:none;min-height:40px;border-radius:10px;white-space:nowrap}
+body[data-erp-page=warehouse-orders] #ordersArea td.c-act .btn .lbl-long{display:inline}
+body[data-erp-page=warehouse-orders] #poFoot{border-radius:14px;border:1px solid var(--la-line);background:#fff}
+
+@media (prefers-reduced-motion:reduce){
+  body.erp .erp-main>*,.la-skel{animation:none}
+  body.erp .erp-main :is(button,.erp-btn,.bz-k,.la-q,tr.po-row),body.erp.erp-corp .erp-bnav a{transition:none;transform:none!important}
+}
+}
