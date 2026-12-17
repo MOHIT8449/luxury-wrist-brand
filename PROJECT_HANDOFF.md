@@ -5,6 +5,11 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Menu: old rate / SKU pages hidden, All Listings in their place (17 Dec 2026, Mohit)
+- erp-shell.js MENU: Rate List, Slab Rate, SKU Master get `hide:1` (not in menu / Ctrl K, pages still open by link and keep
+  their access rules). All Listings keywords include "rate list slab rate sku master" so search finds it. Inventory unchanged.
+  Reached from All Listings: Slab Rate list button, ⋮ menu (Landing & scheme, Photo & sequence), Update rate / Edit SKU popups.
+
 ## All Listings: stock, landing, grade rates and SKU on one page (17 Dec 2026, Mohit)
 - Mohit wanted one page like Flipkart Seller Hub "All Listings" instead of four (Inventory saleable stock, Rate & Scheme landing,
   Slab Rate list, SKU Master), with edit buttons in the same place. His Flipkart screenshots: listing table, Update price popover,
