@@ -6,10 +6,14 @@
 // cases with +, sends the cart, and the cart comes back here as {kind:'order'}. Brands that are not in the
 // catalog (Rajnigandha: tobacco is not allowed in WhatsApp shopping) keep the list chat: type the brand name.
 //
-// step(state, input, ctx) -> {state, replies:[msg...], submit?:{shop, city}}
+// 17 Dec 2026 (Mohit): a known party (its number is in Party Master) first gets its bill with its own grade
+// rate and the order weight (step returns quote:true; index.ts asks lwb_wa_order_quote and calls billMsgs),
+// then "Confirm order" sends it. A new number sees the weight in the cart and is asked for the shop, as before.
+//
+// step(state, input, ctx) -> {state, replies:[msg...], submit?:{shop, city}, quote?:true}
 //   state  : {stage, brand, cat, page, sku, cart:[{sku,qty,brand?}], shop, city, lang}
 //   input  : {kind:'text', text} | {kind:'pick', id} | {kind:'order', items:[{id, qty}], note}
-//   ctx    : {catalog:{brands:[{id,name}], skus:[{name,brand,category,pcs,unit}]}, party:{name}|null, profileName, catalogOn}
+//   ctx    : {catalog:{brands:[{id,name}], skus:[{name,brand,category,pcs,unit,kg}]}, party:{name}|null, profileName, catalogOn}
 //   msg    : {type:'text', body} | {type:'buttons', body, buttons:[{id,title}]}
 //            | {type:'list', body, button, sections:[{title, rows:[{id,title,description}]}]}
 //            | {type:'catalog', body, footer}
@@ -69,6 +73,18 @@ const S = {
   other: { en: "To order {b}, type \"{b}\".", hi: "{b} का ऑर्डर देना हो तो \"{b}\" लिखें।", gu: "{b} નો ઓર્ડર આપવો હોય તો \"{b}\" લખો." },
   gone: { en: "{n} product(s) in your cart are not available now, so I left them out.", hi: "कार्ट के {n} प्रोडक्ट अभी नहीं मिलते, उन्हें छोड़ दिया।", gu: "કાર્ટની {n} પ્રોડક્ટ હાલ મળતી નથી, એ છોડી દીધી." },
   noneLeft: { en: "None of the products in your cart is available now. Please call " + PHONE + ".", hi: "कार्ट का कोई प्रोडक्ट अभी नहीं मिलता। कृपया " + PHONE + " पर कॉल करें।", gu: "કાર્ટની કોઈ પ્રોડક્ટ હાલ મળતી નથી. કૃપા કરી " + PHONE + " પર કૉલ કરો." },
+  weight: { en: "⚖️ Weight: {kg} kg ({t} ton)", hi: "⚖️ वज़न: {kg} kg ({t} टन)", gu: "⚖️ વજન: {kg} kg ({t} ટન)" },
+  bill: { en: "🧾 Your order with your rate ({b})", hi: "🧾 आपके रेट से आपका ऑर्डर ({b})", gu: "🧾 તમારા રેટ સાથે તમારો ઓર્ડર ({b})" },
+  billLine: { en: "• {s}\n   {n} {u} × ₹{r} = ₹{a}", hi: "• {s}\n   {n} {u} × ₹{r} = ₹{a}", gu: "• {s}\n   {n} {u} × ₹{r} = ₹{a}" },
+  billNoRate: { en: "• {s}\n   {n} {u} (rate on the bill)", hi: "• {s}\n   {n} {u} (रेट बिल में)", gu: "• {s}\n   {n} {u} (રેટ બિલમાં)" },
+  amount: { en: "💰 Amount: ₹{a}", hi: "💰 रकम: ₹{a}", gu: "💰 રકમ: ₹{a}" },
+  moreKg: { en: "💡 Order {kg} kg more to get a better rate.", hi: "💡 {kg} kg और मँगाएँ तो रेट और अच्छा मिलेगा।", gu: "💡 {kg} kg વધુ મંગાવો તો રેટ વધુ સારો મળશે." },
+  morePal: { en: "💡 Order {p} pallet more to get a better rate.", hi: "💡 {p} पैलेट और मँगाएँ तो रेट और अच्छा मिलेगा।", gu: "💡 {p} પૅલેટ વધુ મંગાવો તો રેટ વધુ સારો મળશે." },
+  billEnd: { en: "Rate as per your account today. GST and scheme as per the bill.", hi: "रेट आज के आपके खाते के हिसाब से है। GST और स्कीम बिल के हिसाब से।", gu: "રેટ આજના તમારા ખાતા મુજબ છે. GST અને સ્કીમ બિલ મુજબ." },
+  confirmQ: { en: "Shall I place this order?", hi: "ये ऑर्डर भेज दें?", gu: "આ ઓર્ડર મોકલી દઈએ?" },
+  bOk: { en: "✅ Confirm order", hi: "✅ ऑर्डर पक्का करें", gu: "✅ ઓર્ડર પાકો કરો" },
+  bChange: { en: "✏️ Change", hi: "✏️ बदलें", gu: "✏️ બદલો" },
+  doneEndRate: { en: "Rate as shown above. Our team will confirm the delivery. Thank you 🙏", hi: "रेट ऊपर दिखाए हिसाब से। हमारी टीम डिलीवरी कन्फ़र्म करेगी। धन्यवाद 🙏", gu: "રેટ ઉપર બતાવ્યા મુજબ. અમારી ટીમ ડિલિવરી કન્ફર્મ કરશે. આભાર 🙏" },
   case1: { en: "case", hi: "केस", gu: "કેસ" }, caseN: { en: "cases", hi: "केस", gu: "કેસ" },
   box1: { en: "box", hi: "बॉक्स", gu: "બોક્સ" }, boxN: { en: "boxes", hi: "बॉक्स", gu: "બોક્સ" },
 };
@@ -90,6 +106,7 @@ const cut = (s, n) => { s = String(s || ""); return s.length > n ? s.slice(0, n 
 const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const START = /^(hi+|hello|hey|hii|order|order karen|order karein|order करें|ऑर्डर|ऑर्डर करें|menu|start|namaste|नमस्ते|jai shree krishna|kem cho|કેમ છો|નમસ્તે|ઓર્ડર)\b/i;
 const CANCEL = /^(cancel|stop|रद्द|रद्द करें|band|बंद|રદ|બંધ)\b/i;
+const YES = /^(yes|ok|okay|confirm|done|haa?n?|ha|हाँ|हां|हा|ठीक है|પાકો|હા)$/i;
 const LANGWORD = /^(language|lang|bhasha|bhasa|भाषा|ભાષા)$/i;
 
 function brandSkus(ctx, brand) { return (ctx.catalog.skus || []).filter((s) => s.brand === brand); }
@@ -157,7 +174,52 @@ export function cartText(ctx, st) {
   const t = totalLine(ctx, lang, st.cart);
   return tr(lang, "yourOrder", { b: brands.map((b) => brandName(ctx, b)).join(", ") }) + "\n" +
     st.cart.map((c) => "• " + c.sku + " — " + c.qty + " " + unitWord(lang, skuOf(ctx, c.sku), c.qty)).join("\n") +
-    "\n" + tr(lang, "total") + ": " + t.n + " " + t.u;
+    "\n" + tr(lang, "total") + ": " + t.n + " " + t.u + weightLine(ctx, lang, st.cart);
+}
+// Indian grouping: 12,34,567.
+export const inr = (n) => {
+  const v = Math.round(Number(n) * 100) / 100, neg = v < 0;
+  let [a, b] = Math.abs(v).toFixed(2).split(".");
+  a = a.length > 3 ? a.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + a.slice(-3) : a;
+  return (neg ? "-" : "") + a + (b === "00" ? "" : "." + b);
+};
+const tonOf = (kg) => (Math.round(Number(kg) / 100) / 10).toFixed(1);
+// Cases × each product's weight (SKU master), the same sum as New PO. Empty when a product has no weight.
+function weightLine(ctx, lang, items) {
+  let kg = 0;
+  for (const c of items || []) {
+    const w = Number((skuOf(ctx, c.sku) || {}).kg);
+    if (!(w > 0)) return "";
+    kg += c.qty * w;
+  }
+  return kg > 0 ? "\n" + tr(lang, "weight", { kg: inr(Math.round(kg)), t: tonOf(kg) }) : "";
+}
+
+// The bill a known party sees before it confirms. quotes = [{brand, items, q}] where q is lwb_wa_order_quote.
+export function billMsgs(ctx, st, quotes) {
+  const lang = L(st);
+  const parts = quotes.map(({ brand, items, q }) => {
+    const lines = (q && Array.isArray(q.lines) && q.lines.length ? q.lines : items.map((c) => ({ sku: c.sku, qty: c.qty })));
+    const t = totalLine(ctx, lang, items);
+    const out = [tr(lang, "bill", { b: brandName(ctx, brand) })];
+    for (const l of lines) {
+      const sku = skuOf(ctx, l.sku), u = unitWord(lang, sku, Number(l.qty));
+      out.push(l.rate != null ? tr(lang, "billLine", { s: l.sku, n: l.qty, u, r: inr(l.rate), a: inr(l.amount) })
+        : tr(lang, "billNoRate", { s: l.sku, n: l.qty, u }));
+    }
+    out.push(tr(lang, "total") + ": " + t.n + " " + t.u);
+    if (q && q.amount != null) out.push(tr(lang, "amount", { a: inr(q.amount) }));
+    if (q && Number(q.kg) > 0) out.push(tr(lang, "weight", { kg: inr(Math.round(Number(q.kg))), t: tonOf(q.kg) }));
+    else { const w = weightLine(ctx, lang, items); if (w) out.push(w.trim()); }
+    if (q && q.more && Number(q.more.kg) > 0) out.push(tr(lang, "moreKg", { kg: inr(q.more.kg) }));
+    else if (q && q.more && Number(q.more.pallets) > 0) out.push(tr(lang, "morePal", { p: q.more.pallets }));
+    return out.join("\n");
+  });
+  const body = parts.join("\n\n") + "\n\n" + tr(lang, "billEnd");
+  const buttons = [{ id: "a:ok", title: tr(lang, "bOk") }, { id: "a:more", title: tr(lang, "bChange") }, { id: "a:cancel", title: tr(lang, "bCancel") }];
+  // A long bill does not fit in a button message (1024): send it as text, then the buttons.
+  if (body.length + tr(lang, "confirmQ").length + 2 > 1000) return [{ type: "text", body }, { type: "buttons", body: tr(lang, "confirmQ"), buttons }];
+  return [{ type: "buttons", body: body + "\n\n" + tr(lang, "confirmQ"), buttons }];
 }
 function cartMenu(ctx, st, lead) {
   const lang = L(st);
@@ -238,6 +300,7 @@ export function step(state, input, ctx) {
       st.stage = "shop";
       return out([...pre, { type: "text", body: cartText(ctx, st) + "\n\n" + tr(lang, "askShop") }]);
     }
+    if (ctx.party) { st.stage = "confirm"; return out(pre, { quote: true }); }
     return out(pre, { submit: { shop: st.shop, city: st.city } });
   }
 
@@ -298,6 +361,13 @@ export function step(state, input, ctx) {
       st.stage = "shop";
       return out([{ type: "text", body: tr(lang, "askShop") }]);
     }
+    if (ctx.party) { st.stage = "confirm"; return out([], { quote: true }); }
+    return out([], { submit: { shop: st.shop, city: st.city } });
+  }
+  // Bill seen: Confirm order (or "yes" typed).
+  if ((pick === "a:ok" || (YES.test(text) && st.stage === "confirm")) && st.cart.length) {
+    if (st.stage !== "confirm" && ctx.party) { st.stage = "confirm"; return out([], { quote: true }); }
+    st.quoted = st.stage === "confirm";
     return out([], { submit: { shop: st.shop, city: st.city } });
   }
 
@@ -352,7 +422,7 @@ export function doneText(ctx, st, done) {
   return list.map((g) => {
     const t = totalLine(ctx, lang, g.items);
     return tr(lang, "done", { ref: g.ref }) + "\n" + tr(lang, "doneLine", { b: brandName(ctx, g.brand), n: t.n, u: t.u, k: g.items.length });
-  }).join("\n\n") + "\n" + tr(lang, "doneEnd");
+  }).join("\n\n") + "\n" + tr(lang, st.quoted ? "doneEndRate" : "doneEnd");
 }
 
 // Meta webhook message -> input. Returns null for messages we do not read (status, reaction...).
