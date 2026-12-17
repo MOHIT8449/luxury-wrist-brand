@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 142, "date": "2026-12-17", "roles": ["admin", "manager", "accounts", "warehouse"], "page": "warehouse-orders.html",
+     "en": {"t": "PO / Sales list in the Flipkart Orders look", "d": "PO / Sales title opens a small Orders menu (Drafts, Cancellations, Returns, Website Orders, Dashboard, Late POs). Salesman picker next to it, status count boxes in groups, and a clear picture when a tab is empty. Same buttons and work."},
+     "hi": {"t": "PO / Sales लिस्ट Flipkart Orders जैसी", "d": "PO / Sales नाम पर Orders मेनू खुलता है (Draft, Cancel, Return, Website Order, Dashboard, Late PO)। साथ में Salesman चुनें, स्टेटस के डिब्बे ग्रुप में, और खाली टैब पर साफ़ तस्वीर। सब बटन और काम वही।"}},
     {"id": 141, "date": "2026-12-17", "roles": ["admin", "manager", "accounts", "warehouse"], "page": "customer-master.html",
      "en": {"t": "Party, Supplier, Employee, Vehicle, Asset and User popups in the new look", "d": "Add / Edit popups of these masters now look like the SKU popup: tabs with counts, label on the left, help ⓘ, and a live name card with photos on the right. Same fields and same Save."},
      "hi": {"t": "पार्टी, सप्लायर, कर्मचारी, गाड़ी, एसेट और यूज़र पॉपअप नए रूप में", "d": "इन मास्टर के Add / Edit पॉपअप अब SKU पॉपअप जैसे हैं: टैब में गिनती, बाएँ नाम, ⓘ मदद, और दाएँ नाम का कार्ड व फ़ोटो। फ़ील्ड और Save वही हैं।"}},
