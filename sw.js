@@ -1,15 +1,42 @@
 /* LUXURY WRIST BRAND ERP — service worker.
-   Lets phones install the ERP as an app. Nothing is cached: every page and
-   every Supabase call goes to the network, so each merge is live at once.
-   Only when the phone has no internet does a page open show offline.html. */
+   Lets phones install the ERP as an app. Pages and every Supabase call always go to the network, so
+   each merge is live at once. Only when the phone has no internet does a page open show offline.html.
+   Speed (17 Dec 2026): code files that carry a version (erp-shell.js?v=..., vendor/...) are kept on the
+   phone and opened from there at once, while a fresh copy is fetched in the background for next time.
+   A merge that changes a file's ?v= is live at once (new address); a file changed without a new ?v= is
+   live from the next page open. Files without a version, pages and data are never kept. */
 const OFFLINE="offline.html";
 self.addEventListener("install",e=>{
   e.waitUntil(caches.open("lwb-offline-v1").then(c=>c.add(OFFLINE)).then(()=>self.skipWaiting()));
 });
+const CODE="lwb-code-v1";
 self.addEventListener("activate",e=>{e.waitUntil(self.clients.claim())});
+// Our own .js / .css with ?v=..., or anything in /vendor/ (names carry the version, e.g. supabase-js-2.119.0.js).
+function keptCode(req){
+  if(req.method!=="GET")return false;
+  let u;try{u=new URL(req.url)}catch(e){return false}
+  if(u.origin!==self.location.origin||!/\.(js|css)$/.test(u.pathname))return false;
+  return u.pathname.startsWith("/vendor/")||/^v=[A-Za-z0-9._-]{1,40}$/.test(u.search.slice(1));
+}
+async function fresh(req,cache){
+  const res=await fetch(req,{cache:"no-cache"});
+  if(res.ok&&res.status===200&&res.type==="basic"){
+    await cache.put(req,res.clone());
+    // Drop older versions of the same file, so the phone keeps one copy of each.
+    const path=new URL(req.url).pathname;
+    for(const k of await cache.keys()){const ku=new URL(k.url);if(ku.pathname===path&&k.url!==req.url)await cache.delete(k)}
+  }
+  return res;
+}
 self.addEventListener("fetch",e=>{
-  if(e.request.mode!=="navigate")return;
-  e.respondWith(fetch(e.request).catch(()=>caches.match(OFFLINE)));
+  if(e.request.mode==="navigate"){e.respondWith(fetch(e.request).catch(()=>caches.match(OFFLINE)));return}
+  if(!keptCode(e.request))return;
+  e.respondWith((async()=>{
+    const cache=await caches.open(CODE);
+    const hit=await cache.match(e.request);
+    if(hit){e.waitUntil(fresh(e.request,cache).catch(()=>{}));return hit}
+    return fresh(e.request,cache);
+  })());
 });
 
 
