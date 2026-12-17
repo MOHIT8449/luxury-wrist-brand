@@ -1582,7 +1582,7 @@
       .po-tab.zero b {color:#a3adb8}
     }
 </style>
-<link rel="stylesheet" href="erp-shell.css?v=20261216va"><link rel="stylesheet" href="po-gold-theme.css?v=20261206a">
+<link rel="stylesheet" href="erp-shell.css?v=20261216va"><link rel="stylesheet" href="po-gold-theme.css?v=20261206a"><link rel="stylesheet" href="po-fk-orders.css?v=20261217fk">
 <script src="trip-rent.js" defer></script>
 <script src="trip-rent-ask.js" defer></script>
 <script src="trip-suggest.js" defer></script>
@@ -1623,7 +1623,23 @@
 
     <div class="page-title">
       <div class="po-title">
-        <h2>PO / Sales</h2>
+        <!-- Flipkart Seller Hub "Orders" look (Mohit, 17 Dec 2026): title opens a small Orders menu on hover / tap,
+             salesman picker next to it (like Flipkart's Warehouse picker). Every link goes to our own pages. -->
+        <div class="pofk-menu" id="pofkMenu">
+          <button type="button" class="pofk-mbtn" aria-haspopup="true" aria-expanded="false" onclick="pofkMenu()"><h2>PO / Sales</h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="pofk-fly" role="menu">
+            <a role="menuitem" href="#" onclick="pofkGo('list');return false"><b>Active POs</b><small>Approval to delivery</small></a>
+            <a role="menuitem" href="#" onclick="pofkGo('draft');return false"><b>Drafts</b><small>Saved, not submitted</small></a>
+            <a role="menuitem" href="#" onclick="pofkGo('cancelled');return false"><b>Cancellations</b><small>Cancelled POs</small></a>
+            <a role="menuitem" href="driver-returns.html" data-pg="driver-returns.html"><b>Returns</b><small>Market returns from drivers</small></a>
+            <a role="menuitem" href="web-orders.html" data-pg="web-orders.html"><b>Website Orders</b><small>Party orders from WhatsApp / website</small></a>
+            <a role="menuitem" href="direct-vehicle.html" data-pg="direct-vehicle.html"><b>Direct Vehicle</b><small>Company truck straight to party</small></a>
+            <div class="pofk-fh">Insights</div>
+            <a role="menuitem" href="#" onclick="pofkGo('dash');return false"><b>PO Dashboard</b><small>Order flow and sales trend</small></a>
+            <a role="menuitem" href="#" onclick="pofkGo('late');return false"><b>Late POs</b><small>Approval 12h+ · Delivery 36h+</small></a>
+          </div>
+        </div>
+        <label class="pofk-pick" title="Show the POs of one sales person"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Salesman</span><select id="pofkSp" aria-label="Sales person" onchange="pofkPickSp(this.value)"><option value="">All</option></select></label>
         <!-- Dashboard or PO List, one at a time (2 Nov 2026, Mohit: like the Cases / Pallet button) -->
         <div class="po-view" role="tablist" aria-label="View">
           <button type="button" role="tab" data-view="list" onclick="setPoView('list')">📋 PO List</button>
@@ -1636,7 +1652,7 @@
         <a class="po-pend-pill po-due-pill" id="poDuePill" hidden href="accounts-books.html?v=out" title="Total still due from the parties of the POs in this list (each party once) · tap for Outstanding">💰 Outstanding <b id="poDueAmt">-</b> <span id="poDueN"></span></a>
         <!-- Main page search next to Pending delivery (Mohit, 20 Nov 2026); no party pop-up list here. -->
         <input id="searchBox" class="po-search" type="search" autocomplete="off"
-          placeholder="🔍 Search anything: PO no, party, salesman, amount, status..."
+          placeholder="Search PO no, party, salesman, amount, status..."
           aria-label="Search this page" oninput="resetPageAndRender()">
       </div>
 
@@ -3027,6 +3043,69 @@ function fillColumnFilters() {
   };
   fill("spFilter", orders.map(o => o.sales_person).concat(drafts.map(d => d.sales_person)), "All sales persons");
   fill("tpFilter", orders.map(o => o.transportation), "All transport");
+  // Salesman picker in the title row (Flipkart "Warehouse" style) mirrors the hidden spFilter.
+  const pk = document.getElementById("pofkSp"), sp = document.getElementById("spFilter");
+  if (pk) { pk.innerHTML = [...sp.options].map(o => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.value ? o.text : "All")}</option>`).join(""); pk.value = sp.value; }
+}
+
+/* Flipkart-style Orders menu + salesman picker (Mohit, 17 Dec 2026). Only moves to our existing views / pages. */
+function pofkMenu(open) {
+  const m = document.getElementById("pofkMenu"); if (!m) return;
+  const on = open == null ? !m.classList.contains("open") : !!open;
+  m.classList.toggle("open", on);
+  m.querySelector(".pofk-mbtn").setAttribute("aria-expanded", on);
+}
+function pofkGo(k) {
+  pofkMenu(false);
+  if (k === "dash") { setPoView("dash"); return; }
+  setPoView("list");
+  if (k === "late") { pickStatusFilter(orders.some(isLateDelivery) || !orders.some(isLateApproval) ? "late_delivery" : "late_approval"); return; }
+  pickStatusFilter(k === "list" ? "pending" : k);
+}
+function pofkPickSp(v) {
+  const sp = document.getElementById("spFilter");
+  sp.value = [...sp.options].some(o => o.value === v) ? v : "";
+  syncFilter(sp);
+}
+document.addEventListener("click", e => { const m = document.getElementById("pofkMenu"); if (m && !m.contains(e.target)) pofkMenu(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") pofkMenu(false); });
+document.addEventListener("DOMContentLoaded", () => {
+  const hid = window.ERPShell && ERPShell.hiddenPages ? ERPShell.hiddenPages() : [];
+  document.querySelectorAll("#pofkMenu [data-pg]").forEach(a => { if (hid.includes(a.dataset.pg)) a.hidden = true; });
+});
+
+/* Friendly empty list (Flipkart style): own LWB drawing + one line per tab + the next step. */
+const POFK_EMPTY = {
+  draft: ["No draft POs", "On New PO, press Save Draft or Esc to keep an order that is not confirmed yet."],
+  pending: ["No POs to approve", "New POs will appear here when a salesman or the office sends them."],
+  approved: ["No POs waiting for transport", "Approved POs will appear here till a vehicle is assigned."],
+  transport: ["No transport assigned", "POs with a vehicle and driver show here till loading starts."],
+  loading: ["Nothing loading now", "POs show here when the Godown Manager starts loading."],
+  loaded: ["No loaded POs", "Loaded POs wait here for the Tally bill and Out for delivery."],
+  out: ["No POs out for delivery", "Vehicles that left the godown will appear here on the way."],
+  delivered: ["No delivered POs in this period", "Pick a longer date range to see older deliveries."],
+  cancelled: ["No cancelled POs", "Cancelled POs of this period will appear here."],
+  billpending: ["No bill pending", "Every loaded PO has its Tally bill."],
+  billmade: ["No bills made in this period", "POs with a saved Tally bill number show here."],
+  all: ["No POs in this period", "Pick a longer date range or clear the search."]
+};
+function pofkEmpty(tab, extra) {
+  const t = POFK_EMPTY[tab] || POFK_EMPTY[mainTabOf(tab)] || ["No POs found", "Nothing matches this filter."];
+  const q = document.getElementById("searchBox").value.trim();
+  const newBtn = !VIEW_ONLY && ["pending", "all", "draft"].includes(tab) && !document.getElementById("poNewBtn").hidden
+    ? `<a class="btn btn-gold" href="order-entry.html">+ New PO</a>` : "";
+  return `<div class="pofk-empty">
+    <svg viewBox="0 0 220 150" aria-hidden="true"><ellipse cx="110" cy="132" rx="92" ry="10" fill="#e8eef0"/>
+      <path d="M38 118c-6-34 10-74 52-84 34-8 74 4 92 30 14 20 10 44 0 54z" fill="#eef4f5"/>
+      <path d="M62 66l48-20 48 20v50l-48 20-48-20z" fill="#fff" stroke="#0f3b45" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M62 66l48 20 48-20M110 86v50" fill="none" stroke="#0f3b45" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M86 56l48 20" stroke="#c9a227" stroke-width="5" stroke-linecap="round"/>
+      <rect x="76" y="96" width="22" height="8" rx="2" fill="#c9a227" opacity=".85" transform="rotate(22 87 100)"/>
+      <circle cx="166" cy="40" r="17" fill="#c9a227"/><path d="M159 40h14M166 33v14" stroke="#fff" stroke-width="3.2" stroke-linecap="round" transform="rotate(45 166 40)"/>
+    </svg>
+    <b>${escapeHtml(q ? "Nothing found for “" + q + "”" : t[0])}</b>
+    <span>${escapeHtml(q ? "Check the spelling or search in the All tab." : t[1])}</span>
+    ${extra || newBtn ? `<div class="pofk-eb">${extra || ""}${newBtn}</div>` : ""}</div>`;
 }
 
 /* -----------------------------
@@ -3457,10 +3536,10 @@ const PO_TABS = [
   // Mohit, 25 Nov 2026: Loaded (Godown Manager) -> Out for delivery (Accounts makes the Tally bill, gives it
   // with the vehicle and presses Out for delivery) -> Delivered. "Bill pending" (Accounts / Admin only) is last.
   { k: "loaded", t: "Loaded" },
-  { k: "out", t: "Out<span class=\"lg\"> for delivery</span>" },
+  { k: "out", t: "Out<span class=\"lg\"> for delivery</span>", grp: 1 },
   { k: "delivered", t: "Delivered" },
   { k: "cancelled", t: "Cancelled" },
-  { k: "all", t: "All", subs: [
+  { k: "all", t: "All", grp: 1, subs: [
     { k: "urgent", t: "Urgent / High" }] },
   { k: "billpending", t: "🧾 Bill pending", bill: true },
   // Mohit, 27 Nov 2026: POs whose Tally bill is saved (bill no. shows on the row).
@@ -3554,7 +3633,8 @@ function renderTabs(base, current) {
     const html = `<button type="button" role="tab" aria-selected="${tab.k === main}" class="${css}"
       onclick="pickStatusFilter('${tab.k}')"><span class="pt-l">${tab.warn ? "⚠ " : ""}${tab.t}</span> <b>${n}</b></button>`;
     if (tab.warn) return "";
-    return html;
+    // Flipkart-style thin line between groups: before dispatch | on the way / done | all + bills.
+    return (tab.grp ? '<i class="pt-sep" aria-hidden="true"></i>' : "") + html;
   }).join("");
   renderLateStrip(base, current);
   const box = document.getElementById("poSubTabs");
@@ -5472,7 +5552,7 @@ function renderOrders() {
     area.className = "empty";
 
     area.innerHTML = PO_CF.chips("po", PO_CF_HEAD) +
-      "No orders found for this filter." + (PO_CF.count("po") ? ` <button type="button" class="btn btn-light" onclick="PO_CF.clear('po')">✕ Clear column filters</button>` : "");
+      pofkEmpty(filter, PO_CF.count("po") ? `<button type="button" class="btn btn-light" onclick="PO_CF.clear('po')">✕ Clear column filters</button>` : "");
 
     return;
   }
@@ -5628,7 +5708,7 @@ function renderDrafts(area) {
   if (!list.length) {
     foot.hidden = true;
     area.className = "empty";
-    area.innerHTML = "No draft orders. On New Sales Order, press <b>📝 Save Draft</b> or <b>Esc</b> to keep an order that is not confirmed yet.";
+    area.innerHTML = pofkEmpty("draft");
     return;
   }
   const sum = key => list.reduce((t, d) => t + (Number(d[key]) || 0), 0);

@@ -10,6 +10,19 @@
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
+## PO / Sales list in the Flipkart Seller Hub "Orders" look (17 Dec 2026, Mohit)
+- Mohit sent Flipkart Seller Hub Orders screenshots (hover menu Active Orders / Returns / Cancellations / Insights, "Forward Orders" +
+  Warehouse picker, count tiles To Accept ... Upcoming, search icon, drawing on an empty tab) and asked the PO pages in that style
+  with every function kept. Look only, same data, no SQL. Own LWB drawing and colours, no Flipkart logo / art.
+- `warehouse-orders.html`: title "PO / Sales ▾" = Orders menu (hover on web, tap on phone; `pofkMenu`, `pofkGo`): Active POs,
+  Drafts, Cancellations (tabs), Returns (driver-returns.html), Website Orders, Direct Vehicle, Insights: PO Dashboard, Late POs
+  (late_delivery / late_approval tab). Links to pages hidden for the user (ERPShell.hiddenPages) are hidden. Salesman picker
+  `#pofkSp` mirrors the hidden `spFilter` (`pofkPickSp` -> syncFilter). PO List / Dashboard / Direct Vehicle switch shows only on the
+  Dashboard view (menu does it on the list). Tiles get a thin line between groups (`grp` in PO_TABS: before Out for delivery, before
+  All). Empty tab = `pofkEmpty(tab)`: drawing + title + one line per tab (+ New PO on Draft / Approval Pending / All, Clear column
+  filters when set). New `po-fk-orders.css` (after po-gold-theme.css). Phone: Updated / + New PO row hidden (bottom bar has New PO).
+  Screenshots (mocked data): project files `po-fk-orders/`.
+
 ## Menu: old rate / SKU pages hidden, All Listings in their place (17 Dec 2026, Mohit)
 - erp-shell.js MENU: Rate List, Slab Rate, SKU Master get `hide:1` (not in menu / Ctrl K, pages still open by link and keep
   their access rules). All Listings keywords include "rate list slab rate sku master" so search finds it. Inventory unchanged.
