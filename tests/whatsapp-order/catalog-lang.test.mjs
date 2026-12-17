@@ -57,18 +57,20 @@ test('pick Gujarati: kept, later Hi has no language buttons; Language reopens th
  r=step(r.state,P('l:hi'),known);assert.equal(r.state.lang,'hi');assert.match(r.replies[0].body,/हिंदी में/);
 });
 
-test('catalog cart from a known party: order at once; unknown products left out',()=>{
+test('catalog cart from a known party: bill first, then the order; unknown products left out',()=>{
  const msg={type:'order',order:{catalog_id:'1',text:'jaldi',product_items:[{product_retailer_id:thumsId,quantity:5,item_price:560,currency:'INR'},
   {product_retailer_id:'lwb-gone',quantity:2},{product_retailer_id:retailerId(cc[0].name),quantity:3}]}};
  const inp=inputOf(msg);
  assert.equal(inp.kind,'order');assert.equal(inp.note,'jaldi');
- const r=step({...fresh(),lang:'en'},inp,known);
+ let r=step({...fresh(),lang:'en'},inp,known);
+ assert.ok(!r.submit);assert.equal(r.quote,true);
+ r={...step(r.state,P('a:ok'),known),replies:r.replies};
  assert.deepEqual(r.submit,{shop:'',city:''});
  assert.match(r.replies[0].body,/1 product\(s\) in your cart are not available/);
  assert.deepEqual(orderGroups(r.state),[{brand:'cc',items:[{sku:'250ML THUMS UP MRP 20',qty:5},{sku:cc[0].name,qty:3}]}]);
  assert.equal(r.state.note,'jaldi');
  assert.equal(doneText(known,r.state,[{brand:'cc',items:orderGroups(r.state)[0].items,ref:'W-40'}]),
-  '✅ Order received: W-40\nCOCA-COLA · 8 cases · 2 products\nOur team will confirm the rate and delivery. Thank you 🙏');
+  '✅ Order received: W-40\nCOCA-COLA · 8 cases · 2 products\nRate as shown above. Our team will confirm the delivery. Thank you 🙏');
 });
 
 test('catalog cart from a new customer: shop name first, then the order',()=>{

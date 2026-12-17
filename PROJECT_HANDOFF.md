@@ -5,6 +5,21 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## WhatsApp / website order: party's own grade rate and the order weight (17 Dec 2026, Mohit)
+- Mohit: a party ordering from its own number (WhatsApp proves it; the website needs the WhatsApp code) should get the rate that runs
+  for its grade, and the order weight should be added up automatically like in our system.
+- `lwb_web_order_grade_rate_setup.sql`: `lwb_web_order_quote(party, items, transport)` = weight (cases x SKU unit_weight_kg), pallets,
+  grade by `lwb_rate_grade_pick` (same ladder as New PO), rate = that grade's rate of the pack (`lwb_rate_slab_rates`), else the last
+  PO rate; plus the "order X kg more for a better rate" hint (next grade of the party's ladder, same transport). Wrappers:
+  `lwb_wa_order_quote(mobile, items)` (service role, WhatsApp) and `lwb_web_order_quote_web(p)` (anon, needs the verify token; else
+  weight only). `lwb_web_order_po` now uses the quote's rates. `lwb_web_catalog` gives `kg` per product.
+- WhatsApp (`lwb-wa-order`): a known party's cart (catalog or list) goes to stage `confirm`: bill with rate per line, amount, weight in
+  kg + ton, hint, buttons Confirm order / Change / Cancel; "Confirm order" (or "ok"/"yes" typed) sends it. If the quote call fails
+  the order goes as before. New numbers: weight in the cart, shop question, no rates. The grade name is never shown to the party.
+- order.html: weight in the bottom bar; "Check your order" shows rate, amount, weight and the hint after the mobile is verified.
+- Focus-party rate is not used here (`lwb_party_focus_today` needs a logged-in user). Transport is always DELIVERY.
+- Tests: tests/whatsapp-order/party-rate.test.mjs (+ updated known-party tests), 35 pass.
+
 ## WhatsApp: order from WhatsApp's own photo catalog; chat in English / हिंदी / ગુજરાતી (17 Dec 2026, Mohit)
 
 - Mohit wanted parties to order on 99926 99905 the way WhatsApp shops work: scroll product photos, + per product, send the cart. Catalog text in English. Chat starts in English with English / हिंदी / ગુજરાતી buttons; the choice is kept per mobile (session `lang`, kept after the 6 h expiry). Previews: project files `screenshots/whatsapp-catalog-english/`.
