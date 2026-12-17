@@ -120,6 +120,60 @@ body[data-erp-page=warehouse-orders] #ordersArea td.c-act .btn{flex:none;min-hei
 body[data-erp-page=warehouse-orders] #ordersArea td.c-act .btn .lbl-long{display:inline}
 body[data-erp-page=warehouse-orders] #poFoot{border-radius:14px;border:1px solid var(--la-line);background:#fff}
 
+/* ---------- 4. Every page (18 Dec 2026): one app feel on all pages ---------- */
+html{scroll-behavior:smooth}
+body.erp{-webkit-tap-highlight-color:transparent;background:var(--la-bg)}
+body.erp .erp-main{background:var(--la-bg)}
+body.erp .erp-main :is(.erp-pagehead h1,.erp-pagehead h2){font-size:20px;font-weight:800;letter-spacing:-.2px;color:var(--la-ink)}
+body.erp .erp-main .erp-pagehead{flex-wrap:wrap}
+body.erp .erp-main .erp-pagehead :is(h1,h2){flex:1 1 150px;min-width:0;word-break:normal;overflow-wrap:break-word}
+body.erp .erp-main h1{font-size:20px;font-weight:800;letter-spacing:-.2px;overflow-wrap:break-word;flex-basis:150px}
+body.erp.erp-corp .erp-bnav a{border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important}
+/* cards */
+body.erp .erp-main :is(.erp-card,.panel,.card,.stat):not(table *){border-radius:16px;border-color:var(--la-line2);box-shadow:0 1px 2px rgba(15,31,35,.04),0 4px 14px rgba(15,31,35,.05)}
+/* fields: 16 px text stops the phone zooming in on tap */
+body.erp .erp-main :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=button],[type=submit]),select,textarea):not(table *){min-height:44px;border-radius:12px;font-size:16px;border-color:var(--la-line)}
+body.erp .erp-main :is(input,select,textarea):focus{outline:0;border-color:var(--la-teal)!important;box-shadow:0 0 0 3px rgba(0,67,77,.14)}
+/* buttons */
+body.erp .erp-main :is(.btn,.erp-btn,.sl-btn,.acx-btn,.btn-light):not(table *,.sm,.db-sm){min-height:42px;border-radius:12px;font-weight:700}
+body.erp .erp-main :is(.erp-badge,.tag,.chip,.tagx){border-radius:999px}
+/* tables shown as cards: each row its own card */
+body.erp .erp-data-scroll.erp-tcards table:not(table table)>tbody>tr{margin:0 0 8px;border:1px solid var(--la-line2);border-radius:14px;background:#fff!important;box-shadow:0 1px 2px rgba(15,31,35,.04)}
+body.erp .erp-data-scroll.erp-tcards{background:transparent;border:0;box-shadow:none}
+/* popups rise from the bottom like a sheet */
+body.erp :is(.overlay,.modal-overlay){align-items:flex-end!important;padding:0!important}
+body.erp :is(.overlay,.modal-overlay)>:is(.modal,.modal-content,.modal-box){width:100%!important;max-width:100%!important;margin:0!important;border-radius:20px 20px 0 0!important;max-height:92dvh;animation:laUp .26s cubic-bezier(.2,.8,.2,1) both;padding-bottom:env(safe-area-inset-bottom)}
+@keyframes laUp{from{transform:translateY(40px);opacity:0}}
+body.erp .erp-empty{color:var(--la-muted);text-align:center;padding:22px 12px}
+/* page tabs as chips that swipe sideways */
+body.erp .erp-ptabs{display:flex;flex-wrap:nowrap;overflow-x:auto;width:100%;border:0;background:none;padding:0 0 2px;gap:6px;scrollbar-width:none}
+body.erp .erp-ptabs::-webkit-scrollbar{display:none}
+body.erp .erp-ptabs a{flex:none;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid var(--la-line)}
+body.erp .erp-ptabs a.on,body.erp .erp-ptabs a.active{background:var(--la-teal);border-color:var(--la-teal);color:#fff}
+
+/* ---------- 5. Dashboard: tasks as one small strip (tap to open the list) ---------- */
+body.erp .tks{margin:0 0 10px;position:static;padding:8px 10px;border:0;border-radius:14px;background:#fff;box-shadow:0 1px 2px rgba(15,31,35,.04),0 4px 14px rgba(15,31,35,.05);display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;max-height:none}
+body.erp .tks h4{margin:0;font-size:0;flex:none;cursor:pointer}
+body.erp .tks h4::before{content:"📋 Tasks";font-size:13.5px;font-weight:700;color:var(--la-ink)}
+body.erp .tks h4 .sp,body.erp .tks h4 .cnt{display:none}
+body.erp .tks .tks-mini{flex:1;min-width:0;margin:0;display:flex;justify-content:flex-end;gap:5px;cursor:pointer}
+body.erp .tks .tks-mini div{display:flex;align-items:baseline;gap:4px;padding:5px 8px;border-radius:999px;white-space:nowrap}
+body.erp .tks .tks-mini b{font-size:13px}body.erp .tks .tks-mini small{font-size:10.5px;color:var(--la-ink2)}
+body.erp .tks .tks-mini::after{content:"›";align-self:center;font-size:20px;line-height:1;color:var(--la-muted);margin-left:2px;transition:transform .2s}
+body.erp .tks.la-open .tks-mini::after{transform:rotate(90deg)}
+body.erp .tks>:is(.tks-seg,.tks-l,.tks-more,.tks-all){flex:1 1 100%;display:none}
+body.erp .tks.la-open>:is(.tks-l,.tks-all){display:block}body.erp .tks.la-open>.tks-seg{display:flex}
+body.erp .tks.la-open .tks-l>.tks-i:nth-child(n+5){display:grid}
+.la-home .tks{order:0;margin:12px 12px 0}
+/* the reminder lines (pending tasks, missing mobile / owner name, staff tasks) become small icon chips in one row */
+body.la-on #taskAlert{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px;scrollbar-width:none}
+body.la-on #taskAlert::-webkit-scrollbar{display:none}
+body.la-on #taskAlert .tk-al{flex:0 0 auto;max-width:210px;padding:6px 12px 6px 8px;border-radius:999px;gap:6px;font-size:0;align-items:center}
+body.la-on #taskAlert .tk-al .ic{font-size:15px;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.75);display:grid;place-items:center}
+body.la-on #taskAlert .tk-al .tx{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+body.la-on #taskAlert .tk-al .tx b{font-size:12.5px}
+body.la-on #taskAlert .tk-al :is(small,.go,.n-late){display:none}
+
 @media (prefers-reduced-motion:reduce){
   body.erp .erp-main>*,.la-skel{animation:none}
   body.erp .erp-main :is(button,.erp-btn,.bz-k,.la-q,tr.po-row),body.erp.erp-corp .erp-bnav a{transition:none;transform:none!important}
