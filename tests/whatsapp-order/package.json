@@ -1,1 +1,1 @@
-{"private":true,"type":"module","scripts":{"test":"node --test whatsapp-order.test.mjs catalog-lang.test.mjs staff-menu.test.mjs landing-card.test.mjs"}}
+{"private":true,"type":"module","scripts":{"test":"node --test whatsapp-order.test.mjs catalog-lang.test.mjs party-rate.test.mjs staff-menu.test.mjs landing-card.test.mjs"}}

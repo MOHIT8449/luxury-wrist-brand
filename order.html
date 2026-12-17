@@ -108,6 +108,11 @@ button{cursor:pointer}
 .lines td:last-child{text-align:right;font-weight:700;color:var(--teal);white-space:nowrap}
 .lines tr.tot td{border:0;font-weight:700;color:var(--ink)}
 .lines tr.tot td:last-child{font-size:15px}
+.lines td small{display:block;color:var(--muted);font-weight:400;font-size:11.5px}
+.lines tr.wt td{border:0;padding-top:2px;color:var(--muted);font-size:12.5px}
+.lines tr.wt td:last-child{color:var(--ink);font-weight:600;font-size:13px}
+.rv-hint{background:#fffaf0;border:1px solid var(--gold-lt);border-radius:9px;padding:7px 10px;font-size:12.5px;color:var(--gold-ink);margin:-2px 0 8px}
+.rv-note{color:var(--muted);font-size:11.5px;margin:-4px 0 8px}
 .row{display:flex;gap:8px;margin-top:10px}
 .row .btn{flex:1}
 .err{background:#fff6f5;border:1px solid #f3c7c2;color:var(--red);border-radius:9px;padding:8px 10px;font-size:13px;margin-top:8px}
@@ -194,6 +199,8 @@ button{cursor:pointer}
       <h3 id="rvT">Check your order</h3>
       <p class="to" id="rvTo"></p>
       <table class="lines" id="rvLines"></table>
+      <div class="rv-hint" id="rvHint" hidden></div>
+      <p class="rv-note" id="rvNote" hidden>Rate as per your account today. GST and scheme as per the bill.</p>
       <div class="f"><label for="note">Note for us (optional)</label><textarea id="note" maxlength="300" placeholder="Delivery time, address, scheme you want"></textarea></div>
       <div class="err" id="rvErr" hidden></div>
       <div class="row"><button type="button" class="btn btn-line" id="rvBack">Change</button><button type="button" class="btn btn-gold" id="rvSend">Confirm &amp; Send</button></div>
@@ -202,7 +209,7 @@ button{cursor:pointer}
       <div class="tick">✓</div>
       <h3>Order received</h3>
       <div class="ref" id="okRef"></div>
-      <p>Our team will call you on <b id="okMob"></b> to confirm the rate and delivery.</p>
+      <p>Our team will call you on <b id="okMob"></b> to confirm <span id="okWhat">the rate and delivery</span>.</p>
       <div class="row"><a class="btn btn-wa" id="okWa" target="_blank" rel="noopener">WhatsApp us</a><button type="button" class="btn btn-line" id="okNew">New order</button></div>
     </div>
   </div>
@@ -308,9 +315,19 @@ function drawList(){
       '<span class="qty"><button type="button" data-step="-1" aria-label="Less">−</button><input type="number" inputmode="numeric" min="0" max="5000" value="'+(n||"")+'" placeholder="0" aria-label="'+esc(s.name)+' cases"><button type="button" data-step="1" aria-label="More">+</button></span></div>';
   }).join(""):'<div class="empty">'+(brand?"No product found.":"Pick a brand above.")+"</div>";
 }
+// Indian grouping, and the order weight: cases × each product's weight (SKU master), same sum as New PO.
+const inr=n=>Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
+const ton=kg=>(Math.round(kg/100)/10).toFixed(1);
+function cartKg(){
+  let kg=0;
+  for(const [sku,n] of cart){const w=Number((cat.skus.find(s=>s.name===sku)||{}).kg);if(!(w>0))return 0;kg+=n*w}
+  return kg;
+}
+const kgText=kg=>inr(Math.round(kg))+" kg ("+ton(kg)+" ton)";
 function drawSum(){
   let lines=0,qty=0;cart.forEach(n=>{lines++;qty+=n});
-  $("sum").innerHTML=lines?"<b><em>"+qty+"</em> case"+(qty===1?"":"s")+" · "+lines+" product"+(lines===1?"":"s")+"</b>"+esc((cat.brands.find(b=>b.id===brand)||{}).name||""):"<b>No product yet</b>Add cases with +";
+  const kg=cartKg();
+  $("sum").innerHTML=lines?"<b><em>"+qty+"</em> case"+(qty===1?"":"s")+" · "+lines+" product"+(lines===1?"":"s")+"</b>"+esc((cat.brands.find(b=>b.id===brand)||{}).name||"")+(kg?" · ⚖️ "+esc(kgText(kg)):""):"<b>No product yet</b>Add cases with +";
   $("send").disabled=!lines;
 }
 function setQty(name,n){
@@ -342,10 +359,35 @@ function openReview(){
   const d=details();if(!d)return;
   const b=cat.brands.find(x=>x.id===brand)||{};
   $("rvTo").textContent=[d.shop||d.name,d.city,d.mobile].filter(Boolean).join(" · ")+" · "+(b.name||"");
-  let tot=0;const rows=[...cart].map(([sku,n])=>{tot+=n;return "<tr><td>"+esc(sku)+"</td><td>"+n+" "+unitWord(cat.skus.find(s=>s.name===sku),n)+"</td></tr>"});
-  $("rvLines").innerHTML=rows.join("")+'<tr class="tot"><td>Total</td><td>'+tot+" cases</td></tr>";
+  drawReview(null);
   $("rvErr").hidden=true;$("rvBody").hidden=false;$("okBody").hidden=true;$("review").hidden=false;
   $("rvSend").focus();
+  quote();
+}
+// q = lwb_web_order_quote_web: the party's own grade rate (verified number on one party) and the weight.
+let rated=false,qSeq=0;
+function drawReview(q){
+  const by=new Map(((q&&q.lines)||[]).map(l=>[l.sku,l]));
+  rated=!!(q&&q.amount!=null);
+  let tot=0;const rows=[...cart].map(([sku,n])=>{
+    tot+=n;const l=by.get(sku),u=n+" "+unitWord(cat.skus.find(s=>s.name===sku),n);
+    if(rated)return "<tr><td>"+esc(sku)+"<small>"+esc(u)+(l&&l.rate!=null?" × ₹"+inr(l.rate):" · rate on the bill")+"</small></td><td>"+(l&&l.amount!=null?"₹"+inr(l.amount):"—")+"</td></tr>";
+    return "<tr><td>"+esc(sku)+"</td><td>"+esc(u)+"</td></tr>";
+  });
+  const kg=q&&Number(q.kg)>0?Number(q.kg):cartKg();
+  $("rvLines").innerHTML=rows.join("")+'<tr class="tot"><td>Total · '+tot+" case"+(tot===1?"":"s")+"</td><td>"+(rated?"₹"+inr(q.amount):tot+" cases")+"</td></tr>"+
+    (kg?'<tr class="wt"><td>⚖️ Weight</td><td>'+esc(kgText(kg))+"</td></tr>":"");
+  const m=q&&q.more;
+  $("rvHint").hidden=!(rated&&m&&(m.kg||m.pallets));
+  if(!$("rvHint").hidden)$("rvHint").textContent="💡 Order "+(m.kg?inr(m.kg)+" kg":m.pallets+" pallet")+" more to get a better rate.";
+  $("rvNote").hidden=!rated;
+}
+async function quote(){
+  const seq=++qSeq;
+  try{
+    const q=await rpc("lwb_web_order_quote_web",{p:{mobile:curMob(),token,items:[...cart].map(([sku,qty])=>({sku,qty}))}});
+    if(seq===qSeq&&!$("review").hidden)drawReview(q);
+  }catch(e){/* rates are extra: the order still goes */}
 }
 async function send(){
   if(busy)return;
@@ -364,7 +406,7 @@ async function send(){
     store.set("lwbOrderWho",JSON.stringify(d));
     const b=(cat.brands.find(x=>x.id===brand)||{}).name||"";
     const txt="Hello Luxury Wrist Brand, my order "+r.ref+" ("+b+"):\n"+items.map(i=>"• "+i.sku+" — "+i.qty).join("\n")+"\n"+[d.shop||d.name,d.city,d.mobile].filter(Boolean).join(", ");
-    $("okRef").textContent=r.ref;$("okMob").textContent=d.mobile;
+    $("okRef").textContent=r.ref;$("okMob").textContent=d.mobile;$("okWhat").textContent=rated?"the delivery":"the rate and delivery";
     $("okWa").href="https://wa.me/"+OFFICE_WA+"?text="+encodeURIComponent(txt);
     $("rvBody").hidden=true;$("okBody").hidden=false;
     cart.clear();$("note").value="";drawList();drawSum();

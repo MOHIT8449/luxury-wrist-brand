@@ -25,7 +25,7 @@
  * base rate and margin as a photo card (same formula as rates.html); if the photo fails the same rates go as text.
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { step, fresh, inputOf, apiBody, doneText, orderGroups, mainMenu, tr } from "./logic.js";
+import { step, fresh, inputOf, apiBody, doneText, orderGroups, mainMenu, tr, billMsgs } from "./logic.js";
 import { feedCsv } from "./feed.js";
 import { staffStep, menu as staffMenu, reportReplies } from "./staff.js";
 import { landingRows, landingSvg, landingCaption, landingText } from "./landing.js";
@@ -256,6 +256,18 @@ Deno.serve(async (req) => {
           const r: any = step(state, input, ctx);
           let replies = r.replies;
           let next = r.state;
+          if (r.quote) {
+            // Known party: its bill with its own grade rate and the weight first (lwb_web_order_grade_rate_setup.sql).
+            const quotes: any[] = [];
+            let qok = true;
+            for (const g of orderGroups(next)) {
+              const q = await db.rpc("lwb_wa_order_quote", { p_mobile: mobile, p_items: g.items });
+              if (q.error) { console.error("quote", q.error.message); qok = false; break; }
+              quotes.push({ ...g, q: q.data });
+            }
+            if (qok) replies = [...replies, ...billMsgs(ctx, next, quotes)];
+            else r.submit = { shop: next.shop, city: next.city };   // quote not set up: send the order as before
+          }
           if (r.submit) {
             // One order per brand (a catalog cart can hold more than one brand).
             const done: any[] = [], bad: string[] = [], badBrands: string[] = [];

@@ -56,3 +56,11 @@ One-time setup (Admin, in Meta; nothing to run in the database):
 
 Price in the catalog = MRP x pieces per case, only a guide; the bill has the party's own rate. A product shows only when it has a
 photo, pieces per case and "MRP" in its SKU name. Cost: replies to the party within 24 hours are free (same as today).
+
+## Party's own rate and the order weight (17 Dec 2026)
+
+A party whose mobile is on one party in Party Master gets, after it sends the cart, a bill: each product at its own grade rate,
+the amount, the total weight (e.g. "705 kg (0.7 ton)") and, when a bigger order gets a better grade, "Order 795 kg more to get a
+better rate". It taps **Confirm order** and the PO is made at the same rates. The rate is picked like New PO: the party's grade,
+then down the ladder by weight / pallets (Rate & Scheme > Slab Rate). The website order page shows the same after the WhatsApp code.
+Needs `lwb_web_order_grade_rate_setup.sql` (applied by the Supabase apply workflow on merge). New numbers see the weight only.
