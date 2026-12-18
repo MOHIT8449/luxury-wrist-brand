@@ -6,6 +6,12 @@
 
 
 
+## Salesman phone tile menu, "screen 6" (18 Dec 2026, Mohit)
+- Mohit liked screen 6 (tile menu) of the Salesman app preview (`/mnt/project-files/salesman-app/`) and asked for only that, same as the Godown Manager.
+- `erp-shell.js`: `SM_TILES` (Daily work: New order, My orders, Sales return, Driver returns, Market stock, Rajnigandha slip · My parties: My parties, Call list, Mobile pending, Owner + PAN, Dial book · Me: Today, My target, My tasks, Complaint box). `TILES` / `TILE_ROLES` / `TILE_NAME` pick the tile list per role (warehouse, sales); phone ☰ and bottom-bar "More" open the tiles for both roles. Only pages the login may open are drawn; other permitted pages go under "Other". Full list = old side menu. Desktop menu unchanged. No SQL.
+- Bottom bar for Salesman stays Home · PO List · New PO · My Sales · More.
+- Test: `tests/gm-menu` (Godown Manager + Salesman tiles; Sales Head keeps the side menu).
+
 ## Inventory: new look like the company portal, Booked / Free to sell, count load-out fix (18 Dec 2026, Mohit)
 - Mohit: the Inventory page looked "local"; make it close to the HCCB distributor portal, built on our own system.
 - Bug fixed in `lwb_inventory_ledger_setup.sql`: the ledger only noticed views that read `orders`, so for an SKU with a godown count (`COUNT-%` movement) it took today's loading out again on top of `lwb_count_load_out()` (1L KINLEY showed Opening 930 instead of 1,190). Now it copies the view's rule: loaded PO lines after the SKU's last count (orders of the last 120 days) are counted once. Rows carry `count_at`, the result carries `held_rows` (Damage / Leakage / Gasless / Loss from `lwb_stock_moves`, approved + pending), link has `count_load_out`; `out_for_delivery` counts as loaded. Test `tests/inventory-ledger` (8 tests; also adds a stand-in `lwb_sku_id_of`, the old tests failed without it).
