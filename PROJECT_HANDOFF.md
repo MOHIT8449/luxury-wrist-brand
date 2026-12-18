@@ -11,6 +11,17 @@
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
 
+## Dashboard premium home = the approved mockup (18 Dec 2026, Mohit)
+- Mohit: the first design (mockup) is the right one; build the Dashboard like that photo. Computer only, phone unchanged.
+- `lwb-home.js` rewritten. Greeting + Today / 7 days / 30 days / Custom chips (`[data-lwb-period-chips]`, they call
+  `LWBPeriod.set`, repaint on `LWBPeriod.on`). Admin: Sales banner (period sales, orders / parties / salesmen from
+  `#bzDash._M.L`, Collection = Accounts IN lines of `_M.acc`, Outstanding tile), approvals card, quick buttons, 4 cards
+  (Orders, Cash in hand, Overdue, Pending dispatch), Shop by brand (`_M.brand` + `lwb_companies` name / colour, tap = Brand-wise
+  row popup), Recent orders (last 6 `orders`, brand from `_M.CL`), Needs your approval (`window.__lwbApSecs`, set by
+  dashboard.html `drawApPill`; ✓ / ✗ run the same `acts` as approvals.html, only for acts without a field / question).
+  Tiles shown on the home (Sales, Outstanding, Cash + Bank, Pending Delivery) are hidden in Business Overview below.
+- Styles: `lwb-premium.css` section 3. No SQL. Cache keys: erp-shell.js / lwb-home.js / lwb-premium.css v=20261218h2.
+
 ## Driver delivery: prototype screens 5 Unload, 6 Payment, 7 Return (18 Dec 2026, Mohit)
 
 `driver-delivery.html` popup restyled as the approved prototype: green header "Unload / Payment / Return · Party" with a
