@@ -35,6 +35,23 @@
 - gate-pass.html Trip OTP strip: driver load check ✓ + photo link / "not checked yet".
 - Tests: tests/driver-trip/driver-trip-v2.test.mjs (PGlite, 6 tests).
 
+## Rate card: Category picker with tick boxes (18 Dec 2026, Mohit)
+- Mohit: the Category drop-down did not open, and wanted tick boxes on categories so the party photo has only those.
+- Why it did not open: `erp-select.js` turns every <select> with 6+ options into a search pop-up added to <body>, which sits
+  behind the Rate card <dialog> (top layer). Fix in `rate-card.js`: no <select>; own button + pop-up inside the dialog
+  (`#rcCatW`) with a tick box per category, "All categories" and Done. Ticked categories (`catSel`) = only their packs on
+  screen; 📷 Image with no pack ticked uses the packs on screen, so it sends only those categories. No SQL.
+- Mohit: no "Grade A+ · Offer ₹x is higher" line under each pack (grade is in the header). That text now shows only in the ⓘ panel as "Rate from …".
+
+## Phone: PO Save bar sat mid-page, order saved after one SKU (18 Dec 2026, Mohit)
+- Salesman: in New PO / Modify, after one SKU the order "saved by itself". Cause: #836/#837 phone look gave every
+  `.erp-main>*` a page-in animation with `animation-fill-mode: both`; the kept transform makes the element a containing
+  block for `position:fixed`, so Order Entry's fixed Save bar (`body.compact-entry .actions`) was drawn near the bottom of
+  the form, over the SKU line and "+ Add SKU". Tapping there hit Save Changes / Submit.
+- Fix (`lwb-app.css`): fill mode `backwards` for the page-in and the bottom-sheet popup animation (no transform after
+  the animation ends). Bar now sits at bottom:84px (above the raised gold New PO button). Cache keys: lwb-app.css v=20261218c, erp-shell.js v=20261218sb. Rule: never leave a transform /
+  filter on a page wrapper that holds fixed bars.
+
 ## Order Entry Rate card: professional look, category wise (18 Dec 2026, Mohit)
 - Mohit: rate card looked "cheap and local"; wanted the Flipkart Seller Hub feel. Requests / All / Never / 30+ / Who can change
   meant nothing on the main view: buying status only in the ⓘ (with change history). Category wise. Built on top of #838
