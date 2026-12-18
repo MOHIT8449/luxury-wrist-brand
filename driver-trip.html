@@ -104,6 +104,28 @@
     .tp-fsbar .fs1 b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px}
     .tp-fsbar .fs1 .tp-mut{flex:none}.tp-fsbar .fs1 .tp-amt{font-size:13px}
     .tp-fsbar .tp-btns{margin-top:4px;gap:5px}.tp-fsbar .tp-btns>*{height:34px;font-size:12.5px}.tp-fsbar .tp-btns .x{flex:.55}
+    /* v2 (Mohit, 18 Dec 2026): load check, goods per stop, first-time party, next trip, voice, party locations. */
+    .tp-goods{margin-top:6px;font-size:13px}
+    .tp-goods .gp{padding:5px 0;border-top:1px dashed var(--erp-line)}.tp-goods .gp:first-child{border-top:0}
+    .tp-goods .gp>b{font-size:13px}.tp-goods .it{display:flex;gap:6px;padding:1px 0 1px 10px}.tp-goods .it span{flex:1;min-width:0;overflow-wrap:anywhere}
+    .tp-goods .it b{white-space:nowrap}
+    .tp-chk{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13.5px;font-weight:700}
+    .tp-chk input{width:22px;height:22px;flex:none}
+    .tp-ok{background:#e6f5ec;color:#1b7f3b;border-radius:8px;padding:6px 8px;font-size:13px;font-weight:700;margin-top:6px;display:flex;gap:6px;align-items:center}
+    .tp-ok a{margin-left:auto;color:#1b7f3b}
+    .tp-first{background:#e7efff;border:1px solid #b9cff5;border-radius:8px;padding:6px 8px;color:#123f80;font-size:12.5px;margin-top:6px}
+    .tp-give{background:#f6f4ef;border-radius:8px;padding:5px 8px;margin-top:6px;font-size:12.5px}
+    .tp-give .it{display:flex;gap:6px}.tp-give .it span{flex:1;min-width:0;overflow-wrap:anywhere}
+    .tp-voice{width:34px;height:34px;border-radius:50%;border:0;background:#fff;font:700 17px/1 Arial;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}
+    .tp-hint{font-size:12px;color:#8a5a00;margin-top:2px}
+    .tp-pins .tp-row{flex-wrap:wrap}.tp-pins input[type=search]{width:100%;height:38px;border:1px solid var(--erp-line);border-radius:8px;padding:0 10px;font:inherit;margin-top:8px}
+    .tp-chips{display:flex;gap:6px;margin-top:8px;overflow-x:auto}
+    .tp-chips button{border:1px solid var(--erp-line);background:#fff;border-radius:16px;padding:5px 10px;font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer}
+    .tp-chips button.on{background:#0f3b3f;color:#fff;border-color:#0f3b3f}
+    .tp-pin{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px dashed var(--erp-line)}
+    .tp-pin .tp-grow b{font-size:13.5px}.tp-pin .act{display:flex;gap:4px;flex:none}
+    .tp-pin .act>*{height:32px;border-radius:7px;border:1px solid var(--erp-line);background:#f6f4ef;font:inherit;font-size:12px;font-weight:700;padding:0 8px;display:inline-flex;align-items:center;text-decoration:none;color:var(--erp-ink);cursor:pointer;white-space:nowrap}
+    .tp-pin .act .gd{background:#c9a24a;border-color:#c9a24a}
   </style>
 </head>
 <body>
@@ -114,7 +136,10 @@
   </main>
   <script>
     const S=LWBSales,{client,el,esc}=S;
-    let navLayer=null,today=null,me=null,data=null,map=null,layer=null,pos=null,watch=null,timer=null,selTrip=null,backBusy=false,otpShown=false,canGate=false,fitted=false,base=null,gTried=false,meDot=null,meAcc=null,follow=true;
+    // Bug check (18 Dec 2026): this page called toast() but never defined it, so every message (wrong OTP,
+    // "Trip started", Reached errors) stopped the code with an error instead of showing.
+    const toast=(t,k)=>window.ERPShell&&ERPShell.toast?ERPShell.toast(t,k):alert(t);
+    let goods=new Map(),loadSkip=new Set(),loadBusy=false,navLayer=null,today=null,me=null,data=null,map=null,layer=null,pos=null,watch=null,timer=null,selTrip=null,backBusy=false,otpShown=false,canGate=false,fitted=false,base=null,gTried=false,meDot=null,meAcc=null,follow=true;
     const rs=n=>"₹"+Math.round(Number(n)||0).toLocaleString("en-IN");
     const num=n=>Math.round(Number(n)||0).toLocaleString("en-IN");
     const tm=t=>t?new Date(t).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}):"";
@@ -143,7 +168,11 @@
       // "My location" button (Google Maps style): back to the driver's live blue dot and follow it.
       const Me=L.Control.extend({options:{position:"bottomright"},onAdd(){const b=L.DomUtil.create("button","tp-loc");b.type="button";b.title="My location";b.innerHTML="◎";
         L.DomEvent.disableClickPropagation(b);b.onclick=()=>{follow=true;if(pos)map.setView([pos.lat,pos.lng],Math.max(map.getZoom(),16));else toast("Waiting for your phone location…")};return b}});
-      if(me&&me.role==="driver"){new Me().addTo(map);map.on("dragstart",()=>{follow=false})}
+      // 🔊 Hindi voice for turns (Mohit, 18 Dec 2026: "300 मीटर आगे जाके लेफ्ट"); tap to turn off / on, kept on this phone.
+      const Vo=L.Control.extend({options:{position:"bottomright"},onAdd(){const b=L.DomUtil.create("button","tp-voice");b.type="button";
+        const set=()=>{b.innerHTML=voiceOn()?"🔊":"🔇";b.title=voiceOn()?"Voice on":"Voice off"};set();L.DomEvent.disableClickPropagation(b);
+        b.onclick=()=>{localStorage.setItem("lwbTripVoice",voiceOn()?"0":"1");set();if(voiceOn())say("आवाज़ चालू है")};return b}});
+      if(me&&me.role==="driver"){new Me().addTo(map);new Vo().addTo(map);map.on("dragstart",()=>{follow=false})}
       googleMap();return map;
     }
     // Google map (roadmap + live traffic), key from /api/maps-key (any ERP login).
@@ -212,6 +241,25 @@
       const d=data&&data.trip&&data.trip.driver_loc;
       if(!d||d.lat==null||!d.at||Date.now()-new Date(d.at)>180000)return null;
       return {lat:d.lat,lng:d.lng,acc:50,heading:null,srv:true,at:new Date(d.at).getTime()};
+    }
+    // ---------- Voice (phone's Hindi voice, no cost) ----------
+    const voiceOn=()=>localStorage.getItem("lwbTripVoice")!=="0"&&"speechSynthesis" in window;
+    let said="";
+    function say(t){
+      if(!voiceOn())return;
+      try{const u=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().find(x=>/^hi/i.test(x.lang));
+        u.lang="hi-IN";if(v)u.voice=v;u.rate=0.95;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+    }
+    const hiDist=m=>m>=1000?(Math.round(m/100)/10)+" किलोमीटर":(m>=100?Math.round(m/50)*50:Math.max(10,Math.round(m/10)*10))+" मीटर";
+    // Each turn is spoken once at about 300 m and once just before it; arrival once.
+    function speak(d,p){
+      if(!d||!p||!nav.path)return;
+      if(p.left<=80){const k="here|"+d.key;if(said.indexOf(k)<0){said+=k+";";say(d.shop?"आप "+d.name+" पहुँच गए। पहुँच गया बटन दबाएँ।":"आप गोडाउन पहुँच गए।")}return}
+      if(!p.st)return;
+      const hi=turnOf(p.st.m)[1],base=d.key+"|"+p.st.i;
+      if(p.toTurn<=60){const k=base+"|n";if(said.indexOf(k)<0){said+=k+";";say("अब "+hi)}}
+      else if(p.toTurn<=350){const k=base+"|f";if(said.indexOf(k)<0){said+=k+";";say(hiDist(p.toTurn)+" आगे "+hi)}}
+      if(said.length>4000)said=said.slice(-1000);
     }
     function navDest(){
       const t=data&&data.trip;if(!t||me.role!=="driver")return null;
@@ -327,7 +375,7 @@
         p=nav.path&&nav.key===k?navProgress():null;
         if(p&&nav.zoomed!==k&&follow){nav.zoomed=k;map.setView([pos.lat,pos.lng],16)}
       }
-      navDraw(p);navShow(d,p);
+      navDraw(p);navShow(d,p);speak(d,p);
     }
     // Driver's own live location: blue dot + accuracy circle + heading, moved on every phone fix.
     function drawMe(){
@@ -367,6 +415,27 @@
       return '<div class="tp-stop tp-tap" data-ord="'+esc(s.order_id)+'"><span class="tp-n '+cls+'">'+(s.done?"✓":i+1)+'</span><div class="tp-grow"><b>'+esc(s.party)+'</b><span class="tp-mut">'+esc(s.order_no||"")+
         (s.city?" · "+esc(s.city):"")+" · "+num(s.cases)+" cs"+(s.lat==null?" · no pin":"")+(s.done?" · delivered "+tm(s.report&&s.report.at):s.reached_at?" · reached "+tm(s.reached_at):"")+
         '</span></div><span class="tp-amt">'+rs(s.value)+"</span></div>";
+    }
+    const itemsHtml=its=>(its||[]).map(x=>'<div class="it"><span>'+esc(x.sku)+"</span><b>"+num(x.cases)+" cs</b></div>").join("");
+    // Mohit (18 Dec 2026): before the gate OTP the driver checks every item on the vehicle and takes a photo.
+    function loadCard(t){
+      const L=t.stops,tot=sum(L,s=>s.cases);
+      const list=L.map((s,i)=>{const it=goods.get(s.order_id);return '<div class="gp"><b>'+(i+1)+". "+esc(s.party)+'</b> <span class="tp-mut">'+esc(s.order_no||"")+" · "+num(s.cases)+" cs</span>"+(it?itemsHtml(it):"")+"</div>"}).join("");
+      const done=t.load_ok_at;
+      return '<div class="tp-card"><div class="tp-row"><b>📦 Check the load</b><span class="tp-grow"></span><span class="tp-mut"><b>'+num(tot)+"</b> cs · "+L.length+" parties</span></div>"+
+        '<div class="tp-goods">'+list+"</div>"+
+        (done?'<div class="tp-ok">✓ Load checked '+tm(done)+(t.load_photo?' <a href="#" data-photo="'+esc(t.load_photo)+'">📷 Photo</a>':"")+"</div>"
+          :'<label class="tp-chk"><input type="checkbox" id="ldok"> I counted every item above on the vehicle</label>'+
+           '<div class="tp-btns"><label class="gd" for="ldpic" style="flex:1.4">📷 Photo of loaded vehicle</label></div>'+
+           '<input type="file" id="ldpic" accept="image/*" capture="environment" hidden>'+
+           (loadSkip.has(t.id)?'<div class="tp-hint">Photo did not upload. Tell the gate person; you can start with the OTP.</div>':'<div class="tp-mut" style="margin-top:4px">Tick, then take the photo. The gate and office see it.</div>'))+"</div>";
+    }
+    function nextTripCard(t){
+      const inTrip=new Set(t?t.stops.map(s=>s.order_id):[]),N=(today||[]).filter(x=>(x.state==="LOADING"||x.state==="PENDING")&&!inTrip.has(x.order_id));
+      if(!N.length)return "";
+      return '<div class="tp-card"><div class="tp-row"><b>🔜 Next trip</b><span class="tp-grow"></span><span class="tp-mut">'+N.length+" PO · <b>"+num(sum(N,x=>x.cases))+"</b> cs</span></div>"+
+        N.map(x=>'<div class="tp-stop tp-tap" data-ord="'+esc(x.order_id)+'"><div class="tp-grow"><b>'+esc(x.party)+'</b><span class="tp-mut">'+esc(x.order_no||"")+" · "+num(x.cases)+" cs"+(x.city?" · "+esc(x.city):"")+
+          '</span></div><span class="tp-pill '+(x.state==="LOADING"?"started":"ready")+'">'+(x.state==="LOADING"?"Loading":"Loaded")+"</span></div>").join("")+"</div>";
     }
     function headCard(t){
       const L=t.stops,done=L.filter(s=>s.done).length;
@@ -409,13 +478,14 @@
       const L=t.stops,nx=L.findIndex(s=>!s.done),next=L[nx];
       let left="";
       if(t.status==="READY"){
-        left=headCard(t)+'<div class="tp-card"><div class="tp-row"><b>Gate OTP to start trip</b><span class="tp-grow"></span><span class="tp-pill started">from Gate Pass</span></div>'+
-          '<div class="tp-mut">The gate person checks the load and bill, sends you out and tells you a 4-digit OTP.</div>'+
+        const v2="load_ok_at" in t,lok=!v2||!!t.load_ok_at||loadSkip.has(t.id);
+        left=headCard(t)+(v2?loadCard(t):"")+'<div class="tp-card"'+(lok?"":' style="opacity:.55"')+'><div class="tp-row"><b>Gate OTP to start trip</b><span class="tp-grow"></span><span class="tp-pill started">from Gate Pass</span></div>'+
+          '<div class="tp-mut">'+(lok?"The gate person checks the load and bill, sends you out and tells you a 4-digit OTP.":"First check the load above and take the photo.")+"</div>"+
           '<div class="tp-otp" id="otp">'+[0,1,2,3].map(i=>'<input inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="OTP digit '+(i+1)+'">').join("")+"</div>"+
           '<div class="tp-btns"><button type="button" id="refresh">⟳ Refresh</button><button type="button" class="pr" id="start">▶ Start trip</button></div></div>'+
           '<div class="tp-card"><div class="tp-row"><b>Stops (best route order)</b><span class="tp-grow"></span><span class="tp-mut">nearest first</span></div>'+
           L.map((s,i)=>stopRow(s,i,-1,t)).join("")+
-          '<div class="tp-stop"><span class="tp-n g">G</span><div class="tp-grow"><b>Back to Godown</b><span class="tp-mut">trip closes by itself when you reach</span></div></div></div>'+doneCard();
+          '<div class="tp-stop"><span class="tp-n g">G</span><div class="tp-grow"><b>Back to Godown</b><span class="tp-mut">trip closes by itself when you reach</span></div></div></div>'+nextTripCard(t)+doneCard();
       }else if(t.status==="STARTED"&&next){
         const away=pos&&next.lat!=null?geoM(pos.lat,pos.lng,next.lat,next.lng):null;
         const rest=L.filter((s,i)=>i>nx&&!s.done).map(place);
@@ -429,17 +499,19 @@
           // location off (Reached fails) never showed Deliver. Reached stays as the first, highlighted step.
           (next.reached_at?"":'<button type="button" class="gd" id="reached" data-id="'+esc(next.order_id)+'">📍 Reached</button>')+
           '<a class="gr" href="driver-delivery.html?order='+esc(next.order_id)+'">✓ Deliver</a></div>'+
-          (next.reached_at?'<div class="tp-mut" style="margin-top:6px">Reached '+tm(next.reached_at)+". Unload, then Deliver: photo, return, payment (same as before).</div>":
+          (goods.get(next.order_id)?'<div class="tp-give"><b>Give here</b>'+itemsHtml(goods.get(next.order_id))+"</div>":"")+
+          (next.reached_at?'<div class="tp-mut" style="margin-top:6px">Reached '+tm(next.reached_at)+". Unload, then Deliver: shop photo, return, payment.</div>":
+            next.lat==null?'<div class="tp-first">📍 <b>First time at this party.</b> At the shop door press 📍 Reached: the shop location is saved and next time the app shows the way.</div>':
             '<div class="tp-mut" style="margin-top:6px">At the shop press 📍 Reached (saves your phone location), then ✓ Deliver. Location not working? Press ✓ Deliver directly.</div>')+"</div>"+
           '<div class="tp-card"><div class="tp-strip">'+L.map((s,i)=>'<span class="'+(s.done?"done":i===nx?"next":"")+'">'+(s.done?"✓ ":"")+(i+1)+" "+esc(String(s.party).split(" ")[0])+"</span>").join("")+'<span>G</span></div>'+
           '<div class="tp-row tp-mut" style="margin-top:6px"><span>Done <b class="tp-green">'+L.filter(s=>s.done).length+"/"+L.length+'</b></span><span class="tp-grow"></span>'+
           (rest.length?'<a target="_blank" rel="noopener" href="'+navUrl(gPlace(g)||rest[rest.length-1],[place(next),...rest])+'">🗺 Full route in Google Maps</a>':"")+"</div>"+
-          L.map((s,i)=>i>nx&&!s.done?stopRow(s,i,nx,t):"").join("")+"</div>"+doneCard();
+          L.map((s,i)=>i>nx&&!s.done?stopRow(s,i,nx,t):"").join("")+"</div>"+nextTripCard(t)+doneCard();
       }else{ // RETURNING (or started with nothing left)
         const away=pos&&g&&g.lat!=null?geoM(pos.lat,pos.lng,g.lat,g.lng):null;
         left='<div class="tp-banner"><span class="ic">⌂</span><div class="tp-grow"><b>Going back to Godown</b><small>All '+L.length+" stops done"+(away!=null?" · "+km(away)+" away":"")+"</small></div></div>"+
           '<div class="tp-card"><div class="tp-btns">'+(g&&g.lat!=null?'<a class="pr" target="_blank" rel="noopener" href="'+navUrl(gPlace(g))+'">🧭 Navigate to godown</a>':"")+
-          '<button type="button" class="gd" id="back">🏭 Reached godown</button></div><div class="tp-note">The trip closes by itself when your phone location comes inside the godown circle. Then hand over cash and return cases to the cashier.</div></div>'+doneCard();
+          '<button type="button" class="gd" id="back">🏭 Reached godown</button></div><div class="tp-note">The trip closes by itself when your phone location comes inside the godown circle. Then hand over cash and return cases to the cashier.</div></div>'+nextTripCard(t)+doneCard();
       }
       // Refresh keeps the gate OTP digits already typed and the box in focus; the first box gets focus
       // only the first time the OTP box shows (before: focus on every draw, typed digits wiped).
@@ -455,12 +527,43 @@
         ins.forEach((x,i)=>{x.oninput=()=>{x.value=x.value.replace(/\D/g,"").slice(-1);if(x.value&&ins[i+1])ins[i+1].focus();if(ins.every(y=>y.value))start()};
           x.onkeydown=e=>{if(e.key==="Backspace"&&!x.value&&ins[i-1])ins[i-1].focus()}});
         o.addEventListener("paste",e=>{const v=(e.clipboardData.getData("text")||"").replace(/\D/g,"").slice(0,4);if(v.length===4){e.preventDefault();ins.forEach((x,i)=>x.value=v[i]);start()}})}
+      if(el("ldpic"))el("ldpic").onchange=e=>loadPhoto(t,e.target);
       if(el("start"))el("start").onclick=start;
       if(el("refresh"))el("refresh").onclick=load;
       if(el("reached"))el("reached").onclick=()=>reached(el("reached"));
       if(el("back"))el("back").onclick=()=>back(true);
     }
+    // Loaded-vehicle photo -> private bucket <driver>/trip-<id>/load-*.jpg -> lwb_dtrip_load_check.
+    async function loadPhoto(t,inp){
+      const f=inp.files&&inp.files[0];inp.value="";if(!f||loadBusy)return;
+      if(!el("ldok")||!el("ldok").checked){toast("First count the items and tick the box.","error");return}
+      loadBusy=true;toast("Uploading photo…");
+      try{
+        const pic=await smallPhoto(f),rnd=Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>"abcdefghijklmnopqrstuvwxyz0123456789"[b%36]).join("");
+        const path=me.user.id+"/trip-"+t.id+"/load-"+rnd+".jpg";
+        const up=await client.storage.from("lwb-delivery-pod").upload(path,pic,{contentType:"image/jpeg",upsert:false});
+        if(up.error)throw up.error;
+        const {error}=await client.rpc("lwb_dtrip_load_check",{p_photo:path});
+        if(error)throw error;
+        toast("✓ Load checked. Now ask the gate for the OTP.","success");await load();
+      }catch(e){loadSkip.add(t.id);toast("Photo not saved: "+setupMsg(e.message),"error");drawDriver()}
+      finally{loadBusy=false}
+    }
+    async function smallPhoto(file){
+      try{const bmp=await createImageBitmap(file),k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+        const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+        c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+        const b=await new Promise(ok=>c.toBlob(ok,"image/jpeg",0.78));if(b)return b}catch(e){}
+      return file;
+    }
+    async function showPhoto(path){
+      const {data:u,error}=await client.storage.from("lwb-delivery-pod").createSignedUrl(path,300);
+      if(error){toast(error.message,"error");return}
+      window.open(u.signedUrl,"_blank","noopener,noreferrer");
+    }
     async function start(){
+      const T0=data&&data.trip;
+      if(T0&&("load_ok_at" in T0)&&!T0.load_ok_at&&!loadSkip.has(T0.id)){toast("First check the load and take the photo (📦 Check the load).","error");return}
       const ins=[...document.querySelectorAll("#otp input")],code=ins.map(x=>x.value).join("");
       if(!/^\d{4}$/.test(code)){toast("Type the 4-digit OTP from the gate.","error");return}
       const b=el("start");if(b.disabled)return;b.disabled=true;
@@ -513,7 +616,8 @@
       const pend=on.reduce((a,t)=>a+t.stops.filter(s=>!s.done).length,0),noPin=T.filter(t=>t.status!=="CLOSED").reduce((a,t)=>a+t.stops.filter(s=>s.lat==null).length,0);
       const kpi=(l,v,c)=>'<div class="tp-kpi"><span>'+l+"</span><b"+(c?' class="'+c+'"':"")+">"+v+"</b></div>";
       el("top").innerHTML='<div class="tp-kpis">'+kpi("Trips today",T.length)+kpi("On road",on.length,"tp-blue")+kpi("At gate",T.filter(t=>t.status==="READY").length,"")+
-        kpi("Stops done",allS.filter(s=>s.done).length+"/"+allS.length,"tp-green")+kpi("Stops left",pend,pend?"tp-red":"")+kpi("Parties no pin",noPin,noPin?"tp-red":"")+"</div>";
+        kpi("Stops done",allS.filter(s=>s.done).length+"/"+allS.length,"tp-green")+kpi("Stops left",pend,pend?"tp-red":"")+kpi("Parties no pin",noPin,noPin?"tp-red":"")+"</div>"+
+        '<div class="tp-btns" style="margin:-2px 0 10px"><button type="button" id="pins">📍 Party locations</button></div>';
       const list=T.map(t=>{
         const L=t.stops,nx=L.findIndex(s=>!s.done),next=L[nx],d=t.driver_loc;
         const line=t.status==="READY"?"Waiting at gate · "+L.length+" stops":t.status==="STARTED"&&next?"Stop "+(nx+1)+" · "+esc(next.party)+(next.reached_at?" · reached "+tm(next.reached_at):"")
@@ -521,6 +625,8 @@
         return '<div class="tp-card tp-trip'+(selTrip===t.id?" sel":"")+'" data-trip="'+t.id+'"><div class="tp-row"><span style="font-size:18px">🚚</span><div class="tp-grow"><b>'+esc(t.driver_name||"Driver")+
           ' <span class="tp-mut">· '+esc(t.trip_no)+'</span></b><div class="tp-mut">'+esc(t.vehicle_no||"")+" · "+line+(d?" · 📍 "+tm(d.at):"")+"</div></div>"+pill(t.status)+"</div>"+
           '<div class="tp-prog">'+L.map((s,i)=>'<i class="'+(s.done?"done":i===nx&&t.status==="STARTED"?"next":"")+'"></i>').join("")+'<i style="flex:.6" class="'+(t.status==="RETURNING"?"next":t.status==="CLOSED"?"done":"")+'"></i></div>'+
+          (t.status==="READY"&&("load_ok_at" in t)?(t.load_ok_at?'<div class="tp-ok">✓ Driver checked the load '+tm(t.load_ok_at)+(t.load_photo?' <a href="#" data-photo="'+esc(t.load_photo)+'">📷 Photo</a>':"")+"</div>"
+            :'<div class="tp-hint">📦 Driver has not checked the load yet</div>'):"")+
           (t.status==="READY"?'<div class="tp-btns">'+(codeOf(t.id)||!canGate?"":'<button type="button" class="pr" data-code="'+t.id+'">🔑 Gate OTP</button>')+(data.can_admin?'<button type="button" data-adm="START" data-id="'+t.id+'">Start without OTP</button>':"")+"</div>"+(codeOf(t.id)?codeHtml(codeOf(t.id)):""):"")+
           ((t.status==="STARTED"||t.status==="RETURNING")&&data.can_admin?'<div class="tp-btns"><button type="button" data-adm="CLOSE" data-id="'+t.id+'">Close trip (Admin)</button></div>':"")+
           (selTrip===t.id?'<div style="margin-top:6px">'+L.map((s,i)=>stopRow(s,i,nx,t)).join("")+"</div>":"")+"</div>";
@@ -528,6 +634,53 @@
       el("left").innerHTML=(list||'<div class="tp-card tp-empty">No driver trip today. A trip opens by itself when a driver\'s vehicle is loaded.</div>')+
         '<div class="tp-mut">Gate OTP: today\'s gate duty holder (or Sales Head / Admin) gives it when the vehicle goes out. Tap a trip to see its stops.</div>';
       drawTrips(selTrip?T.filter(t=>t.id===selTrip):T.filter(t=>t.status!=="CLOSED"),g,{office:true});
+    }
+    // ---------- Party locations (Mohit, 18 Dec 2026): saved by the driver's 📍 Reached; office checks and fixes ----------
+    let pinData=null,pinTab="none",pinQ="";
+    async function openPins(){
+      closeOrd();
+      const sh=document.createElement("div");sh.className="tp-sheet";sh.innerHTML='<div class="bx tp-pins"><div class="tp-mut">Loading…</div></div>';
+      sh.addEventListener("click",e=>{if(e.target===sh||e.target.closest(".x")){closeOrd();return}
+        const c=e.target.closest("[data-pt]");if(c){pinTab=c.dataset.pt;drawPins();return}
+        const r=e.target.closest("[data-preset]");if(r){pinAct("reset",r);return}
+        const m=e.target.closest("[data-pmove]");if(m){pinAct("move",m)}});
+      document.body.appendChild(sh);
+      const {data:d,error}=await client.rpc("lwb_party_pins");
+      if(error){sh.querySelector(".bx").innerHTML='<div class="tp-row"><b class="tp-grow tp-red">'+esc(/lwb_party_pins/.test(error.message)?"Party locations are being set up. Try again in a few minutes.":error.message)+'</b><button type="button" class="x">✕</button></div>';return}
+      pinData=d;drawPins();
+    }
+    function drawPins(){
+      const bx=document.querySelector(".tp-pins");if(!bx||!pinData)return;
+      const P=pinData.parties||[],chk=P.filter(p=>p.far),saved=P.filter(p=>p.lat!=null),none=P.filter(p=>p.lat==null);
+      const busy=x=>Number(x.orders_30d)||0;
+      const pick={none:none.slice().sort((a,b)=>busy(b)-busy(a)),check:chk,saved}[pinTab]||none;
+      const q=pinQ.trim().toLowerCase(),L=pick.filter(p=>!q||(p.party+" "+(p.city||"")+" "+(p.area||"")).toLowerCase().includes(q));
+      const was=bx.querySelector("input[type=search]"),foc=document.activeElement===was;
+      bx.innerHTML='<div class="tp-row"><div class="tp-grow"><b style="font-size:16px">📍 Party locations</b><span class="tp-mut">Saved by the driver\'s 📍 Reached at the shop door</span></div><button type="button" class="x" aria-label="Close">✕</button></div>'+
+        '<div class="tp-chips"><button type="button" data-pt="none"'+(pinTab==="none"?' class="on"':"")+'>Not saved <b>'+none.length+'</b></button><button type="button" data-pt="check"'+(pinTab==="check"?' class="on"':"")+'>Check <b class="tp-red">'+chk.length+
+        '</b></button><button type="button" data-pt="saved"'+(pinTab==="saved"?' class="on"':"")+'>Saved <b class="tp-green">'+saved.length+"</b></button></div>"+
+        '<input type="search" placeholder="Search party / city" value="'+esc(pinQ)+'">'+
+        '<div class="tp-mut" style="margin-top:6px">'+(pinTab==="none"?"Busiest parties first. The first 📍 Reached at the shop saves it.":pinTab==="check"?"A driver pressed 📍 Reached far from the saved point. Use the driver point if the saved one is wrong.":
+          "Wrong point? Reset: the next 📍 Reached at the shop saves it again.")+"</div>"+
+        (L.length?L.slice(0,150).map(p=>{
+          const map=p.lat!=null?'<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+p.lat+","+p.lng+'">🗺 Map</a>':"";
+          const sub=[p.city,busy(p)?busy(p)+" PO in 30 days":"",p.lat!=null?[p.how==="DRIVER"?"by "+(p.by||"driver"):p.how==="OFFICE"?"by office":"saved",p.set_at?LWBDate.d(p.set_at):""].filter(Boolean).join(" "):"",
+            p.far?"driver "+km(p.far.far_m)+" away"+(p.far.driver?" ("+p.far.driver+")":""):""].filter(Boolean).join(" · ");
+          const act=map+(pinData.can_edit&&p.far?'<button type="button" class="gd" data-pmove="'+esc(p.id)+'" data-lat="'+p.far.lat+'" data-lng="'+p.far.lng+'">Use driver point</button>':"")+
+            (pinData.can_edit&&p.lat!=null?'<button type="button" data-preset="'+esc(p.id)+'">Reset</button>':"");
+          return '<div class="tp-pin"><div class="tp-grow"><b>'+esc(p.party)+'</b><span class="tp-mut">'+esc(sub)+"</span></div>"+(act?'<div class="act">'+act+"</div>":"")+"</div>"}).join("")
+          :'<div class="tp-empty">Nothing here.</div>');
+      const inp=bx.querySelector("input[type=search]");inp.oninput=()=>{pinQ=inp.value;drawPins()};
+      if(foc){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)}
+    }
+    async function pinAct(kind,b){
+      const p=(pinData.parties||[]).find(x=>x.id===(b.dataset.preset||b.dataset.pmove));if(!p)return;
+      if(!await confirm(kind==="reset"?"Remove the saved location of "+p.party+"?\nThe next 📍 Reached at the shop saves it again.":"Move "+p.party+" to the point where "+(p.far&&p.far.driver||"the driver")+" pressed 📍 Reached?"))return;
+      b.disabled=true;
+      const {error}=kind==="reset"?await client.rpc("lwb_party_pin_reset",{p_id:p.id}):await client.rpc("lwb_party_pin_move",{p_id:p.id,p_lat:Number(b.dataset.lat),p_lng:Number(b.dataset.lng)});
+      if(error){b.disabled=false;toast(error.message,"error");return}
+      toast(kind==="reset"?"Location removed":"Location moved","success");
+      const {data:d}=await client.rpc("lwb_party_pins");if(d){pinData=d;drawPins()}
     }
     async function gateCode(id,b){
       b.disabled=true;
@@ -555,6 +708,9 @@
         office&&me.role==="warehouse"?client.rpc("lwb_gate_me"):Promise.resolve({})]);
       canGate=office&&(["admin","manager"].includes(me.role)||!!(gb&&!gb.error&&gb.data&&gb.data.is_holder));
       today=td&&!td.error&&td.data?td.data.orders||[]:null;
+      // Goods per stop of the driver's open trip (lwb_driver_trip_v2_setup.sql); page works without it.
+      if(!office&&!error&&r&&r.trip){const gd=await client.rpc("lwb_dtrip_goods");
+        goods=new Map(!gd.error&&gd.data?(gd.data.stops||[]).map(x=>[x.order_id,x.items]):[])}
       if(error){el("left").innerHTML='<div class="tp-card tp-empty" style="color:var(--erp-red)">'+esc(setupMsg(error.message))+"</div>";return}
       // Office: a shown gate OTP stays on screen (shownCodes, 30 min) and the list still refreshes.
       data=r;
@@ -567,6 +723,8 @@
       el("root").addEventListener("click",e=>{
         const c=e.target.closest("[data-code]");if(c){gateCode(c.dataset.code,c);return}
         const a=e.target.closest("[data-adm]");if(a){admin(a.dataset.id,a.dataset.adm,a);return}
+        const ph=e.target.closest("[data-photo]");if(ph){e.preventDefault();showPhoto(ph.dataset.photo);return}
+        if(e.target.closest("#pins")){openPins();return}
         if(e.target.closest("a,button,.tp-map"))return;
         const od=e.target.closest("[data-ord]");if(od&&me.role==="driver"){openOrd(od.dataset.ord);return}
         const t=e.target.closest("[data-trip]");if(t){const id=Number(t.dataset.trip);selTrip=selTrip===id?null:id;fitted=false;drawOffice()}
