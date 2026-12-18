@@ -8,7 +8,7 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261218gt">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261218lx"></script>
+  <script src="erp-shell.js?v=20261218gc"></script>
   <script src="sales-common.js"></script>
   <script src="purchase-damage.js?v=20261218h72"></script>
   <!-- Gate Pass (Mohit, 30 Nov 2026): one of the Godown Managers holds today's gate duty (handed over like the cash box,
@@ -79,6 +79,17 @@
     .gp-ml input,.gp-ml select{padding:6px 7px;font-size:13px}
     .gp-ml .del{border:0;background:none;cursor:pointer;font-size:15px;color:#6b7785;padding:0}
     .gp-sum{border-radius:8px;background:#f6f7f9;padding:7px 10px;font-size:13px}
+    /* Cash sale + guests (Mohit, 18 Dec 2026; lwb_gate_cash_guest_setup.sql) */
+    .gp-cl{display:grid;grid-template-columns:minmax(0,1fr) 72px 64px 22px;gap:5px;align-items:center}
+    .gp-cl.hd span{font-size:10.5px;font-weight:700;color:var(--erp-muted);text-transform:uppercase}
+    .gp-cl input{padding:6px 7px;font-size:13px}
+    @media(max-width:760px){.gp-t .m-acts [data-a=cashx],.gp-t .m-acts [data-a=cashno]{flex:0 0 auto}.gp-t .m-acts:not(:empty){flex-wrap:wrap}.gp-card[data-noreflow] .gp-t td:last-child.n{width:1%}}
+    .gp-cl .del{border:0;background:none;cursor:pointer;font-size:15px;color:#6b7785;padding:0}
+    #clines{display:grid;gap:5px}
+    .gp-kind{display:flex;gap:5px;flex-wrap:wrap}
+    .gp-kind button{border:1.5px solid var(--erp-line);border-radius:99px;padding:4px 11px;background:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+    .gp-kind button.on{background:#002f37;border-color:#002f37;color:#fff}
+    .gp-dlg label .gp-seg{margin-top:0}
     @media(max-width:760px){
       .gp-kpis{grid-template-columns:1fr 1fr}
       .gp-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
@@ -125,7 +136,7 @@
     .gp-ph img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--erp-line);cursor:pointer}
     @media(max-width:760px){
       .gp-two{grid-template-columns:1fr}
-      .gp-bar{grid-template-columns:repeat(5,minmax(0,1fr))}
+      .gp-bar{grid-template-columns:repeat(4,minmax(0,1fr))}
       .gp-t input.pn{width:44px;font-size:13.5px;padding:4px 4px}
       .gp-foot input.note{width:100%;flex:auto}
       .gp-ch input{width:120px}
@@ -148,6 +159,8 @@
       <button type="button" class="gp-tab" data-tab="ret"><span class="em">↩ </span>Returns</button>
       <button type="button" class="gp-tab" data-tab="pal"><span class="em">▦ </span>Pallets</button>
       <button type="button" class="gp-tab" data-tab="pur"><span class="em">🚛 </span>Purchase</button>
+      <button type="button" class="gp-tab" data-tab="cash"><span class="em">💵 </span>Cash sale</button>
+      <button type="button" class="gp-tab" data-tab="gst"><span class="em">👤 </span>Guests</button>
       <button type="button" class="gp-tab" data-tab="log"><span class="em">📒 </span>Register</button>
     </div>
     <div id="view"></div>
@@ -162,7 +175,7 @@
     // 30 Nov 2026 (Mohit): Out for delivery + return check = today's holder or Admin; Sales Head views and follows up.
     const canOut=()=>!!B&&(B.can_out===undefined?B.can_act:B.can_out);
     const qs=new URLSearchParams(location.search);
-    if(["out","ret","pal","pur","log"].includes(qs.get("tab")))tab=qs.get("tab");
+    if(["out","ret","pal","pur","cash","gst","log"].includes(qs.get("tab")))tab=qs.get("tab");
     const num=v=>Number(v||0);
     const cs=v=>{const n=num(v);return (Math.round(n*10)/10).toLocaleString("en-IN")};
     const err=e=>String((e&&e.message)||e||"Something went wrong").replace(/^.*?ERROR:\s*/,"");
@@ -177,7 +190,7 @@
     async function load(){
       try{B=await rpc("lwb_gate_board",{});
         // Loaded qty differs from the PO: waits for the Sales Head OK (lwb_loading_qty_ok_setup.sql); missing = none.
-        const [q]=await Promise.all([client.rpc("lwb_loading_qty_list"),loadP()]);QK=new Map((q.error?[]:(q.data||[])).map(x=>[x.order_id,x]))}
+        const [q]=await Promise.all([client.rpc("lwb_loading_qty_list"),loadP(),loadX()]);QK=new Map((q.error?[]:(q.data||[])).map(x=>[x.order_id,x]))}
       catch(e){el("view").innerHTML='<div class="sl-msg">'+esc(/lwb_gate_board/.test(e.message)?"Gate Pass is being set up. Try again in a few minutes.":e.message)+"</div>";el("kpis").innerHTML="";el("duty").innerHTML="";return}
       render();loadTrips();
     }
@@ -230,13 +243,13 @@
         ["ret",retWait().length?"amber":"","Returns to check",retWait().length,[(B.returns||[]).filter(r=>r.status==="PENDING_OFFICE").length+" office",(B.returns||[]).filter(r=>r.count_status==="WAITING").length+" Sales verify"].join(" · ")],
         ["pur",purWait().length?"red":"","Purchase to check",purWait().length,(B.purchases||[]).filter(p=>p.checked_at).length+" checked today"]];
       el("kpis").innerHTML=k.map(x=>'<div class="sl-kpi '+x[1]+'" data-go="'+x[0]+'"><span>'+esc(x[2])+"</span><b>"+x[3]+"</b><small>"+esc(x[4])+"</small></div>").join("");
-      const cnt={out:readyOut().length,ret:retWait().length,pal:openTrips().length+pendIns().length,pur:purWait().length,log:0};
+      const cnt={out:readyOut().length,ret:retWait().length,pal:openTrips().length+pendIns().length,pur:purWait().length,cash:cashOpen().length,gst:inside().length,log:0};
       document.querySelectorAll("[data-tab]").forEach(b=>{const n=cnt[b.dataset.tab];b.innerHTML=b.innerHTML.replace(/<i>.*?<\/i>/,"")+(n?"<i>"+n+"</i>":"")});
     }
     function render(){
       duty();kpis();
       document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("on",x.dataset.tab===tab));
-      el("view").innerHTML=tab==="out"?outView():tab==="ret"?retView():tab==="pal"?palView():tab==="pur"?purView():logView();
+      el("view").innerHTML=tab==="out"?outView():tab==="ret"?retView():tab==="pal"?palView():tab==="pur"?purView():tab==="cash"?cashView():tab==="gst"?gstView():logView();
       if(tab==="pal")palCalc();dirty=false;
       el("entry").hidden=!B.can_act;
       el("help").innerHTML=HELP[tab];
@@ -246,6 +259,8 @@
       pal:"<b>Pallets:</b> when a vehicle comes back, count the pallets / sheets of each party on it and press <b>Approve pallets</b>. Given − back = left with that party (its balance). If a party sends pallets back with its own vehicle, use <b>＋ Party pallets in</b> with photos; the Sales Head verifies it, then the party balance goes down.",
       ret:"<b>Market returns:</b> when the vehicle comes back, count each SKU: Good / Damage / Gasless / Leakage-Breakage (rest = Short) and send for verify. The Sales Head or the salesman of the PO verifies; only then the goods go into stock. Sent back = count again.",
       pur:"<b>Purchase vehicle:</b> check every purchase vehicle before it is unloaded. <b>Check vehicle</b> = All OK, or short / damage / leakage / gasless per SKU with photos (kept out of saleable stock). <b>Mismatch</b> = wrong SKU, extra goods or goods not in the bill; Admin and Sales Head get it at once.",
+      cash:"<b>Cash sale at the gate:</b> a buyer pays cash / UPI at the godown. Write the buyer, mobile, SKUs and the amount taken, press <b>Send for approval</b>. The Sales Head approves (or not) on his phone; only then press <b>🚚 Goods out</b>. The Sales Head makes the CASH SALE PO with <b>🧾 Make PO</b>.",
+      gst:"<b>Guests / visitors:</b> everyone who comes in (guest, company person, service, interview, delivery boy) gets an entry with whom he meets. That person gets a notification. Press <b>Out</b> when the visitor leaves; the list of who is inside now stays on top.",
       log:"<b>Gate register:</b> everything that passed the gate today, with time and who. Use <b>＋ Gate entry</b> for any other vehicle or material going in / out (empty pallets, scrap, company van, sample goods)."};
 
     // ---------- 1. out ----------
@@ -400,16 +415,119 @@
             '</td><td class="x hide-m"><span class="acts">'+acts+"</span></td></tr>"}).join("")+"</tbody></table></div>";
     }
     // ---------- 4. register ----------
-    const KIND={OUT:["green","🚚 Out"],UNDO_OUT:["amber","↩ Not gone"],MISMATCH:["red","⚠ Mismatch"],OTHER_IN:["blue","⬇ In"],OTHER_OUT:["blue","⬆ Out"],DUTY:["","🚧 Duty"],RET:["amber","↩ Return"],PUR:["blue","🚛 Purchase"]};
+    const KIND={OUT:["green","🚚 Out"],UNDO_OUT:["amber","↩ Not gone"],MISMATCH:["red","⚠ Mismatch"],OTHER_IN:["blue","⬇ In"],OTHER_OUT:["blue","⬆ Out"],DUTY:["","🚧 Duty"],RET:["amber","↩ Return"],PUR:["blue","🚛 Purchase"],CASH:["green","💵 Cash sale"],CASH_OUT:["green","💵 Out"],G_IN:["","👤 Guest in"],G_OUT:["","👤 Guest out"],PALLET_IN:["blue","▦ Pallets in"]};
     function logView(){
       const rows=[...(B.log||[])];
       for(const r of B.returns||[])if(r.received_at)rows.push({at:r.received_at,kind:"RET",title:"Return checked: "+(r.order_no||"")+" · "+(r.party||"")+" · "+cs(r.cases)+" CS",by:r.received_by,note:r.received_note});
       for(const p of B.purchases||[])if(p.checked_at)rows.push({at:p.checked_at,kind:"PUR",vehicle_no:p.vehicle_no,title:"Purchase checked: "+(p.invoice_no||"")+" · "+(p.supplier||"")+(p.damage?" · damage":" · all OK"),by:p.checked_by});
+      for(const c of (X&&X.cash)||[])if(c.day===X.day||(c.out_at&&new Date(c.out_at).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})===X.day)){if(c.day===X.day)rows.push({at:c.at,kind:"CASH",vehicle_no:c.vehicle_no,title:"Cash sale "+c.no+" · "+c.buyer_name+" · "+rs(c.amount)+" "+c.pay_mode+" · "+(CST[c.status]||["",c.status])[1],by:c.by});
+        if(c.out_at)rows.push({at:c.out_at,kind:"CASH_OUT",vehicle_no:c.vehicle_no,title:"Cash sale goods out "+c.no+" · "+c.buyer_name,by:c.out_by})}
+      for(const v of (X&&X.visitors)||[])if(v.day===(X&&X.day)){rows.push({at:v.in_at,kind:"G_IN",vehicle_no:v.vehicle_no,title:v.name+" ("+(VK[v.kind]||v.kind)+") meets "+(v.meet||"")+(v.purpose?" · "+v.purpose:""),by:v.in_by});
+        if(v.out_at)rows.push({at:v.out_at,kind:"G_OUT",vehicle_no:v.vehicle_no,title:v.name+" left",by:v.out_by})}
       rows.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
       if(!rows.length)return '<div class="gp-card"><div class="gp-empty">Nothing at the gate yet today.</div></div>';
       return '<div class="gp-card"><ul class="gp-log">'+rows.map(r=>{const k=KIND[r.kind]||["",r.kind];
         return '<li><span class="tm">'+esc(tm(r.at))+'</span><span class="k"><span class="erp-badge '+k[0]+'">'+esc(k[1])+'</span></span><span class="tx">'+(r.vehicle_no?"<b>"+esc(r.vehicle_no)+"</b> · ":"")+esc(r.title)+
           (r.note?' <span class="gp-mut">· '+esc(r.note)+"</span>":"")+'<br><span class="by">by '+esc(r.by||"")+"</span></span></li>"}).join("")+"</ul></div>";
+    }
+
+    // ---------- cash sale + guests (lwb_gate_cash_guest_setup.sql, Mohit 18 Dec 2026) ----------
+    let X=null,SKUS=null;
+    async function loadX(){const {data,error}=await client.rpc("lwb_gate_extra",{p_days:7});
+      X=error?{err:/lwb_gate_extra/.test(error.message||"")?"Cash sale / Guests are being set up. Try again in a few minutes.":err(error),cash:[],visitors:[],staff:[]}:data}
+    const cashOpen=()=>((X&&X.cash)||[]).filter(c=>c.status==="WAITING"||c.status==="APPROVED");
+    const inside=()=>((X&&X.visitors)||[]).filter(v=>!v.out_at);
+    const rs=v=>"₹"+num(v).toLocaleString("en-IN",{maximumFractionDigits:2});
+    const CST={WAITING:["amber","⏳ Sales Head"],APPROVED:["green","✓ Approved · give goods"],REJECTED:["red","✕ Not approved"],OUT:["blue","🚚 Out"],CANCELLED:["","Cancelled"]};
+    const VK={GUEST:"Guest",COMPANY:"Company",SERVICE:"Service",INTERVIEW:"Interview",DELIVERY:"Delivery",OTHER:"Other"};
+    const lineTxt=l=>esc(l.sku)+" <b>"+[num(l.cs)?num(l.cs)+" cs":"",num(l.pcs)?num(l.pcs)+" pcs":""].filter(Boolean).join(" + ")+"</b>";
+    function cashView(){
+      if(!X)return '<div class="gp-card"><div class="gp-empty">Loading…</div></div>';
+      if(X.err)return '<div class="sl-msg">'+esc(X.err)+"</div>";
+      const L=X.cash||[],today=L.filter(c=>c.day===X.day&&c.status!=="CANCELLED"&&c.status!=="REJECTED"),tot=today.reduce((a,c)=>a+num(c.amount),0);
+      let h='<div class="gp-card" data-noreflow><div class="gp-ch"><span>💵 Cash sale · today <b style="color:var(--erp-green)">'+esc(rs(tot))+"</b> <span class=\"gp-mut\">("+today.length+")</span></span><span class=\"grow\"></span>"+(X.can_act?'<button type="button" class="sl-btn small" data-a="cashadd">＋ Cash sale</button>':"")+"</div>";
+      if(!L.length)return h+'<div class="gp-empty">No cash sale in the last 7 days. A walk-in buyer at the godown? Press ＋ Cash sale.</div></div>';
+      h+='<table class="gp-t" data-cf-off><thead><tr><th class="hide-m">Status</th><th>Buyer</th><th class="hide-m">Items</th><th class="n">Amount</th><th class="x hide-m"></th></tr></thead><tbody>';
+      for(const c of L){const st=CST[c.status]||["",c.status],perCs=num(c.cases)?num(c.amount)/num(c.cases):0;
+        const a=[];
+        if(c.status==="WAITING"&&X.can_decide)a.push('<button type="button" class="sl-btn small" data-a="cashok" data-id="'+c.id+'">✓ Approve</button><button type="button" class="sl-btn ghost small" data-a="cashno" data-id="'+c.id+'" title="Not OK">✕</button>');
+        if(c.status==="APPROVED"&&X.can_act)a.push('<button type="button" class="sl-btn small" data-a="cashout" data-id="'+c.id+'">🚚 Goods out</button>');
+        if(X.can_decide&&(c.status==="APPROVED"||c.status==="OUT")&&!c.order_no)a.push('<a class="sl-btn ghost small" style="display:inline-flex;align-items:center;text-decoration:none" href="order-entry.html?gcash='+c.id+'">🧾 Make PO</a>');
+        if((c.status==="WAITING"||c.status==="APPROVED")&&(c.by_id===X.me||X.can_decide))a.push('<button type="button" class="sl-btn ghost small" data-a="cashx" data-id="'+c.id+'" title="Cancel">🗑</button>');
+        const acts='<span class="acts">'+a.join("")+"</span>",items=(c.lines||[]).map(lineTxt).join(", ");
+        const badge='<span class="erp-badge '+st[0]+'">'+esc(st[1])+(c.status==="OUT"?" "+esc(tm(c.out_at)):"")+"</span>";
+        h+='<tr class="'+(c.status==="CANCELLED"||c.status==="REJECTED"?"off":"")+'"><td class="hide-m">'+badge+'</td><td><span class="sub-m" style="margin-bottom:2px">'+badge+'</span><b>'+esc(c.buyer_name)+'</b> <a class="gp-mut" href="tel:'+esc(c.buyer_mobile)+'">'+esc(c.buyer_mobile)+"</a>"+
+          '<br><span class="gp-mut">'+esc(c.no)+" · "+esc(dm(c.day))+" "+esc(tm(c.at))+" · "+esc(c.by||"")+(c.vehicle_no?" · "+esc(c.vehicle_no):"")+(c.order_no?' · <b>PO '+esc(c.order_no)+"</b>":"")+"</span>"+
+          '<span class="sub-m" style="color:var(--erp-ink)">'+items+"</span>"+(c.note?'<br><span class="gp-mut">📝 '+esc(c.note)+"</span>":"")+(c.dec_by?'<br><span class="gp-mut">'+(c.status==="CANCELLED"?"🗑 ":c.status==="REJECTED"?"✕ ":"✓ ")+esc(c.dec_by)+(c.dec_note?": "+esc(c.dec_note):"")+"</span>":"")+
+          '<span class="m-acts">'+a.join("")+'</span></td><td class="hide-m">'+items+'</td><td class="n"><b style="font-size:15px">'+esc(rs(c.amount))+'</b><br><span class="gp-mut">'+esc(c.pay_mode)+(perCs?" · "+esc(rs(Math.round(perCs)))+"/cs":"")+'</span></td><td class="x hide-m">'+acts+"</td></tr>"}
+      return h+"</tbody></table></div>";
+    }
+    function gstView(){
+      if(!X)return '<div class="gp-card"><div class="gp-empty">Loading…</div></div>';
+      if(X.err)return '<div class="sl-msg">'+esc(X.err)+"</div>";
+      const I=inside(),T=(X.visitors||[]).filter(v=>v.out_at&&v.day===X.day);
+      const row=(v,inn)=>{const who='<b>'+esc(v.name)+'</b> <span class="erp-badge">'+esc(VK[v.kind]||v.kind)+"</span>"+(v.persons>1?' <span class="erp-badge blue">'+v.persons+" persons</span>":"");
+        const sub=[v.company,v.mobile?'<a href="tel:'+esc(v.mobile)+'">'+esc(v.mobile)+"</a>":"",v.vehicle_no].filter(Boolean).map(x=>x.startsWith("<a")?x:esc(x)).join(" · ");
+        const btn=inn&&X.can_act?'<button type="button" class="sl-btn small" data-a="vout" data-id="'+v.id+'">⬆ Out</button>':"";
+        return '<tr><td><b>'+esc(tm(v.in_at))+"</b>"+(inn?'<span class="sub-m">'+esc(ago(v.in_at))+"</span>":'<span class="sub-m">→ '+esc(tm(v.out_at))+"</span>")+(v.day!==X.day?'<span class="sub-m">'+esc(dm(v.day))+"</span>":"")+"</td><td>"+who+(sub?'<br><span class="gp-mut">'+sub+"</span>":"")+
+          '<span class="sub-m">Meets <b>'+esc(v.meet||"")+"</b>"+(v.purpose?" · "+esc(v.purpose):"")+'</span><span class="m-acts">'+btn+'</span></td><td class="hide-m">Meets <b>'+esc(v.meet||"")+"</b>"+(v.purpose?'<br><span class="gp-mut">'+esc(v.purpose)+"</span>":"")+
+          '</td><td class="hide-m gp-mut">'+(inn?"in "+esc(ago(v.in_at)):esc(tm(v.in_at))+" – "+esc(tm(v.out_at)))+"<br>"+esc(v.in_by||"")+'</td><td class="x hide-m">'+btn+"</td></tr>"};
+      const th='<table class="gp-t" data-cf-off><thead><tr><th>In</th><th>Visitor</th><th class="hide-m">Meets</th><th class="hide-m">Time</th><th class="x hide-m"></th></tr></thead><tbody>';
+      return '<div class="gp-card"><div class="gp-ch"><span>👤 Inside now <b style="color:'+(I.length?"var(--erp-amber)":"var(--erp-green)")+'">'+I.length+'</b></span><span class="grow"></span>'+(X.can_act?'<button type="button" class="sl-btn small" data-a="vin">＋ Guest in</button>':"")+"</div>"+
+        (I.length?th+I.map(v=>row(v,true)).join("")+"</tbody></table>":'<div class="gp-empty">Nobody inside. When someone comes to the gate, press ＋ Guest in.</div>')+"</div>"+
+        (T.length?'<div class="gp-sec">Left today · '+T.length+'</div><div class="gp-card">'+th+T.map(v=>row(v,false)).join("")+"</tbody></table></div>":"");
+    }
+    async function skuList(){
+      if(!SKUS){const r=await client.from("sku_master").select("sku_name").eq("is_active",true).order("sku_name");SKUS=(r.data||[]).map(x=>String(x.sku_name).trim().toUpperCase())}
+      return SKUS;
+    }
+    async function cashDlg(){
+      const sk=await skuList();let mode="CASH";
+      const line=()=>'<div class="gp-cl"><input class="sku" list="gpSkus" placeholder="SKU" autocomplete="off" aria-label="SKU"><input class="cs" inputmode="numeric" maxlength="5" placeholder="Cases" aria-label="Cases"><input class="pc" inputmode="numeric" maxlength="6" placeholder="Pcs" aria-label="Pcs"><button type="button" class="del" aria-label="Remove">✕</button></div>';
+      const f=dialog('<h3>💵 Cash sale at the gate</h3><p>Same CASH SALE party as PO Entry. The Sales Head approves it; give the goods only after <b>Approved</b>.</p>'+
+        '<div class="two"><label>Buyer name *<input name="bn" maxlength="80" required autocomplete="off"></label><label>Mobile *<input name="bm" inputmode="numeric" maxlength="13" required placeholder="10 digits"></label></div>'+
+        '<datalist id="gpSkus">'+sk.map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist><div class="gp-cl hd"><span>SKU</span><span>Cases</span><span>Pcs</span><span></span></div><div id="clines">'+line()+'</div><button type="button" class="sl-btn ghost small" id="addCl" style="justify-self:start">＋ Add SKU</button>'+
+        '<div class="two"><label>Amount taken (₹) *<input name="amt" inputmode="decimal" maxlength="10" required placeholder="0"></label><label>Paid by<span class="gp-seg"><button type="button" class="on" data-m="CASH">💵 Cash</button><button type="button" data-m="UPI">📱 UPI</button></span></label></div>'+
+        '<div class="two"><label>Vehicle no.<input name="veh" maxlength="14" placeholder="if any" autocomplete="off"></label><label>Note<input name="note" maxlength="300"></label></div>'+foot("Send for approval"),
+        async f=>{const lines=[...f.querySelectorAll("#clines .gp-cl")].map(r=>({sku:r.querySelector(".sku").value.trim(),cs:r.querySelector(".cs").value.trim(),pcs:r.querySelector(".pc").value.trim()})).filter(l=>l.sku||l.cs||l.pcs);
+          if(!lines.length)throw Error("Add an SKU");
+          const r=await rpc("lwb_gate_cash_add",{p:{buyer_name:f.bn.value,buyer_mobile:f.bm.value,amount:f.amt.value.trim(),pay_mode:mode,vehicle_no:f.veh.value,note:f.note.value,lines}});
+          ERPShell.toast(r.no+" sent to the Sales Head for approval")});
+      f.querySelector("#addCl").onclick=()=>f.querySelector("#clines").insertAdjacentHTML("beforeend",line());
+      f.querySelector("#clines").addEventListener("click",e=>{if(e.target.closest(".del")&&f.querySelectorAll("#clines .gp-cl").length>1)e.target.closest(".gp-cl").remove()});
+      f.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mode=b.dataset.m;f.querySelectorAll("[data-m]").forEach(x=>x.classList.toggle("on",x===b))});
+    }
+    function cashDecDlg(id,ok){
+      const c=(X.cash||[]).find(x=>x.id===Number(id));if(!c)return;
+      dialog("<h3>"+(ok?"✓ Approve ":"✕ Not OK · ")+esc(c.no)+"</h3><p><b>"+esc(c.buyer_name)+"</b> · "+esc(c.buyer_mobile)+" · by "+esc(c.by||"")+'</p><div class="gp-sum">'+(c.lines||[]).map(lineTxt).join("<br>")+
+        '<br>Amount <b style="font-size:15px">'+esc(rs(c.amount))+"</b> "+esc(c.pay_mode)+(num(c.cases)?" · "+esc(rs(Math.round(num(c.amount)/num(c.cases))))+" per case":"")+"</div>"+
+        '<label>'+(ok?"Note":"Why not OK? *")+'<input name="note" maxlength="300"'+(ok?"":" required")+' placeholder="'+(ok?"optional":"e.g. rate too low, take ₹50 more per case")+'"></label>'+foot(ok?"✓ Approve":"✕ Not OK"),
+        f=>rpc("lwb_gate_cash_decide",{p_id:c.id,p_ok:ok,p_note:f.note.value||null}));
+    }
+    function cashXDlg(id){
+      const c=(X.cash||[]).find(x=>x.id===Number(id));if(!c)return;
+      dialog("<h3>🗑 Cancel "+esc(c.no)+"?</h3><p>"+esc(c.buyer_name)+" · "+esc(rs(c.amount))+'</p><label>Why? *<input name="why" maxlength="300" required placeholder="e.g. buyer did not take it"></label>'+foot("Cancel sale"),
+        f=>rpc("lwb_gate_cash_cancel",{p_id:c.id,p_note:f.why.value}));
+    }
+    function visitDlg(){
+      let kind="GUEST";
+      const staff=(X.staff||[]).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+"</option>").join("");
+      const f=dialog('<h3>👤 Guest / visitor in</h3><p>The person he meets gets a notification. Press <b>Out</b> when he leaves.</p><div class="gp-kind">'+Object.keys(VK).map(k=>'<button type="button" data-k="'+k+'" class="'+(k===kind?"on":"")+'">'+esc(VK[k])+"</button>").join("")+"</div>"+
+        '<div class="two"><label>Name *<input name="nm" maxlength="80" required autocomplete="off"></label><label>Mobile<input name="mb" inputmode="numeric" maxlength="13" placeholder="10 digits"></label></div>'+
+        '<div class="two"><label>Meets *<select name="mu" required><option value="">Pick…</option>'+staff+'<option value="_">Other (write)</option></select></label><label>From (company / place)<input name="co" maxlength="80" placeholder="e.g. HCCB"></label></div>'+
+        '<label id="mnL" hidden>Meets (name) *<input name="mn" maxlength="80"></label>'+
+        '<div class="two"><label>Purpose<input name="pu" maxlength="120" placeholder="e.g. scheme meeting"></label><label>Vehicle no. · Persons<span style="display:flex;gap:6px"><input name="veh" maxlength="14" placeholder="if any" autocomplete="off"><input name="pp" inputmode="numeric" maxlength="2" value="1" style="width:56px" aria-label="Persons"></span></label></div>'+foot("✓ In"),
+        f=>{const other=f.mu.value==="_";if(other&&!f.mn.value.trim())throw Error("Write whom he meets");
+          return rpc("lwb_gate_visit_in",{p:{kind,name:f.nm.value,mobile:f.mb.value,company:f.co.value,meet_user:other?null:f.mu.value,meet_name:other?f.mn.value:null,purpose:f.pu.value,vehicle_no:f.veh.value,persons:f.pp.value||"1"}})});
+      f.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{kind=b.dataset.k;f.querySelectorAll("[data-k]").forEach(x=>x.classList.toggle("on",x===b))});
+      f.mu.onchange=()=>{f.querySelector("#mnL").hidden=f.mu.value!=="_"};
+    }
+    // Trip OTP right after Out for delivery (Mohit 18 Dec 2026: "the vehicle that goes out gets an OTP from the gate").
+    const plate=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+    async function otpAfterOut(v){
+      try{const {data}=await client.rpc("lwb_dtrip_live");const t=((data&&data.trips)||[]).find(t=>t.status==="READY"&&plate(t.vehicle_no)===plate(v));
+        if(!t)return "";const r=await rpc("lwb_dtrip_gate_code",{p_trip:Number(t.id)});GOTP.set(Number(t.id),{code:r.code,until:Date.now()+30*60e3});
+        return " · 🔑 Trip OTP "+r.code+" (tell "+(t.driver_name||"the driver")+")"}catch(e){return ""}
     }
 
     // ---------- dialogs ----------
@@ -437,7 +555,7 @@
       dialog("<h3>🚚 Out for delivery · "+esc(v)+"</h3><p>"+rows.length+" PO · "+cs(rows.reduce((s,o)=>s+num(o.cases),0))+" CS leave the godown now ("+esc(tm(new Date()))+").</p>"+
         '<div class="gp-sum">'+rows.map(o=>"<b>"+esc(o.order_no)+"</b> "+esc(o.party||"")+" · "+esc(o.bill_no)+" · "+cs(o.cases)+" CS").join("<br>")+"</div>"+
         '<label>Note<input name="note" maxlength="300" placeholder="optional, e.g. 4 pallets on the vehicle"></label>'+foot("✓ Out for delivery"),
-        async f=>{const n=await rpc("lwb_gate_out",{p_ids:ids,p_vehicle:v==="—"?null:v,p_checks:checks,p_note:f.note.value||null});ERPShell.toast(n+" PO out for delivery · "+v)});
+        async f=>{const n=await rpc("lwb_gate_out",{p_ids:ids,p_vehicle:v==="—"?null:v,p_checks:checks,p_note:f.note.value||null});ERPShell.toast(n+" PO out for delivery · "+v+(v==="—"?"":await otpAfterOut(v)))});
     }
     function undoDlg(id){
       const o=(B.out_today||[]).find(x=>x.order_id===id);if(!o)return;
@@ -486,6 +604,12 @@
         else if(a==="palx"){reopen.delete(b.closest(".gp-card").dataset.trip);return render()}
         else if(a==="palin")return palInDlg();
         else if(a==="inok"||a==="inno")return inDlg(b.dataset.id,a==="inok");
+        else if(a==="cashadd")return cashDlg();
+        else if(a==="cashok"||a==="cashno")return cashDecDlg(b.dataset.id,a==="cashok");
+        else if(a==="cashx")return cashXDlg(b.dataset.id);
+        else if(a==="cashout"){const c=(X.cash||[]).find(x=>x.id===Number(b.dataset.id));if(!c||!await confirm("Goods out for "+c.buyer_name+" ("+c.no+")?\n\nGive the goods only after the cash / UPI is taken."))return;busy=true;await rpc("lwb_gate_cash_out",{p_id:c.id});ERPShell.toast("✓ "+c.no+" out")}
+        else if(a==="vin")return visitDlg();
+        else if(a==="vout"){busy=true;await rpc("lwb_gate_visit_out",{p_id:Number(b.dataset.id)});ERPShell.toast("✓ Visitor out")}
         await load();
       }catch(e){alert(e.message)}finally{busy=false}
     }

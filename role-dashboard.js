@@ -728,6 +728,18 @@
         duty='<div class="rd-duty slim '+(HOLD?"me":meP?"wt":h?"":"none")+'"><span class="ic">🚧</span><span class="tx">'+(HOLD?"<b>Gate Pass duty: you</b>":
           meP?"<b>"+esc(p.from||"Gate holder")+" is handing you Gate Pass duty</b>":h?"Gate Pass today: <b>"+esc(h.name)+"</b>"+(h.mobile?' <a href="tel:'+esc(h.mobile)+'">📞</a>':""):
           "<b>Nobody has Gate Pass duty today</b>")+"</span>"+act+"</div>"}
+      /* Mohit 18 Dec 2026: "dashboard pe batao ki aaj Gate Pass aapko assign hai, us hisaab se flow dikhe". The holder gets
+         the whole gate flow under the duty line: each step with its count, tap = that tab of the Gate Pass page. */
+      if(HOLD){
+        const X=await safe(C.rpc("lwb_gate_extra",{p_days:1}))||{};
+        const outN=(G.out_wait||[]).filter(o=>o.bill_no).length,retG=(G.returns||[]).filter(r=>r.status==="APPROVED"&&!r.received_at&&r.count_status!=="WAITING").length,
+          purG=(G.purchases||[]).filter(p=>!p.checked_at).length,cashW=(X.cash||[]).filter(c=>c.status==="WAITING").length,cashA=(X.cash||[]).filter(c=>c.status==="APPROVED").length,
+          inG=(X.visitors||[]).filter(v=>!v.out_at).length;
+        const F=[["out","🚚","Vehicle out + OTP",outN,outN?"Ready to go":"None waiting"],["ret","↩️","Returns",retG,retG?"To count":"Nothing"],["pal","▦","Pallets back",0,"Count & approve"],
+          ["pur","🚛","Purchase",purG,purG?"To check":"Nothing"],["cash","💵","Cash sale",cashA||cashW,cashA?cashA+" give goods":cashW?cashW+" with Sales Head":"＋ New"],
+          ["gst","👤","Guests",inG,inG?"Inside now":"＋ Guest in"],["log","📒","Register",0,"Today"]];
+        duty+='<div class="rd-gflow">'+F.map((f,i)=>'<a href="gate-pass.html?tab='+f[0]+'" class="'+(f[3]?"on":"")+'"><span class="st">'+(i+1)+'</span><span class="ic">'+f[1]+'</span><b>'+esc(f[2])+(f[3]?' <i>'+fmt(f[3])+"</i>":"")+"</b><small>"+esc(f[4])+"</small></a>").join("")+"</div>";
+      }
       const todo=L.length+gateReady.length*(HOLD?1:0)+P.length+retN+tk.length;
       const jump=(id,tone,label,n,foot)=>kpi(n?tone:"green",label,n?fmt(n):"✓ 0",foot,"#"+id);
       const top=strip([
