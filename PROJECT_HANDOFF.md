@@ -10,6 +10,20 @@
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
+## Rate card: tick packs, send only those, keep every sent list (18 Dec 2026, Mohit)
+- Mohit: in the Order Entry Rate card he sends the party a list of only some packs (pack, category, rate) and wants each sent
+  list kept ("on this day we gave this party this rate").
+- rate-card.js: ☐ per row + ☐ in the header (all rows on screen; packs with no rate cannot be ticked). Ticked -> the 📷 Image
+  button reads "📤 Send N" and the image / text has only those packs, grouped by SKU Master category (catOf). No tick = the old
+  image of the list on screen. Send view: 📤 Share (phone), 💬 WhatsApp text (wa-share.js popup, To = party from the Dial Book,
+  moved inside the Rate card dialog so it is clickable; Esc closes only it), 📋 Copy, ⬇ Download. The first of these in a view
+  saves the list once (lwb_rate_quote_save, via IMAGE / WHATSAPP / COPY / DOWNLOAD). Rates sent = saved party rates (unsaved
+  edits are not in it), never landing / margin / ROI.
+- 🕘 Sent (every role that opens the Rate card): lists of this party newest first (Admin / Sales Head all, others their own);
+  tap = packs + rate then + "now ₹" when today's rate differs; "Tick these packs again" re-ticks them for a new send.
+- lwb_rate_quote_setup.sql: table lwb_party_rate_quotes (RLS on, no direct access), lwb_rate_quote_save(p) (any active login,
+  1-300 packs, repeated packs dropped), lwb_rate_quote_list(party) (last 50). Test: tests/rate-card/quote.test.mjs.
+
 ## Phone app look on every page + Tasks as a small strip (18 Dec 2026, Mohit)
 - Mohit liked the phone look and asked it on every page, and the Dashboard task card small "like an icon" (banking-app style).
 - lwb-app.css section 4 (all pages, phone only): page background, 20px titles, round cards (`.erp-card,.panel,.card,.stat`),
