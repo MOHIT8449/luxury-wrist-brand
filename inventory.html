@@ -11,99 +11,127 @@
   <link rel="stylesheet" href="erp-shell.css?v=20261218gt">
   <script src="erp-shell.js?v=20261218sm"></script>
   <style>
-    /* Inventory, new look (Mohit 18 Dec 2026): godown stock at a glance, close to the company's distributor portal.
-       On hand → Booked → Free to sell per SKU; tap a row to see how the number was made. */
-    .inv{--ink:#14201c;--mut:#5b6862;--line:#e3e6e1;--deep:#0f3d33;--gold:#f1d58a;--bk:#9a5b00;--free:#0f6b4f;--free-soft:#e6f3ee;--bad:#b3261e;--bad-soft:#fbeae8;--amb:#a15c00;--amb-soft:#fff4e0}
+    /* Inventory laid out like the company's distributor portal (Mohit 18 Dec 2026, 2nd version):
+       tabs Saleable / RC Product / Damage-Shortage / Expiring Soon / Add, Item Code table with EA + CS columns,
+       filter row under the header, Actions menu, Show Total, items per page. Numbers come from lwb_inventory_ledger. */
+    .inv{--ink:#2b2b33;--mut:#6b6b76;--line:#e4e2ea;--red:#d6302b;--red-d:#b3221e;--red-soft:#fdecea;--grn:#1f9d55;--grn-soft:#e9f7ef;--amb:#b56a00;--amb-soft:#fff3dd;--bg:#f5f4f8}
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
-    .inv-head{margin-bottom:12px}
-    .inv-head h1{margin:0;font-size:22px;color:var(--ink)}
-    .inv-head .sub{color:var(--mut);font-size:13px;margin-top:2px}
-    .inv-bar{display:flex;gap:8px;align-items:center;margin-bottom:14px}
-    .inv-bar .q{flex:1;min-width:0}
-    .inv-bar input[type=search]{width:100%;height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;background:#fff;color:var(--ink);box-sizing:border-box;margin:0}
-    .inv-bar input[type=search]:focus{outline:none;border-color:var(--deep)}
-    .inv-bar button{height:40px;border-radius:10px;padding:0 16px;font-weight:600;cursor:pointer;border:1px solid var(--deep);background:var(--deep);color:#fff;white-space:nowrap;flex:0 0 auto;width:auto;margin:0}
-    .inv-bar button.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
     .inv-hidden{display:none}
-    .inv-kpis{display:grid;grid-template-columns:1.35fr repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
-    .inv-kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;cursor:pointer;text-align:left;font:inherit;color:var(--ink);min-width:0;margin:0;width:auto;box-shadow:none}
-    .inv-kpi:hover{border-color:var(--deep)}
-    .inv-kpi span{display:block;font-size:12px;color:var(--mut);font-weight:600}
-    .inv-kpi b{display:block;font-size:21px;font-weight:700;margin-top:3px;line-height:1.2}
-    .inv-kpi b .nw{display:inline;white-space:nowrap;font-size:inherit;color:inherit;font-weight:inherit}
-    .inv-kpi small{display:block;font-size:11.5px;color:var(--mut);margin-top:3px}
-    .inv-kpi.hero{background:var(--deep);border-color:var(--deep);color:#fff}
-    .inv-kpi.hero span,.inv-kpi.hero small{color:#c9dcd5}.inv-kpi.hero b{color:var(--gold);font-size:25px}
-    .inv-kpi.bk b{color:var(--bk)}.inv-kpi.fr b{color:var(--free)}.inv-kpi.in b{color:#1d5fbf}
-    .inv-kpi.chk b{color:var(--bad)}.inv-kpi.chk.ok b{color:var(--free)}
-    .inv-kpi.on{box-shadow:0 0 0 2px var(--deep)}
-    .inv-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
-    .inv-tabs::-webkit-scrollbar{display:none}
-    .inv-tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer;white-space:nowrap;margin:0;width:auto;box-shadow:none}
-    .inv-tab .n{margin-left:6px;font-size:11.5px;background:#eef1ee;color:var(--mut);border-radius:999px;padding:1px 7px}
-    .inv-tab.active{background:var(--ink);border-color:var(--ink);color:#fff}.inv-tab.active .n{background:#33423c;color:#fff}
-    .inv-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
-    .inv-card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:11px 14px;border-bottom:1px solid var(--line)}
-    .inv-card-head h2{margin:0;font-size:15px;color:var(--ink)}
-    .inv-card-head small{color:var(--mut)}
-    .inv-chips{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
-    .inv-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;font-weight:600;color:var(--mut);cursor:pointer;margin:0;width:auto;box-shadow:none}
-    .inv-chip.on{border-color:var(--deep);background:var(--free-soft);color:var(--deep)}
-    .inv-chip .n{margin-left:5px;opacity:.85}
-    .inv-scroll{overflow:auto}
-    .inv-t{width:100%;border-collapse:collapse;font-size:13.5px}
-    .inv-t th{font-size:11.5px;font-weight:700;color:var(--mut);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);background:#fafbf9;white-space:nowrap}
-    .inv-t td{padding:9px 10px;border-bottom:1px solid #eef0ec;vertical-align:top;color:var(--ink)}
-    .inv-t .num{text-align:right;white-space:nowrap}
-    .inv-t tfoot td{font-weight:700;border-top:2px solid var(--line);background:#fafbf9;border-bottom:0}
-    .inv-t tbody tr.sku{cursor:pointer}.inv-t tbody tr.sku:hover td{background:#f7faf8}
-    .inv-t tbody tr.sku.open td{background:#f2f7f4;border-bottom-color:transparent}
-    .inv-sku b{font-weight:600}.inv-sku small{display:block;color:var(--mut);font-size:11.5px;margin-top:1px}
-    .inv-ls{display:block;font-size:11.5px;margin-top:1px;color:var(--mut)}.inv-ls.w{color:var(--amb);font-weight:600}.inv-ls.r{color:var(--bad);font-weight:600}
-    .inv-t .hand{font-weight:700;font-size:14.5px}
-    .inv-t .bkd{color:var(--bk);font-weight:600}
-    .inv-t .free{color:var(--free);font-weight:700}
-    .inv-t .short{color:var(--bad);font-weight:700}
-    .inv-t .mut{color:var(--mut)}
-    .inv-st{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}
-    .inv-st.green{background:var(--free-soft);color:var(--free)}.inv-st.red{background:var(--bad-soft);color:var(--bad)}.inv-st.amber{background:var(--amb-soft);color:var(--amb)}
-    .inv-car{display:inline-block;color:var(--mut);transition:transform .15s;margin-left:5px;font-weight:700}.open .inv-car{transform:rotate(90deg)}
-    tr.trace td{background:#f2f7f4;padding:4px 12px 14px}
+    .hc-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+    .hc-top h1{margin:0;font-size:20px;font-weight:700;color:var(--ink);display:flex;align-items:baseline;gap:8px}
+    .hc-top h1 .tm{font-size:15px;font-weight:500;color:var(--mut)}
+    .hc-ico{border:0;background:none;color:var(--mut);cursor:pointer;font-size:17px;padding:0 2px;margin:0;width:auto;box-shadow:none;line-height:1}
+    .hc-ico:hover{color:var(--red)}
+    .hc-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .hc-ason{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14px}
+    .hc-ason input{height:40px;border:1px solid var(--line);border-radius:6px;padding:0 10px;font:inherit;color:var(--ink);background:#fff;margin:0;width:auto;box-sizing:border-box}
+    .hc-btn{height:40px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);padding:0 14px;font:inherit;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin:0;width:auto;box-shadow:0 1px 2px rgba(0,0,0,.06);white-space:nowrap}
+    .hc-btn.red{background:var(--red);border-color:var(--red);color:#fff;width:40px;justify-content:center;padding:0}
+    .hc-btn.red:hover{background:var(--red-d)}
+    .hc-btn.red.on{box-shadow:0 0 0 3px #f6c3c1}
+    .hc-btn .car{font-size:11px}
+    .hc-menu{position:relative}
+    .hc-drop{position:absolute;right:0;top:44px;z-index:30;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);min-width:200px;padding:6px 0}
+    .hc-drop button,.hc-drop a{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 14px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;margin:0;box-shadow:none;text-decoration:none;box-sizing:border-box}
+    .hc-drop button:hover,.hc-drop a:hover{background:var(--bg)}
+    .hc-drop label{display:flex;gap:8px;align-items:center;padding:7px 14px;font-size:14px;cursor:pointer}
+    .hc-drop .hd{font-size:11.5px;font-weight:700;color:var(--mut);padding:6px 14px 2px;text-transform:uppercase;letter-spacing:.03em}
+    .hc-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+    .hc-tab{display:inline-flex;align-items:center;gap:10px;height:42px;border:0;border-radius:6px;background:#fff;color:var(--ink);padding:0 12px;font:inherit;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.1);margin:0;width:auto;white-space:nowrap}
+    .hc-tab .n{background:var(--red);color:#fff;border-radius:5px;font-size:12.5px;font-weight:700;padding:5px 8px;min-width:12px;text-align:center}
+    .hc-tab.active{background:var(--red);color:#fff}.hc-tab.active .n{background:#fff;color:var(--red)}
+    .hc-tab .plus{background:var(--red);color:#fff;border-radius:5px;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;font-size:20px;margin-right:-6px}
+    .hc-sel{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin:0 0 12px 8px;font-size:15px;color:var(--mut)}
+    .hc-sel label{display:flex;align-items:center;gap:8px}
+    .hc-sel label i{color:var(--red);font-style:normal}
+    .hc-sel select{height:40px;border:1px solid var(--line);border-radius:6px;padding:0 10px;font:inherit;color:var(--ink);background:#fff;margin:0;width:auto}
+    .hc-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+    .hc-chip{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 11px;font:inherit;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer;margin:0;width:auto;box-shadow:none}
+    .hc-chip.on{border-color:var(--red);background:var(--red-soft);color:var(--red)}
+    .hc-chip .n{margin-left:5px}
+    .hc-card{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden}
+    .hc-title{padding:10px 14px;border-bottom:1px solid var(--line);font-weight:700;color:var(--ink);font-size:15px}
+    .hc-scroll{overflow:auto;border-top:2px solid var(--red)}
+    .hc-t{width:100%;border-collapse:collapse;font-size:14.5px;color:var(--ink)}
+    .hc-t th{font-weight:700;color:#4a4a55;text-align:left;padding:11px 10px;border-bottom:1px solid #d9d7df;border-right:1px solid #ecebf0;white-space:nowrap;background:#fff}
+    .hc-t th .i{display:inline-block;margin-left:6px;width:15px;height:15px;border-radius:50%;background:#8a8994;color:#fff;font-size:10px;line-height:15px;text-align:center;font-style:normal;vertical-align:1px;cursor:help}
+    .hc-t tr.flt td{padding:6px 6px 8px;border-bottom:1px solid #d9d7df;background:#fff}
+    .hc-t tr.flt input{width:100%;height:36px;border:1px solid var(--line);border-radius:6px;padding:0 8px;font:inherit;font-size:13.5px;box-sizing:border-box;margin:0;background:#fff}
+    .hc-t td{padding:14px 10px;border-bottom:1px solid #ecebf0;vertical-align:middle}
+    .hc-t .num{text-align:right;white-space:nowrap}
+    .hc-t .cb{width:28px;text-align:center;padding-left:6px;padding-right:2px}
+    .hc-t .cb input{width:18px;height:18px;margin:0;accent-color:var(--red);cursor:pointer}
+    .hc-t .ex{width:18px;color:#6b6b76;font-size:17px;cursor:pointer;padding-right:0;user-select:none}
+    .hc-t tr.row.open .ex{transform:rotate(90deg)}
+    .hc-t tr.row:hover td{background:#faf9fc}
+    .hc-t tr.row.open td{background:#f4f3f8;border-bottom-color:transparent}
+    .hc-t .code{font-variant-numeric:tabular-nums;color:#3c3c46;white-space:nowrap}
+    .hc-t .desc{min-width:220px}
+    .hc-t .neg{color:var(--red);font-weight:700}
+    .hc-t .low{color:var(--amb);font-weight:700}
+    .hc-t .zero{color:#9a99a3}
+    .hc-t .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+    .hc-t .tag.r{background:var(--red-soft);color:var(--red)}.hc-t .tag.a{background:var(--amb-soft);color:var(--amb)}
+    .hc-t .ls{display:block;font-size:12px;color:var(--mut);margin-top:2px}.hc-t .ls.w{color:var(--amb)}.hc-t .ls.r{color:var(--red)}
+    .hc-box{display:inline-block;min-width:110px;border:1.5px solid #5cc489;border-radius:4px;padding:8px 10px;text-align:right;color:var(--grn);font-weight:600}
+    .hc-box.p{border-color:#f0b45a;color:var(--amb)}
+    .hc-t tfoot td{font-weight:700;background:#faf9fc;border-top:2px solid #d9d7df}
+    .hc-t tr.exp-r td{background:#ffe1e0}
+    .hc-t tr.exp-a td{background:#fff1d6}
+    tr.trace td{background:#f4f3f8;padding:4px 14px 16px}
     .inv-chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-    .inv-chain .s{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-width:84px}
+    .inv-chain .s{background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-width:84px}
     .inv-chain .s span{display:block;font-size:11px;color:var(--mut);font-weight:600}
     .inv-chain .s b{font-size:14px}
-    .inv-chain .s.hand{border-color:var(--deep)}.inv-chain .s.bk b{color:var(--bk)}.inv-chain .s.fr b{color:var(--free)}.inv-chain .s.neg b{color:var(--bad)}
+    .inv-chain .s.hand{border-color:var(--ink)}.inv-chain .s.bk b{color:var(--amb)}.inv-chain .s.fr b{color:var(--grn)}.inv-chain .s.neg b{color:var(--red)}
     .inv-chain .op{color:var(--mut);font-weight:700}
     .inv-why{margin-top:8px;font-size:12.5px;color:var(--ink)}
-    .inv-why.bad{color:var(--bad);font-weight:600}
+    .inv-why.bad{color:var(--red);font-weight:600}
     .inv-lines{margin-top:8px;font-size:12.5px;color:var(--mut);line-height:1.6}
     .inv-lines b{color:var(--ink);font-weight:600}
-    .inv-note{font-size:12.5px;color:var(--mut);margin:10px 2px 0;line-height:1.55}
+    .hc-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid var(--line)}
+    .hc-pg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+    .hc-pg button{width:46px;height:44px;border:0;border-right:1px solid var(--line);background:#fff;color:var(--red);font-size:20px;cursor:pointer;margin:0;padding:0;box-shadow:none}
+    .hc-pg button:last-child{border-right:0}
+    .hc-pg button.cur{background:var(--red);color:#fff;font-size:17px;font-weight:600}
+    .hc-pg button:disabled{color:#c9c8cf;cursor:default}
+    .hc-per{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:15px}
+    .hc-per select{height:44px;border:1px solid var(--line);border-radius:6px;padding:0 10px;font:inherit;background:#fff;margin:0;width:auto}
+    .hc-view{margin-left:auto;color:var(--mut);font-size:15px}
+    .hc-total{display:flex;justify-content:flex-end;margin-top:12px}
+    .hc-total button{height:46px;border:0;border-radius:6px;background:var(--red);color:#fff;font:inherit;font-size:17px;padding:0 18px;cursor:pointer;margin:0;width:auto}
+    .inv-note{font-size:12.5px;color:var(--mut);margin:12px 2px 0;line-height:1.55}
     .inv-note b{color:var(--ink)}
-    .inv-msg{padding:16px;color:var(--bad);font-weight:600;white-space:pre-wrap}
-    .inv-empty{padding:28px 16px;text-align:center;color:var(--mut)}
-    .inv-warn{background:#fff4e5;border:1px solid #f0b45a;color:#7a4a00;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:12px}
-    @media(min-width:641px){.inv-st-in{display:none!important}}
-    @media(max-width:1180px){.inv-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    .inv-msg{padding:16px;color:var(--red);font-weight:600;white-space:pre-wrap}
+    .inv-empty{padding:30px 16px;text-align:center;color:var(--mut)}
+    .inv-warn{background:#fff4e5;border:1px solid #f0b45a;color:#7a4a00;border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:12px}
     @media(max-width:640px){
-      .inv-head h1{font-size:19px}
-      .inv-bar{flex-wrap:wrap}.inv-bar .q{flex:1 1 100%}.inv-bar button{flex:1 1 0}
-      .inv-kpis{grid-template-columns:1fr 1fr;gap:8px}
-      .inv-kpi{padding:10px 11px}.inv-kpi b{font-size:17px}.inv-kpi.hero,.inv-kpi.chk{grid-column:1/-1}.inv-kpi.hero b{font-size:22px}
-      .inv-chips{margin-left:0;width:100%}
-      /* Phone: one card per SKU — name and status on top, then On hand / Booked / Free to sell */
-      .inv-t-stock thead{display:none}
-      .inv-t-stock tr.sku,.inv-t-stock tfoot tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 6px;padding:9px 10px;border-bottom:1px solid #eef0ec}
-      .inv-t-stock tr.sku td,.inv-t-stock tfoot td{display:block;border:0;padding:1px 0;text-align:left;background:none}
-      .inv-t-stock td.c-sku{grid-column:1/-1}
-      .inv-t-stock td.c-op,.inv-t-stock td.c-in,.inv-t-stock td.c-oth,.inv-t-stock td.c-out,.inv-t-stock td.c-st{display:none!important}
-      .inv-t-stock td[data-l]::before{content:attr(data-l);display:block;font-size:10.5px;color:var(--mut);font-weight:600}
-      .inv-t-stock .num{white-space:normal}
-      .inv-t-stock tr.trace,.inv-t-stock tr.trace td{display:block}
+      .hc-top h1{font-size:18px}
+      .hc-right{margin-left:0;width:100%}
+      .hc-ason{flex:1 1 100%}.hc-ason input{flex:1;min-width:0}
+      .hc-tab{height:38px;font-size:14px;padding:0 10px;gap:7px}
+      .hc-tabs{gap:6px}
+      .hc-sel{margin-left:0;gap:8px}.hc-sel label{width:100%;justify-content:space-between}.hc-sel select{flex:1;min-width:0}
+      .hc-t{font-size:13.5px}
+      /* Phone: one card per line, no sideways scroll */
+      .hc-t:not(.inv-t) thead tr:first-child{display:none}
+      .hc-t:not(.inv-t) tr.flt{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 10px}
+      .hc-t:not(.inv-t) tr.flt td{display:block;padding:0;border:0}
+      .hc-t:not(.inv-t) tr.flt td.e{display:none}
+      .hc-t tr.row,.hc-t:not(.inv-t) tfoot tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 8px;padding:11px 12px;border-bottom:1px solid #ecebf0}
+      .hc-t tr.row td,.hc-t:not(.inv-t) tfoot td{display:block;border:0;padding:1px 0;text-align:left;background:none!important}
+      .hc-t td.ph-hide{display:none!important}
+      .hc-t td.wide{grid-column:1/-1}
+      .hc-t td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--mut);font-weight:600}
+      .hc-t .num{white-space:normal}
+      .hc-t .desc{min-width:0}
+      .hc-box{min-width:0;display:block;text-align:left;padding:4px 8px}
+      .hc-t tr.trace,.hc-t tr.trace td{display:block}
       .inv-chain .s{min-width:0;flex:1 1 40%}
-      .inv-t{font-size:12.5px}.inv-t th,.inv-t td{padding:7px 6px}
-      .inv-t-in tr>:nth-child(2),.inv-t-in tr>:nth-child(3),.inv-t-out tr>:nth-child(3),.inv-t-out tr>:nth-child(4),.inv-t-moves tr>:nth-child(4),.inv-t-moves tr>:nth-child(6),.inv-t-held tr>:nth-child(7){display:none}
+      .hc-foot{gap:8px}.hc-pg button{width:38px;height:38px}.hc-per select{height:38px}.hc-view{margin-left:0;width:100%}
+      .hc-total button{width:100%}
+      .inv-t-in tr>:nth-child(2),.inv-t-in tr>:nth-child(3),.inv-t-out tr>:nth-child(3),.inv-t-out tr>:nth-child(4),.inv-t-moves tr>:nth-child(4),.inv-t-moves tr>:nth-child(6){display:none}
+      .inv-t th,.inv-t td{padding:8px 6px}
     }
     [hidden]{display:none!important}
   </style>
@@ -111,28 +139,46 @@
 <body>
   <div id="loading" class="status">Checking account access...</div>
   <main id="page" class="erp-main inv" hidden>
-    <div class="inv-head"><h1>Inventory</h1><div class="sub" id="sub">Main godown</div></div>
-
     <div class="inv-hidden">
       <div><label for="from">From</label><input id="from" type="date"></div>
       <div><label for="to">To</label><input id="to" type="date"></div>
       <div><label for="brand">Brand</label><select id="brand"><option value="">All brands</option></select></div>
     </div>
-    <div class="inv-bar">
-      <div class="q"><input id="q" data-party-list type="search" placeholder="Search SKU, bill no. or party" autocomplete="off" aria-label="Search SKU, bill no. or party"></div>
-      <button id="refresh" type="button">Refresh</button>
-      <button id="excel" type="button" class="ghost">Excel</button>
+    <div class="hc-top">
+      <h1>Inventory <span class="tm" id="clock"></span><button type="button" class="hc-ico" id="refresh" title="Refresh" aria-label="Refresh">&#x21bb;</button></h1>
+      <div class="hc-right">
+        <label class="hc-ason" id="asOnBox">As On <input type="date" id="asOn" aria-label="As on date"></label>
+        <div class="hc-menu"><button type="button" class="hc-btn" id="actBtn">Actions <span class="car">&#9660;</span></button>
+          <div class="hc-drop" id="actDrop" hidden>
+            <button type="button" data-act="excel">Download Excel</button>
+            <button type="button" data-act="in">Stock in list (purchase)</button>
+            <button type="button" data-act="out">Loaded list (stock out)</button>
+            <button type="button" data-act="moves">All stock entries</button>
+            <button type="button" data-act="refresh">Refresh</button>
+          </div></div>
+        <button type="button" class="hc-btn red" id="fltBtn" title="Filter" aria-label="Filter"><svg width="19" height="19" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg></button>
+        <div class="hc-menu"><button type="button" class="hc-btn red" id="gearBtn" title="Columns" aria-label="Columns"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.3 2.9a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.3-2.9a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+          <div class="hc-drop" id="gearDrop" hidden>
+            <div class="hd">Show columns</div>
+            <label><input type="checkbox" data-col="avl" checked> Avl (free to sell)</label>
+            <label><input type="checkbox" data-col="ld" checked> Loaded</label>
+          </div></div>
+      </div>
     </div>
 
     <div class="inv-warn" id="warn" hidden></div>
-    <div class="inv-kpis" id="kpis"></div>
-    <div class="inv-tabs" id="tabs"></div>
+    <div class="hc-tabs" id="tabs"></div>
+    <div class="hc-sel" id="sel" hidden></div>
+    <div class="hc-chips" id="chips" hidden></div>
 
-    <section class="inv-card">
-      <div class="inv-card-head"><h2 id="tabTitle">Saleable</h2><small id="tabCount"></small><div class="inv-chips" id="chips"></div></div>
-      <div class="inv-scroll" id="tableBox"></div>
+    <section class="hc-card">
+      <div class="hc-title" id="tabTitle" hidden></div>
+      <div class="hc-scroll" id="tableBox"></div>
+      <div class="hc-foot" id="foot"></div>
     </section>
+    <div class="hc-total" id="totalBox"><button type="button" id="totalBtn">Show Total</button></div>
     <p class="inv-note" id="tabNote"></p>
+    <input id="q" type="hidden">
   </main>
   <script>
     const client=supabase.createClient("https://qstgwhbgbznxemajtave.supabase.co","sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o");
@@ -192,12 +238,12 @@
       errors={};
       try{
         const [skuRes,liveRes]=await Promise.all([
-          client.from("sku_master").select("id,sku_name,pcs_per_case,company_id,pack_unit").order("sku_name").then(r=>r.error?client.from("sku_master").select("id,sku_name,pcs_per_case,company_id").order("sku_name"):r).then(r=>r.error?client.from("sku_master").select("id,sku_name,pcs_per_case").order("sku_name"):r),
+          client.from("sku_master").select("id,sku_name,pcs_per_case,company_id,pack_unit,seq_no,mrp_per_case").order("sku_name").then(r=>r.error?client.from("sku_master").select("id,sku_name,pcs_per_case,company_id,pack_unit").order("sku_name"):r).then(r=>r.error?client.from("sku_master").select("id,sku_name,pcs_per_case,company_id").order("sku_name"):r).then(r=>r.error?client.from("sku_master").select("id,sku_name,pcs_per_case").order("sku_name"):r),
           client.from("lwb_live_stock").select("sku_id,sku_name,pcs_per_case,saleable_pcs,damaged_pcs").order("sku_name"),
           client.rpc("lwb_sku_last_sale").then(r=>{lastSale=r.error?null:new Map((r.data||[]).map(x=>[nameKey(x.sku_key),x]));if(r.error)console.warn("Last sale not available:",r.error.message)},()=>{lastSale=null})
         ]);
         skus=new Map();skuByName=new Map();
-        for(const s of (skuRes.data||[])){const x={id:String(s.id),name:s.sku_name,pack:Math.max(1,num(s.pcs_per_case)),company:s.company_id||"",unit:LWBBrand.unitOf(s,allCompanies)};skus.set(x.id,x);skuByName.set(nameKey(s.sku_name),x)}
+        for(const s of (skuRes.data||[])){const x={id:String(s.id),name:s.sku_name,pack:Math.max(1,num(s.pcs_per_case)),company:s.company_id||"",unit:LWBBrand.unitOf(s,allCompanies),seq:s.seq_no,mrpCase:num(s.mrp_per_case)};skus.set(x.id,x);skuByName.set(nameKey(s.sku_name),x)}
         for(const s of (liveRes.data||[]))if(!skus.has(String(s.sku_id))){const x={id:String(s.sku_id),name:s.sku_name,pack:Math.max(1,num(s.pcs_per_case)),unit:"CASE"};skus.set(x.id,x);skuByName.set(nameKey(s.sku_name),x)}
         if(liveRes.error)errors.stock=liveRes.error.message;
         live=liveRes.data||[];
@@ -249,7 +295,7 @@
           if(r.error)throw r.error;
           for(const it of r.data||[]){
             const head=heads.get(it.inward_id)||{},s=skuInfo(pick(it,["sku_id"]),pick(it,["sku_name"]));
-            inLines.push({at:Math.max(ERPRecent.time(head),ERPRecent.time(it)),date:head.received_date,ref:head.invoice_no,party:head.supplier_name,sku:s,pcs:num(pick(it,["quantity_pcs","total_pcs","qty_pcs"])),taxable:num(it.taxable_amount)});
+            inLines.push({at:Math.max(ERPRecent.time(head),ERPRecent.time(it)),date:head.received_date,ref:head.invoice_no,party:head.supplier_name,sku:s,pcs:num(pick(it,["quantity_pcs","total_pcs","qty_pcs"])),taxable:num(it.taxable_amount),rate:num(it.rate_per_case)});
           }
         }
         inLines.sort((a,b)=>(b.at-a.at)||String(b.date).localeCompare(String(a.date))); // latest added / edited bill first
@@ -368,61 +414,6 @@
         note:"Every stock entry saved in the selected dates (opening, godown count, purchase and others), newest first."};
     }
 
-    // Saleable tab: its own table, so each SKU can open to show how its number was made.
-    function stockView(){
-      const f=(CHIPS.find(c=>c[0]===chip)||CHIPS[0])[2];
-      const xhead=["SKU","Pack","Unit","Opening (IC / CS)","Stock In (IC / CS)","Return / Other (IC / CS)","Loaded (IC / CS)","On hand (IC / CS)","Booked (IC / CS)","Free to sell (IC / CS)","Status",...(lastSale?["Last Sale","Days Since Sale"]:[])];
-      const rows=stockLines().filter(f).map(x=>{
-        const s=x.s,P=v=>LWBBrand.packNum(v,s.pack),a=x.age;
-        return {...x,key:x.name,data:[x.name,fmt(s.pack)+" pcs / "+unitOf(s),unitOf(s),x.open==null?"":P(x.open),P(x.inP),P(x.oth),P(x.outP),P(x.hand),P(x.bkd),P(x.free),x.st[0],...(lastSale?[a&&a.last?shortDate(a.last):"Never",a?(a.days===Infinity?"Never sold":a.days):""]:[])]};
-      });
-      if(chip.startsWith("idle"))rows.sort((a,b)=>b.idle-a.idle);
-      if(chip==="short")rows.sort((a,b)=>a.free/a.s.pack-b.free/b.s.pack);
-      return {title:"Saleable",xhead,rows,err:errors.stock,
-        note:ledger?"<b>On hand</b> = Opening + Stock in ± Other − Loaded, at the end of the dates. <b>Booked</b> = POs given (pending approval, approved, transport given, loading) but not loaded yet. <b>Free to sell</b> = On hand − Booked. <b>Short</b> = more is booked than the godown has: a purchase bill may not be entered yet, or POs were taken without stock. Totals and cards count only stock that is there; a short SKU shows its shortage on its own row. Tap a SKU to see how its number was made."
-          +(lastSale?" Last sale = last PO the SKU was on.":""):"On hand = saleable stock now. Opening and Booked show after the Inventory update is live."};
-    }
-
-    let current=null;
-    function render(){
-      renderHead();renderKpis();renderTabs();renderWarn();renderChips();
-      const v=tab==="stock"?stockView():view(),q=nameKey(el("q").value);
-      const rows=q?v.rows.filter(r=>nameKey(r.key).includes(q)):v.rows;
-      current={...v,rows};
-      el("tabTitle").textContent=v.title+(brand?" · "+brandName():"");
-      el("tabCount").textContent=v.err?"":rows.length+(tab==="stock"?" SKUs":" rows");
-      el("tabNote").innerHTML=v.note;
-      const box=el("tableBox");
-      if(v.err){box.innerHTML='<div class="inv-msg">Could not load this report: '+esc(v.err)+"</div>";return}
-      if(!rows.length){box.innerHTML='<div class="inv-empty">'+(q?"No rows match your search.":tab==="stock"&&chip==="short"?"No SKU is short. Every booked PO has stock.":tab==="stock"&&chip.startsWith("idle")?"Every SKU in stock sold in these days.":tab==="stock"&&chip==="low"?"No SKU is low or out of stock.":tab==="held"?"No damage, leakage, gasless or loss stock.":brand?"No entries for "+brandName()+" in the selected dates.":"No entries for the selected dates.")+"</div>";return}
-      box.innerHTML=tab==="stock"?stockTable(rows):simpleTable(v,rows);
-    }
-
-    function stockTable(rows){
-      const T=(v,s)=>v?esc(packText(v,s)):'<span class="mut">—</span>';
-      const lab=(c,l)=>' class="'+c+'" data-l="'+esc(l)+'"';
-      let h='<table class="inv-t inv-t-stock"><thead><tr><th>SKU</th><th class="num">Opening</th><th class="num">+ In</th><th class="num">± Other</th><th class="num">− Loaded</th><th class="num">= On hand</th><th class="num">Booked</th><th class="num">Free to sell</th><th>Status</th></tr></thead><tbody>';
-      for(const x of rows){
-        const s=x.s,open=openRows.has(x.id);
-        const freeCell=isShort(x)?'<span class="short">Short '+esc(packText(-x.free,s))+"</span>":'<span class="free">'+esc(packText(x.free,s))+"</span>";
-        h+='<tr class="sku'+(open?" open":"")+'" data-sku="'+esc(x.id)+'">'
-          +'<td class="c-sku inv-sku"><b>'+esc(x.name)+'</b><span class="inv-car">›</span> <span class="inv-st inv-st-in '+x.st[1]+'">'+esc(x.st[0])+"</span><small>"+fmt(s.pack)+" pcs / "+unitOf(s)+"</small>"+(x.hand>0?saleLine(x.age):"")+"</td>"
-          +"<td"+lab("num c-op","Opening")+">"+(x.open==null?'<span class="mut">—</span>':T(x.open,s))+"</td>"
-          +"<td"+lab("num c-in","In")+">"+T(x.inP,s)+"</td>"
-          +"<td"+lab("num c-oth","Other")+">"+(x.oth?esc(LWBBrand.pack(x.oth,s.pack,s.unit,{plus:true})):'<span class="mut">—</span>')+"</td>"
-          +"<td"+lab("num c-out","Loaded")+">"+T(x.outP,s)+"</td>"
-          +"<td"+lab("num c-hand","On hand")+'><span class="hand'+(x.hand<0?" short":"")+'">'+esc(packText(x.hand,s))+"</span></td>"
-          +"<td"+lab("num c-bk","Booked")+">"+(x.bkd?'<span class="bkd">'+esc(packText(x.bkd,s))+"</span>":'<span class="mut">—</span>')+"</td>"
-          +"<td"+lab("num c-fr","Free to sell")+">"+freeCell+"</td>"
-          +'<td class="c-st"><span class="inv-st '+x.st[1]+'">'+esc(x.st[0])+"</span></td></tr>";
-        if(open)h+='<tr class="trace"><td colspan="9">'+traceHtml(x)+"</td></tr>";
-      }
-      h+="</tbody>";
-      const sum=k=>esc(LWBBrand.packSum(rows.map(r=>({pcs:(k==="hand"||k==="free")?Math.max(0,r[k]||0):(r[k]||0),per:r.s.pack,unit:r.s.unit}))));
-      h+='<tfoot><tr><td class="c-sku">Total</td><td'+lab("num c-op","Opening")+">"+(ledger?sum("open"):"")+"</td><td"+lab("num c-in","In")+">"+sum("inP")+"</td><td"+lab("num c-oth","Other")+">"+sum("oth")+"</td><td"+lab("num c-out","Loaded")+">"+sum("outP")+"</td><td"+lab("num c-hand","On hand")+">"+sum("hand")+"</td><td"+lab("num c-bk","Booked")+">"+sum("bkd")+"</td><td"+lab("num c-fr","Free to sell")+">"+sum("free")+(rows.some(isShort)?'<br><span class="short">Short '+esc(LWBBrand.packSum(rows.filter(isShort).map(r=>({pcs:-r.free,per:r.s.pack,unit:r.s.unit}))))+"</span>":"")+'</td><td class="c-st"></td></tr></tfoot>';
-      return h+"</table>";
-    }
-
     // How one SKU's number was made: Opening → + In → ± Other → − Loaded → = On hand → − Booked → = Free to sell.
     function traceHtml(x){
       const s=x.s,P=v=>esc(packText(v,s)),step=(c,l,v)=>'<div class="s '+c+'"><span>'+esc(l)+"</span><b>"+v+"</b></div>",op=t=>'<span class="op">'+t+"</span>";
@@ -456,80 +447,229 @@
       return h+"</table>";
     }
 
-    function renderHead(){
-      const to=el("to").value,from=el("from").value;
-      el("sub").textContent="Main godown · as on "+shortDate(to)+(from&&from!==to?" · dates "+shortDate(from)+" to "+shortDate(to):"")+" · "+(brand?brandName():"all brands");
+    // ---- Company-portal layout (2nd version, Mohit 18 Dec 2026) ----
+    const code=s=>s&&s.seq!=null&&s.seq!==""?String(s.seq).padStart(6,"0"):"—";
+    const n2=v=>Number(v||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+    const csNum=(pcs,s)=>pcs/Math.max(1,s.pack);
+    let fCode="",fDesc="",page=1,perPage=200,showTotal=false,showFlt=false,locType="",selected=new Set();
+    let cols={ea:true,cs:true,avl:true,ld:true};
+    try{const c=JSON.parse(localStorage.getItem("lwb_inv_cols")||"null");if(c)cols={...cols,...c}}catch(e){}
+    const latestRate=id=>{const l=inLines.find(x=>x.sku.id===id&&x.rate);return l?l.rate:0};
+    const LOC={DAMAGE:"Damage Location",LEAKAGE:"Leakage Location",BREAKAGE:"Breakage Location",EXPIRY:"Expiry Location",LOSS:"Loss / Shortage",GASLESS:"Gasless Location",LOOSE:"Loose Location"};
+    // Mohit 18 Dec 2026 (3rd round): own tabs for Gasless and Loose; Damage & Leakage takes damage, leakage, breakage, expiry and loss.
+    const GROUP={gas:["GASLESS"],dmg:["DAMAGE","LEAKAGE","BREAKAGE","EXPIRY","LOSS"],loose:["LOOSE"]};
+    const HELD_TITLE={gas:"Gasless",dmg:"Damage & Leakage",loose:"Loose"};
+
+    function heldRows(g){
+      const out=[],ok=GROUP[g]||[];
+      for(const h of held){
+        if(!ok.includes(h.bucket))continue;
+        if(h.pcs)out.push({sku:h.sku,bucket:h.bucket,pcs:h.pcs,pending:false,last:h.last});
+        if(h.pending)out.push({sku:h.sku,bucket:h.bucket,pcs:h.pending,pending:true,last:h.last});
+      }
+      return out.sort((a,b)=>a.sku.name.localeCompare(b.sku.name)||a.bucket.localeCompare(b.bucket));
     }
 
-    function renderWarn(){
-      const w=el("warn");
-      if(!ledger&&errors.ledger){w.innerHTML="<b>Opening and Booked could not load, a short view is shown.</b> Send this line to support: "+esc(errors.ledger);w.hidden=false;return}
-      w.hidden=true;
+    const TABS=[["stock","Saleable",()=>live.length],["gas","Gasless",()=>heldRows("gas").length],["dmg","Damage & Leakage",()=>heldRows("dmg").length],["loose","Loose",()=>heldRows("loose").length],["exp","Expiring Soon",null],["add","Add",null]];
+    const HELD=["gas","dmg","loose"];
+    const VIEWS=["in","out","moves"];
+    function renderTabs(){
+      el("tabs").innerHTML=TABS.map(([id,label,n])=>{
+        if(id==="add")return '<div class="hc-menu"><button type="button" class="hc-tab" id="addBtn">Add<span class="plus">+</span></button><div class="hc-drop" id="addDrop" hidden><a href="goods-inward.html">Goods Inward (purchase)</a><a href="stock-transfer.html">Stock Transfer (damage, leakage, gasless, loose)</a><a href="stock-audit.html">Night Stock Audit (godown count)</a><a href="opening-stock.html">Opening Stock</a></div></div>';
+        return '<button type="button" class="hc-tab'+(id===tab?" active":"")+'" data-tab="'+id+'">'+esc(label)+(n?'<span class="n">'+fmt(n())+"</span>":"")+"</button>";
+      }).join("");
     }
 
-    function renderKpis(){
-      const lines=stockLines(),L=k=>lines.map(x=>({pcs:Math.max(0,x[k]),per:x.s.pack,unit:x.s.unit}));
-      const inStock=lines.filter(x=>x.hand>0).length,shortN=lines.filter(isShort).length,idleN=lines.filter(x=>x.hand>0&&x.idle>=IDLE_BAD).length,lowN=lines.filter(isLow).length;
-      const bookedSkus=lines.filter(x=>x.bkd>0).length;
-      const inTxt=LWBBrand.packSum(inLines.map(x=>({pcs:x.pcs,per:x.sku.pack,unit:x.sku.unit}))),outTxt=LWBBrand.packSum(outLines.map(x=>({pcs:x.cases,per:1,unit:x.sku.unit})));
-      const invoices=new Set(inLines.map(x=>x.ref+"|"+x.party)).size,pos=new Set(outLines.map(x=>x.ref)).size;
-      const chk=shortN+idleN;
-      const k=[
-        ["stock","all","hero","On hand in godown",LWBBrand.packSum(L("hand")),fmt(inStock)+" of "+fmt(lines.length)+" SKUs in stock"],
-        ["stock","all","bk","Booked",ledger?LWBBrand.packSum(L("bkd")):"—",ledger?fmt(bookedSkus)+" SKUs on POs not loaded yet":"Shows after the update"],
-        ["stock","all","fr","Free to sell",ledger?LWBBrand.packSum(L("free")):"—","On hand − Booked"],
-        ["in",null,"in","Stock in",inTxt,fmt(invoices)+" purchase bills"],
-        ["out",null,"","Loaded on vehicles",outTxt,fmt(pos)+" POs loaded"],
-        ["stock",shortN?"short":idleN?"idle30":"low","chk"+(chk?"":" ok"),"Needs a check",chk?fmt(chk)+" SKUs":"All fine",fmt(shortN)+" short · "+(lastSale?fmt(idleN)+" not selling "+IDLE_BAD+"+ days":fmt(lowN)+" low")]
-      ];
-      el("kpis").innerHTML=k.map(x=>'<button type="button" class="inv-kpi '+x[2]+(x[2].startsWith("chk")&&tab==="stock"&&chip===x[1]&&chip!=="all"?" on":"")+'" data-tab="'+x[0]+'"'+(x[1]?' data-chip="'+x[1]+'"':"")+"><span>"+esc(x[3])+"</span><b>"+String(x[4]).split(" · ").map(t=>'<span class="nw">'+esc(t)+"</span>").join(" · ")+"</b><small>"+esc(x[5])+"</small></button>").join("");
+    function renderTop(){
+      el("clock").textContent=new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"});
+      el("asOn").value=el("to").value;
+      el("asOnBox").hidden=tab!=="stock";
+      el("fltBtn").classList.toggle("on",showFlt);
+      el("fltBtn").hidden=tab!=="stock";
+      document.querySelectorAll("#gearDrop input[data-col]").forEach(i=>{i.checked=!!cols[i.dataset.col]});
+    }
+
+    function renderSel(){
+      const box=el("sel");
+      if(tab!=="dmg"){box.hidden=true;box.innerHTML="";return}
+      box.hidden=false;
+      box.innerHTML='<label>Warehouse <i>*</i><select disabled><option>Main Warehouse (MW001)</option></select></label>'
+        +'<label>Storage Location Type <i>*</i><select id="locType"><option value="">All locations</option>'
+        +GROUP.dmg.map(k=>[k,LOC[k]]).map(([k,v])=>'<option value="'+k+'"'+(locType===k?" selected":"")+">"+esc(v)+"</option>").join("")+"</select></label>";
     }
 
     function renderChips(){
       const box=el("chips");
-      if(tab!=="stock"){box.innerHTML="";return}
+      if(tab!=="stock"||!showFlt){box.hidden=true;box.innerHTML="";return}
       const lines=stockLines();
-      box.innerHTML=CHIPS.filter(c=>!c[0].startsWith("idle")||lastSale).map(c=>{const n=c[0]==="all"?0:lines.filter(c[2]).length;return '<button type="button" class="inv-chip'+(chip===c[0]?" on":"")+'" data-chip="'+c[0]+'">'+esc(c[1])+(n?'<span class="n">'+fmt(n)+"</span>":"")+"</button>"}).join("");
+      box.hidden=false;
+      box.innerHTML=CHIPS.filter(c=>!c[0].startsWith("idle")||lastSale).map(c=>{const n=c[0]==="all"?0:lines.filter(c[2]).length;return '<button type="button" class="hc-chip'+(chip===c[0]?" on":"")+'" data-chip="'+c[0]+'">'+esc(c[1])+(n?'<span class="n">'+fmt(n)+"</span>":"")+"</button>"}).join("");
     }
 
-    const heldCount=()=>new Set(held.filter(h=>h.pcs||h.pending).map(h=>h.sku.id)).size;
-    const TABS=[["stock","Saleable",()=>live.length],["held","Damage · Leakage · Gasless",heldCount],["in","Stock in",()=>inLines.length],["out","Stock out",()=>outLines.length],["moves","All entries",()=>moves.length]];
-    function renderTabs(){
-      el("tabs").innerHTML=TABS.map(([id,label,n])=>'<button type="button" class="inv-tab'+(id===tab?" active":"")+'" data-tab="'+id+'">'+esc(label)+'<span class="n">'+fmt(n())+"</span></button>").join("");
+    function renderWarn(){
+      const w=el("warn");
+      if(!ledger&&errors.ledger){w.innerHTML="<b>Booked could not load, a short view is shown.</b> Send this line to support: "+esc(errors.ledger);w.hidden=false;return}
+      w.hidden=true;
     }
-    function setTab(id){tab=id;try{localStorage.setItem("lwb_inventory_tab",id)}catch(e){}render()}
 
+    const match=(c,d)=>(!fCode||nameKey(c).includes(nameKey(fCode)))&&(!fDesc||nameKey(d).includes(nameKey(fDesc)));
+    const fltRow=(cells)=>'<tr class="flt">'+cells.map(c=>c==="code"?'<td><input data-f="code" placeholder="Item code" value="'+esc(fCode)+'"></td>':c==="desc"?'<td><input data-f="desc" placeholder="Item name" value="'+esc(fDesc)+'"></td>':'<td class="e"></td>').join("")+"</tr>";
+    const th=(t,cls,info)=>"<th"+(cls?' class="'+cls+'"':"")+">"+esc(t)+(info?'<i class="i" title="'+esc(info)+'">i</i>':"")+"</th>";
+
+    // Saleable: Item Name | BUOM | OnHand | Bkd | Avl | Loaded, cases only (Mohit: no item code, no pieces)
+    function saleableView(){
+      const f=(CHIPS.find(c=>c[0]===chip)||CHIPS[0])[2];
+      let rows=stockLines().filter(f).filter(x=>match("",x.name));
+      if(chip.startsWith("idle"))rows.sort((a,b)=>b.idle-a.idle);
+      if(chip==="short")rows.sort((a,b)=>a.free/a.s.pack-b.free/b.s.pack);
+      const xhead=["Item Name","BUOM","OnHand(CS)","Bkd(CS)","Avl(CS)","Loaded(CS)","Status"];
+      rows=rows.map(x=>({...x,key:x.id,data:[x.name,unitOf(x.s),+csNum(x.hand,x.s).toFixed(2),+csNum(x.bkd,x.s).toFixed(2),+csNum(x.free,x.s).toFixed(2),+csNum(x.outP,x.s).toFixed(2),x.st[0]]}));
+      return {title:"Saleable",xhead,rows,err:errors.stock,
+        note:ledger?"<b>OnHand</b> = stock in the main godown on the As On date. <b>Bkd</b> = booked on POs not loaded yet. <b>Avl</b> = OnHand − Bkd; red means more is booked than the godown has (a purchase bill may not be entered yet). <b>Loaded</b> = loaded on vehicles in the dates of the top bar. All numbers are in cases (IC for Rajnigandha). Tap › to see how the number was made."
+          :"OnHand = saleable stock now. Bkd and Avl show after the Inventory update is live."};
+    }
+
+    function saleableTable(rows){
+      const C=(on,h)=>on?h:"";
+      const ea=false,cs=true;
+      const pair=(lbl,pcs,s,cls,phHide)=>C(ea,'<td class="num ph-hide'+(cls?" "+cls:"")+'">'+n2(pcs)+"</td>")+C(cs,'<td class="num'+(phHide?" ph-hide":"")+(cls?" "+cls:"")+'" data-l="'+esc(lbl)+'">'+n2(csNum(pcs,s))+"</td>");
+      let h='<table class="hc-t hc-sale"><thead><tr><th class="ex"></th><th class="cb"><input type="checkbox" id="cbAll" aria-label="Select all"'+(rows.length&&rows.every(r=>selected.has(r.id))?" checked":"")+"></th>"
+        +th("Item Name","","SKU name")+th("BUOM","","Unit the SKU is sold in")
+        +C(ea,th("OnHand(EA)","num","Pieces in the godown"))+C(cs,th("OnHand(CS)","num","Cases in the godown"))
+        +C(ea,th("Bkd(EA)","num","Pieces booked on POs not loaded yet"))+C(cs,th("Bkd(CS)","num","Cases booked on POs not loaded yet"))
+        +C(cols.avl&&ea,th("Avl(EA)","num","OnHand − Bkd, pieces"))+C(cols.avl&&cs,th("Avl(CS)","num","OnHand − Bkd, cases"))
+        +C(cols.ld&&ea,th("Loaded(EA)","num","Pieces loaded on vehicles in the dates"))+C(cols.ld&&cs,th("Loaded(CS)","num","Cases loaded on vehicles in the dates"))
+        +"</tr>"+fltRow(["e","e","desc"])+"</thead><tbody>";
+      const per=(ea?1:0)+(cs?1:0),ncol=4+per*(2+(cols.avl?1:0)+(cols.ld?1:0));
+      for(const x of rows){
+        const s=x.s,open=openRows.has(x.id),tag=isShort(x)?'<span class="tag r">Short</span>':x.hand<=0?'<span class="tag r">Out</span>':isLow(x)?'<span class="tag a">Low</span>':x.idle>=IDLE_BAD?'<span class="tag a">Not selling</span>':"";
+        const avlCls=x.free<0?"neg":x.free===0?"zero":"";
+        h+='<tr class="row sku'+(open?" open":"")+'" data-sku="'+esc(x.id)+'"><td class="ex ph-hide">&#8250;</td><td class="cb ph-hide"><input type="checkbox" data-cb="'+esc(x.id)+'"'+(selected.has(x.id)?" checked":"")+' aria-label="Select"></td>'
+          +'<td class="desc wide">'+esc(x.name)+tag+(x.hand>0?saleLine(x.age).replace("inv-ls","ls"):"")+'</td><td class="ph-hide">'+esc(unitOf(s))+"</td>"
+          +pair("OnHand ("+unitOf(s)+")",x.hand,s,x.hand<0?"neg":"")
+          +pair("Bkd ("+unitOf(s)+")",x.bkd,s,x.bkd?"":"zero")
+          +(cols.avl?pair("Avl ("+unitOf(s)+")",x.free,s,avlCls):"")
+          +(cols.ld?pair("Loaded",x.outP,s,x.outP?"":"zero",true):"")
+          +"</tr>";
+        if(open)h+='<tr class="trace"><td colspan="'+ncol+'">'+traceHtml(x)+"</td></tr>";
+      }
+      h+="</tbody>";
+      if(showTotal){
+        const S=(k,pos)=>rows.reduce((a,r)=>a+(pos?Math.max(0,r[k]):r[k]),0),SC=(k,pos)=>rows.reduce((a,r)=>a+csNum(pos?Math.max(0,r[k]):r[k],r.s),0);
+        const tp=(lbl,k,pos,ph)=>C(ea,'<td class="num ph-hide">'+n2(S(k,pos))+"</td>")+C(cs,'<td class="num'+(ph?" ph-hide":"")+'" data-l="'+lbl+'">'+n2(SC(k,pos))+"</td>");
+        h+='<tfoot><tr><td class="ph-hide"></td><td class="ph-hide"></td><td class="wide">Total <span class="ls">'+fmt(rows.length)+' SKUs</span></td><td class="ph-hide"></td>'+tp("OnHand","hand",true)+tp("Bkd","bkd")+(cols.avl?tp("Avl","free",true):"")+(cols.ld?tp("Loaded","outP",false,true):"")+"</tr>"
+          +(rows.some(isShort)?'<tr><td class="ph-hide"></td><td class="ph-hide"></td><td class="wide neg" colspan="'+(ncol-2)+'">Short on '+fmt(rows.filter(isShort).length)+" SKUs: "+esc(LWBBrand.packSum(rows.filter(isShort).map(r=>({pcs:-r.free,per:r.s.pack,unit:r.s.unit}))))+" more booked than the godown has</td></tr>":"")+"</tfoot>";
+      }
+      return h+"</table>";
+    }
+
+    // Damage-Shortage: one line per SKU and location, like the portal's Storage Location list.
+    function heldView(g){
+      const rows=heldRows(g).filter(r=>g!=="dmg"||!locType||r.bucket===locType).filter(r=>match("",r.sku.name)).map(r=>{
+        const mrp=r.sku.mrpCase?r.sku.mrpCase/r.sku.pack:0,pp=latestRate(r.sku.id);
+        return {...r,key:r.sku.id+r.bucket+r.pending,mrp,pp,data:[r.sku.name,mrp||"",pp||"",g==="loose"?"PC":unitOf(r.sku),g==="loose"?r.pcs:+csNum(r.pcs,r.sku).toFixed(2),0,LOC[r.bucket]+(r.pending?" (waiting approval)":"")]};
+      });
+      return {title:HELD_TITLE[g],xhead:["Item Name","MRP","P. Price","BUOM","On Hand","Booked","Location"],rows,
+        err:!ledger&&errors.ledger?"This list shows after the Inventory update is live.":null,
+        note:g==="loose"?"Good stock that came out of its case (loose packing), moved here through Stock Transfer or the Damage Register. On Hand is in pieces. Repack sends it back to Saleable. A yellow box is waiting for approval.":"Stock kept aside from saleable through Stock Transfer. On Hand is in cases (IC for Rajnigandha). A yellow box is waiting for approval. None of this is in Saleable OnHand. P. Price = last purchase rate per case in the dates."};
+    }
+    function dmgTable(rows){
+      let h='<table class="hc-t"><thead><tr><th class="cb"><input type="checkbox" disabled aria-label="Select all"></th>'+th("Item Name","","SKU name")+th("MRP","num")+th("P. Price","num")+th("BUOM","","Unit")+th(tab==="loose"?"On Hand (PC)":"On Hand","num")+th("Booked","num")+th("Location")+"</tr>"
+        +fltRow(["e","desc","e","e","e","e","e","e"])+"</thead><tbody>";
+      for(const r of rows)h+='<tr class="row"><td class="cb ph-hide"><input type="checkbox" aria-label="Select"></td><td class="desc wide">'+esc(r.sku.name)+'</td><td class="num ph-hide">'+(r.mrp?fmt(Math.round(r.mrp*100)/100):"—")+'</td><td class="num ph-hide">'+(r.pp?n2(r.pp):"—")+'</td><td class="ph-hide">'+(tab==="loose"?"PC":esc(unitOf(r.sku)))+'</td><td class="num" data-l="On Hand ('+(tab==="loose"?"PC":esc(unitOf(r.sku)))+')"><span class="hc-box'+(r.pending?" p":"")+'">'+(tab==="loose"?fmt(r.pcs):n2(csNum(r.pcs,r.sku)))+'</span></td><td class="num" data-l="Booked">0.00</td><td data-l="Location">'+esc(LOC[r.bucket])+(r.pending?' <span class="tag a">waiting approval</span>':"")+"</td></tr>";
+      return h+"</tbody></table>";
+    }
+
+    function expTable(){
+      return '<table class="hc-t"><thead><tr>'+th("Item Code")+th("Item Name")+th("Mfg Date")+th("Expiry Date")+th("Available Qty (EA)","num")+th("Available QTY (BUOM)","num")+"</tr>"+fltRow(["code","desc","e","e","e","e"])+"</thead><tbody></tbody></table>"
+        +'<div class="inv-empty">Mfg and Expiry dates are not entered at Goods Inward yet, so no SKU can show here.<br>Once Goods Inward takes them, SKUs near expiry show here: red for today or past, orange for the next 15 days.</div>';
+    }
+
+    let current=null;
+    function render(){
+      renderTop();renderTabs();renderSel();renderChips();renderWarn();
+      const box=el("tableBox"),foot=el("foot"),title=el("tabTitle");
+      el("totalBox").hidden=tab!=="stock";
+      el("totalBtn").textContent=showTotal?"Hide Total":"Show Total";
+      title.hidden=!VIEWS.includes(tab);
+      if(tab==="exp"){current={title:"Expiring Soon",rows:[]};box.innerHTML=expTable();foot.innerHTML="";el("tabNote").innerHTML="";return}
+      const v=tab==="stock"?saleableView():HELD.includes(tab)?heldView(tab):view();
+      let rows=v.rows;
+      if(VIEWS.includes(tab)){const q=nameKey(fDesc);rows=q?rows.filter(r=>nameKey(r.key).includes(q)):rows;title.textContent=v.title+(brand?" · "+brandName():"")}
+      current={...v,rows};
+      el("tabNote").innerHTML=v.note||"";
+      if(v.err){box.innerHTML='<div class="inv-msg">Could not load this report: '+esc(v.err)+"</div>";foot.innerHTML="";return}
+      const pages=Math.max(1,Math.ceil(rows.length/perPage));if(page>pages)page=pages;
+      const from=(page-1)*perPage,shown=rows.slice(from,from+perPage);
+      if(tab==="stock")box.innerHTML=saleableTable(shown);
+      else if(HELD.includes(tab))box.innerHTML=dmgTable(shown);
+      else box.innerHTML=rows.length?simpleTable(v,shown).replace('class="inv-t','class="hc-t inv-t'):"";
+      if(!rows.length)box.innerHTML+='<div class="inv-empty">'+(fCode||fDesc?"No rows match the filter.":tab==="stock"&&chip==="short"?"No SKU is short. Every booked PO has stock.":tab==="stock"&&chip==="low"?"No SKU is low or out of stock.":tab==="stock"&&chip.startsWith("idle")?"Every SKU in stock sold in these days.":tab==="gas"?"No gasless stock.":tab==="loose"?"No loose stock.":tab==="dmg"?"No damage, leakage, breakage, expiry or loss stock.":"No entries for the selected dates.")+"</div>";
+      foot.innerHTML='<div class="hc-pg"><button type="button" data-pg="first"'+(page<=1?" disabled":"")+' aria-label="First page">&laquo;</button><button type="button" data-pg="prev"'+(page<=1?" disabled":"")+' aria-label="Previous page">&lsaquo;</button><button type="button" class="cur">'+page+'</button><button type="button" data-pg="next"'+(page>=pages?" disabled":"")+' aria-label="Next page">&rsaquo;</button><button type="button" data-pg="last"'+(page>=pages?" disabled":"")+' aria-label="Last page">&raquo;</button></div>'
+        +'<label class="hc-per"><select id="perPage">'+[50,100,200,500].map(n=>"<option"+(n===perPage?" selected":"")+">"+n+"</option>").join("")+"</select> Items per page</label>"
+        +'<span class="hc-view">View '+(rows.length?fmt(from+1):0)+" - "+fmt(from+shown.length)+" of "+fmt(rows.length)+"</span>";
+    }
+    function setTab(id){tab=id;page=1;try{localStorage.setItem("lwb_inventory_tab",id)}catch(e){}render()}
     function loadScript(src){return new Promise((ok,fail)=>{const t=document.createElement("script");t.src=src;t.onload=ok;t.onerror=()=>fail(Error("Could not load Excel tool. Check internet."));document.head.appendChild(t)})}
     async function exportExcel(){
       try{
         if(!current||current.err||!current.rows.length){await ERPShell.alert("Nothing to export for this report.");return}
         if(!window.XLSX)await loadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
         const range=shortDate(el("from").value)+" to "+shortDate(el("to").value);
-        const sheet=XLSX.utils.aoa_to_sheet(LWBDate.rows([["LUXURY WRIST BRAND — Inventory — "+current.title+(brand?" — "+brandName():"")],[range],[],current.xhead||current.head,...current.rows.map(r=>r.data)]));
+        const sheet=XLSX.utils.aoa_to_sheet(LWBDate.rows([["LUXURY WRIST BRAND — Inventory — "+current.title+(brand?" — "+brandName():"")],[range],[],current.xhead||current.head,...(tab==="stock"&&selected.size?current.rows.filter(r=>selected.has(r.id)):current.rows).map(r=>r.data)]));
         sheet["!cols"]=(current.xhead||current.head).map(h=>({wch:/SKU|Supplier|Party|Reference/.test(h)?30:15}));
         const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,"Inventory");
         XLSX.writeFile(book,"Inventory-"+tab+(tab==="stock"&&chip!=="all"?"-"+chip:"")+(brand?"-"+brandName().replace(/[^A-Za-z0-9]+/g,"_"):"")+"-"+el("to").value+".xlsx");
       }catch(e){await ERPShell.alert("Excel export failed: "+e.message)}
     }
 
+
     (async()=>{
       const me=await start(["admin","manager","warehouse","accounts"]);if(!me)return;
       ERPShell.mount({role:me.realRole||me.role,name:me.name,onLogout:logout,group:"Inventory",title:"Inventory"});
       const now=new Date(),past=new Date(now.getTime()-29*864e5);
       el("to").value=isoDay(now);el("from").value=isoDay(past);
-      try{const t=localStorage.getItem("lwb_inventory_tab");if(TABS.some(x=>x[0]===t))tab=t}catch(e){}
-      const p=new URLSearchParams(location.search).get("tab");if(TABS.some(x=>x[0]===p))tab=p;
-      const pq=new URLSearchParams(location.search).get("q");if(pq)el("q").value=pq; // All Listings → Stock of one SKU
+      const okTab=t=>TABS.some(x=>x[0]===t&&x[0]!=="add")||VIEWS.includes(t);
+      try{const t=localStorage.getItem("lwb_inventory_tab");if(okTab(t))tab=t}catch(e){}
+      const p=new URLSearchParams(location.search).get("tab");if(okTab(p))tab=p;
+      if(p==="held")tab="dmg";if(p==="rc")tab="gas";
+      const pq=new URLSearchParams(location.search).get("q");if(pq)fDesc=pq; // All Listings → Stock of one SKU
+      const closeDrops=keep=>document.querySelectorAll(".hc-drop").forEach(d=>{if(d!==keep)d.hidden=true});
       document.addEventListener("click",e=>{
-        const r=e.target.closest("tr.sku[data-sku]");
+        const tg=e.target;
+        const mb=tg.closest("#actBtn,#gearBtn,#addBtn");
+        if(mb){const d=mb.parentElement.querySelector(".hc-drop");closeDrops(d);d.hidden=!d.hidden;return}
+        const act=tg.closest("[data-act]");
+        if(act){closeDrops();const a=act.dataset.act;if(a==="excel")exportExcel();else if(a==="refresh")loadAll();else setTab(a);return}
+        if(!tg.closest(".hc-drop"))closeDrops();
+        if(tg.closest("input,select,label,a"))return;
+        const r=tg.closest("tr.sku[data-sku]");
         if(r){const id=r.dataset.sku;openRows.has(id)?openRows.delete(id):openRows.add(id);render();return}
-        const b=e.target.closest(".inv-kpi[data-tab],.inv-tab[data-tab]");
-        if(b){if(b.dataset.chip)chip=b.dataset.chip;setTab(b.dataset.tab);return}
-        const c=e.target.closest(".inv-chip[data-chip]");if(c){chip=c.dataset.chip;render()}
+        const b=tg.closest(".hc-tab[data-tab]");
+        if(b){setTab(b.dataset.tab);return}
+        const c=tg.closest(".hc-chip[data-chip]");if(c){chip=c.dataset.chip;page=1;render();return}
+        const pg=tg.closest("[data-pg]");
+        if(pg){const n=Math.max(1,Math.ceil((current&&current.rows.length||0)/perPage));page=pg.dataset.pg==="first"?1:pg.dataset.pg==="last"?n:pg.dataset.pg==="prev"?Math.max(1,page-1):Math.min(n,page+1);render();return}
       });
-      el("q").addEventListener("input",render);
+      document.addEventListener("change",e=>{
+        const tg=e.target;
+        if(tg.matches("[data-cb]")){tg.checked?selected.add(tg.dataset.cb):selected.delete(tg.dataset.cb);return}
+        if(tg.id==="cbAll"){for(const r of (current&&current.rows)||[])tg.checked?selected.add(r.id):selected.delete(r.id);render();return}
+        if(tg.matches("#gearDrop [data-col]")){cols[tg.dataset.col]=tg.checked;try{localStorage.setItem("lwb_inv_cols",JSON.stringify(cols))}catch(x){}render();el("gearDrop").hidden=false;return}
+        if(tg.id==="perPage"){perPage=Number(tg.value)||200;page=1;render();return}
+        if(tg.id==="locType"){locType=tg.value;page=1;render();return}
+        if(tg.id==="asOn"&&tg.value){el("to").value=tg.value;if(el("from").value>tg.value)el("from").value=tg.value;loadAll()}
+      });
+      // Filter boxes under the header: keep focus while the table redraws.
+      document.addEventListener("input",e=>{
+        const f=e.target.dataset&&e.target.dataset.f;if(!f)return;
+        if(f==="code")fCode=e.target.value;else fDesc=e.target.value;
+        const pos=e.target.selectionStart;page=1;render();
+        const n=document.querySelector('[data-f="'+f+'"]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}
+      });
       el("refresh").onclick=loadAll;
-      el("excel").onclick=exportExcel;
+      el("fltBtn").onclick=()=>{showFlt=!showFlt;if(!showFlt)chip="all";render()};
+      el("totalBtn").onclick=()=>{showTotal=!showTotal;render()};
       el("from").addEventListener("change",loadAll);el("to").addEventListener("change",loadAll);
       // Dates = the ONE date filter in the top bar (erp-period.js, Mohit 20 Nov 2026); page From / To hidden.
       if(window.LWBPeriod)LWBPeriod.bind("from","to",{hide:[el("from").parentElement,el("to").parentElement],run:loadAll});
