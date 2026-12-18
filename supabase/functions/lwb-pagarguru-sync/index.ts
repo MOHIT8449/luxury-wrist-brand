@@ -2,6 +2,11 @@
 // Free "API Core" plan: read-only. Called by pg_cron (lwb-pg-employees daily, lwb-pg-attendance 11 AM / 3 PM / 9 PM IST)
 // and by attendance.html "Sync now". Writes lwb_pg_employee / lwb_pg_attendance / lwb_pg_sync_log (service role).
 // Body: {"action":"employees"} | {"action":"attendance","from":"YYYY-MM-DD","to":"YYYY-MM-DD","refresh_employees":true}
+// Punch login (18 Dec 2026, lwb_punch_login_setup.sql):
+//   {"action":"punch"} pg_cron lwb-pg-punch every 3 min: today's punch of the logins that must be punched in
+//                      (lwb_punch_codes(); empty while Admin's switch is OFF).
+//   {"action":"me"}    the person's own "Check my punch" button: today's punch of the caller only, once per 45 s;
+//                      answers lwb_punch_state of the caller.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const PG_URL = "https://config.pagarguru.com/app_php/PagarGuru/requestAddAPI.php";
@@ -43,9 +48,13 @@ async function syncEmployees() {
   return rows.length;
 }
 
-async function syncAttendance(from: string, to: string) {
-  const { data } = await sb.from("lwb_pg_employee").select("employee_code").eq("active", "Yes");
-  const codes = (data ?? []).map((d: any) => d.employee_code as string);
+async function syncAttendance(from: string, to: string, only?: string[]) {
+  let codes: string[];
+  if (only) codes = only;
+  else {
+    const { data } = await sb.from("lwb_pg_employee").select("employee_code").eq("active", "Yes");
+    codes = (data ?? []).map((d: any) => d.employee_code as string);
+  }
   let n = 0; const errs: string[] = [];
   for (const code of codes) {
     try {
@@ -69,11 +78,35 @@ Deno.serve(async (req) => {
   let body: any = {};
   try { body = await req.json(); } catch { /* empty */ }
   const action = body.action || "employees";
+  const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  if (action === "me") {
+    try {
+      const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      const { data: u } = await sb.auth.getUser(jwt);
+      const uid = u?.user?.id;
+      if (!uid) return Response.json({ ok: false, error: "Please log in again" }, { status: 401 });
+      const { data: code } = await sb.rpc("lwb_punch_code", { p_user: uid });
+      if (code) {
+        const tag = `me:${code}`;
+        const { data: last } = await sb.from("lwb_pg_sync_log").select("ran_at").eq("action", tag)
+          .order("id", { ascending: false }).limit(1);
+        const ago = last?.length ? Date.now() - Date.parse(last[0].ran_at) : 1e9;
+        if (ago >= 45e3) {
+          const r = await syncAttendance(today, today, [code as string]);
+          await log(tag, r.errs.length === 0, r.errs[0] || "ok", r.n);
+        }
+      }
+      const { data: state } = await sb.rpc("lwb_punch_state", { p_user: uid });
+      return Response.json({ ok: true, state });
+    } catch (e) {
+      return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
+    }
+  }
   try {
-    // keep within the plan's request limit: one run per 3 minutes
+    // keep within the plan's request limit: one run per 3 minutes (punch: every 3 min by pg_cron, so 2.5 min here)
     const { data: last } = await sb.from("lwb_pg_sync_log").select("ran_at").eq("action", action).eq("ok", true)
       .order("id", { ascending: false }).limit(1);
-    if (last?.length && Date.now() - Date.parse(last[0].ran_at) < 3 * 60e3) {
+    if (last?.length && Date.now() - Date.parse(last[0].ran_at) < (action === "punch" ? 150e3 : 3 * 60e3)) {
       return Response.json({ ok: true, skipped: true });
     }
     if (action === "employees") {
@@ -81,8 +114,15 @@ Deno.serve(async (req) => {
       await log(action, true, "ok", n);
       return Response.json({ ok: true, employees: n });
     }
+    if (action === "punch") {
+      const { data: codes, error } = await sb.rpc("lwb_punch_codes");
+      if (error) throw new Error(error.message);
+      if (!codes?.length) return Response.json({ ok: true, skipped: true, reason: "switch off or nobody" });
+      const r = await syncAttendance(today, today, codes as string[]);
+      await log(action, r.errs.length === 0, r.errs.slice(0, 5).join(" | ") || `ok ${today}`, r.n);
+      return Response.json({ ok: true, rows: r.n, employees: r.employees, errors: r.errs.slice(0, 5) });
+    }
     if (action === "attendance") {
-      const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
       const from = isDay(body.from) ? body.from : today, to = isDay(body.to) ? body.to : today;
       if (from > to || Date.parse(to) - Date.parse(from) > 62 * 864e5) throw new Error("Pick up to 2 months");
       if (body.refresh_employees) { try { await syncEmployees(); } catch { /* attendance still runs */ } }
