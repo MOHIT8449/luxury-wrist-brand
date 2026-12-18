@@ -5,6 +5,14 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Rate card: Category picker with tick boxes (18 Dec 2026, Mohit)
+- Mohit: the Category drop-down did not open, and wanted tick boxes on categories so the party photo has only those.
+- Why it did not open: `erp-select.js` turns every <select> with 6+ options into a search pop-up added to <body>, which sits
+  behind the Rate card <dialog> (top layer). Fix in `rate-card.js`: no <select>; own button + pop-up inside the dialog
+  (`#rcCatW`) with a tick box per category, "All categories" and Done. Ticked categories (`catSel`) = only their packs on
+  screen; 📷 Image with no pack ticked uses the packs on screen, so it sends only those categories. No SQL.
+- Mohit: no "Grade A+ · Offer ₹x is higher" line under each pack (grade is in the header). That text now shows only in the ⓘ panel as "Rate from …".
+
 ## Phone: PO Save bar sat mid-page, order saved after one SKU (18 Dec 2026, Mohit)
 - Salesman: in New PO / Modify, after one SKU the order "saved by itself". Cause: #836/#837 phone look gave every
   `.erp-main>*` a page-in animation with `animation-fill-mode: both`; the kept transform makes the element a containing
