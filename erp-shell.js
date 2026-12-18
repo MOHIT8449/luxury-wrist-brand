@@ -656,6 +656,7 @@
     try{closed=localStorage.getItem("erpSideClosed")==="1"}catch(e){}
     if(closed&&!narrow())document.body.classList.add("side-closed");
     top.querySelector(".erp-burger").onclick=()=>{
+      if(narrow()&&role==="warehouse"&&!document.body.classList.contains("side-open")){gmTiles(role,page);return}
       if(narrow()){const on=document.body.classList.toggle("side-open");top.querySelector(".erp-burger").setAttribute("aria-expanded",String(on));if(on)side.querySelector("input").focus();return}
       const c=document.body.classList.toggle("side-closed");
       try{localStorage.setItem("erpSideClosed",c?"1":"0")}catch(e){}
@@ -875,7 +876,7 @@
       manager:[["Home","dashboard.html","home"],["New Order","order-entry.html","cart"],["PO List","warehouse-orders.html","note"],["Dispatch","loading-dispatch.html","truck"]],
       accounts:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Accounts","party-billing.html","bill"],["Ledger","accounts-books.html","book"]],
       cashier:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Cashier","accounts-dashboard.html#cash","cash"],["Bills","party-billing.html#cash","bill"]],
-      warehouse:[["Home","dashboard.html","home"],["Loading","loading-dispatch.html","truck"],["Purchase","purchase-register.html","note"],["Stock","inventory.html","stock"]],
+      warehouse:[["Today","dashboard.html","home"],["Loading","loading-dispatch.html","truck"],["Inward","purchase-register.html","inbox"],["Stock","inventory.html","stock"]],
       transport:[["Home","dashboard.html","home"],["Assign","transport-allocation.html","truck"],["Vehicles","fleet-master.html#vehicles","box"],["Drivers","fleet-master.html#drivers","users"]]
     };
     const permitted=new Set(menuForMe(role).flatMap(g=>g.items.map(i=>i.h.split("#")[0])));permitted.add("dashboard.html");
@@ -888,12 +889,46 @@
     const active=h=>(page==="accounts-dashboard.html"&&h==="party-billing.html")||h===(page+(location.hash||"")) || (!h.includes("#") && h===page && !items.some(i=>i[1]===(page+(location.hash||""))));
     const nav=document.createElement("nav");nav.className="erp-bnav";nav.setAttribute("aria-label","Quick menu");
     nav.innerHTML=items.map(([t,h,i])=>'<a href="'+h+'" class="'+(h==="order-entry.html"?"new":"")+(active(h)?" active":"")+'"'+(active(h)?' aria-current="page"':'')+'>'+(h==="order-entry.html"?'<span class="c">'+svg("cart")+"</span>":svg(i))+"<span>"+esc(h==="order-entry.html"?"New PO":t)+"</span></a>").join("")+
-      '<a href="#menu" class="menu" role="button" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></a>';
-    nav.querySelector("a.menu").onclick=e=>{e.preventDefault();document.querySelector(".erp-top .erp-burger")?.click()};
+      '<a href="#menu" class="menu" role="button" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>'+(role==="warehouse"?"More":"Menu")+'</span></a>';
+    nav.querySelector("a.menu").onclick=e=>{e.preventDefault();if(role==="warehouse"){gmTiles(role,page);return}document.querySelector(".erp-top .erp-burger")?.click()};
     document.body.appendChild(nav);document.body.classList.add("has-bnav");
     nav.dataset.page=page;
     if(!window.__lwbNavHash){window.__lwbNavHash=true;window.addEventListener("hashchange",()=>bottomNav(page,role))}
   }
+
+  /* Godown Manager phone menu (Mohit, 18 Dec 2026: "screen 6"): ☰ / More opens big tiles in 4 groups
+     (Daily work · Stock · People & vehicles · Me) instead of the long side list. Only pages this login may
+     open are shown; any other page Admin ticked for him comes under "Other". "Full list" opens the old side menu. */
+  const GM_TILES=[
+    ["Daily work",[["🚛","Loading","loading-dispatch.html"],["📦","Purchase inward","purchase-register.html"],["🚧","Gate Pass","gate-pass.html"],
+      ["↩️","Returns","driver-returns.html"],["⚠️","Damage entry","damage-register.html?new=damage"],["👷","Daily labour","labour.html"]]],
+    ["Stock",[["📊","Stock now","inventory.html"],["🔁","Stock transfer","stock-transfer.html"],["🌙","Night audit","stock-audit.html"],
+      ["🧾","Damage register","damage-register.html"],["🪵","Sheet & pallet","sheet-pallet.html"],["🚚","Goods in transit","stock-transit.html"]]],
+    ["People & vehicles",[["📍","Live trips","driver-trip.html"],["🛰️","GPS vehicles","vehicle-gps.html"],["📞","Dial book","dial-book.html"]]],
+    ["Me",[["🏠","Today","dashboard.html"],["📝","My tasks","tasks.html"],["📋","Godown report","godown-report.html"],["📢","Complaint box","complaint-box.html"]]]
+  ];
+  function gmTiles(role,page){
+    document.querySelector(".gm-sheet")?.remove();
+    const groups=menuForMe(role),ok=new Set(groups.flatMap(g=>g.items.map(i=>i.h.split("#")[0])));ok.add("dashboard.html");
+    const used=new Set(GM_TILES.flatMap(g=>g[1].map(x=>x[2].split(/[?#]/)[0])));
+    const other=[];groups.forEach(g=>g.items.forEach(i=>{const h=i.h.split("#")[0];if(!used.has(h)&&h!=="keyboard-shortcuts.html"&&!other.some(o=>o.h===i.h)){used.add(h);other.push(i)}}));
+    const here=page+(location.search||"");
+    const tile=(e,t,h)=>'<a class="gm-tile'+(h===here||h===page?" on":"")+'" href="'+esc(h)+'"><span class="e">'+e+"</span><b>"+esc(t)+"</b></a>";
+    const sec=(t,arr)=>arr.length?'<p class="gm-g">'+esc(t)+'</p><div class="gm-grid">'+arr.join("")+"</div>":"";
+    const who=document.querySelector(".erp-top .who b"),nm=who?who.textContent:"";
+    const el=document.createElement("div");el.className="gm-sheet";el.setAttribute("role","dialog");el.setAttribute("aria-label","Menu");
+    el.innerHTML='<div class="gm-panel"><div class="gm-head"><span class="erp-avatar">'+esc((nm||"G").trim().charAt(0).toUpperCase())+'</span><span class="t"><b>'+esc(nm||"Godown Manager")+'</b><small>Godown Manager</small></span><button type="button" class="gm-x" aria-label="Close">✕</button></div>'+
+      '<div class="gm-body">'+GM_TILES.map(([g,arr])=>sec(g,arr.filter(x=>ok.has(x[2].split(/[?#]/)[0])).map(x=>tile(...x)))).join("")+
+      sec("Other",other.map(i=>'<a class="gm-tile'+(i.h===page?" on":"")+'" href="'+esc(i.h)+'"><span class="e">'+svg(i.i)+"</span><b>"+esc(i.t)+"</b></a>"))+
+      '<div class="gm-foot"><button type="button" class="gm-full">☰ Full list</button><button type="button" class="gm-out">Logout</button></div></div></div>';
+    const close=()=>{el.remove();document.body.classList.remove("gm-sheet-open")};
+    el.addEventListener("click",e=>{if(e.target===el||e.target.closest(".gm-x"))close();else if(e.target.closest(".gm-tile"))close()});
+    el.querySelector(".gm-full").onclick=()=>{close();document.body.classList.add("side-open")};
+    el.querySelector(".gm-out").onclick=()=>{close();document.querySelector(".erp-top .erp-logout")?.click()};
+    document.addEventListener("keydown",function k(e){if(e.key==="Escape"){close();document.removeEventListener("keydown",k)}});
+    document.body.appendChild(el);document.body.classList.add("gm-sheet-open");
+  }
+  window.ERPGmMenu=gmTiles;
 
   // No left-right scroll at any width or browser zoom (Mohit, 17 Dec 2026, Flipkart Seller Hub style).
   // 1. Top bar: when its buttons do not fit, it steps down one level at a time (name, labels, quick
