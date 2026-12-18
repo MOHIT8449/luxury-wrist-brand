@@ -7,15 +7,15 @@
   <script src="erp-date.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261218rf">
-  <script src="erp-shell.js?v=20261218h3"></script>
+  <script src="erp-shell.js?v=20261218hd"></script>
   <script src="party-pay.js?v=20261211cb"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="brand-filter.js"></script><script src="erp-period.js" data-roles="admin accounts"></script><script src="sku-rank.js?v=20261206s"></script>
   <script src="role-dashboard.js?v=20261218rf"></script>
-  <script src="admin-business.js?v=20261218rf"></script>
+  <script src="admin-business.js?v=20261218hd"></script>
   <script src="erp-list.js"></script><script src="task-side.js?v=20261211tc" data-main="#dashboard"></script>
   <script src="approvals.js?v=20261211s"></script>
   <script src="labour.js?v=20261126a"></script>
-  <link rel="stylesheet" href="role-dashboard.css?v=20261216dg">
+  <link rel="stylesheet" href="role-dashboard.css?v=20261218hd">
   <link rel="stylesheet" href="claude-ui.css?v=20261217cu">
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
@@ -60,6 +60,10 @@
     .ap-pill b{min-width:22px;height:22px;border-radius:11px;background:var(--erp-danger,#c62828);color:#fff;font-size:12.5px;line-height:22px;text-align:center;padding:0 6px;animation:apBlink 1.6s ease-in-out 3}
     .ap-pill.zero{border-color:var(--erp-line);background:#fff;color:var(--erp-muted)}.ap-pill.zero b{background:#c9d3d6;animation:none}
     .ap-pill[hidden]{display:none}
+    /* Mohit (18 Dec 2026): no "Waiting approval" pill and no "Admin view" drop-down on the Dashboard. The pill stays in the
+       page (hidden) only so the approvals card can read its count. Today's date shows once, in the strip on top. */
+    #apPill,#dashboard .erp-pagehead #todayText{display:none!important}
+    #dashboard .erp-pagehead .erp-filters{order:1;margin-left:0}
     @keyframes apBlink{50%{box-shadow:0 0 0 4px rgba(198,40,40,.25)}}
     .acc-dash .acc-ic{width:40px;height:40px;border-radius:50%;background:#13824a;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;flex:0 0 auto}
     .acc-dash b{display:block;font-size:16px}.acc-dash small{display:block;color:#c8d6e6;font-size:13px;margin-top:2px}
@@ -861,10 +865,7 @@
         const r=document.createElement("span");r.className="dash-role";r.textContent=(window.ERPShell&&ERPShell.payRoleName&&ERPShell.payRoleName(role))||ROLE_NAME[role]||role;
         who.append(b,r);head.prepend(who)}
       if(role==="admin"){
-        const sel=document.createElement("select");sel.className="rd-view";sel.setAttribute("aria-label","See dashboard of");
-        [["admin","Admin view"],["manager","Sales Head view"],["accounts","Accounts view"],["cashier","Cashier view"],["warehouse","Godown Manager view"],["sales","Salesman view"],["transport","Transport view"],["driver","Driver view"]].forEach(([v,t])=>sel.add(new Option(t,v)));
-        sel.onchange=()=>LWBRoleDash.start({client,role:sel.value,uid,plan:null,box});
-        head.querySelector(".grow").after(sel);
+        // "Admin view" drop-down removed (Mohit, 18 Dec 2026): to see another login's screen use M > View as user.
         // Mohit (24 Nov 2026): after a refresh the Order Flow / Salesman cards showed first and the Business
         // Overview then pushed them down, which looked like the old page. Now only "Loading..." shows until the
         // overview is drawn, then the whole page appears at once (8 s safety so nothing stays hidden).

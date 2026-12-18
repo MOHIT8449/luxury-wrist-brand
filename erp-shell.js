@@ -690,7 +690,7 @@
     top.querySelector(".erp-logout").onclick=opts.onLogout||(()=>{location.href="login.html"});
     side.addEventListener("click",e=>{if(e.target.closest(".erp-side-logout"))top.querySelector(".erp-logout").click()});
     mountedRole=role||"";
-    if(role)unlockSetting(top.querySelector(".erp-avatar"),role);
+    // Login & Security is an item in the M menu now (slimTop), the avatar opens that menu.
 
     // Module search: type, then click or press Enter.
     const input=top.querySelector(".erp-search input"),box=top.querySelector(".erp-results");
@@ -730,6 +730,7 @@
     bell(top,role);
     brandTop(top,role);
     dateTop(top,role);
+    slimTop(top,role,page,opts);
     refreshAccess(role).then(changed=>{
       if(!changed)return;
       if(blocked(role,page,hiddenPages()))return;
@@ -1418,6 +1419,114 @@
   // 7 Days / 30 Days / This Month / Custom. Pages with dates load erp-period.js and follow it; their own date
   // filters are gone. Pages without dates (no erp-period.js) show no picker.
   function dateTop(top,role){try{if(window.LWBPeriod)window.LWBPeriod.mountTop(top,role)}catch(e){}}
+
+  /* Clean top bar (Mohit, 18 Dec 2026): "after the header, nothing but notifications, Call, my name (M) and Logout".
+     Every page, computer and phone. All other top-bar buttons (search, New PO, WhatsApp share, team chat, What's new,
+     View as, Live, Cashier, Profit ON/OFF, shortcuts) are not removed: they move into a menu that opens on M, with a
+     label each. Brand + date pickers leave the top bar for the page itself: the Dashboard's top row, else the
+     breadcrumb row (right side). Buttons added later by other files are moved the same way (MutationObserver). */
+  const MM_KEEP=".lwb-op-wrap,.erp-dial-btn:not(.erp-wa-btn),.erp-avatar,.erp-logout,.erp-mm,.who,.erp-quick";
+  const MM_LABEL=[[".erp-newpo","New PO"],[".lwb-pf-btn","Profit show / hide"],[".erp-cashier","Today's cashier"],[".erp-live","Live update"],
+    [".lwb-wn-btn","What's new"],[".erp-wa-btn","Share on WhatsApp"],[".lc-fab","Team chat"],[".erp-va-btn","View as user"],[".erp-keys-btn","Keyboard shortcuts"]];
+  function slimTop(top,role,page,opts){
+    if(!top||top.__lwbSlim)return;top.__lwbSlim=true;
+    const user=top.querySelector(".erp-user"),av=user&&user.querySelector(".erp-avatar");if(!user||!av)return;
+    document.body.classList.add("erp-slim");
+    if(!document.getElementById("erpSlimCss")){const st=document.createElement("style");st.id="erpSlimCss";st.textContent=
+      "body.erp-slim .erp-top .erp-search,body.erp-slim .erp-top>.erp-brandpick,body.erp-slim .erp-top>.erp-datepick,body.erp-slim .erp-top .erp-user>.who,body.erp-slim .erp-top .erp-quick{display:none!important}"+
+      "body.erp-slim .erp-top .erp-user{margin-left:auto;gap:8px;position:relative}"+
+      "body.erp-slim .erp-top .erp-avatar{display:grid!important;place-items:center;cursor:pointer;flex:none;position:relative}"+
+      "body.erp-slim .erp-top .erp-avatar[aria-expanded=true]{box-shadow:0 0 0 3px rgba(228,199,122,.6)}"+
+      ".erp-mm{position:absolute;top:calc(100% + 8px);right:0;z-index:4600;width:290px;max-width:calc(100vw - 16px);border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,.3);border:1px solid rgba(201,178,106,.45);padding:8px;display:grid;gap:2px;text-align:left;cursor:default}"+
+      ".erp-mm[hidden]{display:none}"+
+      ".erp-mm-h{display:flex;align-items:center;gap:10px;padding:6px 8px 10px;border-bottom:1px solid rgba(201,178,106,.35);margin-bottom:4px}"+
+      ".erp-mm-h b{display:block;font-size:14px;line-height:1.2}.erp-mm-h small{display:block;font-size:11px;letter-spacing:.06em;font-weight:700;opacity:.75}"+
+      ".erp-mm-row{display:flex;align-items:center;gap:10px;min-height:40px;padding:3px 8px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:600}"+
+      ".erp-mm-row:hover,.erp-mm-row:focus-within{background:rgba(255,255,255,.1)}"+
+      ".erp-mm-row .ic{flex:none;min-width:40px;display:flex;justify-content:flex-start}.erp-mm-row .t{flex:1;min-width:0}"+
+      ".erp-mm-row .ic>*{position:static!important;margin:0!important}.erp-mm-row .ic .erp-newpo span,.erp-mm-row .ic .erp-dial-btn span,.erp-mm-row .ic .erp-va-btn span{display:none}"+
+      ".erp-mm-row .ic .erp-keys-btn{display:inline-flex!important}.erp-mm-row .ic .erp-cashier{max-width:150px}"+
+      ".erp-mm-s{display:flex;align-items:center;gap:10px;min-height:40px;padding:3px 8px;border-radius:8px;border:0;background:none;color:inherit;font:600 13.5px var(--erp-font,inherit);cursor:pointer;width:100%;text-align:left}"+
+      ".erp-mm-s:hover{background:rgba(255,255,255,.1)}.erp-mm-s svg{width:18px;height:18px;flex:none;margin:0 11px}"+
+      ".erp-filters{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}"+
+      ".erp-filters :is(.erp-brandpick,.erp-datepick){margin:0;background:#fff!important;border:1px solid #d9cfae!important;color:#1f2a33!important;height:34px}"+
+      ".erp-filters :is(.erp-brandpick,.erp-datepick) select{color:#1f2a33!important;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a6a1c' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")!important}"+
+      ".erp-filters select{height:30px!important;min-height:30px!important;padding:0 20px 0 0!important;font-size:13px!important;line-height:30px!important;border:0!important;box-shadow:none!important}"+
+      ".erp-filters .erp-datepick>svg{stroke:#8a6a1c!important}.erp-filters .erp-datepick .dp-c{color:#8a6a1c!important;border-left-color:#e2d6b2!important}"+
+      ".erp-filters :is(.erp-brandpick .bp-l,.erp-datepick .dp-l){color:#1f2a33!important}"+
+      ".erp-filters .erp-datepick .dp-rg{font-size:12px;font-weight:700;color:#0f5d4a;padding:0 6px 0 2px;white-space:nowrap}"+
+      "body:has([data-lwb-period-chips]) #dashboard .erp-filters .erp-datepick{display:none!important}"+   // Dashboard home has its own Today / 7 / 30 chips on the same LWBPeriod
+      ".erp-bc.erp-bc-f{display:flex;align-items:center;flex-wrap:wrap;gap:6px}"+
+      ".erp-mm .erp-mm-out{display:none;border-top:1px solid rgba(201,178,106,.35);border-radius:0 0 8px 8px;margin-top:4px}"+
+      "@media(max-width:760px){.erp-mm .erp-mm-out{display:flex}.erp-mm{position:fixed;top:56px;right:8px}.erp-filters{gap:6px}.erp-filters .erp-datepick{max-width:none}"+
+      " body.erp-slim.erp-compact .erp-top .erp-avatar{width:34px;height:34px;font-size:14px}}";
+      document.head.appendChild(st)}
+    // the menu
+    const mm=document.createElement("div");mm.className="erp-mm";mm.hidden=true;mm.setAttribute("role","menu");mm.setAttribute("aria-label","My menu");
+    const nm=String(opts.name||"User"),rl=(payRoleName(role)||role||"").toUpperCase();
+    mm.innerHTML='<div class="erp-mm-h"><span class="t"><b>'+esc(nm)+"</b><small>"+esc(rl)+'</small></span></div>'+
+      '<button type="button" class="erp-mm-s" data-mm="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search party, order or page <small style="margin-left:auto;opacity:.65">Ctrl K</small></button>'+
+      '<div class="erp-mm-list"></div>';
+    if(appMode()&&String(role||"").toLowerCase()!=="admin")mm.insertAdjacentHTML("beforeend",'<button type="button" class="erp-mm-s" data-mm="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Login &amp; Security</button>');
+    mm.insertAdjacentHTML("beforeend",'<button type="button" class="erp-mm-s erp-mm-out" data-mm="out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Logout</button>');
+    const list=mm.querySelector(".erp-mm-list");
+    av.setAttribute("role","button");av.tabIndex=0;av.title="My menu";av.setAttribute("aria-haspopup","menu");av.setAttribute("aria-expanded","false");
+    user.appendChild(mm);
+    const paintBg=()=>{const cs=getComputedStyle(top);mm.style.background=cs.backgroundImage&&cs.backgroundImage!=="none"?cs.backgroundImage+","+cs.backgroundColor:cs.backgroundColor;
+      if(!cs.backgroundColor||/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)&&cs.backgroundImage==="none")mm.style.background="#0f4d3c";mm.style.color=cs.color};
+    const open=on=>{mm.hidden=!on;av.setAttribute("aria-expanded",String(on));if(on)paintBg()};
+    av.addEventListener("click",e=>{e.stopPropagation();open(mm.hidden)});
+    av.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open(mm.hidden)}});
+    document.addEventListener("click",e=>{if(!mm.hidden&&!mm.contains(e.target)&&!av.contains(e.target))open(false)});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!mm.hidden)open(false)});
+    mm.addEventListener("click",e=>{
+      const s=e.target.closest("[data-mm]");
+      if(s){open(false);if(s.dataset.mm==="sec")openSecurity(role);else if(s.dataset.mm==="out")top.querySelector(".erp-logout")?.click();else if(window.LWBCmdK&&LWBCmdK.open)LWBCmdK.open("");else{const i=top.querySelector(".erp-search input");if(i){top.classList.add("mm-find");i.focus()}}return}
+      const row=e.target.closest(".erp-mm-row");if(!row)return;
+      const el=row.querySelector(".ic>*");if(!el||el.contains(e.target))return;
+      const t=el.matches("a,button")?el:el.querySelector("a,button,select,[role=button]")||el;t.click();
+    });
+    // move every other top-bar button into the menu, with its label
+    const move=()=>{
+      // other files sometimes add a button next to one already moved: pull those out too
+      const loose=[...list.children].filter(c=>!c.classList.contains("erp-mm-row")).concat([...list.querySelectorAll(".erp-mm-row>.ic")].flatMap(ic=>[...ic.children].slice(1)));
+      [...user.children].concat(loose).forEach(c=>{
+        if(c.parentElement===user&&c.matches(MM_KEEP))return;
+        const lab=(MM_LABEL.find(x=>c.matches(x[0]))||[0,""])[1];
+        const row=document.createElement("div");row.className="erp-mm-row";row.setAttribute("role","menuitem");
+        const ic=document.createElement("span");ic.className="ic";ic.appendChild(c);
+        const t=document.createElement("span");t.className="t";t.textContent=lab||c.getAttribute("title")||c.getAttribute("aria-label")||"More";
+        row.append(ic,t);
+        // keep the old order: New PO first, then the rest as they came
+        if(c.matches(".erp-newpo"))list.prepend(row);else list.appendChild(row);
+      });
+      // keep Dial / bell / M / Logout in this order
+      const want=[user.querySelector(":scope>.lwb-op-wrap"),user.querySelector(":scope>.erp-dial-btn:not(.erp-wa-btn)"),av,user.querySelector(":scope>.erp-logout"),mm].filter(Boolean);
+      const cur=[...user.children].filter(x=>!x.matches(".who,.erp-quick"));if(want.some((x,i)=>cur[i]!==x))want.forEach(x=>user.appendChild(x));   // only when out of order (no observer loop)
+      places();
+    };
+    // brand + date: out of the top bar, into the page
+    const places=()=>{
+      const pk=[...top.querySelectorAll(":scope>.erp-brandpick,:scope>.erp-datepick")];if(!pk.length)return;
+      const main=document.querySelector(".erp-main");if(!main)return;
+      let host=main.querySelector(".erp-filters");
+      if(!host){host=document.createElement("div");host.className="erp-filters";host.setAttribute("aria-label","Brand and dates");
+        const ph=/^dashboard(\.html)?$/.test(page)&&main.querySelector("#dashboard .erp-pagehead"),bc=main.querySelector(":scope>.erp-bc");
+        if(ph){const g=ph.querySelector(".grow");if(g)g.after(host);else ph.appendChild(host)}
+        else if(bc){bc.classList.add("erp-bc-f");bc.appendChild(host)}
+        else{const row=document.createElement("nav");row.className="erp-bc erp-bc-f";row.appendChild(host);main.prepend(row)}}
+      pk.sort((a,b)=>a.classList.contains("erp-brandpick")?-1:1).forEach(p=>host.appendChild(p));
+      // The Dashboard's own Today / 7 / 30 chips (lwb-home.js) drive the same LWBPeriod: no second date picker there.
+      const chips=document.querySelector("[data-lwb-period-chips]");const dp=host.querySelector(".erp-datepick");if(dp)dp.hidden=!!chips;
+      // range written once, next to the picker (e.g. 19/11 – 18/12)
+      if(dp&&window.LWBPeriod&&!dp.querySelector(".dp-rg")){const rg=document.createElement("span");rg.className="dp-rg";dp.querySelector(".dp-c").before(rg);
+        const paint=r=>{rg.textContent=r.key==="custom"?"":r.from===r.to?r.from.slice(8,10)+"/"+r.from.slice(5,7):r.text.replace("–"," – ")};paint(LWBPeriod.get());LWBPeriod.on(paint)}
+    };
+    move();
+    new MutationObserver(move).observe(user,{childList:true});new MutationObserver(move).observe(list,{childList:true,subtree:true});
+    new MutationObserver(places).observe(top,{childList:true});
+    window.ERPTopMenu={open:()=>open(true),close:()=>open(false)};
+  }
 
   // 💬 Team Chat: round chat button in the corner of every page, popups for new messages (team-chat.js,
   // lwb_team_chat_setup.sql). Until the SQL is run the button does not show.
