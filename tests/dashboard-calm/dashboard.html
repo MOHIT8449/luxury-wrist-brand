@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Test page for the calm Dashboard refresh (erp-shell.js ERPLive, 18 Dec 2026). Named dashboard.html on purpose. -->
+<link rel="stylesheet" href="../../erp-shell.css"><script src="../../erp-shell.js"></script>
+<style>body{margin:0;font:14px "Segoe UI",Arial}.erp-top{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;background:#0f4d3c}.erp-user{display:flex;gap:8px;align-items:center}
+main{padding:70px 14px 14px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.k{border:1px solid #dde3ea;border-radius:10px;padding:10px}.k small{color:#6b7684}.k b{display:block;font-size:22px;color:#0f4d3c}
+#refreshBtn{position:absolute;top:66px;right:14px;z-index:5}@media(max-width:600px){main{grid-template-columns:1fr 1fr}}</style></head>
+<body><header class="erp-top"><div class="erp-user"><span style="color:#fff">M</span></div></header>
+<button id="refreshBtn" type="button">↻</button>
+<main id="cards"><div class="k"><small>Sales</small><b>₹7.93 Cr</b></div><div class="k"><small>Purchase</small><b>₹6.47 Cr</b></div><div class="k"><small>Expenses</small><b>₹13.98 L</b></div><div class="k"><small>Outstanding</small><b>₹27.99 L</b></div></main>
+<script>window.refreshes=0;document.getElementById("refreshBtn").onclick=()=>{window.refreshes++};
+</body></html>
