@@ -10,6 +10,18 @@
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
+## Order Entry Rate card: professional look, category wise (18 Dec 2026, Mohit)
+- Mohit: rate card looked "cheap and local"; wanted the Flipkart Seller Hub feel. Requests / All / Never / 30+ / Who can change
+  meant nothing on the main view: buying status only in the ⓘ (with change history). Category wise. Built on top of #838
+  (tick packs, 📤 Send, 🕘 Sent kept as is).
+- `rate-card.js` only (no SQL): new CSS (white, thin lines, blue accent, LWB teal + gold), header = party name + Grade chip,
+  toolbar = search + Category picker + ROI switch (Admin). ⋮ menu (Admin / Sales Head) = Rate requests (count), Who can change,
+  Party Rate Offer page. Packs grouped by SKU Master category with the size cut off (`250ML CSD` -> `CSD`, `catOf`); group
+  header has a tick-all box. Never bought / last bought moved from the row into the ⓘ panel (`statusHtml`), for every role;
+  rate history still Admin / Sales Head / allowed logins. Margin as a green / red badge. Phone: no Landing column, landing
+  small under the margin. 📷 Image / 📤 Send and 🕘 Sent moved to the footer. Party image redrawn: teal header + gold line,
+  category bands, luxurywristbrand.com footer. Screenshots: project files `rate-card-pro/`.
+
 ## Rate card: tick packs, send only those, keep every sent list (18 Dec 2026, Mohit)
 - Mohit: in the Order Entry Rate card he sends the party a list of only some packs (pack, category, rate) and wants each sent
   list kept ("on this day we gave this party this rate").
