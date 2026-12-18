@@ -6,6 +6,11 @@
 
 
 
+## Loading sign: thin turning ring round the LWB logo (18 Dec 2026, Mohit)
+- Mohit: the logo-with-spinning-ring loader looked "local"; picked design 1: logo stays exactly as it is, still, in the middle; one thin ring turns round it. No LWB text added.
+- `lwb-loader.js` (?v=20261218r in erp-shell.js, order.html, cashbook.html): `.lwb-ring` is now an inline SVG: faint grey track (rgba(31,42,55,.10)) + gold #c9a227 arc 28% of the circle, round ends, 2 px (big) / 1.5 px (small), linear 1.3 s turn. Logo (`assets/lwb-loader.webp`) sits on the page background (dark navy disc and pulse removed). The ring fades in after 0.45 s, so fast loads show no sign. prefers-reduced-motion: 3 s turn, skeleton shimmer off.
+- `erp-shell.css` boot screen (data-auto pages before the shell mounts): same design, ring is an SVG data URI on `::before` (96 px), logo 60 px, "Loading…" below, both fade in after 0.45 s.
+
 ## Gate Pass: cash sale at the gate, guests, OTP on out, holder flow on dashboard (18 Dec 2026, Mohit)
 - Mohit: the gate holder must give an OTP to every vehicle going out; write a cash sale at the gate (same CASH SALE party as PO Entry) that goes to the Sales Head for approval; returns, pallets / sheets, guest entry; the dashboard must say "Gate Pass is assigned to you today" with its flow; build the rest of the gate pass system.
 - SQL `lwb_gate_cash_guest_setup.sql` (test `tests/gate-cash-guest`, PGlite, 3 tests): `lwb_gate_cash_sales` (GC-0001: buyer, mobile, vehicle, CASH / UPI, amount, lines [{sku, cs, pcs}], WAITING -> APPROVED / REJECTED -> OUT, CANCELLED, order link). `lwb_gate_cash_add(p)` (gate holder / Admin / Sales Head; bell GATE_CASH to Admin + Sales Heads), `lwb_gate_cash_decide(id, ok, note)` (Sales Head / Admin; not OK needs a note; bell GATE_CASH_DONE to writer + holder), `lwb_gate_cash_out(id)` (only after APPROVED), `lwb_gate_cash_cancel(id, note)`, `lwb_gate_cash_get(id)`, `lwb_gate_cash_po(id, order)` (CASH SALE PO only). `lwb_gate_visitors` + `lwb_gate_visit_in(p)` (kind GUEST / COMPANY / SERVICE / INTERVIEW / DELIVERY / OTHER, meets a staff login (bell GATE_GUEST) or a typed name) / `lwb_gate_visit_out(id)`. `lwb_gate_extra(days)` = cash sales (open + last days), visitors (today + still inside), staff list, rights. No stock / money change: the PO made from it does that.
