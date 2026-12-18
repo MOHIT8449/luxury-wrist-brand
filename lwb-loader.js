@@ -17,12 +17,12 @@
   const css=`
 .lwb-ring{position:relative;display:inline-grid;place-items:center;width:var(--lwb-s,26px);height:var(--lwb-s,26px);flex:none;vertical-align:middle;animation:lwbIn .25s ease-out .45s both}
 .lwb-ring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:lwbSpin 1.3s linear infinite}
-.lwb-ring circle{fill:none;stroke-width:var(--lwb-w,2px);vector-effect:non-scaling-stroke}
+.lwb-ring circle{fill:none;stroke-width:var(--lwb-w,2.8)}
 .lwb-ring .lwb-tr{stroke:rgba(31,42,55,.10)}
 .lwb-ring .lwb-arc{stroke:#c9a227;stroke-linecap:round;stroke-dasharray:28 72}
 .lwb-ring i{display:block;width:var(--lwb-l,66%);aspect-ratio:200/79;background:url("${LOGO}") center/contain no-repeat}
-.lwb-ring.big{--lwb-s:88px;--lwb-w:2px;--lwb-l:62%}
-.lwb-ring.sm{--lwb-s:28px;--lwb-w:1.5px;--lwb-l:70%;margin-right:7px;margin-top:-2px}
+.lwb-ring.big{--lwb-s:88px;--lwb-w:1.15;--lwb-l:62%}
+.lwb-ring.sm{--lwb-s:28px;--lwb-w:2.6;--lwb-l:70%;margin-right:7px;margin-top:-2px}
 .lwb-ld{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 0;text-align:center}
 .lwb-ld>span:last-child{color:#6b7785;font-weight:600;letter-spacing:.2px}
 .lwb-ld-row{display:flex;align-items:center;justify-content:center;color:#6b7785;font-weight:600;padding:2px 0 6px}
