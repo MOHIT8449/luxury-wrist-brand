@@ -5,6 +5,36 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Driver trip v2: load check, goods per stop, party locations, Hindi voice, day-end close (18 Dec 2026, Mohit)
+- Mohit: gate OTP when the vehicle leaves, tracking, first 📍 Reached saves the party location, next time turn by turn
+  ("300 मीटर आगे लेफ्ट"), show the driver what goods were given per party, a photo to verify, show the next trip.
+  Gate OTP, map, in-app route and 📍 Reached already existed (16 Dec); this adds what was missing.
+- lwb_driver_trip_v2_setup.sql (redefines lwb_dtrip_ensure + lwb_dtrip_json: run it again after lwb_driver_trip_setup.sql /
+  lwb_driver_trip_fixes_setup.sql):
+  - Day-end close: a STARTED / RETURNING trip from an earlier day (started 6+ h ago) closes as `DAY_END` with a
+    TRIP_AUTO_CLOSE bell (stops with no delivery entry counted). On 18 Dec three 16 Dec trips were still open, which blocked
+    those drivers' new trips. A PO still undelivered goes on the driver's next trip (3-day pending rule).
+  - Load check: lwb_dtrip.load_photo / load_ok_at; lwb_dtrip_load_check(photo) (driver, own READY trip, file must exist in
+    bucket lwb-delivery-pod at `<uid>/trip-<id>/load-*.jpg`); upload rule lwb_dtrip_load_photo_upload via
+    lwb_dtrip_can_upload(folder). New stops on the vehicle clear load_ok_at (check again).
+  - lwb_dtrip_goods(): driver's open trip, loaded SKUs + cases per stop.
+  - POD upload fix: policy lwb_delivery_pod_upload now uses lwb_driver_can_upload_pod(order) (SECURITY DEFINER). The old
+    inline check read orders / dispatch_assignments as the driver, which the driver guard (lwb_driver_disallow_other_modules)
+    hides, so every POD upload failed since 27 Oct (0 POD photos saved).
+  - Party pins: lwb_party_pin_log + trigger trg_lwb_party_pin_log on lwb_customer_master (DRIVER / OFFICE / RESET / SYSTEM);
+    lwb_party_pins() (Admin, Sales Head, Godown Manager), lwb_party_pin_reset(id) / lwb_party_pin_move(id, lat, lng)
+    (Admin, Sales Head; never inside the godown circle).
+- driver-trip.html: READY = 📦 Check the load (goods per party, tick, 📷 photo) before the OTP (page rule; if the upload fails
+  the driver may start with the OTP and the gate sees "not checked"); next stop "Give here" list; "First time at this party"
+  note when no pin; 🔜 Next trip card (today's Loading / loaded POs not on this trip); 🔊 Hindi voice turns (phone voice,
+  speechSynthesis hi-IN, ~300 m + just before + arrival; toggle on the map, localStorage lwbTripVoice). Office: load check ✓ +
+  photo on READY trips, 📍 Party locations sheet (Not saved busiest first / Check far Reached / Saved; Reset, Use driver point).
+  Bug: page called toast() without defining it (every message threw); now defined.
+- driver-delivery.html: Shop photo needed for Delivered / Part delivered (upload failure still allows submit without it),
+  photo shrunk to 1600 px JPEG, Deliver without 📍 Reached tries the phone location once (pins a first-time party).
+- gate-pass.html Trip OTP strip: driver load check ✓ + photo link / "not checked yet".
+- Tests: tests/driver-trip/driver-trip-v2.test.mjs (PGlite, 6 tests).
+
 ## Premium look on computer + Dashboard premium home (18 Dec 2026, Mohit)
 - Mohit approved a Flipkart / Amazon style design (emerald + gold, big search with gold button, menu bar, Sales banner,
   colour quick buttons) and asked to merge it with the old Dashboard's graphs and numbers. Computer only; phone unchanged.
