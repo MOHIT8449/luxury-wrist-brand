@@ -659,7 +659,7 @@
     try{closed=localStorage.getItem("erpSideClosed")==="1"}catch(e){}
     if(closed&&!narrow())document.body.classList.add("side-closed");
     top.querySelector(".erp-burger").onclick=()=>{
-      if(narrow()&&role==="warehouse"&&!document.body.classList.contains("side-open")){gmTiles(role,page);return}
+      if(narrow()&&TILE_ROLES.includes(role)&&!document.body.classList.contains("side-open")){gmTiles(role,page);return}
       if(narrow()){const on=document.body.classList.toggle("side-open");top.querySelector(".erp-burger").setAttribute("aria-expanded",String(on));if(on)side.querySelector("input").focus();return}
       const c=document.body.classList.toggle("side-closed");
       try{localStorage.setItem("erpSideClosed",c?"1":"0")}catch(e){}
@@ -894,8 +894,8 @@
     const active=h=>(page==="accounts-dashboard.html"&&h==="party-billing.html")||h===(page+(location.hash||"")) || (!h.includes("#") && h===page && !items.some(i=>i[1]===(page+(location.hash||""))));
     const nav=document.createElement("nav");nav.className="erp-bnav";nav.setAttribute("aria-label","Quick menu");
     nav.innerHTML=items.map(([t,h,i])=>'<a href="'+h+'" class="'+(h==="order-entry.html"?"new":"")+(active(h)?" active":"")+'"'+(active(h)?' aria-current="page"':'')+'>'+(h==="order-entry.html"?'<span class="c">'+svg("cart")+"</span>":svg(i))+"<span>"+esc(h==="order-entry.html"?"New PO":t)+"</span></a>").join("")+
-      '<a href="#menu" class="menu" role="button" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>'+(role==="warehouse"?"More":"Menu")+'</span></a>';
-    nav.querySelector("a.menu").onclick=e=>{e.preventDefault();if(role==="warehouse"){gmTiles(role,page);return}document.querySelector(".erp-top .erp-burger")?.click()};
+      '<a href="#menu" class="menu" role="button" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>'+(TILE_ROLES.includes(role)?"More":"Menu")+'</span></a>';
+    nav.querySelector("a.menu").onclick=e=>{e.preventDefault();if(TILE_ROLES.includes(role)){gmTiles(role,page);return}document.querySelector(".erp-top .erp-burger")?.click()};
     document.body.appendChild(nav);document.body.classList.add("has-bnav");
     nav.dataset.page=page;
     if(!window.__lwbNavHash){window.__lwbNavHash=true;window.addEventListener("hashchange",()=>bottomNav(page,role))}
@@ -912,26 +912,37 @@
     ["People & vehicles",[["👷","Daily labour","labour.html"],["📍","Live trips","driver-trip.html"],["🛰️","GPS vehicles","vehicle-gps.html"],["📞","Dial book","dial-book.html"]]],
     ["Me",[["🏠","Today","dashboard.html"],["📝","My tasks","tasks.html"],["📋","Godown report","godown-report.html"],["📢","Complaint box","complaint-box.html"]]]
   ];
+  /* Salesman phone menu (Mohit, 18 Dec 2026: same "screen 6" tiles as the Godown Manager): Daily work · My parties · Me.
+     Same rules: only pages this login may open, the rest under "Other", "Full list" = old side menu. */
+  const SM_TILES=[
+    ["Daily work",[["🛒","New order","order-entry.html"],["📋","My orders","my-sales.html#orders"],["↩️","Sales return","sales-return.html"],
+      ["🚚","Driver returns","driver-returns.html"],["🏪","Market stock","market-report.html"],["🧾","Rajnigandha slip","quick-slip.html"]]],
+    ["My parties",[["👥","My parties","my-sales.html"],["📞","Call list","party-calls.html"],["📱","Mobile pending","party-mobile.html"],
+      ["🪪","Owner + PAN","party-owner.html"],["☎️","Dial book","dial-book.html"]]],
+    ["Me",[["🏠","Today","dashboard.html"],["🎯","My target","sales-targets.html"],["📝","My tasks","tasks.html"],["📢","Complaint box","complaint-box.html"]]]
+  ];
+  const TILES={warehouse:GM_TILES,sales:SM_TILES},TILE_ROLES=Object.keys(TILES),TILE_NAME={warehouse:"Godown Manager",sales:"Salesman"};
   /* Tiles HTML (sheet and Godown Manager Dashboard). cnt = {page or page?x: {n, tone, s}} shows a number badge + small line;
      skip = pages to leave out (the Dashboard leaves out "Today"). */
   function gmTilesHtml(role,page,cnt,skip){
     cnt=cnt||{};skip=skip||[];
     const groups=menuForMe(role),ok=new Set(groups.flatMap(g=>g.items.map(i=>i.h.split("#")[0])));ok.add("dashboard.html");
-    const used=new Set(GM_TILES.flatMap(g=>g[1].map(x=>x[2].split(/[?#]/)[0])));
+    const T=TILES[role]||GM_TILES;
+    const used=new Set(T.flatMap(g=>g[1].map(x=>x[2].split(/[?#]/)[0])));
     const other=[];groups.forEach(g=>g.items.forEach(i=>{const h=i.h.split("#")[0];if(!used.has(h)&&h!=="keyboard-shortcuts.html"&&!other.some(o=>o.h===i.h)){used.add(h);other.push(i)}}));
     const here=page+(location.search||"");
     const badge=h=>{const c=cnt[h];if(!c)return "";const n=+c.n||0;
       return (n?'<i class="gm-n '+esc(c.tone||"r")+'">'+esc(n>99?"99+":String(n))+"</i>":'<i class="gm-n ok">✓</i>')+(c.s?'<small class="'+(n?"on":"")+'">'+esc(c.s)+"</small>":"")};
     const tile=(e,t,h)=>'<a class="gm-tile'+(h===here||h===page?" on":"")+'" href="'+esc(h)+'"><span class="e">'+e+"</span><b>"+esc(t)+"</b>"+badge(h)+"</a>";
     const sec=(t,arr)=>arr.length?'<p class="gm-g">'+esc(t)+'</p><div class="gm-grid">'+arr.join("")+"</div>":"";
-    return GM_TILES.map(([g,arr])=>sec(g,arr.filter(x=>ok.has(x[2].split(/[?#]/)[0])&&!skip.includes(x[2])).map(x=>tile(...x)))).join("")+
+    return T.map(([g,arr])=>sec(g,arr.filter(x=>ok.has(x[2].split(/[?#]/)[0])&&!skip.includes(x[2])).map(x=>tile(...x)))).join("")+
       sec("Other",other.map(i=>'<a class="gm-tile'+(i.h===page?" on":"")+'" href="'+esc(i.h)+'"><span class="e">'+svg(i.i)+"</span><b>"+esc(i.t)+"</b>"+badge(i.h)+"</a>"));
   }
   function gmTiles(role,page){
     document.querySelector(".gm-sheet")?.remove();
     const who=document.querySelector(".erp-top .who b"),nm=who?who.textContent:"";
     const el=document.createElement("div");el.className="gm-sheet";el.setAttribute("role","dialog");el.setAttribute("aria-label","Menu");
-    el.innerHTML='<div class="gm-panel"><div class="gm-head"><span class="erp-avatar">'+esc((nm||"G").trim().charAt(0).toUpperCase())+'</span><span class="t"><b>'+esc(nm||"Godown Manager")+'</b><small>Godown Manager</small></span><button type="button" class="gm-x" aria-label="Close">✕</button></div>'+
+    el.innerHTML='<div class="gm-panel"><div class="gm-head"><span class="erp-avatar">'+esc((nm||"U").trim().charAt(0).toUpperCase())+'</span><span class="t"><b>'+esc(nm||TILE_NAME[role]||"Menu")+'</b><small>'+esc(TILE_NAME[role]||"")+'</small></span><button type="button" class="gm-x" aria-label="Close">✕</button></div>'+
       '<div class="gm-body">'+gmTilesHtml(role,page,window.__lwbGmCnt)+
       '<div class="gm-foot"><button type="button" class="gm-full">☰ Full list</button><button type="button" class="gm-out">Logout</button></div></div></div>';
     const close=()=>{el.remove();document.body.classList.remove("gm-sheet-open")};

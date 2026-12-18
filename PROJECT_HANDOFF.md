@@ -6,6 +6,12 @@
 
 
 
+## Salesman phone tile menu, "screen 6" (18 Dec 2026, Mohit)
+- Mohit liked screen 6 (tile menu) of the Salesman app preview (`/mnt/project-files/salesman-app/`) and asked for only that, same as the Godown Manager.
+- `erp-shell.js`: `SM_TILES` (Daily work: New order, My orders, Sales return, Driver returns, Market stock, Rajnigandha slip · My parties: My parties, Call list, Mobile pending, Owner + PAN, Dial book · Me: Today, My target, My tasks, Complaint box). `TILES` / `TILE_ROLES` / `TILE_NAME` pick the tile list per role (warehouse, sales); phone ☰ and bottom-bar "More" open the tiles for both roles. Only pages the login may open are drawn; other permitted pages go under "Other". Full list = old side menu. Desktop menu unchanged. No SQL.
+- Bottom bar for Salesman stays Home · PO List · New PO · My Sales · More.
+- Test: `tests/gm-menu` (Godown Manager + Salesman tiles; Sales Head keeps the side menu).
+
 ## Loading sign: thin turning ring round the LWB logo (18 Dec 2026, Mohit)
 - Mohit: the logo-with-spinning-ring loader looked "local"; picked design 1: logo stays exactly as it is, still, in the middle; one thin ring turns round it. No LWB text added.
 - `lwb-loader.js` (?v=20261218r in erp-shell.js, order.html, cashbook.html): `.lwb-ring` is now an inline SVG: faint grey track (rgba(31,42,55,.10)) + gold #c9a227 arc 28% of the circle, round ends, about 2 px (big) / 1.5 px (small); stroke widths are in SVG units per size, since non-scaling-stroke breaks the dash length, linear 1.3 s turn. Logo (`assets/lwb-loader.webp`) sits on the page background (dark navy disc and pulse removed). The ring fades in after 0.45 s, so fast loads show no sign. prefers-reduced-motion: 3 s turn, skeleton shimmer off.
