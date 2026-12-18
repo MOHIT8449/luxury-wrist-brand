@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mobile Demo | Luxury Wrist Brand ERP</title>
+  <!-- 📱 Mobile Demo (Mohit, 18 Dec 2026). Admin only.
+       Admin picks a role / login -> that person's phone app opens in a phone frame on the PC (View as user,
+       view-as.js with {demo:true}). Every add / edit / delete / upload inside the phone is a DUMMY entry:
+       the page goes on as if saved, nothing reaches the database (the session is read only there too).
+       Dummy entries are listed on the right; Exit puts Admin's login back. -->
+  <script>
+    window.LWBDemoHost=true;
+    (function(){var s=null;try{s=JSON.parse(localStorage.getItem("lwbViewAs")||"null")}catch(e){}
+      window.__demoOn=!!(s&&s.demo);
+      // Picker mode = normal Admin page with the ERP menu. Demo mode = only the phone frame and its controls.
+      if(!window.__demoOn)document.write('<script src="erp-fit.js"><\/script><script src="erp-date.js"><\/script><link rel="stylesheet" href="erp-shell.css?v=20261218gt"><link rel="stylesheet" href="sales.css"><script src="erp-shell.js?v=20261218lx" data-auto><\/script>');
+    })();
+  </script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <script src="view-as.js?v=20261218md"></script>
+  <style>
+    .md *{box-sizing:border-box}
+    .md{font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a}
+    .md .mut{color:#6b7785;font-size:12px}
+    .md-btn{height:32px;border:1px solid #cfd6de;border-radius:8px;background:#fff;color:#0f172a;padding:0 11px;font:600 13px 'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+    .md-btn:hover{background:#f5f3ff}.md-btn.main{background:#5b21b6;border-color:#5b21b6;color:#fff}.md-btn.warn{background:#fde68a;border-color:#f5d36b;color:#5b21b6}
+    .md-btn:disabled{opacity:.55;cursor:wait}
+
+    /* ---------- Picker (Admin) ---------- */
+    .md-pick{max-width:760px}
+    .md-how{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+    .md-how span{background:#f5f3ff;color:#5b21b6;border-radius:8px;padding:5px 9px;font-size:12.5px;font-weight:600}
+    .md-card{background:#fff;border:1px solid var(--erp-line,#dfe4ea);border-radius:10px;overflow:hidden}
+    .md-tools{display:flex;gap:8px;padding:8px 10px;border-bottom:1px solid #eef1f4}
+    .md-tools input{flex:1;min-width:0;height:34px;border:1px solid #cfd6de;border-radius:8px;padding:0 10px;font:inherit;font-size:13px}
+    .md-chips{display:flex;flex-wrap:wrap;gap:5px;padding:8px 10px;border-bottom:1px solid #eef1f4}
+    .md .md-chip{border:1px solid #e2e8f0;border-radius:14px;padding:4px 10px;font:600 12.5px 'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;background:#fff;color:#475569}
+    .md-chip b{font-weight:800}.md .md-chip[aria-pressed=true]{background:#5b21b6;color:#fff;border-color:#5b21b6}
+    .md .md-row{display:flex!important;color:#0f172a;align-items:center;gap:8px;width:100%;border:0;border-bottom:1px solid #eef1f4;background:#fff;padding:8px 10px;cursor:pointer;text-align:left;font:inherit;font-size:13.5px}
+    .md-row:hover{background:#f5f3ff}.md-row:disabled{opacity:.6;cursor:wait}
+    .md-n{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .md-row small{color:#94a3b8;font-size:11.5px}.md-row i{font-style:normal;font-weight:700;color:#5b21b6;font-size:12.5px;white-space:nowrap}
+    .md-r{font-size:11px;font-weight:700;border-radius:9px;padding:2px 8px;background:#eef2f7;color:#475569;white-space:nowrap}
+    .md-r.sales{background:#dcfce7;color:#166534}.md-r.manager{background:#dbeafe;color:#1e40af}.md-r.accounts,.md-r.cashier{background:#fef3c7;color:#92400e}
+    .md-r.warehouse{background:#ffe4e6;color:#9f1239}.md-r.driver,.md-r.transport{background:#e0f2fe;color:#075985}
+    .md-err{margin:8px 10px;padding:8px 10px;border-radius:8px;background:#fee2e2;color:#991b1b;font-weight:700;font-size:13px}.md-err[hidden]{display:none}
+    .md-empty{padding:14px 10px;color:#94a3b8;font-size:13px;margin:0}
+
+    /* ---------- Demo (phone frame) ---------- */
+    html.md-demo,html.md-demo body{margin:0;height:100%;background:#eef0f4;overflow:hidden}
+    .md-bar{height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#5b21b6;color:#fff;white-space:nowrap}
+    .md-bar .who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+    .md-bar .who b{color:#fde68a;font-weight:800}
+    .md-bar .tag{background:#fde68a;color:#5b21b6;border-radius:9px;padding:2px 8px;font-size:11.5px;font-weight:800}
+    .md-bar .md-btn{height:30px;border:0}
+    .md-body{display:flex;gap:16px;justify-content:center;align-items:flex-start;padding:12px;height:calc(100% - 44px)}
+    .md-phone-box{flex:none;position:relative}
+    .md-phone{width:410px;height:874px;border-radius:44px;background:#111827;padding:15px 10px;box-shadow:0 18px 40px rgba(15,23,42,.28);transform-origin:top left;position:absolute;left:0;top:0}
+    .md-phone:before{content:"";position:absolute;top:6px;left:50%;width:90px;height:5px;margin-left:-45px;border-radius:3px;background:#374151}
+    .md-phone iframe{width:390px;height:844px;border:0;border-radius:30px;background:#fff;display:block}
+    .md-side{width:360px;max-width:100%;height:100%;display:flex;flex-direction:column;gap:10px;min-height:0}
+    .md-box{background:#fff;border:1px solid #dfe4ea;border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+    .md-box h2{margin:0;font-size:13.5px;font-weight:800;padding:8px 10px;border-bottom:1px solid #eef1f4;display:flex;align-items:center;gap:6px}
+    .md-box h2 .md-btn{margin-left:auto;height:26px;padding:0 8px;font-size:12px}
+    .md-cnt{background:#5b21b6;color:#fff;border-radius:9px;padding:1px 7px;font-size:11.5px}
+    .md-cnt.zero{background:#e2e8f0;color:#64748b}
+    .md-now{padding:6px 10px;font-size:12.5px;border-bottom:1px solid #eef1f4;display:flex;gap:6px;align-items:center}
+    .md-now b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .md-pages{overflow-y:auto;padding:6px 8px;display:flex;flex-wrap:wrap;gap:5px;max-height:34vh}
+    .md-pg{border:1px solid #e2e8f0;border-radius:7px;background:#fff;padding:4px 8px;font:600 12px 'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;color:#334155}
+    .md-pg:hover{background:#f5f3ff}.md-pg.on{background:#5b21b6;border-color:#5b21b6;color:#fff}
+    .md-g{width:100%;font-size:10.5px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.04em;margin-top:3px}
+    .md-pg small{display:block;color:#94a3b8;font-weight:600;font-size:10px}
+    .md-pg.on small{color:#ddd6fe}
+    .md-log{overflow-y:auto;flex:1;min-height:60px}
+    .md-e{padding:6px 10px;border-bottom:1px solid #eef1f4;font-size:12.5px}
+    .md-e .top{display:flex;gap:6px;align-items:center}
+    .md-e .top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .md-e .d{color:#6b7785;font-size:11.5px;overflow-wrap:anywhere;margin-top:2px}
+    .md-k{font-size:10.5px;font-weight:800;border-radius:8px;padding:1px 7px;white-space:nowrap;text-transform:uppercase}
+    .md-k.add{background:#dcfce7;color:#166534}.md-k.edit{background:#fef3c7;color:#92400e}.md-k.delete{background:#fee2e2;color:#991b1b}
+    .md-k.action{background:#dbeafe;color:#1e40af}.md-k.upload{background:#eef2f7;color:#475569}
+    .md-note{padding:8px 10px;font-size:12px;color:#5b21b6;background:#f5f3ff}
+    @media(max-width:860px){.md-side{display:none}.md-bar .tag,.md-bar #reload{display:none}}
+    @media(max-width:560px){.md-bar{gap:5px;padding:0 6px}.md-bar .who,.md-bar>span[aria-hidden]{display:none}.md-bar .md-btn{flex:1 1 0;min-width:0;padding:0 4px;font-size:12px;justify-content:center}}
+    @media(max-width:560px){.md .md-row small{display:none}.md .md-chip{padding:3px 8px;font-size:12px}.md-how span{padding:3px 7px;font-size:12px}}
+  </style>
+</head>
+<body>
+  <!-- Picker (Admin) -->
+  <main id="pick" class="md md-pick" hidden>
+    <div class="erp-pagehead"><h1>📱 Mobile Demo</h1></div>
+    <div class="md-how"><span>1. Pick a role / person</span><span>2. Their phone app opens on this PC</span><span>3. Try any entry: 🧪 all dummy, nothing is saved</span></div>
+    <div class="md-card">
+      <div class="md-chips" id="chips" role="group" aria-label="Role"></div>
+      <div class="md-tools"><input type="search" id="q" placeholder="Search name / mobile" aria-label="Search" autocomplete="off"></div>
+      <p class="md-err" id="err" role="alert" hidden></p>
+      <div id="list"><p class="md-empty">Loading…</p></div>
+    </div>
+  </main>
+
+  <!-- Demo: phone frame + dummy entries -->
+  <div id="demo" class="md" hidden>
+    <div class="md-bar">
+      <span aria-hidden="true">📱</span>
+      <span class="who" id="who"></span>
+      <span class="tag">🧪 DEMO · nothing is saved</span>
+      <button type="button" class="md-btn" id="home" title="Phone home screen">⌂ Home</button>
+      <button type="button" class="md-btn" id="back" title="Back">← Back</button>
+      <button type="button" class="md-btn" id="reload" title="Reload this screen">↻</button>
+      <button type="button" class="md-btn" id="change" title="Pick another role / person">⇄ Change role</button>
+      <button type="button" class="md-btn warn" id="exit" title="End the demo, back to your Admin login">✕ Exit</button>
+    </div>
+    <div class="md-body">
+      <div class="md-phone-box" id="pbox"><div class="md-phone" id="phone"><iframe id="frame" title="Phone screen"></iframe></div></div>
+      <div class="md-side">
+        <div class="md-box">
+          <h2>📋 Pages of this role</h2>
+          <div class="md-now"><span class="mut">Now:</span> <b id="now">—</b></div>
+          <div class="md-pages" id="pages"><span class="mut">Loading…</span></div>
+        </div>
+        <div class="md-box" style="flex:1">
+          <h2>🧪 Dummy entries <span class="md-cnt zero" id="cnt">0</span><button type="button" class="md-btn" id="clear">Clear</button></h2>
+          <div class="md-note">Entries made in the phone show here only. Nothing goes to real data; a list may not show the new row after it reloads.</div>
+          <div class="md-log" id="log"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const URL_="https://qstgwhbgbznxemajtave.supabase.co",KEY_="sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o";
+  const ROLE={manager:"Sales Head",sales:"Salesman",warehouse:"Godown Manager",transport:"Transport",accounts:"Accounts",cashier:"Cashier",driver:"Driver"};
+  const KIND={add:"Add",edit:"Edit",delete:"Delete",action:"Action",upload:"Photo / file"};
+  const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const el=id=>document.getElementById(id);
+  const VA=window.LWBViewAs;
+  const pretty=w=>String(w||"").replace(/^lwb_/,"").replace(/_/g," ");
+
+  // ================= Demo mode =================
+  if(window.__demoOn&&VA&&VA.on()){
+    const s=VA.state();
+    document.documentElement.classList.add("md-demo");
+    document.title="📱 "+(ROLE[s.role]||s.role||"")+" demo | Luxury Wrist Brand ERP";
+    el("demo").hidden=false;
+    el("who").innerHTML='<b>'+esc(ROLE[s.role]||s.role||"")+'</b> app · '+esc(s.name||"");
+    const frame=el("frame"),phone=el("phone"),pbox=el("pbox");
+    let start="dashboard.html";try{start=sessionStorage.getItem("lwbDemoPage")||start}catch(e){}
+    frame.src=start;
+
+    // Fit the phone to the PC screen height (always 390 px wide inside, so pages show their phone layout).
+    function fit(){
+      const side=innerWidth>860?376:0,k=Math.min(1,Math.max(.3,Math.min((innerHeight-44-24)/874,(innerWidth-24-side)/410)));
+      phone.style.transform="scale("+k+")";pbox.style.width=(410*k)+"px";pbox.style.height=(874*k)+"px";
+    }
+    addEventListener("resize",fit);fit();
+
+    // Pages of this role = the menu the phone app shows (read from the page inside the frame).
+    function pages(){
+      let d=null,list=[];
+      try{d=frame.contentDocument;const p=frame.contentWindow.location;
+        const cur=(p.pathname.split("/").pop()||"dashboard.html")+p.search;
+        el("now").textContent=(d.title||"").split("|")[0].trim()+"  ("+cur+")";
+        try{sessionStorage.setItem("lwbDemoPage",cur)}catch(e){}
+        const seen=new Set();
+        d.querySelectorAll(".erp-side a.erp-link[href]").forEach(a=>{
+          const h=a.getAttribute("href")||"";if(!h||/^(https?:|tel:|mailto:|javascript:|#)/.test(h)||seen.has(h))return;
+          seen.add(h);const grp=a.closest(".erp-sec");
+          list.push({h,t:(a.textContent||"").replace(/\s+/g," ").trim(),g:grp?grp.getAttribute("data-g"):"",on:h.split("#")[0]===cur.split("?")[0]});
+        });
+      }catch(e){}
+      let g0=null;
+      el("pages").innerHTML=list.length?list.map(x=>(x.g!==g0?((g0=x.g)?'<div class="md-g">'+esc(x.g)+'</div>':''):'')+'<button type="button" class="md-pg'+(x.on?' on':'')+'" data-h="'+esc(x.h)+'">'+esc(x.t||x.h)+'</button>').join("")
+        :'<span class="mut">Menu not found on this screen. Tap ⌂ Home.</span>';
+    }
+    frame.addEventListener("load",()=>{pages();setTimeout(pages,1500);setTimeout(pages,4000)});
+    el("pages").onclick=e=>{const b=e.target.closest(".md-pg");if(b)frame.src=b.dataset.h};
+    el("home").onclick=()=>{frame.src="dashboard.html"};
+    el("back").onclick=()=>{try{frame.contentWindow.history.back()}catch(e){}};
+    el("reload").onclick=()=>{try{frame.contentWindow.location.reload()}catch(e){frame.src=frame.src}};
+    const leave=()=>{["exit","change"].forEach(i=>el(i).disabled=true);try{sessionStorage.removeItem("lwbDemoPage")}catch(e){}};
+    el("exit").onclick=()=>{leave();try{sessionStorage.setItem("lwbDemoDone","1")}catch(e){}VA.exit("mobile-demo.html")};
+    el("change").onclick=()=>{leave();VA.exit("mobile-demo.html")};
+
+    // Dummy entries list.
+    function log(){
+      const a=VA.demoLog();
+      el("cnt").textContent=a.length;el("cnt").classList.toggle("zero",!a.length);
+      el("log").innerHTML=a.length?a.map(x=>'<div class="md-e"><div class="top"><span class="md-k '+esc(x.kind)+'">'+esc(KIND[x.kind]||x.kind)+'</span><b>'+esc(pretty(x.what))+(x.n>1?' ×'+x.n:'')+'</b><span class="mut">'
+        +esc(new Date(x.at).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Kolkata"}))+'</span></div>'
+        +'<div class="d">'+esc(x.title||x.page)+(x.data?' · '+esc(x.data):'')+'</div></div>').join("")
+        :'<p class="md-empty">No dummy entry yet. Open any page in the phone and save something.</p>';
+    }
+    addEventListener("storage",e=>{if(e.key==="lwbDemoLog"||e.key===null)log()});
+    addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.lwbDemo)log()});
+    el("clear").onclick=()=>{VA.clearDemoLog();log()};
+    log();
+    return;
+  }
+
+  // ================= Picker mode (Admin) =================
+  if(window.__demoOn){ // demo was on but has ended (2 hours / another tab): start again from the picker
+    try{localStorage.removeItem("lwbViewAs")}catch(e){}location.reload();return;
+  }
+  el("pick").hidden=false;
+  const client=window.supabase.createClient(URL_,KEY_);
+  const role={v:""};try{role.v=sessionStorage.getItem("lwbDemoRole")||""}catch(e){}
+  let users=[];
+  async function load(){
+    const {data:ses}=await client.auth.getSession();
+    if(!ses||!ses.session){location.replace("login.html");return}
+    const {data,error}=await client.rpc("lwb_admin_users");
+    if(error){el("list").innerHTML='<p class="md-empty">Only Admin can open Mobile Demo.</p>';return}
+    users=(data||[]).filter(u=>u.is_active!==false&&u.erp_role&&u.erp_role!=="admin");
+    users.sort((a,b)=>String(a.full_name||"").localeCompare(String(b.full_name||"")));
+    const n=r=>users.filter(u=>!r||u.erp_role===r).length;
+    if(role.v&&!n(role.v))role.v="";
+    el("chips").innerHTML=[["","All"]].concat(Object.entries(ROLE)).filter(([k])=>!k||n(k)).map(([k,v])=>'<button type="button" class="md-chip" data-r="'+k+'" aria-pressed="'+(k===role.v)+'">'+esc(v)+' <b>'+n(k)+'</b></button>').join("");
+    draw();
+  }
+  function draw(){
+    const w=el("q").value.trim().toLowerCase();
+    const rows=users.filter(u=>(!role.v||u.erp_role===role.v)&&(!w||[u.full_name,u.mobile,u.email].some(x=>String(x||"").toLowerCase().includes(w))));
+    el("list").innerHTML=rows.length?rows.map(u=>'<button type="button" class="md-row" data-id="'+esc(u.user_id)+'"><span class="md-n">'+esc(u.full_name||u.mobile||u.email)
+      +'</span><span class="md-r '+esc(u.erp_role)+'">'+esc(ROLE[u.erp_role]||u.erp_role)+'</span><small>'+esc(u.mobile||"")+'</small><i>📱 Open demo</i></button>').join("")
+      :'<p class="md-empty">No active login found.</p>';
+  }
+  el("chips").onclick=e=>{const c=e.target.closest(".md-chip");if(!c)return;role.v=c.dataset.r;try{sessionStorage.setItem("lwbDemoRole",role.v)}catch(x){}
+    el("chips").querySelectorAll(".md-chip").forEach(x=>x.setAttribute("aria-pressed",String(x===c)));draw()};
+  el("q").oninput=draw;
+  el("list").addEventListener("click",async e=>{
+    const b=e.target.closest(".md-row");if(!b||b.disabled)return;
+    el("err").hidden=true;el("list").querySelectorAll(".md-row").forEach(x=>x.disabled=true);b.querySelector("i").textContent="Opening…";
+    try{sessionStorage.removeItem("lwbDemoPage")}catch(x){}
+    const res=await VA.start(b.dataset.id,client,true,{demo:true});
+    if(res!==true){el("list").querySelectorAll(".md-row").forEach(x=>x.disabled=false);b.querySelector("i").textContent="📱 Open demo";
+      if(typeof res==="string"){el("err").textContent="⚠ "+res;el("err").hidden=false}}
+  });
+  load().catch(e=>{el("list").innerHTML='<p class="md-empty">Could not load: '+esc(e.message||e)+'</p>'});
+})();
+</script>
+</body>
+</html>

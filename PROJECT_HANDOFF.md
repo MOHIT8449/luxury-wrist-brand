@@ -6,6 +6,19 @@
 
 
 
+## 📱 Mobile Demo: any role's phone app on the PC, dummy entries (18 Dec 2026, Mohit)
+
+Mohit: on the PC, open the phone view of e.g. the Godown Manager module to see what opens where and where entries are made;
+Admin only; every entry made there must be dummy and go to no module.
+`mobile-demo.html` (Admin > Mobile Demo, Settings card, Module Search): pick role chip / login -> `LWBViewAs.start(id,client,true,{demo:true})`
+(same View as user session: real menu, pages, row rules, database READ ONLY). The page then shows a 390 px phone frame
+(iframe, scaled to the screen) + "Pages of this role" (read from the phone's side menu) + "Dummy entries" list.
+`view-as.js` demo mode: table insert / update / delete answered in the browser (never sent; edit/delete read the real rows
+first), Edge Function and Storage uploads answered "ok", RPCs that hit the read-only database answered `{ok:true,demo:true}`;
+each one logged in localStorage `lwbDemoLog`. Logout inside the phone = end demo (Admin stays logged in). No strip inside
+the frame; `erp-shell.js` live-refresh broadcast is off while viewing. No SQL.
+
+
 ## Dashboard layout with no blank space (18 Dec 2026, Mohit)
 
 Mohit: "itna blank jagah ... automatic adjust, kaun sa module kahan". Admin Dashboard on a computer (lwb-home.js / lwb-premium.css):

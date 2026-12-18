@@ -11,7 +11,7 @@
   const vaOn=()=>{try{return !!localStorage.getItem("lwbViewAs")}catch(e){return false}};
   if(vaOn()&&!window.LWBViewAs&&!document.querySelector('script[src*="view-as.js"]')){
     const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
-    const s=document.createElement("script");s.src=base+"view-as.js?v=20261216sx";(document.head||document.documentElement).appendChild(s);
+    const s=document.createElement("script");s.src=base+"view-as.js?v=20261218md";(document.head||document.documentElement).appendChild(s);
   }
   // LWB loading sign (lwb-loader.js, Mohit 11 Dec 2026): every "Loading…" on ERP pages shows the LWB logo with a gold ring.
   if(!window.LWBLoader&&!document.querySelector('script[src*="lwb-loader.js"]')){
@@ -270,6 +270,8 @@
       {t:"Staff App Use",h:"staff-app.html",i:"users",r:"admin",k:"staff app use usage active inactive online offline login installed driver ready trip assign last seen employee 42 kaun app chala raha activity dashboard"},
       // View as user (Mohit, 7 Dec 2026): see the site exactly as one login sees it, view only (view-as.js).
       {t:"View as User",h:"users.html#viewas",i:"users",r:"admin",k:"view as user see what staff sees login as preview check user view nadim salesman"},
+      // 📱 Mobile Demo (Mohit, 18 Dec 2026): any role's phone app in a phone frame on the PC; every save there is a dummy entry (view-as.js demo).
+      {t:"Mobile Demo",h:"mobile-demo.html",i:"users",r:"admin",k:"mobile demo phone view preview app dummy entry practice training test godown manager salesman driver role app kaise dikhta"},
       {t:"Team Work Report",h:"team-report.html",i:"users",r:"admin manager"},
       // Change History (Mohit, 5 Nov 2026): who added / edited / deleted what. Admin only.
       {t:"Change History",h:"change-history.html",i:"undo",r:"admin",k:"history audit log who edited changed deleted added employee activity"},
@@ -1085,7 +1087,7 @@
       const c=window.__lwbBellClient||(window.__lwbBellClient=window.supabase.createClient(URL_,KEY_));LWBViewAs.pick(c)};
     if(window.LWBViewAs){go();return}
     const cur=document.querySelector('script[src*="erp-shell.js"]'),base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
-    const s=document.createElement("script");s.src=base+"view-as.js?v=20261216sx";s.onload=go;document.head.appendChild(s);
+    const s=document.createElement("script");s.src=base+"view-as.js?v=20261218md";s.onload=go;document.head.appendChild(s);
   }
   async function refreshAccess(role){
     try{
@@ -1719,6 +1721,7 @@
   let bc=null;try{bc=new BroadcastChannel("lwb-live")}catch(e){}
   let chan=null,chanReady=false;
   function announce(tables){
+    if(vaOn())return; // View as / 📱 Mobile Demo: nothing was really saved, so other people's pages need no refresh
     const msg={id:tabId+"-"+Date.now(),from:tabId,page:PAGE,t:tables.slice(0,8),at:Date.now()};
     try{bc&&bc.postMessage(msg)}catch(e){}
     try{if(chan&&chanReady)chan.send({type:"broadcast",event:"changed",payload:msg})}catch(e){}
