@@ -11,6 +11,13 @@
 - Admin Dashboard: when the side column (#rdSide) has nothing visible, Order Flow and Salesman sit side by side at full width
   (role-dashboard.css, :has()). Top SKUs table on phone stays a table (data-noreflow, no margin bar). P&L net loss row forced red.
   Note: Recent orders on the home already shows only the latest 6 (lwb-home.js .limit(6)). No SQL.
+## Godown Manager Dashboard = tile menu with numbers (18 Dec 2026, Mohit)
+
+Mohit: the tile menu (screen 6) should BE the Godown Manager Dashboard, with a small number like how many vehicles are in loading.
+`role-dashboard.js` warehouse(): Gate duty line + `ERPGmTilesHtml(role,page,counts,skip)` (new in `erp-shell.js`, shared with
+the ☰/More sheet) with number badges: Loading (vehicles to load, "x loading · cases"), Purchase inward, Gate Pass, Returns,
+My tasks. Totals strip + work cards fold under "My work details". New "Add return" tile (`driver-returns.html?add=1`).
+Gate Pass › Returns: "+ Add return (no bill)" was shown only to today's Gate Pass holder (canOut); now every Godown Manager. No SQL.
 
 ## Search with ICICI-style category tiles (18 Dec 2026, Mohit)
 
