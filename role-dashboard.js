@@ -363,10 +363,18 @@
   /* ---------- layout ---------- */
   // Pending Work (dashboard.html's lwb_my_verify_queue card) sits on top of the side column;
   // it is lifted out first so a repaint never deletes it.
+  // Calm refresh (Mohit, 18 Dec 2026): an auto / manual refresh no longer wipes and rebuilds the whole page.
+  // Same numbers -> nothing on screen is touched. Changed -> the cards are swapped in one go, and the Business
+  // Overview block (#bzDash) is kept as it is and only its numbers are updated (no "Loading…" flash, no jump).
+  let lastHtml="";
   function paint(html){
+    if(html===lastHtml&&box.querySelector(".rd-card,.rd-grid")){brandPick(false);return}
+    lastHtml=html;
     const v=document.getElementById("verifyCard"),home=document.querySelector(".side-col");
     if(v&&home&&box.contains(v))home.prepend(v);
+    const oldBz=box.querySelector("#bzDash");if(oldBz)oldBz.remove();
     box.innerHTML=html;
+    const nbz=box.querySelector("#bzDash");if(oldBz&&nbz&&oldBz.querySelector(".bz-kpis"))nbz.replaceWith(oldBz);
     if(window.ERPList)box.querySelectorAll("[data-list]").forEach(el=>ERPList.card(el,()=>{const m=LISTS.get(el.dataset.list);return m&&m()},el.classList.contains("rd-step")?false:undefined));
     // Brand: only the picker in the top bar now (Mohit, 19 Nov 2026); the dashboard follows it.
     brandPick(false);
@@ -908,7 +916,7 @@
   document.addEventListener("lwb:period",()=>{if(ROLE==="accounts"&&box)render()});
   async function render(){
     const my=++seq;
-    LISTS=new Map();
+    LISTS=new Map();LN=0;
     BIZ=null;
     try{await brands();const html=await ROLES[ROLE]();if(my===seq){paint(html);if(BIZ&&window.LWBBizDash)LWBBizDash.mount(box.querySelector("#bzDash"),BIZ)}}catch(e){console.error(e);if(my===seq&&!box.querySelector(".rd-card"))paint('<div class="rd-empty">Dashboard could not load. Tap refresh.</div>')}
   }

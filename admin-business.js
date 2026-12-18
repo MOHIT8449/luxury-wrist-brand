@@ -310,7 +310,7 @@
     const {S,P,E,SV,RO}=M,rOn=roiView()&&RO.ok,ra=rOn?RO.amount:0,gpPct=pctTxt(S.gp,S.known),net=S.gp+ra-E.total,ch=M.prev?Math.round((M.curTot-M.prev)/M.prev*100):null;
     const rangeTxt=R.from===R.to?dmy(R.from):dm(R.from)+" – "+dm(R.to);
     const out=CTX.out,short=CTX.short,pend=CTX.pending;
-    DET=new Map();
+    DET=new Map();DN=0;
     // Popup makers (each returns ERPList.open options)
     const rt=" · "+rangeTxt,known=M.L.filter(l=>l.land!=null),gp=gpOk();
     const salesD=()=>poList("Sales","PO-wise"+rt+" (cancelled / rejected not counted)",M.L,"sales-tracking.html");
@@ -383,7 +383,7 @@
     const seg='<div class="bz-seg" role="group" aria-label="Period">'+RANGES.map(r=>'<button type="button" data-bz="'+r[0]+'" title="'+r[1]+'"'+(r[0]===R.key?' class="on" aria-pressed="true"':' aria-pressed="false"')+'><span class="bz-fl">'+r[1]+'</span><span class="bz-sh">'+r[2]+"</span></button>").join("")+"</div>";
     const tday=today();
     const cus=R.key==="custom"?'<span class="bz-cus"><label>From <input type="date" id="bzFrom" value="'+R.from+'" max="'+tday+'" min="2020-01-01"></label><label>To <input type="date" id="bzTo" value="'+R.to+'" min="'+R.from+'" max="'+tday+'"></label></span>':"";
-    EL.innerHTML='<div class="bz-hd"><h2>Business Overview</h2>'+(window.LWBPeriod?"":seg+cus)+(window.LWBPeriod||!cus?'<span class="bz-rg">'+esc(rangeTxt)+"</span>":"")+'<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Sales = SKU qty × PO rate by order date (cancelled not counted). Gross profit = (rate − landing before ROI) × qty; landing from Rate &amp; Scheme (Coca-Cola) or Rajnigandha Rate List. Company ROI = Coca-Cola purchase cases × the ROI ₹ the company gave that month (tap the row to set a month). Net profit = Gross profit − Expenses; ROI ON adds Company ROI to both. Purchase = Goods Inward invoice total by received date. Expenses = Accounts money-out entries, without Supplier payment, Contra (bank transfer), Asset purchase and GST / Tax paid. Stock value = godown stock × landing.">i</button>'+(gp&&RO.ok?'<button type="button" class="bz-roi'+(rOn?" on":"")+'" data-bzroi aria-pressed="'+rOn+'" title="ON = profit with company ROI · OFF = without ROI">ROI '+(rOn?"ON":"OFF")+'</button>':"")+'</div>'+
+    const html='<div class="bz-hd"><h2>Business Overview</h2>'+(window.LWBPeriod?"":seg+cus)+(window.LWBPeriod||!cus?'<span class="bz-rg">'+esc(rangeTxt)+"</span>":"")+'<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Sales = SKU qty × PO rate by order date (cancelled not counted). Gross profit = (rate − landing before ROI) × qty; landing from Rate &amp; Scheme (Coca-Cola) or Rajnigandha Rate List. Company ROI = Coca-Cola purchase cases × the ROI ₹ the company gave that month (tap the row to set a month). Net profit = Gross profit − Expenses; ROI ON adds Company ROI to both. Purchase = Goods Inward invoice total by received date. Expenses = Accounts money-out entries, without Supplier payment, Contra (bank transfer), Asset purchase and GST / Tax paid. Stock value = godown stock × landing.">i</button>'+(gp&&RO.ok?'<button type="button" class="bz-roi'+(rOn?" on":"")+'" data-bzroi aria-pressed="'+rOn+'" title="ON = profit with company ROI · OFF = without ROI">ROI '+(rOn?"ON":"OFF")+'</button>':"")+'</div>'+
       '<div class="bz-kpis bz-k5'+(k.filter(Boolean).length<5?" bz-few":"")+'">'+k.filter(Boolean).join("")+"</div>"+
       '<div class="bz-kpis bz-k4">'+k2.join("")+"</div>"+
       '<div class="bz-g bz-r2"><section class="bz-c"><h3>Day-wise Sales<span class="bz-leg"><span><i style="background:'+COL.sales+'"></i>Sales</span>'+(gp?'<span><i style="background:'+COL.gp+'"></i>Gross profit (in sales)</span>':"")+'<span><i style="background:'+COL.purch+'"></i>Purchase</span>'+'</span></h3><div class="bz-chart" id="bzChart"></div></section>'+
@@ -393,6 +393,9 @@
       (gp?'<section class="bz-c"><h3>Profit &amp; Loss<span class="bz-r">'+esc(rangeTxt)+"</span></h3>"+plH+"</section>":'<section class="bz-c"><h3>Needs attention</h3><div class="bz-al">'+(CTX.alerts||'<div class="bz-empty">✓ No alerts right now.</div>')+"</div></section>")+"</div>"+
       '<div class="bz-g bz-r3"><section class="bz-c"><h3>Top SKUs<span class="bz-r">sales · '+(gp?"margin · ":"")+'stock days</span></h3>'+skH+"</section>"+
       (gp&&!PH()?'<section class="bz-c"><h3>Needs attention</h3><div class="bz-al">'+(CTX.alerts||'<div class="bz-empty">✓ No alerts right now.</div>')+"</div></section>":"")+"</div>";
+    // Calm refresh (18 Dec 2026): same numbers as on screen -> leave the block untouched (no redraw, no flicker).
+    if(EL._html===html&&EL.querySelector(".bz-kpis")){EL._M=M;EL._R=R;return}
+    EL.innerHTML=html;EL._html=html;
     const draw=()=>{const c=EL.querySelector("#bzChart");if(!c)return;
       lineChart(c,M.days,[{t:"Sales",c:COL.sales,v:M.days.map(d=>M.byDay.get(d).s),raw:M.days.map(d=>M.byDay.get(d).s)},
         {t:"Purchase",c:COL.purch,v:M.days.map(d=>M.byDay.get(d).p),raw:M.days.map(d=>M.byDay.get(d).p)},
@@ -407,7 +410,7 @@
     if(!EL||!CTX)return;
     const my=++seq,rk=getRange(),R={...rangeOf(rk),key:rk};
     if(!EL.querySelector(".bz-kpis"))EL.innerHTML='<div class="bz-empty">Loading business overview…</div>';
-    else EL.classList.add("bz-busy");
+    else if(!(window.ERPLive&&ERPLive.quiet))EL.classList.add("bz-busy"); // auto refresh: no grey-out, numbers just update
     try{
       // Speed (19 Nov 2026): the rows read do not depend on the brand (build() filters by brand), so a brand
       // change draws again from what is already loaded. Each date chip is kept for 2 minutes, and the other
