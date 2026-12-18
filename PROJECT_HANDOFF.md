@@ -10,6 +10,14 @@
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
+## Rate card: Category picker with tick boxes (18 Dec 2026, Mohit)
+- Mohit: the Category drop-down did not open, and wanted tick boxes on categories so the party photo has only those.
+- Why it did not open: `erp-select.js` turns every <select> with 6+ options into a search pop-up added to <body>, which sits
+  behind the Rate card <dialog> (top layer). Fix in `rate-card.js`: no <select>; own button + pop-up inside the dialog
+  (`#rcCatW`) with a tick box per category, "All categories" and Done. Ticked categories (`catSel`) = only their packs on
+  screen; 📷 Image with no pack ticked uses the packs on screen, so it sends only those categories. No SQL.
+- Mohit: no "Grade A+ · Offer ₹x is higher" line under each pack (grade is in the header). That text now shows only in the ⓘ panel as "Rate from …".
+
 ## Phone: PO Save bar sat mid-page, order saved after one SKU (18 Dec 2026, Mohit)
 - Salesman: in New PO / Modify, after one SKU the order "saved by itself". Cause: #836/#837 phone look gave every
   `.erp-main>*` a page-in animation with `animation-fill-mode: both`; the kept transform makes the element a containing

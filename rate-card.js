@@ -19,7 +19,7 @@
   let canEditRates = false, peopleOpen = false, histOpen = -1, histRows = null;
   let roiLines = new Map();
   let imgOpen = false, lastRows = [];   // 16 Dec 2026 (Mohit): 📷 Image view; packs on screen now
-  let cat = "", sel = new Set(), lastAll = [], sentOpen = false, sentRows = null, sentPick = -1, quoteDone = null, askEdits = new Map(), askBusy = false;   // filter chip, typed "Party asks ₹" per pack   // pack / item key -> {roi, offer_no}: Party Rate Offer lines marked "ROI rate" (Admin / Sales Head)
+  let catSel = new Set(), sel = new Set(), lastAll = [], sentOpen = false, sentRows = null, sentPick = -1, quoteDone = null, askEdits = new Map(), askBusy = false;   // filter chip, typed "Party asks ₹" per pack   // pack / item key -> {roi, offer_no}: Party Rate Offer lines marked "ROI rate" (Admin / Sales Head)
   /* 18 Dec 2026 (Mohit): professional look like Flipkart Seller Hub (white, clean lines, one accent), LWB teal + gold. */
   const css = `
 #rateCardDlg{--rc-ink:#212121;--rc-mute:#6b7280;--rc-line:#e8eaee;--rc-teal:#0f3b45;--rc-gold:#b8892a;--rc-blue:#2874f0;--rc-green:#1a7f37;--rc-red:#c62828;
@@ -46,10 +46,21 @@
 .rc-tools [hidden],.rc-tools[hidden]{display:none!important}
 .rc-ml{display:none;font-size:10.5px;color:#8a909a;font-weight:500;margin-top:2px;white-space:nowrap}
 .rc-tools{display:flex;gap:8px;align-items:center;padding:10px 14px}
-.rc-tools input,.rc-tools select{height:36px;border:1px solid var(--rc-line);border-radius:6px;font-size:13.5px;color:var(--rc-ink);background:#fff;margin:0}
-.rc-tools input{flex:1 1 140px;min-width:0;padding:0 10px 0 34px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 10px center/16px no-repeat}
-.rc-tools input:focus,.rc-tools select:focus{outline:none;border-color:var(--rc-blue)}
-.rc-tools select{flex:0 1 170px;min-width:0;padding:0 8px;font-weight:600}
+#rcFind{height:36px;border:1px solid var(--rc-line);border-radius:6px;font-size:13.5px;color:var(--rc-ink);background:#fff;margin:0}
+#rcFind{flex:1 1 140px;min-width:0;padding:0 10px 0 34px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 10px center/16px no-repeat}
+#rcFind:focus{outline:none;border-color:var(--rc-blue)}
+.rc-cw{position:relative;flex:0 1 190px;min-width:0}
+.rc-cb{width:100%;height:36px;border:1px solid var(--rc-line);border-radius:6px;background:#fff;padding:0 28px 0 10px;font-size:13.5px;font-weight:600;color:var(--rc-ink);cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 8px center/16px no-repeat}
+.rc-cb.on{border-color:var(--rc-blue);color:var(--rc-blue);background-color:#f2f7ff}
+.rc-cw.open .rc-cb{border-color:var(--rc-blue)}
+.rc-cf{display:none;position:absolute;left:0;top:calc(100% + 4px);z-index:30;min-width:100%;width:max-content;max-width:min(300px,calc(100vw - 40px));max-height:min(360px,60dvh);overflow:auto;background:#fff;border-radius:8px;box-shadow:0 10px 30px #0f192929,0 0 0 1px #0f19290d;padding:6px 0}
+.rc-cw.open .rc-cf{display:block}
+.rc-cf label{display:flex;align-items:center;gap:9px;padding:8px 14px;font-size:13.5px;color:var(--rc-ink);cursor:pointer;white-space:nowrap}
+.rc-cf label:hover{background:#f5f6f8}.rc-cf label.all{border-bottom:1px solid var(--rc-line);font-weight:600}
+.rc-cf label small{margin-left:auto;padding-left:12px;color:var(--rc-mute);font-size:12px}
+.rc-cf input{width:17px;height:17px;margin:0;accent-color:var(--rc-blue);cursor:pointer}
+.rc-cf button{display:block;margin:6px 14px 4px auto;height:30px;padding:0 16px;border-radius:6px;border:0;background:var(--rc-blue);color:#fff;font-weight:600;font-size:13px;cursor:pointer}
 .rc-roi{flex:none;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 10px;border-radius:6px;border:1px solid var(--rc-line);background:#fff;color:var(--rc-ink);font-weight:600;font-size:12.5px;cursor:pointer;white-space:nowrap}
 .rc-roi::before{content:"";width:28px;height:16px;border-radius:8px;background:#cfd4dc;box-shadow:inset -12px 0 0 2px #cfd4dc,inset 0 0 0 2px #cfd4dc,inset 0 0 0 16px #fff;transition:.15s}
 .rc-roi.on::before{background:var(--rc-blue);box-shadow:inset 12px 0 0 2px var(--rc-blue),inset 0 0 0 2px var(--rc-blue),inset 0 0 0 16px #fff}
@@ -153,7 +164,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
 .gt-rc{height:28px;padding:0 11px;border-radius:999px;border:1px solid #1d5fa8;background:#eef4fc;color:#1d5fa8;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap}
 .gt-rc:hover{background:#dbe8f8}
 @media (max-width:560px){
-  .rc-head{padding:10px 10px 8px}.rc-tools{padding:8px 10px;gap:6px;flex-wrap:wrap}.rc-tools input{flex:1 1 100%}.rc-tools select{flex:1 1 0}
+  .rc-head{padding:10px 10px 8px}.rc-tools{padding:8px 10px;gap:6px;flex-wrap:wrap}#rcFind{flex:1 1 100%}.rc-cw{flex:1 1 0}
   .rc-t{font-size:12.5px}.rc-t th{font-size:10.5px;padding:7px 4px;line-height:1.15}.rc-t td{padding:7px 4px}
   .rc-t th:first-child,.rc-t td:first-child{padding-left:8px}
   .rc-ck{width:30px}.rc-cr{width:72px}.rc-cl{width:60px}.rc-cm{width:58px}.rc-ca{width:68px}
@@ -185,7 +196,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
         '<button type="button" id="rcPpl" hidden title="Who can change rates">👥 Who can change rates</button>' +
         '<button type="button" id="rcMore" hidden title="One-time offer, many parties at once, ROI report">↗ Party Rate Offer page</button></div></div>' +
       '<button type="button" class="rc-x" aria-label="Close" data-close>✕</button></div>' +
-      '<div class="rc-tools"><input id="rcFind" type="search" placeholder="Search pack (e.g. 250)" autocomplete="off"><select id="rcCat" aria-label="Category"></select><button type="button" id="rcRoi" class="rc-roi" hidden>ROI</button></div>' +
+      '<div class="rc-tools"><input id="rcFind" type="search" placeholder="Search pack (e.g. 250)" autocomplete="off"><div class="rc-cw" id="rcCatW"><button type="button" class="rc-cb" id="rcCatB" aria-haspopup="true" aria-expanded="false">All categories</button><div class="rc-cf" id="rcCatF"></div></div><button type="button" id="rcRoi" class="rc-roi" hidden>ROI</button></div>' +
       '<div class="rc-list" id="rcList"></div>' +
       '<div class="rc-foot"><span class="rc-note" id="rcNote"></span><button type="button" id="rcAsk" class="rc-asks" hidden disabled title="Send the rate the party asks to Sales Head / Admin">Send rate ask</button><button type="button" id="rcSent" class="rc-imgb rc-sentb" title="Rate lists sent to this party: which day, which rate">🕘<span class="rc-wd"> Sent</span></button><button type="button" id="rcImg" class="rc-imgb" title="Photo of pack name + rate, to send the party on WhatsApp. Tick packs to send only those.">📷 Image</button><button type="button" id="rcSave" class="rc-save" hidden disabled>Save</button><button type="button" data-close>Close</button></div></div>';
     document.body.appendChild(d);
@@ -195,7 +206,18 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     d.addEventListener("keydown", e => { if(e.key === "Escape" && d.querySelector(".lwb-ws-back")) d._wsEsc = Date.now(); }, true);
     d.addEventListener("cancel", e => { if(d.querySelector(".lwb-ws-back") || Date.now() - (d._wsEsc || 0) < 600){ e.preventDefault(); return; } if((edits.size || askEdits.size) && !confirm("Changed rates are not saved. Close?")) e.preventDefault(); });
     d.querySelector("#rcFind").oninput = () => paint();
-    d.querySelector("#rcCat").onchange = e => { cat = e.target.value; paint(); };
+    // 18 Dec 2026 (Mohit): category picker with tick boxes (the page's searchable drop-down opens behind this popup, so
+    // no <select> here). Ticked categories = only their packs on screen; 📷 Image with no pack ticked = those packs.
+    const cw = d.querySelector("#rcCatW"), cb = d.querySelector("#rcCatB");
+    const cShut = () => { cw.classList.remove("open"); cb.setAttribute("aria-expanded", "false"); };
+    cb.onclick = e => { e.stopPropagation(); const o = cw.classList.toggle("open"); cb.setAttribute("aria-expanded", String(o)); };
+    d.addEventListener("click", e => { if(!cw.contains(e.target)) cShut(); });
+    d.querySelector("#rcCatF").addEventListener("change", e => {
+      const c = e.target.dataset.c; if(c == null) return;
+      if(c === "*") catSel.clear(); else e.target.checked ? catSel.add(c) : catSel.delete(c);
+      paint(); cw.classList.add("open");
+    });
+    d.querySelector("#rcCatF").addEventListener("click", e => { if(e.target.dataset.done != null) cShut(); });
     d.querySelector("#rcRoi").onclick = () => { roiOn = !roiOn; paint(); };
     d.querySelector("#rcImg").onclick = () => { imgOpen = !imgOpen; peopleOpen = false; sentOpen = false; quoteDone = null; imgOpen ? image() : paint(); foot(); };
     d.querySelector("#rcSent").onclick = () => { sentOpen = !sentOpen; imgOpen = false; peopleOpen = false; sentOpen ? sent() : paint(); foot(); };
@@ -321,15 +343,19 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     // Category wise: groups in the order of their first pack; packs keep their order inside a group.
     const cats = []; bp0.forEach(p => { const c = catOf(p); if(!cats.includes(c)) cats.push(c); });
     const bp = lastAll = cats.flatMap(c => bp0.filter(p => catOf(p) === c));
-    const cs = d.querySelector("#rcCat");
-    if(cat && !cats.includes(cat)) cat = "";
-    cs.innerHTML = '<option value="">All categories (' + bp.length + ")</option>" + cats.map(c => '<option value="' + esc(c) + '"' + (c === cat ? " selected" : "") + ">" + esc(c || "Other") + " (" + bp.filter(p => catOf(p) === c).length + ")</option>").join("");
-    cs.hidden = cats.length < 2;
+    [...catSel].forEach(c => { if(!cats.includes(c)) catSel.delete(c); });
+    const cw = d.querySelector("#rcCatW"), cb = d.querySelector("#rcCatB");
+    cw.hidden = cats.length < 2;
+    cb.textContent = !catSel.size ? "All categories" : catSel.size === 1 ? ([...catSel][0] || "Other") : catSel.size + " categories";
+    cb.classList.toggle("on", catSel.size > 0);
+    d.querySelector("#rcCatF").innerHTML = '<label class="all"><input type="checkbox" data-c="*"' + (catSel.size ? "" : " checked") + "> All categories <small>" + bp.length + "</small></label>" +
+      cats.map(c => '<label><input type="checkbox" data-c="' + esc(c) + '"' + (catSel.has(c) ? " checked" : "") + "> " + esc(c || "Other") + " <small>" + bp.filter(p => catOf(p) === c).length + "</small></label>").join("") +
+      '<button type="button" data-done>Done</button>';
     // Buying status for this party + its asked rates (push-items.js, Mohit 6 Dec 2026). 18 Dec: status shown in ⓘ only.
     const PS = window.LWBPush && LWBPush.state.ok ? LWBPush : null;
     const stOf = p => PS ? PS.statusOf(p.skus) : null;
     const askOf = p => { if(!PS) return null; const ks = [rk(p.pack)].concat(p.skus); return PS.state.asks.find(a => ks.includes(rk(a.item_key || a.item))) || null; };
-    const rows = bp.filter(p => (!q || p.pack.toUpperCase().includes(q) || p.skus.some(k => k.includes(q))) && (!cat || catOf(p) === cat));
+    const rows = bp.filter(p => (!q || p.pack.toUpperCase().includes(q) || p.skus.some(k => k.includes(q))) && (!catSel.size || catSel.has(catOf(p))));
     lastRows = rows;
     const showA = !canEdit && !!PS;   // cannot change the rate here: type what the party asks
     if(!rows.length){ list.innerHTML = '<p class="rc-empty">' + (bp.length ? "No pack matches." : packs.length ? "Rate card has no pack of the brand picked on top." : "No rate packs in Rate & Scheme yet.") + "</p>"; return; }
@@ -338,7 +364,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     const lh = admin() ? "LANDING" : "NET LANDING", nCol = 2 + (showL ? 1 : 0) + (showLc ? 1 : 0) + (showA ? 1 : 0) + 1;
     // Only packs with a rate can be ticked (nothing to send otherwise).
     const canTick = rows.filter(p => line(p).rate != null), allOn = canTick.length > 0 && canTick.every(p => sel.has(packs.indexOf(p)));
-    const grp = cats.length > 1 && !cat;
+    const grp = cats.length > 1 && catSel.size !== 1;
     let lastCat = null;
     list.innerHTML = '<table class="rc-t" data-cf-off><colgroup><col class="rc-ck"><col><col class="rc-cr">' + (showLc ? '<col class="rc-cl">' : "") + (showL ? '<col class="rc-cm">' : "") + (showA ? '<col class="rc-ca">' : "") + "</colgroup>" +
       '<thead><tr><th><input type="checkbox" id="rcAll" aria-label="Tick all packs on screen"' + (allOn ? " checked" : "") + (canTick.length ? "" : " disabled") + "></th><th>PACK</th><th>RATE ₹</th>" + (showLc ? "<th>" + lh + "</th>" : "") + (showL ? "<th>MARGIN</th>" : "") + (showA ? "<th>PARTY ASKS ₹</th>" : "") + "</tr></thead><tbody>" +
@@ -362,17 +388,18 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
         // Rate ask only for an item not taken for 30+ days, once in 30 days (lwb_party_rate_ask_rules_setup.sql).
         const blk = PS && !(ask && ask.status === "PENDING") ? PS.askBlock([p.pack].concat(p.skus), ps) : "";
         const aSt = !ask ? "" : ask.status === "PENDING" ? '<span class="rc-as p">₹' + nf(ask.asked) + " pending</span>" : ask.status === "REJECTED" ? '<span class="rc-as r">₹' + nf(ask.asked) + " rejected</span>" : '<span class="rc-as g">Given ₹' + nf(ask.final_rate) + "</span>";
+        // 18 Dec 2026 (Mohit): no "Grade A+ · Offer ₹x is higher" line under the pack (grade is on top); it is in the ⓘ.
         const sub = L.src + (L.hi ? " · " + L.hi : "");
         return gh + '<tr data-i="' + i + '"' + (cls ? ' class="' + cls + '"' : "") + '><td><input type="checkbox" data-sel="' + i + '"' + (sel.has(i) ? " checked" : "") + (L.rate == null ? " disabled" : "") + ' aria-label="Tick ' + esc(p.pack) + ' to send"></td>' +
           '<td class="rc-p"><b>' + esc(p.pack) + '<button type="button" class="rc-i' + (histOpen === i ? " on" : "") + '" data-h="' + i + '" aria-label="Details of ' + esc(p.pack) + '" title="Rate change history and last buying">i</button>' +
           (skuAdd ? '<button type="button" class="rc-add" data-add="' + i + '" title="Add ' + esc(skuAdd) + ' to this PO" aria-label="Add to PO">+</button>' : "") + "</b>" +
-          (sub ? "<small" + (L.hi ? ' class="hi"' : "") + ">" + esc(sub) + "</small>" : "") + tag + roiBtn + warn + pend + "</td>" +
+          tag + roiBtn + warn + pend + "</td>" +
           "<td>" + (canEdit ? '<input class="rc-in" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(r == null ? "" : r) + '" aria-label="Rate for ' + esc(p.pack) + '">'
             : L.rate == null ? '<span class="rc-r none">Not set</span>' : '<span class="rc-r">₹' + nf(L.rate) + "</span>") + "</td>" +
           (showLc ? '<td class="rc-l">' + (land == null ? "—" : nf(land) + (admin() && ro > 0 ? '<small class="rc-roiv">ROI −' + nf(ro) + "</small>" : "")) + "</td>" : "") + (showL ? '<td class="rc-m ' + (m == null ? "" : m > 0 ? "pos" : "neg") + '">' + (m == null ? "—" : "<b>" + (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m)) + "</b>") + (land == null ? "" : '<small class="rc-ml">L ' + nf(land) + "</small>") + "</td>" : "") +
           (showA ? "<td>" + (blk ? '<span class="rc-as" style="color:#8a909a;white-space:normal" title="Rate ask only for items not taken for 30+ days, once in 30 days">' + (blk === "Bought in the last 30 days" ? "—" : esc(blk)) + "</span>"
             : '<input class="rc-ask' + (aw ? " on" : "") + '" type="number" inputmode="decimal" step="0.01" min="0" placeholder="₹" value="' + esc(aw) + '" aria-label="Rate the party asks for ' + esc(p.pack) + '">' + aSt) + "</td>" : "") + "</tr>" +
-          (histOpen === i ? '<tr class="rc-h"><td colspan="' + nCol + '">' + statusHtml(p, ps) + (canHist() ? histHtml() : "") + "</td></tr>" : "");
+          (histOpen === i ? '<tr class="rc-h"><td colspan="' + nCol + '">' + (sub ? '<div class="rc-st"><span>Rate from <b>' + esc(sub) + "</b></span></div>" : "") + statusHtml(p, ps) + (canHist() ? histHtml() : "") + "</td></tr>" : "");
       }).join("") + "</tbody></table>";
     const tick = (ids, on) => { ids.forEach(j => on ? sel.add(j) : sel.delete(j)); paint(); };
     list.querySelector("#rcAll").onchange = e => tick(canTick.map(p => packs.indexOf(p)), e.target.checked);
@@ -436,6 +463,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     if(!(imgOpen && quoteDone)) d.querySelector("#rcNote").classList.remove("rc-ok");
     if(imgOpen){ if(!quoteDone) d.querySelector("#rcNote").textContent = "Pack, category + rate only. Kept in 🕘 Sent when you share it."; return; }
     if(sentOpen){ d.querySelector("#rcNote").textContent = "Rate lists sent to this party, newest first."; return; }
+    if(!sel.size && !n && catSel.size){ d.querySelector("#rcNote").innerHTML = "<b>" + catSel.size + " categor" + (catSel.size > 1 ? "ies" : "y") + "</b> picked. 📷 Image = their packs."; return; }
     if(sel.size && !n){ d.querySelector("#rcNote").innerHTML = "<b>" + sel.size + " ticked</b>. Tap 📤 Send for the party image / WhatsApp."; return; }
     d.querySelector("#rcNote").textContent = canEditRates ? (n ? "Saved as this party's rate from today (Party Rate Offer)." : "Type a new rate to change it for this party.") : window.LWBPush && LWBPush.state.ok ? "Party asks ₹: only for items not taken 30+ days, once in 30 days." : "View only";
   }
@@ -718,7 +746,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
   }
   window.openRateCard = async function(){
     if(!selectedParty) return;
-    const d = dlg(); edits.clear(); roiPick.clear(); askEdits.clear(); peopleOpen = false; imgOpen = false; histOpen = -1; cat = "";
+    const d = dlg(); edits.clear(); roiPick.clear(); askEdits.clear(); peopleOpen = false; imgOpen = false; histOpen = -1; catSel = new Set();
     sel = new Set(); sentOpen = false; sentRows = null; sentPick = -1; quoteDone = null;
     d.querySelector("#rcTitle").innerHTML = "Rate card<b>" + esc(String(selectedParty.customer_name || "").toUpperCase()) + "</b>";
     const g = pickGrade(), fs = focusSlab();
