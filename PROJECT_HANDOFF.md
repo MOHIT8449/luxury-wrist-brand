@@ -16,6 +16,14 @@ SQL (`lwb_driver_trip_v2_setup.sql`): `shop_photo2`, `far_m` per stop, `lwb_dtri
 while the payment-hide switch is ON. Not done: party Old due (ledger is not readable for a driver), party WhatsApp OTP,
 cashier OTP, unload / payment / return screens restyle (driver-delivery.html, next).
 
+## Godown Manager tile menu on phone (18 Dec 2026, Mohit)
+
+Mohit picked "screen 6" from the Godown Manager app design (thread: Design Godown Manager role app). For role `warehouse`
+on phone / tablet (≤980px): bottom bar = Today · Loading · Inward (Purchase list) · Stock · More. More or ☰ opens
+`gmTiles()` in `erp-shell.js`: big tiles in 4 groups (Daily work, Stock, People & vehicles, Me), only pages this login
+may open (`menuForMe`); any other ticked page shows under "Other". "Full list" opens the old side menu. Desktop unchanged.
+Test: `tests/gm-menu` (playwright). No SQL.
+
 ## Driver trip: prototype look (18 Dec 2026, Mohit)
 
 Mohit: the merged v3 kept the old page look; he wanted the approved prototype look. `driver-trip.html` now has: dark green
