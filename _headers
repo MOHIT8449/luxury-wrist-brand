@@ -86,6 +86,8 @@
   Cache-Control: no-cache
 /role-dashboard.css
   Cache-Control: no-cache
+/lwb-v2.css
+  Cache-Control: no-cache
 /order-entry
   Cache-Control: no-cache
 /order-entry.html

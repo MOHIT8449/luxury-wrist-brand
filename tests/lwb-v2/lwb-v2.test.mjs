@@ -1,0 +1,13 @@
+// New design (v2): every Sales page opts in, the look file has no logic, and KPI cards are never painted as green buttons.
+import test from "node:test";import assert from "node:assert/strict";import fs from "node:fs";
+const R=new URL("../../",import.meta.url),read=f=>fs.readFileSync(new URL(f,R),"utf8");
+const SALES="order-entry warehouse-orders my-sales direct-vehicle web-orders quick-slip rajni-rates party-calls party-mobile party-owner market-report sales-targets sales-tracking party-buying sales-team driver-returns sales-return credit-note sales payment-collection party-rates po-maker".split(" ");
+test("every Sales page loads lwb-v2.css once and has body class lwb-v2",()=>{for(const p of SALES){const s=read(p+".html");
+  assert.equal((s.match(/href="lwb-v2\.css/g)||[]).length,1,p);assert.match(s,/<body[^>]*class="[^"]*\blwb-v2\b/,p);
+  assert.ok(s.indexOf("lwb-v2.css")<s.indexOf("</head>"),p+" link in head")}});
+const top=s=>{const o=[];let d=0,b="";for(const ch of s){if(ch==="(")d++;if(ch===")")d--;if(ch===","&&!d){o.push(b);b=""}else b+=ch}o.push(b);return o};
+test("lwb-v2.css only styles body.lwb-v2 and has no imports or urls",()=>{const c=read("lwb-v2.css").replace(/\/\*[\s\S]*?\*\//g,"");
+  assert.doesNotMatch(c,/@import|url\(/);
+  for(const r of c.split("}").map(x=>x.split("{")[0].trim()).filter(x=>x&&!x.startsWith("@")))for(const sel of top(r))assert.match(sel.trim(),/^body\.erp\.lwb-v2\b/,sel)});
+test("the green button colour skips KPI cards",()=>{for(const f of ["erp-shell.css","lwb-corporate.css"]){const c=read(f);
+  for(const m of c.matchAll(/:is\(\.green,\.btn-green,\.approve,\.accept\)([^{]*)\{background/g))assert.match(m[1],/:not\(\[class\*=kpi\]\)/,f)}});
