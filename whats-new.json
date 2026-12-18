@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 161, "date": "2026-12-18", "roles": ["*"], "page": "dashboard.html",
+     "en": {"t": "Search (Ctrl K) now has categories with icons, like a bank app", "d": "Open search: chips Sales, Payments, Accounts, Stock, Purchase, Masters on top and round icons under each (Cash in, Cheques, Ledger, Outstanding, Day book...). Most used on top. Party search works as before."},
+     "hi": {"t": "सर्च (Ctrl K) में अब बैंक ऐप जैसी कैटेगरी और आइकन", "d": "सर्च खोलें: ऊपर Sales, Payments, Accounts, Stock, Purchase, Masters और हर एक में गोल आइकन (Cash in, Cheques, Ledger, Outstanding, Day book...)। सबसे ऊपर Most used। पार्टी सर्च पहले जैसा।"}},
     {"id": 160, "date": "2026-12-18", "roles": ["*"], "page": "dashboard.html",
      "en": {"t": "Clean top bar, one date on the Dashboard, clear profit", "d": "Top bar now has only Notifications, Call, M and Logout; tap M for search, New PO, WhatsApp, chat, View as, Profit switch. Date + brand sit at the top of the page. No Waiting approval / Admin view / ROI button; Net profit adds company ROI; TODAY tag on cards that do not follow the dates."},
      "hi": {"t": "साफ़ टॉप बार, डैशबोर्ड पर एक तारीख़, साफ़ प्रॉफ़िट", "d": "ऊपर अब सिर्फ़ नोटिफ़िकेशन, कॉल, M और लॉग आउट हैं; बाकी सब M दबाने पर मिलेगा। तारीख़ और ब्रांड पेज के ऊपर हैं। Waiting approval, Admin view और ROI बटन हटे; Net Profit में कंपनी ROI जुड़ता है; जो कार्ड तारीख़ से नहीं बदलते उन पर TODAY लिखा है।"}},
