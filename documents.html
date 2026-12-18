@@ -364,7 +364,7 @@
   function loadPdfLib(){
     if(window.PDFLib)return Promise.resolve(window.PDFLib);
     if(pdfLib)return pdfLib;
-    pdfLib=new Promise((ok,bad)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+    pdfLib=new Promise((ok,bad)=>{const s=document.createElement("script");s.src="/vendor/pdf-lib-1.17.1.min.js";
       s.onload=()=>ok(window.PDFLib);s.onerror=()=>{pdfLib=null;bad(Error("Could not load the PDF tool. Check the internet and try again."))};document.head.append(s)});
     return pdfLib;
   }

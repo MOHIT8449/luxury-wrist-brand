@@ -6,6 +6,13 @@
 
 
 
+## Security audit fixes: switched-off login, own-site libraries, CSP report-only (18 Dec 2026, Mohit)
+- Mohit shared a "Pre-Launch Security Audit" PDF checklist; full findings are in project files `security-audit/AUDIT-2026-12-18.md` (kept out of this public repo). He chose: High + code-side Medium.
+- `lwb_security_active_staff_only.sql`: RESTRICTIVE policy `lwb_active_staff_only` (only `lwb_active_role()` not null) on orders, order_items, tax_invoices, dispatch_assignments, order_audit_log, sku_master, lwb_rate_slab_roi, lwb_sales_settings, lwb_sku_alias (they still had `USING (true)` for every signed-in user and no active check). Trigger `zz_lwb_user_active_login_sync` on user_profiles: switch off = `auth.users.banned_until = infinity` + delete `auth.sessions`; switch on = ban lifted. Test: `tests/active-staff-only` (PGlite, 5 tests).
+- PDF / QR libraries now come from our own `/vendor/` (same versions, from npm): pdf-lib 1.17.1, fontkit 1.1.1, qrcode-generator 1.4.4, pdf.js 3.11.174 (+ `isEvalSupported:false`, CVE-2024-4367). No cdnjs script left.
+- `_headers`: `Content-Security-Policy-Report-Only` (nothing blocked; console warnings only). Switch to enforcing after watching the console.
+- Still open (owner): repo is public and the whole repo is served by Pages; Supabase "Allow new users to sign up" to be confirmed OFF.
+
 ## Coca-Cola Direct dispatch + ECRS truck confirm + signed pallet page (18 Dec 2026, Mohit)
 - Coca-Cola only (Rajnigandha untouched). SQL: `lwb_direct_dispatch_setup.sql`; test: `tests/direct-dispatch` (PGlite, 8 tests). Design doc: claude.ai artifact NedbmApQJ5Akdx11cpAopN.
 - Rule from Mohit: every screen, task, notification and message text is English only (he talks in Hindi, the software stays English).

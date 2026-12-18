@@ -873,10 +873,10 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
     }
     // Company statement PDF (e.g. HCCB "AR Statement of Accounts"): the lines with category "Invoice" are read
     // as invoice no. · date · debit amount. Payments and credit notes are left out (Mohit, 19 Nov 2026).
-    const PDFJS="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/";
-    const pdfLib=()=>window.pdfjsLib?Promise.resolve():new Promise((ok,bad)=>{const sc=document.createElement("script");sc.src=PDFJS+"pdf.min.js";sc.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+"pdf.worker.min.js";ok()};sc.onerror=()=>bad(Error("Could not load the PDF reader. Check the internet."));document.head.appendChild(sc)});
+    const PDFJS="/vendor/pdfjs-3.11.174";
+    const pdfLib=()=>window.pdfjsLib?Promise.resolve():new Promise((ok,bad)=>{const sc=document.createElement("script");sc.src=PDFJS+".min.js";sc.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+".worker.min.js";ok()};sc.onerror=()=>bad(Error("Could not load the PDF reader. Check the internet."));document.head.appendChild(sc)});
     async function pdfRows(f){
-      await pdfLib();const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let txt="";
+      await pdfLib();const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;let txt="";
       for(let i=1;i<=doc.numPages;i++){const c=await (await doc.getPage(i)).getTextContent();txt+=" "+c.items.map(x=>x.str).join(" ")}
       txt=txt.replace(/\s+/g," ");const rows=[["Invoice No","Invoice Date","Amount"]],re=/(\d{2}\/\d{2}\/\d{4}) \d{2}\/\d{2}\/\d{4} (\d{6,}) Invoice ([\d.,]+)/g;let m;
       while((m=re.exec(txt)))rows.push([m[2],m[1],Number(m[3].replace(/,/g,""))]);
