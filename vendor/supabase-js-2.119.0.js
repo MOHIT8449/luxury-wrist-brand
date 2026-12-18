@@ -23,7 +23,8 @@
         sent_rows:[{sku_id:"s3",cs:210},{sku_id:"s4",cs:160}],confirm_at:iso(0,"10:12"),confirm_name:"HARSH GOLAKIYA",pallets:6,sheets:12},
       {id:13,day:today,cap:6,rows:[{sku_id:"s1",pal:3},{sku_id:"s5",pal:2}],dest:"DIRECT",order_id:"o-78",party_name:"MAHADEV KIRANA",pallets:5,sheets:10,created_at:iso(0)}],
     orders:[{id:"o-77",order_no:"PO-2612-0418",customer_name:"SHREE GANESH TRADERS",order_date:ago(1),status:"Approved",total_qty:390,transportation:"DIRECT VEHICLE"},
-      {id:"o-78",order_no:"PO-2612-0421",customer_name:"MAHADEV KIRANA",order_date:ago(0),status:"Pending",total_qty:300,transportation:"DIRECT VEHICLE"}],
+      {id:"o-78",order_no:"PO-2612-0421",customer_name:"MAHADEV KIRANA",order_date:ago(0),status:"Pending",total_qty:300,transportation:"DIRECT VEHICLE"},
+      {id:"o-79",order_no:"PO-2612-0426",customer_name:"JAY AMBE STORES",order_date:ago(0),status:"Pending",total_qty:240,transportation:"DIRECT VEHICLE"}],
     lwb_sp_entries:[
       {id:"e1",entry_date:ago(9),entry_type:"COMPANY_IN",pallets:40,sheets:80,ref_no:"9140022501",vehicle_no:"GJ05AZ1180",created_at:iso(9)},
       {id:"e2",entry_date:ago(6),entry_type:"COMPANY_OUT",pallets:18,sheets:30,ref_no:"LR 5521",vehicle_no:"GJ05AB7712",transporter_name:"Om Roadlines",verified_at:iso(4),signed_task_id:501,signed_path:"sp/501.jpg",signed_at:iso(5,"18:20"),created_at:iso(6)},
