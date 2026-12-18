@@ -296,3 +296,11 @@ button.bz-k:focus-visible{outline:2px solid #c9b26a;outline-offset:2px}
 /* Godown dashboard: work cards folded under the totals (Mohit 16 Dec 2026) */
 .rd-more{margin-top:4px}.rd-more>summary{cursor:pointer;font-weight:700;font-size:14px;padding:9px 12px;background:#fff;border:1px solid var(--erp-line);border-radius:10px;list-style:none;margin-bottom:10px}
 .rd-more>summary::-webkit-details-marker{display:none}.rd-more[open]>summary{border-color:var(--erp-red)}
+/* Mohit (18 Dec 2026): one date at the top of the Dashboard. Cards that show today's position (do not follow the
+   dates) get a small TODAY tag. Profit hidden (Profit switch OFF) = "₹ ••••", tap to show. Net profit % as a badge. */
+.bz-k{position:relative}
+.bz-k .bz-now{position:absolute;top:7px;right:8px;font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.06em;color:#55656f;background:#eef2f4;border-radius:4px;padding:1px 5px;line-height:1.4}
+.bz-k .bz-mask{font-style:normal;color:#55656f;letter-spacing:.08em;cursor:pointer;border-bottom:1px dashed #9aa8b0}
+.bz-k .bz-badge{display:inline-block;padding:0 6px;border-radius:9px;line-height:16px}
+.bz-k .bz-badge.up{background:#e3f4ea}.bz-k .bz-badge.dn{background:#fde8e8}
+.bz-pl .bz-mask{font-style:normal;color:#55656f;letter-spacing:.08em;cursor:pointer}

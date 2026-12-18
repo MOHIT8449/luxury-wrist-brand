@@ -6,6 +6,20 @@
 
 
 
+## Clean top bar, one date on the Dashboard, profit with ROI (18 Dec 2026, Mohit)
+
+- Mohit: after the header only notifications, Call, M and Logout. `erp-shell.js` `slimTop()` (every page, computer + phone):
+  every other top-bar button (search, New PO, WhatsApp share, team chat, What's new, View as, Live, Cashier, Profit switch,
+  shortcuts) moves into a menu that opens on M, each with a label; buttons added later by other files are moved too
+  (MutationObserver). Phone: Logout is also at the bottom of that menu. Login & Security (app MPIN) is an item there.
+- Brand + date pickers leave the top bar: Dashboard = its top row (#dashboard .erp-pagehead), other pages = right side of the
+  breadcrumb row. Range shown once next to the picker. On the Dashboard the home's Today / 7 / 30 chips
+  ([data-lwb-period-chips], same LWBPeriod) replace the date picker.
+- Dashboard: no Waiting approval pill (kept hidden for the approvals card), no Admin view drop-down, no today-date badge.
+- Business Overview (`admin-business.js`): ROI ON / OFF button gone. Gross profit = before ROI; Net profit = Gross + company
+  ROI − expenses, red / green with a % badge, "ROI +₹x" below. Range not repeated on Overview / Expenses / P&L. Outstanding,
+  Stock value, Pending delivery, Cash + Bank carry a TODAY tag (they do not follow the dates). Profit switch OFF = Gross / Net
+  show "₹ ••••", a tap shows profit until the switch changes. No SQL.
 ## Fix: Dashboard premium home did not show on the live site (18 Dec 2026, Mohit)
 - Live serves the page as `/dashboard` (no .html), so erp-shell.js corp() `page==="dashboard.html"` was false: lwb-home.js
   never loaded and the Dashboard also got a "Home › Dashboard" breadcrumb. Now matched with `/^dashboard(\.html)?$/`
