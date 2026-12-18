@@ -753,7 +753,18 @@
         kpi(retN?"amber":"green","Returns",fmt(retN),retN?"To check":"Nothing to check","driver-returns.html")]);
       const act='<div class="rd-qa rd-qa-row">'+[["damage-register.html?new=damage","⚠️","Damage / Leakage / Gasless"],["gate-pass.html","🚧","Gate Pass"],["stock-audit.html","🌙","Night Audit"],["damage-register.html","🧾","Damage Register"]]
         .filter(x=>can(x[0].split("?")[0])).map(x=>'<a href="'+x[0]+'"><span>'+x[1]+"</span>"+x[2]+"</a>").join("")+"</div>";
-      return tot+act+duty+'<details class="rd-more"><summary>My work details ('+todo+' jobs) ▾</summary>'+top+'<div class="rd-grid"><div class="rd-col">'+[loadC,gateC,purC,retC].filter(Boolean).join("")+'</div><div class="rd-col" id="rdSide">'+[tkC,doneC,skc].filter(Boolean).join("")+"</div></div></details>";
+      /* Mohit 18 Dec 2026: the Godown Manager Dashboard IS the tile menu (screen 6), with a small number on each work tile
+         (vehicles to load / loading, purchase vehicles, returns, gate, tasks). Totals and work cards fold below. */
+      const vLoad=L.length,vOn=L.filter(x=>x.on).length;
+      const CNT={
+        "loading-dispatch.html":{n:vLoad,tone:vOn?"a":"r",s:vLoad?(vOn?vOn+" loading · ":"")+fmt(L.reduce((n,x)=>n+x.q,0))+" "+qWord():"No vehicle"},
+        "purchase-register.html":{n:P.length,tone:"r",s:P.length?P.filter(x=>!x.chk).length+" to check":"Nothing to unload"},
+        "gate-pass.html":{n:HOLD?gateReady.length:GV.length,tone:"b",s:HOLD?(gateReady.length?"Ready to go out":"Gate duty: you"):GV.length?"Waiting at gate":"No vehicle"},
+        "driver-returns.html":{n:retN,tone:"a",s:retN?"To check":"Nothing to check"},
+        "tasks.html":{n:tk.length,tone:tkLate?"r":"v",s:tkLate?tkLate+" late":tk.length?"Open":"No task"}};
+      window.__lwbGmCnt=CNT;
+      const tiles=window.ERPGmTilesHtml?'<div class="rd-gm">'+window.ERPGmTilesHtml("warehouse","dashboard.html",CNT,["dashboard.html"])+"</div>":tot+act;
+      return duty+tiles+'<details class="rd-more"><summary>My work details ('+todo+' jobs) ▾</summary>'+(window.ERPGmTilesHtml?tot:"")+top+'<div class="rd-grid"><div class="rd-col">'+[loadC,gateC,purC,retC].filter(Boolean).join("")+'</div><div class="rd-col" id="rdSide">'+[tkC,doneC,skc].filter(Boolean).join("")+"</div></div></details>";
     },
 
     /* ===== Salesman: today's orders, today's / month target, delivery, date-wise (Mohit, 7 Dec 2026) ===== */
