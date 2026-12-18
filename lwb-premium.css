@@ -1,0 +1,100 @@
+/* LWB premium look (Mohit, 18 Dec 2026): Flipkart / Amazon style header in emerald + gold, on a COMPUTER only
+   (link tag has media="(min-width:761px)", loaded by erp-shell.js corp() after lwb-corporate.css).
+   1. Top bar: deep emerald, white search with a gold search button, gold New PO, light icon buttons.
+   2. Menu bar: emerald with a gold line under it; open page = light pill.
+   3. Dashboard premium home (lwb-home.js): greeting, Sales banner + Approvals card, colour quick buttons.
+   Look only: pages, rights and data are unchanged. Phone keeps lwb-app.css. */
+html body.erp.erp-corp{--p-em:#0a3a2c;--p-em2:#0f4d3a;--p-em3:#145c46;--p-gold:#c9a24a;--p-gold2:#e4c77a;--p-cream:#f6f3ec}
+html body.erp.erp-corp{background:var(--p-cream)}
+
+@media(min-width:981px){
+  /* ---------- 1. Top bar ---------- */
+  html body.erp.erp-corp .erp-util{background:#06261d}
+  html body.erp.erp-corp .erp-top{background:linear-gradient(90deg,var(--p-em) 0%,var(--p-em2) 60%,var(--p-em3) 100%);border-bottom:0;color:#fff}
+  html body.erp.erp-corp .erp-tlogo .erp-mark{background:linear-gradient(135deg,var(--p-gold2),var(--p-gold));color:var(--p-em)}
+  html body.erp.erp-corp .erp-tlogo b{color:#fff}
+  html body.erp.erp-corp .erp-tlogo small{color:var(--p-gold2)}
+  html body.erp.erp-corp .erp-top .erp-search{position:relative;max-width:720px}
+  html body.erp.erp-corp .erp-top .erp-search input{background:#fff;border:0;border-radius:10px;padding:0 66px 0 16px;color:#1d2421;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  html body.erp.erp-corp .erp-top .erp-search input:focus{box-shadow:0 0 0 3px rgba(228,199,122,.55)}
+  html body.erp.erp-corp .erp-top .erp-search::after{content:"";position:absolute;right:0;top:0;width:54px;height:42px;border-radius:0 10px 10px 0;background:linear-gradient(135deg,var(--p-gold2),var(--p-gold));pointer-events:none}
+  html body.erp.erp-corp .erp-top .erp-search>svg{z-index:1;right:17px;left:auto;top:11px;width:20px;height:20px;color:var(--p-em);stroke-width:2.6;pointer-events:none}
+  html body.erp.erp-corp .erp-top .erp-search .erp-results{z-index:3}
+  html body.erp.erp-corp .erp-top :is(.lwb-op-bell,.erp-quick-btn,.lc-btn,.erp-keys-btn,.erp-dial-btn,.erp-va-btn){background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.18)!important;color:#fff!important}
+  html body.erp.erp-corp .erp-top :is(.lwb-op-bell,.erp-quick-btn,.lc-btn,.erp-keys-btn,.erp-dial-btn,.erp-va-btn):hover{background:rgba(255,255,255,.2)!important}
+  html body.erp.erp-corp .erp-top .lwb-op-count{border-color:var(--p-em2)!important}
+  html body.erp.erp-corp .erp-top .lc-lbl{color:#fff}
+  html body.erp.erp-corp .erp-top :is(.erp-brandpick,.erp-datepick){background-color:rgba(255,255,255,.1);border-color:rgba(228,199,122,.55);color:#fff}
+  html body.erp.erp-corp .erp-top :is(.erp-brandpick,.erp-datepick) select{color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e4c77a' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+  html body.erp.erp-corp .erp-top :is(.erp-brandpick,.erp-datepick) select option{color:#111827}
+  html body.erp.erp-corp .erp-top :is(.erp-brandpick .bp-l,.erp-brandpick.one,.erp-datepick .dp-l){color:#fff}
+  html body.erp.erp-corp .erp-top .erp-datepick>svg{stroke:var(--p-gold2)}
+  html body.erp.erp-corp .erp-top .erp-datepick .dp-c{color:var(--p-gold2);border-left-color:rgba(228,199,122,.4)}
+  html body.erp.erp-corp .erp-top .erp-brandpick i{box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+  html body.erp.erp-corp .erp-newpo{background:linear-gradient(135deg,var(--p-gold2),var(--p-gold));color:var(--p-em);box-shadow:0 4px 14px rgba(201,162,74,.35)}
+  html body.erp.erp-corp .erp-newpo svg{color:var(--p-em)}
+  html body.erp.erp-corp .erp-top .who b{color:#fff}
+  html body.erp.erp-corp .erp-top .who small{color:var(--p-gold2)}
+  html body.erp.erp-corp .erp-top .erp-avatar{background:#fff;color:var(--p-em);border-color:var(--p-gold);box-shadow:none}
+  html body.erp.erp-corp .erp-top .erp-logout{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff}
+  html body.erp.erp-corp .erp-top .erp-logout:hover{background:#fff;color:var(--p-em)}
+
+  /* ---------- 2. Menu bar ---------- */
+  html body.erp.erp-corp .erp-hnav{background:var(--p-em3);border-bottom:3px solid var(--p-gold);box-shadow:0 2px 8px rgba(6,38,29,.18)}
+  html body.erp.erp-corp .erp-hnav-w{padding:5px 12px;gap:3px}
+  html body.erp.erp-corp :is(.erp-hn,.erp-hq){color:#e8f2ed;border-bottom:0;border-radius:7px;height:100%}
+  html body.erp.erp-corp :is(.erp-hn,.erp-hq) svg{color:#b9d3c8}
+  html body.erp.erp-corp :is(.erp-hn,.erp-hq):hover,html body.erp.erp-corp .erp-hn.open{background:rgba(255,255,255,.12);color:#fff}
+  html body.erp.erp-corp :is(.erp-hn,.erp-hq).on{background:rgba(255,255,255,.18);color:#fff;font-weight:700}
+  html body.erp.erp-corp :is(.erp-hn,.erp-hq).on svg{color:var(--p-gold2)}
+  html body.erp.erp-corp .erp-hq{background:rgba(255,255,255,.08);margin:2px 0;height:auto;border-radius:99px;padding:0 12px}
+  html body.erp.erp-corp .erp-mega{top:calc(100% + 3px)}
+}
+
+/* ---------- 3. Dashboard premium home (lwb-home.js) ---------- */
+.lh-home{display:grid;gap:12px;margin:0 0 14px}
+.lh-hi{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lh-hi h1{margin:0;font-size:20px;font-weight:700;color:#10262b}
+.lh-hi small{color:#6b746f;font-size:12.5px}
+.lh-top{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(260px,1fr);gap:12px}
+.lh-top:has(.lh-ap[hidden]){grid-template-columns:1fr}
+.lh-ban{position:relative;overflow:hidden;border-radius:14px;padding:16px 20px;color:#fff;display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  background:radial-gradient(circle at 88% 15%,rgba(255,255,255,.14),transparent 40%),linear-gradient(120deg,#0a3a2c,#14604a 60%,#1c7a5c)}
+.lh-ban::after{content:"";position:absolute;right:-50px;bottom:-70px;width:220px;height:220px;border-radius:50%;border:30px solid rgba(201,162,74,.2);pointer-events:none}
+.lh-ban button{font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:0;box-shadow:none}
+.lh-t{border:0;background:none;padding:0;display:flex;flex-direction:column;gap:2px;flex:1 1 220px;min-width:0}
+.lh-t small{color:#e4c77a;font-weight:700;letter-spacing:.12em;font-size:11px}
+.lh-t h2{margin:0;font-size:30px;font-weight:800;letter-spacing:-.5px;color:#fff!important;font-variant-numeric:tabular-nums}
+.lh-t h2.lh-skel{font-size:18px;opacity:.7}
+.lh-t>span{font-size:12.5px;color:#cfe3da}
+.lh-t>span em,.lh-p span em{font-style:normal;font-weight:700}
+.lh-t>span em.up{color:#6ee7a0}.lh-t>span em.dn{color:#ffb4a8}
+.lh-ps{display:flex;gap:10px;flex-wrap:wrap;z-index:1}
+.lh-p{display:flex;flex-direction:column;gap:2px;min-width:140px;padding:9px 14px;border-radius:11px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2)}
+.lh-p:hover{background:rgba(255,255,255,.18)}
+.lh-p small{font-size:11px;color:#b9d3c8;font-weight:600}
+.lh-p b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.lh-p span{font-size:11px;color:#cfe3da;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lh-p span em.dn{color:#ffb4a8}.lh-p span em.up{color:#6ee7a0}
+.lh-p.due b{color:#ffd27a}.lh-p.gold b{color:#e4c77a}.lh-p.neg b{color:#ffb4a8}.lh-p.pos b{color:#8ef0b6}
+.lh-ap{border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;background:linear-gradient(135deg,#fff8e6,#f6e3b2);border:1px solid #ecd9a6}
+.lh-ap h3{margin:0;font-size:15px;color:#3d2c00}
+.lh-ap p{margin:3px 0 0;font-size:12px;color:#7a5b14}
+.lh-ap.zero{background:#fff;border-color:#e7e2d6}
+.lh-row{display:flex;gap:8px}
+.lh-btn{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:9px;font-weight:700;font-size:12.5px;text-decoration:none;border:1px solid #e7e2d6;background:#fff;color:#10262b;white-space:nowrap}
+.lh-btn.pri{background:#0a3a2c;border-color:#0a3a2c;color:#fff}
+.lh-tiles{background:#fff;border:1px solid #e7e2d6;border-radius:14px;padding:12px 8px;display:grid;grid-template-columns:repeat(var(--n,10),minmax(0,1fr));gap:4px}
+.lh-q{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 2px;border-radius:10px;text-decoration:none;color:#1d2421;font-size:12px;font-weight:600;text-align:center}
+.lh-q:hover{background:#f6f3ec}
+.lh-q i{position:relative;width:46px;height:46px;border-radius:14px;display:grid;place-items:center}
+.lh-q i svg{width:22px;height:22px}
+.lh-q i em{position:absolute;top:-5px;right:-8px;background:#d93b3b;color:#fff;font-style:normal;font-size:10px;font-weight:700;border-radius:9px;padding:1px 5px;border:2px solid #fff}
+.lh-q .t1{background:#e8f5ee;color:#0f6b4b}.lh-q .t2{background:#fff4e0;color:#b7791f}.lh-q .t3{background:#e8efff;color:#2c5ad6}
+.lh-q .t4{background:#fde9ec;color:#c2334c}.lh-q .t5{background:#efe9fd;color:#6d3fd1}.lh-q .t6{background:#e3f6f8;color:#0e7c8a}
+/* The 3 numbers in the banner are not repeated in the tiles below. */
+body.lh-dups #bzDash .bz-k.lh-dup{display:none}
+body.lh-dups #bzDash .bz-kpis.bz-k5{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+body.lh-dups #bzDash .bz-kpis.bz-k4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+@media(max-width:1100px){.lh-top{grid-template-columns:1fr}.lh-tiles{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:10px}}
+@media(max-width:760px){.lh-home{display:none}}
