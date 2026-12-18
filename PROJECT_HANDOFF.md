@@ -6,6 +6,15 @@
 
 
 
+## Inventory v2: layout like the HCCB (Coca-Cola) distributor portal (18 Dec 2026, Mohit)
+- Mohit did not like v1 (cards + tabs) and asked for the Coca-Cola system as in his 3 portal screenshots; then by voice: drop RC Product and Item Code, cases only. Stock maths and the count load-out fix are unchanged; only `inventory.html` changed (loader untouched).
+- Header: Inventory + clock + refresh; right: As On date (sets the ledger "to" date), Actions (Excel, Stock in, Stock out, All entries, Refresh), red filter button (status chips), red gear (show / hide Avl and Loaded columns).
+- Tabs (white pills, red active, red count badges): Saleable / Gasless (bucket GASLESS) / Damage & Leakage (DAMAGE, LEAKAGE, BREAKAGE, EXPIRY, LOSS, with Storage Location Type select) / Loose (bucket LOOSE from the Damage Register, On Hand in pieces) / Expiring Soon / Add + (Goods Inward, Stock Transfer, Stock Audit, Opening Stock). Old saved tab `rc` opens Gasless.
+- Saleable columns: expander, checkbox, Item Name, BUOM, OnHand(CS), Bkd(CS), Avl(CS) (= OnHand - Bkd), Loaded(CS); no pieces, no item code; name search box under the header; Show Total; 200 per page. Tap a row = the sum step by step.
+- Held tabs: Item Name, MRP (mrp_per_case / pack), P. Price (latest Goods Inward rate per case), BUOM, On Hand (green box, amber = waiting approval), Booked, Location. Data = `held_rows` of `lwb_inventory_ledger` (all non-saleable buckets).
+- Expiring Soon: columns ready (Mfg, Expiry, Available) but empty until Goods Inward takes Mfg / Expiry dates.
+- Phone: one card per row, no side scroll. Screenshots: project files `screenshots/inventory-coca-cola/`.
+
 ## Salesman phone tile menu, "screen 6" (18 Dec 2026, Mohit)
 - Mohit liked screen 6 (tile menu) of the Salesman app preview (`/mnt/project-files/salesman-app/`) and asked for only that, same as the Godown Manager.
 - `erp-shell.js`: `SM_TILES` (Daily work: New order, My orders, Sales return, Driver returns, Market stock, Rajnigandha slip · My parties: My parties, Call list, Mobile pending, Owner + PAN, Dial book · Me: Today, My target, My tasks, Complaint box). `TILES` / `TILE_ROLES` / `TILE_NAME` pick the tile list per role (warehouse, sales); phone ☰ and bottom-bar "More" open the tiles for both roles. Only pages the login may open are drawn; other permitted pages go under "Other". Full list = old side menu. Desktop menu unchanged. No SQL.
