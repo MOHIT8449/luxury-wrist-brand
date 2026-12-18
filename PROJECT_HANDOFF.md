@@ -10,6 +10,13 @@
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
+## Driver trip: prototype look (18 Dec 2026, Mohit)
+
+Mohit: the merged v3 kept the old page look; he wanted the approved prototype look. `driver-trip.html` now has: dark green
+turn card, bottom sheet in drive mode (minutes, km, arrival, Stop x of y, call + Google Maps buttons, **Slide when REACHED**
+knob; a first-time shop opens Register shop), Saved / Not saved badges on stops, header Stops / Pending / To collect,
+office Live Trips with map left and vehicles right on computer. No SQL.
+
 ## Driver trip v3: register new shop, cash in vehicle, cash with drivers (18 Dec 2026, Mohit)
 
 Mohit asked for a Rapido-style driver flow (prototype approved in the project thread). Gate OTP, in-app map with Hindi voice,
