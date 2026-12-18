@@ -323,3 +323,13 @@ html body .bz-pl tr.big.neg td{color:#c62828!important;background:#fdecec!import
 /* Business Overview columns (18 Dec 2026): Brand-wise + Top SKUs | Profit & Loss + Needs attention, no blank boxes. */
 .bz-col{display:flex;flex-direction:column;gap:8px;min-width:0}
 .bz-col>.bz-c:last-child{flex:1}
+/* Gate Pass holder: today's gate flow under the duty line (Mohit, 18 Dec 2026) */
+.rd-gflow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:-4px 0 10px}
+.rd-gflow a{position:relative;display:flex;flex-direction:column;gap:1px;padding:7px 8px 6px;border:1px solid var(--erp-line);border-radius:9px;background:#fff;text-decoration:none;color:var(--erp-ink);min-width:0}
+.rd-gflow a.on{border-color:#147d4c;background:#f1faf5}
+.rd-gflow .st{position:absolute;top:5px;right:7px;font-size:10px;font-weight:700;color:var(--erp-muted)}
+.rd-gflow .ic{font-size:16px;line-height:1.1}
+.rd-gflow b{font-size:12.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rd-gflow b i{font-style:normal;display:inline-block;min-width:17px;padding:0 5px;border-radius:99px;background:#147d4c;color:#fff;font-size:11px;line-height:17px;text-align:center}
+.rd-gflow small{font-size:11px;color:var(--erp-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){.rd-gflow{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.rd-gflow a{padding:6px 6px 5px}.rd-gflow b{font-size:12px}}
