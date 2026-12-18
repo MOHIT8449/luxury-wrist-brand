@@ -19,6 +19,10 @@
 --      lwb_party_pins() lists every party with its pin state and drivers' Reached points far (> 500 m) from the pin;
 --      lwb_party_pin_reset(id) clears a wrong pin (next Reached at the shop pins it again);
 --      lwb_party_pin_move(id, lat, lng) sets it (e.g. to the driver's Reached point). Admin / Sales Head.
+--   6. First time at a party the driver's 📍 Reached also asks for a shop photo + landmark (lwb_dtrip_shop_save,
+--      lwb_customer_master.shop_photo / landmark); the next driver sees them on the stop card.
+--   7. Money and return per stop in the trip JSON (cash, UPI/bank/cheque, office received, return cases / Rs), for
+--      the driver's "Cash in vehicle" card and the office's cash-with-drivers totals.
 --
 -- Also defined here: lwb_dtrip_ensure, lwb_dtrip_json (run this file again after lwb_driver_trip_setup.sql or
 -- lwb_driver_trip_fixes_setup.sql). Safe to run again. Nothing in orders, stock, payments or Tally changes.
@@ -27,6 +31,9 @@ BEGIN;
 
 ALTER TABLE public.lwb_dtrip ADD COLUMN IF NOT EXISTS load_photo text;
 ALTER TABLE public.lwb_dtrip ADD COLUMN IF NOT EXISTS load_ok_at timestamptz;
+-- 6. Shop photo + landmark saved by the driver the first time at a party (Mohit, 18 Dec 2026).
+ALTER TABLE public.lwb_customer_master ADD COLUMN IF NOT EXISTS shop_photo text;
+ALTER TABLE public.lwb_customer_master ADD COLUMN IF NOT EXISTS landmark text;
 
 -- 1. Open trip of a driver; old trips from an earlier day close first (DAY_END).
 CREATE OR REPLACE FUNCTION public.lwb_dtrip_ensure(p_driver uuid)
@@ -117,7 +124,21 @@ AS $fn$
         'done', public.lwb_dtrip_done(o.id),
         'report', (SELECT jsonb_build_object('status', d.delivery_status, 'at', d.reported_at, 'cash', d.cash_reported, 'mode', d.payment_mode)
                    FROM public.lwb_delivery_reports d WHERE d.order_id = o.id),
-        'reached_at', (SELECT r.at FROM public.lwb_driver_reached r WHERE r.order_id = o.id)
+        'reached_at', (SELECT r.at FROM public.lwb_driver_reached r WHERE r.order_id = o.id),
+        -- 6 / 7 (below): shop photo + landmark of the party, money taken and return at this stop.
+        'landmark', (SELECT c.landmark FROM public.lwb_customer_master c WHERE lower(btrim(c.customer_name)) = lower(btrim(o.customer_name))
+                     AND c.landmark IS NOT NULL ORDER BY c.customer_code LIMIT 1),
+        'shop_photo', (SELECT c.shop_photo FROM public.lwb_customer_master c WHERE lower(btrim(c.customer_name)) = lower(btrim(o.customer_name))
+                       AND c.shop_photo IS NOT NULL ORDER BY c.customer_code LIMIT 1),
+        'money', (SELECT jsonb_build_object(
+                    'cash', coalesce(d.cash_amount, CASE WHEN d.payment_mode = 'CASH' THEN d.cash_reported ELSE 0 END, 0),
+                    'online', coalesce(d.online_amount, CASE WHEN d.payment_mode IN ('UPI','BANK','CHEQUE') THEN d.cash_reported ELSE 0 END, 0),
+                    'online_mode', coalesce(d.online_mode, CASE WHEN d.payment_mode IN ('UPI','BANK','CHEQUE') THEN d.payment_mode END),
+                    'office_received', coalesce(d.office_received, false))
+                  FROM public.lwb_delivery_reports d WHERE d.order_id = o.id),
+        'ret', (SELECT jsonb_build_object('cases', round(sum(ri.qty_cases), 2), 'amount', round(sum(ri.return_amount)))
+                FROM public.lwb_driver_delivery_returns rr JOIN public.lwb_driver_delivery_return_items ri ON ri.return_id = rr.id
+                WHERE rr.order_id = o.id AND rr.status <> 'REJECTED' HAVING count(*) > 0)
       ) ORDER BY x.n)
       FROM unnest(t.stops) WITH ORDINALITY x(id, n)
       JOIN public.orders o ON o.id = x.id
@@ -295,6 +316,32 @@ END $fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_pin_move(uuid, double precision, double precision) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.lwb_party_pin_move(uuid, double precision, double precision) TO authenticated;
 
+-- 6. First time at a party (no shop photo / landmark yet): the driver's 📍 Reached also saves a shop photo and a
+--    landmark. Only empty fields are filled; the office keeps what is already saved. Photo: <driver>/trip-<id>/shop-*.jpg.
+CREATE OR REPLACE FUNCTION public.lwb_dtrip_shop_save(p_order_id uuid, p_photo text, p_landmark text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE v_party text; v_lm text := nullif(btrim(coalesce(p_landmark, '')), ''); n int;
+BEGIN
+  IF public.lwb_dtrip_role(auth.uid()) IS DISTINCT FROM 'driver' THEN RAISE EXCEPTION 'Only the driver can save the shop'; END IF;
+  IF p_photo IS NOT NULL AND p_photo !~ ('^' || auth.uid()::text || '/trip-[0-9]{1,18}/shop-[a-z0-9]{6,20}\.jpg$') THEN
+    RAISE EXCEPTION 'Wrong photo';
+  END IF;
+  IF length(v_lm) > 120 THEN RAISE EXCEPTION 'Landmark: up to 120 letters'; END IF;
+  IF p_photo IS NULL AND v_lm IS NULL THEN RETURN jsonb_build_object('ok', true, 'saved', 0); END IF;
+  SELECT o.customer_name INTO v_party FROM public.lwb_dtrip d JOIN public.orders o ON o.id = p_order_id
+   WHERE d.driver_id = auth.uid() AND d.status IN ('READY', 'STARTED', 'RETURNING') AND p_order_id = ANY (d.stops) LIMIT 1;
+  IF v_party IS NULL THEN RAISE EXCEPTION 'This order is not on your trip'; END IF;
+  UPDATE public.lwb_customer_master c
+     SET shop_photo = coalesce(c.shop_photo, p_photo), landmark = coalesce(c.landmark, v_lm)
+   WHERE lower(btrim(c.customer_name)) = lower(btrim(v_party))
+     AND ((c.shop_photo IS NULL AND p_photo IS NOT NULL) OR (c.landmark IS NULL AND v_lm IS NOT NULL));
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RETURN jsonb_build_object('ok', true, 'saved', n);
+END $fn$;
+REVOKE ALL ON FUNCTION public.lwb_dtrip_shop_save(uuid, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.lwb_dtrip_shop_save(uuid, text, text) TO authenticated;
+
 COMMIT;
 
 -- Storage rules (own small transaction: short lock on storage.objects).
@@ -309,7 +356,7 @@ DROP POLICY IF EXISTS lwb_dtrip_load_photo_upload ON storage.objects;
 CREATE POLICY lwb_dtrip_load_photo_upload ON storage.objects FOR INSERT TO authenticated
   WITH CHECK (bucket_id = 'lwb-delivery-pod'
     AND (storage.foldername(name))[1] = auth.uid()::text
-    AND storage.filename(name) LIKE 'load-%'
+    AND (storage.filename(name) LIKE 'load-%' OR storage.filename(name) LIKE 'shop-%')
     AND public.lwb_dtrip_can_upload((storage.foldername(name))[2]));
 COMMIT;
 NOTIFY pgrst, 'reload schema';
