@@ -334,7 +334,7 @@ th{font-size:11px;text-align:left;background:#e9f0f9}th,td{padding:11px 10px;bor
  </select>
  <div class="fieldrow" id="proofFields" hidden>
   <div class="field"><label for="receivedBy">Received By (Party Person) <small>(optional)</small></label><input id="receivedBy" maxlength="150" placeholder="Receiver Name (optional)"></div>
-  <div class="field"><label for="podFile">📷 POD Photo <small>(optional, max 5 MB)</small></label><input id="podFile" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"><img id="photoPreview" class="photo-preview" alt="POD photo preview"></div>
+  <div class="field"><label for="podFile">📷 Shop photo <small>(goods at the shop, needed)</small></label><input id="podFile" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"><img id="photoPreview" class="photo-preview" alt="POD photo preview"></div>
  </div>
  <div class="field wide" id="noteField" hidden><label for="deliveryNote" id="noteLabel">Note</label><textarea id="deliveryNote" rows="2" maxlength="1000" placeholder="Reason / item-wise CS shortage"></textarea></div>
  <p class="errorhint" id="warning">The delivery report is locked after submission. Payment is entered next, in the 💰 Payment tab.</p>
@@ -526,6 +526,25 @@ function phoneFix(){
   navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>bad(Error(e.code===1?"Location permission is off. Allow location for this app and try again.":"Phone location not found. Go outside / turn on GPS and try again.")),
    {enableHighAccuracy:true,timeout:20000,maximumAge:30000});
  });
+}
+// Deliver without 📍 Reached: try the phone location once (max 10 s), silently. Never stops the delivery.
+async function quietReached(r){
+ try{
+  const c=await Promise.race([phoneFix(),new Promise((_,bad)=>setTimeout(()=>bad(Error("slow")),10000))]);
+  const {data,error}=await db.rpc("lwb_driver_reached",{p_order_id:r.order_id,p_lat:c.latitude,p_lng:c.longitude,p_accuracy:Math.round(c.accuracy||0)});
+  if(!error&&data)reachedMap.set(r.order_id,{order_id:r.order_id,at:data.at,pinned:data.pinned});
+ }catch(e){}
+}
+// Phone camera photos are often 4-8 MB: send a 1600 px JPEG (fits the 5 MB limit, less mobile data).
+async function smallPhoto(file){
+ try{
+  const bmp=await createImageBitmap(file),k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+  const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+  const b=await new Promise(ok=>c.toBlob(ok,"image/jpeg",0.78));
+  if(b&&b.size<5*1024*1024)return b;
+ }catch(e){}
+ return file;
 }
 async function markReached(r,btn){
  btn.disabled=true;const t=btn.textContent;btn.textContent="📍 Getting location…";
@@ -767,8 +786,8 @@ $("podFile").addEventListener("change",()=>{
  if(existingPodUrl){window.URL.revokeObjectURL(existingPodUrl);existingPodUrl=null;}
  $("photoPreview").style.display="none";
  if(!file)return;
- if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){
-  message("POD Photo must be JPEG, PNG or WebP and maximum 5MB.",true);
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>25*1024*1024){
+  message("Shop photo must be a JPEG, PNG or WebP picture.",true);
   $("podFile").value="";return;
  }
  existingPodUrl=window.URL.createObjectURL(file);
@@ -802,9 +821,12 @@ $("deliveryForm").onsubmit=async e=>{
  // Same rules as lwb_driver_submit_delivery, checked before any photo upload.
  if(status==="PARTIAL"&&!note){message("Partial delivery needs a shortage / discrepancy note.",true);return;}
  if(status==="NOT_DELIVERED"&&!note){message("Write the reason for Not Delivered in the note.",true);return;}
- if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){
-  message("POD Photo must be JPEG/PNG/WebP under 5MB.",true);return;
+ if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>25*1024*1024)){
+  message("Shop photo must be a JPEG, PNG or WebP picture.",true);return;
  }
+ // Mohit (18 Dec 2026): the shop photo verifies the delivery, so Delivered / Part delivered needs it.
+ // (The upload rule is fixed in lwb_driver_trip_v2_setup.sql; if an upload still fails, the driver may submit without it.)
+ if(!file&&status!=="NOT_DELIVERED"){message("Take the 📷 Shop photo (goods at the shop) first.",true);$("podFile").scrollIntoView({block:"center"});return;}
  const confirmText="Submit final DRIVER REPORT for "+r.order_no+
   "\nParty: "+r.party_name+
   "\nStatus: "+status+
@@ -813,11 +835,14 @@ $("deliveryForm").onsubmit=async e=>{
  busy=true;$("submitDelivery").disabled=true;$("submitDelivery").textContent="Uploading / Submitting...";
  try{
   let proofPath=null;
+  // First time at this party and 📍 Reached not pressed: save the phone location now (pins an unpinned party).
+  if(status!=="NOT_DELIVERED"&&!reachedMap.has(r.order_id))await quietReached(r);
   if(file){
-   const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+   const pic=await smallPhoto(file);
+   const ext=pic.type==="image/png"?"png":pic.type==="image/webp"?"webp":"jpg";
    proofPath=user.id+"/"+r.order_id+"/"+podFileId()+"."+ext;
    const uploaded=await db.storage.from("lwb-delivery-pod")
-     .upload(proofPath,file,{contentType:file.type,upsert:false,cacheControl:"3600"});
+     .upload(proofPath,pic,{contentType:pic.type,upsert:false,cacheControl:"3600"});
    // POD photo is optional: if its upload fails, the driver may still submit without it.
    if(uploaded.error){
     if(!await confirm("POD photo could not be uploaded ("+uploaded.error.message+").\nSubmit the delivery without the photo?"))throw Error("POD photo upload failed: "+uploaded.error.message);

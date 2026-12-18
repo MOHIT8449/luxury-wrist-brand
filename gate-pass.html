@@ -190,7 +190,10 @@
       const {data,error}=await client.rpc("lwb_dtrip_live");
       const T=error?[]:(data.trips||[]).filter(t=>t.status==="READY");
       box.innerHTML=T.map(t=>'<div class="gp-trip"><span style="font-size:18px">🔑</span><span class="who"><b>'+esc(t.driver_name||"Driver")+"</b> · "+esc(t.vehicle_no||"")+
-        "<small>Trip "+esc(t.trip_no)+" · "+t.stops.length+" stop"+(t.stops.length===1?"":"s")+" · waiting for the gate OTP to start</small></span>"+
+        "<small>Trip "+esc(t.trip_no)+" · "+t.stops.length+" stop"+(t.stops.length===1?"":"s")+" · waiting for the gate OTP to start</small>"+
+        // v2 (18 Dec 2026): the driver's load check (counted items + photo of the loaded vehicle).
+        (!("load_ok_at" in t)?"":t.load_ok_at?'<small style="color:var(--erp-green);font-weight:700">✓ Driver checked the load '+LWBDate.dt(t.load_ok_at)+(t.load_photo?' · <a href="#" data-gphoto="'+esc(t.load_photo)+'">📷 Photo</a>':"")+"</small>"
+          :'<small style="color:#8a5a00;font-weight:700">📦 Driver has not checked the load yet</small>')+"</span>"+
         (GOTP.has(Number(t.id))&&GOTP.get(Number(t.id)).until>Date.now()?otpHtml(GOTP.get(Number(t.id)).code):'<button type="button" class="sl-btn small" data-otp="'+t.id+'">🔑 Trip OTP</button>')+'</div>').join("");
     }
     const okOut=o=>!!o.bill_no&&!QK.has(o.order_id);
@@ -494,7 +497,11 @@
       document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;history.replaceState(null,"","?tab="+tab);render()});
       el("kpis").addEventListener("click",e=>{const k=e.target.closest("[data-go]");if(k){tab=k.dataset.go;render()}});
       el("duty").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)act(b.dataset.a,b)});
-      el("trips").addEventListener("click",async e=>{const b=e.target.closest("[data-otp]");if(!b)return;b.disabled=true;
+      el("trips").addEventListener("click",async e=>{
+        const ph=e.target.closest("[data-gphoto]");
+        if(ph){e.preventDefault();const {data:u,error:pe}=await client.storage.from("lwb-delivery-pod").createSignedUrl(ph.dataset.gphoto,300);
+          if(pe){ERPShell.toast(pe.message,"error");return}window.open(u.signedUrl,"_blank","noopener,noreferrer");return}
+        const b=e.target.closest("[data-otp]");if(!b)return;b.disabled=true;
         const {data,error}=await client.rpc("lwb_dtrip_gate_code",{p_trip:Number(b.dataset.otp)});
         if(error){b.disabled=false;alert(err(error));return}
         GOTP.set(Number(b.dataset.otp),{code:data.code,until:Date.now()+30*60e3});
