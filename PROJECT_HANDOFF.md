@@ -11,6 +11,9 @@
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
 
+## Inventory: SKU photos next to item names (18 Dec 2026, Mohit)
+- Mohit: product photos of our SKUs did not show on the live Inventory page. `inventory.html` now loads `sku-image.js` and `sku_master.image_url` (fallback select without it); every Saleable and held-tab row shows the photo (42 px, tap = big) before the name; no photo = initials box. 64 of 74 active SKUs have a photo (18 Dec 2026).
+
 ## Inventory v2: layout like the HCCB (Coca-Cola) distributor portal (18 Dec 2026, Mohit)
 - Mohit did not like v1 (cards + tabs) and asked for the Coca-Cola system as in his 3 portal screenshots; then by voice: drop RC Product and Item Code, cases only. Stock maths and the count load-out fix are unchanged; only `inventory.html` changed (loader untouched).
 - Header: Inventory + clock + refresh; right: As On date (sets the ledger "to" date), Actions (Excel, Stock in, Stock out, All entries, Refresh), red filter button (status chips), red gear (show / hide Avl and Loaded columns).
