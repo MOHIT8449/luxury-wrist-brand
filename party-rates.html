@@ -8,7 +8,7 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261218gt">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261218sm"></script>
+  <script src="erp-shell.js?v=20261218dd"></script>
   <script src="sales-common.js"></script>
   <script src="party-list.js"></script>
   <script src="mepd-scheme.js"></script>
@@ -76,6 +76,7 @@
     .pr-seg button{flex:1 1 0;min-width:0;border:0;background:#fff;font:inherit;font-size:12.5px;font-weight:600;color:#475569;cursor:pointer;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .pr-seg button+button{border-left:1.5px solid #e3e7ec}
     .pr-seg button.on{background:#0b3d91;color:#fff}
+    .st.CH{background:#fff4dc;color:#7a4b00}
     .pr-to{flex:0 0 140px}.pr-to[hidden]{display:none}
     .pr-to label{display:block;font-size:11px;color:#556;font-weight:600;margin-bottom:2px}
     .pr-gbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.pr-gbar label{font-size:11px;color:#556;font-weight:600}
@@ -186,6 +187,12 @@
             </div></div>
           <div class="pr-to" id="toBox" hidden><label for="vto">To</label><input id="vto" class="pr-in" type="date"></div>
         </div>
+        <div class="pr-type"><div style="flex:1 1 auto;min-width:0"><label style="display:block;font-size:11px;color:#556;font-weight:600;margin-bottom:2px">Rate for</label>
+          <div class="pr-seg" id="ochan" role="group" aria-label="Rate for">
+            <button type="button" data-c="ANY" class="on" title="Godown orders and Direct dispatch orders">Any order</button>
+            <button type="button" data-c="GODOWN" title="Only orders delivered from our godown">Godown only</button>
+            <button type="button" data-c="DIRECT" title="Only Direct dispatch orders (company truck straight to the party)">Direct dispatch only</button>
+          </div></div></div>
         <div class="pr-gbar">
           <div class="pr-seg sm" id="pmode" role="group" aria-label="Parties"><button type="button" data-m="one" class="on">One party</button><button type="button" data-m="many">Many parties</button></div>
           <label for="grade">Grade</label><select id="grade" class="pr-in" title="Rates follow this grade: grade rate ± your difference"><option value="">No grade (fixed rate)</option></select>
@@ -247,6 +254,15 @@
     const TYPES={ONE_TIME:"One-time",CONTINUOUS:"Continuous",DATED:"Date range"};
     const STATES={RUNNING:"Running",UPCOMING:"Starts later",EXPIRED:"Ended",USED:"Used",CANCELLED:"Cancelled"};
     let otype="CONTINUOUS",fType="",fState="RUNNING",fFlag="";
+    /* Godown and Direct dispatch rates apart (Mohit, 18 Dec 2026, lwb_direct_dispatch_setup.sql). */
+    let ochan="ANY",chans=new Map();
+    const CHANS={ANY:"Any order",GODOWN:"Godown only",DIRECT:"Direct dispatch only"};
+    function setChan(c){ochan=CHANS[c]?c:"ANY";el("ochan").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.c===ochan))}
+    async function saveChan(ids,c){
+      if(!ids.length)return null;
+      for(const id of ids){const {error}=await client.rpc("lwb_party_rate_offer_channel_set",{p_offer:id,p_channel:c});if(error)return error}
+      return null;
+    }
     function setType(t){otype=TYPES[t]?t:"CONTINUOUS";el("otype").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===otype));
       el("toBox").hidden=otype!=="DATED";el("odateL").textContent=otype==="DATED"?"From":"Start";lockNote()}
     function lockNote(){
@@ -348,7 +364,7 @@
           grade:gr!=null?g:null,diff:gr!=null?Math.round((Number(l.rate)-gr)*100)/100:null}})};
     }
     function resetForm(){
-      el("lines").innerHTML="";saved=null;el("party").value="";el("odate").value=today();el("vto").value="";setType("CONTINUOUS");lastParty="x";
+      el("lines").innerHTML="";saved=null;el("party").value="";el("odate").value=today();el("vto").value="";setType("CONTINUOUS");setChan("ANY");lastParty="x";
       el("formTitle").textContent="New rate offer";el("grade").value="";el("gInfo").textContent="";pickedParties.clear();setMode("one");
       for(let i=0;i<3;i++)addLine();loadLast();msg("");
     }
@@ -448,7 +464,9 @@
       const btns=[["🖼 Image",async()=>{const t=await shareImage(o);if(t)dlgMsg(t)}],["WhatsApp",()=>openWa(o),"ghost"],
         ["↺ Use again",()=>{closeDlg();useAgain(o)},"ghost"]];
       if(!cx&&(me.role==="admin"||o.mine))btns.push(["Cancel",()=>cancelOffer(o),"ghost"]);
-      openDlg(o.offer_no+" · "+o.party_name,'<p class="mut" style="margin:0 0 6px"><span class="ty">'+esc(typeLine(o))+'</span>'+(o.state?'<span class="st '+esc(o.state)+'">'+esc(STATES[o.state]||o.state)+'</span>':"")+' · by '+esc(o.by||"")+(cx?' '+esc(o.cancel_note||""):"")+'</p>'+
+      const ch=chans.get(String(o.id))||"ANY",canCh=!cx&&(me.role==="admin"||me.role==="manager");
+      setTimeout(()=>{const s=document.getElementById("dlgCh");if(s)s.onchange=async()=>{const e=await saveChan([o.id],s.value);if(e){dlgMsg(errText(e),true);s.value=ch;return}chans.set(String(o.id),s.value);dlgMsg("Rate for: "+CHANS[s.value]);drawList()}},0);
+      openDlg(o.offer_no+" · "+o.party_name,(canCh?'<label class="mut" style="display:flex;gap:6px;align-items:center;margin:0 0 6px">Rate for<select id="dlgCh" class="pr-in" style="flex:1;min-width:0">'+Object.entries(CHANS).map(([k,v])=>'<option value="'+k+'"'+(k===ch?" selected":"")+'>'+v+'</option>').join("")+'</select></label>':(ch!=="ANY"?'<p class="mut" style="margin:0 0 4px">Rate for: <b>'+esc(CHANS[ch])+'</b></p>':""))+'<p class="mut" style="margin:0 0 6px"><span class="ty">'+esc(typeLine(o))+'</span>'+(o.state?'<span class="st '+esc(o.state)+'">'+esc(STATES[o.state]||o.state)+'</span>':"")+' · by '+esc(o.by||"")+(cx?' '+esc(o.cancel_note||""):"")+'</p>'+
         (o.recheck_lines>0?'<div class="pr-warn" style="cursor:default;display:flex;gap:8px;align-items:center"><span style="flex:1;min-width:0">⚠ Pack rate changed after this offer. Check the rate (give a new offer if needed), then tap Checked.</span><button type="button" class="sl-btn small" id="rcDone">✓ Checked</button></div>':"")+
         '<table class="pr-hist" data-cf-off><thead><tr><th>#</th><th>Category</th><th class="n">Rate ₹</th><th class="n">Landing ₹</th><th class="n">Margin ₹</th></tr></thead><tbody>'+rows+'</tbody></table>'+'<p class="mut">Today\'s landing; ROI lines show landing − ROI</p>'+(o.note?'<p class="mut">'+esc(o.note)+'</p>':""),btns);
       const rd=document.getElementById("rcDone");if(rd)rd.onclick=()=>recheckDone(o);
@@ -466,7 +484,7 @@
     }
     function useAgain(o){
       el("lines").innerHTML="";el("party").value=o.party_name;el("odate").value=today();el("vto").value=o.offer_type==="DATED"&&o.valid_to>=today()?String(o.valid_to).slice(0,10):"";setType(o.offer_type);saved=null;
-      setMode("one");el("grade").value=(o.lines.find(l=>l.grade)||{}).grade||"";
+      setMode("one");setChan(chans.get(String(o.id))||"ANY");el("grade").value=(o.lines.find(l=>l.grade)||{}).grade||"";
       el("formTitle").textContent="New rate offer";o.lines.forEach(l=>addLine(l));loadLast();msg("Filled from "+o.offer_no+". Change the rates and Save.");
       window.scrollTo({top:0,behavior:"smooth"});
     }
@@ -477,7 +495,9 @@
       const {data,error}=await client.rpc("lwb_party_rate_offer_list",{p_days:P?LWBPeriod.span(P.from,P.today):Number(el("days").value),p_party:null});
       if(error){el("list").innerHTML='<li class="mut">'+esc(errText(error))+'</li>';return}
       // A running / later offer always shows, whatever the dates on top (Mohit, 22 Nov 2026).
-      offers=(data||[]).filter(o=>!P||!o.offer_date||o.state==="RUNNING"||o.state==="UPCOMING"||String(o.offer_date).slice(0,10)>=P.from&&String(o.offer_date).slice(0,10)<=P.to);drawList();
+      offers=(data||[]).filter(o=>!P||!o.offer_date||o.state==="RUNNING"||o.state==="UPCOMING"||String(o.offer_date).slice(0,10)>=P.from&&String(o.offer_date).slice(0,10)<=P.to);
+      const cr=offers.length?await client.rpc("lwb_party_rate_offer_channels",{p_ids:offers.map(o=>o.id)}):{data:{}};
+      chans=new Map(Object.entries((cr&&!cr.error&&cr.data)||{}).map(([k,v])=>[String(k),v]));drawList();
     }
     // Filters (Mohit, 22 Nov 2026): offer type chips + status chips with counts; Running first.
     const stOf=o=>o.state||(o.status==="CANCELLED"?"CANCELLED":"RUNNING");
@@ -498,7 +518,8 @@
       const ls=byQ.filter(o=>tOk(o)&&sOk(o)&&fOk(o));
       el("listN").textContent=" · "+ls.length;
       el("list").innerHTML=ls.map(o=>{const st=stOf(o);
-        return '<li data-id="'+o.id+'"'+(o.status==="CANCELLED"?' class="cx"':o.roi_lines>0?' class="roi"':"")+'><b>'+esc(o.party_name)+'<span class="st '+st+'">'+esc(STATES[st]||st)+'</span></b><span class="r">'+esc(o.offer_no)+'</span>'+(o.roi_lines>0||o.recheck_lines>0?'<span class="s" style="margin:1px 0">'+(o.roi_lines>0?'<span class="st ROI" style="margin:0 4px 0 0">ROI · '+o.roi_lines+' item'+(o.roi_lines===1?"":"s")+'</span>':"")+(o.recheck_lines>0?'<span class="st RECHECK" style="margin:0">⚠ Rate changed · recheck</span>':"")+'</span>':"")+
+        const ch=chans.get(String(o.id));
+        return '<li data-id="'+o.id+'"'+(o.status==="CANCELLED"?' class="cx"':o.roi_lines>0?' class="roi"':"")+'><b>'+esc(o.party_name)+'<span class="st '+st+'">'+esc(STATES[st]||st)+'</span>'+(ch&&ch!=="ANY"?'<span class="st CH">'+esc(CHANS[ch])+'</span>':"")+'</b><span class="r">'+esc(o.offer_no)+'</span>'+(o.roi_lines>0||o.recheck_lines>0?'<span class="s" style="margin:1px 0">'+(o.roi_lines>0?'<span class="st ROI" style="margin:0 4px 0 0">ROI · '+o.roi_lines+' item'+(o.roi_lines===1?"":"s")+'</span>':"")+(o.recheck_lines>0?'<span class="st RECHECK" style="margin:0">⚠ Rate changed · recheck</span>':"")+'</span>':"")+
         '<span class="s"><span class="ty">'+esc(typeLine(o))+'</span> · '+o.lines.length+' item'+(o.lines.length===1?"":"s")+' · '+esc(o.by||"")+' · '+esc(o.lines.slice(0,3).map(l=>l.item+" ₹"+money(l.rate)).join(", "))+(o.lines.length>3?"…":"")+'</span></li>'}).join("")||'<li class="mut">No rate offer here.</li>';
     }
     el("fType").addEventListener("click",e=>{const f=e.target.closest("button[data-f]");if(f){fFlag=fFlag===f.dataset.f?"":f.dataset.f;drawList();return}
@@ -506,6 +527,7 @@
     el("rcWarn").onclick=()=>{fFlag="RECHECK";fState="";fType="";drawList()};
     el("fState").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(b){fState=b.dataset.v;drawList()}});
     el("otype").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(b)setType(b.dataset.t)});
+    el("ochan").addEventListener("click",e=>{const b=e.target.closest("button[data-c]");if(b)setChan(b.dataset.c)});
     el("odate").addEventListener("change",lockNote);el("vto").addEventListener("change",lockNote);
 
     // One pack only once in an offer (Mohit, 22 Nov 2026): the list for a line leaves out packs already on other lines,
@@ -561,15 +583,18 @@
         const {data,error}=await client.rpc("lwb_party_rate_offer_save_many",{p:{...o,party_name:null,parties:[...pickedParties]}});
         el("save").disabled=false;el("save").textContent="💾 Save";
         if(error){msg(errText(error),"bad");return}
-        msg((data||[]).length+" parties saved ("+TYPES[o.offer_type]+"). New orders of these parties get these rates.","ok");
+        const ce=ochan!=="ANY"?await saveChan((data||[]).map(x=>x.id).filter(Boolean),ochan):null;
+        msg((data||[]).length+" parties saved ("+TYPES[o.offer_type]+", "+CHANS[ochan]+"). New orders of these parties get these rates."+(ce?" Rate for not saved: "+errText(ce):""),ce?"bad":"ok");
         await loadList();return;
       }
       const {data,error}=await client.rpc("lwb_party_rate_offer_save",{p:o});
       el("save").disabled=false;el("save").textContent="💾 Save";
       if(error){msg(errText(error),"bad");return}
       saved={...o,offer_no:data.offer_no,id:data.id};
+      const ce=ochan!=="ANY"?await saveChan([data.id],ochan):null;
+      if(ce){msg(data.offer_no+" saved, but Rate for ("+CHANS[ochan]+") not saved: "+errText(ce),"bad");await loadList();return}
       el("formTitle").textContent="Saved "+data.offer_no;
-      msg(data.offer_no+" saved for "+o.party_name+" ("+TYPES[o.offer_type]+"). New orders of this party get these rates fixed.","ok");
+      msg(data.offer_no+" saved for "+o.party_name+" ("+TYPES[o.offer_type]+", "+CHANS[ochan]+"). New orders of this party get these rates fixed.","ok");
       lastParty="x";await Promise.all([loadLast(),loadList()]);
     };
     const current=()=>{try{const o=collect();return saved&&JSON.stringify(saved.lines)===JSON.stringify(o.lines)&&saved.party_name===o.party_name?saved:o}catch(e){msg(e.message,"bad");return null}};

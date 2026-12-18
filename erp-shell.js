@@ -145,7 +145,7 @@
       {t:"New PO / Sales Order",h:"order-entry.html",i:"cart",r:"admin manager sales",k:"new order entry po",pt:"PO / Sales Order (new PO)",nm:"admin manager sales",par:"warehouse-orders.html my-sales.html#orders"},
       {t:"PO / Sales",h:"warehouse-orders.html",i:"note",r:"admin manager accounts",k:"po approval driver warehouse orders",pt:"PO / Sales List (all POs; approve for Admin / Sales Head)"},
       // Direct Vehicle (Mohit, 23 Nov 2026): company truck straight to the party; party advance, final +/- qty, balance.
-      {t:"Direct Vehicle",h:"direct-vehicle.html",i:"truck",r:"admin manager accounts",k:"direct vehicle company truck party advance balance baki final qty plus minus ecrs"},
+      {t:"Direct Dispatch",h:"direct-vehicle.html",i:"truck",r:"admin manager accounts",k:"direct dispatch direct vehicle company truck party advance balance baki final qty plus minus ecrs"},
       {t:"PO / Sales",h:"my-sales.html#orders",i:"note",r:"sales",k:"my orders modify",pt:"PO / Sales List (Salesman's own orders)"},
       // Website Orders (Mohit, 20 Nov 2026): orders customers send from luxurywristbrand.com/order.html (lwb_web_order_setup.sql).
       {t:"Website Orders",h:"web-orders.html",i:"cart",r:"admin manager",k:"website online customer order web shop retailer whatsapp link",pt:"Website Orders (customer orders from the website)"},
@@ -808,7 +808,7 @@
     const ck=()=>{if(!window.LWBCmdK)return;LWBCmdK.mount({items:groups.flatMap(g=>g.items.map(i=>({...i,g:g.group}))),role,can,find:findModules,
       onWord:w=>payWordOpen(role,w).then(ok=>{if(!ok)location.href="cashbook.html#k="+w})})};
     if(window.LWBCmdK)ck();
-    else if(!document.querySelector('script[src*="erp-cmdk.js"]')){const s=document.createElement("script");s.src="erp-cmdk.js?v=20261218ic";s.onload=ck;document.head.appendChild(s)}
+    else if(!document.querySelector('script[src*="erp-cmdk.js"]')){const s=document.createElement("script");s.src="erp-cmdk.js?v=20261218dd";s.onload=ck;document.head.appendChild(s)}
     else document.querySelector('script[src*="erp-cmdk.js"]').addEventListener("load",ck);
     if(si&&!si.dataset.ck){si.dataset.ck="1";si.readOnly=false;
       const pop=e=>{if(!window.LWBCmdK)return;e.preventDefault();const v=si.value;si.value="";si.blur();top.querySelector(".erp-results")?.classList.remove("open");LWBCmdK.open(v)};

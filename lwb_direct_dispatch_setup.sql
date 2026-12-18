@@ -852,12 +852,15 @@ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE
   t public.lwb_ecrs_trucks; o record; it record;
-  v_name text; v_pal int := greatest(coalesce(p_pallets, 0), 0); v_sht int := greatest(coalesce(p_sheets, 0), 0);
+  v_name text; v_pal int; v_sht int;
   v_left jsonb := '{}'::jsonb; v_lines jsonb := '[]'::jsonb; v_amt numeric := 0; v_cs numeric := 0; v_po numeric := 0;
   v_got numeric; v_date date; v_mobile text; v_in uuid; v_out uuid; v_lbl text; v_no text; v_party text;
 BEGIN
   PERFORM public.lwb_ecrs_dispatch(p_truck, p_vehicle, p_invoice, p_invoice_date, p_rows);  -- role check + transit
   SELECT * INTO t FROM public.lwb_ecrs_trucks WHERE id = p_truck FOR UPDATE;
+  -- no pallets / sheets sent (Purchase Register popup): keep what the truck has
+  v_pal := greatest(coalesce(p_pallets, CASE WHEN p_sheets IS NULL THEN t.pallets END, 0), 0);
+  v_sht := greatest(coalesce(p_sheets, CASE WHEN p_pallets IS NULL THEN t.sheets END, 0), 0);
   SELECT coalesce(nullif(btrim(p.full_name), ''), 'Staff') INTO v_name FROM public.user_profiles p WHERE p.id = auth.uid();
   UPDATE public.lwb_ecrs_trucks SET confirm_at = now(), confirm_by = auth.uid(), confirm_name = v_name,
     pallets = CASE WHEN t.dest = 'DIRECT' THEN v_pal END, sheets = CASE WHEN t.dest = 'DIRECT' THEN v_sht END, updated_at = now()

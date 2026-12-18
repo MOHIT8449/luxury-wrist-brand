@@ -1586,7 +1586,7 @@
 <script src="trip-rent.js" defer></script>
 <script src="trip-rent-ask.js" defer></script>
 <script src="trip-suggest.js" defer></script>
-<script src="erp-shell.js?v=20261218sm" data-auto defer></script>
+<script src="erp-shell.js?v=20261218dd" data-auto defer></script>
 <script src="dial-book.js?v=20261201a" defer></script>
 <script src="erp-list.js"></script>
 <script src="erp-colfilter.js"></script>
@@ -1633,7 +1633,7 @@
             <a role="menuitem" href="#" onclick="pofkGo('cancelled');return false"><b>Cancellations</b><small>Cancelled POs</small></a>
             <a role="menuitem" href="driver-returns.html" data-pg="driver-returns.html"><b>Returns</b><small>Market returns from drivers</small></a>
             <a role="menuitem" href="web-orders.html" data-pg="web-orders.html"><b>Website Orders</b><small>Party orders from WhatsApp / website</small></a>
-            <a role="menuitem" href="direct-vehicle.html" data-pg="direct-vehicle.html"><b>Direct Vehicle</b><small>Company truck straight to party</small></a>
+            <a role="menuitem" href="direct-vehicle.html" data-pg="direct-vehicle.html"><b>Direct Dispatch</b><small>Company truck straight to party</small></a>
             <div class="pofk-fh">Insights</div>
             <a role="menuitem" href="#" onclick="pofkGo('dash');return false"><b>PO Dashboard</b><small>Order flow and sales trend</small></a>
             <a role="menuitem" href="#" onclick="pofkGo('late');return false"><b>Late POs</b><small>Approval 12h+ · Delivery 36h+</small></a>
@@ -1645,7 +1645,7 @@
           <button type="button" role="tab" data-view="list" onclick="setPoView('list')">📋 PO List</button>
           <button type="button" role="tab" data-view="dash" onclick="setPoView('dash')">📊 Dashboard</button>
           <!-- Direct Vehicle (Mohit, 23 Nov 2026): company truck straight to the party; advance, final qty, balance. -->
-          <button type="button" data-view="dv" onclick="location.href='direct-vehicle.html'" title="Direct Vehicle POs: party advance, final qty, balance">🚛 Direct Vehicle</button>
+          <button type="button" data-view="dv" onclick="location.href='direct-vehicle.html'" title="Direct Dispatch POs: party advance, final qty, balance">🚛 Direct Dispatch</button>
         </div>
         <!-- Total pending delivery on the PO List too (Mohit, 16 Nov 2026); the Dashboard view has the full card. -->
         <button type="button" class="po-pend-pill" id="poPendPill" hidden title="All POs not delivered yet · tap to see the list">🚚 Pending delivery <b id="poPendN">-</b> <span id="poPendAmt"></span></button>
@@ -3604,11 +3604,11 @@ function pageSearchText(order) {
 const PO_CF = LWBCol.create({ onChange: () => resetPageAndRender() });
 // 20 Nov 2026 (Mohit): no Lines column; Sales Person and Transport are separate, Transport next to Qty.
 const PO_CF_HEAD = ["Order No", "Date", "Customer", "Sales Person", "Qty", "Transport", "Amount", "Weight", "Status"];
-const tpLabel = t => ({ "DELIVERY": "Delivery", "SELF PICKUP": "Self pickup", "SELF_PICKUP": "Self pickup", "DIRECT VEHICLE": "Direct vehicle", "DIRECT_VEHICLE": "Direct vehicle" })[String(t || "").trim().toUpperCase()] || String(t || "").trim();
+const tpLabel = t => ({ "DELIVERY": "Delivery", "SELF PICKUP": "Self pickup", "SELF_PICKUP": "Self pickup", "DIRECT VEHICLE": "Direct dispatch", "DIRECT_VEHICLE": "Direct dispatch" })[String(t || "").trim().toUpperCase()] || String(t || "").trim();
 function tpBadge(t) {
   const l = tpLabel(t);
   if (!l) return `<span class="pay-na">-</span>`;
-  const c = l === "Delivery" ? "dl" : l === "Self pickup" ? "sp" : l === "Direct vehicle" ? "dv" : "";
+  const c = l === "Delivery" ? "dl" : l === "Self pickup" ? "sp" : l === "Direct dispatch" ? "dv" : "";
   return `<span class="tp-b ${c}">${escapeHtml(l)}</span>`;
 }
 function poCfRow(o) {

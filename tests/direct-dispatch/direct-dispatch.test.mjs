@@ -184,6 +184,10 @@ test('Confirm a DIRECT truck: PO cut to what came, pallets to the party, godown 
   // confirm again with other pallets: same 2 rows, changed
   await call("select lwb_ecrs_confirm($1,'GJ05AB1234','INV-77',current_date,$2,22,0)",[t,JSON.stringify([{sku_id:TU,cs:100},{sku_id:SP,cs:80}])]);
   assert.equal(Number((await one("select count(*) n, sum(pallets) p from lwb_sp_entries where source='ECRS_DIRECT'")).p),44);
+  // Purchase Register popup sends no pallets: they stay
+  await call("select lwb_ecrs_confirm($1,'GJ05AB1234','INV-77',current_date,$2)",[t,JSON.stringify([{sku_id:TU,cs:100},{sku_id:SP,cs:80}])]);
+  assert.equal(Number((await one("select pallets from lwb_ecrs_trucks where id=$1",[t])).pallets),22);
+  assert.equal(Number((await one("select sum(pallets) p from lwb_sp_entries where source='ECRS_DIRECT'")).p),44);
   // purchase bill of this truck: in and out together
   const b=await bill('INV-77','GJ05AB1234',[[TU,100*24],[SP,80*24]]);
   assert.equal(Number((await one("select ecrs_truck_id from lwb_purchase_stage where inward_id=$1",[b])).ecrs_truck_id),Number(t));
