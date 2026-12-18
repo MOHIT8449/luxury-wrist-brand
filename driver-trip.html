@@ -62,6 +62,8 @@
     .tp-prog i.done{background:#1b7f3b}.tp-prog i.next{background:#1f5fbf}
     .tp-trip{cursor:pointer}
     .tp-k3{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+    .tp-k4{grid-template-columns:repeat(2,minmax(0,1fr))}@media(min-width:900px){.tp-k4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    .tp-kcash{background:#f0fdf4;border-color:#86efac}
     .tp-load{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--erp-line);border-left:4px solid #1f5fbf;border-radius:8px;padding:6px 10px;margin-bottom:10px;font-size:13px}
     .tp-pill.red{background:#fdecea;color:#c62828}.tp-trip.sel{border-color:#0f3b3f;box-shadow:0 0 0 1px #0f3b3f}
     .tp-code{font-size:34px;font-weight:800;letter-spacing:10px;text-align:center;color:#0f3b3f;margin:4px 0}
@@ -126,6 +128,14 @@
     .tp-pin .tp-grow b{font-size:13.5px}.tp-pin .act{display:flex;gap:4px;flex:none}
     .tp-pin .act>*{height:32px;border-radius:7px;border:1px solid var(--erp-line);background:#f6f4ef;font:inherit;font-size:12px;font-weight:700;padding:0 8px;display:inline-flex;align-items:center;text-decoration:none;color:var(--erp-ink);cursor:pointer;white-space:nowrap}
     .tp-pin .act .gd{background:#c9a24a;border-color:#c9a24a}
+    /* v3 (Mohit, 18 Dec 2026): cash in vehicle + first-time shop register. */
+    .tp-cash{text-align:center;padding:4px 0 2px}.tp-cash b{display:block;font-size:28px;line-height:1.1;color:var(--erp-green)}
+    .tp-kv{display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px dashed var(--erp-line);font-size:13px}
+    .tp-kv span{flex:1;min-width:0}.tp-kv b{white-space:nowrap}
+    .tp-shop input[type=text]{width:100%;height:40px;border:1px solid var(--erp-line);border-radius:8px;padding:0 10px;font:inherit;margin-top:6px}
+    .tp-pic{display:flex;align-items:center;justify-content:center;gap:6px;height:64px;border:1.5px dashed #94a3b8;border-radius:10px;background:#f8fafc;font-weight:700;margin-top:8px;cursor:pointer}
+    .tp-pic.ok{border:0;background:#e6f5ec;color:#1b7f3b}
+    .tp-lm{font-size:12.5px;margin-top:4px}
   </style>
 </head>
 <body>
@@ -437,6 +447,29 @@
         N.map(x=>'<div class="tp-stop tp-tap" data-ord="'+esc(x.order_id)+'"><div class="tp-grow"><b>'+esc(x.party)+'</b><span class="tp-mut">'+esc(x.order_no||"")+" · "+num(x.cases)+" cs"+(x.city?" · "+esc(x.city):"")+
           '</span></div><span class="tp-pill '+(x.state==="LOADING"?"started":"ready")+'">'+(x.state==="LOADING"?"Loading":"Loaded")+"</span></div>").join("")+"</div>";
     }
+    // Mohit (18 Dec 2026): "ड्राइवर के पास अभी कैश कितना है, बैंक में दिया, रिटर्न कितना" — money of this trip not yet
+    // received by the office (Driver Collections), split by how the party paid, plus return cases.
+    function tripMoney(t){
+      const L=(t&&t.stops||[]).filter(s=>s.money&&!s.money.office_received),R=(t&&t.stops||[]).filter(s=>s.ret);
+      const on=m=>Number(m.online)||0,md=m=>String(m.online_mode||"").toUpperCase();
+      return {cash:sum(L,s=>s.money.cash),chq:sum(L.filter(s=>md(s.money)==="CHEQUE"),s=>on(s.money)),bank:sum(L.filter(s=>md(s.money)!=="CHEQUE"),s=>on(s.money)),
+        nCash:L.filter(s=>Number(s.money.cash)>0).length,nChq:L.filter(s=>md(s.money)==="CHEQUE"&&on(s.money)>0).length,nBank:L.filter(s=>md(s.money)!=="CHEQUE"&&on(s.money)>0).length,
+        retCs:sum(R,s=>s.ret.cases),retRs:sum(R,s=>s.ret.amount),nRet:R.length};
+    }
+    function cashCard(t,big){
+      const m=tripMoney(t);
+      if(!big&&!m.cash&&!m.chq&&!m.bank&&!m.retCs)return "";
+      const kv=(l,v,c)=>'<div class="tp-kv"><span>'+l+"</span><b"+(c?' class="'+c+'"':"")+">"+v+"</b></div>";
+      return '<div class="tp-card">'+(big?'<div class="tp-cash"><span class="tp-mut">💵 Cash in vehicle now</span><b>'+rs(m.cash)+'</b><span class="tp-mut">Hand it to the cashier · count notes in front</span></div>'
+          :'<div class="tp-row"><b>💵 Cash in vehicle</b><span class="tp-grow"></span><b class="tp-green" style="font-size:18px">'+rs(m.cash)+"</b></div>")+
+        (big?kv("💵 Cash ("+m.nCash+" parties)",rs(m.cash),"tp-green"):"")+
+        (m.chq?kv("🧾 Cheques ("+m.nChq+") · give to cashier",rs(m.chq)):"")+
+        (m.bank?kv("📱 UPI / 🏦 Bank ("+m.nBank+") · already in bank",rs(m.bank),"tp-mut"):"")+
+        (m.retCs?kv("↩ Return in vehicle ("+m.nRet+" parties)",num(m.retCs)+" cs · "+rs(m.retRs),"tp-red"):"")+"</div>";
+    }
+    function shopInfo(s){
+      return (s.landmark?'<div class="tp-lm">📌 '+esc(s.landmark)+"</div>":"")+(s.shop_photo?'<div class="tp-lm"><a href="#" data-photo="'+esc(s.shop_photo)+'">🏪 Shop photo</a></div>':"");
+    }
     function headCard(t){
       const L=t.stops,done=L.filter(s=>s.done).length;
       return '<div class="tp-card"><div class="tp-row"><h2>Trip '+esc(t.trip_no)+"</h2>"+pill(t.status)+'<span class="tp-grow"></span><span class="tp-mut">'+esc(t.vehicle_no||"")+"</span></div>"+
@@ -470,7 +503,7 @@
       if(!t){
         const l=data.last;
         R.innerHTML=l?'<div class="tp-card"><div class="tp-row"><h2>Trip '+esc(l.trip_no)+" done</h2>"+pill("CLOSED")+'</div><div class="tp-nums"><div><b class="tp-green">'+l.stops.filter(s=>s.done).length+"/"+l.stops.length+
-          "</b><span>delivered</span></div><div><b>"+tm(l.started_at)+"</b><span>started</span></div><div><b>"+tm(l.closed_at)+'</b><span>back at godown</span></div></div><div class="tp-note">Hand over the cash and return cases to the cashier. A new trip opens here when your next load is ready.</div></div>'
+          "</b><span>delivered</span></div><div><b>"+tm(l.started_at)+"</b><span>started</span></div><div><b>"+tm(l.closed_at)+'</b><span>back at godown</span></div></div><div class="tp-note">Hand over the cash and return cases to the cashier. A new trip opens here when your next load is ready.</div></div>'+cashCard(l,true)
           :'<div class="tp-card tp-empty">No loaded trip right now. Your trip shows here as soon as your vehicle is loaded.</div>';
         R.innerHTML+=doneCard();fsBar();
         return;
@@ -499,19 +532,19 @@
           // location off (Reached fails) never showed Deliver. Reached stays as the first, highlighted step.
           (next.reached_at?"":'<button type="button" class="gd" id="reached" data-id="'+esc(next.order_id)+'">📍 Reached</button>')+
           '<a class="gr" href="driver-delivery.html?order='+esc(next.order_id)+'">✓ Deliver</a></div>'+
-          (goods.get(next.order_id)?'<div class="tp-give"><b>Give here</b>'+itemsHtml(goods.get(next.order_id))+"</div>":"")+
+          shopInfo(next)+(goods.get(next.order_id)?'<div class="tp-give"><b>Give here</b>'+itemsHtml(goods.get(next.order_id))+"</div>":"")+
           (next.reached_at?'<div class="tp-mut" style="margin-top:6px">Reached '+tm(next.reached_at)+". Unload, then Deliver: shop photo, return, payment.</div>":
-            next.lat==null?'<div class="tp-first">📍 <b>First time at this party.</b> At the shop door press 📍 Reached: the shop location is saved and next time the app shows the way.</div>':
+            next.lat==null?'<div class="tp-first">📍 <b>New shop: location not saved.</b> At the shop door press 📍 Reached, take a photo of the shop board and add a landmark. Next time every driver gets the way.</div>':
             '<div class="tp-mut" style="margin-top:6px">At the shop press 📍 Reached (saves your phone location), then ✓ Deliver. Location not working? Press ✓ Deliver directly.</div>')+"</div>"+
           '<div class="tp-card"><div class="tp-strip">'+L.map((s,i)=>'<span class="'+(s.done?"done":i===nx?"next":"")+'">'+(s.done?"✓ ":"")+(i+1)+" "+esc(String(s.party).split(" ")[0])+"</span>").join("")+'<span>G</span></div>'+
           '<div class="tp-row tp-mut" style="margin-top:6px"><span>Done <b class="tp-green">'+L.filter(s=>s.done).length+"/"+L.length+'</b></span><span class="tp-grow"></span>'+
           (rest.length?'<a target="_blank" rel="noopener" href="'+navUrl(gPlace(g)||rest[rest.length-1],[place(next),...rest])+'">🗺 Full route in Google Maps</a>':"")+"</div>"+
-          L.map((s,i)=>i>nx&&!s.done?stopRow(s,i,nx,t):"").join("")+"</div>"+nextTripCard(t)+doneCard();
+          L.map((s,i)=>i>nx&&!s.done?stopRow(s,i,nx,t):"").join("")+"</div>"+cashCard(t,false)+nextTripCard(t)+doneCard();
       }else{ // RETURNING (or started with nothing left)
         const away=pos&&g&&g.lat!=null?geoM(pos.lat,pos.lng,g.lat,g.lng):null;
         left='<div class="tp-banner"><span class="ic">⌂</span><div class="tp-grow"><b>Going back to Godown</b><small>All '+L.length+" stops done"+(away!=null?" · "+km(away)+" away":"")+"</small></div></div>"+
           '<div class="tp-card"><div class="tp-btns">'+(g&&g.lat!=null?'<a class="pr" target="_blank" rel="noopener" href="'+navUrl(gPlace(g))+'">🧭 Navigate to godown</a>':"")+
-          '<button type="button" class="gd" id="back">🏭 Reached godown</button></div><div class="tp-note">The trip closes by itself when your phone location comes inside the godown circle. Then hand over cash and return cases to the cashier.</div></div>'+nextTripCard(t)+doneCard();
+          '<button type="button" class="gd" id="back">🏭 Reached godown</button></div><div class="tp-note">The trip closes by itself when your phone location comes inside the godown circle. Then hand over cash and return cases to the cashier.</div></div>'+cashCard(t,true)+nextTripCard(t)+doneCard();
       }
       // Refresh keeps the gate OTP digits already typed and the box in focus; the first box gets focus
       // only the first time the OTP box shows (before: focus on every draw, typed digits wiped).
@@ -530,7 +563,7 @@
       if(el("ldpic"))el("ldpic").onchange=e=>loadPhoto(t,e.target);
       if(el("start"))el("start").onclick=start;
       if(el("refresh"))el("refresh").onclick=load;
-      if(el("reached"))el("reached").onclick=()=>reached(el("reached"));
+      if(el("reached"))el("reached").onclick=()=>{const b=el("reached");(next&&next.lat==null?shopSheet(t,next,b):reached(b))};
       if(el("back"))el("back").onclick=()=>back(true);
     }
     // Loaded-vehicle photo -> private bucket <driver>/trip-<id>/load-*.jpg -> lwb_dtrip_load_check.
@@ -581,8 +614,43 @@
       // becomes the party's map pin (the server pins only fixes up to 150 m).
       try{let c;try{c=await here()}catch(ge){const sp=srvPos();if(!sp)throw ge;c={latitude:sp.lat,longitude:sp.lng,accuracy:Date.now()-sp.at>45000?999:sp.acc}}
         const {error}=await client.rpc("lwb_driver_reached",{p_order_id:b.dataset.id,p_lat:c.latitude,p_lng:c.longitude,p_accuracy:Math.round(c.accuracy||0)});
-        if(error)throw error;toast("📍 Reached saved","success");await load();
-      }catch(e){toast(e.message+" You can still press ✓ Deliver.","error");b.disabled=false;b.textContent="📍 Reached"}
+        if(error)throw error;toast("📍 Reached saved","success");await load();return true;
+      }catch(e){toast(e.message+" You can still press ✓ Deliver.","error");b.disabled=false;b.textContent="📍 Reached";return false}
+    }
+    // Mohit (18 Dec 2026): first time at a party (no saved location) 📍 Reached opens "Register shop": location from the
+    // phone + shop board photo + landmark. Photo and landmark are optional, so a driver is never stuck at the shop.
+    function shopSheet(t,s,b){
+      closeOrd();
+      let pic=null;
+      const sh=document.createElement("div");sh.className="tp-sheet";
+      sh.innerHTML='<div class="bx tp-shop"><div class="tp-row"><div class="tp-grow"><b style="font-size:16px">📍 Register shop</b><span class="tp-mut">'+esc(s.party)+
+        '</span></div><button type="button" class="x">✕</button></div>'+
+        '<div class="tp-first">This shop has no saved location. Stand at the shop door: your phone location becomes the shop pin for every next trip.</div>'+
+        '<label class="tp-pic" id="shpic">📷 Photo of shop board</label><input type="file" id="shfile" accept="image/*" capture="environment" hidden>'+
+        '<input type="text" id="shlm" maxlength="120" placeholder="Landmark (optional), e.g. near temple, lane 3">'+
+        '<div class="tp-btns"><button type="button" class="x2">Not at shop</button><button type="button" class="gr" id="shsave">✓ Save &amp; Reached</button></div></div>';
+      document.body.appendChild(sh);
+      sh.querySelector("#shpic").onclick=()=>sh.querySelector("#shfile").click();
+      sh.querySelector("#shfile").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;pic=f;const l=sh.querySelector("#shpic");l.classList.add("ok");l.textContent="✓ Shop photo ready"};
+      sh.addEventListener("click",e=>{if(e.target===sh||e.target.closest(".x")||e.target.closest(".x2"))closeOrd()});
+      sh.querySelector("#shsave").onclick=async e=>{
+        const sv=e.currentTarget;if(sv.disabled)return;sv.disabled=true;sv.textContent="Saving…";
+        const lm=sh.querySelector("#shlm").value.trim();
+        const ok=await reached(b);
+        if(!ok){sv.disabled=false;sv.textContent="✓ Save & Reached";return}
+        closeOrd();
+        if(!pic&&!lm)return;
+        try{
+          let path=null;
+          if(pic){const rnd=Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>"abcdefghijklmnopqrstuvwxyz0123456789"[x%36]).join("");
+            path=me.user.id+"/trip-"+t.id+"/shop-"+rnd+".jpg";
+            const up=await client.storage.from("lwb-delivery-pod").upload(path,await smallPhoto(pic),{contentType:"image/jpeg",upsert:false});
+            if(up.error)throw up.error}
+          const {error}=await client.rpc("lwb_dtrip_shop_save",{p_order_id:s.order_id,p_photo:path,p_landmark:lm||null});
+          if(error)throw error;
+          toast("🏪 Shop saved for next time","success");await load();
+        }catch(er){toast("Reached saved, shop photo not saved: "+setupMsg(er.message),"error")}
+      };
     }
     async function back(hand){
       if(backBusy)return;backBusy=true;
@@ -617,6 +685,10 @@
       const kpi=(l,v,c)=>'<div class="tp-kpi"><span>'+l+"</span><b"+(c?' class="'+c+'"':"")+">"+v+"</b></div>";
       el("top").innerHTML='<div class="tp-kpis">'+kpi("Trips today",T.length)+kpi("On road",on.length,"tp-blue")+kpi("At gate",T.filter(t=>t.status==="READY").length,"")+
         kpi("Stops done",allS.filter(s=>s.done).length+"/"+allS.length,"tp-green")+kpi("Stops left",pend,pend?"tp-red":"")+kpi("Parties no pin",noPin,noPin?"tp-red":"")+"</div>"+
+        // Money still with drivers (not yet received in Driver Collections) and return cases coming back.
+        (()=>{const M=T.map(tripMoney),a=f=>sum(M,f);
+          return '<div class="tp-kpis tp-k4"><div class="tp-kpi tp-kcash"><span>💵 Cash with drivers</span><b class="tp-green">'+rs(a(m=>m.cash))+"</b></div>"+kpi("🧾 Cheques with drivers",rs(a(m=>m.chq)))+
+            kpi("📱 UPI / 🏦 Bank",rs(a(m=>m.bank)),"tp-mut")+kpi("↩ Returns coming",num(a(m=>m.retCs))+" cs",a(m=>m.retCs)?"tp-red":"")+"</div>"})()+
         '<div class="tp-btns" style="margin:-2px 0 10px"><button type="button" id="pins">📍 Party locations</button></div>';
       const list=T.map(t=>{
         const L=t.stops,nx=L.findIndex(s=>!s.done),next=L[nx],d=t.driver_loc;
@@ -624,6 +696,8 @@
           :t.status==="RETURNING"?"Back to godown"+(d&&g&&g.lat!=null?" · "+km(geoM(d.lat,d.lng,g.lat,g.lng)):""):"Closed "+tm(t.closed_at)+(t.close_how?" · "+t.close_how.toLowerCase():"");
         return '<div class="tp-card tp-trip'+(selTrip===t.id?" sel":"")+'" data-trip="'+t.id+'"><div class="tp-row"><span style="font-size:18px">🚚</span><div class="tp-grow"><b>'+esc(t.driver_name||"Driver")+
           ' <span class="tp-mut">· '+esc(t.trip_no)+'</span></b><div class="tp-mut">'+esc(t.vehicle_no||"")+" · "+line+(d?" · 📍 "+tm(d.at):"")+"</div></div>"+pill(t.status)+"</div>"+
+          (()=>{const m=tripMoney(t);return m.cash||m.chq||m.bank||m.retCs?'<div class="tp-row" style="gap:12px;margin-top:4px;font-size:13px;flex-wrap:wrap"><span>💵 <b class="tp-green">'+rs(m.cash)+"</b></span>"+
+            (m.chq?'<span>🧾 <b>'+rs(m.chq)+"</b></span>":"")+(m.bank?'<span class="tp-mut">🏦 '+rs(m.bank)+"</span>":"")+(m.retCs?'<span class="tp-red">↩ <b>'+num(m.retCs)+" cs</b></span>":"")+"</div>":""})()+
           '<div class="tp-prog">'+L.map((s,i)=>'<i class="'+(s.done?"done":i===nx&&t.status==="STARTED"?"next":"")+'"></i>').join("")+'<i style="flex:.6" class="'+(t.status==="RETURNING"?"next":t.status==="CLOSED"?"done":"")+'"></i></div>'+
           (t.status==="READY"&&("load_ok_at" in t)?(t.load_ok_at?'<div class="tp-ok">✓ Driver checked the load '+tm(t.load_ok_at)+(t.load_photo?' <a href="#" data-photo="'+esc(t.load_photo)+'">📷 Photo</a>':"")+"</div>"
             :'<div class="tp-hint">📦 Driver has not checked the load yet</div>'):"")+
@@ -732,7 +806,9 @@
       el("loading").hidden=true;el("page").hidden=false;
       el("fsgo").onclick=()=>fsSet(true);
       el("fsbar").addEventListener("click",e=>{const x=e.target.closest("[data-fs]");if(x){fsSet(false);return}
-        const r=e.target.closest("[data-fsr]");if(r){r.dataset.id=r.dataset.fsr;reached(r)}});
+        const r=e.target.closest("[data-fsr]");if(r){r.dataset.id=r.dataset.fsr;
+          const t=data&&data.trip,st=t&&t.stops.find(x=>x.order_id===r.dataset.fsr);
+          if(st&&st.lat==null){fsSet(false);shopSheet(t,st,r)}else reached(r)}});
       window.addEventListener("popstate",()=>{if(fsOn)fsSet(false,true)});  // phone Back button closes drive mode
       document.addEventListener("visibilitychange",async()=>{if(fsOn&&!document.hidden&&!wake)try{wake=await navigator.wakeLock?.request("screen")}catch(e){}});
       await load();
