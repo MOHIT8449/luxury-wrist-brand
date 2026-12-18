@@ -181,14 +181,18 @@
   const pct1=(a,b)=>b>0?(Math.round(a/b*1000)/10)+"%":"—";
   const brandName=id=>{const c=(CTX.companies||[]).find(x=>x.id===id);return c?c.name:id?"—":"No brand"};
   const notSet='<small style="color:#b26b00;font-weight:600">Not set</small>';
+  // label ending in NOW = a number of today (does not follow the dates): small "TODAY" tag on the card (Mohit, 18 Dec 2026).
+  const NOW="\u0001";
+  const nowTag=l=>String(l).endsWith(NOW)?'<em class="bz-now" title="Position today: does not change with the dates">TODAY</em>':"";
+  const lab=l=>"<small>"+esc(String(l).replace(NOW,""))+"</small>"+nowTag(l);
   function kpi(color,label,value,foot,make){
     const tag=make?'button type="button" data-bzd="'+dk(make)+'" title="Tap or press Enter to see what makes this number"':"div";
-    return "<"+tag+' class="bz-k" style="--c:'+color+'"><small>'+esc(label)+"</small><b>"+value+"</b><span>"+foot+"</span></"+tag.split(" ")[0]+">";
+    return "<"+tag+' class="bz-k" style="--c:'+color+'">'+lab(label)+"<b>"+value+"</b><span>"+foot+"</span></"+tag.split(" ")[0]+">";
   }
   // Key card: label, big number, a small graphic, and one muted line.
   function kpiX(color,label,value,foot,make,viz){
     const tag=make?'button type="button" data-bzd="'+dk(make)+'" title="Tap or press Enter to see what makes this number"':"div";
-    return "<"+tag+' class="bz-k bz-kx" style="--c:'+color+'"><small>'+esc(label)+"</small><b>"+value+"</b>"+(viz?'<div class="bz-viz">'+viz+"</div>":"")+"<span>"+foot+"</span></"+tag.split(" ")[0]+">";
+    return "<"+tag+' class="bz-k bz-kx" style="--c:'+color+'">'+lab(label)+"<b>"+value+"</b>"+(viz?'<div class="bz-viz">'+viz+"</div>":"")+"<span>"+foot+"</span></"+tag.split(" ")[0]+">";
   }
   // Split bar: [[value, colour, tooltip], ...]
   function stack(parts){
@@ -200,7 +204,7 @@
   // Profit also follows the top-bar ON/OFF switch (profit-view.js, localStorage lwbProfitOn): OFF hides Gross / Net Profit,
   // the gross line in the chart, the Profit & Loss card and every margin column (Mohit, 18 Nov 2026).
   const swOn=()=>{try{return localStorage.getItem("lwbProfitOn")!=="0"}catch(e){return true}};
-  const gpOk=()=>CTX.profitOk!==false&&swOn();
+  const gpOk=()=>CTX.profitOk!==false&&(swOn()||!!window.__bzPfShow);   // a tap on "₹ ••••" shows profit till the switch changes
   const LCOLS=(withPo)=>[withPo&&{t:"PO No.",v:"po"},withPo&&{t:"Date",v:"day",date:true},withPo&&{t:"Party",v:"party"},{t:"SKU",v:"sku"},
     {t:"Qty",v:"q",num:true,sum:true,dec:2,html:r=>esc(fmt(r.q)+" "+r.unit)},{t:"Rate ₹",v:"rate",money:true,dec:2},{t:"Sales ₹",v:"v",money:true,sum:true},
     gpOk()&&{t:"Landing ₹",v:"land",money:true,dec:2,html:r=>r.land==null?notSet:esc("₹"+r.land.toLocaleString("en-IN",{maximumFractionDigits:2}))},
@@ -303,16 +307,19 @@
     if(window.ERPList)ERPList.close();
     cache=null;ERPShell.toast("Company ROI "+r.mon+(p==null?" removed.":" ₹"+p+" / case saved."),"success");run();
   }
-  // ROI ON / OFF (Mohit, 5 Dec 2026): OFF (default) = Gross and Net profit without ROI, as before.
-  // ON = the company ROI of the months it was given is added: Gross + ROI, Net = Gross + ROI − Expenses. Kept per browser.
-  const roiView=()=>{try{return localStorage.getItem("lwbBizRoi")==="1"}catch(e){return false}};
+  // Company ROI (Mohit, 18 Dec 2026; the ROI ON / OFF button is gone): Gross profit is always WITHOUT ROI, Net profit
+  // always adds the company ROI of the months it was given: Net = Gross + ROI − Expenses. The P&L shows ROI as its own line.
+  // Profit hidden (top-bar Profit switch OFF, profit-view.js lwbProfitOn = "0"): Gross / Net show "₹ ••••"; a tap shows them
+  // until the switch is changed again, so nobody reads the profit off the screen by chance.
+  const pfHidden=()=>CTX.profitOk!==false&&!swOn()&&!window.__bzPfShow;
+  const mask='<i class="bz-mask" data-bzshow role="button" tabindex="0" title="Profit is hidden (Profit switch OFF). Tap to show.">₹ ••••</i>';
   function paint(M,R){
-    const {S,P,E,SV,RO}=M,rOn=roiView()&&RO.ok,ra=rOn?RO.amount:0,gpPct=pctTxt(S.gp,S.known),net=S.gp+ra-E.total,ch=M.prev?Math.round((M.curTot-M.prev)/M.prev*100):null;
+    const {S,P,E,SV,RO}=M,rOn=RO.ok,ra=rOn?RO.amount:0,hidePf=pfHidden(),gpPct=pctTxt(S.gp,S.known),net=S.gp+ra-E.total,ch=M.prev?Math.round((M.curTot-M.prev)/M.prev*100):null;
     const rangeTxt=R.from===R.to?dmy(R.from):dm(R.from)+" – "+dm(R.to);
     const out=CTX.out,short=CTX.short,pend=CTX.pending;
     DET=new Map();DN=0;
     // Popup makers (each returns ERPList.open options)
-    const rt=" · "+rangeTxt,known=M.L.filter(l=>l.land!=null),gp=gpOk();
+    const rt=" · "+rangeTxt,known=M.L.filter(l=>l.land!=null),gp=gpOk(),gpCard=gp||hidePf;
     const salesD=()=>poList("Sales","PO-wise"+rt+" (cancelled / rejected not counted)",M.L,"sales-tracking.html");
     const purchD=P.ok?()=>billList("Purchase","Goods Inward bills by received date"+rt,P.lines):null;
     const gpD=gp?()=>poList("Gross profit","(PO rate − landing) × qty, PO-wise"+rt+(S.missing?" · "+fmt(S.missing)+" lines without landing left out":""),M.L,"sales-tracking.html","g"):null;
@@ -343,23 +350,25 @@
     const sv=M.days.map(d=>M.byDay.get(d).s),pv=M.days.map(d=>M.byDay.get(d).p);
     const bShare=k=>[...M.brand].filter(([,b])=>b[k]>0).sort((a,b)=>b[1][k]-a[1][k]).map(([id,b])=>[b[k],brandColor(id),brandName(id)+" "+lakh(b[k])]);
     const k=[
-      kpiX(COL.sales,"Sales",lakh(S.sales),ch==null?esc(rangeTxt):'<em class="'+(ch>=0?"up":"dn")+'">'+(ch>=0?"▲ ":"▼ ")+Math.abs(ch)+"%</em> vs "+(span(R.from,R.to)==1?(R.to===today()?"yesterday":"day before"):"prev "+span(R.from,R.to)+" days"),salesD,spark(sv,COL.sales)),
+      kpiX(COL.sales,"Sales",lakh(S.sales),ch==null?"no earlier data to compare":'<em class="'+(ch>=0?"up":"dn")+'">'+(ch>=0?"▲ ":"▼ ")+Math.abs(ch)+"%</em> vs "+(span(R.from,R.to)==1?(R.to===today()?"yesterday":"day before"):"prev "+span(R.from,R.to)+" days"),salesD,spark(sv,COL.sales)),
       kpiX("#a8902f","Purchase",P.ok?lakh(P.total):"—",P.ok?fmt(P.bills.size)+" inward bill"+(P.bills.size==1?"":"s"):"Purchase Register",purchD,P.ok?spark(pv,"#a8902f"):""),
       !PH()&&kpiX("#c62828","Expenses",E.ok?lakh(E.total):"—",E.ok?(CTX.allBrands?"":"All brands · ")+(M.ec[0]?esc(M.ec[0][0])+" "+lakh(M.ec[0][1]):"No expense entered"):"Accounts",expD(),E.ok&&E.total?stack(M.ec.map((x,i)=>[x[1],EXC[i],x[0]+" "+lakh(x[1])])):""),
-      !PH()&&kpiX("#b26b00","Outstanding",out?lakh(out.total):"—",out?'<em class="dn">'+lakh(out.over)+"</em> "+(out.brand?"past credit days":"over 30 days"):"Billing & Outstanding",outD,out&&out.total>0?stack([[out.over,"#c62828","Overdue "+lakh(out.over)],[Math.max(0,out.total-out.over),"#e9b949","In credit days "+lakh(Math.max(0,out.total-out.over))]]):""),
-      kpiX("#1d5fbf","Stock Value",SV.ok?lakh(SV.total):"—",short?'<em class="dn">'+fmt(short)+" SKU"+(short==1?"":"s")+" short</em>":"Godown stock × landing",stockD,SV.ok&&SV.total>0?stack(bShare("stock")):"")];
+      !PH()&&kpiX("#b26b00","Outstanding"+NOW,out?lakh(out.total):"—",out?'<em class="dn">'+lakh(out.over)+"</em> "+(out.brand?"past credit days":"over 30 days"):"Billing & Outstanding",outD,out&&out.total>0?stack([[out.over,"#c62828","Overdue "+lakh(out.over)],[Math.max(0,out.total-out.over),"#e9b949","In credit days "+lakh(Math.max(0,out.total-out.over))]]):""),
+      kpiX("#1d5fbf","Stock Value"+NOW,SV.ok?lakh(SV.total):"—",short?'<em class="dn">'+fmt(short)+" SKU"+(short==1?"":"s")+" short</em>":"Godown stock × landing",stockD,SV.ok&&SV.total>0?stack(bShare("stock")):"")];
     const k2=[
-      gp&&kpi(COL.gp,"Gross Profit"+(rOn?" + ROI":""),lakh(S.gp+ra),pctTxt(S.gp+ra,S.known)+" margin · "+(rOn?(RO.unset?"ROI month not set":"ROI +"+lakh(ra)):"no ROI")+(S.missing?" · "+fmt(S.missing)+" lines no landing":""),gpD),
-      gp&&!PH()&&kpi(net>=0?COL.gp:"#c62828","Net Profit",E.ok?lakh(net):"—",E.ok?'<em class="'+(net>=0?"up":"dn")+'">'+pctTxt(net,S.known)+"</em> of sales"+(rOn?" · with ROI":" · no ROI"):"Needs Accounts",netD),
-      kpi("#7a3fb0","Pending Delivery",pend?fmt(pend.count)+" PO"+(pend.count==1?"":"s"):"—",pend?'<em class="dn">'+lakh(pend.amount)+"</em>"+(pend.oldest?" · since "+dm(pend.oldest):" to deliver"):"PO / Sales",pend&&pend.list),
-      !PH()&&kpi(COL.sales,"Cash + Bank",M.acc?lakh(num(M.cash)+M.bank):"—",M.acc?"Cash "+(M.cash==null?"not set":lakh(M.cash))+" · Bank "+lakh(M.bank):"Accounts",cashD)].filter(Boolean);
+      gpCard&&kpi(COL.gp,"Gross Profit",hidePf?mask:lakh(S.gp),(hidePf?"Hidden · tap to show":pctTxt(S.gp,S.known)+" margin · before ROI")+(S.missing?" · "+fmt(S.missing)+" lines no landing":""),gpD),
+      gpCard&&!PH()&&kpi(hidePf||net>=0?COL.gp:"#c62828","Net Profit",!E.ok?"—":hidePf?mask:'<i style="font-style:normal;color:'+(net>=0?"#13824a":"#c62828")+'">'+lakh(net)+"</i>",
+        !E.ok?"Needs Accounts":hidePf?"Hidden · tap to show":'<em class="bz-badge '+(net>=0?"up":"dn")+'">'+pctTxt(net,S.known)+" of sales</em>"+(ra?" · ROI +"+lakh(ra):RO.unset?" · ROI month not set":rOn?" · no ROI this time":"")+" · after expenses",netD),
+      kpi("#7a3fb0","Pending Delivery"+NOW,pend?fmt(pend.count)+" PO"+(pend.count==1?"":"s"):"—",pend?'<em class="dn">'+lakh(pend.amount)+"</em>"+(pend.oldest?" · since "+dm(pend.oldest):" to deliver"):"PO / Sales",pend&&pend.list),
+      !PH()&&kpi(COL.sales,"Cash + Bank"+NOW,M.acc?lakh(num(M.cash)+M.bank):"—",M.acc?"Cash "+(M.cash==null?"not set":lakh(M.cash))+" · Bank "+lakh(M.bank):"Accounts",cashD)].filter(Boolean);
     // P&L (every row opens its list)
     const restCats=new Set(M.cats.slice(5).map(x=>x[0]));
     const pl=[["Sales"+(S.missing?" (with landing)":""),rs(S.known),"",gp?()=>poList("Sales (with landing)","PO-wise"+rt,known,"sales-tracking.html"):salesD],
       ["− Cost of goods (landing, before ROI)",rs(S.known-S.gp),"",costD],["Gross profit",rs(S.gp),"h",gpD]]
-      .concat(rOn?[["+ Company ROI (support)"+(RO.unset?" · "+fmt(RO.unset)+" month not set":""),rs(RO.amount),RO.unset?"warn":"",roiD]]:[])
+      .concat(rOn&&(RO.amount||RO.unset)?[["+ Company ROI (support)"+(RO.unset?" · "+fmt(RO.unset)+" month not set":""),rs(RO.amount),RO.unset?"warn":"",roiD]]:[])
       .concat(PH()?[]:E.ok?M.ec.map(x=>["− "+x[0],rs(x[1]),"",expD(x[0]==="Other"&&restCats.size?"Other heads":x[0],E.lines.filter(l=>x[0]==="Other"&&restCats.size?restCats.has(l.cat):l.cat===x[0]))]):[["− Expenses","Not available"]])
       .concat(PH()?[]:[["Net profit",E.ok?rs(net):"—",net>=0?"big":"big neg",netD]]);
+    if(hidePf)pl.forEach(r=>{if(/^(Gross profit|Net profit)$/.test(r[0]))r[1]=mask});
     const plH='<table class="bz-pl">'+pl.map(r=>'<tr class="'+(r[2]||"")+'"'+da(r[3])+'><td>'+esc(r[0])+'</td><td class="n">'+r[1]+"</td></tr>").join("")+"</table>"+
       (S.missing?'<div class="bz-note">'+fmt(S.missing)+" SKU line"+(S.missing==1?"":"s")+" ("+lakh(S.sales-S.known)+") have no landing and are left out. Set landing in Rate &amp; Scheme / Rajnigandha Rate List.</div>":"");
     // Brand-wise
@@ -383,14 +392,14 @@
     const seg='<div class="bz-seg" role="group" aria-label="Period">'+RANGES.map(r=>'<button type="button" data-bz="'+r[0]+'" title="'+r[1]+'"'+(r[0]===R.key?' class="on" aria-pressed="true"':' aria-pressed="false"')+'><span class="bz-fl">'+r[1]+'</span><span class="bz-sh">'+r[2]+"</span></button>").join("")+"</div>";
     const tday=today();
     const cus=R.key==="custom"?'<span class="bz-cus"><label>From <input type="date" id="bzFrom" value="'+R.from+'" max="'+tday+'" min="2020-01-01"></label><label>To <input type="date" id="bzTo" value="'+R.to+'" min="'+R.from+'" max="'+tday+'"></label></span>':"";
-    const html='<div class="bz-hd"><h2>Business Overview</h2>'+(window.LWBPeriod?"":seg+cus)+(window.LWBPeriod||!cus?'<span class="bz-rg">'+esc(rangeTxt)+"</span>":"")+'<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Sales = SKU qty × PO rate by order date (cancelled not counted). Gross profit = (rate − landing before ROI) × qty; landing from Rate &amp; Scheme (Coca-Cola) or Rajnigandha Rate List. Company ROI = Coca-Cola purchase cases × the ROI ₹ the company gave that month (tap the row to set a month). Net profit = Gross profit − Expenses; ROI ON adds Company ROI to both. Purchase = Goods Inward invoice total by received date. Expenses = Accounts money-out entries, without Supplier payment, Contra (bank transfer), Asset purchase and GST / Tax paid. Stock value = godown stock × landing.">i</button>'+(gp&&RO.ok?'<button type="button" class="bz-roi'+(rOn?" on":"")+'" data-bzroi aria-pressed="'+rOn+'" title="ON = profit with company ROI · OFF = without ROI">ROI '+(rOn?"ON":"OFF")+'</button>':"")+'</div>'+
+    const html='<div class="bz-hd"><h2>Business Overview</h2>'+(window.LWBPeriod?"":seg+cus)+(window.LWBPeriod?"":'<span class="bz-rg">'+esc(rangeTxt)+"</span>")+'<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Sales = SKU qty × PO rate by order date (cancelled not counted). Gross profit = (rate − landing before ROI) × qty; landing from Rate &amp; Scheme (Coca-Cola) or Rajnigandha Rate List. Company ROI = Coca-Cola purchase cases × the ROI ₹ the company gave that month (tap the row to set a month). Net profit = Gross profit + Company ROI − Expenses. Cards marked TODAY (Outstanding, Stock value, Pending delivery, Cash + Bank) show the position now and do not follow the dates. Purchase = Goods Inward invoice total by received date. Expenses = Accounts money-out entries, without Supplier payment, Contra (bank transfer), Asset purchase and GST / Tax paid. Stock value = godown stock × landing.">i</button>'+'</div>'+
       '<div class="bz-kpis bz-k5'+(k.filter(Boolean).length<5?" bz-few":"")+'">'+k.filter(Boolean).join("")+"</div>"+
       '<div class="bz-kpis bz-k4">'+k2.join("")+"</div>"+
       '<div class="bz-g bz-r2"><section class="bz-c"><h3>Day-wise Sales<span class="bz-leg"><span><i style="background:'+COL.sales+'"></i>Sales</span>'+(gp?'<span><i style="background:'+COL.gp+'"></i>Gross profit (in sales)</span>':"")+'<span><i style="background:'+COL.purch+'"></i>Purchase</span>'+'</span></h3><div class="bz-chart" id="bzChart"></div></section>'+
       (PH()?(gp?'<section class="bz-c"><h3>Needs attention</h3><div class="bz-al">'+(CTX.alerts||'<div class="bz-empty">✓ No alerts right now.</div>')+"</div></section>":"")+"</div>":
-      '<section class="bz-c"><h3>Expenses<span class="bz-r">'+esc(rangeTxt)+(!CTX.can||CTX.can("accounts-dashboard.html")?' · <a href="accounts-dashboard.html">Accounts →</a>':"")+'</span></h3>'+exH+"</section></div>")+
+      '<section class="bz-c"><h3>Expenses<span class="bz-r">'+(!CTX.can||CTX.can("accounts-dashboard.html")?'<a href="accounts-dashboard.html">Accounts →</a>':"")+'</span></h3>'+exH+"</section></div>")+
       '<div class="bz-g bz-r3"><section class="bz-c"><h3>Brand-wise<span class="bz-r">sales share · qty in own unit</span></h3>'+brShare+brH+"</section>"+
-      (gp?'<section class="bz-c"><h3>Profit &amp; Loss<span class="bz-r">'+esc(rangeTxt)+"</span></h3>"+plH+"</section>":'<section class="bz-c"><h3>Needs attention</h3><div class="bz-al">'+(CTX.alerts||'<div class="bz-empty">✓ No alerts right now.</div>')+"</div></section>")+"</div>"+
+      (gp?'<section class="bz-c"><h3>Profit &amp; Loss</h3>'+plH+"</section>":'<section class="bz-c"><h3>Needs attention</h3><div class="bz-al">'+(CTX.alerts||'<div class="bz-empty">✓ No alerts right now.</div>')+"</div></section>")+"</div>"+
       '<div class="bz-g bz-r3"><section class="bz-c"><h3>Top SKUs<span class="bz-r">sales · '+(gp?"margin · ":"")+'stock days</span></h3>'+skH+"</section>"+
       (gp&&!PH()?'<section class="bz-c"><h3>Needs attention</h3><div class="bz-al">'+(CTX.alerts||'<div class="bz-empty">✓ No alerts right now.</div>')+"</div></section>":"")+"</div>";
     // Calm refresh (18 Dec 2026): same numbers as on screen -> leave the block untouched (no redraw, no flicker).
@@ -444,7 +453,7 @@
     },1500);
   }
   // Top-bar profit ON/OFF tapped: paint again from the numbers already loaded (no new reads).
-  document.addEventListener("lwb:profit",()=>{if(EL&&EL._M&&EL._R&&document.body.contains(EL))paint(EL._M,EL._R)});
+  document.addEventListener("lwb:profit",()=>{window.__bzPfShow=false;if(EL&&EL._M&&EL._R&&document.body.contains(EL))paint(EL._M,EL._R)});
   let rz=0;
   window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(EL&&EL._draw&&document.body.contains(EL))EL._draw()},150)});
   window.LWBBizDash={
@@ -454,7 +463,7 @@
         if(window.LWBPeriod&&!window.__bzPer){window.__bzPer=1;LWBPeriod.on(()=>{if(EL&&document.body.contains(EL))run()})}
         const openD=t=>{const f=DET.get(t.dataset.bzd);if(f&&window.ERPList){const o=f();if(o)ERPList.open(o)}};
         el.addEventListener("click",e=>{
-          const rb=e.target.closest("[data-bzroi]");if(rb&&el._M){try{localStorage.setItem("lwbBizRoi",roiView()?"0":"1")}catch(x){}paint(el._M,el._R);return}
+          const sh=e.target.closest("[data-bzshow]");if(sh&&el._M){e.preventDefault();e.stopPropagation();window.__bzPfShow=true;paint(el._M,el._R);return}
           const b=e.target.closest("button[data-bz]");if(b&&el.contains(b)){setRange(b.dataset.bz);run();return}
           const d=e.target.closest("[data-bzd]");if(d&&el.contains(d)&&!e.target.closest("a[href]")){e.preventDefault();openD(d);return}
           const r=e.target.closest("rect[data-day]");if(r&&el._M&&window.ERPList){const day=r.dataset.day;ERPList.open(poList("Sales "+dmy(day),"PO-wise",el._M.CL.filter(l=>l.day===day),"sales-tracking.html"))}

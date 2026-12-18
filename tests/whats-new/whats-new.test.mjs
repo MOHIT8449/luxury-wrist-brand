@@ -103,7 +103,8 @@ test('panel: Admin only, numbered, EN / HI, OK saves the top id',{skip:!chromium
     await q.goto(base+'?role=admin&lang=hi&seen='+top);await q.waitForTimeout(2000);
     assert.equal(await q.$('.lwb-wn'),null,'seen: no popup');
     await shot(q,'7-admin-seen-topbar-button-phone.png');
-    await q.click('.lwb-wn-btn');await q.waitForSelector('.lwb-wn');
+    await q.click('.erp-top .erp-avatar');await q.click('.lwb-wn-btn');   // the button sits in the M menu (18 Dec 2026)
+    await q.waitForSelector('.lwb-wn');
     assert.equal(await q.locator('.lwb-wn-it.nw').count(),0);
     await shot(q,'8-admin-open-from-button-phone.png');
   }finally{await b.close();srv.close()}
