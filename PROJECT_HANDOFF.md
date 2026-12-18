@@ -11,6 +11,16 @@
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
 
+## Purchase vehicle check: popup 72 hours, then Sales Head task (18 Dec 2026, Mohit)
+
+Mohit: a purchase vehicle leaves the godown within 24-72 hours, so the Godown Manager popup must not keep asking for old ones;
+if he has not checked it in 72 hours, give the task to the Sales Head.
+`purchase-damage.js` arrivals(): a bill older than 72 h (earlier of bell time / received date) is dropped from the popup and its
+bell marked read; `erp-operations-notifications.js` looks at bells of the last 3 days (was 4).
+`lwb_purchase_check_late_task_setup.sql`: `lwb_task_pcheck_sync()` = one task PCHECK_LATE per Sales Head (purchase entry maker, else
+Admin), a step per bill sent > 72 h ago (last 30 days) with no `lwb_purchase_checks` row; ticks by itself, done when none left.
+Called from `lwb_task_auto_sync()` (10-minute cron), redefined here: if lwb_task_auto_links_setup.sql runs again, run this after it.
+
 ## 📱 Mobile Demo: any role's phone app on the PC, dummy entries (18 Dec 2026, Mohit)
 
 Mohit: on the PC, open the phone view of e.g. the Godown Manager module to see what opens where and where entries are made;

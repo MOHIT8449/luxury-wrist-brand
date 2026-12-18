@@ -540,11 +540,11 @@
   // "Purchase vehicle arrived" (Godown Manager): popup until the vehicle is checked; Later = 15 min.
   let pdLoading=false;
   async function arrived(rows){
-   const a=rows.filter(n=>!n.is_read&&n.ref_id&&baseType(n)==="PURCHASE_ARRIVED"&&Date.now()-new Date(n.created_at)<4*864e5);
+   const a=rows.filter(n=>!n.is_read&&n.ref_id&&baseType(n)==="PURCHASE_ARRIVED"&&Date.now()-new Date(n.created_at)<3*864e5); // 72 hours: a vehicle is gone by then
    if(!a.length||pdLoading||document.querySelector(".pd-back"))return;
    pdLoading=true;
    try{
-    if(!window.LWBPurchaseDamage)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="purchase-damage.js?v=20261209";s.onload=ok;s.onerror=bad;document.head.append(s)});
+    if(!window.LWBPurchaseDamage)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="purchase-damage.js?v=20261218h72";s.onload=ok;s.onerror=bad;document.head.append(s)});
     await window.LWBPurchaseDamage.arrivals({client:db,rows:a,role:String(role||"").toLowerCase(),onDone:()=>reloadData()});
    }catch(e){}
    pdLoading=false;
