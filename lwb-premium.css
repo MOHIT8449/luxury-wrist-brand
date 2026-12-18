@@ -138,6 +138,31 @@ html body.erp.erp-corp{background:var(--p-cream)}
 /* Numbers shown on the home are not repeated in the Business Overview tiles below. */
 body.lh-dups #bzDash .bz-k.lh-dup{display:none}
 body.lh-dups #bzDash .bz-kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))!important}
-@media(max-width:1200px){.lh-brs{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:1100px){.lh-top,.lh-two{grid-template-columns:1fr}.lh-tiles{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:10px}.lh-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* No blank space (Mohit, 18 Dec 2026): one top row, and Recent orders | approvals + brands | Team pending side by side.
+   Every column stretches to the same height; brand tiles share the card's width however many brands there are. */
+.lh-brs{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+.lh-hi{row-gap:8px}
+.lh-hi>.hero-search{flex:1 1 240px;max-width:440px;margin:0;position:relative}
+.lh-hi>.hero-search input{height:36px;font-size:13px;padding-left:36px;box-shadow:none;border-color:#e7e2d6;border-radius:9px}
+.lh-hi>.hero-search>svg{left:12px;top:10px;width:16px;height:16px}
+.lh-hi>.hero-search .hero-results{z-index:30}
+.lh-hi>.erp-pagehead{flex:1 1 auto;margin:0!important;padding:0!important;border:0!important;background:none!important;min-height:0;justify-content:flex-end;gap:6px!important}
+.lh-hi>.erp-pagehead .grow{display:none!important}
+body.lh-on .adm-find,body.lh-on .adm-srch{display:none!important}
+.lh-two{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+.lh-two:not(:has(.lh-tk>*)){grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+.lh-tk:empty{display:none}
+.lh-mid{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lh-mid>.lh-aps{flex:1}
+.lh-orders .lh-tb{table-layout:fixed}
+.lh-orders .lh-tb th.po{width:88px}.lh-orders .lh-tb th.am{width:92px}.lh-orders .lh-tb th.st{width:118px}.lh-orders .lh-tb th.vw{width:66px}
+.lh-orders .lh-tb td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lh-orders .lh-tb td b,.lh-orders .lh-tb td small{overflow:hidden;text-overflow:ellipsis}
+.lh-tk>.tks{position:static;max-height:none;height:100%;box-sizing:border-box;border-radius:14px;border-color:#e7e2d6;box-shadow:none;margin:0;padding:12px 14px}
+.lh-tk .tks-l>.tks-i:nth-child(n+6){display:none}.lh-tk .tks.open .tks-l>.tks-i:nth-child(n+6){display:grid}
+.lh-tk .tks-more{display:block;border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:#145c46;padding:4px 0;cursor:pointer}
+body.lh-tks .tks-wrap{grid-template-columns:minmax(0,1fr)}
+@media(max-width:1279px){.lh-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lh-two>.lh-orders{grid-column:1/-1}
+  .lh-two:not(:has(.lh-tk>*)){grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}.lh-two:not(:has(.lh-tk>*))>.lh-orders{grid-column:auto}}
+@media(max-width:1100px){.lh-top{grid-template-columns:1fr}.lh-two:not(:has(.lh-tk>*)){grid-template-columns:1fr}.lh-tiles{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:10px}.lh-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.lh-home{display:none}}
