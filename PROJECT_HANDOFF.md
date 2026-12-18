@@ -6,6 +6,11 @@
 
 
 
+
+## Purchase module: new design look v2 (19 Dec 2026, Mohit)
+- Same `lwb-v2.css` opt-in (body class + link) on goods-inward, purchase-register, ecrs, purchase-claims. Purchase claims keeps its own coloured KPI tops (not in the gold-line list). Look only, no JS / SQL.
+- Screenshots: project files `screenshots/purchase-v2/`.
+
 ## Sales module: new design look v2 (19 Dec 2026, Mohit)
 - Mohit approved the design demo (claude.ai artifact 7uvpWi4hSB3oLAD97EJur7, all 99 pages in teal + gold) and asked to bring it to the real site one module per PR, Sales first.
 - `lwb-v2.css` (new): look only, scoped to `body.lwb-v2` (cards 16 px radius + soft shadow, KPI cards with gold top line and 24 px bold numbers coloured green / red / blue, rounder buttons, teal `.sl-btn`, table headers small caps on #f7f9f8, gold row hover, dotted page background). No JS, no data or SQL change.
