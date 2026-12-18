@@ -4,7 +4,10 @@
    28 Nov: + Transport; "Same driver" tick (blank mobile = the vehicle's saved driver, alert still goes); every driver kept.
    Driver mobile + name (27 Nov, lwb_ecrs_on_way_setup.sql): saved on the vehicle and "on the way" goes to GM + Sales Head.
    onDone(kind, onWay) — onWay = {notified, again} when a driver mobile was saved. driver = {masked, name} already saved.
-   truck = {id, no, day, rows:[{sku_id,name,cs}], sent_rows, vehicle_no, invoice_no, invoice_date, closed_at}. */
+   truck = {id, no, day, rows:[{sku_id,name,cs}], sent_rows, vehicle_no, invoice_no, invoice_date, closed_at}.
+   18 Dec 2026 (lwb_direct_dispatch_setup.sql): saves with lwb_ecrs_confirm (the 10 AM "confirm company loading" task).
+   truck.dest = 'DIRECT' (+ party_name, pallets, sheets): pallets / sheets on the truck are asked too; onDone gets the
+   confirm result as a 3rd value ({party, mobile, final_cases, po_cases, ...}) for the party's WhatsApp. */
 (function(){
   'use strict';
   const esc=v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -35,6 +38,7 @@
 .pst-same{margin:0 0 8px;padding:7px 10px;border-radius:6px;font-weight:800;font-size:13.5px}.pst-same.ok{background:#e4f6e9;color:#0d6b36}.pst-same.bad{background:#fdecef;color:#c8102e}
 .pst-hint{font-size:12px;color:#6b7785;margin:8px 0 0}
 .pst-b .pst-sd{display:flex;flex-direction:row;font-weight:600;color:#2b3440;gap:6px;align-items:flex-start;margin:0 0 6px;padding:7px 10px;border-radius:6px;background:#f4f7fb;font-size:13px;line-height:1.35}.pst-sd input{margin-top:2px;width:auto;height:auto;flex:none}.pst-sd small{color:#6b7785}
+.pst-dd{margin:0 0 8px;padding:7px 10px;border-radius:6px;background:#fff7e6;color:#7a4b00;font-size:13px;line-height:1.35}
 .pst-as{margin:0 0 8px;font-size:12.5px;color:#1d4d33}.pst-as:empty{display:none}
 .pst-err{background:#ffebeb;color:#9b2020;padding:7px 10px;border-radius:6px;margin-top:8px;font-size:13px}
 .pst-ft{display:flex;gap:6px;padding:10px 14px;border-top:1px solid #e3e7ec}
@@ -57,13 +61,16 @@
           <label>Driver mobile *<input id="pstMob" type="tel" inputmode="numeric" maxlength="14" placeholder="${esc(drv&&drv.masked?"Same: "+drv.masked:"10 digit")}" autocomplete="off"></label>
           <label>Driver name *<input id="pstDrv" maxlength="40" value="${esc(drv&&drv.name||"")}" autocomplete="off"></label>
           <label>Transport *${window.LWBDial&&LWBDial.trInput?LWBDial.trInput(client,"pstTr",drv&&drv.transport):'<input id="pstTr" maxlength="150" autocomplete="off" value="'+esc(drv&&drv.transport||"")+'">'}</label></div>
-        ${drv&&drv.masked?`<label class="pst-sd"><input type="checkbox" id="pstSameDrv" checked><span>Same driver aaya hai: <b>${esc((drv.name||"Driver")+" "+drv.masked)}</b><br><small>Naya driver ho to upar naya mobile likhiye, purana bhi save rahega.</small></span></label>`:""}
+        ${drv&&drv.masked?`<label class="pst-sd"><input type="checkbox" id="pstSameDrv" checked><span>Same driver came: <b>${esc((drv.name||"Driver")+" "+drv.masked)}</b><br><small>New driver? Type the new mobile above; the old one stays saved too.</small></span></label>`:""}
+        ${t.dest==="DIRECT"?`<div class="pst-dd">🚛 Direct dispatch to <b>${esc(t.party_name||"party")}</b><br><small>The party's PO becomes what the company sent. A short truck is never filled from the godown.</small></div>
+        <div class="pst-f" style="grid-template-columns:1fr 1fr"><label>Pallets on truck<input id="pstPal" type="number" min="0" step="1" inputmode="numeric" value="${esc(t.pallets??"")}" placeholder="0"></label>
+          <label>Sheets on truck<input id="pstSht" type="number" min="0" step="1" inputmode="numeric" value="${esc(t.sheets??"")}" placeholder="0"></label></div>`:""}
         <p class="pst-as" id="pstAs"></p>
         <div id="pstSame" class="pst-same"></div>
         <table class="pst-t"><thead><tr><th>SKU</th><th>Ordered<span class="pst-lg"> CS</span></th><th><span class="pst-lg">Company </span>sent<span class="pst-lg"> CS</span></th><th>Diff</th></tr></thead><tbody>${rows.map((r,i)=>
           `<tr><td>${esc(r.name)}</td><td>${fmt(r.cs)}</td><td><input type="number" min="0" step="1" inputmode="numeric" data-i="${i}" value="${r.sent}" aria-label="Sent cases ${esc(r.name)}"></td><td data-d="${i}"></td></tr>`).join("")}</tbody>
           <tfoot><tr><td>Total</td><td>${fmt(rows.reduce((a,r)=>a+r.cs,0))}</td><td id="pstTot"></td><td id="pstTotD"></td></tr></tfoot></table>
-        <p class="pst-hint">* wale sab zaroori hain, sirf company invoice no. optional. Bill cases same: just Save (same driver) or enter the new driver mobile. Different: change the cases. Saving with the driver sends "Vehicle on the way" to the Godown Manager and Sales Head.</p>
+        <p class="pst-hint">Fields with * are needed; only the company invoice no. is optional. Bill cases same: just Save (same driver) or enter the new driver mobile. Different: change the cases. Saving with the driver sends "Vehicle on the way" to the Godown Manager and Sales Head.</p>
         <div id="pstErr" class="pst-err" hidden></div>
       </div>
       <div class="pst-ft"><button type="button" class="go" data-save>Save dispatch</button>${window.LWBDial&&LWBDial.sendLoc?'<button type="button" class="wa" data-savewa title="Save, then send the godown location to this driver on WhatsApp">📍 Save + Location</button>':""}${t.closed_at?'<button type="button" data-open>Open again</button>':'<button type="button" class="no" data-close>✕ Not coming</button>'}<button type="button" data-x>Cancel</button></div></div>`;
@@ -81,7 +88,7 @@
     const asUpd=()=>{const m=$("#pstMob").value.replace(/\D/g,"");if(sd&&m)sd.checked=false;
       if(m&&drv&&drv.name&&!nameCleared&&$("#pstDrv").value===drv.name){$("#pstDrv").value="";nameCleared=true}  // new mobile: old driver's name not kept
       const on=m||sd&&sd.checked,n=$("#pstDrv").value.trim()||(!m&&drv&&drv.name)||"";
-      $("#pstAs").innerHTML=on&&window.LWBDial&&LWBDial.saveAs?"📱 Phone / Gmail me naam: <b>"+esc(LWBDial.saveAs($("#pstVeh").value||t.vehicle_no||"",n,$("#pstTr").value))+"</b>":""};
+      $("#pstAs").innerHTML=on&&window.LWBDial&&LWBDial.saveAs?"📱 Name in phone / Gmail: <b>"+esc(LWBDial.saveAs($("#pstVeh").value||t.vehicle_no||"",n,$("#pstTr").value))+"</b>":""};
     ["#pstMob","#pstDrv","#pstTr","#pstVeh"].forEach(q=>$(q).addEventListener("input",asUpd));$("#pstTr").addEventListener("change",asUpd);if(sd)sd.addEventListener("change",asUpd);asUpd();
     const close=()=>{back.remove();document.removeEventListener("keydown",key)};
     const key=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",key);
@@ -99,31 +106,34 @@
       const res=await save1();
       if(!res){if(w)w.close();return}
       if(wa&&res.veh){const ok=await LWBDial.sendLoc({client,vehicle:res.veh,win:w});if(!ok&&w)w.close()}else if(w)w.close();
-      close();if(onDone)onDone("dispatch",res.ow);
+      close();if(onDone)onDone("dispatch",res.ow,res.cf);
     };
     const save1=async()=>{
       const vc=window.LWBVeh?LWBVeh.check($("#pstVeh").value):null;
       if(vc&&!vc.empty&&!vc.ok){if($("#pstVeh").lwbVehShow)$("#pstVeh").lwbVehShow();return err("Vehicle no.: "+vc.err)}
       const veh=vc&&vc.ok?vc.value:$("#pstVeh").value.trim(),inv=$("#pstInv").value.trim();
       // Mohit 28 Nov: everything needed except the company invoice no.
-      if(!(vc?vc.ok:veh)){if($("#pstVeh").lwbVehShow)$("#pstVeh").lwbVehShow();$("#pstVeh").focus();return err("Vehicle no. likhiye (jaise GJ05 BX 4471)")}
-      if(!$("#pstDt").value){$("#pstDt").focus();return err("Invoice date chuniye")}
+      if(!(vc?vc.ok:veh)){if($("#pstVeh").lwbVehShow)$("#pstVeh").lwbVehShow();$("#pstVeh").focus();return err("Type the vehicle no. (like GJ05 BX 4471)")}
+      if(!$("#pstDt").value){$("#pstDt").focus();return err("Pick the invoice date")}
       const mob=$("#pstMob").value.replace(/\D/g,"").replace(/^(91|0)(?=\d{10}$)/,""),dname=$("#pstDrv").value.trim()||(!mob&&sd&&sd.checked&&drv&&drv.name)||"";
-      if(mob&&!/^[6-9]\d{9}$/.test(mob)){$("#pstMob").focus();return err("Driver mobile: 10-digit mobile likhiye")}
-      if(!mob&&!(sd&&sd.checked)){$("#pstMob").focus();return err("Driver mobile likhiye (ya Same driver par tick kijiye)")}
-      if(!dname){$("#pstDrv").focus();return err("Driver ka naam likhiye")}
-      const trv=$("#pstTr").value;if(!trv||trv==="__new__"){$("#pstTr").focus();return err("Transport chuniye")}
+      if(mob&&!/^[6-9]\d{9}$/.test(mob)){$("#pstMob").focus();return err("Driver mobile: type a 10-digit mobile")}
+      if(!mob&&!(sd&&sd.checked)){$("#pstMob").focus();return err("Type the driver mobile (or tick Same driver)")}
+      if(!dname){$("#pstDrv").focus();return err("Type the driver name")}
+      const trv=$("#pstTr").value;if(!trv||trv==="__new__"){$("#pstTr").focus();return err("Pick the transport")}
       const B=back.querySelectorAll("[data-save],[data-savewa]"),dis=v=>B.forEach(b=>b.disabled=v);
       dis(true);
-      const r=await client.rpc("lwb_ecrs_dispatch",{p_truck:t.id,p_vehicle:veh,p_invoice:inv,p_invoice_date:$("#pstDt").value||null,
-        p_rows:rows.map(x=>({sku_id:x.sku_id,name:x.name,cs:x.sent}))});
+      const pal=$("#pstPal"),sht=$("#pstSht"),pv=pal&&pal.value!==""?Math.max(0,Math.round(num(pal.value))):null,sv=sht&&sht.value!==""?Math.max(0,Math.round(num(sht.value))):null;
+      const args={p_truck:t.id,p_vehicle:veh,p_invoice:inv,p_invoice_date:$("#pstDt").value||null,p_rows:rows.map(x=>({sku_id:x.sku_id,name:x.name,cs:x.sent}))};
+      let r=await client.rpc("lwb_ecrs_confirm",{...args,p_pallets:t.dest==="DIRECT"?(pv??0):null,p_sheets:t.dest==="DIRECT"?(sv??0):null});
+      if(r.error&&/lwb_ecrs_confirm|schema cache/i.test(r.error.message||"")&&/function|schema cache/i.test(r.error.message||""))r=await client.rpc("lwb_ecrs_dispatch",args);
+      const cf=r.data&&typeof r.data==="object"&&!Array.isArray(r.data)?r.data:null;
       if(r.error){dis(false);err(/function|schema cache/i.test(r.error.message)?"Purchase stages are not set up yet (lwb_purchase_stages_setup.sql runs by itself when merged).":"Not saved: "+clean(r.error.message));return null}
       let ow=null;const same=!mob&&sd&&sd.checked&&vc&&vc.ok;
       if(mob||same){const o=rows.reduce((a,x)=>a+x.cs,0);
         const w=await client.rpc("lwb_ecrs_on_way",{p_truck:t.id,p_mobile:mob||"",p_name:dname||null,p_ordered_cs:o,p_transport:trv});
         if(w.error){dis(false);err("Dispatch saved, but driver not saved: "+clean(w.error.message));return null}
         ow=w.data||{}}
-      return {ow,veh:ow?veh:null};
+      return {ow,veh:ow?veh:null,cf};
     };
     const cl=$("[data-close]"),op=$("[data-open]");
     if(cl)cl.onclick=async()=>{
@@ -181,8 +191,8 @@
     const err=m=>{$("#peErr").hidden=!m;$("#peErr").textContent=m||""};
     $("[data-save]").onclick=async()=>{
       const keep=rows.filter(r=>r.pal>0),why=$("#peWhy").value.trim();
-      if(!keep.length)return err("Kam se kam ek SKU me pallet likhiye (poora order hatana ho to Delete use kijiye).");
-      if(why.length<3){$("#peWhy").focus();return err("Badlav ka reason likhiye.")}
+      if(!keep.length)return err("Type pallets for at least one SKU (to remove the whole order, use Delete).");
+      if(why.length<3){$("#peWhy").focus();return err("Type the reason for the change.")}
       $("[data-save]").disabled=true;
       const r=await client.rpc("lwb_ecrs_truck_update",{p_truck:t.id,p_rows:keep.map(x=>({sku_id:x.sku_id,name:x.name,pal:x.pal})),p_cap:Math.round(num($("#peCap").value))||null,p_reason:why});
       if(r.error){$("[data-save]").disabled=false;return err(/function|schema cache/i.test(r.error.message)?"Not set up yet (lwb_ecrs_order_edit_setup.sql runs by itself when merged).":"Not saved: "+String(r.error.message).replace(/^.*?ERROR:\s*/,""))}

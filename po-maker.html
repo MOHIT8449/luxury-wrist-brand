@@ -9,7 +9,7 @@
 <script src="party-list.js" defer></script>
 <link rel="stylesheet" href="erp-shell.css?v=20261218gt">
 <script src="erp-period.js"></script>
-<script src="erp-shell.js?v=20261218sm"></script>
+<script src="erp-shell.js?v=20261218dd"></script>
 <script src="erp-list.js"></script>
 <style>
 :root{
@@ -117,7 +117,7 @@ td input.sku{width:300px;text-align:left}
       <label>Company<input id="poCompany"></label>
       <label>Sales Person<input id="poSales"></label>
       <label>Customer Name *<input id="poParty" list="partyDL" placeholder="Type to search parties"></label>
-      <label>Transportation *<select id="poTrans"><option>Delivery</option><option>Self Pickup</option><option>Direct Vehicle</option></select></label>
+      <label>Transportation *<select id="poTrans"><option>Delivery</option><option>Self Pickup</option><option value="Direct Vehicle">Direct Dispatch</option></select></label>
       <label>Rate slab <span id="poSlabWhy" class="pos" style="font-weight:600"></span><select id="poSlab"><option value="auto">Auto (by weight / transport / party)</option><option value="">Enter manually</option><option value="0">Slab 1 (Below 3 tone)</option><option value="1">Slab 2 (Self pickup)</option><option value="2">Slab 3 (3 &amp; 4 tone)</option><option value="3">Slab 4 (Shree Jagdish)</option></select></label>
     </div>
   </div>
