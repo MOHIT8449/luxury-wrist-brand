@@ -5,6 +5,13 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Driver trip: prototype look (18 Dec 2026, Mohit)
+
+Mohit: the merged v3 kept the old page look; he wanted the approved prototype look. `driver-trip.html` now has: dark green
+turn card, bottom sheet in drive mode (minutes, km, arrival, Stop x of y, call + Google Maps buttons, **Slide when REACHED**
+knob; a first-time shop opens Register shop), Saved / Not saved badges on stops, header Stops / Pending / To collect,
+office Live Trips with map left and vehicles right on computer. No SQL.
+
 ## Driver trip v3: register new shop, cash in vehicle, cash with drivers (18 Dec 2026, Mohit)
 
 Mohit asked for a Rapido-style driver flow (prototype approved in the project thread). Gate OTP, in-app map with Hindi voice,
