@@ -23,6 +23,8 @@ test('godown manager tiles',{skip:!chromium&&'playwright not installed'},async()
     assert.deepEqual(groups.slice(0,4),['Daily work','Stock','People & vehicles','Me']);
     const tiles=await p.$$eval('.gm-tile b',a=>a.map(x=>x.textContent));
     for(const t of ['Loading','Purchase inward','Gate Pass','Returns','Stock now','Night audit','Daily labour','My tasks'])assert.ok(tiles.includes(t),t);
+    assert.ok(tiles.includes('Add return'),'Add return (no bill) tile');
+    assert.ok(await p.evaluate(()=>{const h=ERPGmTilesHtml('warehouse','dashboard.html',{'loading-dispatch.html':{n:3,s:'1 loading'}},['dashboard.html']);return h.includes('gm-n')&&h.includes('>3<')&&!h.includes('>Today<')}),'dashboard tiles: number badge, no Today tile');
     for(const t of ['PO / Sales','New PO / Sales Order','Party Ledger'])assert.ok(!tiles.includes(t),'no '+t);
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no side scroll');
     await p.click('.gm-x');assert.equal(await p.$('.gm-sheet'),null,'closes');

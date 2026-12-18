@@ -904,25 +904,33 @@
      open are shown; any other page Admin ticked for him comes under "Other". "Full list" opens the old side menu. */
   const GM_TILES=[
     ["Daily work",[["🚛","Loading","loading-dispatch.html"],["📦","Purchase inward","purchase-register.html"],["🚧","Gate Pass","gate-pass.html"],
-      ["↩️","Returns","driver-returns.html"],["⚠️","Damage entry","damage-register.html?new=damage"],["👷","Daily labour","labour.html"]]],
+      ["↩️","Returns","driver-returns.html"],["➕","Add return","driver-returns.html?add=1"],["⚠️","Damage entry","damage-register.html?new=damage"]]],
     ["Stock",[["📊","Stock now","inventory.html"],["🔁","Stock transfer","stock-transfer.html"],["🌙","Night audit","stock-audit.html"],
       ["🧾","Damage register","damage-register.html"],["🪵","Sheet & pallet","sheet-pallet.html"],["🚚","Goods in transit","stock-transit.html"]]],
-    ["People & vehicles",[["📍","Live trips","driver-trip.html"],["🛰️","GPS vehicles","vehicle-gps.html"],["📞","Dial book","dial-book.html"]]],
+    ["People & vehicles",[["👷","Daily labour","labour.html"],["📍","Live trips","driver-trip.html"],["🛰️","GPS vehicles","vehicle-gps.html"],["📞","Dial book","dial-book.html"]]],
     ["Me",[["🏠","Today","dashboard.html"],["📝","My tasks","tasks.html"],["📋","Godown report","godown-report.html"],["📢","Complaint box","complaint-box.html"]]]
   ];
-  function gmTiles(role,page){
-    document.querySelector(".gm-sheet")?.remove();
+  /* Tiles HTML (sheet and Godown Manager Dashboard). cnt = {page or page?x: {n, tone, s}} shows a number badge + small line;
+     skip = pages to leave out (the Dashboard leaves out "Today"). */
+  function gmTilesHtml(role,page,cnt,skip){
+    cnt=cnt||{};skip=skip||[];
     const groups=menuForMe(role),ok=new Set(groups.flatMap(g=>g.items.map(i=>i.h.split("#")[0])));ok.add("dashboard.html");
     const used=new Set(GM_TILES.flatMap(g=>g[1].map(x=>x[2].split(/[?#]/)[0])));
     const other=[];groups.forEach(g=>g.items.forEach(i=>{const h=i.h.split("#")[0];if(!used.has(h)&&h!=="keyboard-shortcuts.html"&&!other.some(o=>o.h===i.h)){used.add(h);other.push(i)}}));
     const here=page+(location.search||"");
-    const tile=(e,t,h)=>'<a class="gm-tile'+(h===here||h===page?" on":"")+'" href="'+esc(h)+'"><span class="e">'+e+"</span><b>"+esc(t)+"</b></a>";
+    const badge=h=>{const c=cnt[h];if(!c)return "";const n=+c.n||0;
+      return (n?'<i class="gm-n '+esc(c.tone||"r")+'">'+esc(n>99?"99+":String(n))+"</i>":'<i class="gm-n ok">✓</i>')+(c.s?'<small class="'+(n?"on":"")+'">'+esc(c.s)+"</small>":"")};
+    const tile=(e,t,h)=>'<a class="gm-tile'+(h===here||h===page?" on":"")+'" href="'+esc(h)+'"><span class="e">'+e+"</span><b>"+esc(t)+"</b>"+badge(h)+"</a>";
     const sec=(t,arr)=>arr.length?'<p class="gm-g">'+esc(t)+'</p><div class="gm-grid">'+arr.join("")+"</div>":"";
+    return GM_TILES.map(([g,arr])=>sec(g,arr.filter(x=>ok.has(x[2].split(/[?#]/)[0])&&!skip.includes(x[2])).map(x=>tile(...x)))).join("")+
+      sec("Other",other.map(i=>'<a class="gm-tile'+(i.h===page?" on":"")+'" href="'+esc(i.h)+'"><span class="e">'+svg(i.i)+"</span><b>"+esc(i.t)+"</b>"+badge(i.h)+"</a>"));
+  }
+  function gmTiles(role,page){
+    document.querySelector(".gm-sheet")?.remove();
     const who=document.querySelector(".erp-top .who b"),nm=who?who.textContent:"";
     const el=document.createElement("div");el.className="gm-sheet";el.setAttribute("role","dialog");el.setAttribute("aria-label","Menu");
     el.innerHTML='<div class="gm-panel"><div class="gm-head"><span class="erp-avatar">'+esc((nm||"G").trim().charAt(0).toUpperCase())+'</span><span class="t"><b>'+esc(nm||"Godown Manager")+'</b><small>Godown Manager</small></span><button type="button" class="gm-x" aria-label="Close">✕</button></div>'+
-      '<div class="gm-body">'+GM_TILES.map(([g,arr])=>sec(g,arr.filter(x=>ok.has(x[2].split(/[?#]/)[0])).map(x=>tile(...x)))).join("")+
-      sec("Other",other.map(i=>'<a class="gm-tile'+(i.h===page?" on":"")+'" href="'+esc(i.h)+'"><span class="e">'+svg(i.i)+"</span><b>"+esc(i.t)+"</b></a>"))+
+      '<div class="gm-body">'+gmTilesHtml(role,page,window.__lwbGmCnt)+
       '<div class="gm-foot"><button type="button" class="gm-full">☰ Full list</button><button type="button" class="gm-out">Logout</button></div></div></div>';
     const close=()=>{el.remove();document.body.classList.remove("gm-sheet-open")};
     el.addEventListener("click",e=>{if(e.target===el||e.target.closest(".gm-x"))close();else if(e.target.closest(".gm-tile"))close()});
@@ -931,7 +939,7 @@
     document.addEventListener("keydown",function k(e){if(e.key==="Escape"){close();document.removeEventListener("keydown",k)}});
     document.body.appendChild(el);document.body.classList.add("gm-sheet-open");
   }
-  window.ERPGmMenu=gmTiles;
+  window.ERPGmMenu=gmTiles;window.ERPGmTilesHtml=gmTilesHtml;
 
   // No left-right scroll at any width or browser zoom (Mohit, 17 Dec 2026, Flipkart Seller Hub style).
   // 1. Top bar: when its buttons do not fit, it steps down one level at a time (name, labels, quick
