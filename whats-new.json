@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 148, "date": "2026-12-18", "roles": ["admin", "manager", "sales"], "page": "order-entry.html",
+     "en": {"t": "Rate card: pick many categories with tick boxes", "d": "Order Entry > Rate card > Category now opens a list with tick boxes. Tick one or more categories to see only their packs; 📷 Image then sends only those packs to the party."},
+     "hi": {"t": "रेट कार्ड: टिक करके कई कैटेगरी चुनें", "d": "ऑर्डर एंट्री > रेट कार्ड > Category में अब टिक बॉक्स वाली लिस्ट खुलती है। एक या ज़्यादा कैटेगरी टिक करें, सिर्फ़ उनके पैक दिखेंगे; 📷 Image में भी सिर्फ़ वही पैक पार्टी को जाएँगे।"}},
     {"id": 147, "date": "2026-12-18", "roles": ["admin", "manager", "sales"], "page": "order-entry.html",
      "en": {"t": "Rate card: new clean look, packs category wise", "d": "Order Entry > Rate card has a new clean look. Packs come in groups (CSD, Juice, Mixer...) with a Category picker and a tick box per group. Never bought / last bought is in the i button; Requests and Who can change are in the ⋮ menu."},
      "hi": {"t": "रेट कार्ड: नया साफ़ लुक, पैक कैटेगरी वाइज़", "d": "ऑर्डर एंट्री > रेट कार्ड का नया साफ़ लुक। पैक ग्रुप में (CSD, जूस, मिक्सर...) दिखते हैं, ऊपर Category चुनें, हर ग्रुप पर टिक बॉक्स। Never / कितने दिन पहले लिया, i बटन में है; Requests और Who can change ⋮ मेनू में।"}},

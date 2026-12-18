@@ -5,6 +5,13 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Rate card: Category picker with tick boxes (18 Dec 2026, Mohit)
+- Mohit: the Category drop-down did not open, and wanted tick boxes on categories so the party photo has only those.
+- Why it did not open: `erp-select.js` turns every <select> with 6+ options into a search pop-up added to <body>, which sits
+  behind the Rate card <dialog> (top layer). Fix in `rate-card.js`: no <select>; own button + pop-up inside the dialog
+  (`#rcCatW`) with a tick box per category, "All categories" and Done. Ticked categories (`catSel`) = only their packs on
+  screen; 📷 Image with no pack ticked uses the packs on screen, so it sends only those categories. No SQL.
+
 ## Order Entry Rate card: professional look, category wise (18 Dec 2026, Mohit)
 - Mohit: rate card looked "cheap and local"; wanted the Flipkart Seller Hub feel. Requests / All / Never / 30+ / Who can change
   meant nothing on the main view: buying status only in the ⓘ (with change history). Category wise. Built on top of #838
