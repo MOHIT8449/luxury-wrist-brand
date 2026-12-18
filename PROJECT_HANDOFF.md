@@ -17,6 +17,17 @@ payment the Return step opens. Return: in-vehicle chip, item table with reason b
 Net rows, "No return" + "Done · Next stop" (back to My Trip). No SQL; RPCs unchanged. Not built: party WhatsApp OTP
 (needs a Meta-approved template), old-stock returns (no such return type yet).
 
+## Calm Dashboard refresh (18 Dec 2026, Mohit)
+
+- Mohit: the Dashboard reloaded the whole page every few seconds (other people's saves triggered ERPLive), which felt bad.
+- Now (like Gmail / bank apps): on `dashboard.html` (ERPLive `CALM`, erp-shell.js) other people's saves never reload the page
+  at once. The top "Live" chip turns blue "New · Update" (tap = update now); otherwise a quiet update runs at most once in
+  5 minutes, only when the page has not been touched for 15 s. Your own save still refreshes at once. The page's ↻ clears the chip.
+- No flash: role-dashboard.js `paint()` skips when the HTML is the same and keeps the Business Overview block (#bzDash) instead of
+  showing "Loading business overview…"; admin-business.js skips the repaint/chart redraw when numbers are the same and does not grey
+  out during an auto update. List / popup ids (LN, DN) restart each paint so the same data gives the same HTML.
+- Test: `tests/dashboard-calm` (playwright). Other pages keep the old live refresh; can be made calm by `window.ERPLiveCalm=true`.
+
 ## Godown Manager tile menu on phone (18 Dec 2026, Mohit)
 
 Mohit picked "screen 6" from the Godown Manager app design (thread: Design Godown Manager role app). For role `warehouse`
