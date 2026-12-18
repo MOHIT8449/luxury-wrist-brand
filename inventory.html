@@ -7,7 +7,7 @@
   <script src="erp-date.js"></script><script src="erp-recent.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script><script src="sku-rank.js?v=20261206s"></script>
   <script src="party-list.js" defer></script>
-  <script src="brand-filter.js"></script><script src="erp-period.js"></script>
+  <script src="brand-filter.js"></script><script src="erp-period.js"></script><script src="sku-image.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261218gt">
   <script src="erp-shell.js?v=20261218sm"></script>
   <style>
@@ -103,6 +103,7 @@
     .inv-note{font-size:12.5px;color:var(--mut);margin:12px 2px 0;line-height:1.55}
     .inv-note b{color:var(--ink)}
     .inv-msg{padding:16px;color:var(--red);font-weight:600;white-space:pre-wrap}
+    .hc-nm{display:flex;align-items:center;gap:10px}.hc-nm .sku-th{width:42px;height:42px}
     .inv-empty{padding:30px 16px;text-align:center;color:var(--mut)}
     .inv-warn{background:#fff4e5;border:1px solid #f0b45a;color:#7a4a00;border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:12px}
     @media(max-width:640px){
@@ -238,11 +239,11 @@
       errors={};
       try{
         const [skuRes,liveRes]=await Promise.all([
-          client.from("sku_master").select("id,sku_name,pcs_per_case,company_id,pack_unit,seq_no,mrp_per_case").order("sku_name").then(r=>r.error?client.from("sku_master").select("id,sku_name,pcs_per_case,company_id,pack_unit").order("sku_name"):r).then(r=>r.error?client.from("sku_master").select("id,sku_name,pcs_per_case,company_id").order("sku_name"):r).then(r=>r.error?client.from("sku_master").select("id,sku_name,pcs_per_case").order("sku_name"):r),
+          client.from("sku_master").select("id,sku_name,pcs_per_case,company_id,pack_unit,seq_no,mrp_per_case,image_url").order("sku_name").then(r=>r.error?client.from("sku_master").select("id,sku_name,pcs_per_case,company_id,pack_unit,seq_no,mrp_per_case").order("sku_name"):r).then(r=>r.error?client.from("sku_master").select("id,sku_name,pcs_per_case,company_id,pack_unit").order("sku_name"):r).then(r=>r.error?client.from("sku_master").select("id,sku_name,pcs_per_case,company_id").order("sku_name"):r).then(r=>r.error?client.from("sku_master").select("id,sku_name,pcs_per_case").order("sku_name"):r),
           client.from("lwb_live_stock").select("sku_id,sku_name,pcs_per_case,saleable_pcs,damaged_pcs").order("sku_name"),
           client.rpc("lwb_sku_last_sale").then(r=>{lastSale=r.error?null:new Map((r.data||[]).map(x=>[nameKey(x.sku_key),x]));if(r.error)console.warn("Last sale not available:",r.error.message)},()=>{lastSale=null})
         ]);
-        skus=new Map();skuByName=new Map();
+        skus=new Map();skuByName=new Map();if(window.LWBSkuImg)LWBSkuImg.load(skuRes.data||[]);  // product photo next to the name (Mohit 18 Dec 2026)
         for(const s of (skuRes.data||[])){const x={id:String(s.id),name:s.sku_name,pack:Math.max(1,num(s.pcs_per_case)),company:s.company_id||"",unit:LWBBrand.unitOf(s,allCompanies),seq:s.seq_no,mrpCase:num(s.mrp_per_case)};skus.set(x.id,x);skuByName.set(nameKey(s.sku_name),x)}
         for(const s of (liveRes.data||[]))if(!skus.has(String(s.sku_id))){const x={id:String(s.sku_id),name:s.sku_name,pack:Math.max(1,num(s.pcs_per_case)),unit:"CASE"};skus.set(x.id,x);skuByName.set(nameKey(s.sku_name),x)}
         if(liveRes.error)errors.stock=liveRes.error.message;
@@ -514,6 +515,7 @@
 
     const match=(c,d)=>(!fCode||nameKey(c).includes(nameKey(fCode)))&&(!fDesc||nameKey(d).includes(nameKey(fDesc)));
     const fltRow=(cells)=>'<tr class="flt">'+cells.map(c=>c==="code"?'<td><input data-f="code" placeholder="Item code" value="'+esc(fCode)+'"></td>':c==="desc"?'<td><input data-f="desc" placeholder="Item name" value="'+esc(fDesc)+'"></td>':'<td class="e"></td>').join("")+"</tr>";
+    const pic=n=>window.LWBSkuImg?LWBSkuImg.html(n):"";
     const th=(t,cls,info)=>"<th"+(cls?' class="'+cls+'"':"")+">"+esc(t)+(info?'<i class="i" title="'+esc(info)+'">i</i>':"")+"</th>";
 
     // Saleable: Item Name | BUOM | OnHand | Bkd | Avl | Loaded, cases only (Mohit: no item code, no pieces)
@@ -545,7 +547,7 @@
         const s=x.s,open=openRows.has(x.id),tag=isShort(x)?'<span class="tag r">Short</span>':x.hand<=0?'<span class="tag r">Out</span>':isLow(x)?'<span class="tag a">Low</span>':x.idle>=IDLE_BAD?'<span class="tag a">Not selling</span>':"";
         const avlCls=x.free<0?"neg":x.free===0?"zero":"";
         h+='<tr class="row sku'+(open?" open":"")+'" data-sku="'+esc(x.id)+'"><td class="ex ph-hide">&#8250;</td><td class="cb ph-hide"><input type="checkbox" data-cb="'+esc(x.id)+'"'+(selected.has(x.id)?" checked":"")+' aria-label="Select"></td>'
-          +'<td class="desc wide">'+esc(x.name)+tag+(x.hand>0?saleLine(x.age).replace("inv-ls","ls"):"")+'</td><td class="ph-hide">'+esc(unitOf(s))+"</td>"
+          +'<td class="desc wide"><div class="hc-nm">'+pic(x.name)+'<div>'+esc(x.name)+tag+(x.hand>0?saleLine(x.age).replace("inv-ls","ls"):"")+'</div></div></td><td class="ph-hide">'+esc(unitOf(s))+"</td>"
           +pair("OnHand ("+unitOf(s)+")",x.hand,s,x.hand<0?"neg":"")
           +pair("Bkd ("+unitOf(s)+")",x.bkd,s,x.bkd?"":"zero")
           +(cols.avl?pair("Avl ("+unitOf(s)+")",x.free,s,avlCls):"")
@@ -576,7 +578,7 @@
     function dmgTable(rows){
       let h='<table class="hc-t"><thead><tr><th class="cb"><input type="checkbox" disabled aria-label="Select all"></th>'+th("Item Name","","SKU name")+th("MRP","num")+th("P. Price","num")+th("BUOM","","Unit")+th(tab==="loose"?"On Hand (PC)":"On Hand","num")+th("Booked","num")+th("Location")+"</tr>"
         +fltRow(["e","desc","e","e","e","e","e","e"])+"</thead><tbody>";
-      for(const r of rows)h+='<tr class="row"><td class="cb ph-hide"><input type="checkbox" aria-label="Select"></td><td class="desc wide">'+esc(r.sku.name)+'</td><td class="num ph-hide">'+(r.mrp?fmt(Math.round(r.mrp*100)/100):"—")+'</td><td class="num ph-hide">'+(r.pp?n2(r.pp):"—")+'</td><td class="ph-hide">'+(tab==="loose"?"PC":esc(unitOf(r.sku)))+'</td><td class="num" data-l="On Hand ('+(tab==="loose"?"PC":esc(unitOf(r.sku)))+')"><span class="hc-box'+(r.pending?" p":"")+'">'+(tab==="loose"?fmt(r.pcs):n2(csNum(r.pcs,r.sku)))+'</span></td><td class="num" data-l="Booked">0.00</td><td data-l="Location">'+esc(LOC[r.bucket])+(r.pending?' <span class="tag a">waiting approval</span>':"")+"</td></tr>";
+      for(const r of rows)h+='<tr class="row"><td class="cb ph-hide"><input type="checkbox" aria-label="Select"></td><td class="desc wide"><div class="hc-nm">'+pic(r.sku.name)+'<div>'+esc(r.sku.name)+'</div></div></td><td class="num ph-hide">'+(r.mrp?fmt(Math.round(r.mrp*100)/100):"—")+'</td><td class="num ph-hide">'+(r.pp?n2(r.pp):"—")+'</td><td class="ph-hide">'+(tab==="loose"?"PC":esc(unitOf(r.sku)))+'</td><td class="num" data-l="On Hand ('+(tab==="loose"?"PC":esc(unitOf(r.sku)))+')"><span class="hc-box'+(r.pending?" p":"")+'">'+(tab==="loose"?fmt(r.pcs):n2(csNum(r.pcs,r.sku)))+'</span></td><td class="num" data-l="Booked">0.00</td><td data-l="Location">'+esc(LOC[r.bucket])+(r.pending?' <span class="tag a">waiting approval</span>':"")+"</td></tr>";
       return h+"</tbody></table>";
     }
 
