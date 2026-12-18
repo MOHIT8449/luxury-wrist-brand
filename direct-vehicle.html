@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
-  <title>Direct Vehicle | Luxury Wrist Brand ERP</title>
+  <title>Direct Dispatch | Luxury Wrist Brand ERP</title>
   <script src="erp-date.js"></script><script src="erp-recent.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261218gt">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261218pl"></script>
+  <script src="erp-shell.js?v=20261218pm"></script>
   <script src="sales-common.js"></script>
   <style>
     /* Direct Vehicle (Mohit, 23 Nov 2026): the company's truck goes straight to the party.
@@ -114,9 +114,9 @@
   <div id="loading" class="status">Checking account access...</div>
   <main id="page" class="erp-main" hidden>
     <div class="dv-head">
-      <h1>🚛 Direct Vehicle</h1>
+      <h1>🚛 Direct Dispatch</h1>
       <button type="button" class="sl-btn ghost" onclick="location.href='warehouse-orders.html'">📋 PO / Sales</button>
-      <button type="button" class="sl-btn" id="newBtn" onclick="location.href='order-entry.html?tp=dv'">+ New Direct Vehicle PO</button>
+      <button type="button" class="sl-btn" id="newBtn" onclick="location.href='order-entry.html?tp=dv'">+ New Direct Dispatch PO</button>
     </div>
     <div class="dv-kpis" id="kpis"></div>
     <div class="dv-acts">
@@ -173,7 +173,7 @@
     const rs=v=>"₹"+Math.round(N(v)).toLocaleString("en-IN");
     const cs=v=>N(v).toLocaleString("en-IN",{maximumFractionDigits:2});
     const lakh=v=>{const a=Math.abs(N(v));return a>=1e5?(N(v)<0?"−":"")+"₹"+(a/1e5).toLocaleString("en-IN",{maximumFractionDigits:2})+" L":rs(v)};
-    const setupMsg=m=>/lwb_direct_vehicle|lwb_dv_/.test(m||"")?"Direct Vehicle is being set up. Please try again in a few minutes.":m;
+    const setupMsg=m=>/lwb_direct_vehicle|lwb_dv_/.test(m||"")?"Direct Dispatch is being set up. Please try again in a few minutes.":m;
     const toast=(t,k)=>ERPShell.toast?ERPShell.toast(t,k):alert(t);
     const today=()=>new Date(Date.now()+5.5*36e5).toISOString().slice(0,10);
     const poQty=i=>N(i.approved_qty!=null?i.approved_qty:i.ordered_qty);
@@ -223,7 +223,7 @@
     function draw(){
       kpis(orders);
       const L=filtered();
-      if(!orders.length){el("list").innerHTML='<div class="dv-none">No Direct Vehicle PO yet. Tap <b>+ New Direct Vehicle PO</b>.</div>';return}
+      if(!orders.length){el("list").innerHTML='<div class="dv-none">No Direct Dispatch PO yet. Tap <b>+ New Direct Dispatch PO</b>.</div>';return}
       if(!L.length){el("list").innerHTML='<div class="dv-none">No PO in this list.</div>';return}
       el("list").innerHTML='<table class="dv"'+(matchMedia("(max-width:760px)").matches?" data-cf-off":"")+'><thead><tr><th>PO</th><th>Party</th><th>Company truck</th><th class="n">PO qty / amount</th><th class="n">Final qty / amount</th><th class="n">Received</th><th class="n">Balance</th><th>Status</th></tr></thead><tbody>'+
         L.map(o=>{const c=calc(o),fc=N(c.d.final_cases),df=c.hasFinal?fc-c.poCs:0;

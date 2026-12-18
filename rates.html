@@ -7,7 +7,7 @@
   <script src="erp-date.js"></script><script src="erp-recent.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261218gt">
-  <script src="erp-shell.js?v=20261218pl"></script>
+  <script src="erp-shell.js?v=20261218pm"></script>
   <script src="pack-match.js"></script>
   <script src="mepd-scheme.js"></script>
   <script src="erp-embed.js"></script>
@@ -597,7 +597,7 @@
     }
     // Plain words for a slab rule: "Party has JAGDISH · Transport = SELF PICKUP · 3,000 kg or more"
     function slabWhen(x){
-      const w=[];if(x.party)w.push("Party has "+x.party);if(x.transport)w.push("Transport = "+x.transport.toLowerCase());
+      const w=[];if(x.party)w.push("Party has "+x.party);if(x.transport)w.push("Transport = "+x.transport.toLowerCase().replace("direct vehicle","direct dispatch"));
       if(x.min_kg!==""&&x.below_kg!=="")w.push(fmt(x.min_kg)+" to below "+fmt(x.below_kg)+" kg");else if(x.min_kg!=="")w.push(fmt(x.min_kg)+" kg or more");else if(x.below_kg!=="")w.push("below "+fmt(x.below_kg)+" kg");
       if(x.min_pallets!=="")w.push(fmt(x.min_pallets)+" pallets or more");
       return w.length?w.join(" · "):"Every order with weight";
@@ -605,7 +605,7 @@
     const SLAB_KINDS=[["grade","Party grades","Top = best rate. A party gets its grade; an order that does not meet the grade's condition gets the next grade down."],
       ["focus","Focus party","One rate for every Team Target focus party (today). Blank rate = the party's grade rate."],
       ["rule","Other slabs","Used for a party with no grade (old rules: party / transport / weight)."]];
-    const gradeWhen=x=>{const w=[];if(x.transport)w.push(x.transport.toLowerCase());if(x.min_pallets!=="")w.push(fmt(x.min_pallets)+"+ pallet");
+    const gradeWhen=x=>{const w=[];if(x.transport)w.push(x.transport.toLowerCase().replace("direct vehicle","direct dispatch"));if(x.min_pallets!=="")w.push(fmt(x.min_pallets)+"+ pallet");
       if(x.min_kg!=="")w.push(fmt(x.min_kg)+" kg or more");if(x.below_kg!=="")w.push("below "+fmt(x.below_kg)+" kg");return w.length?"Needs: "+w.join(" · ")+" (else next grade)":"Any order"};
     function sameKind(k,d){const kd=slabs[k].kind||"rule";for(let j=k+d;j>=0&&j<slabs.length;j+=d)if((slabs[j].kind||"rule")===kd)return j;return -1}
     const diffTxt=d=>n(d)>0?"+"+fmt(d,n(d)%1?2:0):n(d)<0?"−"+fmt(-n(d),n(d)%1?2:0):"0";
@@ -637,10 +637,10 @@
       const inp=(id,lbl,v,attr)=>'<label>'+lbl+'<input id="'+id+'" value="'+esc(v)+'" autocomplete="off"'+(attr||' inputmode="decimal"')+'></label>';
       const body='<div class="rt-fixgrid sl-form">'+inp("seName","Slab name *",x.name,' maxlength="40" placeholder="e.g. A+"')+
         '<label class="wide">Kind<select id="seKind">'+[["grade","Party grade"],["focus","Focus party"],["rule","Other slab (rule)"]].map(([v,t])=>'<option value="'+v+'"'+(v===x.kind?" selected":"")+'>'+t+'</option>').join("")+'</select></label>'+
-        '<label class="full">Meaning (shown with ⓘ)<input id="seNote" value="'+esc(x.note||"")+'" maxlength="200" placeholder="e.g. Direct vehicle / Pallet order" autocomplete="off"></label>'+
+        '<label class="full">Meaning (shown with ⓘ)<input id="seNote" value="'+esc(x.note||"")+'" maxlength="200" placeholder="e.g. Direct dispatch / Pallet order" autocomplete="off"></label>'+
         '<label class="chk"><input type="checkbox" id="seOn"'+(x.active?" checked":"")+'> ON</label><label class="chk"><input type="checkbox" id="seBase"'+(x.is_base?" checked":"")+'> Base slab</label><label class="chk"><input type="checkbox" id="seImg"'+(x.in_image?" checked":"")+'> In WhatsApp image</label></div>'+
         '<details class="sl-rule"'+(x.transport||x.min_kg!==""||x.below_kg!==""||x.min_pallets!==""||x.party?" open":"")+'><summary>Condition (optional): Party grade = order must meet it, else next grade down · Other slab = when PO Entry picks it</summary><div class="rt-fixgrid sl-form">'+
-        '<label class="wide">Transport<select id="seTp"><option value="">Any</option>'+TRANSPORTS.map(t=>'<option'+(t===x.transport?" selected":"")+">"+t+"</option>").join("")+'</select></label>'+
+        '<label class="wide">Transport<select id="seTp"><option value="">Any</option>'+TRANSPORTS.map(t=>'<option value="'+t+'"'+(t===x.transport?" selected":"")+">"+(t==="DIRECT VEHICLE"?"DIRECT DISPATCH":t)+"</option>").join("")+'</select></label>'+
         inp("sePal","Pallets from",x.min_pallets)+inp("seKg","KG from",x.min_kg)+inp("seBelow","KG below",x.below_kg)+inp("seParty","Party name has",x.party,' placeholder="e.g. JAGDISH"')+'</div>'+
         '<div class="rt-fixnote">Blank = any. A party with a Fixed slab always gets that slab.</div></details>';
       const w=fixPop(isNew?"Create slab":"Edit slab · "+esc(x.name),body,'<button type="button" class="rt-add rt-fixsave" id="seSave">'+(isNew?"Create &amp; save":"Save")+'</button>');

@@ -14,6 +14,17 @@
 - `lwb-punch.js`: full-screen "Punch in first" (Check my punch / Log out); `login.html` waits on it after OTP; `erp-shell.js` `punchGuard` on every page (open, every 2 min, and on a refused call via a fetch hook made at load). `punch-login.html` (Admin, menu Accounts > Punch Login): switch, tiles, staff list with PagarGuru link / today in-out / state, open today, Link dialog, today's opens, log.
 - On 18 Dec 2026 live: 1 Sales Head login and the Accounts login were not linkable automatically (no staff row, mobile / name not in PagarGuru): link them on the page before switching ON. Test `tests/pagarguru/punch-login.test.mjs` (6).
 
+## Coca-Cola Direct dispatch + ECRS truck confirm + signed pallet page (18 Dec 2026, Mohit)
+- Coca-Cola only (Rajnigandha untouched). SQL: `lwb_direct_dispatch_setup.sql`; test: `tests/direct-dispatch` (PGlite, 8 tests). Design doc: claude.ai artifact NedbmApQJ5Akdx11cpAopN.
+- Rule from Mohit: every screen, task, notification and message text is English only (he talks in Hindi, the software stays English).
+- "Direct vehicle" is shown as **Direct dispatch** everywhere; the stored transport value stays `DIRECT VEHICLE` (`lwb_is_direct`). Direct dispatch POs are left out of Pending orders / Pending delivery, Booked, load-out and inventory (copied functions: `lwb_count_load_out`, `lwb_inventory_ledger`, `lwb_po_approval_summary`, `lwb_po_summary_orders`, `lwb_stx_daily`).
+- ECRS list = suggestion: the final cs can go up or down; going down needs a reason (`REASON_NEEDED` trigger, `ecrs.html` asks). Each truck is Godown or one party PO (`lwb_ecrs_truck_dest`, one truck per PO).
+- Next day 10 AM task per truck (`lwb_task_ecrs_confirm_sync` in `lwb_task_auto_sync`): to the Sales Head (picked on ECRS, else the ECRS maker); to Admin when he has no PagarGuru punch, when PagarGuru has no punch of anyone (down), or when Admin marks him absent (`lwb_ecrs_confirm_set`). Not done by 12 PM: Admin gets a copy. HARSH GOLAKIYA has no PagarGuru link, so he counts as present.
+- Confirm (`lwb_ecrs_confirm`, ECRS dispatch popup): only confirmed cases go to transit. Direct truck: party PO cut to what came (never filled from godown), purchase bill in and sale out together, godown stock untouched (`DDS:` offset rows), pallets / sheets go to the party's to-return balance (sp entries COMPANY_IN + PARTY_OUT), then a one-tap WhatsApp message for the party (he sends it himself).
+- Rates: party offers have "Rate for" Any / Godown only / Direct dispatch only (`lwb_party_rate_offers.channel`); order entry asks for the channel of the PO's transport. Party special rate first, then grade rate.
+- Return Letter (COMPANY_OUT) saved/printed: task to upload the page signed by the driver (photo needed to close); the photo shows on Sheet & Pallet > Return Letter > Signed Page.
+- Screenshots: project files `screenshots/direct-dispatch/`.
+
 ## Inventory: SKU photos next to item names (18 Dec 2026, Mohit)
 - Mohit: product photos of our SKUs did not show on the live Inventory page. `inventory.html` now loads `sku-image.js` and `sku_master.image_url` (fallback select without it); every Saleable and held-tab row shows the photo (42 px, tap = big) before the name; no photo = initials box. 64 of 74 active SKUs have a photo (18 Dec 2026).
 

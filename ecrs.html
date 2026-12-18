@@ -7,8 +7,8 @@
 <script src="erp-date.js"></script>
 <script src="vendor/supabase-js-2.119.0.js"></script>
 <link rel="stylesheet" href="erp-shell.css?v=20261218gt">
-<script src="erp-shell.js?v=20261218pl"></script>
-<script src="purchase-stage.js?v=20261208w"></script>
+<script src="erp-shell.js?v=20261218pm"></script>
+<script src="purchase-stage.js?v=20261218dd"></script>
 <script src="vehicle-no.js?v=20261127n"></script><script src="dial-book.js?v=20261201a"></script>
 <style>
 .ec-gate{text-align:center;padding:80px 20px;font-size:15px;color:#555}
@@ -92,6 +92,17 @@ body.noscroll{overflow:hidden}
 .ec-sku .r{text-align:right;font-weight:700}
 .ec-sku .sub{grid-column:1/-1;font-size:12px;color:var(--erp-muted)}
 .ec-sku.tot{background:#f0f2f5;border-radius:6px}
+.ec-dest{margin-top:5px;padding:5px 8px;border-radius:6px;font-size:12.5px;background:#eef3f8;color:#24425f;overflow-wrap:anywhere}
+.ec-dest.dd{background:#fff4dc;color:#7a4b00}.ec-dest b{font-weight:700}
+.ec-trk.hl{outline:3px solid #f0b429;outline-offset:2px}
+.ec-cf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px}
+.ec-cf .who{flex:1 1 260px;min-width:0}.ec-cf .who b{font-size:14px}.ec-cf .why{display:block;font-size:12px;color:var(--erp-muted)}
+.ec-cf .seg{display:flex;gap:4px;flex:1 1 300px;min-width:0}.ec-cf .seg button{flex:1 1 0;min-width:0;height:32px;padding:0 6px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff!important;color:#00434d!important;border:1px solid #9fb3b8!important}
+.ec-cf .seg button.on{background:#00434d!important;color:#fff!important;border-color:#00434d!important}
+.ec-cf select{height:32px;min-width:0;flex:1 1 200px;max-width:100%}
+.ec-cf .warn{flex:1 1 100%;font-size:12px;color:#9a3412}
+.ec-why{display:block;font-size:11px;color:#7a4b00;font-weight:400;overflow-wrap:anywhere}
+.ec-pick select{width:100%;height:38px;margin:6px 0 0}
 .ec-modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:99;align-items:center;justify-content:center;padding:16px}
 .ec-modal .ec-card{max-width:460px;width:100%;margin:0}
 .ec-modal textarea{width:100%;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--erp-line);border-radius:6px;padding:6px}
@@ -184,6 +195,7 @@ body.noscroll{overflow:hidden}
     <div class="ec-plan-wrap"><div id="planList" class="ec-list"></div>
     <div id="planTrucks" style="margin-top:10px"></div></div>
     </div>
+  <div class="ec-card" id="cfCard" hidden><div id="cfBox" class="ec-cf"></div></div>
   <div class="ec-card"><h3 id="trkTitle">Trucks</h3>
     <div class="ec-btns" style="margin:0 0 10px">
       <button class="dark" onclick="copyAll()">Copy images</button>
@@ -203,6 +215,11 @@ body.noscroll{overflow:hidden}
   <img id="dImg" alt="Truck image">
   <div class="ec-btns"><button class="dark" id="dCopy">Copy image</button><button id="dShare">Share</button></div>
   <div class="ec-btns"><button id="dNext">+ Next truck</button><button class="ghost" onclick="$('done').style.display='none'">Close</button></div>
+</div></div>
+<div id="pick" class="ec-modal"><div class="ec-card ec-pick">
+  <p id="pMsg" style="margin:0 0 4px;font-weight:700"></p><p id="pHint" class="hint" style="margin:0"></p>
+  <select id="pSel" aria-label="Where this truck goes"></select>
+  <div class="ec-btns"><button class="ghost" id="pNo">Cancel</button><button id="pYes">Save</button></div>
 </div></div>
 <div id="toast" class="ec-toast"></div>
 <script>
@@ -269,13 +286,15 @@ async function loadDay(){
   DAY=a.data||{day:d,rtgs:null,lines:[]}; if(!Array.isArray(DAY.lines)) DAY.lines=[];
   TRUCKS=(b.data||[]).map((t,k)=>({...t,no:k+1,rows:Array.isArray(t.rows)?t.rows:[]}));
   DAY.miss=null;
+  const oids=[...new Set(TRUCKS.map(t=>t.order_id).filter(Boolean))];
+  POS=new Map(); if(oids.length){ const {data}=await db.from('orders').select('id,order_no,customer_name').in('id',oids); (data||[]).forEach(o=>POS.set(o.id,o)); }
   if(window.LWBDial) try{ DRV=await LWBDial.drivers(db,TRUCKS.map(t=>t.vehicle_no)); }catch(e){}
   render();
 }
 let saveT=null;
 function saveDay(){ clearTimeout(saveT); saveT=setTimeout(async()=>{
   const {error}=await db.from('lwb_ecrs_days').upsert({day:DAY.day,rtgs:DAY.rtgs,lines:DAY.lines,updated_at:new Date().toISOString()});
-  if(error) say('Save failed: '+error.message); },300); }
+  if(error) say('Save failed: '+String(error.message).replace(/^REASON_NEEDED:\s*/,'')); },300); }
 
 /* ---------- maths ---------- */
 const lineOf=id=>DAY.lines.find(l=>l.sku_id===id);
@@ -313,22 +332,31 @@ function render(){
       <div><span class="nm">${esc(x.name)}</span> <button class="x" title="Remove" onclick="delLine('${x.id}')">✕</button>
         <span class="sub nw">GR <input class="sm" type="number" min="0" step="any" data-f="gr" data-id="${x.id}" value="${x.gr||''}" placeholder="GR"> · <input class="sm" type="number" min="0" max="100" step="any" data-f="disc" data-id="${x.id}" value="${x.disc}">%</span>
         ${x.ppp?`<span class="sub">${fmt(x.ppp)} cs / pallet</span>`:`<span class="sub neg nw">cs/pallet <input class="sm" type="number" min="1" data-f="ppp" data-id="${x.id}" placeholder="?"></span>`}</div>
-      <div><input type="number" min="0" step="1" inputmode="numeric" data-f="cs" data-id="${x.id}" value="${(lineOf(x.id)||{}).cs??''}" aria-label="ECRS cases"><span class="sub">${plt(x.q/pp)} plt</span><span class="sub">₹${fmt(x.qN)}</span></div>
+      <div><input type="number" min="0" step="1" inputmode="numeric" data-f="cs" data-id="${x.id}" value="${(lineOf(x.id)||{}).cs??''}" aria-label="ECRS cases">${sugLine(x.id)}<span class="sub">${plt(x.q/pp)} plt</span><span class="sub">₹${fmt(x.qN)}</span></div>
       <div>${fmt(x.o)}<span class="sub">${plt(x.o/pp)} plt</span><span class="sub">₹${fmt(x.oN)}</span></div>
       <div class="${x.p<0?'neg':''}">${x.p<0?'Over '+fmt(-x.p):fmt(x.p)}<span class="sub">${plt(Math.abs(x.p)/pp)} plt</span><span class="sub">₹${fmt(x.pN)}</span></div></div>`; });
   if(R.length) h+=`<div class="ec-row tot"><div>TOTAL</div><div>${fmt(T.q)}<span class="sub">${plt(T.qP)} plt</span><span class="sub">₹${fmt(T.qN)}</span></div><div>${fmt(T.o)}<span class="sub">${plt(T.oP)} plt</span><span class="sub">₹${fmt(T.oN)}</span></div><div>${fmt(T.p)}<span class="sub">${plt(T.pP)} plt</span><span class="sub">₹${fmt(T.pN)}</span></div></div>`;
   if(R.length) h+=`<div class="ec-row tot"><div>TOTAL GR</div><div>₹${fmt(T.qG)}</div><div>₹${fmt(T.oG)}</div><div>₹${fmt(T.pG)}</div></div>`;
   $('list').innerHTML=WEB()&&R.length?webTable(R,T):h;
   $('dlBar').hidden=!R.length;
-  $('list').querySelectorAll('input[data-f]').forEach(el=>el.addEventListener('change',e=>{
+  $('list').querySelectorAll('input[data-f]').forEach(el=>el.addEventListener('change',async e=>{
     const id=e.target.dataset.id, f=e.target.dataset.f; let l=lineOf(id);
     if(!l){ const s=byId.get(id)||{}; l={sku_id:id,name:s.name,cs:0,disc:0}; DAY.lines.push(l); }
-    const v=e.target.value; l[f]= f==='disc'? Math.min(100,Math.max(0,n(v))) : (v===''?(f==='cs'?0:null):Math.max(0,n(v)));
-    if(f==='cs') l.cs=Math.round(n(l.cs)); saveDay(); render(); }));
+    const v=e.target.value, was=l[f]; l[f]= f==='disc'? Math.min(100,Math.max(0,n(v))) : (v===''?(f==='cs'?0:null):Math.max(0,n(v)));
+    if(f==='cs'){ l.cs=Math.round(n(l.cs));
+      // The ECRS list is the company's suggestion (Mohit, 18 Dec 2026): more is fine, less needs a reason.
+      if(n(l.sug)>0&&l.cs<n(l.sug)){ const r=await reasonFor(l); if(r==null){ l.cs=was; render(); return; } l.why=r; } }
+    saveDay(); render(); }));
   $('listTitle').textContent=`ECRS plan for ${dIN(DAY.day)} (cases)`;
   $('miss').innerHTML=DAY.miss&&DAY.miss.length?`<span class="neg">Not found in SKU Master:</span> ${DAY.miss.map(esc).join(', ')}. Add them above.`:'';
   renderTrucks(); if(PLAN) renderPlan();
 }
+async function reasonFor(l){
+  if(!await modal(`${l.name||'SKU'}: company suggested ${fmt(l.sug)} cs, you are taking ${fmt(l.cs)} cs.\nWhy fewer? (needed)`,{yes:'Save',text:l.why||''})) return null;
+  const r=$('mText').value.trim(); if(r.length<2){ await say('Type the reason for taking fewer cases.'); return reasonFor(l); } return r.slice(0,200);
+}
+const sugLine=id=>{ const l=lineOf(id); if(!l||!n(l.sug)||n(l.cs)===n(l.sug)) return '';
+  return `<span class="ec-why">Company ${fmt(l.sug)}${n(l.cs)<n(l.sug)&&l.why?' · '+esc(l.why):''}</span>`; };
 function delLine(id){ ask('Remove this SKU from the ECRS list?').then(ok=>{ if(!ok) return; DAY.lines=DAY.lines.filter(l=>l.sku_id!==id); saveDay(); render(); }); }
 async function discToAll(){
   const v=$('discAll').value; if(v===''){ $('discAll').focus(); return; }
@@ -343,7 +371,7 @@ function addSku(){
   if(!s){ say('SKU not found in SKU Master.'); return; }
   const cs=$('addCs').value;
   let l=lineOf(s.id); if(!l){ l={sku_id:s.id,name:s.name,cs:0,disc:0}; DAY.lines.push(l); }
-  if(cs!=='') l.cs=Math.max(0,Math.round(n(cs)));
+  if(cs!==''){ l.cs=Math.max(0,Math.round(n(cs))); l.sug=l.cs; l.why=null; } // the company's suggested cases
   saveDay(); $('addSku').value=''; $('addCs').value=''; render(); $('addSku').focus();
   toast(`${s.name}: ${fmt(l.cs)} cs`);
 }
@@ -354,7 +382,7 @@ async function pasteECRS(){
     const m=line.match(/^(.*?)[\s:=\-–]+(\d[\d,]*)\s*(cs|case|cases|petti)?$/i); const s=m&&matchSku(m[1]);
     if(!s){ miss.push(line); return; }
     let l=lineOf(s.id); if(!l){ l={sku_id:s.id,name:s.name,cs:0,disc:0}; DAY.lines.push(l); }
-    l.cs=n(m[2].replace(/,/g,'')); c++; });
+    l.cs=n(m[2].replace(/,/g,'')); l.sug=l.cs; l.why=null; c++; });
   DAY.miss=miss; saveDay(); render(); toast(`${c} SKU filled`+(miss.length?`, ${miss.length} not found`:''));
 }
 
@@ -427,7 +455,7 @@ async function savePlan(){
 function showDone(t){
   const cv=truckCanvas(t), pal=t.rows.reduce((a,r)=>a+n(r.pal),0);
   $('dMsg').textContent=`Order ${t.no} submitted · ${fmt(pal)}/${t.cap} pallet. Copy the image and paste in WhatsApp.`;
-  $('dImg').src=cv.toDataURL('image/png');
+  $('dImg').hidden=false; $('dImg').src=cv.toDataURL('image/png'); $('dCopy').textContent='Copy image'; $('dShare').textContent='Share';
   $('dCopy').onclick=()=>copyCanvas(cv); $('dShare').onclick=()=>shareOne(t.id);
   const more=rows().R.some(x=>x.ppp&&x.p/x.ppp>=0.95); $('dNext').hidden=!more;
   $('dNext').onclick=()=>{ $('done').style.display='none'; openPlan(); };
@@ -440,13 +468,14 @@ function renderTrucks(){
   const P=TRUCKS.reduce((a,t)=>a+t.rows.reduce((s,r)=>s+n(r.pal),0),0), G=TRUCKS.reduce((a,t)=>a+trkGR(t).g,0);
   $('trkTitle').textContent=`Trucks on ${dIN(DAY.day)}: ${TRUCKS.length} truck · ${fmt(P)} pallet · GR ₹${fmt(G)}`;
   $('trucks').innerHTML=!TRUCKS.length?'<p class="muted">No truck yet. Tap "+ New truck".</p>':TRUCKS.map(t=>{ const pal=t.rows.reduce((a,r)=>a+n(r.pal),0);
-    return `<div class="ec-trk"><div class="th"><span>Order ${t.no}</span><span class="${pal!==t.cap?'neg':''}">${fmt(pal)}/${t.cap} plt</span></div>
+    return `<div class="ec-trk" id="trk${t.id}"><div class="th"><span>Order ${t.no}</span><span class="${pal!==t.cap?'neg':''}">${fmt(pal)}/${t.cap} plt</span></div>
     ${t.rows.map((r,j)=>`<div class="tl"><span>${esc(info(r.sku_id).name||r.name)}</span><input type="number" min="0" step="1" data-t="${t.id}" data-j="${j}" value="${n(r.pal)}"></div>`).join('')}
     <div class="tg"><span>GR <b>₹${fmt(trkGR(t).g)}</b></span><span>Pay <b>₹${fmt(trkGR(t).pay)}</b></span></div>
+    ${destLine(t)}
     ${dispLine(t)}
     ${!t.closed_at&&window.LWBDial?`<div class="ec-drv">${LWBDial.rowBtns(t.vehicle_no,DRV,{canSave:true,ecrs:t.id,noAdd:true})}</div>`:''}
     <div class="tb"><button onclick="openPlan(${t.id})">Edit</button><button class="dark" onclick="copyOne(${t.id})">Copy</button><button class="ghost" onclick="shareOne(${t.id})">Share</button><button class="del" onclick="delTruck(${t.id})">Delete</button></div>
-    <div class="tb"><button class="${t.dispatched_at?'':'dark'}" onclick="dispatchTruck(${t.id})">${t.dispatched_at?'✏️ Dispatch details':'🚚 Company dispatched'}</button></div></div>`; }).join('');
+    <div class="tb">${t.confirm_at?'':`<button onclick="pickDest(${t.id})">${t.dest==='DIRECT'?'🚛 Change party':'🏠 Godown / Party'}</button>`}<button class="${t.dispatched_at?'':'dark'}" onclick="dispatchTruck(${t.id})">${t.dispatched_at?'✏️ Loading details':'🚚 Company loaded'}</button></div></div>`; }).join('');
   $('trucks').querySelectorAll('input[data-t]').forEach(el=>el.addEventListener('change',async e=>{
     const t=TRUCKS.find(x=>x.id==e.target.dataset.t), j=+e.target.dataset.j, v=Math.max(0,Math.round(n(e.target.value)));
     const rows=t.rows.map((r,k)=>k===j?{...r,pal:v}:r).filter(r=>n(r.pal)>0);
@@ -461,6 +490,49 @@ function renderTrucks(){
       <span class="sub">${x.parts.map(([no,p])=>`Order ${no}: ${fmt(p)}`).join(' · ')}</span></div>`; }).join('')+
     `<div class="ec-sku tot"><span class="nm">TOTAL · ${TRUCKS.length} truck</span><span class="r">${fmt(P)} plt <span class="muted">(${fmt(sk.reduce((a,x)=>a+x.pal*info(x.id).ppp,0))} cs)</span></span></div>`;
 }
+/* Godown or Direct dispatch (Mohit, 18 Dec 2026, lwb_direct_dispatch_setup.sql): a truck goes to the godown, or straight
+   to one party for its Direct dispatch PO. A direct truck never comes into godown stock. */
+let POS=new Map();
+function destLine(t){
+  if(t.dest!=='DIRECT') return `<div class="ec-dest">🏠 Godown stock</div>`;
+  const o=POS.get(t.order_id)||{};
+  return `<div class="ec-dest dd">🚛 Direct: <b>${esc(t.party_name||o.customer_name||'party')}</b>${o.order_no?' · PO '+esc(o.order_no):''}${t.confirm_at?`<br>✓ Confirmed by ${esc(t.confirm_name||'')}${t.pallets||t.sheets?` · ${fmt(t.pallets)} pallet, ${fmt(t.sheets)} sheet to party`:''}`:''}</div>`;
+}
+async function pickDest(id){
+  const t=TRUCKS.find(x=>x.id===id); if(!t) return;
+  const since=new Date(Date.now()-60*864e5).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+  const [o,u]=await Promise.all([db.from('orders').select('id,order_no,customer_name,order_date,status,total_qty').ilike('transportation','DIRECT VEHICLE%').gte('order_date',since).order('order_date',{ascending:false}).limit(200),
+    db.from('lwb_ecrs_trucks').select('id,order_id').not('order_id','is',null)]);
+  if(o.error){ say('Could not load Direct dispatch POs: '+o.error.message); return; }
+  const taken=new Map((u.data||[]).filter(x=>x.id!==id).map(x=>[x.order_id,x.id]));
+  const L=(o.data||[]).filter(x=>!/cancel|reject|deliver|closed|completed|draft/i.test(x.status||'')&&!taken.has(x.id));
+  $('pMsg').textContent=`Order ${t.no} · ${dIN(t.day)}: where does this truck go?`;
+  $('pHint').textContent=L.length?'Direct: the company truck goes straight to the party. It does not come into godown stock.':'No open Direct dispatch PO. Make one first: Direct Dispatch › + New Direct Dispatch PO.';
+  $('pSel').innerHTML='<option value="">🏠 Godown (our stock)</option>'+L.map(x=>`<option value="${x.id}"${x.id===t.order_id?' selected':''}>🚛 ${esc(x.customer_name)} · PO ${esc(x.order_no||'')} · ${fmt(x.total_qty)} cs · ${dIN(x.order_date)}</option>`).join('');
+  const ok=await new Promise(res=>{ const m=$('pick'); const done=v=>{ m.style.display='none'; res(v); };
+    $('pYes').onclick=()=>done(true); $('pNo').onclick=()=>done(false); m.style.display='flex'; $('pSel').focus(); });
+  if(!ok) return;
+  const v=$('pSel').value;
+  const {error}=await db.rpc('lwb_ecrs_truck_dest',{p_truck:id,p_dest:v?'DIRECT':'GODOWN',p_order:v||null});
+  if(error){ say('Not saved: '+String(error.message).replace(/^.*?ERROR:\s*/,'')); return; }
+  toast(v?'Truck goes to the party (Direct dispatch).':'Truck goes to the godown.'); await loadDay();
+}
+/* Party message after a Direct truck is confirmed: one tap opens WhatsApp with the text; you press Send there. */
+function partyText(c){
+  const sh=n(c.po_cases)-n(c.final_cases);
+  return `Hello ${c.party||''},\nYour Coca-Cola order${c.order_no?' (PO '+c.order_no+')':''} is coming on the company truck ${c.vehicle||''}.\n`+
+    `Cases: ${fmt(c.final_cases)}`+(sh>0?` (the company sent ${fmt(sh)} cases less than your order of ${fmt(c.po_cases)}; your bill will be for ${fmt(c.final_cases)} cases)`:'')+`\n`+
+    (n(c.pallets)||n(c.sheets)?`Pallets: ${fmt(c.pallets)} · Sheets: ${fmt(c.sheets)} come with this truck. Please keep them safe and return them.\n`:'')+`- ${BRAND}`;
+}
+function showPartyMsg(c){
+  const mob=String(c.mobile||'').replace(/\D/g,'').replace(/^(91|0)(?=\d{10}$)/,''), txt=partyText(c);
+  $('dMsg').textContent=`✓ Confirmed: ${c.label||''} · ${c.party||''}. Send the party the truck details:`;
+  $('dImg').removeAttribute('src'); $('dImg').hidden=true;
+  $('dCopy').textContent='Copy message'; $('dCopy').onclick=()=>copyText(txt);
+  $('dShare').textContent=mob?'WhatsApp party':'WhatsApp (pick party)';
+  $('dShare').onclick=()=>{ window.open('https://wa.me/'+(/^\d{10}$/.test(mob)?'91'+mob:'')+'?text='+encodeURIComponent(txt),'_blank','noopener'); };
+  $('dNext').hidden=true; $('done').style.display='flex';
+}
 /* Company dispatch (Mohit, 27 Nov 2026, purchase-stage.js): vehicle, invoice and the cases the company really sent. */
 function dispLine(t){
   if(t.closed_at) return `<div class="ec-disp no">✕ Not coming${t.close_note?' · '+esc(t.close_note):''}</div>`;
@@ -471,7 +543,7 @@ function dispLine(t){
 function dispatchTruck(id){ const t=TRUCKS.find(x=>x.id===id); if(!t||!window.LWBPurchaseStage) return;
   LWBPurchaseStage.dispatch({client:db,truck:{...t,rows:t.rows.map(r=>({sku_id:r.sku_id,name:info(r.sku_id).name||r.name,cs:n(r.pal)*info(r.sku_id).ppp}))},
     driver:window.LWBDial&&DRV?DRV.get(window.LWBVeh?LWBVeh.key(t.vehicle_no):String(t.vehicle_no||'').toUpperCase().replace(/[^A-Z0-9]/g,'')):null,
-    onDone:(k,w)=>{ toast(k==='dispatch'?(w&&w.notified?`Saved. "On the way" sent to ${w.notified} (Godown Manager + Sales Head).`:w&&w.again?'Saved. Driver same as before, alert not sent again.':'Dispatch saved.'):k==='close'?'Marked Not coming.':'Opened again.'); loadDay(); }}); }
+    onDone:(k,w,cf)=>{ if(k==='dispatch'&&cf&&cf.dest==='DIRECT'){ loadDay(); showPartyMsg(cf); return; } toast(k==='dispatch'?(w&&w.notified?`Saved. "On the way" sent to ${w.notified} (Godown Manager + Sales Head).`:w&&w.again?'Saved. Driver same as before, alert not sent again.':'Dispatch saved.'):k==='close'?'Marked Not coming.':'Opened again.'); loadDay(); }}); }
 async function delTruck(id){ const t=TRUCKS.find(x=>x.id===id); if(!await ask(`Delete Order ${t.no}?`)) return;
   const {error}=await db.from('lwb_ecrs_trucks').delete().eq('id',id); if(error){ say('Delete failed: '+error.message); return; } await loadDay(); }
 
@@ -485,7 +557,7 @@ function webTable(R,T){
   R.forEach((x,k)=>{ const pp=x.ppp||1;
     h+=`<tr class="${x.p<0?'over':''}"><td>${k+1}</td><td class="l sku">${esc(x.name)}</td>
       <td>${x.ppp?fmt(x.ppp):inp('ppp',x.id,'','sm','?')}</td><td>${inp('gr',x.id,x.gr||'','sm','GR')}</td><td>${inp('disc',x.id,x.disc,'sm')}</td>
-      <td class="c-ecrs">${inp('cs',x.id,(lineOf(x.id)||{}).cs)}</td><td class="c-ecrs">${plt(x.q/pp)}</td><td class="c-ecrs">${fmt(x.qN)}</td>
+      <td class="c-ecrs">${inp('cs',x.id,(lineOf(x.id)||{}).cs)}${sugLine(x.id)}</td><td class="c-ecrs">${plt(x.q/pp)}</td><td class="c-ecrs">${fmt(x.qN)}</td>
       <td class="c-ord">${fmt(x.o)}</td><td class="c-ord">${plt(x.o/pp)}</td><td class="c-ord">${fmt(x.oN)}</td>
       <td class="c-pen ${x.p<0?'neg':''}">${x.p<0?'Over '+fmt(-x.p):fmt(x.p)}</td><td class="c-pen">${plt(Math.max(0,x.p)/pp)}</td><td class="c-pen">${fmt(x.pN)}</td>
       <td><button class="x" title="Remove" onclick="delLine('${x.id}')">✕</button></td></tr>`; });
@@ -549,7 +621,7 @@ function ecrsCanvas(){
 function showEcrsImg(){
   const {cv,tot,totC,count}=ecrsCanvas(); if(!count){ say('Enter ECRS cases first.'); return; }
   $('dMsg').textContent=`ECRS ${dIN(DAY.day)} · ${count} SKU · ${fmt(tot)} full pallet · ${fmt(totC)} cases. Copy the image and paste in WhatsApp.`;
-  $('dImg').src=cv.toDataURL('image/png');
+  $('dImg').hidden=false; $('dImg').src=cv.toDataURL('image/png'); $('dCopy').textContent='Copy image'; $('dShare').textContent='Share';
   $('dCopy').onclick=()=>copyCanvas(cv);
   $('dShare').onclick=async()=>shareFiles([new File([await blobOf(cv)],`ECRS ${DAY.day}.png`,{type:'image/png'})]);
   $('dNext').hidden=true; $('done').style.display='flex';
@@ -583,7 +655,7 @@ function summaryCanvas(){
 function showSumImg(){
   const cv=summaryCanvas(); if(!cv){ say('No truck yet.'); return; }
   $('dMsg').textContent=`SKU summary ${dIN(DAY.day)} · ${TRUCKS.length} truck. Copy the image and paste in WhatsApp.`;
-  $('dImg').src=cv.toDataURL('image/png');
+  $('dImg').hidden=false; $('dImg').src=cv.toDataURL('image/png'); $('dCopy').textContent='Copy image'; $('dShare').textContent='Share';
   $('dCopy').onclick=()=>copyCanvas(cv);
   $('dShare').onclick=async()=>shareFiles([new File([await blobOf(cv)],`ECRS summary ${DAY.day}.png`,{type:'image/png'})]);
   $('dNext').hidden=true; $('done').style.display='flex';
@@ -675,6 +747,25 @@ function dayText(){
   return t;
 }
 
+/* ---------- 10 AM "confirm company loading" task: Sales Head, else Admin ----------
+   Auto = PagarGuru: no punch today -> Admin; PagarGuru not working -> Admin. Admin can say absent / present by hand. */
+let CF=null;
+async function loadConfirm(){
+  const {data,error}=await db.rpc('lwb_ecrs_confirm_state'); if(error||!data){ $('cfCard').hidden=true; return; }
+  CF=data; $('cfCard').hidden=false;
+  const mode=CF.mode||'AUTO', a=CF.is_admin, b=(m,l)=>`<button type="button" class="${mode===m?'on':''}" onclick="setConfirm('${m}')">${l}</button>`;
+  $('cfBox').innerHTML=`<div class="who">10 AM truck check task today goes to <b>${esc(CF.owner_name||'—')}</b><span class="why">${esc(CF.why_text||(CF.why==='PRESENT'?'PagarGuru punch found today.':CF.why==='ADMIN_PRESENT'?'Admin marked the Sales Head present today.':''))}</span></div>`+
+    (a?`<div class="seg">${b('AUTO','Auto (PagarGuru)')}${b('ABSENT','Sales Head absent')}${b('PRESENT','Sales Head present')}</div>
+      <select id="cfHead" aria-label="Sales Head for the truck check"><option value="">Sales Head: who makes the ECRS trucks${!CF.head_fixed&&CF.head_name?' ('+esc(CF.head_name)+')':''}</option>${(CF.heads||[]).map(h=>`<option value="${h.id}"${CF.head_fixed&&h.id===CF.head?' selected':''}>Sales Head: ${esc(h.name)}</option>`).join('')}</select>`:'')+
+    (CF.why==='NO_PG_LINK'?`<div class="warn">⚠ ${esc(CF.head_name||'The Sales Head')} is not in PagarGuru, so the punch cannot be checked. ${a?'Use "Sales Head absent" on a day the Sales Head is not in.':'Admin can mark the Sales Head absent.'}</div>`:'');
+  const h=$('cfHead'); if(h) h.onchange=()=>setConfirm(mode,true);
+}
+async function setConfirm(m,head=false){
+  const h=$('cfHead'), {data,error}=await db.rpc('lwb_ecrs_confirm_set',{p_mode:m,p_head:head&&h&&h.value?h.value:null,p_set_head:head});
+  if(error){ say('Not saved: '+String(error.message).replace(/^.*?ERROR:\s*/,'')); return; }
+  toast(head?'Sales Head saved.':m==='ABSENT'?"Today's truck checks go to Admin.":m==='PRESENT'?"Today's truck checks go to the Sales Head.":'Back to PagarGuru (auto).'); await loadConfirm();
+}
+
 /* ---------- start (Admin / Manager) ---------- */
 (async()=>{
   const {data:{session}}=await db.auth.getSession();
@@ -684,7 +775,8 @@ function dayText(){
   if(!p||p.active!==true||!['admin','manager'].includes(role)){ location.replace('dashboard.html'); return; }
   ERPShell.mount({role,name:p.full_name||session.user.email,onLogout:async()=>{await db.auth.signOut();location.replace('login.html')},group:'Purchase',title:'ECRS Order'});
   $('gate').hidden=true; $('page').hidden=false;
-  $('day').value=today();
+  const QS=new URLSearchParams(location.search), qDay=QS.get('day'), qTruck=+QS.get('truck')||0;
+  $('day').value=/^\d{4}-\d{2}-\d{2}$/.test(qDay||'')?qDay:today();
   $('day').addEventListener('change',()=>{ closePlan(); loadDay(); });
   $('rtgs').addEventListener('change',e=>{ DAY.rtgs=e.target.value===''?null:n(e.target.value); saveDay(); render(); });
   $('cap').addEventListener('change',()=>PLAN&&renderPlan());
@@ -694,6 +786,11 @@ function dayText(){
   if(window.LWBDial) LWBDial.wire(document,{client:db,source:'ECRS Order',trucks:()=>TRUCKS.filter(t=>!t.closed_at).map(t=>({id:t.id,label:'ECRS Order '+t.no+' · '+dIN(t.day)+(t.vehicle_no?' · '+t.vehicle_no:'')})),onDone:()=>loadDay()});
   try{ await loadMasters(); }catch(e){ say('SKU Master load failed: '+e.message); }
   await loadDay();
+  loadConfirm();
+  // Opened from the 10 AM task: show that truck and its "Company loaded" popup.
+  if(qTruck){ const t=TRUCKS.find(x=>x.id===qTruck), el=$('trk'+qTruck);
+    if(el){ el.classList.add('hl'); el.scrollIntoView({behavior:'smooth',block:'center'}); }
+    if(t&&!t.dispatched_at&&!t.closed_at) setTimeout(()=>dispatchTruck(qTruck),400); }
 })();
 </script>
 </body>

@@ -8,7 +8,7 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
   <link rel="stylesheet" href="erp-shell.css?v=20261218gt">
-  <script src="erp-shell.js?v=20261218pl"></script>
+  <script src="erp-shell.js?v=20261218pm"></script>
 <script src="erp-list.js"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
@@ -34,6 +34,7 @@
     .sp-table th,.sp-table td{border-bottom:1px solid var(--erp-line);padding:9px 12px;text-align:left;white-space:nowrap;vertical-align:top}
     .sp-table th{background:#f6f7f9;font-size:14px;font-weight:700;color:#2b3440}
     .sp-table .n{text-align:right}
+    .erp-data-scroll.erp-tcards .sp-table td.sp-act{grid-column:1/-1;white-space:normal!important}.erp-data-scroll.erp-tcards .sp-table td.sp-act button{margin:0 6px 6px 0}
     .sp-table td small{display:block;color:var(--erp-muted);font-size:13px}
     .sp-table tfoot td{font-weight:800;background:#fafbfc}
     .sp-table tr.pick{cursor:pointer}.sp-table tr.pick:hover td{background:#fff6f7}
@@ -178,7 +179,7 @@
     const TYPES={
       COMPANY_IN:{l:"Received from Company",short:"From Company",cls:"in",ref:"Purchase Bill No."},
       COMPANY_OUT:{l:"Returned to Company",short:"To Company",cls:"out",ref:"LR No."},
-      PARTY_OUT:{l:"Given to Party (Direct Vehicle)",short:"Given to Party",cls:"p-out",ref:"Bill / Order No."},
+      PARTY_OUT:{l:"Given to Party (Direct Dispatch)",short:"Given to Party",cls:"p-out",ref:"Bill / Order No."},
       PARTY_IN:{l:"Returned by Party",short:"Returned by Party",cls:"p-in",ref:"Ref No."}
     };
     const OPENING="OPENING BALANCE";
@@ -275,7 +276,7 @@
         '<div class="erp-card-body" style="padding:16px"><div class="sp-grid">'+
         '<div class="wide"><label for="fType">Entry Type *</label><select id="fType">'+Object.entries(TYPES).map(([k,v])=>'<option value="'+k+'"'+(k===t?" selected":"")+">"+esc(v.l)+"</option>").join("")+"</select></div>"+
         '<div><label for="fDate">Date *</label><input id="fDate" type="date" value="'+today()+'"></div>'+
-        '<div id="orderBox"><label for="fOrder">Direct Vehicle Order</label><select id="fOrder"><option value="">— Select order (optional) —</option>'+
+        '<div id="orderBox"><label for="fOrder">Direct Dispatch Order</label><select id="fOrder"><option value="">— Select order (optional) —</option>'+
           dvOrders.map(o=>'<option value="'+o.id+'">'+esc(o.order_no+" · "+o.customer_name+" · "+dmy(String(o.order_date).slice(0,10)))+"</option>").join("")+"</select></div>"+
         '<div class="wide" id="partyBox"><label for="fParty">Party *</label><input id="fParty" list="partyList" placeholder="Type to search parties"><datalist id="partyList">'+
           [...new Set(customers.concat(partyTotals().map(x=>x.name)))].map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist><small class="sp-hint" id="partyInfo"></small></div>'+
@@ -408,6 +409,18 @@
     /* ---------- return letter ---------- */
     // Address / footer text: one line per row; a line starting with * is printed bold.
     const lines=t=>String(t||"").split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>l[0]==="*"?"<b>"+esc(l.slice(1).trim())+"</b>":esc(l)).join("<br>");
+    /* Page signed by the driver (Mohit, 18 Dec 2026): printing a return letter makes a task to upload it; the task photo lands here. */
+    function signedCell(x){
+      if(x.signed_path)return '<span class="sp-ok">✓ Uploaded</span><small>'+esc(dtTxt(x.signed_at))+'</small><button type="button" data-signed="'+esc(x.signed_path)+'">View</button>';
+      if(!x.signed_task_id)return "-";
+      return '<span class="sp-wait">Waiting</span><a href="tasks.html?id='+encodeURIComponent(x.signed_task_id)+'" style="display:block;font-size:12px">Upload on task</a>';
+    }
+    async function openSigned(path){
+      const w=window.open("","_blank");
+      const r=await client.storage.from("lwb-task-photos").createSignedUrl(path,3600);
+      if(!r.data){if(w)w.close();return ERPShell.toast("Could not open the signed page.","error")}
+      if(w)w.location=r.data.signedUrl;else location.href=r.data.signedUrl;
+    }
     function letterHtml(r){
       const S=settings,parts=[r.pallets?r.pallets+" Pallets":"",r.sheets?r.sheets+" Sheets":""].filter(Boolean).join(" and ");
       return '<div class="doc"><h1 class="lh">'+esc(S.distributor_name||"LUXURY WRIST BRAND")+'</h1><div class="rule"></div>'+
@@ -436,13 +449,13 @@
         '<div><label for="rVehicle">Vehicle No.</label><input id="rVehicle" list="rVehList" maxlength="15"><datalist id="rVehList">'+vehicles.map(v=>'<option value="'+esc(v.vehicle_no)+'">').join("")+"</datalist></div>"+
         '<div><label for="rDriver">Driver Mobile No.</label><input id="rDriver" type="tel" maxlength="15"></div>'+
         '</div><div class="sp-actions"><button type="button" class="sp-btn" id="rSubmit">Submit &amp; Print Letter</button><span class="sp-hint">Saves the return in the company ledger, then prints the A4 letter.</span></div></div></section>';
-      h+='<section class="erp-card" style="margin-top:14px"><div class="erp-card-head"><h2>Return Letters</h2><small class="sp-hint">Mark a return as verified once the company confirms it.</small></div><div style="overflow:auto"><table class="sp-table"><thead><tr><th>Date</th><th class="n">Pallets</th><th class="n">Sheets</th><th>LR No.</th><th>Vehicle / Transporter</th><th>Company Verification</th><th></th></tr></thead><tbody>'+
+      h+='<section class="erp-card" style="margin-top:14px"><div class="erp-card-head"><h2>Return Letters</h2><small class="sp-hint">Mark a return as verified once the company confirms it.</small></div><div style="overflow:auto"><table class="sp-table"><thead><tr><th>Date</th><th class="n">Pallets</th><th class="n">Sheets</th><th>LR No.</th><th>Vehicle / Transporter</th><th>Company Verification</th><th>Signed Page</th><th></th></tr></thead><tbody>'+
         (outs.map(x=>'<tr'+(x.id===letterId?' style="background:#fff6f7"':"")+"><td>"+dmy(x.entry_date)+'</td><td class="n">'+num(x.pallets)+'</td><td class="n">'+num(x.sheets)+"</td><td>"+esc(x.ref_no||"-")+"</td><td>"+esc(x.vehicle_no||"-")+"<small>"+esc(x.transporter_name||"")+"</small></td><td>"+
-          (x.verified_at?'<span class="sp-ok">✓ Verified</span><small>'+esc(dtTxt(x.verified_at))+"</small>":'<span class="sp-wait">Pending</span>')+"</td><td>"+
+          (x.verified_at?'<span class="sp-ok">✓ Verified</span><small>'+esc(dtTxt(x.verified_at))+"</small>":'<span class="sp-wait">Pending</span>')+"</td><td>"+signedCell(x)+"</td><td class=\"sp-act\">"+
           '<button type="button" data-view="'+x.id+'">View</button><button type="button" data-print="'+x.id+'">Print</button>'+
           (canEdit()&&!x.verified_at?'<button type="button" data-edit="'+x.id+'">Edit</button>':"")+
           (canEdit()?'<button type="button" data-verify="'+x.id+'">'+(x.verified_at?"Undo verify":"Mark verified")+"</button>":"")+"</td></tr>").join("")||
-         '<tr><td colspan="7" class="erp-empty">No returns to the company yet.</td></tr>')+"</tbody></table></div></section>";
+         '<tr><td colspan="8" class="erp-empty">No returns to the company yet.</td></tr>')+"</tbody></table></div></section>";
       if(r)h+='<section class="erp-card" style="margin-top:14px"><div class="erp-card-head"><h2>Letter Preview · '+dmy(r.entry_date)+'</h2><button type="button" class="sp-btn" data-print="'+r.id+'">Print Letter</button></div><div class="sp-letter-wrap"><div class="sp-paper">'+letterHtml(r)+"</div></div></section>";
       h+='<section class="erp-card" style="margin-top:14px"><div class="erp-card-head"><h2>Letter Settings</h2><small class="sp-hint">'+(canEdit()?"Saved once and used on every letter. Start a line with * to print it in bold.":"Only Admin / Manager can change these.")+'</small></div><div class="erp-card-body" style="padding:16px"><div class="sp-grid">'+
         '<div class="wide"><label for="sTo">To (company address, one line per row)</label><textarea id="sTo" rows="5"></textarea></div>'+
@@ -872,7 +885,7 @@
       const line=(l,a)=>"<tr><td>"+l+'</td><td class="n">'+num(a[0])+'</td><td class="n">'+num(a[1])+"</td></tr>";
       return docHead("Sheet & Pallet Statement")+
         '<h3>Company</h3><table class="grid"><thead><tr><th></th><th class="n">Pallets</th><th class="n">Sheets</th></tr></thead><tbody>'+line("Received from company",t.ci)+line("Returned to company",t.co)+'</tbody><tfoot>'+line("Balance due to company",t.due)+"</tfoot></table>"+
-        '<h3>Market (direct vehicle parties)</h3><table class="grid"><thead><tr><th></th><th class="n">Pallets</th><th class="n">Sheets</th></tr></thead><tbody>'+line("Given to parties",t.po)+line("Returned by parties",t.pi)+'</tbody><tfoot>'+line("Pending in market",t.market)+"</tfoot></table>"+
+        '<h3>Market (direct dispatch parties)</h3><table class="grid"><thead><tr><th></th><th class="n">Pallets</th><th class="n">Sheets</th></tr></thead><tbody>'+line("Given to parties",t.po)+line("Returned by parties",t.pi)+'</tbody><tfoot>'+line("Pending in market",t.market)+"</tfoot></table>"+
         '<h3>In warehouse (calculated)</h3><table class="grid"><tbody>'+line("Balance due to company − pending in market",t.hand)+"</tbody></table>"+
         '<h3>Party-wise pending</h3><table class="grid"><thead><tr><th>#</th><th>Party</th><th class="n">Given P / S</th><th class="n">Returned P / S</th><th class="n">Pending Pallets</th><th class="n">Pending Sheets</th></tr></thead><tbody>'+
         (list.map((x,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(x.name)+'</td><td class="n">'+num(x.g[0])+" / "+num(x.g[1])+'</td><td class="n">'+num(x.r[0])+" / "+num(x.r[1])+'</td><td class="n"><b>'+num(x.p[0])+'</b></td><td class="n"><b>'+num(x.p[1])+"</b></td></tr>").join("")||'<tr><td colspan="6">No party has a pending balance.</td></tr>')+
@@ -930,6 +943,7 @@
       if(id==="rSubmit")return submitReturn();
       if(t.dataset.verify)return verify(t.dataset.verify);
       if(t.dataset.view){letterId=t.dataset.view;renderLetter();return}
+      if(t.dataset.signed){openSigned(t.dataset.signed);return}
       if(t.dataset.print){const r=rows.find(x=>x.id===t.dataset.print);if(r)printDoc(letterHtml(r));return}
       if(id==="printSummary")return printDoc(summaryHtml());
       if(id==="printCompany")return printDoc(docHead("Company Sheet & Pallet Ledger")+ptable(runningTable(companyRows(),"COMPANY_IN","Received","Returned","Balance Due"))+docFoot());
