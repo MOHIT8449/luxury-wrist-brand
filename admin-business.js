@@ -398,10 +398,13 @@
       '<div class="bz-g bz-r2"><section class="bz-c"><h3>Day-wise Sales<span class="bz-leg"><span><i style="background:'+COL.sales+'"></i>Sales</span>'+(gp?'<span><i style="background:'+COL.gp+'"></i>Gross profit (in sales)</span>':"")+'<span><i style="background:'+COL.purch+'"></i>Purchase</span>'+'</span></h3><div class="bz-chart" id="bzChart"></div></section>'+
       (PH()?(gp?'<section class="bz-c"><h3>Needs attention</h3><div class="bz-al">'+(CTX.alerts||'<div class="bz-empty">✓ No alerts right now.</div>')+"</div></section>":"")+"</div>":
       '<section class="bz-c"><h3>Expenses<span class="bz-r">'+(!CTX.can||CTX.can("accounts-dashboard.html")?'<a href="accounts-dashboard.html">Accounts →</a>':"")+'</span></h3>'+exH+"</section></div>")+
-      '<div class="bz-g bz-r3"><section class="bz-c"><h3>Brand-wise<span class="bz-r">sales share · qty in own unit</span></h3>'+brShare+brH+"</section>"+
-      (gp?'<section class="bz-c"><h3>Profit &amp; Loss</h3>'+plH+"</section>":'<section class="bz-c"><h3>Needs attention</h3><div class="bz-al">'+(CTX.alerts||'<div class="bz-empty">✓ No alerts right now.</div>')+"</div></section>")+"</div>"+
-      '<div class="bz-g bz-r3"><section class="bz-c"><h3>Top SKUs<span class="bz-r">sales · '+(gp?"margin · ":"")+'stock days</span></h3>'+skH+"</section>"+
-      (gp&&!PH()?'<section class="bz-c"><h3>Needs attention</h3><div class="bz-al">'+(CTX.alerts||'<div class="bz-empty">✓ No alerts right now.</div>')+"</div></section>":"")+"</div>";
+      // Brand-wise + Top SKUs on the left, Profit & Loss + Needs attention on the right: each column fills itself,
+      // so a tall P&L no longer leaves a blank box under Brand-wise (Mohit, 18 Dec 2026).
+      (()=>{const al='<section class="bz-c"><h3>Needs attention</h3><div class="bz-al">'+(CTX.alerts||'<div class="bz-empty">✓ No alerts right now.</div>')+"</div></section>";
+        const left='<section class="bz-c"><h3>Brand-wise<span class="bz-r">sales share · qty in own unit</span></h3>'+brShare+brH+"</section>"+
+          '<section class="bz-c"><h3>Top SKUs<span class="bz-r">sales · '+(gp?"margin · ":"")+'stock days</span></h3>'+skH+"</section>";
+        const right=(gp?'<section class="bz-c"><h3>Profit &amp; Loss</h3>'+plH+"</section>":"")+(!gp||!PH()?al:"");
+        return right?'<div class="bz-g bz-r3"><div class="bz-col">'+left+'</div><div class="bz-col">'+right+"</div></div>":'<div class="bz-g"><div class="bz-col">'+left+"</div></div>"})();
     // Calm refresh (18 Dec 2026): same numbers as on screen -> leave the block untouched (no redraw, no flicker).
     if(EL._html===html&&EL.querySelector(".bz-kpis")){EL._M=M;EL._R=R;return}
     EL.innerHTML=html;EL._html=html;

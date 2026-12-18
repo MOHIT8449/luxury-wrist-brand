@@ -6,11 +6,22 @@
 
 
 
+## Dashboard layout with no blank space (18 Dec 2026, Mohit)
+
+Mohit: "itna blank jagah ... automatic adjust, kaun sa module kahan". Admin Dashboard on a computer (lwb-home.js / lwb-premium.css):
+- One top row: greeting · party / PO search (#heroSearch moved out of the bottom tools card) · brand picker + refresh
+  (the .erp-pagehead itself, found even inside task-side's .tks-body) · date chips. Both go back on a phone (off()).
+- Row under the KPIs: Recent orders (8, no Brand column, brand in the muted sub line, fixed table, no side scroll) |
+  Needs your approval + Shop by brand (auto-fit tiles) | Team pending (#taskSide docked into .lh-tk; body.lh-tks makes
+  .tks-wrap one column). Equal-height columns; < 1280 px orders full width, the other two side by side.
+- Business Overview (admin-business.js): Brand-wise + Top SKUs in the left .bz-col, P&L + Needs attention in the right.
+- erp-autofilter.js: no "Search anything on this page" box on the Dashboard. Bottom tools heading "Tasks · Cash box". No SQL.
+
 ## Dashboard review fixes (18 Dec 2026, Mohit)
 
 - Admin Dashboard: when the side column (#rdSide) has nothing visible, Order Flow and Salesman sit side by side at full width
   (role-dashboard.css, :has()). Top SKUs table on phone stays a table (data-noreflow, no margin bar). P&L net loss row forced red.
-  Note: Recent orders on the home already shows only the latest 6 (lwb-home.js .limit(6)). No SQL.
+  Note: Recent orders on the home already shows only the latest orders (lwb-home.js .limit). No SQL.
 ## Godown Manager Dashboard = tile menu with numbers (18 Dec 2026, Mohit)
 
 Mohit: the tile menu (screen 6) should BE the Godown Manager Dashboard, with a small number like how many vehicles are in loading.

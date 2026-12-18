@@ -320,3 +320,6 @@ button.bz-k:focus-visible{outline:2px solid #c9b26a;outline-offset:2px}
 }
 /* loss = red, profit = green (a theme file was turning a loss green) */
 html body .bz-pl tr.big.neg td{color:#c62828!important;background:#fdecec!important}
+/* Business Overview columns (18 Dec 2026): Brand-wise + Top SKUs | Profit & Loss + Needs attention, no blank boxes. */
+.bz-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.bz-col>.bz-c:last-child{flex:1}
