@@ -136,6 +136,30 @@
     .tp-pic{display:flex;align-items:center;justify-content:center;gap:6px;height:64px;border:1.5px dashed #94a3b8;border-radius:10px;background:#f8fafc;font-weight:700;margin-top:8px;cursor:pointer}
     .tp-pic.ok{border:0;background:#e6f5ec;color:#1b7f3b}
     .tp-lm{font-size:12.5px;margin-top:4px}
+    /* Prototype look (Mohit approved, 18 Dec 2026): Rapido-style turn card, bottom sheet with ETA and slide to Reached,
+       Saved / Not saved badges, office map left + vehicles right. */
+    .tp-bdg{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:1px 7px;border-radius:10px;margin-left:4px;vertical-align:1px;white-space:nowrap}
+    .tp-bdg.ok{background:#dcfce7;color:#166534}.tp-bdg.no{background:#fee2e2;color:#991b1b}.tp-bdg.bl{background:#dbeafe;color:#1e40af}
+    .tp-stop>.tp-grow>b{display:inline}
+    .tp-banner{background:#0f3d2e}.tp-nav .nv-top,.tp-nav.wait .nv-top{background:#0f3d2e}
+    .tp-nav{border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.28)}
+    .tp-btns .gr{background:#16a34a;border-color:#16a34a}
+    body.tp-fs .tp-nav .nv-bot{display:none}
+    body.tp-fs .tp-fsbar{border-radius:16px 16px 0 0;border-top:0;box-shadow:0 -4px 16px rgba(0,0,0,.14);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+    .fs-eta{display:flex;gap:6px;align-items:baseline;white-space:nowrap;overflow:hidden}
+    .fs-eta b{font-size:20px;color:#166534}.fs-eta .tp-mut{overflow:hidden;text-overflow:ellipsis}.fs-eta .tp-bdg{margin-left:auto}
+    .fs-pty{display:flex;gap:8px;align-items:center;margin-top:6px}
+    .fs-pty b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .fs-pty .ch{flex:none;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--erp-line);background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:17px;text-decoration:none;cursor:pointer}
+    .fs-x{position:absolute;left:10px;top:-50px;width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:#111827;box-shadow:0 1px 4px rgba(0,0,0,.35);font:700 16px/1 Arial;cursor:pointer}
+    .tp-fsbar{position:relative}
+    .tp-slide{position:relative;height:52px;border-radius:26px;background:#16a34a;color:#fff;margin-top:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;user-select:none;touch-action:none;overflow:hidden}
+    .tp-slide .k{position:absolute;left:4px;top:4px;width:44px;height:44px;border-radius:50%;background:#fff;color:#16a34a;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;cursor:grab}
+    .tp-slide.busy{opacity:.7}
+    .tp-fsbar .tp-btns.big>*{height:48px;font-size:15px}
+    @media(min-width:900px){body.tp-office .tp-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}body.tp-office #mapbox{order:-1;position:relative;top:auto}}
+    .tp-truck{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:16px;flex:none;background:#dbeafe}
+    .tp-truck.RETURNING,.tp-truck.CLOSED{background:#dcfce7}.tp-truck.READY{background:#fef3c7}
   </style>
 </head>
 <body>
@@ -334,6 +358,7 @@
       if(p.left<=80){b.classList.add("here");
         b.innerHTML='<div class="nv-top"><span class="nv-ic">🏁</span><div class="tp-grow"><b>पहुँच गए · '+esc(d.name)+"</b><small>"+(d.shop?"📍 Reached दबाएँ, फिर ✓ Deliver":"गोडाउन")+"</small></div></div>";return}
       const [ic,hi]=p.st?turnOf(p.st.m):["🏁","पहुँच जाएँगे"],sec=nav.total?nav.dur*p.left/nav.total:0;
+      navEta={left:p.left,sec};const fe=el("fseta");if(fe&&fe.firstChild){const bd=fe.querySelector(".tp-bdg");fe.innerHTML=fsEtaHtml();if(bd)fe.appendChild(bd)}
       b.innerHTML='<div class="nv-top"><span class="nv-ic">'+ic+'</span><div class="tp-grow"><b>'+km(p.toTurn)+" · "+hi+"</b><small>"+esc(p.st&&p.st.txt||d.name)+"</small></div></div>"+
         '<div class="nv-bot"><b>'+km(p.left)+"</b>·<b>"+Math.max(1,Math.round(sec/60))+" min</b>· पहुँचेंगे "+tm(Date.now()+sec*1000)+"<span>· "+esc(d.name)+"</span></div>";
     }
@@ -344,12 +369,36 @@
       if(go)go.hidden=!d||fsOn;
       if(!d){if(fsOn)fsSet(false);return}
       const t=data.trip,L=t.stops,nx=L.findIndex(s=>!s.done),s=t.status==="STARTED"?L[nx]:null;
-      b.innerHTML=s?'<div class="fs1"><span class="tp-n next">'+(nx+1)+'</span><b>'+esc(s.party)+'</b><span class="tp-mut">'+num(s.cases)+' cs</span><span class="tp-amt">'+rs(s.value)+"</span></div>"+
-          '<div class="tp-btns"><button type="button" class="x" data-fs="0">✕ Close</button>'+
-          (s.reached_at?"":'<button type="button" class="gd" data-fsr="'+esc(s.order_id)+'">📍 Reached</button>')+
-          '<a class="gr" href="driver-delivery.html?order='+esc(s.order_id)+'">✓ Deliver</a></div>'
-        :'<div class="fs1"><span class="tp-n g">G</span><b>Back to Godown</b><span class="tp-mut">closes by itself</span></div>'+
-          '<div class="tp-btns"><button type="button" class="x" data-fs="0">✕ Close</button></div>';
+      const x='<button type="button" class="fs-x" data-fs="0" aria-label="Close map">✕</button>';
+      b.innerHTML=s?x+'<div class="fs-eta" id="fseta">'+fsEtaHtml()+'<span class="tp-bdg bl">Stop '+(nx+1)+" of "+L.length+"</span></div>"+
+          '<div class="fs-pty"><div class="tp-grow"><b>'+esc(s.party)+'</b><span class="tp-mut">'+num(s.cases)+" cases · Collect <b class=\"tp-green\" style=\"display:inline;font-size:13px\">"+rs(s.value)+"</b>"+
+            (s.lat==null?' · <span class="tp-red">new shop</span>':"")+"</span></div>"+
+            (s.mobile?'<a class="ch" href="tel:'+esc(s.mobile)+'" aria-label="Call">📞</a>':"")+
+            '<a class="ch" target="_blank" rel="noopener" href="'+navUrl(place(s))+'" aria-label="Google Maps">🧭</a></div>'+
+          (s.reached_at?'<div class="tp-btns big"><a class="gr" href="driver-delivery.html?order='+esc(s.order_id)+'">✓ Deliver · unload, payment, return</a></div>'
+            :'<div class="tp-slide" id="fsslide" data-fsr="'+esc(s.order_id)+'"><span class="k">»</span>Slide when REACHED</div>'+
+             '<div class="tp-mut" style="text-align:center;margin-top:4px">Location not working? <a href="driver-delivery.html?order='+esc(s.order_id)+'">Deliver directly</a></div>')
+        :x+'<div class="fs-eta" id="fseta">'+fsEtaHtml()+'<span class="tp-bdg ok">All stops done</span></div>'+
+          '<div class="fs-pty"><div class="tp-grow"><b>Back to Godown</b><span class="tp-mut">Trip closes by itself at the godown</span></div></div>'+
+          (()=>{const m=tripMoney(t);return '<div class="tp-row" style="margin-top:6px"><span class="tp-mut">💵 Cash in vehicle</span><span class="tp-grow"></span><b class="tp-green" style="font-size:18px">'+rs(m.cash)+"</b></div>"})();
+      const sl=el("fsslide");if(sl)slideInit(sl);
+    }
+    let navEta=null;
+    function fsEtaHtml(){return navEta?"<b>"+Math.max(1,Math.round(navEta.sec/60))+' min</b><span class="tp-mut">· '+km(navEta.left)+" · arrive "+tm(Date.now()+navEta.sec*1000)+"</span>"
+      :'<span class="tp-mut">Finding the road…</span>'}
+    // Slide to Reached (Rapido style): drag the knob to the end; a short tap does nothing, so no accidental Reached.
+    function slideInit(sl){
+      const k=sl.querySelector(".k");let x0=null,dx=0;
+      const max=()=>sl.clientWidth-k.offsetWidth-8;
+      k.onpointerdown=e=>{if(sl.classList.contains("busy"))return;x0=e.clientX;dx=0;k.setPointerCapture(e.pointerId);k.style.transition="none"};
+      k.onpointermove=e=>{if(x0==null)return;dx=Math.max(0,Math.min(max(),e.clientX-x0));k.style.transform="translateX("+dx+"px)"};
+      k.onpointerup=k.onpointercancel=()=>{if(x0==null)return;x0=null;k.style.transition="transform .2s";
+        if(dx>=max()*0.85){k.style.transform="translateX("+max()+"px)";sl.classList.add("busy");slideDone(sl)}else k.style.transform=""};
+    }
+    function slideDone(sl){
+      const id=sl.dataset.fsr,t=data&&data.trip,st=t&&t.stops.find(x=>x.order_id===id);
+      sl.dataset.id=id;
+      if(st&&st.lat==null){fsSet(false);shopSheet(t,st,sl)}else reached(sl).then(ok=>{if(!ok)fsBar()});
     }
     async function fsSet(on,popped){
       if(on===fsOn)return;fsOn=on;document.body.classList.toggle("tp-fs",on);
@@ -422,8 +471,8 @@
     // ---------- Driver ----------
     function stopRow(s,i,nx,trip){
       const cls=s.done?"done":i===nx&&trip.status!=="READY"?"next":"";
-      return '<div class="tp-stop tp-tap" data-ord="'+esc(s.order_id)+'"><span class="tp-n '+cls+'">'+(s.done?"✓":i+1)+'</span><div class="tp-grow"><b>'+esc(s.party)+'</b><span class="tp-mut">'+esc(s.order_no||"")+
-        (s.city?" · "+esc(s.city):"")+" · "+num(s.cases)+" cs"+(s.lat==null?" · no pin":"")+(s.done?" · delivered "+tm(s.report&&s.report.at):s.reached_at?" · reached "+tm(s.reached_at):"")+
+      return '<div class="tp-stop tp-tap" data-ord="'+esc(s.order_id)+'"><span class="tp-n '+cls+'">'+(s.done?"✓":i+1)+'</span><div class="tp-grow"><b>'+esc(s.party)+"</b>"+(s.done?"":s.lat==null?'<span class="tp-bdg no">📍 Not saved</span>':'<span class="tp-bdg ok">📍 Saved</span>')+'<span class="tp-mut" style="display:block">'+esc(s.order_no||"")+
+        (s.city?" · "+esc(s.city):"")+" · "+num(s.cases)+" cs"+(s.done?" · delivered "+tm(s.report&&s.report.at):s.reached_at?" · reached "+tm(s.reached_at):"")+
         '</span></div><span class="tp-amt">'+rs(s.value)+"</span></div>";
     }
     const itemsHtml=its=>(its||[]).map(x=>'<div class="it"><span>'+esc(x.sku)+"</span><b>"+num(x.cases)+" cs</b></div>").join("");
@@ -473,9 +522,10 @@
     function headCard(t){
       const L=t.stops,done=L.filter(s=>s.done).length;
       return '<div class="tp-card"><div class="tp-row"><h2>Trip '+esc(t.trip_no)+"</h2>"+pill(t.status)+'<span class="tp-grow"></span><span class="tp-mut">'+esc(t.vehicle_no||"")+"</span></div>"+
-        '<div class="tp-nums"><div><b>'+(t.status==="READY"?L.length:done+"/"+L.length)+"</b><span>"+(t.status==="READY"?"stops":"done")+"</span></div>"+
+        '<div class="tp-nums"><div><b>'+L.length+"</b><span>stops</span></div>"+
+        '<div><b class="tp-blue">'+(L.length-done)+"</b><span>pending</span></div>"+
+        '<div><b class="tp-green">'+rs(sum(L.filter(s=>!s.done),s=>s.value))+"</b><span>to collect</span></div>"+
         "<div><b>"+num(sum(L,s=>s.cases))+"</b><span>cases</span></div>"+
-        '<div><b class="tp-green">'+rs(sum(L,s=>s.value))+"</b><span>goods value</span></div>"+
         (t.started_at?"<div><b>"+tm(t.started_at)+"</b><span>started</span></div>":"")+"</div></div>";
     }
     // Mohit (16 Dec 2026): driver sees only today's work: Total / Pending / Delivered, the vehicle being loaded,
@@ -679,7 +729,7 @@
 
     // ---------- Office ----------
     function drawOffice(){
-      const T=data.trips||[],g=data.godown;el("mapbox").hidden=false;
+      const T=data.trips||[],g=data.godown;el("mapbox").hidden=false;document.body.classList.add("tp-office");
       const on=T.filter(t=>t.status==="STARTED"||t.status==="RETURNING"),allS=T.flatMap(t=>t.stops);
       const pend=on.reduce((a,t)=>a+t.stops.filter(s=>!s.done).length,0),noPin=T.filter(t=>t.status!=="CLOSED").reduce((a,t)=>a+t.stops.filter(s=>s.lat==null).length,0);
       const kpi=(l,v,c)=>'<div class="tp-kpi"><span>'+l+"</span><b"+(c?' class="'+c+'"':"")+">"+v+"</b></div>";
@@ -694,7 +744,7 @@
         const L=t.stops,nx=L.findIndex(s=>!s.done),next=L[nx],d=t.driver_loc;
         const line=t.status==="READY"?"Waiting at gate · "+L.length+" stops":t.status==="STARTED"&&next?"Stop "+(nx+1)+" · "+esc(next.party)+(next.reached_at?" · reached "+tm(next.reached_at):"")
           :t.status==="RETURNING"?"Back to godown"+(d&&g&&g.lat!=null?" · "+km(geoM(d.lat,d.lng,g.lat,g.lng)):""):"Closed "+tm(t.closed_at)+(t.close_how?" · "+t.close_how.toLowerCase():"");
-        return '<div class="tp-card tp-trip'+(selTrip===t.id?" sel":"")+'" data-trip="'+t.id+'"><div class="tp-row"><span style="font-size:18px">🚚</span><div class="tp-grow"><b>'+esc(t.driver_name||"Driver")+
+        return '<div class="tp-card tp-trip'+(selTrip===t.id?" sel":"")+'" data-trip="'+t.id+'"><div class="tp-row"><span class="tp-truck '+esc(t.status)+'">🚚</span><div class="tp-grow"><b>'+esc(t.driver_name||"Driver")+
           ' <span class="tp-mut">· '+esc(t.trip_no)+'</span></b><div class="tp-mut">'+esc(t.vehicle_no||"")+" · "+line+(d?" · 📍 "+tm(d.at):"")+"</div></div>"+pill(t.status)+"</div>"+
           (()=>{const m=tripMoney(t);return m.cash||m.chq||m.bank||m.retCs?'<div class="tp-row" style="gap:12px;margin-top:4px;font-size:13px;flex-wrap:wrap"><span>💵 <b class="tp-green">'+rs(m.cash)+"</b></span>"+
             (m.chq?'<span>🧾 <b>'+rs(m.chq)+"</b></span>":"")+(m.bank?'<span class="tp-mut">🏦 '+rs(m.bank)+"</span>":"")+(m.retCs?'<span class="tp-red">↩ <b>'+num(m.retCs)+" cs</b></span>":"")+"</div>":""})()+
@@ -806,9 +856,7 @@
       el("loading").hidden=true;el("page").hidden=false;
       el("fsgo").onclick=()=>fsSet(true);
       el("fsbar").addEventListener("click",e=>{const x=e.target.closest("[data-fs]");if(x){fsSet(false);return}
-        const r=e.target.closest("[data-fsr]");if(r){r.dataset.id=r.dataset.fsr;
-          const t=data&&data.trip,st=t&&t.stops.find(x=>x.order_id===r.dataset.fsr);
-          if(st&&st.lat==null){fsSet(false);shopSheet(t,st,r)}else reached(r)}});
+        });
       window.addEventListener("popstate",()=>{if(fsOn)fsSet(false,true)});  // phone Back button closes drive mode
       document.addEventListener("visibilitychange",async()=>{if(fsOn&&!document.hidden&&!wake)try{wake=await navigator.wakeLock?.request("screen")}catch(e){}});
       await load();
