@@ -13,10 +13,10 @@
     lwb_rate_packs:[{id:1,gr:440,case_config:"24",active:true}],
     lwb_rate_pack_skus:SK.map(([id,n])=>({sku_key:n,pack_id:1})),
     lwb_ecrs_days:[{day:today,rtgs:900000,lines:[
-      {sku_id:"s1",name:SK[0][1],cs:480,sug:480,disc:2},
+      {sku_id:"s1",name:SK[0][1],cs:840,sug:840,disc:2},
       {sku_id:"s2",name:SK[1][1],cs:252,sug:336,disc:2,why:"Godown already has 2 pallets"},
       {sku_id:"s3",name:SK[2][1],cs:280,sug:210,disc:2},
-      {sku_id:"s4",name:SK[3][1],cs:180,sug:180,disc:2}]}],
+      {sku_id:"s4",name:SK[3][1],cs:180,sug:180,disc:2},{sku_id:"s5",name:SK[4][1],cs:220,sug:220,disc:2}]}],
     lwb_ecrs_trucks:[
       {id:11,day:today,cap:6,rows:[{sku_id:"s1",pal:4},{sku_id:"s2",pal:2}],dest:"GODOWN",created_at:iso(0)},
       {id:12,day:today,cap:6,rows:[{sku_id:"s3",pal:3},{sku_id:"s4",pal:3}],dest:"DIRECT",order_id:"o-77",party_name:"SHREE GANESH TRADERS",vehicle_no:"GJ05BX4471",dispatched_at:iso(0,"09:10"),invoice_no:"9140022871",
