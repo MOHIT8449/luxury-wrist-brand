@@ -6,6 +6,12 @@
 
 
 
+## Inventory: new look like the company portal, Booked / Free to sell, count load-out fix (18 Dec 2026, Mohit)
+- Mohit: the Inventory page looked "local"; make it close to the HCCB distributor portal, built on our own system.
+- Bug fixed in `lwb_inventory_ledger_setup.sql`: the ledger only noticed views that read `orders`, so for an SKU with a godown count (`COUNT-%` movement) it took today's loading out again on top of `lwb_count_load_out()` (1L KINLEY showed Opening 930 instead of 1,190). Now it copies the view's rule: loaded PO lines after the SKU's last count (orders of the last 120 days) are counted once. Rows carry `count_at`, the result carries `held_rows` (Damage / Leakage / Gasless / Loss from `lwb_stock_moves`, approved + pending), link has `count_load_out`; `out_for_delivery` counts as loaded. Test `tests/inventory-ledger` (8 tests; also adds a stand-in `lwb_sku_id_of`, the old tests failed without it).
+- `inventory.html` rewritten (loader untouched): 6 cards (On hand, Booked, Free to sell, Stock in, Loaded on vehicles, Needs a check), tabs Saleable / Damage · Leakage · Gasless / Stock in / Stock out / All entries, chips All, Short, Low / Out, No sale 15+/30+/60+ days; columns Opening, + In, ± Other, − Loaded, = On hand, Booked, Free to sell (negative = "Short X"), Status; tap a SKU = the sum step by step, count time, loaded POs and bills. Phone: one card per SKU. Cards and totals count only stock that is there; shortages show per row and as "Short" under the total. Excel kept.
+- Not built: Expiring soon (Goods Inward has no Mfg / Expiry date yet), "On vehicle" (POs stay `loaded`, nothing moves them to out for delivery / delivered).
+
 ## Loading sign: thin turning ring round the LWB logo (18 Dec 2026, Mohit)
 - Mohit: the logo-with-spinning-ring loader looked "local"; picked design 1: logo stays exactly as it is, still, in the middle; one thin ring turns round it. No LWB text added.
 - `lwb-loader.js` (?v=20261218r in erp-shell.js, order.html, cashbook.html): `.lwb-ring` is now an inline SVG: faint grey track (rgba(31,42,55,.10)) + gold #c9a227 arc 28% of the circle, round ends, about 2 px (big) / 1.5 px (small); stroke widths are in SVG units per size, since non-scaling-stroke breaks the dash length, linear 1.3 s turn. Logo (`assets/lwb-loader.webp`) sits on the page background (dark navy disc and pulse removed). The ring fades in after 0.45 s, so fast loads show no sign. prefers-reduced-motion: 3 s turn, skeleton shimmer off.
