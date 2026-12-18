@@ -344,7 +344,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
       '<thead><tr><th><input type="checkbox" id="rcAll" aria-label="Tick all packs on screen"' + (allOn ? " checked" : "") + (canTick.length ? "" : " disabled") + "></th><th>PACK</th><th>RATE ₹</th>" + (showLc ? "<th>" + lh + "</th>" : "") + (showL ? "<th>MARGIN</th>" : "") + (showA ? "<th>PARTY ASKS ₹</th>" : "") + "</tr></thead><tbody>" +
       rows.map(p => {
         const c = catOf(p), gIdx = canTick.filter(x => catOf(x) === c).map(x => packs.indexOf(x));
-        const gh = grp && c !== lastCat ? '<tr class="rc-g"><td colspan="' + nCol + '"><label><input type="checkbox" data-gc="' + esc(c) + '"' + (gIdx.length && gIdx.every(j => sel.has(j)) ? " checked" : "") + (gIdx.length ? "" : " disabled") + ' aria-label="Tick all ' + esc(c || "Other") + '">' + esc(c || "Other") + "<span>" + gIdx.length + " pack" + (gIdx.length > 1 ? "s" : "") + "</span></label></td></tr>" : "";
+        const gh = grp && c !== lastCat ? '<tr class="rc-g"><td colspan="' + nCol + '"><label><input type="checkbox" data-gc="' + esc(c) + '"' + (gIdx.length && gIdx.every(j => sel.has(j)) ? " checked" : "") + (gIdx.length ? "" : " disabled") + ' aria-label="Tick all ' + esc(c || "Other") + '">' + esc(c || "Other") + "</label></td></tr>" : "";
         lastCat = c;
         const L = line(p), i = packs.indexOf(p), ed = edits.has(i), r = ed ? edits.get(i) : L.rate;
         const ru = showL ? roiLine(i, L) : 0, ro = showL ? roiView(i, L) : 0, land0 = showL ? landing(L.key) : null, land = land0 == null ? null : land0 - ro, m = land != null && r != null && r !== "" ? number(r) - land : null;
