@@ -1519,6 +1519,10 @@
      same kind of data this page shows (orders, party, payment, stock...: matched by the table / function
      names the page has read). Other saves wait and are refreshed together at most once a minute, so 30-40
      people saving at once no longer make every open page reload its whole list again and again.
+   - Calm pages (Dashboard, Mohit 18 Dec 2026): like Gmail / bank apps, other people's saves never reload the
+     page under your eyes. The "Live" chip turns into "New · Update" (tap = update now), and the numbers update
+     by themselves quietly at most once in 5 minutes, only when you are not using the page. Your own save still
+     shows at once. The update swaps only the numbers (no blank page, no "Loading…").
    The page's own Refresh is used: window.ERPLiveRefresh(), [data-live-refresh], #refresh, #reload or
    #refreshBtn. A page without any of these is left as it is. ERPLive.quiet is true during an auto refresh
    so a page can skip its "Loading..." placeholder. Only the table / function name is sent, no data. */
@@ -1532,10 +1536,11 @@
   const WRITE_RPC=/(^|_)(save\d*|set|add|approve|request|decide|delete|remove|cancel|create|mark|submit|send|post|receive|review|update|merge|run|start|step|resolve|assign|dispatch|printed|verify|fill|link|import|fix|unadjust|revoke|reply|close|sync|entry\d*|pay|arrived|upsert|edit|reset|returned|deposit|undeposit|reopen|unverify|undo|restore|modify|book)(_|$)/;
   const READ_END=/_(preview|list|queue|get|status|options|info)$/;
   const tabId=Math.random().toString(36).slice(2);
-  const live={quiet:false,on:!OFF.test(PAGE),last:0,refreshing:false};
-  const SELF_GAP=6000,OTHER_GAP=20000,FAR_GAP=60000;
+  const CALM=/^dashboard(\.html)?$/.test(PAGE)||!!window.ERPLiveCalm;
+  const live={quiet:false,on:!OFF.test(PAGE),last:CALM?Date.now():0,refreshing:false};
+  const SELF_GAP=6000,OTHER_GAP=20000,FAR_GAP=60000,CALM_GAP=300000;
   let gesture=0,touch=0,inflight=0,lastRead=0,pending=false,pendingSelf=false,pendingNear=false,timer=0,seenIds=new Set();
-  const gap=()=>pendingSelf?SELF_GAP:pendingNear?OTHER_GAP:FAR_GAP;
+  const gap=()=>pendingSelf?SELF_GAP:CALM?CALM_GAP:pendingNear?OTHER_GAP:FAR_GAP;
   // Words of the table / function names this page reads, e.g. "lwb_party_ledger_bal" -> party, ledger, bal.
   const SKIP_WORD=/^(lwb|erp|rpc|the|and|for|by|of|all|my|new|old|get|list|info|status|options|preview|queue|rows|row|data|now|day|today|admin|internal|check|count|log|logs|one|two|apply|after|before|center|main|home|page|auto|v)$/;
   const readWords=new Set();
@@ -1638,7 +1643,7 @@
     if(document.hidden)return "hidden";
     const a=document.activeElement;
     if(a&&(a.isContentEditable||a.tagName==="TEXTAREA"||(a.tagName==="INPUT"&&!/^(button|submit|checkbox|radio|range|color|file|reset)$/i.test(a.type))))return "typing";
-    if(Date.now()-touch<4000)return "using";
+    if(Date.now()-touch<(CALM?15000:4000))return "using";
     try{if(String(getSelection()||"").trim())return "selecting"}catch(e){}
     if(popupOpen())return "popup";
     if(inflight>0)return "loading";
@@ -1648,6 +1653,11 @@
   function want(why){
     if(!live.on)return;
     pending=true;
+    if(CALM&&why!=="self"&&why!=="api"){
+      // Calm page: show "New · Update" and wait for the quiet 5-minute update (or a tap on the chip).
+      dot("new");if(!timer)timer=setTimeout(tryRun,800+Math.random()*4000);
+      return;
+    }
     if(why==="far"){
       // Not this page's data: wait for the once-a-minute shared refresh (an earlier timer keeps its turn).
       if(!timer)timer=setTimeout(tryRun,800+Math.random()*4000);
@@ -1681,6 +1691,9 @@
     live.refreshing=live.quiet=false;live.last=Date.now();dot("done");
   }
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&pending)timer=setTimeout(tryRun,600)});
+  // Page's own ↻ tapped: that is the update, so the "New · Update" chip goes back to "Live".
+  document.addEventListener("click",e=>{if(!CALM||!e.isTrusted||!e.target.closest||!e.target.closest("[data-live-refresh],#refresh,#reload,#refreshBtn"))return;
+    pending=pendingNear=false;live.last=Date.now();if(dotEl&&dotEl.classList.contains("new")){dotEl.classList.remove("new");dotEl.lastChild.textContent="Live"}},true);
 
   // ---- small "Live" dot in the top bar ----
   let dotEl=null,dotT=0;
@@ -1690,10 +1703,13 @@
       const u=document.querySelector(".erp-top .erp-user");if(!u)return;
       dotEl=document.createElement("span");dotEl.className="erp-live";dotEl.setAttribute("role","status");
       dotEl.innerHTML='<i aria-hidden="true"></i><span>Live</span>';u.prepend(dotEl);
+      dotEl.addEventListener("click",()=>{if(!dotEl.classList.contains("new"))return;const fn=refresher();if(!fn)return;clearTimeout(timer);timer=0;pending=pendingSelf=pendingNear=false;run(fn)});
     }
     const at=live.last?new Date(live.last).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Kolkata"}):"";
     dotEl.classList.toggle("off",!chanReady&&!bc);
-    dotEl.title="Auto refresh is on: changes saved by anyone show here by themselves."+(at?"\nLast auto update: "+at:"");
+    if(state==="new"&&!dotEl.classList.contains("busy")){dotEl.classList.add("new");dotEl.lastChild.textContent="New · Update";dotEl.title="New changes saved by the team. Tap to update now (updates by itself within 5 min)."}
+    if(state==="busy"||state==="done")dotEl.classList.remove("new");
+    if(!dotEl.classList.contains("new"))dotEl.title=(CALM?"Live: numbers update quietly every few minutes. Tap ↻ to update now.":"Auto refresh is on: changes saved by anyone show here by themselves.")+(at?"\nLast auto update: "+at:"");
     if(state==="busy"){dotEl.classList.add("busy");dotEl.lastChild.textContent="Updating"}
     if(state==="done"){clearTimeout(dotT);dotEl.classList.remove("busy");dotEl.classList.add("done");dotEl.lastChild.textContent="Updated";
       dotT=setTimeout(()=>{dotEl.classList.remove("done");dotEl.lastChild.textContent="Live"},2500)}
