@@ -34,6 +34,8 @@ CREATE TABLE public.lwb_driver_reached(order_id uuid primary key, driver_id uuid
 CREATE TABLE public.lwb_gps_events(id bigserial primary key, vehicle_key text, at timestamptz default now(), kind text);
 -- Like the live driver guard: a driver cannot read orders / dispatch_assignments directly.
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY; ALTER TABLE public.dispatch_assignments ENABLE ROW LEVEL SECURITY; ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
+CREATE TABLE public.lwb_pay_hide(id int primary key, is_on boolean);
+CREATE FUNCTION public.lwb_pay_hidden() RETURNS boolean LANGUAGE sql AS $$ SELECT coalesce((SELECT is_on FROM public.lwb_pay_hide WHERE id = 1), false) $$;
 CREATE FUNCTION public.lwb_gate_is_holder(p uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT p = '${ids.admin}'::uuid $$;
 CREATE FUNCTION public.lwb_gate_can(p uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT p = '${ids.admin}'::uuid $$;
 CREATE FUNCTION public.lwb_geo_m(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision)
@@ -174,6 +176,21 @@ test("trip JSON: money per stop (cash / cheque / office received) and return cas
   assert.equal((await one("select lwb_dtrip_shop_save($1,$2,'Other') j", [B, ids.drv + "/trip-" + tid + "/shop-zzz999z.jpg"])).saved, 0);
   st = (await db.query("select lwb_dtrip_json($1) j", [tid])).rows[0].j.stops.find(s => s.order_id === B);
   assert.equal(st.landmark, "Near temple"); assert.equal(st.shop_photo, path);
+  // Shop front (second photo) fills its own empty field.
+  const front = ids.drv + "/trip-" + tid + "/shop-front01.jpg";
+  assert.equal((await one("select lwb_dtrip_shop_save($1,null,null,$2) j", [B, front])).saved, 1);
+  st = (await db.query("select lwb_dtrip_json($1) j", [tid])).rows[0].j.stops.find(s => s.order_id === B);
+  assert.equal(st.shop_photo2, front);
+  // Payment-hide switch ON: no money in the trip JSON.
+  await db.exec("insert into lwb_pay_hide values (1, true)");
+  st = (await db.query("select lwb_dtrip_json($1) j", [tid])).rows[0].j.stops.find(s => s.order_id === B);
+  assert.equal(st.money, null);
+  await db.exec("update lwb_pay_hide set is_on = false");
+  // 📍 Check: a Reached far from the pin after it was set.
+  await db.exec(`insert into lwb_driver_reached(order_id, driver_id, party_name, far_m) values ('${A}', '${ids.drv}', 'FAR PARTY', 900)
+    on conflict (order_id) do update set far_m = 900, at = now()`);
+  const fa = (await db.query("select lwb_dtrip_json($1) j", [tid])).rows[0].j.stops.find(s => s.order_id === A);
+  assert.equal(fa.far_m, 900);
   // Upload rule lets the driver put shop-*.jpg in his own open trip folder.
   await call("insert into storage.objects(bucket_id, name) values ('lwb-delivery-pod', $1)", [ids.drv + "/trip-" + tid + "/shop-upl0001.jpg"]);
 });
