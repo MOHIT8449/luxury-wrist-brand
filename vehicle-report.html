@@ -9,7 +9,7 @@
   <script src="brand-filter.js"></script><script src="erp-period.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261218gt">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261218sm"></script>
+  <script src="erp-shell.js?v=20261218dd"></script>
   <script src="erp-list.js"></script>
   <script src="sales-common.js"></script>
   <!-- Vehicle / Driver report (Mohit, 23 Nov 2026): per vehicle for the chosen day(s): fixed driver (Employee Master
@@ -104,7 +104,7 @@
     <div class="vr-bar">
       <button type="button" class="vr-tab on" data-zone="GODOWN">Godown Delivery <span id="zG"></span></button>
       <button type="button" class="vr-tab" data-zone="SELF">Self Pickup <span id="zS"></span></button>
-      <button type="button" class="vr-tab" data-zone="DIRECT">Direct Vehicle <span id="zD"></span></button>
+      <button type="button" class="vr-tab" data-zone="DIRECT">Direct Dispatch <span id="zD"></span></button>
       <span class="grow"></span>
       <span class="vr-sub" id="subView"><button type="button" class="vr-tab sm on" data-view="veh">Vehicle-wise</button><button type="button" class="vr-tab sm" data-view="drv">Driver-wise</button></span>
       <button type="button" class="sl-btn ghost small" id="refresh">Refresh</button>
@@ -199,7 +199,7 @@
       box.innerHTML=list.map(c=>{const rs=ALL.filter(r=>LWBBrand.has((INFO.get(r.order_id)||{}).b,c.id)),t=sum(rs);
         return '<button type="button" class="vr-brand" data-b="'+esc(c.id)+'" style="--bc:'+esc(c.color||"#2362a4")+'"><span class="nm">'+esc(c.name)+'</span><span class="q">'+esc(fq(t.qDel))+'</span><small>delivered · '+fmt(t.pos)+" PO · "+ton(t.kgLoaded)+" T loaded"+(t.pend?" · "+fmt(t.pend)+" pending":"")+'</small><span class="grow"></span></button>'}).join("");
     }
-    const ZONES={GODOWN:"Godown Delivery",SELF:"Self Pickup",DIRECT:"Direct Vehicle"};
+    const ZONES={GODOWN:"Godown Delivery",SELF:"Self Pickup",DIRECT:"Direct Dispatch"};
     let zone="GODOWN";
     const kindOf=r=>r.kind||"GODOWN";
     const zRows=z=>data.rows.filter(r=>kindOf(r)===z);
@@ -208,7 +208,7 @@
       const used=new Set(zRows("GODOWN").map(r=>r.vehicle_key).filter(Boolean)).size;
       const k=[["GODOWN","blue","Godown Delivery",ton(g.kgLoaded)+" T",fq(g.qDel)+" delivered · "+fmt(used)+" of "+fmt(data.vehicles.length)+" vehicles"],
         ["SELF","green","Self Pickup",fq(qTot(sp.qDel)?sp.qDel:sp.q),fmt(sp.pos)+" PO · "+ton(sp.kgAll)+" T · party vehicle"],
-        ["DIRECT","green","Direct Vehicle",fq(qTot(dv.qDel)?dv.qDel:dv.q),fmt(dv.pos)+" PO · "+ton(dv.kgAll)+" T · company truck"],
+        ["DIRECT","green","Direct Dispatch",fq(qTot(dv.qDel)?dv.qDel:dv.q),fmt(dv.pos)+" PO · "+ton(dv.kgAll)+" T · company truck"],
         ["",all.pend?"red":"green","Pending delivery",fmt(all.pend)+" PO",fmt(all.del)+" delivered · "+fmt(all.parties)+" parties"]];
       el("kpis").innerHTML=k.map(x=>'<div class="sl-kpi '+x[1]+(x[0]?" zone"+(x[0]===zone?" on":""):"")+'"'+(x[0]?' data-z="'+x[0]+'"':"")+"><span>"+esc(x[2])+"</span><b>"+esc(x[3])+'</b><small class="vr-kpi-sub">'+esc(x[4])+"</small></div>").join("");
       el("zG").textContent=g.pos;el("zS").textContent=sp.pos;el("zD").textContent=dv.pos;
@@ -301,7 +301,7 @@
       el("list").innerHTML=html?'<table class="vr-t" data-cf-off>'+HEAD+"<tbody>"+html+'</tbody><tfoot><tr><td></td><td>Total</td><td></td><td class="n c-num" data-l="POs">'+fmt(T.pos)+'</td><td class="n c-num" data-l="Loaded">'+ton(T.kgLoaded)+' T</td><td class="n c-num" data-l="Delivered">'+fq(T.qDel)+'</td><td></td><td></td></tr></tfoot></table>':
         '<div class="erp-empty">No '+esc(ZONES[zone])+" PO on these days.</div>";
       el("help").textContent=zone==="GODOWN"?"Godown Delivery = our own / hired vehicles from the godown (Transport Assignment). Grey lines = no delivery in these days. Tap a vehicle to see its POs. Day = delivered day, else loading done. Tons = PO weight.":
-        zone==="SELF"?"Self Pickup = the party's own vehicle picks up at the godown (vehicle no. entered at loading).":"Direct Vehicle = company truck goes straight to the party (Direct Vehicle page).";
+        zone==="SELF"?"Self Pickup = the party's own vehicle picks up at the godown (vehicle no. entered at loading).":"Direct Dispatch = company truck goes straight to the party (Direct Dispatch page).";
     }
     (async()=>{
       me=await S.start(["admin","manager","transport","accounts"]);if(!me)return;
