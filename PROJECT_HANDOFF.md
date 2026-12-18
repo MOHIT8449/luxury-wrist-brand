@@ -8,7 +8,7 @@
 
 ## Loading sign: thin turning ring round the LWB logo (18 Dec 2026, Mohit)
 - Mohit: the logo-with-spinning-ring loader looked "local"; picked design 1: logo stays exactly as it is, still, in the middle; one thin ring turns round it. No LWB text added.
-- `lwb-loader.js` (?v=20261218r in erp-shell.js, order.html, cashbook.html): `.lwb-ring` is now an inline SVG: faint grey track (rgba(31,42,55,.10)) + gold #c9a227 arc 28% of the circle, round ends, 2 px (big) / 1.5 px (small), linear 1.3 s turn. Logo (`assets/lwb-loader.webp`) sits on the page background (dark navy disc and pulse removed). The ring fades in after 0.45 s, so fast loads show no sign. prefers-reduced-motion: 3 s turn, skeleton shimmer off.
+- `lwb-loader.js` (?v=20261218r in erp-shell.js, order.html, cashbook.html): `.lwb-ring` is now an inline SVG: faint grey track (rgba(31,42,55,.10)) + gold #c9a227 arc 28% of the circle, round ends, about 2 px (big) / 1.5 px (small); stroke widths are in SVG units per size, since non-scaling-stroke breaks the dash length, linear 1.3 s turn. Logo (`assets/lwb-loader.webp`) sits on the page background (dark navy disc and pulse removed). The ring fades in after 0.45 s, so fast loads show no sign. prefers-reduced-motion: 3 s turn, skeleton shimmer off.
 - `erp-shell.css` boot screen (data-auto pages before the shell mounts): same design, ring is an SVG data URI on `::before` (96 px), logo 60 px, "Loading…" below, both fade in after 0.45 s.
 
 ## Gate Pass: cash sale at the gate, guests, OTP on out, holder flow on dashboard (18 Dec 2026, Mohit)
