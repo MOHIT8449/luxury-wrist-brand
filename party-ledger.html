@@ -281,7 +281,7 @@ function exportData(){
 function loadScript(src){return new Promise((ok,fail)=>{const t=document.createElement("script");t.src=src;t.onload=ok;t.onerror=()=>fail(Error("Could not load Excel tool. Check internet."));document.head.appendChild(t)})}
 async function exportExcel(){
  try{
-  if(!window.XLSX)await loadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
+  if(!window.XLSX)await loadScript("/vendor/xlsx-0.20.3.full.min.js");
   const d=exportData();
   const sheet=XLSX.utils.aoa_to_sheet(LWBDate.rows([["LUXURY WRIST BRAND — "+d.title],["As on "+shortDate(today())],[],d.head,...d.rows]));
   sheet["!cols"]=d.head.map((h,i)=>({wch:i===0?(el("party").value?10:30):h==="Note"?30:16}));

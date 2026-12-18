@@ -813,7 +813,7 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU Â
     // ---- Match company bills (Mohit, 19 Nov 2026) ----
     // Upload the company's bill list (Excel / CSV) or paste invoice numbers: shows which invoices are
     // already entered in Purchase and which are MISSING (not entered yet). Nothing is saved.
-    const XLSX_LIB="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+    const XLSX_LIB="/vendor/xlsx-0.20.3.full.min.js";
     const xlsxLib=()=>window.XLSX?Promise.resolve():new Promise((ok,bad)=>{const sc=document.createElement("script");sc.src=XLSX_LIB;sc.onload=ok;sc.onerror=()=>bad(Error("Could not load the Excel reader. Check the internet."));document.head.appendChild(sc)});
     const invKey=v=>String(v==null?"":v).toUpperCase().replace(/[^A-Z0-9]/g,"");
     const cellTxt=v=>v instanceof Date?v.toISOString().slice(0,10):typeof v==="number"&&Number.isInteger(v)?String(v):String(v==null?"":v).trim();

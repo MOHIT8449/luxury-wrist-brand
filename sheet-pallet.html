@@ -674,7 +674,7 @@
     }
     function loadXlsx(){
       if(window.XLSX)return Promise.resolve();
-      return new Promise((ok,bad)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";s.onload=ok;s.onerror=()=>bad(Error("Could not load the Excel reader. Check the internet."));document.head.appendChild(s)});
+      return new Promise((ok,bad)=>{const s=document.createElement("script");s.src="/vendor/xlsx-0.20.3.full.min.js";s.onload=ok;s.onerror=()=>bad(Error("Could not load the Excel reader. Check the internet."));document.head.appendChild(s)});
     }
     // Reads the company ILS Excel: header row with "Entry Type"; Opening / Closing Balance rows; period from "From dd/mm/yyyy to dd/mm/yyyy".
     function parseStmt(aoa){
