@@ -938,9 +938,9 @@
     const pc=e.target.closest("[data-pcheck]"),g=e.target.closest("[data-gate]"),pm=e.target.closest("[data-pmark]");if(!pc&&!g&&!pm)return;
     e.preventDefault();
     try{
-      if(pm){if(!window.LWBPurchaseDamage)await addJs("purchase-damage.js?v=20261209");
+      if(pm){if(!window.LWBPurchaseDamage)await addJs("purchase-damage.js?v=20261218h72");
         return LWBPurchaseDamage.mark({client:C,id:pm.dataset.id,kind:pm.dataset.pmark,vehicle:pm.dataset.v,onDone:()=>window.LWBRoleDash.refresh()})}
-      if(pc){if(!window.LWBPurchaseDamage)await addJs("purchase-damage.js?v=20261209");
+      if(pc){if(!window.LWBPurchaseDamage)await addJs("purchase-damage.js?v=20261218h72");
         return LWBPurchaseDamage.form({client:C,id:pc.dataset.pcheck,role:ROLE,onDone:()=>window.LWBRoleDash.refresh()})}
       if(g.dataset.gate==="start"){if(!await confirm("Start today's Gate Pass duty? You will send loaded vehicles out, check returns and purchase vehicles."))return;
         const r=await C.rpc("lwb_gate_start",{p_note:null});if(r.error)throw r.error}
