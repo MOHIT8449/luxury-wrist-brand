@@ -410,5 +410,5 @@ NOTIFY pgrst, 'reload schema';
 
 SELECT 'punch state' AS item, (to_regprocedure('public.lwb_punch_state(uuid)') IS NOT NULL)::text AS ok
 UNION ALL SELECT 'hook has punch check', (pg_get_functiondef('public.lwb_maintenance_gate'::regproc) LIKE '%lwb_punch_blocked%')::text
-UNION ALL SELECT 'switch', (SELECT CASE WHEN enabled THEN 'ON' ELSE 'OFF' END FROM public.lwb_punch_cfg WHERE id = 1)
-UNION ALL SELECT 'punch cron job', EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'lwb-pg-punch')::text;
+UNION ALL SELECT 'switch', (SELECT CASE WHEN enabled THEN 'ON' ELSE 'OFF' END FROM public.lwb_punch_cfg WHERE id = 1);
+-- The cron job is checked in the DO block above (NOTICE if it could not be made); test databases have no pg_cron.
