@@ -5,18 +5,31 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
-## Order Entry Rate card: professional look, category wise, tick packs for the image (18 Dec 2026, Mohit)
+## Order Entry Rate card: professional look, category wise (18 Dec 2026, Mohit)
 - Mohit: rate card looked "cheap and local"; wanted the Flipkart Seller Hub feel. Requests / All / Never / 30+ / Who can change
-  meant nothing on the main view: show buying status only in the ⓘ (with change history). Tick box per pack so only the ticked
-  packs go in the party image. Category wise.
+  meant nothing on the main view: buying status only in the ⓘ (with change history). Category wise. Built on top of #838
+  (tick packs, 📤 Send, 🕘 Sent kept as is).
 - `rate-card.js` only (no SQL): new CSS (white, thin lines, blue accent, LWB teal + gold), header = party name + Grade chip,
   toolbar = search + Category picker + ROI switch (Admin). ⋮ menu (Admin / Sales Head) = Rate requests (count), Who can change,
-  Party Rate Offer page. Packs grouped by SKU Master category with the size cut off (`250ML CSD` -> `CSD`, `catOf`), group
-  header has a tick-all box. Never bought / last bought days moved from the row into the ⓘ panel (`statusHtml`), shown to every
-  role; rate history still Admin / Sales Head / allowed logins. Margin as a green / red badge. Phone: no Landing column,
-  landing shows small under the margin.
-- 📷 Image moved to the footer: ticked packs only (all packs on the list if none ticked), drawn grouped by category with a
-  teal header + gold line and luxurywristbrand.com footer. Screenshots: project files `rate-card-pro/`.
+  Party Rate Offer page. Packs grouped by SKU Master category with the size cut off (`250ML CSD` -> `CSD`, `catOf`); group
+  header has a tick-all box. Never bought / last bought moved from the row into the ⓘ panel (`statusHtml`), for every role;
+  rate history still Admin / Sales Head / allowed logins. Margin as a green / red badge. Phone: no Landing column, landing
+  small under the margin. 📷 Image / 📤 Send and 🕘 Sent moved to the footer. Party image redrawn: teal header + gold line,
+  category bands, luxurywristbrand.com footer. Screenshots: project files `rate-card-pro/`.
+
+## Rate card: tick packs, send only those, keep every sent list (18 Dec 2026, Mohit)
+- Mohit: in the Order Entry Rate card he sends the party a list of only some packs (pack, category, rate) and wants each sent
+  list kept ("on this day we gave this party this rate").
+- rate-card.js: ☐ per row + ☐ in the header (all rows on screen; packs with no rate cannot be ticked). Ticked -> the 📷 Image
+  button reads "📤 Send N" and the image / text has only those packs, grouped by SKU Master category (catOf). No tick = the old
+  image of the list on screen. Send view: 📤 Share (phone), 💬 WhatsApp text (wa-share.js popup, To = party from the Dial Book,
+  moved inside the Rate card dialog so it is clickable; Esc closes only it), 📋 Copy, ⬇ Download. The first of these in a view
+  saves the list once (lwb_rate_quote_save, via IMAGE / WHATSAPP / COPY / DOWNLOAD). Rates sent = saved party rates (unsaved
+  edits are not in it), never landing / margin / ROI.
+- 🕘 Sent (every role that opens the Rate card): lists of this party newest first (Admin / Sales Head all, others their own);
+  tap = packs + rate then + "now ₹" when today's rate differs; "Tick these packs again" re-ticks them for a new send.
+- lwb_rate_quote_setup.sql: table lwb_party_rate_quotes (RLS on, no direct access), lwb_rate_quote_save(p) (any active login,
+  1-300 packs, repeated packs dropped), lwb_rate_quote_list(party) (last 50). Test: tests/rate-card/quote.test.mjs.
 
 ## Phone app look on every page + Tasks as a small strip (18 Dec 2026, Mohit)
 - Mohit liked the phone look and asked it on every page, and the Dashboard task card small "like an icon" (banking-app style).
