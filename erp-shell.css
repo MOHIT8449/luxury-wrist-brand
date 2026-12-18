@@ -145,8 +145,8 @@ body.erp .overlay{z-index:1000!important}
 :where(body.erp .erp-main) .tab.active{border-color:var(--erp-red);background:var(--erp-red-soft)}
 :where(body.erp .erp-main) :is(.secondary,.btn-light,.btn-grey){background:#fff;color:var(--erp-ink);border:1px solid #cfd6de}
 :where(body.erp .erp-main) :is(.secondary,.btn-light,.btn-grey):hover{background:#f3f4f6;border-color:var(--erp-red);color:var(--erp-red)}
-:where(body.erp .erp-main) :is(.green,.btn-green,.approve,.accept){background:var(--erp-green);color:#fff}
-:where(body.erp .erp-main) :is(.green,.btn-green,.approve,.accept):hover{background:#0e6b3c}
+:where(body.erp .erp-main) :is(.green,.btn-green,.approve,.accept):not([class*=kpi]){background:var(--erp-green);color:#fff}
+:where(body.erp .erp-main) :is(.green,.btn-green,.approve,.accept):not([class*=kpi]):hover{background:#0e6b3c}
 :where(body.erp .erp-main) button:disabled{opacity:.5;cursor:not-allowed}
 
 /* Form fields */
