@@ -388,17 +388,18 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
         // Rate ask only for an item not taken for 30+ days, once in 30 days (lwb_party_rate_ask_rules_setup.sql).
         const blk = PS && !(ask && ask.status === "PENDING") ? PS.askBlock([p.pack].concat(p.skus), ps) : "";
         const aSt = !ask ? "" : ask.status === "PENDING" ? '<span class="rc-as p">₹' + nf(ask.asked) + " pending</span>" : ask.status === "REJECTED" ? '<span class="rc-as r">₹' + nf(ask.asked) + " rejected</span>" : '<span class="rc-as g">Given ₹' + nf(ask.final_rate) + "</span>";
+        // 18 Dec 2026 (Mohit): no "Grade A+ · Offer ₹x is higher" line under the pack (grade is on top); it is in the ⓘ.
         const sub = L.src + (L.hi ? " · " + L.hi : "");
         return gh + '<tr data-i="' + i + '"' + (cls ? ' class="' + cls + '"' : "") + '><td><input type="checkbox" data-sel="' + i + '"' + (sel.has(i) ? " checked" : "") + (L.rate == null ? " disabled" : "") + ' aria-label="Tick ' + esc(p.pack) + ' to send"></td>' +
           '<td class="rc-p"><b>' + esc(p.pack) + '<button type="button" class="rc-i' + (histOpen === i ? " on" : "") + '" data-h="' + i + '" aria-label="Details of ' + esc(p.pack) + '" title="Rate change history and last buying">i</button>' +
           (skuAdd ? '<button type="button" class="rc-add" data-add="' + i + '" title="Add ' + esc(skuAdd) + ' to this PO" aria-label="Add to PO">+</button>' : "") + "</b>" +
-          (sub ? "<small" + (L.hi ? ' class="hi"' : "") + ">" + esc(sub) + "</small>" : "") + tag + roiBtn + warn + pend + "</td>" +
+          tag + roiBtn + warn + pend + "</td>" +
           "<td>" + (canEdit ? '<input class="rc-in" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(r == null ? "" : r) + '" aria-label="Rate for ' + esc(p.pack) + '">'
             : L.rate == null ? '<span class="rc-r none">Not set</span>' : '<span class="rc-r">₹' + nf(L.rate) + "</span>") + "</td>" +
           (showLc ? '<td class="rc-l">' + (land == null ? "—" : nf(land) + (admin() && ro > 0 ? '<small class="rc-roiv">ROI −' + nf(ro) + "</small>" : "")) + "</td>" : "") + (showL ? '<td class="rc-m ' + (m == null ? "" : m > 0 ? "pos" : "neg") + '">' + (m == null ? "—" : "<b>" + (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m)) + "</b>") + (land == null ? "" : '<small class="rc-ml">L ' + nf(land) + "</small>") + "</td>" : "") +
           (showA ? "<td>" + (blk ? '<span class="rc-as" style="color:#8a909a;white-space:normal" title="Rate ask only for items not taken for 30+ days, once in 30 days">' + (blk === "Bought in the last 30 days" ? "—" : esc(blk)) + "</span>"
             : '<input class="rc-ask' + (aw ? " on" : "") + '" type="number" inputmode="decimal" step="0.01" min="0" placeholder="₹" value="' + esc(aw) + '" aria-label="Rate the party asks for ' + esc(p.pack) + '">' + aSt) + "</td>" : "") + "</tr>" +
-          (histOpen === i ? '<tr class="rc-h"><td colspan="' + nCol + '">' + statusHtml(p, ps) + (canHist() ? histHtml() : "") + "</td></tr>" : "");
+          (histOpen === i ? '<tr class="rc-h"><td colspan="' + nCol + '">' + (sub ? '<div class="rc-st"><span>Rate from <b>' + esc(sub) + "</b></span></div>" : "") + statusHtml(p, ps) + (canHist() ? histHtml() : "") + "</td></tr>" : "");
       }).join("") + "</tbody></table>";
     const tick = (ids, on) => { ids.forEach(j => on ? sel.add(j) : sel.delete(j)); paint(); };
     list.querySelector("#rcAll").onchange = e => tick(canTick.map(p => packs.indexOf(p)), e.target.checked);

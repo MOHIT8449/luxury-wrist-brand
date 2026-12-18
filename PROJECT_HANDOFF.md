@@ -11,6 +11,7 @@
   behind the Rate card <dialog> (top layer). Fix in `rate-card.js`: no <select>; own button + pop-up inside the dialog
   (`#rcCatW`) with a tick box per category, "All categories" and Done. Ticked categories (`catSel`) = only their packs on
   screen; 📷 Image with no pack ticked uses the packs on screen, so it sends only those categories. No SQL.
+- Mohit: no "Grade A+ · Offer ₹x is higher" line under each pack (grade is in the header). That text now shows only in the ⓘ panel as "Rate from …".
 
 ## Order Entry Rate card: professional look, category wise (18 Dec 2026, Mohit)
 - Mohit: rate card looked "cheap and local"; wanted the Flipkart Seller Hub feel. Requests / All / Never / 30+ / Who can change
