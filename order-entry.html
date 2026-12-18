@@ -841,7 +841,7 @@ body:not(.oe-ready) #oeMain{visibility:hidden}
 body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:0;top:45%;text-align:center;color:#6b7785;font:600 15px "Fira Sans",Arial,sans-serif;pointer-events:none}
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261218gt"><link rel="stylesheet" href="po-gold-theme.css?v=20261206a">
-<script src="erp-shell.js?v=20261218sm" data-auto defer></script>
+<script src="erp-shell.js?v=20261218dd" data-auto defer></script>
 <script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js?v=20261206s"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261218c"></script>
 </head>
 
@@ -933,12 +933,12 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
           <option value="">Select Transportation</option>
           <option value="SELF PICKUP">SELF PICKUP</option>
           <option value="DELIVERY">DELIVERY</option>
-          <option value="DIRECT VEHICLE">DIRECT VEHICLE</option>
+          <option value="DIRECT VEHICLE">DIRECT DISPATCH</option>
         </select>
         <div class="tp-chips" id="tpChips" role="group" aria-label="Transportation">
           <button type="button" data-tp="DELIVERY" onclick="pickTransport(this)">Delivery</button>
           <button type="button" data-tp="SELF PICKUP" onclick="pickTransport(this)">Self pickup</button>
-          <button type="button" data-tp="DIRECT VEHICLE" onclick="pickTransport(this)">Direct vehicle</button>
+          <button type="button" data-tp="DIRECT VEHICLE" onclick="pickTransport(this)">Direct dispatch</button>
         </div>
       </div>
 
@@ -984,7 +984,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
       </div>
 
       <div class="form-group qty-mode-field" id="qtyModeField" hidden>
-        <label>Direct Vehicle — Quantity Entry Mode</label>
+        <label>Direct dispatch — Quantity Entry Mode</label>
         <div class="qty-mode-toolbar" role="group" aria-label="Case or Pallet Quantity Entry">
           <button id="qtyModeCs" type="button" class="qty-mode-btn selected"
                   aria-pressed="true" onclick="setQuantityMode('CS')">CS</button>
@@ -2538,6 +2538,7 @@ function toggleVehicleField(){
   document.querySelectorAll("#tpChips button").forEach(b => b.classList.toggle("on", b.dataset.tp === mode));
   updateQuantityModeUI();
   updateSpField();
+  if(partyRatesName && partyRatesChannel && partyRatesChannel !== rateChannel()) loadPartyRates(partyRatesName);
 }
 
 /* PALLET & SHEET with the vehicle (Mohit, 3 Nov 2026): Direct Vehicle or a pallet order also takes
@@ -3667,7 +3668,12 @@ async function showRateHistory(btn){
   ).join("") + '</div><p class="rh-note">Newest on the left</p>';
 }
 
+/* Godown and Direct dispatch rates are apart (Mohit, 18 Dec 2026): a party offer marked Direct counts only on a
+   Direct dispatch PO, one marked Godown only on a godown PO; "Any" on both. */
+let partyRatesName = "", partyRatesChannel = "";
+function rateChannel(){ return document.getElementById("transportation").value === "DIRECT VEHICLE" ? "DIRECT" : "GODOWN"; }
 async function loadPartyRates(name){
+  partyRatesName = name || ""; partyRatesChannel = rateChannel();
   const key = skuKey(name);
   partyRatesFor = key;
   partyRates = new Map();
@@ -3675,7 +3681,7 @@ async function loadPartyRates(name){
   if(key){
     const [lr, off] = await Promise.all([
       db.rpc("lwb_party_last_rates",{p_customer:name}).then(r => r, e => ({error:e})),
-      db.rpc("lwb_party_offer_rates",{p_customer:name, p_order:editOrder ? editOrder.id : null}).then(r => r, e => ({error:e}))
+      db.rpc("lwb_party_offer_rates",{p_customer:name, p_order:editOrder ? editOrder.id : null, p_channel:rateChannel()}).then(r => r, e => ({error:e}))
     ]);
     if(partyRatesFor !== key) return;
     if(lr.error) console.warn("Party last rates not loaded", lr.error);

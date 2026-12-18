@@ -139,7 +139,7 @@
       ["PO / Sales list","list","warehouse-orders.html","po list orders approval"],
       ["My orders","list","my-sales.html#orders","po list orders"],
       ["Website orders","globe","web-orders.html","online web customer"],
-      ["Direct vehicle","truck","direct-vehicle.html","company truck"],
+      ["Direct dispatch","truck","direct-vehicle.html","company truck direct vehicle"],
       ["Returns","undo","driver-returns.html","return credit note sales return"],
       ["Rajnigandha slip","bill","quick-slip.html","parchi slip thermal"],
       ["Sales targets","target","sales-targets.html","target achievement"],
