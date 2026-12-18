@@ -35,6 +35,17 @@
 - gate-pass.html Trip OTP strip: driver load check ✓ + photo link / "not checked yet".
 - Tests: tests/driver-trip/driver-trip-v2.test.mjs (PGlite, 6 tests).
 
+## Premium look on computer + Dashboard premium home (18 Dec 2026, Mohit)
+- Mohit approved a Flipkart / Amazon style design (emerald + gold, big search with gold button, menu bar, Sales banner,
+  colour quick buttons) and asked to merge it with the old Dashboard's graphs and numbers. Computer only; phone unchanged.
+- `lwb-premium.css` (link media="(min-width:761px)", loaded by erp-shell.js corp() after lwb-corporate.css): emerald top bar,
+  white search with gold button block, gold New PO, light icon buttons, emerald menu bar with a gold line, open tab = pill.
+- `lwb-home.js` (Dashboard only, 761 px and up): greeting + date, Admin Sales banner copying the Business Overview tiles
+  Sales / Outstanding / Cash + Bank / Net profit (a tap opens the same list; Sales, Outstanding, Cash + Bank tiles below get
+  `.lh-dup` and hide), Approvals card from `#apPill`, up to 10 colour quick buttons from the login's menu. Old Business
+  Overview (charts, brand-wise, P&L, top SKUs, order flow, salesmen) stays below as it was. No SQL, no new data call.
+- Cache key: erp-shell.js v=20261218pr on all pages.
+
 ## Rate card: Category picker with tick boxes (18 Dec 2026, Mohit)
 - Mohit: the Category drop-down did not open, and wanted tick boxes on categories so the party photo has only those.
 - Why it did not open: `erp-select.js` turns every <select> with 6+ options into a search pop-up added to <body>, which sits
