@@ -85,7 +85,7 @@
   // Excel-style filter on every list table + page search (erp-autofilter.js, 20 Nov 2026).
   if(!window.LWBAuto&&!document.querySelector('script[src*="erp-autofilter.js"]')){
     const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
-    const s=document.createElement("script");s.src=base+"erp-autofilter.js";
+    const s=document.createElement("script");s.src=base+"erp-autofilter.js?v=20261218lx";
     (document.head||document.documentElement).appendChild(s);
   }
   const ICON={
@@ -780,9 +780,9 @@
     if(!document.getElementById("lwbAppCss")){const l=document.createElement("link");l.id="lwbAppCss";l.rel="stylesheet";l.media="(max-width:760px)";l.href="lwb-app.css?v=20261218c";document.head.appendChild(l);
       const sc=document.createElement("script");sc.src="lwb-app.js?v=20261218b";sc.defer=true;document.head.appendChild(sc)}
     // Premium look (Mohit, 18 Dec 2026): emerald + gold header and the Dashboard premium home, computer only.
-    if(!document.getElementById("lwbPremCss")){const l=document.createElement("link");l.id="lwbPremCss";l.rel="stylesheet";l.media="(min-width:761px)";l.href="lwb-premium.css?v=20261218h3";document.head.appendChild(l);
+    if(!document.getElementById("lwbPremCss")){const l=document.createElement("link");l.id="lwbPremCss";l.rel="stylesheet";l.media="(min-width:761px)";l.href="lwb-premium.css?v=20261218lx";document.head.appendChild(l);
       // Live site serves the page as /dashboard (no .html), so match both.
-      if(/^dashboard(\.html)?$/.test(String(page||""))||document.getElementById("dashboard")){const sc=document.createElement("script");sc.src="lwb-home.js?v=20261218h3";sc.defer=true;document.head.appendChild(sc)}}
+      if(/^dashboard(\.html)?$/.test(String(page||""))||document.getElementById("dashboard")){const sc=document.createElement("script");sc.src="lwb-home.js?v=20261218lx";sc.defer=true;document.head.appendChild(sc)}}
     const can=h=>groups.some(g=>g.items.some(i=>i.h.split("#")[0]===h));
     const fsBtns='<span class="erp-fs" role="group" aria-label="Text size">'+["A-","A","A+"].map((t,n)=>'<button type="button" data-fs="'+n+'" aria-label="Text size '+t+'">'+t+"</button>").join("")+"</span>";
     // 1. Strip on top (computer)
