@@ -34,6 +34,7 @@
     .sp-table th,.sp-table td{border-bottom:1px solid var(--erp-line);padding:9px 12px;text-align:left;white-space:nowrap;vertical-align:top}
     .sp-table th{background:#f6f7f9;font-size:14px;font-weight:700;color:#2b3440}
     .sp-table .n{text-align:right}
+    .erp-data-scroll.erp-tcards .sp-table td.sp-act{grid-column:1/-1;white-space:normal!important}.erp-data-scroll.erp-tcards .sp-table td.sp-act button{margin:0 6px 6px 0}
     .sp-table td small{display:block;color:var(--erp-muted);font-size:13px}
     .sp-table tfoot td{font-weight:800;background:#fafbfc}
     .sp-table tr.pick{cursor:pointer}.sp-table tr.pick:hover td{background:#fff6f7}
@@ -450,7 +451,7 @@
         '</div><div class="sp-actions"><button type="button" class="sp-btn" id="rSubmit">Submit &amp; Print Letter</button><span class="sp-hint">Saves the return in the company ledger, then prints the A4 letter.</span></div></div></section>';
       h+='<section class="erp-card" style="margin-top:14px"><div class="erp-card-head"><h2>Return Letters</h2><small class="sp-hint">Mark a return as verified once the company confirms it.</small></div><div style="overflow:auto"><table class="sp-table"><thead><tr><th>Date</th><th class="n">Pallets</th><th class="n">Sheets</th><th>LR No.</th><th>Vehicle / Transporter</th><th>Company Verification</th><th>Signed Page</th><th></th></tr></thead><tbody>'+
         (outs.map(x=>'<tr'+(x.id===letterId?' style="background:#fff6f7"':"")+"><td>"+dmy(x.entry_date)+'</td><td class="n">'+num(x.pallets)+'</td><td class="n">'+num(x.sheets)+"</td><td>"+esc(x.ref_no||"-")+"</td><td>"+esc(x.vehicle_no||"-")+"<small>"+esc(x.transporter_name||"")+"</small></td><td>"+
-          (x.verified_at?'<span class="sp-ok">✓ Verified</span><small>'+esc(dtTxt(x.verified_at))+"</small>":'<span class="sp-wait">Pending</span>')+"</td><td>"+signedCell(x)+"</td><td>"+
+          (x.verified_at?'<span class="sp-ok">✓ Verified</span><small>'+esc(dtTxt(x.verified_at))+"</small>":'<span class="sp-wait">Pending</span>')+"</td><td>"+signedCell(x)+"</td><td class=\"sp-act\">"+
           '<button type="button" data-view="'+x.id+'">View</button><button type="button" data-print="'+x.id+'">Print</button>'+
           (canEdit()&&!x.verified_at?'<button type="button" data-edit="'+x.id+'">Edit</button>':"")+
           (canEdit()?'<button type="button" data-verify="'+x.id+'">'+(x.verified_at?"Undo verify":"Mark verified")+"</button>":"")+"</td></tr>").join("")||
