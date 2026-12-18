@@ -6,6 +6,14 @@
 
 
 
+## Godown Manager Dashboard = tile menu with numbers (18 Dec 2026, Mohit)
+
+Mohit: the tile menu (screen 6) should BE the Godown Manager Dashboard, with a small number like how many vehicles are in loading.
+`role-dashboard.js` warehouse(): Gate duty line + `ERPGmTilesHtml(role,page,counts,skip)` (new in `erp-shell.js`, shared with
+the ☰/More sheet) with number badges: Loading (vehicles to load, "x loading · cases"), Purchase inward, Gate Pass, Returns,
+My tasks. Totals strip + work cards fold under "My work details". New "Add return" tile (`driver-returns.html?add=1`).
+Gate Pass › Returns: "+ Add return (no bill)" was shown only to today's Gate Pass holder (canOut); now every Godown Manager. No SQL.
+
 ## Search with ICICI-style category tiles (18 Dec 2026, Mohit)
 
 - Mohit sent the ICICI business app search (category tabs + round icons) and asked for the same; party search must stay.
