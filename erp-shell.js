@@ -779,8 +779,9 @@
     if(!document.getElementById("lwbAppCss")){const l=document.createElement("link");l.id="lwbAppCss";l.rel="stylesheet";l.media="(max-width:760px)";l.href="lwb-app.css?v=20261218c";document.head.appendChild(l);
       const sc=document.createElement("script");sc.src="lwb-app.js?v=20261218b";sc.defer=true;document.head.appendChild(sc)}
     // Premium look (Mohit, 18 Dec 2026): emerald + gold header and the Dashboard premium home, computer only.
-    if(!document.getElementById("lwbPremCss")){const l=document.createElement("link");l.id="lwbPremCss";l.rel="stylesheet";l.media="(min-width:761px)";l.href="lwb-premium.css?v=20261218h2";document.head.appendChild(l);
-      if(page==="dashboard.html"){const sc=document.createElement("script");sc.src="lwb-home.js?v=20261218h2";sc.defer=true;document.head.appendChild(sc)}}
+    if(!document.getElementById("lwbPremCss")){const l=document.createElement("link");l.id="lwbPremCss";l.rel="stylesheet";l.media="(min-width:761px)";l.href="lwb-premium.css?v=20261218h3";document.head.appendChild(l);
+      // Live site serves the page as /dashboard (no .html), so match both.
+      if(/^dashboard(\.html)?$/.test(String(page||""))||document.getElementById("dashboard")){const sc=document.createElement("script");sc.src="lwb-home.js?v=20261218h3";sc.defer=true;document.head.appendChild(sc)}}
     const can=h=>groups.some(g=>g.items.some(i=>i.h.split("#")[0]===h));
     const fsBtns='<span class="erp-fs" role="group" aria-label="Text size">'+["A-","A","A+"].map((t,n)=>'<button type="button" data-fs="'+n+'" aria-label="Text size '+t+'">'+t+"</button>").join("")+"</span>";
     // 1. Strip on top (computer)
@@ -855,7 +856,7 @@
     }
     // 4. Breadcrumb at the top of the page
     const main=document.querySelector(".erp-main");
-    if(main&&page!=="dashboard.html"){let bc=main.querySelector(":scope>.erp-bc");if(!bc){bc=document.createElement("nav");bc.className="erp-bc";bc.setAttribute("aria-label","Breadcrumb");main.prepend(bc)}
+    if(main&&!/^dashboard(\.html)?$/.test(String(page||""))){let bc=main.querySelector(":scope>.erp-bc");if(!bc){bc=document.createElement("nav");bc.className="erp-bc";bc.setAttribute("aria-label","Breadcrumb");main.prepend(bc)}
       bc.innerHTML='<a href="dashboard.html">'+svg("home")+"Home</a>"+(group?'<span aria-hidden="true">›</span><span>'+esc(group)+"</span>":"")+(page!=="dashboard.html"?'<span aria-hidden="true">›</span><b>'+esc(title)+"</b>":'<span aria-hidden="true">›</span><b>Dashboard</b>');}
     // 5. Phone side menu: who + text size on top
     if(!side.querySelector(".erp-side-who")){
