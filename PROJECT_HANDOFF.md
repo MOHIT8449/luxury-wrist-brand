@@ -17,6 +17,17 @@ payment the Return step opens. Return: in-vehicle chip, item table with reason b
 Net rows, "No return" + "Done · Next stop" (back to My Trip). No SQL; RPCs unchanged. Not built: party WhatsApp OTP
 (needs a Meta-approved template), old-stock returns (no such return type yet).
 
+## Driver trip: prototype screens 1, 2, 4, 8 + office (18 Dec 2026, Mohit)
+
+Mohit wants every prototype screen as drawn. `driver-trip.html`: My trip header + Stops / Pending / To collect + one card per
+party (📍 Saved / Not saved / Check), Gate pass box (vehicle, cases, load photo, big OTP boxes, Start trip), Register shop
+with GPS accuracy + shop board / shop front photos, Trip done screen (cash, cheques, UPI/bank, credit/short, returns),
+traffic delay badge in drive mode. Live Trips: header with alerts (no GPS 20+ min, returning with cash), 6 KPIs, vehicle
+cards with cash, "Today's returns & money by party" table, map legend.
+SQL (`lwb_driver_trip_v2_setup.sql`): `shop_photo2`, `far_m` per stop, `lwb_dtrip_shop_save(..., p_photo2)`, money hidden
+while the payment-hide switch is ON. Not done: party Old due (ledger is not readable for a driver), party WhatsApp OTP,
+cashier OTP, unload / payment / return screens restyle (driver-delivery.html, next).
+
 ## Calm Dashboard refresh (18 Dec 2026, Mohit)
 
 - Mohit: the Dashboard reloaded the whole page every few seconds (other people's saves triggered ERPLive), which felt bad.
