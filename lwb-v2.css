@@ -1,0 +1,51 @@
+/* LWB new design (v2), from the approved design demo (Mohit, 18 Dec 2026): teal + gold, soft cards,
+   big coloured key numbers, gold main button. Look only: no page logic.
+   (Tables already turn into cards on phone through the shared shell.)
+   A page opts in with <body class="lwb-v2"> (Sales module first, then one module at a time). */
+body.erp.lwb-v2{--v2-teal:#00434d;--v2-teal-dk:#002f37;--v2-gold:#c9a24a;--v2-gold-hi:#e4c77a;--v2-gold-soft:#fbf6e9;--v2-line:#e3e9e7;--v2-line2:#eef2f1;--v2-mut:#5f6f73;--v2-ink:#0f1f23;
+  --v2-sh:0 1px 2px rgba(15,31,35,.04),0 6px 20px rgba(15,31,35,.06);--v2-r:16px;--v2-num:"Manrope","Fira Sans",system-ui,sans-serif}
+body.erp.lwb-v2 .erp-main{background:radial-gradient(rgba(0,67,77,.07) 1px,transparent 1.2px) 0 0/22px 22px,#f3f5f4}
+
+/* Page title */
+body.erp.lwb-v2 .erp-main :is(h1,.erp-title,.page-title){font-family:var(--v2-num);font-weight:800;letter-spacing:-.3px;color:var(--v2-ink)}
+
+/* Cards */
+body.erp.lwb-v2 .erp-main :is(.erp-card,.card,.dv-card,.qs-card,.rr-card,.pm-card,.po-card,.pr-card,.ps-card,section:not([class])){border-radius:var(--v2-r);border-color:var(--v2-line);box-shadow:var(--v2-sh)}
+body.erp.lwb-v2 .erp-main .erp-card-head{border-bottom-color:var(--v2-line2)}
+body.erp.lwb-v2 .erp-main .erp-card-head :is(h2,h3,b){font-family:var(--v2-num);font-weight:800}
+
+/* Key numbers (KPI cards): gold line on top, big bold number, coloured by meaning */
+body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi){position:relative;overflow:hidden;background:#fff;border:1px solid var(--v2-line);border-radius:var(--v2-r);box-shadow:var(--v2-sh);padding:14px 16px 13px}
+body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi)::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:linear-gradient(90deg,var(--v2-gold),var(--v2-gold-hi))}
+body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi) :is(span,small){color:var(--v2-mut)}
+body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi)>span:first-child{font-size:12.5px;font-weight:600}
+body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi) b{font-family:var(--v2-num);font-weight:800;font-size:24px;letter-spacing:-.3px;color:var(--v2-ink)}
+body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi).green b{color:#0f7a43}
+body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi).red b{color:#c4231d}
+body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi).blue b{color:#1d5fbf}
+body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi).green::before{background:#0f7a43}
+body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi).red::before{background:#c4231d}
+body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi).blue::before{background:#1d5fbf}
+
+/* Buttons: one gold main action, teal / white others */
+body.erp.lwb-v2 .erp-main :is(button,.btn,.sl-btn,.erp-btn){border-radius:11px}
+body.erp.lwb-v2 .erp-main .sl-btn:not(.ghost){background:var(--v2-teal);border-color:var(--v2-teal);color:#fff}
+body.erp.lwb-v2 .erp-main .sl-btn.ghost{background:#fff;border:1px solid var(--v2-line);color:var(--v2-ink)}
+body.erp.lwb-v2 .erp-main :is(.v2-main,.sl-btn.v2-main){background:linear-gradient(180deg,#d9b866,#c39a3c)!important;border-color:#b98f34!important;color:#1f1600!important;box-shadow:0 6px 16px rgba(201,162,74,.35)}
+
+/* Search and filters */
+body.erp.lwb-v2 .erp-main :is(input:not([type=checkbox],[type=radio],[type=file],[type=range]),select){border-radius:11px}
+body.erp.lwb-v2 .erp-main .sl-filters input,body.erp.lwb-v2 .erp-main .sl-filters select{height:40px;border:1px solid var(--v2-line)}
+
+/* Tables */
+body.erp.lwb-v2 .erp-main th{background:#f7f9f8;color:var(--v2-mut);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--v2-line)}
+body.erp.lwb-v2 .erp-main tbody tr:hover>td{background:var(--v2-gold-soft)}
+body.erp.lwb-v2 .erp-main td{border-bottom-color:var(--v2-line2)}
+
+/* Status chips: rounder */
+body.erp.lwb-v2 .erp-main :is(.erp-badge,.badge,.chip,.pill){border-radius:99px}
+
+/* Phone */
+@media (max-width:760px){
+  body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi) b{font-size:20px}
+}
