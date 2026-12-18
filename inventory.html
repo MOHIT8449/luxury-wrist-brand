@@ -11,79 +11,125 @@
   <link rel="stylesheet" href="erp-shell.css?v=20261218gt">
   <script src="erp-shell.js?v=20261218sm"></script>
   <style>
+    /* Inventory, new look (Mohit 18 Dec 2026): godown stock at a glance, close to the company's distributor portal.
+       On hand → Booked → Free to sell per SKU; tap a row to see how the number was made. */
+    .inv{--ink:#14201c;--mut:#5b6862;--line:#e3e6e1;--deep:#0f3d33;--gold:#f1d58a;--bk:#9a5b00;--free:#0f6b4f;--free-soft:#e6f3ee;--bad:#b3261e;--bad-soft:#fbeae8;--amb:#a15c00;--amb-soft:#fff4e0}
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
-    .inv-sub{margin:-8px 0 14px;color:var(--erp-muted);font-size:13px}
-    .inv-filters{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:14px}
-    .inv-filters label{display:block;font-size:12px;font-weight:600;color:#4b5763;margin-bottom:4px}
-    .inv-filters input,.inv-filters select{height:38px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 10px;font:inherit;background:#fff;color:var(--erp-ink)}
-    .inv-filters select{min-width:170px;cursor:pointer}
-    .inv-filters select.on{border-color:var(--erp-red);font-weight:600}
-    .inv-filters input:focus,.inv-filters select:focus{outline:none;border-color:var(--erp-red)}
-    .inv-filters .grow{flex:1;min-width:200px}.inv-filters .grow input{width:100%}
-    .inv-filters button{height:38px;border-radius:6px;padding:0 16px;font-weight:600;cursor:pointer;border:1px solid var(--erp-red);background:var(--erp-red);color:#fff}
-    .inv-filters button.ghost{background:#fff;color:var(--erp-ink);border-color:var(--erp-line)}
-    .inv-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:14px}
-    .inv-kpi{background:#fff;border:1px solid var(--erp-line);border-radius:8px;padding:14px 16px;cursor:pointer;text-align:left;font:inherit;color:inherit}
-    .inv-kpi:hover{border-color:var(--erp-red)}
-    .inv-kpi span{display:block;font-size:12.5px;color:var(--erp-muted)}
-    .inv-kpi b{display:block;font-size:22px;font-weight:600;margin-top:4px}
-    .inv-kpi b .nw{display:inline;white-space:nowrap;font-size:inherit;color:inherit;margin:0}
-    .inv-sku small{display:block;color:var(--erp-muted);font-size:11.5px;margin-top:1px}
-    .inv-kpi small{display:block;font-size:12px;color:var(--erp-muted);margin-top:2px}
-    .inv-kpi.amber b{color:#b45309}.inv-kpi.on{border-color:#b45309;box-shadow:0 0 0 2px #fde68a}
-    .inv-ls{display:block;font-size:11.5px;margin-top:2px;color:var(--erp-muted)}.inv-ls.w{color:#b45309;font-weight:600}.inv-ls.r{color:#c0392b;font-weight:700}
-    tr.inv-idle td:first-child{box-shadow:inset 3px 0 0 #d97706}tr.inv-idle td{background:#fffbeb}
-    .inv-idlef{height:34px;line-height:normal;padding-top:0!important;padding-bottom:0!important;width:auto;flex:0 0 auto;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 8px;font:inherit;font-size:13px;background:#fff;color:var(--erp-ink);margin-left:auto;cursor:pointer}.inv-idlef.on{border-color:#b45309;color:#b45309;font-weight:600}
-    .inv-kpi.green b{color:var(--erp-green)}.inv-kpi.red b{color:var(--erp-red)}.inv-kpi.blue b{color:var(--erp-blue)}
+    .inv-head{margin-bottom:12px}
+    .inv-head h1{margin:0;font-size:22px;color:var(--ink)}
+    .inv-head .sub{color:var(--mut);font-size:13px;margin-top:2px}
+    .inv-bar{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+    .inv-bar .q{flex:1;min-width:0}
+    .inv-bar input[type=search]{width:100%;height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;background:#fff;color:var(--ink);box-sizing:border-box;margin:0}
+    .inv-bar input[type=search]:focus{outline:none;border-color:var(--deep)}
+    .inv-bar button{height:40px;border-radius:10px;padding:0 16px;font-weight:600;cursor:pointer;border:1px solid var(--deep);background:var(--deep);color:#fff;white-space:nowrap;flex:0 0 auto;width:auto;margin:0}
+    .inv-bar button.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+    .inv-hidden{display:none}
+    .inv-kpis{display:grid;grid-template-columns:1.35fr repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+    .inv-kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;cursor:pointer;text-align:left;font:inherit;color:var(--ink);min-width:0;margin:0;width:auto;box-shadow:none}
+    .inv-kpi:hover{border-color:var(--deep)}
+    .inv-kpi span{display:block;font-size:12px;color:var(--mut);font-weight:600}
+    .inv-kpi b{display:block;font-size:21px;font-weight:700;margin-top:3px;line-height:1.2}
+    .inv-kpi b .nw{display:inline;white-space:nowrap;font-size:inherit;color:inherit;font-weight:inherit}
+    .inv-kpi small{display:block;font-size:11.5px;color:var(--mut);margin-top:3px}
+    .inv-kpi.hero{background:var(--deep);border-color:var(--deep);color:#fff}
+    .inv-kpi.hero span,.inv-kpi.hero small{color:#c9dcd5}.inv-kpi.hero b{color:var(--gold);font-size:25px}
+    .inv-kpi.bk b{color:var(--bk)}.inv-kpi.fr b{color:var(--free)}.inv-kpi.in b{color:#1d5fbf}
+    .inv-kpi.chk b{color:var(--bad)}.inv-kpi.chk.ok b{color:var(--free)}
+    .inv-kpi.on{box-shadow:0 0 0 2px var(--deep)}
+    .inv-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+    .inv-tabs::-webkit-scrollbar{display:none}
+    .inv-tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer;white-space:nowrap;margin:0;width:auto;box-shadow:none}
+    .inv-tab .n{margin-left:6px;font-size:11.5px;background:#eef1ee;color:var(--mut);border-radius:999px;padding:1px 7px}
+    .inv-tab.active{background:var(--ink);border-color:var(--ink);color:#fff}.inv-tab.active .n{background:#33423c;color:#fff}
+    .inv-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+    .inv-card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:11px 14px;border-bottom:1px solid var(--line)}
+    .inv-card-head h2{margin:0;font-size:15px;color:var(--ink)}
+    .inv-card-head small{color:var(--mut)}
+    .inv-chips{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+    .inv-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;font-weight:600;color:var(--mut);cursor:pointer;margin:0;width:auto;box-shadow:none}
+    .inv-chip.on{border-color:var(--deep);background:var(--free-soft);color:var(--deep)}
+    .inv-chip .n{margin-left:5px;opacity:.85}
     .inv-scroll{overflow:auto}
-    .inv-scroll .erp-table{min-width:760px}
-    .erp-table tfoot td{font-weight:700;border-top:2px solid var(--erp-line);background:#fafbfc}
-    .inv-note{font-size:12.5px;color:var(--erp-muted);margin:10px 2px 0}
-    .inv-msg{padding:16px;color:var(--erp-red);font-weight:600;white-space:pre-wrap}
-    @media(max-width:1100px){.inv-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
-    @media(max-width:640px){.inv-scroll .erp-table{min-width:0;font-size:12.5px}body .inv-scroll .erp-table th,body .inv-scroll .erp-table td{padding:7px 5px;font-size:12.5px}body .inv-scroll .erp-table td.num{white-space:normal}.inv-t-stock .erp-badge{padding:2px 6px;font-size:11px}.inv-t-moves tr>:nth-child(4),.inv-t-moves tr>:nth-child(6),.inv-t-in tr>:nth-child(2),.inv-t-in tr>:nth-child(3),.inv-t-out tr>:nth-child(3),.inv-t-out tr>:nth-child(4){display:none}.inv-kpi b{font-size:16px!important}.inv-filters button{flex:1 1 40%}.inv-kpis{grid-template-columns:1fr 1fr}.inv-kpi b{font-size:19px}.inv-filters>div:not(.grow){flex:1 1 40%}.inv-filters input,.inv-filters select{width:100%}}
-    .inv-warn{background:#fff4e5;border:1px solid #f0b45a;color:#7a4a00;border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:12px}
-    .inv-warn b{color:#a35a00}
-    .inv-bad{display:block;color:#c0392b!important;font-weight:600;font-size:11.5px;margin-top:1px}
-    .inv-bk{color:#a35a00;font-weight:600}
-    .inv-st{font-size:11px;padding:1px 7px;margin-top:3px;display:inline-block}
-    .inv-t-stock th:last-child,.inv-t-stock td:last-child{background:#eef6f4}
-    .inv-t-stock td:last-child b{font-size:15px}.inv-neg{color:#c0392b}
-    .inv-sub2{display:block;color:var(--erp-muted);font-size:11.5px;margin-top:1px}
+    .inv-t{width:100%;border-collapse:collapse;font-size:13.5px}
+    .inv-t th{font-size:11.5px;font-weight:700;color:var(--mut);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);background:#fafbf9;white-space:nowrap}
+    .inv-t td{padding:9px 10px;border-bottom:1px solid #eef0ec;vertical-align:top;color:var(--ink)}
+    .inv-t .num{text-align:right;white-space:nowrap}
+    .inv-t tfoot td{font-weight:700;border-top:2px solid var(--line);background:#fafbf9;border-bottom:0}
+    .inv-t tbody tr.sku{cursor:pointer}.inv-t tbody tr.sku:hover td{background:#f7faf8}
+    .inv-t tbody tr.sku.open td{background:#f2f7f4;border-bottom-color:transparent}
+    .inv-sku b{font-weight:600}.inv-sku small{display:block;color:var(--mut);font-size:11.5px;margin-top:1px}
+    .inv-ls{display:block;font-size:11.5px;margin-top:1px;color:var(--mut)}.inv-ls.w{color:var(--amb);font-weight:600}.inv-ls.r{color:var(--bad);font-weight:600}
+    .inv-t .hand{font-weight:700;font-size:14.5px}
+    .inv-t .bkd{color:var(--bk);font-weight:600}
+    .inv-t .free{color:var(--free);font-weight:700}
+    .inv-t .short{color:var(--bad);font-weight:700}
+    .inv-t .mut{color:var(--mut)}
+    .inv-st{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}
+    .inv-st.green{background:var(--free-soft);color:var(--free)}.inv-st.red{background:var(--bad-soft);color:var(--bad)}.inv-st.amber{background:var(--amb-soft);color:var(--amb)}
+    .inv-car{display:inline-block;color:var(--mut);transition:transform .15s;margin-left:5px;font-weight:700}.open .inv-car{transform:rotate(90deg)}
+    tr.trace td{background:#f2f7f4;padding:4px 12px 14px}
+    .inv-chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+    .inv-chain .s{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-width:84px}
+    .inv-chain .s span{display:block;font-size:11px;color:var(--mut);font-weight:600}
+    .inv-chain .s b{font-size:14px}
+    .inv-chain .s.hand{border-color:var(--deep)}.inv-chain .s.bk b{color:var(--bk)}.inv-chain .s.fr b{color:var(--free)}.inv-chain .s.neg b{color:var(--bad)}
+    .inv-chain .op{color:var(--mut);font-weight:700}
+    .inv-why{margin-top:8px;font-size:12.5px;color:var(--ink)}
+    .inv-why.bad{color:var(--bad);font-weight:600}
+    .inv-lines{margin-top:8px;font-size:12.5px;color:var(--mut);line-height:1.6}
+    .inv-lines b{color:var(--ink);font-weight:600}
+    .inv-note{font-size:12.5px;color:var(--mut);margin:10px 2px 0;line-height:1.55}
+    .inv-note b{color:var(--ink)}
+    .inv-msg{padding:16px;color:var(--bad);font-weight:600;white-space:pre-wrap}
+    .inv-empty{padding:28px 16px;text-align:center;color:var(--mut)}
+    .inv-warn{background:#fff4e5;border:1px solid #f0b45a;color:#7a4a00;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:12px}
+    @media(min-width:641px){.inv-st-in{display:none!important}}
+    @media(max-width:1180px){.inv-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:640px){
-      /* Phone: one card per SKU — name on top, then Opening / In / Other / Out / Closing in one row */
+      .inv-head h1{font-size:19px}
+      .inv-bar{flex-wrap:wrap}.inv-bar .q{flex:1 1 100%}.inv-bar button{flex:1 1 0}
+      .inv-kpis{grid-template-columns:1fr 1fr;gap:8px}
+      .inv-kpi{padding:10px 11px}.inv-kpi b{font-size:17px}.inv-kpi.hero,.inv-kpi.chk{grid-column:1/-1}.inv-kpi.hero b{font-size:22px}
+      .inv-chips{margin-left:0;width:100%}
+      /* Phone: one card per SKU — name and status on top, then On hand / Booked / Free to sell */
       .inv-t-stock thead{display:none}
-      .inv-t-stock tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 4px;padding:7px 4px;border-bottom:1px solid var(--erp-line)}
-      body .inv-scroll .inv-t-stock td{display:block;border:0;padding:2px 2px!important;text-align:left}
-      .inv-t-stock td:first-child{grid-column:1/-1;font-weight:600}
-      .inv-t-stock .inv-bad{font-size:10.5px}
-      .inv-t-stock td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:10.5px;color:var(--erp-muted);font-weight:500}
-      .inv-t-stock tfoot tr{background:#fafbfc}
-      .inv-t-stock .inv-sub2{display:none}
+      .inv-t-stock tr.sku,.inv-t-stock tfoot tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 6px;padding:9px 10px;border-bottom:1px solid #eef0ec}
+      .inv-t-stock tr.sku td,.inv-t-stock tfoot td{display:block;border:0;padding:1px 0;text-align:left;background:none}
+      .inv-t-stock td.c-sku{grid-column:1/-1}
+      .inv-t-stock td.c-op,.inv-t-stock td.c-in,.inv-t-stock td.c-oth,.inv-t-stock td.c-out,.inv-t-stock td.c-st{display:none!important}
+      .inv-t-stock td[data-l]::before{content:attr(data-l);display:block;font-size:10.5px;color:var(--mut);font-weight:600}
+      .inv-t-stock .num{white-space:normal}
+      .inv-t-stock tr.trace,.inv-t-stock tr.trace td{display:block}
+      .inv-chain .s{min-width:0;flex:1 1 40%}
+      .inv-t{font-size:12.5px}.inv-t th,.inv-t td{padding:7px 6px}
+      .inv-t-in tr>:nth-child(2),.inv-t-in tr>:nth-child(3),.inv-t-out tr>:nth-child(3),.inv-t-out tr>:nth-child(4),.inv-t-moves tr>:nth-child(4),.inv-t-moves tr>:nth-child(6),.inv-t-held tr>:nth-child(7){display:none}
     }
     [hidden]{display:none!important}
   </style>
 </head>
 <body>
   <div id="loading" class="status">Checking account access...</div>
-  <main id="page" class="erp-main" hidden>
-    <div class="erp-pagehead"><h1>Inventory</h1><span class="grow"></span><span class="erp-badge blue">Read only</span></div>
+  <main id="page" class="erp-main inv" hidden>
+    <div class="inv-head"><h1>Inventory</h1><div class="sub" id="sub">Main godown</div></div>
 
-    <div class="inv-filters">
+    <div class="inv-hidden">
       <div><label for="from">From</label><input id="from" type="date"></div>
       <div><label for="to">To</label><input id="to" type="date"></div>
       <div><label for="brand">Brand</label><select id="brand"><option value="">All brands</option></select></div>
-      <div class="grow"><label for="q">Search SKU / Invoice / Party</label><input id="q" data-party-list type="search" placeholder="Type to filter the table..." autocomplete="off"></div>
+    </div>
+    <div class="inv-bar">
+      <div class="q"><input id="q" data-party-list type="search" placeholder="Search SKU, bill no. or party" autocomplete="off" aria-label="Search SKU, bill no. or party"></div>
       <button id="refresh" type="button">Refresh</button>
       <button id="excel" type="button" class="ghost">Excel</button>
     </div>
 
     <div class="inv-warn" id="warn" hidden></div>
     <div class="inv-kpis" id="kpis"></div>
-    <div class="erp-pills" id="tabs"></div>
+    <div class="inv-tabs" id="tabs"></div>
 
-    <section class="erp-card">
-      <div class="erp-card-head"><h2 id="tabTitle">Saleable Stock</h2><small id="tabCount" style="color:var(--erp-muted)"></small><select id="idle" class="inv-idlef" title="Items in stock that have not sold for these many days" hidden><option value="0">All items</option><option value="15">No sale 15+ days</option><option value="30">No sale 30+ days</option><option value="60">No sale 60+ days</option><option value="90">No sale 90+ days</option></select></div>
+    <section class="inv-card">
+      <div class="inv-card-head"><h2 id="tabTitle">Saleable</h2><small id="tabCount"></small><div class="inv-chips" id="chips"></div></div>
       <div class="inv-scroll" id="tableBox"></div>
     </section>
     <p class="inv-note" id="tabNote"></p>
@@ -108,16 +154,17 @@
     const shortDate=v=>LWBDate.d(v,"—");
     const nameKey=v=>String(v||"").toUpperCase().replace(/\s+/g," ").trim();
     const pick=(row,keys)=>{for(const k of keys)if(row&&row[k]!=null&&row[k]!=="")return row[k];return null};
+    const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     // Quantities in the unit the SKU is sold in: Rajnigandha IC, Coca-Cola CS, loose pcs after "+" (brand-filter.js).
     const packText=(pcs,s)=>LWBBrand.pack(pcs,s.pack,s.unit);
     const unitOf=s=>LWBBrand.short(s.unit);
     let allCompanies=[];
 
     const LOW_CASES=5;
-    let skus=new Map(),skuByName=new Map(),live=[],inLines=[],outLines=[],moves=[];
-    let errors={},tab="stock",ledger=null,ledgerBy=new Map();
+    let skus=new Map(),skuByName=new Map(),live=[],inLines=[],outLines=[],moves=[],held=[];
+    let errors={},tab="stock",chip="all",ledger=null,ledgerBy=new Map(),openRows=new Set();
     // lwb_sku_last_sale_setup.sql: last PO date per SKU name. null = SQL not run yet (no highlight shown).
-    let lastSale=null,idle=0;
+    let lastSale=null;
     const IDLE_WARN=15,IDLE_BAD=30;
     function saleAge(name){
       if(!lastSale)return null;const x=lastSale.get(nameKey(name));
@@ -127,10 +174,10 @@
     function saleLine(a){
       if(!a)return "";
       const c=a.days>=IDLE_BAD?" r":a.days>=IDLE_WARN?" w":"";
-      const t=a.days===Infinity?"⚠ Never sold":a.days>=IDLE_WARN?"⚠ No sale "+a.days+" days (last "+shortDate(a.last)+")":a.days===0?"Last sale today":"Last sale "+a.days+" d ago";
+      const t=a.days===Infinity?"Never sold":a.days>=IDLE_WARN?"No sale "+a.days+" days (last "+shortDate(a.last)+")":a.days===0?"Last sale today":"Last sale "+a.days+" d ago";
       return '<span class="inv-ls'+c+'">'+esc(t)+"</span>";
     }
-    let all={live:[],inLines:[],outLines:[],moves:[]},brands=[],brand="";
+    let all={live:[],inLines:[],outLines:[],moves:[],held:[]},brands=[],brand="";
 
     function skuInfo(id,name){
       const s=(id!=null&&skus.get(String(id)))||skuByName.get(nameKey(name));
@@ -141,7 +188,7 @@
       const from=el("from").value,to=el("to").value;
       if(!from||!to||from>to){await ERPShell.alert("Select a valid From and To date.");return}
       const start=from+"T00:00:00+05:30",end=to+"T23:59:59.999+05:30";
-      el("refresh").disabled=true;el("tableBox").innerHTML='<div class="erp-empty">Loading inventory...</div>';
+      el("refresh").disabled=true;el("tableBox").innerHTML='<div class="inv-empty">Loading inventory...</div>';
       errors={};
       try{
         const [skuRes,liveRes]=await Promise.all([
@@ -159,7 +206,7 @@
 
       await Promise.all([loadIn(start,end),loadLedger(from,to),loadMoves(start,end)]);
       if(!ledger)await loadOut(start,end);
-      all={live,inLines,outLines,moves};
+      all={live,inLines,outLines,moves,held};
       el("refresh").disabled=false;
       applyBrand();
       render();
@@ -172,6 +219,7 @@
       inLines=all.inLines.filter(x=>ok(x.sku));
       outLines=all.outLines.filter(x=>ok(x.sku));
       moves=all.moves.filter(x=>ok(x.sku));
+      held=all.held.filter(x=>ok(x.sku));
     }
     const brandName=()=>{const c=brands.find(x=>x.id===brand);return c?c.name:""};
     async function loadBrands(){
@@ -180,12 +228,11 @@
         const r=await LWBBrand.load(client);
         brands=r.companies||[];allCompanies=r.all||brands;
       }catch(e){brands=[]}
-      if(!brands.length){sel.parentElement.hidden=true;brand="";return}
+      if(!brands.length){brand="";return}
       brand=LWBBrand.get(brands);
       sel.innerHTML='<option value="">All brands</option>'+brands.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+"</option>").join("");
-      sel.value=brand;sel.classList.toggle("on",!!brand);
-      // Brand comes from the one picker in the top bar (19 Nov 2026); the old drop-down here stays hidden.
-      sel.parentElement.hidden=true;
+      sel.value=brand;
+      // Brand comes from the one picker in the top bar (19 Nov 2026).
       document.addEventListener("lwb:brand",e=>{const v=e.detail.id;brand=brands.some(c=>c.id===v)?v:"";sel.value=brand;applyBrand();render()});
     }
 
@@ -209,21 +256,22 @@
       }catch(e){errors.in=e.message||String(e)}
     }
 
-    // lwb_inventory_ledger_setup.sql: opening / in / out / closing per SKU and every loaded PO line,
-    // worked out in the database from the same rows live stock uses. Missing (SQL not run) = old way below.
+    // lwb_inventory_ledger_setup.sql: opening / in / out / on hand per SKU, every loaded PO line and the
+    // Damage / Leakage / Gasless / Loss stock, worked out in the database. Missing (SQL not run) = old way below.
     async function loadLedger(from,to){
-      ledger=null;ledgerBy=new Map();outLines=[];
+      ledger=null;ledgerBy=new Map();outLines=[];held=[];
       try{
         const r=await client.rpc("lwb_inventory_ledger",{p_from:from,p_to:to});
         if(r.error)throw r.error;
         ledger=r.data||{};
         for(const x of ledger.rows||[])ledgerBy.set(String(x.sku_id),x);
         outLines=(ledger.out_lines||[]).map(x=>{const s=skuInfo(x.sku_id,x.sku_name);return {date:x.at,ref:x.order_no,party:x.party,status:x.status,sku:s,cases:num(x.cases),pcs:num(x.cases)*s.pack}});
+        held=(ledger.held_rows||[]).map(x=>({sku:skuInfo(x.sku_id,null),bucket:String(x.bucket||"").toUpperCase(),pcs:num(x.pcs),pending:num(x.pending_pcs),last:x.last_at}));
       }catch(e){ledger=null;errors.ledger=[e.message||String(e),e.details,e.hint,e.code].filter(Boolean).join(" · ");console.warn("Inventory ledger not available:",e)}
     }
 
     // Old way (until lwb_inventory_ledger_setup.sql runs): loaded POs from Loading & Dispatch only.
-    const OUT_STATUS=["loaded","invoiced","dispatched","delivered","partially_delivered","closed","completed"];
+    const OUT_STATUS=["loaded","invoiced","dispatched","out_for_delivery","delivered","partially_delivered","closed","completed"];
     async function loadOut(start,end){
       outLines=[];
       try{
@@ -268,137 +316,186 @@
       }catch(e){errors.moves=e.message||String(e)}
     }
 
-    function sums(){
+    // One line per SKU for the Saleable tab, the cards and Excel.
+    // On hand = Opening + In ± Other − Loaded (end of the dates). Free to sell = On hand − Booked.
+    function stockLines(){
       const inBy=new Map(),outBy=new Map();
       for(const x of inLines)inBy.set(x.sku.id,(inBy.get(x.sku.id)||0)+x.pcs);
       for(const x of outLines)outBy.set(x.sku.id,(outBy.get(x.sku.id)||0)+x.pcs);
-      return {inBy,outBy};
+      return live.map(b=>{
+        const s0=skuInfo(b.sku_id,b.sku_name),s={...s0,pack:Math.max(1,num(b.pcs_per_case)||s0.pack)},sale=num(b.saleable_pcs);
+        const L=ledgerBy.get(String(b.sku_id))||null;
+        const open=L?num(L.opening_pcs)+num(L.opening_entry):null,inP=L?num(L.in_pcs):(inBy.get(s.id)||0),oth=L?num(L.return_pcs)+num(L.other_pcs):0,outP=L?num(L.out_pcs):(outBy.get(s.id)||0);
+        const hand=L?num(L.book_pcs):sale,bkd=L?num(L.booked_pcs):0,free=hand-bkd;
+        const age=saleAge(b.sku_name),idle=age&&hand>0?age.days:0;
+        const st=free<0&&bkd>0?["Short","red"]:hand<=0?["Out of stock","red"]:hand/s.pack<LOW_CASES?["Low","amber"]:idle>=IDLE_BAD?["Not selling","amber"]:["In stock","green"];
+        return {id:String(b.sku_id),name:b.sku_name,s,open,inP,oth,outP,hand,bkd,free,age,idle,st,countAt:L&&L.count_at};
+      });
     }
+    const isShort=x=>x.free<0&&x.bkd>0,isLow=x=>!isShort(x)&&x.hand/x.s.pack<LOW_CASES;
+    const CHIPS=[["all","All",()=>true],["short","Short",isShort],["low","Low / Out",isLow],["idle15","No sale 15+ days",x=>x.hand>0&&x.idle>=15],["idle30","No sale 30+ days",x=>x.hand>0&&x.idle>=30],["idle60","No sale 60+ days",x=>x.hand>0&&x.idle>=60]];
 
-    // Each tab returns {head, rows (export values), cells (display), num (right-aligned columns), foot}
+    // Each simple tab returns {head, rows (export values), show (display), num (right-aligned columns)}
     function view(){
-      const {inBy,outBy}=sums();
-      // pk: columns that hold PCS, footer adds them per unit (IC and CS never mixed).
-      if(tab==="stock"){
-        const T=v=>v?esc(packText(v,cur)):"—";let cur=null;
-        const rows=live.map(b=>{
-          const s0=skuInfo(b.sku_id,b.sku_name),s={...s0,pack:Math.max(1,num(b.pcs_per_case)||s0.pack)},sale=Math.max(0,num(b.saleable_pcs)),full=Math.floor(sale/s.pack);
-          const state=num(b.saleable_pcs)<=0?["Out of stock","red"]:full<LOW_CASES?["Low","amber"]:["In stock","green"];
-          const L=ledgerBy.get(String(b.sku_id))||null;cur=s;
-          const age=saleAge(b.sku_name),idleOn=!!age&&sale>0&&age.days>=IDLE_BAD,ax=age?[age.last?shortDate(age.last):"Never",age.days===Infinity?"Never sold":age.days]:["",""];
-          const sku='<span class="inv-sku">'+esc(b.sku_name)+"<small>"+fmt(s.pack)+" pcs / "+unitOf(s)+"</small>"+(sale>0?saleLine(age):"")+"</span>",badge=' <span class="erp-badge inv-st '+state[1]+'">'+state[0]+"</span>";
-          if(!ledger){
-            const inP=inBy.get(s.id)||0,outP=outBy.get(s.id)||0;
-            return {key:b.sku_name,age:age&&age.days,stock:sale,cls:idleOn?"inv-idle":"",pk:{1:[0,s],2:[inP,s],3:[0,s],4:[outP,s],7:[sale,s]},
-              data:[b.sku_name,fmt(s.pack)+" pcs / "+unitOf(s),unitOf(s),"",LWBBrand.packNum(inP,s.pack),"",LWBBrand.packNum(outP,s.pack),LWBBrand.packNum(sale,s.pack),"","",state[0],...ax],
-              show:[sku+badge,"—",T(inP),"—",T(outP),"—","—","<b>"+esc(packText(sale,s))+"</b>"],html:[0,1,2,3,4,5,6,7]};
-          }
-          const open=num(L&&L.opening_pcs)+num(L&&L.opening_entry),inP=num(L&&L.in_pcs),oth=num(L&&L.return_pcs)+num(L&&L.other_pcs),outP=num(L&&L.out_pcs);
-          const book=L?num(L.book_pcs):sale,sys=L?num(L.system_pcs):sale,diff=Math.round(sys-book);
-          const openCell=T(open)+(L&&num(L.opening_entry)?"<small class=\"inv-sub2\">Opening entry "+esc(packText(num(L.opening_entry),s))+"</small>":"");
-          const closeCell="<b>"+esc(packText(book,s))+"</b>"; // Mohit 6 Nov 2026: no "System" line, Closing only
-          const bkd=num(L&&L.booked_pcs),free=book-bkd;
-          return {key:b.sku_name,diff,age:age&&age.days,stock:sale,cls:idleOn?"inv-idle":"",pk:{1:[open,s],2:[inP,s],3:[oth,s],4:[outP,s],5:[bkd,s],6:[free,s],7:[book,s]},
-            data:[b.sku_name,fmt(s.pack)+" pcs / "+unitOf(s),unitOf(s),LWBBrand.packNum(open,s.pack),LWBBrand.packNum(inP,s.pack),LWBBrand.packNum(oth,s.pack),LWBBrand.packNum(outP,s.pack),LWBBrand.packNum(book,s.pack),LWBBrand.packNum(bkd,s.pack),LWBBrand.packNum(free,s.pack),state[0],...ax],
-            show:[sku+badge,openCell,T(inP),oth?esc(LWBBrand.pack(oth,s.pack,s.unit,{plus:true})):"—",T(outP),bkd?'<span class="inv-bk">'+esc(packText(bkd,s))+"</span>":"—",'<b'+(free<0?' class="inv-neg"':"")+">"+esc(packText(free,s))+"</b>",closeCell],html:[0,1,2,3,4,5,6,7]};
-        });
-        const head=["SKU","Opening","+ Stock In","± Return / Other","− Stock Out","Booked","Free","= Closing Stock"];
-        return {title:"Saleable Stock",head,
-          xhead:["SKU","Pack","Unit","Opening (IC / CS)","Stock In (IC / CS)","Return / Other (IC / CS)","Stock Out (IC / CS)","Closing (IC / CS)","Booked (IC / CS)","Free (IC / CS)","Status",...(lastSale?["Last Sale","Days Since Sale"]:[])],num:[1,2,3,4,5,6,7],rows,
-          err:errors.stock,note:ledger
-            ?"Opening = stock on the morning of From (plus Opening Stock entries made in the dates). Closing = Opening + Stock In ± Return / Other − Stock Out, at the end of To. Stock Out = every PO loaded on a vehicle (or marked Loaded by Admin). Return / Other = approved Driver Return to saleable, Stock Transfer / Damage / Loss. Booked = POs given (pending approval, approved, loading) but not loaded yet; drafts do not count. Free = Closing − Booked, what can still be sold. In IC (Rajnigandha) or CS (Coca-Cola)."
-            +(lastSale?" Last sale = last PO the SKU was on (cancelled / draft not counted). Yellow rows = in stock but no sale for "+IDLE_BAD+"+ days.":"")
-            :"Closing = saleable stock now. Opening is shown after lwb_inventory_ledger_setup.sql runs. Stock In and Stock Out are for the selected dates."};
+      if(tab==="held"){
+        const by=new Map();
+        for(const h of held){const k=h.sku.id;if(!by.has(k))by.set(k,{sku:h.sku,DAMAGE:0,LEAKAGE:0,GASLESS:0,LOSS:0,pending:0,last:""});const r=by.get(k);if(h.bucket in r)r[h.bucket]+=h.pcs;r.pending+=h.pending;if(String(h.last||"")>r.last)r.last=String(h.last||"")}
+        const T=(v,s)=>v?packText(v,s):"—";
+        const rows=[...by.values()].filter(r=>r.DAMAGE||r.LEAKAGE||r.GASLESS||r.LOSS||r.pending).sort((a,b)=>a.sku.name.localeCompare(b.sku.name)).map(r=>({key:r.sku.name,
+          pk:{1:[r.DAMAGE,r.sku],2:[r.LEAKAGE,r.sku],3:[r.GASLESS,r.sku],4:[r.LOSS,r.sku],5:[r.pending,r.sku]},
+          data:[r.sku.name,unitOf(r.sku),LWBBrand.packNum(r.DAMAGE,r.sku.pack),LWBBrand.packNum(r.LEAKAGE,r.sku.pack),LWBBrand.packNum(r.GASLESS,r.sku.pack),LWBBrand.packNum(r.LOSS,r.sku.pack),LWBBrand.packNum(r.pending,r.sku.pack),shortDate(r.last)],
+          show:[r.sku.name,T(r.DAMAGE,r.sku),T(r.LEAKAGE,r.sku),T(r.GASLESS,r.sku),T(r.LOSS,r.sku),T(r.pending,r.sku),shortDate(r.last)]}));
+        return {title:"Damage · Leakage · Gasless",head:["SKU","Damage","Leakage","Gasless","Loss (written off)","Waiting for approval","Last entry"],
+          xhead:["SKU","Unit","Damage","Leakage","Gasless","Loss","Waiting for approval","Last entry"],num:[1,2,3,4,5],rows,
+          err:!ledger&&errors.ledger?"This list shows after the Inventory update is live.":null,
+          note:"Stock kept aside from saleable through Stock Transfer: Damage, Leakage, Gasless, and Loss (written off). Approved moves are counted; Waiting for approval shows moves not approved yet. None of this is in On hand."};
       }
       if(tab==="in"){
         const rows=inLines.map(x=>({key:x.ref+" "+x.party+" "+x.sku.name,pk:{4:[x.pcs,x.sku]},data:[shortDate(x.date),x.ref,x.party,x.sku.name,unitOf(x.sku),Math.floor(x.pcs/x.sku.pack),x.pcs%x.sku.pack,x.taxable],
           show:[shortDate(x.date),x.ref||"—",x.party||"—",x.sku.name,packText(x.pcs,x.sku),rupees(x.taxable)]}));
-        return {title:"Stock In — Purchase",head:["Received","Invoice No.","Supplier","SKU","Quantity","Taxable ₹"],xhead:["Received","Invoice No.","Supplier","SKU","Unit","IC / CS","Loose PCS","Taxable ₹"],num:[4,5],rows,sum:[5],xsum:{5:7},money:[5],err:errors.in,
-          note:"Every SKU line received through Goods Inward in the selected dates, in IC (Rajnigandha) or CS (Coca-Cola). Invoice-wise list: Goods Inward page, Purchase Report."};
+        return {title:"Stock in · Purchase",head:["Received","Bill no.","Supplier","SKU","Quantity","Taxable ₹"],xhead:["Received","Invoice No.","Supplier","SKU","Unit","IC / CS","Loose PCS","Taxable ₹"],num:[4,5],rows,sum:[5],xsum:{5:7},money:[5],err:errors.in,
+          note:"Every SKU line received through Goods Inward in the selected dates. Bill-wise list: Goods Inward page, Purchase Report."};
       }
       if(tab==="out"){
         const rows=outLines.map(x=>({key:x.ref+" "+x.party+" "+x.sku.name,pk:{5:[x.pcs,x.sku]},data:[shortDate(x.date),x.ref,x.party,x.status,x.sku.name,unitOf(x.sku),x.cases],
           show:[shortDate(x.date),x.ref||"—",x.party||"—",x.status||"—",x.sku.name,fmt(x.cases)+" "+unitOf(x.sku)]}));
-        return {title:"Stock Out — Dispatch",head:["Loaded On","PO No.","Party","Status","SKU","Loaded"],xhead:["Loaded On","PO No.","Party","Status","SKU","Unit","Loaded"],num:[5],rows,err:errors.out,
-          note:"IC / CS actually loaded on vehicles in the selected dates: Loading & Dispatch, self pickup and POs marked Loaded by Admin. Every status after loading counts (loaded, billed, dispatched, delivered); cancelled POs do not. This report does not change stock."};
+        return {title:"Stock out · Loaded on vehicle",head:["Loaded on","PO no.","Party","Status","SKU","Loaded"],xhead:["Loaded On","PO No.","Party","Status","SKU","Unit","Loaded"],num:[5],rows,err:errors.out,
+          note:"Quantity actually loaded on vehicles in the selected dates: Loading & Dispatch, self pickup, Rajnigandha slips and POs marked Loaded by Admin. Cancelled POs do not count."};
       }
       const rows=moves.map(m=>({key:m.sku.name+" "+m.type+" "+m.bucket+" "+m.ref,data:[shortDate(m.date),m.sku.name,m.type,m.bucket,unitOf(m.sku),m.pcs<0?-Math.floor(-m.pcs/m.sku.pack):Math.floor(m.pcs/m.sku.pack),(m.pcs<0?-1:1)*(Math.abs(m.pcs)%m.sku.pack),m.ref],
         show:[shortDate(m.date),m.sku.name,m.type,m.bucket,packText(m.pcs,m.sku),m.ref||"—"]}));
-      return {title:"Stock Movements",head:["Date","SKU","Type","Bucket","Quantity","Reference"],xhead:["Date","SKU","Type","Bucket","Unit","IC / CS","Loose PCS","Reference"],num:[4],rows,err:errors.moves,
-        note:"Audit trail of every stock entry (opening, inward and others) saved in the system, newest first. Quantity in IC (Rajnigandha) or CS (Coca-Cola)."};
+      return {title:"All stock entries",head:["Date","SKU","Type","Bucket","Quantity","Reference"],xhead:["Date","SKU","Type","Bucket","Unit","IC / CS","Loose PCS","Reference"],num:[4],rows,err:errors.moves,
+        note:"Every stock entry saved in the selected dates (opening, godown count, purchase and others), newest first."};
     }
 
-    const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    // Saleable tab: its own table, so each SKU can open to show how its number was made.
+    function stockView(){
+      const f=(CHIPS.find(c=>c[0]===chip)||CHIPS[0])[2];
+      const xhead=["SKU","Pack","Unit","Opening (IC / CS)","Stock In (IC / CS)","Return / Other (IC / CS)","Loaded (IC / CS)","On hand (IC / CS)","Booked (IC / CS)","Free to sell (IC / CS)","Status",...(lastSale?["Last Sale","Days Since Sale"]:[])];
+      const rows=stockLines().filter(f).map(x=>{
+        const s=x.s,P=v=>LWBBrand.packNum(v,s.pack),a=x.age;
+        return {...x,key:x.name,data:[x.name,fmt(s.pack)+" pcs / "+unitOf(s),unitOf(s),x.open==null?"":P(x.open),P(x.inP),P(x.oth),P(x.outP),P(x.hand),P(x.bkd),P(x.free),x.st[0],...(lastSale?[a&&a.last?shortDate(a.last):"Never",a?(a.days===Infinity?"Never sold":a.days):""]:[])]};
+      });
+      if(chip.startsWith("idle"))rows.sort((a,b)=>b.idle-a.idle);
+      if(chip==="short")rows.sort((a,b)=>a.free/a.s.pack-b.free/b.s.pack);
+      return {title:"Saleable",xhead,rows,err:errors.stock,
+        note:ledger?"<b>On hand</b> = Opening + Stock in ± Other − Loaded, at the end of the dates. <b>Booked</b> = POs given (pending approval, approved, transport given, loading) but not loaded yet. <b>Free to sell</b> = On hand − Booked. <b>Short</b> = more is booked than the godown has: a purchase bill may not be entered yet, or POs were taken without stock. Totals and cards count only stock that is there; a short SKU shows its shortage on its own row. Tap a SKU to see how its number was made."
+          +(lastSale?" Last sale = last PO the SKU was on.":""):"On hand = saleable stock now. Opening and Booked show after the Inventory update is live."};
+    }
+
     let current=null;
     function render(){
-      renderKpis();renderTabs();renderWarn();
-      const v=view(),q=nameKey(el("q").value);
-      const idleSel=el("idle"),idleUse=tab==="stock"&&!!lastSale&&idle>0;
-      idleSel.hidden=!(tab==="stock"&&lastSale);idleSel.value=String(idle);idleSel.classList.toggle("on",idleUse);
-      let rows=q?v.rows.filter(r=>nameKey(r.key).includes(q)):v.rows;
-      if(idleUse)rows=rows.filter(r=>r.stock>0&&r.age>=idle).sort((a,b)=>b.age-a.age);
+      renderHead();renderKpis();renderTabs();renderWarn();renderChips();
+      const v=tab==="stock"?stockView():view(),q=nameKey(el("q").value);
+      const rows=q?v.rows.filter(r=>nameKey(r.key).includes(q)):v.rows;
       current={...v,rows};
-      el("tabTitle").textContent=(idleUse?"Not Selling "+idle+"+ Days":v.title)+(brand?" · "+brandName():"");
-      el("tabCount").textContent=v.err?"":rows.length+" rows";
-      el("tabNote").textContent=v.note;
+      el("tabTitle").textContent=v.title+(brand?" · "+brandName():"");
+      el("tabCount").textContent=v.err?"":rows.length+(tab==="stock"?" SKUs":" rows");
+      el("tabNote").innerHTML=v.note;
       const box=el("tableBox");
       if(v.err){box.innerHTML='<div class="inv-msg">Could not load this report: '+esc(v.err)+"</div>";return}
-      if(!rows.length){box.innerHTML='<div class="erp-empty">'+(idleUse?"Every SKU in stock sold in the last "+idle+" days.":q?"No rows match your search.":brand?"No entries for "+brandName()+" in the selected dates.":"No entries for the selected dates.")+"</div>";return}
+      if(!rows.length){box.innerHTML='<div class="inv-empty">'+(q?"No rows match your search.":tab==="stock"&&chip==="short"?"No SKU is short. Every booked PO has stock.":tab==="stock"&&chip.startsWith("idle")?"Every SKU in stock sold in these days.":tab==="stock"&&chip==="low"?"No SKU is low or out of stock.":tab==="held"?"No damage, leakage, gasless or loss stock.":brand?"No entries for "+brandName()+" in the selected dates.":"No entries for the selected dates.")+"</div>";return}
+      box.innerHTML=tab==="stock"?stockTable(rows):simpleTable(v,rows);
+    }
+
+    function stockTable(rows){
+      const T=(v,s)=>v?esc(packText(v,s)):'<span class="mut">—</span>';
+      const lab=(c,l)=>' class="'+c+'" data-l="'+esc(l)+'"';
+      let h='<table class="inv-t inv-t-stock"><thead><tr><th>SKU</th><th class="num">Opening</th><th class="num">+ In</th><th class="num">± Other</th><th class="num">− Loaded</th><th class="num">= On hand</th><th class="num">Booked</th><th class="num">Free to sell</th><th>Status</th></tr></thead><tbody>';
+      for(const x of rows){
+        const s=x.s,open=openRows.has(x.id);
+        const freeCell=isShort(x)?'<span class="short">Short '+esc(packText(-x.free,s))+"</span>":'<span class="free">'+esc(packText(x.free,s))+"</span>";
+        h+='<tr class="sku'+(open?" open":"")+'" data-sku="'+esc(x.id)+'">'
+          +'<td class="c-sku inv-sku"><b>'+esc(x.name)+'</b><span class="inv-car">›</span> <span class="inv-st inv-st-in '+x.st[1]+'">'+esc(x.st[0])+"</span><small>"+fmt(s.pack)+" pcs / "+unitOf(s)+"</small>"+(x.hand>0?saleLine(x.age):"")+"</td>"
+          +"<td"+lab("num c-op","Opening")+">"+(x.open==null?'<span class="mut">—</span>':T(x.open,s))+"</td>"
+          +"<td"+lab("num c-in","In")+">"+T(x.inP,s)+"</td>"
+          +"<td"+lab("num c-oth","Other")+">"+(x.oth?esc(LWBBrand.pack(x.oth,s.pack,s.unit,{plus:true})):'<span class="mut">—</span>')+"</td>"
+          +"<td"+lab("num c-out","Loaded")+">"+T(x.outP,s)+"</td>"
+          +"<td"+lab("num c-hand","On hand")+'><span class="hand'+(x.hand<0?" short":"")+'">'+esc(packText(x.hand,s))+"</span></td>"
+          +"<td"+lab("num c-bk","Booked")+">"+(x.bkd?'<span class="bkd">'+esc(packText(x.bkd,s))+"</span>":'<span class="mut">—</span>')+"</td>"
+          +"<td"+lab("num c-fr","Free to sell")+">"+freeCell+"</td>"
+          +'<td class="c-st"><span class="inv-st '+x.st[1]+'">'+esc(x.st[0])+"</span></td></tr>";
+        if(open)h+='<tr class="trace"><td colspan="9">'+traceHtml(x)+"</td></tr>";
+      }
+      h+="</tbody>";
+      const sum=k=>esc(LWBBrand.packSum(rows.map(r=>({pcs:(k==="hand"||k==="free")?Math.max(0,r[k]||0):(r[k]||0),per:r.s.pack,unit:r.s.unit}))));
+      h+='<tfoot><tr><td class="c-sku">Total</td><td'+lab("num c-op","Opening")+">"+(ledger?sum("open"):"")+"</td><td"+lab("num c-in","In")+">"+sum("inP")+"</td><td"+lab("num c-oth","Other")+">"+sum("oth")+"</td><td"+lab("num c-out","Loaded")+">"+sum("outP")+"</td><td"+lab("num c-hand","On hand")+">"+sum("hand")+"</td><td"+lab("num c-bk","Booked")+">"+sum("bkd")+"</td><td"+lab("num c-fr","Free to sell")+">"+sum("free")+(rows.some(isShort)?'<br><span class="short">Short '+esc(LWBBrand.packSum(rows.filter(isShort).map(r=>({pcs:-r.free,per:r.s.pack,unit:r.s.unit}))))+"</span>":"")+'</td><td class="c-st"></td></tr></tfoot>';
+      return h+"</table>";
+    }
+
+    // How one SKU's number was made: Opening → + In → ± Other → − Loaded → = On hand → − Booked → = Free to sell.
+    function traceHtml(x){
+      const s=x.s,P=v=>esc(packText(v,s)),step=(c,l,v)=>'<div class="s '+c+'"><span>'+esc(l)+"</span><b>"+v+"</b></div>",op=t=>'<span class="op">'+t+"</span>";
+      let h='<div class="inv-chain">';
+      if(x.open!=null)h+=step("","Opening "+shortDate(el("from").value),P(x.open))+op("+")+step("","Stock in",P(x.inP))+op("±")+step("","Other",x.oth?esc(LWBBrand.pack(x.oth,s.pack,s.unit,{plus:true})):"0")+op("−")+step("","Loaded",P(x.outP))+op("=");
+      h+=step("hand"+(x.hand<0?" neg":""),"On hand",P(x.hand))+op("−")+step("bk","Booked",P(x.bkd))+op("=")+step(x.free<0?"neg":"fr","Free to sell",P(x.free))+"</div>";
+      if(x.countAt)h+='<div class="inv-why">Godown count on '+esc(LWBDate.dt(x.countAt))+". From then on, every loaded PO takes stock out of the godown.</div>";
+      if(isShort(x))h+='<div class="inv-why bad">Short by '+P(-x.free)+": more is booked on POs than the godown has. Check for a purchase bill not entered yet"+(x.hand<0?", or loading that went out without stock in the system":"")+".</div>";
+      const insAll=inLines.filter(l=>l.sku.id===x.id),outsAll=outLines.filter(l=>l.sku.id===x.id);
+      if(insAll.length||outsAll.length)h+='<div class="inv-lines">'
+        +(insAll.length?"<b>Stock in:</b> "+insAll.slice(0,4).map(l=>esc(shortDate(l.date)+" · "+(l.ref||"bill")+" · "+packText(l.pcs,s))).join(" &nbsp;|&nbsp; ")+(insAll.length>4?" &nbsp;… "+fmt(insAll.length-4)+" more":"")+"<br>":"")
+        +(outsAll.length?"<b>Loaded:</b> "+outsAll.slice(0,4).map(l=>esc(shortDate(l.date)+" · "+(l.ref||"PO")+" · "+fmt(l.cases)+" "+unitOf(s))).join(" &nbsp;|&nbsp; ")+(outsAll.length>4?" &nbsp;… "+fmt(outsAll.length-4)+" more":""):"")+"</div>";
+      return h;
+    }
+
+    function simpleTable(v,rows){
       const numCls=i=>v.num.includes(i)?' class="num"':"";
-      let h="<table class=\"erp-table inv-t-"+tab+"\"><thead><tr>"+v.head.map((x,i)=>"<th"+numCls(i)+">"+esc(x)+"</th>").join("")+"</tr></thead><tbody>";
-      const isHtml=(r,i)=>Array.isArray(r.html)?r.html.includes(i):r.html===i;
-      const lab=i=>' data-l="'+esc(String(v.head[i]).replace(/^[+−±=] /,"").replace("Return / Other","Other"))+'"';
-      for(const r of rows)h+="<tr"+(r.cls?' class="'+r.cls+'"':"")+">"+r.show.map((c,i)=>"<td"+numCls(i)+lab(i)+">"+(isHtml(r,i)?c:esc(c))+"</td>").join("")+"</tr>";
+      let h='<table class="inv-t inv-t-'+tab+'"><thead><tr>'+v.head.map((x,i)=>"<th"+numCls(i)+">"+esc(x)+"</th>").join("")+"</tr></thead><tbody>";
+      for(const r of rows)h+="<tr>"+r.show.map((c,i)=>"<td"+numCls(i)+">"+esc(c)+"</td>").join("")+"</tr>";
       h+="</tbody>";
       const pkCols=rows.length&&rows[0].pk?Object.keys(rows[0].pk).map(Number):[];
       if(v.sum||pkCols.length){
         h+="<tfoot><tr>"+v.head.map((x,i)=>{
           if(i===0)return "<td>Total</td>";
-          if(pkCols.includes(i))return '<td class="num"'+lab(i)+'>'+esc(LWBBrand.packSum(rows.map(r=>({pcs:r.pk[i][0],per:r.pk[i][1].pack,unit:r.pk[i][1].unit}))))+"</td>";
+          if(pkCols.includes(i))return '<td class="num">'+esc(LWBBrand.packSum(rows.map(r=>({pcs:r.pk[i][0],per:r.pk[i][1].pack,unit:r.pk[i][1].unit}))))+"</td>";
           if(!(v.sum||[]).includes(i))return "<td></td>";
           const t=rows.reduce((a,r)=>a+num(r.data[(v.xsum&&v.xsum[i])??i]),0);
           return '<td class="num">'+((v.money||[]).includes(i)?rupees(t):fmt(t))+"</td>";
         }).join("")+"</tr></tfoot>";
       }
-      box.innerHTML=h+"</table>";
+      return h+"</table>";
     }
 
-    // SKUs whose system stock is not Opening + In ± Other − Out (e.g. a loaded PO not taken out of godown stock).
+    function renderHead(){
+      const to=el("to").value,from=el("from").value;
+      el("sub").textContent="Main godown · as on "+shortDate(to)+(from&&from!==to?" · dates "+shortDate(from)+" to "+shortDate(to):"")+" · "+(brand?brandName():"all brands");
+    }
+
     function renderWarn(){
       const w=el("warn");
-      if(!ledger){
-        if(!errors.ledger){w.hidden=true;return}
-        w.innerHTML="<b>⚠ Opening / Closing could not load, old view shown.</b> Send this line to support: "+esc(errors.ledger);w.hidden=false;return;
-      }
-      w.hidden=true; // Mohit 6 Nov 2026: system vs book difference is not shown, Closing is the stock
+      if(!ledger&&errors.ledger){w.innerHTML="<b>Opening and Booked could not load, a short view is shown.</b> Send this line to support: "+esc(errors.ledger);w.hidden=false;return}
+      w.hidden=true;
     }
 
     function renderKpis(){
-      let low=0;const saleL=[],dmgL=[],bookL=[];
-      for(const b of live){const s=skuInfo(b.sku_id,b.sku_name),pack=Math.max(1,num(b.pcs_per_case)||s.pack),sale=Math.max(0,num(b.saleable_pcs));
-        const L=ledger&&ledgerBy.get(String(b.sku_id)),bk=L?Math.max(0,num(L.book_pcs)):sale;
-        if(L&&num(L.booked_pcs))bookL.push({pcs:num(L.booked_pcs),per:pack,unit:s.unit});
-        saleL.push({pcs:bk-bk%pack,per:pack,unit:s.unit});if(num(b.damaged_pcs))dmgL.push({pcs:num(b.damaged_pcs),per:pack,unit:s.unit});if(sale/pack<LOW_CASES)low++}
+      const lines=stockLines(),L=k=>lines.map(x=>({pcs:Math.max(0,x[k]),per:x.s.pack,unit:x.s.unit}));
+      const inStock=lines.filter(x=>x.hand>0).length,shortN=lines.filter(isShort).length,idleN=lines.filter(x=>x.hand>0&&x.idle>=IDLE_BAD).length,lowN=lines.filter(isLow).length;
+      const bookedSkus=lines.filter(x=>x.bkd>0).length;
       const inTxt=LWBBrand.packSum(inLines.map(x=>({pcs:x.pcs,per:x.sku.pack,unit:x.sku.unit}))),outTxt=LWBBrand.packSum(outLines.map(x=>({pcs:x.cases,per:1,unit:x.sku.unit})));
       const invoices=new Set(inLines.map(x=>x.ref+"|"+x.party)).size,pos=new Set(outLines.map(x=>x.ref)).size;
+      const chk=shortN+idleN;
       const k=[
-        ["stock","","SKUs in Stock",fmt(live.filter(b=>num(b.saleable_pcs)>0).length),fmt(live.length)+" SKUs total"],
-        ["stock","green","Saleable Stock",LWBBrand.packSum(saleL),ledger?(bookL.length?"Booked "+LWBBrand.packSum(bookL)+" (POs not loaded)":"Closing, full IC / CS"):"Full IC / CS in Main Godown"],
-        ["stock","red","Low / Out of Stock",fmt(low),"Under "+LOW_CASES+" IC / CS"],
-        ["in","blue","Stock In (period)",inTxt,fmt(invoices)+" purchase invoices"],
-        ["out","","Stock Out (period)",outTxt,fmt(pos)+" POs loaded"]
+        ["stock","all","hero","On hand in godown",LWBBrand.packSum(L("hand")),fmt(inStock)+" of "+fmt(lines.length)+" SKUs in stock"],
+        ["stock","all","bk","Booked",ledger?LWBBrand.packSum(L("bkd")):"—",ledger?fmt(bookedSkus)+" SKUs on POs not loaded yet":"Shows after the update"],
+        ["stock","all","fr","Free to sell",ledger?LWBBrand.packSum(L("free")):"—","On hand − Booked"],
+        ["in",null,"in","Stock in",inTxt,fmt(invoices)+" purchase bills"],
+        ["out",null,"","Loaded on vehicles",outTxt,fmt(pos)+" POs loaded"],
+        ["stock",shortN?"short":idleN?"idle30":"low","chk"+(chk?"":" ok"),"Needs a check",chk?fmt(chk)+" SKUs":"All fine",fmt(shortN)+" short · "+(lastSale?fmt(idleN)+" not selling "+IDLE_BAD+"+ days":fmt(lowN)+" low")]
       ];
-      if(lastSale){
-        let n30=0,n60=0;for(const b of live){if(num(b.saleable_pcs)<=0)continue;const a=saleAge(b.sku_name);if(a&&a.days>=IDLE_BAD)n30++;if(a&&a.days>=60)n60++}
-        k.push(["stock","amber","Not Selling "+IDLE_BAD+"+ Days",fmt(n30),n60?fmt(n60)+" not sold 60+ days · tap to see":"In stock, no PO in "+IDLE_BAD+" days",IDLE_BAD]);
-      }
-      if(dmgL.length)k[2][4]+=" · "+LWBBrand.packSum(dmgL)+" damaged";
-      el("kpis").innerHTML=k.map(x=>'<button type="button" class="inv-kpi '+x[1]+(x[5]&&idle===x[5]&&tab==="stock"?" on":"")+'" data-tab="'+x[0]+'" data-idle="'+(x[5]||0)+'"><span>'+esc(x[2])+"</span><b>"+String(x[3]).split(" · ").map(t=>'<span class="nw">'+esc(t)+"</span>").join(" · ")+"</b><small>"+esc(x[4])+"</small></button>").join("");
+      el("kpis").innerHTML=k.map(x=>'<button type="button" class="inv-kpi '+x[2]+(x[2].startsWith("chk")&&tab==="stock"&&chip===x[1]&&chip!=="all"?" on":"")+'" data-tab="'+x[0]+'"'+(x[1]?' data-chip="'+x[1]+'"':"")+"><span>"+esc(x[3])+"</span><b>"+String(x[4]).split(" · ").map(t=>'<span class="nw">'+esc(t)+"</span>").join(" · ")+"</b><small>"+esc(x[5])+"</small></button>").join("");
     }
 
-    const TABS=[["stock","Saleable Stock",()=>live.length],["in","Stock In (Purchase)",()=>inLines.length],["out","Stock Out (Dispatch)",()=>outLines.length],["moves","Stock Movements",()=>moves.length]];
+    function renderChips(){
+      const box=el("chips");
+      if(tab!=="stock"){box.innerHTML="";return}
+      const lines=stockLines();
+      box.innerHTML=CHIPS.filter(c=>!c[0].startsWith("idle")||lastSale).map(c=>{const n=c[0]==="all"?0:lines.filter(c[2]).length;return '<button type="button" class="inv-chip'+(chip===c[0]?" on":"")+'" data-chip="'+c[0]+'">'+esc(c[1])+(n?'<span class="n">'+fmt(n)+"</span>":"")+"</button>"}).join("");
+    }
+
+    const heldCount=()=>new Set(held.filter(h=>h.pcs||h.pending).map(h=>h.sku.id)).size;
+    const TABS=[["stock","Saleable",()=>live.length],["held","Damage · Leakage · Gasless",heldCount],["in","Stock in",()=>inLines.length],["out","Stock out",()=>outLines.length],["moves","All entries",()=>moves.length]];
     function renderTabs(){
-      el("tabs").innerHTML=TABS.map(([id,label,n])=>'<button type="button" class="erp-pill'+(id===tab?" active":"")+'" data-tab="'+id+'">'+esc(label)+'<span class="n">'+fmt(n())+"</span></button>").join("");
+      el("tabs").innerHTML=TABS.map(([id,label,n])=>'<button type="button" class="inv-tab'+(id===tab?" active":"")+'" data-tab="'+id+'">'+esc(label)+'<span class="n">'+fmt(n())+"</span></button>").join("");
     }
     function setTab(id){tab=id;try{localStorage.setItem("lwb_inventory_tab",id)}catch(e){}render()}
 
@@ -408,10 +505,10 @@
         if(!current||current.err||!current.rows.length){await ERPShell.alert("Nothing to export for this report.");return}
         if(!window.XLSX)await loadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
         const range=shortDate(el("from").value)+" to "+shortDate(el("to").value);
-        const sheet=XLSX.utils.aoa_to_sheet(LWBDate.rows([["LUXURY WRIST BRAND — "+current.title+(brand?" — "+brandName():"")],[range],[],current.xhead||current.head,...current.rows.map(r=>r.data)]));
+        const sheet=XLSX.utils.aoa_to_sheet(LWBDate.rows([["LUXURY WRIST BRAND — Inventory — "+current.title+(brand?" — "+brandName():"")],[range],[],current.xhead||current.head,...current.rows.map(r=>r.data)]));
         sheet["!cols"]=(current.xhead||current.head).map(h=>({wch:/SKU|Supplier|Party|Reference/.test(h)?30:15}));
         const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,"Inventory");
-        XLSX.writeFile(book,"Inventory-"+tab+(tab==="stock"&&idle?"-no-sale-"+idle+"d":"")+(brand?"-"+brandName().replace(/[^A-Za-z0-9]+/g,"_"):"")+"-"+el("to").value+".xlsx");
+        XLSX.writeFile(book,"Inventory-"+tab+(tab==="stock"&&chip!=="all"?"-"+chip:"")+(brand?"-"+brandName().replace(/[^A-Za-z0-9]+/g,"_"):"")+"-"+el("to").value+".xlsx");
       }catch(e){await ERPShell.alert("Excel export failed: "+e.message)}
     }
 
@@ -423,8 +520,13 @@
       try{const t=localStorage.getItem("lwb_inventory_tab");if(TABS.some(x=>x[0]===t))tab=t}catch(e){}
       const p=new URLSearchParams(location.search).get("tab");if(TABS.some(x=>x[0]===p))tab=p;
       const pq=new URLSearchParams(location.search).get("q");if(pq)el("q").value=pq; // All Listings → Stock of one SKU
-      document.addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;if(b.dataset.idle!=null){const n=Number(b.dataset.idle)||0;idle=n&&idle===n&&tab==="stock"?0:n}setTab(b.dataset.tab)});
-      el("idle").addEventListener("change",e=>{idle=Number(e.target.value)||0;render()});
+      document.addEventListener("click",e=>{
+        const r=e.target.closest("tr.sku[data-sku]");
+        if(r){const id=r.dataset.sku;openRows.has(id)?openRows.delete(id):openRows.add(id);render();return}
+        const b=e.target.closest(".inv-kpi[data-tab],.inv-tab[data-tab]");
+        if(b){if(b.dataset.chip)chip=b.dataset.chip;setTab(b.dataset.tab);return}
+        const c=e.target.closest(".inv-chip[data-chip]");if(c){chip=c.dataset.chip;render()}
+      });
       el("q").addEventListener("input",render);
       el("refresh").onclick=loadAll;
       el("excel").onclick=exportExcel;

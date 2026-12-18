@@ -18,6 +18,7 @@ CREATE SCHEMA auth;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 CREATE TABLE public.user_profiles(id uuid primary key,role text,active boolean);
 CREATE TABLE public.sku_master(id uuid primary key,sku_name text,pcs_per_case int,is_active boolean default true);
+CREATE FUNCTION public.lwb_sku_id_of(text) RETURNS uuid LANGUAGE sql AS $$ SELECT NULL::uuid $$; -- stand-in (old SKU names)
 CREATE TABLE public.orders(id uuid primary key default gen_random_uuid(),order_no text,customer_name text,status text);
 CREATE TABLE public.order_items(id bigserial primary key,order_id uuid,sku_id uuid,sku_name text,loaded_qty numeric);
 CREATE TABLE public.dispatch_assignments(id bigserial primary key,order_id uuid,loading_completed_at timestamptz);
@@ -148,4 +149,36 @@ INSERT INTO lwb_quick_slips VALUES ('c0000000-0000-4000-8000-000000000009','2026
   assert.ok(r.out_lines.some(x=>x.order_no==='LXY-1'));
   assert.equal(row(r).out_pcs,(2+4)*96); // PO-2 (vehicle 6 Nov) + slip
   assert.equal(row(r).booked_pcs,0);
+});
+
+// 18 Dec 2026: live stock that takes loaded POs out itself after a godown count (lwb_count_load_out).
+// Count 5 Nov 6 PM. PO-1 (vehicle 5 Nov 10 AM) and PO-3 (Admin mark for 5 Nov) were loaded before the
+// count, PO-2 (vehicle 6 Nov) after it: live stock takes only PO-2 out. The ledger must not take it twice.
+test('godown count: loading after the count is taken out once, opening = closing of the day before',async()=>{
+  const db=await setup(VIEW_IGNORES);
+  await db.exec(`ALTER TABLE lwb_inventory_movements ADD COLUMN reference_no text;
+INSERT INTO lwb_inventory_movements(sku_id,sku_name,movement_type,stock_bucket,qty_pcs,reference_no,created_at) VALUES
+ ('${SKU}','RG 2.2G','ADJUSTMENT','SALEABLE',-960,'COUNT-05-11-2026','2026-11-05 18:00+05:30');
+CREATE FUNCTION public.lwb_count_load_out() RETURNS TABLE(sku_id uuid,out_pcs bigint) LANGUAGE sql AS $$
+  SELECT '${SKU}'::uuid, coalesce(sum(i.loaded_qty*96),0)::bigint FROM public.order_items i JOIN public.orders o ON o.id=i.order_id
+  JOIN public.dispatch_assignments a ON a.order_id=o.id WHERE o.status<>'cancelled'
+   AND a.loading_completed_at >= (SELECT max(created_at) FROM public.lwb_inventory_movements WHERE reference_no LIKE 'COUNT-%') $$;
+DROP VIEW lwb_live_stock;
+CREATE VIEW public.lwb_live_stock AS SELECT s.id AS sku_id,s.sku_name,s.pcs_per_case,
+  (SELECT coalesce(sum(m.qty_pcs),0) FROM lwb_inventory_movements m WHERE m.sku_id=s.id)
+  -coalesce((SELECT out_pcs FROM lwb_count_load_out() c WHERE c.sku_id=s.id),0)+${stx} AS saleable_pcs,0 AS damaged_pcs FROM sku_master s;`);
+  const now=9600+960-960-192-96; // movements − PO-2 − approved damage
+  const d6=await ledger(db,'2026-11-06','2026-11-06'),x=row(d6);
+  assert.equal(d6.link.count_load_out,true);
+  assert.equal(x.now_pcs,now);
+  assert.ok(x.count_at);
+  assert.equal(x.out_pcs,192);                 // PO-2 loaded on 6 Nov
+  assert.equal(x.opening_pcs,now+192+96);      // morning of 6 Nov: before PO-2 and the damage
+  assert.equal(x.book_pcs,now);                // Closing = live stock, loading not taken twice
+  assert.equal(x.book_pcs,x.system_pcs);
+  const d5=row(await ledger(db,'2026-11-05','2026-11-05'));
+  assert.equal(d5.system_pcs,x.opening_pcs);   // closing 5 Nov = opening 6 Nov
+  // held_rows: approved damage and the one waiting for approval
+  const h=d6.held_rows.find(r=>r.bucket==='DAMAGE');
+  assert.equal(h.pcs,96);assert.equal(h.pending_pcs,96);
 });
