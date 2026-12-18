@@ -841,7 +841,7 @@ body:not(.oe-ready) #oeMain{visibility:hidden}
 body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:0;top:45%;text-align:center;color:#6b7785;font:600 15px "Fira Sans",Arial,sans-serif;pointer-events:none}
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261218gt"><link rel="stylesheet" href="po-gold-theme.css?v=20261206a">
-<script src="erp-shell.js?v=20261218lx" data-auto defer></script>
+<script src="erp-shell.js?v=20261218gc" data-auto defer></script>
 <script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js?v=20261206s"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261218c"></script>
 </head>
 
@@ -1328,6 +1328,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     if(draftId && !editId){ await brandReady; await loadDraft(draftId); }
     const webId = new URLSearchParams(location.search).get("web");
     if(webId && /^\d+$/.test(webId) && !editId && !draftId){ await brandReady; await loadWebOrder(webId); }
+    const gcashId = new URLSearchParams(location.search).get("gcash");
+    if(gcashId && /^\d+$/.test(gcashId) && !editId && !draftId && !webId){ await brandReady; await loadGateCash(gcashId); }
     // "+ New Direct Vehicle PO" on the Direct Vehicle page (Mohit, 23 Nov 2026) opens with Direct vehicle picked.
     if(!editId && !draftId && new URLSearchParams(location.search).get("tp") === "dv"){
       const tpSel = document.getElementById("transportation");
@@ -3137,7 +3139,8 @@ async function saveOrder(){
     pushPending = null;
     await dropDraftAfterSubmit();
     await markWebOrderDone((createdOrder || (made.find(m => m.order && m.order.id) || {}).order || {}).id);
-    const priorityNote = slipNote + roiNote + pushNote + (!createdOrder ? "" : (orderPriority === "NORMAL" ? "" : await saveOrderPriority(createdOrder.id))
+    const gateCashNote = await markGateCashDone((createdOrder || (made.find(m => m.order && m.order.id) || {}).order || {}).id);
+    const priorityNote = slipNote + roiNote + pushNote + gateCashNote + (!createdOrder ? "" : (orderPriority === "NORMAL" ? "" : await saveOrderPriority(createdOrder.id))
       + await saveOrderPickup(createdOrder.id, false)) + await saveCashBuyer(createdOrder?.id) + await saveCashBuyer(slipOrder?.id)
       + await saveBillNote(createdOrder?.id) + await saveBillNote(slipOrder?.id);
 
@@ -3366,6 +3369,32 @@ async function loadWebOrder(id){
     (party ? "Party found by mobile. " : matched.length > 1 ? "This number is on " + matched.map(m => m.name).join(", ") + ": pick the right party. " : "New customer: pick the party or add it with + New Party. ") +
     "Enter rates, then Submit.", "success");
 }
+/* GATE CASH SALE (lwb_gate_cash_guest_setup.sql, Mohit 18 Dec 2026): Gate Pass > Cash sale > "Make PO" opens
+   order-entry.html?gcash=<id> after the Sales Head approved it. CASH SALE party, buyer name / mobile and SKU cases are
+   filled in; the Sales Head checks the rates (amount taken at the gate is shown) and submits. The PO is linked back. */
+let currentGateCash = null;
+async function loadGateCash(id){
+  const {data:g, error} = await db.rpc("lwb_gate_cash_get", {p_id: Number(id)});
+  if(error || !g){ await alert("Gate cash sale not found." + (error ? "\n" + (error.message || "") : "")); history.replaceState(null, "", "order-entry.html"); return; }
+  if(!["APPROVED","OUT"].includes(g.status) || g.order_id){ await alert(g.no + " is " + (g.order_no ? "already made into PO " + g.order_no : g.status.toLowerCase()) + "."); history.replaceState(null, "", "order-entry.html"); return; }
+  const {data:party} = await db.from("lwb_customer_master").select("id,customer_code,customer_name,is_cash_sale").eq("is_cash_sale", true).eq("is_active", true).limit(1).maybeSingle();
+  currentGateCash = g;
+  document.getElementById("pageHeading").textContent = "Gate Cash Sale " + g.no;
+  const items = (g.lines || []).filter(l => Number(l.cs) > 0).map(l => ({sku: l.sku, qty: String(l.cs), rate: ""}));
+  await fillOrderForm({party: party || null, customer: party ? "" : "CASH SALE", items});
+  applyCashMode();
+  document.getElementById("cashName").value = g.buyer_name || "";
+  document.getElementById("cashMobile").value = g.buyer_mobile || "";
+  const pcs = (g.lines || []).filter(l => Number(l.pcs) > 0).map(l => l.sku + " " + l.pcs + " pcs").join(", ");
+  showMessage("Gate cash sale " + g.no + ": " + g.buyer_name + " · " + g.pay_mode + " ₹" + Number(g.amount).toLocaleString("en-IN") +
+    (pcs ? ". Loose pcs (add if needed): " + pcs : "") + ". Check the rates, then Submit.", "success");
+}
+async function markGateCashDone(orderId){
+  if(!currentGateCash || !orderId) return "";
+  const g = currentGateCash; currentGateCash = null;
+  const {error} = await db.rpc("lwb_gate_cash_po", {p_id: g.id, p_order: orderId});
+  return error ? "\n\nGate cash sale " + g.no + " not linked: " + (error.message || "database error") : "";
+}
 async function markWebOrderDone(orderId){
   if(!currentWebOrder || !orderId) return;
   const id = currentWebOrder.id;
@@ -3495,7 +3524,7 @@ async function resetOrder(){
   currentDraft = null;
   currentWebOrder = null;
   document.getElementById("draftBtn").hidden = false;
-  if(new URLSearchParams(location.search).get("draft") || new URLSearchParams(location.search).get("web")) history.replaceState(null, "", "order-entry.html");
+  if(new URLSearchParams(location.search).get("draft") || new URLSearchParams(location.search).get("web") || new URLSearchParams(location.search).get("gcash")) history.replaceState(null, "", "order-entry.html");
   if(editOrder){
     // Leave the order as it is and start a fresh one.
     editOrder = null;
