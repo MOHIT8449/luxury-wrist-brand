@@ -13,6 +13,14 @@
 - SheetJS: every page now loads `/vendor/xlsx-0.20.3.full.min.js` (from cdn.sheetjs.com, the only official source; 0.18.5 had CVE-2023-30533 / CVE-2024-22363). `vendor/xlsx-0.18.5.cashbook.js` removed; no jsdelivr script left.
 - `_headers`: `Content-Security-Policy-Report-Only` (nothing blocked; console warnings only). Switch to enforcing after watching the console.
 - Still open (owner): repo is public and the whole repo is served by Pages; Supabase "Allow new users to sign up" to be confirmed OFF.
+## Sales module: new design look v2 (19 Dec 2026, Mohit)
+- Mohit approved the design demo (claude.ai artifact 7uvpWi4hSB3oLAD97EJur7, all 99 pages in teal + gold) and asked to bring it to the real site one module per PR, Sales first.
+- `lwb-v2.css` (new): look only, scoped to `body.lwb-v2` (cards 16 px radius + soft shadow, KPI cards with gold top line and 24 px bold numbers coloured green / red / blue, rounder buttons, teal `.sl-btn`, table headers small caps on #f7f9f8, gold row hover, dotted page background). No JS, no data or SQL change.
+- Opted in (body class + link): order-entry, warehouse-orders, my-sales, direct-vehicle, web-orders, quick-slip, rajni-rates, party-calls, party-mobile, party-owner, market-report, sales-targets, sales-tracking, party-buying, sales-team, driver-returns, sales-return, credit-note, sales, payment-collection, party-rates, po-maker (sales-outstanding only redirects).
+- Bug fix (all pages): the shared `.green` button colour also hit KPI cards with class `green` (Direct dispatch "Received", Sales Tracking "Month-end Projection"), drawing an empty green block. `erp-shell.css` and `lwb-corporate.css` now skip `[class*=kpi]`.
+- The Dashboard Magic UI try (PR 866 first commit) was taken back: Mohit did not like it; the dashboard comes with the Common module.
+- Test: `tests/lwb-v2` (node --test). Screenshots: project files `screenshots/sales-v2/`.
+- Next modules, one PR each: Purchase, Stock & Dispatch, Accounts, Masters, Admin + Common.
 
 ## Coca-Cola Direct dispatch + ECRS truck confirm + signed pallet page (18 Dec 2026, Mohit)
 - Coca-Cola only (Rajnigandha untouched). SQL: `lwb_direct_dispatch_setup.sql`; test: `tests/direct-dispatch` (PGlite, 8 tests). Design doc: claude.ai artifact NedbmApQJ5Akdx11cpAopN.

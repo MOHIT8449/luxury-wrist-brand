@@ -181,7 +181,7 @@ body.erp.erp-corp .erp-main :is(button,.btn,.erp-btn){border-radius:9px}
 body.erp.erp-corp .erp-main :is(.btn-blue,.btn-primary,.btn-dark,.primary,.erp-btn){background:var(--c-teal-800);color:#fff}
 body.erp.erp-corp .erp-main :is(.secondary,.btn-light,.btn-grey){background:#fff;color:var(--c-ink2);border:1.5px solid var(--c-line)}
 body.erp.erp-corp .erp-main :is(.secondary,.btn-light,.btn-grey):hover{border-color:var(--c-teal-800);color:var(--c-teal-900);background:var(--c-teal-50)}
-body.erp.erp-corp .erp-main :is(.green,.btn-green,.approve,.accept){background:var(--c-green);color:#fff}
+body.erp.erp-corp .erp-main :is(.green,.btn-green,.approve,.accept):not([class*=kpi]){background:var(--c-green);color:#fff}
 /* Inputs */
 body.erp.erp-corp .erp-main :is(input:not([type=checkbox],[type=radio],[type=file],[type=range]),select,textarea){border:1.5px solid #d3dcdb;border-radius:9px}
 body.erp.erp-corp .erp-main :is(input,select,textarea):focus{border-color:var(--c-gold);box-shadow:0 0 0 3px rgba(201,162,74,.2);outline:none}
