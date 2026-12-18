@@ -7,7 +7,7 @@
   <script src="erp-date.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261218rf">
-  <script src="erp-shell.js?v=20261218rf"></script>
+  <script src="erp-shell.js?v=20261218h2"></script>
   <script src="party-pay.js?v=20261211cb"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="brand-filter.js"></script><script src="erp-period.js" data-roles="admin accounts"></script><script src="sku-rank.js?v=20261206s"></script>
   <script src="role-dashboard.js?v=20261218rf"></script>
@@ -379,6 +379,8 @@
       pill.querySelector("b").textContent=t>99?"99+":String(t);pill.classList.toggle("zero",!t);
       pill.title=t?secs.filter(s=>s.count).map(s=>s.title+": "+s.count).join("\n"):"Nothing waiting for your approval";
       pill.hidden=false;
+      // Premium home (lwb-home.js) lists these in its "Needs your approval" card.
+      window.__lwbApSecs=secs;try{document.dispatchEvent(new Event("lwb:approvals"))}catch(e){}
     }
     // Complaint Box (lwb_complaint_box_setup.sql): Admin / Sales Head = complaints waiting for a reply;
     // everyone else = his complaints the office has answered.
