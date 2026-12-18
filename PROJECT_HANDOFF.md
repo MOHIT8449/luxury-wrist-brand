@@ -5,6 +5,19 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Order Entry Rate card: professional look, category wise, tick packs for the image (18 Dec 2026, Mohit)
+- Mohit: rate card looked "cheap and local"; wanted the Flipkart Seller Hub feel. Requests / All / Never / 30+ / Who can change
+  meant nothing on the main view: show buying status only in the ⓘ (with change history). Tick box per pack so only the ticked
+  packs go in the party image. Category wise.
+- `rate-card.js` only (no SQL): new CSS (white, thin lines, blue accent, LWB teal + gold), header = party name + Grade chip,
+  toolbar = search + Category picker + ROI switch (Admin). ⋮ menu (Admin / Sales Head) = Rate requests (count), Who can change,
+  Party Rate Offer page. Packs grouped by SKU Master category with the size cut off (`250ML CSD` -> `CSD`, `catOf`), group
+  header has a tick-all box. Never bought / last bought days moved from the row into the ⓘ panel (`statusHtml`), shown to every
+  role; rate history still Admin / Sales Head / allowed logins. Margin as a green / red badge. Phone: no Landing column,
+  landing shows small under the margin.
+- 📷 Image moved to the footer: ticked packs only (all packs on the list if none ticked), drawn grouped by category with a
+  teal header + gold line and luxurywristbrand.com footer. Screenshots: project files `rate-card-pro/`.
+
 ## Phone app look on every page + Tasks as a small strip (18 Dec 2026, Mohit)
 - Mohit liked the phone look and asked it on every page, and the Dashboard task card small "like an icon" (banking-app style).
 - lwb-app.css section 4 (all pages, phone only): page background, 20px titles, round cards (`.erp-card,.panel,.card,.stat`),
