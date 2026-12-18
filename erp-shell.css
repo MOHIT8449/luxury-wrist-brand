@@ -935,3 +935,23 @@ body.erp-top-tight .erp-side-logout svg{width:18px;height:18px;flex:none}
 /* Words break only between letters when a word alone is wider than its cell (no "SURA T"); a table that
    then does not fit goes tight / cards above. */
 body.erp .erp-main td{overflow-wrap:break-word;word-break:normal}
+
+/* Godown Manager tile menu (☰ / More on phone and tablet), Mohit 18 Dec 2026 */
+.gm-sheet{position:fixed;inset:0;z-index:90;background:rgba(8,30,33,.45);display:flex;justify-content:center;align-items:flex-end}
+.gm-panel{background:var(--erp-bg,#f6f4ee);width:100%;max-width:560px;max-height:100%;overflow:auto;border-radius:16px 16px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.gm-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;background:var(--lwb-teal,#0b3b40);color:#fff;padding:12px 14px}
+.gm-head .erp-avatar{width:34px;height:34px;border-radius:50%;background:var(--lwb-gold,#c8a54b);color:var(--lwb-teal,#0b3b40);display:grid;place-items:center;font-weight:800;flex:none}
+.gm-head .t{flex:1;min-width:0}.gm-head .t b{display:block;font-size:15px}.gm-head .t small{color:#bfd3d3;font-size:11.5px}
+.gm-x{border:0;background:rgba(255,255,255,.12);color:#fff;width:34px;height:34px;border-radius:8px;font-size:15px;cursor:pointer}
+.gm-g{margin:12px 14px 6px;font:800 11px/1 var(--erp-font,sans-serif);text-transform:uppercase;letter-spacing:.5px;color:var(--erp-muted,#6b7a7c)}
+.gm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 10px}
+.gm-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:78px;padding:9px 4px;background:#fff;border:1px solid var(--erp-line,#e7e3d8);border-radius:12px;text-decoration:none;color:var(--erp-ink,#0f2a2e);text-align:center}
+.gm-tile .e{font-size:24px;line-height:1}.gm-tile .e svg{width:24px;height:24px;color:var(--lwb-teal,#0b3b40)}
+.gm-tile b{font:700 12px/1.2 var(--erp-font,sans-serif)}
+.gm-tile.on{border-color:var(--lwb-gold,#c8a54b);background:var(--lwb-gold-soft,#f5eedb);box-shadow:inset 0 0 0 1px var(--lwb-gold,#c8a54b)}
+.gm-tile:active{transform:scale(.97)}
+.gm-foot{display:flex;gap:8px;margin:14px 10px 4px}
+.gm-foot button{flex:1;border:1px solid var(--lwb-teal,#0b3b40);background:#fff;color:var(--lwb-teal,#0b3b40);border-radius:9px;padding:9px;font:700 13px var(--erp-font,sans-serif);cursor:pointer}
+.gm-foot .gm-out{border-color:#e3c3c3;color:#c62828}
+body.gm-sheet-open{overflow:hidden}
+@media(min-width:761px){.gm-sheet{align-items:center;padding:20px}.gm-panel{border-radius:16px;max-height:90vh}}

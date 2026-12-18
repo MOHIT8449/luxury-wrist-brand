@@ -5,6 +5,14 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+## Godown Manager tile menu on phone (18 Dec 2026, Mohit)
+
+Mohit picked "screen 6" from the Godown Manager app design (thread: Design Godown Manager role app). For role `warehouse`
+on phone / tablet (≤980px): bottom bar = Today · Loading · Inward (Purchase list) · Stock · More. More or ☰ opens
+`gmTiles()` in `erp-shell.js`: big tiles in 4 groups (Daily work, Stock, People & vehicles, Me), only pages this login
+may open (`menuForMe`); any other ticked page shows under "Other". "Full list" opens the old side menu. Desktop unchanged.
+Test: `tests/gm-menu` (playwright). No SQL.
+
 ## Driver trip v3: register new shop, cash in vehicle, cash with drivers (18 Dec 2026, Mohit)
 
 Mohit asked for a Rapido-style driver flow (prototype approved in the project thread). Gate OTP, in-app map with Hindi voice,
