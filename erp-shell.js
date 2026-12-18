@@ -805,7 +805,7 @@
     const ck=()=>{if(!window.LWBCmdK)return;LWBCmdK.mount({items:groups.flatMap(g=>g.items.map(i=>({...i,g:g.group}))),role,can,find:findModules,
       onWord:w=>payWordOpen(role,w).then(ok=>{if(!ok)location.href="cashbook.html#k="+w})})};
     if(window.LWBCmdK)ck();
-    else if(!document.querySelector('script[src*="erp-cmdk.js"]')){const s=document.createElement("script");s.src="erp-cmdk.js?v=20261217ck";s.onload=ck;document.head.appendChild(s)}
+    else if(!document.querySelector('script[src*="erp-cmdk.js"]')){const s=document.createElement("script");s.src="erp-cmdk.js?v=20261218ic";s.onload=ck;document.head.appendChild(s)}
     else document.querySelector('script[src*="erp-cmdk.js"]').addEventListener("load",ck);
     if(si&&!si.dataset.ck){si.dataset.ck="1";si.readOnly=false;
       const pop=e=>{if(!window.LWBCmdK)return;e.preventDefault();const v=si.value;si.value="";si.blur();top.querySelector(".erp-results")?.classList.remove("open");LWBCmdK.open(v)};

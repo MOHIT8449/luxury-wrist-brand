@@ -6,6 +6,19 @@
 
 
 
+## Search with ICICI-style category tiles (18 Dec 2026, Mohit)
+
+- Mohit sent the ICICI business app search (category tabs + round icons) and asked for the same; party search must stay.
+- `erp-cmdk.js` (Ctrl K / top-bar search / M menu search): chip row under the box (All, Sales, Payments, Accounts, Stock,
+  Purchase, Masters, Admin; "More" for non-Admin). Empty box = Recent parties (3) + Most used (8) + every category as round
+  tiles (8 a row computer, 4 a row phone). A chip shows one category; ← → change chip when the box is empty.
+- Tiles (`CATS`): [title, icon, href, keywords, need]. Shown only when `cfg.can()` allows the page (need = any one page,
+  "!page" = must not have it). Tiles open the right tab: accounts-dashboard.html?tab=cheques / ?new=IN, party-billing.html?tab=make,
+  accounts-books.html?v=led / v=out / v=day / v=rec. Cashier "Receive payment" = accounts-dashboard.html?new=PAY.
+- Most used = tile opens + page visits counted in localStorage `lwbCkUse`, padded with `MOST_DEF`.
+- Typing: parties, party actions, order no. as before; then matching tiles ("Pages" grid) and "More pages" from Module Search.
+- Badge: Approvals count (LWBApprovals.load, approvals.js loaded on demand), cached 3 min in sessionStorage. No SQL.
+- Tests: tests/cmdk (tiles by role, chips, typing, party search). Cache key erp-cmdk.js?v=20261218ic.
 ## Clean top bar, one date on the Dashboard, profit with ROI (18 Dec 2026, Mohit)
 
 - Mohit: after the header only notifications, Call, M and Logout. `erp-shell.js` `slimTop()` (every page, computer + phone):
