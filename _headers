@@ -86,10 +86,6 @@
   Cache-Control: no-cache
 /role-dashboard.css
   Cache-Control: no-cache
-/magic-ui.css
-  Cache-Control: no-cache
-/magic-ui.js
-  Cache-Control: no-cache
 /order-entry
   Cache-Control: no-cache
 /order-entry.html
