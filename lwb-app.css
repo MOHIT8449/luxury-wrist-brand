@@ -21,7 +21,8 @@ body.erp.erp-corp .erp-bnav a.new .c svg{width:24px;height:24px;stroke-width:2.2
 body.erp.erp-corp .erp-bnav a.new{color:var(--la-ink)}
 body.erp .erp-main :is(button,.erp-btn,a.bz-k,button.bz-k,.la-q,.la-hero a,.la-hero button,tr.po-row):active{transform:scale(.985)}
 body.erp .erp-main :is(button,.erp-btn,.bz-k,.la-q,tr.po-row){transition:transform .12s ease,box-shadow .15s ease,background-color .15s ease}
-body.erp .erp-main>*{animation:laIn .22s ease both}
+/* fill 'backwards', not 'both': a kept transform makes every position:fixed bar inside (Order Entry Save bar) sit mid-page */
+body.erp .erp-main>*{animation:laIn .22s ease backwards}
 @keyframes laIn{from{opacity:0;transform:translateY(6px)}}
 body.erp .erp-toasts{top:auto!important;bottom:calc(84px + env(safe-area-inset-bottom));left:12px;right:12px}
 body.erp .erp-toast{border-left:0;border-radius:12px;background:var(--la-ink);color:#fff;border-color:var(--la-ink);transform:translateY(12px)}
@@ -142,7 +143,7 @@ body.erp .erp-data-scroll.erp-tcards table:not(table table)>tbody>tr{margin:0 0 
 body.erp .erp-data-scroll.erp-tcards{background:transparent;border:0;box-shadow:none}
 /* popups rise from the bottom like a sheet */
 body.erp :is(.overlay,.modal-overlay){align-items:flex-end!important;padding:0!important}
-body.erp :is(.overlay,.modal-overlay)>:is(.modal,.modal-content,.modal-box){width:100%!important;max-width:100%!important;margin:0!important;border-radius:20px 20px 0 0!important;max-height:92dvh;animation:laUp .26s cubic-bezier(.2,.8,.2,1) both;padding-bottom:env(safe-area-inset-bottom)}
+body.erp :is(.overlay,.modal-overlay)>:is(.modal,.modal-content,.modal-box){width:100%!important;max-width:100%!important;margin:0!important;border-radius:20px 20px 0 0!important;max-height:92dvh;animation:laUp .26s cubic-bezier(.2,.8,.2,1) backwards;padding-bottom:env(safe-area-inset-bottom)}
 @keyframes laUp{from{transform:translateY(40px);opacity:0}}
 body.erp .erp-empty{color:var(--la-muted);text-align:center;padding:22px 12px}
 /* page tabs as chips that swipe sideways */
@@ -179,3 +180,8 @@ body.la-on #taskAlert .tk-al :is(small,.go,.n-late){display:none}
   body.erp .erp-main :is(button,.erp-btn,.bz-k,.la-q,tr.po-row),body.erp.erp-corp .erp-bnav a{transition:none;transform:none!important}
 }
 }
+/* Order Entry (New PO / Modify): Save bar sits just above the bottom bar and its raised gold New PO button,
+   never over the SKU lines (Mohit, 18 Dec 2026). */
+body.erp.erp-corp.compact-entry.has-bnav .actions{bottom:calc(84px + env(safe-area-inset-bottom))}
+body.erp.erp-corp.compact-entry.has-bnav{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+body.erp.erp-corp.compact-entry.has-bnav.kb-open{padding-bottom:40vh}
