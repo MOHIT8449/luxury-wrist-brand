@@ -53,3 +53,44 @@ test('ctrl k: party actions by role, pages, esc',{skip:!chromium&&'playwright no
     await n.close();
   }finally{await b.close()}
 });
+
+// ICICI-style category tiles (Mohit, 18 Dec 2026): empty box = category chips + round tiles, only pages this
+// login may open; a chip shows one category; typing finds tiles; party search stays as before.
+const tiles=p=>p.$$eval('.lwb-ck a.it.tl .t',a=>a.map(x=>x.textContent));
+test('ctrl k: category tiles by role, chips, typing',{skip:!chromium&&'playwright not installed'},async()=>{
+  const b=await chromium.launch();
+  try{
+    const p=await page(b,'admin');
+    await p.keyboard.press('Control+k');await p.waitForTimeout(200);
+    const chips=await p.$$eval('.lwb-ck .cats button',a=>a.map(x=>x.textContent));
+    for(const c of ['All','Sales','Payments','Accounts','Stock','Purchase','Masters','Admin'])assert.ok(chips.includes(c),'chip '+c+': '+chips.join('|'));
+    let t=await tiles(p);
+    for(const x of ['New PO','Receive payment','Party ledger','Outstanding','Cash in','Bills to make','Stock now'])assert.ok(t.includes(x),'admin tile '+x);
+    await p.click('.lwb-ck .cats button[data-c="pay"]');await p.waitForTimeout(100);
+    t=await tiles(p);
+    assert.ok(t.includes('Cash in')&&t.includes('Cheques'),'payments: '+t.join('|'));
+    assert.ok(!t.includes('New PO')&&!t.includes('Stock now'),'only payments');
+    assert.equal(await p.$eval('.lwb-ck a.it.tl[title^="Cheques"]',a=>a.getAttribute('href')),'accounts-dashboard.html?tab=cheques');
+    await p.fill('.lwb-ck input','ledger');await p.waitForTimeout(200);
+    await p.click('.lwb-ck .cats button[data-c="all"]');await p.waitForTimeout(100);
+    t=await tiles(p);
+    for(const x of ['Party ledger','Staff ledger','Vehicle ledger','Pallet ledger'])assert.ok(t.includes(x),'ledger tile '+x+': '+t.join('|'));
+    await p.fill('.lwb-ck input','shree');await p.waitForTimeout(300);
+    assert.ok((await texts(p)).some(x=>/Ledger · SHREE/.test(x)),'party search still works');
+    await p.close();
+
+    const c=await page(b,'cashier');
+    await c.keyboard.press('Control+k');await c.waitForTimeout(200);
+    t=await tiles(c);
+    assert.ok(t.includes('Cash in')&&t.includes('Cash day book'),'cashier: cash tiles '+t.join('|'));
+    assert.ok(!t.includes('New PO')&&!t.includes('Manage users')&&!t.includes('New purchase'),'cashier: no PO / admin / purchase');
+    await c.close();
+
+    const s=await page(b,'sales');
+    await s.keyboard.press('Control+k');await s.waitForTimeout(200);
+    t=await tiles(s);
+    assert.ok(t.includes('New PO')&&t.includes('My orders'),'salesman: '+t.join('|'));
+    assert.ok(!t.includes('Cash in')&&!t.includes('Bills to make')&&!t.includes('Manage users'),'salesman: no cash / bills / admin');
+    await s.close();
+  }finally{await b.close()}
+});
