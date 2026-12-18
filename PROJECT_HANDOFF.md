@@ -5,6 +5,18 @@
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+
+## Driver delivery: prototype screens 5 Unload, 6 Payment, 7 Return (18 Dec 2026, Mohit)
+
+`driver-delivery.html` popup restyled as the approved prototype: green header "Unload / Payment / Return · Party" with a
+muted bill line; the Delivery tab is merged into Unload (Item / Sent / Given table, Given = sent less this bill's
+not-rejected returns with a red −n badge, Bill / return / Net rows, Full / Partial / Not delivered chips, "Next: Payment →").
+Payment: "How did party pay?" chips (Cash, Cheque, UPI, Bank deposit, Credit; one online way per bill, as the RPC stores one),
+cheque / UPI / bank photo, Bill amount / Collected / Short badge, "No payment" goes on to Return; after saving the
+payment the Return step opens. Return: in-vehicle chip, item table with reason badges, Return value / Godown will check /
+Net rows, "No return" + "Done · Next stop" (back to My Trip). No SQL; RPCs unchanged. Not built: party WhatsApp OTP
+(needs a Meta-approved template), old-stock returns (no such return type yet).
+
 ## Godown Manager tile menu on phone (18 Dec 2026, Mohit)
 
 Mohit picked "screen 6" from the Godown Manager app design (thread: Design Godown Manager role app). For role `warehouse`
