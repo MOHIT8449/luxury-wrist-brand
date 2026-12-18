@@ -1,21 +1,21 @@
--- LUXURY WRIST BRAND ERP — SELF PICKUP / CASH SALE / DIRECT VEHICLE: LOADED = DELIVERED (2 Dec 2026)
+-- LUXURY WRIST BRAND ERP — SELF PICKUP / CASH SALE: LOADED = DELIVERED (2 Dec 2026)
 --
 -- Runs by itself when merged to main (after lwb_admin_mark_load_deliver_setup.sql, lwb_po_out_for_delivery_setup.sql,
 -- lwb_loading_qty_ok_setup.sql). Safe to run again. Nothing is dropped or deleted.
 --
 -- Mohit (2 Dec 2026): in a Self Pickup PO (Cash Sale is always Self Pickup) the party takes the goods itself, so once
 -- the Godown Manager marks it Loaded the goods are with the party. "Out for delivery" (Gate Pass) and "Delivered"
--- (driver) never happen, so these POs sat in Loaded / Out for delivery for ever (92 live on 2 Dec 2026). A Direct
--- Vehicle PO (company truck straight to the party) is treated the same way.
+-- (driver) never happen, so these POs sat in Loaded / Out for delivery for ever (92 live on 2 Dec 2026).
+-- Direct Vehicle / Direct Dispatch POs are NOT touched: they run on the Direct Dispatch page (18 Dec 2026).
 --
---   * lwb_auto_deliver_pickup(order, at): Self Pickup / Direct Vehicle PO that is loaded and has no open loaded-qty
+--   * lwb_auto_deliver_pickup(order, at): Self Pickup PO that is loaded and has no open loaded-qty
 --     check (lwb_loading_qty_checks PENDING / REJECTED) gets
 --       - an Out for delivery row  (lwb_po_out_delivery, out_by_name 'Auto (Self pickup)'), so it leaves the Gate Pass list,
 --       - a Delivered mark         (lwb_admin_order_marks kind DELIVERED, role AUTO), so every screen counts it delivered
 --         (PO list, summary cards, Party Billing, dashboards: they already read these marks).
 --     A driver report Delivered / Partial or an existing mark is kept as it is.
 --   * trigger on orders (status -> loaded) and on lwb_loading_qty_checks (Sales Head OKs the loaded qty) call it.
---   * the old Self Pickup / Direct Vehicle POs already loaded are done once here, dated on their loading day,
+--   * the old Self Pickup POs already loaded are done once here, dated on their loading day,
 --     without the "Order Delivered" bell (no flood of old bells).
 -- The Tally bill is not needed first: a loaded PO with no bill still shows in "Bill pending".
 -- No stock, qty, bill, payment or ledger row is changed. Admin can still "Undo Delivered" one by hand.
@@ -28,8 +28,7 @@ ALTER TABLE public.lwb_admin_order_marks ALTER COLUMN marked_by DROP NOT NULL;
 CREATE OR REPLACE FUNCTION public.lwb_is_pickup_tp(p_tp text)
 RETURNS text LANGUAGE sql IMMUTABLE SET search_path = ''
 AS $fn$
-  SELECT CASE WHEN upper(btrim(split_part(coalesce(p_tp,''), '|', 1))) LIKE 'SELF%' THEN 'Self pickup'
-              WHEN upper(btrim(split_part(coalesce(p_tp,''), '|', 1))) LIKE 'DIRECT%' THEN 'Direct vehicle' END;
+  SELECT CASE WHEN upper(btrim(split_part(coalesce(p_tp,''), '|', 1))) LIKE 'SELF%' THEN 'Self pickup' END;
 $fn$;
 REVOKE ALL ON FUNCTION public.lwb_is_pickup_tp(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.lwb_is_pickup_tp(text) TO authenticated;
@@ -106,7 +105,7 @@ BEGIN
 END
 $q$;
 
--- One-time catch-up: Self Pickup / Direct Vehicle POs already loaded, dated on their loading day, no bells.
+-- One-time catch-up: Self Pickup POs already loaded, dated on their loading day, no bells.
 DO $c$
 DECLARE r record; v_bell boolean;
 BEGIN

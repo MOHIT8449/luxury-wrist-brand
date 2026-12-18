@@ -53,13 +53,13 @@ const bellsBefore=(await db.query(`select count(*)::int n from erp_notifications
 
 await db.exec(await readFile(new URL('../../lwb_self_pickup_loaded_delivered_setup.sql',import.meta.url),'utf8'));
 
-test('catch-up: old loaded Self Pickup / Direct Vehicle POs become delivered on their loading day, no bells',async()=>{
+test('catch-up: old loaded Self Pickup POs become delivered (Direct Dispatch untouched) on their loading day, no bells',async()=>{
   const m=await marks(oldSelf);
   assert.equal(m.length,1);assert.equal(m[0].kind,'DELIVERED');assert.equal(m[0].r,'AUTO');assert.equal(m[0].n,'Auto (Self pickup)');
   const d3=(await db.query(`select ((now()-interval '3 days') at time zone 'Asia/Kolkata')::date::text d`)).rows[0].d;
   assert.equal(m[0].d,d3);
   assert.equal((await outRow(oldSelf)).n,'Auto (Self pickup)');
-  assert.equal((await marks(oldDv))[0].n,'Auto (Direct vehicle)');
+  assert.equal((await marks(oldDv)).length,0,'Direct Dispatch PO is untouched');assert.equal(await outRow(oldDv),undefined);
   assert.equal((await marks(oldDel)).length,0,'Godown delivery is untouched');assert.equal(await outRow(oldDel),undefined);
   assert.equal((await marks(oldOpen)).length,0,'not loaded yet');
   const om=await marks(oldMarked);assert.equal(om.length,1);assert.equal(om[0].r,'ADMIN','Admin mark kept');
