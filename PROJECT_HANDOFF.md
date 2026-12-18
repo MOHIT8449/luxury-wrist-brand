@@ -6,6 +6,12 @@
 
 
 
+## Dashboard: Magic UI look (19 Dec 2026, Mohit)
+- Mohit (voice): make the ERP look better with Magic UI (magicui.design). The ERP is plain HTML/JS (no React / Tailwind), so the Magic UI effects are rebuilt in plain CSS/JS (MIT licence): `magic-ui.css` + `magic-ui.js`, linked only from `dashboard.html` for now. No logic, data or SQL changes.
+- Effects: Number Ticker (sales banner, Collection / Outstanding, KPI cards, phone sales card count up; ends on the page's own text; a refresh mid-count wins), Blur Fade (cards fade in only in the first 4 s, never on the 60 s refresh), Magic Card (gold light under the mouse, PC only), Border Beam (gold light round the approvals box when approvals wait; phone sales card), Shimmer Button (Review now, Give task, phone New PO), Dot Pattern (light dots behind the page). All motion off with "reduce motion".
+- To undo: remove the two tags after `claude-ui.css` in `dashboard.html`. To add to another page: link the same two files and add that page's card classes to `FADE_SEL` / `NUM_SEL` / `SPOT_SEL` in `magic-ui.js`.
+- Test: `tests/magic-ui` (3 tests). Screenshots + GIFs: project files `screenshots/magic-ui-dashboard/`.
+
 ## Coca-Cola Direct dispatch + ECRS truck confirm + signed pallet page (18 Dec 2026, Mohit)
 - Coca-Cola only (Rajnigandha untouched). SQL: `lwb_direct_dispatch_setup.sql`; test: `tests/direct-dispatch` (PGlite, 8 tests). Design doc: claude.ai artifact NedbmApQJ5Akdx11cpAopN.
 - Rule from Mohit: every screen, task, notification and message text is English only (he talks in Hindi, the software stays English).

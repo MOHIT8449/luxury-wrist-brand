@@ -1,0 +1,65 @@
+/* Magic UI look for the Dashboard (Mohit, 18 Dec 2026).
+   Effects from Magic UI (magicui.design, MIT licence) rebuilt in plain CSS + magic-ui.js, because the ERP has
+   no React / Tailwind: Blur Fade (cards come in softly on open), Number Ticker (big amounts count up),
+   Magic Card (soft light follows the mouse on cards), Border Beam (a light runs round the approvals box when
+   something waits), Shimmer Button (main buttons shine), Dot Pattern (light dots behind the page).
+   Only looks: no page logic changes. Motion is off for "reduce motion" phones/PCs. Remove this file's <link>
+   and magic-ui.js to go back. */
+
+@property --mu-a{syntax:"<angle>";inherits:false;initial-value:0deg}
+
+/* Dot Pattern: very light teal dots behind the Dashboard. */
+html body main#dashboard.erp-main{
+  background-image:radial-gradient(rgba(0,67,77,.075) 1px,transparent 1.2px);
+  background-size:18px 18px;background-attachment:local}
+
+/* Blur Fade: added by magic-ui.js only on the first paint, never on the 60 s refresh. */
+.mu-in{animation:muIn .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--mu-i,0) * 45ms)}
+@keyframes muIn{from{opacity:0;filter:blur(6px);transform:translateY(8px)}to{opacity:1;filter:none;transform:none}}
+
+/* Magic Card: soft gold light that follows the mouse (PC only). magic-ui.js sets --mx / --my. */
+@media (hover:hover) and (pointer:fine){
+  html body .lh-k,html body .bz-k,html body .lh-card,html body .bz-c,html body .rd-card,html body .lh-q{
+    transition:box-shadow .2s ease,border-color .2s ease,transform .2s ease}
+  html body .lh-k:hover,html body .bz-k:hover,html body .lh-card:hover,html body .bz-c:hover,html body .rd-card:hover{
+    background-image:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(201,162,74,.16),transparent 70%)!important;
+    border-color:#e2cf98!important;box-shadow:0 6px 18px rgba(0,47,55,.08)}
+  html body .lh-k:hover,html body .bz-k:hover{transform:translateY(-1px)}
+  html body .lh-q:hover{background-image:radial-gradient(90px circle at var(--mx,50%) var(--my,50%),rgba(201,162,74,.2),transparent 75%)}
+  html body .lh-q:hover i{transform:translateY(-2px) scale(1.06)}
+  html body .lh-q i{transition:transform .2s ease}
+}
+
+/* Border Beam: a gold light runs round the approvals box while approvals wait. */
+html body .lh-ap:not(.zero){position:relative;isolation:isolate}
+html body .lh-ap:not(.zero)::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2px;pointer-events:none;
+  background:conic-gradient(from var(--mu-a),transparent 0 72%,#c9a24a 82%,#fff3c4 88%,#00434d 94%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:muBeam 5s linear infinite}
+@keyframes muBeam{to{--mu-a:360deg}}
+
+/* Sales banner (PC): one slow light sweep across, like Magic UI's shine. */
+html body .lh-ban{position:relative;overflow:hidden}
+html body .lh-ban::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.10) 50%,transparent 60%);
+  background-size:250% 100%;background-position:120% 0;animation:muSweep 7s ease-in-out 1s infinite}
+@keyframes muSweep{0%,60%{background-position:120% 0}100%{background-position:-120% 0}}
+
+/* Shimmer Button: main action buttons shine every few seconds. */
+html body .lh-btn.pri,html body .hero-btn.pri,html body .erp-bnav a.new .c{
+  background-image:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.28) 50%,transparent 65%)!important;
+  background-size:260% 100%!important;background-repeat:no-repeat!important;animation:muShim 3.6s ease-in-out infinite}
+@keyframes muShim{0%,55%{background-position:130% 0}100%{background-position:-130% 0}}
+
+/* Phone: sales card gets a soft gold edge glow; quick tiles lift on tap. */
+html body .la-hero{position:relative;isolation:isolate}
+html body .la-hero::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--mu-a),transparent 0 70%,#c9a24a 85%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:muBeam 6s linear infinite;opacity:.9}
+
+@media (prefers-reduced-motion:reduce){
+  .mu-in,html body .lh-ap::after,html body .lh-ban::before,html body .lh-btn.pri,html body .hero-btn.pri,
+  html body .erp-bnav a.new .c,html body .la-hero::after{animation:none!important}
+  html body .lh-k:hover,html body .bz-k:hover{transform:none}
+}

@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../../magic-ui.css"><script src="../../magic-ui.js"></script></head>
+<body><main id="dashboard" class="erp-main"><div id="slot"></div></main>
+<script>
+// Draws the cards a bit after load, like the Dashboard does after its data arrives.
+setTimeout(()=>{document.getElementById('slot').innerHTML=
+ '<div class="lh-ban"><button class="lh-t"><h2>₹2,21,786 <span class="w">sales</span></h2></button></div>'+
+ '<button class="lh-k"><span><small>Orders</small><b>27</b></span></button>'+
+ '<div class="la-hero"><button class="big">₹2.22 L</button></div>'},300);
+</script></body></html>
