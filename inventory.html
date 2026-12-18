@@ -160,8 +160,6 @@
         <div class="hc-menu"><button type="button" class="hc-btn red" id="gearBtn" title="Columns" aria-label="Columns"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.3 2.9a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.3-2.9a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
           <div class="hc-drop" id="gearDrop" hidden>
             <div class="hd">Show columns</div>
-            <label><input type="checkbox" data-col="ea" checked> Pieces (EA)</label>
-            <label><input type="checkbox" data-col="cs" checked> Cases (CS / IC)</label>
             <label><input type="checkbox" data-col="avl" checked> Avl (free to sell)</label>
             <label><input type="checkbox" data-col="ld" checked> Loaded</label>
           </div></div>
@@ -457,23 +455,27 @@
     let cols={ea:true,cs:true,avl:true,ld:true};
     try{const c=JSON.parse(localStorage.getItem("lwb_inv_cols")||"null");if(c)cols={...cols,...c}}catch(e){}
     const latestRate=id=>{const l=inLines.find(x=>x.sku.id===id&&x.rate);return l?l.rate:0};
-    const LOC={DAMAGE:"Damage Location",LEAKAGE:"Leakage Location",GASLESS:"Gasless Location",LOSS:"Loss / Shortage"};
+    const LOC={DAMAGE:"Damage Location",LEAKAGE:"Leakage Location",BREAKAGE:"Breakage Location",EXPIRY:"Expiry Location",LOSS:"Loss / Shortage",GASLESS:"Gasless Location",LOOSE:"Loose Location"};
+    // Mohit 18 Dec 2026 (3rd round): own tabs for Gasless and Loose; Damage & Leakage takes damage, leakage, breakage, expiry and loss.
+    const GROUP={gas:["GASLESS"],dmg:["DAMAGE","LEAKAGE","BREAKAGE","EXPIRY","LOSS"],loose:["LOOSE"]};
+    const HELD_TITLE={gas:"Gasless",dmg:"Damage & Leakage",loose:"Loose"};
 
-    function heldRows(){
-      const out=[];
+    function heldRows(g){
+      const out=[],ok=GROUP[g]||[];
       for(const h of held){
-        if(!LOC[h.bucket])continue;
+        if(!ok.includes(h.bucket))continue;
         if(h.pcs)out.push({sku:h.sku,bucket:h.bucket,pcs:h.pcs,pending:false,last:h.last});
         if(h.pending)out.push({sku:h.sku,bucket:h.bucket,pcs:h.pending,pending:true,last:h.last});
       }
       return out.sort((a,b)=>a.sku.name.localeCompare(b.sku.name)||a.bucket.localeCompare(b.bucket));
     }
 
-    const TABS=[["stock","Saleable",()=>live.length],["rc","RC Product",()=>0],["dmg","Damage-Shortage",()=>heldRows().length],["exp","Expiring Soon",null],["add","Add",null]];
+    const TABS=[["stock","Saleable",()=>live.length],["gas","Gasless",()=>heldRows("gas").length],["dmg","Damage & Leakage",()=>heldRows("dmg").length],["loose","Loose",()=>heldRows("loose").length],["exp","Expiring Soon",null],["add","Add",null]];
+    const HELD=["gas","dmg","loose"];
     const VIEWS=["in","out","moves"];
     function renderTabs(){
       el("tabs").innerHTML=TABS.map(([id,label,n])=>{
-        if(id==="add")return '<div class="hc-menu"><button type="button" class="hc-tab" id="addBtn">Add<span class="plus">+</span></button><div class="hc-drop" id="addDrop" hidden><a href="goods-inward.html">Goods Inward (purchase)</a><a href="stock-transfer.html">Stock Transfer (damage, leakage, gasless)</a><a href="stock-audit.html">Night Stock Audit (godown count)</a><a href="opening-stock.html">Opening Stock</a></div></div>';
+        if(id==="add")return '<div class="hc-menu"><button type="button" class="hc-tab" id="addBtn">Add<span class="plus">+</span></button><div class="hc-drop" id="addDrop" hidden><a href="goods-inward.html">Goods Inward (purchase)</a><a href="stock-transfer.html">Stock Transfer (damage, leakage, gasless, loose)</a><a href="stock-audit.html">Night Stock Audit (godown count)</a><a href="opening-stock.html">Opening Stock</a></div></div>';
         return '<button type="button" class="hc-tab'+(id===tab?" active":"")+'" data-tab="'+id+'">'+esc(label)+(n?'<span class="n">'+fmt(n())+"</span>":"")+"</button>";
       }).join("");
     }
@@ -493,7 +495,7 @@
       box.hidden=false;
       box.innerHTML='<label>Warehouse <i>*</i><select disabled><option>Main Warehouse (MW001)</option></select></label>'
         +'<label>Storage Location Type <i>*</i><select id="locType"><option value="">All locations</option>'
-        +Object.entries(LOC).map(([k,v])=>'<option value="'+k+'"'+(locType===k?" selected":"")+">"+esc(v)+"</option>").join("")+"</select></label>";
+        +GROUP.dmg.map(k=>[k,LOC[k]]).map(([k,v])=>'<option value="'+k+'"'+(locType===k?" selected":"")+">"+esc(v)+"</option>").join("")+"</select></label>";
     }
 
     function renderChips(){
@@ -511,39 +513,39 @@
     }
 
     const match=(c,d)=>(!fCode||nameKey(c).includes(nameKey(fCode)))&&(!fDesc||nameKey(d).includes(nameKey(fDesc)));
-    const fltRow=(cells)=>'<tr class="flt">'+cells.map(c=>c==="code"?'<td><input data-f="code" placeholder="Item code" value="'+esc(fCode)+'"></td>':c==="desc"?'<td><input data-f="desc" placeholder="Description" value="'+esc(fDesc)+'"></td>':'<td class="e"></td>').join("")+"</tr>";
+    const fltRow=(cells)=>'<tr class="flt">'+cells.map(c=>c==="code"?'<td><input data-f="code" placeholder="Item code" value="'+esc(fCode)+'"></td>':c==="desc"?'<td><input data-f="desc" placeholder="Item name" value="'+esc(fDesc)+'"></td>':'<td class="e"></td>').join("")+"</tr>";
     const th=(t,cls,info)=>"<th"+(cls?' class="'+cls+'"':"")+">"+esc(t)+(info?'<i class="i" title="'+esc(info)+'">i</i>':"")+"</th>";
 
-    // Saleable: Item Code | Description | BUOM | OnHand | Bkd | Avl | Loaded (EA = pieces, CS = cases / IC)
+    // Saleable: Item Name | BUOM | OnHand | Bkd | Avl | Loaded, cases only (Mohit: no item code, no pieces)
     function saleableView(){
       const f=(CHIPS.find(c=>c[0]===chip)||CHIPS[0])[2];
-      let rows=stockLines().filter(f).filter(x=>match(code(x.s),x.name));
+      let rows=stockLines().filter(f).filter(x=>match("",x.name));
       if(chip.startsWith("idle"))rows.sort((a,b)=>b.idle-a.idle);
       if(chip==="short")rows.sort((a,b)=>a.free/a.s.pack-b.free/b.s.pack);
-      const xhead=["Item Code","Description","BUOM","OnHand(EA)","OnHand(CS)","Bkd(EA)","Bkd(CS)","Avl(EA)","Avl(CS)","Loaded(EA)","Loaded(CS)","Status"];
-      rows=rows.map(x=>({...x,key:x.id,data:[code(x.s),x.name,unitOf(x.s),x.hand,+csNum(x.hand,x.s).toFixed(2),x.bkd,+csNum(x.bkd,x.s).toFixed(2),x.free,+csNum(x.free,x.s).toFixed(2),x.outP,+csNum(x.outP,x.s).toFixed(2),x.st[0]]}));
+      const xhead=["Item Name","BUOM","OnHand(CS)","Bkd(CS)","Avl(CS)","Loaded(CS)","Status"];
+      rows=rows.map(x=>({...x,key:x.id,data:[x.name,unitOf(x.s),+csNum(x.hand,x.s).toFixed(2),+csNum(x.bkd,x.s).toFixed(2),+csNum(x.free,x.s).toFixed(2),+csNum(x.outP,x.s).toFixed(2),x.st[0]]}));
       return {title:"Saleable",xhead,rows,err:errors.stock,
-        note:ledger?"<b>OnHand</b> = stock in the main godown on the As On date. <b>Bkd</b> = booked on POs not loaded yet. <b>Avl</b> = OnHand − Bkd; red means more is booked than the godown has (a purchase bill may not be entered yet). <b>Loaded</b> = loaded on vehicles in the dates of the top bar. EA = pieces, CS = cases (IC for Rajnigandha). Tap › to see how the number was made."
+        note:ledger?"<b>OnHand</b> = stock in the main godown on the As On date. <b>Bkd</b> = booked on POs not loaded yet. <b>Avl</b> = OnHand − Bkd; red means more is booked than the godown has (a purchase bill may not be entered yet). <b>Loaded</b> = loaded on vehicles in the dates of the top bar. All numbers are in cases (IC for Rajnigandha). Tap › to see how the number was made."
           :"OnHand = saleable stock now. Bkd and Avl show after the Inventory update is live."};
     }
 
     function saleableTable(rows){
       const C=(on,h)=>on?h:"";
-      const ea=cols.ea,cs=cols.cs||!cols.ea;
+      const ea=false,cs=true;
       const pair=(lbl,pcs,s,cls,phHide)=>C(ea,'<td class="num ph-hide'+(cls?" "+cls:"")+'">'+n2(pcs)+"</td>")+C(cs,'<td class="num'+(phHide?" ph-hide":"")+(cls?" "+cls:"")+'" data-l="'+esc(lbl)+'">'+n2(csNum(pcs,s))+"</td>");
       let h='<table class="hc-t hc-sale"><thead><tr><th class="ex"></th><th class="cb"><input type="checkbox" id="cbAll" aria-label="Select all"'+(rows.length&&rows.every(r=>selected.has(r.id))?" checked":"")+"></th>"
-        +th("Item Code","","SKU number in SKU Master")+th("Description","","SKU name")+th("BUOM","","Unit the SKU is sold in")
+        +th("Item Name","","SKU name")+th("BUOM","","Unit the SKU is sold in")
         +C(ea,th("OnHand(EA)","num","Pieces in the godown"))+C(cs,th("OnHand(CS)","num","Cases in the godown"))
         +C(ea,th("Bkd(EA)","num","Pieces booked on POs not loaded yet"))+C(cs,th("Bkd(CS)","num","Cases booked on POs not loaded yet"))
         +C(cols.avl&&ea,th("Avl(EA)","num","OnHand − Bkd, pieces"))+C(cols.avl&&cs,th("Avl(CS)","num","OnHand − Bkd, cases"))
         +C(cols.ld&&ea,th("Loaded(EA)","num","Pieces loaded on vehicles in the dates"))+C(cols.ld&&cs,th("Loaded(CS)","num","Cases loaded on vehicles in the dates"))
-        +"</tr>"+fltRow(["e","e","code","desc"])+"</thead><tbody>";
-      const per=(ea?1:0)+(cs?1:0),ncol=5+per*(2+(cols.avl?1:0)+(cols.ld?1:0));
+        +"</tr>"+fltRow(["e","e","desc"])+"</thead><tbody>";
+      const per=(ea?1:0)+(cs?1:0),ncol=4+per*(2+(cols.avl?1:0)+(cols.ld?1:0));
       for(const x of rows){
         const s=x.s,open=openRows.has(x.id),tag=isShort(x)?'<span class="tag r">Short</span>':x.hand<=0?'<span class="tag r">Out</span>':isLow(x)?'<span class="tag a">Low</span>':x.idle>=IDLE_BAD?'<span class="tag a">Not selling</span>':"";
         const avlCls=x.free<0?"neg":x.free===0?"zero":"";
         h+='<tr class="row sku'+(open?" open":"")+'" data-sku="'+esc(x.id)+'"><td class="ex ph-hide">&#8250;</td><td class="cb ph-hide"><input type="checkbox" data-cb="'+esc(x.id)+'"'+(selected.has(x.id)?" checked":"")+' aria-label="Select"></td>'
-          +'<td class="code wide">'+esc(code(s))+'</td><td class="desc wide">'+esc(x.name)+tag+(x.hand>0?saleLine(x.age).replace("inv-ls","ls"):"")+'</td><td class="ph-hide">'+esc(unitOf(s))+"</td>"
+          +'<td class="desc wide">'+esc(x.name)+tag+(x.hand>0?saleLine(x.age).replace("inv-ls","ls"):"")+'</td><td class="ph-hide">'+esc(unitOf(s))+"</td>"
           +pair("OnHand ("+unitOf(s)+")",x.hand,s,x.hand<0?"neg":"")
           +pair("Bkd ("+unitOf(s)+")",x.bkd,s,x.bkd?"":"zero")
           +(cols.avl?pair("Avl ("+unitOf(s)+")",x.free,s,avlCls):"")
@@ -555,26 +557,26 @@
       if(showTotal){
         const S=(k,pos)=>rows.reduce((a,r)=>a+(pos?Math.max(0,r[k]):r[k]),0),SC=(k,pos)=>rows.reduce((a,r)=>a+csNum(pos?Math.max(0,r[k]):r[k],r.s),0);
         const tp=(lbl,k,pos,ph)=>C(ea,'<td class="num ph-hide">'+n2(S(k,pos))+"</td>")+C(cs,'<td class="num'+(ph?" ph-hide":"")+'" data-l="'+lbl+'">'+n2(SC(k,pos))+"</td>");
-        h+='<tfoot><tr><td class="ph-hide"></td><td class="ph-hide"></td><td class="wide">Total</td><td class="ph-hide">'+fmt(rows.length)+' SKUs</td><td class="ph-hide"></td>'+tp("OnHand","hand",true)+tp("Bkd","bkd")+(cols.avl?tp("Avl","free",true):"")+(cols.ld?tp("Loaded","outP",false,true):"")+"</tr>"
+        h+='<tfoot><tr><td class="ph-hide"></td><td class="ph-hide"></td><td class="wide">Total <span class="ls">'+fmt(rows.length)+' SKUs</span></td><td class="ph-hide"></td>'+tp("OnHand","hand",true)+tp("Bkd","bkd")+(cols.avl?tp("Avl","free",true):"")+(cols.ld?tp("Loaded","outP",false,true):"")+"</tr>"
           +(rows.some(isShort)?'<tr><td class="ph-hide"></td><td class="ph-hide"></td><td class="wide neg" colspan="'+(ncol-2)+'">Short on '+fmt(rows.filter(isShort).length)+" SKUs: "+esc(LWBBrand.packSum(rows.filter(isShort).map(r=>({pcs:-r.free,per:r.s.pack,unit:r.s.unit}))))+" more booked than the godown has</td></tr>":"")+"</tfoot>";
       }
       return h+"</table>";
     }
 
     // Damage-Shortage: one line per SKU and location, like the portal's Storage Location list.
-    function dmgView(){
-      const rows=heldRows().filter(r=>!locType||r.bucket===locType).filter(r=>match(code(r.sku),r.sku.name)).map(r=>{
+    function heldView(g){
+      const rows=heldRows(g).filter(r=>g!=="dmg"||!locType||r.bucket===locType).filter(r=>match("",r.sku.name)).map(r=>{
         const mrp=r.sku.mrpCase?r.sku.mrpCase/r.sku.pack:0,pp=latestRate(r.sku.id);
-        return {...r,key:r.sku.id+r.bucket+r.pending,mrp,pp,data:[code(r.sku),r.sku.name,mrp||"",pp||"",unitOf(r.sku),+csNum(r.pcs,r.sku).toFixed(2),0,LOC[r.bucket]+(r.pending?" (waiting approval)":"")]};
+        return {...r,key:r.sku.id+r.bucket+r.pending,mrp,pp,data:[r.sku.name,mrp||"",pp||"",g==="loose"?"PC":unitOf(r.sku),g==="loose"?r.pcs:+csNum(r.pcs,r.sku).toFixed(2),0,LOC[r.bucket]+(r.pending?" (waiting approval)":"")]};
       });
-      return {title:"Damage-Shortage",xhead:["Item Code","Description","MRP","P. Price","BUOM","On Hand","Booked","Location"],rows,
+      return {title:HELD_TITLE[g],xhead:["Item Name","MRP","P. Price","BUOM","On Hand","Booked","Location"],rows,
         err:!ledger&&errors.ledger?"This list shows after the Inventory update is live.":null,
-        note:"Stock kept aside from saleable through Stock Transfer. On Hand is in cases (IC for Rajnigandha). A yellow box is waiting for approval. None of this is in Saleable OnHand. P. Price = last purchase rate per case in the dates."};
+        note:g==="loose"?"Good stock that came out of its case (loose packing), moved here through Stock Transfer or the Damage Register. On Hand is in pieces. Repack sends it back to Saleable. A yellow box is waiting for approval.":"Stock kept aside from saleable through Stock Transfer. On Hand is in cases (IC for Rajnigandha). A yellow box is waiting for approval. None of this is in Saleable OnHand. P. Price = last purchase rate per case in the dates."};
     }
     function dmgTable(rows){
-      let h='<table class="hc-t"><thead><tr><th class="cb"><input type="checkbox" disabled aria-label="Select all"></th>'+th("Item Code","","SKU number in SKU Master")+th("Description","","SKU name")+th("MRP","num")+th("P. Price","num")+th("BUOM","","Unit")+th("On Hand","num")+th("Booked","num")+th("Location")+"</tr>"
-        +fltRow(["e","code","desc","e","e","e","e","e","e"])+"</thead><tbody>";
-      for(const r of rows)h+='<tr class="row"><td class="cb ph-hide"><input type="checkbox" aria-label="Select"></td><td class="code wide">'+esc(code(r.sku))+'</td><td class="desc wide">'+esc(r.sku.name)+'</td><td class="num ph-hide">'+(r.mrp?fmt(Math.round(r.mrp*100)/100):"—")+'</td><td class="num ph-hide">'+(r.pp?n2(r.pp):"—")+'</td><td class="ph-hide">'+esc(unitOf(r.sku))+'</td><td class="num" data-l="On Hand ('+esc(unitOf(r.sku))+')"><span class="hc-box'+(r.pending?" p":"")+'">'+n2(csNum(r.pcs,r.sku))+'</span></td><td class="num" data-l="Booked">0.00</td><td data-l="Location">'+esc(LOC[r.bucket])+(r.pending?' <span class="tag a">waiting approval</span>':"")+"</td></tr>";
+      let h='<table class="hc-t"><thead><tr><th class="cb"><input type="checkbox" disabled aria-label="Select all"></th>'+th("Item Name","","SKU name")+th("MRP","num")+th("P. Price","num")+th("BUOM","","Unit")+th(tab==="loose"?"On Hand (PC)":"On Hand","num")+th("Booked","num")+th("Location")+"</tr>"
+        +fltRow(["e","desc","e","e","e","e","e","e"])+"</thead><tbody>";
+      for(const r of rows)h+='<tr class="row"><td class="cb ph-hide"><input type="checkbox" aria-label="Select"></td><td class="desc wide">'+esc(r.sku.name)+'</td><td class="num ph-hide">'+(r.mrp?fmt(Math.round(r.mrp*100)/100):"—")+'</td><td class="num ph-hide">'+(r.pp?n2(r.pp):"—")+'</td><td class="ph-hide">'+(tab==="loose"?"PC":esc(unitOf(r.sku)))+'</td><td class="num" data-l="On Hand ('+(tab==="loose"?"PC":esc(unitOf(r.sku)))+')"><span class="hc-box'+(r.pending?" p":"")+'">'+(tab==="loose"?fmt(r.pcs):n2(csNum(r.pcs,r.sku)))+'</span></td><td class="num" data-l="Booked">0.00</td><td data-l="Location">'+esc(LOC[r.bucket])+(r.pending?' <span class="tag a">waiting approval</span>':"")+"</td></tr>";
       return h+"</tbody></table>";
     }
 
@@ -590,9 +592,8 @@
       el("totalBox").hidden=tab!=="stock";
       el("totalBtn").textContent=showTotal?"Hide Total":"Show Total";
       title.hidden=!VIEWS.includes(tab);
-      if(tab==="rc"){current={title:"RC Product",rows:[]};box.innerHTML='<div class="inv-empty">No returnable glass bottles or crates are kept in this ERP, so RC Product stays at 0.</div>';foot.innerHTML="";el("tabNote").innerHTML="";return}
       if(tab==="exp"){current={title:"Expiring Soon",rows:[]};box.innerHTML=expTable();foot.innerHTML="";el("tabNote").innerHTML="";return}
-      const v=tab==="stock"?saleableView():tab==="dmg"?dmgView():view();
+      const v=tab==="stock"?saleableView():HELD.includes(tab)?heldView(tab):view();
       let rows=v.rows;
       if(VIEWS.includes(tab)){const q=nameKey(fDesc);rows=q?rows.filter(r=>nameKey(r.key).includes(q)):rows;title.textContent=v.title+(brand?" · "+brandName():"")}
       current={...v,rows};
@@ -601,9 +602,9 @@
       const pages=Math.max(1,Math.ceil(rows.length/perPage));if(page>pages)page=pages;
       const from=(page-1)*perPage,shown=rows.slice(from,from+perPage);
       if(tab==="stock")box.innerHTML=saleableTable(shown);
-      else if(tab==="dmg")box.innerHTML=dmgTable(shown);
+      else if(HELD.includes(tab))box.innerHTML=dmgTable(shown);
       else box.innerHTML=rows.length?simpleTable(v,shown).replace('class="inv-t','class="hc-t inv-t'):"";
-      if(!rows.length)box.innerHTML+='<div class="inv-empty">'+(fCode||fDesc?"No rows match the filter.":tab==="stock"&&chip==="short"?"No SKU is short. Every booked PO has stock.":tab==="stock"&&chip==="low"?"No SKU is low or out of stock.":tab==="stock"&&chip.startsWith("idle")?"Every SKU in stock sold in these days.":tab==="dmg"?"No damage, leakage, gasless or loss stock.":"No entries for the selected dates.")+"</div>";
+      if(!rows.length)box.innerHTML+='<div class="inv-empty">'+(fCode||fDesc?"No rows match the filter.":tab==="stock"&&chip==="short"?"No SKU is short. Every booked PO has stock.":tab==="stock"&&chip==="low"?"No SKU is low or out of stock.":tab==="stock"&&chip.startsWith("idle")?"Every SKU in stock sold in these days.":tab==="gas"?"No gasless stock.":tab==="loose"?"No loose stock.":tab==="dmg"?"No damage, leakage, breakage, expiry or loss stock.":"No entries for the selected dates.")+"</div>";
       foot.innerHTML='<div class="hc-pg"><button type="button" data-pg="first"'+(page<=1?" disabled":"")+' aria-label="First page">&laquo;</button><button type="button" data-pg="prev"'+(page<=1?" disabled":"")+' aria-label="Previous page">&lsaquo;</button><button type="button" class="cur">'+page+'</button><button type="button" data-pg="next"'+(page>=pages?" disabled":"")+' aria-label="Next page">&rsaquo;</button><button type="button" data-pg="last"'+(page>=pages?" disabled":"")+' aria-label="Last page">&raquo;</button></div>'
         +'<label class="hc-per"><select id="perPage">'+[50,100,200,500].map(n=>"<option"+(n===perPage?" selected":"")+">"+n+"</option>").join("")+"</select> Items per page</label>"
         +'<span class="hc-view">View '+(rows.length?fmt(from+1):0)+" - "+fmt(from+shown.length)+" of "+fmt(rows.length)+"</span>";
@@ -631,7 +632,7 @@
       const okTab=t=>TABS.some(x=>x[0]===t&&x[0]!=="add")||VIEWS.includes(t);
       try{const t=localStorage.getItem("lwb_inventory_tab");if(okTab(t))tab=t}catch(e){}
       const p=new URLSearchParams(location.search).get("tab");if(okTab(p))tab=p;
-      if(p==="held")tab="dmg";
+      if(p==="held")tab="dmg";if(p==="rc")tab="gas";
       const pq=new URLSearchParams(location.search).get("q");if(pq)fDesc=pq; // All Listings → Stock of one SKU
       const closeDrops=keep=>document.querySelectorAll(".hc-drop").forEach(d=>{if(d!==keep)d.hidden=true});
       document.addEventListener("click",e=>{
