@@ -13,10 +13,13 @@
 html:has(script[src^="erp-shell.js"][data-auto]):not(.erp-ready) body{visibility:hidden;animation:erpBootShow 0s 8s forwards}
 @keyframes erpBootShow{to{visibility:visible}}
 html:has(script[src^="erp-shell.js"][data-auto]):not(.erp-ready) .erp-dlg-back{visibility:visible}
-/* LWB loading sign (Mohit 11 Dec 2026): LWB logo in a dark circle, gold ring turning around it, "Loading…" below. */
-html:has(script[src^="erp-shell.js"][data-auto]):not(.erp-ready):not(:has(.erp-dlg-back))::after{content:"Loading…";position:fixed;inset:0;display:grid;place-items:center;padding-top:124px;background:url("assets/lwb-loader.webp") 50% calc(50% - 30px)/62px auto no-repeat,radial-gradient(circle at 50% calc(50% - 30px),#1f2a37 41px,transparent 42px),#f4f5f7;color:#6b7785;font:600 15px "Fira Sans",Arial,sans-serif;z-index:99999}
-html:has(script[src^="erp-shell.js"][data-auto]):not(.erp-ready):not(:has(.erp-dlg-back))::before{content:"";position:fixed;left:50%;top:calc(50% - 30px);width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:3px solid rgba(201,162,39,.16);border-top-color:#c9a227;border-right-color:#e6c85a;animation:lwbBootSpin .9s linear infinite;z-index:100000}
+/* LWB loading sign (Mohit 18 Dec 2026, design 1): LWB logo still in the middle, one thin ring turning slowly round it
+   (faint track + short gold arc), "Loading…" below. Fades in after 0.45 s so a fast load never flashes it. */
+html:has(script[src^="erp-shell.js"][data-auto]):not(.erp-ready):not(:has(.erp-dlg-back))::after{content:"Loading…";position:fixed;inset:0;display:grid;place-items:center;padding-top:124px;background:url("assets/lwb-loader.webp") 50% calc(50% - 30px)/60px auto no-repeat,#f4f5f7;color:#6b7785;font:600 15px "Fira Sans",Arial,sans-serif;letter-spacing:.2px;z-index:99999;animation:lwbBootIn .25s ease-out .45s both}
+html:has(script[src^="erp-shell.js"][data-auto]):not(.erp-ready):not(:has(.erp-dlg-back))::before{content:"";position:fixed;left:50%;top:calc(50% - 30px);width:96px;height:96px;margin:-48px 0 0 -48px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='47' fill='none' stroke='rgba(31,42,55,.1)' stroke-width='2'/%3E%3Ccircle cx='50' cy='50' r='47' fill='none' stroke='%23c9a227' stroke-width='2' stroke-linecap='round' pathLength='100' stroke-dasharray='28 72'/%3E%3C/svg%3E") center/100% 100% no-repeat;animation:lwbBootIn .25s ease-out .45s both,lwbBootSpin 1.3s linear infinite;z-index:100000}
 @keyframes lwbBootSpin{to{transform:rotate(360deg)}}
+@keyframes lwbBootIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){html:has(script[src^="erp-shell.js"][data-auto]):not(.erp-ready):not(:has(.erp-dlg-back))::before{animation-duration:.25s,3s}}
 /* "Checking account access..." line before the shell: same look as the Loading line, not a plain white serif page. */
 body > #loading.status{font:600 15px "Fira Sans",Arial,sans-serif;color:#6b7785;text-align:center;padding:80px 20px}
 html:has(body > #loading.status){background:#f4f5f7}
