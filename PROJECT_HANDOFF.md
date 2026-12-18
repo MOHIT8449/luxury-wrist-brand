@@ -6,6 +6,12 @@
 
 
 
+## Dashboard review fixes (18 Dec 2026, Mohit)
+
+- Admin Dashboard: when the side column (#rdSide) has nothing visible, Order Flow and Salesman sit side by side at full width
+  (role-dashboard.css, :has()). Top SKUs table on phone stays a table (data-noreflow, no margin bar). P&L net loss row forced red.
+  Note: Recent orders on the home already shows only the latest 6 (lwb-home.js .limit(6)). No SQL.
+
 ## Clean top bar, one date on the Dashboard, profit with ROI (18 Dec 2026, Mohit)
 
 - Mohit: after the header only notifications, Call, M and Logout. `erp-shell.js` `slimTop()` (every page, computer + phone):

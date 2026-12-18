@@ -304,3 +304,19 @@ button.bz-k:focus-visible{outline:2px solid #c9b26a;outline-offset:2px}
 .bz-k .bz-badge{display:inline-block;padding:0 6px;border-radius:9px;line-height:16px}
 .bz-k .bz-badge.up{background:#e3f4ea}.bz-k .bz-badge.dn{background:#fde8e8}
 .bz-pl .bz-mask{font-style:normal;color:#55656f;letter-spacing:.08em;cursor:pointer}
+/* Mohit's review (18 Dec 2026): Admin Dashboard has no side cards most days, so Order Flow and Salesman sat at 60 % width
+   with an empty right side: when the side column is empty they sit next to each other, full width. Top SKUs on a phone stays
+   a small table (was one tall card per SKU). */
+@media(min-width:1101px){
+  #roleDash .rd-grid:not(:has(#rdSide>:not([hidden]))){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #roleDash .rd-grid:not(:has(#rdSide>:not([hidden])))>.rd-col:first-child{display:contents}
+  #roleDash .rd-grid:not(:has(#rdSide>:not([hidden])))>#rdSide{display:none}
+}
+@media(max-width:600px){
+  .bz-sk{table-layout:fixed;width:100%}
+  .bz-sk td,.bz-sk th{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+  .bz-sk th:first-child,.bz-sk td:first-child{width:38%}
+  .bz-sk .bz-mg .bz-bar{display:none}.bz-sk .bz-mg small{font-weight:700}
+}
+/* loss = red, profit = green (a theme file was turning a loss green) */
+html body .bz-pl tr.big.neg td{color:#c62828!important;background:#fdecec!important}
