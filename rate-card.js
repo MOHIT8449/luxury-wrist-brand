@@ -6,6 +6,9 @@
      landing + margin per case. Admin: "With ROI" switch. Sales Head: Net landing (no ROI), the word ROI is not shown.
    - Salesman: view only, no landing / margin.
    - 16 Dec 2026 (Mohit): 📷 Image = clean photo of pack + rate only (for the party on WhatsApp); "With ROI" switch back for Admin.
+   - 18 Dec 2026 (Mohit): tick packs (☐ per row, ☐ on top = all on screen) -> "📤 Send N" = image / WhatsApp text of only those
+     packs with category + rate. Every Share / Copy / Download / WhatsApp is kept (lwb_rate_quote_setup.sql); "🕘 Sent" shows
+     which list went to this party on which day, at what rate, by whom. Landing / margin / ROI never go to the party.
    Uses the page's own globals (order-entry.html): selectedParty, offerRates, partyRates, slab3BySku, landingBySku,
    rateSettings, pickGrade, focusSlab, slabRateFor, currentSlab, partyRateNow, calcLanding, loadPartyRates. */
 (function(){
@@ -13,6 +16,7 @@
   let canEditRates = false, peopleOpen = false, histOpen = -1, histRows = null;
   let roiLines = new Map();
   let imgOpen = false, lastRows = [];   // 16 Dec 2026 (Mohit): 📷 Image view; packs on screen now
+  let sel = new Set(), lastAll = [], sentOpen = false, sentRows = null, sentPick = -1, quoteDone = null;   // 18 Dec 2026: ticked pack indexes, sent lists
   let flt = "all", askEdits = new Map(), askBusy = false;   // filter chip, typed "Party asks ₹" per pack   // pack / item key -> {roi, offer_no}: Party Rate Offer lines marked "ROI rate" (Admin / Sales Head)
   const css = `
 #rateCardDlg{width:min(600px,calc(100vw - 16px));max-height:calc(100dvh - 16px);margin:auto;inset:0;height:fit-content;border:0;border-radius:12px;padding:0;box-shadow:0 18px 50px #18284140}
@@ -103,6 +107,29 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
 .rc-ib{display:flex;gap:6px;flex-wrap:nowrap}
 .rc-ib button{height:34px;padding:0 12px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;border:1px solid #d5dae2;background:#fff;color:#1c2836;white-space:nowrap}
 .rc-ib .g{background:#12632f;border-color:#12632f;color:#fff}
+.rc-cs{width:30px}
+.rc-t th.rc-ck,.rc-t td.rc-ck{text-align:center;padding-left:2px;padding-right:2px}
+.rc-ck input{width:18px;height:18px;margin:0;cursor:pointer;accent-color:#12632f;vertical-align:middle}
+.rc-ck input:disabled{cursor:default;opacity:.35}
+tr.rc-sel td{background:#eefaf1}
+.rc-img.snd{background:#12632f;border-color:#12632f;color:#fff}
+.rc-ib{flex-wrap:wrap;justify-content:center}
+.rc-ib .wa{border-color:#16a34a;color:#15803d}
+.rc-ok{color:#12632f!important;font-weight:800}
+.rc-sl{display:grid;gap:6px;padding:6px 0}
+.rc-sl>p{margin:0;font-size:12px;color:#6b7686}
+.rc-sc{border:1px solid #e3e7ee;border-radius:8px;background:#fff}
+.rc-sc>button{display:flex;width:100%;align-items:center;gap:8px;border:0;background:none;padding:8px 10px;text-align:left;cursor:pointer;font-size:13px;color:#1c2836}
+.rc-sc>button b{flex:1;min-width:0}.rc-sc>button small{color:#6b7686;font-weight:700;font-size:11.5px;white-space:nowrap}
+.rc-sc.on{border-color:#12632f}.rc-sc.on>button{background:#f2faf4}
+.rc-sd{padding:4px 10px 10px}
+.rc-sd table{width:100%;border-collapse:collapse;font-size:12.5px}
+.rc-sd td{padding:4px 4px;border-bottom:1px solid #f0f2f5}.rc-sd td:last-child,.rc-sd th:last-child{text-align:right;white-space:nowrap}
+.rc-sd th{font-size:10.5px;color:#5b6770;text-align:left;padding:3px 4px;text-transform:uppercase}
+.rc-sd .rc-cat td{background:#f6f7f9;font-weight:800;font-size:11px;color:#5b6770}
+.rc-sd .rc-now{display:block;font-size:10.5px;font-weight:700}
+.rc-sd .acts{display:flex;gap:6px;margin-top:8px}
+.rc-sd .acts button{height:30px;padding:0 12px;border-radius:8px;border:1px solid #12632f;background:#fff;color:#12632f;font-weight:800;font-size:12px;cursor:pointer}
 .gt-rc{height:28px;padding:0 11px;border-radius:999px;border:1px solid #1d5fa8;background:#eef4fc;color:#1d5fa8;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap}
 .gt-rc:hover{background:#dbe8f8}
 @media (max-width:560px){
@@ -113,6 +140,7 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
   .rc-wd{display:none}.rc-tools input{flex-basis:90px}
   .rc-tools{flex-wrap:wrap}.rc-flt{width:100%}.rc-flt button{flex:1;padding:0 4px}
   .rc-ca{width:66px}.rc-ask{width:60px;font-size:12px}.rc-as{white-space:normal}
+  .rc-cs{width:26px}
 }`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
@@ -129,20 +157,23 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     d = document.createElement("dialog"); d.id = "rateCardDlg"; d.setAttribute("aria-labelledby", "rcTitle");
     d.innerHTML = '<div class="rc-wrap"><div class="rc-head"><div style="flex:1;min-width:0"><h3 id="rcTitle">Rate card</h3><small id="rcSub"></small></div>' +
       '<button type="button" class="rc-x" aria-label="Close" data-close>✕</button></div>' +
-      '<div class="rc-tools"><input id="rcFind" type="search" placeholder="Find pack (e.g. 250)" autocomplete="off"><button type="button" id="rcRoi" class="rc-roi on" hidden>With ROI</button><button type="button" id="rcImg" class="rc-ppl rc-img" title="Photo of pack name + rate only, to send the party on WhatsApp">📷 Image</button><button type="button" id="rcPpl" class="rc-ppl" hidden title="Who can change rates">👥 Who can change</button><button type="button" id="rcReq" class="rc-ppl rc-req" hidden title="Lower rates salesmen asked on POs: Approve / Reject here">📩 Requests <b id="rcReqN"></b></button><span class="rc-flt" id="rcFlt"></span></div>' +
+      '<div class="rc-tools"><input id="rcFind" type="search" placeholder="Find pack (e.g. 250)" autocomplete="off"><button type="button" id="rcRoi" class="rc-roi on" hidden>With ROI</button><button type="button" id="rcImg" class="rc-ppl rc-img" title="Photo of pack name + rate only, to send the party on WhatsApp">📷 Image</button><button type="button" id="rcSent" class="rc-ppl" title="Rate lists sent to this party: which day, which rate">🕘<span class="rc-wd"> Sent</span></button><button type="button" id="rcPpl" class="rc-ppl" hidden title="Who can change rates">👥 Who can change</button><button type="button" id="rcReq" class="rc-ppl rc-req" hidden title="Lower rates salesmen asked on POs: Approve / Reject here">📩 Requests <b id="rcReqN"></b></button><span class="rc-flt" id="rcFlt"></span></div>' +
       '<div class="rc-list" id="rcList"></div>' +
       '<div class="rc-foot"><span class="rc-note" id="rcNote"></span><a id="rcMore" class="rc-more" href="party-rates.html" target="_blank" rel="noopener" hidden title="Rarely needed: one-time offer, many parties at once, WhatsApp image, ROI report">More ↗</a><button type="button" id="rcAsk" class="rc-asks" hidden disabled title="Send the rate the party asks to Sales Head / Admin">Send rate ask</button><button type="button" id="rcSave" class="rc-save" hidden disabled>Save</button><button type="button" data-close>Close</button></div></div>';
     document.body.appendChild(d);
     d.querySelectorAll("[data-close]").forEach(b => b.onclick = () => close());
-    d.addEventListener("cancel", e => { if((edits.size || askEdits.size) && !confirm("Changed rates are not saved. Close?")) e.preventDefault(); });
+    // Esc on the WhatsApp share popup (moved inside this one) closes only that popup, not the Rate card.
+    d.addEventListener("keydown", e => { if(e.key === "Escape" && d.querySelector(".lwb-ws-back")) d._wsEsc = Date.now(); }, true);
+    d.addEventListener("cancel", e => { if(d.querySelector(".lwb-ws-back") || Date.now() - (d._wsEsc || 0) < 600){ e.preventDefault(); return; } if((edits.size || askEdits.size) && !confirm("Changed rates are not saved. Close?")) e.preventDefault(); });
     d.querySelector("#rcFind").oninput = () => paint();
     d.querySelector("#rcRoi").onclick = () => { roiOn = !roiOn; paint(); };
-    d.querySelector("#rcImg").onclick = () => { imgOpen = !imgOpen; peopleOpen = false; imgOpen ? image() : paint(); foot(); };
+    d.querySelector("#rcImg").onclick = () => { imgOpen = !imgOpen; peopleOpen = false; sentOpen = false; quoteDone = null; imgOpen ? image() : paint(); foot(); };
+    d.querySelector("#rcSent").onclick = () => { sentOpen = !sentOpen; imgOpen = false; peopleOpen = false; sentOpen ? sent() : paint(); foot(); };
     d.querySelector("#rcSave").onclick = save;
     d.querySelector("#rcAsk").onclick = sendAsks;
     d.querySelector("#rcReq").onclick = () => { if(window.LWBRateRecheck) LWBRateRecheck.open(); };
     document.addEventListener("lwb-rate-ask-decided", reqCount);
-    d.querySelector("#rcPpl").onclick = () => { peopleOpen = !peopleOpen; imgOpen = false; peopleOpen ? people() : paint(); foot(); };
+    d.querySelector("#rcPpl").onclick = () => { peopleOpen = !peopleOpen; imgOpen = false; sentOpen = false; peopleOpen ? people() : paint(); foot(); };
     return d;
   }
   function close(){
@@ -227,11 +258,14 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
   function paint(){
     const d = dlg(), list = d.querySelector("#rcList"), q = d.querySelector("#rcFind").value.trim().toUpperCase();
     const canEdit = canEditRates, showL = head() && rateSettings && landingBySku.size > 0;
-    d.querySelector("#rcRoi").hidden = !(admin() && showL) || peopleOpen || imgOpen;
-    const ib = d.querySelector("#rcImg"); ib.hidden = peopleOpen; ib.classList.toggle("on", imgOpen); ib.textContent = imgOpen ? "← Rates" : "📷 Image";
+    d.querySelector("#rcRoi").hidden = !(admin() && showL) || peopleOpen || imgOpen || sentOpen;
+    const ib = d.querySelector("#rcImg"); ib.hidden = peopleOpen || sentOpen; ib.classList.toggle("on", imgOpen); ib.classList.toggle("snd", !imgOpen && sel.size > 0);
+    ib.textContent = imgOpen ? "← Rates" : sel.size ? "📤 Send " + sel.size : "📷 Image";
+    ib.title = sel.size ? "Image / WhatsApp of the " + sel.size + " ticked pack" + (sel.size > 1 ? "s" : "") + " for the party (kept in 🕘 Sent)" : "Photo of pack name + rate only, to send the party on WhatsApp. Tick packs to send only those.";
+    const sb = d.querySelector("#rcSent"); sb.hidden = peopleOpen || imgOpen; sb.classList.toggle("on", sentOpen); sb.innerHTML = sentOpen ? "← Rates" : '🕘<span class="rc-wd"> Sent</span>';
     const pb = d.querySelector("#rcPpl"); pb.hidden = !admin(); pb.innerHTML = peopleOpen ? "← Rates" : '👥<span class="rc-wd"> Who can change</span>';
-    d.querySelector("#rcMore").hidden = !head() || peopleOpen || imgOpen;
-    if(peopleOpen || imgOpen) return;
+    d.querySelector("#rcMore").hidden = !head() || peopleOpen || imgOpen || sentOpen;
+    if(peopleOpen || imgOpen || sentOpen) return;
     const rb = d.querySelector("#rcRoi"); rb.classList.toggle("on", roiOn); rb.innerHTML = '<span class="rc-wd">With </span>ROI' + (roiOn ? " ✓" : "");
     rb.title = roiOn ? "Landing after the company ROI. Tap to see landing without ROI" : "Tap to see every landing after the company ROI";
     if(!packs){ list.innerHTML = '<p class="rc-empty">Loading…</p>'; return; }
@@ -239,7 +273,7 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     const inBrand = p => typeof brandHasSku !== "function" || typeof brandChoice === "undefined" || !brandChoice || p.skus.some(k => brandHasSku(k));
     // SKU Master sequence (Mohit 6 Dec 2026): packs follow the lowest sequence of their SKUs; packs with none keep Rate & Scheme order.
     const pseq = p => { const n = window.LWBSkuRank ? p.skus.map(k => LWBSkuRank.seq(k)).filter(Boolean) : []; return n.length ? Math.min(...n) : Infinity; };
-    const bp = packs.filter(inBrand).map((p, i) => [p, pseq(p), i]).sort((a, b) => (a[1] - b[1]) || (a[2] - b[2])).map(x => x[0]);
+    const bp = lastAll = packs.filter(inBrand).map((p, i) => [p, pseq(p), i]).sort((a, b) => (a[1] - b[1]) || (a[2] - b[2])).map(x => x[0]);
     // Never bought / stopped (30+ days) for this party + its asked rates (push-items.js, Mohit 6 Dec 2026).
     const PS = window.LWBPush && LWBPush.state.ok ? LWBPush : null;
     const stOf = p => PS ? PS.statusOf(p.skus) : null;
@@ -258,8 +292,9 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     const showA = !canEdit && !!PS;   // cannot change the rate here: type what the party asks
     if(!rows.length){ list.innerHTML = '<p class="rc-empty">' + (bp.length && flt !== "all" ? "No pack in this list." : bp.length ? "No pack matches." : packs.length ? "Rate card has no pack of the brand picked on top." : "No rate packs in Rate & Scheme yet.") + "</p>"; return; }
     const lh = admin() ? "Landing" : "Net landing";
-    list.innerHTML = '<table class="rc-t" data-cf-off><colgroup><col><col class="rc-cr">' + (showL ? '<col class="rc-cl"><col class="rc-cm">' : "") + (showA ? '<col class="rc-ca">' : "") + "</colgroup>" +
-      "<thead><tr><th>Pack</th><th>Rate ₹</th>" + (showL ? "<th>" + lh + "</th><th>Margin</th>" : "") + (showA ? "<th>Party asks ₹</th>" : "") + "</tr></thead><tbody>" +
+    const canTick = rows.filter(p => line(p).rate != null), allOn = canTick.length > 0 && canTick.every(p => sel.has(packs.indexOf(p)));
+    list.innerHTML = '<table class="rc-t" data-cf-off><colgroup><col class="rc-cs"><col><col class="rc-cr">' + (showL ? '<col class="rc-cl"><col class="rc-cm">' : "") + (showA ? '<col class="rc-ca">' : "") + "</colgroup>" +
+      "<thead><tr><th class=\"rc-ck\"><input type=\"checkbox\" id=\"rcAll\"" + (allOn ? " checked" : "") + (canTick.length ? "" : " disabled") + ' aria-label="Tick all packs on screen" title="Tick all packs on screen"></th>' + "<th>Pack</th><th>Rate ₹</th>" + (showL ? "<th>" + lh + "</th><th>Margin</th>" : "") + (showA ? "<th>Party asks ₹</th>" : "") + "</tr></thead><tbody>" +
       rows.map(p => {
         const L = line(p), i = packs.indexOf(p), ed = edits.has(i), r = ed ? edits.get(i) : L.rate;
         const ru = showL ? roiLine(i, L) : 0, ro = showL ? roiView(i, L) : 0, land0 = showL ? landing(L.key) : null, land = land0 == null ? null : land0 - ro, m = land != null && r != null && r !== "" ? number(r) - land : null;
@@ -270,22 +305,25 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
         const roU = ed ? ru : L.roiUsed;
         const tag = roU ? '<span class="rc-roitag">' + (admin() ? "ROI ₹" + nf(roU) + " used" : "Special rate") + "</span>" : "";
         const ps = stOf(p), ask = askOf(p), skuAdd = addSku(p);
-        const cls = [ed ? "rc-ch" : "", roU ? "rc-roi" : "", ps && ps.kind === "never" ? "rc-nv" : ps && ps.kind === "stopped" ? "rc-st" : ""].filter(Boolean).join(" ");
+        const on = sel.has(i);
+        const cls = [on ? "rc-sel" : "", ed ? "rc-ch" : "", roU ? "rc-roi" : "", ps && ps.kind === "never" ? "rc-nv" : ps && ps.kind === "stopped" ? "rc-st" : ""].filter(Boolean).join(" ");
         const pend = ask && ask.status === "PENDING" && PS && PS.isHead() ? '<div class="rc-pa">Party asks ₹' + nf(ask.asked) + (ask.by ? " · " + esc(ask.by) : "") +
           ' <button type="button" class="g" data-ask="' + ask.id + '" data-act="GIVE">Give</button><button type="button" data-ask="' + ask.id + '" data-act="COUNTER">Counter</button><button type="button" class="x" data-ask="' + ask.id + '" data-act="REJECT" aria-label="Reject">✕</button></div>' : "";
         const aw = askEdits.has(i) ? askEdits.get(i) : "";
         // Rate ask only for an item not taken for 30+ days, once in 30 days (lwb_party_rate_ask_rules_setup.sql).
         const blk = PS && !(ask && ask.status === "PENDING") ? PS.askBlock([p.pack].concat(p.skus), ps) : "";
         const aSt = !ask ? "" : ask.status === "PENDING" ? '<span class="rc-as p">₹' + nf(ask.asked) + " pending</span>" : ask.status === "REJECTED" ? '<span class="rc-as r">₹' + nf(ask.asked) + " rejected</span>" : '<span class="rc-as g">Given ₹' + nf(ask.final_rate) + "</span>";
-        return '<tr data-i="' + i + '"' + (cls ? ' class="' + cls + '"' : "") + '><td class="rc-p">' + (skuAdd ? '<button type="button" class="rc-add" data-add="' + i + '" title="Add ' + esc(skuAdd) + ' to this PO" aria-label="Add to PO">+</button>' : "") + "<b>" + esc(p.pack) + (ps ? PS.badge(ps) : "") + (canHist() ? '<button type="button" class="rc-i' + (histOpen === i ? " on" : "") + '" data-h="' + i + '" aria-label="Rate history of ' + esc(p.pack) + '" title="When this party\'s rate changed">i</button>' : "") + "</b><small" + (L.hi ? ' class="hi"' : "") + ">" + esc(L.src + (L.hi ? " · " + L.hi : "")) + (ps && ps.kind === "never" && PS.parties(skuAdd || p.skus[0]) ? " · " + PS.parties(skuAdd || p.skus[0]) + " parties buy" : ps && ps.kind !== "never" && ps.qty ? " · last " + nf(ps.qty) + " cs" : "") + "</small>" + tag + roiBtn + warn + pend + "</td>" +
+        return '<tr data-i="' + i + '"' + (cls ? ' class="' + cls + '"' : "") + '><td class="rc-ck"><input type="checkbox" class="rc-tk"' + (on ? " checked" : "") + (L.rate == null ? " disabled" : "") + ' aria-label="Tick ' + esc(p.pack) + ' to send"></td><td class="rc-p">' + (skuAdd ? '<button type="button" class="rc-add" data-add="' + i + '" title="Add ' + esc(skuAdd) + ' to this PO" aria-label="Add to PO">+</button>' : "") + "<b>" + esc(p.pack) + (ps ? PS.badge(ps) : "") + (canHist() ? '<button type="button" class="rc-i' + (histOpen === i ? " on" : "") + '" data-h="' + i + '" aria-label="Rate history of ' + esc(p.pack) + '" title="When this party\'s rate changed">i</button>' : "") + "</b><small" + (L.hi ? ' class="hi"' : "") + ">" + esc(L.src + (L.hi ? " · " + L.hi : "")) + (ps && ps.kind === "never" && PS.parties(skuAdd || p.skus[0]) ? " · " + PS.parties(skuAdd || p.skus[0]) + " parties buy" : ps && ps.kind !== "never" && ps.qty ? " · last " + nf(ps.qty) + " cs" : "") + "</small>" + tag + roiBtn + warn + pend + "</td>" +
           "<td>" + (canEdit ? '<input class="rc-in" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(r == null ? "" : r) + '" aria-label="Rate for ' + esc(p.pack) + '">'
             : L.rate == null ? '<span class="rc-r none">Not set</span>' : '<span class="rc-r">₹' + nf(L.rate) + "</span>") + "</td>" +
           (showL ? '<td class="rc-l">' + (land == null ? "—" : nf(land) + (admin() && ro > 0 ? '<small class="rc-roiv">ROI −' + nf(ro) + "</small>" : admin() && roiOn ? '<small class="rc-roiv" style="color:#8a93a0">No ROI</small>' : "")) + '</td><td class="rc-m ' + (m == null ? "" : m > 0 ? "pos" : "neg") + '">' + (m == null ? "—" : (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m))) + "</td>" : "") +
           (showA ? "<td>" + (blk ? '<span class="rc-as" style="color:#8a93a0;white-space:normal" title="Rate ask only for items not taken for 30+ days, once in 30 days">' + (blk === "Bought in the last 30 days" ? "—" : esc(blk)) + "</span>"
             : '<input class="rc-ask' + (aw ? " on" : "") + '" type="number" inputmode="decimal" step="0.01" min="0" placeholder="₹" value="' + esc(aw) + '" aria-label="Rate the party asks for ' + esc(p.pack) + '">' + aSt) + "</td>" : "") + "</tr>" +
-          (histOpen === i ? '<tr class="rc-h"><td colspan="' + ((showL ? 4 : 2) + (showA ? 1 : 0)) + '">' + histHtml() + "</td></tr>" : "");
+          (histOpen === i ? '<tr class="rc-h"><td colspan="' + ((showL ? 5 : 3) + (showA ? 1 : 0)) + '">' + histHtml() + "</td></tr>" : "");
       }).join("") + "</tbody></table>";
     list.querySelectorAll(".rc-i").forEach(b => b.onclick = () => openHist(Number(b.dataset.h)));
+    list.querySelectorAll(".rc-tk").forEach(c => c.onchange = () => { const i = Number(c.closest("tr").dataset.i); c.checked ? sel.add(i) : sel.delete(i); paint(); });
+    const ca = list.querySelector("#rcAll"); if(ca) ca.onchange = () => { canTick.forEach(p => { const i = packs.indexOf(p); ca.checked ? sel.add(i) : sel.delete(i); }); paint(); };
     list.querySelectorAll(".rc-roib").forEach(b => b.onclick = () => { const i = Number(b.dataset.roi); roiPick.has(i) ? roiPick.delete(i) : roiPick.add(i); paint(); });
     list.querySelectorAll(".rc-add").forEach(b => b.onclick = () => {
       const p = packs[Number(b.dataset.add)], name = addSku(p);
@@ -336,11 +374,14 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
   function foot(){
     const d = dlg(), b = d.querySelector("#rcSave"), n = edits.size;
     const ab = d.querySelector("#rcAsk"), na = askEdits.size;
-    ab.hidden = canEditRates || peopleOpen || imgOpen || !(window.LWBPush && LWBPush.state.ok); ab.disabled = !na || askBusy;
+    ab.hidden = canEditRates || peopleOpen || imgOpen || sentOpen || !(window.LWBPush && LWBPush.state.ok); ab.disabled = !na || askBusy;
     ab.textContent = askBusy ? "Sending…" : na ? "Send " + na + " rate ask" + (na > 1 ? "s" : "") : "Send rate ask";
-    b.hidden = !canEditRates || peopleOpen || imgOpen; b.disabled = !n || busy;
+    b.hidden = !canEditRates || peopleOpen || imgOpen || sentOpen; b.disabled = !n || busy;
     b.textContent = busy ? "Saving…" : n ? "Save " + n + " rate" + (n > 1 ? "s" : "") : "Save";
-    if(imgOpen){ d.querySelector("#rcNote").textContent = "Image: pack name + rate only."; return; }
+    if(!(imgOpen && quoteDone)) d.querySelector("#rcNote").classList.remove("rc-ok");
+    if(imgOpen){ if(!quoteDone) d.querySelector("#rcNote").textContent = "Pack, category + rate only. Kept in 🕘 Sent when you share it."; return; }
+    if(sentOpen){ d.querySelector("#rcNote").textContent = "Rate lists sent to this party, newest first."; return; }
+    if(sel.size && !n){ d.querySelector("#rcNote").textContent = sel.size + " pack" + (sel.size > 1 ? "s" : "") + " ticked. Tap 📤 Send on top."; return; }
     d.querySelector("#rcNote").textContent = canEditRates ? (n ? "Saved as this party's rate from today (Party Rate Offer)." : "Type a new rate to change it for this party.") : window.LWBPush && LWBPush.state.ok ? "Party asks ₹: only for items not taken 30+ days, once in 30 days." : "View only";
   }
 
@@ -446,16 +487,29 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     draw();
   }
   /* 16 Dec 2026 (Mohit): clean rate card photo for the party: only pack name + rate (no landing, margin, grade, offer).
-     Packs = the list on screen (search / All / Never / 30+), saved rates only. Phone: share sheet; computer: Copy / Download. */
+     Packs = the list on screen (search / All / Never / 30+), saved rates only. Phone: share sheet; computer: Copy / Download.
+     18 Dec 2026 (Mohit): packs ticked -> only those (in rate card order), grouped by category; + WhatsApp text; every send is
+     kept as one sent list (lwb_rate_quote_save) and shown under 🕘 Sent. */
+  // Category of a pack: SKU Master category of its SKUs (first one set), e.g. "250ML CSD", "CAN CSD".
+  function catOf(p){
+    if(typeof skuMasterByName === "undefined") return "";
+    for(const k of p.skus){ const c = String(skuMasterByName.get(k)?.category || "").trim(); if(c) return c.toUpperCase(); }
+    return "";
+  }
   function imgData(){
-    const ls = lastRows.map(p => ({pack: p.pack, rate: line(p).rate})).filter(x => x.rate != null && number(x.rate) > 0);
+    const src = sel.size ? lastAll.filter(p => sel.has(packs.indexOf(p))) : lastRows;
+    const ls = src.map(p => ({pack: p.pack, category: catOf(p), rate: line(p).rate})).filter(x => x.rate != null && number(x.rate) > 0);
+    // Category groups in the order they first come; packs keep their order inside a group.
+    const ord = []; ls.forEach(x => { if(!ord.includes(x.category)) ord.push(x.category); });
+    ls.sort((a, b) => ord.indexOf(a.category) - ord.indexOf(b.category));
     const b = typeof pickedBrand === "function" ? pickedBrand() : null;
     const dt = new Date().toLocaleDateString("en-GB", {day: "2-digit", month: "short", year: "numeric"}).replace(/ /g, "-");
-    return {party: String(selectedParty.customer_name || "").toUpperCase(), brand: b && b.name ? String(b.name).toUpperCase() : "", date: dt, lines: ls};
+    return {party: String(selectedParty.customer_name || "").toUpperCase(), brand: b && b.name ? String(b.name).toUpperCase() : "", date: dt, lines: ls, cats: ls.some(x => x.category)};
   }
   function drawImg(o){
-    const sc = 2, W = 520, TH = 64, rowH = 42, FT = (b, z) => (b ? "bold " : "") + z + 'px "Segoe UI",Arial,sans-serif';
-    const H = TH + rowH + o.lines.length * rowH + 30;
+    const sc = 2, W = 520, TH = 64, rowH = 42, catH = 28, FT = (b, z) => (b ? "bold " : "") + z + 'px "Segoe UI",Arial,sans-serif';
+    const nCat = o.cats ? new Set(o.lines.map(l => l.category)).size : 0;
+    const H = TH + rowH + o.lines.length * rowH + nCat * catH + 30;
     const cv = document.createElement("canvas"); cv.width = W * sc; cv.height = H * sc;
     const g = cv.getContext("2d"); g.scale(sc, sc); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
     const txt = (t, x, y, z, c, b, al, mw) => { g.fillStyle = c; g.textAlign = al || "left"; g.textBaseline = "middle"; let s = z; g.font = FT(b, s); while(mw && g.measureText(t).width > mw && s > 10){ s--; g.font = FT(b, s); } g.fillText(t, x, y); };
@@ -464,8 +518,14 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     txt([o.brand, "Rate per case", o.date].filter(Boolean).join("  ·  "), W / 2, 48, 13, "#dbe6f7", false, "center", W - 30);
     let y = TH; g.fillStyle = "#ffde59"; g.fillRect(0, y, W, rowH);
     txt("PACK", 20, y + rowH / 2, 14, "#000", true); txt("RATE ₹", W - 20, y + rowH / 2, 14, "#000", true, "right"); y += rowH;
-    o.lines.forEach((l, k) => {
-      g.fillStyle = k % 2 ? "#f7f9fc" : "#fff"; g.fillRect(0, y, W, rowH);
+    let cat = null, k = 0;
+    o.lines.forEach(l => {
+      if(o.cats && l.category !== cat){
+        cat = l.category; k = 0;
+        g.fillStyle = "#e8eef8"; g.fillRect(0, y, W, catH);
+        txt(cat || "OTHER", 20, y + catH / 2, 12.5, "#0b3d91", true, "left", W - 40); y += catH;
+      }
+      g.fillStyle = k++ % 2 ? "#f7f9fc" : "#fff"; g.fillRect(0, y, W, rowH);
       g.strokeStyle = "#dfe4ea"; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y + rowH - .5); g.lineTo(W, y + rowH - .5); g.stroke();
       txt(String(l.pack).toUpperCase(), 20, y + rowH / 2, 17, "#111", true, "left", W - 170);
       txt("₹ " + nf(number(l.rate)), W - 20, y + rowH / 2, 20, "#0b3d91", true, "right"); y += rowH;
@@ -474,26 +534,100 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
     g.strokeStyle = "#0b3d91"; g.lineWidth = 2; g.strokeRect(1, 1, W - 2, H - 2);
     return cv;
   }
+  // Same list as WhatsApp text: party, brand + date, then category blocks of "PACK - ₹ rate".
+  function waText(o){
+    const out = ["*" + o.party + "*", [o.brand, "Rate per case", o.date].filter(Boolean).join(" · ")];
+    let cat = null;
+    o.lines.forEach(l => {
+      if(o.cats && l.category !== cat){ cat = l.category; out.push("", "*" + (cat || "OTHER") + "*"); }
+      else if(!o.cats && cat === null){ cat = ""; out.push(""); }
+      out.push(String(l.pack).toUpperCase() + " - ₹" + nf(number(l.rate)));
+    });
+    out.push("", "- Luxury Wrist Brand");
+    return out.join("\n");
+  }
+  // Keep this list once as sent (first Share / Copy / Download / WhatsApp of this view).
+  async function record(o, via){
+    if(quoteDone) return;
+    quoteDone = {busy: true};
+    try{
+      const {data, error} = await db.rpc("lwb_rate_quote_save", {p: {party_name: selectedParty.customer_name, party_code: selectedParty.customer_code || null,
+        brand: o.brand || null, via, lines: o.lines.map(l => ({pack: l.pack, category: l.category || null, rate: number(l.rate)}))}});
+      if(error) throw error;
+      quoteDone = data || {}; sentRows = null;
+      const t = new Date(quoteDone.sent_at || Date.now()).toLocaleString("en-IN", {day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata"});
+      const n = document.getElementById("rcNote"); if(n){ n.textContent = "✓ Kept in 🕘 Sent · " + t + " · " + o.lines.length + " pack" + (o.lines.length > 1 ? "s" : ""); n.classList.add("rc-ok"); }
+    }catch(e){
+      quoteDone = null;
+      alert("Sent, but the list was not kept in 🕘 Sent: " + (e && e.message ? e.message : e));
+    }
+  }
+  async function shareJs(){
+    if(window.LWBShare) return window.LWBShare;
+    try{ await new Promise((ok, bad) => { const s = document.createElement("script"); s.src = "wa-share.js?v=20261207a"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }catch(e){}
+    return window.LWBShare || null;
+  }
   async function image(){
     const d = dlg(), list = d.querySelector("#rcList");
     paint(); foot();
     if(!packs){ list.innerHTML = '<p class="rc-empty">Loading…</p>'; return; }
     const o = imgData();
-    if(!o.lines.length){ list.innerHTML = '<p class="rc-empty">No pack with a rate in this list.</p>'; return; }
+    if(!o.lines.length){ list.innerHTML = '<p class="rc-empty">' + (sel.size ? "No ticked pack has a rate." : "No pack with a rate in this list.") + "</p>"; return; }
     const cv = drawImg(o), blob = await new Promise(ok => cv.toBlob(ok, "image/png"));
     const file = ("Rate card " + o.party + " " + o.date).replace(/[^\w .-]+/g, "").trim() + ".png";
     if(!imgOpen) return;
-    list.innerHTML = '<div class="rc-iv"><img alt="Rate card image" src="' + cv.toDataURL("image/png") + '"><p>' + o.lines.length + " pack" + (o.lines.length > 1 ? "s" : "") + " · pack name + rate only" + (edits.size ? " · unsaved rate changes are not in it" : "") + '</p>' +
-      '<div class="rc-ib"><button type="button" class="g" data-a="share">📤 Share</button><button type="button" data-a="copy">📋 Copy</button><button type="button" data-a="dl">⬇ Download</button></div><p id="rcImsg"></p></div>';
+    list.innerHTML = '<div class="rc-iv"><img alt="Rate card image" src="' + cv.toDataURL("image/png") + '"><p>' + o.lines.length + " pack" + (o.lines.length > 1 ? "s" : "") + (sel.size ? " ticked" : "") + " · pack, category + rate only" + (edits.size ? " · unsaved rate changes are not in it" : "") + '</p>' +
+      '<div class="rc-ib"><button type="button" class="g" data-a="share">📤 Share</button><button type="button" class="wa" data-a="wa">💬 WhatsApp text</button><button type="button" data-a="copy">📋 Copy</button><button type="button" data-a="dl">⬇ Download</button></div><p id="rcImsg"></p></div>';
     const say = t => { const m = document.getElementById("rcImsg"); if(m) m.textContent = t; };
     const f = new File([blob], file, {type: "image/png"});
     const canShare = !!(navigator.canShare && navigator.canShare({files: [f]}));
     const sb = list.querySelector('[data-a="share"]'); if(!canShare) sb.remove();
     list.querySelectorAll(".rc-ib button").forEach(b => b.onclick = async () => {
       const a = b.dataset.a;
-      if(a === "share"){ try{ await navigator.share({files: [f], title: "Rate card"}); }catch(e){ if(e.name !== "AbortError") say("Could not share. Use Download."); } }
-      else if(a === "copy"){ try{ await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]); say("Copied. Paste it in WhatsApp."); }catch(e){ say("This browser cannot copy images. Use Download."); } }
-      else { const u = URL.createObjectURL(blob), x = document.createElement("a"); x.href = u; x.download = file; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); say("Downloaded."); }
+      if(a === "share"){ try{ await navigator.share({files: [f], title: "Rate card"}); record(o, "IMAGE"); }catch(e){ if(e.name !== "AbortError") say("Could not share. Use Download."); } }
+      else if(a === "copy"){ try{ await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]); say("Copied. Paste it in WhatsApp."); record(o, "COPY"); }catch(e){ say("This browser cannot copy images. Use Download."); } }
+      else if(a === "wa"){
+        const text = waText(o), S = await shareJs();
+        if(!S){ try{ window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank"); }catch(e){} record(o, "WHATSAPP"); return; }
+        // Share popup (To = this party from the Dial Book). Moved inside this popup so it is on top and clickable.
+        S.open({to: selectedParty.customer_name, text, title: "Rate list to the party", client: db});
+        const bk = [...document.querySelectorAll(".lwb-ws-back")].pop();
+        if(bk){ d.appendChild(bk); bk.querySelectorAll(".go,.cp,.ns").forEach(x => x.addEventListener("click", () => record(o, "WHATSAPP"))); }
+      }
+      else { const u = URL.createObjectURL(blob), x = document.createElement("a"); x.href = u; x.download = file; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); say("Downloaded."); record(o, "DOWNLOAD"); }
+    });
+  }
+  // 🕘 Sent: rate lists sent to this party (newest first). Tap one: its packs, category and rate then, + today's rate if changed.
+  const sTime = v => { const d = new Date(v); return isNaN(d) ? "" : d.toLocaleString("en-IN", {day: "2-digit", month: "short", year: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata"}); };
+  const VIA = {IMAGE: "Image", WHATSAPP: "WhatsApp", COPY: "Copy", DOWNLOAD: "Download"};
+  async function sent(){
+    const d = dlg(), list = d.querySelector("#rcList");
+    paint(); foot();
+    if(sentRows == null){
+      list.innerHTML = '<p class="rc-empty">Loading…</p>';
+      try{ const {data, error} = await db.rpc("lwb_rate_quote_list", {p_party: selectedParty.customer_name}); if(error) throw error; sentRows = Array.isArray(data) ? data : []; }
+      catch(e){ if(sentOpen) list.innerHTML = '<p class="rc-empty">Could not load. Try again.</p>'; return; }
+    }
+    if(!sentOpen) return;
+    const nowOf = pk => { const p = packs && packs.find(x => rk(x.pack) === rk(pk)); return p ? line(p).rate : null; };
+    list.innerHTML = '<div class="rc-sl"><p>' + (head() ? "Every rate list sent to this party." : "Rate lists you sent to this party.") + "</p>" + (sentRows.length ? sentRows.map((q, j) => {
+      const on = sentPick === j, ls = Array.isArray(q.lines) ? q.lines : [];
+      let cat = null, body = "";
+      if(on){
+        const cats = ls.some(l => l.category);
+        body = '<div class="rc-sd"><table><thead><tr><th>Pack</th><th>Rate ₹</th></tr></thead><tbody>' + ls.map(l => {
+          const now = nowOf(l.pack), ch = now != null && number(now) !== number(l.rate);
+          const hd = cats && l.category !== cat ? (cat = l.category, '<tr class="rc-cat"><td colspan="2">' + esc(cat || "OTHER") + "</td></tr>") : "";
+          return hd + "<tr><td>" + esc(l.pack) + "</td><td><b>₹" + nf(number(l.rate)) + "</b>" + (ch ? '<span class="rc-now ' + (number(now) > number(l.rate) ? "rc-up" : "rc-dn") + '">now ₹' + nf(number(now)) + "</span>" : "") + "</td></tr>";
+        }).join("") + '</tbody></table><div class="acts"><button type="button" data-again="' + j + '">☑ Tick these packs again</button></div></div>';
+      }
+      return '<div class="rc-sc' + (on ? " on" : "") + '"><button type="button" data-s="' + j + '"><b>' + esc(sTime(q.sent_at)) + "</b><small>" + esc(q.count + " pack" + (q.count > 1 ? "s" : "") + " · " + (VIA[q.via] || q.via || "") + (q.by ? " · " + q.by : "")) + "</small><span>" + (on ? "▴" : "▾") + "</span></button>" + body + "</div>";
+    }).join("") : '<p class="rc-empty">No rate list sent to this party yet. Tick packs and tap 📤 Send.</p>') + "</div>";
+    list.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { const j = Number(b.dataset.s); sentPick = sentPick === j ? -1 : j; sent(); });
+    list.querySelectorAll("[data-again]").forEach(b => b.onclick = () => {
+      const q = sentRows[Number(b.dataset.again)], ks = new Set((q.lines || []).map(l => rk(l.pack)));
+      sel = new Set(); (packs || []).forEach((p, i) => { if(ks.has(rk(p.pack)) && line(p).rate != null) sel.add(i); });
+      sentOpen = false; sentPick = -1; paint(); foot();
     });
   }
   async function loadInfo(){
@@ -527,6 +661,7 @@ tr.rc-st td:first-child{box-shadow:inset 4px 0 0 #b54708}
   window.openRateCard = async function(){
     if(!selectedParty) return;
     const d = dlg(); edits.clear(); roiPick.clear(); askEdits.clear(); peopleOpen = false; imgOpen = false; histOpen = -1; flt = "all";
+    sel = new Set(); sentOpen = false; sentRows = null; sentPick = -1; quoteDone = null;
     d.querySelector("#rcTitle").textContent = "📋 Rate card · " + String(selectedParty.customer_name || "").toUpperCase();
     const g = pickGrade(), fs = focusSlab();
     d.querySelector("#rcSub").textContent = [fs ? "★ Focus party" : "", g ? "Grade " + (orderWeightKg() > 0 ? g.slab.name : g.start.name) : "", "rate per case"].filter(Boolean).join(" · ");
