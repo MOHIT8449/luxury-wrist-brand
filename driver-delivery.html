@@ -222,6 +222,72 @@ th{font-size:11px;text-align:left;background:#e9f0f9}th,td{padding:11px 10px;bor
  #itemsTitle{font-size:14px;margin:10px 0 0}.tablewrap{margin:6px 0 10px}table{min-width:0}th,td{padding:8px 6px}
  .total{padding:9px 11px}
 }
+/* Prototype look, screens 5 Unload, 6 Payment, 7 Return (Mohit, 18 Dec 2026): dark green header, pill chips,
+   white rounded cards, green main buttons, key amounts bold green / red. */
+.modal{border-radius:16px;background:#f6f7f9}
+.modal .modalhead{background:#0f3d2e;color:#fff;padding:12px 14px 0;border-bottom:0}
+.modal .modalhead h2{font-size:17px;color:#fff}.modal .modalhead small{color:#d1fae5}
+.modal .modalhead .quickbar span,.modal .modalhead .quickbtn{background:#ffffff1f;color:#fff;outline:0;box-shadow:none}
+.modal .modalhead #close{background:#ffffff1f;border:0;color:#fff}
+.modal .tabs{background:#0b2f23;margin:0 -14px;padding:0 6px}
+.modal .tabs .tab{color:#a7d7bf;background:transparent;box-shadow:none}.modal .tabs .tab.active{color:#fff;border-bottom-color:#4ade80;background:#0f3d2e}
+.modal .tabs .tab[hidden]{display:none}
+.modalbody{padding:12px}
+.tablewrap{background:#fff;border:1px solid #e5e7eb;border-radius:12px;margin:8px 0 10px}
+.tablewrap table{min-width:0}.tablewrap th{background:#fff;color:#667085;font-weight:600;border-bottom:1px solid #eef0f3}
+.tablewrap td{padding:8px 10px;border-bottom:1px solid #f1f3f6}.tablewrap td:last-child,.tablewrap th:last-child{text-align:right;font-weight:800}
+.total{background:#fff;border:1px solid #e5e7eb;border-radius:12px}
+.details .detail{background:#fff;border-color:#e5e7eb;border-radius:10px}
+.statuspick{display:flex;gap:8px;flex-wrap:wrap}
+.statuspick button{flex:1;border-radius:22px;background:#fff;border:1.5px solid #d0d5dd;color:#344054;padding:10px 8px;font-size:13.5px}
+.statuspick button.active[data-status="DELIVERED"],.statuspick button.active[data-status="PARTIAL"]{background:#dcfce7;border-color:#16a34a;color:#166534}
+.statuspick button.active[data-status="NOT_DELIVERED"]{background:#fee2e2;border-color:#dc2626;color:#991b1b}
+#deliveryForm,#payBox,.return-feature,.podcard{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px}
+.paysec{border-color:#e5e7eb;border-radius:12px}
+.payhead span{color:#166534}
+.paysum div{background:#fff;border:1px solid #e5e7eb}.paysum b{color:#166534}.paysum .out b{color:#dc2626}
+.stickyfoot{background:#f6f7f9;border-top:0;margin:12px -12px -12px;padding:10px 12px}
+.footactions{flex-wrap:nowrap}.footactions>button{flex:1;padding:13px 10px;font-size:15px;border-radius:10px}
+.footactions>button.secondary{background:#fff;border:1.5px solid #d0d5dd;color:#344054}
+#submitDelivery,#paySave,#returnSubmit{background:#16a34a}
+.photobtn{border-radius:10px}
+.return-feature{background:#fff;border-color:#e5e7eb}.return-summary span{border-radius:10px}
+.moredet{margin-top:10px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:8px 12px}
+.moredet summary{cursor:pointer;font-size:13px;color:#667085;font-weight:600}.moredet .details{margin-top:8px}
+.tablewrap tfoot td{border-bottom:0;padding:9px 10px;font-size:14px;color:#111827}.tablewrap tfoot td:first-child{font-weight:600}
+.tablewrap th{text-transform:none;font-size:12px}
+.tablewrap td:nth-child(2),.tablewrap th:nth-child(2){text-align:right;color:#475467}
+b.short{color:#dc2626}
+.bdg{display:inline-block;border-radius:10px;padding:2px 8px;font-size:11.5px;font-weight:700;margin-left:6px;white-space:nowrap;background:#eef0f3;color:#475467}
+.bdg.red{background:#fee2e2;color:#b91c1c}.bdg.warn{background:#fef3c7;color:#92400e}.bdg.ok{background:#dcfce7;color:#166534}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips button{border-radius:22px;background:#fff;border:1.5px solid #d0d5dd;color:#344054;padding:8px 13px;font-size:13.5px;font-weight:600;min-height:0}
+.chips button.on{background:#dcfce7;border-color:#16a34a;color:#166534}
+.paychips{margin-bottom:10px}.paychips small{color:#667085;font-size:12.5px}
+.paysum{display:block;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:4px 12px;margin:10px 0 0}
+.paysum div{display:flex;flex-direction:row;justify-content:space-between;align-items:center;background:none!important;border:0!important;border-bottom:1px solid #f1f3f6!important;border-radius:0;padding:8px 0}
+.paysum div:last-child{border-bottom:0!important}.paysum span{font-size:14px;color:#344054}.paysum b{font-size:15px;color:#166534}.paysum .out b{color:inherit}
+.return-feature>.row{margin-bottom:6px}
+.tabpane .return-summary{display:block;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:4px 12px;margin:10px 0}
+.tabpane .return-summary span{padding:0;background:none;border:0;font-size:14px;color:#344054}.tabpane .return-summary span.bdg{padding:2px 8px;font-size:11.5px;color:#92400e;background:#fef3c7}.tabpane .return-summary b{font-size:15px;display:inline}
+.return-summary>div{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f3f6;font-size:14px}
+.return-summary>div:last-child{border-bottom:0}.return-summary b{font-size:15px}
+#returnPending,#returnDeduction{color:#c2410c}.return-summary .net b{color:#166534}
+.rettable{width:100%;border-collapse:collapse;margin:6px 0 2px;font-size:13.5px}
+.rettable th{font-size:12px;color:#667085;font-weight:600;text-align:left;padding:5px 4px;border-bottom:1px solid #eef0f3;background:none}
+.rettable td{padding:7px 4px;border-bottom:1px solid #f1f3f6}.rettable td:nth-child(2),.rettable th:nth-child(2){text-align:right;font-weight:800;padding-right:10px}
+.rethead b{font-size:15px;color:#c2410c}
+.retphotos img{width:84px;height:62px;border-radius:10px}
+#retDone{background:#16a34a}
+.nextbtn{width:100%;background:#16a34a;color:#fff;border-radius:10px;padding:13px;font-size:15px;font-weight:700;margin-top:8px}
+.modal .modalhead h2,.modal .modalhead .headtitle h2{color:#fff!important}.modal .modalhead .headtitle small{color:#d1fae5!important}
+.modal .modalhead{padding:12px 12px 0!important}.modal .modalhead .tabs{margin:0 -12px!important;width:auto!important;max-width:none!important;align-self:stretch}
+.tablewrap th{text-transform:none!important;letter-spacing:0}
+.modal .total{display:block;padding:4px 12px}
+.modal .delivery-settlement{display:block}
+.modal .delivery-settlement>div{flex-direction:row;justify-content:space-between;align-items:center;font-size:14px;color:#344054;padding:7px 0;border-bottom:1px solid #f1f3f6}
+.modal .delivery-settlement b{font-size:15px}
+.modal .delivery-settlement .settlement-net{border:0;padding:7px 0;width:auto;font-size:14px;gap:8px}.modal .delivery-settlement .settlement-net b{font-size:17px;color:#166534;white-space:nowrap}
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261218rf">
 <script src="erp-shell.js?v=20261218rf" data-auto defer></script>
@@ -259,38 +325,57 @@ th{font-size:11px;text-align:left;background:#e9f0f9}th,td{padding:11px 10px;bor
  <div class="headrow"><div class="headtitle"><h2 id="modalTitle">Delivery Details</h2><small id="modalParty"></small></div><button type="button" id="close" class="secondary" aria-label="Close">✕</button></div>
  <div class="quickbar"><span id="quickCases">—</span><span id="quickValue">—</span><a id="quickMap" class="quickbtn" target="_blank" rel="noopener noreferrer" hidden>📍 Map</a></div>
  <nav class="tabs" role="tablist">
-  <button type="button" role="tab" data-tab="order" class="tab">📦 Order</button>
-  <button type="button" role="tab" data-tab="deliver" class="tab">✅ Delivery</button>
+  <button type="button" role="tab" data-tab="order" class="tab">📦 Unload</button>
+  <button type="button" role="tab" data-tab="deliver" class="tab" hidden>✅ Delivery</button>
   <button type="button" role="tab" data-tab="payment" class="tab">💰 Payment</button>
   <button type="button" role="tab" data-tab="return" class="tab">↩ Return</button>
  </nav>
 </div>
 <div class="modalbody">
 <div class="tabpane" data-pane="order">
-<div class="details" id="details"></div>
 <div class="banner" id="loadingInfo" hidden>Loading Pending — Order is assigned to you. Delivery Report will be available after Warehouse completes loading.</div>
-<h3 id="itemsTitle">Actual Loaded SKU / Cases</h3>
-<div class="tablewrap"><table><thead><tr><th>SKU</th><th id="casesColumn">LOADED CS</th></tr></thead><tbody id="items"></tbody></table></div>
-<div class="total"><div><span id="casesLabel">Total Loaded</span> <b id="totalCases">0 CS</b></div><div id="goodsValueRow" class="delivery-settlement">
- <div>ERP Gross Value<b id="goodsGross">₹0</b></div>
- <div class="deduction">Less: Approved Return<b id="goodsReturnDeduction">−₹0</b></div>
+<h3 id="itemsTitle" hidden>Actual Loaded SKU / Cases</h3>
+<div class="tablewrap"><table><thead><tr><th>Item</th><th id="casesColumn">Sent</th><th id="givenColumn">Given</th></tr></thead><tbody id="items"></tbody><tfoot><tr><td>Given</td><td colspan="2" id="givenTotal">—</td></tr></tfoot></table></div>
+<div class="total"><div hidden><span id="casesLabel">Total Loaded</span> <b id="totalCases">0 CS</b></div><div id="goodsValueRow" class="delivery-settlement">
+ <div>Bill amount<b id="goodsGross">₹0</b></div>
+ <div class="deduction">Less approved return<b id="goodsReturnDeduction">−₹0</b></div>
  <div class="settlement-net"><span id="goodsNetLabel">Net to Collect</span><b id="goodsValue">₹0</b></div>
 </div></div>
-
+<div class="podcard" id="savedPanel" hidden>
+ <strong id="savedTitle">Delivery Report Saved</strong>
+ <p id="savedInfo"></p>
+ <button type="button" id="viewPod" class="secondary">View Private POD Photo</button>
+ <p class="mini">Locked.</p>
+ <button type="button" id="savedNext" class="nextbtn">Next: Payment →</button>
+</div>
+<form id="deliveryForm">
+ <h3>Delivery status</h3>
+ <div class="statuspick" role="radiogroup" aria-label="Delivery Status">
+  <button type="button" data-status="DELIVERED">Full</button>
+  <button type="button" data-status="PARTIAL">Partial</button>
+  <button type="button" data-status="NOT_DELIVERED">Not delivered</button>
+ </div>
+ <select id="deliveryStatus" hidden aria-hidden="true">
+  <option value="">Select Status</option><option value="DELIVERED">DELIVERED</option>
+  <option value="PARTIAL">PARTIAL DELIVERY</option><option value="NOT_DELIVERED">NOT DELIVERED</option>
+ </select>
+ <div class="fieldrow" id="proofFields" hidden>
+  <div class="field"><label for="receivedBy">Received By (Party Person) <small>(optional)</small></label><input id="receivedBy" maxlength="150" placeholder="Receiver Name (optional)"></div>
+  <div class="field"><label for="podFile">📷 Receiver / shop photo <small>(proof, needed)</small></label><input id="podFile" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"><img id="photoPreview" class="photo-preview" alt="POD photo preview"></div>
+ </div>
+ <div class="field wide" id="noteField" hidden><label for="deliveryNote" id="noteLabel">Note</label><textarea id="deliveryNote" rows="2" maxlength="1000" placeholder="Reason / item-wise CS shortage"></textarea></div>
+ <p class="mini" id="warning">Cases short or damaged? Choose Partial, then add them in ↩ Return.</p>
+ <div class="message" id="formMessage" role="alert"></div>
+ <div class="footactions stickyfoot"><button class="secondary" type="button" id="cancel">Cancel</button><button id="submitDelivery" type="submit">Next: Payment →</button></div>
+</form>
+<details class="moredet"><summary>Vehicle, driver &amp; address</summary><div class="details" id="details"></div></details>
 </div>
 <div class="tabpane" data-pane="return">
 <section id="returnFeature" class="return-feature" hidden>
  <div class="row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-  <strong>↩ Delivery-Time Return (Damage / Leakage / Breakage · OLN)</strong>
+  <div class="chips"><button type="button" class="on" tabindex="-1">Damaged / short (in vehicle)</button></div><button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Enter CS + PCS together as in your Bill. Return Amount = CS × Case Rate + (PCS ÷ PCS per Case) × Case Rate. A return reduces the amount to collect only after Sales Head / Office approval; until then collect the full amount. You can change or cancel a return until it is approved.">i</button>
   <button type="button" id="returnButton" class="return-highlight">↩ DAMAGE / RETURN</button>
  </div>
- <div class="return-summary">
-  <span>ERP Gross <b id="returnGross">₹0</b></span>
-  <span>Approved Return <b id="returnDeduction">₹0</b></span>
-  <span>Waiting Approval <b id="returnPending">₹0</b></span>
-  <span>Net to Collect <b id="returnNet">₹0</b></span>
- </div>
- <button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Enter CS + PCS together as in your Bill. Return Amount = CS × Case Rate + (PCS ÷ PCS per Case) × Case Rate. A return reduces the amount to collect only after Sales Head / Office approval; until then collect the full amount. You can change or cancel a return until it is approved.">i</button>
  <div id="returnList"></div>
  <button type="button" id="returnNew" class="secondary addline" hidden>+ New Return</button>
  <div id="returnPanel" hidden>
@@ -311,37 +396,18 @@ th{font-size:11px;text-align:left;background:#e9f0f9}th,td{padding:11px 10px;bor
    <button type="button" id="returnSubmit">Submit Return</button>
   </div>
  </div>
+ <div class="return-summary">
+  <div><span>Bill amount</span><b id="returnGross">₹0</b></div>
+  <div><span>Return value (waiting)</span><b id="returnPending">₹0</b></div>
+  <div><span>Return value (approved)</span><b id="returnDeduction">₹0</b></div>
+  <div><span>Godown will check</span><b><span class="bdg warn" id="returnCheck">On arrival</span></b></div>
+  <div class="net"><span>Net to collect</span><b id="returnNet">₹0</b></div>
+ </div>
  <p id="returnStatus" role="status" class="return-note"></p>
+ <div class="footactions stickyfoot" id="retFoot"><button type="button" class="secondary" id="retNone">No return</button><button type="button" id="retDone">✓ Done · Next stop</button></div>
 </section>
 </div>
-<div class="tabpane" data-pane="deliver">
-<div class="podcard" id="savedPanel" hidden>
- <strong id="savedTitle">Delivery Report Saved</strong>
- <p id="savedInfo"></p>
- <button type="button" id="viewPod" class="secondary">View Private POD Photo</button>
- <p class="mini">The delivery report is locked. Enter or change the payment in the 💰 Payment tab.</p>
-</div>
-<form id="deliveryForm">
- <h3>1. Delivery Status</h3>
- <div class="statuspick" role="radiogroup" aria-label="Delivery Status">
-  <button type="button" data-status="DELIVERED">✅ Delivered</button>
-  <button type="button" data-status="PARTIAL">⚠️ Partial</button>
-  <button type="button" data-status="NOT_DELIVERED">✖ Not Delivered</button>
- </div>
- <select id="deliveryStatus" hidden aria-hidden="true">
-  <option value="">Select Status</option><option value="DELIVERED">DELIVERED</option>
-  <option value="PARTIAL">PARTIAL DELIVERY</option><option value="NOT_DELIVERED">NOT DELIVERED</option>
- </select>
- <div class="fieldrow" id="proofFields" hidden>
-  <div class="field"><label for="receivedBy">Received By (Party Person) <small>(optional)</small></label><input id="receivedBy" maxlength="150" placeholder="Receiver Name (optional)"></div>
-  <div class="field"><label for="podFile">📷 Shop photo <small>(goods at the shop, needed)</small></label><input id="podFile" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"><img id="photoPreview" class="photo-preview" alt="POD photo preview"></div>
- </div>
- <div class="field wide" id="noteField" hidden><label for="deliveryNote" id="noteLabel">Note</label><textarea id="deliveryNote" rows="2" maxlength="1000" placeholder="Reason / item-wise CS shortage"></textarea></div>
- <p class="errorhint" id="warning">The delivery report is locked after submission. Payment is entered next, in the 💰 Payment tab.</p>
- <div class="message" id="formMessage" role="alert"></div>
- <div class="footactions stickyfoot"><button class="secondary" type="button" id="cancel">Cancel</button><button id="submitDelivery" type="submit">Submit Delivery</button></div>
-</form>
-</div>
+<div class="tabpane" data-pane="deliver"></div>
 <div class="tabpane" data-pane="payment">
 <div class="podcard" id="payNeedDelivery" hidden>
  <strong>Submit the delivery first</strong>
@@ -354,20 +420,21 @@ th{font-size:11px;text-align:left;background:#e9f0f9}th,td{padding:11px 10px;bor
  <div id="paymentNetTip" class="payment-net-tip" hidden>
   Net to collect (after approved returns): <strong id="paymentNetValue">₹0</strong> — enter only what you actually received.<span id="paymentPendingNote"></span>
  </div>
- <div class="paysum"><div><small>Net to collect</small><b id="paySumNet">—</b></div><div><small>Received</small><b id="paySumGot">₹0</b></div><div class="out"><small>Outstanding</small><b id="paySumOut">—</b></div></div>
- <div class="paysec">
+ <div class="paychips"><small>How did party pay? (can pick more than one)</small>
+  <div class="chips" id="payChips"><button type="button" data-pm="CASH">💵 Cash</button><button type="button" data-pm="CHEQUE">🧾 Cheque</button><button type="button" data-pm="UPI">📱 UPI</button><button type="button" data-pm="BANK">🏦 Bank deposit</button><button type="button" data-pm="CREDIT">⏳ Credit</button></div></div>
+ <div class="paysec" id="cashSec">
   <div class="payhead"><b>💵 Cash — count the notes</b><span id="cashTotal">₹0</span></div>
   <div class="notes" id="cashNotes"></div>
  </div>
- <div class="paysec">
-  <div class="payhead"><b>📱 UPI / Google Pay / Bank</b><span id="onlineTotal">₹0</span></div>
+ <div class="paysec" id="onlineSec">
+  <div class="payhead"><b id="onlineHead">📱 UPI / Google Pay / Bank</b><span id="onlineTotal">₹0</span></div>
   <div class="fieldrow">
    <div class="field"><label for="onlineAmount">Amount (₹)</label><input id="onlineAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div>
    <div class="field"><label for="onlineMode">Paid by</label><select id="onlineMode"><option value="UPI">UPI / Google Pay / PhonePe</option><option value="BANK">Bank transfer</option><option value="CHEQUE">Cheque</option></select></div>
    <div class="field wide"><label for="onlineRef">UTR / Ref No. (optional)</label><input id="onlineRef" maxlength="150" placeholder="From the payment screen"></div>
   </div>
   <div class="photobox" id="payPhotoBox" hidden>
-   <div class="photohead"><b>📷 Payment screenshot / photo *</b><small id="payPhotoCount">0 / 3</small></div>
+   <div class="photohead"><b id="payPhotoHead">📷 Payment screenshot / photo *</b><small id="payPhotoCount">0 / 3</small></div>
    <div class="photogrid" id="payPhotoGrid"></div>
    <div class="photobtns" id="payPhotoButtons">
     <label class="photobtn">📷 Take Photo<input id="payCamera" type="file" accept="image/*" capture="environment" hidden></label>
@@ -375,9 +442,10 @@ th{font-size:11px;text-align:left;background:#e9f0f9}th,td{padding:11px 10px;bor
    </div>
   </div>
  </div>
+ <div class="paysum"><div><span>Bill amount</span><b id="paySumNet">—</b></div><div><span>Collected</span><b id="paySumGot">₹0</b></div><div class="out"><span>Short</span><b id="paySumOut">—</b></div></div>
  </div>
  <div class="message" id="payMsg" role="alert"></div>
- <div class="footactions stickyfoot"><button class="secondary" type="button" id="payCancel">Cancel</button><button id="paySave" type="submit">Save Payment</button></div>
+ <div class="footactions stickyfoot"><button class="secondary" type="button" id="payCancel">No payment</button><button id="paySave" type="submit">Save payment →</button></div>
 </form>
 </div>
 </div>
@@ -413,14 +481,42 @@ function podFileId(){
  return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);
 }
 function showTab(name){
+ if(name==="deliver")name="order"; // Delivery status is now on the Unload step
  const tab=document.querySelector('.tabs [data-tab="'+name+'"]');
  if(!tab||tab.hidden)name="order";
+ stepHead(name);
  document.querySelectorAll(".tabs .tab").forEach(t=>{const on=t.dataset.tab===name;t.classList.toggle("active",on);t.setAttribute("aria-selected",String(on));});
  document.querySelectorAll(".tabpane").forEach(p=>p.classList.toggle("active",p.dataset.pane===name));
  document.querySelector(".modal").scrollTop=0;
  if(name==="return")autoOpenReturn();
 }
 document.querySelectorAll(".tabs .tab").forEach(t=>t.addEventListener("click",()=>showTab(t.dataset.tab)));
+// Prototype header: "Unload · Party" / "Payment · Party" / "Return · Party" with a muted bill line.
+function stepHead(name){
+ const r=selected;if(!r)return;
+ const w=isWaitingForLoading(r),step={order:w?"Assigned":"Unload",payment:"Payment",return:"Return"}[name]||"Unload";
+ $("modalTitle").textContent=step+" · "+(r.party_name||"—");
+ const net=payInfo?Number(payInfo.net)||0:returnOptions?Number(returnOptions.provisional_net_amount)||0:Number(r.loaded_goods_value)||0;
+ $("modalParty").textContent=name==="payment"?"Bill "+money(net)+(Number(returnOptions?.return_deduction)>0?" (after return)":"")
+  :name==="return"?"Bill "+(r.order_no||"—")+" · same return process as today"
+  :"Bill "+(r.order_no||"—")+" · "+num(w?r.planned_cases:r.loaded_cases)+" cases"+(w?" · loading pending":"");
+}
+// Sent = loaded cases; Given = sent less this bill's returns (not rejected), red "−n" when short.
+function renderGiven(){
+ const r=selected;if(!r)return;
+ const w=isWaitingForLoading(r),items=Array.isArray(r.loaded_skus)?r.loaded_skus:[],back=new Map();
+ for(const ret of returnList||[]){if(ret.status==="REJECTED")continue;for(const i of ret.items||[])back.set(i.sku,(back.get(i.sku)||0)+(Number(i.qty_cases)||(i.uom==="PCS"?0:Number(i.qty))||0))}
+ let sent=0,given=0;
+ $("items").querySelectorAll("tr").forEach((tr,k)=>{
+  const it=items[k];if(!it)return;
+  const s=Number(it.cases)||0,b=Math.min(s,back.get(it.sku)||0),g=Math.round((s-b)*1000)/1000;sent+=s;given+=g;
+  const td=tr.children[2];if(!td)return;td.replaceChildren(elt("b",num(g),b>0?"short":""));
+  if(b>0)td.append(elt("span","−"+num(b),"bdg red"));
+ });
+ $("givenColumn").hidden=w;$("items").closest("table").tFoot.hidden=w||!items.length;
+ $("items").querySelectorAll("tr").forEach(tr=>{if(tr.children[2])tr.children[2].hidden=w});
+ $("givenTotal").replaceChildren(elt("b",num(given)+" of "+num(sent)+" cases",given<sent?"short":""));
+}
 function detail(label,value){const box=elt("div",undefined,"detail");box.append(elt("small",label),elt("b",value||"—"));return box;}
 async function init(){
  try{
@@ -705,7 +801,7 @@ async function openOrder(id){
  $("modalTitle").textContent=(waiting?"Assigned Order — ":"Delivery — ")+(r.order_no||"—");
  $("loadingInfo").hidden=!waiting;
  $("returnFeature").hidden=waiting||role!=="driver";
- $("returnPanel").hidden=true;
+ $("returnPanel").hidden=true;$("retFoot").hidden=false;
  $("returnStatus").textContent="";
  $("returnRows").replaceChildren();returnLines=[];returnOptions=null;clearReturnPhotos();
  returnList=null;editingReturn=null;$("returnList").replaceChildren();$("returnNew").hidden=true;
@@ -716,7 +812,7 @@ async function openOrder(id){
  $("paymentNetTip").hidden=true;
  if(!waiting&&role==="driver")loadReturnOptions(r.order_id);
  $("itemsTitle").textContent=waiting?"Planned SKU / Cases":"Actual Loaded SKU / Cases";
- $("casesColumn").textContent=waiting?"PLANNED IC / CS":"LOADED IC / CS";
+ $("casesColumn").textContent=waiting?"Planned":"Sent";
  $("casesLabel").textContent=waiting?"Total Planned":"Total Loaded";
  $("goodsValueRow").hidden=waiting;
  $("details").replaceChildren(
@@ -736,9 +832,10 @@ async function openOrder(id){
  const table=$("items");table.replaceChildren();
  const items=Array.isArray(r.loaded_skus)?r.loaded_skus:[];
  for(const sku of items){
-  const tr=elt("tr");tr.append(elt("td",sku.sku),elt("td",num(sku.cases)+" "+(window.LWBBrand?LWBBrand.short(U(sku.sku)):"CS")));table.append(tr);
+  const tr=elt("tr");tr.append(elt("td",sku.sku),elt("td",num(sku.cases)),elt("td",num(sku.cases)));table.append(tr);
  }
- if(!items.length){const tr=elt("tr"),td=elt("td",waiting?"No planned SKU recorded":"No Actual Loaded SKU recorded");td.colSpan=2;tr.append(td);table.append(tr);}
+ if(!items.length){const tr=elt("tr"),td=elt("td",waiting?"No planned SKU recorded":"No Actual Loaded SKU recorded");td.colSpan=3;tr.append(td);table.append(tr);}
+ renderGiven();
  $("totalCases").textContent=items.length&&window.LWBBrand?LWBBrand.packSum(items.map(x=>({pcs:x.cases,per:1,unit:U(x.sku)}))):num(waiting?r.planned_cases:r.loaded_cases)+" CS";
  $("goodsValue").textContent=waiting?"—":role==="driver"?"Calculating…":money(r.loaded_goods_value);
  $("savedPanel").hidden=!r.report;
@@ -772,9 +869,9 @@ async function openOrder(id){
  if(addr)$("quickMap").href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(addr);
  // Only show tabs that have something to do for this order and login.
  document.querySelector('.tabs [data-tab="return"]').hidden=$("returnFeature").hidden;
- document.querySelector('.tabs [data-tab="deliver"]').hidden=$("deliveryForm").hidden&&$("savedPanel").hidden;
+ document.querySelector('.tabs [data-tab="deliver"]').hidden=true; // Delivery status is on the Unload step now
  document.querySelector('.tabs [data-tab="payment"]').hidden=waiting||role!=="driver"||r.report?.delivery_status==="NOT_DELIVERED";
- showTab(!$("deliveryForm").hidden||r.report?"deliver":"order");
+ showTab("order");
  $("overlay").classList.add("open");
 }
 function close(){if(busy||returnBusy)return;selected=null;$("overlay").classList.remove("open");if(existingPodUrl){window.URL.revokeObjectURL(existingPodUrl);existingPodUrl=null;}}
@@ -924,15 +1021,41 @@ function updatePay(){
  const p=readPay();
  $("cashTotal").textContent=money(p.cash);$("onlineTotal").textContent=money(p.online);
  $("payPhotoBox").hidden=!(p.online>0)&&!payPhotos.length;
- $("paySumNet").textContent=money(payNet());$("paySumGot").textContent=money(p.total);$("paySumOut").textContent=money(p.outstanding);
+ $("paySumNet").textContent=money(payNet());$("paySumGot").textContent=money(p.total);
+ $("paySumOut").replaceChildren(p.outstanding>0?elt("span",money(p.outstanding)+(payModes.has("CREDIT")?" · Credit":""),"bdg red"):elt("span","₹0 · Full paid","bdg ok"));
 }
+// "How did party pay?" chips: show only the boxes for the picked ways. One online way per bill (UPI / Bank / Cheque).
+let payModes=new Set();
+function syncPayChips(){
+ document.querySelectorAll("#payChips button").forEach(b=>b.classList.toggle("on",payModes.has(b.dataset.pm)));
+ $("cashSec").hidden=!payModes.has("CASH");
+ const on=["UPI","BANK","CHEQUE"].find(m=>payModes.has(m));
+ $("onlineSec").hidden=!on;
+ if(on){$("onlineMode").value=on;$("onlineHead").textContent={UPI:"📱 UPI / Google Pay",BANK:"🏦 Bank deposit",CHEQUE:"🧾 Cheque"}[on];$("payPhotoHead").textContent=on==="CHEQUE"?"📷 Cheque photo *":on==="BANK"?"📷 Bank slip photo *":"📷 UPI screenshot *"}
+}
+document.querySelectorAll("#payChips button").forEach(b=>b.onclick=()=>{
+ const m=b.dataset.pm;
+ if(payModes.has(m))payModes.delete(m);
+ else{
+  if(["UPI","BANK","CHEQUE"].includes(m))["UPI","BANK","CHEQUE"].forEach(x=>payModes.delete(x));
+  if(m==="CREDIT")payModes.clear();else payModes.delete("CREDIT");
+  payModes.add(m);
+ }
+ if(!["UPI","BANK","CHEQUE"].some(x=>payModes.has(x))){$("onlineAmount").value="";payPhotos.forEach(p=>{if(p.blob)URL.revokeObjectURL(p.url)});payPhotos=[];renderPayPhotos()}
+ if(!payModes.has("CASH"))for(const d of [...NOTES,"coins"])$("note"+d).value="";
+ syncPayChips();updatePay();
+});
 function resetPay(info){
  payPhotos.forEach(p=>{if(p.blob)URL.revokeObjectURL(p.url)});payPhotos=[];
  const notes=info?.cash_notes||{};
  for(const d of [...NOTES,"coins"])$("note"+d).value=notes[d]?String(notes[d]):"";
  $("onlineAmount").value=Number(info?.online_amount)>0?String(info.online_amount):"";
  $("onlineMode").value=info?.online_mode||"UPI";$("onlineRef").value=info?.online_reference||"";
- renderPayPhotos();updatePay();
+ payModes=new Set();
+ if(Number(info?.cash_amount)>0||Object.keys(notes).length)payModes.add("CASH");
+ if(Number(info?.online_amount)>0)payModes.add(info.online_mode||"UPI");
+ if(!payModes.size)payModes.add("CASH");
+ syncPayChips();renderPayPhotos();updatePay();
 }
 async function addPayPhotos(input){
  const files=[...(input.files||[])];input.value="";
@@ -993,7 +1116,7 @@ async function loadPayView(r){
  const {data,error}=await db.rpc("lwb_driver_order_payment",{p_order_id:r.order_id});
  if(selected?.order_id!==r.order_id)return;
  if(error){payWanted=null;box.replaceChildren(elt("p","Payment: "+money(r.report.cash_reported)+" "+(r.report.payment_mode||""))) ;return}
- payInfo=data;renderPayView();
+ payInfo=data;if(document.querySelector('.tabs .tab.active')?.dataset.tab==="payment")stepHead("payment");renderPayView();
 }
 async function renderPayView(){
  const p=payInfo,box=$("payView");box.replaceChildren();
@@ -1012,6 +1135,7 @@ async function renderPayView(){
  if(st!=="VERIFIED"){
   const b=elt("button",st==="NONE"?"💰 Enter payment":st==="REJECTED"?"✏️ Correct payment":"✏️ Change payment");b.type="button";b.onclick=openPayForm;box.append(b);
  }
+ if(st==="NONE"&&!payWanted&&$("payForm").hidden){await openPayForm();return} // nothing entered yet: show the form straight away
  if(payWanted&&payWanted===selected?.order_id){
   payWanted=null;
   if(st!=="VERIFIED"){await openPayForm();document.querySelector(".modal").scrollTop=0}
@@ -1028,9 +1152,11 @@ async function openPayForm(){
   renderPayPhotos();updatePay();
  }
  $("payView").hidden=true;$("payForm").hidden=false;$("payMsg").style.display="none";
+ $("payCancel").textContent=(p.payment_status||"NONE")==="NONE"&&!(Number(p.collected)>0)?"No payment":"Cancel";
 }
 $("goDeliver").onclick=()=>showTab("deliver");
-$("payCancel").onclick=()=>{$("payForm").hidden=true;$("payView").hidden=false};
+$("savedNext").onclick=()=>showTab(document.querySelector('.tabs [data-tab="payment"]').hidden?"return":"payment");
+$("payCancel").onclick=()=>{if($("payCancel").textContent==="No payment"){showTab("return");return}$("payForm").hidden=true;$("payView").hidden=false};
 $("payForm").onsubmit=async e=>{
  e.preventDefault();
  if(payBusy||!selected?.report)return;
@@ -1044,6 +1170,7 @@ $("payForm").onsubmit=async e=>{
    p_online_amount:pay.online,p_online_mode:pay.online>0?pay.mode:null,p_online_reference:pay.online>0&&pay.ref?pay.ref:null,p_online_photo_paths:photoPaths});
   if(error)throw error;
   $("payForm").hidden=true;await loadPayView(r);loadReturnSummary();
+  if(!$("returnFeature").hidden)showTab("return");
  }catch(err){show("Payment NOT saved: "+err.message)}
  finally{payBusy=false;$("paySave").disabled=false}
 };
@@ -1088,9 +1215,11 @@ async function loadReturnList(id){
  if(!selected||selected.order_id!==id)return;
  returnList=error?[]:(Array.isArray(data)?data:[]);
  await renderReturnList();
+ renderGiven();
  // Return tab opened before the list arrived: open the form now if there is nothing yet.
  if(document.querySelector('.tabs .tab.active')?.dataset.tab==="return")autoOpenReturn();
 }
+const RETURN_SHORT={LEAKAGE:"Leaked",BREAKAGE:"Broken",DAMAGE:"Damaged",GASLESS:"Gasless",LOW_FILL:"Low fill"};
 const RETURN_REASON={LEAKAGE:"Damage / Leakage / Breakage (OLN)",BREAKAGE:"Damage / Leakage / Breakage (OLN)",DAMAGE:"Damage / Leakage / Breakage (OLN)",GASLESS:"Gasless",LOW_FILL:"Low fill"};
 // One line per SKU + reason: "5 CS + 4 PCS".
 function returnLineGroups(ret){
@@ -1116,12 +1245,15 @@ async function renderReturnList(){
  for(const r of list){
   const st=r.status==="APPROVED"?"approved":r.status==="REJECTED"?"rejected":"pending";
   const card=elt("div",undefined,"retcard "+st),head=elt("div",undefined,"rethead");
-  head.append(elt("span",st==="approved"?"✅ Approved":st==="rejected"?"❌ Rejected":"⏳ Waiting for approval","retstatus"),elt("b",money(r.total_return_amount)));
+  head.append(elt("span",st==="approved"?"✅ Approved":st==="rejected"?"❌ Rejected":"⏳ Waiting for approval","retstatus"),elt("b","Return value "+money(r.total_return_amount)));
   card.append(head);
+  const tb=elt("table",undefined,"rettable"),th=elt("tr");th.append(elt("th","Item"),elt("th","Cases"),elt("th","Reason"));tb.append(th);
   for(const g of returnLineGroups(r)){
-   const q=[g.cs?num(g.cs)+" "+(window.LWBBrand?LWBBrand.short(U(g.sku)):"CS"):"",g.pcs?num(g.pcs)+" PCS":""].filter(Boolean).join(" + ");
-   card.append(elt("p",g.sku+" · "+q+" · "+(RETURN_REASON[g.reason]||g.reason)+" · "+money(g.amount),"retline"));
+   const q=[g.cs?num(g.cs):"",g.pcs?num(g.pcs)+" PCS":""].filter(Boolean).join(" + ");
+   const tr=elt("tr"),rs=elt("td");rs.append(elt("span",RETURN_SHORT[g.reason]||g.reason,"bdg "+(g.reason==="GASLESS"||g.reason==="LOW_FILL"?"warn":"red")));
+   tr.append(elt("td",g.sku),elt("td",q),rs);tb.append(tr);
   }
+  card.append(tb);
   card.append(elt("p","Saved "+date(r.created_at)+(r.note?" · "+r.note:""),"retmeta"));
   if(st!=="pending")card.append(elt("p",(st==="approved"?"Approved":"Rejected")+" by "+(r.reviewed_by_name||"office")+" · "+date(r.reviewed_at)+(r.review_note?" · "+r.review_note:""),"retmeta"));
   const pics=elt("div",undefined,"retphotos");
@@ -1152,14 +1284,14 @@ function openReturnForm(ret=null,urls=new Map()){
  $("returnFootLabel").textContent=ret?"Changed Return":"New Return";
  $("returnSubmit").textContent=ret?"Save Changes":"Submit Return";
  $("returnFormClose").hidden=!ret&&!(returnList||[]).length;
- $("returnPanel").hidden=false;$("returnNew").hidden=true;
+ $("returnPanel").hidden=false;$("returnNew").hidden=true;$("retFoot").hidden=true;
  if(!returnLines.length)addReturnLine();else renderReturnRows();
  renderReturnPhotos();calculateReturn();
  if(ret)$("returnPanel").scrollIntoView({block:"start",behavior:"smooth"});
 }
 function closeReturnForm(){
  editingReturn=null;returnLines=[];$("returnRows").replaceChildren();$("returnNote").value="";clearReturnPhotos();
- $("returnPanel").hidden=true;$("returnNew").hidden=!returnOptions;
+ $("returnPanel").hidden=true;$("returnNew").hidden=!returnOptions;$("retFoot").hidden=false;
 }
 async function cancelReturn(r){
  if(returnBusy||!selected)return;
@@ -1173,6 +1305,8 @@ async function cancelReturn(r){
  $("returnStatus").className="return-ok";$("returnStatus").textContent="Return cancelled.";
 }
 $("returnNew").onclick=()=>openReturnForm();
+$("retNone").onclick=close;
+$("retDone").onclick=()=>{close();if(document.referrer.includes("driver-trip"))history.back();else location.href="driver-trip.html"};
 $("returnFormClose").onclick=closeReturnForm;
 function addReturnLine(){
  if(!returnOptions){$("returnStatus").textContent="Return details loading or database setup pending.";return}

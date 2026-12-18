@@ -10,6 +10,18 @@
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
+
+## Driver delivery: prototype screens 5 Unload, 6 Payment, 7 Return (18 Dec 2026, Mohit)
+
+`driver-delivery.html` popup restyled as the approved prototype: green header "Unload / Payment / Return · Party" with a
+muted bill line; the Delivery tab is merged into Unload (Item / Sent / Given table, Given = sent less this bill's
+not-rejected returns with a red −n badge, Bill / return / Net rows, Full / Partial / Not delivered chips, "Next: Payment →").
+Payment: "How did party pay?" chips (Cash, Cheque, UPI, Bank deposit, Credit; one online way per bill, as the RPC stores one),
+cheque / UPI / bank photo, Bill amount / Collected / Short badge, "No payment" goes on to Return; after saving the
+payment the Return step opens. Return: in-vehicle chip, item table with reason badges, Return value / Godown will check /
+Net rows, "No return" + "Done · Next stop" (back to My Trip). No SQL; RPCs unchanged. Not built: party WhatsApp OTP
+(needs a Meta-approved template), old-stock returns (no such return type yet).
+
 ## Driver trip: prototype screens 1, 2, 4, 8 + office (18 Dec 2026, Mohit)
 
 Mohit wants every prototype screen as drawn. `driver-trip.html`: My trip header + Stops / Pending / To collect + one card per
