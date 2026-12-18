@@ -109,7 +109,7 @@
     const cnt=new Map();for(const l of M.L||[]){const k=String(l.brand==null?"":l.brand);if(!cnt.has(k))cnt.set(k,new Set());cnt.get(k).add(l.oid)}
     const rows=[...M.brand].filter(([,b])=>b.sales>0).sort((a,b)=>b[1].sales-a[1].sales);
     if(!rows.length){box.hidden=true;return}box.hidden=false;
-    const show=rows.slice(0,7),rest=rows.slice(7);
+    const show=rows.length>6?rows.slice(0,5):rows,rest=rows.length>6?rows.slice(5):[];
     const card=(name,color,big,line,id)=>'<button type="button" class="lh-br" data-b="'+esc(id)+'"><span class="lg" style="background:'+esc(color||"#57534e")+'">'+esc(name)+"</span><b>"+esc(big)+"</b><small>"+esc(line)+"</small></button>";
     box.innerHTML='<h4>Shop by brand<a href="companies.html">View all →</a></h4><div class="lh-brs">'+
       show.map(([id,b])=>{const c=byId.get(String(id))||{},n=(cnt.get(String(id))||new Set()).size;return card(c.name||(id?"Brand":"No brand"),c.color,short(b.sales),n+" order"+(n==1?"":"s"),c.name||"")}).join("")+
@@ -124,13 +124,13 @@
   async function orders(M){
     const box=EL.querySelector(".lh-orders");if(!box)return;const c=client();if(!c)return;
     let rows=[];
-    try{const r=await c.from("orders").select("id,order_no,order_date,created_at,customer_name,sales_person,status,total_amount").order("created_at",{ascending:false}).limit(6);rows=r.error?[]:(r.data||[])}catch(e){}
+    try{const r=await c.from("orders").select("id,order_no,order_date,created_at,customer_name,sales_person,status,total_amount").order("created_at",{ascending:false}).limit(8);rows=r.error?[]:(r.data||[])}catch(e){}
     const comp=await companies(),byId=new Map(comp.map(x=>[String(x.id),x.name]));
     const br=new Map();for(const l of (M&&M.CL)||[]){if(!br.has(l.oid))br.set(l.oid,new Set());if(l.brand!=null&&byId.get(String(l.brand)))br.get(l.oid).add(byId.get(String(l.brand)))}
     const day=v=>{const d=new Date(v);return isNaN(d)?"":d.toLocaleDateString("en-IN",{day:"numeric",month:"short",timeZone:"Asia/Kolkata"})};
-    box.innerHTML='<h4>Recent orders<a href="warehouse-orders.html">All orders →</a></h4>'+(rows.length?'<table class="lh-tb" data-noreflow><thead><tr><th>PO #</th><th>Party</th><th>Brand</th><th class="n">Amount</th><th>Status</th><th></th></tr></thead><tbody>'+
+    box.innerHTML='<h4>Recent orders<a href="warehouse-orders.html">All orders →</a></h4>'+(rows.length?'<table class="lh-tb" data-noreflow><thead><tr><th class="po">PO #</th><th>Party</th><th class="n am">Amount</th><th class="st">Status</th><th class="vw"></th></tr></thead><tbody>'+
       rows.map(o=>{const st=String(o.status||"").toLowerCase(),s=ST[st]||[st?st.charAt(0).toUpperCase()+st.slice(1).replace(/_/g," "):"—","new"];const b=[...(br.get(o.id)||[])].join(", ");
-        return '<tr><td class="mut">'+esc(o.order_no||"—")+"</td><td><b>"+esc(o.customer_name||"—")+'</b><small class="mut">'+esc([o.sales_person,day(o.order_date||o.created_at)].filter(Boolean).join(" · "))+"</small></td><td>"+esc(b||"—")+'</td><td class="n"><b>'+esc(inr(o.total_amount))+'</b></td><td><span class="lh-bd '+s[1]+'">'+esc(s[0])+'</span></td><td><a class="lh-btn sm" href="warehouse-orders.html?find='+encodeURIComponent(o.order_no||"")+'">View</a></td></tr>'}).join("")+"</tbody></table>":'<div class="lh-empty">No orders yet.</div>');
+        return '<tr><td class="mut">'+esc(o.order_no||"—")+"</td><td><b>"+esc(o.customer_name||"—")+'</b><small class="mut">'+esc([o.sales_person,day(o.order_date||o.created_at),b].filter(Boolean).join(" · "))+'</small></td><td class="n"><b>'+esc(inr(o.total_amount))+'</b></td><td><span class="lh-bd '+s[1]+'">'+esc(s[0])+'</span></td><td><a class="lh-btn sm" href="warehouse-orders.html?find='+encodeURIComponent(o.order_no||"")+'">View</a></td></tr>'}).join("")+"</tbody></table>":'<div class="lh-empty">No orders yet.</div>');
   }
   function apList(){
     const box=EL.querySelector(".lh-aps");if(!box)return;
@@ -179,9 +179,15 @@
     EL.innerHTML='<div class="lh-hi"><h1>'+esc(hello()+(name?", "+name.charAt(0)+name.slice(1).toLowerCase():""))+"</h1><small>Here’s "+(admin?"your business":"your work")+' at a glance</small><span class="grow"></span><div class="lh-chips"></div></div>'+
       (admin?'<div class="lh-top"><div class="lh-ban"></div><div class="lh-ap"></div></div>':"")+
       (q.length?'<nav class="lh-tiles" aria-label="Quick actions" style="--n:'+q.length+'">'+q.map((x,i)=>'<a class="lh-q" href="'+esc(x[1])+'"><i class="'+TONES[i%TONES.length]+'">'+ERPShell.icon(x[2])+(x[1]==="approvals.html"?"<em hidden></em>":"")+"</i><span>"+esc(x[0])+"</span></a>").join("")+"</nav>":"")+
-      (admin?'<div class="lh-kpis"></div><section class="lh-card lh-brands" hidden></section><div class="lh-two"><section class="lh-card lh-orders"></section><section class="lh-card lh-aps"></section></div>':"");
-    const head=main.querySelector(":scope>.erp-pagehead");
+      (admin?'<div class="lh-kpis"></div><div class="lh-two"><section class="lh-card lh-orders"></section><div class="lh-mid"><section class="lh-card lh-aps"></section><section class="lh-card lh-brands" hidden></section></div><div class="lh-tk"></div></div>':"");
+    const head=main.querySelector(":scope>.erp-pagehead,:scope>.tks-wrap>.tks-body>.erp-pagehead");
     if(head)head.after(EL);else main.prepend(EL);
+    // One top row (Mohit, 18 Dec 2026 "no blank space"): greeting · party / PO search · brand · refresh · dates.
+    // The search box and the brand / refresh row are moved here (same elements, same ids), and go back on a phone.
+    const hi=EL.querySelector(".lh-hi"),hs=document.getElementById("heroSearch"),sb=hs&&hs.closest(".hero-search");
+    if(admin&&sb){HOME_SB={el:sb,from:sb.parentNode,next:sb.nextSibling};hi.querySelector(".grow").replaceWith(sb)}
+    if(admin&&head){HOME_HEAD=head;hi.querySelector(".lh-chips").before(head)}
+    if(admin)dock();
     document.body.classList.add("lh-on");
     drawHead();if(window.LWBPeriod)LWBPeriod.on(()=>{drawHead();paint()});
     if(admin){
@@ -191,7 +197,17 @@
       document.addEventListener("lwb:bizready",paint);
     }
   }
-  function off(){document.querySelector(".lh-home")?.remove();EL=null;document.body.classList.remove("lh-on","lh-dups");document.querySelectorAll(".lh-dup").forEach(k=>k.classList.remove("lh-dup"))}
+  // Team pending (task-side.js) sits in the third column of the home instead of a rail beside the whole page.
+  let HOME_SB=null,HOME_HEAD=null,dk=0;
+  function dock(){clearInterval(dk);let n=0;const go=()=>{const ts=document.getElementById("taskSide"),slot=EL&&EL.querySelector(".lh-tk");
+      if(ts&&slot&&ts.parentNode!==slot){slot.append(ts);document.body.classList.add("lh-tks")}return !!ts};
+    if(!go())dk=setInterval(()=>{if(go()||++n>60)clearInterval(dk)},500)}
+  function off(){clearInterval(dk);
+    const ts=document.getElementById("taskSide"),w=document.querySelector(".tks-wrap");if(ts&&w&&EL&&EL.contains(ts))w.append(ts);
+    if(HOME_SB&&HOME_SB.from)HOME_SB.from.insertBefore(HOME_SB.el,HOME_SB.next&&HOME_SB.next.parentNode===HOME_SB.from?HOME_SB.next:null);
+    const m=document.querySelector("main#dashboard"),hb=m&&(m.querySelector(".tks-body")||m);if(HOME_HEAD&&hb)hb.prepend(HOME_HEAD);
+    HOME_SB=HOME_HEAD=null;document.body.classList.remove("lh-tks");
+    document.querySelector(".lh-home")?.remove();EL=null;document.body.classList.remove("lh-on","lh-dups");document.querySelectorAll(".lh-dup").forEach(k=>k.classList.remove("lh-dup"))}
   function sync(){if(MQ.matches)build();else off()}
   window.LWBHome={sync,paint};
   (MQ.addEventListener?MQ.addEventListener.bind(MQ,"change"):MQ.addListener.bind(MQ))(sync);

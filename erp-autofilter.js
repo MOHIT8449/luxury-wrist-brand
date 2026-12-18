@@ -108,6 +108,8 @@
   // One search for the whole page, only where the page has no search box of its own.
   function addSearch(){
     if(searchBox&&D.contains(searchBox))return;
+    // Dashboard: it has its own party / PO search and Ctrl K, so no extra "Search anything" box there (18 Dec 2026).
+    if(D.querySelector("main#dashboard"))return;
     const first=[...tables.keys()].find(t=>t.offsetParent!==null);if(!first)return;
     const own=[...D.querySelectorAll("input[type=search],input[type=text],input:not([type])")].some(i=>
       i.offsetParent!==null&&!i.closest(".erp-top,.erp-side,.erp-shell-top,header,nav,[role=dialog],.lwb-cf-pop")&&/search|find|खोज/i.test((i.placeholder||"")+" "+(i.getAttribute("aria-label")||"")));

@@ -7,15 +7,15 @@
   <script src="erp-date.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261218gt">
-  <script src="erp-shell.js?v=20261218gt"></script>
+  <script src="erp-shell.js?v=20261218lx"></script>
   <script src="party-pay.js?v=20261211cb"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="brand-filter.js"></script><script src="erp-period.js" data-roles="admin accounts"></script><script src="sku-rank.js?v=20261206s"></script>
   <script src="role-dashboard.js?v=20261218gt"></script>
-  <script src="admin-business.js?v=20261218hd"></script>
+  <script src="admin-business.js?v=20261218lx"></script>
   <script src="erp-list.js"></script><script src="task-side.js?v=20261211tc" data-main="#dashboard"></script>
   <script src="approvals.js?v=20261211s"></script>
   <script src="labour.js?v=20261126a"></script>
-  <link rel="stylesheet" href="role-dashboard.css?v=20261218hd">
+  <link rel="stylesheet" href="role-dashboard.css?v=20261218lx">
   <link rel="stylesheet" href="claude-ui.css?v=20261217cu">
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
@@ -873,7 +873,7 @@
           document.addEventListener("lwb:bizready",show,{once:true});setTimeout(show,8000)}
       }
       const tools=document.createElement("section");tools.className="adm-tools";tools.id="admTools";
-      tools.innerHTML='<h3 class="adm-th">'+(role==="admin"?"Tasks · Cash box · Search":"Search · My tasks")+'</h3>';
+      tools.innerHTML='<h3 class="adm-th">'+(role==="admin"?'Tasks · Cash box<span class="adm-srch"> · Search</span>':"Search · My tasks")+'</h3>';
       (role==="admin"?["taskAlert","cashBox"]:["cashBox"]).forEach(id=>tools.appendChild(document.getElementById(id)));
       tools.appendChild(main.querySelector(".hero"));
       ["taskCard","banners","focusForm"].forEach(id=>tools.appendChild(document.getElementById(id)));
