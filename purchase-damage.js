@@ -301,9 +301,16 @@
     const [g,c]=await Promise.all([client.from('lwb_goods_inward').select('id,invoice_no,supplier_name,vehicle_no,received_date').in('id',ids),
       client.from('lwb_purchase_checks').select('inward_id').in('inward_id',ids)]);
     if(g.error)return;
+    // Old vehicle (Mohit, 18 Dec 2026): a purchase vehicle leaves the godown within 72 hours, so after 72 hours
+    // (from the received date or the bell, whichever is earlier) the popup no longer asks for its check.
+    // The bill stays "not checked" in the Purchase list; only the popup and the bell stop.
+    const OLD=72*3600e3;
+    const ageOf=b=>{const n=byBill.get(b.id),t=[Date.parse(n&&n.created_at),b.received_date?Date.parse(String(b.received_date).slice(0,10)+'T00:00:00+05:30'):NaN].filter(x=>!isNaN(x));
+      return t.length?Date.now()-Math.min(...t):0};
     const done=new Set((c.data||[]).map(x=>x.inward_id));
+    (g.data||[]).forEach(b=>{if(ageOf(b)>OLD)done.add(b.id)});
     const gone=ids.filter(id=>done.has(id)||!(g.data||[]).some(b=>b.id===id));
-    // Already checked (or bill removed): mark those bells read, no popup.
+    // Already checked, older than 72 hours, or bill removed: mark those bells read, no popup.
     if(gone.length)await client.from('erp_notifications').update({is_read:true}).in('id',gone.map(id=>byBill.get(id).id)).eq('notification_type','PURCHASE_ARRIVED');
     let bills=(g.data||[]).filter(b=>!done.has(b.id));
     if(!bills.length){o.onDone&&o.onDone();return}
