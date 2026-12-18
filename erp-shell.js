@@ -774,7 +774,7 @@
     document.body.classList.add("erp-corp");
     // Phone app look (18 Dec 2026): the media attribute means a computer never applies this file.
     document.body.dataset.laRole=role||"";
-    if(!document.getElementById("lwbAppCss")){const l=document.createElement("link");l.id="lwbAppCss";l.rel="stylesheet";l.media="(max-width:760px)";l.href="lwb-app.css?v=20261218b";document.head.appendChild(l);
+    if(!document.getElementById("lwbAppCss")){const l=document.createElement("link");l.id="lwbAppCss";l.rel="stylesheet";l.media="(max-width:760px)";l.href="lwb-app.css?v=20261218c";document.head.appendChild(l);
       const sc=document.createElement("script");sc.src="lwb-app.js?v=20261218b";sc.defer=true;document.head.appendChild(sc)}
     const can=h=>groups.some(g=>g.items.some(i=>i.h.split("#")[0]===h));
     const fsBtns='<span class="erp-fs" role="group" aria-label="Text size">'+["A-","A","A+"].map((t,n)=>'<button type="button" data-fs="'+n+'" aria-label="Text size '+t+'">'+t+"</button>").join("")+"</span>";
