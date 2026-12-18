@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <meta name="robots" content="noindex,nofollow">
+  <title>Punch Login | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261218gt">
+  <link rel="stylesheet" href="sales.css">
+  <script src="erp-shell.js?v=20261218pm"></script>
+  <script src="sales-common.js"></script>
+  <style>
+    /* Punch Login (Mohit, 18 Dec 2026, lwb_punch_login_setup.sql): Sales Head / Accounts / Driver / Godown Manager use
+       the ERP only while punched in on PagarGuru. Admin: switch, links, open for today with a reason. */
+    .pl-card{background:#fff;border:1px solid var(--erp-line,#dfe4ea);border-radius:10px;padding:12px;min-width:0;margin-bottom:10px}
+    .pl-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .pl-badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:15px;padding:6px 12px;border-radius:999px}
+    .pl-badge.on{background:#e7f6ec;color:#0f7a3a;border:1.5px solid #a9dfbb}
+    .pl-badge.off{background:#f1f3f5;color:#556;border:1.5px solid #d5dbe1}
+    .pl-mute{font-size:12px;color:#6b7785}
+    .pl-acts{display:flex;gap:8px;flex-wrap:nowrap;margin-left:auto}
+    .pl-acts .sl-btn{height:36px;white-space:nowrap}
+    .sl-btn.dark{background:#002f37;border-color:#002f37}.sl-btn.green{background:#0f7a3a;border-color:#0f7a3a}
+    .sl-btn.amber{background:#b45309;border-color:#b45309}
+    .pl-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+    .pl-tile{background:#fff;border:1px solid #dfe4ea;border-radius:10px;padding:8px 10px}
+    .pl-tile b{display:block;font-size:22px;line-height:1.1}.pl-tile span{font-size:12px;color:#6b7785}
+    .pl-tile.g b{color:#0f7a3a}.pl-tile.r b{color:#b00020}.pl-tile.a b{color:#b45309}
+    .pl-t{width:100%;border-collapse:collapse;font-size:13.5px}
+    .pl-t th{text-align:left;font-size:12px;color:#6b7785;font-weight:600;padding:6px 8px;border-bottom:1px solid #e6eaee}
+    .pl-t td{padding:8px;border-bottom:1px solid #eef1f4;vertical-align:middle}
+    .pl-nm b{display:block}.pl-nm small{color:#6b7785}
+    .pl-st{display:inline-block;font-weight:700;font-size:12.5px;padding:3px 9px;border-radius:999px;white-space:nowrap}
+    .pl-st.ok{background:#e7f6ec;color:#0f7a3a}.pl-st.no{background:#fde8eb;color:#b00020}.pl-st.adm{background:#fff4e0;color:#b45309}.pl-st.free{background:#eef1f4;color:#556}
+    .pl-bad{color:#b00020;font-weight:600}
+    .pl-row-acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:nowrap}
+    .pl-row-acts .sl-btn{height:30px;font-size:12.5px;padding:0 10px}
+    .pl-h{font-size:13px;font-weight:700;color:#334;margin:0 0 6px}
+    .pl-log{width:100%;border-collapse:collapse;font-size:12.5px}.pl-log td{padding:4px 6px;border-bottom:1px solid #eef1f4;color:#445}
+    .pl-log td:last-child{text-align:right;color:#6b7785;white-space:nowrap}
+    .pl-dlg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:9999;padding:12px}
+    .pl-dlg>div{background:#fff;border-radius:12px;padding:16px;max-width:420px;width:100%}
+    .pl-dlg h3{margin:0 0 8px;font-size:16px}.pl-dlg select,.pl-dlg input[type=text]{width:100%;height:38px;border:1.5px solid #e3e7ec;border-radius:7px;padding:0 8px;font:inherit;margin:4px 0 8px}
+    .pl-dlg label{display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+    .pl-dlg .pl-acts{margin-top:10px;justify-content:flex-end}
+    .pl-msg{font-size:13px;font-weight:600;min-height:16px;margin-top:6px}.pl-msg.bad{color:#b00020}.pl-msg.ok{color:#0f7a3a}
+    @media(max-width:640px){
+      .pl-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .pl-acts{margin-left:0;width:100%}.pl-acts .sl-btn{flex:1}
+      .pl-t thead{display:none}.pl-t tr{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:8px 0;border-bottom:1px solid #eef1f4}
+      .pl-t td{border:0;padding:0 2px}.pl-t td.pl-pg{grid-column:1/-1;font-size:12.5px;color:#556}
+      .pl-t td.pl-in{font-size:12.5px}.pl-t td.pl-ra{grid-column:1/-1}
+      .pl-row-acts{justify-content:flex-start}
+    }
+  </style>
+</head>
+<body>
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main" hidden>
+    <div class="erp-pagehead"><h1>⏰ Punch Login</h1></div>
+    <div class="pl-card">
+      <div class="pl-top">
+        <span id="badge" class="pl-badge off">—</span>
+        <span class="pl-mute" id="when"></span>
+        <div class="pl-acts">
+          <button type="button" class="sl-btn amber" id="openAll">🔓 Open for everyone today</button>
+          <button type="button" class="sl-btn" id="sw">—</button>
+        </div>
+      </div>
+      <p class="pl-mute" style="margin:8px 0 0">Sales Head, Accounts, Driver and Godown Manager can use the ERP only between their PagarGuru punch-in and punch-out. Admin and Salesman are not checked. A punch reaches the ERP in about 5–8 minutes.</p>
+      <div class="pl-msg" id="msg"></div>
+    </div>
+    <div class="pl-tiles" id="tiles"></div>
+    <div class="pl-card"><table class="pl-t" data-cf-off><thead><tr><th>Staff</th><th>PagarGuru</th><th>Today</th><th>ERP</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="pl-card" id="opensCard" hidden><p class="pl-h">Opened by Admin today</p><table class="pl-log"><tbody id="opens"></tbody></table></div>
+    <div class="pl-card" id="logCard" hidden><p class="pl-h">Last changes</p><table class="pl-log"><tbody id="log"></tbody></table></div>
+  </main>
+  <script>
+    const S=LWBSales,{client,el,esc}=S;
+    let D=null;
+    const ROLE={manager:"Sales Head",accounts:"Accounts",driver:"Driver",warehouse:"Godown Manager",cashier:"Cashier",transport:"Transport"};
+    const WHY={in:["ok","✅ Open · punched in"],admin_open:["adm","🔓 Opened by Admin"],no_punch_needed:["free","No punch needed"],off:["free","Switch OFF"],
+      no_punch:["no","⛔ No punch"],out:["no","⛔ Punched out"],no_link:["no","⛔ Not linked"]};
+    const tm=v=>{if(!v)return"";const d=new Date(String(v).replace(" ","T"));return isNaN(d)?"":d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})};
+    const when=v=>v?LWBDate.d(v)+" "+new Date(v).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}):"";
+    const msg=(t,ok)=>{el("msg").textContent=t||"";el("msg").className="pl-msg "+(ok?"ok":"bad")};
+    async function load(){
+      const r=await client.rpc("lwb_punch_admin");
+      if(r.error){msg(r.error.message);return}
+      D=r.data;render();
+    }
+    function render(){
+      const on=!!(D.cfg&&D.cfg.enabled);
+      el("badge").className="pl-badge "+(on?"on":"off");el("badge").textContent=on?"🔒 ON · opens on punch-in":"OFF · open for everyone";
+      el("sw").textContent=on?"Switch OFF":"Switch ON";el("sw").className="sl-btn "+(on?"":"dark");
+      el("when").textContent=[D.cfg&&D.cfg.changed_at?"Last change "+when(D.cfg.changed_at)+(D.cfg.changed_by?" by "+D.cfg.changed_by:""):"",
+        D.last_punch_sync?"Last PagarGuru check "+when(D.last_punch_sync):"",D.last_error?"⚠ "+D.last_error:""].filter(Boolean).join(" · ");
+      const u=D.users||[],c=k=>u.filter(x=>x.state.why===k).length;
+      el("tiles").innerHTML=[["g",c("in")+c("admin_open"),"ERP open"],["r",c("no_punch")+c("out"),"No punch / out"],["a",c("no_link"),"Not linked to PagarGuru"],["",u.length,"Total staff"]]
+        .map(t=>'<div class="pl-tile '+t[0]+'"><b>'+t[1]+'</b><span>'+t[2]+'</span></div>').join("");
+      el("rows").innerHTML=u.map(x=>{const s=x.state,w=on||["no_punch_needed"].includes(s.why)?(WHY[s.why]||["free",s.why]):WHY.off;
+        return '<tr><td class="pl-nm"><b>'+esc(x.name||"—")+'</b><small>'+esc(ROLE[x.role]||x.role)+'</small></td>'+
+          '<td class="pl-pg">'+(s.code?esc(x.pg_name||s.code)+(x.hand_code?' <span class="pl-mute">(manual)</span>':''):'<span class="pl-bad">Not linked</span>')+'</td>'+
+          '<td class="pl-in">'+(s.in?'In '+esc(tm(s.in)):'—')+(s.out?' · Out '+esc(tm(s.out)):'')+'</td>'+
+          '<td><span class="pl-st '+w[0]+'">'+esc(w[1])+'</span></td>'+
+          '<td class="pl-ra"><div class="pl-row-acts">'+(on&&!s.ok?'<button type="button" class="sl-btn amber" data-open="'+x.id+'">🔓 Open today</button>':'')+
+          '<button type="button" class="sl-btn ghost" data-link="'+x.id+'">🔗 Link</button></div></td></tr>'}).join("")||'<tr><td colspan="5" class="pl-mute">No staff login</td></tr>';
+      const o=D.opens||[];el("opensCard").hidden=!o.length;
+      el("opens").innerHTML=o.map(x=>'<tr><td><b>'+esc(x.name||"All staff")+'</b> · '+esc(x.reason)+'</td><td>'+esc(x.by||"")+' '+esc(when(x.at))+'</td><td>'+
+        (x.closed_at?'Closed '+esc(when(x.closed_at)):'<button type="button" class="sl-btn ghost" style="height:28px" data-close="'+x.id+'">Close</button>')+'</td></tr>').join("");
+      const l=D.log||[];el("logCard").hidden=!l.length;
+      el("log").innerHTML=l.map(x=>'<tr><td>'+esc(x.action)+(x.detail?' · '+esc(x.detail):'')+'</td><td>'+esc(x.by||"")+'</td><td>'+esc(when(x.at))+'</td></tr>').join("");
+    }
+    function dlg(html,onOk){
+      const w=document.createElement("div");w.className="pl-dlg";w.innerHTML='<div>'+html+'<div class="pl-msg" id="dm"></div><div class="pl-acts"><button type="button" class="sl-btn ghost" data-x>Cancel</button><button type="button" class="sl-btn dark" data-ok>Save</button></div></div>';
+      document.body.appendChild(w);w.querySelector("[data-x]").onclick=()=>w.remove();
+      w.querySelector("[data-ok]").onclick=async()=>{const e=await onOk(w);if(e){w.querySelector("#dm").textContent=e;w.querySelector("#dm").className="pl-msg bad"}else{w.remove();await load()}};
+      const f=w.querySelector("input,select");if(f)f.focus();
+    }
+    function openToday(id){
+      const x=id?(D.users||[]).find(u=>u.id===id):null;
+      dlg('<h3>🔓 Open the ERP today for '+esc(x?x.name:"all staff")+'</h3><p class="pl-mute">For today only. Write a reason (for example: PagarGuru is down).</p><input type="text" id="rs" maxlength="200" placeholder="Reason">',
+        async w=>{const r=await client.rpc("lwb_punch_open_today",{p_user:id||null,p_reason:w.querySelector("#rs").value});return r.error?r.error.message:null});
+    }
+    function link(id){
+      const x=(D.users||[]).find(u=>u.id===id);
+      dlg('<h3>🔗 '+esc(x.name)+'</h3><p class="pl-mute">Who is this person in PagarGuru? Empty = automatic (by staff record, mobile or name).</p>'+
+        '<select id="pc"><option value="">Automatic</option>'+(D.employees||[]).map(e=>'<option value="'+esc(e.code)+'"'+(x.hand_code===e.code?' selected':'')+'>'+esc(e.name)+' · '+esc(e.code)+'</option>').join("")+'</select>'+
+        '<label><input type="checkbox" id="np"'+(x.state.why==="no_punch_needed"?' checked':'')+'> No punch needed for this login</label>',
+        async w=>{const r=await client.rpc("lwb_punch_link_set",{p_user:id,p_code:w.querySelector("#pc").value||null,p_no_punch:w.querySelector("#np").checked});return r.error?r.error.message:null});
+    }
+    el("sw").onclick=async()=>{
+      const on=!(D.cfg&&D.cfg.enabled);
+      const nl=(D.users||[]).filter(x=>x.state.why==="no_link").length;
+      if(on&&nl&&!confirm(nl+" staff are not linked to PagarGuru, so their ERP will be blocked. Switch ON anyway?"))return;
+      el("sw").disabled=true;const r=await client.rpc("lwb_punch_set",{p_on:on});el("sw").disabled=false;
+      if(r.error){msg(r.error.message);return}
+      msg(on?"ON: the ERP now opens only on punch-in.":"OFF: the ERP is open for everyone.",true);await load();
+    };
+    el("openAll").onclick=()=>openToday(null);
+    el("rows").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.open)openToday(b.dataset.open);if(b.dataset.link)link(b.dataset.link)};
+    el("opens").onclick=async e=>{const b=e.target.closest("[data-close]");if(!b)return;const r=await client.rpc("lwb_punch_close_open",{p_id:Number(b.dataset.close)});if(r.error)msg(r.error.message);await load()};
+    (async()=>{
+      const me=await S.start(["admin"]);if(!me)return;
+      el("loading").hidden=true;el("page").hidden=false;
+      await load();setInterval(()=>{if(!document.hidden)load()},60000);
+    })();
+  </script>
+</body>
+</html>
