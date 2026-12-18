@@ -10,6 +10,20 @@
 - `lwb-daily-whatsapp`: the plain-image fallback now writes `NO_TEMPLATE: …` in `lwb_daily_wa_log.error` (still SENT); whatsapp-reports.html log shows "⚠ May not reach" for it.
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
+## Driver trip v3: register new shop, cash in vehicle, cash with drivers (18 Dec 2026, Mohit)
+
+Mohit asked for a Rapido-style driver flow (prototype approved in the project thread). Gate OTP, in-app map with Hindi voice,
+Reached and party pins already existed; this adds:
+- **Register shop**: at a party with no saved location, 📍 Reached opens a sheet: phone location becomes the pin, plus an
+  optional shop-board photo (`<driver>/trip-<id>/shop-*.jpg` in `lwb-delivery-pod`) and landmark. Saved by
+  `lwb_dtrip_shop_save` into `lwb_customer_master.shop_photo / landmark` (fills empty fields only). Stop card shows them.
+- **Cash in vehicle** (driver): card on the trip (small while delivering, big on the way back / after close) with cash,
+  cheques, UPI/bank and return cases, from the money not yet received in Driver Collections.
+- **Live Trips** (office): KPIs Cash with drivers / Cheques / UPI-Bank / Returns coming, and a money line per trip.
+- SQL: `lwb_driver_trip_v2_setup.sql` (trip JSON gets `landmark`, `shop_photo`, `money`, `ret` per stop; upload rule allows `shop-*`).
+- Not done yet: party OTP at delivery (needs a Meta-approved WhatsApp template), cashier OTP (Accounts already receives
+  driver money in Driver Collections).
+
 ## Driver trip v2: load check, goods per stop, party locations, Hindi voice, day-end close (18 Dec 2026, Mohit)
 - Mohit: gate OTP when the vehicle leaves, tracking, first 📍 Reached saves the party location, next time turn by turn
   ("300 मीटर आगे लेफ्ट"), show the driver what goods were given per party, a photo to verify, show the next trip.

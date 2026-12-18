@@ -21,7 +21,10 @@ CREATE TABLE public.user_profiles(id uuid primary key, role text, active boolean
 CREATE TABLE public.orders(id uuid primary key, order_no text, customer_name text, status text, order_date date default current_date);
 CREATE TABLE public.order_items(order_id uuid, sku_name text, loaded_qty numeric, rate numeric);
 CREATE TABLE public.dispatch_assignments(id uuid primary key default gen_random_uuid(), order_id uuid, vehicle_no text, driver_mobile text, loading_completed_at timestamptz default now());
-CREATE TABLE public.lwb_delivery_reports(id uuid primary key default gen_random_uuid(), order_id uuid unique, delivery_status text, reported_at timestamptz default now(), cash_reported numeric, payment_mode text);
+CREATE TABLE public.lwb_delivery_reports(id uuid primary key default gen_random_uuid(), order_id uuid unique, delivery_status text, reported_at timestamptz default now(), cash_reported numeric, payment_mode text,
+  cash_amount numeric, online_amount numeric, online_mode text, office_received boolean not null default false);
+CREATE TABLE public.lwb_driver_delivery_returns(id uuid primary key default gen_random_uuid(), order_id uuid, status text not null default 'PENDING_OFFICE');
+CREATE TABLE public.lwb_driver_delivery_return_items(id uuid primary key default gen_random_uuid(), return_id uuid, qty_cases numeric, return_amount numeric);
 CREATE TABLE public.lwb_admin_order_marks(order_id uuid, kind text);
 CREATE TABLE public.lwb_customer_master(id uuid primary key, customer_code text, customer_name text, city text, area text, billing_address text, mobile text, is_active boolean default true, merged_into uuid,
   geo_lat double precision, geo_lng double precision, geo_set_at timestamptz);
@@ -145,4 +148,32 @@ test("party pins: log of who set it, list, far Reached point, reset and move", a
   assert.equal((await db.query("select geo_lat from lwb_customer_master where id=$1", [P2])).rows[0].geo_lat, null);
   assert.equal((await db.query("select how from lwb_party_pin_log where customer_id=$1 order by id desc limit 1", [P2])).rows[0].how, "RESET");
   await assert.rejects(call("select lwb_party_pin_reset($1)", [P2]), /no location saved/);
+});
+
+test("trip JSON: money per stop (cash / cheque / office received) and return cases; first-time shop photo + landmark", async () => {
+  await db.exec(`insert into lwb_delivery_reports(order_id, delivery_status, cash_amount, online_amount, online_mode) values ('${B}','DELIVERED',1500,700,'CHEQUE')
+    on conflict (order_id) do update set cash_amount = 1500, online_amount = 700, online_mode = 'CHEQUE';
+    insert into lwb_driver_delivery_returns(id, order_id) values ('30000000-0000-4000-8000-000000000001','${B}'),('30000000-0000-4000-8000-000000000002','${B}');
+    update lwb_driver_delivery_returns set status = 'REJECTED' where id = '30000000-0000-4000-8000-000000000002';
+    insert into lwb_driver_delivery_return_items(return_id, qty_cases, return_amount) values ('30000000-0000-4000-8000-000000000001',2,400),('30000000-0000-4000-8000-000000000002',9,900)`);
+  const tid = (await db.query("select id from lwb_dtrip where '" + B + "'::uuid = any(stops) order by id desc limit 1")).rows[0].id;
+  let st = (await db.query("select lwb_dtrip_json($1) j", [tid])).rows[0].j.stops.find(s => s.order_id === B);
+  assert.deepEqual(st.money, { cash: 1500, online: 700, online_mode: "CHEQUE", office_received: false });
+  assert.deepEqual(st.ret, { cases: 2, amount: 400 });          // rejected return not counted
+  const a = (await db.query("select lwb_dtrip_json($1) j", [tid])).rows[0].j.stops.find(s => s.order_id === A);
+  assert.equal(a.money, null); assert.equal(a.ret, null);
+
+  // Shop save: driver only, own trip photo path only, fills empty fields only.
+  await as("sales");
+  await assert.rejects(call("select lwb_dtrip_shop_save($1,null,'x') j", [B]), /Only the driver/);
+  await as("drv");
+  await assert.rejects(call("select lwb_dtrip_shop_save($1,$2,null) j", [B, ids.drv2 + "/trip-1/shop-abcdef1.jpg"]), /Wrong photo/);
+  await assert.rejects(call("select lwb_dtrip_shop_save($1,null,$2) j", [B, "x".repeat(121)]), /120 letters/);
+  const path = ids.drv + "/trip-" + tid + "/shop-abc123x.jpg";
+  assert.equal((await one("select lwb_dtrip_shop_save($1,$2,' Near temple ') j", [B, path])).saved, 1);
+  assert.equal((await one("select lwb_dtrip_shop_save($1,$2,'Other') j", [B, ids.drv + "/trip-" + tid + "/shop-zzz999z.jpg"])).saved, 0);
+  st = (await db.query("select lwb_dtrip_json($1) j", [tid])).rows[0].j.stops.find(s => s.order_id === B);
+  assert.equal(st.landmark, "Near temple"); assert.equal(st.shop_photo, path);
+  // Upload rule lets the driver put shop-*.jpg in his own open trip folder.
+  await call("insert into storage.objects(bucket_id, name) values ('lwb-delivery-pod', $1)", [ids.drv + "/trip-" + tid + "/shop-upl0001.jpg"]);
 });
