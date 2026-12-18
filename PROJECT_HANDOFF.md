@@ -6,6 +6,15 @@
 
 
 
+## Inventory v2: same layout as the HCCB (Coca-Cola) distributor portal (18 Dec 2026, Mohit)
+- Mohit did not like v1 (cards + tabs) and asked for the Coca-Cola system as in his 3 portal screenshots. Stock maths and the count load-out fix are unchanged; only `inventory.html` changed (loader untouched).
+- Header: Inventory + clock + refresh; right: As On date (sets the ledger "to" date), Actions (Excel, Stock in, Stock out, All entries, Refresh), red filter button (status chips), red gear (show / hide EA, CS, Avl, Loaded columns, saved in localStorage `lwb_inv_cols`).
+- Tabs (white pills, red active, red count badges): Saleable / RC Product (always 0: no returnable glass or crates in this ERP) / Damage-Shortage / Expiring Soon / Add + (menu: Goods Inward, Stock Transfer, Stock Audit, Opening Stock).
+- Saleable columns: expander, checkbox, Item Code (`sku_master.seq_no` padded to 6), Description, BUOM, OnHand EA/CS, Bkd EA/CS, Avl EA/CS (= OnHand - Bkd), Loaded EA/CS (portal's Van / DN Loaded); filter boxes under the header; Show Total; pagination 200 per page. Tap a row = the sum step by step as before.
+- Damage-Shortage: Warehouse "Main Warehouse (MW001)", Storage Location Type (Damage / Leakage / Gasless / Loss); columns Item Code, Description, MRP (mrp_per_case / pack), P. Price (latest Goods Inward rate per case), BUOM, On Hand (green box, amber = waiting approval), Booked, Location.
+- Expiring Soon: columns ready (Mfg, Expiry, Available EA / BUOM) but empty until Goods Inward takes Mfg / Expiry dates.
+- Phone: one card per row, no side scroll. Screenshots: project files `screenshots/inventory-coca-cola/`.
+
 ## Inventory: new look like the company portal, Booked / Free to sell, count load-out fix (18 Dec 2026, Mohit)
 - Mohit: the Inventory page looked "local"; make it close to the HCCB distributor portal, built on our own system.
 - Bug fixed in `lwb_inventory_ledger_setup.sql`: the ledger only noticed views that read `orders`, so for an SKU with a godown count (`COUNT-%` movement) it took today's loading out again on top of `lwb_count_load_out()` (1L KINLEY showed Opening 930 instead of 1,190). Now it copies the view's rule: loaded PO lines after the SKU's last count (orders of the last 120 days) are counted once. Rows carry `count_at`, the result carries `held_rows` (Damage / Leakage / Gasless / Loss from `lwb_stock_moves`, approved + pending), link has `count_load_out`; `out_for_delivery` counts as loaded. Test `tests/inventory-ledger` (8 tests; also adds a stand-in `lwb_sku_id_of`, the old tests failed without it).
