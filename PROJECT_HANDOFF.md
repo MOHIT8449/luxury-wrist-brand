@@ -6,6 +6,11 @@
 
 
 
+## Fix: Dashboard premium home did not show on the live site (18 Dec 2026, Mohit)
+- Live serves the page as `/dashboard` (no .html), so erp-shell.js corp() `page==="dashboard.html"` was false: lwb-home.js
+  never loaded and the Dashboard also got a "Home › Dashboard" breadcrumb. Now matched with `/^dashboard(\.html)?$/`
+  (or `#dashboard` on the page). Rule: never compare `page` with "x.html" only. Cache keys v=20261218h3. No SQL.
+
 ## Dashboard premium home = the approved mockup (18 Dec 2026, Mohit)
 - Mohit: the first design (mockup) is the right one; build the Dashboard like that photo. Computer only, phone unchanged.
 - `lwb-home.js` rewritten. Greeting + Today / 7 days / 30 days / Custom chips (`[data-lwb-period-chips]`, they call
