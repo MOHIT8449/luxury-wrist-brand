@@ -233,6 +233,8 @@
       {t:"Bank Statement",h:"bank-statement.html",i:"book",r:"admin accounts"},
       // Attendance (Mohit, 11 Dec 2026): PagarGuru attendance (auto 11 AM / 3 PM / 9 PM), salary of the month from paid days.
       {t:"Attendance",h:"attendance.html",i:"users",r:"admin accounts",k:"attendance pagarguru pagar guru hajri haziri present absent half day punch in out late salary from attendance paid days staff"},
+      // Punch Login (Mohit, 18 Dec 2026): ERP only while punched in on PagarGuru; Admin switch, links, open for today.
+      {t:"Punch Login",h:"punch-login.html",i:"lock",r:"admin",k:"punch login pagarguru punch in punch out erp lock band khula login only after punch attendance security"},
       // STTS Ledger (Mohit, 13 Nov 2026): company Sales Register + STTS Ledger checked bill by bill against the Rate List scheme.
       {t:"STTS Ledger",h:"stts-ledger.html",i:"note",r:"admin accounts manager",k:"stts ledger scheme claim free bottle oms sales register dms hccb mer company claim short"},
       // Tax invoice in the Tally layout (Mohit, 11 Nov 2026): off until Admin turns it on (today only / till off)
@@ -487,6 +489,12 @@
     window.fetch=function(){const u=String((arguments[0]&&arguments[0].url)||arguments[0]||"");return f0.apply(this,arguments).then(r=>{
       if(r.status===404&&/supabase\.co\/rest\//.test(u)&&!payHidden())r.clone().text().then(t=>{if(/"hint"\s*:\s*"lwb_ph"/.test(t)){try{localStorage.setItem(PAY_KEY,"1")}catch(e){}location.reload()}}).catch(()=>{});
       return r})}}
+  // Punch login: a call refused with hint lwb_punch opens the "Punch in first" screen (punchGuard). Hooked here,
+  // before any Supabase client is made, because the client keeps the fetch it found when it was made.
+  if(window.fetch&&!window.__lwbPunchFetch){window.__lwbPunchFetch=1;const f1=window.fetch;
+    window.fetch=function(){const u=String((arguments[0]&&arguments[0].url)||arguments[0]||"");return f1.apply(this,arguments).then(r=>{
+      if(r.status===403&&window.__lwbPunchRun&&/supabase\.co\/rest\//.test(u))r.clone().text().then(t=>{if(/"hint"\s*:\s*"lwb_punch"/.test(t))window.__lwbPunchRun()}).catch(()=>{});
+      return r})}}
   if(payHidden()){document.documentElement.classList.add("pay-hidden");
     const st=document.createElement("style");st.textContent=".pay-hidden #billMore,.pay-hidden #poDuePill,.pay-hidden .c-pay,.pay-hidden .erp-cashier,.pay-hidden .lwb-cr{display:none!important}";(document.head||document.documentElement).appendChild(st)}
   function menuForMe(role){return menuFor(role,hiddenPages(),extraPages()).map(g=>({group:payGroup(g.group),so:g.so,items:g.items.filter(i=>!i.hide&&!(payHidden()&&payPage(i.h)))})).filter(g=>g.items.length)}
@@ -728,7 +736,7 @@
     watchKeyboard();
     // Inline success messages already confirm saves; avoid a second toast for the same event.
     compactTables();fitTop(top);
-    if(role){if(!stayLoggedIn(role))idleLogout();otpGuard();payHideCheck(role,top);}
+    if(role){if(!stayLoggedIn(role))idleLogout();otpGuard();punchGuard(role);payHideCheck(role,top);}
     bell(top,role);
     brandTop(top,role);
     dateTop(top,role);
@@ -1256,6 +1264,18 @@
       const ok=await c.rpc("lwb_login_otp_ok");if(!ok.error&&ok.data===true)return;
       location.replace("login.html?otp=1");
     }catch(e){}
+  }
+
+  // Punch login (Mohit, 18 Dec 2026, lwb-punch.js): Sales Head / Accounts / Driver / Godown Manager use the ERP only
+  // while punched in on PagarGuru. Checked on open, every 2 min, and at once when the database refuses a call
+  // (HTTP 403, hint lwb_punch). Admin and Salesman are never checked.
+  function punchGuard(role){
+    if(["admin","sales",""].includes(String(role||"").toLowerCase())||window.__lwbPunchG)return;window.__lwbPunchG=1;
+    const load=()=>window.LWBPunch?Promise.resolve():new Promise((ok,bad)=>{const s=document.createElement("script");s.src="lwb-punch.js?v=20261218pl";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+    const c=()=>window.__lwbBellClient||(window.__lwbBellClient=window.supabase.createClient(URL_,KEY_));
+    const run=()=>load().then(()=>window.LWBPunch.guard(c(),()=>{})).catch(()=>{});
+    window.__lwbPunchRun=run;  // the fetch hook at the top of this file calls it on a refused call
+    run();setInterval(()=>{if(!document.hidden)run()},120000);
   }
 
   // 🔔 ERP notifications on every page, for every logged-in role (Driver too).

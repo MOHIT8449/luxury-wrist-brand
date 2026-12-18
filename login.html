@@ -8,6 +8,7 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <script src="quick-unlock.js?v=20261121b"></script>
   <script src="erp-maintenance.js" defer></script>
+  <script src="lwb-punch.js?v=20261218pl" defer></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -441,6 +442,9 @@ async function goToErp(user){
   try{localStorage.setItem("lwbLastActive",String(Date.now()))}catch(e){}
   // OTP passed: no OTP again today on this phone / computer (Admin, Sales Head, Accounts only; the database decides).
   try{await client.rpc("lwb_login_otp_remember",{p_device:LWBUnlock.device()})}catch(e){}
+  // Punch login (18 Dec 2026, lwb-punch.js): Sales Head / Accounts / Driver / Godown Manager go on only while
+  // punched in on PagarGuru; until then the "Punch in first" screen stays (Check my punch / Log out).
+  if(!["admin","sales"].includes(myRole)&&window.LWBPunch)await new Promise(res=>LWBPunch.guard(client,res));
   const back=unlockBack||"dashboard.html";
   if(myRole!=="admin"){await offerUnlock(user);rememberMpinLogin(user);}
   LWBUnlock.unlock();

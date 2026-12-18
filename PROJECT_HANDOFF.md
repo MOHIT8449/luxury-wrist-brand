@@ -6,6 +6,14 @@
 
 
 
+## Punch login: ERP only while punched in on PagarGuru (18 Dec 2026, Mohit)
+- Mohit (voice): Sales Head, Accounts, Drivers and Godown Managers may use the ERP only between their PagarGuru punch-in and punch-out of today (security: no outsider use). No grace after punch-out. Admin (any time, anywhere) and Salesman (market, no punch) are free. No night-trip drivers.
+- Speed found before building: the ERP pulled PagarGuru only 11 AM / 3 PM / 9 PM IST (~2 h late). PagarGuru itself stores a punch ~4-5 min after it is made (raw `fmysql_add` vs out time, 16 of 21 punches 4.2-5.4 min). Webhooks are paid plans only. So now: ~5-8 min.
+- `lwb_punch_login_setup.sql`: `lwb_punch_cfg` (switch, OFF after the file runs), `lwb_punch_link` (hand link login -> PagarGuru code, "no punch needed"), `lwb_punch_open` (Admin opens for one login / everybody for today with a reason, closable), `lwb_punch_log`. `lwb_punch_code(user)` = hand link, else staff row (`lwb_acc_staff.user_id` -> `lwb_pg_code_of`), else same 10-digit login mobile, else same name. `lwb_punch_state(user)` why = not_checked / no_punch_needed / off / in / admin_open / no_link / no_punch / out. `lwb_maintenance_gate` (PostgREST pre-request) now also refuses checked logins that are not open (403, hint `lwb_punch`); only login-page calls + `lwb_punch_status` stay open. Re-run this file after any other file that defines the gate. pg_cron `lwb-pg-punch` `*/3 2-16 * * *` UTC made from the `lwb-pg-attendance` command (body `{"action":"punch"}`).
+- Edge Function `lwb-pagarguru-sync`: action `punch` (today, only `lwb_punch_codes()`, nothing while OFF, 2.5 min limiter) and `me` (caller's own punch, once per 45 s per code, answers the state).
+- `lwb-punch.js`: full-screen "Punch in first" (Check my punch / Log out); `login.html` waits on it after OTP; `erp-shell.js` `punchGuard` on every page (open, every 2 min, and on a refused call via a fetch hook made at load). `punch-login.html` (Admin, menu Accounts > Punch Login): switch, tiles, staff list with PagarGuru link / today in-out / state, open today, Link dialog, today's opens, log.
+- On 18 Dec 2026 live: 1 Sales Head login and the Accounts login were not linkable automatically (no staff row, mobile / name not in PagarGuru): link them on the page before switching ON. Test `tests/pagarguru/punch-login.test.mjs` (6).
+
 ## Inventory: SKU photos next to item names (18 Dec 2026, Mohit)
 - Mohit: product photos of our SKUs did not show on the live Inventory page. `inventory.html` now loads `sku-image.js` and `sku_master.image_url` (fallback select without it); every Saleable and held-tab row shows the photo (42 px, tap = big) before the name; no photo = initials box. 64 of 74 active SKUs have a photo (18 Dec 2026).
 
