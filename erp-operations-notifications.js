@@ -122,7 +122,7 @@
   [/^PAYMENT_FOLLOWUP$/,"₹","act","Payment follow-up","Collect"],
   [/^BILL_TYPE_ASK$/,"🧾","act","GST or Cash bill?","Choose"],
   [/^BILL_TYPE_CHANGED$/,"🧾","info","Bill type changed",""],
-  [/^BILL_TYPE_MISMATCH$/,"⚠","bad","GST / Cash mismatch","Check"]
+  [/^BILL_TYPE_MISMATCH$/,"⚠","bad","Bill vs payment mismatch","Check"]
  ];
  // Type of every notification (Mohit, 18 Nov 2026: "which notification is this?" must be clear at a glance).
  // Each type has its own colour, icon tile and filter tab in the bell.
