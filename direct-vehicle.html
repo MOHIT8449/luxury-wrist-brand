@@ -109,7 +109,7 @@
       table.dvp input{width:72px}
     }
   </style>
-<link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
+<link rel="stylesheet" href="lwb-v2.css?v=20261219v5"><script src="lwb-v2-charts.js?v=20261219v5"></script>
 </head>
 <body class="lwb-v2">
   <div id="loading" class="status">Checking account access...</div>
@@ -120,6 +120,7 @@
       <button type="button" class="sl-btn" id="newBtn" onclick="location.href='order-entry.html?tp=dv'">+ New Direct Dispatch PO</button>
     </div>
     <div class="dv-kpis" id="kpis"></div>
+    <div class="v2-hero v2-hero2" id="v2hero" hidden></div>
     <div class="dv-acts">
       <input id="q" type="search" placeholder="Search PO no, party, truck, salesman" autocomplete="off" aria-label="Search">
       <select id="st" aria-label="Status">
@@ -208,6 +209,18 @@
         '<div class="dv-kpi"><span>Goods value</span><b>'+lakh(goods)+'</b><small>final, else PO</small></div>'+
         '<div class="dv-kpi green"><span>Received</span><b>'+lakh(rcv)+'</b><small>advance + balance</small></div>'+
         '<div class="dv-kpi red"><span>Balance to collect</span><b>'+lakh(due)+'</b><small>'+(back?"give back "+lakh(back):"&nbsp;")+'</small></div>';
+      v2Hero(open,C,goods,rcv,due);
+    }
+    // New design (v2): how much of the open goods value is collected, and the biggest balances. Numbers above only.
+    function v2Hero(open,C,goods,rcv,due){
+      const h=el("v2hero");if(!h||!window.LWBV2)return;const V=LWBV2;
+      if(!open.length){h.hidden=true;return}
+      const p=goods?Math.round(rcv/goods*1000)/10:null;
+      const top=open.map((o,i)=>[o.customer_name||o.order_no||"PO",C[i].bal,o.order_no||""]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,5);
+      h.innerHTML='<section><h3>Money collected<small>open vehicles</small></h3><div class="v2-tgt">'+V.ring(p,p==null?"—":p+"%","of goods value",p==null?null:p>=100?"#0f7a43":p>=50?"#c9a24a":"#c4231d")+
+        '<div class="kv"><div><span>Goods value</span><br><b>'+lakh(goods)+'</b></div><div><span>Received</span><br><b style="color:#0f7a43">'+lakh(rcv)+'</b></div><div><span>To collect</span><br><b style="color:#c4231d">'+lakh(due)+'</b></div></div></div></section>'+
+        '<section><h3>Biggest balances<small>to collect</small></h3>'+(top.length?V.top(top,lakh):'<div class="v2-empty">Nothing to collect. Every open vehicle is clear.</div>')+'</section>';
+      h.hidden=false;
     }
     function filtered(){
       const q=el("q").value.trim().toLowerCase(),f=el("st").value;
