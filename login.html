@@ -206,7 +206,7 @@
     #waForm .secondary{background:none;width:auto;height:auto;padding:9px 2px;margin:0;font-size:12px;letter-spacing:0;color:var(--teal)}
     #waForm #waResend{color:#826224;font-size:13px;text-decoration:underline;text-underline-offset:3px}
     #waForm #waResend:disabled{color:#596b6a;opacity:1;text-decoration:none}
-    .wa-options{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+    .wa-options{text-align:center;border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
   </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#002e36">
@@ -319,7 +319,6 @@
       <button type="button" class="secondary" id="waResend" disabled>Resend OTP</button>
     </p>
     <div class="wa-options">
-      <button type="button" class="secondary" id="waUseApp">Use Authenticator app</button>
       <button type="button" class="secondary" id="waBack">Back to Login</button>
     </div>
   </form>
@@ -777,7 +776,7 @@ function resendCountdown(r){
 }
 function showWaForm(r){
   el("loginForm").hidden=el("lockForm").hidden=el("offerForm").hidden=el("mpinForm").hidden=true;el("otpForm").hidden=true;el("waForm").hidden=false;
-  if(r.error){showMessage(r.error,true);el("waNote").textContent="WhatsApp OTP could not be sent. Tap Resend, or verify with the Authenticator app.";}
+  if(r.error){showMessage(r.error,true);el("waNote").textContent="WhatsApp OTP could not be sent. Tap Resend OTP to try again.";}
   else{
     el("waNote").textContent="Enter the 6-digit OTP sent via WhatsApp\nto "+(r.to||"your Login Mobile");
     showMessage("");
@@ -803,10 +802,6 @@ el("waResend").addEventListener("click",async()=>{
   const r=await sendWhatsAppOtp();
   if(el("waForm").hidden)return;
   showWaForm(r.fallback?{error:r.error||"WhatsApp OTP is not available."}:r);
-});
-el("waUseApp").addEventListener("click",async()=>{
-  clearInterval(waTimer);el("waForm").hidden=true;showMessage("");
-  try{await startOtp(otpUser)}catch(e){showMessage(e.message,true)}
 });
 el("waBack").addEventListener("click",()=>el("otpBack").click());
 async function checkExistingLogin(){
