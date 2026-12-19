@@ -53,7 +53,7 @@
       .sl-filters>div{flex:1 1 100%}
     }
   </style>
-<link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
+<link rel="stylesheet" href="lwb-v2.css?v=20261219v6"><script src="lwb-v2-charts.js?v=20261219v6"></script>
 </head>
 <body class="lwb-v2">
   <div id="loading" class="status">Checking account access...</div>
@@ -79,6 +79,7 @@
         <button type="button" class="sl-btn ghost" id="rExcel">⬇ Excel</button>
       </div>
       <div class="sl-kpis" id="rKpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"></div>
+      <div class="v2-hero v2-hero2" id="v2hero" hidden></div>
       <section class="erp-card" style="margin-bottom:14px" id="rReasonCard">
         <div class="erp-card-head"><h2>Why parties did not order</h2></div>
         <div class="erp-card-body" id="rReasons"></div>
@@ -219,6 +220,16 @@
       }
       drawReport();
     }
+    // New design (v2): call results donut and calls per person, from the report rows above only.
+    function v2Hero(list,n){
+      const h=el("v2hero");if(!h||!window.LWBV2)return;const V=LWBV2;
+      if(!list.length){h.hidden=true;return}
+      const by=new Map();list.forEach(c=>{const k=c.called_by_name||"Staff";by.set(k,(by.get(k)||0)+1)});
+      const ok=n("ORDER_TAKEN"),p=Math.round(ok/list.length*100);
+      h.innerHTML='<section><h3>Call results<small>chosen dates</small></h3>'+V.donut([["Order taken",ok,"#0f7a43"],["Will order later",n("WILL_ORDER"),"#1d5fbf"],["No order",n("NO_ORDER"),"#c4231d"],["Not reachable",n("NOT_REACHABLE"),"#9aa5a8"]],p+"%","order taken")+'</section>'+
+        '<section><h3>Calls per person<small>chosen dates</small></h3>'+V.top([...by.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>[x[0],x[1]]),v=>fmt(v)+" calls")+'</section>';
+      h.hidden=false;
+    }
     function reportRows(){
       const sm=el("rSm").value,res=el("rRes").value;
       return report.filter(c=>(!sm||c.called_by===sm)&&(!res||c.result===res));
@@ -233,6 +244,7 @@
       if(window.ERPList){const KR=[["Calls",null],["Order taken","ORDER_TAKEN"],["Will order later","WILL_ORDER"],["No order","NO_ORDER"],["Not reachable","NOT_REACHABLE"]];
         const CC=[{t:"Date / time",v:c=>when(c.created_at)},{t:"Party",v:"customer_name"},{t:"Called by",v:"called_by_name"},{t:"Result",v:c=>(RES[c.result]||[0,0,c.result])[2]},{t:"Reason",v:"reason"},{t:"Note",v:"note"}];
         el("rKpis").querySelectorAll(".sl-kpi").forEach((c,i)=>ERPList.card(c,()=>({title:KR[i][0],sub:"Call report",rows:KR[i][1]?list.filter(x=>x.result===KR[i][1]):list,cols:CC})))}
+      v2Hero(list,n);
       const why=new Map();list.filter(c=>c.result==="NO_ORDER").forEach(c=>why.set(c.reason||"—",(why.get(c.reason||"—")||0)+1));
       const tot=[...why.values()].reduce((a,b)=>a+b,0);
       el("rReasons").innerHTML=tot?[...why].sort((a,b)=>b[1]-a[1]).map(([r,c])=>'<div style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13.5px"><span style="flex:1">'+esc(r)+"</span><b>"+c+"</b>"+S.bar(Math.round(c/tot*100))+"</div>").join(""):'<span style="color:var(--erp-muted)">No "no order" calls in these dates.</span>';

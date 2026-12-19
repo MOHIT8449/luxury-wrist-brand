@@ -7,6 +7,10 @@
 
 
 
+## Party Call Report rebuilt like the design demo (19 Dec 2026, Mohit)
+- `party-calls.html` Call Report tab: `#v2hero` under the KPI cards: Call results donut (order taken % in the middle) and Calls per person (top 6). From `drawReport()` rows only. New `LWBV2.donut` in `lwb-v2-charts.js`.
+- Mohit (19 Dec, typed): "merge karte rehna" — PRs of this redesign are merged once tests and checks pass; a failing one is not merged and is reported.
+
 ## Direct dispatch + Sales Tracking rebuilt like the design demo (19 Dec 2026, Mohit)
 - `direct-vehicle.html`: `#v2hero` under the KPI cards: Money collected ring (received / goods value of open vehicles) and Biggest balances (top 5 POs to collect). From `kpis()` numbers only.
 - `sales-tracking.html`: `#v2hero`: Company target ring (+ month-end projection), Sales by day (chosen dates, max 31 bars), Top salesmen. From `renderKpis()` numbers / `orders` only.
