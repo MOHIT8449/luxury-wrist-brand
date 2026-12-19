@@ -49,10 +49,11 @@ test('no blurry images: big photos get the full-size file, no low-quality logos 
   const c=await read('careers.html');
   assert.equal((c.match(/ 1800w"/g)||[]).length,8); // hero preload + hero + 6 department photos
   // logos are re-made at 600 x 500 from the brands' official files; Georgia / Honest Tea (no sharp logo) removed
-  for(const f of (home.match(/assets\/brands\/[a-z-]+\.webp/g)||[])){
+  for(const f of (home.match(/assets\/brands\/[a-z-]+\.webp(?=\?v=2")/g)||[])){
     const b=readFileSync(new URL('../../'+f,import.meta.url));
     assert.equal(b.toString('ascii',12,16),'VP8 ',f); // lossy webp: width at bytes 26-27
     assert.equal(b.readUInt16LE(26)&0x3fff,600,f);
   }
+  assert.equal((home.match(/assets\/brands\/[a-z-]+\.webp\?v=2"/g)||[]).length,28); // 18 tiles + 10 on the banners // ?v=2 makes browsers drop the old blurry copies
   assert.doesNotMatch(home,/georgia\.webp|honest-tea\.webp/);
 });
