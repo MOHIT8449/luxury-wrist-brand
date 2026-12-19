@@ -75,6 +75,7 @@ body.erp.lwb-v2 .erp-main .v2-top-l b{white-space:nowrap}body.erp.lwb-v2 .erp-ma
 body.erp.lwb-v2 .erp-main .v2-top-b{height:7px;border-radius:7px;background:var(--v2-line2);margin-top:4px;overflow:hidden}
 body.erp.lwb-v2 .erp-main .v2-top-b i{display:block;height:100%;border-radius:7px}
 body.erp.lwb-v2 .erp-main .v2-empty{color:var(--v2-mut);font-size:13px;padding:8px 0}
+body.erp.lwb-v2 .erp-main .v2-hero.v2-hero2{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
 @media (max-width:1100px){body.erp.lwb-v2 .erp-main .v2-hero{grid-template-columns:1fr 1fr}body.erp.lwb-v2 .erp-main .v2-hero>section:first-child{grid-column:1/-1}}
 @media (max-width:760px){body.erp.lwb-v2 .erp-main .v2-hero{grid-template-columns:minmax(0,1fr)}body.erp.lwb-v2 .erp-main .v2-ring{width:112px;height:112px}body.erp.lwb-v2 .erp-main .v2-ring svg{width:112px;height:112px}body.erp.lwb-v2 .erp-main .v2-bars{height:120px}}
 @media (prefers-reduced-motion:reduce){body.erp.lwb-v2 .erp-main .v2-bar i{animation:none}}

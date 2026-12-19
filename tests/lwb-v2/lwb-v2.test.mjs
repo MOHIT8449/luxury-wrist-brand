@@ -19,3 +19,7 @@ test("charts draw from numbers only and My Sales wires the hero",()=>{
   assert.match(V.top([["<b>x</b>",5,"1 cs"]]),/&#60;b&#62;x/);
   const ms=read("my-sales.html");assert.match(ms,/lwb-v2-charts\.js/);assert.match(ms,/id="v2hero"/);assert.match(ms,/body\.ms-list-mode #v2hero/);
   const fn=ms.slice(ms.indexOf("function v2Hero"),ms.indexOf("// ---- My Orders"));assert.doesNotMatch(fn,/client\.|rpc\(|\.from\(/)});
+test("Direct dispatch and Sales Tracking draw the hero from page numbers only",()=>{
+  for(const [f,end] of [["direct-vehicle.html","function filtered"],["sales-tracking.html","async function exportExcel"]]){const s=read(f);
+    assert.match(s,/lwb-v2-charts\.js/,f);assert.match(s,/id="v2hero"/,f);
+    const fn=s.slice(s.indexOf("function v2Hero"),s.indexOf(end,s.indexOf("function v2Hero")));assert.ok(fn.length>100,f);assert.doesNotMatch(fn,/client\.|rpc\(|\.from\(|await /,f)}});
