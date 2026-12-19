@@ -222,11 +222,13 @@
       // (one header, one tab row, acc-hub.js). Billing tabs are party-billing.html, Cash & Bank tabs accounts-dashboard.html.
       // Split by work (Mohit, 20 Nov 2026), same two files, view in the hash (acc-hub.js):
       // Accounts · Tally (Yogesh bhai: Tally bills, bank check, GST + cash), Cashier (cash only), Party & Collections (Admin).
-      {t:"Accounts · Tally",h:"party-billing.html",i:"bill",r:"admin accounts",k:"accounts tally bills to make bills made party ledger statement khata tally bill merge sales bill gst gstr gstr-1 gstr-3b gst paid filed bank check verify bank entry cheque po change credit note return cash in cash out bank deposit close day day book",pt:"Accounts · Tally (Bills, Ledger, Bank check, GST)"},
-      {t:"Cashier",h:"accounts-dashboard.html#cash",i:"cash",r:"admin cashier",k:"cashier cash in cash out bank deposit close day day book cash book cash ledger cash in hand cheque handover staff advance upad salary vehicle expense party payment received",pt:"Cashier (Cash In / Out, Day book)"},
+      // ONE Accounts (Mohit, 19 Dec 2026): one "Accounts" item; the cashier one and the Party tick (r:"", only ticked
+      // Accounts logins get it) stay so Manage Users ticks keep working; the page shows one merged tab row (acc-hub.js).
+      {t:"Accounts",h:"party-billing.html",i:"bill",r:"admin accounts",k:"accounts tally bills to make bills made party ledger statement khata tally bill merge sales bill gst gstr gstr-1 gstr-3b gst paid filed bank check verify bank entry cheque po change credit note return cash in cash out bank deposit close day day book",pt:"Accounts (Bills, Party, Bank, Cash)"},
+      {t:"Accounts",h:"accounts-dashboard.html#cash",i:"cash",r:"cashier",k:"cashier cash in cash out bank deposit close day day book cash book cash ledger cash in hand cheque handover staff advance upad salary vehicle expense party payment received",pt:"Accounts for Cashier (Cash In / Out, Day book)"},
       // Cashier makes Tally bills too (Mohit, 11 Dec 2026): Bills to make / Bills made in the Cashier view; Accounts verifies them.
       {t:"Bills to make",h:"party-billing.html#cash",i:"bill",r:"cashier",k:"bills to make tally bill bill banana bills made invoice no cashier bill verify",pt:"Bills to make (Cashier)"},
-      {t:"Party & Collections",h:"party-billing.html#party",i:"users",r:"admin",k:"party payment received pending outstanding to collect collection party ledger statement khata advance returns party groups acrs ecrs",pt:"Party & Collections (To collect, Ledger, ACRS)"},
+      {t:"Party · To collect",h:"party-billing.html#party",i:"users",r:"",k:"party payment received pending outstanding to collect collection party ledger statement khata advance returns party groups acrs ecrs",pt:"Party & Collections (To collect, Ledger, ACRS)"},
       // Ledger & Outstanding (Mohit, 20 Nov 2026): Tally "Display" books in one page, Ctrl+Alt+L from anywhere.
       {t:"Ledger & Outstanding",h:"accounts-books.html",i:"book",r:"admin accounts manager",k:"ledger outstanding receivable receivables bill wise party wise ageing overdue 30 60 90 days receipt register receipts payment received party payment summary day book voucher khata statement tally ctrl alt l kasar party ledger hisab khatabook baki udhar",a:"ledger outstanding khata hisab baki udhar",pt:"Ledger & Outstanding (Ctrl+Alt+L)"},
       {t:"Accounts",h:"accounts-dashboard.html",i:"cash",r:"admin accounts",hide:1,par:"party-billing.html"},
@@ -890,13 +892,13 @@
       admin:[["Home","dashboard.html","home"],["New Order","order-entry.html","cart"],["PO List","warehouse-orders.html","note"],["Accounts","party-billing.html","bill"]],
       manager:[["Home","dashboard.html","home"],["New Order","order-entry.html","cart"],["PO List","warehouse-orders.html","note"],["Dispatch","loading-dispatch.html","truck"]],
       accounts:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Accounts","party-billing.html","bill"],["Ledger","accounts-books.html","book"]],
-      cashier:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Cashier","accounts-dashboard.html#cash","cash"],["Bills","party-billing.html#cash","bill"]],
+      cashier:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Accounts","accounts-dashboard.html#cash","cash"],["Bills","party-billing.html#cash","bill"]],
       warehouse:[["Today","dashboard.html","home"],["Loading","loading-dispatch.html","truck"],["Inward","purchase-register.html","inbox"],["Stock","inventory.html","stock"]],
       transport:[["Home","dashboard.html","home"],["Assign","transport-allocation.html","truck"],["Vehicles","fleet-master.html#vehicles","box"],["Drivers","fleet-master.html#drivers","users"]]
     };
     const permitted=new Set(menuForMe(role).flatMap(g=>g.items.map(i=>i.h.split("#")[0])));permitted.add("dashboard.html");
     let list=presets[role]||[["Home","dashboard.html","home"]];
-    if(role==="manager"&&onDuty())list=list.slice(0,3).concat([["Cashier","accounts-dashboard.html#cash","cash"]],list.slice(3));   // today's cashier
+    if(role==="manager"&&onDuty())list=list.slice(0,3).concat([["Accounts","accounts-dashboard.html#cash","cash"]],list.slice(3));   // today's cashier
     let items=list.filter(i=>permitted.has(i[1].split("#")[0]));
     const newPo=items.find(i=>i[1]==="order-entry.html");
     items=items.filter(i=>i[1]!=="order-entry.html").slice(0,newPo?3:4);
@@ -1288,7 +1290,7 @@
       const {data}=await c.auth.getSession();const user=data&&data.session&&data.session.user;if(!user)return;
       // Login page "type your email, MPIN pad opens" needs the login name next to this phone's MPIN flag.
       try{const o=JSON.parse(localStorage.getItem("lwbMpin")||"null");if(o&&o.uid===user.id&&!o.who&&mpinWho(user)){o.who=mpinWho(user);localStorage.setItem("lwbMpin",JSON.stringify(o))}}catch(e){}
-      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20261219nd";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20261219oa";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       window.LWBOperationsNotifications.init({db:c,user,role,mount:top.querySelector(".erp-user"),pages:menuForMe(role).flatMap(g=>g.items.map(i=>i.h.split("#")[0]))});
     }catch(e){}
     profitSwitch(top,role);

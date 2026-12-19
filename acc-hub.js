@@ -11,6 +11,11 @@
      #party  Party & Collections = Admin (or ticked in Manage Users): To collect, Payments, Ledger, Returns, ACRS
    Admin switches between the three with the chips in the header.
 
+   ONE Accounts (Mohit, 19 Dec 2026): no Tally / Cashier / Party chips any more. mount() merges the views a login may
+   open (viewsFor) into one view "acc": one tab row in work groups (Bills · Party · Bank & GST · Cash, rest in More),
+   the buttons of all those views, cards by role. Cashier still gets only the cash tabs (+ Bills), Accounts gets Party
+   tabs only when Admin ticked "Party & Collections", Admin gets everything. Old links #tally / #cash / #party open it.
+
    LWBAccHub.mount({page:"bill"|"cash", tab, role, canParty, onTab(t), onAct(a)}) -> {view, tab}
      page draws #hubActs/#hubTabs/#hubKpis/#hubAls; tab = wanted tab (?tab=), may change to fit the view
    LWBAccHub.setTab(t) · counts({make,chg,chq,verify}) · kpis({make,due,adv,coll,chq,hand}) · alerts([...])
@@ -20,12 +25,12 @@
 (function(){
   "use strict";
   const T={make:"Bills to make",made:"Bills made",due:"To collect",led:"Ledger",pay:"Payments",ret:"Returns",
-    book:"Day book",cheques:"Cheques",verify:"Bank check",sum:"Summary",chg:"PO changes",
-    grp:"Party groups",books:"📒 Ledger & Outstanding ↗",close:"Cash handover",cdiff:"Cash difference",dmg:"Damaged cash",dup:"Duplicate notes",staff:"Staff ledger",veh:"Vehicles",deps:"Bank deposits",setup:"Heads & Banks",gst:"GST",acrs:"ACRS orders ↗",bt:"⚠ GST/Cash"};
+    book:"Day book",stages:"📊 Stages",cheques:"Cheques",verify:"Bank check",sum:"Summary",chg:"PO changes",
+    grp:"Party groups",books:"📒 Ledger & Outstanding ↗",close:"Cash handover",cdiff:"Cash difference",dmg:"Damaged cash",dup:"Duplicate notes",staff:"Staff ledger",veh:"Vehicles",deps:"Bank deposits",setup:"Heads & Banks",gst:"GST",acrs:"ACRS orders ↗",bt:"⚠ Bill vs payment"};
   const BILL=["make","made","due","led","pay","ret","chg","grp","gst","bt"];
   const VIEWS={
     tally:{name:"Accounts · Tally",chip:"Tally",acts:["pay","IN","OUT","DEPOSIT","close","ret"],
-      row:[["Tally",["make","made","chg","ret","bt"]],["Party",["books"]],["Bank & GST",["verify","deps","cheques","gst"]],["Cash",["book","sum"]]],more:["grp","close","cdiff","dmg","dup","staff","veh","setup"],
+      row:[["Tally",["make","made","chg","ret","bt"]],["Party",["books"]],["Bank & GST",["stages","verify","deps","cheques","gst"]],["Cash",["book","sum"]]],more:["grp","close","cdiff","dmg","dup","staff","veh","setup"],
       kpis:["make","verify","gst","chq","coll","hand"],first:"make"},
     cash:{name:"Cashier",chip:"Cashier",acts:["pay","IN","OUT","DEPOSIT","close"],
       // Bills to make / Bills made for Cashier too (Mohit, 11 Dec 2026); his bills wait for the Accounts Verify
@@ -37,6 +42,17 @@
   const tabsOf=v=>VIEWS[v].row.flatMap(r=>r[1]).concat(VIEWS[v].more).filter(t=>t!=="acrs"&&t!=="books");   // acrs = link to ecrs.html, books = accounts-books.html
   // views a login may open: Cashier only cash; Accounts tally (+ party when Admin ticked it); Admin all three
   const viewsFor=(role,canParty)=>role==="cashier"?["cash"]:role==="admin"?["tally","cash","party"]:canParty?["tally","party"]:["tally"];
+  // one Accounts view from all the views this login may open (Mohit, 19 Dec 2026)
+  const GROUPS=[["Bills",["make","made","chg","ret","bt"]],["Party",["due","pay","books"]],["Bank & GST",["stages","verify","deps","cheques","gst"]],["Cash",["book","close","sum"]]];
+  const MORE=["grp","acrs","cdiff","dmg","dup","staff","veh","setup"];
+  function merge(vs){
+    const all=new Set(vs.flatMap(v=>VIEWS[v].row.flatMap(r=>r[1]).concat(VIEWS[v].more))),has=t=>all.has(t);
+    const acts=["pay","IN","OUT","DEPOSIT","close","ret"].filter(a=>vs.some(v=>VIEWS[v].acts.includes(a)));
+    const T_=vs.includes("tally"),P_=vs.includes("party"),C_=vs.includes("cash");
+    const kpis=T_?(P_?["make","due","verify","chq","coll","hand"]:VIEWS.tally.kpis):P_&&!C_?VIEWS.party.kpis:VIEWS.cash.kpis;
+    return {name:"Accounts",chip:"Accounts",acts,row:GROUPS.map(([g,l])=>[g,l.filter(has)]).filter(r=>r[1].length),more:MORE.filter(has),
+      kpis,first:T_?"make":C_?"book":"due",only:vs.length===1?vs[0]:""};
+  }
   const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const r2=n=>Math.round((Number(n)||0)*100)/100;
   const rs=v=>(r2(v)<0?"−":"")+"₹"+Math.abs(r2(v)).toLocaleString("en-IN",{maximumFractionDigits:2});
@@ -124,7 +140,7 @@
   const badge=t=>{const n={make:cnt.make,made:cnt.vfy,chg:cnt.chg,cheques:cnt.chq,verify:cnt.verify,bt:cnt.bt}[t];return n?'<span class="n">'+n+'</span>':""};
   const tb=t=>t==="acrs"?'<a class="x" href="ecrs.html">'+esc(T[t])+'</a>':t==="books"?'<a class="x" href="accounts-books.html" title="Ledger, Outstanding, Receipts, Day book (Ctrl+Alt+L)">'+esc(T[t])+'</a>':'<button type="button" data-hub-t="'+t+'" aria-pressed="'+(t===tab)+'">'+esc(T[t])+badge(t)+'</button>';
   function drawTabs(){const b=el("hubTabs");if(!b)return;
-    const V=VIEWS[view],MORE=V.more,inMore=MORE.includes(tab),retMore=V.acts.includes("ret")&&V.acts.length>=3;
+    const V=VIEWS[view],MORE=V.more.filter(t=>t!=="acrs"||o.acrs),inMore=MORE.includes(tab),retMore=V.acts.includes("ret")&&V.acts.length>=3;
     const row=V.row.map(([g,l])=>[g,l.filter(t=>t!=="acrs"||o.acrs)]).filter(r=>r[1].length);
     b.innerHTML=row.map(([g,l],i)=>(i?'<span class="bar"></span>':"")+(g?'<span class="g">'+g+'</span>':"")+l.map(tb).join("")).join("")+
       (MORE.length?'<button type="button" id="hubMoreBtn" aria-pressed="'+inMore+'" aria-expanded="'+moreOpen+'">'+(inMore?esc(T[tab]):"More")+' ▾</button>'+
@@ -255,7 +271,7 @@
     return {c:"t-grn",t:"Filed & paid",due:0,dueDay};
   }
   async function loadGst(client){
-    if(!VIEWS[view].kpis.includes("gst"))return null;
+    if(!VIEWS[view].kpis.includes("gst")&&!tabsOf(view).includes("gst"))return null;
     try{
       const {data,error}=await client.rpc("lwb_gst_summary",{p_months:13});if(error)throw error;
       const R=data.rows||[],last=R[1]||R[0];if(!last){kpis({gst:{v:"—",s:""}});return data}
@@ -286,22 +302,20 @@
   function setTab(t){if(t!==tab){tab=t;drawTabs()}}
   function mount(opts){
     o=opts||{};style();
-    views=viewsFor(String(o.role||"").toLowerCase(),!!o.canParty);
-    const h=location.hash.slice(1);let saved="";try{saved=localStorage.getItem("lwbAccView")||""}catch(e){}
-    view=views.includes(h)?h:views.includes(saved)?saved:views[0];
+    // ONE Accounts: the views of this login merged into "acc" (old #tally / #cash / #party links land here)
+    VIEWS.acc=merge(viewsFor(String(o.role||"").toLowerCase(),!!o.canParty));views=["acc"];view="acc";
     // the wanted tab decides the view when this view does not have it (old links: ?tab=due, #verify ...)
     let t=o.tab||"";if(t==="out")t="due";
     if(t&&!tabsOf(view).includes(t)){const v=views.find(x=>tabsOf(x).includes(t));if(v)view=v;else t=""}
     if(!t){const f=VIEWS[view].first,mine=tabsOf(view).filter(x=>pageOf(x)===o.page);
       t=pageOf(f)===o.page?f:mine.includes("book")?"book":mine[0]||f}
-    try{localStorage.setItem("lwbAccView",view)}catch(e){}
     if(location.hash.slice(1)!==view)history.replaceState(null,"",location.pathname+location.search+"#"+view);
     tab=t;
     // a view whose first tab lives in the other file (Cashier opened on the billing half)
     if(pageOf(tab)!==o.page){location.replace(FILE[pageOf(tab)]+"?tab="+tab+"#"+view);return {view,tab,away:true}}
     drawViews();drawActs();drawTabs();drawKpis();drawAlerts();
     // menu link to another view of the same file only changes the hash: open it fresh
-    window.addEventListener("hashchange",()=>{const n=location.hash.slice(1);if(VIEWS[n]&&n!==view)location.reload()});
+    window.addEventListener("hashchange",()=>{const n=location.hash.slice(1);if(VIEWS[n]&&n!==view)history.replaceState(null,"",location.pathname+location.search+"#"+view)});
     document.addEventListener("click",e=>{
       const m=e.target.closest("#hubMoreBtn");if(m){moreOpen=!moreOpen;drawTabs();return}
       const t=e.target.closest("[data-hub-t]");if(t){e.preventDefault();go(t.dataset.hubT);return}
@@ -313,5 +327,5 @@
   }
   const has=t=>tabsOf(view).includes(t);
   window.LWBAccHub={isSwap,mount,setTab,counts,kpis,alerts,cashFrom,cashAlerts,billFrom,billKpis,loadCash,loadBill,loadGst,gstState,monName,go,T,has,
-    get view(){return view},VIEWS,viewsFor};
+    get view(){return view==="acc"&&VIEWS.acc.only==="cash"?"cash":view},VIEWS,viewsFor};
 })();
