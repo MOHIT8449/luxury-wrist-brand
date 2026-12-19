@@ -162,6 +162,9 @@
   // 🔕 Admin (Mohit 9 Dec 2026): nothing siren-like. The warning tone and the horn become one soft ding.
   if(window.LWBNotifyPopup.quiet&&(snd==="alert"||snd==="delivery"))snd="other";
   play(snd);
+  // Notifications drawer open (Mohit, 19 Dec 2026): sound only, no popup on top of it; the drawer shows "↑ N new".
+  const drawer=document.querySelector(".lwb-op-panel");
+  if(drawer&&!drawer.hidden)return;
   // Purchase vehicle arrived has its own big popup (purchase-damage.js): sound only.
   queue.push(...show.filter(it=>String(it.n.notification_type||"").toUpperCase()!=="PURCHASE_ARRIVED").reverse());
   pump();
