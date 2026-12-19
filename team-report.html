@@ -318,7 +318,7 @@
     async function exportExcel(){
       try{
         if(errors.dispatch&&errors.sales){await ERPShell.alert("Nothing to export.");return}
-        if(!window.XLSX)await loadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
+        if(!window.XLSX)await loadScript("/vendor/xlsx-0.20.3.full.min.js");
         const range=shortDate(el("from").value)+" to "+shortDate(el("to").value);
         const book=XLSX.utils.book_new();
         for(const [id,label] of TABS){

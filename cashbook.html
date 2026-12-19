@@ -397,7 +397,7 @@ td.remark { min-width: 110px }
 <div id="modalRoot"></div>
 <div class="toast" id="toast" hidden></div>
 
-<!-- SheetJS 0.18.5 (Apache-2.0) for Tally Excel import: loaded only when a file is picked (vendor/xlsx-0.18.5.cashbook.js). -->
+<!-- SheetJS 0.20.3 (Apache-2.0) for Tally Excel import: loaded only when a file is picked (/vendor/xlsx-0.20.3.full.min.js). -->
 <script>
 function cashbookApp(CB) {
   const KEY = "cashbook.v2";
@@ -2880,7 +2880,7 @@ JAY MAMA DEV TREDARS (NILGIRI LIMBAYAT)
     return /cr\.?$/i.test(s) || /^\(.*\)$/.test(s) ? -Math.abs(n) : n;
   }
   async function readSheet(file) {
-    if (!/\.csv$/i.test(file.name) && !window.XLSX) await new Promise(ok => { const sc = document.createElement("script"); sc.src = "vendor/xlsx-0.18.5.cashbook.js"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });
+    if (!/\.csv$/i.test(file.name) && !window.XLSX) await new Promise(ok => { const sc = document.createElement("script"); sc.src = "/vendor/xlsx-0.20.3.full.min.js"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });
     if (/\.csv$/i.test(file.name) || !window.XLSX) {
       const text = await file.text();
       return text.split(/\r?\n/).map(line => { const out = []; let cur = "", q = false; for (let i = 0; i < line.length; i++) { const c = line[i]; if (q) { if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; } else if (c === '"') q = true; else if (c === ",") { out.push(cur); cur = ""; } else cur += c; } out.push(cur); return out; });

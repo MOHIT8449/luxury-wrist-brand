@@ -85,7 +85,7 @@
   function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(Error("Could not load the PDF maker. Check the internet."));document.head.appendChild(s)})}
   // every page image on its own A4-wide page
   async function pdfOf(cvs){
-    if(!window.PDFLib)await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js");
+    if(!window.PDFLib)await loadScript("/vendor/pdf-lib-1.17.1.min.js");
     const doc=await PDFLib.PDFDocument.create();
     for(const cv of cvs){const img=await doc.embedPng(await (await blob(cv)).arrayBuffer()),w=595,h=Math.round(w*cv.height/cv.width),m=20;
       const pg=doc.addPage([w+2*m,h+2*m]);pg.drawImage(img,{x:m,y:m,width:w,height:h})}

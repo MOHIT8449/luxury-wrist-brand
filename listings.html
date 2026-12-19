@@ -432,7 +432,7 @@
     }
     async function exportExcel(){
       try{
-        if(!window.XLSX)await new Promise((ok,no)=>{const t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";t.onload=ok;t.onerror=()=>no(Error("Could not load Excel tool. Check internet."));document.head.appendChild(t)});
+        if(!window.XLSX)await new Promise((ok,no)=>{const t=document.createElement("script");t.src="/vendor/xlsx-0.20.3.full.min.js";t.onload=ok;t.onerror=()=>no(Error("Could not load Excel tool. Check internet."));document.head.appendChild(t)});
         const gs=gradeSlabs(),{list}=shown();
         const head=["SKU","Category","Pcs / unit","Unit","Stock","Booked","Free","Last sale","Sold 90 days","Pack","GR","Landing",...gs.map(x=>x.name),"Status"];
         const data=list.map(r=>[r.s.sku_name,r.s.category||"",r.per,LWBBrand.short(r.unit),LWBBrand.packNum(r.close,r.per),LWBBrand.packNum(r.booked,r.per),LWBBrand.packNum(r.free,r.per),r.last||"",r.sold,r.pack?r.pack.pack_name:"",r.pack?n(r.pack.gr):"",r.c?r2(r.c.J):"",

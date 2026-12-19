@@ -21,8 +21,8 @@
   const toast=(t,k)=>window.ERPShell&&ERPShell.toast?ERPShell.toast(t,k):alert(t);
   const missing=e=>e&&(e.code==='PGRST202'||e.code==='42883'||/could not find the function|does not exist/i.test(e.message||''));
   const SNOOZE_MIN=5, CHECK_MS=60*1000, ASK_MS=5*60*1000;
-  const LIB={pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',
-             fontkit:'https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js',
+  const LIB={pdf:'/vendor/pdf-lib-1.17.1.min.js',
+             fontkit:'/vendor/fontkit-1.1.1.umd.min.js',
              render:'/supabase/functions/lwb-daily-whatsapp/render.mjs?v=20261126'};
   const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
