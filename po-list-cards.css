@@ -16,6 +16,7 @@
 #ordersArea .po-lhead .pl-tab:hover{background:#fff1cf}
 #ordersArea .po-lhead .pl-hint{margin-left:auto;font-size:11.5px;color:#7b8794}
 @media (max-width:760px){
+  #ordersArea .lwb-cf-bar,#ordersArea .po-lhead-f{display:none!important}
   #ordersArea .po-lhead{margin:0 0 10px;padding:10px 12px;border-radius:14px}
   #ordersArea .po-lhead .pl-all input{width:22px;height:22px}
   #ordersArea .po-lhead .pl-hint{display:none}
@@ -24,11 +25,11 @@
 /* ---- Computer: one aligned card per PO ---- */
 @media (min-width:761px){
   #ordersArea.table-wrap{overflow:visible!important;border:0!important;background:none!important;box-shadow:none!important}
-  #ordersArea .lwb-cf-grid{display:block;margin:0 0 8px;background:#fff;border:1px solid #e6e1d3;border-radius:12px}
-  #ordersArea .lwb-cf-grid summary{padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer;color:#33504c}
-  #ordersArea .lwb-cf-grid>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px 10px;padding:0 12px 10px}
-  #ordersArea .lwb-cf-grid label{display:block;font-size:10.5px;font-weight:600;color:#6b7785;text-transform:uppercase;letter-spacing:.3px}
-  #ordersArea .lwb-cf-grid .lwb-cf-btn{height:30px;font-size:12.5px;margin-top:2px}
+  /* Filters: one slim row of pills inside the Select all card (19 Dec 2026, replaces the 10-dropdown grid) */
+  #ordersArea .lwb-cf-grid{display:none!important}
+  #ordersArea .po-lhead .lwb-cf-bar{flex:1 1 100%;margin:2px -12px -8px;padding:8px 12px;border-top:1px solid #efe9da;background:#fcfaf5;border-radius:0 0 12px 12px}
+  #ordersArea .po-lhead.po-lhead-f{padding:0;overflow:hidden}
+  #ordersArea .po-lhead.po-lhead-f .lwb-cf-bar{margin:0;border-top:0}
 
   #ordersArea table{display:block!important;width:100%!important;min-width:0!important;border:0!important;background:none!important;box-shadow:none!important}
   #ordersArea thead{display:none!important}
