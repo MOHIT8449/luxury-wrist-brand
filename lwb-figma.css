@@ -1,0 +1,74 @@
+/* LWB ERP — Premium theme from Figma "LWB ERP – Premium UI" (Mohit, 19 Dec 2026: "use Figma, change the whole
+   application and web design"). Loaded LAST on every page by erp-shell.js (after lwb-corporate / lwb-premium /
+   lwb-app), so the whole ERP follows one design: deep teal + gold header, warm ivory canvas, white cards with a
+   warm hairline and soft teal shadow, quiet table heads, dark-teal main buttons, gold focus ring.
+   Look only: colours, borders, corners, shadows, fonts. No sizes / layout of page content change, so nothing moves
+   or gets a side scroll. Tokens = Figma variables "LWB Colors". */
+html body.erp.erp-corp{
+  --fx-canvas:#f4f2ec;--fx-surface:#fff;--fx-gold-soft:#fbf6e8;--fx-hair:#e8e2d2;--fx-soft:#f0ece2;
+  --fx-ink:#0f1f23;--fx-body:#334247;--fx-muted:#7b8794;
+  --fx-teal-900:#002f37;--fx-teal:#00434d;--fx-gold:#c9a24a;--fx-gold-hi:#e4c77a;--fx-gold-dk:#8a6a1c;
+  --fx-green:#0f7a43;--fx-red:#c4231d;--fx-amber:#a85f00;--fx-blue:#1d5fbf;
+  --fx-shadow:0 1px 2px rgba(0,47,55,.04),0 6px 18px rgba(0,47,55,.06);
+  /* lwb-premium.css header colours: emerald -> Figma teal */
+  --p-em:#002f37;--p-em2:#00434d;--p-em3:#003a43;--p-cream:#f4f2ec;
+  /* lwb-v2 / lwb-app tokens -> same palette */
+  --v2-teal:#00434d;--v2-teal-dk:#002f37;--v2-line:#e8e2d2;--v2-line2:#f0ece2;
+  --la-teal:#00434d;--la-teal-900:#002f37;--la-line:#e8e2d2;--la-line2:#f0ece2;--la-bg:#f4f2ec;
+  background:var(--fx-canvas)}
+
+/* ---------- Canvas ---------- */
+html body.erp.erp-corp .erp-main,html body.erp.erp-corp.lwb-v2 .erp-main{background:var(--fx-canvas)}
+
+/* ---------- Header (computer): teal band, one gold line under the menu ---------- */
+@media (min-width:761px){
+  html body.erp.erp-corp .erp-util{background:#001f25;color:#cfdcd9}
+  html body.erp.erp-corp .erp-top{background:linear-gradient(90deg,#002f37 0%,#00434d 100%)}
+  html body.erp.erp-corp .erp-hnav{background:#003a43;border-bottom:2px solid var(--fx-gold);box-shadow:0 4px 14px rgba(0,31,37,.16)}
+  html body.erp.erp-corp :is(.erp-hn,.erp-hq){color:#e6efed}
+  html body.erp.erp-corp :is(.erp-hn,.erp-hq) svg{color:#a9c4c0}
+  html body.erp.erp-corp :is(.erp-hn,.erp-hq).on{background:rgba(201,162,74,.16);color:var(--fx-gold-hi);box-shadow:inset 0 -2px 0 var(--fx-gold)}
+  html body.erp.erp-corp :is(.erp-hn,.erp-hq).on svg{color:var(--fx-gold-hi)}
+  html body.erp.erp-corp .erp-tlogo .erp-mark{box-shadow:0 0 0 1px rgba(228,199,122,.45)}
+}
+
+/* ---------- Phone: dark teal top bar like the Figma phone screen ---------- */
+@media (max-width:760px){
+  html body.erp.erp-corp .erp-top{background:var(--fx-teal-900)!important;border-bottom:2px solid var(--fx-gold)!important;box-shadow:0 4px 14px rgba(0,31,37,.18)}
+  html body.erp.erp-corp .erp-top .erp-burger{color:#fff!important}
+  html body.erp.erp-corp .erp-top .erp-burger svg{stroke:currentColor}
+  html body.erp.erp-corp .erp-top :is(.lwb-op-bell,.erp-dial-btn){background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.22)!important;color:#fff!important}
+}
+
+/* ---------- Page title: the Figma serif ---------- */
+html body.erp.erp-corp main.erp-main h1:not(.no-fx),html body.erp.erp-corp main.erp-main .po-title h2{
+  font-family:"DM Serif Display",Georgia,serif!important;font-weight:400!important;letter-spacing:0!important;color:var(--fx-teal-900)!important}
+
+/* ---------- Cards / panels ---------- */
+html body.erp.erp-corp .erp-main :is(.erp-card,.card,.panel,.table-card,.stat,.dv-card,.qs-card,.rr-card,.pm-card,.pr-card,.ps-card):not(table *){
+  background-color:var(--fx-surface);border-color:var(--fx-hair)!important;box-shadow:var(--fx-shadow)}
+
+/* ---------- Tables: quiet head, warm row lines, soft hover ---------- */
+html body.erp.erp-corp .erp-main table thead th{background:#fbf8f0;color:var(--fx-muted);border-bottom:1px solid var(--fx-hair)!important;letter-spacing:.4px}
+html body.erp.erp-corp .erp-main table tbody td{border-bottom-color:var(--fx-soft)}
+html body.erp.erp-corp .erp-main table tbody tr:hover>td{background-color:#fffdf7}
+
+/* ---------- Buttons ---------- */
+html body.erp.erp-corp .erp-main :is(.btn-blue,.btn-primary,.erp-btn-primary,.btn-teal):not(:disabled){background:var(--fx-teal-900)!important;border-color:var(--fx-teal-900)!important;color:#fff!important}
+html body.erp.erp-corp .erp-main :is(.btn-blue,.btn-primary,.erp-btn-primary,.btn-teal):not(:disabled):hover{background:var(--fx-teal)!important}
+html body.erp.erp-corp .erp-main :is(.btn-light,.btn-secondary,.erp-btn-light):not(:disabled){background:#fff;border-color:var(--fx-hair)!important;color:var(--fx-ink)}
+html body.erp.erp-corp .erp-main :is(.btn-light,.btn-secondary,.erp-btn-light):not(:disabled):hover{border-color:#d6c48f!important;background:#fffdf7}
+html body.erp.erp-corp .erp-main :is(.btn,.erp-btn,button.btn-light){border-radius:10px}
+
+/* ---------- Fields: warm hairline, gold focus ring ---------- */
+html body.erp.erp-corp .erp-main :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea){border-color:#ddd6c4}
+html body.erp.erp-corp .erp-main :is(input,select,textarea):focus{border-color:var(--fx-gold)!important;box-shadow:0 0 0 3px rgba(201,162,74,.22)!important;outline:0}
+html body.erp.erp-corp :is(input[type=checkbox],input[type=radio]){accent-color:var(--fx-teal)}
+
+/* ---------- Pills / tags keep their colours, round ends ---------- */
+html body.erp.erp-corp .erp-main :is(.erp-badge,.tag,.chip,.status,.pill){border-radius:999px}
+
+/* ---------- Phone bottom menu: gold line on top ---------- */
+@media (max-width:760px){
+  html body.erp.erp-corp .erp-bnav{border-top:1px solid var(--fx-hair)!important;background:#fffdf8!important}
+}

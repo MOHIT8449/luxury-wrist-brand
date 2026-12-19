@@ -1586,7 +1586,7 @@
 <script src="trip-rent.js" defer></script>
 <script src="trip-rent-ask.js" defer></script>
 <script src="trip-suggest.js" defer></script>
-<script src="erp-shell.js?v=20261219tk" data-auto defer></script>
+<script src="erp-shell.js?v=20261219fx" data-auto defer></script>
 <script src="dial-book.js?v=20261201a" defer></script>
 <script src="erp-list.js"></script>
 <script src="erp-colfilter.js"></script>
@@ -1594,7 +1594,7 @@
 <script src="dup-note.js?v=20261126d"></script>
 <script src="excel-io.js"></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
-<link rel="stylesheet" href="po-list-cards.css?v=20261219pc">
+<link rel="stylesheet" href="po-list-cards.css?v=20261219pp">
 </head>
 
 <body class="lwb-v2 po-gold">
@@ -4546,11 +4546,12 @@ function pickedOrders() {
 function renderSelBar() {
   const bar = document.getElementById("poSelBar");
   const list = pickedOrders();
+  document.body.classList.toggle("po-has-sel", list.length > 0);
   if (!list.length) { bar.hidden = true; return; }
   const sum = key => list.reduce((t, o) => t + (Number(o[key]) || 0), 0);
   bar.hidden = false;
-  document.getElementById("poSelText").textContent =
-    `☑ ${list.length} PO selected · ${formatNumber(sum("total_qty"))} CS · ${formatMoney(sum("total_amount"))} · ${formatNumber(sum("total_weight"))} KG`;
+  document.getElementById("poSelText").innerHTML =
+    `<span class="sel-n">${list.length} selected</span><span>${escapeHtml(formatNumber(sum("total_qty")))} CS · ${escapeHtml(formatMoney(sum("total_amount")))} · ${escapeHtml(formatNumber(sum("total_weight")))} KG</span>`;
   const approveBtn = document.getElementById("bulkApproveBtn");
   const allPending = list.every(isPending);
   approveBtn.hidden = !list.some(isPending);
