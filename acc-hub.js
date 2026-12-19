@@ -20,12 +20,12 @@
 (function(){
   "use strict";
   const T={make:"Bills to make",made:"Bills made",due:"To collect",led:"Ledger",pay:"Payments",ret:"Returns",
-    book:"Day book",cheques:"Cheques",verify:"Bank check",sum:"Summary",chg:"PO changes",
+    book:"Day book",stages:"📊 Stages",cheques:"Cheques",verify:"Bank check",sum:"Summary",chg:"PO changes",
     grp:"Party groups",books:"📒 Ledger & Outstanding ↗",close:"Cash handover",cdiff:"Cash difference",dmg:"Damaged cash",dup:"Duplicate notes",staff:"Staff ledger",veh:"Vehicles",deps:"Bank deposits",setup:"Heads & Banks",gst:"GST",acrs:"ACRS orders ↗",bt:"⚠ GST/Cash"};
   const BILL=["make","made","due","led","pay","ret","chg","grp","gst","bt"];
   const VIEWS={
     tally:{name:"Accounts · Tally",chip:"Tally",acts:["pay","IN","OUT","DEPOSIT","close","ret"],
-      row:[["Tally",["make","made","chg","ret","bt"]],["Party",["books"]],["Bank & GST",["verify","deps","cheques","gst"]],["Cash",["book","sum"]]],more:["grp","close","cdiff","dmg","dup","staff","veh","setup"],
+      row:[["Tally",["make","made","chg","ret","bt"]],["Party",["books"]],["Bank & GST",["stages","verify","deps","cheques","gst"]],["Cash",["book","sum"]]],more:["grp","close","cdiff","dmg","dup","staff","veh","setup"],
       kpis:["make","verify","gst","chq","coll","hand"],first:"make"},
     cash:{name:"Cashier",chip:"Cashier",acts:["pay","IN","OUT","DEPOSIT","close"],
       // Bills to make / Bills made for Cashier too (Mohit, 11 Dec 2026); his bills wait for the Accounts Verify

@@ -7,6 +7,24 @@
 
 
 
+## Accounts > 📊 Stages tab: every money entry in 3 steps (19 Dec 2026, Mohit)
+Mohit (voice): Accounts entries were confusing; wanted one view for cash in / out, party payments, bank payments, CDM, contra
+(ICICI 0154 / 0013, Varachha 0509 / 0011) with PO-like stages and totals. Design preview shown first (project files
+`screenshots/accounts-pipeline/1-web.png`, `2-phone.png`); Mohit picked **3 steps, no Admin approve**.
+- New tab `stages` ("📊 Stages", first in Bank & GST of the Tally view, `acc-hub.js`), `accounts-dashboard.html` `renderStages()`.
+  Uses the period's `D.lines` plus new read-only RPC `lwb_acc_pipeline(from,to)` (`lwb_acc_pipeline_setup.sql`, Accounts / Admin):
+  `links` = entries a MATCHED / ASSIGNED statement line points to (dates ±45 days), `banks` = per active bank statement from / to and
+  OPEN lines (count, credit, debit) = suspense.
+- Step of an entry (`stOf`): bank-checked (needs_verify) PENDING = ② Waiting, VERIFIED = ③ Done, REJECTED = ✗ Not in bank;
+  otherwise a statement link = Done; cash in / out = Done once the day is closed (`D.last_close`), else "Waiting for day close";
+  bank payment / cash from bank / contra without a link = Waiting (nothing changes in their bank balance, only the label).
+- Types (`stType`): Cash in, Cash out, UPI, NEFT / RTGS (+ BANK), Cheque, Cash deposit (CDM), Bank payment, Cash from bank,
+  Friend swap, Contra (head `Contra…`). Contra card pairs out / in legs by amount and ±1 day.
+- Boxes: ① Entered · ② Waiting · ③ Done · ✗ Not in bank · ⚠ Suspense (all dates). Type + bank pills, type table (phone: cards),
+  list of the chosen step (oldest first for Waiting, max 150; tap = entry sheet), contra card, suspense per bank (red "no statement").
+- Test: `tests/bank-statement/acc-pipeline.test.mjs` (3). Cache: `acc-hub.js?v=20261219st`.
+- Screenshots (mocked data): project files `screenshots/accounts-pipeline/3-…6-*.png`.
+
 ## Notifications bell: side drawer + type rail (19 Dec 2026, Mohit)
 Mohit (screenshot of the old bell dropdown): wanted an advanced look. 3 ideas shown (project files
 `screenshots/notifications-v2/`), Mohit picked "Side Drawer + Category Rail".
