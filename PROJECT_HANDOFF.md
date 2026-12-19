@@ -21,6 +21,18 @@
 - `functions/_middleware.js` `GONE`: old URLs (with or without `.html`) 301 to the replacement: sales-outstanding -> `accounts-books.html?v=out` (keeps `party` / `q`), sales -> `warehouse-orders.html`, po-maker and sales-invoice-test -> `dashboard.html`. Saved Outstanding tasks (`lwb_task_auto_links_setup.sql` still writes `sales-outstanding.html` as link) keep working through it; `tasks.html` button now links `accounts-books.html?v=out` directly.
 - Kept on purpose (hidden from menu but in use): money-overview, tally-check, party-mapping, accounts-invoice (?order=), cashbook, sku-master, rates. Look-alike pages doing different jobs kept: party-billing vs accounts-dashboard, accounts-books vs party-ledger (salesman / collector), order vs order-entry.
 
+## No new loading until the last delivery is closed (19 Dec 2026, Mohit)
+
+- Mohit (voice): drivers / vehicles were given a new loading while the earlier loading's deliveries had no delivery or payment entry.
+- SQL `lwb_loading_close_rule_setup.sql` (test `tests/loading-close-rule`, PGlite, 4 tests; dry run on live data rolled back: 37 open POs in 7 days, 4 driver tasks + 1 Admin task):
+  - Open PO = left the godown (`lwb_po_out_delivery` Gate Pass "Out for delivery", or a stop of a STARTED / RETURNING / CLOSED `lwb_dtrip`, or a driver delivery entry) and not closed. Closed = driver entry NOT_DELIVERED, or DELIVERED / PARTIAL with `payment_saved_at` (Rs 0 allowed) and not `payment_status = REJECTED`, or Admin DELIVERED mark. Self Pickup / Direct Vehicle / quick slip POs never count.
+  - `lwb_load_rule` (one row): `is_on`, `count_from` = 19 Dec 2026 00:00 IST (Mohit picked "count only from today"; old backlog gets tasks only), `task_days` = 7.
+  - BEFORE trigger `trg_lwb_load_close_guard` on `dispatch_assignments` (insert, driver mobile / vehicle change, loading_started_at or loading_completed_at first set; PO not loaded yet): same driver mobile (last 10 digits) or same vehicle (letters + digits) with an open PO of another trip = error "Close the earlier delivery first ..." with the PO list. Same `trip_id` is fine. System jobs (no login) skip. Admin is checked too.
+  - `lwb_load_rule_check(mobile, vehicle, order ids, trip)` (Admin / Sales Head / Transport / GM) for the pages; `lwb_load_rule_allow(order ids, mobile, vehicle, reason)` Admin only, kept in `lwb_load_rule_allow`, good for 2 days.
+  - Tasks: `lwb_load_close_task_sync()` (pg_cron `lwb_load_close_tasks`, every 10 min) via `lwb_task_auto_put`: `LOAD_CLOSE` per driver login ("🚚 Close N deliveries before your next loading", one step per PO, link driver-delivery.html); drivers without a login -> one `LOAD_CLOSE_OFFICE` task to Admin (link PO list). Closes by itself.
+- `transport-allocation.html`: on Save, red box with the open POs; Admin gets a reason box + "Allow once & save". `loading-dispatch.html`: red "Do not load" box in the loading popup and Start / Confirm buttons hidden.
+- Screenshots (mocked data): project files `screenshots/loading-close-rule/`.
+
 ## Tasks panel only on the Dashboard + search "task" opens Tasks (19 Dec 2026, Mohit)
 
 - Mohit: the Team pending / My tasks panel came on top of other pages too (Accounts / Cashier `accounts-dashboard.html#cash`), pushing the page down; keep it only on the Dashboard. Also: searching "task" should open the Tasks page.
