@@ -6,6 +6,11 @@
 
 
 
+## App and website detailing (19 Dec 2026)
+
+- Screen-only teal and gold card, input, focus, and navigation styling in lwb-detail.css. ERP pages import it through erp-shell.css. Standalone pages link it directly and the offline page keeps a local shadow rule.
+- No changes to business logic, user roles, database, or print styles. Review with sample data at 390 and 1366 px.
+
 ## Security checklist part 2: per-IP limits, CAPTCHA, attendance sync key, sign-up off (19 Dec 2026, Mohit)
 - Mohit sent a "19 security holes" checklist; results in project files `security-audit/CHECKLIST-19-2026-12-19.md` (private). Same PR as the 18 Dec fixes below.
 - `lwb_security_ip_limits.sql`: `lwb_ip_hits` + `lwb_ip_hit_ok(bucket, ip, max, seconds)` (server key only) used by `lwb-web-order-otp` (10/h per IP), `lwb-forgot-password-wa` (send 10/h, reset 20/h), `lwb-mpin-login` (20 per 15 min). `lwb_login_email` also blocks 30 wrong tries per IP in 15 min (`lwb_login_ip_attempts`; IP from `request.headers` cf-connecting-ip / x-forwarded-for; no IP = old per-mobile rule only). Test: `tests/ip-limits` (PGlite, 7 tests).
