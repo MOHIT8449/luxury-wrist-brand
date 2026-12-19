@@ -14,6 +14,13 @@
 - `_headers`: `Content-Security-Policy-Report-Only` (nothing blocked; console warnings only). Switch to enforcing after watching the console.
 - Still open (owner): repo is public and the whole repo is served by Pages; Supabase "Allow new users to sign up" to be confirmed OFF.
 
+## Masters: new look (lwb-v2) + Party / SKU master charts (19 Dec 2026)
+- Opted in: customer-master, listings, sku-master, rates, companies, supplier-master, fleet-master, fixed-assets (`class="lwb-v2"` + `lwb-v2.css`).
+- `customer-master.html` `v2Hero()`: ring of active parties with full details (same rule as `missing()`), top 5 salesmen by party count (`smOf`). Called at the start of `render()`; no data reads.
+- `sku-master.html` `v2Hero()`: active SKU ring and top 5 brands (or categories when brands are off). Called at the start of `render()`.
+- `lwb-v2.css`: `.fa-kpi` (Fixed Assets) joins the KPI card style; the 2-card hero is one column on phone (it was two narrow columns).
+- Data and SQL unchanged. `fleet-master` page error with sample data happens before this change too.
+
 ## Accounts: new look (19 Dec 2026, Mohit)
 - `lwb-v2.css` opt-in on 18 Accounts pages. Left out (print / bill pages): tax-invoice, accounts-invoice, sales-invoice-test, cashbook (no shell). `lwb-v2.css` now has an `@media print` block: white page, no shadows, no gold KPI lines, charts hidden.
 
