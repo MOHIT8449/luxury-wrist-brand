@@ -788,11 +788,11 @@
     // Phone app look (18 Dec 2026): the media attribute means a computer never applies this file.
     document.body.dataset.laRole=role||"";
     if(!document.getElementById("lwbAppCss")){const l=document.createElement("link");l.id="lwbAppCss";l.rel="stylesheet";l.media="(max-width:760px)";l.href="lwb-app.css?v=20261218c";document.head.appendChild(l);
-      const sc=document.createElement("script");sc.src="lwb-app.js?v=20261218b";sc.defer=true;document.head.appendChild(sc)}
+      const sc=document.createElement("script");sc.src="lwb-app.js?v=20261219qa";sc.defer=true;document.head.appendChild(sc)}
     // Premium look (Mohit, 18 Dec 2026): emerald + gold header and the Dashboard premium home, computer only.
     if(!document.getElementById("lwbPremCss")){const l=document.createElement("link");l.id="lwbPremCss";l.rel="stylesheet";l.media="(min-width:761px)";l.href="lwb-premium.css?v=20261218lx";document.head.appendChild(l);
       // Live site serves the page as /dashboard (no .html), so match both.
-      if(/^dashboard(\.html)?$/.test(String(page||""))||document.getElementById("dashboard")){const sc=document.createElement("script");sc.src="lwb-home.js?v=20261218lx";sc.defer=true;document.head.appendChild(sc)}}
+      if(/^dashboard(\.html)?$/.test(String(page||""))||document.getElementById("dashboard")){const sc=document.createElement("script");sc.src="lwb-home.js?v=20261219qa";sc.defer=true;document.head.appendChild(sc)}}
     const can=h=>groups.some(g=>g.items.some(i=>i.h.split("#")[0]===h));
     const fsBtns='<span class="erp-fs" role="group" aria-label="Text size">'+["A-","A","A+"].map((t,n)=>'<button type="button" data-fs="'+n+'" aria-label="Text size '+t+'">'+t+"</button>").join("")+"</span>";
     // 1. Strip on top (computer)
