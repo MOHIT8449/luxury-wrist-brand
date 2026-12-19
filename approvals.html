@@ -473,12 +473,14 @@
       const bn=id=>((R.banks||[]).find(b=>b.id===id)||{}).name||"";
       const L=R.proposals||[],M=(R.missing&&R.missing.items)||[];
       // Ticked first: cash deposit pieces, a remembered sender, or the only one of that amount; same amounts near by: look first.
-      const pre=x=>x.kind==="CASH"||x.sure_party||!x.many||Number(x.dd)<=1;
-      const who=x=>x.party||(x.kind==="CASH"?"Cash deposit":x.category||"Entry");
+      const pre=x=>(x.kind==="CASH"&&!(Number(x.short)>0))||x.sure_party||!x.many||Number(x.dd)<=1;
+      const who=x=>x.party||(x.remainder?"Deposit remainder":x.kind==="CASH"?"Cash deposit":x.category||"Entry");
       P.bd.innerHTML=(note?'<div class="bs-sum ok">'+esc(note)+'</div>':"")+
         '<div class="bm-h">✓ Found in the statement <small>'+L.length+' · '+inr(L.reduce((t,x)=>t+Number(x.amount),0))+'</small>'+(L.length?'<label><input type="checkbox" id="bmAll"> All</label>':"")+'</div>'+
         (L.length?'<div>'+L.map((x,n)=>'<label class="bm-r"><input type="checkbox" data-n="'+n+'"'+(pre(x)?" checked":"")+'><span class="p">'+esc(who(x))+'</span><span class="a">'+inr(x.amount)+'</span>'+
-          '<span class="m">'+(x.kind==="CASH"?'<i class="g">'+x.lines.length+' cash lines add up</i>':x.many?'<i class="w">same amount, check</i>':'<i class="g">only one</i>')+
+          '<span class="m">'+(x.kind==="CASH"&&Number(x.short)>0?'<i class="w">machine took '+inr(x.bank_amount)+' · '+inr(x.short)+' stays pending (with the person)</i>':
+            x.kind==="CASH"&&x.also?'<i class="g">with '+inr(x.also.amount)+' remainder of '+dmy(x.also.date)+' = '+inr(x.bank_amount)+'</i>':
+            x.kind==="CASH"?'<i class="g">'+x.lines.length+' cash line'+(x.lines.length===1?"":"s")+' add up</i>':x.many?'<i class="w">same amount, check</i>':'<i class="g">only one</i>')+
           'ERP '+dmy(x.date)+' · '+esc(x.mode||"")+' → '+esc(bn(x.bank_id))+' '+dmy(x.lines[0].date)+' · '+esc(x.lines.map(l=>l.narration||"").slice(0,2).join(" | ").slice(0,90))+'</span></label>').join("")+'</div>'
           :'<div class="cv-note">Nothing more to match. Upload the latest statement of each bank to check more.</div>')+
         '<div class="bm-h" style="margin-top:6px">❓ Not in bank statement <small>'+M.length+' · '+inr((R.missing||{}).amount||0)+' · a task is made for these</small></div>'+
@@ -493,7 +495,7 @@
       go.onclick=async()=>{const t=boxes.filter(b=>b.checked).map(b=>L[Number(b.dataset.n)]);if(!t.length)return;
         if(!await confirm("Mark "+t.length+" entr"+(t.length===1?"y":"ies")+" ("+inr(t.reduce((a,x)=>a+Number(x.amount),0))+") as received in the bank?\nThey leave Bank payment check. Admin can undo on Bank Statement.",{title:"Confirm bank matches"}))return;
         busy=true;go.disabled=true;go.textContent="Saving…";
-        try{const r=await client.rpc("lwb_bank_reco_apply",{p_items:t.map(x=>({src:x.src,id:x.id,lines:x.lines.map(l=>l.id)}))});if(r.error)throw r.error;
+        try{const r=await client.rpc("lwb_bank_reco_apply",{p_items:t.map(x=>({src:x.src,id:x.id,lines:x.lines.map(l=>l.id),short:Number(x.short)>0,also:x.also||undefined}))});if(r.error)throw r.error;
           busy=false;P.close();await load();
           const e=r.data.errors||[];
           if(e.length)await alert(r.data.done+" confirmed ("+inr(r.data.amount)+").\n\nNot done ("+e.length+"):\n"+e.slice(0,8).map(x=>"• "+x.error).join("\n"),{kind:"error",title:"Bank matches"});

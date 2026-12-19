@@ -17,6 +17,10 @@
 --      SAME  same amount, date near (5 days; cheque 30), one line for one entry, nearest date first;
 --            a line whose sender is surely another party is never offered for this party.
 --    lwb_bank_reco_apply(items): confirms the ticked ones (bank check VERIFIED, this bank).
+--    Cash machine took less (₹1,95,000 of ₹2,00,000): the deposit becomes what is in the bank and the rest
+--    a new pending deposit "Remainder ... with <person>" (ref CDM-SHORT). It matches the next machine lines
+--    (alone, or together with the next deposit: then the two become one), or lwb_bank_short_back(id) =
+--    the cash came back (cancelled, so it is in cash in hand again).
 --    SAME / SPLIT / PART lines do not teach the sender memory (the pairing of equal amounts is a guess).
 -- 3. Tasks (cron every 10 min): BANK_NOT_FOUND (Accounts + Admin) = entries whose date the uploaded
 --    statement covers but that are not in it; BANK_MATCH_OK (Admin) = matches waiting for a tick.
@@ -80,16 +84,21 @@ END $$;
 CREATE OR REPLACE FUNCTION public.lwb_bank_reco_scan(p_bank bigint)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
-DECLARE v_since date; r record; g record; v_us uuid[] := '{}'; v_uc text[] := '{}'; v_out jsonb := '[]'::jsonb;
+DECLARE v_since date; r record; g record; v_p_ids uuid[]; v_p_dt date; v_p_amt numeric; v_also jsonb; v_short numeric; v_us uuid[] := '{}'; v_uc text[] := '{}'; v_out jsonb := '[]'::jsonb;
 BEGIN
   SELECT min(s.txn_date) - 45 INTO v_since FROM public.lwb_bank_stmt_lines s
   WHERE s.bank_id = p_bank AND s.status = 'OPEN' AND s.credit > 0;
   IF v_since IS NULL THEN RETURN v_out; END IF;
 
-  -- A. cash deposits: all open cash lines of one day (or of one machine that day) = the deposit
+  -- A. cash deposits: all open cash lines of one day (or of one machine that day) = the deposit.
+  --    Else (Mohit, 19 Dec 2026: the machine takes ₹1,95,000 of ₹2,00,000, ₹5,000 stays with the person):
+  --    deposit + one open "machine took less" remainder of this bank = the lines (remainder went in now), or
+  --    the lines are a little less than the deposit (short: up to 20 %, at most ₹1,00,000).
   FOR r IN SELECT c.* FROM public.lwb_bank_candidates(p_bank, v_since) c
-           WHERE c.dir = 'C' AND c.kind = 'DEPOSIT' AND c.need ORDER BY c.book_date, c.amount DESC LOOP
-    SELECT x.ids, x.dt INTO g FROM (
+           WHERE c.dir = 'C' AND c.kind = 'DEPOSIT' AND c.need ORDER BY (c.ref = 'CDM-SHORT'), c.book_date, c.amount DESC LOOP
+    CONTINUE WHEN (r.src || ':' || r.id) = ANY(v_uc);
+    v_p_ids := NULL; v_also := NULL; v_short := 0;
+    FOR g IN SELECT x.ids, x.dt, x.amt FROM (
       SELECT s.txn_date AS dt, array_agg(s.id ORDER BY s.seq) AS ids, sum(s.credit) AS amt, 0 AS o
       FROM public.lwb_bank_stmt_lines s
       WHERE s.bank_id = p_bank AND s.status = 'OPEN' AND s.credit > 0 AND upper(coalesce(s.narration,'')) ~ '(CASH|CDM|CSH)'
@@ -101,15 +110,30 @@ BEGIN
       WHERE s.bank_id = p_bank AND s.status = 'OPEN' AND s.credit > 0 AND upper(coalesce(s.narration,'')) ~ '^CAM/[^/]+/'
         AND s.txn_date BETWEEN r.book_date AND r.book_date + 2 AND NOT (s.id = ANY(v_us))
       GROUP BY s.txn_date, substring(upper(s.narration) from '^CAM/([^/]+)/')) x
-    WHERE x.amt = r.amount ORDER BY x.dt - r.book_date, x.o, cardinality(x.ids) LIMIT 1;
-    CONTINUE WHEN g.ids IS NULL;
-    v_us := v_us || g.ids; v_uc := v_uc || (r.src || ':' || r.id);
+      ORDER BY x.dt - r.book_date, x.o, cardinality(x.ids) LOOP
+      IF g.amt = r.amount THEN v_p_ids := g.ids; v_p_dt := g.dt; v_p_amt := g.amt; v_also := NULL; v_short := 0; EXIT; END IF;
+      IF v_also IS NULL AND g.amt > r.amount THEN
+        SELECT jsonb_build_object('src', c2.src, 'id', c2.id, 'amount', c2.amount, 'date', c2.book_date) INTO v_also
+        FROM public.lwb_bank_candidates(p_bank, r.book_date - 30) c2
+        WHERE c2.kind = 'DEPOSIT' AND c2.need AND c2.ref = 'CDM-SHORT' AND c2.id <> r.id AND c2.book_date <= r.book_date
+          AND c2.amount = g.amt - r.amount AND NOT ((c2.src || ':' || c2.id) = ANY(v_uc))
+        ORDER BY c2.book_date LIMIT 1;
+        IF v_also IS NOT NULL THEN v_p_ids := g.ids; v_p_dt := g.dt; v_p_amt := g.amt; v_short := 0; END IF;
+      END IF;
+      IF v_also IS NULL AND g.amt < r.amount AND r.amount - g.amt <= least(100000, r.amount * 0.2)
+         AND (v_p_ids IS NULL OR g.amt > v_p_amt) THEN
+        v_p_ids := g.ids; v_p_dt := g.dt; v_p_amt := g.amt; v_short := r.amount - g.amt;
+      END IF;
+    END LOOP;
+    CONTINUE WHEN v_p_ids IS NULL;
+    v_us := v_us || v_p_ids; v_uc := v_uc || (r.src || ':' || r.id);
+    IF v_also IS NOT NULL THEN v_uc := v_uc || ((v_also->>'src') || ':' || (v_also->>'id')); END IF;
     v_out := v_out || jsonb_build_array(jsonb_build_object('kind', 'CASH', 'bank_id', p_bank, 'src', r.src, 'id', r.id,
-      'amount', r.amount, 'date', r.book_date, 'party', r.party, 'mode', r.mode, 'category', r.category,
-      'dd', g.dt - r.book_date, 'many', false,
+      'amount', r.amount, 'bank_amount', v_p_amt, 'short', v_short, 'also', v_also, 'remainder', r.ref = 'CDM-SHORT',
+      'date', r.book_date, 'party', r.party, 'mode', r.mode, 'category', r.category,
+      'dd', v_p_dt - r.book_date, 'many', v_short > 0,
       'lines', (SELECT jsonb_agg(jsonb_build_object('id', s.id, 'date', s.txn_date, 'amount', s.credit, 'narration', left(s.narration, 90)) ORDER BY s.seq)
-                FROM public.lwb_bank_stmt_lines s WHERE s.id = ANY(g.ids))));
-    g := NULL;
+                FROM public.lwb_bank_stmt_lines s WHERE s.id = ANY(v_p_ids))));
   END LOOP;
 
   -- B. same amount, one line for one entry, nearest date first
@@ -211,7 +235,7 @@ CREATE OR REPLACE FUNCTION public.lwb_bank_reco_apply(p_items jsonb)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE it jsonb; v_ids uuid[]; v_n integer; v_b1 bigint; v_b2 bigint; v_sum numeric; v_min date; v_first uuid;
-        c record; v_here boolean; v_done integer := 0; v_amt numeric := 0; v_err jsonb := '[]'::jsonb;
+        c record; a record; v_e public.lwb_acc_entries%ROWTYPE; v_here boolean; v_done integer := 0; v_amt numeric := 0; v_err jsonb := '[]'::jsonb;
 BEGIN
   IF NOT public.lwb_acc_admin() THEN RAISE EXCEPTION 'Only Admin confirms bank matches'; END IF;
   IF jsonb_typeof(p_items) IS DISTINCT FROM 'array' OR jsonb_array_length(p_items) = 0 THEN RAISE EXCEPTION 'Tick the matches first'; END IF;
@@ -231,8 +255,39 @@ BEGIN
       SELECT * INTO c FROM public.lwb_bank_candidates(v_b1, v_min - 45) k
       WHERE k.src = it->>'src' AND k.id = (it->>'id')::uuid AND k.dir = 'C' LIMIT 1;
       IF c.id IS NULL THEN RAISE EXCEPTION 'The ERP entry is already checked, matched or cancelled'; END IF;
-      IF c.amount <> v_sum THEN RAISE EXCEPTION 'Amount is not the same (ERP % · bank %)', c.amount, v_sum; END IF;
       IF v_n > 1 AND c.kind <> 'DEPOSIT' THEN RAISE EXCEPTION 'Many bank lines only for a cash deposit'; END IF;
+      IF c.amount <> v_sum THEN
+        IF c.src <> 'ENTRY' OR c.kind <> 'DEPOSIT' THEN
+          RAISE EXCEPTION 'Amount is not the same (ERP % · bank %)', c.amount, v_sum;
+        END IF;
+        SELECT e.* INTO v_e FROM public.lwb_acc_entries e WHERE e.id = c.id FOR UPDATE;
+        IF jsonb_typeof(it->'also') = 'object' THEN
+          -- the remainder of an earlier short deposit went into the machine with this one: one deposit now
+          SELECT * INTO a FROM public.lwb_bank_candidates(v_b1, v_min - 45) k
+          WHERE k.src = 'ENTRY' AND k.id = (it->'also'->>'id')::uuid AND k.kind = 'DEPOSIT' AND k.need AND k.ref = 'CDM-SHORT' AND k.id <> c.id LIMIT 1;
+          IF a.id IS NULL THEN RAISE EXCEPTION 'The pending remainder is already checked or cancelled'; END IF;
+          IF c.amount + a.amount <> v_sum THEN RAISE EXCEPTION 'Amount is not the same (ERP % + % · bank %)', c.amount, a.amount, v_sum; END IF;
+          UPDATE public.lwb_acc_entries SET cancelled_at = now(), cancelled_by = auth.uid(),
+                 cancel_reason = left('Deposited with the deposit of ' || to_char(v_e.entry_date,'DD/MM/YYYY'), 300)
+           WHERE id = a.id;
+          UPDATE public.lwb_acc_entries SET amount = v_sum,
+                 remark = left(concat_ws(' · ', remark, '+ ' || public.lwb_appr_inr(a.amount) || ' remainder of ' || to_char(a.book_date,'DD/MM')), 300)
+           WHERE id = c.id;
+        ELSIF coalesce((it->>'short')::boolean, false) AND v_sum < c.amount AND c.amount - v_sum <= least(100000, c.amount * 0.2) THEN
+          -- the machine took less: this deposit = what is in the bank; the rest is a new pending deposit (with the person)
+          UPDATE public.lwb_acc_entries SET amount = v_sum,
+                 remark = left(concat_ws(' · ', remark, 'machine took ' || public.lwb_appr_inr(v_sum) || ' of ' || public.lwb_appr_inr(c.amount)), 300)
+           WHERE id = c.id;
+          INSERT INTO public.lwb_acc_entries (entry_date, kind, category_id, mode, bank_id, amount, party, ref_no, remark, created_by)
+          VALUES (v_e.entry_date, 'DEPOSIT', v_e.category_id, v_e.mode, v_e.bank_id, c.amount - v_sum, NULL, 'CDM-SHORT',
+                  left('Remainder of deposit ' || to_char(v_e.entry_date,'DD/MM') || ' (machine took less) · with '
+                       || coalesce((SELECT nullif(btrim(p.full_name),'') FROM public.user_profiles p WHERE p.id = v_e.created_by), 'staff'), 300),
+                  coalesce(auth.uid(), v_e.created_by));
+        ELSE
+          RAISE EXCEPTION 'Amount is not the same (ERP % · bank %)', c.amount, v_sum;
+        END IF;
+        c.amount := v_sum;
+      END IF;
       v_here := false;
       IF c.need AND NOT EXISTS (SELECT 1 FROM public.lwb_acc_verify v WHERE v.src = c.src AND v.src_id = c.id) THEN
         INSERT INTO public.lwb_acc_verify (src, src_id, status, bank_id, note, verified_by, verified_at)
@@ -255,8 +310,32 @@ BEGIN
 END;
 $fn$;
 
-REVOKE ALL ON FUNCTION public.lwb_bank_reco_preview(bigint), public.lwb_bank_reco_apply(jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.lwb_bank_reco_preview(bigint), public.lwb_bank_reco_apply(jsonb) TO authenticated;
+
+-- The remainder of a short machine deposit came back as cash (it was not deposited): cancel it, so it is
+-- in cash in hand again. Admin only.
+CREATE OR REPLACE FUNCTION public.lwb_bank_short_back(p_id uuid)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE e public.lwb_acc_entries%ROWTYPE;
+BEGIN
+  IF NOT public.lwb_acc_admin() THEN RAISE EXCEPTION 'Only Admin'; END IF;
+  SELECT * INTO e FROM public.lwb_acc_entries WHERE id = p_id FOR UPDATE;
+  IF e.id IS NULL OR e.cancelled_at IS NOT NULL OR e.kind <> 'DEPOSIT' OR e.ref_no IS DISTINCT FROM 'CDM-SHORT' THEN
+    RAISE EXCEPTION 'Not an open remainder of a machine deposit';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.lwb_acc_verify v WHERE v.src = 'ENTRY' AND v.src_id = p_id AND v.status = 'VERIFIED') THEN
+    RAISE EXCEPTION 'Already confirmed in the bank';
+  END IF;
+  UPDATE public.lwb_acc_entries SET cancelled_at = now(), cancelled_by = auth.uid(), cancel_reason = 'Cash came back (not deposited)'
+  WHERE id = p_id;
+  DELETE FROM public.lwb_acc_verify WHERE src = 'ENTRY' AND src_id = p_id;
+  PERFORM public.lwb_acc_ping_admins();
+  RETURN 'BACK';
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.lwb_bank_reco_preview(bigint), public.lwb_bank_reco_apply(jsonb), public.lwb_bank_short_back(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.lwb_bank_reco_preview(bigint), public.lwb_bank_reco_apply(jsonb), public.lwb_bank_short_back(uuid) TO authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 4. Tasks: not found in the bank (Accounts + Admin), matches to confirm (Admin)

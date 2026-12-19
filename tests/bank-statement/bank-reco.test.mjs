@@ -188,3 +188,37 @@ test('tasks: not in bank for Accounts + Admin with steps, matches to confirm for
  assert.equal(r2.missing_closed,2);assert.equal(r2.match,'closed');
  assert.equal((await owner("select count(*)::int n from lwb_tasks where status='OPEN'"))[0].n,0);
 });
+
+test('cash machine took less: the rest is a pending remainder; it goes in with the next deposit or comes back as cash',async()=>{
+ await as('admin');
+ const keep=bank;bank=bank2;
+ const e1=await one('select public.lwb_acc_add_entry($1::jsonb)',[JSON.stringify({date:D(5),kind:'DEPOSIT',bank_id:bank2,amount:200000})]);
+ await imp([row(5,'CAM/11111AAA/CASH DEP-Other/05',100000),row(5,'CAM/11111AAA/CASH DEP-Other/05',95000)]);
+ let d=await preview(bank2);let c=d.proposals.find(p=>p.id===e1);
+ assert.equal(c.kind,'CASH');assert.equal(Number(c.short),5000);assert.equal(Number(c.bank_amount),195000);assert.ok(c.many,'not ticked by itself');
+ const it={src:c.src,id:c.id,lines:c.lines.map(l=>l.id)};
+ assert.match((await apply([it])).errors[0].error,/Amount is not the same/,'short only when asked');
+ assert.equal((await apply([{...it,short:true}])).done,1);
+ const rem=await owner("select id,amount,remark,cancelled_at from lwb_acc_entries where ref_no='CDM-SHORT'");
+ assert.equal(rem.length,1);assert.equal(Number(rem[0].amount),5000);assert.match(rem[0].remark,/with admin user/);
+ assert.equal(Number((await owner('select amount from lwb_acc_entries where id=$1',[e1]))[0].amount),195000);
+ assert.ok((await dash()).pending.some(p=>p.id===rem[0].id),'remainder waits for the bank check');
+ // next deposit 1,00,000 + the 5,000 remainder go in together: 1,05,000
+ const e2=await one('select public.lwb_acc_add_entry($1::jsonb)',[JSON.stringify({date:D(3),kind:'DEPOSIT',bank_id:bank2,amount:100000})]);
+ await imp([row(3,'CAM/11111AAA/CASH DEP-Other/03',105000)]);
+ d=await preview(bank2);c=d.proposals.find(p=>p.id===e2);
+ assert.equal(c.also.id,rem[0].id);
+ assert.equal((await apply([{src:c.src,id:c.id,lines:c.lines.map(l=>l.id),also:c.also}])).done,1);
+ assert.equal(Number((await owner('select amount from lwb_acc_entries where id=$1',[e2]))[0].amount),105000);
+ assert.ok((await owner('select cancelled_at from lwb_acc_entries where id=$1',[rem[0].id]))[0].cancelled_at);
+ // another short, then the cash comes back
+ const e3=await one('select public.lwb_acc_add_entry($1::jsonb)',[JSON.stringify({date:D(2),kind:'DEPOSIT',bank_id:bank2,amount:50000})]);
+ await imp([row(2,'CAM/11111AAA/CASH DEP-Other/02',45000)]);
+ d=await preview(bank2);c=d.proposals.find(p=>p.id===e3);
+ assert.equal((await apply([{src:c.src,id:c.id,lines:c.lines.map(l=>l.id),short:true}])).done,1);
+ const r2=(await owner("select id from lwb_acc_entries where ref_no='CDM-SHORT' and cancelled_at is null"))[0].id;
+ await as('accounts');await assert.rejects(one('select public.lwb_bank_short_back($1)',[r2]),/Only Admin/);
+ await as('admin');assert.equal(await one('select public.lwb_bank_short_back($1)',[r2]),'BACK');
+ assert.ok(!(await dash()).pending.some(p=>p.id===r2));
+ bank=keep;
+});
