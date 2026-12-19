@@ -8,6 +8,7 @@
 
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <script src="quick-unlock.js?v=20261121b"></script>
+  <script src="lwb-captcha.js?v=20261219c"></script>
   <script src="erp-maintenance.js" defer></script>
   <script src="lwb-punch.js?v=20261218pl" defer></script>
 
@@ -252,6 +253,7 @@
     <label for="fpEmail">Mobile Number or Email</label>
     <input type="text" id="fpEmail" placeholder="10-digit mobile or email"
       autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <div id="fpCapBox" data-action="forgot_password" style="margin:8px 0" hidden></div>
     <button type="submit" id="fpSendButton">Send Code</button>
     <button type="button" class="secondary" id="fpBack">Back to Login</button>
   </form>
@@ -853,7 +855,7 @@ async function callFpWa(body){
   }catch(e){return {error:e.message}}
 }
 async function sendResetWa(mobile){
-  const r=await callFpWa({action:"send",mobile});
+  const r=await callFpWa({action:"send",mobile,captcha:await LWBCaptcha.token(el("fpCapBox"))});
   if(r.error)throw Error(r.error);
   return r;
 }

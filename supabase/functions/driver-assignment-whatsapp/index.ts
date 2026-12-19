@@ -18,7 +18,7 @@
  * Meta-approved template BODY must contain exactly 8 body variables,
  * ordered as specified in README_DRIVER_WHATSAPP.md.
  */
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 
 const allowedOrigin = "https://luxurywristbrand.com";
 const allowedOrigins = ["https://luxurywristbrand.com", "https://www.luxurywristbrand.com", "https://luxury-wrist-brand.pages.dev"];

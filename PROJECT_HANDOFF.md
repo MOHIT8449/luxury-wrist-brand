@@ -6,6 +6,13 @@
 
 
 
+## Security checklist part 2: per-IP limits, CAPTCHA, attendance sync key, sign-up off (19 Dec 2026, Mohit)
+- Mohit sent a "19 security holes" checklist; results in project files `security-audit/CHECKLIST-19-2026-12-19.md` (private). Same PR as the 18 Dec fixes below.
+- `lwb_security_ip_limits.sql`: `lwb_ip_hits` + `lwb_ip_hit_ok(bucket, ip, max, seconds)` (server key only) used by `lwb-web-order-otp` (10/h per IP), `lwb-forgot-password-wa` (send 10/h, reset 20/h), `lwb-mpin-login` (20 per 15 min). `lwb_login_email` also blocks 30 wrong tries per IP in 15 min (`lwb_login_ip_attempts`; IP from `request.headers` cf-connecting-ip / x-forwarded-for; no IP = old per-mobile rule only). Test: `tests/ip-limits` (PGlite, 7 tests).
+- CAPTCHA = Cloudflare Turnstile widget "LWB public forms" (site key in `lwb-captcha.js`; domains luxurywristbrand.com + luxury-wrist-brand.pages.dev). order.html Verify and login.html Forgot password > Send Code send `captcha`; the Edge Functions check it with the secret in `lwb_security_config.turnstile_secret` (empty = not checked; filled by Claude after merge, never in GitHub). CSP report-only allows challenges.cloudflare.com.
+- `lwb-pagarguru-sync`: employees / attendance / punch only from the pg_cron jobs (header `x-lwb-cron` = `lwb_security_config.cron_secret`, read at run time; the SQL adds it to the 4 jobs) or an active Admin / Accounts login. Internal error text no longer sent to the browser here and in `lwb-mpin-login`, `lwb-view-as`, `lwb-forgot-password-wa`.
+- Every Edge Function now pins `supabase-js@2.118.0`. `auth-hardening.yml` also sets `disable_signup: true` (staff logins come from users.html SQL, not sign-up).
+
 ## Security audit fixes: switched-off login, own-site libraries, CSP report-only (18 Dec 2026, Mohit)
 - Mohit shared a "Pre-Launch Security Audit" PDF checklist; full findings are in project files `security-audit/AUDIT-2026-12-18.md` (kept out of this public repo). He chose: High + code-side Medium.
 - `lwb_security_active_staff_only.sql`: RESTRICTIVE policy `lwb_active_staff_only` (only `lwb_active_role()` not null) on orders, order_items, tax_invoices, dispatch_assignments, order_audit_log, sku_master, lwb_rate_slab_roi, lwb_sales_settings, lwb_sku_alias (they still had `USING (true)` for every signed-in user and no active check). Trigger `zz_lwb_user_active_login_sync` on user_profiles: switch off = `auth.users.banned_until = infinity` + delete `auth.sessions`; switch on = ban lifted. Test: `tests/active-staff-only` (PGlite, 5 tests).
