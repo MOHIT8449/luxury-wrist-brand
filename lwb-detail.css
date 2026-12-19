@@ -1,0 +1,41 @@
+/* Shared screen details. Print layouts retain the individual page styles. */
+body{--l-ink:#002e36;--l-mid:#0b434c;--l-gold:#c9a24a;--l-edge:#d8e1dd;--l-shadow:0 2px 4px #002e3606,0 6px 16px #002e360b;-webkit-font-smoothing:antialiased}
+body.erp .erp-top{box-shadow:0 2px 9px #002e361c!important;border-bottom:2px solid var(--l-gold)!important;background:linear-gradient(105deg,#002e36,#0b434c)!important}
+body.erp .erp-main{background:linear-gradient(150deg,#f6f3ec,#f5f7f4 520px)!important}
+body :is(.erp-card,.card,.po-card,.dv-card,.ps-card,.pr-card,.rr-card,.pm-card,.qs-card,.box,.panel,.tile,.info-card,.stat-card,.summary-card,.login-box,.kpi,.stat,.kpis>.kpi,.acc-box,.task-card,[class$="-kpi"],[class$="-card"]):not(.active,.on,.selected,.danger,.red,.warn,.error,.success){
+border-radius:17px!important;box-shadow:var(--l-shadow)!important;border-color:#dbe2dc!important}
+body .login-box{border-radius:23px!important;box-shadow:0 16px 32px #002e3619,0 3px 6px #002e3609!important}
+body.erp .erp-main :is(.erp-card,.po-card,.card,.kpi,[class$="-kpi"]):not(.active,.on,.selected,.danger,.red,.warn,.error,.success){box-shadow:inset 0 2px 0 #c9a24a75,var(--l-shadow)!important}
+body :is(input:not([type=radio],[type=checkbox],[type=range],[type=hidden],[type=color],[type=button],[type=submit]),textarea,select):not(#waCode){border-radius:11px!important;border-color:#cfdcd7!important;box-shadow:inset 0 1px 2px #002e3608!important}
+body :is(input:not([type=radio],[type=checkbox]),textarea,select):focus:not(#waCode),body button:focus-visible{border-color:#bd922f!important;outline:2px solid #c9a24a66!important;outline-offset:1px;box-shadow:0 0 0 4px #c9a24a19!important}
+body :is(button,.btn,.erp-btn,.sl-btn):not(.erp-burger,.erp-iconbtn,.erp-user,.erp-avatar,.wa-help *,[class*="icon"],[class*="dot"],[class*="round"],[class*="pill"],[class*="chip"],[class*="fab"],[class*="close"],[class*="avatar"]){border-radius:11px!important}
+body.erp :is(.erp-title,.page-title,h1,h2,.erp-card-head b){letter-spacing:-.02em!important;text-wrap:pretty}
+body.erp :is(.erp-title,.page-title,h1){font-family:system-ui,sans-serif!important;font-weight:720!important}
+body.erp :is(.erp-card-head,.erp-table thead th){border-bottom-color:#dacfaf!important}
+body.erp :is(.kpi,[class$="-kpi"],td,.amount,.total,.price,.num){font-variant-numeric:tabular-nums}
+body.erp :is(.erp-card-head,.erp-filters,.po-card,.erp-card,.kpi,.card) :is(input,select,textarea):not(:focus,:disabled,[readonly],[type=checkbox],[type=radio]){background-color:#f7faf8!important;color:#102e32!important}
+body.erp :is(.erp-card,.erp-filters,.erp-card-head,.card,.po-card) :is(input,textarea)::placeholder{color:#637878!important}
+body.erp :is(.erp-main,.erp-card) :is(.erp-btn.primary,.btn.primary,button.primary,.sl-btn.primary):not(:disabled,.danger,.red,.delete){background:linear-gradient(125deg,#0b434c,#002e36)!important;color:#fff!important;box-shadow:0 3px 7px #002e3624!important;border-color:#0b434c!important}
+body.erp .la-top{background:linear-gradient(130deg,#002e36,#0b5158)!important;border-radius:0 0 24px 24px!important}
+body.erp .la-hero{box-shadow:inset 0 3px #c9a24a,0 8px 19px #002e3614!important;border-radius:18px!important}
+body.erp .la-hero .two button{box-shadow:inset 0 0 0 1px #002e360a}
+body.erp .la-q i{color:#00434d!important;background:linear-gradient(#fff,#f8fbfa)!important;box-shadow:inset 0 0 0 1px #ccdeda,0 3px 6px #002e360d!important;border-radius:15px!important}
+body.erp .la-q{font-weight:600!important;color:#003a41!important}
+body.erp .la-find{background:#fafbf8!important;color:#476769!important;box-shadow:inset 0 0 0 1px #d3dfdc}
+body.erp .erp-main .ap-card.on{box-shadow:inset 3px 0 #caab58,0 3px 8px #002e3614!important;border-color:#146269!important;background:#e1f2ee!important}
+body.erp .erp-main :is(.ap-card,.ap-panel,.ap-item,.po-row,.bz-k,.stg-b,.sl-card,.summary-box,.stat-box,.info-box,.erp-panel,.panel,.stats>div,.grid>.box){border-radius:14px!important;box-shadow:var(--l-shadow)!important;border-color:#d8e1dd!important}
+body.erp .erp-main :is(.ap-card,.ap-item,.stg-b) .t{color:#003c42!important}
+body.erp .erp-main :is(.form-group,.erp-card,.card,.form-row)>label{color:#214f52!important;font-weight:600!important}
+body.erp .erp-main :is(.card-title,.erp-card-head,.oe-head,.ap-title,.card-header){color:#003e46!important}
+body.erp .erp-main .card-title h2{color:#003e46!important}
+body.erp .erp-main :is(.btn-light,.btn-grey,.ghost):not(.active,.selected,.on){border-color:#c8d8d5!important;background:#fcfdfb!important;color:#00434d!important}
+body.erp .erp-main :is(.erp-table,table) thead th:not([style*="background"]){background:#e7f0ed!important;color:#174849!important}
+body.erp .erp-main :is(.card,.erp-card,.po-card,.ap-panel,.login-box){border-radius:17px!important}
+body:has(main.wrap .updated,main.wrap .big) header{background:#002e36;border-bottom:2px solid #c9a24a}
+body:has(main.wrap .updated,main.wrap .big) header :is(a.logo,nav a){color:#ecd28c!important}
+main.wrap :is(h1,h2){color:var(--l-ink);letter-spacing:-.025em}
+main.wrap .btns a{border-radius:12px;box-shadow:var(--l-shadow)}
+header.top{box-shadow:0 3px 12px #002e360c,inset 0 -2px #c9a24a77!important}
+body header.top .btn-login,body .hb .btn{border-radius:13px!important;box-shadow:0 4px 10px #002e3622!important}
+body .hb .btn-pri{background:linear-gradient(115deg,#ecd28c,#c9a24a)!important;color:#002e36!important}
+body .hb h1{letter-spacing:-.025em!important}
