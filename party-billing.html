@@ -7,7 +7,7 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <script src="erp-date.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
-  <script src="erp-shell.js?v=20261219oa"></script>
+  <script src="erp-shell.js?v=20261219od"></script>
 <script src="erp-list.js"></script>
   <script src="excel-io.js"></script>
   <script src="tally-note.js" defer></script>
@@ -110,6 +110,7 @@
     .pb-dbx button{width:40px;height:40px;border:1.5px solid var(--erp-line);background:#fff;border-radius:8px;cursor:pointer;font-size:17px}
     .pb-dbx input[type=date]{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;right:0;bottom:0}
     .pb-t td small.ph-only{display:none}
+    .pb-t td span.ph-only{display:none}
     /* Bills to make as a list, like the PO List: date chips + from/to, one row per PO, tap a row to make its bill (16 Nov 2026) */
     .mk-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 8px}
     .mk-chips{display:inline-flex;background:#fff;border:1px solid var(--erp-line);border-radius:9px;padding:3px;gap:2px}
@@ -179,7 +180,7 @@
     @media(max-width:900px){.pb-kpis{grid-template-columns:1fr 1fr}.pb-gform{grid-template-columns:1fr}}
     @media(max-width:560px){.pb-flow{display:none}.pb-kpi b{font-size:18px}.pb-line{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px}.pb-line input.fm{grid-column:1 / -1}
       .pb-t.resp thead{display:none}.pb-t.resp tr.pr{display:grid;grid-template-columns:1fr auto;border-bottom:1px solid var(--erp-line)}
-      .pb-t.resp tr.pr td{border:0;padding:4px 8px}.pb-t.resp tr.pr td.hide-ph{display:none}.pb-t.resp tr.pr td:first-child{grid-column:1 / -1;padding-top:10px}
+      .pb-t.resp tr.pr td{border:0;padding:4px 8px}.pb-t.resp tr.pr td.hide-ph{display:none}.pb-t.resp tr.pr td span.ph-only{display:block}.pb-t.resp tr.pr td:first-child{grid-column:1 / -1;padding-top:10px}
       .pb-t.resp td small.ph-only{display:block}
       .pb-t.resp.all tr.pr{grid-template-columns:repeat(var(--nb),minmax(0,1fr)) auto;align-items:start}.pb-t.resp.all tr.pr td.bc{text-align:left}
       .pb-t.resp.all tfoot tr{display:grid;grid-template-columns:repeat(var(--nb),minmax(0,1fr))}.pb-t.resp.all tfoot td{border:0;text-align:left}
@@ -252,6 +253,8 @@
       LWBAccHub.loadGst(client).then(d=>{gst=d;if(tab==="gst"&&info)render()});
       try{
         if(window.LWBDup)LWBDup.pending(client,true).then(d=>{DUPS=d||[];if(DUPS.length&&tab==="due"&&info)render()});
+        // Tally credit note no. / REFUND written on new returns (lwb_acc_mismatch_tieout_setup.sql); missing function = none.
+        client.rpc("lwb_party_return_cn_marks").then(r=>{CNM=new Map((r.error?[]:(r.data||[])).map(m=>[m.id,m]));if(tab==="ret"&&info)render()},()=>{});
         const [x,early,chg,mk,tb,pr,mm,vf]=await Promise.all([LWBPartyPay.load(client).then(async v=>{await loadQk().catch(()=>{});return v}),client.rpc("lwb_bills_before_loading"),client.rpc("lwb_bill_change_list",{p_days:(chgSpan=chgDays())}),client.rpc("lwb_admin_order_marks",{p_ids:null}),client.rpc("lwb_tax_bill_access"),client.rpc("lwb_tally_no_problems"),client.rpc("lwb_bill_mismatch_list",{p_days:400}),client.rpc("lwb_tally_verify_list",{p_days:400})]);
         // Tax invoice print in the Tally layout (lwb_tax_bill_print_setup.sql): button only while Admin has it on for me.
         taxBill=!tb.error&&!!(tb.data&&tb.data.can);
@@ -853,6 +856,11 @@
 
     /* ---------- PO changes (Admin approval) ---------- */
     /* ---------- Goods returns ---------- */
+    // New return (not against a bill): Tally still shows the full amount until a credit note is made there (Mohit, 19 Dec 2026)
+    let CNM=new Map();
+    const cnCell=r=>{if(r.cancelled||r.order_no)return "";const m=CNM.get(r.id);
+      return m?'<small><span class="tag t-grn" title="'+esc((m.by?"by "+m.by:"")+(m.at?" · "+dmy(String(m.at).slice(0,10)):""))+'">✓ '+(m.tally_cn==="REFUND"?"Refunded":"Tally CN "+esc(m.tally_cn))+'</span> <button type="button" class="pb-btn sm" data-rcn="'+esc(r.id)+'" title="Change">✎</button></small>'
+        :'<small><button type="button" class="pb-btn sm" data-rcn="'+esc(r.id)+'" style="color:#c8102e;font-weight:800" title="Write the Tally credit note no. (or REFUND)">⚠ Tally CN?</button></small>'};
     function renderRet(){
       const q=el("q").value.trim().toLowerCase();
       const list=(info.returns||[]).filter(r=>inB(r.company_id)&&inPer(r.return_date)&&match(q,r.return_no,r.party,r.parent,r.order_no,r.invoice_no,r.credit_note,...(r.items||[]).map(i=>i.sku)));
@@ -861,10 +869,14 @@
       if(!list.length){el("body").innerHTML='<div class="pb-empty">No return '+(GPER?"in these dates":"yet")+'. Use ↩ Return above (any party, any SKU) or ↩ Return on a bill.</div>';return}
       el("body").innerHTML=`<div class="pb-scroll"><table class="pb-t resp chg"><thead><tr><th>Return / party</th><th class="hide-ph">Against</th><th class="n">Amount</th><th></th></tr></thead><tbody>${list.map(r=>
         `<tr class="pr"${r.cancelled?' style="opacity:.55"':""}><td><b>${esc(r.return_no)}</b> · ${esc(r.party)}${!fb&&BR().length&&r.company_id?" "+btag(r.company_id):""}<small>${dmy(r.return_date)}${r.by?" · "+esc(r.by):""} · ${esc(it(r))}${r.note?" · "+esc(r.note):""}</small><small class="ph-only">${r.order_no?esc(r.order_no)+(r.invoice_no?" · bill "+esc(r.invoice_no):" · no Tally bill yet"):"Not against a bill"}</small></td>
-          <td class="hide-ph">${r.order_no?`<b>${esc(r.order_no)}</b><small>${r.invoice_no?"Bill "+esc(r.invoice_no)+(r.credit_note?" · CN "+esc(r.credit_note):""):"No Tally bill yet"}</small>`:'<span class="tag t-blu">New return</span><small>off the party balance</small>'}</td>
-          <td class="n"><b class="${r.cancelled?"":"adv"}">− ${rs(r.amount)}</b>${r.cancelled?'<small><span class="tag t-gry">Cancelled</span></small>':""}</td>
+          <td class="hide-ph">${r.order_no?`<b>${esc(r.order_no)}</b><small>${r.invoice_no?"Bill "+esc(r.invoice_no)+(r.credit_note?" · CN "+esc(r.credit_note):""):"No Tally bill yet"}</small>`:'<span class="tag t-blu">New return</span><small>off the party balance</small>'+cnCell(r)}</td>
+          <td class="n"><b class="${r.cancelled?"":"adv"}">− ${rs(r.amount)}</b>${r.cancelled?'<small><span class="tag t-gry">Cancelled</span></small>':""}<span class="ph-only">${cnCell(r)}</span></td>
           <td class="n">${r.cancelled?"":`<button type="button" class="pb-btn sm" data-rx="${esc(r.id)}" title="Cancel this return" aria-label="Cancel ${esc(r.return_no)}">×</button>`}</td></tr>`).join("")}</tbody>
         <tfoot><tr><td>${list.filter(r=>!r.cancelled).length} returns</td><td class="hide-ph"></td><td class="n">− ${rs(list.filter(r=>!r.cancelled).reduce((a,r)=>a+Number(r.amount),0))}</td><td></td></tr></tfoot></table></div>`;
+      el("body").querySelectorAll("[data-rcn]").forEach(b=>b.onclick=async()=>{const r=list.find(x=>x.id===b.dataset.rcn),m=CNM.get(r.id);
+        const v=await ERPShell.prompt("Credit note no. made in Tally for "+r.return_no+" ("+r.party+", "+rs(r.amount)+").\nWrite REFUND if the money was paid back. Empty = remove.",m?m.tally_cn:"",{title:"Tally credit note"});if(v==null)return;
+        b.disabled=true;const {data,error}=await client.rpc("lwb_party_return_tally_cn",{p_id:r.id,p_no:v});b.disabled=false;if(error)return ERPShell.alert(errText(error));
+        if(data&&data.tally_cn)CNM.set(r.id,{id:r.id,tally_cn:data.tally_cn,at:new Date().toISOString()});else CNM.delete(r.id);toast(r.return_no+" saved");render()});
       el("body").querySelectorAll("[data-rx]").forEach(b=>b.onclick=async()=>{const r=list.find(x=>x.id===b.dataset.rx);
         if(!await ERPShell.confirm("Cancel return "+r.return_no+" of "+rs(r.amount)+" from "+r.party+"?"+(r.credit_note?"\n\nIts credit note "+r.credit_note+" is cancelled too, so Due goes up again.":"")))return;
         b.disabled=true;const {error}=await client.rpc("lwb_party_return_cancel",{p_id:r.id});if(error){b.disabled=false;return ERPShell.alert(errText(error))}toast(r.return_no+" cancelled");load()});
