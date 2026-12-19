@@ -13,7 +13,9 @@ test('ledger search and button',{skip:!chromium&&'playwright not installed'},asy
   try{
     const cases=[["admin","ledger","Ledger & Outstanding","accounts-books.html"],["accounts","लेजर","Ledger & Outstanding","accounts-books.html"],
       ["accounts","khata","Ledger & Outstanding","accounts-books.html"],["manager","ledger","Ledger & Outstanding","accounts-books.html"],
-      ["manager","बकाया","Ledger & Outstanding","accounts-books.html"]];
+      ["manager","बकाया","Ledger & Outstanding","accounts-books.html"],
+      ["admin","task","Tasks","tasks.html"],["manager","task center","Tasks","tasks.html"],["sales","टास्क","Tasks","tasks.html"],
+      ["accounts","ટાસ્ક","Tasks","tasks.html"],["warehouse","kaam","Tasks","tasks.html"]];
     for(const [role,q,first,href] of cases){
       const p=await b.newPage({viewport:{width:1300,height:700}});
       await p.route(/supabase\.co/,r=>r.abort());
