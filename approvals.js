@@ -151,22 +151,28 @@
     {key:"bank",icon:"🏦",title:"Bank payment check",sub:"Money in bank?",roles:["admin"],page:"accounts-dashboard.html#verify",
      async load(c){
        const day=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
-       const D=await rpc(c,"lwb_acc_dashboard",{p_from:day,p_to:day});
+       // Bank statement check (Mohit, 19 Dec 2026): what the uploaded statements can confirm / do not have.
+       const [D,R]=await Promise.all([rpc(c,"lwb_acc_dashboard",{p_from:day,p_to:day}),rpc(c,"lwb_bank_reco_preview",{p_bank_id:null}).catch(()=>null)]);
        if(!D||!D.is_admin)return null;
+       const found=new Map(((R&&R.proposals)||[]).map(x=>[x.src+"|"+x.id,x])),miss=new Set(((R&&R.missing&&R.missing.items)||[]).map(x=>x.src+"|"+x.id));
        const banks=(D.banks||[]).filter(b=>b.active),name=id=>{const b=(D.banks||[]).find(x=>String(x.id)===String(id));return b?b.name:""};
        const opts=[{v:"",t:"Choose bank…"}].concat(banks.map(b=>({v:String(b.id),t:b.name+(b.account_no?" · "+b.account_no:"")})));
-       const items=(D.pending||[]).map(p=>({id:p.src+"|"+p.id,person:p.by,ref:p.kind==="DEPOSIT"?"Cash deposit":(MODE[p.mode]||p.mode||"Bank"),party:p.kind==="DEPOSIT"?"Cash deposited in "+(name(p.bank_id)||"bank"):(p.party||p.category||""),
+       const items=(D.pending||[]).map(p=>({id:p.src+"|"+p.id,person:p.by,
+         reco:found.has(p.src+"|"+p.id)?"found":miss.has(p.src+"|"+p.id)?"miss":"",
+         tag:found.has(p.src+"|"+p.id)?{k:"ok",t:"🔗 In statement "+dmy(found.get(p.src+"|"+p.id).lines[0].date)}:miss.has(p.src+"|"+p.id)?{k:"bad",t:"❓ Not in bank statement"}:null,ref:p.kind==="DEPOSIT"?"Cash deposit":(MODE[p.mode]||p.mode||"Bank"),party:p.kind==="DEPOSIT"&&p.ref==="CDM-SHORT"?"Remainder with "+(String(p.remark||"").split(" with ")[1]||"staff")+" · "+(name(p.bank_id)||"bank"):p.kind==="DEPOSIT"?"Cash deposited in "+(name(p.bank_id)||"bank"):(p.party||p.category||""),
          amount:num(p.amount),when:p.at||p.date,group:p.bank_id?String(p.bank_id):"",groupName:name(p.bank_id)||"Bank not chosen yet",
          lines:[],meta:[dmy(p.date),p.ref&&"Ref "+p.ref,p.order_no,p.category&&p.party?p.category:"",p.by&&"By "+p.by,p.remark].filter(Boolean),
          field:{type:"select",label:"Bank",value:p.bank_id?String(p.bank_id):"",options:opts},
          detail:{info:[["Type",p.kind==="DEPOSIT"?"Cash deposit":"Payment received"],["Mode",MODE[p.mode]||p.mode],["Date",dmy(p.date)],["Party",p.party],["Category",p.category],["Ref / UTR",p.ref],["PO",p.order_no],
            ["Bank",name(p.bank_id)||"Not chosen yet"],["Entered by",p.by],["Remark",p.remark]]},
-         acts:[{t:"✓ In bank",kind:"ok",many:true,run:(c2,i,b)=>{if(!b)throw Error("Choose the bank where this money came");return rpc(c2,"lwb_acc_verify_line",{p_src:p.src,p_id:p.id,p_ok:true,p_bank_id:Number(b),p_note:null})}},
-               {t:"✗ Not in bank",kind:"no",ask:"Why is it not in the bank?",run:(c2,i,f,why)=>rpc(c2,"lwb_acc_verify_line",{p_src:p.src,p_id:p.id,p_ok:false,p_bank_id:null,p_note:why})}]}));
+         acts:[{t:"✓ In bank",kind:"ok",many:true,run:(c2,i,b)=>{if(!b)throw Error("Choose the bank where this money came");return rpc(c2,"lwb_acc_verify_line",{p_src:p.src,p_id:p.id,p_ok:true,p_bank_id:Number(b),p_note:null})}}].concat(
+               // Remainder of a cash machine deposit (machine took less): the person gives the cash back instead.
+               p.ref==="CDM-SHORT"?[{t:"↩ Cash back",kind:"no",confirm:"Cash "+inr(p.amount)+" came back (not deposited)?\nIt goes back to cash in hand.",run:c2=>rpc(c2,"lwb_bank_short_back",{p_id:p.id})}]
+               :[{t:"✗ Not in bank",kind:"no",ask:"Why is it not in the bank?",run:(c2,i,f,why)=>rpc(c2,"lwb_acc_verify_line",{p_src:p.src,p_id:p.id,p_ok:false,p_bank_id:null,p_note:why})}])}));
        // per bank: count + total (bank not chosen last)
        const g=new Map();items.forEach(i=>{const x=g.get(i.group)||{name:i.groupName,count:0,amount:0};x.count++;x.amount+=i.amount;g.set(i.group,x)});
        const groups=[...g.entries()].sort((a,b)=>(a[0]==="")-(b[0]==="")||b[1].amount-a[1].amount).map(([k,v])=>({key:k,...v}));
-       return {items,amount:sum(items,i=>i.amount),groups};
+       return {items,amount:sum(items,i=>i.amount),groups,reco:R};
      }},
     {key:"stock",icon:"📦",title:"Stock transfer approval",sub:"Damage / leakage moves",roles:["admin","manager"],page:"stock-transfer.html#approvals",
      async load(c){
