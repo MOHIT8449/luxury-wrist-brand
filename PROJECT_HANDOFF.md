@@ -7,6 +7,9 @@
 
 
 
+## Accounts: new look (19 Dec 2026, Mohit)
+- `lwb-v2.css` opt-in on 18 Accounts pages. Left out (print / bill pages): tax-invoice, accounts-invoice, sales-invoice-test, cashbook (no shell). `lwb-v2.css` now has an `@media print` block: white page, no shadows, no gold KPI lines, charts hidden.
+
 ## Stock & Dispatch: new look + Daily Labour chart (19 Dec 2026, Mohit)
 - `lwb-v2.css` opt-in on 15 Stock & Dispatch pages (all but `inventory.html`, which keeps Mohit's HCCB-portal layout of 18 Dec).
 - `labour.html` Day-wise tab: "Labour charge per day" bars (last 30 days, today gold) above the table, from `DAYS` only (`v2Days`).
