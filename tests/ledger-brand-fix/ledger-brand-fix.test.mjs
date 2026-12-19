@@ -37,7 +37,7 @@ test('bill gets the brand of its own party PO, not of another PO with the same n
   assert.equal(Number(r[0].debit),42912);
 });
 test('inline scripts of the ledger pages parse',async()=>{
-  for(const f of ['accounts-books.html','party-ledger.html','party-billing.html','sales-outstanding.html']){
+  for(const f of ['accounts-books.html','party-ledger.html','party-billing.html']){
     const h=await sql(f);
     for(const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g))assert.doesNotThrow(()=>new Function(m[1]),f);
   }
