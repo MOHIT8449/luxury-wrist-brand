@@ -7,6 +7,33 @@
 
 
 
+## Careers page (19 Dec 2026, Mohit)
+
+- Mohit sent https://www.vtcgroup.in/careers as the reference. New public page `careers.html` in the same corporate teal + gold as the home page (head/CSS/header/footer copied from `index.html`): hero with "Send your resume" (WhatsApp 92743 82694 with a prefilled "I want to apply for a job" text), 6 department cards with our own gallery photos (Sales, Accounts & Billing, Cash & Collections, Godown, Transport & Delivery, Office & Admin), "Why work with us" (only facts already on the home page), 4 apply steps, join-our-team band.
+- No PF / ESIC / bonus claims were added: VTC lists those, but we have not confirmed ours. Add a perks card only when Mohit confirms.
+- Linked from the home page menu, mobile menu and footer; `/careers` added to `_headers` (indexable) and `sitemap.xml`.
+- Test: `tests/login-once` (5th test). Screenshots: `/mnt/project-files/screenshots/careers/`.
+
+## Login page came twice + premium home page (19 Dec 2026, Mohit)
+- Mohit (voice): the login page seems to come twice in the app; make the home page (before login) premium with UI/UX Pro Max.
+- Cause: `login.html` `goToErp()` opened the ERP with `location.assign`, so the login page stayed in the back history.
+  Back from the Dashboard (Android app back button too) opened the login page again, often restored from the browser's
+  back memory with the old form, so staff logged in a second time. Now `location.replace`; a page restored by Back
+  (`pageshow` persisted) reloads and checks the login afresh.
+- Saved session on the device: `html.lwb-checking` (set before paint when the Supabase token is in localStorage) hides the
+  login form and shows "Opening your ERP..." until the check ends (OTP / lock / MPIN forms still show; 15 s safety).
+- `index.html` rebuilt twice the same day. v3 (dark, floating bottles, Magic UI effects): Mohit did not like it ("local").
+  v4 (kept): corporate layout like the Flipkart Seller home page (https://seller.flipkart.com/, Mohit's example), in LWB teal + gold
+  with a yellow main button: white top bar (Login + "Become a Partner"), teal hero banner (fleet photo + 4 bottle cut-outs, 2 chips),
+  5 benefit tiles, 6 "Why partner" cards, brand logo grid + categories, 4 steps to start, story (Flipkart / Times of India / awards),
+  gallery (light), 5-question FAQ (details/summary), closing CTA, contact, 4-column footer. "Proudly Indian" strip dropped (footer keeps
+  "Proudly Made in India").
+- Same day, Mohit did not like the bottle cut-outs and sent https://www.coca-cola.com/in/en as the reference. Hero is now a banner
+  carousel like that site (one big rounded banner, dots, 6 s auto, stops on hover / touch / reduced motion): 1 our partner banner
+  (fleet photo), 2 Coca-Cola red half with a white frame and brand logos + white half text, 3 Rajnigandha & Pulse, 4 beauty brands.
+  Brands section = "Explore our brands" square white tiles on grey, as on that site. `assets/home/bev` removed.
+- Test: `tests/login-once` (node --test). Screenshots: project files `screenshots/login-home-v2/`.
+
 ## Admin + Common: new look (lwb-v2) + Team Work Report chart (19 Dec 2026)
 - Opted in (17): settings, users, staff-app, team-report, change-history, brand-reset, order-history-days, accounts-reset, backups, system-test, dashboard, approvals, tasks, dial-book, complaint-box, keyboard-shortcuts, reports. `mobile-demo` left out (demo page, loads the shell only outside demo mode).
 - `team-report.html` `v2Hero()`: tons loaded per day (last 31 days in range) and top 5 drivers by tons, from `pos`. Called in `render()` after `renderKpis()`; no data reads.

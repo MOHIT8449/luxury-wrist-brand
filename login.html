@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <script>try{if(localStorage.getItem("sb-qstgwhbgbznxemajtave-auth-token"))document.documentElement.classList.add("lwb-checking")}catch(e){}</script>
   <title>Employee Login | Luxury Wrist Brand</title>
 
   <script src="vendor/supabase-js-2.119.0.js"></script>
@@ -128,6 +129,14 @@
     #unlockButton,#offerOn,#offerPin{background:linear-gradient(135deg,var(--teal),var(--teal-2));box-shadow:0 10px 22px rgba(0,46,54,.22)}
     #unlockButton:hover,#offerOn:hover,#offerPin:hover{background:var(--gold);color:var(--teal)}
     .footer{text-align:center;margin-top:14px;font-size:11px;letter-spacing:.4px;color:#9aa1a3}
+    /* Already logged in (saved session on this phone / computer): no login form while the session is checked,
+       only "Opening your ERP..." (Mohit, 19 Dec 2026: the login page looked like it came twice). */
+    #checkBox{display:none;text-align:center;padding:26px 0 8px;color:var(--muted);font-size:13.5px}
+    #checkBox i{display:block;width:34px;height:34px;margin:0 auto 14px;border-radius:50%;border:3px solid #eadfc4;border-top-color:var(--gold);animation:lwbSpin .8s linear infinite}
+    @keyframes lwbSpin{to{transform:rotate(360deg)}}
+    html.lwb-checking #checkBox{display:block}
+    html.lwb-checking #loginForm,html.lwb-checking .login-box .subtitle,html.lwb-checking .security-note{display:none!important}
+    html.lwb-checking .login-box:has(form:not([hidden]):not(#loginForm)) #checkBox{display:none}
 
     /* Laptop with short screen */
     @media(max-width:1180px){
@@ -208,6 +217,7 @@
   <p class="subtitle">Sign in to access your business dashboard.</p>
 
 
+  <div id="checkBox" role="status"><i aria-hidden="true"></i>Opening your ERP...</div>
   <form id="loginForm">
     <label for="login">Mobile Number or Email</label>
     <input type="text" id="login" placeholder="10-digit mobile or email"
@@ -407,7 +417,7 @@ async function checkProfile(user){
 }
 // After the password, every ERP login also needs the 6-digit code from the
 // Authenticator app (Supabase MFA, "aal2"). The first time, the user scans a QR.
-let otpFactorId=null,otpUser=null;
+let otpFactorId=null,otpUser=null,leaving=false;
 function showOtpForm(setup){
   el("loginForm").hidden=el("lockForm").hidden=el("offerForm").hidden=el("mpinForm").hidden=true;el("otpForm").hidden=false;
   el("otpSetup").hidden=!setup;
@@ -449,7 +459,10 @@ async function goToErp(user){
   if(myRole!=="admin"){await offerUnlock(user);rememberMpinLogin(user);}
   LWBUnlock.unlock();
   showMessage(unlockBack?"Unlocked. Opening the ERP...":"Login successful. Opening your ERP Dashboard...");
-  window.location.assign(back);
+  // replace, not assign: the login page must not stay in the back history. Before, Back from the Dashboard
+  // (or the Android app's back button) opened the login page again, so staff saw it twice.
+  leaving=true;
+  window.location.replace(back);
 }
 
 // ---- Quick unlock: MPIN (lwb_mpin_setup.sql) and fingerprint / face / phone PIN (quick-unlock.js) ----
@@ -971,7 +984,14 @@ el("acForm").addEventListener("submit",async event=>{
   finally{busy=false;el("acSave").disabled=false;el("acSave").textContent="Save Password";}
 });
 {const f=new URLSearchParams(location.search).get("first");if(f!==null)openAccessCode(validIndianMobile(f)||"");}
-checkExistingLogin();
+const checkDone=()=>{if(!leaving)document.documentElement.classList.remove("lwb-checking")};
+// Session found and the ERP opens: keep "Opening your ERP..." until the next page loads. Any other end
+// (no session, OTP, lock, MPIN, error): show the right form.
+checkExistingLogin().then(checkDone,e=>{checkDone();showMessage((e&&e.message)||String(e),true)});
+setTimeout(checkDone,15000);
+// Page shown again from the browser's back / forward memory: check the login afresh instead of
+// showing the old filled-in form.
+addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
 
 </script>
 
