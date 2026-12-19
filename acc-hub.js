@@ -121,6 +121,12 @@
   .hub-more .ph{display:none}
   .hub-tabs a.back{display:inline-flex;align-items:center;height:32px;border-radius:99px;padding:0 12px;background:#e6f0f0;color:#00434d;font-weight:800;font-size:13.5px;text-decoration:none;white-space:nowrap}
   .hub-tabs .mn{font-weight:800;font-size:14px;color:#002f37;margin:0 4px;white-space:nowrap}
+  .hub-steps{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:0;margin:2px 0 8px;width:100%;flex:0 0 100%}
+  .hub-steps button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;height:auto;min-height:44px;border:1.5px solid var(--erp-line);border-radius:0;margin-left:-1.5px;padding:5px 10px 5px 16px;background:#fff;text-align:left;font:inherit;color:var(--erp-ink);cursor:pointer;min-width:0}
+  .hub-steps button:first-child{border-radius:10px 0 0 10px;margin-left:0;padding-left:10px}.hub-steps button:last-child{border-radius:0 10px 10px 0}
+  .hub-steps small{font-size:11.5px;color:var(--erp-muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .hub-steps b{font-size:17px;font-variant-numeric:tabular-nums}.hub-steps .lt{font-size:11px;font-weight:800;color:#c8102e}
+  .hub-steps .on{background:#eef6f6;border-color:#9cc3c7;z-index:1}.hub-steps .dn b{color:#13824a}
   body.acc-home .hub-tabs,body.acc-home .hub-kpis{display:none}
   .hub-q{display:flex;gap:6px;margin:0 0 8px}.hub-q input{flex:1;min-width:0;height:34px;border:1.5px solid var(--erp-line);border-radius:8px;padding:0 10px;font:inherit;font-size:14px}
   .hub-q button{height:34px;border:1px solid var(--erp-line);background:#fff;color:var(--erp-ink);border-radius:8px;padding:0 10px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
@@ -137,6 +143,7 @@
     .hub-tabs button{padding:0 4px;font-size:12.5px;height:31px;overflow:hidden;text-overflow:ellipsis}.hub-tabs .n{margin-left:3px;padding:0 4px;font-size:10px}
     .hub-more{left:0;right:0}.hub-more .ph{display:block}
     .hub-tabs a.back{height:31px;padding:0 6px;font-size:12.5px;justify-content:center}.hub-tabs .mn{display:none}
+    .hub-steps{grid-column:1/-1}.hub-steps button{padding:4px 6px 4px 10px;min-height:42px}.hub-steps small{font-size:10.5px}.hub-steps b{font-size:15px}
   }`;
   function style(){if(el("hubCss"))return;const s=document.createElement("style");s.id="hubCss";s.textContent=css;document.head.appendChild(s)}
 
@@ -160,13 +167,21 @@
   const tb=t=>t==="acrs"?'<a class="x" href="ecrs.html">'+esc(T[t])+'</a>':t==="books"?'<a class="x" href="accounts-books.html" title="Ledger, Outstanding, Receipts, Day book (Ctrl+Alt+L)">'+esc(T[t])+'</a>':'<button type="button" data-hub-t="'+t+'" aria-pressed="'+(t===tab)+'">'+esc(T[t])+badge(t)+'</button>';
   function drawTabs(){const b=el("hubTabs");if(!b)return;
     if(mod||tab==="home"){const M=MODS.find(m=>m[0]===mod),l=M?modTabs(M):[];
-      b.innerHTML='<a class="back" href="'+FILE.cash+'#'+view+'" title="Accounts Home">‹ Accounts</a>'+(M?'<span class="mn">'+M[1]+" "+esc(M[2])+'</span>'+l.map(tb).join(""):"")+
-        (M&&M[0]==="bank"?'<a class="x" href="bank-statement.html">Bank statements ↗</a>':"");return}
+      b.innerHTML='<a class="back" href="'+FILE.cash+'#'+view+'" title="Accounts Home">‹ Accounts</a>'+(M?(l.length>1?'<span class="mn">'+M[1]+" "+esc(M[2])+'</span>':"")+l.map(tb).join(""):"")+
+        (M&&M[0]==="bank"?'<a class="x" href="bank-statement.html">Bank statements ↗</a>':"")+steps();return}
     const V=VIEWS[view],MORE=V.more.filter(t=>t!=="acrs"||o.acrs),inMore=MORE.includes(tab),retMore=V.acts.includes("ret")&&V.acts.length>=3;
     const row=V.row.map(([g,l])=>[g,l.filter(t=>t!=="acrs"||o.acrs)]).filter(r=>r[1].length);
     b.innerHTML=row.map(([g,l],i)=>(i?'<span class="bar"></span>':"")+(g?'<span class="g">'+g+'</span>':"")+l.map(tb).join("")).join("")+
       (MORE.length?'<button type="button" id="hubMoreBtn" aria-pressed="'+inMore+'" aria-expanded="'+moreOpen+'">'+(inMore?esc(T[tab]):"More")+' ▾</button>'+
       (moreOpen?'<div class="hub-more" role="menu">'+MORE.map(tb).join("")+(retMore?'<button type="button" class="ph" data-hub-a="ret">↩ Return (goods back)</button>':"")+'</div>':""):"")}
+  // PO-like steps of a module (Mohit, 19 Dec 2026): a late step also becomes a Task (lwb_acc_late_task_setup.sql)
+  function steps(){
+    const n=v=>v==null?"…":String(v),late=v=>v?'<span class="lt">'+v+' late → Task</span>':"";
+    const S=mod==="bills"&&has("make")?[["make","① Bills to make",n(cnt.make),late(cnt.makeLate)],["made","② Made · to verify",n(cnt.vfy),""],["made","③ Verified","✓",""]]
+      :mod==="cheques"&&has("cheques")?[["cheques","① In hand",n(cnt.chqHand),late(cnt.chqLateH)],["cheques","② Deposited",n(cnt.chqDep),late(cnt.chqLateD)],["cheques","③ Cleared / bounced","✓",""]]:null;
+    if(!S)return "";
+    return '<div class="hub-steps" style="--n:'+S.length+'">'+S.map(([t,h,v,x],i)=>'<button type="button" data-hub-t="'+t+'" class="'+(i===S.length-1?"dn":"")+(i===S.findIndex(x=>x[0]===tab)?" on":"")+'"><small>'+h+'</small><b>'+v+'</b>'+x+'</button>').join("")+'</div>';
+  }
   // tabs of a module this login may open
   function modTabs(M){return M[4].filter(t=>t==="acrs"?o.acrs&&tabsOf2().includes("acrs"):t==="books"?VIEWS[view].row.some(r=>r[1].includes("books")):tabsOf(view).includes(t))}
   const tabsOf2=()=>VIEWS[view].row.flatMap(r=>r[1]).concat(VIEWS[view].more);
