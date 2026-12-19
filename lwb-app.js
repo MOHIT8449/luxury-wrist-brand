@@ -9,7 +9,7 @@
   const MQ=window.matchMedia("(max-width:760px)");
   const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const QUICK=[["New PO","order-entry.html","cart"],["PO List","warehouse-orders.html","note"],["PO List","my-sales.html#orders","note"],["Approvals","approvals.html","shield"],
-    ["Payment","accounts-books.html?v=out","cash"],["Cashier","accounts-dashboard.html#cash","cash"],["Ledger","accounts-books.html","book"],["Stock","inventory.html","stock"],
+    ["Payment","accounts-books.html?v=out&pay=1","cash"],["Cashier","accounts-dashboard.html#cash","cash"],["Ledger","accounts-books.html?v=led","book"],["Stock","inventory.html","stock"],
     ["Loading","loading-dispatch.html","box"],["Trips","driver-trip.html","truck"],["Purchase","purchase-register.html","inbox"],["Targets","sales-targets.html","target"],
     ["Call list","party-calls.html","phone"],["Parties","customer-master.html","users"],["Tasks","tasks.html","tasks"],["Reports","reports.html","chart"],["Gate Pass","gate-pass.html","truck"],["Returns","driver-returns.html","undo"]];
   function hello(){const h=new Date().getHours();return h<12?"Good morning":h<17?"Good afternoon":"Good evening"}
