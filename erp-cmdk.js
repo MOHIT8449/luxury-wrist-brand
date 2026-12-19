@@ -206,7 +206,7 @@
       ["Fixed assets","box","fixed-assets.html","assets"]]],
     ["adm","Admin",[
       ["Approvals","shield","approvals.html","approval approve pending"],
-      ["Tasks","tasks","tasks.html","task"],
+      ["Tasks","tasks","tasks.html","task tasks task center todo work assign pending overdue kaam टास्क काम ટાસ્ક કામ"],
       ["Reports","chart","reports.html","report register"],
       ["Dial book","phone","dial-book.html","phone call contact"],
       ["Complaint box","mega","complaint-box.html","complaint"],
