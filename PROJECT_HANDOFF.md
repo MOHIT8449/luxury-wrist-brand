@@ -14,6 +14,15 @@
 - `_headers`: `Content-Security-Policy-Report-Only` (nothing blocked; console warnings only). Switch to enforcing after watching the console.
 - Still open (owner): repo is public and the whole repo is served by Pages; Supabase "Allow new users to sign up" to be confirmed OFF.
 
+## Old pages removed: sales, po-maker, sales-outstanding, sales-invoice-test (19 Dec 2026)
+- Mohit: worried there were several versions (v1 / v2 / v3) of the same page and did not know which one gets changed. Audit: no page has a second copy; every page exists once. But 4 old pages were not reachable from any menu / button and still got edited by every bulk change. Deleted:
+  - `sales.html` (first Sales Management page, Oct 2026; replaced by `warehouse-orders.html` PO / Sales).
+  - `po-maker.html` (CC PO Maker, off the menu since 25 Oct 2026).
+  - `sales-outstanding.html` (only redirected to `accounts-books.html?v=out` since 27 Nov 2026).
+  - `sales-invoice-test.html` (GST invoice test mode; only link was "← Test Invoice" on Party Master, removed).
+- `functions/_middleware.js` `GONE`: old URLs (with or without `.html`) 301 to the replacement: sales-outstanding -> `accounts-books.html?v=out` (keeps `party` / `q`), sales -> `warehouse-orders.html`, po-maker and sales-invoice-test -> `dashboard.html`. Saved Outstanding tasks (`lwb_task_auto_links_setup.sql` still writes `sales-outstanding.html` as link) keep working through it; `tasks.html` button now links `accounts-books.html?v=out` directly.
+- Kept on purpose (hidden from menu but in use): money-overview, tally-check, party-mapping, accounts-invoice (?order=), cashbook, sku-master, rates. Look-alike pages doing different jobs kept: party-billing vs accounts-dashboard, accounts-books vs party-ledger (salesman / collector), order vs order-entry.
+
 ## Tasks panel only on the Dashboard + search "task" opens Tasks (19 Dec 2026, Mohit)
 
 - Mohit: the Team pending / My tasks panel came on top of other pages too (Accounts / Cashier `accounts-dashboard.html#cash`), pushing the page down; keep it only on the Dashboard. Also: searching "task" should open the Tasks page.

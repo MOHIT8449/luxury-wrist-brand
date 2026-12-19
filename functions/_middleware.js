@@ -30,6 +30,22 @@ async function isAdmin(request) {
   }
 }
 
+// Old pages removed (Mohit, 19 Dec 2026): old links, saved tasks and bookmarks land on the page that replaced them.
+const GONE = {
+  "/sales-outstanding": "/accounts-books.html?v=out",
+  "/sales": "/warehouse-orders.html",
+  "/po-maker": "/dashboard.html",
+  "/sales-invoice-test": "/dashboard.html",
+};
+function goneTarget(url) {
+  const to = GONE[url.pathname.replace(/\.html$/, "")];
+  if (!to) return null;
+  const out = new URL(to, url.origin);
+  const party = url.searchParams.get("party") || url.searchParams.get("q");
+  if (party && to.startsWith("/accounts-books")) out.searchParams.set("party", party);
+  return out.toString();
+}
+
 export async function onRequest({ request, next }) {
   const url = new URL(request.url);
   if (url.hostname === OWN && (url.pathname === "/app.apk" || url.pathname === "/app")) {
@@ -41,6 +57,8 @@ export async function onRequest({ request, next }) {
     url.port = "";
     return Response.redirect(url.toString(), 301);
   }
+  const gone = goneTarget(url);
+  if (gone) return Response.redirect(gone, 301);
   if (url.pathname === "/whats-new.json") {
     if (!(await isAdmin(request))) {
       return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
