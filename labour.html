@@ -81,8 +81,9 @@
       .lb-head{padding:7px 10px}.lb-acts{width:100%}.lb-acts .sl-btn{flex:1;padding-left:6px;padding-right:6px}
     }
   </style>
+<link rel="stylesheet" href="lwb-v2.css?v=20261219v7"><script src="lwb-v2-charts.js?v=20261219v7"></script>
 </head>
-<body>
+<body class="lwb-v2">
   <div id="loading" class="status">Checking account access...</div>
   <main id="page" class="erp-main" hidden>
     <div class="erp-pagehead"><h1>Daily Labour</h1><span class="erp-badge blue" id="dayBadge"></span><span class="grow"></span>
@@ -279,8 +280,16 @@
           el("view").innerHTML='<div class="lb-list">'+(DAYS.length?'<table class="lb-t" data-cf-off><thead><tr><th>Day</th><th>Godown Manager</th><th class="n">Labour</th><th class="n">Charge</th><th class="n">Given</th><th></th></tr></thead><tbody>'+
             DAYS.map(d=>{const due=num(d.total)+num(d.extra_ok)-num(d.paid);return '<tr><td><a href="#" data-day="'+esc(d.day)+'"><b>'+esc(dmy(d.day))+'</b></a></td><td>'+esc(d.gm)+'</td><td class="n">'+num(d.count)+(d.plan!=null?' <span class="mut">/ '+num(d.plan)+"</span>":"")+'</td><td class="n w">'+inr(d.total)+'</td><td class="n">'+inr(d.paid)+'</td><td>'+(due>0?'<span class="erp-badge amber">Due '+inr(due)+"</span>":'<span class="erp-badge green">Paid</span>')+"</td></tr>"}).join("")+"</tbody></table>":'<div class="lb-empty">No labour in these 30 days.</div>')+"</div>";
           el("help").textContent="Last 30 days, one line per day per Godown Manager. Tap a day to open it.";
+          v2Days(from,to);
         }
       }catch(e){el("view").innerHTML='<div class="sl-msg">'+esc(e.message)+"</div>"}
+    }
+    // New design (v2): labour charge per day as bars, from DAYS above only.
+    function v2Days(from,to){
+      if(!window.LWBV2||!DAYS.length)return;const by=new Map();
+      DAYS.forEach(d=>by.set(d.day,(by.get(d.day)||0)+num(d.total)));
+      const list=[];for(let d=from;d<=to;d=shift(d,1))list.push([d.slice(8),by.get(d)||0,d===to]);
+      el("view").insertAdjacentHTML("afterbegin",'<section class="v2-hero v2-one"><section><h3>Labour charge per day<small>'+esc(dmy(from))+" – "+esc(dmy(to))+'</small></h3>'+LWBV2.bars(list.slice(-31),inr)+'</section></section>');
     }
     async function excel(){
       if(tab==="people")return S.excel("Labourers "+el("day").value,[{name:"Labourers",title:"Daily labour · labourers (30 days)",head:["Name","Mobile","Days","Total","Avg / day","Last day","Godown Manager"],

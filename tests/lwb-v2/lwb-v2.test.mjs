@@ -1,8 +1,8 @@
-// New design (v2): every Sales and Purchase page opts in, the look file has no logic, and KPI cards are never painted as green buttons.
+// New design (v2): every opted-in page (Sales, Purchase, Stock & Dispatch) opts in, the look file has no logic, and KPI cards are never painted as green buttons.
 import test from "node:test";import assert from "node:assert/strict";import fs from "node:fs";
 const R=new URL("../../",import.meta.url),read=f=>fs.readFileSync(new URL(f,R),"utf8");
-const SALES="order-entry warehouse-orders my-sales direct-vehicle web-orders quick-slip rajni-rates party-calls party-mobile party-owner market-report sales-targets sales-tracking party-buying sales-team driver-returns sales-return credit-note sales payment-collection party-rates po-maker goods-inward purchase-register ecrs purchase-claims".split(" ");
-test("every Sales and Purchase page loads lwb-v2.css once and has body class lwb-v2",()=>{for(const p of SALES){const s=read(p+".html");
+const SALES="order-entry warehouse-orders my-sales direct-vehicle web-orders quick-slip rajni-rates party-calls party-mobile party-owner market-report sales-targets sales-tracking party-buying sales-team driver-returns sales-return credit-note sales payment-collection party-rates po-maker goods-inward purchase-register ecrs purchase-claims stock-transit damage-register stock-transfer stock-audit opening-stock godown-report labour loading-dispatch gate-pass transport-allocation vehicle-report driver-delivery driver-trip live-tracking vehicle-gps".split(" ");
+test("every opted-in page (Sales, Purchase, Stock & Dispatch) loads lwb-v2.css once and has body class lwb-v2",()=>{for(const p of SALES){const s=read(p+".html");
   assert.equal((s.match(/href="lwb-v2\.css/g)||[]).length,1,p);assert.match(s,/<body[^>]*class="[^"]*\blwb-v2\b/,p);
   assert.ok(s.indexOf("lwb-v2.css")<s.indexOf("</head>"),p+" link in head")}});
 const top=s=>{const o=[];let d=0,b="";for(const ch of s){if(ch==="(")d++;if(ch===")")d--;if(ch===","&&!d){o.push(b);b=""}else b+=ch}o.push(b);return o};
@@ -28,3 +28,5 @@ test("donut and Party Call Report hero",()=>{
   assert.equal((d.match(/stroke-dasharray/g)||[]).length,2);assert.equal((d.match(/<li>/g)||[]).length,3);
   const s=read("party-calls.html");assert.match(s,/id="v2hero"/);const fn=s.slice(s.indexOf("function v2Hero"),s.indexOf("function reportRows"));
   assert.ok(fn.length>100);assert.doesNotMatch(fn,/client\.|rpc\(|\.from\(|await /)});
+test("Daily Labour day-wise chart draws from DAYS only",()=>{const s=read("labour.html");assert.match(s,/lwb-v2-charts\.js/);
+  const fn=s.slice(s.indexOf("function v2Days"),s.indexOf("async function excel"));assert.ok(fn.length>100);assert.doesNotMatch(fn,/rpc\(|client\.|await /)});
