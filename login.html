@@ -174,6 +174,39 @@
       .stat small{font-size:8.5px}
       .stat b{font-size:18px}
     }
+  
+    /* WhatsApp verification only. Keep one native field for paste and autofill. */
+    body:has(#waForm:not([hidden])){
+      height:auto;min-height:100svh;flex-direction:column;justify-content:center;
+      background:linear-gradient(var(--teal) 45%,var(--gold) 45%,var(--paper) calc(45% + 2px));
+    }
+    body:has(#waForm:not([hidden])) .brand-panel{display:none}
+    .form-side:has(#waForm:not([hidden])){flex:none;margin:0;padding:32px 4vw;flex-direction:column}
+    .login-box:has(#waForm:not([hidden])){
+      border:none;border-radius:23px;text-align:center;padding:28px clamp(15px,6vw,32px) 20px;
+      box-shadow:0 16px 32px #002e3619,0 3px 6px #002e3609;
+    }
+    .login-box:has(#waForm:not([hidden])) > :is(.emp-board,h2,.subtitle,.security-note,.footer,#message:empty){display:none}
+    .wa-brand{display:none}
+    .form-side:has(#waForm:not([hidden])) .wa-brand{display:flex;margin:0 auto 30px}
+    #waForm{text-align:center;color:var(--teal)}
+    .wa-icon{margin:auto;width:62px;height:62px;display:grid;place-items:center;border-radius:50%;background:#fbf6e8;border:1px solid #eee0b9}
+    #waForm h2{font:700 24px Montserrat,Arial,sans-serif;letter-spacing:-.8px;margin:18px 0 10px}
+    #waNote{font-size:14px;line-height:1.58;color:#536668;white-space:pre-line}
+    .wa-field{display:flex;position:relative;gap:clamp(4px,1.8vw,9px);margin:24px 0 14px}
+    .wa-field span{flex:1;min-width:0;height:clamp(48px,13.5vw,59px);display:grid;place-items:center;background:#f5f8f7;border:1px solid #cbd7d5;border-radius:11px;font-size:23px;font-weight:600}
+    #waCode{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:text;z-index:1}
+    .wa-field:focus-within .current{background:white;border:2px solid var(--gold);box-shadow:0 0 0 4px #c9a24a25}
+    .wa-field:focus-within .current:empty:after{content:"";height:22px;width:2px;background:var(--teal)}
+    @media(prefers-reduced-motion:no-preference){.wa-field:focus-within .current:empty:after{animation:waBlink 1.2s steps(2) infinite}}
+    @keyframes waBlink{70%{opacity:0}}
+    #waExpiry,.wa-help{font-size:13px;color:#536668;line-height:21px}
+    #waButton{margin:20px 0 14px;height:50px;border-radius:12px}
+    #waButton:disabled{background:#dbe6e3;color:#496762;opacity:1;box-shadow:none}
+    #waForm .secondary{background:none;width:auto;height:auto;padding:9px 2px;margin:0;font-size:12px;letter-spacing:0;color:var(--teal)}
+    #waForm #waResend{color:#826224;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+    #waForm #waResend:disabled{color:#596b6a;opacity:1;text-decoration:none}
+    .wa-options{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
   </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#002e36">
@@ -210,6 +243,7 @@
 </aside>
 
 <main class="form-side">
+<div class="wm wa-brand"><span class="wm-l">LUXURY</span><span class="wm-s">WRIST BRAND</span></div>
 <div class="login-box">
 
   <div class="emp-board"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>EMPLOYEE LOGIN</div>
@@ -271,14 +305,23 @@
     <button type="button" class="secondary" id="fpBack2">Back to Login</button>
   </form>
   <form id="waForm" hidden>
-    <p class="form-note" id="waNote">Sending a 6-digit OTP on WhatsApp...</p>
-    <label for="waCode">WhatsApp OTP</label>
-    <input type="text" id="waCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
-      autocomplete="one-time-code" placeholder="000000" required>
-    <button type="submit" id="waButton">Verify OTP</button>
-    <button type="button" class="secondary" id="waResend" disabled>Resend OTP</button>
-    <button type="button" class="secondary" id="waUseApp">Verify with Authenticator app</button>
-    <button type="button" class="secondary" id="waBack">Back to Login</button>
+    <div class="wa-icon" aria-hidden="true"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="#002e36" stroke-width="2" stroke-linejoin="round"><path d="M18 3Q24 7 31 8V17Q31 27 18 33Q5 27 5 17V8Q12 7 18 3Z"/><path d="M12 18L16 22L24 13" stroke="#b58a30" stroke-width="2.8" stroke-linecap="round"/></svg></div>
+    <h2>Verify your login</h2>
+    <p id="waNote"></p>
+    <div class="wa-field">
+      <input type="text" id="waCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+        aria-label="WhatsApp OTP" aria-describedby="waNote" autocomplete="one-time-code" required>
+      <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+    </div>
+    <p id="waExpiry" role="timer"></p>
+    <button type="submit" id="waButton" disabled>Verify OTP</button>
+    <p class="wa-help">Didn't get the code?
+      <button type="button" class="secondary" id="waResend" disabled>Resend OTP</button>
+    </p>
+    <div class="wa-options">
+      <button type="button" class="secondary" id="waUseApp">Use Authenticator app</button>
+      <button type="button" class="secondary" id="waBack">Back to Login</button>
+    </div>
   </form>
   <form id="otpForm" hidden>
     <div id="otpSetup" hidden>
@@ -684,21 +727,63 @@ async function sendWhatsAppOtp(){
   const r=await callWaOtp({action:"send"});
   return {...r,fallback:!!(r.not_configured||r.no_mobile)};
 }
-function resendCountdown(seconds){
+const waInput=el("waCode"),waCells=[...document.querySelectorAll(".wa-field span")];
+function paintWaDigits(){
+  const pos=Math.min(5,waInput.selectionStart??waInput.value.length);
+  waCells.forEach((cell,i)=>{
+    cell.textContent=waInput.value[i]||"";
+    cell.classList.toggle("current",i===pos);
+  });
+  el("waButton").disabled=busy||waInput.value.length!==6;
+}
+waInput.addEventListener("input",()=>{
+  if(/\D/.test(waInput.value))waInput.value=waInput.value.replace(/\D/g,"");
+  paintWaDigits();
+});
+waInput.addEventListener("paste",event=>{
+  const digits=event.clipboardData?.getData("text").replace(/\D/g,"");
+  if(digits?.length!==6)return;
+  event.preventDefault();
+  waInput.value=digits;
+  paintWaDigits();
+});
+waInput.addEventListener("click",event=>{
+  const box=waInput.getBoundingClientRect();
+  const pos=Math.max(0,Math.min(waInput.value.length,Math.floor(6*(event.clientX-box.left)/box.width)));
+  waInput.setSelectionRange(pos,pos+1);
+  paintWaDigits();
+});
+waInput.addEventListener("keyup",paintWaDigits);
+function resendCountdown(r){
   clearInterval(waTimer);
-  let left=Math.max(0,seconds|0);
-  const tick=()=>{el("waResend").disabled=left>0;el("waResend").textContent=left>0?"Resend OTP ("+left+"s)":"Resend OTP";left--;if(left<-1)clearInterval(waTimer)};
-  tick();waTimer=setInterval(tick,1000);
+  const now=Date.now(),wait=Math.max(0,r.wait|0);
+  const resendAt=now+wait*1000;
+  // The server returns remaining cooldown for a previously sent code.
+  // This display is advisory. Only the server decides validity.
+  const age=r.sent===false?Math.max(0,45-wait):0;
+  const expires=now+(300-age)*1000;
+  function tick(){
+    if(el("waForm").hidden){clearInterval(waTimer);return}
+    const left=Math.ceil((resendAt-Date.now())/1000);
+    const ttl=Math.ceil((expires-Date.now())/1000);
+    el("waResend").disabled=left>0;
+    el("waResend").textContent=left>0?"Resend OTP ("+left+"s)":"Resend OTP";
+    el("waExpiry").textContent=r.error?"":ttl>0?
+      "Code expires in "+Math.floor(ttl/60)+":"+String(ttl%60).padStart(2,"0"):"Time up. Request a new OTP.";
+    if(left<=0&&(r.error||ttl<=0))clearInterval(waTimer);
+  }
+  waTimer=setInterval(tick,1000);
+  tick();
 }
 function showWaForm(r){
   el("loginForm").hidden=el("lockForm").hidden=el("offerForm").hidden=el("mpinForm").hidden=true;el("otpForm").hidden=true;el("waForm").hidden=false;
   if(r.error){showMessage(r.error,true);el("waNote").textContent="WhatsApp OTP could not be sent. Tap Resend, or verify with the Authenticator app.";}
   else{
-    el("waNote").textContent=(r.sent?"OTP sent on WhatsApp to ":"OTP already sent to ")+(r.to||"your Login Mobile")+". Enter the code within 5 minutes.";
+    el("waNote").textContent="Enter the 6-digit OTP sent via WhatsApp\nto "+(r.to||"your Login Mobile");
     showMessage("");
   }
-  resendCountdown(r.wait||0);
-  el("waCode").value="";el("waCode").focus();
+  resendCountdown(r);
+  waInput.value="";waInput.focus();paintWaDigits();
 }
 el("waForm").addEventListener("submit",async event=>{
   event.preventDefault();
@@ -711,11 +796,12 @@ el("waForm").addEventListener("submit",async event=>{
     if(!r.ok)throw Error(r.error||"Wrong OTP.");
     await goToErp(otpUser);
   }catch(e){showMessage(e.message,true);el("waCode").select();}
-  finally{busy=false;el("waButton").disabled=false;el("waButton").textContent="Verify OTP";}
+  finally{busy=false;paintWaDigits();el("waButton").textContent="Verify OTP";}
 });
 el("waResend").addEventListener("click",async()=>{
   el("waResend").disabled=true;
   const r=await sendWhatsAppOtp();
+  if(el("waForm").hidden)return;
   showWaForm(r.fallback?{error:r.error||"WhatsApp OTP is not available."}:r);
 });
 el("waUseApp").addEventListener("click",async()=>{
