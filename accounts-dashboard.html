@@ -14,7 +14,7 @@
   <script src="excel-io.js"></script>
   <script src="party-pay.js?v=20261211cb"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="dup-note.js?v=20261126d"></script>
-  <script src="acc-hub.js?v=20261219ob"></script>
+  <script src="acc-hub.js?v=20261219oc"></script>
   <script src="handover-slip.js?v=20261128s"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
@@ -644,7 +644,10 @@
     /* ---------- tabs ---------- */
     function renderTab(){
       if(tab==="out"){location.href="party-billing.html?tab=due";return}   // Party outstanding = To collect of Billing
-      LWBAccHub.setTab(tab);LWBAccHub.counts({verify:D.pending.length,chq:chequesDue().length});
+      LWBAccHub.setTab(tab);
+      const cDays=d=>Math.round((new Date(D.today+"T12:00:00Z")-new Date(d+"T12:00:00Z"))/864e5),cH=C.filter(c=>c.status==="IN_HAND"),cD=C.filter(c=>c.status==="DEPOSITED");
+      LWBAccHub.counts({verify:D.pending.length,chq:chequesDue().length,chqHand:cH.length,chqDep:cD.length,
+        chqLateH:cH.filter(c=>c.cheque_date<=D.today&&cDays(c.cheque_date)>=2).length,chqLateD:cD.filter(c=>cDays(c.deposited_on)>=3).length});
       document.body.classList.toggle("acc-home",tab==="home");
       if(tab==="home")renderHome();else if(tab==="sum")renderSummary();else if(tab==="book")renderBook();else if(tab==="verify")renderVerify();else if(tab==="stages")renderStages();else if(tab==="out")renderOutstanding();else if(tab==="close")renderCloses();else if(tab==="staff")renderStaff();else if(tab==="veh")renderVehicles();else if(tab==="cheques")renderCheques();else if(tab==="deps")renderDeposits();else if(tab==="cdiff")renderCashDiff();else if(tab==="dmg")renderDamaged();else if(tab==="dup")renderDup();else renderSetup();
     }
