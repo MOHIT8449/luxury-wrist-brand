@@ -9,6 +9,11 @@
 <script src="trip-rent.js"></script>
 <script src="trip-suggest.js"></script><script src="trip-rent-ask.js"></script>
 <style>
+/* No new loading until the last delivery is closed (19 Dec 2026, lwb_loading_close_rule_setup.sql) */
+.lbk{border:1px solid #f1b5b5;background:#fff5f5;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13px;color:#7a1d1d}
+.lbk b.t{display:block;color:#b42318;font-size:14px;margin-bottom:4px}.lbk ul{margin:4px 0 6px 18px;padding:0}.lbk li{margin:2px 0}
+.lbk .nd{font-weight:700;color:#b42318}.lbk .mu{color:#6b7280;font-size:12px}.lbk .al{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.lbk .al input{flex:1;min-width:160px;padding:7px 9px;border:1px solid #d0d5dd;border-radius:8px}.lbk .al button{white-space:nowrap}
 *{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#182230;font:15px Arial,sans-serif}header{background:#111;color:white;padding:20px 4%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header h2{margin:0;letter-spacing:1px}header small{color:#ccd3df;letter-spacing:2px}main{max-width:1400px;margin:28px auto;padding:0 20px}h1{margin-bottom:5px}p{color:#667085}.panel,.stat{background:white;border:1px solid #e2e6ed;border-radius:12px;padding:20px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:20px 0}.stat strong{font-size:29px;display:block;margin-top:10px}.stat span{color:#667085}button,.link{border:0;border-radius:7px;padding:11px 15px;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}.primary{background:#00434d;color:white}.green{background:#098345;color:white}.secondary{background:#e9edf3;color:#172033}.danger{background:#ba2633;color:white}.toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}input,select,textarea{border:1px solid #cfd5df;border-radius:7px;padding:11px;font:inherit;width:100%;background:white}textarea{min-height:90px;resize:vertical}.wa-optin{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #c7d7ea;background:#f3f8ff;border-radius:8px;font-size:13px;line-height:1.5}.wa-optin input{width:18px;height:18px;flex:none;margin:0}.toolbar input{flex:1;min-width:220px}.toolbar select{width:210px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:930px}th{background:#f0f2f6;text-align:left;font-size:12px;padding:14px 10px}td{padding:13px 10px;border-top:1px solid #e5e8ee}tr:hover{background:#fafbfc}.pill{border-radius:30px;padding:7px 10px;background:#fff1c9;color:#7b5200;font-size:12px;font-weight:bold;white-space:nowrap}.allocated{background:#d9f7e7;color:#06653a}.message{margin:12px 0;padding:13px;border-radius:8px;display:none}.message.show{display:block}.message.error{background:#ffe5e5;color:#a11320}.message.ok{background:#dcf7e7;color:#075a30}.overlay{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:15px;z-index:10}.overlay.show{display:flex}.modal{background:white;width:min(950px,100%);max-height:95vh;overflow:auto;border-radius:12px}.modalhead{background:#111;color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center}.modalhead h2{margin:0;font-size:19px}.modalbody{padding:22px}.details{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}.detail{border:1px solid #e0e4ea;background:#fafafa;border-radius:8px;padding:12px}.detail small{display:block;color:#667085;margin-bottom:7px}.detail b{overflow-wrap:anywhere}.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}.field label{font-weight:bold;display:block;margin-bottom:7px}.full{grid-column:1/-1}.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap}.muted{color:#667085}.empty{text-align:center;padding:45px;color:#667085}@media(max-width:720px){.stats{grid-template-columns:1fr}.details{grid-template-columns:repeat(2,1fr)}.fields{grid-template-columns:1fr}.full{grid-column:auto}header{padding:18px}main{padding:0 12px}}
 .prio{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.4px;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}.prio-URGENT{background:#c8102e;color:#fff}.prio-HIGH{background:#fdf3e2;color:#9a5a00;border:1px solid #f1d199}
 .modalbody{padding:14px}.details{gap:8px;margin-bottom:12px}.detail{padding:8px 10px}.fields{gap:10px}.actions{margin-top:12px}.field label{margin-bottom:4px}
@@ -58,7 +63,7 @@ tr.sgh.done td{background:#e9f8ef;border-top-color:#a6dfbd}
 <div class="panel"><div class="toolbar"><input id="search" data-party-list placeholder="Search order no, customer, sales person..."><select id="filter" hidden aria-hidden="true"><option value="ready">Ready for Allocation</option><option value="allocated">Allocated</option><option value="all">All Orders</option></select></div><div class="tatabs" id="taTabs" role="tablist"></div><div class="sgbar" id="sugBar" hidden></div><div class="sggear" id="sugGear" hidden></div><div class="selbar" id="selBar" hidden><span id="selText"></span><button type="button" class="c" id="selClear">Clear</button><button type="button" class="w" id="selTrip">🚚 One trip</button></div><div class="tablewrap"><table><thead><tr><th class="ck"><input type="checkbox" id="selAll" title="Select all ready POs" aria-label="Select all"></th><th>ORDER NO</th><th>DATE</th><th>CUSTOMER</th><th>SALES PERSON</th><th>QTY</th><th>AMOUNT</th><th>WEIGHT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">Loading orders...</td></tr></tbody></table></div></div>
 </main>
 <div id="overlay" class="overlay"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modalhead"><h2 id="modalTitle">Transport Allocation</h2><button class="secondary" id="closeTop">✕</button></div><div class="modalbody"><div class="details" id="details"></div><div class="polist" id="poList" hidden></div><div class="sghint" id="sugHint" hidden></div><form id="allocationForm"><div class="fields"><div class="field full" id="tripKind"></div><div class="field"><label for="loadingPerson">Godown Manager (Loading) *</label><select id="loadingManager" hidden style="width:100%"><option value="">Select Godown Manager</option></select><input id="loadingPerson" required maxlength="150"></div><div class="field"><label for="driverName">Driver Name *</label><input id="driverName" required maxlength="150" list="driverList" autocomplete="off"><datalist id="driverList"></datalist></div><div class="field"><label for="driverMobile">Driver Mobile</label><input id="driverMobile" inputmode="tel" maxlength="20" placeholder="Optional"></div><div class="field"><label for="vehicleNo">Vehicle Number *</label><input id="vehicleNo" required maxlength="40" placeholder="GJ05AB1234" list="vehicleList" autocomplete="off"><datalist id="vehicleList"></datalist></div><label class="tr-join field full" id="tripJoin" hidden><input type="checkbox" id="tripJoinOn" checked><span id="tripJoinText"></span></label><div class="field full"><label for="transporterName">Transporter Name</label><input id="transporterName" maxlength="150"></div><div class="field full"><label for="remarks">Remarks</label><textarea id="remarks" maxlength="1500"></textarea></div>
-<div class="field full"></div></div><div class="actions"><button type="button" class="secondary" id="closeBottom">Close</button><button type="submit" class="green" id="save">Save Allocation</button></div></form></div></section></div>
+<div class="field full"></div></div><div class="lbk" id="loadBlock" hidden></div><div class="actions"><button type="button" class="secondary" id="closeBottom">Close</button><button type="submit" class="green" id="save">Save Allocation</button></div></form></div></section></div>
 <script>
 'use strict';
 const SUPABASE_URL='https://qstgwhbgbznxemajtave.supabase.co';
@@ -199,7 +204,26 @@ async function tripFindJoin(){tripJoin=null;$('tripJoin').hidden=true;if(!window
 const t=await LWBTrip.find(db,no,selected&&targets.length===1?selected.id:null);if(seq!==joinSeq||!t)return;
 const mine=new Set(targets.map(x=>x.order_no)),others=(t.orders||[]).filter(x=>!mine.has(x.order_no));if(!others.length)return;
 tripJoin=t;$('tripJoinOn').checked=true;$('tripJoinText').innerHTML=`<b>Same trip ${safe(t.trip_no)}</b> with ${others.map(x=>safe(x.order_no)+' '+safe(x.party||'')).join(', ')}. One rent for the trip. Untick for a new trip.`;$('tripJoin').hidden=false;}
-function closeModal(){if(!busy){$('overlay').classList.remove('show');selected=null;targets=[];}}
+function closeModal(){if(!busy){$('loadBlock').hidden=true;$('overlay').classList.remove('show');selected=null;targets=[];}}
+// No new loading until the earlier delivery + payment of this driver / vehicle is closed (server trigger checks too).
+async function loadRuleOk(list,base){
+  const box=$('loadBlock');box.hidden=true;box.innerHTML='';
+  const trip=tripJoin&&!$('tripJoin').hidden&&$('tripJoinOn').checked?Number(tripJoin.id):null;
+  const r=await db.rpc('lwb_load_rule_check',{p_mobile:base.driver_mobile,p_vehicle:base.vehicle_no,p_order_ids:list.map(o=>o.id),p_trip:trip});
+  if(r.error)return true;
+  const d=r.data||{},open=d.open||[],ok=new Set(d.allowed||[]);
+  if(!open.length||list.every(o=>ok.has(o.id)))return true;
+  const who=safe(open[0].driver_name||base.driver_name)+' / '+safe(open[0].vehicle_no||base.vehicle_no);
+  box.innerHTML='<b class="t">⛔ No new loading: earlier delivery not closed</b>'+who+' has '+open.length+' PO'+(open.length>1?'s':'')+' out of the godown that '+(open.length>1?'are':'is')+' not closed:'+
+    '<ul>'+open.map(x=>'<li><b>'+safe(x.order_no)+'</b> '+safe(x.party||'')+' · <span class="nd">'+safe(x.need_text)+'</span></li>').join('')+'</ul>'+
+    '<div class="mu">Driver: Delivery page → enter delivery + payment (₹0 if credit). Or Admin marks the PO Delivered.</div>'+
+    (d.admin?'<div class="al"><input id="lbkWhy" maxlength="300" placeholder="Reason to allow once (Admin)"><button type="button" class="secondary" id="lbkAllow">Allow once &amp; save</button></div>':'');
+  box.hidden=false;box.scrollIntoView({block:'nearest'});
+  if(d.admin)$('lbkAllow').onclick=async()=>{const why=$('lbkWhy').value.trim();if(why.length<3){$('lbkWhy').focus();return;}
+    const a=await db.rpc('lwb_load_rule_allow',{p_order_ids:list.map(o=>o.id),p_mobile:base.driver_mobile,p_vehicle:base.vehicle_no,p_reason:why});
+    if(a.error){notice('Allow failed: '+a.error.message,true);return;}box.hidden=true;$('allocationForm').requestSubmit();};
+  return false;
+}
 async function saveAllocation(e){
   e.preventDefault();
   if(!selected||busy)return;
@@ -230,6 +254,7 @@ async function saveAllocation(e){
     }
     base.driver_mobile=digits.slice(-10);
   }
+  if(!(await loadRuleOk(list,base)))return;
   const tk=tripUi?tripUi.get():null;
   busy=true;$('save').disabled=true;$('save').textContent='Saving...';
   const ok=[],failed=[];let trip=null;
