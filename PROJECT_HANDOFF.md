@@ -7,6 +7,11 @@
 
 
 
+## My Sales rebuilt like the design demo (19 Dec 2026, Mohit)
+- Mohit picked "Rebuild pages like the demo" (most-used pages first). `my-sales.html`: new `#v2hero` row under the KPI cards: target ring (achieved / target / need per day), Sales by day (last 14 days of this month, today gold) and My top SKUs (top 5 by amount). Hidden in PO / Sales List mode (#orders).
+- Drawn by `lwb-v2-charts.js` (new: `LWBV2.ring / bars / top`, SVG + divs, no data reads) from the same `orders` / `lines` the page already loads; no new query, no SQL. Today's Plan rows are cards with a gold Take order link (CSS only).
+- Test: `tests/lwb-v2` (charts + page wiring). Screenshots: project files `screenshots/my-sales-v2/`.
+
 ## Purchase module: new design look v2 (19 Dec 2026, Mohit)
 - Same `lwb-v2.css` opt-in (body class + link) on goods-inward, purchase-register, ecrs, purchase-claims. Purchase claims keeps its own coloured KPI tops (not in the gold-line list). Look only, no JS / SQL.
 - Screenshots: project files `screenshots/purchase-v2/`.
