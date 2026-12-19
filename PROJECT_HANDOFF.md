@@ -21,6 +21,17 @@
 - `_headers`: `Content-Security-Policy-Report-Only` (nothing blocked; console warnings only). Switch to enforcing after watching the console.
 - Still open (owner): repo is public and the whole repo is served by Pages; Supabase "Allow new users to sign up" to be confirmed OFF.
 
+## Accounts: bill amount mismatch popup + daily ledger tie-out for returns (19 Dec 2026, Mohit)
+
+- `lwb_acc_mismatch_tieout_setup.sql`:
+  - **Popup:** a trigger on `lwb_bill_mismatches` (Accounts saved a Tally bill short / extra vs the PO) adds a `BILL_AMOUNT_MISMATCH` bell row for Admin + Sales Heads, the same people as `BILL_TYPE_MISMATCH`. The bell row gives the popup and sound. There were 56 such bills in the last 30 days, with no popup before.
+  - **Tally CN on a new return:** `lwb_party_returns.tally_cn` holds the Tally credit note no. or `REFUND`. `lwb_party_return_tally_cn(id,no)` saves it and `lwb_party_return_cn_marks()` lists it. In Accounts › Returns, a "New return" row shows "⚠ Tally CN?", or "✓ Tally CN …" once written.
+  - **LEDGER_TIEOUT task** (10-minute job): a new return older than 2 days with no Tally CN or refund written. There were 25 on 19 Dec (₹62,819). The task goes to Accounts (Admin when there is none) and closes by itself.
+  - `lwb_task_auto_sync` is redefined with 6 parts. This file must be the last one to define it.
+  - Not done: the "party in advance after a return" check. `lwb_party_ledger_b()` returns rows only for a login, not for the job.
+- `erp-operations-notifications.js`: label and route for `BILL_AMOUNT_MISMATCH`.
+- Test: `tests/bank-statement/acc-tieout.test.mjs`.
+
 ## Accounts: module steps + late Task (19 Dec 2026, Mohit: "every module like PO steps, a Task when late")
 
 - `acc-hub.js` `steps()`: module pages show a step strip with counts. Each step opens its tab.
