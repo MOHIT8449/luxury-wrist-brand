@@ -41,3 +41,18 @@ test('careers page (like vtcgroup.in/careers): departments, why work with us, ap
   assert.match(await read('_headers'),/\/careers\.html\n  ! X-Robots-Tag/);
   assert.doesNotMatch(c,/pages\.dev/);
 });
+
+test('no blurry images: big photos get the full-size file, no low-quality logos left', async ()=>{
+  const {readFileSync,statSync}=await import('node:fs');
+  // hero / careers photos offer the 1800 px original next to the 720 px thumb
+  assert.match(home,/srcset="assets\/gallery\/thumbs\/21-fleet-trucks\.jpg 720w, assets\/gallery\/21-fleet-trucks\.jpg 1800w"/);
+  const c=await read('careers.html');
+  assert.equal((c.match(/ 1800w"/g)||[]).length,8); // hero preload + hero + 6 department photos
+  // logos are re-made at 600 x 500 from the brands' official files; Georgia / Honest Tea (no sharp logo) removed
+  for(const f of (home.match(/assets\/brands\/[a-z-]+\.webp/g)||[])){
+    const b=readFileSync(new URL('../../'+f,import.meta.url));
+    assert.equal(b.toString('ascii',12,16),'VP8 ',f); // lossy webp: width at bytes 26-27
+    assert.equal(b.readUInt16LE(26)&0x3fff,600,f);
+  }
+  assert.doesNotMatch(home,/georgia\.webp|honest-tea\.webp/);
+});
