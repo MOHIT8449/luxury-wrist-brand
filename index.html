@@ -563,6 +563,45 @@ footer .wm-l{color:#ecd28c}footer .wm-s{color:#fff}
   .cta2{padding:0 0 80px}
 }
 
+/* Banner slides (Mohit, 19 Dec 2026: product pictures in the coca-cola.com/in style, no bottle cut-outs) */
+.bs{position:relative}
+.bs-track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;border-radius:22px}
+.bs-track::-webkit-scrollbar{display:none}
+.bs-slide{flex:0 0 100%;scroll-snap-align:center;min-width:0}
+.bs-slide.hb-card{padding-bottom:0}
+.hb-media .photo{border-radius:18px 18px 0 0}
+.split{display:grid;border-radius:22px;overflow:hidden;background:#fff;border:1px solid var(--c-line)}
+.sp-art{position:relative;display:grid;place-items:center;padding:22px 20px;min-height:0;overflow:hidden}
+@media (max-width:639px){.sp-frame{padding:12px;width:min(100%,300px)}.sp-logos{gap:8px}.sp-text{padding:20px}}
+.coke .sp-art{background:#e41e2b}.rg .sp-art{background:linear-gradient(135deg,#c79a3b,#8a6420)}.beauty .sp-art{background:linear-gradient(135deg,#0e5560,#13707c)}
+.sp-frame{position:relative;z-index:1;border:3px solid #fff;padding:18px;width:min(100%,420px)}
+.sp-logos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sp-logos.two{grid-template-columns:repeat(2,1fr)}
+.sp-logos img{width:100%;height:auto;align-self:start;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:12px;padding:6px;box-shadow:0 10px 24px -10px rgba(0,0,0,.45)}
+.sp-wave{position:absolute;left:-10%;right:-10%;top:58%;height:70px;background:#fff;opacity:.95;border-radius:50%;transform:rotate(-8deg);z-index:0;clip-path:inset(30% 0 0 0);pointer-events:none}
+.sp-text{display:flex;flex-direction:column;justify-content:center;padding:26px 22px}
+.sp-text small{font-size:11.5px;font-weight:800;letter-spacing:.16em;color:var(--c-pri-2)}
+.sp-text h2{font-size:clamp(26px,4.4vw,44px);font-weight:800;line-height:1.1;letter-spacing:-.02em;margin:8px 0 10px;color:var(--c-ink)}
+.coke .sp-text h2,.coke .sp-text small{color:#e41e2b}.rg .sp-text h2,.rg .sp-text small{color:#8a6420}
+.sp-text p{color:var(--c-sub);font-size:15px;line-height:1.55;margin-bottom:18px;max-width:44ch}
+.sp-btn{align-self:flex-start;background:#111;color:#fff;border-radius:999px}
+.sp-btn:hover{background:#333}
+.bs-dots{display:flex;justify-content:center;gap:8px;margin-top:14px}
+.bs-dots button{width:10px;height:10px;padding:0;border:0;border-radius:999px;background:#c4cccd;transition:width .25s,background .25s}
+.bs-dots button[aria-selected="true"]{width:32px;background:#111}
+.bs-dots button::after{content:"";display:block;width:44px;height:44px;margin:-17px 0 0 -17px}
+@media (min-width:960px){
+  .split{grid-template-columns:1.1fr 1fr;min-height:440px}
+  .sp-art{padding:40px}
+  .sp-text{padding:40px 52px}
+  .bs-slide.hb-card{min-height:440px}
+}
+
+/* Brand tiles like "Explore Our Brands" on coca-cola.com/in */
+.brands2{background:#efefef}
+.lgrid{max-width:980px;margin:0 auto;gap:14px}
+.lgrid li{aspect-ratio:1;border:0;border-radius:14px;padding:12px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+@media (min-width:960px){.lgrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}.lgrid li{padding:18px}}
 </style>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
@@ -615,25 +654,36 @@ footer .wm-l{color:#ecd28c}footer .wm-s{color:#fff}
 <!-- Hero banner (Seller Hub style: one main message, one main action) -->
 <section class="hb" aria-labelledby="hero-title">
   <div class="wrap">
-    <div class="hb-card">
-      <div class="hb-copy">
-        <span class="tag"><i aria-hidden="true"></i>Super Stockist · Surat · Since 2018</span>
-        <h1 id="hero-title">Partner with Gujarat's trusted <span>beverage &amp; FMCG</span> distributor</h1>
-        <p class="lead">Coca-Cola, Rajnigandha and 20+ leading brands, supplied to retailers, wholesalers and businesses from our 20,000 sq. ft. warehouse in Surat.</p>
-        <div class="btns">
-          <a class="btn btn-pri" href="https://wa.me/919274382694?text=Hello%20Luxury%20Wrist%20Brand%2C%20I%20want%20to%20become%20a%20partner." target="_blank" rel="noopener">Become a Partner</a>
-          <a class="btn btn-ghost" href="order.html">Place an Order</a>
+    <!-- Banner slides, laid out like coca-cola.com/in: one big rounded banner at a time, dots below -->
+    <div class="bs" aria-roledescription="carousel" aria-label="Highlights">
+      <div class="bs-track" id="bsTrack">
+        <div class="bs-slide hb-card" role="group" aria-roledescription="slide" aria-label="1 of 4">
+          <div class="hb-copy">
+            <span class="tag"><i aria-hidden="true"></i>Super Stockist · Surat · Since 2018</span>
+            <h1 id="hero-title">Partner with Gujarat's trusted <span>beverage &amp; FMCG</span> distributor</h1>
+            <p class="lead">Coca-Cola, Rajnigandha and 20+ leading brands, supplied to retailers, wholesalers and businesses from our 20,000 sq. ft. warehouse in Surat.</p>
+            <div class="btns">
+              <a class="btn btn-pri" href="https://wa.me/919274382694?text=Hello%20Luxury%20Wrist%20Brand%2C%20I%20want%20to%20become%20a%20partner." target="_blank" rel="noopener">Become a Partner</a>
+              <a class="btn btn-ghost" href="order.html">Place an Order</a>
+            </div>
+            <small class="note">Call our office: <a href="tel:+919274382694" style="color:#fff;font-weight:700">92743 82694</a></small>
+          </div>
+          <div class="hb-media"><div class="photo"><img src="assets/gallery/thumbs/21-fleet-trucks.jpg" alt="Luxury Wrist Brand delivery vehicles at our Surat warehouse" width="720" height="540" fetchpriority="high"></div></div>
         </div>
-        <small class="note">Call our office: <a href="tel:+919274382694" style="color:#fff;font-weight:700">92743 82694</a></small>
-      </div>
-      <div class="hb-media">
-        <div class="photo"><img src="assets/gallery/thumbs/21-fleet-trucks.jpg" alt="Luxury Wrist Brand delivery vehicles at our Surat warehouse" width="720" height="540" fetchpriority="high"></div>
-        <div class="packs" aria-hidden="true">
-          <img src="assets/home/bev/thumsup-pet.webp" alt="" width="129" height="433"><img class="big" src="assets/home/bev/coke-pet.webp" alt="" width="148" height="434"><img src="assets/home/bev/sprite-pet.webp" alt="" width="126" height="435"><img src="assets/home/bev/maaza-pet.webp" alt="" width="138" height="433">
+        <div class="bs-slide split coke" role="group" aria-roledescription="slide" aria-label="2 of 4">
+          <div class="sp-art"><div class="sp-frame"><div class="sp-logos"><img src="assets/brands/coca-cola.webp" alt="Coca-Cola" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/thums-up.webp" alt="Thums Up" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/sprite.webp" alt="Sprite" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/fanta.webp" alt="Fanta" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/limca.webp" alt="Limca" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/maaza.webp" alt="Maaza" loading="lazy" decoding="async" width="213" height="177"></div></div><span class="sp-wave" aria-hidden="true"></span></div>
+          <div class="sp-text"><small>SUPER STOCKIST</small><h2>Coca-Cola India, on every shelf</h2><p>Coca-Cola, Thums Up, Sprite, Fanta, Limca, Maaza, Kinley, Charged and more, in cans and PET.</p><a class="btn sp-btn" href="order.html">Order now</a></div>
         </div>
-        <div class="chip c1"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.7 1.5 7L12 17.5 5.7 21l1.5-7L2 9.3l7-.8z"/></svg></span><span><b>Super Stockist</b>Coca-Cola &amp; Rajnigandha</span></div>
-        <div class="chip c2"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h14v12H1z"/><path d="M15 9h4l3 3v4h-7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg></span><span><b>Own fleet</b>Delivery across Gujarat</span></div>
+        <div class="bs-slide split rg" role="group" aria-roledescription="slide" aria-label="3 of 4">
+          <div class="sp-art"><div class="sp-frame"><div class="sp-logos two"><img src="assets/brands/rajnigandha.webp" alt="Rajnigandha" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/pulse.webp" alt="Pulse" loading="lazy" decoding="async" width="213" height="177"></div></div><span class="sp-wave" aria-hidden="true"></span></div>
+          <div class="sp-text"><small>SUPER STOCKIST</small><h2>Rajnigandha and Pulse</h2><p>Pan masala, mouth fresheners and candies for retailers and wholesalers across Gujarat.</p><a class="btn sp-btn" href="#contact">Talk to our team</a></div>
+        </div>
+        <div class="bs-slide split beauty" role="group" aria-roledescription="slide" aria-label="4 of 4">
+          <div class="sp-art"><div class="sp-frame"><div class="sp-logos two"><img src="assets/brands/richfeel.webp" alt="Richfeel" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/denver.webp" alt="Denver" loading="lazy" decoding="async" width="213" height="177"></div></div><span class="sp-wave" aria-hidden="true"></span></div>
+          <div class="sp-text"><small>AUTHORISED DISTRIBUTOR</small><h2>20+ beauty &amp; personal care brands</h2><p>Richfeel, Denver, Envy, Streax, Swiss Beauty, Blue Heaven and our own grooming brand Estrelo.</p><a class="btn sp-btn" href="#brands">See all brands</a></div>
+        </div>
       </div>
+      <div class="bs-dots" id="bsDots" role="tablist" aria-label="Choose a slide"></div>
     </div>
     <div class="tiles" role="list">
       <div class="tile" role="listitem"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><span><b>20+</b><small>Authorised brands</small></span></div>
@@ -669,7 +719,7 @@ footer .wm-l{color:#ecd28c}footer .wm-s{color:#fff}
   <div class="wrap">
     <div class="head center rv">
       <p class="eyebrow">Our portfolio</p>
-      <h2 id="brands-title">Brands we distribute</h2>
+      <h2 id="brands-title">Explore our brands</h2>
       <p>National brands across beverages, FMCG and personal care.</p>
     </div>
     <div class="cats2 rv"><span>Beverages</span><span>Juices</span><span>Water</span><span>Energy drinks</span><span>Mouth fresheners</span><span>Personal care</span><span>Cosmetics</span></div>
@@ -1011,6 +1061,25 @@ footer .wm-l{color:#ecd28c}footer .wm-s{color:#fff}
       });
     }, { threshold: .4 });
     nums.forEach(function (n) { tio.observe(n); });
+  }
+
+
+  /* Banner slides: dots, auto-advance every 6 s (stops on hover, focus or reduced motion) */
+  var bt = document.getElementById('bsTrack'), bd = document.getElementById('bsDots');
+  if (bt && bd) {
+    var slides = bt.children, cur = 0, timer = null;
+    Array.prototype.forEach.call(slides, function (sl, i) {
+      var d = document.createElement('button'); d.type = 'button'; d.setAttribute('role', 'tab'); d.setAttribute('aria-label', 'Slide ' + (i + 1));
+      d.addEventListener('click', function () { go(i); stop(); }); bd.appendChild(d);
+    });
+    function mark(i) { cur = i; Array.prototype.forEach.call(bd.children, function (d, k) { d.setAttribute('aria-selected', k === i); }); }
+    function go(i) { i = (i + slides.length) % slides.length; bt.scrollTo({ left: slides[i].offsetLeft - bt.offsetLeft, behavior: 'smooth' }); mark(i); }
+    bt.addEventListener('scroll', function () { var i = Math.round(bt.scrollLeft / bt.clientWidth); if (i !== cur) mark(i); }, { passive: true });
+    function start() { if (!still && !timer) timer = setInterval(function () { go(cur + 1); }, 6000); }
+    function stop() { clearInterval(timer); timer = null; }
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    bt.addEventListener('mouseenter', stop); bt.addEventListener('mouseleave', start); bt.addEventListener('focusin', stop); bt.addEventListener('touchstart', stop, { passive: true });
+    mark(0); start();
   }
 
   /* Gallery filter */

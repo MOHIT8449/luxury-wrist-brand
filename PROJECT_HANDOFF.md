@@ -20,7 +20,11 @@
   with a yellow main button: white top bar (Login + "Become a Partner"), teal hero banner (fleet photo + 4 bottle cut-outs, 2 chips),
   5 benefit tiles, 6 "Why partner" cards, brand logo grid + categories, 4 steps to start, story (Flipkart / Times of India / awards),
   gallery (light), 5-question FAQ (details/summary), closing CTA, contact, 4-column footer. "Proudly Indian" strip dropped (footer keeps
-  "Proudly Made in India"). Bottle cut-outs `assets/home/bev/*.webp` from `assets/sku-photos` (white background removed).
+  "Proudly Made in India").
+- Same day, Mohit did not like the bottle cut-outs and sent https://www.coca-cola.com/in/en as the reference. Hero is now a banner
+  carousel like that site (one big rounded banner, dots, 6 s auto, stops on hover / touch / reduced motion): 1 our partner banner
+  (fleet photo), 2 Coca-Cola red half with a white frame and brand logos + white half text, 3 Rajnigandha & Pulse, 4 beauty brands.
+  Brands section = "Explore our brands" square white tiles on grey, as on that site. `assets/home/bev` removed.
 - Test: `tests/login-once` (node --test). Screenshots: project files `screenshots/login-home-v2/`.
 
 ## Admin + Common: new look (lwb-v2) + Team Work Report chart (19 Dec 2026)

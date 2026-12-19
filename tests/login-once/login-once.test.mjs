@@ -1,13 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile,readdir} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 
 // Login page came twice (Mohit, 19 Dec 2026): after login the ERP must REPLACE the login page in the
 // back history, a page restored by Back must check the login again, and a saved session shows
 // "Opening your ERP..." instead of the login form. Home page premium look: logo ribbon + closing CTA.
 const read=f=>readFile(new URL('../../'+f,import.meta.url),'utf8');
 const login=await read('login.html'),home=await read('index.html');
-const bev=await readdir(new URL('../../assets/home/bev/',import.meta.url));
 
 test('login opens the ERP with location.replace, never assign', ()=>{
   const go=login.slice(login.indexOf('async function goToErp'),login.indexOf('// ---- Quick unlock'));
@@ -28,6 +27,7 @@ test('home page v4 (corporate, like the Flipkart Seller home): banner, tiles, wh
   for(const c of ['class="hb"','class="tiles"','class="why"','class="lgrid','class="steps"','class="press story"','class="faq rv"','class="cta2"','class="wrap fcols"'])assert.ok(home.includes(c),c);
   assert.equal((home.match(/href="login\.html"/g)||[]).length,3);
   assert.equal((home.match(/<details>/g)||[]).length,5);
-  // every bottle picture the page uses is in the repo
-  for(const m of home.matchAll(/assets\/home\/bev\/([a-z-]+)\.webp/g))assert.ok(bev.includes(m[1]+'.webp'),m[1]);
+  // banner slides like coca-cola.com/in, no bottle cut-outs (Mohit did not like them)
+  assert.equal((home.match(/class="bs-slide/g)||[]).length,4);
+  assert.doesNotMatch(home,/assets\/home\/bev\//);
 });
