@@ -7,6 +7,13 @@
 
 
 
+## Careers page (19 Dec 2026, Mohit)
+
+- Mohit sent https://www.vtcgroup.in/careers as the reference. New public page `careers.html` in the same corporate teal + gold as the home page (head/CSS/header/footer copied from `index.html`): hero with "Send your resume" (WhatsApp 92743 82694 with a prefilled "I want to apply for a job" text), 6 department cards with our own gallery photos (Sales, Accounts & Billing, Cash & Collections, Godown, Transport & Delivery, Office & Admin), "Why work with us" (only facts already on the home page), 4 apply steps, join-our-team band.
+- No PF / ESIC / bonus claims were added: VTC lists those, but we have not confirmed ours. Add a perks card only when Mohit confirms.
+- Linked from the home page menu, mobile menu and footer; `/careers` added to `_headers` (indexable) and `sitemap.xml`.
+- Test: `tests/login-once` (5th test). Screenshots: `/mnt/project-files/screenshots/careers/`.
+
 ## Login page came twice + premium home page (19 Dec 2026, Mohit)
 - Mohit (voice): the login page seems to come twice in the app; make the home page (before login) premium with UI/UX Pro Max.
 - Cause: `login.html` `goToErp()` opened the ERP with `location.assign`, so the login page stayed in the back history.
