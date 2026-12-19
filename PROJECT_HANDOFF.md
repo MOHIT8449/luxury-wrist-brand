@@ -7,6 +7,17 @@
 
 
 
+## Accounts Home + one page per module (19 Dec 2026, Mohit: "like a banking app", English, no bank balance)
+
+- `accounts-dashboard.html` with no `?tab=` (and a bare `party-billing.html`, the menu "Accounts") opens the **Home** (tab `home`, `renderHome()`):
+  - Hero: money that came in / went out of all banks for the top-bar days, cash in hand and who holds it (handover / tijori).
+  - Bank cards: in / out per bank, with no balance. The figures come from the uploaded statement (`lwb_acc_pipeline` banks `p_in/p_out/p_nin/p_nout`); a bank with no statement for those days shows its ERP entries instead. There is also a Cheques card and a "No bank chosen" card.
+  - Module tiles (`MODS` in `acc-hub.js`): Bills, Party, Bank & CDM, Cheques, Day book, Cash handover, Staff & Vehicles, GST & Settings. A role sees only the tiles it has tabs for.
+  - To do: statements to upload or that are old, bank lines with no ERP entry, bills to make, PO changes, day close, late GST.
+- Module page = `?m=<module>` or any `?tab=` of it. The tab row shows only that module's tabs and starts with "‹ Accounts" (back to Home). Old `?tab=` links still work.
+- `lwb_acc_pipeline_setup.sql` gains the per-day statement sums. Tests: `tests/bank-statement/acc-pipeline.test.mjs` (4).
+- Next steps: per-module steps with a Task when late and mismatch popups, then the daily ledger tie-out.
+
 ## ONE Accounts: no Tally / Cashier / Party views (19 Dec 2026, Mohit)
 Mohit: "account एक ही रहना चाहिए", only some functions for the Cashier; no Tally / Cashier / Party modes. Nothing deleted.
 - `acc-hub.js` `merge(vs)`: `mount()` merges the views of `viewsFor(role, canParty)` into one view `acc` (hash `#acc`;

@@ -16,7 +16,12 @@
    the buttons of all those views, cards by role. Cashier still gets only the cash tabs (+ Bills), Accounts gets Party
    tabs only when Admin ticked "Party & Collections", Admin gets everything. Old links #tally / #cash / #party open it.
 
-   LWBAccHub.mount({page:"bill"|"cash", tab, role, canParty, onTab(t), onAct(a)}) -> {view, tab}
+   Accounts Home + module pages (Mohit, 19 Dec 2026, "like a banking app"): accounts-dashboard.html with no tab is the
+   Home (tab "home": today's in / out per bank, who has the cash, one tile per module, to-do). Each module (MODS) is its
+   own page: ?m=<module> (or any ?tab= of it) shows only that module's tabs with "‹ Accounts" back to the Home.
+   A bare party-billing.html (menu "Accounts") opens the Home.
+
+   LWBAccHub.mount({page:"bill"|"cash", tab, role, canParty, onTab(t), onAct(a), onData()}) -> {view, tab}
      page draws #hubActs/#hubTabs/#hubKpis/#hubAls; tab = wanted tab (?tab=), may change to fit the view
    LWBAccHub.setTab(t) · counts({make,chg,chq,verify}) · kpis({make,due,adv,coll,chq,hand}) · alerts([...])
    LWBAccHub.cashFrom(D,C,from,to)  -> cards + alerts from lwb_acc_dashboard + lwb_acc_cheque_list
@@ -28,6 +33,16 @@
     book:"Day book",stages:"📊 Stages",cheques:"Cheques",verify:"Bank check",sum:"Summary",chg:"PO changes",
     grp:"Party groups",books:"📒 Ledger & Outstanding ↗",close:"Cash handover",cdiff:"Cash difference",dmg:"Damaged cash",dup:"Duplicate notes",staff:"Staff ledger",veh:"Vehicles",deps:"Bank deposits",setup:"Heads & Banks",gst:"GST",acrs:"ACRS orders ↗",bt:"⚠ Bill vs payment"};
   const BILL=["make","made","due","led","pay","ret","chg","grp","gst","bt"];
+  // modules of the Accounts Home: [key, icon, name, what is inside, tabs]
+  const MODS=[["bills","🧾","Bills (Tally)","Bills to make · Bills made · PO changes · Returns",["make","made","chg","ret","bt"]],
+    ["party","👥","Party","To collect · Payments · Party groups · Ledger",["due","pay","grp","books","acrs"]],
+    ["bank","🏦","Bank & CDM","Bank check · CDM / deposits · Stages · Statements",["verify","deps","stages"]],
+    ["cheques","📝","Cheques","In hand · Deposited · Cleared · Bounced",["cheques"]],
+    ["book","📒","Day book","Every entry of the day · Summary",["book","sum"]],
+    ["cash","🤝","Cash handover","Who has the cash · Close day · Short / extra · Torn / fake notes",["close","cdiff","dmg","dup"]],
+    ["staff","👷","Staff & Vehicles","Salary · Advance · Vehicle cost",["staff","veh"]],
+    ["gst","📊","GST & Settings","GST month · Heads & Banks",["gst","setup"]]];
+  const modOf=t=>(MODS.find(m=>m[4].includes(t))||[])[0]||"";
   const VIEWS={
     tally:{name:"Accounts · Tally",chip:"Tally",acts:["pay","IN","OUT","DEPOSIT","close","ret"],
       row:[["Tally",["make","made","chg","ret","bt"]],["Party",["books"]],["Bank & GST",["stages","verify","deps","cheques","gst"]],["Cash",["book","sum"]]],more:["grp","close","cdiff","dmg","dup","staff","veh","setup"],
@@ -38,7 +53,7 @@
     party:{name:"Party & Collections",chip:"Party",acts:["pay","ret"],
       row:[["",["due","pay","ret","grp","bt"]],["",["books","acrs"]]],more:[],kpis:["due","adv","coll","chq"],first:"due"}};
   const FILE={bill:"party-billing.html",cash:"accounts-dashboard.html"};
-  const pageOf=t=>BILL.includes(t)?"bill":"cash";
+  const pageOf=t=>BILL.includes(t)?"bill":"cash";   // "home" = cash half
   const tabsOf=v=>VIEWS[v].row.flatMap(r=>r[1]).concat(VIEWS[v].more).filter(t=>t!=="acrs"&&t!=="books");   // acrs = link to ecrs.html, books = accounts-books.html
   // views a login may open: Cashier only cash; Accounts tally (+ party when Admin ticked it); Admin all three
   const viewsFor=(role,canParty)=>role==="cashier"?["cash"]:role==="admin"?["tally","cash","party"]:canParty?["tally","party"]:["tally"];
@@ -58,7 +73,7 @@
   const rs=v=>(r2(v)<0?"−":"")+"₹"+Math.abs(r2(v)).toLocaleString("en-IN",{maximumFractionDigits:2});
   const dmy=d=>d?String(d).slice(8,10)+"/"+String(d).slice(5,7)+"/"+String(d).slice(0,4):"";
   const el=id=>document.getElementById(id);
-  let o={page:"bill"},tab="",view="tally",views=["tally"],cnt={},K={},AL=[],moreOpen=false;
+  let o={page:"bill"},tab="",view="tally",views=["tally"],cnt={},K={},AL=[],moreOpen=false,mod="";
 
   const css=`
   .hub-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px}
@@ -104,6 +119,9 @@
   .hub-more button{display:block;width:100%;text-align:left;border:0;border-radius:7px;height:36px;padding:0 12px;background:#fff}
   .hub-more button:hover,.hub-more button[aria-pressed=true]{background:#eef4ff;color:var(--erp-ink);font-weight:700}
   .hub-more .ph{display:none}
+  .hub-tabs a.back{display:inline-flex;align-items:center;height:32px;border-radius:99px;padding:0 12px;background:#e6f0f0;color:#00434d;font-weight:800;font-size:13.5px;text-decoration:none;white-space:nowrap}
+  .hub-tabs .mn{font-weight:800;font-size:14px;color:#002f37;margin:0 4px;white-space:nowrap}
+  body.acc-home .hub-tabs,body.acc-home .hub-kpis{display:none}
   .hub-q{display:flex;gap:6px;margin:0 0 8px}.hub-q input{flex:1;min-width:0;height:34px;border:1.5px solid var(--erp-line);border-radius:8px;padding:0 10px;font:inherit;font-size:14px}
   .hub-q button{height:34px;border:1px solid var(--erp-line);background:#fff;color:var(--erp-ink);border-radius:8px;padding:0 10px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
   @media(min-width:601px) and (max-width:1100px){.hub-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.hub-tabs .g{display:none}}
@@ -118,6 +136,7 @@
     .hub-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.hub-tabs .g,.hub-tabs .bar{display:none}
     .hub-tabs button{padding:0 4px;font-size:12.5px;height:31px;overflow:hidden;text-overflow:ellipsis}.hub-tabs .n{margin-left:3px;padding:0 4px;font-size:10px}
     .hub-more{left:0;right:0}.hub-more .ph{display:block}
+    .hub-tabs a.back{height:31px;padding:0 6px;font-size:12.5px;justify-content:center}.hub-tabs .mn{display:none}
   }`;
   function style(){if(el("hubCss"))return;const s=document.createElement("style");s.id="hubCss";s.textContent=css;document.head.appendChild(s)}
 
@@ -140,17 +159,26 @@
   const badge=t=>{const n={make:cnt.make,made:cnt.vfy,chg:cnt.chg,cheques:cnt.chq,verify:cnt.verify,bt:cnt.bt}[t];return n?'<span class="n">'+n+'</span>':""};
   const tb=t=>t==="acrs"?'<a class="x" href="ecrs.html">'+esc(T[t])+'</a>':t==="books"?'<a class="x" href="accounts-books.html" title="Ledger, Outstanding, Receipts, Day book (Ctrl+Alt+L)">'+esc(T[t])+'</a>':'<button type="button" data-hub-t="'+t+'" aria-pressed="'+(t===tab)+'">'+esc(T[t])+badge(t)+'</button>';
   function drawTabs(){const b=el("hubTabs");if(!b)return;
+    if(mod||tab==="home"){const M=MODS.find(m=>m[0]===mod),l=M?modTabs(M):[];
+      b.innerHTML='<a class="back" href="'+FILE.cash+'#'+view+'" title="Accounts Home">‹ Accounts</a>'+(M?'<span class="mn">'+M[1]+" "+esc(M[2])+'</span>'+l.map(tb).join(""):"")+
+        (M&&M[0]==="bank"?'<a class="x" href="bank-statement.html">Bank statements ↗</a>':"");return}
     const V=VIEWS[view],MORE=V.more.filter(t=>t!=="acrs"||o.acrs),inMore=MORE.includes(tab),retMore=V.acts.includes("ret")&&V.acts.length>=3;
     const row=V.row.map(([g,l])=>[g,l.filter(t=>t!=="acrs"||o.acrs)]).filter(r=>r[1].length);
     b.innerHTML=row.map(([g,l],i)=>(i?'<span class="bar"></span>':"")+(g?'<span class="g">'+g+'</span>':"")+l.map(tb).join("")).join("")+
       (MORE.length?'<button type="button" id="hubMoreBtn" aria-pressed="'+inMore+'" aria-expanded="'+moreOpen+'">'+(inMore?esc(T[tab]):"More")+' ▾</button>'+
       (moreOpen?'<div class="hub-more" role="menu">'+MORE.map(tb).join("")+(retMore?'<button type="button" class="ph" data-hub-a="ret">↩ Return (goods back)</button>':"")+'</div>':""):"")}
+  // tabs of a module this login may open
+  function modTabs(M){return M[4].filter(t=>t==="acrs"?o.acrs&&tabsOf2().includes("acrs"):t==="books"?VIEWS[view].row.some(r=>r[1].includes("books")):tabsOf(view).includes(t))}
+  const tabsOf2=()=>VIEWS[view].row.flatMap(r=>r[1]).concat(VIEWS[view].more);
+  function modsForMe(){return MODS.filter(M=>modTabs(M).some(t=>t!=="acrs"&&t!=="books")).map(M=>({key:M[0],icon:M[1],name:M[2],sub:M[3],tabs:modTabs(M)}))}
   function go(t){
+    if(t==="home"){location.href=FILE.cash+"#"+view;return}
     if(t==="out")t="due";   // old "Party outstanding" tab = To collect
     if(t==="led"||t==="books"){location.href="accounts-books.html?v=led";return}   // Ledger lives in Ledger & Outstanding now
     moreOpen=false;
     if(!tabsOf(view).includes(t)){const v=views.find(x=>tabsOf(x).includes(t));if(!v){drawTabs();return}view=v}
-    if(pageOf(t)!==o.page||location.hash.slice(1)!==view){location.href=FILE[pageOf(t)]+"?tab="+t+"#"+view;return}
+    const m=modOf(t);
+    if(pageOf(t)!==o.page||location.hash.slice(1)!==view||m!==mod){location.href=FILE[pageOf(t)]+"?tab="+t+(m?"&m="+m:"")+"#"+view;return}
     tab=t;drawTabs();o.onTab&&o.onTab(t);
   }
   // Admin (and Accounts with Party ticked): Tally · Cashier · Party chips in the header
@@ -296,8 +324,8 @@
   }
 
   /* ---------- public ---------- */
-  function counts(x){Object.assign(cnt,x);drawTabs()}
-  function kpis(x){Object.assign(K,x);drawKpis()}
+  function counts(x){Object.assign(cnt,x);drawTabs();o.onData&&o.onData()}
+  function kpis(x){Object.assign(K,x);drawKpis();o.onData&&o.onData()}
   function alerts(list){AL=list||[];drawAlerts()}
   function setTab(t){if(t!==tab){tab=t;drawTabs()}}
   function mount(opts){
@@ -306,13 +334,20 @@
     VIEWS.acc=merge(viewsFor(String(o.role||"").toLowerCase(),!!o.canParty));views=["acc"];view="acc";
     // the wanted tab decides the view when this view does not have it (old links: ?tab=due, #verify ...)
     let t=o.tab||"";if(t==="out")t="due";
-    if(t&&!tabsOf(view).includes(t)){const v=views.find(x=>tabsOf(x).includes(t));if(v)view=v;else t=""}
+    if(t&&t!=="home"&&!tabsOf(view).includes(t)){const v=views.find(x=>tabsOf(x).includes(t));if(v)view=v;else t=""}
+    // module page: ?m=<module>; no tab and no module = the Accounts Home (bare party-billing.html opens it too)
+    const qs=new URLSearchParams(location.search),qm=qs.get("m")||"",M=MODS.find(m=>m[0]===qm);
+    mod=t&&t!=="home"?modOf(t):M&&modTabs(M).some(x=>x!=="acrs"&&x!=="books")?qm:"";
+    if(!t&&mod){const l=modTabs(MODS.find(m=>m[0]===mod)).filter(x=>x!=="acrs"&&x!=="books"),here=l.filter(x=>pageOf(x)===o.page);t=here[0]||l[0]}
+    if(!t&&o.page==="bill"&&![...qs.keys()].length){location.replace(FILE.cash+"#"+view);return {view,tab:"",away:true}}
+    if(!t&&o.page==="cash")t="home";
     if(!t){const f=VIEWS[view].first,mine=tabsOf(view).filter(x=>pageOf(x)===o.page);
-      t=pageOf(f)===o.page?f:mine.includes("book")?"book":mine[0]||f}
+      t=pageOf(f)===o.page?f:mine.includes("book")?"book":mine[0]||f;mod=modOf(t)}
     if(location.hash.slice(1)!==view)history.replaceState(null,"",location.pathname+location.search+"#"+view);
     tab=t;
     // a view whose first tab lives in the other file (Cashier opened on the billing half)
-    if(pageOf(tab)!==o.page){location.replace(FILE[pageOf(tab)]+"?tab="+tab+"#"+view);return {view,tab,away:true}}
+    if(tab!=="home"&&pageOf(tab)!==o.page){location.replace(FILE[pageOf(tab)]+"?tab="+tab+(mod?"&m="+mod:"")+"#"+view);return {view,tab,away:true}}
+    document.body.classList.toggle("acc-home",tab==="home");
     drawViews();drawActs();drawTabs();drawKpis();drawAlerts();
     // menu link to another view of the same file only changes the hash: open it fresh
     window.addEventListener("hashchange",()=>{const n=location.hash.slice(1);if(VIEWS[n]&&n!==view)history.replaceState(null,"",location.pathname+location.search+"#"+view)});
@@ -326,6 +361,6 @@
     return {view,tab};
   }
   const has=t=>tabsOf(view).includes(t);
-  window.LWBAccHub={isSwap,mount,setTab,counts,kpis,alerts,cashFrom,cashAlerts,billFrom,billKpis,loadCash,loadBill,loadGst,gstState,monName,go,T,has,
+  window.LWBAccHub={MODS,modsForMe,get mod(){return mod},info:()=>({cnt,K}),isSwap,mount,setTab,counts,kpis,alerts,cashFrom,cashAlerts,billFrom,billKpis,loadCash,loadBill,loadGst,gstState,monName,go,T,has,
     get view(){return view==="acc"&&VIEWS.acc.only==="cash"?"cash":view},VIEWS,viewsFor};
 })();
