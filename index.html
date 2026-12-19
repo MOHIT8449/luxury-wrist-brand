@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Luxury Wrist Brand | FMCG &amp; Cosmetics Distribution, Surat</title>
+<title>Luxury Wrist Brand | Beverage &amp; FMCG Super Stockist and Distributor, Surat</title>
 <meta name="description" content="Luxury Wrist Brand, Surat: wholesale, distribution and super stockist for leading FMCG, beverage and beauty brands across Gujarat. Since 2018.">
 
 <link rel="canonical" href="https://luxurywristbrand.com/">
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" sizes="192x192" href="/app-icon-192.png">
-<meta name="theme-color" content="#002e36">
+<meta name="theme-color" content="#0b434c">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Luxury Wrist Brand">
@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="assets/gallery/hero-warehouse-floor-1.jpg">
+<link rel="preload" as="image" href="assets/gallery/thumbs/21-fleet-trucks.jpg">
 
 <style>
 /* Design system (UI/UX Pro Max: "Trust & Authority + Conversion" pattern,
@@ -382,6 +382,226 @@ footer strong{font-family:var(--serif);font-size:16px;letter-spacing:.06em;color
   .phones{grid-template-columns:1fr 1fr}
   .lb-prev{left:24px}.lb-next{right:24px}
 }
+/* ===================== Home v4, corporate (Mohit, 19 Dec 2026): laid out like the Flipkart Seller home page
+   (white page, clear top bar, hero banner with one main action, benefit tiles, "why partner" cards,
+   brand grid, step-by-step journey, story, FAQ, column footer) in the LWB teal + gold.
+   UI/UX Pro Max: Trust & Authority pattern, one primary CTA per view, 4.5:1 contrast, 44 px targets. ===================== */
+:root{--c-bg:#ffffff;--c-soft:#f4f8f8;--c-line:#e3e9ea;--c-ink:#0f2327;--c-sub:#55666a;--c-pri:#0b434c;--c-pri-2:#0e5560;--c-acc:#f0b429;
+  --shadow:0 1px 2px rgba(15,35,39,.06),0 6px 20px rgba(15,35,39,.06);--shadow-lg:0 18px 50px -18px rgba(15,35,39,.25);--radius:16px}
+body{background:#fff;color:var(--c-ink);font-size:15px}
+h1,h2,h3{font-family:var(--sans)}
+section{padding:56px 0}
+.head{margin-bottom:28px}
+.head .eyebrow{color:var(--c-pri-2);font-size:12px;letter-spacing:.14em}.head .eyebrow::before{background:var(--c-acc)}
+.head h2{font-family:var(--sans);font-weight:700;font-size:clamp(24px,4.6vw,36px);line-height:1.2;color:var(--c-ink);letter-spacing:-.01em}
+.head p{color:var(--c-sub);font-size:15.5px}
+.center{text-align:center}.center p{margin-inline:auto}.center .eyebrow{justify-content:center}
+.btn{border-radius:10px;min-height:48px;padding:0 22px;font-size:14.5px}
+.btn-pri{background:var(--c-acc);color:#1b1500;box-shadow:0 6px 16px -6px rgba(240,180,41,.7)}
+.btn-pri:hover{background:#ffc53d}
+.btn-out{border:1.5px solid var(--c-pri);color:var(--c-pri);background:#fff}
+.btn-out:hover{background:var(--c-soft)}
+.btn-teal{border-radius:10px}.btn-line{border-radius:10px}
+.rv{transform:translateY(14px)}
+
+/* Top bar: white, like Seller Hub */
+.top{background:#fff;border-bottom:1px solid var(--c-line);box-shadow:0 2px 10px rgba(15,35,39,.04);backdrop-filter:none}
+.top > .wrap{height:64px}
+.wm-l{color:var(--c-pri)}.wm-s{color:#8d7140}
+.menu a{color:#2c3e42;font-weight:600}.menu a:hover{color:var(--c-pri);background:var(--c-soft)}
+.btn-login{background:#fff;color:var(--c-pri);border:1.5px solid var(--c-pri);box-shadow:none;border-radius:10px}
+.btn-login:hover{box-shadow:none;background:var(--c-soft)}
+.btn-start{display:none}
+.burger{color:var(--c-pri);border-color:var(--c-line)}
+.mnav{background:#fff;border-top:1px solid var(--c-line)}.mnav a{color:var(--c-ink);background:var(--c-soft)}
+
+/* Hero banner */
+.hb{padding:18px 0 0;background:linear-gradient(180deg,#eef6f6 0%,#fff 100%)}
+.hb-card{position:relative;overflow:hidden;display:grid;gap:22px;align-items:center;border-radius:22px;padding:28px 20px 0;background:linear-gradient(120deg,#0b434c 0%,#0e5560 55%,#13707c 100%);color:#fff}
+.hb-card::before{content:"";position:absolute;right:-120px;top:-140px;width:420px;height:420px;border-radius:50%;background:rgba(255,255,255,.06)}
+.hb-card::after{content:"";position:absolute;left:-80px;bottom:-160px;width:300px;height:300px;border-radius:50%;background:rgba(240,180,41,.10)}
+.hb-copy{position:relative;z-index:1}
+.hb .tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 12px}
+.hb .tag i{width:8px;height:8px;border-radius:50%;background:var(--c-acc)}
+.hb h1{font-family:var(--sans);font-weight:800;font-size:clamp(28px,5.4vw,48px);line-height:1.12;letter-spacing:-.02em;margin:14px 0 12px}
+.hb h1 span{color:var(--c-acc)}
+.hb p.lead{color:#d6e6e8;font-size:16px;max-width:50ch;margin-bottom:22px}
+.hb .btns{margin-bottom:10px}
+.hb .btn-ghost{border-radius:10px}
+.hb small.note{display:block;color:#a9c6c9;font-size:12.5px;margin-bottom:24px}
+.hb-media{position:relative;z-index:1;align-self:end;display:flex;align-items:flex-end;justify-content:center;min-height:220px}
+.hb-media .photo{width:100%;max-width:520px;border-radius:18px 18px 0 0;overflow:hidden;aspect-ratio:16/10;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+.hb-media .photo img{width:100%;height:100%;object-fit:cover}
+.hb-media .packs{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;align-items:flex-end;gap:0;padding:0 8px}
+.hb-media .packs img{height:120px;margin:0 -6px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.4))}
+.hb-media .packs img.big{height:150px}
+.hb-media .chip{position:absolute;display:flex;align-items:center;gap:10px;background:#fff;color:var(--c-ink);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow-lg);font-size:12px;line-height:1.25}
+.hb-media .chip b{display:block;font-size:16px;color:var(--c-pri)}
+.hb-media .chip .ci{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#fff6dd;color:#a26b00}
+.hb-media .chip .ci svg{width:18px;height:18px}
+.hb-media .c1{left:4px;top:8px}.hb-media .c2{right:4px;top:70px}
+
+/* Benefit tiles (like Seller Hub's 45 crore+ customers row) */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:-1px;padding:18px 0 6px}
+.tile{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--c-line);border-radius:14px;padding:14px;box-shadow:var(--shadow)}
+.tile .ti{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--c-soft);color:var(--c-pri)}
+.tile .ti svg{width:22px;height:22px}
+.tile b{display:block;font-size:17px;font-weight:800;color:var(--c-ink);line-height:1.15}
+.tile small{display:block;font-size:12px;color:var(--c-sub);line-height:1.3}
+
+/* Why partner */
+.why{display:grid;gap:12px}
+.wcard{background:#fff;border:1px solid var(--c-line);border-radius:var(--radius);padding:20px;transition:box-shadow .2s,transform .2s,border-color .2s}
+.wcard:hover{box-shadow:var(--shadow-lg);transform:translateY(-3px);border-color:#cfe0e2}
+.wcard .wi{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#e6f2f3,#d3e8ea);color:var(--c-pri);margin-bottom:14px}
+.wcard .wi svg{width:24px;height:24px}
+.wcard h3{font-size:16.5px;font-weight:700;color:var(--c-ink);margin-bottom:6px}
+.wcard p{font-size:14px;color:var(--c-sub);line-height:1.55}
+
+/* Brands grid */
+.brands2{background:var(--c-soft)}
+.cats2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:20px}
+.cats2 span{font-size:13px;font-weight:600;color:var(--c-pri);background:#fff;border:1px solid var(--c-line);border-radius:999px;padding:7px 14px}
+.lgrid{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lgrid li{background:#fff;border:1px solid var(--c-line);border-radius:12px;aspect-ratio:213/150;display:grid;place-items:center;overflow:hidden;transition:box-shadow .2s,transform .2s}
+.lgrid li:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px)}
+.lgrid img{width:100%;height:100%;object-fit:contain}
+.more-brands{margin-top:16px;text-align:center;font-size:14px;color:var(--c-sub)}
+.more-brands b{color:var(--c-ink)}
+
+/* Journey steps */
+.steps{list-style:none;display:grid;gap:12px;counter-reset:st}
+.step{position:relative;counter-increment:st;background:#fff;border:1px solid var(--c-line);border-radius:var(--radius);padding:20px 18px 18px 72px;box-shadow:var(--shadow)}
+.step::before{content:counter(st);position:absolute;left:18px;top:18px;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--c-pri);color:#fff;font-weight:800;font-size:16px}
+.step h3{font-size:16px;font-weight:700;margin-bottom:4px}
+.step p{font-size:14px;color:var(--c-sub);line-height:1.5}
+
+/* Story (like seller success stories) */
+.story{background:var(--c-soft)}
+.press-card{border-radius:18px;box-shadow:var(--shadow);border-color:var(--c-line)}
+.press-body h3{font-family:var(--sans);font-weight:700;font-size:clamp(19px,3.4vw,24px);line-height:1.3;color:var(--c-ink)}
+.press-body blockquote{font-family:var(--sans);font-style:italic;font-size:15.5px;color:#2c3e42}
+.fact b{font-family:var(--sans);font-weight:800;color:var(--c-pri)}
+.fact{background:#fff}
+.alist li,.awards-photo{border-color:var(--c-line)}
+
+/* Gallery: light, corporate */
+.gallery{background:#fff;color:var(--c-ink)}
+.gallery .head h2{color:var(--c-ink)}.gallery .head .eyebrow{color:var(--c-pri-2)}.gallery .head p{color:var(--c-sub)}
+.tab{border-color:var(--c-line);color:var(--c-pri);background:#fff}
+.tab[aria-pressed="true"]{background:var(--c-pri);border-color:var(--c-pri);color:#fff}
+.g-item{border-radius:12px}
+.gallery .btn-ghost{border-color:var(--c-pri);color:var(--c-pri)}
+
+/* FAQ */
+.faq{max-width:820px;margin:0 auto;display:grid;gap:10px}
+.faq details{background:#fff;border:1px solid var(--c-line);border-radius:12px;padding:0 18px}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;font-weight:700;font-size:15px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--c-soft);color:var(--c-pri);font-size:18px;font-weight:600;transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{color:var(--c-sub);font-size:14.5px;padding:0 0 16px}
+.faq-sec{background:var(--c-soft)}
+
+/* Contact + CTA */
+.panel,.map-card{border-radius:16px;border-color:var(--c-line)}
+.panel h3,.map-h{font-family:var(--sans);font-weight:700;font-size:20px}
+.enq{background:linear-gradient(135deg,#0b434c,#13707c)}
+.cta2{padding:0 0 56px}
+.cta2-box{display:grid;gap:16px;align-items:center;background:linear-gradient(120deg,#0b434c,#13707c);color:#fff;border-radius:22px;padding:28px 22px}
+.cta2-box h2{font-size:clamp(22px,4vw,32px);font-weight:800;line-height:1.2}
+.cta2-box p{color:#cfe3e5;margin-top:6px}
+
+/* Footer: columns */
+footer{background:#0b1f23;color:#a9babd}
+footer .fcols{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:40px 0 24px;align-items:start}
+footer .fcols nav{display:block}
+.fbrand{grid-column:1 / -1}
+.fcols h4{font-size:12px;letter-spacing:.14em;color:#fff;margin-bottom:12px}
+.fcols a,.fcols p{display:block;font-size:13.5px;line-height:2;color:#a9babd}
+.fcols a:hover{color:var(--c-acc)}
+.fbrand p{line-height:1.6;margin-top:10px;max-width:32ch}
+.fbottom{border-top:1px solid rgba(255,255,255,.08)}
+.fbottom .wrap{padding:16px 0}
+footer .wm-l{color:#ecd28c}footer .wm-s{color:#fff}
+
+@media (max-width:639px){
+  .tile:last-child{grid-column:1 / -1}
+  .wcard{display:grid;grid-template-columns:auto 1fr;column-gap:14px;padding:16px}
+  .wcard .wi{grid-row:span 2;margin:0;width:44px;height:44px}
+  .wcard h3{margin:2px 0 2px}
+  .lgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .hb-media .packs img{height:96px}.hb-media .packs img.big{height:120px}
+}
+@media (min-width:640px){
+  .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .why{grid-template-columns:1fr 1fr}
+  .lgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .steps{grid-template-columns:1fr 1fr}
+  footer .fcols{grid-template-columns:2fr 1fr 1fr 1.3fr}.fbrand{grid-column:auto}
+}
+@media (min-width:960px){
+  section{padding:80px 0}
+  .head{margin-bottom:36px}
+  .top > .wrap{height:72px}
+  .btn-start{display:inline-flex;height:42px;min-height:42px;padding:0 16px;font-size:13.5px;margin-left:8px}
+  .hb{padding-top:24px}
+  .hb-card{grid-template-columns:1.05fr .95fr;padding:52px 0 0 56px;gap:28px;min-height:440px}
+  .hb-copy{padding-bottom:52px}
+  .hb-media{min-height:380px;padding-right:40px}
+  .hb-media .packs img{height:160px}.hb-media .packs img.big{height:200px}
+  .hb-media .c1{left:-10px;top:30px}.hb-media .c2{right:20px;top:110px}
+  .tiles{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;padding:26px 0 0}
+  .why{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .wcard{padding:26px}
+  .lgrid{grid-template-columns:repeat(10,minmax(0,1fr))}
+  .steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .step{padding:72px 20px 22px}
+  .step::before{left:20px;top:20px}
+  .step:not(:last-child)::after{content:"";position:absolute;top:38px;left:66px;right:-16px;height:2px;background:repeating-linear-gradient(90deg,#b9d2d5 0 6px,transparent 6px 12px)}
+  .cta2-box{grid-template-columns:1fr auto;padding:40px 48px}
+  .cta2{padding:0 0 80px}
+}
+
+/* Banner slides (Mohit, 19 Dec 2026: product pictures in the coca-cola.com/in style, no bottle cut-outs) */
+.bs{position:relative}
+.bs-track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;border-radius:22px}
+.bs-track::-webkit-scrollbar{display:none}
+.bs-slide{flex:0 0 100%;scroll-snap-align:center;min-width:0}
+.bs-slide.hb-card{padding-bottom:0}
+.hb-media .photo{border-radius:18px 18px 0 0}
+.split{display:grid;border-radius:22px;overflow:hidden;background:#fff;border:1px solid var(--c-line)}
+.sp-art{position:relative;display:grid;place-items:center;padding:22px 20px;min-height:0;overflow:hidden}
+@media (max-width:639px){.sp-frame{padding:12px;width:min(100%,300px)}.sp-logos{gap:8px}.sp-text{padding:20px}}
+.coke .sp-art{background:#e41e2b}.rg .sp-art{background:linear-gradient(135deg,#c79a3b,#8a6420)}.beauty .sp-art{background:linear-gradient(135deg,#0e5560,#13707c)}
+.sp-frame{position:relative;z-index:1;border:3px solid #fff;padding:18px;width:min(100%,420px)}
+.sp-logos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sp-logos.two{grid-template-columns:repeat(2,1fr)}
+.sp-logos img{width:100%;height:auto;align-self:start;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:12px;padding:6px;box-shadow:0 10px 24px -10px rgba(0,0,0,.45)}
+.sp-wave{position:absolute;left:-10%;right:-10%;top:58%;height:70px;background:#fff;opacity:.95;border-radius:50%;transform:rotate(-8deg);z-index:0;clip-path:inset(30% 0 0 0);pointer-events:none}
+.sp-text{display:flex;flex-direction:column;justify-content:center;padding:26px 22px}
+.sp-text small{font-size:11.5px;font-weight:800;letter-spacing:.16em;color:var(--c-pri-2)}
+.sp-text h2{font-size:clamp(26px,4.4vw,44px);font-weight:800;line-height:1.1;letter-spacing:-.02em;margin:8px 0 10px;color:var(--c-ink)}
+.coke .sp-text h2,.coke .sp-text small{color:#e41e2b}.rg .sp-text h2,.rg .sp-text small{color:#8a6420}
+.sp-text p{color:var(--c-sub);font-size:15px;line-height:1.55;margin-bottom:18px;max-width:44ch}
+.sp-btn{align-self:flex-start;background:#111;color:#fff;border-radius:999px}
+.sp-btn:hover{background:#333}
+.bs-dots{display:flex;justify-content:center;gap:8px;margin-top:14px}
+.bs-dots button{width:10px;height:10px;padding:0;border:0;border-radius:999px;background:#c4cccd;transition:width .25s,background .25s}
+.bs-dots button[aria-selected="true"]{width:32px;background:#111}
+.bs-dots button::after{content:"";display:block;width:44px;height:44px;margin:-17px 0 0 -17px}
+@media (min-width:960px){
+  .split{grid-template-columns:1.1fr 1fr;min-height:440px}
+  .sp-art{padding:40px}
+  .sp-text{padding:40px 52px}
+  .bs-slide.hb-card{min-height:440px}
+}
+
+/* Brand tiles like "Explore Our Brands" on coca-cola.com/in */
+.brands2{background:#efefef}
+.lgrid{max-width:980px;margin:0 auto;gap:14px}
+.lgrid li{aspect-ratio:1;border:0;border-radius:14px;padding:12px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+@media (min-width:960px){.lgrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}.lgrid li{padding:18px}}
 </style>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
@@ -405,12 +625,14 @@ footer strong{font-family:var(--serif);font-size:16px;letter-spacing:.06em;color
       <a href="#business">Business</a>
       <a href="#gallery">Gallery</a>
       <a href="#contact">Contact</a>
+      <a href="careers.html">Careers</a>
       <a href="order.html">Order Now</a>
     </nav>
     <a href="login.html" class="btn-login">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
       Login
     </a>
+    <a class="btn btn-pri btn-start" href="https://wa.me/919274382694?text=Hello%20Luxury%20Wrist%20Brand%2C%20I%20want%20to%20become%20a%20partner." target="_blank" rel="noopener">Become a Partner</a>
     <button type="button" class="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mnav">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
@@ -422,6 +644,7 @@ footer strong{font-family:var(--serif);font-size:16px;letter-spacing:.06em;color
       <a href="#business">Business</a>
       <a href="#gallery">Gallery</a>
       <a href="#contact">Contact</a>
+      <a href="careers.html">Careers</a>
       <a href="order.html">Order Now</a>
       <a href="login.html">Employee Login</a>
     </div>
@@ -430,54 +653,117 @@ footer strong{font-family:var(--serif);font-size:16px;letter-spacing:.06em;color
 
 <main id="main">
 
-<!-- Hero: mission + credibility (Trust & Authority pattern) -->
-<section class="hero" aria-labelledby="hero-title">
-  <div class="hero-bg" aria-hidden="true"><div class="yt" data-id="MdLvoDhWPn8"></div></div>
+<!-- Hero banner (Seller Hub style: one main message, one main action) -->
+<section class="hb" aria-labelledby="hero-title">
   <div class="wrap">
-    <div class="hero-copy">
-      <p class="eyebrow">Surat · Since 2018</p>
-      <h1 id="hero-title">Trusted multi-brand <span>FMCG &amp; cosmetics</span> distribution partner</h1>
-      <p class="lead">Wholesale, distribution and super stockist for leading FMCG, beverage and beauty brands, serving retailers and businesses across Gujarat.</p>
-      <div class="btns">
-        <a class="btn btn-gold" href="https://wa.me/919274382694?text=Hello%20Luxury%20Wrist%20Brand%2C%20I%20have%20a%20business%20enquiry." target="_blank" rel="noopener">
-          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>
-          Business Enquiry
-        </a>
-        <a class="btn btn-ghost" href="#brands">Explore Brands</a>
+    <!-- Banner slides, laid out like coca-cola.com/in: one big rounded banner at a time, dots below -->
+    <div class="bs" aria-roledescription="carousel" aria-label="Highlights">
+      <div class="bs-track" id="bsTrack">
+        <div class="bs-slide hb-card" role="group" aria-roledescription="slide" aria-label="1 of 4">
+          <div class="hb-copy">
+            <span class="tag"><i aria-hidden="true"></i>Super Stockist · Surat · Since 2018</span>
+            <h1 id="hero-title">Partner with Gujarat's trusted <span>beverage &amp; FMCG</span> distributor</h1>
+            <p class="lead">Coca-Cola, Rajnigandha and 20+ leading brands, supplied to retailers, wholesalers and businesses from our 20,000 sq. ft. warehouse in Surat.</p>
+            <div class="btns">
+              <a class="btn btn-pri" href="https://wa.me/919274382694?text=Hello%20Luxury%20Wrist%20Brand%2C%20I%20want%20to%20become%20a%20partner." target="_blank" rel="noopener">Become a Partner</a>
+              <a class="btn btn-ghost" href="order.html">Place an Order</a>
+            </div>
+            <small class="note">Call our office: <a href="tel:+919274382694" style="color:#fff;font-weight:700">92743 82694</a></small>
+          </div>
+          <div class="hb-media"><div class="photo"><img src="assets/gallery/thumbs/21-fleet-trucks.jpg" alt="Luxury Wrist Brand delivery vehicles at our Surat warehouse" width="720" height="540" fetchpriority="high"></div></div>
+        </div>
+        <div class="bs-slide split coke" role="group" aria-roledescription="slide" aria-label="2 of 4">
+          <div class="sp-art"><div class="sp-frame"><div class="sp-logos"><img src="assets/brands/coca-cola.webp" alt="Coca-Cola" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/thums-up.webp" alt="Thums Up" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/sprite.webp" alt="Sprite" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/fanta.webp" alt="Fanta" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/limca.webp" alt="Limca" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/maaza.webp" alt="Maaza" loading="lazy" decoding="async" width="213" height="177"></div></div><span class="sp-wave" aria-hidden="true"></span></div>
+          <div class="sp-text"><small>SUPER STOCKIST</small><h2>Coca-Cola India, on every shelf</h2><p>Coca-Cola, Thums Up, Sprite, Fanta, Limca, Maaza, Kinley, Charged and more, in cans and PET.</p><a class="btn sp-btn" href="order.html">Order now</a></div>
+        </div>
+        <div class="bs-slide split rg" role="group" aria-roledescription="slide" aria-label="3 of 4">
+          <div class="sp-art"><div class="sp-frame"><div class="sp-logos two"><img src="assets/brands/rajnigandha.webp" alt="Rajnigandha" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/pulse.webp" alt="Pulse" loading="lazy" decoding="async" width="213" height="177"></div></div><span class="sp-wave" aria-hidden="true"></span></div>
+          <div class="sp-text"><small>SUPER STOCKIST</small><h2>Rajnigandha and Pulse</h2><p>Pan masala, mouth fresheners and candies for retailers and wholesalers across Gujarat.</p><a class="btn sp-btn" href="#contact">Talk to our team</a></div>
+        </div>
+        <div class="bs-slide split beauty" role="group" aria-roledescription="slide" aria-label="4 of 4">
+          <div class="sp-art"><div class="sp-frame"><div class="sp-logos two"><img src="assets/brands/richfeel.webp" alt="Richfeel" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/denver.webp" alt="Denver" loading="lazy" decoding="async" width="213" height="177"></div></div><span class="sp-wave" aria-hidden="true"></span></div>
+          <div class="sp-text"><small>AUTHORISED DISTRIBUTOR</small><h2>20+ beauty &amp; personal care brands</h2><p>Richfeel, Denver, Envy, Streax, Swiss Beauty, Blue Heaven and our own grooming brand Estrelo.</p><a class="btn sp-btn" href="#brands">See all brands</a></div>
+        </div>
       </div>
-      <p class="partners">Super Stockist for <b>Coca-Cola, Rajnigandha, Richfeel, Denver, Envy</b> &amp; more · In-house grooming brand <b>Estrelo</b></p>
+      <div class="bs-dots" id="bsDots" role="tablist" aria-label="Choose a slide"></div>
     </div>
-    <div class="stats" role="list">
-      <div class="stat" role="listitem"><b>8+</b><small>Years of business</small></div>
-      <div class="stat" role="listitem"><b>20+</b><small>Authorised brands</small></div>
-      <div class="stat" role="listitem"><b>20K</b><small>Sq. ft. warehouse</small></div>
-      <div class="stat" role="listitem"><b>5</b><small>Online marketplaces</small></div>
+    <div class="tiles" role="list">
+      <div class="tile" role="listitem"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><span><b>20+</b><small>Authorised brands</small></span></div>
+      <div class="tile" role="listitem"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8"/></svg></span><span><b>20,000 sq. ft.</b><small>Warehouse in Surat</small></span></div>
+      <div class="tile" role="listitem"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h14v12H1z"/><path d="M15 9h4l3 3v4h-7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg></span><span><b>Own fleet</b><small>Delivery across Gujarat</small></span></div>
+      <div class="tile" role="listitem"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><b>8+ years</b><small>In business since 2018</small></span></div>
+      <div class="tile" role="listitem"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L22 7H6"/></svg></span><span><b>5</b><small>Online marketplaces</small></span></div>
     </div>
   </div>
 </section>
 
-<!-- Proudly Indian -->
-<section class="india" aria-labelledby="india-title">
-  <div class="tri" aria-hidden="true"></div>
+<!-- Why partner (Seller Hub "Why sell" cards) -->
+<section id="business" aria-labelledby="why-title">
   <div class="wrap">
-    <div class="india-head">
-      <span class="flagbar" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span><small>PROUDLY INDIAN</small><b id="india-title">Made in India, for India</b></span>
+    <div class="head center rv">
+      <p class="eyebrow">Why Luxury Wrist Brand</p>
+      <h2 id="why-title">Why retailers and brands partner with us</h2>
+      <p>One reliable partner for beverages, FMCG and beauty products, with our own warehouse, fleet and sales team.</p>
     </div>
-    <ul class="pillars">
-      <li class="pillar p-saffron">
-        <svg viewBox="0 0 32 32" fill="none" stroke="#e07b00" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="14" r="8"/><circle cx="12" cy="14" r="1.6"/><path d="M12 6v16M4 14h16M6.3 8.3l11.4 11.4M17.7 8.3 6.3 19.7"/><path d="M4 27h24M8 22l-2 5M16 22l2 5M24 18v9M21 18h6"/></svg>
-        <div><b>Atmanirbhar Bharat</b><span>Indian business, Indian brand Estrelo</span></div>
-      </li>
-      <li class="pillar p-white">
-        <svg viewBox="0 0 32 32" fill="none" stroke="#0b434c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13v6h4l11 6V7L9 13H5z"/><path d="M9 19l2 7h3l-1.5-6"/><path d="M24 12a5 5 0 0 1 0 8M26.5 9a9 9 0 0 1 0 14"/></svg>
-        <div><b>Vocal for Local</b><span>Serving Gujarat retailers since 2018</span></div>
-      </li>
-      <li class="pillar p-green">
-        <svg viewBox="0 0 32 32" fill="none" stroke="#138808" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 4 15 15"/><path d="M13 13l6 6-2 2c-2 2-6 3-10 3l-3 0 0-3c0-4 1-8 3-10l2-2z"/><path d="M9 19l-3 5M12 21l-2 4M7 16l-3 4"/><path d="M22 26h6M25 23v6"/></svg>
-        <div><b>Swachh Bharat</b><span>We support a clean India</span></div>
-      </li>
+    <div class="why">
+      <div class="wcard rv"><span class="wi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span><h3>Genuine company stock</h3><p>Authorised super stockist: stock comes straight from Coca-Cola, Rajnigandha and our partner brands.</p></div>
+      <div class="wcard rv"><span class="wi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h14v12H1z"/><path d="M15 9h4l3 3v4h-7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg></span><h3>Regular delivery</h3><p>Our own vehicles and planned routes deliver to shops and businesses across Gujarat.</p></div>
+      <div class="wcard rv"><span class="wi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span><h3>Full range, one partner</h3><p>Soft drinks, juices, water, energy drinks, mouth fresheners and beauty brands from one supplier.</p></div>
+      <div class="wcard rv"><span class="wi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span><h3>Dedicated sales team</h3><p>A salesman for your area visits you, takes orders and shares schemes and new launches.</p></div>
+      <div class="wcard rv"><span class="wi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></span><h3>Easy ordering</h3><p>Order through your salesman, on WhatsApp or on our website, whichever suits you.</p></div>
+      <div class="wcard rv"><span class="wi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.5 13.5 17 22l-5-3-5 3 1.5-8.5"/></svg></span><h3>Trusted since 2018</h3><p>Flipkart Platinum Seller, featured in Flipkart Stories and The Times of India.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- Brands -->
+<section id="brands" class="brands2" aria-labelledby="brands-title">
+  <div class="wrap">
+    <div class="head center rv">
+      <p class="eyebrow">Our portfolio</p>
+      <h2 id="brands-title">Explore our brands</h2>
+      <p>National brands across beverages, FMCG and personal care.</p>
+    </div>
+    <div class="cats2 rv"><span>Beverages</span><span>Juices</span><span>Water</span><span>Energy drinks</span><span>Mouth fresheners</span><span>Personal care</span><span>Cosmetics</span></div>
+    <ul class="lgrid rv" aria-label="Brands">
+      <li><img src="assets/brands/coca-cola.webp" alt="Coca-Cola" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/thums-up.webp" alt="Thums Up" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/sprite.webp" alt="Sprite" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/fanta.webp" alt="Fanta" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/limca.webp" alt="Limca" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/maaza.webp" alt="Maaza" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/minute-maid.webp" alt="Minute Maid" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/kinley.webp" alt="Kinley" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/smartwater.webp" alt="smartwater" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/vitaminwater.webp" alt="vitaminwater" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/charged.webp" alt="Charged" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/schweppes.webp" alt="Schweppes" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/rim-zim.webp" alt="Rim Zim" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/georgia.webp" alt="Georgia" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/costa-coffee.webp" alt="Costa Coffee" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/honest-tea.webp" alt="Honest Tea" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/rajnigandha.webp" alt="Rajnigandha" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/pulse.webp" alt="Pulse" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/richfeel.webp" alt="Richfeel" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/denver.webp" alt="Denver" loading="lazy" decoding="async" width="213" height="177"></li>
     </ul>
+    <p class="more-brands rv">Also <b>Envy, Pure Home, Continental Coffee, Streax, Blue Heaven, Swiss Beauty</b> and our in-house grooming brand <b>Estrelo</b>.</p>
+  </div>
+</section>
+
+<!-- Journey (Seller Hub "Your journey" steps) -->
+<section aria-labelledby="steps-title">
+  <div class="wrap">
+    <div class="head center rv">
+      <p class="eyebrow">How it works</p>
+      <h2 id="steps-title">Start working with us in 4 simple steps</h2>
+    </div>
+    <ol class="steps">
+      <li class="step rv"><h3>Contact us</h3><p>Call or WhatsApp our office, or the sales person for your brand.</p></li>
+      <li class="step rv"><h3>Get your rates</h3><p>Our team shares rates, schemes and stock for your area.</p></li>
+      <li class="step rv"><h3>Place your order</h3><p>Order through your salesman, on WhatsApp or on our website.</p></li>
+      <li class="step rv"><h3>Delivered to you</h3><p>Our vehicles deliver the goods to your shop or godown.</p></li>
+    </ol>
   </div>
 </section>
 
@@ -507,93 +793,11 @@ footer strong{font-family:var(--serif);font-size:16px;letter-spacing:.06em;color
   </div>
 </section>
 
-<!-- Brands: proof -->
-<section id="brands" class="brands">
-  <div class="wrap">
-    <div class="head rv">
-      <p class="eyebrow">Our portfolio</p>
-      <h2>Brands we work with</h2>
-      <p>National and regional brands across everyday consumer categories.</p>
-    </div>
-    <div class="cats rv" aria-label="Categories">
-      <span>FMCG</span><span>Beverages</span><span>Tobacco</span><span>Personal care</span><span>Cosmetics</span>
-    </div>
-    <div class="partners-wall rv">
-      <p class="pw-title"><span>Channel partner</span></p>
-      <ul class="logos" aria-label="Channel partner brands">
-        <li><img src="assets/brands/coca-cola.webp" alt="Coca-Cola" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/thums-up.webp" alt="Thums Up" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/sprite.webp" alt="Sprite" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/fanta.webp" alt="Fanta" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/limca.webp" alt="Limca" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/maaza.webp" alt="Maaza" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/minute-maid.webp" alt="Minute Maid" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/kinley.webp" alt="Kinley" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/smartwater.webp" alt="smartwater" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/vitaminwater.webp" alt="vitaminwater" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/charged.webp" alt="Charged" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/schweppes.webp" alt="Schweppes" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/rim-zim.webp" alt="Rim Zim" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/georgia.webp" alt="Georgia" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/costa-coffee.webp" alt="Costa Coffee" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/honest-tea.webp" alt="Honest Tea" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/rajnigandha.webp" alt="Rajnigandha" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/pulse.webp" alt="Pulse" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/richfeel.webp" alt="Richfeel" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/denver.webp" alt="Denver" loading="lazy" decoding="async" width="213" height="177"></li>
-      </ul>
-    </div>
-    <div class="brand-grid">
-      <div class="bcard rv"><span class="mono" aria-hidden="true">C</span><div><b>COCA-COLA</b><span class="badge ss">Super Stockist</span></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">R</span><div><b>RAJNIGANDHA</b><span class="badge ss">Super Stockist</span></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">R</span><div><b>RICHFEEL</b><span class="badge ss">Super Stockist</span></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">D</span><div><b>DENVER</b><span class="badge ss">Super Stockist</span></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">E</span><div><b>ENVY</b><span class="badge ss">Super Stockist</span></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">E</span><div><b>ESTRELO</b><span class="badge own">In-house</span></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">P</span><div><b>PURE HOME</b></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">C</span><div><b>CONTINENTAL COFFEE</b></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">S</span><div><b>STREAX</b></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">B</span><div><b>BLUE HEAVEN</b></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">S</span><div><b>SWISS BEAUTY</b></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">+</span><div><b>&amp; MORE</b><span class="badge ss">20+ brands</span></div></div>
-    </div>
-  </div>
-</section>
-
-<!-- Business: solution overview -->
-<section id="business">
-  <div class="wrap">
-    <div class="head rv">
-      <p class="eyebrow">What we do</p>
-      <h2>Business solutions</h2>
-      <p>Distribution built for brands, retailers, wholesalers and business partners.</p>
-    </div>
-    <div class="svc-grid">
-      <div class="svc rv">
-        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>
-        <div><h3>Wholesale</h3><p>Bulk supply for retailers, traders, businesses and institutional buyers.</p></div>
-      </div>
-      <div class="svc rv">
-        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h14v12H1z"/><path d="M15 9h4l3 3v4h-7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg></span>
-        <div><h3>Distribution</h3><p>Efficient product distribution and market coverage across Gujarat.</p></div>
-      </div>
-      <div class="svc rv">
-        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8"/><path d="M7 17h10"/></svg></span>
-        <div><h3>Super Stockist</h3><p>Reliable inventory and channel support for established consumer brands.</p></div>
-      </div>
-      <div class="svc rv">
-        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L22 7H6"/></svg></span>
-        <div><h3>Online &amp; offline trade</h3><p>Beauty and personal care brands sold on 5 online marketplaces and in retail.</p></div>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- Featured: press proof -->
-<section id="featured" class="press">
+<section id="featured" class="press story">
   <div class="wrap">
     <div class="head rv">
-      <p class="eyebrow">Awards &amp; press</p>
+      <p class="eyebrow">Our story</p>
       <h2>Recognised by Flipkart &amp; the press</h2>
     </div>
     <article class="press-card rv">
@@ -691,7 +895,36 @@ footer strong{font-family:var(--serif);font-size:16px;letter-spacing:.06em;color
   </div>
 </section>
 
-<!-- Contact: clear CTA path -->
+<!-- FAQ -->
+<section class="faq-sec" aria-labelledby="faq-title">
+  <div class="wrap">
+    <div class="head center rv">
+      <p class="eyebrow">FAQ</p>
+      <h2 id="faq-title">Frequently asked questions</h2>
+    </div>
+    <div class="faq rv">
+      <details><summary>Which brands do you supply?</summary><p>We are super stockist for Coca-Cola (Coca-Cola, Thums Up, Sprite, Fanta, Limca, Maaza, Kinley and more) and Rajnigandha, and an authorised distributor for 20+ beauty and personal care brands.</p></details>
+      <details><summary>Which areas do you deliver to?</summary><p>We deliver from our Surat warehouse to retailers, wholesalers and businesses across Gujarat with our own vehicles.</p></details>
+      <details><summary>How can I place an order?</summary><p>Through the salesman for your area, on WhatsApp at 92743 82694, or with the Place an Order page on this website.</p></details>
+      <details><summary>I am a brand. Can you distribute my products?</summary><p>Yes, we work with brands looking for a distributor or super stockist. Send us a business enquiry on WhatsApp and our team will call you.</p></details>
+      <details><summary>Where is your warehouse?</summary><p>Dev Campus, Simada Check Post, Surat 395013. Our head office is at 402, Unitech Business Hub, Yogi Chowk, Surat 395010.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- Closing call to action -->
+<section class="cta2" aria-labelledby="cta-title">
+  <div class="wrap">
+    <div class="cta2-box rv">
+      <div><h2 id="cta-title">Ready to grow your business with us?</h2><p>Talk to our team for rates, stock and delivery in your area.</p></div>
+      <div class="btns">
+        <a class="btn btn-pri" href="https://wa.me/919274382694?text=Hello%20Luxury%20Wrist%20Brand%2C%20I%20want%20to%20become%20a%20partner." target="_blank" rel="noopener">Become a Partner</a>
+        <a class="btn btn-ghost" href="tel:+919274382694">Call office</a>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="contact">
   <div class="wrap">
     <div class="head rv">
@@ -757,18 +990,22 @@ footer strong{font-family:var(--serif);font-size:16px;letter-spacing:.06em;color
 
 <footer>
   <div class="tri" aria-hidden="true"></div>
-  <div class="wrap">
-    <span class="wm wm-foot"><span class="wm-l">LUXURY</span><span class="wm-s">WRIST BRAND</span></span>
-    <nav aria-label="Footer">
-      <a href="order.html">Place an Order</a>
-      <a href="privacy.html">Privacy Policy</a>
-      <a href="terms.html">Terms &amp; Conditions</a>
-      <a href="login.html">Employee Login</a>
-    </nav>
-    <p class="made"><i aria-hidden="true"></i>Proudly Made in India</p>
-    <p>© 2026 Luxury Wrist Brand · luxurywristbrand.com</p>
+  <div class="wrap fcols">
+    <div class="fbrand">
+      <span class="wm wm-foot"><span class="wm-l">LUXURY</span><span class="wm-s">WRIST BRAND</span></span>
+      <p>Wholesale, distribution and super stockist for leading beverage, FMCG and beauty brands. Surat, since 2018.</p>
+    </div>
+    <nav aria-label="Company"><h4>COMPANY</h4><a href="#about">About us</a><a href="#brands">Brands</a><a href="#featured">Awards &amp; press</a><a href="#gallery">Gallery</a><a href="careers.html">Careers</a></nav>
+    <nav aria-label="Business"><h4>BUSINESS</h4><a href="order.html">Place an Order</a><a href="#contact">Contact</a><a href="login.html">Employee Login</a></nav>
+    <div><h4>CONTACT</h4><p>Office: <a href="tel:+919274382694" style="display:inline">92743 82694</a></p><p>402, Unitech Business Hub, Yogi Chowk, Surat 395010</p></div>
   </div>
+  <div class="fbottom"><div class="wrap" style="display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;align-items:center">
+    <p class="made"><i aria-hidden="true"></i>Proudly Made in India</p>
+    <nav aria-label="Legal" style="display:flex;gap:14px"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a></nav>
+    <p>© 2026 Luxury Wrist Brand · luxurywristbrand.com</p>
+  </div></div>
 </footer>
+
 
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer">
   <button type="button" class="lb-close" aria-label="Close">&times;</button>
@@ -788,6 +1025,64 @@ footer strong{font-family:var(--serif);font-size:16px;letter-spacing:.06em;color
     burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   });
   mnav.addEventListener('click', function (e) { if (e.target.tagName === 'A') { mnav.classList.remove('open'); burger.setAttribute('aria-expanded', false); } });
+
+
+  /* Header turns solid teal after a little scroll */
+  var top = document.querySelector('.top');
+  function solid() { top.classList.toggle('solid', scrollY > 40 || mnav.classList.contains('open')); }
+  addEventListener('scroll', solid, { passive: true }); burger.addEventListener('click', solid); solid();
+
+  /* Logo ribbons (Magic UI marquee): a second copy of each row makes the loop seamless, hidden from screen readers */
+  document.querySelectorAll('.marquee .track').forEach(function (track) {
+    var copy = track.querySelector('.logos').cloneNode(true); copy.setAttribute('aria-hidden', 'true'); copy.removeAttribute('aria-label');
+    copy.querySelectorAll('img').forEach(function (im) { im.alt = ''; }); track.appendChild(copy);
+  });
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Magic card spotlight: the glow follows the pointer */
+  document.querySelectorAll('.mc').forEach(function (c) {
+    c.addEventListener('pointermove', function (e) { var r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
+  });
+
+  /* Fizz bubbles in the hero */
+  var fizz = document.querySelector('.stage .bubbles');
+  if (fizz && !still) for (var k = 0; k < 18; k++) {
+    var b = document.createElement('i'), d = 4 + Math.random() * 10;
+    b.style.cssText = 'left:' + (10 + Math.random() * 80) + '%;width:' + d + 'px;height:' + d + 'px;animation-duration:' + (5 + Math.random() * 6) + 's;animation-delay:-' + (Math.random() * 8) + 's';
+    fizz.appendChild(b);
+  }
+
+  /* Number ticker: hero numbers count up once */
+  var nums = document.querySelectorAll('.kpi b[data-to]');
+  if (!still && 'IntersectionObserver' in window) {
+    var tio = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return; tio.unobserve(e.target);
+        var el = e.target, to = +el.getAttribute('data-to'), suf = el.getAttribute('data-suf'), t0 = performance.now();
+        (function step(t) { var p = Math.min(1, (t - t0) / 1400), v = Math.round(to * (1 - Math.pow(1 - p, 3))); el.textContent = v + suf; if (p < 1) requestAnimationFrame(step); })(t0);
+      });
+    }, { threshold: .4 });
+    nums.forEach(function (n) { tio.observe(n); });
+  }
+
+
+  /* Banner slides: dots, auto-advance every 6 s (stops on hover, focus or reduced motion) */
+  var bt = document.getElementById('bsTrack'), bd = document.getElementById('bsDots');
+  if (bt && bd) {
+    var slides = bt.children, cur = 0, timer = null;
+    Array.prototype.forEach.call(slides, function (sl, i) {
+      var d = document.createElement('button'); d.type = 'button'; d.setAttribute('role', 'tab'); d.setAttribute('aria-label', 'Slide ' + (i + 1));
+      d.addEventListener('click', function () { go(i); stop(); }); bd.appendChild(d);
+    });
+    function mark(i) { cur = i; Array.prototype.forEach.call(bd.children, function (d, k) { d.setAttribute('aria-selected', k === i); }); }
+    function go(i) { i = (i + slides.length) % slides.length; bt.scrollTo({ left: slides[i].offsetLeft - bt.offsetLeft, behavior: 'smooth' }); mark(i); }
+    bt.addEventListener('scroll', function () { var i = Math.round(bt.scrollLeft / bt.clientWidth); if (i !== cur) mark(i); }, { passive: true });
+    function start() { if (!still && !timer) timer = setInterval(function () { go(cur + 1); }, 6000); }
+    function stop() { clearInterval(timer); timer = null; }
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    bt.addEventListener('mouseenter', stop); bt.addEventListener('mouseleave', start); bt.addEventListener('focusin', stop); bt.addEventListener('touchstart', stop, { passive: true });
+    mark(0); start();
+  }
 
   /* Gallery filter */
   var all = Array.prototype.slice.call(document.querySelectorAll('.g-item'));
@@ -844,25 +1139,6 @@ footer strong{font-family:var(--serif);font-size:16px;letter-spacing:.06em;color
     if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
     startX = null;
   });
-
-  /* Hero background video: YouTube story, autoplay muted + loop, no controls */
-  document.querySelectorAll('.hero-bg .yt').forEach(function (box) {
-    var id = box.getAttribute('data-id');
-    var f = document.createElement('iframe');
-    f.src = 'https://www.youtube-nocookie.com/embed/' + id +
-      '?autoplay=1&mute=1&loop=1&playlist=' + id + '&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
-    f.title = 'Background video';
-    f.tabIndex = -1;
-    f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-    f.referrerPolicy = 'strict-origin-when-cross-origin';
-    function cmd(fn) { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: fn, args: [] }), '*'); } catch (e) {} }
-    f.addEventListener('load', function () {
-      /* iPhone/Safari sometimes ignores autoplay in an iframe: nudge the player to mute + play a few times */
-      [300, 1200, 2500, 5000].forEach(function (t) { setTimeout(function () { cmd('mute'); cmd('playVideo'); }, t); });
-    });
-    box.appendChild(f);
-  });
-
 
   /* Subtle scroll reveal; content stays visible without JS / with reduced motion */
   var rv = document.querySelectorAll('.rv');
