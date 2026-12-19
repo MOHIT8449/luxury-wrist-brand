@@ -12,6 +12,20 @@
 
 
 
+## Notifications bell: side drawer + type rail (19 Dec 2026, Mohit)
+Mohit (screenshot of the old bell dropdown): wanted an advanced look. 3 ideas shown (project files
+`screenshots/notifications-v2/`), Mohit picked "Side Drawer + Category Rail".
+- `erp-operations-notifications.js`: the panel is now a full-height drawer on the right (`.lwb-op-panel`, 520 px; phone = full
+  screen with the type rail as a bottom bar), appended to `<body>` with a backdrop (`.lwb-op-scrim`). Closes on ✕, backdrop, Esc.
+- Rail: To do (default when something waits) · All · one button per type with unread count. Header: tab name + "N waiting",
+  search (party / PO / text), date filter. Teal summary strip: to-do count, their ₹ value, oldest.
+- Cards: coloured left edge by type, tag, time, red dot if unread, ₹ value bold, action button. The ✓ button on every card is
+  gone: opening a card marks it read; a card without a page shows its full text and is marked read. "Mark all read" +
+  "Open Approvals" sit at the bottom.
+- Credit / debit notes under ₹100 (`TALLY_NOTE_*`) fold into one row per day ("3 small notes · ₹50 total · Show").
+- While the drawer is open, `erp-notify-popup.js` plays the sound only (no corner popup over it); the drawer shows "↑ N new".
+- `erp-shell.css`: old dropdown rules for `.lwb-op-panel` removed. Cache: `erp-shell.js` / `erp-shell.css ?v=20261219nd`.
+
 ## PO / Sales list: slim filter pills (19 Dec 2026, Mohit)
 Mohit found the "Filter columns" block (10 big dropdowns in a grid) awkward. On computer (≥761 px) it is now one slim row
 of pills inside the Select all card: `LWBCol.bar(key, head)` in `erp-colfilter.js` (new, generic). A pill opens the same

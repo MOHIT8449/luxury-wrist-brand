@@ -168,9 +168,11 @@
   chat:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
   task:'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
   speaker:'<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
-  dot:'<circle cx="12" cy="12" r="4"/>'
+  dot:'<circle cx="12" cy="12" r="4"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'
  };
  const EMOJI_ICON={"🛒":"cart","✅":"check","🚚":"truck","🚛":"truck","🧾":"bill","📦":"box","🟠":"alert","⚠":"alert","✖":"x","❌":"x","✏":"edit","💰":"cash","💵":"cash","↩":"back","📝":"note","₹":"rupee","🌙":"moon","🏭":"store","👤":"user","🏦":"bank","📁":"folder","📊":"chart","🚩":"flag","📮":"inbox","💬":"chat","📋":"task","📢":"speaker","👷":"user"};
+ EMOJI_ICON["⊞"]="grid";
  const svg=e=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICON[EMOJI_ICON[e]]||ICON.dot)+'</svg>';
  function dayOf(v){
   const d=new Date(v),t=new Date();t.setHours(0,0,0,0);
@@ -346,57 +348,74 @@
    ".lwb-op-wrap{position:relative;display:inline-flex;align-items:center}",
    ".lwb-op-bell{background:#ffdc67!important;color:#382900!important;border:1px solid #e6af22!important;border-radius:8px!important;min-width:45px;min-height:39px;font-size:18px!important;position:relative;cursor:pointer}",
    ".lwb-op-count{position:absolute;top:-9px;right:-7px;background:#c72a38;color:#fff;font-size:11px;padding:2px 5px;border-radius:12px;display:none;min-width:18px}",
-   ".lwb-op-panel{position:absolute;top:calc(100% + 9px);right:0;z-index:99999;width:min(470px,94vw);max-height:calc(100vh - 90px);overflow-y:auto;overscroll-behavior:contain;background:#f4f6f9;color:#1f2a37;border:1px solid #dde3ea;border-radius:14px;box-shadow:0 16px 40px rgba(16,24,40,.22);padding:0;font:13px/1.4 'Segoe UI',Roboto,Arial,sans-serif;white-space:normal;text-align:left}",
+   // Side drawer (Mohit, 19 Dec 2026, design "Side Drawer + Category Rail"): full-height panel on the right,
+   // type rail on the left (bottom bar on phone), search + date, "to do" summary, work cards first,
+   // tiny credit notes folded into one row, no ✓ button on every card (opening a card marks it read).
+   ".lwb-op-scrim{position:fixed;inset:0;z-index:99998;background:rgba(8,22,28,.35)}.lwb-op-scrim[hidden]{display:none}",
+   ".lwb-op-panel{position:fixed;top:0;right:0;bottom:0;z-index:99999;width:min(520px,100vw);display:flex;background:#fff;color:#1f2a37;box-shadow:-20px 0 60px rgba(9,30,40,.3);font:13px/1.4 'Segoe UI',Roboto,Arial,sans-serif;white-space:normal;text-align:left;animation:lwbOpIn .18s ease-out}",
+   "@keyframes lwbOpIn{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}",
    ".lwb-op-panel[hidden]{display:none}",
-   ".lwb-op-head{position:sticky;top:0;z-index:2;background:#fff;padding:10px 12px 0;border-bottom:1px solid #e3e7ec}",
-   ".lwb-op-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.lwb-op-top strong{font-size:15.5px;font-weight:700}.lwb-op-top small{background:#c8102e;color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:7px;vertical-align:2px}",
-   ".lwb-op-top button{padding:5px 10px;border:1px solid #dfe5ec;background:#fff;color:#3b4652;border-radius:8px;cursor:pointer;font:600 12px 'Segoe UI',Roboto,Arial,sans-serif}.lwb-op-top button:hover{border-color:#c8102e;color:#c8102e}",
-   ".lwb-op-tabs{display:flex;flex-wrap:wrap;gap:5px;padding:9px 0}",
-   ".lwb-op-panel .lwb-op-tab{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1px solid #dfe5ec;background:#fff;color:#4a5a6b;border-radius:999px;cursor:pointer;font:600 12px 'Segoe UI',Roboto,Arial,sans-serif;min-height:0}",
-   ".lwb-op-panel .lwb-op-tab:hover{border-color:#9fb0c3}",
-   ".lwb-op-panel .lwb-op-tab.on{background:#1f2a37;border-color:#1f2a37;color:#fff}",
-   ".lwb-op-tab i{font-style:normal;font-size:10.5px;font-weight:700;min-width:17px;text-align:center;padding:0 5px;border-radius:999px;background:#eef1f5;color:#4a5a6b}",
-   ".lwb-op-tab.on i{background:rgba(255,255,255,.2);color:#fff}.lwb-op-tab.todo i{background:#c8102e;color:#fff}",
-   ".lwb-op-tab .sw{width:8px;height:8px;border-radius:50%;flex:0 0 8px}",
-   ".lwb-op-dates{display:inline-flex;gap:5px;margin-left:auto}",
-   ".lwb-op-dates select,.lwb-op-dates input{height:27px;padding:0 8px;border:1px solid #dfe5ec;background:#fff;color:#4a5a6b;border-radius:999px;font:600 12px 'Segoe UI',Roboto,Arial,sans-serif;min-height:0;max-width:150px;cursor:pointer}",
+   ".lwb-op-tabs{flex:0 0 84px;display:flex;flex-direction:column;gap:6px;padding:14px 8px;background:#f4f6f9;border-right:1px solid #e6eaf0;overflow-y:auto;scrollbar-width:none}.lwb-op-tabs::-webkit-scrollbar{display:none}",
+   ".lwb-op-panel .lwb-op-tab{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 2px;border:0;background:transparent;color:#56677a;border-radius:12px;cursor:pointer;font:600 11.5px 'Segoe UI',Roboto,Arial,sans-serif;min-height:0}",
+   ".lwb-op-panel .lwb-op-tab:hover{background:rgba(255,255,255,.7)}",
+   ".lwb-op-panel .lwb-op-tab.on{background:#fff;color:#1f2a37;box-shadow:0 2px 8px rgba(16,24,40,.1)}",
+   ".lwb-op-tab .lwb-op-ic{flex:0 0 auto;width:32px;height:32px}",
+   ".lwb-op-tab i{position:absolute;top:3px;right:9px;font-style:normal;font-size:10px;font-weight:700;padding:1px 5px;border-radius:8px;background:#c8102e;color:#fff;min-width:16px;text-align:center}.lwb-op-tab.all i{background:#8592a1}",
+   ".c-todo .lwb-op-ic{background:#fdecef;color:#c8102e}.c-all .lwb-op-ic{background:#eef1f5;color:#56677a}",
+   ".lwb-op-main{flex:1;min-width:0;display:flex;flex-direction:column}",
+   ".lwb-op-head{padding:14px 16px 12px;border-bottom:1px solid #eef1f4}",
+   ".lwb-op-top{display:flex;align-items:center;gap:8px}.lwb-op-top strong{font-size:18px;font-weight:700;white-space:nowrap}.lwb-op-top small{color:#8592a1;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+   ".lwb-op-tools{display:flex;align-items:center;gap:6px;margin-left:auto}",
+   ".lwb-op-panel .lwb-op-ib{width:32px;height:32px;padding:0;display:grid;place-items:center;border:1px solid #e3e8ee;background:#fff;color:#56677a;border-radius:9px;cursor:pointer;min-height:0}.lwb-op-panel .lwb-op-ib:hover{border-color:#1f2a37;color:#1f2a37}",
+   ".lwb-op-find{display:flex;gap:8px;margin-top:10px}",
+   ".lwb-op-panel .lwb-op-q{flex:1;min-width:0;height:36px;padding:0 10px 0 32px;border:1px solid #e3e8ee;border-radius:10px;font:13px 'Segoe UI',Roboto,Arial,sans-serif;color:#1f2a37;background:#fff url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238592a1' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E\") no-repeat 10px center;min-height:0}",
+   ".lwb-op-panel .lwb-op-q:focus{outline:none;border-color:#9dbbe8;box-shadow:0 0 0 3px #e8f0fc}",
+   ".lwb-op-dates{display:inline-flex;gap:5px}",
+   ".lwb-op-dates select,.lwb-op-dates input{height:36px;padding:0 8px;border:1px solid #e3e8ee;background:#fff;color:#4a5a6b;border-radius:10px;font:600 12.5px 'Segoe UI',Roboto,Arial,sans-serif;min-height:0;max-width:130px;cursor:pointer}",
    ".lwb-op-dates select.on{background:#e8f0fc;border-color:#9dbbe8;color:#1d5fbf}",
    ".lwb-op-dates [hidden]{display:none}",
-   ".lwb-op-list{padding:2px 8px 6px}",
-   ".lwb-op-day{font-size:10.5px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:#8592a1;margin:9px 4px 5px}",
-   ".lwb-op-empty{color:#6b7785;text-align:center;padding:22px 8px;margin:0}",
-   ".lwb-op-msg{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #e6eaf0;border-radius:12px;padding:9px 10px;margin-bottom:6px;cursor:default;transition:border-color .12s,box-shadow .12s}",
-   ".lwb-op-msg.link{cursor:pointer}.lwb-op-msg.link:hover{border-color:#b9c6d4;box-shadow:0 2px 8px rgba(16,24,40,.08)}",
-   ".lwb-op-msg.unread{border-color:#d3dce7;box-shadow:0 1px 3px rgba(16,24,40,.07)}",
-   ".lwb-op-msg:not(.unread){background:#fbfcfd}",
+   ".lwb-op-sum{display:flex;gap:18px;margin:12px 16px 0;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,#0b3a41,#14565a);color:#e6f0f0;font-size:12.5px}.lwb-op-sum[hidden]{display:none}",
+   ".lwb-op-sum b{display:block;font-size:17px;color:#ffdc67;font-variant-numeric:tabular-nums}",
+   ".lwb-op-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 10px 8px;position:relative}",
+   ".lwb-op-new{position:sticky;top:8px;z-index:1;display:table;margin:8px auto -4px;background:#1f2a37;color:#fff;border:0;border-radius:999px;padding:5px 13px;font:600 12px 'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(16,24,40,.2)}.lwb-op-new[hidden]{display:none}",
+   ".lwb-op-day{padding:12px 6px 6px;font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:#8592a1}",
+   ".lwb-op-empty{color:#6b7785;text-align:center;padding:30px 8px;margin:0}",
+   ".lwb-op-msg{position:relative;display:flex;gap:10px;align-items:center;margin-bottom:7px;padding:10px 12px 10px 10px;border-left:3px solid var(--c,#56677a);border-radius:12px;background:#fff;box-shadow:0 1px 0 #eef1f4,0 0 0 1px #f0f2f5;cursor:default;transition:box-shadow .12s}",
+   ".lwb-op-msg.unread{background:#fbfcfe;box-shadow:0 1px 4px rgba(16,24,40,.09),0 0 0 1px #e8edf3}",
+   ".lwb-op-msg.link{cursor:pointer}.lwb-op-msg.link:hover{box-shadow:0 4px 12px rgba(16,24,40,.1),0 0 0 1px #dfe5ec}",
    ".lwb-op-ic{flex:0 0 36px;height:36px;border-radius:10px;display:grid;place-items:center}",
    ".lwb-op-body{flex:1;min-width:0}",
-   ".lwb-op-l{display:flex;align-items:center;gap:6px;min-width:0}.lwb-op-l+.lwb-op-l{margin-top:1px}",
-   ".lwb-op-what{flex:1;min-width:0;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+   ".lwb-op-l{display:flex;align-items:center;gap:6px;min-width:0}",
+   ".lwb-op-what{min-width:0;font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
    ".lwb-op-msg:not(.unread) .lwb-op-what{font-weight:600;color:#4a5a6b}",
-   ".lwb-op-meta{flex:0 0 auto;display:flex;align-items:center;gap:5px;font-size:11.5px;color:#8592a1;white-space:nowrap}",
-   ".lwb-op-tag{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:1px 6px;border-radius:5px}",
-   ".lwb-op-dot{width:8px;height:8px;border-radius:50%;background:#c8102e}",
-   ".lwb-op-party{flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4a5a6b}",
+   ".lwb-op-tag{flex:0 0 auto;font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:1px 6px;border-radius:5px}",
+   ".lwb-op-dot{flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:#c8102e}",
+   ".lwb-op-time{flex:0 0 auto;margin-left:auto;font-size:11.5px;color:#8592a1;white-space:nowrap}",
+   ".lwb-op-row2{display:flex;align-items:baseline;gap:8px;margin-top:2px;min-width:0}",
+   ".lwb-op-party{flex:1;min-width:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4a5a6b}",
    ".lwb-op-party.p{font-weight:600;color:#1f2a37;text-transform:uppercase;letter-spacing:.2px}",
-   ".lwb-op-amt{flex:0 0 auto;font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums;color:#0f2b45}",
-   ".lwb-op-det{flex:1;min-width:0;color:#7a8796;font-size:12px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
-   ".lwb-op-btns{flex:0 0 auto;display:flex;gap:5px;margin-left:auto}",
-   ".lwb-op-panel .lwb-op-btns button{padding:4px 11px;border-radius:8px;cursor:pointer;font:700 12px 'Segoe UI',Roboto,Arial,sans-serif;min-height:0;border:1px solid #dfe5ec;background:#fff;color:#4a5a6b}",
-   ".lwb-op-panel .lwb-op-btns button.do{background:#c8102e;border-color:#c8102e;color:#fff}.lwb-op-panel .lwb-op-btns button.do:hover{background:#a00d25}",
-   ".lwb-op-msg:not(.unread) .lwb-op-btns button.do{background:#fff;color:#c8102e}",
-   ".lwb-op-panel .lwb-op-btns button.tick:hover{border-color:#13824a;color:#13824a}",
-   ".lwb-op-msg p{margin:5px 0 0;color:#51657a;font-size:12px;overflow-wrap:anywhere}",
-   ".c-order .lwb-op-ic,.c-order .lwb-op-tag{background:#e8f0fc;color:#1d5fbf}.lwb-op-tab .sw.c-order{background:#1d5fbf}",
-   ".c-delivery .lwb-op-ic,.c-delivery .lwb-op-tag{background:#def3f5;color:#0b7285}.lwb-op-tab .sw.c-delivery{background:#0b7285}",
-   ".c-money .lwb-op-ic,.c-money .lwb-op-tag{background:#e3f5ea;color:#13824a}.lwb-op-tab .sw.c-money{background:#13824a}",
-   ".c-stock .lwb-op-ic,.c-stock .lwb-op-tag{background:#f0eafb;color:#6f42c1}.lwb-op-tab .sw.c-stock{background:#6f42c1}",
-   ".c-task .lwb-op-ic,.c-task .lwb-op-tag{background:#fdefe0;color:#b85a00}.lwb-op-tab .sw.c-task{background:#b85a00}",
-   ".c-other .lwb-op-ic,.c-other .lwb-op-tag{background:#eef1f5;color:#56677a}.lwb-op-tab .sw.c-other{background:#56677a}",
-   ".lwb-op-msg.t-bad .lwb-op-ic{background:#fdecef;color:#c8102e}",
+   ".lwb-op-amt{flex:0 0 auto;font-weight:800;font-size:14.5px;font-variant-numeric:tabular-nums;color:#0f2b45;white-space:nowrap}",
+   ".lwb-op-row3{display:flex;align-items:center;gap:8px;margin-top:2px;min-width:0}",
+   ".lwb-op-det{flex:1;min-width:0;color:#8592a1;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+   ".lwb-op-panel .lwb-op-go{flex:0 0 auto;padding:5px 12px;border-radius:8px;cursor:pointer;font:700 12px 'Segoe UI',Roboto,Arial,sans-serif;min-height:0;border:0;background:#c8102e;color:#fff;white-space:nowrap}.lwb-op-panel .lwb-op-go:hover{background:#a00d25}",
+   ".lwb-op-msg:not(.unread) .lwb-op-go{background:#fff;color:#c8102e;box-shadow:inset 0 0 0 1px #f2c2ca}",
    ".lwb-op-msg:not(.unread) .lwb-op-ic{opacity:.7}",
-   ".lwb-op-foot{padding:8px 12px 10px;border-top:1px solid #e3e7ec;background:#fff;font-size:12px}",
-   "@media(max-width:560px){.lwb-op-panel{position:fixed;left:8px;right:8px;width:auto;max-height:calc(100vh - 80px)}.lwb-op-list{padding:2px 6px 6px}.lwb-op-msg{gap:9px;padding:8px}.lwb-op-ic{flex-basis:32px;height:32px}.lwb-op-tag{font-size:9.5px;padding:1px 5px}}",
+   ".lwb-op-msg p{margin:5px 0 0;color:#51657a;font-size:12px;overflow-wrap:anywhere;white-space:normal}",
+   ".lwb-op-grp{display:flex;align-items:center;gap:10px;margin:2px 0 8px;padding:9px 12px;border:1px dashed #d6dde6;border-radius:12px;font-size:12.5px;color:#4a5a6b;cursor:pointer}.lwb-op-grp b{color:#1f2a37}.lwb-op-grp u{margin-left:auto;text-decoration:none;color:#1d5fbf;font-weight:600;white-space:nowrap}",
+   ".lwb-op-grp .lwb-op-ic{flex-basis:28px;height:28px;border-radius:8px}",
+   ".lwb-op-acts{display:flex;gap:8px;padding:10px 16px;border-top:1px solid #eef1f4}",
+   ".lwb-op-panel .lwb-op-acts button{flex:1;height:38px;border:1px solid #e3e8ee;background:#fff;color:#4a5a6b;border-radius:10px;font:600 13px 'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;min-height:0}",
+   ".lwb-op-panel .lwb-op-acts button.p{background:#1f2a37;border-color:#1f2a37;color:#fff}.lwb-op-panel .lwb-op-acts button[hidden]{display:none}",
+   ".c-order{--c:#1d5fbf}.c-delivery{--c:#0b7285}.c-money{--c:#13824a}.c-stock{--c:#6f42c1}.c-task{--c:#b85a00}.c-other{--c:#56677a}.lwb-op-msg.t-bad{--c:#c8102e}",
+   ".c-order .lwb-op-ic,.c-order .lwb-op-tag{background:#e8f0fc;color:#1d5fbf}",
+   ".c-delivery .lwb-op-ic,.c-delivery .lwb-op-tag{background:#def3f5;color:#0b7285}",
+   ".c-money .lwb-op-ic,.c-money .lwb-op-tag{background:#e3f5ea;color:#13824a}",
+   ".c-stock .lwb-op-ic,.c-stock .lwb-op-tag{background:#f0eafb;color:#6f42c1}",
+   ".c-task .lwb-op-ic,.c-task .lwb-op-tag{background:#fdefe0;color:#b85a00}",
+   ".c-other .lwb-op-ic,.c-other .lwb-op-tag{background:#eef1f5;color:#56677a}",
+   ".lwb-op-msg.t-bad .lwb-op-ic{background:#fdecef;color:#c8102e}",
+   ".lwb-op-foot{padding:6px 16px 10px;background:#fbfcfd;font-size:12px}",
+   "@media(max-width:560px){.lwb-op-panel{width:100vw;flex-direction:column-reverse}.lwb-op-tabs{flex:0 0 auto;flex-direction:row;gap:2px;padding:6px;border-right:0;border-top:1px solid #e6eaf0;overflow-x:auto}.lwb-op-panel .lwb-op-tab{flex:1 0 62px;padding:6px 2px;font-size:10.5px}.lwb-op-tab .lwb-op-ic{width:28px;height:28px}.lwb-op-tab i{right:6px}.lwb-op-head{padding:12px 12px 10px}.lwb-op-sum{margin:10px 12px 0;gap:14px}.lwb-op-list{padding:0 8px 8px}.lwb-op-acts{padding:8px 12px}.lwb-op-foot{padding:4px 12px 8px}.lwb-op-dates select{max-width:100px}}",
    ".lwb-op-error{color:#ac2828!important;padding:8px 12px}"
   ].join("");
   document.head.append(css);
@@ -405,18 +424,35 @@
   bell.id="lwbOpsBell";bell.type="button";
   bell.setAttribute("aria-label","ERP Notifications");bell.title="Notifications";bell.setAttribute("aria-expanded","false");
   bell.append(count);
-  const panel=el("section","lwb-op-panel"),head=el("div","lwb-op-head"),reload=el("button",null,"Refresh"),allRead=el("button",null,"Mark all read");
-  panel.hidden=true;panel.setAttribute("aria-label","ERP Notifications");
-  reload.type="button";allRead.type="button";allRead.hidden=true;
-  const btns=el("span");btns.style.cssText="display:flex;gap:6px";btns.append(allRead,reload);
-  const ttl=el("strong",null,"Notifications"),newTxt=el("small");ttl.append(newTxt);
-  const top=el("div","lwb-op-top"),tabs=el("div","lwb-op-tabs");tabs.setAttribute("role","tablist");
-  top.append(ttl,btns);head.append(top,tabs);
+  const panel=el("section","lwb-op-panel"),head=el("div","lwb-op-head"),reload=el("button","lwb-op-ib"),shut=el("button","lwb-op-ib");
+  panel.hidden=true;panel.setAttribute("aria-label","ERP Notifications");panel.setAttribute("role","dialog");
+  const scrim=el("div","lwb-op-scrim");scrim.hidden=true;
+  const ico=d=>'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+  reload.innerHTML=ico('<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>');reload.title="Refresh";reload.setAttribute("aria-label","Refresh");
+  shut.innerHTML=ico('<path d="M18 6 6 18M6 6l12 12"/>');shut.title="Close";shut.setAttribute("aria-label","Close");
+  reload.type="button";shut.type="button";
+  const btns=el("span","lwb-op-tools");btns.append(reload,shut);
+  const ttl=el("strong",null,"Notifications"),newTxt=el("small");
+  const top=el("div","lwb-op-top"),tabs=el("nav","lwb-op-tabs");tabs.setAttribute("role","tablist");tabs.setAttribute("aria-label","Type");
+  const find=el("div","lwb-op-find"),q=el("input","lwb-op-q");q.type="search";q.placeholder="Search party or PO no.";q.setAttribute("aria-label","Search notifications");
+  find.append(q);top.append(ttl,newTxt,btns);head.append(top,find);
+  // "To do" summary: how many, their value, oldest one.
+  const sum=el("div","lwb-op-sum");sum.hidden=true;
+  // "↑ N new": rows that came in while the drawer is open (the corner popup stays away from an open drawer).
+  const newPill=el("button","lwb-op-new");newPill.type="button";newPill.hidden=true;
+  const list=el("div","lwb-op-list"),listBody=el("div");list.append(newPill,listBody);
+  const acts=el("div","lwb-op-acts"),allRead=el("button",null,"Mark all read"),toApp=el("button","p","Open Approvals");
+  allRead.type="button";toApp.type="button";allRead.hidden=true;
+  acts.append(allRead);if(!pages||!pages.length||pages.includes("approvals.html"))acts.append(toApp);
+  toApp.addEventListener("click",()=>{location.href="approvals.html"});
   // Phone-alert switch sits at the bottom so the list starts right under the header.
-  const list=el("div","lwb-op-list"),foot=el("div","lwb-op-foot");panel.append(head,list,foot);wrap.append(bell,panel);mount.prepend(wrap);
+  const main=el("div","lwb-op-main"),foot=el("div","lwb-op-foot");main.append(head,sum,list,acts,foot);
+  panel.append(tabs,main);wrap.append(bell);mount.prepend(wrap);
+  // Drawer + backdrop live on <body>, so no header style (overflow, blur, button sizes) can clip or restyle them.
+  document.body.append(scrim,panel);
   const orders=new Map();
   // Filter tabs: All · To do (needs your action) · one tab per type that has notifications.
-  let tab="all",allItems=[];
+  let tab="",allItems=[];
   // Date filter (Mohit, 18 Nov 2026): All dates · Today · Yesterday · Last 7 days · Pick a date.
   let when="all",pick="";
   const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -433,81 +469,121 @@
   dSel.setAttribute("aria-label","Filter by date");dSel.title="Filter by date";
   for(const [v,t] of [["all","All dates"],["today","Today"],["yesterday","Yesterday"],["week","Last 7 days"],["date","Pick a date…"]]){const o=el("option",null,t);o.value=v;dSel.append(o)}
   dPick.type="date";dPick.hidden=true;dPick.max=ymd(new Date());dPick.setAttribute("aria-label","Date");
-  dates.append(dSel,dPick);
-  dSel.addEventListener("change",()=>{when=dSel.value;dPick.hidden=when!=="date";if(when==="date"){if(!pick){pick=ymd(new Date());dPick.value=pick}reloadData()}else render();panel.scrollTop=0});
-  dPick.addEventListener("change",()=>{pick=dPick.value;reloadData();panel.scrollTop=0});
+  dates.append(dSel,dPick);find.append(dates);
+  dSel.addEventListener("change",()=>{when=dSel.value;dPick.hidden=when!=="date";if(when==="date"){if(!pick){pick=ymd(new Date());dPick.value=pick}reloadData()}else render();list.scrollTop=0});
+  dPick.addEventListener("change",()=>{pick=dPick.value;reloadData();list.scrollTop=0});
   dates.addEventListener("click",e=>e.stopPropagation());
   const todo=it=>!it.n.is_read&&!!it.sum.action&&it.sum.tone!=="ok";
   async function markRead(n){return db.from("erp_notifications").update({is_read:true}).eq("id",n.id).eq("user_id",user.id)}
+  // Tiny credit / debit notes (under ₹100) fold into one row per day: "12 small notes · total ₹218".
+  const SMALL=100,amtOf=it=>/^₹/.test(it.sum.amount||"")?num(it.sum.amount.slice(1)):NaN;
+  const small=it=>/^TALLY_NOTE_/.test(baseType(it.n))&&amtOf(it)<SMALL;
+  let showSmall=false,seen=null,query="";
+  const RAIL_ICON={todo:"⚠",all:"⊞",order:"🛒",delivery:"🚚",money:"💰",stock:"📦",task:"📋",other:"📢"};
+  // Open = mark read + go to its page. No page: only marks read (the card shows its full text).
+  async function open(it,box){
+   const {n,href}=it;
+   if(!n.is_read){const {error:err}=await markRead(n);if(err){box.append(el("p","lwb-op-error",err.message));return false}n.is_read=true;counts()}
+   if(href){location.href=href;return true}
+   return false;
+  }
+  function piece(it){
+   const {n,sum,href}=it,cat=CATS[sum.cat]||CATS.other;
+   const box=el("div","lwb-op-msg c-"+sum.cat+" t-"+sum.tone+(n.is_read?"":" unread")+(href?" link":""));
+   box.title=href?"Open":"Click to view details";
+   const ic=el("span","lwb-op-ic");ic.innerHTML=svg(sum.icon);
+   const body=el("div","lwb-op-body"),l1=el("div","lwb-op-l");
+   l1.append(el("b","lwb-op-what",sum.head),el("span","lwb-op-tag",cat.tag),el("span","lwb-op-time",ago(n.created_at)));
+   if(!n.is_read)l1.append(el("span","lwb-op-dot"));
+   const l2=el("div","lwb-op-row2");
+   l2.append(el("span","lwb-op-party"+(sum.isParty?" p":""),sum.line2||"—"));
+   if(sum.amount)l2.append(el("b","lwb-op-amt",sum.amount));
+   body.append(l1,l2);
+   const go=sum.action&&href?el("button","lwb-op-go",sum.action):null;
+   if(sum.details.length||go){
+    const l3=el("div","lwb-op-row3");l3.append(el("span","lwb-op-det",sum.details.join(" · ")));
+    if(go){go.type="button";go.title=sum.action;go.addEventListener("click",async e=>{e.stopPropagation();go.disabled=true;if(!await open(it,box))go.disabled=false});l3.append(go)}
+    body.append(l3);
+   }
+   const full=el("p",null,(n.title?n.title+": ":"")+(n.message||""));full.hidden=true;body.append(full);
+   box.addEventListener("click",async e=>{
+    if(e.target.closest("button"))return;
+    if(!href){full.hidden=!full.hidden;if(!n.is_read){await open(it,box);box.classList.remove("unread");box.querySelector(".lwb-op-dot")?.remove()}return}
+    await open(it,box);
+   });
+   box.append(ic,body);
+   return box;
+  }
+  function counts(){
+   const unread=allItems.filter(it=>!it.n.is_read).length;
+   bell.setAttribute("aria-label","Notifications"+(unread?", "+unread+" unread":""));
+   count.textContent=unread>99?"99+":String(unread);count.style.display=unread?"inline-block":"none";
+   allRead.hidden=!unread;
+  }
+  const lakh=v=>v>=1e5?"₹"+(v/1e5).toFixed(v>=1e7?0:2).replace(/\.?0+$/,"")+" L":inr(Math.round(v));
   function render(){
-   const items=allItems.filter(inDate);
+   const qq=query.trim().toLowerCase();
+   const items=allItems.filter(inDate).filter(it=>!qq||[it.sum.head,it.sum.line2,it.sum.details.join(" "),it.n.message].join(" ").toLowerCase().includes(qq));
    const unreadIn=f=>items.filter(it=>!it.n.is_read&&f(it)).length;
-   const defs=[["all","All",()=>true],["todo","To do",todo]];
+   const defs=[["todo","To do",todo],["all","All",()=>true]];
    for(const [k,c] of Object.entries(CATS))if(items.some(it=>it.sum.cat===k))defs.push([k,c.tab,it=>it.sum.cat===k]);
+   const nTodo=items.filter(todo).length;
+   if(!tab)tab=nTodo?"todo":"all";
    if(!defs.some(d=>d[0]===tab))tab="all";
    tabs.replaceChildren();
    for(const [k,label,f] of defs){
-    const b=el("button","lwb-op-tab"+(k===tab?" on":"")+(k==="todo"?" todo":""));b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",String(k===tab));
-    if(CATS[k])b.append(el("span","sw c-"+k));
-    b.append(document.createTextNode(label));
-    const c=k==="todo"?items.filter(todo).length:unreadIn(f);
+    const c=k==="todo"?nTodo:unreadIn(f);
+    const b=el("button","lwb-op-tab c-"+k+(k===tab?" on":"")+(k==="all"?" all":""));b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",String(k===tab));
+    const ic=el("span","lwb-op-ic");ic.innerHTML=svg(RAIL_ICON[k]||"•");
+    b.append(ic,document.createTextNode(label));
     if(c)b.append(el("i",null,c>99?"99+":c));
-    if(k==="todo"&&!c)continue;
-    b.addEventListener("click",e=>{e.stopPropagation();tab=k;render();panel.scrollTop=0});
+    b.addEventListener("click",e=>{e.stopPropagation();tab=k;render();list.scrollTop=0});
     tabs.append(b);
    }
-   tabs.append(dates);
    dSel.classList.toggle("on",when!=="all");
-   list.replaceChildren();
-   const f=(defs.find(d=>d[0]===tab)||defs[0])[2],show=items.filter(f);
-   if(!show.length){list.append(el("p","lwb-op-empty",allItems.length?(when==="all"?"Nothing here right now.":"No notifications on this date."):"No notifications yet."));return}
-   let day="";
-   for(const {n,sum,href} of show){
-    const d=dayOf(n.created_at);
-    if(d!==day){day=d;list.append(el("div","lwb-op-day",d))}
-    const cat=CATS[sum.cat]||CATS.other;
-    const box=el("div","lwb-op-msg c-"+sum.cat+" t-"+sum.tone+(n.is_read?"":" unread")+(href?" link":""));
-    box.title=href?"Open":"Click to view details";
-    const ic=el("span","lwb-op-ic");ic.innerHTML=svg(sum.icon);
-    const body=el("div","lwb-op-body");
-    const l1=el("div","lwb-op-l"),meta=el("span","lwb-op-meta");
-    meta.append(el("span","lwb-op-tag",cat.tag),el("span",null,ago(n.created_at)));
-    if(!n.is_read)meta.append(el("span","lwb-op-dot"));
-    l1.append(el("b","lwb-op-what",sum.head),meta);
-    const l2=el("div","lwb-op-l");
-    l2.append(el("span","lwb-op-party"+(sum.isParty?" p":""),sum.line2||"—"));
-    if(sum.amount)l2.append(el("span","lwb-op-amt",sum.amount));
-    const bt=el("span","lwb-op-btns");
-    if(sum.action&&href){
-     const go=el("button","do",sum.action);go.type="button";go.title=sum.action;
-     go.addEventListener("click",async()=>{go.disabled=true;if(!n.is_read)await markRead(n);location.href=href});
-     bt.append(go);
-    }
-    if(!n.is_read){
-     const read=el("button","tick","✓");read.type="button";read.title="Mark as read";read.setAttribute("aria-label","Mark as read");
-     read.addEventListener("click",async()=>{
-      read.disabled=true;
-      const {error:err}=await markRead(n);
-      if(err){read.disabled=false;box.append(el("p","lwb-op-error",err.message))}
-      else{n.is_read=true;await reloadData()}
-     });
-     bt.append(read);
-    }
-    const l3=(sum.details.length||bt.childNodes.length)?el("div","lwb-op-l"):null;
-    if(l3){l3.append(el("span","lwb-op-det",sum.details.join(" · ")),bt);l3.style.marginTop="3px"}
-    const full=el("p",null,(n.title?n.title+": ":"")+(n.message||""));full.hidden=true;
-    // Click opens the page of this notification (and marks it read); others show the full text.
-    box.addEventListener("click",async e=>{
-     if(e.target.closest("button"))return;
-     if(!href){full.hidden=!full.hidden;return}
-     if(!n.is_read)await markRead(n);
-     location.href=href;
-    });
-    body.append(l1,l2);if(l3)body.append(l3);body.append(full);
-    box.append(ic,body);
-    list.append(box);
+   const f=(defs.find(d=>d[0]===tab)||defs[0]),show=items.filter(f[2]);
+   ttl.textContent=f[1];
+   const un=show.filter(it=>!it.n.is_read).length;
+   newTxt.textContent=tab==="todo"?(nTodo?nTodo+" waiting for you":"nothing waiting"):(un?un+" new":show.length+" total");
+   // Summary of the work waiting (To do tab and All tab).
+   const need=items.filter(todo);
+   sum.hidden=!need.length||!(tab==="todo"||tab==="all");
+   if(!sum.hidden){
+    const val=need.reduce((a,it)=>a+(amtOf(it)||0),0),old=need.reduce((a,it)=>it.n.created_at<a?it.n.created_at:a,need[0].n.created_at);
+    sum.replaceChildren();
+    for(const [v,t] of [[need.length,"to do"],[val?lakh(val):"—","value waiting"],[ago(old),"oldest"]]){const d=el("div");d.append(el("b",null,v),document.createTextNode(t));sum.append(d)}
    }
+   // New since the drawer was opened.
+   const fresh=seen?allItems.filter(it=>!it.n.is_read&&!seen.has(it.n.id)).length:0;
+   newPill.hidden=!fresh||list.scrollTop<40;newPill.textContent="↑ "+fresh+" new · see";
+   listBody.replaceChildren();
+   if(!show.length){listBody.append(el("p","lwb-op-empty",qq?"No match for “"+query.trim()+"”.":tab==="todo"?"Nothing waiting for you. 👍":allItems.length?(when==="all"?"Nothing here right now.":"No notifications on this date."):"No notifications yet."));return}
+   // Work with a button first (All tab), then the rest by day; tiny notes folded per day.
+   const first=tab==="all"?show.filter(todo):[],rest=tab==="all"?show.filter(it=>!todo(it)):show;
+   if(first.length){listBody.append(el("div","lwb-op-day","Needs you · "+first.length));for(const it of first)listBody.append(piece(it))}
+   let day="",fold=null;
+   const closeFold=()=>{
+    if(!fold)return;
+    const g=fold;fold=null;
+    if(g.length<2||showSmall){for(const it of g)listBody.append(piece(it));if(g.length<2)return}
+    const tot=g.reduce((a,it)=>a+amtOf(it),0),nu=g.filter(it=>!it.n.is_read).length;
+    const row=el("div","lwb-op-grp c-money"),ic=el("span","lwb-op-ic");ic.innerHTML=svg("📝");
+    const tx=el("span");tx.append(el("b",null,g.length+" small notes"),document.createTextNode(" · "+inr(Math.round(tot*100)/100)+" total"+(nu?" · "+nu+" new":"")));
+    row.append(ic,tx,el("u",null,showSmall?"Hide":"Show"));
+    row.addEventListener("click",e=>{e.stopPropagation();showSmall=!showSmall;render()});
+    listBody.append(row);
+   };
+   for(const it of rest){
+    const d=dayOf(it.n.created_at);
+    if(d!==day){closeFold();day=d;listBody.append(el("div","lwb-op-day",d));fold=rest.filter(x=>small(x)&&dayOf(x.n.created_at)===d)}
+    if(small(it))continue;
+    listBody.append(piece(it));
+   }
+   closeFold();
   }
+  q.addEventListener("input",()=>{query=q.value;render()});
+  newPill.addEventListener("click",e=>{e.stopPropagation();list.scrollTop=0;seen=new Set(allItems.map(it=>it.n.id));render()});
+  list.addEventListener("scroll",()=>{if(list.scrollTop<40&&!newPill.hidden){newPill.hidden=true;seen=new Set(allItems.map(it=>it.n.id))}},{passive:true});
   // Godown Manager: only his own work (loading given to him, purchase vehicle to unload, tasks, his returns).
   // The database already sends / shows only these (lwb_gm_notify_scope_setup.sql); this is the same rule by type.
   const GM_BELL=/^(LOADING_ASSIGNMENT_DISPATCH|PURCHASE_ARRIVED|TASK_|DELIVERY_RETURN_RECEIVE|ANNOUNCEMENT|LABOUR_|GATE_)/;
@@ -516,13 +592,12 @@
    // A picked older date reads that day only, so it is not cut by the latest-70 limit.
    if(when==="date"&&pick){const a=new Date(pick+"T00:00:00");qy=qy.gte("created_at",a.toISOString()).lt("created_at",new Date(+a+864e5).toISOString())}
    const {data,error}=await qy.order("created_at",{ascending:false}).limit(70);
-   if(error){list.replaceChildren(el("p","lwb-op-error","Notification error: "+error.message));return}
+   if(error){listBody.replaceChildren(el("p","lwb-op-error","Notification error: "+error.message));return}
    // Salesman: his order updates show again (17 Nov 2026); live GPS / loading-assignment bells stay hidden.
    // Driver sees no history: only the last 12 hours.
    // Team chat bells (CHAT_MSG, lwb_team_chat_setup.sql) are only for the phone push: the chat button shows them.
    const rows=(data||[]).filter(n=>baseType(n)!=="CHAT_MSG").filter(n=>!["sales","salesman"].includes(String(role||"").trim().toLowerCase())||!/^(LIVE_|GPS_|TRACK|LOADING_ASSIGNMENT)/.test(baseType(n))).filter(n=>String(role||"").toLowerCase()!=="driver"||Date.now()-new Date(n.created_at)<12*36e5).filter(n=>String(role||"").trim().toLowerCase()!=="warehouse"||GM_BELL.test(baseType(n))),unread=rows.filter(n=>!n.is_read).length;
    bell.setAttribute("aria-label", "Notifications" + (unread ? ", " + unread + " unread" : ""));
-   newTxt.textContent=unread?unread+" new":"";newTxt.hidden=!unread;
    count.textContent=unread>99?"99+":String(unread);count.style.display=unread?"inline-block":"none";
    // Party name + order value for every order notification, in one read (rows this login may see).
    const need=[...new Set(rows.map(n=>n.order_id).filter(id=>id&&!orders.has(id)))];
@@ -537,7 +612,7 @@
    render();
    // 🔔 New notification: small popup + its own sound (erp-notify-popup.js). A picked old date is not "new".
    if(when!=="date"&&window.LWBNotifyPopup)window.LWBNotifyPopup.feed(allItems.map(it=>({...it,tag:(CATS[it.sum.cat]||CATS.other).tag,svg:svg(it.sum.icon),
-    open:async()=>{if(!it.n.is_read)await markRead(it.n);if(it.href)location.href=it.href;else{panel.hidden=false;bell.setAttribute("aria-expanded","true");reloadData()}}})));
+    open:async()=>{if(!it.n.is_read)await markRead(it.n);if(it.href)location.href=it.href;else show(true)}})));
   }
   // "Market order — please check once" (lwb_rate_check_setup.sql) used to pop up here for every PO, again and
   // again. Now it is only a bell row + the "Market order check" card on Approvals (approvals.html), where
@@ -560,14 +635,16 @@
    allRead.disabled=false;
    if(err)list.prepend(el("p","lwb-op-error",err.message));else await reloadData();
   });
-  bell.addEventListener("click",()=>{
-    panel.hidden=!panel.hidden;bell.setAttribute("aria-expanded",String(!panel.hidden));
-    if(!panel.hidden){panel.style.top=innerWidth<=560?Math.round(bell.getBoundingClientRect().bottom+8)+"px":"";reloadData()}
-  });
-  reload.addEventListener("click",reloadData);
-  document.addEventListener("click",e=>{
-   if(!wrap.contains(e.target)){panel.hidden=true;bell.setAttribute("aria-expanded","false")}
-  });
+  // Drawer open / close: bell, ✕, the dark backdrop, Esc. Each open starts on "To do" (or All when nothing waits).
+  function show(on){
+   panel.hidden=!on;scrim.hidden=!on;bell.setAttribute("aria-expanded",String(on));
+   if(on){tab="";seen=new Set(allItems.map(it=>it.n.id));list.scrollTop=0;reloadData()}
+  }
+  bell.addEventListener("click",()=>show(panel.hidden));
+  shut.addEventListener("click",e=>{e.stopPropagation();show(false)});
+  scrim.addEventListener("click",()=>show(false));
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden)show(false)});
+  reload.addEventListener("click",e=>{e.stopPropagation();reloadData()});
   // Permission / test controls are loaded only once inside the notification panel.
   (async()=>{
    try{
@@ -580,7 +657,7 @@
   let lastLoad=Date.now(),liveOk=false,soon=0;
   const load=()=>{lastLoad=Date.now();return reloadData()};
   // Popup + sound for new notifications; loaded first so the first load is only the "already there" list.
-  const popReady=window.LWBNotifyPopup?Promise.resolve():new Promise(ok=>{const s=document.createElement("script");s.src="erp-notify-popup.js?v=20261209ns";s.onload=ok;s.onerror=ok;document.head.append(s)});
+  const popReady=window.LWBNotifyPopup?Promise.resolve():new Promise(ok=>{const s=document.createElement("script");s.src="erp-notify-popup.js?v=20261219nd";s.onload=ok;s.onerror=ok;document.head.append(s)});
   popReady.then(()=>{try{if(window.LWBNotifyPopup)window.LWBNotifyPopup.quiet=String(role||"").toLowerCase()==="admin";window.LWBNotifyPopup&&window.LWBNotifyPopup.controls(foot)}catch(e){}load()});
   // Phone app open on screen: the push comes here instead of a second banner (sw.js), so read at once.
   if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="LWB_PUSH_IN"){clearTimeout(soon);soon=setTimeout(load,300)}});
