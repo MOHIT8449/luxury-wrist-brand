@@ -14,6 +14,15 @@
 - `_headers`: `Content-Security-Policy-Report-Only` (nothing blocked; console warnings only). Switch to enforcing after watching the console.
 - Still open (owner): repo is public and the whole repo is served by Pages; Supabase "Allow new users to sign up" to be confirmed OFF.
 
+## No blurry images on the website (19 Dec 2026, Mohit)
+
+- Mohit: "blur image नहीं चाहिए किसी भी पेज पे"; use official logos / photos from the brands' own websites.
+- `assets/brands/*.webp` re-made at 600 x 500 (white tile, logo centred) from official files: coca-cola.com/in (Coca-Cola, Thums Up, Sprite, Fanta, Limca, Maaza, Minute Maid, Kinley, Smartwater, Schweppes, Charged, RimZim), coca-cola.com/us (Costa, Vitaminwater), dsgroup.com product photos (Rajnigandha, Pulse), richfeelnaturals.com (Richfeel, recoloured dark), denverformen.com (Denver). Old files were 213 x 177 and blurry on Retina / phone screens.
+- Georgia and Honest Tea tiles removed (no sharp official logo found). Brand grid: 6 columns on desktop, 3 on phone.
+- Big photos (home hero, wide gallery photo, about, press, careers hero and departments) now have `srcset` with the 1800 px original; small gallery tiles keep the 720 px thumbs. New `assets/home/times-of-india-md.jpg` (1396 px crop of the full page).
+- Still soft on Retina: `assets/home/flipkart-story.jpg` (only 800 px exists). Needs a bigger file from Mohit.
+- Check: `tests/login-once` test 6; script used: every visible image's real pixels ≥ 2 x its shown size at 1440 and 390 px.
+
 ## Careers page (19 Dec 2026, Mohit)
 
 - Mohit sent https://www.vtcgroup.in/careers as the reference. New public page `careers.html` in the same corporate teal + gold as the home page (head/CSS/header/footer copied from `index.html`): hero with "Send your resume" (WhatsApp 92743 82694 with a prefilled "I want to apply for a job" text), 6 department cards with our own gallery photos (Sales, Accounts & Billing, Cash & Collections, Godown, Transport & Delivery, Office & Admin), "Why work with us" (only facts already on the home page), 4 apply steps, join-our-team band.
