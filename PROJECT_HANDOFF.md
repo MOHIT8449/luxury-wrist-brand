@@ -7,6 +7,11 @@
 
 
 
+## PO / Sales list: premium look from Figma (19 Dec 2026, Mohit)
+- Mohit: use Figma and make the design a bit more premium. Figma file "LWB ERP – Premium UI" (Mohit's drafts): colour variables (LWB Colors), components Chip / Button / Checkbox / OrderCard (Web, Phone), screens "PO / Sales — Web 1440" and "— Phone 390".
+- Code (`po-list-cards.css`, bottom section): stage tabs on computer = one row of pills (active dark teal, gold count; short labels up to 1500 px), cards with warm hairline + soft shadow, selected card gold-soft with gold border, Transport button dark teal, bulk bar `#poSelBar` = dark floating bar at the bottom (gold main buttons; `body.po-has-sel` adds bottom space). `renderSelBar` writes "N selected" chip + totals.
+- Screenshots: project files `screenshots/po-premium-figma/`.
+
 ## PO / Sales list: clean order cards + Select all + Transport together (19 Dec 2026, Mohit)
 - Mohit (screenshot of `warehouse-orders` at ~1280 px): each PO looked scattered (labels everywhere, Status / Action on a second line, transport box crowded, big gaps). Cause: the table did not fit, so `erp-shell.js` fitTable turned it into its generic `erp-tcards` grid.
 - `#ordersArea` now has `data-noreflow`; new `po-list-cards.css` (computer ≥761 px) draws every PO as one aligned card: row 1-2 = [☐ PO no + tags / date] [Party] [Salesman] [Qty / KG] [Amount / Party due] [Transport + driver box]; footer = [where the PO is now · age · Out / Bill tags · step bar] + action buttons in one row on the right. 761-1180 px: salesman under party, buttons under the status line. Phone keeps the `lwb-app.css` card (Out / Bill tags now in one line).
