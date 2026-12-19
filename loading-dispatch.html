@@ -12,6 +12,10 @@
 <script src="erp-docs.js"></script><script src="purchase-damage.js?v=20261218h72"></script>
 <script src="erp-operations-notifications.js"></script>
 <style>
+/* No new loading until the last delivery is closed (19 Dec 2026, lwb_loading_close_rule_setup.sql) */
+.lbk{border:1px solid #f1b5b5;background:#fff5f5;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13px;color:#7a1d1d}
+.lbk b.t{display:block;color:#b42318;font-size:14px;margin-bottom:4px}.lbk ul{margin:4px 0 6px 18px;padding:0}.lbk li{margin:2px 0}
+.lbk .nd{font-weight:700;color:#b42318}.lbk .mu{color:#6b7280;font-size:12px}
 *{box-sizing:border-box}
 body{margin:0;background:#f3f5f9;color:#14243a;font:15px Arial,sans-serif}
 header{background:#111;color:white;padding:20px 5%;display:flex;justify-content:space-between;align-items:center;gap:15px}
@@ -161,6 +165,7 @@ body.tab-pur .stats,body.tab-pur #salesPanel{display:none!important}
 <div class="panel ld-grid ld-one" id="fromBox">
 <label for="loadedFrom">Loaded from (shutter / gate) *<select id="loadedFrom"><option value="">Select shutter / gate</option><option>Shutter A</option><option>Shutter B</option><option>Shutter C</option><option>Shutter D</option><option>Main Entry Gate</option><option>Other</option></select></label>
 </div>
+<div class="lbk" id="loadBlock" hidden></div>
 <h3>SKU-wise Loading Verification</h3>
 <div class="tablewrap">
 <table>
@@ -413,6 +418,7 @@ $('assignedNote').textContent=early?'PO approved: get the goods ready. Loading s
 showQtyNote();
 document.querySelectorAll('#itemRows .qty').forEach(x=>x.oninput=()=>{x.classList.toggle('less',Number(x.value)<Number(x.max));showQtyNote();});
 $('overlay').style.display='block';
+loadRuleShow(selected,a);
 mountLoadDocs(id);
 // Opening the assigned order ends the "Vehicle Loading Assignment" reminder.
 db.from('erp_notifications').update({is_read:true}).eq('user_id',user.id).eq('order_id',id).eq('notification_type','LOADING_ASSIGNMENT_DISPATCH').eq('is_read',false).then(()=>{});
@@ -443,6 +449,19 @@ return {item,qty};
 });
 }
 
+// No new loading until the earlier delivery + payment of this driver / vehicle is closed (server trigger checks too).
+async function loadRuleShow(o,a){
+const box=$('loadBlock');box.hidden=true;box.innerHTML='';
+if(!o||o.status!=='transport_allocated'||!a||(!a.driver_mobile&&!a.vehicle_no))return;
+const r=await db.rpc('lwb_load_rule_check',{p_mobile:a.driver_mobile||null,p_vehicle:a.vehicle_no||null,p_order_ids:[o.id],p_trip:a.trip_id??null});
+if(r.error||selected!==o)return;
+const d=r.data||{},open=d.open||[];if(!open.length||(d.allowed||[]).includes(o.id))return;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+box.innerHTML='<b class="t">⛔ Do not load: earlier delivery not closed</b>'+esc(open[0].driver_name||a.driver_name)+' / '+esc(open[0].vehicle_no||a.vehicle_no)+' has '+open.length+' PO'+(open.length>1?'s':'')+' not closed:'+
+'<ul>'+open.map(x=>'<li><b>'+esc(x.order_no)+'</b> '+esc(x.party||'')+' · <span class="nd">'+esc(x.need_text)+'</span></li>').join('')+'</ul>'+
+'<div class="mu">Driver enters delivery + payment on the Delivery page, or Admin marks it Delivered. Admin can Allow once on Transport Assignment.</div>';
+box.hidden=false;$('startBtn').style.display='none';$('completeBtn').style.display='none';
+}
 async function startLoading(){
 if(!selected||saving)return;
 saving=true;
