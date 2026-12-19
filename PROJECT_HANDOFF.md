@@ -7,6 +7,13 @@
 
 
 
+## PO / Sales list: slim filter pills (19 Dec 2026, Mohit)
+Mohit found the "Filter columns" block (10 big dropdowns in a grid) awkward. On computer (≥761 px) it is now one slim row
+of pills inside the Select all card: `LWBCol.bar(key, head)` in `erp-colfilter.js` (new, generic). A pill opens the same
+Excel-style popup; a pill in use turns dark teal and shows the value (`Customer: AMBALAL…`), plus `✕ Clear`.
+Phone keeps the old "Filter columns" grid. Cache: `erp-colfilter.js?v=20261219fb`, `po-list-cards.css?v=20261219fb`.
+Screenshots: `screenshots/po-filter-pills/`.
+
 ## Whole ERP: premium theme from Figma (19 Dec 2026, Mohit)
 - Mohit: "use Figma, change the whole application and web design". Figma file "LWB ERP – Premium UI" now also has "Design System — whole ERP" (colours = variables LWB Colors, type, buttons, tags, table, field).
 - New `lwb-figma.css`, loaded LAST by `erp-shell.js` `corp()` on every ERP page (computer + phone). Look only (colours, borders, corners, shadows, fonts), no sizes: header + menu teal (#002f37 / #00434d) with a 2px gold line, active menu gold; phone top bar dark teal; canvas #f4f2ec; cards white + #e8e2d2 hairline + soft teal shadow; table heads #fbf8f0 muted; `.btn-blue/.btn-primary` dark teal, `.btn-light` white hairline; fields gold focus ring; page `h1` (and PO title) DM Serif Display. It also re-points `--p-em*` (lwb-premium), `--v2-*` (lwb-v2) and `--la-*` (lwb-app) tokens to the Figma palette.

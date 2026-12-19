@@ -31,6 +31,19 @@ th .lwb-cf{font-weight:700}
 .lwb-cf-x{color:#b91c1c;border-color:#fca5a5}.lwb-cf-x::after{content:none}
 tr.lwb-cf-tr th{padding-top:0!important;padding-bottom:6px!important;background:inherit}
 .lwb-cf-grid{display:none}
+.lwb-cf-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+.lwb-cf-bl{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#7b8794;margin-right:2px}
+.lwb-cf-bl b{display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:#002f37;color:#fff;font-size:11px;text-align:center;letter-spacing:0}
+.lwb-cf-pill{display:inline-flex;align-items:center;gap:4px;height:28px;max-width:220px;padding:0 10px 0 12px;border:1px solid #e3dccb;border-radius:999px;background:#fff;color:#33504c;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+.lwb-cf-pill span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lwb-cf-pill em{font-style:normal;font-weight:700}
+.lwb-cf-pill::after{content:"";width:6px;height:6px;margin:-3px 0 0 2px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);opacity:.55;flex:0 0 auto}
+.lwb-cf-pill:hover{border-color:#c9a227;background:#fffaf0}
+.lwb-cf-pill.on{background:#002f37;border-color:#002f37;color:#fff}
+.lwb-cf-pill.on::after{opacity:.9}
+.lwb-cf-pill.lwb-cf-px{color:#b42318;border-color:#f3c2bd;background:#fff}
+.lwb-cf-pill.lwb-cf-px::after{content:none}
+.lwb-cf-pill.lwb-cf-px:hover{background:#fef3f2}
 @media(max-width:640px){
  .lwb-cf-grid{display:block;border-bottom:1px solid var(--erp-line,#e5e7eb)}
  .lwb-cf-grid summary{padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;color:var(--erp-ink,#172b48)}
@@ -127,6 +140,14 @@ mark.lwb-hit{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
       return '<details class="lwb-cf-grid"'+(n?" open":"")+'><summary>⚙ Filter columns'+(n?' <b>'+n+" on</b>":"")+"</summary><div>"+head.map((h,i)=>'<label>'+esc(h)+box(key,head,i)+"</label>").join("")+
         (n?'<button type="button" class="lwb-cf-btn lwb-cf-x" data-cf="x" data-cfk="'+esc(key)+'"><span>✕ Clear all</span></button>':"")+"</div></details>";
     }
+    // Computer: one slim row of filter pills ("Customer ▾"; a set filter turns dark: "Customer: Shree ▾"), Mohit 19 Dec 2026.
+    function bar(key,head){
+      const n=count(key);
+      return '<div class="lwb-cf-bar"><span class="lwb-cf-bl">Filter'+(n?' <b>'+n+'</b>':"")+'</span>'+head.map((h,i)=>{const a=on(key,h),v=a?label(key,h):"";
+        const t=v.indexOf("All")===0?v.slice(3):": "+v;   // "All ↑" (sort only) -> " ↑"; else ": Shree" / ": 3 selected"
+        return '<button type="button" class="lwb-cf-pill'+(a?" on":"")+'" data-cf="'+i+'" data-cfk="'+esc(key)+'" title="Filter / sort '+esc(h)+'"><span>'+esc(h)+(a?"<em>"+esc(t)+"</em>":"")+"</span></button>"}).join("")+
+        (n?'<button type="button" class="lwb-cf-pill lwb-cf-px" data-cf="x" data-cfk="'+esc(key)+'"><span>✕ Clear</span></button>':"")+"</div>";
+    }
     const count=key=>{const s=state[key];return s?Object.keys(s.f).length+(s.sort?1:0):0};
     function clear(key){delete state[key];close();o.onChange&&o.onChange()}
     const fire=()=>{o.onChange&&o.onChange()};
@@ -182,7 +203,7 @@ mark.lwb-hit{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
       if(open&&open.btn===b){close();return}
       show(b,b.dataset.cfk,Number(b.dataset.cf));
     },true);
-    return {apply,th,row,chips,count,clear,close};
+    return {apply,th,row,chips,bar,count,clear,close};
   }
   // Yellow-mark the words of a page search inside el (text only; buttons and inputs left alone).
   function mark(el,q){
