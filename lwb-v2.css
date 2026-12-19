@@ -84,3 +84,11 @@ body.erp.lwb-v2 .erp-main .v2-hero.v2-hero2{grid-template-columns:minmax(0,1fr) 
 body.erp.lwb-v2 .erp-main ol.sl-plan{list-style:none;padding:0!important;display:grid;gap:8px}
 body.erp.lwb-v2 .erp-main ol.sl-plan li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border:1px solid var(--v2-line);border-radius:12px;padding:9px 12px;background:#fff}
 body.erp.lwb-v2 .erp-main ol.sl-plan li a{margin-left:auto;background:linear-gradient(180deg,#d9b866,#c39a3c);color:#1f1600;font-weight:700;font-size:12.5px;text-decoration:none;border-radius:99px;padding:5px 12px}
+
+/* Donut with legend */
+body.erp.lwb-v2 .erp-main .v2-donut{display:flex;gap:16px;align-items:center}
+body.erp.lwb-v2 .erp-main .v2-leg{list-style:none;margin:0;padding:0;display:grid;gap:7px;flex:1;min-width:0}
+body.erp.lwb-v2 .erp-main .v2-leg li{display:flex;align-items:center;gap:8px;font-size:13px}
+body.erp.lwb-v2 .erp-main .v2-leg i{width:10px;height:10px;border-radius:3px;flex:none}
+body.erp.lwb-v2 .erp-main .v2-leg span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.erp.lwb-v2 .erp-main .v2-leg b{font-family:var(--v2-num)}

@@ -23,3 +23,8 @@ test("Direct dispatch and Sales Tracking draw the hero from page numbers only",(
   for(const [f,end] of [["direct-vehicle.html","function filtered"],["sales-tracking.html","async function exportExcel"]]){const s=read(f);
     assert.match(s,/lwb-v2-charts\.js/,f);assert.match(s,/id="v2hero"/,f);
     const fn=s.slice(s.indexOf("function v2Hero"),s.indexOf(end,s.indexOf("function v2Hero")));assert.ok(fn.length>100,f);assert.doesNotMatch(fn,/client\.|rpc\(|\.from\(|await /,f)}});
+test("donut and Party Call Report hero",()=>{
+  const g={};new Function("window",read("lwb-v2-charts.js"))(g);const d=g.LWBV2.donut([["A",3,"#000"],["B",1,"#111"],["C",0,"#222"]],"75%","x");
+  assert.equal((d.match(/stroke-dasharray/g)||[]).length,2);assert.equal((d.match(/<li>/g)||[]).length,3);
+  const s=read("party-calls.html");assert.match(s,/id="v2hero"/);const fn=s.slice(s.indexOf("function v2Hero"),s.indexOf("function reportRows"));
+  assert.ok(fn.length>100);assert.doesNotMatch(fn,/client\.|rpc\(|\.from\(|await /)});
