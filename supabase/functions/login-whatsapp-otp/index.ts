@@ -15,7 +15,7 @@
  *   WA_OTP_TEMPLATE_LANG=en_US
  * Needs lwb_whatsapp_otp_setup.sql. See README_LOGIN_OTP.md.
  */
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 
 const allowedOrigins = ["https://luxurywristbrand.com", "https://www.luxurywristbrand.com", "https://luxury-wrist-brand.pages.dev"];
 // Newer supabase-js versions send extra headers, so the browser's requested list is allowed back.

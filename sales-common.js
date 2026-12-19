@@ -94,7 +94,7 @@
   }
   function loadScript(src){return new Promise((ok,fail)=>{const t=document.createElement("script");t.src=src;t.onload=ok;t.onerror=()=>fail(Error("Could not load Excel tool. Check internet."));document.head.appendChild(t)})}
   async function excel(file,sheets){
-    if(!window.XLSX)await loadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
+    if(!window.XLSX)await loadScript("/vendor/xlsx-0.20.3.full.min.js");
     const book=XLSX.utils.book_new();
     for(const s of sheets){const ws=XLSX.utils.aoa_to_sheet(LWBDate.rows([[s.title],[],s.head,...s.rows]));ws["!cols"]=s.head.map(h=>({wch:/Party|SKU|Salesman|Name/.test(h)?28:14}));XLSX.utils.book_append_sheet(book,ws,s.name.slice(0,31))}
     XLSX.writeFile(book,file+".xlsx");

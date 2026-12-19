@@ -616,7 +616,7 @@
     async function exportExcel(){
       try{
         if(!current||current.err||!current.rows.length){await ERPShell.alert("Nothing to export for this report.");return}
-        if(!window.XLSX)await loadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
+        if(!window.XLSX)await loadScript("/vendor/xlsx-0.20.3.full.min.js");
         const range=shortDate(el("from").value)+" to "+shortDate(el("to").value);
         const sheet=XLSX.utils.aoa_to_sheet(LWBDate.rows([["LUXURY WRIST BRAND — Inventory — "+current.title+(brand?" — "+brandName():"")],[range],[],current.xhead||current.head,...(tab==="stock"&&selected.size?current.rows.filter(r=>selected.has(r.id)):current.rows).map(r=>r.data)]));
         sheet["!cols"]=(current.xhead||current.head).map(h=>({wch:/SKU|Supplier|Party|Reference/.test(h)?30:15}));

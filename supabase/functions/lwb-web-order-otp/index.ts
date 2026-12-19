@@ -12,7 +12,7 @@
  *
  * Function name: lwb-web-order-otp   (Verify JWT OFF: website buyers have no login; the code is the check)
  */
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 
 const allowedOrigins = ["https://luxurywristbrand.com", "https://www.luxurywristbrand.com", "https://luxury-wrist-brand.pages.dev"];
 const corsFor = (origin, asked) => ({
@@ -43,6 +43,34 @@ function sixDigits() {
   return String(n).padStart(6, "0");
 }
 
+// Security checklist (Mohit, 19 Dec 2026): limit per internet address (IP) + CAPTCHA (Cloudflare Turnstile).
+// lwb_security_ip_limits.sql. Not set up yet (no table / no secret) = allowed, as before.
+function callerIp(req) {
+  return clean(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") ||
+    (req.headers.get("x-forwarded-for") || "").split(",")[0]).slice(0, 64);
+}
+async function ipAllowed(server, bucket, ip, max, seconds) {
+  if (!ip) return true;
+  const { data, error } = await server.rpc("lwb_ip_hit_ok", { p_bucket: bucket, p_ip: ip, p_max: max, p_seconds: seconds });
+  return error ? true : data !== false;
+}
+async function captchaOk(server, token, ip) {
+  const { data } = await server.from("lwb_security_config").select("turnstile_secret").eq("id", 1).maybeSingle();
+  const secret = clean(data?.turnstile_secret);
+  if (!secret) return true;
+  if (!clean(token)) return false;
+  try {
+    const form = new URLSearchParams({ secret, response: clean(token).slice(0, 2048) });
+    if (ip) form.set("remoteip", ip);
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      { method: "POST", body: form, signal: AbortSignal.timeout(8000) });
+    return (await r.json())?.success === true;
+  } catch {
+    // Cloudflare's check did not answer: do not block real people; the per-mobile and per-IP limits still apply.
+    return true;
+  }
+}
+
 Deno.serve(async (req) => {
   const cors = corsFor(req.headers.get("origin") || "", req.headers.get("access-control-request-headers") || "");
   const reply = (status, value) => new Response(JSON.stringify(value), { status, headers: cors });
@@ -64,6 +92,12 @@ Deno.serve(async (req) => {
     if (!serverUrl || !serverSecret || !waToken || !phoneId)
       return reply(503, { error: "Website orders are not set up right now. Please call us or order on WhatsApp." });
     const server = createClient(serverUrl, serverSecret, { auth: { autoRefreshToken: false, persistSession: false } });
+
+    const ip = callerIp(req);
+    if (!(await captchaOk(server, body?.captcha, ip)))
+      return reply(403, { error: "Please complete the check and tap Verify again.", captcha: true });
+    if (!(await ipAllowed(server, "web-otp", ip, 10, 3600)))
+      return reply(429, { error: "Too many codes from this network. Please try again after an hour." });
 
     // Reserve first (limits are checked and the code hash saved in one step), then send.
     const code = sixDigits();
