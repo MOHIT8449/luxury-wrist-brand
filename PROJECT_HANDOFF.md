@@ -49,6 +49,10 @@
 - Cache: `lwb-home.js` / `lwb-app.js` `?v=20261219qa` in `erp-shell.js`, `erp-shell.js?v=20261219qa` on all pages.
 - Test: `tests/dashboard-shortcuts` (no packages).
 
+## Old blurry logos still showing after the HD change (19 Dec 2026, Mohit)
+
+- Mohit's browser kept the old `assets/brands/*.webp` from its cache (same file names). Logo links on `index.html` now end in `?v=2`, so every browser fetches the new files. Next time a logo file is replaced, bump this number.
+
 ## No blurry images on the website (19 Dec 2026, Mohit)
 
 - Mohit: "blur image नहीं चाहिए किसी भी पेज पे"; use official logos / photos from the brands' own websites.
