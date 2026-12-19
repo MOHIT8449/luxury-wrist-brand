@@ -7,7 +7,7 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <script src="erp-date.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
-  <script src="erp-shell.js?v=20261219nd"></script>
+  <script src="erp-shell.js?v=20261219oa"></script>
 <script src="erp-list.js"></script>
   <script src="excel-io.js"></script>
   <script src="tally-note.js" defer></script>
@@ -17,7 +17,7 @@
   <script src="dup-note.js?v=20261126d"></script>
   <script src="ledger-rows.js?v=20261123a"></script>
   <script src="bill-change.js?v=20261206b"></script>
-  <script src="acc-hub.js?v=20261219st"></script>
+  <script src="acc-hub.js?v=20261219oa"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
     [hidden]{display:none!important}
@@ -399,7 +399,7 @@
         tab==="ret"?"Goods back from a party, in cases and pieces (value = CS + PCS ÷ PCS per case, × rate per case). On a billed PO a credit note is saved at once, so Due goes down; on a PO without Tally bill, make the bill for the value after the return; a New return (no bill) comes off the party's balance. Cancel (×) undoes it. Godown stock does not change here.":
         tab==="pay"?"A party payment is entered once on the main party and split over its bills; the rest is advance. Undo (×) puts a split back to advance; Cancel removes a wrong payment.":
         tab==="gst"?"GST month by month. ERP Sales GST = Tally bills of the month (bill date) × GST + cess of SKU Master (rate incl. tax); ERP Purchase GST = purchase bills of the month. These are check figures: the return is filed from Tally. Fill what was filed and paid (GSTR-1, GSTR-3B, tax as per 3B, ITC used, cash paid, challan). 3B is due by the 20th of the next month.":
-        tab==="bt"?"GST / Cash check: a bill made as the other kind than Sales Head / Admin chose, or a payment whose mode does not match the bill (GST bill = Bank / UPI / Cheque, Cash bill = Cash). Each one is kept with the reason; Admin and Sales Head get a bell. Admin checks it and taps OK.":
+        tab==="bt"?"Bill vs payment: the bill type and the way the money came do not match. A GST bill is paid by Bank / UPI / Cheque, a Cash bill in cash. Also listed: a bill made as the other type than Sales Head / Admin chose on the PO. Each row says what did not match; Admin and Sales Head get a bell. Admin checks it and taps OK.":
         tab==="chg"?"Any change of PO items (qty + / −, rate, SKU replaced, added or removed) goes to Admin with the value difference. Approved: the PO lines change and the Tally bill amount moves by the same difference, so To collect follows. Use ⓘ Items on a bill to start one.":
         "A main party (Party Master) and the names its Tally bills are made in. Outstanding, ledger and payments of all these names are on the main party. A name can be under one main party only.";
     }

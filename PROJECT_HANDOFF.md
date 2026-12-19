@@ -7,6 +7,23 @@
 
 
 
+## ONE Accounts: no Tally / Cashier / Party views (19 Dec 2026, Mohit)
+Mohit: "account एक ही रहना चाहिए", only some functions for the Cashier; no Tally / Cashier / Party modes. Nothing deleted.
+- `acc-hub.js` `merge(vs)`: `mount()` merges the views of `viewsFor(role, canParty)` into one view `acc` (hash `#acc`;
+  old `#tally` / `#cash` / `#party` links open it): tab row in groups Bills (make, made, chg, ret, bt) · Party (due, pay,
+  books ↗) · Bank & GST (stages, verify, deps, cheques, gst) · Cash (book, close, sum); More: grp, acrs, cdiff, dmg, dup,
+  staff, veh, setup — each only when one of the login's old views had it. Buttons = union. Cards: Admin make / due / verify /
+  chq / coll / hand; Accounts the old Tally cards; Cashier the old cash cards. No view chips. `LWBAccHub.view` still
+  reads "cash" for a cashier-only login (pages use it). `loadGst` also loads when the GST tab is there.
+- Tab `bt` renamed "⚠ Bill vs payment" (+ clearer note on party-billing.html, bell label in erp-operations-notifications.js).
+- Menu (`erp-shell.js`): "Accounts · Tally" -> "Accounts"; Cashier item -> title "Accounts", `r:"cashier"` (Admin no longer
+  gets a second item); "Party & Collections" -> "Party · To collect", `r:""` (only Accounts logins Admin ticked get it, so the
+  tick keeps working). Cashier bottom bar "Accounts". finance.html Work pages: one "Accounts" link.
+- SQL `lwb_acc_one_accounts_setup.sql`: Cash In head "Party payment" switched off (active = false); party money only via
+  💰 Party payment (the Cash In form already redirected it since 11 Dec). Old entries unchanged.
+- Cache: `acc-hub.js?v=20261219oa`, `erp-shell.js?v=20261219oa` on all pages.
+- Screenshots (mocked): project files `screenshots/accounts-pipeline/9-11-*.png`.
+
 ## Accounts > 📊 Stages tab: every money entry in 3 steps (19 Dec 2026, Mohit)
 Mohit (voice): Accounts entries were confusing; wanted one view for cash in / out, party payments, bank payments, CDM, contra
 (ICICI 0154 / 0013, Varachha 0509 / 0011) with PO-like stages and totals. Design preview shown first (project files
