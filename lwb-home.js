@@ -18,8 +18,8 @@
   const inr=n=>"₹"+Math.round(num(n)).toLocaleString("en-IN");
   const short=n=>{n=num(n);const a=Math.abs(n),s=n<0?"−":"";return a>=1e7?s+"₹"+(a/1e7).toFixed(2).replace(/\.?0+$/,"")+" Cr":a>=1e5?s+"₹"+(a/1e5).toFixed(a>=1e6?1:2).replace(/\.?0+$/,"")+" L":a>=1e3?s+"₹"+Math.round(a/1e3)+" K":s+"₹"+Math.round(a)};
   const QUICK=[["New PO","order-entry.html","cart"],["New Party","customer-master.html#new","users"],["PO List","warehouse-orders.html","note"],["PO List","my-sales.html#orders","note"],
-    ["Receipt","accounts-books.html?v=in","cash"],["Cash Out","accounts-books.html?v=out","cash"],["Cashier","accounts-dashboard.html#cash","cash"],["Dispatch","loading-dispatch.html","truck"],
-    ["Stock","inventory.html","stock"],["Ledger","accounts-books.html","book"],["Bills","party-billing.html","bill"],["Purchase","purchase-register.html","inbox"],
+    ["Receipt","accounts-books.html?v=rec","cash"],["Cash Out","accounts-dashboard.html?new=OUT","cash"],["Cashier","accounts-dashboard.html#cash","cash"],["Dispatch","loading-dispatch.html","truck"],
+    ["Stock","inventory.html","stock"],["Ledger","accounts-books.html?v=led","book"],["Bills","party-billing.html","bill"],["Purchase","purchase-register.html","inbox"],
     ["Targets","sales-targets.html","target"],["Call list","party-calls.html","phone"],["Tasks","tasks.html","tasks"],["Reports","reports.html","chart"],
     ["WhatsApp","whatsapp-reports.html","chat"],["Gate Pass","gate-pass.html","truck"],["Returns","driver-returns.html","undo"]];
   const TONES=["t1","t3","t2","t4","t6","t5"];
@@ -77,7 +77,7 @@
       (o?'<button type="button" class="lh-p gold" data-k="o"><small>Outstanding</small><b>'+esc(val(o)||"—")+"</b></button>":"")+"</div>";
     box.querySelector('[data-k="s"]').onclick=()=>open(s);
     const ob=box.querySelector('[data-k="o"]');if(ob)ob.onclick=()=>open(o);
-    const cb=box.querySelector('[data-k="c"]');if(cb)cb.onclick=()=>{location.href="accounts-books.html?v=in"};
+    const cb=box.querySelector('[data-k="c"]');if(cb)cb.onclick=()=>{location.href="accounts-books.html?v=rec"};
   }
   function apSecs(){return (window.__lwbApSecs||[]).filter(s=>s&&s.count)}
   function apCard(){
