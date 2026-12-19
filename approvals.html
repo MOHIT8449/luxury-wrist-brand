@@ -11,7 +11,7 @@
   <script src="erp-shell.js?v=20261219tk"></script>
   <script src="sales-common.js"></script>
   <script src="brand-filter.js"></script>
-  <script src="sku-rank.js?v=20261206s"></script><script src="approvals.js?v=20261211s"></script>
+  <script src="sku-rank.js?v=20261206s"></script><script src="approvals.js?v=20261219bk"></script><script src="excel-io.js"></script><script src="bank-read.js?v=20261219br"></script>
   <style>
     /* Approvals (Mohit, 7 Nov 2026): one card per kind of permission with its pending count; the card opens
        its list and the approval is given right here. Compact, no side scroll, buttons in one row. */
@@ -169,6 +169,31 @@
       .ap-acts .sl-btn{flex:1 1 0;min-width:0;padding:0 6px;overflow:hidden;text-overflow:ellipsis}
       .ap-acts select{flex:1.3 1 0;max-width:none}.ap-acts input{flex:1 1 0;width:auto}
     }
+    /* Bank statement check (Mohit, 19 Dec 2026): upload the statement here, matches to confirm, not-in-bank rows. */
+    .ap-tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:5px;padding:0 6px;margin-right:6px;white-space:nowrap;line-height:18px}
+    .ap-tag.ok{background:#e3f4ea;color:#13824a}.ap-tag.bad{background:#fdecea;color:#b3122b}
+    .ap-bs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0 0;font-size:12.5px}
+    .ap-bs .st{flex:1 1 300px;min-width:0;color:var(--erp-muted);overflow-wrap:anywhere}
+    .ap-bs .st b{color:var(--erp-ink);font-weight:600}.ap-bs .st .old{color:#b3122b;font-weight:600}
+    .ap-bs .sl-btn{height:30px;padding:0 10px;font-size:12.5px;white-space:nowrap}
+    .ap-bs .sl-btn.go{background:var(--erp-green);border-color:var(--erp-green);color:#fff}
+    @media(max-width:700px){.ap-bs .st{flex-basis:100%}.ap-bs .sl-btn{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}.ap-bs .lg{display:none}}
+    .ap-chip.ok{border-color:#bfe3cc;color:#13824a}.ap-chip.bad{border-color:#f0c4c4;color:#b3122b}
+    .ap-chip.ok.on{background:#13824a;color:#fff}.ap-chip.bad.on{background:#b3122b;color:#fff}
+    .bs-f{display:grid;gap:8px}.bs-f label{display:grid;gap:3px;font-size:12px;color:var(--erp-muted);font-weight:600}
+    .bs-f select,.bs-f input[type=file]{height:36px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 8px;font:inherit;font-size:13px;background:#fff;min-width:0;max-width:100%}
+    .bs-f input[type=file]{padding:5px 8px}
+    .bs-sum{border-radius:6px;padding:7px 9px;font-size:12.5px;background:#f4f8fb}.bs-sum.bad{background:#fdecea;color:#8a1020}.bs-sum.ok{background:#e9f6ee;color:#14532d}
+    .bs-sum b{font-variant-numeric:tabular-nums}
+    .bm-h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin-top:2px}.bm-h small{font-weight:400;color:var(--erp-muted)}
+    .bm-h label{margin-left:auto;font-weight:600;font-size:12px;display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+    .bm-r{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 8px;padding:6px 2px;border-bottom:1px solid var(--erp-line);align-items:start}
+    .bm-r input{width:17px;height:17px;margin:2px 0 0;accent-color:var(--erp-green)}
+    .bm-r .p{font-weight:600;text-transform:uppercase;overflow-wrap:anywhere}.bm-r .a{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+    .bm-r .m{grid-column:2/4;font-size:11.5px;color:var(--erp-muted);overflow-wrap:anywhere}
+    .bm-r .m i{font-style:normal;font-weight:700;border-radius:4px;padding:0 5px;margin-right:4px}.bm-r .m i.w{background:#fff0d6;color:#8a5200}.bm-r .m i.g{background:#e3f4ea;color:#13824a}
+    .bm-r.x{grid-template-columns:minmax(0,1fr) auto}.bm-r.x .m{grid-column:1/3}
+    .bm-r.x .a{color:#b3122b}
   </style>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v10">
 </head>
@@ -235,23 +260,24 @@
           '<span class="b diff">Diff <b>'+(l.diff<0?"−":"+")+'₹'+qn(Math.abs(l.diff))+'/pc</b></span>'+
           '<span class="b loss">Loss <b>₹'+qn(l.loss)+'</b><small> ('+qn(l.qty)+' pc)</small></span></li>').join("")+'</ul>'
         :i.lines&&i.lines.length?'<ul class="ap-lines">'+i.lines.map(l=>'<li>'+esc(l)+'</li>').join("")+'</ul>':"")+
-        (i.meta&&i.meta.length?'<div class="ap-meta">'+i.meta.map(esc).join(" · ")+'</div>':"")+
+        (i.tag||(i.meta&&i.meta.length)?'<div class="ap-meta">'+(i.tag?'<span class="ap-tag '+i.tag.k+'">'+esc(i.tag.t)+'</span>':"")+(i.meta||[]).map(esc).join(" · ")+'</div>':"")+
         '<div class="ap-acts">'+field+i.acts.map((a,n)=>a.href?'<a class="sl-btn ghost" href="'+esc(a.href)+'">'+esc(a.t)+'</a>':'<button type="button" class="sl-btn '+(a.kind==="view"?"ghost":a.kind)+'" data-a="'+n+'">'+esc(a.t)+'</button>').join("")+'</div></div>';
     }
     function drawPanel(){
       const s=secs.find(x=>x.key===cur),p=el("panel");
       if(!s){p.hidden=true;return}
       let items=s.items;
-      const chips=s.groups&&s.groups.length>1?'<div class="ap-chips">'+[{key:"*",name:"All banks",count:s.count,amount:s.amount}].concat(s.groups).map(g=>
-        '<button type="button" class="ap-chip'+((bankPick||"*")===g.key?" on":"")+'" data-g="'+esc(g.key)+'">'+esc(g.name)+' · '+g.count+' · '+short(g.amount)+'</button>').join("")+'</div>':"";
-      if(s.groups&&bankPick&&bankPick!=="*")items=items.filter(i=>i.group===bankPick);
+      const rc=s.key==="bank"?["found","miss"].map(k=>{const l=s.items.filter(i=>i.reco===k);return {key:"@"+k,cls:k==="found"?"ok":"bad",name:k==="found"?"🔗 In statement":"❓ Not in bank",count:l.length,amount:l.reduce((t,i)=>t+(Number(i.amount)||0),0)}}).filter(g=>g.count):[];
+      const chips=s.groups&&(s.groups.length>1||rc.length)?'<div class="ap-chips">'+[{key:"*",name:"All banks",count:s.count,amount:s.amount}].concat(s.groups.length>1?s.groups:[],rc).map(g=>
+        '<button type="button" class="ap-chip'+(g.cls?" "+g.cls:"")+((bankPick||"*")===g.key?" on":"")+'" data-g="'+esc(g.key)+'">'+esc(g.name)+' · '+g.count+' · '+short(g.amount)+'</button>').join("")+'</div>':"";
+      if(s.groups&&bankPick&&bankPick!=="*")items=items.filter(onPick);
       const amt=items.reduce((t,i)=>t+(Number(i.amount)||0),0);
       [...sel].forEach(id=>{if(!s.items.some(i=>String(i.id)===id))sel.delete(id)});
       p.innerHTML='<div class="ap-ph"><h2>'+esc(s.icon+" "+s.title)+'</h2><small>'+items.length+(items.length===1?" item":" items")+(amt&&s.key!=="stock"?" · "+(s.key==="change"?inr(amt):short(amt)):"")+'</small><span class="grow"></span>'+
         (canMany(s)&&items.length?'<span class="ap-mrow"><label class="ap-all" id="allLab"><input type="checkbox" id="selAll" aria-label="Select all"> All</label><span class="ap-selt" id="selT" hidden></span>'+
           (s.key==="bank"?'<select class="ap-mb" id="manyBank" aria-label="Bank for ticked rows" title="Bank for ticked rows that have no bank chosen" hidden>'+((items.find(i=>i.field)||{}).field||{options:[]}).options.map(o=>'<option value="'+esc(o.v)+'">'+esc(o.v?o.t:"Row's own bank")+'</option>').join("")+'</select>':"")+
           '<button type="button" class="sl-btn small many" id="many" disabled>'+esc(manyLabel(s,0))+'</button></span>':"")+
-        (s.page?'<a class="sl-btn ghost small ap-full" href="'+esc(s.page)+'" style="display:inline-flex;align-items:center;text-decoration:none">Full page →</a>':"")+'</div>'+chips+
+        (s.page?'<a class="sl-btn ghost small ap-full" href="'+esc(s.page)+'" style="display:inline-flex;align-items:center;text-decoration:none">Full page →</a>':"")+'</div>'+(s.key==="bank"?bankBar(s):"")+chips+
         (items.length?items.map(i=>item(i,s)).join(""):'<div class="ap-empty">✓ Nothing waiting here.</div>');
       p.hidden=false;
       selBar();
@@ -261,7 +287,8 @@
       return a.t+(n?" "+n:" selected");
     }
     // Ticked items that are on screen now (bank chip filter respected).
-    function shown(s){let items=s.items;if(s.groups&&bankPick&&bankPick!=="*")items=items.filter(i=>i.group===bankPick);return items}
+    function shown(s){let items=s.items;if(s.groups&&bankPick&&bankPick!=="*")items=items.filter(onPick);return items}
+    const onPick=i=>bankPick==="@found"?i.reco==="found":bankPick==="@miss"?i.reco==="miss":i.group===bankPick;
     function picked(s){return shown(s).filter(i=>sel.has(String(i.id))&&(s.manyHref||manyAct(i)))}
     function selBar(){
       const s=secs.find(x=>x.key===cur),p=el("panel");if(!s||!el("many"))return;
@@ -374,6 +401,107 @@
         go(()=>a.run(client,i,fv,why),a);
       });
     }
+    /* ---------- Bank statement check (Mohit, 19 Dec 2026) ----------
+       Upload a bank's statement here (same reader as Bank Statement). Money that is surely in the ERP
+       matches by itself; the rest is shown in "🔗 Match with statement" to tick and confirm. Rows the
+       statement covers but does not have get "❓ Not in bank statement" (and a task for Accounts + Admin). */
+    const today=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
+    const dayBefore=d=>{const x=new Date(d+"T12:00:00Z");x.setUTCDate(x.getUTCDate()-1);return x.toISOString().slice(0,10)};
+    const dm=d=>d?String(d).slice(8,10)+"/"+String(d).slice(5,7):"";
+    function bankBar(s){
+      const R=s.reco;if(!R)return "";
+      const y=dayBefore(today()),n=(R.proposals||[]).length,amt=(R.proposals||[]).reduce((t,x)=>t+(Number(x.amount)||0),0);
+      const st=(R.banks||[]).map(b=>esc(b.name)+' '+(b.to?'<b'+(b.to<y?' class="old"':'')+'>up to '+dm(b.to)+'</b>':'<span class="old">never uploaded</span>')).join(" · ");
+      return '<div class="ap-bs"><span class="st">Bank statement: '+(st||"no bank")+'</span>'+
+        '<button type="button" class="sl-btn ghost" id="bsUp">⬆ Upload<span class="lg"> statement</span></button>'+
+        '<button type="button" class="sl-btn'+(n?" go":" ghost")+'" id="bsMatch">🔗 Match<span class="lg"> with statement</span>'+(n?" · "+n+" · "+short(amt):"")+'</button></div>';
+    }
+    function popup(title,sub){
+      const back=document.createElement("div");back.className="cv-back";
+      back.innerHTML='<div class="cv" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="cv-hd"><div><small>'+esc(sub||"Bank payment check")+'</small><b>'+esc(title)+'</b></div><button type="button" class="cv-x" aria-label="Close">×</button></div><div class="cv-bd"></div><div class="cv-ft"></div></div>';
+      document.body.append(back);document.body.classList.add("cv-open");
+      const close=()=>{back.remove();document.body.classList.remove("cv-open");document.removeEventListener("keydown",k,true)};
+      const k=e=>{if(e.key==="Escape"&&!document.querySelector(".erp-dlg-back")){e.preventDefault();e.stopPropagation();close()}};
+      document.addEventListener("keydown",k,true);
+      back.addEventListener("click",e=>{if(e.target===back||e.target.closest(".cv-x"))close()});
+      return {back,bd:back.querySelector(".cv-bd"),ft:back.querySelector(".cv-ft"),close};
+    }
+    function openUpload(){
+      if(document.querySelector(".cv-back"))return;
+      const s=secs.find(x=>x.key==="bank"),R=s&&s.reco;
+      if(!R){alert("Bank statement check is not set up yet. It sets itself up when this change is merged.",{title:"Not ready"});return}
+      const y=dayBefore(today()),banks=R.banks||[];
+      const first=banks.find(b=>String(b.id)===bankPick)||banks.slice().sort((a,b)=>String(a.to||"").localeCompare(String(b.to||"")))[0]||{};
+      const P=popup("⬆ Upload bank statement");let got=null;
+      P.bd.innerHTML='<div class="bs-f"><label>Bank<select id="bsB">'+banks.map(b=>'<option value="'+b.id+'"'+(b.id===first.id?" selected":"")+'>'+esc(b.name)+(b.account_no?" · "+esc(b.account_no):"")+' — '+(b.to?"up to "+dm(b.to):"never uploaded")+'</option>').join("")+'</select></label>'+
+        '<label>Statement file (Excel or CSV from net banking)<input type="file" id="bsF" accept=".xlsx,.xls,.csv,.txt"></label>'+
+        '<div class="bs-sum" id="bsS">Any dates: lines already uploaded are skipped by themselves. Money already in the ERP is matched; you see the rest before anything is confirmed.</div></div>';
+      P.ft.innerHTML='<button type="button" class="sl-btn ghost" id="bsX">Cancel</button><button type="button" class="sl-btn ok" id="bsGo" disabled style="margin-left:auto">Upload</button>';
+      const sum=P.bd.querySelector("#bsS"),go=P.ft.querySelector("#bsGo"),bid=()=>Number(P.bd.querySelector("#bsB").value);
+      const say=(h,k)=>{sum.className="bs-sum"+(k?" "+k:"");sum.innerHTML=h};
+      async function readIt(){
+        const f=P.bd.querySelector("#bsF").files[0];got=null;go.disabled=true;go.textContent="Upload";if(!f)return;
+        if(/\.pdf$/i.test(f.name)){say("PDF cannot be read. In net banking, download the statement as <b>Excel</b> or <b>CSV</b> and choose that file.","bad");return}
+        say("Reading "+esc(f.name)+"…");
+        try{let saved=null;try{saved=JSON.parse(localStorage.getItem("lwbBankMap:"+bid())||"null")}catch(_){}
+          const r=await LWBBankRead.read(f,saved);
+          if(!r.ok||!r.rows.length){say("The date and amount columns were not found in this file. Open <a href=\"bank-statement.html\">Bank Statement</a> to choose the columns once; after that this bank's files are read here too.","bad");return}
+          got={file:f.name,...r};
+          const ds=r.rows.map(x=>x.date).sort(),ins=r.rows.filter(x=>x.credit),outs=r.rows.filter(x=>x.debit),t=(a,k)=>a.reduce((n,x)=>n+x[k],0);
+          say('<b>'+r.rows.length+' lines</b> · '+dmy(ds[0])+' – '+dmy(ds[ds.length-1])+' · In <b style="color:#13824a">'+inr(t(ins,"credit"))+'</b> ('+ins.length+') · Out <b style="color:#b3122b">'+inr(t(outs,"debit"))+'</b> ('+outs.length+')'+(r.bad?' · '+r.bad+' rows without amount left out':""),"ok");
+          go.disabled=false;go.textContent="Upload "+r.rows.length+" lines"}
+        catch(e){say(esc(errText(e)),"bad")}
+      }
+      P.bd.querySelector("#bsF").onchange=readIt;P.bd.querySelector("#bsB").onchange=readIt;
+      P.ft.querySelector("#bsX").onclick=P.close;
+      go.onclick=async()=>{if(!got)return;go.disabled=true;P.ft.querySelector("#bsX").disabled=true;say("Uploading "+got.rows.length+" lines and matching…");
+        try{const b=bid(),r=await client.rpc("lwb_bank_stmt_import",{p_bank_id:b,p_file:got.file,p_rows:got.rows});if(r.error)throw r.error;
+          const x=r.data;try{localStorage.setItem("lwbBankMap:"+b,JSON.stringify(LWBBankRead.sig(got.aoa,got.det)))}catch(_){}
+          try{const m=await client.rpc("lwb_bank_rematch",{p_bank_id:b});if(!m.error)x.matched+=Number(m.data)||0}catch(_){}
+          P.close();
+          const bank=(banks.find(z=>z.id===b)||{}).name||"";
+          await load();
+          openMatch(bank+": "+dmy(x.from)+" – "+dmy(x.to)+" uploaded. "+x.new+" new line"+(x.new===1?"":"s")+", "+x.skipped+" already there. "+x.matched+" matched by itself (left the list).")}
+        catch(e){say(esc(errText(e)),"bad");go.disabled=false;P.ft.querySelector("#bsX").disabled=false}};
+    }
+    async function openMatch(note){
+      if(document.querySelector(".cv-back"))return;
+      const P=popup("🔗 Match with bank statement");
+      P.bd.innerHTML=(note?'<div class="bs-sum ok">'+esc(note)+'</div>':"")+'<div class="cv-load">Checking the statements…</div>';
+      let R;try{const r=await client.rpc("lwb_bank_reco_preview",{p_bank_id:null});if(r.error)throw r.error;R=r.data}
+      catch(e){P.bd.innerHTML='<div class="bs-sum bad">'+esc(errText(e))+'</div>';return}
+      const bn=id=>((R.banks||[]).find(b=>b.id===id)||{}).name||"";
+      const L=R.proposals||[],M=(R.missing&&R.missing.items)||[];
+      // Ticked first: cash deposit pieces, a remembered sender, or the only one of that amount; same amounts near by: look first.
+      const pre=x=>(x.kind==="CASH"&&!(Number(x.short)>0))||x.sure_party||!x.many||Number(x.dd)<=1;
+      const who=x=>x.party||(x.remainder?"Deposit remainder":x.kind==="CASH"?"Cash deposit":x.category||"Entry");
+      P.bd.innerHTML=(note?'<div class="bs-sum ok">'+esc(note)+'</div>':"")+
+        '<div class="bm-h">✓ Found in the statement <small>'+L.length+' · '+inr(L.reduce((t,x)=>t+Number(x.amount),0))+'</small>'+(L.length?'<label><input type="checkbox" id="bmAll"> All</label>':"")+'</div>'+
+        (L.length?'<div>'+L.map((x,n)=>'<label class="bm-r"><input type="checkbox" data-n="'+n+'"'+(pre(x)?" checked":"")+'><span class="p">'+esc(who(x))+'</span><span class="a">'+inr(x.amount)+'</span>'+
+          '<span class="m">'+(x.kind==="CASH"&&Number(x.short)>0?'<i class="w">machine took '+inr(x.bank_amount)+' · '+inr(x.short)+' stays pending (with the person)</i>':
+            x.kind==="CASH"&&x.also?'<i class="g">with '+inr(x.also.amount)+' remainder of '+dmy(x.also.date)+' = '+inr(x.bank_amount)+'</i>':
+            x.kind==="CASH"?'<i class="g">'+x.lines.length+' cash line'+(x.lines.length===1?"":"s")+' add up</i>':x.many?'<i class="w">same amount, check</i>':'<i class="g">only one</i>')+
+          'ERP '+dmy(x.date)+' · '+esc(x.mode||"")+' → '+esc(bn(x.bank_id))+' '+dmy(x.lines[0].date)+' · '+esc(x.lines.map(l=>l.narration||"").slice(0,2).join(" | ").slice(0,90))+'</span></label>').join("")+'</div>'
+          :'<div class="cv-note">Nothing more to match. Upload the latest statement of each bank to check more.</div>')+
+        '<div class="bm-h" style="margin-top:6px">❓ Not in bank statement <small>'+M.length+' · '+inr((R.missing||{}).amount||0)+' · a task is made for these</small></div>'+
+        (M.length?'<div>'+M.slice(0,60).map(m=>'<div class="bm-r x"><span class="p">'+esc(m.party||(m.kind==="DEPOSIT"?"Cash deposit":"Entry"))+'</span><span class="a">'+inr(m.amount)+'</span><span class="m">'+dmy(m.date)+' · '+esc(m.mode||"")+(m.bank_id?' · '+esc(bn(m.bank_id)):"")+(m.by?' · by '+esc(m.by):"")+'</span></div>').join("")+(M.length>60?'<div class="cv-note">… and '+(M.length-60)+' more (see ❓ Not in bank in the list).</div>':"")+'</div>'
+          :'<div class="cv-note">None. Entries after the last statement date wait for the next upload.</div>');
+      P.ft.innerHTML='<button type="button" class="sl-btn ghost" id="bmX">Close</button><button type="button" class="sl-btn ok" id="bmGo" style="margin-left:auto" disabled>Confirm</button>';
+      const go=P.ft.querySelector("#bmGo"),boxes=[...P.bd.querySelectorAll("[data-n]")],all=P.bd.querySelector("#bmAll");
+      const upd=()=>{const t=boxes.filter(b=>b.checked).map(b=>L[Number(b.dataset.n)]);go.disabled=!t.length||busy;go.textContent=t.length?"✓ Confirm "+t.length+" · "+short(t.reduce((a,x)=>a+Number(x.amount),0)):"Confirm";
+        if(all){all.checked=t.length===boxes.length;all.indeterminate=t.length>0&&t.length<boxes.length}};
+      boxes.forEach(b=>b.onchange=upd);if(all)all.onchange=()=>{boxes.forEach(b=>b.checked=all.checked);upd()};upd();
+      P.ft.querySelector("#bmX").onclick=P.close;
+      go.onclick=async()=>{const t=boxes.filter(b=>b.checked).map(b=>L[Number(b.dataset.n)]);if(!t.length)return;
+        if(!await confirm("Mark "+t.length+" entr"+(t.length===1?"y":"ies")+" ("+inr(t.reduce((a,x)=>a+Number(x.amount),0))+") as received in the bank?\nThey leave Bank payment check. Admin can undo on Bank Statement.",{title:"Confirm bank matches"}))return;
+        busy=true;go.disabled=true;go.textContent="Saving…";
+        try{const r=await client.rpc("lwb_bank_reco_apply",{p_items:t.map(x=>({src:x.src,id:x.id,lines:x.lines.map(l=>l.id),short:Number(x.short)>0,also:x.also||undefined}))});if(r.error)throw r.error;
+          busy=false;P.close();await load();
+          const e=r.data.errors||[];
+          if(e.length)await alert(r.data.done+" confirmed ("+inr(r.data.amount)+").\n\nNot done ("+e.length+"):\n"+e.slice(0,8).map(x=>"• "+x.error).join("\n"),{kind:"error",title:"Bank matches"});
+          else if(ERPShell.done)await ERPShell.done(r.data.done+" entries confirmed in the bank ("+inr(r.data.amount)+").",{title:"In bank ✓"});}
+        catch(e){busy=false;await alert(errText(e),{kind:"error",title:"Not done"});upd()}};
+    }
     function pick(k,scroll){
       if(k!==cur)sel.clear();cur=k;bankPick="";try{history.replaceState(null,"","#"+k)}catch(e){}
       drawCards();drawPanel();
@@ -393,6 +521,8 @@
       el("panel").addEventListener("click",async e=>{
         const g=e.target.closest("[data-g]");if(g){bankPick=g.dataset.g;drawPanel();return}
         if(e.target.closest("#many")){many();return}
+        if(e.target.closest("#bsUp")){openUpload();return}
+        if(e.target.closest("#bsMatch")){openMatch();return}
         const b=e.target.closest("button[data-a]");if(b){act(b);return}
         const r=e.target.closest(".ap-click");
         if(r&&!e.target.closest("a,button,select,input,label")){const s=secs.find(x=>x.key===cur),i=s&&s.items.find(x=>String(x.id)===r.dataset.id);if(i&&i.detail)openDetail(i)}
