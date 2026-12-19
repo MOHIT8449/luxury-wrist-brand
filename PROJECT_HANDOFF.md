@@ -7,6 +7,19 @@
 
 
 
+## Login page came twice + premium home page (19 Dec 2026, Mohit)
+- Mohit (voice): the login page seems to come twice in the app; make the home page (before login) premium with UI/UX Pro Max.
+- Cause: `login.html` `goToErp()` opened the ERP with `location.assign`, so the login page stayed in the back history.
+  Back from the Dashboard (Android app back button too) opened the login page again, often restored from the browser's
+  back memory with the old form, so staff logged in a second time. Now `location.replace`; a page restored by Back
+  (`pageshow` persisted) reloads and checks the login afresh.
+- Saved session on the device: `html.lwb-checking` (set before paint when the Supabase token is in localStorage) hides the
+  login form and shows "Opening your ERP..." until the check ends (OTP / lock / MPIN forms still show; 15 s safety).
+- `index.html` premium layer (CSS block "Premium look" + small HTML): glass header that turns solid on scroll, bigger gold
+  gradient hero title, stats in one glass strip, moving brand-logo ribbon (pauses on hover, static with reduced motion),
+  dark numbered Business cards, closing "Partner with us" call to action, softer cards. Content and links unchanged.
+- Test: `tests/login-once` (node --test). Screenshots: project files `screenshots/login-home-v2/`.
+
 ## Admin + Common: new look (lwb-v2) + Team Work Report chart (19 Dec 2026)
 - Opted in (17): settings, users, staff-app, team-report, change-history, brand-reset, order-history-days, accounts-reset, backups, system-test, dashboard, approvals, tasks, dial-book, complaint-box, keyboard-shortcuts, reports. `mobile-demo` left out (demo page, loads the shell only outside demo mode).
 - `team-report.html` `v2Hero()`: tons loaded per day (last 31 days in range) and top 5 drivers by tons, from `pos`. Called in `render()` after `renderKpis()`; no data reads.
