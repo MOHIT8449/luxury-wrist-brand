@@ -11,3 +11,11 @@ test("lwb-v2.css only styles body.lwb-v2 and has no imports or urls",()=>{const 
   for(const r of c.split("}").map(x=>x.split("{")[0].trim()).filter(x=>x&&!x.startsWith("@")))for(const sel of top(r))assert.match(sel.trim(),/^body\.erp\.lwb-v2\b/,sel)});
 test("the green button colour skips KPI cards",()=>{for(const f of ["erp-shell.css","lwb-corporate.css"]){const c=read(f);
   for(const m of c.matchAll(/:is\(\.green,\.btn-green,\.approve,\.accept\)([^{]*)\{background/g))assert.match(m[1],/:not\(\[class\*=kpi\]\)/,f)}});
+test("charts draw from numbers only and My Sales wires the hero",()=>{
+  const js=read("lwb-v2-charts.js");assert.doesNotMatch(js,/fetch\(|client\.|supabase|addEventListener/);
+  const g={};new Function("window",js)(g);const V=g.LWBV2;
+  assert.match(V.ring(64.7,"64.7%","achieved"),/stroke-dasharray/);assert.doesNotMatch(V.ring(null,"—","not set"),/stroke-dasharray/);
+  assert.equal((V.bars([["01",10],["02",20,true]]).match(/class="v2-bar[ "]/g)||[]).length,2);
+  assert.match(V.top([["<b>x</b>",5,"1 cs"]]),/&#60;b&#62;x/);
+  const ms=read("my-sales.html");assert.match(ms,/lwb-v2-charts\.js/);assert.match(ms,/id="v2hero"/);assert.match(ms,/body\.ms-list-mode #v2hero/);
+  const fn=ms.slice(ms.indexOf("function v2Hero"),ms.indexOf("// ---- My Orders"));assert.doesNotMatch(fn,/client\.|rpc\(|\.from\(/)});
