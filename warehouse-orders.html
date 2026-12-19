@@ -1589,12 +1589,12 @@
 <script src="erp-shell.js?v=20261219fx" data-auto defer></script>
 <script src="dial-book.js?v=20261201a" defer></script>
 <script src="erp-list.js"></script>
-<script src="erp-colfilter.js"></script>
+<script src="erp-colfilter.js?v=20261219fb"></script>
 <script src="sku-rank.js?v=20261206s"></script><script src="po-share.js?v=20261206s"></script>
 <script src="dup-note.js?v=20261126d"></script>
 <script src="excel-io.js"></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
-<link rel="stylesheet" href="po-list-cards.css?v=20261219pp">
+<link rel="stylesheet" href="po-list-cards.css?v=20261219fb">
 </head>
 
 <body class="lwb-v2 po-gold">
@@ -5584,7 +5584,7 @@ function renderOrders() {
 
     area.className = "empty";
 
-    area.innerHTML = PO_CF.chips("po", PO_CF_HEAD) +
+    area.innerHTML = `<div class="po-lhead po-lhead-f">${PO_CF.bar("po", PO_CF_HEAD)}</div>` + PO_CF.chips("po", PO_CF_HEAD) +
       pofkEmpty(filter, PO_CF.count("po") ? `<button type="button" class="btn btn-light" onclick="PO_CF.clear('po')">✕ Clear column filters</button>` : "");
 
     return;
@@ -5601,6 +5601,7 @@ function renderOrders() {
         aria-label="Select all on this page"><span>Select all <b>${pageOrders.length}</b></span></label>
       ${filtered.length > pageOrders.length ? `<button type="button" class="pl-tab" onclick="pickAllFiltered()">☑ All ${filtered.length} of this tab</button>` : ""}
       <span class="pl-hint">Tick POs to Approve, give Transport, Print or mark Delivered together</span>
+      ${PO_CF.bar("po", PO_CF_HEAD)}
     </div>` + PO_CF.chips("po", PO_CF_HEAD) + `
     <table>
 
