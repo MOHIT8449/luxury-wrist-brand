@@ -12,6 +12,10 @@
 
 
 
+## Stock & Dispatch: new look + Daily Labour chart (19 Dec 2026, Mohit)
+- `lwb-v2.css` opt-in on 15 Stock & Dispatch pages (all but `inventory.html`, which keeps Mohit's HCCB-portal layout of 18 Dec).
+- `labour.html` Day-wise tab: "Labour charge per day" bars (last 30 days, today gold) above the table, from `DAYS` only (`v2Days`).
+
 ## Party Call Report rebuilt like the design demo (19 Dec 2026, Mohit)
 - `party-calls.html` Call Report tab: `#v2hero` under the KPI cards: Call results donut (order taken % in the middle) and Calls per person (top 6). From `drawReport()` rows only. New `LWBV2.donut` in `lwb-v2-charts.js`.
 - Mohit (19 Dec, typed): "merge karte rehna" — PRs of this redesign are merged once tests and checks pass; a failing one is not merged and is reported.

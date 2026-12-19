@@ -92,3 +92,4 @@ body.erp.lwb-v2 .erp-main .v2-leg li{display:flex;align-items:center;gap:8px;fon
 body.erp.lwb-v2 .erp-main .v2-leg i{width:10px;height:10px;border-radius:3px;flex:none}
 body.erp.lwb-v2 .erp-main .v2-leg span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.erp.lwb-v2 .erp-main .v2-leg b{font-family:var(--v2-num)}
+body.erp.lwb-v2 .erp-main .v2-hero.v2-one{grid-template-columns:minmax(0,1fr)!important}
