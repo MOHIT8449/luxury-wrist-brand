@@ -12,6 +12,20 @@
 
 
 
+## Accounts: module steps + late Task (19 Dec 2026, Mohit: "every module like PO steps, a Task when late")
+
+- `acc-hub.js` `steps()`: module pages show a step strip with counts. Each step opens its tab.
+  - Bills: ① to make (with the late count) → ② made, to verify → ③ verified.
+  - Cheques: ① in hand → ② deposited → ③ cleared / bounced.
+  - Counts come from `party-billing.html` (`makeLate` = loaded before yesterday) and `accounts-dashboard.html` (`chqHand / chqDep / chqLateH / chqLateD`).
+- `lwb_acc_late_task_setup.sql`: `lwb_task_acc_late_sync()` runs in the 10-minute task job. `lwb_task_auto_sync` is redefined with all 5 parts, so run this file after the purchase-check and ECRS files.
+  - BILL_LATE: a PO loaded more than 24 hours ago with no Tally bill.
+  - CHQ_LATE: a cheque in hand 2+ days after its date, or deposited 3+ days ago and not cleared.
+  - One task per active Accounts user (Admin when there is none). Each PO or cheque is a step. The task closes by itself when nothing is left.
+  - The bank tasks (upload, suspense, not found, bank check) already existed.
+  - Live on 19 Dec: 19 POs fit BILL_LATE.
+- Test: `tests/bank-statement/acc-late-task.test.mjs`.
+- Next: mismatch popups for Admin and Sales Head, and the daily ledger tie-out (a return with no credit note or refund).
 ## Document scan, upload progress sheet, smaller photos (19 Dec 2026, Mohit)
 Mohit worried uploads would fill storage and asked about an office PC file server. Checked live: ~153 MB in Storage, Pro plan
 has 100 GB, full use of every upload type estimated at ~25 GB / year (about 4 years; then ~$0.021 / GB / month). Advice: stay
