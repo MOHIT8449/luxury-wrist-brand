@@ -9,12 +9,12 @@
 <script src="brand-filter.js"></script>
   <script src="erp-date.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
-  <script src="erp-shell.js?v=20261219nd"></script>
+  <script src="erp-shell.js?v=20261219oa"></script>
 <script src="erp-list.js"></script>
   <script src="excel-io.js"></script>
   <script src="party-pay.js?v=20261211cb"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="dup-note.js?v=20261126d"></script>
-  <script src="acc-hub.js?v=20261211cb"></script>
+  <script src="acc-hub.js?v=20261219oa"></script>
   <script src="handover-slip.js?v=20261128s"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
@@ -354,6 +354,47 @@
       .sh-t td:nth-child(2){grid-area:w}.sh-t td:nth-child(3){grid-area:b;color:#6b7785;font-size:12px}.sh-t td:nth-child(3)::before{content:"Book "}
       .sh-t td:nth-child(4){grid-area:h;text-align:right!important}.sh-t td:nth-child(5){grid-area:r;text-align:right!important}
     }
+    /* Stages tab (lwb_acc_pipeline_setup.sql, Mohit 19 Dec 2026): ① Entered -> ② Waiting -> ③ Done */
+    .stg-st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 18px repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}
+    .stg-b{position:relative;text-align:left;border:1.5px solid var(--erp-line,#e8e2d2);border-radius:12px;padding:9px 10px 9px 14px;background:#fff;font:inherit;cursor:pointer;color:inherit;min-width:0}
+    .stg-b:before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:4px;border-radius:4px;background:var(--c)}
+    .stg-b[aria-pressed=true]{border-color:#002f37;box-shadow:0 0 0 2px rgba(0,47,55,.12)}
+    .stg-b .k{display:block;font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--c)}
+    .stg-b b{display:block;font-size:20px;font-weight:800;margin:1px 0;color:var(--v,#1b2326)}.stg-b small{display:block;font-size:12px;color:var(--erp-muted,#6b7478)}
+    .stg-sep{display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;font-size:10px;letter-spacing:1px;color:#b9b29e}
+    .stg-f{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.stg-f .sp{flex:1}
+    .stg-f button{height:30px;border:1.5px solid var(--erp-line,#e8e2d2);background:#fff;border-radius:99px;padding:0 10px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap;color:inherit}
+    .stg-f button[aria-pressed=true]{background:#002f37;border-color:#002f37;color:#fff;font-weight:700}
+    .stg-f .n{background:#c9a227;color:#002f37;border-radius:9px;padding:0 6px;font-size:11px;font-weight:800;margin-left:4px}
+    .stg-t{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}
+    .stg-t th{background:#fbf8f0;color:var(--erp-muted,#6b7478);font-size:12px;text-align:right;padding:7px 9px;border-bottom:1px solid #e8e2d2;white-space:nowrap}
+    .stg-t td{padding:8px 9px;border-bottom:1px solid #f1ece0;text-align:right;white-space:nowrap}.stg-t th:first-child,.stg-t td:first-child{text-align:left}
+    .stg-t tbody tr{cursor:pointer}.stg-t tbody tr:hover{background:#fbf8f0}.stg-t tr.on{background:#fff7e0}
+    .stg-t td small{display:block;color:var(--erp-muted,#6b7478);font-size:11.5px}.stg-t tfoot td{background:#fbf8f0;font-weight:800}
+    .stg-w{color:#b26a00}.stg-d{color:#13824a}.stg-x{color:#c8102e}.stg-na{color:#b9b29e}
+    .stg-bar{display:flex;height:6px;border-radius:6px;overflow:hidden;background:#eee;min-width:80px}.stg-bar i{display:block}
+    .stg-m{display:none}
+    .stg-two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
+    .stg-c{border:1px solid #e8e2d2;border-radius:12px;padding:10px 12px;margin:0 0 12px;background:#fff}
+    .stg-c h3{margin:0 0 6px;font-size:14px;color:#002f37}.stg-c h3 small{font-weight:400;color:var(--erp-muted,#6b7478);font-size:12px}
+    .stg-r{display:grid;grid-template-columns:minmax(0,1fr) 150px 110px;gap:8px;align-items:center;padding:8px 2px;border-bottom:1px solid #f1ece0;cursor:pointer}
+    .stg-r:last-child{border-bottom:0}.stg-r .p b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stg-r .p small{color:var(--erp-muted,#6b7478);font-size:12px}
+    .stg-r .a{text-align:right;font-weight:800;font-size:14.5px}
+    .stg-dots{display:flex;align-items:center}.stg-dots i{width:10px;height:10px;border-radius:50%;background:#ddd6c4;flex:none}.stg-dots u{height:2px;width:22px;background:#ddd6c4}
+    .stg-dots i.d,.stg-dots u.d{background:#13824a}.stg-dots i.w{background:#b26a00;box-shadow:0 0 0 3px #fde7bf}.stg-dots i.x{background:#c8102e;box-shadow:0 0 0 3px #f8d3d9}
+    .stg-l{font-size:11.5px;font-weight:700;margin-top:2px}
+    .stg-ct{border:1.5px solid #e8e2d2;border-radius:10px;padding:8px 10px;margin:0 0 6px}.stg-ct .h{display:flex;justify-content:space-between;gap:8px}
+    .stg-legs{display:grid;grid-template-columns:1fr 18px 1fr;gap:4px;align-items:center;margin-top:6px;font-size:12px}
+    .stg-leg{background:#fff4e0;border-radius:8px;padding:5px 8px}.stg-leg.ok{background:#e9f6ee}.stg-leg b{display:block}
+    .stg-bk{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #f1ece0;align-items:center}.stg-bk:last-child{border-bottom:0}
+    .stg-bk small{display:block;color:var(--erp-muted,#6b7478);font-size:12px}.stg-bk .r{text-align:right}.stg-bk .old{color:#c8102e;font-weight:700}
+    @media(max-width:759px){
+      .stg-st{grid-template-columns:1fr 1fr}.stg-sep{display:none}.stg-b b{font-size:17px}
+      .stg-b[data-sus]{grid-column:1/3}.stg-t{display:none}.stg-m{display:block;margin:0 0 12px}
+      .stg-mc{border-bottom:1px solid #f1ece0;padding:8px 0;cursor:pointer}.stg-mc .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:5px}
+      .stg-mc .g div{background:#fbf8f0;border-radius:8px;padding:4px 6px;font-size:11px;color:var(--erp-muted,#6b7478)}.stg-mc .g b{display:block;font-size:12.5px}
+      .stg-two{grid-template-columns:1fr}.stg-r{grid-template-columns:minmax(0,1fr) auto}.stg-r .s{grid-column:1/3;grid-row:2}
+    }
   </style>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v8">
 </head>
@@ -469,7 +510,7 @@
         X=ex.error?{entries:{},staff_heads:[],payees:[]}:ex.data;S=st.error?[]:(st.data||[]).filter(x=>!x.third_party); // third-party drivers: no salary / advance (paid on the vehicle)
         V=vl.error?[]:(vl.data||[]);VR=vr.error||!vr.data?{vehicles:[],entries:{}}:vr.data;
         D.lines.forEach(l=>{l.x=l.src==="ENTRY"&&X.entries[l.id]||null;l.veh=l.src==="ENTRY"&&VR.entries[l.id]||null});
-        say("");render();shiftWatch();
+        say("");PL=null;render();shiftWatch();
         // bills due / advance per main party (Billing & Outstanding); the dashboard works without it
         // (Cashier view: only for the Party payment popup; no bill cards)
         const bills=LWBAccHub.view!=="cash";if(bills)LWBAccHub.loadGst(client);
@@ -566,7 +607,7 @@
     function renderTab(){
       if(tab==="out"){location.href="party-billing.html?tab=due";return}   // Party outstanding = To collect of Billing
       LWBAccHub.setTab(tab);LWBAccHub.counts({verify:D.pending.length,chq:chequesDue().length});
-      if(tab==="sum")renderSummary();else if(tab==="book")renderBook();else if(tab==="verify")renderVerify();else if(tab==="out")renderOutstanding();else if(tab==="close")renderCloses();else if(tab==="staff")renderStaff();else if(tab==="veh")renderVehicles();else if(tab==="cheques")renderCheques();else if(tab==="deps")renderDeposits();else if(tab==="cdiff")renderCashDiff();else if(tab==="dmg")renderDamaged();else if(tab==="dup")renderDup();else renderSetup();
+      if(tab==="sum")renderSummary();else if(tab==="book")renderBook();else if(tab==="verify")renderVerify();else if(tab==="stages")renderStages();else if(tab==="out")renderOutstanding();else if(tab==="close")renderCloses();else if(tab==="staff")renderStaff();else if(tab==="veh")renderVehicles();else if(tab==="cheques")renderCheques();else if(tab==="deps")renderDeposits();else if(tab==="cdiff")renderCashDiff();else if(tab==="dmg")renderDamaged();else if(tab==="dup")renderDup();else renderSetup();
     }
     function statusTag(l){
       if(l.status==="PENDING")return '<span class="tag t-amb">Waiting bank check</span>';
@@ -618,6 +659,100 @@
       el("bookXl").onclick=()=>LWBExcel.write("accounts-daybook-"+from+"-to-"+to,[{name:"Day book",rows:[["Date","Time","Type","Head","Party","Mode","Amount","Ref","PO","Bank","Bank check","From","Remark","Entered by"],
         ...list.map(l=>[dmy(l.date),lt(l),isSwap(l)?"Friend swap: "+swapDir(l).replace("→","then"):{IN:"Cash In",OUT:"Cash Out",DEPOSIT:"Bank deposit",WITHDRAW:"Cash from bank"}[l.kind],l.category||"",l.party||"",MODE_NAME[l.mode],r2(l.amount),l.ref||"",l.order_no||"",bankName(l.bank_id),{PENDING:"Waiting",VERIFIED:"Verified",REJECTED:"Not in bank",NA:""}[l.status],SRC_NAME[l.src]||"",l.remark||"",l.by||""])]}]).catch(e=>say(e.message,true));
       el("tabBody").querySelectorAll("[data-line]").forEach(b=>b.onclick=()=>{const [s,i]=b.dataset.line.split("|");showLine(D.lines.find(l=>l.src===s&&l.id===i))});
+    }
+
+    /* ---------- Stages tab (lwb_acc_pipeline_setup.sql, Mohit 19 Dec 2026) ----------
+       Every money entry of the chosen dates in 3 steps: ① Entered -> ② Waiting -> ③ Done.
+       Bank-checked entries (UPI / NEFT / cheque / deposit): Waiting = bank check pending, Done = in bank (statement match or
+       by hand), ✗ = not in bank. Bank payment / cash from bank / contra: Done when a statement line is matched to it.
+       Cash in / out: Done when the day is closed (cash counted). ⚠ Suspense = statement lines with no ERP entry. */
+    let PL=null,plBusy=false,stS="wait",stT="",stB="";
+    const isContra=l=>/^contra\b/i.test(String(l.category||""));
+    const ST_TYPES=[["cin","💵","Cash in","party cash, other cash in"],["cout","💸","Cash out","expenses, salary, advance"],
+      ["upi","📲","Party payment · UPI",""],["neft","👥","Party payment · NEFT / RTGS",""],["chq","🧾","Party payment · Cheque",""],
+      ["cdm","🏧","Cash deposit (CDM)","cash put in the bank"],["bpay","🏦","Bank payment (we paid)","checked with money-out lines"],
+      ["wd","🏧","Cash from bank",""],["swap","🔁","Friend swap","bank ↔ cash with a friend"],["contra","🔁","Contra","own bank ↔ own bank · not income, not expense"]];
+    function stType(l){if(isContra(l))return "contra";if(isSwap(l))return "swap";
+      if(l.kind==="IN")return l.mode==="CASH"?"cin":l.mode==="UPI"?"upi":l.mode==="CHEQUE"?"chq":"neft";
+      if(l.kind==="OUT")return l.mode==="CASH"?"cout":"bpay";return l.kind==="DEPOSIT"?"cdm":"wd"}
+    const stLink=l=>PL&&PL.lk.get(l.src+"|"+l.id);
+    const stCashOnly=l=>l.mode==="CASH"&&(l.kind==="IN"||l.kind==="OUT");
+    function stOf(l){
+      if(l.needs_verify)return l.status==="VERIFIED"?"done":l.status==="REJECTED"?"bad":"wait";
+      if(stLink(l))return "done";
+      if(stCashOnly(l))return D.last_close&&l.date<=D.last_close?"done":"wait";
+      return "wait";
+    }
+    const stWaitWord=l=>stCashOnly(l)&&!l.needs_verify?"Waiting for day close":"Waiting for bank";
+    const rsS=v=>{v=Number(v)||0;const a=Math.abs(v);return a>=1e7?"₹"+(v/1e7).toFixed(2)+" Cr":a>=1e5?"₹"+(v/1e5).toFixed(2)+" L":rs(v)};
+    const stAge=d=>{const n=Math.round((new Date(D.today+"T12:00:00Z")-new Date(d+"T12:00:00Z"))/864e5);return n<=0?"today":n===1?"1 day":n+" days"};
+    async function loadStages(){
+      if(plBusy)return;plBusy=true;
+      try{const {data,error}=await client.rpc("lwb_acc_pipeline",{p_from:from,p_to:to});if(error)throw error;
+        PL={lk:new Map((data.links||[]).map(x=>[x.src+"|"+x.id,x])),banks:data.banks||[]}}
+      catch(e){PL={lk:new Map(),banks:[],err:errText(e)}}
+      plBusy=false;if(tab==="stages")renderStages();
+    }
+    function stPairs(L){   // contra: money out of one own bank, same amount into another, same / next day
+      const outs=L.filter(l=>l.kind!=="IN"),ins=L.filter(l=>l.kind==="IN"),used=new Set(),P=[];
+      outs.forEach(o=>{const i=ins.find(x=>!used.has(x)&&r2(x.amount)===r2(o.amount)&&Math.abs(new Date(x.date)-new Date(o.date))<=864e5);if(i)used.add(i);P.push([o,i||null])});
+      ins.filter(x=>!used.has(x)).forEach(i=>P.push([null,i]));return P}
+    function renderStages(){
+      if(!PL){el("tabBody").innerHTML='<div class="acx-empty">Loading stages…</div>';loadStages();return}
+      const base=D.lines.filter(l=>!stB||String(l.bank_id||"")===stB);
+      const sum=(L,s)=>{const x=L.filter(l=>!s||stOf(l)===s);return {n:x.length,a:x.reduce((a,l)=>a+Number(l.amount||0),0)}};
+      const all=sum(base),W=sum(base,"wait"),Dn=sum(base,"done"),X=sum(base,"bad");
+      const inBank=base.filter(l=>stOf(l)==="done"&&!stCashOnly(l)).length;
+      const banks=PL.banks.filter(b=>!stB||String(b.id)===stB),sus=banks.reduce((a,b)=>a+Number(b.open||0),0);
+      const box=(k,c,v,lab,big,sm)=>'<button type="button" class="stg-b" data-s="'+k+'" aria-pressed="'+(stS===k)+'" style="--c:'+c+';--v:'+v+'"><span class="k">'+lab+'</span><b>'+big+'</b><small>'+sm+'</small></button>';
+      const types=ST_TYPES.map(t=>{const L=base.filter(l=>stType(l)===t[0]);return {t,L,all:sum(L),w:sum(L,"wait"),d:sum(L,"done"),x:sum(L,"bad")}}).filter(r=>r.L.length);
+      const cash=t=>t==="cin"||t==="cout";
+      const cell=(s,cls,sub)=>'<td class="'+cls+'"><b>'+rs(s.a)+'</b><small>'+s.n+(sub?" · "+sub:"")+'</small></td>';
+      const bar=r=>{const T=r.all.a||1;return '<div class="stg-bar"><i style="width:'+(100*r.d.a/T)+'%;background:#13824a"></i><i style="width:'+(100*r.w.a/T)+'%;background:#b26a00"></i><i style="width:'+(100*r.x.a/T)+'%;background:#c8102e"></i></div>'};
+      // list of the chosen step
+      let list=base.filter(l=>stOf(l)===stS&&(!stT||stType(l)===stT));
+      list.sort((a,b)=>stS==="wait"?String(a.date).localeCompare(String(b.date))||Number(b.amount)-Number(a.amount):String(b.date).localeCompare(String(a.date)));
+      const more=list.length>150;list=list.slice(0,150);
+      const dots=s=>'<span class="stg-dots"><i class="d"></i><u class="d"></u><i class="'+(s==="done"?"d":s==="bad"?"x":"w")+'"></i><u class="'+(s==="done"?"d":"")+'"></u><i class="'+(s==="done"?"d":"")+'"></i></span>';
+      const stepWord=l=>{const s=stOf(l),k=stLink(l);return s==="wait"?'<span class="stg-w">'+stWaitWord(l)+" · "+stAge(l.date)+'</span>':s==="bad"?'<span class="stg-x">✗ Not in bank'+(l.v_note?" · "+esc(l.v_note):"")+'</span>':
+        '<span class="stg-d">✓ '+(stCashOnly(l)&&!l.needs_verify?"Day closed":k?"In statement "+dmy(k.date).slice(0,5):"In bank")+'</span>'};
+      const sg=l=>sign(l)==="plus"?"stg-d":sign(l)==="minus"?"stg-x":"";
+      const rowH=l=>'<div class="stg-r" data-line="'+l.src+'|'+l.id+'"><div class="p"><b>'+esc(lineTitle(l)||MODE_NAME[l.mode])+'</b><small>'+dmy(l.date).slice(0,5)+" · "+esc(MODE_NAME[l.mode]||"")+(bankName(l.bank_id)?" · "+esc(bankName(l.bank_id)):"")+(l.by?" · by "+esc(l.by):"")+'</small></div>'+
+        '<div class="s">'+dots(stOf(l))+'<div class="stg-l">'+stepWord(l)+'</div></div><div class="a '+sg(l)+'">'+(sign(l)==="plus"?"+":sign(l)==="minus"?"−":"")+rs(l.amount).replace("−","")+'</div></div>';
+      const SN={wait:"② Waiting",done:"③ Done ✓",bad:"✗ Not in bank",all:""};
+      const pairs=stPairs(base.filter(isContra));
+      const leg=(l,w)=>{if(!l)return '<div class="stg-leg"><b>'+w+' ⏳</b>other side not entered</div>';const ok=stOf(l)==="done",k=stLink(l);
+        return '<div class="stg-leg'+(ok?" ok":"")+'"><b>'+(l.kind==="IN"?"Into ":"Out of ")+esc(bankName(l.bank_id)||"bank")+(ok?" ✓":" ⏳")+'</b>'+(ok?(k?"in statement "+dmy(k.date).slice(0,5):"done"):"waiting for bank")+'</div>'};
+      const yday=shift(D.today,-1);
+      el("tabBody").innerHTML=(PL.err?'<div class="acx-msg bad">'+esc(PL.err)+'</div>':"")+
+        '<div class="stg-st">'+box("all","#5b6672","#1b2326","① Entered",all.n.toLocaleString("en-IN"),"all entries · "+rsS(all.a))+
+        box("wait","#b26a00","#b26a00","② Waiting",rsS(W.a),W.n+" "+(W.n===1?"entry":"entries")+" · bank / day close")+
+        box("done","#13824a","#13824a","③ Done ✓",rsS(Dn.a),Dn.n+" · "+inBank+" in bank, "+(Dn.n-inBank)+" cash")+'<span class="stg-sep">PROBLEMS</span>'+
+        box("bad","#c8102e","#c8102e","✗ Not in bank",rsS(X.a),X.n+" "+(X.n===1?"entry":"entries")+" · ask staff")+
+        '<button type="button" class="stg-b" data-sus style="--c:#6b21a8;--v:#6b21a8"><span class="k">⚠ Suspense</span><b>'+sus.toLocaleString("en-IN")+' lines</b><small>in bank, no ERP entry (all dates)</small></button></div>'+
+        '<div class="stg-f" id="stgT"><button type="button" data-t="" aria-pressed="'+(!stT)+'">All types</button>'+types.map(r=>'<button type="button" data-t="'+r.t[0]+'" aria-pressed="'+(stT===r.t[0])+'">'+r.t[1]+" "+esc(r.t[2].replace("Party payment · ",""))+(r.w.n?'<span class="n">'+r.w.n+'</span>':"")+'</button>').join("")+'</div>'+
+        '<div class="stg-f" id="stgB"><button type="button" data-b="" aria-pressed="'+(!stB)+'">All banks</button>'+(D.banks||[]).filter(b=>b.active).map(b=>'<button type="button" data-b="'+b.id+'" aria-pressed="'+(stB===String(b.id))+'">'+esc(b.name.replace(/\s*BANK\s*/i," ").trim())+'</button>').join("")+'</div>'+
+        (!types.length?'<div class="acx-empty">No money entry in these dates.</div>':
+        '<table class="stg-t"><thead><tr><th>Type</th><th>① Entered</th><th>② Waiting</th><th>③ Done ✓</th><th>✗ Not in bank</th><th style="width:110px">Progress</th></tr></thead><tbody>'+
+        types.map(r=>'<tr data-t="'+r.t[0]+'" class="'+(stT===r.t[0]?"on":"")+'"><td><b>'+r.t[1]+" "+esc(r.t[2])+'</b>'+(r.t[3]?'<small>'+esc(r.t[3])+'</small>':"")+'</td><td><b>'+rs(r.all.a)+'</b><small>'+r.all.n+'</small></td>'+
+          cell(r.w,"stg-w",cash(r.t[0])?"day close":"")+cell(r.d,"stg-d","")+(r.x.n?cell(r.x,"stg-x",""):'<td class="stg-na">'+(cash(r.t[0])?"no bank step":"₹0")+'</td>')+'<td>'+bar(r)+'</td></tr>').join("")+
+        '</tbody><tfoot><tr><td>Total</td><td>'+rs(all.a)+' · '+all.n+'</td><td class="stg-w">'+rs(W.a)+' · '+W.n+'</td><td class="stg-d">'+rs(Dn.a)+' · '+Dn.n+'</td><td class="stg-x">'+rs(X.a)+' · '+X.n+'</td><td></td></tr></tfoot></table>'+
+        '<div class="stg-m">'+types.map(r=>'<div class="stg-mc" data-t="'+r.t[0]+'"><b>'+r.t[1]+" "+esc(r.t[2])+'</b><div class="g"><div>Entered<b>'+rsS(r.all.a)+'</b>'+r.all.n+'</div><div class="stg-w">Waiting<b>'+rsS(r.w.a)+'</b>'+r.w.n+'</div><div class="stg-d">Done ✓<b>'+rsS(r.d.a)+'</b>'+r.d.n+(r.x.n?' · <span class="stg-x">✗ '+r.x.n+'</span>':"")+'</div></div></div>').join("")+'</div>')+
+        '<div class="stg-two"><div class="stg-c"><h3>'+(stS==="all"?"All entries":SN[stS])+(stT?" · "+esc(ST_TYPES.find(t=>t[0]===stT)[2]):"")+' <small>'+(stS==="wait"?"oldest first":"newest first")+" · "+list.length+(more?"+ (first 150)":"")+'</small></h3>'+
+          (list.length?list.map(rowH).join(""):'<div class="acx-empty">Nothing here.</div>')+
+          (stS==="wait"&&canCheck()?'<p class="acx-note" style="margin:8px 0 0">Found in the uploaded bank statement = done by itself. Others: <a href="approvals.html#bank">🔗 Match with statement</a> or <a href="#" data-tab="verify">Bank check</a>.</p>':"")+'</div>'+
+        '<div>'+(pairs.length?'<div class="stg-c"><h3>🔁 Contra · own bank to own bank <small>both sides must be in bank</small></h3>'+pairs.slice(0,12).map(([o,i])=>{const a=(o||i).amount,ok=o&&i&&stOf(o)==="done"&&stOf(i)==="done";
+            return '<div class="stg-ct"><div class="h"><b>'+esc(o?bankName(o.bank_id)||"Bank":"?")+' → '+esc(i?bankName(i.bank_id)||"Bank":"?")+'</b><b class="'+(ok?"stg-d":"")+'">'+rs(a)+(ok?" ✓":"")+'</b></div><div class="stg-legs">'+leg(o,"Out")+'<span style="text-align:center;color:#6b21a8">→</span>'+leg(i,"In")+'</div></div>'}).join("")+'</div>':"")+
+          '<div class="stg-c" id="stgSus"><h3>⚠ Suspense · bank lines with no ERP entry <small>book them or explain</small></h3>'+
+          (banks.length?banks.map(b=>'<div class="stg-bk"><div><b>'+esc(b.name)+'</b><small class="'+(!b.to||b.to<yday?"old":"")+'">'+(b.to?"statement up to "+dmy(b.to)+" · "+b.open+" lines open":"no statement uploaded yet")+'</small></div><div class="r">'+
+            (b.to?(Number(b.open)?'<b class="stg-w">In '+rsS(b.open_in)+'</b><small>Out '+rsS(b.open_out)+'</small>':'<b class="stg-d">✓ all booked</b>'):'<a class="acx-btn" href="bank-statement.html">⬆ Upload</a>')+'</div></div>').join(""):'<div class="acx-empty">No bank.</div>')+
+          '<div style="margin-top:8px"><a class="acx-btn" href="bank-statement.html">✍ Book suspense lines</a></div></div></div></div>';
+      const B=el("tabBody");
+      B.querySelectorAll(".stg-b[data-s]").forEach(b=>b.onclick=()=>{stS=b.dataset.s;renderStages()});
+      const sb=B.querySelector("[data-sus]");if(sb)sb.onclick=()=>el("stgSus").scrollIntoView({behavior:"smooth",block:"start"});
+      B.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{stT=stT===b.dataset.t&&b.tagName!=="BUTTON"?"":b.dataset.t;renderStages()});
+      B.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{stB=b.dataset.b;renderStages()});
+      B.querySelectorAll(".stg-r[data-line]").forEach(b=>b.onclick=()=>{const [s,i]=b.dataset.line.split("|");showLine(D.lines.find(l=>l.src===s&&l.id===i))});
     }
 
     function bankOptions(sel,withBlank){return (withBlank?'<option value="">Choose bank…</option>':"")+(D.banks||[]).filter(b=>b.active).map(b=>'<option value="'+b.id+'"'+(String(b.id)===String(sel||"")?" selected":"")+'>'+esc(b.name)+(b.account_no?" · "+esc(b.account_no):"")+'</option>').join("")}
@@ -2114,7 +2249,7 @@
       if(qt==="out"){location.replace("party-billing.html?tab=due");return}
       const mine=h=>ERPShell.menuForMe(realRole).some(g=>g.items.some(i=>i.h===h));
       const hv=LWBAccHub.mount({page:"cash",role:realRole==="admin"?"admin":role,canParty:mine("party-billing.html#party"),acrs:mine("ecrs.html"),
-        tab:["book","deps","cheques","verify","sum","close","staff","veh","setup","cdiff","dmg","dup"].includes(qt)?qt:"",
+        tab:["book","stages","deps","cheques","verify","sum","close","staff","veh","setup","cdiff","dmg","dup"].includes(qt)?qt:"",
         onTab:t=>{tab=t;if(D)renderTab()},
         onAct:a=>{if(!D)return;if(a==="pay")partyPay("");else if(a==="close")closeDay();else newEntry(a)}});
       if(hv.away)return;
