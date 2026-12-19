@@ -1,1 +1,1 @@
-{"private":true,"type":"module","scripts":{"test":"node --test bank-statement.test.mjs bank-daily.test.mjs money-lock.test.mjs bank-reco.test.mjs acc-pipeline.test.mjs acc-late-task.test.mjs"},"devDependencies":{"@electric-sql/pglite":"0.5.13"}}
+{"private":true,"type":"module","scripts":{"test":"node --test bank-statement.test.mjs bank-daily.test.mjs money-lock.test.mjs bank-reco.test.mjs acc-pipeline.test.mjs acc-late-task.test.mjs acc-tieout.test.mjs"},"devDependencies":{"@electric-sql/pglite":"0.5.13"}}
