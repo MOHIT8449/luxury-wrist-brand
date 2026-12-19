@@ -1594,6 +1594,7 @@
 <script src="dup-note.js?v=20261126d"></script>
 <script src="excel-io.js"></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
+<link rel="stylesheet" href="po-list-cards.css?v=20261219pc">
 </head>
 
 <body class="lwb-v2 po-gold">
@@ -1838,7 +1839,9 @@
     <div class="po-selbar" id="poSelBar" hidden>
       <span id="poSelText"></span>
       <span class="sp"></span>
+      <span class="sel-btns">
       <button type="button" class="btn btn-blue" id="bulkApproveBtn" onclick="bulkApprove()">✔ Approve<span class="lg"> selected</span></button>
+      <button type="button" class="btn btn-green" id="bulkTpBtn" onclick="bulkTransport()" hidden title="Same driver / vehicle / Godown Manager on all the selected POs (one trip)"></button>
       <button type="button" class="btn btn-light" id="bulkPrintBtn" onclick="bulkPrint()">🖨 Print<span class="lg"> selected</span></button>
       <button type="button" class="btn btn-blue" id="bulkOutBtn" onclick="markOutForDelivery(pickedOrders().filter(canGoOut).map(o=>o.id))" hidden title="Tally bill given: mark the selected POs Out for delivery"></button>
       <button type="button" class="btn btn-light" id="bulkLoadBtn" onclick="openBulkMark('LOADED')" hidden title="Mark the selected POs Loaded together"></button>
@@ -1846,11 +1849,12 @@
       <button type="button" class="btn btn-light am-undo" id="bulkUndoBtn" onclick="openUndo(pickedOrders().filter(canUndoDelivered).map(o=>o.id))" hidden title="Admin: delivered by mistake? Put the selected POs back to Loaded / Out for delivery"></button>
       <button type="button" class="btn btn-red" id="bulkDeleteBtn" onclick="deleteOrders(pickedOrders().map(o=>o.id))" hidden title="Admin: delete dummy / duplicate orders for ever">🗑<span class="lg"> Delete selected</span></button>
       <button type="button" class="btn btn-light" id="bulkClearBtn" onclick="clearSelection()" title="Clear selection">✖<span class="lg"> Clear</span></button>
+      </span>
     </div>
 
     <section class="table-card">
       <div class="po-sugbar" id="poSugBar" hidden></div>
-      <div id="ordersArea" class="loading">
+      <div id="ordersArea" class="loading" data-noreflow>
         Loading orders...
       </div>
       <div class="po-foot" id="poFoot" hidden></div>
@@ -4499,7 +4503,8 @@ function togglePick(id, on) {
   document.querySelectorAll(`#ordersArea input.po-sel[data-id="${id}"]`).forEach(box => box.closest("tr")?.classList.toggle("row-picked", on));
   const page = document.querySelectorAll("#ordersArea input.po-sel[data-id]");
   const all = document.getElementById("pickPage");
-  if (all) all.checked = page.length > 0 && [...page].every(box => box.checked);
+  const ticked = [...page].filter(box => box.checked).length;
+  if (all) { all.checked = page.length > 0 && ticked === page.length; all.indeterminate = ticked > 0 && ticked < page.length; }
   renderSelBar();
 }
 
@@ -4510,9 +4515,27 @@ function pickPage(on) {
   });
 }
 
+// Every PO of the open tab (all pages), not only the 50 on screen (Mohit, 19 Dec 2026).
+function pickAllFiltered() {
+  lastFiltered.forEach(o => pickedIds.add(o.id));
+  renderOrders();
+}
+
 function clearSelection() {
   pickedIds.clear();
   renderOrders();
+}
+
+// Transport for many POs at once (Mohit, 19 Dec 2026): the first PO's Transport popup opens with the other selected
+// POs listed and ticked; on Save they get the same driver / vehicle / Godown Manager (sugApplyRest, one trip).
+// Self Pickup POs keep their own driver, so they are left out. The DB rule "no new loading until the driver's last
+// delivery + payment are closed" (lwb_loading_close_rule_setup.sql) still checks every PO on save.
+const canBulkTransport = o => !VIEW_ONLY && eligibleForPoPrint(o) && !poTransportLocked(o) && !isSelfPickup(o);
+async function bulkTransport() {
+  const list = pickedOrders().filter(canBulkTransport);
+  if (list.length < 2 || bulkBusy) return;
+  poSugPlan = { lead: list[0].id, ids: new Set(list.slice(1).map(o => o.id)), vno: "", bulk: true };
+  await openTransportAllocation(list[0].id);
 }
 
 const canGoOut = o => IS_ADMIN && flowOn && orderStage(o) === "loaded" && hasBill(o) && !isOutForDelivery(o);
@@ -4546,6 +4569,9 @@ function renderSelBar() {
   const undoBtn = document.getElementById("bulkUndoBtn"), nUndo = list.filter(canUndoDelivered).length;
   undoBtn.hidden = !nUndo; undoBtn.disabled = bulkBusy;
   undoBtn.innerHTML = '↩ <span class="lg">Undo </span>Delivered' + (nUndo < list.length ? " (" + nUndo + ")" : "");
+  const tpBtn = document.getElementById("bulkTpBtn"), nTp = list.filter(canBulkTransport).length;
+  tpBtn.hidden = nTp < 2; tpBtn.disabled = bulkBusy;
+  tpBtn.innerHTML = '🚚 Transport<span class="lg"> together</span> (' + nTp + ")";
   document.getElementById("bulkPrintBtn").disabled = bulkBusy || list.some(isCancelled);
   const delBtn = document.getElementById("bulkDeleteBtn");
   delBtn.hidden = !IS_ADMIN;
@@ -5464,6 +5490,11 @@ async function sugTransport(i){const t=poSug.trips[i];if(!t)return;const ids=t.i
   await openTransportAllocation(ids[0]);}
 // Transport popup: same-side Approved POs, ticked = saved with the same driver / vehicle
 function sugHintFor(order){const box=document.getElementById("poSugHint");box.hidden=true;box.innerHTML="";
+  if(order&&poSugPlan&&poSugPlan.bulk&&poSugPlan.lead===order.id){const ids=[...poSugPlan.ids];
+    box.innerHTML=`<b>☑ ${ids.length+1} POs selected · same transport on all</b>`+ids.map(id=>{const o=orders.find(y=>y.id===id)||{};
+      return `<label><input type="checkbox" data-sugid="${id}" checked onchange="sugTick(this)"><span>${escapeHtml(o.order_no||"")} · ${escapeHtml(o.customer_name||"")} <small>${formatNumber(o.total_weight)} kg</small></span></label>`;}).join("")+
+      `<small>Ticked POs get the same driver &amp; vehicle when you save: one trip, one rent. A driver whose last delivery / payment is not closed gets no new loading.</small>`;
+    box.hidden=false;return;}
   if(!poSugUsable()||!poSug.items||!order||!matchesTab(order,"approved_merge")){if(!order||!poSugPlan||poSugPlan.lead!==order.id)poSugPlan=null;return;}
   const g=sugGroup(sugReady());const t=g&&g.trips.find(x=>x.items.some(y=>y.id===order.id));
   if(!poSugPlan||poSugPlan.lead!==order.id)poSugPlan={lead:order.id,ids:new Set(),vno:t&&t.vehicle?t.vehicle.vehicle_no:""};
@@ -5563,13 +5594,18 @@ function renderOrders() {
 
   area.className = "table-wrap";
 
-  area.innerHTML = PO_CF.chips("po", PO_CF_HEAD) + `
+  const allPicked = pageOrders.every(o => pickedIds.has(o.id)), somePicked = pageOrders.some(o => pickedIds.has(o.id));
+  area.innerHTML = `<div class="po-lhead">
+      <label class="pl-all"><input type="checkbox" class="po-sel" id="pickPage" onchange="pickPage(this.checked)" ${allPicked ? "checked" : ""}
+        aria-label="Select all on this page"><span>Select all <b>${pageOrders.length}</b></span></label>
+      ${filtered.length > pageOrders.length ? `<button type="button" class="pl-tab" onclick="pickAllFiltered()">☑ All ${filtered.length} of this tab</button>` : ""}
+      <span class="pl-hint">Tick POs to Approve, give Transport, Print or mark Delivered together</span>
+    </div>` + PO_CF.chips("po", PO_CF_HEAD) + `
     <table>
 
       <thead>
         <tr>
-          <th><input type="checkbox" class="po-sel" id="pickPage" onchange="pickPage(this.checked)"
-            ${pageOrders.every(o => pickedIds.has(o.id)) ? "checked" : ""} aria-label="Select all on this page">${poTh(0)}</th>
+          <th>${poTh(0)}</th>
           <th>${poTh(1)}</th>
           <th>${poTh(2)}</th>
           <th class="h-sp">${poTh(3)}</th>
@@ -5656,6 +5692,8 @@ ${CAN_PAY ? `            <td class="c-pay" data-label="Party Due" data-pay="${or
     </table>
   `;
 
+  const pickAllBox = document.getElementById("pickPage");
+  if (pickAllBox) pickAllBox.indeterminate = somePicked && !allPicked;
   LWBCol.mark(area.querySelector("tbody"), document.getElementById("searchBox").value);
   loadOrderLines(pageOrders);
   loadListExtras(pageOrders);
