@@ -271,7 +271,6 @@ body.erp-compact .erp-group{padding:10px 18px 3px}
 /* Keep the bell quiet and small; the unread count is still visible. */
 body.erp-compact .lwb-op-bell{display:grid;place-items:center;background:#f6f7f9!important;border-color:var(--erp-line)!important;min-width:36px;min-height:36px;padding:5px!important;font-size:17px!important}
 body.erp-compact .lwb-op-count{top:-4px;right:-4px;font-size:10px;min-width:16px;padding:1px 4px}
-body.erp-compact .lwb-op-panel{padding:0;max-height:min(620px,78dvh)}
 body.erp-compact .erp-crumb{flex:1;font-size:14px}
 body.erp-compact .erp-crumb b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.erp-compact .erp-search{flex:0 1 320px}
@@ -305,7 +304,6 @@ body.erp-compact[data-erp-page=dashboard] .quick a{padding:9px 12px;gap:8px}
   body.erp-compact .erp-main :is(.form-grid,.details)>*{min-width:0}
   body.erp-compact .erp-main :is(.form-grid,.details){grid-template-columns:repeat(2,minmax(0,1fr))}
   body.erp-compact .erp-main .form-grid>.form-group:has(.party-picker){grid-column:1/-1}
-  body.erp-compact .lwb-op-panel{position:fixed;top:calc(var(--erp-top) + 6px);right:10px;left:10px;width:auto}
   body.erp-compact .erp-bnav{padding-top:3px}
   body.erp-compact .erp-bnav a{min-height:48px;padding:5px 2px;font-size:10px}
   body.erp-compact .erp-bnav a svg{width:20px;height:20px}
@@ -440,7 +438,8 @@ body.erp .erp-top .erp-logout:hover{background:var(--lwb-gold);border-color:var(
 body.erp .lwb-op-bell{display:grid!important;place-items:center;background:rgba(255,255,255,.07)!important;color:var(--lwb-gold-hi)!important;border:1px solid var(--lwb-teal-line)!important;border-radius:var(--erp-r)!important;min-width:38px!important;min-height:38px!important;padding:0!important;transition:background .15s}
 body.erp .lwb-op-bell:hover{background:rgba(255,255,255,.14)!important}
 body.erp .lwb-op-count{background:var(--lwb-gold)!important;color:var(--lwb-teal)!important;border:2px solid var(--lwb-teal);border-radius:999px;font-weight:700}
-body.erp .lwb-op-panel{border-radius:12px!important;border:1px solid var(--erp-line)!important;box-shadow:var(--erp-shadow-lg)!important;color:var(--erp-ink)}
+/* Notifications = full-height side drawer (erp-operations-notifications.js, 19 Dec 2026) */
+body.erp .lwb-op-panel{border-left:1px solid var(--erp-line);color:var(--erp-ink)}
 
 /* Side menu: brand teal, gold script mark, gold marker on the open page */
 body.erp .erp-side{background:linear-gradient(180deg,var(--lwb-teal) 0%,#01262d 100%);border-right:1px solid rgba(201,178,106,.18);color:#c9d7d6;scrollbar-width:thin;scrollbar-color:var(--lwb-teal-line) transparent}
