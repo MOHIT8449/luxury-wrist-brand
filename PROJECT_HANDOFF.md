@@ -16,6 +16,14 @@
 - `functions/_middleware.js` `GONE`: old URLs (with or without `.html`) 301 to the replacement: sales-outstanding -> `accounts-books.html?v=out` (keeps `party` / `q`), sales -> `warehouse-orders.html`, po-maker and sales-invoice-test -> `dashboard.html`. Saved Outstanding tasks (`lwb_task_auto_links_setup.sql` still writes `sales-outstanding.html` as link) keep working through it; `tasks.html` button now links `accounts-books.html?v=out` directly.
 - Kept on purpose (hidden from menu but in use): money-overview, tally-check, party-mapping, accounts-invoice (?order=), cashbook, sku-master, rates. Look-alike pages doing different jobs kept: party-billing vs accounts-dashboard, accounts-books vs party-ledger (salesman / collector), order vs order-entry.
 
+## Dashboard quick buttons opened the wrong page (19 Dec 2026, Mohit)
+
+- Mohit: on the Dashboard, "Cash Out" opens Ledger & Outstanding; check which page every button opens.
+- Cause: `accounts-books.html` reads `?v=` as a tab (`out` = Outstanding, `led`, `rec`, `sum`, `day`); anything else or nothing opens Outstanding. Computer home (`lwb-home.js`): Cash Out `?v=out`, Receipt `?v=in`, Ledger (bare) and the banner's Collection `?v=in` all landed on Outstanding. Phone home (`lwb-app.js`): Ledger (bare) the same; Payment `?v=out` only showed Outstanding.
+- Now: Cash Out → `accounts-dashboard.html?new=OUT` (opens the Cash Out entry, same as the Accounts / Cashier home), Receipt + Collection → `?v=rec`, Ledger → `?v=led`, phone Payment → `?v=out&pay=1` (Receive popup). Other buttons were already right; none point to the 4 removed pages (PR 876).
+- Cache: `lwb-home.js` / `lwb-app.js` `?v=20261219qa` in `erp-shell.js`, `erp-shell.js?v=20261219qa` on all pages.
+- Test: `tests/dashboard-shortcuts` (no packages).
+
 ## No blurry images on the website (19 Dec 2026, Mohit)
 
 - Mohit: "blur image नहीं चाहिए किसी भी पेज पे"; use official logos / photos from the brands' own websites.
