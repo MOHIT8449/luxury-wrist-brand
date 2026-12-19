@@ -18,13 +18,15 @@
  * Slots with vid:1 (purchase damage) also take short videos (MP4 / MOV / WEBM, up to 50 MB, as they are;
  * lwb_doc_video_setup.sql).
  *
- * Images are resized on the phone (photos 1600px, bills / documents 2200px) before upload.
- * PDF files up to 10 MB are uploaded as they are. A browser can not start a printer's
- * scanner: scan to PDF / JPG on the computer (or take a phone photo), then choose the file.
+ * Images are resized on the phone before upload: bills / documents 2200px, ID cards 1600px, and
+ * loading / vehicle / damage / return photos 1280px at JPEG 75 % (Mohit, 19 Dec 2026: ~40 % less space).
+ * PDF files up to 10 MB are uploaded as they are. A browser can not start a printer's scanner:
+ * 📄 Scan (document boxes) opens erp-scan.js: phone camera, page edges found, clean white page,
+ * many pages = one PDF. Uploads show a progress sheet (one row per file, ✕ to cancel, green ✓ at the end).
  */
 (function(){
   'use strict';
-  const BUCKET='lwb-documents',MAX_MB=10,VID_MB=50;
+  const BUCKET='lwb-documents',MAX_MB=10,VID_MB=50,SCAN_JS='erp-scan.js?v=20261219sc';
   const VID={mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm','3gp':'video/3gpp'};
   const isVid=d=>/^video\//.test(d.mime||(d.prep&&d.prep.mime)||'');
   // Record types whose required slots are enforced. Mohit (31 Oct 2026): everything optional for now,
@@ -101,23 +103,47 @@
 .ed-pop:has(.ed-simple){width:min(600px,100%)}.ed-simple .ed-wrap{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .ed-btn.up{background:#0f3b4c;border-color:#0f3b4c;color:#fff}.ed-btn.up:hover{background:#15546b}
 .ed-compact .ed-btn{width:36px;height:34px;padding:0;justify-content:center;font-size:17px}
-.ed-compact .ed-hint{margin:0;font-size:11px}`;
+.ed-compact .ed-hint{margin:0;font-size:11px}
+.eu-sheet{position:fixed;right:16px;bottom:16px;z-index:5100;width:min(380px,calc(100vw - 24px));max-height:min(560px,80vh);display:flex;flex-direction:column;background:#fff;border-radius:18px;box-shadow:0 18px 50px rgba(30,64,175,.22),0 2px 8px rgba(15,23,42,.08);padding:14px;font:14px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;animation:euIn .25s ease-out}
+@keyframes euIn{from{transform:translateY(16px);opacity:0}}
+.eu-h{display:flex;align-items:flex-start;gap:8px}.eu-t{flex:1;min-width:0}.eu-t b{display:block;font-size:15px}.eu-t small{color:#64748b;font-size:12.5px}
+.eu-sheet.bad .eu-t small{color:#b42318;font-weight:600}
+.eu-pill{font-size:11.5px;font-weight:700;color:#1d4ed8;background:#eff6ff;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.eu-drop{margin:10px 0;border:1.5px dashed #bfdbfe;background:linear-gradient(180deg,#f8fbff,#eef5ff);border-radius:14px;height:92px;display:grid;place-items:center}
+.eu-cloud svg{width:84px;height:58px;filter:drop-shadow(0 6px 10px rgba(37,99,235,.25));overflow:visible}
+.eu-cloud .bg{fill:#dbeafe}.eu-cloud .fill{fill:#3b82f6;transition:y .35s ease}.eu-cloud .ar{fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.eu-sheet.run .eu-cloud .ar{animation:euUp 1.1s ease-in-out infinite}@keyframes euUp{50%{transform:translateY(-2.5px)}}
+.eu-sheet.ok .eu-cloud .fill{fill:#16a34a}.eu-sheet.ok .eu-drop{border-color:#bbf7d0;background:linear-gradient(180deg,#f7fdf9,#ecfdf3)}
+.eu-sheet.bad .eu-cloud .fill{fill:#f59e0b}.eu-sheet.bad .eu-drop{border-color:#fde68a;background:#fffbeb}
+.eu-rows{overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:0}
+.eu-row{position:relative;display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:linear-gradient(90deg,#dbeafe var(--p),#f8fafc var(--p));transition:background .3s}
+.eu-row.ok{background:#f0fdf4}.eu-row.fail{background:#fef2f2}.eu-row.cancel{opacity:.55;background:#f8fafc}
+.eu-th{flex:0 0 38px;height:38px;border-radius:8px;overflow:hidden;background:#e2e8f0;display:grid;place-items:center;font-size:18px}.eu-th img{width:100%;height:100%;object-fit:cover}
+.eu-tx{flex:1;min-width:0}.eu-tx b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eu-tx small{display:block;font-size:11.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eu-row.fail small{color:#b42318}
+.eu-pc{font-size:12px;font-weight:800;color:#1d4ed8}.eu-ok,.eu-bad{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800;background:#16a34a}.eu-bad{background:#dc2626}
+.eu-cx{width:24px;height:24px;border-radius:50%;border:0;background:#e2e8f0;color:#334155;font-size:12px;cursor:pointer;padding:0}
+.eu-bar{position:relative;margin-top:10px;height:34px;border-radius:999px;background:#e2e8f0;overflow:hidden}.eu-bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#3b82f6,#2563eb);border-radius:999px;transition:width .3s}
+.eu-bar span{position:relative;display:grid;place-items:center;height:100%;font-size:12.5px;font-weight:700;color:#0f172a;mix-blend-mode:normal;text-shadow:0 0 6px #fff}
+.eu-done{margin-top:10px;height:40px;border-radius:999px;border:0;background:#0f172a;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+@media(max-width:540px){.eu-sheet{right:8px;left:8px;bottom:8px;width:auto;border-radius:20px}}`;
     document.head.append(s);
   }
 
   // Phone photos are large: resize to JPEG before upload. PDF / small PNG stay as they are.
-  function shrink(file,maxSide){
+  function shrink(file,maxSide,q){
     return new Promise((ok,bad)=>{
       const img=new Image(),url=URL.createObjectURL(file);
       img.onload=()=>{const s=Math.min(1,maxSide/Math.max(img.width,img.height)),c=document.createElement('canvas');
         c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
-        URL.revokeObjectURL(url);c.toBlob(b=>b?ok(b):bad(Error('Photo could not be read')),'image/jpeg',0.82)};
+        URL.revokeObjectURL(url);c.toBlob(b=>b?ok(b):bad(Error('Photo could not be read')),'image/jpeg',q||0.82)};
       img.onerror=()=>{URL.revokeObjectURL(url);bad(Error('This file could not be read as a photo. Choose a JPG / PNG photo or a PDF.'))};
       img.src=url;
     });
   }
   async function prepare(file,slot){
     const pdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name||'');
+    if(file.scanned&&file.type==='image/jpeg')return {blob:file,mime:'image/jpeg',ext:'jpg'}; // erp-scan.js page: already small
     if(pdf){if(slot.img)throw Error(slot.l+': choose a photo, not a PDF.');if(file.size>MAX_MB*1048576)throw Error('PDF is bigger than '+MAX_MB+' MB. Scan at 150–200 DPI or split it.');return {blob:file,mime:'application/pdf',ext:'pdf'}}
     const vx=(String(file.name||'').match(/\.([a-z0-9]+)$/i)||[])[1];
     if(/^video\//.test(file.type||'')||(vx&&VID[vx.toLowerCase()])){
@@ -127,16 +153,39 @@
       return {blob:file,mime:VID[ext],ext};
     }
     if(!/^image\//.test(file.type||'')&&!/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name||''))throw Error(slot.vid?'Only photos (JPG / PNG) and videos (MP4 / MOV) can be uploaded.':'Only photos (JPG / PNG) and PDF files can be uploaded.');
-    const blob=await shrink(file,slot.doc?2200:1600);
+    // Bills 2200px; photos of goods / vehicles 1280px at 75 % (enough to read a number plate); ID cards 1600px.
+    const blob=await shrink(file,slot.doc?2200:slot.img?1280:1600,slot.img?0.75:0.82);
     return {blob,mime:'image/jpeg',ext:'jpg'};
   }
   const rnd=()=>Math.random().toString(36).slice(2,8);
 
   async function uid(client){const {data}=await client.auth.getSession();if(!data.session)throw Error('Login again and retry');return data.session.user.id.replace(/-/g,'')}
-  async function upload(client,entity,id,slot,prep,file){
+  // Storage upload with progress (XMLHttpRequest; supabase-js gives none). Falls back to supabase-js.
+  async function put(client,path,blob,mime,it){
+    let token='',base='',key='';
+    try{const {data}=await client.auth.getSession();token=(data.session&&data.session.access_token)||'';base=String((client.storageUrl&&client.storageUrl.href)||'');key=client.supabaseKey||''}catch(e){}
+    if(!token||!base||!key||typeof XMLHttpRequest==='undefined'){
+      const up=await client.storage.from(BUCKET).upload(path,blob,{contentType:mime,upsert:false});
+      if(up.error)throw Error('Upload failed: '+setupMsg(up.error));if(it)it.prog(blob.size,blob.size);return;
+    }
+    await new Promise((ok,bad)=>{
+      const x=new XMLHttpRequest();x.open('POST',base.replace(/\/$/,'')+'/object/'+BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/'));
+      x.setRequestHeader('Authorization','Bearer '+token);x.setRequestHeader('apikey',key);x.setRequestHeader('x-upsert','false');
+      x.setRequestHeader('Content-Type',mime);x.setRequestHeader('cache-control','max-age=3600');
+      x.upload.onprogress=e=>{if(it&&e.lengthComputable)it.prog(e.loaded,e.total)};
+      x.onload=()=>{if(x.status>=200&&x.status<300){if(it)it.prog(blob.size,blob.size);ok();return}
+        let m='';try{const j=JSON.parse(x.responseText);m=j.message||j.error||''}catch(e){}bad(Error('Upload failed: '+setupMsg({message:m||('error '+x.status)})))};
+      x.onerror=()=>bad(Error('Upload failed: no internet. Try again.'));x.onabort=()=>bad(Object.assign(Error('Cancelled'),{cancel:1}));
+      if(it)it.abort=()=>x.abort();
+      x.send(blob);
+    });
+  }
+  async function upload(client,entity,id,slot,prep,file,it){
     const path=entity+'/'+id+'/'+slot.k+'/'+(await uid(client))+'-'+Date.now()+'-'+rnd()+'.'+prep.ext;
-    const up=await client.storage.from(BUCKET).upload(path,prep.blob,{contentType:prep.mime,upsert:false});
-    if(up.error)throw Error('Upload failed: '+setupMsg(up.error));
+    if(it&&it.state==='cancel')throw Object.assign(Error('Cancelled'),{cancel:1});
+    if(it)it.start();
+    await put(client,path,prep.blob,prep.mime,it);
+    if(it)it.abort=null; // stored: no cancel any more
     const r=await client.rpc('lwb_doc_add',{p_entity:entity,p_entity_id:String(id),p_doc_type:slot.k,p_path:path,p_file_name:String(file.name||'').slice(0,150)||null,p_mime:prep.mime,p_size:prep.blob.size||0,p_note:null});
     if(r.error){await client.storage.from(BUCKET).remove([path]).catch(()=>{});throw Error(setupMsg(r.error))}
     return {id:r.data,doc_type:slot.k,path,mime:prep.mime,file_name:file.name};
@@ -156,6 +205,52 @@
     v.innerHTML='<div class="bar"><a class="ed-btn" target="_blank" rel="noopener">Open full</a><button type="button" class="ed-btn">Close ✕</button></div>'+(video?'<video controls playsinline autoplay></video>':'<img alt="Document">');
     v.querySelector(video?'video':'img').src=url;v.querySelector('a').href=url;
     v.onclick=e=>{if(e.target===v||e.target.tagName==='BUTTON')v.remove()};document.body.append(v);
+  }
+
+  /* ---------- upload sheet (Mohit, 19 Dec 2026, like the video he sent) ----------
+   * One card for all uploads of the page: header (files · MB, 🔒 Secure), cloud that fills blue,
+   * one row per file (thumbnail, name, "0.7 of 1.1 MB", row fills, ✓ / ✕ cancel), pill bar
+   * "Uploading 2 of 3 · 54%". At the end the cloud turns green, "All files uploaded", Done. */
+  const UP={items:[],el:null,raf:0,doneAt:0};
+  const mb=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+  function upItem(p){
+    // A new batch after a finished one starts a clean sheet.
+    if(UP.items.length&&UP.items.every(i=>i.state!=='wait'&&i.state!=='up'))UP.items=[];
+    const pdf=p.prep.mime==='application/pdf',vid=/^video\//.test(p.prep.mime);
+    const it={id:rnd(),name:String((p.file&&p.file.name)||p.slot.l),slot:p.slot.s||p.slot.l.replace(/ \(.*\)$/,''),size:p.prep.blob.size||0,loaded:0,
+      thumb:p.url||'',icon:pdf?'📄':vid?'🎥':'🖼',state:'wait',msg:'',abort:null,
+      start(){it.state='up';upDraw()},prog(l,t){it.loaded=Math.min(l,t||it.size);upDraw()},
+      ok(){it.state='ok';it.loaded=it.size;upDraw()},fail(m){it.state='fail';it.msg=m;upDraw()},
+      cancel(){if(it.state!=='wait'&&it.state!=='up')return;if(it.state==='up'&&!it.abort)return;const a=it.abort;it.state='cancel';it.abort=null;if(a)a();upDraw()}};
+    UP.items.push(it);upDraw();return it;
+  }
+  function upDraw(){if(!UP.raf)UP.raf=requestAnimationFrame(()=>{UP.raf=0;upRender()})}
+  function upRender(){
+    const items=UP.items;if(!items.length){if(UP.el)UP.el.remove();UP.el=null;return}
+    if(!UP.el){UP.el=document.createElement('div');UP.el.className='eu-sheet';UP.el.setAttribute('role','status');UP.el.setAttribute('aria-live','polite');document.body.append(UP.el);
+      UP.el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+        if(b.dataset.cx){const it=UP.items.find(i=>i.id===b.dataset.cx);if(it)it.cancel();return}
+        if(b.dataset.a==='done'){UP.items=[];upRender()}})}
+    const live=items.filter(i=>i.state!=='cancel'),total=live.reduce((a,i)=>a+i.size,0)||1,got=live.reduce((a,i)=>a+(i.state==='ok'?i.size:i.loaded),0);
+    const running=items.some(i=>i.state==='wait'||i.state==='up'),okN=items.filter(i=>i.state==='ok').length,bad=items.filter(i=>i.state==='fail').length;
+    const pct=running?Math.min(99,Math.round(got/total*100)):100,nowN=Math.min(live.length,okN+1);
+    if(!running&&!UP.doneAt)UP.doneAt=Date.now();if(running)UP.doneAt=0;
+    const state=running?'run':bad?'bad':'ok';
+    const title=running?'Uploading files':bad?okN+' of '+live.length+' uploaded':okN?'All files uploaded':'Upload cancelled';
+    const sub=running?live.length+' file'+(live.length>1?'s':'')+' · '+mb(total):bad?bad+' not uploaded. Remove and try again.':'just now';
+    const row=i=>{const p=i.state==='ok'?100:i.size?Math.round(i.loaded/i.size*100):0;
+      const meta=i.state==='wait'?'Up next':i.state==='up'?(i.loaded?mb(i.loaded)+' of '+mb(i.size):'Connecting…'):i.state==='ok'?mb(i.size)+' · uploaded':i.state==='cancel'?'Cancelled':esc(i.msg||'Failed');
+      return '<div class="eu-row '+i.state+'" style="--p:'+p+'%"><div class="eu-th">'+(i.thumb?'<img alt="" src="'+esc(i.thumb)+'">':i.icon)+'</div>'+
+        '<div class="eu-tx"><b>'+esc(i.name)+'</b><small>'+meta+' · '+esc(i.slot)+'</small></div>'+
+        (i.state==='up'?'<span class="eu-pc">'+p+'%</span>':'')+(i.state==='ok'?'<span class="eu-ok">✓</span>':'')+(i.state==='fail'?'<span class="eu-bad">!</span>':'')+
+        ((i.state==='wait'||(i.state==='up'&&i.abort))?'<button type="button" class="eu-cx" data-cx="'+i.id+'" aria-label="Cancel '+esc(i.name)+'">✕</button>':'')+'</div>'};
+    UP.el.className='eu-sheet '+state;
+    UP.el.innerHTML='<div class="eu-h"><div class="eu-t"><b>'+title+'</b><small>'+sub+'</small></div><span class="eu-pill">🔒 Secure</span></div>'+
+      '<div class="eu-drop"><div class="eu-cloud" style="--p:'+pct+'%"><svg viewBox="0 0 64 44" aria-hidden="true"><defs><clipPath id="euc"><path d="M50 18.5A14 14 0 0 0 23.3 12 10.5 10.5 0 0 0 9 21.6 10 10 0 0 0 12 41h37a11.3 11.3 0 0 0 1-22.5z"/></clipPath></defs>'+
+        '<path class="bg" d="M50 18.5A14 14 0 0 0 23.3 12 10.5 10.5 0 0 0 9 21.6 10 10 0 0 0 12 41h37a11.3 11.3 0 0 0 1-22.5z"/><rect class="fill" clip-path="url(#euc)" x="0" width="64" y="'+(44-44*pct/100)+'" height="44"/>'+
+        (state==='run'?'<path class="ar" d="M32 34V19m-6.5 6.5L32 19l6.5 6.5"/>':state==='ok'?'<path class="ar" d="M24 27.5l5.5 5.5L41 21.5"/>':'<path class="ar" d="M32 20v8m0 5.5v.5"/>')+'</svg></div></div>'+
+      '<div class="eu-rows">'+items.map(row).join('')+'</div>'+
+      (running?'<div class="eu-bar"><i style="width:'+pct+'%"></i><span>Uploading '+nowN+' of '+live.length+' · '+pct+'%</span></div>':'<button type="button" class="eu-done" data-a="done">Done</button>');
   }
 
   function panel(o){
@@ -179,19 +274,31 @@
       const room=(slot.max||1)-have(slot.k);
       if(room<=0&&(slot.max||1)===1&&id==null){pending=pending.filter(p=>p.slot.k!==slot.k)}
       else if(room<=0){toast(slot.l+': maximum '+(slot.max||1)+' file(s). Remove one first.','error');return}
+      const now=[];
       for(const f of fl.slice(0,Math.max(1,room))){
         let prep;try{prep=await prepare(f,slot)}catch(e){toast(e.message,'error');continue}
         const p={slot,file:f,prep,url:prep.mime==='application/pdf'||/^video\//.test(prep.mime)?'':URL.createObjectURL(prep.blob),key:rnd()};
         pending.push(p);
-        if(id!=null){render();await send(p)}
+        // Saved record: every chosen file is on the upload sheet at once ("Up next"), then sent one by one.
+        if(id!=null){p.it=upItem(p);now.push(p)}
       }
-      render();o.onChange&&o.onChange();
+      render();
+      for(const p of now)await send(p);
+      o.onChange&&o.onChange();
     }
     async function send(p){
-      busy++;render();
-      try{const d=await upload(client,entity,id,p.slot,p.prep,p.file);pending=pending.filter(x=>x!==p);d.url=p.url;files.push(d)}
-      catch(e){p.fail=e.message;toast(p.slot.l+': '+e.message,'error')}
+      if(!p.it||p.it.state==='ok'||p.it.state==='fail'||p.it.state==='cancel')p.it=upItem(p);
+      const it=p.it;busy++;render();
+      try{const d=await upload(client,entity,id,p.slot,p.prep,p.file,it);pending=pending.filter(x=>x!==p);d.url=p.url;files.push(d);it.ok()}
+      catch(e){if(e.cancel||it.state==='cancel'){pending=pending.filter(x=>x!==p);it.cancel()}else{p.fail=e.message;it.fail(e.message);toast(p.slot.l+': '+e.message,'error')}}
       finally{busy--;render()}
+    }
+    async function scan(slot){
+      try{
+        if(!window.ERPScan)await new Promise((ok,bad)=>{const sc=document.createElement('script');sc.src=SCAN_JS;sc.onload=ok;sc.onerror=()=>bad(Error('Scanner could not open. Check the internet and try again.'));document.head.append(sc)});
+        const f=await ERPScan.open({title:'Scan · '+(slot.s||slot.l.replace(/ \(.*\)$/,''))});
+        if(f)await add(slot,[f]);
+      }catch(e){toast(e.message||String(e),'error')}
     }
     async function load(){
       files=[];err='';
@@ -235,19 +342,20 @@
             return '<div class="'+cls+'" title="'+esc(s.l)+'"><div class="ed-h"><span>'+esc(sl)+(s.req?' <span class="r">*</span>':'')+'</span>'+(n?'<small>✓ '+n+'</small>':'')+'</div>'+
               (n?'<div class="ed-files">'+mine.map(d=>fileTile(d,canEdit)).join('')+wait.map(p=>fileTile(p,canEdit)).join('')+'</div>':'')+
               (canEdit?'<button type="button" class="ed-btn" data-pick="'+s.k+'" title="'+pickT+'" aria-label="'+esc(sl)+': '+pickT+'">'+(s.img?'🖼':'📄')+'</button>'+
-                '<button type="button" class="ed-btn" data-cam="'+s.k+'" title="'+camT+'" aria-label="'+esc(sl)+': '+camT+'">📷</button>'+
+                (s.img?'<button type="button" class="ed-btn" data-cam="'+s.k+'" title="'+camT+'" aria-label="'+esc(sl)+': '+camT+'">📷</button>':
+                  '<button type="button" class="ed-btn" data-scan="'+s.k+'" title="Scan with the camera (clean page, many pages = one PDF)" aria-label="'+esc(sl)+': Scan">📑</button>')+
                 (s.vid?'<button type="button" class="ed-btn" data-vid="'+s.k+'" title="Record a video" aria-label="'+esc(sl)+': Record a video">🎥</button>':''):'')+
               (wait.some(p=>p.fail)?'<span class="ed-hint" style="color:#b42318">Not uploaded</span>':'')+'</div>';}
           if(simple)return '<div class="'+cls+'"><div class="ed-h"><span>'+esc(s.s||s.l)+'</span>'+(n?'<small>✓ '+n+'</small>':'')+'</div>'+
             (n?'<div class="ed-files">'+mine.map(d=>fileTile(d,canEdit)).join('')+wait.map(p=>fileTile(p,canEdit)).join('')+'</div>':'')+
-            (canEdit?'<div class="ed-btns"><button type="button" class="ed-btn up" data-pick="'+s.k+'">'+esc(s.u||'⬆ Upload')+'</button></div>':'')+
+            (canEdit?'<div class="ed-btns"><button type="button" class="ed-btn up" data-pick="'+s.k+'">'+esc(s.u||'⬆ Upload')+'</button>'+(s.img?'':'<button type="button" class="ed-btn" data-scan="'+s.k+'">📑 Scan</button>')+'</div>':'')+
             (wait.some(p=>p.fail)?'<div class="ed-hint" style="color:#b42318">Not uploaded. Remove and try again.</div>':'')+
             (id==null&&wait.length?'<div class="ed-hint">Will upload when you Save.</div>':'')+'</div>';
           return '<div class="'+cls+'"><div class="ed-h"><span>'+esc(s.l)+(s.req?' <span class="r">*</span>':'')+'</span><small>'+(n?'✓ '+n:s.req?'Required':s.want?'Recommended':'Optional')+'</small></div>'+
             (n?'<div class="ed-files">'+mine.map(d=>fileTile(d,canEdit)).join('')+wait.map(p=>fileTile(p,canEdit)).join('')+'</div>':'')+
-            (canEdit?'<div class="ed-btns">'+(s.doc?'':'<button type="button" class="ed-btn" data-cam="'+s.k+'">📷 Camera</button>')+(s.vid?'<button type="button" class="ed-btn" data-vid="'+s.k+'">🎥 Video</button>':'')+
-              '<button type="button" class="ed-btn" data-pick="'+s.k+'">'+(s.img?'🖼 Gallery':s.doc?'📄 PDF / Scan / Photo':'📎 Photo / PDF')+'</button>'+
-              (s.doc?'<button type="button" class="ed-btn" data-cam="'+s.k+'">📷 Phone camera</button>':'')+'</div>':'')+
+            // Documents (not photo slots): 📑 Scan = camera + straight clean page (erp-scan.js) instead of a plain camera photo.
+            (canEdit?'<div class="ed-btns">'+(s.img?'<button type="button" class="ed-btn" data-cam="'+s.k+'">📷 Camera</button>':'<button type="button" class="ed-btn" data-scan="'+s.k+'">📑 Scan</button>')+(s.vid?'<button type="button" class="ed-btn" data-vid="'+s.k+'">🎥 Video</button>':'')+
+              '<button type="button" class="ed-btn" data-pick="'+s.k+'">'+(s.img?'🖼 Gallery':s.doc?'📄 PDF / Photo':'📎 Photo / PDF')+'</button></div>':'')+
             (wait.some(p=>p.fail)?'<div class="ed-hint" style="color:#b42318">Not uploaded. Remove and try again.</div>':'')+
             (id==null&&wait.length?'<div class="ed-hint">Will upload when you Save.</div>':'')+'</div>';
         }).join('')+'</div>'+
@@ -260,6 +368,7 @@
       if(b.dataset.cam){pickers[b.dataset.cam].cam.click();return}
       if(b.dataset.pick){pickers[b.dataset.pick].pick.click();return}
       if(b.dataset.vid){pickers[b.dataset.vid].vid.click();return}
+      if(b.dataset.scan){const sl=slots.find(x=>x.k===b.dataset.scan);if(sl)scan(sl);return}
       if(b.dataset.x){e.stopPropagation();const k=b.dataset.x,p=pending.find(x=>x.key===k);
         if(p){pending=pending.filter(x=>x!==p);render();o.onChange&&o.onChange();return}
         const d=files.find(x=>String(x.id)===k);if(d)remove(d);return}
@@ -285,7 +394,8 @@
         if(newId!=null)id=String(newId);
         if(id==null)return 'Record not saved yet';
         const bad=[];
-        for(const p of pending.slice()){if(p.fail){p.fail='';}await send(p);if(p.fail)bad.push(p.slot.l+': '+p.fail)}
+        const list=pending.slice();for(const p of list){p.fail='';p.it=upItem(p)}
+        for(const p of list){await send(p);if(p.fail)bad.push(p.slot.l+': '+p.fail)}
         if(infoKeys.length&&canEdit){const ie=infoError();if(ie)bad.push(ie);else{
           const r=await client.rpc('lwb_doc_info_save',{p_entity:entity,p_entity_id:id,p_info:readInfo()});if(r.error)bad.push('Details not saved: '+setupMsg(r.error))}}
         render();return bad.join('\n');
