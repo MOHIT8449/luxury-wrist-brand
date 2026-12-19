@@ -159,7 +159,7 @@
        const opts=[{v:"",t:"Choose bank…"}].concat(banks.map(b=>({v:String(b.id),t:b.name+(b.account_no?" · "+b.account_no:"")})));
        const items=(D.pending||[]).map(p=>({id:p.src+"|"+p.id,person:p.by,
          reco:found.has(p.src+"|"+p.id)?"found":miss.has(p.src+"|"+p.id)?"miss":"",
-         tag:found.has(p.src+"|"+p.id)?{k:"ok",t:"🔗 In statement "+dmy(found.get(p.src+"|"+p.id).lines[0].date)}:miss.has(p.src+"|"+p.id)?{k:"bad",t:"❓ Not in bank statement"}:null,ref:p.kind==="DEPOSIT"?"Cash deposit":(MODE[p.mode]||p.mode||"Bank"),party:p.kind==="DEPOSIT"&&p.ref==="CDM-SHORT"?"Remainder with "+(String(p.remark||"").split(" with ")[1]||"staff")+" · "+(name(p.bank_id)||"bank"):p.kind==="DEPOSIT"?"Cash deposited in "+(name(p.bank_id)||"bank"):(p.party||p.category||""),
+         tag:found.has(p.src+"|"+p.id)?{k:"ok",t:"🔗 Check: in statement "+dmy(found.get(p.src+"|"+p.id).lines[0].date)}:miss.has(p.src+"|"+p.id)?{k:"bad",t:"❓ Not in bank statement"}:null,ref:p.kind==="DEPOSIT"?"Cash deposit":(MODE[p.mode]||p.mode||"Bank"),party:p.kind==="DEPOSIT"&&p.ref==="CDM-SHORT"?"Remainder with "+(String(p.remark||"").split(" with ")[1]||"staff")+" · "+(name(p.bank_id)||"bank"):p.kind==="DEPOSIT"?"Cash deposited in "+(name(p.bank_id)||"bank"):(p.party||p.category||""),
          amount:num(p.amount),when:p.at||p.date,group:p.bank_id?String(p.bank_id):"",groupName:name(p.bank_id)||"Bank not chosen yet",
          lines:[],meta:[dmy(p.date),p.ref&&"Ref "+p.ref,p.order_no,p.category&&p.party?p.category:"",p.by&&"By "+p.by,p.remark].filter(Boolean),
          field:{type:"select",label:"Bank",value:p.bank_id?String(p.bank_id):"",options:opts},
