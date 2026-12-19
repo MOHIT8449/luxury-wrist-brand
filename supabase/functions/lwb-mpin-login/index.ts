@@ -9,7 +9,7 @@
  *
  * Function name: lwb-mpin-login   (Verify JWT OFF: there is no login yet; the MPIN is the check)
  */
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 
 const allowedOrigins = ["https://luxurywristbrand.com", "https://www.luxurywristbrand.com", "https://luxury-wrist-brand.pages.dev"];
 const corsFor = (origin, asked) => ({
@@ -31,6 +31,18 @@ function sessionIdOf(token) {
   } catch { return ""; }
 }
 
+// Security checklist (Mohit, 19 Dec 2026): limit per internet address (IP) + CAPTCHA (Cloudflare Turnstile).
+// lwb_security_ip_limits.sql. Not set up yet (no table / no secret) = allowed, as before.
+function callerIp(req) {
+  return clean(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") ||
+    (req.headers.get("x-forwarded-for") || "").split(",")[0]).slice(0, 64);
+}
+async function ipAllowed(server, bucket, ip, max, seconds) {
+  if (!ip) return true;
+  const { data, error } = await server.rpc("lwb_ip_hit_ok", { p_bucket: bucket, p_ip: ip, p_max: max, p_seconds: seconds });
+  return error ? true : data !== false;
+}
+
 Deno.serve(async (req) => {
   const cors = corsFor(req.headers.get("origin") || "", req.headers.get("access-control-request-headers") || "");
   const reply = (status, value) => new Response(JSON.stringify(value), { status, headers: cors });
@@ -50,6 +62,9 @@ Deno.serve(async (req) => {
     const serverSecret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("LWB_DB_SECRET_KEY") || projectSecret;
     if (!serverUrl || !serverSecret) return reply(503, { error: "MPIN login is not configured." });
     const server = createClient(serverUrl, serverSecret, { auth: { autoRefreshToken: false, persistSession: false } });
+
+    if (!(await ipAllowed(server, "mpin", callerIp(req), 20, 900)))
+      return reply(429, { error: "Too many tries from this network. Wait 15 minutes or log in with your password." });
 
     const { data: check, error: checkError } = await server.rpc("lwb_mpin_login_check",
       { p_user: uid, p_device: device, p_pin: pin });
@@ -83,6 +98,7 @@ Deno.serve(async (req) => {
 
     return reply(200, { ok: true, access_token: session.access_token, refresh_token: session.refresh_token });
   } catch (e) {
-    return reply(500, { error: "MPIN login failed: " + clean(e?.message || e).slice(0, 200) });
+    console.error("lwb-mpin-login failed", clean(e?.message || e).slice(0, 200));
+    return reply(500, { error: "MPIN login failed. Please log in with your password." });
   }
 });
