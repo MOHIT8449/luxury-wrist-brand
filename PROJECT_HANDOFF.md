@@ -11,6 +11,11 @@
 - Still open: Meta webhook is not set (app not subscribed to the WABA, `WA_APP_SECRET` not set), so delivery results (delivered / read / failed) never come back and the WhatsApp order bot gets no messages. `lwb_driver_out_for_delivery` template also does not exist on Meta, so driver trip WhatsApps have the same problem.
 
 
+
+## Purchase module: new design look v2 (19 Dec 2026, Mohit)
+- Same `lwb-v2.css` opt-in (body class + link) on goods-inward, purchase-register, ecrs, purchase-claims. Purchase claims keeps its own coloured KPI tops (not in the gold-line list). Look only, no JS / SQL.
+- Screenshots: project files `screenshots/purchase-v2/`.
+
 ## Punch login: ERP only while punched in on PagarGuru (18 Dec 2026, Mohit)
 - Mohit (voice): Sales Head, Accounts, Drivers and Godown Managers may use the ERP only between their PagarGuru punch-in and punch-out of today (security: no outsider use). No grace after punch-out. Admin (any time, anywhere) and Salesman (market, no punch) are free. No night-trip drivers.
 - Speed found before building: the ERP pulled PagarGuru only 11 AM / 3 PM / 9 PM IST (~2 h late). PagarGuru itself stores a punch ~4-5 min after it is made (raw `fmysql_add` vs out time, 16 of 21 punches 4.2-5.4 min). Webhooks are paid plans only. So now: ~5-8 min.
