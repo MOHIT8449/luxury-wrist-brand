@@ -14,6 +14,12 @@
 - `_headers`: `Content-Security-Policy-Report-Only` (nothing blocked; console warnings only). Switch to enforcing after watching the console.
 - Still open (owner): repo is public and the whole repo is served by Pages; Supabase "Allow new users to sign up" to be confirmed OFF.
 
+## Admin + Common: new look (lwb-v2) + Team Work Report chart (19 Dec 2026)
+- Opted in (17): settings, users, staff-app, team-report, change-history, brand-reset, order-history-days, accounts-reset, backups, system-test, dashboard, approvals, tasks, dial-book, complaint-box, keyboard-shortcuts, reports. `mobile-demo` left out (demo page, loads the shell only outside demo mode).
+- `team-report.html` `v2Hero()`: tons loaded per day (last 31 days in range) and top 5 drivers by tons, from `pos`. Called in `render()` after `renderKpis()`; no data reads.
+- `lwb-v2.css`: `.tr-kpi` and `.ta-kpi` join the KPI card style. Dashboard looks almost the same (its own design from 18 Dec already matches).
+- With this, every page in the 99-page list is on the new look except Inventory (Mohit's HCCB layout), print pages, login pages, mobile-demo and the sales-outstanding redirect.
+
 ## Masters: new look (lwb-v2) + Party / SKU master charts (19 Dec 2026)
 - Opted in: customer-master, listings, sku-master, rates, companies, supplier-master, fleet-master, fixed-assets (`class="lwb-v2"` + `lwb-v2.css`).
 - `customer-master.html` `v2Hero()`: ring of active parties with full details (same rule as `missing()`), top 5 salesmen by party count (`smOf`). Called at the start of `render()`; no data reads.

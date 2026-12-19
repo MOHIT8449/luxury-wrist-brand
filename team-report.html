@@ -37,8 +37,10 @@
     @media(max-width:640px){.tr-filters button{flex:1 1 40%}.tr-kpis{grid-template-columns:1fr 1fr}.tr-kpi b{font-size:19px}.tr-filters>div:not(.grow){flex:1 1 40%}.tr-filters input,.tr-filters select{width:100%}}
     [hidden]{display:none!important}
   </style>
+<link rel="stylesheet" href="lwb-v2.css?v=20261219v10">
+<script src="lwb-v2-charts.js?v=20261219v10"></script>
 </head>
-<body>
+<body class="lwb-v2">
   <div id="loading" class="status">Checking account access...</div>
   <main id="page" class="erp-main" hidden>
     <div class="erp-pagehead"><h1>Team Work Report</h1><span class="grow"></span><span class="erp-badge blue">Read only</span></div>
@@ -53,6 +55,7 @@
     </div>
 
     <div class="tr-kpis" id="kpis"></div>
+    <div class="v2-hero v2-hero2" id="v2hero" hidden></div>
     <div class="erp-pills" id="tabs"></div>
 
     <section class="erp-card">
@@ -244,9 +247,20 @@
         note:"Every loaded PO in the selected dates. Goods Value = loaded cases × PO rate."};
     }
 
+    // New design (v2): tons loaded per day and top drivers by tons, drawn from the loaded POs already on the page.
+    function v2Hero(){
+      const h=el("v2hero");if(!h||!window.LWBV2)return;const V=LWBV2;if(!pos.length){h.hidden=true;return}
+      const day=new Map(),drv=new Map();
+      for(const p of pos){day.set(p.day,(day.get(p.day)||0)+p.kg);const d=drv.get(p.driverKey)||{name:p.driverLabel,kg:0,trips:new Set()};d.kg+=p.kg;d.trips.add(p.day+"|"+p.vehicle);drv.set(p.driverKey,d)}
+      const t=n=>(n/1000).toFixed(1)+" t",days=[...day].sort((a,b)=>a[0].localeCompare(b[0])).slice(-31),mx=Math.max(...days.map(x=>x[1]));
+      const top=[...drv.values()].sort((a,b)=>b.kg-a.kg).slice(0,5).map(d=>[d.name||"Driver",d.kg,d.trips.size+" trips"]);
+      h.innerHTML='<section><h3>Tons loaded per day<small>'+days.length+' days</small></h3>'+V.bars(days.map(([d,kg])=>[String(d).slice(8,10),kg,kg===mx]),t)+'</section>'+
+        '<section><h3>Top drivers<small>by tons loaded</small></h3>'+V.top(top,t)+'</section>';
+      h.hidden=false;
+    }
     let current=null;
     function render(){
-      renderKpis();renderTabs();
+      renderKpis();v2Hero();renderTabs();
       const v=view(tab),q=nameKey(el("q").value);
       const rows=q?v.rows.filter(r=>nameKey(r.key).includes(q)):v.rows;
       current={...v,rows};
