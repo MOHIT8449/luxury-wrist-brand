@@ -7,13 +7,13 @@
   <script src="erp-date.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
-  <script src="erp-shell.js?v=20261219nd"></script>
+  <script src="erp-shell.js?v=20261219oa"></script>
   <script src="sales-common.js"></script>
   <script src="brand-filter.js"></script>
   <script src="erp-period.js"></script>
   <script src="erp-list.js"></script>
   <script src="party-pay.js?v=20261211cb"></script><script src="bill-type.js?v=20261211cb"></script>
-  <script src="acc-hub.js?v=20261211cb"></script>
+  <script src="acc-hub.js?v=20261219oa"></script>
   <style>
     /* Finance home (Mohit, 20 Nov 2026): the ONE money page for Admin / Accounts / Cashier.
        Top bar brand + dates drive everything. Each block answers one question and every number opens what makes it:
@@ -514,8 +514,8 @@
     }
 
     function renderLinks(){
-      const L=[["Accounts · Tally","party-billing.html#tally"],["Cashier","accounts-dashboard.html#cash"],["Party & Collections","party-billing.html#party"],["📒 Ledger & Outstanding","accounts-books.html"],
-        ["Bank statement","bank-statement.html"],["Company payments","companies.html?tab=pay"],["Business Overview","dashboard.html"],["Driver collections","driver-collections.html"]].filter(x=>can(x[1].split("?")[0]));
+      const L=[["Accounts","party-billing.html"],["Accounts","accounts-dashboard.html#cash"],["📒 Ledger & Outstanding","accounts-books.html"],
+        ["Bank statement","bank-statement.html"],["Company payments","companies.html?tab=pay"],["Business Overview","dashboard.html"],["Driver collections","driver-collections.html"]].filter(x=>can(x[1].split("?")[0])).filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i);
       el("links").innerHTML='<span class="h">Work pages</span>'+L.map(x=>'<a href="'+x[1]+'">'+esc(x[0])+'</a>').join("");
     }
 

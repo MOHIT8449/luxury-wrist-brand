@@ -14,6 +14,41 @@
 - `_headers`: `Content-Security-Policy-Report-Only` (nothing blocked; console warnings only). Switch to enforcing after watching the console.
 - Still open (owner): repo is public and the whole repo is served by Pages; Supabase "Allow new users to sign up" to be confirmed OFF.
 
+## ONE Accounts: no Tally / Cashier / Party views (19 Dec 2026, Mohit)
+Mohit: "account एक ही रहना चाहिए", only some functions for the Cashier; no Tally / Cashier / Party modes. Nothing deleted.
+- `acc-hub.js` `merge(vs)`: `mount()` merges the views of `viewsFor(role, canParty)` into one view `acc` (hash `#acc`;
+  old `#tally` / `#cash` / `#party` links open it): tab row in groups Bills (make, made, chg, ret, bt) · Party (due, pay,
+  books ↗) · Bank & GST (stages, verify, deps, cheques, gst) · Cash (book, close, sum); More: grp, acrs, cdiff, dmg, dup,
+  staff, veh, setup — each only when one of the login's old views had it. Buttons = union. Cards: Admin make / due / verify /
+  chq / coll / hand; Accounts the old Tally cards; Cashier the old cash cards. No view chips. `LWBAccHub.view` still
+  reads "cash" for a cashier-only login (pages use it). `loadGst` also loads when the GST tab is there.
+- Tab `bt` renamed "⚠ Bill vs payment" (+ clearer note on party-billing.html, bell label in erp-operations-notifications.js).
+- Menu (`erp-shell.js`): "Accounts · Tally" -> "Accounts"; Cashier item -> title "Accounts", `r:"cashier"` (Admin no longer
+  gets a second item); "Party & Collections" -> "Party · To collect", `r:""` (only Accounts logins Admin ticked get it, so the
+  tick keeps working). Cashier bottom bar "Accounts". finance.html Work pages: one "Accounts" link.
+- SQL `lwb_acc_one_accounts_setup.sql`: Cash In head "Party payment" switched off (active = false); party money only via
+  💰 Party payment (the Cash In form already redirected it since 11 Dec). Old entries unchanged.
+- Cache: `acc-hub.js?v=20261219oa`, `erp-shell.js?v=20261219oa` on all pages.
+- Screenshots (mocked): project files `screenshots/accounts-pipeline/9-11-*.png`.
+
+## Accounts > 📊 Stages tab: every money entry in 3 steps (19 Dec 2026, Mohit)
+Mohit (voice): Accounts entries were confusing; wanted one view for cash in / out, party payments, bank payments, CDM, contra
+(ICICI 0154 / 0013, Varachha 0509 / 0011) with PO-like stages and totals. Design preview shown first (project files
+`screenshots/accounts-pipeline/1-web.png`, `2-phone.png`); Mohit picked **3 steps, no Admin approve**.
+- New tab `stages` ("📊 Stages", first in Bank & GST of the Tally view, `acc-hub.js`), `accounts-dashboard.html` `renderStages()`.
+  Uses the period's `D.lines` plus new read-only RPC `lwb_acc_pipeline(from,to)` (`lwb_acc_pipeline_setup.sql`, Accounts / Admin):
+  `links` = entries a MATCHED / ASSIGNED statement line points to (dates ±45 days), `banks` = per active bank statement from / to and
+  OPEN lines (count, credit, debit) = suspense.
+- Step of an entry (`stOf`): bank-checked (needs_verify) PENDING = ② Waiting, VERIFIED = ③ Done, REJECTED = ✗ Not in bank;
+  otherwise a statement link = Done; cash in / out = Done once the day is closed (`D.last_close`), else "Waiting for day close";
+  bank payment / cash from bank / contra without a link = Waiting (nothing changes in their bank balance, only the label).
+- Types (`stType`): Cash in, Cash out, UPI, NEFT / RTGS (+ BANK), Cheque, Cash deposit (CDM), Bank payment, Cash from bank,
+  Friend swap, Contra (head `Contra…`). Contra card pairs out / in legs by amount and ±1 day.
+- Boxes: ① Entered · ② Waiting · ③ Done · ✗ Not in bank · ⚠ Suspense (all dates). Type + bank pills, type table (phone: cards),
+  list of the chosen step (oldest first for Waiting, max 150; tap = entry sheet), contra card, suspense per bank (red "no statement").
+- Test: `tests/bank-statement/acc-pipeline.test.mjs` (3). Cache: `acc-hub.js?v=20261219st`.
+- Screenshots (mocked data): project files `screenshots/accounts-pipeline/3-…6-*.png`.
+
 ## Notifications bell: side drawer + type rail (19 Dec 2026, Mohit)
 Mohit (screenshot of the old bell dropdown): wanted an advanced look. 3 ideas shown (project files
 `screenshots/notifications-v2/`), Mohit picked "Side Drawer + Category Rail".
