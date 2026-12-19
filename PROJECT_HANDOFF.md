@@ -7,6 +7,21 @@
 
 
 
+## Document scan, upload progress sheet, smaller photos (19 Dec 2026, Mohit)
+Mohit worried uploads would fill storage and asked about an office PC file server. Checked live: ~153 MB in Storage, Pro plan
+has 100 GB, full use of every upload type estimated at ~25 GB / year (about 4 years; then ~$0.021 / GB / month). Advice: stay
+on Supabase, no PC server. The daily backup (`daily-backup.yml`) already copies all files to Google Drive every Sunday.
+- `erp-docs.js`: photo slots (`img`: loading, vehicle, damage) are resized to 1280px at JPEG 75 % (was 1600px / 82 %, ~40 % less
+  space). Bills / `doc` slots stay 2200px, ID cards 1600px.
+- Upload progress sheet (like Mohit's sample video): uploads go through XMLHttpRequest to the Storage REST API (progress
+  events; falls back to supabase-js). One card for the page: files · MB, cloud that fills blue, a row per file (thumbnail,
+  "32 KB of 55 KB", %, ✕ cancel, green ✓), pill bar "Uploading 1 of 3 · 33%", then green cloud + Done.
+- `erp-scan.js` (new, loaded only when 📑 Scan is tapped; `?v=` in `SCAN_JS`): photo -> page edges found (Otsu + biggest bright
+  blob) -> drag 4 corners / turn -> straightened (perspective warp) -> look Document (grey, paper white) / Colour / Original ->
+  + Page -> Save: 1 page = JPG, 2+ pages = one PDF (own small PDF writer). 📑 Scan replaces the plain camera button in every
+  non-photo box (bills, LR, ID cards; also the compact Goods Inward row and the simple purchase-bill boxes).
+- Tests: `tests/scan` (edges, warp, clean page, PDF offsets). Screenshots: project files `screenshots/doc-scan-upload/`.
+
 ## Accounts Home + one page per module (19 Dec 2026, Mohit: "like a banking app", English, no bank balance)
 
 - `accounts-dashboard.html` with no `?tab=` (and a bare `party-billing.html`, the menu "Accounts") opens the **Home** (tab `home`, `renderHome()`):
