@@ -22,6 +22,9 @@
 --    (alone, or together with the next deposit: then the two become one), or lwb_bank_short_back(id) =
 --    the cash came back (cancelled, so it is in cash in hand again).
 --    SAME / SPLIT / PART lines do not teach the sender memory (the pairing of equal amounts is a guess).
+-- 2b. Auto (Mohit, 19 Dec 2026): what the statement has is done by itself (lwb_bank_reco_auto_do): same amount
+--    and the mode fits (UPI line for a UPI entry, NEFT / RTGS / IMPS for bank, clearing for cheque; UPI lines
+--    are tried first for UPI entries), cash machine lines that add up exactly. The rest waits in 🔗 Match.
 -- 3. Tasks (cron every 10 min): BANK_NOT_FOUND (Accounts + Admin) = entries whose date the uploaded
 --    statement covers but that are not in it; BANK_MATCH_OK (Admin) = matches waiting for a tick.
 
@@ -77,6 +80,26 @@ BEGIN
   END IF;
 END $$;
 
+-- What kind of money a statement line is, from its narration: UPI / BANK (NEFT, RTGS, IMPS) / CHEQUE / NULL.
+CREATE OR REPLACE FUNCTION public.lwb_bank_line_kind(p text)
+RETURNS text LANGUAGE sql IMMUTABLE SET search_path = ''
+AS $fn$
+  SELECT CASE WHEN upper(coalesce(p,'')) ~ '^\s*UPI' OR p ~ '@' THEN 'UPI'
+              WHEN upper(coalesce(p,'')) ~ '^\s*(NEFT|RTGS|IMPS|MMT|BIL/|INFT|TRF|TRANSFER|FT[-/ ])' THEN 'BANK'
+              WHEN upper(coalesce(p,'')) ~ '(CLG|CHQ|CHEQUE|CTS|INWARD)' THEN 'CHEQUE' END
+$fn$;
+-- Does the ERP payment mode fit the line? (unknown line kind = fits)
+CREATE OR REPLACE FUNCTION public.lwb_bank_mode_fits(p_mode text, p_narration text)
+RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path = ''
+AS $fn$
+  SELECT CASE public.lwb_bank_line_kind(p_narration)
+           WHEN 'UPI' THEN upper(coalesce(p_mode,'')) = 'UPI'
+           WHEN 'BANK' THEN upper(coalesce(p_mode,'')) IN ('BANK','RTGS','NEFT','IMPS')
+           WHEN 'CHEQUE' THEN upper(coalesce(p_mode,'')) = 'CHEQUE'
+           ELSE true END
+$fn$;
+REVOKE ALL ON FUNCTION public.lwb_bank_line_kind(text), public.lwb_bank_mode_fits(text, text) FROM PUBLIC, anon, authenticated;
+
 -- ---------------------------------------------------------------------------
 -- 2. What the statement of one bank can still confirm (internal, read only)
 --    [{kind, bank_id, src, id, amount, date, party, mode, category, by, lines:[{id,date,amount,narration}], dd, many}]
@@ -131,32 +154,37 @@ BEGIN
     v_out := v_out || jsonb_build_array(jsonb_build_object('kind', 'CASH', 'bank_id', p_bank, 'src', r.src, 'id', r.id,
       'amount', r.amount, 'bank_amount', v_p_amt, 'short', v_short, 'also', v_also, 'remainder', r.ref = 'CDM-SHORT',
       'date', r.book_date, 'party', r.party, 'mode', r.mode, 'category', r.category,
-      'dd', v_p_dt - r.book_date, 'many', v_short > 0,
+      'dd', v_p_dt - r.book_date, 'many', v_short > 0, 'mode_ok', true, 'same_day', true,
       'lines', (SELECT jsonb_agg(jsonb_build_object('id', s.id, 'date', s.txn_date, 'amount', s.credit, 'narration', left(s.narration, 90)) ORDER BY s.seq)
                 FROM public.lwb_bank_stmt_lines s WHERE s.id = ANY(v_p_ids))));
   END LOOP;
 
   -- B. same amount, one line for one entry, nearest date first
   FOR r IN
-    WITH c AS (SELECT * FROM public.lwb_bank_candidates(p_bank, v_since) WHERE dir = 'C' AND need),
+    -- pd = the day the money was paid (party payment: "paid on" date the staff entered; else the entry date)
+    WITH c AS (SELECT k.*, coalesce((SELECT t.pay_date FROM public.lwb_tally_payments t WHERE k.src = 'PAYMENT' AND t.id = k.id), k.book_date) AS pd
+               FROM public.lwb_bank_candidates(p_bank, v_since) k WHERE k.dir = 'C' AND k.need),
     s AS (SELECT x.id, x.txn_date, x.credit AS amt, x.narration, x.seq,
                  public.lwb_bank_payer_sure(public.lwb_bank_payer(x.narration)->>'key') AS who
           FROM public.lwb_bank_stmt_lines x
           WHERE x.bank_id = p_bank AND x.status = 'OPEN' AND x.credit > 0 AND NOT (x.id = ANY(v_us))),
     p AS (SELECT s.id AS sid, s.txn_date, s.narration, s.seq, c.src, c.id AS cid, c.book_date, c.amount, c.party, c.mode, c.category,
-                 abs(c.book_date - s.txn_date) AS dd, (s.who IS NOT NULL) AS same
+                 abs(c.pd - s.txn_date) AS dd, (s.who IS NOT NULL) AS same, c.pd,
+                 -- Mohit (19 Dec 2026): same day as paid (NEFT / IMPS may land the next day, a cheque up to 10 days)
+                 s.txn_date BETWEEN c.pd AND c.pd + CASE WHEN c.mode = 'CHEQUE' THEN 10 WHEN c.mode = 'UPI' THEN 0 ELSE 1 END AS sameday,
+                 public.lwb_bank_mode_fits(c.mode, s.narration) AS fits
           FROM s JOIN c ON c.amount = s.amt
-           AND c.book_date BETWEEN s.txn_date - CASE WHEN c.mode = 'CHEQUE' THEN 30 ELSE 5 END AND s.txn_date + 4
+           AND least(c.book_date, c.pd) BETWEEN s.txn_date - CASE WHEN c.mode = 'CHEQUE' THEN 30 ELSE 5 END AND s.txn_date + 4
           WHERE NOT ((c.src || ':' || c.id) = ANY(v_uc))
             AND (s.who IS NULL OR upper(btrim(coalesce(c.party,''))) = s.who))
     SELECT p.*, count(*) OVER (PARTITION BY p.sid) AS nc, count(*) OVER (PARTITION BY p.src, p.cid) AS ns
-    FROM p ORDER BY p.same DESC, p.dd, p.txn_date, p.book_date, p.seq
+    FROM p ORDER BY p.same DESC, p.sameday DESC, p.fits DESC, p.dd, p.txn_date, p.book_date, p.seq
   LOOP
     CONTINUE WHEN r.sid = ANY(v_us) OR (r.src || ':' || r.cid) = ANY(v_uc);
     v_us := v_us || r.sid; v_uc := v_uc || (r.src || ':' || r.cid);
     v_out := v_out || jsonb_build_array(jsonb_build_object('kind', 'SAME', 'bank_id', p_bank, 'src', r.src, 'id', r.cid,
       'amount', r.amount, 'date', r.book_date, 'party', r.party, 'mode', r.mode, 'category', r.category,
-      'dd', r.dd, 'many', r.nc > 1 OR r.ns > 1, 'sure_party', r.same,
+      'dd', r.dd, 'many', r.nc > 1 OR r.ns > 1, 'sure_party', r.same, 'mode_ok', r.fits, 'same_day', r.sameday, 'paid', r.pd,
       'lines', jsonb_build_array(jsonb_build_object('id', r.sid, 'date', r.txn_date, 'amount', r.amount, 'narration', left(r.narration, 90)))));
   END LOOP;
   RETURN v_out;
@@ -234,10 +262,18 @@ $fn$;
 CREATE OR REPLACE FUNCTION public.lwb_bank_reco_apply(p_items jsonb)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
+BEGIN
+  IF NOT public.lwb_acc_admin() THEN RAISE EXCEPTION 'Only Admin confirms bank matches'; END IF;
+  RETURN public.lwb_bank_reco_apply_do(p_items);
+END;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.lwb_bank_reco_apply_do(p_items jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $fn$
 DECLARE it jsonb; v_ids uuid[]; v_n integer; v_b1 bigint; v_b2 bigint; v_sum numeric; v_min date; v_first uuid;
         c record; a record; v_e public.lwb_acc_entries%ROWTYPE; v_here boolean; v_done integer := 0; v_amt numeric := 0; v_err jsonb := '[]'::jsonb;
 BEGIN
-  IF NOT public.lwb_acc_admin() THEN RAISE EXCEPTION 'Only Admin confirms bank matches'; END IF;
   IF jsonb_typeof(p_items) IS DISTINCT FROM 'array' OR jsonb_array_length(p_items) = 0 THEN RAISE EXCEPTION 'Tick the matches first'; END IF;
   IF jsonb_array_length(p_items) > 1000 THEN RAISE EXCEPTION 'Confirm 1000 or less at a time'; END IF;
   FOR it IN SELECT * FROM jsonb_array_elements(p_items) LOOP
@@ -311,6 +347,40 @@ END;
 $fn$;
 
 
+-- Mohit (19 Dec 2026): a payment staff entered that is in the uploaded statement is done by itself; no
+-- one has to verify it. Auto = same amount, the bank line is of the day it was paid (UPI the same day,
+-- NEFT / RTGS / IMPS that day or the next, cheque within 10 days; among equal amounts the line of that
+-- day wins), and the mode fits the line
+-- (UPI with UPI, NEFT / RTGS / IMPS with bank, cheque with clearing), and cash deposits whose machine
+-- lines add up exactly. Short machine deposits, a deposit + remainder, and a mode that does not fit
+-- stay in "🔗 Match" for Admin to tick. Called after every upload and by the cron every 10 minutes.
+CREATE OR REPLACE FUNCTION public.lwb_bank_reco_auto_do(p_bank_id bigint)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE d jsonb; v_items jsonb;
+BEGIN
+  d := public.lwb_bank_reco_data(p_bank_id);
+  SELECT coalesce(jsonb_agg(jsonb_build_object('src', e->>'src', 'id', e->>'id', 'lines',
+           (SELECT jsonb_agg(l->>'id') FROM jsonb_array_elements(e->'lines') l))), '[]'::jsonb)
+    INTO v_items
+  FROM jsonb_array_elements(d->'proposals') e
+  WHERE coalesce((e->>'mode_ok')::boolean, false) AND coalesce((e->>'same_day')::boolean, false)
+    AND coalesce((e->>'short')::numeric, 0) = 0
+    AND jsonb_typeof(e->'also') IS DISTINCT FROM 'object';
+  IF jsonb_array_length(v_items) = 0 THEN RETURN jsonb_build_object('done', 0, 'amount', 0, 'errors', '[]'::jsonb); END IF;
+  RETURN public.lwb_bank_reco_apply_do(v_items);
+END;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.lwb_bank_reco_auto(p_bank_id bigint DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $fn$
+BEGIN
+  IF NOT public.lwb_acc_tally_user() THEN RAISE EXCEPTION 'Accounts or Admin only'; END IF;
+  RETURN public.lwb_bank_reco_auto_do(p_bank_id);
+END;
+$fn$;
+
 -- The remainder of a short machine deposit came back as cash (it was not deposited): cancel it, so it is
 -- in cash in hand again. Admin only.
 CREATE OR REPLACE FUNCTION public.lwb_bank_short_back(p_id uuid)
@@ -334,8 +404,9 @@ BEGIN
 END;
 $fn$;
 
-REVOKE ALL ON FUNCTION public.lwb_bank_reco_preview(bigint), public.lwb_bank_reco_apply(jsonb), public.lwb_bank_short_back(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.lwb_bank_reco_preview(bigint), public.lwb_bank_reco_apply(jsonb), public.lwb_bank_short_back(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.lwb_bank_reco_apply_do(jsonb), public.lwb_bank_reco_auto_do(bigint) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.lwb_bank_reco_preview(bigint), public.lwb_bank_reco_apply(jsonb), public.lwb_bank_short_back(uuid), public.lwb_bank_reco_auto(bigint) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.lwb_bank_reco_preview(bigint), public.lwb_bank_reco_apply(jsonb), public.lwb_bank_short_back(uuid), public.lwb_bank_reco_auto(bigint) TO authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 4. Tasks: not found in the bank (Accounts + Admin), matches to confirm (Admin)
@@ -344,7 +415,7 @@ CREATE OR REPLACE FUNCTION public.lwb_task_bank_reco_sync()
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE v_admin uuid; v_to uuid[]; u uuid; d jsonb; v_old text := current_setting('request.jwt.claim.sub', true);
-        v_n integer; v_amt numeric; v_pn integer; v_pamt numeric; v_steps jsonb; v_res text; v_out jsonb := '{}'::jsonb; v_role text;
+        v_auto jsonb; v_n integer; v_amt numeric; v_pn integer; v_pamt numeric; v_steps jsonb; v_res text; v_out jsonb := '{}'::jsonb; v_role text;
 BEGIN
   IF to_regprocedure('public.lwb_task_auto_put(text,uuid,text,text,date,text,jsonb,jsonb,boolean)') IS NULL THEN
     RETURN jsonb_build_object('skipped', 'no task system');
@@ -356,6 +427,7 @@ BEGIN
   v_to := coalesce(v_to, '{}'::uuid[]) || CASE WHEN v_admin = ANY(coalesce(v_to, '{}'::uuid[])) THEN '{}'::uuid[] ELSE ARRAY[v_admin] END;
 
   PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
+  BEGIN v_auto := public.lwb_bank_reco_auto_do(NULL); EXCEPTION WHEN others THEN v_auto := jsonb_build_object('error', SQLERRM); END;
   d := public.lwb_bank_reco_data(NULL);
   PERFORM set_config('request.jwt.claim.sub', coalesce(v_old,''), true);
 
@@ -387,11 +459,12 @@ BEGIN
   ELSE
     v_res := public.lwb_task_auto_put('BANK_MATCH_OK', v_admin,
       '🔗 Confirm bank matches: ' || v_pn || ' · ' || public.lwb_appr_inr(v_pamt),
-      'The bank statement has lines of the same amount near the date of these entries (or cash machine lines that add up to a deposit). '
+      'Entries the statement has are done by themselves. These are left for you: the cash machine took less than the deposit, '
+        || 'a deposit went in with an earlier remainder, or the mode does not fit (e.g. entered as UPI, came as NEFT). '
         || 'Open Approvals > Bank payment check > 🔗 Match with statement, look at the list and press Confirm. Closes by itself.',
       public.lwb_acc_today(), 'approvals.html#bank', jsonb_build_object('count', v_pn, 'amount', round(v_pamt)), NULL, true);
   END IF;
-  v_out := v_out || jsonb_build_object('match', v_res);
+  v_out := v_out || jsonb_build_object('match', v_res, 'auto', v_auto);
   UPDATE public.lwb_tasks t SET status = 'DONE', done_at = now(), closed_by_name = 'System', last_activity_at = now()
   WHERE t.status IN ('OPEN','IN_PROGRESS') AND t.auto_key = 'BANK_NOT_FOUND' AND NOT (t.assigned_to = ANY(v_to));
   RETURN v_out;

@@ -170,22 +170,21 @@ test('apply: Admin only; ticked ones leave the bank check; no sender learning; u
 test('tasks: not in bank for Accounts + Admin with steps, matches to confirm for Admin; both close by themselves',async()=>{
  await db.exec('delete from lwb_tasks');
  const r=(await owner('select public.lwb_task_bank_reco_sync() r'))[0].r;
- assert.equal(r.missing_new,2);assert.equal(r.match,'new');
+ assert.equal(r.missing_new,2);assert.equal(r.auto.done,1,'the cash deposit whose machine lines add up is done by itself');assert.equal(r.match,'none');
  const t=await owner("select auto_key,assigned_to,title,checklist from lwb_tasks where status='OPEN' order by auto_key,assigned_to");
  const nf=t.filter(x=>x.auto_key==='BANK_NOT_FOUND');
  assert.deepEqual(nf.map(x=>x.assigned_to).sort(),[ids.admin,ids.accounts].sort());
  assert.match(nf[0].title,/Not in bank statement: 2 entries/);assert.equal(nf[0].checklist.length,2);
  assert.match(nf[0].checklist[0].t,/THIRD PARTY|Cash deposit/);
- const mo=t.filter(x=>x.auto_key==='BANK_MATCH_OK');assert.equal(mo.length,1);assert.equal(mo[0].assigned_to,ids.admin);
- assert.match(mo[0].title,/Confirm bank matches: 1/);
+ assert.equal(t.filter(x=>x.auto_key==='BANK_MATCH_OK').length,0,'nothing left to tick');
  // the missing ones come in the bank (statement upload) / the match is confirmed: tasks close
  await as('admin');
- const d=await preview();await apply(d.proposals.map(p=>({src:p.src,id:p.id,lines:p.lines.map(l=>l.id)})));
+ const d=await preview();if(d.proposals.length)await apply(d.proposals.map(p=>({src:p.src,id:p.id,lines:p.lines.map(l=>l.id)})));
  await imp([row(8,'UPI/999/UPI/XX99@ybl/SBI/Z',12345)]);
  const keep=bank;bank=bank2;await imp([row(7,'CASH DEPOSIT BY SELF',50000)]);bank=keep;
  await db.exec("select set_config('request.jwt.claim.sub','',false)");
  const r2=(await owner('select public.lwb_task_bank_reco_sync() r'))[0].r;
- assert.equal(r2.missing_closed,2);assert.equal(r2.match,'closed');
+ assert.equal(r2.missing_closed,2);assert.equal(r2.match,'none');
  assert.equal((await owner("select count(*)::int n from lwb_tasks where status='OPEN'"))[0].n,0);
 });
 
@@ -221,4 +220,28 @@ test('cash machine took less: the rest is a pending remainder; it goes in with t
  await as('admin');assert.equal(await one('select public.lwb_bank_short_back($1)',[r2]),'BACK');
  assert.ok(!(await dash()).pending.some(p=>p.id===r2));
  bank=keep;
+});
+
+test('auto: a staff payment found in the statement is done by itself; same day wins among equal amounts; UPI with UPI',async()=>{
+ const A='AUTO PARTY A',B='AUTO PARTY B',C='AUTO PARTY C';
+ for(const p of [A,B,C])await db.query("insert into lwb_customer_master values($1)",[p]);
+ await as('accounts');
+ await one('select public.lwb_party_receive($1,$2,$3::jsonb,null,null)',[A,D(5),JSON.stringify([{mode:'UPI',amount:10000}])]);
+ await one('select public.lwb_party_receive($1,$2,$3::jsonb,null,null)',[B,D(4),JSON.stringify([{mode:'UPI',amount:10000}])]);
+ await one('select public.lwb_party_receive($1,$2,$3::jsonb,null,null)',[C,D(4),JSON.stringify([{mode:'UPI',amount:7777}])]);
+ await as('admin');
+ await imp([row(5,'NEFT-HDFCN1-SOMEONE-123-HDFC',10000),row(4,'UPI/444/UPI/XX44@oksbi/SBI/Q',10000),row(5,'UPI/555/UPI/XX55@oksbi/SBI/R',10000),
+   row(2,'UPI/777/UPI/XX77@oksbi/SBI/S',7777)]);
+ const d=await preview(bank);
+ const pa=d.proposals.find(p=>p.party===A),pb=d.proposals.find(p=>p.party===B);
+ assert.match(pa.lines[0].narration,/UPI\/555/,'A paid on the 5th: the UPI line of the 5th (not the NEFT of the same day)');
+ assert.match(pb.lines[0].narration,/UPI\/444/);
+ assert.equal(pa.same_day,true);assert.equal(pa.mode_ok,true);
+ await as('manager');await assert.rejects(one('select public.lwb_bank_reco_auto($1)',[bank]),/Accounts or Admin only/);
+ await as('admin');
+ const r=await one('select public.lwb_bank_reco_auto($1)',[bank]);
+ assert.equal(r.done,2);
+ const pend=(await dash()).pending.map(p=>p.party);
+ assert.ok(!pend.includes(A)&&!pend.includes(B));
+ const L=await list();assert.equal(L.lines.find(l=>/NEFT-HDFCN1/.test(l.narration)).status,'OPEN');
 });
