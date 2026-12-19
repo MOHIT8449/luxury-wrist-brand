@@ -1,8 +1,8 @@
-// New design (v2): every Sales page opts in, the look file has no logic, and KPI cards are never painted as green buttons.
+// New design (v2): every Sales and Purchase page opts in, the look file has no logic, and KPI cards are never painted as green buttons.
 import test from "node:test";import assert from "node:assert/strict";import fs from "node:fs";
 const R=new URL("../../",import.meta.url),read=f=>fs.readFileSync(new URL(f,R),"utf8");
-const SALES="order-entry warehouse-orders my-sales direct-vehicle web-orders quick-slip rajni-rates party-calls party-mobile party-owner market-report sales-targets sales-tracking party-buying sales-team driver-returns sales-return credit-note sales payment-collection party-rates po-maker".split(" ");
-test("every Sales page loads lwb-v2.css once and has body class lwb-v2",()=>{for(const p of SALES){const s=read(p+".html");
+const SALES="order-entry warehouse-orders my-sales direct-vehicle web-orders quick-slip rajni-rates party-calls party-mobile party-owner market-report sales-targets sales-tracking party-buying sales-team driver-returns sales-return credit-note sales payment-collection party-rates po-maker goods-inward purchase-register ecrs purchase-claims".split(" ");
+test("every Sales and Purchase page loads lwb-v2.css once and has body class lwb-v2",()=>{for(const p of SALES){const s=read(p+".html");
   assert.equal((s.match(/href="lwb-v2\.css/g)||[]).length,1,p);assert.match(s,/<body[^>]*class="[^"]*\blwb-v2\b/,p);
   assert.ok(s.indexOf("lwb-v2.css")<s.indexOf("</head>"),p+" link in head")}});
 const top=s=>{const o=[];let d=0,b="";for(const ch of s){if(ch==="(")d++;if(ch===")")d--;if(ch===","&&!d){o.push(b);b=""}else b+=ch}o.push(b);return o};

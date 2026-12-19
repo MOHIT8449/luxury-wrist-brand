@@ -1,7 +1,7 @@
 /* LWB new design (v2), from the approved design demo (Mohit, 18 Dec 2026): teal + gold, soft cards,
    big coloured key numbers, gold main button. Look only: no page logic.
    (Tables already turn into cards on phone through the shared shell.)
-   A page opts in with <body class="lwb-v2"> (Sales module first, then one module at a time). */
+   A page opts in with <body class="lwb-v2"> (Sales, Purchase so far; one module at a time). */
 body.erp.lwb-v2{--v2-teal:#00434d;--v2-teal-dk:#002f37;--v2-gold:#c9a24a;--v2-gold-hi:#e4c77a;--v2-gold-soft:#fbf6e9;--v2-line:#e3e9e7;--v2-line2:#eef2f1;--v2-mut:#5f6f73;--v2-ink:#0f1f23;
   --v2-sh:0 1px 2px rgba(15,31,35,.04),0 6px 20px rgba(15,31,35,.06);--v2-r:16px;--v2-num:"Manrope","Fira Sans",system-ui,sans-serif}
 body.erp.lwb-v2 .erp-main{background:radial-gradient(rgba(0,67,77,.07) 1px,transparent 1.2px) 0 0/22px 22px,#f3f5f4}
