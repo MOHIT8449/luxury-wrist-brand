@@ -11,7 +11,7 @@
   <script src="erp-shell.js?v=20261219nd"></script>
   <script src="sales-common.js"></script>
   <script src="brand-filter.js"></script>
-  <script src="sku-rank.js?v=20261206s"></script><script src="approvals.js?v=20261219bk"></script><script src="excel-io.js"></script><script src="bank-read.js?v=20261219br"></script>
+  <script src="sku-rank.js?v=20261206s"></script><script src="approvals.js?v=20261219ba"></script><script src="excel-io.js"></script><script src="bank-read.js?v=20261219br"></script>
   <style>
     /* Approvals (Mohit, 7 Nov 2026): one card per kind of permission with its pending count; the card opens
        its list and the approval is given right here. Compact, no side scroll, buttons in one row. */
@@ -458,10 +458,12 @@
         try{const b=bid(),r=await client.rpc("lwb_bank_stmt_import",{p_bank_id:b,p_file:got.file,p_rows:got.rows});if(r.error)throw r.error;
           const x=r.data;try{localStorage.setItem("lwbBankMap:"+b,JSON.stringify(LWBBankRead.sig(got.aoa,got.det)))}catch(_){}
           try{const m=await client.rpc("lwb_bank_rematch",{p_bank_id:b});if(!m.error)x.matched+=Number(m.data)||0}catch(_){}
+          // Mohit (19 Dec 2026): what the statement has (same amount, same day, mode fits) is done by itself.
+          try{const m=await client.rpc("lwb_bank_reco_auto",{p_bank_id:b});if(!m.error&&m.data)x.matched+=Number(m.data.done)||0}catch(_){}
           P.close();
           const bank=(banks.find(z=>z.id===b)||{}).name||"";
           await load();
-          openMatch(bank+": "+dmy(x.from)+" – "+dmy(x.to)+" uploaded. "+x.new+" new line"+(x.new===1?"":"s")+", "+x.skipped+" already there. "+x.matched+" matched by itself (left the list).")}
+          openMatch(bank+": "+dmy(x.from)+" – "+dmy(x.to)+" uploaded. "+x.new+" new line"+(x.new===1?"":"s")+", "+x.skipped+" already there. "+x.matched+" found in the bank and done by itself (left the list). Below: what still needs a look.")}
         catch(e){say(esc(errText(e)),"bad");go.disabled=false;P.ft.querySelector("#bsX").disabled=false}};
     }
     async function openMatch(note){
@@ -473,14 +475,16 @@
       const bn=id=>((R.banks||[]).find(b=>b.id===id)||{}).name||"";
       const L=R.proposals||[],M=(R.missing&&R.missing.items)||[];
       // Ticked first: cash deposit pieces, a remembered sender, or the only one of that amount; same amounts near by: look first.
-      const pre=x=>(x.kind==="CASH"&&!(Number(x.short)>0))||x.sure_party||!x.many||Number(x.dd)<=1;
+      // Same amount + same day + mode fits are done by themselves; what is left here needs a look, so nothing is pre-ticked
+      // except a cash deposit whose machine lines add up with an earlier remainder.
+      const pre=x=>x.kind==="CASH"&&!!x.also;
       const who=x=>x.party||(x.remainder?"Deposit remainder":x.kind==="CASH"?"Cash deposit":x.category||"Entry");
       P.bd.innerHTML=(note?'<div class="bs-sum ok">'+esc(note)+'</div>':"")+
         '<div class="bm-h">✓ Found in the statement <small>'+L.length+' · '+inr(L.reduce((t,x)=>t+Number(x.amount),0))+'</small>'+(L.length?'<label><input type="checkbox" id="bmAll"> All</label>':"")+'</div>'+
         (L.length?'<div>'+L.map((x,n)=>'<label class="bm-r"><input type="checkbox" data-n="'+n+'"'+(pre(x)?" checked":"")+'><span class="p">'+esc(who(x))+'</span><span class="a">'+inr(x.amount)+'</span>'+
           '<span class="m">'+(x.kind==="CASH"&&Number(x.short)>0?'<i class="w">machine took '+inr(x.bank_amount)+' · '+inr(x.short)+' stays pending (with the person)</i>':
             x.kind==="CASH"&&x.also?'<i class="g">with '+inr(x.also.amount)+' remainder of '+dmy(x.also.date)+' = '+inr(x.bank_amount)+'</i>':
-            x.kind==="CASH"?'<i class="g">'+x.lines.length+' cash line'+(x.lines.length===1?"":"s")+' add up</i>':x.many?'<i class="w">same amount, check</i>':'<i class="g">only one</i>')+
+            x.kind==="CASH"?'<i class="g">'+x.lines.length+' cash line'+(x.lines.length===1?"":"s")+' add up</i>':x.mode_ok===false?'<i class="w">entered as '+esc(x.mode||"")+', bank line is another mode</i>':x.same_day===false?'<i class="w">not the paid day ('+dmy(x.paid||x.date)+')</i>':x.many?'<i class="w">same amount, check</i>':'<i class="g">only one</i>')+
           'ERP '+dmy(x.date)+' · '+esc(x.mode||"")+' → '+esc(bn(x.bank_id))+' '+dmy(x.lines[0].date)+' · '+esc(x.lines.map(l=>l.narration||"").slice(0,2).join(" | ").slice(0,90))+'</span></label>').join("")+'</div>'
           :'<div class="cv-note">Nothing more to match. Upload the latest statement of each bank to check more.</div>')+
         '<div class="bm-h" style="margin-top:6px">❓ Not in bank statement <small>'+M.length+' · '+inr((R.missing||{}).amount||0)+' · a task is made for these</small></div>'+
