@@ -14,7 +14,7 @@
   <script src="excel-io.js"></script>
   <script src="party-pay.js?v=20261211cb"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="dup-note.js?v=20261126d"></script>
-  <script src="acc-hub.js?v=20261219oa"></script>
+  <script src="acc-hub.js?v=20261219ob"></script>
   <script src="handover-slip.js?v=20261128s"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
@@ -395,6 +395,44 @@
       .stg-mc .g div{background:#fbf8f0;border-radius:8px;padding:4px 6px;font-size:11px;color:var(--erp-muted,#6b7478)}.stg-mc .g b{display:block;font-size:12.5px}
       .stg-two{grid-template-columns:1fr}.stg-r{grid-template-columns:minmax(0,1fr) auto}.stg-r .s{grid-column:1/3;grid-row:2}
     }
+
+    /* Accounts Home (Mohit, 19 Dec 2026): banking-app style; bank cards show only in / out of the days, no balance */
+    body.acc-home main>section.acx-card{background:none;border:0;box-shadow:none;padding:0}
+    .hm-hero{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-bottom:12px}
+    .hm-net{background:linear-gradient(135deg,#002f37,#00434d 60%,#0b5a63);color:#fff;border-radius:16px;padding:14px 16px;position:relative;overflow:hidden}
+    .hm-net:after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(201,162,39,.35),transparent 70%);pointer-events:none}
+    .hm-net .k{font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;color:#cfe0e2;font-weight:700}
+    .hm-io{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}.hm-io span{display:block;font-size:12px;color:#cfe0e2}
+    .hm-io b{display:block;font-size:24px;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums;white-space:nowrap}.hm-io .o b{color:#ffc2c2}
+    .hm-net .s{color:#cfe0e2;font-size:11.5px}
+    .hm-cash{margin-top:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 10px;position:relative;z-index:1}
+    .hm-cash small{display:block;color:#cfe0e2;font-size:11.5px}.hm-cash b{font-size:18px}
+    .hm-hold{margin-top:6px;display:flex;gap:5px;flex-wrap:wrap}.hm-hold span{background:rgba(201,162,39,.18);border:1px solid rgba(201,162,39,.45);color:#f6e7b4;border-radius:99px;padding:2px 9px;font-size:12px}.hm-hold b{color:#fff;font-size:12px}
+    .hm-sec{font-size:12px;font-weight:800;color:#002f37;letter-spacing:.5px;text-transform:uppercase;margin:2px 0 6px}
+    .hm-banks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .hm-bc{border-radius:14px;padding:10px 12px;color:#fff;min-width:0;text-decoration:none;display:block}
+    .hm-bc,.hm-bc .n,.hm-bc .no,.hm-bc .row,.hm-bc .row span,.hm-bc .row b,.hm-bc .ft{color:#fff!important}.hm-bc .n{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm-bc .no{font-size:11px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .hm-bc .row{display:flex;justify-content:space-between;gap:6px;font-size:12px;margin-top:4px}.hm-bc .row b{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .hm-bc .ft{margin-top:6px;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.16);border-radius:8px;padding:2px 8px;display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .hm-bc.c0{background:linear-gradient(135deg,#7a1f1f,#b2452a)}.hm-bc.c1{background:linear-gradient(135deg,#8a3a12,#c46a1b)}.hm-bc.c2{background:linear-gradient(135deg,#1d3f8a,#2f6bd1)}
+    .hm-bc.c3{background:linear-gradient(135deg,#123a6b,#2a5fa8)}.hm-bc.c4{background:linear-gradient(135deg,#2c4a2c,#3f7a46)}.hm-bc.c5{background:linear-gradient(135deg,#3b2a6b,#6a4bb0)}
+    .hm-bc.cq{background:linear-gradient(135deg,#4a3a10,#8a6a1a)}.hm-bc.nb{background:linear-gradient(135deg,#4b5763,#6b7682)}
+    .hm-mods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+    .hm-md{position:relative;text-align:left;background:#fff;border:1px solid var(--erp-line);border-radius:14px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer;min-width:0;box-shadow:0 2px 8px rgba(0,47,55,.05)}
+    .hm-md:hover{border-color:#9fb3c8}
+    .hm-md .ic{font-size:18px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#f4f2ec;margin-bottom:4px}
+    .hm-md b{display:block;font-size:14.5px}.hm-md small{display:block;color:var(--erp-muted);font-size:11.5px;line-height:1.3}
+    .hm-md .v{font-size:16px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .hm-md .bd{position:absolute;top:10px;right:10px;border-radius:99px;padding:0 8px;font-size:11.5px;font-weight:800;background:#fff4e0;color:#b26a00}.hm-md .bd.r{background:#fde8eb;color:#c8102e}
+    .hm-todo{background:#fff;border:1px solid var(--erp-line);border-radius:14px;padding:10px 14px}
+    .hm-todo h2{margin:0 0 4px;font-size:15px;color:#002f37}.hm-todo h2 small{font-weight:400;color:var(--erp-muted);font-size:12px}
+    .hm-al{display:flex;gap:10px;align-items:center;width:100%;padding:8px 0;border:0;border-bottom:1px solid #f1ece0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:none}
+    .hm-al:last-child{border-bottom:0}.hm-al .d{width:8px;height:8px;border-radius:50%;flex:none}.hm-al b{font-size:13.5px}.hm-al small{display:block;color:var(--erp-muted);font-size:12px}.hm-al .a{margin-left:auto;font-weight:800;color:#00434d}
+    @media(max-width:759px){
+      .hm-hero{grid-template-columns:1fr}.hm-io b{font-size:20px}
+      .hm-banks{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.hm-bc{padding:9px 10px}.hm-bc .n{font-size:12.5px}.hm-bc .row{font-size:11px}.hm-bc .row b{font-size:13px}
+      .hm-mods{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.hm-md{padding:9px 10px}.hm-md small{display:none}.hm-md .v{font-size:14px}
+    }
   </style>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v8">
 </head>
@@ -607,7 +645,8 @@
     function renderTab(){
       if(tab==="out"){location.href="party-billing.html?tab=due";return}   // Party outstanding = To collect of Billing
       LWBAccHub.setTab(tab);LWBAccHub.counts({verify:D.pending.length,chq:chequesDue().length});
-      if(tab==="sum")renderSummary();else if(tab==="book")renderBook();else if(tab==="verify")renderVerify();else if(tab==="stages")renderStages();else if(tab==="out")renderOutstanding();else if(tab==="close")renderCloses();else if(tab==="staff")renderStaff();else if(tab==="veh")renderVehicles();else if(tab==="cheques")renderCheques();else if(tab==="deps")renderDeposits();else if(tab==="cdiff")renderCashDiff();else if(tab==="dmg")renderDamaged();else if(tab==="dup")renderDup();else renderSetup();
+      document.body.classList.toggle("acc-home",tab==="home");
+      if(tab==="home")renderHome();else if(tab==="sum")renderSummary();else if(tab==="book")renderBook();else if(tab==="verify")renderVerify();else if(tab==="stages")renderStages();else if(tab==="out")renderOutstanding();else if(tab==="close")renderCloses();else if(tab==="staff")renderStaff();else if(tab==="veh")renderVehicles();else if(tab==="cheques")renderCheques();else if(tab==="deps")renderDeposits();else if(tab==="cdiff")renderCashDiff();else if(tab==="dmg")renderDamaged();else if(tab==="dup")renderDup();else renderSetup();
     }
     function statusTag(l){
       if(l.status==="PENDING")return '<span class="tag t-amb">Waiting bank check</span>';
@@ -691,7 +730,80 @@
       try{const {data,error}=await client.rpc("lwb_acc_pipeline",{p_from:from,p_to:to});if(error)throw error;
         PL={lk:new Map((data.links||[]).map(x=>[x.src+"|"+x.id,x])),banks:data.banks||[]}}
       catch(e){PL={lk:new Map(),banks:[],err:errText(e)}}
-      plBusy=false;if(tab==="stages")renderStages();
+      plBusy=false;if(tab==="stages")renderStages();else if(tab==="home")renderHome();
+    }
+
+    /* ---------- Accounts Home (Mohit, 19 Dec 2026) ----------
+       "Like a finance / banking app": what came into / went out of each bank in the chosen days (statement when
+       uploaded, ERP entries when not; no balance), who has the cash, one tile per module page, and the to-do list. */
+    const HM_BANK_IN=l=>(l.kind==="IN"&&l.mode!=="CASH")||l.kind==="DEPOSIT",HM_BANK_OUT=l=>(l.kind==="OUT"&&l.mode!=="CASH")||l.kind==="WITHDRAW";
+    const last4=n=>{const d=String(n||"").replace(/\D/g,"");return d?"•••• "+d.slice(-4):""};
+    function homeBanks(){
+      const PB=PL&&!PL.err?PL.banks:[],L=D.lines;
+      const R=(D.banks||[]).filter(b=>b.active!==false).map(b=>{
+        const p=PB.find(x=>x.id===b.id)||null,my=L.filter(l=>l.bank_id===b.id),ei=my.filter(HM_BANK_IN),eo=my.filter(HM_BANK_OUT);
+        const sum=a=>a.reduce((x,l)=>x+(Number(l.amount)||0),0),stmt=!!(p&&p.to&&p.to>=from);
+        return {id:b.id,name:b.name,no:b.account_no,p,stmt,upTo:p&&p.to,
+          in:stmt?Number(p.p_in)||0:sum(ei),out:stmt?Number(p.p_out)||0:sum(eo),nin:stmt?Number(p.p_nin)||0:ei.length,nout:stmt?Number(p.p_nout)||0:eo.length,
+          erp:ei.length+eo.length,wait:my.filter(l=>l.needs_verify&&l.status==="PENDING").length}});
+      const nb=L.filter(l=>!l.bank_id&&(HM_BANK_IN(l)||HM_BANK_OUT(l))&&!isSwap(l));
+      return {R,nb};
+    }
+    function renderHome(){
+      if(PL===null&&!plBusy)loadStages();
+      const H=LWBAccHub.info(),cnt=H.cnt,K=H.K,has=t=>LWBAccHub.has(t),one=from===to,isToday=one&&to===D.today;
+      const when=isToday?"Today":one?dmy(to):dmy(from).slice(0,5)+" – "+dmy(to).slice(0,5);
+      const {R,nb}=homeBanks(),tin=R.reduce((a,b)=>a+b.in,0),tout=R.reduce((a,b)=>a+b.out,0),pl=(n,w)=>n+" "+w+(n===1?"":"s");
+      const ln=n=>n?" · "+pl(n,"line"):"";
+      const bank=(b,i)=>'<a class="hm-bc c'+(i%6)+'" href="'+(has("verify")?"bank-statement.html":"#")+'"'+(has("verify")?"":' data-tab="deps"')+'><div class="n">'+esc(b.name)+'</div>'+
+        '<div class="no">'+esc(last4(b.no))+(b.stmt?" · statement up to "+dmy(b.upTo).slice(0,5):" · no statement"+(b.upTo?" after "+dmy(b.upTo).slice(0,5):""))+'</div>'+
+        '<div class="row"><span>⬇ In'+(b.stmt?ln(b.nin):b.nin?" · "+pl(b.nin,"ERP entry").replace("entrys","entries"):"")+'</span><b>'+rs(b.in)+'</b></div>'+
+        '<div class="row"><span>⬆ Out'+(b.stmt?ln(b.nout):b.nout?" · "+pl(b.nout,"ERP entry").replace("entrys","entries"):"")+'</span><b>'+rs(b.out)+'</b></div>'+
+        '<span class="ft">'+(b.stmt?"ERP: "+pl(b.erp,"entry").replace("entrys","entries"):b.wait?"⏳ "+b.wait+" not checked with bank":"⬆ Upload statement")+'</span></a>';
+      const ch=C.filter(c=>c.status==="IN_HAND"),cd=C.filter(c=>c.status==="DEPOSITED"),cs=a=>a.reduce((x,c)=>x+Number(c.amount),0);
+      const cheq=has("cheques")?'<button type="button" class="hm-bc cq" data-hub-t="cheques" style="border:0;text-align:left;font:inherit;cursor:pointer"><div class="n">🧾 Cheques</div><div class="no">not in bank yet</div>'+
+        '<div class="row"><span>In hand · '+ch.length+'</span><b>'+rs(cs(ch))+'</b></div><div class="row"><span>Deposited, not cleared · '+cd.length+'</span><b>'+rs(cs(cd))+'</b></div>'+
+        '<span class="ft">'+(chequesDue().length?chequesDue().length+" need action":"Nothing late ✓")+'</span></button>':"";
+      const nob=nb.length?'<button type="button" class="hm-bc nb" data-hub-t="'+(has("verify")?"verify":"book")+'" style="border:0;text-align:left;font:inherit;cursor:pointer"><div class="n">No bank chosen</div><div class="no">UPI / bank entries without a bank</div>'+
+        '<div class="row"><span>⬇ In</span><b>'+rs(nb.filter(HM_BANK_IN).reduce((a,l)=>a+Number(l.amount),0))+'</b></div><div class="row"><span>⬆ Out</span><b>'+rs(nb.filter(HM_BANK_OUT).reduce((a,l)=>a+Number(l.amount),0))+'</b></div><span class="ft">'+pl(nb.length,"entry").replace("entrys","entries")+' · choose the bank</span></button>':"";
+      // who has the cash
+      const HS=shiftHolders(),ho=holderOpen();
+      const hold=HS.map(h=>'<span>'+(isTJ(h.id)?"🔒 ":"💼 ")+esc(h.name)+(HS.length>1?' <b>'+rs(h.amount)+'</b>':"")+'</span>').join("")+
+        (ho?'<span>☀ with '+esc(ho.handed_to_name)+' <b>'+rs(ho.counted)+'</b></span>':"")+(lastExtras().filter(x=>x.kind!=="DIFF").map(x=>'<span>'+exName(x)+' <b>'+rs(x.amount)+'</b></span>').join(""));
+      const kf=LWBAccHub.cashFrom(D,C,from,to);
+      const net='<div class="hm-net"><div class="k">'+when+' · all banks</div>'+
+        '<div class="hm-io"><div><span>⬇ Came in</span><b>'+rs(tin)+'</b></div><div class="o"><span>⬆ Went out</span><b>'+rs(tout)+'</b></div></div>'+
+        '<div class="s">From the bank statement; ERP entries for a bank with no statement for these days.</div>'+
+        '<div class="hm-cash"><small>💵 '+esc(kf.hand.h)+'</small><b>'+kf.hand.v+'</b> <small style="display:inline">· Cash In '+kf.cin.v+' · Cash Out '+kf.cout.v+'</small>'+(hold?'<div class="hm-hold">'+hold+'</div>':'<div class="hm-hold"><span>💼 Who has the cash? <b>not handed over</b></span></div>')+'</div></div>';
+      // module tiles
+      const P=D.pending||[],pa=P.reduce((a,p)=>a+Number(p.amount),0),noContra=D.lines.filter(l=>!/^contra\b/i.test(String(l.category||""))).length;
+      const VAL={bills:[cnt.make!=null?pl(cnt.make,"bill")+" to make":LWBAccHub.view==="cash"?"Bills to make":"…",(cnt.make||0)+(cnt.chg||0)],
+        party:[K.due&&K.due.v?K.due.v+" to collect":"To collect",0],
+        bank:[P.length?rs(pa)+" to check":"All checked ✓",P.length],
+        cheques:[rs(cs(ch)+cs(cd)),chequesDue().length],
+        book:[pl(noContra,"entry").replace("entrys","entries")+(isToday?" today":""),0],
+        cash:[HS.length?"With "+HS.map(h=>String(h.name).split(/\s+/)[0]).join(", "):ho?"With "+String(ho.handed_to_name).split(/\s+/)[0]:"Hand over",0],
+        staff:["Salary · Advance",0],gst:[K.gst&&K.gst.v?(K.gst.h||"GST")+": "+K.gst.v:"GST",0]};
+      const mods=LWBAccHub.modsForMe().map(m=>{const v=VAL[m.key]||["",0],first=m.tabs.find(t=>t!=="acrs"&&t!=="books");
+        return '<button type="button" class="hm-md" data-hub-t="'+first+'">'+(v[1]?'<span class="bd'+(m.key==="bank"||m.key==="cheques"?"":" r")+'">'+v[1]+'</span>':"")+
+          '<div class="ic">'+m.icon+'</div><b>'+esc(m.name)+'</b><small>'+esc(m.sub)+'</small><div class="v">'+v[0]+'</div></button>'}).join("");
+      // to do
+      const T=[],dot=c=>'<span class="d" style="background:'+c+'"></span>';
+      const item=(c,b,s,href,t)=>T.push((href?'<a class="hm-al" href="'+href+'">':'<button type="button" class="hm-al" data-hub-t="'+t+'">')+dot(c)+'<div><b>'+b+'</b>'+(s?'<small>'+s+'</small>':"")+'</div><span class="a">›</span>'+(href?'</a>':'</button>'));
+      if(has("verify")&&PL&&!PL.err){
+        const yd=D.today?new Date(new Date(D.today+"T12:00:00Z")-864e5).toISOString().slice(0,10):"";
+        R.forEach(b=>{if(!b.p)return;
+          if(!b.p.to)item("#c8102e","Upload "+esc(b.name)+" statement",b.wait?pl(b.wait,"entry").replace("entrys","entries")+" wait"+(b.wait===1?"s":"")+" for it":"no statement uploaded yet","bank-statement.html");
+          else if(b.p.to<yd)item("#b26a00",esc(b.name)+" statement only up to "+dmy(b.p.to),"upload the newer one","bank-statement.html");
+          if(Number(b.p.open))item("#c8102e",esc(b.name)+": "+pl(Number(b.p.open),"bank line")+" with no ERP entry","in "+rs(b.p.open_in)+" · out "+rs(b.p.open_out),"bank-statement.html")})}
+      if(has("make")&&cnt.make)item("#b26a00",pl(cnt.make,"bill")+" to make",K.make&&K.make.s||"","","make");
+      if(has("chg")&&cnt.chg)item("#b26a00",pl(cnt.chg,"PO change")+" waiting","bill to change in Tally","","chg");
+      if(has("close")&&D.last_close&&D.last_close<D.today){const n=Math.round((new Date(D.today+"T12:00:00Z")-new Date(D.last_close+"T12:00:00Z"))/864e5);
+        if(n>1)item("#c8102e","Day not closed since "+dmy(D.last_close),"count the cash and close the day","","close");else item("#1d5fbf","Close today","count the cash, who holds it","","close")}
+      if(has("gst")&&K.gst&&/late/i.test(String(K.gst.v)))item("#c8102e",esc(K.gst.h||"GST")+": "+esc(K.gst.v),K.gst.s||"","","gst");
+      el("tabBody").innerHTML='<div class="hm-hero">'+net+'<div><div class="hm-sec">Banks · '+when.toLowerCase().replace("today","today's")+' in / out</div><div class="hm-banks">'+R.map(bank).join("")+nob+cheq+'</div></div></div>'+
+        '<div class="hm-sec">Work areas · each opens its own page</div><div class="hm-mods">'+mods+'</div>'+
+        '<div class="hm-todo"><h2>To do <small>'+(PL===null&&has("verify")?"checking bank statements…":"")+'</small></h2>'+(T.join("")||'<div class="hm-al"><span class="d" style="background:#13824a"></span><b>All clear ✓</b></div>')+'</div>';
     }
     function stPairs(L){   // contra: money out of one own bank, same amount into another, same / next day
       const outs=L.filter(l=>l.kind!=="IN"),ins=L.filter(l=>l.kind==="IN"),used=new Set(),P=[];
@@ -2210,7 +2322,7 @@
       const sg=e.target.closest("[data-shgive],[data-shrecv],[data-shcancel],[data-shsub]");
       if(sg){e.preventDefault();if(sg.hasAttribute("data-shsub"))shiftSub();else if(sg.hasAttribute("data-shgive"))shiftGive();else if(sg.dataset.shrecv)shiftReceive(sg.dataset.shrecv);else shiftCancel(sg.dataset.shcancel);return}
       const t=e.target.closest("[data-tab],[data-return],[data-reopen]");if(!t)return;
-      if(t.dataset.tab){e.preventDefault();if(!LWBAccHub.has(t.dataset.tab))return;tab=t.dataset.tab;renderTab();el("hubTabs").scrollIntoView({behavior:"smooth",block:"start"})}
+      if(t.dataset.tab){e.preventDefault();if(!LWBAccHub.has(t.dataset.tab))return;LWBAccHub.go(t.dataset.tab);el("hubTabs").scrollIntoView({behavior:"smooth",block:"start"})}
       else if(t.dataset.return)cashBack(t.dataset.return);
       else if(t.dataset.reopen)(async()=>{const why=await ERPShell.prompt("Reopen this day? Cash count and handover are cancelled (kept in record). Write why.","",{title:"Reopen day"});if(why==null)return;act(t,()=>rpc("lwb_acc_reopen_day",{p_close_id:Number(t.dataset.reopen),p_reason:why}))})();
     });
@@ -2249,7 +2361,8 @@
       if(qt==="out"){location.replace("party-billing.html?tab=due");return}
       const mine=h=>ERPShell.menuForMe(realRole).some(g=>g.items.some(i=>i.h===h));
       const hv=LWBAccHub.mount({page:"cash",role:realRole==="admin"?"admin":role,canParty:mine("party-billing.html#party"),acrs:mine("ecrs.html"),
-        tab:["book","stages","deps","cheques","verify","sum","close","staff","veh","setup","cdiff","dmg","dup"].includes(qt)?qt:"",
+        onData:()=>{if(D&&tab==="home")renderHome()},
+        tab:["home","book","stages","deps","cheques","verify","sum","close","staff","veh","setup","cdiff","dmg","dup"].includes(qt)?qt:"",
         onTab:t=>{tab=t;if(D)renderTab()},
         onAct:a=>{if(!D)return;if(a==="pay")partyPay("");else if(a==="close")closeDay();else newEntry(a)}});
       if(hv.away)return;

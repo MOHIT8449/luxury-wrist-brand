@@ -96,3 +96,11 @@ test('only Accounts / Admin',async()=>{
  for(const r of ['manager','driver']){await as(r);await assert.rejects(pl(),/Accounts or Admin only/)}
  await as('');await assert.rejects(pl(),/Accounts or Admin only/);
 });
+
+test('Accounts Home: in / out per bank for the chosen days only (statement), no statement = 0',async()=>{
+ await as('admin');
+ const r=await pl(D(4),D(3)),a=r.banks.find(b=>b.id===b1),v=r.banks.find(b=>b.id===b2);
+ assert.equal(Number(a.p_in),50000);assert.equal(Number(a.p_out),90000);assert.equal(Number(a.p_nin),1);assert.equal(Number(a.p_nout),1);
+ const d5=(await pl(D(5),D(5))).banks.find(b=>b.id===b1);assert.equal(Number(d5.p_in),12000);assert.equal(Number(d5.p_out),0);assert.equal(Number(d5.p_nout),0);
+ assert.equal(Number(v.p_in),0);assert.equal(Number(v.p_out),0);
+});
