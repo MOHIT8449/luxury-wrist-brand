@@ -7,7 +7,7 @@
 //                      (lwb_punch_codes(); empty while Admin's switch is OFF).
 //   {"action":"me"}    the person's own "Check my punch" button: today's punch of the caller only, once per 45 s;
 //                      answers lwb_punch_state of the caller.
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 
 const PG_URL = "https://config.pagarguru.com/app_php/PagarGuru/requestAddAPI.php";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -99,8 +99,26 @@ Deno.serve(async (req) => {
       const { data: state } = await sb.rpc("lwb_punch_state", { p_user: uid });
       return Response.json({ ok: true, state });
     } catch (e) {
-      return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
+      return Response.json({ ok: false, error: "Could not read your punch state. Try again." }, { status: 500 });
     }
+  }
+  // Who may start a sync (security checklist, Mohit, 19 Dec 2026): the database's own timer (pg_cron sends
+  // x-lwb-cron = lwb_security_config.cron_secret, lwb_security_ip_limits.sql) or an active Admin / Accounts
+  // login (attendance.html). Before that SQL ran (no cron_secret yet) it stays open as before.
+  try {
+    const { data: cfg } = await sb.from("lwb_security_config").select("cron_secret").eq("id", 1).maybeSingle();
+    const cronSecret = String(cfg?.cron_secret || "");
+    const sent = req.headers.get("x-lwb-cron") || "";
+    if (cronSecret && !(sent.length === cronSecret.length && sent === cronSecret)) {
+      const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      const { data: u } = await sb.auth.getUser(jwt);
+      const uid = u?.user?.id;
+      const { data: pr } = uid ? await sb.from("user_profiles").select("role,active").eq("id", uid).maybeSingle() : { data: null };
+      if (!pr?.active || !["admin", "accounts"].includes(String(pr.role || "").toLowerCase()))
+        return Response.json({ ok: false, error: "Only Admin or Accounts can sync attendance" }, { status: 403 });
+    }
+  } catch {
+    return Response.json({ ok: false, error: "Could not check the login" }, { status: 500 });
   }
   try {
     // keep within the plan's request limit: one run per 3 minutes (punch: every 3 min by pg_cron, so 2.5 min here)
@@ -133,6 +151,6 @@ Deno.serve(async (req) => {
     return Response.json({ ok: false, error: "unknown action" }, { status: 400 });
   } catch (e) {
     await log(action, false, (e as Error).message);
-    return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
+    return Response.json({ ok: false, error: "Sync failed. See the sync log." }, { status: 500 });
   }
 });

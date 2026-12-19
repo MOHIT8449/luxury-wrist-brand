@@ -5,7 +5,7 @@
    Columns are matched by header text, so the column order in Excel does not matter.
    Nothing is saved until the person sees the check result and presses Import. */
 (function(){
-  const LIB="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+  const LIB="/vendor/xlsx-0.20.3.full.min.js";
   function lib(){
     if(window.XLSX)return Promise.resolve();
     return new Promise((ok,bad)=>{const s=document.createElement("script");s.src=LIB;s.onload=ok;s.onerror=()=>bad(Error("Could not load the Excel library. Please check your internet connection."));document.head.appendChild(s)});
