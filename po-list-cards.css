@@ -1,0 +1,143 @@
+/* PO / Sales list — clean order cards on computer + Select all bar (Mohit, 19 Dec 2026).
+   Before: on a 1280–1500 px screen the table did not fit, so erp-shell.js turned each row into a loose grid
+   (labels everywhere, Status / Action on a second line, big empty gaps). #ordersArea now has data-noreflow
+   and every PO is one aligned card:
+     row 1-2 : [☐ PO no + tags / date] [Customer] [Salesman] [Qty / KG] [Amount / Party due] [Transport]
+     footer  : [where the PO is now · age · Out / Bill tags · step bar]            [action buttons, one row]
+   Phone (≤760 px) keeps its card from lwb-app.css; only the Select all bar is added there. */
+
+/* ---- Select all bar (every size) ---- */
+#ordersArea .po-lhead{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:0 0 8px;padding:8px 12px;
+  background:#fff;border:1px solid #e6e1d3;border-radius:12px}
+#ordersArea .po-lhead .pl-all{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#1f2a37;cursor:pointer;user-select:none}
+#ordersArea .po-lhead .pl-all input{width:18px;height:18px;margin:0;accent-color:#00434d;cursor:pointer}
+#ordersArea .po-lhead .pl-all b{display:inline-block;min-width:22px;padding:0 6px;border-radius:999px;background:#eef3f2;color:#00434d;font-size:12px;text-align:center}
+#ordersArea .po-lhead .pl-tab{border:1px solid #d9cfae;background:#fffaf0;color:#7a5a00;border-radius:999px;padding:4px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+#ordersArea .po-lhead .pl-tab:hover{background:#fff1cf}
+#ordersArea .po-lhead .pl-hint{margin-left:auto;font-size:11.5px;color:#7b8794}
+@media (max-width:760px){
+  #ordersArea .po-lhead{margin:0 0 10px;padding:10px 12px;border-radius:14px}
+  #ordersArea .po-lhead .pl-all input{width:22px;height:22px}
+  #ordersArea .po-lhead .pl-hint{display:none}
+}
+
+/* ---- Computer: one aligned card per PO ---- */
+@media (min-width:761px){
+  #ordersArea.table-wrap{overflow:visible!important;border:0!important;background:none!important;box-shadow:none!important}
+  #ordersArea .lwb-cf-grid{display:block;margin:0 0 8px;background:#fff;border:1px solid #e6e1d3;border-radius:12px}
+  #ordersArea .lwb-cf-grid summary{padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer;color:#33504c}
+  #ordersArea .lwb-cf-grid>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px 10px;padding:0 12px 10px}
+  #ordersArea .lwb-cf-grid label{display:block;font-size:10.5px;font-weight:600;color:#6b7785;text-transform:uppercase;letter-spacing:.3px}
+  #ordersArea .lwb-cf-grid .lwb-cf-btn{height:30px;font-size:12.5px;margin-top:2px}
+
+  #ordersArea table{display:block!important;width:100%!important;min-width:0!important;border:0!important;background:none!important;box-shadow:none!important}
+  #ordersArea thead{display:none!important}
+  #ordersArea tbody{display:flex!important;flex-direction:column;gap:10px}
+
+  #ordersArea tbody tr.po-row{position:relative;display:grid!important;
+    grid-template-columns:minmax(170px,1.05fr) minmax(170px,1.55fr) minmax(120px,1fr) minmax(92px,.6fr) minmax(128px,.8fr) minmax(200px,1.35fr);
+    grid-template-areas:
+      "no   cust sp  qty amt tp"
+      "dt   cust sp  wt  pay tp"
+      "st   st   st  act act act";
+    column-gap:18px;row-gap:2px;align-items:start;
+    padding:12px 16px 10px 18px;background:#fff;border:1px solid #e6e1d3;border-radius:14px;
+    box-shadow:0 1px 2px rgba(15,31,35,.04);transition:box-shadow .15s ease,border-color .15s ease;cursor:pointer}
+  #ordersArea tbody tr.po-row:hover{border-color:#d6c48f;box-shadow:0 6px 18px rgba(0,47,55,.08)}
+  #ordersArea tbody tr.po-row.row-urgent{box-shadow:inset 4px 0 0 #c8102e,0 1px 2px rgba(15,31,35,.04)}
+  #ordersArea tbody tr.po-row.row-late{background:#fffafa!important;box-shadow:inset 4px 0 0 #b42318,0 1px 2px rgba(15,31,35,.04)}
+  #ordersArea tbody tr.po-row.row-picked{background:#fffbea!important;border-color:#d9b44a;box-shadow:0 0 0 2px rgba(217,180,74,.35)}
+  #ordersArea tbody tr.po-row.row-just-saved{border-color:#1b8a4b}
+  #ordersArea tbody tr.po-row>td{display:block;min-width:0!important;width:auto!important;max-width:none!important;padding:0!important;border:0!important;
+    background:none!important;box-shadow:none!important;text-align:left!important;font-size:12.5px;line-height:1.4;white-space:normal!important;overflow-wrap:anywhere}
+  #ordersArea tbody tr.po-row>td::before{content:none}
+
+  /* small grey caption over each value */
+  #ordersArea tbody tr.po-row>td:is(.c-cust,.c-sp,.c-qty,.c-amt,.c-tp)::before{display:block;margin-bottom:1px;font-size:10px;font-weight:700;
+    letter-spacing:.5px;text-transform:uppercase;color:#98a2ad}
+  #ordersArea tbody tr.po-row>td.c-cust::before{content:"Party"}
+  #ordersArea tbody tr.po-row>td.c-sp::before{content:"Salesman"}
+  #ordersArea tbody tr.po-row>td.c-qty::before{content:"Qty"}
+  #ordersArea tbody tr.po-row>td.c-amt::before{content:"Amount"}
+  #ordersArea tbody tr.po-row>td.c-tp::before{content:"Transport"}
+
+  /* PO no + check box + tags */
+  #ordersArea td.c-no{grid-area:no;display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:14px!important;font-weight:800;color:#8a6a1c;white-space:normal!important}
+  #ordersArea td.c-no .po-sel{width:18px;height:18px;margin:0 2px 0 0;accent-color:#00434d;cursor:pointer;flex:none}
+  #ordersArea td.c-no :is(.prio,.lbt,.bt-b,.just-saved){margin:0!important;display:inline-flex!important;font-size:10.5px}
+  #ordersArea td.c-no .prn-w{display:inline-flex}
+  #ordersArea td.c-no .prn-b{margin:0}
+  #ordersArea td.c-date{grid-area:dt;font-size:11.5px!important;color:#7b8794!important;padding-left:26px!important}
+
+  /* party, salesman */
+  #ordersArea td.c-cust{grid-area:cust;font-size:14px!important;font-weight:700;color:#1f2a37;line-height:1.3!important}
+  #ordersArea td.c-cust .dl-nm{white-space:normal}
+  #ordersArea td.c-sp{grid-area:sp;color:#33414e;font-weight:600}
+
+  /* numbers */
+  #ordersArea td.c-qty{grid-area:qty;font-weight:700;color:#1f2a37;font-variant-numeric:tabular-nums}
+  #ordersArea td.c-qty .fill-w{display:block;margin-top:2px}
+  #ordersArea td.c-wt{grid-area:wt;font-size:11.5px!important;color:#7b8794!important;font-variant-numeric:tabular-nums}
+  #ordersArea td.c-amt{grid-area:amt;font-size:16px!important;font-weight:800!important;color:#11743f!important;font-variant-numeric:tabular-nums;white-space:nowrap!important}
+  #ordersArea td.c-pay{grid-area:pay;cursor:pointer}
+  #ordersArea td.c-pay .pay-d{display:block;font-size:10.5px;color:#7b8794}
+
+  /* transport: type chip + compact driver box */
+  #ordersArea td.c-tp{grid-area:tp}
+  #ordersArea td.c-tp .ld-b{width:auto;max-width:100%;margin-top:5px;border-radius:9px;padding:5px 9px}
+
+  /* footer: status line left, buttons right */
+  #ordersArea td.c-st{grid-area:st;display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:10px;padding-top:9px!important;
+    border-top:1px dashed #ece6d6!important}
+  #ordersArea td.c-act{grid-area:act;margin-top:10px;padding-top:9px!important;border-top:1px dashed #ece6d6!important;align-self:stretch}
+  #ordersArea tbody tr.po-row>td.c-trk{display:none!important}
+  #ordersArea td.c-st .st-badge{display:none}
+  #ordersArea td.c-st .trk-now{display:inline-flex!important;order:1;margin:0;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:800;
+    background:#fff4dc;color:#7a5a00;white-space:nowrap}
+  #ordersArea td.c-st .trk-now.ok{background:#e3f6ea;color:#11743f}
+  #ordersArea td.c-st .trk-now.x{background:#fde8e8;color:#b42318}
+  #ordersArea td.c-st .dlv-h{order:2;float:none!important;margin:0!important}
+  #ordersArea td.c-st .flow-w{order:3;display:inline-flex!important;flex-wrap:wrap;gap:5px;clear:none}
+  #ordersArea td.c-st .flow-w>*{margin:0!important}
+  #ordersArea td.c-st .po-trk{order:4;display:flex!important;flex:1 1 110px;max-width:220px;width:auto!important;gap:3px;margin:0 0 0 4px}
+  #ordersArea td.c-st .po-trk span{flex:1;height:5px;border-radius:3px;background:#e6eae9;font-size:0}
+  #ordersArea td.c-st .po-trk span::before,#ordersArea td.c-st .po-trk span i{display:none!important}
+  #ordersArea td.c-st .po-trk span.ok{background:#1b8a4b}
+  #ordersArea td.c-st .po-trk span.now{background:#c9a34a}
+  #ordersArea td.c-st .po-trk span.x{background:#b42318}
+
+  #ordersArea td.c-act .act-row{display:flex!important;flex-wrap:nowrap;justify-content:flex-end;align-items:center;gap:6px}
+  #ordersArea td.c-act .act-row .btn{min-height:32px!important;height:32px;padding:0 10px!important;border-radius:9px!important;font-size:12px!important;
+    display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  #ordersArea td.c-act .act-row .mkb{display:inline-flex}
+
+  /* trip suggestion head rows stay full width */
+  #ordersArea tbody tr.sgh{display:block!important;border-radius:12px;overflow:hidden}
+  #ordersArea tbody tr.sgh>td{display:block!important;border:0!important}
+}
+/* Narrower computer screens: two lines of numbers, transport under them */
+@media (min-width:761px) and (max-width:1180px){
+  #ordersArea tbody tr.po-row{grid-template-columns:minmax(160px,1fr) minmax(170px,1.5fr) minmax(90px,.6fr) minmax(120px,.8fr) minmax(170px,1.2fr);
+    grid-template-areas:
+      "no   cust qty amt tp"
+      "dt   sp   wt  pay tp"
+      "st   st   st  st  st"
+      "act  act  act act act"}
+  #ordersArea tbody tr.po-row>td.c-sp::before{content:none}
+  #ordersArea td.c-sp{font-size:12px!important;color:#6b7785!important;font-weight:600}
+  #ordersArea td.c-act{margin-top:6px;padding-top:0!important;border-top:0!important}
+  #ordersArea td.c-act .act-row{justify-content:flex-start}
+}
+/* Phone: Out / Bill tags in one line on the left, not stacked on the right */
+@media (max-width:760px){
+  #ordersArea td.c-st .flow-w{display:flex!important;flex-wrap:wrap;gap:6px;margin-top:8px}
+  #ordersArea td.c-st .flow-w>span{margin:0!important}
+}
+/* Bulk action bar: buttons in one row (phone: slide sideways) */
+#poSelBar .sel-btns{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#poSelBar .sel-btns>[hidden]{display:none!important}
+@media (max-width:760px){
+  #poSelBar .sel-btns{flex:1 1 100%;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #poSelBar .sel-btns::-webkit-scrollbar{display:none}
+  #poSelBar .sel-btns .btn{flex:none!important;overflow:visible!important;padding:0 12px!important}
+}
