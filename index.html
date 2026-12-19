@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Luxury Wrist Brand | FMCG &amp; Cosmetics Distribution, Surat</title>
+<title>Luxury Wrist Brand | Beverage &amp; FMCG Super Stockist, Surat</title>
 <meta name="description" content="Luxury Wrist Brand, Surat: wholesale, distribution and super stockist for leading FMCG, beverage and beauty brands across Gujarat. Since 2018.">
 
 <link rel="canonical" href="https://luxurywristbrand.com/">
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" sizes="192x192" href="/app-icon-192.png">
-<meta name="theme-color" content="#002e36">
+<meta name="theme-color" content="#03151a">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Luxury Wrist Brand">
@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="assets/gallery/hero-warehouse-floor-1.jpg">
+<link rel="preload" as="image" href="assets/home/bev/coke-pet.webp">
 
 <style>
 /* Design system (UI/UX Pro Max: "Trust & Authority + Conversion" pattern,
@@ -382,107 +382,217 @@ footer strong{font-family:var(--serif);font-size:16px;letter-spacing:.06em;color
   .phones{grid-template-columns:1fr 1fr}
   .lb-prev{left:24px}.lb-next{right:24px}
 }
-/* ===================== Premium look (Mohit, 19 Dec 2026; UI/UX Pro Max: luxury serif pairing,
-   scroll storytelling with a closing CTA, calm motion). Same teal + gold as the ERP and the login page. ===================== */
-:root{--shadow:0 1px 2px rgba(0,35,42,.05),0 14px 40px -12px rgba(0,35,42,.18);--shadow-lg:0 30px 60px -20px rgba(0,35,42,.35);--radius:18px;--ease:cubic-bezier(.22,.61,.36,1)}
-body{background:#f8f5ee}
-/* Header: glass over the hero, solid teal once the page scrolls */
-.top{background:linear-gradient(180deg,rgba(0,28,34,.72),rgba(0,28,34,.35));border-bottom:1px solid rgba(236,210,140,.14);transition:background .35s var(--ease),box-shadow .35s var(--ease)}
-.top.solid{background:rgba(0,40,47,.97);box-shadow:0 10px 30px -12px rgba(0,0,0,.45);border-bottom-color:rgba(201,162,74,.3)}
-.home .top{position:fixed;left:0;right:0}
-.menu a{position:relative;letter-spacing:.04em}
+/* ===================== Home v3 (Mohit, 19 Dec 2026): full premium redesign, beverages first.
+   UI/UX Pro Max (luxury serif pairing, storytelling, closing CTA) + Magic UI style effects built in
+   plain CSS / JS: aurora glow, shimmer button, border beam, marquee, magic card spotlight, number ticker,
+   animated beam. All motion stops with prefers-reduced-motion. ===================== */
+:root{--ink-0:#03151a;--ink-1:#061f25;--ink-2:#0a2b32;--coke:#e41e2b;--fizz:#9fe3ff;
+  --shadow:0 1px 2px rgba(0,35,42,.05),0 14px 40px -12px rgba(0,35,42,.18);--shadow-lg:0 30px 60px -20px rgba(0,35,42,.35);
+  --radius:20px;--ease:cubic-bezier(.22,.61,.36,1)}
+body{background:#f7f4ec}
+section{padding:64px 0}
+.head h2{font-weight:500;font-size:clamp(32px,7vw,56px);letter-spacing:-.01em}
+.head h2 em{font-style:italic;color:var(--gold-dk)}
+.dark{background:var(--ink-0);color:#e6eeee}
+.dark .head h2{color:#fff}.dark .head h2 em{color:var(--gold-lt)}.dark .head .eyebrow{color:var(--gold-lt)}.dark .head p{color:#9fb3b6}
+.rv{transform:translateY(22px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.btn{border-radius:999px;min-height:50px;padding:0 24px}
+.btn-line{border-radius:999px}
+
+/* Header: glass, solid after scroll */
+.home .top{position:fixed;left:0;right:0;background:linear-gradient(180deg,rgba(3,21,26,.8),rgba(3,21,26,.2));border-bottom:1px solid rgba(236,210,140,.12);transition:background .35s var(--ease),box-shadow .35s}
+.top.solid{background:rgba(3,21,26,.96);box-shadow:0 10px 30px -12px rgba(0,0,0,.5)}
+.menu a{position:relative}
 .menu a::after{content:"";position:absolute;left:12px;right:12px;bottom:3px;height:1.5px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
 .menu a:hover{background:transparent}.menu a:hover::after{transform:scaleX(1)}
 .btn-login{border-radius:999px;padding:0 16px}
+
 /* Hero */
-.hero{min-height:100svh}
-.hero::before{background:radial-gradient(120% 80% at 15% 100%,rgba(0,24,29,.96) 0%,rgba(0,30,36,.78) 45%,rgba(0,30,36,.35) 100%),linear-gradient(180deg,rgba(0,20,24,.55),transparent 30%)}
-.hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(201,162,74,.55),transparent) bottom/100% 1px no-repeat}
-.hero .wrap{padding-top:110px}
-.hero h1{font-weight:500;font-size:clamp(38px,9.4vw,76px);line-height:1;letter-spacing:-.01em;max-width:19ch;margin:16px 0 18px}
-.hero h1 span{display:inline-block;background:linear-gradient(100deg,#f4e2a8 0%,#c9a24a 45%,#f1d98f 70%,#b58c37 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.08em}
-.hero p.lead{font-size:clamp(15px,1.5vw,18px);color:#d8e2e3;font-weight:400;max-width:52ch}
-.hero .btn{min-height:50px;border-radius:999px;padding:0 24px}
-.btn-gold{box-shadow:0 10px 30px -8px rgba(201,162,74,.65)}
-.btn-gold:hover{box-shadow:0 14px 34px -8px rgba(201,162,74,.8)}
-.stats{gap:0;margin-top:30px;border:1px solid rgba(236,210,140,.22);border-radius:18px;background:rgba(0,30,36,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);overflow:hidden}
-.stat{background:transparent;border:0;border-radius:0;padding:14px 6px}
-.stat + .stat{border-left:1px solid rgba(236,210,140,.18)}
-.stat b{font-weight:600}
-.scroll-cue{display:none}
-/* Section heads: gold rule + bigger serif */
-section{padding:56px 0}
-.head h2{font-weight:500;font-size:clamp(32px,7vw,52px);letter-spacing:-.005em}
-.head h2 em{font-style:italic;color:var(--gold-dk)}
-.head p{font-size:15.5px}
-.rv{transform:translateY(22px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
-/* About */
+.h3{position:relative;overflow:hidden;isolation:isolate;background:var(--ink-0);color:#fff;padding:96px 0 40px;min-height:100svh;display:flex;align-items:center}
+.h3::before{content:"";position:absolute;inset:0;z-index:-2;background:url("assets/gallery/hero-warehouse-floor-1.jpg") center/cover;opacity:.16;filter:saturate(.6)}
+.aurora{position:absolute;inset:-20%;z-index:-1;pointer-events:none;filter:blur(70px);opacity:.75}
+.aurora i{position:absolute;border-radius:50%;mix-blend-mode:screen;animation:lwbFloatA 18s ease-in-out infinite alternate}
+.aurora i:nth-child(1){width:46vw;height:46vw;left:48%;top:10%;background:radial-gradient(circle,rgba(228,30,43,.55),transparent 65%)}
+.aurora i:nth-child(2){width:40vw;height:40vw;left:62%;top:42%;background:radial-gradient(circle,rgba(201,162,74,.5),transparent 65%);animation-duration:22s}
+.aurora i:nth-child(3){width:50vw;height:50vw;left:-8%;top:30%;background:radial-gradient(circle,rgba(20,110,120,.6),transparent 65%);animation-duration:26s}
+@keyframes lwbFloatA{to{transform:translate(-6%,8%) scale(1.12)}}
+.gridbg{position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(236,210,140,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(236,210,140,.06) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 40%,#000 30%,transparent 80%);mask-image:radial-gradient(ellipse 70% 60% at 50% 40%,#000 30%,transparent 80%)}
+.h3-grid{display:grid;gap:26px;align-items:center}
+.h3-grid > *{min-width:0}
+@media (max-width:370px){.pill{white-space:normal}}
+@media (min-width:960px) and (max-width:1200px){.stage{transform:scale(.84)}}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid rgba(236,210,140,.3);background:rgba(255,255,255,.05);font-size:12px;font-weight:600;color:#e7d9b3;backdrop-filter:blur(6px)}
+.pill{white-space:nowrap;max-width:100%}
+@media (max-width:420px){.pill{font-size:10.5px;gap:6px;padding-right:10px}.pill b{font-size:9.5px;padding:3px 7px}}
+.pill b{background:linear-gradient(180deg,var(--gold-lt),var(--gold));color:var(--ink-0);border-radius:999px;padding:3px 9px;font-size:10.5px;letter-spacing:.08em}
+.h3 h1{font-family:var(--serif);font-weight:500;font-size:clamp(40px,9.6vw,70px);line-height:.98;letter-spacing:-.015em;margin:18px 0 16px;text-wrap:balance}
+.shine{background:linear-gradient(100deg,#f6e4ab 0%,#c9a24a 30%,#fff3c9 50%,#c9a24a 70%,#f6e4ab 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;font-style:italic;animation:lwbShine 6s linear infinite;padding-right:.06em}
+@keyframes lwbShine{to{background-position:-200% 0}}
+.h3 .lead{color:#b9cacd;font-size:clamp(15px,1.4vw,18px);max-width:52ch;margin-bottom:24px}
+.shimmer{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--gold-lt),var(--gold));color:var(--ink-0);box-shadow:0 12px 34px -10px rgba(201,162,74,.75)}
+.shimmer::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-20deg);animation:lwbSweep 3.2s ease-in-out infinite}
+@keyframes lwbSweep{60%,100%{left:130%}}
+.btn-glass{border:1px solid rgba(255,255,255,.28);color:#fff;background:rgba(255,255,255,.06);backdrop-filter:blur(6px)}
+.btn-glass:hover{background:rgba(255,255,255,.12)}
+.trust{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:22px;font-size:12.5px;color:#9fb3b6}
+.trust span{display:inline-flex;align-items:center;gap:6px}
+.trust svg{width:16px;height:16px;color:var(--gold-lt)}
+/* Bottle stage */
+.stage{position:relative;height:340px;max-width:560px;width:100%;margin:0 auto}
+.stage::before{content:"";position:absolute;left:8%;right:8%;bottom:10px;height:60px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(201,162,74,.45),transparent 70%);filter:blur(8px)}
+.stage .ring{position:absolute;left:50%;top:46%;width:330px;height:330px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(236,210,140,.22);box-shadow:0 0 0 34px rgba(236,210,140,.035),0 0 0 70px rgba(236,210,140,.025)}
+.stage .ring::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:1.5px solid transparent;border-top-color:var(--gold);animation:lwbSpin 9s linear infinite}
+@keyframes lwbSpin{to{transform:rotate(360deg)}}
+.bottle{position:absolute;bottom:22px;height:auto;filter:drop-shadow(0 18px 22px rgba(0,0,0,.55));animation:lwbBob 6s ease-in-out infinite}
+.bottle.b1{left:50%;width:96px;margin-left:-48px;z-index:5;bottom:30px}
+.bottle.b2{left:calc(50% - 128px);width:80px;z-index:4;animation-delay:-1s}
+.bottle.b3{left:calc(50% + 50px);width:80px;z-index:4;animation-delay:-2s}
+.bottle.b4{left:calc(50% - 214px);width:68px;z-index:3;opacity:.92;animation-delay:-3s}
+.bottle.b5{left:calc(50% + 148px);width:68px;z-index:3;opacity:.92;animation-delay:-4s}
+.bottle.b6{left:calc(50% - 74px);width:58px;z-index:2;bottom:120px;opacity:.55;filter:blur(1px) drop-shadow(0 10px 14px rgba(0,0,0,.5));animation-delay:-2.5s}
+.bottle.b7{left:calc(50% + 24px);width:58px;z-index:2;bottom:124px;opacity:.55;filter:blur(1px) drop-shadow(0 10px 14px rgba(0,0,0,.5));animation-delay:-4.5s}
+@keyframes lwbBob{50%{transform:translateY(-10px)}}
+.bubbles{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.bubbles i{position:absolute;bottom:-20px;border-radius:50%;border:1px solid rgba(159,227,255,.55);background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.55),rgba(159,227,255,.08));animation:lwbRise linear infinite}
+@keyframes lwbRise{to{transform:translateY(-380px);opacity:0}}
+.float-card{position:absolute;z-index:6;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(6,31,37,.72);border:1px solid rgba(236,210,140,.28);backdrop-filter:blur(10px);font-size:12px;color:#cfdcde;box-shadow:0 18px 40px -14px rgba(0,0,0,.6)}
+.float-card b{display:block;font-family:var(--serif);font-size:22px;color:var(--gold-lt);line-height:1}
+.float-card.fc1{left:0;top:0}.float-card.fc2{right:0;bottom:0}
+/* Stats with number ticker */
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:30px;border:1px solid rgba(236,210,140,.2);border-radius:20px;background:rgba(3,21,26,.55);backdrop-filter:blur(10px);overflow:hidden}
+.kpi{padding:16px 10px;text-align:center}
+.kpi:nth-child(n+3){border-top:1px solid rgba(236,210,140,.14)}.kpi:nth-child(even){border-left:1px solid rgba(236,210,140,.14)}
+.kpi b{display:block;font-family:var(--serif);font-weight:600;font-size:34px;line-height:1;color:var(--gold-lt);font-variant-numeric:tabular-nums}
+.kpi small{display:block;margin-top:6px;font-size:11.5px;color:#a9bbbe}
+
+/* Proudly Indian (compact strip) */
+.india{background:#fff}
+
+/* Marquee */
+.mq{padding:26px 0;background:var(--ink-1);border-block:1px solid rgba(236,210,140,.12)}
+.mq p{text-align:center;font-size:11px;font-weight:700;letter-spacing:.22em;color:#8fa6a9;margin-bottom:14px}
+.marquee{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.marquee + .marquee{margin-top:12px}
+.track{display:flex;width:max-content;animation:lwbMarq 50s linear infinite}
+.marquee.rev .track{animation-direction:reverse;animation-duration:58s}
+.marquee:hover .track{animation-play-state:paused}
+.logos{display:flex;gap:12px;padding-right:12px;list-style:none}
+.logos li{flex:none;width:112px;aspect-ratio:213/177;border-radius:14px;overflow:hidden;background:#fff;display:grid;place-items:center;box-shadow:0 6px 18px -8px rgba(0,0,0,.6)}
+.logos img{width:100%;height:100%;object-fit:contain}
+@keyframes lwbMarq{to{transform:translateX(-50%)}}
+
+/* Portfolio bento with magic-card spotlight */
+.bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mc{position:relative;overflow:hidden;border-radius:22px;background:#fff;border:1px solid var(--line);padding:16px;min-height:200px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:var(--shadow);transition:transform .35s var(--ease),box-shadow .35s}
+.mc::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(201,162,74,.22),transparent 60%)}
+.mc:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}.mc:hover::before{opacity:1}
+.mc .tagx{align-self:flex-start;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:#fbf3dc;color:var(--gold-ink);border:1px solid #ecd9a6}
+.mc h3{font-family:var(--serif);font-size:24px;font-weight:600;color:var(--teal);line-height:1.05;margin-top:8px}
+.mc p{font-size:13px;color:var(--muted);line-height:1.45;margin-top:4px}
+.mc .shots{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:130px;margin:10px 0 2px}
+.mc .shots img{height:100%;width:auto;filter:drop-shadow(0 10px 12px rgba(0,0,0,.22));transition:transform .4s var(--ease)}
+.mc:hover .shots img{transform:translateY(-6px) rotate(-2deg)}
+.mc:hover .shots img:nth-child(even){transform:translateY(-6px) rotate(2deg)}
+.mc.hero-card{grid-column:1 / -1;background:radial-gradient(120% 120% at 100% 0%,#ff3b45 0%,var(--coke) 40%,#9c0d17 100%);border:0;color:#fff;min-height:260px}
+.mc.hero-card h3{color:#fff;font-size:34px}.mc.hero-card p{color:#ffe1e3}
+.mc.hero-card .tagx{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.35)}
+.mc.hero-card::before{background:radial-gradient(300px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.22),transparent 60%)}
+.mc.hero-card .shots{height:170px}
+.mc.dark-card{background:linear-gradient(160deg,var(--ink-2),var(--ink-0));border-color:rgba(236,210,140,.2)}
+.mc.dark-card h3{color:#fff}.mc.dark-card p{color:#a9bbbe}
+.mc.gold-card{background:linear-gradient(160deg,#fff8e6,#f3e2b5)}
+/* border beam */
+.beam{position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1.5px;background:conic-gradient(from var(--a,0deg),transparent 0 75%,var(--gold-lt) 85%,#fff 90%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:lwbBeam 5s linear infinite}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes lwbBeam{to{--a:360deg}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.chips span{font-size:12px;font-weight:600;color:var(--teal-2);background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.chips span.own{background:var(--teal);color:var(--gold-lt);border-color:var(--teal)}
+
+/* Flow with animated beams */
+.flow{display:grid;gap:12px;position:relative}
+.node{position:relative;z-index:1;display:flex;gap:14px;align-items:center;padding:16px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(236,210,140,.16)}
+.node .ico{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:linear-gradient(145deg,var(--gold-lt),var(--gold));color:var(--ink-0);box-shadow:0 10px 24px -10px rgba(201,162,74,.8)}
+.node .ico svg{width:24px;height:24px}
+.node h3{font-size:15px;color:#fff;letter-spacing:.02em}
+.node p{font-size:13px;color:#9fb3b6;line-height:1.45}
+.node small{display:block;font-size:10px;font-weight:700;letter-spacing:.18em;color:var(--gold-lt);margin-bottom:2px}
+.flow .wire{position:absolute;left:41px;top:30px;bottom:30px;width:2px;background:rgba(236,210,140,.14);overflow:hidden}
+.flow .wire::after{content:"";position:absolute;left:0;width:2px;height:90px;background:linear-gradient(transparent,var(--gold-lt),transparent);animation:lwbWireY 2.6s linear infinite}
+@keyframes lwbWireY{from{top:-90px}to{top:100%}}
+.services{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}
+.svc2{padding:14px;border-radius:16px;border:1px solid rgba(236,210,140,.14);background:rgba(255,255,255,.03)}
+.svc2 b{display:block;color:#fff;font-size:14px}
+.svc2 span{font-size:12.5px;color:#9fb3b6}
+
+/* About tweaks */
 .about-media{border-radius:24px;box-shadow:var(--shadow-lg)}
 .about-media::after{content:"";position:absolute;inset:12px;border:1px solid rgba(236,210,140,.55);border-radius:16px;pointer-events:none}
-.about-media .tag{top:auto;bottom:24px;left:24px;backdrop-filter:blur(6px)}
-.journey li{border-radius:14px;padding:12px 14px;transition:border-color .25s,transform .25s var(--ease)}
-.journey li:hover{border-color:var(--gold);transform:translateX(4px)}
-.btn-teal,.btn-line{border-radius:999px}
-/* Brands: moving logo ribbon */
-.partners-wall{background:#fff;border:1px solid var(--line);border-radius:24px;padding:18px 0 16px;box-shadow:var(--shadow);overflow:hidden}
-.pw-title{margin-bottom:14px}
-.marquee{position:relative;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.marquee .track{display:flex;width:max-content;animation:lwbMarq 48s linear infinite}
-.marquee:hover .track{animation-play-state:paused}
-.marquee .logos{display:flex;gap:14px;padding-right:14px;grid-template-columns:none}
-.marquee .logos li{flex:none;width:118px;border:1px solid #efe9dc;border-radius:14px;transition:transform .3s var(--ease),box-shadow .3s}
-.marquee .logos li:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
-@keyframes lwbMarq{to{transform:translateX(-50%)}}
-.bcard{border-radius:14px;background:linear-gradient(180deg,#fff,#fdfbf6)}
-.bcard .mono{border-radius:12px;box-shadow:inset 0 0 0 1px rgba(236,210,140,.35)}
-/* Business: dark premium band, numbered cards */
-#business{background:radial-gradient(90% 120% at 100% 0%,#0d4a53 0%,var(--teal) 45%,var(--teal-900) 100%);color:#fff;position:relative;overflow:hidden}
-#business .head h2{color:#fff}#business .head .eyebrow{color:var(--gold-lt)}#business .head p{color:#bfcdcf}
-.svc-grid{counter-reset:svc}
-.svc{counter-increment:svc;position:relative;background:rgba(255,255,255,.045);border:1px solid rgba(236,210,140,.16);border-radius:20px;padding:22px 18px;box-shadow:none;transition:transform .35s var(--ease),border-color .35s,background .35s}
-.svc::before{content:"0" counter(svc);position:absolute;right:16px;top:12px;font-family:var(--serif);font-size:34px;font-weight:600;color:rgba(236,210,140,.22);line-height:1}
-.svc:hover{transform:translateY(-4px);border-color:rgba(236,210,140,.5);background:rgba(255,255,255,.07)}
-.svc .ico{background:linear-gradient(145deg,var(--gold-lt),var(--gold));color:var(--teal);border:0;border-radius:14px;box-shadow:0 8px 20px -8px rgba(201,162,74,.7)}
-.svc h3{color:#fff;font-size:16px;letter-spacing:.02em}
-.svc p{color:#bccacc}
-/* Press + gallery + contact: softer cards */
+.journey li{border-radius:14px}
+
+/* Press / gallery / contact cards */
+.press{background:#fbf9f4}
 .press-card,.panel,.map-card{border-radius:22px}
 .press-card{box-shadow:var(--shadow-lg)}
+.gallery{background:var(--ink-0)}
 .g-item{border-radius:14px}
-.tab{min-height:40px}
 .ph{border-radius:14px}
-/* Closing call to action */
-.cta{padding:0;background:#f8f5ee}
-.cta-box{position:relative;overflow:hidden;display:grid;gap:18px;align-items:center;padding:34px 22px;border-radius:28px;color:#fff;
-  background:radial-gradient(80% 140% at 0% 0%,#145a64 0%,var(--teal) 50%,var(--teal-900) 100%);box-shadow:var(--shadow-lg);border:1px solid rgba(236,210,140,.25)}
-.cta-box::after{content:"";position:absolute;right:-80px;top:-80px;width:260px;height:260px;border-radius:50%;border:1px solid rgba(236,210,140,.25);box-shadow:0 0 0 40px rgba(236,210,140,.04),0 0 0 80px rgba(236,210,140,.03)}
-.cta-box h2{font-family:var(--serif);font-weight:500;font-size:clamp(30px,6.5vw,48px);line-height:1.05;text-wrap:balance}
-.cta-box h2 span{color:var(--gold-lt);font-style:italic}
-.cta-box p{color:#c5d2d4;margin-top:8px;max-width:48ch}
-.cta-box .btns{position:relative;z-index:1}
-.cta-box .btn{border-radius:999px;min-height:50px;padding:0 24px}
-footer{background:#001b21}
+
+/* Closing CTA */
+.cta{padding:64px 0}
 .cta + section{padding-top:0}
+.cta-box{position:relative;overflow:hidden;display:grid;gap:18px;align-items:center;padding:34px 22px;border-radius:28px;color:#fff;background:radial-gradient(80% 140% at 0% 0%,#145a64 0%,var(--ink-1) 55%,var(--ink-0) 100%);box-shadow:var(--shadow-lg)}
+.cta-box h2{font-family:var(--serif);font-weight:500;font-size:clamp(30px,6.5vw,50px);line-height:1.05;text-wrap:balance}
+.cta-box h2 span{color:var(--gold-lt);font-style:italic}
+.cta-box p{color:#b9cacd;margin-top:8px;max-width:48ch}
+.cta-box .btns{position:relative;z-index:1}
+.cta-box .bottles{display:none}
+footer{background:#020f12}
+
 @media (prefers-reduced-motion:reduce){
-  .marquee .track{animation:none;width:auto}
-  .marquee .logos[aria-hidden]{display:none}
-  .marquee .logos{flex-wrap:wrap;justify-content:center}
+  .aurora i,.shine,.shimmer::after,.stage .ring::after,.bottle,.bubbles i,.track,.beam,.flow .wire::after{animation:none!important}
+  .bubbles{display:none}
+  .track{width:auto}.logos[aria-hidden]{display:none}.logos{flex-wrap:wrap;justify-content:center}
+}
+@media (min-width:640px){
+  .bento{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mc.hero-card{grid-column:span 2;grid-row:span 2}
+  .services{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .kpi:nth-child(n+3){border-top:0}.kpi+.kpi{border-left:1px solid rgba(236,210,140,.14)}
 }
 @media (min-width:960px){
-  .hero .wrap{padding:150px 0 56px}
-  .hero-copy{max-width:980px}
-  .stat{padding:20px 10px}.stat b{font-size:40px}
-  .scroll-cue{display:flex;position:absolute;right:max(16px,calc((100% - 1160px)/2));bottom:150px;z-index:2;flex-direction:column;align-items:center;gap:10px;font-size:10px;letter-spacing:.3em;color:#cfd9da;writing-mode:vertical-rl}
-  .scroll-cue::after{content:"";width:1px;height:56px;background:linear-gradient(var(--gold),transparent);animation:lwbCue 2.2s var(--ease) infinite}
-  section{padding:96px 0}
-  .head{margin-bottom:36px}
-  .marquee .logos li{width:150px}
-  .svc{padding:28px 24px}
-  .cta{padding:96px 0}
-  .cta-box{grid-template-columns:1.4fr auto;padding:56px 56px;gap:32px}
+  section{padding:104px 0}
+  .head{margin-bottom:40px}
+  .h3{padding:110px 0 56px}
+  .h3-grid{grid-template-columns:1.12fr .88fr;gap:32px}
+  .stage{height:500px}
+  .stage .ring{width:460px;height:460px}
+  .bottle.b1{width:138px;margin-left:-69px}
+  .bottle.b2{width:112px;left:calc(50% - 178px)}.bottle.b3{width:112px;left:calc(50% + 66px)}
+  .bottle.b4{width:94px;left:calc(50% - 290px)}.bottle.b5{width:94px;left:calc(50% + 196px)}
+  .bottle.b6{width:76px;left:calc(50% - 98px);bottom:200px}.bottle.b7{width:76px;left:calc(50% + 22px);bottom:206px}
+  .float-card.fc1{left:-20px;top:10px}.float-card.fc2{right:-20px;top:auto;bottom:6px}
+  .kpi{padding:22px 10px}.kpi b{font-size:44px}
+  .logos li{width:150px}
+  .bento{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .mc{padding:22px;min-height:250px}
+  .mc .shots{height:150px}
+  .mc.hero-card .shots{height:330px}
+  .mc.hero-card h3{font-size:46px}
+  .flow-wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:center}
+  .cta{padding:104px 0}
+  .cta-box{grid-template-columns:1.3fr auto;padding:56px;gap:32px}
 }
-@keyframes lwbCue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
-@media (max-width:959px){.cta{padding:56px 0}}
+@media (max-width:420px){
+  .stage{height:300px}
+  .bottle.b1{width:84px;margin-left:-42px}.bottle.b2{width:70px;left:calc(50% - 112px)}.bottle.b3{width:70px;left:calc(50% + 42px)}
+  .bottle.b4{width:58px;left:calc(50% - 176px)}.bottle.b5{width:58px;left:calc(50% + 118px)}
+  .bottle.b6,.bottle.b7{display:none}
+  .stage .ring{width:270px;height:270px}
+  .float-card{padding:8px 10px;font-size:11px}.float-card b{font-size:18px}
+}
+
 </style>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
@@ -531,31 +641,83 @@ footer{background:#001b21}
 
 <main id="main">
 
-<!-- Hero: mission + credibility (Trust & Authority pattern) -->
-<section class="hero" aria-labelledby="hero-title">
-  <div class="hero-bg" aria-hidden="true"><div class="yt" data-id="MdLvoDhWPn8"></div></div>
+<!-- Hero: beverages first (Magic UI style aurora, shimmer button, floating bottles, number ticker) -->
+<section class="h3" aria-labelledby="hero-title">
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="gridbg" aria-hidden="true"></div>
   <div class="wrap">
-    <div class="hero-copy">
-      <p class="eyebrow">Surat · Since 2018</p>
-      <h1 id="hero-title">Trusted multi-brand <span>FMCG &amp; cosmetics</span> distribution partner</h1>
-      <p class="lead">Wholesale, distribution and super stockist for leading FMCG, beverage and beauty brands, serving retailers and businesses across Gujarat.</p>
-      <div class="btns">
-        <a class="btn btn-gold" href="https://wa.me/919274382694?text=Hello%20Luxury%20Wrist%20Brand%2C%20I%20have%20a%20business%20enquiry." target="_blank" rel="noopener">
-          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>
-          Business Enquiry
-        </a>
-        <a class="btn btn-ghost" href="#brands">Explore Brands</a>
+    <div class="h3-grid">
+      <div class="h3-copy">
+        <span class="pill"><b>SUPER STOCKIST</b>Coca-Cola · Rajnigandha · 20+ brands</span>
+        <h1 id="hero-title">Gujarat's trusted <span class="shine">beverage &amp; FMCG</span> distribution partner</h1>
+        <p class="lead">From our 20,000 sq. ft. warehouse in Surat we keep retailers, wholesalers and businesses stocked with the drinks, FMCG and beauty brands India loves. Since 2018.</p>
+        <div class="btns">
+          <a class="btn shimmer" href="https://wa.me/919274382694?text=Hello%20Luxury%20Wrist%20Brand%2C%20I%20have%20a%20business%20enquiry." target="_blank" rel="noopener">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>
+            Business Enquiry
+          </a>
+          <a class="btn btn-glass" href="order.html">Place an Order</a>
+        </div>
+        <div class="trust">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Authorised super stockist</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Own delivery fleet</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Flipkart Platinum Seller</span>
+        </div>
       </div>
-      <p class="partners">Super Stockist for <b>Coca-Cola, Rajnigandha, Richfeel, Denver, Envy</b> &amp; more · In-house grooming brand <b>Estrelo</b></p>
+      <div class="stage" aria-hidden="true">
+        <div class="ring"></div>
+        <div class="bubbles"></div>
+        <img class="bottle b6" src="assets/home/bev/kinley-water.webp" alt="" width="132" height="435">
+        <img class="bottle b7" src="assets/home/bev/maaza-pet.webp" alt="" width="138" height="433">
+        <img class="bottle b4" src="assets/home/bev/fanta-pet.webp" alt="" width="126" height="435">
+        <img class="bottle b5" src="assets/home/bev/limca-pet.webp" alt="" width="137" height="433">
+        <img class="bottle b2" src="assets/home/bev/thumsup-pet.webp" alt="" width="129" height="433">
+        <img class="bottle b3" src="assets/home/bev/sprite-pet.webp" alt="" width="126" height="435">
+        <img class="bottle b1" src="assets/home/bev/coke-pet.webp" alt="" width="148" height="434" fetchpriority="high">
+        <div class="float-card fc1"><span><b>20K</b>sq. ft. warehouse</span></div>
+        <div class="float-card fc2"><span><b>20+</b>authorised brands</span></div>
+      </div>
     </div>
-    <div class="stats" role="list">
-      <div class="stat" role="listitem"><b>8+</b><small>Years of business</small></div>
-      <div class="stat" role="listitem"><b>20+</b><small>Authorised brands</small></div>
-      <div class="stat" role="listitem"><b>20K</b><small>Sq. ft. warehouse</small></div>
-      <div class="stat" role="listitem"><b>5</b><small>Online marketplaces</small></div>
+    <div class="kpis" role="list">
+      <div class="kpi" role="listitem"><b data-to="8" data-suf="+">8+</b><small>Years of business</small></div>
+      <div class="kpi" role="listitem"><b data-to="20" data-suf="+">20+</b><small>Authorised brands</small></div>
+      <div class="kpi" role="listitem"><b data-to="20" data-suf="K">20K</b><small>Sq. ft. warehouse</small></div>
+      <div class="kpi" role="listitem"><b data-to="5" data-suf="">5</b><small>Online marketplaces</small></div>
     </div>
   </div>
-  <span class="scroll-cue" aria-hidden="true">SCROLL</span>
+</section>
+
+<!-- Brand logos: two moving rows -->
+<section class="mq" aria-label="Channel partner brands">
+  <p>CHANNEL PARTNER BRANDS</p>
+  <div class="marquee"><div class="track">
+    <ul class="logos" aria-label="Channel partner brands, row 1">
+      <li><img src="assets/brands/coca-cola.webp" alt="Coca-Cola" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/thums-up.webp" alt="Thums Up" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/sprite.webp" alt="Sprite" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/fanta.webp" alt="Fanta" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/limca.webp" alt="Limca" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/maaza.webp" alt="Maaza" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/minute-maid.webp" alt="Minute Maid" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/kinley.webp" alt="Kinley" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/smartwater.webp" alt="smartwater" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/vitaminwater.webp" alt="vitaminwater" loading="lazy" decoding="async" width="213" height="177"></li>
+    </ul>
+  </div></div>
+  <div class="marquee rev"><div class="track">
+    <ul class="logos" aria-label="Channel partner brands, row 2">
+      <li><img src="assets/brands/charged.webp" alt="Charged" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/schweppes.webp" alt="Schweppes" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/rim-zim.webp" alt="Rim Zim" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/georgia.webp" alt="Georgia" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/costa-coffee.webp" alt="Costa Coffee" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/honest-tea.webp" alt="Honest Tea" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/rajnigandha.webp" alt="Rajnigandha" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/pulse.webp" alt="Pulse" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/richfeel.webp" alt="Richfeel" loading="lazy" decoding="async" width="213" height="177"></li>
+      <li><img src="assets/brands/denver.webp" alt="Denver" loading="lazy" decoding="async" width="213" height="177"></li>
+    </ul>
+  </div></div>
 </section>
 
 <!-- Proudly Indian -->
@@ -583,6 +745,69 @@ footer{background:#001b21}
   </div>
 </section>
 
+<!-- Portfolio: bento of what we stock (magic card spotlight, border beam) -->
+<section id="brands">
+  <div class="wrap">
+    <div class="head rv">
+      <p class="eyebrow">Our portfolio</p>
+      <h2>Every shelf, <em>refreshed</em></h2>
+      <p>Soft drinks, juices, water, energy drinks, mouth fresheners and beauty brands: one partner for the full range.</p>
+    </div>
+    <div class="bento">
+      <article class="mc hero-card rv">
+        <span class="beam" aria-hidden="true"></span>
+        <div><span class="tagx">Super Stockist</span><h3>Coca-Cola India</h3><p>Coca-Cola, Thums Up, Sprite, Fanta, Limca, Maaza, Kinley, Charged and more, in cans and PET.</p></div>
+        <div class="shots"><img src="assets/home/bev/thumsup-pet.webp" alt="Thums Up bottle" loading="lazy" width="129" height="433"><img src="assets/home/bev/coke-pet.webp" alt="Coca-Cola bottle" loading="lazy" width="148" height="434"><img src="assets/home/bev/coke-can.webp" alt="Coca-Cola can" loading="lazy" width="222" height="433"><img src="assets/home/bev/sprite-pet.webp" alt="Sprite bottle" loading="lazy" width="126" height="435"></div>
+      </article>
+      <article class="mc rv">
+        <div><span class="tagx">Juices</span><h3>Maaza &amp; Minute Maid</h3><p>Mango and fruit drinks for every season.</p></div>
+        <div class="shots"><img src="assets/home/bev/maaza-pet.webp" alt="Maaza bottle" loading="lazy" width="138" height="433"><img src="assets/home/bev/fanta-pet.webp" alt="Fanta bottle" loading="lazy" width="126" height="435"></div>
+      </article>
+      <article class="mc rv">
+        <div><span class="tagx">Water &amp; soda</span><h3>Kinley</h3><p>Packaged drinking water and club soda.</p></div>
+        <div class="shots"><img src="assets/home/bev/kinley-water.webp" alt="Kinley water bottle" loading="lazy" width="132" height="435"><img src="assets/home/bev/kinley-soda.webp" alt="Kinley soda bottle" loading="lazy" width="127" height="434"></div>
+      </article>
+      <article class="mc dark-card rv">
+        <div><span class="tagx">Energy &amp; mixers</span><h3>Monster &amp; Schweppes</h3><p>Energy drinks and tonic water for modern trade.</p></div>
+        <div class="shots"><img src="assets/home/bev/monster-can.webp" alt="Monster Energy can" loading="lazy" width="219" height="433"><img src="assets/home/bev/tonic-can.webp" alt="Schweppes tonic can" loading="lazy" width="198" height="434"></div>
+      </article>
+      <article class="mc gold-card rv">
+        <div><span class="tagx">Super Stockist</span><h3>Rajnigandha</h3><p>Pan masala and mouth fresheners.</p></div>
+        <div class="shots"><img src="assets/home/bev/rg-saffron.webp" alt="Rajnigandha Saffron tin" loading="lazy" width="433" height="420"></div>
+      </article>
+    </div>
+    <div class="chips rv" aria-label="More brands">
+      <span>Richfeel</span><span>Denver</span><span>Envy</span><span>Pure Home</span><span>Continental Coffee</span><span>Streax</span><span>Blue Heaven</span><span>Swiss Beauty</span><span class="own">Estrelo · in-house</span><span>&amp; 20+ more</span>
+    </div>
+  </div>
+</section>
+
+<!-- How we move it: company to shelf (animated beam) -->
+<section id="business" class="dark">
+  <div class="wrap flow-wrap">
+    <div class="head rv">
+      <p class="eyebrow">What we do</p>
+      <h2>From the company <em>to the shelf</em></h2>
+      <p>Wholesale, distribution and super stockist work under one roof, with our own warehouse, fleet and team.</p>
+    </div>
+    <div>
+      <div class="flow rv">
+        <span class="wire" aria-hidden="true"></span>
+        <div class="node"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8"/></svg></span><div><small>STEP 1</small><h3>Brand companies</h3><p>Stock comes straight from Coca-Cola, Rajnigandha and our partner brands.</p></div></div>
+        <div class="node"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span><div><small>STEP 2</small><h3>20,000 sq. ft. warehouse</h3><p>Palletised storage and loading gates at Simada, Surat.</p></div></div>
+        <div class="node"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h14v12H1z"/><path d="M15 9h4l3 3v4h-7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg></span><div><small>STEP 3</small><h3>Our delivery fleet</h3><p>Planned routes and on-time delivery across Gujarat.</p></div></div>
+        <div class="node"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L22 7H6"/></svg></span><div><small>STEP 4</small><h3>Retailers &amp; businesses</h3><p>Shops, wholesalers and institutions, plus 5 online marketplaces.</p></div></div>
+      </div>
+      <div class="services rv">
+        <div class="svc2"><b>Wholesale</b><span>Bulk supply</span></div>
+        <div class="svc2"><b>Distribution</b><span>Market coverage</span></div>
+        <div class="svc2"><b>Super Stockist</b><span>Channel support</span></div>
+        <div class="svc2"><b>Online trade</b><span>5 marketplaces</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- About -->
 <section id="about">
   <div class="wrap about">
@@ -604,90 +829,6 @@ footer{background:#001b21}
       <div class="btns">
         <a href="#contact" class="btn btn-teal">Talk to us</a>
         <a href="#gallery" class="btn btn-line">See our warehouse</a>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Brands: proof -->
-<section id="brands" class="brands">
-  <div class="wrap">
-    <div class="head rv">
-      <p class="eyebrow">Our portfolio</p>
-      <h2>Brands we <em>work with</em></h2>
-      <p>National and regional brands across everyday consumer categories.</p>
-    </div>
-    <div class="cats rv" aria-label="Categories">
-      <span>FMCG</span><span>Beverages</span><span>Tobacco</span><span>Personal care</span><span>Cosmetics</span>
-    </div>
-    <div class="partners-wall rv">
-      <p class="pw-title"><span>Channel partner</span></p>
-      <div class="marquee"><div class="track">
-      <ul class="logos" aria-label="Channel partner brands">
-        <li><img src="assets/brands/coca-cola.webp" alt="Coca-Cola" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/thums-up.webp" alt="Thums Up" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/sprite.webp" alt="Sprite" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/fanta.webp" alt="Fanta" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/limca.webp" alt="Limca" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/maaza.webp" alt="Maaza" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/minute-maid.webp" alt="Minute Maid" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/kinley.webp" alt="Kinley" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/smartwater.webp" alt="smartwater" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/vitaminwater.webp" alt="vitaminwater" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/charged.webp" alt="Charged" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/schweppes.webp" alt="Schweppes" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/rim-zim.webp" alt="Rim Zim" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/georgia.webp" alt="Georgia" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/costa-coffee.webp" alt="Costa Coffee" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/honest-tea.webp" alt="Honest Tea" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/rajnigandha.webp" alt="Rajnigandha" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/pulse.webp" alt="Pulse" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/richfeel.webp" alt="Richfeel" loading="lazy" decoding="async" width="213" height="177"></li>
-        <li><img src="assets/brands/denver.webp" alt="Denver" loading="lazy" decoding="async" width="213" height="177"></li>
-      </ul>
-      </div></div>
-    </div>
-    <div class="brand-grid">
-      <div class="bcard rv"><span class="mono" aria-hidden="true">C</span><div><b>COCA-COLA</b><span class="badge ss">Super Stockist</span></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">R</span><div><b>RAJNIGANDHA</b><span class="badge ss">Super Stockist</span></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">R</span><div><b>RICHFEEL</b><span class="badge ss">Super Stockist</span></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">D</span><div><b>DENVER</b><span class="badge ss">Super Stockist</span></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">E</span><div><b>ENVY</b><span class="badge ss">Super Stockist</span></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">E</span><div><b>ESTRELO</b><span class="badge own">In-house</span></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">P</span><div><b>PURE HOME</b></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">C</span><div><b>CONTINENTAL COFFEE</b></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">S</span><div><b>STREAX</b></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">B</span><div><b>BLUE HEAVEN</b></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">S</span><div><b>SWISS BEAUTY</b></div></div>
-      <div class="bcard rv"><span class="mono" aria-hidden="true">+</span><div><b>&amp; MORE</b><span class="badge ss">20+ brands</span></div></div>
-    </div>
-  </div>
-</section>
-
-<!-- Business: solution overview -->
-<section id="business">
-  <div class="wrap">
-    <div class="head rv">
-      <p class="eyebrow">What we do</p>
-      <h2>Business <em style="color:var(--gold-lt)">solutions</em></h2>
-      <p>Distribution built for brands, retailers, wholesalers and business partners.</p>
-    </div>
-    <div class="svc-grid">
-      <div class="svc rv">
-        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>
-        <div><h3>Wholesale</h3><p>Bulk supply for retailers, traders, businesses and institutional buyers.</p></div>
-      </div>
-      <div class="svc rv">
-        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h14v12H1z"/><path d="M15 9h4l3 3v4h-7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg></span>
-        <div><h3>Distribution</h3><p>Efficient product distribution and market coverage across Gujarat.</p></div>
-      </div>
-      <div class="svc rv">
-        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8"/><path d="M7 17h10"/></svg></span>
-        <div><h3>Super Stockist</h3><p>Reliable inventory and channel support for established consumer brands.</p></div>
-      </div>
-      <div class="svc rv">
-        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L22 7H6"/></svg></span>
-        <div><h3>Online &amp; offline trade</h3><p>Beauty and personal care brands sold on 5 online marketplaces and in retail.</p></div>
       </div>
     </div>
   </div>
@@ -795,19 +936,18 @@ footer{background:#001b21}
   </div>
 </section>
 
-<!-- Contact: clear CTA path -->
 <!-- Closing call to action -->
 <section class="cta" aria-labelledby="cta-title">
   <div class="wrap">
     <div class="cta-box rv">
       <div>
         <p class="eyebrow">Partner with us</p>
-        <h2 id="cta-title">Grow your business with a <span>trusted super stockist</span></h2>
+        <h2 id="cta-title">Keep your shelves <span>stocked and cold</span></h2>
         <p>Retailers, wholesalers and brands across Gujarat: talk to our team for rates, stock and delivery.</p>
       </div>
       <div class="btns">
-        <a class="btn btn-gold" href="https://wa.me/919274382694?text=Hello%20Luxury%20Wrist%20Brand%2C%20I%20have%20a%20business%20enquiry." target="_blank" rel="noopener">WhatsApp us</a>
-        <a class="btn btn-ghost" href="order.html">Place an order</a>
+        <a class="btn shimmer" href="https://wa.me/919274382694?text=Hello%20Luxury%20Wrist%20Brand%2C%20I%20have%20a%20business%20enquiry." target="_blank" rel="noopener">WhatsApp us</a>
+        <a class="btn btn-glass" href="order.html">Place an order</a>
       </div>
     </div>
   </div>
@@ -916,9 +1056,38 @@ footer{background:#001b21}
   function solid() { top.classList.toggle('solid', scrollY > 40 || mnav.classList.contains('open')); }
   addEventListener('scroll', solid, { passive: true }); burger.addEventListener('click', solid); solid();
 
-  /* Logo ribbon: a second copy makes the loop seamless (hidden from screen readers) */
-  var track = document.querySelector('.marquee .track');
-  if (track) { var copy = track.querySelector('.logos').cloneNode(true); copy.setAttribute('aria-hidden', 'true'); copy.removeAttribute('aria-label'); copy.querySelectorAll('img').forEach(function (im) { im.alt = ''; }); track.appendChild(copy); }
+  /* Logo ribbons (Magic UI marquee): a second copy of each row makes the loop seamless, hidden from screen readers */
+  document.querySelectorAll('.marquee .track').forEach(function (track) {
+    var copy = track.querySelector('.logos').cloneNode(true); copy.setAttribute('aria-hidden', 'true'); copy.removeAttribute('aria-label');
+    copy.querySelectorAll('img').forEach(function (im) { im.alt = ''; }); track.appendChild(copy);
+  });
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Magic card spotlight: the glow follows the pointer */
+  document.querySelectorAll('.mc').forEach(function (c) {
+    c.addEventListener('pointermove', function (e) { var r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
+  });
+
+  /* Fizz bubbles in the hero */
+  var fizz = document.querySelector('.stage .bubbles');
+  if (fizz && !still) for (var k = 0; k < 18; k++) {
+    var b = document.createElement('i'), d = 4 + Math.random() * 10;
+    b.style.cssText = 'left:' + (10 + Math.random() * 80) + '%;width:' + d + 'px;height:' + d + 'px;animation-duration:' + (5 + Math.random() * 6) + 's;animation-delay:-' + (Math.random() * 8) + 's';
+    fizz.appendChild(b);
+  }
+
+  /* Number ticker: hero numbers count up once */
+  var nums = document.querySelectorAll('.kpi b[data-to]');
+  if (!still && 'IntersectionObserver' in window) {
+    var tio = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return; tio.unobserve(e.target);
+        var el = e.target, to = +el.getAttribute('data-to'), suf = el.getAttribute('data-suf'), t0 = performance.now();
+        (function step(t) { var p = Math.min(1, (t - t0) / 1400), v = Math.round(to * (1 - Math.pow(1 - p, 3))); el.textContent = v + suf; if (p < 1) requestAnimationFrame(step); })(t0);
+      });
+    }, { threshold: .4 });
+    nums.forEach(function (n) { tio.observe(n); });
+  }
 
   /* Gallery filter */
   var all = Array.prototype.slice.call(document.querySelectorAll('.g-item'));
@@ -975,25 +1144,6 @@ footer{background:#001b21}
     if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
     startX = null;
   });
-
-  /* Hero background video: YouTube story, autoplay muted + loop, no controls */
-  document.querySelectorAll('.hero-bg .yt').forEach(function (box) {
-    var id = box.getAttribute('data-id');
-    var f = document.createElement('iframe');
-    f.src = 'https://www.youtube-nocookie.com/embed/' + id +
-      '?autoplay=1&mute=1&loop=1&playlist=' + id + '&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
-    f.title = 'Background video';
-    f.tabIndex = -1;
-    f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-    f.referrerPolicy = 'strict-origin-when-cross-origin';
-    function cmd(fn) { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: fn, args: [] }), '*'); } catch (e) {} }
-    f.addEventListener('load', function () {
-      /* iPhone/Safari sometimes ignores autoplay in an iframe: nudge the player to mute + play a few times */
-      [300, 1200, 2500, 5000].forEach(function (t) { setTimeout(function () { cmd('mute'); cmd('playVideo'); }, t); });
-    });
-    box.appendChild(f);
-  });
-
 
   /* Subtle scroll reveal; content stays visible without JS / with reduced motion */
   var rv = document.querySelectorAll('.rv');

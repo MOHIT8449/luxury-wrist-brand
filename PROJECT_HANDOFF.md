@@ -15,9 +15,13 @@
   (`pageshow` persisted) reloads and checks the login afresh.
 - Saved session on the device: `html.lwb-checking` (set before paint when the Supabase token is in localStorage) hides the
   login form and shows "Opening your ERP..." until the check ends (OTP / lock / MPIN forms still show; 15 s safety).
-- `index.html` premium layer (CSS block "Premium look" + small HTML): glass header that turns solid on scroll, bigger gold
-  gradient hero title, stats in one glass strip, moving brand-logo ribbon (pauses on hover, static with reduced motion),
-  dark numbered Business cards, closing "Partner with us" call to action, softer cards. Content and links unchanged.
+- `index.html` rebuilt (Mohit by voice, same day: "beverages se connected, Magic UI, poora naya premium design"). Dark ink-teal
+  hero with aurora glow, grid lines, gold shimmer title, shimmer button, floating drink bottles with rising fizz and a
+  turning gold ring, number ticker stats; two logo marquees; "Every shelf, refreshed" bento (Coca-Cola red card with
+  border beam, Juices, Water & soda, Energy & mixers, Rajnigandha; magic-card spotlight follows the pointer); "From the
+  company to the shelf" 4-step flow with a moving beam; About, Press, Gallery, Contact kept; closing CTA. Hero YouTube
+  video removed. Bottle cut-outs `assets/home/bev/*.webp` made from `assets/sku-photos` (white background removed).
+  All motion off with prefers-reduced-motion. Content, phone numbers and links unchanged.
 - Test: `tests/login-once` (node --test). Screenshots: project files `screenshots/login-home-v2/`.
 
 ## Admin + Common: new look (lwb-v2) + Team Work Report chart (19 Dec 2026)
