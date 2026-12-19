@@ -560,6 +560,7 @@
         try{localStorage.setItem(mapKey(),JSON.stringify({row:det.row,map:det.map,sig:key((aoa[det.row]||[]).join("|"))}))}catch(_){}
         pending=null;el("preview").hidden=true;tab="OPEN";dir="all";
         try{r.matched+=await rpc("lwb_bank_rematch",{p_bank_id:bankId})||0}catch(_){}
+        try{const m=await rpc("lwb_bank_reco_auto",{p_bank_id:bankId});r.matched+=Number(m&&m.done)||0}catch(_){}
         await load();
         const left=D.lines.filter(l=>l.status==="OPEN").length;
         say("Uploaded "+dmy(r.from)+" – "+dmy(r.to)+": "+r.new+" new line"+(r.new===1?"":"s")+", "+r.skipped+" already there (skipped), "+r.matched+" matched with ERP by itself. "+left+" in Suspense"+(left?": press ✓ Confirm on the suggestions.":"."),"ok")}
