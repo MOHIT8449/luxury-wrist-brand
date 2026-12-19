@@ -92,6 +92,8 @@
   Cache-Control: no-cache
 /lwb-v2.css
   Cache-Control: no-cache
+/lwb-v2-charts.js
+  Cache-Control: no-cache
 /order-entry
   Cache-Control: no-cache
 /order-entry.html
