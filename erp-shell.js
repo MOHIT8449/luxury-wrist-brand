@@ -159,7 +159,6 @@
       // Removed from menu (Mohit, 6 Dec 2026): party rates are done in Order Entry > Rate card; the page opens from its "More ↗" link.
       // Outstanding (Mohit, 20 Nov 2026): Sales Head sees unpaid / part-paid bills, party-wise dues, ledger; tells Accounts.
       // Outstanding & Ledger for Sales Head (20 Nov 2026) is now the same Ledger & Outstanding page, view only (27 Nov 2026).
-      {t:"Outstanding (old)",h:"sales-outstanding.html",i:"cash",r:"admin manager",hide:1},
       {t:"Party Call List",h:"party-calls.html",i:"phone",r:"admin manager sales"},
       // Party Mobile Pending (Mohit, 21 Nov 2026): parties without a mobile number; fill here, task closes by itself.
       {t:"Party Mobile Pending",h:"party-mobile.html",i:"phone",r:"admin manager sales",k:"mobile number missing phone party contact fill pending task"},
@@ -476,7 +475,7 @@
   const PAY_KEY="lwbPayHide";
   const PAY_PAGES=["finance.html","accounts-dashboard.html","party-billing.html","accounts-books.html","bank-statement.html",
     "driver-collections.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
-    "sales-outstanding.html","party-ledger.html","payment-collection.html","accounts-reset.html","daily-report.html","whatsapp-reports.html","stts-ledger.html"];
+    "party-ledger.html","payment-collection.html","accounts-reset.html","daily-report.html","whatsapp-reports.html","stts-ledger.html"];
   // While ON the word "Accounts" is not shown anywhere (Mohit 7 Dec 2026): the group left (bills, documents) is
   // "Bills & Documents", and the Accounts / Cashier login shows as "Office".
   const PAY_GROUP="Bills & Documents";
