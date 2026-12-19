@@ -1,0 +1,25 @@
+/* LWB new design (v2): small SVG charts for pages (ring, day bars, top list). Pure drawing from numbers
+   the page already has; no data reads, no clicks. window.LWBV2.ring / .bars / .top return HTML strings. */
+(function(){
+  const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+  const inr=n=>Math.round(+n||0).toLocaleString("en-IN");
+  const lakh=n=>{n=+n||0;const a=Math.abs(n);return a>=1e7?"₹"+(n/1e7).toFixed(2)+" Cr":a>=1e5?"₹"+(n/1e5).toFixed(2)+" L":"₹"+inr(n)};
+  // Ring: p = 0..100 (or null), big text in the middle.
+  function ring(p,big,small,tone){
+    const v=p==null?0:Math.max(0,Math.min(100,p)),L=2*Math.PI*52,c=tone||(p==null?"#9aa5a8":p>=100?"#0f7a43":p>=60?"#c9a24a":"#c4231d");
+    return '<div class="v2-ring"><svg viewBox="0 0 120 120" width="132" height="132" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="#eef2f1" stroke-width="12"/>'+
+      (v?'<circle cx="60" cy="60" r="52" fill="none" stroke="'+c+'" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(v/100*L).toFixed(1)+' '+L.toFixed(1)+'" transform="rotate(-90 60 60)"/>':"")+'</svg>'+
+      '<div class="v2-ring-c"><b>'+esc(big)+'</b><small>'+esc(small||"")+'</small></div></div>';
+  }
+  // Day bars: items = [[label, value, highlight?]]
+  function bars(items,fmt){
+    const mx=Math.max(1,...items.map(x=>+x[1]||0));fmt=fmt||lakh;
+    return '<div class="v2-bars">'+items.map(x=>'<div class="v2-bar'+(x[2]?" on":"")+'" title="'+esc(x[0]+": "+fmt(x[1]))+'"><i style="height:'+Math.max(2,(+x[1]||0)/mx*100).toFixed(1)+'%"></i><span>'+esc(x[0])+'</span></div>').join("")+'</div>';
+  }
+  // Top list with bars: items = [[name, value, sub]]
+  function top(items,fmt){
+    const mx=Math.max(1,...items.map(x=>+x[1]||0));fmt=fmt||lakh;
+    return '<div class="v2-top">'+items.map((x,i)=>'<div class="v2-top-r"><div class="v2-top-l"><span>'+esc(x[0])+'</span><b>'+esc(fmt(x[1]))+(x[2]?' <small>'+esc(x[2])+'</small>':"")+'</b></div><div class="v2-top-b"><i style="width:'+((+x[1]||0)/mx*100).toFixed(1)+'%;background:'+(["#00434d","#c9a24a","#1d5fbf","#0f7a43","#a85f00"][i%5])+'"></i></div></div>').join("")+'</div>';
+  }
+  window.LWBV2={ring,bars,top,lakh,inr,esc};
+})();

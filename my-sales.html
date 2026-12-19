@@ -37,7 +37,7 @@
     .mo-line .q{width:70px;text-align:right;color:var(--erp-muted)}
     .mo-line.gone span{text-decoration:line-through;color:#9aa4ae}
     /* PO / Sales List (#orders): only the order list, each PO with 4 steps */
-    body.ms-list-mode #sub,body.ms-list-mode #kpis,body.ms-list-mode #planCard,body.ms-list-mode #tabs{display:none}
+    body.ms-list-mode #sub,body.ms-list-mode #kpis,body.ms-list-mode #v2hero,body.ms-list-mode #planCard,body.ms-list-mode #tabs{display:none}
     .mo-track{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
     .mo-track li{position:relative;padding-top:26px;font-size:11.5px;line-height:1.3;color:#7a8592;text-align:center;min-width:0}
     .mo-track li::before{content:"";position:absolute;top:9px;left:calc(50% + 12px);right:calc(-50% + 12px);height:2px;background:#d7dde3}
@@ -53,7 +53,7 @@
     .mo-off{display:inline-block;margin-left:4px;padding:0 6px;border-radius:99px;background:#eef1f5;color:#5b6675;font-size:10.5px;font-weight:600}
     .js-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:#138a45;color:#fff;font-size:10.5px;font-weight:700;vertical-align:middle}
   </style>
-<link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
+<link rel="stylesheet" href="lwb-v2.css?v=20261219v4"><script src="lwb-v2-charts.js?v=20261219v4"></script>
 </head>
 <body class="lwb-v2">
   <div id="loading" class="status">Checking account access...</div>
@@ -61,6 +61,7 @@
     <div class="erp-pagehead"><h1 id="pageH1">My Sales</h1><span class="grow"></span><a class="sl-btn" href="order-entry.html" style="display:inline-flex;align-items:center;text-decoration:none">+ New PO</a></div>
     <p class="sl-sub" id="sub"></p>
     <div class="sl-kpis" id="kpis" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))"></div>
+    <div class="v2-hero" id="v2hero" hidden></div>
     <section class="erp-card" id="planCard" style="margin-bottom:14px">
       <div class="erp-card-head"><h2>Today's Plan</h2><small id="planInfo" style="color:var(--erp-muted)"></small></div>
       <div class="erp-card-body" id="plan">Loading...</div>
@@ -133,6 +134,7 @@
         const L=(i,title,sub,rows)=>kc[i]&&ERPList.card(kc[i],()=>ERPList.orders(title,sub,rows));
         L(1,"Achieved This Month","My orders this month",orders);L(3,PR.label,"My orders · "+(PR.text||"today"),t);
         if(myOrders)L(4,"Orders Not Yet Delivered","Not delivered yet",myOrders.filter(isPendingDelivery))}
+      v2Hero(val,tgt,p,bal,left);
       const pp=(plan&&plan.parties)||[],notes=(plan&&plan.notes)||[];
       el("planInfo").textContent=plan&&plan.setup!==false?pp.length+(pp.length===1?" party":" parties")+" due (no order for "+(plan.due_after_days||3)+"+ days)":"";
       el("plan").innerHTML=(notes.length?'<p style="margin:0 0 10px"><b>Sales Head:</b> '+notes.map(esc).join(" · ")+"</p>":"")+
@@ -161,6 +163,21 @@
       el("tabTitle").textContent=TABS.find(x=>x[0]===tab)[1];
       el("box").innerHTML=rows.length?S.table(head,rows,numCols):'<div class="erp-empty">Nothing to show.</div>';
       el("note").textContent=(err?"Some data could not load: "+err+". ":"")+note;
+    }
+
+    // New design (v2): target ring, this month by day, my top SKUs. Drawn from the numbers above only.
+    function v2Hero(val,tgt,p,bal,left){
+      const h=el("v2hero");if(!h||!window.LWBV2)return;const V=LWBV2;
+      const today=S.isoDay(new Date()),byDay=new Map();for(const o of orders)byDay.set(o.day,(byDay.get(o.day)||0)+num(o.total_amount));
+      const days=[];for(let i=13;i>=0;i--){const d=new Date(Date.now()-i*864e5),k=S.isoDay(d);if(k.slice(0,7)!==today.slice(0,7))continue;days.push([k.slice(8),byDay.get(k)||0,k===today])}
+      const sk=new Map();for(const l of lines){const k=key(l.sku);if(!sk.has(k))sk.set(k,{n:l.sku,a:0,q:0});const x=sk.get(k);x.a+=l.amt;x.q+=l.q}
+      const topS=[...sk.values()].sort((a,b)=>b.a-a.a).slice(0,5).map(x=>[x.n,x.a,fmt(x.q)+" cs"]);
+      h.innerHTML='<section><h3>My target<small>'+esc(today.slice(0,7))+'</small></h3><div class="v2-tgt">'+V.ring(tgt?p:null,tgt?p+"%":"—",tgt?"achieved":"not set")+
+        '<div class="kv"><div><span>Achieved</span><br><b>'+short(val)+'</b></div><div><span>Target</span><br><b>'+(tgt?short(tgt):"Not set")+'</b></div>'+
+        (tgt?'<div><span>'+(bal?"Need per day":"Balance")+'</span><br><b style="color:'+(bal?"#c4231d":"#0f7a43")+'">'+(bal?short(bal/left):"Done")+'</b></div>':"")+'</div></div></section>'+
+        '<section><h3>Sales by day<small>last 14 days</small></h3>'+(days.some(d=>d[1])?V.bars(days,short):'<div class="v2-empty">No orders this month yet.</div>')+'</section>'+
+        '<section><h3>My top SKUs<small>this month</small></h3>'+(topS.length?V.top(topS,short):'<div class="v2-empty">No SKUs sold this month yet.</div>')+'</section>';
+      h.hidden=false;
     }
 
     // ---- My Orders: stage, delivery, edit / cancel before approval ----
