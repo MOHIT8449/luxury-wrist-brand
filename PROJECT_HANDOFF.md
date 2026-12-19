@@ -15,13 +15,12 @@
   (`pageshow` persisted) reloads and checks the login afresh.
 - Saved session on the device: `html.lwb-checking` (set before paint when the Supabase token is in localStorage) hides the
   login form and shows "Opening your ERP..." until the check ends (OTP / lock / MPIN forms still show; 15 s safety).
-- `index.html` rebuilt (Mohit by voice, same day: "beverages se connected, Magic UI, poora naya premium design"). Dark ink-teal
-  hero with aurora glow, grid lines, gold shimmer title, shimmer button, floating drink bottles with rising fizz and a
-  turning gold ring, number ticker stats; two logo marquees; "Every shelf, refreshed" bento (Coca-Cola red card with
-  border beam, Juices, Water & soda, Energy & mixers, Rajnigandha; magic-card spotlight follows the pointer); "From the
-  company to the shelf" 4-step flow with a moving beam; About, Press, Gallery, Contact kept; closing CTA. Hero YouTube
-  video removed. Bottle cut-outs `assets/home/bev/*.webp` made from `assets/sku-photos` (white background removed).
-  All motion off with prefers-reduced-motion. Content, phone numbers and links unchanged.
+- `index.html` rebuilt twice the same day. v3 (dark, floating bottles, Magic UI effects): Mohit did not like it ("local").
+  v4 (kept): corporate layout like the Flipkart Seller home page (https://seller.flipkart.com/, Mohit's example), in LWB teal + gold
+  with a yellow main button: white top bar (Login + "Become a Partner"), teal hero banner (fleet photo + 4 bottle cut-outs, 2 chips),
+  5 benefit tiles, 6 "Why partner" cards, brand logo grid + categories, 4 steps to start, story (Flipkart / Times of India / awards),
+  gallery (light), 5-question FAQ (details/summary), closing CTA, contact, 4-column footer. "Proudly Indian" strip dropped (footer keeps
+  "Proudly Made in India"). Bottle cut-outs `assets/home/bev/*.webp` from `assets/sku-photos` (white background removed).
 - Test: `tests/login-once` (node --test). Screenshots: project files `screenshots/login-home-v2/`.
 
 ## Admin + Common: new look (lwb-v2) + Team Work Report chart (19 Dec 2026)

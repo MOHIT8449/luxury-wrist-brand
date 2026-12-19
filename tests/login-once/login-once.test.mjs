@@ -24,10 +24,10 @@ test('saved session: "Opening your ERP" in place of the form, form back when the
   assert.match(login,/checkExistingLogin\(\)\.then\(checkDone,/);
   assert.match(login,/setTimeout\(checkDone,15000\)/);
 });
-test('home page v3: beverages hero, logo ribbons, bento, flow, closing call to action, login link kept', ()=>{
-  for(const c of ['class="h3"','class="marquee"','class="marquee rev"','class="bento"','class="flow rv"','class="cta"'])assert.ok(home.includes(c),c);
-  assert.match(home,/@media \(prefers-reduced-motion:reduce\)\{\s*\.aurora i,\.shine,/);
+test('home page v4 (corporate, like the Flipkart Seller home): banner, tiles, why cards, brands, steps, story, FAQ, footer columns', ()=>{
+  for(const c of ['class="hb"','class="tiles"','class="why"','class="lgrid','class="steps"','class="press story"','class="faq rv"','class="cta2"','class="wrap fcols"'])assert.ok(home.includes(c),c);
   assert.equal((home.match(/href="login\.html"/g)||[]).length,3);
+  assert.equal((home.match(/<details>/g)||[]).length,5);
   // every bottle picture the page uses is in the repo
   for(const m of home.matchAll(/assets\/home\/bev\/([a-z-]+)\.webp/g))assert.ok(bev.includes(m[1]+'.webp'),m[1]);
 });
