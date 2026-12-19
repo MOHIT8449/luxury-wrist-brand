@@ -1,6 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en / hi = short title (t) + one or two simple lines (d). See CLAUDE.md.",
   "items": [
+    {"id": 183, "date": "2026-12-19", "roles": ["admin"], "page": "accounts-books.html",
+     "en": {"t": "4 old unused pages removed", "d": "Old Sales Management, CC PO Maker, Outstanding (old) and Test Invoice are gone. Old links now open the new page: outstanding opens Ledger & Outstanding."},
+     "hi": {"t": "4 पुराने बेकार पेज हटाए", "d": "पुराना Sales Management, CC PO Maker, Outstanding (old) और Test Invoice पेज हटा दिए। पुराना लिंक खोलने पर नया पेज खुलेगा: Outstanding अब Ledger & Outstanding में।"}},
     {"id": 182, "date": "2026-12-19", "roles": ["*"], "page": "team-report.html",
      "en": {"t": "Dashboard, Admin and common pages: new look, Team Work chart", "d": "Dashboard, Tasks, Approvals, Dial book, Complaint box, Reports, Settings, Users and other Admin pages now have the new teal and gold look. Team Work Report shows tons loaded per day and the top drivers."},
      "hi": {"t": "डैशबोर्ड, एडमिन और कॉमन पेज: नया लुक, टीम वर्क चार्ट", "d": "डैशबोर्ड, टास्क, अप्रूवल, डायल बुक, कंप्लेंट बॉक्स, रिपोर्ट, सेटिंग, यूज़र और बाकी एडमिन पेज अब नए टील और गोल्ड लुक में। टीम वर्क रिपोर्ट में हर दिन कितने टन लोड हुए और टॉप ड्राइवर दिखते हैं।"}},

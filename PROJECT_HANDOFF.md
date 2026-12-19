@@ -7,6 +7,15 @@
 
 
 
+## Old pages removed: sales, po-maker, sales-outstanding, sales-invoice-test (19 Dec 2026)
+- Mohit: worried there were several versions (v1 / v2 / v3) of the same page and did not know which one gets changed. Audit: no page has a second copy; every page exists once. But 4 old pages were not reachable from any menu / button and still got edited by every bulk change. Deleted:
+  - `sales.html` (first Sales Management page, Oct 2026; replaced by `warehouse-orders.html` PO / Sales).
+  - `po-maker.html` (CC PO Maker, off the menu since 25 Oct 2026).
+  - `sales-outstanding.html` (only redirected to `accounts-books.html?v=out` since 27 Nov 2026).
+  - `sales-invoice-test.html` (GST invoice test mode; only link was "← Test Invoice" on Party Master, removed).
+- `functions/_middleware.js` `GONE`: old URLs (with or without `.html`) 301 to the replacement: sales-outstanding -> `accounts-books.html?v=out` (keeps `party` / `q`), sales -> `warehouse-orders.html`, po-maker and sales-invoice-test -> `dashboard.html`. Saved Outstanding tasks (`lwb_task_auto_links_setup.sql` still writes `sales-outstanding.html` as link) keep working through it; `tasks.html` button now links `accounts-books.html?v=out` directly.
+- Kept on purpose (hidden from menu but in use): money-overview, tally-check, party-mapping, accounts-invoice (?order=), cashbook, sku-master, rates. Look-alike pages doing different jobs kept: party-billing vs accounts-dashboard, accounts-books vs party-ledger (salesman / collector), order vs order-entry.
+
 ## Admin + Common: new look (lwb-v2) + Team Work Report chart (19 Dec 2026)
 - Opted in (17): settings, users, staff-app, team-report, change-history, brand-reset, order-history-days, accounts-reset, backups, system-test, dashboard, approvals, tasks, dial-book, complaint-box, keyboard-shortcuts, reports. `mobile-demo` left out (demo page, loads the shell only outside demo mode).
 - `team-report.html` `v2Hero()`: tons loaded per day (last 31 days in range) and top 5 drivers by tons, from `pos`. Called in `render()` after `renderKpis()`; no data reads.
