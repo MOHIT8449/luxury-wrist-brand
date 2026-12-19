@@ -7,6 +7,13 @@
 
 
 
+## Whole ERP: premium theme from Figma (19 Dec 2026, Mohit)
+- Mohit: "use Figma, change the whole application and web design". Figma file "LWB ERP – Premium UI" now also has "Design System — whole ERP" (colours = variables LWB Colors, type, buttons, tags, table, field).
+- New `lwb-figma.css`, loaded LAST by `erp-shell.js` `corp()` on every ERP page (computer + phone). Look only (colours, borders, corners, shadows, fonts), no sizes: header + menu teal (#002f37 / #00434d) with a 2px gold line, active menu gold; phone top bar dark teal; canvas #f4f2ec; cards white + #e8e2d2 hairline + soft teal shadow; table heads #fbf8f0 muted; `.btn-blue/.btn-primary` dark teal, `.btn-light` white hairline; fields gold focus ring; page `h1` (and PO title) DM Serif Display. It also re-points `--p-em*` (lwb-premium), `--v2-*` (lwb-v2) and `--la-*` (lwb-app) tokens to the Figma palette.
+- To turn it off for one page: add class `no-fx` to that page's `h1` (title font) or remove the link id `lwbFigmaCss`.
+- Cache: `erp-shell.js?v=20261219fx` on all pages.
+- Screenshots: project files `screenshots/premium-all-pages/`.
+
 ## PO / Sales list: premium look from Figma (19 Dec 2026, Mohit)
 - Mohit: use Figma and make the design a bit more premium. Figma file "LWB ERP – Premium UI" (Mohit's drafts): colour variables (LWB Colors), components Chip / Button / Checkbox / OrderCard (Web, Phone), screens "PO / Sales — Web 1440" and "— Phone 390".
 - Code (`po-list-cards.css`, bottom section): stage tabs on computer = one row of pills (active dark teal, gold count; short labels up to 1500 px), cards with warm hairline + soft shadow, selected card gold-soft with gold border, Transport button dark teal, bulk bar `#poSelBar` = dark floating bar at the bottom (gold main buttons; `body.po-has-sel` adds bottom space). `renderSelBar` writes "N selected" chip + totals.
