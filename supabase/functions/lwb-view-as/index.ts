@@ -10,7 +10,7 @@
  *
  * Function name: lwb-view-as   (Verify JWT ON: the Admin's login is the check)
  */
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 
 const allowedOrigins = ["https://luxurywristbrand.com", "https://www.luxurywristbrand.com", "https://luxury-wrist-brand.pages.dev"];
 const corsFor = (origin: string, asked: string) => ({
@@ -94,6 +94,7 @@ Deno.serve(async (req) => {
       target_name: rec.target_name, target_role: rec.target_role, admin_name: rec.admin_name,
     });
   } catch (e) {
-    return reply(500, { error: "View as user failed: " + clean((e as Error)?.message || e).slice(0, 200) });
+    console.error("lwb-view-as failed", clean((e as Error)?.message || e).slice(0, 200));
+    return reply(500, { error: "View as user failed. Try again." });
   }
 });

@@ -11,7 +11,7 @@
  *   WA_ACCESS_TOKEN, WA_PHONE_NUMBER_ID, optional WA_GRAPH_VERSION, WA_OTP_TEMPLATE_NAME, WA_OTP_TEMPLATE_LANG
  * Needs lwb_pay_hide_setup.sql.
  */
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 
 const allowedOrigins = ["https://luxurywristbrand.com", "https://www.luxurywristbrand.com", "https://luxury-wrist-brand.pages.dev"];
 const corsFor = (origin, asked) => ({

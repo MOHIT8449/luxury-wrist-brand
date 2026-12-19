@@ -1,6 +1,8 @@
 # Supabase Auth hardening (Mohit, 12 Dec 2026): switch on Leaked Password Protection on the LIVE project
 # (a new or changed password that is in a known data leak, checked with HaveIBeenPwned, is refused).
-# Runs once when this file reaches main, or by hand. Only changes that one setting; prints the result.
+# Security checklist (Mohit, 19 Dec 2026): also switch OFF "Allow new users to sign up" (nobody can make a
+# login with the public key; staff logins are made by Admin in users.html, which does not use sign-up).
+# Runs once when this file reaches main, or by hand. Only changes these settings; prints the result.
 name: Auth hardening
 
 on:
@@ -20,17 +22,17 @@ jobs:
       REF: qstgwhbgbznxemajtave
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
     steps:
-      - name: Switch on leaked password protection
+      - name: Switch on leaked password protection, switch off sign-up
         run: |
           set -euo pipefail
           API="https://api.supabase.com/v1/projects/$REF/config/auth"
           H=(-H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -H "User-Agent: lwb-auth-hardening")
-          before=$(curl -fsS "${H[@]}" "$API" | jq -c '{password_hibp_enabled, password_min_length, password_required_characters}')
+          before=$(curl -fsS "${H[@]}" "$API" | jq -c '{password_hibp_enabled, disable_signup, password_min_length, password_required_characters}')
           echo "Before: $before"
-          curl -fsS -X PATCH "${H[@]}" "$API" -d '{"password_hibp_enabled": true}' >/dev/null
-          after=$(curl -fsS "${H[@]}" "$API" | jq -c '{password_hibp_enabled, password_min_length, password_required_characters}')
+          curl -fsS -X PATCH "${H[@]}" "$API" -d '{"password_hibp_enabled": true, "disable_signup": true}' >/dev/null
+          after=$(curl -fsS "${H[@]}" "$API" | jq -c '{password_hibp_enabled, disable_signup, password_min_length, password_required_characters}')
           echo "After:  $after"
           echo "### Auth hardening" >> "$GITHUB_STEP_SUMMARY"
           echo "- Before: \`$before\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- After: \`$after\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "$after" | jq -e '.password_hibp_enabled == true' >/dev/null
+          echo "$after" | jq -e '.password_hibp_enabled == true and .disable_signup == true' >/dev/null

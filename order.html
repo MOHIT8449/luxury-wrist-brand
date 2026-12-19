@@ -140,6 +140,7 @@ button{cursor:pointer}
   .bar .btn{padding:0 14px}
 }
 @media(max-width:360px){.who{grid-template-columns:1fr}}
+  .cap-box{margin:6px 0;min-height:0}
 </style>
 <script src="lwb-loader.js?v=20261218r"></script>
 </head>
@@ -169,6 +170,7 @@ button{cursor:pointer}
         <div class="f otp vrow" id="vBox" hidden><label for="otp">WhatsApp code <i>*</i></label>
           <div class="otp-row"><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="6 digits"><button type="button" class="btn btn-gold" id="vOk">Verify</button></div>
         </div>
+        <div class="cap-box vrow" id="capBox" data-action="web_order_code" hidden></div>
         <p class="vhint vrow" id="vHint">Tap Verify. We send a 6-digit code on WhatsApp, so nobody can order in your name. If you have ordered before, your details fill in by themselves.</p>
       </div>
       <div class="hp" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
@@ -216,6 +218,7 @@ button{cursor:pointer}
 </div>
 
 <script src="erp-caps.js?v=20261208"></script>
+<script src="lwb-captcha.js?v=20261219c"></script>
 <script>
 "use strict";
 const SUPABASE_URL="https://qstgwhbgbznxemajtave.supabase.co";
@@ -242,7 +245,7 @@ async function rpc(name,body){
 async function sendCode(mobile){
   const r=await fetch(SUPABASE_URL+"/functions/v1/lwb-web-order-otp",{method:"POST",
     headers:{"apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+SUPABASE_PUBLISHABLE_KEY,"Content-Type":"application/json"},
-    body:JSON.stringify({action:"send",mobile})});
+    body:JSON.stringify({action:"send",mobile,captcha:await LWBCaptcha.token($("capBox"))})});
   const j=await r.json().catch(()=>null);
   if(!r.ok||!j)throw new Error((j&&j.error)||"Could not send the code. Please try again.");
   return j;

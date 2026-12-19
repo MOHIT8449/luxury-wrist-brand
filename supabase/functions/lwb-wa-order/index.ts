@@ -24,7 +24,7 @@
  * Landing Rate (16 Dec 2026, lwb_wa_staff_landing_setup.sql + landing.js): Admin / Sales Head get today's landing,
  * base rate and margin as a photo card (same formula as rates.html); if the photo fails the same rates go as text.
  */
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { step, fresh, inputOf, apiBody, doneText, orderGroups, mainMenu, tr, billMsgs } from "./logic.js";
 import { feedCsv } from "./feed.js";
 import { staffStep, menu as staffMenu, reportReplies } from "./staff.js";
