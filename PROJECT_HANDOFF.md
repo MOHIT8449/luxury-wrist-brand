@@ -12,6 +12,11 @@
 
 
 
+## Direct dispatch + Sales Tracking rebuilt like the design demo (19 Dec 2026, Mohit)
+- `direct-vehicle.html`: `#v2hero` under the KPI cards: Money collected ring (received / goods value of open vehicles) and Biggest balances (top 5 POs to collect). From `kpis()` numbers only.
+- `sales-tracking.html`: `#v2hero`: Company target ring (+ month-end projection), Sales by day (chosen dates, max 31 bars), Top salesmen. From `renderKpis()` numbers / `orders` only.
+- PO list (warehouse-orders) and New PO (order-entry) are left as they are: they already have Mohit's gold theme (6 Dec) and the flow / trend charts (17 Dec).
+
 ## My Sales rebuilt like the design demo (19 Dec 2026, Mohit)
 - Mohit picked "Rebuild pages like the demo" (most-used pages first). `my-sales.html`: new `#v2hero` row under the KPI cards: target ring (achieved / target / need per day), Sales by day (last 14 days of this month, today gold) and My top SKUs (top 5 by amount). Hidden in PO / Sales List mode (#orders).
 - Drawn by `lwb-v2-charts.js` (new: `LWBV2.ring / bars / top`, SVG + divs, no data reads) from the same `orders` / `lines` the page already loads; no new query, no SQL. Today's Plan rows are cards with a gold Take order link (CSS only).
