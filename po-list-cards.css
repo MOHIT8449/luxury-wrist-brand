@@ -141,3 +141,84 @@
   #poSelBar .sel-btns::-webkit-scrollbar{display:none}
   #poSelBar .sel-btns .btn{flex:none!important;overflow:visible!important;padding:0 12px!important}
 }
+
+/* ===== Premium look from Figma "LWB ERP – Premium UI" (Mohit, 19 Dec 2026) =====
+   Tokens: ivory canvas, white cards with a warm hairline + soft teal shadow, gold-soft when selected,
+   dark-teal stage pill with gold count, dark floating bulk bar with gold main button. */
+#poListView{--pp-ink:#0f1f23;--pp-body:#334247;--pp-muted:#7b8794;--pp-hair:#e8e2d2;--pp-soft:#f0ece2;--pp-gold:#c9a24a;--pp-gold-dk:#8a6a1c;
+  --pp-gold-soft:#fbf6e8;--pp-teal:#00434d;--pp-teal-900:#002f37;--pp-green:#0f7a43;--pp-green-bg:#e8f6ee}
+
+/* Select all bar: dark count chip like the design */
+#ordersArea .po-lhead{border-color:var(--pp-hair,#e8e2d2);border-radius:12px;box-shadow:0 1px 2px rgba(0,47,55,.03)}
+#ordersArea .po-lhead .pl-all b{background:var(--pp-teal-900,#002f37);color:#fff}
+#ordersArea .po-lhead .pl-all input{accent-color:var(--pp-teal,#00434d)}
+
+/* Floating dark bulk bar (computer + phone) */
+#poSelBar.po-selbar{position:fixed!important;z-index:70;left:50%;right:auto;top:auto!important;bottom:22px;transform:translateX(-50%);
+  width:max-content;max-width:calc(100vw - 32px);margin:0!important;padding:10px 12px 10px 16px!important;gap:12px!important;flex-wrap:nowrap;
+  background:var(--pp-teal-900,#002f37)!important;border:1px solid rgba(201,162,74,.45)!important;border-radius:16px!important;color:#fff;
+  box-shadow:0 14px 36px rgba(0,26,31,.32)}
+#poSelBar #poSelText{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:13px;white-space:nowrap}
+#poSelBar #poSelText .sel-n{display:inline-block;padding:4px 11px;border-radius:999px;background:var(--pp-gold-soft,#fbf6e8);color:var(--pp-gold-dk,#8a6a1c);font-size:12px;font-weight:800}
+#poSelBar .sp{display:none!important}
+#poSelBar .sel-btns{flex-wrap:nowrap}
+#poSelBar .sel-btns .btn{min-height:34px!important;height:34px;padding:0 12px!important;border-radius:10px!important;font-size:12.5px!important;font-weight:700;white-space:nowrap;
+  background:transparent!important;color:#fff!important;border:1px solid rgba(201,162,74,.75)!important;box-shadow:none!important}
+#poSelBar .sel-btns .btn:hover:not(:disabled){background:rgba(255,255,255,.08)!important}
+#poSelBar .sel-btns :is(#bulkTpBtn,#bulkApproveBtn,#bulkDeliverBtn,#bulkOutBtn){background:var(--pp-gold,#c9a24a)!important;color:var(--pp-teal-900,#002f37)!important;border-color:var(--pp-gold,#c9a24a)!important}
+#poSelBar .sel-btns #bulkDeleteBtn{background:#c4231d!important;border-color:#c4231d!important}
+body.po-has-sel #poListView{padding-bottom:84px}
+@media (max-width:760px){
+  #poSelBar.po-selbar{left:10px;right:10px;transform:none;width:auto;max-width:none;bottom:calc(84px + env(safe-area-inset-bottom,0px));
+    flex-wrap:wrap;padding:10px 12px!important;gap:8px!important}
+  #poSelBar #poSelText{flex:1 1 100%;font-size:12.5px}
+  body.po-has-sel #poListView{padding-bottom:150px}
+}
+
+@media (min-width:761px){
+  /* stage tabs: one row of pills, active = dark teal with gold count */
+  body #poTabs.po-tabs{display:flex!important;flex-wrap:wrap!important;gap:8px!important;overflow:visible!important}
+  body #poTabs.po-tabs .po-tab{flex:none!important;flex-direction:row-reverse!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+    min-height:0!important;height:36px;padding:0 14px!important;border-radius:999px!important;border:1px solid var(--pp-hair,#e8e2d2)!important;background:#fff!important;box-shadow:none!important}
+  body #poTabs.po-tabs .po-tab .pt-l{font-size:12.5px!important;font-weight:600!important;color:var(--pp-body,#334247)!important;white-space:nowrap!important}
+  body #poTabs.po-tabs .po-tab b{font-size:13px!important;font-weight:800!important;line-height:1!important;color:var(--pp-ink,#0f1f23)!important}
+  body #poTabs.po-tabs .po-tab.zero b{color:#a3abb4!important}
+  body #poTabs.po-tabs .po-tab:hover{border-color:#d6c48f!important}
+  body #poTabs.po-tabs .po-tab.on{background:var(--pp-teal-900,#002f37)!important;border-color:var(--pp-teal-900,#002f37)!important}
+  body #poTabs.po-tabs .po-tab.on .pt-l{color:#fff!important}
+  body #poTabs.po-tabs .po-tab.on b{color:var(--pp-gold,#c9a24a)!important}
+  body #poTabs.po-tabs .pt-sep{align-self:center;height:22px;margin:0 2px!important}
+
+  /* order card */
+  #ordersArea tbody tr.po-row{border-color:var(--pp-hair,#e8e2d2);border-radius:16px;padding:16px 20px 12px 24px;column-gap:24px;
+    box-shadow:0 6px 18px rgba(0,47,55,.06)}
+  #ordersArea tbody tr.po-row:hover{border-color:#d6c48f;box-shadow:0 10px 26px rgba(0,47,55,.10)}
+  #ordersArea tbody tr.po-row.row-picked{background:var(--pp-gold-soft,#fbf6e8)!important;border:1.5px solid var(--pp-gold,#c9a24a);box-shadow:0 8px 22px rgba(138,106,28,.12)}
+  #ordersArea tbody tr.po-row.row-urgent{box-shadow:inset 4px 0 0 #c4231d,0 6px 18px rgba(0,47,55,.06)}
+  #ordersArea tbody tr.po-row.row-urgent.row-picked{box-shadow:inset 4px 0 0 #c4231d,0 8px 22px rgba(138,106,28,.12)}
+  #ordersArea td.c-no{font-size:15px!important;color:var(--pp-gold-dk,#8a6a1c)}
+  #ordersArea td.c-cust{font-size:15px!important;font-weight:800;color:var(--pp-ink,#0f1f23)}
+  #ordersArea td.c-amt{font-size:19px!important;color:var(--pp-green,#0f7a43)!important}
+  #ordersArea tbody tr.po-row>td:is(.c-cust,.c-sp,.c-qty,.c-amt,.c-tp)::before{color:var(--pp-muted,#7b8794);font-size:10px;letter-spacing:.6px}
+  #ordersArea td.c-tp .ld-b{border-radius:10px;padding:7px 10px;border:0}
+  #ordersArea td.c-tp .ld-b.done{background:var(--pp-green-bg,#e8f6ee)}
+  #ordersArea td:is(.c-st,.c-act){border-top:1px solid var(--pp-soft,#f0ece2)!important}
+  #ordersArea td.c-st .trk-now{background:#fff4e2;color:#a85f00}
+  #ordersArea td.c-st .po-trk{gap:3px;max-width:180px}
+  #ordersArea td.c-st .po-trk span{height:5px;max-width:28px}
+  #ordersArea td.c-st .po-trk span.now{background:var(--pp-gold,#c9a24a)}
+  #ordersArea td.c-act .act-row .btn{height:34px;min-height:34px!important;border-radius:10px!important;background:#fff;border:1px solid var(--pp-hair,#e8e2d2)!important;color:var(--pp-ink,#0f1f23);font-weight:700}
+  #ordersArea td.c-act .act-row .btn:hover{border-color:#d6c48f!important;background:#fffdf7}
+  #ordersArea td.c-act .act-row .btn[onclick^="openTransportAllocation"]{background:var(--pp-teal-900,#002f37)!important;border-color:var(--pp-teal-900,#002f37)!important;color:#fff!important}
+  #ordersArea td.c-act .act-row .btn[onclick^="openTransportAllocation"] .lbl-long{display:inline!important}
+}
+/* phone card: selected = gold-soft with gold border, same as the design */
+@media (max-width:760px){
+  body[data-erp-page=warehouse-orders] #ordersArea tr.po-row.row-picked{background:#fbf6e8!important;border:1.5px solid #c9a24a!important}
+  body[data-erp-page=warehouse-orders] #ordersArea tr.po-row{border-color:#e8e2d2;border-radius:18px;box-shadow:0 6px 18px rgba(0,47,55,.06)}
+  body[data-erp-page=warehouse-orders] #ordersArea td.c-act .btn[onclick^="openTransportAllocation"]{background:#002f37!important;border-color:#002f37!important;color:#fff!important}
+}
+@media (min-width:761px) and (max-width:1500px){
+  body #poTabs.po-tabs .po-tab .pt-l .lg{display:none!important}
+  body #poTabs.po-tabs .po-tab{padding:0 12px!important}
+}
