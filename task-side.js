@@ -1,4 +1,4 @@
-/* Pending tasks side column (Mohit, 11 Dec 2026): every role's dashboard shows its pending tasks in a column
+/* Pending tasks side column (Mohit, 11 Dec 2026): the main Dashboard (only there, Mohit 19 Dec 2026) shows its pending tasks in a column
    on the right (wide screen) or as a card on top (phone). Admin / Sales Head also see the team (who has the
    most late tasks). Data: lwb_tasks (RLS) + lwb_task_center (lwb_task_center_setup.sql).
    <script src="task-side.js" data-main="#dashboard"></script> */

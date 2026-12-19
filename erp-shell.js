@@ -127,7 +127,8 @@
     {group:"",items:[{t:"Dashboard",h:"dashboard.html",i:"home",r:"*"},
       // Approvals (Mohit, 7 Nov 2026): everything waiting for Admin / Sales Head OK, one card each (approvals.js).
       {t:"Approvals",h:"approvals.html",i:"shield",top:1,r:"admin manager",k:"approval approve permission pending verify check bank payment trip rent rate market order po change stock"},
-      {t:"Tasks",h:"tasks.html",i:"tasks",r:"*",top:1},
+      // Search "task" / "task center" / टास्क / ટાસ્ક opens Tasks first (Mohit, 19 Dec 2026).
+      {t:"Tasks",h:"tasks.html",i:"tasks",r:"*",top:1,a:"task tasks taskcenter",k:"task center todo to do work assign assigned pending late overdue team kaam kam टास्क काम ટાસ્ક કામ"},
       // Dial Book (Mohit, 27 Nov 2026): parties, team, purchase truck drivers with a Call button + call log (dial-book.js).
       // Always a 📞 button in the top bar (phone too), so not drawn in the side menu.
       {t:"Dial Book",h:"dial-book.html",i:"phone",r:"admin manager accounts sales warehouse cashier transport",k:"dial book phone call contact contacts number mobile driver truck gaadi party team staff call log record whatsapp location",nm:"admin manager accounts sales warehouse cashier transport"},
@@ -815,7 +816,7 @@
     const ck=()=>{if(!window.LWBCmdK)return;LWBCmdK.mount({items:groups.flatMap(g=>g.items.map(i=>({...i,g:g.group}))),role,can,find:findModules,
       onWord:w=>payWordOpen(role,w).then(ok=>{if(!ok)location.href="cashbook.html#k="+w})})};
     if(window.LWBCmdK)ck();
-    else if(!document.querySelector('script[src*="erp-cmdk.js"]')){const s=document.createElement("script");s.src="erp-cmdk.js?v=20261218dd";s.onload=ck;document.head.appendChild(s)}
+    else if(!document.querySelector('script[src*="erp-cmdk.js"]')){const s=document.createElement("script");s.src="erp-cmdk.js?v=20261219tk";s.onload=ck;document.head.appendChild(s)}
     else document.querySelector('script[src*="erp-cmdk.js"]').addEventListener("load",ck);
     if(si&&!si.dataset.ck){si.dataset.ck="1";si.readOnly=false;
       const pop=e=>{if(!window.LWBCmdK)return;e.preventDefault();const v=si.value;si.value="";si.blur();top.querySelector(".erp-results")?.classList.remove("open");LWBCmdK.open(v)};

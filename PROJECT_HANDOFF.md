@@ -16,6 +16,14 @@
 - `functions/_middleware.js` `GONE`: old URLs (with or without `.html`) 301 to the replacement: sales-outstanding -> `accounts-books.html?v=out` (keeps `party` / `q`), sales -> `warehouse-orders.html`, po-maker and sales-invoice-test -> `dashboard.html`. Saved Outstanding tasks (`lwb_task_auto_links_setup.sql` still writes `sales-outstanding.html` as link) keep working through it; `tasks.html` button now links `accounts-books.html?v=out` directly.
 - Kept on purpose (hidden from menu but in use): money-overview, tally-check, party-mapping, accounts-invoice (?order=), cashbook, sku-master, rates. Look-alike pages doing different jobs kept: party-billing vs accounts-dashboard, accounts-books vs party-ledger (salesman / collector), order vs order-entry.
 
+## Tasks panel only on the Dashboard + search "task" opens Tasks (19 Dec 2026, Mohit)
+
+- Mohit: the Team pending / My tasks panel came on top of other pages too (Accounts / Cashier `accounts-dashboard.html#cash`), pushing the page down; keep it only on the Dashboard. Also: searching "task" should open the Tasks page.
+- `task-side.js` was loaded on only two pages: `dashboard.html` (kept) and `accounts-dashboard.html` (removed). No other page loads it.
+- Search: Tasks menu item in `erp-shell.js` got `a`/`k` words (task, task center, todo, kaam, टास्क, काम, ટાસ્ક, કામ); Ctrl K tile in `erp-cmdk.js` got the same words. Works in top-bar Module Search, Dashboard search box and Ctrl K.
+- Cache: `erp-shell.js?v=20261219tk` on all pages, `erp-cmdk.js?v=20261219tk` in `erp-shell.js`.
+- Test: `tests/module-search` (task cases added).
+
 ## Dashboard quick buttons opened the wrong page (19 Dec 2026, Mohit)
 
 - Mohit: on the Dashboard, "Cash Out" opens Ledger & Outstanding; check which page every button opens.
