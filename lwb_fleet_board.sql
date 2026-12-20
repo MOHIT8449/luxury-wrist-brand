@@ -12,7 +12,7 @@ begin
     raise exception 'Access denied';
   end if;
   with latest as (
-    select distinct on (a.order_id) a.order_id,a.assigned_at,a.loading_completed_at,a.loaded_from,
+    select distinct on (a.order_id) a.order_id,a.assigned_at,a.loading_started_at,a.loading_completed_at,a.loaded_from,
       a.vehicle_no,a.trip_id,lower(o.status::text) as status, o.total_weight
     from public.dispatch_assignments a join public.orders o on o.id=a.order_id
     where lower(o.status::text) in ('allocated','transport_allocated','loading','loaded','invoiced','dispatched','completed','closed','delivered')
@@ -27,6 +27,7 @@ begin
   )
   select coalesce(jsonb_agg(jsonb_build_object(
     'plate',vehicle_no,'trip',trip_id,'kg',total_weight,'bay',loaded_from,'at',assigned_at,
+    'previous',coalesce(greatest(finished,out_at,loading_completed_at,loading_started_at,assigned_at)<midnight,true),
     'state',case when finished is not null then 'Completed'
       when out_at is not null then 'On road' when status='loading' then 'Loading'
       when status in ('loaded','invoiced','dispatched') then 'Ready' else 'Waiting' end

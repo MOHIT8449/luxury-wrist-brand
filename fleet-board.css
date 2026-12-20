@@ -27,3 +27,6 @@
 .fbTruck i:before{content:"";display:block;width:46%;height:15px;margin:4px 0 0 43%;background:#c2ebe6}
 .fbTruck div div{background:linear-gradient(transparent 46%,#fff6 46% 52%,transparent 52%),repeating-linear-gradient(90deg,#dba34a 0 18px,#f9d795 18px 20px)}
 @media(min-width:900px){#fleetBoard{max-width:940px;margin:12px auto;padding:12px 18px}}
+#fleetBoard details{background:#fff6db;border-radius:8px;padding:6px 9px;margin:6px 0;color:#705114;font-size:12px}
+#fleetBoard summary{cursor:pointer;font-weight:650}
+#fleetBoard .fbMini{display:block;margin:5px auto;width:16px;height:22px;border:2px solid #145756;border-radius:2px 2px 5px 5px;background:linear-gradient(#f9cb71 65%,#025354 65% 75%,#cbe8df 75% 90%,#006161 90%);box-shadow:0 2px 2px #00262630}
