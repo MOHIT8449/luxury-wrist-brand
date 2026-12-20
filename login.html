@@ -12,9 +12,10 @@
   <script src="erp-maintenance.js" defer></script>
   <script src="lwb-punch.js?v=20261218pl" defer></script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:400 700;font-display:swap;src:url("/assets/fonts/montserrat-latin-5.3.1.woff2") format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:500 700;font-display:swap;src:url("/assets/fonts/cormorant-garamond-latin-5.3.1.woff2") format("woff2")}
+</style>
 
   <style>
     /* Brand colours from the LWB company profile: deep teal + gold. */
@@ -43,6 +44,7 @@
     .brand-panel::before{z-index:1}
     .brand-panel>*{position:relative;z-index:2}
     /* Extra photos fade in one by one; the photo above stays if they cannot load. */
+    .slides img.slide{width:100%;height:100%;object-fit:cover}
     .brand-panel>.slides{position:absolute;inset:0;z-index:0}
     .slide{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transform:scale(1.04);
       transition:opacity 1.6s ease,transform 8s linear}
@@ -384,18 +386,35 @@
 // Login side panel: rotate warehouse and office photos every 6 seconds.
 (()=>{
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const box=document.querySelector(".brand-panel .slides"),slides=[];let at=-1;
-  ["exterior-front","warehouse-inside","brand-cabins","office"].forEach(name=>{
-    const src="/assets/login/"+name+".webp",img=new Image();
-    img.onload=()=>{const d=document.createElement("div");d.className="slide";d.style.backgroundImage='url("'+src+'")';box.appendChild(d);slides.push(d)};
-    img.src=src;
-  });
-  setInterval(()=>{
-    if(!slides.length)return;
-    if(at>=0)slides[at].classList.remove("on");
-    at=at+1<slides.length?at+1:-1;   // -1 shows the panel's own photo again
-    if(at>=0)slides[at].classList.add("on");
-  },6000);
+  const box=document.querySelector(".brand-panel .slides");
+  const names=["exterior-front","warehouse-inside","brand-cabins","office"];
+  const slides=[];
+  let at=-1;
+  function prepareNext(){
+    const i=at+1;
+    if(i>=names.length||slides[i]||document.hidden||!box.getClientRects().length)return;
+    const img=new Image();
+    slides[i]=img;
+    img.className="slide";
+    img.alt="";
+    img.fetchPriority="low";
+    img.onload=()=>box.appendChild(img);
+    img.src="/assets/login/"+names[i]+".webp";
+  }
+  // Keep the panel's own photo until each new frame is ready. Never queue the whole rotation.
+  window.addEventListener("load",()=>{
+    setTimeout(prepareNext,3000);
+    setInterval(()=>{
+      if(document.hidden||!box.getClientRects().length)return;
+      prepareNext();
+      const next=slides[at+1];
+      if(next&&!next.complete)return;
+      if(slides[at])slides[at].classList.remove("on");
+      at=at+1<names.length?at+1:-1;
+      if(next&&next.naturalWidth)next.classList.add("on");
+      setTimeout(prepareNext,3000);
+    },6000);
+  },{once:true});
 })();
 </script>
 

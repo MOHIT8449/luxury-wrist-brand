@@ -27,10 +27,13 @@
 <meta property="og:image:alt" content="Luxury Wrist Brand: wholesale, distribution and super stockist">
 <meta name="twitter:card" content="summary_large_image">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="assets/gallery/thumbs/21-fleet-trucks.jpg" imagesrcset="assets/gallery/thumbs/21-fleet-trucks.jpg 720w, assets/gallery/21-fleet-trucks.jpg 1800w" imagesizes="(min-width:960px) 600px, 100vw">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/montserrat-latin-5.3.1.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/cormorant-garamond-latin-5.3.1.woff2" crossorigin>
+<style>
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:400 700;font-display:swap;src:url("/assets/fonts/montserrat-latin-5.3.1.woff2") format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:500 700;font-display:swap;src:url("/assets/fonts/cormorant-garamond-latin-5.3.1.woff2") format("woff2")}
+</style>
+<link rel="preload" as="image" href="assets/gallery/thumbs/21-fleet-trucks.jpg" imagesrcset="assets/gallery/thumbs/21-fleet-trucks.jpg 720w, assets/gallery/21-fleet-trucks.jpg 1800w" imagesizes="(min-width:592px) 520px, calc(100vw - 72px)">
 
 <style>
 /* Design system (UI/UX Pro Max: "Trust & Authority + Conversion" pattern,
@@ -251,7 +254,8 @@ section{padding:40px 0}
 .g-item span{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;font-size:11px;font-weight:600;text-align:left;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65))}
 .g-item[hidden]{display:none}
 .g-item.wide{grid-column:span 2;aspect-ratio:16/9}
-.g-vid img{display:none}
+.g-vid:not(.playing) video{opacity:0}
+.g-vid.playing img{visibility:hidden}
 .g-item video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .g-more{display:flex;justify-content:center;margin-top:14px}
 .g-more[hidden]{display:none}
@@ -671,7 +675,7 @@ footer .wm-l{color:#ecd28c}footer .wm-s{color:#fff}
             </div>
             <small class="note">Call our office: <a href="tel:+919274382694" style="color:#fff;font-weight:700">92743 82694</a></small>
           </div>
-          <div class="hb-media"><div class="photo"><img src="assets/gallery/thumbs/21-fleet-trucks.jpg" srcset="assets/gallery/thumbs/21-fleet-trucks.jpg 720w, assets/gallery/21-fleet-trucks.jpg 1800w" sizes="(min-width:960px) 600px, 100vw" alt="Luxury Wrist Brand delivery vehicles at our Surat warehouse" width="720" height="540" fetchpriority="high"></div></div>
+          <div class="hb-media"><div class="photo"><img src="assets/gallery/thumbs/21-fleet-trucks.jpg" srcset="assets/gallery/thumbs/21-fleet-trucks.jpg 720w, assets/gallery/21-fleet-trucks.jpg 1800w" sizes="(min-width:592px) 520px, calc(100vw - 72px)" alt="Luxury Wrist Brand delivery vehicles at our Surat warehouse" width="720" height="540" fetchpriority="high"></div></div>
         </div>
         <div class="bs-slide split coke" role="group" aria-roledescription="slide" aria-label="2 of 4">
           <div class="sp-art"><div class="sp-frame"><div class="sp-logos"><img src="assets/brands/coca-cola.webp?v=2" alt="Coca-Cola" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/thums-up.webp?v=2" alt="Thums Up" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/sprite.webp?v=2" alt="Sprite" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/fanta.webp?v=2" alt="Fanta" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/limca.webp?v=2" alt="Limca" loading="lazy" decoding="async" width="213" height="177"><img src="assets/brands/maaza.webp?v=2" alt="Maaza" loading="lazy" decoding="async" width="213" height="177"></div></div><span class="sp-wave" aria-hidden="true"></span></div>
@@ -869,7 +873,7 @@ footer .wm-l{color:#ecd28c}footer .wm-s{color:#fff}
       <button type="button" class="tab" data-f="stock" aria-pressed="false">Stock<small>4</small></button>
     </div>
     <div class="g-grid">
-      <button type="button" class="g-item wide g-vid" data-g="floor" data-full="assets/video/warehouse-walk.jpg"><video src="assets/video/warehouse-walk.mp4" poster="assets/video/warehouse-walk.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video><img src="assets/video/warehouse-walk.jpg" alt="Walkthrough of the Luxury Wrist Brand warehouse floor"><span>Warehouse walkthrough</span></button>
+      <button type="button" class="g-item wide g-vid" data-g="floor" data-full="assets/video/warehouse-walk.jpg"><video data-src="assets/video/warehouse-walk.mp4" muted loop playsinline preload="none" aria-hidden="true"></video><img loading="lazy" decoding="async" src="assets/video/warehouse-walk.jpg" alt="Walkthrough of the Luxury Wrist Brand warehouse floor"><span>Warehouse walkthrough</span></button>
       <button type="button" class="g-item" data-g="floor" data-full="assets/gallery/25-warehouse-night-wide.jpg"><img src="assets/gallery/thumbs/25-warehouse-night-wide.jpg" alt="Full warehouse floor with palletised stock" loading="lazy" decoding="async"><span>Full warehouse view</span></button>
       <button type="button" class="g-item" data-g="floor" data-full="assets/gallery/26-warehouse-night-aisle.jpg"><img src="assets/gallery/thumbs/26-warehouse-night-aisle.jpg" alt="Main aisle between pallet rows" loading="lazy" decoding="async"><span>Main aisle</span></button>
       <button type="button" class="g-item" data-g="floor" data-full="assets/gallery/27-warehouse-night-bays.jpg"><img src="assets/gallery/thumbs/27-warehouse-night-bays.jpg" alt="Numbered storage bays" loading="lazy" decoding="async"><span>Numbered storage bays</span></button>
@@ -1081,6 +1085,19 @@ footer .wm-l{color:#ecd28c}footer .wm-s{color:#fff}
     var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     bt.addEventListener('mouseenter', stop); bt.addEventListener('mouseleave', start); bt.addEventListener('focusin', stop); bt.addEventListener('touchstart', stop, { passive: true });
     mark(0); start();
+  }
+
+  // Keep the still photo if motion is reduced, playback is denied or the video fails.
+  var walk = document.querySelector('.g-vid video');
+  if (walk && !still && 'IntersectionObserver' in window) {
+    walk.addEventListener('playing', function () { walk.parentNode.classList.add('playing'); });
+    walk.addEventListener('error', function () { walk.parentNode.classList.remove('playing'); });
+    new IntersectionObserver(function (entries) {
+      if (!entries[entries.length - 1].isIntersecting) { walk.pause(); return; }
+      if (!walk.hasAttribute('src')) walk.src = walk.dataset.src;
+      var play = walk.play();
+      if (play) play.catch(function () { walk.parentNode.classList.remove('playing'); });
+    }).observe(walk.parentNode);
   }
 
   /* Gallery filter */
