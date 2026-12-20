@@ -99,6 +99,8 @@ body.tab-pur .stats,body.tab-pur #salesPanel{display:none!important}
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
 <script src="dial-book.js?v=20261201a" defer></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v7">
+<link rel="stylesheet" href="fleet-board.css?v=2112">
+<script src="fleet-board.js?v=2112"></script>
 </head>
 <body class="lwb-v2">
 <header>
@@ -130,6 +132,7 @@ body.tab-pur .stats,body.tab-pur #salesPanel{display:none!important}
 <div class="stat">Loaded Orders<strong id="loadedCount">0</strong></div>
 </div>
 <div class="panel" id="salesPanel">
+<section id="fleetBoard" aria-label="Vehicle and shutter overview"></section>
 <div class="toolbar">
 <input id="search" data-party-list placeholder="Search order no, customer, driver...">
 <select id="filter" style="max-width:220px">
@@ -163,7 +166,7 @@ body.tab-pur .stats,body.tab-pur #salesPanel{display:none!important}
 <label>Driver Mobile<input id="pkMobile" inputmode="tel" maxlength="14" placeholder="10 digits" autocomplete="off"></label>
 </div>
 <div class="panel ld-grid ld-one" id="fromBox">
-<label for="loadedFrom">Loaded from (shutter / gate) *<select id="loadedFrom"><option value="">Select shutter / gate</option><option>Shutter A</option><option>Shutter B</option><option>Shutter C</option><option>Shutter D</option><option>Main Entry Gate</option><option>Other</option></select></label>
+<label for="loadedFrom">Loaded from (shutter / gate) *<select id="loadedFrom"><option value="">Select shutter / gate</option><option>Shutter A</option><option>Shutter B</option><option>Shutter C</option><option>Shutter D</option><option>Shutter E</option><option>Rajnigandha</option><option disabled>Main Entry Gate</option><option>Other</option></select></label>
 </div>
 <div class="lbk" id="loadBlock" hidden></div>
 <h3>SKU-wise Loading Verification</h3>
@@ -303,6 +306,15 @@ orders=orders.filter(o=>!done.has(o.id));
 qchk=new Map();
 for(let i=0;i<ids.length;i+=150){const c=await db.from('lwb_loading_qty_checks').select('*').in('order_id',ids.slice(i,i+150));if(!c.error)for(const x of c.data||[])qchk.set(x.order_id,x);}
 if(BB.companies&&BB.companies.length>1)OB=await LWBBrand.orderBrands(db,ids);
+window.LWBFleet?.show({db,reload:load,list:()=>$('search'),open:role==='manager'?null:async(k,bay,busyBay)=>{
+  const o=orders.find(x=>{
+    const a=assignment(x.id);
+    return LWBFleet.key(a.vehicle_no)===k&&!notMine(a)&&(busyBay?a.loaded_from===bay&&x.status==='loading':x.status==='transport_allocated');
+  });
+  if(!o)return;
+  await openOrder(o.id);
+  if(selected?.id===o.id&&!busyBay)$('loadedFrom').value=bay;
+}});
 render();
 // Opened from a loading-assignment notification
 const want=new URLSearchParams(location.search).get('order');
