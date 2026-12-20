@@ -10,6 +10,7 @@
   if(window.LWBDate)return;
   const pad=n=>String(n).padStart(2,"0");
   const TZ="Asia/Kolkata";
+  let indiaClock; // One formatter per page, created only when a timestamp needs it.
   // "2026-10-30" stays that calendar day; timestamps are read in India time
   function parts(v){
     if(v==null||v==="")return null;
@@ -18,7 +19,8 @@
     const t=v instanceof Date?v:new Date(v);
     if(isNaN(t))return null;
     const p={};
-    for(const x of new Intl.DateTimeFormat("en-GB",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(t))p[x.type]=x.value;
+    if(!indiaClock)indiaClock=new Intl.DateTimeFormat("en-GB",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});
+    for(const x of indiaClock.formatToParts(t))p[x.type]=x.value;
     return {y:p.year,m:p.month,d:p.day,h:Number(p.hour)%24,mi:p.minute};
   }
   function d(v,blank=""){const p=parts(v);return p?p.d+"/"+p.m+"/"+p.y:(v?String(v):blank)}

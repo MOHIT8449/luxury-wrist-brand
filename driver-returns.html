@@ -6,7 +6,7 @@
 <script src="erp-date.js"></script><script src="erp-period.js"></script><script src="erp-recent.js"></script>
 <script src="vendor/supabase-js-2.119.0.js"></script>
 <script src="brand-filter.js"></script><script src="page-role.js"></script>
-<script src="driver-office-ui.js?v=20261220a"></script>
+<script src="driver-office-ui.js?v=20261220b"></script>
 <script src="party-list.js" defer></script>
 <script src="tally-note.js" defer></script>
 <style>
@@ -512,8 +512,10 @@ el("rcvDlg").onclick=e=>{if(e.target===el("rcvDlg"))el("rcvDlg").hidden=true};
 el("viewer").onclick=e=>{if(e.target!==el("viewerImg"))el("viewer").hidden=true};
 // Waiting tabs show every row of any date; done tabs follow the ONE top bar date (erp-period.js, Mohit 20 Nov 2026).
 const OPEN_ST=["PENDING_OFFICE"],inPer=(s,r)=>OPEN_ST.includes(s)||!window.LWBPeriod||LWBPeriod.has(r.created_at);
+const cancelSearch=LWBDriverUI.search(el("search"),el("list"),render);
 if(window.LWBPeriod)LWBPeriod.on(()=>render());
 function render(){
+ cancelSearch();
  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.status===status));
  STATUSES.forEach(s=>el("count"+s).textContent=(lists[s]||[]).filter(r=>inBrand(r)&&inPer(s,r)).length);
  const vw=(vlist||[]).filter(v=>v.status==="WAITING"&&(v.can_verify||!canVerifyRole())&&vBrand(v));
@@ -525,7 +527,7 @@ function render(){
   if(onlyOrder){const o=vs[0];el("onlyText").textContent="From notification: "+(o?.order_no||"order")+" · "+(o?.party||"")}
   const list=el("list");list.replaceChildren();
   if(!vs.length){list.append(node("div","No return count to verify.","empty"));return}
-  for(const v of vs)list.append(verifyCard(v));
+  LWBDriverUI.cards(list,vs,verifyCard);
   return;
  }
  const all=(lists[status]||[]).filter(r=>(!onlyOrder||r.order_id===onlyOrder)&&(onlyOrder||inBrand(r)&&inPer(status,r)));
@@ -534,7 +536,7 @@ function render(){
  const rows=all.filter(r=>q.every(w=>[r.party_name,r.order_no,r.driver_name,r.vehicle_no].join(" ").toLowerCase().includes(w)));
  const list=el("list");list.replaceChildren();
  if(!rows.length){list.append(node("div",status==="PENDING_OFFICE"?"No pending driver returns.":"No returns in these dates.","empty"));return}
- for(const r of rows){
+ LWBDriverUI.cards(list,rows,r=>{
   const card=node("div",null,"card");
   const info=node("div",null,"info");info.append(node("div",r.party_name||"—","party"),
    node("div",(r.order_no||"")+" · "+when(r.created_at),"meta"),
@@ -570,8 +572,8 @@ function render(){
    const no=node("button","Reject","reject");no.type="button";no.onclick=()=>review(r,"REJECT");
    act.append(ok,no);card.append(act);
   }
-  list.append(card);
- }
+  return card;
+ });
 }
 async function review(r,action){
  if(!canReview()||busy)return;
@@ -600,7 +602,6 @@ async function review(r,action){
  finally{busy=false}
 }
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{status=t.dataset.status;render()});
-el("search").addEventListener("input",render);
 el("refresh").onclick=load;
 el("addNb").onclick=()=>nbDlg(null);
 el("onlyAll").onclick=()=>{onlyOrder="";history.replaceState(null,"",location.pathname);render()};

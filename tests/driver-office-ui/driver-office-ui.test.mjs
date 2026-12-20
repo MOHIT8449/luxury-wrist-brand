@@ -106,3 +106,45 @@ test('rollback: the change reverses cleanly', {skip: !process.env.BASE_REF && 's
   assert.ok(diff.length > 0, 'there is a change to undo');
   execFileSync('git', ['apply', '-R', '--check', '-'], {cwd: REPO, input: diff});
 });
+
+test('long lists: search off-screen rows, append in order and cancel an older search on tab switch', {skip}, async () => {
+  const srv = await serve(REPO), b = await chromium.launch();
+  try {
+    for (const [page, fx, method, status, other] of [
+      [PAGES[0], collectionsFx(), 'lwb_office_list_driver_collections', 'PENDING', 'VERIFIED'],
+      [PAGES[1], returnsFx(), 'lwb_office_list_driver_returns', 'PENDING_OFFICE', 'APPROVED']
+    ]) {
+      const records = fx.rpc[method].map[status];
+      records.data = Array.from({length: 49}, (_, i) => ({...records.data[0], order_id: 'ord'+i,
+        order_no: 'PO-'+(1000+i), id: 'row'+i, party_name: 'Sample Store '+i}));
+      const {p, ctx, errors} = await open(b, srv.base, page, fx, {width: 390});
+      const cards = p.locator('#list .card'), more = p.locator('#list > button');
+      assert.equal(await p.textContent('#count'+status), '49');
+      assert.equal(await cards.count(), 24);
+      await more.click();
+      assert.equal(await cards.count(), 48);
+      await more.click();
+      assert.equal(await cards.count(), 49);
+      assert.equal(await more.count(), 0);
+      assert.equal(new Set(await p.locator('#list .party').allTextContents()).size, 49);
+      await p.fill('#search', 'sample PO-1048');
+      await p.waitForFunction(() => document.querySelectorAll('#list .card').length === 1);
+      assert.match(await cards.first().textContent(), /PO-1048/);
+      await p.fill('#search', '');
+      assert.equal(await cards.count(), 24);
+      await p.evaluate(other => {
+        const input = document.getElementById('search');
+        input.value = 'po';
+        input.dispatchEvent(new Event('input'));
+        document.querySelector('.tab[data-status='+other+']').click();
+      }, other);
+      await p.waitForTimeout(180);
+      assert.equal(await p.locator('.tab.active').getAttribute('data-status'), other);
+      assert.equal(await p.locator('#list[inert]').count(), 0);
+      assert.equal(await p.evaluate(method => __CALLS.filter(c => c.name === method).length, method),
+        Object.keys(fx.rpc[method].map).length);
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    }
+  } finally { await b.close(); await srv.close(); }
+});
