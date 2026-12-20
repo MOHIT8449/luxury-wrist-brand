@@ -6,6 +6,7 @@
 <script src="erp-date.js"></script><script src="erp-period.js"></script><script src="erp-recent.js"></script>
 <script src="vendor/supabase-js-2.119.0.js"></script>
 <script src="brand-filter.js"></script><script src="page-role.js"></script>
+<script src="driver-office-ui.js?v=20261220b"></script>
 <script src="party-list.js" defer></script>
 <script src="tally-note.js" defer></script>
 <style>
@@ -115,11 +116,15 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </form></div>
 </main>
 <script>
+// Shared display helpers fmt / when / node / message (driver-office-ui.js, 20 Dec 2026). If that file did not load
+// (bad network, blocked file), say so and stop here: no database client, no buttons, nothing can be saved.
+if(!window.LWBDriverUI){const m=document.getElementById("message");m.textContent="This page did not load fully. Check the internet and reload the page.";m.className="error";m.hidden=false;
+ document.querySelectorAll("main button,main input,main select").forEach(x=>x.disabled=true);throw Error("driver-office-ui.js did not load")}
+const {fmt,when,node,message}=window.LWBDriverUI;
 const SUPABASE_URL="https://qstgwhbgbznxemajtave.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const el=id=>document.getElementById(id);
-const fmt=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const STATUSES=["PENDING","OUTSTANDING","VERIFIED","REJECTED"];
 let role="",status="PENDING",lists={},busy=false,photoUrls=new Map();
 // Brand filter (All / Rajnigandha / Coca-Cola): a PO counts in a brand when it has an SKU of it.
@@ -129,9 +134,6 @@ const inBrand=r=>!BB.get()||LWBBrand.has(OB.get(r.order_id),BB.get());
 const canVerify=()=>role==="admin"||role==="accounts";
 // Opened from a notification: driver-collections.html?order=<order id> shows only that order.
 let onlyOrder=new URLSearchParams(location.search).get("order")||"";
-function message(text,type){el("message").textContent=text;el("message").className=type||"";el("message").hidden=!text}
-function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=String(text);if(cls)n.className=cls;return n}
-function when(v){return LWBDate.dt(v,"—")}
 function notesText(n){
  return Object.entries(n||{}).filter(([,v])=>Number(v)>0).sort((a,b)=>(b[0]==="coins"?-1:Number(b[0]))-(a[0]==="coins"?-1:Number(a[0])))
   .map(([d,v])=>d==="coins"?"coins "+fmt(v):"₹"+d+" × "+v).join(", ");
@@ -181,8 +183,10 @@ el("viewer").onclick=e=>{if(e.target!==el("viewerImg"))el("viewer").hidden=true}
 const LABEL={PENDING:"⏳ To verify",VERIFIED:"✅ Verified",REJECTED:"❌ Rejected",NONE:"No payment entered"};
 // Waiting tabs show every row of any date; done tabs follow the ONE top bar date (erp-period.js, Mohit 20 Nov 2026).
 const OPEN_ST=["PENDING","OUTSTANDING"],inPer=(s,r)=>OPEN_ST.includes(s)||!window.LWBPeriod||LWBPeriod.has(r.payment_saved_at||r.reported_at);
+const cancelSearch=LWBDriverUI.search(el("search"),el("list"),render);
 if(window.LWBPeriod)LWBPeriod.on(()=>render());
 function render(){
+ cancelSearch();
  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.status===status));
  STATUSES.forEach(s=>el("count"+s).textContent=(lists[s]||[]).filter(r=>inBrand(r)&&inPer(s,r)).length);
  const q=el("search").value.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -192,7 +196,7 @@ function render(){
  const rows=all.filter(r=>q.every(w=>[r.party_name,r.order_no,r.driver_name,r.vehicle_no].join(" ").toLowerCase().includes(w)));
  const list=el("list");list.replaceChildren();
  if(!rows.length){list.append(node("div",status==="PENDING"?"No driver payment waiting for verification.":status==="OUTSTANDING"?"Nothing here.":"Nothing in these dates.","empty"));return}
- for(const r of rows){
+ LWBDriverUI.cards(list,rows,r=>{
   const card=node("div",null,"card");
   const info=node("div",null,"info"),pn=node("div",r.party_name||"—","party"),dn=node("div","Driver: "+(r.driver_name||"—")+(r.vehicle_no?" · "+r.vehicle_no:""),"meta");
   if(window.LWBDial){LWBDial.leadEl(pn,"PARTY",r.party_name||"",r.party_name);LWBDial.leadEl(dn,"DRIVER",r.driver_name||"",r.driver_name)}
@@ -224,8 +228,8 @@ function render(){
    if(r.status==="PENDING"){const no=node("button","Reject","reject");no.type="button";no.onclick=()=>review(r,"REJECT");act.append(no)}
    card.append(act);
   }
-  list.append(card);
- }
+  return card;
+ });
 }
 async function review(r,action){
  if(busy)return;
@@ -305,7 +309,6 @@ el("recvForm").onsubmit=async e=>{
  finally{busy=false;el("recvSave").disabled=false}
 };
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{status=t.dataset.status;render()});
-el("search").addEventListener("input",render);
 el("refresh").onclick=load;
 el("onlyAll").onclick=()=>{onlyOrder="";history.replaceState(null,"",location.pathname);render()};
 init();

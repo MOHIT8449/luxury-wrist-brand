@@ -6,6 +6,21 @@
 
 
 
+## Website and ERP speed pass (20 Dec 2026) · based on bbe2c74
+- Home uses the actual banner slot for image selection. The gallery plays only in view, with a still image for reduced motion. Login prepares slides one at a time after load. The first photo stays in the page.
+- Both pages use the Latin variable WOFF2 files from @fontsource-variable/montserrat and @fontsource-variable/cormorant-garamond 5.3.1, with OFL notices in assets/fonts. Deploy the binary files with the HTML. Other scripts on login, including authentication, keep their original order.
+- Warehouse PO filters read controls once per pass. Money and date formatters are reused. erp-date.js keeps Asia/Kolkata. Only display configuration is shared. No transaction data is cached.
+- Driver Collections and Returns, including Count to verify, render 24 cards per batch. Show more appends the next batch. In-page search covers every loaded row. Native Find and print see only the cards already shown. A filter or refresh starts at the first batch. No change to RPC pagination or signing, permissions, SQL or the APK.
+- Verification from tests/driver-office-ui with Playwright and its Chromium installed: BASE_REF=bbe2c74 node --test driver-office-ui.test.mjs. The tab test now waits for the 150 ms Dial Book scan and the Show all check waits for table layout. Two expected snapshots were recorded against the unchanged bbe2c74 checkout. The long-list test covers 49 cards and tab switching during search.
+- For a repeat comparison use a fresh Chromium profile, 390 × 844, DPR 2, CPU slowdown 4, 150 ms latency and 1.6 Mbps download. Compare median of three runs. Check home, login, reduced motion, photo viewer, slides and no offscreen video request. Recheck actual staff devices after release. No monitoring service or automatic schedule added.
+
+## Driver office pages: shared display helpers (20 Dec 2026, Mohit) — first refactor slice
+- New `driver-office-ui.js` (`LWBDriverUI.fmt / when / node / message`), loaded before the page script of `driver-collections.html`
+  and `driver-returns.html`; their identical inline copies removed. No change to roles, RPCs, money math, labels or layout.
+- If the file fails to load, the page shows a reload message, turns its controls off and does not start the database client.
+- Tests: `tests/driver-office-ui` (fake Supabase; 41 before/after scenarios at 390 and 1366 px, helper edge values, missing file,
+  rollback). Notes: `README_DRIVER_OFFICE_UI.md`.
+
 ## App and website detailing (19 Dec 2026)
 
 - Screen-only teal and gold card, input, focus, and navigation styling in lwb-detail.css. ERP pages import it through erp-shell.css. Standalone pages link it directly and the offline page keeps a local shadow rule.
