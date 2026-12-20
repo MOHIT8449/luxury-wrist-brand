@@ -1,5 +1,9 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 21 December 2026 — Dispatch overview
+Transport and Loading share fleet-board.js and a read-only lwb_fleet_board snapshot. Three rounds are a planning target. Legacy rows without trip IDs suppress the balance. Shutters A–E and right-side Rajnigandha are separate from the gate. Existing forms still save assignments and loads.
+PO / Sales → Out for delivery uses out-fleet.js, the filtered list before pagination, active fleet and /api/gps. Only Admin, Sales Head and Godown Manager see this map. Unmatched vehicles are listed separately. The existing individual PO map remains available.
+
 **Checkpoint:** 21 October 2026 (Asia/Kolkata)
 **Purpose:** Continue the same ERP project from a new ChatGPT conversation without restarting or losing the agreed requirements.
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
