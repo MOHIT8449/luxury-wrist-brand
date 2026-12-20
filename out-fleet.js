@@ -121,7 +121,9 @@
         await leaflet();if(n!==seq)return;
         box.hidden=false;
         map=L.map(box,{scrollWheelZoom:false});
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+          maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(map);
         for(const d of live){
           const pos=[+d.v.lat,+d.v.lng];
           const angle=Number(d.v.course)||0;
@@ -130,7 +132,7 @@
         }
         const selected=live.find(d=>d.k===focus);
         if(selected)choose(selected);else all();
-            }catch{box.hidden=false;box.textContent='Map unavailable. See vehicle list below.'}
+      }catch{box.hidden=false;box.textContent='Map unavailable. See vehicle list below.'}
       if(n!==seq)return;
       for(const d of data){
         const b=document.createElement('button');b.type='button';
