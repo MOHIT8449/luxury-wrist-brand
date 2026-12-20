@@ -1,5 +1,8 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 21 December 2026 — Delivery map tiles
+The Out for delivery fleet view uses the same OpenStreetMap layer as Live Tracking. The previous provider returned a key-required image with HTTP 200.
+
 ## 21 December 2026 — Dispatch overview
 Transport and Loading share fleet-board.js and a read-only lwb_fleet_board snapshot. Three rounds are a planning target. Legacy rows without trip IDs suppress the balance. Shutters A–E and right-side Rajnigandha are separate from the gate. Existing forms still save assignments and loads.
 PO / Sales → Out for delivery uses out-fleet.js, the filtered list before pagination, active fleet and /api/gps. Only Admin, Sales Head and Godown Manager see this map. Unmatched vehicles are listed separately. The existing individual PO map remains available.
