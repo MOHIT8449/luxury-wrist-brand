@@ -53,12 +53,15 @@ tr.sgh.done td{background:#e9f8ef;border-top-color:#a6dfbd}
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
 <script src="dial-book.js?v=20261201a" defer></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v7">
+<link rel="stylesheet" href="fleet-board.css?v=2112">
+<script src="fleet-board.js?v=2112"></script>
 </head>
 <body class="lwb-v2">
 <header><div><h2>LUXURY WRIST BRAND</h2><small>TRANSPORT ALLOCATION</small></div><div><span id="username"></span> &nbsp; <a class="link secondary" href="dashboard.html">Dashboard</a> <button class="secondary" id="logout">Logout</button></div></header>
 <main>
 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><h1>Transport Allocation</h1></div><button class="primary" id="refresh">Refresh Orders</button></div>
 <div id="message" class="message"></div>
+<section id="fleetBoard" aria-label="Vehicle and shutter overview"></section>
 <div class="stats"><div class="stat"><span>Approved Orders</span><strong id="approvedCount">0</strong></div><div class="stat"><span>Allocated Orders</span><strong id="allocatedCount">0</strong></div><div class="stat"><span>Total Listed</span><strong id="totalCount">0</strong></div></div>
 <div class="panel"><div class="toolbar"><input id="search" data-party-list placeholder="Search order no, customer, sales person..."><select id="filter" hidden aria-hidden="true"><option value="ready">Ready for Allocation</option><option value="allocated">Allocated</option><option value="all">All Orders</option></select></div><div class="tatabs" id="taTabs" role="tablist"></div><div class="sgbar" id="sugBar" hidden></div><div class="sggear" id="sugGear" hidden></div><div class="selbar" id="selBar" hidden><span id="selText"></span><button type="button" class="c" id="selClear">Clear</button><button type="button" class="w" id="selTrip">🚚 One trip</button></div><div class="tablewrap"><table><thead><tr><th class="ck"><input type="checkbox" id="selAll" title="Select all ready POs" aria-label="Select all"></th><th>ORDER NO</th><th>DATE</th><th>CUSTOMER</th><th>SALES PERSON</th><th>QTY</th><th>AMOUNT</th><th>WEIGHT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">Loading orders...</td></tr></tbody></table></div></div>
 </main>
@@ -108,6 +111,8 @@ async function load(){try{const o=await db.from('orders').select('*').order('ord
 assignments=[];const ids=orders.map(x=>x.id);
 for(let i=0;i<ids.length;i+=100){const a=await db.from('dispatch_assignments').select('*').in('order_id',ids.slice(i,i+100));if(a.error)throw a.error;assignments.push(...(a.data||[]));}
 if(window.LWBTrip)tripOf=await LWBTrip.ofOrders(db,assignments.filter(a=>a.trip_id).map(a=>a.order_id));
+window.LWBFleet?.show({db,reload:load,list:()=>$('search'),pending:()=>orders.filter(o=>stage(o)==='ready'),
+  assign:(id,k)=>sugMake([id],k)});
 render();if(window.LWBSuggest){await sugLoad();render();}}catch(e){notice('Could not load orders: '+e.message,true);}}
 function assignmentFor(id){return assignments.find(a=>a.order_id===id);}
 function stage(o){const st=status(o.status);if(allocatedStatuses.has(st))return 'allocated';if(approvedStatuses.has(st))return assignmentFor(o.id)?'allocated':'ready';return 'other';}
