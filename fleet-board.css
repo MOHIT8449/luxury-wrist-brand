@@ -1,0 +1,32 @@
+#fleetBoard,#outFleet{background:white;color:#073b39;border:1px solid #d3e3dc;border-radius:14px;padding:10px;margin:10px 0;min-width:0;max-width:100%;box-sizing:border-box;font:13px/1.45 system-ui;overflow-wrap:anywhere}
+#fleetBoard :is(button,select),#outFleet button{font:600 12px/1.4 system-ui;border:1px solid #cee2db;background:white;color:#075650;border-radius:9px;min-height:36px;padding:6px;cursor:pointer;min-width:0;max-width:100%;white-space:normal;width:auto;margin:0}
+#fleetBoard button.on,#outFleet button.on{background:#043d40;color:white;border-bottom:3px solid #dfb051}
+.fbLine,.fbTabs,.fbCells{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin:6px 0}
+.fbTabs button,.fbCells>*{flex:1}
+.fbCells>*{background:#eff7f4;padding:8px;border-radius:10px;min-width:75px;text-align:center}
+.fbCells b,.fbYard b{display:block}
+.fbYard{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;text-align:center;background:#edf1e9;padding:5px;border-radius:9px;border-top:9px solid #064647;font-size:11px}
+#fleetBoard .fbYard button{padding:6px 0;font-size:11px;background:#ccf2de;border-top:6px solid #07615a}
+#fleetBoard .fbYard .busy{background:#ffedc1;color:#744000;border-color:#b78022}
+.fbYard span{grid-column:1/5;align-self:center}
+.fbYard button:last-child{grid-column:5/7;border-right:6px solid #075851}
+#fleetBoard .fbGold{background:#f3cb71;color:#193132}
+.fbTruck{display:flex;align-items:flex-end;margin:12px auto 16px;width:min(86%,300px);position:relative}
+.fbTruck i{background:#006e64;width:21%;height:37px;clip-path:polygon(0 65%,38% 0,100% 0,100% 100%,0 100%)}
+.fbTruck div{height:50px;flex:1;border:3px solid #004944;background:#e8f5f1}
+.fbTruck div div{border:0;background:repeating-linear-gradient(90deg,#dba34a 0 18px,#f9d795 18px 20px)}
+.fbTruck:after{position:absolute;content:"";bottom:-8px;left:11%;height:16px;width:16px;background:#123638;border-radius:50%;box-shadow:155px 0 #123638,175px 0 #123638}
+#outFleet .fbMap{height:clamp(245px,43vh,470px);isolation:isolate;position:relative;z-index:0;border-radius:10px}
+#outFleet .fbPins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:5px;margin-top:6px;max-height:225px;overflow:auto}
+#outFleet .fbPins button{text-align:left}
+#outFleet .fbPins small{display:block;font-size:11px;color:inherit}
+.fbVan div{width:23px;height:38px;border:2px solid #fff;background:#003b38;border-radius:8px 8px 4px 4px;box-shadow:0 2px 7px #0006;box-sizing:border-box}
+.fbVan i{display:block;margin:4px 2px;border-top:5px solid #b3e3dd;border-bottom:20px solid #f2be55;height:3px;box-sizing:content-box}
+#outFleet .fbDetail{padding:6px 12px 10px;background:#063d3b;color:white;border-radius:12px;border-top:3px solid #e3b355;max-height:180px;overflow:auto}
+.fbDetail small{color:#ffdf87}
+.fbTruck i:before{content:"";display:block;width:46%;height:15px;margin:4px 0 0 43%;background:#c2ebe6}
+.fbTruck div div{background:linear-gradient(transparent 46%,#fff6 46% 52%,transparent 52%),repeating-linear-gradient(90deg,#dba34a 0 18px,#f9d795 18px 20px)}
+@media(min-width:900px){#fleetBoard{max-width:940px;margin:12px auto;padding:12px 18px}}
+#fleetBoard details{background:#fff6db;border-radius:8px;padding:6px 9px;margin:6px 0;color:#705114;font-size:12px}
+#fleetBoard summary{cursor:pointer;font-weight:650}
+#fleetBoard .fbMini{display:block;margin:5px auto;width:16px;height:22px;border:2px solid #145756;border-radius:2px 2px 5px 5px;background:linear-gradient(#f9cb71 65%,#025354 65% 75%,#cbe8df 75% 90%,#006161 90%);box-shadow:0 2px 2px #00262630}
