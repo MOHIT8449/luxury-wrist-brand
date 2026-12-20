@@ -6,6 +6,7 @@
 <script src="erp-date.js"></script><script src="erp-period.js"></script><script src="erp-recent.js"></script>
 <script src="vendor/supabase-js-2.119.0.js"></script>
 <script src="brand-filter.js"></script><script src="page-role.js"></script>
+<script src="driver-office-ui.js?v=20261220a"></script>
 <script src="party-list.js" defer></script>
 <script src="tally-note.js" defer></script>
 <style>
@@ -142,11 +143,15 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Approve only after checking the damaged goods. Approved amount reduces the party&#x27;s ERP outstanding. Rejected return frees the quantity so the driver can record it again. When the godown receives the goods, each SKU goes into Saleable, Damage / Leakage / Breakage (OLN), Gasless or Expiry stock. GST and Tally are not changed here.">i</button>
 </main>
 <script>
+// Shared display helpers fmt / when / node / message (driver-office-ui.js, 20 Dec 2026). If that file did not load
+// (bad network, blocked file), say so and stop here: no database client, no buttons, nothing can be saved.
+if(!window.LWBDriverUI){const m=document.getElementById("message");m.textContent="This page did not load fully. Check the internet and reload the page.";m.className="error";m.hidden=false;
+ document.querySelectorAll("main button,main input,main select").forEach(x=>x.disabled=true);throw Error("driver-office-ui.js did not load")}
+const {fmt,when,node,message}=window.LWBDriverUI;
 const SUPABASE_URL="https://qstgwhbgbznxemajtave.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const el=id=>document.getElementById(id);
-const fmt=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const REASON={LEAKAGE:"Damage / Leakage / Breakage",BREAKAGE:"Damage / Leakage / Breakage",DAMAGE:"Damage / Leakage / Breakage",GASLESS:"Gasless",LOW_FILL:"Low Fill"};
 const STATUSES=["PENDING_OFFICE","APPROVED","REJECTED"];
 let UID="",role="",status="PENDING_OFFICE",lists={},busy=false,photos=new Map(),photoUrls=new Map(),receipts=new Map();
@@ -165,9 +170,6 @@ const canReceive=()=>role==="warehouse"||role==="admin";
 let onlyOrder=new URLSearchParams(location.search).get("order")||"";
 // Returned goods are checked by the Godown Manager (or Sales Head / Admin); Accounts only view them.
 const canReview=()=>role==="admin"||role==="warehouse"||role==="manager";
-function message(text,type){el("message").textContent=text;el("message").className=type||"";el("message").hidden=!text}
-function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=String(text);if(cls)n.className=cls;return n}
-function when(v){return LWBDate.dt(v,"—")}
 async function init(){
  try{
   const {data,error}=await db.auth.getUser();
