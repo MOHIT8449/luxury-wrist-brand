@@ -6,6 +6,13 @@
 
 
 
+## Driver office pages: shared display helpers (20 Dec 2026, Mohit) — first refactor slice
+- New `driver-office-ui.js` (`LWBDriverUI.fmt / when / node / message`), loaded before the page script of `driver-collections.html`
+  and `driver-returns.html`; their identical inline copies removed. No change to roles, RPCs, money math, labels or layout.
+- If the file fails to load, the page shows a reload message, turns its controls off and does not start the database client.
+- Tests: `tests/driver-office-ui` (fake Supabase; 41 before/after scenarios at 390 and 1366 px, helper edge values, missing file,
+  rollback). Notes: `README_DRIVER_OFFICE_UI.md`.
+
 ## App and website detailing (19 Dec 2026)
 
 - Screen-only teal and gold card, input, focus, and navigation styling in lwb-detail.css. ERP pages import it through erp-shell.css. Standalone pages link it directly and the offline page keeps a local shadow rule.

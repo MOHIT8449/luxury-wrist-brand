@@ -6,6 +6,7 @@
 <script src="erp-date.js"></script><script src="erp-period.js"></script><script src="erp-recent.js"></script>
 <script src="vendor/supabase-js-2.119.0.js"></script>
 <script src="brand-filter.js"></script><script src="page-role.js"></script>
+<script src="driver-office-ui.js?v=20261220a"></script>
 <script src="party-list.js" defer></script>
 <script src="tally-note.js" defer></script>
 <style>
@@ -115,11 +116,15 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </form></div>
 </main>
 <script>
+// Shared display helpers fmt / when / node / message (driver-office-ui.js, 20 Dec 2026). If that file did not load
+// (bad network, blocked file), say so and stop here: no database client, no buttons, nothing can be saved.
+if(!window.LWBDriverUI){const m=document.getElementById("message");m.textContent="This page did not load fully. Check the internet and reload the page.";m.className="error";m.hidden=false;
+ document.querySelectorAll("main button,main input,main select").forEach(x=>x.disabled=true);throw Error("driver-office-ui.js did not load")}
+const {fmt,when,node,message}=window.LWBDriverUI;
 const SUPABASE_URL="https://qstgwhbgbznxemajtave.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const el=id=>document.getElementById(id);
-const fmt=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const STATUSES=["PENDING","OUTSTANDING","VERIFIED","REJECTED"];
 let role="",status="PENDING",lists={},busy=false,photoUrls=new Map();
 // Brand filter (All / Rajnigandha / Coca-Cola): a PO counts in a brand when it has an SKU of it.
@@ -129,9 +134,6 @@ const inBrand=r=>!BB.get()||LWBBrand.has(OB.get(r.order_id),BB.get());
 const canVerify=()=>role==="admin"||role==="accounts";
 // Opened from a notification: driver-collections.html?order=<order id> shows only that order.
 let onlyOrder=new URLSearchParams(location.search).get("order")||"";
-function message(text,type){el("message").textContent=text;el("message").className=type||"";el("message").hidden=!text}
-function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=String(text);if(cls)n.className=cls;return n}
-function when(v){return LWBDate.dt(v,"—")}
 function notesText(n){
  return Object.entries(n||{}).filter(([,v])=>Number(v)>0).sort((a,b)=>(b[0]==="coins"?-1:Number(b[0]))-(a[0]==="coins"?-1:Number(a[0])))
   .map(([d,v])=>d==="coins"?"coins "+fmt(v):"₹"+d+" × "+v).join(", ");
