@@ -5,7 +5,9 @@ import {collectionsFx, returnsFx} from './fixtures.mjs';
 const C = 'driver-collections.html', R = 'driver-returns.html';
 const empty = {PENDING: [], OUTSTANDING: [], VERIFIED: [], REJECTED: []};
 const emptyR = {PENDING_OFFICE: [], APPROVED: [], REJECTED: []};
-const tabs = async (p, list) => { const out = {}; for (const s of list) { await p.click(`.tab[data-status=${s}]`); await p.waitForTimeout(100); out[s] = await snap(p); } return out; };
+// The shell wraps tables on its next frame and Dial Book batches lookups after 150 ms.
+// Sample the settled UI on both builds, including the resulting lookup calls.
+const tabs = async (p, list) => { const out = {}; for (const s of list) { await p.click(`.tab[data-status=${s}]`); await settle(p); out[s] = await snap(p); } return out; };
 const search = async (p, q) => { await p.fill('#search', q); await p.waitForTimeout(150); return snap(p); };
 const clickIn = (p, card, text) => p.locator('#list .card, #list .vcard').nth(card).locator('button', {hasText: text}).click();
 
@@ -15,7 +17,7 @@ export const SCENARIOS = [
   {name: 'col-accounts-390', page: C, fx: collectionsFx(), opts: {width: 390, height: 844}},
   {name: 'col-tabs', page: C, fx: collectionsFx(), run: p => tabs(p, ['OUTSTANDING', 'VERIFIED', 'REJECTED', 'PENDING'])},
   {name: 'col-search', page: C, fx: collectionsFx(), run: async p => ({ganesh: await search(p, 'ganesh'), driver: await search(p, 'suresh'), none: await search(p, 'zzz')})},
-  {name: 'col-order-link', page: C, fx: collectionsFx(), opts: {query: '?order=o5'}, run: async p => ({open: await snap(p), all: (await p.click('#onlyAll'), await snap(p))})},
+  {name: 'col-order-link', page: C, fx: collectionsFx(), opts: {query: '?order=o5'}, run: async p => ({open: await snap(p), all: (await p.click('#onlyAll'), await settle(p), await snap(p))})},
   {name: 'col-order-link-gone', page: C, fx: collectionsFx(), opts: {query: '?order=nope'}},
   {name: 'col-manager-view-only', page: C, fx: collectionsFx({role: 'manager'})},
   {name: 'col-admin', page: C, fx: collectionsFx({role: 'admin'})},
