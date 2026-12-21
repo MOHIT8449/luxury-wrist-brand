@@ -11,11 +11,6 @@
 .fbYard span{grid-column:1/5;align-self:center}
 .fbYard button:last-child{grid-column:5/7;border-right:6px solid #075851}
 #fleetBoard .fbGold{background:#f3cb71;color:#193132}
-.fbTruck{display:flex;align-items:flex-end;margin:12px auto 16px;width:min(86%,300px);position:relative}
-.fbTruck i{background:#006e64;width:21%;height:37px;clip-path:polygon(0 65%,38% 0,100% 0,100% 100%,0 100%)}
-.fbTruck div{height:50px;flex:1;border:3px solid #004944;background:#e8f5f1}
-.fbTruck div div{border:0;background:repeating-linear-gradient(90deg,#dba34a 0 18px,#f9d795 18px 20px)}
-.fbTruck:after{position:absolute;content:"";bottom:-8px;left:11%;height:16px;width:16px;background:#123638;border-radius:50%;box-shadow:155px 0 #123638,175px 0 #123638}
 #outFleet .fbMap{height:clamp(245px,43vh,470px);isolation:isolate;position:relative;z-index:0;border-radius:10px}
 #outFleet .fbPins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:5px;margin-top:6px;max-height:225px;overflow:auto}
 #outFleet .fbPins button{text-align:left}
@@ -24,8 +19,6 @@
 .fbVan i{display:block;margin:4px 2px;border-top:5px solid #b3e3dd;border-bottom:20px solid #f2be55;height:3px;box-sizing:content-box}
 #outFleet .fbDetail{padding:6px 12px 10px;background:#063d3b;color:white;border-radius:12px;border-top:3px solid #e3b355;max-height:180px;overflow:auto}
 .fbDetail small{color:#ffdf87}
-.fbTruck i:before{content:"";display:block;width:46%;height:15px;margin:4px 0 0 43%;background:#c2ebe6}
-.fbTruck div div{background:linear-gradient(transparent 46%,#fff6 46% 52%,transparent 52%),repeating-linear-gradient(90deg,#dba34a 0 18px,#f9d795 18px 20px)}
 @media(min-width:900px){#fleetBoard{max-width:none;margin:12px 0;padding:12px 18px}} /* fit to page: full width (was a 940-1180px centred box) */
 #fleetBoard details{background:#fff6db;border-radius:8px;padding:6px 9px;margin:6px 0;color:#705114;font-size:12px}
 #fleetBoard summary{cursor:pointer;font-weight:650}
@@ -47,14 +40,6 @@
 .fbVh,.fbVn{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .fbVh b{color:#002E36;font-size:13px;letter-spacing:.2px}
 .fbSt{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:20px;color:#fff;background:var(--c)}
-.fbTk{width:100%;height:auto;display:block;margin:2px 0}
-.fbTk .fbBody{fill:#f2f6f4;stroke:#0B434C;stroke-width:2}
-.fbTk .fbTop{fill:#d5e3de}.fbTk .fbSide{fill:#9fbcb4}
-.fbTk .fbE{fill:#fff;stroke:#b9cfc8;stroke-dasharray:3 2}
-.fbTk .fbF{fill:var(--c)}
-.fbTk .fbCab{fill:#0B434C}.fbTk .fbWin{fill:#bfe6df}.fbTk .fbCh{fill:#002E36}
-.fbTk .fbWh{fill:#1b2b2c}.fbTk .fbHub{fill:#C9A24A}
-.fbTk .fbQ{fill:#b3261e;font:700 13px system-ui;text-anchor:middle}
 .fbVn{font-size:12px}
 .fbPct{font-size:17px;font-weight:800}
 .fbPct.hi{color:#0f7a55}.fbPct.mid{color:#a5801f}.fbPct.lo{color:#c2410c}.fbPct.na{color:#8a9a97}
@@ -151,8 +136,6 @@
 #fleetBoard .fbV.tp{border-color:#f1d5b8}
 .fbVt{font-size:10.5px;color:#7a8a87;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-2px}
 #fleetBoard .fbSt.gd{--c:#7a7466}
-.fbTk .fbGr{fill:#C9A24A}.fbTk .fbPal{fill:#C9A24A}
-.fbTk .fbLn{fill:none;stroke:#0B434C;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:600px){.fbSec{padding:6px 5px 0;margin:6px -4px}.fbSecH>b{font-size:13px}.fbVt{font-size:9.5px}.fbWarn{font-size:11.5px}}
 
 /* One header row (21 Dec 2026): tabs + shutters free + older PO + refresh */
@@ -166,4 +149,14 @@
 #fleetBoard .fbOld summary::-webkit-details-marker{display:none}
 .fbOldList{position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:#fff6db;border:1px solid #f1d199;border-radius:9px;padding:6px 10px;min-width:300px;max-height:260px;overflow:auto;box-shadow:0 6px 18px #0002;color:#705114;font-size:12px}
 @media(max-width:600px){.fbHead .fbTabs{flex-basis:100%}.fbMeta{width:100%;justify-content:space-between}.fbOldList{left:0;right:auto}}
-.fbTk .fbRail{stroke:#0B434C;stroke-width:3}
+
+#fleetBoard .fbArt,#fleetBoard .fbUnknown{display:block;overflow:hidden;width:100%;max-width:235px;aspect-ratio:1.96;margin:2px auto;align-self:center}
+#fleetBoard .fbUnknown{display:grid;place-content:center;background:#f4f8f7;border-radius:8px;color:#56726d;text-align:center}
+#fleetBoard .fbTruck{max-width:345px;margin:6px auto}
+#fleetBoard .fbTruck .fbArt{max-width:100%}
+.fbStrip{display:flex;gap:4px;width:100%;height:12px}
+.fbStrip>span{border-radius:3px;flex:1;background:#edf3f2;overflow:hidden;border:1px solid var(--c,#b9cfc8);position:relative;font:750 10px/10px system-ui;text-align:center;isolation:isolate}
+.fbStrip .fbOpenSlot{border-style:dashed;background:white}
+.fbStrip i{background:var(--c);position:absolute;inset:0 auto 0 0;z-index:-1}
+#fleetBoard .fbVh{flex-wrap:wrap;row-gap:2px}
+#fleetBoard .fbVt{max-width:100%}

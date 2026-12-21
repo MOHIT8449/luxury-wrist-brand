@@ -1,5 +1,8 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Fleet artwork · 21 December 2026
+Transport and Loading share one WebP sheet. Model and body type pick the vehicle. Ownership sets the LUXURY or TRANSPORT decal. Only Eicher uses an open pallet deck. Trip status and weight are separate from the illustration. Forklifts have no planning controls.
+
 ## 21 December 2026 — Trips tab: Own vs Third-party (rent), each vehicle by Body Type (Mohit, voice)
 `lwb_fleet_board.sql` (edited, re-runs on merge): new `lwb_vehicles.body_type` (FORKLIFT / TWO_WHEELER / THREE_WHEELER / PICKUP / EICHER / TRUCK), blank ones guessed once from the model name (Vehicle Type); `lwb_fleet_board()` fleet rows now also return `own` (ownership <> TRANSPORTER), `type` and `model`. On 21 Dec only GJ05MX0278 ("Other") could not be guessed. `fleet-master.html`: Body Type field (form, list tag, Excel column); Ownership "Transporter" shown as "Third-party (rent)" (value still TRANSPORTER). `fleet-board.js/css` (Trips tab): top tiles Own vehicle use % (own score), Third-party share % (rent tonnes ÷ all tonnes today), Fleet score, trips, completed, load; sections Own vehicles / Third-party (rent) / Forklifts (godown use, not counted); each card drawn in its body shape (unknown = pickup + "Body type missing"). Orange warning when third-party trips exist today while an own vehicle (capacity set, not forklift, no trip in hand, < 3 trips) is free. `transport-allocation.html` popup: same warning (not blocking) when a third-party / porter vehicle is typed while an own vehicle is free (`LWBFleet.ownFree()`). Cache key `?v=2112e`.
 ## 21 December 2026 — Transport Allocation: order list side panel + compact top (Mohit, voice)

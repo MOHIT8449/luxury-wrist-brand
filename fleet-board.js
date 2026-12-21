@@ -37,58 +37,50 @@
     return {k,cap,trips,legacy,missing,loaded,counted,score,done,now,older:previous.some(x=>key(x.plate)===k),
       own:v.own!==false,type:BODY[v.type]?v.type:'',model:v.model||''};
   }
-  // Each vehicle drawn in its Body Type shape (Vehicle Master). The cargo area is split in TARGET bays
-  // (one per trip), each filled to that trip's kg / capacity and coloured by state. Forklift has no bays.
   const BODY={FORKLIFT:'Forklift',TWO_WHEELER:'2-wheeler',THREE_WHEELER:'3-wheeler',PICKUP:'Pickup',EICHER:'Eicher',TRUCK:'Truck'};
-  const wheel=(cx,cy,r)=>'<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" class="fbWh"/><circle cx="'+cx+'" cy="'+cy+'" r="'+(r*.37).toFixed(1)+'" class="fbHub"/>';
-  function baysIn(d,X,Y,W,H){
-    const n=Math.max(TARGET,d.trips.length),w=W/n;
-    return Array.from({length:n},(_,i)=>{
-      const t=d.trips[i],x=X+i*w,e='<rect x="'+(x+1.5)+'" y="'+Y+'" width="'+(w-3)+'" height="'+H+'" rx="2" class="fbE"/>';
-      if(!t)return e;
-      const kgv=t.weight??t.known,f=d.cap>0?Math.min(1,kgv/d.cap):(kgv?1:0),h=Math.max(f?3:0,H*f);
-      return e+'<rect x="'+(x+1.5)+'" y="'+(Y+H-h)+'" width="'+(w-3)+'" height="'+h+'" rx="2" class="fbF '+tone[t.state]+'"/>'+
-        (t.weight==null?'<text x="'+(x+w/2)+'" y="'+(Y+H/2+5)+'" class="fbQ">?</text>':'');
-    }).join('');
+  // Index into the three-column artwork. Ownership is independent of model.
+  function modelIndex(d){
+    const m=key(d.model);
+    if(d.type==='FORKLIFT'||m.includes('FORK'))return 9;
+    if(d.type==='TWO_WHEELER'||/ACCESS|SCOOT|ACTIVA/.test(m))return 8;
+    if(d.type==='THREE_WHEELER'||/MAXIMA|AUTO|ALFA|TREO|RICKSHAW/.test(m))return /BAJAJ|MAXIMA/.test(m)?6:7;
+    if(/EICHER|EICHAR|ICHER|AISER/.test(m))return 0;
+    if(/LPT|1613/.test(m))return 1;
+    if(/BOLERO|MAXX/.test(m))return 2;
+    if(/INTRA|V30/.test(m))return 3;
+    if(/BADADOST|DOSTBADA/.test(m))return 5;
+    if(/DOST/.test(m))return /PLUS/.test(m)||String(d.model).includes('+')?4:11;
+    if(/TEMPO|ACE|JEETO|CARRY/.test(m))return 10;
+    return ({TRUCK:1,EICHER:0,PICKUP:3})[d.type]??-1;
   }
-  const SHAPE={
-    EICHER:d=>'<path d="M44 3h150l-4 4H40z" class="fbTop"/><path d="M190 7l4-4v42l-4 4z" class="fbSide"/>'+
-      '<rect x="38" y="5" width="154" height="42" rx="3" class="fbBody"/>'+baysIn(d,40,7,150,38)+
-      '<path d="M2 47V30l9-15h25v32z" class="fbCab"/><path d="M8 29l6-10h15v10z" class="fbWin"/>'+
-      '<rect x="0" y="46" width="194" height="5" rx="2" class="fbCh"/>'+wheel(18,54,7)+wheel(150,54,7)+wheel(172,54,7),
-    // 10-wheeler: tall cab-over, taller and longer body, front axle + two rear axles, fuel tank.
-    TRUCK:d=>'<path d="M44 0h150l-3 3H41z" class="fbTop"/>'+
-      '<rect x="38" y="2" width="156" height="45" rx="2" class="fbBody"/>'+baysIn(d,40,4,152,41)+
-      '<path d="M2 47V12q0-4 4-4h30v39z" class="fbCab"/><path d="M6 26V12h26v14z" class="fbWin"/><rect x="2" y="36" width="6" height="8" class="fbGr"/>'+
-      '<rect x="24" y="40" width="12" height="6" rx="2" class="fbCh"/>'+
-      '<rect x="0" y="46" width="196" height="5" rx="2" class="fbCh"/>'+wheel(17,54,7)+wheel(150,54,7)+wheel(167,54,7)+wheel(184,54,7),
-    // Bolero / Intra / Dost pickup: bonnet in front, cab, open bed with low sides (no roof on the load).
-    PICKUP:d=>'<path d="M2 46V34q0-5 5-6l24-2 14-15q2-2 5-2h20v37z" class="fbCab"/><path d="M36 26l12-13h17v13z" class="fbWin"/>'+
-      '<rect x="2" y="30" width="5" height="4" rx="1" class="fbGr"/>'+
-      '<rect x="72" y="18" width="122" height="29" rx="1" class="fbBody"/><path d="M72 18h122" class="fbRail"/>'+baysIn(d,74,20,118,25)+
-      '<rect x="0" y="45" width="196" height="5" rx="2" class="fbCh"/>'+wheel(26,53,8)+wheel(164,53,8),
-    // Bajaj Maxima / Ape cargo: round bubble cab, one small front wheel under it, handle bar, box on the rear axle.
-    THREE_WHEELER:d=>'<rect x="66" y="10" width="126" height="37" rx="2" class="fbBody"/>'+baysIn(d,68,12,122,33)+
-      '<path d="M8 47V34Q8 6 36 6h26v41z" class="fbCab"/><path d="M15 30Q16 12 36 12h8v18z" class="fbWin"/><path d="M50 12h8v18h-8z" class="fbWin"/>'+
-      '<circle cx="11" cy="30" r="2.5" class="fbGr"/><path d="M8 46q12-12 26 0" class="fbLn"/>'+
-      '<rect x="30" y="45" width="162" height="4" rx="2" class="fbCh"/>'+wheel(21,54,7)+wheel(160,54,7),
-    // Scooter (Access 125): leg shield, floorboard, seat, rear body; trips in the carrier box on the back.
-    TWO_WHEELER:d=>'<path d="M34 52L52 14" class="fbLn"/><path d="M46 12h14" class="fbLn"/><circle cx="50" cy="20" r="3" class="fbGr"/>'+
-      '<path d="M50 46L60 14h9L62 46z" class="fbCab"/><rect x="58" y="41" width="48" height="6" rx="2" class="fbCab"/>'+
-      '<path d="M100 47q2-20 28-20h16q12 0 14 12v8z" class="fbCab"/><path d="M98 27q0-6 8-6h26v6z" class="fbCh"/>'+
-      '<rect x="136" y="1" width="54" height="25" rx="3" class="fbBody"/>'+baysIn(d,138,3,50,21)+
-      wheel(34,53,9)+wheel(146,53,9),
-    // Forklift: counterweight body, seat under the overhead guard, tall mast with forks and a pallet in front.
-    FORKLIFT:()=>'<path d="M40 26L46 3h50l6 23" class="fbLn"/>'+
-      '<path d="M14 50V34q0-9 9-9h85v25z" class="fbCab"/><path d="M14 36h14v14H14z" class="fbCh"/>'+
-      '<rect x="56" y="15" width="18" height="10" rx="3" class="fbCh"/><path d="M84 10l6 14" class="fbLn"/>'+
-      '<rect x="112" y="1" width="6" height="51" class="fbCh"/><rect x="120" y="1" width="6" height="51" class="fbCh"/>'+
-      '<rect x="126" y="30" width="5" height="22" class="fbCh"/><rect x="126" y="49" width="58" height="4" class="fbCh"/>'+
-      '<rect x="134" y="30" width="46" height="15" rx="1" class="fbPal"/><path d="M134 45h46v4h-46z" class="fbBody"/>'+
-      wheel(32,53,8)+wheel(94,52,10)
-  };
-  function truckSvg(d){
-    return '<svg viewBox="0 0 196 64" class="fbTk" aria-hidden="true">'+(SHAPE[d.type]||SHAPE.PICKUP)(d)+'</svg>';
+  // Decal centre, baseline, width and font size in native 512px cell coordinates.
+  const decals=[[187,143,70,19],[351,113,223,48],[395,110,142,43],
+    [373,109,171,45],[357,109,185,45],[365,107,205,46],
+    [349,108,130,39],[344,107,128,39],[343,148,83,22],
+    [374,155,88,26],[341,96,148,39],[341,96,190,42]];
+  function vehicleArt(d){
+    const i=modelIndex(d),label=d.own?'LUXURY':'TRANSPORT';
+    if(i<0)return '<span class="fbUnknown">'+label+' · Model not set</span>';
+    const row=Math.floor(i/3),y=[0,263,525,782][row],h=[261,259,254,242][row];
+    const [x,b,w,size]=decals[i],dark=i===0||i===8;
+    const width=d.own?w*.88:w;
+    const alt=esc([label,d.model||BODY[d.type],i===0?'Open pallet deck':i===8||i===9?'':'Closed container'].join(' '));
+    return '<svg class="fbArt" viewBox="0 0 512 '+h+'" role="img" aria-label="'+alt+'" data-model="'+i+'">'+
+      '<image href="assets/fleet-models.webp" x="'+(-512*(i%3))+'" y="'+(-y)+'" width="1536" height="1024"/>'+
+      '<g transform="rotate('+(i===8?-10:i===9?-4:0)+' '+x+' '+b+')">'+
+      (dark?'<rect x="'+(x-w/2-2)+'" y="'+(b-size)+'" width="'+(w+4)+'" height="'+(size+5)+'" rx="3" fill="#00423e"/>':'')+
+      '<text x="'+x+'" y="'+b+'" font-family="Arial,sans-serif" font-weight="900" font-size="'+size+'" text-anchor="middle" textLength="'+width+'" lengthAdjust="spacingAndGlyphs" fill="'+(dark?'#ffcf51':'#003936')+'">'+label+'</text>'+
+      (i===9||dark?'':'<rect x="'+(x-width/2)+'" y="'+(b+6)+'" width="'+width+'" height="5" fill="#e6ae34"/>')+
+      '</g></svg>';
+  }
+  function tripStrip(d){
+    if(d.type==='FORKLIFT')return '';
+    return '<span class="fbStrip">'+Array.from({length:Math.max(TARGET,d.trips.length)},(_,i)=>{
+      const t=d.trips[i],v=t&&(t.weight??t.known);
+      const fill=!t?0:d.cap>0?Math.min(100,100*v/d.cap):v?100:0;
+      const label='Trip '+(i+1)+' · '+(t?t.state+' · '+(t.weight==null?'Weight missing':kg(v)):'Open');
+      return '<span aria-label="'+esc(label)+'" title="'+esc(label)+'" class="'+(t?tone[t.state]:'fbOpenSlot')+'"><i style="width:'+fill+'%"></i>'+(t&&t.weight==null?'?':'')+'</span>';
+    }).join('')+'</span>';
   }
   const sc=v=>v==null?'na':v>=80?'hi':v>=50?'mid':'lo';
   const pct=v=>v==null?'–':v+'%';
@@ -109,7 +101,7 @@
     return '<button type="button" class="fbV'+(d.k===plate?' sel':'')+(d.own?'':' tp')+'" data-plate="'+esc(d.k)+'">'+
       '<span class="fbVh"><b>'+esc(d.k)+'</b><i class="fbSt '+(tone[st]||(st==='Godown'?'gd':'free'))+'">'+st+'</i></span>'+
       '<span class="fbVt">'+esc([BODY[d.type]||'Type?',d.model].filter(Boolean).join(' · '))+'</span>'+
-      truckSvg(d)+
+      vehicleArt(d)+tripStrip(d)+
       (forklift?'<span class="fbVm">Godown use · not counted in trips</span>':
       '<span class="fbVn"><span><b>'+d.trips.length+'/'+TARGET+'</b> trips · <b>'+d.done+'</b> done</span>'+
       '<span class="fbPct '+sc(d.score)+'">'+pct(d.score)+'</span></span>'+
@@ -277,9 +269,13 @@
       let room=0;
       html+=fleetGrid(days);
       html+='<div class="fbLine"><b>Today · '+vehicles.size+' vehicles</b><select aria-label="Vehicle">'+[...vehicles.keys()].map(k=>'<option '+(plate===k?'selected':'')+'>'+k+'</option>').join('')+'</select></div>';
-      if(plate){
+      const chosen=days.find(d=>d.k===plate);
+      if(chosen)html+='<div class="fbTruck">'+vehicleArt(chosen)+'</div>';
+      if(chosen?.type==='FORKLIFT'){
+        html+='<div class="fbLine"><b>Forklift · Godown use only</b></div>';
+      }else if(chosen){
         const current=trips.find(t=>t.state!=='Completed')||{};
-        html+='<div class="fbTruck"><i></i><div><div style="width:'+((cap&&current.weight)?Math.min(100,100*current.weight/cap):0)+'%"></div></div></div>';
+        if(cap&&current.weight)html+='<div class="fbBar"><i class="mid" style="width:'+Math.min(100,100*current.weight/cap)+'%"></i></div>';
         html+='<div class="fbLine"><b>'+(current.weight?kg(current.weight)+' assigned':current.state?'Weight unavailable':'No active trip')+'</b>'+(cap?kg(cap)+' max':'Capacity missing')+'</div>';
         html+='<div class="fbCells">'+Array.from({length:Math.max(uncertain?0:3,trips.length)},(_,i)=>{
           const t=trips[i],available=!t?cap:['Waiting','Loading'].includes(t.state)&&t.weight!=null?Math.max(0,cap-t.weight):0;
