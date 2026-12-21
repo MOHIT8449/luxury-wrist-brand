@@ -22,6 +22,10 @@
 --     another trip's loading on it, until that trip goes out; then the rule above holds it until delivery + payment.
 --     Same trip, Self Pickup, Direct Vehicle and quick slip POs never count. Driver tasks are unchanged.
 --
+--   * 21 Dec 2026 (Mohit): drivers now only press Reached + Deliver (payment / returns on hold in driver-trip.html,
+--     COLLECT_ON=false). So a PO is closed as soon as the delivery is entered; a missing payment no longer blocks the
+--     next loading (lwb_load_rule.need_payment = false). Set need_payment = true when driver payment entry comes back.
+--
 -- Nothing is deleted. Runs by itself on merge; safe to run again.
 
 BEGIN;
@@ -35,6 +39,8 @@ CREATE TABLE IF NOT EXISTS public.lwb_load_rule (
 );
 INSERT INTO public.lwb_load_rule(id, is_on, count_from) VALUES (1, true, '2026-12-19 00:00:00+05:30')
 ON CONFLICT (id) DO NOTHING;
+-- 21 Dec 2026: payment entry by the driver is on hold, so only the delivery entry is needed to close a PO.
+ALTER TABLE public.lwb_load_rule ADD COLUMN IF NOT EXISTS need_payment boolean NOT NULL DEFAULT false;
 ALTER TABLE public.lwb_load_rule ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.lwb_load_rule FROM PUBLIC, anon, authenticated;
 
@@ -88,7 +94,8 @@ AS $fn$
          OR d.order_id IS NOT NULL)
     AND NOT EXISTS (SELECT 1 FROM public.lwb_admin_order_marks m WHERE m.order_id = o.id AND m.kind = 'DELIVERED')
     AND (d.order_id IS NULL
-         OR (d.delivery_status <> 'NOT_DELIVERED' AND (d.payment_saved_at IS NULL OR d.payment_status = 'REJECTED')))
+         OR (d.delivery_status <> 'NOT_DELIVERED' AND (d.payment_saved_at IS NULL OR d.payment_status = 'REJECTED')
+             AND coalesce((SELECT rr.need_payment FROM public.lwb_load_rule rr WHERE rr.id = 1), false)))
   ORDER BY o.id, a.updated_at DESC NULLS LAST
 $fn$;
 
@@ -159,7 +166,8 @@ BEGIN
   END IF;
   RETURN left('Close the earlier delivery first. ' || coalesce(v_who,'This driver / vehicle') || ' has ' || v_n ||
     CASE WHEN v_n = 1 THEN ' PO' ELSE ' POs' END || ' not closed: ' || v_list ||
-    '. The driver enters delivery + payment on the Delivery page, or Admin marks it Delivered. Admin can Allow once.', 1500);
+    CASE WHEN r.need_payment THEN '. The driver enters delivery + payment on the Delivery page, or Admin marks it Delivered. Admin can Allow once.'
+         ELSE '. The driver presses Deliver on the Driver Trip page, or Admin marks it Delivered. Admin can Allow once.' END, 1500);
 END;
 $fn$;
 
@@ -293,12 +301,14 @@ BEGIN
     v_res := public.lwb_task_auto_put(CASE WHEN g.office THEN 'LOAD_CLOSE_OFFICE' ELSE 'LOAD_CLOSE' END, g.owner,
       CASE WHEN g.office THEN '🚚 Close ' || g.n || ' deliveries (drivers with no ERP login)'
            ELSE '🚚 Close ' || g.n || CASE WHEN g.n = 1 THEN ' delivery' ELSE ' deliveries' END || ' before your next loading' END,
-      CASE WHEN g.office THEN 'These POs left the godown but the delivery / payment is not entered, and the driver has no ERP login. '
+      CASE WHEN g.office THEN 'These POs left the godown but the delivery' || CASE WHEN r.need_payment THEN ' / payment' ELSE '' END || ' is not entered, and the driver has no ERP login. '
              || 'Confirm with the driver and mark each PO Delivered in PO List (or give the driver a Driver login). '
              || 'That driver / vehicle gets no new loading until these are closed.'
-           ELSE 'Your next loading stays blocked until these are closed. Open Delivery, enter the delivery (receiver + photo) '
-             || 'and the payment (cash notes / UPI photo; Rs 0 if the party took credit). Each PO is ticked by itself.' END,
-      v_today, CASE WHEN g.office THEN 'warehouse-orders.html' ELSE 'driver-delivery.html' END,
+           WHEN r.need_payment THEN 'Your next loading stays blocked until these are closed. Open Delivery, enter the delivery (receiver + photo) '
+             || 'and the payment (cash notes / UPI photo; Rs 0 if the party took credit). Each PO is ticked by itself.'
+           ELSE 'Your next loading stays blocked until these are closed. Open Driver Trip and press Deliver at each party. '
+             || 'Each PO is ticked by itself.' END,
+      v_today, CASE WHEN g.office THEN 'warehouse-orders.html' WHEN r.need_payment THEN 'driver-delivery.html' ELSE 'driver-trip.html' END,
       jsonb_build_object('open', g.n), (SELECT jsonb_agg(e) FROM (SELECT e FROM jsonb_array_elements(g.steps) e LIMIT 30) z), true);
     v_keys := v_keys || ((CASE WHEN g.office THEN 'LOAD_CLOSE_OFFICE' ELSE 'LOAD_CLOSE' END) || ':' || g.owner::text);
     v_out := jsonb_set(v_out, ARRAY[v_res], to_jsonb(coalesce((v_out->>v_res)::int,0) + 1));

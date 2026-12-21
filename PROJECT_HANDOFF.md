@@ -1,5 +1,17 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 21 December 2026 — Delivered POs no longer block the driver's next loading; Allow once in the Transport popup (Mohit)
+Mohit (screenshot): Transport for LXY-01417 with DIVYESH RATHOD failed: "LXY-01398 S R TRADERS (payment not entered)". Live: LXY-01398 is
+DELIVERED, no payment; 2 POs in all were held only by payment. Cause: since the driver trip went to Reached + Deliver only (payment / returns
+on hold, `COLLECT_ON=false`), drivers cannot enter a payment, so every delivered PO stayed "not closed". `lwb_loading_close_rule_setup.sql`
+(edited, re-runs on merge): new `lwb_load_rule.need_payment` (default false). `lwb_load_open_all` counts a missing / sent-back payment only
+when it is true; so a PO is closed once the delivery is entered. Block text and driver task now say "press Deliver on the Driver Trip page"
+(task opens `driver-trip.html`); with need_payment = true the old wording / page come back. The block names the earlier PO's own vehicle
+(here GJ05CY3712): the rule matches the same driver mobile OR the same vehicle, unchanged. `warehouse-orders.html` Transport popup: on a
+block, Admin gets a reason box + "Allow once & submit" (`lwb_load_rule_allow`, then Submit again); others see "Ask Admin to press Allow
+once…". Hints in `loading-dispatch.html` / `transport-allocation.html` updated. Test: `tests/loading-close-rule` (+1). Screenshots:
+`screenshots/load-block-allow/`.
+
 ## 21 December 2026 — Shop location saved by a driver: Sales Head / Admin confirm it (Mohit, voice)
 Mohit: when a driver presses 📍 Reached at a party with no location, Sales Head and Admin must get a popup like the new-party check
 ("location captured by the driver, please confirm") with map pin, photo, landmark, driver and time, Confirm or Reject. Until confirmed
