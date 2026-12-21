@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <title>Akhand Anand Bank RTGS Form | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
+  <script src="erp-shell.js?v=20261219od"></script>
+  <link rel="stylesheet" href="rtgs-form.css?v=20261221a">
+  <script src="rtgs-form.js?v=20261221a"></script>
+  <style>
+    /* Akhand Anand Bank RTGS form (Mohit, 21 Dec 2026): fixed details saved once; amount + cheque no. each time, then Print. */
+    .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
+    [hidden]{display:none!important}
+    .rt-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+    .rt-bar h1{font-size:20px!important;margin:0;font-weight:600}
+    .rt-sp{flex:1}
+    .rt-in{height:36px;border:1.5px solid var(--erp-line);border-radius:7px;padding:0 10px;font:inherit;font-size:14px;background:#fff;color:var(--erp-ink);box-sizing:border-box;min-width:0;width:100%}
+    select.rt-in{padding-right:4px}
+    .rt-btn{height:36px;border-radius:7px;border:1px solid var(--erp-line);background:#fff;color:var(--erp-red-dark,#002f37);font:inherit;font-size:13.5px;font-weight:600;padding:0 12px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+    .rt-btn.pri{background:var(--erp-red-dark,#002f37);border-color:var(--erp-red-dark,#002f37);color:#fff}
+    .rt-btn.sm{height:30px;padding:0 9px;font-size:12.5px}
+    .rt-btn.bad{color:#b42318}
+    .rt-btn:disabled{opacity:.45;cursor:not-allowed}
+    .rt-grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:12px;align-items:start}
+    .rt-card{background:#fff;border:1px solid var(--erp-line);border-radius:10px;min-width:0;margin-bottom:10px}
+    .rt-card h3{margin:0;padding:9px 12px;font-size:14px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--erp-line)}
+    .rt-card h3 .r{margin-left:auto;font-weight:500;font-size:12px;color:var(--erp-muted)}
+    .rt-card .body{padding:8px 12px 12px}
+    .rt-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
+    .rt-f .w2{grid-column:span 2}
+    .rt-f label,.rt-lbl{display:block;font-size:11px;font-weight:700;color:var(--erp-muted);margin:6px 0 3px;text-transform:uppercase;letter-spacing:.03em}
+    .rt-seg{display:flex;background:#fff;border:1.5px solid var(--erp-line);border-radius:7px;overflow:hidden;height:36px;box-sizing:border-box}
+    .rt-seg button{flex:1;border:0;background:none;font:inherit;font-size:13.5px;color:var(--erp-muted);font-weight:700;cursor:pointer}
+    .rt-seg button.on{background:var(--erp-red-dark,#002f37);color:#fff}
+    .rt-amt{font-size:20px!important;font-weight:800;height:42px!important;color:#00434d}
+    .rt-tot{display:flex;align-items:baseline;justify-content:space-between;margin-top:10px;padding:8px 10px;background:#e6f0f0;border-radius:8px}
+    .rt-tot span{font-size:12px;font-weight:700;color:#00434d;text-transform:uppercase}
+    .rt-tot b{font-size:20px;color:#00434d}
+    .rt-words{font-size:12.5px;color:#55686c;margin-top:5px;min-height:16px}
+    .rt-to{font-size:12.5px;color:var(--erp-muted);margin-top:8px;line-height:1.5;padding:7px 10px;border:1px dashed var(--erp-line);border-radius:8px}
+    .rt-to b{color:var(--erp-ink)}
+    .rt-hint{font-size:12px;color:#b26b00;margin-top:4px}
+    .rt-row1{display:flex;gap:8px;margin-top:12px}.rt-row1 .rt-btn{flex:1}
+    .rt-prev{background:#eef0ec;border-radius:10px;padding:10px;overflow:hidden}
+    .rt-prev .rf-wrap{transform-origin:top left}
+    .rt-prev .rf-sheet{box-shadow:0 2px 10px rgba(0,0,0,.15)}
+    table.rt-t{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+    .rt-t th{font-size:11px;text-transform:uppercase;color:var(--erp-muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--erp-line);background:#fafaf7;white-space:nowrap}
+    .rt-t td{padding:6px 8px;border-bottom:1px solid #f0f1ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .rt-t .n{text-align:right;font-weight:800;color:#00434d}.rt-t td:last-child{padding:4px;text-align:right;overflow:visible}
+    .rt-t small{display:block;color:var(--erp-muted);font-size:11px}
+    .pill{display:inline-block;font-size:11px;padding:2px 7px;border-radius:9px;font-weight:700;background:#e6f0f0;color:#00434d}
+    .pill.n{background:#fff4e0;color:#b26b00}
+    .rt-empty{padding:16px 12px;text-align:center;color:var(--erp-muted);font-size:13px}
+    .rt-msg{padding:12px 14px;margin-bottom:10px;color:#9b2020;background:#ffebeb;border-radius:8px}
+    .rt-back{position:fixed;inset:0;z-index:4700;background:rgba(0,30,35,.45);display:flex;align-items:center;justify-content:center;padding:12px}
+    .rt-pop{background:#fff;border-radius:12px;width:620px;max-width:100%;max-height:92vh;overflow:auto;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);box-sizing:border-box}
+    .rt-pop h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}.rt-pop h2 .x{margin-left:auto;border:0;background:none;font-size:18px;cursor:pointer;color:var(--erp-muted)}
+    .rt-pop h4{margin:10px 0 0;font-size:12px;color:#00434d;text-transform:uppercase;letter-spacing:.05em;background:#e6f0f0;padding:5px 8px;border-radius:6px}
+    .rt-err{color:#b42318;font-size:12.5px;min-height:16px;margin-top:6px}
+    #printArea{display:none}
+    @media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important}}
+    @media (max-width:860px){
+      .rt-grid{grid-template-columns:minmax(0,1fr)}
+      .rt-bar h1{font-size:18px!important;flex-basis:100%;line-height:1.25!important}
+      .rt-hide-ph{display:none}
+    }
+  </style>
+<link rel="stylesheet" href="lwb-v2.css?v=20261219v8">
+</head>
+<body class="lwb-v2">
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main" hidden>
+    <div id="setupMsg" class="rt-msg" hidden></div>
+    <div class="rt-bar">
+      <h1>🏦 Akhand Anand Bank RTGS Form</h1>
+      <span class="rt-sp"></span>
+      <button type="button" class="rt-btn" id="fromBtn">✏ Our account</button>
+      <button type="button" class="rt-btn" id="blankBtn" title="Print the form with nothing filled">🖨 Blank form</button>
+    </div>
+    <div class="rt-grid">
+      <div>
+        <div class="rt-card"><h3>✍ Fill &amp; print</h3><div class="body">
+          <div class="rt-f">
+            <div class="w2"><label for="to">Pay to</label>
+              <div style="display:flex;gap:6px"><select class="rt-in" id="to"></select>
+              <button type="button" class="rt-btn" id="toEdit" title="Edit this party">✏</button>
+              <button type="button" class="rt-btn" id="toAdd" title="Add a party">+ New</button></div>
+              <div class="rt-to" id="toInfo"></div></div>
+            <div class="w2"><label for="amt">Amount (₹)</label><input class="rt-in rt-amt" id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
+            <div><label for="chq">Cheque No.</label><input class="rt-in" id="chq" inputmode="numeric" maxlength="6" placeholder="6 digits" autocomplete="off" style="font-weight:700;letter-spacing:.08em"></div>
+            <div><label for="dt">Date</label><input class="rt-in" id="dt" type="date"></div>
+            <div><label>Type</label><div class="rt-seg" id="mode"><button type="button" data-m="RTGS" class="on">RTGS</button><button type="button" data-m="NEFT">NEFT</button></div></div>
+            <div><label for="chg">Bank charges (optional)</label><input class="rt-in" id="chg" inputmode="decimal" placeholder="Blank = bank fills" autocomplete="off"></div>
+          </div>
+          <div class="rt-hint" id="modeHint" hidden></div>
+          <div class="rt-tot"><span>Total</span><b id="tot">₹0.00</b></div>
+          <div class="rt-words" id="words"></div>
+          <div class="rt-err" id="err"></div>
+          <div class="rt-row1"><button type="button" class="rt-btn" id="clearBtn">Clear</button><button type="button" class="rt-btn pri" id="printBtn">🖨 Print form</button></div>
+        </div></div>
+        <div class="rt-card"><h3>🕘 Printed forms <span class="r">last 60 days</span></h3>
+          <table class="rt-t"><colgroup><col style="width:66px"><col><col style="width:100px"><col style="width:46px"></colgroup>
+            <thead><tr><th>Date</th><th>Party · Cheque</th><th style="text-align:right">Amount</th><th></th></tr></thead><tbody id="log"></tbody></table></div>
+      </div>
+      <div class="rt-card"><h3>👁 Print preview <span class="r rt-hide-ph">A4 · prints exactly like this</span></h3><div class="body"><div class="rt-prev" id="prev"></div></div></div>
+    </div>
+  </main>
+  <div id="printArea"></div>
+  <script>
+  'use strict';
+  const client=supabase.createClient("https://qstgwhbgbznxemajtave.supabase.co","sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o");
+  const el=id=>document.getElementById(id);
+  const esc=LWBRtgs.esc,inr=LWBRtgs.inr,rs=v=>"₹"+inr(v).replace(/\.00$/,"");
+  const toast=(t,k)=>ERPShell.toast(t,k);
+  const todayIST=()=>new Date(Date.now()+330*6e4).toISOString().slice(0,10);
+  const FROM_F=[["branch","Branch (BR.)","e.g. Katargam"],["acc_name","Account name","As in the bank"],["acc_no","Account number","Up to 14 digits"],["phone","Phone number","10 digits"]];
+  const TO_F=[["ben_name","Beneficiary account name","As in their bank",1],["ben_acc","Beneficiary account number","Up to 17 characters"],["ben_ifsc","Beneficiary IFSC code","e.g. HDFC0000123"],
+    ["ben_bank","Beneficiary bank","e.g. HDFC Bank"],["ben_branch","Beneficiary branch",""],["ben_addr","Beneficiary address","",1]];
+  let me=null,data={from:{},to:[],log:[]},mode="RTGS",modeTouched=false;
+
+  async function start(){
+    const {data:{session}}=await client.auth.getSession();
+    if(!session){location.replace("login.html");return null}
+    const {data:p}=await client.from("user_profiles").select("full_name,role,active").eq("id",session.user.id).single();
+    const realRole=String((p&&p.role)||"").toLowerCase().trim(),role=p?await ERPShell.pageRoleFresh(realRole):realRole;
+    if(!p||p.active!==true||!["admin","accounts"].includes(role)){location.replace("dashboard.html");return null}
+    return {role,realRole,name:p.full_name||session.user.email};
+  }
+  async function load(){
+    const r=await client.rpc("lwb_rtgs_list");
+    el("setupMsg").hidden=!r.error;
+    if(r.error){el("setupMsg").textContent="RTGS form is not set up in Supabase yet. ("+(r.error.message||"")+")";return}
+    data=r.data||data;data.from=data.from||{};data.to=data.to||[];data.log=data.log||[];
+  }
+  const party=()=>data.to.find(t=>String(t.id)===el("to").value)||null;
+  const fixed=()=>Object.assign({},data.from,party()||{});
+  const num=v=>{const n=Number(String(v||"").replace(/[,\s₹]/g,""));return isFinite(n)?n:0};
+  function pay(){return {mode,amount:num(el("amt").value)||"",charges:el("chg").value.trim()===""?"":num(el("chg").value),cheque:el("chq").value.replace(/\D/g,""),date:el("dt").value}}
+
+  function renderTo(){
+    const v=el("to").value;
+    el("to").innerHTML=data.to.length?data.to.map(t=>'<option value="'+t.id+'">'+esc(t.name||t.ben_name)+"</option>").join(""):'<option value="">No party saved yet. Press + New</option>';
+    if(v&&data.to.some(t=>String(t.id)===v))el("to").value=v;
+    el("toEdit").disabled=!data.to.length;
+    const p=party();
+    el("toInfo").innerHTML=p?"<b>"+esc(p.ben_name)+"</b><br>A/c <b>"+esc(p.ben_acc)+"</b> · IFSC <b>"+esc(p.ben_ifsc)+"</b><br>"+esc([p.ben_bank,p.ben_branch].filter(Boolean).join(", ")):
+      "Add the party once (account, IFSC, bank). Next time only amount and cheque no.";
+  }
+  function renderPay(){
+    const p=pay(),a=Number(p.amount)||0,t=a?a+(Number(p.charges)||0):0;
+    if(!modeTouched){mode=a&&a<200000?"NEFT":"RTGS";syncMode()}
+    el("modeHint").hidden=!(mode==="RTGS"&&a&&a<200000);
+    el("modeHint").textContent="RTGS is for ₹2,00,000 and above. NEFT is better for this amount.";
+    el("tot").textContent="₹"+(t?inr(t):"0.00");
+    el("words").textContent=t?LWBRtgs.words(t):"";
+    el("err").textContent="";
+    renderPrev();
+  }
+  function syncMode(){el("mode").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.m===mode))}
+  function renderPrev(){
+    const box=el("prev");box.innerHTML='<div class="rf-wrap">'+LWBRtgs.sheet(fixed(),pay())+"</div>";
+    const w=box.clientWidth-20,k=Math.min(1,w/794),wrap=box.firstChild;
+    wrap.style.transform="scale("+k+")";box.style.height=Math.ceil(1123*k+20)+"px";
+  }
+  function renderLog(){
+    el("log").innerHTML=data.log.length?data.log.map(l=>'<tr><td>'+esc(LWBRtgs.dshow(l.pay_date).slice(0,5))+'<small>'+esc(l.by_name||"")+'</small></td><td title="'+esc(l.party)+'">'+esc(l.party)+'<small><span class="pill'+(l.mode==="NEFT"?" n":"")+'">'+esc(l.mode)+"</span> Chq "+esc(l.cheque)+'</small></td><td class="n">'+esc(rs(l.total))+'</td><td><button type="button" class="rt-btn sm" data-again="'+l.id+'" title="Print this form again">🖨</button></td></tr>').join(""):
+      '<tr><td colspan="4" class="rt-empty">No form printed yet.</td></tr>';
+  }
+  function render(){renderTo();renderPay();renderLog()}
+
+  // ---------- popups ----------
+  function popup(html){
+    const b=document.createElement("div");b.className="rt-back";b.innerHTML='<div class="rt-pop" role="dialog">'+html+"</div>";document.body.append(b);
+    const close=()=>b.remove();b.querySelector(".x").onclick=close;b.addEventListener("click",e=>{if(e.target===b)close()});
+    return {el:b,close,$:s=>b.querySelector(s)};
+  }
+  const fieldsHtml=(F,v)=>F.map(([k,l,ph,w])=>'<div'+(w?' class="w2"':"")+'><label for="f_'+k+'">'+esc(l)+'</label><input class="rt-in" id="f_'+k+'" value="'+esc(v[k]||"")+'" placeholder="'+esc(ph)+'" autocomplete="off"></div>').join("");
+  const read=(p,F)=>Object.fromEntries(F.map(([k])=>[k,p.$("#f_"+k).value.trim().replace(/\s+/g," ")]));
+  function checkTo(v){
+    v.ben_acc=v.ben_acc.replace(/\s/g,"").toUpperCase();v.ben_ifsc=v.ben_ifsc.replace(/\s/g,"").toUpperCase();
+    if(v.ben_name.length<2)return "Enter the beneficiary account name.";
+    if(!/^[A-Z0-9]{6,17}$/.test(v.ben_acc))return "Beneficiary account number: 6 to 17 letters / digits (the form has 17 boxes).";
+    if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(v.ben_ifsc))return "IFSC: 11 characters, e.g. HDFC0000123.";
+    if(v.ben_bank.length<2)return "Enter the beneficiary bank.";
+    return "";
+  }
+  function checkFrom(v){
+    v.acc_no=v.acc_no.replace(/\D/g,"");v.phone=v.phone.replace(/\D/g,"").slice(-10);
+    if(v.acc_name.length<2)return "Enter our account name.";
+    if(!/^\d{6,14}$/.test(v.acc_no))return "Our account number: 6 to 14 digits (the form has 14 boxes).";
+    if(v.phone&&!/^\d{10}$/.test(v.phone))return "Phone number: 10 digits.";
+    return "";
+  }
+  function editFrom(first){
+    const p=popup('<h2>✏ Our account (remitter)<button type="button" class="x" aria-label="Close">✕</button></h2>'+
+      '<div class="rt-to" style="margin:0 0 4px">'+(first?"Fill this once. It prints on every form.":"Prints on every form.")+'</div>'+
+      '<div class="rt-f">'+fieldsHtml(FROM_F,data.from)+'</div><div class="rt-err" id="pErr"></div>'+
+      '<div class="rt-row1"><button type="button" class="rt-btn" id="pCancel">Cancel</button><button type="button" class="rt-btn pri" id="pSave">Save</button></div>');
+    p.$("#pCancel").onclick=p.close;
+    p.$("#pSave").onclick=async()=>{
+      const v=read(p,FROM_F),e=checkFrom(v);if(e){p.$("#pErr").textContent=e;return}
+      p.$("#pSave").disabled=true;
+      const r=await client.rpc("lwb_rtgs_save",{p:{kind:"FROM",data:v}});p.$("#pSave").disabled=false;
+      if(r.error){p.$("#pErr").textContent=r.error.message;return}
+      toast("Our account saved.","success");p.close();await load();render();
+    };
+  }
+  function editTo(t){
+    const isNew=!t;t=t||{};
+    const p=popup('<h2>'+(isNew?"+ New party":"✏ "+esc(t.ben_name))+'<button type="button" class="x" aria-label="Close">✕</button></h2>'+
+      '<h4>Beneficiary details</h4><div class="rt-f">'+fieldsHtml(TO_F,t)+'</div><div class="rt-err" id="pErr"></div>'+
+      '<div class="rt-row1">'+(isNew?"":'<button type="button" class="rt-btn bad" id="pDel">Remove</button>')+'<button type="button" class="rt-btn" id="pCancel">Cancel</button><button type="button" class="rt-btn pri" id="pSave">Save</button></div>');
+    p.$("#pCancel").onclick=p.close;
+    if(!isNew)p.$("#pDel").onclick=async()=>{
+      if(!await ERPShell.confirm("Remove "+t.ben_name+" from the saved parties?\n\nForms already printed stay in the list."))return;
+      const r=await client.rpc("lwb_rtgs_remove",{p_id:t.id});if(r.error){p.$("#pErr").textContent=r.error.message;return}
+      toast("Party removed.","success");p.close();await load();el("to").value="";render();
+    };
+    p.$("#pSave").onclick=async()=>{
+      const v=read(p,TO_F),e=checkTo(v);if(e){p.$("#pErr").textContent=e;return}
+      p.$("#pSave").disabled=true;
+      const r=await client.rpc("lwb_rtgs_save",{p:{kind:"TO",id:t.id||null,data:v}});p.$("#pSave").disabled=false;
+      if(r.error){p.$("#pErr").textContent=r.error.message;return}
+      toast(isNew?"Party saved.":"Party updated.","success");p.close();await load();if(r.data)el("to").value=String(r.data);render();
+    };
+  }
+
+  // ---------- print ----------
+  function printSheet(f,pp){
+    el("printArea").innerHTML='<div class="rf-print">'+LWBRtgs.sheet(f,pp)+"</div>";
+    const imgs=[...el("printArea").querySelectorAll("img")];
+    Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>window.print());
+  }
+  el("printBtn").onclick=async()=>{
+    const p=pay(),t=party();
+    const e=!data.from.acc_no?"Fill our account first (✏ Our account).":!t?"Choose or add the party to pay.":!(Number(p.amount)>0)?"Enter the amount.":
+      !/^\d{6}$/.test(p.cheque)?"Cheque number must be 6 digits.":!p.date?"Choose the date.":"";
+    if(e){el("err").textContent=e;if(e.includes("Our account"))editFrom(true);return}
+    el("printBtn").disabled=true;
+    const r=await client.rpc("lwb_rtgs_print",{p:{to_id:t.id,mode:p.mode,amount:p.amount,charges:p.charges===""?null:p.charges,cheque:p.cheque,pay_date:p.date}});
+    el("printBtn").disabled=false;
+    if(r.error){el("err").textContent=r.error.message;return}
+    printSheet(fixed(),p);
+    await load();renderLog();
+  };
+  el("blankBtn").onclick=()=>printSheet({},{});
+  el("clearBtn").onclick=()=>{el("amt").value="";el("chg").value="";el("chq").value="";el("dt").value=todayIST();modeTouched=false;renderPay();el("amt").focus()};
+  el("log").onclick=e=>{const b=e.target.closest("[data-again]");if(!b)return;
+    const l=data.log.find(x=>String(x.id)===b.dataset.again);if(l)printSheet(Object.assign({},data.from,l.snap||{}),{mode:l.mode,amount:l.amount,charges:l.charges==null?"":l.charges,cheque:l.cheque,date:l.pay_date})};
+  el("mode").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;mode=b.dataset.m;modeTouched=true;syncMode();renderPay()};
+  ["amt","chg","dt"].forEach(id=>el(id).addEventListener("input",renderPay));
+  el("chq").addEventListener("input",()=>{el("chq").value=el("chq").value.replace(/\D/g,"").slice(0,6);renderPay()});
+  el("amt").addEventListener("blur",()=>{const n=num(el("amt").value);if(n)el("amt").value=inr(n)});
+  el("to").onchange=()=>{renderTo();renderPay()};
+  el("toAdd").onclick=()=>editTo(null);
+  el("toEdit").onclick=()=>{const t=party();if(t)editTo(t)};
+  el("fromBtn").onclick=()=>editFrom(false);
+  window.addEventListener("resize",renderPrev);
+  (async()=>{
+    me=await start();if(!me)return;
+    ERPShell.mount({role:me.realRole||me.role,name:me.name,onLogout:async()=>{await client.auth.signOut();location.replace("login.html")},group:"Accounts"});
+    el("dt").value=todayIST();
+    await load();
+    el("loading").hidden=true;el("page").hidden=false;
+    render();
+    if(!data.from.acc_no&&el("setupMsg").hidden)editFrom(true);
+  })();
+  </script>
+</body>
+</html>

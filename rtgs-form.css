@@ -1,0 +1,50 @@
+/* Akhand Anand Bank RTGS / NEFT form (rtgs-form.js): one A4 page, sizes in mm like the paper form. */
+.rf-sheet{width:210mm;height:297mm;box-sizing:border-box;padding:9mm 11mm;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif;font-size:3.1mm;line-height:1.25}
+.rf-frame{border:.5mm solid #222;height:100%;box-sizing:border-box;display:flex;flex-direction:column}
+.rf-head{display:flex;align-items:center;gap:4mm;background:#d4d4d4;padding:1.5mm 4mm 2mm 6mm;margin:0 0 0 0}
+.rf-head img{width:22mm;height:22mm;flex:none;background:#fff;border-radius:50%}
+.rf-sheet .rf-bank{font-family:"Times New Roman",Times,serif!important;font-size:7.6mm!important;margin:0 0 .6mm!important;font-weight:700!important;letter-spacing:.1mm!important;color:#000!important;line-height:1.1!important}
+.rf-sheet .rf-head p{margin:0!important;font-size:3.35mm!important;line-height:1.3!important;color:#111!important}
+.rf-head p b{font-family:"Times New Roman",Times,serif}
+.rf-sheet .rf-title{font-family:"Times New Roman",Times,serif!important;text-align:center;font-size:5mm!important;text-decoration:underline;margin:3mm 0 2.5mm!important;font-weight:700!important;color:#000!important;letter-spacing:0!important}
+.rf-top{display:flex;align-items:flex-end;justify-content:space-between;padding:0 2.5mm 0 2.5mm;font-size:4.2mm;margin-bottom:2.5mm}
+.rf-top.rf-mode{justify-content:flex-start;gap:3mm;align-items:center}
+.rf-mode>span{display:inline-flex;align-items:center;gap:1.2mm}
+.rf-utr{flex:1;margin-left:4mm}.rf-utr b{white-space:nowrap}
+.rf-utrbox{flex:1;height:6.5mm;border:.35mm solid #222;margin-left:1mm}
+.rf-date{display:inline-flex;align-items:center;gap:1mm;padding-right:0}
+.rf-tick{display:inline-flex;align-items:center;justify-content:center;width:6.5mm;height:6.5mm;border:.35mm solid #222;font-size:5mm;font-weight:700}
+.rf-box{display:inline-flex}
+.rf-box i{font-style:normal;width:7.1mm;height:6.4mm;border:.35mm solid #222;margin-right:.55mm;display:inline-flex;align-items:center;justify-content:center;font-size:4.2mm;font-weight:700;font-family:"Courier New",monospace}
+.rf-box.date i{width:6mm;margin-right:.2mm}
+.rf-line{display:inline-block;border-bottom:.3mm solid #222;min-height:4.6mm;padding:0 1mm;font-weight:700;font-size:3.7mm;vertical-align:bottom;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
+.rf-line.grow{flex:1;min-width:0}.rf-line.sm{font-size:3.3mm}.rf-line.wrap{white-space:normal;line-height:1.45}
+.rf-line.amt{text-align:right}
+.rf-line.w22{width:22mm}.rf-line.w34{width:34mm}.rf-line.w40{width:40mm}.rf-line.w46{width:46mm}.rf-line.w52{width:52mm}.rf-line.w54{width:54mm}.rf-line.w56{width:56mm}.rf-line.w60{width:60mm}.rf-line.w86{width:86mm}.rf-line.w90{width:90mm}
+.rf-body{padding:0 13mm 0 3mm}
+.rf-sec{font-weight:700;font-size:3mm;margin:1.2mm 0 1.5mm 1.5mm}.rf-sec.u{text-decoration:underline}
+.rf-row{display:flex;align-items:flex-end;gap:2mm;min-height:7.2mm;margin-bottom:.75mm;padding-left:1.5mm}
+.rf-l{flex:none;width:27mm;white-space:nowrap;font-size:3mm;padding-bottom:.6mm}
+.rf-ben .rf-l{width:41mm}
+.rf-amts{display:flex;align-items:center;gap:4mm}
+.rf-amts>div:first-child{flex:none}
+.rf-note{flex:1;border:.35mm solid #222;padding:1.5mm 2mm;font-size:2.95mm;line-height:1.35;margin-left:2mm}
+.rf-signs{display:flex;justify-content:space-between;padding:0 10mm;margin-top:auto;font-weight:700;font-size:3mm}
+.rf-signs span{border-top:.3mm solid #222;padding-top:1.2mm;width:48mm;text-align:center}
+.rf-cut{border-top:.45mm dashed #333;margin:3mm 0 3mm;position:relative;height:0}
+.rf-cut span{position:absolute;top:-3.4mm;font-size:5mm;background:#fff;padding:0 1mm}
+.rf-cut span:first-child{left:42mm}.rf-cut span:last-child{right:42mm}
+.rf-slip{padding:0 4mm 3mm;font-size:2.85mm}
+.rf-sheet .rf-slip p{margin:0 0 2.3mm!important;line-height:1.75!important;font-size:2.85mm!important;color:#111!important}
+.rf-slip .rf-tick{width:5.5mm;height:5.5mm;font-size:4.2mm;vertical-align:middle}
+.rf-slip .rf-line{font-size:3.4mm;min-height:4.2mm}
+.rf-slipend{display:flex;justify-content:space-between;align-items:flex-end;margin-top:2mm}
+.rf-slipend>span:first-child{display:inline-flex;align-items:center;gap:1.5mm}
+.rf-bs{border-top:.3mm solid #222;padding-top:1.2mm;width:48mm;text-align:center;font-weight:700;margin-right:6mm}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{margin:0!important;padding:0!important;background:#fff!important}
+  .rf-print{width:210mm}
+  .rf-print .rf-sheet{box-shadow:none!important}
+  .rf-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
