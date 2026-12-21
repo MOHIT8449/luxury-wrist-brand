@@ -1,5 +1,17 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 21 December 2026 — Driver trip: driver picks the next party; only Reached + Deliver (Mohit, voice)
+Mohit: stops showed KANAIYA first but RUDRA had to go first; "give a selection, then Reached, then Deliver; put payment / return on hold".
+`driver-trip.html` only. After the gate OTP, when 2+ parties are left and none is chosen, the page shows **Which party next?** with a
+Select button per party. The chosen party becomes the big card (Navigate · Call · Reached · Deliver); the others are listed with
+**Go here** to switch. The choice is kept on the phone per trip (`localStorage lwb_dtrip_pick_<trip id>`), cleared when that party is
+delivered, so the driver picks again. Map line, drive mode bar, voice and in-app route follow the chosen party (`nextIx()`); the office
+Live Trips view keeps the stop-number order. **✓ Deliver** is now one tap + confirm on this page: `lwb_driver_submit_delivery`
+DELIVERED with no photo / payment (POD optional since `lwb_driver_pod_optional.sql`); if Reached was not pressed, the phone location is
+sent to `lwb_driver_reached` first so a new shop still gets its pin. **On hold** (`COLLECT_ON=false` at the top of the script):
+cash in vehicle card, Payment / Return button on delivered orders, payment / return words in hints. Nothing deleted: driver-delivery,
+driver-collections and driver-returns pages, SQL and data are unchanged; set `COLLECT_ON=true` to bring them back. No SQL.
+
 ## 21 December 2026 — Mark Delivered not stopped by the busy-vehicle rule (Mohit)
 Bulk Mark Delivered on 9 Assigned Rajnigandha POs (DIKEN SOLIYA / GJ05DT4014) failed: "Close the earlier delivery first … LXY-01416 not closed". `lwb_admin_mark_order` wrote the loading time on Transport before setting status `loaded`, so `lwb_load_close_guard` saw a new loading on a busy vehicle. `lwb_admin_mark_load_deliver_setup.sql` (edited, re-runs on merge; the apply workflow re-patches the admin PO filter after): status first, then loading times, so the guard sees "not a new loading". `warehouse-orders.html` `saveBulkMark`: oldest PO first; errors grouped by reason, one short line each ("LXY-01393, LXY-01383: Close the earlier delivery first. DIKEN SOLIYA / GJ05DT4014 has 1 PO not closed: …"). Test: `tests/admin-mark-order` (+1, fails on the old order).
 
