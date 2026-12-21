@@ -447,7 +447,7 @@
     function slideDone(sl){
       const id=sl.dataset.fsr,t=data&&data.trip,st=t&&t.stops.find(x=>x.order_id===id);
       sl.dataset.id=id;
-      if(st&&st.lat==null){fsSet(false);shopSheet(t,st,sl)}else reached(sl).then(ok=>{if(!ok)fsBar()});
+      if(st&&needShop(st)){fsSet(false);shopSheet(t,st,sl)}else reached(sl).then(ok=>{if(!ok)fsBar()});
     }
     async function fsSet(on,popped){
       if(on===fsOn)return;fsOn=on;document.body.classList.toggle("tp-fs",on);
@@ -699,7 +699,7 @@
       if(el("ldpic"))el("ldpic").onchange=e=>loadPhoto(t,e.target);
       if(el("start"))el("start").onclick=start;
       if(el("refresh"))el("refresh").onclick=load;
-      if(el("reached"))el("reached").onclick=()=>{const b=el("reached");(next&&next.lat==null?shopSheet(t,next,b):reached(b))};
+      if(el("reached"))el("reached").onclick=()=>{const b=el("reached");(next&&needShop(next)?shopSheet(t,next,b):reached(b))};
       if(el("back"))el("back").onclick=()=>back(true);
     }
     // Loaded-vehicle photo -> private bucket <driver>/trip-<id>/load-*.jpg -> lwb_dtrip_load_check.
@@ -774,18 +774,23 @@
     function pick(id){const t=data&&data.trip;if(!t)return;setPick(t,id);closeOrd();drawDriver();window.scrollTo({top:0,behavior:"smooth"})}
     // Mohit (18 Dec 2026): first time at a party (no saved location) 📍 Reached opens "Register shop": location from the
     // phone + shop board photo + landmark. Photo and landmark are optional, so a driver is never stuck at the shop.
+    // Mohit (21 Dec 2026): a location saved by a driver is not trusted until the Sales Head / Admin confirms it, so the
+    // sheet opens on every visit while it waits (lwb_dtrip_loc_todo); each save replaces the one waiting for the check.
+    let locTodo=new Set();
+    const needShop=s=>s.lat==null||locTodo.has(s.order_id);
     function shopSheet(t,s,b){
       closeOrd();
+      const wait=s.lat!=null;
       const pic={board:null,front:null};
       const sh=document.createElement("div");sh.className="tp-sheet";
       sh.innerHTML='<div class="bx tp-shop"><div class="pt-head" style="margin:-2px 0 8px"><div class="tp-grow"><b>Reached · '+esc(s.party)+"</b><small>Stop "+(t.stops.indexOf(s)+1)+" of "+t.stops.length+" · "+tm(new Date())+
           '</small></div><button type="button" class="x" style="background:#ffffff22;color:#fff">✕</button></div>'+
-        '<div class="tp-card" style="margin-bottom:8px"><b>This shop has no saved location</b><span class="tp-mut" style="display:block" id="shacc">Stand at the shop door. Finding GPS…</span></div>'+
+        '<div class="tp-card" style="margin-bottom:8px"><b>'+(wait?"Shop location not confirmed yet":"This shop has no saved location")+'</b><span class="tp-mut" style="display:block" id="shacc">Stand at the shop door. Finding GPS…</span></div>'+
         '<div class="tp-card" style="margin-bottom:8px"><b>Register shop location</b><div style="display:flex;gap:8px">'+
           '<label class="tp-pic" data-k="board" style="flex:1">🏪 Shop board</label><label class="tp-pic" data-k="front" style="flex:1">📷 Shop front</label></div>'+
           '<input type="file" id="shfile" accept="image/*" capture="environment" hidden>'+
           '<input type="text" id="shlm" maxlength="120" placeholder="Landmark (optional), e.g. near temple, lane 3"></div>'+
-        '<div class="pt-okbox" style="margin-top:0">Saved for every next trip. The next driver gets the exact map pin. If a driver presses Reached more than 500 m away later, office sees <b>📍 Check</b>.</div>'+
+        '<div class="pt-okbox" style="margin-top:0">'+(wait?"Save it again at the shop door. The office checks it; once confirmed, every next trip uses this pin.":"The office checks it; once confirmed, every next trip uses this pin.")+'</div>'+
         '<div class="tp-btns"><button type="button" class="x2 pt-big">Not at shop</button><button type="button" class="gr pt-big" id="shsave">✓ Save &amp; Reached</button></div></div>';
       document.body.appendChild(sh);
       let want="board";
@@ -921,7 +926,7 @@
             p.far?"driver "+km(p.far.far_m)+" away"+(p.far.driver?" ("+p.far.driver+")":""):""].filter(Boolean).join(" · ");
           const act=map+(pinData.can_edit&&p.far?'<button type="button" class="gd" data-pmove="'+esc(p.id)+'" data-lat="'+p.far.lat+'" data-lng="'+p.far.lng+'">Use driver point</button>':"")+
             (pinData.can_edit&&p.lat!=null?'<button type="button" data-preset="'+esc(p.id)+'">Reset</button>':"");
-          return '<div class="tp-pin"><div class="tp-grow"><b>'+esc(p.party)+'</b><span class="tp-mut">'+esc(sub)+"</span></div>"+(act?'<div class="act">'+act+"</div>":"")+"</div>"}).join("")
+          return '<div class="tp-pin"><div class="tp-grow"><b>'+esc(p.party)+'</b>'+(p.geo_status==="PENDING"?' <span class="tp-bdg" style="background:#fef3c7;color:#92400e">Unconfirmed</span>':"")+'<span class="tp-mut">'+esc(sub)+"</span></div>"+(act?'<div class="act">'+act+"</div>":"")+"</div>"}).join("")
           :'<div class="tp-empty">Nothing here.</div>');
       const inp=bx.querySelector("input[type=search]");inp.oninput=()=>{pinQ=inp.value;drawPins()};
       if(foc){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)}
@@ -962,8 +967,9 @@
       canGate=office&&(["admin","manager"].includes(me.role)||!!(gb&&!gb.error&&gb.data&&gb.data.is_holder));
       today=td&&!td.error&&td.data?td.data.orders||[]:null;
       // Goods per stop of the driver's open trip (lwb_driver_trip_v2_setup.sql); page works without it.
-      if(!office&&!error&&r&&r.trip){const gd=await client.rpc("lwb_dtrip_goods");
-        goods=new Map(!gd.error&&gd.data?(gd.data.stops||[]).map(x=>[x.order_id,x.items]):[])}
+      if(!office&&!error&&r&&r.trip){const [gd,lt]=await Promise.all([client.rpc("lwb_dtrip_goods"),client.rpc("lwb_dtrip_loc_todo")]);
+        goods=new Map(!gd.error&&gd.data?(gd.data.stops||[]).map(x=>[x.order_id,x.items]):[]);
+        locTodo=new Set(!lt.error&&Array.isArray(lt.data)?lt.data:[])}
       if(error){el("left").innerHTML='<div class="tp-card tp-empty" style="color:var(--erp-red)">'+esc(setupMsg(error.message))+"</div>";return}
       // Office: a shown gate OTP stays on screen (shownCodes, 30 min) and the list still refreshes.
       data=r;
