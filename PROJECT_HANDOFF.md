@@ -2,6 +2,13 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## 21 December 2026 — Fleet tracking on Google Maps
+GPS Vehicles (vehicle-gps.html) and the Fleet map link in Transport Allocation use the existing real-role gate.
+Native Google Maps only on this page, including day routes. The browser key still comes from the authenticated GPS response.
+fleet-google.js handles markers, history, traffic and manual Directions estimates for pinned parties. Estimates expire after
+five minutes. Fleet Master and lwb_fleet_board supply ownership, truck art and loading state. Missing GPS never creates a
+position. No role, database, driver app or credential changes.
+
 ## 21 December 2026 — Delivered POs no longer block the driver's next loading; Allow once in the Transport popup (Mohit)
 Mohit (screenshot): Transport for LXY-01417 with DIVYESH RATHOD failed: "LXY-01398 S R TRADERS (payment not entered)". Live: LXY-01398 is
 DELIVERED, no payment; 2 POs in all were held only by payment. Cause: since the driver trip went to Reached + Deliver only (payment / returns
