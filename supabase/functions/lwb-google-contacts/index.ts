@@ -240,7 +240,7 @@ async function apply(c,uid,runId,picks){
 const MOVED='Doosre Gmail se';
 const MF='names,phoneNumbers,emailAddresses,organizations,addresses,biographies,birthdays,urls,nicknames';
 async function moveScan(c,uid){
-  const accs=await accountsOf(c);if(accs.length<2)throw Error('Pehle doosra Gmail jodiye');
+  const accs=await accountsOf(c);if(accs.length<2)throw Error('Add another Gmail first');
   const contacts=[];
   for(let a=0;a<accs.length;a++){const at=await token(c,accs[a].extra);
     for(const p of await listAll(at,MF))contacts.push({acc:a,rn:p.resourceName,name:(p.names||[])[0]?.displayName||'',

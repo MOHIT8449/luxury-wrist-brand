@@ -71,45 +71,45 @@
 <body class="lwb-v2">
   <div id="loading" class="status">Checking account access...</div>
   <main id="page" class="erp-main" hidden>
-    <div class="erp-pagehead"><h1>System Test Report<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="हर रात 2 बजे Robot अलग Test database पर (असली हिसाब को छुए बिना) website के काम करके देखता है: Cash In / Out, Goods Inward, Damage, हर role को क्या मिलना चाहिए क्या नहीं, Cyber security, और असली data में Cash व Stock का मिलान (सिर्फ़ पढ़ता है)। Fail पर कारण लिखा होता है।">i</button></h1></div>
+    <div class="erp-pagehead"><h1>System Test Report<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Every night at 2 AM a robot runs the website's work on a separate test database (without touching the real books): Cash In / Out, Goods Inward, Damage, what each role should and should not be able to do, cyber security, and a Cash and Stock reconciliation of the live data (read only). Every failure shows its reason.">i</button></h1></div>
     <div id="status" class="sl-msg" hidden></div>
     <div class="st-head"><span class="st-when" id="when">Loading...</span>
-      <div class="st-btns"><a class="sl-btn" id="runNow" target="_blank" rel="noopener noreferrer">▶ अभी Test चलाएँ</a>
-        <button type="button" class="sl-btn ghost" id="onlyFail">सिर्फ़ Fail</button>
-        <button type="button" class="sl-btn ghost" id="oldBtn">पुराने Report</button></div></div>
+      <div class="st-btns"><a class="sl-btn" id="runNow" target="_blank" rel="noopener noreferrer">▶ Run test now</a>
+        <button type="button" class="sl-btn ghost" id="onlyFail">Failures only</button>
+        <button type="button" class="sl-btn ghost" id="oldBtn">Past reports</button></div></div>
     <div class="st-card st-runs" id="runs" hidden></div>
     <div class="st-tiles" id="tiles"></div>
     <div class="st-areas" id="areas"></div>
     <div class="st-tabs" id="tabs"></div>
-    <div class="st-card"><div class="st-r h"><div>नतीजा</div><div>क्या Test किया</div><div>Role</div><div>होना चाहिए</div><div>हुआ</div><div>कारण</div></div><div id="rows"></div></div>
+    <div class="st-card"><div class="st-r h"><div>Result</div><div>Test</div><div>Role</div><div>Expected</div><div>Actual</div><div>Reason</div></div><div id="rows"></div></div>
   </main>
   <script>
     const S=LWBSales,{client,el,esc}=S;
     const RUNS="https://github.com/MOHIT8449/luxury-wrist-brand/actions/workflows/test-db-schema.yml";
-    const AREAS=[["func","⚙ Function Test","हर role का काम"],["recon","⚖ हिसाब मिलान","Cash · Stock (असली data)"],["access","🔑 Role Access","कौन क्या कर सके"],["security","🛡 Cyber Security","RLS · Login · Headers"]];
-    const ROLE={admin:"Admin",manager:"Sales Head",accounts:"Accounts",cashier:"Cashier",sales:"Salesman",warehouse:"Godown",driver:"Driver",transport:"Transport",anon:"बिना login"};
-    const AREA_LABEL={func:"Function",recon:"मिलान",access:"Access",security:"Security"};
-    const ST={PASS:["ok","✅ Pass"],FAIL:["bad","❌ Fail"],WARN:["warn","⚠ ध्यान"]};
+    const AREAS=[["func","⚙ Function Test","Each role's work"],["recon","⚖ Reconciliation","Cash · Stock (live data)"],["access","🔑 Role Access","Who can do what"],["security","🛡 Cyber Security","RLS · Login · Headers"]];
+    const ROLE={admin:"Admin",manager:"Sales Head",accounts:"Accounts",cashier:"Cashier",sales:"Salesman",warehouse:"Godown",driver:"Driver",transport:"Transport",anon:"Not logged in"};
+    const AREA_LABEL={func:"Function",recon:"Reconciliation",access:"Access",security:"Security"};
+    const ST={PASS:["ok","✅ Pass"],FAIL:["bad","❌ Fail"],WARN:["warn","⚠ Warning"]};
     let data=null,filter={area:"",tab:"",fail:false};
     const when=v=>{const d=new Date(v);return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",timeZone:"Asia/Kolkata"})+", "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"})};
-    const trig=t=>t==="schedule"?"रात का Auto test":t==="workflow_dispatch"?"हाथ से चलाया":t==="pull_request"?"नए बदलाव पर":"Test";
+    const trig=t=>t==="schedule"?"Nightly auto test":t==="workflow_dispatch"?"Run manually":t==="pull_request"?"On a new change":"Test";
     function msg(t){el("status").hidden=!t;el("status").textContent=t||""}
     const who=r=>r.role?(ROLE[r.role]||r.role):AREA_LABEL[r.area]||"";
-    const tabOf=r=>r.area==="security"?"Security":r.area==="recon"?"मिलान":who(r);
+    const tabOf=r=>r.area==="security"?"Security":r.area==="recon"?"Reconciliation":who(r);
 
     function render(){
       const c=data&&data.current;
       el("runNow").href=RUNS;
-      if(!c){el("when").textContent="अभी कोई report नहीं। पहला test आज रात 2 बजे चलेगा।";["tiles","areas","tabs","rows"].forEach(i=>el(i).innerHTML="");return}
+      if(!c){el("when").textContent="No report yet. The first test runs tonight at 2 AM.";["tiles","areas","tabs","rows"].forEach(i=>el(i).innerHTML="");return}
       const res=c.results||[],prev=data.previous;
-      el("when").innerHTML='<b>'+esc(when(c.run_at))+'</b> · '+esc(trig(c.trigger))+' · '+Math.max(1,Math.round((c.seconds||0)/60))+' मिनट · Test data पर (असली हिसाब नहीं छुआ)';
+      el("when").innerHTML='<b>'+esc(when(c.run_at))+'</b> · '+esc(trig(c.trigger))+' · '+Math.max(1,Math.round((c.seconds||0)/60))+' min · On test data (real books not touched)';
       const d=prev?c.fail-prev.fail:null;
       el("tiles").innerHTML=
-        '<div class="st-tile"><small>कुल Test</small><b>'+c.total+'</b></div>'+
+        '<div class="st-tile"><small>Total tests</small><b>'+c.total+'</b></div>'+
         '<div class="st-tile ok"><small>✅ Pass</small><b>'+c.pass+'</b></div>'+
         '<div class="st-tile bad'+(c.fail?' has':'')+'"><small>❌ Fail</small><b>'+c.fail+'</b></div>'+
-        '<div class="st-tile warn"><small>⚠ ध्यान दें</small><b>'+c.warn+'</b></div>'+
-        '<div class="st-tile diff"><small>पिछले run से</small><b style="color:'+(d>0?'#a1121f':d<0?'#13623a':'#6b7785')+'">'+(d==null?'—':d>0?'+'+d+' Fail':d<0?d+' Fail':'वही')+'</b></div>';
+        '<div class="st-tile warn"><small>⚠ Warnings</small><b>'+c.warn+'</b></div>'+
+        '<div class="st-tile diff"><small>vs last run</small><b style="color:'+(d>0?'#a1121f':d<0?'#13623a':'#6b7785')+'">'+(d==null?'—':d>0?'+'+d+' Fail':d<0?d+' Fail':'Same')+'</b></div>';
       el("areas").innerHTML=AREAS.map(([k,n,s])=>{
         const list=res.filter(r=>r.area===k),f=list.filter(r=>r.status==="FAIL").length,w=list.filter(r=>r.status==="WARN").length,p=list.length?Math.round(100*list.filter(r=>r.status==="PASS").length/list.length):0;
         return '<button type="button" class="st-area'+(filter.area===k?' on':'')+'" data-area="'+k+'"><div><div class="n">'+n+'</div><div class="s">'+s+' · '+list.length+' test</div><div class="st-bar"><i style="width:'+p+'%"></i></div></div><div class="p" style="color:'+(f?'#a1121f':w?'#9a5b00':'#13623a')+'">'+(f?f+' ❌':w?w+' ⚠':'✓')+'</div></button>';
@@ -118,7 +118,7 @@
       const tabs=[...new Set(inArea.map(tabOf))];
       if(filter.tab&&!tabs.includes(filter.tab))filter.tab="";
       const bad=t=>inArea.filter(r=>r.status==="FAIL"&&(!t||tabOf(r)===t)).length;
-      el("tabs").innerHTML=['',...tabs].map(t=>'<button type="button" class="st-tab'+(filter.tab===t?' on':'')+'" data-tab="'+esc(t)+'">'+(t?esc(t):'सब')+(bad(t)?'<span class="c">'+bad(t)+'</span>':'')+'</button>').join("");
+      el("tabs").innerHTML=['',...tabs].map(t=>'<button type="button" class="st-tab'+(filter.tab===t?' on':'')+'" data-tab="'+esc(t)+'">'+(t?esc(t):'All')+(bad(t)?'<span class="c">'+bad(t)+'</span>':'')+'</button>').join("");
       const order={FAIL:0,WARN:1,PASS:2};
       const rows=inArea.filter(r=>(!filter.tab||tabOf(r)===filter.tab)&&(!filter.fail||r.status!=="PASS")).sort((a,b)=>order[a.status]-order[b.status]);
       el("rows").innerHTML=rows.map(r=>{const s=ST[r.status]||ST.WARN,cls=r.status==="FAIL"?"r":r.status==="WARN"?"a":"g";
@@ -126,19 +126,19 @@
           '<div class="c-st"><span class="st-pill '+s[0]+'">'+s[1]+'</span><span class="st-m st-role">· '+esc(who(r))+'</span></div>'+
           '<div class="c-t"><b>'+esc(r.title)+'</b>'+(r.where?'<small>'+esc(r.where)+'</small>':'')+'</div>'+
           '<div class="c-role st-role">'+esc(who(r))+'</div>'+
-          '<div class="st-num"><span class="st-lab">होना: </span>'+esc(r.expected||"—")+'</div>'+
-          '<div class="st-num '+cls+'"><span class="st-lab">हुआ: </span>'+esc(r.actual||"—")+'</div>'+
-          '<div class="c-why '+(r.status==="PASS"?'mut ok-why':r.status==="WARN"?'mut':'st-why')+'">'+esc(r.reason||"")+'</div></div>'}).join("")||'<div class="mut" style="padding:8px">इस filter में कोई test नहीं।</div>';
+          '<div class="st-num"><span class="st-lab">Expected: </span>'+esc(r.expected||"—")+'</div>'+
+          '<div class="st-num '+cls+'"><span class="st-lab">Actual: </span>'+esc(r.actual||"—")+'</div>'+
+          '<div class="c-why '+(r.status==="PASS"?'mut ok-why':r.status==="WARN"?'mut':'st-why')+'">'+esc(r.reason||"")+'</div></div>'}).join("")||'<div class="mut" style="padding:8px">No tests match this filter.</div>';
       el("onlyFail").classList.toggle("on",filter.fail);
-      el("runs").innerHTML='<div class="st-run h"><div>कब</div><div>Pass</div><div>Fail</div><div>ध्यान</div><div class="c-link">GitHub</div></div>'+
+      el("runs").innerHTML='<div class="st-run h"><div>When</div><div>Pass</div><div>Fail</div><div>Warn</div><div class="c-link">GitHub</div></div>'+
         (data.runs||[]).map(x=>'<div class="st-run'+(x.id===c.id?' cur':'')+'" data-id="'+x.id+'"><div><b>'+esc(when(x.run_at))+'</b> <span class="mut">'+esc(trig(x.trigger))+'</span></div>'+
           '<div class="st-num g">'+x.pass+'</div><div class="st-num'+(x.fail?' r':'')+'">'+x.fail+'</div><div class="st-num'+(x.warn?' a':'')+'">'+x.warn+'</div>'+
-          '<div class="c-link">'+(x.run_url?'<a href="'+esc(x.run_url)+'" target="_blank" rel="noopener noreferrer">खोलें ↗</a>':'')+'</div></div>').join("");
+          '<div class="c-link">'+(x.run_url?'<a href="'+esc(x.run_url)+'" target="_blank" rel="noopener noreferrer">Open ↗</a>':'')+'</div></div>').join("");
     }
     async function load(id){
       msg("");
       const {data:d,error}=await client.rpc("lwb_system_test_runs",{p_limit:60,p_id:id||null});
-      if(error){msg(/lwb_system_test_runs/.test(error.message||"")?"Test report अभी set up नहीं हुआ (merge होते ही अपने-आप बन जाएगा).":(error.message||String(error)));data=null;render();return}
+      if(error){msg(/lwb_system_test_runs/.test(error.message||"")?"The test report is not set up yet (it is created automatically after the merge).":(error.message||String(error)));data=null;render();return}
       data=d;render();
     }
     document.addEventListener("click",e=>{

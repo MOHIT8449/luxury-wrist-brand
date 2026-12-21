@@ -770,7 +770,7 @@ function render(){
   if(!waiting&&role==="driver"&&!r.report&&!rc){
     btn.textContent="Open";   // 4 buttons in one row on the phone
     const rb=elt("button","📍 Reached","reach-highlight");
-    rb.title="Tap at the party: your phone location is saved (पहुँच गया)";
+    rb.title="Tap at the party: your phone location is saved (Reached)";
     rb.type="button";rb.onclick=()=>markReached(r,rb);
     actions.append(rb);
   }
