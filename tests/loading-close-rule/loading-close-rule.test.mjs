@@ -70,6 +70,7 @@ test("a PO that left the godown with no delivery / payment entry blocks the next
 });
 
 test("same trip does not block; delivery + payment (or Rs 0 / not delivered / Admin mark) closes it", async () => {
+  await db.exec("UPDATE lwb_load_rule SET need_payment = true");  // driver payment entry switched back on
   await db.exec(`INSERT INTO orders VALUES ('${O(6)}','LXY-6','TRIP MATE','approved')`);
   await assign("tr", O(6), "8200283357", "GJ05CY1702", 1);  // joins trip 1
   await db.exec(`INSERT INTO lwb_delivery_reports VALUES ('${O(1)}','DELIVERED',null,null),('${O(2)}','NOT_DELIVERED',null,null)`);
@@ -78,6 +79,20 @@ test("same trip does not block; delivery + payment (or Rs 0 / not delivered / Ad
   await assert.rejects(assign("tr", O(3), "8200283357", "GJ05CY1702"), /payment sent back/);
   await db.exec(`UPDATE lwb_delivery_reports SET payment_status = 'PENDING' WHERE order_id = '${O(1)}'`);
   await assign("tr", O(3), "8200283357", "GJ05CY1702");
+  await db.exec("UPDATE lwb_load_rule SET need_payment = false");
+});
+
+test("payment on hold (default): a delivered PO with no payment does not block; the message points to Driver Trip", async () => {
+  await as("");
+  assert.equal((await db.query("select need_payment from lwb_load_rule")).rows[0].need_payment, false);
+  await db.exec(`INSERT INTO orders VALUES ('${O(30)}','LXY-30','S R TRADERS','loaded',null),('${O(31)}','LXY-31','NAKODA','approved',null);
+    INSERT INTO dispatch_assignments(order_id, driver_name, driver_mobile, vehicle_no, loading_completed_at) VALUES ('${O(30)}','DIVYESH','9909452165','GJ05CY3712', now());
+    INSERT INTO lwb_po_out_delivery VALUES ('${O(30)}');`);
+  await assert.rejects(assign("tr", O(31), "9909452165", "GJ05CY3870"),
+    /LXY-30 S R TRADERS \(delivery not entered\)\. The driver presses Deliver on the Driver Trip page/);
+  await db.exec(`INSERT INTO lwb_delivery_reports VALUES ('${O(30)}','DELIVERED',null,null)`);
+  await assign("tr", O(31), "9909452165", "GJ05CY3870");   // delivered, no payment: not blocked
+  await as(""); await db.exec(`DELETE FROM dispatch_assignments WHERE order_id='${O(31)}'`);
 });
 
 test("Start loading is checked too; a trip started with the gate OTP counts as out; Admin can allow once", async () => {

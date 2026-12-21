@@ -277,7 +277,7 @@ async function loadRuleOk(list,base,live){
       :'<b class="t">⛔ No new loading: earlier delivery not closed</b>'+who+' has '+open.length+' PO'+(many?'s':'')+' in loading or out of the godown that '+(many?'are':'is')+' not closed:')+
     '<ul>'+open.map(x=>'<li><b>'+safe(x.order_no)+'</b> '+safe(x.party||'')+' · <span class="nd">'+safe(x.need_text)+'</span></li>').join('')+'</ul>'+
     '<div class="mu">'+(inLoad?'Load this vehicle again only after that trip goes out and its delivery is entered. Same load: tick "Same trip". Or choose another vehicle.'
-      :'Driver: Delivery page → enter delivery + payment (₹0 if credit). Or Admin marks the PO Delivered.')+'</div>'+
+      :'Driver: Driver Trip page → press Deliver. Or Admin marks the PO Delivered.')+'</div>'+
     (d.admin?'<div class="al"><input id="lbkWhy" maxlength="300" placeholder="Reason to allow once (Admin)"><button type="button" class="secondary" id="lbkAllow">Allow once &amp; save</button></div>':'');
   box.hidden=false;box.scrollIntoView({block:'nearest'});
   if(d.admin)$('lbkAllow').onclick=async()=>{const why=$('lbkWhy').value.trim();if(why.length<3){$('lbkWhy').focus();return;}
