@@ -15,9 +15,10 @@
   if(window.LWBFit||H.hasAttribute("data-nofit"))return;
 
   var css=
-    "@media screen and (min-width:1100px){:root{--lwb-vz:1.1111}html{zoom:.9}"+
-    /* the smaller drawing leaves room: let page bodies use the full width (was 1200-1450px) */
-    "html body.erp .erp-main>:is(main,.container,.wrap,.page){max-width:none}}"+
+    /* fit to page (Mohit, 21 Dec 2026): page bodies use the full screen width at every size,
+       never a narrow centred box (pages had their own 1200-1450px caps) */
+    "html body.erp .erp-main>:is(main,.container,.wrap,.page){max-width:none}"+
+    "@media screen and (min-width:1100px){:root{--lwb-vz:1.1111}html{zoom:.9}}"+
     "@media screen and (min-width:1280px){:root{--lwb-vz:1.17647}html{zoom:.85}}"+
     "@media screen and (min-width:1700px){:root{--lwb-vz:1.25}html{zoom:.8}}";
   var st=D.createElement("style");st.id="lwb-fit";st.textContent=css;
