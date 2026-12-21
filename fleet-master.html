@@ -178,6 +178,10 @@
     const SIZES=[1,1.5,2,2.5,3,4,5,6,7,8,9,10,11,12,14,16,18,20,25];
     const tonText=t=>Number(t)?Number(t)+" Ton":"";
     const VTYPES=["Tempo","Pickup","Mini truck","407","Eicher","Truck","Container","Other"];
+    // Body Type: how Transport Allocation > Trips draws the vehicle. Forklift stays off trips.
+    const BODY=[["FORKLIFT","Forklift"],["TWO_WHEELER","2-wheeler"],["THREE_WHEELER","3-wheeler"],["PICKUP","Pickup"],["EICHER","Eicher"],["TRUCK","Truck"]];
+    const bodyText=v=>(BODY.find(x=>x[0]===v)||["",""])[1];
+    const bodyOf=v=>{const t=String(v||"").trim().toLowerCase().replace(/[^a-z0-9]/g,"");return t?(BODY.find(([k,l])=>k.toLowerCase().replace(/_/g,"")===t||l.toLowerCase().replace(/[^a-z0-9]/g,"")===t||(t==="bike"&&k==="TWO_WHEELER")||(t==="auto"&&k==="THREE_WHEELER"))||[undefined])[0]:null};
     // Work / Post of an employee. PO Approval & Driver and Transport Assignment list the "Driver" ones by themselves.
     const WORKS=["Driver","Loader","Godown Manager","Manager","Supervisor","Godown helper","Packer","Picker","Salesman","Transport","Office","Accounts","Security","Other"];
     // ERP login roles (lwb_employee_login_link_setup.sql); Tasks, Godown Manager and salesman lists use the login.
@@ -188,13 +192,14 @@
     const DOCS=[["insurance_expiry","Insurance"],["puc_expiry","PUC"],["fitness_expiry","Fitness"],["permit_expiry","Permit"]];
     const KIND={
       vehicles:{table:"lwb_vehicles",title:"Vehicle Master",one:"Vehicle",
-        sub:"Own and transporter vehicles. PO Approval and Transport Assignment pick vehicles from this list. Enter Insurance / PUC / Fitness / Permit dates to see expiry alerts here.",
+        sub:"Own and third-party (rent) vehicles. Body Type sets the shape on Transport Allocation > Trips. PO Approval and Transport Assignment pick vehicles from this list. Enter Insurance / PUC / Fitness / Permit dates to see expiry alerts here.",
         fields:[
           {k:"vehicle_no",l:"Vehicle Number *",ph:"GJ05FW9821"},
           {k:"vehicle_type",l:"Vehicle Type",list:VTYPES},
+          {k:"body_type",l:"Body Type",opts:[["","— Not set —"],...BODY]},
           {k:"capacity_kg",l:"Capacity (KG)",type:"number"},
           {k:"size_ton",l:"Size (for trip rent)",opts:[["","— Not set —"],...SIZES.map(t=>[String(t),t+" Ton"])]},
-          {k:"ownership",l:"Ownership",opts:[["OWN","Own"],["TRANSPORTER","Transporter"]]},
+          {k:"ownership",l:"Ownership",opts:[["OWN","Own"],["TRANSPORTER","Third-party (rent)"]]},
           {k:"transporter_name",l:"Transporter / Owner Name"},
           {k:"owner_mobile",l:"Owner Mobile",type:"tel",ph:"10 digit"},
           ...DOCS.map(([k,l])=>({k,l:l+" Expiry",type:"date"})),
@@ -514,7 +519,7 @@
       if(tab==="vehicles"){
         el("head").innerHTML="<tr><th>#</th><th>Vehicle No</th><th>Type / Capacity</th><th>Ownership</th><th>Documents</th><th>Driver</th><th>Status</th><th>Action</th></tr>";
         el("list").innerHTML=rows.map((r,i)=>{const drv=data.drivers.filter(d=>d.default_vehicle_id===r.id).map(d=>esc(d.name)).join(", ");
-          return '<tr class="'+(r.is_active?"":"off")+'"><td>'+(i+1)+"</td><td>"+avatar(r)+"<b>"+esc(r.vehicle_no)+"</b>"+(r.note?"<small>"+esc(r.note)+"</small>":"")+"<div>"+docTags(r)+"</div></td><td>"+esc(r.vehicle_type||"-")+(Number(r.size_ton)?' <span class="tagx info">'+esc(tonText(r.size_ton))+"</span>":"")+(r.capacity_kg!=null?"<small>"+esc(r.capacity_kg)+" KG</small>":"")+"</td><td>"+((hiredOf.get(r.id)||{}).active?'<span class="tagx info">Hired</span><small>'+esc(rentText(hiredOf.get(r.id)))+"</small>":r.ownership==="TRANSPORTER"?"Transporter":"Own")+(r.transporter_name?"<small>"+esc(r.transporter_name)+(r.owner_mobile?" · "+esc(r.owner_mobile):"")+"</small>":"")+"</td><td style='white-space:normal;min-width:180px'>"+expiryTags(DOCS.map(([k,l])=>[r[k],l]))+"</td><td>"+(drv||"-")+"</td><td>"+(r.is_active?(tripOf.has(r.id)?'<span class="tagx warn">On trip</span><small>'+esc(tripOf.get(r.id).join(", "))+"</small>":'<span class="tagx ok">Free</span>'):'<span class="tagx bad">Inactive</span>')+"</td><td>"+act(r)+"</td></tr>"}).join("")||'<tr><td colspan="8" class="erp-empty">No vehicles yet. Add one using the form above or Excel.</td></tr>';
+          return '<tr class="'+(r.is_active?"":"off")+'"><td>'+(i+1)+"</td><td>"+avatar(r)+"<b>"+esc(r.vehicle_no)+"</b>"+(r.note?"<small>"+esc(r.note)+"</small>":"")+"<div>"+docTags(r)+"</div></td><td>"+(r.body_type?'<span class="tagx '+(r.body_type==="FORKLIFT"?"warn":"ok")+'">'+esc(bodyText(r.body_type))+"</span> ":'<span class="tagx bad">Body type?</span> ')+esc(r.vehicle_type||"-")+(Number(r.size_ton)?' <span class="tagx info">'+esc(tonText(r.size_ton))+"</span>":"")+(r.capacity_kg!=null?"<small>"+esc(r.capacity_kg)+" KG</small>":"")+"</td><td>"+((hiredOf.get(r.id)||{}).active?'<span class="tagx info">Hired</span><small>'+esc(rentText(hiredOf.get(r.id)))+"</small>":r.ownership==="TRANSPORTER"?"Third-party":"Own")+(r.transporter_name?"<small>"+esc(r.transporter_name)+(r.owner_mobile?" · "+esc(r.owner_mobile):"")+"</small>":"")+"</td><td style='white-space:normal;min-width:180px'>"+expiryTags(DOCS.map(([k,l])=>[r[k],l]))+"</td><td>"+(drv||"-")+"</td><td>"+(r.is_active?(tripOf.has(r.id)?'<span class="tagx warn">On trip</span><small>'+esc(tripOf.get(r.id).join(", "))+"</small>":'<span class="tagx ok">Free</span>'):'<span class="tagx bad">Inactive</span>')+"</td><td>"+act(r)+"</td></tr>"}).join("")||'<tr><td colspan="8" class="erp-empty">No vehicles yet. Add one using the form above or Excel.</td></tr>';
       }else if(tab==="employees"){
         const mo=empMonth?new Date(empMonth+"T12:00:00Z").toLocaleDateString("en-IN",{month:"short",timeZone:"UTC"}):"This month";
         el("head").innerHTML="<tr><th>Employee ID</th><th>Name</th><th>Work / Post</th><th>ERP Login</th><th>Mobile</th>"+(tpF==="tp"?"<th>Salary</th><th>Trips in "+esc(mo)+"</th><th>Vehicle rent</th>":"<th>Salary / month</th><th>Advance in "+esc(mo)+"</th><th>Salary paid in "+esc(mo)+"</th>")+"<th>Joined</th><th>Status</th><th>Action</th></tr>";
@@ -671,6 +676,7 @@
     const XL={
       vehicles:[{h:"Vehicle No",k:"vehicle_no",req:1,sample:"GJ05FW9821",note:"Vehicle number. Spaces / dashes are allowed.",alias:["Vehicle Number","Vehicle"]},
         {h:"Vehicle Type",k:"vehicle_type",sample:"Tempo",note:VTYPES.join(", ")},
+        {h:"Body Type",k:"body_type",sample:"Pickup",note:BODY.map(x=>x[1]).join(", ")},
         {h:"Capacity KG",k:"capacity_kg",sample:"3000",note:"Load capacity in KG"},
         {h:"Ownership",k:"ownership",sample:"OWN",note:"OWN or TRANSPORTER"},
         {h:"Transporter Name",k:"transporter_name",sample:"",note:"Transporter name, if a transporter vehicle",alias:["Transporter","Owner Name"]},
@@ -695,7 +701,7 @@
     };
     function xlExport(){
       if(tab==="employees")return data.employees.map(r=>({...r,status:r.is_active?"Working":"Left",joining_date:showDate(r.joining_date),license_expiry:showDate(r.license_expiry),default_vehicle:r.vehicle_no||"",monthly_salary:Number(r.monthly_salary)||0}));
-      return data[tab].map(r=>{const o={...r,status:r.is_active?"Active":"Inactive"};
+      return data[tab].map(r=>{const o={...r,status:r.is_active?"Active":"Inactive"};if(tab==="vehicles")o.body_type=bodyText(r.body_type);
         for(const [k] of DOCS)o[k]=showDate(r[k]);return o});
     }
     function xlPlanEmp(rows){
@@ -748,6 +754,7 @@
         if("capacity_kg" in o){o.capacity_kg=LWBExcel.num(o.capacity_kg);if(!(o.capacity_kg>=0)){err("Capacity is not a number");bad=true}}
         if("ownership" in o){o.ownership=String(o.ownership).toUpperCase().startsWith("T")?"TRANSPORTER":"OWN"}
         if("vehicle_type" in o)o.vehicle_type=String(o.vehicle_type).slice(0,60);
+        if("body_type" in o){const b=bodyOf(o.body_type);if(b===undefined){err("Body Type must be one of: "+BODY.map(x=>x[1]).join(", "));bad=true}else o.body_type=b}
         const key=o.vehicle_no;
         if(seen.has(key)){err("This vehicle appears twice in the file: "+key);continue}
         seen.add(key);
@@ -814,7 +821,7 @@
 LWBFkForm.mount({key:"fleet",card:c,title:"formTitle",tag:"formInfo",grid:"form",actions:c.querySelector(".fm-actions"),primary:"save",
   hide:[c.querySelector(".erp-card-head")],docs:"docsBox",
   sections:()=>has("f_vehicle_no")?[
-    {title:"Vehicle Information",ids:["f_vehicle_no","f_vehicle_type","f_capacity_kg","f_size_ton"]},
+    {title:"Vehicle Information",ids:["f_vehicle_no","f_vehicle_type","f_body_type","f_capacity_kg","f_size_ton"]},
     {title:"Owner Details",ids:["f_ownership","f_transporter_name","f_owner_mobile"]},
     {title:"Document Expiry",ids:["f_insurance_expiry","f_puc_expiry","f_fitness_expiry","f_permit_expiry"]},
     {title:"Status Details",ids:["f_is_active","f_note"]}]:[
