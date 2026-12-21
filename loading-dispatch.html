@@ -59,7 +59,7 @@ td,th{padding:14px;border-bottom:1px solid #e5eaf0}
 .note{font-size:13px;color:#64748b}
 .qk{margin:8px 0;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.4;background:#fff4e0;color:#8a4b00;border:1px solid #f5cf8e}.qk.bad{background:#fdecea;color:#a3261b;border-color:#f3b8b3}.qk.ok{background:#e6f4ea;color:#1e7b34;border-color:#b7dfc2}
 .qty.less{border-color:#e08a00;background:#fff8ec;font-weight:bold}
-.badge.qw{background:#fff1dc;color:#9a5b00}.badge.qr{background:#fdecea;color:#b3261e}
+.badge.qw{background:#fff1dc;color:#9a5b00}.badge.qr{background:#fdecea;color:#b3261e}.badge.vb{background:#fdecea;color:#b3261e;display:inline-block;margin-top:4px}
 @media(max-width:700px){.stats,.details{grid-template-columns:1fr}header{flex-wrap:wrap}.toolbar{flex-wrap:wrap}.modalbody{padding:12px}}
 @media print{
 body{background:white}
@@ -306,6 +306,8 @@ orders=orders.filter(o=>!done.has(o.id));
 qchk=new Map();
 for(let i=0;i<ids.length;i+=150){const c=await db.from('lwb_loading_qty_checks').select('*').in('order_id',ids.slice(i,i+150));if(!c.error)for(const x of c.data||[])qchk.set(x.order_id,x);}
 if(BB.companies&&BB.companies.length>1)OB=await LWBBrand.orderBrands(db,ids);
+// Vehicles busy with another trip (in loading / out for delivery; lwb_loading_close_rule_setup.sql). Missing RPC = no mark.
+{const b=await db.rpc('lwb_load_busy_list');busyList=b.error?[]:(b.data||[]);}
 window.LWBFleet?.show({db,reload:load,list:()=>$('search'),open:role==='manager'?null:async(k,bay,busyBay)=>{
   const o=orders.find(x=>{
     const a=assignment(x.id);
@@ -330,6 +332,10 @@ const prioBadge=o=>prioOf(o)==='NORMAL'?'':`<span class="prio prio-${prioOf(o)}"
 const APPROVED=['approved','approved_next','manager_approved','warehouse_approved'];
 const waiting=o=>APPROVED.includes(String(o.status||'').toLowerCase());
 function assignment(id){return assignments.find(a=>a.order_id===id)||{};}
+// 21 Dec 2026 (Mohit): a vehicle in loading or out for delivery is not loaded again until that delivery is entered.
+let busyList=[];
+const vbusy=o=>{if(o.status!=='transport_allocated')return null;const a=assignment(o.id),k=String(a.vehicle_no||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(k.length<4)return null;return busyList.find(b=>b.vkey===k&&(a.trip_id==null||String(b.trip_id)!==String(a.trip_id))&&!(b.orders||[]).includes(o.order_no))||null;};
 // Loaded less than approved (Mohit, 30 Nov 2026): the Sales Head OKs it before the bill / Out for delivery.
 let qchk=new Map();
 const qOf=o=>{const c=qchk.get(o.id);return c&&((c.status==='PENDING'&&o.status==='loaded')||(c.status==='REJECTED'&&o.status==='loading'))?c:null;};
@@ -362,7 +368,7 @@ return `<tr>
 <td>${safe(a.vehicle_no||(pickups.get(o.id)||{}).vehicle_no||'-')}${a.loaded_from?`<span class="ld-from">${safe(a.loaded_from)}</span>`:''}</td>
 <td>${safe(a.loading_person||'-')}</td>
 <td>${fmt(o.total_qty)}</td>
-<td><span class="badge">${safe(o.status==='loaded'?'VEHICLE LOADED':waiting(o)?'APPROVED · NO VEHICLE YET':o.status.replaceAll('_',' ').toUpperCase())}</span>${qOf(o)?(qOf(o).status==='PENDING'?' <span class="badge qw">⚠ QTY · SALES HEAD OK PENDING</span>':' <span class="badge qr">↩ QTY SENT BACK</span>'):''}</td>
+<td><span class="badge">${safe(o.status==='loaded'?'VEHICLE LOADED':waiting(o)?'APPROVED · NO VEHICLE YET':o.status.replaceAll('_',' ').toUpperCase())}</span>${qOf(o)?(qOf(o).status==='PENDING'?' <span class="badge qw">⚠ QTY · SALES HEAD OK PENDING</span>':' <span class="badge qr">↩ QTY SENT BACK</span>'):''}${vbusy(o)?' <span class="badge vb">⛔ BUSY · '+(vbusy(o).state==='LOADING'?'IN LOADING':'ON DELIVERY')+'</span>':''}</td>
 <td><button data-id="${safe(o.id)}">${o.status==='loaded'?'View / Print':waiting(o)?'View':'Verify Loading'}</button></td>
 </tr>`;
 }).join(''):'<tr><td colspan="9">No orders found.</td></tr>';
@@ -469,9 +475,10 @@ const r=await db.rpc('lwb_load_rule_check',{p_mobile:a.driver_mobile||null,p_veh
 if(r.error||selected!==o)return;
 const d=r.data||{},open=d.open||[];if(!open.length||(d.allowed||[]).includes(o.id))return;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-box.innerHTML='<b class="t">⛔ Do not load: earlier delivery not closed</b>'+esc(open[0].driver_name||a.driver_name)+' / '+esc(open[0].vehicle_no||a.vehicle_no)+' has '+open.length+' PO'+(open.length>1?'s':'')+' not closed:'+
+const inLoad=open.every(x=>x.need==='LOADING');
+box.innerHTML='<b class="t">'+(inLoad?'⛔ Do not load: vehicle busy in loading for another trip':'⛔ Do not load: earlier delivery not closed')+'</b>'+esc(open[0].driver_name||a.driver_name)+' / '+esc(open[0].vehicle_no||a.vehicle_no)+' has '+open.length+' PO'+(open.length>1?'s':'')+(inLoad?' in loading, not out yet:':' not closed:')+
 '<ul>'+open.map(x=>'<li><b>'+esc(x.order_no)+'</b> '+esc(x.party||'')+' · <span class="nd">'+esc(x.need_text)+'</span></li>').join('')+'</ul>'+
-'<div class="mu">Driver enters delivery + payment on the Delivery page, or Admin marks it Delivered. Admin can Allow once on Transport Assignment.</div>';
+'<div class="mu">'+(inLoad?'Load this PO only after that trip goes out and its delivery is entered, or ask Transport for another vehicle. ':'Driver enters delivery + payment on the Delivery page, or Admin marks it Delivered. ')+'Admin can Allow once on Transport Assignment.</div>';
 box.hidden=false;$('startBtn').style.display='none';$('completeBtn').style.display='none';
 }
 async function startLoading(){
