@@ -110,7 +110,7 @@ body.erp.erp-corp :is(button,a,input,select,textarea,summary,[tabindex]):focus-v
   /* No side menu on a computer: the menu bar has every page */
   body.erp.erp-corp .erp-side,body.erp.erp-corp .erp-shade{display:none}
   body.erp.erp-corp.erp-compact .erp-main{margin-left:0;padding:calc(var(--erp-top) + 14px) 24px 30px}
-  body.erp.erp-corp .erp-main>main{max-width:1440px;margin-inline:auto}
+  body.erp.erp-corp .erp-main>:is(main,.container,.wrap,.page){max-width:none;margin-inline:0} /* fit to page: was 1440px */
   @media(max-width:1280px){.erp-hq span{display:none}.erp-hn{padding:0 10px}.erp-tlogo span:last-child{display:none}}
   @media(max-width:1100px){.erp-hn>svg:first-child{display:none}.erp-hnav-w{padding:0 4px}.erp-hn{padding:0 9px;font-size:13px}}
 }
