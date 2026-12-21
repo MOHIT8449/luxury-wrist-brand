@@ -1,5 +1,12 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 21 December 2026 — Fleet tracking on Google Maps
+GPS Vehicles (vehicle-gps.html) and the Fleet map link in Transport Allocation use the existing real-role gate.
+Native Google Maps only on this page, including day routes. The browser key still comes from the authenticated GPS response.
+fleet-google.js handles markers, history, traffic and manual Directions estimates for pinned parties. Estimates expire after
+five minutes. Fleet Master and lwb_fleet_board supply ownership, truck art and loading state. Missing GPS never creates a
+position. No role, database, driver app or credential changes.
+
 ## 21 December 2026 — Delivered POs no longer block the driver's next loading; Allow once in the Transport popup (Mohit)
 Mohit (screenshot): Transport for LXY-01417 with DIVYESH RATHOD failed: "LXY-01398 S R TRADERS (payment not entered)". Live: LXY-01398 is
 DELIVERED, no payment; 2 POs in all were held only by payment. Cause: since the driver trip went to Reached + Deliver only (payment / returns
