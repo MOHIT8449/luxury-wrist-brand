@@ -487,7 +487,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const inLoad=open.every(x=>x.need==='LOADING');
 box.innerHTML='<b class="t">'+(inLoad?'⛔ Do not load: vehicle busy in loading for another trip':'⛔ Do not load: earlier delivery not closed')+'</b>'+esc(open[0].driver_name||a.driver_name)+' / '+esc(open[0].vehicle_no||a.vehicle_no)+' has '+open.length+' PO'+(open.length>1?'s':'')+(inLoad?' in loading, not out yet:':' not closed:')+
 '<ul>'+open.map(x=>'<li><b>'+esc(x.order_no)+'</b> '+esc(x.party||'')+' · <span class="nd">'+esc(x.need_text)+'</span></li>').join('')+'</ul>'+
-'<div class="mu">'+(inLoad?'Load this PO only after that trip goes out and its delivery is entered, or ask Transport for another vehicle. ':'Driver enters delivery + payment on the Delivery page, or Admin marks it Delivered. ')+'Admin can Allow once on Transport Assignment.</div>';
+'<div class="mu">'+(inLoad?'Load this PO only after that trip goes out and its delivery is entered, or ask Transport for another vehicle. ':'The driver presses Deliver on the Driver Trip page, or Admin marks it Delivered. ')+'Admin can Allow once on Transport Assignment.</div>';
 box.hidden=false;$('startBtn').style.display='none';$('completeBtn').style.display='none';
 }
 async function startLoading(){
