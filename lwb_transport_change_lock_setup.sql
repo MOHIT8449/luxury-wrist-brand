@@ -11,6 +11,8 @@
 -- - Only these columns are guarded: driver_name, driver_mobile, vehicle_no, transporter_name,
 --   loading_person, loading_manager_id. Times, remarks, trip and other system updates are not touched.
 -- - System jobs (no login) are never blocked.
+-- - 21 Dec 2026 (Mohit): "Driver: assign later" — a vehicle loaded with no driver gets its driver from
+--   lwb_load_set_driver (Loading / Gate Pass "Pick driver"); only the driver columns change in that write.
 
 BEGIN;
 
@@ -21,6 +23,15 @@ DECLARE
   v_st text;
 BEGIN
   IF auth.uid() IS NULL THEN RETURN NEW; END IF;
+  -- 21 Dec 2026: driver picked later for a loaded vehicle by lwb_load_set_driver (lwb_driver_later_setup.sql).
+  -- Only the driver may change in that write; vehicle / Godown Manager stay locked.
+  IF current_setting('lwb.driver_later', true) = NEW.order_id::text
+     AND NEW.vehicle_no IS NOT DISTINCT FROM OLD.vehicle_no
+     AND NEW.transporter_name IS NOT DISTINCT FROM OLD.transporter_name
+     AND NEW.loading_person IS NOT DISTINCT FROM OLD.loading_person
+     AND NEW.loading_manager_id IS NOT DISTINCT FROM OLD.loading_manager_id THEN
+    RETURN NEW;
+  END IF;
   IF NEW.driver_name IS NOT DISTINCT FROM OLD.driver_name
      AND NEW.driver_mobile IS NOT DISTINCT FROM OLD.driver_mobile
      AND NEW.vehicle_no IS NOT DISTINCT FROM OLD.vehicle_no
