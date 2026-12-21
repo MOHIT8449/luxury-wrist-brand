@@ -1374,6 +1374,10 @@
     #reviewModal #poSaveBtn{display:none}
     #reviewModal .po-actions{margin-top:8px}
     #reviewModal #poAllocationStatus{font-size:11px;margin-top:6px;line-height:1.4}
+    #poAllocationStatus .po-allow{display:flex;gap:6px;margin-top:6px;align-items:center}
+    #poAllocationStatus .po-allow input{flex:1;min-width:0;padding:7px 9px;border:1px solid #d9b38c;border-radius:8px;font-size:12px}
+    #poAllocationStatus .po-allow .btn{white-space:nowrap;padding:7px 12px;font-size:12px}
+    #poAllocationStatus .po-allow-ask{color:#8a5a00;font-weight:600}
     /* Transport is assigned only in the 🚚 Transport popup (Mohit, 18 Nov 2026): not inside Edit PO. */
     #reviewModal:not(.transport-only) #postApprovalPanel{display:none!important}
     #poTpFields[hidden]{display:none!important}
@@ -6619,8 +6623,29 @@ async function saveApprovedTransport(){
     // Small Transport popup: close by itself once saved.
     await loadOrders();
     return true;
-  }catch(e){allocationStatus("Assignment failed: "+e.message,true);return false;}
+  }catch(e){allocationStatus("Assignment failed: "+e.message,true);poLoadBlockAllow(e.message,payload);return false;}
   finally{transportSaving=false;if(selectedOrder&&selectedOrder.id===id)btn.disabled=poTransportLocked(selectedOrder);}
+}
+// Busy driver / vehicle (lwb_load_close_guard): Admin gets "Allow once" right here, with a reason, then Submit runs again.
+function poLoadBlockAllow(msg,payload){
+  if(!/Admin can Allow once/.test(String(msg||""))||!payload)return;
+  const el=document.getElementById("poAllocationStatus"),orderId=payload.order_id;
+  const box=document.createElement("div");box.className="po-allow";
+  if(!IS_ADMIN){box.innerHTML='<span class="po-allow-ask">Ask Admin to press <b>Allow once</b> on this PO, or to mark the earlier PO Delivered.</span>';el.appendChild(box);return;}
+  box.innerHTML='<input id="poAllowWhy" maxlength="300" placeholder="Reason to allow once" aria-label="Reason to allow once">'+
+    '<button type="button" class="btn btn-green" id="poAllowBtn">Allow once &amp; submit</button>';
+  el.appendChild(box);
+  const why=box.querySelector("#poAllowWhy"),go=box.querySelector("#poAllowBtn");
+  why.focus();
+  go.onclick=async()=>{
+    const reason=why.value.trim();
+    if(reason.length<3){why.focus();why.placeholder="Write the reason (3+ letters)";return;}
+    go.disabled=true;go.textContent="Allowing...";
+    const r=await db.rpc("lwb_load_rule_allow",{p_order_ids:[orderId],p_mobile:payload.driver_mobile,p_vehicle:payload.vehicle_no,p_reason:reason});
+    if(r.error){go.disabled=false;go.textContent="Allow once & submit";allocationStatus("Allow once failed: "+(r.error.message||r.error),true);return;}
+    allocationStatus("Allowed once by Admin. Saving the transport...");
+    if(selectedOrder&&selectedOrder.id===orderId)submitPo();
+  };
 }
 // Third-party trip rent typed in the popup (optional): saved on the trip that waits for a rent
 // (lwb_trip_rent_todo / lwb_trip_rent_set, same as the rent popup). Empty = the popup asks before day close.

@@ -3,6 +3,18 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 21 December 2026 — Delivered POs no longer block the driver's next loading; Allow once in the Transport popup (Mohit)
+Mohit (screenshot): Transport for LXY-01417 with DIVYESH RATHOD failed: "LXY-01398 S R TRADERS (payment not entered)". Live: LXY-01398 is
+DELIVERED, no payment; 2 POs in all were held only by payment. Cause: since the driver trip went to Reached + Deliver only (payment / returns
+on hold, `COLLECT_ON=false`), drivers cannot enter a payment, so every delivered PO stayed "not closed". `lwb_loading_close_rule_setup.sql`
+(edited, re-runs on merge): new `lwb_load_rule.need_payment` (default false). `lwb_load_open_all` counts a missing / sent-back payment only
+when it is true; so a PO is closed once the delivery is entered. Block text and driver task now say "press Deliver on the Driver Trip page"
+(task opens `driver-trip.html`); with need_payment = true the old wording / page come back. The block names the earlier PO's own vehicle
+(here GJ05CY3712): the rule matches the same driver mobile OR the same vehicle, unchanged. `warehouse-orders.html` Transport popup: on a
+block, Admin gets a reason box + "Allow once & submit" (`lwb_load_rule_allow`, then Submit again); others see "Ask Admin to press Allow
+once…". Hints in `loading-dispatch.html` / `transport-allocation.html` updated. Test: `tests/loading-close-rule` (+1). Screenshots:
+`screenshots/load-block-allow/`.
+
 ## 21 December 2026 — Shop location saved by a driver: Sales Head / Admin confirm it (Mohit, voice)
 Mohit: when a driver presses 📍 Reached at a party with no location, Sales Head and Admin must get a popup like the new-party check
 ("location captured by the driver, please confirm") with map pin, photo, landmark, driver and time, Confirm or Reject. Until confirmed
