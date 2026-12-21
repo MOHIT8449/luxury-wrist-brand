@@ -1,5 +1,14 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 21 December 2026 — PO / Sales list compact: 7–8 POs per screen (Mohit)
+Mohit: "only 2–3 orders show on one page, make it 6–7, a bit compact". `po-list-cards.css` (new block at the end, CSS only):
+from 1181px wide each PO card is a two-line grid row (~60–68px instead of ~120–160px): line 1 = ☐ PO no + tags · party · salesman ·
+Qty · amount · transport / driver box · buttons; line 2 = date · where-now chip + age + Out / Bill tags + step bar · KG · party due.
+Captions over values are gone (Qty keeps a small one); party / salesman are one line with ellipsis (full name in the Dial Book
+tooltip / on hover); Qty keeps its filled-% chip under it and KG moves under the salesman; buttons are icon-only except Transport, in one row
+in the middle. The "-" over a driver box is hidden (all sizes). Phone (≤760px): same card, less padding, 34px icon buttons with
+Transport pushed right (no more cut-off Transport button). 761–1180px is unchanged. Cache: `po-list-cards.css?v=20261221cl`.
+
 ## 21 December 2026 — English only: no Hindi in the app (Mohit)
 Mohit: "no Hindi word anywhere in the project, professional English". Every visible Hindi / Hinglish text is now English:
 Transport Allocation (trip suggestions), Driver Trip (turn banner + spoken directions, now `en-IN` voice), Dial Book (whole page +
