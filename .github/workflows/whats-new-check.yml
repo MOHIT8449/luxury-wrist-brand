@@ -1,6 +1,6 @@
 # What's new popup (whats-new.js): every pull request that changes the ERP (pages, scripts,
 # styles, SQL, Edge Functions) must add its own entry at the top of whats-new.json
-# (EN + HI, roles), so staff see the change in the popup after the merge (Mohit, 2 Dec 2026).
+# (English only since 21 Dec 2026, roles), so staff see the change in the popup after the merge (Mohit, 2 Dec 2026).
 # A PR with no change staff can see (tests, docs, CI only) may skip it by writing
 #   whats-new: skip
 # in the PR description. The file's format is checked too (tests/whats-new).
@@ -27,7 +27,7 @@ jobs:
           [ -z "$app" ] && { echo "No ERP change, no entry needed"; exit 0; }
           if printf '%s' "$BODY" | grep -qi 'whats-new:[[:space:]]*skip'; then echo "Skipped by 'whats-new: skip' in the PR description"; exit 0; fi
           if ! echo "$changed" | grep -qx 'whats-new.json'; then
-            echo "::error file=whats-new.json::Add this PR's entry at the top of whats-new.json (id +1, date, roles, en + hi). See CLAUDE.md. Or write 'whats-new: skip' in the PR description if staff see no change."
+            echo "::error file=whats-new.json::Add this PR's entry at the top of whats-new.json (id +1, date, roles, en; English only, no hi). See CLAUDE.md. Or write 'whats-new: skip' in the PR description if staff see no change."
             exit 1
           fi
           old=$(git show "origin/${{ github.base_ref }}:whats-new.json" 2>/dev/null | python3 -c 'import json,sys;print(max([i["id"] for i in json.load(sys.stdin)["items"]] or [0]))' || echo 0)

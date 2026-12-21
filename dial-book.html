@@ -105,22 +105,22 @@
   <div id="loading" class="status">Checking account access...</div>
   <main id="page" class="erp-main" hidden>
     <div class="erp-pagehead"><h1>📞 Dial Book</h1><span class="grow"></span>
-      <button type="button" class="sl-btn ghost db-hb" id="addVeh" hidden title="Gaadi driver">🚚<span class="t"> + Gaadi driver</span></button>
-      <button type="button" class="sl-btn ghost db-hb" id="pcCall" hidden title="PC se call: Phone Link setup">💻<span class="t"> PC se call</span></button>
+      <button type="button" class="sl-btn ghost db-hb" id="addVeh" hidden title="Vehicle driver">🚚<span class="t"> + Vehicle driver</span></button>
+      <button type="button" class="sl-btn ghost db-hb" id="pcCall" hidden title="Call from PC: Phone Link setup">💻<span class="t"> Call from PC</span></button>
       <button type="button" class="sl-btn ghost db-hb" id="gmail" hidden title="Admin only: numbers save in Gmail by themselves">✉<span class="t"> Gmail sync</span></button>
       <button type="button" class="sl-btn ghost db-hb" id="vcf" hidden title="Admin only: all numbers as a phone contacts file">⬇<span class="t"> Contacts</span></button>
       <button type="button" class="sl-btn ghost db-hb" id="refresh" title="Refresh">↻<span class="t"> Refresh</span></button></div>
     <div class="db-tabs" id="tabs" role="tablist"></div>
 
     <section id="t_book">
-      <div class="db-bar"><input id="q" type="search" placeholder="🔍 Naam, gaadi no., city ya last 4 digit" autocomplete="off"><select id="sm" hidden aria-label="Salesman"></select><button type="button" class="db-dupf" id="dupF" hidden></button></div>
+      <div class="db-bar"><input id="q" type="search" placeholder="🔍 Name, vehicle no., city or last 4 digits" autocomplete="off"><select id="sm" hidden aria-label="Salesman"></select><button type="button" class="db-dupf" id="dupF" hidden></button></div>
       <div class="db-sv" id="svBar" hidden></div>
       <div class="db-list" id="list">Loading...</div>
     </section>
 
     <section id="t_log" hidden>
       <div class="db-bar"><input id="lFrom" type="date" aria-label="From"><input id="lTo" type="date" aria-label="To">
-        <select id="lBy" aria-label="Caller" hidden></select><select id="lKind" aria-label="Type"><option value="">Sab</option><option value="PARTY">Parties</option><option value="TEAM">Team</option><option value="DRIVER">Drivers</option><option value="SERVICE">Services</option><option value="COMPANY">Company</option></select></div>
+        <select id="lBy" aria-label="Caller" hidden></select><select id="lKind" aria-label="Type"><option value="">All</option><option value="PARTY">Parties</option><option value="TEAM">Team</option><option value="DRIVER">Drivers</option><option value="SERVICE">Services</option><option value="COMPANY">Company</option></select></div>
       <div class="db-kpis" id="lKpis"></div>
       <div id="lBox">Loading...</div>
     </section>
@@ -144,7 +144,7 @@
     const resCls=r=>["NO_ANSWER","WRONG"].includes(r)?"n":["BUSY","ON_WAY"].includes(r)?"w":"";
     const today=()=>S.isoDay(new Date());
     const ago=v=>{if(!v)return "";const d=new Date(v),t=today(),day=S.isoDay(d),hm=d.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Kolkata"});
-      if(day===t)return "Aaj "+hm;const y=S.isoDay(new Date(Date.now()-864e5));if(day===y)return "Kal "+hm;return LWBDate.d(day)};
+      if(day===t)return "Today "+hm;const y=S.isoDay(new Date(Date.now()-864e5));if(day===y)return "Yesterday "+hm;return LWBDate.d(day)};
     const ini=n=>String(n||"?").replace(/[^A-Za-z0-9 ]/g,"").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?";
     const canVeh=()=>["admin","manager","sales","accounts","warehouse"].includes(me.role);
     const contacts=()=>B?B.contacts:[];
@@ -163,37 +163,37 @@
     function drawSvBar(){
       const rows=SV.rows.filter(r=>!svGrp||r.grp===svGrp),cats=[...new Set(rows.map(r=>r.category))].sort();
       if(svCat&&!cats.includes(svCat))svCat="";
-      el("svBar").innerHTML='<button type="button" class="db-svf'+(svGrp?"":" on")+'" data-g="">Sab '+fmt(SV.rows.length)+"</button>"+
+      el("svBar").innerHTML='<button type="button" class="db-svf'+(svGrp?"":" on")+'" data-g="">All '+fmt(SV.rows.length)+"</button>"+
         GRP.map(([k,l])=>'<button type="button" class="db-svf'+(svGrp===k?" on":"")+'" data-g="'+k+'">'+l+" "+fmt(SV.rows.filter(r=>r.grp===k).length)+"</button>").join("")+
-        (cats.length>1?'<select id="svCat" aria-label="Category"><option value="">Sab category</option>'+cats.map(c=>'<option'+(c===svCat?" selected":"")+">"+esc(c)+"</option>").join("")+"</select>":"")+
+        (cats.length>1?'<select id="svCat" aria-label="Category"><option value="">All categories</option>'+cats.map(c=>'<option'+(c===svCat?" selected":"")+">"+esc(c)+"</option>").join("")+"</select>":"")+
         (SV.can_edit?'<button type="button" class="sl-btn add" id="svAdd">+ Number</button>':"");
     }
     function drawCoBar(){
       const cos=[...new Set(CO.map(r=>r.firm))].sort(),posts=[...new Set(CO.filter(r=>!coCo||r.firm===coCo).map(r=>r.category))].sort();
       if(coPost&&!posts.includes(coPost))coPost="";
-      el("svBar").innerHTML='<button type="button" class="db-svf'+(coCo?"":" on")+'" data-c="">Sab '+fmt(CO.length)+"</button>"+
+      el("svBar").innerHTML='<button type="button" class="db-svf'+(coCo?"":" on")+'" data-c="">All '+fmt(CO.length)+"</button>"+
         cos.map(c=>'<button type="button" class="db-svf'+(coCo===c?" on":"")+'" data-c="'+esc(c)+'">'+esc(c)+" "+fmt(CO.filter(r=>r.firm===c).length)+"</button>").join("")+
-        (posts.length>1?'<select id="coPost" aria-label="Post"><option value="">Sab post</option>'+posts.map(c=>'<option'+(c===coPost?" selected":"")+">"+esc(c)+"</option>").join("")+"</select>":"")+
+        (posts.length>1?'<select id="coPost" aria-label="Post"><option value="">All posts</option>'+posts.map(c=>'<option'+(c===coPost?" selected":"")+">"+esc(c)+"</option>").join("")+"</select>":"")+
         (SV.can_edit?'<button type="button" class="sl-btn add" id="coAdd">+ Number</button>':"");
     }
     // Add / edit a company person (saved with the Services numbers, group COMPANY).
     async function coEdit(r,gm){
       r=r||{firm:coCo||""};
       if(!COMPANIES.length){const c=await client.from("lwb_companies").select("name");COMPANIES=(c.data||[]).map(x=>String(x.name||"").toUpperCase()).filter(Boolean)}
-      const b=sheet(r.id?"✏️ "+esc(r.name):"🏢 Company ka number",
+      const b=sheet(r.id?"✏️ "+esc(r.name):"🏢 Company number",
         '<div class="db-g2"><label>Company *<input id="coF" list="coFs" maxlength="120" value="'+esc(r.firm||"")+'" placeholder="COCA-COLA" autocomplete="off"></label><label>Post *<input id="coC" list="coCs" maxlength="40" value="'+esc(r.category||"")+'" placeholder="GSM, RTM, ASM ..." autocomplete="off"></label></div>'+
         '<datalist id="coFs">'+[...new Set(COMPANIES.concat(CO.map(x=>x.firm)))].sort().map(c=>'<option value="'+esc(c)+'">').join("")+'</datalist>'+
         '<datalist id="coCs">'+[...new Set(POSTS.concat(CO.map(x=>x.category)))].map(c=>'<option value="'+esc(c)+'">').join("")+'</datalist>'+
-        '<div class="db-g2"><label>Naam *<input id="coN" maxlength="80" value="'+esc(r.name||"")+'" placeholder="person" autocomplete="off"></label><label>Area<input id="coA" maxlength="60" value="'+esc(r.area||"")+'" placeholder="SURAT" autocomplete="off"></label></div>'+
+        '<div class="db-g2"><label>Name *<input id="coN" maxlength="80" value="'+esc(r.name||"")+'" placeholder="person" autocomplete="off"></label><label>Area<input id="coA" maxlength="60" value="'+esc(r.area||"")+'" placeholder="SURAT" autocomplete="off"></label></div>'+
         '<div class="db-g2"><label>Mobile *<input id="coM" type="tel" inputmode="tel" maxlength="16" value="'+esc(r.mobile||"")+'" placeholder="'+(r.id?"Saved "+esc(r.masked)+" (blank = same)":"10-digit mobile")+'" autocomplete="off" style="text-transform:none"></label>'+
         '<label>Email<input id="coE" type="email" inputmode="email" maxlength="120" value="'+esc(r.email||"")+'" placeholder="optional: name@gmail.com" autocomplete="off" style="text-transform:none"></label></div>'+
-        '<label>Note<input id="coT" maxlength="200" value="'+esc(r.note||"")+'" placeholder="optional (jaise kis area / distributor ka hai)" autocomplete="off" style="text-transform:none"></label>'+
+        '<label>Note<input id="coT" maxlength="200" value="'+esc(r.note||"")+'" placeholder="optional (e.g. which area / distributor)" autocomplete="off" style="text-transform:none"></label>'+
         '<p class="db-sm" id="coName"></p><div id="coMsg" class="db-sm" hidden></div>'+
         '<div class="db-sf">'+(r.id&&SV.can_remove?'<button type="button" class="sl-btn ghost" data-del style="color:#c62828">Remove</button>':'<button type="button" class="sl-btn ghost" data-x>Cancel</button>')+'<button type="button" class="sl-btn" data-save>Save</button></div>');
       const q=s=>b.querySelector(s),msg=q("#coMsg");
       const say=(t,c)=>{msg.hidden=false;msg.className="db-sm "+(c||"");msg.textContent=t};
       const paint=()=>{const nm=[q("#coN").value,coShort(q("#coF").value),q("#coC").value,q("#coA").value].map(v=>String(v).trim()).filter(Boolean).join(" ").toUpperCase().replace(/\s+/g," ");
-        q("#coName").innerHTML="Phone / Gmail me naam: <b>"+esc(nm||"RAJESH PATEL CC GSM SURAT")+"</b>"};
+        q("#coName").innerHTML="Name in phone / Gmail: <b>"+esc(nm||"RAJESH PATEL CC GSM SURAT")+"</b>"};
       b.addEventListener("input",paint);paint();setTimeout(()=>q(r.firm?"#coC":"#coF").focus(),50);
       b.addEventListener("click",async e=>{
         if(e.target.closest("[data-del]")){if(!await confirm("Remove "+r.name+"?"))return;
@@ -201,22 +201,22 @@
           b.remove();ERPShell.toast?.("Removed","success");load();return}
         if(!e.target.closest("[data-save]"))return;
         const m=q("#coM").value.replace(/[\s()-]/g,"");
-        if(q("#coF").value.trim().length<2){say("Company likhiye (jaise COCA-COLA)","bad");q("#coF").focus();return}
-        if(q("#coC").value.trim().length<2){say("Post likhiye (jaise GSM, RTM)","bad");q("#coC").focus();return}
-        if(!q("#coN").value.trim()){say("Naam likhiye","bad");q("#coN").focus();return}
-        if((m||!r.id)&&!/^(?:\+?91|0)?[6-9]\d{9}$/.test(m)){say("10-digit mobile likhiye","bad");q("#coM").focus();return}
-        const em=q("#coE").value.trim();if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){say("Email sahi likhiye (jaise name@gmail.com)","bad");q("#coE").focus();return}
+        if(q("#coF").value.trim().length<2){say("Enter the company (e.g. COCA-COLA)","bad");q("#coF").focus();return}
+        if(q("#coC").value.trim().length<2){say("Enter the post (e.g. GSM, RTM)","bad");q("#coC").focus();return}
+        if(!q("#coN").value.trim()){say("Enter the name","bad");q("#coN").focus();return}
+        if((m||!r.id)&&!/^(?:\+?91|0)?[6-9]\d{9}$/.test(m)){say("Enter a 10-digit mobile number","bad");q("#coM").focus();return}
+        const em=q("#coE").value.trim();if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){say("Enter a valid email (e.g. name@gmail.com)","bad");q("#coE").focus();return}
         // Same person (name + company) already saved: this number becomes his Secondary number, not a 2nd contact.
         const nk=v=>String(v||"").trim().toUpperCase().replace(/\s+/g," "),same=!r.id&&CO.find(c=>nk(c.name)===nk(q("#coN").value)&&nk(c.firm)===nk(q("#coF").value));
-        if(same&&await confirm(same.name+" ("+same.firm+") pehle se saved hai: "+same.masked+".\n\nYeh number unka Secondary number bana dun? (ek hi contact me dono number)")){
+        if(same&&await confirm(same.name+" ("+same.firm+") is already saved: "+same.masked+".\n\nSave this number as their Secondary number? (both numbers in one contact)")){
           const a=await client.rpc("lwb_dial_number_add",{p_kind:"COMPANY",p_ref:String(same.id),p_mobile:m,p_label:"Secondary"});
           if(a.error){say(a.error.message,"bad");return}
-          if(!a.data.saved){say(a.data.same?"Yeh number pehle se isi ka hai.":"Yeh number pehle se “"+(a.data.owner||"")+"” ke naam pe saved hai. Dobara save nahi kiya.","warn");return}
+          if(!a.data.saved){say(a.data.same?"This number is already saved for this contact.":"This number is already saved under “"+(a.data.owner||"")+"”. Not saved again.","warn");return}
           b.remove();ERPShell.toast?.("Secondary number saved: "+a.data.masked,"success");await load();if(gm)adopt(gm);return}
         const x=await client.rpc("lwb_dial_service_save",{p_id:r.id||null,p_grp:"COMPANY",p_category:q("#coC").value,p_name:q("#coN").value,p_firm:q("#coF").value,
           p_area:q("#coA").value,p_mobile:m||null,p_note:q("#coT").value,p_source:"Dial Book",p_email:em});
         if(x.error){say(String(x.error.message).replace(/^Company: /,""),"bad");return}
-        if(!x.data.saved){say("Yeh number pehle se “"+(x.data.owner||"")+"” ke naam pe saved hai. Dobara save nahi kiya.","warn");return}
+        if(!x.data.saved){say("This number is already saved under “"+(x.data.owner||"")+"”. Not saved again.","warn");return}
         b.remove();ERPShell.toast?.("Saved: "+x.data.masked,"success");
         if(gm&&!r.id)for(const p of gm.phones.filter((p,i)=>p!==m.slice(-10)&&!gm.erp[i]).slice(0,3)) // Gmail contact with 2+ numbers: the rest as Secondary
           await client.rpc("lwb_dial_number_add",{p_kind:"COMPANY",p_ref:String(x.data.id),p_mobile:p,p_label:"Secondary"});
@@ -233,26 +233,26 @@
     function gRow(x,i){
       const inErp=x.erp.filter(Boolean),all=inErp.length===x.phones.length,em=x.emails[0];
       return '<div class="db-row" data-gi="'+i+'"><div class="db-av t">'+esc(ini(x.name))+'</div>'+
-        '<div class="db-who"><b>'+esc(x.name||"(bina naam)")+'</b><small>'+(inErp.length?'<span class="db-bd g" title="'+esc(inErp.join(", "))+'">✓ ERP: '+esc(inErp[0])+"</span>":"")+
+        '<div class="db-who"><b>'+esc(x.name||"(no name)")+'</b><small>'+(inErp.length?'<span class="db-bd g" title="'+esc(inErp.join(", "))+'">✓ ERP: '+esc(inErp[0])+"</span>":"")+
           (em?'<span class="db-em">'+esc(em)+"</span>":"")+'</small></div>'+
         '<div class="db-num">'+x.phones.map(p=>esc(p.slice(0,5)+" "+p.slice(5))).join("<br>")+'</div>'+
-        (all?"":'<button type="button" class="db-wa db-erpb" data-gerp title="ERP me lo: company + post (GSM, ZVP, MGR ...)">➕<span class="t"> ERP</span></button>')+
+        (all?"":'<button type="button" class="db-wa db-erpb" data-gerp title="Add to ERP: company + post (GSM, ZVP, MGR ...)">➕<span class="t"> ERP</span></button>')+
         (em?'<a class="db-wa db-ml" href="mailto:'+esc(em)+'" title="Mail: '+esc(em)+'">✉</a>':"")+
-        '<button type="button" class="db-wa" data-gwa title="WhatsApp">💬</button><button type="button" class="db-wa" data-gcp title="Number copy karo">📋</button>'+
+        '<button type="button" class="db-wa" data-gwa title="WhatsApp">💬</button><button type="button" class="db-wa" data-gcp title="Copy number">📋</button>'+
         '<button type="button" class="db-call" data-gcall>📞<span class="t"> Call</span></button></div>';
     }
     function drawGmail(q,qd){
-      if(GM.busy||(!GM.list&&!GM.err)){el("list").innerHTML='<div class="db-empty">Gmail ke contacts aa rahe hain... (10-20 second)</div>';if(!GM.busy&&!GM.list)loadGmail();return}
-      if(GM.err){el("list").innerHTML='<div class="db-empty">'+esc(GM.err)+' <button type="button" class="sl-btn ghost" id="gmRe">Dobara</button></div>';return}
+      if(GM.busy||(!GM.list&&!GM.err)){el("list").innerHTML='<div class="db-empty">Loading Gmail contacts... (10-20 seconds)</div>';if(!GM.busy&&!GM.list)loadGmail();return}
+      if(GM.err){el("list").innerHTML='<div class="db-empty">'+esc(GM.err)+' <button type="button" class="sl-btn ghost" id="gmRe">Try again</button></div>';return}
       const L=GM.list.map((x,i)=>[x,i]).filter(([x])=>!q||String(x.name).toUpperCase().includes(q)||x.emails.some(e=>e.toUpperCase().includes(q))||(qd.length>=3&&x.phones.some(p=>p.includes(qd))));
-      el("list").innerHTML='<div class="db-sm db-gh">✉ <b>'+esc(GM.email||"Main Gmail")+"</b> ke "+fmt(GM.list.length)+" contact jo ERP me nahi hain. <b>➕ ERP</b> dabaiye: company + post (GSM, ZVP, MGR ...) chuniye, number ERP me aa jayega.</div>"+
-        (L.length?L.slice(0,limit).map(([x,i])=>gRow(x,i)).join("")+(L.length>limit?'<div class="db-more"><button type="button" class="sl-btn ghost" id="more">Aur dikhao ('+fmt(L.length-limit)+")</button></div>":""):'<div class="db-empty">Koi contact nahi mila.</div>');
+      el("list").innerHTML='<div class="db-sm db-gh">✉ <b>'+esc(GM.email||"Main Gmail")+"</b>: "+fmt(GM.list.length)+" contacts not in the ERP. Press <b>➕ ERP</b> and choose the company + post (GSM, ZVP, MGR ...) to add the number to the ERP.</div>"+
+        (L.length?L.slice(0,limit).map(([x,i])=>gRow(x,i)).join("")+(L.length>limit?'<div class="db-more"><button type="button" class="sl-btn ghost" id="more">Show more ('+fmt(L.length-limit)+")</button></div>":""):'<div class="db-empty">No contacts found.</div>');
     }
     async function adopt(gm){
       const x=await client.functions.invoke(GF,{body:{action:"adopt",rn:gm.rn}});
       GM.list=(GM.list||[]).filter(c=>c.rn!==gm.rn);if(tab==="GMAIL"){drawTabs();drawBook()}
-      if(x.error){ERPShell.toast?.("ERP me save ho gaya. Gmail update raat 2 baje hoga.","success");return}
-      ERPShell.toast?.(x.data.kept?(x.data.why==="other_numbers"?"ERP me save. Gmail me purana contact bhi rakha (usme dusre number bhi hain).":"ERP me save. Gmail update raat 2 baje hoga."):"ERP me save. Gmail me ab naya naam aa gaya.","success");
+      if(x.error){ERPShell.toast?.("Saved in the ERP. Gmail will update tonight at 2 AM.","success");return}
+      ERPShell.toast?.(x.data.kept?(x.data.why==="other_numbers"?"Saved in the ERP. The old Gmail contact is kept too (it has other numbers).":"Saved in the ERP. Gmail will update tonight at 2 AM."):"Saved in the ERP. Gmail now shows the new name.","success");
     }
     // Add / edit a service number. A number already in the ERP is not saved again (only a line says who has it).
     function svEdit(r){
@@ -271,7 +271,7 @@
         q("#svCats").innerHTML=all.map(c=>'<option value="'+esc(c)+'">').join("");
         b.querySelectorAll("[data-sg]").forEach(z=>z.classList.toggle("on",z.dataset.sg===grp));
         const nm=[q("#svN").value,q("#svF").value,q("#svC").value,"LWB",grp].map(v=>v.trim()).filter(Boolean).join(" ").toUpperCase().replace(/\s+/g," ");
-        q("#svName").innerHTML="Phone / Gmail me naam: <b>"+esc(nm)+"</b>"};
+        q("#svName").innerHTML="Name in phone / Gmail: <b>"+esc(nm)+"</b>"};
       b.addEventListener("input",paint);paint();setTimeout(()=>q(r.id?"#svN":"#svC").focus(),50);
       b.addEventListener("click",async e=>{
         const g=e.target.closest("[data-sg]");if(g){grp=g.dataset.sg;paint();return}
@@ -280,14 +280,14 @@
           b.remove();ERPShell.toast?.("Removed","success");load();return}
         if(!e.target.closest("[data-save]"))return;
         const m=q("#svM").value.replace(/[\s()-]/g,"");
-        if(q("#svC").value.trim().length<2){say("Category likhiye (jaise TYRE, ELECTRICIAN)","bad");q("#svC").focus();return}
-        if(!q("#svN").value.trim()&&!q("#svF").value.trim()){say("Name ya Firm likhiye","bad");q("#svN").focus();return}
-        if((m||!r.id)&&!/^(?:\+?91|0)?[6-9]\d{9}$/.test(m)){say("10-digit mobile likhiye","bad");q("#svM").focus();return}
-        const em=q("#svE").value.trim();if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){say("Email sahi likhiye (jaise name@gmail.com)","bad");q("#svE").focus();return}
+        if(q("#svC").value.trim().length<2){say("Enter the category (e.g. TYRE, ELECTRICIAN)","bad");q("#svC").focus();return}
+        if(!q("#svN").value.trim()&&!q("#svF").value.trim()){say("Enter a name or firm","bad");q("#svN").focus();return}
+        if((m||!r.id)&&!/^(?:\+?91|0)?[6-9]\d{9}$/.test(m)){say("Enter a 10-digit mobile number","bad");q("#svM").focus();return}
+        const em=q("#svE").value.trim();if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){say("Enter a valid email (e.g. name@gmail.com)","bad");q("#svE").focus();return}
         const x=await client.rpc("lwb_dial_service_save",{p_id:r.id||null,p_grp:grp,p_category:q("#svC").value,p_name:q("#svN").value,p_firm:q("#svF").value,
           p_area:q("#svA").value,p_mobile:m||null,p_note:q("#svT").value,p_source:"Dial Book",p_email:em});
         if(x.error){say(x.error.message,"bad");return}
-        if(!x.data.saved){say("Yeh number pehle se “"+(x.data.owner||"")+"” ke naam pe saved hai. Dobara save nahi kiya.","warn");return}
+        if(!x.data.saved){say("This number is already saved under “"+(x.data.owner||"")+"”. Not saved again.","warn");return}
         b.remove();ERPShell.toast?.("Saved: "+x.data.masked,"success");load();
       });
     }
@@ -312,51 +312,51 @@
           if(r.error){ERPShell.toast?.(r.error.message,"error");return}b.remove();ERPShell.toast?.("Number removed","success");load()}
       });
     }
-    // Party ka galat (duplicate) number badlo ya hatao (Mohit, 28 Nov 2026). Admin / Sales Head / Accounts.
+    // Change or remove a party's wrong (duplicate) number (Mohit, 28 Nov 2026). Admin / Sales Head / Accounts.
     function partyMobile(x){
-      const b=sheet("✏️ Number badlo · "+esc(x.name),'<p class="db-sm">Abhi: <b>'+esc(x.masked||"—")+"</b>"+(x.dup_with&&x.dup_with.length?'<br><span class="db-bd r">⚠ Yahi number: '+esc(x.dup_with.join(", "))+"</span>":"")+"</p>"+
-        '<label>Sahi number<input id="pmMob" type="tel" inputmode="tel" maxlength="16" placeholder="10-digit mobile" autocomplete="off"></label>'+
-        '<p class="db-sm">Galat number hai aur sahi number abhi nahi pata to <b>🗑 Number hatao</b> dabaiye.</p>'+
-        '<div id="pmMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-rmv style="color:#c62828">🗑 Number hatao</button><button type="button" class="sl-btn" data-save>Save naya number</button></div>');
+      const b=sheet("✏️ Change number · "+esc(x.name),'<p class="db-sm">Current: <b>'+esc(x.masked||"—")+"</b>"+(x.dup_with&&x.dup_with.length?'<br><span class="db-bd r">⚠ Same number: '+esc(x.dup_with.join(", "))+"</span>":"")+"</p>"+
+        '<label>Correct number<input id="pmMob" type="tel" inputmode="tel" maxlength="16" placeholder="10-digit mobile" autocomplete="off"></label>'+
+        '<p class="db-sm">If the number is wrong and the correct one is not known yet, press <b>🗑 Remove number</b>.</p>'+
+        '<div id="pmMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-rmv style="color:#c62828">🗑 Remove number</button><button type="button" class="sl-btn" data-save>Save new number</button></div>');
       const mob=b.querySelector("#pmMob"),msg=b.querySelector("#pmMsg");setTimeout(()=>mob.focus(),50);
       const say=(t,c)=>{msg.hidden=false;msg.className="db-sm "+(c||"");msg.textContent=t};
       b.addEventListener("click",async e=>{
         const rmv=e.target.closest("[data-rmv]"),sv=e.target.closest("[data-save]");if(!rmv&&!sv)return;
         const v=sv?mob.value.replace(/[\s()-]/g,""):"";
-        if(sv&&!/^(?:\+?91|0)?[6-9]\d{9}$/.test(v)){say("10-digit mobile likhiye","bad");mob.focus();return}
-        if(rmv&&!await confirm(x.name+" ka number "+(x.masked||"")+" hata dun?\n\nParty rahegi, sirf number hatega. Baad me sahi number daal sakte hain."))return;
+        if(sv&&!/^(?:\+?91|0)?[6-9]\d{9}$/.test(v)){say("Enter a 10-digit mobile number","bad");mob.focus();return}
+        if(rmv&&!await confirm("Remove "+x.name+"'s number "+(x.masked||"")+"?\n\nThe party stays; only the number is removed. You can add the correct number later."))return;
         const r=await client.rpc("lwb_dial_party_mobile_change",{p_customer_id:x.ref,p_mobile:v||null});
         if(r.error){say(r.error.message,"bad");return}
-        if(!r.data.saved){say(r.data.same?"Yahi number pehle se is party ka hai.":"Yeh number pehle se “"+(r.data.owner||"")+"” ke naam pe saved hai. Save nahi kiya.","warn");return}
-        b.remove();ERPShell.toast?.(r.data.removed?"Number hata diya":"Naya number saved: "+r.data.masked,"success");load();
+        if(!r.data.saved){say(r.data.same?"This number is already saved for this party.":"This number is already saved under “"+(r.data.owner||"")+"”. Not saved.","warn");return}
+        b.remove();ERPShell.toast?.(r.data.removed?"Number removed":"New number saved: "+r.data.masked,"success");load();
       });
     }
-    // Truck driver galat / testing wala: naam, number badlo ya hatao (Mohit, 28 Nov 2026). Admin / Sales Head.
+    // Wrong / test truck driver: change the name or number, or remove (Mohit, 28 Nov 2026). Admin / Sales Head.
     function driverFix(x){
       const nm=String(x.name||"").split(" · ").slice(1).join(" · ");
-      const b=sheet("✏️ Driver · "+esc(x.vehicle_no||""),'<p class="db-sm">Abhi: <b>'+esc(nm||"Driver")+" · "+esc(x.masked||"")+"</b> ("+esc(x.tag||"")+")</p>"+
-        '<div class="db-g2"><label>Driver naam<input id="vfN" maxlength="80" value="'+esc(nm)+'" autocomplete="off"></label>'+
+      const b=sheet("✏️ Driver · "+esc(x.vehicle_no||""),'<p class="db-sm">Current: <b>'+esc(nm||"Driver")+" · "+esc(x.masked||"")+"</b> ("+esc(x.tag||"")+")</p>"+
+        '<div class="db-g2"><label>Driver name<input id="vfN" maxlength="80" value="'+esc(nm)+'" autocomplete="off"></label>'+
         '<label>Mobile<input id="vfM" type="tel" inputmode="tel" maxlength="16" placeholder="blank = same" autocomplete="off" style="text-transform:none"></label></div>'+
-        '<p class="db-sm">Testing wala ya galat driver ho to <b>🗑 Driver hatao</b> dabaiye. Purchase bill nahi badlenge.</p>'+
-        '<div id="vfMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-rmv style="color:#c62828">🗑 Driver hatao</button><button type="button" class="sl-btn" data-save>Save</button></div>');
+        '<p class="db-sm">For a test or wrong driver, press <b>🗑 Remove driver</b>. Purchase bills will not change.</p>'+
+        '<div id="vfMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-rmv style="color:#c62828">🗑 Remove driver</button><button type="button" class="sl-btn" data-save>Save</button></div>');
       const q=s=>b.querySelector(s),msg=q("#vfMsg");
       const say=(t,c)=>{msg.hidden=false;msg.className="db-sm "+(c||"");msg.textContent=t};
       b.addEventListener("click",async e=>{
         const rmv=e.target.closest("[data-rmv]"),sv=e.target.closest("[data-save]");if(!rmv&&!sv)return;
         const m=q("#vfM").value.replace(/[\s()-]/g,"");
-        if(sv&&m&&!/^(?:\+?91|0)?[6-9]\d{9}$/.test(m)){say("10-digit mobile likhiye","bad");q("#vfM").focus();return}
-        if(sv&&!q("#vfN").value.trim()){say("Driver ka naam likhiye","bad");q("#vfN").focus();return}
-        if(rmv&&!await confirm((x.vehicle_no||"")+" ke driver "+(nm||"")+" "+(x.masked||"")+" ko Dial Book se hata dun?"))return;
+        if(sv&&m&&!/^(?:\+?91|0)?[6-9]\d{9}$/.test(m)){say("Enter a 10-digit mobile number","bad");q("#vfM").focus();return}
+        if(sv&&!q("#vfN").value.trim()){say("Enter the driver's name","bad");q("#vfN").focus();return}
+        if(rmv&&!await confirm("Remove driver "+(nm||"")+" "+(x.masked||"")+" of "+(x.vehicle_no||"")+" from the Dial Book?"))return;
         const r=await client.rpc("lwb_vehicle_driver_fix",{p_ref:x.ref,p_name:sv?q("#vfN").value:null,p_mobile:sv?(m||null):null,p_remove:!!rmv});
         if(r.error){say(r.error.message,"bad");return}
-        if(sv&&!r.data.saved){say("Is gaadi pe yeh number pehle se doosre driver ka hai.","warn");return}
-        b.remove();ERPShell.toast?.(r.data.removed?(r.data.now_driver?"Hata diya. Ab driver: "+r.data.now_driver+" "+r.data.now_masked:"Driver hata diya"):"Saved: "+r.data.masked,"success");load();
+        if(sv&&!r.data.saved){say("This number already belongs to another driver of this vehicle.","warn");return}
+        b.remove();ERPShell.toast?.(r.data.removed?(r.data.now_driver?"Removed. Current driver: "+r.data.now_driver+" "+r.data.now_masked:"Driver removed"):"Saved: "+r.data.masked,"success");load();
       });
     }
     function addNumber(x){
       const co=["COMPANY","SERVICE"].includes(x.kind),LB=co?["Secondary","Office","Personal","Other"]:["Owner","Shop","Office","Home","Munim","Other"];let lbl=co?"Secondary":"";
-      const b=sheet("➕ Extra number · "+esc(x.name),'<p class="db-sm">Abhi: <b>Primary '+esc(x.masked)+"</b>"+(x.extras||[]).map(n=>" · "+esc(n.label||"Extra")+" "+esc(n.masked)).join("")+
-        (x.kind==="PARTY"&&["admin","manager","accounts"].includes(me.role)?' <button type="button" class="sl-btn ghost" data-pm style="height:28px;padding:0 8px">✏️ Primary badlo / hatao</button>':"")+"</p>"+
+      const b=sheet("➕ Extra number · "+esc(x.name),'<p class="db-sm">Current: <b>Primary '+esc(x.masked)+"</b>"+(x.extras||[]).map(n=>" · "+esc(n.label||"Extra")+" "+esc(n.masked)).join("")+
+        (x.kind==="PARTY"&&["admin","manager","accounts"].includes(me.role)?' <button type="button" class="sl-btn ghost" data-pm style="height:28px;padding:0 8px">✏️ Change / remove primary</button>':"")+"</p>"+
         '<input id="anMob" type="tel" inputmode="tel" maxlength="16" placeholder="10-digit mobile" autocomplete="off">'+
         '<div class="db-lbls">'+LB.map(l=>'<button type="button" data-l="'+l+'"'+(l===lbl?' class="on"':"")+'>'+l+"</button>").join("")+"</div>"+
         '<div id="anMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-x>Cancel</button><button type="button" class="sl-btn" data-save>Save number</button></div>');
@@ -367,11 +367,11 @@
         const l=e.target.closest("[data-l]");if(l){lbl=lbl===l.dataset.l?"":l.dataset.l;b.querySelectorAll("[data-l]").forEach(z=>z.classList.toggle("on",z.dataset.l===lbl));return}
         if(!e.target.closest("[data-save]"))return;
         const v=mob.value.replace(/[\s()-]/g,"");
-        if(!/^(?:\+?91|0)?[6-9]\d{9}$/.test(v)){say("10-digit mobile likhiye","bad");mob.focus();return}
+        if(!/^(?:\+?91|0)?[6-9]\d{9}$/.test(v)){say("Enter a 10-digit mobile number","bad");mob.focus();return}
         const r=await client.rpc("lwb_dial_number_add",{p_kind:x.kind,p_ref:x.ref,p_mobile:v,p_label:lbl||null});
         if(r.error){say(r.error.message,"bad");return}
         // Duplicate: not saved, no error, no notification. Only this line.
-        if(!r.data.saved){say(r.data.same?"Yeh number pehle se isi ka hai. Dobara save nahi kiya.":"Yeh number pehle se “"+(r.data.owner||"")+"” ke naam pe saved hai. Dobara save nahi kiya.","warn");return}
+        if(!r.data.saved){say(r.data.same?"This number is already saved for this contact. Not saved again.":"This number is already saved under “"+(r.data.owner||"")+"”. Not saved again.","warn");return}
         b.remove();ERPShell.toast?.("Number saved: "+r.data.masked,"success");load();
       });
     }
@@ -385,19 +385,19 @@
         '<div class="db-who"><b>'+esc(x.name)+'</b><small>'+(isAdm()&&x.masked?'<span class="db-numm">'+esc(x.masked)+"</span>":"")+tag+(ex.length?'<span class="db-bd g" title="'+esc(ex.map(n=>(n.label||"Extra")+" "+n.masked).join(", "))+'">📞 '+(ex.length+1)+" no.</span>":"")+(dup?'<span class="db-bd r" title="Same number as: '+esc(x.dup_with.join(", "))+'">⚠ Same no.: '+esc(x.dup_with[0])+(x.dup_with.length>1?" +"+(x.dup_with.length-1):"")+"</span>":"")+esc(sub)+(x.last_result?' · <span class="db-res '+resCls(x.last_result)+'">'+esc(RES[x.last_result]||x.last_result)+"</span>":"")+'</small></div>'+
         '<div class="db-num">'+esc(x.masked||"")+'</div>'+(isAdm()?'<div class="db-last">'+last+'</div>':"")+
         (canNum(x)?'<button type="button" class="db-wa db-addn" data-addn title="Add another number (2nd / 3rd)">➕</button>':"")+
-        (dup&&party?'<button type="button" class="db-wa" data-pmob title="Galat number: badlo ya hatao">✏️</button>':"")+
-        (v&&head?'<button type="button" class="db-wa" data-vfix title="Driver ka naam / number badlo ya hatao">✏️</button>':"")+
+        (dup&&party?'<button type="button" class="db-wa" data-pmob title="Wrong number: change or remove">✏️</button>':"")+
+        (v&&head?'<button type="button" class="db-wa" data-vfix title="Change or remove the driver name / number">✏️</button>':"")+
         ((r=>r&&r.email?'<a class="db-wa db-ml" href="mailto:'+esc(r.email)+'" title="Mail: '+esc(r.email)+'">✉</a>':"")(coOf(x)||svOf(x)))+
         ((x.kind==="SERVICE"||x.kind==="COMPANY")&&SV.can_edit?'<button type="button" class="db-wa" data-sved title="Edit">✏️</button>':"")+
         (v&&canVeh()&&x.tag!=="Old driver"?'<button type="button" class="db-wa" data-loc="'+esc(x.vehicle_no)+'" title="WhatsApp godown location">📍</button>':'<button type="button" class="db-wa" data-wa title="WhatsApp">💬</button>')+
-        '<button type="button" class="db-wa" data-cp title="Number copy karo">📋</button>'+
+        '<button type="button" class="db-wa" data-cp title="Copy number">📋</button>'+
         '<button type="button" class="db-call" data-call>📞<span class="t"> Call</span></button></div>';
     }
     // 📋 Copy (Mohit, 28 Nov 2026): full number to the clipboard (logged like WhatsApp, source "Dial Book Copy").
     async function copyNum(n){
-      try{await navigator.clipboard.writeText(n);ERPShell.toast?.("Number copy ho gaya: "+n,"success")}
+      try{await navigator.clipboard.writeText(n);ERPShell.toast?.("Number copied: "+n,"success")}
       catch(_){const t=document.createElement("textarea");t.value=n;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}t.remove();
-        ERPShell.toast?.(ok?"Number copy ho gaya: "+n:"Number: "+n,ok?"success":"info")}
+        ERPShell.toast?.(ok?"Number copied: "+n:"Number: "+n,ok?"success":"info")}
     }
     function drawBook(){
       if(err){el("list").innerHTML='<div class="db-empty">'+esc(err)+"</div>";return}
@@ -421,8 +421,8 @@
       if(tab==="SERVICE"){L=L.filter(x=>{const r=svOf(x);return r&&(!svGrp||r.grp===svGrp)&&(!svCat||r.category===svCat)});
         const o={VENDOR:1,SERVICE:2,COMPLAINT:3};L=L.slice().sort((a,b)=>{const p=svOf(a),q=svOf(b);return o[p.grp]-o[q.grp]||p.category.localeCompare(q.category)||String(a.name).localeCompare(b.name)})}
       if(tab==="DRIVER")L=L.slice().sort((a,b)=>(b.at?Date.parse(b.at):0)-(a.at?Date.parse(a.at):0)||String(a.name).localeCompare(b.name));
-      el("list").innerHTML=L.length?L.slice(0,limit).map(row).join("")+(L.length>limit?'<div class="db-more"><button type="button" class="sl-btn ghost" id="more">Aur dikhao ('+fmt(L.length-limit)+")</button></div>":""):
-        '<div class="db-empty">'+(tab==="recent"&&!q?"Abhi koi call nahi. Parties / Team / Drivers me se Call dabaiye.":tab==="COMPANY"&&!q?"Abhi koi company number nahi."+(SV.can_edit?" <b>+ Number</b> dabaiye: company, post (GSM, RTM ...), naam, mobile.":""):tab==="SERVICE"&&!q?"Abhi koi number nahi."+(SV.can_edit?" <b>+ Number</b> dabaiye, ya Accounts me Cash Out ke saath mobile daliye.":""):"Koi number nahi mila.")+"</div>";
+      el("list").innerHTML=L.length?L.slice(0,limit).map(row).join("")+(L.length>limit?'<div class="db-more"><button type="button" class="sl-btn ghost" id="more">Show more ('+fmt(L.length-limit)+")</button></div>":""):
+        '<div class="db-empty">'+(tab==="recent"&&!q?"No calls yet. Press Call in Parties / Team / Drivers.":tab==="COMPANY"&&!q?"No company numbers yet."+(SV.can_edit?" Press <b>+ Number</b>: company, post (GSM, RTM ...), name, mobile.":""):tab==="SERVICE"&&!q?"No numbers yet."+(SV.can_edit?" Press <b>+ Number</b>, or enter a mobile with a Cash Out in Accounts.":""):"No numbers found.")+"</div>";
     }
     async function load(){
       const [r,sv]=await Promise.all([client.rpc("lwb_dial_book"),client.rpc("lwb_dial_services_list")]);
@@ -432,7 +432,7 @@
       else{err="";B=r.data}
       if(["admin","manager","accounts"].includes(me.role)){
         const sms=[...new Set(contacts().filter(x=>x.kind==="PARTY").map(x=>(String(x.sub||"").match(/Salesman: (.+)$/)||[])[1]).filter(Boolean))].sort();
-        const cur=el("sm").value;el("sm").innerHTML='<option value="">Sab salesman</option>'+sms.map(s=>'<option>'+esc(s)+"</option>").join("");el("sm").value=sms.includes(cur)?cur:"";
+        const cur=el("sm").value;el("sm").innerHTML='<option value="">All salesmen</option>'+sms.map(s=>'<option>'+esc(s)+"</option>").join("");el("sm").value=sms.includes(cur)?cur:"";
       }
       el("vcf").hidden=!(B&&B.export);el("gmail").hidden=!(B&&B.export);
       drawTabs();drawBook();
@@ -443,7 +443,7 @@
       if(r.error){el("lBox").innerHTML='<div class="db-empty">'+esc(r.error.message)+"</div>";log=[];return}
       log=r.data||[];
       if(B&&B.all_log){const ps=[...new Map(log.map(x=>[x.by,x.by_name||"?"])).entries()].sort((a,b)=>String(a[1]).localeCompare(b[1]));
-        const cur=el("lBy").value;el("lBy").innerHTML='<option value="">Sab log</option>'+ps.map(([id,n])=>'<option value="'+esc(id)+'">'+esc(n)+"</option>").join("");el("lBy").value=ps.some(p=>p[0]===cur)?cur:"";el("lBy").hidden=false}
+        const cur=el("lBy").value;el("lBy").innerHTML='<option value="">Everyone</option>'+ps.map(([id,n])=>'<option value="'+esc(id)+'">'+esc(n)+"</option>").join("");el("lBy").value=ps.some(p=>p[0]===cur)?cur:"";el("lBy").hidden=false}
       drawLog();
     }
     function drawLog(){
@@ -451,13 +451,13 @@
       const L=log.filter(x=>(!by||x.by===by)&&(!k||kindTab(x.kind)===k));
       const cnt=f=>L.filter(f).length;
       el("lKpis").innerHTML=[["Calls",L.length,""],["Parties",cnt(x=>x.kind==="PARTY"),""],["Drivers",cnt(x=>kindTab(x.kind)==="DRIVER"),""],["Team",cnt(x=>kindTab(x.kind)==="TEAM"),""],
-        ["Bina note",cnt(x=>!x.result&&!x.note),"bad"]].map(([a,b,c])=>'<div class="db-k '+(b&&c||"")+'"><b>'+fmt(b)+"</b>"+a+"</div>").join("");
+        ["No note",cnt(x=>!x.result&&!x.note),"bad"]].map(([a,b,c])=>'<div class="db-k '+(b&&c||"")+'"><b>'+fmt(b)+"</b>"+a+"</div>").join("");
       const role={admin:"Admin",manager:"Sales Head",sales:"Sales",warehouse:"GM",accounts:"Accounts",cashier:"Cashier",transport:"Transport"};
-      el("lBox").innerHTML=L.length?'<table class="db-log"><thead><tr><th>Time</th>'+(B&&B.all_log?"<th>Kisne kiya</th>":"")+'<th>Kisko</th><th class="db-hide">Kahan se</th><th>Note</th></tr></thead><tbody>'+
+      el("lBox").innerHTML=L.length?'<table class="db-log"><thead><tr><th>Time</th>'+(B&&B.all_log?"<th>Called by</th>":"")+'<th>Called</th><th class="db-hide">From</th><th>Note</th></tr></thead><tbody>'+
         L.slice(0,500).map(x=>"<tr><td><b>"+esc(ago(x.at))+"</b></td>"+(B&&B.all_log?"<td>"+esc(x.by_name||"")+"<small>"+esc(role[x.by_role]||x.by_role||"")+"</small></td>":"")+
           "<td><b>"+esc(x.to_name||"")+"</b><small>"+esc(x.masked||"")+'</small></td><td class="db-hide">'+esc(x.source||"")+"</td><td>"+
           (x.result?'<span class="db-res '+resCls(x.result)+'">'+esc(RES[x.result]||x.result)+"</span> ":"")+esc(x.note||"")+(!x.result&&!x.note?'<span style="color:var(--erp-muted)">—</span>':"")+"</td></tr>").join("")+"</tbody></table>":
-        '<div class="db-empty">Is din koi call nahi.</div>';
+        '<div class="db-empty">No calls on this day.</div>';
     }
     // ---- Admin: Gmail auto sync (lwb_gmail_sync_setup.sql + Edge Function lwb-google-contacts) ----
     const GF="lwb-google-contacts";
@@ -469,28 +469,28 @@
       const res=lr.at?(lr.ok?'<div class="st ok">✓ Last sync '+esc(ago(g.last_sync_at))+": "+fmt(lr.total)+" contacts in Gmail (label LWB ERP) · +"+fmt(lr.added)+" new · "+fmt(lr.updated)+" changed · "+fmt(lr.removed)+" removed</div>":
         '<div class="st bad">✗ Last sync '+esc(ago(g.last_sync_at))+" failed: "+esc(lr.error||"")+"</div>"):"";
       let body;
-      if(!g.client_set||edit)body='<div class="st no">Ek baar ka setup (10 minute): Google ka Client ID aur Secret chahiye.</div>'+
-        '<ol><li><b>console.cloud.google.com</b> kholiye, company Gmail se login. Naya project: <b>LWB ERP</b>.</li>'+
+      if(!g.client_set||edit)body='<div class="st no">One-time setup (10 minutes): a Google Client ID and Secret are needed.</div>'+
+        '<ol><li>Open <b>console.cloud.google.com</b> and sign in with the company Gmail. New project: <b>LWB ERP</b>.</li>'+
         '<li><b>APIs &amp; Services › Library</b> › <b>People API</b> › Enable.</li>'+
-        '<li><b>OAuth consent screen</b>: External, app name LWB ERP, apna email. Phir <b>Publish app</b> (In production) dabaiye, warna 7 din me login band ho jata hai.</li>'+
-        '<li><b>Credentials › Create credentials › OAuth client ID</b> › Web application. <b>Authorized redirect URI</b> me yeh daliye:<br><code>'+esc(g.redirect_uri)+'</code></li>'+
-        "<li>Jo Client ID aur Client secret mile, neeche paste karke Save.</li></ol>"+
+        '<li><b>OAuth consent screen</b>: External, app name LWB ERP, your email. Then press <b>Publish app</b> (In production), otherwise the login stops after 7 days.</li>'+
+        '<li><b>Credentials › Create credentials › OAuth client ID</b> › Web application. Under <b>Authorized redirect URI</b>, enter:<br><code>'+esc(g.redirect_uri)+'</code></li>'+
+        "<li>Paste the Client ID and Client secret below and Save.</li></ol>"+
         '<label>Client ID<input id="gId" autocomplete="off" placeholder="....apps.googleusercontent.com"></label><label>Client secret<input id="gSec" autocomplete="off" type="password"></label>'+
         '<div id="gMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-x>Cancel</button><button type="button" class="sl-btn" data-gsave>Save</button></div>';
-      else if(!g.connected)body='<div class="st no">Google setup ho gaya. Ab <b>Connect Gmail</b> dabaiye aur company Gmail se Allow kariye.</div>'+
-        '<p class="db-sm">Google "app verified nahi hai" bole to <b>Advanced › Go to LWB ERP</b> dabaiye. Contacts wala box tick rakhiye.</p>'+res+
+      else if(!g.connected)body='<div class="st no">Google setup is done. Now press <b>Connect Gmail</b> and Allow with the company Gmail.</div>'+
+        '<p class="db-sm">If Google says the app is not verified, press <b>Advanced › Go to LWB ERP</b>. Keep the Contacts box ticked.</p>'+res+
         '<div id="gMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-gedit>Change Client ID</button><button type="button" class="sl-btn" data-gconnect>Connect Gmail</button></div>';
-      else body='<div class="st ok">✓ Connected: <b>'+esc(g.email||"Gmail")+"</b>. Har raat 2 baje sab number apne aap Gmail me update hote hain.</div>"+res+
-        '<p class="db-sm">Gmail me sab number label <b>LWB ERP</b> me rahenge. Naya number, naam badla ya number hata, sab apne aap. Us label ke bahar ke contacts ko hum touch nahi karte. Pehle .vcf import kiya tha to woh purane contacts ek baar delete kar dijiye (warna do baar dikhenge).</p>'+
-        '<div id="gMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-gdis style="color:#c62828">Disconnect</button><button type="button" class="sl-btn" data-gsync>'+(g.running?"Sync chal raha hai…":"🔄 Sync now")+"</button></div>"+
+      else body='<div class="st ok">✓ Connected: <b>'+esc(g.email||"Gmail")+"</b>. Every night at 2 AM all numbers update in Gmail automatically.</div>"+res+
+        '<p class="db-sm">All numbers stay under the Gmail label <b>LWB ERP</b>. New numbers, changed names and removed numbers update automatically. Contacts outside that label are never touched. If you imported a .vcf file earlier, delete those old contacts once (otherwise they show twice).</p>'+
+        '<div id="gMsg" class="db-sm" hidden></div><div class="db-sf"><button type="button" class="sl-btn ghost" data-gdis style="color:#c62828">Disconnect</button><button type="button" class="sl-btn" data-gsync>'+(g.running?"Sync is running…":"🔄 Sync now")+"</button></div>"+
         // Duplicate cleaner (Mohit, 28 Nov 2026; lwb_gmail_dedupe_setup.sql): his other Gmail too, one name per number.
-        '<div class="db-dd"><b>🧹 Ek number, ek naam</b><p class="db-sm">Phone me 2-3 Gmail ke contacts aate hain, isliye ek number kai naam se dikhta hai. Apne doosre Gmail bhi jodiye, phir Duplicate saaf karein.</p>'+
-        '<div class="db-ddl"><span class="db-acc main">✉ '+esc(g.email||"Gmail")+' <small>main</small></span>'+(g.extra||[]).map(e=>{const tm=(g.team||[]).find(t=>t.email===e);return '<span class="db-acc'+(tm?' team':'')+'">✉ '+esc(e)+(tm?' <small>📲 Team</small>':' <button type="button" class="db-tm" data-gteam="'+esc(e)+'" title="Team Gmail banao">📲</button>')+' <button type="button" data-grm="'+esc(e)+'" title="Hatao" aria-label="Remove '+esc(e)+'">✕</button></span>'}).join("")+"</div>"+
-        (g.team||[]).map(t=>{const r=t.result||{},rs=r.restore;return '<p class="db-sm db-tmn">📲 <b>'+esc(t.email)+'</b> (Team Gmail): '+fmt(t.synced||0)+' ERP contact'+(rs?' · '+fmt((rs.put_back||0)+(rs.made||0))+' contact me purane number wapas'+(rs.left?' (baaki '+fmt(rs.left)+', 10 min me)':''):(t.restored?'':' · purane number agle sync me wapas'))+(r.ok===false?' · <span style="color:#c62828">'+esc(r.error||'Error')+'</span>':'')+'</p>'}).join("")+
-        (g.last_dedupe&&g.last_dedupe.at?'<p class="db-sm">Pichhla kaam '+esc(ago(g.last_dedupe.at))+": "+((g.last_dedupe.result||{}).kind==="move"?fmt((g.last_dedupe.result||{}).copied||0)+" contact main Gmail me aaye.":fmt((g.last_dedupe.result||{}).deleted||0)+" copy hatayi, "+fmt((g.last_dedupe.result||{}).changed||0)+" contact se number hataya.")+"</p>":"")+
-        '<div class="db-sf"><button type="button" class="sl-btn ghost" data-gadd>➕ Doosra Gmail jodein</button><button type="button" class="sl-btn" data-gdd>🧹 Duplicate saaf karein</button></div>'+
-        ((g.extra||[]).length?'<button type="button" class="sl-btn ghost" data-gmv style="height:40px">📥 Sab contacts main Gmail me le aao</button>':"")+
-        '<button type="button" class="sl-btn ghost" data-gup style="height:40px">🔠 Sab naam CAPITAL me</button>'+"</div>";
+        '<div class="db-dd"><b>🧹 One number, one name</b><p class="db-sm">The phone shows contacts from 2-3 Gmail accounts, so one number appears under several names. Add your other Gmail accounts too, then press Clean duplicates.</p>'+
+        '<div class="db-ddl"><span class="db-acc main">✉ '+esc(g.email||"Gmail")+' <small>main</small></span>'+(g.extra||[]).map(e=>{const tm=(g.team||[]).find(t=>t.email===e);return '<span class="db-acc'+(tm?' team':'')+'">✉ '+esc(e)+(tm?' <small>📲 Team</small>':' <button type="button" class="db-tm" data-gteam="'+esc(e)+'" title="Make Team Gmail">📲</button>')+' <button type="button" data-grm="'+esc(e)+'" title="Remove" aria-label="Remove '+esc(e)+'">✕</button></span>'}).join("")+"</div>"+
+        (g.team||[]).map(t=>{const r=t.result||{},rs=r.restore;return '<p class="db-sm db-tmn">📲 <b>'+esc(t.email)+'</b> (Team Gmail): '+fmt(t.synced||0)+' ERP contact'+(rs?' · '+fmt((rs.put_back||0)+(rs.made||0))+' contacts got their old numbers back'+(rs.left?' ('+fmt(rs.left)+' left, within 10 min)':''):(t.restored?'':' · old numbers come back at the next sync'))+(r.ok===false?' · <span style="color:#c62828">'+esc(r.error||'Error')+'</span>':'')+'</p>'}).join("")+
+        (g.last_dedupe&&g.last_dedupe.at?'<p class="db-sm">Last run '+esc(ago(g.last_dedupe.at))+": "+((g.last_dedupe.result||{}).kind==="move"?fmt((g.last_dedupe.result||{}).copied||0)+" contacts moved to the main Gmail.":fmt((g.last_dedupe.result||{}).deleted||0)+" copies removed, "+fmt((g.last_dedupe.result||{}).changed||0)+" contacts had a number removed.")+"</p>":"")+
+        '<div class="db-sf"><button type="button" class="sl-btn ghost" data-gadd>➕ Add another Gmail</button><button type="button" class="sl-btn" data-gdd>🧹 Clean duplicates</button></div>'+
+        ((g.extra||[]).length?'<button type="button" class="sl-btn ghost" data-gmv style="height:40px">📥 Move all contacts to the main Gmail</button>':"")+
+        '<button type="button" class="sl-btn ghost" data-gup style="height:40px">🔠 All names in CAPITALS</button>'+"</div>";
       const b=sheet("✉ Gmail auto sync",'<div class="db-gm" data-nocaps style="display:flex;flex-direction:column;gap:10px">'+body+"</div>");
       const say=(t,c)=>{const m=b.querySelector("#gMsg");m.hidden=false;m.className="db-sm "+(c||"");m.textContent=t};
       if(msg)say(msg[0],msg[1]);
@@ -501,118 +501,118 @@
         if(sv){// erp-caps.js used to turn the ID into CAPITALS: Google IDs are lower case. Quotes / spaces from a JSON file are removed.
           const cl=v=>String(v||"").replace(/["'\s,]/g,"");
           const x=await client.rpc("lwb_gsync_set_client",{p_client_id:cl(b.querySelector("#gId").value).toLowerCase(),p_client_secret:cl(b.querySelector("#gSec").value)});
-          if(x.error){say(x.error.message,"bad");return}b.remove();gmail(["Saved. Ab Connect Gmail dabaiye.","warn"]);return}
+          if(x.error){say(x.error.message,"bad");return}b.remove();gmail(["Saved. Now press Connect Gmail.","warn"]);return}
         const cn=e.target.closest("[data-gconnect]");
-        if(cn){busy(cn,"Google khul raha hai…");const x=await client.functions.invoke(GF,{body:{action:"start"}});
+        if(cn){busy(cn,"Opening Google…");const x=await client.functions.invoke(GF,{body:{action:"start"}});
           if(x.error){say(await fnErr(x.error),"bad");cn.disabled=false;cn.textContent="Connect Gmail";return}location.href=x.data.url;return}
         const ad=e.target.closest("[data-gadd]");
-        if(ad){busy(ad,"Google khul raha hai…");const x=await client.functions.invoke(GF,{body:{action:"start",extra:true}});
-          if(x.error){say(await fnErr(x.error),"bad");ad.disabled=false;ad.textContent="➕ Doosra Gmail jodein";return}
-          say("Google page par apna DOOSRA Gmail chuniye (main wala nahi).","warn");setTimeout(()=>location.href=x.data.url,900);return}
+        if(ad){busy(ad,"Opening Google…");const x=await client.functions.invoke(GF,{body:{action:"start",extra:true}});
+          if(x.error){say(await fnErr(x.error),"bad");ad.disabled=false;ad.textContent="➕ Add another Gmail";return}
+          say("On the Google page, choose your OTHER Gmail (not the main one).","warn");setTimeout(()=>location.href=x.data.url,900);return}
         const tb=e.target.closest("[data-gteam]");
-        if(tb){if(!await confirm(tb.dataset.gteam+" ko Team Gmail banayein? Isme Dial Book ke saare contacts (label LWB ERP) jayenge aur hamesha update rahenge. Personal contacts nahi jayenge."))return;
+        if(tb){if(!await confirm("Make "+tb.dataset.gteam+" the Team Gmail? All Dial Book contacts (label LWB ERP) will go there and stay updated. Personal contacts will not be sent."))return;
           const x=await client.rpc("lwb_gsync_set_team",{p_email:tb.dataset.gteam,p_on:true});if(x.error){say(x.error.message,"bad");return}
-          busy(tb,"…");const y=await client.functions.invoke(GF,{body:{action:"sync"}});b.remove();gmail(y.error?[await fnErr(y.error),"bad"]:["Team Gmail ban gaya, contacts bhej diye.","ok"]);return}
+          busy(tb,"…");const y=await client.functions.invoke(GF,{body:{action:"sync"}});b.remove();gmail(y.error?[await fnErr(y.error),"bad"]:["Team Gmail is set up and contacts were sent.","ok"]);return}
         const rm=e.target.closest("[data-grm]");
-        if(rm){if(!await confirm(rm.dataset.grm+" ko hatayein? Us Gmail ke contacts waise hi rahenge."))return;
-          const x=await client.functions.invoke(GF,{body:{action:"remove_account",email:rm.dataset.grm}});b.remove();gmail(x.error?[await fnErr(x.error),"bad"]:["Hata diya.","warn"]);return}
+        if(rm){if(!await confirm("Remove "+rm.dataset.grm+"? The contacts in that Gmail stay as they are."))return;
+          const x=await client.functions.invoke(GF,{body:{action:"remove_account",email:rm.dataset.grm}});b.remove();gmail(x.error?[await fnErr(x.error),"bad"]:["Removed.","warn"]);return}
         const dd=e.target.closest("[data-gdd]");
-        if(dd){busy(dd,"Sab Gmail padh raha hai…");const x=await client.functions.invoke(GF,{body:{action:"dedupe_scan"}});
-          if(x.error){say(await fnErr(x.error),"bad");dd.disabled=false;dd.textContent="🧹 Duplicate saaf karein";return}b.remove();dedupe(x.data);return}
+        if(dd){busy(dd,"Reading all Gmail accounts…");const x=await client.functions.invoke(GF,{body:{action:"dedupe_scan"}});
+          if(x.error){say(await fnErr(x.error),"bad");dd.disabled=false;dd.textContent="🧹 Clean duplicates";return}b.remove();dedupe(x.data);return}
         const mv=e.target.closest("[data-gmv]");
-        if(mv){busy(mv,"Sab Gmail padh raha hai…");const x=await client.functions.invoke(GF,{body:{action:"move_scan"}});
-          if(x.error){say(await fnErr(x.error),"bad");mv.disabled=false;mv.textContent="📥 Sab contacts main Gmail me le aao";return}b.remove();moveAll(x.data,g.email);return}
+        if(mv){busy(mv,"Reading all Gmail accounts…");const x=await client.functions.invoke(GF,{body:{action:"move_scan"}});
+          if(x.error){say(await fnErr(x.error),"bad");mv.disabled=false;mv.textContent="📥 Move all contacts to the main Gmail";return}b.remove();moveAll(x.data,g.email);return}
         const up=e.target.closest("[data-gup]");
-        if(up){busy(up,"Gmail padh raha hai…");const x=await client.functions.invoke(GF,{body:{action:"upper_scan"}});
-          if(x.error){say(await fnErr(x.error),"bad");up.disabled=false;up.textContent="🔠 Sab naam CAPITAL me";await alert(await fnErr(x.error));return}b.remove();upperAll(x.data,g.email);return}
+        if(up){busy(up,"Reading Gmail…");const x=await client.functions.invoke(GF,{body:{action:"upper_scan"}});
+          if(x.error){say(await fnErr(x.error),"bad");up.disabled=false;up.textContent="🔠 All names in CAPITALS";await alert(await fnErr(x.error));return}b.remove();upperAll(x.data,g.email);return}
         const sy=e.target.closest("[data-gsync]");
-        if(sy){busy(sy,"Sync ho raha hai…");const x=await client.functions.invoke(GF,{body:{action:"sync"}});b.remove();
-          if(x.error){gmail([await fnErr(x.error),"bad"]);return}gmail(x.data&&x.data.status==="running"?["Sync pehle se chal raha hai. 2 minute baad dekhiye.","warn"]:null);return}
-        if(e.target.closest("[data-gdis]")){if(!await confirm("Gmail sync band karein? Gmail me jo contacts hain woh rahenge, bas aage update nahi honge."))return;
+        if(sy){busy(sy,"Syncing…");const x=await client.functions.invoke(GF,{body:{action:"sync"}});b.remove();
+          if(x.error){gmail([await fnErr(x.error),"bad"]);return}gmail(x.data&&x.data.status==="running"?["A sync is already running. Check again in 2 minutes.","warn"]:null);return}
+        if(e.target.closest("[data-gdis]")){if(!await confirm("Turn off Gmail sync? Contacts already in Gmail stay, but they will no longer update."))return;
           const x=await client.functions.invoke(GF,{body:{action:"disconnect"}});b.remove();if(x.error){gmail([await fnErr(x.error),"bad"]);return}gmail(["Disconnected.","warn"])}
       });
     }
-    // Duplicate cleaner: preview, backup, then "Haan, saaf karo".
+    // Duplicate cleaner: preview, backup, then "Yes, clean up".
     function dedupe(d){
       const G=d.groups||[],fixed=G.filter(x=>x.fixed).length,pick=G.length-fixed,picks={};
       const accN=i=>(d.accounts||[])[i]||"Gmail";
-      const row=x=>'<div class="db-dg"><div class="db-dgh"><b>'+esc(x.masked)+"</b>"+(x.fixed?'<span class="db-erp">ERP naam rahega</span>':'<span class="db-dgc">'+x.items.length+" naam: ek chuniye</span>")+"</div>"+
+      const row=x=>'<div class="db-dg"><div class="db-dgh"><b>'+esc(x.masked)+"</b>"+(x.fixed?'<span class="db-erp">ERP name is kept</span>':'<span class="db-dgc">'+x.items.length+" names: choose one</span>")+"</div>"+
         x.items.map(it=>{const on=it.i===x.keep;return '<label class="db-dgi'+(on?" on":"")+(x.fixed?" fx":"")+'"><input type="radio" name="dg'+esc(x.m)+'" value="'+it.i+'"'+(on?" checked":"")+(x.fixed?" disabled":"")+">"+
-          '<span><b>'+esc(it.name)+"</b>"+"<small>"+esc(accN(it.acc))+(it.more?" · aur number bhi hai: woh rahega":"")+"</small></span>"+
-          '<em>'+(on?"✓ Rahega":"Hatega")+"</em></label>"}).join("")+"</div>";
-      const body=!G.length?'<div class="st ok">✓ Koi duplicate nahi. '+fmt(d.contacts)+" contacts check kiye ("+esc((d.accounts||[]).join(", "))+").</div>":
-        '<div class="st no">'+fmt(G.length)+" number 2+ naam se save hain · "+fmt(fixed)+" ka ERP naam rahega · "+fmt(pick)+" me aap naam chuniye</div>"+
-        '<p class="db-sm">Abhi kuch nahi badla. Pehle <b>Backup</b> download kariye. "Haan, saaf karo" dabane par hi baaki copies hategi. Jis contact me doosra number bhi hai, woh contact rahega, sirf yeh duplicate number hatega.</p>'+
+          '<span><b>'+esc(it.name)+"</b>"+"<small>"+esc(accN(it.acc))+(it.more?" · has other numbers too: they stay":"")+"</small></span>"+
+          '<em>'+(on?"✓ Keep":"Remove")+"</em></label>"}).join("")+"</div>";
+      const body=!G.length?'<div class="st ok">✓ No duplicates. '+fmt(d.contacts)+" contacts checked ("+esc((d.accounts||[]).join(", "))+").</div>":
+        '<div class="st no">'+fmt(G.length)+" numbers are saved under 2+ names · "+fmt(fixed)+" keep the ERP name · choose the name for "+fmt(pick)+"</div>"+
+        '<p class="db-sm">Nothing has changed yet. First download the <b>Backup</b>. The other copies are removed only when you press "Yes, clean up". A contact that has another number stays; only this duplicate number is removed.</p>'+
         '<div class="db-dlist">'+G.map(row).join("")+"</div>"+
-        '<div class="db-sf"><div id="ddMsg" class="db-sm" hidden style="flex:1 1 100%"></div><button type="button" class="sl-btn ghost" data-bk>⬇ Backup</button><button type="button" class="sl-btn" data-go>🧹 Haan, saaf karo</button></div><p class="db-sm" style="margin:0">Haan dabate hi backup file apne aap download hogi.</p>';
+        '<div class="db-sf"><div id="ddMsg" class="db-sm" hidden style="flex:1 1 100%"></div><button type="button" class="sl-btn ghost" data-bk>⬇ Backup</button><button type="button" class="sl-btn" data-go>🧹 Yes, clean up</button></div><p class="db-sm" style="margin:0">The backup file downloads automatically when you press Yes.</p>';
       const b=sheet("🧹 Duplicate contacts",'<div class="db-gm" data-nocaps style="display:flex;flex-direction:column;gap:10px">'+body+"</div>");
       const say=(t,c)=>{const m=b.querySelector("#ddMsg");if(!m)return;m.hidden=false;m.className="db-sm "+(c||"");m.textContent=t};
       b.addEventListener("change",e=>{const r=e.target.closest("input[type=radio]");if(!r)return;const m=r.name.slice(2);picks[m]=Number(r.value);
-        r.closest(".db-dg").querySelectorAll(".db-dgi").forEach(l=>{const on=l.querySelector("input").checked;l.classList.toggle("on",on);l.querySelector("em").textContent=on?"✓ Rahega":"Hatega"})});
+        r.closest(".db-dg").querySelectorAll(".db-dgi").forEach(l=>{const on=l.querySelector("input").checked;l.classList.toggle("on",on);l.querySelector("em").textContent=on?"✓ Keep":"Remove"})});
       b.addEventListener("click",async e=>{
         if(e.target.closest("[data-bk]")){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
           const csv="\ufeff"+[["Gmail","Name","Numbers","Label"],...(d.backup||[])].map(r=>r.map(q).join(",")).join("\r\n");
           const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="contacts-backup-"+new Date().toISOString().slice(0,10)+".csv";a.click();
-          b.dataset.bk="1";say("✓ Backup download ho gaya ("+fmt((d.backup||[]).length)+" contacts).","warn");return}
+          b.dataset.bk="1";say("✓ Backup downloaded ("+fmt((d.backup||[]).length)+" contacts).","warn");return}
         const go=e.target.closest("[data-go]");
         if(go){if(!b.dataset.bk)b.querySelector("[data-bk]").click();
-          if(!await confirm(fmt(G.length)+" number ki baaki copies Gmail se hategi. Pakka?"))return;
-          go.disabled=true;go.textContent="Saaf ho raha hai…";
+          if(!await confirm("The extra copies of "+fmt(G.length)+" numbers will be removed from Gmail. Continue?"))return;
+          go.disabled=true;go.textContent="Cleaning up…";
           const x=await client.functions.invoke(GF,{body:{action:"dedupe_apply",run_id:d.run_id,picks}});
-          if(x.error){const m=await fnErr(x.error);say(m,"bad");go.disabled=false;go.textContent="🧹 Haan, saaf karo";await alert("Saaf nahi hua: "+m+(/already|old|Scan/i.test(m)?"\n\nBox band karke 🧹 Duplicate saaf karein dobara dabaiye.":""));return}
+          if(x.error){const m=await fnErr(x.error);say(m,"bad");go.disabled=false;go.textContent="🧹 Yes, clean up";await alert("Clean-up failed: "+m+(/already|old|Scan/i.test(m)?"\n\nClose this box and press 🧹 Clean duplicates again.":""));return}
           const r=x.data||{};b.remove();
-          {const T=[(r.ok?"✓ Saaf ho gaya: ":"Kuch hua, kuch reh gaya: ")+fmt(r.deleted)+" copy hatayi, "+fmt(r.changed)+" contact se number hataya"+(r.left?", "+fmt(r.left)+" baaki: dobara Duplicate saaf karein":"")+(r.errors&&r.errors.length?" · "+r.errors[0]:"")+". Phone me 5-10 minute me dikhega.",r.ok&&!r.left?"warn":"bad"];await alert(T[0]);gmail(T)}}
+          {const T=[(r.ok?"✓ Cleaned up: ":"Partly done: ")+fmt(r.deleted)+" copies removed, "+fmt(r.changed)+" contacts had a number removed"+(r.left?", "+fmt(r.left)+" left: press Clean duplicates again":"")+(r.errors&&r.errors.length?" · "+r.errors[0]:"")+". The phone will show it in 5-10 minutes.",r.ok&&!r.left?"warn":"bad"];await alert(T[0]);gmail(T)}}
       });
     }
     // Everything into the main Gmail: preview, backup, then copy (nothing deleted in the other Gmail).
     function moveAll(d,main){
       const A=d.accounts||[],accN=i=>(A[i]||{}).email||"Gmail";
-      const body='<div class="st no">'+fmt(d.copy)+" contact "+esc(main||"main Gmail")+" me aayenge · "+fmt(d.skip)+" pehle se hain (number / email same), woh dobara nahi aayenge</div>"+
-        '<div class="db-ddl">'+A.map((a,i)=>'<span class="db-acc'+(i?"":" main")+'">✉ '+esc(a.email)+" <small>"+(i?fmt(a.copy)+" aayenge":fmt(a.total)+" contacts")+"</small></span>").join("")+"</div>"+
-        '<p class="db-sm">Doosre Gmail me se kuch nahi hatega. Naye contacts main Gmail me label <b>Doosre Gmail se</b> me aayenge. Pehle duplicate saaf kar lijiye, phir yeh. Aakhir me phone ki Settings › Accounts › doosre Gmail › Contacts sync <b>off</b> kar dijiye: phone me sirf ek Gmail ke contacts dikhenge.</p>'+
-        (d.sample&&d.sample.length?'<div class="db-dlist">'+d.sample.map(x=>'<div class="db-dgi on fx"><span><b>'+esc(x.name)+"</b><small>"+esc(accN(x.acc))+(x.nums?" · "+esc(x.nums):"")+'</small></span><em>📥 Aayega</em></div>').join("")+
-          (d.copy>d.sample.length?'<p class="db-sm">… aur '+fmt(d.copy-d.sample.length)+"</p>":"")+"</div>":"")+
-        '<div class="db-sf"><div id="ddMsg" class="db-sm" hidden style="flex:1 1 100%"></div><button type="button" class="sl-btn ghost" data-bk>⬇ Backup</button><button type="button" class="sl-btn" data-go'+(d.copy?"":" disabled")+'>📥 Haan, le aao</button></div><p class="db-sm" style="margin:0">Haan dabate hi backup file apne aap download hogi.</p>';
-      const b=sheet("📥 Sab ek Gmail me",'<div class="db-gm" data-nocaps style="display:flex;flex-direction:column;gap:10px">'+body+"</div>");
+      const body='<div class="st no">'+fmt(d.copy)+" contacts will be copied to "+esc(main||"main Gmail")+" · "+fmt(d.skip)+" are already there (same number / email) and will not be copied again</div>"+
+        '<div class="db-ddl">'+A.map((a,i)=>'<span class="db-acc'+(i?"":" main")+'">✉ '+esc(a.email)+" <small>"+(i?fmt(a.copy)+" to copy":fmt(a.total)+" contacts")+"</small></span>").join("")+"</div>"+
+        '<p class="db-sm">Nothing is removed from the other Gmail accounts. New contacts go to the main Gmail under the label <b>From other Gmail</b>. Clean duplicates first, then do this. Finally, on the phone turn <b>off</b> Settings › Accounts › other Gmail › Contacts sync, so the phone shows contacts from one Gmail only.</p>'+
+        (d.sample&&d.sample.length?'<div class="db-dlist">'+d.sample.map(x=>'<div class="db-dgi on fx"><span><b>'+esc(x.name)+"</b><small>"+esc(accN(x.acc))+(x.nums?" · "+esc(x.nums):"")+'</small></span><em>📥 To copy</em></div>').join("")+
+          (d.copy>d.sample.length?'<p class="db-sm">… and '+fmt(d.copy-d.sample.length)+"</p>":"")+"</div>":"")+
+        '<div class="db-sf"><div id="ddMsg" class="db-sm" hidden style="flex:1 1 100%"></div><button type="button" class="sl-btn ghost" data-bk>⬇ Backup</button><button type="button" class="sl-btn" data-go'+(d.copy?"":" disabled")+'>📥 Yes, copy them</button></div><p class="db-sm" style="margin:0">The backup file downloads automatically when you press Yes.</p>';
+      const b=sheet("📥 All in one Gmail",'<div class="db-gm" data-nocaps style="display:flex;flex-direction:column;gap:10px">'+body+"</div>");
       const say=(t,c)=>{const m=b.querySelector("#ddMsg");m.hidden=false;m.className="db-sm "+(c||"");m.textContent=t};
       b.addEventListener("click",async e=>{
         if(e.target.closest("[data-bk]")){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
           const csv="\ufeff"+[["Gmail","Name","Numbers","Emails"],...(d.backup||[])].map(r=>r.map(q).join(",")).join("\r\n");
           const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="contacts-backup-"+new Date().toISOString().slice(0,10)+".csv";a.click();
-          b.dataset.bk="1";say("✓ Backup download ho gaya ("+fmt((d.backup||[]).length)+" contacts).","warn");return}
+          b.dataset.bk="1";say("✓ Backup downloaded ("+fmt((d.backup||[]).length)+" contacts).","warn");return}
         const go=e.target.closest("[data-go]");
         if(go){if(!b.dataset.bk)b.querySelector("[data-bk]").click();
-          if(!await confirm(fmt(d.copy)+" contact "+(main||"main Gmail")+" me copy honge. Pakka?"))return;
-          go.disabled=true;go.textContent="Copy ho raha hai…";
+          if(!await confirm(fmt(d.copy)+" contacts will be copied to "+(main||"main Gmail")+". Continue?"))return;
+          go.disabled=true;go.textContent="Copying…";
           const x=await client.functions.invoke(GF,{body:{action:"move_apply",run_id:d.run_id}});
-          if(x.error){const m=await fnErr(x.error);say(m,"bad");go.disabled=false;go.textContent="📥 Haan, le aao";await alert("Contacts nahi aaye: "+m+(/already|old|again/i.test(m)?"\n\nBox band karke 📥 wala button dobara dabaiye.":""));return}
+          if(x.error){const m=await fnErr(x.error);say(m,"bad");go.disabled=false;go.textContent="📥 Yes, copy them";await alert("Contacts were not copied: "+m+(/already|old|again/i.test(m)?"\n\nClose this box and press the 📥 button again.":""));return}
           const r=x.data||{};b.remove();
-          {const T=[(r.ok?"✓ Ho gaya: ":"Kuch hua, kuch reh gaya: ")+fmt(r.copied)+" contact main Gmail me aa gaye"+(r.left?", "+fmt(r.left)+" baaki: dobara dabaiye":"")+(r.errors&&r.errors.length?" · "+r.errors[0]:"")+". Ab phone me doosre Gmail ka Contacts sync off kar dijiye.",r.ok?"warn":"bad"];await alert(T[0]);gmail(T)}}
+          {const T=[(r.ok?"✓ Done: ":"Partly done: ")+fmt(r.copied)+" contacts copied to the main Gmail"+(r.left?", "+fmt(r.left)+" left: press again":"")+(r.errors&&r.errors.length?" · "+r.errors[0]:"")+". Now turn off Contacts sync for the other Gmail on the phone.",r.ok?"warn":"bad"];await alert(T[0]);gmail(T)}}
       });
     }
     // Every name in the main Gmail in CAPITAL letters (Mohit, 28 Nov 2026): preview, auto backup, one OK.
     function upperAll(d,main){
       const L=d.sample||[];
-      const body='<div class="st no">'+(d.count?fmt(d.count)+" naam CAPITAL letters me honge ("+esc(main||"main Gmail")+"). Number nahi badlenge.":"Sab naam pehle se CAPITAL me hain ✓")+"</div>"+
+      const body='<div class="st no">'+(d.count?fmt(d.count)+" names will change to CAPITAL letters ("+esc(main||"main Gmail")+"). Numbers will not change.":"All names are already in CAPITALS ✓")+"</div>"+
         (L.length?'<div class="db-dlist">'+L.map(x=>'<div class="db-dgi on fx"><span><small>'+esc(x.from)+'</small><b>'+esc(x.to)+"</b></span></div>").join("")+
-          (d.count>L.length?'<p class="db-sm">… aur '+fmt(d.count-L.length)+"</p>":"")+"</div>":"")+
-        '<div class="db-sf"><div id="ddMsg" class="db-sm" hidden style="flex:1 1 100%"></div><button type="button" class="sl-btn ghost" data-bk>⬇ Backup</button><button type="button" class="sl-btn" data-go'+(d.count?"":" disabled")+'>🔠 Haan, CAPITAL karo</button></div>'+
-        '<p class="db-sm" style="margin:0">Haan dabate hi backup file apne aap download hogi.</p>';
-      const b=sheet("🔠 Sab naam CAPITAL",'<div class="db-gm" data-nocaps style="display:flex;flex-direction:column;gap:10px">'+body+"</div>");
+          (d.count>L.length?'<p class="db-sm">… and '+fmt(d.count-L.length)+"</p>":"")+"</div>":"")+
+        '<div class="db-sf"><div id="ddMsg" class="db-sm" hidden style="flex:1 1 100%"></div><button type="button" class="sl-btn ghost" data-bk>⬇ Backup</button><button type="button" class="sl-btn" data-go'+(d.count?"":" disabled")+'>🔠 Yes, make CAPITALS</button></div>'+
+        '<p class="db-sm" style="margin:0">The backup file downloads automatically when you press Yes.</p>';
+      const b=sheet("🔠 All names in CAPITALS",'<div class="db-gm" data-nocaps style="display:flex;flex-direction:column;gap:10px">'+body+"</div>");
       const say=(t,c)=>{const m=b.querySelector("#ddMsg");m.hidden=false;m.className="db-sm "+(c||"");m.textContent=t};
       b.addEventListener("click",async e=>{
         if(e.target.closest("[data-bk]")){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
-          const csv="\ufeff"+[["Purana naam","Naya naam"],...(d.backup||[])].map(r=>r.map(q).join(",")).join("\r\n");
+          const csv="\ufeff"+[["Old name","New name"],...(d.backup||[])].map(r=>r.map(q).join(",")).join("\r\n");
           const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="names-backup-"+new Date().toISOString().slice(0,10)+".csv";a.click();
-          b.dataset.bk="1";say("✓ Backup download ho gaya ("+fmt((d.backup||[]).length)+" naam).","warn");return}
+          b.dataset.bk="1";say("✓ Backup downloaded ("+fmt((d.backup||[]).length)+" names).","warn");return}
         const go=e.target.closest("[data-go]");
         if(go){if(!b.dataset.bk)b.querySelector("[data-bk]").click();
-          if(!await confirm(fmt(d.count)+" naam CAPITAL letters me honge. Pakka?"))return;
-          go.disabled=true;go.textContent="Badal raha hai…";
+          if(!await confirm(fmt(d.count)+" names will change to CAPITAL letters. Continue?"))return;
+          go.disabled=true;go.textContent="Updating…";
           const x=await client.functions.invoke(GF,{body:{action:"upper_apply",run_id:d.run_id}});
-          if(x.error){const m=await fnErr(x.error);say(m,"bad");go.disabled=false;go.textContent="🔠 Haan, CAPITAL karo";await alert("Naam nahi badle: "+m+(/already|old|again/i.test(m)?"\n\nBox band karke 🔠 wala button dobara dabaiye.":""));return}
+          if(x.error){const m=await fnErr(x.error);say(m,"bad");go.disabled=false;go.textContent="🔠 Yes, make CAPITALS";await alert("Names were not changed: "+m+(/already|old|again/i.test(m)?"\n\nClose this box and press the 🔠 button again.":""));return}
           const r=x.data||{};b.remove();
-          {const T=[(r.ok?"✓ Ho gaya: ":"Kuch hua, kuch reh gaya: ")+fmt(r.changed)+" naam CAPITAL ho gaye"+(r.left?", "+fmt(r.left)+" baaki: 🔠 button dobara dabaiye":"")+(r.errors&&r.errors.length?" · "+r.errors[0]:"")+". Phone me 5-10 minute me dikhega.",r.ok?"warn":"bad"];await alert(T[0]);gmail(T)}}
+          {const T=[(r.ok?"✓ Done: ":"Partly done: ")+fmt(r.changed)+" names changed to CAPITALS"+(r.left?", "+fmt(r.left)+" left: press the 🔠 button again":"")+(r.errors&&r.errors.length?" · "+r.errors[0]:"")+". The phone will show it in 5-10 minutes.",r.ok?"warn":"bad"];await alert(T[0]);gmail(T)}}
       });
     }
     // Back from the Google page (?code=...&state=...): finish the login, then sync.
@@ -620,16 +620,16 @@
       const u=new URLSearchParams(location.search),code=u.get("code"),state=u.get("state"),ge=u.get("error");
       if(!code&&!ge)return false;
       history.replaceState(null,"",location.pathname);
-      if(ge){gmail(["Google login cancel ho gaya ("+ge+"). Phir se Connect Gmail dabaiye.","bad"]);return true}
-      ERPShell.toast?.("Gmail connect ho raha hai, sab number bhej rahe hain…");
+      if(ge){gmail(["Google sign-in was cancelled ("+ge+"). Press Connect Gmail again.","bad"]);return true}
+      ERPShell.toast?.("Connecting Gmail and sending all numbers…");
       const x=await client.functions.invoke(GF,{body:{action:"callback",code,state}});
       if(x.error){gmail([await fnErr(x.error),"bad"]);return true}
-      if(x.data&&x.data.extra){gmail(["✓ "+(x.data.email||"Gmail")+" jud gaya. Ab 🧹 Duplicate saaf karein dabaiye.","warn"]);return true}
-      const r=x.data.result||{};gmail(r.ok?["✓ Gmail connected. "+fmt(r.total)+" contacts Gmail me save ho gaye.","warn"]:["Connected, lekin sync me problem: "+(r.error||""),"bad"]);return true;
+      if(x.data&&x.data.extra){gmail(["✓ "+(x.data.email||"Gmail")+" added. Now press 🧹 Clean duplicates.","warn"]);return true}
+      const r=x.data.result||{};gmail(r.ok?["✓ Gmail connected. "+fmt(r.total)+" contacts saved in Gmail.","warn"]:["Connected, but the sync had a problem: "+(r.error||""),"bad"]);return true;
     }
     // ---- Admin: phone contacts file (.vcf) ----
     async function vcf(){
-      if(!await confirm("Sab numbers ka contacts file (.vcf) download hoga. Phone me kholte hi sab number save ho jayenge. Yeh sirf Admin kar sakta hai aur iska record rahega."))return;
+      if(!await confirm("A contacts file (.vcf) with all numbers will download. Opening it on a phone saves every number. Only Admin can do this, and it is recorded."))return;
       const r=await client.rpc("lwb_dial_export");
       if(r.error){ERPShell.toast?.(r.error.message,"error");return}
       const lbl={PARTY:"Party",TEAM:"Team",STAFF:"Staff",DRIVER:"Driver",VEHICLE:"Truck",SERVICE:"Service",COMPANY:"Company"};
@@ -642,7 +642,7 @@
       me=await S.start(["admin","manager","accounts","sales","warehouse","cashier","transport"]);if(!me)return;
       el("lFrom").value=today();el("lTo").value=today();
       el("addVeh").hidden=!canVeh();
-      el("note").textContent=(me.role==="admin"?"Admin ko poora number dikhta hai, baaki logon ko aadha. ":"Number aadha chhupa rahega. ")+"Call dabate hi record banta hai (kisne, kisko, kab). Website call ki duration ya recording nahi le sakti.";
+      el("note").textContent=(me.role==="admin"?"Admin sees the full number; others see it partly hidden. ":"Numbers are partly hidden. ")+"Every Call press is recorded (who called whom, and when). The website cannot record call duration or audio.";
       document.addEventListener("click",async e=>{
         const t=e.target.closest("[data-tab]");if(t){tab=t.dataset.tab;limit=150;drawTabs();if(tab==="log")loadLog();else drawBook();return}
         if(e.target.id==="more"){limit+=300;drawBook();return}
@@ -666,7 +666,7 @@
         const x=contacts().find(c=>c.kind===r.dataset.k&&c.ref===r.dataset.r);if(!x)return;
         const pt=e.target.closest("[data-pt]");
         if(pt){const nt=pt.dataset.pt==="RT"?"WS":"RT";
-          if(!await confirm(x.name+"\n\n"+(nt==="RT"?"Retail (RT)":"Wholesale (WS)")+" party banayein? Contacts me naam: … "+nt))return;
+          if(!await confirm(x.name+"\n\n"+(nt==="RT"?"Retail (RT)":"Wholesale (WS)")+" party? Contact name will end with: … "+nt))return;
           const u=await client.rpc("lwb_set_party_type",{p_customer_ids:[x.ref],p_type:nt});
           if(u.error){ERPShell.toast?.(u.error.message,"error");return}
           x.tag=nt;if(x.save_as)x.save_as=x.save_as.replace(/ (WS|RT)$/," "+nt);drawBook();ERPShell.toast?.("Saved: "+nt,"success");return}

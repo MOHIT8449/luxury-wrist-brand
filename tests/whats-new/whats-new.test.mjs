@@ -7,7 +7,7 @@ import {readFile} from 'node:fs/promises';
 const ROLES=new Set(['*','admin','manager','accounts','cashier','sales','warehouse','transport','driver']);
 const j=JSON.parse(await readFile(new URL('../../whats-new.json',import.meta.url),'utf8'));
 
-test('whats-new.json: every entry has id, date, roles, EN + HI text',()=>{
+test('whats-new.json: every entry has id, date, roles, English text only (no Hindi)',()=>{
   assert.ok(Array.isArray(j.items)&&j.items.length>0);
   const ids=new Set();
   for(const i of j.items){
@@ -16,11 +16,11 @@ test('whats-new.json: every entry has id, date, roles, EN + HI text',()=>{
     assert.match(i.date,/^\d{4}-\d{2}-\d{2}$/,'date of '+i.id);
     assert.ok(Array.isArray(i.roles)&&i.roles.length&&i.roles.every(r=>ROLES.has(r)),'roles of '+i.id+': '+i.roles);
     if(i.page)assert.match(i.page,/^[a-z0-9-]+\.html(#[\w-]*)?$/,'page of '+i.id);
-    for(const L of ['en','hi']){
-      assert.ok(i[L]&&i[L].t&&i[L].t.trim()&&i[L].d&&i[L].d.trim(),L+' text of '+i.id);
-      assert.ok(i[L].t.length<=90&&i[L].d.length<=320,L+' text of '+i.id+' too long');
-    }
-    assert.match(i.hi.t+i.hi.d,/[ऀ-ॿ]/,'hi text of '+i.id+' is in Hindi');
+    assert.ok(i.en&&i.en.t&&i.en.t.trim()&&i.en.d&&i.en.d.trim(),'en text of '+i.id);
+    assert.ok(i.en.t.length<=90&&i.en.d.length<=320,'en text of '+i.id+' too long');
+    // English only (Mohit, 21 Dec 2026): no "hi" block and no Devanagari anywhere in an entry.
+    assert.equal(i.hi,undefined,'entry '+i.id+' has a Hindi (hi) block: English only');
+    assert.doesNotMatch(JSON.stringify(i),/[\u0900-\u097F]/,'entry '+i.id+' has Hindi text: English only');
   }
 });
 test('whats-new.json: newest on top, ids go down by date',()=>{
@@ -59,7 +59,7 @@ const require=createRequire(import.meta.url);
 let chromium;try{({chromium}=require('playwright'))}catch(e){}
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const shots=process.env.WN_SHOTS||'';
-test('panel: Admin only, numbered, EN / HI, OK saves the top id',{skip:!chromium&&'playwright not installed'},async()=>{
+test('panel: Admin only, numbered, English only, OK saves the top id',{skip:!chromium&&'playwright not installed'},async()=>{
   const srv=createServer(async(q,s)=>{try{const p=decodeURIComponent(new URL(q.url,'http://x').pathname);const b=await readFile(join(root,p));
     s.writeHead(200,{'content-type':{'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json'}[extname(p)]||'application/octet-stream'});s.end(b)}catch(e){s.writeHead(404);s.end()}});
   await new Promise(r=>srv.listen(0,r));const base='http://127.0.0.1:'+srv.address().port+'/tests/whats-new/fixture.html';
@@ -88,8 +88,9 @@ test('panel: Admin only, numbered, EN / HI, OK saves the top id',{skip:!chromium
     assert.equal((await p.evaluate(()=>fetched))[0],'Bearer tok-admin','list asked with login token');
     assert.equal((await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)),true,'no sideways scroll');
     await shot(p,'3-admin-all-roles-web.png');
-    await p.click('.lwb-wn-lang button[data-l=en]');
+    assert.equal(await p.$('.lwb-wn-lang'),null,'no language toggle: English only');
     assert.match(await p.locator('.lwb-wn-hd').textContent(),/What's new/);
+    assert.doesNotMatch(await p.locator('.lwb-wn').textContent(),/[\u0900-\u097F]/,'no Hindi in the panel, even with an old lang=hi setting');
     await p.click('.lwb-wn-ok');
     assert.equal(await p.$('.lwb-wn'),null,'closed after OK');
     assert.deepEqual(await p.evaluate(()=>marked),[Math.max(...rows.map(i=>i.id))]);
