@@ -430,7 +430,7 @@ function dlGroups(){const m=new Map();if(!window.LWBDriverLater)return m;
   return m;}
 const dlCell=(o,a)=>{if(!window.LWBDriverLater||!LWBDriverLater.pending(a)||isPickup(o)||!['transport_allocated','loading','loaded','invoiced'].includes(o.status))return '';
   const g=dlGroups().get(String(a.vehicle_no).toUpperCase().replace(/[^A-Z0-9]/g,''));if(!g)return '';
-  return LWBDriverLater.badge()+(['warehouse','manager','admin','transport'].includes(role)?`<button type="button" class="dlBtn" style="margin-top:4px" data-dlpick="${safe(g.ids.join(','))}" data-dlveh="${safe(g.vehicle)}">👤 Pick driver</button>`:'');};
+  return '<span class="dlCell">'+LWBDriverLater.badge()+(['warehouse','manager','admin','transport'].includes(role)?`<button type="button" class="dlBtn" data-dlpick="${safe(g.ids.join(','))}" data-dlveh="${safe(g.vehicle)}">👤 Pick driver</button>`:'')+'</span>';};
 // 21 Dec 2026 (Mohit): a vehicle in loading or out for delivery is not loaded again until that delivery is entered.
 let busyList=[];
 const vbusy=o=>{if(o.status!=='transport_allocated')return null;const a=assignment(o.id),k=String(a.vehicle_no||'').toUpperCase().replace(/[^A-Z0-9]/g,'');

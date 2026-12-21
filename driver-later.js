@@ -15,6 +15,7 @@
   const css=`span.dlBadge{display:inline-block!important;background:#fff4e0!important;color:#8a4b00!important;border:1px solid #f1c27d!important;border-radius:99px!important;padding:1px 8px!important;font:800 11.5px/1.5 system-ui,Arial,sans-serif!important;white-space:nowrap;vertical-align:middle;margin:2px 4px 2px 0}
 button.dlBtn{display:inline-block;border:1px solid #c98a1b!important;background:#fff8ea!important;color:#7a4300!important;border-radius:8px!important;padding:5px 10px!important;min-height:0!important;font:800 12.5px/1.2 system-ui,Arial,sans-serif!important;cursor:pointer;white-space:nowrap;box-shadow:none!important;width:auto!important;margin:2px 0}
 button.dlBtn:hover{background:#ffefcc!important}
+.dlCell{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%;vertical-align:middle}.dlCell>*{margin:0!important}
 .dlOv{position:fixed;inset:0;background:#0b1a1d99;z-index:9999;display:flex;align-items:center;justify-content:center;padding:10px}
 .dlBox{background:#fff;border-radius:14px;width:min(460px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 18px 50px #0006;font:14px system-ui,Arial,sans-serif;color:#182230}
 .dlHd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #e6eaef}.dlHd h3{margin:0;font-size:16px;flex:1;min-width:0}
