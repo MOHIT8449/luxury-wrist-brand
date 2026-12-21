@@ -3186,6 +3186,14 @@ function isSlipBrandOrder(order) {
   return !!(items && items.length && items.every(item => slipCos.has(itemBrand(item))));
 }
 
+/* Rajnigandha direct out (lwb_rajni_direct_out_setup.sql, Mohit 21 Dec 2026): every SKU of a direct_out brand.
+   Its 🚚 Transport save takes it straight to Out for delivery (no Loading / Loaded step). */
+function isDirectOutOrder(order) {
+  const cos = new Set(brandCompanies.filter(c => c.direct_out === true).map(c => c.id));
+  const items = cos.size && skuBrandMap && order && orderItemsCache.get(order.id);
+  return !!(items && items.length && items.every(item => cos.has(itemBrand(item))));
+}
+
 /* SKU lines of many orders, 150 ids per call, kept for the session. Also fills the Lines column. */
 async function loadItemsFor(ids) {
   const need = [...new Set(ids)].filter(id => id && !orderItemsCache.has(id));
@@ -6593,7 +6601,9 @@ async function saveApprovedTransport(){
       selectedOrder.status="transport_allocated";
       document.getElementById("dStatus").textContent=selectedOrder.status;
     }
-    allocationStatus("Saved! Driver: "+payload.driver_name+", Vehicle: "+payload.vehicle_no+", Godown Manager: "+payload.loading_person+"."+(trip?" Trip "+trip.trip_no+(trip.kind==="PORTER"&&!trip.rent?" (Porter: rent is asked later)":"")+".":"")+" Both are notified.");
+    const directOut=isDirectOutOrder(selectedOrder);
+    allocationStatus("Saved! Driver: "+payload.driver_name+", Vehicle: "+payload.vehicle_no+", Godown Manager: "+payload.loading_person+"."+(trip?" Trip "+trip.trip_no+(trip.kind==="PORTER"&&!trip.rent?" (Porter: rent is asked later)":"")+".":"")+
+      (directOut?" Gone straight to Out for delivery (no loading step). The driver marks each delivery in his app.":" Both are notified."));
     const more=await sugApplyRest(payload,trip,id);
     if(more)allocationStatus(document.getElementById("poAllocationStatus").textContent+" "+more);
     // Third-party hired vehicle: the trip rent popup (trip-rent-ask.js) asks the rent of a new vehicle + party.
