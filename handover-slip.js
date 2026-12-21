@@ -54,7 +54,7 @@
       '<div class="meta"><div><span>Date</span><b>'+dmy(S.day)+'</b></div><div><span>Time</span><b>'+hm(S.at)+'</b></div>'+
       '<div><span>Given by</span><b>'+esc(S.by_name)+'</b>'+(role(S.by_role)?' <i class="mut">'+role(S.by_role)+'</i>':"")+'</div>'+
       '<div><span>Bag / seal</span><b>'+(S.bag_no?esc(S.bag_no):"________")+'</b></div>'+
-      '<div style="grid-column:1/-1"><span>Given to</span><b>'+P.map(p=>(String(p.to_role||"").toLowerCase()==="admin"?"🔒 Tijori · ":"")+esc(p.to_name)+(P.length>1?" ("+rs(p.amount)+")":"")).join(" + ")+'</b></div></div>'+
+      '<div style="grid-column:1/-1"><span>Given to</span><b>'+P.map(p=>(String(p.to_role||"").toLowerCase()==="admin"?"🔒 Safe · ":"")+esc(p.to_name)+(P.length>1?" ("+rs(p.amount)+")":"")).join(" + ")+'</b></div></div>'+
       '<div class="h3">Notes count</div>'+
       '<table class="qt"><thead><tr><th>Note</th><th></th><th class="n">Qty (pcs)</th><th></th><th class="n">Amount</th></tr></thead><tbody>'+rows+
       '<tr><td><b>Coins</b></td><td></td><td class="n">—</td><td class="n mut">=</td><td class="n"><b>'+(coins?rs(coins):"—")+'</b></td></tr></tbody>'+

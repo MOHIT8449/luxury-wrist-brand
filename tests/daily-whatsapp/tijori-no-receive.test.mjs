@@ -71,6 +71,8 @@ const sql = await readFile(new URL('lwb_acc_tijori_no_receive_setup.sql', root),
 await db.exec(handover);
 await db.exec(sql);
 await db.exec(sql);               // safe to run again
+// English only (21 Dec 2026): the live database also has lwb_english_only_setup.sql ("Safe", not "Tijori").
+await db.exec(await readFile(new URL('lwb_english_only_setup.sql', root), 'utf8'));
 const q1 = async (s, a = []) => (await db.query(s, a)).rows[0];
 const as = u => db.exec(`select set_config('request.jwt.claim.sub','${u}',false)`);
 const calls = async () => (await q1('select count(*)::int n from net.calls')).n;
@@ -100,16 +102,16 @@ test('split night cash: Admin part received at once, his own notes; cashier part
   assert.deepEqual(rows[0].part_notes, {500: 400});
   assert.equal(rows[1].auto_tijori, false);
   const bell = await q1(`select title, message from erp_notifications where user_id='${U.mohit}' order by id desc limit 1`);
-  assert.match(bell.title, /Tijori: Rs 200000 from Yogesh Patel/);
+  assert.match(bell.title, /Safe: Rs 200000 from Yogesh Patel/);
   assert.match(bell.message, /No Received needed/);
   assert.equal(await calls(), before + 1);
   M = await claim(B);
   assert.deepEqual(M.map(m => m.to), ['919512297456']);                      // only Admin, at once
   const tr = M[0].doc.rows.filter(x => x[0] === 'tr').map(x => x[1]);
-  assert.deepEqual(tr[0], ['MOHIT VAGHELA (Admin)', '2,00,000', '2,00,000', 'Tijori']);
+  assert.deepEqual(tr[0], ['MOHIT VAGHELA (Admin)', '2,00,000', '2,00,000', 'Safe']);
   assert.deepEqual(tr[1], ['VISHAL PATEL (Sales Head)', '59,061', '—', 'Waiting']);
   assert.deepEqual(tr[2], ['₹ 500', '400', '×', '2,00,000']);
-  assert.ok(M[0].doc.rows.some(x => x[0] === 'sec' && /Notes to MOHIT VAGHELA \(tijori\)/.test(x[1])));
+  assert.ok(M[0].doc.rows.some(x => x[0] === 'sec' && /Notes to MOHIT VAGHELA \(safe\)/.test(x[1])));
   assert.deepEqual(await claim(B), []);                                       // once
 });
 

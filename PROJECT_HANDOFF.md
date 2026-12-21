@@ -1,5 +1,18 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 21 December 2026 — English only: no Hindi in the app (Mohit)
+Mohit: "no Hindi word anywhere in the project, professional English". Every visible Hindi / Hinglish text is now English:
+Transport Allocation (trip suggestions), Driver Trip (turn banner + spoken directions, now `en-IN` voice), Dial Book (whole page +
+`dial-book.js` popups, call results, PC call help, vehicle + driver popup), System Test page and its robot (`tests/system/run.mjs`
+titles / reasons), location-blocked help (`live-location.js`), Gate duty and Payment Hide hints, Live Tracking, Accounts
+("Tijori" -> "Safe", "Godown pe rakha" -> "Kept at the godown"), Direct Vehicle ("Account closed"), Gmail sync error.
+The driver WhatsApp location message is English. What's new panel: English only, the EN / हिंदी toggle and every `hi` block are
+gone; `tests/whats-new` now fails an entry with Hindi (CLAUDE.md updated).
+`lwb_english_only_setup.sql` (new): godown address back to English, Hindi part dropped from 5 old auto tasks, "Safe" in the night
+cash WhatsApp / bells / notes, English "Location off" and "Approval request" bells (latest function bodies, text only).
+Kept on purpose: Hindi words the app *reads* (search aliases like "लेजर", WhatsApp bot commands like "ऑर्डर") and the customer
+WhatsApp order bot's English / हिंदी / ગુજરાતી choice (English is the default). Old SQL files are not edited (they would re-run).
+
 ## 21 December 2026 — Link rate pack from All Listings (Mohit)
 `listings.html`: a SKU with no rate pack shows an orange "Link rate pack" box in Landing & Rate. Tapping it (or the "No rate pack" tag, the link icon in Additional Info, the side panel button or ⋮ → Link / Change rate pack) opens a small box listing active packs with list rate and landing. The single clear match from `pack-match.js` (same rule as Rate & Scheme auto-link) is ticked and shown first, then packs of the same size. Save calls `lwb_link_rate_skus` (same RPC and Admin / Sales Head check as Rate & Scheme → SKU Link), then the list reloads. A linked SKU can change or remove its pack from ⋮. "+ New pack" opens Rate & Scheme. No SQL change.
 

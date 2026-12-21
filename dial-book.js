@@ -10,8 +10,8 @@
 (function(){
   'use strict';
   const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const RESULTS=[["TALKED","✅ Baat hui"],["NO_ANSWER","📵 Nahi uthaya"],["ORDER","🛒 Order mila"],["PAYMENT","💰 Payment"],
-    ["ON_WAY","🚚 Raste me"],["BUSY","⏳ Busy / baad me"],["WRONG","❌ Galat number"]];
+  const RESULTS=[["TALKED","✅ Spoke"],["NO_ANSWER","📵 No answer"],["ORDER","🛒 Got order"],["PAYMENT","💰 Payment"],
+    ["ON_WAY","🚚 On the way"],["BUSY","⏳ Busy / call later"],["WRONG","❌ Wrong number"]];
   const toast=(m,t)=>{if(window.ERPShell&&ERPShell.toast)ERPShell.toast(m,t||"success");else if(t==="error")alert(m)};
   const nice=m=>/lwb_dial|lwb_vehicle/.test(m||"")&&/function|does not exist|schema cache/.test(m||"")?"Dial Book is not set up yet (lwb_dial_book_setup.sql).":String(m||"Something went wrong");
   function css(){
@@ -92,38 +92,38 @@
     css();document.querySelectorAll(".dl-pc").forEach(b=>b.remove());
     const bar=document.createElement("div");bar.className="dl-pc";
     bar.innerHTML='<div class="t">💻 <b>'+esc(name)+'</b><button type="button" data-x aria-label="Close">✕</button></div>'+
-      '<div class="n">+91 '+esc(spaced(mobile))+'</div><p>Phone Link se aapke phone (SIM) se call lag raha hai. Awaaz PC ke speaker / headset me.</p>'+
-      '<div class="b"><button type="button" data-tel>📞 Dobara</button><button type="button" data-cp>📋 Copy</button><button type="button" data-help>❓ Setup</button></div>';
+      '<div class="n">+91 '+esc(spaced(mobile))+'</div><p>Calling from your phone (SIM) through Phone Link. Audio plays on the PC speaker / headset.</p>'+
+      '<div class="b"><button type="button" data-tel>📞 Call again</button><button type="button" data-cp>📋 Copy</button><button type="button" data-help>❓ Setup</button></div>';
     document.body.appendChild(bar);
     bar.addEventListener("click",async e=>{
       if(e.target.closest("[data-x]")){bar.remove();return}
       if(e.target.closest("[data-tel]")){location.href="tel:+91"+mobile;return}
-      if(e.target.closest("[data-cp]")){try{await navigator.clipboard.writeText(mobile);toast("Number copy ho gaya")}catch(_){prompt("Number",mobile)}return}
+      if(e.target.closest("[data-cp]")){try{await navigator.clipboard.writeText(mobile);toast("Number copied")}catch(_){prompt("Number",mobile)}return}
       if(e.target.closest("[data-help]"))pcHelp();
     });
   }
   const PC_STEPS=[
-    ["PC","Windows 10 / 11 me Start dabake <b>Phone Link</b> app kholein (pehle se hota hai)."],
-    ["Phone","Android phone me Play Store se <b>Link to Windows</b> app daalein. PC par aaya QR code phone se scan karein."],
-    ["Dono","Phone aur PC dono me <b>Bluetooth ON</b>. Phone Link me <b>Calls</b> → <b>Get started</b> → dono par same code aaye to <b>Pair</b>."],
-    ["Phone","Phone par jo bhi permission maange (Phone, Contacts, Call history) sab <b>Allow</b>."],
-    ["PC","PC <b>Settings → Apps → Default apps</b> → upar search me <b>TEL</b> likhein → <b>Phone Link</b> chunein."],
-    ["ERP","Kisi bhi page par 📞 dabayein. Chrome puchhe \"Open Phone Link?\" to <b>Always allow</b> tick karke <b>Open</b>. Bas, call lag jayega."]];
+    ["PC","On Windows 10 / 11, press Start and open the <b>Phone Link</b> app (it is already installed)."],
+    ["Phone","On the Android phone, install <b>Link to Windows</b> from the Play Store. Scan the QR code shown on the PC with the phone."],
+    ["Both","Turn <b>Bluetooth ON</b> on both the phone and the PC. In Phone Link open <b>Calls</b> → <b>Get started</b> → when both show the same code, press <b>Pair</b>."],
+    ["Phone","On the phone, <b>Allow</b> every permission it asks for (Phone, Contacts, Call history)."],
+    ["PC","On the PC open <b>Settings → Apps → Default apps</b> → type <b>TEL</b> in the search at the top → choose <b>Phone Link</b>."],
+    ["ERP","Press 📞 on any page. When Chrome asks \"Open Phone Link?\", tick <b>Always allow</b> and press <b>Open</b>. The call starts."]];
   function pcHelp(){
     css();document.querySelectorAll(".dl-back.pch").forEach(b=>b.remove());
     const back=document.createElement("div");back.className="dl-back pch";
-    back.innerHTML='<div class="dl-pop" role="dialog" aria-modal="true" aria-label="PC se call setup"><div class="dl-h"><h3>💻 PC se call (Phone Link)<small>Ek baar setup, phir ERP ka 📞 PC se chalega</small></h3><button type="button" class="dl-x" data-x aria-label="Close">✕</button></div>'+
+    back.innerHTML='<div class="dl-pop" role="dialog" aria-modal="true" aria-label="Call from PC setup"><div class="dl-h"><h3>💻 Call from PC (Phone Link)<small>Set up once, then the ERP 📞 button works from the PC</small></h3><button type="button" class="dl-x" data-x aria-label="Close">✕</button></div>'+
       '<div class="dl-b"><ol class="dl-steps">'+PC_STEPS.map(([w,t])=>"<li><span>"+w+"</span><div>"+t+"</div></li>").join("")+"</ol>"+
-      '<p class="dl-name">✅ Call aapke <b>usi phone ke number</b> se jayega. Phone jeb ya table par rahe, 10 meter ke andar, Bluetooth ON.</p>'+
-      '<p class="dl-hint">Headset / earphone PC me lagayein to awaaz saaf rahegi. iPhone bhi chalega (Windows 11). Har call ERP me log hota hai.</p></div>'+
-      '<div class="dl-ft"><button type="button" class="wa" data-x>Theek hai</button></div></div>';
+      '<p class="dl-name">✅ The call goes out from <b>the number of that same phone</b>. Keep the phone in your pocket or on the desk, within 10 metres, with Bluetooth ON.</p>'+
+      '<p class="dl-hint">Plug a headset / earphones into the PC for clear audio. iPhone works too (Windows 11). Every call is logged in the ERP.</p></div>'+
+      '<div class="dl-ft"><button type="button" class="wa" data-x>OK</button></div></div>';
     document.body.appendChild(back);
     back.addEventListener("click",e=>{if(e.target===back||e.target.closest("[data-x]"))back.remove()});
   }
   function resultBar(client,id,name){
     document.querySelectorAll(".dl-bar").forEach(b=>b.remove());
     const bar=document.createElement("div");bar.className="dl-bar";let pick=null;
-    bar.innerHTML='<div class="t">📞 <b>'+esc(name)+'</b><small style="color:#6b7785">Call kaisa raha?</small><button type="button" data-x aria-label="Close">✕</button></div>'+
+    bar.innerHTML='<div class="t">📞 <b>'+esc(name)+'</b><small style="color:#6b7785">How did the call go?</small><button type="button" data-x aria-label="Close">✕</button></div>'+
       '<div class="dl-chips">'+RESULTS.map(([k,l])=>'<button type="button" data-r="'+k+'">'+esc(l)+"</button>").join("")+"</div>"+
       '<div class="dl-note"><input maxlength="300" placeholder="Note (optional)"><button type="button" data-save>Save</button></div>';
     document.body.appendChild(bar);
@@ -149,11 +149,11 @@
   function waText(x){
     // Google Maps place link first (Mohit, 28 Nov): WhatsApp shows the godown photo card for it. lat / lng only if no link.
     const maps=x.map_url||("https://maps.google.com/?q="+Number(x.lat).toFixed(6)+","+Number(x.lng).toFixed(6));
-    // Message in Hindi (Mohit, 28 Nov): drivers read Hindi best. Link + address: Live Tracking > ⚙ Settings (lwb_godown_link_edit_setup.sql).
-    const hi=String(x.address||"").trim();
-    return maps+"\n\nनमस्ते"+(x.name?" "+x.name+" जी":"")+",\nलक्ज़री रिस्ट ब्रांड गोदाम (लक्ज़री वेयरहाउस, सूरत) का लोकेशन ऊपर दिया है।"+
-      (hi?"\nपता: "+hi:"")+"\nगाड़ी: "+x.vehicle_no+
-      (x.my_mobile?"\nपहुँचकर इस नंबर पर कॉल करें: "+x.my_mobile+(x.my_name?" ("+String(x.my_name).split(/\s+/)[0]+")":""):"");
+    // Message in English (Mohit, 21 Dec 2026: no Hindi anywhere). Link + address: Live Tracking > ⚙ Settings (lwb_godown_link_edit_setup.sql).
+    const addr=String(x.address||"").trim();
+    return maps+"\n\nHello"+(x.name?" "+x.name:"")+",\nThe location of the Luxury Wrist Brand godown (Luxury Warehouse, Surat) is above."+
+      (addr?"\nAddress: "+addr:"")+"\nVehicle: "+x.vehicle_no+
+      (x.my_mobile?"\nPlease call this number when you arrive: "+x.my_mobile+(x.my_name?" ("+String(x.my_name).split(/\s+/)[0]+")":""):"");
   }
   async function sendLoc({client,vehicle,win}){
     const w=win||window.open("","_blank");
@@ -187,8 +187,8 @@
   const NEWTR="__new__";
   function trFill(sel,L,keep){
     const v=keep!=null?keep:sel.value,has=L.some(t=>t.name.toUpperCase()===String(v||"").toUpperCase());
-    sel.innerHTML='<option value="">— Transport chuniye —</option>'+L.map(t=>'<option value="'+esc(t.name)+'">'+esc(t.name)+(t.short?" ("+esc(t.short)+")":"")+'</option>').join("")+
-      (v&&!has?'<option value="'+esc(v)+'">'+esc(v)+'</option>':"")+'<option value="'+NEWTR+'">➕ Naya transport…</option>';
+    sel.innerHTML='<option value="">— Choose transport —</option>'+L.map(t=>'<option value="'+esc(t.name)+'">'+esc(t.name)+(t.short?" ("+esc(t.short)+")":"")+'</option>').join("")+
+      (v&&!has?'<option value="'+esc(v)+'">'+esc(v)+'</option>':"")+'<option value="'+NEWTR+'">➕ New transport…</option>';
     const m=L.find(t=>t.name.toUpperCase()===String(v||"").toUpperCase());sel.value=m?m.name:(v||"");
   }
   function trInput(client,id,value){
@@ -198,15 +198,15 @@
       let prev=sel.value;
       sel.addEventListener("change",async()=>{
         if(sel.value!==NEWTR){prev=sel.value;return}
-        const name=String(window.prompt("Naye transport ka pura naam (jaise VIKAS ROAD LINES):","")||"").replace(/\s+/g," ").trim().toUpperCase();
+        const name=String(window.prompt("Full name of the new transport (e.g. VIKAS ROAD LINES):","")||"").replace(/\s+/g," ").trim().toUpperCase();
         if(!name){sel.value=prev;return}
         const r=await client.rpc("lwb_transport_add",{p_name:name});
-        if(r.error){alert("Transport save nahi hua: "+nice(r.error.message));sel.value=prev;return}
+        if(r.error){alert("Transport was not saved: "+nice(r.error.message));sel.value=prev;return}
         trList=null;trFill(sel,await transports(client),r.data&&r.data.name||name);prev=sel.value;
         sel.dispatchEvent(new Event("input",{bubbles:true}));
       });
     },0);
-    return '<select id="'+id+'" required><option value="'+esc(value||"")+'">'+esc(value||"— Transport chuniye —")+'</option></select>';
+    return '<select id="'+id+'" required><option value="'+esc(value||"")+'">'+esc(value||"— Choose transport —")+'</option></select>';
   }
   // ---- Vehicle + driver popup ----
   function driverPopup({client,vehicle,ecrs,trucks,known,onDone}){
@@ -214,19 +214,19 @@
     const T=(trucks||[]).filter(t=>t&&t.id);
     const back=document.createElement("div");back.className="dl-back";
     back.innerHTML=`<div class="dl-pop" role="dialog" aria-modal="true" aria-label="Vehicle and driver">
-      <div class="dl-h"><h3>🚚 Gaadi + Driver<small>Ek baar daalo: number is gaadi se jud jayega</small></h3><button type="button" class="dl-x" data-x aria-label="Close">✕</button></div>
+      <div class="dl-h"><h3>🚚 Vehicle + Driver<small>Enter once: the number is linked to this vehicle</small></h3><button type="button" class="dl-x" data-x aria-label="Close">✕</button></div>
       <div class="dl-b">
         ${T.length?`<label>ECRS order (optional)<select id="dlEcrs"><option value="">— Not from ECRS —</option>${T.map(t=>`<option value="${esc(t.id)}"${String(t.id)===String(ecrs||"")?" selected":""}>${esc(t.label||("Order "+(t.no||t.id)))}</option>`).join("")}</select></label>`:""}
-        <div class="dl-two"><label>Gaadi number *<input id="dlVeh" maxlength="20" placeholder="GJ05 BX 4471" autocomplete="off" value="${esc(vehicle||"")}"></label>
+        <div class="dl-two"><label>Vehicle number *<input id="dlVeh" maxlength="20" placeholder="GJ05 BX 4471" autocomplete="off" value="${esc(vehicle||"")}"></label>
           <label>Driver mobile *<input id="dlMob" type="tel" inputmode="tel" maxlength="16" placeholder="10-digit mobile" autocomplete="off"></label></div>
-        <div class="dl-two"><label>Driver naam *<input id="dlName" maxlength="80" autocomplete="off" value="${esc(known&&known.name||"")}"></label>
+        <div class="dl-two"><label>Driver name *<input id="dlName" maxlength="80" autocomplete="off" value="${esc(known&&known.name||"")}"></label>
           <label>Transport *${trInput(client,"dlTr",known&&known.transport)}</label></div>
-        <p class="dl-name">📱 Phone / Gmail me naam: <b id="dlAs"></b></p>
+        <p class="dl-name">📱 Name in phone / Gmail: <b id="dlAs"></b></p>
         <p class="dl-hint" id="dlKnown"></p>
-        ${known&&known.masked?`<p class="dl-hint">Abhi ka driver: ${esc(known.masked)}${known.name?" · "+esc(known.name):""}. Naya driver daaloge to woh bhi jud jayega, purana number bhi save rahega.</p>`:""}
-        ${known&&known.old_drivers&&known.old_drivers.length?`<p class="dl-hint">Purane driver: ${known.old_drivers.slice(0,4).map(o=>esc((o.name||"Driver")+" "+o.masked)).join(" · ")}</p>`:""}
+        ${known&&known.masked?`<p class="dl-hint">Current driver: ${esc(known.masked)}${known.name?" · "+esc(known.name):""}. A new driver is added too; the old number stays saved.</p>`:""}
+        ${known&&known.old_drivers&&known.old_drivers.length?`<p class="dl-hint">Previous drivers: ${known.old_drivers.slice(0,4).map(o=>esc((o.name||"Driver")+" "+o.masked)).join(" · ")}</p>`:""}
         <div id="dlErr" class="dl-err" hidden></div>
-        <p class="dl-hint">📍 WhatsApp dabane par driver ko godown ka Google Maps location jayega (Live Tracking settings wala). Aapko WhatsApp me sirf Send dabana hai.</p>
+        <p class="dl-hint">📍 WhatsApp sends the driver the godown Google Maps location (from Live Tracking settings). You only press Send in WhatsApp.</p>
       </div>
       <div class="dl-ft"><button type="button" data-x>Cancel</button><button type="button" data-save>Save</button><button type="button" class="wa" data-wa>📍 Save + WhatsApp</button></div></div>`;
     document.body.appendChild(back);
@@ -234,16 +234,16 @@
     if(window.LWBVeh)LWBVeh.attach(veh,{required:true});
     const as=()=>{$("#dlAs").textContent=saveAs(veh.value||"GJ05 BX 4471",$("#dlName").value,$("#dlTr").value)};
     ["#dlVeh","#dlName","#dlTr"].forEach(s=>$(s).addEventListener("input",as));$("#dlTr").addEventListener("change",as);as();
-    // gaadi number typed: show who drove it before + fill its transport
+    // vehicle number typed: show who drove it before + fill its transport
     let lastK="";
     veh.addEventListener("blur",async()=>{
       const c=window.LWBVeh?LWBVeh.check(veh.value):{ok:false};if(!c.ok)return;
       const k=vkey(c.value);if(k===lastK)return;lastK=k;
       const m=await drivers(client,[c.value]),d=m.get(k),box=$("#dlKnown");
-      if(!d){box.innerHTML="Nayi gaadi: pehli baar save ho rahi hai.";return}
+      if(!d){box.innerHTML="New vehicle: saving for the first time.";return}
       if(d.transport&&!$("#dlTr").value)trFill($("#dlTr"),await transports(client),d.transport);
       const old=(d.old_drivers||[]).slice(0,4).map(o=>esc((o.name||"Driver")+" "+o.masked));
-      box.innerHTML="Pichhla driver: <b>"+esc((d.name||"Driver")+" "+d.masked)+"</b>"+(old.length?" · Purane: "+old.join(" · "):"")+". Wahi driver hai to wahi mobile daaliye, naya hai to naya: dono save rahenge.";
+      box.innerHTML="Last driver: <b>"+esc((d.name||"Driver")+" "+d.masked)+"</b>"+(old.length?" · Earlier: "+old.join(" · "):"")+". Same driver: enter the same mobile. New driver: enter the new one. Both stay saved.";
       as();
     });
     const close=()=>back.remove();
@@ -252,10 +252,10 @@
     async function save(wa){
       const c=window.LWBVeh?LWBVeh.check(veh.value):{ok:!!veh.value.trim(),value:veh.value.trim()};
       if(veh.lwbVehShow)veh.lwbVehShow();
-      if(!c.ok){err("Gaadi number sahi likhiye: GJ05 BX 4471");veh.focus();return}
-      if(!mobOk($("#dlMob").value)){err("Driver ka 10-digit mobile likhiye");$("#dlMob").focus();return}
-      if(!$("#dlName").value.trim()){err("Driver ka naam likhiye");$("#dlName").focus();return}
-      if(!$("#dlTr").value||$("#dlTr").value===NEWTR){err("Transport chuniye");$("#dlTr").focus();return}
+      if(!c.ok){err("Enter a valid vehicle number: GJ05 BX 4471");veh.focus();return}
+      if(!mobOk($("#dlMob").value)){err("Enter the driver's 10-digit mobile number");$("#dlMob").focus();return}
+      if(!$("#dlName").value.trim()){err("Enter the driver's name");$("#dlName").focus();return}
+      if(!$("#dlTr").value||$("#dlTr").value===NEWTR){err("Choose the transport");$("#dlTr").focus();return}
       err("");
       const w=wa?window.open("","_blank"):null;
       back.querySelectorAll(".dl-ft button").forEach(b=>b.disabled=true);
