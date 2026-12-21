@@ -17,6 +17,11 @@
 --     one step per open PO (last 7 days). Open POs of drivers without a login go to Admin as one task.
 --     A task closes by itself when nothing is open.
 --
+--   * 21 Dec 2026 (Mohit, voice): a vehicle IN LOADING (Start loading pressed, or loaded and waiting in the godown) is busy too.
+--     It cannot get another PO of a different trip on Transport Assignment, and the Godown Manager cannot start / confirm
+--     another trip's loading on it, until that trip goes out; then the rule above holds it until delivery + payment.
+--     Same trip, Self Pickup, Direct Vehicle and quick slip POs never count. Driver tasks are unchanged.
+--
 -- Nothing is deleted. Runs by itself on merge; safe to run again.
 
 BEGIN;
@@ -87,13 +92,39 @@ AS $fn$
   ORDER BY o.id, a.updated_at DESC NULLS LAST
 $fn$;
 
--- Open POs of one driver mobile or vehicle, leaving out one PO and its trip.
+-- 21 Dec 2026 (Mohit, voice): a vehicle that is IN LOADING (Start loading pressed, or loaded and still in the godown)
+-- cannot be given or loaded with another PO either, until that trip goes out and its delivery is entered.
+-- Every PO in loading / loaded on / after p_from that has not left the godown yet (need = 'LOADING').
+-- Same exclusions as above. Never used for the driver tasks (lwb_load_close_task_sync reads lwb_load_open_all only).
+CREATE OR REPLACE FUNCTION public.lwb_load_busy_all(p_from timestamptz)
+RETURNS TABLE(order_id uuid, order_no text, party text, vehicle_no text, driver_name text, driver_mobile text,
+              trip_id bigint, loaded_at timestamptz, need text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+  SELECT DISTINCT ON (o.id) o.id, o.order_no::text, btrim(o.customer_name::text), a.vehicle_no, a.driver_name, a.driver_mobile,
+    a.trip_id, coalesce(a.loading_completed_at, a.loading_started_at, a.assigned_at, a.created_at), 'LOADING'
+  FROM public.dispatch_assignments a
+  JOIN public.orders o ON o.id = a.order_id
+  WHERE lower(btrim(coalesce(o.status::text,''))) IN ('loading','loaded','invoiced')
+    AND upper(btrim(split_part(coalesce(to_jsonb(o) ->> 'transportation',''), '|', 1))) NOT LIKE 'SELF%'
+    AND upper(btrim(split_part(coalesce(to_jsonb(o) ->> 'transportation',''), '|', 1))) NOT LIKE 'DIRECT%'
+    AND NOT EXISTS (SELECT 1 FROM public.lwb_quick_slips q WHERE q.order_id = o.id)
+    AND coalesce(a.loading_completed_at, a.loading_started_at, a.assigned_at, a.created_at) >= p_from
+    -- still in the godown: not out at the gate, trip not started, no delivery entry (those are handled above)
+    AND NOT EXISTS (SELECT 1 FROM public.lwb_po_out_delivery x WHERE x.order_id = o.id)
+    AND NOT EXISTS (SELECT 1 FROM public.lwb_dtrip t WHERE o.id = ANY (t.stops) AND t.status IN ('STARTED','RETURNING','CLOSED'))
+    AND NOT EXISTS (SELECT 1 FROM public.lwb_delivery_reports d WHERE d.order_id = o.id)
+    AND NOT EXISTS (SELECT 1 FROM public.lwb_admin_order_marks m WHERE m.order_id = o.id AND m.kind = 'DELIVERED')
+  ORDER BY o.id, a.updated_at DESC NULLS LAST
+$fn$;
+
+-- Open POs of one driver mobile or vehicle (out and not closed, or still in loading), leaving out one PO and its trip.
 CREATE OR REPLACE FUNCTION public.lwb_load_open(p_mobile text, p_vehicle text, p_skip uuid[], p_trip bigint, p_from timestamptz)
 RETURNS TABLE(order_id uuid, order_no text, party text, vehicle_no text, driver_name text, driver_mobile text,
               trip_id bigint, loaded_at timestamptz, need text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
-  SELECT x.* FROM public.lwb_load_open_all(p_from) x
+  SELECT x.* FROM (SELECT * FROM public.lwb_load_open_all(p_from) UNION ALL SELECT * FROM public.lwb_load_busy_all(p_from)) x
   WHERE NOT (x.order_id = ANY (coalesce(p_skip, '{}'::uuid[])))
     AND (p_trip IS NULL OR x.trip_id IS DISTINCT FROM p_trip)
     AND ((length(public.lwb_load_mkey(p_mobile)) = 10 AND public.lwb_load_mkey(x.driver_mobile) = public.lwb_load_mkey(p_mobile))
@@ -104,21 +135,28 @@ $fn$;
 CREATE OR REPLACE FUNCTION public.lwb_load_need_text(p text)
 RETURNS text LANGUAGE sql IMMUTABLE SET search_path = ''
 AS $fn$ SELECT CASE p WHEN 'DELIVERY' THEN 'delivery not entered' WHEN 'PAYMENT_REJECTED' THEN 'payment sent back, correct it'
+                     WHEN 'LOADING' THEN 'in loading, not out for delivery yet'
                      ELSE 'payment not entered' END $fn$;
 
 -- The block message (also used by the pages).
 CREATE OR REPLACE FUNCTION public.lwb_load_block_text(p_mobile text, p_vehicle text, p_skip uuid[], p_trip bigint)
 RETURNS text LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
-DECLARE r public.lwb_load_rule%ROWTYPE; v_n integer; v_list text; v_who text;
+DECLARE r public.lwb_load_rule%ROWTYPE; v_n integer; v_list text; v_who text; v_loading boolean;
 BEGIN
   SELECT * INTO r FROM public.lwb_load_rule WHERE id = 1;
   IF NOT FOUND OR NOT r.is_on THEN RETURN NULL; END IF;
   SELECT count(*), string_agg(coalesce(x.order_no,'PO') || ' ' || coalesce(x.party,'') || ' (' || public.lwb_load_need_text(x.need) || ')', '; ' ORDER BY x.loaded_at),
-         max(coalesce(nullif(btrim(x.driver_name),''),'') || ' / ' || coalesce(nullif(btrim(x.vehicle_no),''),'-'))
-    INTO v_n, v_list, v_who
+         max(coalesce(nullif(btrim(x.driver_name),''),'') || ' / ' || coalesce(nullif(btrim(x.vehicle_no),''),'-')),
+         bool_and(x.need = 'LOADING')
+    INTO v_n, v_list, v_who, v_loading
   FROM public.lwb_load_open(p_mobile, p_vehicle, p_skip, p_trip, r.count_from) x;
   IF coalesce(v_n,0) = 0 THEN RETURN NULL; END IF;
+  IF v_loading THEN
+    RETURN left('Vehicle busy in loading. ' || coalesce(v_who,'This driver / vehicle') || ' has ' || v_n ||
+      CASE WHEN v_n = 1 THEN ' PO' ELSE ' POs' END || ' of another trip in loading: ' || v_list ||
+      '. Load it again only after that trip goes out and its delivery is entered. To add this PO to the same load, choose Same trip. Admin can Allow once.', 1500);
+  END IF;
   RETURN left('Close the earlier delivery first. ' || coalesce(v_who,'This driver / vehicle') || ' has ' || v_n ||
     CASE WHEN v_n = 1 THEN ' PO' ELSE ' POs' END || ' not closed: ' || v_list ||
     '. The driver enters delivery + payment on the Delivery page, or Admin marks it Delivered. Admin can Allow once.', 1500);
@@ -179,6 +217,27 @@ BEGIN
   FROM public.lwb_load_open(p_mobile, p_vehicle, p_order_ids, p_trip, r.count_from) x;
   RETURN jsonb_build_object('on', true, 'open', v_rows, 'admin', v_role = 'admin', 'allowed', to_jsonb(v_allowed),
     'text', public.lwb_load_block_text(p_mobile, p_vehicle, p_order_ids, p_trip));
+END;
+$fn$;
+
+-- Pages (21 Dec 2026): every busy vehicle / driver now, so the vehicle list can mark it before anyone picks it.
+-- state: LOADING (in loading, still in the godown) or OUT (out for delivery, delivery / payment not entered).
+CREATE OR REPLACE FUNCTION public.lwb_load_busy_list()
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE r public.lwb_load_rule%ROWTYPE; v_role text;
+BEGIN
+  SELECT lower(btrim(p.role)) INTO v_role FROM public.user_profiles p WHERE p.id = auth.uid() AND p.active;
+  IF v_role IS NULL OR v_role NOT IN ('admin','manager','transport','warehouse') THEN RAISE EXCEPTION 'Not allowed'; END IF;
+  SELECT * INTO r FROM public.lwb_load_rule WHERE id = 1;
+  IF NOT FOUND OR NOT r.is_on THEN RETURN '[]'::jsonb; END IF;
+  RETURN coalesce((SELECT jsonb_agg(jsonb_build_object('vkey', z.vkey, 'mkey', z.mkey, 'vehicle_no', z.vehicle_no, 'trip_id', z.trip_id,
+      'state', z.state, 'orders', z.orders) ORDER BY z.vkey)
+    FROM (SELECT public.lwb_load_vkey(x.vehicle_no) vkey, public.lwb_load_mkey(x.driver_mobile) mkey, max(x.vehicle_no) vehicle_no, x.trip_id,
+            CASE WHEN bool_and(x.need = 'LOADING') THEN 'LOADING' ELSE 'OUT' END state,
+            jsonb_agg(DISTINCT x.order_no) orders
+          FROM (SELECT * FROM public.lwb_load_open_all(r.count_from) UNION ALL SELECT * FROM public.lwb_load_busy_all(r.count_from)) x
+          GROUP BY 1, 2, 4) z), '[]'::jsonb);
 END;
 $fn$;
 
@@ -256,10 +315,12 @@ BEGIN
 END;
 $fn$;
 
-REVOKE ALL ON FUNCTION public.lwb_load_open_all(timestamptz), public.lwb_load_open(text,text,uuid[],bigint,timestamptz),
+REVOKE ALL ON FUNCTION public.lwb_load_open_all(timestamptz), public.lwb_load_busy_all(timestamptz), public.lwb_load_busy_list(),
+  public.lwb_load_open(text,text,uuid[],bigint,timestamptz),
   public.lwb_load_block_text(text,text,uuid[],bigint), public.lwb_load_close_guard(), public.lwb_load_close_task_sync(),
   public.lwb_load_rule_check(text,text,uuid[],bigint), public.lwb_load_rule_allow(uuid[],text,text,text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.lwb_load_rule_check(text,text,uuid[],bigint), public.lwb_load_rule_allow(uuid[],text,text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.lwb_load_rule_check(text,text,uuid[],bigint), public.lwb_load_rule_allow(uuid[],text,text,text),
+  public.lwb_load_busy_list() TO authenticated;
 
 DO $do$
 BEGIN
