@@ -9,6 +9,10 @@
 <script src="trip-rent.js"></script>
 <script src="trip-suggest.js"></script><script src="trip-rent-ask.js"></script>
 <style>
+/* Driver: assign later (21 Dec 2026, lwb_driver_later_setup.sql) */
+.dlLater{display:flex!important;align-items:center;gap:6px;margin:6px 0 0!important;font-size:13px;font-weight:700;color:#7a4300;cursor:pointer}.dlLater input{width:17px;height:17px;margin:0}
+.dlNote{border:1px solid #f1c27d;background:#fff8ea;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:13px;color:#7a4300}.dlNote[hidden]{display:none}
+input:disabled{background:#f2f4f7;color:#98a2b3}
 /* No new loading until the last delivery is closed (19 Dec 2026, lwb_loading_close_rule_setup.sql) */
 .ownFree{border:1px solid #f3c79c;background:#fff1e3;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:13px;color:#7a3a0a}.ownFree b{color:#b23c00}
 .lbk{border:1px solid #f1b5b5;background:#fff5f5;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13px;color:#7a1d1d}
@@ -73,8 +77,9 @@ main{margin-top:8px!important}
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
 <script src="dial-book.js?v=20261201a" defer></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v7">
-<link rel="stylesheet" href="fleet-board.css?v=2112models">
-<script src="fleet-board.js?v=2112models"></script>
+<link rel="stylesheet" href="fleet-board.css?v=2112dl">
+<script src="fleet-board.js?v=2112dl"></script>
+<script src="driver-later.js?v=2112dl"></script>
 </head>
 <body class="lwb-v2">
 <header><div><h2>LUXURY WRIST BRAND</h2><small>TRANSPORT ALLOCATION</small></div><div><span id="username"></span> &nbsp; <a class="link secondary" href="dashboard.html">Dashboard</a> <button class="secondary" id="logout">Logout</button></div></header>
@@ -90,8 +95,8 @@ main{margin-top:8px!important}
 <div class="panel"><div class="toolbar"><input id="search" data-party-list placeholder="Search order no, customer, sales person..."><select id="filter" hidden aria-hidden="true"><option value="ready">Ready for Allocation</option><option value="allocated">Allocated</option><option value="all">All Orders</option></select></div><div class="tatabs" id="taTabs" role="tablist"></div><div class="sgbar" id="sugBar" hidden></div><div class="sggear" id="sugGear" hidden></div><div class="selbar" id="selBar" hidden><span id="selText"></span><button type="button" class="c" id="selClear">Clear</button><button type="button" class="w" id="selTrip">🚚 One trip</button></div><div class="tablewrap"><table><thead><tr><th class="ck"><input type="checkbox" id="selAll" title="Select all ready POs" aria-label="Select all"></th><th>ORDER NO</th><th>DATE</th><th>CUSTOMER</th><th>SALES PERSON</th><th>QTY</th><th>AMOUNT</th><th>WEIGHT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">Loading orders...</td></tr></tbody></table></div></div>
 </aside></div>
 </main>
-<div id="overlay" class="overlay"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modalhead"><h2 id="modalTitle">Transport Allocation</h2><button class="secondary" id="closeTop">✕</button></div><div class="modalbody"><div class="details" id="details"></div><div class="polist" id="poList" hidden></div><div class="sghint" id="sugHint" hidden></div><form id="allocationForm"><div class="fields"><div class="field full" id="tripKind"></div><div class="field"><label for="loadingPerson">Godown Manager (Loading) *</label><select id="loadingManager" hidden style="width:100%"><option value="">Select Godown Manager</option></select><input id="loadingPerson" required maxlength="150"></div><div class="field"><label for="driverName">Driver Name *</label><input id="driverName" required maxlength="150" list="driverList" autocomplete="off"><datalist id="driverList"></datalist></div><div class="field"><label for="driverMobile">Driver Mobile</label><input id="driverMobile" inputmode="tel" maxlength="20" placeholder="Optional"></div><div class="field"><label for="vehicleNo">Vehicle Number *</label><input id="vehicleNo" required maxlength="40" placeholder="GJ05AB1234" list="vehicleList" autocomplete="off"><datalist id="vehicleList"></datalist></div><label class="tr-join field full" id="tripJoin" hidden><input type="checkbox" id="tripJoinOn" checked><span id="tripJoinText"></span></label><div class="field full"><label for="transporterName">Transporter Name</label><input id="transporterName" maxlength="150"></div><div class="field full"><label for="remarks">Remarks</label><textarea id="remarks" maxlength="1500"></textarea></div>
-<div class="field full"></div></div><div class="ownFree" id="ownFree" hidden></div><div class="lbk" id="loadBlock" hidden></div><div class="actions"><button type="button" class="secondary" id="closeBottom">Close</button><button type="submit" class="green" id="save">Save Allocation</button></div></form></div></section></div>
+<div id="overlay" class="overlay"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modalhead"><h2 id="modalTitle">Transport Allocation</h2><button class="secondary" id="closeTop">✕</button></div><div class="modalbody"><div class="details" id="details"></div><div class="polist" id="poList" hidden></div><div class="sghint" id="sugHint" hidden></div><form id="allocationForm"><div class="fields"><div class="field full" id="tripKind"></div><div class="field"><label for="loadingPerson">Godown Manager (Loading) *</label><select id="loadingManager" hidden style="width:100%"><option value="">Select Godown Manager</option></select><input id="loadingPerson" required maxlength="150"></div><div class="field"><label for="driverName" id="driverNameLbl">Driver Name *</label><input id="driverName" required maxlength="150" list="driverList" autocomplete="off"><datalist id="driverList"></datalist><label class="dlLater"><input type="checkbox" id="driverLater"> Driver: assign later</label></div><div class="field"><label for="driverMobile">Driver Mobile</label><input id="driverMobile" inputmode="tel" maxlength="20" placeholder="Optional"></div><div class="field"><label for="vehicleNo">Vehicle Number *</label><input id="vehicleNo" required maxlength="40" placeholder="GJ05AB1234" list="vehicleList" autocomplete="off"><datalist id="vehicleList"></datalist></div><label class="tr-join field full" id="tripJoin" hidden><input type="checkbox" id="tripJoinOn" checked><span id="tripJoinText"></span></label><div class="field full"><label for="transporterName">Transporter Name</label><input id="transporterName" maxlength="150"></div><div class="field full"><label for="remarks">Remarks</label><textarea id="remarks" maxlength="1500"></textarea></div>
+<div class="field full"></div></div><div class="dlNote" id="dlNote" hidden>👤 <b>Driver: assign later.</b> Loading can start now. Pick a free driver on Loading or Gate Pass (👤 Pick driver) before Out for delivery.</div><div class="ownFree" id="ownFree" hidden></div><div class="lbk" id="loadBlock" hidden></div><div class="actions"><button type="button" class="secondary" id="closeBottom">Close</button><button type="submit" class="green" id="save">Save Allocation</button></div></form></div></section></div>
 <script>
 'use strict';
 const SUPABASE_URL='https://qstgwhbgbznxemajtave.supabase.co';
@@ -151,15 +156,18 @@ assignments=[];const ids=orders.map(x=>x.id);
 for(let i=0;i<ids.length;i+=100){const a=await db.from('dispatch_assignments').select('*').in('order_id',ids.slice(i,i+100));if(a.error)throw a.error;assignments.push(...(a.data||[]));}
 if(window.LWBTrip)tripOf=await LWBTrip.ofOrders(db,assignments.filter(a=>a.trip_id).map(a=>a.order_id));
 if(fleetVehicles.length){await loadBusy();paintVehicles();}
-window.LWBFleet?.show({db,reload:load,list:()=>$('search'),pending:()=>orders.filter(o=>stage(o)==='ready'),
+window.LWBFleet?.show({db,reload:load,list:()=>$('search'),pending:()=>orders.filter(o=>stage(o)==='ready'),driverPending:dPendPlates,
   assign:(id,k)=>sugMake([id],k)});
 render();if(window.LWBSuggest){await sugLoad();render();}}catch(e){notice('Could not load orders: '+e.message,true);}}
 function assignmentFor(id){return assignments.find(a=>a.order_id===id);}
+// Plates loaded / allocated with "Driver: assign later" (badge on the Trips cards and shutters).
+function dPendPlates(){const live=new Set(orders.filter(o=>allocatedStatuses.has(status(o.status))).map(o=>o.id));
+  return new Set(assignments.filter(a=>live.has(a.order_id)&&window.LWBDriverLater&&LWBDriverLater.pending(a)).map(a=>vkeyOf(a.vehicle_no)));}
 function stage(o){const st=status(o.status);if(allocatedStatuses.has(st))return 'allocated';if(approvedStatuses.has(st))return assignmentFor(o.id)?'allocated':'ready';return 'other';}
 const prioOf=o=>['URGENT','HIGH'].includes(String(o.priority||'').toUpperCase())?String(o.priority).toUpperCase():'NORMAL';
 const prioRank=o=>({URGENT:0,HIGH:1,NORMAL:2})[prioOf(o)];
 const prioBadge=o=>prioOf(o)==='NORMAL'?'':`<span class="prio prio-${prioOf(o)}">${prioOf(o)}</span>`;
-function rowHtml(o,extra=''){return `<tr><td class="ck"><input type="checkbox" data-pick="${safe(o.id)}" ${picked.has(o.id)?'checked':''} aria-label="Select ${safe(o.order_no)}"></td><td><b>${safe(o.order_no)}</b>${prioBadge(o)}</td><td>${safe(date(o.order_date))}</td><td>${window.LWBDial?LWBDial.lead('PARTY',o.customer_name,o.customer_name,safe(o.customer_name)):safe(o.customer_name)}${extra?'<div class="xrow">'+extra+'</div>':''}</td><td>${safe(o.sales_person)}</td><td>${number(o.total_qty)}</td><td>${money(o.total_amount)}</td><td class="nw">${number(o.total_weight)} KG</td><td><span class="pill ${stage(o)==='allocated'?'allocated':''}">${stage(o)==='allocated'?'ALLOCATED':'APPROVED'}</span>${tripTag(o)}</td><td><div class="acts"><button class="primary" data-order="${safe(o.id)}">${stage(o)==='allocated'?'Edit':'Allocate'}</button></div></td></tr>`;}
+function rowHtml(o,extra=''){return `<tr><td class="ck"><input type="checkbox" data-pick="${safe(o.id)}" ${picked.has(o.id)?'checked':''} aria-label="Select ${safe(o.order_no)}"></td><td><b>${safe(o.order_no)}</b>${prioBadge(o)}</td><td>${safe(date(o.order_date))}</td><td>${window.LWBDial?LWBDial.lead('PARTY',o.customer_name,o.customer_name,safe(o.customer_name)):safe(o.customer_name)}${extra?'<div class="xrow">'+extra+'</div>':''}</td><td>${safe(o.sales_person)}</td><td>${number(o.total_qty)}</td><td>${money(o.total_amount)}</td><td class="nw">${number(o.total_weight)} KG</td><td><span class="pill ${stage(o)==='allocated'?'allocated':''}">${stage(o)==='allocated'?'ALLOCATED':'APPROVED'}</span>${window.LWBDriverLater&&stage(o)==='allocated'&&LWBDriverLater.pending(assignmentFor(o.id))?' '+LWBDriverLater.badge():''}${tripTag(o)}</td><td><div class="acts"><button class="primary" data-order="${safe(o.id)}">${stage(o)==='allocated'?'Edit':'Allocate'}</button></div></td></tr>`;}
 // One place (Mohit, 7 Nov 2026): 🧩 Merge (small POs, nearby ones in one vehicle) · 🚛 Full load (one PO fills a vehicle)
 // · ✓ Assigned (vehicle given, until loading starts) · 🏬 Self Pickup (party takes it from the godown) · All.
 const TA_TABS=[['merge','🧩 Merge'],['full','🚛 Full load'],['assigned','✓ Assigned'],['pickup','🏬 Self Pickup'],['all','All']];
@@ -181,7 +189,7 @@ function render(){const available=orders.filter(o=>stage(o)==='ready'||stage(o)=
     if(g.unknown.length){html+=`<tr class="sgh unk"><td colspan="10"><div class="sgh-in"><b>Area unknown (${g.unknown.length})</b><span class="m">Set the party's area once</span><span class="bt"><button type="button" class="secondary" data-sgarea>📍 Set area</button></span></div></td></tr>`;g.unknown.forEach(x=>{const o=byId.get(x.id);if(o){done.add(o.id);html+=rowHtml(o);}});}
     const off=list.filter(o=>!done.has(o.id));if(off.length){html+=`<tr class="sgh unk"><td colspan="10"><div class="sgh-in"><b>Removed from trip (${off.length})</b><span class="m">Allocate separately, or press ↩ to add back</span></div></td></tr>`;off.forEach(o=>{html+=rowHtml(o,sug.off.has(o.id)?`<button type="button" class="secondary x" data-sgback="${safe(o.id)}" title="Back to trip suggestion" aria-label="Back to suggestion">↩ Back to trip</button>`:'');});}}
   else if(taTab==='assigned'&&list.length){const by=new Map();list.forEach(o=>{const t=tripOf.get(String(o.id)),a=assignmentFor(o.id)||{},k=t?'T'+t.trip_id:'V'+(a.vehicle_no||o.id);if(!by.has(k))by.set(k,{t,a,list:[]});by.get(k).list.push(o);});
-    by.forEach(g=>{const kg=g.list.reduce((s,o)=>s+(Number(o.total_weight)||0),0);html+=`<tr class="sgh done"><td colspan="10"><div class="sgh-in"><b>${g.t?safe(g.t.trip_no)+' · ':''}${safe(g.a.vehicle_no||'—')}</b><span class="kg">${LWBSuggest?LWBSuggest.kgf(kg):number(kg)} kg</span><span class="m">${safe([g.a.driver_name,g.a.loading_person?'Godown: '+g.a.loading_person:''].filter(Boolean).join(' · '))}${window.LWBDial&&g.a.driver_mobile?LWBDial.btn('MOB',g.a.driver_mobile,g.a.driver_name||'Driver'):''}</span></div></td></tr>`;g.list.forEach(o=>{html+=rowHtml(o);});});}
+    by.forEach(g=>{const kg=g.list.reduce((s,o)=>s+(Number(o.total_weight)||0),0);html+=`<tr class="sgh done"><td colspan="10"><div class="sgh-in"><b>${g.t?safe(g.t.trip_no)+' · ':''}${safe(g.a.vehicle_no||'—')}</b><span class="kg">${LWBSuggest?LWBSuggest.kgf(kg):number(kg)} kg</span>${window.LWBDriverLater&&LWBDriverLater.pending(g.a)?LWBDriverLater.badge()+`<button type="button" class="dlBtn" data-dlpick="${safe(g.list.map(o=>o.id).join(','))}" data-dlveh="${safe(g.a.vehicle_no||'')}">👤 Pick driver</button>`:''}<span class="m">${safe([g.a.driver_name,g.a.loading_person?'Godown: '+g.a.loading_person:''].filter(Boolean).join(' · '))}${window.LWBDial&&g.a.driver_mobile?LWBDial.btn('MOB',g.a.driver_mobile,g.a.driver_name||'Driver'):''}</span></div></td></tr>`;g.list.forEach(o=>{html+=rowHtml(o);});});}
   else html=list.map(o=>rowHtml(o)).join('');
   $('rows').innerHTML=list.length?html:`<tr><td colspan="10" class="empty">${{merge:'No small POs pending.',full:'No full-load POs pending.',assigned:'No vehicle assigned to any PO yet.',pickup:'No self-pickup POs.',all:'No orders.'}[taTab]}</td></tr>`;selPaint();}
 // suggestion state (trip-suggest.js + lwb_trip_suggest_setup.sql)
@@ -235,8 +243,13 @@ $('modalTitle').textContent='Transport Allocation - '+(o.order_no||'');
 if(multi){const kg=list.reduce((s,x)=>s+(Number(x.total_weight)||0),0),pa=new Set(list.map(x=>String(x.customer_name||'').trim().toUpperCase())).size;$('details').innerHTML='';$('details').hidden=true;$('modalTitle').textContent='One trip · '+list.length+' PO · '+pa+' part'+(pa===1?'y':'ies')+' · '+number(kg)+' KG';
 $('poList').innerHTML=list.map(x=>`<div><span><b>${safe(x.order_no)}</b> · ${safe(x.customer_name)}</span><small>${number(x.total_weight)} KG</small></div>`).join('');$('poList').hidden=false;}
 else{$('poList').hidden=true;$('details').hidden=false;$('details').innerHTML=detail('ORDER NO',o.order_no)+detail('CUSTOMER',o.customer_name)+detail('DATE',date(o.order_date))+detail('SALES PERSON',o.sales_person)+detail('QUANTITY',number(o.total_qty))+detail('AMOUNT',money(o.total_amount))+detail('WEIGHT',number(o.total_weight)+' KG')+detail('TRANSPORTATION',o.transportation);}
-$('loadingPerson').value=a.loading_person||'';if(godownManagers){const sel=$('loadingManager'),nm=v=>String(v||'').trim().toLowerCase();let mid=a.loading_manager_id||'';if(!mid&&a.loading_person){const g=godownManagers.find(x=>String(x.user_id).startsWith('S:')&&nm(x.full_name)===nm(a.loading_person));if(g)mid=g.user_id;}if(mid&&![...sel.options].some(x=>x.value===mid))sel.append(new Option(a.loading_person||'Godown Manager',mid));sel.value=mid;}$('driverName').value=a.driver_name||'';$('driverMobile').value=a.driver_mobile||'';$('vehicleNo').value=a.vehicle_no||'';$('transporterName').value=a.transporter_name||o.transportation||'';$('remarks').value=a.remarks||'';
+$('loadingPerson').value=a.loading_person||'';if(godownManagers){const sel=$('loadingManager'),nm=v=>String(v||'').trim().toLowerCase();let mid=a.loading_manager_id||'';if(!mid&&a.loading_person){const g=godownManagers.find(x=>String(x.user_id).startsWith('S:')&&nm(x.full_name)===nm(a.loading_person));if(g)mid=g.user_id;}if(mid&&![...sel.options].some(x=>x.value===mid))sel.append(new Option(a.loading_person||'Godown Manager',mid));sel.value=mid;}$('driverName').value=a.driver_name||'';$('driverMobile').value=a.driver_mobile||'';setLater(!!(window.LWBDriverLater&&a.order_id&&LWBDriverLater.pending(a)));$('vehicleNo').value=a.vehicle_no||'';$('transporterName').value=a.transporter_name||o.transportation||'';$('remarks').value=a.remarks||'';
 tripSetup(a);if(window.LWBSuggest)sugHintFor(list);else $('sugHint').hidden=true;$('overlay').classList.add('show');}
+// Driver: assign later (Mohit, 21 Dec 2026): more vehicles than drivers. Save + load the vehicle now; any free driver
+// takes it later (Loading / Gate Pass "Pick driver"). Out for delivery is refused until a driver is picked.
+function setLater(on){const c=$('driverLater');c.checked=!!on;const n=$('driverName'),m=$('driverMobile');
+  if(on){n.value='';m.value='';}n.disabled=m.disabled=!!on;n.required=!on;
+  $('driverNameLbl').textContent=on?'Driver Name (later)':'Driver Name *';$('dlNote').hidden=!on;}
 // Own / Transport / Porter: from the trip already saved, else from Vehicle Master (typed number not in it = Porter).
 function tripSetup(a){if(!window.LWBTrip){$('tripKind').hidden=true;return;}
 if(!tripUi){tripUi=LWBTrip.mount($('tripKind'),{});tripUi.onKind(k=>{$('transporterName').placeholder=k==='PORTER'?'Porter / owner name (optional)':'';});}
@@ -292,8 +305,8 @@ async function saveAllocation(e){
   const list=targets.length?targets.slice():[selected];
   const base={
     loading_person:$('loadingPerson').value.trim(),
-    driver_name:$('driverName').value.trim(),
-    driver_mobile:$('driverMobile').value.trim()||null,
+    driver_name:$('driverLater').checked?null:$('driverName').value.trim(),
+    driver_mobile:$('driverLater').checked?null:($('driverMobile').value.trim()||null),
     vehicle_no:$('vehicleNo').value.trim().toUpperCase(),
     transporter_name:$('transporterName').value.trim()||null,
     remarks:$('remarks').value.trim()||null,
@@ -304,8 +317,9 @@ async function saveAllocation(e){
     base.loading_manager_id=sel.value&&!sel.value.startsWith('S:')?sel.value:null;
     base.loading_person=m?m.full_name:selfLoader&&sel.value===selfLoader.id?selfLoader.name:(sel.value?sel.selectedOptions[0].text.replace(/ \(inactive\)$/,''):'');
   }
-  if(!base.loading_person||!base.driver_name||!base.vehicle_no){
-    notice('Godown Manager, Driver and Vehicle Number are required.',true);return;
+  const later=$('driverLater').checked;
+  if(!base.loading_person||(!later&&!base.driver_name)||!base.vehicle_no){
+    notice(later?'Godown Manager and Vehicle Number are required.':'Godown Manager, Driver and Vehicle Number are required (or tick Driver: assign later).',true);return;
   }
   if(base.driver_mobile){
     // Driver Portal and its notification match this exact mobile, so reject typos.
@@ -355,7 +369,7 @@ async function saveAllocation(e){
           const {data:updated,error:orderError}=await db.from('orders')
             .update({status:'transport_allocated'}).eq('id',current.id)
             .eq('status',latest.data.status).select('id');
-          if(orderError)throw new Error('assignment saved, but status update failed: '+orderError.message);
+          if(orderError)throw new Error(later&&/Driver pending/.test(orderError.message)?'goes straight to Out for delivery (Rajnigandha), so it needs the driver now. Untick Driver: assign later and pick a driver.':'assignment saved, but status update failed: '+orderError.message);
           if(!updated?.length)throw Error('assignment saved, but PO status changed. Refresh before retry.');
         }
         ok.push(current.order_no);
@@ -366,7 +380,7 @@ async function saveAllocation(e){
     selected=null;targets=[];picked.clear();
     const tripTxt=trip?' Trip '+trip.trip_no+(list.length>1||tripJoin&&$('tripJoinOn').checked?' (one rent for the trip)':'')+'.':'';
     const rentTxt=trip&&trip.kind==='PORTER'&&!trip.rent?' Porter rent not entered: a reminder will ask for it after 2 hours.':'';
-    notice('Vehicle/Driver SAVED for '+ok.join(', ')+'.'+tripTxt+rentTxt+' '+(base.driver_mobile?'Driver and Dispatch team notified in the ERP.':'Dispatch team notified in the ERP. No driver mobile entered, so the driver was not notified.')+(failed.length?' NOT saved: '+failed.join(' | '):''),failed.length>0);
+    notice('Vehicle/Driver SAVED for '+ok.join(', ')+'.'+tripTxt+rentTxt+' '+(later?'Driver pending: pick a free driver on Loading or Gate Pass before Out for delivery.':base.driver_mobile?'Driver and Dispatch team notified in the ERP.':'Dispatch team notified in the ERP. No driver mobile entered, so the driver was not notified.')+(failed.length?' NOT saved: '+failed.join(' | '):''),failed.length>0);
     await load();
     if(window.LWBRentAsk)LWBRentAsk.check(db);
   }catch(err){
@@ -381,6 +395,9 @@ $('selClear').addEventListener('click',()=>{picked.clear();$('selAll').checked=f
 $('selTrip').addEventListener('click',()=>{const ids=orders.filter(o=>picked.has(o.id)).map(o=>o.id);if(ids.length)openOrders(ids);});
 $('vehicleNo').addEventListener('change',()=>{if(tripUi)tripUi.kind(LWBTrip.guess($('vehicleNo').value,fleetVehicles),true);tripFindJoin();});
 $('driverMobile').addEventListener('change',loadRulePreview);$('tripJoinOn').addEventListener('change',loadRulePreview);
+$('driverLater').addEventListener('change',e=>{setLater(e.target.checked);loadRulePreview();});
+$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-dlpick]');if(!b||!window.LWBDriverLater)return;e.stopPropagation();
+  LWBDriverLater.pick({db,ids:b.dataset.dlpick.split(','),vehicle:b.dataset.dlveh,onDone:async r=>{notice('Driver '+(r.driver_name||'')+' given to '+(r.vehicle_no||b.dataset.dlveh)+'.');await load();}});});
 $('rows').addEventListener('click',e=>{const b=e.target.closest('[data-order]');if(b)openOrder(b.dataset.order);});$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('filter').addEventListener('change',render);$('closeTop').addEventListener('click',closeModal);$('closeBottom').addEventListener('click',closeModal);$('allocationForm').addEventListener('submit',saveAllocation);$('driverName').addEventListener('change',fleetPickDriver);$('vehicleNo').addEventListener('change',fleetPickVehicle);$('logout').addEventListener('click',async()=>{await db.auth.signOut();location.href='login.html';});
 init();
 </script>

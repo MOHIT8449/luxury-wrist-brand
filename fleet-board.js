@@ -93,6 +93,8 @@
       trips:days.reduce((n,d)=>n+d.trips.length,0),done:days.reduce((n,d)=>n+d.done,0),
       loaded:days.reduce((n,d)=>n+d.loaded,0),idle:days.filter(d=>!d.trips.length).length};
   }
+  // Loaded / in loading with "Driver: assign later" (lwb_driver_later_setup.sql); the page passes the plates.
+  const dPend=k=>!!(ctx&&ctx.driverPending&&ctx.driverPending().has(k));
   function card(d){
     const forklift=d.type==='FORKLIFT';
     const st=forklift&&!d.trips.length?'Godown':d.now?d.now.state:d.done?'Completed':'Free';
@@ -101,6 +103,7 @@
     return '<button type="button" class="fbV'+(d.k===plate?' sel':'')+(d.own?'':' tp')+'" data-plate="'+esc(d.k)+'">'+
       '<span class="fbVh"><b>'+esc(d.k)+'</b><i class="fbSt '+(tone[st]||(st==='Godown'?'gd':'free'))+'">'+st+'</i></span>'+
       '<span class="fbVt">'+esc([BODY[d.type]||'Type?',d.model].filter(Boolean).join(' · '))+'</span>'+
+      (dPend(d.k)?'<span class="fbDp">👤 Driver pending</span>':'')+
       vehicleArt(d)+tripStrip(d)+
       (forklift?'<span class="fbVm">Godown use · not counted in trips</span>':
       '<span class="fbVn"><span><b>'+d.trips.length+'/'+TARGET+'</b> trips · <b>'+d.done+'</b> done</span>'+
@@ -229,7 +232,7 @@
     const known=rows.every(r=>+r.kg>0),w=rows.reduce((n,r)=>n+(+r.kg>0?Number(r.kg):0),0);
     const trips=[...new Set(rows.map(r=>r.trip).filter(Boolean))];
     box.innerHTML='<span class="gdDh"><b>'+esc(bays[i])+'</b><span class="gdSt '+st+'">'+BAY_LABEL[st]+'</span></span>'+
-      (rows.length?'<span class="gdDp">'+esc(plates.join(' / '))+'</span><span class="gdDm"><span><b>'+rows.length+'</b> PO</span><span><b>'+(known?kg(w):'kg ?')+'</b>'+(known?'':' weight missing')+'</span>'+(trips.length?'<span>Trip <b>'+esc(trips.join(', '))+'</b></span>':'')+'</span>':'<span class="gdDp">Available</span><span class="gdDm">'+(ctx.open?'Choose a waiting vehicle, then tap this shutter to start loading.':'No vehicle at this shutter.')+'</span>');
+      (rows.length?'<span class="gdDp">'+esc(plates.join(' / '))+(plates.some(dPend)?' <span class="fbDp">👤 Driver pending</span>':'')+'</span><span class="gdDm"><span><b>'+rows.length+'</b> PO</span><span><b>'+(known?kg(w):'kg ?')+'</b>'+(known?'':' weight missing')+'</span>'+(trips.length?'<span>Trip <b>'+esc(trips.join(', '))+'</b></span>':'')+'</span>':'<span class="gdDp">Available</span><span class="gdDm">'+(ctx.open?'Choose a waiting vehicle, then tap this shutter to start loading.':'No vehicle at this shutter.')+'</span>');
   }
   function paint(){
     const root=host();

@@ -11,6 +11,7 @@
   <script src="erp-shell.js?v=20261219od"></script>
   <script src="sales-common.js"></script>
   <script src="purchase-damage.js?v=20261218h72"></script>
+  <script src="driver-later.js?v=2112dl"></script>
   <!-- Gate Pass (Mohit, 30 Nov 2026): one of the Godown Managers holds today's gate duty (handed over like the cash box,
        no cash). At the gate he presses Out for delivery for billed + loaded vehicles, checks market returns, checks every
        purchase vehicle (short / damage / gasless + mismatch per item) and keeps the gate register. Data: lwb_gate_pass_setup.sql. -->
@@ -191,11 +192,13 @@
     async function load(){
       try{B=await rpc("lwb_gate_board",{});
         // Loaded qty differs from the PO: waits for the Sales Head OK (lwb_loading_qty_ok_setup.sql); missing = none.
-        const [q]=await Promise.all([client.rpc("lwb_loading_qty_list"),loadP(),loadX()]);QK=new Map((q.error?[]:(q.data||[])).map(x=>[x.order_id,x]))}
+        const wait=(B.out_wait||[]).map(o=>o.order_id);
+        const [q,dp]=await Promise.all([client.rpc("lwb_loading_qty_list"),wait.length?client.rpc("lwb_driver_pending_list",{p_ids:wait}):{data:[]},loadP(),loadX()]);QK=new Map((q.error?[]:(q.data||[])).map(x=>[x.order_id,x]));
+        DP=new Set(dp.error?[]:(dp.data||[]))}
       catch(e){el("view").innerHTML='<div class="sl-msg">'+esc(/lwb_gate_board/.test(e.message)?"Gate Pass is being set up. Try again in a few minutes.":e.message)+"</div>";el("kpis").innerHTML="";el("duty").innerHTML="";return}
       render();loadTrips();
     }
-    let QK=new Map();
+    let QK=new Map(),DP=new Set(); // DP: POs whose vehicle has no driver yet (lwb_driver_later_setup.sql)
     const GOTP=new Map(),otpHtml=c=>'<span class="code" title="Valid 30 minutes">'+esc(c)+'</span><small class="sub" style="color:var(--erp-muted)">tell the driver · 30 min</small>';
     async function loadTrips(){
       const box=el("trips");if(!B||!(B.is_holder||["admin","manager"].includes(me.role))){box.innerHTML="";return}
@@ -272,15 +275,19 @@
       if(!groups.size)h+='<div class="gp-card"><div class="gp-empty">No loaded vehicle waiting at the gate.</div></div>';
       for(const [v,rows] of groups){
         const ok=rows.filter(okOut),hold=rows.length-ok.length,tot=rows.reduce((s,o)=>s+num(o.cases),0),d=rows.find(o=>o.driver)||{};
+        // Driver: assign later (lwb_driver_later_setup.sql): no driver yet -> no Out for delivery until a free driver is picked.
+        const dpend=rows.filter(o=>DP.has(o.order_id)),canPick=canOut()||["admin","manager","warehouse","transport"].includes(me&&me.role);
         const pw=PW(),vp=rows.reduce((a,o)=>{const w=pw.get(o.order_id);if(w){a[0]+=num(w.p);a[1]+=num(w.s)}return a},[0,0]);
         h+='<div class="gp-card '+(hold?"hold":"ready")+'" data-veh="'+esc(v)+'"><div class="gp-head"><span class="gp-veh">'+esc(v==="—"?"No vehicle no.":v)+"</span>"+
-          (d.driver?'<span class="mut">'+esc(d.driver)+(d.driver_mobile?' · <a href="tel:'+esc(d.driver_mobile)+'">📞</a>':"")+"</span>":"")+
+          (d.driver&&!dpend.length?'<span class="mut">'+esc(d.driver)+(d.driver_mobile?' · <a href="tel:'+esc(d.driver_mobile)+'">📞</a>':"")+"</span>":"")+
+          (dpend.length&&window.LWBDriverLater?LWBDriverLater.badge()+(canPick?'<button type="button" class="dlBtn" data-a="dlpick" data-ids="'+esc(dpend.map(o=>o.order_id).join(","))+'">👤 Pick driver</button>':""):"")+
           '<span class="erp-badge">'+rows.length+" PO · "+cs(tot)+" CS</span>"+(vp[0]+vp[1]?'<span class="gp-pal" title="Pallets / sheets on the POs of this vehicle">▦ '+esc(ps(vp[0],vp[1]))+"</span>":"")+(hold?'<span class="erp-badge amber">'+hold+" waiting</span>":'<span class="erp-badge green">✓ Ready</span>')+"</div>"+
           '<table class="gp-t" data-cf-off><thead><tr><th class="x"></th><th>PO</th><th>Party</th><th>Tally bill</th><th class="n">Cases</th><th class="hide-m">Loaded</th></tr></thead><tbody>'+
           rows.map(o=>'<tr class="'+(okOut(o)?"":"off")+'"><td class="x"><input type="checkbox" data-po="'+esc(o.order_id)+'" aria-label="Pick '+esc(o.order_no)+'"'+(okOut(o)&&canOut()?" checked":" disabled")+'></td><td class="po">'+esc(o.order_no||"")+
             '</td><td>'+esc(o.party||"")+'<span class="sub-m">'+(o.loaded_at?"Loaded "+esc(ago(o.loaded_at))+" ago":"")+"</span></td><td>"+(o.bill_no?'<span class="erp-badge green">'+esc(o.bill_no)+"</span>":'<span class="erp-badge red">Bill pending</span>')+(QK.has(o.order_id)?' <span class="erp-badge amber" title="Loaded qty differs from the PO">⚠ Sales Head qty OK pending</span>':"")+
             '</td><td class="n cs">'+cs(o.cases)+'</td><td class="hide-m gp-mut">'+(o.loaded_at?esc(tm(o.loaded_at))+" · "+esc(ago(o.loaded_at))+" ago":"")+(o.loaded_by?" · "+esc(o.loaded_by):"")+"</td></tr>").join("")+"</tbody></table>";
-        if(canOut()&&ok.length)h+='<div class="gp-foot"><label><input type="checkbox" class="ckBill"> Tally bill given to driver</label><label><input type="checkbox" class="ckCount"> Cases counted</label>'+(vp[0]+vp[1]?'<label><input type="checkbox" class="ckPallet" data-need="1"> ▦ '+esc(ps(vp[0],vp[1]))+' counted</label>':'<label><input type="checkbox" class="ckPallet"> Pallet / sheet <span class="opt">(if any)</span></label>')+'<span class="grow"></span>'+
+        if(dpend.length&&ok.length)h+='<div class="gp-foot gp-mut"><span class="erp-badge amber">👤 Driver pending</span> Pick a free driver for this vehicle first. Out for delivery opens after that.</div>';
+        else if(canOut()&&ok.length)h+='<div class="gp-foot"><label><input type="checkbox" class="ckBill"> Tally bill given to driver</label><label><input type="checkbox" class="ckCount"> Cases counted</label>'+(vp[0]+vp[1]?'<label><input type="checkbox" class="ckPallet" data-need="1"> ▦ '+esc(ps(vp[0],vp[1]))+' counted</label>':'<label><input type="checkbox" class="ckPallet"> Pallet / sheet <span class="opt">(if any)</span></label>')+'<span class="grow"></span>'+
           '<button type="button" class="sl-btn small go" data-a="out" disabled>🚚 Out for delivery ('+ok.length+")</button></div>";
         else if(!canOut()&&ok.length)h+='<div class="gp-foot gp-mut"><span class="erp-badge amber">👀 View only</span> Only today\'s gate duty holder (or Admin) presses Out for delivery. Call '+esc((B.holder&&B.holder.name)||"him")+' to send it.</div>';
         h+="</div>";
@@ -596,6 +603,7 @@
         else if(a==="hand")return handDlg(false);
         else if(a==="assign")return handDlg(true);
         else if(a==="out")return outDlg(b.closest(".gp-card"));
+        else if(a==="dlpick")return LWBDriverLater.pick({db:client,ids:b.dataset.ids.split(","),vehicle:b.closest(".gp-card").dataset.veh,onDone:async r=>{ERPShell.toast("✓ "+(r.driver_name||"Driver")+" takes "+(r.vehicle_no||""));await load()}});
         else if(a==="undo")return undoDlg(b.dataset.po);
         else if(a==="pcheck")return LWBPurchaseDamage.form({client,id:b.closest("tr").dataset.bill,role:me.role,onDone:load});
         else if(a==="pin"||a==="pout"){const id=b.closest("tr").dataset.bill,p=(B.purchases||[]).find(x=>x.id===id)||{};return LWBPurchaseDamage.mark({client,id,kind:a==="pin"?"IN":"OUT",vehicle:veh(p.vehicle_no),onDone:load})}
