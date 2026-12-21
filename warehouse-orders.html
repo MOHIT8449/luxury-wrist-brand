@@ -5112,13 +5112,18 @@ async function saveBulkMark() {
   if (late.length) { alert("Date is before the PO date of " + late.map(o => o.order_no).join(", ") + "."); return; }
   const note = document.getElementById("markNote").value.trim() || null;
   btn.disabled = true; bulkBusy = true; renderSelBar();
-  const done = [], failed = [];
+  const done = [], failed = new Map(); // reason -> PO nos (one line per reason, not the same paragraph per PO)
+  // Oldest PO first, so a vehicle's earlier PO is closed before its later ones.
+  const queue = [...list].sort((a, b) => String(a.order_date || "").localeCompare(String(b.order_date || "")));
   try {
-    for (const [i, order] of list.entries()) {
-      showMessage("Marking " + (i + 1) + " of " + list.length + ": " + order.order_no + "...", "success");
+    for (const [i, order] of queue.entries()) {
+      showMessage("Marking " + (i + 1) + " of " + queue.length + ": " + order.order_no + "...", "success");
       const { error } = await db.rpc("lwb_admin_mark_order", {
         p_order_id: order.id, p_loaded: true, p_delivered: kind === "DELIVERED", p_date: date, p_note: note });
-      error ? failed.push(order.order_no + " (" + (error.message || error) + ")") : done.push(order.order_no);
+      if (!error) { done.push(order.order_no); continue; }
+      const why = String(error.message || error).replace(/^.*?ERROR:\s*/, "").split(/\.\s/).slice(0, 2).join(". ").replace(/\.$/, "");
+      const key = why.replace(new RegExp("\\b" + String(order.order_no).replace(/[-]/g, "\\-") + "\\b", "g"), "this PO");
+      failed.set(key, [...(failed.get(key) || []), order.order_no]);
     }
   } finally {
     bulkBusy = false; btn.disabled = false;
@@ -5128,7 +5133,8 @@ async function saveBulkMark() {
   }
   const word = kind === "LOADED" ? "Loaded" : "Delivered";
   showMessage(done.length + " PO marked " + word + (done.length ? ": " + done.join(", ") : "") +
-    (failed.length ? ". Not done: " + failed.join("; ") : ". They are now in Accounts > Bills to make."), failed.length ? "error" : "success");
+    (failed.size ? ". Not done: " + [...failed].map(([why, nos]) => nos.join(", ") + ": " + why).join(" | ") : ". They are now in Accounts > Bills to make."),
+    failed.size ? "error" : "success");
 }
 
 async function saveMark() {
