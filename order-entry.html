@@ -2427,7 +2427,7 @@ function belowMinLines(items){
   return items.filter(i => { const l = saleLimits.get(skuKey(i.sku_name)); return l && l.min != null && number(i.rate) < l.min && quickCompany(skuCompanyId(i.sku_name)); });
 }
 function newOrderButtonLabel(){
-  if(pickedBrand()?.quick_slip === true) return document.querySelector("#itemsBody tr.below-min") && !isAdminLogin() ? "Send to Admin for rate OK" : "Save & Print Slip";
+  if(slipBrand(pickedBrand())) return document.querySelector("#itemsBody tr.below-min") && !isAdminLogin() ? "Send to Admin for rate OK" : "Save & Print Slip";
   // Coca-Cola: a Sales Head PO below the min rate goes to Admin for rate OK (lwb_cc_rate_limit_setup.sql).
   if(headCreatesApprovedPo() && !isAdminLogin() && document.querySelector("#itemsBody tr.below-min")) return "Send to Admin for rate OK";
   // Phone: short label so the total ₹ · cases · kg stays readable in the bottom bar.
@@ -2750,7 +2750,11 @@ let brandChoice = "";
 function skuCompanyId(name){ return String((skuMasterByName.get(String(name || "").trim().toUpperCase()) || {}).company_id || ""); }
 function pickedBrand(){ return brandChoice ? unitCompanies.find(c => c.id === brandChoice) || null : null; }
 function brandHasSku(name){ return !brandChoice || skuCompanyId(name) === brandChoice; }
-function quickCompany(id){ return unitCompanies.find(c => c.id === id && c.quick_slip === true) || null; }
+/* Rajnigandha direct out (lwb_rajni_direct_out_setup.sql, Mohit 21 Dec 2026): a brand with direct_out makes no slip;
+   its PO is a normal PO: Admin approval, then 🚚 Transport (one or many POs together) sends it straight to Out for delivery. */
+const slipBrand = c => !!c && c.quick_slip === true && c.direct_out !== true;
+function quickCompany(id){ return unitCompanies.find(c => c.id === id && slipBrand(c)) || null; }
+function directCompany(id){ return unitCompanies.find(c => c.id === id && c.direct_out === true) || null; }
 /* ONE brand picker (Mohit, 6 Dec 2026): the page has no Brand chips of its own any more; the top bar
    All / Coca-Cola / Rajnigandha picker decides the brand of the order. A login with one brand has no
    picker at all and always orders that brand. */
@@ -2782,9 +2786,10 @@ function brandChanged(){
   const b = pickedBrand();
   if(typeof refreshDraftCount === "function") refreshDraftCount().catch(() => {});
   document.getElementById("company").value = b ? b.name : "ALL BRANDS";
-  const slipName = (unitCompanies.find(c => c.quick_slip === true) || {}).name;
-  const hint = b && b.quick_slip === true
+  const slipName = (unitCompanies.find(slipBrand) || {}).name;
+  const hint = slipBrand(b)
     ? "Driver name + vehicle no. are asked on save, a small slip prints and the PO goes straight to Accounts for the Tally bill."
+    : b && b.direct_out === true ? "Goes to Admin for approval. Then give 🚚 Transport (one PO or many together): it goes straight to Out for delivery."
     : !b && slipName ? "A party taking " + slipName + " and other brands: one save makes 2 POs (" + slipName + " slip + normal PO)." : "";
   document.getElementById("brandHint").textContent = hint;
   document.getElementById("brandPick").hidden = !hint;
@@ -2955,6 +2960,12 @@ async function saveOrder(){
   }
   if(split.brands.length > 1){
     alert(split.brands.join(" and ") + " SKUs are in one order. Make one order per brand.");
+    return;
+  }
+  // A direct-out brand (Rajnigandha) goes PO → Transport → Out for delivery only when the PO is of that brand alone.
+  const directIds = new Set(items.map(i => (directCompany(skuCompanyId(i.sku_name)) || {}).id).filter(Boolean));
+  if(directIds.size && (directIds.size > 1 || items.some(i => !directIds.has(skuCompanyId(i.sku_name))))){
+    alert((unitCompanies.find(c => directIds.has(c.id)) || {}).name + " and other brand SKUs are in one order. Make one order per brand.");
     return;
   }
   const slipName = split.brands[0] || "";
