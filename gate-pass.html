@@ -201,22 +201,25 @@
       const box=el("trips");if(!B||!(B.is_holder||["admin","manager"].includes(me.role))){box.innerHTML="";return}
       // A shown OTP stays on screen (kept in GOTP for its 30 minutes) while the list keeps refreshing;
       // before, one shown OTP stopped every later refresh of this list.
-      const {data,error}=await client.rpc("lwb_dtrip_live");
+      const [{data,error},au]=await Promise.all([client.rpc("lwb_dtrip_live"),client.rpc("lwb_trip_gate_auto")]);
+      // 21 Dec 2026 (Mohit, temporary): Out for delivery starts the driver's trip by itself, no OTP (lwb_trip_start_at_gate_setup.sql).
+      AUTO=!au.error&&au.data===true;
       const T=error?[]:(data.trips||[]).filter(t=>t.status==="READY");
       // 21 Dec 2026 (Mohit): a driver with no app login (third-party vehicle, e.g. Gopal) has no trip, so no OTP.
       // Each waiting vehicle says which: 🔑 OTP after Out, or 📵 No app · no OTP needed.
       TRIPV=error?null:new Set(T.map(t=>plate(t.vehicle_no)).filter(Boolean));
       document.querySelectorAll(".gp-card[data-veh] .gp-app").forEach(x=>{x.outerHTML=appTag(x.closest(".gp-card").dataset.veh)});
       box.innerHTML=T.map(t=>'<div class="gp-trip"><span style="font-size:18px">🔑</span><span class="who"><b>'+esc(t.driver_name||"Driver")+"</b> · "+esc(t.vehicle_no||"")+
-        "<small>Trip "+esc(t.trip_no)+" · "+t.stops.length+" stop"+(t.stops.length===1?"":"s")+" · waiting for the gate OTP to start</small>"+
+        "<small>Trip "+esc(t.trip_no)+" · "+t.stops.length+" stop"+(t.stops.length===1?"":"s")+" · "+(AUTO?"starts when you press Out for delivery (no OTP)":"waiting for the gate OTP to start")+"</small>"+
         // v2 (18 Dec 2026): the driver's load check (counted items + photo of the loaded vehicle).
         (!("load_ok_at" in t)?"":t.load_ok_at?'<small style="color:var(--erp-green);font-weight:700">✓ Driver checked the load '+LWBDate.dt(t.load_ok_at)+(t.load_photo?' · <a href="#" data-gphoto="'+esc(t.load_photo)+'">📷 Photo</a>':"")+"</small>"
           :'<small style="color:#8a5a00;font-weight:700">📦 Driver has not checked the load yet</small>')+"</span>"+
-        (GOTP.has(Number(t.id))&&GOTP.get(Number(t.id)).until>Date.now()?otpHtml(GOTP.get(Number(t.id)).code):'<button type="button" class="sl-btn small" data-otp="'+t.id+'">🔑 Trip OTP</button>')+'</div>').join("");
+        (AUTO?"":GOTP.has(Number(t.id))&&GOTP.get(Number(t.id)).until>Date.now()?otpHtml(GOTP.get(Number(t.id)).code):'<button type="button" class="sl-btn small" data-otp="'+t.id+'">🔑 Trip OTP</button>')+'</div>').join("");
     }
-    let TRIPV=null;
+    let TRIPV=null,AUTO=false;
     const appTag=v=>!TRIPV||v==="—"?'<span class="gp-app"></span>':TRIPV.has(plate(v))
-      ?'<span class="gp-app erp-badge" title="Driver uses the app: tell him the Trip OTP after Out for delivery">🔑 OTP after Out</span>'
+      ?(AUTO?'<span class="gp-app erp-badge" title="Driver uses the app: his trip starts by itself when you press Out for delivery">🚚 Trip starts on Out</span>'
+       :'<span class="gp-app erp-badge" title="Driver uses the app: tell him the Trip OTP after Out for delivery">🔑 OTP after Out</span>')
       :'<span class="gp-app erp-badge amber" title="Driver has no app login (third-party vehicle). Press Out for delivery; no OTP. Office marks Delivered later.">📵 No app · no OTP</span>';
     const okOut=o=>!!o.bill_no&&!QK.has(o.order_id);
     const readyOut=()=>(B.out_wait||[]).filter(okOut);
@@ -264,7 +267,7 @@
       el("help").innerHTML=HELP[tab];
     }
     const HELP={
-      out:"<b>Gate Pass duty:</b> stand at the gate when a loaded vehicle leaves. Check the Tally bill is with the driver and count the cases on the vehicle, then press <b>Out for delivery</b>. A PO without its Tally bill cannot go out. <b>📵 No app</b> (driver without the app, third-party vehicle): no Trip OTP, just press Out for delivery; the office marks it Delivered later. Salesman, Sales Head and Admin see “Out for delivery” on the PO.",
+      out:"<b>Gate Pass duty:</b> stand at the gate when a loaded vehicle leaves. Check the Tally bill is with the driver and count the cases on the vehicle, then press <b>Out for delivery</b>. A PO without its Tally bill cannot go out. <b>📵 No app</b> (driver without the app, third-party vehicle): no Trip OTP, just press Out for delivery; the office marks it Delivered later. For now (21 Dec) every driver's trip starts by itself on Out for delivery: no OTP. Salesman, Sales Head and Admin see “Out for delivery” on the PO.",
       pal:"<b>Pallets:</b> when a vehicle comes back, count the pallets / sheets of each party on it and press <b>Approve pallets</b>. Given − back = left with that party (its balance). If a party sends pallets back with its own vehicle, use <b>＋ Party pallets in</b> with photos; the Sales Head verifies it, then the party balance goes down.",
       ret:"<b>Market returns:</b> when the vehicle comes back, count each SKU: Good / Damage / Gasless / Leakage-Breakage (rest = Short) and send for verify. The Sales Head or the salesman of the PO verifies; only then the goods go into stock. Sent back = count again.",
       pur:"<b>Purchase vehicle:</b> check every purchase vehicle before it is unloaded. <b>Check vehicle</b> = All OK, or short / damage / leakage / gasless per SKU with photos (kept out of saleable stock). <b>Mismatch</b> = wrong SKU, extra goods or goods not in the bill; Admin and Sales Head get it at once.",
@@ -534,7 +537,9 @@
     // Trip OTP right after Out for delivery (Mohit 18 Dec 2026: "the vehicle that goes out gets an OTP from the gate").
     const plate=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
     async function otpAfterOut(v){
-      try{const {data}=await client.rpc("lwb_dtrip_live");const t=((data&&data.trips)||[]).find(t=>t.status==="READY"&&plate(t.vehicle_no)===plate(v));
+      try{const {data}=await client.rpc("lwb_dtrip_live");const L=((data&&data.trips)||[]).filter(t=>plate(t.vehicle_no)===plate(v));
+        const s=L.find(t=>t.status==="STARTED"&&t.start_how==="GATE");if(s)return " · 🚚 trip started for "+(s.driver_name||"the driver")+" (no OTP)";
+        const t=L.find(t=>t.status==="READY");
         if(!t)return data?" · 📵 driver has no app, no OTP needed":"";const r=await rpc("lwb_dtrip_gate_code",{p_trip:Number(t.id)});GOTP.set(Number(t.id),{code:r.code,until:Date.now()+30*60e3});
         return " · 🔑 Trip OTP "+r.code+" (tell "+(t.driver_name||"the driver")+")"}catch(e){return ""}
     }
