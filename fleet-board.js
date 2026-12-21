@@ -339,5 +339,5 @@
     const all=snapshot.moves,prev=all.filter(x=>x.previous),moves=all.filter(x=>!x.previous);
     return freeOwn(snapshot.fleet.filter(v=>key(v.plate)).map(v=>dayOf(key(v.plate),Number(v.kg),moves,prev,v))).map(d=>({plate:d.k,cap:d.cap,type:BODY[d.type]||''}));
   }
-  window.LWBFleet={show,key,ownFree};
+  window.LWBFleet={show,key,ownFree,vehicleArt};
 })();
