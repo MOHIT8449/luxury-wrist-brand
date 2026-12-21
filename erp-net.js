@@ -3,11 +3,11 @@
    showed only "Failed to fetch" (or nothing), and people did not know whether it was saved.
    Now, on every ERP page (loaded by erp-shell.js):
      - the phone / browser goes offline, or a call to the database cannot get through
-         -> a red strip under the top bar: "इंटरनेट नहीं है" + "Check again" button;
+         -> a red strip under the top bar: "No internet" + "Check again" button;
      - the database answers 502 / 503 / 504 (server busy)
-         -> an amber strip: "सर्वर जवाब नहीं दे रहा";
+         -> an amber strip: "Server not responding";
      - while the strip shows, the connection is checked every 10 s (and on "online" and on the button);
-       as soon as it works, a green strip says "नेट वापस आ गया — अधूरा काम फिर से Save करें" for 6 s.
+       as soon as it works, a green strip says "Back online — press Save again" for 6 s.
    The page is never reloaded, so whatever the user typed stays in the form. Nothing is saved or
    retried by itself: the user presses Save again. Only shows; no data, no permission changes.
    LWBNet.state() -> "ok" | "net" | "server";  LWBNet.check() -> Promise<boolean>. */
@@ -21,9 +21,9 @@
   let state="ok",strip=null,timer=0,hideT=0,checking=false;
 
   const TXT={
-    net:{b:"इंटरनेट नहीं है",s:"No internet. जो भरा है वह यहीं है — नेट आते ही फिर से Save करें।"},
-    server:{b:"सर्वर जवाब नहीं दे रहा",s:"Server busy. थोड़ी देर में फिर से Save करें — भरा हुआ काम यहीं है।"},
-    ok:{b:"नेट वापस आ गया",s:"Back online. जो काम अधूरा रहा, उसे फिर से Save करें।"}
+    net:{b:"No internet",s:"Your entries are still on this page. Press Save again once you are back online."},
+    server:{b:"Server not responding",s:"Your entries are still on this page. Press Save again in a moment."},
+    ok:{b:"Back online",s:"Press Save again for anything that did not save."}
   };
 
   function css(){
@@ -63,7 +63,7 @@
     css();
     if(!strip){
       strip=document.createElement("div");strip.className="lwb-net";strip.setAttribute("role","status");strip.setAttribute("aria-live","polite");
-      strip.innerHTML='<span class="i"></span><span class="t"><b></b><small></small></span><button type="button">फिर से जाँचें</button>';
+      strip.innerHTML='<span class="i"></span><span class="t"><b></b><small></small></span><button type="button">Check again</button>';
       strip.querySelector("button").addEventListener("click",()=>check(true));
       document.body.appendChild(strip);
     }
@@ -97,7 +97,7 @@
     if(checking||!f0)return state==="ok";
     checking=true;
     const btn=strip&&strip.querySelector("button");
-    if(byHand&&btn){btn.disabled=true;btn.textContent="जाँच रहे हैं…"}
+    if(byHand&&btn){btn.disabled=true;btn.textContent="Checking…"}
     try{
       if(navigator.onLine===false)throw new Error("offline");
       const r=await f0(SB+"/auth/v1/health",{headers:{apikey:KEY},cache:"no-store"});
@@ -105,7 +105,7 @@
     }catch(e){bad(navigator.onLine===false?"net":(state==="server"?"server":"net"))}
     finally{
       checking=false;
-      if(btn){btn.disabled=false;btn.textContent="फिर से जाँचें"}
+      if(btn){btn.disabled=false;btn.textContent="Check again"}
     }
     return state==="ok";
   }

@@ -20,7 +20,7 @@ test('no internet strip, server busy, back online',{skip:!chromium&&'playwright 
     // a database call that cannot get through
     await p.evaluate(u=>fetch(u+'/rest/v1/x').catch(()=>{}),SB);
     await p.waitForSelector('.lwb-net.net:not([hidden])');
-    assert.match(await p.textContent('.lwb-net'),/इंटरनेट नहीं है/);
+    assert.match(await p.textContent('.lwb-net'),/No internet/);
     assert.equal(await p.evaluate(()=>LWBNet.state()),'net');
     assert.ok(await p.locator('.lwb-net').evaluate(e=>e.classList.contains('under')),'sits under the top bar');
     // other sites' failures are not ours
@@ -35,7 +35,7 @@ test('no internet strip, server busy, back online',{skip:!chromium&&'playwright 
     // back online
     mode='up';await p.click('.lwb-net button');
     await p.waitForSelector('.lwb-net.ok');
-    assert.match(await p.textContent('.lwb-net'),/नेट वापस आ गया/);
+    assert.match(await p.textContent('.lwb-net'),/Back online/);
     assert.equal(await p.inputValue('#party'),'SHREE TRADERS','typed text kept, page not reloaded');
     // an aborted call (page cancels its own search) never shows the strip
     await p.evaluate(()=>{document.querySelector('.lwb-net').hidden=true});

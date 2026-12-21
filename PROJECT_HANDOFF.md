@@ -51,9 +51,9 @@ PO / Sales → Out for delivery uses out-fleet.js, the filtered list before pagi
 ## "No internet" strip with Check again (21 Dec 2026, Mohit) — UX pattern 20, first slice
 - New `erp-net.js`, loaded by `erp-shell.js` on every ERP page (`cashbook.html` loads it directly). It wraps `window.fetch` for
   `*.supabase.co` only: a network failure (not an AbortError) or the browser going offline shows a red strip under the top bar
-  ("इंटरनेट नहीं है" + "फिर से जाँचें"); a 502/503/504 answer shows an amber "server busy" strip.
+  ("No internet" + "Check again"); a 502/503/504 answer shows an amber "server busy" strip.
 - While shown it checks `/auth/v1/health` every 10 s, on `online` and on the button. When the connection works it turns green
-  ("नेट वापस आ गया — फिर से Save करें") for 6 s. Page content moves down by the strip's real height.
+  ("Back online — press Save again") for 6 s. Page content moves down by the strip's real height.
 - Never reloads the page and never retries a save by itself, so typed forms stay and nothing is saved twice. No SQL, RPC,
   permission or business-logic change. `LWBNet.state()` / `LWBNet.check()` for page code.
 - Test: `cd tests/erp-net && npm install && node --test` (Playwright, file:// fixture). Screenshots: project files
