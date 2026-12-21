@@ -174,7 +174,8 @@
       ["Bank statement","list","bank-statement.html","bank statement"],
       ["Finance home","chart","finance.html","finance money p&l profit"],
       ["Attendance","users","attendance.html","attendance salary hajri"],
-      ["Documents","doc","documents.html","documents gst pan licence"]]],
+      ["Documents","doc","documents.html","documents gst pan licence"],
+      ["RTGS Form (Akhand Anand)","doc","rtgs-form.html","rtgs neft bank form cheque print"]]],
     ["stock","Stock & Dispatch",[
       ["Stock now","stock","inventory.html","stock inventory"],
       ["Loading","box","loading-dispatch.html","loading dispatch"],
