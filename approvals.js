@@ -260,6 +260,22 @@
                  {t:"Open Party Master",kind:"go",href:"customer-master.html"}]};
        });
        return {items};
+     }},
+    // Shop location saved by a driver at 📍 Reached, waiting for a check (lwb_party_loc_confirm_setup.sql, Mohit 21 Dec 2026).
+    // "Map & photo" opens the same popup as the login popup (party-loc-confirm.js).
+    {key:"partyloc",icon:"📍",title:"Shop location check",sub:"Saved by driver at Reached",roles:["admin","manager"],page:"driver-trip.html",
+     async load(c,ctx){
+       const rows=await rpc(c,"lwb_party_loc_list",{});
+       const items=(rows||[]).map(p=>({id:String(p.id),person:p.by||"",ref:"Location",party:p.party,amount:null,when:p.at,lines:[],
+         meta:[p.area||p.city,p.landmark&&"Near "+p.landmark,p.by&&"By "+p.by,p.order_no].filter(Boolean),
+         detail:{info:[["Party",p.party],["Area / city",p.area||p.city],["Landmark",p.landmark||"Not given"],["Saved by",p.by],["Saved at",p.at?dmy(p.at):""],
+           ["GPS accuracy",p.acc!=null?Math.round(num(p.acc))+" m":""],["Shop photos",[p.shop_photo&&"Shop board",p.shop_photo2&&"Shop front"].filter(Boolean).join(" + ")||"None"]]},
+         acts:[{t:"📍 Map & photo",kind:"view",open:()=>window.LWBPartyLoc&&LWBPartyLoc.open(p.id)},
+               {t:"✓ Confirm",kind:"ok",many:true,confirm:"Confirm the location of "+p.party+"?\nIt is kept for every next trip.",
+                run:c2=>rpc(c2,"lwb_party_loc_decide",{p_id:p.id,p_ok:true,p_note:null})},
+               {t:"✗ Reject",kind:"no",ask:"Why is it rejected? The location, photos and landmark are removed; the next driver saves them again.",
+                run:(c2,i,f,why)=>rpc(c2,"lwb_party_loc_decide",{p_id:p.id,p_ok:false,p_note:why})}]}));
+       return {items};
      }}
   ];
 

@@ -16,6 +16,28 @@ Driver pending badge + Pick driver on the Assigned tab, Loading rows and the Gat
 Trips cards / shutter details via `ctx.driverPending`. The busy rule is unchanged: with no driver only the vehicle is checked; a driver out
 blocks only that driver. Live check before the PR: 0 POs in 60 days had a vehicle with a blank driver. Test: `tests/driver-later` (6).
 Cache key `?v=2112dl`.
+## 21 December 2026 — Shop location saved by a driver: Sales Head / Admin confirm it (Mohit, voice)
+Mohit: when a driver presses 📍 Reached at a party with no location, Sales Head and Admin must get a popup like the new-party check
+("location captured by the driver, please confirm") with map pin, photo, landmark, driver and time, Confirm or Reject. Until confirmed
+the location is not correct: drivers are asked again at every visit and each capture replaces the waiting one. Old driver pins too.
+`lwb_party_loc_confirm_setup.sql` (new): `lwb_customer_master.geo_status` PENDING / CONFIRMED (+ geo_by, geo_acc, geo_order_id,
+geo_ok_by, geo_ok_at). Trigger `trg_lwb_party_geo_status`: a pin set by a driver or the system = PENDING, by the office = CONFIRMED,
+removed = NULL. Trigger `trg_lwb_party_geo_bell`: a new / replaced PENDING pin rings Admin + every Sales Head (`PARTY_LOC_CHECK`,
+ref_id = party id; the older unread one is marked read). `lwb_driver_reached` (live body + this): a PENDING pin is replaced by every
+new fix ≤ 150 m; far-from-pin check only for confirmed pins. `lwb_dtrip_shop_save`: while PENDING the new photo / landmark replaces
+the old. `lwb_dtrip_loc_todo()` (driver: open-trip orders whose party has no pin or a PENDING one). `lwb_party_loc_list()` /
+`lwb_party_loc_decide(id, ok, note)` (Admin / Sales Head): Confirm = CONFIRMED (permanent); Reject = pin, both shop photos and the
+landmark cleared, so the next driver captures again. `lwb_party_pins()` also returns geo_status. Backfill (once, rows with no status):
+last pin log DRIVER / SYSTEM, or (no log) a pinning Reached or a delivery report within 2 min of the pin = PENDING; else CONFIRMED.
+Live on 21 Dec: 6 PENDING (Hanuman Traders, Shree Jagdish Trader, Dev Narayan, R J Traders, Rudra Traders, Devnarayan Colddrinks), 4
+CONFIRMED; no bells for these, they show in the popup / Approvals.
+`party-loc-confirm.js` (new, loaded by `erp-shell.js` for Admin / Sales Head, `LWBPartyLoc`): popup "📍 Shop location to confirm"
+one party at a time (‹ › to move), Leaflet map with the pin and GPS circle, shop board / front photos (signed URLs), landmark, saved
+by + PO, time, accuracy, distance from godown; buttons Maps · Later · ✗ Reject (reason optional) · ✓ Confirm. Opens once per login
+while any waits ("Later" hides those until next login), checks every 2 min for new ones. `approvals.js`: section 📍 "Shop location
+check" (Map & photo · Confirm (bulk) · Reject). Bell label + route (`approvals.html#partyloc`) in `erp-operations-notifications.js`.
+`driver-trip.html`: "Register shop" sheet opens on every visit while the pin waits ("Shop location not confirmed yet"); Party
+locations sheet shows an "Unconfirmed" tag. Test: `tests/party-loc-confirm` (10 tests).
 
 ## 21 December 2026 — Driver trip: driver picks the next party; only Reached + Deliver (Mohit, voice)
 Mohit: stops showed KANAIYA first but RUDRA had to go first; "give a selection, then Reached, then Deliver; put payment / return on hold".
