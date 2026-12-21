@@ -3,6 +3,15 @@
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 21 December 2026 — PO / Sales list compact: 7–8 POs per screen (Mohit)
+Mohit: "only 2–3 orders show on one page, make it 6–7, a bit compact". `po-list-cards.css` (new block at the end, CSS only):
+from 1181px wide each PO card is a two-line grid row (~60–68px instead of ~120–160px): line 1 = ☐ PO no + tags · party · salesman ·
+Qty · amount · transport / driver box · buttons; line 2 = date · where-now chip + age + Out / Bill tags + step bar · KG · party due.
+Captions over values are gone (Qty keeps a small one); party / salesman are one line with ellipsis (full name in the Dial Book
+tooltip / on hover); Qty keeps its filled-% chip under it and KG moves under the salesman; buttons are icon-only except Transport, in one row
+in the middle. The "-" over a driver box is hidden (all sizes). Phone (≤760px): same card, less padding, 34px icon buttons with
+Transport pushed right (no more cut-off Transport button). 761–1180px is unchanged. Cache: `po-list-cards.css?v=20261221cl`.
+
 ## 21 December 2026 — English only: no Hindi in the app (Mohit)
 Mohit: "no Hindi word anywhere in the project, professional English". Every visible Hindi / Hinglish text is now English:
 Transport Allocation (trip suggestions), Driver Trip (turn banner + spoken directions, now `en-IN` voice), Dial Book (whole page +
