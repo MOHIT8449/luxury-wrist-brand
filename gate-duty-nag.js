@@ -34,8 +34,8 @@
     const gms=d.gms||[];
     const bd=document.createElement("div");bd.className="gdn-bd";
     bd.innerHTML='<div class="gdn" role="dialog" aria-modal="true"><h3>🚧 Nobody has Gate Pass duty today<span class="b">Assign now</span></h3>'+
-      '<p>Pick the Godown Manager who stands at the gate today. He gets a notification at once.<br><span class="hi">आज गेट पास ड्यूटी किसी को नहीं दी है। एक गोडाउन मैनेजर चुनें।</span></p>'+
-      (d.pending?'<div class="pd">Handover to <b>'+esc(d.pending.to)+'</b> is waiting for him to take it.</div>':"")+
+      '<p>Pick the Godown Manager who stands at the gate today. They get a notification at once.</p>'+
+      (d.pending?'<div class="pd">Handover to <b>'+esc(d.pending.to)+'</b> is waiting for them to accept it.</div>':"")+
       (gms.length?'<div class="pk">'+gms.map(g=>'<button type="button" data-id="'+esc(g.id)+'">'+esc(g.name)+"</button>").join("")+"</div>":'<div class="pd">No active Godown Manager found.</div>')+
       '<input maxlength="300" placeholder="Note (optional), e.g. Ramesh on leave">'+
       '<div class="ft"><button type="button" class="go" data-a="go" disabled>✓ Assign</button><button type="button" data-a="later">Later (5 min)</button></div></div>';
