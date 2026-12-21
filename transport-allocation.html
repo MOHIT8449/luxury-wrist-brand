@@ -49,22 +49,46 @@ tr.sgh.done td{background:#e9f8ef;border-top-color:#a6dfbd}
 .acts{display:flex;gap:5px;align-items:center}.xrow{margin-top:3px}.xrow .x{background:none;border:0;padding:2px 0;color:#a11320;font-size:12px;font-weight:700;cursor:pointer}td.nw{white-space:nowrap}
 .green{background:#098345;color:#fff}
 @media(max-width:700px){.stats{display:none!important}.sgbar{font-size:12.5px}.sgbar .gear{padding:4px 8px;font-size:12px}th:nth-child(9),td:nth-child(9){display:none}}
+/* Compact top (21 Dec 2026): no breadcrumb row, no second title, one slim row for counts + brand + Refresh. */
+.erp-main>.erp-bc{display:none!important}
+.taH1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
+.taTopName{color:#fff;font:800 17px/1.2 system-ui,Arial,sans-serif;white-space:nowrap;margin-left:4px;padding-left:12px;border-left:1px solid #ffffff40;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+main{margin-top:8px!important}
+.taBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}.taGrow{flex:1}
+.taBar .stats{display:flex!important;gap:6px;margin:0;flex-wrap:wrap}
+.taBar .stat{display:flex;align-items:baseline;gap:6px;padding:5px 11px;min-height:0;border-radius:99px;margin:0}
+.taBar .stat span{font-size:12px}.taBar .stat strong{font-size:16px;margin:0}.taBar .stat small{display:none}
+.taBar .erp-filters{display:flex;align-items:center;gap:6px;margin:0}
+.taBar #refresh{padding:8px 14px;white-space:nowrap}
+#fleetBoard{margin-top:0}
+@media(max-width:700px){.taBar .stats{display:none!important}.taTopName{font-size:14px;padding-left:8px}.taBar{gap:6px}.taBar #refresh{padding:7px 10px;font-size:13px}}
+/* Order list side panel (21 Dec 2026): from 1280px wide the order list sits right of Trips / Shutters and stays in view. */
+@media(min-width:1280px){.taSplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px;align-items:start}
+.taSplit #fleetBoard{margin-top:0}.taSide{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;overscroll-behavior:contain;border-radius:14px}
+.taSide .panel{margin:0}.taSide table{min-width:0}.taSide .toolbar{position:sticky;top:0;z-index:3;background:inherit}
+.taSide th,.taSide td{padding-left:7px;padding-right:7px}.taSide td,.taSide th{font-size:13px}}
+@media(min-width:1280px) and (max-width:1699px){.taSide th:nth-child(3),.taSide td:nth-child(3),.taSide th:nth-child(5),.taSide td:nth-child(5),.taSide th:nth-child(6),.taSide td:nth-child(6){display:none}.taSide tr.sgh td,.taSide td.empty{display:table-cell}}
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
 <script src="dial-book.js?v=20261201a" defer></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v7">
-<link rel="stylesheet" href="fleet-board.css?v=2112d">
-<script src="fleet-board.js?v=2112d"></script>
+<link rel="stylesheet" href="fleet-board.css?v=2112e">
+<script src="fleet-board.js?v=2112e"></script>
 </head>
 <body class="lwb-v2">
 <header><div><h2>LUXURY WRIST BRAND</h2><small>TRANSPORT ALLOCATION</small></div><div><span id="username"></span> &nbsp; <a class="link secondary" href="dashboard.html">Dashboard</a> <button class="secondary" id="logout">Logout</button></div></header>
 <main>
-<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><h1>Transport Allocation</h1></div><button class="primary" id="refresh">Refresh Orders</button></div>
+<!-- Compact top (Mohit, 21 Dec 2026): page name sits next to the LWB logo; counts, brand and Refresh share one row. -->
+<h1 class="taH1">Transport Allocation</h1>
+<div class="taBar" id="taBar"><div class="stats"><div class="stat"><span>Approved Orders</span><strong id="approvedCount">0</strong></div><div class="stat"><span>Allocated Orders</span><strong id="allocatedCount">0</strong></div><div class="stat"><span>Total Listed</span><strong id="totalCount">0</strong></div></div><span class="taGrow"></span><button class="primary" id="refresh">↻ Refresh Orders</button></div>
 <div id="message" class="message"></div>
+<!-- Wide screens: trucks left, order list right (21 Dec 2026). Phones and small laptops stay stacked. -->
+<div class="taSplit"><div class="taMain">
 <section id="fleetBoard" aria-label="Vehicle and shutter overview"></section>
-<div class="stats"><div class="stat"><span>Approved Orders</span><strong id="approvedCount">0</strong></div><div class="stat"><span>Allocated Orders</span><strong id="allocatedCount">0</strong></div><div class="stat"><span>Total Listed</span><strong id="totalCount">0</strong></div></div>
+</div><aside class="taSide" aria-label="Order list">
 <div class="panel"><div class="toolbar"><input id="search" data-party-list placeholder="Search order no, customer, sales person..."><select id="filter" hidden aria-hidden="true"><option value="ready">Ready for Allocation</option><option value="allocated">Allocated</option><option value="all">All Orders</option></select></div><div class="tatabs" id="taTabs" role="tablist"></div><div class="sgbar" id="sugBar" hidden></div><div class="sggear" id="sugGear" hidden></div><div class="selbar" id="selBar" hidden><span id="selText"></span><button type="button" class="c" id="selClear">Clear</button><button type="button" class="w" id="selTrip">🚚 One trip</button></div><div class="tablewrap"><table><thead><tr><th class="ck"><input type="checkbox" id="selAll" title="Select all ready POs" aria-label="Select all"></th><th>ORDER NO</th><th>DATE</th><th>CUSTOMER</th><th>SALES PERSON</th><th>QTY</th><th>AMOUNT</th><th>WEIGHT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">Loading orders...</td></tr></tbody></table></div></div>
+</aside></div>
 </main>
 <div id="overlay" class="overlay"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modalhead"><h2 id="modalTitle">Transport Allocation</h2><button class="secondary" id="closeTop">✕</button></div><div class="modalbody"><div class="details" id="details"></div><div class="polist" id="poList" hidden></div><div class="sghint" id="sugHint" hidden></div><form id="allocationForm"><div class="fields"><div class="field full" id="tripKind"></div><div class="field"><label for="loadingPerson">Godown Manager (Loading) *</label><select id="loadingManager" hidden style="width:100%"><option value="">Select Godown Manager</option></select><input id="loadingPerson" required maxlength="150"></div><div class="field"><label for="driverName">Driver Name *</label><input id="driverName" required maxlength="150" list="driverList" autocomplete="off"><datalist id="driverList"></datalist></div><div class="field"><label for="driverMobile">Driver Mobile</label><input id="driverMobile" inputmode="tel" maxlength="20" placeholder="Optional"></div><div class="field"><label for="vehicleNo">Vehicle Number *</label><input id="vehicleNo" required maxlength="40" placeholder="GJ05AB1234" list="vehicleList" autocomplete="off"><datalist id="vehicleList"></datalist></div><label class="tr-join field full" id="tripJoin" hidden><input type="checkbox" id="tripJoinOn" checked><span id="tripJoinText"></span></label><div class="field full"><label for="transporterName">Transporter Name</label><input id="transporterName" maxlength="150"></div><div class="field full"><label for="remarks">Remarks</label><textarea id="remarks" maxlength="1500"></textarea></div>
 <div class="field full"></div></div><div class="ownFree" id="ownFree" hidden></div><div class="lbk" id="loadBlock" hidden></div><div class="actions"><button type="button" class="secondary" id="closeBottom">Close</button><button type="submit" class="green" id="save">Save Allocation</button></div></form></div></section></div>
@@ -85,6 +109,11 @@ const date=s=>LWBDate.dt(s,'—');
 const status=s=>String(s||'').toLowerCase().trim();
 const approvedStatuses=new Set(['approved','approved_next','manager_approved','warehouse_approved']);
 const allocatedStatuses=new Set(['transport_allocated','allocated','loading','loaded','invoiced']);
+// Compact top (Mohit, 21 Dec 2026): page name next to the LWB logo; the shell's brand picker joins the counts + Refresh row.
+(function taCompactTop(){const fix=()=>{const top=document.querySelector('.erp-top'),logo=top&&top.querySelector('.erp-tlogo');
+  if(logo&&!top.querySelector('.taTopName')){const t=document.createElement('b');t.className='taTopName';t.textContent='Transport Allocation';logo.after(t);}
+  const f=document.querySelector('.erp-main .erp-filters'),bar=$('taBar');if(f&&bar&&f.parentElement!==bar)bar.insertBefore(f,$('refresh'));};
+  fix();const mo=new MutationObserver(fix);mo.observe(document.body,{childList:true,subtree:true});setTimeout(()=>mo.disconnect(),15000);})();
 function notice(msg,error=false){$('message').textContent=msg;$('message').className='message show '+(error?'error':'ok');}
 function detail(label,value){return `<div class="detail"><small>${safe(label)}</small><b>${safe(value)}</b></div>`;}
 async function init(){try{const {data:{user:u},error:e}=await db.auth.getUser();if(e||!u){location.href='login.html';return;}user=u;const {data:profile,error:pe}=await db.from('user_profiles').select('full_name,role,active').eq('id',u.id).maybeSingle();if(pe)throw pe;if(profile)profile.role=await lwbPageRole(profile.role);if(!profile||profile.active===false||!['admin','manager','transport'].includes(String(profile.role).toLowerCase())){notice('Access denied. Admin, Manager or Transport role required.',true);return;}$('username').textContent=profile.full_name||u.email;myName=profile.full_name||'';const sr={admin:'Admin',manager:'Sales Head',transport:'Transport'}[String(profile.role).toLowerCase()];selfLoader=sr?{id:u.id,name:String(profile.full_name||u.email||'').trim()}:null;await loadFleet();await loadGodownManagers();await load();if(window.LWBRentAsk)LWBRentAsk.check(db);}catch(e){notice('Unable to initialize: '+e.message,true);}}
