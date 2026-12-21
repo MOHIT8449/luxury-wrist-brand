@@ -26,7 +26,7 @@
   const tone={Completed:'done','On road':'road',Loading:'load',Ready:'ready',Waiting:'wait'};
   const tons=n=>(n/1000).toLocaleString('en-IN',{maximumFractionDigits:1})+' t';
   const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-  function dayOf(k,cap,moves,previous){
+  function dayOf(k,cap,moves,previous,v={}){
     const trips=group(moves.filter(x=>key(x.plate)===k));
     const legacy=trips.some(t=>t.legacy),missing=trips.some(t=>t.weight==null);
     const loaded=trips.reduce((n,t)=>n+(t.weight??t.known),0);
@@ -34,57 +34,111 @@
     const score=cap>0?Math.round(100*counted/(TARGET*cap)):null;
     const done=trips.filter(t=>t.state==='Completed').length;
     const now=trips.find(t=>t.state!=='Completed');
-    return {k,cap,trips,legacy,missing,loaded,counted,score,done,now,older:previous.some(x=>key(x.plate)===k)};
+    return {k,cap,trips,legacy,missing,loaded,counted,score,done,now,older:previous.some(x=>key(x.plate)===k),
+      own:v.own!==false,type:BODY[v.type]?v.type:'',model:v.model||''};
   }
-  function truckSvg(d){
-    // body split in TARGET bays (one per trip); each bay filled to that trip's kg / capacity
-    const n=Math.max(TARGET,d.trips.length),w=150/n;
-    const bays=Array.from({length:n},(_,i)=>{
-      const t=d.trips[i],x=40+i*w;
-      if(!t)return '<rect x="'+(x+1.5)+'" y="7" width="'+(w-3)+'" height="38" rx="2" class="fbE"/>';
-      const kgv=t.weight??t.known,f=d.cap>0?Math.min(1,kgv/d.cap):(kgv?1:0),h=Math.max(f?3:0,38*f);
-      return '<rect x="'+(x+1.5)+'" y="7" width="'+(w-3)+'" height="38" rx="2" class="fbE"/>'+
-        '<rect x="'+(x+1.5)+'" y="'+(45-h)+'" width="'+(w-3)+'" height="'+h+'" rx="2" class="fbF '+tone[t.state]+'"/>'+
-        (t.weight==null?'<text x="'+(x+w/2)+'" y="30" class="fbQ">?</text>':'');
-    }).join('');
-    return '<svg viewBox="0 0 196 64" class="fbTk" aria-hidden="true">'+
-      '<path d="M44 3h150l-4 4H40z" class="fbTop"/><path d="M190 7l4-4v42l-4 4z" class="fbSide"/>'+
-      '<rect x="38" y="5" width="154" height="42" rx="3" class="fbBody"/>'+bays+
-      '<path d="M2 47V30l9-15h25v32z" class="fbCab"/><path d="M8 29l6-10h15v10z" class="fbWin"/>'+
-      '<rect x="0" y="46" width="194" height="5" rx="2" class="fbCh"/>'+
-      [18,150,172].map(c=>'<circle cx="'+c+'" cy="54" r="7" class="fbWh"/><circle cx="'+c+'" cy="54" r="2.6" class="fbHub"/>').join('')+
-      '</svg>';
+  const BODY={FORKLIFT:'Forklift',TWO_WHEELER:'2-wheeler',THREE_WHEELER:'3-wheeler',PICKUP:'Pickup',EICHER:'Eicher',TRUCK:'Truck'};
+  // Index into the three-column artwork. Ownership is independent of model.
+  function modelIndex(d){
+    const m=key(d.model);
+    if(d.type==='FORKLIFT'||m.includes('FORK'))return 9;
+    if(d.type==='TWO_WHEELER'||/ACCESS|SCOOT|ACTIVA/.test(m))return 8;
+    if(d.type==='THREE_WHEELER'||/MAXIMA|AUTO|ALFA|TREO|RICKSHAW/.test(m))return /BAJAJ|MAXIMA/.test(m)?6:7;
+    if(/EICHER|EICHAR|ICHER|AISER/.test(m))return 0;
+    if(/LPT|1613/.test(m))return 1;
+    if(/BOLERO|MAXX/.test(m))return 2;
+    if(/INTRA|V30/.test(m))return 3;
+    if(/BADADOST|DOSTBADA/.test(m))return 5;
+    if(/DOST/.test(m))return /PLUS/.test(m)||String(d.model).includes('+')?4:11;
+    if(/TEMPO|ACE|JEETO|CARRY/.test(m))return 10;
+    return ({TRUCK:1,EICHER:0,PICKUP:3})[d.type]??-1;
   }
-  function fleetGrid(vehicles,moves,previous){
-    const days=[...vehicles].map(([k,cap])=>dayOf(k,cap,moves,previous));
+  // Decal centre, baseline, width and font size in native 512px cell coordinates.
+  const decals=[[187,143,70,19],[351,113,223,48],[395,110,142,43],
+    [373,109,171,45],[357,109,185,45],[365,107,205,46],
+    [349,108,130,39],[344,107,128,39],[343,148,83,22],
+    [374,155,88,26],[341,96,148,39],[341,96,190,42]];
+  function vehicleArt(d){
+    const i=modelIndex(d),label=d.own?'LUXURY':'TRANSPORT';
+    if(i<0)return '<span class="fbUnknown">'+label+' · Model not set</span>';
+    const row=Math.floor(i/3),y=[0,263,525,782][row],h=[261,259,254,242][row];
+    const [x,b,w,size]=decals[i],dark=i===0||i===8;
+    const width=d.own?w*.88:w;
+    const alt=esc([label,d.model||BODY[d.type],i===0?'Open pallet deck':i===8||i===9?'':'Closed container'].join(' '));
+    return '<svg class="fbArt" viewBox="0 0 512 '+h+'" role="img" aria-label="'+alt+'" data-model="'+i+'">'+
+      '<image href="assets/fleet-models.webp" x="'+(-512*(i%3))+'" y="'+(-y)+'" width="1536" height="1024"/>'+
+      '<g transform="rotate('+(i===8?-10:i===9?-4:0)+' '+x+' '+b+')">'+
+      (dark?'<rect x="'+(x-w/2-2)+'" y="'+(b-size)+'" width="'+(w+4)+'" height="'+(size+5)+'" rx="3" fill="#00423e"/>':'')+
+      '<text x="'+x+'" y="'+b+'" font-family="Arial,sans-serif" font-weight="900" font-size="'+size+'" text-anchor="middle" textLength="'+width+'" lengthAdjust="spacingAndGlyphs" fill="'+(dark?'#ffcf51':'#003936')+'">'+label+'</text>'+
+      (i===9||dark?'':'<rect x="'+(x-width/2)+'" y="'+(b+6)+'" width="'+width+'" height="5" fill="#e6ae34"/>')+
+      '</g></svg>';
+  }
+  function tripStrip(d){
+    if(d.type==='FORKLIFT')return '';
+    return '<span class="fbStrip">'+Array.from({length:Math.max(TARGET,d.trips.length)},(_,i)=>{
+      const t=d.trips[i],v=t&&(t.weight??t.known);
+      const fill=!t?0:d.cap>0?Math.min(100,100*v/d.cap):v?100:0;
+      const label='Trip '+(i+1)+' · '+(t?t.state+' · '+(t.weight==null?'Weight missing':kg(v)):'Open');
+      return '<span aria-label="'+esc(label)+'" title="'+esc(label)+'" class="'+(t?tone[t.state]:'fbOpenSlot')+'"><i style="width:'+fill+'%"></i>'+(t&&t.weight==null?'?':'')+'</span>';
+    }).join('')+'</span>';
+  }
+  const sc=v=>v==null?'na':v>=80?'hi':v>=50?'mid':'lo';
+  const pct=v=>v==null?'–':v+'%';
+  // Free own vehicle: own, can carry (capacity set, not a forklift), no trip in hand and trips left today.
+  const freeOwn=days=>days.filter(d=>d.own&&d.cap>0&&d.type!=='FORKLIFT'&&!d.now&&d.trips.length<TARGET);
+  function sumOf(days){
     const capd=days.filter(d=>d.cap>0);
     const target=capd.reduce((n,d)=>n+TARGET*d.cap,0),counted=capd.reduce((n,d)=>n+d.counted,0);
-    const trips=days.reduce((n,d)=>n+d.trips.length,0),done=days.reduce((n,d)=>n+d.done,0);
-    const loaded=days.reduce((n,d)=>n+d.loaded,0),score=target?Math.round(100*counted/target):null;
-    const free=days.filter(d=>!d.trips.length).length;
-    const sc=v=>v==null?'na':v>=80?'hi':v>=50?'mid':'lo';
+    return {n:days.length,target,counted,score:target?Math.round(100*counted/target):null,
+      trips:days.reduce((n,d)=>n+d.trips.length,0),done:days.reduce((n,d)=>n+d.done,0),
+      loaded:days.reduce((n,d)=>n+d.loaded,0),idle:days.filter(d=>!d.trips.length).length};
+  }
+  function card(d){
+    const forklift=d.type==='FORKLIFT';
+    const st=forklift&&!d.trips.length?'Godown':d.now?d.now.state:d.done?'Completed':'Free';
+    const notes=[d.missing?'<em class="bad">Weight missing</em>':'',d.legacy?'<em class="bad">No trip ID</em>':'',d.older?'<em class="bad">Earlier PO open</em>':'',
+      !d.cap&&!forklift?'<em class="bad">Capacity missing</em>':'',!d.type?'<em class="bad">Body type missing</em>':''].join('');
+    return '<button type="button" class="fbV'+(d.k===plate?' sel':'')+(d.own?'':' tp')+'" data-plate="'+esc(d.k)+'">'+
+      '<span class="fbVh"><b>'+esc(d.k)+'</b><i class="fbSt '+(tone[st]||(st==='Godown'?'gd':'free'))+'">'+st+'</i></span>'+
+      '<span class="fbVt">'+esc([BODY[d.type]||'Type?',d.model].filter(Boolean).join(' · '))+'</span>'+
+      vehicleArt(d)+tripStrip(d)+
+      (forklift?'<span class="fbVm">Godown use · not counted in trips</span>':
+      '<span class="fbVn"><span><b>'+d.trips.length+'/'+TARGET+'</b> trips · <b>'+d.done+'</b> done</span>'+
+      '<span class="fbPct '+sc(d.score)+'">'+pct(d.score)+'</span></span>'+
+      '<span class="fbBar"><i class="'+sc(d.score)+'" style="width:'+Math.min(100,d.score||0)+'%"></i></span>'+
+      '<span class="fbVm">'+tons(d.loaded)+' of '+(d.cap?tons(TARGET*d.cap)+' ('+TARGET+' × '+tons(d.cap)+')':'?')+'</span>')+
+      (notes?'<span class="fbVm">'+notes+'</span>':'')+
+      '</button>';
+  }
+  function section(cls,title,list,extra){
+    if(!list.length)return '';
+    const s=sumOf(list);
+    list.sort((a,b)=>(b.score??-1)-(a.score??-1)||b.trips.length-a.trips.length||a.k.localeCompare(b.k));
+    return '<div class="fbSec '+cls+'"><div class="fbSecH"><b>'+title+'</b><span>'+s.n+' vehicle'+(s.n>1?'s':'')+
+      (extra?'':' · <b>'+s.trips+'</b>/'+s.n*TARGET+' trips · <b>'+tons(s.loaded)+'</b> · '+s.idle+' no trip')+'</span>'+
+      (extra?'<span class="fbVm">'+extra+'</span>':'<span class="fbPct '+sc(s.score)+'">'+pct(s.score)+'</span>')+'</div>'+
+      '<div class="fbFleet">'+list.map(card).join('')+'</div></div>';
+  }
+  function fleetGrid(days){
+    const fork=days.filter(d=>d.type==='FORKLIFT'),run=days.filter(d=>d.type!=='FORKLIFT');
+    const own=run.filter(d=>d.own),third=run.filter(d=>!d.own);
+    const all=sumOf(run),o=sumOf(own),t=sumOf(third);
+    // Third-party share of today's load (tonnes); by trips when no weight is known.
+    const share=all.loaded>0?Math.round(100*t.loaded/all.loaded):all.trips?Math.round(100*t.trips/all.trips):null;
     let h='<div class="fbSum">'+
-      '<div class="fbScore '+sc(score)+'"><b>'+(score==null?'–':score+'%')+'</b>Fleet score</div>'+
-      '<div><b>'+days.length+'</b>Vehicles</div>'+
-      '<div><b>'+trips+' / '+days.length*TARGET+'</b>Trips today</div>'+
-      '<div><b>'+done+'</b>Completed</div>'+
-      '<div><b>'+free+'</b>No trip yet</div>'+
-      '<div><b>'+tons(loaded)+' / '+tons(target)+'</b>Load / day target</div></div>';
+      '<div class="fbScore '+sc(o.score)+'"><b>'+pct(o.score)+'</b>Own vehicle use</div>'+
+      '<div class="fbShare'+(share>0?' on':'')+'"><b>'+pct(share)+'</b>Third-party share · '+t.trips+' trip'+(t.trips===1?'':'s')+'</div>'+
+      '<div><b>'+pct(all.score)+'</b>Fleet score</div>'+
+      '<div><b>'+all.trips+' / '+run.length*TARGET+'</b>Trips today</div>'+
+      '<div><b>'+all.done+'</b>Completed</div>'+
+      '<div><b>'+tons(all.loaded)+' / '+tons(all.target)+'</b>Load / day target</div></div>';
+    const idle=freeOwn(own);
+    if(t.trips&&idle.length)h+='<div class="fbWarn">⚠ <b>'+t.trips+' third-party trip'+(t.trips>1?'s':'')+' today while '+idle.length+' own vehicle'+(idle.length>1?'s are':' is')+' free:</b> '+
+      idle.map(d=>esc(d.k)+' ('+tons(d.cap)+')').join(', ')+'. Use own vehicles first: third-party costs rent.</div>';
     h+='<div class="fbKey"><span class="done">Completed</span><span class="road">On road</span><span class="load">Loading</span><span class="ready">Ready</span><span class="wait">Waiting</span><span class="emp">Open trip</span></div>';
-    days.sort((a,b)=>(b.score??-1)-(a.score??-1)||b.trips.length-a.trips.length||a.k.localeCompare(b.k));
-    h+='<div class="fbFleet">'+days.map(d=>{
-      const st=d.now?d.now.state:d.done?'Completed':'Free';
-      const notes=[d.missing?'<em class="bad">Weight missing</em>':'',d.legacy?'<em class="bad">No trip ID</em>':'',d.older?'<em class="bad">Earlier PO open</em>':'',!d.cap?'<em class="bad">Capacity missing</em>':''].join('');
-      return '<button type="button" class="fbV'+(d.k===plate?' sel':'')+'" data-plate="'+esc(d.k)+'">'+
-        '<span class="fbVh"><b>'+esc(d.k)+'</b><i class="fbSt '+(tone[st]||'free')+'">'+st+'</i></span>'+
-        truckSvg(d)+
-        '<span class="fbVn"><span><b>'+d.trips.length+'/'+TARGET+'</b> trips · <b>'+d.done+'</b> done</span>'+
-        '<span class="fbPct '+sc(d.score)+'">'+(d.score==null?'–':d.score+'%')+'</span></span>'+
-        '<span class="fbBar"><i class="'+sc(d.score)+'" style="width:'+Math.min(100,d.score||0)+'%"></i></span>'+
-        '<span class="fbVm">'+tons(d.loaded)+' of '+(d.cap?tons(TARGET*d.cap)+' ('+TARGET+' × '+tons(d.cap)+')':'?')+'</span>'+
-        (notes?'<span class="fbVm">'+notes+'</span>':'')+
-        '</button>';
-    }).join('')+'</div>';
+    h+=section('own','Own vehicles',own);
+    h+=section('third','Third-party (rent)',third);
+    h+=section('fork','Forklifts',fork,'Godown use · not on trips');
     return h;
   }
 
@@ -186,6 +240,8 @@
     const flagged=bays.map(b=>previous.filter(x=>x.bay===b&&['Loading','Ready'].includes(x.state)));
     const vehicles=new Map(fleet.map(v=>[key(v.plate),Number(v.kg)]));
     vehicles.delete('');
+    const info=new Map(fleet.map(v=>[key(v.plate),v]));
+    const days=[...vehicles].map(([k,cap])=>dayOf(k,cap,moves,previous,info.get(k)));
     const active=moves.filter(x=>['Loading','Ready'].includes(x.state));
     const parked=bays.map(b=>active.filter(x=>x.bay===b));
     const free=parked.slice(0,5).filter((x,i)=>!x.length&&!flagged[i].length).length;
@@ -211,11 +267,15 @@
       const uncertain=rows.some(x=>!x.trip);
       const outstanding=previous.some(x=>key(x.plate)===plate);
       let room=0;
-      html+=fleetGrid(vehicles,moves,previous);
+      html+=fleetGrid(days);
       html+='<div class="fbLine"><b>Today · '+vehicles.size+' vehicles</b><select aria-label="Vehicle">'+[...vehicles.keys()].map(k=>'<option '+(plate===k?'selected':'')+'>'+k+'</option>').join('')+'</select></div>';
-      if(plate){
+      const chosen=days.find(d=>d.k===plate);
+      if(chosen)html+='<div class="fbTruck">'+vehicleArt(chosen)+'</div>';
+      if(chosen?.type==='FORKLIFT'){
+        html+='<div class="fbLine"><b>Forklift · Godown use only</b></div>';
+      }else if(chosen){
         const current=trips.find(t=>t.state!=='Completed')||{};
-        html+='<div class="fbTruck"><i></i><div><div style="width:'+((cap&&current.weight)?Math.min(100,100*current.weight/cap):0)+'%"></div></div></div>';
+        if(cap&&current.weight)html+='<div class="fbBar"><i class="mid" style="width:'+Math.min(100,100*current.weight/cap)+'%"></i></div>';
         html+='<div class="fbLine"><b>'+(current.weight?kg(current.weight)+' assigned':current.state?'Weight unavailable':'No active trip')+'</b>'+(cap?kg(cap)+' max':'Capacity missing')+'</div>';
         html+='<div class="fbCells">'+Array.from({length:Math.max(uncertain?0:3,trips.length)},(_,i)=>{
           const t=trips[i],available=!t?cap:['Waiting','Loading'].includes(t.state)&&t.weight!=null?Math.max(0,cap-t.weight):0;
@@ -270,5 +330,11 @@
       paint();
     }catch{if(n===request)host().textContent='Fleet overview unavailable · use order list below.'}
   }
-  window.LWBFleet={show,key};
+  // For Transport Allocation's popup: own vehicles free right now, and whether a plate is an own vehicle.
+  function ownFree(){
+    if(!snapshot)return null;
+    const all=snapshot.moves,prev=all.filter(x=>x.previous),moves=all.filter(x=>!x.previous);
+    return freeOwn(snapshot.fleet.filter(v=>key(v.plate)).map(v=>dayOf(key(v.plate),Number(v.kg),moves,prev,v))).map(d=>({plate:d.k,cap:d.cap,type:BODY[d.type]||''}));
+  }
+  window.LWBFleet={show,key,ownFree};
 })();

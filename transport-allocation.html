@@ -10,6 +10,7 @@
 <script src="trip-suggest.js"></script><script src="trip-rent-ask.js"></script>
 <style>
 /* No new loading until the last delivery is closed (19 Dec 2026, lwb_loading_close_rule_setup.sql) */
+.ownFree{border:1px solid #f3c79c;background:#fff1e3;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:13px;color:#7a3a0a}.ownFree b{color:#b23c00}
 .lbk{border:1px solid #f1b5b5;background:#fff5f5;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13px;color:#7a1d1d}
 .lbk b.t{display:block;color:#b42318;font-size:14px;margin-bottom:4px}.lbk ul{margin:4px 0 6px 18px;padding:0}.lbk li{margin:2px 0}
 .lbk .nd{font-weight:700;color:#b42318}.lbk .mu{color:#6b7280;font-size:12px}.lbk .al{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
@@ -72,8 +73,8 @@ main{margin-top:8px!important}
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
 <script src="dial-book.js?v=20261201a" defer></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v7">
-<link rel="stylesheet" href="fleet-board.css?v=2112d">
-<script src="fleet-board.js?v=2112d"></script>
+<link rel="stylesheet" href="fleet-board.css?v=2112models">
+<script src="fleet-board.js?v=2112models"></script>
 </head>
 <body class="lwb-v2">
 <header><div><h2>LUXURY WRIST BRAND</h2><small>TRANSPORT ALLOCATION</small></div><div><span id="username"></span> &nbsp; <a class="link secondary" href="dashboard.html">Dashboard</a> <button class="secondary" id="logout">Logout</button></div></header>
@@ -90,7 +91,7 @@ main{margin-top:8px!important}
 </aside></div>
 </main>
 <div id="overlay" class="overlay"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modalhead"><h2 id="modalTitle">Transport Allocation</h2><button class="secondary" id="closeTop">✕</button></div><div class="modalbody"><div class="details" id="details"></div><div class="polist" id="poList" hidden></div><div class="sghint" id="sugHint" hidden></div><form id="allocationForm"><div class="fields"><div class="field full" id="tripKind"></div><div class="field"><label for="loadingPerson">Godown Manager (Loading) *</label><select id="loadingManager" hidden style="width:100%"><option value="">Select Godown Manager</option></select><input id="loadingPerson" required maxlength="150"></div><div class="field"><label for="driverName">Driver Name *</label><input id="driverName" required maxlength="150" list="driverList" autocomplete="off"><datalist id="driverList"></datalist></div><div class="field"><label for="driverMobile">Driver Mobile</label><input id="driverMobile" inputmode="tel" maxlength="20" placeholder="Optional"></div><div class="field"><label for="vehicleNo">Vehicle Number *</label><input id="vehicleNo" required maxlength="40" placeholder="GJ05AB1234" list="vehicleList" autocomplete="off"><datalist id="vehicleList"></datalist></div><label class="tr-join field full" id="tripJoin" hidden><input type="checkbox" id="tripJoinOn" checked><span id="tripJoinText"></span></label><div class="field full"><label for="transporterName">Transporter Name</label><input id="transporterName" maxlength="150"></div><div class="field full"><label for="remarks">Remarks</label><textarea id="remarks" maxlength="1500"></textarea></div>
-<div class="field full"></div></div><div class="lbk" id="loadBlock" hidden></div><div class="actions"><button type="button" class="secondary" id="closeBottom">Close</button><button type="submit" class="green" id="save">Save Allocation</button></div></form></div></section></div>
+<div class="field full"></div></div><div class="ownFree" id="ownFree" hidden></div><div class="lbk" id="loadBlock" hidden></div><div class="actions"><button type="button" class="secondary" id="closeBottom">Close</button><button type="submit" class="green" id="save">Save Allocation</button></div></form></div></section></div>
 <script>
 'use strict';
 const SUPABASE_URL='https://qstgwhbgbznxemajtave.supabase.co';
@@ -244,7 +245,11 @@ tripUi.set(t?{kind:t.kind,rent:t.rent,pay_mode:t.pay_mode,paid_by:t.paid_by}:{pa
 tripFindJoin();}
 // Same vehicle already has today's trip with POs not loaded yet: offer "same trip".
 let joinSeq=0;
-async function tripFindJoin(){tripJoin=null;$('tripJoin').hidden=true;loadRulePreview();if(!window.LWBTrip)return;const seq=++joinSeq,no=$('vehicleNo').value;
+// Third-party (rent) vehicle typed while an own vehicle is free: warn (does not block Save).
+function ownFreeHint(){const box=$('ownFree'),no=$('vehicleNo').value,kind=window.LWBTrip&&vkeyOf(no).length>=4?LWBTrip.guess(no,fleetVehicles):'';
+  const free=kind&&kind!=='OWN'&&window.LWBFleet?.ownFree?(LWBFleet.ownFree()||[]):[];box.hidden=!free.length;
+  box.innerHTML=free.length?'<b>⚠ Own vehicle free</b> '+safe(free.map(v=>v.plate+(v.cap?' ('+number(v.cap)+' kg)':'')).join(', '))+'. This is a '+(kind==='PORTER'?'porter':'third-party')+' vehicle and costs rent. Use an own vehicle if the load fits.':'';}
+async function tripFindJoin(){tripJoin=null;$('tripJoin').hidden=true;ownFreeHint();loadRulePreview();if(!window.LWBTrip)return;const seq=++joinSeq,no=$('vehicleNo').value;
 const t=await LWBTrip.find(db,no,selected&&targets.length===1?selected.id:null);if(seq!==joinSeq||!t)return;
 const mine=new Set(targets.map(x=>x.order_no)),others=(t.orders||[]).filter(x=>!mine.has(x.order_no));if(!others.length)return;
 tripJoin=t;$('tripJoinOn').checked=true;$('tripJoinText').innerHTML=`<b>Same trip ${safe(t.trip_no)}</b> with ${others.map(x=>safe(x.order_no)+' '+safe(x.party||'')).join(', ')}. One rent for the trip. Untick for a new trip.`;$('tripJoin').hidden=false;loadRulePreview();}
