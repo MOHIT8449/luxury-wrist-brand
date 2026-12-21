@@ -191,16 +191,19 @@
     const free=parked.slice(0,5).filter((x,i)=>!x.length&&!flagged[i].length).length;
     const queue=[...new Set(moves.filter(x=>x.state==='Waiting').map(x=>key(x.plate)).filter(k=>k&&!active.some(y=>key(y.plate)===k)))];
     const counts=s=>new Set(moves.filter(x=>x.state===s).map(x=>key(x.plate)).filter(Boolean)).size;
-    let html='<div class="fbTabs">'+['Trips','Shutters','Order list'].map(t=>'<button type="button" class="'+(t===tab?'on':'')+'" data-view="'+t+'">'+t+'</button>').join('')+'</div>';
-    html+='<div class="fbLine"><b>'+free+'/5 front free · R '+(parked[5].length?'busy':flagged[5].length?'check':'free')+'</b><button type="button" data-refresh>↻ '+stamp+'</button></div>';
+    // One header row (Mohit, 21 Dec 2026): tabs, shutters free, older PO and refresh side by side, no extra lines.
+    let older='';
     if(previous.length){
       const groups=new Map();
       for(const x of previous){
         const label=[key(x.plate)||'No plate',bays.includes(x.bay)||x.bay==='Main Entry Gate'?x.bay:'Other',x.state].join(' · ');
         groups.set(label,(groups.get(label)||0)+1);
       }
-      html+='<details><summary>Check '+previous.length+' older PO · excluded from today</summary>'+[...groups].map(([k,n])=>'<div>'+k+' · '+n+' PO</div>').join('')+'</details>';
+      older='<details class="fbOld"><summary title="Older PO, excluded from today">⚠ '+previous.length+' older PO</summary><div class="fbOldList">'+[...groups].map(([k,n])=>'<div>'+esc(k)+' · '+n+' PO</div>').join('')+'</div></details>';
     }
+    let html='<div class="fbHead"><div class="fbTabs">'+['Trips','Shutters','Order list'].map(t=>'<button type="button" class="'+(t===tab?'on':'')+'" data-view="'+t+'">'+t+'</button>').join('')+'</div>'+
+      '<div class="fbMeta"><span class="fbFree" title="Front shutters free · Rajnigandha"><b>'+free+'/5</b> front free · R '+(parked[5].length?'busy':flagged[5].length?'check':'free')+'</span>'+older+
+      '<button type="button" data-refresh title="Refresh">↻ '+stamp+'</button></div></div>';
     if(tab==='Trips'){
       if(!vehicles.has(plate))plate=vehicles.keys().next().value||'';
       const rows=moves.filter(x=>key(x.plate)===plate);
