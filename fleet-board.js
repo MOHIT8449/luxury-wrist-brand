@@ -56,22 +56,36 @@
       '<rect x="38" y="5" width="154" height="42" rx="3" class="fbBody"/>'+baysIn(d,40,7,150,38)+
       '<path d="M2 47V30l9-15h25v32z" class="fbCab"/><path d="M8 29l6-10h15v10z" class="fbWin"/>'+
       '<rect x="0" y="46" width="194" height="5" rx="2" class="fbCh"/>'+wheel(18,54,7)+wheel(150,54,7)+wheel(172,54,7),
-    TRUCK:d=>'<rect x="40" y="1" width="154" height="46" rx="2" class="fbBody"/>'+baysIn(d,42,3,150,42)+
-      '<path d="M2 47V14q0-3 3-3h31v36z" class="fbCab"/><path d="M6 27V16h26v11z" class="fbWin"/><rect x="2" y="34" width="5" height="9" class="fbGr"/>'+
-      '<rect x="0" y="46" width="196" height="5" rx="2" class="fbCh"/>'+wheel(17,55,7)+wheel(124,55,7)+wheel(145,55,7)+wheel(178,55,7),
-    PICKUP:d=>'<path d="M4 47V33q0-4 4-6l14-12q3-3 7-3h33v35z" class="fbCab"/><path d="M22 27l10-10h24v10z" class="fbWin"/>'+
-      '<path d="M62 20h130v27H62z" class="fbBody"/>'+baysIn(d,64,22,126,23)+
-      '<rect x="2" y="46" width="192" height="5" rx="2" class="fbCh"/>'+wheel(36,54,8)+wheel(162,54,8),
-    THREE_WHEELER:d=>'<path d="M6 47V36Q6 10 34 8h20v39z" class="fbCab"/><path d="M14 28q3-14 20-14h14v14z" class="fbWin"/><path d="M4 40h18" class="fbLn"/>'+
-      '<rect x="56" y="8" width="118" height="39" rx="3" class="fbBody"/>'+baysIn(d,58,10,114,35)+
-      '<rect x="18" y="46" width="160" height="4" rx="2" class="fbCh"/>'+wheel(20,54,7)+wheel(150,54,7),
-    TWO_WHEELER:d=>'<path d="M38 52L56 12M50 12h14" class="fbLn"/><path d="M50 44l10-26h8l-8 26z" class="fbCab"/>'+
-      '<path d="M60 44h52q16 0 26-12l4-6h-26l-6 6H64z" class="fbCab"/><rect x="108" y="20" width="36" height="7" rx="3" class="fbCh"/>'+
-      '<rect x="122" y="0" width="58" height="22" rx="3" class="fbBody"/>'+baysIn(d,124,2,54,18)+wheel(38,52,10)+wheel(152,52,10),
-    FORKLIFT:()=>'<path d="M60 28L68 4h64l6 24" class="fbLn"/><rect x="28" y="26" width="116" height="22" rx="5" class="fbCab"/>'+
-      '<rect x="84" y="16" width="20" height="10" rx="3" class="fbCh"/><rect x="148" y="2" width="5" height="47" class="fbCh"/><rect x="155" y="2" width="5" height="47" class="fbCh"/>'+
-      '<rect x="160" y="30" width="5" height="16" class="fbCh"/><rect x="165" y="44" width="30" height="3" class="fbCh"/><rect x="167" y="33" width="26" height="11" rx="1" class="fbPal"/>'+
-      wheel(52,53,9)+wheel(124,53,10)
+    // 10-wheeler: tall cab-over, taller and longer body, front axle + two rear axles, fuel tank.
+    TRUCK:d=>'<path d="M44 0h150l-3 3H41z" class="fbTop"/>'+
+      '<rect x="38" y="2" width="156" height="45" rx="2" class="fbBody"/>'+baysIn(d,40,4,152,41)+
+      '<path d="M2 47V12q0-4 4-4h30v39z" class="fbCab"/><path d="M6 26V12h26v14z" class="fbWin"/><rect x="2" y="36" width="6" height="8" class="fbGr"/>'+
+      '<rect x="24" y="40" width="12" height="6" rx="2" class="fbCh"/>'+
+      '<rect x="0" y="46" width="196" height="5" rx="2" class="fbCh"/>'+wheel(17,54,7)+wheel(150,54,7)+wheel(167,54,7)+wheel(184,54,7),
+    // Bolero / Intra / Dost pickup: bonnet in front, cab, open bed with low sides (no roof on the load).
+    PICKUP:d=>'<path d="M2 46V34q0-5 5-6l24-2 14-15q2-2 5-2h20v37z" class="fbCab"/><path d="M36 26l12-13h17v13z" class="fbWin"/>'+
+      '<rect x="2" y="30" width="5" height="4" rx="1" class="fbGr"/>'+
+      '<rect x="72" y="18" width="122" height="29" rx="1" class="fbBody"/><path d="M72 18h122" class="fbRail"/>'+baysIn(d,74,20,118,25)+
+      '<rect x="0" y="45" width="196" height="5" rx="2" class="fbCh"/>'+wheel(26,53,8)+wheel(164,53,8),
+    // Bajaj Maxima / Ape cargo: round bubble cab, one small front wheel under it, handle bar, box on the rear axle.
+    THREE_WHEELER:d=>'<rect x="66" y="10" width="126" height="37" rx="2" class="fbBody"/>'+baysIn(d,68,12,122,33)+
+      '<path d="M8 47V34Q8 6 36 6h26v41z" class="fbCab"/><path d="M15 30Q16 12 36 12h8v18z" class="fbWin"/><path d="M50 12h8v18h-8z" class="fbWin"/>'+
+      '<circle cx="11" cy="30" r="2.5" class="fbGr"/><path d="M8 46q12-12 26 0" class="fbLn"/>'+
+      '<rect x="30" y="45" width="162" height="4" rx="2" class="fbCh"/>'+wheel(21,54,7)+wheel(160,54,7),
+    // Scooter (Access 125): leg shield, floorboard, seat, rear body; trips in the carrier box on the back.
+    TWO_WHEELER:d=>'<path d="M34 52L52 14" class="fbLn"/><path d="M46 12h14" class="fbLn"/><circle cx="50" cy="20" r="3" class="fbGr"/>'+
+      '<path d="M50 46L60 14h9L62 46z" class="fbCab"/><rect x="58" y="41" width="48" height="6" rx="2" class="fbCab"/>'+
+      '<path d="M100 47q2-20 28-20h16q12 0 14 12v8z" class="fbCab"/><path d="M98 27q0-6 8-6h26v6z" class="fbCh"/>'+
+      '<rect x="136" y="1" width="54" height="25" rx="3" class="fbBody"/>'+baysIn(d,138,3,50,21)+
+      wheel(34,53,9)+wheel(146,53,9),
+    // Forklift: counterweight body, seat under the overhead guard, tall mast with forks and a pallet in front.
+    FORKLIFT:()=>'<path d="M40 26L46 3h50l6 23" class="fbLn"/>'+
+      '<path d="M14 50V34q0-9 9-9h85v25z" class="fbCab"/><path d="M14 36h14v14H14z" class="fbCh"/>'+
+      '<rect x="56" y="15" width="18" height="10" rx="3" class="fbCh"/><path d="M84 10l6 14" class="fbLn"/>'+
+      '<rect x="112" y="1" width="6" height="51" class="fbCh"/><rect x="120" y="1" width="6" height="51" class="fbCh"/>'+
+      '<rect x="126" y="30" width="5" height="22" class="fbCh"/><rect x="126" y="49" width="58" height="4" class="fbCh"/>'+
+      '<rect x="134" y="30" width="46" height="15" rx="1" class="fbPal"/><path d="M134 45h46v4h-46z" class="fbBody"/>'+
+      wheel(32,53,8)+wheel(94,52,10)
   };
   function truckSvg(d){
     return '<svg viewBox="0 0 196 64" class="fbTk" aria-hidden="true">'+(SHAPE[d.type]||SHAPE.PICKUP)(d)+'</svg>';
