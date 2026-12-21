@@ -26,7 +26,7 @@
 .fbDetail small{color:#ffdf87}
 .fbTruck i:before{content:"";display:block;width:46%;height:15px;margin:4px 0 0 43%;background:#c2ebe6}
 .fbTruck div div{background:linear-gradient(transparent 46%,#fff6 46% 52%,transparent 52%),repeating-linear-gradient(90deg,#dba34a 0 18px,#f9d795 18px 20px)}
-@media(min-width:900px){#fleetBoard{max-width:940px;margin:12px auto;padding:12px 18px}}
+@media(min-width:900px){#fleetBoard{max-width:none;margin:12px 0;padding:12px 18px}} /* fit to page: full width (was a 940-1180px centred box) */
 #fleetBoard details{background:#fff6db;border-radius:8px;padding:6px 9px;margin:6px 0;color:#705114;font-size:12px}
 #fleetBoard summary{cursor:pointer;font-weight:650}
 #fleetBoard .fbMini{display:block;margin:5px auto;width:16px;height:22px;border:2px solid #145756;border-radius:2px 2px 5px 5px;background:linear-gradient(#f9cb71 65%,#025354 65% 75%,#cbe8df 75% 90%,#006161 90%);box-shadow:0 2px 2px #00262630}
@@ -64,4 +64,4 @@
 .fbVm{font-size:11px;color:#6b7a77}
 .fbVm em{font-style:normal;font-weight:700;color:#b3261e;margin-right:6px}
 @media(max-width:600px){.fbSum{grid-template-columns:repeat(3,minmax(0,1fr))}.fbFleet{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#fleetBoard .fbV{padding:6px}.fbVh b{font-size:11.5px}.fbSt{font-size:9.5px;padding:1px 5px}.fbPct{font-size:15px}.fbVn{font-size:11px}}
-@media(min-width:900px){#fleetBoard{max-width:1180px}}
+
