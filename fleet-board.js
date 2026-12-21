@@ -87,6 +87,96 @@
     }).join('')+'</div>';
     return h;
   }
+
+  // Shutters tab: the godown front drawn as roller shutters with the docked truck's rear, the yard and the gate.
+  const bayName=i=>i===5?'Rajnigandha':bays[i].slice(-1);
+  const BAY_LABEL={free:'Free',check:'Check',loading:'Loading',ready:'Ready',conflict:'Conflict'};
+  function bayState(rows,flag){
+    if(!rows.length)return flag?'check':'free';
+    if(new Set(rows.map(r=>key(r.plate)||'?')).size>1)return 'conflict';
+    return rows.some(r=>r.state==='Loading')?'loading':'ready';
+  }
+  // Drawn from inside the godown (as in the site photos): dark ribbed steel wall, roller box with a red
+  // gate letter, the yard light through an open shutter and the truck's rear backed up to it.
+  function shutterSvg(st,tag,letter){
+    const open=st==='loading'||st==='ready'||st==='conflict';
+    const slats=(y0,y1)=>{let l='';for(let y=y0;y<y1;y+=4)l+='<path d="M15 '+y+'h70" class="gdSl"/>';return l};
+    let rib='';for(let x=2;x<100;x+=5)rib+='<path d="M'+x+' 0v94" class="gdRib"/>';
+    let s='<svg viewBox="0 0 100 116" class="gdArt" aria-hidden="true">'+
+      '<rect width="100" height="94" class="gdWl"/>'+rib+
+      '<path d="M0 3h100" class="gdBeam"/>'+
+      '<rect x="12" y="20" width="76" height="74" class="gdJamb"/>';
+    if(open){
+      s+='<rect x="15" y="27" width="70" height="67" class="gdSky"/><path d="M15 50h70v44H15z" class="gdShed"/>';
+      for(let x=17;x<85;x+=4)s+='<path d="M'+x+' 52v42" class="gdShedL"/>';
+      s+='<rect x="15" y="80" width="70" height="14" class="gdYd"/>'+
+        '<rect x="15" y="27" width="70" height="4" class="gdRoll"/>';
+    }else{
+      s+='<rect x="15" y="27" width="70" height="67" class="gdDoor"/>'+slats(30,94)+'<rect x="15" y="90" width="70" height="4" class="gdBar"/>';
+      if(st==='check')s+='<path d="M17 36l66 40M83 36L17 76" class="gdTape"/>';
+    }
+    s+='<rect x="9" y="13" width="82" height="14" rx="1" class="gdBox0"/><path d="M9 15h82" class="gdBoxHi"/>'+
+      '<rect x="68" y="14" width="13" height="15" rx="1" class="gdSign"/><text x="74.5" y="18.4" class="gdSg1">GATE</text><text x="74.5" y="27.3" class="gdSg2">'+esc(letter)+'</text>'+
+      '<rect x="40" y="6" width="20" height="5" rx="2" class="gdLamp"/>';
+    if(open){
+      // rear of the truck at the shutter, doors open while loading
+      s+='<rect x="22" y="40" width="56" height="46" rx="2" class="gdTk"/><rect x="21" y="38" width="58" height="4" rx="1" class="gdTkTop"/>';
+      if(st==='loading'){
+        s+='<rect x="26" y="44" width="48" height="40" class="gdCargo"/>';
+        for(const [x,y,c] of [[27,72,''],[39,72,' b'],[51,72,''],[27,61,' b'],[39,61,''],[27,50,'']])s+='<rect x="'+x+'" y="'+y+'" width="11.5" height="11" class="gdBox'+c+'"/>';
+        s+='<rect x="15" y="43" width="7" height="42" class="gdLeaf"/><rect x="78" y="43" width="7" height="42" class="gdLeaf"/>';
+      }else{
+        s+='<rect x="26" y="44" width="23.5" height="40" class="gdLeaf"/><rect x="50.5" y="44" width="23.5" height="40" class="gdLeaf"/><path d="M50 44v40M38 48v32M62 48v32" class="gdLock"/>';
+        if(st==='ready')s+='<circle cx="50" cy="62" r="9" class="gdOk"/><path d="M45.5 62l3 3 6-6.5" class="gdTick"/>';
+      }
+      s+='<rect x="20" y="86" width="60" height="5" class="gdCh"/><rect x="37" y="85.5" width="26" height="8.5" rx="1.2" class="gdPl"/><text x="50" y="92.3" class="gdPt">'+esc(tag)+'</text>'+
+        '<rect x="22" y="87" width="5" height="3" class="gdRl"/><rect x="73" y="87" width="5" height="3" class="gdRl"/>';
+    }
+    // paver floor; a red pallet of cartons waits at the bay only while it is really loading
+    s+='<rect y="94" width="100" height="22" class="gdFl"/><path d="M0 99h100M0 105h100M0 111h100" class="gdPv"/>';
+    if(st==='loading')s+='<g class="gdMove"><rect x="56" y="104" width="26" height="4" class="gdPal"/><rect x="58" y="108" width="3" height="3" class="gdPal"/><rect x="77" y="108" width="3" height="3" class="gdPal"/><rect x="58" y="96" width="7" height="8" class="gdBtl"/><rect x="65.5" y="96" width="7" height="8" class="gdBtl"/><rect x="73" y="96" width="7" height="8" class="gdBtl"/></g>';
+    return s+'</svg>';
+  }
+  function yardTruck(){
+    return '<svg viewBox="0 0 64 28" class="gdYt" aria-hidden="true"><rect x="2" y="3" width="42" height="18" rx="2" class="gdYb"/><path d="M44 8h10l7 7v6H44z" class="gdYc"/><path d="M47 10h6l4 5h-10z" class="gdYw"/><rect x="0" y="20" width="62" height="3" rx="1" class="gdCh"/><circle cx="12" cy="24" r="3.6" class="gdYwh"/><circle cx="52" cy="24" r="3.6" class="gdYwh"/></svg>';
+  }
+  // Progress like a route: yard → shutter loading → ready → gate. Marker sits on the real stage only.
+  const STAGE={free:0,check:0,conflict:1,loading:1,ready:2};
+  function stageBar(st){
+    const at=STAGE[st];
+    return '<span class="gdBar" aria-hidden="true"><i style="width:'+(st==='free'||st==='check'?0:at*50)+'%"></i>'+
+      (st==='free'||st==='check'?'':'<em style="left:'+at*50+'%"></em>')+'</span>'+
+      '<span class="gdStg"><span>Yard</span><span>Loading</span><span>Ready</span></span>';
+  }
+  function godown(parked,flagged,queue){
+    const bay=i=>{
+      const rows=parked[i],st=bayState(rows,flagged[i].length);
+      const plates=[...new Set(rows.map(r=>key(r.plate)||'?'))];
+      const known=rows.every(r=>+r.kg>0),w=rows.reduce((n,r)=>n+(+r.kg>0?Number(r.kg):0),0);
+      return '<button type="button" data-bay="'+i+'" class="gdBay '+st+'" aria-label="'+esc(bays[i]+' · '+BAY_LABEL[st]+(plates.length?' · '+plates.join(', '):''))+'">'+
+        shutterSvg(st,plates.length>1?'2 VEH':(plates[0]||'').slice(-4),i<5?bayName(i):'R')+
+        '<span class="gdHd"><span class="gdSt">'+BAY_LABEL[st]+'</span></span>'+
+        stageBar(st)+
+        '<span class="gdVn">'+(plates.length?esc(plates.join(' / ')):st==='check'?'Older PO open':'Bay empty')+'</span>'+
+        (rows.length?'<span class="gdMeta"><span>'+rows.length+' PO</span><span class="'+(known?'':'bad')+'">'+(known?kg(w):'kg ?')+'</span></span>':'')+
+        '</button>';
+    };
+    const yard=queue.length?queue.map(k=>'<button type="button" class="gdWait" data-wait="'+esc(k)+'">'+yardTruck()+'<span>'+esc(k)+'</span></button>').join(''):'<span class="gdEmpty">No vehicle waiting</span>';
+    return '<div class="gdKey"><span class="free">Free</span><span class="load">Loading</span><span class="ready">Ready</span><span class="bad">Check / conflict</span><span class="wait">Waiting in yard</span></div>'+
+      '<div class="gdSite">'+
+        '<div class="gdHouse"><div class="gdRoof"><b>LWB GODOWN</b><span>Front loading shutters</span></div><div class="gdWall">'+[0,1,2,3,4].map(bay).join('')+'</div></div>'+
+        '<div class="gdGate"><svg viewBox="0 0 60 70" aria-hidden="true"><rect x="6" y="18" width="8" height="46" class="gdPost"/><rect x="46" y="18" width="8" height="46" class="gdPost"/><path d="M14 30h32" class="gdBoom"/><rect x="2" y="12" width="16" height="8" rx="2" class="gdCap"/><rect x="42" y="12" width="16" height="8" rx="2" class="gdCap"/></svg><b>Main Gate</b><span>In / Out</span></div>'+
+        '<div class="gdYard"><div class="gdYh">Loading yard · waiting vehicles</div><div class="gdQ">'+yard+'</div></div>'+
+        '<div class="gdAnnex"><div class="gdRoof s"><b>Rajnigandha</b><span>Right side</span></div>'+bay(5)+'</div>'+
+      '</div>';
+  }
+  function detail(box,i,rows){
+    const st=bayState(rows,0),plates=[...new Set(rows.map(r=>key(r.plate)||'?'))];
+    const known=rows.every(r=>+r.kg>0),w=rows.reduce((n,r)=>n+(+r.kg>0?Number(r.kg):0),0);
+    const trips=[...new Set(rows.map(r=>r.trip).filter(Boolean))];
+    box.innerHTML='<span class="gdDh"><b>'+esc(bays[i])+'</b><span class="gdSt '+st+'">'+BAY_LABEL[st]+'</span></span>'+
+      (rows.length?'<span class="gdDp">'+esc(plates.join(' / '))+'</span><span class="gdDm"><span><b>'+rows.length+'</b> PO</span><span><b>'+(known?kg(w):'kg ?')+'</b>'+(known?'':' weight missing')+'</span>'+(trips.length?'<span>Trip <b>'+esc(trips.join(', '))+'</b></span>':'')+'</span>':'<span class="gdDp">Available</span><span class="gdDm">'+(ctx.open?'Choose a waiting vehicle, then tap this shutter to start loading.':'No vehicle at this shutter.')+'</span>');
+  }
   function paint(){
     const root=host();
     if(!root||!snapshot)return;
@@ -138,25 +228,22 @@
     }
     if(tab==='Shutters'){
       html+='<div class="fbCells"><div><b>'+queue.length+'</b>Waiting</div><div><b>'+counts('Loading')+'</b>Loading</div><div><b>'+counts('Ready')+'</b>Ready</div></div>';
-      const cell=(rows,i)=>{
-        if(!rows.length&&flagged[i].length)return '<button type="button" data-bay="'+i+'" class="busy"><b>'+(i===5?'Rajnigandha':bays[i].slice(-1))+'</b>Check</button>';
-        const keys=[...new Set(rows.map(r=>key(r.plate)||'?'))];
-        return '<button type="button" data-bay="'+i+'" class="'+(rows.length?'busy':'')+'"><b>'+(i===5?'Rajnigandha':bays[i].slice(-1))+'</b>'+(rows.length?'<i class="fbMini"></i>'+keys.map(k=>k.slice(-4)).join(' / ')+'<br>'+(keys.length>1?'Conflict':rows.some(r=>r.state==='Loading')?'Loading':'Ready'):'Free')+'</button>';
-      };
-      html+='<div class="fbYard">'+parked.slice(0,5).map(cell).join('')+'<b>Main<br>Gate<br>↕</b><span>Loading yard · Right side →</span>'+cell(parked[5],5)+'</div>';
+      html+=godown(parked,flagged,queue);
       if(active.some(x=>!bays.includes(x.bay)))html+='<small>Some vehicles have no mapped shutter. Confirm availability.</small>';
       html+='<div class="fbLine"><b>Waiting</b><select id="fbWait" aria-label="Waiting vehicle">'+queue.map(k=>'<option>'+k+'</option>').join('')+'</select></div><div id="fbHelp">Tap a shutter for details'+(ctx.open?' or choose a waiting vehicle and tap a free shutter.':'.')+'</div>';
     }
     root.innerHTML=html;
     const po=root.querySelector('#fbPO');
     if(po)for(const o of ctx.pending())po.add(new Option([o.order_no,o.customer_name].filter(Boolean).join(' · '),o.id));
-    root.onchange=e=>{if(e.target.matches('select:not([id])')){plate=e.target.value;paint()}};
+    root.onchange=e=>{if(e.target.matches('select:not([id])')){plate=e.target.value;paint()}
+      if(e.target.id==='fbWait')root.querySelectorAll('.gdWait').forEach(x=>x.classList.toggle('sel',x.dataset.wait===e.target.value));};
     root.onclick=e=>{
       const b=e.target.closest('button');if(!b)return;
       if(b.dataset.view){tab=b.dataset.view;paint();if(tab==='Order list')ctx.list().scrollIntoView({block:'start'});}
       if(b.dataset.plate!=null){plate=b.dataset.plate;paint();root.querySelector('.fbTruck')?.scrollIntoView({block:'center',behavior:'smooth'});return;}
       if(b.hasAttribute('data-refresh'))ctx.reload();
       if(b.hasAttribute('data-assign')){if(po.value)ctx.assign(po.value,plate);else po.focus();}
+      if(b.dataset.wait!=null){const w=root.querySelector('#fbWait');w.value=b.dataset.wait;root.querySelectorAll('.gdWait').forEach(x=>x.classList.toggle('sel',x===b));root.querySelector('#fbHelp').textContent=b.dataset.wait+' · Waiting'+(ctx.open?' · tap a free shutter to start loading.':'');return;}
       if(b.dataset.bay!=null){
         const i=Number(b.dataset.bay),r=parked[i],wait=root.querySelector('#fbWait').value;
         if(!r.length&&flagged[i].length){
@@ -164,7 +251,7 @@
           return;
         }
         const k=r.length?key(r[0].plate):wait;
-        root.querySelector('#fbHelp').textContent=bays[i]+' · '+(r.length?[...new Set(r.map(x=>key(x.plate)+' · '+x.state))].join(', '):'Available');
+        detail(root.querySelector('#fbHelp'),i,r);
         if(ctx.open&&k&&(!r.length||new Set(r.map(x=>key(x.plate))).size===1))ctx.open(k,bays[i],!!r.length);
       }
     };
