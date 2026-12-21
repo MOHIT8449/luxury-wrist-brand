@@ -1,5 +1,8 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 21 December 2026 — Busy vehicle: no new loading until delivery (Mohit, voice)
+`lwb_loading_close_rule_setup.sql` (edited, re-runs on merge): besides POs out of the godown without delivery / payment, a PO **in loading** (status loading / loaded / invoiced, not out at the gate, trip not started, no delivery entry) now makes its vehicle and driver busy too (`lwb_load_busy_all`, need `LOADING`). Same trigger refuses another trip's PO on Transport Assignment and Start / Confirm loading. Same trip, Self Pickup, Direct Vehicle, quick slips and POs before `count_from` never count. Driver tasks unchanged (they still read `lwb_load_open_all`). New `lwb_load_busy_list()` feeds the pages: Transport Allocation marks busy vehicles in the vehicle list, checks as soon as the vehicle / mobile is filled and keeps Save off (Admin keeps Allow once); Loading shows a "Vehicle busy" badge and the reason. Live on 21 Dec: GJ07TU7996 had trips 539 and 543 both loaded, neither out. Test: `tests/loading-close-rule` (5 tests).
+
 ## 21 December 2026 — Delivery map tiles
 The Out for delivery fleet view uses the same OpenStreetMap layer as Live Tracking. The previous provider returned a key-required image with HTTP 200.
 

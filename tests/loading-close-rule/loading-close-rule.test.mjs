@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
-const U = { admin: "00000000-0000-4000-8000-000000000001", tr: "00000000-0000-4000-8000-000000000002", gm: "00000000-0000-4000-8000-000000000003", drv: "00000000-0000-4000-8000-000000000009" };
+const U = { admin: "00000000-0000-4000-8000-000000000001", tr: "00000000-0000-4000-8000-000000000002", gm: "00000000-0000-4000-8000-000000000003", drv: "00000000-0000-4000-8000-000000000009", driver: "00000000-0000-4000-8000-000000000009" };
 const O = n => "10000000-0000-4000-8000-0000000000" + String(n).padStart(2, "0");
 const db = new PGlite();
 await db.exec(`
@@ -116,4 +116,39 @@ test("tasks: driver with a login gets his list, others go to Admin; task closes 
   await db.exec(`INSERT INTO lwb_admin_order_marks VALUES ('${O(8)}','DELIVERED'),('${O(3)}','DELIVERED'),('${O(9)}','DELIVERED')`);
   await db.query("select lwb_load_close_task_sync()");
   assert.equal((await db.query("select count(*)::int n from lwb_tasks where status='OPEN'")).rows[0].n, 0);
+});
+
+test("a vehicle in loading (not out yet) is busy too: no other trip's PO until it goes out and the delivery is entered", async () => {
+  await as("");
+  await db.exec(`INSERT INTO orders VALUES ('${O(20)}','LXY-20','LOAD PARTY','loading',null),('${O(21)}','LXY-21','NEXT PARTY','approved',null),
+      ('${O(22)}','LXY-22','ROUND TWO','transport_allocated',null),('${O(23)}','LXY-23','PICKUP 2','loading','SELF PICKUP'),('${O(24)}','LXY-24','Z','approved',null);
+    INSERT INTO dispatch_assignments(order_id, driver_name, driver_mobile, vehicle_no, trip_id, loading_started_at) VALUES
+      ('${O(20)}','RAJU','9111111111','GJ06 LL 0001',30, now()),('${O(23)}','PARTY','9222222222','GJ06PK0001',null, now());
+    INSERT INTO dispatch_assignments(order_id, driver_name, driver_mobile, vehicle_no, trip_id) VALUES ('${O(22)}','RAJU','9111111111','GJ06LL0001',31);`);
+  // Transport: same vehicle, another driver, new trip -> refused.
+  await assert.rejects(assign("tr", O(21), "9333333333", "GJ06LL0001"), /Vehicle busy in loading\. .*LXY-20 LOAD PARTY \(in loading, not out for delivery yet\)/);
+  // Same trip (same load) is fine.
+  await assign("tr", O(21), "9111111111", "GJ06LL0001", 30); await as(""); await db.exec(`DELETE FROM dispatch_assignments WHERE order_id='${O(21)}'`);
+  // Godown Manager cannot start, or confirm, another trip's loading on it.
+  await assert.rejects(run("gm", `update dispatch_assignments set loading_started_at = now() where order_id = '${O(22)}'`), /Vehicle busy in loading.*LXY-20/);
+  await assert.rejects(run("gm", `update dispatch_assignments set loading_completed_at = now() where order_id = '${O(22)}'`), /LXY-20/);
+  // Self Pickup in loading never blocks.
+  await assign("tr", O(24), "9444444444", "GJ06PK0001"); await as(""); await db.exec(`DELETE FROM dispatch_assignments WHERE order_id='${O(24)}'`);
+  // Page list marks it; driver tasks do not count a PO still in the godown.
+  let busy = (await run("tr", "select lwb_load_busy_list() j"))[0].j;
+  assert.deepEqual(busy.filter(b => b.vkey === "GJ06LL0001").map(b => [b.state, b.orders]), [["LOADING", ["LXY-20"]]]);
+  await db.query("select lwb_load_close_task_sync()");
+  assert.equal((await db.query("select count(*)::int n from lwb_tasks where status='OPEN'")).rows[0].n, 0);
+  // Loaded and still at the gate: still busy.
+  await db.exec(`UPDATE orders SET status='loaded' WHERE id='${O(20)}'; UPDATE dispatch_assignments SET loading_completed_at = now() WHERE order_id='${O(20)}'`);
+  await assert.rejects(assign("tr", O(21), "9333333333", "GJ06LL0001"), /Vehicle busy in loading/);
+  // Out for delivery: the earlier rule takes over until delivery + payment.
+  await as(""); await db.exec(`INSERT INTO lwb_po_out_delivery VALUES ('${O(20)}')`);
+  await assert.rejects(assign("tr", O(21), "9333333333", "GJ06LL0001"), /Close the earlier delivery first\. .*LXY-20 LOAD PARTY \(delivery not entered\)/);
+  busy = (await run("tr", "select lwb_load_busy_list() j"))[0].j;
+  assert.equal(busy.find(b => b.vkey === "GJ06LL0001").state, "OUT");
+  await assert.rejects(run("driver", "select lwb_load_busy_list()"), /Not allowed/);
+  await as(""); await db.exec(`INSERT INTO lwb_delivery_reports VALUES ('${O(20)}','DELIVERED', now(), 'PENDING')`);
+  await assign("tr", O(21), "9333333333", "GJ06LL0001");
+  await run("gm", `update dispatch_assignments set loading_started_at = now() where order_id = '${O(22)}'`);
 });
