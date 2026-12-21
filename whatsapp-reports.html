@@ -149,7 +149,7 @@ Luxury Wrist Brand ERP</pre>
     const dmy=d=>String(d||"").slice(0,10).split("-").reverse().join("/");
     const hm=t=>t?new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"}):"";
     const KINDS=[["EVENING","Evening report"],["DAYBOOK","Day Book · Sales"],["ACCBOOK","Day Book · Accounts"],["SALESMAN","Salesman"],["MGR","MGR"],["TEAM","Team"],["ADMIN","Admin"],["ACCOUNTS","Accounts"],["GODOWN","Godown"]];
-    const KNAME=Object.fromEntries([...KINDS,["HANDOVER","Cash handover"],["TIJORI","Tijori 9 AM"]]);
+    const KNAME=Object.fromEntries([...KINDS,["HANDOVER","Cash handover"],["TIJORI","Cash safe 9 AM"]]);
     const ROLE={admin:"Admin",manager:"Sales Head",sales:"Salesman",salesman:"Salesman",accounts:"Accounts",warehouse:"Godown Mgr",transport:"Transport",cashier:"Cashier"};
     let P=null,dirty=new Map();
     const fail=e=>{el("err").textContent=e&&e.message||String(e);el("err").hidden=false};
