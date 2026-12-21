@@ -223,3 +223,86 @@ body.po-has-sel #poListView{padding-bottom:84px}
   body #poTabs.po-tabs .po-tab .pt-l .lg{display:none!important}
   body #poTabs.po-tabs .po-tab{padding:0 12px!important}
 }
+
+/* ===== Compact list: 6–7 POs on one screen (Mohit, 21 Dec 2026) =====
+   Before: each PO card was ~120–160 px tall (captions over every value, a footer line for status and a
+   second one for buttons), so only 2–3 POs showed at a time. Now on a computer each PO is a slim
+   two-line row, same info and buttons:
+     line 1 : [☐ PO no + tags] [Party]            [Salesman] [Qty]   [Amount]    [Transport / driver] [buttons]
+     line 2 : [date]           [where now · age · Out / Bill tags · step bar]  [KG]    [Party due]  [            ] [       ]
+   Phone keeps its card, only tighter (less padding, smaller buttons in one row). */
+@media (min-width:1181px){
+  #ordersArea tbody{gap:6px!important}
+  #ordersArea tbody tr.po-row{
+    grid-template-columns:minmax(178px,1fr) minmax(180px,1.7fr) minmax(124px,.95fr) 96px minmax(112px,.75fr) minmax(150px,1.25fr) auto;
+    grid-template-areas:
+      "no  cust sp  qty amt tp act"
+      "dt  st   wt  qty pay tp act";
+    column-gap:16px;row-gap:3px;align-items:center;padding:8px 14px 8px 16px;border-radius:12px;box-shadow:0 1px 3px rgba(0,47,55,.05)}
+  #ordersArea tbody tr.po-row:hover{box-shadow:0 4px 14px rgba(0,47,55,.09)}
+  #ordersArea tbody tr.po-row.row-urgent{box-shadow:inset 4px 0 0 #c4231d,0 1px 3px rgba(0,47,55,.05)}
+  #ordersArea tbody tr.po-row.row-late{box-shadow:inset 4px 0 0 #b42318,0 1px 3px rgba(0,47,55,.05)}
+  /* no captions: each value is clear from its look (filters above name the columns) */
+  #ordersArea tbody tr.po-row>td:is(.c-cust,.c-sp,.c-amt,.c-tp)::before{content:none!important}
+  #ordersArea tbody tr.po-row>td.c-qty::before{content:"Qty"!important;display:inline!important;margin:0 4px 0 0;font-size:10px}
+
+  #ordersArea td.c-no{font-size:14px!important;gap:3px 5px}
+  #ordersArea td.c-no :is(.prio,.lbt,.bt-b,.just-saved){font-size:10px;padding:1px 6px}
+  #ordersArea td.c-date{font-size:11px!important;padding-left:25px!important;white-space:nowrap!important}
+
+  /* party + salesman on one line each; full name on hover */
+  #ordersArea td.c-cust{font-size:13.5px!important;line-height:1.25!important;overflow:hidden}
+  #ordersArea td:is(.c-cust,.c-sp) .dl-ln{display:flex;align-items:center;max-width:100%}
+  #ordersArea td:is(.c-cust,.c-sp) .dl-nm{display:block;padding-top:0;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+  #ordersArea td:is(.c-cust,.c-sp,.c-tp) .dl-cb.lead{width:24px!important;min-width:24px!important;height:22px!important;margin:0 5px 0 0!important;font-size:11px!important}
+  #ordersArea td.c-cust>:not(.dl-ln){font-size:11px}
+  #ordersArea td.c-sp{font-size:12px!important;color:#4a5864!important;overflow:hidden}
+
+  /* qty with its filled % chip under it; weight under the salesman */
+  #ordersArea td.c-qty{font-size:13px!important;white-space:nowrap}
+  #ordersArea td.c-qty .fill-w{display:block;margin:4px 0 0}
+  #ordersArea td.c-qty .fill-b{font-size:10px;padding:1px 6px}
+  #ordersArea td.c-wt{font-size:11px!important}
+  #ordersArea td.c-amt{font-size:16px!important;line-height:1.2!important;text-align:right!important}
+  #ordersArea td.c-pay{text-align:right!important;font-size:11px}
+  #ordersArea td.c-pay .pay-d{display:none}
+
+  /* transport: type chip and driver box side by side, two lines at most */
+  #ordersArea td.c-tp{display:flex!important;flex-wrap:wrap;align-items:center;gap:3px 6px;font-size:11.5px!important;overflow:hidden}
+  #ordersArea td.c-tp .ld-w{display:block;min-width:0;max-width:100%}
+  #ordersArea td.c-tp .ld-b{margin:0!important;padding:3px 8px!important;border-radius:8px;font-size:11px;line-height:1.3}
+  #ordersArea td.c-tp .ld-b .dl-nm{padding-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #ordersArea td.c-tp .ld-b .ld-s{display:block;padding-left:0!important;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #ordersArea td.c-tp .ld-b .dl-cb.lead~small{padding-left:0}
+
+  /* line 2: where the PO is + tags + step bar, no divider line */
+  #ordersArea td.c-st{margin:0!important;padding:0!important;border:0!important;gap:4px 6px;min-width:0}
+  #ordersArea td.c-st .trk-now{padding:1px 8px;font-size:10.5px}
+  #ordersArea td.c-st :is(.dlv-h,.flow-w>*){font-size:10.5px!important}
+  #ordersArea td.c-st .po-trk{flex:0 1 150px;max-width:150px}
+  #ordersArea td.c-st .po-trk span{height:4px}
+
+  /* buttons: one row, middle of the two lines */
+  #ordersArea td.c-act{margin:0!important;padding:0!important;border:0!important;align-self:center}
+  #ordersArea td.c-act .act-row{gap:5px}
+  #ordersArea td.c-act .act-row .btn{height:30px!important;min-height:30px!important;padding:0 9px!important;font-size:11.5px!important;border-radius:8px!important}
+  #ordersArea td.c-act .act-row .btn:not([onclick^="openTransportAllocation"]) .lbl-long{display:none!important}
+}
+/* Phone: same card, tighter */
+@media (max-width:760px){
+  body[data-erp-page=warehouse-orders] #ordersArea tr.po-row{margin:0 0 8px;padding:9px 11px;gap:2px 8px;border-radius:14px}
+  body[data-erp-page=warehouse-orders] #ordersArea td.c-st .trk-now{top:9px;right:11px}
+  body[data-erp-page=warehouse-orders] #ordersArea tr.po-row>td.c-cust{margin-top:2px;font-size:14px}
+  body[data-erp-page=warehouse-orders] #ordersArea td.c-cust .dl-cb.lead{height:22px!important;width:26px!important;min-width:26px!important}
+  body[data-erp-page=warehouse-orders] #ordersArea tr.po-row>td:is(.c-amt,.c-pay){margin-top:3px}
+  body[data-erp-page=warehouse-orders] #ordersArea tr.po-row>td.c-amt{font-size:17px}
+  body[data-erp-page=warehouse-orders] #ordersArea td.c-st .po-trk{margin:6px 0 0}
+  body[data-erp-page=warehouse-orders] #ordersArea td.c-st .flow-w{margin-top:5px}
+  body[data-erp-page=warehouse-orders] #ordersArea tr.po-row>td.c-act{margin-top:7px;padding-top:7px!important}
+  body[data-erp-page=warehouse-orders] #ordersArea td.c-act .act-row{gap:6px}
+  body[data-erp-page=warehouse-orders] #ordersArea td.c-act .btn{min-height:34px!important;height:34px;padding:0 10px!important;font-size:12px}
+  body[data-erp-page=warehouse-orders] #ordersArea td.c-act .btn:not([onclick^="openTransportAllocation"]) .lbl-long{display:none!important}
+  body[data-erp-page=warehouse-orders] #ordersArea td.c-act .btn[onclick^="openTransportAllocation"]{margin-left:auto}
+}
+/* A driver box already says the transport: no "-" over it */
+#ordersArea td.c-tp:has(.ld-b)>.pay-na{display:none}
