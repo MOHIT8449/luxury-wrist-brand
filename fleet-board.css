@@ -135,3 +135,15 @@
 .gdAnnex .gdStg{display:none}
 @media(max-width:600px){.gdBar em{width:9px;height:7px;border-width:1.5px}.gdHd{margin-top:-10px}}
 @media(max-width:600px){.gdSite{grid-template-columns:minmax(0,1fr) 92px;grid-template-areas:"house house" "yard annex" "gate annex"}.gdGate{min-height:0;flex-direction:row;gap:6px;padding:3px}.gdGate svg{width:26px}.gdGate span{display:none}}
+
+/* One header row (21 Dec 2026): tabs + shutters free + older PO + refresh */
+.fbHead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 4px}
+.fbHead .fbTabs{flex:1 1 300px;margin:0}
+.fbMeta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#5d6b68}
+.fbMeta .fbFree{white-space:nowrap}.fbMeta .fbFree b{color:#002E36}
+#fleetBoard .fbMeta button{min-height:30px;padding:3px 9px}
+#fleetBoard details.fbOld{position:relative;margin:0;padding:0;background:none}
+#fleetBoard .fbOld summary{list-style:none;background:#fff6db;color:#705114;border:1px solid #f1d199;border-radius:99px;padding:4px 10px;white-space:nowrap;font-size:12px}
+#fleetBoard .fbOld summary::-webkit-details-marker{display:none}
+.fbOldList{position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:#fff6db;border:1px solid #f1d199;border-radius:9px;padding:6px 10px;min-width:300px;max-height:260px;overflow:auto;box-shadow:0 6px 18px #0002;color:#705114;font-size:12px}
+@media(max-width:600px){.fbHead .fbTabs{flex-basis:100%}.fbMeta{width:100%;justify-content:space-between}.fbOldList{left:0;right:auto}}
