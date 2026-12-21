@@ -30,3 +30,38 @@
 #fleetBoard details{background:#fff6db;border-radius:8px;padding:6px 9px;margin:6px 0;color:#705114;font-size:12px}
 #fleetBoard summary{cursor:pointer;font-weight:650}
 #fleetBoard .fbMini{display:block;margin:5px auto;width:16px;height:22px;border:2px solid #145756;border-radius:2px 2px 5px 5px;background:linear-gradient(#f9cb71 65%,#025354 65% 75%,#cbe8df 75% 90%,#006161 90%);box-shadow:0 2px 2px #00262630}
+/* All-vehicle trip board (Trips tab) */
+.fbSum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0}
+.fbSum>div{background:#F6F3EC;border-radius:10px;padding:7px 6px;text-align:center;font-size:11px;color:#5d6b68;min-width:0}
+.fbSum b{display:block;font-size:15px;color:#002E36;white-space:nowrap}
+.fbSum .fbScore{background:#002E36;color:#ECD28C}
+.fbSum .fbScore b{font-size:20px;color:#fff}
+.fbSum .fbScore.hi b{color:#7ee0b8}.fbSum .fbScore.mid b{color:#ECD28C}.fbSum .fbScore.lo b{color:#ffb08a}
+.fbKey{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:#5d6b68;margin:4px 0 6px}
+.fbKey span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:var(--c)}
+.fbKey .emp:before{border:1px dashed #9db8b0;background:#fff;width:8px;height:8px}
+#fleetBoard :is(.done){--c:#0f8a7a}#fleetBoard .road{--c:#2f6fd6}#fleetBoard .load{--c:#C9A24A}#fleetBoard .ready{--c:#48b3a6}#fleetBoard .wait{--c:#e07b24}#fleetBoard .free{--c:#3a9d5d}
+.fbFleet{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;margin:6px 0 10px}
+#fleetBoard .fbV{display:flex;flex-direction:column;gap:3px;text-align:left;background:#fff;border:1px solid #dfe7e2;border-radius:12px;padding:8px 9px;box-shadow:0 1px 4px #002e3612;font-weight:500;color:#30413f}
+#fleetBoard .fbV.sel{border-color:#C9A24A;box-shadow:0 0 0 2px #ECD28C}
+.fbVh,.fbVn{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.fbVh b{color:#002E36;font-size:13px;letter-spacing:.2px}
+.fbSt{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:20px;color:#fff;background:var(--c)}
+.fbTk{width:100%;height:auto;display:block;margin:2px 0}
+.fbTk .fbBody{fill:#f2f6f4;stroke:#0B434C;stroke-width:2}
+.fbTk .fbTop{fill:#d5e3de}.fbTk .fbSide{fill:#9fbcb4}
+.fbTk .fbE{fill:#fff;stroke:#b9cfc8;stroke-dasharray:3 2}
+.fbTk .fbF{fill:var(--c)}
+.fbTk .fbCab{fill:#0B434C}.fbTk .fbWin{fill:#bfe6df}.fbTk .fbCh{fill:#002E36}
+.fbTk .fbWh{fill:#1b2b2c}.fbTk .fbHub{fill:#C9A24A}
+.fbTk .fbQ{fill:#b3261e;font:700 13px system-ui;text-anchor:middle}
+.fbVn{font-size:12px}
+.fbPct{font-size:17px;font-weight:800}
+.fbPct.hi{color:#0f7a55}.fbPct.mid{color:#a5801f}.fbPct.lo{color:#c2410c}.fbPct.na{color:#8a9a97}
+.fbBar{display:block;height:6px;border-radius:6px;background:#ece7da;overflow:hidden}
+.fbBar i{display:block;height:100%;border-radius:6px}
+.fbBar .hi{background:#1f9d6e}.fbBar .mid{background:#C9A24A}.fbBar .lo{background:#e07b24}
+.fbVm{font-size:11px;color:#6b7a77}
+.fbVm em{font-style:normal;font-weight:700;color:#b3261e;margin-right:6px}
+@media(max-width:600px){.fbSum{grid-template-columns:repeat(3,minmax(0,1fr))}.fbFleet{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#fleetBoard .fbV{padding:6px}.fbVh b{font-size:11.5px}.fbSt{font-size:9.5px;padding:1px 5px}.fbPct{font-size:15px}.fbVn{font-size:11px}}
+@media(min-width:900px){#fleetBoard{max-width:1180px}}

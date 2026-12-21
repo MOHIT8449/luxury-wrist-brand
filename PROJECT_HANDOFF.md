@@ -1,5 +1,8 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 21 December 2026 — All vehicles on the Trips tab (Mohit, voice)
+`fleet-board.js` / `fleet-board.css` (Transport Allocation > Trips): above the existing single-vehicle truck, every active Fleet Master vehicle now gets a card with a mini truck split in 3 trip bays (each filled to that trip's kg / capacity, coloured by state), trips used / 3, trips done, tonnes assigned of 3 × capacity and a day score %. Score = sum of each of today's trips' kg (capped at capacity) ÷ (3 × capacity). Top row: Fleet score, vehicles, trips / target, completed, vehicles with no trip, load / day target. Weight missing (a PO with no kg) is flagged and the trip bay shows "?"; missing capacity shows no %. Tapping a card selects it for the existing detail and Assign vehicle. Data is the same read-only `lwb_fleet_board` snapshot; no SQL change. Target 3 trips is a constant (`TARGET`) as there is no per-vehicle trips field yet.
+
 ## 21 December 2026 — Link rate pack from All Listings (Mohit)
 `listings.html`: a SKU with no rate pack shows an orange "Link rate pack" box in Landing & Rate. Tapping it (or the "No rate pack" tag, the link icon in Additional Info, the side panel button or ⋮ → Link / Change rate pack) opens a small box listing active packs with list rate and landing. The single clear match from `pack-match.js` (same rule as Rate & Scheme auto-link) is ticked and shown first, then packs of the same size. Save calls `lwb_link_rate_skus` (same RPC and Admin / Sales Head check as Rate & Scheme → SKU Link), then the list reloads. A linked SKU can change or remove its pack from ⋮. "+ New pack" opens Rate & Scheme. No SQL change.
 
