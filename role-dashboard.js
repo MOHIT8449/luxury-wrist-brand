@@ -610,12 +610,30 @@
        Only work given to this login (Sales Head / Admin assigned) + every gate job while he holds today's Gate Pass duty. */
     async warehouse(){
       const t=today();
-      const [orders,vq,gb0]=await Promise.all([loadOrders(),verifyQueue(),safe(C.rpc("lwb_gate_board"))]);
+      // Independent warehouse reads can run while the orders arrive.
+      const purchaseRead=(async()=>{
+        const from30=shift(t,-30);
+        const gb=(await safe(C.from("lwb_goods_inward").select("id,invoice_no,supplier_name,vehicle_no,received_date,created_at,time_in,time_out").eq("godown_user_id",UID).gte("received_date",from30).order("received_date",{ascending:false}).limit(200)))||[];
+        const chk=new Set();
+        if(gb.length){const gi=gb.map(x=>x.id);for(let i=0;i<gi.length;i+=100){const c=await safe(C.from("lwb_purchase_checks").select("inward_id").in("inward_id",gi.slice(i,i+100)));(c||[]).forEach(x=>chk.add(x.inward_id))}}
+        return {gb,chk};
+      })();
+      const tasksRead=safe(C.from("lwb_tasks").select("id,title,due_date,priority,status,assigned_by_name").eq("assigned_to",UID).in("status",["OPEN","IN_PROGRESS"]).order("due_date").limit(300)).then(rows=>rows||[]);
+      const completedRead=safe(C.from("dispatch_assignments").select("order_id")
+        .gte("loading_completed_at",t+"T00:00:00+05:30").lt("loading_completed_at",shift(t,1)+"T00:00:00+05:30").limit(1000));
+      const [orders,vq,gb0,completed]=await Promise.all([loadOrders(),verifyQueue(),safe(C.rpc("lwb_gate_board")),completedRead]);
       const G=gb0&&typeof gb0==="object"&&!Array.isArray(gb0)?gb0:null,HOLD=!!(G&&G.is_holder);
       const O=orders||[],all=O.filter(o=>["transport_allocated","loading","loaded"].includes(st(o)));
-      const ids=all.map(o=>o.id),asg=[],pick=[];
+      const gone=["loaded","invoiced","dispatched","out_for_delivery","delivered"];
+      const waitL=O.filter(o=>["pending_approval","approved","transport_allocated"].includes(st(o))),inLoad=O.filter(o=>st(o)==="loading");
+      const onWay=O.filter(o=>gone.includes(st(o))&&o.day>=shift(t,-6));
+      const deliveries=onWay.length? deliveredSet(onWay.map(o=>o.id)):new Set();
+      // Old loaded orders need driver details only at the gate or in today's completed count.
+      // Keep the original full lookup if today's completion query failed or hit its row limit.
+      const gateIds=new Set([...(G?.out_wait||[]),...(G?.out_today||[]),...(completed||[])].map(x=>x.order_id));
+      const ids=all.filter(o=>st(o)!=="loaded"||!completed||completed.length>=1000||gateIds.has(o.id)).map(o=>o.id),asg=[],pick=[];
       for(let i=0;i<ids.length;i+=100){const part=ids.slice(i,i+100);
-        const [r,p]=await Promise.all([safe(C.from("dispatch_assignments").select("*").in("order_id",part)),
+        const [r,p]=await Promise.all([safe(C.from("dispatch_assignments").select("id,order_id,loading_manager_id,vehicle_no,driver_name,driver_mobile,assigned_at,loading_completed_at").in("order_id",part)),
           safe(C.from("lwb_order_pickup").select("order_id,godown_user_id,vehicle_no,driver_name").in("order_id",part))]);
         if(r)asg.push(...r);if(p)pick.push(...p)}
       const mine=new Set(asg.filter(a=>a.loading_manager_id===UID).map(a=>a.order_id).concat(pick.filter(p=>p.godown_user_id===UID).map(p=>p.order_id)));
@@ -626,6 +644,7 @@
       const drv=o=>{const a=aOf.get(o.id)||{},p=pOf.get(o.id)||{};return {name:a.driver_name||p.driver_name||"",mob:a.driver_mobile||""}};
       const pend=all.filter(o=>mine.has(o.id)&&st(o)!=="loaded");
       // Approved cases still to load, order-wise and SKU-wise.
+      const extraRead=HOLD?safe(C.rpc("lwb_gate_extra",{p_days:1})):null;
       const it=pend.length?await itemsOf(pend.map(o=>o.id),"order_id,sku_name,ordered_qty,approved_qty"):[];
       const cs=x=>num(x.approved_qty??x.ordered_qty),byO=new Map(),byS=new Map();
       for(const x of it||[]){byO.set(x.order_id,(byO.get(x.order_id)||0)+cs(x));const k=key(x.sku_name),y=byS.get(k)||{sku:x.sku_name,cases:0,orders:new Set()};y.cases+=cs(x);y.orders.add(x.order_id);byS.set(k,y)}
@@ -662,10 +681,7 @@
         HOLD?"Check the Tally bill is with the driver, count the cases, then Out for delivery.":"Today's Gate Pass holder sends these out.","rdGate"):"";
 
       /* 3. Unload purchase: given to me (or every vehicle while I hold the gate) */
-      const from30=shift(t,-30);
-      const gb=(await safe(C.from("lwb_goods_inward").select("id,invoice_no,supplier_name,vehicle_no,received_date,created_at,time_in,time_out").eq("godown_user_id",UID).gte("received_date",from30).order("received_date",{ascending:false}).limit(200)))||[];
-      const chk=new Set();
-      if(gb.length){const gi=gb.map(x=>x.id);for(let i=0;i<gi.length;i+=100){const c=await safe(C.from("lwb_purchase_checks").select("inward_id").in("inward_id",gi.slice(i,i+100)));(c||[]).forEach(x=>chk.add(x.inward_id))}}
+      const {gb,chk}=await purchaseRead;
       const gbIds=new Set(gb.map(x=>x.id)),GP=new Map(((G&&G.purchases)||[]).map(p=>[p.id,p]));
       /* 9 Dec 2026 (Mohit): Time In and Out are not typed together. Steps: In (tap when the vehicle comes) → Check → Photo →
          Empty (tap when unloading is over = Time Out). A vehicle checked today stays here till "Vehicle empty" is pressed. */
@@ -702,7 +718,7 @@
         "Count Good / Damage / Gasless / Leakage-Breakage for each SKU and send for verify.","rdRet"):"";
 
       /* Tasks given to me */
-      const tk=(await safe(C.from("lwb_tasks").select("id,title,due_date,priority,status,assigned_by_name").eq("assigned_to",UID).in("status",["OPEN","IN_PROGRESS"]).order("due_date").limit(300)))||[];
+      const tk=await tasksRead;
       const lateD=x=>days(String(x.due_date||t).slice(0,10),t),tkLate=tk.filter(x=>lateD(x)>0).length;
       const tkC=card("📝 My tasks",go("tasks.html","All tasks →"),tk.length?"<table><tbody>"+tk.slice(0,6).map(x=>{const d=lateD(x);
         return '<tr class="rd-click" onclick="location.href=\'tasks.html?id='+encodeURIComponent(x.id)+'\'"><td><b>'+esc(x.title||"Task")+"</b><br><small>TSK-"+esc(x.id)+(x.assigned_by_name?" · from "+esc(x.assigned_by_name):"")+'</small></td><td class="n">'+(x.priority==="URGENT"?badge("r","Urgent")+" ":"")+(d>0?badge("r","Overdue "+d+"d"):d===0?badge("a","Today"):badge("b",esc(dmy(x.due_date))))+"</td></tr>"}).join("")+"</tbody></table>":'<div class="rd-empty">✓ No pending task for you.</div>',"","rdTask");
@@ -731,7 +747,7 @@
       /* Mohit 18 Dec 2026: "dashboard pe batao ki aaj Gate Pass aapko assign hai, us hisaab se flow dikhe". The holder gets
          the whole gate flow under the duty line: each step with its count, tap = that tab of the Gate Pass page. */
       if(HOLD){
-        const X=await safe(C.rpc("lwb_gate_extra",{p_days:1}))||{};
+        const X=await extraRead||{};
         const outN=(G.out_wait||[]).filter(o=>o.bill_no).length,retG=(G.returns||[]).filter(r=>r.status==="APPROVED"&&!r.received_at&&r.count_status!=="WAITING").length,
           purG=(G.purchases||[]).filter(p=>!p.checked_at).length,cashW=(X.cash||[]).filter(c=>c.status==="WAITING").length,cashA=(X.cash||[]).filter(c=>c.status==="APPROVED").length,
           inG=(X.visitors||[]).filter(v=>!v.out_at).length;
@@ -751,10 +767,7 @@
         kpi(doneN?"green":"teal","✔️ Done today",fmt(doneN),todo?todo+" jobs left":"All done ✓")]);
       /* Mohit 16 Dec 2026: "why the whole list on the dashboard?" Top = plain totals only (pending, loading, delivered,
          remaining, returns), one Damage button. Tap a total = its list in a popup. Work cards stay folded below. */
-      const gone=["loaded","invoiced","dispatched","out_for_delivery","delivered"];
-      const waitL=O.filter(o=>["pending_approval","approved","transport_allocated"].includes(st(o))),inLoad=O.filter(o=>st(o)==="loading");
-      const onWay=O.filter(o=>gone.includes(st(o))&&o.day>=shift(t,-6));
-      const dset=onWay.length?await deliveredSet(onWay.map(o=>o.id)):new Set();
+      const dset=await deliveries;
       const delT=onWay.filter(o=>dset.has(o.id)),remain=onWay.filter(o=>!dset.has(o.id)&&st(o)!=="delivered");
       const qs=l=>fmt(l.reduce((n,o)=>n+num(o.total_qty),0))+" "+qWord();
       const tot=strip([
