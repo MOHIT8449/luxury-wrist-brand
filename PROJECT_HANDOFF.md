@@ -1,5 +1,19 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 22 December 2026 — Akhand Anand Bank RTGS / NEFT form: saved details, amount + cheque no., Print (Mohit)
+Mohit sent the bank's paper RTGS form: make it a document in the ERP; fixed details typed once, then only amount and
+cheque number, and a Print option. `rtgs-form.html` (new, Admin + Accounts, menu Accounts > "RTGS Form (Akhand Anand)",
+also a 🏦 button on `documents.html`). `rtgs-form.js` (`LWBRtgs`: Indian amount in words, the A4 sheet HTML) +
+`rtgs-form.css` redraw the bank form (header, boxes 14 / 6 / 10 / 17 / 11 / date 8, note box, signatures, receipt slip)
+and fill it; `assets/akhand-anand-bank-logo.png` is cut from the scan. Print hides everything but `#printArea`
+(A4, no margins). RTGS / NEFT picked from the amount (NEFT below ₹2,00,000) unless changed by hand; bank charges optional.
+"Our account" (branch, name, account no., phone) and "Pay to" parties are saved in Supabase; every print is logged
+with a copy of the details so 🖨 in "Printed forms" prints the same form again. "Blank form" prints an empty copy.
+`lwb_rtgs_form_setup.sql` (new): `lwb_rtgs_account` (one row), `lwb_rtgs_party`, `lwb_rtgs_print`; RPCs
+`lwb_rtgs_list()`, `lwb_rtgs_save(p)`, `lwb_rtgs_remove(id)`, `lwb_rtgs_print(p)`; Admin / Accounts / logins given
+rtgs-form.html. Nothing moves money or touches ledgers / Tally. Test: `tests/rtgs-form` (5). Screenshots:
+`screenshots/rtgs-form/` (project files).
+
 ## 21 December 2026 — Fleet tracking on Google Maps
 GPS Vehicles (vehicle-gps.html) and the Fleet map link in Transport Allocation use the existing real-role gate.
 Native Google Maps only on this page, including day routes. The browser key still comes from the authenticated GPS response.
