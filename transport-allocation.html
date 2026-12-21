@@ -96,21 +96,31 @@ const sel=$('loadingManager'),txt=$('loadingPerson');sel.hidden=!godownManagers;
 // Drivers from Employee Master (Work / Post = Driver) and Vehicle Master suggestions. Choosing a driver fills the mobile, and the
 // default vehicle when the vehicle box is empty. Missing tables (SQL not run yet) are ignored.
 let fleetDrivers=[],fleetVehicles=[];
-async function loadFleet(){const [d,v]=await Promise.all([db.rpc('lwb_staff_pick',{p_role:'driver'}),db.rpc('lwb_vehicle_pick')]);
+// Vehicle busy (21 Dec 2026, lwb_loading_close_rule_setup.sql): in loading, or out for delivery with delivery / payment not entered.
+// Shown in the vehicle list; the server refuses another trip's PO on it anyway.
+let busyList=[];const vkeyOf=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+async function loadBusy(){const r=await db.rpc('lwb_load_busy_list');busyList=r.error?[]:(r.data||[]);}
+const busyOf=no=>{const k=vkeyOf(no);return k.length<4?null:busyList.find(b=>b.vkey===k)||null;};
+const busyText=b=>b?(b.state==='LOADING'?'⛔ Busy: in loading ':'⛔ Busy: out for delivery ')+(b.orders||[]).slice(0,3).join(', '):'';
+function paintVehicles(){const opt=(val,label)=>{const o=document.createElement('option');o.value=val;o.label=label;return o;};
+const list=fleetVehicles.slice().sort((a,b)=>(busyOf(a.vehicle_no)?1:0)-(busyOf(b.vehicle_no)?1:0));
+$('vehicleList').replaceChildren(...list.map(x=>{const b=busyOf(x.vehicle_no);return opt(x.vehicle_no,[b?busyText(b):x.status,x.vehicle_type,x.transporter_name].filter(Boolean).join(' · '));}));}
+async function loadFleet(){const [d,v]=await Promise.all([db.rpc('lwb_staff_pick',{p_role:'driver'}),db.rpc('lwb_vehicle_pick'),loadBusy()]);
 let veh=v;if(veh.error)veh=await db.from('lwb_vehicles').select('id,vehicle_no,vehicle_type,transporter_name,ownership').eq('is_active',true).order('vehicle_no');
 const trip=x=>x.on_trip&&x.on_trip.length?'On trip: '+x.on_trip.join(', '):('on_trip' in x?'Free':''),freeFirst=(a,b)=>(a.on_trip?1:0)-(b.on_trip?1:0);
 fleetDrivers=d.error?[]:(d.data||[]).slice().sort(freeFirst).map(x=>({driver_name:x.name,mobile:x.mobile||'',default_vehicle_id:x.default_vehicle_id,transporter_name:x.transporter_name,status:trip(x)}));fleetVehicles=veh.error?[]:(veh.data||[]).slice().sort(freeFirst).map(x=>({...x,status:trip(x)}));
 const opt=(val,label)=>{const o=document.createElement('option');o.value=val;o.label=label;return o;};
 $('driverList').replaceChildren(...fleetDrivers.map(x=>opt(x.driver_name,[x.mobile,x.status].filter(Boolean).join(' · '))));
-$('vehicleList').replaceChildren(...fleetVehicles.map(x=>opt(x.vehicle_no,[x.status,x.vehicle_type,x.transporter_name].filter(Boolean).join(' · '))));}
+paintVehicles();}
 function fleetPickDriver(){const n=$('driverName').value.trim().toLowerCase();const hits=fleetDrivers.filter(x=>x.driver_name.trim().toLowerCase()===n);if(hits.length!==1)return;const d=hits[0];$('driverMobile').value=d.mobile;
-const v=fleetVehicles.find(x=>x.id===d.default_vehicle_id);if(v&&!$('vehicleNo').value.trim())$('vehicleNo').value=v.vehicle_no;if(d.transporter_name&&!$('transporterName').value.trim())$('transporterName').value=d.transporter_name;}
+const v=fleetVehicles.find(x=>x.id===d.default_vehicle_id);if(v&&!$('vehicleNo').value.trim())$('vehicleNo').value=v.vehicle_no;if(d.transporter_name&&!$('transporterName').value.trim())$('transporterName').value=d.transporter_name;if(selected)tripFindJoin();}
 function fleetPickVehicle(){const k=$('vehicleNo').value.toUpperCase().replace(/[^A-Z0-9]/g,'');const v=fleetVehicles.find(x=>x.vehicle_no===k);if(v&&v.transporter_name&&!$('transporterName').value.trim())$('transporterName').value=v.transporter_name;}
 async function load(){try{const o=await db.from('orders').select('*').order('order_date',{ascending:false}).limit(500);if(o.error)throw o.error;const vis=window.ERPOrderDays?await ERPOrderDays.filter(db,o.data||[]):(o.data||[]);orders=ERPRecent.sort(vis).map((x,i)=>[x,i]).sort((a,b)=>prioRank(a[0])-prioRank(b[0])||a[1]-b[1]).map(p=>p[0]);
 // Read assignments only for the listed orders, so old rows beyond any row limit are never missed.
 assignments=[];const ids=orders.map(x=>x.id);
 for(let i=0;i<ids.length;i+=100){const a=await db.from('dispatch_assignments').select('*').in('order_id',ids.slice(i,i+100));if(a.error)throw a.error;assignments.push(...(a.data||[]));}
 if(window.LWBTrip)tripOf=await LWBTrip.ofOrders(db,assignments.filter(a=>a.trip_id).map(a=>a.order_id));
+if(fleetVehicles.length){await loadBusy();paintVehicles();}
 window.LWBFleet?.show({db,reload:load,list:()=>$('search'),pending:()=>orders.filter(o=>stage(o)==='ready'),
   assign:(id,k)=>sugMake([id],k)});
 render();if(window.LWBSuggest){await sugLoad();render();}}catch(e){notice('Could not load orders: '+e.message,true);}}
@@ -205,28 +215,41 @@ tripUi.set(t?{kind:t.kind,rent:t.rent,pay_mode:t.pay_mode,paid_by:t.paid_by}:{pa
 tripFindJoin();}
 // Same vehicle already has today's trip with POs not loaded yet: offer "same trip".
 let joinSeq=0;
-async function tripFindJoin(){tripJoin=null;$('tripJoin').hidden=true;if(!window.LWBTrip)return;const seq=++joinSeq,no=$('vehicleNo').value;
+async function tripFindJoin(){tripJoin=null;$('tripJoin').hidden=true;loadRulePreview();if(!window.LWBTrip)return;const seq=++joinSeq,no=$('vehicleNo').value;
 const t=await LWBTrip.find(db,no,selected&&targets.length===1?selected.id:null);if(seq!==joinSeq||!t)return;
 const mine=new Set(targets.map(x=>x.order_no)),others=(t.orders||[]).filter(x=>!mine.has(x.order_no));if(!others.length)return;
-tripJoin=t;$('tripJoinOn').checked=true;$('tripJoinText').innerHTML=`<b>Same trip ${safe(t.trip_no)}</b> with ${others.map(x=>safe(x.order_no)+' '+safe(x.party||'')).join(', ')}. One rent for the trip. Untick for a new trip.`;$('tripJoin').hidden=false;}
-function closeModal(){if(!busy){$('loadBlock').hidden=true;$('overlay').classList.remove('show');selected=null;targets=[];}}
+tripJoin=t;$('tripJoinOn').checked=true;$('tripJoinText').innerHTML=`<b>Same trip ${safe(t.trip_no)}</b> with ${others.map(x=>safe(x.order_no)+' '+safe(x.party||'')).join(', ')}. One rent for the trip. Untick for a new trip.`;$('tripJoin').hidden=false;loadRulePreview();}
+function closeModal(){if(!busy){$('loadBlock').hidden=true;$('save').disabled=false;$('overlay').classList.remove('show');selected=null;targets=[];}}
 // No new loading until the earlier delivery + payment of this driver / vehicle is closed (server trigger checks too).
-async function loadRuleOk(list,base){
-  const box=$('loadBlock');box.hidden=true;box.innerHTML='';
-  const trip=tripJoin&&!$('tripJoin').hidden&&$('tripJoinOn').checked?Number(tripJoin.id):null;
+// Same check as soon as the vehicle / driver mobile is filled (21 Dec 2026): busy vehicle shows the reason and Save stays off.
+let previewSeq=0;
+async function loadRulePreview(){if(!selected||busy)return;const seq=++previewSeq,list=targets.length?targets.slice():[selected];
+  const mob=$('driverMobile').value.replace(/\D/g,'').slice(-10),veh=$('vehicleNo').value.trim().toUpperCase();
+  if(mob.length<10&&vkeyOf(veh).length<4){$('loadBlock').hidden=true;$('save').disabled=false;return;}
+  await loadRuleOk(list,{driver_mobile:mob.length===10?mob:null,vehicle_no:veh,driver_name:$('driverName').value.trim()},()=>seq===previewSeq);}
+async function loadRuleOk(list,base,live){
+  const box=$('loadBlock');
+  // Same trip ticked, else this PO's own trip when only one PO is edited.
+  const mine=list.length===1?assignmentFor(list[0].id)||{}:{},own=mine.trip_id!=null&&vkeyOf(mine.vehicle_no)===vkeyOf(base.vehicle_no)?mine.trip_id:null;
+  const trip=tripJoin&&!$('tripJoin').hidden?($('tripJoinOn').checked?Number(tripJoin.id):null):(own!=null?Number(own):null);
   const r=await db.rpc('lwb_load_rule_check',{p_mobile:base.driver_mobile,p_vehicle:base.vehicle_no,p_order_ids:list.map(o=>o.id),p_trip:trip});
+  if(live&&!live())return false;
+  box.hidden=true;box.innerHTML='';$('save').disabled=false;
   if(r.error)return true;
   const d=r.data||{},open=d.open||[],ok=new Set(d.allowed||[]);
   if(!open.length||list.every(o=>ok.has(o.id)))return true;
-  const who=safe(open[0].driver_name||base.driver_name)+' / '+safe(open[0].vehicle_no||base.vehicle_no);
-  box.innerHTML='<b class="t">⛔ No new loading: earlier delivery not closed</b>'+who+' has '+open.length+' PO'+(open.length>1?'s':'')+' out of the godown that '+(open.length>1?'are':'is')+' not closed:'+
+  const who=safe(open[0].driver_name||base.driver_name)+' / '+safe(open[0].vehicle_no||base.vehicle_no),inLoad=open.every(x=>x.need==='LOADING'),many=open.length>1;
+  box.innerHTML=(inLoad?'<b class="t">⛔ Vehicle busy: in loading for another trip</b>'+who+' has '+open.length+' PO'+(many?'s':'')+' in loading, not out for delivery yet:'
+      :'<b class="t">⛔ No new loading: earlier delivery not closed</b>'+who+' has '+open.length+' PO'+(many?'s':'')+' in loading or out of the godown that '+(many?'are':'is')+' not closed:')+
     '<ul>'+open.map(x=>'<li><b>'+safe(x.order_no)+'</b> '+safe(x.party||'')+' · <span class="nd">'+safe(x.need_text)+'</span></li>').join('')+'</ul>'+
-    '<div class="mu">Driver: Delivery page → enter delivery + payment (₹0 if credit). Or Admin marks the PO Delivered.</div>'+
+    '<div class="mu">'+(inLoad?'Load this vehicle again only after that trip goes out and its delivery is entered. Same load: tick "Same trip". Or choose another vehicle.'
+      :'Driver: Delivery page → enter delivery + payment (₹0 if credit). Or Admin marks the PO Delivered.')+'</div>'+
     (d.admin?'<div class="al"><input id="lbkWhy" maxlength="300" placeholder="Reason to allow once (Admin)"><button type="button" class="secondary" id="lbkAllow">Allow once &amp; save</button></div>':'');
   box.hidden=false;box.scrollIntoView({block:'nearest'});
   if(d.admin)$('lbkAllow').onclick=async()=>{const why=$('lbkWhy').value.trim();if(why.length<3){$('lbkWhy').focus();return;}
     const a=await db.rpc('lwb_load_rule_allow',{p_order_ids:list.map(o=>o.id),p_mobile:base.driver_mobile,p_vehicle:base.vehicle_no,p_reason:why});
-    if(a.error){notice('Allow failed: '+a.error.message,true);return;}box.hidden=true;$('allocationForm').requestSubmit();};
+    if(a.error){notice('Allow failed: '+a.error.message,true);return;}box.hidden=true;$('save').disabled=false;$('allocationForm').requestSubmit();};
+  if(!d.admin)$('save').disabled=true;
   return false;
 }
 async function saveAllocation(e){
@@ -323,6 +346,7 @@ $('selAll').addEventListener('change',e=>{const on=e.target.checked;document.que
 $('selClear').addEventListener('click',()=>{picked.clear();$('selAll').checked=false;render();});
 $('selTrip').addEventListener('click',()=>{const ids=orders.filter(o=>picked.has(o.id)).map(o=>o.id);if(ids.length)openOrders(ids);});
 $('vehicleNo').addEventListener('change',()=>{if(tripUi)tripUi.kind(LWBTrip.guess($('vehicleNo').value,fleetVehicles),true);tripFindJoin();});
+$('driverMobile').addEventListener('change',loadRulePreview);$('tripJoinOn').addEventListener('change',loadRulePreview);
 $('rows').addEventListener('click',e=>{const b=e.target.closest('[data-order]');if(b)openOrder(b.dataset.order);});$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('filter').addEventListener('change',render);$('closeTop').addEventListener('click',closeModal);$('closeBottom').addEventListener('click',closeModal);$('allocationForm').addEventListener('submit',saveAllocation);$('driverName').addEventListener('change',fleetPickDriver);$('vehicleNo').addEventListener('change',fleetPickVehicle);$('logout').addEventListener('click',async()=>{await db.auth.signOut();location.href='login.html';});
 init();
 </script>
