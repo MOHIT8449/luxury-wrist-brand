@@ -115,7 +115,7 @@ body.tab-pur .stats,body.tab-pur #salesPanel{display:none!important}
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
 <div><h1>Warehouse Loading & Dispatch</h1>
 </div>
-<button id="refresh">Refresh Orders</button>
+<button id="refresh" disabled>Refresh Orders</button>
 </div>
 <div id="message" class="message"></div>
 <div class="ld-tabs" id="ldTabs" hidden role="tablist">
@@ -127,10 +127,10 @@ body.tab-pur .stats,body.tab-pur #salesPanel{display:none!important}
 <div id="purRows"><div class="pur-empty">Loading...</div></div>
 </div>
 <div class="stats">
-<div class="stat">Approved, no vehicle yet<strong id="approvedCount">0</strong></div>
-<div class="stat">Awaiting Loading<strong id="pendingCount">0</strong></div>
-<div class="stat">Loading in Progress<strong id="loadingCount">0</strong></div>
-<div class="stat">Loaded Orders<strong id="loadedCount">0</strong></div>
+<div class="stat">Approved, no vehicle yet<strong id="approvedCount">…</strong></div>
+<div class="stat">Awaiting Loading<strong id="pendingCount">…</strong></div>
+<div class="stat">Loading in Progress<strong id="loadingCount">…</strong></div>
+<div class="stat">Loaded Orders<strong id="loadedCount">…</strong></div>
 </div>
 <div class="panel" id="salesPanel">
 <section id="fleetBoard" aria-label="Vehicle and shutter overview"></section>
@@ -246,8 +246,12 @@ document.body.classList.toggle('gm',role==='warehouse');
 if(role==='warehouse'){$('mineOption').hidden=false;$('filter').value='mine';$('ldTabs').hidden=false;}
 window.LWBOperationsNotifications?.init({db,user,mount:document.querySelector("header > div:last-child")});
 if(window.LWBBrand)try{BB=await LWBBrand.mount(db,{into:'main > div',after:true,onChange:render})}catch(e){}
+$('refresh').disabled=false;
+if(role==='warehouse'){
+  if(new URLSearchParams(location.search).get('tab')==='purchase')showTab('purchase');
+  loadPurchase();
+}
 await load();
-if(role==='warehouse'){await loadPurchase();if(new URLSearchParams(location.search).get('tab')==='purchase')showTab('purchase');}
 }catch(e){message(e.message,true);}
 }
 
@@ -276,7 +280,99 @@ if(c&&window.LWBPurchaseDamage)LWBPurchaseDamage.form({client:db,id:c.dataset.ch
 if(v&&window.LWBPurchaseDamage)LWBPurchaseDamage.view({client:db,id:v.dataset.view,role,onEdit:loadPurchase});
 });
 
+// Warehouse: fetch current work first. Keep older, already loaded POs off the critical path.
+// Each refresh owns its snapshot so an older background response can never replace newer work.
+let generation=0, ready=false, historyState='';
+const one=x=>Array.isArray(x)?x[0]:x;
+const isAssigned=row=>one(row.dispatch_assignments)?.loading_manager_id===user.id||
+  one(row.lwb_order_pickup)?.godown_user_id===user.id;
+const byPriority=rows=>ERPRecent.sort(rows).sort((a,b)=>prioRank(a)-prioRank(b));
+async function readRows(query){
+  const r=await query;
+  if(r.error)throw r.error;
+  return r.data||[];
+}
+async function pages(query,version){
+  const rows=[];
+  for(let i=0;version===generation;i+=500){
+    const page=await readRows(query().order('id').range(i,i+499));
+    rows.push(...page);
+    if(page.length<500)break;
+  }
+  return rows;
+}
+const details='*,dispatch_assignments(*),lwb_order_pickup(*),lwb_loading_qty_checks(*)';
+async function warehouseRows(rows,version,append){
+  if(version!==generation)return;
+  const existing=new Set(append?orders.map(o=>o.id):[]);
+  const mine=rows.filter(o=>isAssigned(o)&&!existing.has(o.id));
+  const brands=mine.length&&BB.companies?.length>1?await LWBBrand.orderBrands(db,mine.map(o=>o.id)):new Map();
+  if(version!==generation)return;
+  if(!append){orders=[];assignments=[];pickups=new Map();qchk=new Map();OB=new Map();}
+  for(const {dispatch_assignments:a,lwb_order_pickup:p,lwb_loading_qty_checks:c,...o} of mine){
+    orders.push(o);
+    if(one(a))assignments.push(one(a));
+    if(one(p))pickups.set(o.id,one(p));
+    if(one(c))qchk.set(o.id,one(c));
+    if(brands.has(o.id))OB.set(o.id,brands.get(o.id));
+  }
+  byPriority(orders);
+}
+async function loadedHistory(version){
+  try{
+    // Only IDs and ownership/delivery flags first. Read full detail only for still-open vehicles.
+    const cols='id,dispatch_assignments(loading_manager_id),lwb_order_pickup(godown_user_id),lwb_delivery_reports(delivery_status)';
+    const rows=await pages(()=>db.from('orders').select(cols).eq('status','loaded'),version);
+    const ids=rows.filter(o=>isAssigned(o)&&!['DELIVERED','PARTIAL'].includes(one(o.lwb_delivery_reports)?.delivery_status)).map(o=>o.id);
+    const pending=[];
+    for(let i=0;i<ids.length&&version===generation;i+=150){
+      const part=ids.slice(i,i+150);
+      const marks=await readRows(db.rpc('lwb_admin_order_marks',{p_ids:part}));
+      const done=new Set(marks.filter(x=>x.kind==='DELIVERED').map(x=>x.order_id));
+      const left=part.filter(id=>!done.has(id));
+      if(left.length)pending.push(...await readRows(db.from('orders').select(details).eq('status','loaded').in('id',left).order('order_date',{ascending:false})));
+    }
+    await warehouseRows(pending,version,true);
+    if(version!==generation)return;
+    historyState='';
+    showOrders(false);
+  }catch(e){
+    if(version!==generation)return;
+    historyState='!';
+    render();
+    message('Loaded orders unavailable. Tap Refresh Orders to retry.',true);
+  }
+}
+async function loadWarehouse(){
+  const version=++generation;
+  historyState='…';
+  if($('message').classList.contains('error'))$('message').style.display='none';
+  const [rows,busy]=await Promise.all([
+    pages(()=>db.from('orders').select(details).in('status',['transport_allocated','loading']).order('order_date',{ascending:false}),version),
+    readRows(db.rpc('lwb_load_busy_list'))
+  ]);
+  await warehouseRows(rows,version,false);
+  if(version!==generation)return;
+  busyList=busy;
+  ready=true;
+  showOrders(true);
+  void loadedHistory(version);
+}
+
 async function load(){
+if(!role)return;
+if(role==='warehouse'){
+  const version=generation+1;
+  try{await loadWarehouse()}catch(e){
+    if(version!==generation)return;
+    historyState='!';
+    ready=false;
+    for(const id of ['approvedCount','pendingCount','loadingCount','loadedCount'])$(id).textContent='—';
+    $('rows').innerHTML='<tr><td colspan="9">Unable to load. Tap Refresh Orders.</td></tr>';
+    message('Loading failed: '+e.message,true);
+  }
+  return;
+}
 try{
 // Approved POs show at once (quantity is final): the goods can be got ready before the driver / vehicle is given.
 const o=await db.from('orders').select('*').in('status',[...APPROVED,'transport_allocated','loading','loaded']).order('order_date',{ascending:false});
@@ -290,26 +386,21 @@ if(a.error)throw a.error;
 found.push(...(a.data||[]));
 }
 assignments=found;
-// Godown Manager: only the orders the Sales Head / Admin gave to him (vehicle or self pickup), nothing before the vehicle
-// is given, and a loaded order leaves his list once it is delivered (Mohit, 18 Nov 2026).
 pickups=new Map();
 for(let i=0;i<ids.length;i+=100){const p=await db.from('lwb_order_pickup').select('*').in('order_id',ids.slice(i,i+100));if(!p.error)for(const x of p.data||[])pickups.set(x.order_id,x);}
-if(role==='warehouse'){
-const mine=o=>assignment(o.id).loading_manager_id===user.id||(pickups.get(o.id)||{}).godown_user_id===user.id;
-orders=orders.filter(o=>!waiting(o)&&mine(o));
-const done=new Set(),lid=orders.filter(o=>o.status==='loaded').map(o=>o.id);
-for(let i=0;i<lid.length;i+=150){const part=lid.slice(i,i+150);
-const [r,m]=await Promise.all([db.from('lwb_delivery_reports').select('order_id').in('order_id',part).in('delivery_status',['DELIVERED','PARTIAL']),db.rpc('lwb_admin_order_marks',{p_ids:part})]);
-for(const x of (r.data||[]))done.add(x.order_id);for(const x of (m.data||[]))if(x.kind==='DELIVERED')done.add(x.order_id);}
-orders=orders.filter(o=>!done.has(o.id));
-}
 // Loaded qty check by the Sales Head (lwb_loading_qty_ok_setup.sql); missing table = no check shown.
 qchk=new Map();
 for(let i=0;i<ids.length;i+=150){const c=await db.from('lwb_loading_qty_checks').select('*').in('order_id',ids.slice(i,i+150));if(!c.error)for(const x of c.data||[])qchk.set(x.order_id,x);}
 if(BB.companies&&BB.companies.length>1)OB=await LWBBrand.orderBrands(db,ids);
 // Vehicles busy with another trip (in loading / out for delivery; lwb_loading_close_rule_setup.sql). Missing RPC = no mark.
 {const b=await db.rpc('lwb_load_busy_list');busyList=b.error?[]:(b.data||[]);}
-window.LWBFleet?.show({db,reload:load,list:()=>$('search'),driverPending:()=>new Set(dlGroups().keys()),open:role==='manager'?null:async(k,bay,busyBay)=>{
+ready=true;
+showOrders(true);
+}catch(e){message('Loading failed: '+e.message,true);}
+}
+
+function showOrders(fleet){
+if(fleet)window.LWBFleet?.show({db,reload:load,list:()=>$('search'),driverPending:()=>new Set(dlGroups().keys()),open:role==='manager'?null:async(k,bay,busyBay)=>{
   const o=orders.find(x=>{
     const a=assignment(x.id);
     return LWBFleet.key(a.vehicle_no)===k&&!notMine(a)&&(busyBay?a.loaded_from===bay&&x.status==='loading':x.status==='transport_allocated');
@@ -322,7 +413,6 @@ render();
 // Opened from a loading-assignment notification
 const want=new URLSearchParams(location.search).get('order');
 if(want&&orders.some(o=>o.id===want)){history.replaceState(null,'',location.pathname);openOrder(want);}
-}catch(e){message('Loading failed: '+e.message,true);}
 }
 
 // Urgent / High priority orders are loaded first.
@@ -353,13 +443,18 @@ const qOf=o=>{const c=qchk.get(o.id);return c&&((c.status==='PENDING'&&o.status=
 function notMine(a){return role==='manager'||role==='warehouse'&&a.loading_manager_id!==user.id&&(pickups.get(a.order_id)||{}).godown_user_id!==user.id;}
 
 function render(){
+if(!ready)return;
 $('approvedCount').textContent=orders.filter(inB).filter(waiting).length;
 $('pendingCount').textContent=orders.filter(inB).filter(o=>o.status==='transport_allocated').length;
 $('loadingCount').textContent=orders.filter(inB).filter(o=>o.status==='loading').length;
-$('loadedCount').textContent=orders.filter(inB).filter(o=>o.status==='loaded').length;
+$('loadedCount').textContent=historyState||orders.filter(inB).filter(o=>o.status==='loaded').length;
 if(role==='warehouse')$('tabSalesN').textContent=orders.filter(o=>['transport_allocated','loading'].includes(o.status)).length||'';
 const q=$('search').value.toLowerCase().trim();
 const filter=$('filter').value;
+if(historyState&&(filter==='loaded'||filter==='all')){
+  $('rows').innerHTML='<tr><td colspan="9">'+(historyState==='!'?'Loaded orders unavailable. Tap Refresh Orders.':'Checking loaded orders…')+'</td></tr>';
+  return;
+}
 const visible=orders.filter(inB).filter(o=>{
 const a=assignment(o.id);
 if((filter==='active'||filter==='mine')&&o.status==='loaded')return false;
@@ -628,7 +723,7 @@ init();
   const cols=()=>[{t:"PO No.",v:o=>o.order_no},{t:"Date",v:o=>o.order_date,date:true},{t:"Party",v:"customer_name"},
     {t:"Driver",v:o=>assignment(o.id).driver_name||""},{t:"Vehicle",v:o=>assignment(o.id).vehicle_no||""},
     {t:"Cases",v:"total_qty",num:true,sum:true,dec:0},{t:"Weight kg",v:"total_weight",num:true,sum:true,dec:0},{t:"Amount",v:"total_amount",money:true,sum:true}];
-  const list=(st,title,sub)=>()=>({title,sub,cols:cols(),rows:orders.filter(o=>o.status===st),onRow:o=>openOrder(o.id)});
+  const list=(st,title,sub)=>()=>!ready||(st==='loaded'&&historyState)?null:({title,sub,cols:cols(),rows:orders.filter(o=>o.status===st),onRow:o=>openOrder(o.id)});
   ERPList.ids({
     pendingCount:list("transport_allocated","Awaiting Loading","Driver / vehicle assigned, loading not started"),
     loadingCount:list("loading","Loading in Progress","Loading started, not finished"),
