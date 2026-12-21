@@ -514,7 +514,7 @@
         const mt=(mk||[]).filter(m=>m.kind==="DELIVERED"&&String(m.mark_date)===t&&!rep.has(m.order_id)),mset=new Set(mt.map(m=>m.order_id));
         const miss=[...mset].filter(id=>!byId.has(id));
         for(let i=0;i<miss.length;i+=150){for(const o of (await safe(C.from("orders").select(ORDER_COLS).in("id",miss.slice(i,i+150))))||[])byId.set(o.id,o)}
-        const who=m=>m.marked_by_name||(m.marked_by_role==="MANAGER"?"Sales Head":"Admin");
+        const who=m=>m.marked_by_name||(m.marked_by_role==="MANAGER"?"Sales Head":m.marked_by_role==="GATE"?"Gate":"Admin");
         const rows=R.filter(r=>!(r.delivery_status==="NOT_DELIVERED"&&mset.has(r.order_id))).map(r=>({...(byId.get(r.order_id)||{order_no:"PO"}),delivery_status:r.delivery_status,delivery_note:r.delivery_note,reported_at:r.reported_at}))
           .concat(mt.map(m=>({...(byId.get(m.order_id)||{order_no:"PO"}),delivery_status:"DELIVERED",delivery_note:"Marked delivered by "+who(m)+(m.note?" · "+m.note:""),reported_at:m.marked_at})));
         const n=s=>rows.filter(r=>r.delivery_status===s).length,bad=rows.filter(r=>r.delivery_status==="NOT_DELIVERED").slice(0,4);
@@ -568,7 +568,7 @@
         const mt=((md&&md[0])||[]).filter(m=>m.kind==="DELIVERED"&&String(m.mark_date)>=F&&String(m.mark_date)<=T2&&!rep.has(m.order_id));
         const miss=[...new Set(mt.map(m=>m.order_id).filter(id=>!byId.has(id)))];
         for(let i=0;i<miss.length;i+=150){for(const o of (await safe(C.from("orders").select(ORDER_COLS).in("id",miss.slice(i,i+150))))||[])byId.set(o.id,o)}
-        const who=m=>m.marked_by_name||(m.marked_by_role==="MANAGER"?"Sales Head":"Admin");
+        const who=m=>m.marked_by_name||(m.marked_by_role==="MANAGER"?"Sales Head":m.marked_by_role==="GATE"?"Gate":"Admin");
         const rOf=s=>R.filter(r=>r.delivery_status===s).map(r=>({...(byId.get(r.order_id)||{order_no:"PO"}),delivery_note:r.delivery_note,reported_at:r.reported_at}))
           .concat(s==="DELIVERED"?mt.map(m=>({...(byId.get(m.order_id)||{order_no:"PO"}),delivery_note:"Marked delivered by "+who(m)+(m.note?" · "+m.note:""),reported_at:m.marked_at})):[]);
         const DC=[{t:"PO No.",v:"order_no"},{t:"Party",v:"customer_name"},{t:"Cases",v:"total_qty",num:true,sum:true,dec:0},{t:"Amount",v:"total_amount",money:true,sum:true},{t:"Reported",v:r=>r.reported_at?new Date(r.reported_at).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}):""},{t:"Note",v:"delivery_note"}];
