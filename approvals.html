@@ -11,7 +11,7 @@
   <script src="erp-shell.js?v=20261219od"></script>
   <script src="sales-common.js"></script>
   <script src="brand-filter.js"></script>
-  <script src="sku-rank.js?v=20261206s"></script><script src="approvals.js?v=20261219ba"></script><script src="excel-io.js"></script><script src="bank-read.js?v=20261219br"></script>
+  <script src="sku-rank.js?v=20261206s"></script><script src="approvals.js?v=20261221pl"></script><script src="party-loc-confirm.js?v=20261221pl"></script><script src="excel-io.js"></script><script src="bank-read.js?v=20261219br"></script>
   <style>
     /* Approvals (Mohit, 7 Nov 2026): one card per kind of permission with its pending count; the card opens
        its list and the approval is given right here. Compact, no side scroll, buttons in one row. */
@@ -349,6 +349,7 @@
       const s=secs.find(x=>x.key===cur);if(!s)return;
       const row=btn.closest(".ap-row"),i=s.items.find(x=>String(x.id)===row.dataset.id);if(!i)return;
       const a=i.acts[Number(btn.dataset.a)];if(!a)return;
+      if(a.open){a.open();return}
       if(a.view&&i.detail){openDetail(i);return}
       if(!a.run)return;
       const fv=row.querySelector("[data-f]")?row.querySelector("[data-f]").value:null;
@@ -538,6 +539,9 @@
         if(e.target.closest("[data-f]"))selBar();
       });
       el("refresh").onclick=load;
+      // Shop location popup (party-loc-confirm.js): decided there -> list refreshes here.
+      if(window.LWBPartyLoc)LWBPartyLoc.use(client);
+      document.addEventListener("lwb-party-loc-decided",()=>{if(!busy)load()});
       el("fBrand").onchange=applyFilter;el("fBy").onchange=applyFilter;
       let f={};try{f=JSON.parse(localStorage.getItem(FKEY)||"{}")||{}}catch(e){}
       try{const B=await LWBBrand.load(client);const list=(B.companies||[]).filter(c=>!B.mine||B.mine.includes(c.id));
