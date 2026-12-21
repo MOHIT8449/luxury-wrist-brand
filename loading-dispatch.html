@@ -99,8 +99,9 @@ body.tab-pur .stats,body.tab-pur #salesPanel{display:none!important}
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
 <script src="dial-book.js?v=20261201a" defer></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v7">
-<link rel="stylesheet" href="fleet-board.css?v=2112models">
-<script src="fleet-board.js?v=2112models"></script>
+<link rel="stylesheet" href="fleet-board.css?v=2112dl">
+<script src="fleet-board.js?v=2112dl"></script>
+<script src="driver-later.js?v=2112dl"></script>
 </head>
 <body class="lwb-v2">
 <header>
@@ -308,7 +309,7 @@ for(let i=0;i<ids.length;i+=150){const c=await db.from('lwb_loading_qty_checks')
 if(BB.companies&&BB.companies.length>1)OB=await LWBBrand.orderBrands(db,ids);
 // Vehicles busy with another trip (in loading / out for delivery; lwb_loading_close_rule_setup.sql). Missing RPC = no mark.
 {const b=await db.rpc('lwb_load_busy_list');busyList=b.error?[]:(b.data||[]);}
-window.LWBFleet?.show({db,reload:load,list:()=>$('search'),open:role==='manager'?null:async(k,bay,busyBay)=>{
+window.LWBFleet?.show({db,reload:load,list:()=>$('search'),driverPending:()=>new Set(dlGroups().keys()),open:role==='manager'?null:async(k,bay,busyBay)=>{
   const o=orders.find(x=>{
     const a=assignment(x.id);
     return LWBFleet.key(a.vehicle_no)===k&&!notMine(a)&&(busyBay?a.loaded_from===bay&&x.status==='loading':x.status==='transport_allocated');
@@ -332,6 +333,14 @@ const prioBadge=o=>prioOf(o)==='NORMAL'?'':`<span class="prio prio-${prioOf(o)}"
 const APPROVED=['approved','approved_next','manager_approved','warehouse_approved'];
 const waiting=o=>APPROVED.includes(String(o.status||'').toLowerCase());
 function assignment(id){return assignments.find(a=>a.order_id===id)||{};}
+// Driver: assign later (lwb_driver_later_setup.sql): vehicle saved / loaded with no driver. Plate -> POs on it not out yet.
+function dlGroups(){const m=new Map();if(!window.LWBDriverLater)return m;
+  for(const o of orders){if(!['transport_allocated','loading','loaded','invoiced'].includes(o.status)||isPickup(o))continue;const a=assignment(o.id);if(!LWBDriverLater.pending(a))continue;
+    const k=String(a.vehicle_no).toUpperCase().replace(/[^A-Z0-9]/g,'');if(!m.has(k))m.set(k,{vehicle:a.vehicle_no,ids:[]});m.get(k).ids.push(o.id);}
+  return m;}
+const dlCell=(o,a)=>{if(!window.LWBDriverLater||!LWBDriverLater.pending(a)||isPickup(o)||!['transport_allocated','loading','loaded','invoiced'].includes(o.status))return '';
+  const g=dlGroups().get(String(a.vehicle_no).toUpperCase().replace(/[^A-Z0-9]/g,''));if(!g)return '';
+  return LWBDriverLater.badge()+(['warehouse','manager','admin','transport'].includes(role)?`<button type="button" class="dlBtn" style="margin-top:4px" data-dlpick="${safe(g.ids.join(','))}" data-dlveh="${safe(g.vehicle)}">👤 Pick driver</button>`:'');};
 // 21 Dec 2026 (Mohit): a vehicle in loading or out for delivery is not loaded again until that delivery is entered.
 let busyList=[];
 const vbusy=o=>{if(o.status!=='transport_allocated')return null;const a=assignment(o.id),k=String(a.vehicle_no||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -364,7 +373,7 @@ return `<tr>
 <td><strong>${safe(o.order_no)}</strong>${prioBadge(o)}</td>
 <td>${safe(date(o.order_date))}</td>
 <td>${window.LWBDial?LWBDial.lead('PARTY',o.customer_name,o.customer_name,safe(o.customer_name)):safe(o.customer_name)}</td>
-<td>${window.LWBDial?LWBDial.lead('MOB',a.driver_mobile||'',a.driver_name||'Driver',safe(a.driver_name||'-')):safe(a.driver_name||'-')}</td>
+<td>${dlCell(o,a)||(window.LWBDial?LWBDial.lead('MOB',a.driver_mobile||'',a.driver_name||'Driver',safe(a.driver_name||'-')):safe(a.driver_name||'-'))}</td>
 <td>${safe(a.vehicle_no||(pickups.get(o.id)||{}).vehicle_no||'-')}${a.loaded_from?`<span class="ld-from">${safe(a.loaded_from)}</span>`:''}</td>
 <td>${safe(a.loading_person||'-')}</td>
 <td>${fmt(o.total_qty)}</td>
@@ -394,13 +403,13 @@ const details=role==='warehouse'?[
 ['PARTY',selected.customer_name],
 ['ORDER DATE',date(selected.order_date)],
 ['VEHICLE',a.vehicle_no],
-['DRIVER',a.driver_name]
+['DRIVER',window.LWBDriverLater&&LWBDriverLater.pending(a)?'Driver pending':a.driver_name]
 ]:[
 ['ORDER NO',selected.order_no],
 ['CUSTOMER',selected.customer_name],
 ['DATE',date(selected.order_date)],
 ['SALES PERSON',selected.sales_person],
-['DRIVER',a.driver_name],
+['DRIVER',window.LWBDriverLater&&LWBDriverLater.pending(a)?'Driver pending':a.driver_name],
 ['VEHICLE',a.vehicle_no],
 ['GODOWN MANAGER',a.loading_person],
 ['TRANSPORTER',a.transporter_name]
@@ -595,6 +604,8 @@ window.print();
 }
 
 $('rows').addEventListener('click',e=>{
+const dl=e.target.closest('[data-dlpick]');
+if(dl){LWBDriverLater.pick({db,ids:dl.dataset.dlpick.split(','),vehicle:dl.dataset.dlveh,onDone:async r=>{alert('Driver '+(r.driver_name||'')+' given to '+(r.vehicle_no||dl.dataset.dlveh)+'.');await load();}});return;}
 const btn=e.target.closest('button[data-id]');
 if(btn)openOrder(btn.dataset.id);
 });

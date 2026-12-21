@@ -21,6 +21,8 @@
 --     It cannot get another PO of a different trip on Transport Assignment, and the Godown Manager cannot start / confirm
 --     another trip's loading on it, until that trip goes out; then the rule above holds it until delivery + payment.
 --     Same trip, Self Pickup, Direct Vehicle and quick slip POs never count. Driver tasks are unchanged.
+--   * 21 Dec 2026 (Mohit, voice): "Driver: assign later" — the guard lets lwb_load_set_driver (lwb_driver_later_setup.sql)
+--     write the driver of a PO; that function does its own free-driver check first.
 --
 -- Nothing is deleted. Runs by itself on merge; safe to run again.
 
@@ -170,6 +172,8 @@ AS $fn$
 DECLARE v_st text; v_msg text;
 BEGIN
   IF auth.uid() IS NULL THEN RETURN NEW; END IF;  -- system jobs
+  -- Driver picked later for a loaded vehicle (lwb_driver_later_setup.sql): lwb_load_set_driver checked the driver itself.
+  IF current_setting('lwb.driver_later', true) = NEW.order_id::text THEN RETURN NEW; END IF;
   IF TG_OP = 'UPDATE' THEN
     IF public.lwb_load_mkey(NEW.driver_mobile) IS NOT DISTINCT FROM public.lwb_load_mkey(OLD.driver_mobile)
        AND public.lwb_load_vkey(NEW.vehicle_no) IS NOT DISTINCT FROM public.lwb_load_vkey(OLD.vehicle_no)

@@ -1,5 +1,22 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 21 December 2026 — Load the vehicle now, pick the driver later (Mohit, voice)
+More vehicles than drivers (~5): the Godown Manager loads an empty vehicle while drivers are out; a returning driver takes it. Driver and
+vehicle are not a pair: any free driver, any vehicle, every trip. `lwb_driver_later_setup.sql` (new): `lwb_load_set_driver(ids, name, mobile)`
+(Admin / Sales Head / Transport / Godown Manager; POs of one vehicle, before Out for delivery; driver must be FREE = `lwb_load_open` by mobile
+is empty, ignoring his own in-loading POs on this vehicle; Admin Allow once counts; non-Admin only fills a blank driver once loading is confirmed;
+also writes the trip's driver), `lwb_load_driver_choices()` (Employee Master Driver + Driver logins, FREE / LOADING / OUT + reason),
+`lwb_driver_pending_list(ids)` (Gate Pass: the gate board shows the transporter when there is no driver), and trigger
+`trg_lwb_driver_later_out_guard` on `lwb_po_out_delivery` (no Out for delivery while the PO's vehicle has no driver; Self Pickup /
+Direct / quick slip exempt; covers Gate, Admin Out for delivery and Rajnigandha direct out). `lwb_loading_close_rule_setup.sql` and
+`lwb_transport_change_lock_setup.sql` (edited, re-run on merge): both guards let the session flag `lwb.driver_later` = order id through
+(only set by `lwb_load_set_driver`; the lock still refuses vehicle / Godown Manager changes in that write). Pages: `driver-later.js` (new:
+badge + Pick driver popup), Transport Allocation "Driver: assign later" tick (driver fields off; Rajnigandha save says it needs the driver now),
+Driver pending badge + Pick driver on the Assigned tab, Loading rows and the Gate Pass vehicle card (Out for delivery hidden until picked),
+Trips cards / shutter details via `ctx.driverPending`. The busy rule is unchanged: with no driver only the vehicle is checked; a driver out
+blocks only that driver. Live check before the PR: 0 POs in 60 days had a vehicle with a blank driver. Test: `tests/driver-later` (6).
+Cache key `?v=2112dl`.
+
 ## 21 December 2026 — Driver trip: driver picks the next party; only Reached + Deliver (Mohit, voice)
 Mohit: stops showed KANAIYA first but RUDRA had to go first; "give a selection, then Reached, then Deliver; put payment / return on hold".
 `driver-trip.html` only. After the gate OTP, when 2+ parties are left and none is chosen, the page shows **Which party next?** with a
