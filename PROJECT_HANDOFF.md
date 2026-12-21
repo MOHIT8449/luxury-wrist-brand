@@ -3,6 +3,19 @@
 ## 21 December 2026 — Rajnigandha: PO → Admin approval → Transport → Out for delivery (Mohit, voice)
 Cause of "transport entered twice": a Rajnigandha PO was a quick slip; driver + vehicle typed on the PO form were saved only in `lwb_quick_slips`, while PO / Sales Transport column, Vehicle Report and Mark Delivered read `dispatch_assignments`, so staff gave the same driver / vehicle again in 🚚 Transport (live: 206 slips in 30 days, 10 re-entered by hand). New flow per Mohit: `lwb_rajni_direct_out_setup.sql` adds `lwb_companies.direct_out` (ON for RAJNIGANDHA). `order-entry.html`: a direct_out brand makes no slip (normal PO, Transport compulsory, goes to Approval Pending); a PO mixing it with another brand is refused ("one order per brand"). Trigger `lwb_direct_out_go` (orders, AFTER UPDATE OF status): when a direct_out PO (every SKU that brand) reaches `transport_allocated` with a vehicle on Transport, loaded qty = approved qty, status `loaded`, loading start / end = now (stock out) and a `lwb_po_out_delivery` row (by "<name> · with Transport (Rajnigandha)"). `lwb_orders_step_role_guard` redefined here with one extra rule (session flag `lwb.direct_out` = that PO) so the Sales Head's Transport save can do it; the rest of the guard is as in `lwb_po_step_roles_setup.sql` (not re-run: its `lwb_po_delivered` differs from live). Godown Manager gets no `LOADING_ASSIGNMENT_DISPATCH` bell for these POs; `lwb_quick_slips` refuses a new slip for a direct_out brand. Bill can come after delivery: `lwb_task_rg_bill_sync()` (cron every 10 min) opens / refreshes the Accounts task "🧾 Rajnigandha bills to make" from 21:00 IST (one step per PO, oldest first, 60 max); a PO leaves when its Tally bill is saved; done by itself at 0. One vehicle, 5–10 parties: tick the POs → Transport together (one trip; same trip never blocks itself on the busy-vehicle rule). Old slips and POs already in Assigned / Loading stay on the old steps. `warehouse-orders.html`: Transport save message says it went straight to Out for delivery. Test: `tests/rajni-direct-out` (8 tests).
 
+## 21 December 2026 — English only: no Hindi in the app (Mohit)
+Mohit: "no Hindi word anywhere in the project, professional English". Every visible Hindi / Hinglish text is now English:
+Transport Allocation (trip suggestions), Driver Trip (turn banner + spoken directions, now `en-IN` voice), Dial Book (whole page +
+`dial-book.js` popups, call results, PC call help, vehicle + driver popup), System Test page and its robot (`tests/system/run.mjs`
+titles / reasons), location-blocked help (`live-location.js`), Gate duty and Payment Hide hints, Live Tracking, Accounts
+("Tijori" -> "Safe", "Godown pe rakha" -> "Kept at the godown"), Direct Vehicle ("Account closed"), Gmail sync error.
+The driver WhatsApp location message is English. What's new panel: English only, the EN / हिंदी toggle and every `hi` block are
+gone; `tests/whats-new` now fails an entry with Hindi (CLAUDE.md updated).
+`lwb_english_only_setup.sql` (new): godown address back to English, Hindi part dropped from 5 old auto tasks, "Safe" in the night
+cash WhatsApp / bells / notes, English "Location off" and "Approval request" bells (latest function bodies, text only).
+Kept on purpose: Hindi words the app *reads* (search aliases like "लेजर", WhatsApp bot commands like "ऑर्डर") and the customer
+WhatsApp order bot's English / हिंदी / ગુજરાતી choice (English is the default). Old SQL files are not edited (they would re-run).
+
 ## Fleet artwork · 21 December 2026
 Transport and Loading share one WebP sheet. Model and body type pick the vehicle. Ownership sets the LUXURY or TRANSPORT decal. Only Eicher uses an open pallet deck. Trip status and weight are separate from the illustration. Forklifts have no planning controls.
 

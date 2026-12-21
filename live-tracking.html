@@ -97,7 +97,7 @@
         <div><label for="spd">Average road speed (km/h, for ETA)</label><input id="spd" type="number" min="5" max="80" step="1"></div>
         <div><label for="rad">Godown circle (metres)</label><input id="rad" type="number" min="50" max="2000" step="10"></div>
         <div class="wide"><label for="gdUrl">📍 Godown Google Maps link (WhatsApp location to truck drivers)</label><input id="gdUrl" style="width:100%;box-sizing:border-box" type="url" maxlength="300" placeholder="https://maps.app.goo.gl/..."></div>
-        <div class="wide"><label for="gdAddr">Godown address (in the WhatsApp message, Hindi)</label><input id="gdAddr" style="width:100%;box-sizing:border-box" maxlength="200" placeholder="शेड नं. 15, देव कैंपस, ..."></div>
+        <div class="wide"><label for="gdAddr">Godown address (in the WhatsApp message)</label><input id="gdAddr" style="width:100%;box-sizing:border-box" maxlength="200" placeholder="Shed No. 15, Dev Campus, ..."></div>
         <div class="wide lt-tools">
           <span class="lt-meta" id="gdText"></span><span class="grow"></span>
           <button type="button" class="sl-btn ghost small" id="gdHere">📍 Godown = my location now</button>
@@ -209,7 +209,7 @@
         (window.LWBDial&&p.user_id?" "+LWBDial.btn("USER",p.user_id,p.full_name||p.name||"","Call"):p.mobile?' · <a href="tel:'+esc(p.mobile)+'" onclick="event.stopPropagation()">📞 '+esc(p.mobile)+"</a>":"")+"</div></div>"+
         '<span class="erp-badge '+(lv?"green":off?"red":"")+'">'+(lv?"Live":off?"Location off":p.lat!=null?"Last seen":"Not shared")+"</span></div>";
       const td=today[p.user_id];
-      h+='<div class="lt-meta">'+(td?'<span class="lt-first">आज पहली बार '+time(td.first)+"</span> · ":"")+
+      h+='<div class="lt-meta">'+(td?'<span class="lt-first">First seen today '+time(td.first)+"</span> · ":"")+
         (off?'<b style="color:#b42318">Location '+(p.status==="DENIED"?"blocked":"off")+" since "+time(p.updated_at)+"</b> — call and ask to turn it on"
           :p.lat!=null?ago(p.updated_at)+(p.accuracy?" · ±"+Math.round(p.accuracy)+" m":"")+(p.speed!=null&&lv&&p.speed>3?" · moving "+Math.round(p.speed)+" km/h":lv?" · not moving":"")
           :"Phone app not opened in work hours yet")+

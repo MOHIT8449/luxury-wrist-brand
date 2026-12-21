@@ -231,10 +231,10 @@
       // "My location" button (Google Maps style): back to the driver's live blue dot and follow it.
       const Me=L.Control.extend({options:{position:"bottomright"},onAdd(){const b=L.DomUtil.create("button","tp-loc");b.type="button";b.title="My location";b.innerHTML="◎";
         L.DomEvent.disableClickPropagation(b);b.onclick=()=>{follow=true;if(pos)map.setView([pos.lat,pos.lng],Math.max(map.getZoom(),16));else toast("Waiting for your phone location…")};return b}});
-      // 🔊 Hindi voice for turns (Mohit, 18 Dec 2026: "300 मीटर आगे जाके लेफ्ट"); tap to turn off / on, kept on this phone.
+      // 🔊 Spoken turn-by-turn directions in English ("In 300 metres, turn left"); tap to turn off / on, kept on this phone.
       const Vo=L.Control.extend({options:{position:"bottomright"},onAdd(){const b=L.DomUtil.create("button","tp-voice");b.type="button";
         const set=()=>{b.innerHTML=voiceOn()?"🔊":"🔇";b.title=voiceOn()?"Voice on":"Voice off"};set();L.DomEvent.disableClickPropagation(b);
-        b.onclick=()=>{localStorage.setItem("lwbTripVoice",voiceOn()?"0":"1");set();if(voiceOn())say("आवाज़ चालू है")};return b}});
+        b.onclick=()=>{localStorage.setItem("lwbTripVoice",voiceOn()?"0":"1");set();if(voiceOn())say("Voice guidance is on")};return b}});
       if(me&&me.role==="driver"){new Me().addTo(map);new Vo().addTo(map);map.on("dragstart",()=>{follow=false})}
       googleMap();return map;
     }
@@ -310,18 +310,18 @@
     let said="";
     function say(t){
       if(!voiceOn())return;
-      try{const u=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().find(x=>/^hi/i.test(x.lang));
-        u.lang="hi-IN";if(v)u.voice=v;u.rate=0.95;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+      try{const u=new SpeechSynthesisUtterance(t),vs=speechSynthesis.getVoices(),v=vs.find(x=>/^en-IN/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));
+        u.lang="en-IN";if(v)u.voice=v;u.rate=0.95;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
     }
-    const hiDist=m=>m>=1000?(Math.round(m/100)/10)+" किलोमीटर":(m>=100?Math.round(m/50)*50:Math.max(10,Math.round(m/10)*10))+" मीटर";
+    const sayDist=m=>m>=1000?(Math.round(m/100)/10)+" kilometres":(m>=100?Math.round(m/50)*50:Math.max(10,Math.round(m/10)*10))+" metres";
     // Each turn is spoken once at about 300 m and once just before it; arrival once.
     function speak(d,p){
       if(!d||!p||!nav.path)return;
-      if(p.left<=80){const k="here|"+d.key;if(said.indexOf(k)<0){said+=k+";";say(d.shop?"आप "+d.name+" पहुँच गए। पहुँच गया बटन दबाएँ।":"आप गोडाउन पहुँच गए।")}return}
+      if(p.left<=80){const k="here|"+d.key;if(said.indexOf(k)<0){said+=k+";";say(d.shop?"You have arrived at "+d.name+". Press the Reached button.":"You have arrived at the godown.")}return}
       if(!p.st)return;
-      const hi=turnOf(p.st.m)[1],base=d.key+"|"+p.st.i;
-      if(p.toTurn<=60){const k=base+"|n";if(said.indexOf(k)<0){said+=k+";";say("अब "+hi)}}
-      else if(p.toTurn<=350){const k=base+"|f";if(said.indexOf(k)<0){said+=k+";";say(hiDist(p.toTurn)+" आगे "+hi)}}
+      const turn=turnOf(p.st.m)[1].toLowerCase(),base=d.key+"|"+p.st.i;
+      if(p.toTurn<=60){const k=base+"|n";if(said.indexOf(k)<0){said+=k+";";say("Now "+turn)}}
+      else if(p.toTurn<=350){const k=base+"|f";if(said.indexOf(k)<0){said+=k+";";say("In "+sayDist(p.toTurn)+", "+turn)}}
       if(said.length>4000)said=said.slice(-1000);
     }
     function navDest(){
@@ -358,12 +358,12 @@
     }
     function turnOf(m){
       m=m||"";
-      if(m==="arrive")return ["🏁","पहुँच जाएँगे"];
-      if(/uturn/.test(m))return ["⮌","यू-टर्न लें"];
-      if(/roundabout/.test(m))return ["⟳","गोल चक्कर से निकलें"];
-      if(/right/.test(m))return /slight|keep|fork|ramp/.test(m)?["↗","थोड़ा दाएँ रखें"]:["↱","दाएँ मुड़ें"];
-      if(/left/.test(m))return /slight|keep|fork|ramp/.test(m)?["↖","थोड़ा बाएँ रखें"]:["↰","बाएँ मुड़ें"];
-      return ["↑","सीधे चलें"];
+      if(m==="arrive")return ["🏁","Arrive at destination"];
+      if(/uturn/.test(m))return ["⮌","Make a U-turn"];
+      if(/roundabout/.test(m))return ["⟳","Take the roundabout exit"];
+      if(/right/.test(m))return /slight|keep|fork|ramp/.test(m)?["↗","Keep right"]:["↱","Turn right"];
+      if(/left/.test(m))return /slight|keep|fork|ramp/.test(m)?["↖","Keep left"]:["↰","Turn left"];
+      return ["↑","Continue straight"];
     }
     function navProgress(){
       const P=nav.path;let j=0,best=1e12;
@@ -383,13 +383,13 @@
       if(!d||!pos){b.hidden=true;return}
       b.hidden=false;b.className="tp-nav";
       if(!nav.path){b.classList.add("wait");
-        b.innerHTML='<div class="nv-top"><span class="nv-ic">🧭</span><div class="tp-grow"><b>'+(nav.fail?esc(nav.fail):"रास्ता ढूँढ रहे हैं…")+"</b><small>"+esc(d.name)+"</small></div></div>";return}
+        b.innerHTML='<div class="nv-top"><span class="nv-ic">🧭</span><div class="tp-grow"><b>'+(nav.fail?esc(nav.fail):"Finding the route…")+"</b><small>"+esc(d.name)+"</small></div></div>";return}
       if(p.left<=80){b.classList.add("here");
-        b.innerHTML='<div class="nv-top"><span class="nv-ic">🏁</span><div class="tp-grow"><b>पहुँच गए · '+esc(d.name)+"</b><small>"+(d.shop?"📍 Reached दबाएँ, फिर ✓ Deliver":"गोडाउन")+"</small></div></div>";return}
-      const [ic,hi]=p.st?turnOf(p.st.m):["🏁","पहुँच जाएँगे"],sec=nav.total?nav.dur*p.left/nav.total:0;
+        b.innerHTML='<div class="nv-top"><span class="nv-ic">🏁</span><div class="tp-grow"><b>Arrived · '+esc(d.name)+"</b><small>"+(d.shop?"📍 Press Reached, then ✓ Deliver":"Godown")+"</small></div></div>";return}
+      const [ic,hi]=p.st?turnOf(p.st.m):["🏁","Arrive at destination"],sec=nav.total?nav.dur*p.left/nav.total:0;
       navEta={left:p.left,sec,late:nav.late||0};const fe=el("fseta");if(fe&&fe.firstChild){const bd=fe.querySelector(".tp-bdg");fe.innerHTML=fsEtaHtml();if(bd)fe.appendChild(bd)}
       b.innerHTML='<div class="nv-top"><span class="nv-ic">'+ic+'</span><div class="tp-grow"><b>'+km(p.toTurn)+" · "+hi+"</b><small>"+esc(p.st&&p.st.txt||d.name)+"</small></div></div>"+
-        '<div class="nv-bot"><b>'+km(p.left)+"</b>·<b>"+Math.max(1,Math.round(sec/60))+" min</b>· पहुँचेंगे "+tm(Date.now()+sec*1000)+"<span>· "+esc(d.name)+"</span></div>";
+        '<div class="nv-bot"><b>'+km(p.left)+"</b>·<b>"+Math.max(1,Math.round(sec/60))+" min</b>· Arrive by "+tm(Date.now()+sec*1000)+"<span>· "+esc(d.name)+"</span></div>";
     }
     // Mohit (16 Dec 2026): after the trip starts, the whole phone screen shows the way (like Google Maps Start).
     let fsOn=false,wake=null;
@@ -459,7 +459,7 @@
             const cum=[0];for(let i=1;i<r.path.length;i++)cum.push(cum[i-1]+geoM(r.path[i-1][0],r.path[i-1][1],r.path[i][0],r.path[i][1]));
             Object.assign(nav,{path:r.path,steps:r.steps,cum,total:cum[cum.length-1],dur:r.dur,late:r.late||0,fail:""});
           }
-        }catch(e){if(nav.key===k&&!nav.path)nav.fail=d.lat==null?"पार्टी की लोकेशन नहीं है · 🧭 Navigate दबाएँ":"रास्ता नहीं मिला · 🧭 Navigate दबाएँ"}
+        }catch(e){if(nav.key===k&&!nav.path)nav.fail=d.lat==null?"Party location is not saved · Press 🧭 Navigate":"Route not found · Press 🧭 Navigate"}
         finally{nav.busy=false}
         p=nav.path&&nav.key===k?navProgress():null;
         if(p&&nav.zoomed!==k&&follow){nav.zoomed=k;map.setView([pos.lat,pos.lng],16)}
@@ -526,7 +526,7 @@
         N.map(x=>'<div class="tp-stop tp-tap" data-ord="'+esc(x.order_id)+'"><div class="tp-grow"><b>'+esc(x.party)+'</b><span class="tp-mut">'+esc(x.order_no||"")+" · "+num(x.cases)+" cs"+(x.city?" · "+esc(x.city):"")+
           '</span></div><span class="tp-pill '+(x.state==="LOADING"?"started":"ready")+'">'+(x.state==="LOADING"?"Loading":"Loaded")+"</span></div>").join("")+"</div>";
     }
-    // Mohit (18 Dec 2026): "ड्राइवर के पास अभी कैश कितना है, बैंक में दिया, रिटर्न कितना" — money of this trip not yet
+    // Mohit (18 Dec 2026): "how much cash the driver holds now, what went to the bank, how much was returned" — money of this trip not yet
     // received by the office (Driver Collections), split by how the party paid, plus return cases.
     function tripMoney(t){
       const L=(t&&t.stops||[]).filter(s=>s.money&&!s.money.office_received),R=(t&&t.stops||[]).filter(s=>s.ret);
