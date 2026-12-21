@@ -6,7 +6,7 @@
   <title>All Listings | Luxury Wrist Brand ERP</title>
   <script src="erp-date.js"></script><script src="erp-recent.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script><script src="sku-rank.js?v=20261206s"></script>
-  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script>
+  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script><script src="pack-match.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261219od"></script>
   <style>
@@ -153,6 +153,35 @@
     .fk a.fk-add,.fk a.fk-add:visited,.ls-dr a.fk-add{color:#fff!important}
     .fk a.fk-ob,.ls-dr a.fk-ob{color:#2874f0!important}
     .fk-t td.st .fk-box{min-height:52px}
+    /* Link rate pack (Mohit 21 Dec 2026): pick the pack of a "No rate pack" SKU right here, same save as Rate & Scheme → SKU Link */
+    .fk-box.need{background:#fff7ed;border:1px dashed #f0b27a}.fk-box.need:hover{background:#ffedd5}
+    .fk-box.need b{color:#c2410c}
+    .fk-code.none[data-link]{cursor:pointer}
+    .lk{position:fixed;inset:0;z-index:3600;background:#0b132066;display:grid;place-items:center;padding:12px}
+    .lk-box{background:#fff;border-radius:10px;box-shadow:0 10px 40px #0004;width:min(520px,100%);max-height:min(640px,calc(100vh - 24px));display:flex;flex-direction:column;overflow:hidden}
+    .lk-hd{display:flex;gap:10px;align-items:flex-start;padding:14px 18px;border-bottom:1px solid #e7eaf0}
+    .lk-hd b{display:block;font-size:16.5px;font-weight:600}.lk-hd small{display:block;color:#6b7684;font-size:13px;margin-top:2px;word-break:break-word}
+    .lk-hd .x{margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:#333;flex:0 0 auto}
+    .lk-q{margin:12px 18px 6px;height:40px;border:1px solid #e7eaf0;border-radius:6px;padding:0 12px;font:inherit;font-size:14px}
+    .lk-q:focus{outline:none;border-color:#2874f0}
+    .lk-list{overflow:auto;padding:4px 10px 8px;flex:1}
+    .lk-it{display:flex;gap:10px;align-items:center;padding:9px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+    .lk-it:hover{background:#f4f6fa}.lk-it.on{background:#eef4ff;border-color:#2874f0}
+    .lk-it input{accent-color:#2874f0;width:17px;height:17px;flex:0 0 auto;margin:0}
+    .lk-it .nm{flex:1;min-width:0;font-size:14.5px;font-weight:500;word-break:break-word}
+    .lk-it .nm em{font-style:normal;font-size:11.5px;font-weight:600;color:#137333;background:#e6f6ec;border-radius:4px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+    .lk-it .nm em.cur{color:#2874f0;background:#eef4ff}
+    .lk-it .rt{text-align:right;font-size:12px;color:#6b7684;white-space:nowrap;line-height:1.35}.lk-it .rt b{color:#212121;font-size:14px}.lk-it .rt b.no{color:#a35a00;font-size:12.5px}
+    .lk-none{padding:18px 8px;color:#6b7684;font-size:14px;text-align:center}
+    .lk-ft{display:flex;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid #e7eaf0;flex-wrap:nowrap}
+    .lk-ft .grow{flex:1}
+    .lk-ft .fk-ob,.lk-ft .fk-add{height:38px;font-size:14px;padding:0 14px}
+    #lk .fk-add,.ls-dr button.fk-add{background:#2874f0!important;color:#fff!important;border:0!important;border-radius:6px!important}
+    #lk .fk-add:disabled{background:#9db8e8!important;cursor:default}
+    #lk .fk-ob{background:#fff!important;border:1px solid #e7eaf0!important;border-radius:6px!important;color:#2874f0!important}
+    #lk .fk-ob.dark{color:#212121!important}#lk .fk-ob.del{color:#c62828!important}
+    .lk-tip{font-size:12.5px;color:#6b7684;padding:0 18px 10px}
+    @media(max-width:760px){.fk-box .wd{display:none}.lk{place-items:end center;padding:0}.lk-box{width:100%;border-radius:12px 12px 0 0;max-height:88vh}.lk-ft .fk-ob,.lk-ft .fk-add{padding:0 10px;font-size:13.5px}}
     [hidden]{display:none!important}
   </style>
 
@@ -187,6 +216,7 @@
   </main>
   <iframe id="emb" class="ls-emb" title="Edit" hidden allowtransparency="true"></iframe><div class="ls-wait" id="wait" hidden>Opening...</div>
   <div class="fk-menu" id="menu" hidden></div><div class="fk-pop" id="pop" hidden></div>
+  <div class="lk" id="lk" hidden><div class="lk-box" role="dialog" aria-modal="true" aria-labelledby="lkT" id="lkBox"></div></div>
   <div class="ls-dr" id="dr"><aside id="drBox" aria-modal="true" role="dialog"></aside></div>
   <script>
     const client=supabase.createClient("https://qstgwhbgbznxemajtave.supabase.co","sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o");
@@ -353,14 +383,14 @@
       const a=[];
       if(!LWBSkuImg.url(r.s.sku_name))a.push(['r','photo','No photo: add it in Edit SKU / SKU Master']);
       if(r.active&&r.need)a.push(['r','rate',r.need+' grade rate'+(r.need>1?"s":"")+' not set: open Update rate']);
-      if(r.active&&!r.pack&&!r.rg)a.push(['r','link','No rate pack: PO Entry can not fill the rate']);
+      if(r.active&&!r.pack&&!r.rg)a.push(['r','link','No rate pack: PO Entry can not fill the rate. Tap to link one',r.id]);
       if(r.active&&r.close>0&&(r.days==null||r.days>=IDLE_DAYS))a.push(['r','clock','In stock but no sale for '+IDLE_DAYS+'+ days']);
       if(!a.length)a.push(['ok','ok','All OK']);
-      return '<div class="fk-info">'+a.map(x=>'<span class="'+x[0]+'" title="'+esc(x[2])+'">'+SV[x[1]]+"</span>").join("")+"</div>";
+      return '<div class="fk-info">'+a.map(x=>'<span class="'+x[0]+'" title="'+esc(x[2])+'"'+(x[3]?' data-link="'+esc(x[3])+'" style="cursor:pointer"':"")+">"+SV[x[1]]+"</span>").join("")+"</div>";
     }
     function priceBox(r){
       if(r.rg)return '<span class="fk-box plain"><span class="mu">Rate in</span> <a href="rajni-rates.html" data-stop>Rajnigandha Rate List</a></span>';
-      if(!r.pack)return '<span class="fk-box plain"><span class="mu">No rate pack</span><small>Link it in Rate &amp; Scheme → SKU Link</small></span>';
+      if(!r.pack)return '<span class="fk-box chev need" data-link="'+esc(r.id)+'" title="Link a rate pack"><span class="lbl mu">No rate pack</span><br><b>Link<span class="wd"> rate</span> pack</b></span>';
       const lr=n(r.pack.slab3_rate);
       return '<span class="fk-box chev" data-rate="'+esc(r.id)+'" title="Update rate (all grades)"><span class="lbl mu">Landing: </span><b>₹'+fmt(r.c.J,2)+"</b><br>"+
         '<span class="lbl mu">List rate: </span>'+(lr>0?"<b>₹"+money(lr)+"</b>":'<b style="color:#a35a00">Set rate</b>')+"</span>";
@@ -380,7 +410,7 @@
         h+='<tr data-open="'+esc(r.id)+'" class="'+(r.active?"":"off")+'">'+
           '<td class="ck"><input type="checkbox" aria-label="Select" data-stop></td>'+
           '<td class="p"><div class="fk-prod">'+LWBSkuImg.html(s.sku_name)+'<div class="fk-pt"><span class="fk-cat">'+esc([s.category||"No category",fmt(r.per)+" pcs / "+u].join(" · "))+'</span><span class="fk-nm" title="'+esc(s.sku_name)+'">'+esc(s.sku_name)+"</span>"+
-            (r.rg?'<span class="fk-code">'+esc(s.hsn_code?"HSN "+s.hsn_code:"Rajnigandha")+"</span>":r.pack?'<span class="fk-code">'+esc(r.pack.pack_name)+"</span>":'<span class="fk-code none">No rate pack</span>')+"</div></div></td>"+
+            (r.rg?'<span class="fk-code">'+esc(s.hsn_code?"HSN "+s.hsn_code:"Rajnigandha")+"</span>":r.pack?'<span class="fk-code">'+esc(r.pack.pack_name)+"</span>":'<span class="fk-code none" data-link="'+esc(r.id)+'" title="Link a rate pack">No rate pack</span>')+"</div></div></td>"+
           '<td class="pr">'+priceBox(r)+"</td>"+
           '<td class="s"><span class="fk-box st" data-stock="'+esc(r.id)+'" title="Stock details">'+SV.edit.replace("<svg",'<svg class="pen"')+'<span class="lbl mu">Free </span><b'+(r.free<0?' class="neg"':"")+">"+esc(qty(r.free,r))+"</b>"+(r.booked?"<small>Booked "+esc(qty(r.booked,r))+"</small>":"<small>Stock "+esc(qty(r.close,r))+"</small>")+"</span></td>"+
           '<td class="so"><span class="fk-box plain st"><span class="lbl mu">Sold </span><b>'+fmt(r.sold)+" "+u+"</b><small>"+fmt(r.s?((LWBSkuRank.orders&&LWBSkuRank.orders(s.sku_name))||0):0)+" POs</small></span></td>"+
@@ -389,7 +419,7 @@
           '<td class="a"><div class="fk-acts"><a class="fk-ic" href="'+skuUrl(r)+'" data-emb title="Edit listing (SKU)">'+SV.edit+'</a><a class="fk-ic" href="'+stockUrl(r)+'" title="Open stock report" data-stop>'+SV.open+'</a><button type="button" class="fk-ic" data-menu="'+esc(r.id)+'" title="More">'+SV.dots+"</button></div></td></tr>";
       }
       el("tbl").innerHTML=h+"</tbody>";
-      el("note").textContent="Free = stock now − booked (POs given, not loaded yet). Tap Landing & Rate to change the rate of every grade; tap Stock for its details; tap a row for everything about the SKU.";
+      el("note").textContent="Free = stock now − booked (POs given, not loaded yet). Tap Landing & Rate to change the rate of every grade (or to link a rate pack if none); tap Stock for its details; tap a row for everything about the SKU.";
     }
     function openStock(id,anchor){
       const r=rows.find(x=>x.id===id);if(!r)return;const p=el("pop");el("menu").hidden=true;
@@ -407,7 +437,7 @@
       const r=rows.find(x=>x.id===id);if(!r)return;
       const s=r.s,u=LWBBrand.short(r.unit);
       let h='<header>'+LWBSkuImg.html(s.sku_name)+'<div><b>'+esc(s.sku_name)+'</b><small>'+esc([s.category,fmt(r.per)+" pcs / "+u,r.pack?r.pack.pack_name:""].filter(Boolean).join(" · "))+"</small>"+pill(r)+'</div><button type="button" class="x" data-close aria-label="Close">✕</button></header>';
-      h+='<div class="acts"><a class="fk-ob" href="'+skuUrl(r)+'" data-emb>Edit SKU</a>'+(r.pack?'<a class="fk-add" href="'+rateUrl(r)+'" data-emb>Update rate</a>':"")+'<a class="fk-ob" href="'+stockUrl(r)+'">Stock report</a></div>';
+      h+='<div class="acts"><a class="fk-ob" href="'+skuUrl(r)+'" data-emb>Edit SKU</a>'+(r.pack?'<a class="fk-add" href="'+rateUrl(r)+'" data-emb>Update rate</a>':r.rg?"":'<button type="button" class="fk-add" data-link="'+esc(r.id)+'">Link rate pack</button>')+'<a class="fk-ob" href="'+stockUrl(r)+'">Stock report</a></div>';
       h+='<section><h3>Stock</h3><div class="ls-kv"><div class="key'+(r.free<0?" bad":"")+'"><i>Free to sell</i><b>'+esc(qty(r.free,r))+'</b></div><div><i>Stock now</i><b>'+esc(qty(r.close,r))+'</b></div><div><i>Booked</i><b>'+esc(qty(r.booked,r))+'</b></div>'+
         '<div'+(r.damaged?' class="bad"':"")+'><i>Damaged</i><b>'+esc(qty(r.damaged,r))+'</b></div><div><i>Sold 90 days</i><b>'+fmt(r.sold)+" "+u+'</b></div><div><i>Last sale</i><b>'+(r.last?esc(LWBDate.d(r.last)):"Never")+"</b></div></div></section>";
       if(r.c){
@@ -417,7 +447,7 @@
         const line=x=>{const rate=slabRate(p,x);if(rate==null)return '<tr><td>'+esc(x.name)+'</td><td><span class="lo">Set rate</span></td><td></td></tr>';const m=r2(c.mg(rate)+(roiOn(p,x)?roiSet.roi:0));
           return "<tr><td>"+esc(x.name)+(x.is_base?" <small>BASE</small>":"")+(x.note?"<br><small>"+esc(x.note)+"</small>":"")+"</td><td><b>₹"+money(rate)+'</b></td><td class="'+mgCls(m)+'">'+(m>0?"+":"")+fmt(m,2)+"</td></tr>"};
         h+='<section><h3>All rates (margin over landing)</h3><table class="ls-sl"><tr class="grp"><td colspan="3">Grades</td></tr>'+gradeSlabs().map(line).join("")+'<tr class="grp"><td colspan="3">Order size / transport</td></tr>'+ruleSlabs().map(line).join("")+"</table></section>";
-      }else if(!r.rg){h+='<section><h3>Rate</h3><span style="color:#a35a00">No rate pack is linked to this SKU, so PO Entry can not fill its rate. Link it in Rate &amp; Scheme → SKU Link.</span></section>'}
+      }else if(!r.rg){h+='<section><h3>Rate</h3><span style="color:#a35a00">No rate pack is linked to this SKU, so PO Entry can not fill its rate.</span><div style="margin-top:10px"><button type="button" class="fk-add" data-link="'+esc(r.id)+'">Link rate pack</button></div></section>'}
       h+='<section><h3>SKU details</h3><div class="ls-kv"><div><i>HSN</i><b>'+esc(s.hsn_code||"—")+'</b></div><div><i>GST</i><b>'+(s.gst_rate!=null?fmt(s.gst_rate)+"%":"—")+'</b></div><div><i>MRP / '+u+'</i><b>'+(s.mrp_per_case?"₹"+money(n(s.mrp_per_case)):"—")+'</b></div>'+
         '<div><i>Weight / '+u+'</i><b>'+(s.unit_weight_kg?fmt(s.unit_weight_kg,1)+" kg":"—")+'</b></div><div><i>'+u+' / pallet</i><b>'+(s.cases_per_pallet?fmt(s.cases_per_pallet):"—")+'</b></div><div><i>Sequence</i><b>'+(s.seq_no!=null?s.seq_no:"—")+"</b></div></div></section>";
       el("drBox").innerHTML=h;el("dr").classList.add("show");
@@ -425,11 +455,57 @@
 
     function openMenu(b){
       const r=rows.find(x=>x.id===b.dataset.menu);if(!r)return;const m=el("menu");
-      m.innerHTML='<button type="button" data-open="'+esc(r.id)+'">All details</button><a href="'+skuUrl(r)+'" data-emb>Edit SKU</a>'+(r.pack?'<a href="'+rateUrl(r)+'" data-emb>Update rate</a><a href="rates.html">Landing &amp; scheme (Rate &amp; Scheme)</a>':"")+
+      m.innerHTML='<button type="button" data-open="'+esc(r.id)+'">All details</button><a href="'+skuUrl(r)+'" data-emb>Edit SKU</a>'+(r.pack?'<a href="'+rateUrl(r)+'" data-emb>Update rate</a><button type="button" data-link="'+esc(r.id)+'">Change rate pack</button><a href="rates.html">Landing &amp; scheme (Rate &amp; Scheme)</a>':r.rg?"":'<button type="button" data-link="'+esc(r.id)+'">Link rate pack</button>')+
         '<a href="'+stockUrl(r)+'">Stock in / out</a><a href="sku-master.html?q='+encodeURIComponent(r.s.sku_name)+'">Photo &amp; sequence (SKU Master)</a>';
       m.hidden=false;const R=b.getBoundingClientRect(),W=m.offsetWidth;
       m.style.top=(R.bottom+window.scrollY+4)+"px";m.style.left=Math.max(8,Math.min(R.right+window.scrollX-W,document.documentElement.clientWidth-W-8))+"px";
     }
+    /* Link rate pack (Mohit 21 Dec 2026): "No rate pack" on a row opens this. Same rule and save as Rate & Scheme → SKU Link
+       (lwb_link_rate_skus: Admin / Sales Head only). The pack that clearly fits the SKU name is ticked and shown first. */
+    let lk=null;
+    function openLink(id){
+      const r=rows.find(x=>x.id===id);if(!r||r.rg)return;
+      const all=[...packs.values()].filter(p=>p.active!==false||(r.pack&&p.id===r.pack.id));
+      const sug=window.LWBPackMatch?LWBPackMatch.match(r.s.sku_name,all):null;
+      const sh=window.LWBPackMatch?LWBPackMatch.shape(r.s.sku_name):{};
+      const near=p=>window.LWBPackMatch&&sh.size!=null&&LWBPackMatch.shape(p.pack_name).size===sh.size;
+      const rank=p=>p===sug?0:r.pack&&p.id===r.pack.id?1:near(p)?2:3;
+      const list=all.slice().sort((a,b)=>rank(a)-rank(b)||(n(a.sort_no)-n(b.sort_no))||String(a.pack_name).localeCompare(b.pack_name));
+      lk={r,list,sug,pick:r.pack?r.pack.id:sug?sug.id:"",q:""};
+      el("lkBox").innerHTML='<div class="lk-hd"><div><b id="lkT">'+(r.pack?"Change rate pack":"Link rate pack")+'</b><small>'+esc(r.s.sku_name)+'</small></div><button type="button" class="x" data-lkx aria-label="Close">✕</button></div>'+
+        '<input class="lk-q" id="lkQ" type="search" placeholder="Search pack name" autocomplete="off">'+
+        '<div class="lk-list" id="lkList"></div>'+
+        '<div class="lk-tip">PO Entry fills this SKU\'s rate from the pack you choose. Same as Rate &amp; Scheme → SKU Link.</div>'+
+        '<div class="lk-ft">'+(r.pack?'<button type="button" class="fk-ob del" id="lkDel">Remove link</button>':'<a class="fk-ob" href="rates.html" title="Make a new pack in Rate &amp; Scheme">+ New pack</a>')+
+        '<span class="grow"></span><button type="button" class="fk-ob dark" data-lkx>Cancel</button><button type="button" class="fk-add" id="lkSave">Link</button></div>';
+      el("lk").hidden=false;drawLink();
+      el("lkQ").addEventListener("input",e=>{lk.q=key(e.target.value);drawLink()});
+      el("lkSave").onclick=()=>saveLink(lk.pick);
+      if(el("lkDel"))el("lkDel").onclick=async()=>{if(await ERPShell.confirm("Remove the rate pack of "+r.s.sku_name+"? PO Entry will then not fill its rate."))saveLink(null)};
+      if(matchMedia("(min-width:761px)").matches)el("lkQ").focus();
+    }
+    function drawLink(){
+      const {r,list,sug,q}=lk,cur=r.pack&&r.pack.id;
+      const shown=q?list.filter(p=>key(p.pack_name).includes(q)):list;
+      el("lkList").innerHTML=shown.length?shown.map(p=>{const lr=n(p.slab3_rate),c=calcLanding(p);
+        return '<label class="lk-it'+(p.id===lk.pick?" on":"")+'"><input type="radio" name="lkP" value="'+esc(p.id)+'"'+(p.id===lk.pick?" checked":"")+'>'+
+          '<span class="nm">'+esc(p.pack_name)+(p===sug?"<em>Best match</em>":"")+(p.id===cur?'<em class="cur">Linked now</em>':"")+"</span>"+
+          '<span class="rt">'+(lr>0?"List <b>₹"+money(lr)+"</b>":'<b class="no">Rate not set</b>')+"<br>Landing ₹"+fmt(c.J,2)+"</span></label>"}).join("")
+        :'<div class="lk-none">No pack found. Make it with <b>+ New pack</b> in Rate &amp; Scheme.</div>';
+      el("lkList").querySelectorAll("input[name=lkP]").forEach(i=>i.onchange=()=>{lk.pick=i.value;drawLink()});
+      const b=el("lkSave");b.disabled=!lk.pick||lk.pick===cur;b.textContent=cur?"Change":"Link";
+    }
+    function closeLink(){el("lk").hidden=true;el("lkBox").innerHTML="";lk=null}
+    async function saveLink(packId){
+      if(!lk)return;const r=lk.r,b=el("lkSave");if(b){b.disabled=true;b.textContent="Saving..."}
+      const {error}=await client.rpc("lwb_link_rate_skus",{p_links:[{sku_name:key(r.s.sku_name),pack_id:packId||null}]});
+      if(error){await ERPShell.alert("Rate pack not saved: "+error.message);if(lk)drawLink();return}
+      const p=packId?packs.get(packId):null;closeLink();
+      ERPShell.toast(p?r.s.sku_name+" → "+p.pack_name+(n(p.slab3_rate)>0?"":". Now set its rate."):"Rate pack removed.","success");
+      await load();
+    }
+    el("lk").addEventListener("click",e=>{if(e.target===el("lk")||e.target.closest("[data-lkx]"))closeLink()});
+
     async function exportExcel(){
       try{
         if(!window.XLSX)await new Promise((ok,no)=>{const t=document.createElement("script");t.src="/vendor/xlsx-0.20.3.full.min.js";t.onload=ok;t.onerror=()=>no(Error("Could not load Excel tool. Check internet."));document.head.appendChild(t)});
@@ -458,6 +534,7 @@
         const bb=e.target.closest("[data-br]");if(bb){brand=bb.dataset.br;render();return}
         const sb=e.target.closest("[data-sort]");if(sb){const k=sb.dataset.sort,d=k==="land"?["land","land_a"]:["free_d","free_a"];sortKey=sortKey===d[0]?d[1]:d[0];render();return}
         const mb=e.target.closest("[data-menu]");if(mb){e.stopPropagation();el("pop").hidden=true;openMenu(mb);return}
+        const lb=e.target.closest("[data-link]");if(lb&&!e.target.closest("#lk")){e.stopPropagation();el("menu").hidden=true;el("pop").hidden=true;el("dr").classList.remove("show");openLink(lb.dataset.link);return}
         if(!e.target.closest("#menu"))el("menu").hidden=true;
         if(!e.target.closest("#pop"))el("pop").hidden=true;
         if(e.target.closest("#menu [data-open]")){el("menu").hidden=true;openDr(e.target.closest("[data-open]").dataset.open);return}
@@ -466,7 +543,7 @@
         const rc=e.target.closest("[data-rate]");if(rc){const r=rows.find(x=>x.id===rc.dataset.rate);if(r&&r.pack){openEmbed(rateUrl(r));return}}
         const t=e.target.closest("[data-open]");if(t)openDr(t.dataset.open)});
       el("dr").addEventListener("click",e=>{if(e.target===el("dr")||e.target.closest("[data-close]"))el("dr").classList.remove("show")});
-      document.addEventListener("keydown",e=>{if(e.key==="Escape"){el("dr").classList.remove("show");el("menu").hidden=true;el("pop").hidden=true}});
+      document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!el("lk").hidden){closeLink();return}el("dr").classList.remove("show");el("menu").hidden=true;el("pop").hidden=true}});
       el("excel").onclick=exportExcel;
       el("tbl").innerHTML='<tr><td class="fk-empty">Loading listings...</td></tr>';
       await load();
