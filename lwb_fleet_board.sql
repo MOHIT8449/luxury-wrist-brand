@@ -1,3 +1,30 @@
+-- Transport Allocation / Loading fleet board snapshot.
+-- 21 Dec 2026 (Mohit): Vehicle Master gets a Body Type (Forklift / 2-wheeler / 3-wheeler / Pickup / Eicher / Truck)
+-- so the Trips tab draws each vehicle in its own shape and keeps forklifts off trips. Ownership (OWN /
+-- TRANSPORTER) already exists; the board now returns it to split Own vehicles from Third-party (rent).
+-- Body Type is filled once from the model name where it is clear; blank ones are left for Vehicle Master.
+-- Safe to run again: only blank Body Types are guessed.
+BEGIN;
+ALTER TABLE public.lwb_vehicles ADD COLUMN IF NOT EXISTS body_type text;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='lwb_vehicles_body_type_chk') THEN
+    ALTER TABLE public.lwb_vehicles ADD CONSTRAINT lwb_vehicles_body_type_chk
+      CHECK (body_type IS NULL OR body_type IN ('FORKLIFT','TWO_WHEELER','THREE_WHEELER','PICKUP','EICHER','TRUCK'));
+  END IF;
+END $$;
+UPDATE public.lwb_vehicles v SET body_type = g.t FROM (
+  SELECT id, CASE
+    WHEN m ~ 'fork' THEN 'FORKLIFT'
+    WHEN m ~ '(access|activa|scoot|jupiter|splendor|pulsar|shine|bike|motor ?cycle|two ?wheel|2 ?wheel|moped|tvs xl)' THEN 'TWO_WHEELER'
+    WHEN m ~ '(\mauto\M|maxima|\mape\M|three ?wheel|3 ?wheel|rickshaw|treo|\malfa\M)' THEN 'THREE_WHEELER'
+    WHEN m ~ '(eicher|\m407\M|\m709\M|mini ?truck)' THEN 'EICHER'
+    WHEN m ~ '(truck|container|taurus|\mlpt\M|wheeler)' THEN 'TRUCK'
+    WHEN m ~ '(pick ?up|dost|intra|bolero|tempo|\mace\M|super ?carry|jeeto|yodha|\mpik)' THEN 'PICKUP'
+  END t
+  FROM (SELECT id, lower(coalesce(vehicle_type,'')) m FROM public.lwb_vehicles WHERE body_type IS NULL) x
+) g WHERE v.id = g.id AND g.t IS NOT NULL;
+COMMIT;
+
 BEGIN;
 -- Read-only operational snapshot. Never return customer, driver, order or location details.
 create or replace function public.lwb_fleet_board()
@@ -34,7 +61,8 @@ begin
   ) order by assigned_at),'[]'::jsonb) into rows_json from moves
   where finished is null or finished>=midnight and finished<midnight+interval '1 day';
   return jsonb_build_object('moves',rows_json,'fleet',(select coalesce(jsonb_agg(jsonb_build_object(
-    'plate',vehicle_no,'kg',capacity_kg) order by vehicle_no),'[]'::jsonb)
+    'plate',vehicle_no,'kg',capacity_kg,'own',ownership<>'TRANSPORTER','type',body_type,'model',vehicle_type)
+    order by vehicle_no),'[]'::jsonb)
     from public.lwb_vehicles where is_active));
 end;
 $$;
