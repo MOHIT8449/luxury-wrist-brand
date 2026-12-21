@@ -1,6 +1,6 @@
 /* LUXURY WRIST BRAND ERP — "What's new" popup (Mohit, 2 Dec 2026).
    After every system update a side panel opens with the numbered list of changes for this
-   login's role, in English or Hindi (toggle). "OK, seen" saves the newest number seen
+   login's role, in English (English only since 21 Dec 2026). "OK, seen" saves the newest number seen
    (lwb_whats_new_mark + this phone), so it does not open again until the next update.
    The ✨ button in the top bar opens it any time (older updates too).
    The list itself is whats-new.json: EVERY PR adds its own entry there (see CLAUDE.md).
@@ -9,16 +9,12 @@
    Loaded by erp-shell.js (bell), init({db,user,role,mount}). */
 (function(){
   if(window.LWBWhatsNew)return;
-  const LANG_KEY="lwbWnLang",SEEN_KEY="lwbWnSeen:",NEW_DAYS=14,MAX_ROWS=40,CHECK_MS=10*60*1000;
-  const ROLE={admin:["Admin","एडमिन"],manager:["Sales Head","सेल्स हेड"],accounts:["Accounts","अकाउंट्स"],cashier:["Cashier","कैशियर"],
-    sales:["Salesman","सेल्समैन"],warehouse:["Godown","गोडाउन"],transport:["Transport","ट्रांसपोर्ट"],driver:["Driver","ड्राइवर"],"*":["Everyone","सभी"]};
-  const TXT={
-    en:{h:"What's new",sub:"System updates for you",nw:n=>n+" new",ok:"OK, seen",close:"Close",open:"Open page",earlier:"Earlier updates",none:"No updates yet.",all:"All roles (Admin view)"},
-    hi:{h:"क्या नया है",sub:"आपके लिए सिस्टम अपडेट",nw:n=>n+" नए",ok:"OK, देख लिया",close:"बंद करें",open:"पेज खोलें",earlier:"पहले के अपडेट",none:"अभी कोई अपडेट नहीं।",all:"सभी रोल (एडमिन व्यू)"}
-  };
+  const SEEN_KEY="lwbWnSeen:",NEW_DAYS=14,MAX_ROWS=40,CHECK_MS=10*60*1000;
+  const ROLE={admin:"Admin",manager:"Sales Head",accounts:"Accounts",cashier:"Cashier",
+    sales:"Salesman",warehouse:"Godown",transport:"Transport",driver:"Driver","*":"Everyone"};
+  const T={h:"What's new",sub:"System updates for you",nw:n=>n+" new",ok:"OK, seen",close:"Close",open:"Open page",earlier:"Earlier updates",none:"No updates yet.",all:"All roles (Admin view)"};
   const esc=v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  let S={db:null,user:null,role:"",items:[],seen:0,btn:null,panel:null,lang:"en"};
-  try{S.lang=localStorage.getItem(LANG_KEY)==="hi"?"hi":"en"}catch(e){}
+  let S={db:null,user:null,role:"",items:[],seen:0,btn:null,panel:null};
 
   function css(){
     if(document.getElementById("lwbWnCss"))return;
@@ -32,9 +28,6 @@
       ".lwb-wn-hd{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--lwb-teal,#002f37);color:#fff}",
       ".lwb-wn-hd .tt{flex:1;min-width:0}.lwb-wn-hd b{display:block;font-size:16px;line-height:1.2}.lwb-wn-hd small{display:block;font-size:11.5px;color:#c9d6d6}",
       ".lwb-wn-new{background:var(--lwb-gold,#c9b26a);color:var(--lwb-teal,#002f37);font-weight:800;font-size:11.5px;border-radius:10px;padding:2px 8px;white-space:nowrap}",
-      ".lwb-wn-lang{display:flex;border:1px solid rgba(255,255,255,.35);border-radius:8px;overflow:hidden;flex:none}",
-      ".lwb-wn-lang button{border:0;background:transparent;color:#fff;font:600 12px system-ui,sans-serif;padding:5px 8px;cursor:pointer}",
-      ".lwb-wn-lang button.on{background:#fff;color:var(--lwb-teal,#002f37)}",
       ".lwb-wn-x{border:0;background:transparent;color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:0 2px;flex:none}",
       ".lwb-wn-list{flex:1;overflow-y:auto;overflow-x:hidden;padding:8px 10px;margin:0;list-style:none}",
       ".lwb-wn-it{display:flex;gap:9px;padding:8px 9px;border:1px solid var(--erp-line,#e3e6e2);border-radius:8px;margin-bottom:6px;background:#fff}",
@@ -65,7 +58,7 @@
   function mine(items){
     const r=S.role;
     if(r!=="admin")return [];
-    return items.filter(i=>i&&Number.isInteger(i.id)&&i.en&&i.hi)
+    return items.filter(i=>i&&Number.isInteger(i.id)&&i.en)
       .sort((a,b)=>b.id-a.id).slice(0,MAX_ROWS);
   }
   // New = above the last number this login pressed OK on, and not older than 14 days
@@ -99,18 +92,17 @@
     if(!d){d=document.createElement("span");d.className="lwb-wn-dot";S.btn.appendChild(d)}d.textContent=n>9?"9+":String(n);
   }
   function row(i,n){
-    const L=S.lang,t=TXT[L],x=i[L]||i.en,nw=isNew(i);
-    const roles=(S.role==="admin"&&Array.isArray(i.roles))?i.roles.map(r=>'<span class="lwb-wn-tag">'+esc((ROLE[r]||[r,r])[L==="en"?0:1])+'</span>').join(""):"";
+    const t=T,x=i.en||{},nw=isNew(i);
+    const roles=(S.role==="admin"&&Array.isArray(i.roles))?i.roles.map(r=>'<span class="lwb-wn-tag">'+esc(ROLE[r]||r)+'</span>').join(""):"";
     const page=/^[a-z0-9-]+\.html(#[\w-]*)?$/.test(i.page||"")?'<a href="'+esc(i.page)+'">'+esc(t.open)+' →</a>':"";
     return '<li class="lwb-wn-it'+(nw?' nw':'')+'"><span class="lwb-wn-no">'+n+'</span><div class="lwb-wn-bd"><b>'+esc(x.t)+'</b><p>'+esc(x.d)+'</p>'+
       '<div class="lwb-wn-meta">'+(nw?'<span class="lwb-wn-tag nwb">NEW</span>':'')+'<span>'+esc(fmtDate(i.date))+'</span>'+roles+page+'</div></div></li>';
   }
   function draw(){
-    const p=S.panel;if(!p)return;const L=S.lang,t=TXT[L];
+    const p=S.panel;if(!p)return;const t=T;
     const nw=S.items.filter(isNew),old=S.items.filter(i=>!isNew(i));let n=0;
     p.querySelector(".tt").innerHTML='<b>✨ '+esc(t.h)+'</b><small>'+esc(S.role==="admin"?t.all:t.sub)+'</small>';
     const badge=p.querySelector(".lwb-wn-new");badge.textContent=t.nw(nw.length);badge.hidden=!nw.length;
-    p.querySelectorAll(".lwb-wn-lang button").forEach(b=>b.classList.toggle("on",b.dataset.l===L));
     p.querySelector(".lwb-wn-list").innerHTML=!S.items.length?'<li class="lwb-wn-empty">'+esc(t.none)+'</li>':
       nw.map(i=>row(i,++n)).join("")+(old.length?'<li class="lwb-wn-sep">'+esc(t.earlier)+'</li>'+old.map(i=>row(i,++n)).join(""):"");
     p.querySelector(".lwb-wn-ok").textContent="✓ "+t.ok;p.querySelector(".lwb-wn-cl").textContent=t.close;
@@ -123,10 +115,8 @@
     const back=document.createElement("div");back.className="lwb-wn-back";back.onclick=close;
     const p=document.createElement("aside");p.className="lwb-wn";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");p.setAttribute("aria-label","What's new");
     p.innerHTML='<div class="lwb-wn-hd"><div class="tt"></div><span class="lwb-wn-new"></span>'+
-      '<div class="lwb-wn-lang" role="group" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="hi">हिंदी</button></div>'+
       '<button class="lwb-wn-x" type="button" aria-label="Close">×</button></div><ol class="lwb-wn-list"></ol>'+
       '<div class="lwb-wn-ft"><button class="lwb-wn-ok" type="button"></button><button class="lwb-wn-cl" type="button"></button></div>';
-    p.querySelectorAll(".lwb-wn-lang button").forEach(b=>b.onclick=()=>{S.lang=b.dataset.l;try{localStorage.setItem(LANG_KEY,S.lang)}catch(e){}draw()});
     p.querySelector(".lwb-wn-x").onclick=close;p.querySelector(".lwb-wn-cl").onclick=close;
     p.querySelector(".lwb-wn-ok").onclick=async()=>{await markSeen();dot();close()};
     document.body.append(back,p);S.panel=p;S.back=back;draw();
@@ -136,7 +126,7 @@
   function button(mount){
     if(!mount||document.querySelector(".lwb-wn-btn"))return;
     const b=document.createElement("button");b.type="button";b.className="erp-quick-btn lwb-wn-btn";
-    b.title="What's new / क्या नया है";b.setAttribute("aria-label","What's new");
+    b.title="What's new";b.setAttribute("aria-label","What's new");
     b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
     b.onclick=open;mount.prepend(b);S.btn=b;
   }

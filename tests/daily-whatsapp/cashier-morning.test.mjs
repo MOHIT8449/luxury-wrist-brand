@@ -59,7 +59,8 @@ END $$;
 await db.exec(`insert into user_profiles values
   ('${U.yogesh}','accounts',true,'Yogesh Patel','98250 11111'),('${U.mohit}','admin',true,'Mohit Vaghela','+91 9512297456'),
   ('${U.vishal}','manager',true,'Vishal Patel','9724000003'),('${U.rakesh}','manager',true,'Rakesh','9724000004');`);
-for (const f of ['lwb_acc_handover_whatsapp_setup.sql', 'lwb_acc_tijori_no_receive_setup.sql', 'lwb_acc_cashier_morning_setup.sql', 'lwb_acc_cashier_morning_setup.sql'])
+// lwb_english_only_setup.sql last, as on the live database (21 Dec 2026: "Safe", not "Tijori").
+for (const f of ['lwb_acc_handover_whatsapp_setup.sql', 'lwb_acc_tijori_no_receive_setup.sql', 'lwb_acc_cashier_morning_setup.sql', 'lwb_acc_cashier_morning_setup.sql', 'lwb_english_only_setup.sql'])
   await db.exec(await readFile(new URL(f, root), 'utf8'));
 const q1 = async (s, a = []) => (await db.query(s, a)).rows[0];
 const today = (await q1(`select (now() at time zone 'Asia/Kolkata')::date::text d`)).d;
@@ -92,7 +93,7 @@ test('9 AM: cash in tijori from last night -> WhatsApp to Admin with the notes; 
   assert.deepEqual(m.map(x => x.to), ['919512297456']);
   assert.equal(m[0].kind, 'TIJORI');
   const kv = Object.fromEntries(m[0].doc.rows.filter(r => r[0] === 'kv').map(r => [r[1], r[2]]));
-  assert.equal(kv['Cash in tijori'], '₹ 1,50,000');
+  assert.equal(kv['Cash in safe'], '₹ 1,50,000');
   assert.equal(kv['Given by'], 'VISHAL PATEL');
   const tr = m[0].doc.rows.filter(r => r[0] === 'tr').map(r => r[1]);
   assert.deepEqual(tr[0], ['₹ 500', '200', '×', '1,00,000']);
@@ -112,7 +113,7 @@ test('9 AM: cash in tijori from last night -> WhatsApp to Admin with the notes; 
 test('10 AM: nobody is cashier yet -> one bell to Admin; not again; not after the cashier took it', async () => {
   assert.equal((await q1('select public.lwb_cashier_reminder() v')).v, 1);
   const b = await q1(`select title, message from erp_notifications where notification_type='ACC_CASHIER_REMINDER'`);
-  assert.match(b.title, /No cashier yet today · tijori Rs 150000/);
+  assert.match(b.title, /No cashier yet today · safe Rs 150000/);
   assert.match(b.message, /Substitute/);
   assert.equal((await q1('select public.lwb_cashier_reminder() v')).v, 0);
   await db.exec(`delete from erp_notifications where notification_type='ACC_CASHIER_REMINDER'`);

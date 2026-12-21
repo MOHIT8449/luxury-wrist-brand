@@ -1,5 +1,5 @@
 /* LUXURY WRIST BRAND ERP — Flipkart "Add a Single Listing" look for every master's Add / Edit popup
-   (Mohit, 17 Dec 2026: "SKU जैसा ही सभी मास्टर में"). Only the look changes: the page keeps its own fields, ids,
+   (Mohit, 17 Dec 2026: "same as SKU in every master"). Only the look changes: the page keeps its own fields, ids,
    Save / Clear and checks. Header (‹ back, title, buttons in one row), section tabs with filled counts (green ✓ when
    complete), rows "label | ⓘ | box | unit" with a red * on required, and a right panel with a live title card and
    the page's photos / documents.

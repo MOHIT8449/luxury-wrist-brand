@@ -12,15 +12,15 @@ top of `items`** — do it without being asked:
 
 ```json
 {"id": <top id + 1>, "date": "YYYY-MM-DD (merge day, IST)", "roles": ["accounts", "cashier"], "page": "accounts-dashboard.html",
- "en": {"t": "Short title", "d": "One or two simple lines: what changed and where."},
- "hi": {"t": "छोटा टाइटल", "d": "आसान हिंदी में एक-दो लाइन: क्या बदला और कहाँ।"}}
+ "en": {"t": "Short title", "d": "One or two simple lines: what changed and where."}}
 ```
 
 - `roles`: who the change is for (shown to Admin as tags) — `admin`, `manager` (Sales Head), `accounts`, `cashier`,
   `sales` (Salesman), `warehouse` (Godown Manager), `transport`, `driver`, or `"*"` for
   everyone. Only Admin sees the list.
 - `page`: page to open (optional, `name.html`). Title ≤ 90 letters, text ≤ 320 letters.
-- Write for staff, not developers: no table / function names. Hindi in Devanagari, simple words.
+- Write for staff, not developers: no table / function names, simple words. **English only** (Mohit, 21 Dec 2026):
+  no `hi` block and no Hindi anywhere; the check fails an entry with Hindi.
 - Newest first; ids only go up; never edit an old entry's id.
 - Only for a PR with no visible change (tests, docs, CI): write `whats-new: skip` in the PR
   description. The `What's new entry` check fails a PR that changes pages / scripts / SQL
@@ -28,6 +28,11 @@ top of `items`** — do it without being asked:
 - Check: `cd tests/whats-new && npm install && node --test`.
 
 ## Other standing rules
+
+- **English only** (Mohit, 21 Dec 2026): every label, hint, toast, message, WhatsApp text and voice prompt the
+  app shows or sends is professional English. No Hindi (Devanagari) and no Hinglish (e.g. "Gaadi", "Sab",
+  "dabaiye"). Hindi words may stay only where the app reads what people type (search aliases, WhatsApp
+  order bot commands) and in the customer WhatsApp order bot's own Hindi / Gujarati language option.
 
 - Pages: compact layout, no sideways scroll on phone, action buttons in one row, key
   numbers (amount, rate, difference, status) bold / coloured, secondary info muted.
