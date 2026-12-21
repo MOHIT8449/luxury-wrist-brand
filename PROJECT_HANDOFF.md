@@ -3,8 +3,28 @@
 ## 21 December 2026 — Self Pickup: Out for delivery at the gate = Delivered (Mohit, voice)
 Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every loaded PO); like every PO they go out only after the Tally bill (LXY-01430 on 21 Dec was waiting for its bill, so its Out tick was off). New `lwb_self_pickup_gate_delivered_setup.sql`: AFTER INSERT trigger on `lwb_po_out_delivery`; for a Self Pickup PO (`lwb_is_self_pickup`) it sets `orders.status = 'delivered'` and adds a `lwb_admin_order_marks` DELIVERED row (`marked_by_role = 'GATE'`, note "Self Pickup: delivered when it left the gate"). PO / Sales, Billing and dashboard mark labels show "Gate". Old Self Pickup POs already out are not changed. Test: `tests/driver-trip/self-pickup-gate.test.mjs`.
 
-## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
-A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
+## 21 December 2026 — Shop location saved by a driver: Sales Head / Admin confirm it (Mohit, voice)
+Mohit: when a driver presses 📍 Reached at a party with no location, Sales Head and Admin must get a popup like the new-party check
+("location captured by the driver, please confirm") with map pin, photo, landmark, driver and time, Confirm or Reject. Until confirmed
+the location is not correct: drivers are asked again at every visit and each capture replaces the waiting one. Old driver pins too.
+`lwb_party_loc_confirm_setup.sql` (new): `lwb_customer_master.geo_status` PENDING / CONFIRMED (+ geo_by, geo_acc, geo_order_id,
+geo_ok_by, geo_ok_at). Trigger `trg_lwb_party_geo_status`: a pin set by a driver or the system = PENDING, by the office = CONFIRMED,
+removed = NULL. Trigger `trg_lwb_party_geo_bell`: a new / replaced PENDING pin rings Admin + every Sales Head (`PARTY_LOC_CHECK`,
+ref_id = party id; the older unread one is marked read). `lwb_driver_reached` (live body + this): a PENDING pin is replaced by every
+new fix ≤ 150 m; far-from-pin check only for confirmed pins. `lwb_dtrip_shop_save`: while PENDING the new photo / landmark replaces
+the old. `lwb_dtrip_loc_todo()` (driver: open-trip orders whose party has no pin or a PENDING one). `lwb_party_loc_list()` /
+`lwb_party_loc_decide(id, ok, note)` (Admin / Sales Head): Confirm = CONFIRMED (permanent); Reject = pin, both shop photos and the
+landmark cleared, so the next driver captures again. `lwb_party_pins()` also returns geo_status. Backfill (once, rows with no status):
+last pin log DRIVER / SYSTEM, or (no log) a pinning Reached or a delivery report within 2 min of the pin = PENDING; else CONFIRMED.
+Live on 21 Dec: 6 PENDING (Hanuman Traders, Shree Jagdish Trader, Dev Narayan, R J Traders, Rudra Traders, Devnarayan Colddrinks), 4
+CONFIRMED; no bells for these, they show in the popup / Approvals.
+`party-loc-confirm.js` (new, loaded by `erp-shell.js` for Admin / Sales Head, `LWBPartyLoc`): popup "📍 Shop location to confirm"
+one party at a time (‹ › to move), Leaflet map with the pin and GPS circle, shop board / front photos (signed URLs), landmark, saved
+by + PO, time, accuracy, distance from godown; buttons Maps · Later · ✗ Reject (reason optional) · ✓ Confirm. Opens once per login
+while any waits ("Later" hides those until next login), checks every 2 min for new ones. `approvals.js`: section 📍 "Shop location
+check" (Map & photo · Confirm (bulk) · Reject). Bell label + route (`approvals.html#partyloc`) in `erp-operations-notifications.js`.
+`driver-trip.html`: "Register shop" sheet opens on every visit while the pin waits ("Shop location not confirmed yet"); Party
+locations sheet shows an "Unconfirmed" tag. Test: `tests/party-loc-confirm` (10 tests).
 
 ## 21 December 2026 — Driver trip: driver picks the next party; only Reached + Deliver (Mohit, voice)
 Mohit: stops showed KANAIYA first but RUDRA had to go first; "give a selection, then Reached, then Deliver; put payment / return on hold".
