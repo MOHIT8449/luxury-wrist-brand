@@ -130,11 +130,13 @@ BEGIN
     -- "Delivered" on a PO not loaded yet marks it loaded first
     UPDATE public.order_items i SET loaded_qty = coalesce(i.approved_qty, i.ordered_qty, 0)
     WHERE i.order_id = v_o.id AND coalesce(i.loaded_qty,0) = 0;
+    -- Status first (21 Dec 2026): the busy-vehicle rule (lwb_load_close_guard) then sees "not a new loading" and does
+    -- not refuse closing old POs of a vehicle that has another PO out (9 Rajnigandha POs refused for LXY-01416).
+    UPDATE public.orders SET status = 'loaded' WHERE id = v_o.id;
     UPDATE public.dispatch_assignments a
     SET loading_started_at = coalesce(a.loading_started_at, v_at),
         loading_completed_at = coalesce(a.loading_completed_at, v_at)
     WHERE a.order_id = v_o.id;
-    UPDATE public.orders SET status = 'loaded' WHERE id = v_o.id;
     INSERT INTO public.lwb_admin_order_marks(order_id, kind, mark_date, old_status, note, marked_by, marked_by_name, marked_by_role)
     VALUES (v_o.id, 'LOADED', p_date, v_old, v_note, auth.uid(), v_me, v_role)
     ON CONFLICT (order_id, kind) DO UPDATE SET mark_date = excluded.mark_date, old_status = excluded.old_status,

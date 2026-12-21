@@ -135,3 +135,21 @@ test('Out for delivery PO with no vehicle: Admin can still mark it Delivered (5 
   assert.deepEqual((await mark('admin',o,false,true)).marked,['DELIVERED']);
   await assert.rejects(mark('head',await order('P-25','loaded',{vehicle:null}),false,true),/Only Admin/);
 });
+
+test('busy-vehicle rule does not stop Mark Delivered on an older PO of that vehicle (21 Dec 2026)',async()=>{
+  // Same shape as live lwb_load_close_guard: refuses a new loading time while the PO is not loaded yet.
+  await db.exec(`CREATE FUNCTION public.t_busy_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      IF NEW.loading_completed_at IS NOT NULL AND OLD.loading_completed_at IS NULL
+         AND (SELECT status FROM public.orders WHERE id=NEW.order_id) NOT IN ('loaded','delivered') THEN
+        RAISE EXCEPTION 'Close the earlier delivery first. Vehicle busy';
+      END IF;
+      RETURN NEW;
+    END $$;
+    CREATE TRIGGER t_busy_guard BEFORE UPDATE ON dispatch_assignments FOR EACH ROW EXECUTE FUNCTION public.t_busy_guard();`);
+  try{
+    const o=await order('PO-BUSY','transport_allocated');
+    const r=await mark('admin',o,true,true);
+    assert.deepEqual(r.marked,['LOADED','DELIVERED']);
+  }finally{ await db.exec('DROP TRIGGER t_busy_guard ON dispatch_assignments; DROP FUNCTION t_busy_guard();'); }
+});
