@@ -3,6 +3,19 @@
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 21 December 2026 — English only: no Hindi in the app (Mohit)
+Mohit: "no Hindi word anywhere in the project, professional English". Every visible Hindi / Hinglish text is now English:
+Transport Allocation (trip suggestions), Driver Trip (turn banner + spoken directions, now `en-IN` voice), Dial Book (whole page +
+`dial-book.js` popups, call results, PC call help, vehicle + driver popup), System Test page and its robot (`tests/system/run.mjs`
+titles / reasons), location-blocked help (`live-location.js`), Gate duty and Payment Hide hints, Live Tracking, Accounts
+("Tijori" -> "Safe", "Godown pe rakha" -> "Kept at the godown"), Direct Vehicle ("Account closed"), Gmail sync error.
+The driver WhatsApp location message is English. What's new panel: English only, the EN / हिंदी toggle and every `hi` block are
+gone; `tests/whats-new` now fails an entry with Hindi (CLAUDE.md updated).
+`lwb_english_only_setup.sql` (new): godown address back to English, Hindi part dropped from 5 old auto tasks, "Safe" in the night
+cash WhatsApp / bells / notes, English "Location off" and "Approval request" bells (latest function bodies, text only).
+Kept on purpose: Hindi words the app *reads* (search aliases like "लेजर", WhatsApp bot commands like "ऑर्डर") and the customer
+WhatsApp order bot's English / हिंदी / ગુજરાતી choice (English is the default). Old SQL files are not edited (they would re-run).
+
 ## Fleet artwork · 21 December 2026
 Transport and Loading share one WebP sheet. Model and body type pick the vehicle. Ownership sets the LUXURY or TRANSPORT decal. Only Eicher uses an open pallet deck. Trip status and weight are separate from the illustration. Forklifts have no planning controls.
 

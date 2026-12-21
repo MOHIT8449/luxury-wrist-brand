@@ -149,12 +149,12 @@
     st.gate.innerHTML='<div class="box"><div class="ic">📍</div><h2>Location Required</h2>'+
       '<span class="st">'+(kind==="denied"?"Permission: Denied":"Location: Off")+"</span>"+
       // Mohit (16 Dec 2026): a blocked site never asks again, so the button alone could not fix it. Show the steps.
-      (kind==="denied"?'<p class="hi">लोकेशन ब्लॉक है। बटन तभी काम करेगा जब ये करें:</p><ol>'+
-        "<li><b>Chrome</b> खोलें → ⋮ → <b>Settings</b> → <b>Site settings</b> → <b>Location</b></li>"+
-        "<li>Location <b>ON</b> करें। <b>Blocked</b> में <b>luxurywristbrand.com</b> दबाएँ → <b>Allow</b></li>"+
-        "<li>फ़ोन <b>Settings → Apps → Chrome</b> (और LWB ऐप) → <b>Permissions → Location → Allow</b></li>"+
-        "<li>वापस आकर नीचे <b>Allow Location</b> दबाएँ</li></ol>"
-       :'<p class="hi">फ़ोन का GPS बंद है। ऊपर से नीचे स्वाइप करें → <b>Location</b> चालू करें → फिर नीचे बटन दबाएँ।</p>')+
+      (kind==="denied"?'<p class="hi">Location is blocked for this site. The button will work only after these steps:</p><ol>'+
+        "<li>Open <b>Chrome</b> → ⋮ → <b>Settings</b> → <b>Site settings</b> → <b>Location</b></li>"+
+        "<li>Turn Location <b>ON</b>. Under <b>Blocked</b>, tap <b>luxurywristbrand.com</b> → <b>Allow</b></li>"+
+        "<li>On the phone, open <b>Settings → Apps → Chrome</b> (and the LWB app) → <b>Permissions → Location → Allow</b></li>"+
+        "<li>Come back and tap <b>Allow Location</b> below</li></ol>"
+       :'<p class="hi">Your phone GPS is off. Swipe down from the top → turn on <b>Location</b> → then tap the button below.</p>')+
       '<button type="button">Allow Location</button></div>';
     if(!st.gate.isConnected)document.body.appendChild(st.gate);
     try{document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}catch(e){}
