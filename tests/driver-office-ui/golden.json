@@ -4228,7 +4228,7 @@
      "✕ Cancel",
      "🔁 Count again"
     ],
-    "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
+    "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
     "xss": 0,
     "calls": [
      {
@@ -4830,7 +4830,7 @@
      "↩ Send back",
      "✓ Verify & add to stock"
     ],
-    "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
+    "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
     "xss": 0,
     "calls": [
      {
@@ -4986,7 +4986,7 @@
     "↩ Send back",
     "✓ Verify & add to stock"
    ],
-   "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div>",
+   "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div>",
    "xss": 0,
    "calls": [
     {
@@ -5587,7 +5587,7 @@
      "✕ Cancel",
      "🔁 Count again"
     ],
-    "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
+    "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
     "xss": 0,
     "calls": [
      {
@@ -6052,7 +6052,7 @@
      "✕ Cancel",
      "🔁 Count again"
     ],
-    "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
+    "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
     "xss": 0,
     "calls": [
      {
@@ -6374,7 +6374,7 @@
     "✕ Cancel",
     "🔁 Count again"
    ],
-   "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
+   "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
    "xss": 0,
    "calls": [
     {
@@ -6864,7 +6864,7 @@
     "✕ Cancel",
     "🔁 Count again"
    ],
-   "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
+   "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
    "xss": 0,
    "calls": [
     {
@@ -7755,7 +7755,7 @@
     "✕ Cancel",
     "🔁 Count again"
    ],
-   "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
+   "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
    "xss": 0,
    "calls": [
     {
@@ -7974,7 +7974,7 @@
     "✕ Cancel",
     "🔁 Count again"
    ],
-   "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\">Dmg</span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\">Gas</span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\">L/B</span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
+   "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1004</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 1h</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"vfoot\"><input maxlength=\"300\" placeholder=\"Note (needed for Send back)\"><button class=\"reject\" type=\"button\">↩ Send back</button><button class=\"approve\" type=\"button\">✓ Verify &amp; add to stock</button></div></div><div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div><div class=\"vcard done\"><div class=\"vhead\"><span class=\"veh\">GJ05AB1234</span><b>PO-1007</b><span class=\"muted\">SHREE GANESH TRADERS · Salesman: VIJAY</span><span class=\"grow\"></span><span class=\"bdg g\">✓ In stock</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1 CS</b></div><div class=\"d\">Damage<b>0.3 CS</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div><div class=\"x\">Short<b class=\"r\">0.3 CS</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"hm\">Driver</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th><th>Short</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G<small class=\"sm\"> · Driver 1 CS + 12 pcs</small></td><td class=\"hm\">1 CS + 12 pcs</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS</td><td class=\"dm\">6 pcs</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td><td class=\"sh short\">6 pcs</td></tr></tbody></table></div><div class=\"meta\">Counted by GM ONE · 19/12/2026, 11:00 AM · Driver: RAMESH · Note: &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div><div class=\"meta\">✓ Verified by SALES HEAD · 19/12/2026, 12:00 PM</div></div></div>",
    "xss": 0,
    "calls": [
     {
@@ -8079,6 +8079,790 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
+   ]
+  },
+  "blocked": [
+   "fonts.googleapis.com"
+  ],
+  "errors": []
+ },
+ "ret-count-expiry": {
+  "url": "/driver-returns.html",
+  "result": {
+   "message": {
+    "text": "Count of PO-1004 sent for verify. Sales Head and salesman got a notification. Stock changes after they verify.",
+    "cls": "success",
+    "hidden": false
+   },
+   "tabs": [
+    {
+     "s": "PENDING_OFFICE",
+     "n": "2",
+     "active": false,
+     "hidden": false
+    },
+    {
+     "s": "APPROVED",
+     "n": "2",
+     "active": true,
+     "hidden": false
+    },
+    {
+     "s": "REJECTED",
+     "n": "1",
+     "active": false,
+     "hidden": false
+    },
+    {
+     "s": "VERIFY",
+     "n": "1",
+     "active": false,
+     "hidden": false
+    }
+   ],
+   "only": {
+    "hidden": true,
+    "text": "Show all"
+   },
+   "addNb": false,
+   "buttons": [
+    "📦 Count return goods"
+   ],
+   "list": "<div class=\"card\"><div class=\"info\"><div class=\"party\">SHREE GANESH TRADERS</div><div class=\"meta\">PO-1004 · 19/12/2026, 12:00 PM</div><div class=\"meta\">Driver: RAMESH · GJ05AB1234</div><div class=\"photos\"><span class=\"nophoto\">No photo attached</span></div><div class=\"meta\">Approved by GM ONE · 19/12/2026, 12:00 PM · ok</div></div><div class=\"amount\">₹590.00<small>Return value</small></div><div class=\"erp-data-scroll\"><table class=\"lines\"><thead><tr><th>SKU</th><th>Reason</th><th class=\"num\">Qty</th><th class=\"num\">₹</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G</td><td><span class=\"tag\">Damage / Leakage / Breakage</span></td><td class=\"num\">12 pcs (0.50 CS)</td><td class=\"num\">₹590.00</td></tr></tbody></table></div><div class=\"actions\"><button class=\"approve\" type=\"button\">📦 Count return goods</button></div></div><div class=\"card\"><div class=\"info\"><div class=\"party\">SHREE GANESH TRADERS</div><div class=\"meta\">PO-1005 · 19/12/2026, 12:00 PM</div><div class=\"meta\">Driver: RAMESH · GJ05AB1234</div><div class=\"photos\"><span class=\"nophoto\">No photo attached</span></div><div class=\"meta\">Approved by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"meta\">📦 Goods received by GM ONE · 19/12/2026, 12:00 PM · &lt;img src=x onerror=\"window.__XSS=(window.__XSS||0)+1\"&gt;</div></div><div class=\"amount\">₹590.00<small>Return value</small></div><div class=\"erp-data-scroll\"><table class=\"lines\"><thead><tr><th>SKU</th><th>Reason</th><th class=\"num\">Qty</th><th class=\"num\">₹</th></tr></thead><tbody><tr><td>RAJNIGANDHA 4G</td><td><span class=\"tag\">Damage / Leakage / Breakage</span></td><td class=\"num\">12 pcs (0.50 CS)</td><td class=\"num\">₹590.00</td></tr></tbody></table></div></div>",
+   "xss": 0,
+   "calls": [
+    {
+     "type": "from",
+     "table": "sku_master",
+     "chain": [
+      "select",
+      "range"
+     ]
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_return_verify_list"
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_return_list"
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "PENDING_OFFICE"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "APPROVED"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "REJECTED"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_me"
+    },
+    {
+     "type": "from",
+     "table": "dispatch_assignments",
+     "chain": [
+      "select",
+      "in",
+      "order"
+     ]
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_driver_return_photos",
+     "params": {
+      "p_return_ids": [
+       "rt1",
+       "rt2",
+       "rt4",
+       "rt5",
+       "rt6"
+      ]
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_return_receipts",
+     "params": {
+      "p_return_ids": [
+       "rt4",
+       "rt5"
+      ]
+     }
+    },
+    {
+     "type": "storage",
+     "bucket": "lwb-return-photos",
+     "paths": [
+      "r/1.jpg"
+     ]
+    },
+    {
+     "type": "from",
+     "table": "erp_notifications",
+     "chain": [
+      "select",
+      "eq",
+      "order",
+      "limit"
+     ]
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_return_receive_lines",
+     "params": {
+      "p_return_id": "rt4"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_return_count",
+     "params": {
+      "p_return_id": "rt4",
+      "p_note": null,
+      "p_lines": [
+       {
+        "item_id": "i4",
+        "good_cs": 8,
+        "good_pcs": 0,
+        "dmg_cs": 0,
+        "dmg_pcs": 0,
+        "gas_cs": 0,
+        "gas_pcs": 0,
+        "leak_cs": 0,
+        "leak_pcs": 0,
+        "exp_cs": 1,
+        "exp_pcs": 3
+       }
+      ]
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_return_verify_list"
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_return_list"
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "PENDING_OFFICE"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "APPROVED"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "REJECTED"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_me"
+    },
+    {
+     "type": "from",
+     "table": "dispatch_assignments",
+     "chain": [
+      "select",
+      "in",
+      "order"
+     ]
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_driver_return_photos",
+     "params": {
+      "p_return_ids": [
+       "rt1",
+       "rt2",
+       "rt4",
+       "rt5",
+       "rt6"
+      ]
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_return_receipts",
+     "params": {
+      "p_return_ids": [
+       "rt4",
+       "rt5"
+      ]
+     }
+    }
+   ],
+   "shell": [
+    "{\"type\":\"from\",\"table\":\"lwb_companies\",\"chain\":[\"select\",\"order\",\"order\"]}",
+    "{\"type\":\"from\",\"table\":\"lwb_customer_master\",\"chain\":[\"select\",\"eq\",\"order\",\"limit\"]}",
+    "{\"type\":\"from\",\"table\":\"lwb_user_page_access\",\"chain\":[\"select\",\"eq\",\"maybeSingle\"]}",
+    "{\"type\":\"from\",\"table\":\"lwb_user_page_access\",\"chain\":[\"select\",\"eq\",\"maybeSingle\"]}",
+    "{\"type\":\"from\",\"table\":\"user_profiles\",\"chain\":[\"select\",\"eq\",\"single\"]}",
+    "{\"type\":\"from\",\"table\":\"user_profiles\",\"chain\":[\"select\",\"eq\",\"single\"]}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_chat_people\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_chat_rooms_list\",\"params\":{\"p_all\":false}}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_maintenance_status\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_my_brands\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_my_companies\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_pay_hide_state\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+   ]
+  },
+  "blocked": [
+   "fonts.googleapis.com"
+  ],
+  "errors": []
+ },
+ "ret-no-bill-expiry": {
+  "url": "/driver-returns.html",
+  "result": {
+   "message": {
+    "text": "GR-0002 for OLD PARTY & CO sent for verify. The party's salesman and Sales Head got a notification.",
+    "cls": "success",
+    "hidden": false
+   },
+   "tabs": [
+    {
+     "s": "PENDING_OFFICE",
+     "n": "2",
+     "active": false,
+     "hidden": false
+    },
+    {
+     "s": "APPROVED",
+     "n": "2",
+     "active": false,
+     "hidden": false
+    },
+    {
+     "s": "REJECTED",
+     "n": "1",
+     "active": false,
+     "hidden": false
+    },
+    {
+     "s": "VERIFY",
+     "n": "1",
+     "active": true,
+     "hidden": false
+    }
+   ],
+   "only": {
+    "hidden": true,
+    "text": "Show all"
+   },
+   "addNb": false,
+   "buttons": [
+    "✕ Cancel",
+    "🔁 Count again"
+   ],
+   "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div>",
+   "xss": 0,
+   "calls": [
+    {
+     "type": "from",
+     "table": "sku_master",
+     "chain": [
+      "select",
+      "range"
+     ]
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_return_verify_list"
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_return_list"
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "PENDING_OFFICE"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "APPROVED"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "REJECTED"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_me"
+    },
+    {
+     "type": "from",
+     "table": "dispatch_assignments",
+     "chain": [
+      "select",
+      "in",
+      "order"
+     ]
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_driver_return_photos",
+     "params": {
+      "p_return_ids": [
+       "rt1",
+       "rt2",
+       "rt4",
+       "rt5",
+       "rt6"
+      ]
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_return_receipts",
+     "params": {
+      "p_return_ids": [
+       "rt4",
+       "rt5"
+      ]
+     }
+    },
+    {
+     "type": "storage",
+     "bucket": "lwb-return-photos",
+     "paths": [
+      "r/1.jpg"
+     ]
+    },
+    {
+     "type": "from",
+     "table": "erp_notifications",
+     "chain": [
+      "select",
+      "eq",
+      "order",
+      "limit"
+     ]
+    },
+    {
+     "type": "from",
+     "table": "sku_master",
+     "chain": [
+      "select",
+      "eq",
+      "order"
+     ]
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_return_add",
+     "params": {
+      "p": {
+       "id": null,
+       "party": "OLD PARTY & CO",
+       "bill_ref": null,
+       "note": null,
+       "lines": [
+        {
+         "sku_name": "COKE 750",
+         "good_cs": 2,
+         "good_pcs": 0,
+         "dmg_cs": 0,
+         "dmg_pcs": 0,
+         "gas_cs": 0,
+         "gas_pcs": 0,
+         "leak_cs": 0,
+         "leak_pcs": 0,
+         "exp_cs": 1,
+         "exp_pcs": 5
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_return_verify_list"
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_return_list"
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "PENDING_OFFICE"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "APPROVED"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "REJECTED"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_me"
+    },
+    {
+     "type": "from",
+     "table": "dispatch_assignments",
+     "chain": [
+      "select",
+      "in",
+      "order"
+     ]
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_driver_return_photos",
+     "params": {
+      "p_return_ids": [
+       "rt1",
+       "rt2",
+       "rt4",
+       "rt5",
+       "rt6"
+      ]
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_return_receipts",
+     "params": {
+      "p_return_ids": [
+       "rt4",
+       "rt5"
+      ]
+     }
+    }
+   ],
+   "shell": [
+    "{\"type\":\"from\",\"table\":\"lwb_companies\",\"chain\":[\"select\",\"order\",\"order\"]}",
+    "{\"type\":\"from\",\"table\":\"lwb_customer_master\",\"chain\":[\"select\",\"eq\",\"order\",\"limit\"]}",
+    "{\"type\":\"from\",\"table\":\"lwb_customer_master\",\"chain\":[\"select\",\"eq\",\"order\",\"limit\"]}",
+    "{\"type\":\"from\",\"table\":\"lwb_user_page_access\",\"chain\":[\"select\",\"eq\",\"maybeSingle\"]}",
+    "{\"type\":\"from\",\"table\":\"lwb_user_page_access\",\"chain\":[\"select\",\"eq\",\"maybeSingle\"]}",
+    "{\"type\":\"from\",\"table\":\"user_profiles\",\"chain\":[\"select\",\"eq\",\"single\"]}",
+    "{\"type\":\"from\",\"table\":\"user_profiles\",\"chain\":[\"select\",\"eq\",\"single\"]}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_chat_people\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_chat_rooms_list\",\"params\":{\"p_all\":false}}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_maintenance_status\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_my_brands\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_my_companies\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_pay_hide_state\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+   ]
+  },
+  "blocked": [
+   "fonts.googleapis.com"
+  ],
+  "errors": []
+ },
+ "ret-no-bill-expiry-sql-missing": {
+  "url": "/driver-returns.html",
+  "result": {
+   "message": {
+    "text": "GR-0002 is sent, but Expiry was NOT saved: the update is still going live. Ask the Sales Head to send it back, then count again in a few minutes.",
+    "cls": "error",
+    "hidden": false
+   },
+   "tabs": [
+    {
+     "s": "PENDING_OFFICE",
+     "n": "2",
+     "active": false,
+     "hidden": false
+    },
+    {
+     "s": "APPROVED",
+     "n": "2",
+     "active": false,
+     "hidden": false
+    },
+    {
+     "s": "REJECTED",
+     "n": "1",
+     "active": false,
+     "hidden": false
+    },
+    {
+     "s": "VERIFY",
+     "n": "1",
+     "active": true,
+     "hidden": false
+    }
+   ],
+   "only": {
+    "hidden": true,
+    "text": "Show all"
+   },
+   "addNb": false,
+   "buttons": [
+    "✕ Cancel",
+    "🔁 Count again"
+   ],
+   "list": "<div class=\"vcard wait\"><div class=\"vhead\"><span class=\"nb-tag\">No bill</span><b>GR-0001</b><span class=\"muted\">OLD PARTY &amp; CO · Old bill 7012 · No salesman set: Sales Head verifies</span><span class=\"grow\"></span><span class=\"bdg a\">⏳ Verify pending · 0m</span></div><div class=\"vbody\"><div class=\"vf-sum\"><div class=\"g\">Good<b>1.3 CS</b></div><div class=\"d\">Damage<b>0</b></div><div class=\"s\">Gasless<b>0</b></div><div class=\"k\">Leak / Break<b>0</b></div><div class=\"e\">Expiry<b>0</b></div></div><div class=\"erp-data-scroll\"><table class=\"ct vt\" data-cf-off=\"\"><thead><tr><th>SKU</th><th class=\"gd\">Good</th><th class=\"dm\"><span class=\"hm\">Damage</span><span class=\"sm\" data-s=\"Dmg\"></span></th><th class=\"gl\"><span class=\"hm\">Gasless</span><span class=\"sm\" data-s=\"Gas\"></span></th><th class=\"lk\"><span class=\"hm\">Leak/Break</span><span class=\"sm\" data-s=\"L/B\"></span></th><th class=\"ex\"><span class=\"hm\">Expiry</span><span class=\"sm\" data-s=\"Exp\"></span></th></tr></thead><tbody><tr><td>COKE 300ML</td><td class=\"gd\" style=\"color: rgb(19, 130, 74); font-weight: 800;\">1 CS + 6 pcs</td><td class=\"dm\">–</td><td class=\"gl\">–</td><td class=\"lk\">–</td><td class=\"ex\">–</td></tr></tbody></table></div><div class=\"meta\">Added by GM ONE · 19/12/2026, 12:00 PM</div><div class=\"cnt-st a\">Waiting for the Sales Head / salesman of this party to verify.</div></div><div class=\"vfoot\"><button class=\"secondary\" type=\"button\">✕ Cancel</button><button class=\"approve\" type=\"button\">🔁 Count again</button></div></div>",
+   "xss": 0,
+   "calls": [
+    {
+     "type": "from",
+     "table": "sku_master",
+     "chain": [
+      "select",
+      "range"
+     ]
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_return_verify_list"
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_return_list"
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "PENDING_OFFICE"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "APPROVED"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "REJECTED"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_me"
+    },
+    {
+     "type": "from",
+     "table": "dispatch_assignments",
+     "chain": [
+      "select",
+      "in",
+      "order"
+     ]
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_driver_return_photos",
+     "params": {
+      "p_return_ids": [
+       "rt1",
+       "rt2",
+       "rt4",
+       "rt5",
+       "rt6"
+      ]
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_return_receipts",
+     "params": {
+      "p_return_ids": [
+       "rt4",
+       "rt5"
+      ]
+     }
+    },
+    {
+     "type": "storage",
+     "bucket": "lwb-return-photos",
+     "paths": [
+      "r/1.jpg"
+     ]
+    },
+    {
+     "type": "from",
+     "table": "erp_notifications",
+     "chain": [
+      "select",
+      "eq",
+      "order",
+      "limit"
+     ]
+    },
+    {
+     "type": "from",
+     "table": "sku_master",
+     "chain": [
+      "select",
+      "eq",
+      "order"
+     ]
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_return_add",
+     "params": {
+      "p": {
+       "id": null,
+       "party": "OLD PARTY & CO",
+       "bill_ref": null,
+       "note": null,
+       "lines": [
+        {
+         "sku_name": "COKE 750",
+         "good_cs": 2,
+         "good_pcs": 0,
+         "dmg_cs": 0,
+         "dmg_pcs": 0,
+         "gas_cs": 0,
+         "gas_pcs": 0,
+         "leak_cs": 0,
+         "leak_pcs": 0,
+         "exp_cs": 1,
+         "exp_pcs": 5
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_return_verify_list"
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_return_list"
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "PENDING_OFFICE"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "APPROVED"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_list_driver_returns",
+     "params": {
+      "p_status": "REJECTED"
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_me"
+    },
+    {
+     "type": "from",
+     "table": "dispatch_assignments",
+     "chain": [
+      "select",
+      "in",
+      "order"
+     ]
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_driver_return_photos",
+     "params": {
+      "p_return_ids": [
+       "rt1",
+       "rt2",
+       "rt4",
+       "rt5",
+       "rt6"
+      ]
+     }
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_office_return_receipts",
+     "params": {
+      "p_return_ids": [
+       "rt4",
+       "rt5"
+      ]
+     }
+    }
+   ],
+   "shell": [
+    "{\"type\":\"from\",\"table\":\"lwb_companies\",\"chain\":[\"select\",\"order\",\"order\"]}",
+    "{\"type\":\"from\",\"table\":\"lwb_customer_master\",\"chain\":[\"select\",\"eq\",\"order\",\"limit\"]}",
+    "{\"type\":\"from\",\"table\":\"lwb_customer_master\",\"chain\":[\"select\",\"eq\",\"order\",\"limit\"]}",
+    "{\"type\":\"from\",\"table\":\"lwb_user_page_access\",\"chain\":[\"select\",\"eq\",\"maybeSingle\"]}",
+    "{\"type\":\"from\",\"table\":\"lwb_user_page_access\",\"chain\":[\"select\",\"eq\",\"maybeSingle\"]}",
+    "{\"type\":\"from\",\"table\":\"user_profiles\",\"chain\":[\"select\",\"eq\",\"single\"]}",
+    "{\"type\":\"from\",\"table\":\"user_profiles\",\"chain\":[\"select\",\"eq\",\"single\"]}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_chat_people\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_chat_rooms_list\",\"params\":{\"p_all\":false}}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_maintenance_status\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_my_brands\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_my_companies\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_pay_hide_state\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
    ]
   },
   "blocked": [

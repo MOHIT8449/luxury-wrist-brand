@@ -3,6 +3,12 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 22 December 2026 — Expiry on the return count (Mohit)
+`driver-returns.html`: Count return and Return without a bill have a fifth count, Expiry (`KINDS` / `KEYS`), also on the verify cards.
+`lwb_return_expiry_setup.sql` patches `lwb_return_count`, `lwb_gate_return_add` (exp_cs / exp_pcs -> line `expiry`, returns `expiry_pcs`) and both
+verify functions (-> stock place EXPIRY; Damage Register lists it under Destroy, like market damage). Run it again after a re-run of
+`lwb_return_verify_setup.sql` or `lwb_return_no_bill_setup.sql`. Party money unchanged. The driver's own return entry (reasons) has no Expiry.
+
 ## 22 December 2026 — Website and ERP action feedback
 Shared screen styles in lwb-detail.css add press and ripple feedback, an indeterminate busy line and a brief confirmation highlight.
 Draft, PO and document actions use their existing request lifecycle. PO confirmation requires the refreshed approved status.

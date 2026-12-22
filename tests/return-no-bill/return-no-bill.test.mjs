@@ -36,6 +36,12 @@ END $fn$;
 `);
 const sql=await readFile(new URL('../../lwb_return_no_bill_setup.sql',import.meta.url),'utf8');
 await db.exec(sql);await db.exec(sql); // safe to run again
+// The expiry file also changes the two bill-return functions; here only their patched lines are needed.
+await db.exec(`
+CREATE FUNCTION public.lwb_return_count(a uuid,b jsonb,c text) RETURNS jsonb LANGUAGE sql AS $$ SELECT '{"exp_cs":0}'::jsonb $$;
+CREATE FUNCTION public.lwb_return_verify(a uuid,b boolean,c text) RETURNS jsonb LANGUAGE sql AS $$ SELECT '{"x":"EXPIRY"}'::jsonb $$;`);
+const exp=await readFile(new URL('../../lwb_return_expiry_setup.sql',import.meta.url),'utf8');
+await db.exec(exp);await db.exec(exp);
 await db.query(`insert into user_profiles values($1,'MOHIT','admin',true),($2,'VISHAL','manager',true),($3,'HARSH','warehouse',true),
   ($4,'MEHUL','sales',true),($5,'KISHAN','sales',true),($6,'YOGESH','accounts',true)`,[admin,head,gm1,sales,sales2,acc]);
 await db.query(`insert into lwb_customer_master values($1,'ROYAL TRADERS (LIMBAYAT)',true)`,[cust]);
@@ -88,4 +94,17 @@ test('send back, count again, verify -> stock; cancel',async()=>{
   await err('select lwb_gate_return_cancel($1,$2)',[r2.id,''],/why it is cancelled/);
   assert.equal((await one('select lwb_gate_return_cancel($1,$2) r',[r2.id,'typed twice'])).r.status,'CANCELLED');
   assert.equal(await bells(sales,'RETURN_VERIFY'),0);
+});
+
+test('expiry only return: saved, in the bell, verify puts it in EXPIRY',async()=>{
+  await as(gm1);
+  const r=(await one('select lwb_gate_return_add($1::jsonb) r',[P({lines:[{sku_name:'COKE 750',exp_cs:1,exp_pcs:5},{sku_name:'RG 4G',good_cs:1}]})])).r;
+  assert.equal(r.expiry_pcs,29);
+  assert.match((await one(`select message m from erp_notifications where notification_type='RETURN_VERIFY' order by id desc limit 1`)).m,/expiry 29 pcs/);
+  await as(head);
+  const l=(await one('select lwb_gate_return_list() v')).v.find(x=>x.id===r.id).lines[0];
+  assert.deepEqual([l.expiry,l.driver,l.good],[29,29,0]);
+  assert.equal((await one('select lwb_gate_return_verify($1,true) r',[r.id])).r.lines,2);
+  const m=(await db.query('select to_bucket b,qty_pcs::int q from lwb_stock_moves order by id desc limit 2')).rows.reverse();
+  assert.deepEqual(m.map(x=>[x.b,x.q]),[['EXPIRY',29],['SALEABLE',12]]);
 });

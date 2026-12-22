@@ -66,6 +66,11 @@ END $fn$;
 `);
 const sql=await readFile(new URL('../../lwb_return_verify_setup.sql',import.meta.url),'utf8');
 await db.exec(sql);await db.exec(sql); // safe to run again
+const exp=await readFile(new URL('../../lwb_return_expiry_setup.sql',import.meta.url),'utf8');
+// The expiry file also changes the no-bill functions, so those must exist too (tested in tests/return-no-bill).
+await db.exec(`ALTER TABLE public.erp_notifications ADD ref_type text, ADD ref_id text; CREATE TABLE public.lwb_customer_master(id uuid primary key,customer_name text,is_active boolean);`);
+await db.exec(await readFile(new URL('../../lwb_return_no_bill_setup.sql',import.meta.url),'utf8'));
+await db.exec(exp);await db.exec(exp);
 await db.query(`insert into user_profiles values($1,'MOHIT','admin',true),($2,'VISHAL','manager',true),($3,'HARSH','warehouse',true),
   ($4,'RAMESH','warehouse',true),($5,'MEHUL','sales',true),($6,'KISHAN','sales',true)`,[admin,head,gm1,gm2,sales,sales2]);
 await db.query(`insert into orders values($1,'LXY01422','S B TRADING',$2)`,[order,sales]);
@@ -134,4 +139,21 @@ test('send back -> count again -> verify puts stock in 4 places',async()=>{
   assert.equal(await bells(sales,'RETURN_CHECKED'),1);assert.equal(await bells(head,'RETURN_CHECKED'),0);
   await err('select lwb_return_verify($1,true)',[ret],/not waiting/);
   await as(gm1);await err('select lwb_return_count($1,$2::jsonb)',[ret,L(7,1,1,1)],/already in stock/);
+});
+
+test('expiry: counts in the total, rest is short, verify puts it in EXPIRY (not saleable)',async()=>{
+  const r2=ret.replace(/1$/,'2'),i1=li1.replace(/1$/,'8');
+  await db.query(`insert into lwb_driver_delivery_returns(id,order_id,status) values($1,$2,'APPROVED')`,[r2,order]);
+  await db.query(`insert into lwb_driver_delivery_return_items values($1,$2,'RG 4G','DAMAGE','CASE',10,10,null)`,[i1,r2]);
+  await as(gm1);
+  await err('select lwb_return_count($1,$2::jsonb)',[r2,JSON.stringify([{item_id:i1,good_cs:8,exp_cs:3}])],/driver returned only/);
+  await err('select lwb_return_count($1,$2::jsonb)',[r2,JSON.stringify([{item_id:i1,exp_cs:'x'}])],/whole cases/);
+  const c=(await one('select lwb_return_count($1,$2::jsonb) r',[r2,JSON.stringify([{item_id:i1,good_cs:6,leak_cs:1,exp_cs:2,exp_pcs:3}])])).r;
+  assert.deepEqual([c.status,c.good_pcs,c.bad_pcs,c.expiry_pcs,c.short_pcs],['WAITING',72,39,27,9]);
+  assert.match((await one(`select message m from erp_notifications where notification_type='RETURN_VERIFY' order by id desc limit 1`)).m,/expiry 27 pcs/);
+  await as(head);
+  assert.equal((await one('select lwb_return_verify_list() v')).v.find(x=>x.id===r2).lines[0].expiry,27);
+  assert.equal((await one('select lwb_return_verify($1,true) r',[r2])).r.lines,3);
+  const m=(await db.query('select to_bucket b,qty_pcs::int q,reason from lwb_stock_moves order by id desc limit 3')).rows.reverse();
+  assert.deepEqual(m.map(x=>[x.b,x.q]),[['SALEABLE',72],['LEAKAGE',12],['EXPIRY',27]]);assert.match(m[2].reason,/Expiry/);
 });
