@@ -67,15 +67,13 @@ test('Backfill: driver pins wait for a check, office pins are confirmed', async(
   assert.equal((await bells(P.old)).length,0,'no bells for old pins');
 });
 
-test('First Reached pins the party as PENDING and rings Admin + Sales Head', async()=>{
+test('First Reached pins the party as PENDING; no bell (only salesman locations are confirmed)', async()=>{
   await as(ids.drv);
   const r=await reach(oR,21.30,72.90);
   assert.equal(r.pinned,true);
   const p=await party(P.rudra);
   assert.equal(p.geo_status,'PENDING'); assert.equal(p.geo_by,ids.drv);
-  const b=await bells(P.rudra);
-  assert.deepEqual(b.map(x=>x.user_id).sort(),[ids.admin,ids.head].sort());
-  assert.match(b[0].message,/RUDRA TRADERS.*Location saved by Mehul Valvi.*Confirm or reject it\./);
+  assert.equal((await bells(P.rudra)).length,0);
 });
 
 test('Driver sees the stop as "to save" while it waits; shop photo / landmark replaced while PENDING', async()=>{
@@ -88,15 +86,13 @@ test('Driver sees the stop as "to save" while it waits; shop photo / landmark re
   assert.equal(p.landmark,'lane 3'); assert.equal(p.shop_photo,ids.drv+'/trip-1/shop-ghijkl.jpg');
 });
 
-test('Next visit by another driver replaces the waiting pin; older bell is marked read', async()=>{
+test('Next visit by another driver replaces the waiting pin', async()=>{
   await as(ids.drv2);
   const r=await reach(oR2,21.31,72.91);
   assert.equal(r.pinned,true);
   const p=await party(P.rudra);
   assert.equal(p.geo_lat,21.31); assert.equal(p.geo_by,ids.drv2); assert.equal(p.geo_status,'PENDING');
-  const b=await bells(P.rudra);
-  assert.equal(b.length,4); assert.equal(b.filter(x=>!x.is_read).length,2);
-  assert.match(b.at(-1).message,/Gopal Pawar/);
+  assert.equal((await bells(P.rudra)).length,0);
 });
 
 test('Weak GPS (> 150 m) never moves a waiting pin', async()=>{
@@ -106,7 +102,7 @@ test('Weak GPS (> 150 m) never moves a waiting pin', async()=>{
   assert.equal((await party(P.rudra)).geo_lat,21.31);
 });
 
-test('Only Admin / Sales Head see the list and decide', async()=>{
+test('Only Admin / Sales Head see the list and decide; driver pins are not in it', async()=>{
   await as(ids.acc);
   await assert.rejects(db.query(`select lwb_party_loc_list()`),/Admin or Sales Head only/);
   await assert.rejects(db.query(`select lwb_party_loc_decide($1,true,null)`,[P.rudra]),/Admin or Sales Head only/);
@@ -114,9 +110,7 @@ test('Only Admin / Sales Head see the list and decide', async()=>{
   await assert.rejects(db.query(`select lwb_party_loc_decide($1,true,null)`,[P.rudra]),/Admin or Sales Head only/);
   await as(ids.head);
   const L=(await db.query(`select lwb_party_loc_list() l`)).rows[0].l;
-  assert.deepEqual(L.map(x=>x.party),['RUDRA TRADERS','HANUMAN TRADERS','R J TRADERS']);
-  assert.equal(L[0].by,'Gopal Pawar'); assert.equal(L[0].landmark,'lane 3'); assert.equal(L[0].order_no,'LXY-3');
-  assert.equal(L[1].by,'Mehul Valvi');
+  assert.deepEqual(L,[]);
 });
 
 test('Confirm: permanent, bells read, the next Reached does not move it', async()=>{
@@ -158,7 +152,7 @@ test('Office move / set pin is confirmed at once', async()=>{
   await as(ids.admin);
   await db.query(`update lwb_customer_master set geo_lat=21.42, geo_lng=72.72, geo_set_at=now() where id=$1`,[P.newp]);
   const p=await party(P.newp);
-  assert.equal(p.geo_status,'CONFIRMED'); assert.equal(p.geo_ok_by,ids.admin);
+  assert.equal(p.geo_status,'CONFIRMED'); assert.equal(p.geo_ok_by,ids.admin); assert.equal(p.geo_by,null);
 });
 
 test('Re-running the file changes nothing', async()=>{
