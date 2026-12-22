@@ -297,6 +297,8 @@
       // Staff App Use (Mohit, 16 Dec 2026): every employee, drivers first: login made, app used today, online /
       // inactive, today's work, driver ready for a trip (lwb_staff_app_board_setup.sql). Admin only.
       {t:"Staff App Use",h:"staff-app.html",i:"users",r:"admin",k:"staff app use usage active inactive online offline login installed driver ready trip assign last seen employee 42 kaun app chala raha activity dashboard"},
+      // User Activity (Mohit, 22 Dec 2026): heatmap of who works when, outcomes and the log, from the change log. Admin only.
+      {t:"User Activity",h:"user-activity.html",i:"chart",r:"admin",k:"user activity heatmap who works when hour day actions approved edited deleted rejected log staff performance"},
       // View as user (Mohit, 7 Dec 2026): see the site exactly as one login sees it, view only (view-as.js).
       {t:"View as User",h:"users.html#viewas",i:"users",r:"admin",k:"view as user see what staff sees login as preview check user view nadim salesman"},
       // 📱 Mobile Demo (Mohit, 18 Dec 2026): any role's phone app in a phone frame on the PC; every save there is a dummy entry (view-as.js demo).

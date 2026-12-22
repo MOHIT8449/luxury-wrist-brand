@@ -196,6 +196,7 @@
         {h:"team-report.html",t:"Team Work Report",d:"Work done per staff",r:"admin manager"},
         {h:"approvals.html",t:"Approvals Pending",d:"Everything waiting for OK",r:"admin manager"},
         {h:"tasks.html",t:"Tasks",d:"Open / done tasks per person",r:ALL},
+        {h:"user-activity.html",t:"User Activity",d:"Who works when, approved / edited / deleted",r:"admin"},
         {h:"change-history.html",t:"Change History",d:"Who added / edited / deleted",r:"admin"}]]
     ];
     const canSee=x=>{const r=me.role;if(r==="admin")return true;if(String(x.r).split(" ").includes(r))return true;
