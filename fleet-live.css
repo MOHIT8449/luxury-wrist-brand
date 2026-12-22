@@ -91,3 +91,86 @@
  #liveTools #q{font-size:13px}
 }
 @media(max-width:400px){.fm-card{grid-template-columns:21% minmax(0,1fr) auto;gap:6px}.fm-card b{font-size:13px}.fm-art small{font-size:8px}.gv-head .grow{display:none}.fm-metrics span{padding:0 4px}}
+
+/* Only the Live workspace. The shared header, Google canvas and printable reports
+   keep their own colours. Do not theme generic map controls or ERP dialogs. */
+@media screen{
+ #page.fleet-live{
+   --night:#050606;--frost:#f5f3ef;--lime:#c8ff00;--surface:#151719;
+   --hair:#34383a;--sub:#b7bec2;background:var(--night)!important;color:var(--frost)
+ }
+ #page.fleet-live .gv-grid{--ink:var(--frost);--mut:var(--sub);--edge:var(--hair)}
+ #page.fleet-live .gv-head h1{color:var(--frost)!important;font-family:Manrope,system-ui,sans-serif!important;font-weight:800!important}
+ #page.fleet-live #stamp,#page.fleet-live .gv-side .erp-empty{color:var(--sub)}
+ #page.fleet-live :is(#tabs .erp-pill,#liveTools button,#liveTools input,#liveTools select,#mapTools button,#details button,#dest){
+   color:var(--frost);background:var(--surface);border:1px solid var(--hair);border-radius:9px
+ }
+ #page.fleet-live :is(#liveTools input,#liveTools select,#dest){color-scheme:dark}
+ #page.fleet-live #q::placeholder{color:var(--sub);opacity:1}
+ #page.fleet-live :is(#tabs .active,#filt button.on,#mapTools [aria-pressed=true],#details #estimate){
+   background:var(--lime);color:var(--night);border-color:var(--lime)
+ }
+ #page.fleet-live :is(#liveTools,#tabs,#side,#details,#mapTools) :focus-visible{
+   outline:2px solid var(--lime);outline-offset:1px
+ }
+ #page.fleet-live #filt button b{color:inherit}
+ #page.fleet-live #filt .run:not(.on) b{color:var(--lime)}
+ #page.fleet-live #filt :is(.idle,.load):not(.on) b{color:#ffc17c}
+ #page.fleet-live #filt .off:not(.on) b{color:#ff9c9c}
+ #page.fleet-live .gv-side{scrollbar-color:#454a4d var(--night);gap:7px}
+ #page.fleet-live .fm-card{
+   --tone:var(--sub);background:var(--surface);color:var(--mut);border-radius:13px;
+   border:1px solid var(--hair);box-shadow:none
+ }
+ #page.fleet-live .fm-card:hover{border-color:#737d83}
+ #page.fleet-live .fm-card[aria-pressed=true]{background:#1c2211;border-color:#98b936;box-shadow:inset 3px 0 var(--lime)}
+ #page.fleet-live .fm-card.run{--tone:var(--lime)}
+ #page.fleet-live .fm-card.idle{--tone:#ffc17c}
+ #page.fleet-live .fm-card.off{--tone:#ff9c9c}
+ #page.fleet-live .fm-art{background:var(--frost);border-radius:8px;padding:3px;gap:1px}
+ #page.fleet-live .fm-art small{color:#102947;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ #page.fleet-live :is(.fm-art,.fm-truck) .fbArt{filter:grayscale(1);mix-blend-mode:multiply}
+ #page.fleet-live #mapFrame{background:var(--surface);border-radius:16px}
+ #page.fleet-live #map button.fm-pin.picked{outline-color:var(--lime)}
+ #page.fleet-live #details{background:var(--surface);color:var(--frost);gap:9px}
+ #page.fleet-live .fm-summary{
+   display:flex;justify-content:space-between;align-items:center;gap:10px;
+   background:var(--frost);color:var(--night);padding:11px 15px;border-radius:12px
+ }
+ #page.fleet-live .fm-identity{flex:1;min-width:0}
+ #page.fleet-live .fm-title{flex-wrap:wrap;gap:4px 12px}
+ #page.fleet-live .fm-title b{font-size:19px;white-space:normal}
+ #page.fleet-live .fm-title span{color:#45494d;min-width:90px}
+ #page.fleet-live #pickVehicle{
+   background:white;color:var(--night);border:1px solid #bfc1c0;max-width:100%;font-size:16px
+ }
+ #page.fleet-live .fm-state{
+   display:inline-block;background:var(--night);color:var(--frost);font-weight:700;
+   font-size:11px;margin:5px 0;padding:3px 9px;border-radius:12px
+ }
+ #page.fleet-live .fm-state.run{color:var(--lime)}
+ #page.fleet-live .fm-truck{width:clamp(112px,23%,205px)}
+ #page.fleet-live .fm-truck svg{display:block;width:100%;height:auto;max-height:100px}
+ #page.fleet-live #details a,#page.fleet-live .fm-stage{color:var(--lime)}
+ #page.fleet-live #details .fm-place a{color:#102947;text-decoration:underline;text-underline-offset:2px}
+ #page.fleet-live .fm-progress{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px}
+ #page.fleet-live .fm-progress button{padding:5px 9px}
+ #page.fleet-live .fm-metrics{background:#232629}
+ #page.fleet-live .fm-metrics span+span{border-color:#414548}
+ #page.fleet-live .fm-stops .done:before{background:var(--lime);border-color:var(--lime)}
+ #page.fleet-live .fm-stops span:before{border-color:#ffc17c}
+ #page.fleet-live .gv-row{color:var(--mut)}
+ #page.fleet-live .gv-row .k{color:var(--frost)}
+ #page.fleet-live .fm-eta{flex-wrap:wrap}
+ #page.fleet-live #dest{min-width:95px}
+}
+@media screen and (max-width:900px){
+ #page.fleet-live #details{gap:6px}
+ #page.fleet-live .fm-summary{padding:9px 10px;gap:6px}
+ #page.fleet-live .fm-truck{width:32%}
+ #page.fleet-live .fm-title span{min-width:0}
+ #page.fleet-live .fm-progress{font-size:13px}
+ #page.fleet-live #liveTools #filt{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #page.fleet-live #liveTools #filt button{white-space:normal;overflow-wrap:anywhere}
+ #page.fleet-live .fm-art small{font-size:8px;letter-spacing:0}
+}

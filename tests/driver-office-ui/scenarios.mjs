@@ -11,6 +11,17 @@ const tabs = async (p, list) => { const out = {}; for (const s of list) { await 
 const search = async (p, q) => { await p.fill('#search', q); await p.waitForTimeout(150); return snap(p); };
 const clickIn = (p, card, text) => p.locator('#list .card, #list .vcard').nth(card).locator('button', {hasText: text}).click();
 
+// Godown Manager with one approved return to count, and two SKUs in SKU Master.
+export const countFx = data => { const fx = returnsFx({role: 'warehouse', rpc: {lwb_return_verify_list: {data: []}, lwb_return_count: {data}, lwb_gate_return_add: {data},
+  lwb_return_receive_lines: {data: [{item_id: 'i4', sku_name: 'COKE 750', reason: 'DAMAGE', qty_pcs: 240, pcs_per_case: 24, default_bucket: 'DAMAGE', sku_id: 's1'}]}}});
+  fx.tables.sku_master = [{sku_name: 'COKE 750', pcs_per_case: 24}, {sku_name: 'RAJNIGANDHA 4G', pcs_per_case: 12}]; return fx; };
+const box = (p, l, i) => p.locator(`#rcvBody td[data-l="${l}"] input`).nth(i);
+export const fillCount = async p => { await p.click('.tab[data-status=APPROVED]'); await settle(p);
+  await p.locator('#list button', {hasText: /count|receive|check/i}).first().click({timeout: 4000}); await p.waitForSelector('#rcvBody td[data-l="Expiry"]');
+  await box(p, '✓ Good', 0).fill('8'); await box(p, 'Expiry', 0).fill('1'); await box(p, 'Expiry', 1).fill('3'); };
+export const fillNoBill = async p => { await p.click('#addNb'); await p.waitForSelector('#nbParty'); await p.fill('#nbParty', 'OLD PARTY & CO');
+  await p.fill('.nb-sku', 'COKE 750'); await box(p, '✓ Good', 0).fill('2'); await box(p, 'Expiry', 0).fill('1'); await box(p, 'Expiry', 1).fill('5'); };
+
 export const SCENARIOS = [
   // ---------- Driver Collections ----------
   {name: 'col-accounts-1366', page: C, fx: collectionsFx()},
@@ -70,6 +81,10 @@ export const SCENARIOS = [
     run: async p => { await clickIn(p, 0, 'Approve'); await answer(p, null); return snap(p); }},
   {name: 'ret-verify-count', page: R, fx: returnsFx(), run: async p => { await p.click('.tab[data-status=VERIFY]'); await clickIn(p, 0, 'Verify & add'); await answer(p, null); return snap(p); }},
   {name: 'ret-send-back-no-note', page: R, fx: returnsFx(), run: async p => { await p.click('.tab[data-status=VERIFY]'); await clickIn(p, 0, 'Send back'); await p.waitForTimeout(150); return snap(p); }},
+  // Expiry on both count forms (22 Dec 2026, lwb_return_expiry_setup.sql): what is sent, and the warning when the SQL has not run.
+  {name: 'ret-count-expiry', page: R, fx: countFx({expiry_pcs: 27}), run: async p => { await fillCount(p); await p.click('#rcvOk'); await answer(p, null); return snap(p); }},
+  {name: 'ret-no-bill-expiry', page: R, fx: countFx({return_no: 'GR-0002', salesman: true, expiry_pcs: 29}), run: async p => { await fillNoBill(p); await p.click('#rcvOk'); await settle(p); return snap(p); }},
+  {name: 'ret-no-bill-expiry-sql-missing', page: R, fx: countFx({return_no: 'GR-0002', salesman: true}), run: async p => { await fillNoBill(p); await p.click('#rcvOk'); await settle(p); return snap(p); }},
 ];
 
 export async function runScenario(browser, base, s) {

@@ -1,5 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 22 December 2026 — Expiry on the return count (Mohit)
+`driver-returns.html`: Count return and Return without a bill have a fifth count, Expiry (`KINDS` / `KEYS`), also on the verify cards.
+`lwb_return_expiry_setup.sql` patches `lwb_return_count`, `lwb_gate_return_add` (exp_cs / exp_pcs -> line `expiry`, returns `expiry_pcs`) and both
+verify functions (-> stock place EXPIRY; Damage Register lists it under Destroy, like market damage). Run it again after a re-run of
+`lwb_return_verify_setup.sql` or `lwb_return_no_bill_setup.sql`. Party money unchanged. The driver's own return entry (reasons) has no Expiry.
+
 ## 22 December 2026 — Website and ERP action feedback
 Shared screen styles in lwb-detail.css add press and ripple feedback, an indeterminate busy line and a brief confirmation highlight.
 Draft, PO and document actions use their existing request lifecycle. PO confirmation requires the refreshed approved status.
