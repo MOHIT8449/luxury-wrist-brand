@@ -58,4 +58,6 @@ android {
 
 dependencies {
     implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
+    // Gives the phone's location to the ERP page (Chrome blocks page location inside the app without it).
+    implementation "com.google.androidbrowserhelper:locationdelegation:1.1.2"
 }
