@@ -12,6 +12,11 @@
 (function(){
   "use strict";
   var D=document,H=D.documentElement;
+  if(!D.querySelector('link[rel~="icon"]')){
+    var icon=D.createElement("link");
+    icon.rel="icon";icon.href="/favicon-32.png";icon.type="image/png";
+    D.head.appendChild(icon);
+  }
   if(window.LWBFit||H.hasAttribute("data-nofit"))return;
 
   var css=
@@ -74,8 +79,10 @@
   function run(){queued=false;fixSheets()}
   function soon(){if(!queued){queued=true;(window.requestAnimationFrame||setTimeout)(run)}}
 
-  fixSheets();
-  new MutationObserver(function(muts){
+  // Only desktop zoom needs viewport-unit compensation. A phone can render
+  // hundreds of rows without walking their styles or scanning every sheet.
+  var desktop=window.matchMedia("(min-width:1100px)");
+  var watcher=new MutationObserver(function(muts){
     var sheet=false;
     for(var i=0;i<muts.length;i++){
       var a=muts[i].addedNodes;
@@ -86,9 +93,22 @@
       }
     }
     if(sheet)soon();
-  }).observe(H,{childList:true,subtree:true});
-  D.addEventListener("DOMContentLoaded",function(){fixSheets();fixInline(D.body)});
-  window.addEventListener("load",fixSheets);
-  /* a <link> sheet loads after it is added */
-  D.addEventListener("load",function(e){if(e.target&&e.target.tagName==="LINK")fixSheets()},true);
+  });
+  function loaded(e){if(e.target&&e.target.tagName==="LINK")fixSheets()}
+  function scan(){fixSheets();fixInline(D.body)}
+  function syncZoom(){
+    watcher.disconnect();
+    D.removeEventListener("DOMContentLoaded",scan);
+    D.removeEventListener("load",loaded,true);
+    window.removeEventListener("load",fixSheets);
+    if(!desktop.matches)return;
+    watcher.observe(H,{childList:true,subtree:true});
+    scan();
+    D.addEventListener("DOMContentLoaded",scan);
+    D.addEventListener("load",loaded,true);
+    window.addEventListener("load",fixSheets);
+  }
+  if(desktop.addEventListener)desktop.addEventListener("change",syncZoom);
+  else desktop.addListener(syncZoom);
+  syncZoom();
 })();

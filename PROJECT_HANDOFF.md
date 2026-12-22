@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 22 December 2026 — Mobile navigation, supplier contacts and forms
+Phone layouts skip desktop zoom processing until the window reaches 1100px. ERP menus reset on resize
+and the keyboard tip stays clear of mobile navigation. Supplier Master links phone and email in the existing
+contact column. Users, Punch Login, Documents and Target Report controls fit narrow screens. Careers and Order use the local fonts. Home and Careers
+menus dismiss on Escape or outside click. Login flags invalid identifiers inline. Order can retry the catalog
+and retains the original OTP and order endpoints. Web order tests load the verification migrations in PGlite.
+No production database, pricing or role changes.
+
 ## 21 December 2026 — Load the vehicle now, pick the driver later (Mohit, voice)
 More vehicles than drivers (~5): the Godown Manager loads an empty vehicle while drivers are out; a returning driver takes it. Driver and
 vehicle are not a pair: any free driver, any vehicle, every trip. `lwb_driver_later_setup.sql` (new): `lwb_load_set_driver(ids, name, mobile)`
