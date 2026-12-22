@@ -14,6 +14,9 @@
 --   * Photo: private bucket lwb-delivery-pod, <user id>/party-<party id>/front-*.jpg, saved as shop_photo2 (shop front).
 --   * A driver may open the shop photos of the parties on his open trip (before: only photos he took himself).
 --
+--   * A driver's location does not count (Mohit, 22 Dec 2026): the party stays in the salesman's list and his location
+--     + photo replace the driver's. Until then the driver still uses his own pin.
+--
 -- Run after lwb_task_management_setup.sql and lwb_party_loc_confirm_setup.sql. Safe to run again.
 -- Nothing in orders, stock, payments, ledgers or Tally changes.
 SET lock_timeout = '20s';
@@ -46,9 +49,11 @@ RETURNS TABLE(customer_id uuid, customer_code text, customer_name text, city tex
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
   SELECT m.id, m.customer_code::text, m.customer_name::text, m.city::text, m.area::text, m.billing_address::text, m.mobile::text,
-    m.geo_lat IS NULL, m.shop_photo IS NULL AND m.shop_photo2 IS NULL, m.geo_status IS NOT DISTINCT FROM 'PENDING',
+    m.geo_lat IS NULL OR dr.pin, (m.shop_photo IS NULL AND m.shop_photo2 IS NULL) OR (m.geo_lat IS NOT NULL AND dr.pin),
+    m.geo_lat IS NOT NULL AND m.geo_status IS NOT DISTINCT FROM 'PENDING' AND NOT dr.pin,
     p.id, CASE WHEN p.id IS NOT NULL THEN coalesce(nullif(btrim(p.full_name), ''), 'Salesman') END
   FROM public.lwb_customer_master m
+  CROSS JOIN LATERAL (SELECT public.lwb_party_pin_by_driver(m.geo_by, m.geo_status) AS pin) dr
   LEFT JOIN public.lwb_party_salesman a ON a.customer_id = m.id
   LEFT JOIN public.user_profiles p ON p.id = a.salesman_id AND p.active = true AND lower(btrim(p.role)) IN ('sales', 'salesman')
   WHERE coalesce(m.is_active, true) AND m.merged_into IS NULL AND NOT coalesce(m.is_cash_sale, false)
@@ -125,8 +130,8 @@ BEGIN
   IF NOT public.lwb_party_shop_can(p_customer_id) THEN RAISE EXCEPTION 'Party not found in your list'; END IF;
   SELECT * INTO m FROM public.lwb_customer_master WHERE id = p_customer_id FOR UPDATE;
   IF m.id IS NULL OR NOT coalesce(m.is_active, true) OR m.merged_into IS NOT NULL THEN RAISE EXCEPTION 'Party not found in your list'; END IF;
-  v_loc := m.geo_lat IS NULL;
-  v_pic := m.shop_photo IS NULL AND m.shop_photo2 IS NULL;
+  v_loc := m.geo_lat IS NULL OR public.lwb_party_pin_by_driver(m.geo_by, m.geo_status);   -- a driver's pin is replaced
+  v_pic := (m.shop_photo IS NULL AND m.shop_photo2 IS NULL) OR (m.geo_lat IS NOT NULL AND v_loc);
   IF NOT v_loc AND NOT v_pic THEN RAISE EXCEPTION 'Location and photo of % are already saved', m.customer_name; END IF;
   IF length(v_lm) > 120 THEN RAISE EXCEPTION 'Landmark: up to 120 letters'; END IF;
 

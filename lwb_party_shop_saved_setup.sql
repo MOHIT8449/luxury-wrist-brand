@@ -3,7 +3,8 @@
 -- Mohit: after a salesman saves a shop's location and photo, nobody can see where it went, who sent it and whether it is
 -- confirmed. party-shops.html > Saved shops: photo, map, who / when and the status of every saved shop.
 --   * WAITING = Sales Head / Admin must confirm · CONFIRMED (by whom, when) · REJECTED = removed, to be saved again (reason).
---   * Admin / Sales Head see every shop (also the ones drivers saved). A salesman sees his own parties and their photos.
+--   * A driver's location is not in this list (Mohit, 22 Dec 2026): that shop is still to be saved by the salesman.
+--   * Admin / Sales Head see every shop. A salesman sees his own parties and their photos.
 --
 --   * Undo (Mohit, 22 Dec 2026): lwb_party_loc_undo puts a confirmed shop back to WAITING; then Confirm or Reject as usual.
 --     Nothing is deleted by Undo itself. Admin / Sales Head only.
@@ -26,27 +27,27 @@ BEGIN
         NOT b.need_loc AND NOT b.need_photo AS done,   -- same rules as the Done / Done today numbers (lwb_party_shop_progress)
         NOT b.need_loc AND NOT b.need_photo AND EXISTS (SELECT 1 FROM public.lwb_party_shop_fills t
           WHERE t.customer_id = c.id AND (t.filled_at AT TIME ZONE 'Asia/Kolkata')::date = public.lwb_task_today()) AS today,
-        CASE WHEN c.geo_lat IS NULL THEN 'REJECTED' WHEN c.geo_status IS NOT DISTINCT FROM 'PENDING' THEN 'WAITING' ELSE 'CONFIRMED' END AS status,
-        coalesce(c.geo_lat, f.lat) AS lat, coalesce(c.geo_lng, f.lng) AS lng,
-        CASE WHEN c.geo_lat IS NULL THEN f.accuracy_m ELSE c.geo_acc END AS acc,
-        CASE WHEN c.geo_lat IS NULL THEN f.landmark ELSE c.landmark END AS landmark,
-        c.shop_photo, CASE WHEN c.geo_lat IS NULL THEN f.photo ELSE c.shop_photo2 END AS shop_photo2,
-        CASE WHEN c.geo_lat IS NULL OR c.geo_set_at IS NULL THEN f.filled_at ELSE greatest(c.geo_set_at, f.filled_at) END AS at,
+        CASE WHEN b.need_loc THEN 'REJECTED' WHEN c.geo_status IS NOT DISTINCT FROM 'PENDING' THEN 'WAITING' ELSE 'CONFIRMED' END AS status,
+        CASE WHEN b.need_loc THEN f.lat ELSE c.geo_lat END AS lat, CASE WHEN b.need_loc THEN f.lng ELSE c.geo_lng END AS lng,
+        CASE WHEN b.need_loc THEN f.accuracy_m ELSE c.geo_acc END AS acc,
+        CASE WHEN b.need_loc THEN f.landmark ELSE c.landmark END AS landmark,
+        CASE WHEN NOT b.need_loc THEN c.shop_photo END AS shop_photo, CASE WHEN b.need_loc THEN f.photo ELSE c.shop_photo2 END AS shop_photo2,
+        CASE WHEN b.need_loc OR c.geo_set_at IS NULL THEN f.filled_at ELSE greatest(c.geo_set_at, f.filled_at) END AS at,
         nullif(btrim(coalesce(sv.full_name, '')), '') AS by,
         lower(btrim(sv.role)) IN ('sales', 'salesman') AS by_sales,
-        CASE WHEN c.geo_lat IS NOT NULL THEN nullif(btrim(coalesce(ok.full_name, '')), '') END AS ok_by,
-        CASE WHEN c.geo_lat IS NOT NULL THEN c.geo_ok_at END AS ok_at,
-        CASE WHEN c.geo_lat IS NULL THEN (SELECT substring(n.message FROM 'Reason: (.*)\. Go to the shop') FROM public.erp_notifications n
+        CASE WHEN NOT b.need_loc THEN nullif(btrim(coalesce(ok.full_name, '')), '') END AS ok_by,
+        CASE WHEN NOT b.need_loc THEN c.geo_ok_at END AS ok_at,
+        CASE WHEN b.need_loc THEN (SELECT substring(n.message FROM 'Reason: (.*)\. Go to the shop') FROM public.erp_notifications n
           WHERE n.notification_type = 'PARTY_SHOP_REDO' AND n.user_id = f.filled_by AND n.ref_id = c.id::text ORDER BY n.id DESC LIMIT 1) END AS reason,
-        CASE WHEN g->>'lat' IS NOT NULL THEN round(public.lwb_geo_m(coalesce(c.geo_lat, f.lat), coalesce(c.geo_lng, f.lng),
+        CASE WHEN g->>'lat' IS NOT NULL THEN round(public.lwb_geo_m(CASE WHEN b.need_loc THEN f.lat ELSE c.geo_lat END, CASE WHEN b.need_loc THEN f.lng ELSE c.geo_lng END,
           (g->>'lat')::double precision, (g->>'lng')::double precision)) END AS godown_m
       FROM public.lwb_party_shop_base() b
       JOIN public.lwb_customer_master c ON c.id = b.customer_id
       LEFT JOIN LATERAL (SELECT x.* FROM public.lwb_party_shop_fills x WHERE x.customer_id = c.id
                          ORDER BY (x.lat IS NOT NULL) DESC, x.id DESC LIMIT 1) f ON true
-      LEFT JOIN public.user_profiles sv ON sv.id = coalesce(CASE WHEN c.geo_lat IS NOT NULL THEN c.geo_by END, f.filled_by, c.geo_ok_by)
+      LEFT JOIN public.user_profiles sv ON sv.id = coalesce(CASE WHEN NOT b.need_loc THEN c.geo_by END, f.filled_by, c.geo_ok_by)
       LEFT JOIN public.user_profiles ok ON ok.id = c.geo_ok_by
-      WHERE (c.geo_lat IS NOT NULL OR f.lat IS NOT NULL)
+      WHERE (NOT b.need_loc OR f.lat IS NOT NULL)
         AND (v_role IN ('admin', 'manager') OR b.owner_id = auth.uid())
     ) z), '[]'::jsonb);
 END $fn$;
@@ -62,7 +63,7 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Party not found'; END IF;
   IF v.geo_lat IS NULL OR v.geo_status IS NOT DISTINCT FROM 'PENDING' THEN RAISE EXCEPTION 'This location is not confirmed'; END IF;
   UPDATE public.lwb_customer_master SET geo_status = 'PENDING', geo_ok_by = NULL, geo_ok_at = NULL,
-    geo_by = coalesce(geo_by, (SELECT f.filled_by FROM public.lwb_party_shop_fills f WHERE f.customer_id = p_id AND f.lat IS NOT NULL ORDER BY f.id DESC LIMIT 1))
+    geo_by = coalesce(geo_by, (SELECT f.filled_by FROM public.lwb_party_shop_fills f WHERE f.customer_id = p_id AND f.lat IS NOT NULL ORDER BY f.id DESC LIMIT 1), geo_ok_by, auth.uid())
    WHERE id = p_id;
   RETURN jsonb_build_object('ok', true, 'party', v.customer_name);
 END $fn$;
