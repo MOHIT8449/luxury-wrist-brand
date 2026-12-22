@@ -31,8 +31,10 @@ safe: every later APK must be signed with the same key to update the app.
 ## Location on ERP pages inside the app (new APK required, 22 Dec 2026)
 The app declares Android location permission, so Chrome asks the app when a page wants the location.
 `ErpDelegationService` (`locationdelegation` library) answers it. Older APKs have no answer, so every page got
-"blocked" in the app even with location allowed in the phone settings; Chrome itself worked. A salesman is asked
-for location once on opening the app (shop pin, `party-shops.html`); "While using the app" is enough.
+"blocked" in the app even with location allowed in the phone settings; Chrome itself worked. Every untracked
+login is asked for location once on opening the app; "While using the app" is enough. A page can also open the Allow
+popup with `lwb-driver-gps://location` (visible screen; Android drops popups started from the background service).
+The app opens the ERP with `?apk=<build>`, so a page can tell the app from the home screen icon (Chrome).
 
 ## Google Play
 - Upload `lwb-erp.aab` from the `android-app` release (same link as above, ending in `.aab`).

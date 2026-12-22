@@ -6,6 +6,13 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 22 December 2026 — Shop location: still blocked after the app update (Mohit)
+No Allow popup came for Admin: the new app asked only salesmen, and Android drops the popup when Chrome asks through the app's background
+service. Now every untracked login is asked on opening the app, and the page has an "Allow location" button (`lwb-driver-gps://location`
+opens the app's visible permission screen; an old app gets the new APK instead). Salesmen had no login in the Android app at all: they use
+the home screen icon, which is Chrome, so Chrome's permission counts. `ERPShell.apkBuild()` (`?apk=<build>`) tells the two apart, the page
+shows the right steps and "Opened from: ..." for screenshots. New APK needed.
+
 ## 22 December 2026 — "Location is blocked" in the Android app (Mohit: solve the problem)
 A salesman could not pin a shop. Cause: the app (Trusted Web Activity) declares location permission but had no location handler, and Chrome
 then answers "blocked" to every page in the app, whatever the phone settings say. Fix: `ErpDelegationService` + `locationdelegation` in
