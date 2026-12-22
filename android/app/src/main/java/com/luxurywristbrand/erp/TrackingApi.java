@@ -117,13 +117,11 @@ final class TrackingApi {
         if(me.optString("role").isEmpty())throw new Exception("This login is not an active ERP staff login");
         clear();
         save(next);
-        context.getSharedPreferences("driver-gps",0).edit().putBoolean("tracked",me.optBoolean("tracked")).putString("role",me.optString("role")).commit();
+        context.getSharedPreferences("driver-gps",0).edit().putBoolean("tracked",me.optBoolean("tracked")).commit();
         return me;
     }
     boolean hasSession() { return !context.getSharedPreferences("driver-gps",0).getString("session","").isEmpty(); }
     boolean tracked() { return context.getSharedPreferences("driver-gps",0).getBoolean("tracked",true); }
-    String role() { return context.getSharedPreferences("driver-gps",0).getString("role",""); }
-    void setRole(String v) { context.getSharedPreferences("driver-gps",0).edit().putString("role",v).commit(); }
     boolean agreed() { return context.getSharedPreferences("driver-gps",0).getBoolean("agreed",false); }
     void setTracked(boolean v) { context.getSharedPreferences("driver-gps",0).edit().putBoolean("tracked",v).commit(); }
     void setAgreed() { context.getSharedPreferences("driver-gps",0).edit().putBoolean("agreed",true).commit(); }
