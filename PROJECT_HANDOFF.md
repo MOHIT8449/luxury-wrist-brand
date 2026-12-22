@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 22 December 2026 — Shop location and photo when a party is made (Mohit)
+`party-place.js` (`LWBPartyPlace.mount`) is one box used by the New Party dialog of `order-entry.html` and the new / edit popup of
+`customer-master.html`: GPS, point on the map, Google Maps link (`/api/map-link` opens short links), shop photo, landmark, "Only picks up from our
+godown" (`lwb_customer_master.pickup_only`). It is optional: `lwb_party_place_save` saves what is given and `lwb_party_shop_new_task` gives the party's
+owner (salesman, else Sales Head) a one-shop task for the rest, due in 2 days. Bulk add and Excel call `lwb_party_shop_new_tasks`. Later changes from
+Party Master are Admin only. A pickup-only party gets the task at its first delivery PO. A map point has no accuracy, so the salesman's one still
+needs the office confirm. Files: `lwb_party_place_setup.sql`, `lwb_party_shop_task_setup.sql`. Test: `tests/party-shop-task`.
+
 ## 22 December 2026 — Tasks: board + every task opens with full details (Mohit)
 On a phone Tasks opened on the people overview, where the only "Tasks" button was hidden: nothing could be opened. Now `tasks.html` opens on **Tasks**
 (`task-board.js`, `LWBTaskBoard`): Board / List / Timeline, one card per piece of work however many people got it (grouped by the start of `auto_key`,

@@ -842,7 +842,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261219nd"><link rel="stylesheet" href="po-gold-theme.css?v=20261206a">
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
-<script src="brand-filter.js"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js?v=20261206s"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261218c"></script>
+<script src="brand-filter.js"></script><script src="party-place.js?v=20261222a"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js?v=20261206s"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261218c"></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
 </head>
 
@@ -1205,6 +1205,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
       <label>GSTIN<input id="pdGstin" maxlength="15" autocomplete="off" placeholder="15 characters" oninput="this.value=this.value.toUpperCase()"></label>
     </div>
     <p class="pd-note" id="pdPanNote">PAN / GSTIN optional. If the party gives it later, fill it with "Fill details".</p>
+    <div id="pdPlace" hidden></div>
     <div class="pd-loc" id="pdLocRow">
       <button type="button" id="pdLocBtn">📍 Shop location</button>
       <span id="pdLocText">Optional. Stand at the shop and tap.</span>
@@ -1543,6 +1544,7 @@ function renderPartyKyc() {
 }
 
 let partyDialogMode = "new";
+let partyPlace = null;   // shop location + photo of a new party (party-place.js)
 function openPartyDialog(mode) {
   partyDialogMode = mode;
   setPartyMenu(false);
@@ -1568,6 +1570,10 @@ function openPartyDialog(mode) {
   set("pdPan", k.pan, has(k.pan));
   set("pdGstin", k.gstin, has(k.gstin));
   resetPartyLocation(mode === "fill" && k.has_location);
+  const placeBox = document.getElementById("pdPlace");
+  partyPlace = mode === "new" && window.LWBPartyPlace ? LWBPartyPlace.mount(placeBox, {db}) : null;
+  placeBox.hidden = !partyPlace;
+  if (partyPlace) document.getElementById("pdLocRow").hidden = true;
   document.getElementById("partyDlg").showModal();
   const first = [...document.querySelectorAll("#partyForm input, #partyForm textarea")]
     .find(el => !el.readOnly && !el.closest("[hidden]") && !el.value);
@@ -1602,9 +1608,11 @@ document.getElementById("partyForm").addEventListener("submit", async (event) =>
       if (error) return fail(partySetupMissing(error) || /PAN or GSTIN/.test(error.message)
         ? "PAN optional / shop location needs one setup step (lwb_party_pan_optional_location_setup.sql). Ask Admin."
         : error.message);
+      let place = {};
+      if (partyPlace) try { place = await partyPlace.save(data.id, true); } catch (e) { place = {error: e.message}; }
       document.getElementById("partyDlg").close();
       pickParty(data);
-      ERPShell.toast(data.customer_name + " added to Party Master and selected.");
+      ERPShell.toast(data.customer_name + " added to Party Master and selected." + (partyPlace ? LWBPartyPlace.told(place) : ""), place.error ? "error" : undefined);
     }
   } finally {
     btn.disabled = false;
