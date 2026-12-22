@@ -67,7 +67,18 @@
     .po-seg button{height:33px;border:0;background:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:0 10px;cursor:pointer;color:var(--erp-muted)}
     .po-seg button+button{border-left:1.5px solid var(--erp-line)}
     .po-seg button.on[data-t=GST]{background:#1b7f3b;color:#fff}.po-seg button.on[data-t=PAN]{background:#1f5fbf;color:#fff}
+    .po-seg button.on[data-t=NO]{background:#a15c00;color:#fff}
     .po-row input.tx{width:170px;letter-spacing:.5px}
+    /* Mohit (22 Dec 2026): PAN is a must, or a reason why there is none (lwb_party_pan_reason_setup.sql). */
+    .po-row select.rs,.po-sub select.rs{height:36px;border:1.5px solid #d9a441;border-radius:6px;padding:0 6px;font:inherit;font-size:13px;background:#fffaf0;min-width:0;width:255px}
+    .po-row input.ro,.po-sub input.ro{width:170px;text-transform:none;border-color:#d9a441}
+    .po-sub select.rs,.po-sub input.ro{height:32px}
+    .po-row select.err{border-color:var(--erp-red);background:var(--erp-red-soft)}.po-sub select.err{border-color:var(--erp-red);background:var(--erp-red-soft)}
+    .po-row [hidden],.po-sub [hidden]{display:none!important}
+    .po-why{display:block;font-size:12px;color:#8a5200;overflow-wrap:anywhere}.po-why b{display:inline!important;font-size:12px!important}
+    .po-tag.why{background:#fff4e0;color:#a15c00}
+    .po-chip.rsn b{color:#a15c00}.po-chip.rsn.on b{color:#fff}
+    .po-again{height:36px;padding:0 10px;white-space:nowrap}.po-sub .po-again,.po-sub .po-nop{height:32px;padding:0 10px;white-space:nowrap}
     .po-bn{font-size:11.5px;font-weight:700;border:0;border-radius:10px;padding:1px 8px;margin-left:4px;cursor:pointer;background:#eef1f5;color:#4b5763;font-family:inherit}
     .po-bn.pend{background:#fdecea;color:#c62828}.po-bn.ok{background:#e6f5ec;color:#1b7f3b}
     .po-sub{background:#fafbfc;border-bottom:1px solid #f0f2f5;padding:4px 12px 8px 28px}
@@ -87,6 +98,8 @@
       .po-row .who{flex:1 1 100%}
       .po-row input.nm{flex:1 1 100%;width:auto}
       .po-row input.tx{flex:1;width:auto}
+      .po-row select.rs{flex:1;width:auto}.po-row[data-t=NO] .po-seg{flex:1 1 100%}.po-row[data-t=NO] .po-seg button{flex:1}.po-row input.ro{flex:1 1 100%;width:auto;order:8}
+      .po-sub select.rs{flex:1 1 100%;width:auto}.po-sub input.ro{flex:1 1 100%;width:auto;order:8}
       .po-row .hint{flex:1 1 100%;order:9;width:auto;margin-top:-4px}
       .po-chip{height:30px;padding:0 9px;font-size:12px}
       .po-sub{padding:4px 10px 8px 14px}.po-sub .bnr{flex-wrap:wrap}.po-sub .bnr b{flex:1 1 100%}
@@ -113,29 +126,45 @@
       <button type="button" class="sl-btn ghost" id="refresh">Refresh</button>
     </div>
     <section class="po-card"><div id="list">Loading...</div></section>
-    <p class="sl-note">Choose <b>GST</b> (15-letter GSTIN, PAN is taken from it) or <b>PAN</b> (PAN card only, 5 letters + 4 numbers + 1 letter). Owner name is a must for parties in "Owner name pending". Press Save (or Enter).</p>
+    <p class="sl-note">Choose <b>GST</b> (15-letter GSTIN, PAN is taken from it) or <b>PAN</b> (PAN card only, 5 letters + 4 numbers + 1 letter). One of them is a must. If the party is not giving it, press <b>No PAN</b> and choose the reason: the party leaves the pending list and stays under "No PAN: reason given" until its number is saved. Press Save (or Enter).</p>
   </main>
   <script>
     const S=LWBSales,{client,el,esc,fmt}=S;
-    let me=null,head=false,rows=[],prog=[],filledNow=0,tab=null,names=new Map(),open=new Set();
-    const setupMsg=m=>/lwb_party_(owner|tax)/.test(m||"")?"Party list is being set up. Please try again in a few minutes.":m;
+    let me=null,head=false,rows=[],prog=[],filledNow=0,tab=null,names=new Map(),open=new Set(),why=new Map(),noPan=new Set();
+    const setupMsg=m=>/lwb_party_(owner|tax|pan)/.test(m||"")?"Party list is being set up. Please try again in a few minutes.":m;
     const up=v=>String(v||"").trim().replace(/\s+/g," ").toUpperCase();
     const panOk=v=>/^[A-Z]{5}\d{4}[A-Z]$/.test(v);
     const gstOk=v=>/^[0-3]\d[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(v);
     const nameOk=v=>v.length>=2&&/[A-Z]/.test(v);
     const TABS=[["own","Owner name pending",x=>x.owner_pending],["GST","GST",x=>x.tax_reg==="GST"],["PAN","PAN only",x=>x.tax_reg==="PAN"],
-      ["none","Not given",x=>!x.tax_reg],["bn","Other names: PAN pending",x=>bnPend(x)>0],["all","All",()=>true]];
+      ["none","GST / PAN pending",x=>!x.tax_reg&&!x.cash&&!whyOf(x)],["rsn","No PAN: reason given",x=>!x.tax_reg&&!!whyOf(x)||bnOf(x).some(n=>!n.pan&&whyOf(x,n))],["bn","Other names: PAN pending",x=>bnPend(x)>0],["all","All",()=>true]];
     // Mohit (15 Dec 2026): other bill names of a group party (kachcha bills, e.g. ROHIT TRADERS under SHREE JAGDISH
     // TRADERS) each need their own PAN; the ledger stays on the main party (lwb_party_bill_name_pan_setup.sql).
-    const bnOf=x=>names.get(x.customer_id)||[],bnPend=x=>bnOf(x).filter(n=>!n.pan).length;
+    const bnOf=x=>names.get(x.customer_id)||[],bnPend=x=>bnOf(x).filter(n=>!n.pan&&!whyOf(x,n)).length;
+    // Reason why a party (or its other bill name n) has no PAN: {reason,by_name,given_at}. "" key = the party itself.
+    const wKey=(id,k)=>id+"|"+(k||""),whyOf=(x,n)=>why.get(wKey(x.customer_id,n&&n.tally_key));
+    const pendOf=x=>x.owner_pending||(!x.tax_reg&&!x.cash&&!whyOf(x));
+    const REASONS=["Party is not giving the PAN card","Party will give the PAN later","Party has no PAN card yet"];
+    const whyLine=w=>'<span class="po-why">No PAN: <b>'+esc(w.reason)+"</b> · "+esc([w.by_name,w.given_at?LWBDate.d(w.given_at):""].filter(Boolean).join(" · "))+"</span>";
+    function whyBox(cur,hide,who){
+      const other=cur&&!REASONS.includes(cur),h=hide?" hidden":"";
+      return '<select class="rs"'+h+' aria-label="Reason for no PAN, '+esc(who)+'"><option value="">Choose reason *</option>'+REASONS.map(t=>"<option"+(t===cur?" selected":"")+">"+esc(t)+"</option>").join("")+
+        '<option value="*"'+(other?" selected":"")+'>Other reason (type)</option></select><input class="ro" type="text" maxlength="200" autocomplete="off" placeholder="Type the reason *" value="'+esc(other?cur:"")+'"'+(hide||!other?" hidden":"")+' aria-label="Other reason, '+esc(who)+'">';
+    }
+    // The chosen reason, or null (marks the empty box and shows a message).
+    function readWhy(box){
+      const s=box.querySelector(".rs"),o=box.querySelector(".ro"),v=s.value==="*"?o.value.trim().replace(/\s+/g," "):s.value;
+      if(v.length>=5)return v;
+      const f=s.value==="*"?o:s;f.classList.add("err");f.focus();toast(s.value==="*"?"Type the reason (at least 5 letters).":"Choose why there is no PAN.","error");return null;
+    }
     const inTab=(x,t)=>TABS.find(z=>z[0]===t)[2](x);
 
     function kpis(){
-      const pend=rows.filter(x=>x.owner_pending).length,filled=prog.reduce((s,x)=>s+(x.filled||0),0)||filledNow,today=prog.reduce((s,x)=>s+(x.filled_today||0),0)||filledNow;
+      const pend=rows.filter(pendOf).length,filled=prog.reduce((s,x)=>s+(x.filled||0),0)||filledNow,today=prog.reduce((s,x)=>s+(x.filled_today||0),0)||filledNow;
       const all=pend+filled,pc=all?Math.round(filled/all*100):100;
       el("kpis").innerHTML=
-        '<div class="po-kpi red"><span>Owner name '+(head?"pending":"pending (mine)")+"</span><b>"+fmt(pend)+"</b></div>"+
-        '<div class="po-kpi green"><span>Owner name done</span><b>'+fmt(filled)+'</b><div class="po-bar"><i style="width:'+pc+'%"></i></div></div>'+
+        '<div class="po-kpi red"><span>'+(head?"Pending":"Pending (mine)")+"</span><b>"+fmt(pend)+"</b></div>"+
+        '<div class="po-kpi green"><span>Done</span><b>'+fmt(filled)+'</b><div class="po-bar"><i style="width:'+pc+'%"></i></div></div>'+
         '<div class="po-kpi"><span>Done today</span><b>'+fmt(today)+"</b></div>";
     }
     function chips(){
@@ -169,20 +198,20 @@
       kpis();chips();
       const L=list().sort((a,b)=>head?String(a.owner_name||"").localeCompare(String(b.owner_name||""))||String(a.customer_name).localeCompare(b.customer_name):String(a.customer_name).localeCompare(b.customer_name));
       if(!rows.length){el("list").innerHTML='<div class="po-none">No party in your list.</div>';return}
-      if(!L.length){el("list").innerHTML='<div class="po-none">'+(tab==="own"?"✓ Owner name of every party is done.":tab==="none"?"✓ GST / PAN of every party is given.":'<span style="color:var(--erp-muted)">No party matches.</span>')+"</div>";return}
+      if(!L.length){el("list").innerHTML='<div class="po-none">'+(tab==="own"?"✓ Owner name of every party is done.":tab==="none"?"✓ Every party has a GST / PAN or a reason.":'<span style="color:var(--erp-muted)">No party matches.</span>')+"</div>";return}
       let h="",grp=null;
       L.slice(0,400).forEach(x=>{
         const g=x.owner_name||"Office (no salesman)";
         if(head&&g!==grp){grp=g;h+='<div class="po-group">'+esc(g)+" · "+L.filter(r=>(r.owner_name||"Office (no salesman)")===g).length+" parties</div>"}
-        const t=x.tax_reg||"",no=t==="GST"?x.gstin||"":x.pan||"";
-        h+='<div class="po-row" data-id="'+esc(x.customer_id)+'" data-t="'+t+'"><div class="who"><b>'+esc(x.customer_name)+" "+typeTag(x)+
+        const w=x.tax_reg?null:whyOf(x),t=x.tax_reg||(w||noPan.has(x.customer_id)?"NO":""),no=t==="GST"?x.gstin||"":x.pan||"",N=t==="NO";
+        h+='<div class="po-row" data-id="'+esc(x.customer_id)+'" data-t="'+t+'"><div class="who"><b>'+esc(x.customer_name)+" "+(w?'<span class="po-tag why">No PAN: reason given</span>':typeTag(x))+
           (x.owner_pending?(x.contact_person?'<span class="po-tag has">name saved · check</span>':'<span class="po-tag no">no name</span>'):"")+"</b><small>"+
-          esc([x.customer_code,x.city,x.mobile,!x.owner_pending&&x.contact_person?"Owner: "+x.contact_person:""].filter(Boolean).join(" · "))+bnBtn(x)+"</small></div>"+
+          esc([x.customer_code,x.city,x.mobile,!x.owner_pending&&x.contact_person?"Owner: "+x.contact_person:""].filter(Boolean).join(" · "))+bnBtn(x)+"</small>"+(w?whyLine(w):"")+"</div>"+
           (x.owner_pending?'<input class="nm" type="text" maxlength="100" autocomplete="off" placeholder="Owner name *" value="'+esc(x.contact_person||"")+'" aria-label="Owner name for '+esc(x.customer_name)+'">':"")+
-          '<span class="po-seg" role="group" aria-label="GST or PAN"><button type="button" data-t="GST"'+(t==="GST"?' class="on"':"")+'>GST</button><button type="button" data-t="PAN"'+(t==="PAN"?' class="on"':"")+">PAN</button></span>"+
-          '<input class="tx" type="text" maxlength="15" autocomplete="off" placeholder="'+(t==="GST"?"GSTIN (15)":t==="PAN"?"PAN (10)":"GSTIN or PAN")+'" value="'+esc(no)+'" aria-label="GSTIN or PAN for '+esc(x.customer_name)+'">'+
-          '<button type="button" class="sl-btn" data-save>Save</button><span class="hint">'+esc(no?hint(t,no):x.owner_pending?"GST / PAN optional now":hint(t,""))+"</span></div>"+
-          (open.has(x.customer_id)||(tab==="bn"&&bnPend(x))?subPanel(x):"");
+          '<span class="po-seg" role="group" aria-label="GST or PAN"><button type="button" data-t="GST"'+(t==="GST"?' class="on"':"")+'>GST</button><button type="button" data-t="PAN"'+ (t==="PAN"?' class="on"':"")+">PAN</button>"+(x.tax_reg?"":'<button type="button" data-t="NO"'+(N?' class="on"':"")+">No PAN</button>")+"</span>"+
+          '<input class="tx"'+(N?" hidden":"")+' type="text" maxlength="15" autocomplete="off" placeholder="'+(t==="GST"?"GSTIN (15)":t==="PAN"?"PAN (10)":"GSTIN or PAN")+'" value="'+esc(no)+'" aria-label="GSTIN or PAN for '+esc(x.customer_name)+'">'+(x.tax_reg?"":whyBox(w&&w.reason,!N,x.customer_name))+
+          '<button type="button" class="sl-btn" data-save>Save</button>'+(w&&head?'<button type="button" class="sl-btn ghost po-again" data-again>Ask again</button>':"")+'<span class="hint">'+esc(N?"":hint(t,no))+"</span></div>"+
+          (open.has(x.customer_id)||(tab==="bn"&&bnPend(x))||(tab==="rsn"&&x.tax_reg)?subPanel(x):"");
       });
       if(L.length>400)h+='<div class="po-group">Showing 400 of '+L.length+". Search to find others.</div>";
       el("list").innerHTML=h;
@@ -190,14 +219,15 @@
     function bnBtn(x){
       const L=bnOf(x),p=bnPend(x);
       if(!L.length)return me.role==="admin"?' <button type="button" class="po-bn" data-bn="'+esc(x.customer_id)+'">+ other bill name</button>':"";
-      return ' <button type="button" class="po-bn '+(p?"pend":"ok")+'" data-bn="'+esc(x.customer_id)+'">👥 '+L.length+" other name"+(L.length>1?"s":"")+(p?" · "+p+" PAN pending":" · PAN ✓")+"</button>";
+      return ' <button type="button" class="po-bn '+(p?"pend":"ok")+'" data-bn="'+esc(x.customer_id)+'">👥 '+L.length+" other name"+(L.length>1?"s":"")+(p?" · "+p+" PAN pending":L.some(n=>!n.pan)?" · reason given":" · PAN ✓")+"</button>";
     }
     function subPanel(x){
       const L=bnOf(x);
-      let h='<div class="po-sub" data-sub="'+esc(x.customer_id)+'"><div class="lbl">Other bill names (kachcha). Ledger stays on '+esc(x.customer_name)+". PAN is a must.</div>";
-      L.forEach(n=>{h+='<div class="bnr" data-bname="'+esc(n.bill_name)+'"><b>'+esc(n.bill_name)+(n.pan?'<small>PAN '+esc(n.pan)+"</small>":' <span class="po-tag nil">PAN pending</span>')+"</b>"+
-        '<input class="bp" type="text" maxlength="10" autocomplete="off" placeholder="PAN (10) *" value="'+esc(n.pan||"")+'" aria-label="PAN for '+esc(n.bill_name)+'">'+
-        '<button type="button" class="sl-btn" data-bsave>Save</button></div>'});
+      let h='<div class="po-sub" data-sub="'+esc(x.customer_id)+'"><div class="lbl">Other bill names (kachcha). Ledger stays on '+esc(x.customer_name)+". PAN is a must, or a reason.</div>";
+      L.forEach(n=>{const w=n.pan?null:whyOf(x,n);h+='<div class="bnr" data-bname="'+esc(n.bill_name)+'"><b>'+esc(n.bill_name)+(n.pan?'<small>PAN '+esc(n.pan)+"</small>":w?' <span class="po-tag why">No PAN: reason given</span>'+whyLine(w):' <span class="po-tag nil">PAN pending</span>')+"</b>"+
+        '<input class="bp" type="text" maxlength="10" autocomplete="off" placeholder="PAN (10) *" value="'+esc(n.pan||"")+'" aria-label="PAN for '+esc(n.bill_name)+'">'+(n.pan?"":whyBox(w&&w.reason,true,n.bill_name))+
+        '<button type="button" class="sl-btn" data-bsave>Save</button>'+(n.pan?"":'<button type="button" class="sl-btn ghost po-nop" data-bno>'+(w?"Change reason":"No PAN")+"</button>")+
+        (w&&head?'<button type="button" class="sl-btn ghost po-again" data-bagain>Ask again</button>':"")+"</div>"});
       if(me.role==="admin")h+='<div class="bnr" data-bnew="1"><input class="bnm" type="text" maxlength="120" autocomplete="off" placeholder="New bill name (as in Tally)" aria-label="New bill name">'+
         '<input class="bp" type="text" maxlength="10" autocomplete="off" placeholder="PAN (10) *" aria-label="PAN for new bill name"><button type="button" class="sl-btn ghost" data-bsave>+ Add</button></div>';
       return h+"</div>";
@@ -206,7 +236,14 @@
       const sub=r.closest(".po-sub"),id=sub.dataset.sub,inp=r.querySelector(".bp"),nmI=r.querySelector(".bnm"),btn=r.querySelector("[data-bsave]");
       const name=nmI?up(nmI.value):r.dataset.bname,pan=up(inp.value).replace(/\s/g,"");
       if(nmI&&!name){nmI.classList.add("err");nmI.focus();toast("Type the bill name.","error");return}
-      if(!panOk(pan)){inp.classList.add("err");inp.focus();toast("PAN is a must: 5 letters + 4 numbers + 1 letter (e.g. ABCDE1234F).","error");return}
+      if(r.dataset.no){
+        const reason=readWhy(r);if(!reason)return;
+        btn.disabled=true;btn.textContent="Saving...";
+        const {data,error}=await client.rpc("lwb_party_pan_reason_set",{p_customer_id:id,p_reason:reason,p_bill_name:name});
+        if(error){btn.disabled=false;btn.textContent="Save";toast(setupMsg(error.message),"error");return}
+        why.set(wKey(id,data.tally_key),data);open.add(id);toast("Reason saved: "+name,"success");draw();return;
+      }
+      if(!panOk(pan)){inp.classList.add("err");inp.focus();toast("PAN is a must: 5 letters + 4 numbers + 1 letter (e.g. ABCDE1234F)."+(nmI?"":" Party not giving it? Press No PAN."),"error");return}
       btn.disabled=true;const old=btn.textContent;btn.textContent="Saving...";
       const {data,error}=await client.rpc("lwb_party_bill_name_set",{p_customer_id:id,p_bill_name:name,p_pan:pan});
       if(error){btn.disabled=false;btn.textContent=old;toast(setupMsg(error.message),"error");return}
@@ -216,14 +253,27 @@
     }
     function setType(row,t){
       row.dataset.t=t;row.querySelectorAll(".po-seg button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+      const no=t==="NO",sel=row.querySelector(".rs");
+      if(sel){sel.hidden=!no;row.querySelector(".ro").hidden=!no||sel.value!=="*"}
+      no?noPan.add(row.dataset.id):noPan.delete(row.dataset.id);row.querySelector(".tx").hidden=no;
+      if(no){row.querySelector(".hint").textContent="";return}
       const n=row.querySelector(".tx");n.placeholder=t==="GST"?"GSTIN (15)":"PAN (10)";row.querySelector(".hint").textContent=hint(t,n.value);
     }
+    // Other bill name: switch between typing the PAN and choosing the reason.
+    function bnMode(r){
+      const no=!r.dataset.no,s=r.querySelector(".rs");no?r.dataset.no="1":delete r.dataset.no;
+      s.hidden=!no;r.querySelector(".ro").hidden=!no||s.value!=="*";r.querySelector(".bp").hidden=no;
+      r.querySelector("[data-bno]").textContent=no?"Type PAN":"No PAN";(no?s:r.querySelector(".bp")).focus();
+    }
     async function load(){
-      const [r,p,b]=await Promise.all([client.rpc("lwb_party_tax_list"),head?client.rpc("lwb_party_owner_progress"):Promise.resolve({data:[]}),client.rpc("lwb_party_bill_names")]);
+      const [r,p,b,y,c]=await Promise.all([client.rpc("lwb_party_tax_list"),head?client.rpc("lwb_party_owner_progress"):Promise.resolve({data:[]}),client.rpc("lwb_party_bill_names"),
+        client.rpc("lwb_party_pan_reasons_list"),client.from("lwb_customer_master").select("id").eq("is_cash_sale",true)]);
+      why=new Map((y.error?[]:y.data||[]).map(w=>[wKey(w.customer_id,w.tally_key),w]));noPan.clear();
       names=new Map();(b.error?[]:b.data||[]).forEach(n=>{if(!names.has(n.customer_id))names.set(n.customer_id,[]);names.get(n.customer_id).push(n)});
       if(r.error){el("list").innerHTML='<div class="po-none" style="color:var(--erp-red)">'+esc(setupMsg(r.error.message))+"</div>";rows=[]}else rows=r.data||[];
+      const cash=new Set((c.error?[]:c.data||[]).map(v=>v.id));rows.forEach(x=>{x.cash=cash.has(x.customer_id)});
       prog=p.error?[]:p.data||[];
-      if(!tab)tab=rows.some(x=>x.owner_pending)?"own":rows.some(x=>!x.tax_reg)?"none":"all";
+      if(!tab)tab=rows.some(x=>x.owner_pending)?"own":rows.some(x=>pendOf(x))?"none":"all";
       if(head){
         const sms=new Map();rows.forEach(x=>{if(x.owner_id)sms.set(x.owner_id,x.owner_name)});
         const cur=el("sm").value;
@@ -237,9 +287,10 @@
       const x=rows.find(r=>r.customer_id===row.dataset.id);if(!x)return;
       const nm=row.querySelector(".nm"),no=row.querySelector(".tx"),btn=row.querySelector("[data-save]");
       const name=nm?up(nm.value):"",num=up(no.value).replace(/\s/g,"");let t=row.dataset.t;
+      if(t==="NO"){saveWhy(x,row,nm,name,btn);return}
       if(num&&!t)t=num.length===15?"GST":num.length===10?"PAN":"";
       if(nm&&!nameOk(name)){nm.classList.add("err");nm.focus();toast("Owner name is a must.","error");return}
-      if(!num&&!nm){no.classList.add("err");no.focus();toast("Type the GSTIN or PAN.","error");return}
+      if(!num&&!(nm&&x.cash)){no.classList.add("err");no.focus();toast("GSTIN or PAN is a must. Party not giving it? Press No PAN and choose the reason.","error");return}
       if(num&&!t){no.classList.add("err");toast("Choose GST or PAN.","error");return}
       if(num&&t==="GST"&&!gstOk(num)){no.classList.add("err");no.focus();toast("GSTIN must be 15 letters, e.g. 24ABCDE1234F1Z5.","error");return}
       if(num&&t==="PAN"&&!panOk(num)){no.classList.add("err");no.focus();toast("PAN: 5 letters + 4 numbers + 1 letter (e.g. ABCDE1234F).","error");return}
@@ -247,16 +298,44 @@
       const {data,error}=num?await client.rpc("lwb_party_tax_set",{p_customer_id:x.customer_id,p_type:t,p_number:num,p_name:nm?name:null})
         :await client.rpc("lwb_party_owner_set",{p_customer_id:x.customer_id,p_name:name,p_pan:null});
       if(error){btn.disabled=false;btn.textContent="Save";toast(setupMsg(error.message),"error");return}
-      if(num){x.tax_reg=t;x.gstin=t==="GST"?num:null;x.pan=t==="GST"?num.slice(2,12):num}
+      const was=pendOf(x);
+      if(num){why.delete(wKey(x.customer_id));x.tax_reg=t;x.gstin=t==="GST"?num:null;x.pan=t==="GST"?num.slice(2,12):num}
       if(nm){
-        x.owner_pending=false;x.contact_person=name;filledNow++;
-        const pv=prog.find(p=>x.owner_id?p.person_id===x.owner_id:p.role_label==="Sales Head");if(pv)pv.pending=Math.max(0,pv.pending-1);
-        const mine=prog.find(p=>p.person_id===me.user.id);if(mine){mine.filled++;mine.filled_today++}
+        x.owner_pending=false;x.contact_person=name;
       }
+      counted(x,was,!!nm);
       row.classList.add("saved");btn.textContent="✓ Saved";
       toast("Saved: "+x.customer_name+(nm?" · "+name:"")+(num?" · "+(t==="GST"?"GST "+num:"PAN "+num):""),"success");
+      nextRow(row);
+    }
+    // Progress on screen after a save, until the next refresh. byMe = the owner name was filled now, so it counts as mine.
+    function counted(x,was,byMe){
+      if(!was||pendOf(x))return;
+      const pv=prog.find(p=>x.owner_id?p.person_id===x.owner_id:p.role_label==="Sales Head");if(pv)pv.pending=Math.max(0,pv.pending-1);
+      if(!byMe)return;
+      filledNow++;const mine=prog.find(p=>p.person_id===me.user.id);if(mine){mine.filled++;mine.filled_today++}
+    }
+    async function saveWhy(x,row,nm,name,btn){
+      const reason=readWhy(row);if(!reason)return;
+      btn.disabled=true;btn.textContent="Saving...";
+      const {data,error}=await client.rpc("lwb_party_pan_reason_set",{p_customer_id:x.customer_id,p_reason:reason,p_name:nm?name:null});
+      if(error){btn.disabled=false;btn.textContent="Save";toast(setupMsg(error.message),"error");return}
+      const was=pendOf(x);why.set(wKey(x.customer_id),data);noPan.delete(x.customer_id);
+      if(nm){x.owner_pending=false;x.contact_person=name}
+      counted(x,was,!!nm);
+      row.classList.add("saved");btn.textContent="✓ Saved";
+      toast("Saved without PAN: "+x.customer_name+" · "+reason,"success");nextRow(row);
+    }
+    async function askAgain(id,bill){
+      const x=rows.find(r=>r.customer_id===id),nm=bill||x.customer_name;
+      if(!await confirm("Ask for the PAN of "+nm+" again? The reason is removed and it goes back to pending."+(x.owner_id?" "+x.owner_name+" gets a bell.":"")))return;
+      const {error}=await client.rpc("lwb_party_pan_ask_again",{p_customer_id:id,p_bill_name:bill||null});
+      if(error){toast(setupMsg(error.message),"error");return}
+      toast(nm+" is pending again.","success");load();
+    }
+    function nextRow(row){
       let nx=row.nextElementSibling;while(nx&&!nx.classList.contains("po-row"))nx=nx.nextElementSibling;const nextId=nx&&nx.dataset.id;
-      setTimeout(()=>{draw();drawProg();const n=nextId&&[...document.querySelectorAll(".po-row")].find(r=>r.dataset.id===nextId);if(n)(n.querySelector(".nm")||n.querySelector(".tx")).focus()},500);
+      setTimeout(()=>{draw();drawProg();const n=nextId&&[...document.querySelectorAll(".po-row")].find(r=>r.dataset.id===nextId);if(n)(n.querySelector(".nm")||n.querySelector(".tx:not([hidden])")||n.querySelector(".rs")||n).focus()},500);
     }
     (async()=>{
       me=await S.start(["admin","manager","sales"]);if(!me)return;
@@ -264,7 +343,10 @@
       el("sm").hidden=!head;
       el("chips").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){tab=b.dataset.tab;draw()}});
       el("list").addEventListener("click",e=>{
-        const s=e.target.closest(".po-seg button");if(s){const row=s.closest(".po-row");setType(row,s.dataset.t);row.querySelector(".tx").focus();return}
+        const s=e.target.closest(".po-seg button");if(s){const row=s.closest(".po-row");setType(row,s.dataset.t);row.querySelector(s.dataset.t==="NO"?".rs":".tx").focus();return}
+        const ag=e.target.closest("[data-again]");if(ag){askAgain(ag.closest(".po-row").dataset.id);return}
+        const ba=e.target.closest("[data-bagain]");if(ba){askAgain(ba.closest(".po-sub").dataset.sub,ba.closest(".bnr").dataset.bname);return}
+        const bo=e.target.closest("[data-bno]");if(bo){bnMode(bo.closest(".bnr"));return}
         const bn=e.target.closest("[data-bn]");if(bn){const id=bn.dataset.bn;open.has(id)?open.delete(id):open.add(id);draw();return}
         const bs=e.target.closest("[data-bsave]");if(bs){saveName(bs.closest(".bnr"));return}
         const b=e.target.closest("[data-save]");if(b)save(b.closest(".po-row"))});
@@ -274,6 +356,8 @@
         if(e.target.matches(".tx")){const row=e.target.closest(".po-row"),v=up(e.target.value).replace(/\s/g,"");
           if(v.length===15&&row.dataset.t!=="GST")setType(row,"GST");else if(v.length===10&&/^[A-Z]{5}/.test(v)&&!row.dataset.t)setType(row,"PAN");
           row.querySelector(".hint").textContent=hint(row.dataset.t,v)}});
+      el("list").addEventListener("change",e=>{if(!e.target.matches(".rs"))return;e.target.classList.remove("err");
+        const o=e.target.parentElement.querySelector(".ro");o.hidden=e.target.value!=="*";if(!o.hidden)o.focus()});
       el("q").addEventListener("input",draw);el("sm").addEventListener("change",draw);
       el("refresh").onclick=load;
       el("give").onclick=async()=>{
