@@ -2,6 +2,12 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## 22 December 2026 — Expiry on the return count (Mohit)
+`driver-returns.html`: Count return and Return without a bill have a fifth count, Expiry (`KINDS` / `KEYS`), also on the verify cards.
+`lwb_return_expiry_setup.sql` patches `lwb_return_count`, `lwb_gate_return_add` (exp_cs / exp_pcs -> line `expiry`, returns `expiry_pcs`) and both
+verify functions (-> stock place EXPIRY; Damage Register lists it under Destroy, like market damage). Run it again after a re-run of
+`lwb_return_verify_setup.sql` or `lwb_return_no_bill_setup.sql`. Party money unchanged. The driver's own return entry (reasons) has no Expiry.
+
 ## 22 December 2026 — Website and ERP action feedback
 Shared screen styles in lwb-detail.css add press and ripple feedback, an indeterminate busy line and a brief confirmation highlight.
 Draft, PO and document actions use their existing request lifecycle. PO confirmation requires the refreshed approved status.

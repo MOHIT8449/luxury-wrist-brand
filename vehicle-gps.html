@@ -88,7 +88,7 @@
     }
   </style>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v7">
-<link rel="stylesheet" href="fleet-live.css?v=2112g1">
+<link rel="stylesheet" href="fleet-live.css?v=2212lime1">
 </head>
 <body class="lwb-v2">
   <div id="loading" class="status">Checking account access...</div>
@@ -198,6 +198,7 @@
     // ---------- Tabs ----------
     function setTab(t){
       routeSeq++;resetEstimate();M.clear();el("details").hidden=true;
+      el("page").classList.toggle("fleet-live",t==="live");
       tab=t;document.body.classList.toggle("rep",t==="rep");
       el("tabs").innerHTML=[["live","Live"],["route","Route"],["rep","Reports"]].map(([k,x])=>'<button type="button" class="erp-pill'+(k===tab?" active":"")+'" data-tab="'+k+'">'+x+"</button>").join("");
       el("liveTools").hidden=t!=="live";el("routeTools").hidden=t!=="route";el("repTools").hidden=t!=="rep";
@@ -266,9 +267,12 @@
       if(estimate?.path)M.line(estimate.path,'#14bc9f',6,false,true);
       if(!fitted){M.fit(pts);fitted=pts.length>0}
     }
+    function fleetArt(v,own){
+      return own==="UNMATCHED"?"":LWBFleet.vehicleArt({own:own==="LUXURY",type:v.type,model:v.model});
+    }
     function card(v){
       const tr=vehTrips(vkey(v)),n=tr.filter(delivered).length,own=owner(v);
-      const art=own==="UNMATCHED"?"":LWBFleet.vehicleArt({own:own==="LUXURY",type:v.type,model:v.model});
+      const art=fleetArt(v,own);
       return '<button type="button" class="fm-card '+v.st+'" data-k="'+esc(v.uid)+'" aria-pressed="'+(v.uid===focus)+'">'+
         '<span class="fm-art">'+art+'<small>'+own+'</small></span>'+
         '<span class="fm-copy"><b>'+esc(label(v))+'</b><span>'+esc(driver(v))+'</span>'+
@@ -289,10 +293,14 @@
       const routeUrl=stop?'https://www.google.com/maps/dir/?api=1&origin='+v.lat+','+v.lng+'&destination='+stop.lat+','+stop.lng+'&travelmode=driving':'';
       const location=M.valid(v)?'<a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+esc(v.lat+','+v.lng)+'">'+esc(place(v.address,v.lat,v.lng))+' ↗</a>':'No GPS position';
       const metric=(k,s)=>'<span>'+k+'<b>'+esc(s)+'</b></span>';
-      panel.innerHTML='<div class="fm-title"><b>'+esc(label(v))+'</b>'+
+      const art=fleetArt(v,owner(v));
+      const speed=v.st!=="lost"&&v.speed!=null?" · "+v.speed+" km/h":"";
+      panel.innerHTML='<div class="fm-summary"><div class="fm-identity"><div class="fm-title"><b>'+esc(label(v))+'</b>'+
         '<select id="pickVehicle" aria-label="Select fleet vehicle">'+shown.map(x=>'<option value="'+esc(x.uid)+'" '+(x.uid===v.uid?'selected':'')+'>'+esc(label(x))+'</option>').join("")+'</select><span>'+esc([v.model,driver(v)].filter(Boolean).join(" · "))+'</span>'+
-        '<button type="button" data-route="'+esc(vkey(v))+'">Route history ↗</button></div>'+
+        '</div><div class="fm-state '+esc(v.st)+'">'+esc(ST[v.st][0]+speed)+'</div>'+
         '<div class="fm-place">'+(v.st==="lost"&&M.valid(v)?"Last known · ":"")+location+'</div>'+
+        '</div>'+(art.includes('class="fbArt"')?'<div class="fm-truck" aria-hidden="true">'+art+'</div>':'')+'</div>'+
+        '<div class="fm-progress"><b>Trip progress</b><button type="button" data-route="'+esc(vkey(v))+'">Route history ↗</button></div>'+
         '<div class="fm-metrics">'+metric("Today",v.today_km!=null?v.today_km+" km":"—")+metric("Ignition",v.st==="lost"||v.ignition==null?"—":v.ignition?"On":"Off")+
         metric("Delivered",count+" / "+rows.length)+metric("Pending",rows.filter(t=>!t.report_status).length)+
         (v.fuel!=null?metric("Fuel reading",v.fuel):"")+'</div>'+
