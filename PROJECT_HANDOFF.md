@@ -1,5 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 22 December 2026 — Bank payments page: party-wise outstanding (Mohit, voice)
+`bank-payments.html`: "Outstanding" card before Waiting (Sales Head and Admin; the Sales Head's page opens on it). Party list, biggest first, with
+search, brand split, oldest bill days and the amount already waiting; "+ Payment" on the row, or a photo / PDF dropped on the row, opens the form
+for that party. Numbers: `lwb_sales_outstanding` + `lwb_party_ledger_bal`, so they are the ledger closing as on Ledger & Outstanding (the form's
+"Due" for a Sales Head was the bill list only before). No SQL change.
+
 ## 22 December 2026 — Bank payment form: no UTR, drag and drop / paste, PDF (Mohit, voice)
 The UTR is often not on the screenshot and gets typed wrongly, so `bank-payments.html` does not ask for it (`lwb_payment_claims.utr` may be NULL; an
 old open page that still sends one is checked as before). Double entry without a UTR: the same party + amount within a day raises `SAME_ENTRY`
