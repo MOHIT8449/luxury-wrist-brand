@@ -1,5 +1,10 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 22 December 2026 — Website and ERP action feedback
+Shared screen styles in lwb-detail.css add press and ripple feedback, an indeterminate busy line and a brief confirmation highlight.
+Draft, PO and document actions use their existing request lifecycle. PO confirmation requires the refreshed approved status.
+Reduced motion and print skip the effects. No changes to submission, permissions or navigation.
+
 ## 22 December 2026 — Shop location task: Sales Head owns parties with no salesman; self pickup left out (Mohit)
 `lwb_party_shop_base()`: owner = active salesman, else the Sales Head with most POs of that party, else the Sales Head of most salesmen. A party
 whose every PO is SELF PICKUP (and has no pin) is left out; blank transport = Rajnigandha POs, delivered, so they stay. Trigger
