@@ -68,18 +68,18 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .rcv-btns{display:flex;gap:8px}.rcv-btns button{flex:1;padding:10px 8px}
 @media(min-width:600px){.rcv-chips{grid-template-columns:1fr 2fr 1fr 1fr}}
 /* Return count at the gate + Sales verify (lwb_return_verify_setup.sql, 9 Dec 2026) */
-.rcv-box.wide{width:min(860px,100%)}
+.rcv-box.wide{width:min(1060px,100%)}
 .ct{width:100%;border-collapse:collapse;font-size:13px}
 .ct th{background:#f4f6f8;font-size:10.5px;text-transform:uppercase;color:#4b5763;padding:5px 6px;text-align:center;white-space:nowrap}.ct th:first-child{text-align:left}
 .ct td{padding:5px 6px;border-top:1px solid #edf0f3;text-align:center;vertical-align:middle}.ct td:first-child{text-align:left;font-weight:700}
-.ct .gd{background:#f1faf4}.ct .dm{background:#fdf1f1}.ct .gl{background:#f2f5fd}.ct .lk{background:#fff7e8}
+.ct .gd{background:#f1faf4}.ct .dm{background:#fdf1f1}.ct .gl{background:#f2f5fd}.ct .lk{background:#fff7e8}.ct .ex{background:#f7f0fb}
 .ct .qi{display:inline-flex;gap:3px;align-items:center}.ct .qi input{width:46px;padding:6px 3px;border:1.5px solid #bbcbdd;border-radius:6px;font:700 14px Arial;text-align:center}
 .ct .qi small{font-size:10px;color:#58708b}
-.ct .sm{display:none}.ct .sh{font-weight:800;color:#13824a;white-space:nowrap}.ct .sh.short{color:#b62e2e}.ct .sh.over{color:#b62e2e}
+.ct .sm{display:none}.ct .sm[data-s]::before{content:attr(data-s)}.ct .sh{font-weight:800;color:#13824a;white-space:nowrap}.ct .sh.short{color:#b62e2e}.ct .sh.over{color:#b62e2e}
 .ct tr.tot td{font-weight:800;background:#fafbfc}
-.vf-sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0}
+.vf-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin:8px 0}
 .vf-sum div{border-radius:8px;padding:5px 8px;font-size:11px;color:#4b5763;font-weight:700;text-transform:uppercase}.vf-sum b{display:block;font-size:16px;text-transform:none}
-.vf-sum .g{background:#f1faf4}.vf-sum .g b{color:#13824a}.vf-sum .d{background:#fdf1f1}.vf-sum .d b{color:#b62e2e}.vf-sum .s{background:#f2f5fd}.vf-sum .s b{color:#1f5fa8}.vf-sum .k{background:#fff7e8}.vf-sum .k b{color:#9a5b00}.vf-sum .x{background:#f4f4f4}.vf-sum .x b.r{color:#b62e2e}
+.vf-sum .g{background:#f1faf4}.vf-sum .g b{color:#13824a}.vf-sum .d{background:#fdf1f1}.vf-sum .d b{color:#b62e2e}.vf-sum .s{background:#f2f5fd}.vf-sum .s b{color:#1f5fa8}.vf-sum .k{background:#fff7e8}.vf-sum .k b{color:#9a5b00}.vf-sum .e{background:#f7f0fb}.vf-sum .e b{color:#6d3a9c}.vf-sum .x{background:#f4f4f4}.vf-sum .x b.r{color:#b62e2e}
 .vcard{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
 .vcard.wait{border-left:4px solid #e0a100}.vcard.back{border-left:4px solid #b62e2e}.vcard.done{border-left:4px solid #13824a}
 .vhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px solid #edf0f3}.vhead .grow{flex:1}
@@ -290,21 +290,25 @@ async function receive(r){
  el("rcvOk").onclick=()=>{if(total())return;dlg.hidden=true;
   doReceive(r,lines.map(l=>{const x=st.get(l.item_id);return {item_id:l.item_id,good_cs:Math.floor(x.g/x.per),good_pcs:x.g%x.per,bad_cs:Math.floor(x.b/x.per),bad_pcs:x.b%x.per,bad_bucket:x.t}}),el("rcvNote").value,"lwb_receive_return_goods3")};
 }
-// Godown count at the gate (9 Dec 2026): Good / Damage / Gasless / Leakage-Breakage per SKU in cases + pcs,
+// Godown count at the gate (9 Dec 2026): Good / Damage / Gasless / Leakage-Breakage / Expiry per SKU in cases + pcs,
 // rest = Short. Saved as "waiting for verify"; stock changes only when Sales verifies.
-const KINDS=[["good","✓ Good","gd"],["damage","Damage","dm"],["gasless","Gasless","gl"],["leak","Leakage / Breakage","lk"]];
+const KINDS=[["good","✓ Good","gd"],["damage","Damage","dm"],["gasless","Gasless","gl"],["leak","Leakage / Breakage","lk"],["expiry","Expiry","ex"]];
+// Names of the count boxes in the database call: good_cs, good_pcs, dmg_cs ... (Expiry: lwb_return_expiry_setup.sql).
+const KEYS=[["good","good"],["damage","dmg"],["gasless","gas"],["leak","leak"],["expiry","exp"]];
+// Expiry was entered but the database did not save it (its update has not run yet).
+const expLost=(lines,data)=>lines.some(l=>l.exp_cs||l.exp_pcs)&&!(data&&data.expiry_pcs>0);
 function countDlg(r,lines){
  const prev=vmap.get(r.id),old=new Map(((prev&&prev.lines)||[]).map(x=>[x.item_id,x]));
  const uw=l=>LWBBrand.short(U(l.sku_name));
  const st=new Map(lines.map(l=>{const per=Math.max(1,Number(l.pcs_per_case)||1),o=old.get(l.item_id)||{};
-  return [l.item_id,{per,q:Number(l.qty_pcs)||0,good:+o.good||0,damage:+o.damage||0,gasless:+o.gasless||0,leak:+o.leak||0}]}));
+  return [l.item_id,{per,q:Number(l.qty_pcs)||0,good:+o.good||0,damage:+o.damage||0,gasless:+o.gasless||0,leak:+o.leak||0,expiry:+o.expiry||0}]}));
  el("rcvBox").classList.add("wide");
  el("rcvTitle").textContent="Count return · "+(r.order_no||"")+" · "+(r.party_name||"");
  el("rcvHelp").innerHTML="Count each SKU in cases + pcs. What is not entered is <b style='color:#b62e2e'>Short</b>. Stock changes only after the Sales Head / salesman verifies.";
  const t=node("table",null,"ct ent");t.setAttribute("data-cf-off","");
  t.innerHTML='<thead><tr><th>SKU</th><th>Driver</th>'+KINDS.map(k=>'<th class="'+k[2]+'">'+k[1]+'</th>').join("")+'<th>Short</th></tr></thead>';
  const tb=t.createTBody(),totRow=node("tr",null,"tot"),shorts=new Map();
- const left=x=>x.q-x.good-x.damage-x.gasless-x.leak;
+ const left=x=>x.q-x.good-x.damage-x.gasless-x.leak-x.expiry;
  const total=()=>{let over=false;
   for(const l of lines){const x=st.get(l.item_id),d=left(x),c=shorts.get(l.item_id);if(d<0)over=true;
    c.className="sh"+(d<0?" over":d>0?" short":"");c.textContent=d<0?"Over "+csTxt(-d,x.per,l.sku_name):d>0?csTxt(d,x.per,l.sku_name):"0"}
@@ -332,11 +336,12 @@ function countDlg(r,lines){
   if(sh.length&&!await confirm("Short: "+sh.map(l=>l.sku_name+" "+csTxt(left(st.get(l.item_id)),st.get(l.item_id).per,l.sku_name)).join(", ")+"\nSend for verify with this short?"))return;
   el("rcvDlg").hidden=true;busy=true;
   try{
-   const {data,error}=await db.rpc("lwb_return_count",{p_return_id:r.id,p_note:el("rcvNote").value.trim()||null,
-    p_lines:lines.map(l=>{const x=st.get(l.item_id),o={item_id:l.item_id};
-     for(const [k,p] of [["good","good"],["damage","dmg"],["gasless","gas"],["leak","leak"]]){o[p+"_cs"]=Math.floor(x[k]/x.per);o[p+"_pcs"]=x[k]%x.per}return o})});
+   const sent=lines.map(l=>{const x=st.get(l.item_id),o={item_id:l.item_id};
+     for(const [k,p] of KEYS){o[p+"_cs"]=Math.floor(x[k]/x.per);o[p+"_pcs"]=x[k]%x.per}return o});
+   const {data,error}=await db.rpc("lwb_return_count",{p_return_id:r.id,p_note:el("rcvNote").value.trim()||null,p_lines:sent});
    if(error)throw error;
    await load();
+   if(expLost(sent,data))return message("Count of "+r.order_no+" is sent, but Expiry was NOT saved: the update is still going live. Ask the Sales Head to send it back, then count again in a few minutes.","error");
    message("Count of "+r.order_no+" sent for verify. Sales Head and salesman got a notification. Stock changes after they verify."+(data&&data.short_pcs>0?" Short is shown to them.":""),"success");
   }catch(e){message("Failed: "+e.message,"error");render()}
   finally{busy=false}};
@@ -346,7 +351,7 @@ async function verify(v,ok,note){
  if(busy)return;
  note=String(note||"").trim();
  if(!ok&&note.length<3){message("Write why the count is sent back (in the note box).","error");return}
- if(ok&&!await confirm("Verify return count of "+v.order_no+" · "+v.party+"?\nGood goes to saleable stock; Damage, Gasless and Leakage / Breakage to their stock places."))return;
+ if(ok&&!await confirm("Verify return count of "+v.order_no+" · "+v.party+"?\nGood goes to saleable stock; Damage, Gasless, Leakage / Breakage and Expiry to their stock places."))return;
  busy=true;document.querySelectorAll(".vfoot button").forEach(b=>b.disabled=true);
  try{
   const {data,error}=v.nb?await db.rpc("lwb_gate_return_verify",{p_id:v.id,p_ok:ok,p_note:note||null}):await db.rpc("lwb_return_verify",{p_return_id:v.id,p_ok:ok,p_note:note||null});
@@ -372,7 +377,7 @@ async function nbDlg(prev){
  t.innerHTML='<thead><tr><th>SKU</th>'+KINDS.map(k=>'<th class="'+k[2]+'">'+k[1]+'</th>').join("")+'<th></th></tr></thead>';
  const tb=t.createTBody(),rows=[];
  const addRow=init=>{
-  const tr=tb.insertRow(),row={tr,v:{good:0,damage:0,gasless:0,leak:0},per:1};
+  const tr=tb.insertRow(),row={tr,v:{good:0,damage:0,gasless:0,leak:0,expiry:0},per:1};
   const c0=tr.insertCell(),si=document.createElement("input");si.className="nb-sku";si.setAttribute("list","nbSkuList");si.placeholder="Type SKU";si.autocomplete="off";
   const ins=[];
   si.onchange=()=>{row.per=SKUS.get(si.value.trim().toUpperCase())||1;for(const f of ins)f()};
@@ -401,13 +406,14 @@ async function nbDlg(prev){
   const party=el("nbParty").value.trim();
   if(!party)return message("Choose the party.","error");
   const lines=rows.filter(r=>r.si.value.trim()).map(r=>{const o={sku_name:r.si.value.trim()};
-   for(const [k,p] of [["good","good"],["damage","dmg"],["gasless","gas"],["leak","leak"]]){const [c,q]=Array.isArray(r.v[k])?r.v[k]:[0,0];o[p+"_cs"]=c;o[p+"_pcs"]=q}return o});
+   for(const [k,p] of KEYS){const [c,q]=Array.isArray(r.v[k])?r.v[k]:[0,0];o[p+"_cs"]=c;o[p+"_pcs"]=q}return o});
   if(!lines.length)return message("Add at least one SKU.","error");
   busy=true;
   try{
    const {data,error}=await db.rpc("lwb_gate_return_add",{p:{id:prev?prev.id:null,party,bill_ref:el("nbRef").value.trim()||null,note:el("rcvNote").value.trim()||null,lines}});
    if(error)throw error;
    el("rcvDlg").hidden=true;status="VERIFY";await load();
+   if(expLost(lines,data))return message((data&&data.return_no||"Return")+" is sent, but Expiry was NOT saved: the update is still going live. Ask the Sales Head to send it back, then count again in a few minutes.","error");
    message((data&&data.return_no||"Return")+" for "+party.toUpperCase()+" sent for verify."+(data&&data.salesman?" The party's salesman and Sales Head got a notification.":" No salesman is set for this party: Sales Head verifies."),"success");
   }catch(e){message("Failed: "+e.message,"error")}
   finally{busy=false}};
@@ -434,11 +440,11 @@ function verifyCard(v){
  c.append(h);
  const b=node("div",null,"vbody"),U2=x=>U(x.sku_name),sum=k=>LWBBrand.packSum(L.map(x=>({unit:U2(x),per:x.per,pcs:x[k]})));
  const sh=L.reduce((a,x)=>a+(+x.short||0),0),sm=node("div",null,"vf-sum");
- sm.innerHTML='<div class="g">Good<b>'+sum("good")+'</b></div><div class="d">Damage<b>'+sum("damage")+'</b></div><div class="s">Gasless<b>'+sum("gasless")+'</b></div><div class="k">Leak / Break<b>'+sum("leak")+'</b></div><div class="x">Short<b class="'+(sh?"r":"")+'">'+sum("short")+'</b></div>';
+ sm.innerHTML='<div class="g">Good<b>'+sum("good")+'</b></div><div class="d">Damage<b>'+sum("damage")+'</b></div><div class="s">Gasless<b>'+sum("gasless")+'</b></div><div class="k">Leak / Break<b>'+sum("leak")+'</b></div><div class="e">Expiry<b>'+sum("expiry")+'</b></div><div class="x">Short<b class="'+(sh?"r":"")+'">'+sum("short")+'</b></div>';
  b.append(sm);
  const t=node("table",null,"ct vt"),q=(x,k)=>+x[k]?csTxt(+x[k],x.per,x.sku_name):"–";
  t.setAttribute("data-cf-off","");
- t.innerHTML='<thead><tr><th>SKU</th><th class="hm">Driver</th><th class="gd">Good</th><th class="dm"><span class="hm">Damage</span><span class="sm">Dmg</span></th><th class="gl"><span class="hm">Gasless</span><span class="sm">Gas</span></th><th class="lk"><span class="hm">Leak/Break</span><span class="sm">L/B</span></th><th>Short</th></tr></thead>';
+ t.innerHTML='<thead><tr><th>SKU</th><th class="hm">Driver</th><th class="gd">Good</th><th class="dm"><span class="hm">Damage</span><span class="sm" data-s="Dmg"></span></th><th class="gl"><span class="hm">Gasless</span><span class="sm" data-s="Gas"></span></th><th class="lk"><span class="hm">Leak/Break</span><span class="sm" data-s="L/B"></span></th><th class="ex"><span class="hm">Expiry</span><span class="sm" data-s="Exp"></span></th><th>Short</th></tr></thead>';
  const tb=t.createTBody();
  if(v.nb)sm.lastChild.remove(),t.tHead.rows[0].lastChild.remove(),t.tHead.rows[0].cells[1].remove();
  for(const x of L){const tr=tb.insertRow();tr.insertCell().textContent=x.sku_name;
