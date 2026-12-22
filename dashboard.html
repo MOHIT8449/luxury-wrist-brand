@@ -475,7 +475,7 @@
       if(["admin","manager","sales"].includes(currentRole)){
         const o=await client.rpc("lwb_party_owner_pending_count");
         if(!o.error&&o.data>0)h+='<a class="tk-al mob" href="party-owner.html"><span class="ic">🪪</span><span class="tx"><b>'+o.data+" part"+(o.data>1?"ies need":"y needs")+" owner name + PAN</b>"+
-          "<small>"+(currentRole==="sales"?"Your parties. ":"")+"Owner name must, PAN optional. Save and the party leaves the list.</small></span>"+'<span class="go">Fill now →</span></a>';
+          "<small>"+(currentRole==="sales"?"Your parties. ":"")+"Owner name and GST / PAN are a must. Party not giving PAN: save the reason.</small></span>"+'<span class="go">Fill now →</span></a>';
       }
       // Shop location + photo (lwb_party_shop_task_setup.sql, Mohit 22 Dec 2026): salesman = his parties, Admin / Sales Head = all.
       if(["admin","manager","sales"].includes(currentRole)){
