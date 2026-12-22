@@ -39,3 +39,66 @@ header.top{box-shadow:0 3px 12px #002e360c,inset 0 -2px #c9a24a77!important}
 body header.top .btn-login,body .hb .btn{border-radius:13px!important;box-shadow:0 4px 10px #002e3622!important}
 body .hb .btn-pri{background:linear-gradient(115deg,#ecd28c,#c9a24a)!important;color:#002e36!important}
 body .hb h1{letter-spacing:-.025em!important}
+
+/* Action feedback. Keep native click, focus, disabled and print behavior.
+   Individual scale leaves existing transform-based alignment intact. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :where(button, input[type=submit], input[type=button], a:is(.btn,.erp-btn,.btn-login,[role=button]), .btns a):not(:disabled,[aria-disabled=true],.g-item,.bs-dots button,.gm-control-active):active {
+    scale: .965;
+    filter: brightness(.94);
+  }
+
+  /* A centered wave on release, including Space activation. Only use a
+     pseudo-element on controls that don't already have a decoration. */
+  :where(#draftBtn, .btn-login, a.btn, button.btn-line, .login-box button[type=submit], .erp-dlg-ok,
+         button.erp-btn, button.dv-btn, button.sl-btn, button.btn-light, #rvSend, #printBill) {
+    position: relative;
+  }
+  :where(#draftBtn, .btn-login, a.btn, button.btn-line, .login-box button[type=submit], .erp-dlg-ok,
+         button.erp-btn, button.dv-btn, button.sl-btn, button.btn-light, #rvSend, #printBill)::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    clip-path: circle(75% at center);
+    opacity: 0;
+    transition: clip-path .32s ease-out, opacity .36s ease-out;
+  }
+  :where(#draftBtn, .btn-login, a.btn, button.btn-line, .login-box button[type=submit], .erp-dlg-ok,
+         button.erp-btn, button.dv-btn, button.sl-btn, button.btn-light, #rvSend, #printBill):not(:disabled,[aria-disabled=true]):active::before {
+    clip-path: circle(6% at center);
+    opacity: .22;
+    transition: none;
+  }
+  /* Only busy controls, never those disabled by permissions or validation.
+     This is an indeterminate indicator, not an estimated percentage. */
+  :where(button[aria-busy=true], #rvSend:disabled, #dlAll:disabled, #printBill:disabled, #loginButton:disabled) {
+    position: relative;
+  }
+  :where(button[aria-busy=true], #rvSend:disabled, #dlAll:disabled, #printBill:disabled, #loginButton:disabled)::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    bottom: 2px;
+    left: 6%;
+    width: 36%;
+    height: 3px;
+    border-radius: 4px;
+    background: currentColor;
+    animation: lwb-working .75s ease-in-out infinite alternate;
+  }
+  @keyframes lwb-working { to { transform: translateX(144%); } }
+  .erp-dlg.success .erp-dlg-ic, #okBody .tick {
+    animation: lwb-tick .26s ease-out;
+  }
+  @keyframes lwb-tick { from { scale: .75; } 70% { scale: 1.07; } }
+  .erp-save-feedback:not([hidden]), .erp-toast.success, button.lwb-confirmed {
+    animation: lwb-confirm .8s ease-out;
+  }
+  @keyframes lwb-confirm {
+    0%, 25% { box-shadow: 0 0 0 3px #21935a66, inset 0 0 0 2px #21935a; }
+    100% { box-shadow: 0 0 0 6px #21935a00, inset 0 0 0 0 #21935a00; }
+  }
+}

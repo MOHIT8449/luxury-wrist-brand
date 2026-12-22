@@ -3,6 +3,11 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 22 December 2026 — Website and ERP action feedback
+Shared screen styles in lwb-detail.css add press and ripple feedback, an indeterminate busy line and a brief confirmation highlight.
+Draft, PO and document actions use their existing request lifecycle. PO confirmation requires the refreshed approved status.
+Reduced motion and print skip the effects. No changes to submission, permissions or navigation.
+
 ## 22 December 2026 — Shop location task: Sales Head owns parties with no salesman; self pickup left out (Mohit)
 `lwb_party_shop_base()`: owner = active salesman, else the Sales Head with most POs of that party, else the Sales Head of most salesmen. A party
 whose every PO is SELF PICKUP (and has no pin) is left out; blank transport = Rajnigandha POs, delivered, so they stay. Trigger
