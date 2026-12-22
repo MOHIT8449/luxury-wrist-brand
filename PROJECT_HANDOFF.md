@@ -6,6 +6,13 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 22 December 2026 — PAN is a must, or a reason (Mohit, voice)
+`lwb_party_pan_reason_setup.sql` (test `tests/party-pan-reason`): `party-owner.html` has a third choice **No PAN** with a reason. The
+`PARTY_OWNER_PAN` task now needs owner name AND GST / PAN, or a reason (before: owner name only). `lwb_party_pan_reasons` keeps who / when; an open
+row (`ended_at` NULL) = in force. Trigger `trg_lwb_party_pan_given` ends it when a PAN / GSTIN is saved anywhere. Other bill names: `lwb_tally_party_map.pan_reason`.
+RPCs `lwb_party_pan_reason_set`, `_reasons_list`, `lwb_party_pan_ask_again` (Admin / Sales Head, bell `PARTY_PAN_ASK`). Run it again after a re-run of
+`lwb_party_owner_pan_task_setup.sql`. PO entry was never blocked by a missing PAN; unchanged.
+
 ## 22 December 2026 — Shop location and photo when a party is made (Mohit)
 `party-place.js` (`LWBPartyPlace.mount`) is one box used by the New Party dialog of `order-entry.html` and the new / edit popup of
 `customer-master.html`: GPS, point on the map, Google Maps link (`/api/map-link` opens short links), shop photo, landmark, "Only picks up from our

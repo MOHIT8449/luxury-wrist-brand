@@ -817,8 +817,14 @@
     if(!document.getElementById("lwbPremCss")){const l=document.createElement("link");l.id="lwbPremCss";l.rel="stylesheet";l.media="(min-width:761px)";l.href="lwb-premium.css?v=20261218lx";document.head.appendChild(l);
       // Live site serves the page as /dashboard (no .html), so match both.
       if(/^dashboard(\.html)?$/.test(String(page||""))||document.getElementById("dashboard")){const sc=document.createElement("script");sc.src="lwb-home.js?v=20261219qa";sc.defer=true;document.head.appendChild(sc)}}
-    // Figma premium theme (Mohit, 19 Dec 2026): one look on every page, computer + phone; loaded last.
+    // Figma premium theme (Mohit, 19 Dec 2026): one look on every page, computer + phone.
     if(!document.getElementById("lwbFigmaCss")){const l=document.createElement("link");l.id="lwbFigmaCss";l.rel="stylesheet";l.href="lwb-figma.css?v=20261222white";document.head.appendChild(l)}
+    // One screen-only layer after the shell, app and desktop base styles.
+    if(!document.getElementById("lwbNeonCss")){
+      const theme=document.createElement("link");
+      theme.id="lwbNeonCss";theme.rel="stylesheet";theme.media="screen";
+      theme.href="lwb-neon.css?v=20261222nl1";document.head.appendChild(theme);
+    }
     const can=h=>groups.some(g=>g.items.some(i=>i.h.split("#")[0]===h));
     const fsBtns='<span class="erp-fs" role="group" aria-label="Text size">'+["A-","A","A+"].map((t,n)=>'<button type="button" data-fs="'+n+'" aria-label="Text size '+t+'">'+t+"</button>").join("")+"</span>";
     // 1. Strip on top (computer)
