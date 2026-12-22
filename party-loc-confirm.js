@@ -35,9 +35,16 @@
 .plc-f a,.plc-f button{height:38px;border-radius:9px;padding:0 12px;font-weight:800;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;border:1px solid #c9d1cf;background:#fff;color:#002f37;white-space:nowrap}
 .plc-f .nav{padding:0 10px;min-width:38px}.plc-f .sp{flex:1}
 .plc-f .ok{background:#0f7a3d;border-color:#0f7a3d;color:#fff}.plc-f .no{color:#b42318;border-color:#f3b8b0}
-.plc-f button:disabled{opacity:.55;cursor:default}
+.plc-f[hidden],.plc-why[hidden],.plc-err[hidden]{display:none!important}
+.plc-err{padding:8px 12px;background:#fdecea;color:#b42318;font-weight:700;font-size:13px}
+.plc-why{display:flex;gap:6px;align-items:center;padding:10px 12px;border-top:1px solid #e6ebee}
+.plc-why input{flex:1;min-width:0;height:38px;border:1.5px solid #c9d1cf;border-radius:9px;padding:0 10px;font:inherit}
+.plc-why button{height:38px;border-radius:9px;padding:0 12px;font-weight:800;font-size:13.5px;border:1px solid #c9d1cf;background:#fff;color:#002f37;cursor:pointer;white-space:nowrap}
+.plc-why .no{background:#b42318;border-color:#b42318;color:#fff}
+.plc-why button:disabled,.plc-f button:disabled{opacity:.55;cursor:default}
 @media (max-width:480px){.plc-bd{padding:0;align-items:flex-end}.plc{border-radius:14px 14px 0 0;max-height:96vh}.plc-map{height:170px}.plc-ph a,.plc-ph span{height:84px}
 .plc-f a,.plc-f button{padding:0 9px;font-size:13px}.plc-f .later{display:none}}`;
+  let ONE=false;   // opened for one shop (Check / Undo / Approvals): closes after the decision, no next shop
   let RO=false;   // view(): one shop, only to look at (Saved shops on party-shops.html)
   let DB=null,ROLE="",LIST=[],IX=0,map=null,loader=null,urls=new Map();
   function leaflet(){
@@ -56,8 +63,6 @@
   const seen=()=>{try{return JSON.parse(sessionStorage.getItem(seenKey)||"[]")}catch(e){return []}};
   const key=p=>p.id+"@"+(p.at||"");
   function toast(t,k){if(window.ERPShell&&ERPShell.toast)ERPShell.toast(t,k||"success")}
-  async function ask(q,opt){return window.ERPShell&&ERPShell.prompt?ERPShell.prompt(q,"",opt):window.prompt(q,"")}
-  async function sure(q,opt){return window.ERPShell&&ERPShell.confirm?ERPShell.confirm(q,opt):window.confirm(q)}
 
   function close(){document.querySelectorAll(".plc-bd").forEach(x=>x.remove());if(map){try{map.remove()}catch(e){}map=null}}
   function later(){try{sessionStorage.setItem(seenKey,JSON.stringify([...new Set(seen().concat(LIST.map(key)))]))}catch(e){}close()}
@@ -85,6 +90,7 @@
     const bd=document.querySelector(".plc-bd");if(!bd)return;
     if(!LIST.length){close();return}
     if(IX>=LIST.length)IX=LIST.length-1;
+    why(false);
     const p=LIST[IX];
     bd.querySelector(".plc-h b").innerHTML=RO?'📍 Saved shop':'📍 Shop location to confirm<small>'+(IX+1)+' of '+LIST.length+' · saved by a '+(p.by_sales?'salesman at the shop':'driver at 📍 Reached')+'</small>';
     bd.querySelector(".plc-b").innerHTML=body(p);
@@ -102,21 +108,28 @@
       if(p.acc!=null&&Number(p.acc)>0)L.circle([+p.lat,+p.lng],{radius:Math.min(Number(p.acc),300),color:"#0f7a3d",weight:1,fillOpacity:.08}).addTo(map);
     }catch(e){box.innerHTML='<div class="msg">Map not available. Use Google Maps below.</div>'}
   }
+  // One popup only (Mohit, 22 Dec 2026): Confirm saves at once, Reject asks the reason inside this popup.
+  // (A second dialog opened under this one and could not be seen.)
+  function why(on){
+    const bd=document.querySelector(".plc-bd");if(!bd)return;
+    bd.querySelector(".plc-why").hidden=!on;bd.querySelector(".plc-f").hidden=on;say("");
+    const i=bd.querySelector(".plc-why input");i.value="";if(on)i.focus();
+  }
+  function say(t){const m=document.querySelector(".plc-bd .plc-err");if(m){m.textContent=t;m.hidden=!t}}
   async function decide(ok){
     const bd=document.querySelector(".plc-bd");if(!bd)return;const p=LIST[IX];if(!p)return;
-    let note=null;
-    if(ok){if(!await sure("Confirm the location of "+p.party+"?\nIt is kept for every next trip.",{ok:"Confirm"}))return}
-    else{note=await ask("Reject the location of "+p.party+"?\nThe location, shop photos and landmark are removed; "+again(p)+".\n\nReason (optional):",{title:"Reject location",placeholder:"e.g. pin is on the main road, not the shop"});
-      if(note==null)return;note=String(note).trim()||null}
-    const btns=bd.querySelectorAll(".plc-f button");btns.forEach(b=>b.disabled=true);
+    const note=ok?null:bd.querySelector(".plc-why input").value.trim()||null;
+    say("");
+    const btns=bd.querySelectorAll(".plc-f button,.plc-why button");btns.forEach(b=>b.disabled=true);
     const {error}=await DB.rpc("lwb_party_loc_decide",{p_id:p.id,p_ok:!!ok,p_note:note});
     btns.forEach(b=>b.disabled=false);
-    if(error){const m=errText(error);if(window.ERPShell&&ERPShell.alert)ERPShell.alert(m,{kind:"error",title:"Not saved"});else alert("Not saved: "+m);
-      if(/Already checked/i.test(m)){LIST.splice(IX,1);draw()}return}
+    if(error){const m=errText(error);if(/Already checked/i.test(m)){LIST.splice(IX,1);await draw();say(p.party+": already checked by someone else.");toast(p.party+": already checked by someone else.");
+        document.dispatchEvent(new CustomEvent("lwb-party-loc-decided",{detail:{id:p.id}}));return}
+      say("Not saved: "+m);return}
     toast(ok?"Location confirmed · "+p.party:"Location rejected · "+p.party+". It must be saved again: "+again(p)+".");
     LIST.splice(IX,1);
     document.dispatchEvent(new CustomEvent("lwb-party-loc-decided",{detail:{id:p.id,ok:!!ok}}));
-    draw();
+    if(ONE)close();else draw();
   }
   async function show(opt){
     opt=opt||{};
@@ -127,7 +140,7 @@
     const s=seen();
     LIST=opt.force?all:all.filter(p=>!s.includes(key(p)));
     if(!LIST.length){if(opt.force&&window.ERPShell&&ERPShell.alert)ERPShell.alert("No shop location is waiting for a check.",{title:"Shop locations"});return 0}
-    RO=false;
+    RO=false;ONE=!!opt.id;
     IX=Math.max(0,opt.id?LIST.findIndex(p=>p.id===opt.id):0);
     return frame();
   }
@@ -136,7 +149,9 @@
     close();
     const bd=document.createElement("div");bd.className="plc-bd"+(RO?" plc-ro":"");
     bd.innerHTML='<div class="plc" role="dialog" aria-modal="true" aria-label="Shop location to confirm"><div class="plc-h"><b></b><button type="button" class="plc-x" aria-label="Later">✕</button></div>'+
-      '<div class="plc-b"></div><div class="plc-f"><button type="button" class="nav" data-prev aria-label="Previous">‹</button><button type="button" class="nav" data-next aria-label="Next">›</button>'+
+      '<div class="plc-b"></div><div class="plc-err" role="alert" hidden></div>'+
+      '<div class="plc-why" hidden><input type="text" maxlength="200" placeholder="Reason (optional), e.g. pin is not at the shop" aria-label="Reason for reject"><button type="button" data-back>Back</button><button type="button" class="no" data-reject>✗ Reject</button></div>'+
+      '<div class="plc-f"><button type="button" class="nav" data-prev aria-label="Previous">‹</button><button type="button" class="nav" data-next aria-label="Next">›</button>'+
       '<a data-gm target="_blank" rel="noopener">🗺 Maps</a><span class="sp"></span><button type="button" class="later" data-later>Later</button>'+
       '<button type="button" class="no" data-no>✗ Reject</button><button type="button" class="ok" data-ok>✓ Confirm</button></div></div>';
     document.body.appendChild(bd);
@@ -145,9 +160,12 @@
       if(e.target.closest("[data-prev]")){IX=Math.max(0,IX-1);draw();return}
       if(e.target.closest("[data-next]")){IX=Math.min(LIST.length-1,IX+1);draw();return}
       if(e.target.closest("[data-ok]")){decide(true);return}
-      if(e.target.closest("[data-no]")){decide(false);return}
+      if(e.target.closest("[data-no]")){why(true);return}
+      if(e.target.closest("[data-back]")){why(false);return}
+      if(e.target.closest("[data-reject]")){decide(false);return}
       const ph=e.target.closest("[data-ph]");if(ph&&!ph.href.startsWith("http")){e.preventDefault()}
     });
+    bd.querySelector(".plc-why input").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();decide(false)}});
     await draw();
     return LIST.length;
   }
