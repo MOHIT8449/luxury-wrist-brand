@@ -30,6 +30,17 @@
       const uid=t&&t.user&&t.user.id;return uid&&lockOn(uid)?uid:"";
     }catch(e){return ""}
   }
+  // LWB Android app: "?apk=<build>" on its first page (builds since 22 Dec 2026) or its own referrer (older: "old").
+  // Kept for this tab. "" = Chrome, or the ERP added to the home screen from Chrome (no app, Chrome's own permissions).
+  function apkBuild(){
+    try{
+      const q=/[?&]apk=(\d+)/.exec(location.search);
+      if(q)sessionStorage.setItem("lwbApk",q[1]);
+      else if(/^android-app:\/\/com\.luxurywristbrand\.erp/i.test(document.referrer||"")&&!sessionStorage.getItem("lwbApk"))sessionStorage.setItem("lwbApk","old");
+      return sessionStorage.getItem("lwbApk")||"";
+    }catch(e){return ""}
+  }
+  apkBuild();
   // Fingerprint (lwbUnlock) or MPIN (lwbMpin) on for this login on this phone.
   // Website in a browser: never locks (Logout and 15 idle minutes log out). Only the Android app
   // (quick-unlock.js isApp) locks with MPIN / fingerprint.
@@ -1704,7 +1715,7 @@
   if(!window.LWBSelect&&!document.querySelector('script[src*="erp-select.js"]')){const s=document.createElement("script");s.src="erp-select.js";document.head.appendChild(s)}
   // Suggestions under every search box: names on the page + Party / SKU master (erp-suggest.js, Mohit 16 Dec 2026).
   if(!window.LWBSearchSuggest&&!document.querySelector('script[src*="erp-suggest.js"]')){const s=document.createElement("script");s.src="erp-suggest.js?v=20261216sy";document.head.appendChild(s)}
-  window.ERPShell={mount,findModules,payHidden,payRoleName,payPage:h=>payHidden()&&payPage(h),onDuty,dutyInfo,security:openSecurity,isApp:appMode,menuFor,viewOnly,menuForMe,hiddenPages,extraPages,pageRole,pageRoleFresh,allPages,icon:svg,alert:erpAlert,confirm:erpConfirm,prompt:erpPrompt,toast,done:erpDone};
+  window.ERPShell={mount,findModules,payHidden,payRoleName,payPage:h=>payHidden()&&payPage(h),onDuty,dutyInfo,security:openSecurity,isApp:appMode,apkBuild,menuFor,viewOnly,menuForMe,hiddenPages,extraPages,pageRole,pageRoleFresh,allPages,icon:svg,alert:erpAlert,confirm:erpConfirm,prompt:erpPrompt,toast,done:erpDone};
   const me=document.currentScript;
   if(me&&me.hasAttribute("data-auto")){
     if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",auto);else auto();
