@@ -69,7 +69,7 @@
 
   const again=()=>"the salesman gets a task to save it again";
   const tag=p=>!RO||p.status==="WAITING"?'<span class="plc-tag">Unconfirmed</span>':p.status==="REJECTED"?'<span class="plc-tag no">Rejected</span>':'<span class="plc-tag ok">✓ Confirmed</span>';
-  const foot=p=>SB?'<b style="color:#b42318">The location and photo are removed.</b> '+(p.owner_name?"<b>"+esc(p.owner_name)+"</b> gets a task to save this shop again.":"This party has no salesman, so nobody gets a task. It goes to the Pending list.")
+  const foot=p=>SB?'<b style="color:#b42318">The location and photo are removed.</b> '+(p.owner_name?"<b>"+esc(p.owner_name)+"</b> gets a task to save this shop again.":"Nobody gets a task: this party has no salesman or Sales Head, or it only picks up from the godown.")
     :!RO?'Check the pin is at this shop. Confirm keeps it for every next trip. Reject removes it; '+again(p)+'.'
     :p.status==="WAITING"?"Waiting for the Sales Head or Admin to confirm."
     :p.status==="REJECTED"?"Not accepted"+(p.reason?": "+esc(p.reason):"")+". The shop must be saved again."
@@ -127,7 +127,7 @@
     if(error){const m=errText(error);if(/Already checked/i.test(m)){LIST.splice(IX,1);await draw();say(p.party+": already checked by someone else.");toast(p.party+": already checked by someone else.");
         document.dispatchEvent(new CustomEvent("lwb-party-loc-decided",{detail:{id:p.id}}));return}
       say("Not saved: "+m);return}
-    toast(ok?"Location confirmed · "+p.party:(SB?"Sent back · ":"Location rejected · ")+p.party+". "+(data&&data.to?data.to+" got a task to save it again.":"No salesman for this party: it is in the Pending list."));
+    toast(ok?"Location confirmed · "+p.party:(SB?"Sent back · ":"Location rejected · ")+p.party+". "+(data&&data.to?data.to+" got a task to save it again.":"No task: no salesman or Sales Head, or it only picks up from the godown."));
     LIST.splice(IX,1);
     document.dispatchEvent(new CustomEvent("lwb-party-loc-decided",{detail:{id:p.id,ok:!!ok}}));
     if(ONE||SB)close();else draw();
