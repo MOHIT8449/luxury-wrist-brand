@@ -17,7 +17,10 @@
     .ua-cmp{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
     .ua-cmp input{appearance:none;width:34px;height:20px;border-radius:20px!important;background:#c5cfcd;position:relative;margin:0;cursor:pointer;flex:none;transition:background .15s}
     .ua-cmp input::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
-    .ua-cmp input:checked{background:#00434d}.ua-cmp input:checked::after{left:16px}
+    /* On the dark title bar (lwb-neon.css paints every input white): grey = off, lime = on. */
+    html body.erp.lwb-v2 .erp-main .ua-head .ua-cmp input#cmp{background:#7b8482!important;border:0!important;box-shadow:none!important}
+    html body.erp.lwb-v2 .erp-main .ua-head .ua-cmp input#cmp:checked{background:#c8ff00!important}
+    .ua-cmp input:checked::after{left:16px;background:#121512}
     .ua-cmp input:focus-visible{outline:2px solid #c9a24a;outline-offset:2px}
     .ua-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
     .ua-chip{padding:5px 12px;border-radius:99px!important;background:#fff;border:1px solid var(--erp-line);font:600 12.5px inherit;font-family:inherit;color:inherit;cursor:pointer;white-space:nowrap}
@@ -79,7 +82,7 @@
     .ua-tip b{display:block;font-size:12.5px}
     @media(max-width:1000px){.ua-top{grid-template-columns:minmax(0,1fr)}}
     @media(max-width:760px){
-      .ua-w2{display:none}.ua-head{flex-wrap:nowrap}
+      .ua-w2{display:none}html body.erp.lwb-v2 .erp-main .ua-head{flex-wrap:nowrap!important}.ua-head h1{white-space:nowrap}
       .ua-card{padding:12px 12px;border-radius:14px}
       .ua-chips{gap:5px}.ua-chip{padding:4px 9px;font-size:12px}
       .ua-nm{font-size:11.5px;padding-right:3px}.ua-map{gap:1.5px}body.lwb-v2 .erp-main .ua-map .ua-c{border-radius:3px!important;height:28px}.ua-nm{height:28px}
