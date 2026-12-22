@@ -22,7 +22,7 @@
     .bp-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
     .bp-c{background:#fff;border:1px solid var(--erp-line);border-radius:11px;padding:8px 13px;color:#5f6f73;font:inherit;font-size:12.5px;text-align:left;cursor:pointer;min-width:0}
     .bp-c.on{border-color:#002f37;box-shadow:inset 0 0 0 1px #002f37}
-    .bp-c b{display:block;font-size:19px;white-space:nowrap}.bp-c.w b{color:#a85f00}.bp-c.o b{color:#0f7a43}.bp-c.x b{color:#c4231d}
+    .bp-c b{display:block;font-size:19px;white-space:nowrap}.bp-c.d b{color:#c4231d}.bp-cards.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.bp-c.w b{color:#a85f00}.bp-c.o b{color:#0f7a43}.bp-c.x b{color:#c4231d}
     .bp-list{background:#fff;border:1px solid var(--erp-line);border-radius:11px;overflow:hidden}
     .bp-it{display:grid;grid-template-columns:minmax(0,1fr) auto 150px;gap:2px 16px;padding:10px 14px;border-bottom:1px solid #eef2f1;align-items:center}
     .bp-it:last-child{border:0}
@@ -32,6 +32,8 @@
     .bp-it .why{grid-column:1/3;color:#c4231d;font-size:12.5px;font-weight:600;overflow-wrap:anywhere}
     .tag{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;background:#fff4e2;color:#a85f00;white-space:nowrap}
     .tag.o{background:#e8f6ee;color:#0f7a43}.tag.x{background:#fdeeed;color:#c4231d}.tag.c{background:#eef1f1;color:#5f6f73}
+    .bp-it.due .a{color:#c4231d}.bp-it.due{padding:8px 14px}.bp-it.over{background:#e8f6ee;box-shadow:inset 0 0 0 2px #0f7a43}.bp-it small .old{color:#c4231d;font-weight:700}.bp-it small .wt{color:#a85f00;font-weight:700}
+    .bp-q{padding:9px 12px;border-bottom:1px solid #eef2f1;display:flex;gap:10px;align-items:center}.bp-q .bp-f{max-width:340px}.bp-q span{color:#5f6f73;font-size:12.5px}
     .bp-empty{padding:26px 14px;text-align:center;color:#5f6f73}
     .bp-bk{position:fixed;inset:0;z-index:4700;background:rgba(15,31,35,.45);display:flex;align-items:center;justify-content:center;padding:12px}
     .bp-m{background:#fff;border-radius:13px;width:680px;max-width:100%;max-height:94vh;display:flex;flex-direction:column;box-shadow:0 18px 44px rgba(15,31,35,.3)}
@@ -61,7 +63,7 @@
     .bp-am{font-size:25px;font-weight:800;color:#0f7a43}
     .bp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
     @media(max-width:700px){
-      .bp-cards{gap:6px}.bp-c{padding:7px 8px;font-size:11.5px}.bp-c b{font-size:15px}
+      .bp-cards{gap:6px}.bp-cards.n4{grid-template-columns:repeat(2,minmax(0,1fr))}.bp-it.due{grid-template-columns:minmax(0,1fr) auto auto;gap:2px 10px}.bp-it.due .s{grid-row:1/3;grid-column:3}.bp-c{padding:7px 8px;font-size:11.5px}.bp-c b{font-size:15px}
       .bp-it{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px}.bp-it .s{grid-row:auto;grid-column:1/3;justify-content:flex-start}
       .bp-bk{align-items:flex-end;padding:0}.bp-m{border-radius:15px 15px 0 0}.bp-m footer .bp-b{flex:1;padding:0 6px}
       .bp-bd{padding:11px 13px}.bp-cf{grid-template-columns:112px minmax(0,1fr);gap:11px}.bp-img{height:190px}
@@ -103,13 +105,39 @@
     }
     const toCheck=()=>D.rows.filter(r=>r.status==="PENDING"&&!r.mine&&D.can_check);
     const co=id=>{const c=D.companies.find(x=>x.id===id);return c?c.name:""};
+    /* ---------- outstanding: party-wise, biggest first; payment from the party's own row (Mohit, 22 Dec 2026) ---------- */
+    let INFO=null,dueErr="",find="";
+    function dueRows(){
+      if(!INFO)return [];
+      const wait=new Map();for(const r of D.rows)if(r.status==="PENDING"){const k=key(INFO.parentOf(r.party));wait.set(k,(wait.get(k)||0)+Number(r.amount))}
+      const age=d=>Math.round((Date.parse(D.today)-Date.parse(String(d).slice(0,10)))/864e5),out=[];
+      for(const x of INFO.parties.values()){
+        const B=Object.values(x.brands||{}).filter(b=>!D.my_companies||D.my_companies.includes(b.company_id)),v=b=>Number(b.net!=null?b.net:b.due+(b.opening||0)-b.advance-(b.ret||0))||0;
+        const due=D.my_companies?B.reduce((t,b)=>t+v(b),0):v(x);if(due<=0.5)continue;
+        const old=B.map(b=>b.oldest).filter(Boolean).sort()[0];
+        out.push({party:x.party,due,by:B.filter(b=>Math.abs(v(b))>0.5).map(b=>[co(b.company_id)||"No brand",v(b)]),days:old?age(old):null,wait:wait.get(key(x.party))||0});
+      }
+      return out.sort((a,b)=>b.due-a.due);
+    }
+    async function loadDue(){if(!D.can_enter)return;try{INFO=await dues();dueErr=""}catch(e){dueErr=errText(e)}draw()}
+    function drawDue(){
+      const all=dueRows(),q=key(find).split(" ").filter(Boolean),L=all.map((r,i)=>({...r,i})).filter(r=>{const k=key(r.party);return q.every(w=>k.includes(w))});
+      if(!el("dq")){el("list").innerHTML='<div class="bp-q"><input class="bp-f" id="dq" type="search" placeholder="Search party" aria-label="Search party" autocomplete="off"><span class="bp-web">Drop the payment photo or PDF on the party’s row, or press + Payment</span></div><div id="dl"></div>';
+        el("dq").value=find;el("dq").oninput=()=>{find=el("dq").value;drawDue()}}
+      el("dl").innerHTML=!INFO?'<div class="bp-empty">'+(dueErr?esc(dueErr):"Loading outstanding…")+"</div>":L.length?L.map(r=>'<div class="bp-it due" data-due="'+esc(r.party)+'"><span class="p">'+esc(r.party)+'</span><span class="a">'+rs(r.due)+"</span><small>"
+        +(r.by.length>1?r.by.map(b=>esc(b[0])+" "+(b[1]<0?"advance ":"")+rs(Math.abs(b[1]))).join(" · "):esc(r.by[0]?r.by[0][0]:""))
+        +(r.days!=null?' · <span class="'+(r.days>30?"old":"")+'">oldest bill '+r.days+(r.days===1?" day":" days")+"</span>":"")+(r.wait?' · <span class="wt">'+rs(r.wait)+" waiting</span>":"")
+        +'</small><span class="s"><button type="button" class="bp-b g s" data-pay="'+esc(r.party)+'">+ Payment</button></span></div>').join(""):'<div class="bp-empty">'+(q.length?"No outstanding party with this name.":"No party has outstanding.")+"</div>";
+    }
     function draw(){
       const week=Date.now()-7*864e5,G={PENDING:D.rows.filter(r=>r.status==="PENDING"),CONFIRMED:D.rows.filter(r=>r.status==="CONFIRMED"),REJECTED:D.rows.filter(r=>r.status==="REJECTED")};
       const wk=G.CONFIRMED.filter(r=>Date.parse(r.done_at)>=week),sum=a=>rs(a.reduce((t,r)=>t+Number(r.amount),0)),n=a=>a.length+(a.length===1?" entry":" entries");
-      el("ttl").textContent=D.can_check?"🏦 Bank payments to confirm":"🏦 Bank payments I entered";
+      el("ttl").textContent=show==="DUE"?"🏦 Bank payments":D.can_check?"🏦 Bank payments to confirm":"🏦 Bank payments I entered";
       el("newBtn").hidden=!D.can_enter;
-      el("cards").innerHTML=[["PENDING","w","Waiting",G.PENDING,n(G.PENDING)],["CONFIRMED","o","Confirmed",wk,"last 7 days"],["REJECTED","x","Rejected",G.REJECTED,n(G.REJECTED)]]
-        .map(([k,c,t,a,s])=>'<button type="button" class="bp-c '+c+(show===k?" on":"")+'" data-show="'+k+'" aria-pressed="'+(show===k)+'">'+t+"<b>"+sum(a)+"</b>"+s+"</button>").join("");
+      const dl=D.can_enter?dueRows():[];el("cards").classList.toggle("n4",D.can_enter);
+      el("cards").innerHTML=(D.can_enter?[["DUE","d","Outstanding",dl.map(r=>({amount:r.due})),INFO?dl.length+(dl.length===1?" party":" parties"):dueErr?"not loaded":"loading…"]]:[]).concat([["PENDING","w","Waiting",G.PENDING,n(G.PENDING)],["CONFIRMED","o","Confirmed",wk,"last 7 days"],["REJECTED","x","Rejected",G.REJECTED,n(G.REJECTED)]])
+        .map(([k,c,t,a,s])=>'<button type="button" class="bp-c '+c+(show===k?" on":"")+'" data-show="'+k+'" aria-pressed="'+(show===k)+'">'+t+"<b>"+(k==="DUE"&&!INFO?"…":sum(a))+"</b>"+s+"</button>").join("");
+      if(show==="DUE")return drawDue();
       const L=D.rows.filter(r=>!show||r.status===show);
       el("list").innerHTML=L.length?L.map(r=>{
         const chk=r.status==="PENDING"&&D.can_check&&!r.mine;
@@ -126,7 +154,7 @@
     /* ---------- party dues: Sales Head from his read-only call, others from Party payment ---------- */
     const dues=()=>infoP||(infoP=(async()=>{
       if(me.realRole==="manager"){const r=await client.rpc("lwb_sales_outstanding",{p_days:400});if(r.error)throw r.error;const raw=r.data||{};
-        return LWBPartyPay.load({rpc:n=>Promise.resolve(n==="lwb_party_return_list"?{data:raw.returns||[]}:n==="lwb_party_billing"?{data:raw}:{data:[]})})}
+        return LWBPartyPay.load({rpc:n=>Promise.resolve(n==="lwb_party_return_list"?{data:raw.returns||[]}:n==="lwb_party_billing"?{data:raw}:n==="lwb_party_ledger_bal"?client.rpc(n):{data:[]})})}   // ledger closing = same number as Ledger & Outstanding
       return LWBPartyPay.load(client)})().catch(e=>{infoP=null;throw e}));
     const net=(info,party,c)=>{const x=info.parties.get(key(info.parentOf(party)));if(!x)return 0;const b=c&&x.brands&&x.brands[c]?x.brands[c]:c&&x.brands&&Object.keys(x.brands).length>1?null:x;
       return b?Number(b.net!=null?b.net:b.due+(b.opening||0)-b.advance-(b.ret||0))||0:0};
@@ -172,7 +200,7 @@
         return await new Promise((ok,bad)=>c.toBlob(b=>b?ok(b):bad(Error("Photo could not be read")),"image/jpeg",.85))
       }finally{URL.revokeObjectURL(url)}
     }
-    function openNew(party){
+    function openNew(party,file){
       const W=[],F={party:"",co:"",mode:"UPI",blob:null,prev:"",path:""};let busy=false;
       const off=()=>{for(const [n,f] of W)removeEventListener(n,f)};
       const done=()=>{if(busy)return;if(F.prev)URL.revokeObjectURL(F.prev);off();close()};
@@ -232,8 +260,9 @@
           msg(t)}
       };
       el("fGo").onclick=()=>send(false);
-      if(party){const n=names.find(x=>key(x)===key(party));if(n)pick(n);else el("fP").value=party}
+      if(party){const n=names.find(x=>key(x)===key(party))||(INFO&&INFO.parties.has(key(party))?party:"");if(n)pick(n);else el("fP").value=party}
       (party?el("fA"):el("fP")).focus();
+      if(file)take(()=>file);
     }
 
     /* ---------- Accounts / cashier: check ---------- */
@@ -266,7 +295,7 @@
           if(/^SAME_PAYMENT/.test(e.message)){if(await confirm(r.party+" already has a bank payment of "+rs(r.amount)+" near this date. Is this a second payment? Confirm only if the bank shows both."))return send(ok,true);return}
           msg(e.message);return}
         busy=false;infoP=null;toast(rs(r.amount)+" from "+r.party+(ok?" confirmed: now in the party ledger":" rejected: the Sales Head can see the reason"));
-        await load();const n=toCheck();if(n.length)openCheck(n[Math.min(at,n.length-1)].id);else close();
+        await load();loadDue();const n=toCheck();if(n.length)openCheck(n[Math.min(at,n.length-1)].id);else close();
       }
       el("cO").onclick=()=>{if(busy)return;if(!el("cK").value){msg("Choose the bank where this money came");el("cK").focus();return}send(true)};
       el("cX").onclick=()=>{if(busy)return;if(!rej)return mode(true);if(el("cN").value.trim().length<3){msg("Write the reason");el("cN").focus();return}send(false)};
@@ -276,17 +305,24 @@
     (async()=>{
       me=await S.start(["admin","manager","accounts","cashier"]);if(!me)return;
       el("loading").hidden=true;el("page").hidden=false;
-      el("rf").onclick=()=>{infoP=null;load()};
+      el("rf").onclick=()=>{infoP=null;load().then(()=>D&&loadDue())};
       el("newBtn").onclick=()=>openNew();
       el("cards").onclick=e=>{const b=e.target.closest("[data-show]");if(b){show=show===b.dataset.show?"":b.dataset.show;draw()}};
-      el("list").onclick=async e=>{const t=e.target.closest("[data-chk],[data-cancel],[data-shot]");if(!t)return;
+      el("list").onclick=async e=>{const t=e.target.closest("[data-chk],[data-cancel],[data-shot],[data-pay]");if(!t)return;
+        if(t.dataset.pay)return openNew(t.dataset.pay);
         if(t.dataset.chk)return openCheck(t.dataset.chk);
         if(t.dataset.shot){e.preventDefault();const r=D.rows.find(x=>x.id===t.dataset.shot),w=window.open("","_blank");
           try{const u=await shotUrl(r);if(w)w.location=u;else location.href=u}catch(_){if(w)w.close();toast("Screenshot could not be opened","error")}return}
         const r=D.rows.find(x=>x.id===t.dataset.cancel);if(!await confirm("Cancel "+rs(r.amount)+" from "+r.party+"?"))return;
         try{await rpc("lwb_payment_claim_cancel",{p_id:r.id});toast("Entry cancelled");load()}catch(x){toast(x.message,"error")}};
-      await load();if(!D)return;
+      // Photo / PDF dropped on a party's row: the form opens for that party with it.
+      const free=e=>show==="DUE"&&!el("pop").firstChild&&e.dataTransfer&&[...e.dataTransfer.types].some(t=>/^(Files|text\/html|text\/uri-list)$/.test(t)),mark=x=>document.querySelectorAll(".bp-it.over").forEach(o=>{if(o!==x)o.classList.remove("over")});
+      addEventListener("dragover",e=>{if(!free(e))return;e.preventDefault();const r=e.target.closest&&e.target.closest("[data-due]");mark(r);if(r)r.classList.add("over");e.dataTransfer.dropEffect=r?"copy":"none"});
+      addEventListener("dragleave",e=>{if(!e.relatedTarget)mark()});
+      addEventListener("drop",e=>{if(!free(e))return;e.preventDefault();e.stopImmediatePropagation();mark();const r=e.target.closest&&e.target.closest("[data-due]");if(!r)return toast("Drop it on the party’s row","error");openNew(r.dataset.due,dropped(e.dataTransfer))});
       const U=new URLSearchParams(location.search);
+      await load();if(!D)return;
+      if(D.can_enter){if(!D.can_check&&U.get("list")!=="1")show="DUE";draw();loadDue()}
       if(D.can_enter){
         const all=[];for(let p=0;p<20;p++){const r=await client.from("lwb_customer_master").select("customer_name,is_active,merged_into").order("customer_name").range(p*1000,p*1000+999);if(r.error||!r.data)break;all.push(...r.data.filter(x=>x.is_active!==false&&!x.merged_into));if(r.data.length<1000)break}
         names=[...new Set(all.map(x=>String(x.customer_name||"").trim()).filter(Boolean))];
