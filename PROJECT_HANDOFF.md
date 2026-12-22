@@ -6,6 +6,12 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 22 December 2026 — Shop location task: Sales Head owns parties with no salesman; self pickup left out (Mohit)
+`lwb_party_shop_base()`: owner = active salesman, else the Sales Head with most POs of that party, else the Sales Head of most salesmen. A party
+whose every PO is SELF PICKUP (and has no pin) is left out; blank transport = Rajnigandha POs, delivered, so they stay. Trigger
+`trg_lwb_party_shop_first_delivery` on orders: first non-pickup PO of such a party gives its owner a one-shop task (`lwb_party_shop_one_task`,
+same `PARTY_SHOP_REDO:<party id>` key, closes by itself). A Sales Head's own save is confirmed at once, as before.
+
 ## 22 December 2026 — Send back: a wrong shop returns to the salesman as a task (Mohit)
 Saved shops: **Send back** (in place of Undo) on a confirmed shop, one popup with the reason: `lwb_party_loc_send_back()` = undo + reject. Reject and
 Send back both call `lwb_party_shop_redo_task()`: one task for that shop to the party's salesman (`auto_key PARTY_SHOP_REDO:<party id>`, due in

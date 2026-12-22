@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <link rel="stylesheet" href="sales.css">
   <script src="erp-shell.js?v=20261222one"></script>
-  <script src="party-loc-confirm.js?v=20261222three"></script>
+  <script src="party-loc-confirm.js?v=20261222four"></script>
   <script src="sales-common.js"></script>
   <style>
     /* Mohit (22 Dec 2026, voice): every salesman saves the location and a shop photo of his own parties while standing at
@@ -106,7 +106,7 @@
       <button type="button" class="sl-btn ghost" id="refresh">Refresh</button>
     </div>
     <section class="ps-card"><div class="ps-chips" id="chips" hidden></div><div id="list">Loading...</div></section>
-    <p class="sl-note">Open this page on your phone when you are at the shop. Pin the location at the door where goods are unloaded, take the photo and press Save. The party leaves the list.</p>
+    <p class="sl-note">Open this page on your phone when you are at the shop. Pin the location at the door where goods are unloaded, take the photo and press Save. The party leaves the list. Parties that only pick up from the godown are not here; they come in by themselves at their first delivery.</p>
   </main>
   <script>
     const S=LWBSales,{client,el,esc,fmt}=S;
@@ -348,10 +348,10 @@
       document.addEventListener("lwb-party-loc-decided",()=>load());
       el("q").addEventListener("input",draw);el("sm").addEventListener("change",draw);el("refresh").onclick=load;
       el("give").onclick=async()=>{
-        if(!await confirm("Give the shop location + photo task to every salesman with pending parties?\nDue in 7 days. A salesman who already has this task is skipped."))return;
+        if(!await confirm("Give the shop location + photo task to every salesman with pending parties?\nParties with no salesman go to their Sales Head.\nDue in 7 days. Anyone who already has this task is skipped."))return;
         const {data,error}=await client.rpc("lwb_party_shop_tasks_give");
         if(error){toast(setupMsg(error.message),"error");return}
-        toast(data.given?"Task given to "+data.given+(data.given>1?" salesmen":" salesman")+" 🔔":"Every salesman already has this task.","success");
+        toast(data.given?"Task given to "+data.given+(data.given>1?" people":" person")+" 🔔":"Everyone already has this task.","success");
         load();
       };
       el("loading").hidden=true;el("page").hidden=false;
