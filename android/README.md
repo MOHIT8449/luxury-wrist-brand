@@ -28,6 +28,12 @@ The SHA-256 of the release key is in `/.well-known/assetlinks.json` on the
 website. That file is what lets the app hide the address bar. Keep the .jks
 safe: every later APK must be signed with the same key to update the app.
 
+## Location on ERP pages inside the app (new APK required, 22 Dec 2026)
+The app declares Android location permission, so Chrome asks the app when a page wants the location.
+`ErpDelegationService` (`locationdelegation` library) answers it. Older APKs have no answer, so every page got
+"blocked" in the app even with location allowed in the phone settings; Chrome itself worked. A salesman is asked
+for location once on opening the app (shop pin, `party-shops.html`); "While using the app" is enough.
+
 ## Google Play
 - Upload `lwb-erp.aab` from the `android-app` release (same link as above, ending in `.aab`).
 - Play re-signs the app with its own key ("Play App Signing"). Copy that SHA-256

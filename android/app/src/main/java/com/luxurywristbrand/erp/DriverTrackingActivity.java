@@ -25,7 +25,7 @@ import java.util.concurrent.Executors;
  * and the ERP opens. Admin logins are never tracked and go straight to the ERP.
  */
 public final class DriverTrackingActivity extends Activity {
-    private static final int REQ_FINE=11,REQ_BG=12,REQ_NOTIFY=13;
+    private static final int REQ_FINE=11,REQ_BG=12,REQ_NOTIFY=13,REQ_SHOP=14;
     private int attemptId=0;
     private boolean refreshed=false;
     private TextView status; private EditText email,password; private Button agree;
@@ -71,12 +71,15 @@ public final class DriverTrackingActivity extends Activity {
         if(!refreshed){
             refreshed=true;status.setText("Opening…");
             worker.execute(()->{
-                try{JSONObject me=api.rpc("lwb_track_me",new JSONObject());if(me.has("tracked"))api.setTracked(me.optBoolean("tracked"));}catch(Exception ignored){}
+                try{JSONObject me=api.rpc("lwb_track_me",new JSONObject());if(me.has("tracked"))api.setTracked(me.optBoolean("tracked"));if(me.has("role"))api.setRole(me.optString("role"));}catch(Exception ignored){}
                 runOnUiThread(()->{if(!isDestroyed())check();});
             });
             return;
         }
-        if(!api.tracked()){ // Admin: never tracked. The urgent task alarm still runs (TaskSirenService).
+        if(!api.tracked()){ // Not tracked (all except drivers). The urgent task alarm still runs (TaskSirenService).
+            // Salesman pins the shop location on the ERP page: ask once, only "while using the app". Never blocks opening.
+            if("sales".equals(api.role())&&checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED&&!asked("shop")){
+                requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION},REQ_SHOP);return;}
             if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED&&!asked("notify")){
                 requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},REQ_NOTIFY);return;}
             if(fullScreenAsk())return;
