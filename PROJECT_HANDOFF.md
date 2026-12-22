@@ -1,5 +1,12 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 22 December 2026 — PAN is a must, or a reason (Mohit, voice)
+`lwb_party_pan_reason_setup.sql` (test `tests/party-pan-reason`): `party-owner.html` has a third choice **No PAN** with a reason. The
+`PARTY_OWNER_PAN` task now needs owner name AND GST / PAN, or a reason (before: owner name only). `lwb_party_pan_reasons` keeps who / when; an open
+row (`ended_at` NULL) = in force. Trigger `trg_lwb_party_pan_given` ends it when a PAN / GSTIN is saved anywhere. Other bill names: `lwb_tally_party_map.pan_reason`.
+RPCs `lwb_party_pan_reason_set`, `_reasons_list`, `lwb_party_pan_ask_again` (Admin / Sales Head, bell `PARTY_PAN_ASK`). Run it again after a re-run of
+`lwb_party_owner_pan_task_setup.sql`. PO entry was never blocked by a missing PAN; unchanged.
+
 ## 22 December 2026 — Expiry on the return count (Mohit)
 `driver-returns.html`: Count return and Return without a bill have a fifth count, Expiry (`KINDS` / `KEYS`), also on the verify cards.
 `lwb_return_expiry_setup.sql` patches `lwb_return_count`, `lwb_gate_return_add` (exp_cs / exp_pcs -> line `expiry`, returns `expiry_pcs`) and both
