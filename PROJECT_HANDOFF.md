@@ -3,6 +3,21 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 22 December 2026 — Shop location + photo task for salesmen; no Reached at a saved shop (Mohit, voice)
+Mohit: give the sales team a task for every party with no pinned location / shop photo, so the driver need not save it (Reached) and goes
+straight there. Live on 22 Dec: 294 active parties, 283 without location, 293 without photo; 71 have no active salesman.
+`lwb_party_shop_task_setup.sql` (new): pending = active, not merged, not cash sale, no location or no photo. `lwb_party_shop_pending()`,
+`_pending_count()`, `_save(customer, lat, lng, accuracy, photo, landmark)` (only what is missing; GPS 100 m or better, not at the godown),
+`_progress()`, `_tasks_give(due)` (Admin / Sales Head button, one task per salesman, due in 7 days, `auto_key = 'PARTY_SHOP'`, closes by itself).
+The file gives NO task on merge. Log `lwb_party_shop_fills`. Photo: `lwb-delivery-pod/<user>/party-<party id>/front-*.jpg` = `shop_photo2`.
+Drivers may now open the shop photos of parties on their open trip (before: only their own photos).
+`lwb_party_loc_confirm_setup.sql` (edited, re-runs on merge): a salesman's pin is PENDING and uses the same Sales Head / Admin popup; a driver
+is not asked to save it again and never replaces it (`lwb_party_pin_by_sales`); one unread bell per person for salesmen's pins; Reject
+sends the salesman `PARTY_SHOP_REDO` with the reason and the party is back in his list. Admin / Sales Head saves are confirmed at once.
+Pages: `party-shops.html` (new, menu Sales, salesman phone tile, Dashboard strip, task button). `driver-trip.html`: Reached / the slide show
+only when the shop still has to be saved; otherwise Deliver directly (Deliver still sends the phone location, vehicle GPS notes the arrival).
+Tests: `tests/party-shop-task` (9). Screenshots (sample data): `screenshots/party-shops/` (project files).
+
 ## 22 December 2026 — Bank payment entered by the Sales Head, confirmed by Accounts / cashier (Mohit, voice)
 A party pays by bank and sends the Sales Head a screenshot. He enters it on `bank-payments.html` (new; UPI or NEFT / RTGS only, never cash or
 cheque; UTR + screenshot required; button "Bank payment" on Ledger & Outstanding, menu Accounts > "Bank Payments to Confirm"). It waits in

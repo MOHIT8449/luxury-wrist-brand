@@ -432,7 +432,7 @@
       card.append(h);
       if(!rows.length){const n=document.createElement("div");n.className="tk-dash-none";n.textContent="✓ No pending task for you.";card.append(n)}
       rows.slice(0,5).forEach(x=>{
-        const d=late(x),a=document.createElement("a");a.className="tk-dash-row"+(d>0?" late":d===0?" today":"");a.href=/^📞 Fill mobile number/.test(x.title||"")?"party-mobile.html":/^🪪 Fill owner name/.test(x.title||"")?"party-owner.html":"tasks.html?id="+x.id;
+        const d=late(x),a=document.createElement("a");a.className="tk-dash-row"+(d>0?" late":d===0?" today":"");a.href=/^📞 Fill mobile number/.test(x.title||"")?"party-mobile.html":/^🪪 Fill owner name/.test(x.title||"")?"party-owner.html":/^📍 Save shop location/.test(x.title||"")?"party-shops.html":"tasks.html?id="+x.id;
         const tx=document.createElement("span");tx.className="tx";
         const b=document.createElement("b");b.textContent=x.title;
         const sm=document.createElement("small");sm.textContent="TSK-"+x.id+(x.assigned_by_name?" · from "+x.assigned_by_name:"")+(x.status==="IN_PROGRESS"?" · started":"");
@@ -476,6 +476,12 @@
         const o=await client.rpc("lwb_party_owner_pending_count");
         if(!o.error&&o.data>0)h+='<a class="tk-al mob" href="party-owner.html"><span class="ic">🪪</span><span class="tx"><b>'+o.data+" part"+(o.data>1?"ies need":"y needs")+" owner name + PAN</b>"+
           "<small>"+(currentRole==="sales"?"Your parties. ":"")+"Owner name must, PAN optional. Save and the party leaves the list.</small></span>"+'<span class="go">Fill now →</span></a>';
+      }
+      // Shop location + photo (lwb_party_shop_task_setup.sql, Mohit 22 Dec 2026): salesman = his parties, Admin / Sales Head = all.
+      if(["admin","manager","sales"].includes(currentRole)){
+        const o=await client.rpc("lwb_party_shop_pending_count");
+        if(!o.error&&o.data>0)h+='<a class="tk-al mob" href="party-shops.html"><span class="ic">📍</span><span class="tx"><b>'+o.data+" part"+(o.data>1?"ies have":"y has")+" no shop location or photo</b>"+
+          "<small>"+(currentRole==="sales"?"Your parties. Save it on your phone when you are at the shop.":"Salesmen save it at the shop. See who has how many left.")+"</small></span>"+'<span class="go">Open →</span></a>';
       }
       if(currentRole==="admin"){
         const r=await client.from("lwb_tasks").select("assigned_to,due_date").in("status",["OPEN","IN_PROGRESS"]).limit(5000);

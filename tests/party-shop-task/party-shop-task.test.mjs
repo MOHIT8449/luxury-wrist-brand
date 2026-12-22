@@ -1,0 +1,153 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+
+// lwb_task_management_setup.sql + lwb_party_loc_confirm_setup.sql + lwb_party_shop_task_setup.sql on an empty PGlite database.
+const U=n=>'00000000-0000-4000-8000-00000000000'+n, C=n=>'20000000-0000-4000-8000-00000000000'+n;
+const ids={admin:U(1),head:U(2),drv:U(3),acc:U(4),ravi:U(5),amit:U(6),old:U(7)};
+const roles={admin:'admin',head:'manager',drv:'driver',acc:'accounts',ravi:'sales',amit:'sales',old:'sales'};
+const read=f=>readFile(new URL('../../'+f,import.meta.url),'utf8');
+const db=new PGlite();
+await db.exec(`
+CREATE ROLE anon; CREATE ROLE authenticated;
+CREATE SCHEMA auth; CREATE SCHEMA storage;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+CREATE TABLE storage.objects(bucket_id text,name text);
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY; GRANT USAGE ON SCHEMA storage TO authenticated; GRANT SELECT,INSERT ON storage.objects TO authenticated;
+CREATE FUNCTION storage.filename(n text) RETURNS text LANGUAGE sql AS $$ SELECT regexp_replace(n,'^.*/','') $$;
+CREATE TABLE public.user_profiles(id uuid primary key,full_name text,role text,active boolean);
+CREATE TABLE public.lwb_customer_master(id uuid primary key,customer_code text,customer_name text,city text,area text,billing_address text,mobile text,is_cash_sale boolean,
+  is_active boolean default true,merged_into uuid,geo_lat double precision,geo_lng double precision,geo_set_at timestamptz,shop_photo text,shop_photo2 text,landmark text);
+CREATE TABLE public.lwb_party_salesman(customer_id uuid primary key,salesman_id uuid not null);
+CREATE TABLE public.orders(id uuid default gen_random_uuid() primary key,order_no text,customer_name text,order_date date default current_date);
+CREATE TABLE public.erp_notifications(id bigserial primary key,user_id uuid,title text,message text,notification_type text,order_id uuid,is_read boolean not null default false,ref_type text,ref_id text,created_at timestamptz default now());
+CREATE TABLE public.lwb_party_pin_log(id bigserial primary key,customer_id uuid,party text,old_lat double precision,old_lng double precision,lat double precision,lng double precision,how text,by_id uuid,at timestamptz default now());
+CREATE TABLE public.lwb_driver_reached(order_id uuid primary key,driver_id uuid,at timestamptz,lat double precision,lng double precision,accuracy_m numeric,party_name text,vehicle_key text,pinned boolean,far_m int);
+CREATE TABLE public.lwb_trip_events(id bigserial,driver_user_id uuid,order_id uuid,event text,at timestamptz default now());
+CREATE TABLE public.lwb_dtrip(id bigserial primary key,driver_id uuid,status text,stops uuid[]);
+CREATE TABLE public.lwb_gps_vstate(vehicle_key text primary key,phase text,round_from timestamptz);
+CREATE TABLE public.lwb_gps_events(vehicle_key text,at timestamptz,kind text,order_no text,party_name text,minutes numeric,round_from timestamptz,lat double precision,lng double precision,source text);
+CREATE FUNCTION public.lwb_dtrip_role(p uuid) RETURNS text LANGUAGE sql SECURITY DEFINER AS $$ SELECT lower(role) FROM public.user_profiles WHERE id=p AND active $$;
+CREATE FUNCTION public.lwb_party_pin_can(e boolean) RETURNS boolean LANGUAGE sql AS $$ SELECT coalesce(public.lwb_dtrip_role(auth.uid()) IN ('admin','manager'),false) $$;
+CREATE FUNCTION public.lwb_dtrip_godown() RETURNS jsonb LANGUAGE sql AS $$ SELECT '{"lat":21.0,"lng":72.0,"radius_m":300}'::jsonb $$;
+CREATE FUNCTION public.lwb_geo_m(a double precision,b double precision,c double precision,d double precision) RETURNS double precision LANGUAGE sql
+  AS $$ SELECT 6371000*2*asin(sqrt(power(sin(radians(c-a)/2),2)+cos(radians(a))*cos(radians(c))*power(sin(radians(d-b)/2),2))) $$;
+CREATE FUNCTION public.lwb_driver_list_delivery_orders() RETURNS SETOF jsonb LANGUAGE sql AS $$
+  SELECT jsonb_build_object('order_id',o.id,'party_name',o.customer_name,'order_no',o.order_no,'vehicle_no','GJ05DT4014')
+  FROM public.lwb_dtrip d CROSS JOIN unnest(d.stops) s(id) JOIN public.orders o ON o.id=s.id WHERE d.driver_id=auth.uid() $$;
+CREATE FUNCTION public.lwb_gps_bell(k text,t text,m text) RETURNS void LANGUAGE sql AS $$ SELECT $$;
+GRANT USAGE ON SCHEMA public, auth TO authenticated;
+`);
+for(const [k,id] of Object.entries(ids))await db.query('insert into user_profiles values($1,$2,$3,$4)',[id,k,roles[k],k!=='old']);
+// A1 A2 Ravi · B1 Amit · O1 no salesman · G1 inactive salesman · X1 inactive · K1 cash sale
+for(const [n,code,own,o={}] of [[1,'A1','ravi'],[2,'A2','ravi',{lat:21.2}],[3,'B1','amit'],[4,'O1'],[5,'G1','old'],[6,'X1','ravi',{off:1}],[7,'K1',null,{cash:1}]]){
+  await db.query(`insert into lwb_customer_master(id,customer_code,customer_name,area,is_active,is_cash_sale,geo_lat,geo_lng) values($1,$2,$3,'VARACHHA',$4,$5,$6,$7)`,
+    [C(n),code,'SHOP '+code,!o.off,!!o.cash,o.lat||null,o.lat?72.8:null]);
+  if(own)await db.query('insert into lwb_party_salesman values($1,$2)',[C(n),ids[own]]);
+}
+await db.exec(await read('lwb_task_management_setup.sql'));
+await db.exec(await read('lwb_party_loc_confirm_setup.sql'));
+const setup=await read('lwb_party_shop_task_setup.sql');
+await db.exec(setup); await db.exec(setup);   // safe to run again
+const as=k=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[k]||'']);
+const call=async(q,a=[])=>{await db.exec('SET ROLE authenticated');try{return (await db.query(q,a)).rows}finally{await db.exec('RESET ROLE')}};
+const party=async n=>(await db.query('select * from lwb_customer_master where id=$1',[C(n)])).rows[0];
+const path=(who,n,f='front-abcdef12')=>`${ids[who]}/party-${C(n)}/${f}.jpg`;
+const upload=async(who,n,f)=>{await as(who);await call("insert into storage.objects values('lwb-delivery-pod',$1)",[path(who,n,f)]);return path(who,n,f)};
+const save=(n,lat,lng,acc,photo,lm=null)=>call('select lwb_party_shop_save($1,$2,$3,$4,$5,$6) r',[C(n),lat,lng,acc,photo,lm]).then(r=>r[0].r);
+const pend=()=>call('select customer_code c,need_loc l,need_photo p from lwb_party_shop_pending()').then(r=>r.map(x=>x.c+(x.l?'L':'')+(x.p?'P':'')).sort());
+const tasks=async()=>(await db.query("select u.full_name who,t.status,t.title,t.due_date-lwb_task_today() d from lwb_tasks t join user_profiles u on u.id=t.assigned_to where auto_key='PARTY_SHOP' order by t.id")).rows;
+const bells=async(who,type)=>(await db.query('select * from erp_notifications where user_id=$1 and notification_type=$2 order by id',[ids[who],type])).rows;
+
+test('Setup gives no task by itself; lists show only own parties', async()=>{
+  assert.equal((await tasks()).length,0);
+  await as('ravi'); assert.deepEqual(await pend(),['A1LP','A2P']);
+  await as('head'); assert.deepEqual(await pend(),['A1LP','A2P','B1LP','G1LP','O1LP']);
+  await as('acc'); assert.deepEqual(await pend(),[]);
+  await as('drv'); assert.deepEqual(await pend(),[]);
+});
+
+test('Give task: one per salesman, due in 7 days, pressed again gives nothing; only Admin / Sales Head', async()=>{
+  await as('ravi'); await assert.rejects(call('select lwb_party_shop_tasks_give()'),/Admin or Sales Head required/);
+  await as('head');
+  assert.deepEqual((await call('select lwb_party_shop_tasks_give() r'))[0].r,{given:2,skipped:0});
+  assert.deepEqual((await call('select lwb_party_shop_tasks_give() r'))[0].r,{given:0,skipped:2});
+  assert.deepEqual((await tasks()).map(t=>[t.who,t.status,t.title,t.d]),[['amit','OPEN','📍 Save shop location + photo of 1 party',7],['ravi','OPEN','📍 Save shop location + photo of 2 parties',7]]);
+  assert.equal((await bells('ravi','TASK_NEW')).length,1);
+});
+
+test('Photo upload: only own folder, own party', async()=>{
+  await as('ravi');
+  await assert.rejects(call("insert into storage.objects values('lwb-delivery-pod',$1)",[path('ravi',3)]),/row-level security/);
+  await assert.rejects(call("insert into storage.objects values('lwb-delivery-pod',$1)",[path('amit',1)]),/row-level security/);
+  await as('drv');
+  await assert.rejects(call("insert into storage.objects values('lwb-delivery-pod',$1)",[path('drv',1)]),/row-level security/);
+});
+
+test('Save refuses: another salesman, weak or missing GPS, godown, missing photo', async()=>{
+  const ph=await upload('ravi',1);
+  await assert.rejects(save(3,21.3,72.9,10,ph),/not found in your list/);
+  await assert.rejects(save(1,null,null,null,ph),/Pin the shop location first/);
+  await assert.rejects(save(1,21.3,72.9,101,ph),/not exact enough/);
+  await assert.rejects(save(1,21.3,72.9,null,ph),/not exact enough/);
+  await assert.rejects(save(1,21.0005,72.0005,10,ph),/at our godown/);
+  await assert.rejects(save(1,21.3,72.9,10,null),/Take a photo/);
+  await assert.rejects(save(1,21.3,72.9,10,path('ravi',1,'front-zzzzzzzz')),/not uploaded/);
+  await assert.rejects(save(1,21.3,72.9,10,path('ravi',2)),/Wrong photo/);
+  assert.equal((await party(1)).geo_lat,null);
+  await as('acc'); await assert.rejects(save(1,21.3,72.9,10,ph),/Only Admin/);
+});
+
+test('Salesman save: waits for the Sales Head check, party leaves the list; one unread bell for many shops', async()=>{
+  await as('ravi');
+  const r=await save(1,21.3,72.9,12,path('ravi',1),'near temple');
+  assert.equal(r.status,'PENDING'); assert.equal(r.pending,1);
+  const p=await party(1);
+  assert.equal(p.geo_by,ids.ravi); assert.equal(p.shop_photo2,path('ravi',1)); assert.equal(p.landmark,'near temple');
+  assert.deepEqual(await pend(),['A2P']);
+  await assert.rejects(save(1,21.3,72.9,12,path('ravi',1)),/already saved/);
+  const phB=await upload('amit',3); await save(3,21.31,72.91,9,phB);
+  assert.equal((await bells('head','PARTY_LOC_CHECK')).length,1);
+  await as('head');
+  const L=(await call('select lwb_party_loc_list() l'))[0].l;
+  assert.deepEqual(L.map(x=>[x.party,x.by,x.by_sales]).sort(),[['SHOP A1','ravi',true],['SHOP B1','amit',true]]);
+});
+
+test('Only the photo missing: saved location stays; task closes when the list is empty', async()=>{
+  const ph=await upload('ravi',2), before=await party(2);
+  await save(2,21.9,72.1,5,ph);
+  const p=await party(2);
+  assert.equal(p.geo_lat,before.geo_lat); assert.equal(p.geo_status,before.geo_status); assert.equal(p.shop_photo2,ph);
+  assert.ok((await tasks()).every(t=>t.status==='DONE'));
+  assert.equal((await bells('head','TASK_DONE')).length,2);
+});
+
+test('Driver at a shop saved by a salesman: not asked again, never moves the pin, may open the photo', async()=>{
+  const id=(await db.query("insert into orders(order_no,customer_name) values('LXY-1','Shop A1') returning id")).rows[0].id;
+  await db.query("insert into lwb_dtrip(driver_id,status,stops) values($1,'STARTED',$2)",[ids.drv,[id]]);
+  await as('drv');
+  assert.deepEqual((await call('select lwb_dtrip_loc_todo() t'))[0].t,[]);
+  const r=(await call('select lwb_driver_reached($1,21.32,72.92,10) r',[id]))[0].r;
+  assert.equal(r.pinned,false); assert.ok(r.far_m>500); assert.equal((await party(1)).geo_lat,21.3);
+  const seen=(await call('select name from storage.objects')).map(x=>x.name);
+  assert.deepEqual(seen,[path('ravi',1)]);
+});
+
+test('Reject: party is back in his list and he gets a message with the reason; Admin save is confirmed at once', async()=>{
+  await as('head');
+  await call('select lwb_party_loc_decide($1,false,$2)',[C(1),'photo is not the shop']);
+  const b=await bells('ravi','PARTY_SHOP_REDO');
+  assert.equal(b.length,1); assert.match(b[0].message,/SHOP A1 were not accepted\. Reason: photo is not the shop\./);
+  await as('ravi'); assert.deepEqual(await pend(),['A1LP']);
+  const ph=await upload('admin',4);
+  assert.equal((await save(4,21.4,72.7,8,ph)).status,'CONFIRMED');
+});
+
+test('Progress: Sales Head sees every salesman + parties with no salesman; a salesman only himself', async()=>{
+  await as('head');
+  const r=await call('select * from lwb_party_shop_progress()');
+  assert.deepEqual(r.map(x=>[x.person_name,x.total,x.pending,x.to_confirm,x.done_today]),[['ravi',2,1,0,1],['amit',1,0,1,1],[null,2,1,0,1]]);
+  await as('ravi'); assert.deepEqual((await call('select person_name n from lwb_party_shop_progress()')).map(x=>x.n),['ravi']);
+  await as('drv'); assert.equal((await call('select * from lwb_party_shop_progress()')).length,0);
+});

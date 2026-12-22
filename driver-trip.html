@@ -293,7 +293,7 @@
       let next="",btn="";
       if(ld){next="📦 Loading at godown"+(o.loading_person?" by <b>"+esc(o.loading_person)+"</b>":"")+". After loading, the gate gives you the 4-digit OTP and the trip starts here.";}
       else if(st==="PENDING"){const live=tripStop&&data.trip.status==="STARTED";
-        next="🚚 Go to the shop → 📍 Reached → unload → <b>✓ Deliver</b>"+(COLLECT_ON?" (photo, return, payment).":".");
+        next="🚚 Go to the shop → unload → <b>✓ Deliver</b>"+(COLLECT_ON?" (photo, return, payment).":".");
         btn=(o.lat!=null||o.address?'<a class="pr" target="_blank" rel="noopener" href="'+navUrl(o.lat!=null?o.lat+","+o.lng:encodeURIComponent([o.party,o.address,o.city,"Surat"].filter(Boolean).join(", ")))+'">🧭 Navigate</a>':"")+
           (o.mobile?'<a href="tel:'+esc(o.mobile)+'">📞 Call</a>':"")+
           (live&&nextIx(data.trip)!==data.trip.stops.indexOf(tripStop)?'<button type="button" class="gd" data-pick="'+esc(o.order_id)+'">▶ Go here next</button>':"")+
@@ -336,7 +336,7 @@
     // Each turn is spoken once at about 300 m and once just before it; arrival once.
     function speak(d,p){
       if(!d||!p||!nav.path)return;
-      if(p.left<=80){const k="here|"+d.key;if(said.indexOf(k)<0){said+=k+";";say(d.shop?"You have arrived at "+d.name+". Press the Reached button.":"You have arrived at the godown.")}return}
+      if(p.left<=80){const k="here|"+d.key;if(said.indexOf(k)<0){said+=k+";";say(d.shop?"You have arrived at "+d.name+(d.saved?". Unload the goods, then press Deliver.":". Press the Reached button."):"You have arrived at the godown.")}return}
       if(!p.st)return;
       const turn=turnOf(p.st.m)[1].toLowerCase(),base=d.key+"|"+p.st.i;
       if(p.toTurn<=60){const k=base+"|n";if(said.indexOf(k)<0){said+=k+";";say("Now "+turn)}}
@@ -346,7 +346,7 @@
     function navDest(){
       const t=data&&data.trip;if(!t||me.role!=="driver")return null;
       if(t.status==="STARTED"){if(needPick(t))return null;const s=t.stops[nextIx(t)];if(!s)return null;
-        return {key:s.order_id+"|"+(s.lat!=null?s.lat+","+s.lng:""),lat:s.lat,lng:s.lng,q:[s.party,s.address,s.city,"Surat","Gujarat"].filter(Boolean).join(", "),name:s.party,shop:1}}
+        return {key:s.order_id+"|"+(s.lat!=null?s.lat+","+s.lng:""),lat:s.lat,lng:s.lng,q:[s.party,s.address,s.city,"Surat","Gujarat"].filter(Boolean).join(", "),name:s.party,shop:1,saved:!needShop(s)}}
       const g=data.godown;
       if(t.status==="RETURNING"&&g&&g.lat!=null)return {key:"godown",lat:g.lat,lng:g.lng,name:"Godown"};
       return null;
@@ -404,7 +404,7 @@
       if(!nav.path){b.classList.add("wait");
         b.innerHTML='<div class="nv-top"><span class="nv-ic">🧭</span><div class="tp-grow"><b>'+(nav.fail?esc(nav.fail):"Finding the route…")+"</b><small>"+esc(d.name)+"</small></div></div>";return}
       if(p.left<=80){b.classList.add("here");
-        b.innerHTML='<div class="nv-top"><span class="nv-ic">🏁</span><div class="tp-grow"><b>Arrived · '+esc(d.name)+"</b><small>"+(d.shop?"📍 Press Reached, then ✓ Deliver":"Godown")+"</small></div></div>";return}
+        b.innerHTML='<div class="nv-top"><span class="nv-ic">🏁</span><div class="tp-grow"><b>Arrived · '+esc(d.name)+"</b><small>"+(d.shop?(d.saved?"Unload, then press ✓ Deliver":"📍 Press Reached, then ✓ Deliver"):"Godown")+"</small></div></div>";return}
       const [ic,hi]=p.st?turnOf(p.st.m):["🏁","Arrive at destination"],sec=nav.total?nav.dur*p.left/nav.total:0;
       navEta={left:p.left,sec,late:nav.late||0};const fe=el("fseta");if(fe&&fe.firstChild){const bd=fe.querySelector(".tp-bdg");fe.innerHTML=fsEtaHtml();if(bd)fe.appendChild(bd)}
       b.innerHTML='<div class="nv-top"><span class="nv-ic">'+ic+'</span><div class="tp-grow"><b>'+km(p.toTurn)+" · "+hi+"</b><small>"+esc(p.st&&p.st.txt||d.name)+"</small></div></div>"+
@@ -423,7 +423,7 @@
             (s.lat==null?' · <span class="tp-red">new shop</span>':"")+"</span></div>"+
             (s.mobile?'<a class="ch" href="tel:'+esc(s.mobile)+'" aria-label="Call">📞</a>':"")+
             '<a class="ch" target="_blank" rel="noopener" href="'+navUrl(place(s))+'" aria-label="Google Maps">🧭</a></div>'+
-          (s.reached_at?'<div class="tp-btns big"><button type="button" class="gr" data-dlv="'+esc(s.order_id)+'">✓ Deliver</button></div>'
+          (s.reached_at||!needShop(s)?'<div class="tp-btns big"><button type="button" class="gr" data-dlv="'+esc(s.order_id)+'">✓ Deliver</button></div>'
             :'<div class="tp-slide" id="fsslide" data-fsr="'+esc(s.order_id)+'"><span class="k">»</span>Slide when REACHED</div>'+
              '<div class="tp-mut" style="text-align:center;margin-top:4px">Location not working? <a href="#" data-dlv="'+esc(s.order_id)+'">Deliver directly</a></div>')
         :x+'<div class="fs-eta" id="fseta">'+fsEtaHtml()+'<span class="tp-bdg ok">All stops done</span></div>'+
@@ -659,13 +659,14 @@
           (next.address?" · "+esc(next.address):"")+" · "+num(next.cases)+' cs</span></div><span class="tp-amt">'+rs(next.value)+"</span></div>"+
           '<div class="tp-btns"><a class="pr" target="_blank" rel="noopener" href="'+navUrl(place(next))+'">🧭 Navigate</a>'+
           (next.mobile?'<a href="tel:'+esc(next.mobile)+'">📞 Call</a>':"")+
-          // ✓ Deliver is always there (a phone with location off cannot press Reached). Reached is the first step.
-          (next.reached_at?"":'<button type="button" class="gd" id="reached" data-id="'+esc(next.order_id)+'">📍 Reached</button>')+
+          // Mohit (22 Dec 2026): no Reached at a shop whose location is saved; the vehicle GPS notes the arrival there.
+          // ✓ Deliver is always there (a phone with location off cannot press Reached).
+          (next.reached_at||!needShop(next)?"":'<button type="button" class="gd" id="reached" data-id="'+esc(next.order_id)+'">📍 Reached</button>')+
           '<button type="button" class="gr" data-dlv="'+esc(next.order_id)+'">✓ Deliver</button></div>'+
           shopInfo(next)+(goods.get(next.order_id)?'<div class="tp-give"><b>Give here</b>'+itemsHtml(goods.get(next.order_id))+"</div>":"")+
           (next.reached_at?'<div class="tp-mut" style="margin-top:6px">Reached '+tm(next.reached_at)+". Unload the goods, then press ✓ Deliver.</div>":
             next.lat==null?'<div class="tp-first">📍 <b>New shop: location not saved.</b> At the shop door press 📍 Reached to save it. Next time every driver gets the way.</div>':
-            '<div class="tp-mut" style="margin-top:6px">At the shop press 📍 Reached, unload, then ✓ Deliver.</div>')+"</div>"+
+            '<div class="tp-mut" style="margin-top:6px">'+(needShop(next)?"At the shop press 📍 Reached, unload, then ✓ Deliver.":"Shop location is saved. Unload the goods, then press ✓ Deliver.")+"</div>")+"</div>"+
           (others.length?'<div class="tp-card"><div class="tp-row tp-mut"><span>Done <b class="tp-green">'+L.filter(s=>s.done).length+"/"+L.length+"</b> · "+others.length+" more after this</span>"+
             '<span class="tp-grow"></span><a target="_blank" rel="noopener" href="'+navUrl(gPlace(g)||rest[rest.length-1],[place(next),...rest])+'">🗺 Full route</a></div>'+
             '<div class="tp-mut" style="margin:4px 0 2px">Want another party first? Press <b>Go here</b>.</div>'+
@@ -914,7 +915,7 @@
       const pick={none:none.slice().sort((a,b)=>busy(b)-busy(a)),check:chk,saved}[pinTab]||none;
       const q=pinQ.trim().toLowerCase(),L=pick.filter(p=>!q||(p.party+" "+(p.city||"")+" "+(p.area||"")).toLowerCase().includes(q));
       const was=bx.querySelector("input[type=search]"),foc=document.activeElement===was;
-      bx.innerHTML='<div class="tp-row"><div class="tp-grow"><b style="font-size:16px">📍 Party locations</b><span class="tp-mut">Saved by the driver\'s 📍 Reached at the shop door</span></div><button type="button" class="x" aria-label="Close">✕</button></div>'+
+      bx.innerHTML='<div class="tp-row"><div class="tp-grow"><b style="font-size:16px">📍 Party locations</b><span class="tp-mut">Saved at the shop door by the salesman or the driver\'s 📍 Reached</span></div><button type="button" class="x" aria-label="Close">✕</button></div>'+
         '<div class="tp-chips"><button type="button" data-pt="none"'+(pinTab==="none"?' class="on"':"")+'>Not saved <b>'+none.length+'</b></button><button type="button" data-pt="check"'+(pinTab==="check"?' class="on"':"")+'>Check <b class="tp-red">'+chk.length+
         '</b></button><button type="button" data-pt="saved"'+(pinTab==="saved"?' class="on"':"")+'>Saved <b class="tp-green">'+saved.length+"</b></button></div>"+
         '<input type="search" placeholder="Search party / city" value="'+esc(pinQ)+'">'+
@@ -922,7 +923,7 @@
           "Wrong point? Reset: the next 📍 Reached at the shop saves it again.")+"</div>"+
         (L.length?L.slice(0,150).map(p=>{
           const map=p.lat!=null?'<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+p.lat+","+p.lng+'">🗺 Map</a>':"";
-          const sub=[p.city,busy(p)?busy(p)+" PO in 30 days":"",p.lat!=null?[p.how==="DRIVER"?"by "+(p.by||"driver"):p.how==="OFFICE"?"by office":"saved",p.set_at?LWBDate.d(p.set_at):""].filter(Boolean).join(" "):"",
+          const sub=[p.city,busy(p)?busy(p)+" PO in 30 days":"",p.lat!=null?[p.how==="DRIVER"?"by "+(p.by||"driver"):p.how==="OFFICE"?"by "+(p.by||"office"):"saved",p.set_at?LWBDate.d(p.set_at):""].filter(Boolean).join(" "):"",
             p.far?"driver "+km(p.far.far_m)+" away"+(p.far.driver?" ("+p.far.driver+")":""):""].filter(Boolean).join(" · ");
           const act=map+(pinData.can_edit&&p.far?'<button type="button" class="gd" data-pmove="'+esc(p.id)+'" data-lat="'+p.far.lat+'" data-lng="'+p.far.lng+'">Use driver point</button>':"")+
             (pinData.can_edit&&p.lat!=null?'<button type="button" data-preset="'+esc(p.id)+'">Reset</button>':"");
