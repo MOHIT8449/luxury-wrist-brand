@@ -54,6 +54,7 @@
     .ps-step.ok{border-color:#8fd0a8;background:#f4fbf6}
     .ps-step h3{margin:0 0 6px;font-size:14px;display:flex;gap:6px;align-items:center}.ps-step h3 em{margin-left:auto;font-style:normal;font-size:12px;font-weight:700;color:var(--erp-green)}
     .ps-gps{font-size:13px;margin:0 0 8px;color:var(--erp-muted)}.ps-gps b.g{color:var(--erp-green)}.ps-gps b.r{color:#c62828}
+    .ps-steps{margin:6px 0;padding:8px 10px 8px 26px;background:#fff6e5;border:1px solid #f0d9a8;border-radius:8px;color:#5d4d17;line-height:1.45}.ps-steps a{color:#002f37}
     .ps-step .big{width:100%;height:44px;font-size:15px}
     .ps-map{height:140px;border-radius:8px;background:#e9eef0;margin-bottom:8px;overflow:hidden}
     .ps-prev{display:block;width:100%;height:150px;object-fit:cover;border-radius:8px;margin-bottom:8px}
@@ -150,9 +151,11 @@
       c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
       const b=await new Promise(ok=>c.toBlob(ok,"image/jpeg",0.78));if(!b)throw Error("Photo not readable. Take it again.");return b;
     }
+    const PIN="📍 Pin my location here";
     function closeSheet(){
       if(!sheet)return;
       if(sheet.watch!=null)navigator.geolocation.clearWatch(sheet.watch);
+      if(sheet.again)document.removeEventListener("visibilitychange",sheet.again);
       if(sheet.map)sheet.map.remove();if(sheet.url)URL.revokeObjectURL(sheet.url);
       sheet.box.remove();sheet=null;
     }
@@ -162,7 +165,7 @@
       box.innerHTML='<div class="ps-sheet" role="dialog" aria-modal="true" aria-label="Save shop"><header><div><b>'+esc(x.customer_name)+"</b><small>"+esc([x.area||x.city,x.address].filter(Boolean).join(" · "))+
           '</small></div><button type="button" class="ps-x" data-close aria-label="Close">✕</button></header><div class="ps-in">'+
         (x.need_loc?'<section class="ps-step" id="stLoc"><h3>📍 Shop location<em></em></h3><div class="ps-map" id="psMap" hidden></div><p class="ps-gps" id="gps">Finding your location…</p>'+
-          '<button type="button" class="sl-btn big" id="pin" disabled>📍 Pin my location here</button></section>':"")+
+          '<button type="button" class="sl-btn big" id="pin" disabled>'+PIN+'</button></section>':"")+
         (x.need_photo?'<section class="ps-step" id="stPic"><h3>📷 Shop or godown photo<em></em></h3><img class="ps-prev" id="prev" alt="Shop photo" hidden>'+
           '<button type="button" class="sl-btn big" id="shoot">📷 Take photo</button><input type="file" id="file" accept="image/*" capture="environment" hidden></section>':"")+
         '<input type="text" id="lm" maxlength="120" placeholder="Landmark (optional), e.g. near temple, lane 3" aria-label="Landmark"></div>'+
@@ -173,23 +176,44 @@
       box.addEventListener("click",e=>{if(e.target.closest("[data-close]")&&!s.busy)closeSheet()});
       if(x.need_loc){
         const gps=(h)=>{if(!s.pin)$("#gps").innerHTML=h};
+        const inApp=()=>{try{return !!window.ERPShell.isApp()}catch(e){return false}};
+        // Why it failed + the exact steps. App builds before 22 Dec 2026 never pass location to the page: only an update helps.
+        const helpHtml=code=>{
+          if(code!==1&&!(code===2&&inApp()))return '<b class="r">Location not found.</b> Turn on the phone\'s location (GPS), stand outside and tap Try again.';
+          return inApp()
+            ?'<b class="r">'+(code===1?"Location is blocked in the app.":"The app gave no location.")+'</b><ol class="ps-steps"><li>'+(code===1?"":"Turn on the phone's location (GPS). ")+'<a href="/app.apk"><b>⬇ Update the LWB app</b></a>, install it, open it and tap <b>Allow</b> for location.</li>'+
+              '<li>Still blocked: phone <b>Settings → Apps → LWB ERP → Permissions → Location → Allow</b>.</li></ol>To pin without the update, open the <b>Chrome</b> app and type <b>luxurywristbrand.com</b>.'
+            :'<b class="r">Location is blocked in the browser.</b><ol class="ps-steps"><li>Tap the icon left of the website address → <b>Permissions → Location → Allow</b>.</li>'+
+              '<li>Phone <b>Settings → Apps → Chrome → Permissions → Location → Allow</b>.</li><li>Come back and tap <b>Try again</b>.</li></ol>';
+        };
         const startGps=()=>{
           if(!navigator.geolocation){gps('<b class="r">Location is not available on this device. Use your phone.</b>');return}
+          if(s.watch!=null)navigator.geolocation.clearWatch(s.watch);
+          s.fail=false;if(!s.pin){$("#pin").textContent=PIN;$("#pin").disabled=true}
+          gps("Finding your location…");
           s.watch=navigator.geolocation.watchPosition(p=>{
-            const a=Math.round(p.coords.accuracy||9999);s.fix={lat:p.coords.latitude,lng:p.coords.longitude,acc:a};
+            const a=Math.round(p.coords.accuracy||9999);s.fix={lat:p.coords.latitude,lng:p.coords.longitude,acc:a};s.fail=false;
             const good=a<=MAX_ACC;
             gps(good?'GPS accuracy <b class="g">± '+a+" m ✓</b> Stand at the door where goods are unloaded.":'GPS accuracy <b class="r">± '+(a>=1000?(a/1000).toFixed(1)+" km":a+" m")+"</b> Go outside and wait a few seconds.");
-            if(!s.pin)$("#pin").disabled=!good;
+            if(!s.pin){$("#pin").textContent=PIN;$("#pin").disabled=!good}
           },e=>{
-            s.fix=null;if(s.pin)return;$("#pin").disabled=true;
-            gps('<b class="r">'+(e.code===1?"Location is blocked. Allow location for this site in the phone settings, then open this shop again."
-              :"Location not found. Turn on the phone's location and stand outside. If it still fails in the app, open luxurywristbrand.com in Chrome.")+"</b>");
+            s.fix=null;s.fail=true;if(s.pin)return;
+            $("#pin").textContent="↻ Try again";$("#pin").disabled=false;gps(helpHtml(e.code));
           },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
         };
+        // Back from the phone settings: start again by itself, but only when location is now allowed
+        // (asking again on every return would open the phone's permission popup in a loop).
+        s.again=async()=>{
+          if(document.hidden||!s.fail||s.pin)return;
+          try{const q=await navigator.permissions.query({name:"geolocation"});if(sheet===s&&s.fail&&q.state==="granted")startGps()}catch(e){}
+        };
+        document.addEventListener("visibilitychange",s.again);
         startGps();
         $("#pin").onclick=async()=>{
-          if(s.pin){s.pin=null;$("#stLoc").classList.remove("ok");$("#stLoc em").textContent="";$("#psMap").hidden=true;$("#pin").textContent="📍 Pin my location here";$("#pin").classList.remove("ghost");
-            $("#pin").disabled=!(s.fix&&s.fix.acc<=MAX_ACC);gps(s.fix?"GPS accuracy ± "+s.fix.acc+" m":"Finding your location…");ready();return}
+          if(s.pin){s.pin=null;$("#stLoc").classList.remove("ok");$("#stLoc em").textContent="";$("#psMap").hidden=true;$("#pin").textContent=PIN;$("#pin").classList.remove("ghost");ready();
+            if(s.fail){startGps();return}
+            $("#pin").disabled=!(s.fix&&s.fix.acc<=MAX_ACC);gps(s.fix?"GPS accuracy ± "+s.fix.acc+" m":"Finding your location…");return}
+          if(s.fail){startGps();return}
           if(!s.fix||s.fix.acc>MAX_ACC)return;
           gps('Location pinned, accuracy <b class="g">± '+s.fix.acc+" m</b>. Check the pin on the map.");
           s.pin=s.fix;$("#stLoc").classList.add("ok");$("#stLoc em").textContent="✓ Pinned";$("#pin").textContent="↻ Pin again";$("#pin").classList.add("ghost");ready();
