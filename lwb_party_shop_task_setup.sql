@@ -32,6 +32,10 @@ DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'lwb_tasks' AND column_name = 'auto_key') THEN
     ALTER TABLE public.lwb_tasks ADD COLUMN auto_key text;
   END IF;
+  -- Ticked on the New Party form: only picks up from our godown (no location needed until its first delivery).
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'lwb_customer_master' AND column_name = 'pickup_only') THEN
+    ALTER TABLE public.lwb_customer_master ADD COLUMN pickup_only boolean;
+  END IF;
 END $$;
 
 -- One row per save (who, when, what).
@@ -84,7 +88,8 @@ AS $fn$
   LEFT JOIN po_head ph ON ph.party = lower(btrim(m.customer_name))
   LEFT JOIN heads hd ON p.id IS NULL AND hd.id = coalesce(ph.id, (SELECT mh.id FROM main_head mh))
   WHERE coalesce(m.is_active, true) AND m.merged_into IS NULL AND NOT coalesce(m.is_cash_sale, false)
-    AND NOT (m.geo_lat IS NULL AND EXISTS (SELECT 1 FROM pick k WHERE k.party = lower(btrim(m.customer_name))))
+    AND NOT (m.geo_lat IS NULL AND (EXISTS (SELECT 1 FROM pick k WHERE k.party = lower(btrim(m.customer_name)))
+      OR (coalesce(m.pickup_only, false) AND NOT EXISTS (SELECT 1 FROM po d WHERE d.party = lower(btrim(m.customer_name)) AND NOT d.pickup))))
 $fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_shop_base() FROM PUBLIC, anon, authenticated;
 
@@ -196,7 +201,8 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.orders o WHERE o.id <> NEW.id AND lower(btrim(o.customer_name)) = v_party
        AND lower(btrim(coalesce(o.status, ''))) NOT IN ('cancelled', 'canceled') AND split_part(btrim(coalesce(o.transportation, '')), ' |', 1) <> 'SELF PICKUP')
      OR NOT (v_was OR EXISTS (SELECT 1 FROM public.orders o WHERE o.id <> NEW.id AND lower(btrim(o.customer_name)) = v_party
-       AND lower(btrim(coalesce(o.status, ''))) NOT IN ('cancelled', 'canceled'))) THEN RETURN NULL; END IF;
+       AND lower(btrim(coalesce(o.status, ''))) NOT IN ('cancelled', 'canceled'))
+       OR EXISTS (SELECT 1 FROM public.lwb_customer_master c WHERE lower(btrim(c.customer_name)) = v_party AND c.pickup_only)) THEN RETURN NULL; END IF;
   FOR r IN SELECT c.id, c.customer_name FROM public.lwb_customer_master c WHERE lower(btrim(c.customer_name)) = v_party AND c.merged_into IS NULL AND c.geo_lat IS NULL LOOP
     PERFORM public.lwb_party_shop_one_task(r.id, 'Save shop location + photo', r.customer_name || ' picked up from the godown until now. '
       || coalesce(NEW.order_no, 'This PO') || ' is its first delivery: go to the shop, pin the location and take the photo.', 'TASK_NEW', coalesce(auth.uid(), NEW.created_by));
@@ -380,7 +386,11 @@ RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
 BEGIN
   IF auth.uid() IS NULL OR p_name !~ ('^' || auth.uid()::text || '/party-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/front-[a-z0-9]{6,20}\.jpg$') THEN RETURN false; END IF;
-  RETURN coalesce(public.lwb_party_shop_can(substr(split_part(p_name, '/', 2), 7)::uuid), false);
+  IF coalesce(public.lwb_party_shop_can(substr(split_part(p_name, '/', 2), 7)::uuid), false) THEN RETURN true; END IF;
+  -- Accounts or another login that may add a party (PO Entry) also sends the photo of the party just added (it has no salesman).
+  RETURN EXISTS (SELECT 1 FROM public.lwb_customer_master c WHERE c.id = substr(split_part(p_name, '/', 2), 7)::uuid AND c.created_at > now() - interval '1 hour'
+    AND c.geo_lat IS NULL AND c.shop_photo2 IS NULL
+    AND NOT EXISTS (SELECT 1 FROM public.lwb_party_salesman a WHERE a.customer_id = c.id)) AND public.lwb_po_entry_user();
 END $fn$;
 
 -- Driver: shop photos of the parties on his open trip, whoever took them.
