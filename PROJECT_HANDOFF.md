@@ -2,6 +2,15 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## 22 December 2026 — Tasks: board + every task opens with full details (Mohit)
+On a phone Tasks opened on the people overview, where the only "Tasks" button was hidden: nothing could be opened. Now `tasks.html` opens on **Tasks**
+(`task-board.js`, `LWBTaskBoard`): Board / List / Timeline, one card per piece of work however many people got it (grouped by the start of `auto_key`,
+`ref_type` or `batch_id`). Every task, from any view, bell or `tasks.html?id=`, opens in one detail panel: pending number, People (under their Sales Head, team
+total), Parties / Items (Pending / Done, what is missing, who saved it and when) and Task + notes (steps, photo, buttons as before).
+Party numbers: `lwb_task_work(kind)` (`lwb_task_work_setup.sql`, read-only). It takes "pending" only from `lwb_party_shop_base / owner_base / mobile_base /
+dup_base`, so a changed rule there is followed by itself. A new party task: add it there and to `PARTY` / `NAME` in `task-board.js`. Salesman: own parties
+only. Overview is now "People" (whole row opens that person's tasks), Task list is "All rows". Test: `tests/task-work`.
+
 ## 22 December 2026 — Expiry on the return count (Mohit)
 `driver-returns.html`: Count return and Return without a bill have a fifth count, Expiry (`KINDS` / `KEYS`), also on the verify cards.
 `lwb_return_expiry_setup.sql` patches `lwb_return_count`, `lwb_gate_return_add` (exp_cs / exp_pcs -> line `expiry`, returns `expiry_pcs`) and both

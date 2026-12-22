@@ -11,7 +11,8 @@
   <script src="erp-shell.js?v=20261219od"></script>
   <script src="master-popup.js"></script>
   <script src="sales-common.js"></script>
-  <script src="task-center.js?v=20261211al"></script>
+  <script src="task-center.js?v=20261222tb"></script>
+  <script src="task-board.js?v=20261222tb"></script>
   <style>
     .tk-new{height:44px;font-size:15px}
     .tk-top{display:flex;gap:8px;margin-bottom:14px}
@@ -108,7 +109,6 @@
     .ta-tbl tr.closed td{color:#6b7480}
     .ta-tbl .t b{font-size:13.5px}.ta-tbl small{display:block;color:var(--erp-muted);font-size:11.5px}
     .ta-tbl .age{font-weight:700}.ta-tbl .age.late{color:#c62828}
-    .ta-tbl td.x{padding:0;background:#fcfcfd}.ta-tbl td.x .tk-body{border-top:0}
     .ta-sys{display:inline-block;font-size:10.5px;font-weight:700;background:#e8f0fe;color:#1a56b0;border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:1px}
     /* Bulk Mark Done (Admin, Mohit 21 Nov 2026): tick rows or Select all, then one Mark Done */
     .ta-bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--erp-line);border-radius:8px;padding:6px 10px;margin:0 0 8px}
@@ -136,7 +136,6 @@
       .ta-tbl tr.r:not(.ck3) td.c{display:none}
       .ta-tbl tr.r.sel{border-color:var(--erp-green,#1b7f3b);background:#f1faf4}
       .ta-bulk{flex-wrap:nowrap;gap:6px;padding:6px 8px}.ta-bulk .n{display:none}.ta-bulk .sl-btn{padding:0 10px;white-space:nowrap}
-      .ta-tbl tr.xr{display:block;margin:-6px 0 6px}.ta-tbl tr.xr td{display:block;border:1px solid var(--erp-line);border-top:0;border-radius:0 0 8px 8px}
     }
     @media(max-width:560px){
       .tk-form{grid-template-columns:1fr}.tk-urgent{margin-top:0}
@@ -145,7 +144,7 @@
       .tk-btns .sl-btn{flex:1 1 auto;height:40px}
       .tk-actions .sl-btn{flex:1}
     }
-    /* Task Center (Mohit, 11 Dec 2026): Overview / Team tree / Task list, steps, pass down, photo proof */
+    /* Task Center (Mohit, 11 Dec 2026): Tasks board (task-board.js) / Overview / Team tree / Task list, steps, pass down, photo proof */
     .tk-views{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
     .tk-view{border:1.5px solid var(--erp-line);background:#fff;border-radius:18px;padding:6px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--erp-muted)}
     .tk-view.on{background:var(--erp-red);border-color:var(--erp-red);color:#fff}
@@ -170,10 +169,10 @@
     .tk-proof{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}.tk-proof img{width:110px;height:80px;object-fit:cover;border-radius:7px;border:1px solid var(--erp-line);cursor:pointer}
     .tk-pass{border:1.5px solid #bcdcda;background:#f3f9f8;border-radius:8px;padding:8px 10px;display:grid;gap:6px}
     .tk-pass .tk-ppl{max-height:150px;overflow:auto}
-    #listView[hidden],#tcBox[hidden],.tk-views[hidden]{display:none}
+    #listView[hidden],#tcBox[hidden],#tbBox[hidden],.tk-views[hidden]{display:none}
     .tk-body a.sl-btn{color:#fff}
-    @media(max-width:600px){.tk-top{flex-wrap:wrap;gap:6px;margin-bottom:8px}.tk-top .tk-views{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.tk-view{flex:1;padding:6px 4px;font-size:12px;white-space:nowrap}
-      .tk-top .sp{display:none}.tk-top .tk-new{flex:1;height:38px;font-size:14px}}
+    @media(max-width:600px){.tk-top{flex-wrap:wrap;gap:6px;margin-bottom:8px}.tk-top .tk-views{flex:1 1 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.tk-view{flex:1;padding:6px 2px;font-size:12px;white-space:nowrap}
+      .tk-top .sp{display:none}.tk-top .tk-new{flex:1;height:38px;font-size:14px}.tk-view{height:32px;min-height:0}#page:has(#views:not([hidden])) #sub{display:none}}
   </style>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v10">
 </head>
@@ -183,7 +182,7 @@
     <div class="erp-pagehead"><h1>✅ Tasks</h1><span class="grow"></span><span class="erp-badge blue" id="who"></span></div>
     <p class="sl-sub" id="sub"></p>
 
-    <div class="tk-top"><div class="tk-views" id="views" hidden style="margin:0"><button type="button" class="tk-view" data-view="ov">📊 Overview</button><button type="button" class="tk-view" data-view="tree">🌳 Team tree</button><button type="button" class="tk-view" data-view="ap">⚙ Approvals</button><button type="button" class="tk-view" data-view="os">₹ Payments</button><button type="button" class="tk-view" data-view="rp">📝 Reporting</button><button type="button" class="tk-view" data-view="list">📋 Task list</button></div><span class="sp"></span><button type="button" class="sl-btn tk-new" id="newBtn">+ Give a Task</button><button type="button" class="sl-btn tk-demo" id="sirenDemo" hidden>🚨 Siren demo</button></div>
+    <div class="tk-top"><div class="tk-views" id="views" hidden style="margin:0"><button type="button" class="tk-view" data-view="bd">Tasks</button><button type="button" class="tk-view" data-view="ov">People</button><button type="button" class="tk-view" data-view="tree">Team tree</button><button type="button" class="tk-view" data-view="ap">Approvals</button><button type="button" class="tk-view" data-view="os">Payments</button><button type="button" class="tk-view" data-view="rp">Reporting</button><button type="button" class="tk-view" data-view="list">All rows</button></div><span class="sp"></span><button type="button" class="sl-btn tk-new" id="newBtn">+ Give a Task</button><button type="button" class="sl-btn tk-demo" id="sirenDemo" hidden>🚨 Siren demo</button></div>
 
     <section class="erp-card" id="formCard" hidden style="margin-bottom:14px">
       <div class="erp-card-head"><h2>Give a Task</h2><button type="button" class="sl-btn ghost small" id="cancel">Close</button></div>
@@ -210,6 +209,7 @@
       </form>
     </section>
 
+    <div id="tbBox" hidden></div>
     <div id="tcBox" hidden></div>
     <div id="listView">
     <div class="tk-tabs" id="tabs"></div>
@@ -228,8 +228,8 @@
   <script>
     const S=LWBSales,{client,el,esc}=S;
     let me=null,rows=[],people=[],tab="ME",openId=0,shown=[];
-    // Task Center (Mohit, 11 Dec 2026): view = ov | tree | list; PERSON tab = one person's tasks from the Overview.
-    let view="list",pid="",pname="",fRep="ONCE",fProof="NONE",passOpen=0;const passPick=new Set(),photoUrl=new Map();
+    // view = bd (Board / List / Timeline, task-board.js) | ov | tree | ap | os | rp | list. An opened task always shows in the detail panel.
+    let view="list",fRep="ONCE",fProof="NONE",passOpen=0;const passPick=new Set(),photoUrl=new Map();
     const sel=new Set();
     const picked=new Set(),updates=new Map(),drafts=new Map();
     const ROLE={admin:"Admin",manager:"Sales Head",warehouse:"Godown Manager",accounts:"Accounts",sales:"Salesman",driver:"Driver",transport:"Transport"};
@@ -331,34 +331,36 @@
       rows=[...(p.data||[]),...(r.data||[])];
       if(openId)await loadUpdates(openId);
       render();
-      if(view!=="list"&&window.LWBTaskCenter)LWBTaskCenter.reload();
+      LWBTaskBoard.reload();
+      if(setView.m&&view!=="list"&&view!=="bd")LWBTaskCenter.reload();
     }
     async function loadUpdates(id){
       const r=await client.from("lwb_task_updates").select("*").eq("task_id",id).order("created_at");
       updates.set(id,r.error?[]:r.data||[]);
     }
     // Admin: "All staff" = every task of every person (who gave it, to whom, pending since when).
-    const TABS=[["ALL","All staff",()=>true],["ME","My tasks",toMe],["BY","Given by me",x=>byMe(x)&&!toMe(x)],["TEAM","Team",x=>!toMe(x)&&!byMe(x)],["PERSON","👤 ",x=>x.assigned_to===pid]];
-    function render(){
+    const TABS=[["ALL","All staff",()=>true],["ME","My tasks",toMe],["BY","Given by me",x=>byMe(x)&&!toMe(x)],["TEAM","Team",x=>!toMe(x)&&!byMe(x)]];
+    function render(){renderList();if(openId)LWBTaskBoard.redraw()}
+    function renderList(){
       const st=el("st").value,q=el("q").value.trim().toLowerCase(),who=el("person").value;
       const stHit=x=>!st||(st==="OPEN"?pending(x):x.status===st);
-      const tabs=TABS.filter(([k,,f])=>k==="ALL"?isAdmin():k==="PERSON"?!!pid:k!=="TEAM"||rows.some(f));
+      const tabs=TABS.filter(([k,,f])=>k==="ALL"?isAdmin():k!=="TEAM"||rows.some(f));
       if(!tabs.some(t=>t[0]===tab))tab="ME";
-      el("tabs").innerHTML=tabs.map(([k,t,f])=>'<button type="button" class="tk-tab'+(tab===k?" on":"")+'" data-tab="'+k+'">'+esc(k==="PERSON"?t+pname:t)+"<span>"+rows.filter(x=>f(x)&&pending(x)).length+"</span></button>").join("");
+      el("tabs").innerHTML=tabs.map(([k,t,f])=>'<button type="button" class="tk-tab'+(tab===k?" on":"")+'" data-tab="'+k+'">'+esc(t)+"<span>"+rows.filter(x=>f(x)&&pending(x)).length+"</span></button>").join("");
       const f=TABS.find(t=>t[0]===tab)[2];
       el("byBox").hidden=el("kindBox").hidden=tab!=="ALL";
       if(tab==="ALL")el("personBox").hidden=false;
       if(tab==="ALL"){renderAll(st,q,stHit);return}
       el("allTop").innerHTML="";
       // Person filter: who got it (Given by me / Team).
-      const box=el("personBox");box.hidden=tab==="ME"||tab==="PERSON";
-      if(tab!=="ME"&&tab!=="PERSON"){
+      const box=el("personBox");box.hidden=tab==="ME";
+      if(tab!=="ME"){
         const names=[...new Map(rows.filter(f).map(x=>[x.assigned_to,x.assigned_to_name+" ("+roleName(x.assigned_to_role)+")"])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
         const sel=el("person"),keep=sel.value;
         sel.innerHTML='<option value="">Everyone</option>'+names.map(([id,n])=>'<option value="'+id+'">'+esc(n)+"</option>").join("");
         sel.value=names.some(n=>n[0]===keep)?keep:"";
       }
-      const list=rows.filter(x=>f(x)&&stHit(x)&&(tab==="ME"||tab==="PERSON"||!el("person").value||x.assigned_to===el("person").value)&&
+      const list=rows.filter(x=>f(x)&&stHit(x)&&(tab==="ME"||!el("person").value||x.assigned_to===el("person").value)&&
         (!q||["TSK-"+x.id,x.title,x.details,x.assigned_to_name,x.assigned_by_name].join(" ").toLowerCase().includes(q)));
       // Pending: most late first, then due date, urgent first. Closed: latest first.
       list.sort((a,b)=>pending(b)-pending(a)||(pending(a)?(a.due_date<b.due_date?-1:a.due_date>b.due_date?1:(b.priority==="URGENT")-(a.priority==="URGENT")):0)||(a.last_activity_at<b.last_activity_at?1:-1));
@@ -441,21 +443,19 @@
         '<td data-l="To"><b>'+esc(x.assigned_to_name||"Staff")+"</b><small>"+esc(roleName(x.assigned_to_role))+"</small></td>"+
         '<td data-l="By">'+(isSys(x)?"System":esc(x.assigned_by_name||"Staff"))+"<small>"+(isSys(x)?"from "+esc(x.assigned_by_name||"bill"):esc(roleName(x.assigned_by_role)))+"</small></td>"+
         '<td data-l="Due">'+esc(LWBDate.d(x.due_date))+"</td><td data-l=\"Since\">"+since+'</td><td class="st">'+status+"</td></tr>";
-      if(openId===x.id)h+='<tr class="xr"><td class="x" colspan="7">'+body(x)+"</td></tr>";
       return h;
     }
     function item(x){
-      const isOpen=openId===x.id,d=lateDays(x);
+      const d=lateDays(x);
       const cls=pending(x)?(d>0?" late":d===0?" today":""):" closed";
       const st=STATE[x.status]||["",""];
       const to=toMe(x)?"You":esc(x.assigned_to_name||"Staff")+" ("+esc(roleName(x.assigned_to_role))+")";
       const by=byMe(x)?"you":esc(x.assigned_by_name||"Staff")+" ("+esc(roleName(x.assigned_by_role))+")";
-      let h='<div class="tk-item'+cls+'" id="t'+x.id+'"><div class="tk-head" data-open="'+x.id+'" role="button" tabindex="0" aria-expanded="'+isOpen+'">'+
+      let h='<div class="tk-item'+cls+'" id="t'+x.id+'"><div class="tk-head" data-open="'+x.id+'" role="button" tabindex="0" aria-haspopup="dialog">'+
         '<span class="ic">'+(x.status==="DONE"?"✅":x.status==="CANCELLED"?"✖":x.status==="IN_PROGRESS"?"⏳":"📋")+"</span><b>"+esc(x.title)+'</b><span class="badges">'+
         (x.priority==="URGENT"&&pending(x)?'<span class="erp-badge red">Urgent</span>':"")+sirenBadge(x)+dueBadge(x)+
         (x.status!=="OPEN"?'<span class="erp-badge '+st[1]+'">'+st[0]+"</span>":"")+extras(x)+"</span>"+
         '<span class="tk-meta">TSK-'+x.id+" · "+(toMe(x)?"From "+by:"To "+to+(byMe(x)?"":" · from "+by))+" · Due "+esc(LWBDate.d(x.due_date))+" · "+when(x.created_at)+(x.update_count?" · 💬 "+x.update_count:"")+"</span></div>";
-      if(isOpen)h+=body(x);
       return h+"</div>";
     }
     // Steps done % + small tags (auto, repeat, proof, passed down).
@@ -521,8 +521,9 @@
       if(error){await alert(setupMsg(error.message));return}
       ERPShell.toast("📝 Report sent. Your boss gets a 🔔.");repForm.delete(id);await load();
     }
-    function body(x){
-      let h='<div class="tk-body">'+(x.details?'<div class="tk-details">'+esc(x.details).replace(/^(⭐.*)$/gm,'<mark class="tk-push">$1</mark>')+"</div>":"")+centerBits(x);
+    // The page where this task is done: the button at the bottom of the detail panel.
+    function taskLink(x){
+      let h="";
       // Purchase photo task (lwb_purchase_register_setup.sql): opens that bill's Verify + photos.
       if(x.ref_type==="PURCHASE_BILL"&&x.ref_id)h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="purchase-register.html?bill='+encodeURIComponent(x.ref_id)+'">📷 Open bill: check + photos</a>';
       // Party mobile task (lwb_party_mobile_task_setup.sql): opens the pending list.
@@ -536,6 +537,13 @@
       if(/^OUTSTANDING/.test(x.auto_key||"")&&pending(x))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="'+(x.auto_key==="OUTSTANDING_NOHEAD"?"customer-master.html":"accounts-books.html?v=out")+'">'+(x.auto_key==="OUTSTANDING_NOHEAD"?"👤 Party Master: give salesman":"₹ Open outstanding + ledger")+"</a>";
       if(/^BANK_(UPLOAD|SUSPENSE)$/.test(x.auto_key||"")&&pending(x))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="bank-statement.html">'+(x.auto_key==="BANK_UPLOAD"?"⬆ Open Bank Statement: upload":"🏦 Open Bank Statement: confirm / book")+"</a>";
       if(x.auto_key==="PAY_CLAIM"&&pending(x))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="bank-payments.html">🏦 Check and confirm</a>';
+      // Every other system task knows its own page.
+      if(!h&&pending(x)&&x.link_type==="PAGE"&&/^[a-z0-9-]+\.html([?#]|$)/.test(x.link_id||""))h='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="'+esc(x.link_id)+'">Open the page to finish this</a>';
+      if(!h&&x.auto_key==="PARTY_DUP"&&pending(x))h='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="dial-book.html">Open Dial Book: fix numbers</a>';
+      return h;
+    }
+    function body(x){
+      let h='<div class="tk-body">'+(x.details?'<div class="tk-details">'+esc(x.details).replace(/^(⭐.*)$/gm,'<mark class="tk-push">$1</mark>')+"</div>":"")+centerBits(x);
       if(String(x.auto_key||"").startsWith("REPORT_"))h+=repBox(x);
       // Grade meaning task (lwb_grade_meaning_setup.sql, Mohit 4 Dec 2026): type each grade's meaning right here.
       if(x.auto_key==="GRADE_MEANING_SETUP"&&pending(x))h+=gmBox(x);
@@ -705,20 +713,14 @@
     }
     function setView(v){
       view=v;document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===v));
-      el("tcBox").hidden=v==="list";el("listView").hidden=v!=="list";
-      if(v!=="list"){if(!setView.m){setView.m=1;LWBTaskCenter.mount(el("tcBox"),{client,view:v,tasks:()=>rows,mine:()=>rows.filter(x=>toMe(x)&&pending(x)),
-        onView:w=>setView(w),onPerson:(id,n)=>{pid=id;pname=n;tab="PERSON";el("st").value="OPEN";kpi="";setView("list");render();scrollTo({top:0})},onTask:id=>goTask(id)})}
+      const tc=v!=="list"&&v!=="bd";
+      el("tbBox").hidden=v!=="bd";el("tcBox").hidden=!tc;el("listView").hidden=v!=="list";
+      if(tc){if(!setView.m){setView.m=1;LWBTaskCenter.mount(el("tcBox"),{client,view:v,tasks:()=>rows,mine:()=>rows.filter(x=>toMe(x)&&pending(x)),
+        onView:w=>setView(w),onPerson:id=>{LWBTaskBoard.person(id);setView("bd");scrollTo({top:0})},onTask:id=>goTask(id)})}
         else{LWBTaskCenter.view(v);LWBTaskCenter.reload()}}
     }
-    async function goTask(id){
-      const x=rows.find(r=>r.id===id);if(!x){await alert("TSK-"+id+" is not in your list.");return}
-      tab=toMe(x)?"ME":byMe(x)?"BY":isAdmin()?"ALL":"TEAM";el("st").value="";kpi="";if(tab==="ALL")el("person").value="";
-      if(view!=="list")setView("list");openId=0;await toggle(id);const n=el("t"+id)||document.querySelector('[data-open="'+id+'"]');if(n)n.scrollIntoView({block:"center"});
-    }
-    async function toggle(id){
-      openId=openId===id?0:id;render();
-      if(openId){await loadUpdates(id);render();const n=el("t"+id);if(n)n.scrollIntoView({behavior:"smooth",block:"nearest"})}
-    }
+    async function goTask(id){if(!LWBTaskBoard.open(id))await alert("TSK-"+id+" is not in your list.")}
+    const toggle=goTask;
 
     (async()=>{
       me=await S.start(["admin","manager","warehouse","accounts","sales","driver","transport"]);if(!me)return;
@@ -783,14 +785,15 @@
       el("st").addEventListener("change",()=>{kpi="";render()});el("q").addEventListener("input",render);
       el("refresh").onclick=load;
       document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!document.activeElement.matches("textarea,input"))load()});
+      // Detail panel for every role; the board itself only where there is a team to see.
+      LWBTaskBoard.mount(el("tbBox"),{client,me,rows:()=>rows,body,link:taskLink,onPick:async id=>{openId=id;if(!updates.has(id)){await loadUpdates(id);LWBTaskBoard.redraw()}},onClose:()=>{openId=0;passOpen=0}});
       el("loading").hidden=true;el("page").hidden=false;
       await load();
-      // Task Center for Admin / Sales Head / Godown Manager: opens on the Overview (not when a task / tab / form is asked for).
+      // Admin / Sales Head / Godown Manager: opens on the board (not when a task / tab / form is asked for).
       if(["admin","manager","warehouse"].includes(me.realRole)){el("views").hidden=false;
-        setView(qid||qs.get("tab")||qs.get("new")?"list":(["tree","ap","os","rp"].includes(qs.get("view"))?qs.get("view"):"ov"))}
+        setView(qs.get("tab")||qs.get("new")?"list":(["ov","tree","ap","os","rp"].includes(qs.get("view"))?qs.get("view"):"bd"))}
       if(qid){
-        const x=rows.find(r=>r.id===qid);
-        if(x){tab=toMe(x)?"ME":byMe(x)?"BY":"TEAM";el("st").value="";await toggle(qid);const n=el("t"+qid);if(n)n.scrollIntoView({block:"center"})}
+        if(rows.some(r=>r.id===qid))LWBTaskBoard.open(qid);
       }else if(tab!=="ALL"&&!rows.some(x=>toMe(x)&&pending(x))&&rows.some(x=>byMe(x)&&!toMe(x)))tab="BY",render();
       if(qs.get("new")==="1")openForm();
       // Approval / outstanding tasks are made every 10 min; opening Tasks makes them now (once in 3 min).
