@@ -6,6 +6,17 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 22 December 2026 — Bank payment entered by the Sales Head, confirmed by Accounts / cashier (Mohit, voice)
+A party pays by bank and sends the Sales Head a screenshot. He enters it on `bank-payments.html` (new; UPI or NEFT / RTGS only, never cash or
+cheque; UTR + screenshot required; button "Bank payment" on Ledger & Outstanding, menu Accounts > "Bank Payments to Confirm"). It waits in
+`lwb_payment_claims` (`lwb_payment_claim_setup.sql`, new): party ledger, outstanding and day book do not change until it is confirmed.
+Accounts, a Cashier login, today's cashier (Sales Head with the cash box) and Admin check it: Confirm (choose the bank) runs the normal
+`lwb_party_receive`, so the oldest bills are paid first and the daily statement match finds it by UTR; the usual bank check stays. Reject needs a
+reason, shown to the Sales Head. Nobody checks his own entry. One UTR once (also against payments Accounts typed); same party + amount within a
+day already in the ERP gives a double-entry warning. Task `PAY_CLAIM` (own cron `lwb_payment_claim_tasks`, every 10 min, so it follows the cash
+box; Admin only when nobody else can check), bells `PAYMENT_CLAIM_NEW / OK / NO`. Screenshots: private bucket `lwb-pay-shots`, own folder.
+Unchanged: today's cashier can still enter a bank payment directly in Party payment. Test: `tests/payment-claim` (10).
+
 ## 22 December 2026 — Mobile navigation, supplier contacts and forms
 Phone layouts skip desktop zoom processing until the window reaches 1100px. ERP menus reset on resize
 and the keyboard tip stays clear of mobile navigation. Supplier Master links phone and email in the existing

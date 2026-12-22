@@ -85,6 +85,9 @@
   [/^PARTY_CREATED$/,"👤","act","New party added","Check"],
   [/^PARTY_LOC_CHECK$/,"📍","act","Shop location to confirm","Check"],
   [/^ACC_BANK_VERIFY$/,"🏦","act","Bank entry","Verify"],
+  [/^PAYMENT_CLAIM_NEW$/,"🏦","act","Payment to confirm","Check"],
+  [/^PAYMENT_CLAIM_OK$/,"✅","ok","Payment confirmed",""],
+  [/^PAYMENT_CLAIM_NO$/,"❌","bad","Payment rejected","Open"],
   [/^ACC_BANK_REJECTED$/,"❌","bad","Bank entry rejected",""],
   [/^ACC_CASH_HANDOVER$/,"💵","act","Cash handover","Check"],
   [/^ACC_CASH_RETURNED$/,"✅","money","Cash returned",""],
@@ -138,7 +141,7 @@
  };
  const CAT_OF=[
   [/^(TASK_|COMPLAINT_|SALES_PLAN$|ANNOUNCEMENT$)/,"task"],
-  [/^(DELIVERY_COLLECTION|ACC_|HIRED_RATE_|TALLY_NOTE_|PAYMENT_FOLLOWUP|LABOUR_|RECEIPT_EDIT_|BILL_TYPE_MISMATCH|BILL_AMOUNT_MISMATCH)/,"money"],
+  [/^(DELIVERY_COLLECTION|ACC_|HIRED_RATE_|TALLY_NOTE_|PAYMENT_FOLLOWUP|PAYMENT_CLAIM_|LABOUR_|RECEIPT_EDIT_|BILL_TYPE_MISMATCH|BILL_AMOUNT_MISMATCH)/,"money"],
   [/^BILL_TYPE_/,"order"],
   [/^(ORDER_LOADED|ORDER_DISPATCHED|ORDER_DELIVERED|ORDER_PARTIAL|ORDER_NOT_DELIVERED|VEHICLE_LOADED|LOADING_ASSIGNMENT|TALLY_BILL_PENDING|PO_APPROVED_LOADING|DELIVERY_RETURN|RETURN_CHECKED|LOAD_QTY|GPS_)/,"delivery"],
   [/^(STOCK_|GODOWN_|PURCHASE_|MARKET_)/,"stock"],
@@ -314,6 +317,8 @@
   [/^STOCK_MOVE_PENDING$/,["stock-transfer.html#approvals"]],
   [/^STOCK_MOVE_/,["stock-transfer.html#history"]],
   [/^ACC_BANK_VERIFY$/,["accounts-dashboard.html#verify","approvals.html"]],
+  [/^PAYMENT_CLAIM_NEW$/,["bank-payments.html"]],
+  [/^PAYMENT_CLAIM_/,["bank-payments.html?list=1"]],
   [/^ACC_CHEQUE/,["accounts-dashboard.html#cheques"]],
   [/^DOC_/,["documents.html"]],
   [/^ACC_CASH_/,["accounts-dashboard.html#cash","dashboard.html"]],
