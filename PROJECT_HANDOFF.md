@@ -6,6 +6,14 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 22 December 2026 — Shop location and photo when a party is made (Mohit)
+`party-place.js` (`LWBPartyPlace.mount`) is one box used by the New Party dialog of `order-entry.html` and the new / edit popup of
+`customer-master.html`: GPS, point on the map, Google Maps link (`/api/map-link` opens short links), shop photo, landmark, "Only picks up from our
+godown" (`lwb_customer_master.pickup_only`). It is optional: `lwb_party_place_save` saves what is given and `lwb_party_shop_new_task` gives the party's
+owner (salesman, else Sales Head) a one-shop task for the rest, due in 2 days. Bulk add and Excel call `lwb_party_shop_new_tasks`. Later changes from
+Party Master are Admin only. A pickup-only party gets the task at its first delivery PO. A map point has no accuracy, so the salesman's one still
+needs the office confirm. Files: `lwb_party_place_setup.sql`, `lwb_party_shop_task_setup.sql`. Test: `tests/party-shop-task`.
+
 ## 22 December 2026 — Tasks: board + every task opens with full details (Mohit)
 On a phone Tasks opened on the people overview, where the only "Tasks" button was hidden: nothing could be opened. Now `tasks.html` opens on **Tasks**
 (`task-board.js`, `LWBTaskBoard`): Board / List / Timeline, one card per piece of work however many people got it (grouped by the start of `auto_key`,

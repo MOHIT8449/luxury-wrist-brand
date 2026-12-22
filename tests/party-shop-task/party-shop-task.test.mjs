@@ -18,7 +18,7 @@ ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY; GRANT USAGE ON SCHEMA sto
 CREATE FUNCTION storage.filename(n text) RETURNS text LANGUAGE sql AS $$ SELECT regexp_replace(n,'^.*/','') $$;
 CREATE TABLE public.user_profiles(id uuid primary key,full_name text,role text,active boolean);
 CREATE TABLE public.lwb_customer_master(id uuid primary key,customer_code text,customer_name text,city text,area text,billing_address text,mobile text,is_cash_sale boolean,
-  is_active boolean default true,merged_into uuid,geo_lat double precision,geo_lng double precision,geo_set_at timestamptz,shop_photo text,shop_photo2 text,landmark text);
+  is_active boolean default true,merged_into uuid,geo_lat double precision,geo_lng double precision,geo_set_at timestamptz,shop_photo text,shop_photo2 text,landmark text,created_at timestamptz default now());
 CREATE TABLE public.lwb_party_salesman(customer_id uuid primary key,salesman_id uuid not null);
 CREATE TABLE public.orders(id uuid default gen_random_uuid() primary key,order_no text,customer_name text,order_date date default current_date,status text default 'loaded',transportation text default 'DELIVERY',created_by uuid);
 CREATE TABLE public.lwb_salesmen(user_id uuid primary key,head_id uuid);
@@ -38,6 +38,8 @@ CREATE FUNCTION public.lwb_driver_list_delivery_orders() RETURNS SETOF jsonb LAN
   SELECT jsonb_build_object('order_id',o.id,'party_name',o.customer_name,'order_no',o.order_no,'vehicle_no','GJ05DT4014')
   FROM public.lwb_dtrip d CROSS JOIN unnest(d.stops) s(id) JOIN public.orders o ON o.id=s.id WHERE d.driver_id=auth.uid() $$;
 CREATE FUNCTION public.lwb_gps_bell(k text,t text,m text) RETURNS void LANGUAGE sql AS $$ SELECT $$;
+CREATE FUNCTION public.lwb_po_entry_user() RETURNS boolean LANGUAGE sql SECURITY DEFINER AS $$ SELECT coalesce(public.lwb_dtrip_role(auth.uid()) IN ('admin','manager','sales','accounts'),false) $$;
+CREATE FUNCTION public.lwb_party_master_admin() RETURNS boolean LANGUAGE sql SECURITY DEFINER AS $$ SELECT coalesce(public.lwb_dtrip_role(auth.uid())='admin',false) $$;
 GRANT USAGE ON SCHEMA public, auth TO authenticated;
 `);
 for(const [k,id] of Object.entries(ids))await db.query('insert into user_profiles values($1,$2,$3,$4)',[id,k,roles[k],k!=='old']);
@@ -52,6 +54,8 @@ await db.exec(await read('lwb_party_loc_confirm_setup.sql'));
 const setup=await read('lwb_party_shop_task_setup.sql');
 await db.exec(setup); await db.exec(setup);   // safe to run again
 await db.exec(await read('lwb_party_shop_saved_setup.sql'));
+{const g=await read('lwb_party_pan_optional_location_setup.sql'); await db.exec(g.match(/CREATE OR REPLACE FUNCTION public\.lwb_check_party_geo[\s\S]*?\$fn\$;/)[0])}
+const placeSql=await read('lwb_party_place_setup.sql'); await db.exec(placeSql); await db.exec(placeSql);
 const as=k=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[k]||'']);
 const call=async(q,a=[])=>{await db.exec('SET ROLE authenticated');try{return (await db.query(q,a)).rows}finally{await db.exec('RESET ROLE')}};
 const party=async n=>(await db.query('select * from lwb_customer_master where id=$1',[C(n)])).rows[0];
@@ -265,4 +269,93 @@ test('Self pickup only: not in the list; first delivery PO puts it back with a t
   const pth=`${ids.amit}/party-${id}/front-abcdef99.jpg`; await call("insert into storage.objects values('lwb-delivery-pod',$1)",[pth]);
   await call('select lwb_party_shop_save($1,21.6,72.5,9,$2)',[id,pth]);
   assert.deepEqual((await redo()).map(x=>x.status),['DONE']);
+});
+
+const newParty=async(n,name,own,old)=>{const id='20000000-0000-4000-8000-0000000001'+n;
+  await db.query("insert into lwb_customer_master(id,customer_code,customer_name,area,created_at) values($1,$2,$3,'ADAJAN',now()-$4::interval)",[id,'N'+n,name,old||'0']);
+  if(own)await db.query('insert into lwb_party_salesman values($1,$2)',[id,ids[own]]);return id};
+const place=(id,p,isNew=true)=>call('select lwb_party_place_save($1,$2::jsonb,$3) r',[id,JSON.stringify(p),isNew]).then(r=>r[0].r);
+const one=async id=>(await db.query('select * from lwb_customer_master where id=$1',[id])).rows[0];
+const redoOf=async id=>(await db.query("select u.full_name who,t.status,t.title from lwb_tasks t join user_profiles u on u.id=t.assigned_to where auto_key=$1 order by t.id",['PARTY_SHOP_REDO:'+id])).rows.map(x=>x.who+' '+x.status+' '+x.title);
+const snap=async(who,id,f)=>{const p=`${ids[who]}/party-${id}/front-${f}.jpg`;await as(who);await call("insert into storage.objects values('lwb-delivery-pod',$1)",[p]);return p};
+
+test('New party with location + photo: saved like Shop Location + Photo, no task; a salesman waits for confirm', async()=>{
+  const a=await newParty(11,'NEW A','ravi'),ph=await snap('ravi',a,'newphoto11');
+  assert.deepEqual(await place(a,{lat:21.21,lng:72.81,acc:12,how:'GPS',photo:ph,landmark:'near temple'}),{ok:true,party:'NEW A',to:null,status:'PENDING'});
+  const m=await one(a); assert.equal(m.shop_photo2,ph); assert.equal(m.landmark,'near temple'); assert.equal(m.geo_by,ids.ravi);
+  assert.deepEqual(await redoOf(a),[]); assert.ok(!(await pend()).some(x=>x.startsWith('N11')));
+  await assert.rejects(place(a,{lat:21.3,lng:72.9,how:'MAP'}),/already saved/);
+});
+
+test('New party with something missing: its salesman gets one task for just that; no salesman = Sales Head', async()=>{
+  const a=await newParty(12,'NEW B','ravi'); await as('ravi');
+  assert.equal((await place(a,{landmark:''})).to,'ravi');
+  assert.deepEqual(await redoOf(a),['ravi OPEN 📍 Save shop location + photo: NEW B']);
+  const b=await newParty(13,'NEW C'); await as('acc');
+  const r=await place(b,{lat:21.22,lng:72.82,how:'MAP'}); assert.equal(r.status,'CONFIRMED'); assert.match(r.to,/head/i);
+  assert.match((await redoOf(b))[0],/OPEN 📍 Save shop photo: NEW C/);
+  await as('ravi'); await save2(a,'savedlater1'); assert.match((await redoOf(a))[0],/^ravi DONE/);
+});
+const save2=async(id,f)=>call('select lwb_party_shop_save($1,21.4,72.7,9,$2)',[id,await snap('ravi',id,f)]);
+
+test('New party rules: weak GPS, godown, foreign photo, old party and other roles are refused', async()=>{
+  const a=await newParty(14,'NEW D','ravi'); await as('ravi');
+  await assert.rejects(place(a,{lat:21.21,lng:72.81,acc:400,how:'GPS'}),/not exact enough/);
+  await assert.rejects(place(a,{lat:21.0,lng:72.0,how:'MAP'}),/our godown/);
+  await assert.rejects(place(a,{photo:`${ids.amit}/party-${a}/front-abcdefgh.jpg`}),/Wrong photo/);
+  await assert.rejects(place(a,{photo:`${ids.ravi}/party-${a}/front-notthere.jpg`}),/not uploaded/);
+  await as('drv'); await assert.rejects(place(a,{lat:21.21,lng:72.81,how:'MAP'}),/already saved/);
+  await assert.rejects(call("insert into storage.objects values('lwb-delivery-pod',$1)",[`${ids.drv}/party-${a}/front-abcdefgh.jpg`]),/row-level security/);
+  const old=await newParty(15,'OLD E',null,'2 days'); await as('acc'); await assert.rejects(place(old,{lat:21.21,lng:72.81,how:'MAP'}),/already saved/);
+  await assert.rejects(call("insert into storage.objects values('lwb-delivery-pod',$1)",[`${ids.acc}/party-${old}/front-abcdefgh.jpg`]),/row-level security/);
+  await as('amit'); await assert.rejects(place(a,{lat:21.21,lng:72.81,how:'MAP'}),/already saved/,'party of another salesman');
+  await snap('acc',await newParty(21,'NEW F'),'accphoto1');
+});
+
+test('Only picks up from the godown: no task, not in the list; first delivery PO gives the task', async()=>{
+  const a=await newParty(16,'NEW PICK','amit'); await as('amit');
+  assert.equal((await place(a,{pickup_only:true})).to,null);
+  assert.ok(!(await pend()).some(x=>x.startsWith('N16'))); assert.deepEqual(await redoOf(a),[]);
+  await db.query("insert into orders(order_no,customer_name,transportation) values('LXY-60','NEW PICK','DELIVERY')");
+  assert.ok((await pend()).includes('N16LP')); assert.deepEqual(await redoOf(a),['amit OPEN 📍 Save shop location + photo: NEW PICK']);
+});
+
+test('Party Master edit: Admin changes a saved location or photo; nobody else', async()=>{
+  const a=await newParty(17,'EDIT ME','ravi','30 days'); await as('head'); await assert.rejects(place(a,{lat:21.21,lng:72.81,how:'MAP'},false),/Only Admin/);
+  await as('admin'); assert.equal((await place(a,{lat:21.21,lng:72.81,how:'MAP'},false)).status,'CONFIRMED');
+  const ph=await snap('admin',a,'admphoto1'); await place(a,{photo:ph,landmark:'gate 2'},false);
+  let m=await one(a); assert.deepEqual([m.geo_lat,m.shop_photo2,m.landmark],[21.21,ph,'gate 2']);
+  await place(a,{lat:21.5,lng:72.5,how:'MAP',landmark:'gate 3'},false); m=await one(a); assert.deepEqual([m.geo_lat,m.shop_photo2,m.landmark,m.geo_status],[21.5,ph,'gate 3','CONFIRMED']);
+});
+
+test('Bulk add / Excel: one new party = its own task, many = the one Shop Location list', async()=>{
+  await db.query("update lwb_tasks set status='DONE' where auto_key='PARTY_SHOP'");
+  const a=await newParty(18,'BULK 1','amit'),b=await newParty(19,'BULK 2','ravi'),c=await newParty(20,'BULK 3','ravi');
+  await as('ravi'); await assert.rejects(call('select lwb_party_shop_new_tasks($1)',[[a]]),/required/);
+  await as('admin'); assert.equal((await call('select lwb_party_shop_new_tasks($1) n',[[a,b,c]]))[0].n,2);
+  assert.equal((await redoOf(a)).length,1); assert.equal((await redoOf(b)).length,0);
+  const open=async()=>(await tasks()).filter(t=>t.status==='OPEN'); assert.deepEqual((await open()).map(t=>t.who),['ravi']);
+  await call('select lwb_party_shop_new_tasks($1) n',[[b,c]]); assert.equal((await open()).length,1);
+});
+
+test('Google Maps link: point from the link or its redirect; other sites are never opened', async()=>{
+  const {onRequest,point}=await import('../../functions/api/map-link.js');
+  assert.deepEqual(point('https://www.google.com/maps/place/X/@21.1,72.8,17z/data=!3m1!4b1!4m6!3m5!1s0x0!8m2!3d21.2345!4d72.8765'),{lat:21.2345,lng:72.8765});
+  assert.deepEqual(point('https://maps.google.com/?q=21.17%2C72.83'),{lat:21.17,lng:72.83});
+  assert.deepEqual(point('https://www.google.com/maps/search/21.17,+72.83?entry=tts'),{lat:21.17,lng:72.83});
+  assert.equal(point('https://www.google.com/maps/place/Surat'),null);
+  const real=globalThis.fetch,seen=[]; let active=true;
+  globalThis.fetch=async(u)=>{u=String(u);seen.push(u);
+    if(u.includes('/auth/v1/user'))return new Response('{"id":"u1"}'); if(u.includes('user_profiles'))return new Response(JSON.stringify([{active}]));
+    if(u==='https://maps.app.goo.gl/ok')return new Response(null,{status:302,headers:{location:'https://www.google.com/maps/place/X/@21.1,72.8,17z/data=!3d21.2!4d72.9'}});
+    if(u==='https://maps.app.goo.gl/bad')return new Response(null,{status:302,headers:{location:'https://evil.example/21.1,72.8'}});
+    return new Response('page')};
+  const get=async(link,jwt='x')=>{const r=await onRequest({request:new Request('https://luxurywristbrand.com/api/map-link?u='+encodeURIComponent(link),{headers:jwt?{authorization:'Bearer '+jwt}:{}})});return [r.status,await r.json()]};
+  try{
+    assert.deepEqual(await get('https://maps.app.goo.gl/ok'),[200,{lat:21.2,lng:72.9}]);
+    assert.equal((await get('https://maps.app.goo.gl/bad'))[0],400); assert.equal((await get('http://169.254.169.254/'))[0],400);
+    assert.equal((await get('https://maps.app.goo.gl/none'))[0],422); assert.equal((await get('https://maps.app.goo.gl/ok',''))[0],401);
+    active=false; assert.equal((await get('https://maps.app.goo.gl/ok'))[0],403);
+    assert.ok(!seen.some(u=>/evil|169\.254/.test(u)));
+  }finally{globalThis.fetch=real}
 });
