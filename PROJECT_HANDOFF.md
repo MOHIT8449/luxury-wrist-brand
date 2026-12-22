@@ -3,6 +3,13 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 22 December 2026 — "Location is blocked" in the Android app (Mohit: solve the problem)
+A salesman could not pin a shop. Cause: the app (Trusted Web Activity) declares location permission but had no location handler, and Chrome
+then answers "blocked" to every page in the app, whatever the phone settings say. Fix: `ErpDelegationService` + `locationdelegation` in
+`android/`; a salesman is asked for location once when the app opens. **Phones need the new APK** (luxurywristbrand.com/app.apk).
+`party-shops.html`: on an error the Pin button becomes "Try again", the exact steps show (app / Chrome), and it starts again by itself when
+the person comes back with location allowed. Without the update: open luxurywristbrand.com in Chrome.
+
 ## 22 December 2026 — Bank payments page: party-wise outstanding (Mohit, voice)
 `bank-payments.html`: "Outstanding" card before Waiting (Sales Head and Admin; the Sales Head's page opens on it). Party list, biggest first, with
 search, brand split, oldest bill days and the amount already waiting; "+ Payment" on the row, or a photo / PDF dropped on the row, opens the form
