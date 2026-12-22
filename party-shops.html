@@ -8,7 +8,8 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261222apk"></script>
+  <script src="erp-shell.js?v=20261222sv"></script>
+  <script src="party-loc-confirm.js?v=20261222sv"></script>
   <script src="sales-common.js"></script>
   <style>
     /* Mohit (22 Dec 2026, voice): every salesman saves the location and a shop photo of his own parties while standing at
@@ -42,6 +43,22 @@
     .ps-row .sl-btn{height:38px;flex:none;white-space:nowrap}
     .ps-call{flex:none;width:38px;height:38px;border:1.5px solid var(--erp-line);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
     .ps-none{padding:16px 12px;color:var(--erp-green);font-weight:600}
+    /* Saved shops: photo, who, when, status */
+    .ps-tabs{display:flex;gap:8px;margin-bottom:10px}
+    .ps-tabs button{flex:1;height:40px;border:1.5px solid var(--erp-line);border-radius:8px;background:#fff;font:600 14px/1 inherit;font-family:inherit;color:#4b5763;cursor:pointer}
+    .ps-tabs button.on{background:#002f37;border-color:#002f37;color:#fff}
+    .ps-chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--erp-line)}
+    .ps-chips button{height:30px;border:1.5px solid var(--erp-line);border-radius:15px;background:#fff;font:600 12.5px/1 inherit;font-family:inherit;padding:0 11px;color:#4b5763;cursor:pointer}
+    .ps-chips button.on{border-color:#002f37;color:#002f37;background:#eaf2f3}
+    .ps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;padding:10px 12px}
+    .ps-shop{display:flex;border:1px solid var(--erp-line);border-left:4px solid var(--erp-green);border-radius:8px;overflow:hidden;background:#fff}
+    .ps-shop.w{border-left-color:#d98a00}.ps-shop.r{border-left-color:#c62828}
+    .ps-shop .ps-pic{flex:none;border-radius:0!important;width:112px;min-height:128px;border:0;padding:0;background:#e9eef0 center/cover no-repeat;color:var(--erp-muted);font:12px/1.3 inherit;font-family:inherit;cursor:pointer}
+    .ps-info{flex:1;min-width:0;padding:8px 10px;display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--erp-muted)}
+    .ps-info b.p{font-size:14px;color:#1c2730;overflow-wrap:anywhere;line-height:1.25}.ps-info span b{color:#1c2730}
+    .ps-st{align-self:flex-start;font-size:11.5px;font-weight:700;border-radius:10px;padding:2px 8px;background:#e6f5ec;color:var(--erp-green)}
+    .ps-shop.w .ps-st{background:#fef3c7;color:#92400e}.ps-shop.r .ps-st{background:#fdecea;color:#c62828}
+    .ps-btns{display:flex;gap:6px;margin-top:auto;padding-top:5px}.ps-btns .sl-btn{height:34px;font-size:13px;padding:0 10px;flex:1;white-space:nowrap}
     /* Save sheet (at the shop) */
     .ps-bd{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:900;display:flex;align-items:center;justify-content:center;padding:12px}
     .ps-sheet{background:#fff;border-radius:12px;width:min(460px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden}
@@ -78,18 +95,19 @@
       <h2><span>Progress, salesman-wise</span><button type="button" class="sl-btn small" id="give">🔔 Give task</button></h2>
       <table class="ps-prog" id="prog"></table>
     </section>
+    <div class="ps-tabs" id="tabs"><button type="button" data-tab="saved">📷 Saved shops</button><button type="button" data-tab="pending">📍 Pending</button></div>
     <div class="ps-acts">
       <input id="q" type="search" placeholder="Search party, code, area" autocomplete="off" aria-label="Search">
       <select id="sm" hidden aria-label="Salesman"></select>
       <button type="button" class="sl-btn ghost" id="refresh">Refresh</button>
     </div>
-    <section class="ps-card"><div id="list">Loading...</div></section>
+    <section class="ps-card"><div class="ps-chips" id="chips" hidden></div><div id="list">Loading...</div></section>
     <p class="sl-note">Open this page on your phone when you are at the shop. Pin the location at the door where goods are unloaded, take the photo and press Save. The party leaves the list.</p>
   </main>
   <script>
     const S=LWBSales,{client,el,esc,fmt}=S;
     const MAX_ACC=100;   // same limit as lwb_party_shop_save
-    let me=null,head=false,rows=[],prog=[];
+    let me=null,head=false,rows=[],prog=[],saved=[],tab="",chip="",more=60;
     const toast=(m,t)=>ERPShell.toast?ERPShell.toast(m,t):alert(m);
     const setupMsg=m=>/lwb_party_shop/.test(m||"")?"This page is being set up. Please try again in a few minutes.":m;
     const OFFICE="No salesman";
@@ -100,6 +118,9 @@
         '<div class="ps-kpi red"><span>'+(head?"Pending":"My pending")+"</span><b>"+fmt(pend)+"</b></div>"+
         '<div class="ps-kpi green"><span>Done</span><b>'+fmt(done)+" <small>of "+fmt(total)+'</small></b><div class="ps-bar"><i style="width:'+(total?Math.round(done/total*100):100)+'%"></i></div></div>'+
         '<div class="ps-kpi"><span>Done today</span><b>'+fmt(today)+"</b></div>";
+      const w=saved.filter(x=>x.status==="WAITING").length;
+      el("tabs").querySelectorAll("button").forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);
+        b.textContent=b.dataset.tab==="saved"?"📷 Saved shops · "+fmt(saved.length)+(w?" ("+fmt(w)+" to confirm)":""):"📍 Pending · "+fmt(rows.length)});
     }
     function drawProg(){
       el("progCard").hidden=!head;if(!head)return;
@@ -109,9 +130,40 @@
         prog.map(x=>"<tr><td><b>"+esc(x.person_name||OFFICE)+"</b><small>"+fmt(x.total)+" parties</small></td>"+
           '<td class="n '+(x.pending?"pend":"zero")+'">'+fmt(x.pending)+'</td><td class="n wide">'+fmt(x.no_loc)+'</td><td class="n wide">'+fmt(x.no_photo)+
           '</td><td class="n"><b>'+fmt(x.total-x.pending)+"</b>"+(x.done_today?"<small>+"+fmt(x.done_today)+" today</small>":"")+'</td><td class="n wide">'+
-          (x.to_confirm?'<a href="approvals.html#partyloc">'+fmt(x.to_confirm)+"</a>":"0")+"</td><td>"+badge(x)+"</td></tr>").join("");
+          (x.to_confirm?'<a href="#saved" data-wait="'+esc(x.person_id||"none")+'">'+fmt(x.to_confirm)+"</a>":"0")+"</td><td>"+badge(x)+"</td></tr>").join("");
+    }
+    // ---- Saved shops: who saved which shop, photo, map and whether it is confirmed (lwb_party_shop_saved_setup.sql) ----
+    const when=t=>t?new Date(t).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"}):"";
+    const pics=new Map();
+    async function pic(path){
+      if(!pics.has(path)){const {data}=await client.storage.from("lwb-delivery-pod").createSignedUrl(path,1800);if(data&&data.signedUrl)pics.set(path,data.signedUrl)}
+      return pics.get(path);
+    }
+    function drawSaved(){
+      const q=el("q").value.trim().toLowerCase(),sm=el("sm").value;
+      const A=saved.filter(x=>(!q||[x.party,x.code,x.area,x.city,x.address,x.by].some(v=>String(v||"").toLowerCase().includes(q)))&&
+        (!sm||(sm==="none"?!x.owner_id:x.owner_id===sm)));
+      const n=s=>A.filter(x=>x.status===s).length;
+      el("chips").hidden=false;
+      el("chips").innerHTML=[["","All",A.length],["WAITING","To confirm",n("WAITING")],["CONFIRMED","Confirmed",n("CONFIRMED")],["REJECTED","Rejected",n("REJECTED")]]
+        .map(([k,t,c])=>'<button type="button" data-chip="'+k+'" class="'+(chip===k?"on":"")+'">'+t+" · "+fmt(c)+"</button>").join("");
+      const L=A.filter(x=>!chip||x.status===chip);
+      if(!L.length){el("list").innerHTML='<div class="ps-none"><span style="color:var(--erp-muted)">'+(saved.length?"No shop here.":"No shop is saved yet.")+"</span></div>";return}
+      el("list").innerHTML='<div class="ps-grid">'+L.slice(0,more).map(x=>{
+        const ph=x.shop_photo2||x.shop_photo,w=x.status==="WAITING",r=x.status==="REJECTED";
+        return '<article class="ps-shop '+(w?"w":r?"r":"")+'"><button type="button" class="ps-pic" data-view="'+esc(x.id)+'"'+(ph?' data-ph="'+esc(ph)+'" aria-label="Open photo and map"':"")+">"+(ph?"":"No photo")+'</button><div class="ps-info">'+
+          '<span class="ps-st">'+(w?"⏳ To confirm":r?"✗ Rejected":"✓ Confirmed")+'</span><b class="p">'+esc(x.party)+"</b><span>"+esc([x.area||x.city,x.landmark].filter(Boolean).join(" · "))+"</span>"+
+          "<span>Saved by <b>"+esc(x.by||"Office")+"</b>"+(x.at?" · "+esc(when(x.at)):"")+"</span>"+
+          (r?"<span>"+(x.reason?"Reason: <b>"+esc(x.reason)+"</b>":"Must be saved again")+"</span>":!w&&x.ok_by?"<span>Confirmed by <b>"+esc(x.ok_by)+"</b>"+(x.ok_at?" · "+esc(when(x.ok_at)):"")+"</span>":"")+
+          '<div class="ps-btns">'+(w&&head?'<button type="button" class="sl-btn" data-check="'+esc(x.id)+'">✓ Check</button>':'<button type="button" class="sl-btn ghost" data-view="'+esc(x.id)+'">Photo + map</button>')+
+          '<a class="sl-btn ghost" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+Number(x.lat)+","+Number(x.lng)+'">🗺 Maps</a></div></div></article>'}).join("")+"</div>"+
+        (L.length>more?'<div class="ps-none"><button type="button" class="sl-btn ghost" data-more>Show more ('+fmt(L.length-more)+")</button></div>":"");
+      el("list").querySelectorAll("[data-ph]").forEach(async b=>{const u=await pic(b.dataset.ph).catch(()=>null);
+        if(u)b.style.backgroundImage='url("'+u.replace(/"/g,"%22")+'")';else b.textContent="Photo not available"});
     }
     function draw(){
+      if(tab==="saved"){drawSaved();return}
+      el("chips").hidden=true;
       const q=el("q").value.trim().toLowerCase(),sm=el("sm").value;
       const L=rows.filter(x=>(!q||[x.customer_name,x.customer_code,x.area,x.city,x.address].some(v=>String(v||"").toLowerCase().includes(q)))&&
         (!sm||(sm==="none"?!x.owner_id:x.owner_id===sm)));
@@ -127,10 +179,12 @@
           '<button type="button" class="sl-btn" data-open="'+esc(x.customer_id)+'">📍 At shop</button></div>'}).join("")).join("");
     }
     async function load(){
-      const [r,p]=await Promise.all([client.rpc("lwb_party_shop_pending"),client.rpc("lwb_party_shop_progress")]);
+      const [r,p,v]=await Promise.all([client.rpc("lwb_party_shop_pending"),client.rpc("lwb_party_shop_progress"),client.rpc("lwb_party_shop_saved")]);
       const err=r.error||p.error;
       if(err){rows=[];prog=[];el("list").innerHTML='<div class="ps-none" style="color:var(--erp-red)">'+esc(setupMsg(err.message))+"</div>";return}
-      rows=r.data||[];prog=p.data||[];
+      rows=r.data||[];prog=p.data||[];saved=Array.isArray(v.data)?v.data:[];
+      // Admin / Sales Head open on Saved shops, a salesman on his pending list.
+      if(!tab)tab=location.hash==="#saved"||(head&&saved.length)?"saved":"pending";
       if(head){
         const cur=el("sm").value;
         el("sm").innerHTML='<option value="">All salesmen</option>'+prog.map(x=>'<option value="'+esc(x.person_id||"none")+'">'+esc(x.person_name||OFFICE)+"</option>").join("");
@@ -273,6 +327,17 @@
       head=["admin","manager"].includes(me.role);
       el("sm").hidden=!head;
       el("list").addEventListener("click",e=>{const b=e.target.closest("[data-open]"),x=b&&rows.find(r=>r.customer_id===b.dataset.open);if(x)openSheet(x)});
+      LWBPartyLoc.use(client);
+      const setTab=t=>{tab=t;more=60;kpis();draw()};
+      el("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab)});
+      el("chips").addEventListener("click",e=>{const b=e.target.closest("[data-chip]");if(b){chip=b.dataset.chip;more=60;draw()}});
+      el("prog").addEventListener("click",e=>{const a=e.target.closest("[data-wait]");if(!a)return;e.preventDefault();el("sm").value=a.dataset.wait;chip="WAITING";setTab("saved");el("tabs").scrollIntoView({behavior:"smooth"})});
+      el("list").addEventListener("click",e=>{
+        if(e.target.closest("[data-more]")){more+=60;draw();return}
+        const c=e.target.closest("[data-check]");if(c){LWBPartyLoc.open(c.dataset.check);return}
+        const v=e.target.closest("[data-view]"),x=v&&saved.find(y=>y.id===v.dataset.view);if(x)LWBPartyLoc.view(x);
+      });
+      document.addEventListener("lwb-party-loc-decided",()=>load());
       el("q").addEventListener("input",draw);el("sm").addEventListener("change",draw);el("refresh").onclick=load;
       el("give").onclick=async()=>{
         if(!await confirm("Give the shop location + photo task to every salesman with pending parties?\nDue in 7 days. A salesman who already has this task is skipped."))return;
