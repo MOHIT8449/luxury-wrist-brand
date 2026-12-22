@@ -205,3 +205,30 @@ test('Undo of an office location keeps it in the check list', async()=>{
   await as('admin'); await call('select lwb_party_loc_undo($1)',[C(4)]);
   assert.ok((await call('select lwb_party_loc_list() l'))[0].l.some(x=>x.party==='SHOP O1'));
 });
+
+test('Send back: a confirmed shop returns to Pending, its salesman gets one task with the reason; saving closes it', async()=>{
+  const redo=async()=>(await db.query("select u.full_name who,t.status,t.title,t.details,t.due_date-lwb_task_today() d from lwb_tasks t join user_profiles u on u.id=t.assigned_to where auto_key=$1 order by t.id",['PARTY_SHOP_REDO:'+C(3)])).rows;
+  assert.equal((await party(3)).geo_status,'CONFIRMED');
+  await as('amit'); await assert.rejects(call('select lwb_party_loc_send_back($1,$2)',[C(3),'x']),/Admin or Sales Head only/);
+  await as('head');
+  const r=(await call('select lwb_party_loc_send_back($1,$2) r',[C(3),'wrong shop']))[0].r;
+  assert.deepEqual([r.status,r.to],['REJECTED','amit']);
+  const p=await party(3); assert.deepEqual([p.geo_lat,p.shop_photo2],[null,null]);
+  let t=await redo(); assert.equal(t.length,1);
+  assert.deepEqual([t[0].who,t[0].status,t[0].title,t[0].d],['amit','OPEN','📍 Save the shop again: SHOP B1',2]); assert.match(t[0].details,/Reason: wrong shop\./);
+  assert.equal((await bells('amit','PARTY_SHOP_REDO')).filter(b=>!b.is_read).length,1);
+  assert.equal((await call('select lwb_party_shop_saved() l'))[0].l.find(x=>x.party==='SHOP B1').reason,'wrong shop');
+  await assert.rejects(call('select lwb_party_loc_send_back($1)',[C(3)]),/already back/);
+  // the party moves to another salesman: the task goes along
+  await db.query('update lwb_party_salesman set salesman_id=$2 where customer_id=$1',[C(3),ids.ravi]); assert.equal((await redo())[0].who,'ravi');
+  await as('ravi'); assert.ok((await pend()).includes('B1LP'));
+  await save(3,21.33,72.93,8,await upload('ravi',3,'front-newphoto1'));
+  t=await redo(); assert.deepEqual(t.map(x=>x.status),['DONE']);
+  assert.equal((await bells('amit','PARTY_SHOP_REDO')).filter(b=>!b.is_read).length,0);
+});
+
+test('Send back of a shop with no salesman: no task, still in Pending', async()=>{
+  await as('head');
+  assert.equal((await call('select lwb_party_loc_send_back($1) r',[C(4)]))[0].r.to,null);
+  assert.ok((await pend()).includes('O1LP'));
+});
