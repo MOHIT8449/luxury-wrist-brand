@@ -2,6 +2,15 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## 22 December 2026 — User Activity: who works when, outcomes and a log (Mohit)
+New page `user-activity.html` (Admin menu, Reports, Module Search; Admin only, also in the database). Heatmap user x hour or day, Outcomes card
+(approved / added / edited / deleted-cancelled / rejected, % against the previous period) and a log with who decided. Press a square, name or outcome
+to filter the log, a line to see what changed. Dates = the top bar picker. `lwb_user_activity_setup.sql` (read-only): `lwb_user_activity_summary()` and
+`lwb_user_activity_log()` read `lwb_change_log`, nothing new is recorded, so history starts on 5 Nov 2026 and is kept 400 days.
+One action = all saves of one login for one PO in the same minute with the same outcome (`lwb_user_activity_base`). Left out: rows without a login, prints,
+screens opened, sync, task reminders. A new table that only holds automatic data: add it to the skip list there; a friendly name: `NAME` in the page.
+Not the same as Staff App Use (login / online), Team Work Report (tons, trips) or Change History (every field). Test: `tests/user-activity`.
+
 ## 22 December 2026 — PAN is a must, or a reason (Mohit, voice)
 `lwb_party_pan_reason_setup.sql` (test `tests/party-pan-reason`): `party-owner.html` has a third choice **No PAN** with a reason. The
 `PARTY_OWNER_PAN` task now needs owner name AND GST / PAN, or a reason (before: owner name only). `lwb_party_pan_reasons` keeps who / when; an open
