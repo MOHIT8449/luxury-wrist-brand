@@ -20,7 +20,8 @@ CREATE TABLE public.user_profiles(id uuid primary key,full_name text,role text,a
 CREATE TABLE public.lwb_customer_master(id uuid primary key,customer_code text,customer_name text,city text,area text,billing_address text,mobile text,is_cash_sale boolean,
   is_active boolean default true,merged_into uuid,geo_lat double precision,geo_lng double precision,geo_set_at timestamptz,shop_photo text,shop_photo2 text,landmark text);
 CREATE TABLE public.lwb_party_salesman(customer_id uuid primary key,salesman_id uuid not null);
-CREATE TABLE public.orders(id uuid default gen_random_uuid() primary key,order_no text,customer_name text,order_date date default current_date);
+CREATE TABLE public.orders(id uuid default gen_random_uuid() primary key,order_no text,customer_name text,order_date date default current_date,status text default 'loaded',transportation text default 'DELIVERY',created_by uuid);
+CREATE TABLE public.lwb_salesmen(user_id uuid primary key,head_id uuid);
 CREATE TABLE public.erp_notifications(id bigserial primary key,user_id uuid,title text,message text,notification_type text,order_id uuid,is_read boolean not null default false,ref_type text,ref_id text,created_at timestamptz default now());
 CREATE TABLE public.lwb_party_pin_log(id bigserial primary key,customer_id uuid,party text,old_lat double precision,old_lng double precision,lat double precision,lng double precision,how text,by_id uuid,at timestamptz default now());
 CREATE TABLE public.lwb_driver_reached(order_id uuid primary key,driver_id uuid,at timestamptz,lat double precision,lng double precision,accuracy_m numeric,party_name text,vehicle_key text,pinned boolean,far_m int);
@@ -72,9 +73,9 @@ test('Setup gives no task by itself; lists show only own parties', async()=>{
 test('Give task: one per salesman, due in 7 days, pressed again gives nothing; only Admin / Sales Head', async()=>{
   await as('ravi'); await assert.rejects(call('select lwb_party_shop_tasks_give()'),/Admin or Sales Head required/);
   await as('head');
-  assert.deepEqual((await call('select lwb_party_shop_tasks_give() r'))[0].r,{given:2,skipped:0});
-  assert.deepEqual((await call('select lwb_party_shop_tasks_give() r'))[0].r,{given:0,skipped:2});
-  assert.deepEqual((await tasks()).map(t=>[t.who,t.status,t.title,t.d]),[['amit','OPEN','📍 Save shop location + photo of 1 party',7],['ravi','OPEN','📍 Save shop location + photo of 2 parties',7]]);
+  assert.deepEqual((await call('select lwb_party_shop_tasks_give() r'))[0].r,{given:3,skipped:0});
+  assert.deepEqual((await call('select lwb_party_shop_tasks_give() r'))[0].r,{given:0,skipped:3});
+  assert.deepEqual((await tasks()).map(t=>[t.who,t.status,t.title,t.d]),[['amit','OPEN','📍 Save shop location + photo of 1 party',7],['head','OPEN','📍 Save shop location + photo of 2 parties',7],['ravi','OPEN','📍 Save shop location + photo of 2 parties',7]]);
   assert.equal((await bells('ravi','TASK_NEW')).length,1);
 });
 
@@ -120,7 +121,7 @@ test('Only the photo missing: saved location stays; task closes when the list is
   await save(2,21.9,72.1,5,ph);
   const p=await party(2);
   assert.equal(p.geo_lat,before.geo_lat); assert.equal(p.geo_status,before.geo_status); assert.equal(p.shop_photo2,ph);
-  assert.ok((await tasks()).every(t=>t.status==='DONE'));
+  assert.ok((await tasks()).filter(t=>t.who!=='head').every(t=>t.status==='DONE'));
   assert.equal((await bells('head','TASK_DONE')).length,2);
 });
 
@@ -145,10 +146,10 @@ test('Reject: party is back in his list and he gets a message with the reason; A
   assert.equal((await save(4,21.4,72.7,8,ph)).status,'CONFIRMED');
 });
 
-test('Progress: Sales Head sees every salesman + parties with no salesman; a salesman only himself', async()=>{
+test('Progress: Sales Head sees every salesman + the own row of the Sales Head (parties with no salesman); a salesman only himself', async()=>{
   await as('head');
   const r=await call('select * from lwb_party_shop_progress()');
-  assert.deepEqual(r.map(x=>[x.person_name,x.total,x.pending,x.to_confirm,x.done_today]),[['ravi',2,1,0,1],['amit',1,0,1,1],[null,2,1,0,1]]);
+  assert.deepEqual(r.map(x=>[x.person_name,x.total,x.pending,x.to_confirm,x.done_today]),[['head (Sales Head)',2,1,0,1],['ravi',2,1,0,1],['amit',1,0,1,1]]);
   await as('ravi'); assert.deepEqual((await call('select person_name n from lwb_party_shop_progress()')).map(x=>x.n),['ravi']);
   await as('drv'); assert.equal((await call('select * from lwb_party_shop_progress()')).length,0);
 });
@@ -227,8 +228,41 @@ test('Send back: a confirmed shop returns to Pending, its salesman gets one task
   assert.equal((await bells('amit','PARTY_SHOP_REDO')).filter(b=>!b.is_read).length,0);
 });
 
-test('Send back of a shop with no salesman: no task, still in Pending', async()=>{
+test('Send back of a shop with no salesman: task to the Sales Head, back in Pending', async()=>{
   await as('head');
-  assert.equal((await call('select lwb_party_loc_send_back($1) r',[C(4)]))[0].r.to,null);
+  assert.equal((await call('select lwb_party_loc_send_back($1) r',[C(4)]))[0].r.to,'head');
   assert.ok((await pend()).includes('O1LP'));
+});
+
+test('No salesman: the Sales Head who makes its POs owns it and gets the task', async()=>{
+  const h2=U(8); await db.query("insert into user_profiles values($1,'head2','manager',true)",[h2]);
+  await db.query('insert into lwb_salesmen values($1,$2),($3,$2)',[ids.ravi,ids.head,ids.amit]);
+  await db.query("insert into lwb_customer_master(id,customer_code,customer_name,area) values($1,'H2','SHOP H2','VARACHHA')",[C(9)]);
+  const own=async()=>Object.fromEntries((await db.query('select customer_code c,owner_name o from lwb_party_shop_base()')).rows.map(x=>[x.c,x.o]));
+  let o=await own(); assert.equal(o.H2,'head'); assert.equal(o.G1,'head','inactive salesman'); assert.equal(o.A1,'ravi');
+  await db.query("insert into orders(order_no,customer_name,created_by) values('LXY-20','Shop h2',$1)",[h2]);
+  assert.equal((await own()).H2,'head2');
+  await as('head'); await call('select lwb_party_shop_tasks_give() r');
+  const t=(await db.query("select details from lwb_tasks where auto_key='PARTY_SHOP' and assigned_to=$1",[h2])).rows;
+  assert.equal(t.length,1); assert.match(t[0].details,/^1 parties with no salesman/);
+  assert.ok((await call('select person_name n from lwb_party_shop_progress()')).some(x=>x.n==='head2 (Sales Head)'));
+});
+
+test('Self pickup only: not in the list; first delivery PO puts it back with a task for its owner', async()=>{
+  const id='20000000-0000-4000-8000-000000000010';
+  const redo=async()=>(await db.query("select u.full_name who,t.status,t.title,t.details from lwb_tasks t join user_profiles u on u.id=t.assigned_to where auto_key=$1",['PARTY_SHOP_REDO:'+id])).rows;
+  await db.query("insert into lwb_customer_master(id,customer_code,customer_name,area) values($1,'S1','SHOP S1','VARACHHA')",[id]);
+  await db.query('insert into lwb_party_salesman values($1,$2)',[id,ids.amit]);
+  await as('amit'); assert.ok((await pend()).includes('S1LP'),'no PO yet: in the list');
+  assert.equal((await redo()).length,0);
+  await db.query("insert into orders(order_no,customer_name,transportation) values('LXY-30','SHOP S1','SELF PICKUP | VEHICLE: GJ05AB1234'),('LXY-31','SHOP S1','SELF PICKUP')");
+  await db.query("insert into orders(order_no,customer_name,transportation,status) values('LXY-32','SHOP S1','DELIVERY','cancelled')");
+  assert.ok(!(await pend()).includes('S1LP')); assert.equal((await redo()).length,0);
+  await db.query("insert into orders(order_no,customer_name,transportation,created_by) values('LXY-33','SHOP S1','DELIVERY',$1)",[ids.head]);
+  assert.ok((await pend()).includes('S1LP'));
+  let t=await redo(); assert.deepEqual(t.map(x=>[x.who,x.status,x.title]),[['amit','OPEN','📍 Save shop location + photo: SHOP S1']]); assert.match(t[0].details,/LXY-33 is its first delivery/);
+  await db.query("insert into orders(order_no,customer_name,transportation) values('LXY-34','SHOP S1','DELIVERY')"); assert.equal((await redo()).length,1);
+  const pth=`${ids.amit}/party-${id}/front-abcdef99.jpg`; await call("insert into storage.objects values('lwb-delivery-pod',$1)",[pth]);
+  await call('select lwb_party_shop_save($1,21.6,72.5,9,$2)',[id,pth]);
+  assert.deepEqual((await redo()).map(x=>x.status),['DONE']);
 });

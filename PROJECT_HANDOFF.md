@@ -1,5 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 22 December 2026 — Shop location task: Sales Head owns parties with no salesman; self pickup left out (Mohit)
+`lwb_party_shop_base()`: owner = active salesman, else the Sales Head with most POs of that party, else the Sales Head of most salesmen. A party
+whose every PO is SELF PICKUP (and has no pin) is left out; blank transport = Rajnigandha POs, delivered, so they stay. Trigger
+`trg_lwb_party_shop_first_delivery` on orders: first non-pickup PO of such a party gives its owner a one-shop task (`lwb_party_shop_one_task`,
+same `PARTY_SHOP_REDO:<party id>` key, closes by itself). A Sales Head's own save is confirmed at once, as before.
+
 ## 22 December 2026 — Send back: a wrong shop returns to the salesman as a task (Mohit)
 Saved shops: **Send back** (in place of Undo) on a confirmed shop, one popup with the reason: `lwb_party_loc_send_back()` = undo + reject. Reject and
 Send back both call `lwb_party_shop_redo_task()`: one task for that shop to the party's salesman (`auto_key PARTY_SHOP_REDO:<party id>`, due in
