@@ -164,6 +164,8 @@
       {t:"Party Mobile Pending",h:"party-mobile.html",i:"phone",r:"admin manager sales",k:"mobile number missing phone party contact fill pending task"},
       // Party Owner + PAN (Mohit, 10 Dec 2026): owner name (must) + PAN (optional) of every party; task closes by itself.
       {t:"Party Owner + GST / PAN",h:"party-owner.html",i:"users",r:"admin manager sales",k:"owner name proprietor pan card gst gstin registered contact person party fill pending task kyc"},
+      // Shop Location + Photo (Mohit, 22 Dec 2026): salesman pins the shop and takes its photo; task closes by itself.
+      {t:"Shop Location + Photo",h:"party-shops.html",i:"pin",r:"admin manager sales",k:"party location pin gps map shop godown photo address direction pending task salesman visit"},
       {t:"Outside Market Stock",h:"market-report.html",i:"pin",r:"admin manager sales"},
       // Sales Targets (Mohit, 2 Dec 2026): Company > Admin > Sales Head > Salesman targets (month / 2 weeks / week / day / custom,
       // value, volume, SKU-wise), focus parties, team report. Salesman: My Target; Sales Head: team; Admin: Setup + Report.
@@ -939,7 +941,7 @@
     ["Daily work",[["🛒","New order","order-entry.html"],["📋","My orders","my-sales.html#orders"],["↩️","Sales return","sales-return.html"],
       ["🚚","Driver returns","driver-returns.html"],["🏪","Market stock","market-report.html"],["🧾","Rajnigandha slip","quick-slip.html"]]],
     ["My parties",[["👥","My parties","my-sales.html"],["📞","Call list","party-calls.html"],["📱","Mobile pending","party-mobile.html"],
-      ["🪪","Owner + PAN","party-owner.html"],["☎️","Dial book","dial-book.html"]]],
+      ["📍","Shop location","party-shops.html"],["🪪","Owner + PAN","party-owner.html"],["☎️","Dial book","dial-book.html"]]],
     ["Me",[["🏠","Today","dashboard.html"],["🎯","My target","sales-targets.html"],["📝","My tasks","tasks.html"],["📢","Complaint box","complaint-box.html"]]]
   ];
   const TILES={warehouse:GM_TILES,sales:SM_TILES},TILE_ROLES=Object.keys(TILES),TILE_NAME={warehouse:"Godown Manager",sales:"Salesman"};
@@ -1349,7 +1351,7 @@
       if(!["admin","manager"].includes(role))return;
       const c=window.__lwbBellClient;if(!c)return;
       await new Promise(r=>setTimeout(r,5500));
-      if(!window.LWBPartyLoc)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="party-loc-confirm.js?v=20261221pl";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBPartyLoc)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="party-loc-confirm.js?v=20261222ps";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       await window.LWBPartyLoc.init({db:c,role});
     }catch(e){}
   }

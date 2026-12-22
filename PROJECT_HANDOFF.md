@@ -6,6 +6,21 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 22 December 2026 — Shop location + photo task for salesmen; no Reached at a saved shop (Mohit, voice)
+Mohit: give the sales team a task for every party with no pinned location / shop photo, so the driver need not save it (Reached) and goes
+straight there. Live on 22 Dec: 294 active parties, 283 without location, 293 without photo; 71 have no active salesman.
+`lwb_party_shop_task_setup.sql` (new): pending = active, not merged, not cash sale, no location or no photo. `lwb_party_shop_pending()`,
+`_pending_count()`, `_save(customer, lat, lng, accuracy, photo, landmark)` (only what is missing; GPS 100 m or better, not at the godown),
+`_progress()`, `_tasks_give(due)` (Admin / Sales Head button, one task per salesman, due in 7 days, `auto_key = 'PARTY_SHOP'`, closes by itself).
+The file gives NO task on merge. Log `lwb_party_shop_fills`. Photo: `lwb-delivery-pod/<user>/party-<party id>/front-*.jpg` = `shop_photo2`.
+Drivers may now open the shop photos of parties on their open trip (before: only their own photos).
+`lwb_party_loc_confirm_setup.sql` (edited, re-runs on merge): a salesman's pin is PENDING and uses the same Sales Head / Admin popup; a driver
+is not asked to save it again and never replaces it (`lwb_party_pin_by_sales`); one unread bell per person for salesmen's pins; Reject
+sends the salesman `PARTY_SHOP_REDO` with the reason and the party is back in his list. Admin / Sales Head saves are confirmed at once.
+Pages: `party-shops.html` (new, menu Sales, salesman phone tile, Dashboard strip, task button). `driver-trip.html`: Reached / the slide show
+only when the shop still has to be saved; otherwise Deliver directly (Deliver still sends the phone location, vehicle GPS notes the arrival).
+Tests: `tests/party-shop-task` (9). Screenshots (sample data): `screenshots/party-shops/` (project files).
+
 ## 22 December 2026 — Bank payment entered by the Sales Head, confirmed by Accounts / cashier (Mohit, voice)
 A party pays by bank and sends the Sales Head a screenshot. He enters it on `bank-payments.html` (new; UPI or NEFT / RTGS only, never cash or
 cheque; UTR + screenshot required; button "Bank payment" on Ledger & Outstanding, menu Accounts > "Bank Payments to Confirm"). It waits in
