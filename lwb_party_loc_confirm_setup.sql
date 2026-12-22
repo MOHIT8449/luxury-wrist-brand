@@ -21,6 +21,9 @@
 --   * lwb_party_pins(): also returns geo_status (Party locations sheet shows "Unconfirmed").
 -- 22 Dec 2026 (Mohit): a salesman also saves locations at the shop (lwb_party_shop_task_setup.sql). His pin is PENDING
 -- too (same check), but the driver is NOT asked to save it again and never replaces it: Reached is not needed there.
+-- 22 Dec 2026, later (Mohit): ONLY a salesman's location is confirmed. A driver's pin (lwb_party_pin_by_driver) rings no
+-- bell and is not in the check list; it stays on the party for the driver's way only, until the salesman saves the shop
+-- (his save replaces it, lwb_party_shop_task_setup.sql). No driver pin is deleted.
 -- Safe to run again. Nothing in orders, stock, payments or Tally changes.
 SET lock_timeout = '20s';
 BEGIN;
@@ -45,6 +48,13 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$ SELECT EXISTS (SELECT 1 FROM public.user_profiles p WHERE p.id = p_by AND lower(btrim(p.role)) IN ('sales', 'salesman')) $fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_pin_by_sales(uuid) FROM PUBLIC, anon, authenticated;
 
+-- A pin saved by a driver, or by the system from a delivery (waiting, nobody's name): never asked to confirm.
+CREATE OR REPLACE FUNCTION public.lwb_party_pin_by_driver(p_by uuid, p_status text)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$ SELECT CASE WHEN p_by IS NULL THEN p_status IS NOT DISTINCT FROM 'PENDING'
+  ELSE EXISTS (SELECT 1 FROM public.user_profiles p WHERE p.id = p_by AND lower(btrim(p.role)) = 'driver') END $fn$;
+REVOKE ALL ON FUNCTION public.lwb_party_pin_by_driver(uuid, text) FROM PUBLIC, anon, authenticated;
+
 -- Who set the pin decides its status.
 CREATE OR REPLACE FUNCTION public.lwb_party_geo_status_trg()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
@@ -56,7 +66,7 @@ BEGIN
   ELSIF v_role IS NULL OR v_role IN ('driver', 'sales', 'salesman') THEN
     NEW.geo_status := 'PENDING'; NEW.geo_by := auth.uid(); NEW.geo_ok_by := NULL; NEW.geo_ok_at := NULL;
   ELSE
-    NEW.geo_status := 'CONFIRMED'; NEW.geo_ok_by := auth.uid(); NEW.geo_ok_at := now();
+    NEW.geo_status := 'CONFIRMED'; NEW.geo_by := NULL; NEW.geo_ok_by := auth.uid(); NEW.geo_ok_at := now();
   END IF;
   RETURN NEW;
 END $fn$;
@@ -66,14 +76,14 @@ CREATE TRIGGER trg_lwb_party_geo_status BEFORE UPDATE OF geo_lat, geo_lng ON pub
   FOR EACH ROW WHEN (OLD.geo_lat IS DISTINCT FROM NEW.geo_lat OR OLD.geo_lng IS DISTINCT FROM NEW.geo_lng)
   EXECUTE FUNCTION public.lwb_party_geo_status_trg();
 
--- New / replaced driver pin: bell to Admin + Sales Heads (same people as the new-party bell).
+-- New / replaced salesman pin: bell to Admin + Sales Heads (same people as the new-party bell).
 CREATE OR REPLACE FUNCTION public.lwb_party_geo_bell_trg()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE v_by text;
 BEGIN
-  IF NEW.geo_status IS DISTINCT FROM 'PENDING' THEN RETURN NULL; END IF;
-  SELECT coalesce(nullif(btrim(p.full_name), ''), 'Driver') INTO v_by FROM public.user_profiles p WHERE p.id = NEW.geo_by;
+  IF NEW.geo_status IS DISTINCT FROM 'PENDING' OR public.lwb_party_pin_by_driver(NEW.geo_by, NEW.geo_status) THEN RETURN NULL; END IF;
+  SELECT coalesce(nullif(btrim(p.full_name), ''), 'Salesman') INTO v_by FROM public.user_profiles p WHERE p.id = NEW.geo_by;
   UPDATE public.erp_notifications SET is_read = true
    WHERE notification_type = 'PARTY_LOC_CHECK' AND ref_id = NEW.id::text AND NOT is_read;
   INSERT INTO public.erp_notifications (user_id, title, message, notification_type, order_id, ref_type, ref_id)
@@ -156,7 +166,7 @@ BEGIN
             CASE WHEN v_round IS NOT NULL THEN round(extract(epoch FROM (now() - v_round)) / 60) END, v_round, p_lat, p_lng, 'driver');
     PERFORM public.lwb_gps_bell('GPS_REACHED', '📍 ' || coalesce(k, 'Driver') || ' reached ' || v_party,
       coalesce(v_order_no, '') || ' · ' || v_party || ' · driver tapped Reached at ' || to_char(now() AT TIME ZONE 'Asia/Kolkata', 'HH12:MI AM')
-      || CASE WHEN v_pin THEN ' · party location saved (to confirm)' WHEN v_far IS NOT NULL THEN ' · ' || v_far || ' m away from the party pin' ELSE '' END);
+      || CASE WHEN v_pin THEN ' · party location saved' WHEN v_far IS NOT NULL THEN ' · ' || v_far || ' m away from the party pin' ELSE '' END);
   END IF;
   RETURN jsonb_build_object('ok', true, 'pinned', v_pin, 'far_m', v_far, 'at', now());
 END $function$;
@@ -211,7 +221,7 @@ $fn$;
 REVOKE ALL ON FUNCTION public.lwb_dtrip_loc_todo() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.lwb_dtrip_loc_todo() TO authenticated;
 
--- Office: parties whose driver-saved location waits for a check, newest first.
+-- Office: parties whose salesman-saved location waits for a check, newest first.
 CREATE OR REPLACE FUNCTION public.lwb_party_loc_list()
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
@@ -233,7 +243,8 @@ BEGIN
     LEFT JOIN LATERAL (SELECT up.full_name AS by_name FROM public.lwb_party_pin_log l
                        LEFT JOIN public.user_profiles up ON up.id = l.by_id
                        WHERE l.customer_id = c.id AND l.how IN ('DRIVER', 'SYSTEM') ORDER BY l.at DESC LIMIT 1) lg ON true
-    WHERE c.geo_status = 'PENDING' AND c.geo_lat IS NOT NULL AND c.merged_into IS NULL), '[]'::jsonb);
+    WHERE c.geo_status = 'PENDING' AND c.geo_lat IS NOT NULL AND c.merged_into IS NULL
+      AND NOT public.lwb_party_pin_by_driver(c.geo_by, c.geo_status)), '[]'::jsonb);
 END $fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_loc_list() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.lwb_party_loc_list() TO authenticated;
@@ -332,6 +343,12 @@ UPDATE public.lwb_customer_master c
        geo_order_id = CASE WHEN d.drv THEN coalesce(d.rch_order, (d.dlv->>'order')::uuid) END
   FROM d
  WHERE c.id = d.id;
+
+-- Unread "Shop location to confirm" bells of driver pins: nothing to do any more.
+UPDATE public.erp_notifications n SET is_read = true
+  FROM public.lwb_customer_master c
+ WHERE n.notification_type = 'PARTY_LOC_CHECK' AND NOT n.is_read AND n.ref_id = c.id::text
+   AND c.geo_lat IS NOT NULL AND public.lwb_party_pin_by_driver(c.geo_by, c.geo_status);
 
 COMMIT;
 NOTIFY pgrst, 'reload schema';
