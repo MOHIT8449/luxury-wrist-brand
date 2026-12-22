@@ -121,7 +121,6 @@ test('only a Sales Head or Admin enters; only own folder; other roles see nothin
 test('bank money only; UTR, screenshot, amount, date, party and brand are checked',async()=>{
  await assert.rejects(save('head',{mode:'CASH'}),/Only UPI or NEFT/);
  await assert.rejects(save('head',{mode:'CHEQUE'}),/Only UPI or NEFT/);
- await assert.rejects(save('head',{utr:''}),/12 digits/);
  await assert.rejects(save('head',{utr:'12345'}),/12 digits/);
  await assert.rejects(save('head',{mode:'BANK',utr:'AB12'}),/10 to 22/);
  await assert.rejects(save('head',{shot_path:''}),/screenshot/);
@@ -233,4 +232,27 @@ test('nobody else to check: Admin gets the task; a cashier login gets it too',as
  await db.query("update user_profiles set active=true where id=$1",[ids.cashier]);await db.query('select lwb_payment_claim_task_sync()');
  assert.deepEqual((await tasks()).map(x=>x.role),['cashier']);
  const id=(await list('cashier')).rows.find(r=>r.status==='PENDING').id;assert.equal((await decide('cashier',id,true,bank)).status,'CONFIRMED');
+});
+
+test('no UTR (Mohit, 22 Dec 2026): saved without it; same party + amount is asked again; statement hint by amount',async()=>{
+ await db.query("update user_profiles set active=true where id=$1",[ids.accounts]);
+ const id=(await save('head',{utr:undefined,amount:6100})).id;
+ assert.equal((await db.query('select utr from lwb_payment_claims where id=$1',[id])).rows[0].utr,null);
+ const step=(await db.query("select checklist from lwb_tasks where auto_key='PAY_CLAIM' and assigned_to=$1 and status='OPEN'",[ids.accounts])).rows[0].checklist;
+ assert.ok(step.some(x=>/SAMPLE TRADERS · ₹6,100 · UPI · paid/.test(x.t)&&!/UTR/.test(x.t)));
+ await assert.rejects(save('head',{utr:'',amount:6100}),/SAME_ENTRY: SAMPLE TRADERS of ₹6,100 is already entered by head user/);
+ await assert.rejects(save('head2',{utr:'',amount:6100,pay_date:dayAdd(today,-1)}),/SAME_ENTRY/);
+ const id2=(await save('head',{utr:'',amount:6100,force:true})).id;
+ assert.equal((await list('accounts')).rows.find(r=>r.id===id).stmt,null);
+ await as('admin');await call('select public.lwb_bank_stmt_import($1,$2,$3::jsonb)',[bank,'n.csv',JSON.stringify([{date:today,narration:'UPI/999888777666/UPI/SAMPLE',ref:'',debit:0,credit:6100,balance:81100},{date:today,narration:'UPI/OTHER',ref:'',debit:0,credit:6200,balance:87300}])]);
+ const st=(await list('accounts')).rows.find(r=>r.id===id).stmt;assert.equal(st.by,'AMOUNT');assert.equal(Number(st.n),1);assert.match(st.text,/SAMPLE/);
+ assert.equal((await decide('accounts',id,true,bank)).status,'CONFIRMED');
+ const p=(await pays()).find(x=>Number(x.amount)===6100);assert.equal(p.ref_no,null);
+ // the second one of the same amount: Accounts is warned before it goes in the ledger too
+ await assert.rejects(decide('accounts',id2,true,bank),/SAME_PAYMENT/);
+ await decide('accounts',id2,false,null,'Same payment entered twice');
+ assert.doesNotMatch((await bells('head','PAYMENT_CLAIM_NO')).at(-1).message,/UTR/);
+ // the statement line is matched by amount and date
+ await db.query('select public.lwb_bank_automatch($1)',[bank]);
+ assert.equal((await db.query("select status from lwb_bank_stmt_lines where narration like '%SAMPLE' and credit=6100")).rows[0].status,'MATCHED');
 });
