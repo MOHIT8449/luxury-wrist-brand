@@ -49,7 +49,8 @@
     .bp-hint{font-size:12.5px;color:#5f6f73;margin-top:3px}.bp-hint b{color:#c4231d}
     .bp-ok,.bp-wa,.bp-no{border-radius:8px;padding:8px 11px;font-size:13px}.bp-ok{background:#e8f6ee;color:#0b5c33}.bp-wa{background:#fff4e2;color:#7a4700}.bp-no{background:#fdeeed;color:#a31913}
     .bp-up{display:flex!important;gap:11px;align-items:center;border:1.5px dashed #a9bbb8;border-radius:8px;padding:7px 11px;cursor:pointer;margin:0!important;font-weight:400!important}
-    .bp-up:focus-within{border-color:#002f37}
+    .bp-up{min-height:58px;box-sizing:border-box}.bp-up:focus-within{border-color:#002f37}.bp-up.over{border:2px solid #0f7a43;background:#e8f6ee}
+    .bp-ph{display:none}@media(hover:none){.bp-web{display:none}.bp-ph{display:inline}}
     .bp-up img{width:44px;height:56px;object-fit:cover;border-radius:6px;border:1px solid #cdd8d6}
     .bp-pw{position:relative}.bp-sg{position:absolute;left:0;right:0;top:100%;z-index:5;background:#fff;border:1px solid #cdd8d6;border-radius:8px;box-shadow:0 8px 22px rgba(15,31,35,.18);max-height:230px;overflow:auto}
     .bp-sg button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef2f1;background:#fff;font:inherit;font-size:14px;padding:9px 11px;cursor:pointer}.bp-sg button:hover,.bp-sg .on{background:#e6f0f0}
@@ -85,7 +86,6 @@
     const S=LWBSales,client=S.client,el=S.el,esc=S.esc;
     const rs=v=>"₹"+(Math.round((Number(v)||0)*100)/100).toLocaleString("en-IN",{maximumFractionDigits:2});
     const key=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
-    const norm=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
     const MODE={UPI:"UPI",BANK:"NEFT / RTGS"};
     const toast=(t,k)=>ERPShell.toast(t,k||"success");
     const errText=e=>{const m=String((e&&e.message)||e||"");
@@ -93,6 +93,7 @@
       if(/failed to fetch|network/i.test(m))return "No internet. Check the connection and try again.";
       return m};
     const rpc=async(n,a)=>{const r=await client.rpc(n,a);if(r.error)throw Error(errText(r.error));return r.data};
+    const utrT=r=>r.utr?" · UTR "+r.utr:"";
     let me=null,D=null,show="",infoP=null,names=[],popKey=null;
 
     /* ---------- list ---------- */
@@ -113,7 +114,7 @@
       el("list").innerHTML=L.length?L.map(r=>{
         const chk=r.status==="PENDING"&&D.can_check&&!r.mine;
         const tag=r.status==="PENDING"?(chk?"":'<span class="tag">'+(D.can_check?"Another person checks":"Waiting for Accounts")+"</span>"):r.status==="CONFIRMED"?'<span class="tag o">✓ Confirmed</span>':r.status==="REJECTED"?'<span class="tag x">✕ Rejected</span>':'<span class="tag c">Cancelled</span>';
-        return '<div class="bp-it"><span class="p">'+esc(r.party)+'</span><span class="a">'+rs(r.amount)+"</span><small>"+esc(MODE[r.mode])+" · paid "+LWBDate.d(r.pay_date)+" · UTR "+esc(r.utr)
+        return '<div class="bp-it"><span class="p">'+esc(r.party)+'</span><span class="a">'+rs(r.amount)+"</span><small>"+esc(MODE[r.mode])+" · paid "+LWBDate.d(r.pay_date)+esc(utrT(r))
           +(D.can_check?" · entered by "+(r.mine?"you":esc(r.by||"Sales Head")):"")
           +(r.status==="CONFIRMED"?" · in party ledger, "+esc(r.bank||"")+" by "+esc(r.done_by||""):"")+(r.note?" · "+esc(r.note):"")+' · <a href="#" data-shot="'+esc(r.id)+'">Screenshot</a></small>'
           +(r.status==="REJECTED"?'<span class="why">Reason: '+esc(r.reason||"")+"</span>":"")
@@ -138,23 +139,49 @@
     function close(){el("pop").innerHTML="";if(popKey)document.removeEventListener("keydown",popKey);popKey=null;if(back&&back.focus)back.focus();back=null}
 
     /* ---------- Sales Head: enter ---------- */
+    // PDF (bank advice / receipt): the first pages become one picture, so Accounts sees it at once on web and phone.
+    const pdfLib=()=>window.pdfjsLib?Promise.resolve():new Promise((ok,bad)=>{const s=document.createElement("script");s.src="vendor/pdfjs-3.11.174.min.js";
+      s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc="vendor/pdfjs-3.11.174.worker.min.js";ok()};s.onerror=()=>{s.remove();bad(Error("PDF could not be opened. Check the internet and try again."))};document.head.append(s)});
+    async function pdfToJpeg(file){
+      await pdfLib();
+      let doc;try{doc=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise}
+      catch(e){throw Error(e&&e.name==="PasswordException"?"This PDF has a password. Send a photo of it instead.":"This PDF could not be opened. Send a photo of it instead.")}
+      const pages=[];
+      for(let i=1;i<=Math.min(3,doc.numPages);i++){const p=await doc.getPage(i),b=p.getViewport({scale:1}),v=p.getViewport({scale:1200/b.width}),c=document.createElement("canvas");
+        c.width=Math.round(v.width);c.height=Math.round(v.height);await p.render({canvasContext:c.getContext("2d"),viewport:v,background:"#fff"}).promise;pages.push(c)}
+      const o=document.createElement("canvas");o.width=1200;o.height=pages.reduce((t,c)=>t+c.height,0);const x=o.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,o.width,o.height);
+      let y=0;for(const c of pages){x.drawImage(c,0,y);y+=c.height}doc.destroy();
+      return new Promise((ok,bad)=>o.toBlob(b=>b?ok(b):bad(Error("PDF could not be read")),"image/jpeg",.85));
+    }
+    const isPdf=f=>f.type==="application/pdf"||/\.pdf$/i.test(f.name||"");
+    // What was dropped or pasted: a file, or a picture dragged from another tab (WhatsApp Web) that comes only as an address.
+    async function dropped(dt){
+      const F=[...(dt.files||[])],f=F.find(x=>/^image\//.test(x.type)||isPdf(x));if(f)return f;
+      if(F.length)throw Error("Only a photo or a PDF can be added here.");
+      const html=dt.getData("text/html")||"",img=html&&new DOMParser().parseFromString(html,"text/html").querySelector("img[src]");
+      const src=img?img.getAttribute("src"):(dt.getData("text/uri-list")||"").split("\n")[0];
+      if(/^data:image\//.test(src||""))return new File([await (await fetch(src)).blob()],"photo.jpg",{type:"image/jpeg"});
+      throw Error("This photo could not be taken by dragging. In WhatsApp right-click the photo, Copy image, then press Ctrl + V here.");
+    }
     async function toJpeg(file){
+      if(isPdf(file))return pdfToJpeg(file);
       const url=URL.createObjectURL(file);
-      try{const im=new Image();await new Promise((ok,bad)=>{im.onload=ok;im.onerror=()=>bad(Error("This file is not a photo. Choose the payment screenshot."));im.src=url});
+      try{const im=new Image();await new Promise((ok,bad)=>{im.onload=ok;im.onerror=()=>bad(Error("This file is not a photo or a PDF."));im.src=url});
         const k=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
         const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
         return await new Promise((ok,bad)=>c.toBlob(b=>b?ok(b):bad(Error("Photo could not be read")),"image/jpeg",.85))
       }finally{URL.revokeObjectURL(url)}
     }
     function openNew(party){
-      const F={party:"",co:"",mode:"UPI",blob:null,prev:"",path:""};let busy=false,utrT=0,utrBad=false;
-      const done=()=>{if(busy)return;if(F.prev)URL.revokeObjectURL(F.prev);close()};
+      const W=[],F={party:"",co:"",mode:"UPI",blob:null,prev:"",path:""};let busy=false;
+      const off=()=>{for(const [n,f] of W)removeEventListener(n,f)};
+      const done=()=>{if(busy)return;if(F.prev)URL.revokeObjectURL(F.prev);off();close()};
       pop('<header><div><b id="popT">🏦 Bank payment received</b><small>Accounts / Cashier will check and confirm it</small></div><button type="button" class="x" data-x aria-label="Close">✕</button></header><div class="bp-bd">'
         +'<div><label for="fP">Party <i>*</i></label><div class="bp-pw"><input class="bp-f" id="fP" placeholder="Type the party name" autocomplete="off"><div class="bp-sg" id="fS" hidden></div></div><div class="bp-hint" id="fD"></div></div>'
         +'<div id="fCw" hidden><label>Brand <i>*</i></label><div class="bp-seg" id="fC"></div></div>'
         +'<div class="bp-2"><div><label for="fA">Amount (₹) <i>*</i></label><input class="bp-f" id="fA" inputmode="decimal" placeholder="0" autocomplete="off"></div><div><label for="fT">Paid on <i>*</i></label><input class="bp-f" id="fT" type="date"></div></div>'
-        +'<div class="bp-2"><div><label>Paid by <i>*</i></label><div class="bp-seg" id="fM"><button type="button" data-m="UPI" class="on">UPI</button><button type="button" data-m="BANK">NEFT / RTGS</button></div></div><div><label for="fU">UTR / reference no. <i>*</i></label><input class="bp-f" id="fU" autocomplete="off" maxlength="30" inputmode="numeric" placeholder="12 digits"></div></div>'
-        +'<div><label for="fI">Payment screenshot <i>*</i></label><label class="bp-up"><span id="fV" style="font-size:24px">📷</span><span><b id="fN">Choose the screenshot</b><span class="bp-hint" style="display:block" id="fH">The photo the party sent you</span></span><input type="file" id="fI" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>'
+        +'<div><label>Paid by <i>*</i></label><div class="bp-seg" id="fM"><button type="button" data-m="UPI" class="on">UPI</button><button type="button" data-m="BANK">NEFT / RTGS</button></div></div>'
+        +'<div><label for="fI">Payment screenshot or PDF <i>*</i></label><label class="bp-up" id="fZ"><span id="fV" style="font-size:24px">📷</span><span><b id="fN"><span class="bp-web">Drop the photo or PDF here</span><span class="bp-ph">Choose the photo or PDF</span></b><span class="bp-hint" style="display:block" id="fH"><span class="bp-web">Drag it from WhatsApp, press Ctrl + V, or click to choose</span><span class="bp-ph">The one the party sent you</span></span></span><input type="file" id="fI" accept="image/*,application/pdf" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>'
         +'<div id="fMsg" role="status"></div></div><footer><button type="button" class="bp-b" data-x>Cancel</button><button type="button" class="bp-b g" id="fGo">Send to Accounts</button></footer>',done);
       const msg=(t,c)=>{const m=el("fMsg");if(m)m.innerHTML=t?'<div class="'+(c||"bp-no")+'">'+esc(t)+"</div>":""};
       el("pop").querySelectorAll("[data-x]").forEach(b=>b.onclick=done);
@@ -179,22 +206,32 @@
       el("fP").onblur=()=>setTimeout(()=>{if(el("fS"))el("fS").hidden=true},200);
       el("fS").onmousedown=e=>{const b=e.target.closest("[data-i]");if(b){e.preventDefault();pick(sg[Number(b.dataset.i)])}};
       el("fC").onclick=e=>{const b=e.target.closest("[data-c]");if(b){F.co=b.dataset.c;due()}};
-      const utrErr=()=>{const u=norm(el("fU").value);return F.mode==="UPI"?(/^\d{12}$/.test(u)?"":"The UPI UTR / reference number has 12 digits"):(/^[A-Z0-9]{10,22}$/.test(u)?"":"The bank UTR has 10 to 22 letters and digits")};
-      const askUtr=()=>{clearTimeout(utrT);utrBad=false;msg("");if(utrErr())return;utrT=setTimeout(async()=>{const u=norm(el("fU")&&el("fU").value);if(!u)return;try{const t=await rpc("lwb_payment_claim_utr",{p_utr:u});if(!el("fU")||norm(el("fU").value)!==u)return;utrBad=!!t;msg(t||"✓ This UTR is not entered before.",t?"bp-no":"bp-ok")}catch(_){}},350)};
-      el("fU").oninput=askUtr;
-      el("fM").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;F.mode=b.dataset.m;[...el("fM").children].forEach(x=>x.classList.toggle("on",x===b));el("fU").inputMode=F.mode==="UPI"?"numeric":"text";el("fU").placeholder=F.mode==="UPI"?"12 digits":"Letters and digits";askUtr()};
-      el("fI").onchange=async()=>{const f=el("fI").files[0];if(!f)return;try{const b=await toJpeg(f);if(!el("fV"))return;F.blob=b;F.path="";if(F.prev)URL.revokeObjectURL(F.prev);F.prev=URL.createObjectURL(b);el("fV").innerHTML='<img alt="Screenshot" src="'+F.prev+'">';el("fN").textContent=f.name.slice(0,40);el("fH").textContent="Ready ✓ · tap to change"}catch(e){msg(errText(e))}};
-      el("fGo").onclick=async()=>{
+      el("fM").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;F.mode=b.dataset.m;[...el("fM").children].forEach(x=>x.classList.toggle("on",x===b))};
+      let turn=0;
+      const take=async get=>{const my=++turn;msg("");try{const f=await get();if(!f)return;if(f.size>25e6)throw Error("The file is over 25 MB. Send a smaller photo.");
+        if(!el("fN"))return;el("fN").textContent="Reading…";const b=await toJpeg(f);if(my!==turn)return;if(!el("fV"))return;F.blob=b;F.path="";if(F.prev)URL.revokeObjectURL(F.prev);F.prev=URL.createObjectURL(b);el("fV").innerHTML='<img alt="Screenshot" src="'+F.prev+'">';el("fN").textContent=(f.name||"photo").slice(0,40);el("fH").textContent="Ready ✓ · click to change"}catch(e){if(my===turn&&el("fN")){if(!F.blob)el("fN").textContent="Choose the photo or PDF";msg(errText(e))}}};
+      el("fI").onchange=()=>{const f=el("fI").files[0];el("fI").value="";if(f)take(async()=>f)};
+      // Drop anywhere on this popup (a miss must not make the browser open the file and lose the form); Ctrl + V too.
+      const over=on=>{if(el("fZ"))el("fZ").classList.toggle("over",on)};
+      const isF=e=>e.dataTransfer&&[...e.dataTransfer.types].some(t=>/^(Files|text\/html|text\/uri-list)$/.test(t));
+      W.push(["dragover",e=>{if(isF(e)){e.preventDefault();e.dataTransfer.dropEffect="copy";over(true)}}],["dragleave",e=>{if(!e.relatedTarget)over(false)}],
+        ["drop",e=>{if(!isF(e))return;e.preventDefault();over(false);if(!busy){const r=dropped(e.dataTransfer);take(()=>r)}}],
+        ["paste",e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length&&!busy){e.preventDefault();const r=dropped(e.clipboardData);take(()=>r)}}]);
+      for(const [n,f] of W)addEventListener(n,f);
+      const send=async force=>{
         if(busy)return;const amt=Number(el("fA").value.replace(/[,₹\s]/g,"")),day=el("fT").value;
-        const bad=!F.party?["Choose the party from the list","fP"]:!F.co?["Choose the brand of this payment",""]:!(amt>0)?["Enter the amount","fA"]:!day||day>D.today?["Check the payment date","fT"]:utrErr()?[utrErr(),"fU"]:utrBad?[el("fMsg").textContent,"fU"]:!F.blob?["Add the payment screenshot","fI"]:null;
+        const bad=!F.party?["Choose the party from the list","fP"]:!F.co?["Choose the brand of this payment",""]:!(amt>0)?["Enter the amount","fA"]:!day||day>D.today?["Check the payment date","fT"]:!F.blob?["Add the payment screenshot or PDF","fI"]:null;
         if(bad){msg(bad[0]);if(bad[1])el(bad[1]).focus();return}
         busy=true;const b=el("fGo");b.disabled=true;b.textContent="Sending…";
         try{
           if(!F.path){const path=me.user.id+"/"+crypto.randomUUID()+".jpg",u=await client.storage.from("lwb-pay-shots").upload(path,F.blob,{contentType:"image/jpeg"});if(u.error)throw Error("Screenshot not uploaded: "+errText(u.error));F.path=path}
-          await rpc("lwb_payment_claim_save",{p:{party:F.party,company_id:F.co,mode:F.mode,amount:amt,pay_date:day,utr:norm(el("fU").value),shot_path:F.path}});
+          await rpc("lwb_payment_claim_save",{p:{party:F.party,company_id:F.co,mode:F.mode,amount:amt,pay_date:day,shot_path:F.path,force:!!force}});
           busy=false;done();toast(rs(amt)+" from "+F.party+" sent to Accounts");load();
-        }catch(e){busy=false;b.disabled=false;b.textContent="Send to Accounts";msg(errText(e))}
+        }catch(e){busy=false;b.disabled=false;b.textContent="Send to Accounts";const t=errText(e);
+          if(/^SAME_ENTRY: /.test(t)){if(await confirm(t.slice(12)+". Is this a second payment?"))return send(true);return}
+          msg(t)}
       };
+      el("fGo").onclick=()=>send(false);
       if(party){const n=names.find(x=>key(x)===key(party));if(n)pick(n);else el("fP").value=party}
       (party?el("fA"):el("fP")).focus();
     }
@@ -205,10 +242,12 @@
       let busy=false,rej=false;const at=Q.indexOf(r),s=r.stmt,okS=s&&Number(s.amount)===Number(r.amount);
       const done=()=>{if(!busy)close()};
       pop('<header><div><b id="popT">🏦 Payment received. Please check and confirm</b><small>'+(at+1)+" of "+Q.length+" · entered by "+esc(r.by||"Sales Head")+", "+LWBDate.dt(r.at)+'</small></div><button type="button" class="x" data-x aria-label="Close">✕</button></header><div class="bp-bd"><div class="bp-cf">'
-        +'<a class="bp-img" id="cI" target="_blank" rel="noopener" title="Open the screenshot">Loading screenshot…</a><div><div style="font-weight:800;font-size:16px;overflow-wrap:anywhere">'+esc(r.party)+'</div><div class="bp-am">'+rs(r.amount)+'</div><div class="bp-kv"><span>Paid by</span><b>'+esc(MODE[r.mode])+"</b><span>Paid on</span><b>"+LWBDate.d(r.pay_date)+"</b><span>UTR</span><b>"+esc(r.utr)+"</b><span>Brand</span><b>"+esc(co(r.company_id)||"—")+'</b><span>Due now</span><b id="cD" style="color:#c4231d">…</b><span>After</span><b id="cA">…</b>'+(r.note?"<span>Note</span><b>"+esc(r.note)+"</b>":"")+"</div></div></div>"
+        +'<a class="bp-img" id="cI" target="_blank" rel="noopener" title="Open the screenshot">Loading screenshot…</a><div><div style="font-weight:800;font-size:16px;overflow-wrap:anywhere">'+esc(r.party)+'</div><div class="bp-am">'+rs(r.amount)+'</div><div class="bp-kv"><span>Paid by</span><b>'+esc(MODE[r.mode])+"</b><span>Paid on</span><b>"+LWBDate.d(r.pay_date)+"</b>"+(r.utr?"<span>UTR</span><b>"+esc(r.utr)+"</b>":"")+"<span>Brand</span><b>"+esc(co(r.company_id)||"—")+'</b><span>Due now</span><b id="cD" style="color:#c4231d">…</b><span>After</span><b id="cA">…</b>'+(r.note?"<span>Note</span><b>"+esc(r.note)+"</b>":"")+"</div></div></div>"
         +(r.same.length?'<div class="bp-no"><b>Check for a double entry:</b> '+esc(r.party)+" already has "+rs(r.amount)+" by "+esc(MODE[r.same[0].mode]||"cheque")+" on "+LWBDate.d(r.same[0].date)+(r.same[0].by?", entered by "+esc(r.same[0].by):"")+".</div>":"")
-        +(okS?'<div class="bp-ok">✓ Found in the bank statement: '+esc(s.bank)+", "+LWBDate.d(s.date)+", <b>"+rs(s.amount)+"</b>.</div>":s?'<div class="bp-no">This UTR is in the bank statement of '+esc(s.bank)+" with another amount: <b>"+rs(s.amount)+"</b>.</div>":'<div class="bp-wa">Not in the uploaded bank statement yet. Check the bank app, then confirm.</div>')
-        +'<div id="cB"><label for="cK">Money came in <i>*</i></label><select class="bp-f" id="cK"><option value="">Choose bank</option>'+D.banks.map(b=>'<option value="'+b.id+'"'+(s&&String(s.bank_id)===String(b.id)?" selected":"")+">"+esc(b.name)+"</option>").join("")+"</select></div>"
+        +(okS&&s.by==="AMOUNT"?(s.n>1?'<div class="bp-wa"><b>'+s.n+" receipts of "+rs(s.amount)+"</b> are in the bank statement near this date. Check the name in the bank app, then confirm.</div>"
+          :'<div class="bp-ok">Same amount in the bank statement: '+esc(s.bank)+", "+LWBDate.d(s.date)+", <b>"+rs(s.amount)+"</b>. "+(s.text?"<br><small>"+esc(s.text)+"</small>":"")+"</div>")
+          :okS?'<div class="bp-ok">✓ Found in the bank statement: '+esc(s.bank)+", "+LWBDate.d(s.date)+", <b>"+rs(s.amount)+"</b>.</div>":s?'<div class="bp-no">This UTR is in the bank statement of '+esc(s.bank)+" with another amount: <b>"+rs(s.amount)+"</b>.</div>":'<div class="bp-wa">Not in the uploaded bank statement yet. Check the bank app, then confirm.</div>')
+        +'<div id="cB"><label for="cK">Money came in <i>*</i></label><select class="bp-f" id="cK"><option value="">Choose bank</option>'+D.banks.map(b=>'<option value="'+b.id+'"'+(s&&!(s.by==="AMOUNT"&&s.n>1)&&String(s.bank_id)===String(b.id)?" selected":"")+">"+esc(b.name)+"</option>").join("")+"</select></div>"
         +'<div id="cR" hidden><label for="cN">Reason for the Sales Head <i>*</i></label><input class="bp-f" id="cN" maxlength="200" autocomplete="off" placeholder="Why is it rejected?"><div class="bp-chips">'+["Money not in the bank","Amount is different","Already entered"].map(t=>'<button type="button" class="bp-b s" data-t="'+t+'">'+t+"</button>").join("")+'</div></div><div id="cMsg" role="status"></div></div>'
         +'<footer><button type="button" class="bp-b" id="cL">Later</button><button type="button" class="bp-b r" id="cX">✕ Reject</button><button type="button" class="bp-b g" id="cO">✓ Confirm</button></footer>',done);
       el("pop").querySelector("[data-x]").onclick=done;

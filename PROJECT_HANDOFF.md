@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 22 December 2026 — Bank payment form: no UTR, drag and drop / paste, PDF (Mohit, voice)
+The UTR is often not on the screenshot and gets typed wrongly, so `bank-payments.html` does not ask for it (`lwb_payment_claims.utr` may be NULL; an
+old open page that still sends one is checked as before). Double entry without a UTR: the same party + amount within a day raises `SAME_ENTRY`
+at save (the page asks "second payment?" and sends `force`) and `SAME_PAYMENT` at Confirm. The check popup shows unmatched statement lines of the
+same amount near the date (`stmt.by = AMOUNT`, `n` lines); the daily match then works by amount + date. Photo or PDF: drop anywhere on the popup,
+Ctrl + V, or choose. A PDF's first 3 pages become one JPEG in the browser (pdf.js), so the bucket still holds JPEG only and phones show it.
+A WhatsApp Web photo that the browser gives only as an address can't be read: the page says to use Copy image + Ctrl + V.
+
 ## 22 December 2026 — Shop location + photo task for salesmen; no Reached at a saved shop (Mohit, voice)
 Mohit: give the sales team a task for every party with no pinned location / shop photo, so the driver need not save it (Reached) and goes
 straight there. Live on 22 Dec: 294 active parties, 283 without location, 293 without photo; 71 have no active salesman.
