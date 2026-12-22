@@ -715,7 +715,7 @@
         task("now",r.order_no||"Return",'<span class="rd-tk-w">'+esc(r.party||"")+"</span>"+(r.count_status==="SENT_BACK"?badge("r","Sent back"):badge("a","To check")),"<b>"+fmt(r.cases)+" "+qWord()+"</b> <small>"+esc(r.driver||"")+(r.created_at?" · "+ago(r.created_at)+" ago":"")+"</small>",
           steps(SR,2),btn("driver-returns.html?order="+encodeURIComponent(r.order_id),"Check return →"))).join("")+"</div>"
         :'<div class="rd-tasks">'+task("now","Returns",'<span class="rd-tk-w">Goods back from my vehicles</span>'+badge("a",retN+" to check"),"<b>"+retN+" return"+(retN==1?"":"s")+"</b>",steps(SR,2),btn("driver-returns.html","Check returns →"))+"</div>",
-        "Count Good / Damage / Gasless / Leakage-Breakage for each SKU and send for verify.","rdRet"):"";
+        "Count Good / Damage / Gasless / Leakage-Breakage / Expiry for each SKU and send for verify.","rdRet"):"";
 
       /* Tasks given to me */
       const tk=await tasksRead;
