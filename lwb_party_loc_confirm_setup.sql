@@ -253,7 +253,7 @@ GRANT EXECUTE ON FUNCTION public.lwb_party_loc_list() TO authenticated;
 CREATE OR REPLACE FUNCTION public.lwb_party_loc_decide(p_id uuid, p_ok boolean, p_note text DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = ''
 AS $fn$
-DECLARE v public.lwb_customer_master%ROWTYPE;
+DECLARE v public.lwb_customer_master%ROWTYPE; v_to text;
 BEGIN
   IF NOT public.lwb_party_pin_can(true) THEN RAISE EXCEPTION 'Admin or Sales Head only'; END IF;
   SELECT * INTO v FROM public.lwb_customer_master WHERE id = p_id FOR UPDATE;
@@ -270,15 +270,14 @@ BEGIN
   END IF;
   UPDATE public.erp_notifications SET is_read = true
    WHERE notification_type = 'PARTY_LOC_CHECK' AND ref_id = p_id::text AND NOT is_read;
-  -- Rejected shop of a salesman: it is back in his list, tell him why.
-  IF NOT coalesce(p_ok, false) AND public.lwb_party_pin_by_sales(v.geo_by) THEN
-    INSERT INTO public.erp_notifications (user_id, title, message, notification_type, ref_type, ref_id)
-    VALUES (v.geo_by, 'Save the shop again: ' || v.customer_name,
-      left('The location and photo of ' || v.customer_name || ' were not accepted'
-        || coalesce('. Reason: ' || nullif(btrim(p_note), ''), '') || '. Go to the shop and save them again.', 600),
-      'PARTY_SHOP_REDO', 'party', p_id::text);
+  -- Rejected: it is back in the salesman's list; he gets a task and a message with the reason (lwb_party_shop_task_setup.sql).
+  IF NOT coalesce(p_ok, false) THEN
+    BEGIN
+      v_to := public.lwb_party_shop_redo_task(p_id, p_note);
+    EXCEPTION WHEN undefined_function THEN NULL;   -- that file is applied after this one
+    END;
   END IF;
-  RETURN jsonb_build_object('ok', true, 'status', CASE WHEN p_ok THEN 'CONFIRMED' ELSE 'REJECTED' END, 'party', v.customer_name);
+  RETURN jsonb_build_object('ok', true, 'status', CASE WHEN p_ok THEN 'CONFIRMED' ELSE 'REJECTED' END, 'party', v.customer_name, 'to', v_to);
 END $fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_loc_decide(uuid, boolean, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.lwb_party_loc_decide(uuid, boolean, text) TO authenticated;

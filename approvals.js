@@ -273,7 +273,7 @@
          acts:[{t:"📍 Map & photo",kind:"view",open:()=>window.LWBPartyLoc&&LWBPartyLoc.open(p.id)},
                {t:"✓ Confirm",kind:"ok",many:true,confirm:"Confirm the location of "+p.party+"?\nIt is kept for every next trip.",
                 run:c2=>rpc(c2,"lwb_party_loc_decide",{p_id:p.id,p_ok:true,p_note:null})},
-               {t:"✗ Reject",kind:"no",ask:"Why is it rejected? The location, photos and landmark are removed; "+(p.by_sales?"the salesman gets a message to save them again.":"the salesman must save the shop again."),
+               {t:"✗ Reject",kind:"no",ask:"Why is it rejected? The location, photos and landmark are removed; the salesman gets a task to save them again.",
                 run:(c2,i,f,why)=>rpc(c2,"lwb_party_loc_decide",{p_id:p.id,p_ok:false,p_note:why})}]}));
        return {items};
      }}

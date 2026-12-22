@@ -1,5 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 22 December 2026 — Send back: a wrong shop returns to the salesman as a task (Mohit)
+Saved shops: **Send back** (in place of Undo) on a confirmed shop, one popup with the reason: `lwb_party_loc_send_back()` = undo + reject. Reject and
+Send back both call `lwb_party_shop_redo_task()`: one task for that shop to the party's salesman (`auto_key PARTY_SHOP_REDO:<party id>`, due in
+2 days) + bell with the reason. It closes by itself when the shop is saved and moves along if the party gets another salesman. The Photo button
+is gone on confirmed cards for the office: press the picture. `ALTER TABLE lwb_tasks` runs only when the column is missing (it timed out behind a database copy).
+
 ## 22 December 2026 — Shop location check: only salesmen's locations (Mohit)
 A driver's pin (`lwb_party_pin_by_driver(geo_by, geo_status)`: driver login, or PENDING with no name) rings no bell and is not in
 `lwb_party_loc_list()` or Saved shops. The party stays in the salesman's Pending list and the salesman's location + photo replace it. Nothing is
