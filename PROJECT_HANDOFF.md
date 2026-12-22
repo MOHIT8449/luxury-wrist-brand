@@ -2,6 +2,12 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## 22 December 2026 — Saved shops list: photo, map, who, confirmation (Mohit)
+Mohit could not see where a salesman's saved shop went. It was confirmed by a Sales Head within minutes, so it had left the popup and Approvals.
+`party-shops.html`: tabs **Saved shops** (Admin / Sales Head open here) and **Pending**. A card per shop: photo, saved by / at, To confirm /
+Confirmed by / Rejected + reason; Check = the same popup as before, Photo + map = read-only (`LWBPartyLoc.view`). Includes shops saved by drivers.
+`lwb_party_shop_saved_setup.sql` (new): `lwb_party_shop_saved()` and photo read for a salesman's own parties (`lwb_party_shop_can_see`).
+
 ## 22 December 2026 — Shop location: still blocked after the app update (Mohit)
 No Allow popup came for Admin: the new app asked only salesmen, and Android drops the popup when Chrome asks through the app's background
 service. Now every untracked login is asked on opening the app, and the page has an "Allow location" button (`lwb-driver-gps://location`

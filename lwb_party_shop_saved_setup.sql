@@ -1,0 +1,66 @@
+-- LUXURY WRIST BRAND ERP — SAVED SHOPS LIST (Mohit, 22 Dec 2026)
+--
+-- Mohit: after a salesman saves a shop's location and photo, nobody can see where it went, who sent it and whether it is
+-- confirmed. party-shops.html > Saved shops: photo, map, who / when and the status of every saved shop.
+--   * WAITING = Sales Head / Admin must confirm · CONFIRMED (by whom, when) · REJECTED = removed, to be saved again (reason).
+--   * Admin / Sales Head see every shop (also the ones drivers saved). A salesman sees his own parties and their photos.
+--
+-- Run after lwb_party_shop_task_setup.sql. Safe to run again. Read only: changes no party, order, stock, payment or Tally data.
+SET lock_timeout = '20s';
+BEGIN;
+
+CREATE OR REPLACE FUNCTION public.lwb_party_shop_saved()
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE v_role text := public.lwb_task_my_role(); g jsonb := public.lwb_dtrip_godown();
+BEGIN
+  IF v_role IS NULL OR v_role NOT IN ('admin', 'manager', 'sales', 'salesman') THEN RETURN '[]'::jsonb; END IF;
+  RETURN coalesce((
+    SELECT jsonb_agg(to_jsonb(z) ORDER BY (z.status = 'WAITING') DESC, z.at DESC NULLS LAST)
+    FROM (
+      SELECT c.id, c.customer_code AS code, c.customer_name AS party, c.city, c.area, c.billing_address AS address,
+        b.owner_id, b.owner_name,
+        CASE WHEN c.geo_lat IS NULL THEN 'REJECTED' WHEN c.geo_status IS NOT DISTINCT FROM 'PENDING' THEN 'WAITING' ELSE 'CONFIRMED' END AS status,
+        coalesce(c.geo_lat, f.lat) AS lat, coalesce(c.geo_lng, f.lng) AS lng,
+        CASE WHEN c.geo_lat IS NULL THEN f.accuracy_m ELSE c.geo_acc END AS acc,
+        CASE WHEN c.geo_lat IS NULL THEN f.landmark ELSE c.landmark END AS landmark,
+        c.shop_photo, CASE WHEN c.geo_lat IS NULL THEN f.photo ELSE c.shop_photo2 END AS shop_photo2,
+        CASE WHEN c.geo_lat IS NULL OR c.geo_set_at IS NULL THEN f.filled_at ELSE greatest(c.geo_set_at, f.filled_at) END AS at,
+        nullif(btrim(coalesce(sv.full_name, '')), '') AS by,
+        lower(btrim(sv.role)) IN ('sales', 'salesman') AS by_sales,
+        CASE WHEN c.geo_lat IS NOT NULL THEN nullif(btrim(coalesce(ok.full_name, '')), '') END AS ok_by,
+        CASE WHEN c.geo_lat IS NOT NULL THEN c.geo_ok_at END AS ok_at,
+        CASE WHEN c.geo_lat IS NULL THEN (SELECT substring(n.message FROM 'Reason: (.*)\. Go to the shop') FROM public.erp_notifications n
+          WHERE n.notification_type = 'PARTY_SHOP_REDO' AND n.user_id = f.filled_by AND n.ref_id = c.id::text ORDER BY n.id DESC LIMIT 1) END AS reason,
+        CASE WHEN g->>'lat' IS NOT NULL THEN round(public.lwb_geo_m(coalesce(c.geo_lat, f.lat), coalesce(c.geo_lng, f.lng),
+          (g->>'lat')::double precision, (g->>'lng')::double precision)) END AS godown_m
+      FROM public.lwb_party_shop_base() b
+      JOIN public.lwb_customer_master c ON c.id = b.customer_id
+      LEFT JOIN LATERAL (SELECT x.* FROM public.lwb_party_shop_fills x WHERE x.customer_id = c.id
+                         ORDER BY (x.lat IS NOT NULL) DESC, x.id DESC LIMIT 1) f ON true
+      LEFT JOIN public.user_profiles sv ON sv.id = coalesce(CASE WHEN c.geo_lat IS NOT NULL THEN c.geo_by END, f.filled_by, c.geo_ok_by)
+      LEFT JOIN public.user_profiles ok ON ok.id = c.geo_ok_by
+      WHERE (c.geo_lat IS NOT NULL OR f.lat IS NOT NULL)
+        AND (v_role IN ('admin', 'manager') OR b.owner_id = auth.uid())
+    ) z), '[]'::jsonb);
+END $fn$;
+
+-- Salesman: may open the shop photos of his own parties (saved or rejected). Admin / Sales Head already can.
+CREATE OR REPLACE FUNCTION public.lwb_party_shop_can_see(p_name text)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+  SELECT public.lwb_task_my_role() IN ('sales', 'salesman') AND EXISTS (
+    SELECT 1 FROM public.lwb_party_salesman a JOIN public.lwb_customer_master c ON c.id = a.customer_id
+    WHERE a.salesman_id = auth.uid() AND (p_name IN (c.shop_photo, c.shop_photo2)
+      OR EXISTS (SELECT 1 FROM public.lwb_party_shop_fills f WHERE f.customer_id = c.id AND f.photo = p_name)))
+$fn$;
+DROP POLICY IF EXISTS lwb_party_shop_photo_read ON storage.objects;
+CREATE POLICY lwb_party_shop_photo_read ON storage.objects FOR SELECT TO authenticated
+  USING (bucket_id = 'lwb-delivery-pod' AND (storage.filename(name) LIKE 'front-%' OR storage.filename(name) LIKE 'shop-%')
+         AND public.lwb_party_shop_can_see(name));
+
+REVOKE ALL ON FUNCTION public.lwb_party_shop_saved(), public.lwb_party_shop_can_see(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.lwb_party_shop_saved(), public.lwb_party_shop_can_see(text) TO authenticated;
+
+COMMIT;
+NOTIFY pgrst, 'reload schema';
