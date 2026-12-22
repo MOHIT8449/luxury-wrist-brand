@@ -825,7 +825,7 @@
       // Live site serves the page as /dashboard (no .html), so match both.
       if(/^dashboard(\.html)?$/.test(String(page||""))||document.getElementById("dashboard")){const sc=document.createElement("script");sc.src="lwb-home.js?v=20261219qa";sc.defer=true;document.head.appendChild(sc)}}
     // Figma premium theme (Mohit, 19 Dec 2026): one look on every page, computer + phone; loaded last.
-    if(!document.getElementById("lwbFigmaCss")){const l=document.createElement("link");l.id="lwbFigmaCss";l.rel="stylesheet";l.href="lwb-figma.css?v=20261219fx";document.head.appendChild(l)}
+    if(!document.getElementById("lwbFigmaCss")){const l=document.createElement("link");l.id="lwbFigmaCss";l.rel="stylesheet";l.href="lwb-figma.css?v=20261222white";document.head.appendChild(l)}
     const can=h=>groups.some(g=>g.items.some(i=>i.h.split("#")[0]===h));
     const fsBtns='<span class="erp-fs" role="group" aria-label="Text size">'+["A-","A","A+"].map((t,n)=>'<button type="button" data-fs="'+n+'" aria-label="Text size '+t+'">'+t+"</button>").join("")+"</span>";
     // 1. Strip on top (computer)
@@ -840,7 +840,7 @@
     // 2. Logo + New PO in the top bar
     if(!top.querySelector(".erp-tlogo")){
       const lg=document.createElement("a");lg.className="erp-tlogo";lg.href="dashboard.html";lg.setAttribute("aria-label","Dashboard");
-      lg.innerHTML='<span class="erp-mark" aria-hidden="true">lwb</span><span><b>LUXURY WRIST</b><small>BUSINESS ERP</small></span>';
+      lg.innerHTML='<span class="erp-mark" aria-hidden="true">lwb</span><span><b>LUXURY WRIST BRAND</b><small>BUSINESS ERP</small></span>';
       top.querySelector(".erp-burger").after(lg);
     }
     const si=top.querySelector(".erp-search input");if(si){si.placeholder="Search any page or module…  (Ctrl K)";si.setAttribute("aria-label","Search any page or module")}
