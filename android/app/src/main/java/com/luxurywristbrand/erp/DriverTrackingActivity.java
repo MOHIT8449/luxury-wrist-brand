@@ -25,7 +25,7 @@ import java.util.concurrent.Executors;
  * and the ERP opens. Admin logins are never tracked and go straight to the ERP.
  */
 public final class DriverTrackingActivity extends Activity {
-    private static final int REQ_FINE=11,REQ_BG=12,REQ_NOTIFY=13,REQ_SHOP=14;
+    private static final int REQ_FINE=11,REQ_BG=12,REQ_NOTIFY=13,REQ_SHOP=14,REQ_PAGE=15;
     private int attemptId=0;
     private boolean refreshed=false;
     private TextView status; private EditText email,password; private Button agree;
@@ -59,7 +59,9 @@ public final class DriverTrackingActivity extends Activity {
 
     /** The gate: runs on every open and after every permission answer. */
     private void check(){
+        if(isFinishing())return;
         if(dialog!=null&&dialog.isShowing())dialog.dismiss();
+        if(fromPage()){pageLocation();return;}
         if(!api.hasSession()||!api.agreed()&&api.tracked()){
             form.setVisibility(LinearLayout.VISIBLE);row.setVisibility(LinearLayout.GONE);
             status.setText("");
@@ -71,15 +73,14 @@ public final class DriverTrackingActivity extends Activity {
         if(!refreshed){
             refreshed=true;status.setText("Opening…");
             worker.execute(()->{
-                try{JSONObject me=api.rpc("lwb_track_me",new JSONObject());if(me.has("tracked"))api.setTracked(me.optBoolean("tracked"));if(me.has("role"))api.setRole(me.optString("role"));}catch(Exception ignored){}
+                try{JSONObject me=api.rpc("lwb_track_me",new JSONObject());if(me.has("tracked"))api.setTracked(me.optBoolean("tracked"));}catch(Exception ignored){}
                 runOnUiThread(()->{if(!isDestroyed())check();});
             });
             return;
         }
         if(!api.tracked()){ // Not tracked (all except drivers). The urgent task alarm still runs (TaskSirenService).
-            // Salesman pins the shop location on the ERP page: ask once, only "while using the app". Never blocks opening.
-            if("sales".equals(api.role())&&checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED&&!asked("shop")){
-                requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION},REQ_SHOP);return;}
+            // ERP pages use the location (shop pin, live location to a customer): ask once, "while using the app". Never blocks opening.
+            if(!fineOk()&&!asked("shop")){askFine(REQ_SHOP);return;}
             if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED&&!asked("notify")){
                 requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},REQ_NOTIFY);return;}
             if(fullScreenAsk())return;
@@ -114,6 +115,30 @@ public final class DriverTrackingActivity extends Activity {
         }catch(RuntimeException ex){status.setText("Could not start location. Close and open the app again.");return;}
         openErp();
     }
+
+    /**
+     * "Allow location" on an ERP page (lwb-driver-gps://location). Chrome can't open the permission popup itself:
+     * Android stops popups started from the background service, so the page opens this visible screen instead.
+     * Ends by itself, back to the ERP page.
+     */
+    private boolean fromPage(){Uri u=getIntent().getData();return u!=null&&"lwb-driver-gps".equals(u.getScheme())&&"location".equals(u.getHost());}
+    private void pageLocation(){
+        form.setVisibility(LinearLayout.GONE);row.setVisibility(LinearLayout.GONE);
+        status.setText("Allow location, then go back to the ERP page.");
+        if(!fineOk()){
+            if(shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)||!asked("page"))askFine(REQ_PAGE);
+            else popup("Allow location","Permissions > Location > Allow only while using the app. Keep \"Use precise location\" ON.","Open",this::appSettings);
+            return;
+        }
+        if(!locationOn()){
+            popup("Turn on location","Phone location (GPS) is off.","Turn on",
+                ()->startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)));
+            return;
+        }
+        finish();
+    }
+    private boolean fineOk(){return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED;}
+    private void askFine(int code){requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION},code);}
 
     /** Android 14+: the urgent task alarm needs "full screen notifications" to open over the lock screen. Asked once. */
     private boolean fullScreenAsk(){
@@ -169,6 +194,7 @@ public final class DriverTrackingActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants) {
         super.onRequestPermissionsResult(request,permissions,grants);
+        if(request==REQ_PAGE&&grants.length>0&&!fineOk()&&shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)){finish();return;} // said no: back to the page
         check();
     }
     @Override protected void onDestroy(){if(dialog!=null)dialog.dismiss();worker.shutdown();super.onDestroy();}
