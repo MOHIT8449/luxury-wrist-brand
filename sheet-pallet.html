@@ -50,6 +50,17 @@
     #printArea{display:none}
     /* A4 documents (return letter, statements) */
     .doc{box-sizing:border-box;width:210mm;min-height:295mm;padding:12mm 18mm 10mm;font-family:Arial,Helvetica,sans-serif;color:#111;font-size:11.5pt;line-height:1.35;display:flex;flex-direction:column}
+    .doc .lwb-letter{display:flex;align-items:center;gap:3mm;color:#102947;border-bottom:1.5pt solid #b26336;padding-bottom:4mm;margin-bottom:5mm;break-inside:avoid}
+    .doc .lwb-letter svg{width:34mm;height:auto;flex:none}
+    .doc .lwb-letter strong{display:block;padding-left:3mm;border-left:1pt solid #b26336;font:800 12pt/1.05 Arial,sans-serif}
+    .doc .lwb-letter small{margin-left:auto;font:bold 8pt Arial,sans-serif;letter-spacing:.4pt}
+    .doc .sign,.doc .foot,.doc tr{break-inside:avoid}
+    .doc.doc .foot{color:#102947;border-color:#b26336}
+    .doc.doc .subj{color:#102947;background:#f3f6fa;text-decoration:none;padding:2mm;border-left:3px solid #b26336}
+    .doc table.kv{table-layout:fixed;overflow-wrap:anywhere;max-width:100%}
+    .doc table.kv td:first-child{color:#102947}
+    .doc .row>div:first-child{min-width:0;overflow-wrap:anywhere}
+    .doc{print-color-adjust:exact;-webkit-print-color-adjust:exact}
     .doc h1.lh{font-family:Anton,Impact,"Arial Narrow Bold","Arial Narrow",Arial,sans-serif;font-size:44pt;letter-spacing:.5px;text-align:center;margin:4mm 0 3mm;font-weight:400;color:#222}
     .doc .rule{border-top:2.5px solid #555;margin:0 0 5mm}
     .doc .row{display:flex;justify-content:space-between;gap:10mm}
@@ -75,7 +86,7 @@
       body>*:not(#printArea){display:none!important}
       #printArea{display:block!important}
       body{background:#fff!important;margin:0}
-      .doc{page-break-after:always}
+      .doc{page-break-after:auto;width:100%;margin:0;min-height:294mm}html,body.erp{padding:0!important;margin:0!important;height:auto!important;overflow:visible!important}
     }
     /* company statement match */
     .q-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:800;margin-left:6px;vertical-align:1px;white-space:nowrap}
@@ -422,9 +433,11 @@
       if(!r.data){if(w)w.close();return ERPShell.toast("Could not open the signed page.","error")}
       if(w)w.location=r.data.signedUrl;else location.href=r.data.signedUrl;
     }
+    const lwbContact="402, Unitech Business Hub, Yogi Chowk, Surat 395010 · +91 92743 82694 · luxurywristbrand.com";
+    const lwbHeader='<div class="lwb-letter"><svg xmlns="http://www.w3.org/2000/svg" width="624" height="212" viewBox="0 0 624 212" role="img" aria-label="Luxury Wrist Brand"><path fill="#102947" fill-rule="evenodd" d="M48 29H101L66 158H188L203 205H0Z M492 29H574C623 29 635 90 601 114C642 141 619 205 569 205H378L446 98H560C575 98 580 71 560 71H465Z M470 140L453 167H561C578 167 578 140 561 140Z"/><path fill="#B26336" d="M155 29H213L239 110L325 26L355 116L444 0H499L359 205H334L301 114L217 212Z"/></svg><div><strong>LUXURY<br>WRIST BRAND</strong></div><small>DISTRIBUTOR &amp; SUPER STOCKIST</small></div>';
     function letterHtml(r){
       const S=settings,parts=[r.pallets?r.pallets+" Pallets":"",r.sheets?r.sheets+" Sheets":""].filter(Boolean).join(" and ");
-      return '<div class="doc"><h1 class="lh">'+esc(S.distributor_name||"LUXURY WRIST BRAND")+'</h1><div class="rule"></div>'+
+      return '<div class="doc">'+lwbHeader+
         '<div class="row"><div><b>To,</b><br>'+(lines(S.to_address)||"[Company address — fill in Letter Settings below]")+'</div><div style="white-space:nowrap"><b>Date :</b> '+dmy(r.entry_date,"/")+"</div></div>"+
         '<div class="subj">Subject : Return of '+esc(parts)+"</div>"+
         '<table class="kv"><tr><td style="font-weight:400">Distributor Code</td><td>: <b>'+esc(S.distributor_code||"")+'</b></td></tr><tr><td style="font-weight:400">Distributor Name</td><td>: <b>'+esc(S.distributor_name||"")+"</b></td></tr></table>"+
@@ -434,7 +447,7 @@
         "<p style=\"margin:2mm 0\">Please acknowledge the receipt of the returned pallets and sheets upon delivery. If any further clarification is required, feel free to contact us.</p><p style=\"margin:2mm 0\">Thank you for your cooperation.</p>"+
         '<div style="margin-top:6mm"><b>Best Regards,</b><br>For '+esc(S.distributor_name||"")+"</div>"+
         '<div class="sign"><div>Authorised Signatory</div><div>Driver Sign : ______________________</div></div>'+
-        '<div class="foot">'+lines(S.letter_footer)+"</div></div>";
+        '<div class="foot">'+lines(S.letter_footer||lwbContact)+"</div></div>";
     }
     function renderLetter(){
       const outs=rows.filter(r=>r.entry_type==="COMPANY_OUT").slice().reverse(),tt=totals(rows);
@@ -877,9 +890,9 @@
 
     /* ---------- A4 statements ---------- */
     function docHead(title){
-      return '<div class="doc"><h1 class="lh" style="font-size:28pt;margin:0 0 2mm">'+esc(settings.distributor_name||"LUXURY WRIST BRAND")+'</h1><div class="rule"></div><h2>'+esc(title)+'</h2><div style="font-size:10pt;color:#444;margin-bottom:3mm">As of '+dmy(today(),"/")+"</div>";
+      return '<div class="doc">'+lwbHeader+'<h2>'+esc(title)+'</h2><div style="font-size:10pt;color:#444;margin-bottom:3mm">As of '+dmy(today(),"/")+"</div>";
     }
-    const docFoot=()=>'<div class="foot">'+lines(settings.letter_footer)+"</div></div>";
+    const docFoot=()=>'<div class="foot">'+lines(settings.letter_footer||lwbContact)+"</div></div>";
     const ptable=html=>html.replace('class="sp-table grid"','class="grid"');
     function summaryHtml(){
       const t=totals(rows),list=partyTotals().filter(x=>x.p[0]||x.p[1]);

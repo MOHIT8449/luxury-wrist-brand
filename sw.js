@@ -7,10 +7,10 @@
    live from the next page open. Files without a version, pages and data are never kept. */
 const OFFLINE="offline.html";
 self.addEventListener("install",e=>{
-  e.waitUntil(caches.open("lwb-offline-v1").then(c=>c.add(OFFLINE)).then(()=>self.skipWaiting()));
+  e.waitUntil(caches.open("lwb-offline-white-1").then(c=>c.add(OFFLINE)).then(()=>self.skipWaiting()));
 });
-const CODE="lwb-code-v1";
-self.addEventListener("activate",e=>{e.waitUntil(self.clients.claim())});
+const CODE="lwb-code-white-1";
+self.addEventListener("activate",e=>{e.waitUntil(Promise.all([self.clients.claim(),caches.delete("lwb-offline-v1"),caches.delete("lwb-code-v1")]))});
 // Our own .js / .css with ?v=..., or anything in /vendor/ (names carry the version, e.g. supabase-js-2.119.0.js).
 function keptCode(req){
   if(req.method!=="GET")return false;
@@ -29,7 +29,7 @@ async function fresh(req,cache){
   return res;
 }
 self.addEventListener("fetch",e=>{
-  if(e.request.mode==="navigate"){e.respondWith(fetch(e.request).catch(()=>caches.match(OFFLINE)));return}
+  if(e.request.mode==="navigate"){e.respondWith(fetch(e.request).catch(()=>caches.match(OFFLINE,{cacheName:"lwb-offline-white-1"})));return}
   if(!keptCode(e.request))return;
   e.respondWith((async()=>{
     const cache=await caches.open(CODE);

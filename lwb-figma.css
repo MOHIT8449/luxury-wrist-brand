@@ -72,3 +72,40 @@ html body.erp.erp-corp .erp-main :is(.erp-badge,.tag,.chip,.status,.pill){border
 @media (max-width:760px){
   html body.erp.erp-corp .erp-bnav{border-top:1px solid var(--fx-hair)!important;background:#fffdf8!important}
 }
+
+/* Shared white / navy / copper theme. Leave errors, delivery and payment colours intact. */
+@media screen{
+ html body.erp.erp-corp{
+ --fx-canvas:#fff;--fx-ink:#102947;--fx-muted:#556579;--fx-hair:#dce4ee;--fx-soft:#edf2f7;--fx-teal-900:#102947;--fx-teal:#1c4268;--fx-gold:#b26336;--fx-gold-hi:#f9d3b6;--fx-gold-dk:#95491f;--fx-gold-soft:#fff5ec;
+ --erp-bg:#fff;--erp-line:#dae2ed;--erp-ink:#102947;--erp-muted:#52647b;--erp-red:#102947;--erp-red-dark:#1a3d62;--erp-red-soft:#ebf1f8;
+ --lwb-teal:#102947;--lwb-teal-2:#1a4169;--lwb-teal-soft:#edf3fa;--lwb-gold:#bc6b3c;--lwb-gold-deep:#95491f;--lwb-gold-soft:#fff4ed;
+ --p-em:#102947;--p-em2:#173d65;--p-em3:#112d4c;--p-cream:#fff;
+ --v2-teal:#193e63;--v2-teal-dk:#102947;--v2-line:#dce4ef;--v2-line2:#edf2f7;--v2-gold:#b26336;--v2-gold-hi:#f1b58d;--v2-gold-soft:#fff5ef;
+ --la-teal:#173d60;--la-teal-900:#102947;--la-line:#dae3ed;--la-line2:#edf2f7;--la-bg:#fff;
+ --c-teal-900:#102947;--c-teal-800:#193b62;--c-gold:#b26336;--c-gold-deep:#944318;--c-line:#dce4ed;
+ background:white;color:#102947}
+ html body.erp.erp-corp .erp-util,html body.erp.erp-corp .erp-hnav{background:#102947;border-color:#b26336}
+ html body.erp.erp-corp .erp-top{background:#fff!important;color:#102947!important;border-bottom:2px solid #b26336!important;box-shadow:0 3px 12px #1029470c}
+ html body.erp.erp-corp .erp-top :is(.lwb-op-bell,.erp-quick-btn,.lc-btn,.erp-keys-btn,.erp-dial-btn,.erp-va-btn,.erp-burger,.erp-logout,.erp-datepick,.erp-brandpick,.erp-user-name,.erp-user-name b,.erp-bell,.erp-quick,.erp-profile-btn,.erp-user-btn){color:#102947!important;background:#fff!important;border-color:#d5deea!important}
+ html body.erp.erp-corp .erp-top :is(.erp-tlogo b,.erp-tlogo small,.lc-lbl,.erp-brandpick select,.erp-datepick select,.erp-user b,.erp-crumb){color:#102947!important}
+ html body.erp.erp-corp .erp-top .erp-search input{border:1px solid #c6d3e2;box-shadow:none}
+ html body.erp.erp-corp .erp-top .erp-search:after{background:#f5e6dd}
+ html body.erp.erp-corp .erp-top .erp-tlogo b{font:800 13px/1.05 Arial,sans-serif;letter-spacing:.02em}
+ html body.erp.erp-corp .erp-top .erp-tlogo small{color:#98481e!important;letter-spacing:.15em}
+ html body.erp.erp-corp .erp-brand{background:white!important}
+ html body.erp.erp-corp .erp-brand :is(b,small){color:#102947!important}
+ html body.erp.erp-corp .erp-top .erp-mark,html body.erp .erp-side .erp-mark,html body.erp .la-hi .lg{background:white url("assets/lwb-mark.svg") center/96% auto no-repeat!important;color:transparent!important;font-size:0!important;width:66px!important;height:32px!important;border:0!important;box-shadow:none!important;flex:none;border-radius:5px!important}
+ html body.erp.erp-corp .erp-main table thead th{background:#f1f5fa;color:#314761}
+ html body.erp.erp-corp .erp-main :is(.erp-pagehead h1,.erp-title,.page-title){font-family:Manrope,Arial,sans-serif!important;font-weight:800!important}
+ html body.erp.erp-corp .erp-main :is(.sp-btn:not(.light),.dv-btn.pri,.erp-btn-primary,.btn-primary):not(:disabled){color:white!important;background:#102947!important;border-color:#102947!important}
+ html body.erp.erp-corp .erp-top .erp-burger{color:#102947!important}
+ @media(max-width:760px){html body.erp.erp-corp .erp-top .erp-mark{width:48px!important}}
+}
+@media screen{
+ html body.erp.erp-corp .lh-ban,html body.erp.erp-corp .la-top{background:linear-gradient(120deg,#102947,#20476f)!important}
+ html body.erp.erp-corp .lh-ban::after{border-color:#c6754238}
+ html body.erp.erp-corp .lh-ap{background:#f3f6fa;border-color:#d7e1ed;color:#102947}
+ html body.erp.erp-corp .lh-btn.pri,html body.erp.erp-corp .lh-seg button.on{background:#102947;color:white;border-color:#102947}
+ html body.erp.erp-corp .la-hero{box-shadow:inset 0 3px #b26336,0 8px 19px #10294714!important}
+ html body.erp.erp-corp .la-q i{color:#102947!important;background:#fff!important}
+}
