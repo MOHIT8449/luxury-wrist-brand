@@ -1,5 +1,9 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 22 December 2026 — Shop location check: one popup (Mohit)
+The "are you sure" / reason dialog opened under the check popup (z-index 9998) and could not be seen. `party-loc-confirm.js`: Confirm saves at
+once (Undo exists), Reject asks the reason inside the same popup, errors show in it. Undo no longer asks first. Undo button no longer cut on cards.
+
 ## 22 December 2026 — Saved shops: Undo + Done today list (Mohit)
 `party-shops.html`: Pending / Done / Done today boxes and "+n today" open the matching list. **Undo** on a confirmed shop (Admin / Sales Head):
 `lwb_party_loc_undo()` puts it back to PENDING (nothing deleted) and opens the check popup; Reject there removes it as before.

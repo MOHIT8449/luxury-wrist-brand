@@ -8,8 +8,8 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261222sv"></script>
-  <script src="party-loc-confirm.js?v=20261222sv"></script>
+  <script src="erp-shell.js?v=20261222one"></script>
+  <script src="party-loc-confirm.js?v=20261222one"></script>
   <script src="sales-common.js"></script>
   <style>
     /* Mohit (22 Dec 2026, voice): every salesman saves the location and a shop photo of his own parties while standing at
@@ -51,7 +51,7 @@
     .ps-chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--erp-line)}
     .ps-chips button{height:30px;border:1.5px solid var(--erp-line);border-radius:15px;background:#fff;font:600 12.5px/1 inherit;font-family:inherit;padding:0 11px;color:#4b5763;cursor:pointer}
     .ps-chips button.on{border-color:#002f37;color:#002f37;background:#eaf2f3}
-    .ps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;padding:10px 12px}
+    .ps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(350px,100%),1fr));gap:10px;padding:10px 12px}
     .ps-shop{display:flex;border:1px solid var(--erp-line);border-left:4px solid var(--erp-green);border-radius:8px;overflow:hidden;background:#fff}
     .ps-shop.w{border-left-color:#d98a00}.ps-shop.r{border-left-color:#c62828}
     .ps-shop .ps-pic{flex:none;border-radius:0!important;width:112px;min-height:128px;border:0;padding:0;background:#e9eef0 center/cover no-repeat;color:var(--erp-muted);font:12px/1.3 inherit;font-family:inherit;cursor:pointer}
@@ -60,7 +60,7 @@
     .ps-st{align-self:flex-start;font-size:11.5px;font-weight:700;border-radius:10px;padding:2px 8px;background:#e6f5ec;color:var(--erp-green)}
     .ps-shop.w .ps-st{background:#fef3c7;color:#92400e}.ps-shop.r .ps-st{background:#fdecea;color:#c62828}
     .ps-btns .ps-undo{color:#c62828!important;border-color:#f3b8b0!important}
-    .ps-btns{display:flex;gap:6px;margin-top:auto;padding-top:5px}.ps-btns .sl-btn{height:34px;font-size:13px;padding:0 10px;flex:1;white-space:nowrap}
+    .ps-btns{display:flex;gap:6px;margin-top:auto;padding-top:5px}.ps-btns .sl-btn{height:34px;font-size:12.5px;padding:0 4px!important;flex:1 1 0;min-width:0;white-space:nowrap}
     /* Save sheet (at the shop) */
     .ps-bd{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:900;display:flex;align-items:center;justify-content:center;padding:12px}
     .ps-sheet{background:#fff;border-radius:12px;width:min(460px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden}
@@ -164,10 +164,8 @@
       el("list").querySelectorAll("[data-ph]").forEach(async b=>{const u=await pic(b.dataset.ph).catch(()=>null);
         if(u)b.style.backgroundImage='url("'+u.replace(/"/g,"%22")+'")';else b.textContent="Photo not available"});
     }
-    // Undo: confirmed -> To confirm; the check popup opens, so it can be rejected (saved again) or confirmed.
+    // Undo: confirmed -> To confirm (nothing is deleted); the check popup opens at once, so it can be rejected (saved again) or confirmed.
     async function undo(x,b){
-      const q="Undo "+x.party+"?\nIt goes back to To confirm. Then press Reject to remove the location and photo (the salesman saves it again), or Confirm to keep it.";
-      if(!(ERPShell.confirm?await ERPShell.confirm(q,{ok:"Undo"}):confirm(q)))return;
       b.disabled=true;
       const {error}=await client.rpc("lwb_party_loc_undo",{p_id:x.id});
       b.disabled=false;
