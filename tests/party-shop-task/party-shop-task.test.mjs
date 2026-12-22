@@ -50,6 +50,7 @@ await db.exec(await read('lwb_task_management_setup.sql'));
 await db.exec(await read('lwb_party_loc_confirm_setup.sql'));
 const setup=await read('lwb_party_shop_task_setup.sql');
 await db.exec(setup); await db.exec(setup);   // safe to run again
+await db.exec(await read('lwb_party_shop_saved_setup.sql'));
 const as=k=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[k]||'']);
 const call=async(q,a=[])=>{await db.exec('SET ROLE authenticated');try{return (await db.query(q,a)).rows}finally{await db.exec('RESET ROLE')}};
 const party=async n=>(await db.query('select * from lwb_customer_master where id=$1',[C(n)])).rows[0];
@@ -150,4 +151,19 @@ test('Progress: Sales Head sees every salesman + parties with no salesman; a sal
   assert.deepEqual(r.map(x=>[x.person_name,x.total,x.pending,x.to_confirm,x.done_today]),[['ravi',2,1,0,1],['amit',1,0,1,1],[null,2,1,0,1]]);
   await as('ravi'); assert.deepEqual((await call('select person_name n from lwb_party_shop_progress()')).map(x=>x.n),['ravi']);
   await as('drv'); assert.equal((await call('select * from lwb_party_shop_progress()')).length,0);
+});
+
+test('Saved shops: status, who and reason; a salesman sees only his own parties and their photos', async()=>{
+  const list=async()=>(await call('select lwb_party_shop_saved() l'))[0].l;
+  await as('head');
+  let L=await list(); const by=n=>L.find(x=>x.party===n);
+  assert.equal(L[0].status,'WAITING');
+  assert.deepEqual([by('SHOP B1').status,by('SHOP B1').by,by('SHOP B1').ok_by],['WAITING','amit',null]);
+  assert.deepEqual([by('SHOP A1').status,by('SHOP A1').reason,by('SHOP A1').shop_photo2],['REJECTED','photo is not the shop',path('ravi',1)]);
+  await call('select lwb_party_loc_decide($1,true)',[C(3)]); L=await list();
+  assert.deepEqual([by('SHOP B1').status,by('SHOP B1').ok_by],['CONFIRMED','head']);
+  await as('amit'); assert.deepEqual((await list()).map(x=>x.party),['SHOP B1']);
+  assert.deepEqual((await call('select name from storage.objects')).map(x=>x.name),[path('amit',3)]);
+  await as('acc'); assert.deepEqual(await list(),[]);
+  await as('drv'); assert.deepEqual(await list(),[]);
 });
