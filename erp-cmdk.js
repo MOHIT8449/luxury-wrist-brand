@@ -172,6 +172,7 @@
       ["Vehicle ledger","truck",AD+"?tab=veh","vehicle ledger diesel",ACC],
       ["STTS ledger","book","stts-ledger.html","stts ledger scheme claim"],
       ["Bank statement","list","bank-statement.html","bank statement"],
+      ["Bank payments to confirm","bank","bank-payments.html","bank payment upi neft utr screenshot confirm sales head"],
       ["Finance home","chart","finance.html","finance money p&l profit"],
       ["Attendance","users","attendance.html","attendance salary hajri"],
       ["Documents","doc","documents.html","documents gst pan licence"],
