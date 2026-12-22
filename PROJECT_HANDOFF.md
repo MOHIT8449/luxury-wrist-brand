@@ -2,6 +2,10 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## 22 December 2026 — Shop location check: one popup (Mohit)
+The "are you sure" / reason dialog opened under the check popup (z-index 9998) and could not be seen. `party-loc-confirm.js`: Confirm saves at
+once (Undo exists), Reject asks the reason inside the same popup, errors show in it. Undo no longer asks first. Undo button no longer cut on cards.
+
 ## 22 December 2026 — Saved shops: Undo + Done today list (Mohit)
 `party-shops.html`: Pending / Done / Done today boxes and "+n today" open the matching list. **Undo** on a confirmed shop (Admin / Sales Head):
 `lwb_party_loc_undo()` puts it back to PENDING (nothing deleted) and opens the check popup; Reject there removes it as before.
