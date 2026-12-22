@@ -3287,6 +3287,8 @@ async function saveDraft(fromKey){
     line_count: t.lines, total_qty: t.qty, total_amount: t.amount, total_weight: t.weight, data: d};
   const btn = document.getElementById("draftBtn");
   draftSaving = true; btn.disabled = true;
+  btn.classList.remove("lwb-confirmed");
+  btn.setAttribute("aria-busy","true");
   try{
     const q = currentDraft
       ? db.from("lwb_po_drafts").update(row).eq("id", currentDraft.id).select().maybeSingle()
@@ -3300,6 +3302,7 @@ async function saveDraft(fromKey){
     currentDraft = data;
     history.replaceState(null, "", "order-entry.html?draft=" + encodeURIComponent(data.id));
     document.getElementById("pageHeading").textContent = "Draft Order";
+    btn.classList.add("lwb-confirmed");
     shareToast("📝 Draft saved" + (d.customer ? ": " + d.customer : "") + ". No PO made yet.");
     showMessage("Draft saved" + (d.customer ? " for " + d.customer : "") + " (" + t.lines + " SKU, " + formatMoney(t.amount) +
       "). Open it from 📝 Drafts or PO / Sales List > Draft, then Submit to make the PO.", "success");
@@ -3308,6 +3311,7 @@ async function saveDraft(fromKey){
     console.error(error);
     alert("Draft not saved:\n" + (draftSetupMissing(error) ? "Drafts are not set up yet. Ask Admin to run lwb_po_draft_setup.sql in Supabase." : (error.message || "Unknown error")));
   }finally{
+    btn.removeAttribute("aria-busy");
     draftSaving = false; btn.disabled = false;
   }
 }
