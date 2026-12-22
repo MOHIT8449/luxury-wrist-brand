@@ -1369,7 +1369,7 @@
       if(!["admin","manager"].includes(role))return;
       const c=window.__lwbBellClient;if(!c)return;
       await new Promise(r=>setTimeout(r,5500));
-      if(!window.LWBPartyLoc)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="party-loc-confirm.js?v=20261222three";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBPartyLoc)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="party-loc-confirm.js?v=20261222four";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       await window.LWBPartyLoc.init({db:c,role});
     }catch(e){}
   }
