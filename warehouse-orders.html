@@ -5857,6 +5857,7 @@ async function showOrderCredit(order){
   if(el) box.append(el);
 }
 async function reviewOrder(orderId, transportOnly=false, quiet=false) {
+  document.getElementById("approveOrderBtn").classList.remove("lwb-confirmed");
   document.getElementById("reviewModal").classList.toggle("transport-only",transportOnly);
 
   selectedOrder =
@@ -6804,8 +6805,9 @@ async function printApprovedPO(documentType="challan",collect=null){
     return;
   }
   let order=selectedOrder;
-  const printButton=document.getElementById(isPo?"printPoDocumentBtn":"poPrintBtn")||{};
+  const printButton=document.getElementById(isPo?"printPoDocumentBtn":"printChallanBtn")||{};
   printButton.disabled=true;
+  printButton.setAttribute?.("aria-busy","true");
   try {
     // Use the saved assignment of this exact PO, not another vehicle or
     // uncommitted form inputs. This is the same source as Accounts print.
@@ -6963,6 +6965,7 @@ async function printApprovedPO(documentType="challan",collect=null){
   }catch(e){
     alert("Could not print "+(isPo?"PO":"challan")+": "+e.message+". Please retry.");
   }finally{
+    printButton.removeAttribute?.("aria-busy");
     printButton.disabled=false;
   }
 }
@@ -7426,6 +7429,8 @@ async function approveOrder(opts={}) {
     ? 'Approve '+selectedOrder.order_no+' with '+selectedItems.length+' SKU(s)?'
     : 'Save changes to approved PO '+selectedOrder.order_no+' ('+selectedItems.length+' SKU)?')) return false;
   const btn=document.getElementById('approveOrderBtn');
+  btn.classList.remove("lwb-confirmed");
+  btn.setAttribute("aria-busy","true");
   btn.disabled=true; btn.textContent=approving?'Approving...':'Saving...';
   try {
     // Check latest status before applying changes. For production, use one database RPC transaction.
@@ -7477,13 +7482,16 @@ async function approveOrder(opts={}) {
       return true;
     }
     await reviewOrder(id);
+    if (approving && !opts.quiet && reviewReady && selectedOrder?.id === id && isApproved(selectedOrder)) {
+      btn.classList.add("lwb-confirmed");
+    }
     document.getElementById("postApprovalPanel").scrollIntoView({behavior:"smooth",block:"nearest"});
     return true;
   } catch(error) {
     console.error(error);
     alert((approving?'Approval':'Save')+' not completed: '+(error.message||'Unknown error')+'\nSome SKU edits may already be saved. Refresh and review before retrying.');
     return false;
-  } finally {btn.disabled=false;btn.textContent=selectedOrder&&!isPending(selectedOrder)?'Submit':'Approve PO';}
+  } finally {btn.removeAttribute("aria-busy");btn.disabled=false;btn.textContent=selectedOrder&&!isPending(selectedOrder)?'Submit':'Approve PO';}
 }
 
 // Cancel: Admin / Sales Head, any stage until delivered (lwb_head_cancel_order).
