@@ -530,7 +530,7 @@
       // Party owner name + PAN task (lwb_party_owner_pan_task_setup.sql): opens the pending list.
       if(x.auto_key==="PARTY_OWNER_PAN"||/^🪪 Fill owner name/.test(x.title||""))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="party-owner.html">🪪 Open pending list: fill owner name + PAN</a>';
       // Shop location + photo task (lwb_party_shop_task_setup.sql): opens the salesman's list.
-      if(x.auto_key==="PARTY_SHOP")h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="party-shops.html">📍 Open list: save shop location + photo</a>';
+      if(/^PARTY_SHOP(_REDO:|$)/.test(x.auto_key||""))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="party-shops.html'+(x.auto_key==="PARTY_SHOP"?"":"?shop="+encodeURIComponent(x.auto_key.slice(16)))+'">📍 Open list: save shop location + photo</a>';
       // Approval / outstanding / report tasks (lwb_task_auto_links_setup.sql, lwb_task_report_setup.sql, Mohit 11 Dec 2026).
       if(String(x.auto_key||"").startsWith("APPR_")&&pending(x))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="'+esc(x.link_id||"approvals.html")+'">✓ Open & approve</a>';
       if(/^OUTSTANDING/.test(x.auto_key||"")&&pending(x))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="'+(x.auto_key==="OUTSTANDING_NOHEAD"?"customer-master.html":"accounts-books.html?v=out")+'">'+(x.auto_key==="OUTSTANDING_NOHEAD"?"👤 Party Master: give salesman":"₹ Open outstanding + ledger")+"</a>";
