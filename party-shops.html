@@ -19,6 +19,7 @@
     .ps-kpi span{display:block;font-size:12px;color:var(--erp-muted)}
     .ps-kpi b{display:block;font-size:22px;line-height:1.2}.ps-kpi b small{font-size:13px;color:var(--erp-muted);font-weight:600}
     .ps-kpi.red b{color:#c62828}.ps-kpi.green b{color:var(--erp-green)}
+    .ps-kpi[data-go]{cursor:pointer}.ps-kpi span i{float:right;font-style:normal;font-size:12px;color:#0b6472;font-weight:600}
     .ps-bar{height:6px;border-radius:3px;background:#eceff3;overflow:hidden;margin-top:4px}
     .ps-bar i{display:block;height:100%;background:var(--erp-green)}
     .ps-card{background:#fff;border:1px solid var(--erp-line);border-radius:8px;margin-bottom:10px;overflow:hidden}
@@ -58,6 +59,7 @@
     .ps-info b.p{font-size:14px;color:#1c2730;overflow-wrap:anywhere;line-height:1.25}.ps-info span b{color:#1c2730}
     .ps-st{align-self:flex-start;font-size:11.5px;font-weight:700;border-radius:10px;padding:2px 8px;background:#e6f5ec;color:var(--erp-green)}
     .ps-shop.w .ps-st{background:#fef3c7;color:#92400e}.ps-shop.r .ps-st{background:#fdecea;color:#c62828}
+    .ps-btns .ps-undo{color:#c62828!important;border-color:#f3b8b0!important}
     .ps-btns{display:flex;gap:6px;margin-top:auto;padding-top:5px}.ps-btns .sl-btn{height:34px;font-size:13px;padding:0 10px;flex:1;white-space:nowrap}
     /* Save sheet (at the shop) */
     .ps-bd{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:900;display:flex;align-items:center;justify-content:center;padding:12px}
@@ -79,6 +81,7 @@
     .ps-sheet footer{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--erp-line)}
     .ps-sheet footer .sl-btn{height:44px;font-size:15px}.ps-sheet footer .sl-btn:last-child{flex:1}
     @media(max-width:560px){
+      .ps-shop .ps-pic{width:96px}.ps-btns{gap:4px}.ps-btns .sl-btn{padding:0 4px!important;font-size:12.5px;min-width:0}.ps-chips button{padding:0 9px}
       .ps-kpi{padding:6px 8px}.ps-kpi b{font-size:19px}.ps-row{padding:8px 10px;gap:8px}
       .ps-prog th,.ps-prog td{padding:6px 7px}.ps-prog .wide{display:none}.ps-acts:has(select:not([hidden])){flex-wrap:wrap}.ps-acts:has(select:not([hidden])) input{flex:1 1 100%}.ps-acts select{flex:1;max-width:none}
       .ps-bd{padding:0;align-items:flex-end}.ps-sheet{border-radius:14px 14px 0 0}
@@ -115,9 +118,9 @@
     function kpis(){
       const total=prog.reduce((s,x)=>s+x.total,0),pend=prog.reduce((s,x)=>s+x.pending,0),today=prog.reduce((s,x)=>s+x.done_today,0),done=total-pend;
       el("kpis").innerHTML=
-        '<div class="ps-kpi red"><span>'+(head?"Pending":"My pending")+"</span><b>"+fmt(pend)+"</b></div>"+
-        '<div class="ps-kpi green"><span>Done</span><b>'+fmt(done)+" <small>of "+fmt(total)+'</small></b><div class="ps-bar"><i style="width:'+(total?Math.round(done/total*100):100)+'%"></i></div></div>'+
-        '<div class="ps-kpi"><span>Done today</span><b>'+fmt(today)+"</b></div>";
+        '<div class="ps-kpi red" role="button" tabindex="0" data-go="pending"><span>'+(head?"Pending":"My pending")+"<i>View ›</i></span><b>"+fmt(pend)+"</b></div>"+
+        '<div class="ps-kpi green" role="button" tabindex="0" data-go="DONE"><span>Done<i>View ›</i></span><b>'+fmt(done)+" <small>of "+fmt(total)+'</small></b><div class="ps-bar"><i style="width:'+(total?Math.round(done/total*100):100)+'%"></i></div></div>'+
+        '<div class="ps-kpi" role="button" tabindex="0" data-go="TODAY"><span>Done today<i>View ›</i></span><b>'+fmt(today)+"</b></div>";
       const w=saved.filter(x=>x.status==="WAITING").length;
       el("tabs").querySelectorAll("button").forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);
         b.textContent=b.dataset.tab==="saved"?"📷 Saved shops · "+fmt(saved.length)+(w?" ("+fmt(w)+" to confirm)":""):"📍 Pending · "+fmt(rows.length)});
@@ -129,8 +132,8 @@
       el("prog").innerHTML='<tr><th>Salesman</th><th class="n">Pending</th><th class="n wide">No location</th><th class="n wide">No photo</th><th class="n">Done</th><th class="n wide">To confirm</th><th>Task</th></tr>'+
         prog.map(x=>"<tr><td><b>"+esc(x.person_name||OFFICE)+"</b><small>"+fmt(x.total)+" parties</small></td>"+
           '<td class="n '+(x.pending?"pend":"zero")+'">'+fmt(x.pending)+'</td><td class="n wide">'+fmt(x.no_loc)+'</td><td class="n wide">'+fmt(x.no_photo)+
-          '</td><td class="n"><b>'+fmt(x.total-x.pending)+"</b>"+(x.done_today?"<small>+"+fmt(x.done_today)+" today</small>":"")+'</td><td class="n wide">'+
-          (x.to_confirm?'<a href="#saved" data-wait="'+esc(x.person_id||"none")+'">'+fmt(x.to_confirm)+"</a>":"0")+"</td><td>"+badge(x)+"</td></tr>").join("");
+          '</td><td class="n"><b>'+fmt(x.total-x.pending)+"</b>"+(x.done_today?'<small><a href="#saved" data-chip="TODAY" data-who="'+esc(x.person_id||"none")+'">+'+fmt(x.done_today)+" today</a></small>":"")+'</td><td class="n wide">'+
+          (x.to_confirm?'<a href="#saved" data-chip="WAITING" data-who="'+esc(x.person_id||"none")+'">'+fmt(x.to_confirm)+"</a>":"0")+"</td><td>"+badge(x)+"</td></tr>").join("");
     }
     // ---- Saved shops: who saved which shop, photo, map and whether it is confirmed (lwb_party_shop_saved_setup.sql) ----
     const when=t=>t?new Date(t).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"}):"";
@@ -143,11 +146,11 @@
       const q=el("q").value.trim().toLowerCase(),sm=el("sm").value;
       const A=saved.filter(x=>(!q||[x.party,x.code,x.area,x.city,x.address,x.by].some(v=>String(v||"").toLowerCase().includes(q)))&&
         (!sm||(sm==="none"?!x.owner_id:x.owner_id===sm)));
-      const n=s=>A.filter(x=>x.status===s).length;
+      const is=(x,k)=>!k||(k==="TODAY"?x.today:k==="DONE"?x.done:x.status===k),n=k=>A.filter(x=>is(x,k)).length;
       el("chips").hidden=false;
-      el("chips").innerHTML=[["","All",A.length],["WAITING","To confirm",n("WAITING")],["CONFIRMED","Confirmed",n("CONFIRMED")],["REJECTED","Rejected",n("REJECTED")]]
+      el("chips").innerHTML=[["","All",A.length],["TODAY","Done today",n("TODAY")],["DONE","Done",n("DONE")],["WAITING","To confirm",n("WAITING")],["CONFIRMED","Confirmed",n("CONFIRMED")],["REJECTED","Rejected",n("REJECTED")]]
         .map(([k,t,c])=>'<button type="button" data-chip="'+k+'" class="'+(chip===k?"on":"")+'">'+t+" · "+fmt(c)+"</button>").join("");
-      const L=A.filter(x=>!chip||x.status===chip);
+      const L=A.filter(x=>is(x,chip));
       if(!L.length){el("list").innerHTML='<div class="ps-none"><span style="color:var(--erp-muted)">'+(saved.length?"No shop here.":"No shop is saved yet.")+"</span></div>";return}
       el("list").innerHTML='<div class="ps-grid">'+L.slice(0,more).map(x=>{
         const ph=x.shop_photo2||x.shop_photo,w=x.status==="WAITING",r=x.status==="REJECTED";
@@ -155,11 +158,22 @@
           '<span class="ps-st">'+(w?"⏳ To confirm":r?"✗ Rejected":"✓ Confirmed")+'</span><b class="p">'+esc(x.party)+"</b><span>"+esc([x.area||x.city,x.landmark].filter(Boolean).join(" · "))+"</span>"+
           "<span>Saved by <b>"+esc(x.by||"Office")+"</b>"+(x.at?" · "+esc(when(x.at)):"")+"</span>"+
           (r?"<span>"+(x.reason?"Reason: <b>"+esc(x.reason)+"</b>":"Must be saved again")+"</span>":!w&&x.ok_by?"<span>Confirmed by <b>"+esc(x.ok_by)+"</b>"+(x.ok_at?" · "+esc(when(x.ok_at)):"")+"</span>":"")+
-          '<div class="ps-btns">'+(w&&head?'<button type="button" class="sl-btn" data-check="'+esc(x.id)+'">✓ Check</button>':'<button type="button" class="sl-btn ghost" data-view="'+esc(x.id)+'">Photo + map</button>')+
-          '<a class="sl-btn ghost" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+Number(x.lat)+","+Number(x.lng)+'">🗺 Maps</a></div></div></article>'}).join("")+"</div>"+
+          '<div class="ps-btns">'+(w&&head?'<button type="button" class="sl-btn" data-check="'+esc(x.id)+'">✓ Check</button>':'<button type="button" class="sl-btn ghost" data-view="'+esc(x.id)+'">📷 Photo</button>')+
+          '<a class="sl-btn ghost" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+Number(x.lat)+","+Number(x.lng)+'">🗺 Maps</a>'+(head&&!w&&!r?'<button type="button" class="sl-btn ghost ps-undo" data-undo="'+esc(x.id)+'">↩ Undo</button>':"")+"</div></div></article>"}).join("")+"</div>"+
         (L.length>more?'<div class="ps-none"><button type="button" class="sl-btn ghost" data-more>Show more ('+fmt(L.length-more)+")</button></div>":"");
       el("list").querySelectorAll("[data-ph]").forEach(async b=>{const u=await pic(b.dataset.ph).catch(()=>null);
         if(u)b.style.backgroundImage='url("'+u.replace(/"/g,"%22")+'")';else b.textContent="Photo not available"});
+    }
+    // Undo: confirmed -> To confirm; the check popup opens, so it can be rejected (saved again) or confirmed.
+    async function undo(x,b){
+      const q="Undo "+x.party+"?\nIt goes back to To confirm. Then press Reject to remove the location and photo (the salesman saves it again), or Confirm to keep it.";
+      if(!(ERPShell.confirm?await ERPShell.confirm(q,{ok:"Undo"}):confirm(q)))return;
+      b.disabled=true;
+      const {error}=await client.rpc("lwb_party_loc_undo",{p_id:x.id});
+      b.disabled=false;
+      if(error){toast("Not undone: "+setupMsg(error.message),"error");return}
+      toast("Back to To confirm · "+x.party,"success");
+      await load();LWBPartyLoc.open(x.id);
     }
     function draw(){
       if(tab==="saved"){drawSaved();return}
@@ -331,9 +345,13 @@
       const setTab=t=>{tab=t;more=60;kpis();draw()};
       el("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab)});
       el("chips").addEventListener("click",e=>{const b=e.target.closest("[data-chip]");if(b){chip=b.dataset.chip;more=60;draw()}});
-      el("prog").addEventListener("click",e=>{const a=e.target.closest("[data-wait]");if(!a)return;e.preventDefault();el("sm").value=a.dataset.wait;chip="WAITING";setTab("saved");el("tabs").scrollIntoView({behavior:"smooth"})});
+      const jump=(k,who)=>{el("q").value="";el("sm").value=who||"";if(k==="pending")setTab("pending");else{chip=k;setTab("saved")}el("tabs").scrollIntoView({behavior:"smooth"})};
+      el("prog").addEventListener("click",e=>{const a=e.target.closest("[data-chip]");if(a){e.preventDefault();jump(a.dataset.chip,a.dataset.who)}});
+      el("kpis").addEventListener("click",e=>{const k=e.target.closest("[data-go]");if(k)jump(k.dataset.go)});
+      el("kpis").addEventListener("keydown",e=>{const k=e.target.closest("[data-go]");if(k&&(e.key==="Enter"||e.key===" ")){e.preventDefault();jump(k.dataset.go)}});
       el("list").addEventListener("click",e=>{
         if(e.target.closest("[data-more]")){more+=60;draw();return}
+        const u=e.target.closest("[data-undo]"),ux=u&&saved.find(y=>y.id===u.dataset.undo);if(ux){undo(ux,u);return}
         const c=e.target.closest("[data-check]");if(c){LWBPartyLoc.open(c.dataset.check);return}
         const v=e.target.closest("[data-view]"),x=v&&saved.find(y=>y.id===v.dataset.view);if(x)LWBPartyLoc.view(x);
       });
