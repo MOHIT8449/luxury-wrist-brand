@@ -558,11 +558,12 @@
       if(ch==="WAPDF"||ch==="PDF"){
         const w=ch==="WAPDF"&&!mobShare?window.open("about:blank","_blank"):null;
         p.el.querySelectorAll("[data-go]").forEach(x=>x.disabled=true);
+        btn.setAttribute("aria-busy","true");
         try{const mob=await sendPdf(ch);
           if(w){const url="https://web.whatsapp.com/send"+(mob?"?phone=91"+mob:"");w.location.href=url}
           await load();renderList();renderKpis();renderShares();
         }catch(e){if(w)w.close();if(e&&e.name!=="AbortError")toast(e.message||String(e),"error");$("#sMsg").textContent="Not sent. "+(e&&e.message||"")}
-        finally{p.el.querySelectorAll("[data-go]").forEach(x=>x.disabled=false)}
+        finally{btn.removeAttribute("aria-busy");p.el.querySelectorAll("[data-go]").forEach(x=>x.disabled=false)}
         return;
       }
       const w=ch==="WHATSAPP"&&!/Android|iPhone|iPad/i.test(navigator.userAgent)?window.open("about:blank","_blank"):null;
