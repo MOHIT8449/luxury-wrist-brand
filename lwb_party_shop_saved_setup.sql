@@ -5,7 +5,10 @@
 --   * WAITING = Sales Head / Admin must confirm · CONFIRMED (by whom, when) · REJECTED = removed, to be saved again (reason).
 --   * Admin / Sales Head see every shop (also the ones drivers saved). A salesman sees his own parties and their photos.
 --
--- Run after lwb_party_shop_task_setup.sql. Safe to run again. Read only: changes no party, order, stock, payment or Tally data.
+--   * Undo (Mohit, 22 Dec 2026): lwb_party_loc_undo puts a confirmed shop back to WAITING; then Confirm or Reject as usual.
+--     Nothing is deleted by Undo itself. Admin / Sales Head only.
+--
+-- Run after lwb_party_shop_task_setup.sql. Safe to run again. Changes no order, stock, payment or Tally data.
 SET lock_timeout = '20s';
 BEGIN;
 
@@ -20,6 +23,9 @@ BEGIN
     FROM (
       SELECT c.id, c.customer_code AS code, c.customer_name AS party, c.city, c.area, c.billing_address AS address,
         b.owner_id, b.owner_name,
+        NOT b.need_loc AND NOT b.need_photo AS done,   -- same rules as the Done / Done today numbers (lwb_party_shop_progress)
+        NOT b.need_loc AND NOT b.need_photo AND EXISTS (SELECT 1 FROM public.lwb_party_shop_fills t
+          WHERE t.customer_id = c.id AND (t.filled_at AT TIME ZONE 'Asia/Kolkata')::date = public.lwb_task_today()) AS today,
         CASE WHEN c.geo_lat IS NULL THEN 'REJECTED' WHEN c.geo_status IS NOT DISTINCT FROM 'PENDING' THEN 'WAITING' ELSE 'CONFIRMED' END AS status,
         coalesce(c.geo_lat, f.lat) AS lat, coalesce(c.geo_lng, f.lng) AS lng,
         CASE WHEN c.geo_lat IS NULL THEN f.accuracy_m ELSE c.geo_acc END AS acc,
@@ -45,6 +51,22 @@ BEGIN
     ) z), '[]'::jsonb);
 END $fn$;
 
+-- Undo a confirmed location: back to WAITING, so it can be checked again (Confirm or Reject).
+CREATE OR REPLACE FUNCTION public.lwb_party_loc_undo(p_id uuid)
+RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE v public.lwb_customer_master%ROWTYPE;
+BEGIN
+  IF NOT public.lwb_party_pin_can(true) THEN RAISE EXCEPTION 'Admin or Sales Head only'; END IF;
+  SELECT * INTO v FROM public.lwb_customer_master WHERE id = p_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Party not found'; END IF;
+  IF v.geo_lat IS NULL OR v.geo_status IS NOT DISTINCT FROM 'PENDING' THEN RAISE EXCEPTION 'This location is not confirmed'; END IF;
+  UPDATE public.lwb_customer_master SET geo_status = 'PENDING', geo_ok_by = NULL, geo_ok_at = NULL,
+    geo_by = coalesce(geo_by, (SELECT f.filled_by FROM public.lwb_party_shop_fills f WHERE f.customer_id = p_id AND f.lat IS NOT NULL ORDER BY f.id DESC LIMIT 1))
+   WHERE id = p_id;
+  RETURN jsonb_build_object('ok', true, 'party', v.customer_name);
+END $fn$;
+
 -- Salesman: may open the shop photos of his own parties (saved or rejected). Admin / Sales Head already can.
 CREATE OR REPLACE FUNCTION public.lwb_party_shop_can_see(p_name text)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
@@ -59,8 +81,8 @@ CREATE POLICY lwb_party_shop_photo_read ON storage.objects FOR SELECT TO authent
   USING (bucket_id = 'lwb-delivery-pod' AND (storage.filename(name) LIKE 'front-%' OR storage.filename(name) LIKE 'shop-%')
          AND public.lwb_party_shop_can_see(name));
 
-REVOKE ALL ON FUNCTION public.lwb_party_shop_saved(), public.lwb_party_shop_can_see(text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.lwb_party_shop_saved(), public.lwb_party_shop_can_see(text) TO authenticated;
+REVOKE ALL ON FUNCTION public.lwb_party_shop_saved(), public.lwb_party_shop_can_see(text), public.lwb_party_loc_undo(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.lwb_party_shop_saved(), public.lwb_party_shop_can_see(text), public.lwb_party_loc_undo(uuid) TO authenticated;
 
 COMMIT;
 NOTIFY pgrst, 'reload schema';
