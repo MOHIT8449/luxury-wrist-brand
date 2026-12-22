@@ -82,7 +82,11 @@ svg.ic{width:18px;height:18px;flex:none}
 .btn-login:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(201,162,74,.45)}
 .burger{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;border:1px solid rgba(255,255,255,.2);border-radius:10px;background:transparent;color:#fff}
 .mnav{display:none;background:var(--teal);border-top:1px solid rgba(255,255,255,.08)}
-.mnav.open{display:block}
+.mnav.open{display:block;max-height:calc(100vh - 65px);max-height:calc(100dvh - 65px);overflow-y:auto;overscroll-behavior:contain}
+@media (min-width:960px) and (max-width:1150px){
+  .top .menu a{padding-inline:7px;white-space:nowrap}
+  .top .wrap .btn-start{display:none}
+}
 .mnav .wrap{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0 14px}
 .mnav a{color:#e6eeee;font-weight:600;font-size:14px;padding:11px 12px;border-radius:10px;background:rgba(255,255,255,.05)}
 
@@ -1005,7 +1009,7 @@ footer .wm-l{color:#ecd28c}footer .wm-s{color:#fff}
   <div class="fbottom"><div class="wrap" style="display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;align-items:center">
     <p class="made"><i aria-hidden="true"></i>Proudly Made in India</p>
     <nav aria-label="Legal" style="display:flex;gap:14px"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a></nav>
-    <p>© 2026 Luxury Wrist Brand · luxurywristbrand.com</p>
+    <p>© <span id="copyrightYear">2026</span> Luxury Wrist Brand · luxurywristbrand.com</p>
   </div></div>
 </footer>
 
@@ -1020,20 +1024,26 @@ footer .wm-l{color:#ecd28c}footer .wm-s{color:#fff}
 
 <script>
 (function () {
-  /* Mobile menu */
+  document.getElementById('copyrightYear').textContent = new Date().getFullYear();
   var burger = document.querySelector('.burger'), mnav = document.getElementById('mnav');
-  burger.addEventListener('click', function () {
-    var open = mnav.classList.toggle('open');
-    burger.setAttribute('aria-expanded', open);
+  function setMenu(open) {
+    mnav.classList.toggle('open', open);
+    burger.setAttribute('aria-expanded', String(open));
     burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    solid();
+  }
+  burger.addEventListener('click', function () { setMenu(!mnav.classList.contains('open')); });
+  document.addEventListener('click', function (e) {
+    if (mnav.classList.contains('open') && !burger.contains(e.target) &&
+        (!mnav.contains(e.target) || e.target.closest('a'))) setMenu(false);
   });
-  mnav.addEventListener('click', function (e) { if (e.target.tagName === 'A') { mnav.classList.remove('open'); burger.setAttribute('aria-expanded', false); } });
-
-
-  /* Header turns solid teal after a little scroll */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && mnav.classList.contains('open')) { setMenu(false); burger.focus(); }
+  });
+  matchMedia('(min-width:960px)').addEventListener('change', function () { setMenu(false); });
   var top = document.querySelector('.top');
   function solid() { top.classList.toggle('solid', scrollY > 40 || mnav.classList.contains('open')); }
-  addEventListener('scroll', solid, { passive: true }); burger.addEventListener('click', solid); solid();
+  addEventListener('scroll', solid, { passive: true }); solid();
 
   /* Logo ribbons (Magic UI marquee): a second copy of each row makes the loop seamless, hidden from screen readers */
   document.querySelectorAll('.marquee .track').forEach(function (track) {

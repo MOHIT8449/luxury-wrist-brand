@@ -2,6 +2,14 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## 22 December 2026 — Mobile navigation, supplier contacts and forms
+Phone layouts skip desktop zoom processing until the window reaches 1100px. ERP menus reset on resize
+and the keyboard tip stays clear of mobile navigation. Supplier Master links phone and email in the existing
+contact column. Users, Punch Login, Documents and Target Report controls fit narrow screens. Careers and Order use the local fonts. Home and Careers
+menus dismiss on Escape or outside click. Login flags invalid identifiers inline. Order can retry the catalog
+and retains the original OTP and order endpoints. Web order tests load the verification migrations in PGlite.
+No production database, pricing or role changes.
+
 ## 21 December 2026 — Load the vehicle now, pick the driver later (Mohit, voice)
 More vehicles than drivers (~5): the Godown Manager loads an empty vehicle while drivers are out; a returning driver takes it. Driver and
 vehicle are not a pair: any free driver, any vehicle, every trip. `lwb_driver_later_setup.sql` (new): `lwb_load_set_driver(ids, name, mobile)`

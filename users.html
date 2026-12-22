@@ -129,7 +129,8 @@
       .um-row{grid-template-columns:36px minmax(0,1fr) auto;grid-template-areas:"av who btn" "av rl rl" "av tg tg"}
       .um-row>.um-av{grid-area:av;align-self:start}.um-row>.um-who{grid-area:who}.um-row>.um-rl{grid-area:rl;display:flex;gap:8px;align-items:center}.um-row>.um-tags{grid-area:tg}.um-row>.um-btns{grid-area:btn}}
     @media(max-width:560px){.um-tools{grid-template-columns:1fr 1fr}.um-f.wide{grid-column:1/-1}
-      #roleManager>.erp-card-head{flex-wrap:wrap;gap:8px}#roleManager .role-actions{width:100%;flex-wrap:nowrap}#roleManager .role-actions>*{flex:1;padding-left:6px;padding-right:6px;font-size:12.5px;white-space:nowrap}
+      #roleManager>.erp-card-head{flex-wrap:wrap;gap:8px}#roleManager .role-actions{width:100%;gap:5px}
+      #roleManager .role-actions>*{flex:1;min-width:0;height:auto;min-height:40px;padding:5px 3px;font-size:12.5px;line-height:1.2;white-space:normal;text-align:center;justify-content:center}
       .um-sec .um-acts .um-b{padding:0 8px;font-size:12px}.um-btns{min-width:0}
       .um-row{padding:9px 10px}.um-row .um-b.va{display:none}.um-panel{width:100vw}}
   </style>
