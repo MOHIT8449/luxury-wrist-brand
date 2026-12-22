@@ -3,6 +3,15 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 22 December 2026 — Tasks: board + every task opens with full details (Mohit)
+On a phone Tasks opened on the people overview, where the only "Tasks" button was hidden: nothing could be opened. Now `tasks.html` opens on **Tasks**
+(`task-board.js`, `LWBTaskBoard`): Board / List / Timeline, one card per piece of work however many people got it (grouped by the start of `auto_key`,
+`ref_type` or `batch_id`). Every task, from any view, bell or `tasks.html?id=`, opens in one detail panel: pending number, People (under their Sales Head, team
+total), Parties / Items (Pending / Done, what is missing, who saved it and when) and Task + notes (steps, photo, buttons as before).
+Party numbers: `lwb_task_work(kind)` (`lwb_task_work_setup.sql`, read-only). It takes "pending" only from `lwb_party_shop_base / owner_base / mobile_base /
+dup_base`, so a changed rule there is followed by itself. A new party task: add it there and to `PARTY` / `NAME` in `task-board.js`. Salesman: own parties
+only. Overview is now "People" (whole row opens that person's tasks), Task list is "All rows". Test: `tests/task-work`.
+
 ## 22 December 2026 — Expiry on the return count (Mohit)
 `driver-returns.html`: Count return and Return without a bill have a fifth count, Expiry (`KINDS` / `KEYS`), also on the verify cards.
 `lwb_return_expiry_setup.sql` patches `lwb_return_count`, `lwb_gate_return_add` (exp_cs / exp_pcs -> line `expiry`, returns `expiry_pcs`) and both
