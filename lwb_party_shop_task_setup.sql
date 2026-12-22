@@ -17,6 +17,8 @@
 --   * A driver's location does not count (Mohit, 22 Dec 2026): the party stays in the salesman's list and his location
 --     + photo replace the driver's. Until then the driver still uses his own pin.
 --
+--   * A party with no salesman is its Sales Head's (own task and list). A party that only picks up from the godown (every
+--     PO Self Pickup) is not in the list; at its first delivery PO its owner gets a task for that shop (22 Dec 2026).
 --   * A shop that is rejected or sent back (Mohit, 22 Dec 2026): its salesman gets one task for that shop with the reason
 --     (auto_key PARTY_SHOP_REDO:<party id>, due in 2 days). It closes by itself when the shop is saved again.
 --
@@ -50,21 +52,39 @@ ALTER TABLE public.lwb_party_shop_fills ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.lwb_party_shop_fills FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON SEQUENCE public.lwb_party_shop_fills_id_seq FROM PUBLIC, anon, authenticated;
 
--- Every party of the drive with its owner (NULL = no active salesman) and what is missing.
+-- Every party of the drive with its owner and what is missing. Owner = the party's active salesman; no salesman = the
+-- Sales Head who makes this party's POs (most POs, then the latest); no PO by a Sales Head = the Sales Head of most
+-- salesmen (Mohit, 22 Dec 2026). A party whose every PO is Self Pickup needs no location: left out until it gets a delivery.
 CREATE OR REPLACE FUNCTION public.lwb_party_shop_base()
 RETURNS TABLE(customer_id uuid, customer_code text, customer_name text, city text, area text, address text, mobile text,
   need_loc boolean, need_photo boolean, waiting boolean, owner_id uuid, owner_name text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
+  WITH po AS MATERIALIZED (
+    SELECT lower(btrim(o.customer_name)) AS party, o.created_by, o.order_date,
+      split_part(btrim(coalesce(o.transportation, '')), ' |', 1) = 'SELF PICKUP' AS pickup
+    FROM public.orders o WHERE lower(btrim(coalesce(o.status, ''))) NOT IN ('cancelled', 'canceled')
+  ), pick AS (SELECT x.party FROM po x GROUP BY 1 HAVING bool_and(x.pickup)
+  ), heads AS (SELECT h.id, coalesce(nullif(btrim(h.full_name), ''), 'Sales Head') AS name FROM public.user_profiles h WHERE h.active = true AND lower(btrim(h.role)) = 'manager'
+  ), po_head AS (
+    SELECT DISTINCT ON (y.party) y.party, y.created_by AS id
+    FROM (SELECT x.party, x.created_by, count(*) AS n, max(x.order_date) AS d FROM po x JOIN heads h ON h.id = x.created_by GROUP BY 1, 2) y
+    ORDER BY y.party, y.n DESC, y.d DESC NULLS LAST
+  ), main_head AS (
+    SELECT h.id FROM heads h LEFT JOIN public.lwb_salesmen s ON s.head_id = h.id GROUP BY h.id, h.name ORDER BY count(s.user_id) DESC, h.name LIMIT 1
+  )
   SELECT m.id, m.customer_code::text, m.customer_name::text, m.city::text, m.area::text, m.billing_address::text, m.mobile::text,
     m.geo_lat IS NULL OR dr.pin, (m.shop_photo IS NULL AND m.shop_photo2 IS NULL) OR (m.geo_lat IS NOT NULL AND dr.pin),
     m.geo_lat IS NOT NULL AND m.geo_status IS NOT DISTINCT FROM 'PENDING' AND NOT dr.pin,
-    p.id, CASE WHEN p.id IS NOT NULL THEN coalesce(nullif(btrim(p.full_name), ''), 'Salesman') END
+    coalesce(p.id, hd.id), CASE WHEN p.id IS NOT NULL THEN coalesce(nullif(btrim(p.full_name), ''), 'Salesman') ELSE hd.name END
   FROM public.lwb_customer_master m
   CROSS JOIN LATERAL (SELECT public.lwb_party_pin_by_driver(m.geo_by, m.geo_status) AS pin) dr
   LEFT JOIN public.lwb_party_salesman a ON a.customer_id = m.id
   LEFT JOIN public.user_profiles p ON p.id = a.salesman_id AND p.active = true AND lower(btrim(p.role)) IN ('sales', 'salesman')
+  LEFT JOIN po_head ph ON ph.party = lower(btrim(m.customer_name))
+  LEFT JOIN heads hd ON p.id IS NULL AND hd.id = coalesce(ph.id, (SELECT mh.id FROM main_head mh))
   WHERE coalesce(m.is_active, true) AND m.merged_into IS NULL AND NOT coalesce(m.is_cash_sale, false)
+    AND NOT (m.geo_lat IS NULL AND EXISTS (SELECT 1 FROM pick k WHERE k.party = lower(btrim(m.customer_name))))
 $fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_shop_base() FROM PUBLIC, anon, authenticated;
 
@@ -127,32 +147,71 @@ BEGIN
 END $fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_shop_tasks_close() FROM PUBLIC, anon, authenticated;
 
--- Rejected / sent back: one task for this shop to the party's salesman + a message with the reason. Returns his name (NULL = no salesman).
-CREATE OR REPLACE FUNCTION public.lwb_party_shop_redo_task(p_customer uuid, p_note text DEFAULT NULL)
+-- One task for one shop to its owner (salesman, or Sales Head when it has none). Returns the owner's name (NULL = nobody).
+CREATE OR REPLACE FUNCTION public.lwb_party_shop_one_task(p_customer uuid, p_title text, p_text text, p_bell text, p_by uuid)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE
-  b record; v_key text := 'PARTY_SHOP_REDO:' || p_customer; v_why text := left(nullif(btrim(coalesce(p_note, '')), ''), 300);
-  v_id bigint; v_by text; v_due date := public.lwb_task_today() + 2; v_text text;
+  b record; v_key text := 'PARTY_SHOP_REDO:' || p_customer; v_id bigint; v_by uuid; v_name text; v_role text;
+  v_due date := public.lwb_task_today() + 2; v_title text;
 BEGIN
-  SELECT x.*, lower(btrim(p.role)) AS owner_role INTO b FROM public.lwb_party_shop_base() x JOIN public.user_profiles p ON p.id = x.owner_id WHERE x.customer_id = p_customer;
+  SELECT x.*, lower(btrim(p.role)) AS owner_role INTO b FROM public.lwb_party_shop_base() x JOIN public.user_profiles p ON p.id = x.owner_id
+   WHERE x.customer_id = p_customer AND (x.need_loc OR x.need_photo);
   IF b.customer_id IS NULL THEN RETURN NULL; END IF;
-  SELECT coalesce(nullif(btrim(p.full_name), ''), 'Office') INTO v_by FROM public.user_profiles p WHERE p.id = auth.uid();
-  v_text := 'The location and photo of ' || b.customer_name || ' were not accepted' || coalesce('. Reason: ' || v_why, '') || '. Go to the shop and save them again.';
+  SELECT p.id, coalesce(nullif(btrim(p.full_name), ''), 'Office'), lower(btrim(p.role)) INTO v_by, v_name, v_role FROM public.user_profiles p
+   WHERE p.id = p_by OR (p.active = true AND lower(btrim(p.role)) = 'admin') ORDER BY p.id IS NOT DISTINCT FROM p_by DESC, p.full_name LIMIT 1;
+  v_title := left(p_title || ': ' || b.customer_name, 140);
   SELECT t.id INTO v_id FROM public.lwb_tasks t WHERE t.auto_key = v_key AND t.status IN ('OPEN', 'IN_PROGRESS') ORDER BY t.id DESC LIMIT 1 FOR UPDATE;
   IF v_id IS NOT NULL THEN
-    UPDATE public.lwb_tasks SET details = v_text, due_date = v_due, last_activity_at = now() WHERE id = v_id;
+    UPDATE public.lwb_tasks SET title = '📍 ' || v_title, details = p_text, due_date = v_due, last_activity_at = now() WHERE id = v_id;
   ELSE
     INSERT INTO public.lwb_tasks (batch_id, title, details, due_date, priority, assigned_to, assigned_to_name, assigned_to_role,
       assigned_by, assigned_by_name, assigned_by_role, auto_key)
-    VALUES (nextval('public.lwb_task_batch_seq'), left('📍 Save the shop again: ' || b.customer_name, 150), v_text, v_due, 'NORMAL',
-      b.owner_id, b.owner_name, b.owner_role, auth.uid(), v_by, public.lwb_task_my_role(), v_key);
+    VALUES (nextval('public.lwb_task_batch_seq'), '📍 ' || v_title, p_text, v_due, 'NORMAL', b.owner_id, b.owner_name, b.owner_role, v_by, v_name, v_role, v_key)
+    RETURNING id INTO v_id;
   END IF;
   INSERT INTO public.erp_notifications (user_id, title, message, notification_type, ref_type, ref_id)
-  VALUES (b.owner_id, left('Save the shop again: ' || b.customer_name, 150), left(v_text, 600), 'PARTY_SHOP_REDO', 'party', p_customer::text);
+  VALUES (b.owner_id, v_title, left(CASE WHEN p_bell LIKE 'TASK%' THEN 'TSK-' || v_id || ' · ' ELSE '' END || p_text, 600), p_bell, 'party', p_customer::text);
   RETURN b.owner_name;
 END $fn$;
+REVOKE ALL ON FUNCTION public.lwb_party_shop_one_task(uuid, text, text, text, uuid) FROM PUBLIC, anon, authenticated;
+
+-- Rejected / sent back: task + message with the reason.
+CREATE OR REPLACE FUNCTION public.lwb_party_shop_redo_task(p_customer uuid, p_note text DEFAULT NULL)
+RETURNS text LANGUAGE sql SECURITY DEFINER SET search_path = ''
+AS $fn$
+  SELECT public.lwb_party_shop_one_task(p_customer, 'Save the shop again', 'The location and photo of ' || c.customer_name || ' were not accepted'
+    || coalesce('. Reason: ' || left(nullif(btrim(coalesce(p_note, '')), ''), 300), '') || '. Go to the shop and save them again.', 'PARTY_SHOP_REDO', auth.uid())
+  FROM public.lwb_customer_master c WHERE c.id = p_customer
+$fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_shop_redo_task(uuid, text) FROM PUBLIC, anon, authenticated;
+
+-- First delivery to a party that only picked up from the godown until now: its owner gets the task for that shop.
+CREATE OR REPLACE FUNCTION public.lwb_party_shop_first_delivery_trg()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE r record; v_party text := lower(btrim(NEW.customer_name)); v_was boolean := false;
+BEGIN
+  IF TG_OP = 'UPDATE' THEN v_was := split_part(btrim(coalesce(OLD.transportation, '')), ' |', 1) = 'SELF PICKUP'; END IF;
+  IF EXISTS (SELECT 1 FROM public.orders o WHERE o.id <> NEW.id AND lower(btrim(o.customer_name)) = v_party
+       AND lower(btrim(coalesce(o.status, ''))) NOT IN ('cancelled', 'canceled') AND split_part(btrim(coalesce(o.transportation, '')), ' |', 1) <> 'SELF PICKUP')
+     OR NOT (v_was OR EXISTS (SELECT 1 FROM public.orders o WHERE o.id <> NEW.id AND lower(btrim(o.customer_name)) = v_party
+       AND lower(btrim(coalesce(o.status, ''))) NOT IN ('cancelled', 'canceled'))) THEN RETURN NULL; END IF;
+  FOR r IN SELECT c.id, c.customer_name FROM public.lwb_customer_master c WHERE lower(btrim(c.customer_name)) = v_party AND c.merged_into IS NULL AND c.geo_lat IS NULL LOOP
+    PERFORM public.lwb_party_shop_one_task(r.id, 'Save shop location + photo', r.customer_name || ' picked up from the godown until now. '
+      || coalesce(NEW.order_no, 'This PO') || ' is its first delivery: go to the shop, pin the location and take the photo.', 'TASK_NEW', coalesce(auth.uid(), NEW.created_by));
+  END LOOP;
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN RETURN NULL;   -- a task never stops a PO
+END $fn$;
+REVOKE ALL ON FUNCTION public.lwb_party_shop_first_delivery_trg() FROM PUBLIC, anon, authenticated;
+DO $$ BEGIN   -- only when missing: no lock on orders when the file runs again
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_lwb_party_shop_first_delivery' AND tgrelid = 'public.orders'::regclass) THEN
+    CREATE TRIGGER trg_lwb_party_shop_first_delivery AFTER INSERT OR UPDATE OF transportation ON public.orders
+      FOR EACH ROW WHEN (split_part(btrim(coalesce(NEW.transportation, '')), ' |', 1) <> 'SELF PICKUP' AND lower(btrim(coalesce(NEW.status, ''))) NOT IN ('cancelled', 'canceled'))
+      EXECUTE FUNCTION public.lwb_party_shop_first_delivery_trg();
+  END IF;
+END $$;
 
 -- May this login save this party? (own party / Admin / Sales Head)
 CREATE OR REPLACE FUNCTION public.lwb_party_shop_can(p_customer uuid)
@@ -271,7 +330,8 @@ BEGIN
     INSERT INTO public.lwb_tasks (batch_id, title, details, due_date, priority, assigned_to, assigned_to_name, assigned_to_role,
       assigned_by, assigned_by_name, assigned_by_role, auto_key)
     VALUES (v_batch, v_title,
-      u.n || ' of your parties have no location or no shop photo. Go to the shop, open "📍 Shop Location + Photo" on your phone, '
+      CASE WHEN u.role = 'manager' THEN u.n || ' parties with no salesman have no location or no shop photo.' ELSE u.n || ' of your parties have no location or no shop photo.' END
+        || ' Go to the shop, open "📍 Shop Location + Photo" on your phone, '
         || 'pin the location at the shop or godown door, take the photo and press Save. The party leaves the list. '
         || 'This task closes by itself when the list is empty.',
       v_due, 'NORMAL', u.id, u.name, u.role, auth.uid(), v_by_name, v_role, 'PARTY_SHOP')
@@ -308,7 +368,8 @@ BEGIN
     SELECT DISTINCT ON (t.assigned_to) t.assigned_to, t.id, t.status, t.due_date FROM public.lwb_tasks t
     WHERE t.auto_key = 'PARTY_SHOP' ORDER BY t.assigned_to, (t.status IN ('OPEN', 'IN_PROGRESS')) DESC, t.id DESC
   )
-  SELECT b.owner_id, b.owner_name, b.total, b.pending, b.no_loc, b.no_photo, b.to_confirm, b.done_today, tk.id, tk.status::text, tk.due_date
+  SELECT b.owner_id, b.owner_name || CASE WHEN EXISTS (SELECT 1 FROM public.user_profiles h WHERE h.id = b.owner_id AND lower(btrim(h.role)) = 'manager') THEN ' (Sales Head)' ELSE '' END,
+    b.total, b.pending, b.no_loc, b.no_photo, b.to_confirm, b.done_today, tk.id, tk.status::text, tk.due_date
   FROM b LEFT JOIN tk ON tk.assigned_to = b.owner_id
   ORDER BY b.owner_id IS NULL, b.pending DESC, b.owner_name;
 END $fn$;
