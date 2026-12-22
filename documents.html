@@ -111,6 +111,14 @@
     }
   </style>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v8">
+<style>
+    #printStudio{width:min(1280px,98vw);max-width:none;height:96vh;height:96dvh;max-height:98vh;padding:0;margin:auto;border:0;border-radius:12px;background:white;color:#102947;overflow:hidden}
+    #printStudio::backdrop{background:#10294788}
+    #printStudio[open]{display:flex;flex-direction:column}
+    #printStudio>div{display:flex;justify-content:space-between;align-items:center;padding:8px 14px}
+    #formatsFrame{width:100%;border:0;display:block;min-height:0;flex:1}
+  </style>
+  <script src="lwb-print-form.js?v=20261222"></script>
 </head>
 <body class="lwb-v2">
   <div id="loading" class="status">Checking account access...</div>
@@ -121,6 +129,7 @@
       <span class="dv-seg dv-tabs" id="tabs"></span>
       <span class="dv-sp"></span>
       <input class="dv-in" id="search" type="search" placeholder="Search document…" style="width:200px">
+      <button type="button" class="dv-btn" id="openFormats">Print Formats</button>
       <a class="dv-btn" href="rtgs-form.html" title="Akhand Anand Bank RTGS / NEFT form: fill and print">🏦 RTGS Form</a>
       <button type="button" class="dv-btn wa" id="shareSel" hidden>⤴ Share</button>
       <button type="button" class="dv-btn pri" id="addBtn">+ Add</button>
@@ -139,6 +148,10 @@
       </div>
     </div>
   </main>
+  <dialog id="printStudio" aria-label="Print Formats">
+    <div><b>Luxury Wrist Brand</b><button type="button" class="dv-btn" id="closeFormats">Close</button></div>
+    <iframe id="formatsFrame" title="Print Formats"></iframe>
+  </dialog>
   <script>
   'use strict';
   const client=supabase.createClient("https://qstgwhbgbznxemajtave.supabase.co","sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o");
@@ -596,6 +609,13 @@
   el("shareSel").onclick=()=>openShare([...sel]);
   (async()=>{
     me=await start();if(!me)return;
+    el("openFormats").onclick=()=>{
+      const frame=el("formatsFrame");
+      if(!window.LWBPrintTemplate){toast("Please reload to open print formats.","error");return}
+      el("printStudio").showModal();
+      if(!frame.srcdoc)frame.srcdoc=window.LWBPrintTemplate;
+    };
+    el("closeFormats").onclick=()=>el("printStudio").close();
     ERPShell.mount({role:me.realRole||me.role,name:me.name,onLogout:async()=>{await client.auth.signOut();location.replace("login.html")},group:"Accounts"});
     await load();
     el("loading").hidden=true;el("page").hidden=false;
