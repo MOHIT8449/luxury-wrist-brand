@@ -162,6 +162,13 @@ test('Saved shops: status, who and reason; a salesman sees only his own parties 
   assert.deepEqual([by('SHOP A1').status,by('SHOP A1').reason,by('SHOP A1').shop_photo2],['REJECTED','photo is not the shop',path('ravi',1)]);
   await call('select lwb_party_loc_decide($1,true)',[C(3)]); L=await list();
   assert.deepEqual([by('SHOP B1').status,by('SHOP B1').ok_by],['CONFIRMED','head']);
+  assert.deepEqual([by('SHOP B1').done,by('SHOP B1').today,by('SHOP A1').done,by('SHOP A1').today],[true,true,false,false]);
+  // Undo: back to waiting, nothing removed; only Admin / Sales Head; then it can be confirmed again
+  await as('amit'); await assert.rejects(call('select lwb_party_loc_undo($1)',[C(3)]),/Admin or Sales Head only/);
+  await as('admin'); await call('select lwb_party_loc_undo($1)',[C(3)]);
+  const p=await party(3); assert.deepEqual([p.geo_status,p.geo_ok_by,p.geo_by,p.geo_lat,p.shop_photo2],['PENDING',null,ids.amit,21.31,path('amit',3)]);
+  await assert.rejects(call('select lwb_party_loc_undo($1)',[C(3)]),/not confirmed/);
+  await call('select lwb_party_loc_decide($1,true)',[C(3)]);
   await as('amit'); assert.deepEqual((await list()).map(x=>x.party),['SHOP B1']);
   assert.deepEqual((await call('select name from storage.objects')).map(x=>x.name),[path('amit',3)]);
   await as('acc'); assert.deepEqual(await list(),[]);
