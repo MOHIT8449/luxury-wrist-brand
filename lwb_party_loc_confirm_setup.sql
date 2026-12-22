@@ -19,6 +19,8 @@
 --   * lwb_party_loc_list(): parties waiting (Admin / Sales Head). lwb_party_loc_decide(id, ok, note): Confirm ->
 --     CONFIRMED; Reject -> pin, shop photos and landmark cleared. Both mark every PARTY_LOC_CHECK bell of it read.
 --   * lwb_party_pins(): also returns geo_status (Party locations sheet shows "Unconfirmed").
+-- 22 Dec 2026 (Mohit): a salesman also saves locations at the shop (lwb_party_shop_task_setup.sql). His pin is PENDING
+-- too (same check), but the driver is NOT asked to save it again and never replaces it: Reached is not needed there.
 -- Safe to run again. Nothing in orders, stock, payments or Tally changes.
 SET lock_timeout = '20s';
 BEGIN;
@@ -37,6 +39,12 @@ DO $$ BEGIN
 END $$;
 CREATE INDEX IF NOT EXISTS lwb_customer_master_geo_pending_idx ON public.lwb_customer_master (geo_set_at DESC) WHERE geo_status = 'PENDING';
 
+-- A pin saved by a salesman (p_by = geo_by): the driver does not capture that shop again.
+CREATE OR REPLACE FUNCTION public.lwb_party_pin_by_sales(p_by uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$ SELECT EXISTS (SELECT 1 FROM public.user_profiles p WHERE p.id = p_by AND lower(btrim(p.role)) IN ('sales', 'salesman')) $fn$;
+REVOKE ALL ON FUNCTION public.lwb_party_pin_by_sales(uuid) FROM PUBLIC, anon, authenticated;
+
 -- Who set the pin decides its status.
 CREATE OR REPLACE FUNCTION public.lwb_party_geo_status_trg()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
@@ -45,7 +53,7 @@ DECLARE v_role text := (SELECT lower(btrim(p.role)) FROM public.user_profiles p 
 BEGIN
   IF NEW.geo_lat IS NULL THEN
     NEW.geo_status := NULL; NEW.geo_by := NULL; NEW.geo_acc := NULL; NEW.geo_order_id := NULL; NEW.geo_ok_by := NULL; NEW.geo_ok_at := NULL;
-  ELSIF v_role IS NULL OR v_role = 'driver' THEN
+  ELSIF v_role IS NULL OR v_role IN ('driver', 'sales', 'salesman') THEN
     NEW.geo_status := 'PENDING'; NEW.geo_by := auth.uid(); NEW.geo_ok_by := NULL; NEW.geo_ok_at := NULL;
   ELSE
     NEW.geo_status := 'CONFIRMED'; NEW.geo_ok_by := auth.uid(); NEW.geo_ok_at := now();
@@ -75,7 +83,10 @@ BEGIN
       || to_char(now() AT TIME ZONE 'Asia/Kolkata', 'DD Mon HH12:MI AM') || '. Confirm or reject it.',
     'PARTY_LOC_CHECK', NEW.geo_order_id, 'party', NEW.id::text
   FROM public.user_profiles p
-  WHERE p.active = true AND lower(btrim(p.role)) IN ('admin', 'manager');
+  WHERE p.active = true AND lower(btrim(p.role)) IN ('admin', 'manager')
+    -- Salesmen save many shops a day: one unread bell is enough, the popup and Approvals list every shop.
+    AND NOT (public.lwb_party_pin_by_sales(NEW.geo_by) AND EXISTS (SELECT 1 FROM public.erp_notifications n
+             WHERE n.user_id = p.id AND n.notification_type = 'PARTY_LOC_CHECK' AND NOT n.is_read));
   RETURN NULL;
 EXCEPTION WHEN OTHERS THEN RETURN NULL;   -- a bell never stops a pin save
 END $fn$;
@@ -94,7 +105,7 @@ CREATE OR REPLACE FUNCTION public.lwb_driver_reached(p_order_id uuid, p_lat doub
 AS $function$
 DECLARE
   v_role text; o jsonb; v_party text; v_order_no text; k text; g jsonb;
-  c record; v_pin boolean := false; v_far int; s public.lwb_gps_vstate%ROWTYPE; v_round timestamptz;
+  c record; v_open boolean; v_pin boolean := false; v_far int; s public.lwb_gps_vstate%ROWTYPE; v_round timestamptz;
 BEGIN
   SELECT lower(btrim(p.role)) INTO v_role FROM public.user_profiles p WHERE p.id = auth.uid() AND p.active = true;
   IF v_role IS DISTINCT FROM 'driver' THEN RAISE EXCEPTION 'Only the driver can mark Reached'; END IF;
@@ -113,17 +124,18 @@ BEGIN
   v_party := o->>'party_name'; v_order_no := o->>'order_no';
   k := nullif(upper(regexp_replace(coalesce(o->>'vehicle_no',''), '[^A-Za-z0-9]', '', 'g')), '');
 
-  -- Party pin: set it when the party has none or its pin still waits for the office (PENDING), and the fix is good.
-  SELECT cc.customer_code, cc.geo_lat, cc.geo_lng, cc.geo_status INTO c FROM public.lwb_customer_master cc
+  -- Party pin: set it when the party has none or a driver's pin still waits for the office (PENDING), and the fix is good.
+  SELECT cc.customer_code, cc.geo_lat, cc.geo_lng, cc.geo_status, cc.geo_by INTO c FROM public.lwb_customer_master cc
   WHERE lower(btrim(cc.customer_name)) = lower(btrim(v_party))
   ORDER BY cc.geo_lat IS NULL, cc.customer_code LIMIT 1;
   IF c.customer_code IS NOT NULL THEN
-    IF (c.geo_lat IS NULL OR c.geo_status = 'PENDING') AND coalesce(p_accuracy, 0) <= 150 THEN
+    v_open := c.geo_lat IS NULL OR (c.geo_status IS NOT DISTINCT FROM 'PENDING' AND NOT public.lwb_party_pin_by_sales(c.geo_by));
+    IF v_open AND coalesce(p_accuracy, 0) <= 150 THEN
       UPDATE public.lwb_customer_master SET geo_lat = p_lat, geo_lng = p_lng, geo_set_at = now(),
              geo_acc = p_accuracy, geo_order_id = p_order_id
       WHERE customer_code = c.customer_code AND (geo_lat IS NULL OR geo_status = 'PENDING');
       v_pin := FOUND;
-    ELSIF c.geo_lat IS NOT NULL AND c.geo_status IS DISTINCT FROM 'PENDING' THEN
+    ELSIF NOT v_open THEN
       v_far := round(public.lwb_geo_m(p_lat, p_lng, c.geo_lat, c.geo_lng));
       IF v_far <= 500 THEN v_far := NULL; END IF;
     END IF;
@@ -193,7 +205,8 @@ AS $fn$
     AND public.lwb_dtrip_role(auth.uid()) = 'driver'
     AND NOT EXISTS (SELECT 1 FROM public.lwb_customer_master c
                     WHERE lower(btrim(c.customer_name)) = lower(btrim(o.customer_name))
-                      AND c.geo_lat IS NOT NULL AND c.geo_status IS DISTINCT FROM 'PENDING')
+                      AND c.geo_lat IS NOT NULL
+                      AND (c.geo_status IS DISTINCT FROM 'PENDING' OR public.lwb_party_pin_by_sales(c.geo_by)))
 $fn$;
 REVOKE ALL ON FUNCTION public.lwb_dtrip_loc_todo() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.lwb_dtrip_loc_todo() TO authenticated;
@@ -209,7 +222,7 @@ BEGIN
       'id', c.id, 'code', c.customer_code, 'party', c.customer_name, 'city', c.city, 'area', c.area,
       'address', c.billing_address, 'mobile', c.mobile,
       'lat', c.geo_lat, 'lng', c.geo_lng, 'acc', c.geo_acc, 'at', c.geo_set_at,
-      'by', coalesce(dp.full_name, lg.by_name), 'order_no', o.order_no,
+      'by', coalesce(dp.full_name, lg.by_name), 'by_sales', public.lwb_party_pin_by_sales(c.geo_by), 'order_no', o.order_no,
       'landmark', c.landmark, 'shop_photo', c.shop_photo, 'shop_photo2', c.shop_photo2,
       'godown_m', (SELECT round(public.lwb_geo_m(c.geo_lat, c.geo_lng, (g->>'lat')::double precision, (g->>'lng')::double precision))
                    FROM (SELECT public.lwb_dtrip_godown() g) z WHERE g->>'lat' IS NOT NULL)
@@ -246,6 +259,14 @@ BEGIN
   END IF;
   UPDATE public.erp_notifications SET is_read = true
    WHERE notification_type = 'PARTY_LOC_CHECK' AND ref_id = p_id::text AND NOT is_read;
+  -- Rejected shop of a salesman: it is back in his list, tell him why.
+  IF NOT coalesce(p_ok, false) AND public.lwb_party_pin_by_sales(v.geo_by) THEN
+    INSERT INTO public.erp_notifications (user_id, title, message, notification_type, ref_type, ref_id)
+    VALUES (v.geo_by, 'Save the shop again: ' || v.customer_name,
+      left('The location and photo of ' || v.customer_name || ' were not accepted'
+        || coalesce('. Reason: ' || nullif(btrim(p_note), ''), '') || '. Go to the shop and save them again.', 600),
+      'PARTY_SHOP_REDO', 'party', p_id::text);
+  END IF;
   RETURN jsonb_build_object('ok', true, 'status', CASE WHEN p_ok THEN 'CONFIRMED' ELSE 'REJECTED' END, 'party', v.customer_name);
 END $fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_loc_decide(uuid, boolean, text) FROM PUBLIC, anon;
