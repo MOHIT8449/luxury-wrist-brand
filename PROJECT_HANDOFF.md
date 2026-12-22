@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 22 December 2026 — Shop location and photo when a party is made (Mohit)
+`party-place.js` (`LWBPartyPlace.mount`) is one box used by the New Party dialog of `order-entry.html` and the new / edit popup of
+`customer-master.html`: GPS, point on the map, Google Maps link (`/api/map-link` opens short links), shop photo, landmark, "Only picks up from our
+godown" (`lwb_customer_master.pickup_only`). It is optional: `lwb_party_place_save` saves what is given and `lwb_party_shop_new_task` gives the party's
+owner (salesman, else Sales Head) a one-shop task for the rest, due in 2 days. Bulk add and Excel call `lwb_party_shop_new_tasks`. Later changes from
+Party Master are Admin only. A pickup-only party gets the task at its first delivery PO. A map point has no accuracy, so the salesman's one still
+needs the office confirm. Files: `lwb_party_place_setup.sql`, `lwb_party_shop_task_setup.sql`. Test: `tests/party-shop-task`.
+
 ## 22 December 2026 — Tasks: board + every task opens with full details (Mohit)
 On a phone Tasks opened on the people overview, where the only "Tasks" button was hidden: nothing could be opened. Now `tasks.html` opens on **Tasks**
 (`task-board.js`, `LWBTaskBoard`): Board / List / Timeline, one card per piece of work however many people got it (grouped by the start of `auto_key`,
