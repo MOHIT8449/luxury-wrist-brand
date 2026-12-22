@@ -2,6 +2,12 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## 22 December 2026 — Send back: a wrong shop returns to the salesman as a task (Mohit)
+Saved shops: **Send back** (in place of Undo) on a confirmed shop, one popup with the reason: `lwb_party_loc_send_back()` = undo + reject. Reject and
+Send back both call `lwb_party_shop_redo_task()`: one task for that shop to the party's salesman (`auto_key PARTY_SHOP_REDO:<party id>`, due in
+2 days) + bell with the reason. It closes by itself when the shop is saved and moves along if the party gets another salesman. The Photo button
+is gone on confirmed cards for the office: press the picture. `ALTER TABLE lwb_tasks` runs only when the column is missing (it timed out behind a database copy).
+
 ## 22 December 2026 — Shop location check: only salesmen's locations (Mohit)
 A driver's pin (`lwb_party_pin_by_driver(geo_by, geo_status)`: driver login, or PENDING with no name) rings no bell and is not in
 `lwb_party_loc_list()` or Saved shops. The party stays in the salesman's Pending list and the salesman's location + photo replace it. Nothing is

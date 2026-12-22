@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <link rel="stylesheet" href="sales.css">
   <script src="erp-shell.js?v=20261222one"></script>
-  <script src="party-loc-confirm.js?v=20261222two"></script>
+  <script src="party-loc-confirm.js?v=20261222three"></script>
   <script src="sales-common.js"></script>
   <style>
     /* Mohit (22 Dec 2026, voice): every salesman saves the location and a shop photo of his own parties while standing at
@@ -159,20 +159,11 @@
           '<span class="ps-st">'+(w?"⏳ To confirm":r?"✗ Rejected":"✓ Confirmed")+'</span><b class="p">'+esc(x.party)+"</b><span>"+esc([x.area||x.city,x.landmark].filter(Boolean).join(" · "))+"</span>"+
           "<span>Saved by <b>"+esc(x.by||"Office")+"</b>"+(x.at?" · "+esc(when(x.at)):"")+"</span>"+
           (r?"<span>"+(x.reason?"Reason: <b>"+esc(x.reason)+"</b>":"Must be saved again")+"</span>":!w&&x.ok_by?"<span>Confirmed by <b>"+esc(x.ok_by)+"</b>"+(x.ok_at?" · "+esc(when(x.ok_at)):"")+"</span>":"")+
-          '<div class="ps-btns">'+(w&&head?'<button type="button" class="sl-btn" data-check="'+esc(x.id)+'">✓ Check</button>':'<button type="button" class="sl-btn ghost" data-view="'+esc(x.id)+'">📷 Photo</button>')+
-          '<a class="sl-btn ghost" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+Number(x.lat)+","+Number(x.lng)+'">🗺 Maps</a>'+(head&&!w&&!r?'<button type="button" class="sl-btn ghost ps-undo" data-undo="'+esc(x.id)+'">↩ Undo</button>':"")+"</div></div></article>"}).join("")+"</div>"+
+          '<div class="ps-btns">'+(w&&head?'<button type="button" class="sl-btn" data-check="'+esc(x.id)+'">✓ Check</button>':head&&!r?"":'<button type="button" class="sl-btn ghost" data-view="'+esc(x.id)+'">📷 Photo</button>')+
+          '<a class="sl-btn ghost" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+Number(x.lat)+","+Number(x.lng)+'">🗺 Maps</a>'+(head&&!w&&!r?'<button type="button" class="sl-btn ghost ps-undo" data-sback="'+esc(x.id)+'">↩ Send back</button>':"")+"</div></div></article>"}).join("")+"</div>"+
         (L.length>more?'<div class="ps-none"><button type="button" class="sl-btn ghost" data-more>Show more ('+fmt(L.length-more)+")</button></div>":"");
       el("list").querySelectorAll("[data-ph]").forEach(async b=>{const u=await pic(b.dataset.ph).catch(()=>null);
         if(u)b.style.backgroundImage='url("'+u.replace(/"/g,"%22")+'")';else b.textContent="Photo not available"});
-    }
-    // Undo: confirmed -> To confirm (nothing is deleted); the check popup opens at once, so it can be rejected (saved again) or confirmed.
-    async function undo(x,b){
-      b.disabled=true;
-      const {error}=await client.rpc("lwb_party_loc_undo",{p_id:x.id});
-      b.disabled=false;
-      if(error){toast("Not undone: "+setupMsg(error.message),"error");return}
-      toast("Back to To confirm · "+x.party,"success");
-      await load();LWBPartyLoc.open(x.id);
     }
     function draw(){
       if(tab==="saved"){drawSaved();return}
@@ -350,7 +341,7 @@
       el("kpis").addEventListener("keydown",e=>{const k=e.target.closest("[data-go]");if(k&&(e.key==="Enter"||e.key===" ")){e.preventDefault();jump(k.dataset.go)}});
       el("list").addEventListener("click",e=>{
         if(e.target.closest("[data-more]")){more+=60;draw();return}
-        const u=e.target.closest("[data-undo]"),ux=u&&saved.find(y=>y.id===u.dataset.undo);if(ux){undo(ux,u);return}
+        const u=e.target.closest("[data-sback]"),ux=u&&saved.find(y=>y.id===u.dataset.sback);if(ux){LWBPartyLoc.sendBack(ux);return}
         const c=e.target.closest("[data-check]");if(c){LWBPartyLoc.open(c.dataset.check);return}
         const v=e.target.closest("[data-view]"),x=v&&saved.find(y=>y.id===v.dataset.view);if(x)LWBPartyLoc.view(x);
       });
@@ -365,6 +356,8 @@
       };
       el("loading").hidden=true;el("page").hidden=false;
       await load();
+      // From the "Save the shop again" task: only that shop in the list.
+      const one=new URLSearchParams(location.search).get("shop"),ox=one&&rows.find(r=>r.customer_id===one);if(ox){el("q").value=ox.customer_name;setTab("pending")}
     })();
   </script>
 </body>
