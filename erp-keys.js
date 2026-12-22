@@ -409,7 +409,7 @@ tr[data-lwbk]:focus-visible{outline-offset:-2px}
 .lwbk-all{display:block;margin-top:8px;padding:8px;border-radius:8px;background:#f7f3e6;color:#0b2b30;font-weight:600;text-align:center;text-decoration:none}
 .lwbk-all:hover{background:#efe6c9}
 .lwbk-box kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid #cfd6d8;border-bottom-width:2px;border-radius:5px;background:#f7f9f9;font:600 12px/1.4 ui-monospace,Consolas,monospace;text-align:center}
-@media (pointer:coarse){.lwbk-tip{display:none!important}}
+@media (pointer:coarse),(max-width:980px){.lwbk-tip{display:none!important}}
 .lwbk-tip{position:fixed;right:14px;bottom:14px;z-index:5500;background:#0b2b30;color:#fff;border-radius:10px;padding:8px 12px;font:13px/1.3 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.2);display:flex;gap:10px;align-items:center}
 .lwbk-tip button{border:0;background:#c9b26a;color:#0b2b30;border-radius:7px;padding:4px 9px;font-weight:700;cursor:pointer}`;
 
@@ -426,7 +426,7 @@ tr[data-lwbk]:focus-visible{outline-offset:-2px}
     },900);
     // One-time tip on a computer.
     let seen="1";try{seen=localStorage.getItem("lwbk-tip")}catch(e){}
-    if(!seen&&matchMedia("(pointer:fine)").matches&&!/login\.html$/.test(location.pathname)){
+    if(!seen&&matchMedia("(pointer:fine) and (min-width:981px)").matches&&!/login\.html$/.test(location.pathname)){
       const tip=D.createElement("div");tip.className="lwbk-tip";
       tip.innerHTML='<span>⌨ Do all work from the keyboard: press <b>?</b></span><button type="button">OK</button>';
       const done=()=>{tip.remove();try{localStorage.setItem("lwbk-tip","1")}catch(e){}};
