@@ -214,6 +214,7 @@
       ["Complaint box","mega","complaint-box.html","complaint"],
       ["Manage users","lock","users.html","users login access"],
       ["Staff app use","users","staff-app.html","staff app"],
+      ["User activity","chart","user-activity.html","user activity heatmap staff work log"],
       ["Settings","gear","settings.html","settings"],
       ["Change history","hist","change-history.html","history audit"]]]];
   const MAIN_SET=new Set(["New PO","Receive payment","Party ledger","Stock now","New purchase","Party master","Approvals"]),MAIN=t=>MAIN_SET.has(t.t);

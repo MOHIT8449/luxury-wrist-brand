@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <title>User Activity | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script><script src="erp-period.js"></script><script src="erp-recent.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
+  <link rel="stylesheet" href="sales.css">
+  <script src="erp-shell.js?v=20261219od"></script>
+  <script src="sales-common.js"></script>
+  <style>
+    /* User Activity (Mohit, 22 Dec 2026): who works when, what came of it, and the log. Admin only.
+       Data: lwb_user_activity_summary() / lwb_user_activity_log() (lwb_user_activity_setup.sql). */
+    .ua-head{gap:8px;flex-wrap:wrap}
+    .ua-cmp{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+    .ua-cmp input{appearance:none;width:34px;height:20px;border-radius:20px!important;background:#c5cfcd;position:relative;margin:0;cursor:pointer;flex:none;transition:background .15s}
+    .ua-cmp input::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+    /* On the dark title bar (lwb-neon.css paints every input white): grey = off, lime = on. */
+    html body.erp.lwb-v2 .erp-main .ua-head .ua-cmp input#cmp{background:#7b8482!important;border:0!important;box-shadow:none!important}
+    html body.erp.lwb-v2 .erp-main .ua-head .ua-cmp input#cmp:checked{background:#c8ff00!important}
+    .ua-cmp input:checked::after{left:16px;background:#121512}
+    .ua-cmp input:focus-visible{outline:2px solid #c9a24a;outline-offset:2px}
+    .ua-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+    .ua-chip{padding:5px 12px;border-radius:99px!important;background:#fff;border:1px solid var(--erp-line);font:600 12.5px inherit;font-family:inherit;color:inherit;cursor:pointer;white-space:nowrap}
+    .ua-chip.on{background:#00434d;color:#fff;border-color:#00434d}
+    .ua-top{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:14px;margin-bottom:14px;align-items:start}
+    .ua-card{background:#fff;border:1px solid var(--v2-line,#e3e9e7);border-radius:16px;box-shadow:var(--v2-sh);padding:14px 16px;min-width:0}
+    .ua-ch{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:10px}
+    .ua-ch h2{margin:0;font:800 15.5px var(--v2-num,inherit)}
+    .ua-ch small{color:var(--erp-muted);font-size:12px}
+    .ua-seg{margin-left:auto;display:inline-flex;border:1px solid var(--erp-line);border-radius:10px;overflow:hidden}
+    .ua-seg button{border:0;border-radius:0!important;background:#fff;font:600 12.5px inherit;font-family:inherit;padding:5px 12px;cursor:pointer;color:inherit}
+    .ua-seg button.on{background:#00434d;color:#fff}
+    .ua-map{display:grid;gap:2px;align-items:center}
+    .ua-nm{border:0;background:none;padding:0 6px 0 0;font:600 12.5px inherit;font-family:inherit;color:inherit;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;min-width:0;height:22px}
+    .ua-nm:hover{text-decoration:underline}
+    .ua-c{border:0;padding:0;height:22px;border-radius:4px!important;min-width:0;background:#eef2f1}
+    body.lwb-v2 .erp-main .ua-map .ua-c{border-radius:4px!important;height:22px;min-height:0!important}
+    body.lwb-v2 .erp-main .ua-map .ua-nm{min-height:0!important}
+    .ua-c.b1{background:#c3dcd9}.ua-c.b2{background:#8dbab7}.ua-c.b3{background:#4f9094}.ua-c.b4{background:#1d6670}.ua-c.b5{background:#003c46}
+    button.ua-c{cursor:pointer}button.ua-c:hover,button.ua-c:focus-visible{outline:2px solid #c9a24a;outline-offset:1px}
+    .ua-c.sel{outline:2px solid #c39a3c;outline-offset:1px}
+    .ua-map .dim{opacity:.35}
+    .ua-tot{text-align:right;font-weight:800;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .ua-tot small{display:inline-block;width:56px;font-weight:600;font-size:11px}
+    .ua-x{font-size:10.5px;color:var(--erp-muted);text-align:center;white-space:nowrap;overflow:visible}
+    .ua-leg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:10px;font-size:11.5px;color:var(--erp-muted)}
+    .ua-leg span{display:inline-flex;align-items:center;gap:4px}.ua-leg i{width:14px;height:12px;border-radius:3px;display:inline-block}
+    .ua-idle{margin-top:8px;font-size:12px;color:var(--erp-muted)}.ua-idle b{color:#9a5b00}
+    .ua-up{color:#0f7a43}.ua-dn{color:#b3261e}
+    .ua-big{font:800 32px/1.1 var(--v2-num,inherit);letter-spacing:-.5px}.ua-big span{font-size:15px;font-weight:700;margin-left:5px}
+    .ua-vs{font-size:12.5px;color:var(--erp-muted);margin:4px 0 12px}.ua-vs b{font-weight:700}
+    .ua-bar{display:flex;gap:2px;height:14px;margin-bottom:12px}.ua-bar i{display:block;border-radius:3px;min-width:3px}
+    .ua-o{display:grid;grid-template-columns:12px minmax(0,1fr) auto 44px 58px;gap:8px;align-items:center;width:100%;border:0;border-top:1px solid var(--v2-line2,#eef2f1);border-radius:0!important;background:none;padding:8px 2px;font:inherit;font-size:13.5px;color:inherit;text-align:left;cursor:pointer}
+    .ua-o:hover{background:#fbf6e9}.ua-o i{width:10px;height:10px;border-radius:3px}
+    .ua-o b{font-weight:800;font-variant-numeric:tabular-nums}.ua-o small{color:var(--erp-muted);text-align:right;font-size:12px;white-space:nowrap}.ua-o small.ua-up{color:#0f7a43}.ua-o small.ua-dn{color:#b3261e}
+    .ua-tabs{display:flex;flex-wrap:wrap;gap:6px}
+    .ua-lt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px}
+    .ua-lt input{flex:1 1 200px;max-width:320px;height:36px;border:1px solid var(--erp-line);padding:0 12px;font:inherit;font-size:13.5px;margin-left:auto;min-width:0}
+    .ua-fil{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.ua-fil:empty{display:none}
+    .ua-fil button{border:1px solid #e4c77a;background:#fbf6e9;border-radius:99px!important;padding:3px 10px;font:600 12px inherit;font-family:inherit;cursor:pointer;color:#5c4510}
+    .ua-r{display:grid;grid-template-columns:96px minmax(0,1.1fr) minmax(0,2.4fr) 92px minmax(0,1.2fr);gap:2px 12px;align-items:center;padding:8px 6px;border-top:1px solid var(--v2-line2,#eef2f1);font-size:13.5px}
+    .ua-r.h{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;color:var(--erp-muted);background:#f7f9f8;border-top:0;border-radius:8px;padding:7px 6px}
+    .ua-r.go{cursor:pointer}.ua-r.go:hover{background:#fbf6e9}
+    .ua-r>div{min-width:0;overflow-wrap:anywhere}
+    .ua-r small{color:var(--erp-muted);font-size:12px}
+    .ua-t{font-variant-numeric:tabular-nums;color:var(--erp-muted);font-size:12.5px;white-space:nowrap}.ua-t b{color:var(--erp-ink)}
+    .ua-u{display:flex;align-items:center;gap:8px}.ua-u>span:last-child{min-width:0}
+    .ua-u b,.ua-u small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ua-u b{font-size:13px}
+    .ua-av{width:28px;height:28px;border-radius:50%;background:#e3eeec;color:#00434d;display:grid;place-content:center;font-weight:800;font-size:11px;flex:none}
+    .ua-a b{display:block}.ua-a .amt{color:var(--erp-ink);font-weight:700;white-space:nowrap}
+    .ua-b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap}
+    .ua-b.APPROVED{background:#e2f3e9;color:#0c6438}.ua-b.ADDED{background:#e5eefb;color:#174f9f}.ua-b.EDITED{background:#fbf0d9;color:#7a5200}
+    .ua-b.REMOVED{background:#f0e8f4;color:#6a3f7f}.ua-b.REJECTED{background:#fde7e5;color:#a61b15}
+    .ua-w{color:#9a5b00;font-weight:700}
+    .ua-more{grid-column:1/-1;display:grid;gap:3px;background:#f7f9f8;border-radius:10px;padding:8px 12px;font-size:12.5px;margin-top:4px;cursor:default}
+    .ua-more del{color:#b3261e}.ua-more ins{color:#0f7a43;text-decoration:none;font-weight:600}
+    .ua-foot{display:flex;justify-content:center;padding:10px 0 0}
+    .ua-tip{position:fixed;z-index:9999;pointer-events:none;background:#0f1f23;color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.45;max-width:230px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+    .ua-tip b{display:block;font-size:12.5px}
+    @media(max-width:1000px){.ua-top{grid-template-columns:minmax(0,1fr)}}
+    @media(max-width:760px){
+      .ua-w2{display:none}html body.erp.lwb-v2 .erp-main .ua-head{flex-wrap:nowrap!important}.ua-head h1{white-space:nowrap}
+      .ua-card{padding:12px 12px;border-radius:14px}
+      .ua-chips{gap:5px}.ua-chip{padding:4px 9px;font-size:12px}
+      .ua-nm{font-size:11.5px;padding-right:3px}.ua-map{gap:1.5px}body.lwb-v2 .erp-main .ua-map .ua-c{border-radius:3px!important;height:28px}.ua-nm{height:28px}
+      .ua-ch #mapSub{order:3;flex-basis:100%}
+      .ua-tot{font-size:12px}.ua-tot small{display:none}.ua-x{font-size:9.5px}
+      .ua-lt input{max-width:none;flex-basis:100%;margin-left:0}
+      .ua-r.h{display:none}
+      .ua-r{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:9px 2px}
+      .ua-u{grid-column:1;grid-row:1}.ua-t{grid-column:2;grid-row:1;text-align:right}
+      .ua-a{grid-column:1;grid-row:2}.ua-oc{grid-column:2;grid-row:2;text-align:right;align-self:start}
+      .ua-d{grid-column:1/-1;font-size:12.5px}.ua-d:empty{display:none}.ua-d::before{content:"Decided by: ";color:var(--erp-muted)}
+    }
+    [hidden]{display:none!important}
+  </style>
+<link rel="stylesheet" href="lwb-v2.css?v=20261219v10">
+</head>
+<body class="lwb-v2">
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main" hidden>
+    <div class="erp-pagehead ua-head"><h1>User Activity</h1>
+      <button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Everything saved in the ERP, by login. All saves for one PO in the same minute count as one action. Screens opened, prints and automatic work are not counted. A driver or helper without a login is not here. Recording started on 5 Nov 2026 and is kept for 400 days.">i</button>
+      <span class="grow"></span>
+      <label class="ua-cmp"><input type="checkbox" id="cmp"><span>Compare<span class="ua-w2"> with previous</span></span></label>
+      <button type="button" class="sl-btn ghost" id="excel">Excel</button></div>
+    <div class="ua-chips" id="roles"></div>
+    <div class="ua-top">
+      <section class="ua-card"><div class="ua-ch"><h2>When users work</h2><small id="mapSub"></small>
+        <div class="ua-seg" id="seg"><button type="button" data-m="hour">By hour</button><button type="button" data-m="day">By day</button></div></div>
+        <div id="map"></div></section>
+      <section class="ua-card"><div class="ua-ch"><h2>Outcomes</h2><small id="outSub"></small></div><div id="out"></div></section>
+    </div>
+    <section class="ua-card"><div class="ua-ch"><h2>Log</h2><small>Newest first. Press a line to see what changed.</small></div>
+      <div class="ua-lt"><div class="ua-tabs" id="tabs"></div><input id="q" type="search" placeholder="PO no., party or record" autocomplete="off" aria-label="Search the log"></div>
+      <div class="ua-fil" id="fil"></div><div id="log"></div></section>
+  </main>
+  <div class="ua-tip" id="tip" hidden></div>
+  <script>
+    const S=LWBSales,{client,el,esc,fmt}=S,P=LWBPeriod;
+    const PAGE=50;
+    const OUT=[["APPROVED","Approved","#1a9c5b"],["ADDED","Added","#1d5fbf"],["EDITED","Edited","#c9922e"],["REMOVED","Deleted / Cancelled","#8a5a9e"],["REJECTED","Rejected","#c4231d"]];
+    const OUT_NAME=Object.fromEntries(OUT.map(o=>[o[0],o[1]]));
+    const ROLE={admin:"Admin",manager:"Sales Head",accounts:"Accounts",cashier:"Cashier",sales:"Salesman",warehouse:"Godown Manager",transport:"Transport",driver:"Driver"};
+    const NAME={orders:"PO",order_items:"PO items",dispatch_assignments:"Vehicle on PO",sku_master:"SKU",tax_invoices:"Bill",user_profiles:"User login",sales_returns:"Sales return",credit_notes:"Credit note",
+      lwb_customer_master:"Party",lwb_payment_collections:"Payment collection",lwb_acc_entries:"Accounts entry",lwb_acc_verify:"Accounts entry checked",lwb_acc_banks:"Bank",lwb_acc_cheques:"Cheque",
+      lwb_acc_staff:"Staff",lwb_acc_shift_handovers:"Cash handover",lwb_tally_payments:"Party payment",lwb_tally_invoices:"Party bill",lwb_tally_notes:"Party note",lwb_party_returns:"Party return",
+      lwb_supplier_master:"Supplier",lwb_vehicles:"Vehicle",lwb_drivers:"Driver",lwb_vehicle_trips:"Vehicle trip",lwb_dtrip:"Driver trip",lwb_delivery_reports:"Delivery report",
+      lwb_po_out_delivery:"PO sent for delivery",lwb_admin_order_marks:"PO marked",lwb_order_landing:"PO landing",lwb_order_pickup:"Self pickup",lwb_quick_slips:"Quick slip",lwb_documents:"Document",
+      lwb_goods_inward:"Goods inward",lwb_purchase_checks:"Purchase check",lwb_purchase_stage:"Purchase step",lwb_ecrs_days:"ECRS day",lwb_ecrs_trucks:"ECRS truck",lwb_stock_moves:"Stock transfer",
+      lwb_bill_changes:"Bill change",lwb_bill_mismatches:"Bill mismatch",lwb_bill_type_flags:"Bill type",lwb_loading_qty_checks:"Loading quantity",lwb_rate_approvals:"Rate approval",lwb_party_rate_asks:"Rate request",
+      lwb_payment_claims:"Payment claim",lwb_payment_followups:"Payment follow-up",lwb_receipt_edit_ask:"Receipt edit",lwb_gate_returns:"Gate return",lwb_gate_duty:"Gate duty",lwb_tasks:"Task",lwb_dial_calls:"Phone call",
+      lwb_sp_entries:"Sheet / pallet entry",lwb_bank_stmt_lines:"Bank statement line",lwb_bank_payer_map:"Bank payer",lwb_stts_sales:"STTS sale",lwb_stts_claims:"STTS claim",lwb_complaints:"Complaint"};
+    const nameOf=t=>NAME[t]||String(t||"").replace(/^lwb_/,"").replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
+    const NICE={loaded_qty:"Loaded cases",approved_qty:"Approved cases",ordered_qty:"Ordered cases",geo_status:"Shop location",geo_lat:"Latitude",geo_lng:"Longitude",total_amount:"Amount",customer_name:"Party",sku_name:"SKU",order_no:"PO no."};
+    const nice=k=>NICE[k]||String(k).replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
+    const val=v=>{if(v==null||v==="")return "—";const s=typeof v==="object"?JSON.stringify(v):String(v).replace(/^[A-Za-z]+(_[A-Za-z]+)+$/,x=>nice(x.toLowerCase()));return s.length>90?s.slice(0,90)+"…":s};
+    const title=s=>String(s||"").toLowerCase().replace(/(^|[\s.])\S/g,c=>c.toUpperCase());
+    const dm=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
+    const span=(a,b)=>a===b?dm(a):dm(a)+" to "+dm(b);
+    const h12=h=>(h%12||12)+(h<12?" am":" pm");
+
+    let sum=null,users=new Map(),role="",mode="hour",pick={},tab="",rows=[],counts={},seq=0,sseq=0,timer=null,range=P.get();
+    let cmp=true;try{cmp=localStorage.getItem("lwbUaCompare")!=="0"}catch(e){}
+
+    const inRole=id=>{const u=users.get(id);return !!u&&(!role||u.role===role)};
+    const add=(m,k,n)=>m.set(k,(m.get(k)||0)+n);
+
+    function drawRoles(){
+      const has=new Set([...users.values()].map(u=>u.role));
+      el("roles").innerHTML=[["","All users"],...Object.entries(ROLE).filter(r=>has.has(r[0]))].map(([k,n])=>'<button type="button" class="ua-chip'+(k===role?" on":"")+'" data-role="'+k+'" aria-pressed="'+(k===role)+'">'+esc(n)+"</button>").join("");
+    }
+    // % change against the previous period; null when it cannot be compared.
+    const change=(n,p)=>!cmp||!sum.prev_ok||!p?null:Math.round((n-p)/p*100);
+    // More deleted / rejected is not good news: colours turned round (bad).
+    const arrow=(c,bad)=>c==null?"":'<span class="'+(!c?"":(c>0)!==!!bad?"ua-up":"ua-dn")+'">'+(c>0?"▲ ":c<0?"▼ ":"")+Math.abs(c)+"%</span>";
+
+    // Columns of the heatmap: hours of the day, or days (weeks / months when the period is long).
+    function columns(){
+      if(mode==="hour"){
+        const hs=sum.hours.filter(x=>inRole(x[0])).map(x=>x[1]),a=Math.min(9,...hs),b=Math.max(19,...hs),c=[];
+        for(let h=a;h<=b;h++)c.push({k:h,l:String(h%12||12)+(h===a||h===12||h===b?(h<12?"am":"pm"):""),t:h12(h)+" to "+h12((h+1)%24),pick:{hour:h}});
+        return {c,of:h=>h};
+      }
+      const step=range.days<=31?1:range.days<=217?7:31,c=[];
+      for(let d=range.from,i=0;d<=range.to;d=P.shift(d,step),i++){const e=P.shift(d,step-1),to=e>range.to?range.to:e;c.push({k:i,l:step===1?String(+d.slice(8)):dm(d),t:span(d,to),pick:{from:d,to}})}
+      const every=Math.ceil(c.length/(innerWidth<760?8:16));c.forEach((x,i)=>{if(i%every)x.l=""});
+      return {c,of:d=>Math.floor((P.span(range.from,d)-1)/step)};
+    }
+    function drawMap(){
+      const {c,of}=columns(),cells=new Map(),tot=new Map(),prev=new Map(),det=new Map();
+      for(const x of sum.hours)if(inRole(x[0])){add(tot,x[0],x[3]);if(mode==="hour"){add(cells,x[0]+"|"+x[1],x[3]);add(det,x[0]+"|"+x[1]+"|"+x[2],x[3])}}
+      if(mode==="day")for(const x of sum.days)if(inRole(x[0]))add(cells,x[0]+"|"+of(x[1]),x[2]);
+      for(const x of sum.prev)add(prev,x[0],x[2]);
+      const list=[...tot.keys()].sort((a,b)=>tot.get(b)-tot.get(a));
+      el("mapSub").textContent=(mode==="hour"?"Actions in each hour of the day, ":"Actions per day, ")+range.text;
+      if(!list.length){el("map").innerHTML='<div class="erp-empty">No activity in this period.</div>'}
+      else{
+        // Five steps, equal share of the busy cells in each, so one very busy user does not wash out the others.
+        const v=[...cells.values()].sort((a,b)=>a-b),cut=[...new Set([.2,.4,.6,.8].map(q=>v[Math.floor(q*(v.length-1))]).concat(v[v.length-1]))];
+        const lvl=n=>{if(!n)return 0;const i=cut.findIndex(x=>n<=x);return cut.length<5?Math.round((i+1)*5/cut.length):i+1};
+        const phone=innerWidth<760,on=pick.user||pick.hour!=null||pick.from;
+        const hit=(u,x)=>(!pick.user||pick.user===u)&&(pick.hour==null||pick.hour===x.pick.hour)&&(!pick.from||pick.from===x.pick.from);
+        let h='<div class="ua-map" style="grid-template-columns:'+(phone?"88px":"minmax(110px,150px)")+" repeat("+c.length+",minmax(0,1fr)) "+(phone?"32px":"104px")+'">';
+        for(const u of list){
+          const n=esc(title(users.get(u).name)),off=on&&pick.user&&pick.user!==u;
+          h+='<button type="button" class="ua-nm'+(off?" dim":"")+'" data-u="'+esc(u)+'" title="'+n+'">'+n+"</button>";
+          c.forEach((x,i)=>{const k=u+"|"+x.k,m=cells.get(k)||0,cl="ua-c b"+lvl(m)+(on?hit(u,x)?(pick.hour!=null||pick.from?" sel":""):" dim":"");
+            h+=m?'<button type="button" class="'+cl+'" data-u="'+esc(u)+'" data-i="'+i+'" data-n="'+m+'" aria-label="'+n+", "+esc(x.t)+": "+m+' actions"></button>':'<span class="'+cl+'"></span>'});
+          h+='<span class="ua-tot'+(off?" dim":"")+'">'+fmt(tot.get(u))+"<small>"+arrow(change(tot.get(u),prev.get(u)||0))+"</small></span>";
+        }
+        h+="<span></span>"+c.map(x=>'<span class="ua-x">'+esc(x.l)+"</span>").join("")+'<span class="ua-x" style="text-align:right">Total</span></div>';
+        h+='<div class="ua-leg"><span>Actions'+(mode==="hour"?" in the hour":"")+":</span><span><i style=\"background:#eef2f1\"></i>0</span>"+cut.map((x,i)=>{const a=i?cut[i-1]+1:1;return '<span><i class="ua-c b'+lvl(x)+'"></i>'+(a===x?a:a+"–"+x)+"</span>"}).join("")+"</div>";
+        el("map").innerHTML=h;el("map")._c=c;el("map")._d=det;
+      }
+      const idle=[...users.values()].filter(u=>u.active&&inRole(u.id)&&!tot.has(u.id));
+      if(idle.length)el("map").insertAdjacentHTML("beforeend",'<div class="ua-idle"><b>No work saved in this period ('+idle.length+"):</b> "+idle.map(u=>esc(title(u.name))).join(", ")+"</div>");
+    }
+    function drawOut(){
+      const now=new Map(),was=new Map();
+      for(const x of sum.hours)if(inRole(x[0]))add(now,x[2],x[3]);
+      for(const x of sum.prev)if(inRole(x[0]))add(was,x[1],x[2]);
+      const t=[...now.values()].reduce((a,b)=>a+b,0),p=[...was.values()].reduce((a,b)=>a+b,0),pt=P.shift(range.from,-1),pf=P.shift(range.from,-range.days),c=change(t,p);
+      el("outSub").textContent=(role?ROLE[role]+", ":"")+range.text;
+      const vs=!cmp?"":!sum.prev_ok?"No full record of "+span(pf,pt)+" to compare. Recording started on "+(sum.since?dm(sum.since):"—")+".":
+        (c==null?"":"<b>"+arrow(c)+"</b> ")+"against "+span(pf,pt)+" ("+fmt(p)+")";
+      el("out").innerHTML='<div class="ua-big">'+fmt(t)+"<span>actions</span></div>"+'<div class="ua-vs">'+vs+"</div>"+
+        '<div class="ua-bar" aria-hidden="true">'+OUT.filter(o=>now.get(o[0])).map(o=>'<i style="flex:'+now.get(o[0])+" 1 0;background:"+o[2]+'"></i>').join("")+"</div>"+
+        OUT.map(o=>{const n=now.get(o[0])||0,d=change(n,was.get(o[0])||0);
+          return '<button type="button" class="ua-o" data-o="'+o[0]+'"><i style="background:'+o[2]+'"></i><span>'+o[1]+"</span><b>"+fmt(n)+"</b><small>"+(t?Math.round(n/t*100):0)+"%</small><small>"+arrow(d,o[0]==="REMOVED"||o[0]==="REJECTED")+"</small></button>"}).join("");
+    }
+    async function load(){
+      const my=++sseq;range=P.get();
+      el("map").innerHTML=el("out").innerHTML='<div class="erp-empty">Loading...</div>';
+      const r=await client.rpc("lwb_user_activity_summary",{p_from:range.from,p_to:range.to});
+      if(my!==sseq)return;
+      if(r.error){sum=null;el("map").innerHTML='<div class="sl-msg">'+esc(r.error.message)+"</div>";el("out").innerHTML="";return}
+      sum=r.data;users=new Map(sum.users.map(u=>[u.id,u]));
+      if(role&&![...users.values()].some(u=>u.role===role))role="";
+      drawRoles();drawMap();drawOut();loadLog();
+    }
+
+    // ---- Log ----
+    const args=(off,lim)=>({p_from:pick.from||range.from,p_to:pick.to||range.to,p_users:pick.user?[pick.user]:role?[...users.values()].filter(u=>u.role===role).map(u=>u.id):null,
+      p_outcome:tab||null,p_hour:pick.hour==null?null:pick.hour,p_q:el("q").value.trim()||null,p_limit:lim,p_offset:off});
+    async function loadLog(more){
+      const my=++seq;if(!more){rows=[];el("log").innerHTML='<div class="erp-empty">Loading...</div>'}
+      const r=await client.rpc("lwb_user_activity_log",args(more?rows.length:0,PAGE));
+      if(my!==seq)return;
+      if(r.error){el("log").innerHTML='<div class="sl-msg">'+esc(r.error.message)+"</div>";return}
+      counts=r.data.counts||{};rows=rows.concat(r.data.rows||[]);drawLog();
+    }
+    // What was done, in words.
+    function what(r){
+      const c=r.changes||{},k=r.act==="UPDATE"?c:{};
+      if(r.tbl==="orders"){
+        if(r.act==="INSERT")return "New PO";
+        if(r.outcome==="APPROVED")return "PO approved";if(r.outcome==="REJECTED")return "PO rejected";if(r.outcome==="REMOVED")return r.act==="DELETE"?"PO deleted":"PO cancelled";
+        return {loaded:"PO loaded",loading:"Loading started",transport_allocated:"Vehicle given to PO",approved:"PO back to approved",pending_approval:"PO sent for approval",delivered:"PO delivered"}[r.st]||"PO changed";
+      }
+      if(r.tbl==="lwb_customer_master"&&r.act==="UPDATE"){
+        if("geo_status" in k)return {CONFIRMED:"Shop location confirmed",PENDING:"Shop location saved",REJECTED:"Shop location rejected"}[k.geo_status[1]]||"Shop location removed";
+        if("shop_photo" in k||"shop_photo2" in k)return "Shop photo saved";
+        return "Party details changed";
+      }
+      if(r.tbl==="lwb_dtrip"&&r.st)return "Driver trip: "+r.st;
+      if(r.tbl==="lwb_tasks")return r.act==="INSERT"?"New task":r.st==="done"?"Task done":"Task updated";
+      return nameOf(r.tbl);
+    }
+    function sub(r){
+      const a=[];
+      if(r.po){a.push(esc(r.po));if(r.party)a.push(esc(r.party))}
+      if(r.label&&r.label!==r.po&&r.label!==r.party)a.push(esc(r.label));
+      if(!r.po&&r.saves>1)a.push("<b>"+fmt(r.saves)+" entries together</b>");
+      if(r.po&&r.amount)a.push('<span class="amt">₹'+fmt(r.amount)+"</span>");
+      return a.join(" · ");
+    }
+    function decided(r){
+      const me=users.get(r.user_id),by=n=>n?esc(title(n)):"";
+      if(["APPROVED","REJECTED"].includes(r.outcome))return by(me&&me.name);
+      if(r.po&&["orders","order_items","dispatch_assignments"].includes(r.tbl)){const s=String(r.po_status||"").toLowerCase();
+        return s==="pending_approval"?'<span class="ua-w">Waiting for approval</span>':/^cancel/.test(s)?"Cancelled"+(r.po_by?" by "+by(r.po_by):""):by(r.po_by)}
+      return r.dec_by?(r.dec==="REJECTED"?"Rejected by ":"")+by(r.dec_by):"";
+    }
+    const HIDE=/^(id|created_at|updated_at|created_by|updated_by)$|_id$/;
+    function detail(r){
+      const c=r.changes||{},ks=Object.keys(c).filter(k=>!HIDE.test(k)&&(r.act==="UPDATE"||(c[k]!=null&&c[k]!=="")));
+      if(!ks.length)return "<span>No more details recorded.</span>";
+      return ks.slice(0,14).map(k=>"<span><b>"+esc(nice(k))+":</b> "+(r.act==="UPDATE"?"<del>"+esc(val(c[k][0]))+"</del> → <ins>"+esc(val(c[k][1]))+"</ins>":esc(val(c[k])))+"</span>").join("")+(ks.length>14?"<span>+ "+(ks.length-14)+" more in Change History</span>":"");
+    }
+    function drawLog(){
+      const all=OUT.reduce((a,o)=>a+(counts[o[0]]||0),0),tot=tab?counts[tab]||0:all;
+      el("tabs").innerHTML=[["","All",all],...OUT.map(o=>[o[0],o[1],counts[o[0]]||0])].map(([k,n,c])=>'<button type="button" class="ua-chip'+(k===tab?" on":"")+'" data-o="'+k+'" aria-pressed="'+(k===tab)+'">'+esc(n)+" "+fmt(c)+"</button>").join("");
+      const f=[];
+      if(pick.user)f.push(["user",title(users.get(pick.user).name)]);
+      if(pick.hour!=null)f.push(["hour",h12(pick.hour)+" to "+h12((pick.hour+1)%24)]);
+      if(pick.from)f.push(["from",span(pick.from,pick.to)]);
+      el("fil").innerHTML=f.map(x=>'<button type="button" data-x="'+x[0]+'" aria-label="Remove filter '+esc(x[1])+'">'+esc(x[1])+" ✕</button>").join("");
+      if(!rows.length){el("log").innerHTML='<div class="erp-empty">No action found.</div>';return}
+      el("log").innerHTML='<div class="ua-r h"><div>Time</div><div>User</div><div>Action</div><div>Outcome</div><div>Decided by</div></div>'+rows.map((r,i)=>{
+        const u=users.get(r.user_id)||{name:"Unknown login",role:""},t=new Date(r.at),n=title(u.name);
+        return '<div class="ua-r go" data-i="'+i+'" tabindex="0" role="button" aria-expanded="false"><div class="ua-t">'+esc(dm(S.isoDay(t)))+" <b>"+t.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"})+"</b></div>"+
+          '<div class="ua-u"><span class="ua-av" aria-hidden="true">'+esc(n.split(/\s+/).map(w=>w[0]).slice(0,2).join(""))+"</span><span><b>"+esc(n)+"</b><small>"+esc(ROLE[u.role]||u.role)+"</small></span></div>"+
+          '<div class="ua-a"><b>'+esc(what(r))+"</b><small>"+sub(r)+'</small></div><div class="ua-oc"><span class="ua-b '+esc(r.outcome)+'">'+esc(r.outcome==="REMOVED"?(r.act==="DELETE"?"Deleted":"Cancelled"):OUT_NAME[r.outcome])+'</span></div><div class="ua-d">'+decided(r)+"</div></div>"}).join("")+
+        (rows.length<tot?'<div class="ua-foot"><button type="button" class="sl-btn ghost small" id="more">Load more ('+fmt(rows.length)+" of "+fmt(tot)+")</button></div>":"");
+    }
+    function open(x){
+      const m=x.querySelector(".ua-more");if(m){m.remove();x.setAttribute("aria-expanded","false");return}
+      x.insertAdjacentHTML("beforeend",'<div class="ua-more">'+detail(rows[+x.dataset.i])+"</div>");x.setAttribute("aria-expanded","true");
+    }
+    async function excel(){
+      const b=el("excel");b.disabled=true;
+      try{
+        const all=[];
+        for(let off=0;off<5000;off+=500){const r=await client.rpc("lwb_user_activity_log",args(off,500));if(r.error)throw r.error;all.push(...r.data.rows);if(r.data.rows.length<500)break}
+        const txt=h=>{const d=document.createElement("div");d.innerHTML=h;return d.textContent};
+        await S.excel("User Activity "+(pick.from||range.from)+" to "+(pick.to||range.to),[{name:"User Activity",title:"LWB User Activity",head:["Time","User","Role","Action","Record","Outcome","Decided by"],
+          rows:all.map(r=>{const u=users.get(r.user_id)||{};return [LWBDate.dt(r.at),u.name||"",ROLE[u.role]||"",what(r),txt(sub(r)),OUT_NAME[r.outcome],txt(decided(r))]})}]);
+        if(all.length>=5000&&ERPShell.toast)ERPShell.toast("Excel has the newest 5,000 actions. Select a shorter period for the rest.","info");
+      }catch(e){ERPShell.toast&&ERPShell.toast(e.message||String(e),"error")}
+      b.disabled=false;
+    }
+
+    (async()=>{
+      const me=await S.start(["admin"]);if(!me)return;
+      const seg=()=>el("seg").querySelectorAll("button").forEach(b=>{b.classList.toggle("on",b.dataset.m===mode);b.setAttribute("aria-pressed",b.dataset.m===mode)});seg();
+      el("cmp").checked=cmp;
+      el("cmp").onchange=()=>{cmp=el("cmp").checked;try{localStorage.setItem("lwbUaCompare",cmp?"1":"0")}catch(e){}if(sum){drawMap();drawOut()}};
+      el("roles").onclick=e=>{const b=e.target.closest("[data-role]");if(!b)return;role=b.dataset.role;pick={};drawRoles();drawMap();drawOut();loadLog()};
+      el("seg").onclick=e=>{const b=e.target.closest("[data-m]");if(!b||!sum)return;const had=pick.hour!=null||pick.from;mode=b.dataset.m;pick=pick.user?{user:pick.user}:{};seg();drawMap();if(had)loadLog()};
+      el("map").onclick=e=>{const b=e.target.closest("[data-u]");if(!b)return;tip.hidden=true;
+        const p={user:b.dataset.u,...(b.dataset.i?el("map")._c[+b.dataset.i].pick:{})};pick=JSON.stringify(p)===JSON.stringify(pick)?{}:p;drawMap();loadLog()};
+      const tip=el("tip"),show=b=>{const u=users.get(b.dataset.u),x=el("map")._c[+b.dataset.i],n=+b.dataset.n;
+        tip.innerHTML="<b>"+esc(title(u.name))+"</b>"+esc(x.t)+"<br>"+fmt(n)+(n===1?" action":" actions")+(mode==="hour"?OUT.map(o=>{const m=el("map")._d.get(b.dataset.u+"|"+x.k+"|"+o[0]);return m?"<br>"+o[1]+": "+fmt(m):""}).join(""):"");
+        tip.hidden=false;const r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+        tip.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2))+"px";tip.style.top=(r.top-h-8<4?r.bottom+8:r.top-h-8)+"px"};
+      const over=e=>{const b=e.target.closest&&e.target.closest("[data-n]");b?show(b):tip.hidden=true};
+      el("map").addEventListener("mouseover",over);el("map").addEventListener("focusin",over);
+      el("map").addEventListener("mouseleave",()=>tip.hidden=true);el("map").addEventListener("focusout",()=>tip.hidden=true);
+      addEventListener("scroll",()=>tip.hidden=true,{passive:true});
+      const outcome=e=>{const b=e.target.closest("[data-o]");if(!b)return;tab=b.dataset.o;loadLog();if(e.currentTarget.id==="out")el("tabs").scrollIntoView({block:"center",behavior:"smooth"})};
+      el("tabs").onclick=outcome;el("out").onclick=outcome;
+      el("fil").onclick=e=>{const b=e.target.closest("[data-x]");if(!b)return;delete pick[b.dataset.x];if(b.dataset.x==="from")delete pick.to;drawMap();loadLog()};
+      el("log").onclick=e=>{if(e.target.id==="more")return loadLog(true);if(e.target.closest(".ua-more"))return;const x=e.target.closest(".go");if(x)open(x)};
+      el("log").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("go")){e.preventDefault();open(e.target)}};
+      el("q").oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>loadLog(),400)};
+      el("excel").onclick=excel;
+      let w=innerWidth<760;addEventListener("resize",()=>{if((innerWidth<760)!==w){w=!w;if(sum)drawMap()}});
+      P.on(()=>{pick={};load()});
+      el("loading").hidden=true;el("page").hidden=false;
+      await load();
+    })();
+  </script>
+</body>
+</html>
