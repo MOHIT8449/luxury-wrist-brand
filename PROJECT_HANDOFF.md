@@ -6,6 +6,10 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 22 December 2026 — Shop location check: one popup (Mohit)
+The "are you sure" / reason dialog opened under the check popup (z-index 9998) and could not be seen. `party-loc-confirm.js`: Confirm saves at
+once (Undo exists), Reject asks the reason inside the same popup, errors show in it. Undo no longer asks first. Undo button no longer cut on cards.
+
 ## 22 December 2026 — Saved shops: Undo + Done today list (Mohit)
 `party-shops.html`: Pending / Done / Done today boxes and "+n today" open the matching list. **Undo** on a confirmed shop (Admin / Sales Head):
 `lwb_party_loc_undo()` puts it back to PENDING (nothing deleted) and opens the check popup; Reject there removes it as before.
