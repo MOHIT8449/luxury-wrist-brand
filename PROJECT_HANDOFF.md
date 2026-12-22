@@ -2,6 +2,11 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## 22 December 2026 — Website and ERP action feedback
+Shared screen styles in lwb-detail.css add press and ripple feedback, an indeterminate busy line and a brief confirmation highlight.
+Draft, PO and document actions use their existing request lifecycle. PO confirmation requires the refreshed approved status.
+Reduced motion and print skip the effects. No changes to submission, permissions or navigation.
+
 ## 22 December 2026 — Shop location task: Sales Head owns parties with no salesman; self pickup left out (Mohit)
 `lwb_party_shop_base()`: owner = active salesman, else the Sales Head with most POs of that party, else the Sales Head of most salesmen. A party
 whose every PO is SELF PICKUP (and has no pin) is left out; blank transport = Rajnigandha POs, delivered, so they stay. Trigger
