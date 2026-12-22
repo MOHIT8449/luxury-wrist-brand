@@ -63,7 +63,7 @@ test('helpers: same output as the old inline code for amounts, dates and text', 
   } finally { await b.close(); await srv.close(); }
 });
 
-test('both pages: same screen, messages, buttons and database calls as before (41 scenarios)', {skip}, async () => {
+test('both pages: same screen, messages, buttons and database calls as before (44 scenarios)', {skip}, async () => {
   const golden = JSON.parse(readFileSync(new URL('./golden.json', import.meta.url), 'utf8'));
   const srv = await serve(REPO), b = await chromium.launch();
   try {
