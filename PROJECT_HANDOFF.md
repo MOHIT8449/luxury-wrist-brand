@@ -3,6 +3,15 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 22 December 2026 — User Activity: who works when, outcomes and a log (Mohit)
+New page `user-activity.html` (Admin menu, Reports, Module Search; Admin only, also in the database). Heatmap user x hour or day, Outcomes card
+(approved / added / edited / deleted-cancelled / rejected, % against the previous period) and a log with who decided. Press a square, name or outcome
+to filter the log, a line to see what changed. Dates = the top bar picker. `lwb_user_activity_setup.sql` (read-only): `lwb_user_activity_summary()` and
+`lwb_user_activity_log()` read `lwb_change_log`, nothing new is recorded, so history starts on 5 Nov 2026 and is kept 400 days.
+One action = all saves of one login for one PO in the same minute with the same outcome (`lwb_user_activity_base`). Left out: rows without a login, prints,
+screens opened, sync, task reminders. A new table that only holds automatic data: add it to the skip list there; a friendly name: `NAME` in the page.
+Not the same as Staff App Use (login / online), Team Work Report (tons, trips) or Change History (every field). Test: `tests/user-activity`.
+
 ## 22 December 2026 — PAN is a must, or a reason (Mohit, voice)
 `lwb_party_pan_reason_setup.sql` (test `tests/party-pan-reason`): `party-owner.html` has a third choice **No PAN** with a reason. The
 `PARTY_OWNER_PAN` task now needs owner name AND GST / PAN, or a reason (before: owner name only). `lwb_party_pan_reasons` keeps who / when; an open
