@@ -8,6 +8,15 @@ owner (salesman, else Sales Head) a one-shop task for the rest, due in 2 days. B
 Party Master are Admin only. A pickup-only party gets the task at its first delivery PO. A map point has no accuracy, so the salesman's one still
 needs the office confirm. Files: `lwb_party_place_setup.sql`, `lwb_party_shop_task_setup.sql`. Test: `tests/party-shop-task`.
 
+## 22 December 2026 — Tasks: board + every task opens with full details (Mohit)
+On a phone Tasks opened on the people overview, where the only "Tasks" button was hidden: nothing could be opened. Now `tasks.html` opens on **Tasks**
+(`task-board.js`, `LWBTaskBoard`): Board / List / Timeline, one card per piece of work however many people got it (grouped by the start of `auto_key`,
+`ref_type` or `batch_id`). Every task, from any view, bell or `tasks.html?id=`, opens in one detail panel: pending number, People (under their Sales Head, team
+total), Parties / Items (Pending / Done, what is missing, who saved it and when) and Task + notes (steps, photo, buttons as before).
+Party numbers: `lwb_task_work(kind)` (`lwb_task_work_setup.sql`, read-only). It takes "pending" only from `lwb_party_shop_base / owner_base / mobile_base /
+dup_base`, so a changed rule there is followed by itself. A new party task: add it there and to `PARTY` / `NAME` in `task-board.js`. Salesman: own parties
+only. Overview is now "People" (whole row opens that person's tasks), Task list is "All rows". Test: `tests/task-work`.
+
 ## 22 December 2026 — Expiry on the return count (Mohit)
 `driver-returns.html`: Count return and Return without a bill have a fifth count, Expiry (`KINDS` / `KEYS`), also on the verify cards.
 `lwb_return_expiry_setup.sql` patches `lwb_return_count`, `lwb_gate_return_add` (exp_cs / exp_pcs -> line `expiry`, returns `expiry_pcs`) and both
