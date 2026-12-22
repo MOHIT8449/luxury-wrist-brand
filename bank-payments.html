@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <title>Bank Payments to Confirm | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
+  <script src="erp-shell.js?v=20261219od"></script>
+  <script src="sales-common.js"></script>
+  <script src="party-pay.js"></script>
+  <style>
+    /* Bank payment entered by the Sales Head, checked by Accounts / cashier (Mohit, 22 Dec 2026). lwb_payment_claim_setup.sql */
+    .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
+    [hidden]{display:none!important}
+    .bp-hd{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+    .bp-hd h1{font-size:20px!important;margin:0;flex:1;min-width:0;font-weight:600;line-height:1.25!important}
+    .bp-b{height:40px;border-radius:9px;border:1px solid #cdd8d6;background:#fff;font:inherit;font-size:14px;font-weight:700;padding:0 14px;color:#0f1f23;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+    .bp-b.g{background:#0f7a43;border-color:#0f7a43;color:#fff}.bp-b.r{color:#c4231d;border-color:#efb1ae}.bp-b.rr{background:#c4231d;border-color:#c4231d;color:#fff}
+    .bp-b.s{height:32px;font-size:13px;padding:0 11px}.bp-b:disabled{opacity:.5;cursor:not-allowed}
+    .bp-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+    .bp-c{background:#fff;border:1px solid var(--erp-line);border-radius:11px;padding:8px 13px;color:#5f6f73;font:inherit;font-size:12.5px;text-align:left;cursor:pointer;min-width:0}
+    .bp-c.on{border-color:#002f37;box-shadow:inset 0 0 0 1px #002f37}
+    .bp-c b{display:block;font-size:19px;white-space:nowrap}.bp-c.w b{color:#a85f00}.bp-c.o b{color:#0f7a43}.bp-c.x b{color:#c4231d}
+    .bp-list{background:#fff;border:1px solid var(--erp-line);border-radius:11px;overflow:hidden}
+    .bp-it{display:grid;grid-template-columns:minmax(0,1fr) auto 150px;gap:2px 16px;padding:10px 14px;border-bottom:1px solid #eef2f1;align-items:center}
+    .bp-it:last-child{border:0}
+    .bp-it .p{font-weight:700;overflow-wrap:anywhere}.bp-it .a{font-weight:800;font-size:16px;text-align:right;color:#00434d}
+    .bp-it small{grid-column:1/3;color:#5f6f73;font-size:12.5px;overflow-wrap:anywhere}.bp-it small a{color:#00566a;font-weight:600}
+    .bp-it .s{grid-row:1/3;grid-column:3;text-align:right;display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+    .bp-it .why{grid-column:1/3;color:#c4231d;font-size:12.5px;font-weight:600;overflow-wrap:anywhere}
+    .tag{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;background:#fff4e2;color:#a85f00;white-space:nowrap}
+    .tag.o{background:#e8f6ee;color:#0f7a43}.tag.x{background:#fdeeed;color:#c4231d}.tag.c{background:#eef1f1;color:#5f6f73}
+    .bp-empty{padding:26px 14px;text-align:center;color:#5f6f73}
+    .bp-bk{position:fixed;inset:0;z-index:4700;background:rgba(15,31,35,.45);display:flex;align-items:center;justify-content:center;padding:12px}
+    .bp-m{background:#fff;border-radius:13px;width:680px;max-width:100%;max-height:94vh;display:flex;flex-direction:column;box-shadow:0 18px 44px rgba(15,31,35,.3)}
+    .bp-m header{padding:11px 16px;border-bottom:1px solid var(--erp-line);display:flex;align-items:center}.bp-m header div{flex:1;min-width:0}
+    .bp-m header b{font-size:16.5px;display:block}.bp-m header small{color:#5f6f73}
+    .bp-m .x{border:0;background:none;font-size:19px;cursor:pointer;color:#5f6f73;width:36px;height:36px}
+    .bp-bd{padding:12px 16px;display:grid;gap:10px;overflow:auto}
+    .bp-m footer{padding:10px 16px;border-top:1px solid var(--erp-line);display:flex;gap:8px;justify-content:flex-end}
+    .bp-bd label{display:block;font-size:12.5px;font-weight:700;color:#334247;margin-bottom:3px}.bp-bd label i{color:#c4231d;font-style:normal}
+    .bp-f{height:40px;border:1.5px solid #cdd8d6;border-radius:8px;padding:0 11px;font:inherit;font-size:15px;font-weight:600;background:#fff;color:#0f1f23;width:100%;box-sizing:border-box;min-width:0}
+    .bp-f::placeholder{font-weight:400;color:#8a979a}
+    .bp-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+    .bp-seg{display:flex;border:1.5px solid #cdd8d6;border-radius:8px;overflow:hidden;height:40px;box-sizing:border-box}
+    .bp-seg button{flex:1;border:0;background:#fff;font:inherit;font-weight:600;font-size:13.5px;cursor:pointer;color:#334247;min-width:0}.bp-seg .on{background:#002f37;color:#fff}
+    .bp-hint{font-size:12.5px;color:#5f6f73;margin-top:3px}.bp-hint b{color:#c4231d}
+    .bp-ok,.bp-wa,.bp-no{border-radius:8px;padding:8px 11px;font-size:13px}.bp-ok{background:#e8f6ee;color:#0b5c33}.bp-wa{background:#fff4e2;color:#7a4700}.bp-no{background:#fdeeed;color:#a31913}
+    .bp-up{display:flex!important;gap:11px;align-items:center;border:1.5px dashed #a9bbb8;border-radius:8px;padding:7px 11px;cursor:pointer;margin:0!important;font-weight:400!important}
+    .bp-up:focus-within{border-color:#002f37}
+    .bp-up img{width:44px;height:56px;object-fit:cover;border-radius:6px;border:1px solid #cdd8d6}
+    .bp-pw{position:relative}.bp-sg{position:absolute;left:0;right:0;top:100%;z-index:5;background:#fff;border:1px solid #cdd8d6;border-radius:8px;box-shadow:0 8px 22px rgba(15,31,35,.18);max-height:230px;overflow:auto}
+    .bp-sg button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef2f1;background:#fff;font:inherit;font-size:14px;padding:9px 11px;cursor:pointer}.bp-sg button:hover,.bp-sg .on{background:#e6f0f0}
+    .bp-cf{display:grid;grid-template-columns:210px minmax(0,1fr);gap:15px}
+    .bp-img{border:1px solid var(--erp-line);border-radius:10px;background:#f4f6f6;height:270px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#5f6f73;font-size:12px;text-align:center;text-decoration:none}
+    .bp-img img{max-width:100%;max-height:100%;display:block}
+    .bp-kv{display:grid;grid-template-columns:84px minmax(0,1fr);gap:5px 8px;font-size:13.5px}.bp-kv span{color:#5f6f73}.bp-kv b{overflow-wrap:anywhere}
+    .bp-am{font-size:25px;font-weight:800;color:#0f7a43}
+    .bp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+    @media(max-width:700px){
+      .bp-cards{gap:6px}.bp-c{padding:7px 8px;font-size:11.5px}.bp-c b{font-size:15px}
+      .bp-it{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px}.bp-it .s{grid-row:auto;grid-column:1/3;justify-content:flex-start}
+      .bp-bk{align-items:flex-end;padding:0}.bp-m{border-radius:15px 15px 0 0}.bp-m footer .bp-b{flex:1;padding:0 6px}
+      .bp-bd{padding:11px 13px}.bp-cf{grid-template-columns:112px minmax(0,1fr);gap:11px}.bp-img{height:190px}
+      .bp-kv{grid-template-columns:58px minmax(0,1fr);font-size:12.5px}.bp-am{font-size:22px}
+    }
+  </style>
+<link rel="stylesheet" href="lwb-v2.css?v=20261219v8">
+</head>
+<body class="lwb-v2">
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main" hidden>
+    <div class="bp-hd"><h1 id="ttl">🏦 Bank payments</h1>
+      <button type="button" class="bp-b" id="rf" title="Refresh" aria-label="Refresh">↻</button>
+      <button type="button" class="bp-b g" id="newBtn" hidden>+ Bank payment</button></div>
+    <div class="bp-cards" id="cards"></div>
+    <div class="bp-list" id="list"><div class="bp-empty">Loading…</div></div>
+  </main>
+  <div id="pop"></div>
+  <script>
+  'use strict';
+  (function(){
+    const S=LWBSales,client=S.client,el=S.el,esc=S.esc;
+    const rs=v=>"₹"+(Math.round((Number(v)||0)*100)/100).toLocaleString("en-IN",{maximumFractionDigits:2});
+    const key=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
+    const norm=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+    const MODE={UPI:"UPI",BANK:"NEFT / RTGS"};
+    const toast=(t,k)=>ERPShell.toast(t,k||"success");
+    const errText=e=>{const m=String((e&&e.message)||e||"");
+      if(/lwb_payment_claim/i.test(m)&&/schema cache|does not exist|Could not find/i.test(m))return "Bank payments are being set up. Try again in a few minutes.";
+      if(/failed to fetch|network/i.test(m))return "No internet. Check the connection and try again.";
+      return m};
+    const rpc=async(n,a)=>{const r=await client.rpc(n,a);if(r.error)throw Error(errText(r.error));return r.data};
+    let me=null,D=null,show="",infoP=null,names=[],popKey=null;
+
+    /* ---------- list ---------- */
+    async function load(){
+      try{D=await rpc("lwb_payment_claim_list");draw()}
+      catch(e){if(!D)el("list").innerHTML='<div class="bp-empty">'+esc(e.message)+"</div>";else toast(e.message,"error")}
+    }
+    const toCheck=()=>D.rows.filter(r=>r.status==="PENDING"&&!r.mine&&D.can_check);
+    const co=id=>{const c=D.companies.find(x=>x.id===id);return c?c.name:""};
+    function draw(){
+      const week=Date.now()-7*864e5,G={PENDING:D.rows.filter(r=>r.status==="PENDING"),CONFIRMED:D.rows.filter(r=>r.status==="CONFIRMED"),REJECTED:D.rows.filter(r=>r.status==="REJECTED")};
+      const wk=G.CONFIRMED.filter(r=>Date.parse(r.done_at)>=week),sum=a=>rs(a.reduce((t,r)=>t+Number(r.amount),0)),n=a=>a.length+(a.length===1?" entry":" entries");
+      el("ttl").textContent=D.can_check?"🏦 Bank payments to confirm":"🏦 Bank payments I entered";
+      el("newBtn").hidden=!D.can_enter;
+      el("cards").innerHTML=[["PENDING","w","Waiting",G.PENDING,n(G.PENDING)],["CONFIRMED","o","Confirmed",wk,"last 7 days"],["REJECTED","x","Rejected",G.REJECTED,n(G.REJECTED)]]
+        .map(([k,c,t,a,s])=>'<button type="button" class="bp-c '+c+(show===k?" on":"")+'" data-show="'+k+'" aria-pressed="'+(show===k)+'">'+t+"<b>"+sum(a)+"</b>"+s+"</button>").join("");
+      const L=D.rows.filter(r=>!show||r.status===show);
+      el("list").innerHTML=L.length?L.map(r=>{
+        const chk=r.status==="PENDING"&&D.can_check&&!r.mine;
+        const tag=r.status==="PENDING"?(chk?"":'<span class="tag">'+(D.can_check?"Another person checks":"Waiting for Accounts")+"</span>"):r.status==="CONFIRMED"?'<span class="tag o">✓ Confirmed</span>':r.status==="REJECTED"?'<span class="tag x">✕ Rejected</span>':'<span class="tag c">Cancelled</span>';
+        return '<div class="bp-it"><span class="p">'+esc(r.party)+'</span><span class="a">'+rs(r.amount)+"</span><small>"+esc(MODE[r.mode])+" · paid "+LWBDate.d(r.pay_date)+" · UTR "+esc(r.utr)
+          +(D.can_check?" · entered by "+(r.mine?"you":esc(r.by||"Sales Head")):"")
+          +(r.status==="CONFIRMED"?" · in party ledger, "+esc(r.bank||"")+" by "+esc(r.done_by||""):"")+(r.note?" · "+esc(r.note):"")+' · <a href="#" data-shot="'+esc(r.id)+'">Screenshot</a></small>'
+          +(r.status==="REJECTED"?'<span class="why">Reason: '+esc(r.reason||"")+"</span>":"")
+          +'<span class="s">'+tag+(chk?'<button type="button" class="bp-b g s" data-chk="'+esc(r.id)+'">Check</button>':"")+(r.status==="PENDING"&&r.mine?'<button type="button" class="bp-b r s" data-cancel="'+esc(r.id)+'">Cancel</button>':"")+"</span></div>"}).join("")
+        :'<div class="bp-empty">'+(show?"Nothing here.":D.can_check?"No bank payment is waiting.":"No bank payment entered yet. Press + Bank payment when a party sends a payment screenshot.")+"</div>";
+    }
+    const shotUrl=async r=>{const x=await client.storage.from("lwb-pay-shots").createSignedUrl(r.shot,600);if(x.error)throw x.error;return x.data.signedUrl};
+
+    /* ---------- party dues: Sales Head from his read-only call, others from Party payment ---------- */
+    const dues=()=>infoP||(infoP=(async()=>{
+      if(me.realRole==="manager"){const r=await client.rpc("lwb_sales_outstanding",{p_days:400});if(r.error)throw r.error;const raw=r.data||{};
+        return LWBPartyPay.load({rpc:n=>Promise.resolve(n==="lwb_party_return_list"?{data:raw.returns||[]}:n==="lwb_party_billing"?{data:raw}:{data:[]})})}
+      return LWBPartyPay.load(client)})().catch(e=>{infoP=null;throw e}));
+    const net=(info,party,c)=>{const x=info.parties.get(key(info.parentOf(party)));if(!x)return 0;const b=c&&x.brands&&x.brands[c]?x.brands[c]:c&&x.brands&&Object.keys(x.brands).length>1?null:x;
+      return b?Number(b.net!=null?b.net:b.due+(b.opening||0)-b.advance-(b.ret||0))||0:0};
+
+    /* ---------- popup ---------- */
+    let back=null;
+    function pop(html,onEsc){back=back||document.activeElement;el("pop").innerHTML='<div class="bp-bk"><div class="bp-m" role="dialog" aria-modal="true" aria-labelledby="popT">'+html+"</div></div>";
+      if(popKey)document.removeEventListener("keydown",popKey);
+      popKey=e=>{if(e.key==="Escape"&&!document.querySelector(".erp-dlg-back")){e.preventDefault();onEsc()}};document.addEventListener("keydown",popKey)}
+    function close(){el("pop").innerHTML="";if(popKey)document.removeEventListener("keydown",popKey);popKey=null;if(back&&back.focus)back.focus();back=null}
+
+    /* ---------- Sales Head: enter ---------- */
+    async function toJpeg(file){
+      const url=URL.createObjectURL(file);
+      try{const im=new Image();await new Promise((ok,bad)=>{im.onload=ok;im.onerror=()=>bad(Error("This file is not a photo. Choose the payment screenshot."));im.src=url});
+        const k=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+        const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+        return await new Promise((ok,bad)=>c.toBlob(b=>b?ok(b):bad(Error("Photo could not be read")),"image/jpeg",.85))
+      }finally{URL.revokeObjectURL(url)}
+    }
+    function openNew(party){
+      const F={party:"",co:"",mode:"UPI",blob:null,prev:"",path:""};let busy=false,utrT=0,utrBad=false;
+      const done=()=>{if(busy)return;if(F.prev)URL.revokeObjectURL(F.prev);close()};
+      pop('<header><div><b id="popT">🏦 Bank payment received</b><small>Accounts / Cashier will check and confirm it</small></div><button type="button" class="x" data-x aria-label="Close">✕</button></header><div class="bp-bd">'
+        +'<div><label for="fP">Party <i>*</i></label><div class="bp-pw"><input class="bp-f" id="fP" placeholder="Type the party name" autocomplete="off"><div class="bp-sg" id="fS" hidden></div></div><div class="bp-hint" id="fD"></div></div>'
+        +'<div id="fCw" hidden><label>Brand <i>*</i></label><div class="bp-seg" id="fC"></div></div>'
+        +'<div class="bp-2"><div><label for="fA">Amount (₹) <i>*</i></label><input class="bp-f" id="fA" inputmode="decimal" placeholder="0" autocomplete="off"></div><div><label for="fT">Paid on <i>*</i></label><input class="bp-f" id="fT" type="date"></div></div>'
+        +'<div class="bp-2"><div><label>Paid by <i>*</i></label><div class="bp-seg" id="fM"><button type="button" data-m="UPI" class="on">UPI</button><button type="button" data-m="BANK">NEFT / RTGS</button></div></div><div><label for="fU">UTR / reference no. <i>*</i></label><input class="bp-f" id="fU" autocomplete="off" maxlength="30" inputmode="numeric" placeholder="12 digits"></div></div>'
+        +'<div><label for="fI">Payment screenshot <i>*</i></label><label class="bp-up"><span id="fV" style="font-size:24px">📷</span><span><b id="fN">Choose the screenshot</b><span class="bp-hint" style="display:block" id="fH">The photo the party sent you</span></span><input type="file" id="fI" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>'
+        +'<div id="fMsg" role="status"></div></div><footer><button type="button" class="bp-b" data-x>Cancel</button><button type="button" class="bp-b g" id="fGo">Send to Accounts</button></footer>',done);
+      const msg=(t,c)=>{const m=el("fMsg");if(m)m.innerHTML=t?'<div class="'+(c||"bp-no")+'">'+esc(t)+"</div>":""};
+      el("pop").querySelectorAll("[data-x]").forEach(b=>b.onclick=done);
+      el("fT").value=D.today;el("fT").max=D.today;
+      const brandsOk=()=>D.companies.filter(c=>!D.my_companies||D.my_companies.includes(c.id));
+      async function due(){
+        const d=el("fD");if(!d||!F.party)return;d.textContent="Loading due…";
+        try{const info=await dues();if(!el("fD"))return;const p=F.party;
+          const has=new Set((info.raw.orders||[]).filter(o=>o.company_id&&key(info.parentOf(o.parent||o.party))===key(info.parentOf(p))).map(o=>o.company_id));
+          let B=brandsOk();const own=B.filter(c=>has.has(c.id));if(own.length)B=own;
+          if(!B.some(c=>c.id===F.co))F.co=B.length===1?B[0].id:"";
+          el("fCw").hidden=B.length<2;el("fC").innerHTML=B.map(c=>'<button type="button" data-c="'+esc(c.id)+'" class="'+(c.id===F.co?"on":"")+'">'+esc(c.name)+"</button>").join("");
+          const v=net(info,p,F.co);d.innerHTML=(v>0.5?"Due <b>"+rs(v)+"</b>":v<-0.5?"Advance "+rs(-v):"No due")+(F.co?" · "+esc(co(F.co)):"");
+        }catch(e){if(el("fD")){d.textContent="Due could not be loaded. You can still send the payment.";const B=brandsOk();if(B.length===1)F.co=B[0].id;else{el("fCw").hidden=false;el("fC").innerHTML=B.map(c=>'<button type="button" data-c="'+esc(c.id)+'">'+esc(c.name)+"</button>").join("")}}}
+      }
+      const pick=n=>{F.party=n;F.co="";el("fP").value=n;el("fS").hidden=true;due()};
+      let sg=[],si=-1;
+      const drawS=()=>{el("fS").innerHTML=sg.map((n,i)=>'<button type="button" tabindex="-1" data-i="'+i+'" class="'+(i===si?"on":"")+'">'+esc(n)+"</button>").join("")||'<div class="bp-hint" style="padding:8px 11px">No party with this name</div>';el("fS").hidden=false};
+      el("fP").oninput=()=>{F.party="";F.co="";el("fD").textContent="";el("fCw").hidden=true;const q=key(el("fP").value).split(" ").filter(Boolean);if(!q.length){el("fS").hidden=true;return}
+        sg=names.filter(n=>{const k=key(n);return q.every(w=>k.includes(w))}).slice(0,30);si=sg.length?0:-1;drawS()};
+      el("fP").onkeydown=e=>{if(el("fS").hidden)return;if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(sg.length){si=(si+(e.key==="ArrowDown"?1:-1)+sg.length)%sg.length;drawS()}}else if((e.key==="Enter"||e.key==="Tab")&&sg[si]){if(e.key==="Enter")e.preventDefault();pick(sg[si])}};
+      el("fP").onblur=()=>setTimeout(()=>{if(el("fS"))el("fS").hidden=true},200);
+      el("fS").onmousedown=e=>{const b=e.target.closest("[data-i]");if(b){e.preventDefault();pick(sg[Number(b.dataset.i)])}};
+      el("fC").onclick=e=>{const b=e.target.closest("[data-c]");if(b){F.co=b.dataset.c;due()}};
+      const utrErr=()=>{const u=norm(el("fU").value);return F.mode==="UPI"?(/^\d{12}$/.test(u)?"":"The UPI UTR / reference number has 12 digits"):(/^[A-Z0-9]{10,22}$/.test(u)?"":"The bank UTR has 10 to 22 letters and digits")};
+      const askUtr=()=>{clearTimeout(utrT);utrBad=false;msg("");if(utrErr())return;utrT=setTimeout(async()=>{const u=norm(el("fU")&&el("fU").value);if(!u)return;try{const t=await rpc("lwb_payment_claim_utr",{p_utr:u});if(!el("fU")||norm(el("fU").value)!==u)return;utrBad=!!t;msg(t||"✓ This UTR is not entered before.",t?"bp-no":"bp-ok")}catch(_){}},350)};
+      el("fU").oninput=askUtr;
+      el("fM").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;F.mode=b.dataset.m;[...el("fM").children].forEach(x=>x.classList.toggle("on",x===b));el("fU").inputMode=F.mode==="UPI"?"numeric":"text";el("fU").placeholder=F.mode==="UPI"?"12 digits":"Letters and digits";askUtr()};
+      el("fI").onchange=async()=>{const f=el("fI").files[0];if(!f)return;try{const b=await toJpeg(f);if(!el("fV"))return;F.blob=b;F.path="";if(F.prev)URL.revokeObjectURL(F.prev);F.prev=URL.createObjectURL(b);el("fV").innerHTML='<img alt="Screenshot" src="'+F.prev+'">';el("fN").textContent=f.name.slice(0,40);el("fH").textContent="Ready ✓ · tap to change"}catch(e){msg(errText(e))}};
+      el("fGo").onclick=async()=>{
+        if(busy)return;const amt=Number(el("fA").value.replace(/[,₹\s]/g,"")),day=el("fT").value;
+        const bad=!F.party?["Choose the party from the list","fP"]:!F.co?["Choose the brand of this payment",""]:!(amt>0)?["Enter the amount","fA"]:!day||day>D.today?["Check the payment date","fT"]:utrErr()?[utrErr(),"fU"]:utrBad?[el("fMsg").textContent,"fU"]:!F.blob?["Add the payment screenshot","fI"]:null;
+        if(bad){msg(bad[0]);if(bad[1])el(bad[1]).focus();return}
+        busy=true;const b=el("fGo");b.disabled=true;b.textContent="Sending…";
+        try{
+          if(!F.path){const path=me.user.id+"/"+crypto.randomUUID()+".jpg",u=await client.storage.from("lwb-pay-shots").upload(path,F.blob,{contentType:"image/jpeg"});if(u.error)throw Error("Screenshot not uploaded: "+errText(u.error));F.path=path}
+          await rpc("lwb_payment_claim_save",{p:{party:F.party,company_id:F.co,mode:F.mode,amount:amt,pay_date:day,utr:norm(el("fU").value),shot_path:F.path}});
+          busy=false;done();toast(rs(amt)+" from "+F.party+" sent to Accounts");load();
+        }catch(e){busy=false;b.disabled=false;b.textContent="Send to Accounts";msg(errText(e))}
+      };
+      if(party){const n=names.find(x=>key(x)===key(party));if(n)pick(n);else el("fP").value=party}
+      (party?el("fA"):el("fP")).focus();
+    }
+
+    /* ---------- Accounts / cashier: check ---------- */
+    async function openCheck(id){
+      const Q=toCheck(),r=Q.find(x=>x.id===id)||Q[0];if(!r){close();return}
+      let busy=false,rej=false;const at=Q.indexOf(r),s=r.stmt,okS=s&&Number(s.amount)===Number(r.amount);
+      const done=()=>{if(!busy)close()};
+      pop('<header><div><b id="popT">🏦 Payment received. Please check and confirm</b><small>'+(at+1)+" of "+Q.length+" · entered by "+esc(r.by||"Sales Head")+", "+LWBDate.dt(r.at)+'</small></div><button type="button" class="x" data-x aria-label="Close">✕</button></header><div class="bp-bd"><div class="bp-cf">'
+        +'<a class="bp-img" id="cI" target="_blank" rel="noopener" title="Open the screenshot">Loading screenshot…</a><div><div style="font-weight:800;font-size:16px;overflow-wrap:anywhere">'+esc(r.party)+'</div><div class="bp-am">'+rs(r.amount)+'</div><div class="bp-kv"><span>Paid by</span><b>'+esc(MODE[r.mode])+"</b><span>Paid on</span><b>"+LWBDate.d(r.pay_date)+"</b><span>UTR</span><b>"+esc(r.utr)+"</b><span>Brand</span><b>"+esc(co(r.company_id)||"—")+'</b><span>Due now</span><b id="cD" style="color:#c4231d">…</b><span>After</span><b id="cA">…</b>'+(r.note?"<span>Note</span><b>"+esc(r.note)+"</b>":"")+"</div></div></div>"
+        +(r.same.length?'<div class="bp-no"><b>Check for a double entry:</b> '+esc(r.party)+" already has "+rs(r.amount)+" by "+esc(MODE[r.same[0].mode]||"cheque")+" on "+LWBDate.d(r.same[0].date)+(r.same[0].by?", entered by "+esc(r.same[0].by):"")+".</div>":"")
+        +(okS?'<div class="bp-ok">✓ Found in the bank statement: '+esc(s.bank)+", "+LWBDate.d(s.date)+", <b>"+rs(s.amount)+"</b>.</div>":s?'<div class="bp-no">This UTR is in the bank statement of '+esc(s.bank)+" with another amount: <b>"+rs(s.amount)+"</b>.</div>":'<div class="bp-wa">Not in the uploaded bank statement yet. Check the bank app, then confirm.</div>')
+        +'<div id="cB"><label for="cK">Money came in <i>*</i></label><select class="bp-f" id="cK"><option value="">Choose bank</option>'+D.banks.map(b=>'<option value="'+b.id+'"'+(s&&String(s.bank_id)===String(b.id)?" selected":"")+">"+esc(b.name)+"</option>").join("")+"</select></div>"
+        +'<div id="cR" hidden><label for="cN">Reason for the Sales Head <i>*</i></label><input class="bp-f" id="cN" maxlength="200" autocomplete="off" placeholder="Why is it rejected?"><div class="bp-chips">'+["Money not in the bank","Amount is different","Already entered"].map(t=>'<button type="button" class="bp-b s" data-t="'+t+'">'+t+"</button>").join("")+'</div></div><div id="cMsg" role="status"></div></div>'
+        +'<footer><button type="button" class="bp-b" id="cL">Later</button><button type="button" class="bp-b r" id="cX">✕ Reject</button><button type="button" class="bp-b g" id="cO">✓ Confirm</button></footer>',done);
+      el("pop").querySelector("[data-x]").onclick=done;
+      const msg=t=>{if(el("cMsg"))el("cMsg").innerHTML=t?'<div class="bp-no">'+esc(t)+"</div>":""},cur=()=>el("cI")&&el("cI").dataset.id===r.id;
+      el("cI").dataset.id=r.id;el("cL").focus();
+      shotUrl(r).then(u=>{if(cur()){el("cI").href=u;el("cI").innerHTML='<img alt="Payment screenshot">';el("cI").firstChild.src=u}}).catch(()=>{if(cur())el("cI").textContent="Screenshot could not be opened"});
+      dues().then(i=>{if(cur()){const v=net(i,r.party,r.company_id),f=n=>n<-0.5?"Advance "+rs(-n):rs(Math.max(0,n));el("cD").textContent=f(v);el("cA").textContent=f(v-Number(r.amount))}}).catch(()=>{if(cur())el("cD").textContent=el("cA").textContent="—"});
+      const mode=x=>{rej=x;msg("");el("cB").hidden=x;el("cR").hidden=!x;el("cO").hidden=x;el("cL").textContent=x?"Back":"Later";el("cX").className="bp-b "+(x?"rr":"r");if(x)el("cN").focus()};
+      el("cR").onclick=e=>{const b=e.target.closest("[data-t]");if(b)el("cN").value=b.dataset.t};
+      el("cL").onclick=()=>{if(busy)return;if(rej)return mode(false);const n=Q[at+1];if(n)openCheck(n.id);else close()};
+      async function send(ok,force){
+        busy=true;["cL","cX","cO"].forEach(i=>el(i).disabled=true);
+        const off=()=>{busy=false;["cL","cX","cO"].forEach(i=>{if(el(i))el(i).disabled=false})};
+        try{await rpc("lwb_payment_claim_decide",{p_id:r.id,p_ok:ok,p_bank_id:ok?Number(el("cK").value):null,p_note:ok?null:el("cN").value.trim(),p_force:!!force})}
+        catch(e){off();
+          if(/^SAME_PAYMENT/.test(e.message)){if(await confirm(r.party+" already has a bank payment of "+rs(r.amount)+" near this date. Is this a second payment? Confirm only if the bank shows both."))return send(ok,true);return}
+          msg(e.message);return}
+        busy=false;infoP=null;toast(rs(r.amount)+" from "+r.party+(ok?" confirmed: now in the party ledger":" rejected: the Sales Head can see the reason"));
+        await load();const n=toCheck();if(n.length)openCheck(n[Math.min(at,n.length-1)].id);else close();
+      }
+      el("cO").onclick=()=>{if(busy)return;if(!el("cK").value){msg("Choose the bank where this money came");el("cK").focus();return}send(true)};
+      el("cX").onclick=()=>{if(busy)return;if(!rej)return mode(true);if(el("cN").value.trim().length<3){msg("Write the reason");el("cN").focus();return}send(false)};
+    }
+
+    /* ---------- wiring ---------- */
+    (async()=>{
+      me=await S.start(["admin","manager","accounts","cashier"]);if(!me)return;
+      el("loading").hidden=true;el("page").hidden=false;
+      el("rf").onclick=()=>{infoP=null;load()};
+      el("newBtn").onclick=()=>openNew();
+      el("cards").onclick=e=>{const b=e.target.closest("[data-show]");if(b){show=show===b.dataset.show?"":b.dataset.show;draw()}};
+      el("list").onclick=async e=>{const t=e.target.closest("[data-chk],[data-cancel],[data-shot]");if(!t)return;
+        if(t.dataset.chk)return openCheck(t.dataset.chk);
+        if(t.dataset.shot){e.preventDefault();const r=D.rows.find(x=>x.id===t.dataset.shot),w=window.open("","_blank");
+          try{const u=await shotUrl(r);if(w)w.location=u;else location.href=u}catch(_){if(w)w.close();toast("Screenshot could not be opened","error")}return}
+        const r=D.rows.find(x=>x.id===t.dataset.cancel);if(!await confirm("Cancel "+rs(r.amount)+" from "+r.party+"?"))return;
+        try{await rpc("lwb_payment_claim_cancel",{p_id:r.id});toast("Entry cancelled");load()}catch(x){toast(x.message,"error")}};
+      await load();if(!D)return;
+      const U=new URLSearchParams(location.search);
+      if(D.can_enter){
+        const all=[];for(let p=0;p<20;p++){const r=await client.from("lwb_customer_master").select("customer_name,is_active,merged_into").order("customer_name").range(p*1000,p*1000+999);if(r.error||!r.data)break;all.push(...r.data.filter(x=>x.is_active!==false&&!x.merged_into));if(r.data.length<1000)break}
+        names=[...new Set(all.map(x=>String(x.customer_name||"").trim()).filter(Boolean))];
+        if(U.get("new")==="1"){history.replaceState(null,"",location.pathname);openNew(U.get("party")||"");return}
+      }
+      if(D.can_check&&toCheck().length&&U.get("list")!=="1")openCheck();
+    })();
+  })();
+  </script>
+</body>
+</html>

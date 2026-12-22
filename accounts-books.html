@@ -858,7 +858,9 @@
     (async()=>{
       me=await S.start(["admin","accounts","manager"]);
       if(!me)return;
-      if(VIEW()){document.body.classList.add("ab-view");el("payBtn").hidden=true;
+      if(VIEW()){document.body.classList.add("ab-view");
+        // He enters a bank payment (UTR + screenshot) on its own page; Accounts / cashier confirm it (Mohit, 22 Dec 2026).
+        el("payBtn").innerHTML='🏦 <span class="lg">Bank payment</span>';el("payBtn").title="Party paid by UPI / NEFT / RTGS: enter it, Accounts confirms";
         // Sales Head only looks: every "Receive" button becomes "📣 Tell Accounts" (lwb_payment_followup).
         const relabel=()=>document.querySelectorAll("[data-pay]:not([data-tl])").forEach(b=>{b.dataset.tl="1";b.classList.remove("g");b.classList.add("t");b.innerHTML="📣 Tell Accounts"});
         new MutationObserver(relabel).observe(document.body,{childList:true,subtree:true});}
@@ -868,7 +870,7 @@
       el("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-sec]");if(b)goSec(b.dataset.sec)});
       el("kpis").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;const [s,x]=b.dataset.go.split(":");
         goSec(s,()=>{if(s==="out"){outPk="";if(x==="60"){outMode="bill";outShow="60"}else{outMode="party";outShow=x||"due"}}if(s==="day")dayKind=x==="bill"?"bill":"";if(s==="led")ledPk=""})});
-      el("rfBtn").onclick=()=>load();el("xlBtn").onclick=()=>excel().catch(e=>ERPShell.alert(e.message));el("prBtn").onclick=print;el("payBtn").onclick=()=>pay(sec==="led"?ledPk:sec==="out"?outPk:"");
+      el("rfBtn").onclick=()=>load();el("xlBtn").onclick=()=>excel().catch(e=>ERPShell.alert(e.message));el("prBtn").onclick=print;el("payBtn").onclick=()=>{const pk=sec==="led"?ledPk:sec==="out"?outPk:"";if(VIEW())location.href="bank-payments.html?new=1"+(pk?"&party="+encodeURIComponent(nameOf(pk)):"");else pay(pk)};
       // rows: click / Enter opens
       const rowGo=tr=>{if(!cur||!tr||!tr.dataset.r)return;const r=cur.list[Number(tr.dataset.r)];if(r&&cur.onRow){lastFocus=tr;cur.onRow(r.x)}};
       el("box").addEventListener("click",e=>{if(e.target.closest("[data-cf],a,button:not(#more)"))return;rowGo(e.target.closest("tr[data-r]"))});
