@@ -233,6 +233,8 @@
       {t:"Ledger & Outstanding",h:"accounts-books.html",i:"book",r:"admin accounts manager",k:"ledger outstanding receivable receivables bill wise party wise ageing overdue 30 60 90 days receipt register receipts payment received party payment summary day book voucher khata statement tally ctrl alt l kasar party ledger hisab khatabook baki udhar",a:"ledger outstanding khata hisab baki udhar",pt:"Ledger & Outstanding (Ctrl+Alt+L)"},
       {t:"Accounts",h:"accounts-dashboard.html",i:"cash",r:"admin accounts",hide:1,par:"party-billing.html"},
       {t:"Bank Statement",h:"bank-statement.html",i:"book",r:"admin accounts"},
+      // Bank payment entered by the Sales Head with UTR + screenshot; Accounts / cashier confirm it (Mohit, 22 Dec 2026).
+      {t:"Bank Payments to Confirm",h:"bank-payments.html",i:"cash",r:"admin manager accounts cashier",k:"bank payment received upi neft rtgs utr screenshot confirm verify pending sales head party payment enter",pt:"Bank payments (Sales Head enters, Accounts / cashier confirm)"},
       // Attendance (Mohit, 11 Dec 2026): PagarGuru attendance (auto 11 AM / 3 PM / 9 PM), salary of the month from paid days.
       {t:"Attendance",h:"attendance.html",i:"users",r:"admin accounts",k:"attendance pagarguru pagar guru hajri haziri present absent half day punch in out late salary from attendance paid days staff"},
       // Punch Login (Mohit, 18 Dec 2026): ERP only while punched in on PagarGuru; Admin switch, links, open for today.
@@ -477,7 +479,7 @@
   // the database refuses those calls too (lwb_pay_hide_blocks). The ON / OFF is cached here so the menu is right at once,
   // then read again on every page (payHideCheck); <html class="pay-hidden"> lets pages / CSS drop money parts.
   const PAY_KEY="lwbPayHide";
-  const PAY_PAGES=["finance.html","accounts-dashboard.html","party-billing.html","accounts-books.html","bank-statement.html",
+  const PAY_PAGES=["finance.html","accounts-dashboard.html","party-billing.html","accounts-books.html","bank-statement.html","bank-payments.html",
     "driver-collections.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
     "party-ledger.html","payment-collection.html","accounts-reset.html","daily-report.html","whatsapp-reports.html","stts-ledger.html"];
   // While ON the word "Accounts" is not shown anywhere (Mohit 7 Dec 2026): the group left (bills, documents) is
