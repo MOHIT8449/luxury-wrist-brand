@@ -1,0 +1,247 @@
+/* LWB screen palette. The public front page doesn't load this sheet.
+   Dark navigation and action bars frame frost work surfaces. Preserve the original
+   logo, document previews, maps, semantic colours and high contrast mode. */
+@media screen {
+  :root {
+    --nl-night:#050606;
+    --nl-frost:#f5f3ef;
+    --nl-lime:#c8ff00;
+    --nl-ink:#121512;
+    --nl-slate:#171a1b;
+    --nl-line:#35393a;
+    --nl-muted:#b9c0c1;
+
+    --nl-rule:#d9dcd7;
+    --nl-pale:#efffc0;
+    --nl-deep:#394d00;
+    --nl-aura:radial-gradient(ellipse at 97% 2%,#c8ff0024,transparent 47%),linear-gradient(115deg,#080a09,#171b16);
+  }
+
+  /* Desktop, compact shell and the Android phone navigation. */
+  html body.erp.erp-corp:not(.erp-hc) {
+    --erp-bg:var(--nl-frost);--erp-ink:var(--nl-ink);--erp-muted:#545d5b;
+    --erp-line:var(--nl-rule);--erp-card:white;
+    --fx-canvas:var(--nl-frost);--fx-ink:var(--nl-ink);--fx-muted:#555e59;--fx-hair:var(--nl-rule);--fx-soft:#eef1ec;
+    --pg-cream:var(--nl-frost);--pg-soft:var(--nl-pale);--pg-gold:#566b08;--pg-gold-dk:var(--nl-deep);--pg-in:#c6cec4;
+    --pg-head:#e6ebdf;--pg-line:var(--nl-rule);--pg-lbl:#303a34;
+    --la-bg:var(--nl-frost);--la-ink:var(--nl-ink);--la-line:var(--nl-rule);
+    --v2-ink:var(--nl-ink);--v2-line:var(--nl-rule);--c-line:var(--nl-rule);
+    background:var(--nl-night);color:var(--nl-ink);
+  }
+  html body.erp.erp-corp:not(.erp-hc) :is(.erp-util,.erp-hnav,.erp-bnav,.dnav,.erp-side,.erp-side-who,.erp-menu-find) {
+    background:var(--nl-night)!important;color:var(--nl-frost);border-color:var(--nl-line)!important;
+  }
+  html body.erp.erp-corp:not(.erp-hc) .erp-top {
+    background:#fff!important;border-bottom-color:var(--nl-ink)!important;
+  }
+  html body.erp.erp-corp:not(.erp-hc) .erp-hnav {border-bottom:1px solid var(--nl-line)!important}
+  html body.erp.erp-corp:not(.erp-hc) :is(.erp-hn,.erp-hq,.erp-side .erp-group,.erp-side .erp-link,.erp-side .erp-chev,.erp-bnav a,.dnav button) {
+    color:var(--nl-frost)!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) :is(.erp-hn,.erp-hq,.erp-group,.erp-link,.erp-bnav a) svg {color:inherit!important}
+  html body.erp.erp-corp:not(.erp-hc) :is(.erp-side .erp-link,.erp-side .erp-group,.erp-hn,.erp-hq):is(:hover,.open) {
+    background:#272d23!important;color:var(--nl-lime)!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) :is(.erp-hn.on,.erp-hq.on,.erp-side .erp-link.active,.erp-side-who .erp-fs button.on,.erp-util .erp-fs button.on,.erp-bnav a.new .c,.erp-newpo) {
+    background:var(--nl-lime)!important;color:var(--nl-night)!important;border-color:var(--nl-lime)!important;box-shadow:none!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) .erp-newpo svg {color:var(--nl-night)!important}
+  html body.erp.erp-corp:not(.erp-hc) .erp-side :is(.erp-sec,.erp-group) {border-color:var(--nl-line)!important}
+  html body.erp.erp-corp:not(.erp-hc) .erp-side .erp-link.active:before {background:var(--nl-lime)}
+  html body.erp.erp-corp:not(.erp-hc) .erp-menu-find input {background:#fff!important;color:var(--nl-ink)!important}
+  html body.erp.erp-corp:not(.erp-hc) .erp-menu-find input::placeholder {color:#596056}
+  html body.erp.erp-corp:not(.erp-hc) :is(.erp-bnav a.active,.erp-bnav a.new,.dnav button.active,.erp-side .erp-sec.open>.erp-group) {
+    color:var(--nl-lime)!important;background:transparent!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) .erp-bnav a.new .c svg {color:#050606!important}
+  html body.erp.erp-corp:not(.erp-hc) .erp-side-logout {color:#ffadad!important}
+
+  /* Legacy modules render some labels and controls directly on the workspace.
+     Keep dark ink on frost there, and isolate the existing Live map workspace. */
+  html body.erp.erp-corp:not(.erp-hc) .erp-main:not(.fleet-live) {
+    background:var(--nl-frost)!important;color:var(--nl-ink)
+  }
+  html body.erp.erp-corp:not(.erp-hc) .erp-main:not(.fleet-live) .erp-bc {
+    color:var(--nl-muted);background:var(--nl-night);border-radius:10px;padding:8px 12px;
+  }
+  html body.erp.erp-corp:not(.erp-hc) .erp-bc > :is(a,b,svg) {color:var(--nl-frost)}
+  html body.erp.erp-corp:not(.erp-hc) .erp-bc > a:hover {color:var(--nl-lime)}
+  html body.erp.erp-corp:not(.erp-hc) .erp-main:not(.fleet-live) :is(.erp-pagehead:not(.lh-hi > *),.hc-top,.ab-head,.hub-top,.gv-head,.taBar,.po-title,.rd-head) {
+    background:var(--nl-aura)!important;color:var(--nl-frost);border-radius:13px;padding:10px 13px;
+    border:1px solid var(--nl-line);box-shadow:inset 3px 0 var(--nl-lime);
+  }
+  html body.erp.erp-corp:not(.erp-hc) .erp-main:not(.fleet-live) :is(.erp-pagehead:not(.lh-hi > *),.hc-top,.ab-head,.hub-top,.gv-head,.taBar,.po-title,.rd-head) :is(h1,h2,.erp-title,.tm,.po-updated,.time,.erp-muted) {
+    color:var(--nl-frost)!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) .erp-main:not(.fleet-live) :is(.erp-pagehead:not(.lh-hi > *),.hc-top,.ab-head,.hub-top,.gv-head,.taBar,.po-title,.rd-head)>:is(small,label) {
+    color:var(--nl-muted)
+  }
+  html body.erp.erp-corp:not(.erp-hc) :is(.erp-pagehead:not(.lh-hi > *),.hc-top,.ab-head,.hub-top,.gv-head,.taBar,.po-title,.rd-head) :is(input,select,.erp-iconbtn,.hc-btn:not(.red),.po-refresh,.erp-pill:not(.active)) {
+    color:var(--nl-ink);background-color:white
+  }
+  html body.erp.erp-corp:not(.erp-hc) .erp-main:not(.fleet-live) :is(.erp-card,.card,.table-card,.panel,.bz-c,.rd-card,.lh-card,.lh-k,.acx-card,.hc-card,.ab-card,.metric,.stat,.sl-kpi,.kpi,.po-card,.dv-card,.pr-card,.task-card):not(.on,.selected,.active,.danger,.warn,.red,.green,.error,.success) {
+    border-color:var(--nl-rule)!important;box-shadow:0 2px 6px #05060609!important;
+  }
+  html body.erp.erp-corp:not(.erp-hc) :is(.erp-card-head,.sectionhead,.card-title,.hc-title,.modalhead,.oe-head) {
+    border-bottom-color:var(--nl-rule)!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) .erp-main:not(.fleet-live) :is(.erp-table,.sl-table,.table-card table,.acx-card table,.hc-card table,.ab-card table,.panel table,.lh-tb,.bz-t,#itemsTable,#ordersArea table) thead th:not(.red,.green,.danger,.warn,[style*="background"]) {
+    background:#202422!important;color:var(--nl-frost)!important;border-bottom:2px solid #96ba22!important;
+  }
+  html body.erp.erp-corp:not(.erp-hc) :is(.erp-table,.lh-tb,.bz-t,.hc-card table,.acx-card table,.ab-card table) thead th :is(button,a,small,span):not(.erp-badge,.badge,.chip,.tag) {
+    color:inherit
+  }
+  html body.erp.erp-corp:not(.erp-hc) .erp-main:not(.fleet-live) .erp-table tbody tr:hover>td:not([style*="background"],.danger,.warn,.red,.green) {
+    background-color:#f3fbdc
+  }
+
+  /* Positive actions only. Destructive actions, alerts and money status colours
+     remain owned by their modules. Do not select Maps buttons or product art. */
+  html body.erp.erp-corp:not(.erp-hc) :is(
+    .erp-pill.active,.erp-ptabs a.on,.erp-btn:not(.ghost,.light,.danger,.warn,.error,.red,.green,.muted,.secondary),.erp-btn-primary,.btn-primary,.btn-blue,
+    .btn.primary,button.primary,.sl-btn:not(.ghost,.light,.danger,.red,.green,.secondary,.tk-demo,.tk-siren),.tk-view.on,.sp-btn:not(.light),.dv-btn.pri,.acx-btn.pri,
+    .lh-btn.pri,.lh-seg button.on,.bz-seg button.on,.ab-tabs button.on,.acx-tabs button.on,
+    .hub-tabs button.on,.ld-tabs button.on,.tatabs button.on,.hc-tab.active,.hc-tab .plus,
+    .tp-go,.tabs .tab.active,.nextbtn,.po-tabs .po-tab.on,.po-tab.active,
+    #oeMain .add-sku-top,#oeMain .unit-pick button.on,#oeMain .qty-mode-btn.selected,
+    #oeMain .tp-chips button.on,#oeMain .prio-chips button.on[data-p="NORMAL"],
+    #saveBtn,#poSaveBtn,#submitDelivery,#paySave,#returnSubmit,#addSkuBtn,
+    .erp-dlg:not(.danger,.error) .erp-dlg-ok
+  ):not(:disabled,[aria-disabled="true"],.danger,.error,.delete,.red,.redf,.reject,.warn,.cancel,.del,.remove,.negative,.bad,.dangerous,[data-delete],.ghost,.secondary,.btn-red,.btn-danger) {
+    background:var(--nl-lime)!important;color:var(--nl-night)!important;border-color:#99bd0e!important;
+    box-shadow:0 1px 3px #17200318!important;text-shadow:none!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) :is(.po-tabs .po-tab.on,.po-tab.on,.hc-tab.active,.erp-pill.active,.ab-tabs button.on,.acx-tabs button.on,.hub-tabs button.on) :is(.pt-l,b,.n,svg):not(.red,.danger,.error) {
+    color:var(--nl-night)!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) :is(.hc-tab.active .n,.erp-pill.active .n) {background:var(--nl-frost)!important}
+  html body.erp.erp-corp:not(.erp-hc) :is(#oeMain .new-party-btn,.po-list-link,.drafts-link,.add-line) {
+    color:var(--nl-ink)!important;background:#eff8d6!important;border-color:#b3c495!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) :is(.erp-card,.erp-filters,.po-card,.card,.panel,.ab-card,.acx-card,.hc-card) :is(input:not([type=checkbox],[type=radio],[type=submit],[type=button],[type=range],[type=color],[readonly]),textarea,select):not(:disabled,.error,.bad,[aria-invalid=true]) {
+    background-color:white!important;color:var(--nl-ink)!important;border-color:#c4cbc5!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) :is(.erp-main,.erp-dlg,.erp-hnav,.erp-side,.erp-bnav) :is(button,a,input,select,textarea):focus-visible:not(#map *, .gm-style *, [aria-invalid=true]) {
+    outline:2px solid #425408!important;outline-offset:1px;box-shadow:0 0 0 4px var(--nl-lime)!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) :is(.erp-main,.erp-side) :is(input[type=checkbox],input[type=radio]) {accent-color:#476000}
+
+  /* Dashboard: one palette for the desktop and phone versions. */
+  html body.erp.erp-corp:not(.erp-hc) :is(.lh-ban,.la-top,.acc-dash,#dashboard .hero,.bz-seg,.lh-seg,.lh-tiles,.la-hero,.lh-ap,.lh-ap.zero) {
+    background:var(--nl-aura)!important;color:var(--nl-frost)!important;border-color:var(--nl-line)!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) :is(.lh-ap h3,.lh-ap p,.lh-t h2,.lh-t>span,.la-hero .h span,.la-hi small,.la-hi b,.lh-seg button:not(.on),.bz-seg button:not(.on),.lh-tiles .lh-q) {
+    color:var(--nl-frost)!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) :is(.lh-t small,.lh-p.gold b,.la-hero .big,.la-hi .role,.acc-go) {color:var(--nl-lime)!important}
+  html body.erp.erp-corp:not(.erp-hc) .lh-ban::after {border-color:#c8ff001f}
+  html body.erp.erp-corp:not(.erp-hc) .lh-tiles .lh-q:hover {background:#ffffff18}
+  html body.erp.erp-corp:not(.erp-hc) :is(.lh-tiles .lh-q i,.la-q i,.lh-k:not(.red) i,.acc-ic) {
+    color:var(--nl-lime)!important;background:var(--nl-slate)!important;box-shadow:inset 0 0 0 1px #414739
+  }
+  html body.erp.erp-corp:not(.erp-hc) :is(.lh-tiles .lh-q,.la-q)[href*="order-entry"] i {
+    background:var(--nl-lime)!important;color:var(--nl-night)!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) .la-hero {box-shadow:inset 0 3px var(--nl-lime),0 6px 14px #0002!important}
+  html body.erp.erp-corp:not(.erp-hc) .la-hero .cash {background:var(--nl-pale)}
+  html body.erp.erp-corp:not(.erp-hc) .la-hero .cash :is(b,small) {color:var(--nl-ink)}
+  html body.erp.erp-corp:not(.erp-hc) :is(.lh-k,.bz-k):hover {border-color:#718a15!important}
+  html body.erp.erp-corp:not(.erp-hc) .lh-card h4 a {color:var(--nl-deep)}
+  html body.erp.erp-corp:not(.erp-hc) .erp-main:not(.fleet-live) .gv-filt button.on {background:var(--nl-lime);color:var(--nl-night);border-color:#779500}
+  html body.erp.erp-corp:not(.erp-hc) .erp-main:not(.fleet-live) .gv-filt button.on b {color:inherit}
+}
+
+@media screen {
+  /* The public pages and stand-alone screens opt in individually. */
+  html[data-neon] body {background:var(--nl-night)}
+  html[data-neon] body > header:not(.topbar) {
+    background:white;color:var(--nl-ink);border-bottom:3px solid var(--nl-lime)
+  }
+  html[data-neon] :is(.btn.btn-pri,.btn.btn-gold,.btn-login,.btn.pri,.btn.btn-teal,.login-box button[type=submit],#vBtn,.btns a.p):not(:disabled) {
+    background:var(--nl-lime)!important;color:var(--nl-night)!important;border-color:#99bd0e!important;
+    box-shadow:none!important;font-weight:700
+  }
+  html[data-neon] :is(input,textarea,button,select,a):focus-visible:not([aria-invalid=true],.bad) {
+    outline:2px solid #465900!important;outline-offset:2px;box-shadow:0 0 0 5px #c8ff0088!important
+  }
+  html[data-neon] :is(.btn.btn-pri,.btn.btn-gold,.btn-login,.login-box button[type=submit]):enabled:hover {
+    background:#d8ff46!important
+  }
+  html[data-neon=login] .form-side {background:var(--nl-night)}
+  html[data-neon=login] .brand-panel::before {background:linear-gradient(115deg,#050606f7,#050606a8)}
+  html[data-neon=login] .login-box {background:var(--nl-frost);color:var(--nl-ink);border-color:var(--nl-rule)!important}
+  html[data-neon=login] :is(.panel-copy h1 span,.stat b,.eyebrow) {color:var(--nl-lime)}
+  html[data-neon=login] .stat {background:#050606aa;border-color:#606b46!important}
+  html[data-neon=login] .emp-board {background:var(--nl-night);color:var(--nl-lime);border-color:var(--nl-night);box-shadow:none}
+  html[data-neon=login] .login-box :is(.link-btn,h2) {color:var(--nl-ink)}
+  html[data-neon=login] .login-box .secondary {background:#e2e6df;color:var(--nl-ink)}
+  html[data-neon=login] .login-box button[type=submit]:disabled {background:#2a302b;color:#fff}
+  html[data-neon=login] .wa-field:focus-within .current {border-color:#526a00;box-shadow:0 0 0 3px #c8ff0070}
+  html[data-neon=login] .login-box .footer {color:#59615c}
+
+  html[data-neon=order] :is(.intro h1,.intro p,.tools,.empty,.catalog-help,.loading,.vhint) {color:var(--nl-frost)}
+  html[data-neon=order] :is(.card,.sku,.sheet .box) {background:var(--nl-frost);color:var(--nl-ink)}
+  html[data-neon=order] .card :is(.empty,.catalog-help,.loading,.vhint,.tools) {color:#4e594c}
+  html[data-neon=order] .card h2 {color:var(--nl-ink)}
+  html[data-neon=order] .card h2 .n {background:var(--nl-night);color:var(--nl-lime)}
+  html[data-neon=order] :is(.chip,.cats button)[aria-pressed=true],
+  html[data-neon=order] .qty button:last-child {background:var(--nl-lime);color:var(--nl-night);border-color:#89a60e}
+  html[data-neon=order] .sku.on {background:var(--nl-pale);border-color:#799811;box-shadow:inset 3px 0 #799811}
+  html[data-neon=order] .bar {background:var(--nl-slate);border-top:1px solid #678100}
+  html[data-neon=order] .bar .sum b {color:var(--nl-lime)}
+  html[data-neon=order] .sheet .box :is(.empty,.vhint) {color:#454c44}
+  html[data-neon=careers] :is(.hb.cr,.perks,footer) {background:var(--nl-night)}
+  html[data-neon=careers] :is(.hb.cr .hb-card,.cta2-box) {background:var(--nl-aura);color:var(--nl-frost);border:1px solid var(--nl-line)}
+  html[data-neon=careers] :is(.hb.cr h1,.head h2,.cta2-box h2) {color:var(--nl-frost)}
+  html[data-neon=careers] :is(.hb.cr h1 span,.head .eyebrow,.hb small.note a,footer a:hover) {color:var(--nl-lime)}
+  html[data-neon=careers] :is(.hb.cr .tag i,.head .eyebrow:before) {background:var(--nl-lime)}
+  html[data-neon=careers] :is(.head p,.cta2-box p,.hb.cr p.lead,.hb.cr small.note,footer) {color:#c6cec9}
+  html[data-neon=careers] :is(.wcard,.dcard,.step) {background:var(--nl-frost);color:var(--nl-ink)}
+  html[data-neon=careers] :is(.step:before,.wcard .wi,.dcard .who span) {background:var(--nl-ink);color:var(--nl-lime)}
+  html[data-neon=legal] :is(main,footer) {background:var(--nl-night);color:var(--nl-frost)}
+  html[data-neon=legal] main :is(p,li) {color:#d5dad7}
+  html[data-neon=legal] main :is(a,h2,.big) {color:var(--nl-lime)}
+  html[data-neon=legal] main .updated {color:var(--nl-muted)}
+  html[data-neon=legal] main .btns .o {border-color:var(--nl-muted);color:var(--nl-frost)}
+  html[data-neon=share] .card {background:var(--nl-frost)}
+  html[data-neon=share] #foot {color:var(--nl-muted)}
+
+  /* Cashbook has its own token system and no shared navigation. */
+  html:root[data-neon=cashbook]:not([data-theme=light]) {
+    --bg:var(--nl-night);--surface:var(--nl-slate);--surface-2:#282d2b;
+    --fg:var(--nl-frost);--muted:var(--nl-muted);--line:#3a403e;
+    --brand:var(--nl-lime);--brand-fg:var(--nl-night);--in:#62e4a0;--in-soft:#103223;
+    --out:#ff968e;--out-soft:#4b2121;--warn:#ffd282;--warn-soft:#392b12;color-scheme:dark
+  }
+  html[data-neon=cashbook] .topbar .logo img {background:white;padding:3px;border-radius:4px;box-sizing:content-box}
+  html[data-neon=cashbook][data-theme=light] body {background:var(--nl-frost)}
+}
+@media screen {
+  /* Keep the spreadsheet area light. Use deep surfaces for phone shortcuts
+     and the desktop sales overview without changing the dashboard grid. */
+  html body.erp.erp-corp:not(.erp-hc) #dashboard .lh-home {
+    background:var(--nl-night);border-radius:16px;padding:14px;color:var(--nl-ink)
+  }
+  html body.erp.erp-corp:not(.erp-hc) #dashboard .lh-hi :is(h1,.time,.erp-muted),
+  html body.erp.erp-corp:not(.erp-hc) #dashboard .lh-hi>small {
+    color:var(--nl-frost)!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) #dashboard .lh-card,
+  html body.erp.erp-corp:not(.erp-hc) #dashboard .lh-k {background:var(--nl-frost)!important}
+  html body.erp.erp-corp:not(.erp-hc) #dashboard .lh-seg button:not(.on) {background:transparent}
+  html body.erp.erp-corp:not(.erp-hc) #dashboard :is(.lh-ap,.lh-tiles,.lh-ban) {
+    border:1px solid var(--nl-line)!important
+  }
+  html body.erp.erp-corp:not(.erp-hc) #dashboard .lh-ban {box-shadow:inset 3px 0 var(--nl-lime)}
+  html body.erp.erp-corp:not(.erp-hc) #dashboard .la-home {background:var(--nl-night);border-radius:0 0 14px 14px;padding-bottom:8px}
+  html body.erp.erp-corp:not(.erp-hc) #dashboard .la-q {color:var(--nl-frost)}
+  html body.erp.erp-corp:not(.erp-hc) :is(.erp-bc .erp-ptabs a:not(.on),.erp-bc .erp-pill:not(.active)) {color:var(--nl-ink)}
+  html body.erp.erp-corp:not(.erp-hc) :is(.erp-bc,.erp-pagehead,.po-title) select {color:var(--nl-ink);background-color:white}
+  html body.erp.erp-corp:not(.erp-hc) :is(#oeMain .card-title.oe-head,.po-tabs,.tk-views,.hc-tabs,.ab-tabs,.hub-tabs,.ld-tabs,.tatabs) {
+    border-color:var(--nl-rule)
+  }
+  html body.erp.erp-corp:not(.erp-hc) #poTabs .po-tab.on,
+  html body.erp.erp-corp:not(.erp-hc) #poTabs .po-tab.on :is(.pt-l,b) {
+    color:var(--nl-night)!important;background:var(--nl-lime)!important;border-color:#99bd0e!important
+  }
+}
