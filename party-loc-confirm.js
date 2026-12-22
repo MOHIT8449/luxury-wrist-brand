@@ -1,8 +1,7 @@
 /* Shop location to confirm (lwb_party_loc_confirm_setup.sql, Mohit voice 21 Dec 2026). Admin / Sales Head only.
-   A driver's 📍 Reached at a party with no confirmed location saves the GPS point, shop photo and landmark. This popup
-   (22 Dec 2026: also a salesman's, saved on party-shops.html.) It
-   shows each one waiting (map pin, photos, landmark, driver, time) with Confirm or Reject, like the new-party check.
-   Confirm = the location is permanent. Reject = location, photos and landmark are cleared; the next driver saves them again.
+   A salesman saves the GPS point, shop photo and landmark on party-shops.html. (22 Dec 2026, Mohit: a driver's location is
+   never asked here.) This popup shows each one waiting (map pin, photos, landmark, who, time) with Confirm or Reject, like the new-party check.
+   Confirm = the location is permanent. Reject = location, photos and landmark are cleared; the salesman saves them again.
    Opens by itself once per login while any is waiting ("Later" hides it until the next login), again when a new
    one comes in, and any time from Approvals > Shop location check (LWBPartyLoc.open(id)). */
 (function(){
@@ -67,7 +66,7 @@
   function close(){document.querySelectorAll(".plc-bd").forEach(x=>x.remove());if(map){try{map.remove()}catch(e){}map=null}}
   function later(){try{sessionStorage.setItem(seenKey,JSON.stringify([...new Set(seen().concat(LIST.map(key)))]))}catch(e){}close()}
 
-  const again=p=>p.by_sales?"the salesman gets a message to save it again":"the next driver at this shop saves it again";
+  const again=p=>p.by_sales?"the salesman gets a message to save it again":"the salesman must save the shop again";
   const tag=p=>!RO||p.status==="WAITING"?'<span class="plc-tag">Unconfirmed</span>':p.status==="REJECTED"?'<span class="plc-tag no">Rejected</span>':'<span class="plc-tag ok">✓ Confirmed</span>';
   const foot=p=>!RO?'Check the pin is at this shop. Confirm keeps it for every next trip. Reject removes it; '+again(p)+'.'
     :p.status==="WAITING"?"Waiting for the Sales Head or Admin to confirm."
@@ -80,7 +79,7 @@
       '<div class="plc-ph">'+[["shop_photo","Shop board"],["shop_photo2","Shop front"]].map(([k,t])=>p[k]?'<a href="#" target="_blank" rel="noopener" data-ph="'+esc(p[k])+'"><i>'+t+'</i></a>':'<span>No '+t.toLowerCase()+' photo</span>').join("")+'</div>'+
       '<div class="plc-kv">'+
         '<span>Landmark</span><b>'+(p.landmark?esc(p.landmark):'<span class="plc-mut">Not given</span>')+'</b>'+
-        '<span>Saved by</span><b>'+esc(p.by||(p.by_sales?"Salesman":"Driver"))+(p.order_no?' <span class="plc-mut">· '+esc(p.order_no)+'</span>':"")+'</b>'+
+        '<span>Saved by</span><b>'+esc(p.by||(p.by_sales?"Salesman":"Office"))+(p.order_no?' <span class="plc-mut">· '+esc(p.order_no)+'</span>':"")+'</b>'+
         '<span>Saved at</span><b>'+esc(when(p.at))+'</b>'+
         '<span>GPS</span><b>'+(acc!==""?'<span class="plc-acc '+(acc<=50?"ok":"bad")+'">± '+acc+' m</span> · ':"")+Number(p.lat).toFixed(5)+", "+Number(p.lng).toFixed(5)+(p.godown_m!=null?' <span class="plc-mut">· '+km(p.godown_m)+' from godown</span>':"")+'</b>'+
       '</div>'+
@@ -92,7 +91,7 @@
     if(IX>=LIST.length)IX=LIST.length-1;
     why(false);
     const p=LIST[IX];
-    bd.querySelector(".plc-h b").innerHTML=RO?'📍 Saved shop':'📍 Shop location to confirm<small>'+(IX+1)+' of '+LIST.length+' · saved by a '+(p.by_sales?'salesman at the shop':'driver at 📍 Reached')+'</small>';
+    bd.querySelector(".plc-h b").innerHTML=RO?'📍 Saved shop':'📍 Shop location to confirm<small>'+(IX+1)+' of '+LIST.length+' · saved by '+(p.by_sales?'a salesman at the shop':'the office')+'</small>';
     bd.querySelector(".plc-b").innerHTML=body(p);
     bd.querySelector("[data-prev]").disabled=IX===0;bd.querySelector("[data-next]").disabled=IX>=LIST.length-1;
     bd.querySelector("[data-gm]").href="https://www.google.com/maps/search/?api=1&query="+p.lat+","+p.lng;

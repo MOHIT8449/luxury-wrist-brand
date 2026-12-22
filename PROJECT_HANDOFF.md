@@ -3,6 +3,11 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 22 December 2026 — Shop location check: only salesmen's locations (Mohit)
+A driver's pin (`lwb_party_pin_by_driver(geo_by, geo_status)`: driver login, or PENDING with no name) rings no bell and is not in
+`lwb_party_loc_list()` or Saved shops. The party stays in the salesman's Pending list and the salesman's location + photo replace it. Nothing is
+deleted: the driver keeps using the pin until then. An office pin clears `geo_by`; Undo of an office pin keeps a name, so it stays in the check list.
+
 ## 22 December 2026 — Shop location check: one popup (Mohit)
 The "are you sure" / reason dialog opened under the check popup (z-index 9998) and could not be seen. `party-loc-confirm.js`: Confirm saves at
 once (Undo exists), Reject asks the reason inside the same popup, errors show in it. Undo no longer asks first. Undo button no longer cut on cards.
