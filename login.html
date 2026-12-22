@@ -20,8 +20,8 @@
   <style>
     /* Brand colours from the LWB company profile: deep teal + gold. */
     :root{
-      --teal:#002e36;--teal-2:#0b434c;--gold:#c9a24a;--gold-lt:#ecd28c;--gold-dk:#8d7140;
-      --paper:#f6f3ec;--ink:#14262a;--muted:#6c7679;--line:#dfd9cc;
+      --teal:#102947;--teal-2:#102947;--gold:#c9a24a;--gold-lt:#ecd28c;--gold-dk:#8d7140;
+      --paper:#ffffff;--ink:#102947;--muted:#6c7679;--line:#dfd9cc;
     }
     *{box-sizing:border-box;margin:0;padding:0}
     html,body{height:100%}
@@ -191,7 +191,7 @@
     .form-side:has(#waForm:not([hidden])){flex:none;margin:0;padding:32px 4vw;flex-direction:column}
     .login-box:has(#waForm:not([hidden])){
       border:none;border-radius:23px;text-align:center;padding:28px clamp(15px,6vw,32px) 20px;
-      box-shadow:0 16px 32px #002e3619,0 3px 6px #002e3609;
+      box-shadow:0 16px 32px #10294719,0 3px 6px #10294709;
     }
     .login-box:has(#waForm:not([hidden])) > :is(.emp-board,h2,.subtitle,.security-note,.footer,#message:empty){display:none}
     .wa-brand{display:none}
@@ -216,18 +216,19 @@
     .wa-options{text-align:center;border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
   </style>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#002e36">
+<meta name="theme-color" content="#ffffff">
 <link rel="apple-touch-icon" href="app-icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});</script>
 <link rel="stylesheet" href="/lwb-detail.css?v=20261219a" media="screen">
+<link rel="stylesheet" href="/lwb-white.css?v=20261222">
 </head>
 
 <body>
 
 <aside class="brand-panel" aria-label="About Luxury Wrist Brand">
   <div class="slides" aria-hidden="true"></div>
-  <div class="panel-logo wm" role="img" aria-label="Luxury Wrist Brand"><span class="wm-l">LUXURY</span><span class="wm-s">WRIST BRAND</span></div>
+  <div class="panel-logo wm" role="img" aria-label="Luxury Wrist Brand"><span class="lwb-id"><img src="/assets/lwb-mark.svg" width="94" height="32" alt="LWB"><b>Luxury<br>Wrist Brand</b></span></div>
 
   <div class="panel-copy">
     <p class="eyebrow">Surat · Since 2018</p>
@@ -251,7 +252,7 @@
 </aside>
 
 <main class="form-side">
-<div class="wm wa-brand"><span class="wm-l">LUXURY</span><span class="wm-s">WRIST BRAND</span></div>
+<div class="wm wa-brand"><span class="lwb-id"><img src="/assets/lwb-mark.svg" width="94" height="32" alt="LWB"><b>Luxury<br>Wrist Brand</b></span></div>
 <div class="login-box">
 
   <div class="emp-board"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>EMPLOYEE LOGIN</div>
@@ -315,7 +316,7 @@
     <button type="button" class="secondary" id="fpBack2">Back to Login</button>
   </form>
   <form id="waForm" hidden>
-    <div class="wa-icon" aria-hidden="true"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="#002e36" stroke-width="2" stroke-linejoin="round"><path d="M18 3Q24 7 31 8V17Q31 27 18 33Q5 27 5 17V8Q12 7 18 3Z"/><path d="M12 18L16 22L24 13" stroke="#b58a30" stroke-width="2.8" stroke-linecap="round"/></svg></div>
+    <div class="wa-icon" aria-hidden="true"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="#102947" stroke-width="2" stroke-linejoin="round"><path d="M18 3Q24 7 31 8V17Q31 27 18 33Q5 27 5 17V8Q12 7 18 3Z"/><path d="M12 18L16 22L24 13" stroke="#b58a30" stroke-width="2.8" stroke-linecap="round"/></svg></div>
     <h2>Verify your login</h2>
     <p id="waNote"></p>
     <div class="wa-field">
