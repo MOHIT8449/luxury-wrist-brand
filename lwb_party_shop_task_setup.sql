@@ -17,12 +17,20 @@
 --   * A driver's location does not count (Mohit, 22 Dec 2026): the party stays in the salesman's list and his location
 --     + photo replace the driver's. Until then the driver still uses his own pin.
 --
+--   * A shop that is rejected or sent back (Mohit, 22 Dec 2026): its salesman gets one task for that shop with the reason
+--     (auto_key PARTY_SHOP_REDO:<party id>, due in 2 days). It closes by itself when the shop is saved again.
+--
 -- Run after lwb_task_management_setup.sql and lwb_party_loc_confirm_setup.sql. Safe to run again.
 -- Nothing in orders, stock, payments, ledgers or Tally changes.
 SET lock_timeout = '20s';
 BEGIN;
 
-ALTER TABLE public.lwb_tasks ADD COLUMN IF NOT EXISTS auto_key text;
+-- Only when missing: ALTER TABLE waits for every reader, and a database copy made it time out (22 Dec 2026).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'lwb_tasks' AND column_name = 'auto_key') THEN
+    ALTER TABLE public.lwb_tasks ADD COLUMN auto_key text;
+  END IF;
+END $$;
 
 -- One row per save (who, when, what).
 CREATE TABLE IF NOT EXISTS public.lwb_party_shop_fills (
@@ -100,9 +108,51 @@ BEGIN
     WHERE t.assigned_by IS DISTINCT FROM t.assigned_to;
     n := n + 1;
   END LOOP;
+  -- Shops sent back: the party moved to another salesman -> the task goes along; saved again -> done.
+  UPDATE public.lwb_tasks k SET assigned_to = b.owner_id, assigned_to_name = b.owner_name, last_activity_at = now()
+    FROM public.lwb_party_shop_base() b
+   WHERE k.auto_key = 'PARTY_SHOP_REDO:' || b.customer_id AND k.status IN ('OPEN', 'IN_PROGRESS') AND b.owner_id IS NOT NULL AND k.assigned_to <> b.owner_id;
+  FOR t IN SELECT * FROM public.lwb_tasks WHERE auto_key LIKE 'PARTY\_SHOP\_REDO:%' AND status IN ('OPEN', 'IN_PROGRESS') FOR UPDATE LOOP
+    CONTINUE WHEN EXISTS (SELECT 1 FROM public.lwb_party_shop_base() b WHERE b.customer_id::text = substr(t.auto_key, 17) AND (b.need_loc OR b.need_photo));
+    UPDATE public.lwb_tasks SET status = 'DONE', done_at = now(), closed_by = t.assigned_to, closed_by_name = t.assigned_to_name,
+      last_activity_at = now(), update_count = update_count + 1 WHERE id = t.id;
+    INSERT INTO public.lwb_task_updates (task_id, body, by_user, by_name, status_after)
+    VALUES (t.id, 'Marked done · the shop is saved again', t.assigned_to, t.assigned_to_name, 'DONE');
+    UPDATE public.erp_notifications SET is_read = true
+     WHERE NOT is_read AND ((notification_type = 'PARTY_SHOP_REDO' AND ref_id = substr(t.auto_key, 17))
+        OR (notification_type LIKE 'TASK\_%' AND message LIKE 'TSK-' || t.id || ' %'));
+    n := n + 1;
+  END LOOP;
   RETURN n;
 END $fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_shop_tasks_close() FROM PUBLIC, anon, authenticated;
+
+-- Rejected / sent back: one task for this shop to the party's salesman + a message with the reason. Returns his name (NULL = no salesman).
+CREATE OR REPLACE FUNCTION public.lwb_party_shop_redo_task(p_customer uuid, p_note text DEFAULT NULL)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE
+  b record; v_key text := 'PARTY_SHOP_REDO:' || p_customer; v_why text := left(nullif(btrim(coalesce(p_note, '')), ''), 300);
+  v_id bigint; v_by text; v_due date := public.lwb_task_today() + 2; v_text text;
+BEGIN
+  SELECT x.*, lower(btrim(p.role)) AS owner_role INTO b FROM public.lwb_party_shop_base() x JOIN public.user_profiles p ON p.id = x.owner_id WHERE x.customer_id = p_customer;
+  IF b.customer_id IS NULL THEN RETURN NULL; END IF;
+  SELECT coalesce(nullif(btrim(p.full_name), ''), 'Office') INTO v_by FROM public.user_profiles p WHERE p.id = auth.uid();
+  v_text := 'The location and photo of ' || b.customer_name || ' were not accepted' || coalesce('. Reason: ' || v_why, '') || '. Go to the shop and save them again.';
+  SELECT t.id INTO v_id FROM public.lwb_tasks t WHERE t.auto_key = v_key AND t.status IN ('OPEN', 'IN_PROGRESS') ORDER BY t.id DESC LIMIT 1 FOR UPDATE;
+  IF v_id IS NOT NULL THEN
+    UPDATE public.lwb_tasks SET details = v_text, due_date = v_due, last_activity_at = now() WHERE id = v_id;
+  ELSE
+    INSERT INTO public.lwb_tasks (batch_id, title, details, due_date, priority, assigned_to, assigned_to_name, assigned_to_role,
+      assigned_by, assigned_by_name, assigned_by_role, auto_key)
+    VALUES (nextval('public.lwb_task_batch_seq'), left('📍 Save the shop again: ' || b.customer_name, 150), v_text, v_due, 'NORMAL',
+      b.owner_id, b.owner_name, b.owner_role, auth.uid(), v_by, public.lwb_task_my_role(), v_key);
+  END IF;
+  INSERT INTO public.erp_notifications (user_id, title, message, notification_type, ref_type, ref_id)
+  VALUES (b.owner_id, left('Save the shop again: ' || b.customer_name, 150), left(v_text, 600), 'PARTY_SHOP_REDO', 'party', p_customer::text);
+  RETURN b.owner_name;
+END $fn$;
+REVOKE ALL ON FUNCTION public.lwb_party_shop_redo_task(uuid, text) FROM PUBLIC, anon, authenticated;
 
 -- May this login save this party? (own party / Admin / Sales Head)
 CREATE OR REPLACE FUNCTION public.lwb_party_shop_can(p_customer uuid)
@@ -181,7 +231,7 @@ CREATE OR REPLACE FUNCTION public.lwb_party_shop_after_change()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 BEGIN
-  IF EXISTS (SELECT 1 FROM public.lwb_tasks WHERE auto_key = 'PARTY_SHOP' AND status IN ('OPEN', 'IN_PROGRESS')) THEN
+  IF EXISTS (SELECT 1 FROM public.lwb_tasks WHERE (auto_key = 'PARTY_SHOP' OR auto_key LIKE 'PARTY\_SHOP\_REDO:%') AND status IN ('OPEN', 'IN_PROGRESS')) THEN
     PERFORM public.lwb_party_shop_tasks_close();
   END IF;
   RETURN NULL;

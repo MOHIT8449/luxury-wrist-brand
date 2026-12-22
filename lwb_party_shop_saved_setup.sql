@@ -8,6 +8,8 @@
 --
 --   * Undo (Mohit, 22 Dec 2026): lwb_party_loc_undo puts a confirmed shop back to WAITING; then Confirm or Reject as usual.
 --     Nothing is deleted by Undo itself. Admin / Sales Head only.
+--   * Send back (Mohit, 22 Dec 2026): lwb_party_loc_send_back removes a wrong location + photo, also a confirmed one, in one
+--     step; the shop is back in the salesman's Pending list and he gets a task with the reason. Admin / Sales Head only.
 --
 -- Run after lwb_party_shop_task_setup.sql. Safe to run again. Changes no order, stock, payment or Tally data.
 SET lock_timeout = '20s';
@@ -38,7 +40,7 @@ BEGIN
         CASE WHEN NOT b.need_loc THEN nullif(btrim(coalesce(ok.full_name, '')), '') END AS ok_by,
         CASE WHEN NOT b.need_loc THEN c.geo_ok_at END AS ok_at,
         CASE WHEN b.need_loc THEN (SELECT substring(n.message FROM 'Reason: (.*)\. Go to the shop') FROM public.erp_notifications n
-          WHERE n.notification_type = 'PARTY_SHOP_REDO' AND n.user_id = f.filled_by AND n.ref_id = c.id::text ORDER BY n.id DESC LIMIT 1) END AS reason,
+          WHERE n.notification_type = 'PARTY_SHOP_REDO' AND n.ref_id = c.id::text ORDER BY n.id DESC LIMIT 1) END AS reason,
         CASE WHEN g->>'lat' IS NOT NULL THEN round(public.lwb_geo_m(CASE WHEN b.need_loc THEN f.lat ELSE c.geo_lat END, CASE WHEN b.need_loc THEN f.lng ELSE c.geo_lng END,
           (g->>'lat')::double precision, (g->>'lng')::double precision)) END AS godown_m
       FROM public.lwb_party_shop_base() b
@@ -68,6 +70,21 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'party', v.customer_name);
 END $fn$;
 
+-- Send a wrong shop back to its salesman (confirmed or waiting): same as Undo + Reject, in one step.
+CREATE OR REPLACE FUNCTION public.lwb_party_loc_send_back(p_id uuid, p_note text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = ''
+AS $fn$
+BEGIN
+  IF NOT public.lwb_party_pin_can(true) THEN RAISE EXCEPTION 'Admin or Sales Head only'; END IF;
+  IF EXISTS (SELECT 1 FROM public.lwb_customer_master c WHERE c.id = p_id AND c.geo_lat IS NULL) THEN
+    RAISE EXCEPTION 'This shop is already back in the Pending list';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.lwb_customer_master c WHERE c.id = p_id AND c.geo_status IS DISTINCT FROM 'PENDING') THEN
+    PERFORM public.lwb_party_loc_undo(p_id);
+  END IF;
+  RETURN public.lwb_party_loc_decide(p_id, false, p_note);
+END $fn$;
+
 -- Salesman: may open the shop photos of his own parties (saved or rejected). Admin / Sales Head already can.
 CREATE OR REPLACE FUNCTION public.lwb_party_shop_can_see(p_name text)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
@@ -82,8 +99,10 @@ CREATE POLICY lwb_party_shop_photo_read ON storage.objects FOR SELECT TO authent
   USING (bucket_id = 'lwb-delivery-pod' AND (storage.filename(name) LIKE 'front-%' OR storage.filename(name) LIKE 'shop-%')
          AND public.lwb_party_shop_can_see(name));
 
-REVOKE ALL ON FUNCTION public.lwb_party_shop_saved(), public.lwb_party_shop_can_see(text), public.lwb_party_loc_undo(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.lwb_party_shop_saved(), public.lwb_party_shop_can_see(text), public.lwb_party_loc_undo(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.lwb_party_shop_saved(), public.lwb_party_shop_can_see(text), public.lwb_party_loc_undo(uuid),
+  public.lwb_party_loc_send_back(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.lwb_party_shop_saved(), public.lwb_party_shop_can_see(text), public.lwb_party_loc_undo(uuid),
+  public.lwb_party_loc_send_back(uuid, text) TO authenticated;
 
 COMMIT;
 NOTIFY pgrst, 'reload schema';

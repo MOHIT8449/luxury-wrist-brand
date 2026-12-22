@@ -3,6 +3,12 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 22 December 2026 — Send back: a wrong shop returns to the salesman as a task (Mohit)
+Saved shops: **Send back** (in place of Undo) on a confirmed shop, one popup with the reason: `lwb_party_loc_send_back()` = undo + reject. Reject and
+Send back both call `lwb_party_shop_redo_task()`: one task for that shop to the party's salesman (`auto_key PARTY_SHOP_REDO:<party id>`, due in
+2 days) + bell with the reason. It closes by itself when the shop is saved and moves along if the party gets another salesman. The Photo button
+is gone on confirmed cards for the office: press the picture. `ALTER TABLE lwb_tasks` runs only when the column is missing (it timed out behind a database copy).
+
 ## 22 December 2026 — Shop location check: only salesmen's locations (Mohit)
 A driver's pin (`lwb_party_pin_by_driver(geo_by, geo_status)`: driver login, or PENDING with no name) rings no bell and is not in
 `lwb_party_loc_list()` or Saved shops. The party stays in the salesman's Pending list and the salesman's location + photo replace it. Nothing is
