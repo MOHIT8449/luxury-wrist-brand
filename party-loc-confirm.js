@@ -83,7 +83,7 @@
         '<span>Landmark</span><b>'+(p.landmark?esc(p.landmark):'<span class="plc-mut">Not given</span>')+'</b>'+
         '<span>Saved by</span><b>'+esc(p.by||(p.by_sales?"Salesman":"Office"))+(p.order_no?' <span class="plc-mut">· '+esc(p.order_no)+'</span>':"")+'</b>'+
         '<span>Saved at</span><b>'+esc(when(p.at))+'</b>'+
-        '<span>GPS</span><b>'+(acc!==""?'<span class="plc-acc '+(acc<=50?"ok":"bad")+'">± '+acc+' m</span> · ':"")+Number(p.lat).toFixed(5)+", "+Number(p.lng).toFixed(5)+(p.godown_m!=null?' <span class="plc-mut">· '+km(p.godown_m)+' from godown</span>':"")+'</b>'+
+        '<span>GPS</span><b>'+(acc!==""?'<span class="plc-acc '+(acc<=50?"ok":"bad")+'">± '+acc+' m</span> · ':p.by_sales?'<span class="plc-acc bad">Picked on the map, not at the shop</span> · ':"")+Number(p.lat).toFixed(5)+", "+Number(p.lng).toFixed(5)+(p.godown_m!=null?' <span class="plc-mut">· '+km(p.godown_m)+' from godown</span>':"")+'</b>'+
       '</div>'+
       '<div class="plc-mut" style="margin-top:6px">'+foot(p)+'</div>';
   }
