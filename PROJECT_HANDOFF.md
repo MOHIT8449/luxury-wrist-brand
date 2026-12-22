@@ -1,5 +1,10 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 22 December 2026 — Shop location check: only salesmen's locations (Mohit)
+A driver's pin (`lwb_party_pin_by_driver(geo_by, geo_status)`: driver login, or PENDING with no name) rings no bell and is not in
+`lwb_party_loc_list()` or Saved shops. The party stays in the salesman's Pending list and the salesman's location + photo replace it. Nothing is
+deleted: the driver keeps using the pin until then. An office pin clears `geo_by`; Undo of an office pin keeps a name, so it stays in the check list.
+
 ## 22 December 2026 — Shop location check: one popup (Mohit)
 The "are you sure" / reason dialog opened under the check popup (z-index 9998) and could not be seen. `party-loc-confirm.js`: Confirm saves at
 once (Undo exists), Reject asks the reason inside the same popup, errors show in it. Undo no longer asks first. Undo button no longer cut on cards.

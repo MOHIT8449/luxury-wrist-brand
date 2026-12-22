@@ -174,3 +174,34 @@ test('Saved shops: status, who and reason; a salesman sees only his own parties 
   await as('acc'); assert.deepEqual(await list(),[]);
   await as('drv'); assert.deepEqual(await list(),[]);
 });
+
+test('Driver location: not asked to confirm, not in Saved shops, still pending for the salesman, who replaces it', async()=>{
+  const list=async()=>(await call('select lwb_party_shop_saved() l'))[0].l, waiting=async()=>(await call('select lwb_party_loc_list() l'))[0].l;
+  await db.query("insert into lwb_customer_master(id,customer_code,customer_name,area) values($1,'D1','SHOP D1','VARACHHA')",[C(8)]);
+  await db.query('insert into lwb_party_salesman values($1,$2)',[C(8),ids.amit]);
+  const id=(await db.query("insert into orders(order_no,customer_name) values('LXY-8','SHOP D1') returning id")).rows[0].id;
+  await db.query("insert into lwb_dtrip(driver_id,status,stops) values($1,'STARTED',$2)",[ids.drv,[id]]);
+  const n=(await bells('head','PARTY_LOC_CHECK')).length;
+  await as('drv'); assert.equal((await call('select lwb_driver_reached($1,21.5,72.6,10) r',[id]))[0].r.pinned,true);
+  await db.query("update lwb_customer_master set shop_photo='drv.jpg' where id=$1",[C(8)]);
+  for(const st of ['PENDING','CONFIRMED']){   // also a driver pin confirmed before this change
+    await db.query('update lwb_customer_master set geo_status=$2 where id=$1',[C(8),st]);
+    await as('head');
+    assert.equal((await waiting()).length,0); assert.ok(!(await list()).some(x=>x.party==='SHOP D1'));
+    assert.equal((await call('select * from lwb_party_shop_progress()')).find(x=>x.person_name==='amit').to_confirm,0);
+    await as('amit'); assert.deepEqual(await pend(),['D1LP']);
+  }
+  assert.equal((await bells('head','PARTY_LOC_CHECK')).length,n);
+  assert.equal((await party(8)).geo_lat,21.5,'the driver keeps his pin until then');
+  const ph=await upload('amit',8);
+  assert.equal((await save(8,21.51,72.61,9,ph)).status,'PENDING');
+  const p=await party(8); assert.deepEqual([p.geo_lat,p.geo_by,p.shop_photo2],[21.51,ids.amit,ph]);
+  await as('drv'); assert.equal((await call('select lwb_driver_reached($1,21.5,72.6,10) r',[id]))[0].r.pinned,false);
+  await as('head'); assert.deepEqual((await waiting()).map(x=>x.party),['SHOP D1']);
+  assert.equal((await list()).find(x=>x.party==='SHOP D1').status,'WAITING');
+});
+
+test('Undo of an office location keeps it in the check list', async()=>{
+  await as('admin'); await call('select lwb_party_loc_undo($1)',[C(4)]);
+  assert.ok((await call('select lwb_party_loc_list() l'))[0].l.some(x=>x.party==='SHOP O1'));
+});
