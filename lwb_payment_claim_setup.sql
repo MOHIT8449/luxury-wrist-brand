@@ -13,7 +13,9 @@
 --   Confirm = lwb_party_receive (the normal Party payment, oldest bill first), so the ledger, day book and the
 --   daily bank statement match work exactly as for a payment Accounts typed.
 --   Who enters: Sales Head, Admin. Who checks: Admin, Accounts, Cashier, today's cashier (Sales Head with the cash box).
---   Nobody checks his own entry. UTR and screenshot are required; one UTR can be used only once.
+--   Nobody checks his own entry. The screenshot is required. No UTR is asked (Mohit, 22 Dec 2026: often not on the
+--   screenshot, and typed wrongly); if one is sent it can be used only once. Without it, the same party + amount within
+--   a day is asked again before it is saved, and again before it is confirmed.
 --   Task PAY_CLAIM for everybody who may check (Admin only when there is nobody else), closed by itself.
 
 BEGIN;
@@ -37,6 +39,7 @@ CREATE TABLE IF NOT EXISTS public.lwb_payment_claims (
   bank_id     bigint,
   receipt_id  uuid
 );
+ALTER TABLE public.lwb_payment_claims ALTER COLUMN utr DROP NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS lwb_payment_claims_utr_uidx ON public.lwb_payment_claims(utr) WHERE status IN ('PENDING','CONFIRMED');
 CREATE INDEX IF NOT EXISTS lwb_payment_claims_status_idx ON public.lwb_payment_claims(status, created_at);
 ALTER TABLE public.lwb_payment_claims ENABLE ROW LEVEL SECURITY;
@@ -92,7 +95,7 @@ BEGIN
     SELECT count(*), coalesce(sum(c.amount), 0),
            coalesce((SELECT jsonb_agg(jsonb_build_object('t', z.t, 'd', false) ORDER BY z.at) FROM (
              SELECT left(x.party || ' · ₹' || to_char(x.amount, 'FM99,99,99,990') || ' · ' || CASE x.mode WHEN 'UPI' THEN 'UPI' ELSE 'NEFT / RTGS' END
-                    || ' · paid ' || to_char(x.pay_date, 'DD/MM') || ' · UTR ' || x.utr, 150) AS t, x.created_at AS at
+                    || ' · paid ' || to_char(x.pay_date, 'DD/MM') || coalesce(' · UTR ' || x.utr, ''), 150) AS t, x.created_at AS at
              FROM public.lwb_payment_claims x WHERE x.status = 'PENDING' AND x.created_by <> u ORDER BY x.created_at LIMIT 25) z), '[]'::jsonb)
       INTO v_n, v_amt, v_steps
     FROM public.lwb_payment_claims c WHERE c.status = 'PENDING' AND c.created_by <> u;
@@ -116,7 +119,7 @@ END;
 $fn$;
 
 -- Payments already in the ERP that look like this one: same party, same amount, not cash, paid within a day.
--- A payment made by confirming another entry (other UTR) is a different one.
+-- A payment made by confirming another entry is a different one only when both have a UTR.
 CREATE OR REPLACE FUNCTION public.lwb_payment_claim_same(p_id uuid)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
@@ -128,7 +131,7 @@ AS $fn$
   LEFT JOIN public.user_profiles u ON u.id = p.created_by
   WHERE c.id = p_id
     AND public.lwb_party_key(public.lwb_party_parent(coalesce(p.party, o.customer_name::text))) = public.lwb_party_key(public.lwb_party_parent(c.party))
-    AND NOT EXISTS (SELECT 1 FROM public.lwb_payment_claims z WHERE z.receipt_id = p.receipt_id);
+    AND NOT EXISTS (SELECT 1 FROM public.lwb_payment_claims z WHERE z.receipt_id = p.receipt_id AND z.utr IS NOT NULL AND c.utr IS NOT NULL);
 $fn$;
 
 -- Where this UTR is already used; NULL = not entered before. The form asks while typing; save asks again.
@@ -162,11 +165,11 @@ AS $fn$
 DECLARE
   v_party text := public.lwb_party_parent(p->>'party');
   v_mode text := upper(btrim(coalesce(p->>'mode','')));
-  v_utr text := upper(regexp_replace(coalesce(p->>'utr',''), '[^A-Za-z0-9]', '', 'g'));
+  v_utr text := nullif(upper(regexp_replace(coalesce(p->>'utr',''), '[^A-Za-z0-9]', '', 'g')), '');
   v_path text := coalesce(p->>'shot_path','');
   v_note text := nullif(btrim(coalesce(p->>'note','')),'');
   v_today date := (now() AT TIME ZONE 'Asia/Kolkata')::date;
-  v_amt numeric; v_date date; v_co uuid; v_mine uuid[]; v_id uuid; v_by text; v_used text;
+  v_amt numeric; v_date date; v_co uuid; v_mine uuid[]; v_id uuid; v_by text; v_used text; v_same text;
 BEGIN
   IF NOT public.lwb_payment_claim_can('enter') THEN RAISE EXCEPTION 'Only a Sales Head or Admin can enter a bank payment here'; END IF;
   IF v_party = '' THEN RAISE EXCEPTION 'Choose the party'; END IF;
@@ -191,9 +194,19 @@ BEGIN
   v_mine := public.lwb_my_companies();
   IF v_mine IS NOT NULL AND NOT (v_co = ANY (v_mine)) THEN RAISE EXCEPTION 'This brand is not in your login'; END IF;
 
-  PERFORM pg_advisory_xact_lock(hashtext('lwb_payment_claim|' || v_utr));
+  PERFORM pg_advisory_xact_lock(hashtext('lwb_payment_claim|' || coalesce(v_utr, public.lwb_party_key(v_party))));
   v_used := public.lwb_payment_claim_utr(v_utr);
   IF v_used IS NOT NULL THEN RAISE EXCEPTION '%', v_used; END IF;
+  -- no UTR to tell two payments apart: the same party + amount within a day is asked once
+  IF v_utr IS NULL AND lower(coalesce(p->>'force','')) <> 'true' THEN
+    SELECT coalesce(u.full_name,'staff') || ' on ' || to_char(c.created_at AT TIME ZONE 'Asia/Kolkata', 'DD/MM/YYYY') INTO v_same
+    FROM public.lwb_payment_claims c LEFT JOIN public.user_profiles u ON u.id = c.created_by
+    WHERE c.status IN ('PENDING','CONFIRMED') AND c.amount = v_amt AND c.pay_date BETWEEN v_date - 1 AND v_date + 1
+      AND public.lwb_party_key(c.party) = public.lwb_party_key(v_party) ORDER BY c.created_at DESC LIMIT 1;
+    IF v_same IS NOT NULL THEN
+      RAISE EXCEPTION 'SAME_ENTRY: % of ₹% is already entered by %', v_party, to_char(v_amt, 'FM99,99,99,990'), v_same;
+    END IF;
+  END IF;
 
   INSERT INTO public.lwb_payment_claims(party, company_id, mode, amount, pay_date, utr, shot_path, note, created_by)
   VALUES (v_party, v_co, v_mode, v_amt, v_date, v_utr, v_path, v_note, auth.uid()) RETURNING id INTO v_id;
@@ -201,7 +214,7 @@ BEGIN
 
   SELECT coalesce(nullif(btrim(x.full_name),''),'Sales Head') INTO v_by FROM public.user_profiles x WHERE x.id = auth.uid();
   PERFORM public.lwb_task_notify(t.assigned_to, 'Payment received: check and confirm',
-    v_party || ' · ₹' || to_char(v_amt, 'FM99,99,99,990') || ' · ' || CASE v_mode WHEN 'UPI' THEN 'UPI' ELSE 'NEFT / RTGS' END || ' · UTR ' || v_utr
+    v_party || ' · ₹' || to_char(v_amt, 'FM99,99,99,990') || ' · ' || CASE v_mode WHEN 'UPI' THEN 'UPI' ELSE 'NEFT / RTGS' END || coalesce(' · UTR ' || v_utr, '')
       || '. Entered by ' || v_by || '. Please check the bank and confirm.', 'PAYMENT_CLAIM_NEW')
   FROM public.lwb_tasks t WHERE t.auto_key = 'PAY_CLAIM' AND t.status IN ('OPEN','IN_PROGRESS') AND t.assigned_to <> auth.uid()
     AND t.created_at < now();   -- a task made just now has already rung the bell
@@ -243,7 +256,7 @@ BEGIN
     IF NOT coalesce(p_force, false) AND public.lwb_payment_claim_same(p_id) <> '[]'::jsonb THEN
       RAISE EXCEPTION 'SAME_PAYMENT: this party already has a bank payment of the same amount on this day';
     END IF;
-    IF EXISTS (SELECT 1 FROM public.lwb_tally_payments x WHERE x.cancelled_at IS NULL AND x.mode <> 'CASH' AND public.lwb_bank_norm(x.ref_no) = c.utr) THEN
+    IF EXISTS (SELECT 1 FROM public.lwb_tally_payments x WHERE x.cancelled_at IS NULL AND x.mode <> 'CASH' AND public.lwb_bank_norm(x.ref_no) = c.utr) THEN   -- never true without a UTR
       RAISE EXCEPTION 'UTR % is already entered by Accounts. Reject this entry as a duplicate.', c.utr;
     END IF;
     SELECT coalesce(nullif(btrim(u.full_name),''),'Sales Head') INTO v_by FROM public.user_profiles u WHERE u.id = c.created_by;
@@ -253,12 +266,12 @@ BEGIN
     UPDATE public.lwb_payment_claims SET status = 'CONFIRMED', decided_by = auth.uid(), decided_at = now(), decide_note = v_note,
            bank_id = p_bank_id, receipt_id = (r->>'receipt_id')::uuid WHERE id = p_id;
     PERFORM public.lwb_task_notify(c.created_by, 'Payment confirmed: ' || c.party,
-      '₹' || to_char(c.amount, 'FM99,99,99,990') || ' · UTR ' || c.utr || ' is in the bank and in the party ledger.', 'PAYMENT_CLAIM_OK');
+      '₹' || to_char(c.amount, 'FM99,99,99,990') || coalesce(' · UTR ' || c.utr, '') || ' is in the bank and in the party ledger.', 'PAYMENT_CLAIM_OK');
   ELSE
     IF length(coalesce(v_note,'')) < 3 THEN RAISE EXCEPTION 'Write the reason'; END IF;
     UPDATE public.lwb_payment_claims SET status = 'REJECTED', decided_by = auth.uid(), decided_at = now(), decide_note = v_note WHERE id = p_id;
     PERFORM public.lwb_task_notify(c.created_by, 'Payment rejected: ' || c.party,
-      '₹' || to_char(c.amount, 'FM99,99,99,990') || ' · UTR ' || c.utr || '. Reason: ' || v_note, 'PAYMENT_CLAIM_NO');
+      '₹' || to_char(c.amount, 'FM99,99,99,990') || coalesce(' · UTR ' || c.utr, '') || '. Reason: ' || v_note, 'PAYMENT_CLAIM_NO');
   END IF;
   PERFORM public.lwb_payment_claim_task_sync();
   RETURN jsonb_build_object('status', CASE WHEN p_ok THEN 'CONFIRMED' ELSE 'REJECTED' END, 'party', c.party, 'amount', c.amount, 'receipt', r);
@@ -267,7 +280,8 @@ $fn$;
 
 -- ---------------------------------------------------------------------------
 -- 6. List: waiting ones + last 60 days. Sales Head sees his own; those who check see all.
---    'stmt' = uploaded bank statement line with this UTR; 'same' = possible double entry (only for those who check).
+--    'stmt' = uploaded bank statement line with this UTR; without a UTR an unmatched line of the same amount near the date
+--    ('by' = AMOUNT, 'n' = how many such lines: a hint only); 'same' = possible double entry (only for those who check).
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.lwb_payment_claim_list()
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
@@ -287,10 +301,13 @@ BEGIN
         'bank', (SELECT b.name FROM public.lwb_acc_banks b WHERE b.id = c.bank_id),
         'same', CASE WHEN v_check AND c.status = 'PENDING' THEN public.lwb_payment_claim_same(c.id) ELSE '[]'::jsonb END,
         'stmt', CASE WHEN v_check AND c.status = 'PENDING' THEN (
-           SELECT jsonb_build_object('bank_id', s.bank_id, 'bank', b.name, 'date', s.txn_date, 'amount', s.credit)
+           SELECT jsonb_build_object('bank_id', s.bank_id, 'bank', b.name, 'date', s.txn_date, 'amount', s.credit,
+                    'by', CASE WHEN c.utr IS NULL THEN 'AMOUNT' ELSE 'UTR' END, 'n', count(*) OVER (), 'text', left(s.narration, 90))
            FROM public.lwb_bank_stmt_lines s JOIN public.lwb_acc_banks b ON b.id = s.bank_id
-           WHERE s.credit > 0 AND s.txn_date BETWEEN c.pay_date - 3 AND c.pay_date + 10
-             AND position(c.utr IN public.lwb_bank_norm(coalesce(s.narration,'') || ' ' || coalesce(s.ref_no,''))) > 0
+           WHERE s.credit > 0 AND CASE WHEN c.utr IS NULL
+             THEN s.status = 'OPEN' AND s.credit = c.amount AND s.txn_date BETWEEN c.pay_date - 1 AND c.pay_date + 3
+             ELSE s.txn_date BETWEEN c.pay_date - 3 AND c.pay_date + 10
+              AND position(c.utr IN public.lwb_bank_norm(coalesce(s.narration,'') || ' ' || coalesce(s.ref_no,''))) > 0 END
            ORDER BY (s.credit = c.amount) DESC, s.txn_date LIMIT 1) END)
         ORDER BY (c.status = 'PENDING') DESC, CASE WHEN c.status = 'PENDING' THEN c.created_at END, c.created_at DESC), '[]'::jsonb)
       FROM public.lwb_payment_claims c
