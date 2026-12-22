@@ -672,11 +672,16 @@
     if(closed&&!narrow())document.body.classList.add("side-closed");
     top.querySelector(".erp-burger").onclick=()=>{
       if(narrow()&&TILE_ROLES.includes(role)&&!document.body.classList.contains("side-open")){gmTiles(role,page);return}
-      if(narrow()){const on=document.body.classList.toggle("side-open");top.querySelector(".erp-burger").setAttribute("aria-expanded",String(on));if(on)side.querySelector("input").focus();return}
+      if(narrow()){const on=document.body.classList.toggle("side-open");top.querySelector(".erp-burger").setAttribute("aria-expanded",String(on));document.querySelector(".erp-bnav a.menu")?.setAttribute("aria-expanded",String(on));if(on)side.querySelector("input").focus();return}
       const c=document.body.classList.toggle("side-closed");
       try{localStorage.setItem("erpSideClosed",c?"1":"0")}catch(e){}
     };
-    function closeSide(){document.body.classList.remove("side-open");top.querySelector(".erp-burger").setAttribute("aria-expanded","false")}
+    function closeSide(){
+      document.body.classList.remove("side-open");
+      top.querySelector(".erp-burger").setAttribute("aria-expanded","false");
+      document.querySelector(".erp-bnav a.menu")?.setAttribute("aria-expanded","false");
+    }
+    matchMedia("(max-width:980px)").addEventListener("change",closeSide);
     top.querySelector(".erp-burger").setAttribute("aria-expanded","false");
     shade.onclick=closeSide;
     document.addEventListener("keydown",e=>{if(e.key==="Escape" && document.body.classList.contains("side-open")){closeSide();top.querySelector(".erp-burger").focus()}});
@@ -953,18 +958,35 @@
       sec("Other",other.map(i=>'<a class="gm-tile'+(i.h===page?" on":"")+'" href="'+esc(i.h)+'"><span class="e">'+svg(i.i)+"</span><b>"+esc(i.t)+"</b>"+badge(i.h)+"</a>"));
   }
   function gmTiles(role,page){
-    document.querySelector(".gm-sheet")?.remove();
+    document.querySelector(".gm-sheet .gm-x")?.click();
+    const trigger=document.activeElement;
+    const buttons=document.querySelectorAll(".erp-top .erp-burger,.erp-bnav a.menu");
+    const expanded=on=>buttons.forEach(b=>b.setAttribute("aria-expanded",String(on)));
     const who=document.querySelector(".erp-top .who b"),nm=who?who.textContent:"";
     const el=document.createElement("div");el.className="gm-sheet";el.setAttribute("role","dialog");el.setAttribute("aria-label","Menu");
     el.innerHTML='<div class="gm-panel"><div class="gm-head"><span class="erp-avatar">'+esc((nm||"U").trim().charAt(0).toUpperCase())+'</span><span class="t"><b>'+esc(nm||TILE_NAME[role]||"Menu")+'</b><small>'+esc(TILE_NAME[role]||"")+'</small></span><button type="button" class="gm-x" aria-label="Close">✕</button></div>'+
       '<div class="gm-body">'+gmTilesHtml(role,page,window.__lwbGmCnt)+
       '<div class="gm-foot"><button type="button" class="gm-full">☰ Full list</button><button type="button" class="gm-out">Logout</button></div></div></div>';
-    const close=()=>{el.remove();document.body.classList.remove("gm-sheet-open")};
+    const wide=matchMedia("(min-width:981px)");
+    const escape=e=>{if(e.key==="Escape")close()};
+    const resize=()=>{if(wide.matches)close()};
+    function close(){
+      document.removeEventListener("keydown",escape);
+      wide.removeEventListener("change",resize);
+      el.remove();document.body.classList.remove("gm-sheet-open");expanded(false);
+      if(trigger&&trigger.isConnected)trigger.focus({preventScroll:true});
+    }
     el.addEventListener("click",e=>{if(e.target===el||e.target.closest(".gm-x"))close();else if(e.target.closest(".gm-tile"))close()});
-    el.querySelector(".gm-full").onclick=()=>{close();document.body.classList.add("side-open")};
+    el.querySelector(".gm-full").onclick=()=>{
+      close();document.body.classList.add("side-open");expanded(true);
+      document.querySelector(".erp-side input")?.focus();
+    };
     el.querySelector(".gm-out").onclick=()=>{close();document.querySelector(".erp-top .erp-logout")?.click()};
-    document.addEventListener("keydown",function k(e){if(e.key==="Escape"){close();document.removeEventListener("keydown",k)}});
+    document.addEventListener("keydown",escape);
+    wide.addEventListener("change",resize);
+    expanded(true);
     document.body.appendChild(el);document.body.classList.add("gm-sheet-open");
+    el.querySelector(".gm-x").focus({preventScroll:true});
   }
   window.ERPGmMenu=gmTiles;window.ERPGmTilesHtml=gmTilesHtml;
 

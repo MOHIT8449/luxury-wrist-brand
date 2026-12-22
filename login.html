@@ -93,7 +93,11 @@
       font:500 15px Montserrat,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#fcfbf8;outline:none;
       transition:border-color .15s,box-shadow .15s;
     }
-    input::placeholder{color:#a9afb0;font-weight:400}
+    input::placeholder{color:#707b7d;font-weight:400}
+    #login[aria-invalid=true]{margin-bottom:6px;border-color:#aa3535;background:#fff8f7}
+    #loginError{margin:0 0 14px;color:#a12626;font-size:13px;line-height:1.45}
+    #message:empty{display:none}
+    @media(max-width:860px){input{font-size:16px}}
     input:focus{border-color:var(--gold);background:#fff;box-shadow:0 0 0 4px rgba(201,162,74,.16)}
 
     button{
@@ -260,6 +264,7 @@
     <label for="login">Mobile Number or Email</label>
     <input type="text" id="login" placeholder="10-digit mobile or email"
       autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <p id="loginError" role="alert" hidden></p>
     <label for="password">Password</label>
     <input type="password" id="password" placeholder="Enter your password"
       autocomplete="current-password" required>
@@ -448,6 +453,7 @@ function setBusy(working){
   el("loginButton").textContent=working?"Signing In...":"Sign In";
 }
 function validIndianMobile(raw){
+  if(!/^\+?[0-9 ()-]+$/.test(String(raw||"").trim()))return null;
   let d=String(raw||"").replace(/\D/g,"");
   if(d.length===12&&d.startsWith("91"))d=d.slice(2);
   if(d.length===11&&d.startsWith("0"))d=d.slice(1);
@@ -615,7 +621,19 @@ el("useMpin").addEventListener("click",()=>{showMpinLogin()});
 // opens at once (no password). "Login with password instead" there stops this for the rest of the visit.
 const loginKey=v=>{v=String(v||"").trim();return v.includes("@")?v.toLowerCase():(validIndianMobile(v)||"")};
 let mpinAutoOff=false;
+function loginError(message){
+  const field=el("login"),hint=el("loginError");
+  hint.hidden=!message;hint.textContent=message;
+  if(message){
+    showMessage("");
+    field.setAttribute("aria-invalid","true");field.setAttribute("aria-describedby",hint.id);
+    field.focus();
+  }else{
+    field.removeAttribute("aria-invalid");field.removeAttribute("aria-describedby");
+  }
+}
 el("login").addEventListener("input",()=>{
+  loginError("");
   const s=savedMpin(),k=loginKey(el("login").value);
   if(mpinAutoOff||busy||!s||!s.who||!k||k!==loginKey(s.who))return;
   showMpinLogin();
@@ -884,7 +902,11 @@ el("loginForm").addEventListener("submit",async event=>{
   if(!login||!password){showMessage("Enter Mobile Number or Email, and Password.",true);return;}
   const isEmail=login.includes("@");
   const mobile=isEmail?null:validIndianMobile(login);
-  if(!isEmail&&!mobile){showMessage("Enter a valid 10-digit mobile number or an email.",true);return;}
+  if(isEmail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(login)){
+    loginError("Enter a complete email address, like name@example.com.");return;
+  }
+  if(!isEmail&&!mobile){loginError("Enter a 10-digit mobile number or your login email.");return}
+  loginError("");
   setBusy(true);showMessage("");
   try{
     let email=login;
@@ -934,6 +956,7 @@ function fpCountdown(seconds){
   tick();fpTimer=setInterval(tick,1000);
 }
 function showOnly(id){
+  loginError("");
   ["loginForm","otpForm","waForm","fpForm","fpCodeForm","acForm","lockForm","offerForm","mpinForm"].forEach(f=>el(f).hidden=f!==id);
 }
 async function sendResetCode(email){
