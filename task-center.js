@@ -15,6 +15,7 @@
   .tc-card{background:#fff;border:1px solid var(--erp-line);border-radius:12px;padding:10px 12px;min-width:0}
   .tc-card h3{margin:0 0 6px;font-size:14.5px;display:flex;align-items:center;gap:6px}.tc-card h3 .sp{flex:1}.tc-card h3 button{border:0;background:none;color:var(--erp-red);font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:0}
   .tc-row{display:grid;grid-template-columns:minmax(0,1.6fr) 62px 62px 62px 58px minmax(110px,1fr) 58px;gap:6px;align-items:center;padding:5px 4px;border-bottom:1px solid #f0ede4}
+  .tc-row.tap{cursor:pointer}.tc-row.tap:hover{background:#f5f8fa}
   .tc-row:last-child{border-bottom:0}.tc-row.h{font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;color:var(--erp-muted);font-weight:700;border-bottom:1.5px solid var(--erp-line)}
   .tc-row .n{text-align:center;font-weight:800;font-size:14px}.tc-row.h .n{font-size:10.5px;font-weight:700}
   .tc-who{display:flex;align-items:center;gap:7px;min-width:0}.tc-who>div{min-width:0}.tc-who b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tc-who small{display:block;font-size:11px;color:var(--erp-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -110,7 +111,7 @@
   const hdr='<div class="tc-row h"><div>Person</div><div class="n">Pending</div><div class="n d">Done today</div><div class="n">Late</div><div class="n o">Oldest</div><div>Done %</div><div class="go"></div></div>';
   function row(p,cls,lv,team){
     const v=team||p;
-    return '<div class="tc-row '+(cls||"")+'" style="--lv:'+(lv||0)+'"><div class="tc-who"><span class="tc-av '+esc(p.role)+'">'+esc(ini(p.name))+'</span><div><b>'+esc(p.name)+(p.id===data.me?" (you)":"")+(p.up_manual?'<span class="tc-pin" title="Set by Admin">📌 set</span>':"")+"</b><small>"+esc(p.role_label)+
+    return '<div class="tc-row tap '+(cls||"")+'" data-tcp="'+esc(p.id)+'" data-tcn="'+esc(p.name)+'" style="--lv:'+(lv||0)+'"><div class="tc-who"><span class="tc-av '+esc(p.role)+'">'+esc(ini(p.name))+'</span><div><b>'+esc(p.name)+(p.id===data.me?" (you)":"")+(p.up_manual?'<span class="tc-pin" title="Set by Admin">📌 set</span>':"")+"</b><small>"+esc(p.role_label)+
       (team?" · team "+team.size:"")+(p.requests?" · ⬆ "+p.requests+" request"+(p.requests>1?"s":""):"")+(p.auto_open?" · ⚙ "+p.auto_open+" auto":"")+(p.given_open?" · gave "+p.given_open:"")+"</small></div></div>"+
       '<div class="n c-a">'+v.pending+'</div><div class="n d c-g">'+v.done_today+'</div><div class="n '+(v.overdue?"c-r":"c-m")+'">'+v.overdue+'</div><div class="n o">'+old(v.oldest)+"</div><div>"+bar(v.pct!==undefined?v.pct:v.done_pct)+"</div>"+
       '<div class="go"><button type="button" class="tc-open" data-tcp="'+esc(p.id)+'" data-tcn="'+esc(p.name)+'">Tasks</button></div></div>';
@@ -131,7 +132,7 @@
     const g=t.done_period,pe=t.pending-t.overdue,tot=g+t.pending||1,a1=Math.round(100*g/tot),a2=a1+Math.round(100*pe/tot);
     return head()+kpis(t)+'<div class="tc-g"><div class="tc-card"><h3>👥 Who has what <span class="sp"></span><button type="button" data-tcv="tree">Team tree →</button></h3>'+hdr+
       (list.length?list.map(p=>row(p)).join(""):'<div class="tc-none">No task in '+period()+".</div>")+
-      '<div class="tc-note">Late first. Red “Oldest” = pending 4 days or more. Tap Tasks to see that person’s list.</div></div>'+
+      '<div class="tc-note">Late first. Red “Oldest” = pending 4 days or more. Tap a person to see the tasks.</div></div>'+
       '<div class="tc-side" style="display:grid;gap:10px">'+mineCard()+'<div class="tc-card tc-donut-card"><h3>📈 Overall progress <span class="sp"></span><span class="tc-pl b">'+period()+"</span></h3>"+
       '<div class="tc-donut" style="background:conic-gradient(#13824a 0 '+a1+'%,#e0a21b '+a1+"% "+a2+'%,#e05252 '+a2+'% 100%)"><div><b>'+(t.pct==null?"—":t.pct+"%")+"</b><small>Completed</small></div></div>"+
       '<div class="tc-leg"><div><b class="c-g">'+g+'</b><small>Done</small></div><div><b class="c-a">'+pe+'</b><small>Pending</small></div><div><b class="c-r">'+t.overdue+"</b><small>Overdue</small></div></div></div></div></div>";
