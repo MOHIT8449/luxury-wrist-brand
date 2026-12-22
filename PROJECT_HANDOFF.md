@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 22 December 2026 — Mobile navigation, supplier contacts and forms
+Phone layouts skip desktop zoom processing until the window reaches 1100px. ERP menus reset on resize
+and the keyboard tip stays clear of mobile navigation. Supplier Master links phone and email in the existing
+contact column. Users, Punch Login, Documents and Target Report controls fit narrow screens. Careers and Order use the local fonts. Home and Careers
+menus dismiss on Escape or outside click. Login flags invalid identifiers inline. Order can retry the catalog
+and retains the original OTP and order endpoints. Web order tests load the verification migrations in PGlite.
+No production database, pricing or role changes.
+
 ## 21 December 2026 — Load the vehicle now, pick the driver later (Mohit, voice)
 More vehicles than drivers (~5): the Godown Manager loads an empty vehicle while drivers are out; a returning driver takes it. Driver and
 vehicle are not a pair: any free driver, any vehicle, every trip. `lwb_driver_later_setup.sql` (new): `lwb_load_set_driver(ids, name, mobile)`

@@ -15,9 +15,12 @@
 <meta property="og:description" content="Pick products and cases, send the order. We confirm by call.">
 <meta property="og:url" content="https://luxurywristbrand.com/order.html">
 <meta property="og:image" content="https://luxurywristbrand.com/og-image.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/montserrat-latin-5.3.1.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/cormorant-garamond-latin-5.3.1.woff2" crossorigin>
+<style>
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:400 700;font-display:swap;src:url("/assets/fonts/montserrat-latin-5.3.1.woff2") format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:500 700;font-display:swap;src:url("/assets/fonts/cormorant-garamond-latin-5.3.1.woff2") format("woff2")}
+</style>
 <style>
 /* Customer order page (Mohit, 20 Nov 2026). Same teal + gold look as the home page.
    Compact: details in one row, products in a 2-column list, cart total + Send in one sticky bar. */
@@ -131,7 +134,19 @@ button{cursor:pointer}
 .ok .ref{display:inline-block;background:var(--gold-lt);color:var(--teal);font-weight:700;font-size:20px;letter-spacing:.04em;border-radius:9px;padding:4px 14px;margin:6px 0}
 .ok p{color:var(--muted);font-size:13px}
 .hp{position:absolute;left:-5000px;width:1px;height:1px;overflow:hidden}
-.loading{padding:22px;text-align:center;color:var(--muted)}
+.loading{padding:14px;text-align:center;color:var(--muted);width:100%}
+.catalog-help{width:100%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:12px;background:#f7f6f1;border-radius:10px}
+.catalog-help p{width:100%;text-align:center;font-size:13px}
+.catalog-help .btn{height:40px;padding:0 12px;font-size:13px}
+.who .f{min-width:0}
+.otp-row input{min-width:0}
+@media(max-width:860px){.f input,.f textarea,.tools input,.qty input{font-size:16px}}
+@media(max-width:540px){
+  .who .f:first-child,.who .f:nth-child(2){grid-column:1/-1}
+  .brand b{white-space:normal;text-wrap:balance;font-size:14px}
+  .top .wrap{gap:6px}
+  .top .home{padding:9px 7px}
+}
 
 @media(max-width:860px){.who{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){
@@ -164,7 +179,7 @@ button{cursor:pointer}
     <section class="card" aria-labelledby="h1">
       <h2 id="h1"><span class="n">1</span>Your details</h2>
       <div class="who">
-        <div class="f"><label for="mobile">Mobile <i>*</i></label><div class="mob"><input id="mobile" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="10-digit mobile" required><button type="button" class="btn btn-line" id="vBtn">Verify</button></div></div>
+        <div class="f"><label for="mobile">Mobile <i>*</i></label><div class="mob"><input id="mobile" aria-describedby="vHint" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="20" placeholder="10-digit mobile" required><button type="button" class="btn btn-line" id="vBtn">Verify</button></div></div>
         <div class="f"><label for="name">Your name <i>*</i></label><input id="name" name="name" autocomplete="name" maxlength="60" placeholder="Name" required></div>
         <div class="f"><label for="shop">Shop / firm name</label><input id="shop" name="organization" autocomplete="organization" maxlength="100" placeholder="Shop name"></div>
         <div class="f"><label for="city">Area / city</label><input id="city" name="city" autocomplete="address-level2" maxlength="60" placeholder="e.g. Varachha, Surat"></div>
@@ -172,14 +187,14 @@ button{cursor:pointer}
           <div class="otp-row"><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="6 digits"><button type="button" class="btn btn-gold" id="vOk">Verify</button></div>
         </div>
         <div class="cap-box vrow" id="capBox" data-action="web_order_code" hidden></div>
-        <p class="vhint vrow" id="vHint">Tap Verify. We send a 6-digit code on WhatsApp, so nobody can order in your name. If you have ordered before, your details fill in by themselves.</p>
+        <p class="vhint vrow" id="vHint" role="status">Tap Verify. We send a 6-digit code on WhatsApp, so nobody can order in your name. If you have ordered before, your details fill in by themselves.</p>
       </div>
       <div class="hp" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
     </section>
 
     <section class="card" aria-labelledby="h2">
       <h2 id="h2"><span class="n">2</span>Brand &amp; products</h2>
-      <div class="brands" id="brands" role="group" aria-label="Brand"><span class="loading">Loading products…</span></div>
+      <div class="brands" id="brands" aria-live="polite" role="group" aria-label="Brand"><span class="loading">Loading products…</span></div>
       <div class="tools">
         <input id="q" type="search" placeholder="Search product, e.g. 250ml, Maaza" aria-label="Search product">
         <div class="cats" id="cats" role="group" aria-label="Category"></div>
@@ -251,13 +266,18 @@ async function sendCode(mobile){
   if(!r.ok||!j)throw new Error((j&&j.error)||"Could not send the code. Please try again.");
   return j;
 }
-const curMob=()=>$("mobile").value.replace(/\D/g,"").slice(-10);
+function curMob(){
+  const text=$("mobile").value.trim();
+  if(!/^\+?[0-9 ()-]+$/.test(text))return "";
+  const match=text.replace(/\D/g,"").match(/^(?:91|0)?([6-9]\d{9})$/);
+  return match?match[1]:"";
+}
 function vSay(m,kind){$("vHint").textContent=m;$("vHint").className="vhint vrow"+(kind?" "+kind:"")}
 function drawVerify(){
   const left=Math.ceil((resendAt-Date.now())/1000),done=!!verMob&&verMob===curMob();
   const b=$("vBtn");b.classList.toggle("done",done);
   b.disabled=done||vBusy||(left>0&&codeFor===curMob());
-  b.textContent=done?"✓ Verified":vBusy&&!codeFor?"Sending…":left>0&&codeFor===curMob()?left+"s":codeFor===curMob()?"Resend":"Verify";
+  b.textContent=done?"✓ Verified":vBusy&&!codeFor?"Sending…":left>0&&codeFor===curMob()?left+"s":codeFor&&codeFor===curMob()?"Resend":"Verify";
   if(left<=0)clearInterval(codeTimer);
 }
 async function askCode(){
@@ -267,6 +287,7 @@ async function askCode(){
   vBusy=true;codeFor="";drawVerify();
   try{
     const r=await sendCode(mob);
+    if(curMob()!==mob)return;
     resendAt=Date.now()+(Number(r.wait)||45)*1000;
     if(r.sent){codeFor=mob;$("otp").value="";$("vBox").hidden=false;vSay("Code sent on WhatsApp to "+(r.to||mob)+". It works for 10 minutes.");$("otp").focus()}
     else vSay("Please wait "+(Number(r.wait)||45)+" seconds, then tap Resend.","bad");
@@ -275,11 +296,12 @@ async function askCode(){
 }
 async function checkCode(){
   const mob=curMob(),code=$("otp").value.replace(/\D/g,"");
-  if(vBusy||codeFor!==mob)return;
+  if(vBusy||!mob||codeFor!==mob)return;
   if(code.length!==6){vSay("Enter the 6-digit code we sent on WhatsApp.","bad");$("otp").focus();return}
   vBusy=true;$("vOk").disabled=true;$("vOk").textContent="Checking…";
   try{
     const r=await rpc("lwb_web_otp_verify",{p_mobile:mob,p_code:code});
+    if(curMob()!==mob)return;
     if(!r||r.error){if(r&&r.need_code){codeFor="";$("vBox").hidden=true}vSay((r&&r.error)||"Could not check the code. Please try again.","bad");return}
     verMob=mob;token=r.token;codeFor="";$("vBox").hidden=true;$("otp").value="";
     const p=r.party;
@@ -298,8 +320,7 @@ const brandSkus=()=>cat.skus.filter(s=>s.brand===brand);
 const unitWord=(s,n)=>(s&&s.unit==="BOX"?"box":"case")+(n===1?"":s&&s.unit==="BOX"?"es":"s");
 
 function drawBrands(){
-  $("brands").innerHTML=cat.brands.length?cat.brands.map(b=>'<button type="button" class="chip" data-brand="'+esc(b.id)+'" aria-pressed="'+(b.id===brand)+'"><span class="dot" style="background:'+esc(b.color||"#2362a4")+'"></span>'+esc(b.name)+"</button>").join("")
-    :'<span class="loading">No products online right now. Please call 92743 82694.</span>';
+  $("brands").innerHTML=cat.brands.map(b=>'<button type="button" class="chip" data-brand="'+esc(b.id)+'" aria-pressed="'+(b.id===brand)+'"><span class="dot" style="background:'+esc(b.color||"#2362a4")+'"></span>'+esc(b.name)+"</button>").join("");
 }
 function drawCats(){
   const cs=[...new Set(brandSkus().map(s=>s.category).filter(Boolean))];
@@ -349,11 +370,11 @@ function pickBrand(id){
 }
 
 function details(){
-  const mob=$("mobile").value.replace(/\D/g,"").slice(-10),name=$("name").value.trim();
+  const mob=curMob(),name=$("name").value.trim();
   $("mobile").classList.toggle("bad",!/^[6-9]\d{9}$/.test(mob));
   $("name").classList.toggle("bad",name.length<2);
-  if(!/^[6-9]\d{9}$/.test(mob)){$("mobile").focus();$("mobile").scrollIntoView({block:"center"});return null}
-  if(name.length<2){$("name").focus();return null}
+  if(!mob){vSay("Enter a 10-digit mobile number, then tap Verify.","bad");$("mobile").focus();$("mobile").scrollIntoView({block:"center"});return null}
+  if(name.length<2){vSay("Enter at least two characters for your name.","bad");$("name").focus();return null}
   return {mobile:mob,name,shop:$("shop").value.trim(),city:$("city").value.trim()};
 }
 function openReview(){
@@ -439,19 +460,38 @@ $("mobile").addEventListener("input",()=>{if(verMob&&verMob!==curMob()){verMob="
 $("okNew").onclick=()=>{$("review").hidden=true;scrollTo({top:0,behavior:"smooth"})};
 $("review").addEventListener("click",e=>{if(e.target===$("review"))$("review").hidden=true});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("review").hidden)$("review").hidden=true});
-["mobile","name"].forEach(id=>$(id).addEventListener("input",()=>$(id).classList.remove("bad")));
+["mobile","name"].forEach(id=>$(id).addEventListener("input",()=>{
+  if($(id).classList.contains("bad"))vSay(verMob?"Mobile verified.":V_HINT);
+  $(id).classList.remove("bad");
+}));
+$("form").addEventListener("submit",e=>e.preventDefault());
 
 (async()=>{
   try{const w=JSON.parse(store.get("lwbOrderWho")||"null");if(w)["mobile","name","shop","city"].forEach(k=>{if(w[k])$(k).value=w[k]})}catch(e){}
+})();
+async function loadCatalog(){
+  $("brands").innerHTML='<span class="loading">Loading products…</span>';
+  $("q").disabled=true;
   try{
     cat=await rpc("lwb_web_catalog");
-    if(!cat||!Array.isArray(cat.brands))cat={brands:[],skus:[]};
-  }catch(e){$("brands").innerHTML='<span class="loading">Could not load products. Please call 92743 82694.</span>';return}
+    if(!cat||!Array.isArray(cat.brands)||!Array.isArray(cat.skus))throw Error("Missing catalog");
+    if(!cat.brands.length||!cat.skus.length){catalogHelp("No products are available online right now.");return}
+  }catch(e){
+    cat={brands:[],skus:[]};
+    catalogHelp("Products could not load. Your details are still here.");return;
+  }
+  $("q").disabled=false;
   const want=new URLSearchParams(location.search).get("brand");
   const pick=cat.brands.find(b=>want&&b.name.toLowerCase().includes(want.toLowerCase()))||cat.brands[0];
   brand=pick?pick.id:"";
   drawBrands();drawCats();drawList();drawSum();
-})();
+}
+function catalogHelp(message){
+  $("brands").innerHTML='<div class="catalog-help"><p></p><button type="button" id="retryProducts" class="btn btn-gold">Try again</button><a class="btn btn-line" href="tel:+919274382694">Call office</a></div>';
+  $("brands").querySelector("p").textContent=message;
+  $("retryProducts").onclick=loadCatalog;
+}
+loadCatalog();
 </script>
 </body>
 </html>
