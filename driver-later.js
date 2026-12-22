@@ -16,11 +16,11 @@
 button.dlBtn{display:inline-block;border:1px solid #c98a1b!important;background:#fff8ea!important;color:#7a4300!important;border-radius:8px!important;padding:5px 10px!important;min-height:0!important;font:800 12.5px/1.2 system-ui,Arial,sans-serif!important;cursor:pointer;white-space:nowrap;box-shadow:none!important;width:auto!important;margin:2px 0}
 button.dlBtn:hover{background:#ffefcc!important}
 .dlCell{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%;vertical-align:middle}.dlCell>*{margin:0!important}
-.dlOv{position:fixed;inset:0;background:#0b1a1d99;z-index:9999;display:flex;align-items:center;justify-content:center;padding:10px}
-.dlBox{background:#fff;border-radius:14px;width:min(460px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 18px 50px #0006;font:14px system-ui,Arial,sans-serif;color:#182230}
+.dlOv{position:fixed;inset:0;background:#09162599;z-index:9999;display:flex;align-items:center;justify-content:center;padding:10px}
+.dlBox{background:#fff;border-radius:14px;width:min(460px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 18px 50px #0006;font:14px system-ui,Arial,sans-serif;color:#102947}
 .dlHd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #e6eaef}.dlHd h3{margin:0;font-size:16px;flex:1;min-width:0}
-.dlHd .x{border:0!important;background:#eef1f5!important;color:#182230!important;border-radius:8px!important;width:34px;height:34px;padding:0!important;font:700 16px/34px system-ui,Arial,sans-serif!important;cursor:pointer;flex:none}
-.dlSub{padding:8px 14px 0;color:#5c6b7a;font-size:12.5px}.dlSub b{color:#00434d}
+.dlHd .x{border:0!important;background:#eef1f5!important;color:#102947!important;border-radius:8px!important;width:34px;height:34px;padding:0!important;font:700 16px/34px system-ui,Arial,sans-serif!important;cursor:pointer;flex:none}
+.dlSub{padding:8px 14px 0;color:#5c6b7a;font-size:12.5px}.dlSub b{color:#1a4170}
 .dlQ{display:block;box-sizing:border-box;width:calc(100% - 28px)!important;margin:8px 14px!important;padding:8px 10px;border:1px solid #d0d5dd;border-radius:9px;font-size:14px;flex:none}
 .dlList{overflow:auto;padding:0 14px 6px;display:flex;flex-direction:column;gap:6px}
 .dlRow{box-sizing:border-box;display:flex;align-items:center;gap:8px;border:1px solid #dfe5ec;border-radius:10px;padding:8px 10px;background:#fff;text-align:left;width:100%;font:inherit;color:inherit}

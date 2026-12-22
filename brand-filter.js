@@ -74,8 +74,8 @@
   const MOUNTS=[];
   function chips(list,current,onPick,o){
     o=o||{};const box=document.createElement("div");box.className="lwb-brands";box.setAttribute("role","group");box.setAttribute("aria-label","Company / brand");
-    const opts=[{id:"",name:"All brands",color:"#002f37"}].concat(list||[]);
-    box.innerHTML=opts.map(c=>'<button type="button" data-b="'+esc(c.id)+'" aria-pressed="'+(c.id===current)+'" style="--bc:'+esc(c.color||"#2362a4")+'">'+(c.id?'<i></i>':"")+esc(c.name)+"</button>").join("");
+    const opts=[{id:"",name:"All brands",color:"#102947"}].concat(list||[]);
+    box.innerHTML=opts.map(c=>'<button type="button" data-b="'+esc(c.id)+'" aria-pressed="'+(c.id===current)+'" style="--bc:'+esc(c.color||"#235695")+'">'+(c.id?'<i></i>':"")+esc(c.name)+"</button>").join("");
     const press=v=>box.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.b===v)));
     box.onclick=e=>{const b=e.target.closest("button[data-b]");if(!b)return;const v=b.dataset.b;if(!o.local)pick(v);else{press(v);onPick&&onPick(v)}};
     if(!o.local){box.hidden=true;box.dataset.global="1";box._ids=opts.map(c=>c.id);box._pick=v=>{press(v);onPick&&onPick(v)}}

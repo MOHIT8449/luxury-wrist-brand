@@ -10,10 +10,10 @@
 .lwb-ms{position:relative;min-width:0}
 .lwb-ms-btn{display:flex;align-items:center;gap:6px;width:100%;height:36px;border:1.5px solid var(--erp-line,#d5dde8);border-radius:6px;padding:0 8px 0 10px;background:#fff;color:var(--erp-ink,#172b48);font:inherit;font-size:14px;cursor:pointer;text-align:left;min-width:0}
 .lwb-ms-btn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lwb-ms-btn b{flex:0 0 auto;background:var(--erp-red,#002f37);color:#fff;border-radius:9px;padding:0 6px;font-size:11px;line-height:17px}
+.lwb-ms-btn b{flex:0 0 auto;background:var(--erp-red,#102947);color:#fff;border-radius:9px;padding:0 6px;font-size:11px;line-height:17px}
 .lwb-ms-btn::after{content:"▾";flex:0 0 auto;font-size:12px;color:#6b7280}
-.lwb-ms-btn.on{border-color:var(--erp-red,#002f37)}
-.lwb-ms-pop{position:fixed;z-index:2147483000;display:flex;flex-direction:column;background:#fff;color:#111827;border:1px solid #c9a227;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);overflow:hidden;font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.lwb-ms-btn.on{border-color:var(--erp-red,#102947)}
+.lwb-ms-pop{position:fixed;z-index:2147483000;display:flex;flex-direction:column;background:#fff;color:#102947;border:1px solid #ff6a13;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);overflow:hidden;font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .lwb-ms-pop input[type=search]{flex:0 0 auto;height:38px;border:0;border-bottom:1px solid #e5e7eb;padding:0 10px;font:inherit;font-size:16px;background:#fffbea;outline:none;min-width:0}
 .lwb-ms-bar{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:12.5px;color:#6b7280}
 .lwb-ms-bar button{border:1px solid #d5dde8;background:#fff;border-radius:6px;padding:3px 9px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;color:#172b48}
@@ -21,7 +21,7 @@
 .lwb-ms-pop ul{list-style:none;margin:0;padding:4px 0;overflow-y:auto;overscroll-behavior:contain}
 .lwb-ms-pop li label{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer}
 .lwb-ms-pop li label:hover{background:#fef3c7}
-.lwb-ms-pop li input{width:16px;height:16px;margin:0;flex:0 0 auto;accent-color:#002f37}
+.lwb-ms-pop li input{width:16px;height:16px;margin:0;flex:0 0 auto;accent-color:#102947}
 .lwb-ms-pop li.none{padding:8px 10px;color:#6b7280;font-style:italic}`;
   let styled=false,open=null;
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

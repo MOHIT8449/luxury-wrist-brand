@@ -38,7 +38,7 @@
     .fm-table button{height:32px;padding:0 12px;border-radius:5px;border:1px solid var(--erp-line);background:#fff;color:var(--erp-ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;margin-right:4px}
     .fm-table button.del{color:var(--erp-red);border-color:#f3c2ca}
     .tagx{display:inline-block;padding:3px 9px;border-radius:5px;font-size:13px;font-weight:700;margin:0 4px 3px 0}
-    .tagx.ok{background:#e4f6e9;color:#0d6b36}.tagx.bad{background:#fee8e8;color:#9e2525}.tagx.warn{background:#fff3d6;color:#8a5a00}.tagx.info{background:#e8f1ff;color:#194c85}
+    .tagx.ok{background:#e4f6e9;color:#0d6b36}.tagx.bad{background:#fee8e8;color:#9e2525}.tagx.warn{background:#fff3d6;color:#8a5a00}.tagx.info{background:#e8f1ff;color:#1e4a80}
     .lwb-xl button,.lwb-xl label{font-size:15px}
     .lwb-xl button{height:40px;border-radius:6px;padding:0 14px;font-weight:600;cursor:pointer;border:1px solid var(--erp-line);background:#fff;color:var(--erp-ink)}
     .lwb-xl button[data-a=go]{background:var(--erp-red);color:#fff;border-color:var(--erp-red)}
@@ -87,7 +87,7 @@
     .kp button{color:var(--erp-ink);height:34px;border-radius:6px;padding:0 10px;font:inherit;font-size:13px;font-weight:700;border:1px solid var(--erp-line);background:#fff;cursor:pointer}
     .kp-h{font-size:12px;font-weight:700;color:var(--erp-muted);text-transform:uppercase;letter-spacing:.03em}
     .kp-list{max-height:340px;overflow-y:auto}.kp-w{max-width:620px}.km-w{max-width:820px}
-    .km-chip{display:inline-block;padding:2px 8px;border-radius:5px;font-size:12.5px;font-weight:800;background:#efe9ff;color:#4b2a9a}
+    .km-chip{display:inline-block;padding:2px 8px;border-radius:5px;font-size:12.5px;font-weight:800;background:#e4ecf6;color:#1a4170}
     details.rc-d>summary{cursor:pointer;list-style:none;margin-top:14px}details.rc-d>summary::-webkit-details-marker{display:none}
     @media(max-width:640px){.kp{grid-template-columns:minmax(0,1fr) 40px 64px auto;font-size:13px}.km-t{width:100%;table-layout:fixed}.km-t td,.km-t th{padding:4px 2px;font-size:11px}.km-t td:first-child{white-space:nowrap}.km-t input{min-width:0;padding:0 2px!important;text-align:center;-moz-appearance:textfield}.km-t input::-webkit-inner-spin-button,.km-t input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.km-t input.km-up{width:calc(100% - 16px)}.km-t .x{padding:0 2px;font-size:14px}.km-t tr.pk td:first-child b{font-size:11px}}
     .rt-v{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--erp-line)}.rt-v:last-child{border:0}.rt-v small{color:var(--erp-muted);font-size:12px}
@@ -551,7 +551,7 @@
         const sizes=(RL.sizes||[]).map(Number).filter(Boolean),parties=[...new Map(CARD.map(c=>[c.party_key,c.party])).entries()];
         const cell=(pk,t)=>{const c=CARD.find(x=>x.party_key===pk&&Number(x.size_ton)===t);if(!c)return '<td class="n"><button type="button" class="rc-cell" data-ce="'+esc(pk)+'|'+t+'">+</button></td>';
           return '<td class="n"><button type="button" class="rc-cell '+(c.status==="VERIFIED"?"ok":c.status==="WAITING"?"wait":"bk")+'" data-ce="'+esc(pk)+'|'+t+'" title="'+esc(c.status==="VERIFIED"?"Verified by "+(c.verified_by_name||"-")+" · "+c.vehicles+" vehicle(s)":c.status==="WAITING"?"Waiting for Admin":"Sent back: "+(c.note||""))+'">'+rs(c.rate)+(c.status==="WAITING"?" ⏳":c.status==="SENT_BACK"?" ↩":"")+'</button></td>'};
-        grid='<div class="rt-h"><b>Rate card · Party × Vehicle size</b><span class="rt-cnt" style="background:#e8f1ff;color:#194c85">'+parties.length+'</span></div>'+
+        grid='<div class="rt-h"><b>Rate card · Party × Vehicle size</b><span class="rt-cnt" style="background:#e8f1ff;color:#1e4a80">'+parties.length+'</span></div>'+
           '<p class="fm-hint" style="margin:0 0 6px">One rent per party for each vehicle size. Every per party hired vehicle of that size uses it. A new or changed rate is used after Admin verifies.</p>'+
           '<div class="rc-add"><input id="rcParty" list="rcParties" placeholder="Party name" maxlength="150"><datalist id="rcParties">'+[...new Set([...parties.map(p=>p[1]),...G.map(g=>g.party)])].map(p=>'<option value="'+esc(p)+'">').join("")+'</datalist>'+
           '<select id="rcSize" aria-label="Vehicle size"><option value="">Size</option>'+[...new Set([...sizes,...SIZES])].sort((a,b)=>a-b).map(t=>'<option value="'+t+'">'+t+' Ton</option>').join("")+'</select>'+
@@ -568,14 +568,14 @@
           if(!kmDraft.slabs.length)kmDraft.slabs=[10,20,30,50];if(!kmDraft.sizes.length)kmDraft.sizes=[2,3,4,11];}
         const D=kmDraft,ka=KM.is_admin,last=D.slabs.length?Math.max(...D.slabs):0,PT=KM.parties||[];
         const cellIn=(k,v,attr)=>ka?'<input type="number" min="0" step="any" inputmode="decimal" '+attr+' value="'+(v?v:"")+'" placeholder="₹">':(v?'<b>'+rs(v)+'</b>':'<span class="fm-hint">–</span>');
-        kmHtml='<div class="rt-h"><b>Rent chart · Distance × Vehicle size</b><span class="rt-cnt" style="background:#efe9ff;color:#4b2a9a">'+(KM.rates||[]).length+'</span></div>'+
+        kmHtml='<div class="rt-h"><b>Rent chart · Distance × Vehicle size</b><span class="rt-cnt" style="background:#e4ecf6;color:#1a4170">'+(KM.rates||[]).length+'</span></div>'+
           '<p class="fm-hint" style="margin:0 0 6px">Rent for one trip by the party\'s distance from the godown (one way) and the vehicle size. A trip with more than one party takes the farthest party. Parties at the same place get the same rent.'+(ka?"":" Only Admin can change the chart.")+'</p>'+
           '<div class="km-w"><div class="erp-scroll" style="overflow-x:auto"><table class="fm-table km-t"><thead><tr><th>Up to km</th>'+D.sizes.map(t=>'<th>'+t+' Ton'+(ka?' <button type="button" class="x" data-kxs="'+t+'" title="Remove '+t+' Ton">×</button>':"")+'</th>').join("")+'</tr></thead><tbody>'+
           D.slabs.map((k,i)=>'<tr><td>'+(ka?'<input class="km-up" type="number" min="1" step="any" inputmode="decimal" data-ku="'+i+'" value="'+k+'"><button type="button" class="x" data-kxr="'+i+'" title="Remove row">×</button>':'<b>'+k+' km</b>')+'</td>'+
             D.sizes.map(t=>'<td>'+cellIn(k,D.rates.get(k+"|"+t),'data-kc="'+i+'|'+t+'" aria-label="'+k+' km '+t+' Ton"')+'</td>').join("")+'</tr>').join("")+
           '<tr class="pk"><td><b>Above '+last+' km</b><small class="fm-hint" style="display:block">₹ per km</small></td>'+D.sizes.map(t=>'<td>'+cellIn(0,D.perkm.get(t),'data-kp="'+t+'" aria-label="Per km '+t+' Ton"')+'</td>').join("")+'</tr></tbody></table></div>'+
           (ka?'<div class="km-bar"><button type="button" id="kmRow">+ km row</button><select id="kmSize" aria-label="Add vehicle size"><option value="">+ Size</option>'+SIZES.filter(t=>!D.sizes.includes(t)).map(t=>'<option value="'+t+'">'+t+' Ton</option>').join("")+'</select><button type="button" class="go" id="kmSave">Save chart</button></div>':"")+'</div>'+
-          '<div class="rt-h"><b>Party distance from godown</b><span class="rt-cnt" style="background:#efe9ff;color:#4b2a9a">'+PT.length+'</span></div>'+
+          '<div class="rt-h"><b>Party distance from godown</b><span class="rt-cnt" style="background:#e4ecf6;color:#1a4170">'+PT.length+'</span></div>'+
           '<p class="fm-hint" style="margin:0 0 6px">'+(KM.godown_set?"Map km is a straight line from the godown to the party's location in Party Master. Road km is usually more, so enter the road km (one way) for an exact rent. Road km is used when set.":"The godown location is not set in Live Tracking settings, so map km is not available. Enter the road km (one way) for each party.")+'</p>'+
           (PT.length?'<div class="kp-w"><div class="kp kp-h"><span>Party</span><span style="text-align:right">Map km</span><span>Road km</span><span></span></div><div class="kp-list">'+PT.map((p,i)=>'<div class="kp"><span><b>'+esc(p.party)+'</b>'+(Number(p.used)?'<small class="fm-hint" style="display:block">'+p.used+' PO(s) in 2 months</small>':"")+'</span><span class="m">'+(p.map_km!=null?Number(p.map_km).toFixed(1):"–")+'</span>'+
             '<input type="number" min="0" step="any" inputmode="decimal" data-pin="'+i+'" value="'+(p.road_km!=null?Number(p.road_km):"")+'" placeholder="km"><button type="button" data-pset="'+i+'">Save</button></div>').join("")+'</div></div>'

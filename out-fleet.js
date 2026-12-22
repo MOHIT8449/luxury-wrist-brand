@@ -112,7 +112,7 @@
           if(n!==seq||turn!==selection)return;
           const path=(pts||[]).filter(x=>Date.parse(x[1])>=since&&x[2]!=null&&x[3]!=null&&Math.abs(x[2])<=90&&Math.abs(x[3])<=180).map(x=>[+x[2],+x[3]]);
           if(path.length<2){note.textContent='No GPS trail since dispatch today';return}
-          line=L.polyline(path,{color:'#008678',weight:5,opacity:.88}).addTo(map);
+          line=L.polyline(path,{color:'#1b3f6b',weight:5,opacity:.88}).addTo(map);
           map.fitBounds(line.getBounds().extend(d.pin.getLatLng()),{padding:[35,45],maxZoom:16});
           note.textContent='Recorded GPS trail · today since dispatch';
         }catch{note.textContent='GPS trail unavailable'}

@@ -22,17 +22,17 @@
   let catSel = new Set(), sel = new Set(), lastAll = [], sentOpen = false, sentRows = null, sentPick = -1, quoteDone = null, askEdits = new Map(), askBusy = false;   // filter chip, typed "Party asks ₹" per pack   // pack / item key -> {roi, offer_no}: Party Rate Offer lines marked "ROI rate" (Admin / Sales Head)
   /* 18 Dec 2026 (Mohit): professional look like Flipkart Seller Hub (white, clean lines, one accent), LWB teal + gold. */
   const css = `
-#rateCardDlg{--rc-ink:#212121;--rc-mute:#6b7280;--rc-line:#e8eaee;--rc-teal:#0f3b45;--rc-gold:#b8892a;--rc-blue:#2874f0;--rc-green:#1a7f37;--rc-red:#c62828;
+#rateCardDlg{--rc-ink:#212121;--rc-mute:#6b7280;--rc-line:#e8eaee;--rc-teal:#122d4f;--rc-gold:#ff6a13;--rc-blue:#235695;--rc-green:#1a7f37;--rc-red:#c62828;
   width:min(640px,calc(100vw - 16px));max-height:calc(100dvh - 16px);margin:auto;inset:0;height:fit-content;border:0;border-radius:10px;padding:0;color:var(--rc-ink);
-  box-shadow:0 20px 60px #0f172a40;font-family:Roboto,"Segoe UI",Arial,sans-serif}
-#rateCardDlg::backdrop{background:#0f172a73}
+  box-shadow:0 20px 60px #10294740;font-family:Roboto,"Segoe UI",Arial,sans-serif}
+#rateCardDlg::backdrop{background:#10294773}
 .rc-wrap{display:flex;flex-direction:column;max-height:calc(100dvh - 16px)}
 .rc-head{display:flex;align-items:center;gap:10px;padding:12px 14px 10px;border-bottom:1px solid var(--rc-line)}
 .rc-head h3{font-size:16px;margin:0;line-height:1.25;font-weight:500;color:var(--rc-mute);overflow-wrap:anywhere}
 .rc-head h3 b{display:block;font-size:17px;font-weight:600;color:var(--rc-ink)}
 .rc-head small{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--rc-mute);margin-top:4px}
-.rc-chip{display:inline-block;padding:1px 8px;border-radius:4px;background:#fbf6ea;border:1px solid #ecd9ae;color:#8a6416;font-weight:700;font-size:11.5px}
-.rc-chip.f{background:#eef4ff;border-color:#c9dbff;color:#1d4ed8}
+.rc-chip{display:inline-block;padding:1px 8px;border-radius:4px;background:#fff3eb;border:1px solid #ffb385;color:#b84300;font-weight:700;font-size:11.5px}
+.rc-chip.f{background:#eef4ff;border-color:#c9dbff;color:#235695}
 .rc-x,.rc-dots{flex:none;width:32px;height:32px;border-radius:6px;border:1px solid var(--rc-line);background:#fff;font-size:15px;cursor:pointer;color:#4b5563;display:grid;place-items:center;padding:0;position:relative}
 .rc-x:hover,.rc-dots:hover{background:#f5f6f8}
 .rc-dots i{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:var(--rc-red);color:#fff;font:700 10px/16px Arial;font-style:normal;padding:0 3px}
@@ -85,7 +85,7 @@ tr.rc-sel td{background:#f2f7ff!important}
 .rc-r{font-size:15px;font-weight:700;color:var(--rc-ink);white-space:nowrap}
 .rc-r.none{color:#9aa3ad;font-weight:500;font-size:12px}
 .rc-in{width:100%;max-width:84px;box-sizing:border-box;min-width:0!important;margin:0;height:34px;text-align:right;font-weight:700;font-size:15px;color:var(--rc-ink);border:1px solid #d7dbe1;border-radius:6px;padding:0 8px;background:#fff}
-.rc-in:focus{outline:none;border-color:var(--rc-blue);box-shadow:0 0 0 3px #2874f01f}
+.rc-in:focus{outline:none;border-color:var(--rc-blue);box-shadow:0 0 0 3px #2356951f}
 tr.rc-ch td{background:#fffaeb!important}
 tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
 @keyframes rcBlink{0%,100%{background:#fdecec}50%{background:#f6c4c4}}
@@ -136,7 +136,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
 .rc-pa button.g{background:var(--rc-green);border-color:var(--rc-green);color:#fff}.rc-pa button.x{color:var(--rc-red)}
 .rc-foot .rc-asks{background:#b45309;border-color:#b45309;color:#fff}
 .rc-iv{display:grid;gap:10px;padding:12px 14px;justify-items:center}
-.rc-iv img{max-width:100%;max-height:54dvh;border:1px solid var(--rc-line);border-radius:6px;box-shadow:0 4px 16px #0f172a14}
+.rc-iv img{max-width:100%;max-height:54dvh;border:1px solid var(--rc-line);border-radius:6px;box-shadow:0 4px 16px #10294714}
 .rc-iv p{margin:0;font-size:12.5px;color:var(--rc-mute);text-align:center}
 .rc-ib{display:flex;gap:8px;flex-wrap:nowrap}
 .rc-ib button{height:36px;padding:0 14px;border-radius:6px;font-weight:600;font-size:13.5px;cursor:pointer;border:1px solid #d7dbe1;background:#fff;color:var(--rc-ink);white-space:nowrap}
@@ -157,11 +157,11 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
 .rc-sd table{width:100%;border-collapse:collapse;font-size:13px}
 .rc-sd td{padding:6px 4px;border-bottom:1px solid #f0f1f4}.rc-sd td:last-child,.rc-sd th:last-child{text-align:right;white-space:nowrap}
 .rc-sd th{font-size:11px;color:var(--rc-mute);text-align:left;padding:5px 4px;font-weight:600}
-.rc-sd .rc-cat td{text-align:left!important;background:#fbf6ea;font-weight:700;font-size:11px;color:#8a6416;letter-spacing:.05em}
+.rc-sd .rc-cat td{text-align:left!important;background:#fff3eb;font-weight:700;font-size:11px;color:#b84300;letter-spacing:.05em}
 .rc-sd .rc-now{display:block;font-size:11px;font-weight:600}
 .rc-sd .acts{display:flex;gap:6px;margin-top:10px}
 .rc-sd .acts button{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--rc-blue);background:#fff;color:var(--rc-blue);font-weight:600;font-size:12.5px;cursor:pointer}
-.gt-rc{height:28px;padding:0 11px;border-radius:999px;border:1px solid #1d5fa8;background:#eef4fc;color:#1d5fa8;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap}
+.gt-rc{height:28px;padding:0 11px;border-radius:999px;border:1px solid #235695;background:#eef4fc;color:#235695;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap}
 .gt-rc:hover{background:#dbe8f8}
 @media (max-width:560px){
   .rc-head{padding:10px 10px 8px}.rc-tools{padding:8px 10px;gap:6px;flex-wrap:wrap}#rcFind{flex:1 1 100%}.rc-cw{flex:1 1 0}
@@ -599,21 +599,21 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     const cv = document.createElement("canvas"); cv.width = W * sc; cv.height = H * sc;
     const g = cv.getContext("2d"); g.scale(sc, sc); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
     const txt = (t, x, y, z, c, b, al, mw) => { g.fillStyle = c; g.textAlign = al || "left"; g.textBaseline = "middle"; let s = z; g.font = FT(b, s); while(mw && g.measureText(t).width > mw && s > 10){ s--; g.font = FT(b, s); } g.fillText(t, x, y); };
-    g.fillStyle = "#0f3b45"; g.fillRect(0, 0, W, TH);
-    g.fillStyle = "#b8892a"; g.fillRect(0, TH - 4, W, 4);
-    txt("LUXURY WRIST BRAND", 24, 24, 11.5, "#e6c77a", true);
-    txt("RATE CARD", W - 24, 24, 11.5, "#e6c77a", true, "right");
+    g.fillStyle = "#122d4f"; g.fillRect(0, 0, W, TH);
+    g.fillStyle = "#ff6a13"; g.fillRect(0, TH - 4, W, 4);
+    txt("LUXURY WRIST BRAND", 24, 24, 11.5, "#ff6a13", true);
+    txt("RATE CARD", W - 24, 24, 11.5, "#ff6a13", true, "right");
     txt(o.party, 24, 54, 22, "#fff", true, "left", W - 48);
-    txt([o.brand, "Rate per case", "As on " + o.date].filter(Boolean).join("   •   "), 24, 80, 12.5, "#b9ccd1", false, "left", W - 48);
+    txt([o.brand, "Rate per case", "As on " + o.date].filter(Boolean).join("   •   "), 24, 80, 12.5, "#b9c4d1", false, "left", W - 48);
     let y = TH; g.fillStyle = "#f5f6f8"; g.fillRect(0, y, W, 36);
     txt("PACK", 24, y + 18, 11.5, "#6b7280", true); txt("RATE (₹)", W - 24, y + 18, 11.5, "#6b7280", true, "right"); y += 36;
     const line1 = yy => { g.strokeStyle = "#eceef2"; g.lineWidth = 1; g.beginPath(); g.moveTo(24, yy - .5); g.lineTo(W - 24, yy - .5); g.stroke(); };
     (grp ? cats : [null]).forEach(c => {
-      if(grp){ g.fillStyle = "#fbf6ea"; g.fillRect(0, y, W, CH); g.fillStyle = "#b8892a"; g.fillRect(0, y, 4, CH);
-        txt(String(c || "Other").toUpperCase(), 24, y + CH / 2, 12, "#8a6416", true); y += CH; }
+      if(grp){ g.fillStyle = "#fff3eb"; g.fillRect(0, y, W, CH); g.fillStyle = "#ff6a13"; g.fillRect(0, y, 4, CH);
+        txt(String(c || "Other").toUpperCase(), 24, y + CH / 2, 12, "#b84300", true); y += CH; }
       o.lines.filter(l => !grp || l.category === c).forEach(l => {
         txt(String(l.pack).toUpperCase(), 24, y + rowH / 2, 15.5, "#212121", false, "left", W - 190);
-        txt("₹ " + nf(number(l.rate)), W - 24, y + rowH / 2, 18, "#0f3b45", true, "right"); y += rowH; line1(y);
+        txt("₹ " + nf(number(l.rate)), W - 24, y + rowH / 2, 18, "#122d4f", true, "right"); y += rowH; line1(y);
       });
     });
     txt("Rates per case, subject to change.  luxurywristbrand.com", W / 2, y + FH / 2, 11, "#8a909a", false, "center");

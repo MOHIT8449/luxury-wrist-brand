@@ -78,7 +78,7 @@
   last=(r=>r.key+r.from+r.to)(get());
 
   const css=document.createElement("style");
-  css.textContent='.lwb-per-off{display:none!important}.lwb-per-note{margin:0 0 8px;padding:6px 10px;border-radius:6px;background:#fff7e0;border:1px solid #f0dca0;color:#7a5a00;font-size:12.5px;font-weight:600}.lwb-per-note[hidden]{display:none}';
+  css.textContent='.lwb-per-off{display:none!important}.lwb-per-note{margin:0 0 8px;padding:6px 10px;border-radius:6px;background:#fff7e0;border:1px solid #ffb385;color:#7a5a00;font-size:12.5px;font-weight:600}.lwb-per-note[hidden]{display:none}';
   (document.head||document.documentElement).appendChild(css);
 
   // Top bar picker (called by erp-shell.js after the brand picker).
