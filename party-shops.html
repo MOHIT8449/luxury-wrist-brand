@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <title>Shop Location + Photo | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script><script src="erp-recent.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
+  <link rel="stylesheet" href="sales.css">
+  <script src="erp-shell.js?v=20261222ps"></script>
+  <script src="sales-common.js"></script>
+  <style>
+    /* Mohit (22 Dec 2026, voice): every salesman saves the location and a shop photo of his own parties while standing at
+       the shop, so the driver gets the way straight there and never has to save it (lwb_party_shop_task_setup.sql). */
+    .ps-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+    .ps-kpi{background:#fff;border:1px solid var(--erp-line);border-radius:8px;padding:8px 12px}
+    .ps-kpi span{display:block;font-size:12px;color:var(--erp-muted)}
+    .ps-kpi b{display:block;font-size:22px;line-height:1.2}.ps-kpi b small{font-size:13px;color:var(--erp-muted);font-weight:600}
+    .ps-kpi.red b{color:#c62828}.ps-kpi.green b{color:var(--erp-green)}
+    .ps-bar{height:6px;border-radius:3px;background:#eceff3;overflow:hidden;margin-top:4px}
+    .ps-bar i{display:block;height:100%;background:var(--erp-green)}
+    .ps-card{background:#fff;border:1px solid var(--erp-line);border-radius:8px;margin-bottom:10px;overflow:hidden}
+    .ps-card h2{font-size:14px;margin:0;padding:8px 12px;border-bottom:1px solid var(--erp-line);display:flex;gap:8px;align-items:center}
+    .ps-card h2 span{flex:1}
+    .ps-prog{width:100%;border-collapse:collapse;font-size:13px}
+    .ps-prog th{text-align:left;font-size:11.5px;color:var(--erp-muted);font-weight:600;padding:6px 10px;border-bottom:1px solid var(--erp-line)}
+    .ps-prog td{padding:6px 10px;border-bottom:1px solid #f0f2f5}.ps-prog tr:last-child td{border-bottom:0}
+    .ps-prog .n{text-align:right;white-space:nowrap}.ps-prog td small{display:block;color:var(--erp-muted);font-size:11.5px}
+    .ps-prog td.pend{color:#c62828!important;font-weight:700}.ps-prog td.zero{color:var(--erp-green)!important;font-weight:700}
+    .ps-badge{font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;white-space:nowrap;background:#f0f2f5;color:var(--erp-muted)}
+    .ps-badge.open{background:#fdecea;color:#c62828}.ps-badge.done{background:#e6f5ec;color:var(--erp-green)}
+    .ps-acts{display:flex;gap:8px;margin-bottom:10px}
+    .ps-acts input,.ps-acts select{height:38px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 10px;font:inherit;background:#fff;min-width:0}
+    .ps-acts input{flex:1}.ps-acts select{max-width:190px}
+    .ps-group{font-size:12px;font-weight:700;color:#4b5763;background:#f6f7f9;padding:5px 12px;border-bottom:1px solid var(--erp-line)}
+    .ps-row{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid #f0f2f5}
+    .ps-row:last-child{border-bottom:0}.ps-row .who{flex:1;min-width:0}
+    .ps-row .who b{display:block;font-size:14px;overflow-wrap:anywhere}
+    .ps-row .who small{display:block;color:var(--erp-muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .ps-tag{display:inline-block;font-size:11px;font-weight:700;border-radius:10px;padding:1px 7px;margin:3px 4px 0 0;background:#fdecea;color:#c62828}
+    .ps-row .sl-btn{height:38px;flex:none;white-space:nowrap}
+    .ps-call{flex:none;width:38px;height:38px;border:1.5px solid var(--erp-line);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+    .ps-none{padding:16px 12px;color:var(--erp-green);font-weight:600}
+    /* Save sheet (at the shop) */
+    .ps-bd{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:900;display:flex;align-items:center;justify-content:center;padding:12px}
+    .ps-sheet{background:#fff;border-radius:12px;width:min(460px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden}
+    .ps-sheet header{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--erp-line)}
+    .ps-sheet header div{flex:1;min-width:0}.ps-sheet header b{display:block;font-size:16px;overflow-wrap:anywhere}
+    .ps-sheet header small{color:var(--erp-muted);font-size:12px}
+    .ps-x{border:0;background:#eef1f4;border-radius:8px;width:36px;height:36px;font-size:16px;flex:none;cursor:pointer}
+    .ps-in{overflow:auto;padding:10px 12px}
+    .ps-step{border:1.5px solid var(--erp-line);border-radius:10px;padding:10px;margin-bottom:10px}
+    .ps-step.ok{border-color:#8fd0a8;background:#f4fbf6}
+    .ps-step h3{margin:0 0 6px;font-size:14px;display:flex;gap:6px;align-items:center}.ps-step h3 em{margin-left:auto;font-style:normal;font-size:12px;font-weight:700;color:var(--erp-green)}
+    .ps-gps{font-size:13px;margin:0 0 8px;color:var(--erp-muted)}.ps-gps b.g{color:var(--erp-green)}.ps-gps b.r{color:#c62828}
+    .ps-step .big{width:100%;height:44px;font-size:15px}
+    .ps-map{height:140px;border-radius:8px;background:#e9eef0;margin-bottom:8px;overflow:hidden}
+    .ps-prev{display:block;width:100%;height:150px;object-fit:cover;border-radius:8px;margin-bottom:8px}
+    .ps-sheet input[type=text]{width:100%;height:40px;border:1.5px solid var(--erp-line);border-radius:8px;padding:0 10px;font:inherit}
+    .ps-sheet footer{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--erp-line)}
+    .ps-sheet footer .sl-btn{height:44px;font-size:15px}.ps-sheet footer .sl-btn:last-child{flex:1}
+    @media(max-width:560px){
+      .ps-kpi{padding:6px 8px}.ps-kpi b{font-size:19px}.ps-row{padding:8px 10px;gap:8px}
+      .ps-prog th,.ps-prog td{padding:6px 7px}.ps-prog .wide{display:none}.ps-acts:has(select:not([hidden])){flex-wrap:wrap}.ps-acts:has(select:not([hidden])) input{flex:1 1 100%}.ps-acts select{flex:1;max-width:none}
+      .ps-bd{padding:0;align-items:flex-end}.ps-sheet{border-radius:14px 14px 0 0}
+    }
+  </style>
+<link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
+</head>
+<body class="lwb-v2">
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main" hidden>
+    <div class="erp-pagehead"><h1>📍 Shop Location + Photo</h1></div>
+    <div class="ps-kpis" id="kpis"></div>
+    <section class="ps-card" id="progCard" hidden>
+      <h2><span>Progress, salesman-wise</span><button type="button" class="sl-btn small" id="give">🔔 Give task</button></h2>
+      <table class="ps-prog" id="prog"></table>
+    </section>
+    <div class="ps-acts">
+      <input id="q" type="search" placeholder="Search party, code, area" autocomplete="off" aria-label="Search">
+      <select id="sm" hidden aria-label="Salesman"></select>
+      <button type="button" class="sl-btn ghost" id="refresh">Refresh</button>
+    </div>
+    <section class="ps-card"><div id="list">Loading...</div></section>
+    <p class="sl-note">Open this page on your phone when you are at the shop. Pin the location at the door where goods are unloaded, take the photo and press Save. The party leaves the list.</p>
+  </main>
+  <script>
+    const S=LWBSales,{client,el,esc,fmt}=S;
+    const MAX_ACC=100;   // same limit as lwb_party_shop_save
+    let me=null,head=false,rows=[],prog=[];
+    const toast=(m,t)=>ERPShell.toast?ERPShell.toast(m,t):alert(m);
+    const setupMsg=m=>/lwb_party_shop/.test(m||"")?"This page is being set up. Please try again in a few minutes.":m;
+    const OFFICE="No salesman";
+
+    function kpis(){
+      const total=prog.reduce((s,x)=>s+x.total,0),pend=prog.reduce((s,x)=>s+x.pending,0),today=prog.reduce((s,x)=>s+x.done_today,0),done=total-pend;
+      el("kpis").innerHTML=
+        '<div class="ps-kpi red"><span>'+(head?"Pending":"My pending")+"</span><b>"+fmt(pend)+"</b></div>"+
+        '<div class="ps-kpi green"><span>Done</span><b>'+fmt(done)+" <small>of "+fmt(total)+'</small></b><div class="ps-bar"><i style="width:'+(total?Math.round(done/total*100):100)+'%"></i></div></div>'+
+        '<div class="ps-kpi"><span>Done today</span><b>'+fmt(today)+"</b></div>";
+    }
+    function drawProg(){
+      el("progCard").hidden=!head;if(!head)return;
+      const badge=x=>!x.person_id?'<span class="ps-badge">Give a salesman</span>':!x.task_id||x.task_status==="CANCELLED"?'<span class="ps-badge">No task</span>':
+        x.task_status==="DONE"?'<span class="ps-badge done">✓ Done</span>':'<span class="ps-badge open">Due '+esc(LWBDate.d(x.task_due))+"</span>";
+      el("prog").innerHTML='<tr><th>Salesman</th><th class="n">Pending</th><th class="n wide">No location</th><th class="n wide">No photo</th><th class="n">Done</th><th class="n wide">To confirm</th><th>Task</th></tr>'+
+        prog.map(x=>"<tr><td><b>"+esc(x.person_name||OFFICE)+"</b><small>"+fmt(x.total)+" parties</small></td>"+
+          '<td class="n '+(x.pending?"pend":"zero")+'">'+fmt(x.pending)+'</td><td class="n wide">'+fmt(x.no_loc)+'</td><td class="n wide">'+fmt(x.no_photo)+
+          '</td><td class="n"><b>'+fmt(x.total-x.pending)+"</b>"+(x.done_today?"<small>+"+fmt(x.done_today)+" today</small>":"")+'</td><td class="n wide">'+
+          (x.to_confirm?'<a href="approvals.html#partyloc">'+fmt(x.to_confirm)+"</a>":"0")+"</td><td>"+badge(x)+"</td></tr>").join("");
+    }
+    function draw(){
+      const q=el("q").value.trim().toLowerCase(),sm=el("sm").value;
+      const L=rows.filter(x=>(!q||[x.customer_name,x.customer_code,x.area,x.city,x.address].some(v=>String(v||"").toLowerCase().includes(q)))&&
+        (!sm||(sm==="none"?!x.owner_id:x.owner_id===sm)));
+      if(!L.length){el("list").innerHTML='<div class="ps-none">'+(rows.length?'<span style="color:var(--erp-muted)">No party matches.</span>':"✓ Location and photo of every party are saved.")+"</div>";return}
+      // Head: grouped by salesman. Salesman: grouped by area, so one round covers one area.
+      const G=x=>head?x.owner_name||OFFICE:x.area||x.city||"Area not given",groups=new Map();
+      L.forEach(x=>{const g=G(x);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(x)});
+      el("list").innerHTML=[...groups].map(([g,A])=>'<div class="ps-group">'+esc(g)+" · "+A.length+"</div>"+A.map(x=>{
+        const m=String(x.mobile||"").replace(/\D/g,"").slice(-10);
+        return '<div class="ps-row"><div class="who"><b>'+esc(x.customer_name)+"</b><small>"+esc([x.customer_code,head?x.area||x.city:"",x.address].filter(Boolean).join(" · "))+"</small>"+
+          (x.need_loc?'<span class="ps-tag">No location</span>':"")+(x.need_photo?'<span class="ps-tag">No photo</span>':"")+"</div>"+
+          (/^[6-9]\d{9}$/.test(m)?'<a class="ps-call" href="tel:'+m+'" aria-label="Call '+esc(x.customer_name)+'">📞</a>':"")+
+          '<button type="button" class="sl-btn" data-open="'+esc(x.customer_id)+'">📍 At shop</button></div>'}).join("")).join("");
+    }
+    async function load(){
+      const [r,p]=await Promise.all([client.rpc("lwb_party_shop_pending"),client.rpc("lwb_party_shop_progress")]);
+      const err=r.error||p.error;
+      if(err){rows=[];prog=[];el("list").innerHTML='<div class="ps-none" style="color:var(--erp-red)">'+esc(setupMsg(err.message))+"</div>";return}
+      rows=r.data||[];prog=p.data||[];
+      if(head){
+        const cur=el("sm").value;
+        el("sm").innerHTML='<option value="">All salesmen</option>'+prog.map(x=>'<option value="'+esc(x.person_id||"none")+'">'+esc(x.person_name||OFFICE)+"</option>").join("");
+        el("sm").value=[...el("sm").options].some(o=>o.value===cur)?cur:"";
+      }
+      kpis();drawProg();draw();
+    }
+
+    // ---- Save sheet: 1 pin the location, 2 photo, landmark (optional), Save. Only what is missing is asked. ----
+    let sheet=null;
+    function leaflet(){
+      if(window.L)return Promise.resolve();
+      return new Promise((ok,bad)=>{const l=document.createElement("link"),s=document.createElement("script");
+        l.rel="stylesheet";l.href="assets/leaflet/leaflet.css";s.src="assets/leaflet/leaflet.js";s.onload=ok;s.onerror=bad;document.head.append(l,s)});
+    }
+    async function smallPhoto(file){
+      const bmp=await createImageBitmap(file),k=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");
+      c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+      const b=await new Promise(ok=>c.toBlob(ok,"image/jpeg",0.78));if(!b)throw Error("Photo not readable. Take it again.");return b;
+    }
+    function closeSheet(){
+      if(!sheet)return;
+      if(sheet.watch!=null)navigator.geolocation.clearWatch(sheet.watch);
+      if(sheet.map)sheet.map.remove();if(sheet.url)URL.revokeObjectURL(sheet.url);
+      sheet.box.remove();sheet=null;
+    }
+    function openSheet(x){
+      closeSheet();
+      const box=document.createElement("div");box.className="ps-bd";
+      box.innerHTML='<div class="ps-sheet" role="dialog" aria-modal="true" aria-label="Save shop"><header><div><b>'+esc(x.customer_name)+"</b><small>"+esc([x.area||x.city,x.address].filter(Boolean).join(" · "))+
+          '</small></div><button type="button" class="ps-x" data-close aria-label="Close">✕</button></header><div class="ps-in">'+
+        (x.need_loc?'<section class="ps-step" id="stLoc"><h3>📍 Shop location<em></em></h3><div class="ps-map" id="psMap" hidden></div><p class="ps-gps" id="gps">Finding your location…</p>'+
+          '<button type="button" class="sl-btn big" id="pin" disabled>📍 Pin my location here</button></section>':"")+
+        (x.need_photo?'<section class="ps-step" id="stPic"><h3>📷 Shop or godown photo<em></em></h3><img class="ps-prev" id="prev" alt="Shop photo" hidden>'+
+          '<button type="button" class="sl-btn big" id="shoot">📷 Take photo</button><input type="file" id="file" accept="image/*" capture="environment" hidden></section>':"")+
+        '<input type="text" id="lm" maxlength="120" placeholder="Landmark (optional), e.g. near temple, lane 3" aria-label="Landmark"></div>'+
+        '<footer><button type="button" class="sl-btn ghost" data-close>Cancel</button><button type="button" class="sl-btn" id="save" disabled>✓ Save shop</button></footer></div>';
+      document.body.appendChild(box);
+      const s=sheet={x,box,fix:null,pin:null,pic:null,watch:null,map:null,url:null,path:null,busy:false};
+      const $=q=>box.querySelector(q),ready=()=>{$("#save").disabled=s.busy||(x.need_loc&&!s.pin)||(x.need_photo&&!s.pic)};
+      box.addEventListener("click",e=>{if(e.target.closest("[data-close]")&&!s.busy)closeSheet()});
+      if(x.need_loc){
+        const gps=(h)=>{if(!s.pin)$("#gps").innerHTML=h};
+        const startGps=()=>{
+          if(!navigator.geolocation){gps('<b class="r">Location is not available on this device. Use your phone.</b>');return}
+          s.watch=navigator.geolocation.watchPosition(p=>{
+            const a=Math.round(p.coords.accuracy||9999);s.fix={lat:p.coords.latitude,lng:p.coords.longitude,acc:a};
+            const good=a<=MAX_ACC;
+            gps(good?'GPS accuracy <b class="g">± '+a+" m ✓</b> Stand at the door where goods are unloaded.":'GPS accuracy <b class="r">± '+(a>=1000?(a/1000).toFixed(1)+" km":a+" m")+"</b> Go outside and wait a few seconds.");
+            if(!s.pin)$("#pin").disabled=!good;
+          },e=>{
+            s.fix=null;if(s.pin)return;$("#pin").disabled=true;
+            gps('<b class="r">'+(e.code===1?"Location is blocked. Allow location for this site in the phone settings, then open this shop again."
+              :"Location not found. Turn on the phone's location and stand outside. If it still fails in the app, open luxurywristbrand.com in Chrome.")+"</b>");
+          },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+        };
+        startGps();
+        $("#pin").onclick=async()=>{
+          if(s.pin){s.pin=null;$("#stLoc").classList.remove("ok");$("#stLoc em").textContent="";$("#psMap").hidden=true;$("#pin").textContent="📍 Pin my location here";$("#pin").classList.remove("ghost");
+            $("#pin").disabled=!(s.fix&&s.fix.acc<=MAX_ACC);gps(s.fix?"GPS accuracy ± "+s.fix.acc+" m":"Finding your location…");ready();return}
+          if(!s.fix||s.fix.acc>MAX_ACC)return;
+          gps('Location pinned, accuracy <b class="g">± '+s.fix.acc+" m</b>. Check the pin on the map.");
+          s.pin=s.fix;$("#stLoc").classList.add("ok");$("#stLoc em").textContent="✓ Pinned";$("#pin").textContent="↻ Pin again";$("#pin").classList.add("ghost");ready();
+          try{
+            await leaflet();if(sheet!==s||!s.pin)return;
+            $("#psMap").hidden=false;if(s.map)s.map.remove();
+            s.map=L.map($("#psMap"),{scrollWheelZoom:false,zoomControl:false}).setView([s.pin.lat,s.pin.lng],17);
+            L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(s.map);
+            L.marker([s.pin.lat,s.pin.lng]).addTo(s.map);
+          }catch(e){$("#psMap").hidden=true}   // the map is only a check: the pin is saved without it
+        };
+      }
+      if(x.need_photo){
+        $("#shoot").onclick=()=>$("#file").click();
+        $("#file").onchange=async e=>{
+          const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+          try{const b=await smallPhoto(f);if(sheet!==s)return;s.pic=b;s.path=null;
+            if(s.url)URL.revokeObjectURL(s.url);s.url=URL.createObjectURL(b);$("#prev").src=s.url;$("#prev").hidden=false;
+            $("#stPic").classList.add("ok");$("#stPic em").textContent="✓ Taken";$("#shoot").textContent="↻ Take again";$("#shoot").classList.add("ghost");ready();
+          }catch(er){toast("Photo not readable. Take it again.","error")}
+        };
+      }
+      $("#save").onclick=async()=>{
+        if(s.busy)return;s.busy=true;ready();$("#save").textContent="Saving…";
+        try{
+          if(x.need_photo&&!s.path){   // kept after a failed save, so "Save" again does not upload twice
+            const rnd=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>"abcdefghijklmnopqrstuvwxyz0123456789"[b%36]).join("");
+            const path=me.user.id+"/party-"+x.customer_id+"/front-"+rnd+".jpg";
+            const up=await client.storage.from("lwb-delivery-pod").upload(path,s.pic,{contentType:"image/jpeg",upsert:false});
+            if(up.error)throw up.error;s.path=path;
+          }
+          const {data,error}=await client.rpc("lwb_party_shop_save",{p_customer_id:x.customer_id,p_lat:s.pin?s.pin.lat:null,p_lng:s.pin?s.pin.lng:null,
+            p_accuracy:s.pin?s.pin.acc:null,p_photo:s.path,p_landmark:$("#lm").value.trim()||null});
+          if(error)throw error;
+          closeSheet();
+          toast("✓ Saved · "+x.customer_name+(x.need_loc&&data&&data.status==="PENDING"?". The Sales Head will check it.":""),"success");
+          await load();
+        }catch(er){s.busy=false;$("#save").textContent="✓ Save shop";ready();toast("Not saved: "+setupMsg(er.message||"Check the internet and press Save again."),"error")}
+      };
+    }
+
+    (async()=>{
+      me=await S.start(["admin","manager","sales"]);if(!me)return;
+      head=["admin","manager"].includes(me.role);
+      el("sm").hidden=!head;
+      el("list").addEventListener("click",e=>{const b=e.target.closest("[data-open]"),x=b&&rows.find(r=>r.customer_id===b.dataset.open);if(x)openSheet(x)});
+      el("q").addEventListener("input",draw);el("sm").addEventListener("change",draw);el("refresh").onclick=load;
+      el("give").onclick=async()=>{
+        if(!await confirm("Give the shop location + photo task to every salesman with pending parties?\nDue in 7 days. A salesman who already has this task is skipped."))return;
+        const {data,error}=await client.rpc("lwb_party_shop_tasks_give");
+        if(error){toast(setupMsg(error.message),"error");return}
+        toast(data.given?"Task given to "+data.given+(data.given>1?" salesmen":" salesman")+" 🔔":"Every salesman already has this task.","success");
+        load();
+      };
+      el("loading").hidden=true;el("page").hidden=false;
+      await load();
+    })();
+  </script>
+</body>
+</html>

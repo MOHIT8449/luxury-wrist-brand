@@ -1,5 +1,6 @@
 /* Shop location to confirm (lwb_party_loc_confirm_setup.sql, Mohit voice 21 Dec 2026). Admin / Sales Head only.
    A driver's 📍 Reached at a party with no confirmed location saves the GPS point, shop photo and landmark. This popup
+   (22 Dec 2026: also a salesman's, saved on party-shops.html.) It
    shows each one waiting (map pin, photos, landmark, driver, time) with Confirm or Reject, like the new-party check.
    Confirm = the location is permanent. Reject = location, photos and landmark are cleared; the next driver saves them again.
    Opens by itself once per login while any is waiting ("Later" hides it until the next login), again when a new
@@ -58,6 +59,7 @@
   function close(){document.querySelectorAll(".plc-bd").forEach(x=>x.remove());if(map){try{map.remove()}catch(e){}map=null}}
   function later(){try{sessionStorage.setItem(seenKey,JSON.stringify([...new Set(seen().concat(LIST.map(key)))]))}catch(e){}close()}
 
+  const again=p=>p.by_sales?"the salesman gets a message to save it again":"the next driver at this shop saves it again";
   function body(p){
     const acc=p.acc==null?"":Math.round(Number(p.acc));
     return '<div class="plc-p"><div class="n"><b>'+esc(p.party)+'</b><span class="plc-mut">'+esc([p.code,p.area||p.city,p.address].filter(Boolean).join(" · "))+'</span></div><span class="plc-tag">Unconfirmed</span></div>'+
@@ -65,18 +67,18 @@
       '<div class="plc-ph">'+[["shop_photo","Shop board"],["shop_photo2","Shop front"]].map(([k,t])=>p[k]?'<a href="#" target="_blank" rel="noopener" data-ph="'+esc(p[k])+'"><i>'+t+'</i></a>':'<span>No '+t.toLowerCase()+' photo</span>').join("")+'</div>'+
       '<div class="plc-kv">'+
         '<span>Landmark</span><b>'+(p.landmark?esc(p.landmark):'<span class="plc-mut">Not given</span>')+'</b>'+
-        '<span>Saved by</span><b>'+esc(p.by||"Driver")+(p.order_no?' <span class="plc-mut">· '+esc(p.order_no)+'</span>':"")+'</b>'+
+        '<span>Saved by</span><b>'+esc(p.by||(p.by_sales?"Salesman":"Driver"))+(p.order_no?' <span class="plc-mut">· '+esc(p.order_no)+'</span>':"")+'</b>'+
         '<span>Saved at</span><b>'+esc(when(p.at))+'</b>'+
         '<span>GPS</span><b>'+(acc!==""?'<span class="plc-acc '+(acc<=50?"ok":"bad")+'">± '+acc+' m</span> · ':"")+Number(p.lat).toFixed(5)+", "+Number(p.lng).toFixed(5)+(p.godown_m!=null?' <span class="plc-mut">· '+km(p.godown_m)+' from godown</span>':"")+'</b>'+
       '</div>'+
-      '<div class="plc-mut" style="margin-top:6px">Check the pin is at this shop. Confirm keeps it for every next trip. Reject removes it; the next driver at this shop saves it again.</div>';
+      '<div class="plc-mut" style="margin-top:6px">Check the pin is at this shop. Confirm keeps it for every next trip. Reject removes it; '+again(p)+'.</div>';
   }
   async function draw(){
     const bd=document.querySelector(".plc-bd");if(!bd)return;
     if(!LIST.length){close();return}
     if(IX>=LIST.length)IX=LIST.length-1;
     const p=LIST[IX];
-    bd.querySelector(".plc-h b").innerHTML='📍 Shop location to confirm<small>'+(IX+1)+' of '+LIST.length+' · saved by a driver at 📍 Reached</small>';
+    bd.querySelector(".plc-h b").innerHTML='📍 Shop location to confirm<small>'+(IX+1)+' of '+LIST.length+' · saved by a '+(p.by_sales?'salesman at the shop':'driver at 📍 Reached')+'</small>';
     bd.querySelector(".plc-b").innerHTML=body(p);
     bd.querySelector("[data-prev]").disabled=IX===0;bd.querySelector("[data-next]").disabled=IX>=LIST.length-1;
     bd.querySelector("[data-gm]").href="https://www.google.com/maps/search/?api=1&query="+p.lat+","+p.lng;
@@ -96,14 +98,14 @@
     const bd=document.querySelector(".plc-bd");if(!bd)return;const p=LIST[IX];if(!p)return;
     let note=null;
     if(ok){if(!await sure("Confirm the location of "+p.party+"?\nIt is kept for every next trip.",{ok:"Confirm"}))return}
-    else{note=await ask("Reject the location of "+p.party+"?\nThe location, shop photos and landmark are removed; the next driver at this shop saves them again.\n\nReason (optional):",{title:"Reject location",placeholder:"e.g. pin is on the main road, not the shop"});
+    else{note=await ask("Reject the location of "+p.party+"?\nThe location, shop photos and landmark are removed; "+again(p)+".\n\nReason (optional):",{title:"Reject location",placeholder:"e.g. pin is on the main road, not the shop"});
       if(note==null)return;note=String(note).trim()||null}
     const btns=bd.querySelectorAll(".plc-f button");btns.forEach(b=>b.disabled=true);
     const {error}=await DB.rpc("lwb_party_loc_decide",{p_id:p.id,p_ok:!!ok,p_note:note});
     btns.forEach(b=>b.disabled=false);
     if(error){const m=errText(error);if(window.ERPShell&&ERPShell.alert)ERPShell.alert(m,{kind:"error",title:"Not saved"});else alert("Not saved: "+m);
       if(/Already checked/i.test(m)){LIST.splice(IX,1);draw()}return}
-    toast(ok?"Location confirmed · "+p.party:"Location rejected · "+p.party+". The next driver saves it again.");
+    toast(ok?"Location confirmed · "+p.party:"Location rejected · "+p.party+". It must be saved again: "+again(p)+".");
     LIST.splice(IX,1);
     document.dispatchEvent(new CustomEvent("lwb-party-loc-decided",{detail:{id:p.id,ok:!!ok}}));
     draw();
