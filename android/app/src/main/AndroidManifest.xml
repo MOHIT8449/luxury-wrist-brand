@@ -67,6 +67,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="lwb-driver-gps" android:host="start" />
+                <data android:scheme="lwb-driver-gps" android:host="location" />
             </intent-filter>
         </activity>
 

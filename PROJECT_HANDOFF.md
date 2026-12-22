@@ -1,5 +1,12 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 22 December 2026 — Shop location: still blocked after the app update (Mohit)
+No Allow popup came for Admin: the new app asked only salesmen, and Android drops the popup when Chrome asks through the app's background
+service. Now every untracked login is asked on opening the app, and the page has an "Allow location" button (`lwb-driver-gps://location`
+opens the app's visible permission screen; an old app gets the new APK instead). Salesmen had no login in the Android app at all: they use
+the home screen icon, which is Chrome, so Chrome's permission counts. `ERPShell.apkBuild()` (`?apk=<build>`) tells the two apart, the page
+shows the right steps and "Opened from: ..." for screenshots. New APK needed.
+
 ## 22 December 2026 — "Location is blocked" in the Android app (Mohit: solve the problem)
 A salesman could not pin a shop. Cause: the app (Trusted Web Activity) declares location permission but had no location handler, and Chrome
 then answers "blocked" to every page in the app, whatever the phone settings say. Fix: `ErpDelegationService` + `locationdelegation` in
