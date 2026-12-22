@@ -2,6 +2,13 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## 22 December 2026 — PAN is a must, or a reason (Mohit, voice)
+`lwb_party_pan_reason_setup.sql` (test `tests/party-pan-reason`): `party-owner.html` has a third choice **No PAN** with a reason. The
+`PARTY_OWNER_PAN` task now needs owner name AND GST / PAN, or a reason (before: owner name only). `lwb_party_pan_reasons` keeps who / when; an open
+row (`ended_at` NULL) = in force. Trigger `trg_lwb_party_pan_given` ends it when a PAN / GSTIN is saved anywhere. Other bill names: `lwb_tally_party_map.pan_reason`.
+RPCs `lwb_party_pan_reason_set`, `_reasons_list`, `lwb_party_pan_ask_again` (Admin / Sales Head, bell `PARTY_PAN_ASK`). Run it again after a re-run of
+`lwb_party_owner_pan_task_setup.sql`. PO entry was never blocked by a missing PAN; unchanged.
+
 ## 22 December 2026 — Shop location and photo when a party is made (Mohit)
 `party-place.js` (`LWBPartyPlace.mount`) is one box used by the New Party dialog of `order-entry.html` and the new / edit popup of
 `customer-master.html`: GPS, point on the map, Google Maps link (`/api/map-link` opens short links), shop photo, landmark, "Only picks up from our
