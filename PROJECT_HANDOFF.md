@@ -1,5 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 22 December 2026 — Saved shops list: photo, map, who, confirmation (Mohit)
+Mohit could not see where a salesman's saved shop went. It was confirmed by a Sales Head within minutes, so it had left the popup and Approvals.
+`party-shops.html`: tabs **Saved shops** (Admin / Sales Head open here) and **Pending**. A card per shop: photo, saved by / at, To confirm /
+Confirmed by / Rejected + reason; Check = the same popup as before, Photo + map = read-only (`LWBPartyLoc.view`). Includes shops saved by drivers.
+`lwb_party_shop_saved_setup.sql` (new): `lwb_party_shop_saved()` and photo read for a salesman's own parties (`lwb_party_shop_can_see`).
+
 ## 22 December 2026 — Shop location: still blocked after the app update (Mohit)
 No Allow popup came for Admin: the new app asked only salesmen, and Android drops the popup when Chrome asks through the app's background
 service. Now every untracked login is asked on opening the app, and the page has an "Allow location" button (`lwb-driver-gps://location`
