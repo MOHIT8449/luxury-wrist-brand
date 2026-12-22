@@ -25,7 +25,8 @@ android {
         versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
 
         resValue "string", "host_name", siteHost
-        resValue "string", "launch_url", launchUrl
+        // ?apk=<build>: the page then knows it runs in this app and which build (erp-shell.js apkBuild).
+        resValue "string", "launch_url", launchUrl + "?apk=" + versionCode
         resValue "string", "provider_authority", "com.luxurywristbrand.erp.fileprovider"
         resValue "string", "asset_statements",
             "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], " +
