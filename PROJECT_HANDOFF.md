@@ -6,6 +6,36 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 21 December 2026 — Load the vehicle now, pick the driver later (Mohit, voice)
+More vehicles than drivers (~5): the Godown Manager loads an empty vehicle while drivers are out; a returning driver takes it. Driver and
+vehicle are not a pair: any free driver, any vehicle, every trip. `lwb_driver_later_setup.sql` (new): `lwb_load_set_driver(ids, name, mobile)`
+(Admin / Sales Head / Transport / Godown Manager; POs of one vehicle, before Out for delivery; driver must be FREE = `lwb_load_open` by mobile
+is empty, ignoring his own in-loading POs on this vehicle; Admin Allow once counts; non-Admin only fills a blank driver once loading is confirmed;
+also writes the trip's driver), `lwb_load_driver_choices()` (Employee Master Driver + Driver logins, FREE / LOADING / OUT + reason),
+`lwb_driver_pending_list(ids)` (Gate Pass: the gate board shows the transporter when there is no driver), and trigger
+`trg_lwb_driver_later_out_guard` on `lwb_po_out_delivery` (no Out for delivery while the PO's vehicle has no driver; Self Pickup /
+Direct / quick slip exempt; covers Gate, Admin Out for delivery and Rajnigandha direct out). `lwb_loading_close_rule_setup.sql` and
+`lwb_transport_change_lock_setup.sql` (edited, re-run on merge): both guards let the session flag `lwb.driver_later` = order id through
+(only set by `lwb_load_set_driver`; the lock still refuses vehicle / Godown Manager changes in that write). Pages: `driver-later.js` (new:
+badge + Pick driver popup), Transport Allocation "Driver: assign later" tick (driver fields off; Rajnigandha save says it needs the driver now),
+Driver pending badge + Pick driver on the Assigned tab, Loading rows and the Gate Pass vehicle card (Out for delivery hidden until picked),
+Trips cards / shutter details via `ctx.driverPending`. The busy rule is unchanged: with no driver only the vehicle is checked; a driver out
+blocks only that driver. Live check before the PR: 0 POs in 60 days had a vehicle with a blank driver. Test: `tests/driver-later` (6).
+Cache key `?v=2112dl`.
+## 22 December 2026 — Akhand Anand Bank RTGS / NEFT form: saved details, amount + cheque no., Print (Mohit)
+Mohit sent the bank's paper RTGS form: make it a document in the ERP; fixed details typed once, then only amount and
+cheque number, and a Print option. `rtgs-form.html` (new, Admin + Accounts, menu Accounts > "RTGS Form (Akhand Anand)",
+also a 🏦 button on `documents.html`). `rtgs-form.js` (`LWBRtgs`: Indian amount in words, the A4 sheet HTML) +
+`rtgs-form.css` redraw the bank form (header, boxes 14 / 6 / 10 / 17 / 11 / date 8, note box, signatures, receipt slip)
+and fill it; `assets/akhand-anand-bank-logo.png` is cut from the scan. Print hides everything but `#printArea`
+(A4, no margins). RTGS / NEFT picked from the amount (NEFT below ₹2,00,000) unless changed by hand; bank charges optional.
+"Our account" (branch, name, account no., phone) and "Pay to" parties are saved in Supabase; every print is logged
+with a copy of the details so 🖨 in "Printed forms" prints the same form again. "Blank form" prints an empty copy.
+`lwb_rtgs_form_setup.sql` (new): `lwb_rtgs_account` (one row), `lwb_rtgs_party`, `lwb_rtgs_print`; RPCs
+`lwb_rtgs_list()`, `lwb_rtgs_save(p)`, `lwb_rtgs_remove(id)`, `lwb_rtgs_print(p)`; Admin / Accounts / logins given
+rtgs-form.html. Nothing moves money or touches ledgers / Tally. Test: `tests/rtgs-form` (5). Screenshots:
+`screenshots/rtgs-form/` (project files).
+
 ## 21 December 2026 — Fleet tracking on Google Maps
 GPS Vehicles (vehicle-gps.html) and the Fleet map link in Transport Allocation use the existing real-role gate.
 Native Google Maps only on this page, including day routes. The browser key still comes from the authenticated GPS response.
