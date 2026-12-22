@@ -15,6 +15,17 @@ Pages: `party-shops.html` (new, menu Sales, salesman phone tile, Dashboard strip
 only when the shop still has to be saved; otherwise Deliver directly (Deliver still sends the phone location, vehicle GPS notes the arrival).
 Tests: `tests/party-shop-task` (9). Screenshots (sample data): `screenshots/party-shops/` (project files).
 
+## 22 December 2026 — Bank payment entered by the Sales Head, confirmed by Accounts / cashier (Mohit, voice)
+A party pays by bank and sends the Sales Head a screenshot. He enters it on `bank-payments.html` (new; UPI or NEFT / RTGS only, never cash or
+cheque; UTR + screenshot required; button "Bank payment" on Ledger & Outstanding, menu Accounts > "Bank Payments to Confirm"). It waits in
+`lwb_payment_claims` (`lwb_payment_claim_setup.sql`, new): party ledger, outstanding and day book do not change until it is confirmed.
+Accounts, a Cashier login, today's cashier (Sales Head with the cash box) and Admin check it: Confirm (choose the bank) runs the normal
+`lwb_party_receive`, so the oldest bills are paid first and the daily statement match finds it by UTR; the usual bank check stays. Reject needs a
+reason, shown to the Sales Head. Nobody checks his own entry. One UTR once (also against payments Accounts typed); same party + amount within a
+day already in the ERP gives a double-entry warning. Task `PAY_CLAIM` (own cron `lwb_payment_claim_tasks`, every 10 min, so it follows the cash
+box; Admin only when nobody else can check), bells `PAYMENT_CLAIM_NEW / OK / NO`. Screenshots: private bucket `lwb-pay-shots`, own folder.
+Unchanged: today's cashier can still enter a bank payment directly in Party payment. Test: `tests/payment-claim` (10).
+
 ## 22 December 2026 — Mobile navigation, supplier contacts and forms
 Phone layouts skip desktop zoom processing until the window reaches 1100px. ERP menus reset on resize
 and the keyboard tip stays clear of mobile navigation. Supplier Master links phone and email in the existing
