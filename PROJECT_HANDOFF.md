@@ -6,6 +6,15 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 22 December 2026 — User Activity: who works when, outcomes and a log (Mohit)
+New page `user-activity.html` (Admin menu, Reports, Module Search; Admin only, also in the database). Heatmap user x hour or day, Outcomes card
+(approved / added / edited / deleted-cancelled / rejected, % against the previous period) and a log with who decided. Press a square, name or outcome
+to filter the log, a line to see what changed. Dates = the top bar picker. `lwb_user_activity_setup.sql` (read-only): `lwb_user_activity_summary()` and
+`lwb_user_activity_log()` read `lwb_change_log`, nothing new is recorded, so history starts on 5 Nov 2026 and is kept 400 days.
+One action = all saves of one login for one PO in the same minute with the same outcome (`lwb_user_activity_base`). Left out: rows without a login, prints,
+screens opened, sync, task reminders. A new table that only holds automatic data: add it to the skip list there; a friendly name: `NAME` in the page.
+Not the same as Staff App Use (login / online), Team Work Report (tons, trips) or Change History (every field). Test: `tests/user-activity`.
+
 ## 22 December 2026 — PAN is a must, or a reason (Mohit, voice)
 `lwb_party_pan_reason_setup.sql` (test `tests/party-pan-reason`): `party-owner.html` has a third choice **No PAN** with a reason. The
 `PARTY_OWNER_PAN` task now needs owner name AND GST / PAN, or a reason (before: owner name only). `lwb_party_pan_reasons` keeps who / when; an open
