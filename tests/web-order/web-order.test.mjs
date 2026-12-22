@@ -14,7 +14,7 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current
 CREATE TABLE public.user_profiles(id uuid primary key,role text,active boolean,full_name text);
 CREATE TABLE public.lwb_companies(id uuid primary key,name text,color text default '#2362a4',active boolean default true,sort_no int default 0,quick_slip boolean default false);
 CREATE TABLE public.sku_master(id uuid primary key default gen_random_uuid(),sku_name text,is_active boolean default true,company_id uuid,category text,pcs_per_case numeric,pack_unit text,image_url text,unit_weight_kg numeric);
-CREATE TABLE public.lwb_customer_master(id uuid primary key,customer_name text,mobile text,city text,is_active boolean default true);
+CREATE TABLE public.lwb_customer_master(id uuid primary key,customer_name text,mobile text,city text,is_active boolean default true,contact_person text,area text);
 CREATE TABLE public.lwb_party_salesman(customer_id uuid primary key,salesman_id uuid);
 CREATE TABLE public.orders(id uuid default gen_random_uuid() primary key,order_no text unique,order_date timestamptz,customer_name text,transportation text,sales_person text,status text,total_qty numeric,total_amount numeric,total_weight numeric,created_by uuid,created_at timestamptz default now());
 CREATE TABLE public.order_items(id bigserial primary key,order_id uuid,sku_name text,ordered_qty numeric,approved_qty numeric,loaded_qty numeric,rate numeric,unit_weight numeric,amount numeric,total_weight numeric);
@@ -40,12 +40,31 @@ await db.exec(sql);await db.exec(sql); // safe to run again
 const wa=await readFile(new URL('../../lwb_whatsapp_order_setup.sql',import.meta.url),'utf8');
 await db.exec(wa);await db.exec(wa);
 
+// The website now submits only after verification. Exercise the actual migrations in PGlite.
+for(const file of ['otp','verify']){
+ const migration=await readFile(new URL('../../lwb_web_order_'+file+'_setup.sql',import.meta.url),'utf8');
+ await db.exec(migration);
+}
+
 async function as(who,q,params=[]){
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[who]||'']);
  await db.exec(who==='anon'?'SET ROLE anon':'SET ROLE authenticated');
  try{return (await db.query(q,params)).rows}finally{await db.exec('RESET ROLE')}
 }
-const submit=p=>as('anon','select lwb_web_order_submit($1::jsonb) r',[JSON.stringify(p)]).then(r=>r[0].r);
+const send=p=>as('anon','select lwb_web_order_submit($1::jsonb) r',[JSON.stringify(p)]).then(r=>r[0].r);
+const tokens=new Map();
+async function submit(p){
+ const mobile=p.mobile.replace(/\D/g,'').slice(-10);
+ if(!/^[6-9]\d{9}$/.test(mobile))return send(p);
+ if(!tokens.has(mobile)){
+  const code='123456';
+  await db.query("select lwb_web_otp_reserve($1,encode(sha256(convert_to('web:'||$1||':'||$2,'UTF8')),'hex'))",[mobile,code]);
+  const [{r}]=await as('anon','select lwb_web_otp_verify($1,$2) r',[mobile,code]);
+  assert.ok(r.ok&&r.token);
+  tokens.set(mobile,r.token);
+ }
+ return send({...p,token:tokens.get(mobile)});
+}
 const base={name:'Ramesh',brand:CC,items:[{sku:'coke 250ml',qty:5}]};
 
 test('catalog shows active brands and SKUs only, no rates',async()=>{
@@ -54,6 +73,12 @@ test('catalog shows active brands and SKUs only, no rates',async()=>{
  assert.ok(!c.skus.some(s=>s.name==='OLD SKU'||s.name==='STOPPED SKU'));
  assert.equal(c.skus.length,4);
  assert.ok(!JSON.stringify(c).includes('rate'));
+});
+
+test('a website order requires a verified mobile',async()=>{
+ const r=await send({...base,mobile:'9825011111'});
+ assert.equal(r.need_verify,true);
+ assert.equal((await db.query("select count(*)::int n from lwb_web_orders")).rows[0].n,0);
 });
 
 test('known mobile: pending PO made at once with last rate, salesman as creator',async()=>{
