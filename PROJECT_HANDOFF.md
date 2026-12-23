@@ -6,6 +6,17 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 23 December 2026 - Edit SKU: Price & Scheme section (Mohit, voice)
+Edit SKU (All Listings and SKU Master) has its own **Price & Scheme** tab and section in place of the read-only strip: GR, MRP, OMS (cash-off or free bottles), MEPD, ROI, QPS with
+dates, live landing, price history, and the selling rates (list + grades). `LWBSkuPrice.section(box, skuRow)` in `sku-price.js`; the side panel of the SKU Master "₹" button is the same form.
+- Reason: the old "Edit price & history" button closed Edit SKU first, and inside All Listings that also closed the frame, so no price form ever opened there.
+- Values are saved per rate pack (`lwb_pack_terms_save`, unchanged, history in `lwb_pack_terms`). All SKUs of the pack are named in the section and in the question before saving.
+  Only fields whose value, OMS type or dates differ are sent. Update SKU also saves typed price changes (it asks first; Cancel stops both).
+- ROI blank = main ROI of Rate & Scheme (as before), 0 = no ROI on this pack. QPS 0 = none. A category MEPD scheme running today is used in the landing here too.
+- List and grade rates do not move with a scheme change. "Change rates" opens the Update rate popup of `rates.html` on top.
+- `LWBEmbed.touched()`: something was saved while the popup stays open, so All Listings reloads on close. Esc in a question no longer closes the form behind it (`master-popup.js`).
+No SQL, no saved value changed. Test: `tests/sku-price-scheme` (real pages with a stand-in database).
+
 ## 23 December 2026 - Free bottle scheme shown in the Rate list and All Listings (Mohit, voice)
 `lwb_rate_packs.free_bottle` (edited in Rate & Scheme > Landing) was only visible there and in the All Listings side panel. `LWBLandingList.freeTxt` ("3 free bottles on 28")
 now shows it in the Rate list (popup, image column, two Excel columns), in the Landing & Rate box of All Listings, and `rates.html` Update rate names the number. Display only:
