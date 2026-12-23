@@ -56,6 +56,7 @@ await db.exec(setup); await db.exec(setup);   // safe to run again
 await db.exec(await read('lwb_party_shop_saved_setup.sql'));
 {const g=await read('lwb_party_pan_optional_location_setup.sql'); await db.exec(g.match(/CREATE OR REPLACE FUNCTION public\.lwb_check_party_geo[\s\S]*?\$fn\$;/)[0])}
 const placeSql=await read('lwb_party_place_setup.sql'); await db.exec(placeSql); await db.exec(placeSql);
+const pickupSql=await read('lwb_party_shop_pickup_setup.sql'); await db.exec(pickupSql); await db.exec(pickupSql);
 const as=k=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[k]||'']);
 const call=async(q,a=[])=>{await db.exec('SET ROLE authenticated');try{return (await db.query(q,a)).rows}finally{await db.exec('RESET ROLE')}};
 const party=async n=>(await db.query('select * from lwb_customer_master where id=$1',[C(n)])).rows[0];
@@ -358,4 +359,18 @@ test('Google Maps link: point from the link or its redirect; other sites are nev
     active=false; assert.equal((await get('https://maps.app.goo.gl/ok'))[0],403);
     assert.ok(!seen.some(u=>/evil|169\.254/.test(u)));
   }finally{globalThis.fetch=real}
+});
+
+test('Search: a self pickup party is found by its own salesman and may be saved now; counts stay', async()=>{
+  const pick=()=>call('select customer_code c from lwb_party_shop_pickup()').then(r=>r.map(x=>x.c));
+  const a=await newParty(31,'PICK ME (VED ROAD)','ravi','60 days'); await as('ravi');
+  assert.ok(!(await pick()).includes('N31'),'still pending, not in both');
+  await db.query("insert into orders(order_no,customer_name,transportation) values('LXY-90','PICK ME (VED ROAD)','SELF PICKUP')");
+  const before=(await pend()).length;
+  assert.ok((await pick()).includes('N31')); assert.ok(!(await pend()).some(x=>x.startsWith('N31')));
+  await as('amit'); assert.ok(!(await pick()).includes('N31'),'party of another salesman');
+  await as('head'); assert.ok((await pick()).includes('N31'));
+  for(const w of ['acc','drv']){await as(w); assert.deepEqual(await pick(),[])}
+  await as('ravi'); await save2(a,'pickupsave1');
+  assert.ok(!(await pick()).includes('N31')); assert.equal((await pend()).length,before); assert.equal((await one(a)).geo_status,'PENDING');
 });
