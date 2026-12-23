@@ -139,8 +139,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd "$RUNNER_TEMP/shots" && tar czf ../app-screens.tgz .
+          tar czf "$RUNNER_TEMP/app-screens.tgz" -C "$RUNNER_TEMP/shots" .
           gh release view android-app-test >/dev/null 2>&1 || \
             gh release create android-app-test --prerelease --title "LWB ERP Android app (test)" \
               --notes "Not for staff. The app of an open pull request, to try on one phone before it goes live."
-          gh release upload android-app-test ../app-screens.tgz --clobber
+          gh release upload android-app-test "$RUNNER_TEMP/app-screens.tgz" --clobber
