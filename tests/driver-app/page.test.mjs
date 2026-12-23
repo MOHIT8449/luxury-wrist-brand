@@ -134,6 +134,23 @@ test('app screens', {concurrency: 4}, async t => {
     assert.match(await b.p.innerText('#daEta'), /without traffic/); assert.equal(await b.p.evaluate(() => __n), 1, 'asked once, not again and again');
     assert.deepEqual([...a.errors, ...b.errors], []); await a.ctx.close(); await b.ctx.close();
   });
+  it('goods returned by the party: optional entry after delivery, change it, remove it', async () => {
+    const {p, ctx, errors} = await run(fx()), saved = () => p.evaluate(() => __RPC.filter(c => c.n === 'lwb_driver_return_save').map(c => c.a));
+    await p.click('[data-box=ret]'); assert.equal(await p.locator('[data-da=retadd]').count(), 0, 'nothing delivered yet'); await p.click('[data-da=today]');
+    await p.evaluate(id => client.rpc('lwb_driver_submit_delivery', {p_order_id: id}).then(load), A); await p.waitForTimeout(400);
+    await p.click('[data-box=ret]'); await p.click('[data-da=retadd]'); await p.waitForSelector('#rtFind');
+    assert.deepEqual(await p.locator('[data-da=retpick]').allInnerTexts(), ['COCA-COLA 250 ML', 'KINLEY 1 L'], 'his own goods first');
+    await p.fill('#rtFind', 'thums 750'); assert.equal(await p.locator('[data-da=retpick]').count(), 1); await p.click('[data-da=retpick]');
+    await p.fill('#rtCs', '2'); await p.click('[data-da=retline]'); assert.equal(await p.locator('#rtCs').count(), 1, 'reason is asked');
+    await p.click('[data-id=EXPIRY]'); assert.equal(await p.inputValue('#rtCs'), '2'); await p.fill('#rtPcs', '30'); await p.click('[data-da=retline]');
+    assert.match(await p.innerText('.da-page .da-list'), /THUMS UP 750 ML\s+Expiry\s+3 cases 6 pcs/);
+    await p.click('[data-da=retpick] >> nth=1'); await p.click('[data-id=DAMAGE]'); await p.fill('#rtPcs', '4'); await p.click('[data-da=retsave]'); await p.waitForTimeout(500);
+    assert.deepEqual(await saved(), [{p_order: A, p_lines: [{sku_name: 'THUMS UP 750 ML', kind: 'EXPIRY', cs: 3, pcs: 6}, {sku_name: 'KINLEY 1 L', kind: 'DAMAGE', cs: 0, pcs: 4}], p_note: null}]);
+    assert.match(await p.innerText('.da-page'), /SHREE GANESH TRADERS[\s\S]*THUMS UP 750 ML[\s\S]*Change/); assert.equal(await p.getByText('Add return').count(), 0);
+    await p.click('[data-da=retadd]'); await p.waitForSelector('[data-da=retnone]'); assert.equal(await p.locator('[data-da=retdel]').count(), 2);
+    await p.click('[data-da=retback]'); await p.goBack(); await p.waitForTimeout(300); assert.equal(await p.locator('.da-page').count(), 0); assert.match(await p.innerText('[data-box=ret]'), /1/);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepEqual(errors, []); await ctx.close();
+  });
   it('office: send a driver to another place and take it back', async () => {
     const {p, ctx, errors} = await run(fx({role: 'admin'}), {width: 1366, height: 800});
     await p.waitForTimeout(1500); const ok = p.locator('.lwb-wn-ok'); if (await ok.count()) await ok.click({timeout: 4000}).catch(() => {});
