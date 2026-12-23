@@ -3,7 +3,8 @@
    Rate card: Sales Head always sees landing without ROI); send it as an image or Excel.
    ROI of a pack = same rule as the Rate card (rate-card.js roiOf): the pack's own ROI, else the Party ROI ₹ / case unless one of
    its categories is a "No ROI" category, else the main ROI of Rate & Scheme. With ROI = landing without ROI − that ROI.
-   LWBLandingList.build(packs, {cats, landing, roiSet, mainRoi}) -> [{cat, rows:[{name, gr, base, roi, why}]}]
+   A free bottle pack says how many bottles are free on a case, in the list, the image and Excel (Mohit, 23 Dec 2026); that value is already in the landing.
+   LWBLandingList.build(packs, {cats, landing, roiSet, mainRoi}) -> [{cat, rows:[{name, gr, free, per, base, roi, why}]}]
    LWBLandingList.open({groups, canRoi, pick, date}) shows the popup. */
 (function(){
   const n=v=>(v===""||v==null||isNaN(+v))?0:+v;
@@ -25,7 +26,7 @@
       const cats=o.cats(p),names=[...new Set(cats.map(c=>String(c).trim()))];
       // A landing is shown only when it can be worked out: GR is a must, and a free bottle pack also needs its list rate.
       const why=!(n(p.gr)>0)?"GR not set":n(p.free_bottle)>0&&!(n(p.slab3_rate)>0)?"List rate not set":"";
-      const row={name:p.pack_name,gr:n(p.gr),base:why?null:r2(o.landing(p)),roi:roiOf(p,cats,o.roiSet,o.mainRoi),why};
+      const row={name:p.pack_name,gr:n(p.gr),free:n(p.free_bottle),per:n(p.case_config),base:why?null:r2(o.landing(p)),roi:roiOf(p,cats,o.roiSet,o.mainRoi),why};
       (names.length?names:[NOCAT]).forEach(c=>{if(!by.has(c))by.set(c,[]);by.get(c).push(row)});
     });
     const g=[...by].map(([cat,rows])=>({cat,rows}));
@@ -33,6 +34,9 @@
   }
   // Shown in whole rupees, any paise go up (439.55 -> 440, 165.00 -> 165; Mohit, 23 Dec 2026). ROI comes off first, then it is rounded.
   const land=(r,on)=>r.base==null?null:Math.ceil(r2(r.base-(on?r.roi:0)));
+
+  const btl=v=>Number(v).toLocaleString("en-IN",{maximumFractionDigits:2});
+  const freeTxt=r=>r.free>0?btl(r.free)+" free bottle"+(r.free===1?"":"s")+(r.per>0?" on "+btl(r.per):" / case"):"";
 
   // One flat list; a pack that sits in two ticked categories comes once.
   const flat=groups=>[...new Set(groups.flatMap(g=>g.rows))];
@@ -65,7 +69,7 @@
 .ll-t td{padding:7px 16px;border-bottom:1px solid #eef1f5;vertical-align:top}
 .ll-t td:first-child{overflow-wrap:anywhere}
 .ll-t td.g{color:#5b6675}.ll-t td.l b{font-size:15px;color:#102947}
-.ll-t small{display:block;font-size:11.5px;color:#6b7684}.ll-t small.no{color:#b84300}
+.ll-t small{display:block;font-size:11.5px;color:#6b7684}.ll-t small.no,.ll-t small.fr{color:#b84300}.ll-t small.fr{font-weight:600}
 .ll-none{padding:28px 16px;text-align:center;color:#6b7684}
 .ll-ft{display:flex;gap:8px;align-items:center;padding:10px 16px;border-top:1px solid #e7eaf0}
 .ll-ft span{flex:1;min-width:0;font-size:12.5px;color:#6b7684}
@@ -81,7 +85,7 @@
 
   /* The picture: the same table, drawn 2x so it stays sharp on a phone. */
   function draw(groups,on,date){
-    const W=720,P=20,XG=520,S=2,F="Inter,Arial,sans-serif",HH=74,TH=36,RH=36,rows=flat(groups);
+    const W=720,P=20,XF=465,XG=560,S=2,F="Inter,Arial,sans-serif",HH=74,TH=36,RH=36,rows=flat(groups);
     const H=HH+TH+RH*rows.length+1;
     const cv=document.createElement("canvas");cv.width=W*S;cv.height=H*S;const c=cv.getContext("2d");c.scale(S,S);
     c.fillStyle="#fff";c.fillRect(0,0,W,H);c.textBaseline="middle";
@@ -90,9 +94,9 @@
     t("Landing rate list",P,28,"700 24px","#102947");t("LUXURY WRIST BRAND · "+date,P,55,"500 15px","#5b6675");
     t(on==null?"":on?"With ROI":"Without ROI",W-P,28,"700 18px","#b84300","right");
     let y=HH;c.fillStyle="#102947";c.fillRect(0,y,W,TH);
-    t("Pack",P,y+TH/2,"600 15px","#fff");t("GR",XG,y+TH/2,"600 15px","#fff","right");t("Landing",W-P,y+TH/2,"600 15px","#fff","right");y+=TH;
+    t("Pack",P,y+TH/2,"600 15px","#fff");if(rows.some(r=>r.free>0))t("Free bottles",XF,y+TH/2,"600 15px","#fff","right");t("GR",XG,y+TH/2,"600 15px","#fff","right");t("Landing",W-P,y+TH/2,"600 15px","#fff","right");y+=TH;
     rows.forEach(r=>{const l=land(r,on);
-      t(r.name,P,y+RH/2,"500 16px","#212121","left",XG-P-100);t(r.gr>0?gr(r.gr):"—",XG,y+RH/2,"500 16px","#5b6675","right");
+      t(r.name,P,y+RH/2,"500 16px","#212121","left",XF-P-125);if(r.free>0)t(btl(r.free)+(r.per>0?" on "+btl(r.per):""),XF,y+RH/2,"700 16px","#b84300","right");t(r.gr>0?gr(r.gr):"—",XG,y+RH/2,"500 16px","#5b6675","right");
       t(l==null?r.why:"₹"+rs(l,0),W-P,y+RH/2,l==null?"500 14px":"700 17px",l==null?"#b84300":"#102947","right");
       c.fillStyle="#e7eaf0";c.fillRect(0,y+RH-1,W,1);y+=RH});
     return cv;
@@ -106,13 +110,13 @@
     save(b,file+".png");
   }
   function sheetRows(groups,on,date){
-    const out=[["LUXURY WRIST BRAND — Landing rate list"],[date+(on==null?"":on?" · With ROI":" · Without ROI")],[],["Category","Pack","GR","Landing"]];
-    groups.forEach(g=>g.rows.forEach(r=>out.push([g.cat,r.name,r.gr>0?r.gr:"",land(r,on)??r.why])));
+    const out=[["LUXURY WRIST BRAND — Landing rate list"],[date+(on==null?"":on?" · With ROI":" · Without ROI")],[],["Category","Pack","Case bottles","Free bottles / case","GR","Landing"]];
+    groups.forEach(g=>g.rows.forEach(r=>out.push([g.cat,r.name,r.per||"",r.free||"",r.gr>0?r.gr:"",land(r,on)??r.why])));
     return out;
   }
   async function excel(groups,on,date,file){
     if(!window.XLSX)await new Promise((ok,no)=>{const t=document.createElement("script");t.src="/vendor/xlsx-0.20.3.full.min.js";t.onload=ok;t.onerror=()=>no(Error("Could not load Excel tool. Check internet."));document.head.appendChild(t)});
-    const sh=XLSX.utils.aoa_to_sheet(sheetRows(groups,on,date));sh["!cols"]=[{wch:16},{wch:34},{wch:10},{wch:18}];
+    const sh=XLSX.utils.aoa_to_sheet(sheetRows(groups,on,date));sh["!cols"]=[{wch:16},{wch:34},{wch:12},{wch:18},{wch:10},{wch:18}];
     const b=XLSX.utils.book_new();XLSX.utils.book_append_sheet(b,sh,"Landing");XLSX.writeFile(b,file+".xlsx");
   }
 
@@ -135,7 +139,7 @@
       const list=shown(),rows=flat(list),k=rows.length;
       $("llList").innerHTML=list.length?'<table class="ll-t" data-cf-off><colgroup><col><col class="g"><col class="l"></colgroup><thead><tr><th>Pack</th><th>GR</th><th>Landing</th></tr></thead><tbody>'+
         rows.map(r=>{const l=land(r,on);
-          return "<tr><td>"+esc(r.name)+'</td><td class="g">'+(r.gr>0?gr(r.gr):"—")+'</td><td class="l">'+(l==null?'<small class="no">'+esc(r.why)+"</small>":"<b>₹"+rs(l,0)+"</b>"+(on&&!r.roi?"<small>No ROI</small>":""))+"</td></tr>"}).join("")+"</tbody></table>"
+          return "<tr><td>"+esc(r.name)+(r.free>0?'<small class="fr">'+esc(freeTxt(r))+"</small>":"")+'</td><td class="g">'+(r.gr>0?gr(r.gr):"—")+'</td><td class="l">'+(l==null?'<small class="no">'+esc(r.why)+"</small>":"<b>₹"+rs(l,0)+"</b>"+(on&&!r.roi?"<small>No ROI</small>":""))+"</td></tr>"}).join("")+"</tbody></table>"
         :'<div class="ll-none">'+(groups.length?"Tick a category to see its packs.":"No rate pack found.")+"</div>";
       if(o.canRoi)$("llRoiT").textContent=on?"With ROI":"Without ROI";
       const rois=[...new Set(rows.map(r=>r.roi).filter(v=>v>0))];
@@ -158,5 +162,5 @@
     $("llImg").onclick=e=>run(e.currentTarget,image);$("llXls").onclick=e=>run(e.currentTarget,excel);
     paint();w.querySelector(".x").focus({preventScroll:true});
   }
-  window.LWBLandingList={build,land,roiOf,sheetRows,draw,open};
+  window.LWBLandingList={build,land,roiOf,freeTxt,sheetRows,draw,open};
 })();

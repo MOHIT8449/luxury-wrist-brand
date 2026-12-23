@@ -784,17 +784,17 @@
       if(isDirty()){await ERPShell.alert("Other changes on this page are not saved yet. Click Save first, then use Update rate.");return}
       const B={...baseSlab(),name:"List rate"},on=slabs.filter(x=>x.active&&(x.kind==="grade"||x.kind==="focus")),fb=n(r.free_bottle)>0,c0=calcLanding(r);
       const st={mode:"rate",base:n(r.slab3_rate),oms:r.oms===""?r2(c0.G):n(r.oms),keep:true,own:{},roi:new Set(gRoi.get(r.id)||[])};
-      const rOk=roiOk(r),RV=roiSet.roi;
+      const rOk=roiOk(r),RV=roiSet.roi,fbN=+n(r.free_bottle);
       const today=LWBMepd.day();
       // 5 Dec 2026 (Mohit): a pack with no list rate (0) showed "List rate ₹0 · Margin −522"; now "not set" and no margin.
       const lr=n(r.slab3_rate)>0;
-      const body='<div class="ur-cur"><span>Now: <b>'+esc(B.name)+' '+(lr?'₹'+fmt(r.slab3_rate):'not set')+'</b></span><span>Landing <b>₹'+fmt(c0.J,2)+'</b></span>'+(lr?'<span>Margin <b class="ur-up">'+(c0.mg(n(r.slab3_rate))>0?"+":"")+fmt(c0.mg(n(r.slab3_rate)),2)+'</b></span>':'')+'<span>OMS <b>₹'+fmt(c0.G,2)+'</b></span></div>'+
+      const body='<div class="ur-cur"><span>Now: <b>'+esc(B.name)+' '+(lr?'₹'+fmt(r.slab3_rate):'not set')+'</b></span><span>Landing <b>₹'+fmt(c0.J,2)+'</b></span>'+(lr?'<span>Margin <b class="ur-up">'+(c0.mg(n(r.slab3_rate))>0?"+":"")+fmt(c0.mg(n(r.slab3_rate)),2)+'</b></span>':'')+'<span>OMS <b>₹'+fmt(c0.G,2)+'</b></span>'+(fb?'<span>Free bottles <b>'+esc(fbN)+(n(r.case_config)>0?' on '+esc(+n(r.case_config)):'')+'</b></span>':'')+'</div>'+
         '<div class="ur-two"><div>'+
           '<div class="ur-modes"><button type="button" data-urm="rate" class="on">Change rate</button>'+(fb?'':'<button type="button" data-urm="oms">Update OMS</button>')+'</div>'+
           '<div id="urTop"></div><table class="ur-t" data-cf-off><thead><tr><th>SLAB</th><th>RATE ₹/case</th><th>MARGIN</th><th>ROI</th></tr></thead><tbody id="urRows"></tbody></table>'+
           '<div class="ur-f"><label for="urVf">Valid from</label><input type="date" id="urVf" value="'+esc(today)+'"></div>'+
           '<div class="ur-f"><input id="urNote" class="wide" maxlength="200" placeholder="Note / who informed (optional)"></div>'+
-          (fb?'<div class="rt-fixnote">This pack has free bottles: OMS is worked out from the rate (Landing tab), so only the rate can be changed here.</div>':'')+
+          (fb?'<div class="rt-fixnote">'+esc(fbN)+' free bottle'+(fbN===1?'':'s')+' on every case'+(n(r.case_config)>0?' of '+esc(+n(r.case_config)):'')+' = OMS ₹'+fmt(c0.G,2)+', already taken off the landing. Change the number of free bottles in Rate &amp; Scheme, Landing tab; here only the rate can be changed.</div>':'')+
         '</div><div><div class="ur-sec">Rate change history</div><div id="urHist"></div></div></div>';
       const w=fixPop("Update rate · "+esc(r.pack_name),body,'<button type="button" class="rt-add rt-fixsave" id="urApply">Apply</button>');
       w.querySelector(".rt-sheet").classList.add("ur-sheet");

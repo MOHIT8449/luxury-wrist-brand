@@ -1,5 +1,10 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 23 December 2026 - Free bottle scheme shown in the Rate list and All Listings (Mohit, voice)
+`lwb_rate_packs.free_bottle` (edited in Rate & Scheme > Landing) was only visible there and in the All Listings side panel. `LWBLandingList.freeTxt` ("3 free bottles on 28")
+now shows it in the Rate list (popup, image column, two Excel columns), in the Landing & Rate box of All Listings, and `rates.html` Update rate names the number. Display only:
+the landing already takes the free bottles off. Checked with the 1-11 Nov 2026 STTS file: the company paid 16.89 per free 250 ml bottle, landing uses 17.16. Test: `tests/landing-list`.
+
 ## 23 December 2026 — Shop Location search finds self pickup parties (Mohit)
 A party whose every PO is SELF PICKUP is not in Pending, so a salesman searching its name only saw "No party matches". `lwb_party_shop_pickup()`
 (`lwb_party_shop_pickup_setup.sql`, read-only) returns these parties (salesman: own only). `party-shops.html` shows them only for a search, in their own

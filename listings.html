@@ -6,7 +6,7 @@
   <title>All Listings | Luxury Wrist Brand ERP</title>
   <script src="erp-date.js"></script><script src="erp-recent.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script><script src="sku-rank.js?v=20261206s"></script>
-  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script><script src="pack-match.js"></script><script src="landing-list.js?v=20261223fl"></script>
+  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script><script src="pack-match.js"></script><script src="landing-list.js?v=20261223fb"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261219od"></script>
   <style>
@@ -157,6 +157,7 @@
     .fk-box.need{background:#fff7ed;border:1px dashed #f0b27a}.fk-box.need:hover{background:#ffedd5}
     .fk-box.need b{color:#c2410c}
     .fk-code.none[data-link]{cursor:pointer}
+    .fk-box small.fk-free{display:block;color:#b84300;font-weight:600}
     .lk{position:fixed;inset:0;z-index:3600;background:#0b132066;display:grid;place-items:center;padding:12px}
     .lk-box{background:#fff;border-radius:10px;box-shadow:0 10px 40px #0004;width:min(520px,100%);max-height:min(640px,calc(100vh - 24px));display:flex;flex-direction:column;overflow:hidden}
     .lk-hd{display:flex;gap:10px;align-items:flex-start;padding:14px 18px;border-bottom:1px solid #e7eaf0}
@@ -391,12 +392,14 @@
       if(!a.length)a.push(['ok','ok','All OK']);
       return '<div class="fk-info">'+a.map(x=>'<span class="'+x[0]+'" title="'+esc(x[2])+'"'+(x[3]?' data-link="'+esc(x[3])+'" style="cursor:pointer"':"")+">"+SV[x[1]]+"</span>").join("")+"</div>";
     }
+    // How many bottles are free on a case (Rate & Scheme, Landing tab); already counted in the landing (Mohit, 23 Dec 2026).
+    function freeLine(p){const t=LWBLandingList.freeTxt({free:n(p.free_bottle),per:n(p.case_config)});return t?'<small class="fk-free" title="Already counted in the landing">'+esc(t)+"</small>":""}
     function priceBox(r){
       if(r.rg)return '<span class="fk-box plain"><span class="mu">Rate in</span> <a href="rajni-rates.html" data-stop>Rajnigandha Rate List</a></span>';
       if(!r.pack)return '<span class="fk-box chev need" data-link="'+esc(r.id)+'" title="Link a rate pack"><span class="lbl mu">No rate pack</span><br><b>Link<span class="wd"> rate</span> pack</b></span>';
       const lr=n(r.pack.slab3_rate);
       return '<span class="fk-box chev" data-rate="'+esc(r.id)+'" title="Update rate (all grades)"><span class="lbl mu">Landing: </span><b>₹'+fmt(r.c.J,2)+"</b><br>"+
-        '<span class="lbl mu">List rate: </span>'+(lr>0?"<b>₹"+money(lr)+"</b>":'<b style="color:#a35a00">Set rate</b>')+"</span>";
+        '<span class="lbl mu">List rate: </span>'+(lr>0?"<b>₹"+money(lr)+"</b>":'<b style="color:#a35a00">Set rate</b>')+freeLine(r.pack)+"</span>";
     }
     function render(){
       const {list,base,inT}=shown();
@@ -445,7 +448,7 @@
         '<div'+(r.damaged?' class="bad"':"")+'><i>Damaged</i><b>'+esc(qty(r.damaged,r))+'</b></div><div><i>Sold 90 days</i><b>'+fmt(r.sold)+" "+u+'</b></div><div><i>Last sale</i><b>'+(r.last?esc(LWBDate.d(r.last)):"Never")+"</b></div></div></section>";
       if(r.c){
         const p=r.pack,c=r.c;
-        h+='<section><h3>Landing · '+esc(p.pack_name)+'</h3><div class="ls-kv"><div><i>GR</i><b>'+money(n(p.gr))+'</b></div><div><i>MEPD '+fmt(c.mp,2)+'%'+(c.scheme?" (scheme)":"")+'</i><b>'+fmt(c.E,2)+'</b></div><div><i>'+(n(p.free_bottle)>0?"Free bottle "+fmt(p.free_bottle,1):"OMS")+'</i><b>'+fmt(c.G,2)+'</b></div>'+
+        h+='<section><h3>Landing · '+esc(p.pack_name)+'</h3><div class="ls-kv"><div><i>GR</i><b>'+money(n(p.gr))+'</b></div><div><i>MEPD '+fmt(c.mp,2)+'%'+(c.scheme?" (scheme)":"")+'</i><b>'+fmt(c.E,2)+'</b></div><div><i>'+(n(p.free_bottle)>0?esc(LWBLandingList.freeTxt({free:n(p.free_bottle),per:n(p.case_config)})):"OMS")+'</i><b>'+fmt(c.G,2)+'</b></div>'+
           '<div><i>QPS</i><b>'+money(n(p.qps))+'</b></div><div><i>ROI</i><b>'+fmt(c.I,2)+'</b></div><div class="key"><i>Landing</i><b>₹'+fmt(c.J,2)+"</b></div></div></section>";
         const line=x=>{const rate=slabRate(p,x);if(rate==null)return '<tr><td>'+esc(x.name)+'</td><td><span class="lo">Set rate</span></td><td></td></tr>';const m=r2(c.mg(rate)+(roiOn(p,x)?roiSet.roi:0));
           return "<tr><td>"+esc(x.name)+(x.is_base?" <small>BASE</small>":"")+(x.note?"<br><small>"+esc(x.note)+"</small>":"")+"</td><td><b>₹"+money(rate)+'</b></td><td class="'+mgCls(m)+'">'+(m>0?"+":"")+fmt(m,2)+"</td></tr>"};
