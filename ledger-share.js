@@ -40,10 +40,10 @@
 
   // Same look as the PO image (po-share.js): navy bar, light blue labels, grid lines.
   // Colour themes (Mohit 28 Nov 2026: ledger / bill image must not look like the blue sales PO image). d = dark bar, l = label cell, p = value cell, g = grid, i = label text, a = accent line
-  const THEMES={blue:{d:"#0b3d91",l:"#dbe7fb",p:"#f2f6fd",g:"#8fa9d6",i:"#0f2347",a:""},
-    teal:{d:"#00434d",l:"#dcefec",p:"#f3faf8",g:"#9cc7c1",i:"#0b2f33",a:"#c9b26a"},
+  const THEMES={blue:{d:"#1e497e",l:"#dbe7fb",p:"#f2f6fd",g:"#8fa9d6",i:"#0f2347",a:""},
+    teal:{d:"#1a4170",l:"#dce5ef",p:"#f3faf8",g:"#9cafc7",i:"#0d213a",a:"#ff6a13"},
     wine:{d:"#6d1a36",l:"#f5e1e8",p:"#fcf5f7",g:"#d6a6b6",i:"#3d0d1e",a:"#d4a017"},
-    slate:{d:"#22303f",l:"#e6e9ee",p:"#f7f8fa",g:"#b3bcc8",i:"#17212b",a:"#e0a526"}};
+    slate:{d:"#22303f",l:"#e6e9ee",p:"#f7f8fa",g:"#b3bcc8",i:"#17212b",a:"#ff6a13"}};
   let T=THEMES.slate;   // Mohit picked Design 3 (28 Nov 2026)
   const GREEN="#0d7a3e",RED="#c8102e";
   const FONT=(b,sz)=>(b?"bold ":"")+sz+'px "Bahnschrift","Segoe UI","Arial Narrow",Arial,sans-serif';
@@ -65,8 +65,8 @@
     cell(0,3,y,T.d,"LUXURY WRIST BRAND · LEDGER"+(p.of>1?" · PAGE "+p.no+"/"+p.of:""),"#fff",true,"c");if(T.a){x.fillStyle=T.a;x.fillRect(0,y+rowH-4,W,4)}y+=rowH;
     info.forEach(([a,b])=>{cell(0,0,y,T.l,a,T.i,true,"c");cell(1,3,y,T.p,b,T.i,true,"c");y+=rowH});
     ["DATE","INVOICE NO.","DEBIT","CREDIT"].forEach((t,i)=>cell(i,i,y,T.d,t,"#fff",true,"c"));y+=rowH;
-    const line=(a,b,dr,cr,bg)=>{cell(0,0,y,bg,a,"#1c2533",false,"c");cell(1,1,y,bg,b,"#1c2533",true,"c");
-      cell(2,2,y,bg,dr?"₹ "+fmt(dr):"","#1c2533",false,"r");cell(3,3,y,bg,cr?"₹ "+fmt(cr):"",GREEN,false,"r");y+=rowH};
+    const line=(a,b,dr,cr,bg)=>{cell(0,0,y,bg,a,"#172b48",false,"c");cell(1,1,y,bg,b,"#172b48",true,"c");
+      cell(2,2,y,bg,dr?"₹ "+fmt(dr):"","#172b48",false,"r");cell(3,3,y,bg,cr?"₹ "+fmt(cr):"",GREEN,false,"r");y+=rowH};
     if(hasOpen)line(d.from,"OPENING",d.open>0?d.open:0,d.open<0?-d.open:0,T.p);
     if(!p.first){balCell("BALANCE B/F",p.carry,y,false);y+=rowH}
     p.rows.forEach((r,i)=>line(r.date,r.inv||"-",r.dr,r.cr,i%2?"#f7f9fc":"#fff"));
@@ -103,7 +103,7 @@
       ".lls-pg{display:flex;align-items:center;gap:6px;justify-content:center;padding:6px 12px 0;font:700 13px system-ui,sans-serif;color:#0f2347}.lls-pg button{border:1px solid #c9d3e3;background:#fff;border-radius:8px;width:34px;height:30px;font-size:16px;cursor:pointer;color:#0f2347}.lls-pg button:disabled{opacity:.4;cursor:default}"+
       ".lls-img{overflow:auto;padding:8px 10px;background:#f5f7fb;flex:1 1 auto;min-height:0}.lls-img img{display:block;width:100%;height:auto;border-radius:4px}"+
       ".lls-acts{display:flex;gap:5px;padding:9px 10px;border-top:1px solid #e3e8ef}.lls-acts button{flex:1;min-width:0;padding:9px 2px;border-radius:8px;border:1px solid #c9d3e3;background:#fff;color:#0f2347;font:600 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
-      ".lls-acts button.main{background:#0b3d91;border-color:#0b3d91;color:#fff}";
+      ".lls-acts button.main{background:#1e497e;border-color:#1e497e;color:#fff}";
     document.head.appendChild(s);
   }
   // popup: page preview (‹ 1/3 ›) + Share (all pages) / Copy (this page) / PNG (all) / PDF (all) / Text (this page)
@@ -176,13 +176,13 @@
     cell(0,3,y,T.d,"LUXURY WRIST BRAND · SALES BILL","#fff",true,"c");if(T.a){x.fillStyle=T.a;x.fillRect(0,y+rowH-4,W,4)}y+=rowH;
     info.forEach(([a,v])=>{cell(0,0,y,T.l,a,T.i,true,"c");cell(1,3,y,T.p,v,T.i,true,"c");y+=rowH});
     ["PRODUCT NAME","QTY","RATE","AMOUNT"].forEach((t,i)=>cell(i,i,y,T.d,t,"#fff",true,"c"));y+=rowH;
-    b.items.forEach((i,k)=>{const bg=k%2?"#f7f9fc":"#fff";cell(0,0,y,bg,i.sku,"#1c2533",false,"l");cell(1,1,y,bg,fmt(i.qty),"#1c2533",true,"c");
-      cell(2,2,y,bg,"₹ "+fmt(i.rate),"#1c2533",false,"r");cell(3,3,y,bg,"₹ "+fmt(i.amt),"#1c2533",false,"r");y+=rowH});
+    b.items.forEach((i,k)=>{const bg=k%2?"#f7f9fc":"#fff";cell(0,0,y,bg,i.sku,"#172b48",false,"l");cell(1,1,y,bg,fmt(i.qty),"#172b48",true,"c");
+      cell(2,2,y,bg,"₹ "+fmt(i.rate),"#172b48",false,"r");cell(3,3,y,bg,"₹ "+fmt(i.amt),"#172b48",false,"r");y+=rowH});
     cell(0,0,y,T.l,"TOTAL",T.i,true,"c");cell(1,1,y,T.l,fmt(b.items.reduce((a,i)=>a+n(i.qty),0)),T.i,true,"c");cell(2,3,y,T.l,"₹ "+fmt(b.items.reduce((a,i)=>a+n(i.amt),0)),T.i,true,"r");y+=rowH;
     if(b.pays.length){
       cell(0,3,y,T.d,"PAYMENTS ON THIS BILL","#fff",true,"c");y+=rowH;
       ["DATE","MODE","","AMOUNT"].forEach((t,i)=>{if(i===2)return;cell(i,i===1?2:i,y,T.l,t,T.i,true,"c")});y+=rowH;
-      b.pays.forEach(p=>{cell(0,0,y,"#fff",p.date,"#1c2533",false,"c");cell(1,2,y,"#fff",p.mode,"#1c2533",true,"c");cell(3,3,y,"#fff","₹ "+fmt(p.amount),GREEN,true,"r");y+=rowH})}
+      b.pays.forEach(p=>{cell(0,0,y,"#fff",p.date,"#172b48",false,"c");cell(1,2,y,"#fff",p.mode,"#172b48",true,"c");cell(3,3,y,"#fff","₹ "+fmt(p.amount),GREEN,true,"r");y+=rowH})}
     sumR.forEach(([a,v,c])=>{cell(0,1,y,T.l,a,T.i,true,"c");cell(2,3,y,T.p,v,c,true,"r");y+=rowH});
     if(b.due!=null){const d=r2(b.due),col=d>0.5?RED:GREEN;
       cell(0,1,y,T.l,"DUE NOW",T.i,true,"c");cell(2,3,y,"#fff",d>0.5?"₹ "+fmt(d):"₹ 0 · PAID",col,true,"c");

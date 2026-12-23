@@ -32,15 +32,15 @@
     table.dv tr:last-child td{border-bottom:0}
     table.dv .n{text-align:right;white-space:nowrap}
     table.dv td small{display:block;color:var(--erp-muted);font-size:11.5px}
-    table.dv tbody tr{cursor:pointer}table.dv tbody tr:hover td{background:#fbf8f0}
+    table.dv tbody tr{cursor:pointer}table.dv tbody tr:hover td{background:#f7f8fa}
     .po-no{font-weight:700;color:var(--erp-ink)}
     .amt{font-weight:700}
     .diff{font-size:11px;font-weight:700;border-radius:9px;padding:1px 6px;margin-left:4px}
-    .diff.up{background:#fff1dc;color:#9a5b00}.diff.dn{background:#e8f0fe;color:#1a56b0}
+    .diff.up{background:#fff1dc;color:#9a5b00}.diff.dn{background:#e8f0fe;color:#235695}
     .bal{font-weight:800;font-size:14px}
-    .bal.due{color:#c62828}.bal.back{color:#1a56b0}.bal.ok{color:var(--erp-green)}
+    .bal.due{color:#c62828}.bal.back{color:#235695}.bal.ok{color:var(--erp-green)}
     .bdg{display:inline-block;font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;white-space:nowrap}
-    .bdg.red{background:#fdecea;color:#c62828}.bdg.amber{background:#fff1dc;color:#9a5b00}.bdg.blue{background:#e8f0fe;color:#1a56b0}
+    .bdg.red{background:#fdecea;color:#c62828}.bdg.amber{background:#fff1dc;color:#9a5b00}.bdg.blue{background:#e8f0fe;color:#235695}
     .bdg.green{background:#e6f5ec;color:var(--erp-green)}.bdg.grey{background:#f0f2f5;color:var(--erp-muted)}
     .dv-none{padding:16px 12px;color:var(--erp-muted)}
     .dv-note{font-size:12px;color:var(--erp-muted);margin:8px 2px}
@@ -58,7 +58,7 @@
     .dv-sum div{border:1px solid var(--erp-line);border-radius:8px;padding:6px 10px;min-width:0}
     .dv-sum span{display:block;font-size:11.5px;color:var(--erp-muted)}
     .dv-sum b{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .dv-sum .due b{color:#c62828}.dv-sum .back b{color:#1a56b0}.dv-sum .ok b{color:var(--erp-green)}.dv-sum .rcv b{color:var(--erp-green)}
+    .dv-sum .due b{color:#c62828}.dv-sum .back b{color:#235695}.dv-sum .ok b{color:var(--erp-green)}.dv-sum .rcv b{color:var(--erp-green)}
     .dv-sec{font-size:13px;font-weight:700;margin:10px 0 6px;display:flex;align-items:center;gap:8px}
     .dv-sec .grow{flex:1}
     .dv-sec small{font-weight:500;color:var(--erp-muted)}
@@ -71,7 +71,7 @@
     table.dvp input:focus,.dv-add :is(input,select):focus,.dv-row2 :is(input,select,textarea):focus{outline:none;border-color:var(--erp-red)}
     table.dvp tr.chg td{background:#fffaf0}
     table.dvp tfoot td{font-weight:800;border-top:1px solid var(--erp-line);border-bottom:0}
-    .refund{color:#1a56b0}
+    .refund{color:#235695}
     .dv-del{border:0;background:none;color:#c62828;cursor:pointer;font-size:15px;padding:0 4px}
     .dv-add{display:flex;gap:6px;align-items:center;margin-top:6px}
     .dv-add input,.dv-add select,.dv-row2 input,.dv-row2 select,.dv-row2 textarea{height:34px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 8px;font:inherit;background:#fff;min-width:0}
@@ -217,7 +217,7 @@
       if(!open.length){h.hidden=true;return}
       const p=goods?Math.round(rcv/goods*1000)/10:null;
       const top=open.map((o,i)=>[o.customer_name||o.order_no||"PO",C[i].bal,o.order_no||""]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,5);
-      h.innerHTML='<section><h3>Money collected<small>open vehicles</small></h3><div class="v2-tgt">'+V.ring(p,p==null?"—":p+"%","of goods value",p==null?null:p>=100?"#0f7a43":p>=50?"#c9a24a":"#c4231d")+
+      h.innerHTML='<section><h3>Money collected<small>open vehicles</small></h3><div class="v2-tgt">'+V.ring(p,p==null?"—":p+"%","of goods value",p==null?null:p>=100?"#0f7a43":p>=50?"#ff6a13":"#c4231d")+
         '<div class="kv"><div><span>Goods value</span><br><b>'+lakh(goods)+'</b></div><div><span>Received</span><br><b style="color:#0f7a43">'+lakh(rcv)+'</b></div><div><span>To collect</span><br><b style="color:#c4231d">'+lakh(due)+'</b></div></div></div></section>'+
         '<section><h3>Biggest balances<small>to collect</small></h3>'+(top.length?V.top(top,lakh):'<div class="v2-empty">Nothing to collect. Every open vehicle is clear.</div>')+'</section>';
       h.hidden=false;

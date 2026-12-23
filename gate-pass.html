@@ -17,7 +17,7 @@
        purchase vehicle (short / damage / gasless + mismatch per item) and keeps the gate register. Data: lwb_gate_pass_setup.sql. -->
   <style>
     .gp-duty{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:8px;margin-bottom:10px;border:1px solid var(--erp-line);background:#fff}
-    .gp-duty.me{background:#eefaf2;border-color:#b9e3c8}.gp-duty.wait{background:#fff6e6;border-color:#f1d29a}.gp-duty.none{background:#fdf1f3;border-color:#f0c4cd}
+    .gp-duty.me{background:#eefaf2;border-color:#b9e3c8}.gp-duty.wait{background:#fff6e6;border-color:#ffb385}.gp-duty.none{background:#fdf1f3;border-color:#f0c4cd}
     .gp-duty .ic{font-size:20px;line-height:1}
     .gp-duty .who{font-size:15px}.gp-duty .who b{font-size:16px}
     .gp-duty .sub{font-size:12.5px;color:var(--erp-muted)}
@@ -30,9 +30,9 @@
     .gp-bar{display:flex;align-items:center;gap:6px;margin-bottom:10px}
     .gp-bar .grow{flex:1}
     .gp-tab{border:1.5px solid var(--erp-line);border-radius:99px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;background:#fff;color:var(--erp-ink);cursor:pointer;white-space:nowrap}
-    .gp-tab.on{background:#002f37;border-color:#002f37;color:#fff}
+    .gp-tab.on{background:#102947;border-color:#102947;color:#fff}
     .gp-tab i{font-style:normal;display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:99px;background:var(--erp-red);color:#fff;font-size:11px;line-height:17px;text-align:center}
-    .gp-tab.on i{background:#fff;color:#002f37}
+    .gp-tab.on i{background:#fff;color:#102947}
     .gp-card{background:#fff;border:1px solid var(--erp-line);border-radius:8px;margin-bottom:10px;overflow:hidden}
     .gp-card.ready{border-left:4px solid var(--erp-green)}.gp-card.hold{border-left:4px solid var(--erp-amber)}
     .gp-head{display:flex;align-items:center;gap:8px;padding:7px 12px;flex-wrap:wrap;border-bottom:1px solid #edf0f3}
@@ -64,7 +64,7 @@
     .gp-help{font-size:12px;color:var(--erp-muted);margin:8px 2px 0;line-height:1.5}
     .gp-help b{color:#4b5763}
     .gp-dlg{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.3)}
-    .gp-dlg::backdrop{background:rgba(0,20,25,.45)}
+    .gp-dlg::backdrop{background:rgba(8,23,43,.45)}
     .gp-dlg form{padding:14px 16px;display:grid;gap:9px}
     .gp-dlg h3{margin:0;font-size:17px}.gp-dlg p{margin:0;font-size:12.5px;color:var(--erp-muted)}
     .gp-dlg label{display:grid;gap:3px;font-size:12px;font-weight:700;color:#4b5763}
@@ -74,7 +74,7 @@
     .gp-dlg .err{color:var(--erp-red);font-size:12.5px;font-weight:600}.gp-dlg .err:empty{display:none}
     .gp-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
     .gp-seg button{height:36px;border-radius:8px;border:1.5px solid var(--erp-line);background:#fff;font:inherit;font-weight:700;cursor:pointer}
-    .gp-seg button.on{background:#002f37;border-color:#002f37;color:#fff}
+    .gp-seg button.on{background:#102947;border-color:#102947;color:#fff}
     .gp-ml{display:grid;grid-template-columns:118px minmax(0,1.3fr) minmax(0,1.2fr) 56px 56px 22px;gap:5px;align-items:center}
     .gp-ml.hd span{font-size:10.5px;font-weight:700;color:var(--erp-muted);text-transform:uppercase}
     .gp-ml input,.gp-ml select{padding:6px 7px;font-size:13px}
@@ -89,7 +89,7 @@
     #clines{display:grid;gap:5px}
     .gp-kind{display:flex;gap:5px;flex-wrap:wrap}
     .gp-kind button{border:1.5px solid var(--erp-line);border-radius:99px;padding:4px 11px;background:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-    .gp-kind button.on{background:#002f37;border-color:#002f37;color:#fff}
+    .gp-kind button.on{background:#102947;border-color:#102947;color:#fff}
     .gp-dlg label .gp-seg{margin-top:0}
     @media(max-width:760px){
       .gp-kpis{grid-template-columns:1fr 1fr}
@@ -112,20 +112,20 @@
     @media(min-width:761px){.gp-t .sub-m{display:none}}
     /* Trip OTP (Mohit, 16 Dec 2026; lwb_driver_trip_setup.sql): the gate person tells the driver a 4-digit OTP when the
        vehicle goes out; the driver types it in My Trip to start (Porter-style pickup OTP). */
-    .gp-trip{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--erp-line);border-left:4px solid #c9a24a;border-radius:8px;padding:6px 10px;margin-bottom:8px;flex-wrap:wrap}
+    .gp-trip{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--erp-line);border-left:4px solid #ff6a13;border-radius:8px;padding:6px 10px;margin-bottom:8px;flex-wrap:wrap}
     .gp-trip .who{flex:1;min-width:0}.gp-trip .who b{font-size:14px}.gp-trip .who small{display:block;color:var(--erp-muted);font-size:12px}
-    .gp-trip .code{font-size:26px;font-weight:800;letter-spacing:7px;color:#0f3b3f}
+    .gp-trip .code{font-size:26px;font-weight:800;letter-spacing:7px;color:#1a4170}
     /* Pallets (Mohit, 16 Dec 2026; lwb_gate_pallet_setup.sql): the gate holder counts the pallets / sheets that come back
        on each vehicle and approves them; a party's own vehicle bringing pallets back goes to the Sales Head to verify. */
     .gp-sub{display:flex;gap:6px;margin:-2px 0 8px;flex-wrap:wrap}
     .gp-sub button{border:1px solid var(--erp-line);border-radius:7px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:600;background:#f6f7f9;color:#4b5763;cursor:pointer}
-    .gp-sub button.on{background:#e7f1f2;border-color:#7fb3b9;color:#0f3b3f}
+    .gp-sub button.on{background:#e7ecf2;border-color:#7f99b9;color:#1a4170}
     .gp-sub b{color:var(--erp-red)}
-    .gp-pal{font-weight:800;color:#0f3b3f;background:#fbf3df;border:1px solid #ecd9a6;border-radius:99px;padding:1px 8px;font-size:12.5px;white-space:nowrap}
+    .gp-pal{font-weight:800;color:#1a4170;background:#fbf3df;border:1px solid #ffb385;border-radius:99px;padding:1px 8px;font-size:12.5px;white-space:nowrap}
     .gp-t input.pn{width:52px;padding:4px 6px;font:inherit;font-size:14px;font-weight:700;text-align:right;border:1.5px solid var(--erp-line);border-radius:6px;box-sizing:border-box}
-    .gp-t input.pn:focus{border-color:#0f3b3f;outline:0}
+    .gp-t input.pn:focus{border-color:#1a4170;outline:0}
     .gp-t .left{font-weight:800;white-space:nowrap;text-align:right}
-    .gp-t .left.l-red{color:var(--erp-red)}.gp-t .left.l-green{color:var(--erp-green)}.gp-t .left.l-blue{color:#1f5fbf}
+    .gp-t .left.l-red{color:var(--erp-red)}.gp-t .left.l-green{color:var(--erp-green)}.gp-t .left.l-blue{color:#235695}
     .gp-foot .tot{font-size:13.5px}.gp-foot .tot b{font-size:15px}
     .gp-foot input.note{flex:1;min-width:120px;font:inherit;font-size:13px;padding:5px 8px;border:1.5px solid var(--erp-line);border-radius:7px}
     .gp-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -382,7 +382,7 @@
     function palCalc(){
       document.querySelectorAll("[data-trip]").forEach(c=>{if(!c.classList.contains("gp-card"))return;let g=0,b=0,gs=0,bs=0;
         c.querySelectorAll("tr[data-o]").forEach(r=>{const p=num(r.querySelector("[data-k=p]").value),s=num(r.querySelector("[data-k=s]").value);g+=num(r.dataset.gp);gs+=num(r.dataset.gs);b+=p;bs+=s;r.querySelector(".lf").innerHTML=leftB(r.dataset.gp,p)});
-        const l=g-b;c.querySelector(".tot").innerHTML="Back <b>"+b+"</b> of "+g+" P"+(gs+bs?" · <b>"+bs+"</b> of "+gs+" S":"")+(l>0?' · <b style="color:var(--erp-red)">'+l+" left with parties</b>":l<0?' · <b style="color:#1f5fbf">+'+(-l)+" old back</b>":' · <b style="color:var(--erp-green)">all back</b>')});
+        const l=g-b;c.querySelector(".tot").innerHTML="Back <b>"+b+"</b> of "+g+" P"+(gs+bs?" · <b>"+bs+"</b> of "+gs+" S":"")+(l>0?' · <b style="color:var(--erp-red)">'+l+" left with parties</b>":l<0?' · <b style="color:#235695">+'+(-l)+" old back</b>":' · <b style="color:var(--erp-green)">all back</b>')});
       document.querySelectorAll(".gp-ph img[data-path]").forEach(async i=>{const r=await client.storage.from("lwb-gate-pallet-photos").createSignedUrl(i.dataset.path,3600);if(r.data){i.src=r.data.signedUrl;i.onclick=()=>window.open(r.data.signedUrl,"_blank")}});
     }
     async function palOk(card){

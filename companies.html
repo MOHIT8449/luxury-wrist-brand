@@ -16,14 +16,14 @@
     .cb-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
     .cb-top h1{margin:0;font-size:20px;flex:1 1 auto}
     .cb-btn{height:38px;border-radius:8px;padding:0 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;border:1px solid var(--erp-line);background:#fff;color:var(--erp-ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;white-space:nowrap}
-    .cb-btn.pri{background:#00434d;border-color:#00434d;color:#fff}.cb-btn.go{background:#13824a;border-color:#13824a;color:#fff}
+    .cb-btn.pri{background:#1a4170;border-color:#1a4170;color:#fff}.cb-btn.go{background:#13824a;border-color:#13824a;color:#fff}
     .cb-btn.sm{height:32px;padding:0 10px;font-size:13px}.cb-btn:disabled{opacity:.55;cursor:default}
     .cb-msg{padding:11px 14px;border-radius:8px;margin:0 0 12px;background:#fdf0dc;color:#7a4700;white-space:pre-wrap;font-size:14px}
     .cb-msg.bad{background:#ffebeb;color:#9b2020}.cb-msg.ok{background:#e3f5ec;color:#13824a}
     .cb-card{background:#fff;border:1px solid var(--erp-line);border-radius:10px;padding:12px}
     .cb-tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
     .cb-tabs button{height:36px;border-radius:99px;border:1.5px solid var(--erp-line);background:#fff;color:var(--erp-ink);padding:0 14px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
-    .cb-tabs button[aria-pressed=true]{border-color:#002f37;background:#002f37;color:#fff;font-weight:600}
+    .cb-tabs button[aria-pressed=true]{border-color:#102947;background:#102947;color:#fff;font-weight:600}
     .cb-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:0 0 12px}
     .cb-bar label,.cb-f label{display:block;font-size:12.5px;font-weight:700;color:#4b5763;margin:0 0 4px}
     .cb-bar input,.cb-bar select,.cb-f input,.cb-f select{height:38px;border:1.5px solid var(--erp-line);border-radius:8px;padding:0 10px;font:inherit;font-size:15px;background:#fff;color:var(--erp-ink);box-sizing:border-box;min-width:0}
@@ -46,7 +46,7 @@
     .cb-t input.days{width:72px}
     .cb-scroll{overflow-x:auto}
     .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
-    .t-red{background:#fdecef;color:#b3122b}.t-amb{background:#fdf0dc;color:#9a5b00}.t-grn{background:#e3f5ec;color:#13824a}.t-blu{background:#e6efff;color:#1d5fbf}.t-gry{background:#eef0f3;color:#3b4652}
+    .t-red{background:#fdecef;color:#b3122b}.t-amb{background:#fdf0dc;color:#9a5b00}.t-grn{background:#e3f5ec;color:#13824a}.t-blu{background:#e6efff;color:#235695}.t-gry{background:#eef0f3;color:#3b4652}
     .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:middle}
     .cb-sec{margin:0 0 16px}.cb-sec h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     .cb-sec h3 .cb-btn{margin-left:auto}
@@ -58,7 +58,7 @@
     .cb-f input[type=color]{padding:2px 4px;height:38px}
     .cb-note{font-size:13px;color:var(--erp-muted);margin:10px 2px 0;line-height:1.5}
     .cb-empty{padding:22px 10px;text-align:center;color:var(--erp-muted)}
-    .lnk{border:0;background:none;color:#00434d;font:inherit;font-weight:600;cursor:pointer;padding:0;font-size:13px}
+    .lnk{border:0;background:none;color:#1a4170;font:inherit;font-weight:600;cursor:pointer;padding:0;font-size:13px}
     .lnk.red{color:#b3122b}
     @media(max-width:560px){.cb-grid{grid-template-columns:1fr}.cb-bar>div{flex:1 1 140px}.cb-bar input,.cb-bar select{width:100%}
       .cb-t.resp thead{display:none}.cb-t.resp tr{display:grid;grid-template-columns:1fr auto;border-bottom:1px solid var(--erp-line);padding:4px 0}
@@ -215,7 +215,7 @@
       const c=B.companies.find(x=>x.id===payCo),t=P.today,bills=P.bills||[],open=bills.filter(b=>num(b.balance)>0.005);
       const total=open.reduce((a,b)=>a+num(b.balance),0),late=open.filter(b=>b.due_date<t).reduce((a,b)=>a+num(b.balance),0);
       const status=b=>num(b.balance)<=0.005?'<span class="tag t-grn">Paid</span>':b.due_date<t?'<span class="tag t-red">Late '+dayDiff(b.due_date,t)+" d</span>":b.due_date===t?'<span class="tag t-amb">Due today</span>':'<span class="tag t-blu">In '+dayDiff(t,b.due_date)+" d</span>";
-      el("body").innerHTML='<div class="cb-bar"><div><small style="color:var(--erp-muted)">Company</small><div style="font-size:16px;font-weight:800;color:'+esc(c.color||"#002f37")+'">'+esc(c.name)+"</div>"+(topB?"":'<small style="color:var(--erp-muted)">Pick the brand in the top bar to change</small>')+"</div>"+
+      el("body").innerHTML='<div class="cb-bar"><div><small style="color:var(--erp-muted)">Company</small><div style="font-size:16px;font-weight:800;color:'+esc(c.color||"#102947")+'">'+esc(c.name)+"</div>"+(topB?"":'<small style="color:var(--erp-muted)">Pick the brand in the top bar to change</small>')+"</div>"+
         '<div style="margin-left:auto;text-align:right"><small style="color:var(--erp-muted)">To pay '+esc(c.name)+'</small><div style="font-size:22px;font-weight:800">'+rs(total)+'</div><small class="'+(late>0?"red":"grn")+'">'+(late>0?rs(late)+" late":"Nothing late")+"</small></div></div>"+
         (P.error?'<p class="cb-msg bad">'+esc(P.error)+"</p>":"")+
         (ro()?'<p class="cb-msg">To pay '+esc(c.name)+', make one entry on Accounts: <b>− Cash Out → Supplier payment</b> and pick the company. It shows here by itself. <a href="accounts-dashboard.html?new=OUT&amp;company='+encodeURIComponent(c.id)+'">Pay '+esc(c.name)+' →</a></p>':
@@ -271,7 +271,7 @@
         '<div class="cb-f"><label for="cMkt">Market credit to parties (days)</label><input id="cMkt" type="number" min="0" max="365" step="1" value="0"></div>'+
         '<div class="cb-f"><label for="cUnit">Sells in</label><select id="cUnit"><option value="CASE">Cases</option><option value="BOX">IC (Inner Carton)</option></select></div>'+
         '<div class="cb-f"><label for="cBill">Purchase bill GST</label><select id="cBill"><option value="TAXABLE">On taxable amount</option><option value="MRP">On MRP (deemed value)</option></select></div>'+
-        '<div class="cb-f"><label for="cCol">Colour</label><input id="cCol" type="color" value="#2362a4"></div>'+
+        '<div class="cb-f"><label for="cCol">Colour</label><input id="cCol" type="color" value="#235695"></div>'+
         '<div class="cb-f"><label for="cAct">Status</label><select id="cAct"><option value="true">Active</option><option value="false">Inactive</option></select></div>'+
         '<div class="cb-f"><button type="submit" class="cb-btn pri" id="cSave">Add company</button> <button type="button" class="lnk" id="cNew" hidden>New</button></div></form>'+
         '<div class="cb-scroll"><table class="cb-t"><thead><tr><th>Company</th><th class="n">Credit from company</th><th class="n">Market credit</th><th>Sells in</th><th>Purchase GST</th><th>Status</th><th></th></tr></thead><tbody>'+

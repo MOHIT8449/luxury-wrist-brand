@@ -6,7 +6,7 @@
    LWBCredit.bad(rows)                  -> rows over limit or past credit days */
 (function(){
   const rs=n=>"₹"+Math.round(Number(n)||0).toLocaleString("en-IN");
-  const css=".lwb-cr{border:1px solid #f3b5b5;background:#fdecec;border-radius:8px;padding:6px 9px;margin:6px 0;font-size:12.5px;line-height:1.45;color:#1f2a37}"+
+  const css=".lwb-cr{border:1px solid #f3b5b5;background:#fdecec;border-radius:8px;padding:6px 9px;margin:6px 0;font-size:12.5px;line-height:1.45;color:#1b2f4b}"+
     ".lwb-cr.ok{border-color:#e3e7ec;background:#f6f8fa}.lwb-cr b.r{color:#c62828}.lwb-cr .h{font-weight:700;margin-bottom:2px}"+
     ".lwb-cr .ln{display:flex;flex-wrap:wrap;gap:2px 10px}.lwb-cr .ln span{white-space:nowrap}";
   function style(){if(document.getElementById("lwbCrCss"))return;const s=document.createElement("style");s.id="lwbCrCss";s.textContent=css;document.head.appendChild(s)}
