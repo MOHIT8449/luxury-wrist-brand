@@ -58,7 +58,36 @@
     .lt-mk.drv{border-radius:9px;font-size:16px}
     .lt-sq{display:grid;place-items:center;font-size:18px;line-height:1;text-shadow:0 1px 2px #fff}
     .leaflet-tooltip.lt-tip{font:600 11.5px/1.2 var(--erp-font,Arial);padding:3px 6px;border-radius:6px}
+    .lt-btns{position:absolute;top:10px;right:10px;z-index:500;display:flex;gap:6px}
+    .lt-btns button{border:0;border-radius:6px;background:#fff;color:#102947;font:600 12px/1 var(--erp-font,Arial);padding:9px 10px;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer}
+    .lt-btns button[aria-pressed=true]{background:var(--lwb-teal,#102947);color:#fff}
+    .lt-mapnote{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:450;background:#fff;border-radius:8px;padding:8px 12px;font-size:12.5px;color:var(--erp-muted);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+    .lt-mapnote.low{top:auto;bottom:24px;transform:translateX(-50%);color:#b42318;font-weight:600;white-space:nowrap}
+    .lt-mk.car{border-radius:9px;font-size:16px;border-color:#ffd7bd}
+    .lt-rec-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+    .lt-rec-top input{height:32px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 8px;font:inherit;font-size:13px}
+    .lt-rec-top .lt-filt{margin:0}
+    .lt-rec{display:grid;gap:6px}
+    .lt-rr{background:#fff;border:1px solid var(--erp-line);border-left:4px solid #98a2b3;border-radius:8px;padding:8px 12px;display:grid;grid-template-columns:minmax(190px,1.2fr) 130px minmax(120px,.7fr) minmax(120px,.7fr) minmax(220px,2fr) auto;gap:4px 14px;align-items:center;font-size:13px}
+    .lt-rr.NONE{border-left-color:#d92d20}.lt-rr.PART{border-left-color:#e08a00}.lt-rr.ON{border-left-color:#16803c}
+    .lt-rr .erp-badge{justify-self:start}.lt-rr a{color:var(--erp-blue,#235695);text-decoration:none;font-weight:600}
+    .lt-rr small{display:block;font-size:11.5px;color:var(--erp-muted)}
+    .lt-rr .offt{color:#b42318;font-weight:700}.lt-rr .ont{color:#17643a;font-weight:700}
+    .lt-rr .rest{grid-column:3/-1}
+    .lt-bks{display:flex;flex-wrap:wrap;gap:4px}
+    .lt-bks span{font-size:11.5px;background:#fff3e0;color:#8a5200;border-radius:10px;padding:2px 8px;white-space:nowrap}
+    .lt-bks span.off{background:#fdecea;color:#b42318;font-weight:600}
+    .lt-days{display:flex;flex-wrap:wrap;gap:4px;grid-column:2/-1}
+    .lt-days button{border:0;border-radius:6px;padding:4px 7px;font:600 11.5px/1.25 var(--erp-font,Arial);cursor:pointer;background:#f0f1f2;color:#667;text-align:center}
+    .lt-days button b{display:block}
+    .lt-days .ON{background:#e3f3ea;color:#17643a}.lt-days .PART{background:#fff3e0;color:#8a5200}.lt-days .NONE{background:#fdecea;color:#b42318}
     @media(max-width:900px){
+      .lt-rr{grid-template-columns:1fr auto;padding:8px 10px}
+      .lt-isrec #kpis{display:none}#rec{padding:8px}
+      .lt-rec-top button{padding:4px 8px;font-size:11.5px;min-height:34px}
+      .lt-rr .lt-link{justify-self:start}.lt-rr .erp-badge{justify-self:end}
+      #tabs{gap:4px}#tabs .erp-pill{padding:8px 7px;font-size:11.5px}
+      .lt-rr .wide,.lt-rr .rest,.lt-days{grid-column:1/-1}
       .lt-grid{grid-template-columns:1fr}
       .lt-map{position:relative;top:0;height:50vh;min-height:300px;order:-1}
       .lt-sub{display:none}
@@ -108,26 +137,34 @@
     </section>
 
     <div class="lt-filt" id="filt" hidden></div>
-    <div class="lt-grid">
+    <section id="rec" hidden>
+      <div class="lt-rec-top"><div class="lt-filt" id="recRange"></div><input type="date" id="recDay" aria-label="Date"><div class="lt-filt" id="recFilt"></div></div>
+      <div class="lt-rec" id="recList"></div>
+    </section>
+    <div class="lt-grid" id="grid">
       <div class="lt-side" id="side"></div>
       <div class="lt-map" id="map"></div>
     </div>
-    <button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="ETA is an estimate: straight-line distance × 1.3 for roads, at the average speed set above. A party gets its map pin the first time a driver delivers there with GPS on (or pin it by hand). In the updated Android app every staff login except Admin agrees once, then location is shared in work hours even with the app closed. Staff cannot stop it; if they turn location off, the app asks again on every open and this page shows Location off.">i</button>
+    <button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Location is asked only from driver logins, in the work hours set in Settings. Live = a location came in the last 10 minutes. A driver without a login has no phone location; if the vehicle has a GPS device, the vehicle is shown instead. ETA is an estimate: straight-line distance × 1.3 at the average speed set in Settings. Location record: a break is over 15 minutes without location in work hours. Red = the phone said location is off; orange = the app was closed, no network, or the phone was off.">i</button>
   </main>
   <script>
     const S=LWBSales,{client,el,esc,fmt}=S;
     const ROLE={driver:"Driver",sales:"Salesman",accounts:"Accounts",warehouse:"Godown",transport:"Transport",manager:"Sales Head",admin:"Admin"};
     const COLOR={driver:"#1a4170",sales:"#235695",accounts:"#3a6496",warehouse:"#b26b00",transport:"#2f7d5b",manager:"#a33a5a",admin:"#444"};
     const STEPS=[["LEFT_GODOWN","Left godown"],["ON_WAY","On the way"],["REACHED_PARTY","Reached"],["DELIVERY_REPORT","Delivered"],["LEFT_PARTY","Left party"]];
-    const STALE_MIN=10;
+    const STALE_MIN=10,GPS_STALE_MIN=30;
+    // Only these logins are asked for location (lwb_driver_location_on.sql, Mohit, 16 Dec 2026).
+    const TRACKED=["driver"],tracked=p=>TRACKED.includes(p.role);
     let me=null,data=null,today={},filt="all",tab="drivers",map=null,layer=null,trailLayer=null,liveTrails=null,trailCache=new Map(),markers=new Map(),focus="",pinMode=null,fitted=false,timer=null;
 
     const time=v=>v?new Date(v).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"}):"";
+    const when=v=>v?(istDay(v)===istDay(Date.now())?"":new Date(v).toLocaleDateString("en-IN",{day:"2-digit",month:"short",timeZone:"Asia/Kolkata"})+" ")+time(v):"";
     const ago=v=>{if(!v)return "never";const m=Math.round((Date.now()-new Date(v))/6e4);return m<1?"just now":m<60?m+" min ago":m<1440?Math.floor(m/60)+" h "+(m%60)+" min ago":Math.floor(m/1440)+" day ago"};
-    const isOff=p=>p.status==="DENIED"||p.status==="OFF";
+    const isOff=p=>tracked(p)&&(p.status==="DENIED"||p.status==="OFF");
+    const isUnseen=p=>tracked(p)&&!isOff(p)&&!seenToday(p);
     const istDay=v=>new Date(v).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"});
     const seenToday=p=>!!(today[p.user_id]||p.updated_at&&istDay(p.updated_at)===istDay(Date.now()));
-    const fresh=p=>p&&p.lat!=null&&p.status==="ON"&&Date.now()-new Date(p.updated_at)<STALE_MIN*6e4;
+    const fresh=p=>!!p&&tracked(p)&&p.lat!=null&&p.status==="ON"&&Date.now()-new Date(p.updated_at)<STALE_MIN*6e4;
     const initials=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
     function km(a,b,c,d){const R=6371,r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))}
     function eta(person,t){
@@ -136,6 +173,22 @@
       return {km:road,min:Math.max(1,Math.round(road/spd*60))};
     }
     const fmtMin=m=>m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min";
+
+    // Vehicle GPS devices (same data as GPS Vehicles): shown when the driver's phone gives no live location.
+    let cars=[],carsAt=0;
+    const vkey=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+    const sameVeh=(a,b)=>!!a&&!!b&&(a===b||(a.length>=6&&b.includes(a))||(b.length>=6&&a.includes(b)));
+    const carOf=v=>{const k=vkey(v),c=cars.find(x=>sameVeh(vkey(x.name||x.id),k));return c&&c.lat!=null&&c.at&&Date.now()-new Date(c.at)<GPS_STALE_MIN*6e4?c:null};
+    async function loadCars(){
+      if(Date.now()-carsAt<30e3)return;carsAt=Date.now();
+      try{const {data:{session}}=await client.auth.getSession();if(!session)return;
+        const r=await fetch("/api/gps",{headers:{authorization:"Bearer "+session.access_token},cache:"no-store"});
+        if(r.ok)cars=(await r.json()).vehicles||[]}catch(e){}
+    }
+    // Where this driver is for one order: live phone, else that order's vehicle GPS, else the last phone spot.
+    const placeOf=(d,t)=>fresh(d.person)?d.person:carOf(t.vehicle_no)||d.person;
+    const gUrl=p=>"https://www.google.com/maps?q="+Number(p.lat).toFixed(6)+","+Number(p.lng).toFixed(6);
+    const gLink=p=>'<a href="'+gUrl(p)+'" target="_blank" rel="noopener">Open in Google Maps ↗</a>';
 
     // Group trips by driver (ERP driver login, else the name on the assignment).
     function drivers(){
@@ -151,7 +204,9 @@
         d.back=d.person&&data.back_godown[d.person.user_id];
         // Next stop: nearest undelivered order (or the one he already reached).
         const at=d.open.find(t=>t.events.REACHED_PARTY);
-        d.next=at||d.open.map(t=>[t,eta(d.person,t)]).sort((a,b)=>(a[1]?a[1].km:1e9)-(b[1]?b[1].km:1e9)).map(x=>x[0])[0]||null;
+        d.vehicles=[...new Set(d.trips.map(t=>t.vehicle_no).filter(Boolean))];
+        d.cars=[...new Set(d.vehicles.map(carOf).filter(Boolean))];
+        d.next=at||d.open.map(t=>[t,eta(placeOf(d,t),t)]).sort((a,b)=>(a[1]?a[1].km:1e9)-(b[1]?b[1].km:1e9)).map(x=>x[0])[0]||null;
       }
       return [...by.values()].sort((a,b)=>b.open.length-a.open.length||a.name.localeCompare(b.name));
     }
@@ -175,13 +230,13 @@
     }
 
     function renderKpis(list){
-      const people=data.people,live=people.filter(fresh).length,off=people.filter(isOff).length,unseen=people.filter(p=>!isOff(p)&&!seenToday(p)).length;
+      const people=data.people,live=people.filter(fresh).length,off=people.filter(isOff).length,unseen=people.filter(isUnseen).length;
       const onRoad=list.filter(d=>d.open.some(t=>t.events.LEFT_GODOWN)).length;
       const delivered=data.trips.filter(t=>t.report_status==="DELIVERED"||t.report_status==="PARTIAL").length;
       const pending=data.trips.filter(t=>!t.report_status).length;
       const k=(l,v,s)=>'<div class="sl-kpi"><small>'+l+"</small><b>"+v+"</b>"+(s?"<span>"+s+"</span>":"")+"</div>";
       el("kpis").innerHTML=k("Drivers on the road",onRoad,list.length+" with orders today")+k("Deliveries pending",pending)+k("Delivered today",delivered)+
-        k("Staff live now",live,"of "+people.length+" tracked")+
+        k("Location on now",live,"of "+people.filter(tracked).length+" driver logins")+
         '<div class="sl-kpi'+(off?" bad":"")+'" data-go="off"><small>Location off</small><b>'+off+"</b><span>"+(off?"tap to see who":"nobody")+"</span></div>"+
         '<div class="sl-kpi'+(unseen?" bad":"")+'" data-go="unseen"><small>Not seen today</small><b>'+unseen+"</b><span>app not opened</span></div>";
     }
@@ -189,12 +244,17 @@
     function driverCard(d){
       const p=d.person,[st,cls]=stage(d),col=COLOR.driver,lv=fresh(p);
       let h='<div class="lt-top"><span class="lt-av" style="background:'+col+'">🚚</span><div class="grow"><b>'+esc(d.name)+"</b>"+
-        '<div class="lt-meta">'+esc(d.vehicle||"")+(window.LWBDial&&d.key.slice(0,2)!=="m:"?" "+LWBDial.btn("USER",d.key,d.name,"Call"):d.mobile?' · <a href="tel:'+esc(d.mobile)+'" onclick="event.stopPropagation()">📞 '+esc(d.mobile)+"</a>":"")+"</div></div>"+
+        '<div class="lt-meta">'+esc(d.vehicles.join(", "))+(window.LWBDial&&d.key.slice(0,2)!=="m:"?" "+LWBDial.btn("USER",d.key,d.name,"Call"):d.mobile?' · <a href="tel:'+esc(d.mobile)+'" onclick="event.stopPropagation()">📞 '+esc(d.mobile)+"</a>":"")+"</div></div>"+
         '<span class="erp-badge '+cls+'">'+esc(st)+"</span></div>";
-      h+='<div class="lt-meta">'+(p?(p.lat!=null?(lv?"🟢 Live":"⚪ Last seen")+" · "+ago(p.updated_at)+(p.speed!=null&&lv?" · "+Math.round(p.speed)+" km/h":""):p.status==="DENIED"||p.status==="OFF"?"⚠ Location turned off on the phone":"⚪ No location yet (phone app not set up)"):"⚠ No driver login with this mobile — location not available")+"</div>";
+      h+='<div class="lt-meta">'+(!p?"⚠ No driver login: phone location is not possible"
+        :isOff(p)?'<b style="color:#b42318">⚠ Location turned off on the phone</b> since '+when(p.updated_at)
+        :p.lat!=null?(lv?"🟢 <b>Phone live</b>":"⚪ Phone last seen")+" · "+ago(p.updated_at)+(p.speed!=null&&lv?" · "+Math.round(p.speed)+" km/h":"")+" · "+gLink(p)
+        :"⚪ No location yet (phone app not set up)")+"</div>";
+      if(!lv)for(const c of d.cars)h+='<div class="lt-meta">🛰 <b>Vehicle GPS '+esc(c.name||"")+"</b> · "+ago(c.at)+(c.speed>3?" · "+Math.round(c.speed)+" km/h":" · standing")+" · "+gLink(c)+"</div>";
+      if(!lv&&!d.cars.length&&!p)h+='<div class="lt-meta">No GPS device data for this vehicle, so it is not on the map</div>';
       if(d.next&&!d.next.events.REACHED_PARTY){
-        const e=eta(p,d.next);
-        h+='<div class="lt-eta">'+(e?"⏱ ~"+fmtMin(e.min)+" to "+esc(d.next.party_name)+" <small>("+e.km.toFixed(1)+" km by road, approx"+(lv?"":", from last seen spot")+")</small>":d.next.party_lat==null?"⏱ ETA after the party is pinned <small>("+esc(d.next.party_name)+")</small>":"")+"</div>";
+        const at=placeOf(d,d.next),e=eta(at,d.next),now=at&&(at!==p||lv);
+        h+='<div class="lt-eta">'+(e?"⏱ ~"+fmtMin(e.min)+" to "+esc(d.next.party_name)+" <small>("+e.km.toFixed(1)+" km by road, approx"+(now?"":", from last seen spot")+")</small>":d.next.party_lat==null?"⏱ ETA after the party is pinned <small>("+esc(d.next.party_name)+")</small>":"")+"</div>";
       }
       for(const t of [...d.open,...d.done]){
         h+='<div class="lt-order"><div class="p">'+esc(t.party_name)+' <span class="lt-meta">· '+esc(t.order_no||"")+(t.party_city?" · "+esc(t.party_city):"")+"</span></div>"+steps(t,t===d.next)+
@@ -204,17 +264,18 @@
       return {key:p?p.user_id:d.key,html:h};
     }
     function staffCard(p){
-      const col=COLOR[p.role]||"#555",lv=fresh(p),off=p.status==="DENIED"||p.status==="OFF";
+      const col=COLOR[p.role]||"#555",lv=fresh(p),off=isOff(p),tr=tracked(p);
       let h='<div class="lt-top"><span class="lt-av" style="background:'+col+'">'+esc(initials(p.name))+'</span><div class="grow"><b>'+esc(p.name)+'</b><div class="lt-meta">'+esc(ROLE[p.role]||p.role)+
         (window.LWBDial&&p.user_id?" "+LWBDial.btn("USER",p.user_id,p.full_name||p.name||"","Call"):p.mobile?' · <a href="tel:'+esc(p.mobile)+'" onclick="event.stopPropagation()">📞 '+esc(p.mobile)+"</a>":"")+"</div></div>"+
-        '<span class="erp-badge '+(lv?"green":off?"red":"")+'">'+(lv?"Live":off?"Location off":p.lat!=null?"Last seen":"Not shared")+"</span></div>";
+        '<span class="erp-badge '+(lv?"green":off?"red":"")+'">'+(!tr?"Not tracked":lv?"Live":off?"Location off":p.lat!=null?"Last seen":"Not shared")+"</span></div>";
+      if(!tr)return {key:p.user_id,html:h+'<div class="lt-meta">Location is asked only from drivers</div>',cls:""};
       const td=today[p.user_id];
       h+='<div class="lt-meta">'+(td?'<span class="lt-first">First seen today '+time(td.first)+"</span> · ":"")+
-        (off?'<b style="color:#b42318">Location '+(p.status==="DENIED"?"blocked":"off")+" since "+time(p.updated_at)+"</b> — call and ask to turn it on"
+        (off?'<b style="color:#b42318">Location '+(p.status==="DENIED"?"blocked":"off")+" since "+when(p.updated_at)+"</b> — call and ask to turn it on"
           :p.lat!=null?ago(p.updated_at)+(p.accuracy?" · ±"+Math.round(p.accuracy)+" m":"")+(p.speed!=null&&lv&&p.speed>3?" · moving "+Math.round(p.speed)+" km/h":lv?" · not moving":"")
           :"Phone app not opened in work hours yet")+
         (p.agreed_at?" · ✓ Agreed "+new Date(p.agreed_at).toLocaleDateString("en-IN",{day:"2-digit",month:"short",timeZone:"Asia/Kolkata"}):" · Not agreed yet")+"</div>";
-      if(p.lat!=null)h+='<div><button type="button" class="lt-link" data-trail="'+p.user_id+'">〰 Show today\'s route</button></div>';
+      if(p.lat!=null)h+='<div class="lt-meta"><button type="button" class="lt-link" data-trail="'+p.user_id+'">〰 Show today\'s route</button> · '+gLink(p)+"</div>";
       return {key:p.user_id,html:h,cls:off?"bad":!seenToday(p)?"gone":""};
     }
 
@@ -222,14 +283,18 @@
       if(!data)return;
       const q=el("q").value.trim().toLowerCase(),list=drivers();
       renderKpis(list);
-      el("tabs").innerHTML=[["drivers","🚚 Drivers & deliveries ("+list.length+")"],["staff","👥 All staff ("+data.people.length+")"]]
+      el("tabs").innerHTML=[["drivers","🚚 Drivers & deliveries ("+list.length+")"],["staff","👥 All staff ("+data.people.length+")"],["record","📋 Location record"]]
         .map(([k,t])=>'<button type="button" class="erp-pill'+(k===tab?" active":"")+'" data-tab="'+k+'">'+t+"</button>").join("");
+      const isRec=tab==="record",was=el("grid").hidden;
+      document.body.classList.toggle("lt-isrec",isRec);el("rec").hidden=!isRec;el("grid").hidden=isRec;
+      if(isRec){el("filt").hidden=true;renderRecord();return}
+      if(was)map.invalidateSize();
       const cards=tab==="drivers"
         ?list.filter(d=>!q||[d.name,d.vehicle,d.mobile,...d.trips.map(t=>t.party_name+" "+t.order_no)].join(" ").toLowerCase().includes(q)).map(driverCard)
         :data.people.filter(p=>!q||[p.name,p.mobile,ROLE[p.role]].join(" ").toLowerCase().includes(q))
-          .filter(p=>filt==="all"||(filt==="live"?fresh(p):filt==="off"?isOff(p):!isOff(p)&&!seenToday(p)))
-          .sort((a,b)=>(isOff(b)-isOff(a))||(fresh(b)-fresh(a))||String(b.updated_at||"").localeCompare(String(a.updated_at||""))).map(staffCard);
-      const P=data.people,F=[["all","All",P.length],["live","🟢 Live",P.filter(fresh).length],["off","🔴 Location off",P.filter(isOff).length],["unseen","⚪ Not seen today",P.filter(p=>!isOff(p)&&!seenToday(p)).length]];
+          .filter(p=>filt==="all"||(filt==="live"?fresh(p):filt==="off"?isOff(p):isUnseen(p)))
+          .sort((a,b)=>(tracked(b)-tracked(a))||(isOff(b)-isOff(a))||(fresh(b)-fresh(a))||String(b.updated_at||"").localeCompare(String(a.updated_at||""))).map(staffCard);
+      const P=data.people,F=[["all","All",P.length],["live","🟢 Live",P.filter(fresh).length],["off","🔴 Location off",P.filter(isOff).length],["unseen","⚪ Not seen today",P.filter(isUnseen).length]];
       el("filt").hidden=tab!=="staff";
       el("filt").innerHTML=F.map(([k,t,n])=>'<button type="button" data-f="'+k+'" class="'+(k===filt?"on ":"")+(k!=="all"&&k!=="live"&&n?"red":"")+'">'+t+" <b>"+n+"</b></button>").join("");
       el("side").innerHTML=cards.length?cards.map(c=>'<div class="lt-card'+(c.key===focus?" on":"")+(c.cls?" "+c.cls:"")+'" data-key="'+esc(c.key)+'">'+c.html+"</div>").join("")
@@ -240,14 +305,62 @@
     // ---------- Map ----------
     function initMap(){
       map=L.map("map",{zoomControl:true}).setView([21.17,72.83],11);
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
       layer=L.layerGroup().addTo(map);liveTrails=L.layerGroup().addTo(map);trailLayer=L.layerGroup().addTo(map);
       map.on("click",e=>{if(pinMode)pinMode(e.latlng)});
+      const bar=document.createElement("div");bar.className="lt-btns";
+      bar.innerHTML='<button type="button" data-m="all">Show all</button><button type="button" data-m="traffic" aria-pressed="false" hidden>Traffic</button><button type="button" data-m="sat" aria-pressed="false" hidden>Satellite</button>';
+      const note=document.createElement("div");note.className="lt-mapnote";note.id="mapNote";note.textContent="Loading Google Maps…";
+      el("map").append(bar,note);
+      L.DomEvent.disableClickPropagation(bar);L.DomEvent.disableScrollPropagation(bar);
+      bar.onclick=e=>{const b=e.target.closest("button");if(!b)return;
+        if(b.dataset.m==="all"){fitAll();return}
+        const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));
+        if(b.dataset.m==="sat")googleBase(on?"hybrid":"roadmap");else{traffic=on;setTraffic()}};
+      // The page gets its final width after the map is made (menu, fonts, tab change): fit the map again.
+      let moved=false;map.on("dragstart",()=>moved=true);el("map").addEventListener("wheel",()=>moved=true,{passive:true});
+      if(window.ResizeObserver)new ResizeObserver(()=>{if(!el("map").offsetWidth)return;map.invalidateSize();if(!moved&&!focus&&!trailLayer.getLayers().length)fitAll()}).observe(el("map"));
+      googleMap();
+    }
+    // Google map with the same key as GPS Vehicles and the driver's trip map (/api/maps-key).
+    // OpenStreetMap only when Google does not open, and the page says so.
+    let base=null,traffic=false,mapFailed=false,allPts=[];
+    function setTraffic(){try{traffic?base.addGoogleLayer("TrafficLayer"):base.removeGoogleLayer("TrafficLayer")}catch(e){}}
+    function googleBase(type){
+      if(mapFailed)return;
+      const g=L.gridLayer.googleMutant({type,maxZoom:21});g.addTo(map);
+      if(base)map.removeLayer(base);base=g;if(traffic)setTraffic();
+    }
+    function mapFail(){
+      if(mapFailed)return;mapFailed=true;
+      if(base)map.removeLayer(base);
+      base=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+      const n=el("mapNote");n.hidden=false;n.className="lt-mapnote low";n.textContent="Google Maps did not open. Reload the page to try again.";
+      document.querySelectorAll('.lt-btns [data-m="traffic"],.lt-btns [data-m="sat"]').forEach(b=>b.hidden=true);
+    }
+    async function googleMap(){
+      const late=setTimeout(mapFail,20e3);
+      const script=src=>new Promise((ok,bad)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      try{
+        const {data:{session}}=await client.auth.getSession();
+        const r=await fetch("/api/maps-key",{headers:{authorization:"Bearer "+session.access_token}});
+        const k=r.ok?(await r.json()).maps_key:null;if(!k)throw Error("no key");
+        window.gm_authFailure=mapFail;
+        await new Promise((ok,bad)=>{window.__ltG=ok;
+          script("https://maps.googleapis.com/maps/api/js?key="+encodeURIComponent(k)+"&region=IN&language=en&loading=async&callback=__ltG").catch(bad)});
+        await script("assets/leaflet/Leaflet.GoogleMutant.js");
+        clearTimeout(late);if(mapFailed)return;
+        googleBase("roadmap");el("mapNote").hidden=true;
+        document.querySelectorAll(".lt-btns button").forEach(b=>b.hidden=false);
+      }catch(e){clearTimeout(late);mapFail()}
+    }
+    function fitAll(){
+      if(!allPts.length)return;
+      allPts.length===1?map.setView(allPts[0],14):map.fitBounds(allPts,{padding:[40,40],maxZoom:15});
     }
     const icon=(html,cls,size,bg)=>L.divIcon({className:"",html:'<div class="'+cls+'" style="width:'+size+'px;height:'+size+'px'+(bg?";background:"+bg:"")+'">'+html+"</div>",iconSize:[size,size],iconAnchor:[size/2,size/2]});
     function drawMap(list){
       layer.clearLayers();markers.clear();
-      const pts=[],s=data.settings;
+      const pts=[],shops=[],s=data.settings;let found=0;
       if(s.godown_lat!=null){
         L.circle([s.godown_lat,s.godown_lng],{radius:s.godown_radius_m,color:"#ff6a13",weight:1.5,fillOpacity:.08}).addTo(layer);
         L.marker([s.godown_lat,s.godown_lng],{icon:icon("🏭","lt-sq",30),zIndexOffset:-100}).bindTooltip("Godown",{className:"lt-tip"}).addTo(layer);
@@ -258,23 +371,36 @@
       for(const t of parties.values()){
         L.marker([t.party_lat,t.party_lng],{icon:icon(t.report_status?"✅":"🏪","lt-sq",26),zIndexOffset:-50})
           .bindTooltip(esc(t.party_name)+(t.report_status?" · delivered "+time(t.reported_at):" · "+esc(t.order_no)),{className:"lt-tip"}).addTo(layer);
-        pts.push([t.party_lat,t.party_lng]);
+        shops.push([t.party_lat,t.party_lng]);
       }
       const driverIds=new Set(list.map(d=>d.person&&d.person.user_id).filter(Boolean));
       for(const p of data.people){
-        if(p.lat==null)continue;
+        if(p.lat==null||!tracked(p))continue;
         const isDrv=p.role==="driver",lv=fresh(p),col=COLOR[p.role]||"#555";
         if(tab==="drivers"&&!isDrv&&!driverIds.has(p.user_id))continue;
         const m=L.marker([p.lat,p.lng],{icon:icon(isDrv?"🚚":esc(initials(p.name)),"lt-mk"+(isDrv?" drv":"")+(lv?"":" stale"),isDrv?34:30,col),zIndexOffset:lv?500:0})
-          .bindTooltip(esc(p.name)+" · "+(lv?"live":ago(p.updated_at)),{className:"lt-tip",direction:"top",offset:[0,-14],permanent:isDrv&&tab==="drivers"});
+          .bindTooltip(esc(p.name)+" · "+(lv?"live":ago(p.updated_at)),{className:"lt-tip",direction:"top",offset:[0,-14],permanent:true});
         m.on("click",()=>select(p.user_id));
         m.addTo(layer);
-        markers.set(p.user_id,m);pts.push([p.lat,p.lng]);
+        markers.set(p.user_id,m);
+        if(lv||Date.now()-new Date(p.updated_at)<864e5){pts.push([p.lat,p.lng]);found++}
         if(isDrv){const d=list.find(x=>x.person&&x.person.user_id===p.user_id);
           if(d&&d.next&&d.next.party_lat!=null&&!d.next.events.REACHED_PARTY)
             L.polyline([[p.lat,p.lng],[d.next.party_lat,d.next.party_lng]],{color:col,weight:2,dashArray:"5 6",opacity:.7}).addTo(layer)}
       }
-      if(!fitted&&pts.length){fitted=true;pts.length===1?map.setView(pts[0],14):map.fitBounds(pts,{padding:[30,30],maxZoom:15})}
+      // Vehicle GPS for drivers whose phone is not live (no login, location off, app closed).
+      const seen=new Set();
+      if(tab==="drivers")for(const d of list)if(!fresh(d.person))for(const c of d.cars){
+        const p=[c.lat,c.lng];
+        if(!seen.has(c)){seen.add(c);
+          const m=L.marker(p,{icon:icon("🚚","lt-mk car",34,"#b84300"),zIndexOffset:400})
+            .bindTooltip(esc(d.name)+" · vehicle GPS · "+ago(c.at),{className:"lt-tip",direction:"top",offset:[0,-14],permanent:true});
+          m.on("click",()=>select(d.key));m.addTo(layer);
+          markers.set(d.key,m);pts.push(p);found++}
+      }
+      // Open on the people; the shops only when nobody has a location.
+      allPts=found?pts:pts.concat(shops);
+      if(!fitted&&allPts.length){fitted=true;fitAll()}
       if(tab==="drivers")drawLiveTrails(list);else liveTrails.clearLayers();
     }
     // The road each on-road driver has actually travelled today (his GPS breadcrumb,
@@ -310,19 +436,68 @@
       const c=document.querySelector('.lt-card[data-key="'+CSS.escape(key)+'"]');if(c)c.scrollIntoView({behavior:"smooth",block:"nearest"});
       const m=markers.get(key);if(m){map.setView(m.getLatLng(),Math.max(map.getZoom(),14));m.openTooltip()}
     }
-    async function trail(uid){
-      const {data:t,error}=await client.rpc("lwb_location_trail",{p_user_id:uid,p_day:null});
+    async function trail(uid,day){
+      const {data:t,error}=await client.rpc("lwb_location_trail",{p_user_id:uid,p_day:day||null});
       if(error){await alert(error.message);return}
       trailLayer.clearLayers();
       const p=data.people.find(x=>x.user_id===uid),col=COLOR[p&&p.role]||"#555",line=(t.points||[]).map(x=>[x[0],x[1]]);
-      if(line.length<2){ERPShell.toast("Not enough route points today yet");return}
+      if(line.length<2){ERPShell.toast("Not enough route points "+(day?"on "+dayTxt(day):"today yet"));return}
       L.polyline(line,{color:col,weight:4,opacity:.75}).addTo(trailLayer);
       L.circleMarker(line[0],{radius:6,color:col,fillColor:"#fff",fillOpacity:1}).bindTooltip("Start "+time(t.points[0][2]),{className:"lt-tip"}).addTo(trailLayer);
       const NAME={LEFT_GODOWN:"Left godown",REACHED_PARTY:"Reached",DELIVERY_REPORT:"Delivery report",LEFT_PARTY:"Left",BACK_GODOWN:"Back at godown"};
       for(const e of t.events||[])if(e.lat!=null)L.circleMarker([e.lat,e.lng],{radius:5,color:"#b84300",fillColor:"#ff6a13",fillOpacity:1})
         .bindTooltip(time(e.at)+" · "+NAME[e.event]+(e.party_name?" "+esc(e.party_name):""),{className:"lt-tip"}).addTo(trailLayer);
       map.fitBounds(line,{padding:[30,30]});
-      ERPShell.toast((p?p.name:"Route")+": "+line.length+" points today");
+      ERPShell.toast((p?p.name:"Route")+": "+line.length+" points "+(day?"on "+dayTxt(day):"today"));
+    }
+
+    // ---------- Location record (Mohit, 23 Dec 2026: who did not turn location on, day by day) ----------
+    let rec=null,recBusy=0,recAt=0,recRange="today",recDate="",recFilt="all";
+    const STATE={NONE:"Not turned on",PART:"On with breaks",ON:"On all day",NO_LOGIN:"No driver login"};
+    const dayTxt=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-IN",{day:"2-digit",month:"short",timeZone:"UTC"});
+    const hm=m=>m<60?m+" min":Math.floor(m/60)+" h"+(m%60?" "+(m%60)+" min":"");
+    const isoDay=back=>new Date(Date.now()+198e5-back*864e5).toISOString().slice(0,10);   // India date
+    function recSpan(){return recRange==="day"?[recDate,recDate]:recRange==="yest"?[isoDay(1),isoDay(1)]:recRange==="d7"?[isoDay(6),isoDay(0)]:recRange==="d30"?[isoDay(29),isoDay(0)]:[isoDay(0),isoDay(0)]}
+    async function loadRecord(){
+      const n=++recBusy,[a,b]=recSpan();
+      const {data:d,error}=await client.rpc("lwb_location_record",{p_from:a,p_to:b});
+      if(n!==recBusy)return;
+      recAt=Date.now();rec=error?{error:error.message}:{...d,key:a+b};
+      if(tab==="record")renderRecord();
+    }
+    function recRow(r){
+      const now=r.day===rec.today,end=now?"now":"the end of work";
+      const brk=(r.breaks||[]).map((b,i,all)=>'<span class="'+(b.off?"off":"")+'" title="'+(b.off?"The phone said location is off":"No location came: app closed, no network or phone off")+'">'+
+        (r.first_at&&b.to<=r.first_at?"till "+time(b.to):time(b.from)+" to "+(i===all.length-1&&r.last_at&&b.from>=r.last_at?end:time(b.to)))+" · "+hm(b.min)+(b.off?" · turned off":"")+"</span>").join("");
+      return '<div class="lt-rr '+r.state+'"><div><b>'+esc(r.name)+"</b><small>"+esc(r.vehicles||"No vehicle this day")+(r.orders?" · "+r.orders+" PO":"")+(r.mobile?' · <a href="tel:'+esc(r.mobile)+'">📞 '+esc(r.mobile)+"</a>":"")+"</small></div>"+
+        '<span class="erp-badge '+({NONE:"red",PART:"amber",ON:"green"}[r.state]||"")+'">'+STATE[r.state]+"</span>"+
+        (r.state==="NO_LOGIN"?'<div class="wide rest"><small>Make a driver login with this mobile to get the location</small></div>'
+        :r.state==="NONE"?'<div class="wide rest offt">No location'+(now?" so far today":" the whole day")+((r.breaks||[]).some(b=>b.off)?" · turned off on the phone":"")+"</div>":"")+
+        (r.state==="PART"||r.state==="ON"?'<div>First <b>'+time(r.first_at)+"</b><small>Last "+time(r.last_at)+'</small></div><div><span class="ont">On '+hm(r.on_min)+"</span>"+(r.off_min?'<small class="offt">Off '+hm(r.off_min)+"</small>":"")+'</div><div class="lt-bks wide">'+brk+"</div>"+
+          (r.user_id?'<button type="button" class="lt-link" data-rt="'+r.user_id+'" data-day="'+r.day+'">〰 Route</button>':""):"")+"</div>";
+    }
+    function renderRecord(){
+      const [a,b]=recSpan(),btn=(k,t,on,c)=>'<button type="button" data-k="'+k+'" class="'+(on?"on ":"")+(c||"")+'">'+t+"</button>";
+      el("recRange").innerHTML=[["today","Today"],["yest","Yesterday"],["d7","Last 7 days"],["d30","Last 30 days"]].map(([k,t])=>btn(k,t,k===recRange)).join("");
+      el("recDay").value=a===b?a:"";el("recDay").max=isoDay(0);el("recDay").min="2026-12-16";
+      if(!rec||rec.key!==a+b&&!rec.error){el("recFilt").innerHTML="";el("recList").innerHTML='<div class="erp-empty">Loading…</div>';return}
+      if(rec.error){el("recList").innerHTML='<div class="erp-empty">'+esc(rec.error)+"</div>";return}
+      const q=el("q").value.trim().toLowerCase(),rows=rec.rows.filter(r=>!q||[r.name,r.mobile,r.vehicles].join(" ").toLowerCase().includes(q));
+      const ORD=["NONE","PART","ON","NO_LOGIN"],cnt=k=>rows.filter(r=>r.state===k).length,many=a!==b;
+      el("recFilt").innerHTML=btn("all","All <b>"+rows.length+"</b>",recFilt==="all")+ORD.map(k=>btn(k,STATE[k]+" <b>"+cnt(k)+"</b>",recFilt===k,k==="NONE"&&cnt(k)?"red":"")).join("");
+      const use=rows.filter(r=>recFilt==="all"||r.state===recFilt);
+      let h="";
+      if(!many)h=use.sort((x,y)=>ORD.indexOf(x.state)-ORD.indexOf(y.state)||y.off_min-x.off_min||x.name.localeCompare(y.name)).map(recRow).join("");
+      else{
+        const by=new Map();for(const r of use){if(!by.has(r.person_key))by.set(r.person_key,[]);by.get(r.person_key).push(r)}
+        const n=(l,k)=>l.filter(r=>r.state===k).length;
+        h=[...by.values()].sort((x,y)=>n(y,"NONE")-n(x,"NONE")||n(y,"PART")-n(x,"PART")||x[0].name.localeCompare(y[0].name)).map(l=>{
+          const none=n(l,"NONE"),part=n(l,"PART"),on=n(l,"ON"),nl=n(l,"NO_LOGIN");
+          return '<div class="lt-rr '+(none?"NONE":part?"PART":on?"ON":"")+'"><div><b>'+esc(l[0].name)+"</b><small>"+
+            [none?'<span class="offt">Not turned on '+none+(none>1?" days":" day")+"</span>":"",part?"with breaks "+part:"",on?"on all day "+on:"",nl?"no driver login "+nl+(nl>1?" days":" day"):""].filter(Boolean).join(" · ")+"</small></div>"+
+            '<div class="lt-days">'+l.map(r=>'<button type="button" class="'+r.state+'" data-open="'+r.day+'"><b>'+dayTxt(r.day)+"</b>"+(r.state==="NONE"?"✕ not on":r.state==="PART"?"off "+hm(r.off_min):r.state==="ON"?"✓ on":"no login")+"</button>").join("")+"</div></div>"}).join("");
+      }
+      el("recList").innerHTML=h||'<div class="erp-empty">'+(rows.length?"Nobody in this list.":"No record for this date.")+"</div>";
     }
     function startPin(text,done){
       cancelPin();
@@ -339,7 +514,7 @@
     async function load(){
       el("refresh").disabled=true;
       try{
-        const [r,t]=await Promise.all([client.rpc("lwb_live_map"),client.rpc("lwb_staff_today")]);
+        const [r,t]=await Promise.all([client.rpc("lwb_live_map"),client.rpc("lwb_staff_today"),loadCars()]);
         today=t&&!t.error&&t.data||{};
         if(r.error)throw Error(/lwb_live_map|schema cache|function/i.test(r.error.message)?"Live Tracking database setup (lwb_live_tracking_setup.sql) is not on Supabase yet. Ask Admin to apply the reviewed tracking SQL.":r.error.message);
         data=r.data;me.canPin=me.realRole==="admin";
@@ -348,6 +523,7 @@
         if(data.settings.godown_lat==null)b.push('<div class="lt-banner">🏭 Godown location is not set, so "Left godown" and "Back at godown" can\'t be detected. Deliveries and "Reached party" still work. '+"Open ⚙ Settings and set the godown."+"</div>");
         el("banner").innerHTML=b.join("")+(b.length?'<div style="height:10px"></div>':"");
         el("stamp").textContent="Updated "+time(new Date());
+        if(tab==="record"&&Date.now()-recAt>55e3)loadRecord();
         render();
       }catch(e){el("side").innerHTML='<div class="erp-empty">'+esc(e.message||e)+"</div>"}
       el("refresh").disabled=false;
@@ -356,7 +532,7 @@
     // ---------- Settings ----------
     function openSettings(){
       const s=data.settings;
-      el("roles").textContent="Every staff login except Admin (fixed). Staff cannot switch it off from the phone.";
+      el("roles").textContent="Driver logins only (fixed). Other staff are not asked for location.";
       el("ws").value=s.work_start;el("we").value=s.work_end;el("spd").value=s.avg_speed_kmph;el("rad").value=s.godown_radius_m;
       gd={lat:s.godown_lat,lng:s.godown_lng};showGd();
       el("gdUrl").value="";el("gdAddr").value="";
@@ -383,13 +559,22 @@
     el("setBtn").onclick=openSettings;el("setClose").onclick=()=>{el("setCard").hidden=true;cancelPin()};
 
     // ---------- Events ----------
-    el("tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b){tab=b.dataset.tab;render()}};
+    el("tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b){tab=b.dataset.tab;if(tab==="record")loadRecord();render()}};
+    const setRange=(k,d)=>{recRange=k;recDate=d||"";recFilt="all";loadRecord();renderRecord()};
+    el("recRange").onclick=e=>{const b=e.target.closest("[data-k]");if(b)setRange(b.dataset.k)};
+    el("recDay").onchange=()=>{if(el("recDay").value)setRange("day",el("recDay").value)};
+    el("recFilt").onclick=e=>{const b=e.target.closest("[data-k]");if(b){recFilt=b.dataset.k;renderRecord()}};
+    el("recList").onclick=async e=>{
+      const o=e.target.closest("[data-open]"),t=e.target.closest("[data-rt]");
+      if(o)setRange("day",o.dataset.open);
+      if(t){tab="staff";filt="all";render();await trail(t.dataset.rt,t.dataset.day)}};
     el("q").oninput=render;
     el("filt").onclick=e=>{const b=e.target.closest("[data-f]");if(b){filt=b.dataset.f;render()}};
     el("kpis").onclick=e=>{const b=e.target.closest("[data-go]");if(b){tab="staff";filt=b.dataset.go;render()}};
-    {const sp=new URLSearchParams(location.search).get("show");if(sp==="off"||sp==="unseen"){tab="staff";filt=sp}}
+    {const sp=new URLSearchParams(location.search).get("show");if(sp==="off"||sp==="unseen"){tab="staff";filt=sp}if(sp==="record")tab="record"}
     el("refresh").onclick=load;
     el("side").onclick=async e=>{
+      if(e.target.closest("a"))return;
       const pin=e.target.closest("[data-pin]"),tr=e.target.closest("[data-trail]"),card=e.target.closest(".lt-card");
       if(pin){const name=pin.dataset.pin;startPin("Tap where "+name+" is",async ll=>{
         const {error}=await client.rpc("lwb_set_party_location",{p_party:name,p_lat:ll.lat,p_lng:ll.lng});

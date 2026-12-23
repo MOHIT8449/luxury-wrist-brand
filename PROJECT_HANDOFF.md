@@ -2,6 +2,17 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Live Tracking: Google map + location record (23 Dec 2026)
+
+- Mohit (voice): Google Maps here; a record of who did not turn location on; whoever has it on must show on the map.
+- `live-tracking.html`: Google roadmap (GoogleMutant, key from `/api/maps-key`, as on the driver's trip map), Traffic / Satellite / Show all. OpenStreetMap opens only if Google fails, with a note.
+- The map opens on people, not on far shops or months-old spots. Each person has "Open in Google Maps". A driver whose phone is not live is shown by the vehicle's GPS device (`/api/gps`, orange truck); a vehicle without a device is not on the map.
+- Only driver logins are asked for location (since 16 Dec). Other roles now read "Not tracked" and are not counted as Location off / Not seen (their rows were from November).
+- Tab **Location record** (`?show=record`): Today / Yesterday / 7 / 30 days / any date. On all day, On with breaks (over 15 min without location in work hours, with times), Not turned on, No driver login (kept apart). Red break = the phone reported off or blocked;
+  orange = no location came (app closed, no network, phone off), the reason is not known.
+- `lwb_location_record_setup.sql`: `lwb_location_day_history` (one row per driver per day, kept for good; filled back to 16 Dec, then nightly 00:20 IST by cron `lwb_location_day_save`), `lwb_location_status_log` (each on / off change, from now), `lwb_location_record(from, to)` Admin only.
+- Tests: `tests/live-tracking` (`record`, `page`, `shots.mjs`).
+
 ## Daily sales report on WhatsApp to Admin (23 Dec 2026)
 
 - Mohit (voice): every evening the day's sales, Coca-Cola and Rajnigandha separately: by person (orders, cases, amount, total) and by SKU. Preview approved the same day.
