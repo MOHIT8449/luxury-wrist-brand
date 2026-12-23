@@ -6,6 +6,14 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 23 December 2026 - Free bottle scheme shown in the Rate list and All Listings (Mohit, voice)
+`lwb_rate_packs.free_bottle` (edited in Rate & Scheme > Landing) was only visible there and in the All Listings side panel. `LWBLandingList.freeTxt` ("3 free bottles on 28")
+now shows it in the Rate list (popup, image column, two Excel columns), in the Landing & Rate box of All Listings, and `rates.html` Update rate names the number. Display only:
+the landing already takes the free bottles off. Checked with the 1-11 Nov 2026 STTS file: the company paid 16.89 per free 250 ml bottle, landing uses 17.16. Test: `tests/landing-list`.
+- `rates.html` > Landing > **Landing image** (`LWBLandingList.openBreakup`): tick categories, picture with Category, SKU pack, GR, MEPD, OMS, ROI, Landing (QPS column only when a pack has it).
+  Figures are the Landing table's own (main ROI included, with paise); needs a saved page. Main ROI became 5 on 23 Dec: Rate list takes ROI off once in either position of the switch, but
+  grade margins with the grade ROI button on add Party ROI on top of a landing that already has the main ROI (open question to Mohit).
+
 ## 23 December 2026 — Shop Location search finds self pickup parties (Mohit)
 A party whose every PO is SELF PICKUP is not in Pending, so a salesman searching its name only saw "No party matches". `lwb_party_shop_pickup()`
 (`lwb_party_shop_pickup_setup.sql`, read-only) returns these parties (salesman: own only). `party-shops.html` shows them only for a search, in their own
