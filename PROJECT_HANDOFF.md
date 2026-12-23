@@ -1,5 +1,14 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Gate Pass: bill number + amount typed and matched before Out for delivery (23 Dec 2026)
+
+- Mohit (voice): the Gate Pass holder takes every bill, enters number and amount, only then the driver leaves. His choice: it must match the bill Accounts entered.
+- `gate-pass.html` > Out: one line per bill under each PO (a PO with bills of two firms has two lines). Accounts' number is hidden from the person who types, and the check says only which part is wrong. The "Tally bill given" tick is gone; Cases counted and Pallet stay.
+- `lwb_gate_bill_check_setup.sql`: `lwb_gate_bill_info / _check / _tell`, `lwb_gate_out_bills` (checks again, then the old `lwb_gate_out`), table `lwb_gate_bill_entries` (what was typed). Last digits of the number are enough, amount within ₹1; an old bill saved without amount is matched by number.
+- `lwb_gate_out` is closed to logins, so the entry cannot be skipped. If `lwb_gate_pass_setup.sql` is run again, run this file after it. Admin's Out for delivery in the PO list (backup) has no bill entry.
+- Mismatch: Tell Accounts -> bell `GATE_BILL` (Accounts + Admin). Accounts corrects the bill; the gate page checks again by itself every 20 seconds.
+- Tests: `tests/gate-bill` (SQL + real page).
+
 ## Driver enters goods returned by the party, optional (23 Dec 2026)
 
 - Mohit (voice): the driver may enter it himself; if he does not, the Godown Manager does. Optional now, compulsory later.

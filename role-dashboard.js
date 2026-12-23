@@ -678,7 +678,7 @@
         return task(all1?"go":"wt",x.v==="—"?"No vehicle no.":x.v,(x.d.driver?'<span class="rd-tk-w">'+esc(x.d.driver)+tel(x.d.driver_mobile)+"</span>":"")+(all1?badge("g","Ready to go"):badge("a",(x.rows.length-x.ok)+" bill pending")),
           "<b>"+x.rows.length+" PO · "+fmt(x.q)+" "+qWord()+"</b> <small>"+parties(x.rows)+(x.at?" · loaded "+tm(x.at):"")+"</small>",
           steps(SL,x.ok?4:3,!x.ok),HOLD&&x.ok?btn("gate-pass.html?tab=out","🚚 Out for delivery"):!HOLD?'<small class="rd-tk-x">Gate: '+esc((G.holder&&G.holder.name)||"nobody yet")+"</small>":'<small class="rd-tk-x">Wait for Tally bill</small>')}).join("")+"</div>":'<div class="rd-empty">✓ No loaded vehicle at the gate.</div>',
-        HOLD?"Check the Tally bill is with the driver, count the cases, then Out for delivery.":"Today's Gate Pass holder sends these out.","rdGate"):"";
+        HOLD?"Enter the bill number and amount of each party (must match Accounts), count the cases, then Out for delivery.":"Today's Gate Pass holder sends these out.","rdGate"):"";
 
       /* 3. Unload purchase: given to me (or every vehicle while I hold the gate) */
       const {gb,chk}=await purchaseRead;
