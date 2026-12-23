@@ -35,6 +35,7 @@
     .ps-acts{display:flex;gap:8px;margin-bottom:10px}
     .ps-acts input,.ps-acts select{height:38px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 10px;font:inherit;background:#fff;min-width:0}
     .ps-acts input{flex:1}.ps-acts select{max-width:190px}
+    .ps-why{font-size:12.5px;color:var(--erp-muted);padding:7px 12px;border-bottom:1px solid var(--erp-line)}
     .ps-group{font-size:12px;font-weight:700;color:#4b5763;background:#f6f7f9;padding:5px 12px;border-bottom:1px solid var(--erp-line)}
     .ps-row{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid #f0f2f5}
     .ps-row:last-child{border-bottom:0}.ps-row .who{flex:1;min-width:0}
@@ -106,12 +107,12 @@
       <button type="button" class="sl-btn ghost" id="refresh">Refresh</button>
     </div>
     <section class="ps-card"><div class="ps-chips" id="chips" hidden></div><div id="list">Loading...</div></section>
-    <p class="sl-note">Open this page on your phone when you are at the shop. Pin the location at the door where goods are unloaded, take the photo and press Save. The party leaves the list. Parties that only pick up from the godown are not here; they come in by themselves at their first delivery.</p>
+    <p class="sl-note">Open this page on your phone when you are at the shop. Pin the location at the door where goods are unloaded, take the photo and press Save. The party leaves the list. Parties that only pick up from the godown are not in this list; search the name to save one now. They come in by themselves at their first delivery.</p>
   </main>
   <script>
     const S=LWBSales,{client,el,esc,fmt}=S;
     const MAX_ACC=100;   // same limit as lwb_party_shop_save
-    let me=null,head=false,rows=[],prog=[],saved=[],tab="",chip="",more=60;
+    let me=null,head=false,rows=[],pickup=[],prog=[],saved=[],tab="",chip="",more=60;
     const toast=(m,t)=>ERPShell.toast?ERPShell.toast(m,t):alert(m);
     const setupMsg=m=>/lwb_party_shop/.test(m||"")?"This page is being set up. Please try again in a few minutes.":m;
     const OFFICE="No salesman";
@@ -169,24 +170,31 @@
       if(tab==="saved"){drawSaved();return}
       el("chips").hidden=true;
       const q=el("q").value.trim().toLowerCase(),sm=el("sm").value;
-      const L=rows.filter(x=>(!q||[x.customer_name,x.customer_code,x.area,x.city,x.address].some(v=>String(v||"").toLowerCase().includes(q)))&&
-        (!sm||(sm==="none"?!x.owner_id:x.owner_id===sm)));
-      if(!L.length){el("list").innerHTML='<div class="ps-none">'+(rows.length?'<span style="color:var(--erp-muted)">No party matches.</span>':"✓ Location and photo of every party are saved.")+"</div>";return}
+      const hit=x=>(!q||[x.customer_name,x.customer_code,x.area,x.city,x.address].some(v=>String(v||"").toLowerCase().includes(q)))&&
+        (!sm||(sm==="none"?!x.owner_id:x.owner_id===sm));
+      const L=rows.filter(hit);
+      // A search also finds what is not pending: self pickup parties (may be saved now) and shops already saved.
+      const P=q?pickup.filter(hit):[],D=q?saved.filter(x=>hit({customer_name:x.party,customer_code:x.code,area:x.area,city:x.city,address:x.address,owner_id:x.owner_id})).length:0;
+      const also=D?'<div class="ps-none"><button type="button" class="sl-btn ghost" data-tosaved>📷 '+fmt(D)+" in Saved shops</button></div>":"";
+      if(!L.length&&!P.length&&also){el("list").innerHTML=also;return}
+      if(!L.length&&!P.length){el("list").innerHTML='<div class="ps-none">'+(rows.length?'<span style="color:var(--erp-muted)">No party matches.</span>':"✓ Location and photo of every party are saved.")+"</div>";return}
       // Head: grouped by salesman. Salesman: grouped by area, so one round covers one area.
       const G=x=>head?x.owner_name||OFFICE:x.area||x.city||"Area not given",groups=new Map();
       L.forEach(x=>{const g=G(x);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(x)});
-      el("list").innerHTML=[...groups].map(([g,A])=>'<div class="ps-group">'+esc(g)+" · "+A.length+"</div>"+A.map(x=>{
+      const PG="Self pickup, not in pending";
+      if(P.length)groups.set(PG,P);
+      el("list").innerHTML=[...groups].map(([g,A])=>'<div class="ps-group">'+esc(g)+" · "+A.length+"</div>"+(g===PG?'<div class="ps-why">Picks up from our godown, so no location is needed until its first delivery. You can still save it now.</div>':"")+A.map(x=>{
         const m=String(x.mobile||"").replace(/\D/g,"").slice(-10);
         return '<div class="ps-row"><div class="who"><b>'+esc(x.customer_name)+"</b><small>"+esc([x.customer_code,head?x.area||x.city:"",x.address].filter(Boolean).join(" · "))+"</small>"+
           (x.need_loc?'<span class="ps-tag">No location</span>':"")+(x.need_photo?'<span class="ps-tag">No photo</span>':"")+"</div>"+
           (/^[6-9]\d{9}$/.test(m)?'<a class="ps-call" href="tel:'+m+'" aria-label="Call '+esc(x.customer_name)+'">📞</a>':"")+
-          '<button type="button" class="sl-btn" data-open="'+esc(x.customer_id)+'">📍 At shop</button></div>'}).join("")).join("");
+          '<button type="button" class="sl-btn" data-open="'+esc(x.customer_id)+'">📍 At shop</button></div>'}).join("")).join("")+also;
     }
     async function load(){
-      const [r,p,v]=await Promise.all([client.rpc("lwb_party_shop_pending"),client.rpc("lwb_party_shop_progress"),client.rpc("lwb_party_shop_saved")]);
+      const [r,p,v,k]=await Promise.all([client.rpc("lwb_party_shop_pending"),client.rpc("lwb_party_shop_progress"),client.rpc("lwb_party_shop_saved"),client.rpc("lwb_party_shop_pickup")]);
       const err=r.error||p.error;
       if(err){rows=[];prog=[];el("list").innerHTML='<div class="ps-none" style="color:var(--erp-red)">'+esc(setupMsg(err.message))+"</div>";return}
-      rows=r.data||[];prog=p.data||[];saved=Array.isArray(v.data)?v.data:[];
+      rows=r.data||[];prog=p.data||[];saved=Array.isArray(v.data)?v.data:[];pickup=Array.isArray(k.data)?k.data:[];
       // Admin / Sales Head open on Saved shops, a salesman on his pending list.
       if(!tab)tab=location.hash==="#saved"||(head&&saved.length)?"saved":"pending";
       if(head){
@@ -330,7 +338,7 @@
       me=await S.start(["admin","manager","sales"]);if(!me)return;
       head=["admin","manager"].includes(me.role);
       el("sm").hidden=!head;
-      el("list").addEventListener("click",e=>{const b=e.target.closest("[data-open]"),x=b&&rows.find(r=>r.customer_id===b.dataset.open);if(x)openSheet(x)});
+      el("list").addEventListener("click",e=>{const b=e.target.closest("[data-open]"),x=b&&[...rows,...pickup].find(r=>r.customer_id===b.dataset.open);if(x)openSheet(x)});
       LWBPartyLoc.use(client);
       const setTab=t=>{tab=t;more=60;kpis();draw()};
       el("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab)});
@@ -341,6 +349,7 @@
       el("kpis").addEventListener("keydown",e=>{const k=e.target.closest("[data-go]");if(k&&(e.key==="Enter"||e.key===" ")){e.preventDefault();jump(k.dataset.go)}});
       el("list").addEventListener("click",e=>{
         if(e.target.closest("[data-more]")){more+=60;draw();return}
+        if(e.target.closest("[data-tosaved]")){chip="";setTab("saved");return}
         const u=e.target.closest("[data-sback]"),ux=u&&saved.find(y=>y.id===u.dataset.sback);if(ux){LWBPartyLoc.sendBack(ux);return}
         const c=e.target.closest("[data-check]");if(c){LWBPartyLoc.open(c.dataset.check);return}
         const v=e.target.closest("[data-view]"),x=v&&saved.find(y=>y.id===v.dataset.view);if(x)LWBPartyLoc.view(x);
