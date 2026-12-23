@@ -8,12 +8,12 @@
    Returns {open, close}. Pages call open() from their Edit button and close() after a good save. */
 (function () {
   const CSS = `
-.mp-modal{position:fixed;inset:0;z-index:1200;background:rgba(0,30,35,.5);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}
+.mp-modal{position:fixed;inset:0;z-index:1200;background:rgba(11,30,54,.5);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}
 .mp-modal[hidden]{display:none}
 .mp-modal>.mp-card{width:100%;max-width:880px;margin:0!important;box-shadow:0 12px 32px rgba(0,0,0,.25);position:relative}
-.mp-x{position:absolute;top:10px;right:10px;border:0;background:#eef1f5;color:#193d65;border-radius:8px;padding:6px 11px;font-weight:700;cursor:pointer;z-index:2}
+.mp-x{position:absolute;top:10px;right:10px;border:0;background:#eef1f5;color:#1a4170;border-radius:8px;padding:6px 11px;font-weight:700;cursor:pointer;z-index:2}
 .mp-card .sectionhead{padding-right:46px}
-.mp-new{background:#c9b26a!important;color:#002f37!important;border:1px solid #c9b26a!important;border-radius:8px;padding:8px 13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.mp-new{background:#ff6a13!important;color:#102947!important;border:1px solid #ff6a13!important;border-radius:8px;padding:8px 13px;font-weight:700;cursor:pointer;white-space:nowrap}
 .mp-cancel{white-space:nowrap}
 body.mp-open{overflow:hidden}
 @media(max-width:700px){

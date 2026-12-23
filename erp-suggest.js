@@ -24,12 +24,12 @@
   const SKIP_IN='.erp-search,.erp-side,.erp-menu-find,.lwb-sel-pop,.lwb-sp,.lwb-cf-pop,.lwb-sug,[data-nosuggest]';
   const WORDY=/search|find|filter|खोज|ढूं?ढ|lookup/i;
   const css=`
-.lwb-sug{position:fixed;z-index:2147482000;background:#fff;color:#111827;border:1px solid #c9a227;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);overflow:hidden;font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-sizing:border-box}
+.lwb-sug{position:fixed;z-index:2147482000;background:#fff;color:#102947;border:1px solid #ff6a13;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);overflow:hidden;font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-sizing:border-box}
 .lwb-sug ul{list-style:none;margin:0;padding:3px 0;max-height:300px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .lwb-sug li{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;min-height:22px}
 .lwb-sug li .t{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lwb-sug li .g{flex:0 0 auto;font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:#6b7280;background:#f3f4f6;border-radius:6px;padding:1px 6px}
-.lwb-sug li .g.p{color:#1d4ed8;background:#eff6ff}.lwb-sug li .g.s{color:#047857;background:#ecfdf5}.lwb-sug li .g.r{color:#92400e;background:#fef3c7}
+.lwb-sug li .g.p{color:#235695;background:#eff6ff}.lwb-sug li .g.s{color:#047857;background:#ecfdf5}.lwb-sug li .g.r{color:#92400e;background:#fef3c7}
 .lwb-sug li.hi{background:#fef3c7}
 .lwb-sug li:hover{background:#fffbea}
 .lwb-sug mark{background:none;color:#a16207;font-weight:800}

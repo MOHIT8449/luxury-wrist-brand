@@ -31,7 +31,7 @@
     .pc-table td small.next{color:#8a5300;font-weight:600;white-space:normal}
     .pc-table .files{margin-top:2px}.pc-table .files button{height:30px;font-size:13px;padding:0 9px}
     .st{display:inline-block;padding:3px 9px;border-radius:5px;font-size:13px;font-weight:700}
-    .st.mail{background:#fff3d6;color:#8a5a00}.st.approval{background:#e8f1ff;color:#194c85}.st.return{background:#f3e8ff;color:#5b2a86}.st.due{background:#ffe9d6;color:#8a3b00}.st.RECEIVED{background:#e4f6e9;color:#0d6b36}.st.REJECTED{background:#fee8e8;color:#9e2525}
+    .st.mail{background:#fff3d6;color:#8a5a00}.st.approval{background:#e8f1ff;color:#1e4a80}.st.return{background:#e4ecf6;color:#1a4170}.st.due{background:#ffe9d6;color:#8a3b00}.st.RECEIVED{background:#e4f6e9;color:#0d6b36}.st.REJECTED{background:#fee8e8;color:#9e2525}
     .norm{font-size:12.5px;font-weight:700}.norm.lo{color:#0d6b36}.norm.hi{color:#9e2525}
     #tabs .erp-pill{font-size:15px;padding:9px 16px}
     .bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
@@ -59,7 +59,7 @@
     .dchk{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.dchk span{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:700}
     .dchk .ok{background:#e4f6e9;color:#0d6b36}.dchk .bad{background:#fdecef;color:#9e1528}.dchk .warn{background:#fff2dc;color:#8a5300}
     .seg{display:inline-flex;border:1px solid var(--erp-line);border-radius:999px;overflow:hidden;margin:0 0 10px;background:#fff}
-    .seg a{padding:6px 14px;font-size:13.5px;font-weight:700;color:var(--erp-ink);text-decoration:none;white-space:nowrap}.seg a.on{background:#002f37;color:#fff}
+    .seg a{padding:6px 14px;font-size:13.5px;font-weight:700;color:var(--erp-ink);text-decoration:none;white-space:nowrap}.seg a.on{background:#102947;color:#fff}
     .seg a b{display:inline-block;min-width:20px;margin-left:5px;padding:0 6px;border-radius:999px;background:#fdecef;color:#c8102e;font-size:12px;text-align:center}
     .doc{box-sizing:border-box;width:210mm;min-height:295mm;padding:12mm 18mm 10mm;font-family:Arial,Helvetica,sans-serif;color:#111;font-size:11.5pt;line-height:1.35;display:flex;flex-direction:column}
     .doc h1.lh{font-family:Anton,Impact,"Arial Narrow Bold","Arial Narrow",Arial,sans-serif;font-size:44pt;letter-spacing:.5px;text-align:center;margin:4mm 0 3mm;font-weight:400;color:#222}
@@ -195,8 +195,8 @@
       const by=g=>claims.filter(x=>stage(x)===g),sumC=l=>sumTxt(l.flatMap(x=>tot(x).list)),sumA=(l,f)=>l.reduce((a,x)=>a+num(x[f]),0);
       el("kpis").innerHTML=[
         ["#b26b00","Mail not sent",by("mail").length,sumC(by("mail"))],
-        ["#194c85","Awaiting approval",by("approval").length,sumC(by("approval"))],
-        ["#5b2a86","Return goods pending",by("return").length,sumC(by("return"))],
+        ["#1e4a80","Awaiting approval",by("approval").length,sumC(by("approval"))],
+        ["#1a4170","Return goods pending",by("return").length,sumC(by("return"))],
         ["#c8102e","Claim amount due",rs(sumA(by("due"),"claim_amount")),by("due").length+" approved, to receive"],
         ["#13824a","Received",rs(sumA(by("RECEIVED"),"received_amount")),by("RECEIVED").length+" closed"]]
         .map(([c,l,b,s])=>'<div class="pc-kpi" style="--c:'+c+'"><span>'+l+"</span><b>"+b+"</b><small>"+s+"</small></div>").join("");

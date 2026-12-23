@@ -30,7 +30,7 @@
     y+=H3;
     o.rows.forEach((r,k)=>{box(0,y,W[0],RH);text(String(k+1),0,y,W[0],RH,26,"#000","normal");
       box(xs[1],y,W[1],RH,shade(r.name));text(r.name,xs[1],y,W[1],RH,27,"#000");
-      r.rates.forEach((v,i)=>{box(xs[2+i],y,W[2+i],RH);text(v==null?"":String(v),xs[2+i],y,W[2+i],RH,28,i?"#1f1fd6":"#000",i?"bold":"normal")});
+      r.rates.forEach((v,i)=>{box(xs[2+i],y,W[2+i],RH);text(v==null?"":String(v),xs[2+i],y,W[2+i],RH,28,i?"#3a6496":"#000",i?"bold":"normal")});
       y+=RH});
     return cv;
   }
