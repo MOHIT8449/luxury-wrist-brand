@@ -1,0 +1,161 @@
+/* LUXURY WRIST BRAND ERP — Landing rate list, category wise (Mohit, 23 Dec 2026), opened from All Listings.
+   Pack, GR and Landing under each category; tick the categories; With ROI / Without ROI switch (Admin only, same rule as the
+   Rate card: Sales Head always sees landing without ROI); send it as an image or Excel.
+   ROI of a pack = same rule as the Rate card (rate-card.js roiOf): the pack's own ROI, else the Party ROI ₹ / case unless one of
+   its categories is a "No ROI" category, else the main ROI of Rate & Scheme. With ROI = landing without ROI − that ROI.
+   LWBLandingList.build(packs, {cats, landing, roiSet, mainRoi}) -> [{cat, rows:[{name, gr, base, roi, why}]}]
+   LWBLandingList.open({groups, canRoi, pick, date}) shows the popup. */
+(function(){
+  const n=v=>(v===""||v==null||isNaN(+v))?0:+v;
+  const key=v=>String(v||"").trim().toUpperCase();
+  const r2=v=>Math.round(+(v*100).toFixed(6))/100;
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const rs=(v,d)=>Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
+  const gr=v=>rs(v,v%1?2:0);
+  const NOCAT="No category";
+
+  function roiOf(p,cats,roiSet,mainRoi){
+    if(n(p.roi)>0)return n(p.roi);
+    if(roiSet&&roiSet.roi>0)return cats.some(c=>roiSet.skip.has(key(c)))?0:roiSet.roi;
+    return n(mainRoi);
+  }
+  function build(packs,o){
+    const by=new Map();
+    packs.filter(p=>p.active!==false).sort((a,b)=>n(a.sort_no)-n(b.sort_no)||String(a.pack_name).localeCompare(b.pack_name)).forEach(p=>{
+      const cats=o.cats(p),names=[...new Set(cats.map(c=>String(c).trim()))];
+      // A landing is shown only when it can be worked out: GR is a must, and a free bottle pack also needs its list rate.
+      const why=!(n(p.gr)>0)?"GR not set":n(p.free_bottle)>0&&!(n(p.slab3_rate)>0)?"List rate not set":"";
+      const row={name:p.pack_name,gr:n(p.gr),base:why?null:r2(o.landing(p)),roi:roiOf(p,cats,o.roiSet,o.mainRoi),why};
+      (names.length?names:[NOCAT]).forEach(c=>{if(!by.has(c))by.set(c,[]);by.get(c).push(row)});
+    });
+    const g=[...by].map(([cat,rows])=>({cat,rows}));
+    return g.filter(x=>x.cat!==NOCAT).concat(g.filter(x=>x.cat===NOCAT));
+  }
+  const land=(r,on)=>r.base==null?null:r2(r.base-(on?r.roi:0));
+
+  function css(){
+    if(document.getElementById("llCss"))return;
+    const s=document.createElement("style");s.id="llCss";
+    s.textContent=`
+.ll{position:fixed;inset:0;z-index:3600;background:#0b132066;display:grid;place-items:center;padding:12px}
+.ll-box{background:#fff;color:#212121;border-radius:10px;box-shadow:0 10px 40px #0004;width:min(620px,100%);max-height:min(820px,calc(100dvh - 24px));display:flex;flex-direction:column;overflow:hidden}
+.ll-hd{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid #e7eaf0}
+.ll-hd b{font-size:17px;font-weight:600}
+.ll-hd .x{margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:#333;padding:4px 6px}
+.ll-sw{display:inline-flex;align-items:center;gap:8px;margin-left:auto;cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap}
+.ll-sw+.x{margin-left:0}
+.ll-sw input{position:absolute;opacity:0;width:1px;height:1px}
+.ll-sw i{width:42px;height:24px;border-radius:12px;background:#aeb7c2;position:relative;transition:background .15s;flex:0 0 auto}
+.ll-sw i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .15s}
+.ll-sw input:checked+i{background:#ff6a13}.ll-sw input:checked+i::after{left:21px}
+.ll-sw input:focus-visible+i{outline:2px solid #102947;outline-offset:2px}
+.ll-cats{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;border-bottom:1px solid #e7eaf0}
+.ll-cats label{display:inline-flex;align-items:center;gap:6px;border:1px solid #d5dbe4;border-radius:6px;padding:5px 9px;font-size:13px;cursor:pointer;color:#4a5563}
+.ll-cats label.on{border-color:#102947;color:#102947;font-weight:600;background:#f2f5f9}
+.ll-cats input{width:16px;height:16px;margin:0;accent-color:#102947}
+.ll-list{overflow:auto;flex:1;min-height:120px}
+.ll-t{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+.ll-t col.g{width:90px}.ll-t col.l{width:120px}
+.ll .ll-t th{position:sticky;top:0;background:#102947!important;color:#fff!important;text-align:left;padding:8px 16px;font-size:13px;font-weight:600;z-index:1}
+.ll .ll-t th+th,.ll-t td+td{text-align:right}
+.ll-t td{padding:7px 16px;border-bottom:1px solid #eef1f5;vertical-align:top}
+.ll-t td:first-child{overflow-wrap:anywhere}
+.ll-t tr.c td{background:#ffeadd;color:#102947;font-weight:700;font-size:13px;text-align:left;padding:6px 16px}
+.ll-t td.g{color:#5b6675}.ll-t td.l b{font-size:15px;color:#102947}
+.ll-t small{display:block;font-size:11.5px;color:#6b7684}.ll-t small.no{color:#b84300}
+.ll-none{padding:28px 16px;text-align:center;color:#6b7684}
+.ll-ft{display:flex;gap:8px;align-items:center;padding:10px 16px;border-top:1px solid #e7eaf0}
+.ll-ft span{flex:1;min-width:0;font-size:12.5px;color:#6b7684}
+.ll-ft button{height:38px;border-radius:6px;font:inherit;font-weight:600;font-size:14px;padding:0 14px;cursor:pointer;white-space:nowrap}
+.ll .ll-ft #llXls{background:#fff!important;color:#102947!important;border:1px solid #b9c3d0!important}
+.ll .ll-ft #llImg{background:#102947!important;color:#fff!important;border:1px solid #102947!important}
+.ll-ft button:disabled{opacity:.5;cursor:default}
+@media(max-width:760px){.ll{padding:0;place-items:end center}.ll-box{border-radius:12px 12px 0 0;max-height:94dvh}
+.ll-hd,.ll-ft,.ll-cats{padding-left:12px;padding-right:12px}.ll-hd b{font-size:16px}.ll-t th,.ll-t td,.ll .ll-t th{padding-left:12px;padding-right:12px}
+.ll-t tr.c td{padding-left:12px}.ll-t col.g{width:74px}.ll-t col.l{width:104px}.ll-ft{padding-bottom:calc(10px + env(safe-area-inset-bottom))}}`;
+    document.head.appendChild(s);
+  }
+
+  /* The picture: the same table, drawn 2x so it stays sharp on a phone. */
+  function draw(groups,on,date){
+    const W=720,P=20,XG=520,S=2,F="Inter,Arial,sans-serif",HH=74,TH=36,CH=34,RH=36;
+    const H=HH+TH+groups.reduce((a,g)=>a+CH+RH*g.rows.length,0)+1;
+    const cv=document.createElement("canvas");cv.width=W*S;cv.height=H*S;const c=cv.getContext("2d");c.scale(S,S);
+    c.fillStyle="#fff";c.fillRect(0,0,W,H);c.textBaseline="middle";
+    const t=(s,x,y,font,col,al,max)=>{c.font=font+" "+F;c.fillStyle=col;c.textAlign=al||"left";
+      if(max&&c.measureText(s).width>max){while(s.length>1&&c.measureText(s+"…").width>max)s=s.slice(0,-1);s+="…"}c.fillText(s,x,y)};
+    t("Landing rate list",P,28,"700 24px","#102947");t("LUXURY WRIST BRAND · "+date,P,55,"500 15px","#5b6675");
+    t(on==null?"":on?"With ROI":"Without ROI",W-P,28,"700 18px","#b84300","right");
+    let y=HH;c.fillStyle="#102947";c.fillRect(0,y,W,TH);
+    t("Pack",P,y+TH/2,"600 15px","#fff");t("GR",XG,y+TH/2,"600 15px","#fff","right");t("Landing",W-P,y+TH/2,"600 15px","#fff","right");y+=TH;
+    groups.forEach(g=>{
+      c.fillStyle="#ffeadd";c.fillRect(0,y,W,CH);t(g.cat,P,y+CH/2+1,"700 15px","#102947");y+=CH;
+      g.rows.forEach(r=>{const l=land(r,on);
+        t(r.name,P,y+RH/2,"500 16px","#212121","left",XG-P-100);t(r.gr>0?gr(r.gr):"—",XG,y+RH/2,"500 16px","#5b6675","right");
+        t(l==null?r.why:"₹"+rs(l,2),W-P,y+RH/2,l==null?"500 14px":"700 17px",l==null?"#b84300":"#102947","right");
+        c.fillStyle="#e7eaf0";c.fillRect(0,y+RH-1,W,1);y+=RH})});
+    return cv;
+  }
+  function save(blob,file){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+  async function image(groups,on,date,file){
+    const b=await new Promise(ok=>draw(groups,on,date).toBlob(ok,"image/png"));if(!b)throw Error("Image could not be made");
+    const f=new File([b],file+".png",{type:"image/png"});
+    if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}}
+    save(b,file+".png");
+  }
+  function sheetRows(groups,on,date){
+    const out=[["LUXURY WRIST BRAND — Landing rate list"],[date+(on==null?"":on?" · With ROI":" · Without ROI")],[],["Category","Pack","GR","Landing"]];
+    groups.forEach(g=>g.rows.forEach(r=>out.push([g.cat,r.name,r.gr>0?r.gr:"",land(r,on)??r.why])));
+    return out;
+  }
+  async function excel(groups,on,date,file){
+    if(!window.XLSX)await new Promise((ok,no)=>{const t=document.createElement("script");t.src="/vendor/xlsx-0.20.3.full.min.js";t.onload=ok;t.onerror=()=>no(Error("Could not load Excel tool. Check internet."));document.head.appendChild(t)});
+    const sh=XLSX.utils.aoa_to_sheet(sheetRows(groups,on,date));sh["!cols"]=[{wch:16},{wch:34},{wch:10},{wch:18}];
+    const b=XLSX.utils.book_new();XLSX.utils.book_append_sheet(b,sh,"Landing");XLSX.writeFile(b,file+".xlsx");
+  }
+
+  function open(o){
+    css();
+    const groups=o.groups,pick=new Set(o.pick&&groups.some(g=>g.cat===o.pick)?[o.pick]:groups.map(g=>g.cat));
+    let on=false;const back=document.activeElement;
+    const w=document.createElement("div");w.className="ll";w.id="ll";
+    w.innerHTML='<div class="ll-box" role="dialog" aria-modal="true" aria-labelledby="llT"><div class="ll-hd"><b id="llT">Landing rate list</b>'+
+      (o.canRoi?'<label class="ll-sw"><span id="llRoiT">Without ROI</span><input type="checkbox" role="switch" id="llRoi" aria-label="With ROI"><i></i></label>':"")+
+      '<button type="button" class="x" data-llx aria-label="Close">✕</button></div>'+
+      '<div class="ll-cats" id="llCats"></div><div class="ll-list" id="llList"></div>'+
+      '<div class="ll-ft"><span id="llNote"></span><button type="button" id="llXls">Excel</button><button type="button" id="llImg">Image</button></div></div>';
+    document.body.appendChild(w);
+    const $=id=>w.querySelector("#"+id),shown=()=>groups.filter(g=>pick.has(g.cat)),mode=()=>o.canRoi?on:null;
+    function paint(){
+      const all=pick.size===groups.length;
+      $("llCats").innerHTML='<label class="'+(all?"on":"")+'"><input type="checkbox" data-all'+(all?" checked":"")+">All</label>"+
+        groups.map((g,i)=>'<label class="'+(pick.has(g.cat)?"on":"")+'"><input type="checkbox" data-i="'+i+'"'+(pick.has(g.cat)?" checked":"")+">"+esc(g.cat)+"</label>").join("");
+      const list=shown(),k=new Set(list.flatMap(g=>g.rows)).size;
+      $("llList").innerHTML=list.length?'<table class="ll-t" data-cf-off><colgroup><col><col class="g"><col class="l"></colgroup><thead><tr><th>Pack</th><th>GR</th><th>Landing</th></tr></thead><tbody>'+
+        list.map(g=>'<tr class="c"><td colspan="3">'+esc(g.cat)+"</td></tr>"+g.rows.map(r=>{const l=land(r,on);
+          return "<tr><td>"+esc(r.name)+'</td><td class="g">'+(r.gr>0?gr(r.gr):"—")+'</td><td class="l">'+(l==null?'<small class="no">'+esc(r.why)+"</small>":"<b>₹"+rs(l,2)+"</b>"+(on&&!r.roi?"<small>No ROI</small>":""))+"</td></tr>"}).join("")).join("")+"</tbody></table>"
+        :'<div class="ll-none">'+(groups.length?"Tick a category to see its packs.":"No rate pack found.")+"</div>";
+      if(o.canRoi)$("llRoiT").textContent=on?"With ROI":"Without ROI";
+      const rois=[...new Set(list.flatMap(g=>g.rows).map(r=>r.roi).filter(v=>v>0))];
+      $("llNote").textContent=k+" pack"+(k===1?"":"s")+(on&&rois.length===1?" · ROI ₹"+gr(rois[0])+" / case taken off":"");
+      $("llXls").disabled=$("llImg").disabled=!list.length;
+    }
+    function close(){document.removeEventListener("keydown",esck,true);w.remove();if(back&&back.focus)back.focus()}
+    const esck=e=>{if(e.key==="Escape"){e.stopPropagation();close()}};
+    document.addEventListener("keydown",esck,true);
+    w.addEventListener("click",e=>{if(e.target===w||e.target.closest("[data-llx]"))close()});
+    w.addEventListener("change",e=>{const t=e.target;
+      if(t.id==="llRoi")on=t.checked;
+      else if(t.dataset.all!=null){pick.clear();if(t.checked)groups.forEach(g=>pick.add(g.cat))}
+      else if(t.dataset.i!=null){const c=groups[+t.dataset.i].cat;t.checked?pick.add(c):pick.delete(c)}
+      else return;
+      const f=t.id==="llRoi"?null:t.dataset.all!=null?"[data-all]":'[data-i="'+t.dataset.i+'"]';
+      paint();if(f)w.querySelector(f).focus()});
+    const file=()=>"Landing-rate-list"+(mode()==null?"":on?"-with-ROI":"-without-ROI")+"-"+o.day;
+    const run=async(b,fn)=>{b.disabled=true;try{await fn(shown(),mode(),o.date,file())}catch(e){await ERPShell.alert("Rate list not made: "+e.message)}finally{b.disabled=!shown().length}};
+    $("llImg").onclick=e=>run(e.currentTarget,image);$("llXls").onclick=e=>run(e.currentTarget,excel);
+    paint();w.querySelector(".x").focus({preventScroll:true});
+  }
+  window.LWBLandingList={build,land,roiOf,sheetRows,draw,open};
+})();
