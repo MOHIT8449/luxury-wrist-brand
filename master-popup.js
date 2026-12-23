@@ -77,7 +77,7 @@ body.mp-open{overflow:hidden}
     const close = () => { modal.hidden = true; document.body.classList.remove("mp-open"); };
     x.onclick = close;
     modal.addEventListener("click", e => { if (e.target === modal) close(); });
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && !modal.hidden) close(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !e.defaultPrevented && !modal.hidden) close(); });
     if (o.cancelAfter) {
       const at = typeof o.cancelAfter === "string" ? document.getElementById(o.cancelAfter) : o.cancelAfter;
       if (at) { const c = document.createElement("button"); c.type = "button"; c.className = "secondary mp-cancel"; c.textContent = "Cancel"; c.onclick = close; at.after(c); }
