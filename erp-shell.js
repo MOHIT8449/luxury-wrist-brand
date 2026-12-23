@@ -931,7 +931,7 @@
       manager:[["Home","dashboard.html","home"],["New Order","order-entry.html","cart"],["PO List","warehouse-orders.html","note"],["Dispatch","loading-dispatch.html","truck"]],
       accounts:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Accounts","party-billing.html","bill"],["Ledger","accounts-books.html","book"]],
       cashier:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Accounts","accounts-dashboard.html#cash","cash"],["Bills","party-billing.html#cash","bill"]],
-      warehouse:[["Today","dashboard.html","home"],["Loading","loading-dispatch.html","truck"],["Inward","purchase-register.html","inbox"],["Stock","inventory.html","stock"]],
+      warehouse:[["Today","dashboard.html","home"],["Sales","loading-dispatch.html","truck"],["Purchase","purchase-register.html","inbox"],["Stock","inventory.html","stock"]],
       transport:[["Home","dashboard.html","home"],["Assign","transport-allocation.html","truck"],["Vehicles","fleet-master.html#vehicles","box"],["Drivers","fleet-master.html#drivers","users"]]
     };
     const permitted=new Set(menuForMe(role).flatMap(g=>g.items.map(i=>i.h.split("#")[0])));permitted.add("dashboard.html");
