@@ -1,5 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 23 December 2026 — Shop Location search finds self pickup parties (Mohit)
+A party whose every PO is SELF PICKUP is not in Pending, so a salesman searching its name only saw "No party matches". `lwb_party_shop_pickup()`
+(`lwb_party_shop_pickup_setup.sql`, read-only) returns these parties (salesman: own only). `party-shops.html` shows them only for a search, in their own
+group with the reason and "At shop" (`lwb_party_shop_save` allowed it already), plus a button when the match is in Saved shops. No change to the
+pending list, counts or tasks. Test: `tests/party-shop-task`.
+
 ## 23 December 2026 - All Listings: category-wise landing rate list (Mohit, voice)
 `listings.html` > **Rate list** opens `landing-list.js` (`LWBLandingList`): active packs under their SKU category (Pack, GR, Landing), tick boxes per category,
 Image (share sheet on a phone, else download) and Excel. Same page roles (Admin, Sales Head); no new table or RPC.
