@@ -6,6 +6,16 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 23 December 2026 - Print the whole trip: SKU summary + each party's PO (Mohit, voice)
+`warehouse-orders.html` only, no SQL. One vehicle often delivers to many parties; the sales side wanted one print with every SKU and its total quantity, and the separate POs as today.
+- Print PO (list and PO popup) on a PO whose trip (`dispatch_assignments.trip_id`) has 2+ POs opens a small choice: **Summary + POs**, **Summary**, **This PO only**. A PO alone on its trip prints at once, as before.
+  Several ticked POs + Print gives the same choice (**POs only** = the old bulk print), also before Transport is saved. "Print PO" from New Sales Order still prints that PO only.
+- Page 1 = vehicle, driver, Godown Manager, parties with quantity, every SKU with total quantity (and quantity per party up to 4 POs), Loaded tick. No amounts. It is added up from the same lines the PO pages print
+  (approved qty; loaded qty after loading). The PO pages are made by `printApprovedPO` unchanged. Rajnigandha trips print the summary as a 3 inch slip too; slips and A5 POs cannot be in one print (as before).
+- Party order: `dispatch_assignments.drop_no` (set in Transport Allocation, separate change) once that column exists; the title "Delivery order" shows only when every PO of the trip has one, else PO number order.
+- Summary alone is not counted in the PO print log. If the trip cannot be read, the PO prints as before.
+Test: `tests/trip-print` (real page, stand-in database).
+
 ## 23 December 2026 - Why the ERP was slow: heavy money calls and shop photos (Mohit)
 Mohit: "my application is very slow, I do not know why". Request logs of 22-23 Dec: one Admin Dashboard open = 73 calls (137 with browser pre-checks) in 5.5 s, and the last 3 s waited only for
 `lwb_bank_reco_preview` (median 2.6 s, 10% over 4.9 s), `lwb_party_ledger_bal` (1.6 s), `lwb_party_billing` (1.6 s) and `lwb_acc_dashboard` (0.9 s, called 3 times). They run together on 2 database processors.
