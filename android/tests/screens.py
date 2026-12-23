@@ -86,8 +86,8 @@ find("Welcome Back"); find("agree_box"); shot("2-login")
 tap("sign_in"); find("Enter your mobile number")
 tap("email"); adb("shell", "input", "text", "9999999999")
 tap("password"); adb("shell", "input", "text", "notreal"); shot("3-login-keyboard")
-adb("shell", "input", "keyevent", "111"); time.sleep(1)
-tap("sign_in"); find("Tick the box"); shot("4-login-not-ticked")
+adb("shell", "input", "keyevent", "66"); time.sleep(1)  # Done on the keyboard = Agree & Sign In
+find("Tick the box"); find("sign_in"); shot("4-login-not-ticked")
 tap("Show"); find("notreal")
 
 # Back = home, not out of the app

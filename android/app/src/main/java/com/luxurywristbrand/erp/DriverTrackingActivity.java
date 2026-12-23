@@ -298,10 +298,11 @@ public final class DriverTrackingActivity extends Activity {
 
     private void signIn() {
         String e=email.getText().toString().trim(),p=password.getText().toString();
+        hideKeyboard();
         if(e.isEmpty()||p.isEmpty()){loginError("Enter your mobile number (or email) and password.");return;}
         if(!agreeBox.isChecked()){loginError(getString(R.string.agree_first));return;}
         final int attempt=++attemptId;
-        hideKeyboard();loginError(null);signIn.setEnabled(false);signIn.setText("Checking login…");
+        loginError(null);signIn.setEnabled(false);signIn.setText("Checking login…");
         worker.execute(()->{
             String error=null;
             try{api.login(e,p);api.setAgreed();}
