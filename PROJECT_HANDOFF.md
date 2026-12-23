@@ -11,6 +11,16 @@
 - `lwb_location_record_setup.sql`: `lwb_location_day_history` (one row per driver per day, kept for good; filled back to 16 Dec, then nightly 00:20 IST by cron `lwb_location_day_save`), `lwb_location_status_log` (each on / off change, from now), `lwb_location_record(from, to)` Admin only.
 - Tests: `tests/live-tracking` (`record`, `page`, `shots.mjs`).
 
+## Daily sales report on WhatsApp to Admin (23 Dec 2026)
+
+- Mohit (voice): every evening the day's sales, Coca-Cola and Rajnigandha separately: by person (orders, cases, amount, total) and by SKU. Preview approved the same day.
+- `lwb_sales_day_whatsapp_setup.sql`: `lwb_sales_day_docs(date)` (the images), `_claim` (log kind `SALES_DAY`, once a day per image and Admin), `_tick` (cron `lwb_sales_day_whatsapp`,
+  every 5 minutes, sends from the set time for one hour, tries failed ones again), `_page / _save / _test` for `whatsapp-reports.html`. Edge Function `lwb-daily-whatsapp` body `{sales: date}`.
+- Own switch and time (`lwb_daily_wa_config.sales_on / sales_time`, 7 PM to start), not tied to Close Day.
+- The name is who took the order. Sales Targets credits the party's salesman, so the two can differ. Not approved orders are in the total and shown below it.
+- Orders entered after the last report show the next day as "After last report", not in that day's total.
+- Tests: `tests/daily-whatsapp/sales-day.test.mjs`.
+
 ## Reconciliation: every kind of entry on one page (23 Dec 2026)
 
 - Mohit (voice): one place for all reconciliation, and Verify becomes a part of it. Accounts > Reconciliation (`reconciliation.html` / `.js`), Accounts and Admin only.
