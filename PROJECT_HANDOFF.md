@@ -2,6 +2,18 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Driver enters goods returned by the party, optional (23 Dec 2026)
+
+- Mohit (voice): the driver may enter it himself; if he does not, the Godown Manager does. Optional now, compulsory later.
+- Same table as "Add return (no bill)" (`lwb_gate_returns`), new status `DRIVER`: no stock, no money. Godown presses Count (figures filled in) -> WAITING ->
+  Sales Head / salesman verifies -> stock, as before. `lwb_driver_party_return_setup.sql`: `lwb_driver_return_form / _save`, `lwb_gate_return_driver` (links the
+  godown's own entry to the driver's PO), changed `lwb_gate_return_add / _cancel / _list`, `lwb_dtrip_today` (box shows it once per PO).
+- One entry per party: an open driver entry stops a second one by the godown; after the godown's entry the driver cannot add.
+- Pages: `driver-app.js` (Delivered screen + Today total return box), `driver-returns.html` (Count to verify tab). Bell `DRIVER_RETURN_ENTRY` to the Godown Manager.
+- Godown form (Mohit): one line = SKU + one Reason dropdown + CS + pcs, instead of five boxes per SKU; the card lists only what came back. Same SKU with two reasons = two lines.
+- To make it compulsory later: ask "Goods returned? Yes / No" after each delivery and keep the No answer; nothing asks for it today.
+- Tests: `tests/driver-app/return.test.mjs`, `page.test.mjs`, `return-shots.mjs`.
+
 ## 23 December 2026 - Landing without ROI, ROI only where used; grade rates asked at the rate change (Mohit, voice)
 The company gives ROI (₹5) only when it is used on a party. So the landing is **always without ROI**, on every page, and ROI comes off once, only on a grade / party / PO line marked ROI. Replaces the main ROI notes below.
 - ROI of a pack (`LWBLandingList.roiOf`): own ROI (0 = none), else Company ROI (Rate & Scheme, `lwb_party_roi_settings`) unless a "No ROI" category. `lwb_rate_settings.roi_main` is kept but not used anywhere.

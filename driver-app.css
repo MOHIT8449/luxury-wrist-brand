@@ -101,6 +101,10 @@ body.da-away .da-rec{display:flex}
 .da-page label{font-weight:800;font-size:15.5px;margin-top:4px}
 .da-page input,.da-send input{width:100%;height:50px;border:1.5px solid #c6d0db;border-radius:13px!important;padding:0 13px;font:500 16px/1.2 inherit;font-family:inherit;background:#fff;color:#102947}
 .da-page .da-row .da-nm{font-size:15px}
+.da-kinds{display:flex;flex-wrap:wrap;gap:8px}
+.da .da-kinds button{flex:1 1 28%;min-height:46px;border:1.5px solid #c6d0db;border-radius:12px!important;background:#fff;color:var(--da-navy);font-weight:700;font-size:15px;box-shadow:none;padding:0 6px}
+.da .da-kinds button[aria-pressed=true]{background:var(--da-navy);border-color:var(--da-navy);color:#fff}
+.da-ret label{display:grid;gap:4px;min-width:0}.da-ret .da-list{padding:0}
 .da-send{display:flex;flex-direction:column;gap:8px}
 .da-send input{height:44px;font-size:15px;border-radius:10px!important}
 .da-send .hit{display:flex;gap:6px;flex-wrap:wrap}
