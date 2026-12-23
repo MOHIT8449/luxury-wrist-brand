@@ -5,7 +5,7 @@
 --   lwb_gate_bill_info(ids)              how many bills each PO has (not the numbers or amounts)
 --   lwb_gate_bill_check(order, lines)    lines [{no, amount}] -> {ok, lines:[{no, amount}]} true / false; never the right value
 --   lwb_gate_bill_tell(order, lines, vehicle)  bill does not match -> bell GATE_BILL to Accounts + Admin
---   lwb_gate_out_bills(ids, vehicle, checks, note, bills)  bills {"<order id>": [{no, amount}]}: all must match, then lwb_gate_out
+--   lwb_gate_out_bills(ids, vehicle, checks (not used), note, bills)  bills {"<order id>": [{no, amount}]}: all must match, then lwb_gate_out
 --   lwb_gate_bill_entries                what was typed at the gate, per PO (OUT / TOLD)
 -- Match: same number (spaces, capitals, leading zeros ignored; the last digits of LWB/26-27/3701 are enough), amount within ₹1.
 -- lwb_gate_out can no longer be called by a login directly, so the bill entry cannot be skipped. Admin's Out for delivery
@@ -149,7 +149,9 @@ BEGIN
       RAISE EXCEPTION 'Bill number or amount of % does not match Accounts.', v_no;
     END IF;
   END LOOP;
-  v_n := public.lwb_gate_out(p_ids, p_vehicle, coalesce(p_checks, '{}'::jsonb) || '{"bill": true}'::jsonb, p_note);
+  -- Mohit, 23 Dec 2026: bill number and amount is the only entry at the gate, no other tick. lwb_gate_out still asks for its two old
+  -- ticks, so they are passed here; "entry" in the register row says that nobody ticked the cases.
+  v_n := public.lwb_gate_out(p_ids, p_vehicle, '{"bill": true, "count": true, "entry": "BILL_ONLY"}'::jsonb, p_note);
   INSERT INTO public.lwb_gate_bill_entries(order_id, kind, vehicle_no, lines, by_user, by_name)
   SELECT DISTINCT i, 'OUT', left(p_vehicle,20), p_bills->i::text, auth.uid(), public.lwb_gate_name(auth.uid()) FROM unnest(p_ids) i;
   RETURN v_n;

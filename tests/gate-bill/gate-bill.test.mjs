@@ -35,7 +35,7 @@ await db.exec(sql); await db.exec(sql); // safe to run again
 const as = u => db.query("select set_config('request.jwt.claim.sub',$1,false)", [u]);
 const val = async (q, p) => Object.values((await db.query(q, p)).rows[0])[0];
 const check = (o, l) => val('select lwb_gate_bill_check($1,$2)', [o, JSON.stringify(l)]);
-const out = (ids, bills, checks = {count: true}) => val('select lwb_gate_out_bills($1,$2,$3,null,$4)', [ids, 'GJ05AB1234', checks, JSON.stringify(bills)]);
+const out = (ids, bills, checks = {}) => val('select lwb_gate_out_bills($1,$2,$3,null,$4)', [ids, 'GJ05AB1234', checks, JSON.stringify(bills)]);
 const L = (no, amount) => ({no, amount});
 
 test('number and amount are matched, and the right values are never told', async () => {
@@ -58,7 +58,6 @@ test('out only when every bill matches; the old call is closed to logins', async
   await as(gm);
   await assert.rejects(out([A, B], {[A]: [L('371', '12000')]}), /LXY-2 does not match/);
   await assert.rejects(out([C], {}), /Tally bill not made yet: LXY-3/);
-  await assert.rejects(out([A], {[A]: [L('371', '12000')]}, {}), /Tick both/);
   assert.equal(await val('select count(*)::int from lwb_gate_bill_entries'), 0);
   assert.equal(await out([A, B], {[A]: [L('371', '12000')], [B]: [L('55', '1000'), L('56', '2000')]}), 2);
   assert.equal(await val("select count(*)::int from sent where (checks->>'bill')::boolean"), 2);

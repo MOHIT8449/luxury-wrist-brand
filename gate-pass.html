@@ -253,8 +253,8 @@
     setInterval(billAgain,20000);
     function goState(c){
       const go=c&&c.querySelector("[data-a=out]");if(!go)return;
-      const ids=[...c.querySelectorAll("input[data-po]:checked")].map(i=>i.dataset.po),n=ids.length,pk=c.querySelector(".ckPallet");
-      go.disabled=!(n>0&&c.querySelector(".ckCount").checked&&(!pk.dataset.need||pk.checked)&&ids.every(bOk));go.textContent="🚚 Out for delivery ("+n+")";
+      const ids=[...c.querySelectorAll("input[data-po]:checked")].map(i=>i.dataset.po),n=ids.length;
+      go.disabled=!(n>0&&ids.every(bOk));go.textContent="🚚 Out for delivery ("+n+")";
     }
     let QK=new Map(),DP=new Set(); // DP: POs whose vehicle has no driver yet (lwb_driver_later_setup.sql)
     const GOTP=new Map(),otpHtml=c=>'<span class="code" title="Valid 30 minutes">'+esc(c)+'</span><small class="sub" style="color:var(--erp-muted)">tell the driver · 30 min</small>';
@@ -317,7 +317,7 @@
       el("help").innerHTML=HELP[tab];
     }
     const HELP={
-      out:"<b>Gate Pass duty:</b> stand at the gate when a loaded vehicle leaves. Take the Tally bill of each party, enter its <b>bill number and amount</b> (they must match Accounts), count the cases, give the bill to the driver, then press <b>Out for delivery</b>. A PO without its Tally bill cannot go out. Salesman, Sales Head and Admin see “Out for delivery” on the PO.",
+      out:"<b>Gate Pass duty:</b> stand at the gate when a loaded vehicle leaves. Take the Tally bill of each party, enter its <b>bill number and amount</b> (they must match Accounts), give the bill to the driver, then press <b>Out for delivery</b>. A PO without its Tally bill cannot go out. Salesman, Sales Head and Admin see “Out for delivery” on the PO.",
       pal:"<b>Pallets:</b> when a vehicle comes back, count the pallets / sheets of each party on it and press <b>Approve pallets</b>. Given − back = left with that party (its balance). If a party sends pallets back with its own vehicle, use <b>＋ Party pallets in</b> with photos; the Sales Head verifies it, then the party balance goes down.",
       ret:"<b>Market returns:</b> when the vehicle comes back, count each SKU: Good / Damage / Gasless / Leakage-Breakage / Expiry (rest = Short) and send for verify. The Sales Head or the salesman of the PO verifies; only then the goods go into stock. Sent back = count again.",
       pur:"<b>Purchase vehicle:</b> check every purchase vehicle before it is unloaded. <b>Check vehicle</b> = All OK, or short / damage / leakage / gasless per SKU with photos (kept out of saleable stock). <b>Mismatch</b> = wrong SKU, extra goods or goods not in the bill; Admin and Sales Head get it at once.",
@@ -345,7 +345,7 @@
             '</td><td>'+esc(o.party||"")+'<span class="sub-m">'+(o.loaded_at?"Loaded "+esc(ago(o.loaded_at))+" ago":"")+"</span></td><td>"+(o.bill_no?'<span class="erp-badge green">'+(canOut()?"✓ Made":esc(o.bill_no))+"</span>":'<span class="erp-badge red">Bill pending</span>')+(QK.has(o.order_id)?' <span class="erp-badge amber" title="Loaded qty differs from the PO">⚠ Sales Head qty OK pending</span>':"")+
             '</td><td class="n cs">'+cs(o.cases)+'</td><td class="hide-m gp-mut">'+(o.loaded_at?esc(tm(o.loaded_at))+" · "+esc(ago(o.loaded_at))+" ago":"")+(o.loaded_by?" · "+esc(o.loaded_by):"")+"</td></tr>"+(okOut(o)&&canOut()&&!dpend.length?billRow(o):"")).join("")+"</tbody></table>";
         if(dpend.length&&ok.length)h+='<div class="gp-foot gp-mut"><span class="erp-badge amber">👤 Driver pending</span> Pick a free driver for this vehicle first. Out for delivery opens after that.</div>';
-        else if(canOut()&&ok.length)h+='<div class="gp-foot"><label><input type="checkbox" class="ckCount"> Cases counted</label>'+(vp[0]+vp[1]?'<label><input type="checkbox" class="ckPallet" data-need="1"> ▦ '+esc(ps(vp[0],vp[1]))+' counted</label>':'<label><input type="checkbox" class="ckPallet"> Pallet / sheet <span class="opt">(if any)</span></label>')+'<span class="grow"></span>'+
+        else if(canOut()&&ok.length)h+='<div class="gp-foot"><span class="grow"></span>'+
           '<button type="button" class="sl-btn small go" data-a="out" disabled>🚚 Out for delivery ('+ok.length+")</button></div>";
         else if(!canOut()&&ok.length)h+='<div class="gp-foot gp-mut"><span class="erp-badge amber">👀 View only</span> Only today\'s gate duty holder (or Admin) presses Out for delivery. Call '+esc((B.holder&&B.holder.name)||"him")+' to send it.</div>';
         h+="</div>";
@@ -613,15 +613,14 @@
         '<label>Godown Manager *<select name="to" required><option value="">Pick…</option>'+gmOpts(h&&h.user_id)+'</select></label><label>Note<input name="note" maxlength="300" placeholder="e.g. Ramesh on leave, going home at 2 PM"></label>'+foot(assign?"Assign":"Hand over"),
         f=>{if(!f.to.value)throw Error("Pick the Godown Manager");return rpc(assign?"lwb_gate_assign":"lwb_gate_handover",{p_user:f.to.value,p_note:f.note.value||null})});
     }
-    function outDlg(card){
-      const ids=[...card.querySelectorAll("input[data-po]:checked")].map(i=>i.dataset.po);
+    // Bill number + amount is the only entry (Mohit, 23 Dec 2026): all bills match -> one press sends the vehicle out. ↩ takes it back.
+    async function outSend(card){
+      const ids=[...card.querySelectorAll("input[data-po]:checked")].map(i=>i.dataset.po),v=card.dataset.veh;
       if(!ids.length)return ERPShell.toast("Pick a PO","error");
-      const rows=(B.out_wait||[]).filter(o=>ids.includes(o.order_id)),v=card.dataset.veh;
-      const checks={bill:true,count:card.querySelector(".ckCount").checked,pallet:card.querySelector(".ckPallet").checked};
-      dialog("<h3>🚚 Out for delivery · "+esc(v)+"</h3><p>"+rows.length+" PO · "+cs(rows.reduce((s,o)=>s+num(o.cases),0))+" CS leave the godown now ("+esc(tm(new Date()))+").</p>"+
-        '<div class="gp-sum">'+rows.map(o=>"<b>"+esc(o.order_no)+"</b> "+esc(o.party||"")+" · Bill "+esc(BT.get(o.order_id).rows.map(x=>x.no.trim()+" ₹"+x.amount.trim()).join(", "))+" · "+cs(o.cases)+" CS").join("<br>")+"</div>"+
-        '<label>Note<input name="note" maxlength="300" placeholder="optional, e.g. 4 pallets on the vehicle"></label>'+foot("✓ Out for delivery"),
-        async f=>{const n=await rpc("lwb_gate_out_bills",{p_ids:ids,p_vehicle:v==="—"?null:v,p_checks:checks,p_note:f.note.value||null,p_bills:Object.fromEntries(ids.map(i=>[i,BT.get(i).rows]))});ids.forEach(i=>BT.delete(i));ERPShell.toast(n+" PO out for delivery · "+v+(v==="—"?"":await otpAfterOut(v)))});
+      const go=card.querySelector("[data-a=out]");if(busy)return;busy=true;go.disabled=true;
+      try{const n=await rpc("lwb_gate_out_bills",{p_ids:ids,p_vehicle:v==="—"?null:v,p_checks:{},p_note:null,p_bills:Object.fromEntries(ids.map(i=>[i,BT.get(i).rows]))});
+        ids.forEach(i=>BT.delete(i));ERPShell.toast(n+" PO out for delivery · "+v+(v==="—"?"":await otpAfterOut(v)));busy=false;await load()}
+      catch(x){ERPShell.toast(err(x),"error");goState(card)}finally{busy=false}
     }
     function undoDlg(id){
       const o=(B.out_today||[]).find(x=>x.order_id===id);if(!o)return;
@@ -660,7 +659,7 @@
         else if(a==="cancelH"){busy=true;await rpc("lwb_gate_cancel",{p_id:B.pending.id})}
         else if(a==="hand")return handDlg(false);
         else if(a==="assign")return handDlg(true);
-        else if(a==="out")return outDlg(b.closest(".gp-card"));
+        else if(a==="out")return outSend(b.closest(".gp-card"));
         else if(a==="dlpick")return LWBDriverLater.pick({db:client,ids:b.dataset.ids.split(","),vehicle:b.closest(".gp-card").dataset.veh,onDone:async r=>{ERPShell.toast("✓ "+(r.driver_name||"Driver")+" takes "+(r.vehicle_no||""));await load()}});
         else if(a==="undo")return undoDlg(b.dataset.po);
         else if(a==="pcheck")return LWBPurchaseDamage.form({client,id:b.closest("tr").dataset.bill,role:me.role,onDone:load});

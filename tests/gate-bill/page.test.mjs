@@ -28,15 +28,14 @@ for (const [name, width, height] of [['phone', 390, 1240], ['web', 1366, 800]]) 
   const go = p.locator('[data-veh="GJ05AB1234"] [data-a=out]'), text = () => p.locator('#view').innerText();
   assert.doesNotMatch(await text(), /3701|3702/, 'the person who types does not see the number of Accounts');
   assert.equal(await p.locator('tr.gp-bl').count(), 2, 'no entry for a PO without a bill');
-  await p.check('[data-veh="GJ05AB1234"] .ckCount'); assert.ok(await go.isDisabled());
+  assert.ok(await go.isDisabled()); assert.equal(await p.locator('.gp-foot input').count(), 0, 'nothing else to tick');
   await fill(p, 'a', [['3701', '45,200']]); await p.waitForSelector('tr[data-bo=a] .gp-bs.gb-y'); assert.ok(await go.isDisabled(), 'second party still open');
   await shot(p, `1-half-${name}`);
   await fill(p, 'b', [['3702', '31000'], ['88', '4500']]); await p.waitForSelector('tr[data-bo=b] .gp-bs.gb-y'); assert.ok(await go.isEnabled());
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
   await shot(p, `2-matched-${name}`);
-  await go.click(); await p.waitForSelector('dialog[open]'); assert.match(await p.locator('dialog[open]').innerText(), /3701 ₹45,200/);
-  await p.click('dialog[open] [type=submit]'); await p.waitForTimeout(300);
-  const [c] = await calls(p, 'lwb_gate_out_bills');
+  await go.click(); await p.waitForTimeout(300); assert.equal(await p.locator('dialog[open]').count(), 0);
+  const all = await calls(p, 'lwb_gate_out_bills'), c = all[0]; assert.equal(all.length, 1);
   assert.deepEqual(c.p_ids, ['a', 'b']); assert.deepEqual(c.p_bills, {a: [{no: '3701', amount: '45,200'}], b: [{no: '3702', amount: '31000'}, {no: '88', amount: '4500'}]});
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -44,7 +43,6 @@ for (const [name, width, height] of [['phone', 390, 1240], ['web', 1366, 800]]) 
 for (const [name, width, height] of [['phone', 390, 1240], ['web', 1366, 800]]) test(`mismatch stops the vehicle, Accounts is told (${name})`, async () => {
   const bad = {ok: false, lines: [{no: true, amount: false}]};
   const {p, ctx, errors} = await open(b, srv.base, 'gate-pass.html', fx({a: {data: bad}, b: {data: okB}}), {width, height, query: '?tab=out', scale: process.env.SHOTS ? 2 : 1});
-  await p.check('[data-veh="GJ05AB1234"] .ckCount');
   await fill(p, 'b', [['3702', '31000'], ['88', '4500']]); await fill(p, 'a', [['3701', '45900']]); await p.waitForSelector('tr[data-bo=a] .gp-bs.gb-n');
   assert.match(await p.locator('tr[data-bo=a] .gp-bs').innerText(), /Amount does not match Accounts/);
   assert.ok(await p.locator('[data-veh="GJ05AB1234"] [data-a=out]').isDisabled());
