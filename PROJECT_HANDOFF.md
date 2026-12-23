@@ -1,5 +1,15 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 23 December 2026 - Button motion: 12 animations in our colours (Mohit, reference video)
+`lwb-motion.css` + `lwb-motion.js` (`LWBMotion`), loaded after `lwb-neon.css` by `erp-shell.js` and by the public pages (not Cashbook). Look only: no click is
+delayed or blocked. Effects are layers drawn over the control, so page code that rewrites a button is safe. "Reduce motion" on the device turns all off.
+- Website and login: liquid fill (all buttons), Order Now = split arrow (`.lm-split`), Become a Partner = text roll (`data-roll`), Contact Us leans to the mouse (`.lm-mag`).
+- ERP: orange buttons are raised pills (shadow = `--lm-3d`, read by the main-button rule in `lwb-neon.css`), ripple from the touched point, sliding tab pill
+  (groups in `SEG`; a new tab group: add its class there), glow on dashboard tiles (`GLOW` or `data-glow`), springing icons in the phone bottom bar and top bar.
+- Working / done: a light runs round a button that is `aria-busy` or switched off and says "Saving..."; `LWBMotion.progress(btn,label)` = real count (Documents PDF,
+  Excel import, share page Download all); green tick burst on `lwb-confirmed`, `alert()` / `toast` of a success, or `LWBMotion.done(btn)`. Never on a failure.
+Test: `tests/button-motion`.
+
 ## 23 December 2026 - Logo colours on the whole website and ERP (Mohit)
 Black / lime (and the older teal / gold left in pages) is now navy `#102947` (from the logo), neon orange `#ff6a13` and white. `lwb-neon.css` is still the
 last sheet on every page and holds the tokens (`--nl-navy`, `--nl-orange`, `--nl-deep`, ...). Hard-coded colours in all pages, scripts, charts, print layouts

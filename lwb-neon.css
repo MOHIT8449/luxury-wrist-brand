@@ -124,7 +124,7 @@
     .erp-dlg:not(.danger,.error) .erp-dlg-ok
   ):not(:disabled,[aria-disabled="true"],.danger,.error,.delete,.red,.redf,.reject,.warn,.cancel,.del,.remove,.negative,.bad,.dangerous,[data-delete],.ghost,.secondary,.btn-red,.btn-danger) {
     background:var(--nl-orange)!important;color:var(--nl-navy)!important;border-color:var(--nl-edge)!important;
-    box-shadow:0 1px 3px #ff6a1333!important;text-shadow:none!important
+    box-shadow:var(--lm-3d,0 1px 3px #ff6a1333)!important;text-shadow:none!important
   }
   html body.erp.erp-corp:not(.erp-hc) :is(.po-tabs .po-tab.on,.po-tab.on,.hc-tab.active,.erp-pill.active,.ab-tabs button.on,.acx-tabs button.on,.hub-tabs button.on) :is(.pt-l,b,.n,svg):not(.red,.danger,.error) {
     color:var(--nl-navy)!important
