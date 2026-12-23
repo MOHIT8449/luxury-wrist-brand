@@ -1,5 +1,10 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 23 December 2026 - Out for delivery: map removed (Mohit)
+PO / Sales > Out: `out-fleet.js` no longer loads Leaflet or draws a map / GPS trail. Kept: vehicle count, one card per vehicle (POs, last GPS time), Refresh GPS,
+one-minute refresh, same roles (Admin, Sales Head, Godown Manager). Tapping a card lists its POs and speed. Unchanged: the small map inside a single PO
+(`po-live-map.js`), Live Tracking, Vehicle GPS and GPS recording from driver phones. Test: `tests/out-fleet`.
+
 ## 23 December 2026 - Button motion: 12 animations in our colours (Mohit, reference video)
 `lwb-motion.css` + `lwb-motion.js` (`LWBMotion`), loaded after `lwb-neon.css` by `erp-shell.js` and by the public pages (not Cashbook). Look only: no click is
 delayed or blocked. Effects are layers drawn over the control, so page code that rewrites a button is safe. "Reduce motion" on the device turns all off.
