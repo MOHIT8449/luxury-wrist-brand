@@ -5,6 +5,12 @@
 - Mohit's photo: Gate Pass Out for delivery said "permission denied for function lwb_gate_out". The phone had the page from before PR 959 with the new bottom bar: Back / app opened again takes the page kept by the browser without asking the server (repeated in `tests/old-page`).
 - `sw.js`: a page open always asks the server (`cache: "no-cache"`). `erp-shell.js` (end, "Old page guard"): compares the scripts of the open page with the server after opening, when the app comes back to the front and every 10 minutes. Untouched page: one automatic refresh. Page in use: bar "This page is an old copy" with Refresh, nothing typed is lost.
 
+## Android app: location notice before the permission (23 Dec 2026)
+
+- Google Play wants a clear notice in the app before background location ("Allow all the time") is asked; the app had none since 21 Nov.
+- A tracked login (drivers) sees it once after Login, and once after updating: **I agree** saves the time (`lwb_gps_agree`) and goes on, **Not now** closes the app.
+- **New APK / AAB needed.** Mohit uploads the `.aab` to the existing Closed testing track and fills the location form there. No SQL change.
+
 ## Live Tracking: Google map + location record (23 Dec 2026)
 
 - Mohit (voice): Google Maps here; a record of who did not turn location on; whoever has it on must show on the map.
