@@ -555,7 +555,7 @@
     if(document.querySelector('link[rel="manifest"]'))return;
     const add=(tag,attrs)=>{const n=document.createElement(tag);for(const k in attrs)n.setAttribute(k,attrs[k]);document.head.appendChild(n)};
     add("link",{rel:"manifest",href:"manifest.webmanifest"});
-    add("meta",{name:"theme-color",content:"#002f37"});
+    add("meta",{name:"theme-color",content:"#102947"});
     add("link",{rel:"apple-touch-icon",href:"app-icon-192.png"});
     add("meta",{name:"apple-mobile-web-app-capable",content:"yes"});
   }
@@ -832,7 +832,7 @@
     if(!document.getElementById("lwbNeonCss")){
       const theme=document.createElement("link");
       theme.id="lwbNeonCss";theme.rel="stylesheet";theme.media="screen";
-      theme.href="lwb-neon.css?v=20261222nl1";document.head.appendChild(theme);
+      theme.href="lwb-neon.css?v=20261223nv";document.head.appendChild(theme);
     }
     const can=h=>groups.some(g=>g.items.some(i=>i.h.split("#")[0]===h));
     const fsBtns='<span class="erp-fs" role="group" aria-label="Text size">'+["A-","A","A+"].map((t,n)=>'<button type="button" data-fs="'+n+'" aria-label="Text size '+t+'">'+t+"</button>").join("")+"</span>";
@@ -1516,7 +1516,7 @@
       // Phone: the top bar has no room for a full name, so a short word shows (All / COCA / RAJNI);
       // tapping opens the normal list with the full names.
       const short=n=>String(n||"").trim().split(/[\s\-_/.]+/)[0].slice(0,5)||String(n||"").slice(0,5);
-      const paint=id=>{const b=list.find(x=>x.id===id);box.style.setProperty("--bc",b?b.color||"#c9b26a":"#c9b26a");box.classList.toggle("on",!!b);
+      const paint=id=>{const b=list.find(x=>x.id===id);box.style.setProperty("--bc",b?b.color||"#ff6a13":"#ff6a13");box.classList.toggle("on",!!b);
         const l=box.querySelector(".bp-l");if(l)l.textContent=b?short(b.name):"All"};
       const v=window.LWBBrand.get(list);
       const sel=document.createElement("select");sel.setAttribute("aria-label","Brand (whole site)");sel.title="Brand for every page";
@@ -1548,10 +1548,10 @@
       "body.erp-slim .erp-top .erp-search,body.erp-slim .erp-top>.erp-brandpick,body.erp-slim .erp-top>.erp-datepick,body.erp-slim .erp-top .erp-user>.who,body.erp-slim .erp-top .erp-quick{display:none!important}"+
       "body.erp-slim .erp-top .erp-user{margin-left:auto;gap:8px;position:relative}"+
       "body.erp-slim .erp-top .erp-avatar{display:grid!important;place-items:center;cursor:pointer;flex:none;position:relative}"+
-      "body.erp-slim .erp-top .erp-avatar[aria-expanded=true]{box-shadow:0 0 0 3px rgba(228,199,122,.6)}"+
-      ".erp-mm{position:absolute;top:calc(100% + 8px);right:0;z-index:4600;width:290px;max-width:calc(100vw - 16px);border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,.3);border:1px solid rgba(201,178,106,.45);padding:8px;display:grid;gap:2px;text-align:left;cursor:default}"+
+      "body.erp-slim .erp-top .erp-avatar[aria-expanded=true]{box-shadow:0 0 0 3px rgba(255,179,133,.6)}"+
+      ".erp-mm{position:absolute;top:calc(100% + 8px);right:0;z-index:4600;width:290px;max-width:calc(100vw - 16px);border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,.3);border:1px solid rgba(255,106,19,.45);padding:8px;display:grid;gap:2px;text-align:left;cursor:default}"+
       ".erp-mm[hidden]{display:none}"+
-      ".erp-mm-h{display:flex;align-items:center;gap:10px;padding:6px 8px 10px;border-bottom:1px solid rgba(201,178,106,.35);margin-bottom:4px}"+
+      ".erp-mm-h{display:flex;align-items:center;gap:10px;padding:6px 8px 10px;border-bottom:1px solid rgba(255,106,19,.35);margin-bottom:4px}"+
       ".erp-mm-h b{display:block;font-size:14px;line-height:1.2}.erp-mm-h small{display:block;font-size:11px;letter-spacing:.06em;font-weight:700;opacity:.75}"+
       ".erp-mm-row{display:flex;align-items:center;gap:10px;min-height:40px;padding:3px 8px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:600}"+
       ".erp-mm-row:hover,.erp-mm-row:focus-within{background:rgba(255,255,255,.1)}"+
@@ -1561,15 +1561,15 @@
       ".erp-mm-s{display:flex;align-items:center;gap:10px;min-height:40px;padding:3px 8px;border-radius:8px;border:0;background:none;color:inherit;font:600 13.5px var(--erp-font,inherit);cursor:pointer;width:100%;text-align:left}"+
       ".erp-mm-s:hover{background:rgba(255,255,255,.1)}.erp-mm-s svg{width:18px;height:18px;flex:none;margin:0 11px}"+
       ".erp-filters{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}"+
-      ".erp-filters :is(.erp-brandpick,.erp-datepick){margin:0;background:#fff!important;border:1px solid #d9cfae!important;color:#1f2a33!important;height:34px}"+
-      ".erp-filters :is(.erp-brandpick,.erp-datepick) select{color:#1f2a33!important;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a6a1c' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")!important}"+
+      ".erp-filters :is(.erp-brandpick,.erp-datepick){margin:0;background:#fff!important;border:1px solid #b8c2cf!important;color:#1f2a33!important;height:34px}"+
+      ".erp-filters :is(.erp-brandpick,.erp-datepick) select{color:#1f2a33!important;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b84300' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")!important}"+
       ".erp-filters select{height:30px!important;min-height:30px!important;padding:0 20px 0 0!important;font-size:13px!important;line-height:30px!important;border:0!important;box-shadow:none!important}"+
-      ".erp-filters .erp-datepick>svg{stroke:#8a6a1c!important}.erp-filters .erp-datepick .dp-c{color:#8a6a1c!important;border-left-color:#e2d6b2!important}"+
+      ".erp-filters .erp-datepick>svg{stroke:#b84300!important}.erp-filters .erp-datepick .dp-c{color:#b84300!important;border-left-color:#ffb385!important}"+
       ".erp-filters :is(.erp-brandpick .bp-l,.erp-datepick .dp-l){color:#1f2a33!important}"+
-      ".erp-filters .erp-datepick .dp-rg{font-size:12px;font-weight:700;color:#0f5d4a;padding:0 6px 0 2px;white-space:nowrap}"+
+      ".erp-filters .erp-datepick .dp-rg{font-size:12px;font-weight:700;color:#163356;padding:0 6px 0 2px;white-space:nowrap}"+
       "body:has([data-lwb-period-chips]) #dashboard .erp-filters .erp-datepick{display:none!important}"+   // Dashboard home has its own Today / 7 / 30 chips on the same LWBPeriod
       ".erp-bc.erp-bc-f{display:flex;align-items:center;flex-wrap:wrap;gap:6px}"+
-      ".erp-mm .erp-mm-out{display:none;border-top:1px solid rgba(201,178,106,.35);border-radius:0 0 8px 8px;margin-top:4px}"+
+      ".erp-mm .erp-mm-out{display:none;border-top:1px solid rgba(255,106,19,.35);border-radius:0 0 8px 8px;margin-top:4px}"+
       "@media(max-width:760px){.erp-mm .erp-mm-out{display:flex}.erp-mm{position:fixed;top:56px;right:8px}.erp-filters{gap:6px}.erp-filters .erp-datepick{max-width:none}"+
       " body.erp-slim.erp-compact .erp-top .erp-avatar{width:34px;height:34px;font-size:14px}}";
       document.head.appendChild(st)}

@@ -19,16 +19,16 @@
     const s=document.createElement("style");s.textContent=
       ".pm{border:1px solid #dfe5ec;border-radius:10px;overflow:hidden;margin:10px 0;background:#fff}"+
       ".pm-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;font-size:12.5px;color:#56677a;border-bottom:1px solid #eef1f5}"+
-      ".pm-top b{color:#1f2a37}.pm-top .grow{flex:1}.pm-top a{color:#1d5fbf;font-weight:700;text-decoration:none;white-space:nowrap}"+
+      ".pm-top b{color:#1b2f4b}.pm-top .grow{flex:1}.pm-top a{color:#235695;font-weight:700;text-decoration:none;white-space:nowrap}"+
       ".pm-bd{font-size:11px;font-weight:800;border-radius:10px;padding:2px 8px;white-space:nowrap}"+
       ".pm-bd.run{background:#e3f3ea;color:#16803c}.pm-bd.idle{background:#fff2dc;color:#8a5a00}.pm-bd.off{background:#fdecef;color:#c0262d}.pm-bd.lost{background:#eef1f5;color:#56677a}.pm-bd.ok{background:#16803c;color:#fff}"+
-      ".pm-km{font-size:15px;font-weight:800;color:#1465d4;white-space:nowrap}"+
-      ".pm-map{height:220px;background:#eef0ea}"+
+      ".pm-km{font-size:15px;font-weight:800;color:#235695;white-space:nowrap}"+
+      ".pm-map{height:220px;background:#ebedef}"+
       ".pm-msg{padding:10px;font-size:12.5px;color:#56677a}"+
       ".pm-mk{display:grid;place-items:center;border-radius:50%;color:#fff;font:15px/1 Arial;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}"+
       ".pm-pin{width:24px;height:24px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.4)}"+
       ".pm-pin span{transform:rotate(45deg);color:#fff;font:800 11px/1 Arial}.pm-pin.g{background:#16803c}.pm-pin.p{background:#c0262d}"+
-      ".leaflet-tooltip.pm-lbl{background:#111;color:#fff;border:0;border-radius:4px;font:700 11px/1.1 Arial,sans-serif;padding:3px 6px}.leaflet-tooltip.pm-lbl:before{border-top-color:#111}"+
+      ".leaflet-tooltip.pm-lbl{background:#102947;color:#fff;border:0;border-radius:4px;font:700 11px/1.1 Arial,sans-serif;padding:3px 6px}.leaflet-tooltip.pm-lbl:before{border-top-color:#111}"+
       "@media(max-width:560px){.pm-map{height:190px}}";
     document.head.appendChild(s);
   }
@@ -108,7 +108,7 @@
       google(r.maps_key).then(okG=>{if(okG&&map&&L.gridLayer.googleMutant){const gl=L.gridLayer.googleMutant({type:"roadmap",maxZoom:21});gl.addTo(map);map.removeLayer(base);base=gl}});
       const pts=[[v.lat,v.lng]];
       const pin=(c,txt)=>L.divIcon({className:"",html:'<div class="pm-pin '+c+'"><span>'+txt+"</span></div>",iconSize:[24,24],iconAnchor:[4,28]});
-      if(road.length>1){L.polyline(road,{color:"#1465d4",weight:4,opacity:.85}).addTo(map);pts.push(...road)}
+      if(road.length>1){L.polyline(road,{color:"#235695",weight:4,opacity:.85}).addTo(map);pts.push(...road)}
       if(g){L.marker([g.lat,g.lng],{icon:pin("g","G")}).bindTooltip("Godown").addTo(map);pts.push([g.lat,g.lng])}
       if(trip&&trip.lat!=null){
         L.marker([trip.lat,trip.lng],{icon:pin("p",reached?"✓":"P"),zIndexOffset:200}).bindTooltip(esc(trip.party_name),{className:"pm-lbl",direction:"right",offset:[14,-14],permanent:true}).addTo(map);

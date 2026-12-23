@@ -11,13 +11,13 @@
   };
   let shown=null,onOkFn=null,client=null;
   const css=`.lwbp{position:fixed;inset:0;z-index:2147483000;background:#f4f6f8;display:flex;align-items:center;justify-content:center;padding:16px;font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1d2733}
-  .lwbp-c{background:#fff;border:1px solid #dfe4ea;border-radius:14px;max-width:420px;width:100%;padding:22px 18px;text-align:center;box-shadow:0 8px 28px rgba(0,47,55,.08)}
-  .lwbp-i{font-size:40px;line-height:1}.lwbp h2{font-size:19px;margin:10px 0 6px;color:#002f37}
+  .lwbp-c{background:#fff;border:1px solid #dfe4ea;border-radius:14px;max-width:420px;width:100%;padding:22px 18px;text-align:center;box-shadow:0 8px 28px rgba(16,41,71,.08)}
+  .lwbp-i{font-size:40px;line-height:1}.lwbp h2{font-size:19px;margin:10px 0 6px;color:#102947}
   .lwbp p{margin:0 0 6px;color:#445;font-size:14px}.lwbp .en{color:#7a8592;font-size:12.5px}
   .lwbp-t{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px;font-size:13px}
-  .lwbp-t span{background:#f1f4f7;border-radius:999px;padding:4px 10px;color:#334}.lwbp-t b{color:#002f37}
-  .lwbp-b{display:flex;gap:8px;margin-top:14px}.lwbp-b button{flex:1;height:44px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer;border:1.5px solid #002f37}
-  .lwbp-go{background:#002f37;color:#fff}.lwbp-out{background:#fff;color:#002f37}.lwbp-b button:disabled{opacity:.6}
+  .lwbp-t span{background:#f1f4f7;border-radius:999px;padding:4px 10px;color:#334}.lwbp-t b{color:#102947}
+  .lwbp-b{display:flex;gap:8px;margin-top:14px}.lwbp-b button{flex:1;height:44px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer;border:1.5px solid #102947}
+  .lwbp-go{background:#102947;color:#fff}.lwbp-out{background:#fff;color:#102947}.lwbp-b button:disabled{opacity:.6}
   .lwbp-m{min-height:18px;margin-top:8px;font-size:13px;font-weight:600}.lwbp-m.bad{color:#b00020}.lwbp-m.ok{color:#0f7a3a}`;
   const tm=v=>{if(!v)return"";const d=new Date(String(v).replace(" ","T"));return isNaN(d)?"":d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})};
   const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));

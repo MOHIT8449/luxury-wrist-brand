@@ -17,31 +17,31 @@
   function css(){
     if(document.getElementById("lwbDialCss"))return;
     const s=document.createElement("style");s.id="lwbDialCss";
-    s.textContent=`.dl-back{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:960;display:flex;align-items:flex-start;justify-content:center;padding:5vh 10px;overflow:auto}
-.dl-pop{width:min(440px,100%);background:#fff;border-radius:12px;box-shadow:0 24px 60px rgba(15,23,42,.3);color:#1f2a37;font-size:14px}
+    s.textContent=`.dl-back{position:fixed;inset:0;background:rgba(16,41,71,.45);z-index:960;display:flex;align-items:flex-start;justify-content:center;padding:5vh 10px;overflow:auto}
+.dl-pop{width:min(440px,100%);background:#fff;border-radius:12px;box-shadow:0 24px 60px rgba(16,41,71,.3);color:#1b2f4b;font-size:14px}
 .dl-h{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #e3e7ec}.dl-h h3{margin:0;font-size:16px;flex:1;min-width:0}
 .dl-h h3 small{display:block;font-size:12px;color:#6b7785;font-weight:500}
 .dl-x{border:1px solid #e3e7ec;background:#fff;border-radius:6px;width:32px;height:32px;font-size:15px;cursor:pointer;flex:none}
 .dl-b{padding:10px 14px;display:grid;gap:9px}
 .dl-b label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#4b5763;font-weight:600;min-width:0}
-.dl-b input,.dl-b select{height:38px;border:1.5px solid #d5dbe1;border-radius:6px;padding:0 9px;font:inherit;font-size:15px;width:100%;box-sizing:border-box;background:#fff;color:#1f2a37;min-width:0}
+.dl-b input,.dl-b select{height:38px;border:1.5px solid #d5dbe1;border-radius:6px;padding:0 9px;font:inherit;font-size:15px;width:100%;box-sizing:border-box;background:#fff;color:#1b2f4b;min-width:0}
 .dl-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dl-wa{background:#e7fbe0;border-radius:8px;padding:8px 10px;font-size:12.5px;white-space:pre-line;color:#1f3a1a;overflow-wrap:anywhere}
 .dl-hint{font-size:12px;color:#6b7785;margin:0}
 .dl-name{font-size:12.5px;margin:0;padding:7px 9px;border-radius:8px;background:#eef7f1;color:#1d4d33}.dl-name b{letter-spacing:.2px}
 .dl-err{background:#ffebeb;color:#9b2020;padding:7px 10px;border-radius:6px;font-size:13px}
 .dl-ft{display:flex;gap:6px;padding:10px 14px;border-top:1px solid #e3e7ec}
-.dl-ft button{height:40px;padding:0 10px;border-radius:6px;border:1px solid #e3e7ec;background:#fff;color:#1f2a37;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;flex:1 1 0;min-width:0;white-space:nowrap}
+.dl-ft button{height:40px;padding:0 10px;border-radius:6px;border:1px solid #e3e7ec;background:#fff;color:#1b2f4b;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;flex:1 1 0;min-width:0;white-space:nowrap}
 .dl-ft .wa{background:#1f9d55;border-color:#1f9d55;color:#fff;flex:2 1 0}
-.dl-bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:965;width:min(520px,calc(100% - 20px));background:#fff;border:1px solid #d5dbe1;border-radius:12px;box-shadow:0 14px 40px rgba(15,23,42,.25);padding:9px 11px;font-size:13.5px;color:#1f2a37}
+.dl-bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:965;width:min(520px,calc(100% - 20px));background:#fff;border:1px solid #d5dbe1;border-radius:12px;box-shadow:0 14px 40px rgba(16,41,71,.25);padding:9px 11px;font-size:13.5px;color:#1b2f4b}
 .dl-bar .t{display:flex;gap:6px;align-items:center;margin-bottom:7px}.dl-bar .t b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dl-bar .t button{border:0;background:none;font-size:16px;cursor:pointer;color:#6b7785}
-.dl-chips{display:flex;flex-wrap:wrap;gap:5px}.dl-chips button{border:1px solid #d5dbe1;background:#fff;border-radius:15px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:#1f2a37}
-.dl-chips button.on{background:#00434d;border-color:#00434d;color:#fff}
+.dl-chips{display:flex;flex-wrap:wrap;gap:5px}.dl-chips button{border:1px solid #d5dbe1;background:#fff;border-radius:15px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:#1b2f4b}
+.dl-chips button.on{background:#1a4170;border-color:#1a4170;color:#fff}
 .dl-note{display:flex;gap:6px;margin-top:7px}.dl-note input{flex:1;min-width:0;height:34px;border:1.5px solid #d5dbe1;border-radius:6px;padding:0 8px;font:inherit;font-size:14px}
-.dl-note button{height:34px;border-radius:6px;border:0;background:#00434d;color:#fff;font-weight:700;padding:0 12px;cursor:pointer}
+.dl-note button{height:34px;border-radius:6px;border:0;background:#1a4170;color:#fff;font-weight:700;padding:0 12px;cursor:pointer}
 .dl-rb{display:inline-flex;gap:4px;align-items:center;flex-wrap:nowrap}
-.dl-rb>button{height:30px!important;min-height:0!important;min-width:34px!important;padding:0 9px!important;border-radius:6px!important;border:1px solid #d5dbe1!important;background:#fff!important;cursor:pointer;font:inherit;font-size:13px!important;font-weight:700!important;color:#1f2a37!important;white-space:nowrap;box-shadow:none!important;line-height:1!important}
+.dl-rb>button{height:30px!important;min-height:0!important;min-width:34px!important;padding:0 9px!important;border-radius:6px!important;border:1px solid #d5dbe1!important;background:#fff!important;cursor:pointer;font:inherit;font-size:13px!important;font-weight:700!important;color:#1b2f4b!important;white-space:nowrap;box-shadow:none!important;line-height:1!important}
 .dl-rb>button.c{background:#13824a!important;border-color:#13824a!important;color:#fff!important;padding:0 12px!important}
 .dl-rb small{display:block;font-size:11.5px;color:#6b7785}
 .dl-cb{display:inline-flex!important;align-items:center;justify-content:center;gap:2px;height:26px!important;min-height:0!important;min-width:30px!important;width:auto!important;padding:0 7px!important;margin:0 0 0 5px!important;border:1px solid #13824a!important;background:#e9f7ef!important;color:#13824a!important;border-radius:6px!important;font:inherit;font-size:13px!important;font-weight:700!important;line-height:1!important;cursor:pointer;vertical-align:middle;flex:none!important;box-shadow:none!important;white-space:nowrap}
@@ -50,16 +50,16 @@
 .dl-cb.lead[hidden]{display:inline-flex!important;visibility:hidden}
 .dl-ln{display:inline-flex;align-items:flex-start;gap:0;max-width:100%;vertical-align:top}.dl-nm{min-width:0;overflow-wrap:anywhere;padding-top:3px}
 .dl-ln~small,.dl-cb.lead~small{padding-left:36px}
-.dl-pc{position:fixed;right:14px;top:132px;z-index:966;width:300px;max-width:calc(100% - 20px);background:#fff;border:1.5px solid #13824a;border-radius:12px;box-shadow:0 14px 40px rgba(15,23,42,.25);padding:10px 12px;font-size:13px;color:#1f2a37}
+.dl-pc{position:fixed;right:14px;top:132px;z-index:966;width:300px;max-width:calc(100% - 20px);background:#fff;border:1.5px solid #13824a;border-radius:12px;box-shadow:0 14px 40px rgba(16,41,71,.25);padding:10px 12px;font-size:13px;color:#1b2f4b}
 .dl-pc .t{display:flex;gap:6px;align-items:center}.dl-pc .t b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .dl-pc .t button{border:0;background:none;font-size:16px;cursor:pointer;color:#6b7785}
 .dl-pc .n{font-size:20px;font-weight:800;color:#13824a;letter-spacing:.5px;margin:2px 0}
 .dl-pc p{margin:0 0 8px;color:#4b5763;font-size:12.5px}
-.dl-pc .b{display:flex;gap:5px}.dl-pc .b button{flex:1 1 0;min-width:0;height:32px;border:1px solid #d5dbe1;border-radius:6px;background:#fff;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;color:#1f2a37}
+.dl-pc .b{display:flex;gap:5px}.dl-pc .b button{flex:1 1 0;min-width:0;height:32px;border:1px solid #d5dbe1;border-radius:6px;background:#fff;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;color:#1b2f4b}
 .dl-pc .b button[data-tel]{background:#13824a;border-color:#13824a;color:#fff}
 .dl-steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:7px}
 .dl-steps li{display:flex;gap:8px;align-items:flex-start;counter-increment:s;font-size:13px;line-height:1.4}
-.dl-steps li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;background:#00434d;color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
+.dl-steps li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;background:#1a4170;color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
 .dl-steps li span{flex:none;width:44px;font-size:11px;font-weight:800;color:#13824a;text-transform:uppercase;padding-top:3px}
 @media(max-width:540px){.dl-back{padding:0}.dl-pop{border-radius:0;min-height:100%}.dl-bar{bottom:64px}}`;
     document.head.appendChild(s);

@@ -22,59 +22,59 @@
   if(window.ERPList)return;
   const CSS=`
 .erp-drill{cursor:pointer;transition:box-shadow .18s ease,transform .18s ease,border-color .18s ease}
-.erp-drill:hover{box-shadow:0 8px 22px rgba(0,47,55,.13)!important;transform:translateY(-1px)}
-.erp-drill:focus-visible{outline:2px solid #c9b26a;outline-offset:2px}
-.erp-drill .erp-drill-hint{display:block!important;margin-top:4px!important;padding:0!important;border:0!important;font-size:11px!important;font-weight:600!important;letter-spacing:.2px!important;color:#7a6420!important;opacity:.8;text-transform:none!important;background:none!important}
+.erp-drill:hover{box-shadow:0 8px 22px rgba(16,41,71,.13)!important;transform:translateY(-1px)}
+.erp-drill:focus-visible{outline:2px solid #ff6a13;outline-offset:2px}
+.erp-drill .erp-drill-hint{display:block!important;margin-top:4px!important;padding:0!important;border:0!important;font-size:11px!important;font-weight:600!important;letter-spacing:.2px!important;color:#b84300!important;opacity:.8;text-transform:none!important;background:none!important}
 .erp-drill:hover .erp-drill-hint{opacity:1}
-.erp-ls-back{position:fixed;inset:0;z-index:4800;background:rgba(0,30,35,.48);display:grid;place-items:center;padding:16px;opacity:0;transition:opacity .15s;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.erp-ls-back{position:fixed;inset:0;z-index:4800;background:rgba(11,30,54,.48);display:grid;place-items:center;padding:16px;opacity:0;transition:opacity .15s;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .erp-ls-back.show{opacity:1}
-.erp-ls{width:min(1080px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fff;border-radius:14px;box-shadow:0 24px 60px rgba(0,30,35,.3);overflow:hidden;font:14px/1.45 "Fira Sans","Segoe UI",Roboto,Arial,sans-serif;color:#1f2a37;transform:translateY(10px);transition:transform .15s}
+.erp-ls{width:min(1080px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fff;border-radius:14px;box-shadow:0 24px 60px rgba(11,30,54,.3);overflow:hidden;font:14px/1.45 "Fira Sans","Segoe UI",Roboto,Arial,sans-serif;color:#1b2f4b;transform:translateY(10px);transition:transform .15s}
 .erp-ls-back.show .erp-ls{transform:none}
-.erp-ls-head{display:flex;align-items:flex-start;gap:12px;padding:16px 18px 12px;background:#002f37;color:#fff;border-bottom:2px solid #c9b26a}
+.erp-ls-head{display:flex;align-items:flex-start;gap:12px;padding:16px 18px 12px;background:#102947;color:#fff;border-bottom:2px solid #ff6a13}
 .erp-ls-head h3{margin:0;font-size:18px;font-weight:600;color:#fff}
-.erp-ls-head h3 span{display:inline-block;margin-left:8px;padding:1px 10px;border-radius:20px;background:#c9b26a;color:#002f37;font-size:13px;font-weight:700;vertical-align:2px}
-.erp-ls-head p{margin:3px 0 0;color:#cfdedd;font-size:12.5px}
-.erp-ls-x{margin-left:auto;flex:none;width:34px;height:34px;border-radius:8px;border:1px solid rgba(201,178,106,.5);background:transparent;color:#e4d08f;font-size:22px;line-height:1;cursor:pointer}
+.erp-ls-head h3 span{display:inline-block;margin-left:8px;padding:1px 10px;border-radius:20px;background:#ff6a13;color:#102947;font-size:13px;font-weight:700;vertical-align:2px}
+.erp-ls-head p{margin:3px 0 0;color:#ced6df;font-size:12.5px}
+.erp-ls-x{margin-left:auto;flex:none;width:34px;height:34px;border-radius:8px;border:1px solid rgba(255,106,19,.5);background:transparent;color:#ffb385;font-size:22px;line-height:1;cursor:pointer}
 .erp-ls-x:hover{background:rgba(255,255,255,.08)}
-.erp-ls-bk{flex:none;height:34px;padding:0 10px;border-radius:8px;border:1px solid rgba(201,178,106,.5);background:transparent;color:#e4d08f;font:600 13px "Fira Sans","Segoe UI",Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.erp-ls-bk{flex:none;height:34px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,106,19,.5);background:transparent;color:#ffb385;font:600 13px "Fira Sans","Segoe UI",Arial,sans-serif;cursor:pointer;white-space:nowrap}
 .erp-ls-bk:hover{background:rgba(255,255,255,.08)}
-.erp-ls-trail{margin:0 0 2px;color:#c9b26a;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.erp-ls-trail{margin:0 0 2px;color:#ff6a13;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .erp-ls-head>div{min-width:0}
 .erp-ls-tt{font-style:normal}
 .erp-ls-foot{flex-wrap:nowrap;overflow-x:auto;flex:none}
 .erp-ls-head,.erp-ls-tools{flex:none}
 .erp-ls-foot button{white-space:nowrap}
-.erp-ls td .erp-go{color:#7a6420;font-size:16px;font-weight:700}
-.erp-ls-tools{display:flex;gap:10px;align-items:center;padding:10px 18px;border-bottom:1px solid #e3e7ec;background:#f7f8f6}
+.erp-ls td .erp-go{color:#b84300;font-size:16px;font-weight:700}
+.erp-ls-tools{display:flex;gap:10px;align-items:center;padding:10px 18px;border-bottom:1px solid #e3e7ec;background:#f6f7f8}
 .erp-ls-tools input{flex:1;min-width:0;height:36px;border:1px solid #cfd6de;border-radius:8px;padding:0 12px;font:inherit;outline:none;background:#fff}
-.erp-ls-tools input:focus{border-color:#c9b26a;box-shadow:0 0 0 3px rgba(201,178,106,.18)}
-.erp-ls-tools small{color:#5d6f72;white-space:nowrap}
+.erp-ls-tools input:focus{border-color:#ff6a13;box-shadow:0 0 0 3px rgba(255,106,19,.18)}
+.erp-ls-tools small{color:#53657c;white-space:nowrap}
 .erp-ls-body{overflow:auto;flex:1;min-height:120px}
 .erp-ls table{width:100%!important;min-width:0!important;max-width:none!important;border-collapse:collapse;margin:0!important;box-shadow:none!important;border:0!important;background:#fff}
-.erp-ls th,.erp-ls td{min-width:0!important;width:auto!important;height:auto!important;font-size:13.5px;line-height:1.4;color:#1f2a37}
+.erp-ls th,.erp-ls td{min-width:0!important;width:auto!important;height:auto!important;font-size:13.5px;line-height:1.4;color:#1b2f4b}
 .erp-ls td::before,.erp-ls th::before{content:none}
-.erp-ls th{position:sticky;top:0;z-index:1;background:#f3f5f2;color:#3d5a5f;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;text-align:left;padding:9px 12px;border-bottom:1px solid #e3e7ec;white-space:nowrap}
-.erp-ls td{padding:9px 12px;border-bottom:1px solid #eef0ee;vertical-align:top}
+.erp-ls th{position:sticky;top:0;z-index:1;background:#f2f3f5;color:#3e4c5e;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;text-align:left;padding:9px 12px;border-bottom:1px solid #e3e7ec;white-space:nowrap}
+.erp-ls td{padding:9px 12px;border-bottom:1px solid #eeeff0;vertical-align:top}
 .erp-ls .d{white-space:nowrap}
 .erp-ls .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.erp-ls tbody tr:hover{background:#f7f1de}
+.erp-ls tbody tr:hover{background:#fff3eb}
 .erp-ls tbody tr.go{cursor:pointer}
-.erp-ls tbody tr:focus{outline:2px solid #c9b26a;outline-offset:-2px;background:#f7f1de}
-.erp-ls tfoot td{position:sticky;bottom:0;background:#e6f0f0;font-weight:700;color:#002f37;border-top:2px solid #c9b26a}
-.erp-ls-msg{padding:34px 18px;text-align:center;color:#5d6f72}
+.erp-ls tbody tr:focus{outline:2px solid #ff6a13;outline-offset:-2px;background:#fff3eb}
+.erp-ls tfoot td{position:sticky;bottom:0;background:#e6ebf0;font-weight:700;color:#102947;border-top:2px solid #ff6a13}
+.erp-ls-msg{padding:34px 18px;text-align:center;color:#53657c}
 .erp-ls-msg.err{color:#a00d25}
 .erp-ls-foot{display:flex;gap:10px;justify-content:flex-end;padding:10px 18px;border-top:1px solid #e3e7ec}
-.erp-ls-foot button{border-radius:8px;padding:8px 16px;font:600 13px "Fira Sans","Segoe UI",Arial,sans-serif;cursor:pointer;border:1px solid #cfd6de;background:#fff;color:#002f37}
+.erp-ls-foot button{border-radius:8px;padding:8px 16px;font:600 13px "Fira Sans","Segoe UI",Arial,sans-serif;cursor:pointer;border:1px solid #cfd6de;background:#fff;color:#102947}
 .erp-ls-foot button.ic{padding:8px 12px;margin-right:auto;line-height:1}
-.erp-ls-foot button.main{background:#002f37;border-color:#002f37;color:#fff}
-.erp-ls-tools button{flex:none;height:36px;padding:0 14px;border-radius:8px;border:1px solid #cfd6de;background:#fff;color:#002f37;font:700 13px "Fira Sans","Segoe UI",Arial,sans-serif;cursor:pointer;white-space:nowrap}
-.erp-ls-tools button.hi,.erp-ls-foot button.hi{background:#c9b26a;border-color:#c9b26a;color:#002f37}
-.erp-ls .sku-br{display:inline-block;margin-left:4px;padding:0 6px;border-radius:10px;background:#eef2f1;color:#5d6f72;font-size:11px;font-weight:600}
-.erp-ls .sku-qty{color:#002f37;font-size:14.5px}
+.erp-ls-foot button.main{background:#102947;border-color:#102947;color:#fff}
+.erp-ls-tools button{flex:none;height:36px;padding:0 14px;border-radius:8px;border:1px solid #cfd6de;background:#fff;color:#102947;font:700 13px "Fira Sans","Segoe UI",Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.erp-ls-tools button.hi,.erp-ls-foot button.hi{background:#ff6a13;border-color:#ff6a13;color:#102947}
+.erp-ls .sku-br{display:inline-block;margin-left:4px;padding:0 6px;border-radius:10px;background:#eef0f2;color:#53657c;font-size:11px;font-weight:600}
+.erp-ls .sku-qty{color:#102947;font-size:14.5px}
 .erp-ls .sku-wait{display:block;color:#a15c00;font-size:11px;font-weight:600}
-.erp-ls .sku-pos{display:inline-block;min-width:24px;padding:1px 7px;border-radius:10px;background:#f7f1de;color:#7a6420;font-weight:700;text-align:center}
-.erp-ls .sku-pt{color:#5d6f72;font-size:12.5px}
-.erp-ls .sku-pt i{font-style:normal;color:#7a6420;font-weight:600;white-space:nowrap}
+.erp-ls .sku-pos{display:inline-block;min-width:24px;padding:1px 7px;border-radius:10px;background:#fff3eb;color:#b84300;font-weight:700;text-align:center}
+.erp-ls .sku-pt{color:#53657c;font-size:12.5px}
+.erp-ls .sku-pt i{font-style:normal;color:#b84300;font-weight:600;white-space:nowrap}
 @media (max-width:700px){.erp-ls td:has(>.sku-pt){grid-column:1/-1}.erp-ls .sku-pt{font-size:12px;text-align:right}.erp-ls .sku-pos{align-self:flex-start}}
 @media (max-width:700px){
   .erp-ls-back{padding:0;place-items:end stretch}
@@ -87,17 +87,17 @@
   .erp-ls table,.erp-ls tbody,.erp-ls tfoot,.erp-ls tr,.erp-ls td{display:block;width:100%}
   .erp-ls tbody tr{margin:8px 10px;width:auto;border:1px solid #e3e7ec;border-radius:10px;padding:6px 10px;background:#fff}
   .erp-ls td{display:flex!important;justify-content:space-between;gap:12px;border:0!important;padding:3px 0!important;text-align:right!important;white-space:normal!important;overflow-wrap:anywhere}
-  .erp-ls td::before{content:attr(data-l)!important;display:block!important;position:static!important;color:#5d6f72;font-size:12px;text-align:left;flex:none;max-width:45%}
-  .erp-ls td.first{font-weight:600;color:#002f37;grid-column:1/-1}
+  .erp-ls td::before{content:attr(data-l)!important;display:block!important;position:static!important;color:#53657c;font-size:12px;text-align:left;flex:none;max-width:45%}
+  .erp-ls td.first{font-weight:600;color:#102947;grid-column:1/-1}
   .erp-ls tbody tr{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;padding:4px 10px}
   .erp-ls tbody td[data-l="#"]{display:none!important}
   .erp-ls tbody td:empty{display:none!important}
   .erp-ls td::before{max-width:55%}
-  .erp-ls tfoot tr{margin:8px 10px 10px;width:auto;border-radius:10px;padding:6px 10px;background:#e6f0f0;border:1px solid #c9b26a}
+  .erp-ls tfoot tr{margin:8px 10px 10px;width:auto;border-radius:10px;padding:6px 10px;background:#e6ebf0;border:1px solid #ff6a13}
   .erp-ls tfoot td{position:static;border:0;background:none}
   .erp-ls tfoot td:empty{display:none!important}
   .erp-ls td .erp-go{display:none}
-  .erp-ls tbody tr.go{border-left:3px solid #c9b26a}
+  .erp-ls tbody tr.go{border-left:3px solid #ff6a13}
   .erp-ls-head h3 span{margin-left:6px}
   .erp-ls-bk{height:32px;padding:0 8px}
 }`;
@@ -372,8 +372,8 @@
   function open(r){if(orderId(r))return order(r);const p=partyName(r);if(p)return party(r)}
   // Rows on a page: data-drill-order="<order id>" (data-drill-no="<PO no>") or data-drill-party="<name>".
   const DCSS=`[data-drill-order],[data-drill-party]{cursor:pointer}
-tr[data-drill-order]:hover,tr[data-drill-party]:hover{background:#f7f1de}
-[data-drill-order]:focus-visible,[data-drill-party]:focus-visible{outline:2px solid #c9b26a;outline-offset:-2px}`;
+tr[data-drill-order]:hover,tr[data-drill-party]:hover{background:#fff3eb}
+[data-drill-order]:focus-visible,[data-drill-party]:focus-visible{outline:2px solid #ff6a13;outline-offset:-2px}`;
   function dcss(){if(document.getElementById("erp-drill-css"))return;const s=document.createElement("style");s.id="erp-drill-css";s.textContent=DCSS;document.head.appendChild(s)}
   if(document.head)dcss();else document.addEventListener("DOMContentLoaded",dcss);
   const hit=e=>{const t=e.target;if(!t.closest)return null;const el=t.closest("[data-drill-order],[data-drill-party]");if(!el)return null;

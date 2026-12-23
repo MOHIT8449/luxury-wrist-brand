@@ -452,7 +452,7 @@
       if(window.LWBBizDash){
         if(!BR.map&&window.LWBBrand)BR.map=await LWBBrand.skuMap(C).catch(()=>null);
         BIZ={C,can,landingData:()=>landingData(),landingOf,brandOf,inBrand,uOf,companies:BR.list.length?BR.list:BR.all,allow:BR.allow,allBrands:!BR.allow,brandKey:BR.id,
-          colorOf:s=>{const c=BR.all.find(x=>x.id===brandOf(s));return (c&&c.color)||"#9aa5a8"},out:PH()?null:out?{total:out.total,over:out.brand?out.over:out.over30,brand:out.brand,parties:out.parties||null}:ov&&ov.outstanding?{total:Object.values(ov.outstanding).reduce((a,x)=>a+num(x&&x.due),0),over:Object.values(ov.outstanding).reduce((a,x)=>a+num(x&&x.overdue),0),brand:1}:null,
+          colorOf:s=>{const c=BR.all.find(x=>x.id===brandOf(s));return (c&&c.color)||"#8e9fb4"},out:PH()?null:out?{total:out.total,over:out.brand?out.over:out.over30,brand:out.brand,parties:out.parties||null}:ov&&ov.outstanding?{total:Object.values(ov.outstanding).reduce((a,x)=>a+num(x&&x.due),0),over:Object.values(ov.outstanding).reduce((a,x)=>a+num(x&&x.overdue),0),brand:1}:null,
           short:short?short.length:null,ov,alerts:al.join(""),profitOk:profitOk(),fresh:BIZFRESH,
           // Total pending delivery (all dates, all brands): every PO not cancelled and not delivered yet (Mohit, 16 Nov 2026).
           pending:sumy&&sumy.pending?{count:num(sumy.pending.count),amount:num(sumy.pending.amount),oldest:sumy.pending.oldest||null,
@@ -841,7 +841,7 @@
         if(list.length)coll=card("💰 My parties — to collect",go("party-ledger.html","Ledger →"),"<table><tbody>"+list.slice(0,5).map(x=>"<tr><td>"+esc(x.n)+'</td><td class="n"><b>'+rs(x.v)+"</b></td></tr>").join("")+"</tbody></table>","Total "+rs(sum(list,x=>x.v))+" · "+list.length+" part"+(list.length==1?"y":"ies"))}
       let brands="";
       if(myT.length&&window.LWBBrand){const bl=(await LWBBrand.load(C).catch(()=>({companies:[]}))).companies||[];
-        brands=card("🏷️ My brand targets — "+mName,"","<div class=\"rd-bd\">"+myT.map(x=>{const c=bl.find(y=>y.id===x.company_id)||{name:"Brand",color:"#2362a4"},v=sum((cm.sales||[]).filter(s=>s.company_id===x.company_id),s=>s.amount),q=pct(v,num(x.target_amount));
+        brands=card("🏷️ My brand targets — "+mName,"","<div class=\"rd-bd\">"+myT.map(x=>{const c=bl.find(y=>y.id===x.company_id)||{name:"Brand",color:"#235695"},v=sum((cm.sales||[]).filter(s=>s.company_id===x.company_id),s=>s.amount),q=pct(v,num(x.target_amount));
           return '<div class="rd-rowp"><span><span class="rd-dot" style="background:'+esc(c.color)+'"></span>'+esc(c.name)+"</span>"+bar(q,q<50?"red":q<75?"amb":"")+'<b class="sm">'+lakh(v)+" / "+lakh(x.target_amount)+"</b></div>"}).join("")+"</div>")}
       return strip(k)+qa+'<div class="rd-grid"><div class="rd-col">'+dateWise+orders+planCard+'</div><div class="rd-col" id="rdSide">'+brands+coll+"</div></div>";
     },

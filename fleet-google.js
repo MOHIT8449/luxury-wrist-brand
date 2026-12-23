@@ -12,7 +12,7 @@ window.LWBFleetMap = (() => {
   const valid=p=>p!=null&&p.lat!=null&&p.lng!=null&&String(p.lat).trim()!==''&&String(p.lng).trim()!==''&&
     Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180&&(+p.lat!==0||+p.lng!==0);
   const id=k=>document.getElementById(k);
-  let map,gm,loading=false,ready=false,dark=true,timer,items=[],traffic,info;
+  let map,gm,loading=false,ready=false,dark=false,timer,items=[],traffic,info;
   function error(){
     clearTimeout(timer);
     ready=false;
@@ -31,7 +31,7 @@ window.LWBFleetMap = (() => {
         gm=window.google.maps;
         await gm.importLibrary('maps');
         map=new gm.Map(id('map'),{center:{lat:21.195,lng:72.84},zoom:12,mapTypeId:'roadmap',
-          styles:night,streetViewControl:false,mapTypeControl:false,fullscreenControl:false,
+          styles:null,streetViewControl:false,mapTypeControl:false,fullscreenControl:false,
           gestureHandling:'cooperative',clickableIcons:false,zoomControl:true});
         traffic=new gm.TrafficLayer();
         info=new gm.InfoWindow();

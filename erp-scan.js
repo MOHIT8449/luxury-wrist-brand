@@ -130,7 +130,7 @@
 .sc-top h3{margin:0;font-size:16px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc-top .pg{font-size:12px;font-weight:700;background:rgba(255,255,255,.12);border-radius:999px;padding:3px 9px}
 .sc-b{height:38px;padding:0 12px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.sc-b:disabled{opacity:.4;cursor:not-allowed}.sc-b.go{background:#2563eb;border-color:#2563eb}.sc-b.ok{background:#16a34a;border-color:#16a34a}
+.sc-b:disabled{opacity:.4;cursor:not-allowed}.sc-b.go{background:#235695;border-color:#235695}.sc-b.ok{background:#16a34a;border-color:#16a34a}
 .sc-stage{flex:1;min-height:0;position:relative;display:grid;place-items:center;padding:12px;overflow:hidden}
 .sc-stage canvas{max-width:100%;max-height:100%;touch-action:none;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.5);background:#fff}
 .sc-empty{text-align:center;max-width:360px}.sc-empty .ic{font-size:54px;line-height:1}.sc-empty p{color:#a9b4c4;margin:10px 0 18px}
@@ -213,7 +213,7 @@
         const draw=()=>{const g=cv.getContext('2d'),k=cv.width/src.w;g.drawImage(src.c,0,0,cv.width,cv.height);
           g.save();g.fillStyle='rgba(11,18,32,.55)';g.beginPath();g.rect(0,0,cv.width,cv.height);g.moveTo(quad[0][0]*k,quad[0][1]*k);
           for(let i=3;i>=0;i--)g.lineTo(quad[i][0]*k,quad[i][1]*k);g.closePath();g.fill('evenodd');
-          g.strokeStyle='#3b82f6';g.lineWidth=2.5*devicePixelRatio;g.beginPath();quad.forEach(([x,y],i)=>i?g.lineTo(x*k,y*k):g.moveTo(x*k,y*k));g.closePath();g.stroke();
+          g.strokeStyle='#235695';g.lineWidth=2.5*devicePixelRatio;g.beginPath();quad.forEach(([x,y],i)=>i?g.lineTo(x*k,y*k):g.moveTo(x*k,y*k));g.closePath();g.stroke();
           for(const [x,y] of quad){g.beginPath();g.arc(x*k,y*k,11*devicePixelRatio,0,7);g.fillStyle='rgba(255,255,255,.95)';g.fill();g.lineWidth=3*devicePixelRatio;g.stroke()}g.restore()};
         let drag=-1;
         const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*src.w,(e.clientY-r.top)/r.height*src.h]};

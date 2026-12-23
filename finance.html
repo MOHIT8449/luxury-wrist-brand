@@ -23,7 +23,7 @@
        Accounts / Cashier / Ledger pages; this page links to the exact place. No SQL. */
     [hidden]{display:none!important}
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
-    .fc{--g:#13824a;--r:#b3122b;--b:#1d5fbf;--a:#9a5b00;--dk:#002f37;--mut:var(--erp-muted,#66788e);--ln:var(--erp-line,#e3e7ed)}
+    .fc{--g:#13824a;--r:#b3122b;--b:#235695;--a:#9a5b00;--dk:#102947;--mut:var(--erp-muted,#66788e);--ln:var(--erp-line,#e3e7ed)}
     .fc-head{display:flex;align-items:center;gap:8px;margin:0 0 8px;flex-wrap:wrap}
     .fc-head h1{margin:0;font-size:19px}
     .fc-head .sub{font-size:12.5px;color:var(--mut);white-space:nowrap}
@@ -36,12 +36,12 @@
     .fc-res button:hover,.fc-res button.on{background:#eef4ff}
     .fc-res button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc-res button small{color:var(--mut)}
     .fc-res button b{white-space:nowrap}.fc-res .none{padding:10px 12px;color:var(--mut);font-size:13.5px}
-    .fc-ib{height:34px;min-height:34px!important;width:34px;padding:0!important;border:1.5px solid var(--ln);background:#fff;color:#00434d!important;border-radius:99px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;line-height:1}
+    .fc-ib{height:34px;min-height:34px!important;width:34px;padding:0!important;border:1.5px solid var(--ln);background:#fff;color:#1a4170!important;border-radius:99px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;line-height:1}
 
     .fc-acts{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px;margin:0 0 8px}
     .fc-acts button{height:40px;border:0;border-radius:8px;color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;overflow:hidden;min-width:0}
     .fc-acts em{font-style:normal;font-size:16px}
-    .fc-acts .pay{background:#0b6b3a}.fc-acts .in{background:#1a9156}.fc-acts .out{background:#c8102e}.fc-acts .dep{background:#1d5fbf}.fc-acts .close{background:var(--dk)}
+    .fc-acts .pay{background:#0b6b3a}.fc-acts .in{background:#1a9156}.fc-acts .out{background:#c8102e}.fc-acts .dep{background:#235695}.fc-acts .close{background:var(--dk)}
 
     .fc-msg{padding:8px 12px;border-radius:8px;background:#fff7e6;color:#6b4200;font-size:13px;margin:0 0 8px}
     .fc-pos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0 0 4px}
@@ -50,9 +50,9 @@
     .fc-t h3{margin:0;font-size:12px;color:#4b5763;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .fc-t b{display:block;font-size:19px;font-weight:800;line-height:1.25;color:var(--v,inherit);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .fc-t small{display:block;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .fc-t.dk{background:var(--dk);border-color:var(--dk);color:#fff}.fc-t.dk h3,.fc-t.dk small{color:#cfe3e6}
+    .fc-t.dk{background:var(--dk);border-color:var(--dk);color:#fff}.fc-t.dk h3,.fc-t.dk small{color:#cfd9e6}
     .fc-net{font-size:12.5px;color:var(--mut);margin:0 2px 10px;display:flex;gap:4px 12px;flex-wrap:wrap}
-    .fc-net b{color:var(--erp-ink,#1f2a37)}
+    .fc-net b{color:var(--erp-ink,#1b2f4b)}
 
     .fc-grid{display:grid;gap:10px;margin:0 0 10px}
     .fc-g2{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}
@@ -60,11 +60,11 @@
     .fc-c{background:#fff;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;min-width:0}
     .fc-c>h2{margin:0 0 6px;font-size:15px;display:flex;align-items:center;gap:8px}
     .fc-c>h2 small{margin-left:auto;font-weight:400;color:var(--mut);font-size:12px;white-space:nowrap}
-    .fc-c>h2 a,.fc-c>h2 .lk{margin-left:auto;font-size:12.5px;font-weight:700;color:#00434d;text-decoration:none;border:0;background:none;cursor:pointer;padding:0;font-family:inherit}
+    .fc-c>h2 a,.fc-c>h2 .lk{margin-left:auto;font-size:12.5px;font-weight:700;color:#1a4170;text-decoration:none;border:0;background:none;cursor:pointer;padding:0;font-family:inherit}
     .fc-c>h2 small+a{margin-left:8px}
     .fc-empty{color:var(--mut);font-size:13.5px;padding:8px 2px}
     .tag{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
-    .t-red{background:#fdecef;color:#b3122b}.t-amb{background:#fdf0dc;color:#9a5b00}.t-grn{background:#e3f5ec;color:#13824a}.t-blu{background:#e6efff;color:#1d5fbf}.t-gry{background:#eef0f3;color:#3b4652}
+    .t-red{background:#fdecef;color:#b3122b}.t-amb{background:#fdf0dc;color:#9a5b00}.t-grn{background:#e3f5ec;color:#13824a}.t-blu{background:#e6efff;color:#235695}.t-gry{background:#eef0f3;color:#3b4652}
     .pos{color:var(--g)}.neg{color:var(--r)}.blu{color:var(--b)}
 
     /* work waiting */
@@ -76,7 +76,7 @@
     .fc-todo span{min-width:0}.fc-todo span b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .fc-todo span small{display:block;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .fc-todo .r{text-align:right;white-space:nowrap;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
-    .fc-todo .r small{display:block;font-weight:600;font-size:11px;color:#00434d}
+    .fc-todo .r small{display:block;font-weight:600;font-size:11px;color:#1a4170}
     .fc-todo .red .r{color:var(--r)}.fc-todo .amb .r{color:var(--a)}
     .fc-todo .fc-tmore{display:none}
     .fc-ok{display:flex;align-items:center;gap:8px;padding:10px 4px;color:var(--g);font-weight:700;font-size:14px}
@@ -91,7 +91,7 @@
     .fc-bt tr.on td{background:#fffbea}
     .fc-bt tfoot td{font-weight:800;background:#f6f7f9}
     .fc-bn{display:flex;align-items:center;gap:6px;font-weight:700;border:0;background:none;padding:0;font:inherit;font-weight:700;cursor:pointer;color:inherit;text-align:left}
-    .fc-bn i{width:10px;height:10px;border-radius:50%;background:var(--bc,#9aa5a8);flex:0 0 auto}
+    .fc-bn i{width:10px;height:10px;border-radius:50%;background:var(--bc,#8e9fb4);flex:0 0 auto}
     .fc-bcards{display:none}
     .fc-note{font-size:11.5px;color:var(--mut);margin:6px 2px 0;line-height:1.45}
 
@@ -130,7 +130,7 @@
     .fc-row:hover{background:#f8fafc}.fc-row:last-child{border-bottom:0}
     .fc-row.ic{grid-template-columns:28px minmax(0,1fr) auto}
     .fc-row .ic{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
-    .ic-in{background:#e3f5ec;color:#13824a}.ic-out{background:#fdecef;color:#b3122b}.ic-dep{background:#e6efff;color:#1d5fbf}
+    .ic-in{background:#e3f5ec;color:#13824a}.ic-out{background:#fdecef;color:#b3122b}.ic-dep{background:#e6efff;color:#235695}
     .fc-row span{min-width:0}.fc-row span b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .fc-row span small{display:block;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .fc-row .a{text-align:right;font-weight:800;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -138,7 +138,7 @@
     .fc-bd{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bc);margin-right:4px;vertical-align:middle}
 
     .fc-links{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
-    .fc-links a{display:inline-flex;align-items:center;height:30px;border:1.5px solid var(--ln);background:#fff;border-radius:99px;padding:0 11px;font-size:13px;color:#00434d;font-weight:700;text-decoration:none;white-space:nowrap}
+    .fc-links a{display:inline-flex;align-items:center;height:30px;border:1.5px solid var(--ln);background:#fff;border-radius:99px;padding:0 11px;font-size:13px;color:#1a4170;font-weight:700;text-decoration:none;white-space:nowrap}
     .fc-links a:hover{border-color:#9fb3c8}
     .fc-links .h{font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;align-self:center;margin-right:2px}
 
@@ -151,7 +151,7 @@
     .fc-dlg .bd{padding:12px 14px;overflow:auto}
     .fc-kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:14px}.fc-kv span{color:var(--mut)}
     .fc-dlg footer{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--ln)}
-    .fc-dlg footer a,.fc-dlg footer button{height:36px;border:1px solid var(--ln);border-radius:8px;background:#fff;color:#00434d;font:inherit;font-weight:700;font-size:13.5px;padding:0 12px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
+    .fc-dlg footer a,.fc-dlg footer button{height:36px;border:1px solid var(--ln);border-radius:8px;background:#fff;color:#1a4170;font:inherit;font-weight:700;font-size:13.5px;padding:0 12px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
 
     @media(max-width:1180px){.fc-pos{grid-template-columns:repeat(3,minmax(0,1fr))}.fc-g3{grid-template-columns:1fr 1fr}.fc-g3>:first-child{grid-column:1/-1}}
     @media(max-width:900px){.fc-g2{grid-template-columns:1fr}}
@@ -163,11 +163,11 @@
       .fc-pos{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
       .fc-t{padding:6px 7px;border-left-width:3px}.fc-t h3{font-size:11px}.fc-t b{font-size:15px}.fc-t small{font-size:10.5px}
       .fc-g3{grid-template-columns:1fr}
-      .fc-todo:not(.all) .more{display:none}.fc-todo:not(.all) .fc-tmore{display:block;grid-template-columns:none;text-align:center;color:#00434d;font-weight:700;font-size:13px}
+      .fc-todo:not(.all) .more{display:none}.fc-todo:not(.all) .fc-tmore{display:block;grid-template-columns:none;text-align:center;color:#1a4170;font-weight:700;font-size:13px}
       .fc-c{padding:9px 10px}
       .fc-btw{display:none}
       .fc-bcards{display:grid;gap:6px}
-      .fc-bc{border:1px solid var(--ln);border-left:4px solid var(--bc,#9aa5a8);border-radius:9px;padding:6px 8px}
+      .fc-bc{border:1px solid var(--ln);border-left:4px solid var(--bc,#8e9fb4);border-radius:9px;padding:6px 8px}
       .fc-bc.on{background:#fffbea}
       .fc-bc .hd{display:flex;align-items:center;gap:6px;margin:0 0 4px}.fc-bc .hd .fc-bn{font-size:14px}
       .fc-bc .hd small{margin-left:auto;font-size:11px;color:var(--mut)}
@@ -245,7 +245,7 @@
     const COS=()=>PI?PI.companies:[];
     const fb=()=>COS().length&&window.LWBBrand?LWBBrand.get(COS()):"";
     const coName=id=>id==="?"?"Not split":!id?"No brand":((COS().find(c=>c.id===id)||{}).name||"—");
-    const coColor=id=>(COS().find(c=>c.id===id)||{}).color||"#9aa5a8";
+    const coColor=id=>(COS().find(c=>c.id===id)||{}).color||"#8e9fb4";
     const isCashier=()=>me&&me.role==="cashier";
     const VIEW=()=>isCashier()?"cash":"tally";
     const can=h=>{try{return ERPShell.menuForMe(me.realRole).some(g=>g.items.some(i=>i.h===h||i.h.split("#")[0]===h))}catch(e){return true}};
@@ -353,9 +353,9 @@
       const chq=C.filter(c=>c.status==="IN_HAND"||c.status==="DEPOSITED"),chqA=chq.reduce((a,c)=>a+num(c.amount),0);
       const H=SH&&SH.holder,isT=per().to===D.today,cash=D.closing_set?num(D.closing):null;
       const T=[
-        {k:"cash",c:"#002f37",dk:1,h:isT?"Cash in hand now":"Cash in hand "+dm(per().to),v:cash==null?"—":lk(cash),s:H&&isT?"With "+esc(H.name):D.opening_set?"Opening "+lk(D.opening):"Opening not set",
+        {k:"cash",c:"#102947",dk:1,h:isT?"Cash in hand now":"Cash in hand "+dm(per().to),v:cash==null?"—":lk(cash),s:H&&isT?"With "+esc(H.name):D.opening_set?"Opening "+lk(D.opening):"Opening not set",
           d:()=>lineList("Cash entries","Cash In / Out / Deposit in these dates",D.lines.filter(l=>l.mode==="CASH"||l.kind==="DEPOSIT"||l.kind==="WITHDRAW"))},
-        {k:"bank",c:"#1d5fbf",h:"Bank balance",v:lk(bank),s:banks.length+" bank"+(banks.length===1?"":"s")+(wait?" · "+lk(wait)+" to check":""),
+        {k:"bank",c:"#235695",h:"Bank balance",v:lk(bank),s:banks.length+" bank"+(banks.length===1?"":"s")+(wait?" · "+lk(wait)+" to check":""),
           d:()=>({title:"Bank balances",sub:"Verified entries only. Waiting = not checked yet",rows:banks,cols:[{t:"Bank",v:x=>x.name,html:x=>"<b>"+esc(x.name)+"</b>"+(x.account_no?"<small>A/c "+esc(x.account_no)+"</small>":"")},{t:"Balance",v:x=>num(x.balance),money:true,sum:true}],onRow:()=>location.href="bank-statement.html"})},
         {k:"due",c:"#b3122b",v_:"#b3122b",h:"To collect",v:PI?lk(due):"—",s:PI?dueN+" parties"+(old>0.5?" · "+lk(old)+" 60d+":""):"",d:()=>"accounts-books.html?v=out"},
         {k:"adv",c:"#13824a",v_:"#13824a",h:"Advance with us",v:PI?lk(adv):"—",s:PI?(n=>n+(n===1?" party":" parties"))(mine.reduce((a,x)=>a+x.advP.length,0)):"",
@@ -430,7 +430,7 @@
         BR.map(tr).join("")+'</tbody><tfoot>'+tr(tot)+'</tfoot></table></div>';
       // phone: one small card per brand, 3 × 2 figures
       const fig=(l,v,cls,f)=>'<button type="button"'+(v?dk(f):"")+'><small>'+l+'</small><b class="'+cls+'">'+(v?lk(v):"–")+'</b></button>';
-      const cards='<div class="fc-bcards">'+BR.concat([tot]).map(x=>'<div class="fc-bc'+(b&&x.id===b?" on":"")+'" style="--bc:'+(x.id==="__"?"#002f37":coColor(x.id))+'"><div class="hd">'+nm(x)+'<small>'+(x.dueP.length?x.dueP.length+" parties due":"")+'</small></div><div class="gr">'+
+      const cards='<div class="fc-bcards">'+BR.concat([tot]).map(x=>'<div class="fc-bc'+(b&&x.id===b?" on":"")+'" style="--bc:'+(x.id==="__"?"#102947":coColor(x.id))+'"><div class="hd">'+nm(x)+'<small>'+(x.dueP.length?x.dueP.length+" parties due":"")+'</small></div><div class="gr">'+
         fig("Billed",x.billed,"",()=>F.billed(x))+fig("Collected",x.coll,"pos",()=>F.coll(x))+fig("To collect",x.due,"neg",()=>F.due(x))+fig("60d+",x.old,x.old>0.5?"neg":"",()=>F.old(x))+fig("Advance",x.adv,"pos",()=>F.adv(x))+
         (hasPay&&!cash?fig("To pay co.",x.pay,x.late>0.5?"neg":"",()=>F.pay(x)):fig("",0,"",null))+'</div></div>').join("")+'</div>';
       const un=BR.find(x=>x.id==="?");
@@ -484,7 +484,7 @@
       for(const l of L){const c=String(l.category||"Other").trim();const x=M.get(c)||{c,v:0,L:[]};x.v+=num(l.amount);x.L.push(l);M.set(c,x)}
       const list=[...M.values()].sort((a,b)=>b.v-a.v),mx=list.length?list[0].v:1,tot=list.reduce((a,x)=>a+x.v,0);
       el("expSub").textContent=list.length?"total "+lk(tot):"";
-      el("exp").innerHTML=list.length?'<div class="fc-bars">'+list.slice(0,9).map(x=>'<button type="button" class="fc-bar"'+dk(()=>lineList(x.c,rs(x.v)+" · "+x.L.length+" entries",x.L))+' style="--bc:'+(NOT_EXPENSE.test(x.c)?"#1d5fbf":"#c8102e")+'"><span>'+esc(x.c)+'</span><i style="--w:'+Math.max(1,x.v*100/mx)+'%"></i><b>'+lk(x.v)+'</b></button>').join("")+
+      el("exp").innerHTML=list.length?'<div class="fc-bars">'+list.slice(0,9).map(x=>'<button type="button" class="fc-bar"'+dk(()=>lineList(x.c,rs(x.v)+" · "+x.L.length+" entries",x.L))+' style="--bc:'+(NOT_EXPENSE.test(x.c)?"#235695":"#c8102e")+'"><span>'+esc(x.c)+'</span><i style="--w:'+Math.max(1,x.v*100/mx)+'%"></i><b>'+lk(x.v)+'</b></button>').join("")+
         (list.length>9?'<button type="button" class="fc-bar"'+dk(()=>lineList("Other heads","",list.slice(9).flatMap(x=>x.L)))+'><span>+ '+(list.length-9)+' more heads</span><i style="--w:0%"></i><b>'+lk(list.slice(9).reduce((a,x)=>a+x.v,0))+'</b></button>':"")+'</div>'+
         '<p class="fc-note">Blue = money out that is not an expense (company payment, contra, asset, GST).</p>':'<div class="fc-empty">No money out in these dates.</div>';
     }
@@ -500,7 +500,7 @@
       else L=merge(mine.flatMap(x=>x.cl.map(l=>({party:PI.parentOf(l.party)||l.party||"—",v:num(l.amount),c:x.id}))));
       const dots=x=>[...x.cs].filter(c=>c&&c!=="?").map(c=>'<span class="fc-bd" style="--bc:'+coColor(c)+'" title="'+esc(coName(c))+'"></span>').join("");
       el("parties").innerHTML=L.length?L.slice(0,8).map(x=>'<button type="button" class="fc-row" data-led="'+esc(x.party)+'"><span><b>'+dots(x)+esc(x.party)+'</b><small>'+(pMode==="due"?x.bills+" bill"+(x.bills===1?"":"s")+(x.oldest?" · oldest "+dmy(x.oldest):""):pMode==="paid"?"paid in "+(per().label||"dates").toLowerCase():"money not set against a bill")+'</small></span><span class="a '+(pMode==="due"?"neg":"pos")+'">'+rs(x.v)+(pMode==="due"&&x.oldest?"<small>"+ageTag(x.oldest)+"</small>":"")+'</span></button>').join("")+
-        (L.length>8?'<button type="button" class="fc-row"'+dk(()=>({title:pMode==="due"?"To collect":pMode==="adv"?"Advance":"Paid in dates",rows:L,cols:[{t:"Party",v:x=>x.party},{t:"Amount",v:x=>x.v,money:true,sum:true}],onRow:x=>location.href=ledger(x.party)}))+'><span><b style="color:#00434d">See all '+L.length+' parties ›</b></span><span class="a">'+lk(L.reduce((a,x)=>a+x.v,0))+'</span></button>':"")
+        (L.length>8?'<button type="button" class="fc-row"'+dk(()=>({title:pMode==="due"?"To collect":pMode==="adv"?"Advance":"Paid in dates",rows:L,cols:[{t:"Party",v:x=>x.party},{t:"Amount",v:x=>x.v,money:true,sum:true}],onRow:x=>location.href=ledger(x.party)}))+'><span><b style="color:#1a4170">See all '+L.length+' parties ›</b></span><span class="a">'+lk(L.reduce((a,x)=>a+x.v,0))+'</span></button>':"")
         :'<div class="fc-empty">'+(pMode==="due"?"Nothing to collect.":pMode==="adv"?"No advance.":"No party money in these dates.")+'</div>';
     }
 
