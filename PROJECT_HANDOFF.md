@@ -6,6 +6,12 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 23 December 2026 — Shop Location search finds self pickup parties (Mohit)
+A party whose every PO is SELF PICKUP is not in Pending, so a salesman searching its name only saw "No party matches". `lwb_party_shop_pickup()`
+(`lwb_party_shop_pickup_setup.sql`, read-only) returns these parties (salesman: own only). `party-shops.html` shows them only for a search, in their own
+group with the reason and "At shop" (`lwb_party_shop_save` allowed it already), plus a button when the match is in Saved shops. No change to the
+pending list, counts or tasks. Test: `tests/party-shop-task`.
+
 ## 23 December 2026 - All Listings: category-wise landing rate list (Mohit, voice)
 `listings.html` > **Rate list** opens `landing-list.js` (`LWBLandingList`): active packs under their SKU category (Pack, GR, Landing), tick boxes per category,
 Image (share sheet on a phone, else download) and Excel. Same page roles (Admin, Sales Head); no new table or RPC.
