@@ -1,0 +1,48 @@
+// All Listings > Rate list: category-wise pack, GR and landing, With / Without ROI (Mohit, 23 Dec 2026). Rates here are made up.
+import test from "node:test";import assert from "node:assert/strict";import fs from "node:fs";import {createRequire} from "node:module";
+const R=new URL("../../",import.meta.url),read=f=>fs.readFileSync(new URL(f,R),"utf8");
+let chromium;try{({chromium}=createRequire(import.meta.url)("playwright"))}catch(e){}
+globalThis.window=globalThis;(0,eval)(read("landing-list.js"));const L=globalThis.LWBLandingList;
+// calcLanding exactly as the page has it
+const page=read("listings.html"),src=page.match(/function calcLanding\(r,roi\)\{[\s\S]*?\n    \}/)[0];
+const calc=new Function("settings","n","blank","r2","packScheme",src+";return calcLanding")({mepd_pct:1,roi_main:0},v=>(v===""||v==null||isNaN(+v))?0:+v,v=>v===""||v==null,v=>Math.round(+(v*100).toFixed(6))/100,()=>null);
+const P=(id,cats,x)=>({id,pack_name:id,sort_no:0,case_config:10,gr:100,mepd_pct:null,free_bottle:0,oms:10,qps:0,roi:null,slab3_rate:95,cats,...x});
+const packs=[
+  P("JUICE A",["JUICE"],{sort_no:2}),P("CSD A",["CSD"],{sort_no:1,free_bottle:1}),P("ZERO",["AFFORDABLE"],{sort_no:3}),
+  P("OWN RATE",["JUICE"],{sort_no:4,roi:3}),P("NO GR",["JUICE"],{sort_no:5,gr:0}),P("FREE, NO LIST",["CSD"],{sort_no:6,free_bottle:1,slab3_rate:0}),
+  P("OLD",["CSD"],{active:false}),P("UNLINKED",[],{sort_no:0})];
+const G=L.build(packs,{cats:p=>p.cats,landing:p=>calc(p,0).J,roiSet:{roi:5,skip:new Set(["AFFORDABLE"])},mainRoi:0});
+const row=k=>G.flatMap(g=>g.rows).find(r=>r.name===k);
+test("packs sit under their category in pack order, unlinked last, switched-off packs left out",()=>{
+  assert.deepEqual(G.map(g=>[g.cat,g.rows.map(r=>r.name)]),[["CSD",["CSD A","FREE, NO LIST"]],["JUICE",["JUICE A","OWN RATE","NO GR"]],["AFFORDABLE",["ZERO"]],["No category",["UNLINKED"]]])});
+test("Without ROI is GR - MEPD - OMS; With ROI takes the ROI off once",()=>{
+  assert.equal(L.land(row("JUICE A"),false),89);assert.equal(L.land(row("JUICE A"),true),84);
+  assert.equal(L.land(row("OWN RATE"),false),89);assert.equal(L.land(row("OWN RATE"),true),86)});
+test("a No ROI category keeps its landing",()=>{assert.equal(L.land(row("ZERO"),true),L.land(row("ZERO"),false))});
+test("free bottle packs follow the page's landing, and the full company ROI comes off",()=>{
+  const d=calc(packs[1],0).J;assert.ok(Math.abs(L.land(row("CSD A"),false)-d)<.006);assert.ok(Math.abs(L.land(row("CSD A"),false)-L.land(row("CSD A"),true)-5)<1e-9)});
+test("no landing is guessed when GR or a free bottle pack's list rate is missing",()=>{
+  assert.equal(L.land(row("NO GR"),false),null);assert.equal(row("NO GR").why,"GR not set");
+  assert.equal(L.land(row("FREE, NO LIST"),true),null);assert.equal(row("FREE, NO LIST").why,"List rate not set")});
+test("Excel rows: category, pack, GR, landing",()=>{
+  const x=L.sheetRows(G.filter(g=>g.cat==="JUICE"),true,"23/12/2026");
+  assert.match(x[1][0],/With ROI/);assert.deepEqual(x[4],["JUICE","JUICE A",100,84]);assert.deepEqual(x[6],["JUICE","NO GR","","GR not set"])});
+test("the switch is for Admin only",()=>{assert.match(page,/canRoi:me\.role==="admin"/)});
+test("popup: ticks, switch, no sideways scroll on a phone, Sales Head has no ROI",{skip:!chromium&&"playwright not installed"},async()=>{
+  const b=await chromium.launch();try{
+    const p=await b.newPage({viewport:{width:375,height:700}}),errs=[];p.on("pageerror",e=>errs.push(e.message));
+    await p.setContent("<button>x</button>");await p.addScriptTag({content:read("landing-list.js")});
+    const open=canRoi=>p.evaluate(([groups,canRoi])=>LWBLandingList.open({groups,canRoi,date:"23/12/2026",day:"2026-12-23"}),[G,canRoi]);
+    await open(true);
+    const list=p.locator("#llList");
+    assert.match(await list.innerText(),/JUICE A\s+100\s+₹89\.00/);
+    await p.locator(".ll-sw").click();assert.match(await list.innerText(),/JUICE A\s+100\s+₹84\.00/);assert.match(await list.innerText(),/ZERO\s+100\s+₹89\.00\s+No ROI/);
+    await p.locator("#llCats label",{hasText:"JUICE"}).click();assert.doesNotMatch(await list.innerText(),/JUICE A/);
+    await p.locator("#llCats label",{hasText:"All"}).click();assert.match(await list.innerText(),/JUICE A/);
+    await p.locator("#llCats label",{hasText:"All"}).click();assert.match(await list.innerText(),/Tick a category/);assert.ok(await p.locator("#llImg").isDisabled());
+    assert.ok(await p.evaluate(()=>{const e=document.getElementById("llList");return e.scrollWidth<=e.clientWidth&&document.documentElement.scrollWidth<=innerWidth}));
+    await p.keyboard.press("Escape");assert.equal(await p.locator("#ll").count(),0);
+    await open(false);assert.equal(await p.locator("#llRoi").count(),0);assert.doesNotMatch(await p.locator("#ll").innerText(),/ROI/);
+    assert.deepEqual(errs,[]);
+  }finally{await b.close()}
+});
