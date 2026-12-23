@@ -83,6 +83,8 @@
     .lt-days .ON{background:#e3f3ea;color:#17643a}.lt-days .PART{background:#fff3e0;color:#8a5200}.lt-days .NONE{background:#fdecea;color:#b42318}
     @media(max-width:900px){
       .lt-rr{grid-template-columns:1fr auto;padding:8px 10px}
+      .lt-isrec #kpis{display:none}#rec{padding:8px}
+      .lt-rec-top button{padding:4px 8px;font-size:11.5px;min-height:34px}
       .lt-rr .lt-link{justify-self:start}.lt-rr .erp-badge{justify-self:end}
       #tabs{gap:4px}#tabs .erp-pill{padding:8px 7px;font-size:11.5px}
       .lt-rr .wide,.lt-rr .rest,.lt-days{grid-column:1/-1}
@@ -284,7 +286,7 @@
       el("tabs").innerHTML=[["drivers","🚚 Drivers & deliveries ("+list.length+")"],["staff","👥 All staff ("+data.people.length+")"],["record","📋 Location record"]]
         .map(([k,t])=>'<button type="button" class="erp-pill'+(k===tab?" active":"")+'" data-tab="'+k+'">'+t+"</button>").join("");
       const isRec=tab==="record",was=el("grid").hidden;
-      el("rec").hidden=!isRec;el("grid").hidden=isRec;
+      document.body.classList.toggle("lt-isrec",isRec);el("rec").hidden=!isRec;el("grid").hidden=isRec;
       if(isRec){el("filt").hidden=true;renderRecord();return}
       if(was)map.invalidateSize();
       const cards=tab==="drivers"
@@ -314,6 +316,9 @@
         if(b.dataset.m==="all"){fitAll();return}
         const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));
         if(b.dataset.m==="sat")googleBase(on?"hybrid":"roadmap");else{traffic=on;setTraffic()}};
+      // The page gets its final width after the map is made (menu, fonts, tab change): fit the map again.
+      let moved=false;map.on("dragstart",()=>moved=true);el("map").addEventListener("wheel",()=>moved=true,{passive:true});
+      if(window.ResizeObserver)new ResizeObserver(()=>{if(!el("map").offsetWidth)return;map.invalidateSize();if(!moved&&!focus&&!trailLayer.getLayers().length)fitAll()}).observe(el("map"));
       googleMap();
     }
     // Google map with the same key as GPS Vehicles and the driver's trip map (/api/maps-key).

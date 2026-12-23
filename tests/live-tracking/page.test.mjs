@@ -12,6 +12,7 @@ test('Google map: people with location on it, vehicle GPS for a driver without l
   assert.match(tips,/RAMESH DRIVER · live/);assert.match(tips,/DINESH \(NO LOGIN\) · vehicle GPS/);assert.doesNotMatch(tips,/SALES PERSON|SURESH DRIVER · vehicle/);
   const box=await p.locator('#map').boundingBox();
   for(const m of await p.locator('.lt-mk:not(.stale)').all()){const r=await m.boundingBox();assert.ok(r.x>=box.x&&r.y>=box.y&&r.x+r.width<=box.x+box.width&&r.y+r.height<=box.y+box.height,'a live person is outside the map')}
+  assert.equal(await p.evaluate(()=>map.getSize().x),Math.round(await p.evaluate(()=>document.getElementById('map').clientWidth)),'the map fills its box');
   assert.equal(await p.locator('.lt-card a[href^="https://www.google.com/maps?q=21.196000,72.842000"]').count(),1);
   assert.match(await txt(p,'#side'),/No driver login: phone location is not possible/);
   await p.click('[data-m=traffic]');assert.equal(await p.evaluate(()=>window.__traffic),'TrafficLayer');
