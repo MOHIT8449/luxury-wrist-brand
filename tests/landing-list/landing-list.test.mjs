@@ -39,6 +39,8 @@ test("popup: ticks, switch, no sideways scroll on a phone, Sales Head has no ROI
     await open(true);
     const list=p.locator("#llList");
     assert.match(await list.innerText(),/JUICE A\s+100\s+₹89(?!\.)/);
+    assert.equal(await list.locator("tbody tr").count(),7);assert.doesNotMatch(await list.innerText(),/^(CSD|JUICE|AFFORDABLE|No category)$/m); // no category lines
+    assert.equal(await p.evaluate(g=>LWBLandingList.draw(g,false,"x").height,G.slice(0,2)),(74+36+36*5+1)*2);
     await p.locator(".ll-sw").click();assert.match(await list.innerText(),/JUICE A\s+100\s+₹84(?!\.)/);assert.match(await list.innerText(),/ZERO\s+100\s+₹89\s+No ROI/);
     await p.locator("#llCats label",{hasText:"JUICE"}).click();assert.doesNotMatch(await list.innerText(),/JUICE A/);
     await p.locator("#llCats label",{hasText:"All"}).click();assert.match(await list.innerText(),/JUICE A/);
