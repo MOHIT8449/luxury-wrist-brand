@@ -1,5 +1,16 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Driver enters goods returned by the party, optional (23 Dec 2026)
+
+- Mohit (voice): the driver may enter it himself; if he does not, the Godown Manager does. Optional now, compulsory later.
+- Same table as "Add return (no bill)" (`lwb_gate_returns`), new status `DRIVER`: no stock, no money. Godown presses Count (figures filled in) -> WAITING ->
+  Sales Head / salesman verifies -> stock, as before. `lwb_driver_party_return_setup.sql`: `lwb_driver_return_form / _save`, `lwb_gate_return_driver` (links the
+  godown's own entry to the driver's PO), changed `lwb_gate_return_add / _cancel / _list`, `lwb_dtrip_today` (box shows it once per PO).
+- One entry per party: an open driver entry stops a second one by the godown; after the godown's entry the driver cannot add.
+- Pages: `driver-app.js` (Delivered screen + Today total return box), `driver-returns.html` (Count to verify tab). Bell `DRIVER_RETURN_ENTRY` to the Godown Manager.
+- To make it compulsory later: ask "Goods returned? Yes / No" after each delivery and keep the No answer; nothing asks for it today.
+- Tests: `tests/driver-app/return.test.mjs`, `page.test.mjs`, `return-shots.mjs`.
+
 ## 23 December 2026 - Driver sees only what the stage needs; delivery order of a trip; speed + Re-centre (Mohit, voice + sketch)
 - **4 boxes** on My Trip, today only, each opens the driver's own list: Total delivery (delivered today), Pending delivery (stops of the trip that is out), Today total return, Next trip.
 - **Trip out**: SKUs, payment (loaded value), phone, address, map. **Loading / at the gate**: one SKU total for the vehicle. **Next trip**: party + area (text in the brackets of the name, then city).

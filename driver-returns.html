@@ -93,6 +93,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .nb-top{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:8px}.nb-top label{display:grid;gap:3px;font-size:12px;font-weight:700;color:#4b5763}
 .nb-top input,.nb-sku{padding:8px 9px;border:1px solid #bbcbdd;border-radius:8px;font:14px Arial;width:100%;min-width:0;box-sizing:border-box}
 .ct td .nb-sku{min-width:210px}@media(max-width:640px){.ct td .nb-sku{min-width:0}}
+.nb-came{margin-bottom:8px;font-size:13px}.nb-came:empty{display:none}.nb-came b{color:#a26a00}.nb-came label{display:grid;gap:3px;font-size:12px;font-weight:700;color:#4b5763}.nb-came select{padding:8px 9px;border:1px solid #bbcbdd;border-radius:8px;font:14px Arial;width:100%;min-width:0;box-sizing:border-box}
 .nb-x{background:none;color:#8a96a3;padding:2px 6px;font-size:16px}.nb-add{margin:6px 0}
 @media(max-width:640px){.nb-top{grid-template-columns:1fr}.tools{flex-wrap:wrap}.tools input{flex:1 1 100%}.tools button{flex:1}}
 .cnt-st{margin-top:6px;font-size:12.5px;font-weight:700}.cnt-st.a{color:#8a5a00}.cnt-st.r{color:#b62e2e}
@@ -199,7 +200,7 @@ async function load(){
   // Returns without a bill added at the gate (lwb_return_no_bill_setup.sql): same Verify tab.
   const nr=vlist===null?{error:1}:await db.rpc("lwb_gate_return_list");
   nblist=nr.error?null:(nr.data||[]).map(x=>({...x,nb:true,order_no:x.return_no}));
-  if(nblist)vlist=[...vlist.filter(x=>x.status==="WAITING"),...nblist.filter(x=>x.status==="WAITING"),...vlist.filter(x=>x.status!=="WAITING"),...nblist.filter(x=>x.status!=="WAITING")];
+  if(nblist)vlist=[...vlist.filter(x=>x.status==="WAITING"),...nblist.filter(x=>x.status==="WAITING"||x.status==="DRIVER"),...vlist.filter(x=>x.status!=="WAITING"),...nblist.filter(x=>x.status!=="WAITING"&&x.status!=="DRIVER")];
   if(vlist&&BB.companies&&BB.companies.length>1){const sm=await LWBBrand.skuMap(db);if(sm)for(const v of vlist)v._br=new Set((v.lines||[]).map(x=>sm.get(LWBBrand.skuKey(x.sku_name))).filter(Boolean))}
   el("addNb").hidden=!(nblist&&["warehouse","manager","admin"].includes(role));
   el("tabs").querySelector('[data-status=VERIFY]').hidden=vlist===null;
@@ -369,8 +370,9 @@ async function nbDlg(prev){
  if(!SKUS){const r=await db.from("sku_master").select("sku_name,pcs_per_case").eq("is_active",true).order("sku_name");SKUS=new Map((r.data||[]).map(x=>[String(x.sku_name).trim().toUpperCase(),Math.max(1,Number(x.pcs_per_case)||1)]))}
  let dl=el("nbSkuList");if(!dl){dl=document.createElement("datalist");dl.id="nbSkuList";document.body.append(dl);for(const k of SKUS.keys())dl.append(new Option(k))}
  el("rcvBox").classList.add("wide");
- el("rcvTitle").textContent=prev?"Count again · "+prev.return_no+" · "+prev.party:"＋ Return without a bill";
- el("rcvHelp").innerHTML="Old return of a party, not on today's bill. Pick the party, add each SKU and count it. Stock changes only after the Sales Head / salesman verifies. Party money is not changed here.";
+ const drv=prev&&prev.status==="DRIVER";   // written by the driver: the godown counts what really came
+ el("rcvTitle").textContent=prev?(drv?"Count driver's return · ":"Count again · ")+prev.return_no+" · "+prev.party:"＋ Return without a bill";
+ el("rcvHelp").innerHTML=drv?"The driver's figures are filled in. Count the goods and correct them. Stock changes only after the Sales Head / salesman verifies. Party money is not changed here.":"Old return of a party, not on today's bill. Pick the party, add each SKU and count it. Stock changes only after the Sales Head / salesman verifies. Party money is not changed here.";
  const top=node("div",null,"nb-top");
  top.innerHTML='<label>Party *<input id="nbParty" list="lwbPartyList" data-party-list autocomplete="off" placeholder="Type party name"></label><label>Old bill / PO no. (optional)<input id="nbRef" maxlength="60" placeholder="e.g. 7012790909"></label>';
  const t=node("table",null,"ct ent");t.setAttribute("data-cf-off","");
@@ -395,7 +397,18 @@ async function nbDlg(prev){
  };
  for(const l of (prev&&prev.lines)||[null])addRow(l);
  const more=node("button","＋ Add SKU","secondary nb-add");more.type="button";more.onclick=()=>{addRow();rows[rows.length-1].si.focus()};
- el("rcvBody").replaceChildren(top,t,more);
+ // Goods that came with a driver who delivered to this party today: his PO is linked, so it also shows in his app.
+ const came=node("div",null,"nb-came");let link=[];
+ const findDrv=async()=>{const p=el("nbParty").value.trim();came.replaceChildren();link=[];if(prev||p.length<3)return;
+  const {data,error}=await db.rpc("lwb_gate_return_driver",{p_party:p});if(error||el("nbParty").value.trim()!==p)return;
+  link=data||[];const en=link.find(x=>x.entry);
+  if(en){came.append(node("b",(en.driver||"The driver")+" has already entered this return ("+en.entry+"). Close this and press Count on it."));return}
+  if(!link.length)return;
+  const lb=node("label"),s=document.createElement("select");s.id="nbCame";s.setAttribute("aria-label","Came back with");s.add(new Option("Not with a driver of today",""));
+  for(const x of link)s.add(new Option((x.driver||"Driver")+" · "+(x.vehicle_no||"")+" · "+(x.order_no||""),x.order_id));
+  s.selectedIndex=1;lb.append("Came back with",s);came.append(lb)};
+ el("rcvBody").replaceChildren(top,came,t,more);
+ el("nbParty").addEventListener("change",findDrv);
  if(window.LWBParties)LWBParties.attach?.([el("nbParty")]);
  if(prev){el("nbParty").value=prev.party||"";el("nbRef").value=prev.bill_ref||""}
  el("rcvNote").value=(prev&&prev.count_note)||"";
@@ -410,7 +423,7 @@ async function nbDlg(prev){
   if(!lines.length)return message("Add at least one SKU.","error");
   busy=true;
   try{
-   const {data,error}=await db.rpc("lwb_gate_return_add",{p:{id:prev?prev.id:null,party,bill_ref:el("nbRef").value.trim()||null,note:el("rcvNote").value.trim()||null,lines}});
+   const {data,error}=await db.rpc("lwb_gate_return_add",{p:{id:prev?prev.id:null,order_id:!prev&&el("nbCame")&&el("nbCame").value||null,party,bill_ref:el("nbRef").value.trim()||null,note:el("rcvNote").value.trim()||null,lines}});
    if(error)throw error;
    el("rcvDlg").hidden=true;status="VERIFY";await load();
    if(expLost(lines,data))return message((data&&data.return_no||"Return")+" is sent, but Expiry was NOT saved: the update is still going live. Ask the Sales Head to send it back, then count again in a few minutes.","error");
@@ -429,14 +442,14 @@ async function nbCancel(v){
  finally{busy=false}
 }
 function verifyCard(v){
- const L=v.lines||[],st=v.status,c=node("div",null,"vcard "+(st==="WAITING"?"wait":st==="SENT_BACK"?"back":"done"));
+ const L=v.lines||[],st=v.status,c=node("div",null,"vcard "+(st==="WAITING"||st==="DRIVER"?"wait":st==="SENT_BACK"?"back":"done"));
  const h=node("div",null,"vhead");
  if(v.vehicle_no)h.append(node("span",String(v.vehicle_no).toUpperCase().replace(/[^A-Z0-9]/g,""),"veh"));
  if(v.nb)h.append(node("span","No bill","nb-tag"));
- h.append(node("b",v.order_no||""),node("span",(v.party||"")+(v.bill_ref?" · Old bill "+v.bill_ref:"")+(v.salesman?" · Salesman: "+v.salesman:v.nb?" · No salesman set: Sales Head verifies":""),"muted"),node("span",null,"grow"));
+ h.append(node("b",v.order_no||""),node("span",(v.party||"")+(v.po_no?" · Came with "+v.po_no:"")+(v.bill_ref?" · Old bill "+v.bill_ref:"")+(v.salesman?" · Salesman: "+v.salesman:v.nb?" · No salesman set: Sales Head verifies":""),"muted"),node("span",null,"grow"));
  if(st==="CANCELLED")return c.append(h,node("div","✕ Cancelled · "+(v.verify_note||""),"meta")),c;
  const ago=v.count_at?Math.round((Date.now()-new Date(v.count_at))/6e4):0,agoT=ago<60?ago+"m":ago<1440?Math.floor(ago/60)+"h":Math.floor(ago/1440)+"d";
- h.append(node("span",st==="WAITING"?"⏳ Verify pending · "+agoT:st==="SENT_BACK"?"↩ Sent back":"✓ In stock","bdg "+(st==="WAITING"?"a":st==="SENT_BACK"?"r":"g")));
+ h.append(node("span",st==="DRIVER"?"🚚 From driver · count it":st==="WAITING"?"⏳ Verify pending · "+agoT:st==="SENT_BACK"?"↩ Sent back":"✓ In stock","bdg "+(st==="WAITING"||st==="DRIVER"?"a":st==="SENT_BACK"?"r":"g")));
  c.append(h);
  const b=node("div",null,"vbody"),U2=x=>U(x.sku_name),sum=k=>LWBBrand.packSum(L.map(x=>({unit:U2(x),per:x.per,pcs:x[k]})));
  const sh=L.reduce((a,x)=>a+(+x.short||0),0),sm=node("div",null,"vf-sum");
@@ -454,7 +467,11 @@ function verifyCard(v){
   for(const [k,,cls] of KINDS){const td=tr.insertCell();td.className=cls;td.textContent=q(x,k);if(k==="good"&&+x.good)td.style.cssText="color:#13824a;font-weight:800"}
   const s2=tr.insertCell();s2.textContent=q(x,"short");if(+x.short)s2.className="sh short"}
  b.append(t);
- b.append(node("div",(v.nb?"Added by ":"Counted by ")+(v.count_by||"—")+" · "+when(v.count_at)+(v.driver?" · Driver: "+v.driver:"")+(v.count_note?" · Note: "+v.count_note:""),"meta"));
+ // What the driver wrote, when the godown counted something else.
+ if(v.nb&&v.driver_lines&&st!=="DRIVER"){const dl=v.driver_lines,k=(sku,key)=>dl.filter(x=>x.sku_name===sku&&x.key===key).reduce((a,x)=>a+Number(x.pcs),0),keys=KINDS.map(x=>x[0]);
+  const diff=L.some(x=>keys.some(y=>(+x[y]||0)!==k(x.sku_name,y)))||dl.some(x=>!L.some(y=>y.sku_name===x.sku_name));
+  b.append(node("div",diff?"⚠ Driver wrote: "+dl.map(x=>x.sku_name+" "+(KINDS.find(y=>y[0]===x.key)||[])[1]+" "+csTxt(+x.pcs,x.per,x.sku_name)).join(", "):"✓ Same as the driver wrote",diff?"cnt-st a":"meta"))}
+ b.append(node("div",(st==="DRIVER"?"Entered by driver ":v.nb?"Added by ":"Counted by ")+(v.count_by||"—")+" · "+when(v.count_at)+(v.driver&&st!=="DRIVER"?" · Driver: "+v.driver:"")+(v.count_note?" · Note: "+v.count_note:""),"meta"));
  if(st==="SENT_BACK")b.append(node("div","↩ Sent back by "+(v.verify_by||"—")+" · "+when(v.verify_at)+(v.verify_note?" · "+v.verify_note:"")+" · Godown counts again.","cnt-st r"));
  if(st==="VERIFIED")b.append(node("div","✓ Verified by "+(v.verify_by||"—")+" · "+when(v.verify_at)+(v.verify_note?" · "+v.verify_note:""),"meta"));
  c.append(b);
@@ -467,7 +484,7 @@ function verifyCard(v){
  if(v.nb&&(v.can_count||v.can_cancel)&&!v.can_verify){
   const f=node("div",null,"vfoot");
   if(v.can_cancel){const x=node("button","✕ Cancel","secondary");x.type="button";x.onclick=()=>nbCancel(v);f.append(x)}
-  if(v.can_count){const a=node("button","🔁 Count again","approve");a.type="button";a.onclick=()=>nbDlg(v);f.append(a)}
+  if(v.can_count){const a=node("button",st==="DRIVER"?"✓ Count":"🔁 Count again","approve");a.type="button";a.onclick=()=>nbDlg(v);f.append(a)}
   c.append(f);
  }
  return c;
@@ -524,7 +541,7 @@ function render(){
  cancelSearch();
  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.status===status));
  STATUSES.forEach(s=>el("count"+s).textContent=(lists[s]||[]).filter(r=>inBrand(r)&&inPer(s,r)).length);
- const vw=(vlist||[]).filter(v=>v.status==="WAITING"&&(v.can_verify||!canVerifyRole())&&vBrand(v));
+ const vw=(vlist||[]).filter(v=>(v.status==="WAITING"&&(v.can_verify||!canVerifyRole())||v.status==="DRIVER"&&role==="warehouse")&&vBrand(v));
  el("countVERIFY").textContent=vw.length;
  const q=el("search").value.toLowerCase().trim().split(/\s+/).filter(Boolean);
  if(status==="VERIFY"){
