@@ -3,6 +3,17 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 23 December 2026 - Edit SKU: Price & Scheme section (Mohit, voice)
+Edit SKU (All Listings and SKU Master) has its own **Price & Scheme** tab and section in place of the read-only strip: GR, MRP, OMS (cash-off or free bottles), MEPD, ROI, QPS with
+dates, live landing, price history, and the selling rates (list + grades). `LWBSkuPrice.section(box, skuRow)` in `sku-price.js`; the side panel of the SKU Master "₹" button is the same form.
+- Reason: the old "Edit price & history" button closed Edit SKU first, and inside All Listings that also closed the frame, so no price form ever opened there.
+- Values are saved per rate pack (`lwb_pack_terms_save`, unchanged, history in `lwb_pack_terms`). All SKUs of the pack are named in the section and in the question before saving.
+  Only fields whose value, OMS type or dates differ are sent. Update SKU also saves typed price changes (it asks first; Cancel stops both).
+- ROI blank = main ROI of Rate & Scheme (as before), 0 = no ROI on this pack. QPS 0 = none. A category MEPD scheme running today is used in the landing here too.
+- List and grade rates do not move with a scheme change. "Change rates" opens the Update rate popup of `rates.html` on top.
+- `LWBEmbed.touched()`: something was saved while the popup stays open, so All Listings reloads on close. Esc in a question no longer closes the form behind it (`master-popup.js`).
+No SQL, no saved value changed. Test: `tests/sku-price-scheme` (real pages with a stand-in database).
+
 ## 23 December 2026 - Free bottle scheme shown in the Rate list and All Listings (Mohit, voice)
 `lwb_rate_packs.free_bottle` (edited in Rate & Scheme > Landing) was only visible there and in the All Listings side panel. `LWBLandingList.freeTxt` ("3 free bottles on 28")
 now shows it in the Rate list (popup, image column, two Excel columns), in the Landing & Rate box of All Listings, and `rates.html` Update rate names the number. Display only:
