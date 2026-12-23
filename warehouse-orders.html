@@ -468,6 +468,7 @@
     #poPrintArea .po-bulk-page {break-after:page;page-break-after:always}
     /* Print PO = the Rajnigandha quick slip look (Mohit, 20 Nov 2026): 3 inch strip, black on white. */
     #poPrintArea.po-slip {width:3in;box-sizing:border-box;padding:.08in .1in;background:#fff;color:#000;font:11px/1.25 Arial,Helvetica,sans-serif}
+    #poPrintArea.po-slip .po-bulk-page+.po-bulk-page {padding-top:.08in}
     #poPrintArea.po-slip .row {display:flex;justify-content:space-between;gap:6px}
     #poPrintArea.po-slip .party {font-weight:800;font-size:1.12em;overflow-wrap:anywhere}
     #poPrintArea.po-slip .addr {overflow-wrap:anywhere}
@@ -557,6 +558,16 @@
       #poPrintArea .pa-sum .pa-grand {background:var(--pa-tint)!important;border-top:1.2pt solid var(--pa-ink)!important}
       #poPrintArea .pa-sum .pa-grand label {color:var(--pa-ink);font-weight:800}
       #poPrintArea .pa-sum .pa-grand b {font-size:12pt;color:var(--pa-ink)}
+      /* Whole trip: page 1 = total qty of every SKU + the parties; each PO follows on its own page */
+      #poPrintArea .pt-dl {display:grid;grid-template-columns:1fr 1fr;gap:.6mm 4mm;margin:2.5mm 0;font-size:8.8pt;font-weight:700}
+      #poPrintArea .pt-dl span {display:block;overflow-wrap:anywhere}
+      #poPrintArea .pt-dl small {color:#555;font-size:7.5pt;font-weight:600;margin-right:1.5mm}
+      #poPrintArea .pt-dl i {display:inline-block;width:34mm;height:3.4mm;border-bottom:.8pt dotted #777;vertical-align:bottom}
+      #poPrintArea .pt-h {margin:3mm 0 1mm;font-size:8pt;font-weight:800;letter-spacing:.5pt;text-transform:uppercase;color:var(--pa-ink)}
+      #poPrintArea.po-a5 .pt-tbl th.l,#poPrintArea.po-a5 .pt-tbl td.l {text-align:left}
+      #poPrintArea.po-a5 .pt-tbl th:last-child:not(.pt-tk),#poPrintArea.po-a5 .pt-tbl td:last-child:not(.pt-tk) {width:auto;text-align:right}
+      #poPrintArea .pt-tbl td.pt-all {font-size:10.5pt;font-weight:800}
+      #poPrintArea .pt-tbl tr.pt-sum td {border-top:1.2pt solid var(--pa-ink);border-bottom:0;background:var(--pa-tint)!important;font-weight:800;color:var(--pa-ink)}
       #poPrintArea .pa-note {margin-top:2.5mm;border-left:1.6pt solid var(--pa-gold);background:#f5f7f9!important;padding:1.5mm 2.5mm;font-size:9pt;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid}
       #poPrintArea .pa-note b {display:block;font-size:7pt;color:var(--pa-ink);text-transform:uppercase;letter-spacing:.4pt;margin-bottom:.5mm}
     }
@@ -1114,6 +1125,24 @@
     .po-selbar .sp {flex:1}
     .po-selbar .btn:disabled {opacity:.45;cursor:not-allowed}
     tr.row-picked td {background:var(--lwb-gold-soft,#fffbea)!important}
+
+    /* Print: whole trip with SKU summary, or one PO (23 Dec 2026) */
+    #tripPrintDlg {width:min(460px,calc(100vw - 24px));margin:auto;inset:0;height:fit-content;max-height:calc(100vh - 24px);padding:0;border:0;border-radius:12px;box-shadow:0 18px 50px #0f1f3340;color:#1b2f4b}
+    #tripPrintDlg::backdrop {background:#0f1f3366}
+    #tripPrintDlg .tp-in {padding:14px;display:grid;gap:10px}
+    #tripPrintDlg .tp-hd {display:flex;gap:8px;align-items:flex-start}
+    #tripPrintDlg h3 {margin:0;font-size:16px;line-height:1.25}
+    #tripPrintDlg .tp-hd div {flex:1;min-width:0}
+    #tripPrintDlg small {display:block;font-size:12.5px;color:#5b6773;font-weight:500;margin-top:2px;overflow-wrap:anywhere}
+    #tripPrintDlg .tp-x {flex:none;width:32px;height:32px;border-radius:50%;border:1px solid #d5dae2;background:#fff;font-size:15px;line-height:1;cursor:pointer;color:#3c4654}
+    #tripPrintDlg ol {list-style:none;margin:0;padding:0;border:1px solid #e3e7ec;border-radius:10px;max-height:44vh;overflow-y:auto}
+    #tripPrintDlg li {display:flex;gap:9px;align-items:center;padding:7px 10px;font-size:14px}
+    #tripPrintDlg li+li {border-top:1px solid #eef1f5}
+    #tripPrintDlg li i {flex:none;width:22px;height:22px;border-radius:50%;background:#e9eef3;display:grid;place-items:center;font:700 12px/1 inherit;font-style:normal}
+    #tripPrintDlg li span {flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700}
+    #tripPrintDlg li b {white-space:nowrap}
+    #tripPrintDlg .tp-ft {display:flex;gap:6px}
+    #tripPrintDlg .tp-ft .btn {flex:1 1 auto;min-width:0;min-height:42px;margin:0;padding:6px 8px;white-space:nowrap;font-size:13.5px}
 
     /* Godown Manager / Accounts: view only */
     body.po-view-only #bulkApproveBtn, body.po-view-only #bulkDeleteBtn, body.po-view-only #bulkLoadBtn, body.po-view-only #bulkDeliverBtn, body.po-view-only #deleteOrderBtn, body.po-view-only #cancelOrderBtn, body.po-view-only #approveOrderBtn,
@@ -1871,6 +1900,7 @@
   </main>
 
 
+  <dialog id="tripPrintDlg" aria-labelledby="tpTitle"></dialog>
   <dialog id="lineHistDlg" aria-labelledby="lhTitle" onclick="if(event.target===this)this.close()">
     <div class="lh-wrap">
       <div class="lh-head"><div style="flex:1;min-width:0"><h3 id="lhTitle">Last orders</h3><small id="lhSub"></small></div>
@@ -4634,16 +4664,148 @@ async function bulkPrint() {
   if (!list.length || bulkBusy) return;
   const notYet = list.filter(o => !poPrintAllowed(o));
   if (notYet.length) { alert("Print PO opens once the PO is approved. Not approved yet: " + notYet.map(o => o.order_no).join(", ") + ". Untick them or approve first."); return; }
+  if (list.length === 1) { await printPoSet(list, {}); return; }
+  const set = await tripOrder(list);
+  const pick = await askTripPrint(set, { title: "Print " + list.length + " POs", other: "POs only" });
+  if (pick) await printPoSet(set.list, { summary: pick !== "other", only: pick === "summary", set });
+}
+
+/* Whole trip in one print (Mohit, 23 Dec 2026): one vehicle delivers to many parties, so Print gives page 1 = total qty of
+   every SKU of the trip + the parties, then each party's PO exactly as Print PO makes it.
+   The trip is dispatch_assignments.trip_id. The parties follow drop_no (the delivery order the office sets) when every PO
+   of the trip has one; else the PO number, and then the print does not call it a delivery order. */
+async function tripOrder(list, rows) {
+  const set = { list, ordered: false, tripNo: "", oneTrip: false };
+  if (!rows) {
+    const r = await db.from("dispatch_assignments").select("*").in("order_id", list.map(o => o.id)).then(x => x, () => ({ error: true }));
+    rows = r.error ? [] : r.data || [];
+  }
+  const of = new Map();
+  [...rows].sort((x, y) => String(x.assigned_at || "").localeCompare(String(y.assigned_at || ""))).forEach(r => of.set(r.order_id, r)); // newest row wins
+  const trips = new Set(list.map(o => of.get(o.id)?.trip_id || null));
+  set.oneTrip = trips.size === 1 && !trips.has(null);
+  const drop = o => Number(of.get(o.id)?.drop_no) || 0;
+  set.ordered = set.oneTrip && list.every(o => drop(o) > 0);
+  set.list = [...list].sort((x, y) => (set.oneTrip ? (drop(x) || 1e6) - (drop(y) || 1e6) : 0) || String(x.order_no || "").localeCompare(String(y.order_no || ""), "en", { numeric: true }));
+  if (set.oneTrip && window.LWBTrip) {
+    const m = await LWBTrip.ofOrders(db, [list[0].id]).catch(() => null);
+    set.tripNo = m?.get(String(list[0].id))?.trip_no || "";
+  }
+  return set;
+}
+
+// The other POs on the vehicle trip of this PO; null when it goes alone (or the trip can not be read: the PO prints as before).
+async function tripOfPo(id) {
+  try {
+    const mine = await latestAssignment(db.from("dispatch_assignments").select("*").eq("order_id", id));
+    if (mine.error || !mine.data?.trip_id) return null;
+    const r = await db.from("dispatch_assignments").select("*").eq("trip_id", mine.data.trip_id);
+    if (r.error) return null;
+    const ids = [...new Set((r.data || []).map(x => x.order_id))];
+    if (ids.length < 2) return null;
+    const found = await db.from("orders").select("*").in("id", ids);
+    if (found.error) return null;
+    const all = found.data || [], list = all.filter(poPrintAllowed);
+    if (list.length < 2 || !list.some(o => o.id === id)) return null;
+    const set = await tripOrder(list, r.data);
+    set.left = all.filter(o => !isCancelled(o) && !poPrintAllowed(o)).map(o => o.order_no);
+    return set;
+  } catch (e) { return null; }
+}
+
+// "all" = summary + every PO, "summary" = page 1 only, "other" = the second choice of the caller, "" = closed.
+function askTripPrint(set, { title, other }) {
+  const dlg = document.getElementById("tripPrintDlg");
+  dlg.innerHTML = `<div class="tp-in"><div class="tp-hd"><div><h3 id="tpTitle">${escapeHtml(title)}</h3>
+      <small>${set.ordered ? "In delivery order. " : ""}The summary has the total quantity of every SKU.</small>
+      ${set.left?.length ? `<small>Not approved yet, left out: ${escapeHtml(set.left.join(", "))}</small>` : ""}</div>
+      <button type="button" class="tp-x" data-p="" aria-label="Close">✕</button></div>
+    <ol>${set.list.map((o, i) => `<li><i>${i + 1}</i><span>${escapeHtml(o.customer_name || "-")}<small>${escapeHtml(o.order_no || "")}</small></span><b>${escapeHtml(formatNumber(o.total_qty))} CS</b></li>`).join("")}</ol>
+    <div class="tp-ft"><button type="button" class="btn btn-blue" data-p="all">🖨 Summary + POs</button>
+      <button type="button" class="btn btn-light" data-p="summary">Summary</button>
+      <button type="button" class="btn btn-light" data-p="other">${escapeHtml(other)}</button></div></div>`;
+  return new Promise(done => {
+    let pick = "";
+    dlg.onclick = e => {
+      const b = e.target.closest("[data-p]");
+      if (b) pick = b.dataset.p;
+      if (b || e.target === dlg) dlg.close();
+    };
+    dlg.onclose = () => done(pick);
+    dlg.showModal();
+    dlg.querySelector("[data-p=all]").focus();
+  });
+}
+
+// Print PO of a PO that shares its vehicle with other POs: ask first. true = handled here.
+async function printTripIfAny(id) {
+  if (bulkBusy) return true;
+  const set = await tripOfPo(id);
+  if (!set) return false;
+  const pick = await askTripPrint(set, { title: (set.tripNo ? "Trip " + set.tripNo + ": " : "This trip has ") + set.list.length + " POs", other: "This PO only" });
+  if (pick === "other") return false;
+  if (pick) await printPoSet(set.list, { summary: true, only: pick === "summary", set });
+  return true;
+}
+
+// Same SKU of all the POs added up, from the very lines the PO pages print.
+function tripSkus(parts) {
+  const by = new Map();
+  parts.forEach((p, i) => p.lines.forEach(l => {
+    const name = String(l.sku || "").trim(), k = name.toUpperCase();
+    if (!by.has(k)) by.set(k, { sku_name: name, qty: 0, per: parts.map(() => 0) });
+    const x = by.get(k); x.qty += l.qty; x.per[i] += l.qty;
+  }));
+  return [...by.values()];
+}
+
+async function tripSummaryHtml(parts, set) {
+  const safe = v => escapeHtml(v == null ? "" : String(v));
+  const qty = v => safe(number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 }));
+  let skus = tripSkus(parts);
+  if (window.LWBSkuRank) skus = await LWBSkuRank.lines(db, skus);
+  const total = skus.reduce((t, x) => t + x.qty, 0), sumOf = p => p.lines.reduce((t, l) => t + l.qty, 0);
+  const one = f => { const v = [...new Set(parts.map(p => String(p.assign[f] || "").trim()).filter(Boolean))]; return v.join(", "); };
+  const veh = one("vehicle_no"), drv = one("driver_name"), mob = one("driver_mobile"), gm = one("loading_person");
+  const head = set.oneTrip ? "TRIP SUMMARY" : "PO SUMMARY";
+  const now = safe(formatDateTime(new Date().toISOString()).replace(/\/\d{4}/, ""));
+  const stops = set.ordered ? "Delivery order" : "Parties";
+  if (parts[0].cls === "po-slip") return "<div class='row'><span><b>" + head + "</b>" + (set.tripNo ? " " + safe(set.tripNo) : "") + "</span><span>" + now + "</span></div>" +
+    (veh ? "<div>Vehicle: <b>" + safe(veh) + "</b></div>" : "") + (drv ? "<div>Driver: <b>" + safe(drv) + "</b></div>" : "") +
+    "<div class='dash'></div><table><thead><tr><th>SKU</th><th class='r'>Total qty</th></tr></thead><tbody>" +
+    skus.map(x => "<tr><td>" + safe(x.sku_name) + "</td><td class='r'><b>" + qty(x.qty) + "</b></td></tr>").join("") + "</tbody></table>" +
+    "<div class='tot'><span>TOTAL</span><span>" + qty(total) + " " + (total === 1 ? "case" : "cases") + "</span></div>" +
+    "<div class='dash'></div><table><thead><tr><th>" + stops + "</th><th class='r'>Qty</th></tr></thead><tbody>" +
+    parts.map((p, i) => "<tr><td>" + (i + 1) + ". <b>" + safe(p.order.customer_name) + "</b><br>" + safe(p.order.order_no) + "</td><td class='r'>" + qty(sumOf(p)) + "</td></tr>").join("") + "</tbody></table>";
+  const line = (label, v) => "<span><small>" + label + "</small>" + (v ? safe(v) : "<i></i>") + "</span>";
+  const cols = parts.length <= 4; // qty per party beside the total while it fits A5
+  return "<div class='pa-band'><div class='pa-title'><h1>" + head + "</h1><p>" + parts.length + " POs · " + skus.length + " SKUs</p></div>" +
+      "<div class='pa-no'>" + (set.tripNo ? "<div><small>Trip No.</small><b>" + safe(set.tripNo) + "</b></div>" : "") + "<div><small>Printed</small><b>" + now + "</b></div></div></div>" +
+    "<div class='pt-dl'>" + line("Vehicle No.", veh) + line("Godown Manager", gm) + line("Driver", [drv, mob].filter(Boolean).join(" · ")) + "</div>" +
+    "<div class='pt-h'>" + stops + "</div><table class='pa-items pt-tbl'><thead><tr><th>No.</th><th>Party</th><th class='l'>Order No.</th><th>Qty</th></tr></thead><tbody>" +
+    parts.map((p, i) => "<tr><td>" + (i + 1) + "</td><td>" + safe(p.order.customer_name) + "</td><td class='l'>" + safe(p.order.order_no) + "</td><td class='num'>" + qty(sumOf(p)) + "</td></tr>").join("") + "</tbody></table>" +
+    "<div class='pt-h'>All SKUs together</div><table class='pa-items pt-tbl'><thead><tr><th>Sr</th><th>SKU / Product</th>" +
+    (cols ? parts.map((p, i) => "<th>No. " + (i + 1) + "</th>").join("") : "") + "<th>Total Qty</th><th class='pt-tk'>Loaded</th></tr></thead><tbody>" +
+    skus.map((x, i) => "<tr><td>" + (i + 1) + "</td><td>" + safe(x.sku_name) + "</td>" + (cols ? x.per.map(q => "<td class='num'>" + (q ? qty(q) : "") + "</td>").join("") : "") +
+      "<td class='num pt-all'>" + qty(x.qty) + "</td><td class='pa-tick pt-tk'><span></span></td></tr>").join("") +
+    "<tr class='pt-sum'><td></td><td>TOTAL</td>" + (cols ? parts.map(p => "<td class='num'>" + qty(sumOf(p)) + "</td>").join("") : "") + "<td class='num pt-all'>" + qty(total) + "</td><td class='pt-tk'></td></tr></tbody></table>";
+}
+
+async function printPoSet(list, { summary = false, only = false, set = null }) {
+  if (bulkBusy) return;
   bulkBusy = true;
   renderSelBar();
-  const parts = [];
+  const parts = [], added = [];
+  parts.noMark = only; // the summary alone is not a print of the PO
   try {
     for (const [i, order] of list.entries()) {
       showMessage("Preparing print " + (i + 1) + " of " + list.length + ": " + order.order_no + "...", "success");
-      await reviewOrder(order.id);
+      if (!orders.some(o => o.id === order.id)) { orders.push(order); added.push(order); } // a trip PO outside the chosen dates
+      await reviewOrder(order.id, false, true);
       if (!reviewReady || selectedOrder?.id !== order.id || !await printApprovedPO("po", parts)) break;
     }
   } finally {
+    added.forEach(o => { const i = orders.indexOf(o); if (i >= 0) orders.splice(i, 1); });
     bulkBusy = false;
     closeModal();
     renderSelBar();
@@ -4656,11 +4818,12 @@ async function bulkPrint() {
   // Rajnigandha slips (3 inch) and other brands' A5 PO need different paper: print them separately.
   const kinds = new Set(parts.map(p => p.cls));
   if (kinds.size > 1) { showMessage("Rajnigandha slips and other brand POs print on different paper. Tick only one brand and print again.", "error"); return; }
+  const pages = (summary ? [await tripSummaryHtml(parts, set)] : []).concat(only ? [] : parts.map(p => p.html));
   area.className = parts[0].cls;
-  area.innerHTML = parts.map(p => '<div class="po-bulk-page">' + p.html + "</div>").join("");
+  area.innerHTML = pages.map(h => '<div class="po-bulk-page">' + h + "</div>").join("");
   document.body.appendChild(area);
   fitSlipPage();
-  showMessage(list.length + " PO sent to print.", "success");
+  showMessage(only ? "Summary of " + list.length + " POs sent to print." : list.length + " PO" + (summary ? " with summary" : "") + " sent to print.", "success");
   window.print();
 }
 
@@ -6703,6 +6866,7 @@ function printBlocked(order){
 }
 async function printPoFromList(id){
   if(poPrintBlocked(orders.find(o=>o.id===id)))return;
+  if(await printTripIfAny(id))return;
   if(await printSlipIfAny(id))return;
   await printQuietly(id,"po");
 }
@@ -6741,6 +6905,9 @@ async function printPoFromModal(){
   if(selectedOrder&&reviewReady&&poItemsSignature(selectedItems)!==savedPoItemsSignature){
     alert("PO has unsaved SKU changes. Press Submit before printing.");return;
   }
+  // Unsaved transport / note: printApprovedPO says so; the trip print would reload the PO and lose them.
+  const clean=reviewReady&&!poTransportDirty()&&!managerNoteSaving&&document.getElementById("managerNote").value.trim()===managerNoteOriginal.trim();
+  if(selectedOrder&&clean&&await printTripIfAny(selectedOrder.id))return;
   if(selectedOrder&&await printSlipIfAny(selectedOrder.id))return;
   printApprovedPO("po");
 }
@@ -6957,7 +7124,7 @@ async function printApprovedPO(documentType="challan",collect=null){
       "<p class='po-print-footer'>"+(isPo?"PO copy from saved records. Printed "+safe(formatDateTime(new Date().toISOString()))+". Reprint after any changes.":"Internal delivery challan.")+" Not a GST invoice; the Tally bill is separate.</p>";
     }
     // The ERP shell wraps the page in .erp-main; print CSS shows only direct body children, so lift the print area out.
-    if(collect){collect.push({html:printArea.innerHTML,cls:printArea.className});markPoPrinted(order.id,isPo?"PO":"CHALLAN");return true;}
+    if(collect){collect.push({html:printArea.innerHTML,cls:printArea.className,lines:approvedLines,order,assign:a});if(!collect.noMark)markPoPrinted(order.id,isPo?"PO":"CHALLAN");return true;}
     document.body.appendChild(document.getElementById("poPrintArea"));
     fitSlipPage();
     window.print();
