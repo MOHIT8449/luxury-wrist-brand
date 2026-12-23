@@ -3,6 +3,17 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Live Tracking: Google map + location record (23 Dec 2026)
+
+- Mohit (voice): Google Maps here; a record of who did not turn location on; whoever has it on must show on the map.
+- `live-tracking.html`: Google roadmap (GoogleMutant, key from `/api/maps-key`, as on the driver's trip map), Traffic / Satellite / Show all. OpenStreetMap opens only if Google fails, with a note.
+- The map opens on people, not on far shops or months-old spots. Each person has "Open in Google Maps". A driver whose phone is not live is shown by the vehicle's GPS device (`/api/gps`, orange truck); a vehicle without a device is not on the map.
+- Only driver logins are asked for location (since 16 Dec). Other roles now read "Not tracked" and are not counted as Location off / Not seen (their rows were from November).
+- Tab **Location record** (`?show=record`): Today / Yesterday / 7 / 30 days / any date. On all day, On with breaks (over 15 min without location in work hours, with times), Not turned on, No driver login (kept apart). Red break = the phone reported off or blocked;
+  orange = no location came (app closed, no network, phone off), the reason is not known.
+- `lwb_location_record_setup.sql`: `lwb_location_day_history` (one row per driver per day, kept for good; filled back to 16 Dec, then nightly 00:20 IST by cron `lwb_location_day_save`), `lwb_location_status_log` (each on / off change, from now), `lwb_location_record(from, to)` Admin only.
+- Tests: `tests/live-tracking` (`record`, `page`, `shots.mjs`).
+
 ## Daily sales report on WhatsApp to Admin (23 Dec 2026)
 
 - Mohit (voice): every evening the day's sales, Coca-Cola and Rajnigandha separately: by person (orders, cases, amount, total) and by SKU. Preview approved the same day.
