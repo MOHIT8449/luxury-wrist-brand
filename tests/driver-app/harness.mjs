@@ -25,6 +25,10 @@ function server() {
     lwb_dtrip_live: () => ok({day: '2026-12-23', godown: F.godown, can_admin: true, trips: [T]}),
     lwb_dtrip_today: () => ok({load: F.load, returns: F.returns, orders: (F.none ? [] : T.stops.map(s => ({order_id: s.order_id, order_no: s.order_no, party: s.party, city: s.city, cases: s.cases, state: s.done ? s.report.status : 'PENDING', at: s.done ? s.report.at : null}))).concat(F.extra)}),
     lwb_dtrip_order: a => { const s = find(a.p_order); return ok({order_id: s.order_id, order_no: s.order_no, party: s.party, status: 'loaded', address: s.address, city: s.city, mobile: s.mobile, lat: s.lat, lng: s.lng, vehicle_no: T.vehicle_no, items: [{sku: 'COCA-COLA 250 ML', ordered: s.cases, approved: s.cases - 10, loaded: s.cases - 10, value: (s.cases - 10) * 300}, {sku: 'KINLEY 1 L', ordered: 10, approved: 10, loaded: 10, value: 3000}]}); },
+    lwb_driver_return_form: a => ok({mine: F.mine && F.mine.id === a.p_order ? F.mine : null, counted: F.counted || null, skus: [['COCA-COLA 250 ML', 24], ['KINLEY 1 L', 12], ['SPRITE 750 ML', 24], ['THUMS UP 750 ML', 24], ['THUMS UP 250 ML', 28]].map(([sku, per]) => ({sku, per}))}),
+    lwb_driver_return_save: a => { F.returns = F.returns.filter(r => r.order_id !== a.p_order); F.mine = null; if (!a.p_lines.length) return ok({status: 'CANCELLED'}); const s = find(a.p_order), per = 24;
+      F.mine = {id: a.p_order, note: a.p_note, lines: a.p_lines.map(l => ({sku_name: l.sku_name, kind: l.kind, per, pcs: l.cs * per + l.pcs}))};
+      F.returns.push({order_id: a.p_order, party: s.party, city: s.city, at: NOW(), mine: true, items: a.p_lines.map(l => ({sku: l.sku_name, cases: l.cs, pcs: l.pcs, reason: l.kind}))}); return ok({return_no: 'GR-0001', status: 'DRIVER'}); },
     lwb_dtrip_goods: () => ok({stops: T.stops.map(s => ({order_id: s.order_id, items: [{sku: 'COCA-COLA 250 ML', cases: s.cases - 10}, {sku: 'KINLEY 1 L', cases: 10}]}))}),
     lwb_dtrip_loc_todo: () => ok(F.pending),
     lwb_driver_reached: a => { const s = find(a.p_order_id); s.reached_at = NOW(); if (s.lat == null) { s.lat = a.p_lat; s.lng = a.p_lng; } return ok({}); },

@@ -6,6 +6,18 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Driver enters goods returned by the party, optional (23 Dec 2026)
+
+- Mohit (voice): the driver may enter it himself; if he does not, the Godown Manager does. Optional now, compulsory later.
+- Same table as "Add return (no bill)" (`lwb_gate_returns`), new status `DRIVER`: no stock, no money. Godown presses Count (figures filled in) -> WAITING ->
+  Sales Head / salesman verifies -> stock, as before. `lwb_driver_party_return_setup.sql`: `lwb_driver_return_form / _save`, `lwb_gate_return_driver` (links the
+  godown's own entry to the driver's PO), changed `lwb_gate_return_add / _cancel / _list`, `lwb_dtrip_today` (box shows it once per PO).
+- One entry per party: an open driver entry stops a second one by the godown; after the godown's entry the driver cannot add.
+- Pages: `driver-app.js` (Delivered screen + Today total return box), `driver-returns.html` (Count to verify tab). Bell `DRIVER_RETURN_ENTRY` to the Godown Manager.
+- Godown form (Mohit): one line = SKU + one Reason dropdown + CS + pcs, instead of five boxes per SKU; the card lists only what came back. Same SKU with two reasons = two lines.
+- To make it compulsory later: ask "Goods returned? Yes / No" after each delivery and keep the No answer; nothing asks for it today.
+- Tests: `tests/driver-app/return.test.mjs`, `page.test.mjs`, `return-shots.mjs`.
+
 ## 23 December 2026 - Landing without ROI, ROI only where used; grade rates asked at the rate change (Mohit, voice)
 The company gives ROI (₹5) only when it is used on a party. So the landing is **always without ROI**, on every page, and ROI comes off once, only on a grade / party / PO line marked ROI. Replaces the main ROI notes below.
 - ROI of a pack (`LWBLandingList.roiOf`): own ROI (0 = none), else Company ROI (Rate & Scheme, `lwb_party_roi_settings`) unless a "No ROI" category. `lwb_rate_settings.roi_main` is kept but not used anywhere.
