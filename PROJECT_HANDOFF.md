@@ -2,6 +2,11 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## 23 December 2026 - Out for delivery: map removed (Mohit)
+PO / Sales > Out: `out-fleet.js` no longer loads Leaflet or draws a map / GPS trail. Kept: vehicle count, one card per vehicle (POs, last GPS time), Refresh GPS,
+one-minute refresh, same roles (Admin, Sales Head, Godown Manager). Tapping a card lists its POs and speed. Unchanged: the small map inside a single PO
+(`po-live-map.js`), Live Tracking, Vehicle GPS and GPS recording from driver phones. Test: `tests/out-fleet`.
+
 ## 23 December 2026 - Button motion: 12 animations in our colours (Mohit, reference video)
 `lwb-motion.css` + `lwb-motion.js` (`LWBMotion`), loaded after `lwb-neon.css` by `erp-shell.js` and by the public pages (not Cashbook). Look only: no click is
 delayed or blocked. Effects are layers drawn over the control, so page code that rewrites a button is safe. "Reduce motion" on the device turns all off.
