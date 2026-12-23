@@ -52,8 +52,13 @@ After 15 minutes idle the ERP locks and opens with the phone's fingerprint / fac
 
 ## Staff location sharing (new APK required)
 
+23 Dec 2026: after Login a tracked person sees the location notice (`notice()` in `DriverTrackingActivity`, text in
+`strings.xml`) before Android asks for location; **I agree** records the agreement (`lwb_gps_agree`), **Not now** closes
+the app. Google Play needs this notice before background location is asked. It shows once per login, also once to
+people already using the app after they update.
+
 21 Nov 2026: the first screen is only Login (mobile/email + password). No notice text or "I agree" tick;
-logging in records the agreement (`lwb_gps_agree`). Location and notification permission use Android's own
+Location and notification permission use Android's own
 dialog directly; a short popup shows only when Android needs Settings (denied twice, "Allow all the time", GPS off).
 
 Every active ERP login except Admin shares location with Admin. Only Admin sees
