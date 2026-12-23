@@ -3,6 +3,11 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 23 December 2026 - Out for delivery: map removed (Mohit)
+PO / Sales > Out: `out-fleet.js` no longer loads Leaflet or draws a map / GPS trail. Kept: vehicle count, one card per vehicle (POs, last GPS time), Refresh GPS,
+one-minute refresh, same roles (Admin, Sales Head, Godown Manager). Tapping a card lists its POs and speed. Unchanged: the small map inside a single PO
+(`po-live-map.js`), Live Tracking, Vehicle GPS and GPS recording from driver phones. Test: `tests/out-fleet`.
+
 ## 23 December 2026 - Button motion: 12 animations in our colours (Mohit, reference video)
 `lwb-motion.css` + `lwb-motion.js` (`LWBMotion`), loaded after `lwb-neon.css` by `erp-shell.js` and by the public pages (not Cashbook). Look only: no click is
 delayed or blocked. Effects are layers drawn over the control, so page code that rewrites a button is safe. "Reduce motion" on the device turns all off.
