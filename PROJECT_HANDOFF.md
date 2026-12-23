@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 23 December 2026 - All Listings: category-wise landing rate list (Mohit, voice)
+`listings.html` > **Rate list** opens `landing-list.js` (`LWBLandingList`): active packs under their SKU category (Pack, GR, Landing), tick boxes per category,
+Image (share sheet on a phone, else download) and Excel. Same page roles (Admin, Sales Head); no new table or RPC.
+- Landing without ROI = `calcLanding(p,0)` (GR - MEPD - OMS / free bottle - QPS). With ROI = that minus the pack's ROI, same rule as the Rate card: own ROI, else
+  Party ROI per case (Rate & Scheme) unless a "No ROI" category, else main ROI. The Landing on the page itself is without company ROI, unchanged.
+- The With ROI switch is Admin only (Sales Head sees landing without ROI, as in the Rate card). No landing is shown when GR, or a free bottle pack's list rate, is missing.
+Test: `tests/landing-list`.
+
 ## 23 December 2026 - Out for delivery: map removed (Mohit)
 PO / Sales > Out: `out-fleet.js` no longer loads Leaflet or draws a map / GPS trail. Kept: vehicle count, one card per vehicle (POs, last GPS time), Refresh GPS,
 one-minute refresh, same roles (Admin, Sales Head, Godown Manager). Tapping a card lists its POs and speed. Unchanged: the small map inside a single PO
