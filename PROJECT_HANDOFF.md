@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 23 December 2026 - Free bottle scheme shown in the Rate list and All Listings (Mohit, voice)
+`lwb_rate_packs.free_bottle` (edited in Rate & Scheme > Landing) was only visible there and in the All Listings side panel. `LWBLandingList.freeTxt` ("3 free bottles on 28")
+now shows it in the Rate list (popup, image column, two Excel columns), in the Landing & Rate box of All Listings, and `rates.html` Update rate names the number. Display only:
+the landing already takes the free bottles off. Checked with the 1-11 Nov 2026 STTS file: the company paid 16.89 per free 250 ml bottle, landing uses 17.16. Test: `tests/landing-list`.
+- `rates.html` > Landing > **Landing image** (`LWBLandingList.openBreakup`): tick categories, picture with Category, SKU pack, GR, MEPD, OMS, ROI, Landing (QPS column only when a pack has it).
+  Figures are the Landing table's own (main ROI included, with paise); needs a saved page. Main ROI became 5 on 23 Dec: Rate list takes ROI off once in either position of the switch, but
+  grade margins with the grade ROI button on add Party ROI on top of a landing that already has the main ROI (open question to Mohit).
+
 ## 23 December 2026 — Shop Location search finds self pickup parties (Mohit)
 A party whose every PO is SELF PICKUP is not in Pending, so a salesman searching its name only saw "No party matches". `lwb_party_shop_pickup()`
 (`lwb_party_shop_pickup_setup.sql`, read-only) returns these parties (salesman: own only). `party-shops.html` shows them only for a search, in their own
