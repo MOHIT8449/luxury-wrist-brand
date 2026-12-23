@@ -139,11 +139,11 @@
       // Approvals (Mohit, 7 Nov 2026): everything waiting for Admin / Sales Head OK, one card each (approvals.js).
       {t:"Approvals",h:"approvals.html",i:"shield",top:1,r:"admin manager",k:"approval approve permission pending verify check bank payment trip rent rate market order po change stock"},
       // Search "task" / "task center" / टास्क / ટાસ્ક opens Tasks first (Mohit, 19 Dec 2026).
-      {t:"Tasks",h:"tasks.html",i:"tasks",r:"*",top:1,a:"task tasks taskcenter",k:"task center todo to do work assign assigned pending late overdue team kaam kam टास्क काम ટાસ્ક કામ"},
+      {t:"Tasks",h:"tasks.html",i:"tasks",r:"*",no:"driver",top:1,a:"task tasks taskcenter",k:"task center todo to do work assign assigned pending late overdue team kaam kam टास्क काम ટાસ્ક કામ"},
       // Dial Book (Mohit, 27 Nov 2026): parties, team, purchase truck drivers with a Call button + call log (dial-book.js).
       // Always a 📞 button in the top bar (phone too), so not drawn in the side menu.
       {t:"Dial Book",h:"dial-book.html",i:"phone",r:"admin manager accounts sales warehouse cashier transport",k:"dial book phone call contact contacts number mobile driver truck gaadi party team staff call log record whatsapp location",nm:"admin manager accounts sales warehouse cashier transport"},
-      {t:"Complaint Box",h:"complaint-box.html",i:"megaphone",r:"*",top:1},
+      {t:"Complaint Box",h:"complaint-box.html",i:"megaphone",r:"*",no:"driver",top:1},
       // Keyboard Shortcuts (Mohit, 5 Nov 2026): every role sees the keys of the pages it can open.
       {t:"Keyboard Shortcuts",h:"keyboard-shortcuts.html",i:"keyboard",r:"*",k:"keyboard shortcut keys help hotkey",
        // Not in the side menu (Mohit, 7 Nov 2026): the keyboard button in the top bar opens it; still in Module Search.
@@ -220,7 +220,7 @@
       {t:"Transport Assignment",h:"transport-allocation.html",i:"truck",r:"admin manager transport"},
       // Vehicle Report (Mohit, 23 Nov 2026): per vehicle / driver for the day: tons loaded, cases delivered, parties, fixed driver.
       {t:"Vehicle Report",h:"vehicle-report.html",i:"truck",r:"admin manager transport accounts",k:"vehicle report driver dashboard ton tons cases delivered trip today gadi truck fixed driver",vo:"accounts"},
-      {t:"Driver Delivery / POD",h:"driver-delivery.html",i:"pin",r:"admin manager driver accounts",nm:"accounts"},
+      {t:"Driver Delivery / POD",h:"driver-delivery.html",i:"pin",r:"admin manager driver accounts",nm:"accounts driver"},
       // Driver trip, Porter / Rapido style (Mohit, 16 Dec 2026): driver = gate OTP, route map, next stop, back to godown;
       // Admin / Sales Head / Godown Manager = every trip live + gate OTP (lwb_driver_trip_setup.sql).
       {t:"My Trip / Live Trips",h:"driver-trip.html",i:"truck",r:"admin manager warehouse driver",k:"trip my trip live trips porter rapido driver route map navigate google maps traffic gate otp start trip next stop reached return godown back wapas",pt:"My Trip (driver) / Live Trips"},
@@ -245,6 +245,8 @@
       // Ledger & Outstanding (Mohit, 20 Nov 2026): Tally "Display" books in one page, Ctrl+Alt+L from anywhere.
       {t:"Ledger & Outstanding",h:"accounts-books.html",i:"book",r:"admin accounts manager",k:"ledger outstanding receivable receivables bill wise party wise ageing overdue 30 60 90 days receipt register receipts payment received party payment summary day book voucher khata statement tally ctrl alt l kasar party ledger hisab khatabook baki udhar",a:"ledger outstanding khata hisab baki udhar",pt:"Ledger & Outstanding (Ctrl+Alt+L)"},
       {t:"Accounts",h:"accounts-dashboard.html",i:"cash",r:"admin accounts",hide:1,par:"party-billing.html"},
+      // Reconciliation (Mohit, 23 Dec 2026): sale, purchase, return, bank, cash, UPI, RTGS, damage, pallets … matched in one place.
+      {t:"Reconciliation",h:"reconciliation.html",i:"check",r:"admin accounts",k:"reconciliation reconcile reco match mismatch verify tally sale purchase return bank cash upi rtgs neft cheque damage pallet sheet stock difference check all",pt:"Reconciliation (all entries matched in one place)"},
       {t:"Bank Statement",h:"bank-statement.html",i:"book",r:"admin accounts"},
       // Bank payment entered by the Sales Head with UTR + screenshot; Accounts / cashier confirm it (Mohit, 22 Dec 2026).
       {t:"Bank Payments to Confirm",h:"bank-payments.html",i:"cash",r:"admin manager accounts cashier",k:"bank payment received upi neft rtgs utr screenshot confirm verify pending sales head party payment enter",pt:"Bank payments (Sales Head enters, Accounts / cashier confirm)"},
@@ -417,7 +419,8 @@
     if((kind||"success")==="success"&&kindOf(text)==="success")window.LWBMotion?.done();
     setTimeout(()=>{t.classList.remove("show");setTimeout(()=>t.remove(),250)},4200);
   }
-  function allowed(item,role){return item.r==="*"||item.r.split(" ").includes(role)}
+  // no = a page of every role, except these (Mohit, 23 Dec 2026: no Tasks and Complaint Box for drivers).
+  function allowed(item,role){if(item.no&&item.no.split(" ").includes(role))return false;return item.r==="*"||item.r.split(" ").includes(role)}
   // menuFor(role) = the role's default pages; menuFor(role,hidden) also drops
   // the pages Admin unticked for one user (Manage Users > Pages).
   // extra = pages of OTHER roles Admin ticked for this user.
@@ -497,7 +500,7 @@
   // then read again on every page (payHideCheck); <html class="pay-hidden"> lets pages / CSS drop money parts.
   const PAY_KEY="lwbPayHide";
   const PAY_PAGES=["finance.html","accounts-dashboard.html","party-billing.html","accounts-books.html","bank-statement.html","bank-payments.html",
-    "driver-collections.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
+    "reconciliation.html","driver-collections.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
     "party-ledger.html","payment-collection.html","accounts-reset.html","daily-report.html","whatsapp-reports.html","stts-ledger.html"];
   // While ON the word "Accounts" is not shown anywhere (Mohit 7 Dec 2026): the group left (bills, documents) is
   // "Bills & Documents", and the Accounts / Cashier login shows as "Office".
@@ -556,6 +559,7 @@
   }
 
   const DIAL_ROLES=["admin","manager","accounts","sales","warehouse","cashier","transport"];
+  const DRV_OFF=["tasks.html","complaint-box.html"];
   const GM_OFF=["goods-inward.html","warehouse-orders.html","quick-slip.html","sales-return.html","tax-invoice.html","fleet-master.html","fixed-assets.html"];
   // Older pages (data-auto) stay on "Loading…" (erp-shell.css) until the top bar and menu are in place,
   // so the plain old-looking page never flashes first after a refresh (Mohit, 24 Nov 2026).
@@ -573,6 +577,7 @@
     // Godown Manager works only on what is assigned: no brand (company) chips, no brand filter.
     if(role==="warehouse"){try{localStorage.removeItem("lwbBrand")}catch(e){}if(!document.getElementById("gmNoBrand")){const st=document.createElement("style");st.id="gmNoBrand";st.textContent=".lwb-brands{display:none!important}";document.head.appendChild(st)}}
     if(role==="warehouse"&&GM_OFF.includes(page)&&!extraPages().some(h=>h.split("#")[0]===page)){location.replace("dashboard.html");return {menu:[]}}
+    if(role==="driver"&&DRV_OFF.includes(page)&&!extraPages().includes(page)){location.replace("driver-trip.html");return {menu:[]}}
     let groups=menuForMe(role);
     let current=null,currentGroup="";
     // Exact link (with #tab) first, so my-sales.html and my-sales.html#orders each light their own item.
@@ -928,7 +933,7 @@
       manager:[["Home","dashboard.html","home"],["New Order","order-entry.html","cart"],["PO List","warehouse-orders.html","note"],["Dispatch","loading-dispatch.html","truck"]],
       accounts:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Accounts","party-billing.html","bill"],["Ledger","accounts-books.html","book"]],
       cashier:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Accounts","accounts-dashboard.html#cash","cash"],["Bills","party-billing.html#cash","bill"]],
-      warehouse:[["Today","dashboard.html","home"],["Loading","loading-dispatch.html","truck"],["Inward","purchase-register.html","inbox"],["Stock","inventory.html","stock"]],
+      warehouse:[["Today","dashboard.html","home"],["Sales","loading-dispatch.html","truck"],["Purchase","purchase-register.html","inbox"],["Stock","inventory.html","stock"]],
       transport:[["Home","dashboard.html","home"],["Assign","transport-allocation.html","truck"],["Vehicles","fleet-master.html#vehicles","box"],["Drivers","fleet-master.html#drivers","users"]]
     };
     const permitted=new Set(menuForMe(role).flatMap(g=>g.items.map(i=>i.h.split("#")[0])));permitted.add("dashboard.html");
@@ -1386,7 +1391,7 @@
       if(!["admin","manager"].includes(role))return;
       const c=window.__lwbBellClient;if(!c)return;
       await new Promise(r=>setTimeout(r,2500));
-      if(!window.LWBRateRecheck)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="rate-recheck.js?v=20261209";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBRateRecheck)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="rate-recheck.js?v=20261223";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       await window.LWBRateRecheck.init({db:c,role});
     }catch(e){}
   }
@@ -1482,7 +1487,7 @@
   async function taskSiren(role){
     try{
       if(vaOn())return;
-      if(String(role||"").toLowerCase()==="admin")return; // 🔕 Admin: no siren of any kind (Mohit 9 Dec 2026)
+      if(["admin","driver"].includes(String(role||"").toLowerCase()))return; // 🔕 Admin: no siren of any kind (Mohit 9 Dec 2026); driver: no Tasks (23 Dec 2026)
       const c=window.__lwbBellClient;if(!c||!role)return;
       const {data}=await c.auth.getSession();const user=data&&data.session&&data.session.user;if(!user)return;
       if(!window.LWBSiren)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="task-siren.js?v=20261209ns";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});

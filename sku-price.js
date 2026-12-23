@@ -2,10 +2,11 @@
    Flipkart-style "Edit price" panel for the price group (Rate & Scheme pack) of one SKU:
    GR, MRP, OMS (Cash-off or Free bottles), MEPD %, ROI, QPS, each valid from a date (and to a date),
    live landing, and an Amazon-style price history (pick the field and the time range).
+   The same form is the "Price & Scheme" section of Edit SKU (Mohit, 23 Dec 2026): LWBSkuPrice.section(box, skuRow).
    LWBSkuPrice.init(db) once, then LWBSkuPrice.button(td, skuRow) in each SKU row. */
 (function(){
   "use strict";
-  let db=null,on=false,packs=new Map(),links=new Map(),terms=[],people={},S={mepd_pct:0,roi_main:0},cur=null;
+  let db=null,on=false,packs=new Map(),links=new Map(),terms=[],people={},schemes=[],allSkus=()=>[],S={mepd_pct:0},roiSet={roi:0,skip:new Set()},admin=false,cur=null,roiOn=false;
   const FIELDS=[["landing","Landing"],["gr","GR"],["oms","OMS"],["mepd","MEPD"],["qps","QPS"],["roi","ROI"],["mrp","MRP"]];
   const RANGES=[["week","Week",7],["month","Month",30],["3m","3 Months",91],["year","Year",365],["all","All",0]];
   const n=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
@@ -21,24 +22,41 @@
   const dm=d=>new Date(d+"T00:00:00Z").toLocaleDateString("en-IN",{day:"2-digit",month:"short",timeZone:"UTC"});
   const md=d=>new Date(d+"T00:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
 
-  async function init(client){
-    db=client;
-    const [p,l,s,t,pp]=await Promise.all([db.from("lwb_rate_packs").select("*"),db.from("lwb_rate_pack_skus").select("sku_key,pack_id"),
-      db.from("lwb_rate_settings").select("mepd_pct,roi_main").eq("id",1).maybeSingle(),
-      db.from("lwb_pack_terms").select("*").order("created_at").order("id"),db.rpc("lwb_pack_terms_people")]);
+  async function init(client,opts){
+    db=client;if(opts&&opts.skus)allSkus=opts.skus;if(opts&&opts.admin!=null)admin=!!opts.admin;
+    const [p,l,s,t,pp,ms,rs]=await Promise.all([db.from("lwb_rate_packs").select("*"),db.from("lwb_rate_pack_skus").select("sku_key,pack_id"),
+      db.from("lwb_rate_settings").select("mepd_pct").eq("id",1).maybeSingle(),
+      db.from("lwb_pack_terms").select("*").order("created_at").order("id"),db.rpc("lwb_pack_terms_people"),db.from("lwb_mepd_schemes").select("*"),
+      db.from("lwb_party_roi_settings").select("roi_per_case,no_roi_categories").eq("id",1).maybeSingle()]);
     if(p.error||l.error||t.error){on=false;return false}
     packs=new Map((p.data||[]).map(x=>[x.id,x]));links=new Map((l.data||[]).map(x=>[key(x.sku_key),x.pack_id]));
-    S={mepd_pct:n(s.data&&s.data.mepd_pct),roi_main:n(s.data&&s.data.roi_main)};terms=t.data||[];people=pp.error?{}:(pp.data||{});
+    S={mepd_pct:n(s.data&&s.data.mepd_pct)};roiSet={roi:n(rs.data&&rs.data.roi_per_case),skip:new Set(((rs.data&&rs.data.no_roi_categories)||[]).map(key))};terms=t.data||[];people=pp.error?{}:(pp.data||{});schemes=(ms&&ms.data)||[];
     on=true;return true;
   }
   async function reload(){const id=cur&&cur.pack.id;await init(db);if(id&&cur){cur.pack=packs.get(id);}}
 
   // Same landing as Rate & Scheme (rates.html calcLanding): free bottles are worth the bottle landing.
+  // Always without ROI (Mohit, 23 Dec 2026): the company gives ROI only when it is used on a party, so it comes off there, once.
   function landing(v,pack){
-    const C=n(pack.case_config),D=n(v.gr),H=n(v.qps),I=n(v.roi==null?S.roi_main:v.roi),E=D*n(v.mepd==null?S.mepd_pct:v.mepd)/100;
-    if(v.mode==="bottles"&&n(v.oms)>0&&C){const F=n(v.oms),base=D-E-H-I-(D/C)*F,P=n(pack.slab3_rate),O=r2((P-base)/(1+F/C)),G=(D/C)*F-(O/C)*F;return {J:r2(D-E-G-H-I),G:r2(G),E:r2(E)}}
-    const G=n(v.oms);return {J:r2(D-E-G-H-I),G:r2(G),E:r2(E)};
+    const C=n(pack.case_config),D=n(v.gr),H=n(v.qps),E=D*n(v.mepd==null?S.mepd_pct:v.mepd)/100;
+    if(v.mode==="bottles"&&n(v.oms)>0&&C){const F=n(v.oms),base=D-E-H-(D/C)*F,P=n(pack.slab3_rate),mg=x=>r2((x-base)/(1+F/C)),O=mg(P),G=(D/C)*F-(O/C)*F;return {J:r2(D-E-G-H),G:r2(G),E:r2(E),mg}}
+    const G=n(v.oms),J=D-E-G-H;return {J:r2(J),G:r2(G),E:r2(E),mg:x=>r2(x-J)};
   }
+  // ROI ₹ / case the company gives on this pack when it is used: the pack's own ROI (0 = none), else the Company ROI of Rate & Scheme,
+  // none for a "No ROI" category (landing-list.js roiOf).
+  function roiFor(v,pack){
+    const mine=new Set(skusOf(pack));
+    return LWBLandingList.roiOf({roi:v},allSkus().filter(x=>mine.has(key(x.sku_name))).map(x=>x.category),roiSet);
+  }
+  const skusOf=pack=>[...links].filter(([,id])=>id===pack.id).map(([k])=>k);
+  // A category MEPD scheme running today wins over the pack MEPD %, as in Rate & Scheme (rates.html packScheme).
+  function schemeOf(pack){
+    if(!window.LWBMepd||!schemes.length)return null;
+    const mine=new Set(skusOf(pack));let best=null;
+    for(const x of allSkus())if(mine.has(key(x.sku_name))){const s=LWBMepd.find(schemes,x.category);if(s&&(!best||String(s.created_at)>String(best.created_at)))best=s}
+    return best;
+  }
+  const landNow=(v,pack)=>{const s=schemeOf(pack);return landing(s?{...v,mepd:n(s.mepd_pct)}:v,pack)};
   const packOf=item=>{const id=links.get(key(item.sku_name));return id?packs.get(id):null};
   function nowVals(pack){
     const fb=n(pack.free_bottle)>0;
@@ -48,7 +66,7 @@
   function button(td,item){
     if(!on)return;const pack=packOf(item);if(!pack)return;
     const b=document.createElement("button");b.type="button";b.className="secondary sp-btn";
-    b.innerHTML="₹ "+esc(money(landing(nowVals(pack),pack).J,2).slice(1));b.title="Price, OMS, MEPD, QPS, ROI and price history";
+    b.innerHTML="₹ "+esc(money(landNow(nowVals(pack),pack).J,2).slice(1));b.title="Price, OMS, MEPD, QPS, ROI and price history";
     b.addEventListener("click",()=>open(item));td.appendChild(b);
   }
 
@@ -87,13 +105,12 @@
   /* ---------- panel ---------- */
   function open(item){
     const pack=packOf(item);if(!pack)return;
-    const skusIn=[...links].filter(([,id])=>id===pack.id).map(([k])=>k);
-    cur={item,pack,field:"landing",range:"3m",dirty:new Set()};
+    const skusIn=skusOf(pack);
     let w=document.getElementById("spx");if(w)w.remove();
     w=document.createElement("div");w.id="spx";w.className="spx";w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");
     w.innerHTML='<div class="spd"><div class="sph"><div class="spt"><b id="spName"></b><small id="spSub"></small></div><button type="button" id="spSave" disabled>Save</button><button type="button" class="secondary" id="spX" aria-label="Close">✕</button></div>'+
-      '<div class="spb"><div class="spf" id="spForm"></div><div class="sps" id="spSum"></div></div><div class="sphist" id="spHist"></div></div>';
-    document.body.appendChild(w);document.body.style.overflow="hidden";
+      '<div class="spb"><div class="spf"><div id="spForm"></div><div id="spStep"></div></div><div class="sps" id="spSum"></div></div><div class="sphist" id="spHist"></div></div>';
+    document.body.appendChild(w);document.body.style.overflow="hidden";cur={item,pack,root:w,field:"landing",range:"3m"};
     w.querySelector("#spName").textContent=item.sku_name;
     w.querySelector("#spSub").textContent="Price group "+pack.pack_name+" · "+n(pack.case_config)+" bottles / case · applies to "+skusIn.length+" SKU"+(skusIn.length===1?"":"s")+(skusIn.length>1?" ("+skusIn.slice(0,4).join(", ")+(skusIn.length>4?"…":"")+")":"");
     const close=()=>{w.remove();document.body.style.overflow=""};
@@ -104,12 +121,12 @@
   }
   function since(pid,f){const t=cover(pid,f,ist());if(!t)return "";return (t.source==="opening"?"":"since "+dm(t.valid_from))+(t.valid_to?" till "+dm(t.valid_to):"")}
   function drawForm(){
-    const {pack}=cur,v=nowVals(pack),today=ist(),pid=pack.id;
+    const {pack}=cur,v=nowVals(pack),today=cur.today=ist(),pid=pack.id,sch=schemeOf(pack);
     const row=(f,label,val,unit,opt)=>{opt=opt||{};const al=opt.al||label.replace(/<[^>]+>/g,"");
       return '<div class="spr" data-f="'+f+'"><label for="sp_'+f+'">'+label+'</label><div class="spin"><input id="sp_'+f+'" inputmode="decimal" value="'+esc(val??"")+'" placeholder="'+esc(opt.ph||"")+'"><span>'+unit+'</span></div>'+
         '<div class="spdt"><input type="date" id="sp_'+f+'_from" value="'+today+'" aria-label="'+esc(al)+' from">'+(opt.to?'<span>to</span><input type="date" id="sp_'+f+'_to" aria-label="'+esc(al)+' to">':'')+'</div>'+
         '<small class="spw">'+(opt.now||"")+'</small></div>'};
-    const omsNow=v.mode==="bottles"?trim(v.oms)+" free bottles":money(v.oms);
+    const omsNow=v.mode==="bottles"?trim(v.oms)+" free bottle"+(n(v.oms)===1?"":"s"):money(v.oms);
     const end=f=>{const x=valueOn(pid,f,today);return x&&x.ended?' <b class="spend">ended '+dm(x.last.valid_to)+'</b>':""};
     cur.mode=v.mode;
     el("spForm").innerHTML=
@@ -121,19 +138,20 @@
       row("oms",'<span id="spOmsLab">Cash-off / case</span>',v.oms,'<span id="spOmsUnit">₹</span>',{to:true,al:"OMS",now:"Now <b>"+omsNow+"</b> "+since(pid,"oms")+end("oms")})+
       '<div class="spcalc" id="spCalc"></div>'+
       '<div class="spsec">MEPD · ROI · QPS</div>'+
-      row("mepd","MEPD %",v.mepd,"%",{to:true,ph:"main "+trim(S.mepd_pct),now:"Now <b>"+(v.mepd==null?"main "+pct(S.mepd_pct):pct(v.mepd))+"</b> "+since(pid,"mepd")+end("mepd")})+
-      row("roi","ROI / case",v.roi,"₹",{ph:"main "+trim(S.roi_main),now:"Now <b>"+(v.roi==null?"main "+money(S.roi_main):money(v.roi))+"</b> "+since(pid,"roi")})+
-      row("qps","QPS / case",v.qps||"","₹",{to:true,ph:"0",now:"Now <b>"+(n(v.qps)?money(v.qps):"—")+"</b> "+since(pid,"qps")})+
+      row("mepd","MEPD %",v.mepd,"%",{to:true,ph:"main "+trim(S.mepd_pct),now:"Now <b>"+(v.mepd==null?"main "+pct(S.mepd_pct):pct(v.mepd))+"</b> "+since(pid,"mepd")+end("mepd")+(sch?' <b class="spend">category scheme '+pct(sch.mepd_pct)+' till '+dm(sch.valid_to)+' wins</b>':"")})+
+      row("roi","ROI / case",v.roi,"₹",{ph:"company "+trim(roiFor(null,pack)),now:"Now <b>"+(v.roi==null?(roiFor(null,pack)?"company ROI "+money(roiFor(null,pack)):"no ROI"):n(v.roi)?money(v.roi):"no ROI")+"</b> "+since(pid,"roi")+" · used only on a party / grade marked ROI · 0 = none"})+
+      row("qps","QPS / case",v.qps||"","₹",{to:true,ph:"0",now:"Now <b>"+(n(v.qps)?money(v.qps):"no QPS")+"</b> "+(n(v.qps)?since(pid,"qps"):"")})+
       '<div class="spr"><label for="spNote">Note</label><input id="spNote" maxlength="200" placeholder="Circular no. / who informed (optional)" class="spnote"></div>'+
       '<small class="spfoot">A category MEPD scheme on Rate &amp; Scheme wins over the pack MEPD %. A value with a "to" date stops on that date: QPS then becomes 0; OMS keeps the last value and shows "enter OMS".</small>';
     const f=el("spForm");
-    f.addEventListener("input",e=>{const r=e.target.closest(".spr");if(r&&r.dataset.f){cur.dirty.add(r.dataset.f);sum()}});
-    f.querySelector("#spMode").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;cur.mode=b.dataset.m;cur.dirty.add("oms");modeUi();sum()});
+    f.oninput=e=>{const r=e.target.closest(".spr");if(r&&r.dataset.f)sum()};
+    f.querySelector("#spMode").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;if(b.dataset.m!==cur.mode){cur.mode=b.dataset.m;const o=nowVals(cur.pack);el("sp_oms").value=o.mode===cur.mode?o.oms??"":""}modeUi();sum()});
     modeUi();sum();
+    el("spSum").onchange=e=>{if(e.target.id==="spRoi"){roiOn=e.target.checked;sum();el("spRoi").focus()}};
   }
-  const el=id=>document.getElementById(id);
+  const el=id=>cur&&cur.root?cur.root.querySelector("#"+id):null;   // only one form is on the page at a time
   function modeUi(){
-    document.querySelectorAll("#spMode [data-m]").forEach(b=>b.classList.toggle("on",b.dataset.m===cur.mode));
+    el("spMode").querySelectorAll("[data-m]").forEach(b=>b.classList.toggle("on",b.dataset.m===cur.mode));
     el("spOmsLab").textContent=cur.mode==="bottles"?"Free bottles / case":"Cash-off / case";el("spOmsUnit").textContent=cur.mode==="bottles"?"btl":"₹";
   }
   function formVals(){
@@ -141,33 +159,102 @@
     const o={gr:g("gr"),mrp:g("mrp"),mode:cur.mode,oms:g("oms"),mepd:g("mepd"),roi:g("roi"),qps:g("qps")};
     if(o.gr==null)o.gr=v.gr;if(o.qps==null)o.qps=0;return o;
   }
-  function sum(){
-    const pack=cur.pack,old=landing(nowVals(pack),pack),nv=formVals(),L=landing(nv,pack),d=r2(L.J-old.J),P=n(pack.slab3_rate),m=r2(P-L.J);
-    el("spCalc").innerHTML=cur.mode==="bottles"?'<b>Free bottles:</b> '+trim(nv.oms||0)+' bottles × bottle landing = <b>'+money(L.G,2)+'</b> / case off the landing.':'<b>Cash-off:</b> '+money(nv.oms||0)+' comes straight off the landing.';
-    el("spSum").innerHTML='<div class="spk"><small>LANDING / CASE</small><b>'+money(L.J,2)+'</b>'+(d?'<span class="'+(d<0?"dn":"up")+'">'+(d<0?"▼":"▲")+" "+money(Math.abs(d),2)+' vs now</span>':'<span class="mu">no change</span>')+'</div>'+
-      '<div class="spl"><div><span>GR</span><b>'+money(nv.gr,2)+'</b></div><div><span>− MEPD '+pct(nv.mepd==null?S.mepd_pct:nv.mepd)+'</span><b>'+money(L.E,2)+'</b></div><div><span>− OMS'+(cur.mode==="bottles"?" ("+trim(nv.oms||0)+" btl)":"")+'</span><b>'+money(L.G,2)+'</b></div>'+
-      '<div><span>− ROI</span><b>'+money(nv.roi==null?S.roi_main:nv.roi,2)+'</b></div><div><span>− QPS</span><b>'+money(nv.qps,2)+'</b></div><div class="t"><span>Landing</span><b>'+money(L.J,2)+'</b></div></div>'+
-      (P?'<div class="spm">Base rate <b>'+money(P)+'</b> · margin <b class="'+(m<0?"dn":m<5?"lo":"up")+'">'+(m>0?"+":"")+money(m,2).replace("₹-","−₹")+'</b></div>':"");
-    el("spSave").disabled=!cur.dirty.size;
-    el("spSave").textContent=cur.dirty.size?"Save "+cur.dirty.size+" change"+(cur.dirty.size>1?"s":""):"Save";
+  // Fields that will be saved: another value (or OMS type), or a date range given for the same value.
+  function changed(){
+    const v=nowVals(cur.pack);
+    return ["gr","mrp","oms","mepd","roi","qps"].filter(f=>{
+      const x=el("sp_"+f).value.trim(),b=v[f],has=!(b==null||b===""||(f==="qps"&&!n(b)));
+      if(x==="")return has;
+      if((el("sp_"+f+"_to")&&el("sp_"+f+"_to").value)||el("sp_"+f+"_from").value!==cur.today)return true;
+      return f==="qps"&&!has?Number(x)!==0:!has||Number(x)!==n(b)||(f==="oms"&&cur.mode!==v.mode);
+    });
   }
+  function sum(){
+    const pack=cur.pack,sch=schemeOf(pack),old=landNow(nowVals(pack),pack),nv=formVals(),L=landNow(nv,pack),ch=changed(),d=r2(L.J-old.J),P=n(pack.slab3_rate),m=r2(P-L.J);
+    el("spCalc").innerHTML=cur.mode==="bottles"?'<b>Free bottles:</b> '+trim(nv.oms||0)+' × bottle landing = <b>'+money(L.G,2)+'</b> / case off the landing.':'<b>Cash-off:</b> '+money(nv.oms||0)+' comes straight off the landing.';
+    el("spSum").innerHTML='<div class="spk"><small>LANDING / CASE</small><b>'+money(L.J,2)+'</b>'+(d?'<span class="'+(d<0?"dn":"up")+'">'+(d<0?"▼":"▲")+" "+money(Math.abs(d),2)+' vs now</span>':'<span class="mu">no change</span>')+'</div>'+
+      '<div class="spl"><div><span>GR</span><b>'+money(nv.gr,2)+'</b></div><div><span>− MEPD '+pct(sch?sch.mepd_pct:nv.mepd==null?S.mepd_pct:nv.mepd)+'</span><b>'+money(L.E,2)+'</b></div><div><span>− OMS'+(cur.mode==="bottles"?" ("+trim(nv.oms||0)+" btl)":"")+'</span><b>'+money(L.G,2)+'</b></div>'+
+      '<div><span>− QPS</span><b>'+money(nv.qps,2)+'</b></div><div class="t"><span>Landing</span><b>'+money(L.J,2)+'</b></div></div>'+
+      (P?'<div class="spm">Base rate <b>'+money(P)+'</b> · margin <b class="'+(m<0?"dn":m<5?"lo":"up")+'">'+sg(m)+'</b></div>':"")+roiBox(L,nv,pack,P);
+    drawStep(old,L,ch);
+    el("spSave").disabled=!ch.length;
+    el("spSave").textContent=ch.length?"Save "+ch.length+" change"+(ch.length>1?"s":""):cur.inline?"Save price & scheme":"Save";
+    cur.root.querySelectorAll(".spr[data-f]").forEach(r=>r.classList.toggle("chg",ch.includes(r.dataset.f)));
+  }
+  const sg=m=>(m>0?"+":"")+money(m,2).replace("₹-","−₹");
+  // Admin: landing without and with ROI, and the difference, with an ON / OFF switch. A view only; nothing is saved.
+  function roiBox(L,nv,pack,P){
+    if(!admin)return "";const r=roiFor(nv.roi,pack);
+    return LWBLandingList.roiBox({id:"spRoi",land:L.J,roi:r,on:roiOn,mg:P?L.mg(P):null});
+  }
+  /* Grade rates step (grade-step.js): opens right below as soon as a typed value changes the landing. */
+  async function loadGrades(me){
+    const id=me.pack.id,[s,r,ro,pr]=await Promise.all([db.from("lwb_rate_slabs").select("*").order("sort_no"),db.from("lwb_rate_slab_rates").select("pack_id,code,rate").eq("pack_id",id),
+      db.from("lwb_rate_slab_roi").select("pack_id,code").eq("pack_id",id),db.rpc("lwb_pack_party_rates",{p_packs:[id]})]);
+    if(s.error||r.error)return {error:true};
+    const own=new Map((r.data||[]).map(x=>[x.code,x.rate])),tick=new Set((ro.data||[]).map(x=>x.code));
+    return {parties:pr.error?[]:(pr.data||[]),list:(s.data||[]).filter(x=>x.active!==false&&!x.is_base&&(x.kind==="grade"||x.kind==="focus")).map(x=>({code:x.code,name:x.name,rate:own.has(x.code)?Number(own.get(x.code)):null,tick:tick.has(x.code)}))};
+  }
+  async function drawStep(old,L,ch){
+    const me=cur,box=el("spStep");if(!box||!window.LWBGradeStep)return;
+    if(!me.step)me.step=LWBGradeStep.create(box,{});
+    if(old.J===L.J){me.step.draw({packs:[]});return}
+    if(!me.grades)me.grades=loadGrades(me);
+    const g=await me.grades;
+    if(cur!==me||!me.root.isConnected)return;
+    // Typed again while the grades were loading: draw today's figures.
+    const v=nowVals(me.pack),nv=formVals(),a=landNow(v,me.pack),b=landNow(nv,me.pack);
+    if(a.J===b.J||g.error||!g.list.length){me.step.draw({packs:[]});return}
+    const from=changed().map(f=>el("sp_"+f+"_from").value).filter(d=>d>me.today).sort()[0],roi=roiFor(nv.roi,me.pack);
+    me.step.draw({later:from?"Grade rates have no start date: a grade rate changed here is used from today, not from "+dm(from)+".":"",
+      packs:[{id:me.pack.id,name:me.pack.pack_name,before:a.J,after:b.J,mg0:a.mg,mg1:b.mg,parties:g.parties,grades:g.list.map(x=>({code:x.code,name:x.name,rate:x.rate,roi:x.tick?roi:0}))}]});
+  }
+  const LBL={gr:"GR",mrp:"MRP",oms:"OMS",mepd:"MEPD",roi:"ROI",qps:"QPS"};
+  const valTxt=(f,v,mode)=>f==="oms"&&mode==="bottles"?trim(v)+" free bottle"+(n(v)===1?"":"s"):f==="mepd"?pct(v):money(v);
+  function oldTxt(f){const v=nowVals(cur.pack);
+    if(f==="roi"&&v.roi==null)return "company "+money(roiFor(null,cur.pack));if(f==="mepd"&&v.mepd==null)return "main "+pct(S.mepd_pct);
+    return v[f]==null||v[f]===""?"not set":valTxt(f,v[f],v.mode)}
+  // What is changed, for which SKUs, and the landing before and after: asked before every save.
+  function askText(list){
+    const pack=cur.pack,now=nowVals(pack),next={...now},t=cur.today,sk=skusOf(pack);
+    for(const x of list)if(x.from<=t&&(!x.to||x.to>=t)){next[x.field]=x.value;if(x.field==="oms")next.mode=x.mode}
+    const a=landNow(now,pack).J,b=landNow(next,pack).J,all=landNow(formVals(),pack).J;
+    return "Save price & scheme of "+pack.pack_name+"?\n\n"+
+      list.map(x=>LBL[x.field]+": "+oldTxt(x.field)+" → "+valTxt(x.field,x.value,x.mode)+" from "+dm(x.from)+(x.to?" to "+dm(x.to):"")).join("\n")+
+      "\nLanding today: "+money(a,2)+(a===b?" (no change)":" → "+money(b,2))+(all!==b?"\nLanding when every change is on: "+money(all,2):"")+
+      "\n\nChanges "+sk.length+" SKU"+(sk.length===1?"":"s")+": "+sk.join(", ")+
+      (cur.step&&cur.step.rates().length?"\n\nGrade rates change now:\n"+cur.step.text().join("\n")+"\nList rate stays the same.":"\n\nList rate and grade rates stay the same.");
+  }
+  // true = saved (or nothing to save), false = stopped
   async function save(){
+    if(!cur||cur.busy)return false;
     const list=[],note=el("spNote").value.trim();
-    for(const f of cur.dirty){
+    for(const f of changed()){
       const v=el("sp_"+f).value.trim(),from=el("sp_"+f+"_from").value,to=el("sp_"+f+"_to")?el("sp_"+f+"_to").value:"";
-      if(v===""||isNaN(+v)||+v<0){await say("Enter a number for "+f.toUpperCase()+".");return}
-      if(!from){await say("Enter the From date for "+f.toUpperCase()+".");return}
-      if(to&&to<from){await say(f.toUpperCase()+": the To date is before the From date.");return}
+      if(v===""||isNaN(+v)||+v<0){await say("Enter a number for "+LBL[f]+"."+(f==="roi"||f==="qps"?" Type 0 for no "+LBL[f]+".":""));return false}
+      if(!from){await say("Enter the From date for "+LBL[f]+".");return false}
+      if(to&&to<from){await say(LBL[f]+": the To date is before the From date.");return false}
       list.push({field:f,mode:f==="oms"?cur.mode:null,value:+v,from,to:to||null,note});
     }
-    if(!list.length)return;
-    const b=el("spSave");b.disabled=true;b.textContent="Saving…";
-    const {error}=await db.rpc("lwb_pack_terms_save",{p_pack:cur.pack.id,p_terms:list});
-    if(error){await say("Not saved: "+error.message);sum();return}
-    await reload();cur.dirty.clear();drawForm();drawHist();
-    if(window.ERPShell&&ERPShell.toast)ERPShell.toast("Saved. Landing and history updated.");
-    if(typeof window.LWBSkuPriceSaved==="function")window.LWBSkuPriceSaved();
+    if(!list.length)return true;
+    const bad=cur.step?cur.step.bad():"";if(bad){await say(bad);return false}
+    const me=cur,rates=me.step?me.step.rates():[];me.busy=true;
+    try{
+      if(!await ask(askText(list)))return false;
+      const b=el("spSave");b.disabled=true;b.textContent="Saving…";
+      const {error}=rates.length?await db.rpc("lwb_pack_terms_save_grades",{p_pack:me.pack.id,p_terms:list,p_rates:rates}):await db.rpc("lwb_pack_terms_save",{p_pack:me.pack.id,p_terms:list});
+      if(error){await say("Not saved: "+error.message);sum();return false}
+      if(me.step)me.step.reset();me.grades=null;
+      if(window.LWBEmbed&&LWBEmbed.touched)LWBEmbed.touched();   // All Listings reloads when this popup closes
+      await reload();if(cur===me&&me.root.isConnected){drawForm();drawHist();if(me.inline)drawSell();
+        // PO profit reads the landing kept per SKU (as after every Rate & Scheme save).
+        try{await db.rpc("lwb_pack_limits_sync",{p:[{pack_id:me.pack.id,landing:landNow(nowVals(me.pack),me.pack).J}]})}catch(e){}}
+      if(window.ERPShell&&ERPShell.toast)ERPShell.toast(rates.length?"Saved. Landing and "+rates.length+" grade rate"+(rates.length>1?"s":"")+" updated.":"Saved. Landing and history updated.");
+      if(typeof window.LWBSkuPriceSaved==="function")window.LWBSkuPriceSaved();
+      return true;
+    }finally{me.busy=false}
   }
+  const ask=m=>window.ERPShell&&ERPShell.confirm?ERPShell.confirm(m,{ok:"Save"}):Promise.resolve(confirm(m));
   const say=m=>window.ERPShell&&ERPShell.alert?ERPShell.alert(m):Promise.resolve(alert(m));
 
   function drawHist(){
@@ -175,14 +262,14 @@
     const series=days.map(d=>{const x=dayVals(pack,d);let y=null,lab="";
       if(f==="landing")y=x.omsGap&&!x.o.oms?null:x.L.J;
       else if(f==="oms"){if(x.o.oms){y=x.o.oms.mode==="bottles"?x.L.G:x.o.oms.v;lab=x.o.oms.mode==="bottles"?trim(x.o.oms.v)+" btl":""}}
-      else if(f==="mepd")y=x.o.mepd?x.o.mepd.v:S.mepd_pct;else if(f==="roi")y=x.o.roi?x.o.roi.v:S.roi_main;else y=x.o[f]?x.o[f].v:null;
+      else if(f==="mepd")y=x.o.mepd?x.o.mepd.v:S.mepd_pct;else if(f==="roi")y=x.o.roi?x.o.roi.v:roiFor(null,pack);else y=x.o[f]?x.o[f].v:null;
       return {d,y,lab,gap:f==="oms"&&x.omsGap}});
     const ys=series.filter(s=>s.y!=null).map(s=>s.y);
     const pastYs=series.filter(s=>s.y!=null&&s.d<=today).map(s=>s.y);
     let changes=0;for(let i=1;i<series.length;i++)if(series[i].y!==series[i-1].y&&series[i].y!=null&&series[i-1].y!=null)changes++;
     const fmt=v=>v==null?"—":f==="mepd"?pct(v):money(v,v%1?2:0);
     const nv=dayVals(pack,today);
-    const nowRows=[["oms","OMS",nv.o.oms?(nv.o.oms.mode==="bottles"?trim(nv.o.oms.v)+" btl":"Cash "+money(nv.o.oms.v)):"—"],["landing","Landing",money(nv.L.J,2)],["gr","GR",money(nv.v.gr)],["mepd","MEPD",pct(nv.v.mepd==null?S.mepd_pct:nv.v.mepd)],["qps","QPS",n(nv.v.qps)?money(nv.v.qps):"—"],["roi","ROI",money(nv.v.roi==null?S.roi_main:nv.v.roi)],["mrp","MRP",money(nv.v.mrp)]];
+    const nowRows=[["oms","OMS",nv.o.oms?(nv.o.oms.mode==="bottles"?trim(nv.o.oms.v)+" btl":"Cash "+money(nv.o.oms.v)):"—"],["landing","Landing",money(nv.L.J,2)],["gr","GR",money(nv.v.gr)],["mepd","MEPD",pct(nv.v.mepd==null?S.mepd_pct:nv.v.mepd)],["qps","QPS",n(nv.v.qps)?money(nv.v.qps):"—"],["roi","ROI",money(roiFor(nv.v.roi,pack))],["mrp","MRP",money(nv.v.mrp)]];
     nowRows.sort((a,b)=>(b[0]===f)-(a[0]===f));
     const lab=FIELDS.find(x=>x[0]===f)[1],rl=RANGES.find(x=>x[0]===cur.range)[1];
     const last=terms.filter(t=>t.pack_id===pack.id&&(f==="landing"||t.field===f)).slice(-1)[0];
@@ -226,7 +313,7 @@
       else if(ch&&a&&!b)d="new";else if(ch&&f==="qps"&&a&&a.v===0)d="ended";
       return '<td data-l="'+f.toUpperCase()+'" class="'+(ch?"chg":"same")+'"><b>'+txt(p.x)+'</b>'+(d?'<small>'+d+'</small>':"")+'</td>'};
     const T={gr:x=>money(x.v.gr),oms:x=>x.o.oms?(x.o.oms.ended?'<span class="need">Enter OMS</span>':x.o.oms.mode==="bottles"?trim(x.o.oms.v)+" bottles":"Cash "+money(x.o.oms.v)):'<span class="need">Enter OMS</span>',
-      mepd:x=>pct(x.v.mepd==null?S.mepd_pct:x.v.mepd),qps:x=>n(x.v.qps)?money(x.v.qps):"—",roi:x=>money(x.v.roi==null?S.roi_main:x.v.roi)};
+      mepd:x=>pct(x.v.mepd==null?S.mepd_pct:x.v.mepd),qps:x=>n(x.v.qps)?money(x.v.qps):"—",roi:x=>money(roiFor(x.v.roi,pack))};
     const rows=ps.map((p,i)=>{const prev=ps[i-1],gap=p.x.o.oms==null||p.x.o.oms.ended;
       const by=["gr","mrp","oms","mepd","roi","qps"].map(f=>p.x.o[f]&&p.x.o[f].t).filter(t=>t&&t.valid_from===p.from).sort((a,b)=>a.created_at<b.created_at?1:-1)[0];
       return '<tr class="'+(gap?"gap":"")+(p.from>today?" fut":"")+'"><td class="l pd" data-l="Dates"><b>'+md(p.from)+(p.to!==p.from?" – "+(p.to.slice(0,7)===p.from.slice(0,7)?Number(p.to.slice(8)):md(p.to)):"")+'</b><small>'+p.n+" day"+(p.n>1?"s":"")+(p.from>today?" · planned":"")+'</small></td>'+
@@ -239,8 +326,18 @@
   const css=document.createElement("style");css.textContent=`
 .sp-btn{font-weight:700}
 .spstrip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;border:1px solid #d6dce4;background:#f5f6f8;border-radius:8px;padding:8px 10px;margin:6px 0 10px}
-.spst-l{min-width:0;font-size:13px}.spst-v{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:3px;font-size:13px;color:#516379}.spst-v b{color:#102947}.spst-v b.k{color:#1a4170;font-size:14px}
-.spst-b{white-space:nowrap}
+.spr.chg .spin{border-color:#ff6a13;background:#fff8f3}
+.spi-h{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;font-size:13.5px;color:#516379;margin:0 0 8px}.spi-h b{color:#102947}.spi-h small{flex-basis:100%;font-size:12px;color:#5d728c}
+.spi-sh{color:#b84300}.spi-sh b{color:#b84300}
+.spi .sps{position:static;display:flex;flex-wrap:wrap;align-items:stretch;margin:0 0 6px}.spi .spk{flex:0 0 150px}.spi .spk b{font-size:21px}
+.spi .spl{flex:1;display:flex;flex-wrap:wrap;align-content:center}.spi .spl div{flex:1 0 auto;flex-direction:column;border:0;padding:6px 10px;font-size:12.5px;color:#5d728c}.spi .spl div b{color:#16243b;font-size:14px}.spi .spl div.t{display:none}
+.spi .spm{align-self:center;border:0;padding:6px 12px;max-width:130px}
+.spi .spr{grid-template-columns:112px 104px auto minmax(0,1fr)}.spi .spcalc{margin-left:120px}.spi .spdt input{width:122px}
+.spi-a{display:flex;gap:8px;margin:10px 0}.spi-a button,.spi-rr button{height:38px;padding:0 16px;font-size:14px;white-space:nowrap}
+.spi .sphist{padding:8px 0 12px}.spi .spgrid{grid-template-columns:minmax(0,1fr) 180px}
+.spi-r{border-top:1px solid #e1e4e7;padding:4px 0 6px}.spi-rr{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.spi-c{display:flex;flex-wrap:wrap;gap:6px}.spi-c span{background:#f4f6fa;border-radius:6px;padding:4px 9px;font-size:12.5px;color:#5d728c}.spi-c b{color:#102947;font-size:13.5px}
+.spi-fr{position:fixed;inset:0;z-index:4700;width:100%;height:100%;border:0;background:transparent}
 .spx{position:fixed;inset:0;z-index:4600;background:rgba(11,19,32,.45);display:flex;justify-content:flex-end}
 .spd{width:min(1040px,100%);height:100%;overflow:auto;background:#fff;box-shadow:-8px 0 30px rgba(0,0,0,.2);display:flex;flex-direction:column}
 .sph{position:sticky;top:0;z-index:2;background:#fff;display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #e1e4e7}
@@ -291,21 +388,57 @@
  .sphist{padding:8px 10px 16px}.spgrid{grid-template-columns:1fr}.spseg2 button{padding:4px 8px;font-size:12px}
  .sppt thead{display:none}.sppt tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #e1e4e7;border-radius:9px;margin:0 0 6px;overflow:hidden}
  .sppt td{border:0;text-align:left;padding:5px 8px}.sppt td::before{content:attr(data-l);display:block;font-size:10px;font-weight:800;color:#5d728c}
+ .spi .spk{flex:1 0 100%;padding:7px 12px}.spi .spl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:1 0 100%}.spi .spl div{padding:5px 8px 5px 12px}.spi .spl span{white-space:nowrap}.spi .spm{max-width:none;flex:1 0 100%;border-top:1px solid #e1e4e7}
+ .spi .spr{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px;padding:5px 0}.spi .spr label{grid-column:1;grid-row:1}.spi .spr .spw{grid-column:2;grid-row:1;text-align:right}.spi .spr .spin{grid-row:2;grid-column:1}.spi .spr .spdt{grid-row:2;grid-column:2}
+ .spi .spr:has([id$=_to]) .spdt{grid-row:3;grid-column:1/-1}.spi .spr:has([id$=_to]) .spin{grid-column:1/-1}
+ .spi .spr:not([data-f]) label{grid-column:1/-1}.spi .spseg,.spi .spnote{grid-column:1/-1}.spi .spdt input{width:auto;min-width:0}.spi .spcalc{margin-left:0}
+ .spi .spgrid{grid-template-columns:1fr}.spi-a button{flex:1;padding:0 8px}
  .sppt td.pd{grid-column:1/3}.sppt td.pd::before{display:none}.sppt td.by{text-align:right}.sppt td.by::before{text-align:right}
 }`;document.head.appendChild(css);
 
 
-  /* ---------- strip inside the Edit SKU form ---------- */
-  function strip(box,item){
-    if(!box)return;box.innerHTML="";box.hidden=true;if(!on||!item)return;const pack=packOf(item);
-    if(!pack){box.hidden=false;box.innerHTML='<div class="spstrip"><span class="muted">Price, OMS, MEPD: this SKU is not in a price group yet. Add it on Rate &amp; Scheme first.</span></div>';return}
-    const v=nowVals(pack),L=landing(v,pack),pc=x=>x==null||x===""?"—":r2(n(x))+"%";
-    const oms=v.oms==null||v.oms===""?"—":(v.mode==="bottles"?r2(n(v.oms))+" btl":money(v.oms,0));
-    box.hidden=false;
-    box.innerHTML='<div class="spstrip"><div class="spst-l"><b>Price &amp; scheme</b> <span class="muted">· '+esc(pack.pack_name||"")+'</span><div class="spst-v">'
-      +'<span>Landing <b class="k">'+money(L.J,2)+'</b></span><span>GR <b>'+money(v.gr,0)+'</b></span><span>OMS <b>'+oms+'</b></span><span>MEPD <b>'+pc(v.mepd)+'</b></span><span>QPS <b>'+(n(v.qps)?money(v.qps,0):"—")+'</b></span><span>ROI <b>'+(v.roi==null||v.roi===""?"main":money(v.roi,0))+'</b></span><span>MRP <b>'+(v.mrp==null||v.mrp===""?"—":money(v.mrp,0))+'</b></span></div></div>'
-      +'<button type="button" class="spst-b">Edit price &amp; history</button></div>';
-    box.querySelector(".spst-b").addEventListener("click",()=>{try{window.MP&&MP.close()}catch(e){}open(item)});
+  /* ---------- "Price & Scheme" section of the Edit SKU form ---------- */
+  function section(box,item){
+    if(!box)return;box.innerHTML="";box.hidden=true;if(!on||!item)return;const pack=packOf(item);box.hidden=false;
+    if(!pack){box.innerHTML='<div class="spstrip"><span class="muted">This SKU is not in a rate pack yet, so it has no price to change. Link it from All Listings (Link rate pack) or Rate &amp; Scheme first.</span></div>';return}
+    const sk=skusOf(pack),w=document.createElement("div");w.className="spi";
+    w.innerHTML='<div class="spi-h"><span>Rate pack <b>'+esc(pack.pack_name)+'</b></span>'+(sk.length>1?'<span class="spi-sh">Shared: a change here changes <b>'+sk.length+' SKUs</b></span><small>'+sk.map(esc).join(" · ")+'</small>':'<span class="muted">only this SKU</span>')+'</div>'+
+      '<div class="sps" id="spSum"></div><div class="spf" id="spForm"></div><div id="spStep"></div>'+
+      '<div class="spi-a"><button type="button" id="spSave" disabled>Save price &amp; scheme</button><button type="button" class="secondary" id="spHb" aria-expanded="false">Price history</button></div>'+
+      '<div class="sphist" id="spHist" hidden></div><div class="spi-r" id="spSell"></div>';
+    box.appendChild(w);cur={item,pack,root:w,inline:true,field:"landing",range:"3m"};
+    drawForm();drawHist();drawSell();
+    el("spSave").onclick=save;
+    el("spHb").onclick=e=>{const h=el("spHist");h.hidden=!h.hidden;e.currentTarget.setAttribute("aria-expanded",String(!h.hidden));e.currentTarget.textContent=h.hidden?"Price history":"Hide history"};
+    // Enter in this section saves the price, not the whole SKU form.
+    w.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();save()}});
   }
-  window.LWBSkuPrice={init,button,open,strip,get on(){return on}};
+  // Selling rates (list + grades): shown here, changed in the same Update rate popup as All Listings.
+  async function drawSell(){
+    const me=cur,pack=me.pack;
+    const [s,r]=await Promise.all([db.from("lwb_rate_slabs").select("*").order("sort_no"),db.from("lwb_rate_slab_rates").select("pack_id,code,rate").eq("pack_id",pack.id)]);
+    if(cur!==me||!me.root.isConnected)return;
+    const own=new Map((r.data||[]).map(x=>[x.code,x.rate])),bad=s.error||r.error;
+    const list=(s.data||[]).filter(x=>x.active!==false&&!x.is_base&&(x.kind==="grade"||x.kind==="focus"));
+    const chip=(l,v)=>'<span>'+esc(l)+' <b>'+(n(v)?money(v):"not set")+'</b></span>';
+    el("spSell").innerHTML='<div class="spsec">Selling rates <small>per case</small></div><div class="spi-rr"><div class="spi-c">'+(bad?'<span class="muted">Not loaded. Open the SKU again.</span>':chip("List",pack.slab3_rate)+list.map(x=>chip(x.name,own.get(x.code))).join(""))+'</div><button type="button" class="secondary" id="spRates">Change rates</button></div>';
+    el("spRates").onclick=openRates;
+  }
+  async function openRates(){
+    if(changed().length){await say("Save the price & scheme changes first, then change the selling rates.");return}
+    const me=cur,f=document.createElement("iframe");f.className="spi-fr";f.title="Update rate";f.setAttribute("allowtransparency","true");
+    f.src="rates.html?upd="+encodeURIComponent(me.pack.id)+"&embed=1#slab-rate";
+    const got=async e=>{
+      if(e.origin!==location.origin||e.source!==f.contentWindow||!e.data||!e.data.lwbEmbed)return;
+      window.removeEventListener("message",got);f.remove();
+      if(e.data.lwbEmbed!=="saved")return;
+      if(window.LWBEmbed&&LWBEmbed.touched)LWBEmbed.touched();
+      me.grades=null;await reload();if(cur===me&&me.root.isConnected){drawForm();drawHist();drawSell()}
+      if(window.ERPShell&&ERPShell.toast)ERPShell.toast("Selling rates saved.");
+      if(typeof window.LWBSkuPriceSaved==="function")window.LWBSkuPriceSaved();
+    };
+    window.addEventListener("message",got);(me.root.closest(".mp-modal")||document.body).appendChild(f);
+  }
+  const pending=()=>!!(cur&&cur.inline&&cur.root.isConnected&&changed().length);
+  window.LWBSkuPrice={init,button,open,section,pending,save,get on(){return on}};
 })();

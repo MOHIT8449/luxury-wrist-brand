@@ -1,5 +1,146 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Android app: location notice before the permission (23 Dec 2026)
+
+- Google Play wants a clear notice in the app before background location ("Allow all the time") is asked; the app had none since 21 Nov.
+- A tracked login (drivers) sees it once after Login, and once after updating: **I agree** saves the time (`lwb_gps_agree`) and goes on, **Not now** closes the app.
+- **New APK / AAB needed.** Mohit uploads the `.aab` to the existing Closed testing track and fills the location form there. No SQL change.
+
+## Live Tracking: Google map + location record (23 Dec 2026)
+
+- Mohit (voice): Google Maps here; a record of who did not turn location on; whoever has it on must show on the map.
+- `live-tracking.html`: Google roadmap (GoogleMutant, key from `/api/maps-key`, as on the driver's trip map), Traffic / Satellite / Show all. OpenStreetMap opens only if Google fails, with a note.
+- The map opens on people, not on far shops or months-old spots. Each person has "Open in Google Maps". A driver whose phone is not live is shown by the vehicle's GPS device (`/api/gps`, orange truck); a vehicle without a device is not on the map.
+- Only driver logins are asked for location (since 16 Dec). Other roles now read "Not tracked" and are not counted as Location off / Not seen (their rows were from November).
+- Tab **Location record** (`?show=record`): Today / Yesterday / 7 / 30 days / any date. On all day, On with breaks (over 15 min without location in work hours, with times), Not turned on, No driver login (kept apart). Red break = the phone reported off or blocked;
+  orange = no location came (app closed, no network, phone off), the reason is not known.
+- `lwb_location_record_setup.sql`: `lwb_location_day_history` (one row per driver per day, kept for good; filled back to 16 Dec, then nightly 00:20 IST by cron `lwb_location_day_save`), `lwb_location_status_log` (each on / off change, from now), `lwb_location_record(from, to)` Admin only.
+- Tests: `tests/live-tracking` (`record`, `page`, `shots.mjs`).
+
+## Daily sales report on WhatsApp to Admin (23 Dec 2026)
+
+- Mohit (voice): every evening the day's sales, Coca-Cola and Rajnigandha separately: by person (orders, cases, amount, total) and by SKU. Preview approved the same day.
+- `lwb_sales_day_whatsapp_setup.sql`: `lwb_sales_day_docs(date)` (the images), `_claim` (log kind `SALES_DAY`, once a day per image and Admin), `_tick` (cron `lwb_sales_day_whatsapp`,
+  every 5 minutes, sends from the set time for one hour, tries failed ones again), `_page / _save / _test` for `whatsapp-reports.html`. Edge Function `lwb-daily-whatsapp` body `{sales: date}`.
+- Own switch and time (`lwb_daily_wa_config.sales_on / sales_time`, 7 PM to start), not tied to Close Day.
+- The name is who took the order. Sales Targets credits the party's salesman, so the two can differ. Not approved orders are in the total and shown below it.
+- Orders entered after the last report show the next day as "After last report", not in that day's total.
+- Tests: `tests/daily-whatsapp/sales-day.test.mjs`.
+
+## Reconciliation: every kind of entry on one page (23 Dec 2026)
+
+- Mohit (voice): one place for all reconciliation, and Verify becomes a part of it. Accounts > Reconciliation (`reconciliation.html` / `.js`), Accounts and Admin only.
+- 16 sections. Money: bank statement, UPI, RTGS / NEFT, cheques, cash deposited, paid from bank, cash in hand, driver collection. Bills & goods: sales, purchase,
+  returns, damage & claims, loading, delivery, pallets & sheets, stock count. Each row: side A, side B, difference, the problem, a link to its page.
+- States: Not matching / Waiting (other side not due yet, or the bank statement for that date is not uploaded) / Matched. Pallets are matched in the browser by
+  `sp-match.js`, moved out of `sheet-pallet.html` so both pages use one rule.
+- Verify uses the existing calls: `lwb_acc_verify_line` (money in bank or not), `lwb_tally_bill_verify` (bill made by the Cashier). The older verify screens still work.
+- "Checked" = `lwb_acc_recon_marks`: a reason, never an amount change. It keeps the row's fingerprint (`sig`): when an amount or problem changes, the row comes back. Undo is kept in the table.
+- `lwb_acc_recon_setup.sql`: `lwb_acc_recon_rows` (internal), `lwb_acc_recon_board / _mark / _unmark`. Admin's private POs stay hidden from Accounts. Newest 500 rows per section are listed; the counts are complete.
+- Not included: bill type (kachcha / pakka) against payment; it keeps its own tab.
+- Tests: `tests/reconciliation/` (`sql.test.mjs`, `page.test.mjs`, `shots.mjs`).
+
+## Gate Pass: bill number + amount typed and matched before Out for delivery (23 Dec 2026)
+
+- Mohit (voice): the Gate Pass holder takes every bill, enters number and amount, only then the driver leaves. His choice: it must match the bill Accounts entered.
+- `gate-pass.html` > Out: one line per bill under each PO (a PO with bills of two firms has two lines). Accounts' number is hidden from the person who types, and the check says only which part is wrong. The "Tally bill given" tick and the Cases counted / Pallet ticks are gone (Mohit: only bill number and amount), and Out for delivery is one press without a popup; ↩ takes it back.
+- `lwb_gate_bill_check_setup.sql`: `lwb_gate_bill_info / _check / _tell`, `lwb_gate_out_bills` (checks again, then the old `lwb_gate_out`), table `lwb_gate_bill_entries` (what was typed). Last digits of the number are enough, amount within ₹1; an old bill saved without amount is matched by number.
+- `lwb_gate_out` is closed to logins, so the entry cannot be skipped. If `lwb_gate_pass_setup.sql` is run again, run this file after it. Admin's Out for delivery in the PO list (backup) has no bill entry.
+- Mismatch: Tell Accounts -> bell `GATE_BILL` (Accounts + Admin). Accounts corrects the bill; the gate page checks again by itself every 20 seconds.
+- Dashboard of the holder: boxes only (`gate-dash.js`, `lwb_gate_dash(range)`, read only, quantities, no rupees), Today / Yesterday / Last 7 days, details on tap. His quick icons, name row and duty line are hidden (`body.gd-on`).
+- Phone bottom bar of every Godown Manager: Today, Sales (was Loading), Purchase (was Inward), Stock. Same pages.
+- A purchase vehicle register with pallet and labour forms was built and taken out before going live (Mohit: nothing else to enter).
+- Tests: `tests/gate-bill`, `tests/gate-dash` (SQL + real page).
+
+## Driver enters goods returned by the party, optional (23 Dec 2026)
+
+- Mohit (voice): the driver may enter it himself; if he does not, the Godown Manager does. Optional now, compulsory later.
+- Same table as "Add return (no bill)" (`lwb_gate_returns`), new status `DRIVER`: no stock, no money. Godown presses Count (figures filled in) -> WAITING ->
+  Sales Head / salesman verifies -> stock, as before. `lwb_driver_party_return_setup.sql`: `lwb_driver_return_form / _save`, `lwb_gate_return_driver` (links the
+  godown's own entry to the driver's PO), changed `lwb_gate_return_add / _cancel / _list`, `lwb_dtrip_today` (box shows it once per PO).
+- One entry per party: an open driver entry stops a second one by the godown; after the godown's entry the driver cannot add.
+- Pages: `driver-app.js` (Delivered screen + Today total return box), `driver-returns.html` (Count to verify tab). Bell `DRIVER_RETURN_ENTRY` to the Godown Manager.
+- Godown form (Mohit): one line = SKU + one Reason dropdown + CS + pcs, instead of five boxes per SKU; the card lists only what came back. Same SKU with two reasons = two lines.
+- To make it compulsory later: ask "Goods returned? Yes / No" after each delivery and keep the No answer; nothing asks for it today.
+- Tests: `tests/driver-app/return.test.mjs`, `page.test.mjs`, `return-shots.mjs`.
+
+## 23 December 2026 - Landing without ROI, ROI only where used; grade rates asked at the rate change (Mohit, voice)
+The company gives ROI (₹5) only when it is used on a party. So the landing is **always without ROI**, on every page, and ROI comes off once, only on a grade / party / PO line marked ROI. Replaces the main ROI notes below.
+- ROI of a pack (`LWBLandingList.roiOf`): own ROI (0 = none), else Company ROI (Rate & Scheme, `lwb_party_roi_settings`) unless a "No ROI" category. `lwb_rate_settings.roi_main` is kept but not used anywhere.
+- Admin sees both landings and what ROI saves, with a With ROI switch (a view only): Edit SKU > Price & Scheme, All Listings (list + side panel), Rate & Scheme > Landing, Landing image. Sales Head sees without ROI only.
+- `grade-step.js`: when a rate / scheme changes a landing, the same screen asks **Keep as it is** (default, writes no grade rate) or **Change grade rates**. In Edit SKU it is right below the form; in Rate & Scheme it is the Save window
+  (Landing tab, default MEPD, add / remove MEPD scheme). Parties with their own rate are listed with their new margin; they do not change here.
+- `lwb_roi_when_used_setup.sql`: `lwb_profit_landing` without main ROI, the landing kept per SKU worked out again once (KW 1L 160, 250ML CSD 439.55), `lwb_grade_rates_change`, `lwb_pack_terms_save_grades` (price + grades, both or none),
+  `lwb_pack_party_rates`. The "Verify rates: landing changed" task (popup days later) is gone, open ones closed; fixed party rates get no new "Recheck" mark (old marks stay). No grade, List or party rate is changed.
+Tests: `tests/roi-when-used` (SQL), `tests/landing-list`, `tests/sku-price-scheme` (real pages, stand-in database).
+
+## 23 December 2026 - Driver sees only what the stage needs; delivery order of a trip; speed + Re-centre (Mohit, voice + sketch)
+- **4 boxes** on My Trip, today only, each opens the driver's own list: Total delivery (delivered today), Pending delivery (stops of the trip that is out), Today total return, Next trip.
+- **Trip out**: SKUs, payment (loaded value), phone, address, map. **Loading / at the gate**: one SKU total for the vehicle. **Next trip**: party + area (text in the brackets of the name, then city).
+  `lwb_driver_stage_view_setup.sql` holds the rest back in the database: `lwb_dtrip_held(driver)` gives LOAD / NEXT orders, used by `lwb_dtrip_my / _today / _order` and the Driver Delivery page lists. LOAD needs
+  "loading started" (or loaded) and no trip on the road.
+- **Return** = goods of `lwb_party_returns` dated today on this driver's POs + the driver's own return entries of today (not rejected; a PO with an office entry counts once). Goods brought back to the godown are not in it.
+- **Delivery order** (`dispatch_assignments.drop_no`, 1 = first, empty = nearest party first): Transport Allocation, One trip popup and Assigned tab > "1·2·3 Delivery order" (`lwb_trip_drops_set`: Admin, Sales Head,
+  Godown Manager, Transport). `lwb_dtrip_sort` follows it. A trip on the road keeps its list. The driver may still choose "Go here first".
+- **Map**: no link to Google Maps any more, also not in the order sheet. Speed = phone GPS (from two points if the phone gives none; "–" when the location is over 10 s old). Re-centre shows after a drag or zoom.
+  A way found before Google was ready is now asked again, so traffic comes; a refusal of the Routes API is written in the browser console.
+- **Drivers have no Tasks and no Complaint Box** (`no:"driver"` in the shell menu; those pages and notifications open My Trip; no task siren). Driver Delivery / POD is off the driver's menu but still opens.
+  The rule "close the earlier delivery before the next loading" is unchanged.
+Test: `tests/driver-app` (`stage`, `drops`, `page`); screenshots: `node stage-shots.mjs <folder>`.
+
+## 23 December 2026 - Print the whole trip: SKU summary + each party's PO (Mohit, voice)
+`warehouse-orders.html` only, no SQL. One vehicle often delivers to many parties; the sales side wanted one print with every SKU and its total quantity, and the separate POs as today.
+- Print PO (list and PO popup) on a PO whose trip (`dispatch_assignments.trip_id`) has 2+ POs opens a small choice: **Summary + POs**, **Summary**, **This PO only**. A PO alone on its trip prints at once, as before.
+  Several ticked POs + Print gives the same choice (**POs only** = the old bulk print), also before Transport is saved. "Print PO" from New Sales Order still prints that PO only.
+- Page 1 = vehicle, driver, Godown Manager, parties with quantity, every SKU with total quantity (and quantity per party up to 4 POs), Loaded tick. No amounts. It is added up from the same lines the PO pages print
+  (approved qty; loaded qty after loading). The PO pages are made by `printApprovedPO` unchanged. Rajnigandha trips print the summary as a 3 inch slip too; slips and A5 POs cannot be in one print (as before).
+- Party order: `dispatch_assignments.drop_no` (set in Transport Allocation, separate change) once that column exists; the title "Delivery order" shows only when every PO of the trip has one, else PO number order.
+- Summary alone is not counted in the PO print log. If the trip cannot be read, the PO prints as before.
+Test: `tests/trip-print` (real page, stand-in database).
+
+## 23 December 2026 - Why the ERP was slow: heavy money calls and shop photos (Mohit)
+Mohit: "my application is very slow, I do not know why". Request logs of 22-23 Dec: one Admin Dashboard open = 73 calls (137 with browser pre-checks) in 5.5 s, and the last 3 s waited only for
+`lwb_bank_reco_preview` (median 2.6 s, 10% over 4.9 s), `lwb_party_ledger_bal` (1.6 s), `lwb_party_billing` (1.6 s) and `lwb_acc_dashboard` (0.9 s, called 3 times). They run together on 2 database processors.
+Disk, memory and indexes are fine (all data is in memory). The colour / button motion changes of 22-23 Dec are not the cause (Lighthouse, slow 4G, 3 runs each: main content 5.7-5.9 s before and after).
+- `lwb_speed_money_calls_setup.sql`: same rows, amounts and rights; only repeated work is removed. The accounts lines were read 5 times per call, the start date looked up once per row, the main party once per
+  payment, the "machine took less" remainders once per deposit. Long functions are patched from the live definition (stops if a piece is not found, safe to run again).
+  A later file that replaces `lwb_acc_lines_all`, `lwb_acc_dashboard`, `lwb_bank_reco_scan`, `lwb_party_ledger`, `lwb_party_ledger_b` or `lwb_party_billing` must keep the parts marked `lwb_speed`.
+- `party-shops.html` > Saved shops: photo links in one call, and a photo (about 330 KB) downloads only near the screen. Before: up to 60 full photos (about 20 MB) on every opening.
+- Next if needed: `lwb_party_billing` sends 2 MB (all receipts and POs of 400 days); `lwb_order_company` runs once per PO; Dashboard asks `lwb_acc_dashboard` three times.
+Tests: `tests/speed-money-calls` (live functions of 23 Dec against the new ones, six roles), `tests/party-shop-task` (photos).
+
+## 23 December 2026 - Driver app screens + "Go to another place" (Mohit, voice + reference recording, preview approved)
+`driver-trip.html` for a driver whose trip has started (or who has no trip) is drawn by `driver-app.js` / `driver-app.css`. READY (load check, photo, gate OTP) and the office view stay in the page.
+- **Today**: deliver now (first pending stop, or the one chosen with "Go first"), next orders, next trip, delivered today only. No older data.
+- **Map**: "Start driving" opens it full screen: turn card, road left in blue, time / km, late minutes only with Google traffic. A reload on the way opens the same map again; phone Back closes it.
+- **Reached**: by itself within 120 m of a saved pin, or "I have reached". Shops without a confirmed pin still go through the shop location sheet. Goods to unload, then **slide to confirm** (85% needed, a tap does nothing).
+- **Delivered**: next order / Return to godown / Go to another place. The trip still closes by itself at the godown, but not while the driver is going to another place.
+- **Another place** (`lwb_driver_side_stop_setup.sql`, table `lwb_dtrip_side`): office sends it from Live Trips (shop, or name + Google Maps link), or the driver chooses a shop. Bells TRIP_SIDE_GO / TRIP_SIDE_DONE,
+  driver notification TRIP_SIDE_SENT. Never touches PO, stock, payment or trip stops. Until the SQL has run the buttons are only hidden.
+- **Route**: Google's new Route service (`importLibrary("routes")`, TRAFFIC_AWARE) first, then the legacy DirectionsService, then the free road service ("without traffic" on the sheet). It needs "Routes API" on the Google key;
+  a refusal is remembered for 30 minutes. Routes refresh only while the map is open, to stay in the free monthly quota. Traffic signals are not shown.
+Test: `tests/driver-app` (SQL on PGlite, full trip on phone and web); screenshots: `node shots.mjs <folder>`.
+
+## 23 December 2026 - Edit SKU: Price & Scheme section (Mohit, voice)
+Edit SKU (All Listings and SKU Master) has its own **Price & Scheme** tab and section in place of the read-only strip: GR, MRP, OMS (cash-off or free bottles), MEPD, ROI, QPS with
+dates, live landing, price history, and the selling rates (list + grades). `LWBSkuPrice.section(box, skuRow)` in `sku-price.js`; the side panel of the SKU Master "₹" button is the same form.
+- Reason: the old "Edit price & history" button closed Edit SKU first, and inside All Listings that also closed the frame, so no price form ever opened there.
+- Values are saved per rate pack (`lwb_pack_terms_save`, unchanged, history in `lwb_pack_terms`). All SKUs of the pack are named in the section and in the question before saving.
+  Only fields whose value, OMS type or dates differ are sent. Update SKU also saves typed price changes (it asks first; Cancel stops both).
+- ROI blank = main ROI of Rate & Scheme (as before), 0 = no ROI on this pack. QPS 0 = none. A category MEPD scheme running today is used in the landing here too.
+- List and grade rates do not move with a scheme change. "Change rates" opens the Update rate popup of `rates.html` on top.
+- `LWBEmbed.touched()`: something was saved while the popup stays open, so All Listings reloads on close. Esc in a question no longer closes the form behind it (`master-popup.js`).
+No SQL, no saved value changed. Test: `tests/sku-price-scheme` (real pages with a stand-in database).
+
+## 23 December 2026 - Free bottle scheme shown in the Rate list and All Listings (Mohit, voice)
+`lwb_rate_packs.free_bottle` (edited in Rate & Scheme > Landing) was only visible there and in the All Listings side panel. `LWBLandingList.freeTxt` ("3 free bottles on 28")
+now shows it in the Rate list (popup, image column, two Excel columns), in the Landing & Rate box of All Listings, and `rates.html` Update rate names the number. Display only:
+the landing already takes the free bottles off. Checked with the 1-11 Nov 2026 STTS file: the company paid 16.89 per free 250 ml bottle, landing uses 17.16. Test: `tests/landing-list`.
+- `rates.html` > Landing > **Landing image** (`LWBLandingList.openBreakup`): tick categories, picture with Category, SKU pack, GR, MEPD, OMS, ROI, Landing (QPS column only when a pack has it).
+  Figures are the Landing table's own (main ROI included, with paise); needs a saved page. Main ROI became 5 on 23 Dec: Rate list takes ROI off once in either position of the switch, and
+  `gradeMg` (rates.html, listings.html) counts one ROI on a grade with the ROI button on (250ML CSD A+ 440 = +6.90).
+  `party-rates.html` (`noRoi`): landing there is always before ROI, so an ROI line takes the Party ROI off once.
+
 ## 23 December 2026 — Shop Location search finds self pickup parties (Mohit)
 A party whose every PO is SELF PICKUP is not in Pending, so a salesman searching its name only saw "No party matches". `lwb_party_shop_pickup()`
 (`lwb_party_shop_pickup_setup.sql`, read-only) returns these parties (salesman: own only). `party-shops.html` shows them only for a search, in their own
@@ -7,10 +148,11 @@ group with the reason and "At shop" (`lwb_party_shop_save` allowed it already), 
 pending list, counts or tasks. Test: `tests/party-shop-task`.
 
 ## 23 December 2026 - All Listings: category-wise landing rate list (Mohit, voice)
-`listings.html` > **Rate list** opens `landing-list.js` (`LWBLandingList`): active packs under their SKU category (Pack, GR, Landing), tick boxes per category,
+`listings.html` > **Rate list** opens `landing-list.js` (`LWBLandingList`): active packs in SKU category order, no category lines (Pack, GR, Landing), tick boxes per category,
 Image (share sheet on a phone, else download) and Excel. Same page roles (Admin, Sales Head); no new table or RPC.
 - Landing without ROI = `calcLanding(p,0)` (GR - MEPD - OMS / free bottle - QPS). With ROI = that minus the pack's ROI, same rule as the Rate card: own ROI, else
   Party ROI per case (Rate & Scheme) unless a "No ROI" category, else main ROI. The Landing on the page itself is without company ROI, unchanged.
+- Landing in this list is in whole rupees, always rounded up after ROI is taken off (439.55 -> 440); the page, Rate card and margins keep the paise.
 - The With ROI switch is Admin only (Sales Head sees landing without ROI, as in the Rate card). No landing is shown when GR, or a free bottle pack's list rate, is missing.
 Test: `tests/landing-list`.
 

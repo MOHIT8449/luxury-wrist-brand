@@ -6,7 +6,7 @@
   <title>All Listings | Luxury Wrist Brand ERP</title>
   <script src="erp-date.js"></script><script src="erp-recent.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script><script src="sku-rank.js?v=20261206s"></script>
-  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script><script src="pack-match.js"></script><script src="landing-list.js?v=20261223ll"></script>
+  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script><script src="pack-match.js"></script><script src="landing-list.js?v=20261223gs"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261219od"></script>
   <style>
@@ -157,6 +157,8 @@
     .fk-box.need{background:#fff7ed;border:1px dashed #f0b27a}.fk-box.need:hover{background:#ffedd5}
     .fk-box.need b{color:#c2410c}
     .fk-code.none[data-link]{cursor:pointer}
+    .fk-box small.fk-roi{display:block;color:#13824a;font-weight:600}
+    .fk-box small.fk-free{display:block;color:#b84300;font-weight:600}
     .lk{position:fixed;inset:0;z-index:3600;background:#0b132066;display:grid;place-items:center;padding:12px}
     .lk-box{background:#fff;border-radius:10px;box-shadow:0 10px 40px #0004;width:min(520px,100%);max-height:min(640px,calc(100vh - 24px));display:flex;flex-direction:column;overflow:hidden}
     .lk-hd{display:flex;gap:10px;align-items:flex-start;padding:14px 18px;border-bottom:1px solid #e7eaf0}
@@ -265,22 +267,25 @@
     async function logout(){await client.auth.signOut();location.replace("login.html")}
 
     let me=null,rows=[],brand="",brands=[],allCos=[],tab="all";
-    let settings={mepd_pct:1,roi_main:0},packs=new Map(),links=new Map(),schemes=[],slabs=[],roiSet={roi:0,skip:new Set()},gRoi=new Map();
+    let settings={mepd_pct:1},packs=new Map(),links=new Map(),schemes=[],slabs=[],roiSet={roi:0,skip:new Set()},gRoi=new Map();
     let errs=[],rateErrs=[];
 
     /* Landing: same formula as Rate & Scheme (rates.html calcLanding, CC PO Maker LANDING sheet). */
     function packCats(p){return (p.skuKeys||[]).map(k=>p.cat.get(k)).filter(Boolean)}
     function packScheme(p){let best=null;for(const c of packCats(p)){const s=LWBMepd.find(schemes,c);if(s&&(!best||String(s.created_at)>String(best.created_at)))best=s}return best}
-    function calcLanding(r,roi){
-      const C=n(r.case_config),D=n(r.gr),F=n(r.free_bottle),H=n(r.qps),I=n(roi!=null?roi:r.roi!=null&&r.roi!==""?r.roi:settings.roi_main);
+    function calcLanding(r){
+      const C=n(r.case_config),D=n(r.gr),F=n(r.free_bottle),H=n(r.qps);
       const sc=packScheme(r),mp=sc?n(sc.mepd_pct):blank(r.mepd_pct)?n(settings.mepd_pct):n(r.mepd_pct);
-      const E=D*mp/100,base=D-E-H-I-(C?D/C:0)*F,P=n(r.slab3_rate);
+      const E=D*mp/100,base=D-E-H-(C?D/C:0)*F,P=n(r.slab3_rate);
       let G,J,mg;
-      if(F>0&&C){mg=rate=>r2((rate-base)/(1+F/C));const O=mg(P);G=((D/C)*F)-((O/C)*F);J=D-E-G-H-I}
-      else{G=n(r.oms);J=D-E-G-H-I;mg=rate=>r2(rate-J)}
-      return {E,G,J,mg,mp,scheme:sc,I};
+      if(F>0&&C){mg=rate=>r2((rate-base)/(1+F/C));const O=mg(P);G=((D/C)*F)-((O/C)*F);J=D-E-G-H}
+      else{G=n(r.oms);J=D-E-G-H;mg=rate=>r2(rate-J)}
+      return {E,G,J,mg,mp,scheme:sc};
     }
-    const roiOk=p=>roiSet.roi>0&&!packCats(p).some(c=>roiSet.skip.has(key(c)));
+    // Landing is always without ROI; ROI comes off once, where it is used: margin = rate − (landing − ROI) (Mohit, 23 Dec 2026).
+    const packRoi=p=>LWBLandingList.roiOf(p,packCats(p),roiSet);
+    const gradeMg=(r,rate,ro)=>r2(calcLanding(r).mg(rate)+(ro?packRoi(r):0));
+    const roiOk=p=>packRoi(p)>0;
     const roiOn=(p,x)=>!!(p&&x&&roiOk(p)&&(gRoi.get(p.id)||new Set()).has(x.code));
     function slabRate(p,x){if(x.is_base)return n(p.slab3_rate);const o=p.own[x.code];return o!=null&&o!==""?+o:null}
     const gradeSlabs=()=>slabs.filter(x=>x.active&&(x.kind==="grade"||x.kind==="focus"));
@@ -299,7 +304,7 @@
         safe(client.from("lwb_rate_packs").select("*").order("sort_no")),
         safe(client.from("lwb_rate_slab_rates").select("pack_id,code,rate")),
         safe(client.from("lwb_rate_slabs").select("*").order("sort_no")),
-        safe(client.from("lwb_rate_settings").select("mepd_pct,roi_main").eq("id",1).maybeSingle()),
+        safe(client.from("lwb_rate_settings").select("mepd_pct").eq("id",1).maybeSingle()),
         safe(client.from("lwb_mepd_schemes").select("*")),
         safe(client.from("lwb_party_roi_settings").select("roi_per_case,no_roi_categories").eq("id",1).maybeSingle()),
         safe(client.from("lwb_rate_slab_roi").select("pack_id,code")),
@@ -311,7 +316,7 @@
       if(pk.error)errs.push("Rates: "+(pk.error.message||pk.error));
       // Anything the landing or its ROI is worked out from: the Rate list does not open on half the data.
       rateErrs=[["Rate packs",pk],["Pack links",lk],["Rate settings",st],["MEPD schemes",sc],["ROI setting",rs]].filter(x=>x[1].error||!x[1].data).map(x=>x[0]+": "+((x[1].error&&x[1].error.message)||"not found"));
-      if(st.data)settings={mepd_pct:n(st.data.mepd_pct),roi_main:n(st.data.roi_main)};
+      if(st.data)settings={mepd_pct:n(st.data.mepd_pct)};
       schemes=sc.data||[];
       slabs=(sl.data||[]).map(x=>({code:x.code,name:x.name,kind:x.kind||"rule",is_base:!!x.is_base,active:x.active!==false,note:x.note||""}));
       if(rs.data)roiSet={roi:n(rs.data.roi_per_case),skip:new Set((rs.data.no_roi_categories||[]).map(key))};
@@ -391,12 +396,14 @@
       if(!a.length)a.push(['ok','ok','All OK']);
       return '<div class="fk-info">'+a.map(x=>'<span class="'+x[0]+'" title="'+esc(x[2])+'"'+(x[3]?' data-link="'+esc(x[3])+'" style="cursor:pointer"':"")+">"+SV[x[1]]+"</span>").join("")+"</div>";
     }
+    // How many bottles are free on a case (Rate & Scheme, Landing tab); already counted in the landing (Mohit, 23 Dec 2026).
+    function freeLine(p){const t=LWBLandingList.freeTxt({free:n(p.free_bottle),per:n(p.case_config)});return t?'<small class="fk-free" title="Already counted in the landing">'+esc(t)+"</small>":""}
     function priceBox(r){
       if(r.rg)return '<span class="fk-box plain"><span class="mu">Rate in</span> <a href="rajni-rates.html" data-stop>Rajnigandha Rate List</a></span>';
       if(!r.pack)return '<span class="fk-box chev need" data-link="'+esc(r.id)+'" title="Link a rate pack"><span class="lbl mu">No rate pack</span><br><b>Link<span class="wd"> rate</span> pack</b></span>';
       const lr=n(r.pack.slab3_rate);
-      return '<span class="fk-box chev" data-rate="'+esc(r.id)+'" title="Update rate (all grades)"><span class="lbl mu">Landing: </span><b>₹'+fmt(r.c.J,2)+"</b><br>"+
-        '<span class="lbl mu">List rate: </span>'+(lr>0?"<b>₹"+money(lr)+"</b>":'<b style="color:#a35a00">Set rate</b>')+"</span>";
+      return '<span class="fk-box chev" data-rate="'+esc(r.id)+'" title="Update rate (all grades)"><span class="lbl mu">Landing: </span><b>₹'+fmt(r.c.J,2)+"</b>"+(admin()&&packRoi(r.pack)?'<small class="fk-roi" title="Landing when the company ROI is used">With ROI ₹'+fmt(r2(r.c.J-packRoi(r.pack)),2)+"</small>":"<br>")+
+        '<span class="lbl mu">List rate: </span>'+(lr>0?"<b>₹"+money(lr)+"</b>":'<b style="color:#a35a00">Set rate</b>')+freeLine(r.pack)+"</span>";
     }
     function render(){
       const {list,base,inT}=shown();
@@ -436,7 +443,11 @@
     }
     const LWBCase=t=>String(t||"").toLowerCase().replace(/(^|[\s-])\S/g,m=>m.toUpperCase());
 
+    let drRoi=false;   // side panel: margins with ROI (Admin switch, a view only)
+    const admin=()=>!!me&&me.role==="admin";
+    let drId="";
     function openDr(id){
+      drId=id;
       const r=rows.find(x=>x.id===id);if(!r)return;
       const s=r.s,u=LWBBrand.short(r.unit);
       let h='<header>'+LWBSkuImg.html(s.sku_name)+'<div><b>'+esc(s.sku_name)+'</b><small>'+esc([s.category,fmt(r.per)+" pcs / "+u,r.pack?r.pack.pack_name:""].filter(Boolean).join(" · "))+"</small>"+pill(r)+'</div><button type="button" class="x" data-close aria-label="Close">✕</button></header>';
@@ -445,11 +456,11 @@
         '<div'+(r.damaged?' class="bad"':"")+'><i>Damaged</i><b>'+esc(qty(r.damaged,r))+'</b></div><div><i>Sold 90 days</i><b>'+fmt(r.sold)+" "+u+'</b></div><div><i>Last sale</i><b>'+(r.last?esc(LWBDate.d(r.last)):"Never")+"</b></div></div></section>";
       if(r.c){
         const p=r.pack,c=r.c;
-        h+='<section><h3>Landing · '+esc(p.pack_name)+'</h3><div class="ls-kv"><div><i>GR</i><b>'+money(n(p.gr))+'</b></div><div><i>MEPD '+fmt(c.mp,2)+'%'+(c.scheme?" (scheme)":"")+'</i><b>'+fmt(c.E,2)+'</b></div><div><i>'+(n(p.free_bottle)>0?"Free bottle "+fmt(p.free_bottle,1):"OMS")+'</i><b>'+fmt(c.G,2)+'</b></div>'+
-          '<div><i>QPS</i><b>'+money(n(p.qps))+'</b></div><div><i>ROI</i><b>'+fmt(c.I,2)+'</b></div><div class="key"><i>Landing</i><b>₹'+fmt(c.J,2)+"</b></div></div></section>";
-        const line=x=>{const rate=slabRate(p,x);if(rate==null)return '<tr><td>'+esc(x.name)+'</td><td><span class="lo">Set rate</span></td><td></td></tr>';const m=r2(c.mg(rate)+(roiOn(p,x)?roiSet.roi:0));
+        h+='<section><h3>Landing · '+esc(p.pack_name)+'</h3><div class="ls-kv"><div><i>GR</i><b>'+money(n(p.gr))+'</b></div><div><i>MEPD '+fmt(c.mp,2)+'%'+(c.scheme?" (scheme)":"")+'</i><b>'+fmt(c.E,2)+'</b></div><div><i>'+(n(p.free_bottle)>0?esc(LWBLandingList.freeTxt({free:n(p.free_bottle),per:n(p.case_config)})):"OMS")+'</i><b>'+fmt(c.G,2)+'</b></div>'+
+          '<div><i>QPS</i><b>'+money(n(p.qps))+'</b></div><div class="key"><i>Landing</i><b>₹'+fmt(c.J,2)+"</b></div></div>"+(admin()?LWBLandingList.roiBox({id:"drRoi",land:r2(c.J),roi:packRoi(p),on:drRoi,mg:n(p.slab3_rate)>0?c.mg(n(p.slab3_rate)):null}):"")+"</section>";
+        const line=x=>{const rate=slabRate(p,x);if(rate==null)return '<tr><td>'+esc(x.name)+'</td><td><span class="lo">Set rate</span></td><td></td></tr>';const m=gradeMg(p,rate,(drRoi&&admin())||roiOn(p,x));
           return "<tr><td>"+esc(x.name)+(x.is_base?" <small>BASE</small>":"")+(x.note?"<br><small>"+esc(x.note)+"</small>":"")+"</td><td><b>₹"+money(rate)+'</b></td><td class="'+mgCls(m)+'">'+(m>0?"+":"")+fmt(m,2)+"</td></tr>"};
-        h+='<section><h3>All rates (margin over landing)</h3><table class="ls-sl"><tr class="grp"><td colspan="3">Grades</td></tr>'+gradeSlabs().map(line).join("")+'<tr class="grp"><td colspan="3">Order size / transport</td></tr>'+ruleSlabs().map(line).join("")+"</table></section>";
+        h+='<section><h3>All rates (margin over landing'+(drRoi&&admin()?" with ROI":"")+')</h3><table class="ls-sl"><tr class="grp"><td colspan="3">Grades</td></tr>'+gradeSlabs().map(line).join("")+'<tr class="grp"><td colspan="3">Order size / transport</td></tr>'+ruleSlabs().map(line).join("")+"</table></section>";
       }else if(!r.rg){h+='<section><h3>Rate</h3><span style="color:#a35a00">No rate pack is linked to this SKU, so PO Entry can not fill its rate.</span><div style="margin-top:10px"><button type="button" class="fk-add" data-link="'+esc(r.id)+'">Link rate pack</button></div></section>'}
       h+='<section><h3>SKU details</h3><div class="ls-kv"><div><i>HSN</i><b>'+esc(s.hsn_code||"—")+'</b></div><div><i>GST</i><b>'+(s.gst_rate!=null?fmt(s.gst_rate)+"%":"—")+'</b></div><div><i>MRP / '+u+'</i><b>'+(s.mrp_per_case?"₹"+money(n(s.mrp_per_case)):"—")+'</b></div>'+
         '<div><i>Weight / '+u+'</i><b>'+(s.unit_weight_kg?fmt(s.unit_weight_kg,1)+" kg":"—")+'</b></div><div><i>'+u+' / pallet</i><b>'+(s.cases_per_pallet?fmt(s.cases_per_pallet):"—")+'</b></div><div><i>Sequence</i><b>'+(s.seq_no!=null?s.seq_no:"—")+"</b></div></div></section>";
@@ -512,7 +523,7 @@
     /* Rate list (Mohit 23 Dec 2026): category-wise pack, GR and landing, With / Without ROI (landing-list.js). */
     function openLandList(){
       if(!rows.length||rateErrs.length){ERPShell.alert(rateErrs.length?"Rate list not opened. "+rateErrs.join(" · "):errs.length?errs.join(" · "):"Listings are still loading. Try again in a moment.");return}
-      const groups=LWBLandingList.build([...packs.values()],{cats:packCats,landing:p=>calcLanding(p,0).J,roiSet,mainRoi:settings.roi_main});
+      const groups=LWBLandingList.build([...packs.values()],{cats:packCats,landing:p=>calcLanding(p).J,roiSet});
       LWBLandingList.open({groups,canRoi:me.role==="admin",pick:el("cat").value,date:LWBDate.d(today()),day:today()});
     }
     async function exportExcel(){
@@ -551,6 +562,7 @@
         const sk=e.target.closest("[data-stock]");if(sk){e.stopPropagation();openStock(sk.dataset.stock,sk);return}
         const rc=e.target.closest("[data-rate]");if(rc){const r=rows.find(x=>x.id===rc.dataset.rate);if(r&&r.pack){openEmbed(rateUrl(r));return}}
         const t=e.target.closest("[data-open]");if(t)openDr(t.dataset.open)});
+      el("dr").addEventListener("change",e=>{if(e.target.id==="drRoi"){drRoi=e.target.checked;openDr(drId);el("dr").querySelector("#drRoi").focus()}});
       el("dr").addEventListener("click",e=>{if(e.target===el("dr")||e.target.closest("[data-close]"))el("dr").classList.remove("show")});
       document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!el("lk").hidden){closeLink();return}el("dr").classList.remove("show");el("menu").hidden=true;el("pop").hidden=true}});
       el("excel").onclick=exportExcel;el("landList").onclick=openLandList;

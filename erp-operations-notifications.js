@@ -117,8 +117,10 @@
   [/^GATE_MISMATCH$/,"⚠","bad","Purchase mismatch at gate","Check"],
   [/^GATE_PURCHASE$/,"🚛","act","Purchase vehicle at gate","Check"],
   [/^GATE_RETURN$/,"↩","act","Market return at gate","Check"],
+  [/^DRIVER_RETURN_ENTRY$/,"↩","act","Return coming with driver","Count"],
   [/^GATE_PALLET_IN$/,"▦","act","Pallets back from party","Verify"],
   [/^GATE_PALLET$/,"▦","bad","Pallets left with parties","Check"],
+  [/^GATE_BILL$/,"⚠","bad","Bill mismatch at gate","Check"],
   [/^GATE_CASH$/,"💵","act","Cash sale at gate","Approve"],
   [/^GATE_CASH_DONE$/,"💵","info","Cash sale decided","Open"],
   [/^GATE_GUEST$/,"👤","act","Visitor at the gate",""],
@@ -306,9 +308,11 @@
   [/^LABOUR_/,["labour.html"]],
   [/^GATE_MISMATCH$/,["gate-pass.html?tab=pur&bill={r}","purchase-register.html?report={r}"]],
   [/^GATE_PURCHASE$/,["gate-pass.html?tab=pur&bill={r}","purchase-register.html?bill={r}"]],
+  [/^DRIVER_RETURN_ENTRY$/,["driver-returns.html?verify=1"]],
   [/^GATE_RETURN$/,["gate-pass.html?tab=ret","driver-returns.html?order={o}"]],
   [/^GATE_PALLET_IN$/,["gate-pass.html?tab=pal&sub=party"]],
   [/^GATE_PALLET$/,["gate-pass.html?tab=pal&sub=done"]],
+  [/^GATE_BILL$/,["party-billing.html?order={r}"]],
   [/^GATE_CASH/,["gate-pass.html?tab=cash"]],
   [/^GATE_GUEST$/,["dashboard.html"]],
   [/^GATE_/,["gate-pass.html"]],
@@ -337,6 +341,7 @@
  // not on the godown's Loading page (Mohit, 28 Nov 2026). Godown Manager / Driver / Transport keep their work pages.
  const PO_LIST_ROLES=/^(admin|manager|accounts)$/i;   // manager = Sales Head
  function route(n,pages,role){
+  if(String(role||"").trim().toLowerCase()==="driver"&&/^(TASK_|COMPLAINT_)/.test(baseType(n)))return "driver-trip.html";   // no Tasks / Complaint Box for drivers
   const t=baseType(n),hit=ROUTES.find(r=>r[0].test(t));
   if(!hit)return "";
   if(n.order_id&&PO_LIST_ROLES.test(String(role||"").trim())&&(!pages||!pages.length||pages.includes("warehouse-orders.html"))&&/^(VEHICLE_LOADED|TALLY_BILL_DONE|PO_APPROVED_LOADING|LOADING_ASSIGNMENT(?!_DRIVER)|ORDER_)/.test(t))
