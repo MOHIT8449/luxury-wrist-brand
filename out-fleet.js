@@ -1,15 +1,7 @@
-// One marker per active Fleet Master registration, regardless of the number of POs.
+// Vehicles out for delivery: one card per active Fleet Master registration, regardless of the number of POs. No map here (Mohit, 23 Dec 2026).
 (() => {
   const key=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-  let seq=0,map,timer,last='',focus='',loader;
-  function leaflet(){
-    if(window.L)return Promise.resolve();
-    return loader ||= new Promise((ok,bad)=>{
-      const l=document.createElement('link'),s=document.createElement('script');
-      l.rel='stylesheet';l.href='assets/leaflet/leaflet.css';s.src='assets/leaflet/leaflet.js';
-      s.onload=ok;s.onerror=()=>{loader=null;bad()};document.head.append(l,s);
-    });
-  }
+  let seq=0,timer,last='',focus='';
   function gpsFor(k,points,plates){
     const matches=points.filter(v=>{
       const name=key(v.name),id=key(v.id);
@@ -24,14 +16,14 @@
     const root=document.getElementById('outFleet');
     if(!root)return;
     if(!['admin','manager','warehouse'].includes(role)||!orders.length){
-      seq++;clearTimeout(timer);last='';focus='';map?.remove();map=null;root.hidden=true;root.replaceChildren();return;
+      seq++;clearTimeout(timer);last='';focus='';root.hidden=true;root.replaceChildren();return;
     }
     const ids=orders.map(o=>o.id),sig=ids.join(',');
     if(!force&&sig===last)return;
     last=sig;clearTimeout(timer);
     const n=++seq;
     root.hidden=false;
-    if(!map)root.textContent='Checking delivery vehicles…';
+    if(!root.childElementCount)root.textContent='Checking delivery vehicles…';
     try{
       const [f,session]=await Promise.all([db.rpc('lwb_gps_vehicles'),db.auth.getSession()]);
       if(f.error||!session.data.session)throw Error();
@@ -61,7 +53,7 @@
         const v=gpsFor(k,points,plates),age=v?(Date.now()-Date.parse(v.at))/60000:Infinity;
         return {k,count,v,live:age>=-1&&age<=30};
       });
-      // A fresh driver phone fix is a labelled fallback, never a second marker.
+      // A fresh driver phone fix is a labelled fallback, never a second card.
       const pending=data.filter(d=>!d.live);
       async function phone(){
         while(pending.length&&n===seq){
@@ -79,70 +71,35 @@
       await Promise.all(Array.from({length:Math.min(4,pending.length)},phone));
       if(n!==seq)return;
       const live=data.filter(x=>x.live);
-      map?.remove();map=null;
-      root.innerHTML='<div class="fbLine"><b>Out for delivery · '+groups.size+' / '+plates.size+' vehicles</b><button type="button">↻ Refresh GPS</button></div>'+
-        '<div>'+ids.length+' PO · '+live.length+' on map · '+(groups.size-live.length)+' without fresh GPS</div>'+
-        (other.size?'<div>Outside active fleet · '+[...other].join(', ')+'</div>':'')+
-        (missing?'<div>'+missing+' PO without vehicle number</div>':'')+
-        '<div class="fbMap" hidden></div><div class="fbDetail" hidden></div><div class="fbPins"></div><small>'+(offline?'Vehicle GPS service unavailable':'GPS refreshes every minute · readings older than 30 min excluded')+'</small>';
+      const info=[ids.length+' PO',live.length+' with live GPS'];
+      if(groups.size>live.length)info.push((groups.size-live.length)+' without fresh GPS');
+      if(missing)info.push(missing+' PO without vehicle number');
+      if(other.size)info.push('Outside active fleet: '+[...other].join(', '));
+      root.innerHTML='<div class="fbLine"><div class="fbInfo"><b>Out for delivery · '+groups.size+' / '+plates.size+' vehicles</b> <span>'+info.join(' · ')+'</span></div><button type="button">↻ Refresh GPS</button></div>'+
+        '<div class="fbPins"></div><div class="fbDetail" hidden></div>'+
+        '<small class="fbNote">'+(offline?'Vehicle GPS service unavailable':'GPS refreshes every minute · readings older than 30 min excluded')+'</small>';
       root.querySelector('button').onclick=()=>show(db,orders,role,true);
-      const box=root.querySelector('.fbMap');
-      const detail=root.querySelector('.fbDetail');
-      let line,selection=0;
-      function all(){
-        selection++;focus='';detail.hidden=true;
-        if(line){line.remove();line=null}
-        map.fitBounds(live.map(d=>d.pin.getLatLng()),{padding:[40,45],maxZoom:15});
+      const pins=root.querySelector('.fbPins'),detail=root.querySelector('.fbDetail');
+      // Tap a vehicle: its POs and speed. Tap again to close.
+      function choose(d){
+        focus=d?d.k:'';
+        for(const b of pins.children){const on=b.dataset.k===focus;b.classList.toggle('on',on);b.setAttribute('aria-expanded',on)}
+        detail.hidden=!d;detail.replaceChildren();
+        if(!d)return;
+        const head=document.createElement('b'),list=document.createElement('div');
+        head.textContent=d.k+(d.live&&Number.isFinite(d.v.speed)?' · '+Math.round(d.v.speed)+' km/h':'');
+        list.textContent=orders.filter(o=>journey.get(o.id)===d.k).map(o=>[o.order_no,o.customer_name].filter(Boolean).join(' · ')).join(' / ');
+        detail.append(head,list);
       }
-      async function choose(d){
-        const turn=++selection;
-        focus=d.k;
-        if(line){line.remove();line=null}
-        map.setView(d.pin.getLatLng(),16);
-        const list=orders.filter(o=>journey.get(o.id)===d.k);
-        const speed=Number.isFinite(d.v.speed)?Math.round(d.v.speed)+' km/h':'Speed unknown';
-        detail.hidden=false;
-        detail.innerHTML='<div class="fbLine"><b>'+d.k+' · '+d.count+' PO</b><button type="button">All vehicles</button></div><strong>'+speed+'</strong> · '+(d.phone?'Driver phone':'Vehicle GPS')+' · '+new Date(d.v.at).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+'<div></div><small>Checking GPS trail…</small>';
-        detail.querySelector('button').onclick=all;
-        detail.querySelector('div:last-of-type').textContent=list.map(o=>[o.order_no,o.customer_name].filter(Boolean).join(' · ')).join(' / ');
-        const note=detail.querySelector('small');
-        try{
-          const since=Math.min(...list.map(o=>Date.parse(o.out)).filter(Number.isFinite));
-          const {data:pts}=await db.rpc('lwb_gps_points_day',{p_day:null,p_vehicle:d.k});
-          if(n!==seq||turn!==selection)return;
-          const path=(pts||[]).filter(x=>Date.parse(x[1])>=since&&x[2]!=null&&x[3]!=null&&Math.abs(x[2])<=90&&Math.abs(x[3])<=180).map(x=>[+x[2],+x[3]]);
-          if(path.length<2){note.textContent='No GPS trail since dispatch today';return}
-          line=L.polyline(path,{color:'#1b3f6b',weight:5,opacity:.88}).addTo(map);
-          map.fitBounds(line.getBounds().extend(d.pin.getLatLng()),{padding:[35,45],maxZoom:16});
-          note.textContent='Recorded GPS trail · today since dispatch';
-        }catch{note.textContent='GPS trail unavailable'}
-      }
-      if(live.length)try{
-        await leaflet();if(n!==seq)return;
-        box.hidden=false;
-        map=L.map(box,{scrollWheelZoom:false});
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
-          maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        }).addTo(map);
-        for(const d of live){
-          const pos=[+d.v.lat,+d.v.lng];
-          const angle=Number(d.v.course)||0;
-          const icon=L.divIcon({className:'fbVan',iconSize:[28,40],html:'<div style="transform:rotate('+angle+'deg)"><i></i></div>'});
-          d.pin=L.marker(pos,{icon}).addTo(map).bindTooltip(d.k.slice(-4),{permanent:true,direction:'top',offset:[0,-19]}).on('click',()=>choose(d));
-        }
-        const selected=live.find(d=>d.k===focus);
-        if(selected)choose(selected);else all();
-      }catch{box.hidden=false;box.textContent='Map unavailable. See vehicle list below.'}
-      if(n!==seq)return;
       for(const d of data){
-        const b=document.createElement('button');b.type='button';
+        const b=document.createElement('button');b.type='button';b.dataset.k=d.k;
         b.innerHTML=d.k+' · '+d.count+' PO<small>'+(d.v?(d.live?(d.phone?'Phone GPS':d.v.speed>3||d.v.motion?'Moving':d.v.speed==null?'GPS':'Stopped'):'Old GPS')+' · '+new Date(d.v.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'GPS unavailable')+'</small>';
-        if(d.pin)b.onclick=()=>choose(d);
-        else b.disabled=true;
-        root.querySelector('.fbPins').append(b);
+        b.onclick=()=>choose(focus===d.k?null:d);
+        pins.append(b);
       }
+      choose(data.find(d=>d.k===focus));
     }catch{
-      if(n===seq){map?.remove();map=null;root.textContent='Vehicle overview unavailable. Retrying in one minute.'}
+      if(n===seq)root.textContent='Vehicle overview unavailable. Retrying in one minute.'
     }finally{
       if(n===seq)timer=setTimeout(()=>show(db,orders,role,true),60000);
     }
