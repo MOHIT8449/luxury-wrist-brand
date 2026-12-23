@@ -56,8 +56,9 @@
         <!-- App icon opens the location gate first (login + agree once, then a popup on every open
              while location is off). It then opens the ERP below. -->
         <activity android:name=".DriverTrackingActivity" android:exported="true"
+            android:windowSoftInputMode="adjustResize"
             android:label="@string/app_name"
-            android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            android:theme="@style/GateTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

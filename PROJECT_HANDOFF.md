@@ -1,5 +1,15 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Android app: home, login and Allow location screens (23 Dec 2026)
+
+- Mohit (voice, previews approved the same day): a home screen first, then a login like the website, policies in small print with a tick, then location and the other permissions together.
+- `res/layout/gate.xml` + `DriverTrackingActivity`: home (nobody signed in) > login (tick needed) > Allow location (driver logins only) > Android's questions. A signed-in person goes straight to the ERP.
+- Google Play: location must have its own notice right before the permission, not only in a policy. So `notice_text` stays at reading size above the scroll box; the long small print (`notice_policy`) must match what the app does and `privacy.html`.
+- Location and notifications are asked in one go; Android 11+ gives "Allow all the time" only on its settings screen, so that is a second step.
+- The login of the app and the login of the website inside it are still separate (as before).
+- Pull requests put the signed app on the `android-app-test` pre-release to try before going live, and `android/tests/screens.py` opens every screen on an emulator.
+- **New APK / AAB needed**; it replaces 1.0.44 for the Play upload.
+
 ## Android app: location notice before the permission (23 Dec 2026)
 
 - Google Play wants a clear notice in the app before background location ("Allow all the time") is asked; the app had none since 21 Nov.

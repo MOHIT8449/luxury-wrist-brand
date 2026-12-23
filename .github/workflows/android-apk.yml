@@ -4,6 +4,9 @@
 #   AAB (Google Play upload) are also put on
 #   the "android-app" release, so staff always download the latest APK from one link:
 #   https://github.com/MOHIT8449/luxury-wrist-brand/releases/download/android-app/lwb-erp.apk
+# - A pull request of this repository also puts its signed app on the "android-app-test" pre-release
+#   (lwb-erp-test.apk), so it can be tried on one phone BEFORE it goes live. Staff links never point there.
+# - "screens" opens the app on an Android emulator, checks each screen and saves photos to the same pre-release.
 # Secrets (Settings > Secrets and variables > Actions):
 #   LWB_KEYSTORE_BASE64   the .jks signing key, base64
 #   LWB_KEYSTORE_PASSWORD its password
@@ -86,3 +89,58 @@ jobs:
             gh release create android-app --title "LWB ERP Android app" \
               --notes "Install lwb-erp.apk on the phone. The app opens the live ERP, so website updates need no new APK."
           gh release upload android-app "$RUNNER_TEMP/lwb-erp.apk" "$RUNNER_TEMP/lwb-erp.aab" --clobber
+
+      - name: Put the pull request's app on the android-app-test pre-release
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.key.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android-app-test >/dev/null 2>&1 || \
+            gh release create android-app-test --prerelease --title "LWB ERP Android app (test)" \
+              --notes "Not for staff. The app of an open pull request, to try on one phone before it goes live."
+          cp "$RUNNER_TEMP/lwb-erp.apk" "$RUNNER_TEMP/lwb-erp-test.apk"
+          gh release upload android-app-test "$RUNNER_TEMP/lwb-erp-test.apk" --clobber
+
+  screens:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open every screen on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: python3 android/tests/screens.py android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-screens
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+      - name: Put the photos on the android-app-test pre-release
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/shots" && tar czf ../app-screens.tgz .
+          gh release view android-app-test >/dev/null 2>&1 || \
+            gh release create android-app-test --prerelease --title "LWB ERP Android app (test)" \
+              --notes "Not for staff. The app of an open pull request, to try on one phone before it goes live."
+          gh release upload android-app-test ../app-screens.tgz --clobber
