@@ -18,7 +18,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * App launcher and location gate. Every open checks: signed in, agreed once,
+ * App launcher and location gate. Every open checks: signed in, location notice accepted,
  * location permission ("Allow all the time"), notifications and phone location on.
  * Anything missing shows a popup that cannot be skipped. When everything is fine
  * the location service is started (from this visible screen, as Android requires)
@@ -86,6 +86,7 @@ public final class DriverTrackingActivity extends Activity {
             if(fullScreenAsk())return;
             TaskSirenService.start(this);openErp();return;
         }
+        if(!api.noticed()){notice();return;} // Google Play: before any location permission is asked
         stopService(new Intent(this,TaskSirenService.class)); // staff: DriverLocationService checks the alarm
         if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
             if(shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)||!asked("fine"))
@@ -169,6 +170,35 @@ public final class DriverTrackingActivity extends Activity {
         dialog.setOnKeyListener((d,code,ev)->{if(code==android.view.KeyEvent.KEYCODE_BACK){finish();return true;}return false;});
         dialog.show();
     }
+    /**
+     * Google Play's "prominent disclosure" for background location: shown to a tracked login before Android's
+     * location permission, once per login. Only "I agree" goes on; "Not now" and Back close the app.
+     */
+    private void notice(){
+        status.setText(R.string.notice_title);
+        dialog=new AlertDialog.Builder(this).setTitle(R.string.notice_title)
+            .setMessage(getString(R.string.notice_text,getString(R.string.app_name))).setCancelable(false)
+            .setPositiveButton(R.string.notice_agree,(d,w)->agreeNotice())
+            .setNegativeButton(R.string.notice_later,(d,w)->finish()).create();
+        dialog.setOnKeyListener((d,code,ev)->{if(code==android.view.KeyEvent.KEYCODE_BACK){finish();return true;}return false;});
+        dialog.show();
+    }
+    /** Saves the agreement time on the server first; without internet the notice stays. */
+    private void agreeNotice(){
+        status.setText("Saving…");
+        worker.execute(()->{
+            String error=null;
+            try{
+                api.rpc("lwb_gps_agree",new JSONObject().put("p_device",Build.MANUFACTURER+" "+Build.MODEL+" · Android "+Build.VERSION.RELEASE));
+                api.setNoticed();
+            }catch(TrackingApi.HttpError ex){
+                if(ex.status==400||ex.status==401||ex.status==403){api.clear();error="Login expired. Sign in again.";}
+                else error="Could not save. Try again.";
+            }catch(Exception ex){error="No internet. Try again.";}
+            final String message=error;
+            runOnUiThread(()->{if(isDestroyed())return;if(message!=null)Toast.makeText(this,message,Toast.LENGTH_LONG).show();check();});
+        });
+    }
     private void openErp(){
         // NEW_TASK is required: without it LauncherActivity restarts itself in a new task, the second
         // copy sees the first still alive, thinks the ERP is already open, and closes (app goes back to home).
@@ -184,9 +214,7 @@ public final class DriverTrackingActivity extends Activity {
         agree.setEnabled(false);status.setText("Checking login…");
         worker.execute(()->{
             try {
-                JSONObject me=api.login(e,p);
-                if(me.optBoolean("tracked"))
-                    api.rpc("lwb_gps_agree",new JSONObject().put("p_device",Build.MANUFACTURER+" "+Build.MODEL+" · Android "+Build.VERSION.RELEASE));
+                api.login(e,p);
                 api.setAgreed();
                 runOnUiThread(()->{if(attempt!=attemptId||isDestroyed())return;agree.setEnabled(true);password.setText("");check();});
             }catch(Exception ex){runOnUiThread(()->{if(attempt!=attemptId||isDestroyed())return;agree.setEnabled(true);password.setText("");status.setText("Not signed in: "+ex.getMessage());});}
