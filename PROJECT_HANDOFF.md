@@ -1,5 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Android app: location notice before the permission (23 Dec 2026)
+
+- Google Play wants a clear notice in the app before background location ("Allow all the time") is asked; the app had none since 21 Nov.
+- A tracked login (drivers) sees it once after Login, and once after updating: **I agree** saves the time (`lwb_gps_agree`) and goes on, **Not now** closes the app.
+- **New APK / AAB needed.** Mohit uploads the `.aab` to the existing Closed testing track and fills the location form there. No SQL change.
+
 ## Live Tracking: Google map + location record (23 Dec 2026)
 
 - Mohit (voice): Google Maps here; a record of who did not turn location on; whoever has it on must show on the map.
