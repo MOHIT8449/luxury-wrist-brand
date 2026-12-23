@@ -56,7 +56,7 @@
         say(lines.join("\n"),!!plan.errors.length);q("go").disabled=!(o.canImport?o.canImport():true)||!(plan.add.length+plan.update.length);
       }catch(err){say(err.message,true)}};
     q("go").onclick=async()=>{if(!plan||!await confirm("Add "+plan.add.length+" new records and update "+plan.update.length+"?"))return;
-      q("go").disabled=true;try{say(await o.apply(plan,t=>say(t)))}catch(err){say(err.message,true)}plan=null};
+      q("go").disabled=true;const bar=window.LWBMotion&&LWBMotion.progress(q("go"),"Saving");let ok=false;try{const res=await o.apply(plan,t=>{say(t);const m=/(\d+)\s*\/\s*(\d+)/.exec(t);if(m&&bar)bar.set(+m[1],+m[2])});say(res);ok=!/fail|error|not saved/i.test(res||"")}catch(err){say(err.message,true)}bar&&bar.end(ok);plan=null};
     return box;
   }
   const num=v=>v==null||v===""?null:Number(String(v).replace(/,/g,""));

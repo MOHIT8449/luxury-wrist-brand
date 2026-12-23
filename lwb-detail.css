@@ -48,48 +48,7 @@ body .hb h1{letter-spacing:-.025em!important}
     filter: brightness(.94);
   }
 
-  /* A centered wave on release, including Space activation. Only use a
-     pseudo-element on controls that don't already have a decoration. */
-  :where(#draftBtn, .btn-login, a.btn, button.btn-line, .login-box button[type=submit], .erp-dlg-ok,
-         button.erp-btn, button.dv-btn, button.sl-btn, button.btn-light, #rvSend, #printBill) {
-    position: relative;
-  }
-  :where(#draftBtn, .btn-login, a.btn, button.btn-line, .login-box button[type=submit], .erp-dlg-ok,
-         button.erp-btn, button.dv-btn, button.sl-btn, button.btn-light, #rvSend, #printBill)::before {
-    content: "";
-    position: absolute;
-    pointer-events: none;
-    inset: 0;
-    border-radius: inherit;
-    background: currentColor;
-    clip-path: circle(75% at center);
-    opacity: 0;
-    transition: clip-path .32s ease-out, opacity .36s ease-out;
-  }
-  :where(#draftBtn, .btn-login, a.btn, button.btn-line, .login-box button[type=submit], .erp-dlg-ok,
-         button.erp-btn, button.dv-btn, button.sl-btn, button.btn-light, #rvSend, #printBill):not(:disabled,[aria-disabled=true]):active::before {
-    clip-path: circle(6% at center);
-    opacity: .22;
-    transition: none;
-  }
-  /* Only busy controls, never those disabled by permissions or validation.
-     This is an indeterminate indicator, not an estimated percentage. */
-  :where(button[aria-busy=true], #rvSend:disabled, #dlAll:disabled, #printBill:disabled, #loginButton:disabled) {
-    position: relative;
-  }
-  :where(button[aria-busy=true], #rvSend:disabled, #dlAll:disabled, #printBill:disabled, #loginButton:disabled)::after {
-    content: "";
-    position: absolute;
-    pointer-events: none;
-    bottom: 2px;
-    left: 6%;
-    width: 36%;
-    height: 3px;
-    border-radius: 4px;
-    background: currentColor;
-    animation: lwb-working .75s ease-in-out infinite alternate;
-  }
-  @keyframes lwb-working { to { transform: translateX(144%); } }
+  /* Ripple and the busy light are in lwb-motion.css / .js (23 Dec 2026). */
   .erp-dlg.success .erp-dlg-ic, #okBody .tick {
     animation: lwb-tick .26s ease-out;
   }
