@@ -14,7 +14,7 @@ async function open(id,o={}){
   // The app zooms small windows (erp-fit.js), so clicks go to the element itself.
   h.f=f;h.click=q=>f.locator(q).first().evaluate(e=>e.click());h.text=q=>f.locator(q).first().innerText();
   h.set=(q,v)=>f.locator(q).evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}))},v);
-  h.writes=async()=>(await h.calls()).filter(c=>c.table==="sku_master"||c.table==="lwb_rate_packs"||/lwb_pack_terms_save|lwb_save_rate|slab/.test(c.rpc||""));
+  h.writes=async()=>(await h.calls()).filter(c=>c.table==="sku_master"||c.table==="lwb_rate_packs"||/lwb_pack_terms_save|lwb_save_rate|lwb_grade_rates_change|slab/.test(c.rpc||""));
   return h;
 }
 const dlg=".erp-dlg";
@@ -24,8 +24,8 @@ test("own section and tab; opening, looking and an untouched Save write nothing"
   assert.match(await h.text(".fkf-tabs"),/Price Details[\s\S]*Price & Scheme[\s\S]*Packing & Weight/);
   await h.click('[data-fkf="scheme"]');await h.click("#spHb");
   assert.match(await h.text("#spHist"),/Price history/);
-  assert.match(await h.text("#spSum"),/₹85\.00/); // 100 - 10 - main ROI 5
-  assert.match(await h.text('[data-f="roi"]'),/main ROI ₹5/);assert.match(await h.text('[data-f="qps"]'),/no QPS/);
+  assert.match(await h.text("#spSum"),/₹90\.00/); // 100 - 10, never minus ROI
+  assert.match(await h.text('[data-f="roi"]'),/company ROI ₹5/);assert.match(await h.text('[data-f="qps"]'),/no QPS/);
   assert.equal(await h.f.locator("#sp_roi").inputValue(),"");
   assert.ok(await h.f.locator("#spSave").isDisabled());
   assert.match(await h.text("#spSell"),/List ₹95\s+A\+ ₹92\s+A ₹94/);
@@ -37,12 +37,12 @@ test("only the changed field is saved, after a question; the list behind shows i
   await h.set("#sp_oms","12");await h.set("#sp_gr","101");await h.set("#sp_gr","100"); // typed back = not a change
   assert.match(await h.text("#spSave"),/Save 1 change/);
   await h.click("#spSave");const t=await h.text(dlg);
-  assert.match(t,/OMS: ₹10 → ₹12 from/);assert.match(t,/Landing today: ₹85\.00 → ₹83\.00/);assert.match(t,/Changes 1 SKU: 1L WATER/);assert.match(t,/grade rates stay the same/);
+  assert.match(t,/OMS: ₹10 → ₹12 from/);assert.match(t,/Landing today: ₹90\.00 → ₹88\.00/);assert.match(t,/Changes 1 SKU: 1L WATER/);assert.match(t,/grade rates stay the same/);
   await h.click(".erp-dlg-no");await h.p.waitForTimeout(250);assert.deepEqual(await h.writes(),[]);
   await h.click("#spSave");await h.click(".erp-dlg-ok");await h.f.waitForFunction(()=>/₹12/.test(document.querySelector('[data-f="oms"] .spw').textContent));
   assert.deepEqual(await h.writes(),[{rpc:"lwb_pack_terms_save",a:{p_pack:"P1",p_terms:[{field:"oms",mode:"cash",value:12,from:today,to:null,note:""}]}}]);
   assert.deepEqual(await h.p.evaluate(()=>__T.lwb_rate_slab_rates.map(x=>x.rate)),[92,94]);assert.equal(await h.p.evaluate(()=>__T.lwb_rate_packs[0].slab3_rate),95);
-  await h.click(".mp-cancel");await h.p.waitForFunction(()=>document.getElementById("emb").hidden&&/Landing[^₹]*₹83/.test(document.getElementById("tbl").innerText));
+  await h.click(".mp-cancel");await h.p.waitForFunction(()=>document.getElementById("emb").hidden&&/Landing[^₹]*₹88/.test(document.getElementById("tbl").innerText));
   assert.deepEqual(h.errs,[]);await h.close();
 });
 
@@ -63,7 +63,7 @@ test("ROI and QPS only where used: 0 switches ROI off for this pack; a future da
   const h=await open("w1");
   await h.set("#sp_roi","0");await h.set("#sp_qps","3");await h.set("#sp_qps_from",plus(2));await h.set("#sp_qps_to",plus(5));
   await h.click("#spSave");const t=await h.text(dlg);
-  assert.match(t,/QPS: ₹0 → ₹3 from .* to /);assert.match(t,/ROI: main ₹5 → ₹0/);assert.match(t,/Landing today: ₹85\.00 → ₹90\.00/);assert.match(t,/when every change is on: ₹87\.00/);
+  assert.match(t,/QPS: ₹0 → ₹3 from .* to /);assert.match(t,/ROI: company ₹5 → ₹0/);assert.doesNotMatch(t,/Landing today: ₹90\.00 → /);assert.match(t,/when every change is on: ₹87\.00/);
   await h.click(".erp-dlg-ok");await h.f.waitForFunction(()=>/no ROI/.test(document.querySelector('[data-f="roi"] .spw b').textContent));
   assert.match(await h.text("#spSum"),/₹90\.00/);
   assert.deepEqual(await h.p.evaluate(()=>[__T.lwb_rate_packs[1].roi,__T.lwb_rate_packs[0].qps]),[null,0]);await h.close();
@@ -78,7 +78,7 @@ test("Update SKU saves typed price changes too, and stops when the question is r
 
 test("a running category MEPD scheme is used in the landing and said on the row",{skip},async()=>{
   const h=await open("w1",{edit:T=>T.lwb_mepd_schemes.push({id:"m",categories:["WATER"],mepd_pct:3,valid_from:plus(-1),valid_to:plus(3),created_at:"2026-12-01"})});
-  assert.match(await h.text("#spSum"),/₹82\.00/);assert.match(await h.text('[data-f="mepd"]'),/category scheme 3% till .* wins/);await h.close();
+  assert.match(await h.text("#spSum"),/₹87\.00/);assert.match(await h.text('[data-f="mepd"]'),/category scheme 3% till .* wins/);await h.close();
 });
 
 test("selling rates open the Update rate popup on top",{skip},async()=>{
@@ -94,4 +94,44 @@ test("no rate pack = a note; a new SKU has no such tab; no sideways scroll on a 
   const w=await open(null);assert.doesNotMatch(await w.text(".fkf-tabs"),/Price & Scheme/);await w.close();
   const p=await open("a1",{ctx:{viewport:{width:375,height:760}}});await p.click("#spHb");
   assert.deepEqual(await p.f.evaluate(()=>["#spSkuPrice","#spForm","#spHist"].filter(q=>{const e=document.querySelector(q);return e.scrollWidth>e.clientWidth+1})),[]);await p.close();
+});
+
+test("With ROI switch: both landings and what ROI saves; Sales Head sees no With ROI",{skip},async()=>{
+  const h=await open("w1");
+  assert.match(await h.text(".lroi"),/Without ROI\s+₹90[\s\S]*With ROI\s+₹85[\s\S]*ROI saves\s+₹5/);
+  assert.equal(await h.f.locator("#spRoi").isChecked(),false);await h.click("#spRoi");assert.equal(await h.f.locator("#spRoi").isChecked(),true);
+  assert.match(await h.text(".lroi .on"),/With ROI\s+₹85/);assert.deepEqual(await h.writes(),[]);assert.deepEqual(h.errs,[]);await h.close();
+  const m=await open("w1",{edit:T=>{T.user_profiles[0].role="manager"}});
+  assert.match(await m.text("#spSum"),/₹90\.00/);assert.equal(await m.f.locator(".lroi,#spRoi").count(),0);assert.doesNotMatch(await m.p.locator("#tbl").innerText(),/With ROI/);await m.close();
+});
+
+test("a rate change asks for the grade rates right below; Keep changes none, Change saves only the typed ones",{skip},async()=>{
+  const edit=T=>{T.party_rates=[{pack_id:"P1",party:"RAJ TRADERS",rate:93,roi:5,grade:null,diff:0}]};
+  let h=await open("w1",{edit});assert.equal(await h.f.locator(".gst").count(),0);
+  await h.set("#sp_oms","5");await h.f.waitForSelector(".gst");
+  assert.match(await h.text(".gst"),/Change the grade rates too\?[\s\S]*₹90 → ₹95[\s\S]*A\+[\s\S]*₹92/);assert.match(await h.text(".gst"),/1 party has its own rate/);
+  assert.equal(await h.f.locator('.gst [data-c="0"]').getAttribute("aria-pressed"),"true");
+  await h.click("#spSave");await h.click(".erp-dlg-ok");await h.f.waitForFunction(()=>!document.querySelector(".gst"));
+  assert.deepEqual((await h.writes()).map(c=>c.rpc),["lwb_pack_terms_save"]);assert.deepEqual(await h.p.evaluate(()=>__T.lwb_rate_slab_rates.map(x=>x.rate)),[92,94]);assert.deepEqual(h.errs,[]);await h.close();
+  h=await open("w1",{edit});await h.set("#sp_oms","5");await h.f.waitForSelector(".gst");await h.click('.gst [data-c="1"]');
+  await h.set('.gst [data-g="P1|s7"]',"98");await h.click("#spSave");assert.match(await h.text(dlg),/A\+ ₹92 → ₹98/);await h.click(".erp-dlg-ok");await h.f.waitForFunction(()=>!document.querySelector(".gst"));
+  const w=await h.writes();assert.deepEqual(w.map(c=>c.rpc),["lwb_pack_terms_save_grades"]);assert.deepEqual(w[0].a.p_rates,[{pack_id:"P1",code:"s7",rate:98}]);
+  assert.deepEqual(await h.p.evaluate(()=>__T.lwb_rate_slab_rates.map(x=>x.rate)),[98,94]);assert.deepEqual(h.errs,[]);await h.close();
+});
+
+// Rate & Scheme page, on its own
+async function ratesPage(o={}){const T=tables();if(o.edit)o.edit(T);const h=await page(b,s.url,T,o.ctx);await h.p.goto(s.url+"/rates.html");await h.p.waitForSelector(o.wait||"#landRoi",{state:"attached"});
+  h.w=async()=>(await h.calls()).filter(c=>/lwb_save_rate|lwb_grade_rates_change/.test(c.rpc||"")||/scheme/.test(c.table||""));return h}
+test("Rate & Scheme > Landing: without ROI, With ROI columns on a switch; Save asks for the grade rates",{skip},async()=>{
+  let h=await ratesPage();const row=()=>h.p.locator("#box tbody tr",{has:h.p.locator('input[value="WATER 1L"]')}).innerText();
+  assert.match(await h.p.locator("#box thead").innerText(),/WITH ROI/);assert.match(await row(),/90\.00[\s\S]*5\.00[\s\S]*85\.00/);
+  await h.p.locator("#landRoi").evaluate(e=>e.click());assert.doesNotMatch(await h.p.locator("#box thead").innerText(),/ROI/);
+  assert.equal(await h.p.locator("#roi").count(),0);
+  const gr=()=>h.p.locator("#box tbody tr",{has:h.p.locator('input[value="WATER 1L"]')}).locator('input[data-f="gr"]');
+  await gr().evaluate(e=>{e.value="104";e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}))});
+  await h.p.locator("#save").evaluate(e=>e.click());await h.p.waitForSelector(".gst");assert.match(await h.p.locator(".gst").innerText(),/WATER 1L[\s\S]*₹90 → ₹94/);
+  await h.p.locator(".gs-sheet header [data-x]").evaluate(e=>e.click());await h.p.waitForTimeout(200);assert.deepEqual(await h.w(),[]); // closed = nothing saved
+  await h.p.locator("#save").evaluate(e=>e.click());await h.p.locator("#gsSave").evaluate(e=>e.click());await h.p.waitForFunction(()=>(window.__calls||[]).some(c=>/lwb_save_rate/.test(c.rpc||"")));
+  assert.deepEqual(h.errs,[]);await h.close();
+  h=await ratesPage({edit:T=>{T.user_profiles[0].role="manager"},wait:"#box tbody tr"});assert.doesNotMatch(await h.p.locator("#box").innerText(),/With ROI/i);await h.close();
 });

@@ -1,7 +1,7 @@
-/* Rate recheck popup (lwb_party_grade_setup.sql, Mohit 4 Dec 2026). Admin / Sales Head only.
-   When a landing changes (GR / OMS / MEPD / scheme) the database gives each Admin / Sales Head one task
-   "Verify rates: landing changed"; a salesman's "Lower rate asked" also comes as a task. This popup shows the
-   open ones once per session (Later hides it until the next login), with Open and Checked buttons.
+/* Rate requests popup (Mohit 4 Dec 2026). Admin / Sales Head only. Shows the open "Lower rate asked" requests of
+   salesmen once per session (Later hides it until the next login).
+   23 Dec 2026 (Mohit): no "Verify rates: landing changed" part any more. The grade rates are asked in the same go as
+   the rate / scheme change (grade-step.js), so nothing comes days later.
    7 Dec 2026: rate requests are approved / rejected right in this popup (no Party Rate Offer page link);
    Rate card's "Rate requests" button opens it any time via LWBRateRecheck.open(). */
 (function(){
@@ -34,27 +34,21 @@
     '<br><small class="rrk-m">“'+esc(a.note||"")+'” · '+esc(a.by||"")+' · '+esc(ago(a.at))+'</small></div><div class="rrk-a">'+
     (a.can_change?'<label class="rrk-keep"><input type="checkbox" data-keep> Keep for this party</label><button type="button" class="ok" data-askok>Approve</button>':'<small class="rrk-m">PO moved ahead</small>')+
     '<button type="button" class="no" data-askno>Reject</button></div></div>';
-  const taskHtml=t=>'<div class="rrk-it" data-id="'+t.id+'"><div class="rrk-t">'+(t.priority==="URGENT"?'<span class="rrk-u">URGENT</span>':"")+esc(t.title)+'</div>'+
-    '<div class="rrk-d">'+esc(String(t.details||"").replace(/ \| /g,"\n"))+'</div><div class="rrk-a">'+
-    '<a class="go" href="rates.html#slab-rate">Open Slab Rate</a><button type="button" class="ok" data-done="'+t.id+'">Checked ✓</button></div></div>';
   async function show(force){
     const db=DB;if(!db)return 0;
     const {data:s}=await db.auth.getSession();const me=s&&s.session&&s.session.user;if(!me)return 0;
-    const [tq,asks]=await Promise.all([
-      db.from("lwb_tasks").select("id,title,details,priority,created_at").eq("assigned_to",me.id).in("status",["OPEN","IN_PROGRESS"]).eq("title","Verify rates: landing changed").order("created_at",{ascending:false}).limit(8),
-      loadAsks(db)]);
+    const asks=await loadAsks(db);
     let seen=[];try{seen=JSON.parse(sessionStorage.getItem("lwbRrkSeen")||"[]")}catch(e){}
-    const tasks=(tq.data||[]).filter(t=>force||!seen.includes(t.id)),ak=asks.filter(a=>force||(!isAdmin()&&!seen.includes("a"+a.id)));
-    if(!tasks.length&&!ak.length){if(force)alert("No rate request or rate check waiting.");return 0}
+    const ak=asks.filter(a=>force||(!isAdmin()&&!seen.includes("a"+a.id)));
+    if(!ak.length){if(force)alert("No rate request waiting.");return 0}
     if(!document.getElementById("rrkCss")){const st=document.createElement("style");st.id="rrkCss";st.textContent=css;document.head.appendChild(st)}
     document.querySelectorAll(".rrk-bd").forEach(x=>x.remove());
     const bd=document.createElement("div");bd.className="rrk-bd";
     const count=()=>bd.querySelectorAll(".rrk-it").length;
-    bd.innerHTML='<div class="rrk" role="dialog" aria-label="Rates to check"><div class="rrk-h"><b>Rates to check · <span class="rrk-n">'+(tasks.length+ak.length)+'</span></b><button type="button" class="rrk-x" aria-label="Later">✕</button></div>'+
-      (ak.length?'<div class="rrk-sec">Rate requests from salesmen</div>'+ak.map(askHtml).join(""):"")+
-      (tasks.length?'<div class="rrk-sec">Landing changed</div>'+tasks.map(taskHtml).join(""):"")+'</div>';
+    bd.innerHTML='<div class="rrk" role="dialog" aria-label="Rate requests"><div class="rrk-h"><b>Rate requests · <span class="rrk-n">'+ak.length+'</span></b><button type="button" class="rrk-x" aria-label="Later">✕</button></div>'+
+      '<div class="rrk-sec">Rate requests from salesmen</div>'+ak.map(askHtml).join("")+'</div>';
     document.body.appendChild(bd);
-    const later=()=>{try{sessionStorage.setItem("lwbRrkSeen",JSON.stringify(seen.concat(tasks.map(t=>t.id),ak.map(a=>"a"+a.id))))}catch(e){}bd.remove()};
+    const later=()=>{try{sessionStorage.setItem("lwbRrkSeen",JSON.stringify(seen.concat(ak.map(a=>"a"+a.id))))}catch(e){}bd.remove()};
     const gone=it=>{it.remove();const n=count();if(!n){bd.remove();return}bd.querySelector(".rrk-n").textContent=n;bd.querySelectorAll(".rrk-sec").forEach(h=>{const nx=h.nextElementSibling;if(!nx||nx.classList.contains("rrk-sec"))h.remove()})};
     bd.querySelector(".rrk-x").onclick=later;
     bd.addEventListener("click",async e=>{
@@ -67,14 +61,10 @@
         if(error){it.querySelectorAll("button").forEach(b=>b.disabled=false);alert("Not saved: "+String(error.message).replace(/^.*?ERROR:\s*/,""));return}
         const t=ok?(keep?"Approved and kept as this party's rate.":"Approved. The PO has the new rate."):"Rejected. The PO keeps the fixed rate.";
         if(window.ERPShell&&ERPShell.toast)ERPShell.toast(t,"success");
-        gone(it);document.dispatchEvent(new CustomEvent("lwb-rate-ask-decided"));return;
+        gone(it);document.dispatchEvent(new CustomEvent("lwb-rate-ask-decided"));
       }
-      const b=e.target.closest("[data-done]");if(!b)return;b.disabled=true;
-      const {error}=await db.rpc("lwb_task_update",{p_id:+b.dataset.done,p_status:"DONE",p_note:"Rates checked after the landing change"});
-      if(error){b.disabled=false;alert("Not saved: "+error.message);return}
-      gone(b.closest(".rrk-it"));
     });
-    return tasks.length+ak.length;
+    return ak.length;
   }
   async function init({db,role}){
     if(!db||!["admin","manager"].includes(String(role||"").toLowerCase()))return;
