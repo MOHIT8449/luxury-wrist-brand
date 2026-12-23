@@ -2,7 +2,7 @@
 import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {serve, open, REPO, fx, slide, A, B} from './harness.mjs';
+import {serve, open, REPO, fx, slide, A, B, NEXT, LOAD, RET} from './harness.mjs';
 const {chromium} = createRequire(import.meta.url)('playwright');
 let srv, br;
 before(async () => { srv = await serve(REPO); br = await chromium.launch(); });
@@ -15,8 +15,10 @@ test('app screens', {concurrency: 4}, async t => {
   for (const [name, size] of [['phone', {}], ['web', {width: 1366, height: 800}]])
     it('full trip on ' + name, async () => {
       const {p, move, errors, ctx} = await run(fx(), size);
-      assert.match(await p.innerText('.da-hd'), /0 of 3 delivered/);
-      assert.match(await p.innerText('.da-now'), /SHREE GANESH TRADERS/);
+      assert.match(await p.innerText('.da-hd'), /Today/);
+      assert.match(await p.innerText('.da-now'), /SHREE GANESH TRADERS[\s\S]*BHATAR, SURAT[\s\S]*₹12,000[\s\S]*COCA-COLA 250 ML\s+30 cases[\s\S]*KINLEY 1 L\s+10 cases/);
+      assert.equal(await p.getAttribute('.da-now a[href^=tel]', 'href'), 'tel:9800000001');
+      assert.deepEqual(await p.locator('.da-list .da-n').allInnerTexts(), ['1', '2', '3']);
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
       await p.click('[data-da=drive]'); await p.waitForTimeout(600);
       assert.match(await p.innerText('#navbar'), /turn left/i); assert.match(await p.innerText('#daEta'), /min.*km.*without traffic/s);
@@ -34,13 +36,13 @@ test('app screens', {concurrency: 4}, async t => {
       assert.match(await p.innerText('.da-page'), /Return to godown/);
       await p.click('.da-page [data-da=drive]'); await move(21.21, 72.899); await p.waitForTimeout(600);
       assert.equal((await rpc(p, 'lwb_dtrip_back')).length, 1);
-      assert.match(await p.innerText('.da-today'), /3 of 3 delivered[\s\S]*Back at godown/);
-      assert.equal(await p.locator('.da-list svg').count(), 3);
+      assert.match(await p.innerText('.da-today'), /Total delivery\s+3[\s\S]*Pending delivery\s+0[\s\S]*Back at godown/);
+      await p.click('[data-box=done]'); assert.equal(await p.locator('.da-page .da-list svg').count(), 3);
       assert.deepEqual(errors, []); await ctx.close();
     });
   it('driver takes another order first; "Not there yet"; a failed save slides back', async () => {
     const {p, move, ctx, errors} = await run({...fx(), failDeliver: true});
-    await p.click(`[data-pick="${B}"]`); await p.waitForTimeout(300);
+    await p.click('[data-box=pend]'); await p.click(`[data-id="${B}"]`); await p.waitForTimeout(300);
     assert.match(await p.innerText('.da-now'), /MAHAVIR STORES/);
     await p.click('.da-now [data-da=drive]'); await move(21.19, 72.81);
     await p.click('[data-da=notyet]'); assert.equal(await p.locator('#daSlide').count(), 0);
@@ -81,7 +83,43 @@ test('app screens', {concurrency: 4}, async t => {
   it('load check and gate OTP stay as before', async () => {
     const {p, ctx, errors} = await run(fx({status: 'READY'}));
     assert.ok(await p.isVisible('#otp') && await p.isVisible('#start') && await p.locator('#ldpic').count() === 1);
-    assert.equal(await p.locator('.da-today').count(), 0); assert.ok(await p.isVisible('#mapbox'));
+    assert.ok(!await p.isVisible('#mapbox'));
+    assert.deepEqual(errors, []); await ctx.close();
+  });
+  it('4 boxes: each opens only its own list; next trip shows party and area only', async () => {
+    const {p, ctx, errors} = await run(fx({extra: NEXT, returns: RET}));
+    const txt = k => p.innerText(`[data-box=${k}]`);
+    assert.match(await txt('done'), /0/); assert.match(await txt('pend'), /3\s+135 cases/); assert.match(await txt('ret'), /1\s+3 cases 6 pcs/); assert.match(await txt('next'), /2\s+3 parties/);
+    assert.equal(await p.locator('.da-box').count(), 4); assert.doesNotMatch(await p.innerText('.da-today'), /VARUN/);
+    await p.click('[data-box=next]'); const n = await p.innerText('.da-page');
+    assert.match(n, /Trip 1: 2 parties\s+1\s+VARUN AGENCY\s+ADAJAN, SURAT/); assert.doesNotMatch(n, /₹|cases|PO-|98000/); assert.equal(await p.locator('.da-page a, .da-page [data-ord]').count(), 0);
+    await p.goBack(); await p.waitForTimeout(200); assert.equal(await p.locator('.da-page').count(), 0, 'phone Back closes the list');
+    await p.click('[data-box=pend]'); await p.evaluate(() => load()); await p.waitForTimeout(200);
+    assert.equal(await p.locator('.da-page .da-card').count(), 3); assert.match(await p.innerText('.da-page'), /MAHAVIR STORES[\s\S]*COCA-COLA[\s\S]*₹19,500[\s\S]*Main Road/);
+    await p.click('[data-da=today]'); await p.click('[data-box=ret]'); assert.match(await p.innerText('.da-page'), /COCA-COLA 250 ML Leakage\s+1 case 6 pcs/); assert.doesNotMatch(await p.innerText('.da-page'), /₹/);
+    assert.deepEqual(errors, []); await ctx.close();
+  });
+  it('loading at the godown: only the SKU total', async () => {
+    const first = NEXT.map(x => ({...x, stage: 'LOAD'}));
+    for (const status of ['NONE', 'READY']) {
+      const {p, ctx, errors} = await run(fx({status, extra: status === 'NONE' ? first : [], load: LOAD}));
+      const x = await p.innerText('#left'); assert.match(x, /Load in this vehicle\s+159 cases\s+COCA-COLA 250 ML\s+105 cases/); assert.doesNotMatch(x, /VARUN|GANESH|₹|98000/);
+      assert.equal(await p.locator('#left a[href^=tel]').count(), 0); assert.deepEqual(errors, []); await ctx.close();
+    }
+  });
+  it('map: speed, Re-centre after zoom or drag, no way out to Google Maps', async () => {
+    const {p, move, ctx, errors} = await run(fx());
+    await p.click('[data-da=drive]'); await p.waitForTimeout(500);
+    const f = () => p.evaluate(() => [follow, map.getZoom()]);
+    assert.ok(!await p.isVisible('.da-rec')); assert.deepEqual(await f(), [true, 17]);
+    await p.evaluate(() => map.zoomOut(3)); await p.waitForTimeout(600);
+    assert.ok(await p.isVisible('.da-rec')); await move(21.2095, 72.8985); assert.equal((await f())[0], false, 'a new location does not pull the map back');
+    await p.click('.da-rec'); await p.waitForTimeout(300); assert.ok(!await p.isVisible('.da-rec')); assert.deepEqual(await f(), [true, 17]);
+    await p.evaluate(() => { pos.spd = 42.4; pos.at = Date.now(); LWBDriverApp.speed(); }); assert.match(await p.innerText('.da-spd'), /42\s*km\/h/);
+    await p.evaluate(() => { pos.at = Date.now() - 15000; LWBDriverApp.speed(); }); assert.match(await p.innerText('.da-spd'), /–/);
+    assert.equal(await p.locator('a[href*="google.com/maps"]').count(), 0);
+    await p.click('[data-da=close]'); await p.waitForTimeout(300); await p.click('.da-row[data-ord] >> nth=1'); await p.waitForTimeout(300);
+    assert.match(await p.innerText('.tp-sheet'), /COCA-COLA 250 ML\s+55 cs\s+₹16,500[\s\S]*Call[\s\S]*Go here next/); assert.equal(await p.locator('.tp-sheet input').count(), 0); assert.equal(await p.getByText('Navigate').count(), 0);
     assert.deepEqual(errors, []); await ctx.close();
   });
   it('new Google route service: traffic is used; refused = free service, no error', async () => {
