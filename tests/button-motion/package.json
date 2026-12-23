@@ -1,0 +1,1 @@
+{"name":"lwb-v2-test","private":true,"type":"module","scripts":{"test":"node --test"}}
