@@ -8,6 +8,7 @@
   godown's own entry to the driver's PO), changed `lwb_gate_return_add / _cancel / _list`, `lwb_dtrip_today` (box shows it once per PO).
 - One entry per party: an open driver entry stops a second one by the godown; after the godown's entry the driver cannot add.
 - Pages: `driver-app.js` (Delivered screen + Today total return box), `driver-returns.html` (Count to verify tab). Bell `DRIVER_RETURN_ENTRY` to the Godown Manager.
+- Godown form (Mohit): one line = SKU + one Reason dropdown + CS + pcs, instead of five boxes per SKU; the card lists only what came back. Same SKU with two reasons = two lines.
 - To make it compulsory later: ask "Goods returned? Yes / No" after each delivery and keep the No answer; nothing asks for it today.
 - Tests: `tests/driver-app/return.test.mjs`, `page.test.mjs`, `return-shots.mjs`.
 
