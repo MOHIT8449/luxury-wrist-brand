@@ -245,6 +245,8 @@
       // Ledger & Outstanding (Mohit, 20 Nov 2026): Tally "Display" books in one page, Ctrl+Alt+L from anywhere.
       {t:"Ledger & Outstanding",h:"accounts-books.html",i:"book",r:"admin accounts manager",k:"ledger outstanding receivable receivables bill wise party wise ageing overdue 30 60 90 days receipt register receipts payment received party payment summary day book voucher khata statement tally ctrl alt l kasar party ledger hisab khatabook baki udhar",a:"ledger outstanding khata hisab baki udhar",pt:"Ledger & Outstanding (Ctrl+Alt+L)"},
       {t:"Accounts",h:"accounts-dashboard.html",i:"cash",r:"admin accounts",hide:1,par:"party-billing.html"},
+      // Reconciliation (Mohit, 23 Dec 2026): sale, purchase, return, bank, cash, UPI, RTGS, damage, pallets … matched in one place.
+      {t:"Reconciliation",h:"reconciliation.html",i:"check",r:"admin accounts",k:"reconciliation reconcile reco match mismatch verify tally sale purchase return bank cash upi rtgs neft cheque damage pallet sheet stock difference check all",pt:"Reconciliation (all entries matched in one place)"},
       {t:"Bank Statement",h:"bank-statement.html",i:"book",r:"admin accounts"},
       // Bank payment entered by the Sales Head with UTR + screenshot; Accounts / cashier confirm it (Mohit, 22 Dec 2026).
       {t:"Bank Payments to Confirm",h:"bank-payments.html",i:"cash",r:"admin manager accounts cashier",k:"bank payment received upi neft rtgs utr screenshot confirm verify pending sales head party payment enter",pt:"Bank payments (Sales Head enters, Accounts / cashier confirm)"},
@@ -498,7 +500,7 @@
   // then read again on every page (payHideCheck); <html class="pay-hidden"> lets pages / CSS drop money parts.
   const PAY_KEY="lwbPayHide";
   const PAY_PAGES=["finance.html","accounts-dashboard.html","party-billing.html","accounts-books.html","bank-statement.html","bank-payments.html",
-    "driver-collections.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
+    "reconciliation.html","driver-collections.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
     "party-ledger.html","payment-collection.html","accounts-reset.html","daily-report.html","whatsapp-reports.html","stts-ledger.html"];
   // While ON the word "Accounts" is not shown anywhere (Mohit 7 Dec 2026): the group left (bills, documents) is
   // "Bills & Documents", and the Accounts / Cashier login shows as "Office".
