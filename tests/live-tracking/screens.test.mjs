@@ -9,7 +9,7 @@ const html=await readFile(new URL('live-tracking.html',root),'utf8');
 const inline=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 function mapStub(){
  const chain=new Proxy({}, {get:(_,key)=>key==='getBounds'?()=>({isValid:()=>true}):()=>chain});
- return {map:()=>chain,tileLayer:()=>chain,layerGroup:()=>chain,marker:()=>chain,circleMarker:()=>chain,polyline:()=>chain,divIcon:()=>chain,circle:()=>chain,latLngBounds:()=>chain};
+ return {map:()=>chain,tileLayer:()=>chain,layerGroup:()=>chain,marker:()=>chain,circleMarker:()=>chain,polyline:()=>chain,divIcon:()=>chain,circle:()=>chain,latLngBounds:()=>chain,DomEvent:chain};
 }
 for(const role of ['admin','manager','warehouse','accounts','sales']){
  test(`tracking DOM ${role}: Admin-only access, settings, pins and stale GPS`,async()=>{
