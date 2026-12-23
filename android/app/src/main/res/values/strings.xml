@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">LWB ERP</string>
+
+    <!-- Background-location notice (Google Play "prominent disclosure"). Keep the word "location",
+         "even when the app is closed or not in use" and every use of the location in it. -->
+    <string name="notice_title">Your location is used</string>
+    <string name="notice_text">%1$s collects your location to show the office where drivers and vehicles are, to guide and track deliveries, and to keep a record of location on or off, even when the app is closed or not in use.\n\nOnly during the work hours set by Admin. Not used for ads and not sold.\n\nYou can turn it off in phone settings. The office then sees \"Location off\".</string>
+    <string name="notice_agree">I agree</string>
+    <string name="notice_later">Not now</string>
 </resources>
