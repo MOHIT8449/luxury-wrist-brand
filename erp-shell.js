@@ -139,11 +139,11 @@
       // Approvals (Mohit, 7 Nov 2026): everything waiting for Admin / Sales Head OK, one card each (approvals.js).
       {t:"Approvals",h:"approvals.html",i:"shield",top:1,r:"admin manager",k:"approval approve permission pending verify check bank payment trip rent rate market order po change stock"},
       // Search "task" / "task center" / टास्क / ટાસ્ક opens Tasks first (Mohit, 19 Dec 2026).
-      {t:"Tasks",h:"tasks.html",i:"tasks",r:"*",top:1,a:"task tasks taskcenter",k:"task center todo to do work assign assigned pending late overdue team kaam kam टास्क काम ટાસ્ક કામ"},
+      {t:"Tasks",h:"tasks.html",i:"tasks",r:"*",no:"driver",top:1,a:"task tasks taskcenter",k:"task center todo to do work assign assigned pending late overdue team kaam kam टास्क काम ટાસ્ક કામ"},
       // Dial Book (Mohit, 27 Nov 2026): parties, team, purchase truck drivers with a Call button + call log (dial-book.js).
       // Always a 📞 button in the top bar (phone too), so not drawn in the side menu.
       {t:"Dial Book",h:"dial-book.html",i:"phone",r:"admin manager accounts sales warehouse cashier transport",k:"dial book phone call contact contacts number mobile driver truck gaadi party team staff call log record whatsapp location",nm:"admin manager accounts sales warehouse cashier transport"},
-      {t:"Complaint Box",h:"complaint-box.html",i:"megaphone",r:"*",top:1},
+      {t:"Complaint Box",h:"complaint-box.html",i:"megaphone",r:"*",no:"driver",top:1},
       // Keyboard Shortcuts (Mohit, 5 Nov 2026): every role sees the keys of the pages it can open.
       {t:"Keyboard Shortcuts",h:"keyboard-shortcuts.html",i:"keyboard",r:"*",k:"keyboard shortcut keys help hotkey",
        // Not in the side menu (Mohit, 7 Nov 2026): the keyboard button in the top bar opens it; still in Module Search.
@@ -220,7 +220,7 @@
       {t:"Transport Assignment",h:"transport-allocation.html",i:"truck",r:"admin manager transport"},
       // Vehicle Report (Mohit, 23 Nov 2026): per vehicle / driver for the day: tons loaded, cases delivered, parties, fixed driver.
       {t:"Vehicle Report",h:"vehicle-report.html",i:"truck",r:"admin manager transport accounts",k:"vehicle report driver dashboard ton tons cases delivered trip today gadi truck fixed driver",vo:"accounts"},
-      {t:"Driver Delivery / POD",h:"driver-delivery.html",i:"pin",r:"admin manager driver accounts",nm:"accounts"},
+      {t:"Driver Delivery / POD",h:"driver-delivery.html",i:"pin",r:"admin manager driver accounts",nm:"accounts driver"},
       // Driver trip, Porter / Rapido style (Mohit, 16 Dec 2026): driver = gate OTP, route map, next stop, back to godown;
       // Admin / Sales Head / Godown Manager = every trip live + gate OTP (lwb_driver_trip_setup.sql).
       {t:"My Trip / Live Trips",h:"driver-trip.html",i:"truck",r:"admin manager warehouse driver",k:"trip my trip live trips porter rapido driver route map navigate google maps traffic gate otp start trip next stop reached return godown back wapas",pt:"My Trip (driver) / Live Trips"},
@@ -417,7 +417,8 @@
     if((kind||"success")==="success"&&kindOf(text)==="success")window.LWBMotion?.done();
     setTimeout(()=>{t.classList.remove("show");setTimeout(()=>t.remove(),250)},4200);
   }
-  function allowed(item,role){return item.r==="*"||item.r.split(" ").includes(role)}
+  // no = a page of every role, except these (Mohit, 23 Dec 2026: no Tasks and Complaint Box for drivers).
+  function allowed(item,role){if(item.no&&item.no.split(" ").includes(role))return false;return item.r==="*"||item.r.split(" ").includes(role)}
   // menuFor(role) = the role's default pages; menuFor(role,hidden) also drops
   // the pages Admin unticked for one user (Manage Users > Pages).
   // extra = pages of OTHER roles Admin ticked for this user.
@@ -556,6 +557,7 @@
   }
 
   const DIAL_ROLES=["admin","manager","accounts","sales","warehouse","cashier","transport"];
+  const DRV_OFF=["tasks.html","complaint-box.html"];
   const GM_OFF=["goods-inward.html","warehouse-orders.html","quick-slip.html","sales-return.html","tax-invoice.html","fleet-master.html","fixed-assets.html"];
   // Older pages (data-auto) stay on "Loading…" (erp-shell.css) until the top bar and menu are in place,
   // so the plain old-looking page never flashes first after a refresh (Mohit, 24 Nov 2026).
@@ -573,6 +575,7 @@
     // Godown Manager works only on what is assigned: no brand (company) chips, no brand filter.
     if(role==="warehouse"){try{localStorage.removeItem("lwbBrand")}catch(e){}if(!document.getElementById("gmNoBrand")){const st=document.createElement("style");st.id="gmNoBrand";st.textContent=".lwb-brands{display:none!important}";document.head.appendChild(st)}}
     if(role==="warehouse"&&GM_OFF.includes(page)&&!extraPages().some(h=>h.split("#")[0]===page)){location.replace("dashboard.html");return {menu:[]}}
+    if(role==="driver"&&DRV_OFF.includes(page)&&!extraPages().includes(page)){location.replace("driver-trip.html");return {menu:[]}}
     let groups=menuForMe(role);
     let current=null,currentGroup="";
     // Exact link (with #tab) first, so my-sales.html and my-sales.html#orders each light their own item.
@@ -1482,7 +1485,7 @@
   async function taskSiren(role){
     try{
       if(vaOn())return;
-      if(String(role||"").toLowerCase()==="admin")return; // 🔕 Admin: no siren of any kind (Mohit 9 Dec 2026)
+      if(["admin","driver"].includes(String(role||"").toLowerCase()))return; // 🔕 Admin: no siren of any kind (Mohit 9 Dec 2026); driver: no Tasks (23 Dec 2026)
       const c=window.__lwbBellClient;if(!c||!role)return;
       const {data}=await c.auth.getSession();const user=data&&data.session&&data.session.user;if(!user)return;
       if(!window.LWBSiren)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="task-siren.js?v=20261209ns";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});

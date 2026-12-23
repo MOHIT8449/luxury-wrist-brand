@@ -10,6 +10,20 @@ The company gives ROI (₹5) only when it is used on a party. So the landing is 
   `lwb_pack_party_rates`. The "Verify rates: landing changed" task (popup days later) is gone, open ones closed; fixed party rates get no new "Recheck" mark (old marks stay). No grade, List or party rate is changed.
 Tests: `tests/roi-when-used` (SQL), `tests/landing-list`, `tests/sku-price-scheme` (real pages, stand-in database).
 
+## 23 December 2026 - Driver sees only what the stage needs; delivery order of a trip; speed + Re-centre (Mohit, voice + sketch)
+- **4 boxes** on My Trip, today only, each opens the driver's own list: Total delivery (delivered today), Pending delivery (stops of the trip that is out), Today total return, Next trip.
+- **Trip out**: SKUs, payment (loaded value), phone, address, map. **Loading / at the gate**: one SKU total for the vehicle. **Next trip**: party + area (text in the brackets of the name, then city).
+  `lwb_driver_stage_view_setup.sql` holds the rest back in the database: `lwb_dtrip_held(driver)` gives LOAD / NEXT orders, used by `lwb_dtrip_my / _today / _order` and the Driver Delivery page lists. LOAD needs
+  "loading started" (or loaded) and no trip on the road.
+- **Return** = goods of `lwb_party_returns` dated today on this driver's POs + the driver's own return entries of today (not rejected; a PO with an office entry counts once). Goods brought back to the godown are not in it.
+- **Delivery order** (`dispatch_assignments.drop_no`, 1 = first, empty = nearest party first): Transport Allocation, One trip popup and Assigned tab > "1·2·3 Delivery order" (`lwb_trip_drops_set`: Admin, Sales Head,
+  Godown Manager, Transport). `lwb_dtrip_sort` follows it. A trip on the road keeps its list. The driver may still choose "Go here first".
+- **Map**: no link to Google Maps any more, also not in the order sheet. Speed = phone GPS (from two points if the phone gives none; "–" when the location is over 10 s old). Re-centre shows after a drag or zoom.
+  A way found before Google was ready is now asked again, so traffic comes; a refusal of the Routes API is written in the browser console.
+- **Drivers have no Tasks and no Complaint Box** (`no:"driver"` in the shell menu; those pages and notifications open My Trip; no task siren). Driver Delivery / POD is off the driver's menu but still opens.
+  The rule "close the earlier delivery before the next loading" is unchanged.
+Test: `tests/driver-app` (`stage`, `drops`, `page`); screenshots: `node stage-shots.mjs <folder>`.
+
 ## 23 December 2026 - Print the whole trip: SKU summary + each party's PO (Mohit, voice)
 `warehouse-orders.html` only, no SQL. One vehicle often delivers to many parties; the sales side wanted one print with every SKU and its total quantity, and the separate POs as today.
 - Print PO (list and PO popup) on a PO whose trip (`dispatch_assignments.trip_id`) has 2+ POs opens a small choice: **Summary + POs**, **Summary**, **This PO only**. A PO alone on its trip prints at once, as before.

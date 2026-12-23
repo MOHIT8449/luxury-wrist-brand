@@ -1,11 +1,14 @@
 /* Driver app screens of driver-trip.html (Mohit, 23 Dec 2026; preview approved the same day).
-   Today (deliver now / next orders / delivered today) -> full-screen map -> "You have reached" + slide to confirm delivery ->
+   Today = 4 boxes (total delivery, pending delivery, today return, next trip; each opens its own list) + the current stop with all
+   its goods, payment, phone and address + the parties of this trip in the office's order. While loading only the SKU total
+   (lwb_driver_stage_view_setup.sql holds the rest back). Then -> full-screen map -> "You have reached" + slide to confirm delivery ->
    Delivered (next order, or Return to godown) and "Go to another place" (lwb_driver_side_stop_setup.sql).
    Loaded before the page script and uses its state and functions when called (data, pos, goods, today, nav, deliver, reached...).
    The gate steps (load check, OTP) and the office view stay in driver-trip.html. */
 (function(){
   if(window.LWBDriverApp)return;
   let sides=[],sideOn=false;          // places of this trip; sideOn = the database part is there
+  let returns=[],loadList=[];           // goods back from parties today; SKU total to load
   let atKey="",notKey="",sliding=false,sheetSig="",doneInfo=null,page=null,findT=null;
   const svg=(d,s,w)=>'<svg width="'+(s||24)+'" height="'+(s||24)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||2.4)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
   const I={call:"M5 3h4l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z",x:"M6 6l12 12M18 6L6 18",ok:"M5 12.5l5 5L20 7",go:"M6 6l6 6-6 6M13 6l6 6-6 6",
@@ -38,32 +41,79 @@
     const m=e?e.left:d&&pos&&d.lat!=null?geoM(pos.lat,pos.lng,d.lat,d.lng):null;
     return (m!=null?"<div><b>"+(m/1000).toFixed(1)+"</b><span>km away</span></div>":"")+(e?"<div><b>"+Math.max(1,Math.round(e.sec/60))+"</b><span>min"+(e.traffic?" with traffic":"")+"</span></div>":"");
   }
+  // Area = what is in the brackets of the party name ("RAM STORES (BHATAR)"), then the city.
+  const area=x=>[...new Set([(/\(([^()]+)\)\s*$/.exec(x.party||"")||[])[1],x.city].filter(Boolean).map(a=>a.trim().toUpperCase()))].join(", ");
+  const shop=x=>String(x.party||"").replace(/\s*\([^()]+\)\s*$/,"")||String(x.party||"");
+  const out=()=>{const t=trip();return t&&t.status!=="READY"?t:null};
+  // The 4 boxes. Later = every order that has not gone out yet (being loaded or a later trip): party + area only.
+  function boxData(){
+    const t=out(),T=today||[],mine=new Set(t?t.stops.map(x=>x.order_id):[]);
+    const done=T.filter(x=>DONE.includes(x.state)),ok=done.filter(x=>x.state!=="NOT_DELIVERED"),pend=t?pending(t):[],later=T.filter(x=>(x.state==="LOADING"||x.state==="PENDING")&&!mine.has(x.order_id));
+    const trips=[];later.forEach(x=>{const k=x.trip||"-";let g=trips.find(y=>y.k===k);if(!g)trips.push(g={k,L:[]});g.L.push(x)});
+    const items=returns.flatMap(r=>r.items||[]);
+    return {done,ok,pend,later,trips,cases:sum(items,x=>x.cases),pcs:sum(items,x=>x.pcs)};
+  }
+  const qty=(c,p)=>[Number(c)>0||!Number(p)?cs(c):"",Number(p)>0?num(p)+" pcs":""].filter(Boolean).join(" ");
+  function boxes(){
+    const b=boxData(),box=(k,l,v,sub,c)=>'<button type="button" class="da-box '+c+'" data-da="box" data-box="'+k+'"><span>'+l+"</span><b>"+v+"</b><small>"+sub+"</small></button>";
+    return '<div class="da-boxes">'+
+      box("done","Total delivery",b.ok.length,cs(sum(b.ok,x=>x.cases)),"g")+
+      box("pend","Pending delivery",b.pend.length,b.pend.length?cs(sum(b.pend,x=>x.cases)):"on this trip","o")+
+      box("ret","Today total return",returns.length,returns.length?qty(b.cases,b.pcs):"from parties","r")+
+      box("next","Next trip",b.trips.length,b.later.length+(b.later.length===1?" party":" parties"),"n")+"</div>";
+  }
+  const headHtml=()=>{const t=trip();return '<div class="da-hd"><div class="da-h" role="heading" aria-level="1">Today</div><div class="da-mut">'+esc(new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",timeZone:"Asia/Kolkata"}))+(t&&t.vehicle_no?" · "+esc(t.vehicle_no):"")+"</div></div>"};
+  const skus=L=>(L||[]).map(x=>"<div><span>"+esc(x.sku)+"</span><b>"+cs(x.cases)+"</b></div>").join("");
+  // All SKUs to put in the vehicle (one total for all its orders).
+  function loadHtml(){
+    const L=loadList;if(!L.length)return "";
+    return '<div class="da-load"><div class="da-lh"><b>Load in this vehicle</b><b>'+cs(sum(L,x=>x.cases))+"</b></div>"+skus(L)+"</div>";
+  }
+  const callBtn=x=>x.mobile?'<a class="da-btn wht" href="tel:'+esc(x.mobile)+'">'+svg(I.call,20,2)+"Call</a>":"";
+  // One stop of the trip that is out: goods, payment, address, phone.
+  const stopFull=x=>'<div class="da-goods full">'+(skus(goods.get(x.order_id))||"<div><span>Total</span><b>"+cs(x.cases)+"</b></div>")+"</div>"+
+    '<div class="da-pay"><span>Payment</span><b>'+rs(x.value)+"</b></div>"+
+    (x.address?'<div class="da-mut">'+esc(x.address)+(x.city&&!String(x.address).toUpperCase().includes(String(x.city).toUpperCase())?", "+esc(x.city):"")+"</div>":"");
   function drawToday(){
     const t=trip(),R=el("left"),s=cur(),sd=side(),d=navDest();
-    const T=today||[],done=T.filter(x=>DONE.includes(x.state)),okN=done.filter(x=>x.state!=="NOT_DELIVERED").length,total=today?T.length:t?t.stops.length:0;
-    const later=t?t.stops.filter(x=>!x.done&&x!==s):[],inTrip=new Set(t?t.stops.map(x=>x.order_id):[]),load=T.filter(x=>(x.state==="LOADING"||x.state==="PENDING")&&!inTrip.has(x.order_id));
-    const head='<div class="da-hd"><div><h1>Today</h1><div class="da-mut">'+esc(new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",timeZone:"Asia/Kolkata"}))+(t&&t.vehicle_no?" · "+esc(t.vehicle_no):"")+"</div></div>"+
-      (total?"<div><b>"+okN+"</b> of "+total+" delivered</div>":"")+"</div>"+
-      (total?'<div class="da-bars" aria-hidden="true">'+Array.from({length:total},(_,i)=>'<i class="'+(i<okN?"ok":i<done.length?"no":i===done.length&&t?"now":"")+'"></i>').join("")+"</div>":"");
     let now="";
     if(sd)now='<div class="da-now"><div><div class="k">Going to another place</div><div class="da-nm">'+esc(sd.name)+'</div><div class="da-mut">'+esc(sd.note||sd.address||"")+'</div></div><div class="da-nums" id="daNums">'+nums(d)+"</div>"+
       '<button type="button" class="da-btn org" data-da="drive">Start driving</button><button type="button" class="da-link" data-da="sideno">Not going there</button></div>';
-    else if(s)now='<div class="da-now tp-tap" data-ord="'+esc(s.order_id)+'"><div><div class="k">Deliver now</div><div class="da-nm">'+esc(s.party)+'</div><div class="da-mut">'+esc([s.city,s.order_no].filter(Boolean).join(" · "))+(s.lat==null?" · location not saved":"")+"</div></div>"+
-      '<div class="da-nums"><div><b>'+num(s.cases)+'</b><span>cases</span></div><div class="da-nums" id="daNums">'+nums(d)+"</div></div>"+
-      '<button type="button" class="da-btn org" data-da="drive">Start driving</button></div>';
+    else if(s)now='<div class="da-now"><div><div class="k">Deliver now</div><div class="da-nm">'+esc(shop(s))+'</div><div class="da-mut">'+esc([area(s),s.order_no].filter(Boolean).join(" · "))+(s.lat==null?" · location not saved":"")+"</div></div>"+
+      '<div class="da-nums"><div><b>'+num(s.cases)+'</b><span>cases</span></div><div><b>'+rs(s.value)+'</b><span>payment</span></div><div class="da-nums" id="daNums">'+nums(d)+"</div></div>"+
+      '<div class="da-goods full">'+(skus(goods.get(s.order_id))||"<div><span>Total</span><b>"+cs(s.cases)+"</b></div>")+"</div>"+
+      (s.address?'<div class="da-mut">'+esc(s.address)+"</div>":"")+
+      '<div class="'+(s.mobile?"da-2 call":"")+'">'+callBtn(s)+'<button type="button" class="da-btn org" data-da="drive">Start driving</button></div></div>';
     else if(t)now='<div class="da-now"><div><div class="k">Trip T-'+esc(t.id)+'</div><div class="da-nm">All orders delivered</div></div><button type="button" class="da-btn org" data-da="drive">Return to godown</button>'+
       (sideOn?'<button type="button" class="da-btn out" data-da="place">Go to another place</button>':"")+"</div>";
-    else{const l=data.last;now='<div class="da-now"><div class="da-nm">'+(load.some(x=>x.state==="LOADING")?"Vehicle is loading":l?"Back at godown":"No trip right now")+'</div><div class="da-mut">'+
-      (l?"Trip T-"+esc(l.id)+" closed at "+tm(l.closed_at)+". ":"")+"Your trip shows here after loading.</div></div>"+cashCard(l,true)}
-    const row=(x,right)=>'<div class="da-row tp-tap" data-ord="'+esc(x.order_id)+'"><div><div class="da-nm">'+esc(x.party)+'</div><div class="da-mut">'+esc([x.city,x.order_no].filter(Boolean).join(" · "))+(x.cases?" · "+cs(x.cases):"")+"</div></div>"+right+"</div>";
+    else if(loadList.length)now=loadHtml();
+    else{const l=data.last;now='<div class="da-now"><div class="da-nm">'+(l?"Back at godown":"No trip right now")+'</div><div class="da-mut">'+
+      (l?"Trip T-"+esc(l.id)+" closed at "+tm(l.closed_at)+". ":"")+"The items to load show here when loading starts.</div></div>"+cashCard(l,true)}
+    // More than one party on this trip: the full list, 1st 2nd 3rd as the office set it.
+    const plan=t&&t.stops.length>1?'<div><div class="da-h2" role="heading" aria-level="2">This trip: '+t.stops.length+' parties</div><div class="da-list">'+t.stops.map((x,i)=>
+      '<div class="da-row tp-tap" data-ord="'+esc(x.order_id)+'"><i class="da-n '+(x.done?"ok":x===s?"now":"")+'">'+(x.done?"✓":i+1)+'</i><div><div class="da-nm">'+esc(shop(x))+'</div><div class="da-mut">'+esc(area(x))+(area(x)?" · ":"")+(x.done?"delivered "+tm(x.report&&x.report.at):cs(x.cases))+'</div></div><b class="'+(x.done?"t":"")+'">'+rs(x.value)+"</b></div>").join("")+"</div></div>":"";
     el("top").innerHTML="";
-    R.innerHTML='<div class="da da-today">'+head+
+    R.innerHTML='<div class="da da-today">'+headHtml()+boxes()+
       (!sd&&sent().length&&t?'<div class="da-list">'+sent().map(x=>'<div class="da-row" style="cursor:default"><div><div class="da-mut">Sent by office</div><div class="da-nm">'+esc(x.name)+"</div>"+(x.note?'<div class="da-mut">'+esc(x.note)+"</div>":"")+'</div><button type="button" class="da-sm" data-da="sidego" data-id="'+esc(x.id)+'">Go</button></div>').join("")+"</div>":"")+
-      now+(t?cashCard(t,true):"")+
-      (later.length?"<div><h2>Next order"+(later.length>1?"s":"")+'</h2><div class="da-list">'+later.map(x=>row(x,'<button type="button" class="da-sm" data-pick="'+esc(x.order_id)+'">Go first</button>')).join("")+"</div></div>":"")+
-      (load.length?'<div><h2>Next trip</h2><div class="da-list">'+load.map(x=>row(x,'<b class="da-mut">'+(x.state==="LOADING"?"Loading":"Loaded")+"</b>")).join("")+"</div></div>":"")+
-      '<div><h2>Delivered today</h2><div class="da-list">'+(done.length?done.map(x=>{const bad=x.state==="NOT_DELIVERED";return '<div class="da-row tp-tap" data-ord="'+esc(x.order_id)+'">'+okIcon(bad)+'<div><div class="da-nm">'+esc(x.party)+'</div><div class="da-mut">'+
-        esc([x.city,cs(x.cases)].filter(Boolean).join(" · "))+(x.state==="PARTIAL"?" · part delivered":bad?" · not delivered":"")+'</div></div><b class="'+(bad?"bad":"t")+'">'+tm(x.at)+"</b></div>"}).join(""):'<div class="da-row da-mut" style="cursor:default">Nothing delivered yet.</div>')+"</div></div></div>";
+      now+(t?cashCard(t,true):"")+plan+"</div>";
+  }
+  // What is behind a box: only this driver's own work of today.
+  let boxOn="";
+  function boxPage(k,again){
+    const b=boxData(),empty=x=>'<div class="da-list"><div class="da-row da-mut" style="cursor:default">'+x+"</div></div>";
+    const H={
+      done:["Total delivery",b.done.length?'<div class="da-list">'+b.done.map(x=>{const bad=x.state==="NOT_DELIVERED";return '<div class="da-row tp-tap" data-ord="'+esc(x.order_id)+'">'+okIcon(bad)+'<div><div class="da-nm">'+esc(shop(x))+'</div><div class="da-mut">'+
+        esc([area(x),cs(x.cases)].filter(Boolean).join(" · "))+(x.state==="PARTIAL"?" · part delivered":bad?" · not delivered":"")+'</div></div><b class="'+(bad?"bad":"t")+'">'+tm(x.at)+"</b></div>"}).join("")+"</div>":empty("Nothing delivered yet today.")],
+      pend:["Pending delivery",b.pend.length?b.pend.map(x=>{const now=x===cur();return '<div class="da-card"><div class="da-lh"><div><div class="da-nm">'+esc(x.n+". "+shop(x))+'</div><div class="da-mut">'+esc([area(x),x.order_no].filter(Boolean).join(" · "))+"</div></div><b>"+cs(x.cases)+"</b></div>"+stopFull(x)+
+        '<div class="'+(x.mobile?"da-2":"")+'">'+callBtn(x)+(now?'<button type="button" class="da-btn org" data-da="drive">Start driving</button>':'<button type="button" class="da-btn" data-da="first" data-id="'+esc(x.order_id)+'">Go here first</button>')+"</div></div>"}).join(""):empty(out()?"All orders of this trip are delivered.":"No trip is out for delivery.")],
+      ret:["Today total return",returns.length?returns.map(r=>'<div class="da-card"><div class="da-lh"><div><div class="da-nm">'+esc(shop(r))+'</div><div class="da-mut">'+esc([area(r),tm(r.at)].filter(Boolean).join(" · "))+'</div></div></div><div class="da-goods full">'+
+        (r.items||[]).map(i=>"<div><span>"+esc(i.sku)+(i.reason?' <span class="da-mut">'+esc(i.reason)+"</span>":"")+"</span><b>"+qty(i.cases,i.pcs)+"</b></div>").join("")+"</div></div>").join(""):empty("No goods returned by a party today.")],
+      next:["Next trip",b.trips.length?b.trips.map((g,i)=>'<div class="da-h2" role="heading" aria-level="2">Trip '+(i+1)+": "+g.L.length+(g.L.length===1?" party":" parties")+'</div><div class="da-list">'+g.L.map((x,n)=>'<div class="da-row" style="cursor:default"><i class="da-n">'+(n+1)+'</i><div><div class="da-nm">'+esc(shop(x))+'</div><div class="da-mut">'+esc(area(x)||"Area not saved")+"</div></div></div>").join("")+"</div>").join("")+
+        '<div class="da-mut">Items, payment and phone show when the trip goes out for delivery.</div>':empty("No next trip yet.")]}[k];
+    if(!H)return;
+    const y=again&&page?page.scrollTop:0;if(!again){openPage("box","");if(history.state?.da!==1)history.pushState({da:1},"")}
+    page.firstChild.innerHTML='<div class="da-ph"><button type="button" class="da-sm" data-da="today">Back</button><div class="da-h" role="heading" aria-level="1">'+H[0]+"</div></div>"+H[1];
+    boxOn=k;page.scrollTop=y;
   }
 
   // ---------- Map: turn card on top, sheet below ----------
@@ -74,8 +124,8 @@
     b.hidden=false;b.className="tp-nav da";
     const card=(ic,big,sm,cls)=>'<div class="da-turn '+(cls||"")+'">'+svg(ic,36,2.6)+"<div><b>"+big+"</b><small>"+sm+"</small></div></div>";
     if(arrived(d))b.innerHTML=card(I.ok,"You have reached",esc(d.name),"here");
-    else if(!pos)b.innerHTML=card(I.wait,"Finding your location","Turn on phone location, or use Google Maps");
-    else if(!nav.path)b.innerHTML=card(I.wait,nav.fail?"Way not found":"Finding the way",nav.fail?"Use Open in Google Maps":esc(d.name));
+    else if(!pos)b.innerHTML=card(I.wait,"Finding your location","Turn on the location of this phone");
+    else if(!nav.path)b.innerHTML=card(I.wait,nav.fail?"Way not found":"Finding the way",nav.fail?(d.lat==null?"Call the shop for the way":"Trying again. Check the internet."):esc(d.name));
     else if(p.left<=80)b.innerHTML=card(I.end,"Almost there",esc(d.name));
     else{const h=p.st?turnOf(p.st.m)[1]:"Arrive at destination";b.innerHTML=card(iconOf(p.st&&p.st.m),km(p.toTurn)+", "+h.toLowerCase(),esc(p.st&&p.st.txt||"Towards "+d.name))}
     const e=el("daEta");if(e)e.innerHTML=etaHtml(d);
@@ -92,17 +142,17 @@
     if(!d){if(fsOn)fsSet(false);b.innerHTML="";sheetSig="";return}
     if(sliding)return;                               // never redraw under the driver's finger
     const s=d.shop?cur():null,sd=side(),at=arrived(d),L=s&&goods.get(s.order_id)||[],fresh=!!s&&needShop(s);
-    const phone=s?s.mobile:sd?sd.mobile:null,gm=navUrl(s?place(s):sd?(sd.lat!=null?sd.lat+","+sd.lng:encodeURIComponent(d.q)):gPlace(data.godown));
-    const sub=s?[s.city,cs(s.cases)].filter(Boolean).join(" · "):sd?sd.note||sd.address||"":"The trip closes by itself at the godown";
+    const phone=s?s.mobile:sd?sd.mobile:null;
+    const sub=s?[area(s),cs(s.cases),at?"":rs(s.value)].filter(Boolean).join(" · "):sd?sd.note||sd.address||"":"The trip closes by itself at the godown";
     const h='<button type="button" class="da-close" data-da="close" aria-label="Close map">'+svg(I.x,20)+"</button>"+
       (at?"":'<div class="da-eta" id="daEta"></div>')+
-      '<div class="da-pty"'+(at?' style="padding-right:50px"':"")+'><div><div class="da-nm">'+esc(s||sd?d.name:"Return to godown")+'</div><div class="da-mut">'+esc(sub)+"</div></div>"+(phone?'<a href="tel:'+esc(phone)+'" aria-label="Call">'+svg(I.call,22,2)+"</a>":"")+"</div>"+
+      '<div class="da-pty"'+(at?' style="padding-right:50px"':"")+'><div><div class="da-nm">'+esc(s?shop(s):sd?d.name:"Return to godown")+'</div><div class="da-mut">'+esc(sub)+"</div></div>"+(phone?'<a href="tel:'+esc(phone)+'" aria-label="Call">'+svg(I.call,22,2)+"</a>":"")+"</div>"+
       (s&&!at?shopInfo(s):"")+
-      (at?(s?(L.length?'<div class="da-goods"><div><b>Unload here</b></div>'+L.map(x=>"<div><span>"+esc(x.sku)+"</span><b>"+cs(x.cases)+"</b></div>").join("")+"</div>":""):"")+
+      (at?(s?(L.length?'<div class="da-goods"><div><b>Unload here</b></div>'+skus(L)+"</div>":"")+'<div class="da-pay"><span>Payment</span><b>'+rs(s.value)+"</b></div>":"")+
           '<button type="button" class="da-slide" id="daSlide" aria-label="'+(s?"Slide to confirm delivery":"Slide when work is done")+'"><i>'+svg(I.go,24,2.8)+"</i>"+(s?"Slide to confirm delivery":"Slide when work is done")+"</button>"+
           (s&&s.reached_at?"":'<button type="button" class="da-link" data-da="notyet">Not there yet</button>')
-        :(fresh?'<div class="da-warn">'+(s.lat==null?"Location not saved yet. This is the way to the address. Call the shop if you cannot find it.":"Shop location is not confirmed yet. Save it again at the shop door.")+"</div>":"")+
-          '<div class="da-2"><a class="da-btn wht" target="_blank" rel="noopener" href="'+gm+'">Open in Google Maps</a><button type="button" class="da-btn '+(fresh?"org":"wht")+'" style="font-size:15px;min-height:48px" data-da="here">I have reached</button></div>'+
+        :(fresh?'<div class="da-warn">'+(s.lat==null?"Location not saved yet."+(s.address?" Address: "+esc(s.address)+".":"")+" Call the shop if you cannot find it.":"Shop location is not confirmed yet. Save it again at the shop door.")+"</div>":"")+
+          '<button type="button" class="da-btn '+(fresh?"org":"wht")+'" style="min-height:48px;font-size:15.5px" data-da="here">I have reached</button>'+
           (fresh?'<button type="button" class="da-link" data-da="noloc">Location not working? Deliver without it</button>':""));
     if(h!==sheetSig||!b.firstChild){b.innerHTML=h;sheetSig=h;const k=el("daSlide");if(k)slide(k);if(map)setTimeout(()=>map.invalidateSize(),60)}
     const e=el("daEta");if(e)e.innerHTML=etaHtml(d);
@@ -132,7 +182,7 @@
 
   // ---------- Full-screen pages ----------
   function openPage(cls,html){closePage();page=document.createElement("div");page.className="da da-page "+cls;page.innerHTML="<div>"+html+"</div>";document.body.append(page);page.scrollTop=0}
-  function closePage(){if(page){page.remove();page=null}doneInfo=null}
+  function closePage(){if(page){page.remove();page=null}doneInfo=null;boxOn=""}
   function done(info){
     if(fsOn)fsSet(false);atKey=notKey="";
     openPage("done","");doneInfo=info;drawDone(true);
@@ -169,7 +219,7 @@
     try{sessionStorage.setItem("lwbDaDrive",trip().id+"|"+d.key)}catch(e){}
     ensureMap();fsSet(true);navTick();
   }
-  // Page reloaded on the way (Google Maps opened, phone slept): back to the map of the same place.
+  // Page reloaded on the way (phone slept, app closed): back to the map of the same place.
   function resume(){
     const d=navDest();let k="";try{k=sessionStorage.getItem("lwbDaDrive")||""}catch(e){}
     if(!fsOn&&!page&&d&&k===trip().id+"|"+d.key)fsSet(true);
@@ -178,6 +228,7 @@
 
   function draw(){
     if(page&&doneInfo)drawDone();
+    if(boxOn)boxPage(boxOn,true);
     drawToday();ensureMap();
     navTick();sheet();resume();
   }
@@ -188,13 +239,18 @@
     L.marker(ll,{interactive:false,icon:L.divIcon({className:"da-pin",iconSize:[40,52],iconAnchor:[20,51],html:'<svg width="40" height="52" viewBox="-20 -51 40 52"><path d="M0 0C-5 -12 -18 -19 -18 -32A18 18 0 0 1 18 -32C18 -19 5 -12 0 0Z" fill="'+(d.key==="godown"?"#102947":"#ff6a13")+'" stroke="#fff" stroke-width="2.4"/><circle cy="-32" r="7" fill="#fff"/></svg>'})}).addTo(navLayer);
   }
 
+  window.addEventListener("popstate",()=>{if(boxOn)closePage()});   // phone Back button
   document.addEventListener("click",async e=>{
-    const b=e.target.closest("[data-da]");if(!b||!me||me.role!=="driver")return;
+    if(!me||me.role!=="driver")return;
+    const b=e.target.closest("[data-da]"),o=!b&&e.target.closest(".da-page [data-ord]");if(o){openOrd(o.dataset.ord);return}
+    if(!b)return;
     e.preventDefault();e.stopPropagation();
     const a=b.dataset.da,d=navDest();
     if(a==="drive")drive();
+    else if(a==="box")boxPage(b.dataset.box);
+    else if(a==="first"){closePage();pick(b.dataset.id)}
     else if(a==="close"){closed();fsSet(false)}
-    else if(a==="today"){closePage();window.scrollTo(0,0)}
+    else if(a==="today"){const h=boxOn&&history.state?.da===1;closePage();if(h)history.back();window.scrollTo(0,0)}
     else if(a==="place")placePage();
     else if(a==="sidego")sideGo({p_side:Number(b.dataset.id),p_customer:null},b);
     else if(a==="shopgo")sideGo({p_side:null,p_customer:b.dataset.id},b);
@@ -254,7 +310,13 @@
     x.disabled=true;const {error}=await client.rpc("lwb_dtrip_side_cancel",{p_side:Number(x.dataset.sidex)});if(error)rpcFail(error);load();
   },true);
 
-  window.LWBDriverApp={draw,turn,sheet,dest,delivered,truck,pin,officeHtml,closed,
+  // Speed of the vehicle from the phone GPS, like Google Maps: old fix = "-", standing still = 0.
+  function speed(){
+    const b=el("daSpd");if(!b)return;const age=pos&&!pos.srv&&pos.at?Date.now()-pos.at:1e9,v=pos&&pos.spd;
+    b.textContent=v==null||age>60000||age>10000&&v>=3?"–":v<3?"0":Math.round(v);
+  }
+
+  window.LWBDriverApp={boxes,headHtml,loadHtml,speed,redraw(){if(boxOn)boxPage(boxOn,true)},lists(r,l){returns=r||[];loadList=l||[]},draw,turn,sheet,dest,delivered,truck,pin,officeHtml,closed,
     going:()=>!!side(),
     // Answers of lwb_dtrip_side_my / _live; an error (database part not there yet) only hides "another place".
     set(r,office){const ok=!!r&&!r.error&&r.data!=null;if(office){live=ok?r.data:null;return}sideOn=ok;sides=ok&&Array.isArray(r.data)?r.data:[]}};

@@ -337,6 +337,7 @@
  // not on the godown's Loading page (Mohit, 28 Nov 2026). Godown Manager / Driver / Transport keep their work pages.
  const PO_LIST_ROLES=/^(admin|manager|accounts)$/i;   // manager = Sales Head
  function route(n,pages,role){
+  if(String(role||"").trim().toLowerCase()==="driver"&&/^(TASK_|COMPLAINT_)/.test(baseType(n)))return "driver-trip.html";   // no Tasks / Complaint Box for drivers
   const t=baseType(n),hit=ROUTES.find(r=>r[0].test(t));
   if(!hit)return "";
   if(n.order_id&&PO_LIST_ROLES.test(String(role||"").trim())&&(!pages||!pages.length||pages.includes("warehouse-orders.html"))&&/^(VEHICLE_LOADED|TALLY_BILL_DONE|PO_APPROVED_LOADING|LOADING_ASSIGNMENT(?!_DRIVER)|ORDER_)/.test(t))
