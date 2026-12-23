@@ -17,12 +17,15 @@ function fake(T){
     o.single=o.maybeSingle=()=>{one=true;return o};
     for(const k of ["insert","update","upsert","delete"])o[k]=v=>{write={table:name,op:k,v};return o};
     return o};
+  const rate=L=>(L||[]).forEach(z=>{const r=top.__T.lwb_rate_slab_rates.find(x=>x.pack_id===z.pack_id&&x.code===z.code);if(r)r.rate=z.rate;else top.__T.lwb_rate_slab_rates.push({...z})});
   const rpc=(fn,a)=>{const o={then(x,y){let data=null;
-      if(fn==="lwb_pack_terms_save"){top.__calls.push({rpc:fn,a});
+      if(fn==="lwb_pack_terms_save"||fn==="lwb_pack_terms_save_grades"){top.__calls.push({rpc:fn,a});
         const p=top.__T.lwb_rate_packs.find(x=>x.id===a.p_pack),t=new Date(Date.now()+330*6e4).toISOString().slice(0,10);
         for(const z of a.p_terms){top.__T.lwb_pack_terms.push({id:9000+top.__T.lwb_pack_terms.length,pack_id:p.id,field:z.field,mode:z.mode,value:z.value,valid_from:z.from,valid_to:z.to,source:"sku_master",created_at:new Date().toISOString(),created_by:"u1"});
           if(z.from<=t&&(!z.to||z.to>=t)){if(z.field==="oms"){p.oms=z.mode==="cash"?z.value:null;p.free_bottle=z.mode==="bottles"?z.value:0}else p[z.field==="mepd"?"mepd_pct":z.field]=z.value}}
-        data=a.p_terms.length}
+        rate(a.p_rates);data=a.p_terms.length}
+      else if(fn==="lwb_grade_rates_change"){top.__calls.push({rpc:fn,a});rate(a.p_rates);data=a.p_rates.length}
+      else if(fn==="lwb_pack_party_rates")data=(top.__T.party_rates||[]).filter(x=>a.p_packs.includes(x.pack_id));
       else if(/save|set|link/.test(fn))top.__calls.push({rpc:fn,a});
       else if(fn==="lwb_pack_terms_people")data={u1:"MOHIT"};
       return Promise.resolve({data,error:null}).then(x,y)}};for(const k of ["single","maybeSingle","select","order","limit","eq","abortSignal"])o[k]=()=>o;return o};
