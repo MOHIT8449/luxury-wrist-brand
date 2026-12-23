@@ -18,9 +18,12 @@ test("packs sit under their category in pack order, unlinked last, switched-off 
 test("Without ROI is GR - MEPD - OMS; With ROI takes the ROI off once",()=>{
   assert.equal(L.land(row("JUICE A"),false),89);assert.equal(L.land(row("JUICE A"),true),84);
   assert.equal(L.land(row("OWN RATE"),false),89);assert.equal(L.land(row("OWN RATE"),true),86)});
+test("whole rupees: any paise go up, a full rupee stays",()=>{
+  const u=(base,roi=0)=>L.land({base,roi},true);
+  assert.deepEqual([u(439.55),u(448.25),u(165),u(570.01),u(439.55,5),u(100.3,.3)],[440,449,165,571,435,100])});
 test("a No ROI category keeps its landing",()=>{assert.equal(L.land(row("ZERO"),true),L.land(row("ZERO"),false))});
 test("free bottle packs follow the page's landing, and the full company ROI comes off",()=>{
-  const d=calc(packs[1],0).J;assert.ok(Math.abs(L.land(row("CSD A"),false)-d)<.006);assert.ok(Math.abs(L.land(row("CSD A"),false)-L.land(row("CSD A"),true)-5)<1e-9)});
+  const d=calc(packs[1],0).J;assert.equal(L.land(row("CSD A"),false),Math.ceil(d));assert.equal(L.land(row("CSD A"),false)-L.land(row("CSD A"),true),5)});
 test("no landing is guessed when GR or a free bottle pack's list rate is missing",()=>{
   assert.equal(L.land(row("NO GR"),false),null);assert.equal(row("NO GR").why,"GR not set");
   assert.equal(L.land(row("FREE, NO LIST"),true),null);assert.equal(row("FREE, NO LIST").why,"List rate not set")});
@@ -35,8 +38,10 @@ test("popup: ticks, switch, no sideways scroll on a phone, Sales Head has no ROI
     const open=canRoi=>p.evaluate(([groups,canRoi])=>LWBLandingList.open({groups,canRoi,date:"23/12/2026",day:"2026-12-23"}),[G,canRoi]);
     await open(true);
     const list=p.locator("#llList");
-    assert.match(await list.innerText(),/JUICE A\s+100\s+₹89\.00/);
-    await p.locator(".ll-sw").click();assert.match(await list.innerText(),/JUICE A\s+100\s+₹84\.00/);assert.match(await list.innerText(),/ZERO\s+100\s+₹89\.00\s+No ROI/);
+    assert.match(await list.innerText(),/JUICE A\s+100\s+₹89(?!\.)/);
+    assert.equal(await list.locator("tbody tr").count(),7);assert.doesNotMatch(await list.innerText(),/^(CSD|JUICE|AFFORDABLE|No category)$/m); // no category lines
+    assert.equal(await p.evaluate(g=>LWBLandingList.draw(g,false,"x").height,G.slice(0,2)),(74+36+36*5+1)*2);
+    await p.locator(".ll-sw").click();assert.match(await list.innerText(),/JUICE A\s+100\s+₹84(?!\.)/);assert.match(await list.innerText(),/ZERO\s+100\s+₹89\s+No ROI/);
     await p.locator("#llCats label",{hasText:"JUICE"}).click();assert.doesNotMatch(await list.innerText(),/JUICE A/);
     await p.locator("#llCats label",{hasText:"All"}).click();assert.match(await list.innerText(),/JUICE A/);
     await p.locator("#llCats label",{hasText:"All"}).click();assert.match(await list.innerText(),/Tick a category/);assert.ok(await p.locator("#llImg").isDisabled());

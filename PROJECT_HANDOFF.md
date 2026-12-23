@@ -7,10 +7,11 @@ group with the reason and "At shop" (`lwb_party_shop_save` allowed it already), 
 pending list, counts or tasks. Test: `tests/party-shop-task`.
 
 ## 23 December 2026 - All Listings: category-wise landing rate list (Mohit, voice)
-`listings.html` > **Rate list** opens `landing-list.js` (`LWBLandingList`): active packs under their SKU category (Pack, GR, Landing), tick boxes per category,
+`listings.html` > **Rate list** opens `landing-list.js` (`LWBLandingList`): active packs in SKU category order, no category lines (Pack, GR, Landing), tick boxes per category,
 Image (share sheet on a phone, else download) and Excel. Same page roles (Admin, Sales Head); no new table or RPC.
 - Landing without ROI = `calcLanding(p,0)` (GR - MEPD - OMS / free bottle - QPS). With ROI = that minus the pack's ROI, same rule as the Rate card: own ROI, else
   Party ROI per case (Rate & Scheme) unless a "No ROI" category, else main ROI. The Landing on the page itself is without company ROI, unchanged.
+- Landing in this list is in whole rupees, always rounded up after ROI is taken off (439.55 -> 440); the page, Rate card and margins keep the paise.
 - The With ROI switch is Admin only (Sales Head sees landing without ROI, as in the Rate card). No landing is shown when GR, or a free bottle pack's list rate, is missing.
 Test: `tests/landing-list`.
 
