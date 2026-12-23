@@ -281,6 +281,13 @@
       else{G=n(r.oms);J=D-E-G-H-I;mg=rate=>r2(rate-J)}
       return {E,G,J,mg,mp,scheme:sc,I};
     }
+    // Margin of a grade rate. ROI on = landing without any ROI, less one ROI (the bigger of Party ROI and the ROI already in the
+    // landing), so the main ROI and the Party ROI are never both counted (Mohit, 23 Dec 2026).
+    function gradeMg(r,rate,ro){
+      if(!ro)return r2(calcLanding(r).mg(rate));
+      const own=r.roi!=null&&r.roi!==""?n(r.roi):n(settings.roi_main);
+      return r2(calcLanding(r,0).mg(rate)+Math.max(n(roiSet.roi),own));
+    }
     const roiOk=p=>roiSet.roi>0&&!packCats(p).some(c=>roiSet.skip.has(key(c)));
     const roiOn=(p,x)=>!!(p&&x&&roiOk(p)&&(gRoi.get(p.id)||new Set()).has(x.code));
     function slabRate(p,x){if(x.is_base)return n(p.slab3_rate);const o=p.own[x.code];return o!=null&&o!==""?+o:null}
@@ -450,7 +457,7 @@
         const p=r.pack,c=r.c;
         h+='<section><h3>Landing · '+esc(p.pack_name)+'</h3><div class="ls-kv"><div><i>GR</i><b>'+money(n(p.gr))+'</b></div><div><i>MEPD '+fmt(c.mp,2)+'%'+(c.scheme?" (scheme)":"")+'</i><b>'+fmt(c.E,2)+'</b></div><div><i>'+(n(p.free_bottle)>0?esc(LWBLandingList.freeTxt({free:n(p.free_bottle),per:n(p.case_config)})):"OMS")+'</i><b>'+fmt(c.G,2)+'</b></div>'+
           '<div><i>QPS</i><b>'+money(n(p.qps))+'</b></div><div><i>ROI</i><b>'+fmt(c.I,2)+'</b></div><div class="key"><i>Landing</i><b>₹'+fmt(c.J,2)+"</b></div></div></section>";
-        const line=x=>{const rate=slabRate(p,x);if(rate==null)return '<tr><td>'+esc(x.name)+'</td><td><span class="lo">Set rate</span></td><td></td></tr>';const m=r2(c.mg(rate)+(roiOn(p,x)?roiSet.roi:0));
+        const line=x=>{const rate=slabRate(p,x);if(rate==null)return '<tr><td>'+esc(x.name)+'</td><td><span class="lo">Set rate</span></td><td></td></tr>';const m=gradeMg(p,rate,roiOn(p,x));
           return "<tr><td>"+esc(x.name)+(x.is_base?" <small>BASE</small>":"")+(x.note?"<br><small>"+esc(x.note)+"</small>":"")+"</td><td><b>₹"+money(rate)+'</b></td><td class="'+mgCls(m)+'">'+(m>0?"+":"")+fmt(m,2)+"</td></tr>"};
         h+='<section><h3>All rates (margin over landing)</h3><table class="ls-sl"><tr class="grp"><td colspan="3">Grades</td></tr>'+gradeSlabs().map(line).join("")+'<tr class="grp"><td colspan="3">Order size / transport</td></tr>'+ruleSlabs().map(line).join("")+"</table></section>";
       }else if(!r.rg){h+='<section><h3>Rate</h3><span style="color:#a35a00">No rate pack is linked to this SKU, so PO Entry can not fill its rate.</span><div style="margin-top:10px"><button type="button" class="fk-add" data-link="'+esc(r.id)+'">Link rate pack</button></div></section>'}

@@ -71,3 +71,14 @@ test("landing image: every line adds up, unfinished packs say why, QPS column on
     assert.ok(await p.evaluate(g=>{g[0].rows[0].qps=2;return LWBLandingList.drawBreakup(g,"x").width},B)===1960);
   }finally{await b.close()}
 });
+
+test("grade margin counts ROI once, whatever the main ROI is (both pages)",()=>{
+  const r2=v=>Math.round(+(v*100).toFixed(6))/100,num=v=>+v||0,blank=v=>v===""||v==null;
+  const csd={case_config:28,gr:496,mepd_pct:1,free_bottle:3,qps:0,roi:null,slab3_rate:455},cash={case_config:12,gr:762,mepd_pct:1,free_bottle:0,oms:160,qps:0,roi:null,slab3_rate:615};
+  for(const f of ["listings.html","rates.html"]){const t=read(f),cl=t.match(/function calcLanding\(r,roi\)\{[\s\S]*?\n    \}/)[0],gm=t.match(/function gradeMg\(r,rate,ro\)\{[\s\S]*?\n    \}/)[0];
+    const mk=main=>new Function("settings","roiSet","n","blank","r2","packScheme",cl+";"+gm+";return gradeMg")({mepd_pct:1,roi_main:main},{roi:5},num,blank,r2,()=>null);
+    for(const main of [0,5]){assert.equal(mk(main)(csd,440,true),6.9,f);assert.equal(mk(main)(cash,600,true),10.62,f)}
+    assert.equal(mk(0)(cash,600,false),5.62);assert.equal(mk(5)(cash,600,false),10.62);
+    assert.equal(mk(0)({...cash,roi:3},600,true),10.62);
+  }
+});
