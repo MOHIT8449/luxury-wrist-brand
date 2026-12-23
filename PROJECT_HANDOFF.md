@@ -6,6 +6,16 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 23 December 2026 - Button motion: 12 animations in our colours (Mohit, reference video)
+`lwb-motion.css` + `lwb-motion.js` (`LWBMotion`), loaded after `lwb-neon.css` by `erp-shell.js` and by the public pages (not Cashbook). Look only: no click is
+delayed or blocked. Effects are layers drawn over the control, so page code that rewrites a button is safe. "Reduce motion" on the device turns all off.
+- Website and login: liquid fill (all buttons), Order Now = split arrow (`.lm-split`), Become a Partner = text roll (`data-roll`), Contact Us leans to the mouse (`.lm-mag`).
+- ERP: orange buttons are raised pills (shadow = `--lm-3d`, read by the main-button rule in `lwb-neon.css`), ripple from the touched point, sliding tab pill
+  (groups in `SEG`; a new tab group: add its class there), glow on dashboard tiles (`GLOW` or `data-glow`), springing icons in the phone bottom bar and top bar.
+- Working / done: a light runs round a button that is `aria-busy` or switched off and says "Saving..."; `LWBMotion.progress(btn,label)` = real count (Documents PDF,
+  Excel import, share page Download all); green tick burst on `lwb-confirmed`, `alert()` / `toast` of a success, or `LWBMotion.done(btn)`. Never on a failure.
+Test: `tests/button-motion`.
+
 ## 23 December 2026 - Logo colours on the whole website and ERP (Mohit)
 Black / lime (and the older teal / gold left in pages) is now navy `#102947` (from the logo), neon orange `#ff6a13` and white. `lwb-neon.css` is still the
 last sheet on every page and holds the tokens (`--nl-navy`, `--nl-orange`, `--nl-deep`, ...). Hard-coded colours in all pages, scripts, charts, print layouts
