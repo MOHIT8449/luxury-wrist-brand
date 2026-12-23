@@ -2,9 +2,9 @@
    big coloured key numbers, gold main button. Look only: no page logic.
    (Tables already turn into cards on phone through the shared shell.)
    A page opts in with <body class="lwb-v2"> (Sales, Purchase, Stock & Dispatch, Accounts; one module at a time). */
-body.erp.lwb-v2{--v2-teal:#00434d;--v2-teal-dk:#002f37;--v2-gold:#c9a24a;--v2-gold-hi:#e4c77a;--v2-gold-soft:#fbf6e9;--v2-line:#e3e9e7;--v2-line2:#eef2f1;--v2-mut:#5f6f73;--v2-ink:#0f1f23;
-  --v2-sh:0 1px 2px rgba(15,31,35,.04),0 6px 20px rgba(15,31,35,.06);--v2-r:16px;--v2-num:"Manrope","Fira Sans",system-ui,sans-serif}
-body.erp.lwb-v2 .erp-main{background:radial-gradient(rgba(0,67,77,.07) 1px,transparent 1.2px) 0 0/22px 22px,#f3f5f4}
+body.erp.lwb-v2{--v2-teal:#1a4170;--v2-teal-dk:#102947;--v2-gold:#ff6a13;--v2-gold-hi:#ffb385;--v2-gold-soft:#fff3eb;--v2-line:#e3e6e9;--v2-line2:#eef0f2;--v2-mut:#54677e;--v2-ink:#102947;
+  --v2-sh:0 1px 2px rgba(16,41,71,.04),0 6px 20px rgba(16,41,71,.06);--v2-r:16px;--v2-num:"Manrope","Fira Sans",system-ui,sans-serif}
+body.erp.lwb-v2 .erp-main{background:radial-gradient(rgba(26,65,112,.07) 1px,transparent 1.2px) 0 0/22px 22px,#f3f4f5}
 
 /* Page title */
 body.erp.lwb-v2 .erp-main :is(h1,.erp-title,.page-title){font-family:var(--v2-num);font-weight:800;letter-spacing:-.3px;color:var(--v2-ink)}
@@ -22,23 +22,23 @@ body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi,.f
 body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi,.fa-kpi,.tr-kpi,.ta-kpi) b{font-family:var(--v2-num);font-weight:800;font-size:24px;letter-spacing:-.3px;color:var(--v2-ink)}
 body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi,.fa-kpi,.tr-kpi,.ta-kpi).green b{color:#0f7a43}
 body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi,.fa-kpi,.tr-kpi,.ta-kpi).red b{color:#c4231d}
-body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi,.fa-kpi,.tr-kpi,.ta-kpi).blue b{color:#1d5fbf}
+body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi,.fa-kpi,.tr-kpi,.ta-kpi).blue b{color:#235695}
 body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi,.fa-kpi,.tr-kpi,.ta-kpi).green::before{background:#0f7a43}
 body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi,.fa-kpi,.tr-kpi,.ta-kpi).red::before{background:#c4231d}
-body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi,.fa-kpi,.tr-kpi,.ta-kpi).blue::before{background:#1d5fbf}
+body.erp.lwb-v2 .erp-main :is(.sl-kpi,.dv-kpi,.pm-kpi,.po-kpi,.pr-kpi,.ps-kpi,.fa-kpi,.tr-kpi,.ta-kpi).blue::before{background:#235695}
 
 /* Buttons: one gold main action, teal / white others */
 body.erp.lwb-v2 .erp-main :is(button,.btn,.sl-btn,.erp-btn){border-radius:11px}
 body.erp.lwb-v2 .erp-main .sl-btn:not(.ghost){background:var(--v2-teal);border-color:var(--v2-teal);color:#fff}
 body.erp.lwb-v2 .erp-main .sl-btn.ghost{background:#fff;border:1px solid var(--v2-line);color:var(--v2-ink)}
-body.erp.lwb-v2 .erp-main :is(.v2-main,.sl-btn.v2-main){background:linear-gradient(180deg,#d9b866,#c39a3c)!important;border-color:#b98f34!important;color:#1f1600!important;box-shadow:0 6px 16px rgba(201,162,74,.35)}
+body.erp.lwb-v2 .erp-main :is(.v2-main,.sl-btn.v2-main){background:linear-gradient(180deg,#ff6a13,#ff6a13)!important;border-color:#ff6a13!important;color:#1f1600!important;box-shadow:0 6px 16px rgba(255,106,19,.35)}
 
 /* Search and filters */
 body.erp.lwb-v2 .erp-main :is(input:not([type=checkbox],[type=radio],[type=file],[type=range]),select){border-radius:11px}
 body.erp.lwb-v2 .erp-main .sl-filters input,body.erp.lwb-v2 .erp-main .sl-filters select{height:40px;border:1px solid var(--v2-line)}
 
 /* Tables */
-body.erp.lwb-v2 .erp-main th{background:#f7f9f8;color:var(--v2-mut);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--v2-line)}
+body.erp.lwb-v2 .erp-main th{background:#f7f8f9;color:var(--v2-mut);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--v2-line)}
 body.erp.lwb-v2 .erp-main tbody tr:hover>td{background:var(--v2-gold-soft)}
 body.erp.lwb-v2 .erp-main td{border-bottom-color:var(--v2-line2)}
 
@@ -63,9 +63,9 @@ body.erp.lwb-v2 .erp-main .v2-ring-c{position:absolute;inset:0;display:grid;plac
 body.erp.lwb-v2 .erp-main .v2-ring-c b{font:800 22px var(--v2-num);color:var(--v2-ink)}body.erp.lwb-v2 .erp-main .v2-ring-c small{font-size:11.5px;color:var(--v2-mut)}
 body.erp.lwb-v2 .erp-main .v2-bars{display:flex;align-items:flex-end;gap:6px;height:140px;padding-top:6px}
 body.erp.lwb-v2 .erp-main .v2-bar{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
-body.erp.lwb-v2 .erp-main .v2-bar i{display:block;width:100%;max-width:26px;border-radius:7px 7px 3px 3px;background:#c9d9d6;transform-origin:bottom;animation:v2grow .8s cubic-bezier(.2,.7,.2,1) both}
-body.erp.lwb-v2 .erp-main .v2-bar.on i{background:linear-gradient(180deg,#e4c77a,#c39a3c)}
-body.erp.lwb-v2 .erp-main .v2-bar:not(.on):nth-last-child(-n+7) i{background:#00434d}
+body.erp.lwb-v2 .erp-main .v2-bar i{display:block;width:100%;max-width:26px;border-radius:7px 7px 3px 3px;background:#c8d0da;transform-origin:bottom;animation:v2grow .8s cubic-bezier(.2,.7,.2,1) both}
+body.erp.lwb-v2 .erp-main .v2-bar.on i{background:linear-gradient(180deg,#ffb385,#ff6a13)}
+body.erp.lwb-v2 .erp-main .v2-bar:not(.on):nth-last-child(-n+7) i{background:#1a4170}
 body.erp.lwb-v2 .erp-main .v2-bar span{font-size:10.5px;color:var(--v2-mut);white-space:nowrap}
 @keyframes v2grow{from{transform:scaleY(0)}}
 body.erp.lwb-v2 .erp-main .v2-top{display:grid;gap:10px}
@@ -84,7 +84,7 @@ body.erp.lwb-v2 .erp-main .v2-hero.v2-hero2{grid-template-columns:minmax(0,1fr) 
 /* My Sales: Today's plan as tap rows with a gold Take order button */
 body.erp.lwb-v2 .erp-main ol.sl-plan{list-style:none;padding:0!important;display:grid;gap:8px}
 body.erp.lwb-v2 .erp-main ol.sl-plan li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border:1px solid var(--v2-line);border-radius:12px;padding:9px 12px;background:#fff}
-body.erp.lwb-v2 .erp-main ol.sl-plan li a{margin-left:auto;background:linear-gradient(180deg,#d9b866,#c39a3c);color:#1f1600;font-weight:700;font-size:12.5px;text-decoration:none;border-radius:99px;padding:5px 12px}
+body.erp.lwb-v2 .erp-main ol.sl-plan li a{margin-left:auto;background:linear-gradient(180deg,#ff6a13,#ff6a13);color:#1f1600;font-weight:700;font-size:12.5px;text-decoration:none;border-radius:99px;padding:5px 12px}
 
 /* Donut with legend */
 body.erp.lwb-v2 .erp-main .v2-donut{display:flex;gap:16px;align-items:center}

@@ -12,9 +12,9 @@ const W = 800;
 const COLS = [0.46, 0.16, 0.16, 0.22].map(f => Math.round(f * W));
 const X = [0, COLS[0], COLS[0] + COLS[1], COLS[0] + COLS[1] + COLS[2], W];
 const C = {
-  head: "#5b2a96", sec: "#7a4cb8", k: "#e6dcf5", v: "#f5f0fc", row: "#ffffff", tot: "#efe7fa",
-  line: "#b9a3dc", ink: "#2b2140", kink: "#3a2266", white: "#ffffff",
-  g: "#13824a", r: "#c0392b", b: "#1d5fbf",
+  head: "#1a4170", sec: "#3a6496", k: "#dde7f4", v: "#f5f6f7", row: "#ffffff", tot: "#e4ecf6",
+  line: "#a3bddc", ink: "#1a4170", kink: "#1a4170", white: "#ffffff",
+  g: "#13824a", r: "#c0392b", b: "#235695",
 };
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -88,8 +88,8 @@ export const WASM_URL = "https://cdn.jsdelivr.net/npm/@resvg/resvg-wasm@2.6.2/in
 // title or column head never sits alone at the bottom of a page.
 // ---------------------------------------------------------------------------
 const P = {
-  ink: "#111827", sub: "#4b5563", mute: "#6b7280", line: "#e5e7eb", zebra: "#f9fafb", thbg: "#eef2f4",
-  brand: "#0f4c5c", gold: "#b08d3c", totbg: "#f3f6f7", band: "#eaf1f3", g: "#15803d", r: "#b91c1c", b: "#1d4ed8",
+  ink: "#102947", sub: "#4b5563", mute: "#6b7280", line: "#e5e7eb", zebra: "#f9fafb", thbg: "#eef2f4",
+  brand: "#153256", gold: "#ff6a13", totbg: "#f4f5f6", band: "#eaeef3", g: "#15803d", r: "#b91c1c", b: "#235695",
 };
 const PW = 800, PH = 1131, PX = 40, CW = PW - 2 * PX;       // A4 at 800 px wide
 const PCX = [0, 0.46, 0.62, 0.78, 1].map(f => PX + Math.round(f * CW));

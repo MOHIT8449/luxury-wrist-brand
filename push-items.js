@@ -9,22 +9,22 @@
 (function(){
   const css = `
 .lp-dlg{width:min(860px,calc(100vw - 12px));max-height:calc(100dvh - 12px);margin:auto;inset:0;height:fit-content;border:0;border-radius:12px;padding:0;box-shadow:0 18px 50px #18284140}
-.lp-dlg::backdrop{background:#0f172a80}
+.lp-dlg::backdrop{background:#10294780}
 .lp-w{display:flex;flex-direction:column;max-height:calc(100dvh - 12px)}
 .lp-h{display:flex;gap:8px;align-items:flex-start;padding:10px 12px 8px;border-bottom:1px solid #eef0f4}
 .lp-h h3{margin:0;font-size:15px;line-height:1.25}.lp-h small{display:block;font-size:12px;color:#6b7686;margin-top:2px}
 .lp-x{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid #d5dae2;background:#fff;font-size:15px;cursor:pointer;color:#3c4654}
 .lp-b{overflow:auto;padding:6px 12px 8px;flex:1;min-height:0}
 .lp-t{width:100%;min-width:0!important;border-collapse:collapse;font-size:13px;table-layout:fixed}
-.lp-t th{position:sticky;top:0;z-index:1;background:#fbf1dc;color:#4a3b1a;font-size:11px;font-weight:800;text-align:left;padding:6px;text-transform:uppercase}
+.lp-t th{position:sticky;top:0;z-index:1;background:#fbf1dc;color:#b84300;font-size:11px;font-weight:800;text-align:left;padding:6px;text-transform:uppercase}
 .lp-t td{padding:6px;border-bottom:1px solid #f0f2f5;vertical-align:middle}
 .lp-t tr.nv td{background:#fff8f7}.lp-t tr.nv td:first-child{box-shadow:inset 4px 0 0 #d92d20}
 .lp-t tr.st td:first-child{box-shadow:inset 4px 0 0 #b54708}
-.lp-n b{display:block;font-size:12.5px;color:#1c2836;overflow-wrap:anywhere}
+.lp-n b{display:block;font-size:12.5px;color:#172b48;overflow-wrap:anywhere}
 .lp-n small{display:block;font-size:11px;color:#6b7686;margin-top:2px}
 .lp-r{font-weight:900;color:#12632f;white-space:nowrap}
 .lp-q{display:inline-flex;align-items:center;border:1px solid #d5dae2;border-radius:999px;overflow:hidden;height:30px}
-.lp-q button{width:28px;height:30px;border:0;background:#fff;font-weight:900;font-size:15px;cursor:pointer;color:#1c2836}
+.lp-q button{width:28px;height:30px;border:0;background:#fff;font-weight:900;font-size:15px;cursor:pointer;color:#172b48}
 .lp-q input{width:40px;min-width:0!important;height:30px;border:0;border-left:1px solid #e5e8ee;border-right:1px solid #e5e8ee;text-align:center;font-weight:900;font-size:13px;padding:0;margin:0}
 .lp-a{width:76px;min-width:0!important;height:30px;border:1px solid #cfd6df;border-radius:7px;padding:0 6px;font-weight:900;font-size:13px;text-align:right;margin:0}
 .lp-a.on{border-color:#d97706;background:#fff8e1;color:#b45309}
@@ -32,7 +32,7 @@
 .lp-f{display:flex;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid #eef0f4;flex-wrap:wrap}
 .lp-f .lp-sum{flex:1;min-width:160px;font-size:12px;color:#6b7686}
 .lp-f .lp-sum b{color:#12632f}
-.lp-btn{height:36px;padding:0 14px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;border:1px solid #d5dae2;background:#fff;color:#1c2836;white-space:nowrap}
+.lp-btn{height:36px;padding:0 14px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;border:1px solid #d5dae2;background:#fff;color:#172b48;white-space:nowrap}
 .lp-btn.go{background:#12632f;border-color:#12632f;color:#fff}
 .lp-btn.sm{height:28px;padding:0 10px;font-size:12px}
 .lp-btn.red{color:#b42318}
@@ -275,7 +275,7 @@
         '<div class="lp-b"><div class="lp-k"><div><b style="color:#12632f">' + added.length + "</b><small>New items added ✓</small></div>" +
         '<div><b style="color:#d92d20">' + nev.length + "</b><small>Never bought, not added</small></div>" +
         '<div><b style="color:#b45309">' + asks.length + "</b><small>Rate asked by party</small></div>" +
-        '<div><b style="color:#1d5fa8">' + S.last.size + "</b><small>SKUs this party buys</small></div></div>" +
+        '<div><b style="color:#235695">' + S.last.size + "</b><small>SKUs this party buys</small></div></div>" +
         (asks.length ? '<div class="lp-lbl">Party asked rate · decide</div><div id="lpAsks">' + askRows(asks, true) + "</div>" : "") +
         (added.length ? '<div class="lp-lbl">Pushed in this PO</div><div class="lp-chips">' + added.map(x => '<span class="lp-chip ok">' + esc(x.sku) + (x.qty ? " · " + nf(x.qty) + " cs" : "") + "</span>").join("") + "</div>" : "") +
         (left.length ? '<div class="lp-lbl">Not added · reason</div><div class="lp-chips">' + left.map(x => '<span class="lp-chip">' + esc(x.sku) + " · <span>" + esc(x.reason || (x.kind === "NEVER" ? "never bought" : "stopped")) + "</span></span>").join("") + "</div>" : "") +

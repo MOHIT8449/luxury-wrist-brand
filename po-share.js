@@ -9,11 +9,11 @@
 (function(){
   // [dark bar, label cell, value cell, grid line, label text]. Red stays free for a low rate.
   const TH=(d,l,p,g,i)=>({d,l,p,g,i});
-  const ADMIN=TH("#0b3d91","#dbe7fb","#f2f6fd","#8fa9d6","#0f2347"),HEAD=TH("#146c43","#d5efe0","#f1faf4","#86c3a1","#0d3b25");
-  const SALES=[TH("#5b2a9b","#e7dcf7","#f6f1fd","#b29ad9","#2e1552"),TH("#0f6e78","#d3eef0","#f0fafb","#86c4ca","#073a40"),
-    TH("#b35a00","#fbe6cf","#fdf6ee","#e2b380","#4d2700"),TH("#a3166b","#f7d6e9","#fdf1f7","#dc93bd","#4d0a32"),
-    TH("#3d4f63","#dde3ea","#f4f6f9","#a3b0bf","#1b2733"),TH("#5e6b12","#e8edcc","#f7f9ec","#b7c27c","#2a3006"),
-    TH("#7a4a1f","#efe1d3","#faf5ef","#c9a582","#3a210a")];
+  const ADMIN=TH("#1e497e","#dbe7fb","#f2f6fd","#8fa9d6","#0f2347"),HEAD=TH("#146c43","#d5efe0","#f1faf4","#86c3a1","#0d223b");
+  const SALES=[TH("#1a4170","#dfe8f4","#f6f7f8","#9ab6d9","#1a4170"),TH("#1b3f6c","#d3e0f0","#f0f5fb","#86a5ca","#0f2643"),
+    TH("#b35a00","#fbe6cf","#fdf6ee","#ff6a13","#4d2700"),TH("#1a4170","#dae5f3","#fdf1f7","#97b4d8","#1a4170"),
+    TH("#3d4f63","#dde3ea","#f4f6f9","#a3b0bf","#1b2733"),TH("#5e6b12","#d4dce5","#eff2f6","#b7c27c","#2a3006"),
+    TH("#7a4a1f","#dee3ea","#f5f7f9","#c9a582","#3a210a")];
   function theme(o){
     const r=String(o.role||"").trim().toLowerCase(),nm=String(o.by||"").trim().toUpperCase();
     if(r==="admin")return ADMIN;if(r==="manager")return HEAD;if(!nm)return ADMIN;
@@ -51,7 +51,7 @@
     y+=rowH;
     info.forEach(([a,b])=>{cell(0,0,y,BLUE,a,INK,true,"c");cell(1,3,y,PALE,b,INK,true,"c");y+=rowH});
     ["PRODUCT NAME","QTY","RATE","AMOUNT"].forEach((t,i)=>cell(i,i,y,NAVY,t,"#fff",true,"c"));y+=rowH;
-    lines.forEach(l=>{const lo=isLow(l),bg=lo?RED_BG:"#fff",ink=lo?RED:"#1c2533";
+    lines.forEach(l=>{const lo=isLow(l),bg=lo?RED_BG:"#fff",ink=lo?RED:"#172b48";
       cell(0,0,y,bg,l.sku,ink,lo,"l",lo?46:0);
       if(lo){x.fillStyle=RED;x.fillRect(X[1]-46,y+11,38,18);x.font=FONT(true,11);x.fillStyle="#fff";x.textAlign="center";x.fillText("LOW",X[1]-27,y+21)}
       cell(1,1,y,bg,fmt(l.cases),ink,lo,"c");
@@ -122,7 +122,7 @@
       ".pos-img{overflow:auto;padding:10px 12px;background:#f5f7fb}.pos-img img{display:block;width:100%;height:auto;border-radius:4px}"+
       ".pos-note{font-size:12px;color:#5b6675;padding:6px 12px 0}"+
       ".pos-acts{display:flex;gap:6px;padding:10px 12px}.pos-acts button{flex:1;min-width:0;padding:10px 6px;border-radius:8px;border:1px solid #c9d3e3;background:#fff;color:#0f2347;font:600 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap}"+
-      ".pos-acts button.main{background:#0b3d91;border-color:#0b3d91;color:#fff}";
+      ".pos-acts button.main{background:#1e497e;border-color:#1e497e;color:#fff}";
     document.head.appendChild(s);
   }
   function show(d){

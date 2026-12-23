@@ -22,7 +22,7 @@
     .tk-urgent small{display:block;font-weight:500;color:var(--erp-muted);font-size:11.5px}
     .tk-gm{margin:8px 0;padding:10px;border:1.5px solid #13824a;border-radius:8px;background:#f3fbf6;display:flex;flex-direction:column;gap:6px}
     .tk-gm-h{display:flex;align-items:center;gap:8px}.tk-gm-h b{font-size:14px;color:#0b4f2c}
-    .tk-gm-r{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;align-items:center;margin:0}.tk-gm-r b{font-size:14px;font-weight:800;color:#00434d}
+    .tk-gm-r{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;align-items:center;margin:0}.tk-gm-r b{font-size:14px;font-weight:800;color:#1a4170}
     .tk-gm-r input{min-width:0;width:100%;box-sizing:border-box;height:38px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 10px;font:inherit;font-size:15px;background:#fff}
     .tk-pb-f{display:flex;gap:8px;align-items:center}.tk-pb-f input[type=search]{flex:1;min-width:0;height:36px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 10px;font:inherit;font-size:15px}
     .tk-pb-f label{font-size:12px;white-space:nowrap;display:flex;gap:4px;align-items:center;margin:0}
@@ -30,7 +30,7 @@
     .tk-pb-n b{font-size:13.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tk-pb-n small{font-size:11px;color:var(--erp-muted)}
     .tk-pb-a{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.tk-pb-cs{display:inline-flex;gap:3px}
     .tk-pb-c{height:30px;min-height:0;padding:0 9px;border:1.5px solid #cbd5e1;border-radius:15px;background:#fff;color:#475569;font:inherit;font-size:12px;font-weight:700;cursor:pointer;box-shadow:none}
-    .tk-pb-c.on.coke{background:#c8102e;border-color:#c8102e;color:#fff}.tk-pb-c.on.raj{background:#b45309;border-color:#b45309;color:#fff}.tk-pb-c.on.both{background:#00434d;border-color:#00434d;color:#fff}
+    .tk-pb-c.on.coke{background:#c8102e;border-color:#c8102e;color:#fff}.tk-pb-c.on.raj{background:#b45309;border-color:#b45309;color:#fff}.tk-pb-c.on.both{background:#1a4170;border-color:#1a4170;color:#fff}
     .tk-pb-a select{height:32px;padding:0 22px 0 8px;line-height:28px;border:1.5px solid var(--erp-line);border-radius:6px;font:inherit;font-size:12.5px;font-weight:700;max-width:130px}.tk-pb-a select.need{border-color:#d93025;background:#fff5f5}
     .tk-pb-a .sl-btn{height:30px;min-height:0;padding:0 12px}
     @media(max-width:600px){.tk-pb-r{grid-template-columns:1fr}.tk-pb-a{justify-content:flex-start}}
@@ -75,7 +75,7 @@
     .tk-head:hover{background:#fafbfc}
     .tk-head .ic{font-size:19px;grid-row:span 2}
     .tk-head b{font-size:14.5px;overflow-wrap:anywhere}
-    .tk-item.closed .tk-head b{text-decoration:line-through;text-decoration-color:#9aa5a8}
+    .tk-item.closed .tk-head b{text-decoration:line-through;text-decoration-color:#8e9fb4}
     .tk-head .badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
     .tk-meta{font-size:12.5px;color:var(--erp-muted);grid-column:2/-1}
     .tk-body{border-top:1px solid var(--erp-line);padding:12px 14px;display:grid;gap:10px;background:#fcfcfd}
@@ -109,7 +109,7 @@
     .ta-tbl tr.closed td{color:#6b7480}
     .ta-tbl .t b{font-size:13.5px}.ta-tbl small{display:block;color:var(--erp-muted);font-size:11.5px}
     .ta-tbl .age{font-weight:700}.ta-tbl .age.late{color:#c62828}
-    .ta-sys{display:inline-block;font-size:10.5px;font-weight:700;background:#e8f0fe;color:#1a56b0;border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:1px}
+    .ta-sys{display:inline-block;font-size:10.5px;font-weight:700;background:#e8f0fe;color:#235695;border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:1px}
     /* Bulk Mark Done (Admin, Mohit 21 Nov 2026): tick rows or Select all, then one Mark Done */
     .ta-bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--erp-line);border-radius:8px;padding:6px 10px;margin:0 0 8px}
     .ta-bulk label{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;cursor:pointer;user-select:none}
@@ -151,15 +151,15 @@
     .tk-top{align-items:center}.tk-top .sp{flex:1}
     .tk-opt{display:flex;gap:5px;flex-wrap:wrap}
     .tk-mini{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--erp-muted)}
-    .tk-mini i{width:54px;height:6px;border-radius:4px;background:#ece9e0;overflow:hidden;display:inline-block}.tk-mini i>u{display:block;height:100%;background:#13824a}
-    .tk-tag{display:inline-block;font-size:11px;font-weight:800;border-radius:9px;padding:1px 7px;background:#eef0ee;color:#5b6a6c;white-space:nowrap}
-    .tk-tag.p{background:#f1ebfb;color:#6b3fb5}.tk-tag.b{background:#e8f0fc;color:#1d5fbf}.tk-tag.up{background:#fff1d6;color:#9a5b00}
-    .tk-rep{border:1.5px solid #e7e3d8;border-radius:9px;padding:8px 10px;margin:6px 0;background:#fffdf7}.tk-rep textarea{text-transform:none!important;width:100%;box-sizing:border-box;border:1.5px solid var(--erp-line);border-radius:7px;font:inherit;font-size:13px;padding:6px 8px}
-    .tk-rep-n{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}.tk-rep-n span{background:#f3f1ea;border-radius:8px;padding:3px 8px;font-size:12px;color:#4b5a5c}.tk-rep-n b{font-size:13.5px;color:#1d5fbf}.tk-rep-n b.g{color:#13824a}.tk-rep-n b.a{color:#b26b00}.tk-rep-n b.r{color:#c62828}
-    .tk-rep-q{display:block;font-size:11.5px;font-weight:700;color:#4b5a5c;margin-top:6px}.tk-rep-a{font-size:13px;white-space:pre-wrap}
+    .tk-mini i{width:54px;height:6px;border-radius:4px;background:#e4e8ed;overflow:hidden;display:inline-block}.tk-mini i>u{display:block;height:100%;background:#13824a}
+    .tk-tag{display:inline-block;font-size:11px;font-weight:800;border-radius:9px;padding:1px 7px;background:#eeeff0;color:#506277;white-space:nowrap}
+    .tk-tag.p{background:#e4ecf6;color:#3a6496}.tk-tag.b{background:#e8f0fc;color:#235695}.tk-tag.up{background:#fff1d6;color:#9a5b00}
+    .tk-rep{border:1.5px solid #dce1e8;border-radius:9px;padding:8px 10px;margin:6px 0;background:#ffffff}.tk-rep textarea{text-transform:none!important;width:100%;box-sizing:border-box;border:1.5px solid var(--erp-line);border-radius:7px;font:inherit;font-size:13px;padding:6px 8px}
+    .tk-rep-n{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}.tk-rep-n span{background:#eef1f4;border-radius:8px;padding:3px 8px;font-size:12px;color:#435264}.tk-rep-n b{font-size:13.5px;color:#235695}.tk-rep-n b.g{color:#13824a}.tk-rep-n b.a{color:#b26b00}.tk-rep-n b.r{color:#c62828}
+    .tk-rep-q{display:block;font-size:11.5px;font-weight:700;color:#435264;margin-top:6px}.tk-rep-a{font-size:13px;white-space:pre-wrap}
     .tk-steps{background:#fff;border:1px solid var(--erp-line);border-radius:8px;padding:6px 10px}
     .tk-steps h4{margin:0 0 4px;font-size:13px;display:flex;gap:8px;align-items:center}.tk-steps h4 .sp{flex:1}
-    .tk-step{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #ece9e0;font-size:13.5px;cursor:pointer;margin:0}.tk-step:last-child{border-bottom:0}
+    .tk-step{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #e4e8ed;font-size:13.5px;cursor:pointer;margin:0}.tk-step:last-child{border-bottom:0}
     .tk-step input{width:18px;height:18px;margin:0;accent-color:var(--erp-green,#13824a)}.tk-step.on span{text-decoration:line-through;color:var(--erp-muted)}
     .tk-step small{margin-left:auto;font-size:11px;color:var(--erp-muted)}
     .tk-chain{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px}
@@ -167,7 +167,7 @@
     .tk-kids{display:grid;gap:4px}.tk-kid{display:flex;gap:8px;align-items:center;font-size:13px;background:#fff;border:1px solid var(--erp-line);border-radius:7px;padding:5px 9px;cursor:pointer}
     .tk-kid b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .tk-proof{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}.tk-proof img{width:110px;height:80px;object-fit:cover;border-radius:7px;border:1px solid var(--erp-line);cursor:pointer}
-    .tk-pass{border:1.5px solid #bcdcda;background:#f3f9f8;border-radius:8px;padding:8px 10px;display:grid;gap:6px}
+    .tk-pass{border:1.5px solid #bccadc;background:#f5f6f7;border-radius:8px;padding:8px 10px;display:grid;gap:6px}
     .tk-pass .tk-ppl{max-height:150px;overflow:auto}
     #listView[hidden],#tcBox[hidden],#tbBox[hidden],.tk-views[hidden]{display:none}
     .tk-body a.sl-btn{color:#fff}
@@ -621,7 +621,7 @@
       const row=u=>{
         if(!ubCan(u))return '<div class="tk-pb-r ok"><div class="tk-pb-n"><b>'+esc(u.name)+'<span class="tk-ub-role">Admin</span></b></div><div class="tk-pb-a"><span class="erp-badge green">All brands always</span></div></div>';
         const v=ubVal(u),ok=u.set&&!ubPick.has(u.id);
-        const chip=(id,t,col)=>'<button type="button" class="tk-pb-c'+(v===id?" on "+(id==="ALL"?"both":"co"):"")+'" style="--bc:'+esc(col||"#00434d")+'" data-ubb="'+esc(u.id)+'|'+esc(id)+'">'+esc(t)+'</button>';
+        const chip=(id,t,col)=>'<button type="button" class="tk-pb-c'+(v===id?" on "+(id==="ALL"?"both":"co"):"")+'" style="--bc:'+esc(col||"#1a4170")+'" data-ubb="'+esc(u.id)+'|'+esc(id)+'">'+esc(t)+'</button>';
         return '<div class="tk-pb-r tk-ub-r'+(ok?" ok":"")+'"><div class="tk-pb-n"><b>'+esc(u.name)+'<span class="tk-ub-role">'+esc(UB_ROLE[u.role]||u.role)+'</span></b>'+
           (u.set?'<small>Now: '+esc(ubCur(u)==="ALL"?"Both (all brands)":name(ubCur(u))+" only")+'</small>':'<small style="color:#b45309;font-weight:700">Not set yet</small>')+'</div>'+
           '<div class="tk-pb-a"><span class="tk-pb-cs">'+C.map(c=>chip(c.id,c.name,c.color)).join("")+chip("ALL","Both")+'</span>'+
