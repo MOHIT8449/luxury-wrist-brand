@@ -4,6 +4,9 @@
 `lwb_rate_packs.free_bottle` (edited in Rate & Scheme > Landing) was only visible there and in the All Listings side panel. `LWBLandingList.freeTxt` ("3 free bottles on 28")
 now shows it in the Rate list (popup, image column, two Excel columns), in the Landing & Rate box of All Listings, and `rates.html` Update rate names the number. Display only:
 the landing already takes the free bottles off. Checked with the 1-11 Nov 2026 STTS file: the company paid 16.89 per free 250 ml bottle, landing uses 17.16. Test: `tests/landing-list`.
+- `rates.html` > Landing > **Landing image** (`LWBLandingList.openBreakup`): tick categories, picture with Category, SKU pack, GR, MEPD, OMS, ROI, Landing (QPS column only when a pack has it).
+  Figures are the Landing table's own (main ROI included, with paise); needs a saved page. Main ROI became 5 on 23 Dec: Rate list takes ROI off once in either position of the switch, but
+  grade margins with the grade ROI button on add Party ROI on top of a landing that already has the main ROI (open question to Mohit).
 
 ## 23 December 2026 — Shop Location search finds self pickup parties (Mohit)
 A party whose every PO is SELF PICKUP is not in Pending, so a salesman searching its name only saw "No party matches". `lwb_party_shop_pickup()`

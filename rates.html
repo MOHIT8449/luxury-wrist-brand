@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261219od"></script>
   <script src="pack-match.js"></script>
-  <script src="mepd-scheme.js"></script>
+  <script src="mepd-scheme.js"></script><script src="landing-list.js?v=20261223fc"></script>
   <script src="erp-embed.js"></script>
   <script src="slab-image.js"></script>
   <style>
@@ -576,7 +576,8 @@
       const shown=packs.filter(packShown).length;
       el("tabInfo").textContent=(shown<packs.length?shown+" of "+packs.length+" shown · ":"")+packs.filter(p=>p.active!==false).length+" packs";
       const td=(l,v,cls)=>'<td data-l="'+l+'"'+(cls?' class="'+cls+'"':"")+">"+v+"</td>";
-      let h='<table class="rt-table rt-grid"><thead><tr><th>#</th><th class="l">PACK</th><th>CASE<br>CONFIG</th><th>GR</th><th>MEPD %</th><th>MEPD</th><th>FREE<br>BOTTLE</th><th>OMS</th><th>QPS</th><th>ROI</th><th>LANDING</th>'+
+      let h=(packs.length?'<div class="sl-head"><div><b>Landing list</b><small>Choose categories and send as an image</small></div><span class="grow"></span><button type="button" class="sl-btn" id="landImg">Landing image</button></div>':"")+
+        '<table class="rt-table rt-grid"><thead><tr><th>#</th><th class="l">PACK</th><th>CASE<br>CONFIG</th><th>GR</th><th>MEPD %</th><th>MEPD</th><th>FREE<br>BOTTLE</th><th>OMS</th><th>QPS</th><th>ROI</th><th>LANDING</th>'+
         "<th>ACTIVE</th></tr></thead><tbody>";
       packs.forEach((r,i)=>{
         if(!packShown(r))return;
@@ -595,6 +596,12 @@
         '<textarea id="pasteBox" rows="8" style="width:100%;font:12px monospace"></textarea><div style="margin-top:6px"><button type="button" class="rt-add" style="margin:0;border-style:solid;background:var(--erp-red);color:#fff;border-color:var(--erp-red)" id="pasteApply">Fill packs</button> <button type="button" class="rt-add" style="margin:0" id="pasteClose">Close</button></div></div>';
       el("box").innerHTML=h;
       if(!packs.length)el("box").insertAdjacentHTML("afterbegin",'<div class="erp-empty">No packs yet. Use "PO Maker backup import" above to bring in old data, or click "+ New pack".</div>');
+    }
+    /* Landing image (Mohit, 23 Dec 2026): category, pack, GR, MEPD, OMS, ROI and landing of the ticked categories (landing-list.js). */
+    async function openLandImage(){
+      if(isDirty()){await ERPShell.alert("Other changes on this page are not saved yet. Click Save first, then make the image.");return}
+      const groups=LWBLandingList.breakup(packs,{cats:packCats,parts:p=>{const c=calcLanding(p);return {mepd:r2(c.E),oms:r2(c.G),qps:n(p.qps),roi:p.roi!=null&&p.roi!==""?n(p.roi):n(settings.roi_main),land:r2(c.J)}}});
+      LWBLandingList.openBreakup({groups,pick:catF,date:LWBDate.d(LWBMepd.day()),day:LWBMepd.day()});
     }
     // Plain words for a slab rule: "Party has JAGDISH · Transport = SELF PICKUP · 3,000 kg or more"
     function slabWhen(x){
@@ -1156,6 +1163,7 @@
       if(e.target.id==="slabPasteOpen"){slabPasteOpen=true;render();const t=el("slabPasteBox");if(t)t.focus();return}
       if(e.target.id==="slabPasteClose"){slabPasteOpen=false;render();return}
       if(e.target.id==="slabPasteApply"){applySlabPaste(el("slabPasteBox").value);return}
+      if(e.target.id==="landImg"){openLandImage();return}
       if(e.target.id==="pasteOpen"){pasteOpen=true;render();const t=el("pasteBox");if(t)t.focus();return}
       if(e.target.id==="pasteClose"){pasteOpen=false;render();return}
       if(e.target.id==="pasteApply"){applyPaste(el("pasteBox").value);return}

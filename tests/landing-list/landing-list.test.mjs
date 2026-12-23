@@ -55,3 +55,19 @@ test("popup: ticks, switch, no sideways scroll on a phone, Sales Head has no ROI
     assert.deepEqual(errs,[]);
   }finally{await b.close()}
 });
+
+test("landing image: every line adds up, unfinished packs say why, QPS column only when used",{skip:!chromium&&"playwright not installed"},async()=>{
+  const parts=p=>{const c=calc(p,5);return {mepd:c.E,oms:c.G,qps:p.qps,roi:5,land:c.J}},B=L.breakup(packs,{cats:p=>p.cats,parts});
+  const all=B.flatMap(g=>g.rows);assert.equal(all.length,7);
+  for(const r of all.filter(r=>!r.why))assert.ok(Math.abs(r.gr-r.mepd-r.oms-r.qps-r.roi-r.land)<.001,r.name);
+  assert.equal(all.find(r=>r.name==="NO GR").why,"GR not set");
+  const b=await chromium.launch();try{const p=await b.newPage({viewport:{width:375,height:700}});
+    await p.setContent("<button>x</button>");await p.addScriptTag({content:read("landing-list.js")});
+    await p.evaluate(g=>LWBLandingList.openBreakup({groups:g,pick:"JUICE",date:"x",day:"d"}),B);
+    assert.equal(await p.locator(".lb-r:not(.h)").count(),3);assert.doesNotMatch(await p.locator(".lb-r.h").innerText(),/QPS/);
+    await p.locator(".ll-cats label",{hasText:"CSD"}).click();assert.equal(await p.locator(".lb-r:not(.h)").count(),5);
+    assert.ok(await p.evaluate(()=>{const e=document.querySelector(".ll-list");return e.scrollWidth<=e.clientWidth}));
+    const d=p.waitForEvent("download");await p.locator("#llImg").click();assert.equal((await d).suggestedFilename(),"Landing-list-d.png");
+    assert.ok(await p.evaluate(g=>{g[0].rows[0].qps=2;return LWBLandingList.drawBreakup(g,"x").width},B)===1960);
+  }finally{await b.close()}
+});
