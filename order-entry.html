@@ -842,7 +842,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261219nd"><link rel="stylesheet" href="po-gold-theme.css?v=20261206a">
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
-<script src="brand-filter.js"></script><script src="party-place.js?v=20261222a"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js?v=20261206s"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261218c"></script>
+<script src="brand-filter.js"></script><script src="party-place.js?v=20261222a"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js?v=20261206s"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261223gs"></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
 </head>
 
@@ -3691,7 +3691,7 @@ function calcLanding(r, roi, sku){
   const S = rateSettings;
   const sm = sku && skuMasterByName.get(skuKey(sku));
   const sc = sm && LWBMepd.find(mepdSchemes, sm.category, document.getElementById("orderDate").value);
-  const C=number(r.case_config), D=number(r.gr), F=number(r.free_bottle), H=number(r.qps), I=number(roi!=null?roi:(r.roi!=null?r.roi:S.roi_main));
+  const C=number(r.case_config), D=number(r.gr), F=number(r.free_bottle), H=number(r.qps), I=number(roi);   // landing is without ROI unless ROI is asked for
   const E = D*(sc?number(sc.mepd_pct):blankValue(r.mepd_pct)?S.mepd_pct:number(r.mepd_pct))/100;
   const base = D-E-H-I-(C?D/C:0)*F;
   const P = number(r.slab3_rate);
@@ -4022,7 +4022,7 @@ function updateLandingCells(){
     const rateRaw = row.querySelector(".rate").value;
     const rate = number(rateRaw);
     const sku = row.querySelector(".sku-name").value;
-    const J = calcLanding(pack, null, sku), J5 = calcLanding(pack, rateSettings.roi_landing, sku);
+    const J = calcLanding(pack, 0, sku), J5 = calcLanding(pack, rateSettings.roi_landing, sku);
     cells[0].textContent = formatNumber(r2(J));
     cells[2].textContent = formatNumber(r2(J5));
     setDiffCell(cells[1], rateRaw === "" ? null : rate - J);
