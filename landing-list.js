@@ -31,7 +31,8 @@
     const g=[...by].map(([cat,rows])=>({cat,rows}));
     return g.filter(x=>x.cat!==NOCAT).concat(g.filter(x=>x.cat===NOCAT));
   }
-  const land=(r,on)=>r.base==null?null:r2(r.base-(on?r.roi:0));
+  // Shown in whole rupees, any paise go up (439.55 -> 440, 165.00 -> 165; Mohit, 23 Dec 2026). ROI comes off first, then it is rounded.
+  const land=(r,on)=>r.base==null?null:Math.ceil(r2(r.base-(on?r.roi:0)));
 
   function css(){
     if(document.getElementById("llCss"))return;
@@ -92,7 +93,7 @@
       c.fillStyle="#ffeadd";c.fillRect(0,y,W,CH);t(g.cat,P,y+CH/2+1,"700 15px","#102947");y+=CH;
       g.rows.forEach(r=>{const l=land(r,on);
         t(r.name,P,y+RH/2,"500 16px","#212121","left",XG-P-100);t(r.gr>0?gr(r.gr):"—",XG,y+RH/2,"500 16px","#5b6675","right");
-        t(l==null?r.why:"₹"+rs(l,2),W-P,y+RH/2,l==null?"500 14px":"700 17px",l==null?"#b84300":"#102947","right");
+        t(l==null?r.why:"₹"+rs(l,0),W-P,y+RH/2,l==null?"500 14px":"700 17px",l==null?"#b84300":"#102947","right");
         c.fillStyle="#e7eaf0";c.fillRect(0,y+RH-1,W,1);y+=RH})});
     return cv;
   }
@@ -134,7 +135,7 @@
       const list=shown(),k=new Set(list.flatMap(g=>g.rows)).size;
       $("llList").innerHTML=list.length?'<table class="ll-t" data-cf-off><colgroup><col><col class="g"><col class="l"></colgroup><thead><tr><th>Pack</th><th>GR</th><th>Landing</th></tr></thead><tbody>'+
         list.map(g=>'<tr class="c"><td colspan="3">'+esc(g.cat)+"</td></tr>"+g.rows.map(r=>{const l=land(r,on);
-          return "<tr><td>"+esc(r.name)+'</td><td class="g">'+(r.gr>0?gr(r.gr):"—")+'</td><td class="l">'+(l==null?'<small class="no">'+esc(r.why)+"</small>":"<b>₹"+rs(l,2)+"</b>"+(on&&!r.roi?"<small>No ROI</small>":""))+"</td></tr>"}).join("")).join("")+"</tbody></table>"
+          return "<tr><td>"+esc(r.name)+'</td><td class="g">'+(r.gr>0?gr(r.gr):"—")+'</td><td class="l">'+(l==null?'<small class="no">'+esc(r.why)+"</small>":"<b>₹"+rs(l,0)+"</b>"+(on&&!r.roi?"<small>No ROI</small>":""))+"</td></tr>"}).join("")).join("")+"</tbody></table>"
         :'<div class="ll-none">'+(groups.length?"Tick a category to see its packs.":"No rate pack found.")+"</div>";
       if(o.canRoi)$("llRoiT").textContent=on?"With ROI":"Without ROI";
       const rois=[...new Set(list.flatMap(g=>g.rows).map(r=>r.roi).filter(v=>v>0))];
