@@ -32,7 +32,7 @@
     .tc-table td.n,.tc-table th.n{text-align:right;white-space:nowrap}
     .tc-table td small{display:block;color:var(--erp-muted);font-size:12px}
     .tc-tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
-    .t-ok{background:#e3f5ec;color:#13824a}.t-diff{background:#fdf0dc;color:#9a5b00}.t-miss{background:#fdecef;color:#b3122b}.t-extra{background:#e6efff;color:#1d5fbf}
+    .t-ok{background:#e3f5ec;color:#13824a}.t-diff{background:#fdf0dc;color:#9a5b00}.t-miss{background:#fdecef;color:#b3122b}.t-extra{background:#e6efff;color:#235695}
     .t-guess{background:#fdf0dc;color:#9a5b00}
     .tc-err{background:#ffebeb;color:#9b2020;padding:14px 16px;border-radius:8px;margin-bottom:14px;white-space:pre-wrap}
     .tc-note{font-size:14px;color:var(--erp-muted);margin:10px 2px 0}
@@ -45,7 +45,7 @@
     .tc-tot b{font-size:24px;font-weight:800}
     .tc-tot small{display:block;color:var(--erp-muted);font-size:13px;margin-top:4px}
     .gap{color:#c8102e;font-weight:700}
-    .tc-views{margin:-4px 0 12px}.tc-views [aria-pressed=true]{background:#e6f0f0;border-color:#00434d;color:#00434d}
+    .tc-views{margin:-4px 0 12px}.tc-views [aria-pressed=true]{background:#e6ebf0;border-color:#1a4170;color:#1a4170}
     @media(max-width:800px){.tc-tot{grid-template-columns:1fr}}
     @media(max-width:1100px){.tc-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:640px){.tc-kpis{grid-template-columns:1fr 1fr}.tc-bar label{flex:1 1 140px}.tc-bar input{width:100%}}
@@ -230,7 +230,7 @@
 
     /* ---------- screen ---------- */
     const KIND={ok:["Matched","t-ok","#13824a"],diff:["Amount differs","t-diff","#b26b00"],miss:["Loaded / delivered, no Tally bill","t-miss","#c8102e"],
-      notreg:["Bill no. entered, not in Sales Register","t-miss","#8a1c7c"],extra:["Tally bill, no ERP PO","t-extra","#1d5fbf"]};
+      notreg:["Bill no. entered, not in Sales Register","t-miss","#1a4170"],extra:["Tally bill, no ERP PO","t-extra","#235695"]};
     function render(){
       const n=k=>result.filter(r=>r.kind===k).length;
       const kpi=(k,title,big,small,c)=>'<button type="button" class="tc-kpi" data-show="'+k+'" aria-pressed="'+(show===k)+'" style="--c:'+c+'"><h3>'+title+'</h3><div class="big">'+big+'</div><small>'+small+"</small></button>";
@@ -243,7 +243,7 @@
       let h='<section class="tc-tot'+(Math.abs(gap)>1?" bad":"")+'"><div><h3>PO sales (ERP)</h3><b>'+rs(poT)+'</b><small>'+orders.length+' POs dispatched '+nice(el("from").value)+' to '+nice(el("to").value)+'</small></div>'+
         '<div><h3>Tally sales (Sales Register)</h3><b>'+rs(tlT)+'</b><small>'+(bills.length-skipped.length)+' bills, '+nice(ds[0])+' to '+nice(ds[ds.length-1])+(skipped.length?' · '+skipped.length+' skipped name'+(skipped.length>1?'s':'')+' left out':'')+'</small></div>'+
         '<div><h3>Difference (Tally − PO)</h3><b>'+rs(r2(tlT-poT))+'</b><small>'+(gstT?'GST on matched bills '+rs(gstT)+' · ':'')+(Math.abs(gap)>1?'<span class="gap">Not explained: '+rs(gap)+'</span> (see the bills below)':'All explained')+'</small></div></section>';
-      h+='<div class="tc-kpis">'+kpi("all","Dispatched POs",orders.length,bills.length+" Tally bills in file","#1f2a37")+
+      h+='<div class="tc-kpis">'+kpi("all","Dispatched POs",orders.length,bills.length+" Tally bills in file","#1b2f4b")+
         kpi("miss",KIND.miss[0],n("miss"),sum("miss"),KIND.miss[2])+kpi("notreg",KIND.notreg[0],n("notreg"),sum("notreg"),KIND.notreg[2])+kpi("diff",KIND.diff[0],n("diff"),"ERP "+sum("diff"),KIND.diff[2])+
         kpi("extra",KIND.extra[0],n("extra"),sum("extra"),KIND.extra[2])+kpi("ok",KIND.ok[0],n("ok"),sum("ok"),KIND.ok[2])+"</div>"+
         '<div class="tc-views"><button type="button" class="tc-btn sm" data-show="party" aria-pressed="'+(show==="party")+'">Party wise: PO vs Tally</button></div>';

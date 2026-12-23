@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 23 December 2026 - Logo colours on the whole website and ERP (Mohit)
+Black / lime (and the older teal / gold left in pages) is now navy `#102947` (from the logo), neon orange `#ff6a13` and white. `lwb-neon.css` is still the
+last sheet on every page and holds the tokens (`--nl-navy`, `--nl-orange`, `--nl-deep`, ...). Hard-coded colours in all pages, scripts, charts, print layouts
+and the daily WhatsApp image were changed too. Orange surfaces carry navy text; orange words on white use `#b84300` (the neon shade is too light to read).
+The home page and Cashbook joined (Cashbook is white unless Dark is picked); Fleet tracking opens with the light map. Table heads navy, breadcrumb slate on white.
+Kept on purpose: red / green / amber status colours, the logo itself, partner brand colours, photos and truck art, WhatsApp green, the ECRS order image
+(same green card as the Excel). Test: `tests/theme-colours` fails when an old theme colour comes back.
+
 ## 22 December 2026 — User Activity: who works when, outcomes and a log (Mohit)
 New page `user-activity.html` (Admin menu, Reports, Module Search; Admin only, also in the database). Heatmap user x hour or day, Outcomes card
 (approved / added / edited / deleted-cancelled / rejected, % against the previous period) and a log with who decided. Press a square, name or outcome

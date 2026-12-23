@@ -1,13 +1,13 @@
 /* Public LWB identity. Keep partner logos and semantic status colours. */
-:root:root{--teal:#102947;--teal2:#193c62;--teal-2:#193c62;--paper:#fff;--ink:#102947;--muted:#52647b;--line:#d9e1eb;--gold-dk:#97481f;--c-pri:#102947;--c-acc:#b26336;--c-pri-2:#98471e;--c-soft:#f5f8fc;--c-ink:#102947;--bg:#fff}
+:root:root{--teal:#102947;--teal2:#1a4170;--teal-2:#1a4170;--paper:#fff;--ink:#102947;--muted:#52647b;--line:#d9e1eb;--gold-dk:#b84300;--c-pri:#102947;--c-acc:#ff6a13;--c-pri-2:#b84300;--c-soft:#f5f8fc;--c-ink:#102947;--bg:#fff}
 .lwb-id{display:inline-flex;align-items:center;gap:10px;color:#102947;vertical-align:middle;text-align:left;box-sizing:border-box;max-width:100%}
 .lwb-id img,.brand .lwb-id img{width:clamp(64px,7vw,100px);height:auto;flex:none}
-.lwb-id b,.brand .lwb-id b{color:#102947;border-left:1px solid #b26336;padding-left:10px;font:800 14px/1.06 Montserrat,Arial,sans-serif;letter-spacing:0;text-transform:uppercase;white-space:nowrap}
+.lwb-id b,.brand .lwb-id b{color:#102947;border-left:1px solid #ff6a13;padding-left:10px;font:800 14px/1.06 Montserrat,Arial,sans-serif;letter-spacing:0;text-transform:uppercase;white-space:nowrap}
 header.top,.lwb-share{background:white;border-bottom:1px solid #dce2ea}
 .lwb-share small,.top .home{color:#102947;border-color:#c9d3df}
 footer .wm-foot,.panel-logo.wm{padding:12px 16px;background:white;border-radius:6px}
 .btn-login,.btn.btn-pri,.btn.btn-gold,.btn.btn-teal{background:#102947;color:white;border:1px solid #102947;box-shadow:none;border-radius:7px}
-.btn-login:hover,.btn.btn-pri:hover,.btn.btn-gold:hover,.btn.btn-teal:hover{background:#8e431f;color:white}
+.btn-login:hover,.btn.btn-pri:hover,.btn.btn-gold:hover,.btn.btn-teal:hover{background:#a33b00;color:white}
 .btn.btn-line{color:#102947;border-color:#102947}
 .hb:has(.lwb-fleet){padding:0;background:white}
 .hb:has(.lwb-fleet) .wrap{width:100%;max-width:1560px}
@@ -16,20 +16,20 @@ footer .wm-foot,.panel-logo.wm{padding:12px 16px;background:white;border-radius:
 .hb:has(.lwb-fleet) .hb-card:before,.hb:has(.lwb-fleet) .hb-card:after{display:none}
 .hb:has(.lwb-fleet) .hb-copy{width:44%;padding:44px 0 38px 5%;color:#102947}
 .hb:has(.lwb-fleet) .lwb-fleet{position:absolute;inset:0 0 0 auto;width:75%;height:100%;object-fit:cover;object-position:69% center;mask-image:linear-gradient(90deg,transparent 9%,black 37%);z-index:-1}
-.lwb-kicker{display:flex;gap:12px;align-items:center;font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:#93461e;font-weight:700}
+.lwb-kicker{display:flex;gap:12px;align-items:center;font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:#b84300;font-weight:700}
 .lwb-kicker:before{content:"";height:2px;width:30px;background:currentColor}
 .hb:has(.lwb-fleet) .hb-copy #hero-title{font:800 clamp(50px,5.5vw,86px)/1 Montserrat,Arial,sans-serif;letter-spacing:-.06em;color:#102947;margin:20px 0 14px}
-.lwb-sub{color:#9c4e25;font-size:clamp(17px,1.72vw,26px);font-weight:700;line-height:1.2}
+.lwb-sub{color:#b84300;font-size:clamp(17px,1.72vw,26px);font-weight:700;line-height:1.2}
 .hb:has(.lwb-fleet) .hb-copy p.lead{color:#344861;margin:16px 0;max-width:410px;line-height:1.55;font-size:16px}
 .hb:has(.lwb-fleet) .hb-copy .btn-ghost{color:#102947;border:1px solid #9faec2;background:white;border-radius:7px}
 .hb:has(.lwb-fleet) .hb-copy .note,.hb:has(.lwb-fleet) .hb-copy .note a{color:#465970}.hb:has(.lwb-fleet) .hb-copy .note a{font-weight:700}
 .hb:has(.lwb-fleet) .hb-copy .btns{display:flex;gap:10px;flex-wrap:wrap}
-.bs-dots button[aria-selected=true]{background:#a95327}
+.bs-dots button[aria-selected=true]{background:#ff6a13}
 .brand-panel:before{background:linear-gradient(90deg,#102947f5,#102947a8)}
 .form-side,.login-box{background:#fff}.login-box{border:1px solid #dce2ea}
 .login-box .secondary,.wa-icon{background:#f3f6fa;border-color:#d4dfed}
 .wa-brand .lwb-id{background:white;padding:8px}
-#loginButton:hover,#waButton:hover,#otpButton:hover{background:#96461e;color:white}
+#loginButton:hover,#waButton:hover,#otpButton:hover{background:#a33b00;color:white}
 .topbar .logo img{object-fit:contain;background:white;border-radius:3px}
 @media(max-width:960px){
  .lwb-id,.brand .lwb-id{gap:6px}.lwb-id b,.brand .lwb-id b{font-size:11px;padding-left:6px}
@@ -43,4 +43,4 @@ footer .wm-foot,.panel-logo.wm{padding:12px 16px;background:white;border-radius:
 }
 @media(max-width:360px){.top .lwb-id img{width:54px}.top .lwb-id b{font-size:10px}.top>.wrap{gap:5px}.top .home{padding:7px 3px}}
 .hb .hb-copy .btns .btn.btn-pri{background:#102947!important;color:#fff!important;box-shadow:none!important;border-color:#102947!important}
-.hb .hb-copy .btns .btn.btn-pri:hover{background:#90451f!important}
+.hb .hb-copy .btns .btn.btn-pri:hover{background:#a33b00!important}

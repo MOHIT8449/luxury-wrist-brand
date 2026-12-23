@@ -226,7 +226,7 @@
       if(!list.length){h.hidden=true;return}
       const by=new Map();list.forEach(c=>{const k=c.called_by_name||"Staff";by.set(k,(by.get(k)||0)+1)});
       const ok=n("ORDER_TAKEN"),p=Math.round(ok/list.length*100);
-      h.innerHTML='<section><h3>Call results<small>chosen dates</small></h3>'+V.donut([["Order taken",ok,"#0f7a43"],["Will order later",n("WILL_ORDER"),"#1d5fbf"],["No order",n("NO_ORDER"),"#c4231d"],["Not reachable",n("NOT_REACHABLE"),"#9aa5a8"]],p+"%","order taken")+'</section>'+
+      h.innerHTML='<section><h3>Call results<small>chosen dates</small></h3>'+V.donut([["Order taken",ok,"#0f7a43"],["Will order later",n("WILL_ORDER"),"#235695"],["No order",n("NO_ORDER"),"#c4231d"],["Not reachable",n("NOT_REACHABLE"),"#8e9fb4"]],p+"%","order taken")+'</section>'+
         '<section><h3>Calls per person<small>chosen dates</small></h3>'+V.top([...by.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>[x[0],x[1]]),v=>fmt(v)+" calls")+'</section>';
       h.hidden=false;
     }

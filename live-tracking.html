@@ -15,42 +15,42 @@
   <script src="sales-common.js"></script>
   <style>
     .lt-grid{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:14px;align-items:start}
-    .lt-map{height:calc(100vh - 230px);min-height:420px;border-radius:var(--erp-r,10px);border:1px solid var(--erp-line);overflow:hidden;position:sticky;top:calc(var(--erp-top) + 12px);background:#e9eef0}
+    .lt-map{height:calc(100vh - 230px);min-height:420px;border-radius:var(--erp-r,10px);border:1px solid var(--erp-line);overflow:hidden;position:sticky;top:calc(var(--erp-top) + 12px);background:#e9ecf0}
     .lt-side{display:grid;gap:10px;max-height:calc(100vh - 230px);min-height:420px;overflow-y:auto;padding-right:2px}
     .lt-card{background:#fff;border:1px solid var(--erp-line);border-radius:var(--erp-r,10px);padding:11px 12px;display:grid;gap:7px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
-    .lt-card:hover,.lt-card.on{border-color:var(--lwb-gold,#c9b26a);box-shadow:0 0 0 3px rgba(201,178,106,.18)}
+    .lt-card:hover,.lt-card.on{border-color:var(--lwb-gold,#ff6a13);box-shadow:0 0 0 3px rgba(255,106,19,.18)}
     .lt-top{display:flex;gap:8px;align-items:center}
     .lt-top b{font-size:14.5px}.lt-top .grow{flex:1}
     .lt-av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;flex:none}
     .lt-meta{font-size:12px;color:var(--erp-muted)}
-    .lt-meta a{color:var(--erp-blue,#1d5fbf);text-decoration:none;font-weight:600}
+    .lt-meta a{color:var(--erp-blue,#235695);text-decoration:none;font-weight:600}
     .lt-order{border-top:1px dashed var(--erp-line);padding-top:7px;display:grid;gap:5px}
     .lt-order .p{font-weight:600;font-size:13px}
     .lt-steps{display:flex;flex-wrap:wrap;gap:4px}
-    .lt-steps span{font-size:11px;font-weight:600;border-radius:12px;padding:3px 8px;background:#f0f2f1;color:#8a9696;white-space:nowrap}
+    .lt-steps span{font-size:11px;font-weight:600;border-radius:12px;padding:3px 8px;background:#f0f1f2;color:#7a8ea6;white-space:nowrap}
     .lt-steps span.done{background:#e3f3ea;color:#17643a}
-    .lt-steps span.now{background:var(--lwb-gold-soft,#f7f1de);color:var(--lwb-gold-deep,#7a6420);box-shadow:inset 0 0 0 1px var(--lwb-gold,#c9b26a)}
-    .lt-eta{font-size:12.5px;font-weight:600;color:var(--lwb-teal,#002f37)}
+    .lt-steps span.now{background:var(--lwb-gold-soft,#fff3eb);color:var(--lwb-gold-deep,#b84300);box-shadow:inset 0 0 0 1px var(--lwb-gold,#ff6a13)}
+    .lt-eta{font-size:12.5px;font-weight:600;color:var(--lwb-teal,#102947)}
     .lt-eta small{font-weight:400;color:var(--erp-muted)}
-    .lt-link{background:none;border:0;padding:0;color:var(--erp-blue,#1d5fbf);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+    .lt-link{background:none;border:0;padding:0;color:var(--erp-blue,#235695);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
     .lt-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
     .lt-tools .grow{flex:1}
-    .lt-banner{padding:10px 12px;border-radius:8px;background:var(--lwb-gold-soft,#f7f1de);color:#5d4d17;font-size:13px;border:1px solid #eadcae}
-    .lt-banner.info{background:#eef5f6;color:#24474d;border-color:#d3e3e5}
+    .lt-banner{padding:10px 12px;border-radius:8px;background:var(--lwb-gold-soft,#fff3eb);color:#b84300;font-size:13px;border:1px solid #ffb385}
+    .lt-banner.info{background:#eef2f6;color:#24364d;border-color:#d3dbe5}
     .lt-set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
     .lt-set label{display:block;font-size:12px;font-weight:600;color:#4b5763;margin-bottom:4px}
     .lt-set input[type=time],.lt-set input[type=number]{width:100%;box-sizing:border-box;height:38px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 10px;font:inherit}
     .lt-set .wide{grid-column:1/-1}
     .lt-roles{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:13px}
     .lt-roles label{display:flex;gap:6px;align-items:center;font-weight:500;margin:0}
-    .lt-pin{position:absolute;inset:auto 10px 10px 10px;z-index:500;background:var(--lwb-teal,#002f37);color:#fff;padding:9px 12px;border-radius:8px;font-size:13px;display:flex;gap:10px;align-items:center}
+    .lt-pin{position:absolute;inset:auto 10px 10px 10px;z-index:500;background:var(--lwb-teal,#102947);color:#fff;padding:9px 12px;border-radius:8px;font-size:13px;display:flex;gap:10px;align-items:center}
     .lt-pin button{margin-left:auto}
     .lt-card.bad{border-left:4px solid #d92d20}
     .lt-card.gone{border-left:4px solid #98a2b3}
-    .lt-first{font-weight:700;color:var(--lwb-teal,#002f37)}
+    .lt-first{font-weight:700;color:var(--lwb-teal,#102947)}
     .lt-filt{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 8px}
     .lt-filt button{border:1px solid var(--erp-line);background:#fff;border-radius:14px;padding:4px 10px;font:600 12px/1.2 inherit;cursor:pointer;color:#344}
-    .lt-filt button.on{background:var(--lwb-teal,#002f37);color:#fff;border-color:var(--lwb-teal,#002f37)}
+    .lt-filt button.on{background:var(--lwb-teal,#102947);color:#fff;border-color:var(--lwb-teal,#102947)}
     .lt-filt button.red b{color:#d92d20}.lt-filt button.on.red b{color:#ffd1cc}
     #kpis .sl-kpi.bad{border-color:#f5b7b1;background:#fff5f4;cursor:pointer}#kpis .sl-kpi.bad b{color:#b42318}
     .lt-mk{display:grid;place-items:center;border-radius:50%;color:#fff;font:700 12px/1 var(--erp-font,Arial);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
@@ -117,7 +117,7 @@
   <script>
     const S=LWBSales,{client,el,esc,fmt}=S;
     const ROLE={driver:"Driver",sales:"Salesman",accounts:"Accounts",warehouse:"Godown",transport:"Transport",manager:"Sales Head",admin:"Admin"};
-    const COLOR={driver:"#00434d",sales:"#1d5fbf",accounts:"#7b4fb5",warehouse:"#b26b00",transport:"#2f7d5b",manager:"#a33a5a",admin:"#444"};
+    const COLOR={driver:"#1a4170",sales:"#235695",accounts:"#3a6496",warehouse:"#b26b00",transport:"#2f7d5b",manager:"#a33a5a",admin:"#444"};
     const STEPS=[["LEFT_GODOWN","Left godown"],["ON_WAY","On the way"],["REACHED_PARTY","Reached"],["DELIVERY_REPORT","Delivered"],["LEFT_PARTY","Left party"]];
     const STALE_MIN=10;
     let me=null,data=null,today={},filt="all",tab="drivers",map=null,layer=null,trailLayer=null,liveTrails=null,trailCache=new Map(),markers=new Map(),focus="",pinMode=null,fitted=false,timer=null;
@@ -249,7 +249,7 @@
       layer.clearLayers();markers.clear();
       const pts=[],s=data.settings;
       if(s.godown_lat!=null){
-        L.circle([s.godown_lat,s.godown_lng],{radius:s.godown_radius_m,color:"#c9b26a",weight:1.5,fillOpacity:.08}).addTo(layer);
+        L.circle([s.godown_lat,s.godown_lng],{radius:s.godown_radius_m,color:"#ff6a13",weight:1.5,fillOpacity:.08}).addTo(layer);
         L.marker([s.godown_lat,s.godown_lng],{icon:icon("🏭","lt-sq",30),zIndexOffset:-100}).bindTooltip("Godown",{className:"lt-tip"}).addTo(layer);
         pts.push([s.godown_lat,s.godown_lng]);
       }
@@ -302,7 +302,7 @@
         L.polyline(line,{color:COLOR.driver,weight:3,opacity:.45}).addTo(liveTrails);
         // Last ~15 min brighter, so the live leg stands out.
         const recent=c.points.filter(x=>now-new Date(x[2])<15*6e4).map(x=>[x[0],x[1]]);
-        if(recent.length>=2)L.polyline(recent,{color:"#1465d4",weight:4,opacity:.85}).addTo(liveTrails);
+        if(recent.length>=2)L.polyline(recent,{color:"#235695",weight:4,opacity:.85}).addTo(liveTrails);
       }
     }
     function select(key){
@@ -319,7 +319,7 @@
       L.polyline(line,{color:col,weight:4,opacity:.75}).addTo(trailLayer);
       L.circleMarker(line[0],{radius:6,color:col,fillColor:"#fff",fillOpacity:1}).bindTooltip("Start "+time(t.points[0][2]),{className:"lt-tip"}).addTo(trailLayer);
       const NAME={LEFT_GODOWN:"Left godown",REACHED_PARTY:"Reached",DELIVERY_REPORT:"Delivery report",LEFT_PARTY:"Left",BACK_GODOWN:"Back at godown"};
-      for(const e of t.events||[])if(e.lat!=null)L.circleMarker([e.lat,e.lng],{radius:5,color:"#7a6420",fillColor:"#c9b26a",fillOpacity:1})
+      for(const e of t.events||[])if(e.lat!=null)L.circleMarker([e.lat,e.lng],{radius:5,color:"#b84300",fillColor:"#ff6a13",fillOpacity:1})
         .bindTooltip(time(e.at)+" · "+NAME[e.event]+(e.party_name?" "+esc(e.party_name):""),{className:"lt-tip"}).addTo(trailLayer);
       map.fitBounds(line,{padding:[30,30]});
       ERPShell.toast((p?p.name:"Route")+": "+line.length+" points today");

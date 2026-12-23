@@ -20,12 +20,12 @@
     .vr-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
     .vr-bar .grow{flex:1}
     .vr-tab{border:1.5px solid var(--erp-line);border-radius:99px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;background:#fff;color:var(--erp-ink);cursor:pointer}
-    .vr-tab.on{background:#002f37;border-color:#002f37;color:#fff}
+    .vr-tab.on{background:#102947;border-color:#102947;color:#fff}
     .vr-tab span{font-weight:700;opacity:.75}
     .vr-tab.sm{padding:3px 10px;font-size:12.5px}
     .vr-sub{display:inline-flex;gap:4px}
     .vr-kpis .sl-kpi.zone{cursor:pointer}
-    .vr-kpis .sl-kpi.zone.on{border-color:#002f37;box-shadow:inset 0 -3px 0 #002f37}
+    .vr-kpis .sl-kpi.zone.on{border-color:#102947;box-shadow:inset 0 -3px 0 #102947}
     .vr-wrap{background:#fff;border:1px solid var(--erp-line);border-radius:8px;overflow:hidden}
     .vr-t{width:100%;border-collapse:collapse;font-size:13.5px}
     .vr-t th{background:#f4f6f8;text-align:left;font-size:11.5px;font-weight:700;color:#4b5763;text-transform:uppercase;letter-spacing:.3px;padding:7px 10px;white-space:nowrap}
@@ -78,11 +78,11 @@
     .vr-t tr.vr-fill td{background:#fff8ec;padding:7px 10px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--erp-ink);font-weight:600}
     .vr-fill .fb{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
     .vr-fill label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
-    .vr-pick{width:17px;height:17px;margin:0 8px 0 0;vertical-align:-3px;accent-color:#002f37}
+    .vr-pick{width:17px;height:17px;margin:0 8px 0 0;vertical-align:-3px;accent-color:#102947}
     .vr-t tr.vr-po.pickable{cursor:pointer}
     .vr-dlg{border:0;border-radius:12px;padding:0;width:min(420px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.3)}
     .vr-dlg[open]{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100vh - 32px);overflow:auto;z-index:1001}
-    .vr-shade{position:fixed;inset:0;background:rgba(0,20,25,.45);z-index:1000}
+    .vr-shade{position:fixed;inset:0;background:rgba(8,23,43,.45);z-index:1000}
     .vr-dlg form{padding:16px 18px;display:grid;gap:10px}
     .vr-dlg h3{margin:0;font-size:17px}.vr-dlg p{margin:0;font-size:12.5px;color:var(--erp-muted)}
     .vr-dlg label{display:grid;gap:4px;font-size:12px;font-weight:700;color:#4b5763}
@@ -198,7 +198,7 @@
       if(BB.get()||list.length<2){box.hidden=true;box.innerHTML="";return}
       box.hidden=false;
       box.innerHTML=list.map(c=>{const rs=ALL.filter(r=>LWBBrand.has((INFO.get(r.order_id)||{}).b,c.id)),t=sum(rs);
-        return '<button type="button" class="vr-brand" data-b="'+esc(c.id)+'" style="--bc:'+esc(c.color||"#2362a4")+'"><span class="nm">'+esc(c.name)+'</span><span class="q">'+esc(fq(t.qDel))+'</span><small>delivered · '+fmt(t.pos)+" PO · "+ton(t.kgLoaded)+" T loaded"+(t.pend?" · "+fmt(t.pend)+" pending":"")+'</small><span class="grow"></span></button>'}).join("");
+        return '<button type="button" class="vr-brand" data-b="'+esc(c.id)+'" style="--bc:'+esc(c.color||"#235695")+'"><span class="nm">'+esc(c.name)+'</span><span class="q">'+esc(fq(t.qDel))+'</span><small>delivered · '+fmt(t.pos)+" PO · "+ton(t.kgLoaded)+" T loaded"+(t.pend?" · "+fmt(t.pend)+" pending":"")+'</small><span class="grow"></span></button>'}).join("");
     }
     const ZONES={GODOWN:"Godown Delivery",SELF:"Self Pickup",DIRECT:"Direct Dispatch"};
     let zone="GODOWN";
