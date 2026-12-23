@@ -3,6 +3,18 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Gate Pass: bill number + amount typed and matched before Out for delivery (23 Dec 2026)
+
+- Mohit (voice): the Gate Pass holder takes every bill, enters number and amount, only then the driver leaves. His choice: it must match the bill Accounts entered.
+- `gate-pass.html` > Out: one line per bill under each PO (a PO with bills of two firms has two lines). Accounts' number is hidden from the person who types, and the check says only which part is wrong. The "Tally bill given" tick and the Cases counted / Pallet ticks are gone (Mohit: only bill number and amount), and Out for delivery is one press without a popup; ↩ takes it back.
+- `lwb_gate_bill_check_setup.sql`: `lwb_gate_bill_info / _check / _tell`, `lwb_gate_out_bills` (checks again, then the old `lwb_gate_out`), table `lwb_gate_bill_entries` (what was typed). Last digits of the number are enough, amount within ₹1; an old bill saved without amount is matched by number.
+- `lwb_gate_out` is closed to logins, so the entry cannot be skipped. If `lwb_gate_pass_setup.sql` is run again, run this file after it. Admin's Out for delivery in the PO list (backup) has no bill entry.
+- Mismatch: Tell Accounts -> bell `GATE_BILL` (Accounts + Admin). Accounts corrects the bill; the gate page checks again by itself every 20 seconds.
+- Dashboard of the holder: boxes only (`gate-dash.js`, `lwb_gate_dash(range)`, read only, quantities, no rupees), Today / Yesterday / Last 7 days, details on tap. His quick icons, name row and duty line are hidden (`body.gd-on`).
+- Phone bottom bar of every Godown Manager: Today, Sales (was Loading), Purchase (was Inward), Stock. Same pages.
+- A purchase vehicle register with pallet and labour forms was built and taken out before going live (Mohit: nothing else to enter).
+- Tests: `tests/gate-bill`, `tests/gate-dash` (SQL + real page).
+
 ## Driver enters goods returned by the party, optional (23 Dec 2026)
 
 - Mohit (voice): the driver may enter it himself; if he does not, the Godown Manager does. Optional now, compulsory later.
