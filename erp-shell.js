@@ -397,6 +397,7 @@
       if(!line){line=document.createElement("div");line.className="erp-save-feedback";line.setAttribute("role","status");root.prepend(line)}
       clearTimeout(line._hide);line.hidden=false;line.textContent=String(text||"");
       line._hide=setTimeout(()=>{line.hidden=true},4500);
+      window.LWBMotion?.done();   // tick on the button that saved
       return Promise.resolve();
     }
     return show(kind,text,opts);
@@ -413,6 +414,7 @@
     t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+MARK[kind||"success"]+'</svg>';
     const span=document.createElement("span");span.textContent=text;t.append(span);
     wrap.append(t);requestAnimationFrame(()=>t.classList.add("show"));
+    if((kind||"success")==="success"&&kindOf(text)==="success")window.LWBMotion?.done();
     setTimeout(()=>{t.classList.remove("show");setTimeout(()=>t.remove(),250)},4200);
   }
   function allowed(item,role){return item.r==="*"||item.r.split(" ").includes(role)}
@@ -825,7 +827,10 @@
     if(!document.getElementById("lwbNeonCss")){
       const theme=document.createElement("link");
       theme.id="lwbNeonCss";theme.rel="stylesheet";theme.media="screen";
-      theme.href="lwb-neon.css?v=20261223nv";document.head.appendChild(theme);
+      theme.href="lwb-neon.css?v=20261223bm";document.head.appendChild(theme);
+      // Button motion (Mohit, 23 Dec 2026): press, ripple, sliding tabs, busy light, tick when saved.
+      const motion=document.createElement("link");motion.id="lwbMotionCss";motion.rel="stylesheet";motion.href="lwb-motion.css?v=20261223bm";document.head.appendChild(motion);
+      const mjs=document.createElement("script");mjs.src="lwb-motion.js?v=20261223bm";mjs.defer=true;document.head.appendChild(mjs);
     }
     const can=h=>groups.some(g=>g.items.some(i=>i.h.split("#")[0]===h));
     const fsBtns='<span class="erp-fs" role="group" aria-label="Text size">'+["A-","A","A+"].map((t,n)=>'<button type="button" data-fs="'+n+'" aria-label="Text size '+t+'">'+t+"</button>").join("")+"</span>";

@@ -536,11 +536,11 @@
     }
     const text=m=>"Dear "+($("#sParty").value.trim()||"Sir")+",\nPlease find our documents: "+m.docs.map(d=>d.name).join(", ")+".\n"+m.link+"\n(Link valid till "+showDate(m.expires_at)+")\n- Luxury Wrist Brand";
     // Send the PDF itself: no link, no message text. The share is logged (channel FILES) and its link stopped at once.
-    async function sendPdf(ch){
+    async function sendPdf(ch,bar){
       const docs=docsOf();if(!docs.length)throw Error("Choose at least one document.");
       const mob=$("#sMob").value.replace(/\D/g,"").slice(-10);if(mob&&!/^[6-9]\d{9}$/.test(mob))throw Error("Mobile number must be 10 digits.");
       const wm=$("#sWm").checked?$("#sWmT").value.trim().slice(0,80):"",msg=$("#sMsg");
-      const pdfs=await buildPdfs(docs,wm,(i,n)=>{msg.textContent="Making PDF "+i+" of "+n+"…"});
+      const pdfs=await buildPdfs(docs,wm,(i,n)=>{msg.textContent="Making PDF "+i+" of "+n+"…";bar&&bar.set(i-1,n)});
       const files=pdfs.map(x=>x.file),phone=ch==="WAPDF"&&mobShare&&(()=>{try{return navigator.canShare({files})}catch(e){return false}})();
       const party=$("#sParty").value.trim();
       const r=await client.rpc("lwb_cdoc_share_create",{p:{doc_ids:pdfs.map(x=>x.doc.id),files:pdfs.flatMap(x=>x.paths),party_name:party,
@@ -559,11 +559,12 @@
         const w=ch==="WAPDF"&&!mobShare?window.open("about:blank","_blank"):null;
         p.el.querySelectorAll("[data-go]").forEach(x=>x.disabled=true);
         btn.setAttribute("aria-busy","true");
-        try{const mob=await sendPdf(ch);
+        const bar=window.LWBMotion&&LWBMotion.progress(btn,"PDF");let made=false;
+        try{const mob=await sendPdf(ch,bar);made=true;
           if(w){const url="https://web.whatsapp.com/send"+(mob?"?phone=91"+mob:"");w.location.href=url}
           await load();renderList();renderKpis();renderShares();
         }catch(e){if(w)w.close();if(e&&e.name!=="AbortError")toast(e.message||String(e),"error");$("#sMsg").textContent="Not sent. "+(e&&e.message||"")}
-        finally{btn.removeAttribute("aria-busy");p.el.querySelectorAll("[data-go]").forEach(x=>x.disabled=false)}
+        finally{bar&&bar.end(made);btn.removeAttribute("aria-busy");p.el.querySelectorAll("[data-go]").forEach(x=>x.disabled=false)}
         return;
       }
       const w=ch==="WHATSAPP"&&!/Android|iPhone|iPad/i.test(navigator.userAgent)?window.open("about:blank","_blank"):null;

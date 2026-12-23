@@ -3,6 +3,16 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 23 December 2026 - Button motion: 12 animations in our colours (Mohit, reference video)
+`lwb-motion.css` + `lwb-motion.js` (`LWBMotion`), loaded after `lwb-neon.css` by `erp-shell.js` and by the public pages (not Cashbook). Look only: no click is
+delayed or blocked. Effects are layers drawn over the control, so page code that rewrites a button is safe. "Reduce motion" on the device turns all off.
+- Website and login: liquid fill (all buttons), Order Now = split arrow (`.lm-split`), Become a Partner = text roll (`data-roll`), Contact Us leans to the mouse (`.lm-mag`).
+- ERP: orange buttons are raised pills (shadow = `--lm-3d`, read by the main-button rule in `lwb-neon.css`), ripple from the touched point, sliding tab pill
+  (groups in `SEG`; a new tab group: add its class there), glow on dashboard tiles (`GLOW` or `data-glow`), springing icons in the phone bottom bar and top bar.
+- Working / done: a light runs round a button that is `aria-busy` or switched off and says "Saving..."; `LWBMotion.progress(btn,label)` = real count (Documents PDF,
+  Excel import, share page Download all); green tick burst on `lwb-confirmed`, `alert()` / `toast` of a success, or `LWBMotion.done(btn)`. Never on a failure.
+Test: `tests/button-motion`.
+
 ## 23 December 2026 - Logo colours on the whole website and ERP (Mohit)
 Black / lime (and the older teal / gold left in pages) is now navy `#102947` (from the logo), neon orange `#ff6a13` and white. `lwb-neon.css` is still the
 last sheet on every page and holds the tokens (`--nl-navy`, `--nl-orange`, `--nl-deep`, ...). Hard-coded colours in all pages, scripts, charts, print layouts
