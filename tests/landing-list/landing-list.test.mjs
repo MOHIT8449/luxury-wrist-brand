@@ -29,7 +29,10 @@ test("no landing is guessed when GR or a free bottle pack's list rate is missing
   assert.equal(L.land(row("FREE, NO LIST"),true),null);assert.equal(row("FREE, NO LIST").why,"List rate not set")});
 test("Excel rows: category, pack, GR, landing",()=>{
   const x=L.sheetRows(G.filter(g=>g.cat==="JUICE"),true,"23/12/2026");
-  assert.match(x[1][0],/With ROI/);assert.deepEqual(x[4],["JUICE","JUICE A",100,84]);assert.deepEqual(x[6],["JUICE","NO GR","","GR not set"])});
+  assert.match(x[1][0],/With ROI/);assert.deepEqual(x[4],["JUICE","JUICE A",10,"",100,84]);assert.deepEqual(x[6],["JUICE","NO GR",10,"","","GR not set"])});
+test("free bottles are named, and only on packs that have them",()=>{
+  assert.equal(L.freeTxt(row("CSD A")),"1 free bottle on 10");assert.equal(L.freeTxt({free:2.5,per:28}),"2.5 free bottles on 28");assert.equal(L.freeTxt({free:3,per:0}),"3 free bottles / case");
+  assert.equal(L.freeTxt(row("JUICE A")),"");assert.deepEqual(L.sheetRows(G,false,"x")[4].slice(0,4),["CSD","CSD A",10,1])});
 test("the switch is for Admin only",()=>{assert.match(page,/canRoi:me\.role==="admin"/)});
 test("popup: ticks, switch, no sideways scroll on a phone, Sales Head has no ROI",{skip:!chromium&&"playwright not installed"},async()=>{
   const b=await chromium.launch();try{
@@ -38,6 +41,7 @@ test("popup: ticks, switch, no sideways scroll on a phone, Sales Head has no ROI
     const open=canRoi=>p.evaluate(([groups,canRoi])=>LWBLandingList.open({groups,canRoi,date:"23/12/2026",day:"2026-12-23"}),[G,canRoi]);
     await open(true);
     const list=p.locator("#llList");
+    assert.match(await list.innerText(),/CSD A\s+1 free bottle on 10/);assert.equal(await list.locator("small.fr").count(),2);
     assert.match(await list.innerText(),/JUICE A\s+100\s+₹89(?!\.)/);
     assert.equal(await list.locator("tbody tr").count(),7);assert.doesNotMatch(await list.innerText(),/^(CSD|JUICE|AFFORDABLE|No category)$/m); // no category lines
     assert.equal(await p.evaluate(g=>LWBLandingList.draw(g,false,"x").height,G.slice(0,2)),(74+36+36*5+1)*2);
@@ -49,5 +53,21 @@ test("popup: ticks, switch, no sideways scroll on a phone, Sales Head has no ROI
     await p.keyboard.press("Escape");assert.equal(await p.locator("#ll").count(),0);
     await open(false);assert.equal(await p.locator("#llRoi").count(),0);assert.doesNotMatch(await p.locator("#ll").innerText(),/ROI/);
     assert.deepEqual(errs,[]);
+  }finally{await b.close()}
+});
+
+test("landing image: every line adds up, unfinished packs say why, QPS column only when used",{skip:!chromium&&"playwright not installed"},async()=>{
+  const parts=p=>{const c=calc(p,5);return {mepd:c.E,oms:c.G,qps:p.qps,roi:5,land:c.J}},B=L.breakup(packs,{cats:p=>p.cats,parts});
+  const all=B.flatMap(g=>g.rows);assert.equal(all.length,7);
+  for(const r of all.filter(r=>!r.why))assert.ok(Math.abs(r.gr-r.mepd-r.oms-r.qps-r.roi-r.land)<.001,r.name);
+  assert.equal(all.find(r=>r.name==="NO GR").why,"GR not set");
+  const b=await chromium.launch();try{const p=await b.newPage({viewport:{width:375,height:700}});
+    await p.setContent("<button>x</button>");await p.addScriptTag({content:read("landing-list.js")});
+    await p.evaluate(g=>LWBLandingList.openBreakup({groups:g,pick:"JUICE",date:"x",day:"d"}),B);
+    assert.equal(await p.locator(".lb-r:not(.h)").count(),3);assert.doesNotMatch(await p.locator(".lb-r.h").innerText(),/QPS/);
+    await p.locator(".ll-cats label",{hasText:"CSD"}).click();assert.equal(await p.locator(".lb-r:not(.h)").count(),5);
+    assert.ok(await p.evaluate(()=>{const e=document.querySelector(".ll-list");return e.scrollWidth<=e.clientWidth}));
+    const d=p.waitForEvent("download");await p.locator("#llImg").click();assert.equal((await d).suggestedFilename(),"Landing-list-d.png");
+    assert.ok(await p.evaluate(g=>{g[0].rows[0].qps=2;return LWBLandingList.drawBreakup(g,"x").width},B)===1960);
   }finally{await b.close()}
 });
