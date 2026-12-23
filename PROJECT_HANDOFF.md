@@ -2,6 +2,17 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## 23 December 2026 - Edit SKU: Price & Scheme section (Mohit, voice)
+Edit SKU (All Listings and SKU Master) has its own **Price & Scheme** tab and section in place of the read-only strip: GR, MRP, OMS (cash-off or free bottles), MEPD, ROI, QPS with
+dates, live landing, price history, and the selling rates (list + grades). `LWBSkuPrice.section(box, skuRow)` in `sku-price.js`; the side panel of the SKU Master "₹" button is the same form.
+- Reason: the old "Edit price & history" button closed Edit SKU first, and inside All Listings that also closed the frame, so no price form ever opened there.
+- Values are saved per rate pack (`lwb_pack_terms_save`, unchanged, history in `lwb_pack_terms`). All SKUs of the pack are named in the section and in the question before saving.
+  Only fields whose value, OMS type or dates differ are sent. Update SKU also saves typed price changes (it asks first; Cancel stops both).
+- ROI blank = main ROI of Rate & Scheme (as before), 0 = no ROI on this pack. QPS 0 = none. A category MEPD scheme running today is used in the landing here too.
+- List and grade rates do not move with a scheme change. "Change rates" opens the Update rate popup of `rates.html` on top.
+- `LWBEmbed.touched()`: something was saved while the popup stays open, so All Listings reloads on close. Esc in a question no longer closes the form behind it (`master-popup.js`).
+No SQL, no saved value changed. Test: `tests/sku-price-scheme` (real pages with a stand-in database).
+
 ## 23 December 2026 - Free bottle scheme shown in the Rate list and All Listings (Mohit, voice)
 `lwb_rate_packs.free_bottle` (edited in Rate & Scheme > Landing) was only visible there and in the All Listings side panel. `LWBLandingList.freeTxt` ("3 free bottles on 28")
 now shows it in the Rate list (popup, image column, two Excel columns), in the Landing & Rate box of All Listings, and `rates.html` Update rate names the number. Display only:
