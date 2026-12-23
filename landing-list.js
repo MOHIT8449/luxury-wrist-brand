@@ -1,5 +1,5 @@
 /* LUXURY WRIST BRAND ERP — Landing rate list, category wise (Mohit, 23 Dec 2026), opened from All Listings.
-   Pack, GR and Landing under each category; tick the categories; With ROI / Without ROI switch (Admin only, same rule as the
+   Pack, GR and Landing in category order, no category lines in between (the tick boxes on top choose them; Mohit, 23 Dec 2026); With ROI / Without ROI switch (Admin only, same rule as the
    Rate card: Sales Head always sees landing without ROI); send it as an image or Excel.
    ROI of a pack = same rule as the Rate card (rate-card.js roiOf): the pack's own ROI, else the Party ROI ₹ / case unless one of
    its categories is a "No ROI" category, else the main ROI of Rate & Scheme. With ROI = landing without ROI − that ROI.
@@ -31,7 +31,11 @@
     const g=[...by].map(([cat,rows])=>({cat,rows}));
     return g.filter(x=>x.cat!==NOCAT).concat(g.filter(x=>x.cat===NOCAT));
   }
-  const land=(r,on)=>r.base==null?null:r2(r.base-(on?r.roi:0));
+  // Shown in whole rupees, any paise go up (439.55 -> 440, 165.00 -> 165; Mohit, 23 Dec 2026). ROI comes off first, then it is rounded.
+  const land=(r,on)=>r.base==null?null:Math.ceil(r2(r.base-(on?r.roi:0)));
+
+  // One flat list; a pack that sits in two ticked categories comes once.
+  const flat=groups=>[...new Set(groups.flatMap(g=>g.rows))];
 
   function css(){
     if(document.getElementById("llCss"))return;
@@ -60,7 +64,6 @@
 .ll .ll-t th+th,.ll-t td+td{text-align:right}
 .ll-t td{padding:7px 16px;border-bottom:1px solid #eef1f5;vertical-align:top}
 .ll-t td:first-child{overflow-wrap:anywhere}
-.ll-t tr.c td{background:#ffeadd;color:#102947;font-weight:700;font-size:13px;text-align:left;padding:6px 16px}
 .ll-t td.g{color:#5b6675}.ll-t td.l b{font-size:15px;color:#102947}
 .ll-t small{display:block;font-size:11.5px;color:#6b7684}.ll-t small.no{color:#b84300}
 .ll-none{padding:28px 16px;text-align:center;color:#6b7684}
@@ -72,14 +75,14 @@
 .ll-ft button:disabled{opacity:.5;cursor:default}
 @media(max-width:760px){.ll{padding:0;place-items:end center}.ll-box{border-radius:12px 12px 0 0;max-height:94dvh}
 .ll-hd,.ll-ft,.ll-cats{padding-left:12px;padding-right:12px}.ll-hd b{font-size:16px}.ll-t th,.ll-t td,.ll .ll-t th{padding-left:12px;padding-right:12px}
-.ll-t tr.c td{padding-left:12px}.ll-t col.g{width:74px}.ll-t col.l{width:104px}.ll-ft{padding-bottom:calc(10px + env(safe-area-inset-bottom))}}`;
+.ll-t col.g{width:74px}.ll-t col.l{width:104px}.ll-ft{padding-bottom:calc(10px + env(safe-area-inset-bottom))}}`;
     document.head.appendChild(s);
   }
 
   /* The picture: the same table, drawn 2x so it stays sharp on a phone. */
   function draw(groups,on,date){
-    const W=720,P=20,XG=520,S=2,F="Inter,Arial,sans-serif",HH=74,TH=36,CH=34,RH=36;
-    const H=HH+TH+groups.reduce((a,g)=>a+CH+RH*g.rows.length,0)+1;
+    const W=720,P=20,XG=520,S=2,F="Inter,Arial,sans-serif",HH=74,TH=36,RH=36,rows=flat(groups);
+    const H=HH+TH+RH*rows.length+1;
     const cv=document.createElement("canvas");cv.width=W*S;cv.height=H*S;const c=cv.getContext("2d");c.scale(S,S);
     c.fillStyle="#fff";c.fillRect(0,0,W,H);c.textBaseline="middle";
     const t=(s,x,y,font,col,al,max)=>{c.font=font+" "+F;c.fillStyle=col;c.textAlign=al||"left";
@@ -88,12 +91,10 @@
     t(on==null?"":on?"With ROI":"Without ROI",W-P,28,"700 18px","#b84300","right");
     let y=HH;c.fillStyle="#102947";c.fillRect(0,y,W,TH);
     t("Pack",P,y+TH/2,"600 15px","#fff");t("GR",XG,y+TH/2,"600 15px","#fff","right");t("Landing",W-P,y+TH/2,"600 15px","#fff","right");y+=TH;
-    groups.forEach(g=>{
-      c.fillStyle="#ffeadd";c.fillRect(0,y,W,CH);t(g.cat,P,y+CH/2+1,"700 15px","#102947");y+=CH;
-      g.rows.forEach(r=>{const l=land(r,on);
-        t(r.name,P,y+RH/2,"500 16px","#212121","left",XG-P-100);t(r.gr>0?gr(r.gr):"—",XG,y+RH/2,"500 16px","#5b6675","right");
-        t(l==null?r.why:"₹"+rs(l,2),W-P,y+RH/2,l==null?"500 14px":"700 17px",l==null?"#b84300":"#102947","right");
-        c.fillStyle="#e7eaf0";c.fillRect(0,y+RH-1,W,1);y+=RH})});
+    rows.forEach(r=>{const l=land(r,on);
+      t(r.name,P,y+RH/2,"500 16px","#212121","left",XG-P-100);t(r.gr>0?gr(r.gr):"—",XG,y+RH/2,"500 16px","#5b6675","right");
+      t(l==null?r.why:"₹"+rs(l,0),W-P,y+RH/2,l==null?"500 14px":"700 17px",l==null?"#b84300":"#102947","right");
+      c.fillStyle="#e7eaf0";c.fillRect(0,y+RH-1,W,1);y+=RH});
     return cv;
   }
   function save(blob,file){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
@@ -131,13 +132,13 @@
       const all=pick.size===groups.length;
       $("llCats").innerHTML='<label class="'+(all?"on":"")+'"><input type="checkbox" data-all'+(all?" checked":"")+">All</label>"+
         groups.map((g,i)=>'<label class="'+(pick.has(g.cat)?"on":"")+'"><input type="checkbox" data-i="'+i+'"'+(pick.has(g.cat)?" checked":"")+">"+esc(g.cat)+"</label>").join("");
-      const list=shown(),k=new Set(list.flatMap(g=>g.rows)).size;
+      const list=shown(),rows=flat(list),k=rows.length;
       $("llList").innerHTML=list.length?'<table class="ll-t" data-cf-off><colgroup><col><col class="g"><col class="l"></colgroup><thead><tr><th>Pack</th><th>GR</th><th>Landing</th></tr></thead><tbody>'+
-        list.map(g=>'<tr class="c"><td colspan="3">'+esc(g.cat)+"</td></tr>"+g.rows.map(r=>{const l=land(r,on);
-          return "<tr><td>"+esc(r.name)+'</td><td class="g">'+(r.gr>0?gr(r.gr):"—")+'</td><td class="l">'+(l==null?'<small class="no">'+esc(r.why)+"</small>":"<b>₹"+rs(l,2)+"</b>"+(on&&!r.roi?"<small>No ROI</small>":""))+"</td></tr>"}).join("")).join("")+"</tbody></table>"
+        rows.map(r=>{const l=land(r,on);
+          return "<tr><td>"+esc(r.name)+'</td><td class="g">'+(r.gr>0?gr(r.gr):"—")+'</td><td class="l">'+(l==null?'<small class="no">'+esc(r.why)+"</small>":"<b>₹"+rs(l,0)+"</b>"+(on&&!r.roi?"<small>No ROI</small>":""))+"</td></tr>"}).join("")+"</tbody></table>"
         :'<div class="ll-none">'+(groups.length?"Tick a category to see its packs.":"No rate pack found.")+"</div>";
       if(o.canRoi)$("llRoiT").textContent=on?"With ROI":"Without ROI";
-      const rois=[...new Set(list.flatMap(g=>g.rows).map(r=>r.roi).filter(v=>v>0))];
+      const rois=[...new Set(rows.map(r=>r.roi).filter(v=>v>0))];
       $("llNote").textContent=k+" pack"+(k===1?"":"s")+(on&&rois.length===1?" · ROI ₹"+gr(rois[0])+" / case taken off":"");
       $("llXls").disabled=$("llImg").disabled=!list.length;
     }
