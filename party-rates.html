@@ -298,6 +298,9 @@
       return tr;
     }
     function addLine(it,focus){const tr=lineRow(it);el("lines").appendChild(tr);refresh();if(focus)tr.querySelector('[data-f=item]').focus();return tr}
+    // Landing on this page is before any ROI (a saved offer keeps it that way too); ROI comes off once, on a line marked ROI.
+    // The main ROI of Rate & Scheme is left out here, else both came off (Mohit, 23 Dec 2026).
+    const noRoi=p=>({...p,roi:0});
     const ldOf=item=>{const v=land.get(key(item));return v==null?null:v};
     // Landing after ROI (Mohit, 23 Nov 2026): an ROI line lands ROI ₹ lower, so margin = rate − (landing − ROI).
     const effLd=(item,on)=>{const v=ldOf(item);return v==null?null:Math.round((v-(on?roi():0))*100)/100};
@@ -421,7 +424,7 @@
       const ld=on?Math.round((b.ld-roi())*100)/100:b.ld;
       if(on)rows+=r("ROI for this party",neg(roi()),"","Company ROI ₹"+money(roi())+" / case")+r("<b>Landing after ROI</b>",'<b>₹'+money(ld)+'</b>',"tot");
       if(rate!==""&&!isNaN(Number(rate))){const m=Number(rate)-ld;rows+=r("Rate",'₹'+money(rate))+r("Margin",'<span class="'+(m<0?"dn":"up")+'">'+(m>0?"+":"")+money(m)+'</span>')}
-      openDlg(String(item).toUpperCase()+" · Landing",'<table class="pr-hist pr-ldt" data-cf-off><tbody>'+rows+'</tbody></table><p class="mut">Same as Rate &amp; Scheme, for today ('+esc(dshort(today()))+').</p>');
+      openDlg(String(item).toUpperCase()+" · Landing",'<table class="pr-hist pr-ldt" data-cf-off><tbody>'+rows+'</tbody></table><p class="mut">Same as Rate &amp; Scheme before ROI, for today ('+esc(dshort(today()))+').</p>');
     }
     const trim=v=>String(Math.round(Number(v)*1000)/1000);
 
@@ -745,7 +748,7 @@
           packs.forEach(p=>{const cs=[...new Set(links.filter(l=>l.pack_id===p.id).map(l=>cat.get(key(l.sku_key))).filter(Boolean).map(key))];if(cs.length)packCats.set(key(p.pack_name),cs)});
           packs.forEach(p=>{let best=null;
             if(window.LWBMepd)links.filter(l=>l.pack_id===p.id).forEach(l=>{const x=LWBMepd.find(schemes,cat.get(key(l.sku_key)));if(x&&(!best||String(x.created_at)>String(best.created_at)))best=x});
-            if(Number(p.gr)>0){const ld=Math.round(S.landing(p,st.data,best)*100)/100;land.set(key(p.pack_name),ld);brk.set(key(p.pack_name),parts(p,st.data,best,ld))}});
+            if(Number(p.gr)>0){const q=noRoi(p),ld=Math.round(S.landing(q,st.data,best)*100)/100;land.set(key(p.pack_name),ld);brk.set(key(p.pack_name),parts(q,st.data,best,ld))}});
         }
         const names=new Map();packs.forEach(p=>names.set(key(p.pack_name),[p.pack_name,Number(p.slab3_rate)>0?"List ₹"+money(p.slab3_rate):"Rate List pack"]));
         allItems=[...names.values()];fillItems(null);

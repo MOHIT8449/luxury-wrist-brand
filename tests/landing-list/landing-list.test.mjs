@@ -82,3 +82,12 @@ test("grade margin counts ROI once, whatever the main ROI is (both pages)",()=>{
     assert.equal(mk(0)({...cash,roi:3},600,true),10.62);
   }
 });
+
+test("Party Rate Offer: landing is before ROI, an ROI line takes it off once",()=>{
+  const t=read("party-rates.html"),land=read("sales-common.js").match(/function landing\(pack,settings,scheme\)\{[\s\S]*?\n  \}/)[0];
+  const noRoi=t.match(/const noRoi=.*;/)[0],eff=t.match(/const effLd=.*;/)[0];
+  const csd={case_config:28,gr:496,mepd_pct:1,free_bottle:3,qps:0,roi:null,slab3_rate:455};
+  const f=new Function("num","key","p","st","let land=new Map();const roi=()=>5;"+land+";"+noRoi+"land.set('X',Math.round(landing(noRoi(p),st)*100)/100);const ldOf=k=>land.get(k);"+eff+"return on=>effLd('X',on)");
+  for(const main of [0,5]){const e=f(v=>+v||0,String,csd,{mepd_pct:1,roi_main:main});assert.equal(e(false),439.55);assert.equal(e(true),434.55)}
+  assert.match(t,/S\.landing\(q,/);assert.match(t,/parts\(q,/);
+});
