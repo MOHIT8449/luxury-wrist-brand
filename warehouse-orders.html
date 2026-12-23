@@ -1129,7 +1129,7 @@
     /* Print: whole trip with SKU summary, or one PO (23 Dec 2026) */
     #tripPrintDlg {width:min(460px,calc(100vw - 24px));margin:auto;inset:0;height:fit-content;max-height:calc(100vh - 24px);padding:0;border:0;border-radius:12px;box-shadow:0 18px 50px #0f1f3340;color:#1b2f4b}
     #tripPrintDlg::backdrop {background:#0f1f3366}
-    #tripPrintDlg .tp-in {padding:14px;display:grid;gap:10px}
+    #tripPrintDlg .tp-in {padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
     #tripPrintDlg .tp-hd {display:flex;gap:8px;align-items:flex-start}
     #tripPrintDlg h3 {margin:0;font-size:16px;line-height:1.25}
     #tripPrintDlg .tp-hd div {flex:1;min-width:0}
@@ -1143,6 +1143,7 @@
     #tripPrintDlg li b {white-space:nowrap}
     #tripPrintDlg .tp-ft {display:flex;gap:6px}
     #tripPrintDlg .tp-ft .btn {flex:1 1 auto;min-width:0;min-height:42px;margin:0;padding:6px 8px;white-space:nowrap;font-size:13.5px}
+    @media (max-width:380px){#tripPrintDlg .tp-ft {gap:5px}#tripPrintDlg .tp-ft .btn {padding:6px 3px;font-size:12.5px}}
 
     /* Godown Manager / Accounts: view only */
     body.po-view-only #bulkApproveBtn, body.po-view-only #bulkDeleteBtn, body.po-view-only #bulkLoadBtn, body.po-view-only #bulkDeliverBtn, body.po-view-only #deleteOrderBtn, body.po-view-only #cancelOrderBtn, body.po-view-only #approveOrderBtn,
