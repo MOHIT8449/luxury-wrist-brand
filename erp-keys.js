@@ -393,25 +393,25 @@
   const css=D.createElement("style");css.id="lwbk-css";
   css.textContent=`
 [data-lwbk]{outline:none}
-[data-lwbk]:focus-visible,tr[data-lwbk]:focus-visible,:where(body) :is(button,a,summary,[role=button],[role=tab]):focus-visible{outline:2px solid #c9b26a!important;outline-offset:2px;box-shadow:0 0 0 4px rgba(201,178,106,.25)}
+[data-lwbk]:focus-visible,tr[data-lwbk]:focus-visible,:where(body) :is(button,a,summary,[role=button],[role=tab]):focus-visible{outline:2px solid #ff6a13!important;outline-offset:2px;box-shadow:0 0 0 4px rgba(255,106,19,.25)}
 tr:focus-within>td,tr[data-lwbk]:focus>td,[data-lwbk-row]:focus-within{background:#fff8e1!important}
 tr[data-lwbk]:focus-visible{outline-offset:-2px}
-.lwbk-back{position:fixed;inset:0;z-index:6000;background:rgba(0,30,35,.48);display:grid;place-items:center;padding:16px}
-.lwbk-box{background:#fff;border-radius:12px;max-width:440px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:12px 14px;box-shadow:0 18px 50px rgba(0,0,0,.25);font:13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;color:#0b2b30}
+.lwbk-back{position:fixed;inset:0;z-index:6000;background:rgba(11,30,54,.48);display:grid;place-items:center;padding:16px}
+.lwbk-box{background:#fff;border-radius:12px;max-width:440px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:12px 14px;box-shadow:0 18px 50px rgba(0,0,0,.25);font:13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;color:#0d2037}
 .lwbk-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:15px}
-.lwbk-x{border:0;background:#f1f3f4;border-radius:8px;width:30px;height:30px;padding:0;font-size:20px;line-height:30px;color:#0b2b30;cursor:pointer}
+.lwbk-x{border:0;background:#f1f3f4;border-radius:8px;width:30px;height:30px;padding:0;font-size:20px;line-height:30px;color:#0d2037;cursor:pointer}
 .lwbk-box table{width:100%!important;min-width:0!important;border-collapse:collapse}
-.lwbk-box td{padding:5px 4px;border-top:1px solid #eef0f1;vertical-align:top}
+.lwbk-box td{padding:5px 4px;border-top:1px solid #eeeff1;vertical-align:top}
 .lwbk-box td:first-child{white-space:nowrap!important;width:1%;padding-right:10px}
 .lwbk-box td:last-child{white-space:normal!important;overflow-wrap:anywhere}
 .lwbk-g{display:inline-block;white-space:nowrap}
-.lwbk-sub{margin:8px 0 2px;font-size:11.5px;font-weight:700;color:#8a7430;text-transform:uppercase;letter-spacing:.4px}
-.lwbk-all{display:block;margin-top:8px;padding:8px;border-radius:8px;background:#f7f3e6;color:#0b2b30;font-weight:600;text-align:center;text-decoration:none}
-.lwbk-all:hover{background:#efe6c9}
-.lwbk-box kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid #cfd6d8;border-bottom-width:2px;border-radius:5px;background:#f7f9f9;font:600 12px/1.4 ui-monospace,Consolas,monospace;text-align:center}
+.lwbk-sub{margin:8px 0 2px;font-size:11.5px;font-weight:700;color:#b84300;text-transform:uppercase;letter-spacing:.4px}
+.lwbk-all{display:block;margin-top:8px;padding:8px;border-radius:8px;background:#fff3eb;color:#0d2037;font-weight:600;text-align:center;text-decoration:none}
+.lwbk-all:hover{background:#d7dee6}
+.lwbk-box kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid #cbd3dc;border-bottom-width:2px;border-radius:5px;background:#f7f8f9;font:600 12px/1.4 ui-monospace,Consolas,monospace;text-align:center}
 @media (pointer:coarse),(max-width:980px){.lwbk-tip{display:none!important}}
-.lwbk-tip{position:fixed;right:14px;bottom:14px;z-index:5500;background:#0b2b30;color:#fff;border-radius:10px;padding:8px 12px;font:13px/1.3 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.2);display:flex;gap:10px;align-items:center}
-.lwbk-tip button{border:0;background:#c9b26a;color:#0b2b30;border-radius:7px;padding:4px 9px;font-weight:700;cursor:pointer}`;
+.lwbk-tip{position:fixed;right:14px;bottom:14px;z-index:5500;background:#0d2037;color:#fff;border-radius:10px;padding:8px 12px;font:13px/1.3 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.2);display:flex;gap:10px;align-items:center}
+.lwbk-tip button{border:0;background:#ff6a13;color:#0d2037;border-radius:7px;padding:4px 9px;font-weight:700;cursor:pointer}`;
 
   function start(){
     D.head.appendChild(css);

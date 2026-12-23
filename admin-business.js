@@ -55,8 +55,8 @@
     return {from:f,to};
   }
   const setCustom=(f,to)=>{try{localStorage.setItem("lwbBizFrom",f);localStorage.setItem("lwbBizTo",to)}catch(e){}};
-  const COL={sales:"#00434d",purch:"#c9b26a",gp:"#13824a"};
-  const EXC=["#00434d","#c9b26a","#1d5fbf","#b26b00","#13824a","#9aa5a8"];
+  const COL={sales:"#1a4170",purch:"#ff6a13",gp:"#13824a"};
+  const EXC=["#1a4170","#ff6a13","#235695","#b26b00","#13824a","#8e9fb4"];
   // Money-out heads that are not an expense of the business (Mohit, 4 Nov 2026: contra was cutting net profit).
   const NOT_EXPENSE=/^(supplier payment|contra\b.*|asset purchase|gst \/ tax paid|friend swap|cash difference|damaged cash|party refund)$/i;
 
@@ -199,7 +199,7 @@
     const t=sum(parts,p=>p[0]);if(!(t>0))return "";
     return '<div class="bz-stk">'+parts.filter(p=>p[0]>0).map(p=>'<i style="width:'+(p[0]/t*100).toFixed(2)+"%;background:"+p[1]+'" title="'+esc(p[2]||"")+'"></i>').join("")+"</div>";
   }
-  const brandColor=id=>{const c=(CTX.companies||[]).find(x=>x.id===id);return (c&&c.color)||"#9aa5a8"};
+  const brandColor=id=>{const c=(CTX.companies||[]).find(x=>x.id===id);return (c&&c.color)||"#8e9fb4"};
   // Column sets
   // Profit also follows the top-bar ON/OFF switch (profit-view.js, localStorage lwbProfitOn): OFF hides Gross / Net Profit,
   // the gross line in the chart, the Profit & Loss card and every margin column (Mohit, 18 Nov 2026).
@@ -269,18 +269,18 @@
     const slot=(W-P.l-P.r)/Math.max(1,n),bw=Math.max(3,Math.min(26,slot*(PU?.48:.62))),pw=PU?Math.max(2,Math.min(12,slot*.22)):0,gap=PU?Math.min(3,slot*.06):0;
     const cx=i=>P.l+slot*i+slot/2;
     let g="";
-    for(let k=0;k<=3;k++){const v=max*k/3;g+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#eef0ec"'+(k?' stroke-dasharray="3 3"':"")+'/><text x="'+(P.l-5)+'" y="'+(y(v)+3)+'" font-size="9.5" fill="#55686c" text-anchor="end">'+lakh(v).replace("₹","")+"</text>"}
+    for(let k=0;k<=3;k++){const v=max*k/3;g+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#eceef0"'+(k?' stroke-dasharray="3 3"':"")+'/><text x="'+(P.l-5)+'" y="'+(y(v)+3)+'" font-size="9.5" fill="#4d5f74" text-anchor="end">'+lakh(v).replace("₹","")+"</text>"}
     const step=Math.max(1,Math.ceil(n/(W<500?7:15))),best=S.raw.indexOf(Math.max(...S.raw));
     days.forEach((d,i)=>{
       const x0=cx(i)-(bw+gap+pw)/2,sv=S.raw[i],gv=G?Math.max(0,Math.min(sv,G.raw[i])):0,pv=PU?PU.raw[i]:0;
       if(sv>0){g+='<rect x="'+x0+'" y="'+y(sv)+'" width="'+bw+'" height="'+(base-y(sv))+'" rx="2" fill="'+S.c+'"'+(i===best?"":' opacity=".85"')+"/>";
         if(gv>0)g+='<rect x="'+x0+'" y="'+y(gv)+'" width="'+bw+'" height="'+(base-y(gv))+'" fill="'+G.c+'"/>'}
       if(pv>0)g+='<rect x="'+(x0+bw+gap)+'" y="'+y(pv)+'" width="'+pw+'" height="'+(base-y(pv))+'" rx="1.5" fill="'+PU.c+'"/>';
-      if(sv>0&&(n<=10||i===best))g+='<text x="'+(x0+bw/2)+'" y="'+(y(sv)-4)+'" font-size="9.5" font-weight="700" fill="#10262b" text-anchor="middle">'+lakh(sv).replace("₹","").replace(" ","")+"</text>";
-      if(i%step===0||i===n-1&&(n-1)%step>step/2)g+='<text x="'+(i===n-1&&cx(i)+14>W?W-1:cx(i))+'" y="'+(H-6)+'" font-size="9.5" fill="#55686c" text-anchor="'+(i===n-1&&cx(i)+14>W?"end":"middle")+'">'+dm(d)+"</text>";
+      if(sv>0&&(n<=10||i===best))g+='<text x="'+(x0+bw/2)+'" y="'+(y(sv)-4)+'" font-size="9.5" font-weight="700" fill="#102947" text-anchor="middle">'+lakh(sv).replace("₹","").replace(" ","")+"</text>";
+      if(i%step===0||i===n-1&&(n-1)%step>step/2)g+='<text x="'+(i===n-1&&cx(i)+14>W?W-1:cx(i))+'" y="'+(H-6)+'" font-size="9.5" fill="#4d5f74" text-anchor="'+(i===n-1&&cx(i)+14>W?"end":"middle")+'">'+dm(d)+"</text>";
       g+='<rect data-day="'+d+'" style="cursor:pointer" x="'+(P.l+slot*i)+'" y="'+P.t+'" width="'+slot+'" height="'+(H-P.t-P.b)+'" fill="transparent"><title>'+dmy(d)+"\n"+series.map(s=>s.t+": "+rs(s.raw[i])).join("\n")+"\n(tap to see POs)</title></rect>";
     });
-    g+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+base+'" y2="'+base+'" stroke="#c9d0cc"/>';
+    g+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+base+'" y2="'+base+'" stroke="#bdcbdc"/>';
     el.innerHTML='<svg width="'+W+'" height="'+H+'" role="img" aria-label="Sales, purchase and gross profit by day">'+g+"</svg>";
   }
   // Mini columns for the key cards (same style as the big chart).
@@ -292,8 +292,8 @@
   function donut(vals,colors,center){
     const r=46,c=2*Math.PI*r,t=Math.max(1,sum(vals,v=>v));let o=0,g="";
     vals.forEach((v,i)=>{const d=c*v/t;if(d<=0)return;g+='<circle r="'+r+'" cx="60" cy="60" fill="none" stroke="'+colors[i]+'" stroke-width="16" stroke-dasharray="'+Math.max(0,d-1.5)+" "+(c-d+1.5)+'" stroke-dashoffset="'+(-o)+'" transform="rotate(-90 60 60)"/>';o+=d});
-    if(!g)g='<circle r="'+r+'" cx="60" cy="60" fill="none" stroke="#eef0ec" stroke-width="16"/>';
-    return '<svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">'+g+'<text x="60" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#10262b">'+esc(center[0])+'</text><text x="60" y="74" text-anchor="middle" font-size="9.5" fill="#55686c">'+esc(center[1])+"</text></svg>";
+    if(!g)g='<circle r="'+r+'" cx="60" cy="60" fill="none" stroke="#eceef0" stroke-width="16"/>';
+    return '<svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">'+g+'<text x="60" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#102947">'+esc(center[0])+'</text><text x="60" y="74" text-anchor="middle" font-size="9.5" fill="#4d5f74">'+esc(center[1])+"</text></svg>";
   }
 
   // Admin sets the ROI ₹ / case the company gave for a month (blank = none that month).
@@ -351,15 +351,15 @@
     const bShare=k=>[...M.brand].filter(([,b])=>b[k]>0).sort((a,b)=>b[1][k]-a[1][k]).map(([id,b])=>[b[k],brandColor(id),brandName(id)+" "+lakh(b[k])]);
     const k=[
       kpiX(COL.sales,"Sales",lakh(S.sales),ch==null?"no earlier data to compare":'<em class="'+(ch>=0?"up":"dn")+'">'+(ch>=0?"▲ ":"▼ ")+Math.abs(ch)+"%</em> vs "+(span(R.from,R.to)==1?(R.to===today()?"yesterday":"day before"):"prev "+span(R.from,R.to)+" days"),salesD,spark(sv,COL.sales)),
-      kpiX("#a8902f","Purchase",P.ok?lakh(P.total):"—",P.ok?fmt(P.bills.size)+" inward bill"+(P.bills.size==1?"":"s"):"Purchase Register",purchD,P.ok?spark(pv,"#a8902f"):""),
+      kpiX("#ff6a13","Purchase",P.ok?lakh(P.total):"—",P.ok?fmt(P.bills.size)+" inward bill"+(P.bills.size==1?"":"s"):"Purchase Register",purchD,P.ok?spark(pv,"#ff6a13"):""),
       !PH()&&kpiX("#c62828","Expenses",E.ok?lakh(E.total):"—",E.ok?(CTX.allBrands?"":"All brands · ")+(M.ec[0]?esc(M.ec[0][0])+" "+lakh(M.ec[0][1]):"No expense entered"):"Accounts",expD(),E.ok&&E.total?stack(M.ec.map((x,i)=>[x[1],EXC[i],x[0]+" "+lakh(x[1])])):""),
       !PH()&&kpiX("#b26b00","Outstanding"+NOW,out?lakh(out.total):"—",out?'<em class="dn">'+lakh(out.over)+"</em> "+(out.brand?"past credit days":"over 30 days"):"Billing & Outstanding",outD,out&&out.total>0?stack([[out.over,"#c62828","Overdue "+lakh(out.over)],[Math.max(0,out.total-out.over),"#e9b949","In credit days "+lakh(Math.max(0,out.total-out.over))]]):""),
-      kpiX("#1d5fbf","Stock Value"+NOW,SV.ok?lakh(SV.total):"—",short?'<em class="dn">'+fmt(short)+" SKU"+(short==1?"":"s")+" short</em>":"Godown stock × landing",stockD,SV.ok&&SV.total>0?stack(bShare("stock")):"")];
+      kpiX("#235695","Stock Value"+NOW,SV.ok?lakh(SV.total):"—",short?'<em class="dn">'+fmt(short)+" SKU"+(short==1?"":"s")+" short</em>":"Godown stock × landing",stockD,SV.ok&&SV.total>0?stack(bShare("stock")):"")];
     const k2=[
       gpCard&&kpi(COL.gp,"Gross Profit",hidePf?mask:lakh(S.gp),(hidePf?"Hidden · tap to show":pctTxt(S.gp,S.known)+" margin · before ROI")+(S.missing?" · "+fmt(S.missing)+" lines no landing":""),gpD),
       gpCard&&!PH()&&kpi(hidePf||net>=0?COL.gp:"#c62828","Net Profit",!E.ok?"—":hidePf?mask:'<i style="font-style:normal;color:'+(net>=0?"#13824a":"#c62828")+'">'+lakh(net)+"</i>",
         !E.ok?"Needs Accounts":hidePf?"Hidden · tap to show":'<em class="bz-badge '+(net>=0?"up":"dn")+'">'+pctTxt(net,S.known)+" of sales</em>"+(ra?" · ROI +"+lakh(ra):RO.unset?" · ROI month not set":rOn?" · no ROI this time":"")+" · after expenses",netD),
-      kpi("#7a3fb0","Pending Delivery"+NOW,pend?fmt(pend.count)+" PO"+(pend.count==1?"":"s"):"—",pend?'<em class="dn">'+lakh(pend.amount)+"</em>"+(pend.oldest?" · since "+dm(pend.oldest):" to deliver"):"PO / Sales",pend&&pend.list),
+      kpi("#3a6496","Pending Delivery"+NOW,pend?fmt(pend.count)+" PO"+(pend.count==1?"":"s"):"—",pend?'<em class="dn">'+lakh(pend.amount)+"</em>"+(pend.oldest?" · since "+dm(pend.oldest):" to deliver"):"PO / Sales",pend&&pend.list),
       !PH()&&kpi(COL.sales,"Cash + Bank"+NOW,M.acc?lakh(num(M.cash)+M.bank):"—",M.acc?"Cash "+(M.cash==null?"not set":lakh(M.cash))+" · Bank "+lakh(M.bank):"Accounts",cashD)].filter(Boolean);
     // P&L (every row opens its list)
     const restCats=new Set(M.cats.slice(5).map(x=>x[0]));
@@ -374,10 +374,10 @@
     // Brand-wise
     const comp=(CTX.companies||[]).filter(c=>M.brand.has(c.id)||(CTX.allow?CTX.allow.has(c.id):c.active!==false));
     const rows=comp.map(c=>({c,b:M.brand.get(c.id)||{sales:0,qty:0,gp:0,known:0,purch:0,stock:0,unit:c.pack_unit==="BOX"?"IC":"cs"}}));
-    const none=M.brand.get("");if(none&&(none.sales||none.purch))rows.push({c:{id:"",name:"No brand",color:"#9aa5a8"},b:none});
+    const none=M.brand.get("");if(none&&(none.sales||none.purch))rows.push({c:{id:"",name:"No brand",color:"#8e9fb4"},b:none});
     const due=id=>CTX.ov&&CTX.ov.outstanding&&CTX.ov.outstanding[id]?num(CTX.ov.outstanding[id].due):null,hasDue=!!(CTX.ov&&CTX.ov.outstanding);
     const brH='<table class="bz-t"><thead><tr><th>Brand</th><th class="n">Sales</th><th class="n">Qty</th><th class="n bz-hm">Purchase</th>'+(gp?'<th class="n bz-hs">Gross</th><th class="n">Margin</th>':"")+''+(hasDue?'<th class="n bz-hm">To collect</th>':"")+'<th class="n bz-hm">Stock</th></tr></thead><tbody>'+
-      rows.map(({c,b})=>{const m=b.known>0?b.gp/b.known*100:null;return '<tr'+da(()=>skuList(c.name,"SKU-wise"+rt+(due(c.id)?" · to collect "+lakh(due(c.id)):""),M,c.id))+'><td><span class="bz-dot" style="background:'+esc(c.color||"#2362a4")+'"></span><b>'+esc(c.name)+'</b></td><td class="n">'+lakh(b.sales)+'</td><td class="n">'+fmt(b.qty)+" "+esc(b.unit||(c.pack_unit==="BOX"?"IC":"cs"))+'</td><td class="n bz-hm">'+lakh(b.purch)+"</td>"+(gp?'<td class="n bz-hs">'+lakh(b.gp)+'</td><td class="n">'+(m==null?"—":'<span class="bz-pill '+(m<0?"r":m<4?"a":"g")+'">'+(Math.round(m*10)/10)+"%</span>")+"</td>":"")+(hasDue?'<td class="n bz-hm">'+(due(c.id)==null?"—":lakh(due(c.id)))+"</td>":"")+'<td class="n bz-hm">'+lakh(b.stock)+"</td></tr>"}).join("")+
+      rows.map(({c,b})=>{const m=b.known>0?b.gp/b.known*100:null;return '<tr'+da(()=>skuList(c.name,"SKU-wise"+rt+(due(c.id)?" · to collect "+lakh(due(c.id)):""),M,c.id))+'><td><span class="bz-dot" style="background:'+esc(c.color||"#235695")+'"></span><b>'+esc(c.name)+'</b></td><td class="n">'+lakh(b.sales)+'</td><td class="n">'+fmt(b.qty)+" "+esc(b.unit||(c.pack_unit==="BOX"?"IC":"cs"))+'</td><td class="n bz-hm">'+lakh(b.purch)+"</td>"+(gp?'<td class="n bz-hs">'+lakh(b.gp)+'</td><td class="n">'+(m==null?"—":'<span class="bz-pill '+(m<0?"r":m<4?"a":"g")+'">'+(Math.round(m*10)/10)+"%</span>")+"</td>":"")+(hasDue?'<td class="n bz-hm">'+(due(c.id)==null?"—":lakh(due(c.id)))+"</td>":"")+'<td class="n bz-hm">'+lakh(b.stock)+"</td></tr>"}).join("")+
       '</tbody><tfoot><tr'+da(()=>skuList("All brands","SKU-wise"+rt,M,undefined))+'><td>Total</td><td class="n">'+lakh(S.sales)+'</td><td class="n">—</td><td class="n bz-hm">'+lakh(P.total)+"</td>"+(gp?'<td class="n bz-hs">'+lakh(S.gp)+'</td><td class="n">'+gpPct+"</td>":"")+(hasDue?'<td class="n bz-hm">'+lakh(sum(rows,r=>due(r.c.id)))+"</td>":"")+'<td class="n bz-hm">'+lakh(SV.total)+"</td></tr></tfoot></table>";
     const bs=bShare("sales"),bsT=sum(bs,x=>x[0]);
     const brShare=bs.length?stack(bs)+'<div class="bz-stl">'+bs.map(x=>'<span><i style="background:'+x[1]+'"></i>'+esc(x[2].replace(/ ₹.*$/,""))+" <b>"+Math.round(x[0]/bsT*100)+"%</b></span>").join("")+"</div>":"";

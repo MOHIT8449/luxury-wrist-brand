@@ -20,15 +20,15 @@
     .gv-head h1{margin:0}
     .gv-head .grow{flex:1}
     .gv-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--erp-muted)}
-    .gv-row .k{font-weight:700;color:#1f2a30}
-    .gv-lnk{background:none;border:0;padding:0;color:var(--erp-blue,#1d5fbf);font:600 12px/1.4 inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
+    .gv-row .k{font-weight:700;color:#1a2635}
+    .gv-lnk{background:none;border:0;padding:0;color:var(--erp-blue,#235695);font:600 12px/1.4 inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
     .gv-tools{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
     .gv-tools .grow{flex:1}
     .gv-tools select,.gv-tools input{height:34px;border:1.5px solid var(--erp-line);border-radius:6px;padding:0 8px;font:inherit;background:#fff}
     .gv-filt{display:flex;gap:6px;flex-wrap:wrap}
     .gv-filt button{border:1px solid var(--erp-line);background:#fff;border-radius:14px;padding:4px 10px;font:600 12px/1.2 inherit;cursor:pointer;color:#344;white-space:nowrap}
     .gv-filt button b{margin-left:3px}
-    .gv-filt button.on{background:var(--lwb-teal,#002f37);color:#fff;border-color:var(--lwb-teal,#002f37)}
+    .gv-filt button.on{background:var(--lwb-teal,#102947);color:#fff;border-color:var(--lwb-teal,#102947)}
     .gv-filt .g b{color:#16803c}.gv-filt .a b{color:#a86a00}.gv-filt .r b{color:#c0262d}
     .gv-filt button.on b{color:#fff}
     .gv-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -44,23 +44,23 @@
     .gv-ev .tx small{display:block;color:var(--erp-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     /* Porter-style rounds: godown -> parties -> back to godown */
     .gv-rd{background:#fff;border:1px solid var(--erp-line);border-radius:var(--erp-r,10px);padding:8px 10px;display:grid;gap:6px;cursor:pointer}
-    .gv-rd:hover{box-shadow:0 0 0 3px rgba(20,101,212,.15)}
+    .gv-rd:hover{box-shadow:0 0 0 3px rgba(35,86,149,.15)}
     .gv-rd-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--erp-muted)}
-    .gv-rd-h b{font-size:14px;color:#1f2a30}
-    .gv-rd-h .km{font-size:15px;color:#1465d4;font-weight:800}
+    .gv-rd-h b{font-size:14px;color:#1a2635}
+    .gv-rd-h .km{font-size:15px;color:#235695;font-weight:800}
     .gv-rd-h .grow{flex:1}
     .gv-bdg{font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;white-space:nowrap}
-    .gv-bdg.ok{background:#e3f3ea;color:#17643a}.gv-bdg.go{background:#e6effc;color:#1465d4}.gv-bdg.ret{background:#fff2dc;color:#8a5a00}
+    .gv-bdg.ok{background:#e3f3ea;color:#17643a}.gv-bdg.go{background:#e6effc;color:#235695}.gv-bdg.ret{background:#fff2dc;color:#8a5a00}
     .gv-steps{display:grid;gap:0;margin-left:4px}
     .gv-st{display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:start;font-size:12.5px;position:relative;padding-bottom:6px}
-    .gv-st:not(:last-child):before{content:"";position:absolute;left:6px;top:13px;bottom:-1px;border-left:2px solid #1465d4}
+    .gv-st:not(:last-child):before{content:"";position:absolute;left:6px;top:13px;bottom:-1px;border-left:2px solid #235695}
     .gv-st.rt:not(:last-child):before{border-left:2px dashed #7a8794}
     .gv-st i{width:12px;height:12px;border-radius:50%;margin-top:2px;border:2px solid #fff;box-shadow:0 0 0 1.5px currentColor;background:currentColor}
     .gv-st i.g{color:#16803c}.gv-st i.p{color:#c0262d}.gv-st i.t{color:#7a8794;background:#fff}
     .gv-st .tx{min-width:0}.gv-st .tx small{display:block;color:var(--erp-muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .gv-st .tm{font-weight:700;white-space:nowrap;font-size:12px}
     .gv-rep{display:none}
-    .gv-raw{max-height:50vh;overflow:auto;background:#0f1d21;color:#d7f0e4;font:12px/1.45 ui-monospace,Consolas,monospace;padding:10px;border-radius:8px;white-space:pre-wrap;word-break:break-all;margin:0}
+    .gv-raw{max-height:50vh;overflow:auto;background:#0a1a2d;color:#d7f0e4;font:12px/1.45 ui-monospace,Consolas,monospace;padding:10px;border-radius:8px;white-space:pre-wrap;word-break:break-all;margin:0}
     body.rep .gv-grid{display:none}body.rep .gv-rep{display:block}
     .gv-rep .erp-table td,.gv-rep .erp-table th{padding:6px 8px;font-size:12.5px}
     .gv-rep .erp-table td small{display:block;color:var(--erp-muted);font-size:11px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -135,7 +135,7 @@
           <div id="mapTools" hidden>
             <button type="button" id="mapFit">Fit view</button>
             <button type="button" id="mapTraffic" aria-pressed="false">Traffic</button>
-            <button type="button" id="mapTheme">Light map</button>
+            <button type="button" id="mapTheme">Dark map</button>
           </div>
         </div>
         <div id="details" hidden></div>
@@ -253,7 +253,7 @@
       if(!M.ready())return;
       const pts=[];
       if(!v){M.fit([]);return}
-      if(M.valid(trips.godown))M.pin(trips.godown,'G','Godown','#074d58');
+      if(M.valid(trips.godown))M.pin(trips.godown,'G','Godown','#143359');
       vehTrips(vkey(v)).forEach((t,i)=>{
         if(!M.valid(t))return;
         M.pin(t,delivered(t)?'✓':String(i+1),t.party_name+' · '+deliveryLabel(t),delivered(t)?'#16835d':'#b76409');
@@ -264,7 +264,7 @@
         pts.push(x);
         M.pin(x,key(label(x)).slice(-4),label(x)+' · '+ST[x.st][0]+' · '+ago(x.at),ST[x.st][2],()=>select(x.uid),x.uid===focus);
       }
-      if(estimate?.path)M.line(estimate.path,'#14bc9f',6,false,true);
+      if(estimate?.path)M.line(estimate.path,'#2a62a6',6,false,true);
       if(!fitted){M.fit(pts);fitted=pts.length>0}
     }
     function fleetArt(v,own){
@@ -384,7 +384,7 @@
         if(!x.drops.length)st.push(['p',"Farthest point",time(x.turnAt),esc(place(x.turn.addr,x.turn.lat,x.turn.lng)),""]);
         st.push(x.back?['g',"Back at godown",time(x.to),"Return "+x.backKm+" km · "+G.hm(x.backMin),"rt"]:['t',"On the way back","now",x.nowKm+" km from godown","rt"]);
         return '<div class="gv-rd" data-round="'+n+'"><div class="gv-rd-h"><b>Trip '+(n+1)+'</b><span class="km">'+tot+' km</span><span>'+G.hm(mins)+'</span><span class="grow"></span>'+bdg+'</div>'+
-          '<div class="gv-st-sum gv-rd-h"><span>Going <b style="font-size:12.5px;color:#1465d4">'+x.outKm+' km</b> · '+G.hm(x.outMin)+'</span><span>Return <b style="font-size:12.5px;color:#5b6b78">'+x.backKm+' km</b> · '+G.hm(x.backMin)+'</span></div>'+
+          '<div class="gv-st-sum gv-rd-h"><span>Going <b style="font-size:12.5px;color:#235695">'+x.outKm+' km</b> · '+G.hm(x.outMin)+'</span><span>Return <b style="font-size:12.5px;color:#5b6b78">'+x.backKm+' km</b> · '+G.hm(x.backMin)+'</span></div>'+
           '<div class="gv-steps">'+st.map(([c,t,tm,sub,cls],i)=>'<div class="gv-st'+(st[i+1]&&st[i+1][4]==="rt"?" rt":"")+'"><i class="'+c+'"></i><span class="tx">'+t+(sub?"<small>"+sub+"</small>":"")+'</span><span class="tm">'+tm+"</span></div>").join("")+"</div></div>";
       }).join("");
     }
@@ -405,13 +405,13 @@
       M.clear();
       const rd=routeData.legs||[],gd=routeData.godown||trips.godown,rch=Math.max(Number(routeData.reach)||250,250);
       const near=(a,b)=>M.valid(b)&&G.meters(a.lat,a.lng,b.lat,b.lng)<=rch;
-      if(M.valid(gd)){M.pin(gd,'G','Godown','#09525b');pts.push(gd)}
-      M.line(R.line,rd.length?'#94a1ab':'#2989ee',rd.length?3:5);
+      if(M.valid(gd)){M.pin(gd,'G','Godown','#15365e');pts.push(gd)}
+      M.line(R.line,rd.length?'#94a1ab':'#235695',rd.length?3:5);
       pts.push(...R.line);
       if(R.line.length)M.pin({lat:R.line[0][0],lng:R.line[0][1]},'S','Start '+time(R.firstRun||R.last.at),'#16803c');
       let dn=0;
       for(const x of rd){
-        M.line(x.backLine,'#8899ab',4,true,true);M.line(x.outLine,'#268bff',5,false,true);
+        M.line(x.backLine,'#8899ab',4,true,true);M.line(x.outLine,'#235695',5,false,true);
         for(const drop of x.drops)M.pin(drop,String(++dn),drop.name+' · '+time(drop.at),'#bc4332');
       }
       R.stops.forEach((s,n)=>{
@@ -421,9 +421,9 @@
       for(const o of R.overspeed)M.pin(o,'!','Over speed '+o.maxSpeed+' km/h · '+time(o.from),'#c0262d');
       for(const x of tr)if(M.valid(x)){
         pts.push(x);
-        if(!rd.some(r=>r.drops.some(d=>d.name===x.party_name)))M.pin(x,done(x)?'✓':'P',x.party_name+' · '+deliveryLabel(x),'#07545d');
+        if(!rd.some(r=>r.drops.some(d=>d.name===x.party_name)))M.pin(x,done(x)?'✓':'P',x.party_name+' · '+deliveryLabel(x),'#15365e');
       }
-      if(R.last)M.pin(R.last,k.slice(-4),vName(k)+' · '+time(R.last.at),'#1465d4',null,true);
+      if(R.last)M.pin(R.last,k.slice(-4),vName(k)+' · '+time(R.last.at),'#235695',null,true);
       el("rGmap").hidden=!R.last;if(R.last)el("rGmap").href="https://www.google.com/maps?q="+R.last.lat+","+R.last.lng;
       M.fit(pts);
     }
@@ -452,7 +452,7 @@
         xl:({x})=>[vName(x.k),time(x.from),pl(x)||"–",x.back?time(x.back.at):"Still out",x.back?G.hm(x.back.min):"",x.back?x.back.km:""],
         rows:it.map(({x})=>["<b>"+esc(vName(x.k))+"</b>","<b>"+time(x.from)+"</b>"+'<small class="gv-ph">'+(x.back?'Back <b>'+time(x.back.at)+'</b> · '+G.hm(x.back.min)+' · <b style="color:#16803c">'+x.back.km+" km</b>":'<b style="color:#a86a00">Still out</b>')+"</small>",
           x.parties.length?x.parties.map(p=>'<div>✅ <b>'+esc(p.name)+"</b> "+time(p.at)+"<small>"+esc(p.order_no||"")+" · "+G.hm(p.after)+" from godown"+(p.stay!=null?' · <b style="color:#a86a00">'+G.hm(p.stay)+" at party</b>":" · still there")+"</small></div>").join(""):'<span class="erp-muted">No party reached</span>',
-          x.back?"<b>"+time(x.back.at)+"</b>":'<span class="erp-badge amber">Still out</span>',x.back?'<b style="color:#1465d4">'+G.hm(x.back.min)+"</b>":"–",x.back?'<b style="color:#16803c">'+x.back.km+"</b>":"–"])}}
+          x.back?"<b>"+time(x.back.at)+"</b>":'<span class="erp-badge amber">Still out</span>',x.back?'<b style="color:#235695">'+G.hm(x.back.min)+"</b>":"–",x.back?'<b style="color:#16803c">'+x.back.km+"</b>":"–"])}}
       if(rep==="daily")return {head:["Vehicle","Km","Running","Idle","Stopped","Stops","Max km/h","Party"],num:[1,5,6],it:rows.map(r=>({r})),
         xl:({r})=>[vName(r.k),r.R.km,G.hm(r.R.run),G.hm(r.R.idle),G.hm(r.R.stop),r.R.stops.length,r.R.maxSpeed,r.tr.length?r.tr.filter(done).length+"/"+r.tr.length:""],
         rows:rows.map(r=>[V(r)+"<small>"+(r.R.firstRun?time(r.R.firstRun)+" – "+time(r.R.lastRun):"No movement")+"</small>",'<b style="color:#16803c">'+r.R.km+"</b>",G.hm(r.R.run),G.hm(r.R.idle),G.hm(r.R.stop),r.R.stops.length,

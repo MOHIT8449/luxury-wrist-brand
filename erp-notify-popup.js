@@ -78,7 +78,7 @@
  // ---------- Popup ----------
  const css=`
  .lnp{position:fixed;top:62px;right:14px;z-index:2147482000;display:flex;flex-direction:column;gap:8px;width:min(360px,calc(100vw - 16px));pointer-events:none;font:13px/1.35 'Segoe UI',Roboto,Arial,sans-serif}
- .lnp-t{pointer-events:auto;display:flex;gap:9px;align-items:flex-start;background:#fff;color:#1f2a37;border:1px solid #dde3ea;border-left:5px solid var(--c);border-radius:11px;box-shadow:0 10px 28px rgba(16,24,40,.22);padding:9px 10px;cursor:pointer;animation:lnpIn .25s ease-out}
+ .lnp-t{pointer-events:auto;display:flex;gap:9px;align-items:flex-start;background:#fff;color:#1b2f4b;border:1px solid #dde3ea;border-left:5px solid var(--c);border-radius:11px;box-shadow:0 10px 28px rgba(16,41,71,.22);padding:9px 10px;cursor:pointer;animation:lnpIn .25s ease-out}
  .lnp-t.out{animation:lnpOut .25s ease-in forwards}
  @keyframes lnpIn{from{transform:translateY(-14px);opacity:0}}@keyframes lnpOut{to{transform:translateX(30px);opacity:0}}
  .lnp-ic{flex:0 0 34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--b);color:var(--c)}
@@ -88,12 +88,12 @@
  .lnp-h{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .lnp-x{margin-left:auto;flex:0 0 auto;border:0;background:none;color:#8a96a3;font-size:16px;line-height:1;cursor:pointer;padding:0 2px}
  .lnp-p{flex:1;min-width:0;color:#3b4652;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
- .lnp-a{flex:0 0 auto;font-weight:800;color:#1f2a37;margin-top:2px}
+ .lnp-a{flex:0 0 auto;font-weight:800;color:#1b2f4b;margin-top:2px}
  .lnp-d{color:#7a8794;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
  .lnp-go{flex:0 0 auto;align-self:center;border:0;background:#c8102e;color:#fff;font:700 12px 'Segoe UI',Roboto,Arial,sans-serif;border-radius:7px;padding:6px 10px;cursor:pointer}
- .lnp-more{pointer-events:auto;align-self:flex-end;background:#1f2a37;color:#fff;border-radius:999px;padding:4px 11px;font-weight:700;font-size:12px;cursor:pointer;box-shadow:0 6px 16px rgba(16,24,40,.25)}
- .lnp-t.c-order{--c:#1d5fbf;--b:#e8f0fc}.lnp-t.c-delivery{--c:#0f7b6c;--b:#e3f5f1}.lnp-t.c-money{--c:#1b7f3b;--b:#e6f4ea}
- .lnp-t.c-stock{--c:#6f42c1;--b:#f0eafb}.lnp-t.c-task{--c:#b85a00;--b:#fdefe0}.lnp-t.c-other{--c:#56677a;--b:#eef1f5}
+ .lnp-more{pointer-events:auto;align-self:flex-end;background:#1b2f4b;color:#fff;border-radius:999px;padding:4px 11px;font-weight:700;font-size:12px;cursor:pointer;box-shadow:0 6px 16px rgba(16,41,71,.25)}
+ .lnp-t.c-order{--c:#235695;--b:#e8f0fc}.lnp-t.c-delivery{--c:#1c416e;--b:#e3ebf5}.lnp-t.c-money{--c:#1b7f3b;--b:#e6f4ea}
+ .lnp-t.c-stock{--c:#3a6496;--b:#e4ecf6}.lnp-t.c-task{--c:#b85a00;--b:#fdefe0}.lnp-t.c-other{--c:#56677a;--b:#eef1f5}
  .lnp-t.t-bad{--c:#c8102e;--b:#fdecef}
  @media(max-width:560px){.lnp{top:56px;left:8px;right:8px;width:auto}.lnp-go{padding:6px 8px}}`;
  let box=null,more=null,queue=[];
@@ -175,7 +175,7 @@
   if(!mount||mount.querySelector(".lnp-set"))return;
   const st=document.createElement("style");st.textContent=
    ".lnp-set{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding-bottom:7px;margin-bottom:7px;border-bottom:1px dashed #e3e7ec}"+
-   ".lnp-set b{font-size:12px;margin-right:2px;color:#1f2a37!important}.lnp-set button{border:1px solid #dfe5ec;background:#fff;color:#3b4652;border-radius:999px;padding:3px 9px;font:600 11.5px 'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;min-height:0}"+
+   ".lnp-set b{font-size:12px;margin-right:2px;color:#1b2f4b!important}.lnp-set button{border:1px solid #dfe5ec;background:#fff;color:#3b4652;border-radius:999px;padding:3px 9px;font:600 11.5px 'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;min-height:0}"+
    ".lnp-set button.on{background:#1b7f3b;border-color:#1b7f3b;color:#fff}.lnp-set button.off{background:#fdecef;border-color:#f3c2c8;color:#c8102e}"+
    ".lnp-try{display:none;flex-wrap:wrap;gap:5px;width:100%}.lnp-set.open .lnp-try{display:flex}";
   document.head.append(st);

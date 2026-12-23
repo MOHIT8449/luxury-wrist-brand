@@ -25,8 +25,8 @@
 /* Customer order page (Mohit, 20 Nov 2026). Same teal + gold look as the home page.
    Compact: details in one row, products in a 2-column list, cart total + Send in one sticky bar. */
 :root{
-  --teal-900:#00232a;--teal:#102947;--teal-2:#102947;--gold:#c9a24a;--gold-lt:#ecd28c;--gold-ink:#6f5626;
-  --paper:#ffffff;--card:#fff;--ink:#102947;--muted:#5f6b6e;--line:#e4ddcd;--green:#1f8f4e;--red:#b42318;
+  --teal-900:#0b1e36;--teal:#102947;--teal-2:#102947;--gold:#ff6a13;--gold-lt:#ffb385;--gold-ink:#b84300;
+  --paper:#ffffff;--card:#fff;--ink:#102947;--muted:#52647b;--line:#d3dae3;--green:#1f8f4e;--red:#b42318;
   --sans:Montserrat,"Segoe UI",Arial,sans-serif;--serif:"Cormorant Garamond",Georgia,serif;
   --wrap:min(1080px,100% - 24px);
 }
@@ -40,12 +40,12 @@ button{cursor:pointer}
 .wrap{width:var(--wrap);margin-inline:auto}
 [hidden]{display:none!important}
 
-.top{position:sticky;top:0;z-index:40;background:var(--teal);border-bottom:1px solid rgba(201,162,74,.3)}
+.top{position:sticky;top:0;z-index:40;background:var(--teal);border-bottom:1px solid rgba(255,106,19,.3)}
 .top .wrap{display:flex;align-items:center;gap:10px;height:54px}
 .brand{display:flex;align-items:center;gap:8px;margin-right:auto;min-width:0}
 .brand img{width:40px;height:auto}
 .brand b{font-family:var(--serif);font-size:15px;color:#fff;letter-spacing:.05em;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top .home{color:#d9e2e3;font-size:12.5px;font-weight:600;padding:7px 10px;border:1px solid rgba(255,255,255,.25);border-radius:9px;white-space:nowrap}
+.top .home{color:#d7dde5;font-size:12.5px;font-weight:600;padding:7px 10px;border:1px solid rgba(255,255,255,.25);border-radius:9px;white-space:nowrap}
 
 .intro{display:flex;align-items:baseline;gap:8px 14px;flex-wrap:wrap;padding:12px 0 8px}
 .intro h1{font-family:var(--serif);font-size:26px;line-height:1.1;color:var(--teal)}
@@ -70,28 +70,28 @@ button{cursor:pointer}
 .tools input{flex:1 1 220px;min-width:0;height:38px;border:1.5px solid var(--line);border-radius:9px;padding:0 10px;font-size:15px}
 .cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%}
 .cats::-webkit-scrollbar{display:none}
-.cats button{flex:none;border:1px solid #d3e2e3;background:#eaf1f1;color:var(--teal-2);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600}
+.cats button{flex:none;border:1px solid #d3dae3;background:#eaedf1;color:var(--teal-2);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600}
 .cats button[aria-pressed=true]{background:var(--gold-lt);border-color:var(--gold);color:var(--teal)}
 
 .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .sku{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;min-width:0}
 .sku.on{border-color:var(--gold);background:#fffaf0;box-shadow:inset 3px 0 0 var(--gold)}
-.th{flex:none;width:40px;height:40px;border-radius:8px;background:#eef2f2;display:grid;place-items:center;overflow:hidden;color:var(--teal-2);font-weight:700;font-size:12px}
+.th{flex:none;width:40px;height:40px;border-radius:8px;background:#eef0f2;display:grid;place-items:center;overflow:hidden;color:var(--teal-2);font-weight:700;font-size:12px}
 .th img{width:100%;height:100%;object-fit:contain}
 .sku .nm{flex:1;min-width:0}
 .sku .nm b{display:block;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
 .sku .nm small{color:var(--muted);font-size:11.5px}
 .qty{flex:none;display:flex;align-items:center;border:1.5px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
-.qty button{width:34px;height:36px;border:0;background:#f3f5f5;color:var(--teal);font-size:18px;font-weight:700;line-height:1}
+.qty button{width:34px;height:36px;border:0;background:#f3f4f5;color:var(--teal);font-size:18px;font-weight:700;line-height:1}
 .qty input{width:44px;height:36px;border:0;text-align:center;font-size:15px;font-weight:700;color:var(--teal);-moz-appearance:textfield}
 .qty input::-webkit-outer-spin-button,.qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.qty input::placeholder{color:#c3cbcc;font-weight:500}
+.qty input::placeholder{color:#bcc6d3;font-weight:500}
 .sku.on .qty{border-color:var(--gold)}
 .empty{padding:18px;text-align:center;color:var(--muted);grid-column:1/-1}
 
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--teal-900);border-top:1px solid rgba(201,162,74,.35);padding:9px 0 calc(9px + env(safe-area-inset-bottom))}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--teal-900);border-top:1px solid rgba(255,106,19,.35);padding:9px 0 calc(9px + env(safe-area-inset-bottom))}
 .bar .wrap{display:flex;align-items:center;gap:10px}
-.sum{flex:1;min-width:0;color:#c8d4d6;font-size:12px;line-height:1.25}
+.sum{flex:1;min-width:0;color:#c5ced9;font-size:12px;line-height:1.25}
 .sum b{display:block;color:#fff;font-size:16px}
 .sum b em{font-style:normal;color:var(--gold-lt)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 18px;border-radius:11px;font-weight:700;font-size:14px;border:1.5px solid transparent;white-space:nowrap}
@@ -101,13 +101,13 @@ button{cursor:pointer}
 .btn-wa{background:var(--green);color:#fff}
 .btn-ghost{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
 
-.sheet{position:fixed;inset:0;z-index:60;background:rgba(0,20,25,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(8,23,43,.55);display:flex;align-items:flex-end;justify-content:center}
 .sheet .box{background:#fff;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:14px}
 @media(min-width:700px){.sheet{align-items:center}.sheet .box{border-radius:14px}}
 .sheet h3{font-family:var(--serif);font-size:22px;color:var(--teal);margin-bottom:2px}
 .sheet .to{color:var(--muted);font-size:12.5px;margin-bottom:8px}
 .lines{width:100%;border-collapse:collapse;margin:6px 0 10px}
-.lines td{padding:6px 4px;border-bottom:1px solid #f0ece2;font-size:13px}
+.lines td{padding:6px 4px;border-bottom:1px solid #e7ebf0;font-size:13px}
 .lines td:last-child{text-align:right;font-weight:700;color:var(--teal);white-space:nowrap}
 .lines tr.tot td{border:0;font-weight:700;color:var(--ink)}
 .lines tr.tot td:last-child{font-size:15px}
@@ -135,7 +135,7 @@ button{cursor:pointer}
 .ok p{color:var(--muted);font-size:13px}
 .hp{position:absolute;left:-5000px;width:1px;height:1px;overflow:hidden}
 .loading{padding:14px;text-align:center;color:var(--muted);width:100%}
-.catalog-help{width:100%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:12px;background:#f7f6f1;border-radius:10px}
+.catalog-help{width:100%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:12px;background:#f3f4f5;border-radius:10px}
 .catalog-help p{width:100%;text-align:center;font-size:13px}
 .catalog-help .btn{height:40px;padding:0 12px;font-size:13px}
 .who .f{min-width:0}
@@ -160,7 +160,7 @@ button{cursor:pointer}
 <script src="lwb-loader.js?v=20261218r"></script>
 <link rel="stylesheet" href="/lwb-detail.css?v=20261219a" media="screen">
 <link rel="stylesheet" href="/lwb-white.css?v=20261222">
-<link rel="stylesheet" href="/lwb-neon.css?v=20261222nl1" media="screen">
+<link rel="stylesheet" href="/lwb-neon.css?v=20261223nv" media="screen">
 </head>
 <body>
 <header class="top">
@@ -322,7 +322,7 @@ const brandSkus=()=>cat.skus.filter(s=>s.brand===brand);
 const unitWord=(s,n)=>(s&&s.unit==="BOX"?"box":"case")+(n===1?"":s&&s.unit==="BOX"?"es":"s");
 
 function drawBrands(){
-  $("brands").innerHTML=cat.brands.map(b=>'<button type="button" class="chip" data-brand="'+esc(b.id)+'" aria-pressed="'+(b.id===brand)+'"><span class="dot" style="background:'+esc(b.color||"#2362a4")+'"></span>'+esc(b.name)+"</button>").join("");
+  $("brands").innerHTML=cat.brands.map(b=>'<button type="button" class="chip" data-brand="'+esc(b.id)+'" aria-pressed="'+(b.id===brand)+'"><span class="dot" style="background:'+esc(b.color||"#235695")+'"></span>'+esc(b.name)+"</button>").join("");
 }
 function drawCats(){
   const cs=[...new Set(brandSkus().map(s=>s.category).filter(Boolean))];

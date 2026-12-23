@@ -150,8 +150,8 @@
     if(document.getElementById("lpp-css"))return;
     const s=document.createElement("style");s.id="lpp-css";
     s.textContent=`
-.lpp-back{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:9000;display:flex;align-items:center;justify-content:center;padding:12px}
-.lpp{background:#fff;border-radius:14px;width:min(640px,100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25);font-size:14px;color:#1f2a37}
+.lpp-back{position:fixed;inset:0;background:rgba(16,41,71,.5);z-index:9000;display:flex;align-items:center;justify-content:center;padding:12px}
+.lpp{background:#fff;border-radius:14px;width:min(640px,100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25);font-size:14px;color:#1b2f4b}
 .lpp header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #e3e7ed}
 .lpp header h3{margin:0;font-size:17px;flex:1;line-height:1.3}
 .lpp header button{border:0;background:#f1f3f6;border-radius:8px;width:36px;height:36px;font-size:18px;cursor:pointer}
@@ -159,7 +159,7 @@
 .lpp footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid #e3e7ed;flex-wrap:wrap}
 .lpp label.l{display:block;font-size:13px;font-weight:700;color:#4b5763;margin:0 0 4px}
 .lpp input,.lpp select{height:40px;border:1.5px solid #d5dbe3;border-radius:8px;padding:0 10px;font:inherit;font-size:16px;width:100%;box-sizing:border-box;background:#fff}
-.lpp .b{height:40px;border-radius:8px;padding:0 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;border:1px solid #d5dbe3;background:#fff;color:#1f2a37}
+.lpp .b{height:40px;border-radius:8px;padding:0 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;border:1px solid #d5dbe3;background:#fff;color:#1b2f4b}
 .lpp .b.pri{background:#13824a;border-color:#13824a;color:#fff}.lpp .b:disabled{opacity:.55;cursor:default}
 .lpp .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .lpp .sum div{background:#f6f8fa;border-radius:8px;padding:8px 10px}.lpp .sum small{display:block;color:#66788e;font-size:12px}.lpp .sum b{font-size:16px}
@@ -172,11 +172,11 @@
 .lpp .mode b{font-size:14px}
 .lpp .notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 0 100px}
 .lpp .notes span{display:flex;align-items:center;gap:4px;font-size:13px}.lpp .notes input{height:34px;font-size:15px;padding:0 6px}
-.lpp .lnk{border:0;background:none;color:#00434d;font:inherit;font-weight:600;cursor:pointer;padding:0;font-size:13px}
+.lpp .lnk{border:0;background:none;color:#1a4170;font:inherit;font-weight:600;cursor:pointer;padding:0;font-size:13px}
 .lpp .tot{font-size:15px;text-align:right}.lpp .tot b{font-size:18px}
 .lpp .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1.5px solid #d5dbe3;border-radius:9px;overflow:hidden}
 .lpp .seg button{border:0;border-right:1px solid #d5dbe3;background:#fff;padding:9px 6px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:#33404d}
-.lpp .seg button:last-child{border-right:0}.lpp .seg button[aria-pressed=true]{background:#002f37;color:#fff}
+.lpp .seg button:last-child{border-right:0}.lpp .seg button[aria-pressed=true]{background:#102947;color:#fff}
 .lpp .seg.two{grid-template-columns:1fr 1fr}
 .lpp table{width:100%;border-collapse:collapse;font-size:13px}
 .lpp th,.lpp td{padding:7px 6px;border-bottom:1px solid #eef0f3;text-align:left;vertical-align:top}
@@ -188,10 +188,10 @@
 .lpp .sum b.r{color:#b3122b}.lpp .sum b.g{color:#13824a}
 .lpp .err{background:#ffebeb;color:#9b2020;border-radius:8px;padding:9px 11px;white-space:pre-wrap}
 .lpp .hint{color:#66788e;font-size:13px;margin:0}
-.lpp .ksr{display:flex;align-items:flex-start;gap:9px;background:#fff6d6;border:1.5px solid #e9c46a;border-radius:9px;padding:8px 11px;cursor:pointer;font-size:13.5px;color:#4d3800}
+.lpp .ksr{display:flex;align-items:flex-start;gap:9px;background:#fff6d6;border:1.5px solid #ff6a13;border-radius:9px;padding:8px 11px;cursor:pointer;font-size:13.5px;color:#4d3800}
 .lpp .ksr.err{background:#ffebeb;border-color:#e0a1a1;color:#9b2020}.lpp .ksr .put{border:1.5px solid #9a6b00;background:#9a6b00;color:#fff;border-radius:8px;font:inherit;font-weight:700;font-size:13px;padding:5px 10px;cursor:pointer;margin-top:6px}
-.lpp .kline{background:#fff6d6;border-radius:8px;padding:6px 6px 6px 8px;margin-top:2px}.lpp .kline b{color:#7a5300}.lpp .kline input{border-color:#e9c46a;font-weight:700;color:#7a5300}
-.lpp .kseg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid #e9c46a;border-radius:8px;overflow:hidden;height:40px;box-sizing:border-box}
+.lpp .kline{background:#fff6d6;border-radius:8px;padding:6px 6px 6px 8px;margin-top:2px}.lpp .kline b{color:#7a5300}.lpp .kline input{border-color:#ff6a13;font-weight:700;color:#7a5300}
+.lpp .kseg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid #ff6a13;border-radius:8px;overflow:hidden;height:40px;box-sizing:border-box}
 .lpp .kseg button{border:0;background:#fff;font:inherit;font-size:12.5px;font-weight:600;color:#7a5300;cursor:pointer;padding:0 4px}.lpp .kseg button[aria-pressed=true]{background:#9a6b00;color:#fff}
 .lpp .tot span{display:block;font-size:13px;color:#7a5300}
 .lpp .dline{background:#fff1f3;border-radius:8px;padding:6px 6px 6px 8px;margin-top:2px}.lpp .dline>b{color:#b3122b}
@@ -207,7 +207,7 @@
 .lpp .dtog i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
 .lpp .dtog[aria-pressed=true]{border-color:#c8102e;background:#fff1f3;color:#b3122b}.lpp .dtog[aria-pressed=true] i{background:#c8102e}.lpp .dtog[aria-pressed=true] i::after{left:16px}
 .lpp .ksr b.k{display:inline-block;background:#9a6b00;color:#fff;border-radius:99px;padding:0 8px;font-size:12.5px;margin-right:4px}
-.lpp .ksr small{display:block;color:#7a5f1f;font-size:12px;margin-top:1px}
+.lpp .ksr small{display:block;color:#b84300;font-size:12px;margin-top:1px}
 .lpp .ksr.on{background:#fdecb3;border-color:#9a6b00}
 .lpp tr.kzr td{background:#fff6d6}.lpp tr.kzr td:first-child{box-shadow:inset 3px 0 0 #9a6b00}
 .lpp .kz{display:inline-block;margin-top:3px;border:1px solid #9a6b00;color:#7a5300;background:#fff;border-radius:99px;padding:0 7px;font-size:12px;font-weight:700;white-space:nowrap}
@@ -305,7 +305,7 @@
       const w=whole();
       q("[data-bpk]").className="bpk"+(brand?"":" need");
       q("[data-bpk]").innerHTML=BR.map(c=>{const b=slice(w,c.id),n=r2(b.net);
-        return `<button type="button" data-b="${esc(c.id)}" aria-pressed="${c.id===brand}" style="--bc:${esc(c.color||"#2362a4")}"><b><i></i>${esc(c.name)}</b><small>${n>0.5?"Due "+rs(n):n<-0.5?"advance "+rs(-n):"Nothing due"}${b.bills.length?" · "+b.bills.length+" bill"+(b.bills.length>1?"s":""):""}</small></button>`}).join("");
+        return `<button type="button" data-b="${esc(c.id)}" aria-pressed="${c.id===brand}" style="--bc:${esc(c.color||"#235695")}"><b><i></i>${esc(c.name)}</b><small>${n>0.5?"Due "+rs(n):n<-0.5?"advance "+rs(-n):"Nothing due"}${b.bills.length?" · "+b.bills.length+" bill"+(b.bills.length>1?"s":""):""}</small></button>`}).join("");
       q("[data-bpk]").querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{brand=b.dataset.b;manual=new Map();drawAll()});
       const nb=slice(w,""),nob=q("[data-nob]"),m=r2(nb.advance),ob=r2(nb.opening);
       nob.hidden=!(Math.abs(m)>0.5||Math.abs(ob)>0.5);
@@ -588,7 +588,7 @@
 <header><h3 id="lpdT">Change payment date</h3><button type="button" data-x aria-label="Close">✕</button></header>
 <div class="bd">
  <div class="sum" style="grid-template-columns:1fr 1fr"><div><small>${esc(r.party||"")}</small><b class="lpd-amt" style="color:#13824a">${rs(r.total)}</b></div><div><small>Date now</small><b>${dmy(r.pay_date)}</b></div></div>
- <div><label class="l">New date</label><input type="date" class="lpd-d" aria-label="New date" style="font-weight:700;color:#00434d;cursor:pointer">
+ <div><label class="l">New date</label><input type="date" class="lpd-d" aria-label="New date" style="font-weight:700;color:#1a4170;cursor:pointer">
   <div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="b" data-d="${y}" style="height:32px;font-size:13px">Yesterday ${dmy(y).slice(0,5)}</button><button type="button" class="b" data-d="${t}" style="height:32px;font-size:13px">Today ${dmy(t).slice(0,5)}</button></div></div>
  <div><label class="l" for="lpdR">Reason</label><input id="lpdR" maxlength="300" autocomplete="off" placeholder="optional, e.g. money came yesterday"></div>
  <p style="margin:0;font-size:12.5px;color:#66788e">Only the date moves. Amount, modes, bills and cash book stay the same. The change is kept with your name.</p>

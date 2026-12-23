@@ -5,16 +5,16 @@
    Look only: colours, borders, corners, shadows, fonts. No sizes / layout of page content change, so nothing moves
    or gets a side scroll. Tokens = Figma variables "LWB Colors". */
 html body.erp.erp-corp{
-  --fx-canvas:#f4f2ec;--fx-surface:#fff;--fx-gold-soft:#fbf6e8;--fx-hair:#e8e2d2;--fx-soft:#f0ece2;
-  --fx-ink:#0f1f23;--fx-body:#334247;--fx-muted:#7b8794;
-  --fx-teal-900:#002f37;--fx-teal:#00434d;--fx-gold:#c9a24a;--fx-gold-hi:#e4c77a;--fx-gold-dk:#8a6a1c;
-  --fx-green:#0f7a43;--fx-red:#c4231d;--fx-amber:#a85f00;--fx-blue:#1d5fbf;
-  --fx-shadow:0 1px 2px rgba(0,47,55,.04),0 6px 18px rgba(0,47,55,.06);
+  --fx-canvas:#f0f2f5;--fx-surface:#fff;--fx-gold-soft:#fff3eb;--fx-hair:#d9dfe6;--fx-soft:#e7ebf0;
+  --fx-ink:#102947;--fx-body:#313c49;--fx-muted:#7b8794;
+  --fx-teal-900:#102947;--fx-teal:#1a4170;--fx-gold:#ff6a13;--fx-gold-hi:#ffb385;--fx-gold-dk:#b84300;
+  --fx-green:#0f7a43;--fx-red:#c4231d;--fx-amber:#a85f00;--fx-blue:#235695;
+  --fx-shadow:0 1px 2px rgba(16,41,71,.04),0 6px 18px rgba(16,41,71,.06);
   /* lwb-premium.css header colours: emerald -> Figma teal */
-  --p-em:#002f37;--p-em2:#00434d;--p-em3:#003a43;--p-cream:#f4f2ec;
+  --p-em:#102947;--p-em2:#1a4170;--p-em3:#112d4c;--p-cream:#f0f2f5;
   /* lwb-v2 / lwb-app tokens -> same palette */
-  --v2-teal:#00434d;--v2-teal-dk:#002f37;--v2-line:#e8e2d2;--v2-line2:#f0ece2;
-  --la-teal:#00434d;--la-teal-900:#002f37;--la-line:#e8e2d2;--la-line2:#f0ece2;--la-bg:#f4f2ec;
+  --v2-teal:#1a4170;--v2-teal-dk:#102947;--v2-line:#d9dfe6;--v2-line2:#e7ebf0;
+  --la-teal:#1a4170;--la-teal-900:#102947;--la-line:#d9dfe6;--la-line2:#e7ebf0;--la-bg:#f0f2f5;
   background:var(--fx-canvas)}
 
 /* ---------- Canvas ---------- */
@@ -22,19 +22,19 @@ html body.erp.erp-corp .erp-main,html body.erp.erp-corp.lwb-v2 .erp-main{backgro
 
 /* ---------- Header (computer): teal band, one gold line under the menu ---------- */
 @media (min-width:761px){
-  html body.erp.erp-corp .erp-util{background:#001f25;color:#cfdcd9}
-  html body.erp.erp-corp .erp-top{background:linear-gradient(90deg,#002f37 0%,#00434d 100%)}
-  html body.erp.erp-corp .erp-hnav{background:#003a43;border-bottom:2px solid var(--fx-gold);box-shadow:0 4px 14px rgba(0,31,37,.16)}
-  html body.erp.erp-corp :is(.erp-hn,.erp-hq){color:#e6efed}
-  html body.erp.erp-corp :is(.erp-hn,.erp-hq) svg{color:#a9c4c0}
-  html body.erp.erp-corp :is(.erp-hn,.erp-hq).on{background:rgba(201,162,74,.16);color:var(--fx-gold-hi);box-shadow:inset 0 -2px 0 var(--fx-gold)}
+  html body.erp.erp-corp .erp-util{background:#0b1e36;color:#cdd5de}
+  html body.erp.erp-corp .erp-top{background:linear-gradient(90deg,#102947 0%,#1a4170 100%)}
+  html body.erp.erp-corp .erp-hnav{background:#112d4c;border-bottom:2px solid var(--fx-gold);box-shadow:0 4px 14px rgba(11,30,54,.16)}
+  html body.erp.erp-corp :is(.erp-hn,.erp-hq){color:#e6eaef}
+  html body.erp.erp-corp :is(.erp-hn,.erp-hq) svg{color:#a8b5c5}
+  html body.erp.erp-corp :is(.erp-hn,.erp-hq).on{background:rgba(255,106,19,.16);color:var(--fx-gold-hi);box-shadow:inset 0 -2px 0 var(--fx-gold)}
   html body.erp.erp-corp :is(.erp-hn,.erp-hq).on svg{color:var(--fx-gold-hi)}
-  html body.erp.erp-corp .erp-tlogo .erp-mark{box-shadow:0 0 0 1px rgba(228,199,122,.45)}
+  html body.erp.erp-corp .erp-tlogo .erp-mark{box-shadow:0 0 0 1px rgba(255,179,133,.45)}
 }
 
 /* ---------- Phone: dark teal top bar like the Figma phone screen ---------- */
 @media (max-width:760px){
-  html body.erp.erp-corp .erp-top{background:var(--fx-teal-900)!important;border-bottom:2px solid var(--fx-gold)!important;box-shadow:0 4px 14px rgba(0,31,37,.18)}
+  html body.erp.erp-corp .erp-top{background:var(--fx-teal-900)!important;border-bottom:2px solid var(--fx-gold)!important;box-shadow:0 4px 14px rgba(11,30,54,.18)}
   html body.erp.erp-corp .erp-top .erp-burger{color:#fff!important}
   html body.erp.erp-corp .erp-top .erp-burger svg{stroke:currentColor}
   html body.erp.erp-corp .erp-top :is(.lwb-op-bell,.erp-dial-btn){background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.22)!important;color:#fff!important}
@@ -49,20 +49,20 @@ html body.erp.erp-corp .erp-main :is(.erp-card,.card,.panel,.table-card,.stat,.d
   background-color:var(--fx-surface);border-color:var(--fx-hair)!important;box-shadow:var(--fx-shadow)}
 
 /* ---------- Tables: quiet head, warm row lines, soft hover ---------- */
-html body.erp.erp-corp .erp-main table thead th{background:#fbf8f0;color:var(--fx-muted);border-bottom:1px solid var(--fx-hair)!important;letter-spacing:.4px}
+html body.erp.erp-corp .erp-main table thead th{background:#f7f8fa;color:var(--fx-muted);border-bottom:1px solid var(--fx-hair)!important;letter-spacing:.4px}
 html body.erp.erp-corp .erp-main table tbody td{border-bottom-color:var(--fx-soft)}
-html body.erp.erp-corp .erp-main table tbody tr:hover>td{background-color:#fffdf7}
+html body.erp.erp-corp .erp-main table tbody tr:hover>td{background-color:#ffffff}
 
 /* ---------- Buttons ---------- */
 html body.erp.erp-corp .erp-main :is(.btn-blue,.btn-primary,.erp-btn-primary,.btn-teal):not(:disabled){background:var(--fx-teal-900)!important;border-color:var(--fx-teal-900)!important;color:#fff!important}
 html body.erp.erp-corp .erp-main :is(.btn-blue,.btn-primary,.erp-btn-primary,.btn-teal):not(:disabled):hover{background:var(--fx-teal)!important}
 html body.erp.erp-corp .erp-main :is(.btn-light,.btn-secondary,.erp-btn-light):not(:disabled){background:#fff;border-color:var(--fx-hair)!important;color:var(--fx-ink)}
-html body.erp.erp-corp .erp-main :is(.btn-light,.btn-secondary,.erp-btn-light):not(:disabled):hover{border-color:#d6c48f!important;background:#fffdf7}
+html body.erp.erp-corp .erp-main :is(.btn-light,.btn-secondary,.erp-btn-light):not(:disabled):hover{border-color:#ffb385!important;background:#ffffff}
 html body.erp.erp-corp .erp-main :is(.btn,.erp-btn,button.btn-light){border-radius:10px}
 
 /* ---------- Fields: warm hairline, gold focus ring ---------- */
-html body.erp.erp-corp .erp-main :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea){border-color:#ddd6c4}
-html body.erp.erp-corp .erp-main :is(input,select,textarea):focus{border-color:var(--fx-gold)!important;box-shadow:0 0 0 3px rgba(201,162,74,.22)!important;outline:0}
+html body.erp.erp-corp .erp-main :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea){border-color:#c7d0da}
+html body.erp.erp-corp .erp-main :is(input,select,textarea):focus{border-color:var(--fx-gold)!important;box-shadow:0 0 0 3px rgba(255,106,19,.22)!important;outline:0}
 html body.erp.erp-corp :is(input[type=checkbox],input[type=radio]){accent-color:var(--fx-teal)}
 
 /* ---------- Pills / tags keep their colours, round ends ---------- */
@@ -70,28 +70,28 @@ html body.erp.erp-corp .erp-main :is(.erp-badge,.tag,.chip,.status,.pill){border
 
 /* ---------- Phone bottom menu: gold line on top ---------- */
 @media (max-width:760px){
-  html body.erp.erp-corp .erp-bnav{border-top:1px solid var(--fx-hair)!important;background:#fffdf8!important}
+  html body.erp.erp-corp .erp-bnav{border-top:1px solid var(--fx-hair)!important;background:#ffffff!important}
 }
 
 /* Shared white / navy / copper theme. Leave errors, delivery and payment colours intact. */
 @media screen{
  html body.erp.erp-corp{
- --fx-canvas:#fff;--fx-ink:#102947;--fx-muted:#556579;--fx-hair:#dce4ee;--fx-soft:#edf2f7;--fx-teal-900:#102947;--fx-teal:#1c4268;--fx-gold:#b26336;--fx-gold-hi:#f9d3b6;--fx-gold-dk:#95491f;--fx-gold-soft:#fff5ec;
- --erp-bg:#fff;--erp-line:#dae2ed;--erp-ink:#102947;--erp-muted:#52647b;--erp-red:#102947;--erp-red-dark:#1a3d62;--erp-red-soft:#ebf1f8;
- --lwb-teal:#102947;--lwb-teal-2:#1a4169;--lwb-teal-soft:#edf3fa;--lwb-gold:#bc6b3c;--lwb-gold-deep:#95491f;--lwb-gold-soft:#fff4ed;
- --p-em:#102947;--p-em2:#173d65;--p-em3:#112d4c;--p-cream:#fff;
- --v2-teal:#193e63;--v2-teal-dk:#102947;--v2-line:#dce4ef;--v2-line2:#edf2f7;--v2-gold:#b26336;--v2-gold-hi:#f1b58d;--v2-gold-soft:#fff5ef;
- --la-teal:#173d60;--la-teal-900:#102947;--la-line:#dae3ed;--la-line2:#edf2f7;--la-bg:#fff;
- --c-teal-900:#102947;--c-teal-800:#193b62;--c-gold:#b26336;--c-gold-deep:#944318;--c-line:#dce4ed;
+ --fx-canvas:#fff;--fx-ink:#102947;--fx-muted:#556579;--fx-hair:#dce4ee;--fx-soft:#edf2f7;--fx-teal-900:#102947;--fx-teal:#1a4170;--fx-gold:#ff6a13;--fx-gold-hi:#ffd0b0;--fx-gold-dk:#b84300;--fx-gold-soft:#fff3eb;
+ --erp-bg:#fff;--erp-line:#dae2ed;--erp-ink:#102947;--erp-muted:#52647b;--erp-red:#102947;--erp-red-dark:#1a4170;--erp-red-soft:#ebf1f8;
+ --lwb-teal:#102947;--lwb-teal-2:#1a4170;--lwb-teal-soft:#edf3fa;--lwb-gold:#ff6a13;--lwb-gold-deep:#b84300;--lwb-gold-soft:#fff3eb;
+ --p-em:#102947;--p-em2:#1a4170;--p-em3:#112d4c;--p-cream:#fff;
+ --v2-teal:#1a4170;--v2-teal-dk:#102947;--v2-line:#dce4ef;--v2-line2:#edf2f7;--v2-gold:#ff6a13;--v2-gold-hi:#ffb385;--v2-gold-soft:#fff3eb;
+ --la-teal:#1a4170;--la-teal-900:#102947;--la-line:#dae3ed;--la-line2:#edf2f7;--la-bg:#fff;
+ --c-teal-900:#102947;--c-teal-800:#1a4170;--c-gold:#ff6a13;--c-gold-deep:#b84300;--c-line:#dce4ed;
  background:white;color:#102947}
- html body.erp.erp-corp .erp-util,html body.erp.erp-corp .erp-hnav{background:#102947;border-color:#b26336}
- html body.erp.erp-corp .erp-top{background:#fff!important;color:#102947!important;border-bottom:2px solid #b26336!important;box-shadow:0 3px 12px #1029470c}
+ html body.erp.erp-corp .erp-util,html body.erp.erp-corp .erp-hnav{background:#102947;border-color:#ff6a13}
+ html body.erp.erp-corp .erp-top{background:#fff!important;color:#102947!important;border-bottom:2px solid #ff6a13!important;box-shadow:0 3px 12px #1029470c}
  html body.erp.erp-corp .erp-top :is(.lwb-op-bell,.erp-quick-btn,.lc-btn,.erp-keys-btn,.erp-dial-btn,.erp-va-btn,.erp-burger,.erp-logout,.erp-datepick,.erp-brandpick,.erp-user-name,.erp-user-name b,.erp-bell,.erp-quick,.erp-profile-btn,.erp-user-btn){color:#102947!important;background:#fff!important;border-color:#d5deea!important}
  html body.erp.erp-corp .erp-top :is(.erp-tlogo b,.erp-tlogo small,.lc-lbl,.erp-brandpick select,.erp-datepick select,.erp-user b,.erp-crumb){color:#102947!important}
  html body.erp.erp-corp .erp-top .erp-search input{border:1px solid #c6d3e2;box-shadow:none}
- html body.erp.erp-corp .erp-top .erp-search:after{background:#f5e6dd}
+ html body.erp.erp-corp .erp-top .erp-search:after{background:#ffe9dc}
  html body.erp.erp-corp .erp-top .erp-tlogo b{font:800 13px/1.05 Arial,sans-serif;letter-spacing:.02em}
- html body.erp.erp-corp .erp-top .erp-tlogo small{color:#98481e!important;letter-spacing:.15em}
+ html body.erp.erp-corp .erp-top .erp-tlogo small{color:#b84300!important;letter-spacing:.15em}
  html body.erp.erp-corp .erp-brand{background:white!important}
  html body.erp.erp-corp .erp-brand :is(b,small){color:#102947!important}
  html body.erp.erp-corp .erp-top .erp-mark,html body.erp .erp-side .erp-mark,html body.erp .la-hi .lg{background:white url("assets/lwb-mark.svg") center/96% auto no-repeat!important;color:transparent!important;font-size:0!important;width:66px!important;height:32px!important;border:0!important;box-shadow:none!important;flex:none;border-radius:5px!important}
@@ -102,10 +102,10 @@ html body.erp.erp-corp .erp-main :is(.erp-badge,.tag,.chip,.status,.pill){border
  @media(max-width:760px){html body.erp.erp-corp .erp-top .erp-mark{width:48px!important}}
 }
 @media screen{
- html body.erp.erp-corp .lh-ban,html body.erp.erp-corp .la-top{background:linear-gradient(120deg,#102947,#20476f)!important}
- html body.erp.erp-corp .lh-ban::after{border-color:#c6754238}
+ html body.erp.erp-corp .lh-ban,html body.erp.erp-corp .la-top{background:linear-gradient(120deg,#102947,#1b4374)!important}
+ html body.erp.erp-corp .lh-ban::after{border-color:#ff6a1338}
  html body.erp.erp-corp .lh-ap{background:#f3f6fa;border-color:#d7e1ed;color:#102947}
  html body.erp.erp-corp .lh-btn.pri,html body.erp.erp-corp .lh-seg button.on{background:#102947;color:white;border-color:#102947}
- html body.erp.erp-corp .la-hero{box-shadow:inset 0 3px #b26336,0 8px 19px #10294714!important}
+ html body.erp.erp-corp .la-hero{box-shadow:inset 0 3px #ff6a13,0 8px 19px #10294714!important}
  html body.erp.erp-corp .la-q i{color:#102947!important;background:#fff!important}
 }

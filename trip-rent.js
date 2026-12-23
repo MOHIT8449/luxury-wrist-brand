@@ -31,8 +31,8 @@
 .tr-box{display:flex;flex-direction:column;gap:6px;min-width:0}
 .tr-lab{font-size:12px;font-weight:700;color:#4b5763;text-transform:uppercase;letter-spacing:.3px}
 .tr-row{display:flex;gap:6px;min-width:0}
-.tr-row button{flex:1 1 0;min-width:0;height:36px;border:1.5px solid #cfd6de;border-radius:8px;background:#fff;font:inherit;font-size:13.5px;font-weight:700;color:#1f2a37;cursor:pointer;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tr-row button[aria-pressed=true]{background:#002f37;border-color:#002f37;color:#fff}
+.tr-row button{flex:1 1 0;min-width:0;height:36px;border:1.5px solid #cfd6de;border-radius:8px;background:#fff;font:inherit;font-size:13.5px;font-weight:700;color:#1b2f4b;cursor:pointer;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr-row button[aria-pressed=true]{background:#102947;border-color:#102947;color:#fff}
 .tr-pay button[aria-pressed=true]{background:#e4f6e9;border-color:#13824a;color:#0d6b36}
 .tr-porter{display:flex;flex-direction:column;gap:6px;border:1px dashed #c9d2dc;border-radius:8px;padding:8px;background:#fafbfc}
 .tr-porter[hidden]{display:none}
@@ -40,12 +40,12 @@
 .tr-two label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;font-weight:700;color:#4b5763;min-width:0}
 .tr-two input{height:36px;border:1.5px solid #d5dce5;border-radius:7px;padding:0 8px;font:inherit;font-size:15px;width:100%;min-width:0;box-sizing:border-box;background:#fff}
 .tr-hint{font-size:12.5px;color:#5b6773;line-height:1.35}
-.tr-hint b{color:#1f2a37}
+.tr-hint b{color:#1b2f4b}
 .tr-join{display:flex;gap:8px;align-items:flex-start;border:1px solid #c7d7ea;background:#f3f8ff;border-radius:8px;padding:7px 9px;font-size:13px;line-height:1.35}
 .tr-join input{width:18px;height:18px;flex:none;margin:1px 0 0}
 .tr-join[hidden]{display:none}
-.tr-back{position:fixed;inset:0;z-index:4800;background:rgba(15,23,42,.5);display:grid;place-items:center;padding:10px}
-.tr-pop{width:min(560px,100%);max-height:94vh;overflow-y:auto;overflow-x:hidden;background:#fff;border-radius:12px;box-shadow:0 24px 60px rgba(15,23,42,.3);padding:12px;font:14px/1.4 var(--erp-font,"Segoe UI",Roboto,Arial,sans-serif);color:#1f2a37;box-sizing:border-box}
+.tr-back{position:fixed;inset:0;z-index:4800;background:rgba(16,41,71,.5);display:grid;place-items:center;padding:10px}
+.tr-pop{width:min(560px,100%);max-height:94vh;overflow-y:auto;overflow-x:hidden;background:#fff;border-radius:12px;box-shadow:0 24px 60px rgba(16,41,71,.3);padding:12px;font:14px/1.4 var(--erp-font,"Segoe UI",Roboto,Arial,sans-serif);color:#1b2f4b;box-sizing:border-box}
 .tr-pop *{box-sizing:border-box}
 .tr-h{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
 .tr-h .ic{flex:0 0 34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#fff2dc;font-size:17px}
@@ -53,9 +53,9 @@
 .tr-h .x{margin-left:auto;flex:none;border:0;background:none;font-size:20px;line-height:1;padding:2px 4px;cursor:pointer;color:#6b7785}
 .tr-card{border:1px solid #e3e7ec;border-radius:10px;padding:8px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}
 .tr-card>b{font-size:14.5px}.tr-card>small{color:#5b6773;font-size:12.5px;overflow-wrap:anywhere}
-.tr-foot{display:flex;gap:6px}.tr-foot button,.tr-card .tr-save{flex:1;height:38px;border-radius:8px;border:0;font:inherit;font-weight:700;font-size:14px;cursor:pointer;background:#eef0f3;color:#1f2a37}
-.tr-card .tr-save,.tr-foot .go{background:#00434d;color:#fff}
-.tr-tag{display:inline-block;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700;background:#e4edff;color:#1a47a8;white-space:nowrap}
+.tr-foot{display:flex;gap:6px}.tr-foot button,.tr-card .tr-save{flex:1;height:38px;border-radius:8px;border:0;font:inherit;font-weight:700;font-size:14px;cursor:pointer;background:#eef0f3;color:#1b2f4b}
+.tr-card .tr-save,.tr-foot .go{background:#1a4170;color:#fff}
+.tr-tag{display:inline-block;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700;background:#e4edff;color:#235695;white-space:nowrap}
 .tr-tag.p{background:#fff1c9;color:#7b5200}
 `;
     document.head.appendChild(s);

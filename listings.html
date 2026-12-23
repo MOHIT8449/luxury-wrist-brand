@@ -14,7 +14,7 @@
        product, landing + list rate (tap = Update rate with every grade inside), stock (tap = stock popup), sold, status,
        info icons, actions (edit, open, ⋮). Same numbers as Inventory, Rate & Scheme, Slab Rate and SKU Master. */
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
-    .fk{--b:#2874f0;--bd:#1a5fd0;--line:#e7eaf0;--box:#f4f6fa;--mut:#6b7684;--ink:#212121;color:var(--ink)}
+    .fk{--b:#235695;--bd:#235695;--line:#e7eaf0;--box:#f4f6fa;--mut:#6b7684;--ink:#212121;color:var(--ink)}
     .fk-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 12px}
     .fk-head h1{font-size:22px;font-weight:600;margin:0}
     .fk-seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
@@ -105,7 +105,7 @@
     .ls-dr aside{position:absolute;top:0;right:0;bottom:0;width:min(560px,100%);background:#fff;overflow:auto;box-shadow:-6px 0 24px #0002}
     .ls-dr header{display:flex;gap:14px;align-items:flex-start;padding:16px 20px;border-bottom:1px solid #e7eaf0;position:sticky;top:0;background:#fff;z-index:1}
     .ls-dr header .sku-th{width:64px;height:64px}
-    .ls-dr header b{font-size:17px;display:block;color:#2874f0;font-weight:500}
+    .ls-dr header b{font-size:17px;display:block;color:#235695;font-weight:500}
     .ls-dr header small{display:block;color:#555;font-size:13px;margin-top:3px}
     .ls-dr header .x{margin-left:auto;border:0;background:none;font-size:22px;cursor:pointer;flex:0 0 auto;color:#333}
     .ls-dr .acts{display:flex;gap:8px;padding:12px 20px;flex-wrap:wrap}
@@ -147,11 +147,11 @@
     }
     @media(min-width:761px){.fk-box .lbl{display:inline}}
     .fk .fk-t th{text-transform:none!important;letter-spacing:0!important;font-size:14.5px!important;color:#333!important;background:#fff!important}
-    .fk .fk-ic,.fk-ic,.fk-menu a,.fk-menu button{color:#2874f0!important}
+    .fk .fk-ic,.fk-ic,.fk-menu a,.fk-menu button{color:#235695!important}
     .fk .fk-fg select{border:0!important;border-right:1px solid #e7eaf0!important;border-radius:0!important;box-shadow:none!important;height:42px!important;margin:0!important}
     .fk .fk-fg select:last-child{border-right:0!important}
     .fk a.fk-add,.fk a.fk-add:visited,.ls-dr a.fk-add{color:#fff!important}
-    .fk a.fk-ob,.ls-dr a.fk-ob{color:#2874f0!important}
+    .fk a.fk-ob,.ls-dr a.fk-ob{color:#235695!important}
     .fk-t td.st .fk-box{min-height:52px}
     /* Link rate pack (Mohit 21 Dec 2026): pick the pack of a "No rate pack" SKU right here, same save as Rate & Scheme → SKU Link */
     .fk-box.need{background:#fff7ed;border:1px dashed #f0b27a}.fk-box.need:hover{background:#ffedd5}
@@ -163,22 +163,22 @@
     .lk-hd b{display:block;font-size:16.5px;font-weight:600}.lk-hd small{display:block;color:#6b7684;font-size:13px;margin-top:2px;word-break:break-word}
     .lk-hd .x{margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:#333;flex:0 0 auto}
     .lk-q{margin:12px 18px 6px;height:40px;border:1px solid #e7eaf0;border-radius:6px;padding:0 12px;font:inherit;font-size:14px}
-    .lk-q:focus{outline:none;border-color:#2874f0}
+    .lk-q:focus{outline:none;border-color:#235695}
     .lk-list{overflow:auto;padding:4px 10px 8px;flex:1}
     .lk-it{display:flex;gap:10px;align-items:center;padding:9px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
-    .lk-it:hover{background:#f4f6fa}.lk-it.on{background:#eef4ff;border-color:#2874f0}
-    .lk-it input{accent-color:#2874f0;width:17px;height:17px;flex:0 0 auto;margin:0}
+    .lk-it:hover{background:#f4f6fa}.lk-it.on{background:#eef4ff;border-color:#235695}
+    .lk-it input{accent-color:#235695;width:17px;height:17px;flex:0 0 auto;margin:0}
     .lk-it .nm{flex:1;min-width:0;font-size:14.5px;font-weight:500;word-break:break-word}
     .lk-it .nm em{font-style:normal;font-size:11.5px;font-weight:600;color:#137333;background:#e6f6ec;border-radius:4px;padding:1px 6px;margin-left:6px;white-space:nowrap}
-    .lk-it .nm em.cur{color:#2874f0;background:#eef4ff}
+    .lk-it .nm em.cur{color:#235695;background:#eef4ff}
     .lk-it .rt{text-align:right;font-size:12px;color:#6b7684;white-space:nowrap;line-height:1.35}.lk-it .rt b{color:#212121;font-size:14px}.lk-it .rt b.no{color:#a35a00;font-size:12.5px}
     .lk-none{padding:18px 8px;color:#6b7684;font-size:14px;text-align:center}
     .lk-ft{display:flex;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid #e7eaf0;flex-wrap:nowrap}
     .lk-ft .grow{flex:1}
     .lk-ft .fk-ob,.lk-ft .fk-add{height:38px;font-size:14px;padding:0 14px}
-    #lk .fk-add,.ls-dr button.fk-add{background:#2874f0!important;color:#fff!important;border:0!important;border-radius:6px!important}
+    #lk .fk-add,.ls-dr button.fk-add{background:#235695!important;color:#fff!important;border:0!important;border-radius:6px!important}
     #lk .fk-add:disabled{background:#9db8e8!important;cursor:default}
-    #lk .fk-ob{background:#fff!important;border:1px solid #e7eaf0!important;border-radius:6px!important;color:#2874f0!important}
+    #lk .fk-ob{background:#fff!important;border:1px solid #e7eaf0!important;border-radius:6px!important;color:#235695!important}
     #lk .fk-ob.dark{color:#212121!important}#lk .fk-ob.del{color:#c62828!important}
     .lk-tip{font-size:12.5px;color:#6b7684;padding:0 18px 10px}
     @media(max-width:760px){.fk-box .wd{display:none}.lk{place-items:end center;padding:0}.lk-box{width:100%;border-radius:12px 12px 0 0;max-height:88vh}.lk-ft .fk-ob,.lk-ft .fk-add{padding:0 10px;font-size:13.5px}}

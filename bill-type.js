@@ -13,28 +13,28 @@
   const rs=v=>"₹"+Math.abs(r2(v)).toLocaleString("en-IN",{maximumFractionDigits:2});
   const MODE={CASH:"Cash",UPI:"UPI",BANK:"Bank",CHEQUE:"Cheque",OTHER:"Other"};
   const CSS=`.lbt{display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:11.5px;line-height:1;padding:3px 8px;border-radius:99px;letter-spacing:.3px;white-space:nowrap;vertical-align:middle}
-.lbt.g{background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd}.lbt.c{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+.lbt.g{background:#dbeafe;color:#235695;border:1px solid #93c5fd}.lbt.c{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
 .lbt.n{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5}.lbt.m{background:#fff;color:#64748b;border:1px dashed #cbd5e1;font-weight:700}
 /* z-index 9600: above the Party payment popup (9000), else the mode popup opens hidden behind it and Save stays grey (Mohit 28 Nov 2026) */
 .lbt-ov{position:fixed;inset:0;background:#0f1923aa;display:flex;align-items:center;justify-content:center;padding:16px;z-index:9600}
 .lbt-d{box-sizing:border-box;background:#fff;color:#17212b;width:min(470px,100%);max-height:94vh;overflow:auto;border-radius:12px;padding:14px 16px;font:14px/1.4 system-ui,Segoe UI,Arial,sans-serif;box-shadow:0 18px 50px #0006}
 .lbt-d h3{margin:0 0 8px;font-size:17px}.lbt-d p{margin:6px 0;color:#4b5763;font-size:13px}
-.lbt-cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:8px 0}.lbt-cmp>div{border:1px solid #e3e0d7;border-radius:8px;padding:7px 9px}
+.lbt-cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:8px 0}.lbt-cmp>div{border:1px solid #d9dfe6;border-radius:8px;padding:7px 9px}
 .lbt-cmp small{display:block;font-size:11px;font-weight:700;color:#6b7682;margin-bottom:3px}.lbt-cmp b{display:block;font-size:16px;margin-top:3px}
-.lbt-rows{margin:8px 0;border:1px solid #e3e0d7;border-radius:8px}.lbt-rows div{display:flex;gap:6px;align-items:center;padding:6px 8px;border-top:1px solid #f0ede6;flex-wrap:wrap}
+.lbt-rows{margin:8px 0;border:1px solid #d9dfe6;border-radius:8px}.lbt-rows div{display:flex;gap:6px;align-items:center;padding:6px 8px;border-top:1px solid #eaedf1;flex-wrap:wrap}
 .lbt-rows div:first-child{border-top:0}.lbt-rows span.a{margin-left:auto;font-weight:800}
 .lbt-note{background:#fff8e6;border-left:3px solid #f59e0b;padding:5px 8px;border-radius:6px;font-size:12.5px;margin:6px 0}
 .lbt-d label{display:block;font-size:12px;font-weight:700;color:#3d4853;margin:8px 0 3px}
 .lbt-d select,.lbt-d input{width:100%;box-sizing:border-box;font:inherit;border:1px solid #cfd6de;border-radius:8px;padding:8px 9px;background:#fff}
 .lbt-f{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.lbt-f button{flex:1 1 auto;white-space:normal;border:0;border-radius:8px;padding:9px 12px;font:inherit;font-weight:700;cursor:pointer}
-.lbt-f .p{background:#1d6fd6;color:#fff}.lbt-f .s{background:#fff;border:1px solid #cfd6de;color:#17212b}.lbt-f .r{background:#b91c1c;color:#fff}
+.lbt-f .p{background:#235695;color:#fff}.lbt-f .s{background:#fff;border:1px solid #cfd6de;color:#17212b}.lbt-f .r{background:#b91c1c;color:#fff}
 .lbt-err{color:#b91c1c;font-size:12.5px;font-weight:700;margin-top:6px}
 .lbt-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:10px 0 4px}
 .lbt-big{display:flex;flex-direction:column;align-items:center;gap:3px;border:2px solid #cfd6de;background:#fff;border-radius:12px;padding:14px 8px;cursor:pointer;font:inherit;color:#17212b}
 .lbt-big span{font-size:26px;line-height:1}.lbt-big b{font-size:15px}.lbt-big small{font-size:11px;font-weight:700;color:#6b7682}
-.lbt-big.g:hover,.lbt-big.g.on{border-color:#1d4ed8;background:#eff5ff}.lbt-big.g b{color:#1d4ed8}
+.lbt-big.g:hover,.lbt-big.g.on{border-color:#235695;background:#eff5ff}.lbt-big.g b{color:#235695}
 .lbt-big.c:hover,.lbt-big.c.on{border-color:#d97706;background:#fff8eb}.lbt-big.c b{color:#92400e}
-.lbt-big:focus-visible{outline:3px solid #0f3b3a;outline-offset:2px}
+.lbt-big:focus-visible{outline:3px solid #102845;outline-offset:2px}
 .lbt-chk{display:flex!important;align-items:center;gap:7px;font-weight:600!important;color:#4b5763!important;margin:8px 0 0!important}.lbt-chk input{width:auto}
 .lbt-sum{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:#4b5763}.lbt-sum b{color:#17212b}`;
   let styled=false;
