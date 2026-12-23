@@ -6,6 +6,17 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Live Tracking: Google map + location record (23 Dec 2026)
+
+- Mohit (voice): Google Maps here; a record of who did not turn location on; whoever has it on must show on the map.
+- `live-tracking.html`: Google roadmap (GoogleMutant, key from `/api/maps-key`, as on the driver's trip map), Traffic / Satellite / Show all. OpenStreetMap opens only if Google fails, with a note.
+- The map opens on people, not on far shops or months-old spots. Each person has "Open in Google Maps". A driver whose phone is not live is shown by the vehicle's GPS device (`/api/gps`, orange truck); a vehicle without a device is not on the map.
+- Only driver logins are asked for location (since 16 Dec). Other roles now read "Not tracked" and are not counted as Location off / Not seen (their rows were from November).
+- Tab **Location record** (`?show=record`): Today / Yesterday / 7 / 30 days / any date. On all day, On with breaks (over 15 min without location in work hours, with times), Not turned on, No driver login (kept apart). Red break = the phone reported off or blocked;
+  orange = no location came (app closed, no network, phone off), the reason is not known.
+- `lwb_location_record_setup.sql`: `lwb_location_day_history` (one row per driver per day, kept for good; filled back to 16 Dec, then nightly 00:20 IST by cron `lwb_location_day_save`), `lwb_location_status_log` (each on / off change, from now), `lwb_location_record(from, to)` Admin only.
+- Tests: `tests/live-tracking` (`record`, `page`, `shots.mjs`).
+
 ## Daily sales report on WhatsApp to Admin (23 Dec 2026)
 
 - Mohit (voice): every evening the day's sales, Coca-Cola and Rajnigandha separately: by person (orders, cases, amount, total) and by SKU. Preview approved the same day.
