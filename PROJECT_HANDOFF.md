@@ -6,6 +6,17 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 23 December 2026 - Why the ERP was slow: heavy money calls and shop photos (Mohit)
+Mohit: "my application is very slow, I do not know why". Request logs of 22-23 Dec: one Admin Dashboard open = 73 calls (137 with browser pre-checks) in 5.5 s, and the last 3 s waited only for
+`lwb_bank_reco_preview` (median 2.6 s, 10% over 4.9 s), `lwb_party_ledger_bal` (1.6 s), `lwb_party_billing` (1.6 s) and `lwb_acc_dashboard` (0.9 s, called 3 times). They run together on 2 database processors.
+Disk, memory and indexes are fine (all data is in memory). The colour / button motion changes of 22-23 Dec are not the cause (Lighthouse, slow 4G, 3 runs each: main content 5.7-5.9 s before and after).
+- `lwb_speed_money_calls_setup.sql`: same rows, amounts and rights; only repeated work is removed. The accounts lines were read 5 times per call, the start date looked up once per row, the main party once per
+  payment, the "machine took less" remainders once per deposit. Long functions are patched from the live definition (stops if a piece is not found, safe to run again).
+  A later file that replaces `lwb_acc_lines_all`, `lwb_acc_dashboard`, `lwb_bank_reco_scan`, `lwb_party_ledger`, `lwb_party_ledger_b` or `lwb_party_billing` must keep the parts marked `lwb_speed`.
+- `party-shops.html` > Saved shops: photo links in one call, and a photo (about 330 KB) downloads only near the screen. Before: up to 60 full photos (about 20 MB) on every opening.
+- Next if needed: `lwb_party_billing` sends 2 MB (all receipts and POs of 400 days); `lwb_order_company` runs once per PO; Dashboard asks `lwb_acc_dashboard` three times.
+Tests: `tests/speed-money-calls` (live functions of 23 Dec against the new ones, six roles), `tests/party-shop-task` (photos).
+
 ## 23 December 2026 - Driver app screens + "Go to another place" (Mohit, voice + reference recording, preview approved)
 `driver-trip.html` for a driver whose trip has started (or who has no trip) is drawn by `driver-app.js` / `driver-app.css`. READY (load check, photo, gate OTP) and the office view stay in the page.
 - **Today**: deliver now (first pending stop, or the one chosen with "Go first"), next orders, next trip, delivered today only. No older data.
