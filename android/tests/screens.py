@@ -112,7 +112,7 @@ if "permissioncontroller" in tree():
 settings(session="x:x", tracked=True, agreed=True, noticed=True)
 start()
 find("While using the app", 40); shot("7-android-location"); tap("While using the app")
-find("notifications"); shot("8-android-notifications"); tap("Allow")
+find("notifications"); shot("8-android-notifications"); tap("permission_allow_button")
 find("Allow all the time"); shot("9-all-the-time")
 
 # 4. Small phone and large letters: the button stays reachable
