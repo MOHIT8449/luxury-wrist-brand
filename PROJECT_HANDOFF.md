@@ -1,5 +1,19 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 23 December 2026 - Driver sees only what the stage needs; delivery order of a trip; speed + Re-centre (Mohit, voice + sketch)
+- **4 boxes** on My Trip, today only, each opens the driver's own list: Total delivery (delivered today), Pending delivery (stops of the trip that is out), Today total return, Next trip.
+- **Trip out**: SKUs, payment (loaded value), phone, address, map. **Loading / at the gate**: one SKU total for the vehicle. **Next trip**: party + area (text in the brackets of the name, then city).
+  `lwb_driver_stage_view_setup.sql` holds the rest back in the database: `lwb_dtrip_held(driver)` gives LOAD / NEXT orders, used by `lwb_dtrip_my / _today / _order` and the Driver Delivery page lists. LOAD needs
+  "loading started" (or loaded) and no trip on the road.
+- **Return** = goods of `lwb_party_returns` dated today on this driver's POs + the driver's own return entries of today (not rejected; a PO with an office entry counts once). Goods brought back to the godown are not in it.
+- **Delivery order** (`dispatch_assignments.drop_no`, 1 = first, empty = nearest party first): Transport Allocation, One trip popup and Assigned tab > "1·2·3 Delivery order" (`lwb_trip_drops_set`: Admin, Sales Head,
+  Godown Manager, Transport). `lwb_dtrip_sort` follows it. A trip on the road keeps its list. The driver may still choose "Go here first".
+- **Map**: no link to Google Maps any more, also not in the order sheet. Speed = phone GPS (from two points if the phone gives none; "–" when the location is over 10 s old). Re-centre shows after a drag or zoom.
+  A way found before Google was ready is now asked again, so traffic comes; a refusal of the Routes API is written in the browser console.
+- **Drivers have no Tasks and no Complaint Box** (`no:"driver"` in the shell menu; those pages and notifications open My Trip; no task siren). Driver Delivery / POD is off the driver's menu but still opens.
+  The rule "close the earlier delivery before the next loading" is unchanged.
+Test: `tests/driver-app` (`stage`, `drops`, `page`); screenshots: `node stage-shots.mjs <folder>`.
+
 ## 23 December 2026 - Why the ERP was slow: heavy money calls and shop photos (Mohit)
 Mohit: "my application is very slow, I do not know why". Request logs of 22-23 Dec: one Admin Dashboard open = 73 calls (137 with browser pre-checks) in 5.5 s, and the last 3 s waited only for
 `lwb_bank_reco_preview` (median 2.6 s, 10% over 4.9 s), `lwb_party_ledger_bal` (1.6 s), `lwb_party_billing` (1.6 s) and `lwb_acc_dashboard` (0.9 s, called 3 times). They run together on 2 database processors.

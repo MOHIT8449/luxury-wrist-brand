@@ -26,7 +26,10 @@ input:disabled{background:#f2f4f7;color:#98a2b3}
 .selbar .w{background:#fff;color:#1a4170}.selbar .c{background:#ffffff33;color:#fff}
 td.ck,th.ck{width:34px;padding-left:12px;padding-right:0}td.ck input,th.ck input{width:18px;height:18px}
 .tripno{display:block;margin-top:4px;font-size:11.5px;color:#235695;font-weight:bold;white-space:nowrap}
-.polist{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}.polist div{display:flex;justify-content:space-between;gap:8px;border:1px solid #e0e4ea;background:#fafafa;border-radius:8px;padding:6px 10px;font-size:14px}.polist small{color:#667085;white-space:nowrap}
+.polist{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.dro{display:flex;flex-direction:column;gap:5px}.dro .dr{display:flex;align-items:center;gap:8px;border:1px solid #e0e4ea;background:#fafafa;border-radius:8px;padding:5px 8px;font-size:14px}.dro .dr>span{flex:1;min-width:0}.dro .dr small{color:#667085;white-space:nowrap}.dro .dr i{flex:none;min-width:26px;height:26px;border-radius:13px;background:#102947;color:#fff;font:700 13px/26px Arial;text-align:center}.dro .dr i.no{background:#e4e8ee;color:#667085}
+.dro .dr button{flex:none;width:34px;height:32px;padding:0;border:1px solid #cfd5df;border-radius:7px;background:#fff;color:#102947;font-size:16px;font-weight:700}.dro .dr button:disabled{opacity:.3}.dro .dh{font-size:12.5px;color:#475467}
+.dropNo{display:inline-block;border-radius:99px;padding:1px 8px;background:#102947;color:#fff;font-size:11.5px;font-weight:700;white-space:nowrap}
 @media(max-width:700px){.details{grid-template-columns:repeat(2,1fr);gap:6px}.detail{padding:5px 8px}.detail small{margin-bottom:2px;font-size:11px}.modalhead h2{font-size:16px}.fields{grid-template-columns:1fr 1fr}.fields .field.full{grid-column:1/-1}.modal{max-height:96vh}.overlay{padding:6px}.modalhead{padding:12px 14px}.selbar{position:sticky;top:0;z-index:2}table{min-width:0}th,td{padding:9px 6px;font-size:13.5px}th:nth-child(3),td:nth-child(3),th:nth-child(5),td:nth-child(5),th:nth-child(6),td:nth-child(6),th:nth-child(7),td:nth-child(7),th:nth-child(8),td:nth-child(8){display:none}td .primary{padding:8px 10px}.pill{padding:4px 7px;font-size:10.5px}td:nth-child(2){white-space:nowrap}th{font-size:11px}}
 
 .sgbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 10px;font-size:13px}.sgbar b{margin-right:2px}
@@ -189,7 +192,8 @@ function render(){const available=orders.filter(o=>stage(o)==='ready'||stage(o)=
     if(g.unknown.length){html+=`<tr class="sgh unk"><td colspan="10"><div class="sgh-in"><b>Area unknown (${g.unknown.length})</b><span class="m">Set the party's area once</span><span class="bt"><button type="button" class="secondary" data-sgarea>📍 Set area</button></span></div></td></tr>`;g.unknown.forEach(x=>{const o=byId.get(x.id);if(o){done.add(o.id);html+=rowHtml(o);}});}
     const off=list.filter(o=>!done.has(o.id));if(off.length){html+=`<tr class="sgh unk"><td colspan="10"><div class="sgh-in"><b>Removed from trip (${off.length})</b><span class="m">Allocate separately, or press ↩ to add back</span></div></td></tr>`;off.forEach(o=>{html+=rowHtml(o,sug.off.has(o.id)?`<button type="button" class="secondary x" data-sgback="${safe(o.id)}" title="Back to trip suggestion" aria-label="Back to suggestion">↩ Back to trip</button>`:'');});}}
   else if(taTab==='assigned'&&list.length){const by=new Map();list.forEach(o=>{const t=tripOf.get(String(o.id)),a=assignmentFor(o.id)||{},k=t?'T'+t.trip_id:'V'+(a.vehicle_no||o.id);if(!by.has(k))by.set(k,{t,a,list:[]});by.get(k).list.push(o);});
-    by.forEach(g=>{const kg=g.list.reduce((s,o)=>s+(Number(o.total_weight)||0),0);html+=`<tr class="sgh done"><td colspan="10"><div class="sgh-in"><b>${g.t?safe(g.t.trip_no)+' · ':''}${safe(g.a.vehicle_no||'—')}</b><span class="kg">${LWBSuggest?LWBSuggest.kgf(kg):number(kg)} kg</span>${window.LWBDriverLater&&LWBDriverLater.pending(g.a)?LWBDriverLater.badge()+`<button type="button" class="dlBtn" data-dlpick="${safe(g.list.map(o=>o.id).join(','))}" data-dlveh="${safe(g.a.vehicle_no||'')}">👤 Pick driver</button>`:''}<span class="m">${safe([g.a.driver_name,g.a.loading_person?'Godown: '+g.a.loading_person:''].filter(Boolean).join(' · '))}${window.LWBDial&&g.a.driver_mobile?LWBDial.btn('MOB',g.a.driver_mobile,g.a.driver_name||'Driver'):''}</span></div></td></tr>`;g.list.forEach(o=>{html+=rowHtml(o);});});}
+    by.forEach(g=>{const kg=g.list.reduce((s,o)=>s+(Number(o.total_weight)||0),0);html+=`<tr class="sgh done"><td colspan="10"><div class="sgh-in"><b>${g.t?safe(g.t.trip_no)+' · ':''}${safe(g.a.vehicle_no||'—')}</b><span class="kg">${LWBSuggest?LWBSuggest.kgf(kg):number(kg)} kg</span>${window.LWBDriverLater&&LWBDriverLater.pending(g.a)?LWBDriverLater.badge()+`<button type="button" class="dlBtn" data-dlpick="${safe(g.list.map(o=>o.id).join(','))}" data-dlveh="${safe(g.a.vehicle_no||'')}">👤 Pick driver</button>`:''}<span class="m">${safe([g.a.driver_name,g.a.loading_person?'Godown: '+g.a.loading_person:''].filter(Boolean).join(' · '))}${window.LWBDial&&g.a.driver_mobile?LWBDial.btn('MOB',g.a.driver_mobile,g.a.driver_name||'Driver'):''}</span>${g.a.trip_id!=null&&dropTripList(g.a.trip_id).length>1?`<span class="bt"><button type="button" class="secondary" data-dropopen="${safe(g.a.trip_id)}">1·2·3 Delivery order</button></span>`:''}</div></td></tr>`;
+      g.list.sort((x,y)=>((assignmentFor(x.id)||{}).drop_no??999)-((assignmentFor(y.id)||{}).drop_no??999)).forEach(o=>{const n=(assignmentFor(o.id)||{}).drop_no;html+=rowHtml(o,n!=null&&dropTripList(g.a.trip_id).length>1?`<span class="dropNo">Delivery ${n}</span>`:'');});});}
   else html=list.map(o=>rowHtml(o)).join('');
   $('rows').innerHTML=list.length?html:`<tr><td colspan="10" class="empty">${{merge:'No small POs pending.',full:'No full-load POs pending.',assigned:'No vehicle assigned to any PO yet.',pickup:'No self-pickup POs.',all:'No orders.'}[taTab]}</td></tr>`;selPaint();}
 // suggestion state (trip-suggest.js + lwb_trip_suggest_setup.sql)
@@ -237,11 +241,38 @@ $('rows').addEventListener('click',e=>{const t=e.target;if(t.closest('[data-sgar
 $('sugHint').addEventListener('click',e=>{if(!e.target.closest('[data-sgadd]'))return;const h=$('sugHint');sugMake(h._ids,h._vno);});
 function tripTag(o){const t=tripOf.get(String(o.id));if(!t)return '';return `<span class="tripno">${safe(t.trip_no)}${Number(t.pos)>1?' · '+t.pos+' PO':''}${t.kind==='PORTER'?' · Porter'+(t.rent?' '+money(t.rent):' · rent ⏳'):''}</span>`;}
 function selPaint(){const n=picked.size;$('selBar').hidden=!n;$('selText').textContent=n+' PO selected'+(n>1?' · one vehicle, one trip':'');$('selTrip').textContent=n>1?'🚚 One trip':'🚚 Allocate';}
+// Delivery order inside one trip (Mohit, 23 Dec 2026): who gets the goods 1st, 2nd, 3rd. Saved in dispatch_assignments.drop_no
+// by lwb_trip_drops_set; the driver's trip follows it. Not set = nearest party first.
+let dropTouched=false;
+const dropRows=(list,set)=>`<div class="dro"><div class="dh">${set?'Delivery order: 1 is delivered first.':'Delivery order: nearest party first. Use ↑ ↓ to set your own order.'}</div>`+list.map((x,i)=>`<div class="dr"><i class="${set?'':'no'}">${set?i+1:'–'}</i><span><b>${safe(x.order_no)}</b> · ${safe(x.customer_name)}</span><small>${number(x.total_weight)} KG</small><button type="button" data-drop="-1" data-i="${i}" ${i?'':'disabled'} aria-label="Deliver ${safe(x.order_no)} earlier">↑</button><button type="button" data-drop="1" data-i="${i}" ${i<list.length-1?'':'disabled'} aria-label="Deliver ${safe(x.order_no)} later">↓</button></div>`).join('')+'</div>';
+function dropMove(list,b){const i=Number(b.dataset.i),j=i+Number(b.dataset.drop);if(!list[j])return;[list[i],list[j]]=[list[j],list[i]];}
+function dropPaintPopup(){$('poList').innerHTML=dropRows(targets,dropTouched);}
+const dropErr=e=>/lwb_trip_drops_set/.test(e.message)?'the delivery order is being set up, try again in a few minutes':e.message;
+// Orders of a saved trip as the driver gets them: office order first, then the rest.
+const dropTripList=id=>assignments.filter(a=>a.trip_id===id).sort((a,b)=>(a.drop_no??999)-(b.drop_no??999)).map(a=>orders.find(o=>o.id===a.order_id)).filter(Boolean);
+function dropOpen(id){const list=dropTripList(id);if(list.length<2)return;let set=list.some(o=>(assignmentFor(o.id)||{}).drop_no!=null);
+  const ov=document.createElement('div');ov.className='overlay show';ov.innerHTML=`<section class="modal" role="dialog" aria-modal="true" aria-label="Delivery order" style="max-width:560px"><div class="modalhead"><h2>Delivery order · ${safe((tripOf.get(String(list[0].id))||{}).trip_no||'')}</h2><button type="button" class="secondary" data-x>✕</button></div><div class="modalbody"><div data-l></div><div class="actions"><button type="button" class="secondary" data-x>Close</button><button type="button" class="green" data-s>Save order</button></div></div></section>`;
+  const paint=()=>{ov.querySelector('[data-l]').innerHTML=dropRows(list,set);};paint();document.body.appendChild(ov);
+  ov.addEventListener('click',async e=>{if(e.target===ov||e.target.closest('[data-x]')){ov.remove();return;}
+    const b=e.target.closest('[data-drop]');if(b){dropMove(list,b);set=true;paint();return;}
+    const s=e.target.closest('[data-s]');if(!s)return;s.disabled=true;
+    const r=await db.rpc('lwb_trip_drops_set',{p_orders:list.map(o=>o.id)});if(r.error){s.disabled=false;notice('Delivery order not saved: '+dropErr(r.error),true);return;}
+    ov.remove();notice('Delivery order saved: '+list.map((o,i)=>(i+1)+'. '+o.customer_name).join(', ')+'.');await load();});}
+// After Save Allocation: the order chosen in the popup; a PO added to a trip that has an order goes last.
+async function dropSave(tripId,ids,touched){
+  const r=await db.from('dispatch_assignments').select('order_id,drop_no').eq('trip_id',tripId);if(r.error)return '';
+  const rows=r.data||[],old=rows.filter(a=>!ids.includes(a.order_id)&&a.drop_no!=null).sort((a,b)=>a.drop_no-b.drop_no);
+  if(rows.length<2||!touched&&(!old.length||ids.every(id=>(assignmentFor(id)||{}).trip_id===tripId)))return '';
+  const rest=rows.filter(a=>!ids.includes(a.order_id)&&a.drop_no==null);
+  const s=await db.rpc('lwb_trip_drops_set',{p_orders:[...old,...rest].map(a=>a.order_id).concat(ids)});
+  return s.error?' Delivery order not saved: '+dropErr(s.error)+'.':'';}
+$('poList').addEventListener('click',e=>{const b=e.target.closest('[data-drop]');if(!b||busy)return;dropMove(targets,b);dropTouched=true;dropPaintPopup();});
+$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-dropopen]');if(b){e.stopPropagation();dropOpen(Number(b.dataset.dropopen));}});
 function openOrder(id){openOrders([id]);}
 function openOrders(ids){const list=ids.map(id=>orders.find(x=>x.id===id)).filter(Boolean);if(!list.length)return;targets=list;const o=list[0];selected=o;const multi=list.length>1;const a=assignmentFor(o.id)||{};
 $('modalTitle').textContent='Transport Allocation - '+(o.order_no||'');
 if(multi){const kg=list.reduce((s,x)=>s+(Number(x.total_weight)||0),0),pa=new Set(list.map(x=>String(x.customer_name||'').trim().toUpperCase())).size;$('details').innerHTML='';$('details').hidden=true;$('modalTitle').textContent='One trip · '+list.length+' PO · '+pa+' part'+(pa===1?'y':'ies')+' · '+number(kg)+' KG';
-$('poList').innerHTML=list.map(x=>`<div><span><b>${safe(x.order_no)}</b> · ${safe(x.customer_name)}</span><small>${number(x.total_weight)} KG</small></div>`).join('');$('poList').hidden=false;}
+dropTouched=false;$('poList').hidden=false;dropPaintPopup();}
 else{$('poList').hidden=true;$('details').hidden=false;$('details').innerHTML=detail('ORDER NO',o.order_no)+detail('CUSTOMER',o.customer_name)+detail('DATE',date(o.order_date))+detail('SALES PERSON',o.sales_person)+detail('QUANTITY',number(o.total_qty))+detail('AMOUNT',money(o.total_amount))+detail('WEIGHT',number(o.total_weight)+' KG')+detail('TRANSPORTATION',o.transportation);}
 $('loadingPerson').value=a.loading_person||'';if(godownManagers){const sel=$('loadingManager'),nm=v=>String(v||'').trim().toLowerCase();let mid=a.loading_manager_id||'';if(!mid&&a.loading_person){const g=godownManagers.find(x=>String(x.user_id).startsWith('S:')&&nm(x.full_name)===nm(a.loading_person));if(g)mid=g.user_id;}if(mid&&![...sel.options].some(x=>x.value===mid))sel.append(new Option(a.loading_person||'Godown Manager',mid));sel.value=mid;}$('driverName').value=a.driver_name||'';$('driverMobile').value=a.driver_mobile||'';setLater(!!(window.LWBDriverLater&&a.order_id&&LWBDriverLater.pending(a)));$('vehicleNo').value=a.vehicle_no||'';$('transporterName').value=a.transporter_name||o.transportation||'';$('remarks').value=a.remarks||'';
 tripSetup(a);if(window.LWBSuggest)sugHintFor(list);else $('sugHint').hidden=true;$('overlay').classList.add('show');}
@@ -333,7 +364,7 @@ async function saveAllocation(e){
   if(!(await loadRuleOk(list,base)))return;
   const tk=tripUi?tripUi.get():null;
   busy=true;$('save').disabled=true;$('save').textContent='Saving...';
-  const ok=[],failed=[];let trip=null;
+  const ok=[],failed=[],okIds=[];let trip=null;
   try{
     // 1) the trip (one for all picked POs). Rent of a Porter is optional here.
     if(window.LWBTrip){
@@ -372,15 +403,16 @@ async function saveAllocation(e){
           if(orderError)throw new Error(later&&/Driver pending/.test(orderError.message)?'goes straight to Out for delivery (Rajnigandha), so it needs the driver now. Untick Driver: assign later and pick a driver.':'assignment saved, but status update failed: '+orderError.message);
           if(!updated?.length)throw Error('assignment saved, but PO status changed. Refresh before retry.');
         }
-        ok.push(current.order_no);
+        ok.push(current.order_no);okIds.push(current.id);
       }catch(err){failed.push(current.order_no+': '+err.message);}
     }
     if(!ok.length)throw Error(failed.join(' | '));
+    const dropTxt=trip?await dropSave(trip.id,okIds,dropTouched&&list.length>1):'';
     $('overlay').classList.remove('show');
     selected=null;targets=[];picked.clear();
     const tripTxt=trip?' Trip '+trip.trip_no+(list.length>1||tripJoin&&$('tripJoinOn').checked?' (one rent for the trip)':'')+'.':'';
     const rentTxt=trip&&trip.kind==='PORTER'&&!trip.rent?' Porter rent not entered: a reminder will ask for it after 2 hours.':'';
-    notice('Vehicle/Driver SAVED for '+ok.join(', ')+'.'+tripTxt+rentTxt+' '+(later?'Driver pending: pick a free driver on Loading or Gate Pass before Out for delivery.':base.driver_mobile?'Driver and Dispatch team notified in the ERP.':'Dispatch team notified in the ERP. No driver mobile entered, so the driver was not notified.')+(failed.length?' NOT saved: '+failed.join(' | '):''),failed.length>0);
+    notice('Vehicle/Driver SAVED for '+ok.join(', ')+'.'+tripTxt+rentTxt+dropTxt+' '+(later?'Driver pending: pick a free driver on Loading or Gate Pass before Out for delivery.':base.driver_mobile?'Driver and Dispatch team notified in the ERP.':'Dispatch team notified in the ERP. No driver mobile entered, so the driver was not notified.')+(failed.length?' NOT saved: '+failed.join(' | '):''),failed.length>0);
     await load();
     if(window.LWBRentAsk)LWBRentAsk.check(db);
   }catch(err){
