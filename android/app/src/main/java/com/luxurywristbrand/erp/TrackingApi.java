@@ -123,6 +123,9 @@ final class TrackingApi {
     boolean hasSession() { return !context.getSharedPreferences("driver-gps",0).getString("session","").isEmpty(); }
     boolean tracked() { return context.getSharedPreferences("driver-gps",0).getBoolean("tracked",true); }
     boolean agreed() { return context.getSharedPreferences("driver-gps",0).getBoolean("agreed",false); }
+    /** The background-location notice was accepted. login() clears it, so each new login reads the notice. */
+    boolean noticed() { return context.getSharedPreferences("driver-gps",0).getBoolean("noticed",false); }
+    void setNoticed() { context.getSharedPreferences("driver-gps",0).edit().putBoolean("noticed",true).commit(); }
     void setTracked(boolean v) { context.getSharedPreferences("driver-gps",0).edit().putBoolean("tracked",v).commit(); }
     void setAgreed() { context.getSharedPreferences("driver-gps",0).edit().putBoolean("agreed",true).commit(); }
     synchronized JSONObject rpc(String name,JSONObject body) throws Exception {
