@@ -1,5 +1,18 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Reconciliation: every kind of entry on one page (23 Dec 2026)
+
+- Mohit (voice): one place for all reconciliation, and Verify becomes a part of it. Accounts > Reconciliation (`reconciliation.html` / `.js`), Accounts and Admin only.
+- 16 sections. Money: bank statement, UPI, RTGS / NEFT, cheques, cash deposited, paid from bank, cash in hand, driver collection. Bills & goods: sales, purchase,
+  returns, damage & claims, loading, delivery, pallets & sheets, stock count. Each row: side A, side B, difference, the problem, a link to its page.
+- States: Not matching / Waiting (other side not due yet, or the bank statement for that date is not uploaded) / Matched. Pallets are matched in the browser by
+  `sp-match.js`, moved out of `sheet-pallet.html` so both pages use one rule.
+- Verify uses the existing calls: `lwb_acc_verify_line` (money in bank or not), `lwb_tally_bill_verify` (bill made by the Cashier). The older verify screens still work.
+- "Checked" = `lwb_acc_recon_marks`: a reason, never an amount change. It keeps the row's fingerprint (`sig`): when an amount or problem changes, the row comes back. Undo is kept in the table.
+- `lwb_acc_recon_setup.sql`: `lwb_acc_recon_rows` (internal), `lwb_acc_recon_board / _mark / _unmark`. Admin's private POs stay hidden from Accounts. Newest 500 rows per section are listed; the counts are complete.
+- Not included: bill type (kachcha / pakka) against payment; it keeps its own tab.
+- Tests: `tests/reconciliation/` (`sql.test.mjs`, `page.test.mjs`, `shots.mjs`).
+
 ## Gate Pass: bill number + amount typed and matched before Out for delivery (23 Dec 2026)
 
 - Mohit (voice): the Gate Pass holder takes every bill, enters number and amount, only then the driver leaves. His choice: it must match the bill Accounts entered.
