@@ -6,7 +6,7 @@
   <title>All Listings | Luxury Wrist Brand ERP</title>
   <script src="erp-date.js"></script><script src="erp-recent.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script><script src="sku-rank.js?v=20261206s"></script>
-  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script><script src="pack-match.js"></script>
+  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script><script src="pack-match.js"></script><script src="landing-list.js?v=20261223ll"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261219od"></script>
   <style>
@@ -130,7 +130,7 @@
       .fk-add{height:36px;padding:0 12px;font-size:13.5px}
       .fk-tabs,.fk-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.fk-tab,.fk-chip{white-space:nowrap;flex:0 0 auto}
       .fk-tab{font-size:14px;padding:8px 8px}.fk-chip{font-size:13px;padding:6px 12px}
-      .fk-bar{gap:8px}.fk-q{flex:1 1 100%;min-width:0}.fk-fg{flex:1 1 100%;min-width:0;display:flex}.fk-fg .ico{flex:0 0 auto}.fk-fg select{min-width:0;flex:1;padding:0 6px;font-size:13.5px}.fk-cnt,.fk-ob.opt{display:none}
+      .fk-bar{gap:8px}.fk-q{flex:1 1 100%;min-width:0}.fk-fg{flex:1 1 0;min-width:0;display:flex}.fk-fg .ico{display:none}.fk-bar .grow{display:none}#landList{height:42px;padding:0 11px;font-size:13.5px}.fk-fg select{min-width:0;flex:1;padding:0 6px;font-size:13.5px}.fk-cnt,.fk-ob.opt{display:none}
       .fk-t colgroup,.fk-t thead{display:none}
       .fk-t,.fk-t tbody,.fk-t tr{display:block;width:100%}
       .fk-t tr{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 4px;border-top:1px solid #e7eaf0}
@@ -209,6 +209,7 @@
       <input id="q" class="fk-q" type="search" placeholder="Search SKU, pack, category, HSN" autocomplete="off" hidden>
       <span class="grow" style="flex:1"></span><span class="fk-cnt" id="count"></span>
       <button type="button" class="fk-ob opt" id="excel">Downloads</button>
+      <button type="button" class="fk-ob" id="landList">Rate list</button>
       <a class="fk-ob opt" href="rates.html#slab-rate">Slab Rate list</a>
     </div>
     <table class="fk-t" id="tbl" data-cf-off></table>
@@ -265,13 +266,13 @@
 
     let me=null,rows=[],brand="",brands=[],allCos=[],tab="all";
     let settings={mepd_pct:1,roi_main:0},packs=new Map(),links=new Map(),schemes=[],slabs=[],roiSet={roi:0,skip:new Set()},gRoi=new Map();
-    let errs=[];
+    let errs=[],rateErrs=[];
 
     /* Landing: same formula as Rate & Scheme (rates.html calcLanding, CC PO Maker LANDING sheet). */
     function packCats(p){return (p.skuKeys||[]).map(k=>p.cat.get(k)).filter(Boolean)}
     function packScheme(p){let best=null;for(const c of packCats(p)){const s=LWBMepd.find(schemes,c);if(s&&(!best||String(s.created_at)>String(best.created_at)))best=s}return best}
-    function calcLanding(r){
-      const C=n(r.case_config),D=n(r.gr),F=n(r.free_bottle),H=n(r.qps),I=n(r.roi!=null&&r.roi!==""?r.roi:settings.roi_main);
+    function calcLanding(r,roi){
+      const C=n(r.case_config),D=n(r.gr),F=n(r.free_bottle),H=n(r.qps),I=n(roi!=null?roi:r.roi!=null&&r.roi!==""?r.roi:settings.roi_main);
       const sc=packScheme(r),mp=sc?n(sc.mepd_pct):blank(r.mepd_pct)?n(settings.mepd_pct):n(r.mepd_pct);
       const E=D*mp/100,base=D-E-H-I-(C?D/C:0)*F,P=n(r.slab3_rate);
       let G,J,mg;
@@ -308,6 +309,8 @@
       if(sk.error){errs.push("SKU Master: "+(sk.error.message||sk.error));}
       if(live.error)errs.push("Stock: "+(live.error.message||live.error));
       if(pk.error)errs.push("Rates: "+(pk.error.message||pk.error));
+      // Anything the landing or its ROI is worked out from: the Rate list does not open on half the data.
+      rateErrs=[["Rate packs",pk],["Pack links",lk],["Rate settings",st],["MEPD schemes",sc],["ROI setting",rs]].filter(x=>x[1].error||!x[1].data).map(x=>x[0]+": "+((x[1].error&&x[1].error.message)||"not found"));
       if(st.data)settings={mepd_pct:n(st.data.mepd_pct),roi_main:n(st.data.roi_main)};
       schemes=sc.data||[];
       slabs=(sl.data||[]).map(x=>({code:x.code,name:x.name,kind:x.kind||"rule",is_base:!!x.is_base,active:x.active!==false,note:x.note||""}));
@@ -506,6 +509,12 @@
     }
     el("lk").addEventListener("click",e=>{if(e.target===el("lk")||e.target.closest("[data-lkx]"))closeLink()});
 
+    /* Rate list (Mohit 23 Dec 2026): category-wise pack, GR and landing, With / Without ROI (landing-list.js). */
+    function openLandList(){
+      if(!rows.length||rateErrs.length){ERPShell.alert(rateErrs.length?"Rate list not opened. "+rateErrs.join(" · "):errs.length?errs.join(" · "):"Listings are still loading. Try again in a moment.");return}
+      const groups=LWBLandingList.build([...packs.values()],{cats:packCats,landing:p=>calcLanding(p,0).J,roiSet,mainRoi:settings.roi_main});
+      LWBLandingList.open({groups,canRoi:me.role==="admin",pick:el("cat").value,date:LWBDate.d(today()),day:today()});
+    }
     async function exportExcel(){
       try{
         if(!window.XLSX)await new Promise((ok,no)=>{const t=document.createElement("script");t.src="/vendor/xlsx-0.20.3.full.min.js";t.onload=ok;t.onerror=()=>no(Error("Could not load Excel tool. Check internet."));document.head.appendChild(t)});
@@ -544,7 +553,7 @@
         const t=e.target.closest("[data-open]");if(t)openDr(t.dataset.open)});
       el("dr").addEventListener("click",e=>{if(e.target===el("dr")||e.target.closest("[data-close]"))el("dr").classList.remove("show")});
       document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!el("lk").hidden){closeLink();return}el("dr").classList.remove("show");el("menu").hidden=true;el("pop").hidden=true}});
-      el("excel").onclick=exportExcel;
+      el("excel").onclick=exportExcel;el("landList").onclick=openLandList;
       el("tbl").innerHTML='<tr><td class="fk-empty">Loading listings...</td></tr>';
       await load();
     })();
