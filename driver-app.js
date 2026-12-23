@@ -106,14 +106,85 @@
         esc([area(x),cs(x.cases)].filter(Boolean).join(" · "))+(x.state==="PARTIAL"?" · part delivered":bad?" · not delivered":"")+'</div></div><b class="'+(bad?"bad":"t")+'">'+tm(x.at)+"</b></div>"}).join("")+"</div>":empty("Nothing delivered yet today.")],
       pend:["Pending delivery",b.pend.length?b.pend.map(x=>{const now=x===cur();return '<div class="da-card"><div class="da-lh"><div><div class="da-nm">'+esc(x.n+". "+shop(x))+'</div><div class="da-mut">'+esc([area(x),x.order_no].filter(Boolean).join(" · "))+"</div></div><b>"+cs(x.cases)+"</b></div>"+stopFull(x)+
         '<div class="'+(x.mobile?"da-2":"")+'">'+callBtn(x)+(now?'<button type="button" class="da-btn org" data-da="drive">Start driving</button>':'<button type="button" class="da-btn" data-da="first" data-id="'+esc(x.order_id)+'">Go here first</button>')+"</div></div>"}).join(""):empty(out()?"All orders of this trip are delivered.":"No trip is out for delivery.")],
-      ret:["Today total return",returns.length?returns.map(r=>'<div class="da-card"><div class="da-lh"><div><div class="da-nm">'+esc(shop(r))+'</div><div class="da-mut">'+esc([area(r),tm(r.at)].filter(Boolean).join(" · "))+'</div></div></div><div class="da-goods full">'+
-        (r.items||[]).map(i=>"<div><span>"+esc(i.sku)+(i.reason?' <span class="da-mut">'+esc(i.reason)+"</span>":"")+"</span><b>"+qty(i.cases,i.pcs)+"</b></div>").join("")+"</div></div>").join(""):empty("No goods returned by a party today.")],
+      ret:["Today total return",(returns.length?returns.map(r=>'<div class="da-card"><div class="da-lh"><div><div class="da-nm">'+esc(shop(r))+'</div><div class="da-mut">'+esc([area(r),tm(r.at)].filter(Boolean).join(" · "))+'</div></div></div><div class="da-goods full">'+
+        (r.items||[]).map(i=>"<div><span>"+esc(i.sku)+(i.reason?' <span class="da-mut">'+esc(i.reason)+"</span>":"")+"</span><b>"+qty(i.cases,i.pcs)+"</b></div>").join("")+"</div>"+(r.mine?'<button type="button" class="da-btn wht" data-da="retadd" data-id="'+esc(r.order_id)+'">Change</button>':"")+"</div>").join(""):empty("No goods returned by a party today."))+retAdd(b)],
       next:["Next trip",b.trips.length?b.trips.map((g,i)=>'<div class="da-h2" role="heading" aria-level="2">Trip '+(i+1)+": "+g.L.length+(g.L.length===1?" party":" parties")+'</div><div class="da-list">'+g.L.map((x,n)=>'<div class="da-row" style="cursor:default"><i class="da-n">'+(n+1)+'</i><div><div class="da-nm">'+esc(shop(x))+'</div><div class="da-mut">'+esc(area(x)||"Area not saved")+"</div></div></div>").join("")+"</div>").join("")+
         '<div class="da-mut">Items, payment and phone show when the trip goes out for delivery.</div>':empty("No next trip yet.")]}[k];
     if(!H)return;
     const y=again&&page?page.scrollTop:0;if(!again){openPage("box","");if(history.state?.da!==1)history.pushState({da:1},"")}
     page.firstChild.innerHTML='<div class="da-ph"><button type="button" class="da-sm" data-da="today">Back</button><div class="da-h" role="heading" aria-level="1">'+H[0]+"</div></div>"+H[1];
     boxOn=k;page.scrollTop=y;
+  }
+
+  // ---------- Goods the party gave back (lwb_driver_party_return_setup.sql). Optional: if the driver writes nothing, the godown does. ----------
+  const KIND=[["EXPIRY","Expiry"],["DAMAGE","Damage"],["GASLESS","Gasless"],["LEAKAGE","Leakage"],["GOOD","Good"]];
+  let ret=null;   // the open form: {id, party, skus, lines, note, old, sku, kind}
+  // Parties delivered today without a return yet.
+  function retAdd(b){
+    const L=b.ok.filter(x=>!returns.some(r=>r.order_id===x.order_id));if(!L.length)return "";
+    return '<div class="da-h2" role="heading" aria-level="2">Did a party give goods back?</div><div class="da-list">'+L.map(x=>'<div class="da-row" style="cursor:default"><div><div class="da-nm">'+esc(shop(x))+'</div><div class="da-mut">'+esc(area(x))+
+      '</div></div><button type="button" class="da-sm" data-da="retadd" data-id="'+esc(x.order_id)+'">Add return</button></div>').join("")+'</div><div class="da-mut">Only if goods came back. If you do not add it, the godown will.</div>';
+  }
+  async function retOpen(id,b){
+    if(b)b.disabled=true;const {data:f,error}=await client.rpc("lwb_driver_return_form",{p_order:id});if(b)b.disabled=false;
+    if(error){rpcFail(error);return}
+    if(f.counted){toast("The godown has already counted this return ("+f.counted+").","error");load();return}
+    const x=(today||[]).find(o=>o.order_id===id)||(trip()?trip().stops.find(o=>o.order_id===id):null)||returns.find(o=>o.order_id===id)||{};
+    const o={id,party:x.party,skus:f.skus||[],old:!!f.mine,note:f.mine&&f.mine.note||"",sku:null,kind:"",
+      lines:(f.mine&&f.mine.lines||[]).map(l=>({sku:l.sku_name,kind:l.kind,cs:Math.floor(l.pcs/l.per),pcs:l.pcs%l.per}))};
+    openPage("box","");ret=o;if(history.state?.da!==1)history.pushState({da:1},"");retDraw();
+  }
+  function retDraw(){
+    if(!ret||!page)return;const f=ret,k=x=>(KIND.find(y=>y[0]===x)||[])[1]||x;
+    page.firstChild.innerHTML='<div class="da-ph"><button type="button" class="da-sm" data-da="retback">Back</button><div class="da-h" role="heading" aria-level="1">Goods returned</div></div>'+
+      '<div class="da-nm">'+esc(shop(f))+"</div>"+
+      (f.lines.length?'<div class="da-list">'+f.lines.map((l,i)=>'<div class="da-row" style="cursor:default"><div><div class="da-nm">'+esc(l.sku)+'</div><div class="da-mut">'+k(l.kind)+'</div></div><b>'+qty(l.cs,l.pcs)+'</b><button type="button" class="da-sm" data-da="retdel" data-id="'+i+'" aria-label="Remove '+esc(l.sku)+'">✕</button></div>').join("")+"</div>":"")+
+      '<div class="da-card da-ret">'+(f.sku?'<div class="da-lh"><b>'+esc(f.sku.sku)+'</b><button type="button" class="da-sm" data-da="retsku">Change item</button></div>'+
+          '<div class="da-mut">Why did it come back?</div><div class="da-kinds">'+KIND.map(x=>'<button type="button" data-da="retkind" data-id="'+x[0]+'" aria-pressed="'+(f.kind===x[0])+'">'+x[1]+"</button>").join("")+"</div>"+
+          '<div class="da-2"><label>Cases<input id="rtCs" type="number" min="0" max="99999" step="1" inputmode="numeric" placeholder="0"></label><label>Loose pcs<input id="rtPcs" type="number" min="0" max="99999" step="1" inputmode="numeric" placeholder="0"></label></div>'+
+          '<button type="button" class="da-btn wht" data-da="retline">Add item</button>'
+        :'<label for="rtFind">'+(f.lines.length?"Add one more item":"Which item came back?")+'</label><input id="rtFind" type="search" autocomplete="off" placeholder="Type the item name"><div id="rtHits"></div>')+"</div>"+
+      (f.lines.length?'<button type="button" class="da-btn" data-da="retsave">Save return</button>':"")+
+      (f.old?'<button type="button" class="da-link" style="color:#c4231d" data-da="retnone">Nothing came back, remove this entry</button>':"");
+    const i=el("rtFind");if(i){
+      // Items of this order first, then the rest.
+      const mine=new Set((goods.get(f.id)||[]).map(x=>String(x.sku).trim().toUpperCase())),show=()=>{
+        const q=i.value.trim().toUpperCase().split(/\s+/).filter(Boolean),L=f.skus.filter(x=>q.length?q.every(w=>x.sku.toUpperCase().includes(w)):mine.has(x.sku.toUpperCase())).sort((a,c)=>mine.has(c.sku.toUpperCase())-mine.has(a.sku.toUpperCase())).slice(0,12);
+        el("rtHits").innerHTML=L.length?'<div class="da-list">'+L.map(x=>'<div class="da-row" data-da="retpick" data-id="'+esc(x.sku)+'"><div class="da-nm">'+esc(x.sku)+"</div></div>").join("")+"</div>":q.length?'<div class="da-mut">No item with this name.</div>':""};
+      i.oninput=show;show()}
+  }
+  // The line being typed; false = something is missing (told to the driver).
+  function retLine(){
+    const f=ret;if(!f.sku)return true;
+    const n=x=>{const v=el(x).value.trim();return v===""?0:/^\d{1,5}$/.test(v)?Number(v):NaN},c=n("rtCs"),p=n("rtPcs");
+    if(!f.kind){toast("Choose why it came back.","error");return false}
+    if(!(c>=0&&p>=0&&c+p>0)){toast("Type how many cases or pcs came back.","error");el("rtCs").focus();return false}
+    const per=f.sku.per||1,o=f.lines.find(l=>l.sku===f.sku.sku&&l.kind===f.kind),t=c*per+p+(o?o.cs*per+o.pcs:0),l={sku:f.sku.sku,kind:f.kind,cs:Math.floor(t/per),pcs:t%per};
+    if(o)Object.assign(o,l);else f.lines.push(l);
+    f.sku=null;f.kind="";return true;
+  }
+  async function retSave(b,none){
+    if(!none&&!retLine())return;
+    if(none&&!await confirm("Remove the return entry of "+shop(ret)+"?"))return;
+    b.disabled=true;
+    const {error}=await client.rpc("lwb_driver_return_save",{p_order:ret.id,p_lines:none?[]:ret.lines.map(l=>({sku_name:l.sku,kind:l.kind,cs:l.cs,pcs:l.pcs})),p_note:ret.note||null});
+    if(error){b.disabled=false;rpcFail(error);if(!none)retDraw();return}
+    toast(none?"Return entry removed":"Return saved. The godown will count it.","success");
+    closePage();await load();boxPage("ret");
+  }
+  function retClick(a,b){
+    const f=ret;
+    if(a==="retadd"){retOpen(b.dataset.id,b);return}
+    if(!f)return;
+    const keep=()=>["rtCs","rtPcs"].map(x=>el(x)?el(x).value:"");
+    if(a==="retpick"){f.sku=f.skus.find(x=>x.sku===b.dataset.id)||null;f.kind="";retDraw()}
+    else if(a==="retsku"){f.sku=null;f.kind="";retDraw()}
+    else if(a==="retkind"){const v=keep();f.kind=b.dataset.id;retDraw();el("rtCs").value=v[0];el("rtPcs").value=v[1]}
+    else if(a==="retline"){if(retLine())retDraw()}
+    else if(a==="retdel"){const v=keep();f.lines.splice(Number(b.dataset.id),1);retDraw();if(el("rtCs")){el("rtCs").value=v[0];el("rtPcs").value=v[1]}}
+    else if(a==="retsave")retSave(b);
+    else if(a==="retnone")retSave(b,true);
+    else if(a==="retback"){closePage();boxPage("ret")}
   }
 
   // ---------- Map: turn card on top, sheet below ----------
@@ -178,11 +249,11 @@
     return s?deliver(s.order_id,null,true):false;
   }
   // Called by the page when a delivery is saved.
-  function delivered(s){done({title:"Delivered",sub:s.party+" · "+cs(s.cases)+" · "+tm(new Date())})}
+  function delivered(s){done({id:s.order_id,title:"Delivered",sub:s.party+" · "+cs(s.cases)+" · "+tm(new Date())})}
 
   // ---------- Full-screen pages ----------
   function openPage(cls,html){closePage();page=document.createElement("div");page.className="da da-page "+cls;page.innerHTML="<div>"+html+"</div>";document.body.append(page);page.scrollTop=0}
-  function closePage(){if(page){page.remove();page=null}doneInfo=null;boxOn=""}
+  function closePage(){if(page){page.remove();page=null}doneInfo=null;ret=null;boxOn=""}
   function done(info){
     if(fsOn)fsSet(false);atKey=notKey="";
     openPage("done","");doneInfo=info;drawDone(true);
@@ -195,6 +266,7 @@
       (wait?"":(s?'<div class="da-card"><div><div class="da-mut">Next order</div><div class="da-nm">'+esc(s.party)+'</div><div class="da-mut">'+esc([s.city,cs(s.cases)].filter(Boolean).join(" · "))+(pos&&s.lat!=null?" · "+km(geoM(pos.lat,pos.lng,s.lat,s.lng)):"")+
           '</div></div><button type="button" class="da-btn" data-da="drive">Go to next order</button>'+(more>0?'<button type="button" class="da-link" style="color:#235695" data-da="today">Choose another order</button>':"")+"</div>"
         :t?'<button type="button" class="da-btn" style="min-height:58px" data-da="drive">Return to godown</button>':"")+
+      (doneInfo.id&&!wait?'<button type="button" class="da-btn out" data-da="retadd" data-id="'+esc(doneInfo.id)+'">Party gave goods back? Add return</button>':"")+
       (t&&sideOn?'<button type="button" class="da-btn out" data-da="place">Go to another place'+(n?" ("+n+" sent by office)":"")+"</button>":"")+
       '<button type="button" class="da-link" data-da="today">Today\'s orders</button>');
   }
@@ -239,18 +311,19 @@
     L.marker(ll,{interactive:false,icon:L.divIcon({className:"da-pin",iconSize:[40,52],iconAnchor:[20,51],html:'<svg width="40" height="52" viewBox="-20 -51 40 52"><path d="M0 0C-5 -12 -18 -19 -18 -32A18 18 0 0 1 18 -32C18 -19 5 -12 0 0Z" fill="'+(d.key==="godown"?"#102947":"#ff6a13")+'" stroke="#fff" stroke-width="2.4"/><circle cy="-32" r="7" fill="#fff"/></svg>'})}).addTo(navLayer);
   }
 
-  window.addEventListener("popstate",()=>{if(boxOn)closePage()});   // phone Back button
+  window.addEventListener("popstate",()=>{if(boxOn||ret)closePage()});   // phone Back button
   document.addEventListener("click",async e=>{
     if(!me||me.role!=="driver")return;
     const b=e.target.closest("[data-da]"),o=!b&&e.target.closest(".da-page [data-ord]");if(o){openOrd(o.dataset.ord);return}
     if(!b)return;
     e.preventDefault();e.stopPropagation();
     const a=b.dataset.da,d=navDest();
-    if(a==="drive")drive();
+    if(a.startsWith("ret"))retClick(a,b);
+    else if(a==="drive")drive();
     else if(a==="box")boxPage(b.dataset.box);
     else if(a==="first"){closePage();pick(b.dataset.id)}
     else if(a==="close"){closed();fsSet(false)}
-    else if(a==="today"){const h=boxOn&&history.state?.da===1;closePage();if(h)history.back();window.scrollTo(0,0)}
+    else if(a==="today"){const h=(boxOn||ret)&&history.state?.da===1;closePage();if(h)history.back();window.scrollTo(0,0)}
     else if(a==="place")placePage();
     else if(a==="sidego")sideGo({p_side:Number(b.dataset.id),p_customer:null},b);
     else if(a==="shopgo")sideGo({p_side:null,p_customer:b.dataset.id},b);
