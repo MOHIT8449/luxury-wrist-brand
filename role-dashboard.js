@@ -376,6 +376,8 @@
     box.innerHTML=html;
     const nbz=box.querySelector("#bzDash");if(oldBz&&nbz&&oldBz.querySelector(".bz-kpis"))nbz.replaceWith(oldBz);
     if(window.ERPList)box.querySelectorAll("[data-list]").forEach(el=>ERPList.card(el,()=>{const m=LISTS.get(el.dataset.list);return m&&m()},el.classList.contains("rd-step")?false:undefined));
+    const gd=box.querySelector("#gateDash");if(gd&&window.LWBGateDash)LWBGateDash.mount(gd,C);
+    document.body.classList.toggle("gd-on",!!gd); // holder: no quick icons, no name row (Mohit, 23 Dec 2026)
     // Brand: only the picker in the top bar now (Mohit, 19 Nov 2026); the dashboard follows it.
     brandPick(false);
     const s=document.getElementById("rdSide");if(v&&s)s.prepend(v);
@@ -644,7 +646,7 @@
       const drv=o=>{const a=aOf.get(o.id)||{},p=pOf.get(o.id)||{};return {name:a.driver_name||p.driver_name||"",mob:a.driver_mobile||""}};
       const pend=all.filter(o=>mine.has(o.id)&&st(o)!=="loaded");
       // Approved cases still to load, order-wise and SKU-wise.
-      const extraRead=HOLD?safe(C.rpc("lwb_gate_extra",{p_days:1})):null;
+      const extraRead=HOLD&&!window.LWBGateDash?safe(C.rpc("lwb_gate_extra",{p_days:1})):null;
       const it=pend.length?await itemsOf(pend.map(o=>o.id),"order_id,sku_name,ordered_qty,approved_qty"):[];
       const cs=x=>num(x.approved_qty??x.ordered_qty),byO=new Map(),byS=new Map();
       for(const x of it||[]){byO.set(x.order_id,(byO.get(x.order_id)||0)+cs(x));const k=key(x.sku_name),y=byS.get(k)||{sku:x.sku_name,cases:0,orders:new Set()};y.cases+=cs(x);y.orders.add(x.order_id);byS.set(k,y)}
@@ -678,7 +680,7 @@
         return task(all1?"go":"wt",x.v==="—"?"No vehicle no.":x.v,(x.d.driver?'<span class="rd-tk-w">'+esc(x.d.driver)+tel(x.d.driver_mobile)+"</span>":"")+(all1?badge("g","Ready to go"):badge("a",(x.rows.length-x.ok)+" bill pending")),
           "<b>"+x.rows.length+" PO · "+fmt(x.q)+" "+qWord()+"</b> <small>"+parties(x.rows)+(x.at?" · loaded "+tm(x.at):"")+"</small>",
           steps(SL,x.ok?4:3,!x.ok),HOLD&&x.ok?btn("gate-pass.html?tab=out","🚚 Out for delivery"):!HOLD?'<small class="rd-tk-x">Gate: '+esc((G.holder&&G.holder.name)||"nobody yet")+"</small>":'<small class="rd-tk-x">Wait for Tally bill</small>')}).join("")+"</div>":'<div class="rd-empty">✓ No loaded vehicle at the gate.</div>',
-        HOLD?"Check the Tally bill is with the driver, count the cases, then Out for delivery.":"Today's Gate Pass holder sends these out.","rdGate"):"";
+        HOLD?"Enter the bill number and amount of each party (must match Accounts), then Out for delivery.":"Today's Gate Pass holder sends these out.","rdGate"):"";
 
       /* 3. Unload purchase: given to me (or every vehicle while I hold the gate) */
       const {gb,chk}=await purchaseRead;
@@ -747,6 +749,9 @@
       /* Mohit 18 Dec 2026: "dashboard pe batao ki aaj Gate Pass aapko assign hai, us hisaab se flow dikhe". The holder gets
          the whole gate flow under the duty line: each step with its count, tap = that tab of the Gate Pass page. */
       if(HOLD){
+        // 23 Dec 2026 (Mohit, sketch): boxes only, details on tap (gate-dash.js). The old flow strip stays as the fallback.
+        if(window.LWBGateDash)duty='<div id="gateDash"></div>';
+        else{
         const X=await extraRead||{};
         const outN=(G.out_wait||[]).filter(o=>o.bill_no).length,retG=(G.returns||[]).filter(r=>r.status==="APPROVED"&&!r.received_at&&r.count_status!=="WAITING").length,
           purG=(G.purchases||[]).filter(p=>!p.checked_at).length,cashW=(X.cash||[]).filter(c=>c.status==="WAITING").length,cashA=(X.cash||[]).filter(c=>c.status==="APPROVED").length,
@@ -755,6 +760,7 @@
           ["pur","🚛","Purchase",purG,purG?"To check":"Nothing"],["cash","💵","Cash sale",cashA||cashW,cashA?cashA+" give goods":cashW?cashW+" with Sales Head":"＋ New"],
           ["gst","👤","Guests",inG,inG?"Inside now":"＋ Guest in"],["log","📒","Register",0,"Today"]];
         duty+='<div class="rd-gflow">'+F.map((f,i)=>'<a href="gate-pass.html?tab='+f[0]+'" class="'+(f[3]?"on":"")+'"><span class="st">'+(i+1)+'</span><span class="ic">'+f[1]+'</span><b>'+esc(f[2])+(f[3]?' <i>'+fmt(f[3])+"</i>":"")+"</b><small>"+esc(f[4])+"</small></a>").join("")+"</div>";
+        }
       }
       const todo=L.length+gateReady.length*(HOLD?1:0)+P.length+retN+tk.length;
       const jump=(id,tone,label,n,foot)=>kpi(n?tone:"green",label,n?fmt(n):"✓ 0",foot,"#"+id);
@@ -789,7 +795,7 @@
         "tasks.html":{n:tk.length,tone:tkLate?"r":"v",s:tkLate?tkLate+" late":tk.length?"Open":"No task"}};
       window.__lwbGmCnt=CNT;
       const tiles=window.ERPGmTilesHtml?'<div class="rd-gm">'+window.ERPGmTilesHtml("warehouse","dashboard.html",CNT,["dashboard.html"])+"</div>":tot+act;
-      return duty+tiles+'<details class="rd-more"><summary>My work details ('+todo+' jobs) ▾</summary>'+(window.ERPGmTilesHtml?tot:"")+top+'<div class="rd-grid"><div class="rd-col">'+[loadC,gateC,purC,retC].filter(Boolean).join("")+'</div><div class="rd-col" id="rdSide">'+[tkC,doneC,skc].filter(Boolean).join("")+"</div></div></details>";
+      return duty+(HOLD&&window.LWBGateDash?'<details class="rd-more"><summary>All pages ▾</summary>'+tiles+"</details>":tiles)+'<details class="rd-more"><summary>My work details ('+todo+' jobs) ▾</summary>'+(window.ERPGmTilesHtml?tot:"")+top+'<div class="rd-grid"><div class="rd-col">'+[loadC,gateC,purC,retC].filter(Boolean).join("")+'</div><div class="rd-col" id="rdSide">'+[tkC,doneC,skc].filter(Boolean).join("")+"</div></div></details>";
     },
 
     /* ===== Salesman: today's orders, today's / month target, delivery, date-wise (Mohit, 7 Dec 2026) ===== */

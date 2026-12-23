@@ -6,6 +6,18 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Gate Pass: bill number + amount typed and matched before Out for delivery (23 Dec 2026)
+
+- Mohit (voice): the Gate Pass holder takes every bill, enters number and amount, only then the driver leaves. His choice: it must match the bill Accounts entered.
+- `gate-pass.html` > Out: one line per bill under each PO (a PO with bills of two firms has two lines). Accounts' number is hidden from the person who types, and the check says only which part is wrong. The "Tally bill given" tick and the Cases counted / Pallet ticks are gone (Mohit: only bill number and amount), and Out for delivery is one press without a popup; ↩ takes it back.
+- `lwb_gate_bill_check_setup.sql`: `lwb_gate_bill_info / _check / _tell`, `lwb_gate_out_bills` (checks again, then the old `lwb_gate_out`), table `lwb_gate_bill_entries` (what was typed). Last digits of the number are enough, amount within ₹1; an old bill saved without amount is matched by number.
+- `lwb_gate_out` is closed to logins, so the entry cannot be skipped. If `lwb_gate_pass_setup.sql` is run again, run this file after it. Admin's Out for delivery in the PO list (backup) has no bill entry.
+- Mismatch: Tell Accounts -> bell `GATE_BILL` (Accounts + Admin). Accounts corrects the bill; the gate page checks again by itself every 20 seconds.
+- Dashboard of the holder: boxes only (`gate-dash.js`, `lwb_gate_dash(range)`, read only, quantities, no rupees), Today / Yesterday / Last 7 days, details on tap. His quick icons, name row and duty line are hidden (`body.gd-on`).
+- Phone bottom bar of every Godown Manager: Today, Sales (was Loading), Purchase (was Inward), Stock. Same pages.
+- A purchase vehicle register with pallet and labour forms was built and taken out before going live (Mohit: nothing else to enter).
+- Tests: `tests/gate-bill`, `tests/gate-dash` (SQL + real page).
+
 ## Driver enters goods returned by the party, optional (23 Dec 2026)
 
 - Mohit (voice): the driver may enter it himself; if he does not, the Godown Manager does. Optional now, compulsory later.
