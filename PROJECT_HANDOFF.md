@@ -1,5 +1,15 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 23 December 2026 - Landing without ROI, ROI only where used; grade rates asked at the rate change (Mohit, voice)
+The company gives ROI (₹5) only when it is used on a party. So the landing is **always without ROI**, on every page, and ROI comes off once, only on a grade / party / PO line marked ROI. Replaces the main ROI notes below.
+- ROI of a pack (`LWBLandingList.roiOf`): own ROI (0 = none), else Company ROI (Rate & Scheme, `lwb_party_roi_settings`) unless a "No ROI" category. `lwb_rate_settings.roi_main` is kept but not used anywhere.
+- Admin sees both landings and what ROI saves, with a With ROI switch (a view only): Edit SKU > Price & Scheme, All Listings (list + side panel), Rate & Scheme > Landing, Landing image. Sales Head sees without ROI only.
+- `grade-step.js`: when a rate / scheme changes a landing, the same screen asks **Keep as it is** (default, writes no grade rate) or **Change grade rates**. In Edit SKU it is right below the form; in Rate & Scheme it is the Save window
+  (Landing tab, default MEPD, add / remove MEPD scheme). Parties with their own rate are listed with their new margin; they do not change here.
+- `lwb_roi_when_used_setup.sql`: `lwb_profit_landing` without main ROI, the landing kept per SKU worked out again once (KW 1L 160, 250ML CSD 439.55), `lwb_grade_rates_change`, `lwb_pack_terms_save_grades` (price + grades, both or none),
+  `lwb_pack_party_rates`. The "Verify rates: landing changed" task (popup days later) is gone, open ones closed; fixed party rates get no new "Recheck" mark (old marks stay). No grade, List or party rate is changed.
+Tests: `tests/roi-when-used` (SQL), `tests/landing-list`, `tests/sku-price-scheme` (real pages, stand-in database).
+
 ## 23 December 2026 - Print the whole trip: SKU summary + each party's PO (Mohit, voice)
 `warehouse-orders.html` only, no SQL. One vehicle often delivers to many parties; the sales side wanted one print with every SKU and its total quantity, and the separate POs as today.
 - Print PO (list and PO popup) on a PO whose trip (`dispatch_assignments.trip_id`) has 2+ POs opens a small choice: **Summary + POs**, **Summary**, **This PO only**. A PO alone on its trip prints at once, as before.

@@ -299,8 +299,6 @@
     }
     function addLine(it,focus){const tr=lineRow(it);el("lines").appendChild(tr);refresh();if(focus)tr.querySelector('[data-f=item]').focus();return tr}
     // Landing on this page is before any ROI (a saved offer keeps it that way too); ROI comes off once, on a line marked ROI.
-    // The main ROI of Rate & Scheme is left out here, else both came off (Mohit, 23 Dec 2026).
-    const noRoi=p=>({...p,roi:0});
     const ldOf=item=>{const v=land.get(key(item));return v==null?null:v};
     // Landing after ROI (Mohit, 23 Nov 2026): an ROI line lands ROI ₹ lower, so margin = rate − (landing − ROI).
     const effLd=(item,on)=>{const v=ldOf(item);return v==null?null:Math.round((v-(on?roi():0))*100)/100};
@@ -419,7 +417,6 @@
         r("MEPD "+trim(b.mp)+"%",neg(b.e),"",esc(b.msrc));
       rows+=b.fb?r("Free bottle "+trim(b.fb)+" on "+trim(b.c)+" pcs",neg(b.g),"","List ₹"+money(b.list)+" based"):r("OMS",b.oms?neg(b.oms):'<span class="mut">₹0</span>');
       if(b.qps)rows+=r("QPS",neg(b.qps));
-      if(b.im)rows+=r("ROI in landing (Rate setting)",neg(b.im));
       rows+=r("<b>Landing</b>",'<b>₹'+money(b.ld)+'</b>',"tot");
       const ld=on?Math.round((b.ld-roi())*100)/100:b.ld;
       if(on)rows+=r("ROI for this party",neg(roi()),"","Company ROI ₹"+money(roi())+" / case")+r("<b>Landing after ROI</b>",'<b>₹'+money(ld)+'</b>',"tot");
@@ -717,11 +714,11 @@
 
     // Parts of S.landing (sales-common.js), same formula, for the Landing (i) popup.
     function parts(p,st,sc,ld){
-      const n=v=>Number(v)||0,C=n(p.case_config),D=n(p.gr),F=n(p.free_bottle),H=n(p.qps),I=n(p.roi!=null?p.roi:st.roi_main),P=n(p.slab3_rate);
+      const n=v=>Number(v)||0,C=n(p.case_config),D=n(p.gr),F=n(p.free_bottle),H=n(p.qps),P=n(p.slab3_rate);
       const blank=v=>v===""||v==null,mp=sc?n(sc.mepd_pct):blank(p.mepd_pct)?n(st.mepd_pct):n(p.mepd_pct);
       const msrc=sc?"Scheme "+dshort(sc.valid_from)+" – "+dshort(sc.valid_to)+" ("+(sc.categories||[]).join(", ")+")"+(sc.note?" · "+sc.note:""):blank(p.mepd_pct)?"No scheme today: default MEPD of Rate setting":"No scheme today: MEPD of this pack";
-      const E=D*mp/100,o={gr:D,mp,e:E,msrc,qps:H,im:I,ld,list:P,c:C};
-      if(F>0&&C){const base=D-E-H-I-(D/C)*F,O=Math.round((P-base)/(1+F/C)*100)/100;o.fb=F;o.g=((D/C)*F)-((O/C)*F)}else o.oms=n(p.oms);
+      const E=D*mp/100,o={gr:D,mp,e:E,msrc,qps:H,ld,list:P,c:C};
+      if(F>0&&C){const base=D-E-H-(D/C)*F,O=Math.round((P-base)/(1+F/C)*100)/100;o.fb=F;o.g=((D/C)*F)-((O/C)*F)}else o.oms=n(p.oms);
       return o;
     }
     (async()=>{
@@ -731,7 +728,7 @@
       try{
         // Only Rate List packs in the list (Mohit, 16 Nov 2026: SKU Master categories showed the same pack twice).
         const [pk,st,ln,cm,sc]=await Promise.all([client.from("lwb_rate_packs").select("*").eq("active",true).order("sort_no"),
-          client.from("lwb_rate_settings").select("mepd_pct,roi_main").eq("id",1).maybeSingle(),
+          client.from("lwb_rate_settings").select("mepd_pct").eq("id",1).maybeSingle(),
           client.from("lwb_rate_pack_skus").select("sku_key,pack_id"),
           client.from("sku_master").select("sku_name,category,company_id"),
           client.from("lwb_mepd_schemes").select("categories,mepd_pct,valid_from,valid_to,created_at,note")]);
@@ -748,7 +745,7 @@
           packs.forEach(p=>{const cs=[...new Set(links.filter(l=>l.pack_id===p.id).map(l=>cat.get(key(l.sku_key))).filter(Boolean).map(key))];if(cs.length)packCats.set(key(p.pack_name),cs)});
           packs.forEach(p=>{let best=null;
             if(window.LWBMepd)links.filter(l=>l.pack_id===p.id).forEach(l=>{const x=LWBMepd.find(schemes,cat.get(key(l.sku_key)));if(x&&(!best||String(x.created_at)>String(best.created_at)))best=x});
-            if(Number(p.gr)>0){const q=noRoi(p),ld=Math.round(S.landing(q,st.data,best)*100)/100;land.set(key(p.pack_name),ld);brk.set(key(p.pack_name),parts(q,st.data,best,ld))}});
+            if(Number(p.gr)>0){const ld=Math.round(S.landing(p,st.data,best)*100)/100;land.set(key(p.pack_name),ld);brk.set(key(p.pack_name),parts(p,st.data,best,ld))}});
         }
         const names=new Map();packs.forEach(p=>names.set(key(p.pack_name),[p.pack_name,Number(p.slab3_rate)>0?"List ₹"+money(p.slab3_rate):"Rate List pack"]));
         allItems=[...names.values()];fillItems(null);

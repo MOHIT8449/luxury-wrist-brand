@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261219od"></script>
   <script src="pack-match.js"></script>
-  <script src="mepd-scheme.js"></script><script src="landing-list.js?v=20261223fc"></script>
+  <script src="mepd-scheme.js"></script><script src="landing-list.js?v=20261223gs"></script><script src="grade-step.js?v=20261223gs"></script>
   <script src="erp-embed.js"></script>
   <script src="slab-image.js"></script>
   <style>
@@ -253,8 +253,7 @@
 
     <div class="rt-bar">
       <div><label for="mepd">MEPD % (when no scheme)</label><input id="mepd" type="number" step="0.01"></div>
-      <div><label for="roi" title="ROI per case, only when the company supports it (e.g. 5). Blank = no ROI. Landing = after ROI.">ROI ₹ (per case)</label><input id="roi" type="number" step="0.01" min="0" placeholder="0"></div>
-      <div id="proiWrap" hidden><label for="proiBtn" title="ROI ₹ per case given to parties on purchase (Rate card / party offers). Untick categories with no ROI.">Party ROI</label><button type="button" id="proiBtn" class="rt-proi">₹0 ⚙</button></div>
+      <div id="proiWrap" hidden><label for="proiBtn" title="ROI ₹ per case the company gives when it is used on a party. Landing is without ROI; it comes off only on a party / grade marked ROI. Untick categories with no ROI.">Company ROI</label><button type="button" id="proiBtn" class="rt-proi">₹0 ⚙</button></div>
       <div id="chkWrap" hidden><label for="chk" title="A market PO with a rate below Landing + this ₹ is not stopped: Admin and Sales Head get a &quot;please check this order&quot; popup. Blank = off.">Check margin ₹</label><input id="chk" type="number" step="0.5" min="0" placeholder="Off"></div>
       <div class="vfw"><label for="vf" title="Date the company scheme starts. Saved with the Rate Ledger entry.">Valid from</label><input id="vf" type="date"></div>
       <div class="grow"><label for="note">Note (e.g. "Company budget 24 Oct")</label><input id="note" maxlength="200" placeholder="What changed and who informed"></div>
@@ -285,7 +284,7 @@
     /* ROI on a grade, pack wise (lwb_grade_roi_setup.sql, Mohit 4 Dec 2026): the company ROI of the month (ROI setting of
        Party Rate Offer) lowers the landing of that grade on that pack, so its margin = rate − (landing − ROI). */
     let gRoi=new Map(),roiSet={roi:0,skip:new Set()};
-    const roiOk=r=>roiSet.roi>0&&!packCats(r).some(c=>roiSet.skip.has(String(c).trim().toUpperCase()));
+    const roiOk=r=>packRoi(r)>0;
     const roiOn=(r,x)=>!!(r&&r.id&&x&&roiOk(r)&&(gRoi.get(r.id)||new Set()).has(x.code));
     let schemes=[],schemeErr="",skuCat=new Map(),cats=[],schemeForm={cats:[],pct:"",from:"",to:"",note:""};
     let skus=[],links=new Map(),linksSaved="",linkErr="",backupLinks=null;
@@ -312,30 +311,27 @@
     }
 
     /* Same formulas as the CC PO Maker LANDING sheet */
-    function calcLanding(r,roi){
-      const C=n(r.case_config),D=n(r.gr),F=n(r.free_bottle),H=n(r.qps),I=n(roi!=null?roi:(r.roi!=null&&r.roi!==""?r.roi:settings.roi_main));
+    function calcLanding(r){
+      const C=n(r.case_config),D=n(r.gr),F=n(r.free_bottle),H=n(r.qps);
       const sc=packScheme(r);
       const E=D*(sc?n(sc.mepd_pct):blank(r.mepd_pct)?n(settings.mepd_pct):n(r.mepd_pct))/100;
-      const base=D-E-H-I-(C?D/C:0)*F;
+      const base=D-E-H-(C?D/C:0)*F;
       const P=n(r.slab3_rate),L=P+5,N=P-5,R=P-5;
       let G,J,mg;
       if(F>0&&C){
         mg=rate=>r2((rate-base)/(1+F/C));
         const O=mg(P);
         G=((D/C)*F)-((O/C)*F);
-        J=D-E-G-H-I;
+        J=D-E-G-H;
       }else{
-        G=n(r.oms);J=D-E-G-H-I;mg=rate=>r2(rate-J);
+        G=n(r.oms);J=D-E-G-H;mg=rate=>r2(rate-J);
       }
       return {E,G,J,K:mg(L),L,M:mg(N),N,O:mg(P),P,Q:R-J,R,mg};
     }
-    // Margin of a grade rate. ROI on = landing without any ROI, less one ROI (the bigger of Party ROI and the ROI already in the
-    // landing), so the main ROI and the Party ROI are never both counted (Mohit, 23 Dec 2026).
-    function gradeMg(r,rate,ro){
-      if(!ro)return r2(calcLanding(r).mg(rate));
-      const own=r.roi!=null&&r.roi!==""?n(r.roi):n(settings.roi_main);
-      return r2(calcLanding(r,0).mg(rate)+Math.max(n(roiSet.roi),own));
-    }
+    // Landing is always without ROI: the company gives ROI only when it is used on a party. It comes off once, where it is used:
+    // margin = rate − (landing − ROI) (Mohit, 23 Dec 2026).
+    const packRoi=r=>LWBLandingList.roiOf(r,packCats(r),roiSet);
+    const gradeMg=(r,rate,ro)=>r2(calcLanding(r).mg(rate)+(ro?packRoi(r):0));
     // Today's MEPD scheme for the categories of the SKUs linked to this pack.
     function packScheme(r){
       if(!r.id||!schemes.length)return null;let best=null;
@@ -344,7 +340,7 @@
     }
     function snapRows(){
       return packs.filter(p=>p.active!==false).map(r=>{const c=calcLanding(r);
-        return {name:r.pack_name,gr:n(r.gr),mepd:r2(c.E),fb:n(r.free_bottle),oms:r2(c.G),qps:n(r.qps),roi:n(r.roi!=null&&r.roi!==""?r.roi:settings.roi_main),land:r2(c.J),...Object.fromEntries(slabs.filter(x=>x.active).map(x=>[x.code,slabRate(r,x)]))}});
+        return {name:r.pack_name,gr:n(r.gr),mepd:r2(c.E),fb:n(r.free_bottle),oms:r2(c.G),qps:n(r.qps),roi:0,land:r2(c.J),...Object.fromEntries(slabs.filter(x=>x.active).map(x=>[x.code,slabRate(r,x)]))}});
     }
     const codeNo=c=>+String(c).slice(1);
     // Slab rate of a pack: Base = the typed Base rate (slab3_rate); others = the rate typed for this pack, or null = not set yet
@@ -379,7 +375,7 @@
       if(err){el("box").innerHTML='<div class="erp-empty">Rate tables are not set up yet, or you do not have access: '+esc(err.message)+'<br>Run lwb_rate_scheme_setup.sql in Supabase.</div>';throw err}
       if(s.data)settings={mepd_pct:+s.data.mepd_pct,roi_main:+s.data.roi_main,roi_landing:+s.data.roi_main,check_margin:s.data.check_margin==null?"":+s.data.check_margin};
       checkOn=!!s.data&&"check_margin" in s.data&&me.realRole==="admin";el("chkWrap").hidden=!checkOn;
-      packs=(p.data||[]).map(x=>({id:x.id,sort_no:x.sort_no,pack_name:x.pack_name,case_config:+x.case_config,gr:+x.gr,mepd_pct:numOrBlank(x.mepd_pct),
+      packs=(p.data||[]).map(x=>({id:x.id,roi:numOrBlank(x.roi),sort_no:x.sort_no,pack_name:x.pack_name,case_config:+x.case_config,gr:+x.gr,mepd_pct:numOrBlank(x.mepd_pct),
         free_bottle:+x.free_bottle,oms:numOrBlank(x.oms),qps:+x.qps,slab3_rate:+x.slab3_rate,unit_weight:numOrBlank(x.unit_weight),bottle:numOrBlank(x.bottle),
         slab_landing:numOrBlank(x.slab_landing),slab_margins:[0,1,2,3,4].map(i=>numOrBlank((x.slab_margins||[])[i])),min_margin:numOrBlank(x.min_margin),own:{},active:x.active!==false})).sort((a,b)=>a.sort_no-b.sort_no||a.pack_name.localeCompare(b.pack_name));
       history=h.data||[];
@@ -397,7 +393,7 @@
       if(!el("vf").value)el("vf").value=LWBMepd.day();
       saved=stateNow();
       await loadLinks();await loadSchemes();
-      el("mepd").value=settings.mepd_pct;el("roi").value=settings.roi_main||"";el("chk").value=settings.check_margin??"";
+      el("mepd").value=settings.mepd_pct;el("chk").value=settings.check_margin??"";
       proiLabel();
       render();
       await linkPendingSkus();
@@ -458,16 +454,21 @@
       if(!F.cats.length){await ERPShell.alert("Select at least one category.");return}
       if(F.pct===""||!(pct>=0&&pct<=100)){await ERPShell.alert("Enter an MEPD % between 0 and 100.");return}
       if(!F.from||!F.to||F.to<F.from){await ERPShell.alert("Enter valid From / To dates.");return}
+      const today=LWBMepd.day(),live=F.to>=today;
+      const pick=live?await schemeGrades([{id:"new",categories:F.cats,mepd_pct:pct,valid_from:today,valid_to:today,created_at:"9999"},...schemes],"Add MEPD scheme "+fmt(pct,2)+"%","Add scheme",
+        F.from>today?"Grade rates have no start date: a grade rate changed here is used from today, not from "+dm(F.from)+".":""):[];
+      if(!pick)return;
       const {error}=await client.from("lwb_mepd_schemes").insert({categories:F.cats,mepd_pct:pct,valid_from:F.from,valid_to:F.to,note:F.note.trim()||null});
       if(error){await ERPShell.alert("Scheme not saved: "+error.message);return}
-      schemeForm={cats:[],pct:"",from:"",to:"",note:""};await loadSchemes();render();ERPShell.toast("MEPD scheme saved.","success");
+      schemeForm={cats:[],pct:"",from:"",to:"",note:""};await loadSchemes();await saveGradePick(pick,"MEPD scheme "+pct+"%: grade rates");render();ERPShell.toast("MEPD scheme saved."+(pick.length?" "+pick.length+" grade rate"+(pick.length>1?"s":"")+" changed.":""),"success");
     }
     async function delScheme(id){
       const s=schemes.find(x=>x.id===id);if(!s)return;
       if(!await ERPShell.confirm("Remove this scheme? "+(s.categories||[]).join(", ")+" · "+s.mepd_pct+"% · "+s.valid_from+" to "+s.valid_to))return;
+      const pick=await schemeGrades(schemes.filter(x=>x.id!==id),"Remove MEPD scheme","Remove scheme","");if(!pick)return;
       const {error}=await client.from("lwb_mepd_schemes").delete().eq("id",id);
       if(error){await ERPShell.alert("Scheme not removed: "+error.message);return}
-      await loadSchemes();render();
+      await loadSchemes();await saveGradePick(pick,"MEPD scheme removed: grade rates");render();
     }
 
     /* ---------- SKU link: which pack each ERP SKU uses on the PO page ---------- */
@@ -576,15 +577,16 @@
       const list=skus.filter(x=>(r.id&&links.get(skuKey(x))===r.id)||(!links.has(skuKey(x))&&backupLinks&&backupLinks.get(skuKey(x))===skuKey(r.pack_name)));
       return list.length?'<div class="skus" title="'+esc(list.join("\n"))+'">'+list.length+" SKU: "+esc(list.slice(0,3).join(", "))+(list.length>3?" …":"")+"</div>":"";
     }
+    let landRoi=true;   // Admin: ROI and With ROI columns on / off (a view only)
     function renderLanding(){
       el("tabTitle").textContent="Landing";
       el("tabInfo").textContent=packs.filter(p=>p.active!==false).length+" packs";
       el("tabNote").textContent="Landing only. Slab rates are in the \"Slab Rate\" tab. For packs with free bottles, OMS is calculated from the Slab 3 rate. Blank MEPD % = default MEPD above; a red Scheme % means today's MEPD Scheme % is applied. Blank OMS = calculated by the free bottle formula. Unticking Active disables the pack (it is not deleted).";
-      const shown=packs.filter(packShown).length;
+      const shown=packs.filter(packShown).length,roiV=me.role==="admin"&&landRoi;LWBLandingList.roiCss();
       el("tabInfo").textContent=(shown<packs.length?shown+" of "+packs.length+" shown · ":"")+packs.filter(p=>p.active!==false).length+" packs";
       const td=(l,v,cls)=>'<td data-l="'+l+'"'+(cls?' class="'+cls+'"':"")+">"+v+"</td>";
-      let h=(packs.length?'<div class="sl-head"><div><b>Landing list</b><small>Choose categories and send as an image</small></div><span class="grow"></span><button type="button" class="sl-btn" id="landImg">Landing image</button></div>':"")+
-        '<table class="rt-table rt-grid"><thead><tr><th>#</th><th class="l">PACK</th><th>CASE<br>CONFIG</th><th>GR</th><th>MEPD %</th><th>MEPD</th><th>FREE<br>BOTTLE</th><th>OMS</th><th>QPS</th><th>ROI</th><th>LANDING</th>'+
+      let h=(packs.length?'<div class="sl-head"><div><b>Landing list</b><small>Landing is without ROI</small></div><span class="grow"></span>'+(me.role==="admin"?'<label class="roi-sw"><input type="checkbox" role="switch" id="landRoi"'+(roiV?" checked":"")+'><i></i>With ROI</label>':"")+'<button type="button" class="sl-btn" id="landImg">Landing image</button></div>':"")+
+        '<table class="rt-table rt-grid"><thead><tr><th>#</th><th class="l">PACK</th><th>CASE<br>CONFIG</th><th>GR</th><th>MEPD %</th><th>MEPD</th><th>FREE<br>BOTTLE</th><th>OMS</th><th>QPS</th><th>LANDING</th>'+(roiV?"<th>ROI</th><th>WITH ROI</th>":"")+
         "<th>ACTIVE</th></tr></thead><tbody>";
       packs.forEach((r,i)=>{
         if(!packShown(r))return;
@@ -593,10 +595,10 @@
           td("Case config",cellInput(i,"case_config",r.case_config))+td("GR",cellInput(i,"gr",r.gr))+
           td("MEPD %",cellInput(i,"mepd_pct",r.mepd_pct).replace("<input",'<input placeholder="'+esc(settings.mepd_pct)+'"')+(sc?'<div class="sch" title="MEPD Scheme '+esc(sc.valid_from+' to '+sc.valid_to)+'">Scheme '+esc(sc.mepd_pct)+'%</div>':""))+
           td("MEPD",fmt(c.E,2),"num")+td("Free bottle",cellInput(i,"free_bottle",r.free_bottle))+td("OMS",fb?fmt(c.G,2):cellInput(i,"oms",r.oms),"num")+
-          td("QPS",cellInput(i,"qps",r.qps))+td("ROI",fmt(settings.roi_main,2),"num")+td("Landing",fmt(c.J,2),"strong num")+
+          td("QPS",cellInput(i,"qps",r.qps))+td("Landing",fmt(c.J,2),"strong num")+(roiV?td("ROI",packRoi(r)?fmt(packRoi(r),2):"No ROI","num")+td("With ROI",fmt(r2(c.J-packRoi(r)),2),"strong num wroi"):"")+
           '<td class="act" data-l="Active"><input type="checkbox" aria-label="Active" data-i="'+i+'" data-f="active"'+(r.active!==false?" checked":"")+(me.edit?"":" disabled")+"></td></tr>";
       });
-      if(packs.length&&!shown)h+='<tr><td colspan="13" class="l">No pack in this category / pack size. Click ALL.</td></tr>';
+      if(packs.length&&!shown)h+='<tr><td colspan="15" class="l">No pack in this category / pack size. Click ALL.</td></tr>';
       h+="</tbody></table>";
       if(me.edit)h+='<div class="rt-acts"><button type="button" class="rt-add" id="addPack">+ New pack</button><button type="button" class="rt-add" id="pasteOpen">Paste from Excel</button><button type="button" class="rt-add" id="packsFromSku">Create packs from SKU Master</button><button type="button" class="rt-add" id="saveBelow" style="border-style:solid;background:var(--erp-red);color:#fff;border-color:var(--erp-red)"'+(isDirty()?"":" disabled")+'>Save</button></div>';
       if(me.edit&&pasteOpen)h+='<div class="erp-card-body"><div style="font-size:12px;color:#555;margin-bottom:6px"><button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Copy rows from the rate sheet and paste them here (the heading row is fine too). Columns: # · PACK · CASE CONFIG · GR · MEPD · FREE BOTTLE · OMS · QPS · ROI · LANDING · Slab 1-4 margin / MGR rate. The Slab 3 MGR rate is used. A pack with the same name is updated; a new name creates a new pack.">i</button></div>'+
@@ -604,11 +606,11 @@
       el("box").innerHTML=h;
       if(!packs.length)el("box").insertAdjacentHTML("afterbegin",'<div class="erp-empty">No packs yet. Use "PO Maker backup import" above to bring in old data, or click "+ New pack".</div>');
     }
-    /* Landing image (Mohit, 23 Dec 2026): category, pack, GR, MEPD, OMS, ROI and landing of the ticked categories (landing-list.js). */
+    /* Landing image (Mohit, 23 Dec 2026): category, pack, GR, MEPD, OMS, landing, ROI and landing with ROI of the ticked categories (landing-list.js). */
     async function openLandImage(){
       if(isDirty()){await ERPShell.alert("Other changes on this page are not saved yet. Click Save first, then make the image.");return}
-      const groups=LWBLandingList.breakup(packs,{cats:packCats,parts:p=>{const c=calcLanding(p);return {mepd:r2(c.E),oms:r2(c.G),qps:n(p.qps),roi:p.roi!=null&&p.roi!==""?n(p.roi):n(settings.roi_main),land:r2(c.J)}}});
-      LWBLandingList.openBreakup({groups,pick:catF,date:LWBDate.d(LWBMepd.day()),day:LWBMepd.day()});
+      const groups=LWBLandingList.breakup(packs,{cats:packCats,parts:p=>{const c=calcLanding(p);return {mepd:r2(c.E),oms:r2(c.G),qps:n(p.qps),roi:packRoi(p),land:r2(c.J)}}});
+      LWBLandingList.openBreakup({groups,canRoi:me.role==="admin",pick:catF,date:LWBDate.d(LWBMepd.day()),day:LWBMepd.day()});
     }
     // Plain words for a slab rule: "Party has JAGDISH · Transport = SELF PICKUP · 3,000 kg or more"
     function slabWhen(x){
@@ -688,7 +690,7 @@
       el("tabTitle").textContent="Slab Rate";
       el("tabInfo").textContent=on.length+" slabs · type each slab's rate in Update rate";
       el("tabNote").textContent="Type each slab's rate for a pack in Update rate. Orange Set rate = not typed yet (PO Entry warns and leaves the rate for you to type). Small number = margin over landing (green fine, orange below ₹5, red loss). Update rate saves a Rate Ledger entry with its date; Admin and Sales Head get a bell.";
-      const mg=(r,rate,ro)=>{const m=gradeMg(r,rate,ro);return '<small class="mg '+(m<0?"neg":m<5?"lo":"ok")+'"'+(ro?' title="ROI ₹'+fmt(roiSet.roi,2)+' used: landing − ROI"':"")+'>'+(m>0?"+":"")+fmt(m,2)+(ro?'<b class="sr-roi">ROI</b>':"")+"</small>"};
+      const mg=(r,rate,ro)=>{const m=gradeMg(r,rate,ro);return '<small class="mg '+(m<0?"neg":m<5?"lo":"ok")+'"'+(ro?' title="ROI ₹'+fmt(packRoi(r),2)+' used: landing − ROI"':"")+'>'+(m>0?"+":"")+fmt(m,2)+(ro?'<b class="sr-roi">ROI</b>':"")+"</small>"};
       const groups=new Map();
       packs.forEach((r,i)=>{if(r.active===false||!packShown(r))return;const k=sizeLabel(packSize(r));if(!groups.has(k))groups.set(k,{ml:packSize(r)??1e9,list:[]});groups.get(k).list.push([r,i])});
       let h='<div class="sl-head"><div><b>Rate list</b><small>Pack size wise</small></div>'+(me.edit&&slabsOn?'<button type="button" class="sl-btn" id="slabAdd">+ Create slab</button><button type="button" class="sl-btn ghost" id="gradeShift" title="Move one grade rate up or down for all shown packs">± Grade rate</button><button type="button" class="sl-btn ghost" id="gradeInfo" title="What each grade means; grade for cash sale">ⓘ Grade meaning</button>':"")+'<span class="grow"></span><input type="date" id="imgDate" value="'+esc(imgDate||LWBMepd.day())+'" aria-label="Rate list date">'+
@@ -798,11 +800,11 @@
       if(isDirty()){await ERPShell.alert("Other changes on this page are not saved yet. Click Save first, then use Update rate.");return}
       const B={...baseSlab(),name:"List rate"},on=slabs.filter(x=>x.active&&(x.kind==="grade"||x.kind==="focus")),fb=n(r.free_bottle)>0,c0=calcLanding(r);
       const st={mode:"rate",base:n(r.slab3_rate),oms:r.oms===""?r2(c0.G):n(r.oms),keep:true,own:{},roi:new Set(gRoi.get(r.id)||[])};
-      const rOk=roiOk(r),RV=roiSet.roi,fbN=+n(r.free_bottle);
+      const rOk=roiOk(r),RV=packRoi(r),fbN=+n(r.free_bottle);
       const today=LWBMepd.day();
       // 5 Dec 2026 (Mohit): a pack with no list rate (0) showed "List rate ₹0 · Margin −522"; now "not set" and no margin.
       const lr=n(r.slab3_rate)>0;
-      const body='<div class="ur-cur"><span>Now: <b>'+esc(B.name)+' '+(lr?'₹'+fmt(r.slab3_rate):'not set')+'</b></span><span>Landing <b>₹'+fmt(c0.J,2)+'</b></span>'+(lr?'<span>Margin <b class="ur-up">'+(c0.mg(n(r.slab3_rate))>0?"+":"")+fmt(c0.mg(n(r.slab3_rate)),2)+'</b></span>':'')+'<span>OMS <b>₹'+fmt(c0.G,2)+'</b></span>'+(fb?'<span>Free bottles <b>'+esc(fbN)+(n(r.case_config)>0?' on '+esc(+n(r.case_config)):'')+'</b></span>':'')+'</div>'+
+      const body='<div class="ur-cur"><span>Now: <b>'+esc(B.name)+' '+(lr?'₹'+fmt(r.slab3_rate):'not set')+'</b></span><span>Landing <b>₹'+fmt(c0.J,2)+'</b></span>'+(me.role==="admin"&&RV?'<span>With ROI <b>₹'+fmt(r2(c0.J-RV),2)+'</b></span>':'')+(lr?'<span>Margin <b class="ur-up">'+(c0.mg(n(r.slab3_rate))>0?"+":"")+fmt(c0.mg(n(r.slab3_rate)),2)+'</b></span>':'')+'<span>OMS <b>₹'+fmt(c0.G,2)+'</b></span>'+(fb?'<span>Free bottles <b>'+esc(fbN)+(n(r.case_config)>0?' on '+esc(+n(r.case_config)):'')+'</b></span>':'')+'</div>'+
         '<div class="ur-two"><div>'+
           '<div class="ur-modes"><button type="button" data-urm="rate" class="on">Change rate</button>'+(fb?'':'<button type="button" data-urm="oms">Update OMS</button>')+'</div>'+
           '<div id="urTop"></div><table class="ur-t" data-cf-off><thead><tr><th>SLAB</th><th>RATE ₹/case</th><th>MARGIN</th><th>ROI</th></tr></thead><tbody id="urRows"></tbody></table>'+
@@ -836,7 +838,7 @@
           '<label class="ur-opt"><input type="radio" name="urKeep" value="1"'+(st.keep?" checked":"")+'><span><b>Move the rates by the same ₹ (margin stays)</b><small>Every slab rate '+(dl<=0?"−":"+")+fmt(Math.abs(dl),2)+', then up to the next ₹5</small></span></label>'+
           '<label class="ur-opt"><input type="radio" name="urKeep" value="0"'+(st.keep?"":" checked")+'><span><b>Keep the rates (margin changes)</b><small>'+esc(B.name)+' margin '+fmt(c0.mg(n(r.slab3_rate)),2)+' → '+fmt(c.mg(n(r.slab3_rate)),2)+'</small></span></label>';
         w.querySelector("#urRows").innerHTML=on.map(x=>{const old=slabRate(r,x),nw=slabRate(t,x),ro=rOk&&st.roi.has(x.code),m=nw==null?null:gradeMg(t,nw,ro);
-          const rb=!rOk?'<span class="ur-noroi" title="'+(RV>0?"No ROI category (ROI setting in Party Rate Offer)":"ROI ₹ is 0 in the ROI setting")+'">No ROI</span>'
+          const rb=!rOk?'<span class="ur-noroi" title="'+"No ROI on this pack (Company ROI in Rate &amp; Scheme, or ROI 0 in Edit SKU)"+'">No ROI</span>'
             :'<button type="button" class="ur-roi'+(ro?" on":"")+'" data-urr="'+x.code+'" aria-pressed="'+ro+'" title="This grade uses the company ROI ₹'+fmt(RV,2)+' / case: landing − ROI">'+(ro?"✓ ":"")+'ROI ₹'+fmt(RV,RV%1?2:0)+'</button>';
           const cell=x.is_base||st.mode==="oms"?(nw==null?'<span class="sr-need">Set rate</span>':'<b>'+fmt(nw,2)+'</b>'):'<span class="ur-pm"><button type="button" data-urs="'+x.code+'|-1" aria-label="'+esc(x.name)+' −1">−</button><input data-uro="'+x.code+'" inputmode="decimal" placeholder="Set rate" value="'+esc(nw??"")+'"'+(nw==null?' class="need"':"")+'><button type="button" data-urs="'+x.code+'|1" aria-label="'+esc(x.name)+' +1">+</button></span>';
           return '<tr><td><b>'+esc(x.name)+'</b>'+slabI(x)+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</td><td>'+(old!=null&&old!==nw?'<span class="ur-old">'+fmt(old,2)+'</span>':'')+cell+'</td><td>'+(m==null?'<span class="ur-mg">—</span>':'<span class="ur-mg '+(m<0?"neg":m<5?"lo":"ok")+'">'+(m>0?"+":"")+fmt(m,2)+'</span>')+'</td><td>'+rb+'</td></tr>'}).join("");
@@ -876,7 +878,7 @@
         r.slab3_rate=t.slab3_rate;r.own=t.own;if(st.mode==="oms")r.oms=t.oms;
         el("vf").value=vf||today;el("note").value=(auto+(own?" · "+own:"")).slice(0,200);
         if(window.LWBEmbed)LWBEmbed.saving();
-        w.remove();render();await save();
+        w.remove();render();await save(true);
         if(window.LWBEmbed)LWBEmbed.done(!isDirty());
       };
     }
@@ -978,7 +980,7 @@
     function proiLabel(){const b=el("proiBtn");if(!b)return;b.textContent="₹"+(+roiSet.roi.toFixed(2))+" ⚙";b.title="ROI ₹"+(+roiSet.roi.toFixed(2))+" / case"+(()=>{const k=[...roiSet.skip].filter(x=>!cats.length||cats.includes(x));return k.length?" · no ROI: "+k.join(", "):""})()}
     function partyRoiSet(){
       const adm=me&&me.realRole==="admin",all=cats.slice();
-      const w=fixPop("Party ROI setting",'<label style="font-weight:700;font-size:12.5px">ROI ₹ per case <input id="proiV" type="number" min="0" step="0.5" inputmode="decimal" value="'+esc(roiSet.roi)+'" style="width:90px;height:32px;margin-left:6px"'+(adm?"":" disabled")+'></label>'+
+      const w=fixPop("Company ROI",'<label style="font-weight:700;font-size:12.5px">ROI ₹ per case <input id="proiV" type="number" min="0" step="0.5" inputmode="decimal" value="'+esc(roiSet.roi)+'" style="width:90px;height:32px;margin-left:6px"'+(adm?"":" disabled")+'></label>'+
         '<p class="rt-muted" style="margin:6px 0 2px;font-size:12.5px;color:#6b7280">Used on Rate card (With ROI) and party offers. Ticked = ROI given. Untick categories with no ROI.</p>'+
         '<div class="rt-pcats">'+(all.length?all.map(c=>'<label><input type="checkbox" value="'+esc(c)+'"'+(roiSet.skip.has(c)?"":" checked")+(adm?"":" disabled")+'>'+esc(c)+'</label>').join(""):'<span>No category in SKU Master.</span>')+'</div>'+
         (adm?'<p id="proiMsg" style="margin:6px 0 0;font-size:12.5px"></p>':'<p style="margin:6px 0 0;font-size:12.5px;color:#6b7280">Only Admin can change this.</p>'),
@@ -1083,8 +1085,8 @@
     document.addEventListener("input",e=>{
       const t=e.target;
       if(t.id==="chk"){settings.check_margin=t.value.trim()===""||isNaN(+t.value)?"":+t.value;showState();return}
-      if(["mepd","roi"].includes(t.id)){
-        settings[{mepd:"mepd_pct",roi:"roi_main"}[t.id]]=n(t.value);settings.roi_landing=settings.roi_main;
+      if(t.id==="mepd"){
+        settings.mepd_pct=n(t.value);
         clearTimeout(render._t);render._t=setTimeout(()=>keepFocus(render),250);return;
       }
       const sf={scPct:"pct",scFrom:"from",scTo:"to",scNote:"note"}[t.id];if(sf){schemeForm[sf]=t.value;return}
@@ -1170,6 +1172,7 @@
       if(e.target.id==="slabPasteOpen"){slabPasteOpen=true;render();const t=el("slabPasteBox");if(t)t.focus();return}
       if(e.target.id==="slabPasteClose"){slabPasteOpen=false;render();return}
       if(e.target.id==="slabPasteApply"){applySlabPaste(el("slabPasteBox").value);return}
+      if(e.target.id==="landRoi"){landRoi=e.target.checked;render();const t=el("landRoi");if(t)t.focus();return}
       if(e.target.id==="landImg"){openLandImage();return}
       if(e.target.id==="pasteOpen"){pasteOpen=true;render();const t=el("pasteBox");if(t)t.focus();return}
       if(e.target.id==="pasteClose"){pasteOpen=false;render();return}
@@ -1252,7 +1255,7 @@
       ERPShell.toast(add.length+" new SKU linked: "+add.slice(0,3).map(x=>x.sku_name+" → "+x.pack).join(", ")+(add.length>3?" …":""),"success");
     }
 
-    /* Min rate (lwb_cc_rate_limit_setup.sql): every save sends each pack's landing (excl. ROI) so the min rate of its
+    /* Min rate (lwb_cc_rate_limit_setup.sql): every save sends each pack's landing (without ROI) so the min rate of its
        SKUs follows scheme changes; Admin's Min margin goes with it (the database ignores it from a Sales Head). */
     async function syncMinRates(margins){
       const rows=packs.filter(p=>p.id).map(p=>{const m=margins.get(p.pack_name.trim().toUpperCase());
@@ -1263,8 +1266,47 @@
       if(me.realRole==="admin")await load();
     }
 
+    /* ---------- grade rates step (grade-step.js): asked in the same go as the rate / scheme change ---------- */
+    const gradeList=()=>slabs.filter(x=>x.active&&(x.kind==="grade"||x.kind==="focus"));
+    // Packs whose landing is different now from what is saved: [{r, c0, c1}] (c = calcLanding).
+    function landingMoves(old){
+      const now=settings,was=new Map();settings=old.settings;
+      try{(old.packs||[]).forEach(p=>{if(p.id)was.set(p.id,calcLanding(p))})}finally{settings=now}
+      return moved(was);
+    }
+    function moved(was){
+      return packs.filter(r=>r.id&&r.active!==false&&was.has(r.id)).map(r=>({r,c0:was.get(r.id),c1:calcLanding(r)})).filter(x=>r2(x.c0.J)!==r2(x.c1.J)&&slabsOn&&gradeList().length);
+    }
+    // -> null (closed) or the grade rates to change ([] = keep as it is)
+    async function askGrades(list,title,saveTxt,later){
+      let parties=[];try{const q=await client.rpc("lwb_pack_party_rates",{p_packs:list.map(x=>x.r.id)});if(!q.error)parties=q.data||[]}catch(e){}
+      const w=fixPop(title,'<div id="gsBox"></div>','<button type="button" class="rt-add rt-fixsave" id="gsSave">'+esc(saveTxt)+"</button>");w.querySelector(".rt-sheet").classList.add("gs-sheet");
+      const st=LWBGradeStep.create(w.querySelector("#gsBox"),{});
+      st.draw({later,packs:list.map(({r,c0,c1})=>({id:r.id,name:r.pack_name,before:r2(c0.J),after:r2(c1.J),mg0:c0.mg,mg1:c1.mg,parties:parties.filter(p=>p.pack_id===r.id),
+        grades:gradeList().map(x=>({code:x.code,name:x.name,rate:slabRate(r,x),roi:roiOn(r,x)?packRoi(r):0}))}))});
+      return new Promise(ok=>{
+        const mo=new MutationObserver(()=>{if(!w.isConnected){mo.disconnect();ok(null)}});mo.observe(document.body,{childList:true});
+        w.querySelector("#gsSave").onclick=async()=>{const b=st.bad();if(b){await ERPShell.alert(b);return}const a=st.rates();mo.disconnect();w.remove();ok(a)};
+      });
+    }
+    // MEPD scheme added / removed: the same question before it is saved. next = the scheme list after it.
+    async function schemeGrades(next,title,saveTxt,later){
+      const was=new Map(packs.filter(p=>p.id).map(p=>[p.id,calcLanding(p)])),cur=schemes;let list;
+      schemes=next;try{list=moved(was)}finally{schemes=cur}
+      if(!list.length)return [];
+      if(isDirty()){await ERPShell.alert("Other changes on this page are not saved yet. Click Save first.");return null}
+      return askGrades(list,title,saveTxt,later);
+    }
+    async function saveGradePick(a,note){
+      if(!a.length)return;
+      const {error}=await client.rpc("lwb_grade_rates_change",{p_rates:a,p_note:note.slice(0,200)});
+      if(error)await ERPShell.alert("The scheme is saved, but the grade rates are not: "+error.message);
+      await load();
+    }
+
     /* ---------- save ---------- */
-    async function save(){
+    // asked = the grade rates were already decided in the Update rate window.
+    async function save(asked){
       if(busy||!isDirty())return;
       const bad=packs.findIndex(p=>!String(p.pack_name||"").trim());
       if(bad>=0){await ERPShell.alert("Enter a name for pack "+(bad+1)+".");return}
@@ -1277,10 +1319,16 @@
         const nb=slabs.findIndex(x=>!String(x.name||"").trim());if(nb>=0){await ERPShell.alert("Slab List: enter a name for slab "+(nb+1)+".");return}
         const sn=slabs.map(x=>x.name.trim()),sd=sn.find((x,i)=>sn.indexOf(x)!==i);if(sd){await ERPShell.alert("Slab List: duplicate slab name "+sd+".");return}
       }
+      const step=asked===true?[]:landingMoves(JSON.parse(saved));
+      let picked=null;
+      if(step.length){
+        picked=await askGrades(step,"Save rates","Save rates","");if(!picked)return;
+        for(const x of picked){const r=packs.find(p=>p.id===x.pack_id);if(r)r.own={...(r.own||{}),[x.code]:x.rate}}
+      }
       const slabsBefore=JSON.stringify(JSON.parse(saved).slabs),ownBefore=JSON.stringify((JSON.parse(saved).packs||[]).map(p=>[p.pack_name,p.own]));
       const slabsDirty=slabsOn&&(JSON.stringify(slabs)!==slabsBefore||JSON.stringify(packs.map(p=>[p.pack_name,p.own]))!==ownBefore);
       const changed=ratesChanged(),note=el("note").value.trim();
-      if(!await ERPShell.confirm("Save rates?\n\n"+(changed?"Rates / schemes changed: a new Rate Ledger entry will be created"+(note?" (\""+note+"\")":"")+".":"Only names / weights / slab sheet changed; no ledger entry will be created.")))return;
+      if(!picked&&!await ERPShell.confirm("Save rates?\n\n"+(changed?"Rates / schemes changed: a new Rate Ledger entry will be created"+(note?" (\""+note+"\")":"")+".":"Only names / weights / slab sheet changed; no ledger entry will be created.")))return;
       busy=true;showState();
       try{
         if(importedLedger&&importedLedger.length&&!history.length&&me.role==="admin"){
@@ -1324,10 +1372,8 @@
       if(!file)return;
       let S;
       try{S=JSON.parse(await file.text());if(!Array.isArray(S.landing))throw 0}catch(e){await ERPShell.alert("This does not look like a CC PO Maker backup file.");return}
-      if(!await ERPShell.confirm("Import "+S.landing.length+" packs and MEPD / ROI from the backup?\n\nPacks with the same name are updated and new ones are added. Nothing is written to the database until you click Save."))return;
+      if(!await ERPShell.confirm("Import "+S.landing.length+" packs and MEPD from the backup?\n\nPacks with the same name are updated and new ones are added. Nothing is written to the database until you click Save."))return;
       if(S.mepd!=null)settings.mepd_pct=n(S.mepd);
-      if(S.roi!=null)settings.roi_main=n(S.roi);
-      settings.roi_landing=settings.roi_main;
       S.landing.forEach((r,i)=>{
         const sl=(S.slab||[])[i]||{};
         const key=String(r.name||"").trim().toUpperCase();if(!key)return;
@@ -1340,7 +1386,7 @@
       // PO Maker's Party PO SKU list says which landing pack each SKU uses.
       if(Array.isArray(S.poDef))backupLinks=new Map(S.poDef.filter(d=>d&&d.name&&S.landing[d.li]).map(d=>[skuKey(d.name),skuKey(S.landing[d.li].name)]));
       importedLedger=!history.length&&Array.isArray(S.ledger)&&S.ledger.length?S.ledger.map(L=>({dt:L.dt,note:L.note,rows:L.rows||[],settings:{}})):null;
-      el("mepd").value=settings.mepd_pct;el("roi").value=settings.roi_main||"";
+      el("mepd").value=settings.mepd_pct;
       if(!el("note").value)el("note").value="Imported from PO Maker";
       render();
       ERPShell.toast(importedLedger?"Backup loaded (including "+importedLedger.length+" past ledger entries). Now click Save.":"Backup loaded. Now click Save.","success");
