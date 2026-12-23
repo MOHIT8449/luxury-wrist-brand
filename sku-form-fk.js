@@ -15,6 +15,7 @@
       ["packUnit","Coca-Cola sells in Cases, Rajnigandha in IC. Same as company = the brand's unit.",""],
       ["category","Group used by MEPD scheme, filters and the rate pack (e.g. 250ML CSD).",""]]],
     ["price","Price Details",[["mrp","Printed MRP of one full case / IC. Used for MRP billing and the WhatsApp catalog.","INR"]]],
+    ["scheme","Price & Scheme",[]],   // GR, OMS, MEPD, ROI, QPS and selling rates of the rate pack (sku-price.js section)
     ["pack","Packing & Weight",[["pcs","Bottles / packs in one case (or IC). Stock is kept in pieces.","PCS",1],
       ["weight","Weight of one case / IC. The PO weight and grade (ton slabs) use it.","KG"],
       ["palletCases","Cases (or IC) on one pallet / carton. Pallet orders use it.",""]]],
@@ -34,6 +35,7 @@
 .fkf-head #saveBtn{background:#235695!important;color:#fff!important;border:1px solid #235695!important}
 .fkf-head #clearBtn,.fkf-head .mp-cancel{background:#fff!important;color:#235695!important;border:1px solid #dfe3ea!important}
 .fkf-tabs{display:flex;gap:6px;padding:0 20px;border-bottom:1px solid #eef0f4;overflow-x:auto;scrollbar-width:none;background:#fff;position:sticky;top:67px;z-index:2}
+@media(min-width:761px){.fkf-tabs{gap:0;padding:0 12px}.fkf-tab{font-size:13.5px!important;padding:13px 6px!important;gap:5px!important}}
 .fkf-tab{border:0;background:none!important;color:#333!important;font:inherit;font-size:15px!important;font-weight:400!important;padding:13px 10px!important;border-bottom:3px solid transparent!important;border-radius:0!important;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 .fkf-tab i{width:17px;height:17px;border-radius:50%;background:#c9ced6;display:inline-grid;place-items:center;color:#fff;font-size:11px;font-style:normal}
 .fkf-tab.done i{background:#26a541}
@@ -41,7 +43,7 @@
 .fkf-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;background:#fff}
 .fkf-main{padding:4px 24px 18px;max-height:calc(100vh - 220px);overflow:auto}
 .fkf-sec{padding:16px 0 8px;border-bottom:1px solid #eef0f4}
-.fkf-sec:last-child{border-bottom:0}
+.fkf-sec:last-child{border-bottom:0}.fkf-sec[hidden]{display:none}
 .fkf-sec h3{margin:0 0 12px;font-size:17px;font-weight:500;color:#212121}
 #skuForm .fkf-sec .fields{display:block!important}
 .fkf-row{display:grid!important;grid-template-columns:170px 26px minmax(0,320px) auto;align-items:center;gap:0 10px;margin:0 0 14px}
@@ -110,7 +112,7 @@
       if(unit){const u=document.createElement("span");u.className="fkf-u";u.textContent=unit;row.appendChild(u)}
       box.appendChild(row);
     }
-    if(id==="price"){const sp=$("spSkuPrice");if(sp)box.appendChild(sp)}
+    if(id==="scheme"){const sp=$("spSkuPrice");if(sp)box.replaceWith(sp);sec.hidden=true}
     main.appendChild(sec);
   }
   // anything left in the old grid (future fields) goes to the first section
@@ -128,7 +130,9 @@
   let cur="info";
   function refresh(){
     stars();
+    const sp=$("spSkuPrice"),sc=$("fkf-scheme");if(sc)sc.hidden=!sp||sp.hidden;   // a new SKU has no rate pack yet
     tabs.innerHTML=SECS.map(([id,title])=>{
+      if(id==="scheme")return !sc||sc.hidden?"":'<button type="button" class="fkf-tab'+(cur===id?" on":"")+(sp.querySelector(".spi")?" done":"")+'" data-fkf="scheme"><i>✓</i>'+esc(title)+'</button>';
       const rows=[...main.querySelectorAll("#fkf-"+id+" .fkf-row")].filter(visible),ins=rows.map(r=>r.querySelector("input,select")).filter(Boolean);
       const n=ins.filter(filled).length,all=ins.length;
       return '<button type="button" class="fkf-tab'+(cur===id?" on":"")+(all&&n===all?" done":"")+'" data-fkf="'+id+'"><i>✓</i>'+esc(title)+" ("+n+"/"+all+")</button>"}).join("");
@@ -140,7 +144,7 @@
   }
   tabs.addEventListener("click",e=>{const b=e.target.closest("[data-fkf]");if(!b)return;cur=b.dataset.fkf;const s=$("fkf-"+cur);
     if(s){if(main.scrollHeight>main.clientHeight)main.scrollTo({top:s.offsetTop-main.offsetTop,behavior:"smooth"});else s.scrollIntoView({behavior:"smooth",block:"start"})}refresh()});
-  main.addEventListener("scroll",()=>{let best="info";for(const [id] of SECS){const s=$("fkf-"+id);if(s&&s.offsetTop-main.offsetTop<=main.scrollTop+40)best=id}if(best!==cur){cur=best;refresh()}});
+  main.addEventListener("scroll",()=>{let best="info";for(const [id] of SECS){const s=$("fkf-"+id);if(s&&!s.hidden&&s.offsetTop-main.offsetTop<=main.scrollTop+40)best=id}if(best!==cur){cur=best;refresh()}});
   side.addEventListener("click",e=>{if(!e.target.closest("#fkfPhoto"))return;const id=typeof editingId!=="undefined"?editingId:null;
     if(id&&typeof openPhoto==="function")openPhoto(id);else if(window.ERPShell)ERPShell.toast("Save the SKU first, then add its photo.","info")});
   form.addEventListener("input",refresh);form.addEventListener("change",refresh);
