@@ -3,6 +3,12 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Android app: location notice before the permission (23 Dec 2026)
+
+- Google Play wants a clear notice in the app before background location ("Allow all the time") is asked; the app had none since 21 Nov.
+- A tracked login (drivers) sees it once after Login, and once after updating: **I agree** saves the time (`lwb_gps_agree`) and goes on, **Not now** closes the app.
+- **New APK / AAB needed.** Mohit uploads the `.aab` to the existing Closed testing track and fills the location form there. No SQL change.
+
 ## Live Tracking: Google map + location record (23 Dec 2026)
 
 - Mohit (voice): Google Maps here; a record of who did not turn location on; whoever has it on must show on the map.
