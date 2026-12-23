@@ -6,6 +6,18 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 23 December 2026 - Driver app screens + "Go to another place" (Mohit, voice + reference recording, preview approved)
+`driver-trip.html` for a driver whose trip has started (or who has no trip) is drawn by `driver-app.js` / `driver-app.css`. READY (load check, photo, gate OTP) and the office view stay in the page.
+- **Today**: deliver now (first pending stop, or the one chosen with "Go first"), next orders, next trip, delivered today only. No older data.
+- **Map**: "Start driving" opens it full screen: turn card, road left in blue, time / km, late minutes only with Google traffic. A reload on the way opens the same map again; phone Back closes it.
+- **Reached**: by itself within 120 m of a saved pin, or "I have reached". Shops without a confirmed pin still go through the shop location sheet. Goods to unload, then **slide to confirm** (85% needed, a tap does nothing).
+- **Delivered**: next order / Return to godown / Go to another place. The trip still closes by itself at the godown, but not while the driver is going to another place.
+- **Another place** (`lwb_driver_side_stop_setup.sql`, table `lwb_dtrip_side`): office sends it from Live Trips (shop, or name + Google Maps link), or the driver chooses a shop. Bells TRIP_SIDE_GO / TRIP_SIDE_DONE,
+  driver notification TRIP_SIDE_SENT. Never touches PO, stock, payment or trip stops. Until the SQL has run the buttons are only hidden.
+- **Route**: Google's new Route service (`importLibrary("routes")`, TRAFFIC_AWARE) first, then the legacy DirectionsService, then the free road service ("without traffic" on the sheet). It needs "Routes API" on the Google key;
+  a refusal is remembered for 30 minutes. Routes refresh only while the map is open, to stay in the free monthly quota. Traffic signals are not shown.
+Test: `tests/driver-app` (SQL on PGlite, full trip on phone and web); screenshots: `node shots.mjs <folder>`.
+
 ## 23 December 2026 - Edit SKU: Price & Scheme section (Mohit, voice)
 Edit SKU (All Listings and SKU Master) has its own **Price & Scheme** tab and section in place of the read-only strip: GR, MRP, OMS (cash-off or free bottles), MEPD, ROI, QPS with
 dates, live landing, price history, and the selling rates (list + grades). `LWBSkuPrice.section(box, skuRow)` in `sku-price.js`; the side panel of the SKU Master "₹" button is the same form.
