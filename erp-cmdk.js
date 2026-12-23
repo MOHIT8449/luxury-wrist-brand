@@ -171,6 +171,7 @@
       ["Staff ledger","book",AD+"?tab=staff","staff ledger salary advance",ACC],
       ["Vehicle ledger","truck",AD+"?tab=veh","vehicle ledger diesel",ACC],
       ["STTS ledger","book","stts-ledger.html","stts ledger scheme claim"],
+      ["Reconciliation","check","reconciliation.html","reconciliation reconcile match mismatch verify all"],
       ["Bank statement","list","bank-statement.html","bank statement"],
       ["Bank payments to confirm","bank","bank-payments.html","bank payment upi neft utr screenshot confirm sales head"],
       ["Finance home","chart","finance.html","finance money p&l profit"],
