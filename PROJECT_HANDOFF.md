@@ -12,6 +12,16 @@
 - To make it compulsory later: ask "Goods returned? Yes / No" after each delivery and keep the No answer; nothing asks for it today.
 - Tests: `tests/driver-app/return.test.mjs`, `page.test.mjs`, `return-shots.mjs`.
 
+## 23 December 2026 - Landing without ROI, ROI only where used; grade rates asked at the rate change (Mohit, voice)
+The company gives ROI (₹5) only when it is used on a party. So the landing is **always without ROI**, on every page, and ROI comes off once, only on a grade / party / PO line marked ROI. Replaces the main ROI notes below.
+- ROI of a pack (`LWBLandingList.roiOf`): own ROI (0 = none), else Company ROI (Rate & Scheme, `lwb_party_roi_settings`) unless a "No ROI" category. `lwb_rate_settings.roi_main` is kept but not used anywhere.
+- Admin sees both landings and what ROI saves, with a With ROI switch (a view only): Edit SKU > Price & Scheme, All Listings (list + side panel), Rate & Scheme > Landing, Landing image. Sales Head sees without ROI only.
+- `grade-step.js`: when a rate / scheme changes a landing, the same screen asks **Keep as it is** (default, writes no grade rate) or **Change grade rates**. In Edit SKU it is right below the form; in Rate & Scheme it is the Save window
+  (Landing tab, default MEPD, add / remove MEPD scheme). Parties with their own rate are listed with their new margin; they do not change here.
+- `lwb_roi_when_used_setup.sql`: `lwb_profit_landing` without main ROI, the landing kept per SKU worked out again once (KW 1L 160, 250ML CSD 439.55), `lwb_grade_rates_change`, `lwb_pack_terms_save_grades` (price + grades, both or none),
+  `lwb_pack_party_rates`. The "Verify rates: landing changed" task (popup days later) is gone, open ones closed; fixed party rates get no new "Recheck" mark (old marks stay). No grade, List or party rate is changed.
+Tests: `tests/roi-when-used` (SQL), `tests/landing-list`, `tests/sku-price-scheme` (real pages, stand-in database).
+
 ## 23 December 2026 - Driver sees only what the stage needs; delivery order of a trip; speed + Re-centre (Mohit, voice + sketch)
 - **4 boxes** on My Trip, today only, each opens the driver's own list: Total delivery (delivered today), Pending delivery (stops of the trip that is out), Today total return, Next trip.
 - **Trip out**: SKUs, payment (loaded value), phone, address, map. **Loading / at the gate**: one SKU total for the vehicle. **Next trip**: party + area (text in the brackets of the name, then city).
@@ -75,8 +85,9 @@ No SQL, no saved value changed. Test: `tests/sku-price-scheme` (real pages with 
 now shows it in the Rate list (popup, image column, two Excel columns), in the Landing & Rate box of All Listings, and `rates.html` Update rate names the number. Display only:
 the landing already takes the free bottles off. Checked with the 1-11 Nov 2026 STTS file: the company paid 16.89 per free 250 ml bottle, landing uses 17.16. Test: `tests/landing-list`.
 - `rates.html` > Landing > **Landing image** (`LWBLandingList.openBreakup`): tick categories, picture with Category, SKU pack, GR, MEPD, OMS, ROI, Landing (QPS column only when a pack has it).
-  Figures are the Landing table's own (main ROI included, with paise); needs a saved page. Main ROI became 5 on 23 Dec: Rate list takes ROI off once in either position of the switch, but
-  grade margins with the grade ROI button on add Party ROI on top of a landing that already has the main ROI (open question to Mohit).
+  Figures are the Landing table's own (main ROI included, with paise); needs a saved page. Main ROI became 5 on 23 Dec: Rate list takes ROI off once in either position of the switch, and
+  `gradeMg` (rates.html, listings.html) counts one ROI on a grade with the ROI button on (250ML CSD A+ 440 = +6.90).
+  `party-rates.html` (`noRoi`): landing there is always before ROI, so an ROI line takes the Party ROI off once.
 
 ## 23 December 2026 — Shop Location search finds self pickup parties (Mohit)
 A party whose every PO is SELF PICKUP is not in Pending, so a salesman searching its name only saw "No party matches". `lwb_party_shop_pickup()`

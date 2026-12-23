@@ -105,7 +105,7 @@
   function build(D,R){
     const brandOf=CTX.brandOf,inBrand=CTX.inBrand,uOf=CTX.uOf;
     const rl=new Map();for(const x of (D.rajni&&D.rajni.rows)||[])if(x.landing!=null&&num(x.landing)>0)rl.set(key(x.sku_key),num(x.landing));
-    const landing=(sku,day)=>{let v=null;if(D.land&&CTX.landingOf){try{v=CTX.landingOf(D.land,sku,day,true)}catch(e){v=null}}
+    const landing=(sku,day)=>{let v=null;if(D.land&&CTX.landingOf){try{v=CTX.landingOf(D.land,sku,day)}catch(e){v=null}}
       if(v==null||!Number.isFinite(v))v=rl.has(key(sku))?rl.get(key(sku)):null;return v};
     const dayOf=new Map(D.O.map(o=>[o.id,o.day])),stOf=new Map(D.O.map(o=>[o.id,st(o)]));
     const days=[];for(let d=R.chartFrom;d<=R.to;d=shift(d,1))days.push(d);

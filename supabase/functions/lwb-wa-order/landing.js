@@ -1,10 +1,10 @@
 // "Landing Rate" card for the staff WhatsApp menu (Mohit, 16 Dec 2026). Pure (no network), tested with node.
 // Same formula as the Rate List page (rates.html calcLanding = CC PO Maker LANDING sheet):
 //   E = GR x MEPD% (today's MEPD scheme of the pack's SKU categories, else the pack's MEPD %, else the default)
-//   with free bottles: margin at Base = (Base - (GR - E - QPS - ROI - GR/case x free)) / (1 + free/case),
+//   with free bottles: margin at Base = (Base - (GR - E - QPS - GR/case x free)) / (1 + free/case),
 //                      OMS = GR/case x free - margin/case x free
-//   else OMS = the pack's OMS, margin = Base - landing.   Landing = GR - E - OMS - QPS - ROI.
-// data = lwb_wa_staff_landing(user) : {today, settings:{mepd_pct, roi_main}, packs:[...], schemes:[...]}
+//   else OMS = the pack's OMS, margin = Base - landing.   Landing = GR - E - OMS - QPS (without ROI: it comes off only where it is used on a party).
+// data = lwb_wa_staff_landing(user) : {today, settings:{mepd_pct}, packs:[...], schemes:[...]}
 
 const n = (v) => (v === "" || v == null || isNaN(+v)) ? 0 : +v;
 const blank = (v) => v === "" || v == null;
@@ -23,21 +23,20 @@ function packScheme(cats, schemes) {
 
 export function landingRows(data) {
   const set = data.settings || {};
-  const roi = n(set.roi_main);   // rates.html uses the main ROI for every pack
   return (data.packs || []).map((r) => {
-    const C = n(r.case_config), D = n(r.gr), F = n(r.free_bottle), H = n(r.qps), I = roi;
+    const C = n(r.case_config), D = n(r.gr), F = n(r.free_bottle), H = n(r.qps);
     const sc = packScheme(r.cats, data.schemes);
     const pct = sc ? n(sc.mepd_pct) : blank(r.mepd_pct) ? n(set.mepd_pct) : n(r.mepd_pct);
     const E = D * pct / 100;
     const P = n(r.slab3_rate);
     let J, O;
     if (F > 0 && C) {
-      const base = D - E - H - I - (D / C) * F;
+      const base = D - E - H - (D / C) * F;
       O = r2((P - base) / (1 + F / C));
       const G = (D / C) * F - (O / C) * F;
-      J = D - E - G - H - I;
+      J = D - E - G - H;
     } else {
-      J = D - E - n(r.oms) - H - I;
+      J = D - E - n(r.oms) - H;
       O = r2(P - J);
     }
     return { pack: String(r.pack_name || "").trim(), gr: D, mepd: r2(pct), scheme: !!sc, landing: r2(J), base: P || null, margin: P ? O : null };
