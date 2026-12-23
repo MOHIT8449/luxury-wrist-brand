@@ -2,6 +2,16 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Daily sales report on WhatsApp to Admin (23 Dec 2026)
+
+- Mohit (voice): every evening the day's sales, Coca-Cola and Rajnigandha separately: by person (orders, cases, amount, total) and by SKU. Preview approved the same day.
+- `lwb_sales_day_whatsapp_setup.sql`: `lwb_sales_day_docs(date)` (the images), `_claim` (log kind `SALES_DAY`, once a day per image and Admin), `_tick` (cron `lwb_sales_day_whatsapp`,
+  every 5 minutes, sends from the set time for one hour, tries failed ones again), `_page / _save / _test` for `whatsapp-reports.html`. Edge Function `lwb-daily-whatsapp` body `{sales: date}`.
+- Own switch and time (`lwb_daily_wa_config.sales_on / sales_time`, 7 PM to start), not tied to Close Day.
+- The name is who took the order. Sales Targets credits the party's salesman, so the two can differ. Not approved orders are in the total and shown below it.
+- Orders entered after the last report show the next day as "After last report", not in that day's total.
+- Tests: `tests/daily-whatsapp/sales-day.test.mjs`.
+
 ## Reconciliation: every kind of entry on one page (23 Dec 2026)
 
 - Mohit (voice): one place for all reconciliation, and Verify becomes a part of it. Accounts > Reconciliation (`reconciliation.html` / `.js`), Accounts and Admin only.

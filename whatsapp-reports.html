@@ -75,6 +75,11 @@
     .ev td{border-bottom:1px solid #e5e7eb;padding:3px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .ev td:last-child,.ev th:last-child{text-align:right}.ev tr.tot td{font-weight:700;background:#f4f5f6}
     .wa-bar .eve{background:#153256;border-color:#153256;color:#fff}
+    /* report preview: the page theme must not recolour the navy rows or cut the narrow columns */
+    main#page table.wt td.h,main#page table.wt td.h small,main#page table.wt td.s,main#page table.wt td.th{color:#fff!important}
+    main#page table.wt td.h,main#page table.wt td.th{background:#1a4170!important}
+    main#page table.wt td{padding:4px 5px!important}
+    main#page #sdTest{color:#1a4170!important;-webkit-text-fill-color:#1a4170}
     [hidden]{display:none!important}
   </style>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v8">
@@ -103,6 +108,16 @@
         <label>Back-up time if day not closed <input type="time" id="cfgTime" aria-label="Back-up time"></label>
         <label><input type="checkbox" id="cfgTasks"> Focus parties → task to salesman</label>
       </div>
+    </section>
+    <section class="wa-card" id="salesCard">
+      <h2>Daily sales report <small>Coca-Cola and Rajnigandha, by person and by SKU · to Admin every day</small></h2>
+      <div class="wa-set">
+        <label><input type="checkbox" id="sdOn"> <b>Send every day</b></label>
+        <label>At <input type="time" id="sdTime" max="22:55" aria-label="Daily sales report time"></label>
+        <button type="button" class="btn p" id="sdSave">Save time</button>
+        <button type="button" class="btn" id="sdTest">📲 Test to me</button>
+      </div>
+      <div class="wa-grid" id="sdDocs" style="margin-top:10px"></div>
     </section>
     <section class="wa-card">
       <h2>Reports of this day <small id="repSub"></small></h2>
@@ -149,7 +164,7 @@ Luxury Wrist Brand ERP</pre>
     const dmy=d=>String(d||"").slice(0,10).split("-").reverse().join("/");
     const hm=t=>t?new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"}):"";
     const KINDS=[["EVENING","Evening report"],["DAYBOOK","Day Book · Sales"],["ACCBOOK","Day Book · Accounts"],["SALESMAN","Salesman"],["MGR","MGR"],["TEAM","Team"],["ADMIN","Admin"],["ACCOUNTS","Accounts"],["GODOWN","Godown"]];
-    const KNAME=Object.fromEntries(KINDS);
+    const KNAME={...Object.fromEntries(KINDS),SALES_DAY:"Daily sales"};
     const ROLE={admin:"Admin",manager:"Sales Head",sales:"Salesman",salesman:"Salesman",accounts:"Accounts",warehouse:"Godown Mgr",transport:"Transport",cashier:"Cashier"};
     let P=null,dirty=new Map();
     const fail=e=>{el("err").textContent=e&&e.message||String(e);el("err").hidden=false};
@@ -228,9 +243,20 @@ Luxury Wrist Brand ERP</pre>
         (l.status==="SENT"?'<span class="tag g">✓ Sent</span>':l.status==="FAILED"?'<span class="tag r">Failed</span> <small>'+esc(l.error||"")+"</small>":'<span class="tag a">Sending…</span>')+"</td></tr>").join(""):"<tr><td colspan='4'><small>Nothing sent for this date yet.</small></td></tr>");
     }
     async function load(){
-      el("err").hidden=true;
+      el("err").hidden=true;loadSales();
       try{P=await rpc("lwb_daily_wa_page",{p_date:el("day").value||today()});render()}catch(e){fail(e)}
     }
+    async function loadSales(){
+      try{const s=await rpc("lwb_sales_day_page",{p_date:el("day").value||today()});
+        el("sdOn").checked=!!s.on;el("sdTime").value=s.time||"";
+        el("sdDocs").innerHTML=(s.docs||[]).map(d=>'<div class="rp"><div class="rp-top"><b>'+esc(d.title)+'</b></div><div class="rp-doc">'+docHtml(d.doc)+"</div></div>").join("");
+      }catch(e){fail(e)}
+    }
+    el("sdSave").onclick=async()=>{
+      try{await rpc("lwb_sales_day_save",{p_on:el("sdOn").checked,p_time:el("sdTime").value});ERPShell.toast("Saved");loadSales()}catch(e){fail(e)}};
+    el("sdTest").onclick=async()=>{
+      if(!await ERPShell.confirm("Send the daily sales report of "+dmy(el("day").value)+" to your own WhatsApp now?"))return;
+      try{await rpc("lwb_sales_day_test",{p_date:el("day").value});ERPShell.toast("Sending… check WhatsApp in a minute");setTimeout(load,15000)}catch(e){fail(e)}};
     el("people").addEventListener("change",e=>{const c=e.target.closest("[data-pk]");if(c)dirty.set(c.dataset.pk,c.checked)});
     el("sm").addEventListener("change",async e=>{const s=e.target.closest("[data-smgr]");if(!s)return;
       try{await rpc("lwb_salesman_mgr_set",{p_user_id:s.dataset.smgr,p_mgr_id:s.value?Number(s.value):null});ERPShell.toast("MGR saved");load()}catch(er){fail(er)}});
