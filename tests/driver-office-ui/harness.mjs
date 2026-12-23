@@ -23,8 +23,8 @@ export async function serve(root) {
 // Fixed clock: 19 Dec 2026, 12:00 PM India time, so "today" and "minutes ago" never change between runs.
 export const NOW = new Date('2026-12-19T06:30:00Z');
 
-export async function open(browser, base, page, fx, {width = 1366, height = 900, query = '', missingModule = false} = {}) {
-  const ctx = await browser.newContext({viewport: {width, height}, deviceScaleFactor: 1});
+export async function open(browser, base, page, fx, {width = 1366, height = 900, query = '', missingModule = false, scale = 1} = {}) {
+  const ctx = await browser.newContext({viewport: {width, height}, deviceScaleFactor: scale});
   const blocked = [];
   await ctx.addInitScript(() => { try { localStorage.setItem('lwbPeriod', JSON.stringify({k: 'today'})); } catch (e) {} });
   await ctx.route('**/*', async route => {

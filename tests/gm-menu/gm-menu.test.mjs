@@ -16,7 +16,7 @@ test('godown manager + salesman tiles',{skip:!chromium&&'playwright not installe
     await p.route(/supabase\.co/,r=>r.abort());
     await p.goto(url+'?role=warehouse');await p.waitForTimeout(400);
     const nav=await p.$$eval('.erp-bnav a span:last-child',a=>a.map(x=>x.textContent));
-    assert.deepEqual(nav,['Today','Loading','Inward','Stock','More']);
+    assert.deepEqual(nav,['Today','Sales','Purchase','Stock','More']);
     await p.click('.erp-bnav a.menu');
     assert.ok(await p.isVisible('.gm-sheet'),'More opens tiles');
     const groups=await p.$$eval('.gm-g',a=>a.map(x=>x.textContent));
