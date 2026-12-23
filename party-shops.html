@@ -144,6 +144,15 @@
       if(!pics.has(path)){const {data}=await client.storage.from("lwb-delivery-pod").createSignedUrl(path,1800);if(data&&data.signedUrl)pics.set(path,data.signedUrl)}
       return pics.get(path);
     }
+    // Card photos load only when the card is near the screen (each is about 330 KB); their links are asked for in one call.
+    const setPic=(b,u)=>{if(u)b.style.backgroundImage='url("'+u.replace(/"/g,"%22")+'")';else b.textContent="Photo not available"};
+    let near=[],nearT=0;
+    async function showPics(){
+      nearT=0;const L=near;near=[];const need=[...new Set(L.map(b=>b.dataset.ph))].filter(p=>!pics.has(p));
+      if(need.length)try{const {data}=await client.storage.from("lwb-delivery-pod").createSignedUrls(need,1800);(data||[]).forEach(x=>{if(x.signedUrl)pics.set(x.path,x.signedUrl)})}catch(e){}
+      L.forEach(b=>setPic(b,pics.get(b.dataset.ph)));
+    }
+    const picSeen="IntersectionObserver" in window?new IntersectionObserver(E=>{E.forEach(e=>{if(e.isIntersecting){picSeen.unobserve(e.target);near.push(e.target)}});if(near.length&&!nearT)nearT=setTimeout(showPics,60)},{rootMargin:"300px 0px"}):null;
     function drawSaved(){
       const q=el("q").value.trim().toLowerCase(),sm=el("sm").value;
       const A=saved.filter(x=>(!q||[x.party,x.code,x.area,x.city,x.address,x.by].some(v=>String(v||"").toLowerCase().includes(q)))&&
@@ -163,8 +172,8 @@
           '<div class="ps-btns">'+(w&&head?'<button type="button" class="sl-btn" data-check="'+esc(x.id)+'">✓ Check</button>':head&&!r?"":'<button type="button" class="sl-btn ghost" data-view="'+esc(x.id)+'">📷 Photo</button>')+
           '<a class="sl-btn ghost" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+Number(x.lat)+","+Number(x.lng)+'">🗺 Maps</a>'+(head&&!w&&!r?'<button type="button" class="sl-btn ghost ps-undo" data-sback="'+esc(x.id)+'">↩ Send back</button>':"")+"</div></div></article>"}).join("")+"</div>"+
         (L.length>more?'<div class="ps-none"><button type="button" class="sl-btn ghost" data-more>Show more ('+fmt(L.length-more)+")</button></div>":"");
-      el("list").querySelectorAll("[data-ph]").forEach(async b=>{const u=await pic(b.dataset.ph).catch(()=>null);
-        if(u)b.style.backgroundImage='url("'+u.replace(/"/g,"%22")+'")';else b.textContent="Photo not available"});
+      if(picSeen)picSeen.disconnect();
+      el("list").querySelectorAll("[data-ph]").forEach(b=>{if(picSeen)picSeen.observe(b);else pic(b.dataset.ph).catch(()=>null).then(u=>setPic(b,u))});
     }
     function draw(){
       if(tab==="saved"){drawSaved();return}
