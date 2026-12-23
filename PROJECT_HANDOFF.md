@@ -1,5 +1,16 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 23 December 2026 - Why the ERP was slow: heavy money calls and shop photos (Mohit)
+Mohit: "my application is very slow, I do not know why". Request logs of 22-23 Dec: one Admin Dashboard open = 73 calls (137 with browser pre-checks) in 5.5 s, and the last 3 s waited only for
+`lwb_bank_reco_preview` (median 2.6 s, 10% over 4.9 s), `lwb_party_ledger_bal` (1.6 s), `lwb_party_billing` (1.6 s) and `lwb_acc_dashboard` (0.9 s, called 3 times). They run together on 2 database processors.
+Disk, memory and indexes are fine (all data is in memory). The colour / button motion changes of 22-23 Dec are not the cause (Lighthouse, slow 4G, 3 runs each: main content 5.7-5.9 s before and after).
+- `lwb_speed_money_calls_setup.sql`: same rows, amounts and rights; only repeated work is removed. The accounts lines were read 5 times per call, the start date looked up once per row, the main party once per
+  payment, the "machine took less" remainders once per deposit. Long functions are patched from the live definition (stops if a piece is not found, safe to run again).
+  A later file that replaces `lwb_acc_lines_all`, `lwb_acc_dashboard`, `lwb_bank_reco_scan`, `lwb_party_ledger`, `lwb_party_ledger_b` or `lwb_party_billing` must keep the parts marked `lwb_speed`.
+- `party-shops.html` > Saved shops: photo links in one call, and a photo (about 330 KB) downloads only near the screen. Before: up to 60 full photos (about 20 MB) on every opening.
+- Next if needed: `lwb_party_billing` sends 2 MB (all receipts and POs of 400 days); `lwb_order_company` runs once per PO; Dashboard asks `lwb_acc_dashboard` three times.
+Tests: `tests/speed-money-calls` (live functions of 23 Dec against the new ones, six roles), `tests/party-shop-task` (photos).
+
 ## 23 December 2026 - Driver app screens + "Go to another place" (Mohit, voice + reference recording, preview approved)
 `driver-trip.html` for a driver whose trip has started (or who has no trip) is drawn by `driver-app.js` / `driver-app.css`. READY (load check, photo, gate OTP) and the office view stay in the page.
 - **Today**: deliver now (first pending stop, or the one chosen with "Go first"), next orders, next trip, delivered today only. No older data.
