@@ -1,16 +1,5 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
-## Gate Pass day view: boxes, details on tap (23 Dec 2026)
-
-- Mohit (voice + sketch "Your role today: Gate pass"): only small boxes on the main page, details inside. Today (default) / Yesterday / Last 7 days, nothing older. Counts and quantities, no rate or amount.
-- `gate-dash.js` (`LWBGateDash.mount(node, client)`): on the Dashboard of today's holder (instead of the 7-step strip; the tile menu is folded under "All pages") and in `gate-pass.html?tab=day` for the holder, Sales Head and Admin.
-- `lwb_gate_dash_setup.sql`: one read-only function `lwb_gate_dash('TODAY' | 'YDAY' | 'WEEK')`. A PO is in one day only: the day it went out, else the day it was loaded; a PO still at the godown is under Today (last 15 days, as on Gate Pass).
-- Details here: sales and purchase (order / item / party / summary), loading by shutter, out for delivery, Coca-Cola stock, vehicles and drivers. The other boxes open their existing page.
-- Purchase vehicle register (`lwb_gate_vehicle_register_setup.sql`, `lwb_gate_reg / _reg_save`): the holder says how many purchase vehicles come today; bills of the Sales Head count by themselves; every other vehicle needs invoice, vehicle, driver name and mobile. The work stays on top of the page until all are in.
-- Pallets and sheets per purchase vehicle and the day's vehicles / drivers / labour are saved in the same place (`lwb_gate_purchase_vehicles`, `lwb_gate_day_plan`). It is a gate count: the purchase bill and the Sheet & Pallet ledger are not changed. Market labour names stay on `labour.html`.
-- Still to build: cash sale in cases with the amount later, brand-wise night audit, 3-day dial book, return to company.
-- Tests: `tests/gate-dash` (SQL + real pages).
-
 ## Gate Pass: bill number + amount typed and matched before Out for delivery (23 Dec 2026)
 
 - Mohit (voice): the Gate Pass holder takes every bill, enters number and amount, only then the driver leaves. His choice: it must match the bill Accounts entered.

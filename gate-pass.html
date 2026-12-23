@@ -11,7 +11,7 @@
   <script src="erp-shell.js?v=20261219od"></script>
   <script src="sales-common.js"></script>
   <script src="purchase-damage.js?v=20261218h72"></script>
-  <script src="driver-later.js?v=2112dl"></script><script src="gate-dash.js?v=20261223b"></script>
+  <script src="driver-later.js?v=2112dl"></script>
   <!-- Gate Pass (Mohit, 30 Nov 2026): one of the Godown Managers holds today's gate duty (handed over like the cash box,
        no cash). At the gate he presses Out for delivery for billed + loaded vehicles, checks market returns, checks every
        purchase vehicle (short / damage / gasless + mismatch per item) and keeps the gate register. Data: lwb_gate_pass_setup.sql. -->
@@ -171,7 +171,6 @@
       <button type="button" class="gp-tab" data-tab="pur"><span class="em">🚛 </span>Purchase</button>
       <button type="button" class="gp-tab" data-tab="cash"><span class="em">💵 </span>Cash sale</button>
       <button type="button" class="gp-tab" data-tab="gst"><span class="em">👤 </span>Guests</button>
-      <button type="button" class="gp-tab" data-tab="day"><span class="em">📊 </span>Day view</button>
       <button type="button" class="gp-tab" data-tab="log"><span class="em">📒 </span>Register</button>
     </div>
     <div id="view"></div>
@@ -186,7 +185,7 @@
     // 30 Nov 2026 (Mohit): Out for delivery + return check = today's holder or Admin; Sales Head views and follows up.
     const canOut=()=>!!B&&(B.can_out===undefined?B.can_act:B.can_out);
     const qs=new URLSearchParams(location.search);
-    if(["out","ret","pal","pur","cash","gst","day","log"].includes(qs.get("tab")))tab=qs.get("tab");
+    if(["out","ret","pal","pur","cash","gst","log"].includes(qs.get("tab")))tab=qs.get("tab");
     const num=v=>Number(v||0);
     const cs=v=>{const n=num(v);return (Math.round(n*10)/10).toLocaleString("en-IN")};
     const err=e=>String((e&&e.message)||e||"Something went wrong").replace(/^.*?ERROR:\s*/,"");
@@ -312,8 +311,7 @@
     function render(){
       duty();kpis();
       document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("on",x.dataset.tab===tab));
-      el("view").innerHTML=tab==="out"?outView():tab==="ret"?retView():tab==="pal"?palView():tab==="pur"?purView():tab==="cash"?cashView():tab==="gst"?gstView():tab==="day"?'<div id="gateDash"></div>':logView();
-      if(tab==="day"){if(B.is_holder||["admin","manager"].includes(me.role))LWBGateDash.mount(el("gateDash"),client);else el("gateDash").innerHTML='<div class="gp-card"><div class="gp-empty">Only today\'s gate duty holder, Sales Head and Admin see the day view.</div></div>'}
+      el("view").innerHTML=tab==="out"?outView():tab==="ret"?retView():tab==="pal"?palView():tab==="pur"?purView():tab==="cash"?cashView():tab==="gst"?gstView():logView();
       if(tab==="pal")palCalc();dirty=false;
       el("entry").hidden=!B.can_act;
       el("help").innerHTML=HELP[tab];
