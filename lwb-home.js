@@ -110,10 +110,10 @@
     const rows=[...M.brand].filter(([,b])=>b.sales>0).sort((a,b)=>b[1].sales-a[1].sales);
     if(!rows.length){box.hidden=true;return}box.hidden=false;
     const show=rows.length>6?rows.slice(0,5):rows,rest=rows.length>6?rows.slice(5):[];
-    const card=(name,color,big,line,id)=>'<button type="button" class="lh-br" data-b="'+esc(id)+'"><span class="lg" style="background:'+esc(color||"#57534e")+'">'+esc(name)+"</span><b>"+esc(big)+"</b><small>"+esc(line)+"</small></button>";
+    const card=(name,color,big,line,id)=>'<button type="button" class="lh-br" data-b="'+esc(id)+'"><span class="lg" style="background:'+esc(color||"#445161")+'">'+esc(name)+"</span><b>"+esc(big)+"</b><small>"+esc(line)+"</small></button>";
     box.innerHTML='<h4>Shop by brand<a href="companies.html">View all →</a></h4><div class="lh-brs">'+
       show.map(([id,b])=>{const c=byId.get(String(id))||{},n=(cnt.get(String(id))||new Set()).size;return card(c.name||(id?"Brand":"No brand"),c.color,short(b.sales),n+" order"+(n==1?"":"s"),c.name||"")}).join("")+
-      (rest.length?card("+ More","#57534e",rest.length+" brands",short(rest.reduce((a,x)=>a+x[1].sales,0)),""):"")+"</div>";
+      (rest.length?card("+ More","#445161",rest.length+" brands",short(rest.reduce((a,x)=>a+x[1].sales,0)),""):"")+"</div>";
     // A tap opens the brand's SKU list from the Brand-wise table below (same popup as before).
     box.querySelectorAll(".lh-br").forEach(b=>b.onclick=()=>{const n=b.dataset.b.toLowerCase();
       const tr=[...document.querySelectorAll("#bzDash .bz-t tbody tr")].find(t=>{const x=t.querySelector("td b");return x&&n&&x.textContent.trim().toLowerCase()===n});

@@ -49,7 +49,7 @@
   .lsr-later{background:#fff;color:#1c232b;border-color:#d5dae0!important}
   .lsr-open{flex:0 0 auto!important;background:#fff;color:#c62828;border-color:#f3c2c2!important;padding:0 12px}
   .lsr-foot{font-size:11.5px;color:#7a838c;text-align:center;margin-top:10px}
-  .lsr-foot button{border:0;background:none;color:#1a56b0;font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:0 2px}
+  .lsr-foot button{border:0;background:none;color:#235695;font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:0 2px}
   @media(max-width:380px){.lsr-btns button{font-size:14px}.lsr-t{font-size:18px}}`;
 
   // ---------- Sound: police-style siren, wail (slow up/down) then yelp (fast), loud and clear ----------

@@ -20,8 +20,8 @@
   <style>
     /* Brand colours from the LWB company profile: deep teal + gold. */
     :root{
-      --teal:#102947;--teal-2:#102947;--gold:#c9a24a;--gold-lt:#ecd28c;--gold-dk:#8d7140;
-      --paper:#ffffff;--ink:#102947;--muted:#6c7679;--line:#dfd9cc;
+      --teal:#102947;--teal-2:#102947;--gold:#ff6a13;--gold-lt:#ffb385;--gold-dk:#b84300;
+      --paper:#ffffff;--ink:#102947;--muted:#5c7089;--line:#cfd7e1;
     }
     *{box-sizing:border-box;margin:0;padding:0}
     html,body{height:100%}
@@ -38,7 +38,7 @@
     }
     .brand-panel::before{
       content:"";position:absolute;inset:0;
-      background:linear-gradient(90deg,rgba(0,46,54,.96) 0%,rgba(0,46,54,.86) 50%,rgba(0,46,54,.45) 100%);
+      background:linear-gradient(90deg,rgba(16,41,71,.96) 0%,rgba(16,41,71,.86) 50%,rgba(16,41,71,.45) 100%);
     }
     .brand-panel{isolation:isolate}
     .brand-panel::before{z-index:1}
@@ -62,7 +62,7 @@
     .panel-copy h1 span{color:var(--gold-lt)}
     .panel-copy p{font-size:14px;line-height:1.75;color:rgba(255,255,255,.82)}
     .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:30px}
-    .stat{border:1px solid rgba(236,210,140,.28);border-radius:12px;padding:14px 12px;background:rgba(255,255,255,.04)}
+    .stat{border:1px solid rgba(255,179,133,.28);border-radius:12px;padding:14px 12px;background:rgba(255,255,255,.04)}
     .stat b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-size:28px;line-height:1;color:var(--gold-lt)}
     .stat small{display:block;margin-top:6px;font-size:11px;line-height:1.4;color:rgba(255,255,255,.78)}
     .partners{margin-top:24px;font-size:12px;line-height:1.7;color:rgba(255,255,255,.7)}
@@ -74,31 +74,31 @@
     .form-side{flex:1 1 44%;display:flex;align-items:center;justify-content:center;padding:40px 24px}
     .login-box{
       width:100%;max-width:420px;background:#fff;border-radius:18px;padding:40px 36px 30px;
-      border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,46,54,.12);
+      border:1px solid var(--line);box-shadow:0 24px 60px rgba(16,41,71,.12);
     }
     .erp-tag{
       display:inline-flex;align-items:center;gap:8px;font-size:10.5px;font-weight:700;letter-spacing:2.5px;
-      color:var(--gold-dk);background:#f7efda;border-radius:999px;padding:6px 12px;margin-bottom:18px;
+      color:var(--gold-dk);background:#fff3eb;border-radius:999px;padding:6px 12px;margin-bottom:18px;
     }
     .erp-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold)}
     .emp-board{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 18px;padding:12px 14px;
       background:var(--teal);color:var(--gold-lt);border:1.5px solid var(--gold);border-radius:10px;
-      font-size:15px;font-weight:700;letter-spacing:3px;box-shadow:0 4px 14px rgba(0,46,54,.18)}
+      font-size:15px;font-weight:700;letter-spacing:3px;box-shadow:0 4px 14px rgba(16,41,71,.18)}
     h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:32px;line-height:1.1;color:var(--teal);margin-bottom:6px}
     .subtitle{color:var(--muted);font-size:13.5px;margin-bottom:26px}
 
-    label{display:block;font-size:12px;font-weight:600;letter-spacing:.3px;margin-bottom:7px;color:#33454a}
+    label{display:block;font-size:12px;font-weight:600;letter-spacing:.3px;margin-bottom:7px;color:#323d4b}
     input{
       width:100%;height:50px;padding:0 15px;border:1px solid var(--line);border-radius:10px;margin-bottom:18px;
       font:500 15px Montserrat,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#fcfbf8;outline:none;
       transition:border-color .15s,box-shadow .15s;
     }
-    input::placeholder{color:#707b7d;font-weight:400}
+    input::placeholder{color:#5f748e;font-weight:400}
     #login[aria-invalid=true]{margin-bottom:6px;border-color:#aa3535;background:#fff8f7}
     #loginError{margin:0 0 14px;color:#a12626;font-size:13px;line-height:1.45}
     #message:empty{display:none}
     @media(max-width:860px){input{font-size:16px}}
-    input:focus{border-color:var(--gold);background:#fff;box-shadow:0 0 0 4px rgba(201,162,74,.16)}
+    input:focus{border-color:var(--gold);background:#fff;box-shadow:0 0 0 4px rgba(255,106,19,.16)}
 
     button{
       width:100%;height:50px;border:none;border-radius:10px;cursor:pointer;
@@ -106,40 +106,40 @@
       transition:background .15s,color .15s;
     }
     button:hover{background:var(--teal-2)}
-    #loginButton,#waButton,#otpButton{background:linear-gradient(135deg,var(--teal),var(--teal-2));box-shadow:0 10px 22px rgba(0,46,54,.22)}
+    #loginButton,#waButton,#otpButton{background:linear-gradient(135deg,var(--teal),var(--teal-2));box-shadow:0 10px 22px rgba(16,41,71,.22)}
     #loginButton:hover,#waButton:hover,#otpButton:hover{background:var(--gold);color:var(--teal)}
     button:disabled{opacity:.6;cursor:not-allowed}
 
     #message{margin-top:16px;text-align:center;font-size:13.5px;min-height:18px;white-space:pre-wrap;line-height:1.5}
     .form-note{font-size:12.5px;color:var(--muted);line-height:1.6;margin:-4px 0 18px}
-    .login-box .secondary{background:#f1eee6;color:var(--ink);margin:9px 0 0;height:46px;font-weight:600;letter-spacing:.2px;box-shadow:none}
-    .login-box .secondary:hover{background:#ecdcb0}
+    .login-box .secondary{background:#eaeef2;color:var(--ink);margin:9px 0 0;height:46px;font-weight:600;letter-spacing:.2px;box-shadow:none}
+    .login-box .secondary:hover{background:#ffb385}
     .security-note{
       font-size:11.5px;line-height:1.6;color:var(--muted);margin-top:20px;padding-top:16px;
-      border-top:1px solid #efebe2;text-align:center;
+      border-top:1px solid #e7ebef;text-align:center;
     }
     .otp-qr{display:block;width:190px;height:190px;margin:4px auto 12px;border:1px solid #eee;border-radius:10px;background:#fff}
     .otp-steps{font-size:13px;color:#444;line-height:1.6;margin:0 0 14px 18px}
-    .otp-secret{font:600 13px monospace;word-break:break-all;background:#f6f3ea;border-radius:6px;padding:8px 10px;margin:0 0 16px;text-align:center;user-select:all}
+    .otp-secret{font:600 13px monospace;word-break:break-all;background:#f0f2f5;border-radius:6px;padding:8px 10px;margin:0 0 16px;text-align:center;user-select:all}
     #otpCode,#waCode,#fpCode{font-size:22px;letter-spacing:8px;text-align:center}
-    #fpSendButton,#fpSaveButton,#acSave{background:linear-gradient(135deg,var(--teal),var(--teal-2));box-shadow:0 10px 22px rgba(0,46,54,.22)}
+    #fpSendButton,#fpSaveButton,#acSave{background:linear-gradient(135deg,var(--teal),var(--teal-2));box-shadow:0 10px 22px rgba(16,41,71,.22)}
     #fpSendButton:hover,#fpSaveButton:hover,#acSave:hover{background:var(--gold);color:var(--teal)}
     .link-btn{display:block;width:auto;height:auto;margin:14px auto 0;padding:4px 8px;background:none;box-shadow:none;
       color:var(--gold-dk);font:600 13px Montserrat,"Segoe UI",Arial,sans-serif;letter-spacing:.2px;text-decoration:underline;text-underline-offset:3px}
     .link-btn:hover{background:none;color:var(--teal)}
     /* Fingerprint / face / phone PIN unlock (quick-unlock.js) */
-    .unlock-ic{display:block;width:74px;height:74px;margin:2px auto 14px;padding:16px;border-radius:50%;background:#f7efda;color:var(--gold-dk)}
+    .unlock-ic{display:block;width:74px;height:74px;margin:2px auto 14px;padding:16px;border-radius:50%;background:#fff3eb;color:var(--gold-dk)}
     #lockNote,#offerNote,#mpinNote{text-align:center}
     .pick-row{display:flex;gap:10px}.pick-row button{flex:1;margin:0}
     .login-box:has(#lockForm:not([hidden])) .subtitle,.login-box:has(#mpinForm:not([hidden])) .subtitle,.login-box:has(#offerForm:not([hidden])) .subtitle{display:none}
     .login-box:has(#lockForm:not([hidden])) h2,.login-box:has(#mpinForm:not([hidden])) h2{margin-bottom:14px}
-    #unlockButton,#offerOn,#offerPin{background:linear-gradient(135deg,var(--teal),var(--teal-2));box-shadow:0 10px 22px rgba(0,46,54,.22)}
+    #unlockButton,#offerOn,#offerPin{background:linear-gradient(135deg,var(--teal),var(--teal-2));box-shadow:0 10px 22px rgba(16,41,71,.22)}
     #unlockButton:hover,#offerOn:hover,#offerPin:hover{background:var(--gold);color:var(--teal)}
-    .footer{text-align:center;margin-top:14px;font-size:11px;letter-spacing:.4px;color:#9aa1a3}
+    .footer{text-align:center;margin-top:14px;font-size:11px;letter-spacing:.4px;color:#8b9db2}
     /* Already logged in (saved session on this phone / computer): no login form while the session is checked,
        only "Opening your ERP..." (Mohit, 19 Dec 2026: the login page looked like it came twice). */
     #checkBox{display:none;text-align:center;padding:26px 0 8px;color:var(--muted);font-size:13.5px}
-    #checkBox i{display:block;width:34px;height:34px;margin:0 auto 14px;border-radius:50%;border:3px solid #eadfc4;border-top-color:var(--gold);animation:lwbSpin .8s linear infinite}
+    #checkBox i{display:block;width:34px;height:34px;margin:0 auto 14px;border-radius:50%;border:3px solid #d1d9e2;border-top-color:var(--gold);animation:lwbSpin .8s linear infinite}
     @keyframes lwbSpin{to{transform:rotate(360deg)}}
     html.lwb-checking #checkBox{display:block}
     html.lwb-checking #loginForm,html.lwb-checking .login-box .subtitle,html.lwb-checking .security-note{display:none!important}
@@ -161,7 +161,7 @@
     @media(max-width:860px){
       body{flex-direction:column;background:var(--paper)}
       .brand-panel{min-height:0;flex:none;padding:26px 22px 74px;justify-content:flex-start;text-align:center}
-      .brand-panel::before{background:linear-gradient(180deg,rgba(0,46,54,.9) 0%,rgba(0,46,54,.62) 100%)}
+      .brand-panel::before{background:linear-gradient(180deg,rgba(16,41,71,.9) 0%,rgba(16,41,71,.62) 100%)}
       .panel-logo{width:auto;max-width:none;margin:0 auto;display:flex}
       .wm-l{font-size:34px}
       .wm-s{font-size:11px}
@@ -169,7 +169,7 @@
       .panel-copy h1,.panel-copy p,.partners,.panel-foot{display:none}
       .eyebrow{font-size:10px;letter-spacing:2.5px}
       .stats{grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
-      .stat{padding:10px 4px;border-radius:10px;background:rgba(0,46,54,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+      .stat{padding:10px 4px;border-radius:10px;background:rgba(16,41,71,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
       .stat b{font-size:20px}
       .stat small{font-size:9.5px;margin-top:4px}
       .form-side{flex:none;padding:0 16px 28px;margin-top:-56px;position:relative}
@@ -197,22 +197,22 @@
     .wa-brand{display:none}
     .form-side:has(#waForm:not([hidden])) .wa-brand{display:flex;margin:0 auto 30px}
     #waForm{text-align:center;color:var(--teal)}
-    .wa-icon{margin:auto;width:62px;height:62px;display:grid;place-items:center;border-radius:50%;background:#fbf6e8;border:1px solid #eee0b9}
+    .wa-icon{margin:auto;width:62px;height:62px;display:grid;place-items:center;border-radius:50%;background:#fff3eb;border:1px solid #eee0b9}
     #waForm h2{font:700 24px Montserrat,Arial,sans-serif;letter-spacing:-.8px;margin:18px 0 10px}
-    #waNote{font-size:14px;line-height:1.58;color:#536668;white-space:pre-line}
+    #waNote{font-size:14px;line-height:1.58;color:#4b5c70;white-space:pre-line}
     .wa-field{display:flex;position:relative;gap:clamp(4px,1.8vw,9px);margin:24px 0 14px}
-    .wa-field span{flex:1;min-width:0;height:clamp(48px,13.5vw,59px);display:grid;place-items:center;background:#f5f8f7;border:1px solid #cbd7d5;border-radius:11px;font-size:23px;font-weight:600}
+    .wa-field span{flex:1;min-width:0;height:clamp(48px,13.5vw,59px);display:grid;place-items:center;background:#f5f6f8;border:1px solid #c8d0da;border-radius:11px;font-size:23px;font-weight:600}
     #waCode{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:text;z-index:1}
-    .wa-field:focus-within .current{background:white;border:2px solid var(--gold);box-shadow:0 0 0 4px #c9a24a25}
+    .wa-field:focus-within .current{background:white;border:2px solid var(--gold);box-shadow:0 0 0 4px #ff6a1325}
     .wa-field:focus-within .current:empty:after{content:"";height:22px;width:2px;background:var(--teal)}
     @media(prefers-reduced-motion:no-preference){.wa-field:focus-within .current:empty:after{animation:waBlink 1.2s steps(2) infinite}}
     @keyframes waBlink{70%{opacity:0}}
-    #waExpiry,.wa-help{font-size:13px;color:#536668;line-height:21px}
+    #waExpiry,.wa-help{font-size:13px;color:#4b5c70;line-height:21px}
     #waButton{margin:20px 0 14px;height:50px;border-radius:12px}
-    #waButton:disabled{background:#dbe6e3;color:#496762;opacity:1;box-shadow:none}
+    #waButton:disabled{background:#d7e0ea;color:#46566a;opacity:1;box-shadow:none}
     #waForm .secondary{background:none;width:auto;height:auto;padding:9px 2px;margin:0;font-size:12px;letter-spacing:0;color:var(--teal)}
-    #waForm #waResend{color:#826224;font-size:13px;text-decoration:underline;text-underline-offset:3px}
-    #waForm #waResend:disabled{color:#596b6a;opacity:1;text-decoration:none}
+    #waForm #waResend{color:#b84300;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+    #waForm #waResend:disabled{color:#4e6076;opacity:1;text-decoration:none}
     .wa-options{text-align:center;border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
   </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -222,7 +222,7 @@
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});</script>
 <link rel="stylesheet" href="/lwb-detail.css?v=20261219a" media="screen">
 <link rel="stylesheet" href="/lwb-white.css?v=20261222">
-<link rel="stylesheet" href="/lwb-neon.css?v=20261222nl1" media="screen">
+<link rel="stylesheet" href="/lwb-neon.css?v=20261223nv" media="screen">
 </head>
 
 <body>
@@ -317,7 +317,7 @@
     <button type="button" class="secondary" id="fpBack2">Back to Login</button>
   </form>
   <form id="waForm" hidden>
-    <div class="wa-icon" aria-hidden="true"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="#102947" stroke-width="2" stroke-linejoin="round"><path d="M18 3Q24 7 31 8V17Q31 27 18 33Q5 27 5 17V8Q12 7 18 3Z"/><path d="M12 18L16 22L24 13" stroke="#b58a30" stroke-width="2.8" stroke-linecap="round"/></svg></div>
+    <div class="wa-icon" aria-hidden="true"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="#102947" stroke-width="2" stroke-linejoin="round"><path d="M18 3Q24 7 31 8V17Q31 27 18 33Q5 27 5 17V8Q12 7 18 3Z"/><path d="M12 18L16 22L24 13" stroke="#ff6a13" stroke-width="2.8" stroke-linecap="round"/></svg></div>
     <h2>Verify your login</h2>
     <p id="waNote"></p>
     <div class="wa-field">

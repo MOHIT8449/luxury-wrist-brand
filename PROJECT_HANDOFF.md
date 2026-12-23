@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 23 December 2026 - Logo colours on the whole website and ERP (Mohit)
+Black / lime (and the older teal / gold left in pages) is now navy `#102947` (from the logo), neon orange `#ff6a13` and white. `lwb-neon.css` is still the
+last sheet on every page and holds the tokens (`--nl-navy`, `--nl-orange`, `--nl-deep`, ...). Hard-coded colours in all pages, scripts, charts, print layouts
+and the daily WhatsApp image were changed too. Orange surfaces carry navy text; orange words on white use `#b84300` (the neon shade is too light to read).
+The home page and Cashbook joined (Cashbook is white unless Dark is picked); Fleet tracking opens with the light map. Table heads navy, breadcrumb slate on white.
+Kept on purpose: red / green / amber status colours, the logo itself, partner brand colours, photos and truck art, WhatsApp green, the ECRS order image
+(same green card as the Excel). Test: `tests/theme-colours` fails when an old theme colour comes back.
+
 ## 22 December 2026 — User Activity: who works when, outcomes and a log (Mohit)
 New page `user-activity.html` (Admin menu, Reports, Module Search; Admin only, also in the database). Heatmap user x hour or day, Outcomes card
 (approved / added / edited / deleted-cancelled / rejected, % against the previous period) and a log with who decided. Press a square, name or outcome

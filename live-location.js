@@ -133,13 +133,13 @@
     if(typeof document==="undefined"||!document.body||!document.createElement||!st.hours)return;
     if(!st.gate){
       const css=document.createElement("style");
-      css.textContent=".lwb-gate{position:fixed;inset:0;z-index:2147483000;background:rgba(0,30,36,.92);display:grid;place-items:center;padding:16px;font-family:var(--erp-font,Arial,sans-serif)}"+
+      css.textContent=".lwb-gate{position:fixed;inset:0;z-index:2147483000;background:rgba(11,30,54,.92);display:grid;place-items:center;padding:16px;font-family:var(--erp-font,Arial,sans-serif)}"+
         ".lwb-gate .box{background:#fff;border-radius:14px;max-width:320px;width:100%;padding:20px 18px;text-align:center;display:grid;gap:10px;box-shadow:0 10px 40px rgba(0,0,0,.35)}"+
-        ".lwb-gate .ic{font-size:36px;line-height:1}.lwb-gate h2{margin:0;font-size:19px;color:#002f37}"+
+        ".lwb-gate .ic{font-size:36px;line-height:1}.lwb-gate h2{margin:0;font-size:19px;color:#102947}"+
         ".lwb-gate .st{justify-self:center;padding:4px 12px;border-radius:999px;background:#fdecea;color:#b42318;font:700 13px/1.4 inherit}"+
         ".lwb-gate p{margin:0;font-size:14px;color:#334;line-height:1.45}.lwb-gate .hi{font-size:13px;color:#667}"+
-        ".lwb-gate ol{margin:0;padding:10px 12px 10px 30px;text-align:left;font-size:13.5px;background:#fff6e5;border:1px solid #f0d9a8;border-radius:8px;color:#5d4d17;line-height:1.5}"+
-        ".lwb-gate button{height:44px;border:0;border-radius:8px;background:#002f37;color:#fff;font:700 15px/1 inherit;cursor:pointer}"+
+        ".lwb-gate ol{margin:0;padding:10px 12px 10px 30px;text-align:left;font-size:13.5px;background:#fff6e5;border:1px solid #ffb385;border-radius:8px;color:#b84300;line-height:1.5}"+
+        ".lwb-gate button{height:44px;border:0;border-radius:8px;background:#102947;color:#fff;font:700 15px/1 inherit;cursor:pointer}"+
         ".lwb-gate button:disabled{opacity:.6}";
       document.head.appendChild(css);
       st.gate=document.createElement("div");st.gate.className="lwb-gate";st.gate.setAttribute("role","alertdialog");

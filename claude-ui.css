@@ -8,10 +8,10 @@
 
 :root{
   --cu-bg:#f5f6f8;--cu-card:#fff;--cu-line:#e6e8ec;--cu-line2:#f0f1f4;
-  --cu-ink:#0f172a;--cu-ink2:#334155;--cu-muted:#64748b;
-  --cu-teal:#00434d;--cu-teal-ink:#002f37;--cu-gold:#c9a24a;--cu-gold-soft:#fbf6e9;
-  --cu-green:#0f7a43;--cu-green-bg:#e8f6ee;--cu-red:#c4231d;--cu-red-bg:#fdeeed;--cu-amber:#a85f00;--cu-amber-bg:#fff4e2;--cu-blue:#1d5fbf;
-  --cu-r:12px;--cu-sh:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);
+  --cu-ink:#102947;--cu-ink2:#334155;--cu-muted:#64748b;
+  --cu-teal:#1a4170;--cu-teal-ink:#102947;--cu-gold:#ff6a13;--cu-gold-soft:#fff3eb;
+  --cu-green:#0f7a43;--cu-green-bg:#e8f6ee;--cu-red:#c4231d;--cu-red-bg:#fdeeed;--cu-amber:#a85f00;--cu-amber-bg:#fff4e2;--cu-blue:#235695;
+  --cu-r:12px;--cu-sh:0 1px 2px rgba(16,41,71,.04),0 1px 3px rgba(16,41,71,.06);
   --erp-ink:var(--cu-ink);--erp-muted:var(--cu-muted);--erp-line:var(--cu-line);--erp-bg:var(--cu-bg);
 }
 html body.erp,html body{font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;background:var(--cu-bg);color:var(--cu-ink);
@@ -35,11 +35,11 @@ html body .bz-rg{font-size:12px;color:var(--cu-muted);font-weight:500}
 html body .bz-kpis{gap:10px;margin-bottom:10px}
 html body .bz-k,html body .bz-kx{background:var(--cu-card)!important;border:1px solid var(--cu-line)!important;border-radius:var(--cu-r)!important;
   box-shadow:var(--cu-sh)!important;padding:11px 13px 10px!important;position:relative;transition:border-color .15s,box-shadow .15s}
-html body .bz-k::before{content:"";position:absolute;left:13px;top:15px;width:7px;height:7px;border-radius:50%;background:var(--c,#00434d)}
+html body .bz-k::before{content:"";position:absolute;left:13px;top:15px;width:7px;height:7px;border-radius:50%;background:var(--c,#1a4170)}
 html body .bz-k small{padding-left:13px;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--cu-muted)}
 html body .bz-k b{font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--cu-ink);margin:4px 0 2px}
 html body .bz-k span{font-size:11.5px;color:var(--cu-muted)}
-html body button.bz-k:hover,html body a.bz-k:hover{border-color:#cbd2da!important;box-shadow:0 4px 14px rgba(15,23,42,.08)!important}
+html body button.bz-k:hover,html body a.bz-k:hover{border-color:#cbd2da!important;box-shadow:0 4px 14px rgba(16,41,71,.08)!important}
 /* Key numbers by meaning (card order from admin-business.js: Sales, Purchase, Expenses, Outstanding, Stock, Gross, Net, Pending, Cash) */
 html body .bz-k5>.bz-k:nth-child(1) b{color:var(--cu-teal)}
 html body .bz-k5>.bz-k:nth-child(3) b{color:var(--cu-amber)}
