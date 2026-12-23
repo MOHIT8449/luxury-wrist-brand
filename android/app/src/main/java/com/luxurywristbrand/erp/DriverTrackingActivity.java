@@ -17,6 +17,8 @@ import android.text.Spanned;
 import android.text.method.LinkMovementMethod;
 import android.text.method.PasswordTransformationMethod;
 import android.text.style.ClickableSpan;
+import android.text.style.StyleSpan;
+import android.text.style.TypefaceSpan;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -77,8 +79,8 @@ public final class DriverTrackingActivity extends Activity {
         agreeBox.setMovementMethod(LinkMovementMethod.getInstance());
         agreeBox.setOnCheckedChangeListener((b,on)->{if(on)loginError(null);});
 
-        ((TextView)findViewById(R.id.notice_text)).setText(getText(R.string.notice_text));
-        ((TextView)findViewById(R.id.notice_policy)).setText(getText(R.string.notice_policy));
+        ((TextView)findViewById(R.id.notice_text)).setText(bold(R.string.notice_text));
+        ((TextView)findViewById(R.id.notice_policy)).setText(bold(R.string.notice_policy));
         noticeAgree.setOnClickListener(v->agreeNotice());
         findViewById(R.id.notice_later).setOnClickListener(v->finish());
         edges();
@@ -137,6 +139,15 @@ public final class DriverTrackingActivity extends Activity {
     private CharSequence links(String text,String a,String pageA,String b,String pageB){
         SpannableString s=new SpannableString(text);
         link(s,text.indexOf(a),a.length(),pageA);link(s,text.indexOf(b),b.length(),pageB);
+        return s;
+    }
+    /** The <b> parts in the real bold font (Android only thickens the normal one a little). */
+    private CharSequence bold(int text){
+        SpannableString s=new SpannableString(getText(text));
+        if(Build.VERSION.SDK_INT>=28)for(StyleSpan b:s.getSpans(0,s.length(),StyleSpan.class)){
+            s.setSpan(new TypefaceSpan(getResources().getFont(R.font.montserrat_700)),s.getSpanStart(b),s.getSpanEnd(b),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            s.removeSpan(b);
+        }
         return s;
     }
     private void link(SpannableString s,int at,int length,String page){
