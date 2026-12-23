@@ -6,6 +6,16 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Daily sales report on WhatsApp to Admin (23 Dec 2026)
+
+- Mohit (voice): every evening the day's sales, Coca-Cola and Rajnigandha separately: by person (orders, cases, amount, total) and by SKU. Preview approved the same day.
+- `lwb_sales_day_whatsapp_setup.sql`: `lwb_sales_day_docs(date)` (the images), `_claim` (log kind `SALES_DAY`, once a day per image and Admin), `_tick` (cron `lwb_sales_day_whatsapp`,
+  every 5 minutes, sends from the set time for one hour, tries failed ones again), `_page / _save / _test` for `whatsapp-reports.html`. Edge Function `lwb-daily-whatsapp` body `{sales: date}`.
+- Own switch and time (`lwb_daily_wa_config.sales_on / sales_time`, 7 PM to start), not tied to Close Day.
+- The name is who took the order. Sales Targets credits the party's salesman, so the two can differ. Not approved orders are in the total and shown below it.
+- Orders entered after the last report show the next day as "After last report", not in that day's total.
+- Tests: `tests/daily-whatsapp/sales-day.test.mjs`.
+
 ## Reconciliation: every kind of entry on one page (23 Dec 2026)
 
 - Mohit (voice): one place for all reconciliation, and Verify becomes a part of it. Accounts > Reconciliation (`reconciliation.html` / `.js`), Accounts and Admin only.
