@@ -19,8 +19,9 @@ const box = (p, l, i) => p.locator(`#rcvBody td[data-l="${l}"] input`).nth(i);
 export const fillCount = async p => { await p.click('.tab[data-status=APPROVED]'); await settle(p);
   await p.locator('#list button', {hasText: /count|receive|check/i}).first().click({timeout: 4000}); await p.waitForSelector('#rcvBody td[data-l="Expiry"]');
   await box(p, '✓ Good', 0).fill('8'); await box(p, 'Expiry', 0).fill('1'); await box(p, 'Expiry', 1).fill('3'); };
+const line = async (p, i, why, cs, pcs) => { const r = p.locator('.nb-row').nth(i); await r.locator('.nb-why').selectOption(why); await r.getByLabel('Cases').fill(cs); await r.getByLabel('Loose pcs').fill(pcs); };
 export const fillNoBill = async p => { await p.click('#addNb'); await p.waitForSelector('#nbParty'); await p.fill('#nbParty', 'OLD PARTY & CO');
-  await p.fill('.nb-sku', 'COKE 750'); await box(p, '✓ Good', 0).fill('2'); await box(p, 'Expiry', 0).fill('1'); await box(p, 'Expiry', 1).fill('5'); };
+  await p.fill('.nb-sku', 'COKE 750'); await line(p, 0, 'good', '2', ''); await p.click('.nb-add'); await p.locator('.nb-sku').nth(1).fill('coke 750'); await line(p, 1, 'expiry', '1', '5'); };
 
 export const SCENARIOS = [
   // ---------- Driver Collections ----------

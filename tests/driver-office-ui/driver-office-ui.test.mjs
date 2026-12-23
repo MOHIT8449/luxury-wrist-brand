@@ -1,6 +1,7 @@
 // Shared display helpers of Driver Collections + Driver Return Approval (driver-office-ui.js, Mohit 20 Dec 2026).
 // Fake Supabase only: no live database, no real money. Run: npm install && node --test (from this folder).
 // golden.json = what both pages showed and sent BEFORE the change (node capture.mjs <old copy> golden.json).
+// 23 Dec 2026: the returns without a bill (short card, one reason per line, driver's PO) were captured again.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
