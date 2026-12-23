@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Gate Pass day view: boxes, details on tap (23 Dec 2026)
+
+- Mohit (voice + sketch "Your role today: Gate pass"): only small boxes on the main page, details inside. Today (default) / Yesterday / Last 7 days, nothing older. Counts and quantities, no rate or amount.
+- `gate-dash.js` (`LWBGateDash.mount(node, client)`): on the Dashboard of today's holder (instead of the 7-step strip; the tile menu is folded under "All pages") and in `gate-pass.html?tab=day` for the holder, Sales Head and Admin.
+- `lwb_gate_dash_setup.sql`: one read-only function `lwb_gate_dash('TODAY' | 'YDAY' | 'WEEK')`. A PO is in one day only: the day it went out, else the day it was loaded; a PO still at the godown is under Today (last 15 days, as on Gate Pass).
+- Details here: sales and purchase (order / item / party / summary), loading by shutter, out for delivery, Coca-Cola stock, vehicles and drivers. The other boxes open their existing page.
+- Tests: `tests/gate-dash` (SQL + real pages).
+
 ## Gate Pass: bill number + amount typed and matched before Out for delivery (23 Dec 2026)
 
 - Mohit (voice): the Gate Pass holder takes every bill, enters number and amount, only then the driver leaves. His choice: it must match the bill Accounts entered.
