@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Round off of ₹1: gate match and Billing (24 Dec 2026)
+
+- Mohit (voice): a ₹1 round off difference stops a bill. Seen live on 23 Dec, LXY-01468: paper bill 74,744, Accounts had 74,745, the gate said "does not match".
+- `lwb_gate_bill_match` (`lwb_gate_bill_check_setup.sql`): the amount may differ by up to ₹1, exactly ₹1 included (was: less than ₹1). Same limit as Billing and Reconciliation.
+- `party-billing.html`: the bill form says "✓ matches · round off −₹1"; Bills made shows "Round off −₹1" under the amount.
+- The ERP does not round a bill down. PO value = qty x rate with tax. Tally takes the tax out of the rate and rounds that rate to paise first, so its total can be ₹1 to ₹3 away. Tally's Normal Rounding: .50 and above goes up; `tax-invoice.html` does the same.
+- No saved amount is changed. Tests: `tests/gate-bill`.
+
 ## Reports: A4 PDF, A4 print, tick many, rate-wise (24 Dec 2026)
 
 - Mohit: sales by salesman, party, SKU and rate, any way he wants. `reports.html?r=sales&v=rate`: one row per SKU and PO rate with qty, amount, POs and party names; "SKUs with 2+ rates" on top. No SQL.

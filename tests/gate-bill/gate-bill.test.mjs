@@ -54,6 +54,12 @@ test('number and amount are matched, and the right values are never told', async
   await as(gm2); await assert.rejects(check(A, [L('371', '12000')]), /Only today's gate duty holder/);
 });
 
+test('round off: exactly Rs 1 more or less still matches, more does not', async () => {
+  await as(gm);
+  for (const a of ['1001', '999', '1000.60']) assert.equal((await check(B, [L('55', a), L('56', '2000')])).ok, true, a);
+  for (const a of ['1001.01', '998.99', '1002', '998']) assert.equal((await check(B, [L('55', a), L('56', '2000')])).ok, false, a);
+});
+
 test('out only when every bill matches; the old call is closed to logins', async () => {
   await as(gm);
   await assert.rejects(out([A, B], {[A]: [L('371', '12000')]}), /LXY-2 does not match/);
