@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="71dp" android:height="24dp" android:viewportWidth="624" android:viewportHeight="212">
+    <!-- Same shapes as assets/lwb-mark.svg of the website. -->
+    <path android:fillColor="#102947" android:fillType="evenOdd"
+        android:pathData="M48,29H101L66,158H188L203,205H0Z M492,29H574C623,29 635,90 601,114C642,141 619,205 569,205H378L446,98H560C575,98 580,71 560,71H465Z M470,140L453,167H561C578,167 578,140 561,140Z" />
+    <path android:fillColor="#B26336"
+        android:pathData="M155,29H213L239,110L325,26L355,116L444,0H499L359,205H334L301,114L217,212Z" />
+</vector>
