@@ -1,16 +1,19 @@
 -- Location record: who had the phone location on, day by day (Mohit, 23 Dec 2026).
 -- Live Tracking > Location record (Admin only).
 --   * lwb_location_status_log: every time a phone reports location OFF / blocked / ON again.
---   * lwb_location_day_history: one row per driver per day, kept for good (GPS points are deleted after 30 days).
+--   * lwb_location_day_history: one row per staff login per day (drivers; other staff from staff_from), kept for good (GPS points are deleted after 30 days).
 --       ON       = location came all through the work hours
 --       PART     = came, but with one or more breaks of over 15 minutes
 --       NONE     = nothing came the whole day
 --       NO_LOGIN = the driver had orders but has no driver login, so no phone location is possible
 --   * A break only says that no location came. "off" is true when the phone itself said off / blocked;
 --     otherwise the app was closed, or there was no network, or the phone was off.
--- Only drivers are asked for location (lwb_driver_location_on.sql), so only drivers are in the record.
+-- Drivers are in the record from 16 Dec 2026. Every other staff login except Admin from lwb_tracking_settings.staff_from
+-- (lwb_staff_location_on_setup.sql, 24 Dec 2026): nobody is blamed for days before location was asked.
 -- Nothing in orders, stock or accounts is changed. Safe to run again: saved days are never overwritten.
 BEGIN;
+
+ALTER TABLE public.lwb_tracking_settings ADD COLUMN IF NOT EXISTS staff_from date;
 
 CREATE TABLE IF NOT EXISTS public.lwb_location_status_log(
   id bigserial PRIMARY KEY,
@@ -75,9 +78,10 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $fn$
       AND ((a.loading_completed_at AT TIME ZONE 'Asia/Kolkata')::date = p_day
         OR (d.reported_at AT TIME ZONE 'Asia/Kolkata')::date = p_day)
   ), drv AS (
-    SELECT p.id, coalesce(nullif(btrim(p.full_name),''), 'Driver') AS name, p.mobile
+    SELECT p.id, coalesce(nullif(btrim(p.full_name),''), 'User') AS name, p.mobile
     FROM public.user_profiles p
-    WHERE p.active = true AND lower(btrim(p.role)) = 'driver'
+    WHERE p.active = true AND lower(btrim(p.role)) <> 'admin'
+      AND (lower(btrim(p.role)) = 'driver' OR p_day >= (SELECT s.staff_from FROM public.lwb_tracking_settings s WHERE s.id = 1))
       AND (p.created_at AT TIME ZONE 'Asia/Kolkata')::date <= p_day
   ), pt AS (
     SELECT h.user_id, h.at FROM public.lwb_location_history h, w
