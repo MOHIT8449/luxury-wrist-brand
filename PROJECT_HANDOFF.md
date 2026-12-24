@@ -3,6 +3,13 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Reports: A4 PDF, A4 print, tick many, rate-wise (24 Dec 2026)
+
+- Mohit: sales by salesman, party, SKU and rate, any way he wants. `reports.html?r=sales&v=rate`: one row per SKU and PO rate with qty, amount, POs and party names; "SKUs with 2+ rates" on top. No SQL.
+- Filters with an "All …" label are tick lists (many choices, search, Tick all, Clear) on every built-in report; `F[k]` is an array, `pick(k,value)` checks it. One person ticked in a day-wise report also shows party names.
+- `report-pdf.js` (`LWBReportPdf`): PDF button = real A4 PDF with pdf-lib and Roboto (`assets/fonts/roboto-*.ttf`, Apache 2.0): portrait, landscape when the columns do not fit, a month stays on one sheet. Print = the same table as A4 HTML. `sheet()` in `reports.html` builds the model from the report on screen, with the chosen filters written on top.
+- Every Sales view has an SKU filter; party and SKU stay chosen when switching reports. Test: `tests/reports-daywise`.
+
 ## Reports: day-wise sales by salesman (24 Dec 2026)
 
 - Mohit: pull the day-wise salesman sales any time, plus Office together, plus sale by the party's salesman. `reports.html`, group "Sales Report" (top 3 lines), no SQL. One row per day, one column per person, no-sale days red 0 (Sundays grey, not counted).
