@@ -1,7 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 263, "date": "2026-12-23", "roles": ["warehouse", "admin", "manager", "driver", "sales", "accounts"], "page": "gate-pass.html", "en": {"t": "Out for delivery without Trip OTP; Self Pickup = Delivered at the gate", "d": "Gate Pass: pressing Out for delivery now starts the driver's trip by itself, no OTP (for now). Vehicles show 🚚 Trip starts on Out, or 📵 No app. A Self Pickup PO becomes Delivered as soon as it is marked Out for delivery."}},
+    {"id": 264, "date": "2026-12-24", "roles": ["warehouse", "admin", "manager", "driver", "sales", "accounts"], "page": "gate-pass.html", "en": {"t": "Out for delivery without Trip OTP; Self Pickup = Delivered at the gate", "d": "Gate Pass: pressing Out for delivery now starts the driver's trip by itself, no OTP (for now). Vehicles show 🚚 Trip starts on Out, or 📵 No app. A Self Pickup PO becomes Delivered as soon as it is marked Out for delivery."}},
+    {"id": 263, "date": "2026-12-24", "roles": ["manager"], "page": "rtgs-form.html",
+     "en": {"t": "RTGS form for Sales Head", "d": "Sales Head can now open Accounts > RTGS Form (Akhand Anand), add or edit parties, fill the amount and cheque number, and print, same as Accounts."}},
     {"id": 262, "date": "2026-12-23", "roles": ["driver"],
      "en": {"t": "Location notice in the Android app", "d": "The new app tells drivers, before asking for location, that it is used even when the app is closed. The driver taps I agree once. Install the new app to get it."}},
     {"id": 261, "date": "2026-12-23", "roles": ["admin"], "page": "live-tracking.html",

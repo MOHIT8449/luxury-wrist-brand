@@ -10,7 +10,7 @@
 --   lwb_rtgs_print     one row per printed form (party, RTGS / NEFT, amount, charges, cheque, date,
 --                      a copy of every printed detail so "print again" gives the same form)
 --
--- Who: Admin and Accounts (+ logins Admin gave rtgs-form.html). Nothing here moves money or
+-- Who: Admin, Accounts and, since 24 Dec 2026, Sales Head (+ logins Admin gave rtgs-form.html). Nothing here moves money or
 -- changes ledgers, Tally, stock or orders: it only keeps what is printed on the paper form.
 
 BEGIN;
@@ -65,7 +65,7 @@ DECLARE v_role text;
 BEGIN
   SELECT lower(btrim(p.role)) INTO v_role FROM public.user_profiles p WHERE p.id = auth.uid() AND p.active = true;
   IF v_role IS NULL OR v_role = 'driver' THEN RETURN false; END IF;
-  RETURN v_role IN ('admin','accounts') OR public.lwb_has_page('rtgs-form.html');
+  RETURN v_role IN ('admin','accounts','manager') OR public.lwb_has_page('rtgs-form.html');
 END;
 $fn$;
 
@@ -85,7 +85,7 @@ RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE v_from jsonb; v_to jsonb; v_log jsonb;
 BEGIN
-  IF NOT public.lwb_rtgs_can() THEN RAISE EXCEPTION 'The RTGS form is for Admin and Accounts only'; END IF;
+  IF NOT public.lwb_rtgs_can() THEN RAISE EXCEPTION 'The RTGS form is for Admin, Accounts and Sales Head only'; END IF;
   SELECT a.data INTO v_from FROM public.lwb_rtgs_account a WHERE a.id = 1;
   SELECT coalesce(jsonb_agg(p.data || jsonb_build_object('id', p.id, 'name', p.data->>'ben_name') ORDER BY p.data->>'ben_name'), '[]')
     INTO v_to FROM public.lwb_rtgs_party p WHERE p.removed_at IS NULL;
@@ -108,7 +108,7 @@ RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE v jsonb; v_id bigint;
 BEGIN
-  IF NOT public.lwb_rtgs_can() THEN RAISE EXCEPTION 'The RTGS form is for Admin and Accounts only'; END IF;
+  IF NOT public.lwb_rtgs_can() THEN RAISE EXCEPTION 'The RTGS form is for Admin, Accounts and Sales Head only'; END IF;
   IF p->>'kind' = 'FROM' THEN
     v := public.lwb_rtgs_clean(p->'data', ARRAY['branch','acc_name','acc_no','phone']);
     v := v || jsonb_build_object('acc_no', regexp_replace(v->>'acc_no', '\D', '', 'g'),
@@ -144,7 +144,7 @@ CREATE OR REPLACE FUNCTION public.lwb_rtgs_remove(p_id bigint)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 BEGIN
-  IF NOT public.lwb_rtgs_can() THEN RAISE EXCEPTION 'The RTGS form is for Admin and Accounts only'; END IF;
+  IF NOT public.lwb_rtgs_can() THEN RAISE EXCEPTION 'The RTGS form is for Admin, Accounts and Sales Head only'; END IF;
   UPDATE public.lwb_rtgs_party SET removed_at = now(), removed_by = auth.uid() WHERE id = p_id AND removed_at IS NULL;
 END;
 $fn$;
@@ -158,7 +158,7 @@ RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE v_from jsonb; v_to jsonb; v_id bigint; v_amt numeric; v_chg numeric;
 BEGIN
-  IF NOT public.lwb_rtgs_can() THEN RAISE EXCEPTION 'The RTGS form is for Admin and Accounts only'; END IF;
+  IF NOT public.lwb_rtgs_can() THEN RAISE EXCEPTION 'The RTGS form is for Admin, Accounts and Sales Head only'; END IF;
   SELECT a.data INTO v_from FROM public.lwb_rtgs_account a WHERE a.id = 1;
   IF coalesce(v_from->>'acc_no', '') = '' THEN RAISE EXCEPTION 'Fill our account first.'; END IF;
   SELECT r.data INTO v_to FROM public.lwb_rtgs_party r WHERE r.id = nullif(p->>'to_id', '')::bigint AND r.removed_at IS NULL;
