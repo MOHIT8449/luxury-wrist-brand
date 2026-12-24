@@ -21,7 +21,7 @@ CREATE TABLE public.user_profiles(id uuid primary key,full_name text,role text,a
 CREATE TABLE public.lwb_customer_master(id uuid primary key,customer_code text,customer_name text,city text,area text,billing_address text,mobile text,is_cash_sale boolean,
   is_active boolean default true,merged_into uuid,geo_lat double precision,geo_lng double precision,geo_set_at timestamptz,shop_photo text,shop_photo2 text,landmark text,created_at timestamptz default now());
 CREATE TABLE public.lwb_party_salesman(customer_id uuid primary key,salesman_id uuid not null);
-CREATE TABLE public.orders(id uuid default gen_random_uuid() primary key,order_no text,customer_name text,order_date date default current_date,status text default 'loaded',transportation text default 'DELIVERY',created_by uuid);
+CREATE TABLE public.orders(id uuid default gen_random_uuid() primary key,order_no text,customer_name text,order_date date default current_date,status text default 'loaded',transportation text default 'DELIVERY',created_by uuid,created_at timestamptz default clock_timestamp());
 CREATE TABLE public.lwb_salesmen(user_id uuid primary key,head_id uuid);
 CREATE TABLE public.erp_notifications(id bigserial primary key,user_id uuid,title text,message text,notification_type text,order_id uuid,is_read boolean not null default false,ref_type text,ref_id text,created_at timestamptz default now());
 CREATE TABLE public.lwb_party_pin_log(id bigserial primary key,customer_id uuid,party text,old_lat double precision,old_lng double precision,lat double precision,lng double precision,how text,by_id uuid,at timestamptz default now());
@@ -398,4 +398,46 @@ test('Helper: a Godown Manager with the page ticked saves any party, waits for t
   await as('head'); assert.ok((await call('select lwb_party_loc_list() r'))[0].r.some(x=>x.id===a&&x.by_sales&&x.by==='gm'));
   await call('select lwb_party_loc_decide($1,true,null)',[a]); assert.equal((await one(a)).geo_status,'CONFIRMED');
   await db.query('delete from lwb_user_page_access'); await as('gm'); assert.deepEqual(await pend(),[],'tick removed');
+});
+
+test('Godown pickup mark: Admin / Sales Head only; old deliveries do not matter, the next delivery brings the party back with a task', async()=>{
+  const mark=(ids,on=true)=>call('select lwb_party_shop_pickup_mark($1,$2) n',[ids,on]).then(r=>r[0].n);
+  const tab=async id=>(await call('select * from lwb_party_shop_pickup()')).find(x=>x.customer_id===id);
+  const po=(no,name,tp)=>db.query('insert into orders(order_no,customer_name,transportation) values($1,$2,$3) returning id',[no,name,tp]).then(r=>r.rows[0].id);
+  const a=await newParty(51,'GP ONE','ravi','60 days'),b=await newParty(52,'GP TWO','ravi','60 days'),c=await newParty(53,'GP THREE','amit','60 days');
+  await po('LXY-100','GP ONE','DELIVERY'); const old=await po('LXY-101','GP TWO','SELF PICKUP'); await po('LXY-102','GP TWO','DELIVERY');
+  const inP=async n=>(await pend()).some(x=>x.startsWith('N'+n));
+  for(const w of ['ravi','gm','drv','acc']){await as(w); await assert.rejects(mark([a]),/Admin or Sales Head only/)}
+  await as('head'); await assert.rejects(mark([]),/Select a party/);
+  assert.ok(await inP(51)&&await inP(52)&&await inP(53));
+  const total=async()=>(await call('select * from lwb_party_shop_progress()')).reduce((s,x)=>s+x.pending,0),t0=await total();
+  assert.equal(await mark([a,b,c]),3);
+  assert.ok(!await inP(51)&&!await inP(52)&&!await inP(53)); assert.equal(await total(),t0-3,'pending counts');
+  const m=await tab(a); assert.deepEqual([m.marked,m.marked_by,m.owner_name],[true,'head','ravi']); assert.ok(m.marked_at);
+  await as('amit'); assert.ok(!await tab(a),'own parties only'); assert.ok(await tab(c));
+  // a PO with no transport yet, or a self pickup, changes nothing; then a delivery
+  await po('LXY-103','GP ONE',null); const p2=await po('LXY-104','GP ONE','SELF PICKUP');
+  await as('ravi'); assert.ok(!await inP(51)); assert.deepEqual(await redoOf(a),[]);
+  await db.query("update orders set transportation='DELIVERY' where id=$1",[p2]);
+  assert.ok(await inP(51)); assert.deepEqual(await redoOf(a),['ravi OPEN 📍 Save shop location + photo: GP ONE']);
+  await db.query("update orders set transportation='DIRECT VEHICLE' where id=$1",[p2]); await po('LXY-105','GP ONE','DELIVERY');
+  assert.equal((await bells('ravi','TASK_NEW')).filter(x=>x.ref_id===a).length,1,'one message only');
+  // an older PO changed to a delivery after the mark counts too
+  await db.query("update orders set transportation='DELIVERY' where id=$1",[old]);
+  assert.ok(await inP(52)); assert.deepEqual((await redoOf(b)).at(-1),'ravi OPEN 📍 Save shop location + photo: GP TWO');
+  // marked again: out from now, and its open task closes
+  await as('head'); assert.equal(await mark([a]),1); assert.ok(!await inP(51)); assert.match((await redoOf(a))[0],/ DONE /);
+  // undo
+  assert.equal(await mark([a,c],false),2); assert.ok(await inP(51)&&await inP(53));
+  assert.deepEqual([(await one(a)).pickup_at,(await one(a)).pickup_by],[null,null]);
+});
+
+test('Godown pickup mark: a driver pin does not keep the party pending; a saved shop cannot be marked', async()=>{
+  const a=await newParty(54,'GP PIN','ravi','60 days'),b=await newParty(55,'GP SAVED','ravi','60 days');
+  await as('drv'); await db.query('update lwb_customer_master set geo_lat=21.5,geo_lng=72.6 where id=$1',[a]);
+  await as('ravi'); await save2(b,'gpsaved001');
+  await as('head'); assert.ok((await pend()).includes('N54LP'));
+  assert.equal((await call('select lwb_party_shop_pickup_mark($1,true) n',[[a,b]]))[0].n,1);
+  assert.ok(!(await pend()).some(x=>x.startsWith('N54'))); assert.equal((await one(a)).geo_lat,21.5,'the pin stays for the driver');
+  assert.ok((await call('select lwb_party_shop_saved() r'))[0].r.some(x=>x.id===b));
 });
