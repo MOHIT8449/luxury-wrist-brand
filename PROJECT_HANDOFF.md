@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## RTGS form: optional amount, day and last 2 cheque digits (24 Dec 2026)
+
+- Mohit (voice): amount, the first 2 digits of the date (day) and the last 2 digits of the cheque number are optional; everything else is required.
+- Blank parts print as empty boxes / lines to write by hand. The date is now DD / MM / YYYY boxes: month and year are filled, the day starts blank. Cheque number takes 4 or 6 digits.
+- Now also required: our branch and phone, beneficiary branch and address. Bank charges stay optional (the bank fills them).
+- `lwb_rtgs_form_setup.sql`: `lwb_rtgs_print.amount` may be null, `no_day` = day left blank (`pay_date` then holds the 1st). Print sends `YYYY-MM` for a blank day.
+- Test: `tests/rtgs-form`.
+
 ## RTGS form for Sales Head (24 Dec 2026)
 
 - Mohit: Sales Head must be able to use the bank RTGS form too. Role `manager` added in the menu (`erp-shell.js`), the page check (`rtgs-form.html`) and `lwb_rtgs_can()` (`lwb_rtgs_form_setup.sql`, edited, re-runs on merge).
