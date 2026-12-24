@@ -182,7 +182,7 @@ public final class DriverTrackingActivity extends Activity {
             });
             return;
         }
-        if(!api.tracked()){ // Not tracked (all except drivers). The urgent task alarm still runs (TaskSirenService).
+        if(!api.tracked()){ // Not tracked (Admin). The urgent task alarm still runs (TaskSirenService).
             // ERP pages use the location (shop pin, live location to a customer): ask once, "while using the app". Never blocks opening.
             if(!fineOk()&&!asked("shop")){askFine(REQ_SHOP,true);return;}
             if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED&&!asked("notify")){

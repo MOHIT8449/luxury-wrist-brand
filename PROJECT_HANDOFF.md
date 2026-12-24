@@ -1,9 +1,18 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Location is a must for every staff role in the Android app (24 Dec 2026)
+
+- Mohit (voice): Salesman, Sales Head and Godown Manager also go to the market, so every role gives location. Admin is never tracked.
+- `lwb_staff_location_on_setup.sql`: `lwb_track_wanted()` = driver, or any other staff login whose app sends the header `x-lwb-app` (new app only). Older apps (their notice speaks of drivers) and the website ask nothing from them. Drivers as before.
+- In the app the ERP does not open until location, "Allow all the time" and GPS are on. Same work hours as drivers (Live Tracking > Settings).
+- Live Tracking counts all staff; rows of other staff from before 24 Dec show as "Not started". Location record has them from `lwb_tracking_settings.staff_from` (the day after the SQL runs).
+- Notice, small print and `privacy.html` name all staff roles. The Play Console location form must say staff and vehicles, not only drivers.
+- Not covered: a salesman who uses the ERP in the phone browser is not asked. Tests: `tests/live-tracking/staff-on.test.mjs`, `page.test.mjs`.
+
 ## Android app: home, login and Allow location screens (23 Dec 2026)
 
 - Mohit (voice, previews approved the same day): a home screen first, then a login like the website, policies in small print with a tick, then location and the other permissions together.
-- `res/layout/gate.xml` + `DriverTrackingActivity`: home (nobody signed in) > login (tick needed) > Allow location (driver logins only) > Android's questions. A signed-in person goes straight to the ERP.
+- `res/layout/gate.xml` + `DriverTrackingActivity`: home (nobody signed in) > login (tick needed) > Allow location (every role except Admin, see above) > Android's questions. A signed-in person goes straight to the ERP.
 - Google Play: location must have its own notice right before the permission, not only in a policy. So `notice_text` stays at reading size above the scroll box; the long small print (`notice_policy`) must match what the app does and `privacy.html`.
 - Location and notifications are asked in one go; Android 11+ gives "Allow all the time" only on its settings screen, so that is a second step.
 - The login of the app and the login of the website inside it are still separate (as before).
