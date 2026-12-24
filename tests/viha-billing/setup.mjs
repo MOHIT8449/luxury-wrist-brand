@@ -81,10 +81,17 @@ const vbill=async id=>one('SELECT * FROM lwb_viha_bills WHERE order_id=$1 AND ca
 const net=async id=>Number((await one('SELECT net FROM lwb_order_bill_numbers($1)',[id])).net);
 const seller=JSON.stringify({name:'TEST FIRM',address:'TEST ROAD',gstin:'24ABCDE1234F1Z5',state:'Gujarat',bank_name:'TEST BANK',ac_no:'1',ifsc:'TEST0000001'});
 
+// the task writer of lwb_task_auto_links_setup.sql, cut to what the Viha tasks need
+await db.exec(`CREATE TABLE IF NOT EXISTS public.lwb_tasks(id bigserial,auto_key text,assigned_to uuid,due_date date,link_id text,status text);
+CREATE FUNCTION public.lwb_task_auto_put(p_key text,p_to uuid,p_title text,p_details text,p_due date,p_link text,p_data jsonb,p_steps jsonb DEFAULT NULL,p_open boolean DEFAULT true) RETURNS text LANGUAGE plpgsql AS $$ BEGIN
+  IF NOT p_open THEN UPDATE public.lwb_tasks SET status='DONE' WHERE auto_key=p_key AND status='OPEN'; RETURN 'closed'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.lwb_tasks WHERE auto_key=p_key AND status='OPEN') THEN INSERT INTO public.lwb_tasks(auto_key,assigned_to,due_date,link_id,status) VALUES (p_key,p_to,p_due,p_link,'OPEN'); END IF; RETURN 'new'; END $$;`);
 await as('acc');
 const old=await po('SHOP ONE',[['COLA',10,410]]);await loadPo(old);await tally(old,'T-1',4100);
 await db.exec(setup);
 const src=async()=>(await one("select md5(string_agg(prosrc,'' order by proname,pronargs)) m from pg_proc where proname like 'lwb%'")).m;
 const h=await src();await db.exec(setup);
+const tasks=async()=>(await rows("SELECT auto_key k,status s,link_id l,(assigned_to=u('adm')) adm FROM lwb_tasks WHERE auto_key LIKE 'VIHA%' ORDER BY auto_key"));
+const tasksAtStart=await tasks();
 await db.exec("INSERT INTO user_profiles(id,full_name,role,active) VALUES (u('viha'),'VIHA','viha',true)");
-export {db,setup,as,one,rows,po,loadPo,tally,receive,split,due,vbill,net,seller,src,old,h};
+export {db,setup,as,one,rows,po,loadPo,tally,receive,split,due,vbill,net,seller,src,old,h,tasks,tasksAtStart};

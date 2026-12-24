@@ -644,6 +644,12 @@
       const sel=el("nuEmp");if(![...sel.options].some(o=>o.value===id))return;
       sel.value=id;pickEmp();el("newUser").scrollIntoView({block:"start"});el("nuMobile").focus();
     }
+    // Task "Create the Viha Enterprise login" (users.html?new=viha): Add New User opens with the role chosen.
+    function newViha(){
+      const q=new URLSearchParams(location.search);if(q.get("new")!=="viha")return;
+      history.replaceState(null,"",location.pathname+location.hash);
+      MP.open();el("nuName").value="VIHA ENTERPRISE";el("nuRole").value="viha";el("nuRole").dispatchEvent(new Event("change",{bubbles:true}));el("nuMobile").focus();
+    }
     function viewAsHash(){if(location.hash==="#viewas"&&window.LWBViewAs){history.replaceState(null,"",location.pathname+location.search);LWBViewAs.pick(client)}}
 
     function renderPreview(){
@@ -682,7 +688,7 @@
       el("loading").hidden=true;el("page").hidden=false;
       loadRoleManager();
       el("vaOpen").onclick=()=>window.LWBViewAs&&LWBViewAs.pick(client);
-      viewAsHash();addEventListener("hashchange",viewAsHash);
+      newViha();viewAsHash();addEventListener("hashchange",viewAsHash);
     })();
   </script>
 <script>

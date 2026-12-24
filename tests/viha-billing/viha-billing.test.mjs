@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {db,as,one,rows,po,loadPo,tally,receive,split,due,vbill,net,seller,src,old,h} from './setup.mjs';
+import {db,as,one,rows,po,loadPo,tally,receive,split,due,vbill,net,seller,src,old,h,tasks,tasksAtStart} from './setup.mjs';
 
 // lwb_viha_billing_setup.sql: one PO, two books (Mohit, 24 Dec 2026). Database in setup.mjs.
 let a;
@@ -12,6 +12,17 @@ test('safe to run again; off until started: nothing changes',async()=>{
   await as('acc');const x=await po('SHOP ONE',[['COLA',1,410]]);
   assert.equal((await one('SELECT billed_by b FROM orders WHERE id=$1',[x])).b,null);await loadPo(x);assert.equal(await vbill(x),undefined);
   await assert.rejects(receive('SHOP ONE',5),/not started/);
+});
+test('Admin gets two tasks once: choose the parties, make the login; each closes by itself',async()=>{
+  assert.deepEqual(tasksAtStart,[{k:'VIHA_LOGIN',s:'OPEN',l:'users.html?new=viha',adm:true},{k:'VIHA_PARTIES',s:'OPEN',l:'customer-master.html?viha=parties',adm:true}]);
+  assert.deepEqual((await tasks()).map(x=>x.s),['DONE','DONE']);   // login made in setup.mjs, parties chosen in the test above
+});
+test('parties saved as one list, Admin only',async()=>{
+  const on=async()=>(await rows("SELECT customer_name n FROM lwb_customer_master WHERE billed_by='VIHA' ORDER BY 1")).map(x=>x.n);
+  await as('acc');await assert.rejects(db.query("SELECT lwb_viha_parties_save(ARRAY[u('p1')])"),/Only Admin/);
+  await as('adm');await assert.rejects(db.query("SELECT lwb_viha_parties_save(ARRAY[u('p1'),u('p0')])"),/cannot be billed/);
+  assert.equal((await one("SELECT lwb_viha_parties_save(ARRAY[u('p2'),u('p3')]) n")).n,2);assert.deepEqual(await on(),['SHOP THREE','SHOP TWO']);
+  await db.query("SELECT lwb_viha_parties_save(ARRAY[u('p1'),u('p2')])");assert.deepEqual(await on(),['SHOP ONE','SHOP TWO']);
 });
 test('start: only the Viha login, details and last number needed',async()=>{
   await as('adm');await assert.rejects(db.query('SELECT lwb_viha_setup($1,$2,100,true)',[seller,'V-']),/Only the Viha login/);

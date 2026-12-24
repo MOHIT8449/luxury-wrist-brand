@@ -9,6 +9,7 @@
 - Stock moves once, in Luxury, from loading. Viha has no stock.
 - Outstanding: Viha due in Luxury = what the parties owe at the party rate = Luxury bill + margin. Full money received goes to Luxury cash / bank. Payment closes the Luxury bill first; the last ₹5 part becomes a **claim** in the Margin Ledger (`lwb_viha_margin`), paid to Viha at any time as Cash Out > Party refund. Money paid into Viha's own bank makes no claim.
 - Login role `viha` opens only `viha.html` (sales, purchase, payments, ledger, Tax Invoice print, GST Excel). `lwb_viha_gate` allows it only its own functions; policies `lwb_viha_blocked` close every Luxury table. No other role, Admin included, can read the Viha books.
+- Start: two Admin tasks, `VIHA_PARTIES` (`customer-master.html?viha=parties`, tick list, `lwb_viha_parties_save`) and `VIHA_LOGIN` (`users.html?new=viha`), written by `lwb_viha_start_tasks()`. Each closes by itself when a party is chosen / an active Viha login exists.
 - Tax Invoice drawing moved from `tax-invoice.html` to `tax-sheet.js` / `tax-sheet.css`, shared by both.
 - Live money functions are patched in place. **A later setup file that re-creates one of them must keep its `lwb_viha_*`, `lwb_bill_gap` and 4-argument `lwb_order_party` calls.**
 - Limits: sales reports use the party rate, so Luxury sale of these POs shows ₹5 a case more than the Tally bill, and so does the low margin warning. Kasar is not for Viha parties: use a Viha credit note. Credit limit screens outside Ledger & Outstanding use the Luxury bill.

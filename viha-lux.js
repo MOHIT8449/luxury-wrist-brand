@@ -5,6 +5,7 @@
    LWBViha.pay({client, info, for, onSaved})    party payment received by Luxury on behalf of Viha
    LWBViha.which(party, due, split)             party with old Luxury bills too: where does the money go -> "viha" | "luxury" | ""
    LWBViha.parties(client)                      PO form: {live, party, parties}; LWBViha.askParty / askRoute = its popups
+   LWBViha.choose({client, all})                Party Master: tick the parties billed by Viha (Admin)
    Outstanding = what the parties owe = Luxury bills due + Viha margin on them. Margin received = claim of Viha, own ledger. */
 (function(){
   if(window.LWBViha)return;
@@ -25,8 +26,8 @@
     const s=document.createElement("style");s.id="vh-css";s.textContent=`
 .vh-back{position:fixed;inset:0;background:rgba(16,41,71,.5);z-index:9000;display:flex;align-items:center;justify-content:center;padding:12px}
 .vh{background:#fff;border-radius:14px;width:min(var(--w,820px),100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25);font-size:14px;color:#1b2f4b}
-.vh *{box-sizing:border-box}.vh header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e3e7ed;border-top:4px solid #5b2aa0;border-radius:14px 14px 0 0}
-.vh header h3{margin:0;font-size:17px;flex:1;line-height:1.3}.vh header button{border:0;background:#f1f3f6;border-radius:8px;width:36px;height:36px;font-size:18px;cursor:pointer}
+.vh *{box-sizing:border-box}.vh header{background:#fff;color:#1b2f4b;display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e3e7ed;border-top:4px solid #5b2aa0;border-radius:14px 14px 0 0}
+.vh header h3{margin:0;font-size:17px;flex:1;line-height:1.3}.vh header button{border:0;padding:0;color:#1b2f4b;background:#f1f3f6;border-radius:8px;width:36px;height:36px;font-size:18px;cursor:pointer}
 .vh .bd{padding:12px 16px;overflow:auto;display:grid;gap:10px}.vh footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid #e3e7ed}
 .vh .b{height:40px;border-radius:8px;padding:0 14px;font:inherit;font-weight:700;cursor:pointer;border:1px solid #d5dbe3;background:#fff;color:#1b2f4b;white-space:nowrap}
 .vh .b.pri{background:#13824a;border-color:#13824a;color:#fff}.vh .b:disabled{opacity:.55;cursor:default}
@@ -141,6 +142,24 @@
   const askParty=V=>pick("Which Viha party is this PO for?",V.parties.map(p=>({v:p,t:p.name,s:p.city||""})).concat({v:"self",t:"Viha Enterprise itself",s:"Goods for Viha's own use, Luxury bill"}),"The bill goes to this party from Viha Enterprise.");
   const askRoute=n=>pick(n,[{v:"viha",t:"Yes, through Viha",s:"Viha bills the party, Luxury bills Viha"},{v:"luxury",t:"No, Luxury bill",s:"Luxury bills this party directly"}],"This party is billed by Viha Enterprise. Make this PO through Viha?");
 
+  /* ---------- Party Master (Admin): tick every party billed by Viha, one save ---------- */
+  // o = {client, all:[{id, customer_name, city, customer_code, is_active, is_cash_sale}]}; resolves to the number of parties, or undefined on close
+  async function choose(o){
+    const D=dlg("Parties billed by Viha Enterprise",560);D.body('<p class="hint">Loading…</p>');
+    const r=await o.client.rpc("lwb_viha_parties");if(r.error){D.fail(errText(r.error));return D.wait}
+    const on=new Set(r.data.parties.map(p=>p.id)),was=new Set(on),own=String(r.data.party||"").toUpperCase();
+    const list=o.all.filter(c=>on.has(c.id)||c.is_active&&!c.is_cash_sale&&String(c.customer_name||"").toUpperCase()!==own).sort((a,b)=>on.has(b.id)-on.has(a.id)||String(a.customer_name).localeCompare(b.customer_name));
+    D.body('<p class="hint">Tick every party whose bill comes from Viha Enterprise. For new POs only.</p><input type="search" data-q placeholder="Search party or city" aria-label="Search party"><div data-l style="display:grid"></div>');
+    D.foot('<b class="pur" data-c style="margin-right:auto;align-self:center"></b><button type="button" class="b" data-n>Cancel</button><button type="button" class="b pri" data-ok>Save</button>');
+    const sum=()=>{D.q("[data-c]").textContent=on.size+(on.size===1?" party":" parties");D.q("[data-ok]").disabled=on.size===was.size&&[...on].every(x=>was.has(x))};
+    const draw=()=>{const t=D.q("[data-q]").value.trim().toUpperCase().split(/\s+/),f=list.filter(c=>{const s=[c.customer_name,c.city,c.customer_code].join(" ").toUpperCase();return t.every(w=>s.includes(w))});
+      D.q("[data-l]").innerHTML=f.slice(0,60).map(c=>`<label class="ck" style="padding:9px 2px;border-bottom:1px solid #eef0f3"><input type="checkbox" value="${esc(c.id)}"${on.has(c.id)?" checked":""}><span style="flex:1"><b>${esc(c.customer_name)}</b></span><small style="color:#66788e">${esc(c.city||"")}</small></label>`).join("")+(f.length>60?`<p class="hint" style="padding:8px 0">${f.length-60} more. Type a name to find it.</p>`:f.length?"":'<p class="hint">No party found.</p>')};
+    D.q("[data-q]").oninput=draw;D.q("[data-l]").onchange=e=>{e.target.checked?on.add(e.target.value):on.delete(e.target.value);sum()};
+    D.q("[data-n]").onclick=()=>D.close();
+    D.q("[data-ok]").onclick=async e=>{e.target.disabled=true;const x=await o.client.rpc("lwb_viha_parties_save",{p_ids:[...on]});if(x.error){e.target.disabled=false;return D.fail(errText(x.error))}P=null;D.close(on.size)};
+    draw();sum();return D.wait;
+  }
+
   function strip(box,o){
     if(!box)return;css();const v=o.info&&o.info.viha;let s=box.querySelector(":scope > .vh-strip");if(!v){if(s)s.remove();return}
     if(!s){s=document.createElement("div");s.className="vh-strip";box.append(s)}
@@ -148,5 +167,5 @@
     s.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>show({client:o.client,tab:b.dataset.t,view:o.view,onSaved:o.onSaved}));
   }
   const label=o=>o&&o.billed_by==="VIHA"?"VIHA ENTERPRISE, for "+(o.customer_name||""):o&&o.customer_name||"";
-  window.LWBViha={strip,show,pay,which,parties,askParty,askRoute,label};
+  window.LWBViha={strip,show,pay,which,parties,askParty,askRoute,choose,label};
 })();

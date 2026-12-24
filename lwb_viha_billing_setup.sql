@@ -576,7 +576,44 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Party not found'; END IF;
   IF p_on AND (c.is_cash_sale OR public.lwb_viha_is(c.customer_name)) THEN RAISE EXCEPTION '% cannot be billed by Viha.', c.customer_name; END IF;
   UPDATE public.lwb_customer_master SET billed_by = CASE WHEN p_on THEN 'VIHA' END WHERE id = p_party;
+  PERFORM public.lwb_viha_start_tasks();
 END $fn$;
+-- the whole list in one save (popup of the task "Choose the parties billed by Viha Enterprise")
+CREATE OR REPLACE FUNCTION public.lwb_viha_parties_save(p_ids uuid[]) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $fn$
+DECLARE r record;
+BEGIN
+  IF NOT public.lwb_is_admin() THEN RAISE EXCEPTION 'Only Admin can choose the billing firm of a party'; END IF;
+  FOR r IN SELECT c.id, c.id = ANY (coalesce(p_ids, '{}')) AS on_ FROM public.lwb_customer_master c
+           WHERE (c.id = ANY (coalesce(p_ids, '{}'))) IS DISTINCT FROM (c.billed_by IS NOT DISTINCT FROM 'VIHA') ORDER BY c.id LOOP
+    PERFORM public.lwb_viha_party_set(r.id, r.on_);
+  END LOOP;
+  RETURN (SELECT count(*) FROM public.lwb_customer_master c WHERE c.billed_by = 'VIHA');
+END $fn$;
+-- Two tasks for Admin (Mohit, 24 Dec 2026): choose the Viha parties, make the Viha login. Each closes by itself.
+CREATE OR REPLACE FUNCTION public.lwb_viha_start_tasks() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $fn$
+DECLARE v_to uuid; v_due date := (now() AT TIME ZONE 'Asia/Kolkata')::date + 2;
+BEGIN
+  SELECT p.id INTO v_to FROM public.user_profiles p WHERE p.active AND lower(btrim(p.role)) = 'admin'
+  ORDER BY (p.full_name ILIKE '%mohit%') DESC, p.full_name LIMIT 1;
+  IF v_to IS NULL THEN RETURN; END IF;
+  -- an open task keeps its own due date
+  PERFORM public.lwb_task_auto_put('VIHA_PARTIES', v_to, 'Choose the parties billed by Viha Enterprise',
+    'Open the list, tick every party whose bill comes from Viha Enterprise and press Save. Only new POs of these parties go through Viha.',
+    coalesce((SELECT max(t.due_date) FROM public.lwb_tasks t WHERE t.auto_key = 'VIHA_PARTIES' AND t.status IN ('OPEN','IN_PROGRESS')), v_due),
+    'customer-master.html?viha=parties', '{}'::jsonb, NULL,
+    NOT EXISTS (SELECT 1 FROM public.lwb_customer_master c WHERE c.billed_by = 'VIHA'));
+  PERFORM public.lwb_task_auto_put('VIHA_LOGIN', v_to, 'Create the Viha Enterprise login',
+    'Type the mobile number, press Auto for a password and Create Login. Then log in with it, open Profile and fill the firm name, GST number, address, bank and last bill number.',
+    coalesce((SELECT max(t.due_date) FROM public.lwb_tasks t WHERE t.auto_key = 'VIHA_LOGIN' AND t.status IN ('OPEN','IN_PROGRESS')), v_due),
+    'users.html?new=viha', '{}'::jsonb, NULL,
+    NOT EXISTS (SELECT 1 FROM public.user_profiles p WHERE p.active AND lower(btrim(p.role)) = 'viha'));
+EXCEPTION WHEN others THEN RAISE WARNING 'Viha tasks: %', SQLERRM;   -- a task must never stop a login or a party from being saved
+END $fn$;
+CREATE OR REPLACE FUNCTION public.lwb_viha_login_task() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $fn$
+BEGIN PERFORM public.lwb_viha_start_tasks(); RETURN NULL; END $fn$;
+DROP TRIGGER IF EXISTS trg_lwb_viha_login_task ON public.user_profiles;
+CREATE TRIGGER trg_lwb_viha_login_task AFTER INSERT OR UPDATE OF role, active ON public.user_profiles
+  FOR EACH ROW WHEN (lower(btrim(NEW.role)) = 'viha') EXECUTE FUNCTION public.lwb_viha_login_task();
 
 -- ---------- Viha login ----------
 CREATE OR REPLACE FUNCTION public.lwb_viha_need() RETURNS void LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $fn$
@@ -818,11 +855,13 @@ DO $r$ DECLARE x record; BEGIN
            AND (p.proname LIKE 'lwb\_viha\_%' OR p.proname IN ('lwb_orders_viha_guard','lwb_bill_change_viha','lwb_bill_gap','lwb_po_bill_ready') OR (p.proname = 'lwb_order_party' AND p.pronargs = 4)) LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', x.f);
     IF x.proname IN ('lwb_viha_book','lwb_viha_print','lwb_viha_make','lwb_viha_cancel','lwb_viha_note_save','lwb_viha_pay_save','lwb_viha_pay_cancel','lwb_viha_setup',
-                     'lwb_viha_receive','lwb_viha_split','lwb_viha_receipt_for','lwb_viha_margin_pay','lwb_viha_parties','lwb_viha_party_set','lwb_viha_order_set',
+                     'lwb_viha_receive','lwb_viha_split','lwb_viha_receipt_for','lwb_viha_margin_pay','lwb_viha_parties','lwb_viha_party_set','lwb_viha_parties_save','lwb_viha_order_set',
                      'lwb_viha_ok','lwb_viha_gate') THEN
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated', x.f);
     END IF;
   END LOOP;
 END $r$;
+
+SELECT public.lwb_viha_start_tasks();
 
 COMMIT;
