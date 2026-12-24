@@ -2,6 +2,14 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Reports: day-wise sales by salesman (24 Dec 2026)
+
+- Mohit: pull the day-wise salesman sales any time, plus Office together, plus sale by the party's salesman. `reports.html`, group "Sales Report" (top 3 lines), no SQL. One row per day, one column per person, no-sale days red 0 (Sundays grey, not counted).
+- `v=dp` who took the PO (same rule as the daily WhatsApp sales report). `v=do` same, but everyone who is not a field salesman (Sales Heads, Admin) is one Office column. `v=da` the field salesman assigned to the party now, whoever took the PO; no salesman = Vacant.
+- Differs from the older Salesman-wise view, which credits the party's salesman and falls back to who took the PO.
+- Amount = PO total shared over its lines, qty = approved else ordered. A person can be picked alone (then party names show per day). Excel has the total rows.
+- Test: `tests/reports-daywise`.
+
 ## 24 December 2026 - Shop Location + Photo for one chosen driver (Mohit)
 Mohit: driver Diken Soliya gets the same access as Dhruv Trivedi. `lwb_party_shop_role()` now returns `helper` for a driver too, only when the page is ticked for that login.
 A ticked driver's locations (page and own trips) wait for the Sales Head and clear the party from Pending; other drivers' pins work as before. `lwb_party_shop_saver()` keeps shops saved by a driver as saved after the tick is removed.
