@@ -5,6 +5,12 @@
 - Mohit's photo: Gate Pass Out for delivery said "permission denied for function lwb_gate_out". The phone had the page from before PR 959 with the new bottom bar: Back / app opened again takes the page kept by the browser without asking the server (repeated in `tests/old-page`).
 - `sw.js`: a page open always asks the server (`cache: "no-cache"`). `erp-shell.js` (end, "Old page guard"): compares the scripts of the open page with the server after opening, when the app comes back to the front and every 10 minutes. Untouched page: one automatic refresh. Page in use: bar "This page is an old copy" with Refresh, nothing typed is lost.
 
+## RTGS form for Sales Head (24 Dec 2026)
+
+- Mohit: Sales Head must be able to use the bank RTGS form too. Role `manager` added in the menu (`erp-shell.js`), the page check (`rtgs-form.html`) and `lwb_rtgs_can()` (`lwb_rtgs_form_setup.sql`, edited, re-runs on merge).
+- Same rights as Accounts: saved parties, "Our account", print, printed forms of the last 60 days. No other Accounts page was opened.
+- Test: `tests/rtgs-form`.
+
 ## Android app: location notice before the permission (23 Dec 2026)
 
 - Google Play wants a clear notice in the app before background location ("Allow all the time") is asked; the app had none since 21 Nov.
