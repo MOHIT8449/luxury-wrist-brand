@@ -5,6 +5,11 @@
 - Mohit's photo: Gate Pass Out for delivery said "permission denied for function lwb_gate_out". The phone had the page from before PR 959 with the new bottom bar: Back / app opened again takes the page kept by the browser without asking the server (repeated in `tests/old-page`).
 - `sw.js`: a page open always asks the server (`cache: "no-cache"`). `erp-shell.js` (end, "Old page guard"): compares the scripts of the open page with the server after opening, when the app comes back to the front and every 10 minutes. Untouched page: one automatic refresh. Page in use: bar "This page is an old copy" with Refresh, nothing typed is lost.
 
+## 24 December 2026 - Shop Location + Photo for one chosen driver (Mohit)
+Mohit: driver Diken Soliya gets the same access as Dhruv Trivedi. `lwb_party_shop_role()` now returns `helper` for a driver too, only when the page is ticked for that login.
+A ticked driver's locations (page and own trips) wait for the Sales Head and clear the party from Pending; other drivers' pins work as before. `lwb_party_shop_saver()` keeps shops saved by a driver as saved after the tick is removed.
+Tests: `tests/party-shop-task`, `tests/party-loc-confirm`.
+
 ## RTGS form: optional amount, day and last 2 cheque digits (24 Dec 2026)
 
 - Mohit (voice): amount, the first 2 digits of the date (day) and the last 2 digits of the cheque number are optional; everything else is required.
