@@ -1,7 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 274, "date": "2026-12-24", "roles": ["*"], "en": {"t": "Phones no longer stay on an old copy of a page", "d": "After an update an old copy of a page could open and its button failed, as in Gate Pass Out for delivery. Now the page opens again by itself, or a bar at the top asks to Refresh when work is typed on it."}},
+    {"id": 275, "date": "2026-12-24", "roles": ["*"], "en": {"t": "Phones no longer stay on an old copy of a page", "d": "After an update an old copy of a page could open and its button failed, as in Gate Pass Out for delivery. Now the page opens again by itself, or a bar at the top asks to Refresh when work is typed on it."}},
+    {"id": 274, "date": "2026-12-24", "roles": ["admin", "accounts", "cashier", "warehouse"], "page": "party-billing.html",
+     "en": {"t": "Round off of ₹1 no longer stops a bill", "d": "Gate Pass: a paper bill up to ₹1 more or less than the Accounts bill now matches, so the vehicle can go out. Billing: the round off is written next to the bill, for example Round off −₹1. A bigger difference is still stopped."}},
     {"id": 273, "date": "2026-12-24", "roles": ["accounts", "cashier"], "page": "accounts-dashboard.html",
      "en": {"t": "Party refund: attach a proof photo", "d": "Add entry > Cash Out > Party refund now has Proof photo / screenshot. Take a photo or pick it from the gallery; it opens later from that entry in the Day book."}},
     {"id": 272, "date": "2026-12-24", "roles": ["admin"], "page": "reports.html",
