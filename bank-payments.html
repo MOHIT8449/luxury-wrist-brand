@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261219od"></script>
   <script src="sales-common.js"></script>
-  <script src="party-pay.js?v=20261224cs"></script>
+  <script src="party-pay.js?v=20261224v"></script>
   <style>
     /* Bank payment entered by the Sales Head, checked by Accounts / cashier (Mohit, 22 Dec 2026). lwb_payment_claim_setup.sql */
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
@@ -154,7 +154,7 @@
     /* ---------- party dues: Sales Head from his read-only call, others from Party payment ---------- */
     const dues=()=>infoP||(infoP=(async()=>{
       if(me.realRole==="manager"){const r=await client.rpc("lwb_sales_outstanding",{p_days:400});if(r.error)throw r.error;const raw=r.data||{};
-        return LWBPartyPay.load({rpc:n=>Promise.resolve(n==="lwb_party_return_list"?{data:raw.returns||[]}:n==="lwb_party_billing"?{data:raw}:n==="lwb_party_ledger_bal"?client.rpc(n):{data:[]})})}   // ledger closing = same number as Ledger & Outstanding
+        return LWBPartyPay.load({rpc:n=>Promise.resolve(n==="lwb_party_return_list"?{data:raw.returns||[]}:n==="lwb_party_billing"?{data:raw}:n==="lwb_party_ledger_bal"||n==="lwb_viha_split"?client.rpc(n):{data:[]})})}   // ledger closing = same number as Ledger & Outstanding
       return LWBPartyPay.load(client)})().catch(e=>{infoP=null;throw e}));
     const net=(info,party,c)=>{const x=info.parties.get(key(info.parentOf(party)));if(!x)return 0;const b=c&&x.brands&&x.brands[c]?x.brands[c]:c&&x.brands&&Object.keys(x.brands).length>1?null:x;
       return b?Number(b.net!=null?b.net:b.due+(b.opening||0)-b.advance-(b.ret||0))||0:0};

@@ -2,6 +2,22 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Viha Enterprise: parties billed by a second firm (24 Dec 2026)
+
+- Mohit: a few parties take goods from Luxury but their bill comes from Viha Enterprise. Luxury bills Viha at the party rate less the gap (₹5 a case, GST inclusive, `lwb_viha_settings.gap`), in Tally as before. Viha bills the party at the party rate, in the ERP.
+- `lwb_viha_billing_setup.sql`. Off until the Viha login (Users > role VIHA ENTERPRISE) fills its Profile and presses Start. **New POs only**: old bills and payments are never touched.
+- PO: `orders.customer_name` stays the real party (rate list, grade, address, salesman, credit limit, reports). `orders.billed_by = 'VIHA'` and `billed_gap` are fixed on the PO. Money party of such a PO is Viha, from the 4-argument `lwb_order_party`. Choice popups: `viha-lux.js`. Which parties: Customer Master > Billed by (Admin).
+- Viha bill: made by itself when loading is complete (after the Sales Head OK when the quantity differs), from loaded quantity, next number. A wrong bill is cancelled with a reason; its number is kept. Gate Pass wants the Viha bill printed, and the guard types number and amount.
+- Stock moves once, in Luxury, from loading. Viha has no stock.
+- Outstanding: Viha due in Luxury = what the parties owe at the party rate = Luxury bill + margin. Full money received goes to Luxury cash / bank. Payment closes the Luxury bill first; the last ₹5 part becomes a **claim** in the Margin Ledger (`lwb_viha_margin`), paid to Viha at any time as Cash Out > Party refund. Money paid into Viha's own bank makes no claim.
+- Login role `viha` opens only `viha.html` (sales, purchase, payments, ledger, Tax Invoice print, GST Excel). `lwb_viha_gate` allows it only its own functions; policies `lwb_viha_blocked` close every Luxury table. No other role, Admin included, can read the Viha books.
+- Start: two Admin tasks, `VIHA_PARTIES` (`customer-master.html?viha=parties`, tick list, `lwb_viha_parties_save`) and `VIHA_LOGIN` (`users.html?new=viha`), written by `lwb_viha_start_tasks()`. Each closes by itself when a party is chosen / an active Viha login exists.
+- Tax Invoice drawing moved from `tax-invoice.html` to `tax-sheet.js` / `tax-sheet.css`, shared by both.
+- Live money functions are patched in place. **A later setup file that re-creates one of them must keep its `lwb_viha_*`, `lwb_bill_gap` and 4-argument `lwb_order_party` calls.**
+- Limits: sales reports use the party rate, so Luxury sale of these POs shows ₹5 a case more than the Tally bill, and so does the low margin warning. Kasar is not for Viha parties: use a Viha credit note. Credit limit screens outside Ledger & Outstanding use the Luxury bill.
+- Waiting for the CA: e-invoice, e-way bill, credit note rules, receiving money for Viha, and how the margin claim is booked.
+- Test: `tests/viha-billing`.
+
 ## Cash Sale: each buyer is a Retail party in Outstanding (24 Dec 2026)
 
 - Mohit: a Cash Sale buyer who has not paid must show in Outstanding by name and mobile, both compulsory; treat the buyer as Retail until a proper party is made. Before, all buyers shared one CASH SALE balance, so one buyer's payment closed another buyer's bill.

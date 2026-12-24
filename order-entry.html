@@ -842,7 +842,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261219nd"><link rel="stylesheet" href="po-gold-theme.css?v=20261206a">
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
-<script src="brand-filter.js"></script><script src="party-place.js?v=20261222a"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js?v=20261206s"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261223gs"></script>
+<script src="viha-lux.js?v=20261224v"></script><script src="brand-filter.js"></script><script src="party-place.js?v=20261222a"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js?v=20261206s"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261223gs"></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
 </head>
 
@@ -1392,12 +1392,39 @@ async function saveCashBuyer(orderId){
   return error ? "\n\nBuyer name / mobile not saved: " + (/lwb_set_order_cash_buyer/.test(error.message || "") ? "Cash Sale setup is pending." : (error.message || "database error")) : "";
 }
 
+/* Viha billing (viha-lux.js, lwb_viha_billing_setup.sql): "Viha Enterprise" asks which of its parties the PO is for; a Viha party
+   picked directly asks if the PO goes through Viha. Rates, grade, salesman, address follow the real party. */
+let vihaInfo = null;
+if(window.LWBViha) setTimeout(function wait(){ if(!db || !currentUser) return setTimeout(wait, 300); LWBViha.parties(db).then(v => { vihaInfo = v && v.live ? v : null; }); }, 0);
+const vihaKey = v => String(v || "").trim().toUpperCase();
+async function vihaRoute(party, quiet){
+  const back = () => { selectedParty = null; document.getElementById("customerName").value = ""; setPartyMenu(false); partyInfo("Choose the party again."); };
+  if(vihaKey(party.customer_name) === vihaKey(vihaInfo.party)){
+    const p = await LWBViha.askParty(vihaInfo);
+    clearTimeout(partySearchTimer); ++partyRequestId;   // a late party list must not cover the choice
+    if(!p) return back();
+    if(p === "self") return pickParty({...party, viha:"NO"}, quiet);
+    return pickParty({id:p.id, customer_name:p.name, viha:"VIHA"}, quiet);
+  }
+  const way = await LWBViha.askRoute(party.customer_name);
+  clearTimeout(partySearchTimer); ++partyRequestId;
+  if(!way) return back();
+  pickParty({...party, viha: way === "viha" ? "VIHA" : "LUXURY"}, quiet);
+}
+async function saveVihaChoice(orderId){
+  const way = selectedParty && selectedParty.viha;
+  if(!orderId || (way !== "LUXURY" && way !== "VIHA")) return "";
+  const {error} = await db.rpc("lwb_viha_order_set", {p_order:orderId, p_viha:way === "VIHA"});
+  return error ? "\n\nBilling firm (Viha / Luxury) not saved: " + (error.message || "database error") : "";
+}
+
 function pickParty(party, quiet) {
+  if(vihaInfo && !editOrder && !party.viha && (vihaKey(party.customer_name) === vihaKey(vihaInfo.party) || vihaInfo.parties.some(p => vihaKey(p.name) === vihaKey(party.customer_name)))) return vihaRoute(party, quiet);
   selectedParty = party;
   applyCashMode();
   if(!quiet && !editOrder) setTimeout(openOrderSetup, 0);
   document.getElementById("customerName").value = party.customer_name;
-  partyInfo("Selected from Party Master: " + (party.customer_code || party.customer_name));
+  partyInfo(party.viha === "VIHA" ? "Billed by VIHA ENTERPRISE, for " + party.customer_name : "Selected from Party Master: " + (party.customer_code || party.customer_name));
   setPartyMenu(false);
   loadPartyRates(party.customer_name).then(() => window.rateCardPreload && rateCardPreload()).then(() => { if(typeof paintProfit === "function") paintProfit(); });
   if (window.LWBPush){ pushShown = false; pushPending = null; LWBPush.load(party.customer_name); if (window.rateCardPacksLoad) rateCardPacksLoad(); }
@@ -2028,7 +2055,7 @@ function openOrderSetup(){
   const dlg = document.getElementById("setupDlg");
   if(!isPhone() || !selectedParty || dlg.open) return;
   document.getElementById("partyOptions").hidden = true;
-  document.getElementById("suTitle").textContent = selectedParty.customer_name || "Party";
+  document.getElementById("suTitle").textContent = (selectedParty.customer_name || "Party") + (selectedParty.viha === "VIHA" ? " · billed by VIHA ENTERPRISE" : "");
   const body = document.getElementById("setupBody");
   setupSlots = setupParts().map(el => { const slot = document.createComment("setup"); el.before(slot); body.append(el); return [slot, el]; });
   dlg.returnValue = "";
@@ -3133,7 +3160,7 @@ async function saveOrder(){
     await markWebOrderDone((createdOrder || (made.find(m => m.order && m.order.id) || {}).order || {}).id);
     const gateCashNote = await markGateCashDone((createdOrder || (made.find(m => m.order && m.order.id) || {}).order || {}).id);
     const priorityNote = slipNote + roiNote + pushNote + gateCashNote + (!createdOrder ? "" : (orderPriority === "NORMAL" ? "" : await saveOrderPriority(createdOrder.id))
-      + await saveOrderPickup(createdOrder.id, false)) + await saveCashBuyer(createdOrder?.id) + await saveCashBuyer(slipOrder?.id)
+      + await saveOrderPickup(createdOrder.id, false)) + await saveVihaChoice(createdOrder?.id) + await saveVihaChoice(slipOrder?.id) + await saveCashBuyer(createdOrder?.id) + await saveCashBuyer(slipOrder?.id)
       + await saveBillNote(createdOrder?.id) + await saveBillNote(slipOrder?.id);
 
     const sum = m => "Order No: " + m.orderNo + (m.slip ? " (" + slipName + " slip)" : "") +
