@@ -21,6 +21,12 @@
   const parseDmy=t=>{const m=String(t||"").trim().match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/);if(!m)return "";
     const y=m[3].length===2?"20"+m[3]:m[3],iso=y+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"),d=new Date(iso+"T12:00:00Z");
     return isNaN(d)||d.toISOString().slice(0,10)!==iso?"":iso};
+  // Cash Sale buyer (lwb_cash_sale_dues_setup.sql): walk-in customer as a Retail party "NAME (mobile)" until a real party is made.
+  const isBuyer=n=>/ \([6-9]\d{9}\)$/.test(String(n||"").trim());
+  const buyerOf=o=>o&&o.cash_buyer_name&&/^[6-9]\d{9}$/.test(o.cash_buyer_mobile||"")?String(o.cash_buyer_name).trim()+" ("+o.cash_buyer_mobile+")":"";
+  // Tag beside the name: Retail + goods taken but not billed yet (not in the ledger balance).
+  const retailTag=(party,unbilled)=>isBuyer(party)?' <span style="display:inline-block;background:#e8f0fb;color:#1a4a8a;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700;line-height:18px;white-space:nowrap" title="Cash Sale customer, no party made yet">Retail</span>'
+    +(unbilled>0.5?' <span style="display:inline-block;background:#fff3d6;color:#8a5a00;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700;line-height:18px;white-space:nowrap" title="Goods given, Tally bill not made yet">'+rs(unbilled)+' bill pending</span>':""):"";
   const NOTES=["500","200","100","50","20","10"];
   const MODES=[["CASH","Cash",""],["UPI","UPI","UTR / ref"],["BANK","Bank / RTGS","UTR / ref"],["CHEQUE","Cheque","Cheque no."]];
   const errText=e=>{const m=String((e&&e.message)||e||"");
@@ -47,11 +53,14 @@
     const parentByKey=new Map(groups.map(g=>[key(g.member),g.parent]));
     const parentOf=n=>{let v=String(n||"").trim();for(let i=0;i<4;i++){const p=parentByKey.get(key(v));if(!p||key(p)===key(v))break;v=p}return v};
     const parties=new Map();
-    const get=p=>{const k=key(p);if(!parties.has(k))parties.set(k,{party:p,bills:[],due:0,advance:0,opening:0,ret:0,members:[],billed:0,oldest:"",brands:{}});return parties.get(k)};
-    const slot=(x,c)=>{c=c||"";return x.brands[c]||(x.brands[c]={company_id:c,bills:[],due:0,advance:0,opening:0,ret:0,net:0,oldest:""})};
+    const get=p=>{const k=key(p);if(!parties.has(k))parties.set(k,{party:p,bills:[],due:0,advance:0,opening:0,ret:0,members:[],billed:0,unbilled:0,oldest:"",brands:{}});return parties.get(k)};
+    const slot=(x,c)=>{c=c||"";return x.brands[c]||(x.brands[c]={company_id:c,bills:[],due:0,advance:0,opening:0,ret:0,net:0,unbilled:0,oldest:""})};
     for(const o of d.orders||[]){
       o.parent=o.parent||parentOf(o.party);
-      if(!o.invoice_no)continue;
+      if(!o.invoice_no){
+        const v=r2(o.due);
+        if(v>0.5&&isBuyer(o.party)&&(/^(loaded|invoiced|delivered)$/i.test(String(o.status||""))||o.delivery)){const x=get(o.parent);x.unbilled=r2(x.unbilled+v);const b=slot(x,o.company_id);b.unbilled=r2((b.unbilled||0)+v)}
+        continue}
       const due=r2(o.due);
       const x=get(o.parent);x.billed+=Number(o.bill_amount)||0;
       if(due>0.5){x.bills.push(o);x.due+=due;if(!x.oldest||String(o.invoice_date)<x.oldest)x.oldest=String(o.invoice_date||"");
@@ -106,7 +115,7 @@
     return info;
   }
   // One brand of a party (id "" = money / bills with no brand). Same shape as a party, with its name and bill names.
-  const EMPTY={bills:[],due:0,advance:0,opening:0,ret:0,net:0,other:0,extra:[],oldest:""};
+  const EMPTY={bills:[],unbilled:0,due:0,advance:0,opening:0,ret:0,net:0,other:0,extra:[],oldest:""};
   function slice(x,c){if(!x)return null;const b=x.brands&&x.brands[c||""]||EMPTY;return {...b,company_id:c||"",party:x.party,members:x.members,brands:x.brands}}
   // ONE outstanding for every screen (Mohit, 24 Nov 2026: Dashboard ₹69.82 L vs Ledger & Outstanding ₹32.14 L).
   // Same rule as Ledger & Outstanding "To collect": per party (brand slice when c is given)
@@ -142,7 +151,7 @@
   const savedBrand=()=>{try{return localStorage.getItem("lwbBrand")||""}catch(e){return ""}};
   // One balance per party: bills due + opening − money not yet set against bills.
   // > 0 = still to collect, < 0 = advance (we hold the party's money).
-  const balText=p=>{if(!p)return "";const n=r2(p.net!=null?p.net:p.due+(p.opening||0)-p.advance-(p.ret||0));return n>0.5?"due "+rs(n):n<-0.5?"advance "+rs(-n):"settled"};
+  const balText=p=>{if(!p)return "";const n=r2(p.net!=null?p.net:p.due+(p.opening||0)-p.advance-(p.ret||0));const u=p.unbilled>0.5?rs(p.unbilled)+" bill pending":"";return n>0.5||n<-0.5?(n>0?"due "+rs(n):"advance "+rs(-n))+(u?" · "+u:""):u||"settled"};
   const billNames=o=>(o.bills||[]).length?(o.bills||[]).map(b=>(b.firm||o.party)+" · "+b.no+((o.bills||[]).length>1?" · "+rs(b.amount):"")).join("\n"):(o.invoice_no||"");
 
   /* ---------- styles (once) ---------- */
@@ -474,7 +483,7 @@
     pin.value=party;
     if(o.party&&o.lockParty){pin.disabled=true}
     function drawList(){const v=key(pin.value);shown=names.filter(n=>!v||key(n).includes(v)||(info.parties.get(key(n))||{members:[]}).members.some(m=>key(m).includes(v))).slice(0,40);hi=0;
-      list.innerHTML=shown.map((n,i)=>{const x=info.parties.get(key(n));return `<button type="button" data-i="${i}"${i?"":' class="on"'}><span>${esc(n)}${x&&x.members.length?`<small style="display:block">${esc(x.members.slice(0,4).join(", "))}${x.members.length>4?" …":""}</small>`:""}</span><small>${(y=>y&&(y.due>0.5||y.advance>0.5||y.opening)?balText(y):"")(bOf(x))}</small></button>`}).join("")||'<p class="hint" style="padding:9px">Not in the Party Master</p>';
+      list.innerHTML=shown.map((n,i)=>{const x=info.parties.get(key(n));return `<button type="button" data-i="${i}"${i?"":' class="on"'}><span>${esc(n)}${x&&x.members.length?`<small style="display:block">${esc(x.members.slice(0,4).join(", "))}${x.members.length>4?" …":""}</small>`:""}</span><small>${(y=>y&&(y.due>0.5||y.advance>0.5||y.opening||y.unbilled>0.5)?balText(y):"")(bOf(x))}</small></button>`}).join("")||'<p class="hint" style="padding:9px">Not in the Party Master</p>';
       list.hidden=false;list.querySelectorAll("[data-i]").forEach(b=>b.onmousedown=e=>{e.preventDefault();pick(shown[Number(b.dataset.i)])})}
     function pick(n){party=n;pin.value=n;list.hidden=true;manual=new Map();if(!o.brand||!brand)pickDefaultBrand();drawAll()}
     pin.onfocus=drawList;pin.oninput=()=>{party="";drawList();drawAll()};
@@ -627,8 +636,8 @@
   const SKIP=new Set("RG M S MS MESSRS SHREE SHRI SRI THE".split(" "));
   const core=v=>key(v).split(" ").filter(w=>w&&!SKIP.has(w)).join("");
   // -> the other main party with bills / opening and the same core name, or null
-  function lookalike(info,name){if(!info||!info.parties||!name)return null;const k=key(name),c=core(name);if(c.length<4)return null;
-    let best=null;for(const x of info.parties.values()){if(key(x.party)===k)continue;
+  function lookalike(info,name){if(!info||!info.parties||!name||isBuyer(name))return null;const k=key(name),c=core(name);if(c.length<4)return null;
+    let best=null;for(const x of info.parties.values()){if(key(x.party)===k||isBuyer(x.party))continue;
       if(core(x.party)!==c&&!(x.members||[]).some(m=>core(m)===c))continue;
       if(!(x.bills.length||Math.abs(x.opening)>0.5||x.due>0.5))continue;
       if(!best||x.bills.length+Math.abs(x.net)>best.bills.length+Math.abs(best.net))best=x}
@@ -641,5 +650,5 @@
   // Brand of a bill to make (Mohit, 23 Nov 2026, LXY-00560): a PO whose brand is not known (SKU not matched, or lines of
   // two brands, company_id NULL) shows under every brand, so it never drops off the to-do list when a brand is picked.
   const makeInBrand=(o,b)=>!b||!o.company_id||o.company_id===b;
-  window.LWBPartyPay={load,applyLedger,open,changeDate,dateLogText,needsBill,makeInBrand,billNames,balText,key,rs,dmy,errText,slice,activeBrands,lookalike,core,outstanding,byBrand};
+  window.LWBPartyPay={isBuyer,buyerOf,retailTag,load,applyLedger,open,changeDate,dateLogText,needsBill,makeInBrand,billNames,balText,key,rs,dmy,errText,slice,activeBrands,lookalike,core,outstanding,byBrand};
 })();
