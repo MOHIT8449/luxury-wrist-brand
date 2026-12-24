@@ -136,9 +136,13 @@ def erp_opened(what):
             return print(what, "->", top[0])
         time.sleep(1)
     shot("failed")
-    raise SystemExit(f"ERP did not open: {what}: {top and top[0]}")
+    seen = re.findall(r".*(?:ResumedActivity|\* Hist).*", adb("shell", "dumpsys", "activity", "activities"))
+    raise SystemExit(f"ERP did not open: {what}\n" + "\n".join(seen[:15]))
 
 
+# Chrome without its first-run questions, as on a phone in use
+adb("shell", "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line")
+adb("shell", "am", "set-debug-app", "--persistent", "com.android.chrome")
 adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_BACKGROUND_LOCATION")
 adb("shell", "appops", "set", PKG, "USE_FULL_SCREEN_INTENT", "allow")
 adb("shell", "svc", "wifi", "disable"); adb("shell", "svc", "data", "disable")
@@ -150,7 +154,7 @@ location(True)
 start(); erp_opened("Location on")
 location(False); time.sleep(1)
 icon(); find("Turn on location", 40); shot("14-location-off-again")
-adb("shell", "pm", "clear", PKG); link(); erp_opened("Link, nobody signed in")
+adb("shell", "pm", "clear", PKG); adb("shell", "am", "force-stop", "com.android.chrome"); time.sleep(2); link(); erp_opened("Link, nobody signed in")
 location(True); adb("shell", "svc", "wifi", "enable"); adb("shell", "svc", "data", "enable")
 
 # 5. Small phone and large letters: the button stays reachable
