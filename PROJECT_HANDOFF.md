@@ -6,7 +6,7 @@
 - `lwb_cash_sale_dues_setup.sql`: money party of a Cash Sale PO = `BUYER NAME (mobile)`, from `lwb_order_party(customer_name, buyer, mobile)`. `orders.customer_name` stays CASH SALE. The live money functions are patched in place; **a later setup file that re-creates one of them must keep `lwb_order_party(...)`** (list in the file).
 - Key is name + mobile, not mobile alone: staff numbers are used for several buyers.
 - Payment on plain CASH SALE is refused. A Cash Sale PO can not be loaded without buyer name + 10-digit mobile, and the buyer is fixed once money has come (trigger `trg_lwb_orders_cash_buyer`). "Collect payment" task goes to the Sales Head of the buyer's last PO.
-- Old CASH SALE receipts were moved to the buyer they were paid for (list at the end of the file), wrong splits cancelled. Total outstanding is unchanged.
+- Old CASH SALE receipts, the goods return and refund of LXY-01371 were moved to the buyer they belong to (list at the end of the file), wrong splits cancelled. A refund on plain CASH SALE is refused too. Total outstanding is unchanged.
 - Goods given but not billed show as "bill pending" beside the name and on the PO list chip; they are not in the ledger total. `LWBPartyPay.isBuyer / buyerOf / retailTag` in `party-pay.js`.
 - Tally bill name of these POs stays CASH SALE. A proper party made later: Party groups, put `BUYER NAME (mobile)` under it.
 - Test: `tests/cash-sale-dues`.

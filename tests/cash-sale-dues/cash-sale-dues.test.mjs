@@ -30,9 +30,11 @@ const stub=(n,body)=>db.exec(`CREATE OR REPLACE FUNCTION public.${n}() RETURNS t
 for(const n of ['lwb_party_bills','lwb_party_receive_kasar','lwb_kasar_list','lwb_party_return_form','lwb_party_return_save','lwb_payment_claim_same','lwb_bank_line_party'])
   await stub(n,'SELECT o.customer_name FROM public.orders o LIMIT 1');
 await stub('lwb_payment_claim_save',"SELECT $$IF v_party = '' THEN RAISE EXCEPTION 'Choose the party'; END IF;$$::text");
+await stub('lwb_acc_party_refund',"SELECT $$IF coalesce(v_parent,'') = '' THEN RAISE EXCEPTION 'Pick the party'; END IF;$$::text");
 await stub('lwb_task_os_sync',"SELECT 'SET owner = public.lwb_appr_head(p.sm, p.party)'::text");
 await db.exec(`CREATE OR REPLACE FUNCTION public.lwb_sales_outstanding() RETURNS bigint LANGUAGE sql AS $s$
   SELECT count(*) FROM public.lwb_tally_bill_rows(400) r JOIN public.orders o ON o.id = r.order_id WHERE r.invoice_no IS NOT NULL; $s$;
+CREATE TABLE public.lwb_party_returns(id uuid,party text,order_id uuid,amount numeric);
 CREATE TABLE public.lwb_party_trim_log(order_id uuid,receipt_id uuid,old_alloc_id uuid,old_amount numeric,new_alloc_id uuid,new_amount numeric);
 ALTER TABLE public.lwb_party_allocs ALTER id SET DEFAULT gen_random_uuid(), ALTER created_at SET DEFAULT clock_timestamp();
 ALTER TABLE public.lwb_tally_payments ALTER id SET DEFAULT gen_random_uuid(), ALTER created_at SET DEFAULT clock_timestamp();
@@ -63,18 +65,33 @@ for(const [no,n,m,amt,inv] of [['LXY-01371','BUYER A','9000000001',11880,'1'],['
   ['LXY-00652','BUYER E','9000000005',2260,'4'],['LXY-00710','BUYER E','9000000006',1020,'5']]){old[no]=await po(no,'CASH SALE',amt,n,m);if(inv)await bill(old[no],inv,amt)}
 const setRc=(r,p)=>db.query(`WITH a AS (UPDATE lwb_party_allocs SET receipt_id=$2 WHERE receipt_id=$1) UPDATE lwb_tally_payments SET receipt_id=$2 WHERE receipt_id=$1`,[r.receipt_id,p+'-0000-4000-8000-000000000000']);
 await setRc(await pay('CASH SALE',11800),'1e6fffca');await setRc(await pay('CASH SALE',3280),'92c12277');await setRc(await pay('CASH SALE',6800),'2b746d86');
+// as on live 24/12: buyer A returned goods of 6,600 and got the cash back, taken out of A's and D's receipts
+await db.query("UPDATE lwb_tally_payments SET amount=11880 WHERE receipt_id::text like '1e6fffca%'");
+await db.query("INSERT INTO lwb_tally_notes(id,order_id,kind,note_no,note_date,amount,created_at) VALUES (u('n'),$1,'CREDIT','R1',current_date,6600,now())",[old['LXY-01371']]);
+await db.query("INSERT INTO lwb_party_returns VALUES (u('r'),'CASH SALE',$1,6600)",[old['LXY-01371']]);
+await db.exec(`UPDATE lwb_party_allocs a SET cancelled_at=now() FROM orders o WHERE o.id=a.order_id AND o.order_no='LXY-01371';
+INSERT INTO lwb_party_allocs(receipt_id,order_id,amount,created_by) SELECT '1e6fffca-0000-4000-8000-000000000000',id,5280,u('acc') FROM orders WHERE order_no='LXY-01371';
+INSERT INTO lwb_party_refunds(id,party,company_id,refund_date,amount,mode,created_by,created_at) VALUES ('0904d7cf-0000-4000-8000-000000000000','CASH SALE',u('c1'),current_date,6600,'CASH',u('acc'),now());
+INSERT INTO lwb_party_allocs(receipt_id,refund_id,amount,created_by) VALUES ('1e6fffca-0000-4000-8000-000000000000','0904d7cf-0000-4000-8000-000000000000',6520,u('acc')),('2b746d86-0000-4000-8000-000000000000','0904d7cf-0000-4000-8000-000000000000',80,u('acc'));`);
+const br=await po('LXY-6','CASH SALE',50,'HARI (SHOP)','9000000011','approved');
 const shop=await po('LXY-1','SHOP ONE',5000);await bill(shop,'9',5000);await pay('SHOP ONE',2000);
 const before=await bal();
 await db.exec(setup);
 const src=async()=>(await one("select md5(string_agg(prosrc,'' order by proname)) m from pg_proc where proname like 'lwb%'")).m;
 const h=await src(),b1=await bal();await db.exec(setup);
 
-test('before: one CASH SALE balance hides who owes',()=>assert.deepEqual(before,{'CASH SALE':-5290,'SHOP ONE':3000}));
+test('before: one CASH SALE balance hides who owes',()=>assert.deepEqual(before,{'CASH SALE':-5370,'SHOP ONE':3000}));
 test('after: each buyer has own balance, old receipts are on the right buyer, total is the same',async()=>{
-  assert.deepEqual(b1,{'BUYER A (9000000001)':80,'BUYER B (9000000002)':1100,'BUYER C (9000000003)':330,'BUYER D (9000000004)':-6800,'SHOP ONE':3000});
+  assert.deepEqual(b1,{'BUYER B (9000000002)':1100,'BUYER C (9000000003)':330,'BUYER D (9000000004)':-6800,'SHOP ONE':3000});
   assert.equal(Object.values(b1).reduce((a,v)=>a+v),Object.values(before).reduce((a,v)=>a+v));
   assert.equal(Number((await one("select sum(x.amount) a from jsonb_to_recordset(lwb_party_billing(400)->'advance_b') x(parent text,amount numeric) where x.parent like 'BUYER D%'")).a),6800); // paid, bill not made: advance
   assert.equal((await one("select party_type t from lwb_customer_master where is_cash_sale")).t,'RT');
+});
+test('refund and return go to the same buyer, out of own receipt only',async()=>{
+  assert.equal((await one("select party p from lwb_party_refunds")).p,'BUYER A (9000000001)');assert.equal((await one("select party p from lwb_party_returns")).p,'BUYER A (9000000001)');
+  const a=(await db.query("select left(receipt_id::text,8) r,amount::int a from lwb_party_allocs where refund_id is not null and cancelled_at is null")).rows;assert.deepEqual(a,[{r:'1e6fffca',a:6600}]);
+  assert.equal(Number((await one("select lwb_order_tally_due($1) d",[old['LXY-01371']])).d),0);
+  assert.equal((await one("select cash_buyer_name n from orders where id=$1",[br])).n,'HARI SHOP');
 });
 test('safe to run again',async()=>{assert.equal(await src(),h);assert.deepEqual(await bal(),b1)});
 test('bill made later is closed by the same buyer\'s advance only',async()=>{

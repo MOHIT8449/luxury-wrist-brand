@@ -66,6 +66,9 @@ BEGIN
 END;
 $fn$;
 REVOKE ALL ON FUNCTION public.lwb_orders_cash_buyer_guard() FROM PUBLIC, anon, authenticated;
+-- names saved before this check: brackets would mix up with the mobile's brackets
+UPDATE public.orders SET cash_buyer_name = btrim(regexp_replace(upper(cash_buyer_name), '[[:space:]()]+', ' ', 'g'))
+WHERE cash_buyer_name IS DISTINCT FROM btrim(regexp_replace(upper(cash_buyer_name), '[[:space:]()]+', ' ', 'g'));
 DROP TRIGGER IF EXISTS trg_lwb_orders_cash_buyer ON public.orders;
 CREATE TRIGGER trg_lwb_orders_cash_buyer BEFORE INSERT OR UPDATE OF customer_name, status, cash_buyer_name, cash_buyer_mobile ON public.orders
   FOR EACH ROW EXECUTE FUNCTION public.lwb_orders_cash_buyer_guard();
@@ -102,6 +105,9 @@ BEGIN
     ('lwb_payment_claim_save', $a$IF v_party = '' THEN RAISE EXCEPTION 'Choose the party'; END IF;$a$,
      $b$IF v_party = '' THEN RAISE EXCEPTION 'Choose the party'; END IF;
   IF public.lwb_is_cash_sale_party(v_party) THEN RAISE EXCEPTION 'Cash Sale: pick the buyer (name and mobile), not CASH SALE.'; END IF;$b$),
+    ('lwb_acc_party_refund', $a$IF coalesce(v_parent,'') = '' THEN RAISE EXCEPTION 'Pick the party'; END IF;$a$,
+     $b$IF coalesce(v_parent,'') = '' THEN RAISE EXCEPTION 'Pick the party'; END IF;
+  IF public.lwb_is_cash_sale_party(v_parent) THEN RAISE EXCEPTION 'Cash Sale: pick the buyer (name and mobile), not CASH SALE.'; END IF;$b$),
     -- Cash Sale goods taken but not billed yet: shown beside the buyer (never added to the ledger balance)
     ('lwb_sales_outstanding', $a$WHERE r.invoice_no IS NOT NULL;$a$,
      $b$WHERE r.invoice_no IS NOT NULL
@@ -174,6 +180,20 @@ BEGIN
     UPDATE public.lwb_party_allocs a SET cancelled_at = now(), cancelled_by = a.created_by
     WHERE a.receipt_id = r.receipt_id AND a.cancelled_at IS NULL AND a.order_id IS NOT NULL
       AND NOT EXISTS (SELECT 1 FROM public.orders o WHERE o.id = a.order_id AND o.order_no = ANY (r.nos));
+  END LOOP;
+
+  -- goods return against a PO: same buyer
+  UPDATE public.lwb_party_returns pr SET party = public.lwb_order_party(o.customer_name, o.cash_buyer_name, o.cash_buyer_mobile)
+  FROM public.orders o WHERE o.id = pr.order_id AND public.lwb_is_cash_sale_party(pr.party) AND public.lwb_is_cash_sale_party(o.customer_name);
+
+  -- cash given back on 24/12 for the goods return of LXY-01371 (same amount, entered with it): out of that buyer's receipt only
+  FOR r IN SELECT f.id, f.amount, f.created_by, g.receipt_id, public.lwb_order_party(o.customer_name, o.cash_buyer_name, o.cash_buyer_mobile) AS buyer
+           FROM public.lwb_party_refunds f JOIN lwb_cash_go g ON left(g.receipt_id::text, 8) = '1e6fffca'
+           JOIN public.orders o ON o.order_no = 'LXY-01371'
+           WHERE left(f.id::text, 8) = '0904d7cf' AND f.cancelled_at IS NULL AND public.lwb_is_cash_sale_party(f.party) LOOP
+    UPDATE public.lwb_party_refunds SET party = r.buyer WHERE id = r.id;
+    UPDATE public.lwb_party_allocs SET cancelled_at = now(), cancelled_by = r.created_by WHERE refund_id = r.id AND cancelled_at IS NULL;
+    INSERT INTO public.lwb_party_allocs (receipt_id, refund_id, amount, created_by) VALUES (r.receipt_id, r.id, r.amount, r.created_by);
   END LOOP;
 
   -- the bill it closes
