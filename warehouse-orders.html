@@ -469,17 +469,39 @@
     /* Print PO = the Rajnigandha quick slip look (Mohit, 20 Nov 2026): 3 inch strip, black on white. */
     #poPrintArea.po-slip {width:3in;box-sizing:border-box;padding:.08in .1in;background:#fff;color:#000;font:11px/1.25 Arial,Helvetica,sans-serif}
     #poPrintArea.po-slip .po-bulk-page+.po-bulk-page {padding-top:.08in}
+    /* Trip summary slip: compact, one line per name (fitSlipPage makes a long name smaller) */
+    #poPrintArea.po-slip .one {display:block;white-space:nowrap}
+    #poPrintArea.po-slip .tsum {font-size:10.5px;line-height:1.15}
+    #poPrintArea.po-slip .tsum table {table-layout:fixed}
+    #poPrintArea.po-slip .tsum th.r {width:.5in}
+    #poPrintArea.po-slip .tsum td {padding:1.5px 0;border-bottom:1px dotted #999}
+    #poPrintArea.po-slip .tsum td.r {font-size:1.1em;font-weight:800}
+    #poPrintArea.po-slip .tsum small {display:block;font-size:8.5px}
+    #poPrintArea.po-slip .tsum .dash {margin:2px 0}
+    #poPrintArea.po-slip .tsum .tot {font-size:1.15em;padding:2px 0;margin-top:2px}
+    /* Trip summary highlight: black title band + SKU / party / qty counts, this page's own count in black */
+    #poPrintArea .tband,#poPrintArea .tcount .on {background:#000!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    #poPrintArea .tband {display:flex;justify-content:space-between;align-items:baseline;padding:3px 6px;font-size:14px;font-weight:800;letter-spacing:.4px}
+    #poPrintArea .tband span {font-size:10.5px;letter-spacing:0}
+    #poPrintArea .tcount {display:grid;grid-template-columns:repeat(3,1fr);border:2px solid #000;margin:0 0 3px;text-align:center;line-height:1.1}
+    #poPrintArea .tcount div {padding:2px 3px 3px}
+    #poPrintArea .tcount div+div {border-left:2px solid #000}
+    #poPrintArea .tcount b {display:block;font-size:19px;font-weight:800;color:inherit}
+    #poPrintArea .tcount small {display:block;font-size:9px;font-weight:700;color:inherit;text-transform:uppercase}
+    #poPrintArea.po-a5 .tcount {margin:2.5mm 0 0}
+    #poPrintArea.po-a5 .tcount b {font-size:18pt}
+    #poPrintArea.po-a5 .tcount small {font-size:8pt}
     #poPrintArea.po-slip .row {display:flex;justify-content:space-between;gap:6px}
     #poPrintArea.po-slip .party {font-weight:800;font-size:1.12em;overflow-wrap:anywhere}
     #poPrintArea.po-slip .addr {overflow-wrap:anywhere}
     #poPrintArea.po-slip .dash {border-top:1px dashed #000;margin:4px 0}
     #poPrintArea.po-slip table {width:100%;min-width:0;border-collapse:collapse}
     #poPrintArea.po-slip th {background:none!important;color:#000!important;font-size:.88em;font-weight:700;text-align:left;border-bottom:1px solid #000;padding:1px 0;text-transform:none;letter-spacing:0}
-    #poPrintArea.po-slip td {padding:2px 0;vertical-align:top;border:0;overflow-wrap:anywhere}
+    #poPrintArea.po-slip td {padding:1px 0;line-height:1.15;vertical-align:top;border:0;overflow-wrap:anywhere}
     #poPrintArea.po-slip td.r,#poPrintArea.po-slip th.r {text-align:right;padding-left:4px;white-space:nowrap}
     #poPrintArea.po-slip .tot {display:flex;justify-content:space-between;font-weight:800;font-size:1.3em;border-top:2px solid #000;border-bottom:2px solid #000;padding:3px 0;margin-top:4px}
     #poPrintArea.po-slip .note {margin-top:4px;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere}
-    #poPrintArea.po-slip .sign {display:flex;justify-content:flex-end;margin-top:.28in;font-size:.82em}
+    #poPrintArea.po-slip .sign {display:flex;justify-content:flex-end;margin-top:.24in;font-size:.82em}
     #poPrintArea.po-slip .sign span {border-top:1px solid #000;padding-top:2px;width:55%;text-align:center}
     #poPrintArea .po-bulk-page:last-child {break-after:auto;page-break-after:auto}
     @media(max-width:760px){.po-grid{grid-template-columns:1fr 1fr}}
@@ -558,7 +580,7 @@
       #poPrintArea .pa-sum .pa-grand {background:var(--pa-tint)!important;border-top:1.2pt solid var(--pa-ink)!important}
       #poPrintArea .pa-sum .pa-grand label {color:var(--pa-ink);font-weight:800}
       #poPrintArea .pa-sum .pa-grand b {font-size:12pt;color:var(--pa-ink)}
-      /* Whole trip: page 1 = total qty of every SKU + the parties; each PO follows on its own page */
+      /* Whole trip: page 1 = total qty of every SKU, page 2 = the parties; each PO follows on its own page */
       #poPrintArea .pt-dl {display:grid;grid-template-columns:1fr 1fr;gap:.6mm 4mm;margin:2.5mm 0;font-size:8.8pt;font-weight:700}
       #poPrintArea .pt-dl span {display:block;overflow-wrap:anywhere}
       #poPrintArea .pt-dl small {color:#555;font-size:7.5pt;font-weight:600;margin-right:1.5mm}
@@ -566,8 +588,9 @@
       #poPrintArea .pt-h {margin:3mm 0 1mm;font-size:8pt;font-weight:800;letter-spacing:.5pt;text-transform:uppercase;color:var(--pa-ink)}
       #poPrintArea.po-a5 .pt-tbl th.l,#poPrintArea.po-a5 .pt-tbl td.l {text-align:left}
       #poPrintArea.po-a5 .pt-tbl th:last-child:not(.pt-tk),#poPrintArea.po-a5 .pt-tbl td:last-child:not(.pt-tk) {width:auto;text-align:right}
+      #poPrintArea.po-a5 .pt-tbl td {padding-top:.8mm;padding-bottom:.8mm}
       #poPrintArea .pt-tbl td.pt-all {font-size:10.5pt;font-weight:800}
-      #poPrintArea .pt-tbl tr.pt-sum td {border-top:1.2pt solid var(--pa-ink);border-bottom:0;background:var(--pa-tint)!important;font-weight:800;color:var(--pa-ink)}
+      #poPrintArea.po-a5 .pt-tbl tbody tr.pt-sum td {border-top:1.2pt solid var(--pa-ink);border-bottom:0;background:var(--pa-tint)!important;font-weight:800;color:var(--pa-ink)}
       #poPrintArea .pa-note {margin-top:2.5mm;border-left:1.6pt solid var(--pa-gold);background:#f5f7f9!important;padding:1.5mm 2.5mm;font-size:9pt;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid}
       #poPrintArea .pa-note b {display:block;font-size:7pt;color:var(--pa-ink);text-transform:uppercase;letter-spacing:.4pt;margin-bottom:.5mm}
     }
@@ -4672,7 +4695,7 @@ async function bulkPrint() {
 }
 
 /* Whole trip in one print (Mohit, 23 Dec 2026): one vehicle delivers to many parties, so Print gives page 1 = total qty of
-   every SKU of the trip + the parties, then each party's PO exactly as Print PO makes it.
+   every SKU of the trip, page 2 = the parties with their total, then each party's PO exactly as Print PO makes it.
    The trip is dispatch_assignments.trip_id. The parties follow drop_no (the delivery order the office sets) when every PO
    of the trip has one; else the PO number, and then the print does not call it a delivery order. */
 async function tripOrder(list, rows) {
@@ -4714,7 +4737,7 @@ async function tripOfPo(id) {
   } catch (e) { return null; }
 }
 
-// "all" = summary + every PO, "summary" = page 1 only, "other" = the second choice of the caller, "" = closed.
+// "all" = summary + every PO, "summary" = the two summary pages only, "other" = the second choice of the caller, "" = closed.
 function askTripPrint(set, { title, other }) {
   const dlg = document.getElementById("tripPrintDlg");
   dlg.innerHTML = `<div class="tp-in"><div class="tp-hd"><div><h3 id="tpTitle">${escapeHtml(title)}</h3>
@@ -4760,7 +4783,8 @@ function tripSkus(parts) {
   return [...by.values()];
 }
 
-async function tripSummaryHtml(parts, set) {
+// Two pages (Mohit, 24 Dec 2026): [every SKU with its total, every party with its total].
+async function tripSummaryPages(parts, set) {
   const safe = v => escapeHtml(v == null ? "" : String(v));
   const qty = v => safe(number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 }));
   let skus = tripSkus(parts);
@@ -4771,25 +4795,34 @@ async function tripSummaryHtml(parts, set) {
   const head = set.oneTrip ? "TRIP SUMMARY" : "PO SUMMARY";
   const now = safe(formatDateTime(new Date().toISOString()).replace(/\/\d{4}/, ""));
   const stops = set.ordered ? "Delivery order" : "Parties";
-  if (parts[0].cls === "po-slip") return "<div class='row'><span><b>" + head + "</b>" + (set.tripNo ? " " + safe(set.tripNo) : "") + "</span><span>" + now + "</span></div>" +
-    (veh ? "<div>Vehicle: <b>" + safe(veh) + "</b></div>" : "") + (drv ? "<div>Driver: <b>" + safe(drv) + "</b></div>" : "") +
-    "<div class='dash'></div><table><thead><tr><th>SKU</th><th class='r'>Total qty</th></tr></thead><tbody>" +
-    skus.map(x => "<tr><td>" + safe(x.sku_name) + "</td><td class='r'><b>" + qty(x.qty) + "</b></td></tr>").join("") + "</tbody></table>" +
-    "<div class='tot'><span>TOTAL</span><span>" + qty(total) + " " + (total === 1 ? "case" : "cases") + "</span></div>" +
-    "<div class='dash'></div><table><thead><tr><th>" + stops + "</th><th class='r'>Qty</th></tr></thead><tbody>" +
-    parts.map((p, i) => "<tr><td>" + (i + 1) + ". <b>" + safe(p.order.customer_name) + "</b><br>" + safe(p.order.order_no) + "</td><td class='r'>" + qty(sumOf(p)) + "</td></tr>").join("") + "</tbody></table>";
+  const items = p => p.lines.length;
+  const nParty = new Set(parts.map(p => String(p.order.customer_name || "").trim().toUpperCase())).size; // two POs of one party = one party
+  // How many SKUs and parties this trip has; the page's own count is black (Mohit, 24 Dec 2026).
+  const count = page => "<div class='tcount'>" + [["skus", skus.length, skus.length === 1 ? "SKU" : "SKUs"], ["parties", nParty, nParty === 1 ? "Party" : "Parties"], ["", qty(total), total === 1 ? "Case" : "Cases"]]
+    .map(([k, n, t]) => "<div" + (k === page ? " class='on'" : "") + "><b>" + n + "</b><small>" + t + "</small></div>").join("") + "</div>";
+  if (parts[0].cls === "po-slip") {
+    const top = page => "<div class='tsum'><div class='tband'><b>" + head + "</b><span>" + safe(set.tripNo || "") + "</span></div>" + count(page) +
+      "<div class='row'><span>" + (page === "skus" ? "All SKUs" : "All parties") + "</span><span>" + now + "</span></div>" +
+      (veh || drv ? "<b class='one'>" + safe([veh, drv].filter(Boolean).join(" · ")) + "</b>" : "") + "<div class='dash'></div>";
+    const tot = "</tbody></table><div class='tot'><span>TOTAL</span><span>" + qty(total) + " " + (total === 1 ? "case" : "cases") + "</span></div></div>";
+    return [top("skus") + "<table><thead><tr><th>SKU</th><th class='r'>Total qty</th></tr></thead><tbody>" +
+        skus.map(x => "<tr><td><span class='one'>" + safe(x.sku_name) + "</span></td><td class='r'>" + qty(x.qty) + "</td></tr>").join("") + tot,
+      top("parties") + "<table><thead><tr><th>" + stops + "</th><th class='r'>Qty</th></tr></thead><tbody>" +
+        parts.map((p, i) => "<tr><td><b class='one'>" + (i + 1) + ". " + safe(p.order.customer_name) + "</b><small>" + safe(p.order.order_no) + " · " + items(p) + (items(p) === 1 ? " SKU" : " SKUs") + "</small></td><td class='r'>" + qty(sumOf(p)) + "</td></tr>").join("") + tot];
+  }
   const line = (label, v) => "<span><small>" + label + "</small>" + (v ? safe(v) : "<i></i>") + "</span>";
   const cols = parts.length <= 4; // qty per party beside the total while it fits A5
-  return "<div class='pa-band'><div class='pa-title'><h1>" + head + "</h1><p>" + parts.length + " POs · " + skus.length + " SKUs</p></div>" +
+  const top = "<div class='pa-band'><div class='pa-title'><h1>" + head + "</h1><p>" + parts.length + " POs · " + skus.length + " SKUs</p></div>" +
       "<div class='pa-no'>" + (set.tripNo ? "<div><small>Trip No.</small><b>" + safe(set.tripNo) + "</b></div>" : "") + "<div><small>Printed</small><b>" + now + "</b></div></div></div>" +
-    "<div class='pt-dl'>" + line("Vehicle No.", veh) + line("Godown Manager", gm) + line("Driver", [drv, mob].filter(Boolean).join(" · ")) + "</div>" +
-    "<div class='pt-h'>" + stops + "</div><table class='pa-items pt-tbl'><thead><tr><th>No.</th><th>Party</th><th class='l'>Order No.</th><th>Qty</th></tr></thead><tbody>" +
-    parts.map((p, i) => "<tr><td>" + (i + 1) + "</td><td>" + safe(p.order.customer_name) + "</td><td class='l'>" + safe(p.order.order_no) + "</td><td class='num'>" + qty(sumOf(p)) + "</td></tr>").join("") + "</tbody></table>" +
-    "<div class='pt-h'>All SKUs together</div><table class='pa-items pt-tbl'><thead><tr><th>Sr</th><th>SKU / Product</th>" +
+    "<div class='pt-dl'>" + line("Vehicle No.", veh) + line("Godown Manager", gm) + line("Driver", [drv, mob].filter(Boolean).join(" · ")) + "</div>";
+  return [top + count("skus") + "<div class='pt-h'>All SKUs together</div><table class='pa-items pt-tbl'><thead><tr><th>Sr</th><th>SKU / Product</th>" +
     (cols ? parts.map((p, i) => "<th>No. " + (i + 1) + "</th>").join("") : "") + "<th>Total Qty</th><th class='pt-tk'>Loaded</th></tr></thead><tbody>" +
     skus.map((x, i) => "<tr><td>" + (i + 1) + "</td><td>" + safe(x.sku_name) + "</td>" + (cols ? x.per.map(q => "<td class='num'>" + (q ? qty(q) : "") + "</td>").join("") : "") +
       "<td class='num pt-all'>" + qty(x.qty) + "</td><td class='pa-tick pt-tk'><span></span></td></tr>").join("") +
-    "<tr class='pt-sum'><td></td><td>TOTAL</td>" + (cols ? parts.map(p => "<td class='num'>" + qty(sumOf(p)) + "</td>").join("") : "") + "<td class='num pt-all'>" + qty(total) + "</td><td class='pt-tk'></td></tr></tbody></table>";
+    "<tr class='pt-sum'><td></td><td>TOTAL</td>" + (cols ? parts.map(p => "<td class='num'>" + qty(sumOf(p)) + "</td>").join("") : "") + "<td class='num pt-all'>" + qty(total) + "</td><td class='pt-tk'></td></tr></tbody></table>",
+    top + count("parties") + "<div class='pt-h'>" + stops + "</div><table class='pa-items pt-tbl'><thead><tr><th>No.</th><th>Party</th><th class='l'>Order No.</th><th>SKUs</th><th>Total Qty</th></tr></thead><tbody>" +
+    parts.map((p, i) => "<tr><td>" + (i + 1) + "</td><td><span style='white-space:nowrap;font-size:" + Math.min(9.3, 300 / String(p.order.customer_name || "-").length).toFixed(1) + "pt'>" + safe(p.order.customer_name) + "</span></td><td class='l'>" + safe(p.order.order_no) + "</td><td class='num'>" + items(p) + "</td><td class='num pt-all'>" + qty(sumOf(p)) + "</td></tr>").join("") +
+    "<tr class='pt-sum'><td></td><td>TOTAL</td><td></td><td></td><td class='num pt-all'>" + qty(total) + "</td></tr></tbody></table>"];
 }
 
 async function printPoSet(list, { summary = false, only = false, set = null }) {
@@ -4812,14 +4845,14 @@ async function printPoSet(list, { summary = false, only = false, set = null }) {
     renderSelBar();
   }
   if (parts.length !== list.length) {
-    showMessage("Print stopped: " + parts.length + " of " + list.length + " PO ready. Check the PO that failed.", "error");
+    showMessage("Print stopped at " + (list[parts.length].order_no || "a PO") + ": " + parts.length + " of " + list.length + " PO ready.", "error");
     return;
   }
   const area = document.getElementById("poPrintArea");
   // Rajnigandha slips (3 inch) and other brands' A5 PO need different paper: print them separately.
   const kinds = new Set(parts.map(p => p.cls));
   if (kinds.size > 1) { showMessage("Rajnigandha slips and other brand POs print on different paper. Tick only one brand and print again.", "error"); return; }
-  const pages = (summary ? [await tripSummaryHtml(parts, set)] : []).concat(only ? [] : parts.map(p => p.html));
+  const pages = (summary ? await tripSummaryPages(parts, set) : []).concat(only ? [] : parts.map(p => p.html));
   area.className = parts[0].cls;
   area.innerHTML = pages.map(h => '<div class="po-bulk-page">' + h + "</div>").join("");
   document.body.appendChild(area);
@@ -6086,6 +6119,9 @@ async function reviewOrder(orderId, transportOnly=false, quiet=false) {
   document.getElementById("postApprovalPanel").hidden=true;
   const shareBtn=document.getElementById("sharePoBtn");shareBtn.innerHTML=LWBPoShare.ICON;shareBtn.hidden=isCancelled(selectedOrder);
   approvedTransport=null;
+  // The Transport fields still hold the last popup's values until revealApprovalActions fills them (never for a quiet
+  // print load): not "unsaved changes" of this PO, which stopped every print after a Transport popup (24 Dec 2026).
+  document.getElementById("poSaveBtn").disabled = true;
   document.getElementById("approveOrderBtn").disabled = true;
   document.getElementById("itemsBody").innerHTML = `
     <tr>
@@ -7088,18 +7124,19 @@ async function printApprovedPO(documentType="challan",collect=null){
       // Print PO = the Rajnigandha quick slip (Mohit, 20 Nov 2026): PO no + date, party, SKU / Qty / Rate / Amount, total, receiver sign.
       const addr=[pm.billing_address,pm.city,pm.pincode].map(x=>String(x||"").trim()).filter(Boolean).join(", ");
       const money=v=>safe(number(v).toLocaleString("en-IN",{maximumFractionDigits:2}));
+      // Same lines in the same order as the first 3x4 inch thermal slip (quick-slip.html), Mohit 24 Dec 2026: no GSTIN line, SKUs by name.
+      const slipRows=[...approvedLines].sort((x,y)=>String(x.sku||"").localeCompare(String(y.sku||"")));
       printArea.className="po-slip";
       printArea.innerHTML=
         "<div class='row'><span>PO <b>"+safe(order.order_no)+"</b></span><span>"+safe(formatDateTime(order.order_date||order.created_at))+"</span></div>"+
-        "<div class='party'>"+safe(order.customer_name)+"</div>"+
+        "<div class='party one'>"+safe(order.customer_name)+"</div>"+
         (cashBuyerText(order)?"<div>Buyer: <b>"+safe(cashBuyerText(order))+"</b></div>":"")+
-        (!cashPo&&taxId?"<div>"+taxId[0]+": <b>"+safe(taxId[1])+"</b></div>":"")+
         (!cashPo&&pMob?"<div>Mobile: <b>"+safe(pMob)+"</b></div>":"")+
         (addr?"<div class='addr'>"+safe(addr)+"</div>":"")+
         (spText?"<div>"+safe(spText)+"</div>":"")+dupPrint+
         "<div class='dash'></div>"+
         "<table><thead><tr><th>SKU</th><th class='r'>Qty</th><th class='r'>Rate</th><th class='r'>Amount</th></tr></thead><tbody>"+
-        approvedLines.map(l=>"<tr><td>"+safe(l.sku)+"</td><td class='r'>"+money(l.qty)+"</td><td class='r'>"+money(l.rate)+"</td><td class='r'>"+money(l.qty*l.rate)+"</td></tr>").join("")+
+        slipRows.map(l=>"<tr><td>"+safe(l.sku)+"</td><td class='r'>"+money(l.qty)+"</td><td class='r'>"+money(l.rate)+"</td><td class='r'>"+money(l.qty*l.rate)+"</td></tr>").join("")+
         "</tbody></table>"+
         "<div class='tot'><span>TOTAL · "+money(total.qty)+" "+(total.qty===1?"case":"cases")+"</span><span>₹"+money(total.amount)+"</span></div>"+
         (printNote?"<div class='note'>Note: "+safe(printNote)+"</div>":"")+
@@ -7143,7 +7180,7 @@ function slipLines(items){
   const slipCos=new Set((brandCompanies||[]).filter(c=>c.quick_slip===true).map(c=>c.id));
   return !!(slipCos.size&&skuBrandMap&&items.length&&items.every(i=>slipCos.has(itemBrand(i))));
 }
-// PO slip page: 3 inch wide, as tall as the longest slip (a long SKU list still prints as one strip). Challan keeps A4.
+// PO slip page: 3 x 4 inch; taller only when the longest slip needs it (a long SKU list still prints as one strip). Challan keeps A4.
 function fitSlipPage(){
   const area=document.getElementById("poPrintArea");
   let st=document.getElementById("poSlipPage");
@@ -7152,9 +7189,20 @@ function fitSlipPage(){
   const old=area.style.cssText;
   area.style.cssText="display:block;position:absolute;left:-10000px;top:0;visibility:hidden";
   const pages=area.querySelectorAll(".po-bulk-page");
-  const hs=(pages.length?[...pages]:[area]).map(x=>x.getBoundingClientRect().height);
+  // The page is drawn smaller on a wide screen (erp-fit.js zoom) but prints at full size: measure against the real 3 inch.
+  const z=area.getBoundingClientRect().width/288||1;
+  // One line per party / SKU name: a long one gets smaller letters, down to 7px; longer still (over about 42 letters) wraps.
+  area.querySelectorAll(".one").forEach(x=>{
+    x.style.fontSize=x.style.whiteSpace="";
+    const base=parseFloat(getComputedStyle(x).fontSize),k=x.clientWidth/x.scrollWidth;
+    if(!(k<1))return;
+    const f=Math.floor(base*k*9.8)/10;
+    x.style.fontSize=Math.max(7,f)+"px";
+    if(f<7)x.style.whiteSpace="normal";
+  });
+  const hs=(pages.length?[...pages]:[area]).map(x=>x.getBoundingClientRect().height/z);
   area.style.cssText=old;
-  const h=Math.max(4,Math.ceil(Math.max(...hs)/96*10)/10+.1);
+  const tall=Math.max(...hs)/96,h=tall<=3.95?4:(Math.ceil(tall*10)+1)/10; // 3x4 inch like the first slip; taller only when a slip needs it
   st.textContent="@media print{@page{size:3in "+h+"in;margin:0}}";
 }
 
