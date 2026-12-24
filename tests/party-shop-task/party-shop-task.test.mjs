@@ -380,13 +380,13 @@ test('Helper: a Godown Manager with the page ticked saves any party, waits for t
   const a=await newParty(41,'HELPER SHOP (VED ROAD)','ravi','60 days'), saved=()=>call('select lwb_party_shop_saved() r').then(r=>r[0].r.length);
   await as('head'); const all=await pend(), allSaved=await saved();
   for(const w of ['gm','gm2']){await as(w); assert.deepEqual(await pend(),[]); assert.equal(await saved(),0)}
-  await db.query("insert into lwb_user_page_access values($1,'{party-shops.html}'),($2,'{party-shops.html}')",[ids.gm,ids.drv]);
+  await db.query("insert into lwb_user_page_access values($1,'{party-shops.html}')",[ids.gm]);
   await as('gm'); assert.deepEqual(await pend(),all); assert.equal(await saved(),allSaved);
   assert.ok((await call('select * from lwb_party_shop_progress()')).length>1);
   await as('gm2'); assert.deepEqual(await pend(),[],'only the ticked person, not the whole role');
   await assert.rejects(call("insert into storage.objects values('lwb-delivery-pod',$1)",[ids.gm2+'/party-'+a+'/front-helper0001.jpg']));
   await assert.rejects(call('select lwb_party_shop_save($1,21.3,72.9,20,null,null)',[a]),/Only Admin/);
-  await as('drv'); assert.deepEqual(await pend(),[],'never a driver');
+  await as('drv'); assert.deepEqual(await pend(),[],'a driver without the tick');
   await as('gm'); const ph=ids.gm+'/party-'+a+'/front-helper0001.jpg';
   await call("insert into storage.objects values('lwb-delivery-pod',$1)",[ph]);
   await call('select lwb_party_shop_save($1,21.3,72.9,20,$2,null)',[a,ph]);
@@ -440,4 +440,28 @@ test('Godown pickup mark: a driver pin does not keep the party pending; a saved 
   assert.equal((await call('select lwb_party_shop_pickup_mark($1,true) n',[[a,b]]))[0].n,1);
   assert.ok(!(await pend()).some(x=>x.startsWith('N54'))); assert.equal((await one(a)).geo_lat,21.5,'the pin stays for the driver');
   assert.ok((await call('select lwb_party_shop_saved() r'))[0].r.some(x=>x.id===b));
+});
+
+test('Helper driver: saves any party, waits for the Sales Head; other drivers unchanged; saved shops stay when the tick goes', async()=>{
+  await db.query("insert into user_profiles values($1,'diken','driver',true)",[U('c')]); ids.dk=U('c');
+  const a=await newParty(61,'DK SHOP','ravi','60 days'),b=await newParty(62,'DK TRIP','ravi','60 days'),c=await newParty(63,'OTHER DRV','ravi','60 days'),has=async n=>(await pend()).some(x=>x.startsWith('N'+n));
+  await as('head'); const all=await pend();
+  await as('dk'); assert.deepEqual(await pend(),[]);
+  await db.query("insert into lwb_user_page_access values($1,'{party-shops.html}')",[ids.dk]); assert.deepEqual(await pend(),all);
+  await as('drv'); assert.deepEqual(await pend(),[],'only the ticked driver');
+  const ph=await snap('dk',a,'dkphoto001'); await call('select lwb_party_shop_save($1,21.3,72.9,20,$2,null)',[a,ph]);
+  assert.deepEqual([(await one(a)).geo_status,(await one(a)).geo_by],['PENDING',ids.dk]); assert.ok(!await has(61));
+  await assert.rejects(call('select lwb_party_loc_decide($1,true,null)',[a]),/Admin or Sales Head only/);
+  await assert.rejects(call('select lwb_party_shop_pickup_mark($1,true)',[[b]]),/Admin or Sales Head only/);
+  // his own trip, and another driver's trip
+  for(const [who,n,id] of [['dk','DK TRIP',b],['drv','OTHER DRV',c]]){
+    const o=(await db.query('insert into orders(order_no,customer_name) values($1,$2) returning id',['LXY-2'+who,n])).rows[0].id;
+    await db.query("insert into lwb_dtrip(driver_id,status,stops) values($1,'STARTED',$2)",[ids[who],[o]]);
+    await as(who); await call('select lwb_driver_reached($1,21.6,72.6,10)',[o]); assert.equal((await one(id)).geo_by,ids[who]);
+  }
+  await as('head'); const L=(await call('select lwb_party_loc_list() r'))[0].r.map(x=>x.party);
+  assert.ok(L.includes('DK SHOP')&&L.includes('DK TRIP')&&!L.includes('OTHER DRV'));
+  assert.ok(await has(63),'a normal driver pin still leaves the party pending');
+  await call('select lwb_party_loc_decide($1,true,null)',[a]);
+  await db.query('delete from lwb_user_page_access'); assert.ok(!await has(61),'stays saved'); await as('dk'); assert.deepEqual(await pend(),[]);
 });
