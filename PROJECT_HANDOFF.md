@@ -3,6 +3,13 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Order change approval: change already on the PO (24 Dec 2026)
+
+- Mohit: LXY-00836 and LXY-00704 were stuck in Order change approval. Accounts asked, the Sales Head made the same change with Edit PO, so Approve stopped with STALE.
+- `lwb_bill_change_already_on_po_fix.sql`: `lwb_bill_change_on_po(change)`; `lwb_bill_change_apply` then only closes the request (no second stock move, bill moves only when still at the old value). A Tally bill within Rs 5 of the new value counts as already changed (round off). Any other PO difference is still STALE.
+- `approvals.js` popup shows "Already on the PO". `approvals.html`: popup style `.cv` also hit the menu arrows (white dots), now `.cv-back .cv`.
+- Tests: `tests/bill-change` (SQL), `tests/approvals-change` (browser).
+
 ## Round off of ₹1: gate match and Billing (24 Dec 2026)
 
 - Mohit (voice): a ₹1 round off difference stops a bill. Seen live on 23 Dec, LXY-01468: paper bill 74,744, Accounts had 74,745, the gate said "does not match".
