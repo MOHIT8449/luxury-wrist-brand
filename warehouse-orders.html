@@ -479,6 +479,18 @@
     #poPrintArea.po-slip .tsum small {display:block;font-size:8.5px}
     #poPrintArea.po-slip .tsum .dash {margin:2px 0}
     #poPrintArea.po-slip .tsum .tot {font-size:1.15em;padding:2px 0;margin-top:2px}
+    /* Trip summary highlight: black title band + SKU / party / qty counts, this page's own count in black */
+    #poPrintArea .tband,#poPrintArea .tcount .on {background:#000!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    #poPrintArea .tband {display:flex;justify-content:space-between;align-items:baseline;padding:3px 6px;font-size:14px;font-weight:800;letter-spacing:.4px}
+    #poPrintArea .tband span {font-size:10.5px;letter-spacing:0}
+    #poPrintArea .tcount {display:grid;grid-template-columns:repeat(3,1fr);border:2px solid #000;margin:0 0 3px;text-align:center;line-height:1.1}
+    #poPrintArea .tcount div {padding:2px 3px 3px}
+    #poPrintArea .tcount div+div {border-left:2px solid #000}
+    #poPrintArea .tcount b {display:block;font-size:19px;font-weight:800;color:inherit}
+    #poPrintArea .tcount small {display:block;font-size:9px;font-weight:700;color:inherit;text-transform:uppercase}
+    #poPrintArea.po-a5 .tcount {margin:2.5mm 0 0}
+    #poPrintArea.po-a5 .tcount b {font-size:18pt}
+    #poPrintArea.po-a5 .tcount small {font-size:8pt}
     #poPrintArea.po-slip .row {display:flex;justify-content:space-between;gap:6px}
     #poPrintArea.po-slip .party {font-weight:800;font-size:1.12em;overflow-wrap:anywhere}
     #poPrintArea.po-slip .addr {overflow-wrap:anywhere}
@@ -4784,13 +4796,18 @@ async function tripSummaryPages(parts, set) {
   const now = safe(formatDateTime(new Date().toISOString()).replace(/\/\d{4}/, ""));
   const stops = set.ordered ? "Delivery order" : "Parties";
   const items = p => p.lines.length;
+  const nParty = new Set(parts.map(p => String(p.order.customer_name || "").trim().toUpperCase())).size; // two POs of one party = one party
+  // How many SKUs and parties this trip has; the page's own count is black (Mohit, 24 Dec 2026).
+  const count = page => "<div class='tcount'>" + [["skus", skus.length, skus.length === 1 ? "SKU" : "SKUs"], ["parties", nParty, nParty === 1 ? "Party" : "Parties"], ["", qty(total), total === 1 ? "Case" : "Cases"]]
+    .map(([k, n, t]) => "<div" + (k === page ? " class='on'" : "") + "><b>" + n + "</b><small>" + t + "</small></div>").join("") + "</div>";
   if (parts[0].cls === "po-slip") {
-    const top = "<div class='tsum'><div class='row'><span><b>" + head + "</b>" + (set.tripNo ? " " + safe(set.tripNo) : "") + "</span><span>" + now + "</span></div>" +
+    const top = page => "<div class='tsum'><div class='tband'><b>" + head + "</b><span>" + safe(set.tripNo || "") + "</span></div>" + count(page) +
+      "<div class='row'><span>" + (page === "skus" ? "All SKUs" : "All parties") + "</span><span>" + now + "</span></div>" +
       (veh || drv ? "<b class='one'>" + safe([veh, drv].filter(Boolean).join(" · ")) + "</b>" : "") + "<div class='dash'></div>";
     const tot = "</tbody></table><div class='tot'><span>TOTAL</span><span>" + qty(total) + " " + (total === 1 ? "case" : "cases") + "</span></div></div>";
-    return [top + "<table><thead><tr><th>SKU</th><th class='r'>Total qty</th></tr></thead><tbody>" +
+    return [top("skus") + "<table><thead><tr><th>SKU</th><th class='r'>Total qty</th></tr></thead><tbody>" +
         skus.map(x => "<tr><td><span class='one'>" + safe(x.sku_name) + "</span></td><td class='r'>" + qty(x.qty) + "</td></tr>").join("") + tot,
-      top + "<table><thead><tr><th>" + stops + "</th><th class='r'>Qty</th></tr></thead><tbody>" +
+      top("parties") + "<table><thead><tr><th>" + stops + "</th><th class='r'>Qty</th></tr></thead><tbody>" +
         parts.map((p, i) => "<tr><td><b class='one'>" + (i + 1) + ". " + safe(p.order.customer_name) + "</b><small>" + safe(p.order.order_no) + " · " + items(p) + (items(p) === 1 ? " SKU" : " SKUs") + "</small></td><td class='r'>" + qty(sumOf(p)) + "</td></tr>").join("") + tot];
   }
   const line = (label, v) => "<span><small>" + label + "</small>" + (v ? safe(v) : "<i></i>") + "</span>";
@@ -4798,12 +4815,12 @@ async function tripSummaryPages(parts, set) {
   const top = "<div class='pa-band'><div class='pa-title'><h1>" + head + "</h1><p>" + parts.length + " POs · " + skus.length + " SKUs</p></div>" +
       "<div class='pa-no'>" + (set.tripNo ? "<div><small>Trip No.</small><b>" + safe(set.tripNo) + "</b></div>" : "") + "<div><small>Printed</small><b>" + now + "</b></div></div></div>" +
     "<div class='pt-dl'>" + line("Vehicle No.", veh) + line("Godown Manager", gm) + line("Driver", [drv, mob].filter(Boolean).join(" · ")) + "</div>";
-  return [top + "<div class='pt-h'>All SKUs together</div><table class='pa-items pt-tbl'><thead><tr><th>Sr</th><th>SKU / Product</th>" +
+  return [top + count("skus") + "<div class='pt-h'>All SKUs together</div><table class='pa-items pt-tbl'><thead><tr><th>Sr</th><th>SKU / Product</th>" +
     (cols ? parts.map((p, i) => "<th>No. " + (i + 1) + "</th>").join("") : "") + "<th>Total Qty</th><th class='pt-tk'>Loaded</th></tr></thead><tbody>" +
     skus.map((x, i) => "<tr><td>" + (i + 1) + "</td><td>" + safe(x.sku_name) + "</td>" + (cols ? x.per.map(q => "<td class='num'>" + (q ? qty(q) : "") + "</td>").join("") : "") +
       "<td class='num pt-all'>" + qty(x.qty) + "</td><td class='pa-tick pt-tk'><span></span></td></tr>").join("") +
     "<tr class='pt-sum'><td></td><td>TOTAL</td>" + (cols ? parts.map(p => "<td class='num'>" + qty(sumOf(p)) + "</td>").join("") : "") + "<td class='num pt-all'>" + qty(total) + "</td><td class='pt-tk'></td></tr></tbody></table>",
-    top + "<div class='pt-h'>" + stops + "</div><table class='pa-items pt-tbl'><thead><tr><th>No.</th><th>Party</th><th class='l'>Order No.</th><th>SKUs</th><th>Total Qty</th></tr></thead><tbody>" +
+    top + count("parties") + "<div class='pt-h'>" + stops + "</div><table class='pa-items pt-tbl'><thead><tr><th>No.</th><th>Party</th><th class='l'>Order No.</th><th>SKUs</th><th>Total Qty</th></tr></thead><tbody>" +
     parts.map((p, i) => "<tr><td>" + (i + 1) + "</td><td><span style='white-space:nowrap;font-size:" + Math.min(9.3, 300 / String(p.order.customer_name || "-").length).toFixed(1) + "pt'>" + safe(p.order.customer_name) + "</span></td><td class='l'>" + safe(p.order.order_no) + "</td><td class='num'>" + items(p) + "</td><td class='num pt-all'>" + qty(sumOf(p)) + "</td></tr>").join("") +
     "<tr class='pt-sum'><td></td><td>TOTAL</td><td></td><td></td><td class='num pt-all'>" + qty(total) + "</td></tr></tbody></table>"];
 }

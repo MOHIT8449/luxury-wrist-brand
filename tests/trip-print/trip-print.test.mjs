@@ -67,3 +67,8 @@ test("the PO in a Rajnigandha trip has the same lines in the same order as the f
     const list=e=>[...e.querySelectorAll("span,div:not(.row):not(.tot):not(.sign),th,td")].map(x=>x.textContent.trim()).filter((t,i)=>i!==1); // 1 = date
     return {old:list(old),now:list([...document.querySelectorAll("#poPrintArea .po-bulk-page")][2]),page:document.getElementById("poSlipPage").textContent}},{fn,m,rows:T.order_items.filter(i=>i.order_id==="or1")});
   await c.close();assert.ok(r.old.length>30);assert.deepEqual(r.now,r.old);assert.match(r.page,/size:3in 4in/)});
+test("both summary pages show how many SKUs and parties the trip has; the page's own count is black, POs have no band",opt,async()=>{
+  for(const [T,id,n] of [[longTrip(),"or1",["6SKUs","8Parties","768Cases"]],[undefined,"o1",["4SKUs","3Parties","300Cases"]]]){
+    const c=await open(b,s.url,T);const go=c.p.evaluate(i=>printPoFromList(i),id);await c.p.click('#tripPrintDlg [data-p="all"]');await go;
+    const r=await c.p.evaluate(()=>[...document.querySelectorAll("#poPrintArea .po-bulk-page")].map(x=>({n:[...x.querySelectorAll(".tcount>div")].map(d=>d.textContent),on:x.querySelector(".tcount .on")?.textContent})));await c.close();
+    assert.deepEqual(r[0],{n,on:n[0]});assert.deepEqual(r[1],{n,on:n[1]});assert.ok(r.length>2&&r.slice(2).every(x=>!x.n.length))}});
