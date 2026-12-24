@@ -3,8 +3,8 @@
 ## App link with a picture for WhatsApp (24 Dec 2026)
 
 - Mohit: the app link must show a picture and "LWB ERP" on WhatsApp, nothing else. A Google Play testing link has no picture of ours.
-- `lwb-erp.html` (`https://luxurywristbrand.com/lwb-erp`): public, not in Google. Its card is `og-lwb-erp.png`. Two buttons: join the closed test, then install from Google Play. Only Gmail IDs on the Play testers list can use them.
-- When the app is open to everyone on Google Play, remove button 1.
+- `lwb-erp.html` (`https://luxurywristbrand.com/lwb-erp`): public, not in Google. Its card is `og-lwb-erp.png`. One button, "Install from Google Play" (Mohit); it opens the Google testing page, where a new person joins once and then installs. Only Gmail IDs on the Play testers list can use them.
+- When the app is open to everyone on Google Play, point the button to the store page.
 
 ## Location is a must for every staff role in the Android app (24 Dec 2026)
 
