@@ -453,7 +453,7 @@ BEGIN
 END $fn$;
 
 -- "Pay to Viha" in the Margin Ledger: one Cash Out entry (head Party refund), out of the claim only.
--- p = the entry as on Cash Out: amount, mode, bank_id, date, ref_no, remark + company_id (brand)
+-- p = the entry as on Cash Out: amount, mode, bank_id, date, ref, remark + company_id (brand)
 CREATE OR REPLACE FUNCTION public.lwb_viha_margin_pay(p jsonb) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $fn$
 DECLARE v_party text; v_co uuid := nullif(p->>'company_id', '')::uuid; v_amt numeric := round(coalesce(nullif(p->>'amount', '')::numeric, 0), 2);
   v_claim numeric; v_id uuid; v_ref uuid; e public.lwb_acc_entries%ROWTYPE; r record; v_take numeric; v_head bigint;

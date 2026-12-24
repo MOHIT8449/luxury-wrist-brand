@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {db,as,one,rows,po,loadPo,tally,receive,split,due,vbill,net,seller,src,old,h} from './setup.mjs';
 
 // lwb_viha_billing_setup.sql: one PO, two books (Mohit, 24 Dec 2026). Database in setup.mjs.
@@ -130,4 +131,8 @@ test('bill change moves the Luxury bill by the Viha rate',async()=>{
 test('other parties: no gap, no Viha bill',async()=>{
   const x=await po('SHOP THREE',[['COLA',10,410]]);await loadPo(x);assert.equal(await net(x),4100);assert.equal(await vbill(x),undefined);
   await assert.rejects(db.query("UPDATE orders SET billed_by='VIHA' WHERE id=$1",[x]),/not a Viha party/);
+});
+test('Luxury popups send the UTR in the field the money calls read',async()=>{
+  const js=await readFile(new URL('../../viha-lux.js',import.meta.url),'utf8');
+  assert.doesNotMatch(js,/ref_no:/);assert.equal(js.match(/[,{]ref:/g).length,2);
 });

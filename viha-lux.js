@@ -111,7 +111,7 @@
       if(!f)return D.fail("Choose who paid.");if(!(a>0))return D.fail("Enter the amount.");if(!d||d>today())return D.fail("Enter a valid date.");
       if(m!=="CASH"&&!ref)return D.fail("Enter the UTR / cheque number.");
       busy=true;D.q("[data-ok]").disabled=true;
-      const line=[{mode:m,amount:a,ref_no:ref||null}],p={p_pay_date:d,p_lines:line,p_remark:D.q("[data-k]").value.trim()||null,p_company_id:D.q("[data-b]").value||null};
+      const line=[{mode:m,amount:a,ref:ref||null}],p={p_pay_date:d,p_lines:line,p_remark:D.q("[data-k]").value.trim()||null,p_company_id:D.q("[data-b]").value||null};
       const r=f==="*"?await o.client.rpc("lwb_party_receive",{...p,p_party:S.party,p_allocs:null}):await o.client.rpc("lwb_viha_receive",{...p,p_for:f,p_first:D.qa(".ck input:checked").map(x=>x.value)});
       if(r.error){busy=false;D.q("[data-ok]").disabled=false;return D.fail(errText(r.error))}
       D.close();const x=r.data||{};if(o.onSaved)o.onSaved({...x,amount:a,party:f==="*"?S.party:f+" (Viha)",split:r2(num(x.split)+num(x.margin)),advance:r2(num(x.advance)-num(x.margin))});
@@ -127,7 +127,7 @@
     D.foot('<button type="button" class="b" data-c>Cancel</button><button type="button" class="b pri" data-ok>Save</button>');
     const bs=D.q("[data-b]");if(bs)bs.onchange=()=>{D.q("[data-a]").value=r2(B.find(b=>b.company_id===bs.value).claim)};D.q("[data-c]").onclick=()=>D.close();
     D.q("[data-ok]").onclick=async()=>{if(busy)return;const k=D.q("[data-k]").value,a=r2(num(D.q("[data-a]").value)),d=D.q("[data-d]").value;if(!(a>0))return D.fail("Enter the amount.");if(!d||d>today())return D.fail("Enter a valid date.");
-      busy=true;D.q("[data-ok]").disabled=true;const r=await o.client.rpc("lwb_viha_margin_pay",{p:{amount:a,date:d,mode:k?"BANK":"CASH",bank_id:k||null,ref_no:D.q("[data-r]").value.trim()||null,company_id:bs?bs.value:B[0].company_id}});
+      busy=true;D.q("[data-ok]").disabled=true;const r=await o.client.rpc("lwb_viha_margin_pay",{p:{amount:a,date:d,mode:k?"BANK":"CASH",bank_id:k||null,ref:D.q("[data-r]").value.trim()||null,company_id:bs?bs.value:B[0].company_id}});
       if(r.error){busy=false;D.q("[data-ok]").disabled=false;return D.fail(errText(r.error))}D.close();if(o.onSaved)o.onSaved({margin_paid:a})};
     return D.wait;
   }
