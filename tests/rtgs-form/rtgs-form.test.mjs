@@ -6,8 +6,9 @@ import {PGlite} from '@electric-sql/pglite';
 
 // Akhand Anand Bank RTGS form: lwb_rtgs_form_setup.sql on an empty PGlite database + rtgs-form.js (amount in words, sheet).
 const ids={admin:'00000000-0000-4000-8000-000000000001',acc:'00000000-0000-4000-8000-000000000002',
-  sales:'00000000-0000-4000-8000-000000000003',ticked:'00000000-0000-4000-8000-000000000004',driver:'00000000-0000-4000-8000-000000000005'};
-const roles={admin:'admin',acc:'accounts',sales:'sales',ticked:'sales',driver:'driver'};
+  sales:'00000000-0000-4000-8000-000000000003',ticked:'00000000-0000-4000-8000-000000000004',driver:'00000000-0000-4000-8000-000000000005',
+  head:'00000000-0000-4000-8000-000000000006',godown:'00000000-0000-4000-8000-000000000007'};
+const roles={admin:'admin',acc:'accounts',sales:'sales',ticked:'sales',driver:'driver',head:'manager',godown:'warehouse'};
 const db=new PGlite();
 await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated;
@@ -28,9 +29,9 @@ const as=async(who,q,p=[])=>{
   await db.exec("SET ROLE authenticated");try{return (await db.query(q,p)).rows}finally{await db.exec("RESET ROLE")}};
 const fails=async(who,q,p,re)=>{await assert.rejects(as(who,q,p),re)};
 
-test('only Admin, Accounts and ticked logins use the form', async()=>{
-  for(const w of ['admin','acc','ticked'])assert.ok((await as(w,'select lwb_rtgs_list() j'))[0].j);
-  for(const w of ['sales','driver'])await fails(w,'select lwb_rtgs_list()',[],/Admin and Accounts only/);
+test('only Admin, Accounts, Sales Head and ticked logins use the form', async()=>{
+  for(const w of ['admin','acc','head','ticked'])assert.ok((await as(w,'select lwb_rtgs_list() j'))[0].j);
+  for(const w of ['sales','driver','godown'])await fails(w,'select lwb_rtgs_list()',[],/Admin, Accounts and Sales Head only/);
   await fails('admin','select * from lwb_rtgs_party',[],/permission denied/);
 });
 
@@ -57,6 +58,15 @@ test('each print keeps amount, cheque and a copy of the details', async()=>{
   await fails('acc','select lwb_rtgs_print($1)',[{to_id:id,mode:'RTGS',amount:'5',cheque:'004513'}],/party/);
 });
 
+test('Sales Head can add a party, print and remove it', async()=>{
+  const [{id}]=await as('head',"select lwb_rtgs_save($1) id",[{kind:'TO',data:{ben_name:'DS GROUP',ben_acc:'123456789012',ben_ifsc:'ICIC0000456',ben_bank:'ICICI Bank'}}]);
+  await as('head','select lwb_rtgs_print($1)',[{to_id:id,mode:'NEFT',amount:'150000',cheque:'004514',pay_date:'2026-12-24'}]);
+  const [{j}]=await as('head','select lwb_rtgs_list() j');
+  assert.equal(j.log[0].party,'DS GROUP');assert.equal(j.log[0].by_name,'head');
+  await as('head','select lwb_rtgs_remove($1)',[id]);
+  assert.equal((await as('head','select lwb_rtgs_list() j'))[0].j.to.length,0);
+});
+
 const ctx={window:{}};vm.createContext(ctx);
 vm.runInContext(await readFile(new URL('../../rtgs-form.js',import.meta.url),'utf8'),ctx);
 const R=ctx.window.LWBRtgs;
@@ -79,4 +89,12 @@ test('printed sheet: one character per box, words, both RTGS ticks', ()=>{
   assert.match(h,/A &amp; B &lt;Co&gt;/);
   assert.equal((h.match(/rf-tick">✓/g)||[]).length,2);
   assert.doesNotMatch(h,/[\u0900-\u097F]/);
+});
+
+test('menu and page let in the same roles as the database', async()=>{
+  const read=f=>readFile(new URL('../../'+f,import.meta.url),'utf8');
+  const menu=(await read('erp-shell.js')).split('\n').find(l=>l.includes('h:"rtgs-form.html"'));
+  assert.deepEqual(/\br:"([^"]*)"/.exec(menu)[1].split(' ').sort(),['accounts','admin','manager']);
+  const gate=/!(\[[^\]]*\])\.includes\(role\)/.exec(await read('rtgs-form.html'))[1];
+  assert.deepEqual(JSON.parse(gate).sort(),['accounts','admin','manager']);
 });
