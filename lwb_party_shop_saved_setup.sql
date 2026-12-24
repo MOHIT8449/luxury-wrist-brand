@@ -18,9 +18,9 @@ BEGIN;
 CREATE OR REPLACE FUNCTION public.lwb_party_shop_saved()
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
-DECLARE v_role text := public.lwb_task_my_role(); g jsonb := public.lwb_dtrip_godown();
+DECLARE v_role text := public.lwb_party_shop_role(auth.uid()); g jsonb := public.lwb_dtrip_godown();
 BEGIN
-  IF v_role IS NULL OR v_role NOT IN ('admin', 'manager', 'sales', 'salesman') THEN RETURN '[]'::jsonb; END IF;
+  IF v_role IS NULL OR v_role NOT IN ('admin', 'manager', 'helper', 'sales', 'salesman') THEN RETURN '[]'::jsonb; END IF;
   RETURN coalesce((
     SELECT jsonb_agg(to_jsonb(z) ORDER BY (z.status = 'WAITING') DESC, z.at DESC NULLS LAST)
     FROM (
@@ -36,7 +36,7 @@ BEGIN
         CASE WHEN NOT b.need_loc THEN c.shop_photo END AS shop_photo, CASE WHEN b.need_loc THEN f.photo ELSE c.shop_photo2 END AS shop_photo2,
         CASE WHEN b.need_loc OR c.geo_set_at IS NULL THEN f.filled_at ELSE greatest(c.geo_set_at, f.filled_at) END AS at,
         nullif(btrim(coalesce(sv.full_name, '')), '') AS by,
-        lower(btrim(sv.role)) IN ('sales', 'salesman') AS by_sales,
+        public.lwb_party_pin_by_sales(sv.id) AS by_sales,
         CASE WHEN NOT b.need_loc THEN nullif(btrim(coalesce(ok.full_name, '')), '') END AS ok_by,
         CASE WHEN NOT b.need_loc THEN c.geo_ok_at END AS ok_at,
         CASE WHEN b.need_loc THEN (SELECT substring(n.message FROM 'Reason: (.*)\. Go to the shop') FROM public.erp_notifications n
@@ -50,7 +50,7 @@ BEGIN
       LEFT JOIN public.user_profiles sv ON sv.id = coalesce(CASE WHEN NOT b.need_loc THEN c.geo_by END, f.filled_by, c.geo_ok_by)
       LEFT JOIN public.user_profiles ok ON ok.id = c.geo_ok_by
       WHERE (NOT b.need_loc OR f.lat IS NOT NULL)
-        AND (v_role IN ('admin', 'manager') OR b.owner_id = auth.uid())
+        AND (v_role IN ('admin', 'manager', 'helper') OR b.owner_id = auth.uid())
     ) z), '[]'::jsonb);
 END $fn$;
 
@@ -85,7 +85,7 @@ BEGIN
   RETURN public.lwb_party_loc_decide(p_id, false, p_note);
 END $fn$;
 
--- Salesman: may open the shop photos of his own parties (saved or rejected). Admin / Sales Head already can.
+-- Salesman: may open the shop photos of his own parties (saved or rejected). Helper: of every party. Admin / Sales Head already can.
 CREATE OR REPLACE FUNCTION public.lwb_party_shop_can_see(p_name text)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
@@ -93,6 +93,8 @@ AS $fn$
     SELECT 1 FROM public.lwb_party_salesman a JOIN public.lwb_customer_master c ON c.id = a.customer_id
     WHERE a.salesman_id = auth.uid() AND (p_name IN (c.shop_photo, c.shop_photo2)
       OR EXISTS (SELECT 1 FROM public.lwb_party_shop_fills f WHERE f.customer_id = c.id AND f.photo = p_name)))
+  OR public.lwb_party_shop_role(auth.uid()) = 'helper' AND (EXISTS (SELECT 1 FROM public.lwb_customer_master c WHERE p_name IN (c.shop_photo, c.shop_photo2))
+    OR EXISTS (SELECT 1 FROM public.lwb_party_shop_fills f WHERE f.photo = p_name))
 $fn$;
 DROP POLICY IF EXISTS lwb_party_shop_photo_read ON storage.objects;
 CREATE POLICY lwb_party_shop_photo_read ON storage.objects FOR SELECT TO authenticated
