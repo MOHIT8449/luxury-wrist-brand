@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="sales.css">
   <script src="erp-shell.js?v=20261219od"></script>
   <script src="sales-common.js"></script>
+  <script src="report-pdf.js"></script>
   <!-- Reports (Mohit, 24 Nov 2026): one place for every report of the ERP.
        Hub = every report, grouped and searchable; a report that already has its own page opens that page (↗).
        Reports with no page before are built here (?r=<id>): Sales register / day / party / SKU / salesman / day × person,
@@ -50,6 +51,17 @@
     .rp-filt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
     .rp-filt select,.rp-filt input{height:34px;border:1.5px solid var(--erp-line);border-radius:8px;padding:0 10px;font:inherit;font-size:13.5px;background:#fff;color:var(--erp-ink);min-width:0}
     .rp-filt select{max-width:190px}
+    .rp-ms{height:34px;max-width:200px;border:1.5px solid var(--erp-line);border-radius:8px;padding:0 10px;font:inherit;font-size:13.5px;background:#fff;color:var(--erp-ink);display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-width:0}
+    .rp-ms span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.rp-ms i{font-style:normal;font-size:11px}
+    .rp-ms.on{border-color:var(--erp-blue);background:#e7eefb;font-weight:700}
+    .rp-pop{position:absolute;z-index:900;background:#fff;border:1px solid var(--erp-line);border-radius:10px;box-shadow:0 14px 40px rgba(16,41,71,.22);padding:8px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;color:var(--erp-ink)}
+    .rp-pop input[type=search]{height:36px;border:1.5px solid var(--erp-line);border-radius:8px;padding:0 10px;font:inherit;font-size:14px;width:100%;box-sizing:border-box}
+    .rp-pop .ls{max-height:300px;overflow-y:auto;overflow-x:hidden}
+    .rp-pop label{display:flex;align-items:center;gap:9px;padding:6px 4px;font-size:13.5px;font-weight:500;cursor:pointer;border-radius:6px;margin:0}.rp-pop label:hover{background:#f4f6f8}
+    .rp-pop label input{width:17px;height:17px;flex:0 0 17px;margin:0;accent-color:#102947}.rp-pop label span{min-width:0;overflow-wrap:anywhere}
+    .rp-pop .ft{display:flex;gap:6px}.rp-pop .ft button{flex:1;height:34px;border:1px solid var(--erp-line);border-radius:8px;background:#fff;color:var(--erp-ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+    .rp-pop .ft .ok{background:#102947!important;border-color:#102947;color:#fff!important}
+    .rp-acts button.pd{background:#b3261e;border-color:#b3261e;color:#fff}.rp-acts button:disabled{opacity:.6;cursor:wait}
     .rp-qa{display:flex;gap:6px;flex:1 1 360px;min-width:0}.rp-filt .q{flex:1 1 auto;min-width:0}
     .rp-acts{display:flex;gap:6px;flex:0 0 auto}
     .rp-acts button{height:34px;border-radius:8px;padding:0 12px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;border:1px solid var(--erp-line);background:#fff;color:var(--erp-ink);white-space:nowrap}
@@ -88,7 +100,9 @@
     @media(max-width:900px){.rp-kpis{grid-template-columns:1fr 1fr}}
     @media(max-width:640px){
       .rp-find{width:100%}
-      .rp-filt select{flex:1 1 45%;max-width:none}
+      .rp-filt select,.rp-ms{flex:1 1 45%;max-width:none}
+      .rp-pop{position:fixed;left:0;right:0;bottom:0;border-radius:14px 14px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 0 0 100vmax rgba(16,41,71,.45)}
+      .rp-pop .ls{max-height:50vh}.rp-pop label{padding:10px 4px;font-size:15px}.rp-pop .ft button{height:42px}
       .rp-qa{flex:1 1 100%}
       .rp-acts button{padding:0 10px}.rp-acts .lb{display:none}
       .rp-bar h1{font-size:17px;flex:1 1 100%;order:3}
@@ -110,7 +124,7 @@
       .dm td.dd{grid-column:span 2;order:-2;align-self:center}.dm td.dd::before{display:none!important}.dm td.tt{order:-1}
       .dm tfoot td{border:0}.dm tfoot td.w{order:-3}.dm td.nm{order:3;white-space:normal}
     }
-    @media print{.erp-top,.erp-side,.rp-back,.rp-filt,.rp-views,.rp-more,.erp-quick{display:none!important}.rp-t{font-size:11px}}
+    @media print{.erp-top,.erp-side,.rp-back,.rp-filt,.rp-views,.rp-more,.erp-quick,.rp-pop{display:none!important}.rp-t{font-size:11px}}
   </style>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v10">
 </head>
@@ -130,7 +144,7 @@
       <div id="views" class="rp-views"></div>
       <div class="rp-filt"><span id="filters" style="display:contents"></span>
         <div class="rp-qa"><input id="q" class="q" type="search" placeholder="Search…" autocomplete="off">
-        <div class="rp-acts"><button id="refresh" type="button" title="Refresh">↻<span class="lb"> Refresh</span></button><button id="excel" class="xl" type="button" title="Excel">⬇<span class="lb"> Excel</span></button><button id="print" type="button" title="Print">🖨<span class="lb"> Print</span></button></div></div>
+        <div class="rp-acts"><button id="refresh" type="button" title="Refresh">↻<span class="lb"> Refresh</span></button><button id="excel" class="xl" type="button" title="Excel">⬇<span class="lb"> Excel</span></button><button id="pdf" class="pd" type="button" title="PDF (A4)">⬇ PDF</button><button id="print" type="button" title="Print (A4)">🖨<span class="lb"> Print</span></button></div></div>
       </div>
       <div id="kpis" class="rp-kpis"></div>
       <div id="box" class="rp-wrap"></div>
@@ -156,6 +170,7 @@
         {id:"sales",v:"day",t:"Day-wise Sales",d:"Total POs, parties, qty and amount per day",r:"admin manager accounts"},
         {id:"sales",v:"party",t:"Party-wise Sales",d:"Who bought how much, share %, last PO",r:"admin manager accounts"},
         {id:"sales",v:"sku",t:"SKU-wise Sales",d:"Item qty (IC / CS), average rate, amount",r:"admin manager accounts"},
+        {id:"sales",v:"rate",t:"Rate-wise Sales",d:"Each SKU at each rate: qty, amount and which parties",r:"admin manager accounts"},
         {id:"sales",v:"sm",t:"Salesman-wise Sales",d:"POs, parties, qty and amount per salesman",r:"admin manager accounts"},
         {h:"sales-tracking.html",t:"Target & Margin (Sales Tracking)",d:"Target vs achieved, SKU margin, no-order parties",r:"admin manager"},
         {h:"party-buying.html",t:"Party Buying / Not Buying",d:"Never bought, stopped, not in N days",r:"admin manager"},
@@ -227,32 +242,39 @@
     }
 
     /* ---------- Built-in reports ---------- */
-    const SALES_ST=[["","All status"],["open","Pending / Approved"],["out","Loaded / Billed"],["del","Delivered"]];
+    const SALES_ST=[["open","Pending / Approved"],["out","Loaded / Billed"],["del","Delivered"]];
     const stGroup=s=>{s=String(s||"").toLowerCase();return s==="delivered"?"del":["loaded","invoiced","dispatched"].includes(s)?"out":"open"};
     const stTag=s=>{const g=stGroup(s),t=String(s||"pending").replace(/_/g," ");return '<span class="rp-st '+(g==="del"?"ok":g==="out"?"bl":"am")+'">'+esc(t.charAt(0).toUpperCase()+t.slice(1))+"</span>"};
     // qty as "12 IC · 40 CS" (Rajnigandha in IC, Coca-Cola in CS, never added together)
     const qtxt=x=>{const a=[];if(Math.round(x.ic*10))a.push(fmt(x.ic)+" IC");if(Math.round(x.cs*10)||!a.length)a.push(fmt(x.cs)+" CS");return a.join(" · ")};
     const addQ=(x,q,u)=>{if(u==="BOX")x.ic+=q;else x.cs+=q};
     const REP={
-      sales:{t:"Sales",views:[["reg","Register (PO-wise)"],["day","Day-wise"],["party","Party-wise"],["sku","SKU-wise"],["sm","Salesman-wise"],["dp","Day × Person"],["do","Day × Office"],["da","Day × Assigned"]],
-        filters:()=>DAYP[view]?[["pp","Everyone",dayPeople()],["party","All parties",uniq(brandOrders().map(o=>o.customer_name))],["show","",[["both","Amount + Qty"],["amt","Amount only"],["qty","Qty only"]]]]:[
+      sales:{t:"Sales",views:[["reg","Register (PO-wise)"],["day","Day-wise"],["party","Party-wise"],["sku","SKU-wise"],["rate","Rate-wise"],["sm","Salesman-wise"],["dp","Day × Person"],["do","Day × Office"],["da","Day × Assigned"]],
+        filters:()=>DAYP[view]?[["pp","All people",dayPeople()],["party","All parties",uniq(brandOrders().map(o=>o.customer_name))],["sku","All SKUs",brandSkus()],["st","All status",SALES_ST],["show","",[["both","Amount + Qty"],["amt","Amount only"],["qty","Qty only"]]]]:[
           ["party","All parties",uniq(brandOrders().map(o=>o.customer_name))],
           ["sm","All salesmen",uniq(brandOrders().map(o=>o.sm))],
-          ["st","",SALES_ST],
+          ["sku","All SKUs",brandSkus()],
+          ["st","All status",SALES_ST],
           ["basis","",[["booked","Booked qty"],["loaded","Loaded qty"]]]],
         load:loadSales,build:buildSales},
       purchase:{t:"Purchase",views:[["sku","SKU-wise"],["sup","Supplier-wise"],["bill","Bill-wise"]],
         filters:()=>[["sup","All suppliers",uniq(brandBills().map(b=>b.supplier_name))]],
         load:loadPurchase,build:buildPurchase},
       money:{t:"Cash & Expenses",views:[["exp","Expense head-wise"],["reg","Cash In / Out register"]],
-        filters:()=>[view==="exp"?null:["kind","",[["","In + Out + Bank"],["IN","Cash / Money In"],["OUT","Money Out"],["DEPOSIT","Deposit to bank"],["WITHDRAW","Cash from bank"]]],
+        filters:()=>[view==="exp"?null:["kind","In + Out + Bank",[["IN","Cash / Money In"],["OUT","Money Out"],["DEPOSIT","Deposit to bank"],["WITHDRAW","Cash from bank"]]],
           ["head","All heads",uniq(D.money.lines.filter(l=>view!=="exp"||l.kind==="OUT").map(l=>l.category||"—"))],["mode","All modes",uniq(D.money.lines.map(l=>l.mode))]].filter(Boolean),
         load:loadMoney,build:buildMoney}
     };
     // Drop-down choices only from POs / bills that have a line of the brand chosen on top (Mohit 6 Dec 2026).
     function brandOrders(){const b=BB.get(),m=D.skuMap;return b&&m?D.sales.orders.filter(o=>o.lines.some(it=>m.get(S.skuKey(it.sku_name))===b)):D.sales.orders}
+    // SKUs sold in these dates (of the brand on top), one entry per SKU even when an old name was used.
+    function brandSkus(){const b=BB.get(),m=D.skuMap,out=new Map();
+      for(const o of D.sales.orders)for(const it of o.lines){const k=S.skuKey(it.sku_name);if(k&&!out.has(k)&&(!b||!m||m.get(k)===b))out.set(k,k)}
+      return uniq([...out.keys()])}
     function brandBills(){const b=BB.get(),sk=D.purchase.skus;if(!b||!sk)return D.purchase.bills;
       return D.purchase.bills.filter(x=>x.lines.some(it=>{const s=sk.get(String(it.sku_id))||{};return s.company_id===b||(x.company_id===b&&!s.company_id)}))}
+    // A filter with an "All …" label takes many choices (Mohit, 24 Dec 2026): F[k] = ticked values, none = all. The rest is one choice.
+    const on=k=>(F[k]||[]).length,pick=(k,v)=>!on(k)||F[k].includes(String(v||"").trim());
     const uniq=a=>[...new Set(a.map(x=>String(x||"").trim()).filter(Boolean))].sort();
     let R=null,view="",D={},F={},sortBy=null,sortUp=false,shown=300,cur=null;
 
@@ -304,13 +326,13 @@
       const zero=()=>({ic:0,cs:0,amt:0,pos:0,parties:new Set()}),add=(a,x)=>{a.ic+=x.ic;a.cs+=x.cs;a.amt+=x.amt;a.pos++;a.parties.add(x.party)};
       const X=[];
       for(const o of D.sales.orders){
-        if(F.party&&o.customer_name!==F.party||String(o.status||"").toLowerCase()==="deleted")continue;
-        const x={day:o.day,who:personOf(o),party:String(o.customer_name||"").trim(),ic:0,cs:0,amt:0};if(F.pp&&x.who!==F.pp)continue;
+        if(!pick("party",o.customer_name)||!pick("st",stGroup(o.status))||String(o.status||"").toLowerCase()==="deleted")continue;
+        const x={day:o.day,who:personOf(o),party:String(o.customer_name||"").trim(),ic:0,cs:0,amt:0};if(!pick("pp",x.who))continue;
         let mine=0,full=0;
         for(const it of o.lines){const q=S.lineQty(it,o,"booked"),a=q*num(it.rate);full+=a;
-          if(brand&&(!map||map.get(S.skuKey(it.sku_name))!==brand))continue;mine+=a;addQ(x,q,unitOf(it.sku_name))}
+          if(brand&&(!map||map.get(S.skuKey(it.sku_name))!==brand))continue;if(!pick("sku",S.skuKey(it.sku_name)))continue;mine+=a;addQ(x,q,unitOf(it.sku_name))}
         if(full)x.amt=num(o.total_amount)*mine/full;
-        else if(!o.lines.length&&!brand){x.cs=num(o.total_qty);x.amt=num(o.total_amount)}
+        else if(!o.lines.length&&!brand&&!on("sku")){x.cs=num(o.total_qty);x.amt=num(o.total_amount)}
         if(x.ic||x.cs||x.amt)X.push(x);
       }
       // Every day of the chosen dates up to today, so a day without sale shows too. Very long periods start at the first PO.
@@ -321,7 +343,7 @@
         const d=new Date(t),r={day:d.toISOString().slice(0,10),wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getUTCDay()],p:{},tot:zero()};r.sun=r.wd==="Sun";byDay.set(r.day,r);rows.push(r)}
       const sum={},T=zero();
       for(const x of X){const r=byDay.get(x.day);if(!r)continue;add(r.p[x.who]=r.p[x.who]||zero(),x);add(r.tot,x);add(sum[x.who]=sum[x.who]||zero(),x);add(T,x)}
-      const people=F.pp?[F.pp]:all.filter(n=>sum[n]),quiet=F.pp?[]:all.filter(n=>!sum[n]&&n!==VACANT);
+      const one=on("pp")===1,people=one?[F.pp[0]]:all.filter(n=>sum[n]||on("pp")&&pick("pp",n)),quiet=on("pp")?[]:all.filter(n=>!sum[n]&&n!==VACANT);
       const nm=n=>n===OFFICE?"Office":n===VACANT?"Vacant":n.split(" ").map(w=>w.charAt(0)+w.slice(1).toLowerCase()).join(" ");
       const firsts=people.map(n=>nm(n).split(" ")[0]),head=n=>{const f=nm(n).split(" ")[0];return firsts.filter(x=>x===f).length>1?nm(n):f};
       const val=g=>show==="qty"?g.ic+g.cs:g.amt,html=(g,sun)=>!g||!g.pos?'<span class="'+(sun?"dz s":"dz")+'">0</span>':show==="qty"?qtxt(g):rs(g.amt)+(show==="both"?"<small>"+qtxt(g)+"</small>":"");
@@ -329,17 +351,17 @@
       const xl=(t,g)=>[...(show==="qty"?[]:[[t+" ₹",x=>Math.round(num((g(x)||{}).amt))]]),...(show==="amt"?[]:units.map(u=>[t+" "+u[0],x=>Math.round(num((g(x)||{})[u[1]])*100)/100]))];
       const fold=rs=>f=>{const g=zero();for(const r of rs){const v=f(r);if(v){g.ic+=v.ic;g.cs+=v.cs;g.amt+=v.amt;g.pos+=v.pos}}return g};
       for(const r of rows){people.forEach((n,i)=>r["p"+i]=r.p[n]?val(r.p[n]):0);r.t=val(r.tot);r.np=r.tot.parties.size;r.pos=r.tot.pos;r.names=[...r.tot.parties].join(", ")}
-      const list=rows.filter(r=>match(dmy(r.day),r.wd,F.pp?r.names:""));
+      const list=rows.filter(r=>match(dmy(r.day),r.wd,one?r.names:""));
       const DAY={t:"Date",k:"day",cls:"m",w:"dd",v:x=>dmy(x.day)+" <i>"+x.wd+"</i>",x:[["Date",x=>dmy(x.day)],["Day",x=>x.wd]]};
-      const cols=[DAY,...(F.pp?[{t:"POs",k:"pos",n:1,sum:1},{t:"Parties",k:"np",n:1}]:people.map((n,i)=>({t:head(n),k:"p"+i,n:1,cls:n===VACANT?"vac":"",g:x=>x.p[n],v:x=>html(x.p[n],x.sun),x:xl(nm(n),x=>x.p[n])}))),
-        {t:F.pp?"Sale":"Total",k:"t",n:1,cls:"amt",w:"tt",g:x=>x.tot,v:x=>html(x.tot,x.sun),x:xl("Total",x=>x.tot)},
-        ...(F.pp?[{t:"Party names",k:"names",w:"w",cls:"mut nm",v:x=>esc(x.names)}]:[])];
+      const cols=[DAY,...(one?[{t:"POs",k:"pos",n:1,sum:1},{t:"Parties",k:"np",n:1}]:people.map((n,i)=>({t:head(n),k:"p"+i,n:1,cls:n===VACANT?"vac":"",g:x=>x.p[n],v:x=>html(x.p[n],x.sun),x:xl(nm(n),x=>x.p[n])}))),
+        {t:one?"Sale":"Total",k:"t",n:1,cls:"amt",w:"tt",g:x=>x.tot,v:x=>html(x.tot,x.sun),x:xl("Total",x=>x.tot)},
+        ...(one?[{t:"Party names",k:"names",w:"w",cls:"mut nm",v:x=>esc(x.names)}]:[])];
       const sold=f=>list.filter(r=>{const g=f(r);return g&&g.pos}).length,none=f=>list.filter(r=>{const g=f(r);return !r.sun&&!(g&&g.pos)}).length;
       const foot=[["Total",c=>html(fold(list)(c.g))],["Days with sale",c=>'<span class="ok">'+sold(c.g)+"</span>"],["No sale (Sundays not counted)",c=>{const n=none(c.g);return n?'<span class="dz">'+n+"</span>":"0"}]];
       // Excel: the same three rows at the bottom.
       const xfoot=[["Total",(c,f)=>f({p:c.xs.p,tot:c.xs.tot})],["Days with sale",(c,f,i)=>i?"":sold(c.g)],["No sale (Sundays not counted)",(c,f,i)=>i?"":none(c.g)]].map(([t,fn])=>cols.flatMap(c=>c===DAY?[t,""]:c.g?c.x.map(([,f],i)=>fn({g:c.g,xs:{p:Object.fromEntries(people.map(n=>[n,fold(list)(r=>r.p[n])])),tot:fold(list)(r=>r.tot)}},f,i)):[t==="Total"&&c.k==="pos"?list.reduce((a,r)=>a+r.pos,0):""]));
       const share=g=>T.amt?Math.round(num((g||{}).amt)/T.amt*100)+"% of sale":"",vac=sum[VACANT],off=sum[OFFICE],best=people.slice().sort((a,b)=>num((sum[b]||{}).amt)-num((sum[a]||{}).amt))[0];
-      const third=!F.pp&&view==="da"?["Vacant parties",short(vac?vac.amt:0),fmt(vac?vac.parties.size:0)+" without salesman · "+share(vac),vac?"r":""]:!F.pp&&view==="do"?["Office",short(off?off.amt:0),share(off),""]:F.pp?["Parties",fmt(T.parties.size),"bought in these dates",""]:["Highest",best?esc(nm(best)):"—",best?short(sum[best].amt):"","g"];
+      const third=!one&&view==="da"?["Vacant parties",short(vac?vac.amt:0),fmt(vac?vac.parties.size:0)+" without salesman · "+share(vac),vac?"r":""]:!one&&view==="do"?["Office",short(off?off.amt:0),share(off),""]:one?["Parties",fmt(T.parties.size),"bought in these dates",""]:["Highest",best?esc(nm(best)):"—",best?short(sum[best].amt):"","g"];
       const nos=none(r=>r.tot);
       return {kpis:[["Sales amount",short(T.amt),fmt(T.pos)+" POs","b"],["Quantity",qtxt(T),"Booked qty",""],third,["Days with no sale",fmt(nos),"Sundays not counted",nos?"r":"g"]],
         rows:list,def:["day",true],cols,foot,xfoot,tcls:"dm",rc:x=>x.sun?"sun":"",
@@ -352,16 +374,17 @@
     function buildSales(){
       if(DAYP[view])return buildDays();
       const brand=BB.get(),basis=F.basis||"booked",map=D.skuMap;
-      const orders=D.sales.orders.filter(o=>(!F.party||o.customer_name===F.party)&&(!F.sm||o.sm===F.sm)&&(!F.st||stGroup(o.status)===F.st));
+      const orders=D.sales.orders.filter(o=>pick("party",o.customer_name)&&pick("sm",o.sm)&&pick("st",stGroup(o.status)));
       const L=[],O=[];
       for(const o of orders){
         const x={o,ic:0,cs:0,amt:0,n:0};
         for(const it of o.lines){
           if(brand&&(!map||map.get(S.skuKey(it.sku_name))!==brand))continue;
+          if(!pick("sku",S.skuKey(it.sku_name)))continue;
           const q=S.lineQty(it,o,basis);if(!q)continue;
-          const u=unitOf(it.sku_name),a=q*num(it.rate);addQ(x,q,u);x.amt+=a;x.n++;L.push({o,sku:String(it.sku_name||"—").trim(),q,u,a});
+          const u=unitOf(it.sku_name),a=q*num(it.rate);addQ(x,q,u);x.amt+=a;x.n++;L.push({o,sku:String(it.sku_name||"—").trim(),q,u,a,rate:Math.round(num(it.rate)*100)/100});
         }
-        if(!o.lines.length&&!brand&&basis==="booked"){x.cs=num(o.total_qty);x.amt=num(o.total_amount)}
+        if(!o.lines.length&&!brand&&!on("sku")&&basis==="booked"){x.cs=num(o.total_qty);x.amt=num(o.total_amount)}
         if(x.amt||x.ic||x.cs)O.push(x);
       }
       const tot=O.reduce((a,x)=>(a.amt+=x.amt,a.ic+=x.ic,a.cs+=x.cs,a),{amt:0,ic:0,cs:0});
@@ -390,6 +413,17 @@
         const rows=grp(x=>x.o.sm,x=>({...base(),sm:x.o.sm})).map(g=>({...g,np:g.parties.size,q:g.ic+g.cs})).filter(g=>match(g.sm));
         return {kpis:kp,rows,def:["amt",false],cols:[{t:"Salesman",k:"sm",cls:"m",w:"w"},{t:"POs",k:"pos",n:1,sum:1},{t:"Parties",k:"np",n:1},Q,AMT,SH]};
       }
+      if(view==="rate"){
+        // One row per SKU and rate; a SKU's own best selling rate comes first.
+        const m=new Map(),skus=new Map();
+        for(const l of L){const sk=S.skuKey(l.sku),k=sk+"|"+l.rate;if(!m.has(k))m.set(k,{sk,sku:sk,rate:l.rate,ic:0,cs:0,amt:0,pos:new Set(),parties:new Map()});
+          const g=m.get(k);addQ(g,l.q,l.u);g.amt+=l.a;g.pos.add(l.o.id);g.parties.set(key(l.o.customer_name),String(l.o.customer_name||"").trim());skus.set(sk,(skus.get(sk)||new Set()).add(l.rate))}
+        const rows=[...m.values()].map(g=>({...g,q:g.ic+g.cs,npo:g.pos.size,np:g.parties.size,names:[...g.parties.values()].sort().join(", ")})).filter(g=>match(g.sku,g.names,g.rate)).sort((a,b)=>b.q-a.q);
+        const few=x=>{const a=x.names.split(", ");return a.slice(0,3).join(", ")+(a.length>3?" +"+(a.length-3)+" more":"")};
+        return {kpis:[kp[0],kp[1],["SKUs sold",fmt(skus.size),fmt(m.size)+" SKU + rate rows",""],["SKUs with 2+ rates",fmt([...skus.values()].filter(x=>x.size>1).length),"same SKU, different rate",""]],rows,def:["sku",true],
+          cols:[{t:"SKU",k:"sku",cls:"m",w:"w"},{t:"Rate",k:"rate",n:1,cls:"in",v:x=>x.rate?"₹"+x.rate.toLocaleString("en-IN"):"Free / 0"},Q,AMT,{t:"POs",k:"npo",n:1},{t:"Parties",k:"np",n:1},{t:"Party names",k:"names",cls:"mut",w:"w",v:x=>esc(few(x))}],
+          note:"Rate per IC / CS as on the PO. Excel has every party name."};
+      }
       // sku
       const m=new Map();for(const l of L){const k=S.skuKey(l.sku);if(!m.has(k))m.set(k,{sku:l.sku,u:l.u,qn:0,amt:0,pos:new Set(),parties:new Set()});const g=m.get(k);g.qn+=l.q;g.amt+=l.a;g.pos.add(l.o.id);g.parties.add(key(l.o.customer_name))}
       const rows=[...m.values()].map(g=>({...g,ic:g.u==="BOX"?g.qn:0,cs:g.u==="BOX"?0:g.qn,q:g.qn,rate:g.qn?g.amt/g.qn:0,np:g.parties.size,npo:g.pos.size,brand:map&&D.brandName(map.get(S.skuKey(g.sku)))})).filter(g=>match(g.sku,g.brand));
@@ -402,7 +436,7 @@
       const pcs=it=>num(it.quantity_pcs!=null?it.quantity_pcs:it.total_pcs!=null?it.total_pcs:it.qty_pcs);
       const B=[],L=[];
       for(const b of D.purchase.bills){
-        if(F.sup&&b.supplier_name!==F.sup)continue;
+        if(!pick("sup",b.supplier_name))continue;
         const x={b,ic:0,cs:0,tax:0,amt:0};
         for(const it of b.lines){const s=sOf(it);if(brand&&s.company_id!==brand&&!(b.company_id===brand&&!s.company_id))continue;
           const u=unitOf(s.sku_name?s:it.sku_name),q=pcs(it)/Math.max(1,num(s.pcs_per_case)||1),a=num(it.total_amount)||num(it.net_amount)||num(it.taxable_amount);
@@ -429,7 +463,7 @@
     }
     const KIND={IN:"In",OUT:"Out",DEPOSIT:"To bank",WITHDRAW:"From bank"};
     function buildMoney(){
-      const ls=D.money.lines.filter(l=>(!F.kind||view==="exp"||l.kind===F.kind)&&(!F.head||(l.category||"—")===F.head)&&(!F.mode||l.mode===F.mode));
+      const ls=D.money.lines.filter(l=>(view==="exp"||pick("kind",l.kind))&&pick("head",l.category||"—")&&pick("mode",l.mode));
       if(view==="exp"){
         const ex=ls.filter(l=>l.kind==="OUT"&&!NOT_EXPENSE.test(String(l.category||"").trim()));
         const tot=ex.reduce((a,l)=>a+num(l.amount),0),m=new Map();
@@ -483,11 +517,38 @@
       el("box").innerHTML=h;
       el("note").textContent=(cur.note?cur.note+" ":"")+"Tap a column name to sort. Excel has every row.";
     }
+    let FL=[],ms=null;   // filters on screen · open tick list
     function drawFilters(){
-      const list=R.def.filters().filter(Boolean);
-      el("filters").innerHTML=list.map(([k,all,opts])=>{
-        const o=opts.map(x=>Array.isArray(x)?x:[x,x]);if(F[k]&&!o.some(x=>x[0]===F[k]))o.push([F[k],F[k]]);
-        return '<select data-f="'+k+'" aria-label="'+esc(all||k)+'">'+(all?'<option value="">'+esc(all)+"</option>":"")+o.map(x=>'<option value="'+esc(x[0])+'"'+(F[k]===x[0]?" selected":"")+">"+esc(x[1])+"</option>").join("")+"</select>"}).join("");
+      closePick();
+      FL=R.def.filters().filter(Boolean).map(([k,all,opts])=>({k,all,opts:opts.map(x=>Array.isArray(x)?x:[x,x])}));
+      for(const f of FL)if(f.all)for(const v of F[f.k]||[])if(!f.opts.some(x=>x[0]===v))f.opts.push([v,v]);
+      el("filters").innerHTML=FL.map(f=>f.all?'<button type="button" class="rp-ms" data-ms="'+f.k+'" aria-haspopup="listbox"></button>':
+        '<select data-f="'+f.k+'" aria-label="'+f.k+'">'+f.opts.map(x=>'<option value="'+esc(x[0])+'"'+(F[f.k]===x[0]?" selected":"")+">"+esc(x[1])+"</option>").join("")+"</select>").join("");
+      FL.forEach(msLabel);
+    }
+    const chosen=f=>f.opts.filter(x=>(F[f.k]||[]).includes(x[0])).map(x=>x[1]);
+    function msLabel(f){
+      const b=f.all&&el("filters").querySelector('[data-ms="'+f.k+'"]');if(!b)return;const c=chosen(f);
+      b.classList.toggle("on",c.length>0);b.innerHTML="<span>"+esc(!c.length?f.all:c.length===1?c[0]:c.length+" "+f.all.replace(/^All /,""))+"</span><i>▾</i>";
+    }
+    function closePick(){if(ms){ms.box.remove();ms=null}}
+    // Tick list: search, tick many, Clear = all again. The report changes with every tick.
+    function openPick(b){
+      const f=FL.find(x=>x.k===b.dataset.ms),same=ms&&ms.f===f;closePick();if(!f||same)return;
+      const box=document.createElement("div");box.className="rp-pop";box.setAttribute("role","dialog");box.setAttribute("aria-label",f.all);
+      box.innerHTML=(f.opts.length>7?'<input type="search" placeholder="Search '+esc(f.all.replace(/^All /,""))+'…" autocomplete="off">':"")+'<div class="ls"></div><div class="ft"><button type="button" data-a="tick">Tick all</button><button type="button" data-a="clear">Clear</button><button type="button" class="ok" data-a="ok">Done</button></div>';
+      document.body.appendChild(box);ms={f,box,b};
+      const q=box.querySelector("input"),seen=()=>f.opts.filter(x=>!q||key(x[1]).includes(key(q.value)));
+      const list=()=>{const s=seen();box.querySelector(".ls").innerHTML=s.map(x=>'<label><input type="checkbox" value="'+esc(x[0])+'"'+((F[f.k]||[]).includes(x[0])?" checked":"")+"><span>"+esc(x[1])+"</span></label>").join("")||'<p class="rp-none">Nothing found.</p>'};
+      const save=v=>{F[f.k]=v;shown=300;msLabel(f);draw()};
+      list();
+      if(innerWidth>640){// the page can be zoomed (erp-fit.js), so screen pixels are turned into page pixels
+        const r=b.getBoundingClientRect(),z=box.getBoundingClientRect().width/box.offsetWidth||1,w=Math.max(r.width,280*z);box.style.width=w/z+"px";box.style.left=(Math.max(8,Math.min(r.left,innerWidth-w-8))+scrollX)/z+"px";box.style.top=(r.bottom+4+scrollY)/z+"px";if(q)q.focus()}
+      if(q)q.addEventListener("input",list);
+      box.addEventListener("change",e=>{const c=e.target;if(c.type!=="checkbox")return;save(c.checked?[...(F[f.k]||[]),c.value]:F[f.k].filter(v=>v!==c.value))});
+      box.addEventListener("click",e=>{const a=e.target.closest("[data-a]");if(!a)return;
+        if(a.dataset.a==="ok"){closePick();return}
+        save(a.dataset.a==="clear"?[]:[...new Set([...(F[f.k]||[]),...seen().map(x=>x[0])])]);list()});
     }
     function drawViews(){
       el("views").innerHTML=R.def.views.map(v=>'<button type="button" data-view="'+v[0]+'" class="'+(v[0]===view?"on":"")+'">'+esc(v[1])+"</button>").join("");
@@ -505,6 +566,23 @@
       try{D[R.key]=await R.def.load(P)}catch(e){D.err="Could not load: "+(e.message||String(e))}
       drawFilters();draw();
     }
+    // The report on screen for the A4 PDF / print: every row, the same totals, and what was chosen.
+    function sheet(){
+      if(!cur)return null;const P=when(),tp=document.createElement("template");
+      const read=(c,h)=>{tp.innerHTML=h;const d=tp.content,sm=d.querySelector("small"),s=sm?sm.textContent.trim():"";if(sm)sm.remove();
+        return {t:d.textContent.trim(),s,b:/\b(m|amt|in|out|vac)\b/.test(c.cls||""),k:d.querySelector(".dz.s")?"mut":d.querySelector(".dz")||/\bout\b/.test(c.cls||"")?"red":d.querySelector(".ok")||/\bin\b/.test(c.cls||"")?"green":/\bamt\b/.test(c.cls||"")?"blue":/\bvac\b/.test(c.cls||"")?"amber":/\bmut\b/.test(c.cls||"")?"mut":""}};
+      const foot=[...el("box").querySelectorAll("tfoot tr")].map(tr=>[...tr.children].map((d,i)=>d.innerHTML?{...read(cur.cols[i],d.innerHTML),b:true}:null));
+      const info=FL.map(f=>{if(!f.all){const o=f.opts.find(x=>x[0]===F[f.k]);return o&&o!==f.opts[0]?o[1]:""}const c=chosen(f);return c.length?f.all.replace(/^All /,"").replace(/^./,x=>x.toUpperCase())+": "+c.join(", "):""}).concat(el("q").value.trim()?"Search: "+el("q").value.trim():"").filter(Boolean).join("  ·  ");
+      const plain=h=>{tp.innerHTML=h;return tp.content.textContent};
+      return {title:el("rTitle").textContent,sub:dmy(P.from)+(P.from!==P.to?" to "+dmy(P.to):"")+"  ·  "+(BB.get()?BB.name(BB.get()):"All brands"),info,kpis:cur.kpis.map(k=>[k[0],plain(k[1]),k[2]]),
+        cols:cur.cols.map(c=>({t:c.t,n:c.n?1:0})),rows:sorted(cur.rows).map(x=>({sun:cur.rc&&cur.rc(x)==="sun",c:cur.cols.map(c=>read(c,cell(c,x)))})),foot,
+        note:cur.note||"",made:"Made on "+dmy(S.isoDay(new Date()))+" "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"})};
+    }
+    async function exportPdf(){
+      const m=sheet(),b=el("pdf");if(!m||b.disabled)return;b.disabled=true;const P=when();
+      try{await LWBReportPdf.download(m,m.title.replace(/[^\w]+/g,"-")+"-"+P.from+"-to-"+P.to)}catch(e){await alert("PDF failed: "+(e.message||e))}
+      b.disabled=false;
+    }
     async function exportExcel(){
       if(!cur)return;const rows=sorted(cur.rows),P=when(),head=[],get=[];
       for(const c of cur.cols){if(c.x)for(const [t,f] of c.x){head.push(t);get.push(f)}else{head.push(c.t);get.push(x=>c.k==="day"||c.k==="last"?dmy(x[c.k]):c.money||c.n?Math.round(num(x[c.k])*100)/100:String(x[c.k]==null?"":x[c.k]))}}
@@ -516,7 +594,7 @@
       const def=REP[id];if(!def){R=null;el("hub").hidden=false;el("rep").hidden=true;drawHub();return}
       R={key:id,def};view=def.views.some(x=>x[0]===v)?v:def.views[0][0];F={};sortBy=null;shown=300;el("q").value="";
       if(push)history.pushState(null,"","reports.html?r="+id+"&v="+view);
-      el("hub").hidden=true;el("rep").hidden=false;drawViews();window.scrollTo(0,0);load();
+      closePick();el("hub").hidden=true;el("rep").hidden=false;drawViews();window.scrollTo(0,0);load();
     }
     function fromUrl(){const u=new URLSearchParams(location.search),r=u.get("r");
       const item=HUB.flatMap(g=>g[2]).find(x=>x.id===r&&(x.v===u.get("v")||!u.get("v")));
@@ -538,14 +616,17 @@
       el("groups").addEventListener("click",e=>{const a=e.target.closest("a[data-r]");if(!a)return;e.preventDefault();open(a.dataset.r,a.dataset.v,true)});
       el("back").onclick=()=>{history.pushState(null,"","reports.html");fromUrl()};
       window.addEventListener("popstate",fromUrl);
-      el("views").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;if(DAYP[view]||DAYP[b.dataset.view])F=DAYP[view]&&DAYP[b.dataset.view]?{party:F.party,show:F.show}:{};view=b.dataset.view;sortBy=null;shown=300;history.replaceState(null,"","reports.html?r="+R.key+"&v="+view);drawViews();if(D[R.key])drawFilters();draw()});
+      el("views").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;if(DAYP[view]||DAYP[b.dataset.view])F=DAYP[view]&&DAYP[b.dataset.view]?{party:F.party,sku:F.sku,st:F.st,show:F.show}:{party:F.party,sku:F.sku,st:F.st};view=b.dataset.view;sortBy=null;shown=300;history.replaceState(null,"","reports.html?r="+R.key+"&v="+view);drawViews();if(D[R.key])drawFilters();draw()});
+      el("filters").addEventListener("click",e=>{const b=e.target.closest("[data-ms]");if(b)openPick(b)});
+      document.addEventListener("mousedown",e=>{if(ms&&!ms.box.contains(e.target)&&!ms.b.contains(e.target))closePick()});
+      document.addEventListener("keydown",e=>{if(e.key==="Escape")closePick()});
       el("filters").addEventListener("change",e=>{const s=e.target.closest("[data-f]");if(!s)return;F[s.dataset.f]=s.value;shown=300;draw()});
       let qt=0;el("q").addEventListener("input",()=>{clearTimeout(qt);qt=setTimeout(()=>{shown=300;draw()},200)});
       el("box").addEventListener("click",e=>{
         if(e.target.id==="more"){shown+=300;draw();return}
         const th=e.target.closest("th[data-sort]");if(!th)return;const k=th.dataset.sort,[sk,su]=sortBy||cur.def;
         sortBy=[k,k===sk?!su:typeof (cur.rows[0]||{})[k]!=="number"];draw()});
-      el("refresh").onclick=load;el("excel").onclick=exportExcel;el("print").onclick=()=>window.print();
+      el("refresh").onclick=load;el("excel").onclick=exportExcel;el("pdf").onclick=exportPdf;el("print").onclick=()=>{const m=sheet();if(m)LWBReportPdf.print(m)};
       window.ERPLiveRefresh=()=>R?load():null;
       fromUrl();
     })();
