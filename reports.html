@@ -148,15 +148,15 @@
        r: roles that see it (same as that page's menu roles). */
     const ALL="admin manager accounts cashier";
     const HUB=[
-      ["Sales","chart",[
+      ["Sales Report","chart",[
+        {id:"sales",v:"dp",t:"Sales Report: every person, day-wise",d:"Every day × every person who took the PO, no-sale days in red",r:"admin manager accounts"},
+        {id:"sales",v:"do",t:"Sales Report: Office together, salesmen separate",d:"Sales Heads and Admin together as Office, each salesman separate",r:"admin manager accounts"},
+        {id:"sales",v:"da",t:"Sales Report: by assigned salesman (Vacant)",d:"Sale goes to the party's salesman; party without salesman = Vacant",r:"admin manager accounts"},
         {id:"sales",v:"reg",t:"Sales Register (PO-wise)",d:"Every PO: date, party, salesman, status, qty, amount",r:"admin manager accounts"},
         {id:"sales",v:"day",t:"Day-wise Sales",d:"Total POs, parties, qty and amount per day",r:"admin manager accounts"},
         {id:"sales",v:"party",t:"Party-wise Sales",d:"Who bought how much, share %, last PO",r:"admin manager accounts"},
         {id:"sales",v:"sku",t:"SKU-wise Sales",d:"Item qty (IC / CS), average rate, amount",r:"admin manager accounts"},
         {id:"sales",v:"sm",t:"Salesman-wise Sales",d:"POs, parties, qty and amount per salesman",r:"admin manager accounts"},
-        {id:"sales",v:"dp",t:"Day-wise by Person",d:"Every day × every person who took the PO, no-sale days in red",r:"admin manager accounts"},
-        {id:"sales",v:"do",t:"Day-wise: Office + Salesmen",d:"Sales Heads and Admin together as Office, each salesman separate",r:"admin manager accounts"},
-        {id:"sales",v:"da",t:"Day-wise by Assigned Salesman",d:"Sale goes to the party's salesman; party without salesman = Vacant",r:"admin manager accounts"},
         {h:"sales-tracking.html",t:"Target & Margin (Sales Tracking)",d:"Target vs achieved, SKU margin, no-order parties",r:"admin manager"},
         {h:"party-buying.html",t:"Party Buying / Not Buying",d:"Never bought, stopped, not in N days",r:"admin manager"},
         {h:"party-calls.html#report",t:"Party Call Report",d:"Calls, results, why no order",r:"admin manager"},
