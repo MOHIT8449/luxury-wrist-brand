@@ -115,7 +115,14 @@ find("While using the app", 40); shot("7-android-location"); tap("While using th
 find("notifications"); shot("8-android-notifications"); tap("permission_allow_button")
 find("Allow all the time"); shot("9-all-the-time")
 
-# 4. Everything allowed, but the phone's location is off: the ERP stays closed on every way in. No internet, so nothing is sent.
+# 4. Small phone and large letters: the button stays reachable
+adb("shell", "wm", "size", "720x1280"); adb("shell", "wm", "density", "320"); adb("shell", "settings", "put", "system", "font_scale", "1.15")
+adb("shell", "pm", "clear", PKG)
+start(); find("home_sign_in"); shot("10-home-small-phone"); tap("home_sign_in"); find("sign_in"); shot("11-login-small-phone")
+settings(session="x:x", tracked=True, agreed=True)
+start(); find("notice_agree", 40); shot("12-allow-small-phone")
+
+# 5. Everything allowed, but the phone's location is off: the ERP stays closed on every way in. No internet, so nothing is sent.
 def link():
     adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://luxurywristbrand.com/order.html", "-p", PKG)
 
@@ -143,7 +150,10 @@ def erp_opened(what):
 # Chrome without its first-run questions, as on a phone in use
 adb("shell", "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line")
 adb("shell", "am", "set-debug-app", "--persistent", "com.android.chrome")
-adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_BACKGROUND_LOCATION")
+adb("shell", "wm", "size", "reset"); adb("shell", "wm", "density", "reset"); adb("shell", "settings", "put", "system", "font_scale", "1.0")
+settings(session="x:x", tracked=True, agreed=True, noticed=True)
+for right in ("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "POST_NOTIFICATIONS"):
+    adb("shell", "pm", "grant", PKG, f"android.permission.{right}")
 adb("shell", "appops", "set", PKG, "USE_FULL_SCREEN_INTENT", "allow")
 adb("shell", "svc", "wifi", "disable"); adb("shell", "svc", "data", "disable")
 location(False)
@@ -155,14 +165,6 @@ start(); erp_opened("Location on")
 location(False); time.sleep(1)
 icon(); find("Turn on location", 40); shot("14-location-off-again")
 adb("shell", "pm", "clear", PKG); adb("shell", "am", "force-stop", "com.android.chrome"); time.sleep(2); link(); erp_opened("Link, nobody signed in")
-location(True); adb("shell", "svc", "wifi", "enable"); adb("shell", "svc", "data", "enable")
-
-# 5. Small phone and large letters: the button stays reachable
-adb("shell", "wm", "size", "720x1280"); adb("shell", "wm", "density", "320"); adb("shell", "settings", "put", "system", "font_scale", "1.15")
-adb("shell", "pm", "clear", PKG)
-start(); find("home_sign_in"); shot("10-home-small-phone"); tap("home_sign_in"); find("sign_in"); shot("11-login-small-phone")
-settings(session="x:x", tracked=True, agreed=True)
-start(); find("notice_agree", 40); shot("12-allow-small-phone")
 
 crash = adb("logcat", "-d", "-b", "crash")
 if PKG in crash:
