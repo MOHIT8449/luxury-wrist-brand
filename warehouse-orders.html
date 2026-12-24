@@ -4812,7 +4812,7 @@ async function printPoSet(list, { summary = false, only = false, set = null }) {
     renderSelBar();
   }
   if (parts.length !== list.length) {
-    showMessage("Print stopped: " + parts.length + " of " + list.length + " PO ready. Check the PO that failed.", "error");
+    showMessage("Print stopped at " + (list[parts.length].order_no || "a PO") + ": " + parts.length + " of " + list.length + " PO ready.", "error");
     return;
   }
   const area = document.getElementById("poPrintArea");
@@ -6086,6 +6086,9 @@ async function reviewOrder(orderId, transportOnly=false, quiet=false) {
   document.getElementById("postApprovalPanel").hidden=true;
   const shareBtn=document.getElementById("sharePoBtn");shareBtn.innerHTML=LWBPoShare.ICON;shareBtn.hidden=isCancelled(selectedOrder);
   approvedTransport=null;
+  // The Transport fields still hold the last popup's values until revealApprovalActions fills them (never for a quiet
+  // print load): not "unsaved changes" of this PO, which stopped every print after a Transport popup (24 Dec 2026).
+  document.getElementById("poSaveBtn").disabled = true;
   document.getElementById("approveOrderBtn").disabled = true;
   document.getElementById("itemsBody").innerHTML = `
     <tr>

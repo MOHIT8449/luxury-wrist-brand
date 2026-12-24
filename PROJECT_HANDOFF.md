@@ -1,5 +1,10 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 24 December 2026 - Print stopped after a Transport popup: fixed (Mohit)
+"Print stopped: 0 of 4 PO ready" with "Transport has unsaved changes": the trip print (23 Dec) loads each PO without its popup, so the Transport fields kept the values of the last popup and
+`poTransportDirty()` read them as unsaved changes of the PO being printed. `reviewOrder` now marks the Transport fields "not loaded" (`poSaveBtn.disabled`) until `revealApprovalActions` fills them. The single
+Print PO from the list had the same fault. Typed but unsaved Transport in an open popup still stops the print. Test: `tests/trip-print`.
+
 ## RTGS form for Sales Head (24 Dec 2026)
 
 - Mohit: Sales Head must be able to use the bank RTGS form too. Role `manager` added in the menu (`erp-shell.js`), the page check (`rtgs-form.html`) and `lwb_rtgs_can()` (`lwb_rtgs_form_setup.sql`, edited, re-runs on merge).

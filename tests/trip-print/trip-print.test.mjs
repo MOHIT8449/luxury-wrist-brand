@@ -36,3 +36,11 @@ test("Rajnigandha trip: summary is a slip too",opt,async()=>{
   assert.match(txt(pr.pages[0]),/PAN MASALA 20 TOBACCO 3 TOTAL 23 cases/);assert.match(txt(pr.pages[1]),/Receiver sign/)});
 test("Accounts login, phone: the choice fits, no sideways scroll",opt,async()=>{
   const x=await run(tables({role:"accounts"}),'printPoFromList("o1")',"all",{viewport:{width:360,height:740}});assert.equal(x.wide,false);assert.equal(x.out[0].pages.length,4)});
+// 24 Dec 2026, Admin (may still change Transport after loading): after a Transport popup, every print said "Transport has unsaved changes" and stopped at 0 POs.
+test("prints right after the Transport popup or a PO was open on the page",opt,async()=>{
+  for(const [first,call,n] of [['openTransportAllocation("o6")','["o6","o7"].forEach(i=>pickedIds.add(i));bulkPrint()',3],['openTransportAllocation("o1")','printPoFromList("o2")',4],['reviewOrder("o1")','printPoFromList("o1")',4]]){
+    const x=await run(tables({role:"admin"}),`(async()=>{await ${first};closeModal();${call.replace(/(\w+\([^()]*\))$/,"return $1")}})()`,"all");
+    assert.equal(x.out.length,1,call);assert.equal(x.out[0].pages.length,n)}
+  const y=await run(tables({role:"admin"}),'(async()=>{await openTransportAllocation("o1");closeModal();return printPoFromList("o4")})()');assert.equal(y.out.length,1)});
+test("typed but unsaved Transport still stops Print PO in the open popup",opt,async()=>{
+  const x=await run(tables({role:"admin"}),'(async()=>{await reviewOrder("o1");document.getElementById("poDriverName").value="OTHER DRIVER";window.alert=t=>{window.__marks.push(t)};await printPoFromModal();closeModal()})()');assert.equal(x.out.length,0);assert.equal(x.dialog,0);assert.match(x.mk[0],/unsaved changes/)});
