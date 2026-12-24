@@ -7,7 +7,8 @@
 --   lwb_gate_bill_tell(order, lines, vehicle)  bill does not match -> bell GATE_BILL to Accounts + Admin
 --   lwb_gate_out_bills(ids, vehicle, checks (not used), note, bills)  bills {"<order id>": [{no, amount}]}: all must match, then lwb_gate_out
 --   lwb_gate_bill_entries                what was typed at the gate, per PO (OUT / TOLD)
--- Match: same number (spaces, capitals, leading zeros ignored; the last digits of LWB/26-27/3701 are enough), amount within ₹1.
+-- Match: same number (spaces, capitals, leading zeros ignored; the last digits of LWB/26-27/3701 are enough), amount up to ₹1
+-- more or less (24 Dec 2026: exactly ₹1 is allowed too; Tally's round off can make the paper bill ₹1 different from the PO value).
 -- lwb_gate_out can no longer be called by a login directly, so the bill entry cannot be skipped. Admin's Out for delivery
 -- in the PO list (backup) is unchanged. No bill, payment, ledger, stock or Tally data is changed.
 -- Needs: lwb_gate_pass_setup.sql, lwb_tally_subfirm_bills_setup.sql, lwb_tally_invoice_no_rules_setup.sql. Safe to run again.
@@ -79,7 +80,7 @@ BEGIN
       v_used := v_used || v_hit;
       -- a bill Accounts saved without an amount (old way) is matched by its number, but an amount must still be typed
       IF v_txt ~ '^[0-9]{1,9}(\.[0-9]{1,2})?$' AND v_txt::numeric > 0 THEN
-        v_amt := v_bills->v_hit->>'amount' IS NULL OR abs(v_txt::numeric - (v_bills->v_hit->>'amount')::numeric) < 1;
+        v_amt := v_bills->v_hit->>'amount' IS NULL OR abs(v_txt::numeric - (v_bills->v_hit->>'amount')::numeric) <= 1;
       END IF;
     END IF;
     v_ok := v_ok AND v_hit IS NOT NULL AND v_amt;
