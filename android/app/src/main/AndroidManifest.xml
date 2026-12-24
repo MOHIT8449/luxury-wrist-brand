@@ -15,10 +15,9 @@
     <!-- Staff location also when the app is closed ("Allow all the time"), and again after a phone restart. -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Urgent task alarm (SirenAlarm / SirenActivity / TaskSirenService). -->
+    <!-- Urgent task alarm (SirenAlarm / SirenActivity), checked by DriverLocationService. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <queries>
         <intent>
@@ -38,10 +37,6 @@
             android:resource="@string/asset_statements" />
 
         <service android:name=".DriverLocationService" android:exported="false" android:foregroundServiceType="location" />
-        <service android:name=".TaskSirenService" android:exported="false" android:foregroundServiceType="specialUse">
-            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Urgent work task alarm: checks once a minute for an urgent task given by the manager and rings an alarm until it is done." />
-        </service>
         <!-- Full-screen urgent task alarm over the lock screen. -->
         <activity android:name=".SirenActivity" android:exported="false"
             android:showWhenLocked="true" android:turnScreenOn="true"
@@ -56,8 +51,9 @@
         <!-- App icon opens the location gate first (login + agree once, then a popup on every open
              while location is off). It then opens the ERP below. -->
         <activity android:name=".DriverTrackingActivity" android:exported="true"
+            android:windowSoftInputMode="adjustResize"
             android:label="@string/app_name"
-            android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            android:theme="@style/GateTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -69,11 +65,18 @@
                 <data android:scheme="lwb-driver-gps" android:host="start" />
                 <data android:scheme="lwb-driver-gps" android:host="location" />
             </intent-filter>
+            <!-- ERP links shared on WhatsApp open in the app, after the same location check. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="@string/host_name" />
+            </intent-filter>
         </activity>
 
         <activity
             android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
-            android:exported="true"
+            android:exported="false"
             android:label="@string/app_name">
             <meta-data
                 android:name="android.support.customtabs.trusted.DEFAULT_URL"
@@ -99,14 +102,6 @@
             <meta-data
                 android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY"
                 android:value="customtabs" />
-
-            <!-- ERP links shared on WhatsApp open in the app. -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="@string/host_name" />
-            </intent-filter>
         </activity>
 
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
