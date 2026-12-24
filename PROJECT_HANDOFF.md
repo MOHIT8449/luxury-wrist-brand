@@ -5,6 +5,14 @@ Mohit: driver Diken Soliya gets the same access as Dhruv Trivedi. `lwb_party_sho
 A ticked driver's locations (page and own trips) wait for the Sales Head and clear the party from Pending; other drivers' pins work as before. `lwb_party_shop_saver()` keeps shops saved by a driver as saved after the tick is removed.
 Tests: `tests/party-shop-task`, `tests/party-loc-confirm`.
 
+## RTGS form: optional amount, day and last 2 cheque digits (24 Dec 2026)
+
+- Mohit (voice): amount, the first 2 digits of the date (day) and the last 2 digits of the cheque number are optional; everything else is required.
+- Blank parts print as empty boxes / lines to write by hand. The date is now DD / MM / YYYY boxes: month and year are filled, the day starts blank. Cheque number takes 4 or 6 digits.
+- Now also required: our branch and phone, beneficiary branch and address. Bank charges stay optional (the bank fills them).
+- `lwb_rtgs_form_setup.sql`: `lwb_rtgs_print.amount` may be null, `no_day` = day left blank (`pay_date` then holds the 1st). Print sends `YYYY-MM` for a blank day.
+- Test: `tests/rtgs-form`.
+
 ## App link with a picture for WhatsApp (24 Dec 2026)
 
 - Mohit: the app link must show a picture and "LWB ERP" on WhatsApp, nothing else. A Google Play testing link has no picture of ours.
