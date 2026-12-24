@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Viha login with a user name (24 Dec 2026)
+
+- Mohit: the Viha login is a firm, not a staff member, so it gets a user name and password of its own.
+- `users.html`: role Viha Enterprise shows User name and hides Employee Master, Email and staff documents. No database change: the user name is saved as the login email `<user name>@login.luxurywristbrand.com` (our own domain, no inbox). `login.html` adds the same ending when the typed text is neither a mobile nor an email.
+- Side panel of any user: Login Email or User name. Password is reset there; Forgot password needs a Login Mobile.
+- The second step after the password is unchanged: WhatsApp code when a mobile is saved, else the Authenticator app.
+- Test: `tests/user-login`.
+
 ## Viha Enterprise: parties billed by a second firm (24 Dec 2026)
 
 - Mohit: a few parties take goods from Luxury but their bill comes from Viha Enterprise. Luxury bills Viha at the party rate less the gap (₹5 a case, GST inclusive, `lwb_viha_settings.gap`), in Tally as before. Viha bills the party at the party rate, in the ERP.
