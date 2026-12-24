@@ -6,6 +6,17 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Cash Sale: each buyer is a Retail party in Outstanding (24 Dec 2026)
+
+- Mohit: a Cash Sale buyer who has not paid must show in Outstanding by name and mobile, both compulsory; treat the buyer as Retail until a proper party is made. Before, all buyers shared one CASH SALE balance, so one buyer's payment closed another buyer's bill.
+- `lwb_cash_sale_dues_setup.sql`: money party of a Cash Sale PO = `BUYER NAME (mobile)`, from `lwb_order_party(customer_name, buyer, mobile)`. `orders.customer_name` stays CASH SALE. The live money functions are patched in place; **a later setup file that re-creates one of them must keep `lwb_order_party(...)`** (list in the file).
+- Key is name + mobile, not mobile alone: staff numbers are used for several buyers.
+- Payment on plain CASH SALE is refused. A Cash Sale PO can not be loaded without buyer name + 10-digit mobile, and the buyer is fixed once money has come (trigger `trg_lwb_orders_cash_buyer`). "Collect payment" task goes to the Sales Head of the buyer's last PO.
+- Old CASH SALE receipts, the goods return and refund of LXY-01371 were moved to the buyer they belong to (list at the end of the file), wrong splits cancelled. A refund on plain CASH SALE is refused too. Total outstanding is unchanged.
+- Goods given but not billed show as "bill pending" beside the name and on the PO list chip; they are not in the ledger total. `LWBPartyPay.isBuyer / buyerOf / retailTag` in `party-pay.js`.
+- Tally bill name of these POs stays CASH SALE. A proper party made later: Party groups, put `BUYER NAME (mobile)` under it.
+- Test: `tests/cash-sale-dues`.
+
 ## Order change approval: change already on the PO (24 Dec 2026)
 
 - Mohit: LXY-00836 and LXY-00704 were stuck in Order change approval. Accounts asked, the Sales Head made the same change with Edit PO, so Approve stopped with STALE.
