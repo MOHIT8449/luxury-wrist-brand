@@ -29,11 +29,16 @@ final class TrackingApi {
         String text=requestRaw(path,body,token);
         return text.isEmpty()?new JSONObject():new JSONObject(text);
     }
+    private String build() throws Exception {
+        return String.valueOf(context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionCode);
+    }
     private String requestRaw(String path, JSONObject body, String token) throws Exception {
         HttpURLConnection c=(HttpURLConnection)new URL(HOST+path).openConnection();
         try {
             c.setConnectTimeout(15000); c.setReadTimeout(15000); c.setRequestMethod("POST");
             c.setRequestProperty("apikey",KEY); c.setRequestProperty("Content-Type","application/json");
+            // Tells the server that this app shows the all-staff location notice (lwb_staff_location_on_setup.sql).
+            c.setRequestProperty("x-lwb-app",build());
             if(token!=null)c.setRequestProperty("Authorization","Bearer "+token);
             c.setDoOutput(true);
             try(java.io.OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}
