@@ -5,7 +5,7 @@
 #   the "android-app" release, so staff always download the latest APK from one link:
 #   https://github.com/MOHIT8449/luxury-wrist-brand/releases/download/android-app/lwb-erp.apk
 # - A pull request of this repository also puts its signed app on the "android-app-test" pre-release
-#   (lwb-erp-test.apk), so it can be tried on one phone BEFORE it goes live. Staff links never point there.
+#   (lwb-erp-test.apk, and lwb-erp-test.aab for Google Play), so it can be tried on one phone BEFORE it goes live. Staff links never point there.
 # - "screens" opens the app on an Android emulator, checks each screen and saves photos to the same pre-release.
 # Secrets (Settings > Secrets and variables > Actions):
 #   LWB_KEYSTORE_BASE64   the .jks signing key, base64
@@ -99,7 +99,8 @@ jobs:
             gh release create android-app-test --prerelease --title "LWB ERP Android app (test)" \
               --notes "Not for staff. The app of an open pull request, to try on one phone before it goes live."
           cp "$RUNNER_TEMP/lwb-erp.apk" "$RUNNER_TEMP/lwb-erp-test.apk"
-          gh release upload android-app-test "$RUNNER_TEMP/lwb-erp-test.apk" --clobber
+          cp "$RUNNER_TEMP/lwb-erp.aab" "$RUNNER_TEMP/lwb-erp-test.aab"
+          gh release upload android-app-test "$RUNNER_TEMP/lwb-erp-test.apk" "$RUNNER_TEMP/lwb-erp-test.aab" --clobber
 
   screens:
     if: github.event_name == 'pull_request'
