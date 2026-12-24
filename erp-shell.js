@@ -569,6 +569,7 @@
   function mountPage(opts){
     appMeta();
     const role=String(opts.role||"").toLowerCase();
+    if(role==="viha"){location.replace("viha.html");return {menu:[]}}   // Viha login: only its own page (the database refuses the rest)
     const page=(location.pathname.split("/").pop()||"dashboard.html").replace(/^$/,"dashboard.html");
     if(blocked(role,page,hiddenPages()))return {menu:[]};
     if(role&&payHidden()&&payPage(page)){payClosed();payHideCheck(role,null);return {menu:[]}}
