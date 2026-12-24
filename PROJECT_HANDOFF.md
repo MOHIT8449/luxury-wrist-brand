@@ -5,6 +5,12 @@
 - Mohit's photo: Gate Pass Out for delivery said "permission denied for function lwb_gate_out". The phone had the page from before PR 959 with the new bottom bar: Back / app opened again takes the page kept by the browser without asking the server (repeated in `tests/old-page`).
 - `sw.js`: a page open always asks the server (`cache: "no-cache"`). `erp-shell.js` (end, "Old page guard"): compares the scripts of the open page with the server after opening, when the app comes back to the front and every 10 minutes. Untouched page: one automatic refresh. Page in use: bar "This page is an old copy" with Refresh, nothing typed is lost.
 
+## Party refund: proof photo / screenshot (24 Dec 2026)
+
+- Mohit: attach a screenshot to a party refund, so an old settlement can be checked later.
+- `accounts-dashboard.html` Add entry > Cash Out > Party refund: the photo box (hidden for refunds before) shows as "Proof photo / screenshot", without Bill no. and GST. Up to 5 photos, saved on the Cash Out entry (`photo_paths`, bucket `lwb-acc-bills`), opened from the entry in the Day book. No SQL.
+- Test: `tests/party-refund/refund-photo.test.mjs` (browser, web + phone).
+
 ## Reports: A4 PDF, A4 print, tick many, rate-wise (24 Dec 2026)
 
 - Mohit: sales by salesman, party, SKU and rate, any way he wants. `reports.html?r=sales&v=rate`: one row per SKU and PO rate with qty, amount, POs and party names; "SKUs with 2+ rates" on top. No SQL.
