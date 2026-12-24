@@ -19,6 +19,14 @@
 - Pull requests put the signed app on the `android-app-test` pre-release to try before going live, and `android/tests/screens.py` opens every screen on an emulator.
 - **New APK / AAB needed**; it replaces 1.0.44 for the Play upload.
 
+## 24 December 2026 - Godown pickup parties on Shop Location + Photo (Mohit)
+Mohit: a party that collects from the godown needs no location; select such parties on this page and mark them "Godown pickup".
+Admin / Sales Head tick parties in Pending and press **Godown pickup** (`lwb_party_shop_pickup_mark`); the new **Godown pickup** tab lists marked and automatic (every PO Self Pickup) parties, with Undo for marked ones. Salesmen and a helper only see the tab.
+Same field as the "Only picks up from our godown" tick on New Party / Party Master (`pickup_only`), now with `pickup_at` / `pickup_by` (set by trigger `trg_lwb_party_pickup_stamp`).
+Old delivery POs do not matter after the mark. A delivery decided after it (new PO, or an older PO changed to a delivery) puts the party back in Pending and gives its owner the first-delivery task; a PO with no transport yet does not.
+The driver app does not read the mark: at a real delivery the driver still gets "Register shop" when there is no location.
+Tests: `tests/party-shop-task` (`pickup-page.test.mjs` opens the page).
+
 ## 24 December 2026 - Shop Location + Photo for one chosen person (Mohit)
 Mohit: one Godown Manager must be able to save the location and photo of every salesman's and Sales Head's parties. Not the whole role.
 Tick **Shop Location + Photo** for the person in Manage Users > Pages. `lwb_party_shop_role()` (`lwb_party_loc_confirm_setup.sql`) then returns `helper`: list, saved shops, photo upload and save work for every party.
