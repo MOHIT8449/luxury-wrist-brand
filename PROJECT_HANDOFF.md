@@ -6,6 +6,14 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 24 December 2026 - Godown pickup parties on Shop Location + Photo (Mohit)
+Mohit: a party that collects from the godown needs no location; select such parties on this page and mark them "Godown pickup".
+Admin / Sales Head tick parties in Pending and press **Godown pickup** (`lwb_party_shop_pickup_mark`); the new **Godown pickup** tab lists marked and automatic (every PO Self Pickup) parties, with Undo for marked ones. Salesmen and a helper only see the tab.
+Same field as the "Only picks up from our godown" tick on New Party / Party Master (`pickup_only`), now with `pickup_at` / `pickup_by` (set by trigger `trg_lwb_party_pickup_stamp`).
+Old delivery POs do not matter after the mark. A delivery decided after it (new PO, or an older PO changed to a delivery) puts the party back in Pending and gives its owner the first-delivery task; a PO with no transport yet does not.
+The driver app does not read the mark: at a real delivery the driver still gets "Register shop" when there is no location.
+Tests: `tests/party-shop-task` (`pickup-page.test.mjs` opens the page).
+
 ## 24 December 2026 - Shop Location + Photo for one chosen person (Mohit)
 Mohit: one Godown Manager must be able to save the location and photo of every salesman's and Sales Head's parties. Not the whole role.
 Tick **Shop Location + Photo** for the person in Manage Users > Pages. `lwb_party_shop_role()` (`lwb_party_loc_confirm_setup.sql`) then returns `helper`: list, saved shops, photo upload and save work for every party.
