@@ -1,5 +1,14 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Gate Pass: bill entered only once; Cash Sale bill at the gate (Mohit, 24 Dec 2026)
+
+- Mohit: the Cashier enters bill number + amount and the gate person was asked to type them again. Decision card (24 Dec): only for Cash Sale may the gate enter a missing bill.
+- `lwb_gate_bill_once_setup.sql`: `lwb_gate_bill_need(ids)` → `{id: "made"|"cash"}`; `lwb_gate_out_bills` no longer matches a made bill (nothing typed); a CASH SALE PO (`lwb_is_cash_sale_party`) without a bill saves the gate's lines through `lwb_gate_cash_bill` into `lwb_tally_invoices` (made_by_role `gate`, verify_needed, bell TALLY_BILL_VERIFY to Accounts / Admin). Any other PO without a bill still waits.
+- Lost on purpose: the paper bill is no longer compared with Accounts at the gate for made bills (`lwb_gate_bill_check` / `_tell` stay for old pages).
+- `gate-pass.html`: boxes only for a Cash Sale PO without a bill ("Cash Sale · enter bill"); Out for delivery is enabled at once when every bill is made.
+- Tests: `tests/gate-bill/bill-once.test.mjs` (PGlite), `page.test.mjs` updated (Playwright).
+
+
 ## Nine web app patterns (25 Dec 2026)
 
 - Mohit sent a reel ("9 Web App Patterns") as a reference: use each pattern where it fits in the ERP. Our logo colours stay. No SQL.
