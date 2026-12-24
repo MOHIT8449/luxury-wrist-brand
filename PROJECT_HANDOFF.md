@@ -2,6 +2,12 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## RTGS form for Sales Head (24 Dec 2026)
+
+- Mohit: Sales Head must be able to use the bank RTGS form too. Role `manager` added in the menu (`erp-shell.js`), the page check (`rtgs-form.html`) and `lwb_rtgs_can()` (`lwb_rtgs_form_setup.sql`, edited, re-runs on merge).
+- Same rights as Accounts: saved parties, "Our account", print, printed forms of the last 60 days. No other Accounts page was opened.
+- Test: `tests/rtgs-form`.
+
 ## Android app: location notice before the permission (23 Dec 2026)
 
 - Google Play wants a clear notice in the app before background location ("Allow all the time") is asked; the app had none since 21 Nov.
