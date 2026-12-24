@@ -5,6 +5,14 @@
 - Mohit's photo: Gate Pass Out for delivery said "permission denied for function lwb_gate_out". The phone had the page from before PR 959 with the new bottom bar: Back / app opened again takes the page kept by the browser without asking the server (repeated in `tests/old-page`).
 - `sw.js`: a page open always asks the server (`cache: "no-cache"`). `erp-shell.js` (end, "Old page guard"): compares the scripts of the open page with the server after opening, when the app comes back to the front and every 10 minutes. Untouched page: one automatic refresh. Page in use: bar "This page is an old copy" with Refresh, nothing typed is lost.
 
+## Viha login with a user name (24 Dec 2026)
+
+- Mohit: the Viha login is a firm, not a staff member, so it gets a user name and password of its own.
+- `users.html`: role Viha Enterprise shows User name and hides Employee Master, Email and staff documents. No database change: the user name is saved as the login email `<user name>@login.luxurywristbrand.com` (our own domain, no inbox). `login.html` adds the same ending when the typed text is neither a mobile nor an email.
+- Side panel of any user: Login Email or User name. Password is reset there; Forgot password needs a Login Mobile.
+- The second step after the password is unchanged: WhatsApp code when a mobile is saved, else the Authenticator app.
+- Test: `tests/user-login`.
+
 ## Viha Enterprise: parties billed by a second firm (24 Dec 2026)
 
 - Mohit: a few parties take goods from Luxury but their bill comes from Viha Enterprise. Luxury bills Viha at the party rate less the gap (₹5 a case, GST inclusive, `lwb_viha_settings.gap`), in Tally as before. Viha bills the party at the party rate, in the ERP.
