@@ -22,7 +22,7 @@ const corsFor = (origin, asked) => ({
   "Content-Type": "application/json; charset=utf-8",
   "Vary": "Origin",
 });
-const ERP_ROLES = ["admin", "manager", "sales", "warehouse", "transport", "accounts", "driver"];
+const ERP_ROLES = ["admin", "manager", "sales", "warehouse", "transport", "accounts", "driver", "viha"];
 const clean = (x) => String(x ?? "").trim();
 function sessionIdOf(token) {
   try {
