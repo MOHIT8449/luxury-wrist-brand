@@ -13,7 +13,7 @@
   <script src="tally-note.js" defer></script>
   <script src="brand-filter.js"></script>
   <script src="erp-period.js"></script>
-  <script src="party-pay.js?v=20261224cs"></script><script src="bill-type.js?v=20261211cb"></script>
+  <script src="party-pay.js?v=20261224v"></script><script src="viha-lux.js?v=20261224v"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="dup-note.js?v=20261126d"></script>
   <script src="ledger-rows.js?v=20261123a"></script>
   <script src="bill-change.js?v=20261206b"></script>
@@ -202,6 +202,7 @@
     <div class="hub-acts" id="hubActs"></div>
     <div id="msg" class="pb-msg" hidden></div>
     <div class="hub-als" id="hubAls"></div>
+    <div id="viha"></div>
     <div class="hub-kpis" id="hubKpis"></div>
     <section class="pb-card">
       <div class="hub-tabs" id="hubTabs"></div>
@@ -273,7 +274,7 @@
         if(!probMap.size)mdFix=false;
         // Approved POs not loaded yet (lwb_bill_before_loading_setup.sql); missing function = only loaded ones, as before.
         x.early=early.error?[]:(early.data||[]).map(o=>({...o,early:true,parent:x.parentOf(o.party)}));
-        info=x;led=null;brandChips();say("");render();openWanted();loadShort();loadBt()}
+        info=x;led=null;brandChips();say("");if(window.LWBViha)LWBViha.strip(el("viha"),{client,info,onSaved:()=>el("reload").click()});render();openWanted();loadShort();loadBt()}
       catch(e){say(e.message,true);if(!info)el("body").innerHTML='<div class="pb-empty">Nothing to show yet.</div>'}
       finally{el("reload").disabled=false}
     }
@@ -295,7 +296,9 @@
     const chgB=()=>changes.filter(c=>idInB(c.order_id));
     const btOf=o=>btMap.get(o.order_id);
     const btNeed=o=>{const b=btOf(o);return !!(b&&b.required&&!b.bill_type)};
-    function btTag(o){const b=btOf(o);if(!b||!window.LWBBillType)return "";
+    const vhTag=o=>o.viha_for?` <span class="tag" style="background:#ede4fb;color:#5b2aa0" title="Goods go to this party; Viha Enterprise bills it">for ${esc(o.viha_for)}</span>`:"";
+    function btTag(o){return vhTag(o)+btOnly(o)}
+    function btOnly(o){const b=btOf(o);if(!b||!window.LWBBillType)return "";
       if(!b.bill_type)return b.required?" "+LWBBillType.tag(null):"";
       return " "+LWBBillType.tag(b.bill_type)+(b.bill_made_as&&b.bill_made_as!==b.bill_type?` <span class="tag t-red" title="PO is ${b.bill_type}, bill made as ${b.bill_made_as}">made ${b.bill_made_as}</span>`:"")}
     const btRow=o=>{const b=btOf(o);return !b?"":!b.bill_type?(b.required?" bt-n":""):b.bill_type==="GST"?" bt-g":" bt-c"};
