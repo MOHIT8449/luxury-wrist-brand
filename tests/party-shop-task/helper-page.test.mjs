@@ -38,6 +38,12 @@ test("ticked Godown Manager: every party, no Give task / Check / Send back; not 
       if(out&&name==="phone")await p.screenshot({path:out+"/2-at-shop-phone.png"});
       await p.context().close();
     }
+    const d=await open(b,s,{role:"driver",extra:["party-shops.html"]},{width:390,height:844},out?2:1);await d.waitForSelector(".ps-row");
+    assert.equal(await d.locator(".ps-row").count(),6,"a ticked driver");assert.equal(await d.locator("[data-pick],[data-unpick]").count(),0);assert.ok(!await d.locator("#progCard").isVisible());
+    if(out)await d.screenshot({path:out+"/driver-list-phone.png"});
+    await d.locator(".erp-burger").click();await d.locator(".erp-side").getByText("Sales",{exact:true}).click();
+    await d.locator('.erp-side a[href="party-shops.html"]').waitFor({state:"visible",timeout:3000});   // in the driver's menu
+    const dn=await open(b,s,{role:"driver",extra:[]},{width:390,height:844});await dn.waitForURL(/dashboard|driver-trip/);
     const h=await open(b,s,{role:"manager",extra:[]},{width:1280,height:800});await h.waitForSelector("[data-check]");
     assert.ok(await h.locator("#give").isVisible());assert.equal(await h.locator("[data-sback]").count(),1);
     const n=await open(b,s,{role:"warehouse",extra:[]},{width:1280,height:800});await n.waitForURL(/dashboard/);

@@ -26,6 +26,8 @@
 -- (his save replaces it, lwb_party_shop_task_setup.sql). No driver pin is deleted.
 -- 24 Dec 2026 (Mohit): one person of another role (Godown Manager) may save every party's shop: tick Shop Location + Photo for him in
 -- Manage Users > Pages (lwb_party_shop_role = 'helper'). His location waits for the Sales Head like a salesman's; he cannot confirm.
+-- 24 Dec 2026, later (Mohit): a driver can be that person too (tick the page for him). His locations then wait for the Sales Head like
+-- any helper's, also those of his own trips. Other drivers: nothing changes.
 -- Safe to run again. Nothing in orders, stock, payments or Tally changes.
 SET lock_timeout = '20s';
 BEGIN;
@@ -44,31 +46,44 @@ DO $$ BEGIN
 END $$;
 CREATE INDEX IF NOT EXISTS lwb_customer_master_geo_pending_idx ON public.lwb_customer_master (geo_set_at DESC) WHERE geo_status = 'PENDING';
 
--- Role on Shop Location + Photo: the login's own role, or 'helper' = another role (never a driver) that Admin ticked
+-- Role on Shop Location + Photo: the login's own role, or 'helper' = another role (also a driver) that Admin ticked
 -- party-shops.html for. A helper sees and saves every party, and decides nothing. '' = not active.
 CREATE OR REPLACE FUNCTION public.lwb_party_shop_role(p_user uuid)
 RETURNS text LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE v_role text := coalesce((SELECT lower(btrim(p.role)) FROM public.user_profiles p WHERE p.id = p_user AND p.active = true), '');
 BEGIN
-  IF v_role NOT IN ('', 'admin', 'manager', 'sales', 'salesman', 'driver')
+  IF v_role NOT IN ('', 'admin', 'manager', 'sales', 'salesman')
      AND EXISTS (SELECT 1 FROM public.lwb_user_page_access a WHERE a.user_id = p_user AND 'party-shops.html' = ANY (a.extra)) THEN RETURN 'helper'; END IF;
   RETURN v_role;
 END $fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_shop_role(uuid) FROM PUBLIC, anon, authenticated;
 
+-- Saves shops on Shop Location + Photo: a helper now, or a driver who was one. A driver cannot save there without the tick, so
+-- the shops he saved stay saved when Admin takes the tick away.
+CREATE OR REPLACE FUNCTION public.lwb_party_shop_saver(p_by uuid)
+RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+BEGIN
+  IF public.lwb_party_shop_role(p_by) = 'helper' THEN RETURN true; END IF;
+  IF to_regclass('public.lwb_party_shop_fills') IS NULL THEN RETURN false; END IF;   -- that file is applied after this one
+  RETURN EXISTS (SELECT 1 FROM public.user_profiles p WHERE p.id = p_by AND lower(btrim(p.role)) = 'driver')
+    AND EXISTS (SELECT 1 FROM public.lwb_party_shop_fills f WHERE f.filled_by = p_by AND f.lat IS NOT NULL);
+END $fn$;
+REVOKE ALL ON FUNCTION public.lwb_party_shop_saver(uuid) FROM PUBLIC, anon, authenticated;
+
 -- A pin saved by a salesman or a helper (p_by = geo_by): the driver does not capture that shop again.
 CREATE OR REPLACE FUNCTION public.lwb_party_pin_by_sales(p_by uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$ SELECT EXISTS (SELECT 1 FROM public.user_profiles p WHERE p.id = p_by AND lower(btrim(p.role)) IN ('sales', 'salesman'))
-  OR public.lwb_party_shop_role(p_by) = 'helper' $fn$;
+  OR public.lwb_party_shop_saver(p_by) $fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_pin_by_sales(uuid) FROM PUBLIC, anon, authenticated;
 
--- A pin saved by a driver, or by the system from a delivery (waiting, nobody's name): never asked to confirm.
+-- A pin saved by a driver (not a helper), or by the system from a delivery (waiting, nobody's name): never asked to confirm.
 CREATE OR REPLACE FUNCTION public.lwb_party_pin_by_driver(p_by uuid, p_status text)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$ SELECT CASE WHEN p_by IS NULL THEN p_status IS NOT DISTINCT FROM 'PENDING'
-  ELSE EXISTS (SELECT 1 FROM public.user_profiles p WHERE p.id = p_by AND lower(btrim(p.role)) = 'driver') END $fn$;
+  ELSE EXISTS (SELECT 1 FROM public.user_profiles p WHERE p.id = p_by AND lower(btrim(p.role)) = 'driver') AND NOT public.lwb_party_shop_saver(p_by) END $fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_pin_by_driver(uuid, text) FROM PUBLIC, anon, authenticated;
 
 -- Who set the pin decides its status.
