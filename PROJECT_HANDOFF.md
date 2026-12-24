@@ -6,6 +6,18 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 24 December 2026 - Trip summary on two pages (Mohit)
+The summary is now page 1 = every SKU with its total, page 2 = every party with its number of SKUs and total quantity (A5 and Rajnigandha slip, `tripSummaryPages`). Then the POs as before.
+Compact rows; each party / SKU name on one line: `fitSlipPage` shrinks a long name (`.one`) down to 7px, only names over about 42 letters wrap. The party name on the PO slip follows the same rule.
+The PO in a Rajnigandha trip is the first thermal slip again (Mohit, 24 Dec): same lines in the same order as `quick-slip.html` (no GSTIN line, SKUs by name), page 3x4 inch, taller only when a slip does not fit. Pallet text and manager note still print when a PO has them. A test compares it with `slipHtml` in `quick-slip.html`.
+Summary pages have a highlight (`.tband`, `.tcount`): black title band on the slip, and SKUs / Parties / Cases counts on both looks, with the page's own count in black. Two POs of one party count as one party.
+A long slip broke onto a second page because `fitSlipPage` measured the slip at the screen zoom (`erp-fit.js`, 80-90%) while it prints at 100%; the height is now measured against the real 3 inch width.
+
+## 24 December 2026 - Print stopped after a Transport popup: fixed (Mohit)
+"Print stopped: 0 of 4 PO ready" with "Transport has unsaved changes": the trip print (23 Dec) loads each PO without its popup, so the Transport fields kept the values of the last popup and
+`poTransportDirty()` read them as unsaved changes of the PO being printed. `reviewOrder` now marks the Transport fields "not loaded" (`poSaveBtn.disabled`) until `revealApprovalActions` fills them. The single
+Print PO from the list had the same fault. Typed but unsaved Transport in an open popup still stops the print. Test: `tests/trip-print`.
+
 ## RTGS form for Sales Head (24 Dec 2026)
 
 - Mohit: Sales Head must be able to use the bank RTGS form too. Role `manager` added in the menu (`erp-shell.js`), the page check (`rtgs-form.html`) and `lwb_rtgs_can()` (`lwb_rtgs_form_setup.sql`, edited, re-runs on merge).
