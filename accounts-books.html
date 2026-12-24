@@ -13,7 +13,7 @@
   <script src="brand-filter.js"></script>
   <script src="erp-period.js"></script>
   <script src="erp-colfilter.js"></script>
-  <script src="party-pay.js?v=20261224cs"></script><script src="bill-type.js?v=20261211cb"></script>
+  <script src="party-pay.js?v=20261224v"></script><script src="viha-lux.js?v=20261224v"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="dup-note.js?v=20261126d"></script>
   <script src="ledger-rows.js?v=20261123a"></script><script src="ledger-share.js?v=20261128e"></script>
   <script src="dial-book.js?v=20261201a"></script>
@@ -164,6 +164,7 @@
       <button type="button" class="ab-b" id="rfBtn" title="Refresh">↻</button>
     </div>
     <div id="err"></div>
+    <div id="viha"></div>
     <div class="ab-kpis" id="kpis"></div>
     <div class="ab-tabs" role="tablist" id="tabs"></div>
     <div class="ab-card">
@@ -209,7 +210,7 @@
         const dupQ=window.LWBDup&&!VIEW()?LWBDup.pending(client,true):Promise.resolve([]);
         // Sales Head (Mohit, 27 Nov 2026): same page, fed from his read-only call (lwb_sales_outstanding), same numbers as Accounts.
         if(VIEW()){const r=await client.rpc("lwb_sales_outstanding",{p_days:400});if(r.error)throw r.error;const raw=r.data||{};
-          info=await LWBPartyPay.load({rpc:n=>Promise.resolve(n==="lwb_party_return_list"?{data:raw.returns||[]}:n==="lwb_party_billing"?{data:raw}:{data:[]})})}
+          info=await LWBPartyPay.load({rpc:n=>Promise.resolve(n==="lwb_party_return_list"?{data:raw.returns||[]}:n==="lwb_party_billing"?{data:raw}:n==="lwb_viha_split"?client.rpc(n):{data:[]})})}
         else info=await LWBPartyPay.load(client);
         DUPS=await dupQ;
         const cxq=VIEW()?Promise.resolve({data:[]}):client.rpc("lwb_ledger_cancelled",{p_days:400});
@@ -243,6 +244,7 @@
           LWBPartyPay.applyLedger(info,[...g.values()],[...po.values()].filter(z=>z.amount>0.5))}
         byNo=new Map();for(const o of info.raw.orders||[])byNo.set(String(o.order_no),o);
         fb=curBrand();loadedAt=Date.now();
+        if(window.LWBViha)LWBViha.strip(el("viha"),{client,info,view:VIEW(),onSaved:()=>load()});
         drawKpis();draw();
       }catch(e){
         const m=String((e&&e.message)||e);

@@ -12,7 +12,7 @@
   <script src="brand-filter.js"></script>
   <script src="erp-period.js"></script>
   <script src="party-credit.js"></script>
-  <script src="party-pay.js?v=20261224cs"></script><script src="bill-type.js?v=20261211cb"></script>
+  <script src="party-pay.js?v=20261224v"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="sku-image.js"></script>
   <script src="bill-change.js?v=20261206b"></script>
   <script src="push-items.js?v=20261206a"></script>
@@ -3965,7 +3965,7 @@ async function ensurePartyDue() {
     const r = await db.rpc("lwb_sales_outstanding", { p_days: 400 });
     if (r.error) throw r.error;
     const raw = r.data || {};
-    const fake = { rpc: n => Promise.resolve(n === "lwb_party_return_list" ? { data: raw.returns || [] } : { data: raw }) };
+    const fake = { rpc: n => Promise.resolve(n === "lwb_party_return_list" ? { data: raw.returns || [] } : n === "lwb_viha_split" ? db.rpc(n) : { data: raw }) };
     PD = await LWBPartyPay.load(fake);
     await loadRemarks();
   } catch (e) { console.warn("Party due not loaded", e); PD = false; }
@@ -3977,6 +3977,9 @@ async function ensurePartyDue() {
    RM: main party key -> remarks, newest first. null = not set up yet / not allowed. */
 let RM = null;
 // Money party of a PO: a Cash Sale PO is on its own buyer (name + mobile), not on the shared CASH SALE.
+// Party billed by Viha Enterprise (lwb_viha_billing_setup.sql): both names on the PO, so the godown and driver know where the goods go.
+const vihaParty = o => o.billed_by === "VIHA" ? "VIHA ENTERPRISE, for " + (o.customer_name || "") : o.customer_name;
+const vihaTag = o => o.billed_by === "VIHA" ? '<span style="display:block;font-size:11px;font-weight:700;color:#5b2aa0">Billed by VIHA ENTERPRISE</span>' : "";
 const payParty = order => LWBPartyPay.buyerOf(order) || order.customer_name || "";
 const rmKey = party => LWBPartyPay.key(PD ? PD.parentOf(party || "") : party || "");
 async function loadRemarks() {
@@ -5866,7 +5869,7 @@ function renderOrders() {
             </td>
 
             <td class="c-cust">
-              ${window.LWBDial?LWBDial.lead("PARTY",order.customer_name,order.customer_name,escapeHtml(order.customer_name || "-")):escapeHtml(order.customer_name || "-")}<span class="roi-w" data-roi="${order.id}">${roiBadge(order.id)}</span>${dupBadge(order)}${cashBuyerLine(order)}
+              ${window.LWBDial?LWBDial.lead("PARTY",order.customer_name,order.customer_name,escapeHtml(order.customer_name || "-")):escapeHtml(order.customer_name || "-")}<span class="roi-w" data-roi="${order.id}">${roiBadge(order.id)}</span>${dupBadge(order)}${cashBuyerLine(order)}${vihaTag(order)}
             </td>
 
             <td class="c-sp" data-label="Sales person">
@@ -7104,7 +7107,7 @@ async function printApprovedPO(documentType="challan",collect=null){
         "<div class='pa-band'><div class='pa-title'><h1>PROFORMA INVOICE"+(eligibleForPoPrint(order)?"":" <small>("+safe(order.status)+")</small>")+"</h1><p>Sales Order / PO</p></div>"+
           "<div class='pa-no'><div><small>Order No.</small><b>"+safe(order.order_no)+"</b></div><div><small>Date &amp; Time</small><b>"+noYear(order.order_date||order.created_at)+"</b></div></div></div>"+
         "<div class='pa-parts'>"+
-          "<div class='pa-card'><h3>Bill To</h3><div class='pa-big'>"+safe(order.customer_name)+"</div><dl>"+
+          "<div class='pa-card'><h3>Bill To</h3><div class='pa-big'>"+safe(vihaParty(order))+"</div><dl>"+
             (cashPo
               ? row("Buyer",dash(order.cash_buyer_name))+row("Mobile","<span class='pa-key'>"+dash(order.cash_buyer_mobile)+"</span>")
               : row(taxId?taxId[0]:"GSTIN / PAN",taxId?"<span class='pa-key'>"+safe(taxId[1])+"</span>":"<span class='pa-miss'>Not given</span>")+
@@ -7132,7 +7135,7 @@ async function printApprovedPO(documentType="challan",collect=null){
       printArea.className="po-slip";
       printArea.innerHTML=
         "<div class='row'><span>PO <b>"+safe(order.order_no)+"</b></span><span>"+safe(formatDateTime(order.order_date||order.created_at))+"</span></div>"+
-        "<div class='party one'>"+safe(order.customer_name)+"</div>"+
+        "<div class='party one'>"+safe(vihaParty(order))+"</div>"+
         (cashBuyerText(order)?"<div>Buyer: <b>"+safe(cashBuyerText(order))+"</b></div>":"")+
         (!cashPo&&pMob?"<div>Mobile: <b>"+safe(pMob)+"</b></div>":"")+
         (addr?"<div class='addr'>"+safe(addr)+"</div>":"")+
@@ -7149,7 +7152,7 @@ async function printApprovedPO(documentType="challan",collect=null){
     printArea.innerHTML=
       "<div class='dc-head'><h1>"+(isPo?"SALES ORDER (PO)":"DELIVERY CHALLAN")+"</h1><div class='dc-sub'>Luxury Wrist Brand · "+safe(order.status)+"</div></div>"+
       "<div class='dc-info'>"+
-        info([["Order No.",safe(order.order_no)],["Customer Name",safe(order.customer_name)+(cashBuyerText(order)?"<br><small>Buyer: "+safe(cashBuyerText(order))+"</small>":"")],["Transportation",dash(order.transportation)]].concat(spText?[["Pallet &amp; Sheet",safe(spText)]]:[]))+
+        info([["Order No.",safe(order.order_no)],["Customer Name",safe(vihaParty(order))+(cashBuyerText(order)?"<br><small>Buyer: "+safe(cashBuyerText(order))+"</small>":"")],["Transportation",dash(order.transportation)]].concat(spText?[["Pallet &amp; Sheet",safe(spText)]]:[]))+
         info([["Date &amp; Time",safe(formatDateTime(order.order_date||order.created_at))],["Sales Person",dash(order.sales_person)],["Total Items",safe(approvedLines.length)]])+
       "</div>"+
       "<p class='dc-crew'>Godown Manager: <span>"+dash(a.loading_person)+"</span> &nbsp;|&nbsp; Driver: <span>"+dash(a.driver_name)+

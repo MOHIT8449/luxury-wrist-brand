@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viha Enterprise</title>
+<!-- Viha login only (Mohit, 24 Dec 2026; lwb_viha_billing_setup.sql). Everything comes from lwb_viha_book(); no other login can read it,
+     and this login can read nothing else. No ERP menu here on purpose. -->
+<script src="vendor/supabase-js-2.119.0.js"></script><script src="/vendor/qrcode-generator-1.4.4.js"></script>
+<link rel="stylesheet" href="tax-sheet.css"><script src="tax-sheet.js"></script>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f5f3f9;color:#142841;font:14px Inter,"Segoe UI",Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+.hd{background:#5b2aa0;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 18px}.hd b{font-size:16px;flex:1}.hd button{background:none;border:1px solid #c9b3ee;color:#fff;border-radius:8px;padding:6px 11px;cursor:pointer}
+nav{background:#3d1a73;display:flex;gap:4px;padding:7px 14px;overflow-x:auto}nav button{border:0;background:none;color:#fff;font-weight:600;border-radius:8px;padding:8px 13px;cursor:pointer;white-space:nowrap}nav .on{background:#fff;color:#3d1a73}
+main{max-width:1180px;margin:0 auto;padding:12px 16px 30px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.kp div{background:#fff;border:1px solid #e0dcea;border-left:4px solid var(--c);border-radius:11px;padding:9px 12px;font-size:12px;font-weight:600}.kp b{display:block;font-size:20px;color:var(--c)}.kp small{font-weight:400;color:#5b6b80}
+.card{background:#fff;border:1px solid #e0dcea;border-radius:12px;overflow:hidden}.card h2{font-size:15px;margin:0;padding:11px 13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.card h2 .sp{flex:1}
+table.t{width:100%;border-collapse:collapse}.t th{background:#f0ebf9;color:#3d1a73;font-size:12px;text-align:left;padding:8px 12px}.t td{padding:9px 12px;border-bottom:1px solid #eeebf4;vertical-align:top}.t td small{display:block;color:#5b6b80;font-size:12px}.t tfoot td{background:#f8f6fc;font-weight:700}
+.n{text-align:right!important;white-space:nowrap}.nw{white-space:nowrap}.red{color:#b3122b;font-weight:800}.grn{color:#13824a;font-weight:700}.pur{color:#5b2aa0;font-weight:700}.amb{color:#a35b00;font-weight:700}tr.cx td{background:#fdf4f4}
+.chip{display:inline-block;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:700;background:#ede4fb;color:#5b2aa0;white-space:nowrap}.chip.g{background:#e3f4ea;color:#13824a}.chip.w{background:#fff1d1;color:#8a5a00}.chip.r{background:#fde8ea;color:#b3122b}
+.b{height:38px;border-radius:9px;padding:0 13px;font-weight:700;cursor:pointer;border:1px solid #cfc6e0;background:#fff;color:#3d1a73;white-space:nowrap}.b.p{background:#5b2aa0;border-color:#5b2aa0;color:#fff}.b.s{height:32px;padding:0 10px;font-size:13px}.b:disabled{opacity:.5}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bar input,.bar select{height:38px;border:1px solid #cfc6e0;border-radius:9px;padding:0 9px;background:#fff;min-width:0}.bar .g{flex:1 1 180px}
+.empty{padding:14px;color:#5b6b80}.msg{padding:10px 13px;border-radius:9px;background:#fde8ea;color:#9b2020;white-space:pre-wrap}.msg.ok{background:#e3f4ea;color:#13824a}
+dialog{border:0;border-radius:14px;padding:0;width:min(560px,calc(100vw - 16px));max-height:calc(100dvh - 16px);color:inherit}dialog::backdrop{background:#1d0d3980}dialog.w{width:min(640px,calc(100vw - 16px))}
+dialog header{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid #e0dcea}dialog header h3{margin:0;flex:1;font-size:16px}dialog header button{border:0;background:#f1eef7;width:34px;height:34px;border-radius:8px;font-size:17px;cursor:pointer}
+dialog .bd{padding:12px 14px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}dialog footer{display:flex;gap:8px;justify-content:flex-end;padding:11px 14px;border-top:1px solid #e0dcea;position:sticky;bottom:0;background:#fff}
+label{display:block;font-size:12.5px;font-weight:700;color:#4b5763;min-width:0}label input,label select,label textarea{display:block;width:100%;margin-top:3px;height:40px;border:1.5px solid #d5cee3;border-radius:8px;padding:0 9px;font-size:15px;font-weight:400;background:#fff}label textarea{height:62px;padding:7px 9px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pw{background:#e9e5f1;padding:8px;border-radius:8px;overflow:hidden}.pw .sheet{margin:0 auto}
+.stmt{background:#fff;color:#000;padding:14px;border:1px solid #142841;border-radius:4px}.stmt .c{text-align:center;margin-bottom:8px}.stmt h1{font-size:20px;margin:0}.stmt .t th{background:#eee;color:#000}
+@media(max-width:640px){main{padding:10px 8px 24px}.kp{grid-template-columns:1fr 1fr;gap:8px}.kp b{font-size:17px}.t th,.t td{padding:8px 7px;font-size:13px}.hm{display:none}nav{padding:6px 8px}nav button{padding:8px 10px}.hd{padding:9px 12px}.bar .b{flex:1}.stmt{padding:10px 6px}dialog footer .b{flex:1;padding:0 6px}}
+@media print{body.st #printArea{font-size:11px}body.st #printArea .stmt{border:0;padding:0}}
+</style>
+</head>
+<body>
+<div id="app" hidden>
+  <div class="hd"><b>VIHA ENTERPRISE</b><button type="button" id="out">Log out</button></div>
+  <nav id="nav"></nav>
+  <main><div id="msg" class="msg" hidden></div><div id="view" style="display:grid;gap:12px;grid-template-columns:minmax(0,1fr)"></div></main>
+</div>
+<p id="load" style="text-align:center;padding:60px 20px">Loading...</p>
+<dialog id="dlg"><header><h3 id="dT"></h3><button type="button" id="dX" aria-label="Close">✕</button></header><div class="bd" id="dB"></div><footer id="dF"></footer></dialog>
+<div id="printArea"></div>
+<script>
+const client=supabase.createClient("https://qstgwhbgbznxemajtave.supabase.co","sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o");
+const el=id=>document.getElementById(id);
+const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const N=v=>{const n=Number(String(v==null?"":v).replace(/[,₹\s]/g,""));return Number.isFinite(n)?n:0},r2=v=>Math.round(N(v)*100)/100;
+const nf=v=>Math.abs(r2(v)).toLocaleString("en-IN",{maximumFractionDigits:2}),rs=v=>(r2(v)<0?"−":"")+"₹"+nf(v);
+const dmy=d=>{const m=String(d||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+"/"+m[2]+"/"+m[1]:""};
+const sum=(a,f)=>r2(a.reduce((x,y)=>x+N(f(y)),0));
+const MODE={CASH:"Cash",UPI:"UPI",BANK:"Bank",CHEQUE:"Cheque",RTGS:"Bank",ONLINE:"Online"},md=m=>MODE[String(m||"").toUpperCase()]||m||"";
+const TABS=[["home","Home"],["sales","Sales"],["purchase","Purchase"],["pay","Payments"],["ledger","Ledger"],["set","Profile"]];
+let B=null,tab="home",led={party:"",from:"",to:""},month="",q="";
+const say=(t,ok)=>{const m=el("msg");m.hidden=!t;m.textContent=t||"";m.className="msg"+(ok?" ok":"")};
+const err=e=>String((e&&e.message)||e||"Error").replace(/^.*?ERROR:\s*/,"");
+async function call(fn,args){const r=await client.rpc(fn,args||{});if(r.error)throw Error(err(r.error));return r.data}
+async function load(){B=await call("lwb_viha_book");draw()}
+
+/* ---------- figures ---------- */
+const live=()=>B.bills.filter(b=>!b.cancelled_at),notes=()=>B.notes.filter(n=>!n.cancelled_at);
+function entries(party){
+  const a=live().filter(b=>b.party===party).map(b=>({d:b.bill_date,t:"Bill "+b.bill_no,dr:N(b.amount),cr:0,at:b.made_at,o:1}))
+    .concat(notes().filter(n=>n.party===party).map(n=>({d:n.note_date,t:(n.kind==="CREDIT"?"Credit note ":"Debit note ")+n.note_no,s:n.reason,dr:n.kind==="DEBIT"?N(n.amount):0,cr:n.kind==="CREDIT"?N(n.amount):0,at:n.made_at,o:2})))
+    .concat(B.payments.filter(p=>p.party===party).map(p=>({d:p.date,t:"Received, "+md(p.mode),s:p.ref||"",dr:0,cr:N(p.amount),at:p.at,o:3})));
+  return a.sort((x,y)=>String(x.d).localeCompare(String(y.d))||x.o-y.o||String(x.at).localeCompare(String(y.at)));
+}
+const names=()=>[...new Set(B.parties.map(p=>p.name).concat(B.bills.map(b=>b.party),B.payments.map(p=>p.party)))].sort();
+const dues=()=>names().map(p=>{const e=entries(p);return {party:p,due:r2(sum(e,x=>x.dr)-sum(e,x=>x.cr)),n:e.length}});
+const toLux=()=>{const billed=B.purchases.filter(p=>p.amount!=null);return {due:sum(billed,p=>Math.max(0,N(p.due))),wait:B.purchases.filter(p=>p.amount==null)}};
+const inMonth=d=>!month||String(d).slice(0,7)===month;
+
+/* ---------- screens ---------- */
+const kpi=a=>`<div class="kp">${a.map(([t,v,s,c])=>`<div style="--c:${c}">${t}<b>${v}</b><small>${s}</small></div>`).join("")}</div>`;
+const state=b=>b.cancelled_at?'<span class="chip r">Cancelled</span>':b.printed_at?'<span class="chip g">✓ Printed</span>':'<span class="chip w">To print</span>';
+const billRows=(l,ph)=>l.map(b=>`<tr class="${b.cancelled_at?"cx":""}"><td class="nw"><b>${esc(b.bill_no)}</b><small>${dmy(b.bill_date)}</small></td><td>${esc(b.party)}<small>${esc(b.order_no)} · ${nf(sum(b.lines,x=>x.qty))} cases${b.cancel_reason?" · "+esc(b.cancel_reason):""}</small></td><td class="n">${b.cancelled_at?`<s>${rs(b.amount)}</s>`:`<b>${rs(b.amount)}</b>`}</td><td class="n hm">${state(b)}</td><td class="n"><button type="button" class="b s${b.printed_at||b.cancelled_at?"":" p"}" data-bill="${b.id}">${b.printed_at||b.cancelled_at?"Open":"Print"}</button></td></tr>`).join("");
+const V={
+  home(){
+    const d=dues(),x=toLux(),w=live().filter(b=>!b.printed_at),now=B.today.slice(0,7),mb=live().filter(b=>b.bill_date.slice(0,7)===now);
+    return (B.settings.live?"":`<div class="msg">Billing is not started yet. Fill Profile and press Start.</div>`)
+     +kpi([["To collect",rs(sum(d,p=>Math.max(0,p.due))),d.filter(p=>p.due>0.5).length+" parties","#b3122b"],["Sales this month",rs(sum(mb,b=>b.amount)),mb.length+" bills","#13824a"],["To pay Luxury",rs(x.due),x.wait.length?x.wait.length+" bills awaited":"bills received","#a35b00"],["Margin with Luxury",rs(B.claim),"to receive","#5b2aa0"]])
+     +(B.missing.length?`<div class="card"><h2>Bill not made yet</h2><table class="t"><tbody>${B.missing.map(m=>`<tr><td><b>${esc(m.order_no)}</b></td><td>${esc(m.party)}</td><td class="n">${m.wait?'<span class="chip w">Quantity being checked</span>':`<button type="button" class="b s p" data-make="${m.order_id}">Make bill</button>`}</td></tr>`).join("")}</tbody></table></div>`:"")
+     +`<div class="card"><h2>Bills to print <span class="chip w">${w.length}</span></h2>${w.length?`<table class="t"><tbody>${billRows(w)}</tbody></table>`:'<div class="empty">All bills are printed.</div>'}</div>`
+     +`<div class="card"><h2>Outstanding</h2><table class="t"><tbody>${d.filter(p=>Math.abs(p.due)>0.5).sort((a,b)=>b.due-a.due).map(p=>`<tr><td><b>${esc(p.party)}</b></td><td class="n ${p.due>0?"red":"grn"}">${p.due>0?rs(p.due):rs(-p.due)+" advance"}</td><td class="n"><button type="button" class="b s" data-led="${esc(p.party)}">Ledger</button></td></tr>`).join("")||'<tr><td class="empty">Nothing to collect.</td></tr>'}</tbody></table></div>`;
+  },
+  sales(){
+    const s=q.toLowerCase(),l=B.bills.filter(b=>inMonth(b.bill_date)&&(!s||(b.bill_no+" "+b.party+" "+b.order_no).toLowerCase().includes(s))),ok=l.filter(b=>!b.cancelled_at),nt=notes().filter(n=>inMonth(n.note_date));
+    return `<div class="bar"><input type="month" id="mon" value="${month}" aria-label="Month"><input class="g" type="search" id="q" value="${esc(q)}" placeholder="Bill no., party, PO"><button type="button" class="b p" id="xl">GST Excel for CA</button></div>
+      <div class="card"><table class="t"><thead><tr><th>Bill</th><th>Party</th><th class="n">Amount</th><th class="n hm">Status</th><th></th></tr></thead><tbody>${billRows(l)||'<tr><td colspan="5" class="empty">No bill.</td></tr>'}</tbody><tfoot><tr><td colspan="2">${ok.length} bills</td><td class="n">${rs(sum(ok,b=>b.amount))}</td><td class="hm"></td><td></td></tr></tfoot></table></div>
+      ${nt.length?`<div class="card"><h2>Credit / debit notes</h2><table class="t"><tbody>${nt.map(n=>`<tr><td class="nw"><b>${esc(n.note_no)}</b><small>${dmy(n.note_date)}</small></td><td>${esc(n.party)}<small>for bill ${esc(n.bill_no||"")} · ${esc(n.reason||"")}</small></td><td class="n ${n.kind==="CREDIT"?"red":"grn"}">${n.kind==="CREDIT"?"−":"+"}${rs(n.amount)}</td></tr>`).join("")}</tbody></table></div>`:""}`;
+  },
+  purchase(){
+    const x=toLux(),l=B.purchases.filter(p=>inMonth(p.date||B.today));
+    return kpi([["Bought from Luxury",rs(sum(B.purchases.filter(p=>p.amount!=null),p=>N(p.amount)-N(p.credit))),"bills less returns","#5b2aa0"],["To pay Luxury",rs(x.due),"","#a35b00"],["Bill awaited",rs(sum(x.wait,p=>p.value)),x.wait.length+" PO","#102947"],["Margin with Luxury",rs(B.claim),"to receive","#13824a"]])
+     +`<div class="card"><h2>Purchase bills from Luxury<span class="sp"></span><input type="month" id="mon" value="${month}" aria-label="Month" style="height:32px;border:1px solid #cfc6e0;border-radius:8px"></h2><table class="t"><thead><tr><th>Bill</th><th>Goods for</th><th class="n">Amount</th><th class="n">Due</th></tr></thead><tbody>${l.map(p=>`<tr><td class="nw"><b>${esc(p.bill_no||"Awaited")}</b><small>${p.bill_no?dmy(p.date):""}</small></td><td>${esc(p.party)}<small>${esc(p.order_no)}${N(p.credit)?" · returns −"+nf(p.credit):""}</small></td><td class="n"><b>${rs(p.amount!=null?p.amount:p.value)}</b></td><td class="n ${N(p.due)>0.5?"red":"grn"}">${p.amount==null?"":N(p.due)>0.5?rs(p.due):"Paid"}</td></tr>`).join("")||'<tr><td colspan="4" class="empty">No purchase.</td></tr>'}</tbody></table></div>`
+     +(B.to_luxury.length?`<div class="card"><h2>Paid by Viha to Luxury</h2><table class="t"><tbody>${B.to_luxury.map(p=>`<tr><td class="nw">${dmy(p.date)}</td><td>${esc(md(p.mode))}<small>${esc(p.ref||"")}</small></td><td class="n"><b>${rs(p.amount)}</b></td></tr>`).join("")}</tbody></table></div>`:"");
+  },
+  pay(){
+    const l=B.payments.filter(p=>inMonth(p.date)),L=l.filter(p=>p.in==="LUXURY");
+    return `<div class="bar"><input type="month" id="mon" value="${month}" aria-label="Month"><span class="g"></span><button type="button" class="b p" id="addPay">+ Payment in Viha</button></div>`
+     +kpi([["Received",rs(sum(l,p=>p.amount)),l.length+" payments","#13824a"],["In Viha",rs(sum(l,p=>p.amount)-sum(L,p=>p.amount)),"own bank / cash","#5b2aa0"],["With Luxury",rs(sum(L,p=>p.amount)),"received for Viha","#a35b00"],["Still to collect",rs(sum(dues(),p=>Math.max(0,p.due))),"all parties","#b3122b"]])
+     +`<div class="card"><table class="t"><thead><tr><th>Party</th><th>Mode</th><th>Received in</th><th class="n">Amount</th></tr></thead><tbody>${l.map(p=>`<tr><td>${esc(p.party)}<small>${dmy(p.date)}${p.remark?" · "+esc(p.remark):""}</small></td><td>${esc(md(p.mode))}<small>${esc(p.ref||"")}</small></td><td><span class="chip${p.in==="VIHA"?"":" w"}">${p.in==="VIHA"?"Viha":"Luxury"}</span>${p.in==="VIHA"?` <button type="button" class="b s" data-px="${p.id}">Cancel</button>`:""}</td><td class="n"><b>${rs(p.amount)}</b></td></tr>`).join("")||'<tr><td colspan="4" class="empty">No payment.</td></tr>'}</tbody></table></div>`;
+  },
+  ledger(){
+    if(!led.from){const y=+B.today.slice(0,4),m=+B.today.slice(5,7);led.from=(m>=4?y:y-1)+"-04-01";led.to=B.today}
+    if(!led.party)led.party=(dues().sort((a,b)=>b.due-a.due)[0]||{}).party||"";
+    return `<div class="bar"><select class="g" id="lp" aria-label="Party">${names().map(n=>`<option${n===led.party?" selected":""}>${esc(n)}</option>`).join("")}</select><input type="date" id="lf" value="${led.from}" aria-label="From"><input type="date" id="lt" value="${led.to}" aria-label="To"></div>
+      <div class="bar"><button type="button" class="b p" id="lprint">Print</button><button type="button" class="b" id="lshare">Share</button><button type="button" class="b" id="oprint">Print all outstanding</button></div>${led.party?stmt():'<div class="card empty">No party yet.</div>'}`;
+  },
+  set(){
+    const s=B.settings,x=s.seller||{},lock=B.bills.length>0,f=(k,t,h)=>`<label>${t}<input data-s="${k}" value="${esc(x[k]||"")}" ${h||""}></label>`;
+    return `<div class="card"><h2>Firm details on the bill <span class="chip${s.live?" g":" w"}">${s.live?"Billing is on":"Not started"}</span></h2><div class="bd" style="padding:4px 13px 13px;display:grid;gap:10px">
+      <div class="f2">${f("name","Firm name")}${f("contact","Mobile")}</div><label>Address<textarea data-s="address">${esc(x.address||"")}</textarea></label>
+      <div class="f2">${f("gstin","GSTIN",'maxlength="15"')}${f("pan","PAN",'maxlength="10"')}</div><div class="f2">${f("state","State")}${f("email","E-mail")}</div>
+      <div class="f2">${f("bank_name","Bank name")}${f("ac_name","A/c name")}</div><div class="f2">${f("ac_no","A/c number")}${f("ifsc","IFSC")}</div><div class="f2">${f("upi","UPI ID")}${f("fssai","FSSAI no.")}</div><div class="f2">${f("udyam","Udyam no.")}${f("jurisdiction","Jurisdiction (city)")}</div>
+      <label>Declaration<textarea data-s="declaration">${esc(x.declaration||"")}</textarea></label>
+      <div class="f2"><label>Letters before the number<input id="pfx" value="${esc(s.prefix||"")}" maxlength="10"${lock?" disabled":""}></label><label>Last bill number in Tally<input id="lastNo" inputmode="numeric" value="${s.next_no?s.next_no-1:""}"${lock?" disabled":""}></label></div>
+      <div class="bar" style="justify-content:flex-end"><button type="button" class="b${s.live?" p":""}" id="sv">Save</button>${s.live?"":'<button type="button" class="b p" id="go">Save and start billing</button>'}</div></div></div>`;
+  }
+};
+function draw(){
+  el("nav").innerHTML=TABS.map(([k,t])=>`<button type="button" data-tab="${k}" class="${k===tab?"on":""}">${t}</button>`).join("");
+  el("view").innerHTML=V[tab]();
+  const on=(id,ev,f)=>{const x=el(id);if(x)x[ev]=f};
+  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;say("");draw()});
+  document.querySelectorAll("[data-bill]").forEach(b=>b.onclick=()=>openBill(b.dataset.bill));
+  document.querySelectorAll("[data-led]").forEach(b=>b.onclick=()=>{led.party=b.dataset.led;tab="ledger";draw()});
+  document.querySelectorAll("[data-make]").forEach(b=>b.onclick=()=>run(b,()=>call("lwb_viha_make",{p_order:b.dataset.make}),"Bill made."));
+  document.querySelectorAll("[data-px]").forEach(b=>b.onclick=()=>reason("Cancel this payment?",t=>call("lwb_viha_pay_cancel",{p_id:b.dataset.px,p_reason:t}),"Payment cancelled."));
+  on("mon","onchange",e=>{month=e.target.value;draw()});on("q","onchange",e=>{q=e.target.value.trim();draw()});on("xl","onclick",excel);on("addPay","onclick",payForm);
+  on("lp","onchange",e=>{led.party=e.target.value;draw()});on("lf","onchange",e=>{if(e.target.value)led.from=e.target.value;draw()});on("lt","onchange",e=>{if(e.target.value)led.to=e.target.value;draw()});
+  on("lprint","onclick",()=>print(stmt(),true));on("oprint","onclick",()=>print(outStmt(),true));on("lshare","onclick",()=>share(ledText()));
+  on("sv","onclick",e=>save(e.target,false));on("go","onclick",e=>{const m="Start billing? From now every new PO of a Viha party makes a Viha bill here. Do not make these bills in Tally.";ask("Start billing",`<p style="margin:0">${m}</p>`,"Start",()=>save(null,true))});
+}
+async function run(btn,f,ok){if(btn)btn.disabled=true;say("");try{await f();await load();say(ok,true);return true}catch(e){say(err(e));window.scrollTo(0,0);if(btn)btn.disabled=false;return false}}
+
+/* ---------- popups ---------- */
+function open(title,body,foot,wide){el("dT").textContent=title;el("dB").innerHTML=body;el("dF").innerHTML=foot;el("dlg").className=wide?"w":"";if(!el("dlg").open)el("dlg").showModal()}
+const shut=()=>el("dlg").close();el("dX").onclick=shut;
+function ask(title,body,okText,f){
+  open(title,body+'<div class="msg" id="dE" hidden></div>',`<button type="button" class="b" id="dN">Back</button><button type="button" class="b p" id="dY">${okText}</button>`);
+  el("dN").onclick=shut;el("dY").onclick=async()=>{el("dY").disabled=true;try{await f();shut()}catch(e){el("dE").hidden=false;el("dE").textContent=err(e);el("dY").disabled=false}};
+}
+const reason=(title,f,ok)=>ask(title,'<label>Reason<input id="rs" maxlength="200" autocomplete="off"></label>',"Yes, cancel",async()=>{await f(el("rs").value.trim());await load();say(ok,true)});
+function taxOf(b){
+  const st=LWBTaxSheet.stateOf,s=b.seller||{},y=b.buyer||{},a=st(s.state,s.gstin),c=st(y.state,y.gstin);
+  return {no:b.bill_no,date:b.bill_date,same:true,incl:true,inter:!!(a.code&&c.code&&a.code!==c.code),lines:b.lines,
+    bill:{name:y.name,address:[y.address,y.city,y.pincode].filter(Boolean).join(", "),gstin:y.gstin,state:y.state,mobile:y.mobile}};
+}
+function openBill(id){
+  const b=B.bills.find(x=>x.id===id),copies=["ORIGINAL FOR RECIPIENT","DUPLICATE FOR TRANSPORTER","TRIPLICATE FOR SUPPLIER"];
+  open("Tax Invoice "+b.bill_no,`${b.cancelled_at?`<div class="msg">Cancelled: ${esc(b.cancel_reason)}</div>`:""}<div class="pw" id="pw">${LWBTaxSheet.sheet({...taxOf(b),copy:copies[0]},b.seller)}</div>`,
+    b.cancelled_at?"":`${b.out?'<button type="button" class="b" id="bN">Credit / debit note</button>':'<button type="button" class="b" id="bX">Cancel bill</button>'}<button type="button" class="b p" id="bP">Print</button>`,true);
+  const pw=el("pw"),sh=pw.querySelector(".sheet");sh.style.zoom=String(Math.min(1.1,(pw.clientWidth-16)/sh.offsetWidth));
+  if(b.cancelled_at)return;
+  el("bP").onclick=async()=>{el("bP").disabled=true;try{await call("lwb_viha_print",{p_bill:b.id});shut();print(copies.map(c=>LWBTaxSheet.sheet({...taxOf(b),copy:c},b.seller)).join('<div style="break-after:page"></div>'));await load()}catch(e){shut();await load().catch(()=>{});say(err(e))}};
+  if(el("bX"))el("bX").onclick=()=>reason("Cancel bill "+b.bill_no+"? The next number is used for the new bill.",t=>call("lwb_viha_cancel",{p_bill:b.id,p_reason:t}),"Bill cancelled. The new bill is ready.");
+  if(el("bN"))el("bN").onclick=()=>ask("Note for bill "+b.bill_no,'<div class="f2"><label>Type<select id="nk"><option value="CREDIT">Credit note (party pays less)</option><option value="DEBIT">Debit note (party pays more)</option></select></label><label>Amount<input id="na" inputmode="decimal"></label></div><label>Reason<input id="nr" maxlength="200"></label><p style="margin:0;color:#5b6b80">Returned goods make their credit note by themselves.</p>',"Save note",
+    async()=>{await call("lwb_viha_note_save",{p_bill:b.id,p_kind:el("nk").value,p_amount:N(el("na").value),p_reason:el("nr").value.trim()});await load();say("Note saved.",true)});
+}
+function payForm(){
+  ask("Payment received in Viha",`<label>Party<select id="pp"><option value="">Choose</option>${B.parties.map(p=>`<option>${esc(p.name)}</option>`).join("")}</select></label><div class="f2"><label>Date<input type="date" id="pd" value="${B.today}" max="${B.today}"></label><label>Mode<select id="pm"><option value="UPI">UPI</option><option value="BANK">Bank</option><option value="CASH">Cash</option><option value="CHEQUE">Cheque</option></select></label></div><div class="f2"><label>Amount<input id="pa" inputmode="decimal"></label><label>UTR / cheque no.<input id="pr" maxlength="100"></label></div><p style="margin:0;color:#5b6b80">Only money that came into Viha's own bank or cash. Money given to Luxury comes here by itself.</p>`,"Save payment",
+    async()=>{await call("lwb_viha_pay_save",{p_party:el("pp").value,p_date:el("pd").value||null,p_mode:el("pm").value,p_amount:N(el("pa").value),p_ref:el("pr").value,p_remark:""});await load();say("Payment saved.",true)});
+}
+async function save(btn,start){
+  const s={};document.querySelectorAll("[data-s]").forEach(i=>s[i.dataset.s]=i.value.trim());s.gstin=s.gstin.toUpperCase();s.pan=s.pan.toUpperCase();s.ifsc=s.ifsc.toUpperCase();
+  const last=el("lastNo").value.trim(),ok=await run(btn,()=>{if(!/^\d+$/.test(last))throw Error("Enter the last Viha bill number of Tally.");return call("lwb_viha_setup",{p_seller:s,p_prefix:el("pfx").value.trim(),p_last_no:Number(last),p_start:start})},start?"Billing is on.":"Saved.");
+  if(start&&!ok)throw Error(el("msg").textContent);
+}
+
+/* ---------- statement, print, share, Excel ---------- */
+const firm=()=>{const s=B.settings.seller||{};return `<div class="c"><h1>${esc(s.name||"VIHA ENTERPRISE")}</h1>${s.address?esc(s.address)+"<br>":""}${s.gstin?"GSTIN: "+esc(s.gstin):""}`};
+function calcLed(){const e=entries(led.party),open=r2(sum(e.filter(x=>x.d<led.from),x=>x.dr-x.cr)),rows=e.filter(x=>x.d>=led.from&&x.d<=led.to);return {open,rows,close:r2(open+sum(rows,x=>x.dr-x.cr))}}
+function stmt(){
+  const L=calcLed();let bal=L.open;const f=v=>nf(v)+(v<-0.004?" Cr":"");
+  return `<div class="stmt">${firm()}<br><b>Ledger: ${esc(led.party)}</b><br>${dmy(led.from)} to ${dmy(led.to)}</div><table class="t"><thead><tr><th>Date</th><th>Details</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th></tr></thead><tbody>${Math.abs(L.open)>0.004?`<tr><td></td><td>Opening balance</td><td></td><td></td><td class="n">${f(L.open)}</td></tr>`:""}${L.rows.map(x=>{bal=r2(bal+x.dr-x.cr);return `<tr><td class="nw">${dmy(x.d).replace(/\/\d\d(\d\d)$/,"/$1")}</td><td>${esc(x.t)}${x.s?`<small>${esc(x.s)}</small>`:""}</td><td class="n">${x.dr?nf(x.dr):""}</td><td class="n">${x.cr?nf(x.cr):""}</td><td class="n">${f(bal)}</td></tr>`}).join("")}</tbody><tfoot><tr><td colspan="4">${L.close<0?"Advance":"Outstanding"}</td><td class="n ${L.close>0?"red":"grn"}">${rs(Math.abs(L.close))}</td></tr></tfoot></table></div>`;
+}
+function outStmt(){const d=dues().filter(p=>p.due>0.5).sort((a,b)=>b.due-a.due);return `<div class="stmt">${firm()}<br><b>Outstanding on ${dmy(B.today)}</b></div><table class="t"><thead><tr><th>Party</th><th class="n">Due</th></tr></thead><tbody>${d.map(p=>`<tr><td>${esc(p.party)}</td><td class="n">${rs(p.due)}</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td><td class="n">${rs(sum(d,p=>p.due))}</td></tr></tfoot></table></div>`}
+function ledText(){const L=calcLed();return ["*"+((B.settings.seller||{}).name||"VIHA ENTERPRISE")+"*","Ledger: "+led.party,dmy(led.from)+" to "+dmy(led.to)].concat(L.open?["Opening: "+nf(L.open)+(L.open<0?" Cr":"")]:[],L.rows.map(x=>dmy(x.d)+" | "+x.t+" | "+(x.dr?"Dr "+nf(x.dr):"Cr "+nf(x.cr))),["*"+(L.close<0?"Advance":"Outstanding")+": ₹"+nf(L.close)+"*"]).join("\n")}
+async function share(t){try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);say("Ledger copied. Paste it in WhatsApp.",true)}}catch(e){if(e.name!=="AbortError")say("Could not share: "+err(e))}}
+function print(html,st){document.body.classList.toggle("st",!!st);el("printArea").innerHTML=html;setTimeout(()=>window.print(),80)}
+async function excel(){
+  try{
+    if(!window.XLSX)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="/vendor/xlsx-0.20.3.full.min.js";s.onload=ok;s.onerror=()=>no(Error("Could not load the Excel file maker."));document.head.appendChild(s)});
+    const bills=B.bills.filter(b=>inMonth(b.bill_date)).sort((a,b)=>a.seq-b.seq),H=["Bill no.","Date","Party","GSTIN","State","HSN","GST %","Taxable","CGST","SGST","IGST","Bill amount","Status"],R=[H],S=new Map();
+    const add=(no,date,y,seller,lines,sign,status)=>{const t=LWBTaxSheet.calc(taxOf({bill_no:no,bill_date:date,buyer:y,seller,lines}));
+      for(const h of t.hs){R.push([no,dmy(date),y.name,y.gstin||"",y.state||"",h.hsn,h.gst,sign*h.taxable,sign*h.cgst,sign*h.sgst,sign*h.igst,sign*r2(h.taxable+h.tax),status]);
+        const k=h.hsn+"|"+h.gst,z=S.get(k)||[h.hsn,h.gst,0,0,0,0,0];z[2]+=sign*sum(t.lines.filter(l=>(l.hsn||"")===h.hsn&&l.gst===h.gst),l=>l.qty);[h.taxable,h.cgst,h.sgst,h.igst].forEach((v,i)=>z[i+3]=r2(z[i+3]+sign*v));S.set(k,z)}};
+    for(const b of bills)if(b.cancelled_at)R.push([b.bill_no,dmy(b.bill_date),b.party,"","","","",0,0,0,0,0,"Cancelled: "+b.cancel_reason]);else add(b.bill_no,b.bill_date,b.buyer,b.seller,b.lines,1,"Bill");
+    for(const n of notes().filter(n=>inMonth(n.note_date))){const b=B.bills.find(x=>x.id===n.bill_id);if(!b)continue;const sg=n.kind==="CREDIT"?-1:1,st=(sg<0?"Credit":"Debit")+" note for "+b.bill_no;
+      if(n.lines.length)add(n.note_no,n.note_date,b.buyer,b.seller,n.lines.map(l=>({...l,qty:N(l.qty)||1,rate:N(l.qty)?l.rate:l.amount})),sg,st);else R.push([n.note_no,dmy(n.note_date),n.party,b.buyer.gstin||"",b.buyer.state||"","","","","","","",sg*N(n.amount),st+" ("+n.reason+", no GST split)"])}
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(R),"Bills");
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["HSN","GST %","Cases","Taxable","CGST","SGST","IGST"],...S.values()]),"HSN summary");XLSX.writeFile(wb,"Viha-GST-"+(month||"all")+".xlsx");
+  }catch(e){say(err(e))}
+}
+
+(async()=>{
+  const {data:{session}}=await client.auth.getSession();if(!session)return location.replace("login.html");
+  const {data:p,error}=await client.from("user_profiles").select("role,active").eq("id",session.user.id).maybeSingle();
+  if(error||!p||p.active!==true)return location.replace("login.html");
+  if(String(p.role).trim().toLowerCase()!=="viha")return location.replace("dashboard.html");
+  el("out").onclick=async()=>{try{await client.auth.signOut()}catch(e){}location.replace("login.html")};
+  try{await load();el("load").hidden=true;el("app").hidden=false}catch(e){el("load").textContent=err(e)}
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!el("dlg").open&&tab!=="set")load().catch(()=>{})});
+})();
+</script>
+</body>
+</html>
