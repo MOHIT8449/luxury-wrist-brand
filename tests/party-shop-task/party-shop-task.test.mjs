@@ -5,8 +5,8 @@ import {PGlite} from '@electric-sql/pglite';
 
 // lwb_task_management_setup.sql + lwb_party_loc_confirm_setup.sql + lwb_party_shop_task_setup.sql on an empty PGlite database.
 const U=n=>'00000000-0000-4000-8000-00000000000'+n, C=n=>'20000000-0000-4000-8000-00000000000'+n;
-const ids={admin:U(1),head:U(2),drv:U(3),acc:U(4),ravi:U(5),amit:U(6),old:U(7)};
-const roles={admin:'admin',head:'manager',drv:'driver',acc:'accounts',ravi:'sales',amit:'sales',old:'sales'};
+const ids={admin:U(1),head:U(2),drv:U(3),acc:U(4),ravi:U(5),amit:U(6),old:U(7),gm:U('a'),gm2:U('b')};
+const roles={admin:'admin',head:'manager',drv:'driver',acc:'accounts',ravi:'sales',amit:'sales',old:'sales',gm:'warehouse',gm2:'warehouse'};
 const read=f=>readFile(new URL('../../'+f,import.meta.url),'utf8');
 const db=new PGlite();
 await db.exec(`
@@ -16,6 +16,7 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current
 CREATE TABLE storage.objects(bucket_id text,name text);
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY; GRANT USAGE ON SCHEMA storage TO authenticated; GRANT SELECT,INSERT ON storage.objects TO authenticated;
 CREATE FUNCTION storage.filename(n text) RETURNS text LANGUAGE sql AS $$ SELECT regexp_replace(n,'^.*/','') $$;
+CREATE TABLE public.lwb_user_page_access(user_id uuid primary key,extra text[] not null default '{}');
 CREATE TABLE public.user_profiles(id uuid primary key,full_name text,role text,active boolean);
 CREATE TABLE public.lwb_customer_master(id uuid primary key,customer_code text,customer_name text,city text,area text,billing_address text,mobile text,is_cash_sale boolean,
   is_active boolean default true,merged_into uuid,geo_lat double precision,geo_lng double precision,geo_set_at timestamptz,shop_photo text,shop_photo2 text,landmark text,created_at timestamptz default now());
@@ -373,4 +374,28 @@ test('Search: a self pickup party is found by its own salesman and may be saved 
   for(const w of ['acc','drv']){await as(w); assert.deepEqual(await pick(),[])}
   await as('ravi'); await save2(a,'pickupsave1');
   assert.ok(!(await pick()).includes('N31')); assert.equal((await pend()).length,before); assert.equal((await one(a)).geo_status,'PENDING');
+});
+
+test('Helper: a Godown Manager with the page ticked saves any party, waits for the Sales Head and decides nothing', async()=>{
+  const a=await newParty(41,'HELPER SHOP (VED ROAD)','ravi','60 days'), saved=()=>call('select lwb_party_shop_saved() r').then(r=>r[0].r.length);
+  await as('head'); const all=await pend(), allSaved=await saved();
+  for(const w of ['gm','gm2']){await as(w); assert.deepEqual(await pend(),[]); assert.equal(await saved(),0)}
+  await db.query("insert into lwb_user_page_access values($1,'{party-shops.html}'),($2,'{party-shops.html}')",[ids.gm,ids.drv]);
+  await as('gm'); assert.deepEqual(await pend(),all); assert.equal(await saved(),allSaved);
+  assert.ok((await call('select * from lwb_party_shop_progress()')).length>1);
+  await as('gm2'); assert.deepEqual(await pend(),[],'only the ticked person, not the whole role');
+  await assert.rejects(call("insert into storage.objects values('lwb-delivery-pod',$1)",[ids.gm2+'/party-'+a+'/front-helper0001.jpg']));
+  await assert.rejects(call('select lwb_party_shop_save($1,21.3,72.9,20,null,null)',[a]),/Only Admin/);
+  await as('drv'); assert.deepEqual(await pend(),[],'never a driver');
+  await as('gm'); const ph=ids.gm+'/party-'+a+'/front-helper0001.jpg';
+  await call("insert into storage.objects values('lwb-delivery-pod',$1)",[ph]);
+  await call('select lwb_party_shop_save($1,21.3,72.9,20,$2,null)',[a,ph]);
+  const m=await one(a); assert.equal(m.geo_status,'PENDING'); assert.equal(m.geo_by,ids.gm); assert.equal(m.shop_photo2,ph);
+  assert.equal((await call('select name from storage.objects where name=$1',[ph])).length,1,'sees the photo');
+  await assert.rejects(call('select lwb_party_loc_decide($1,true,null)',[a]),/Admin or Sales Head only/);
+  await assert.rejects(call('select lwb_party_loc_send_back($1,null)',[a]),/Admin or Sales Head only/);
+  await assert.rejects(call('select lwb_party_shop_tasks_give()'),/Admin or Sales Head/);
+  await as('head'); assert.ok((await call('select lwb_party_loc_list() r'))[0].r.some(x=>x.id===a&&x.by_sales&&x.by==='gm'));
+  await call('select lwb_party_loc_decide($1,true,null)',[a]); assert.equal((await one(a)).geo_status,'CONFIRMED');
+  await db.query('delete from lwb_user_page_access'); await as('gm'); assert.deepEqual(await pend(),[],'tick removed');
 });

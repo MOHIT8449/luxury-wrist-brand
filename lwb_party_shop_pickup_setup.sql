@@ -9,16 +9,16 @@ RETURNS TABLE(customer_id uuid, customer_code text, customer_name text, city tex
   need_loc boolean, need_photo boolean, owner_id uuid, owner_name text)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
-DECLARE v_role text := public.lwb_task_my_role();
+DECLARE v_role text := public.lwb_party_shop_role(auth.uid());
 BEGIN
-  IF v_role IS NULL OR v_role NOT IN ('admin', 'manager', 'sales', 'salesman') THEN RETURN; END IF;
+  IF v_role IS NULL OR v_role NOT IN ('admin', 'manager', 'helper', 'sales', 'salesman') THEN RETURN; END IF;
   RETURN QUERY SELECT m.id, m.customer_code::text, m.customer_name::text, m.city::text, m.area::text, m.billing_address::text, m.mobile::text,
       true, m.shop_photo IS NULL AND m.shop_photo2 IS NULL, p.id, nullif(btrim(p.full_name), '')
     FROM public.lwb_customer_master m
     LEFT JOIN public.lwb_party_salesman a ON a.customer_id = m.id
     LEFT JOIN public.user_profiles p ON p.id = a.salesman_id
     WHERE m.geo_lat IS NULL AND coalesce(m.is_active, true) AND m.merged_into IS NULL AND NOT coalesce(m.is_cash_sale, false)
-      AND (v_role IN ('admin', 'manager') OR a.salesman_id = auth.uid())
+      AND (v_role IN ('admin', 'manager', 'helper') OR a.salesman_id = auth.uid())
       AND NOT EXISTS (SELECT 1 FROM public.lwb_party_shop_base() b WHERE b.customer_id = m.id)
     ORDER BY m.customer_name;
 END $fn$;
