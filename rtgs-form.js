@@ -9,6 +9,8 @@
  *   LWBRtgs.sheet(fixed, pay)-> HTML of one A4 form (class rf-sheet); print CSS is in rtgs-form.css.
  *       fixed: {branch, acc_name, acc_no, phone, ben_name, ben_acc, ben_ifsc, ben_branch, ben_bank, ben_addr}
  *       pay:   {mode:"RTGS"|"NEFT", amount, charges, cheque, date:"YYYY-MM-DD"}
+ *              amount may be blank; cheque may be its first 4 digits; date "YYYY-MM" = day left blank.
+ *              What is blank here stays empty on the paper, to be written by hand (Mohit, 24 Dec 2026).
  */
 (function(){
   'use strict';
@@ -38,13 +40,13 @@
   // Boxes of the paper form: one character per box.
   function boxes(val,count,cls){
     const s=String(val==null?'':val).replace(/\s+/g,'').toUpperCase();let h='';
-    for(let i=0;i<count;i++)h+='<i>'+esc(s[i]||'')+'</i>';
+    for(let i=0;i<count;i++)h+='<i>'+(s[i]==='_'?'':esc(s[i]||''))+'</i>';   // _ = empty box
     return '<span class="rf-box'+(cls?' '+cls:'')+'">'+h+'</span>';
   }
   const tick=on=>'<span class="rf-tick">'+(on?'✓':'')+'</span>';
   const line=(v,cls)=>'<span class="rf-line'+(cls?' '+cls:'')+'">'+esc(v||'')+'</span>';
-  const ddmmyyyy=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||'');return m?m[3]+m[2]+m[1]:''};
-  const dshow=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||'');return m?m[3]+'/'+m[2]+'/'+m[1]:''};
+  const ddmmyyyy=d=>{const m=/^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(d||'');return m?(m[3]||'__')+m[2]+m[1]:''};
+  const dshow=d=>{const m=/^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(d||'');return m?(m[3]||'--')+'/'+m[2]+'/'+m[1]:''};
 
   function sheet(f,p){
     f=f||{};p=p||{};
@@ -76,7 +78,7 @@
       row('Beneficiary Address :-',line(f.ben_addr,'grow sm'))+
       '<div class="rf-amts"><div>'+
         row('RTGS/NEFT Amount :-',line(amt?inr(amt):'','w54 amt'))+
-        row('Bank Chg. :-',line(chg!=null&&amt?inr(chg):'','w54 amt'))+
+        row('Bank Chg. :-',line(chg!=null?inr(chg):'','w54 amt'))+
         row('Total Amount :-',line(total?inr(total):'','w54 amt'))+
       '</div><div class="rf-note"><b>NOTE :</b> Remit the amount as per above details by RTGS/NEFT, by debiting my/our account for the amount of remittance plus your charges. We agree to abide by the terms &amp; conditions for transfer</div></div>'+
       row('Amount in words :-',line(total?words(total):'','grow sm wrap'))+

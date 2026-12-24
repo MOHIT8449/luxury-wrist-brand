@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261219od"></script>
   <link rel="stylesheet" href="rtgs-form.css?v=20261221a">
-  <script src="rtgs-form.js?v=20261221a"></script>
+  <script src="rtgs-form.js?v=20261224a"></script>
   <style>
     /* Akhand Anand Bank RTGS form (Mohit, 21 Dec 2026): fixed details saved once; amount + cheque no. each time, then Print. */
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
@@ -32,6 +32,9 @@
     .rt-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
     .rt-f .w2{grid-column:span 2}
     .rt-f label,.rt-lbl{display:block;font-size:11px;font-weight:700;color:var(--erp-muted);margin:6px 0 3px;text-transform:uppercase;letter-spacing:.03em}
+    .rt-f label em{font-style:normal;font-weight:500;text-transform:none;letter-spacing:0;color:#b26b00}
+    .rt-dt{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:4px}.rt-dt .rt-in{padding:0 4px;text-align:center;font-weight:700}
+    #amt::placeholder{font-size:14px;font-weight:500}
     .rt-seg{display:flex;background:#fff;border:1.5px solid var(--erp-line);border-radius:7px;overflow:hidden;height:36px;box-sizing:border-box}
     .rt-seg button{flex:1;border:0;background:none;font:inherit;font-size:13.5px;color:var(--erp-muted);font-weight:700;cursor:pointer}
     .rt-seg button.on{background:var(--erp-red-dark,#102947);color:#fff}
@@ -90,9 +93,9 @@
               <button type="button" class="rt-btn" id="toEdit" title="Edit this party">✏</button>
               <button type="button" class="rt-btn" id="toAdd" title="Add a party">+ New</button></div>
               <div class="rt-to" id="toInfo"></div></div>
-            <div class="w2"><label for="amt">Amount (₹)</label><input class="rt-in rt-amt" id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
-            <div><label for="chq">Cheque No.</label><input class="rt-in" id="chq" inputmode="numeric" maxlength="6" placeholder="6 digits" autocomplete="off" style="font-weight:700;letter-spacing:.08em"></div>
-            <div><label for="dt">Date</label><input class="rt-in" id="dt" type="date"></div>
+            <div class="w2"><label for="amt">Amount (₹) <em>optional</em></label><input class="rt-in rt-amt" id="amt" inputmode="decimal" placeholder="Blank = write by hand" autocomplete="off"></div>
+            <div><label for="chq">Cheque No. <em>last 2 optional</em></label><input class="rt-in" id="chq" inputmode="numeric" maxlength="6" placeholder="4 or 6 digits" autocomplete="off" style="font-weight:700;letter-spacing:.08em"></div>
+            <div><label for="dd">Date <em>day optional</em></label><div class="rt-dt"><input class="rt-in" id="dd" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="Day (optional)" autocomplete="off"><input class="rt-in" id="mm" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="Month" autocomplete="off"><input class="rt-in" id="yy" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year" autocomplete="off"></div></div>
             <div><label>Type</label><div class="rt-seg" id="mode"><button type="button" data-m="RTGS" class="on">RTGS</button><button type="button" data-m="NEFT">NEFT</button></div></div>
             <div><label for="chg">Bank charges (optional)</label><input class="rt-in" id="chg" inputmode="decimal" placeholder="Blank = bank fills" autocomplete="off"></div>
           </div>
@@ -139,7 +142,17 @@
   const party=()=>data.to.find(t=>String(t.id)===el("to").value)||null;
   const fixed=()=>Object.assign({},data.from,party()||{});
   const num=v=>{const n=Number(String(v||"").replace(/[,\s₹]/g,""));return isFinite(n)?n:0};
-  function pay(){return {mode,amount:num(el("amt").value)||"",charges:el("chg").value.trim()===""?"":num(el("chg").value),cheque:el("chq").value.replace(/\D/g,""),date:el("dt").value}}
+  // Day may stay blank: "YYYY-MM". Month and year must be right; "" = not a real date.
+  function dateVal(){
+    const d=el("dd").value,m=el("mm").value,y=el("yy").value;
+    if(!/^20\d\d$/.test(y)||!/^\d{1,2}$/.test(m)||+m<1||+m>12)return "";
+    const ym=y+"-"+m.padStart(2,"0");if(!d)return ym;
+    return +d>=1&&+d<=new Date(+y,+m,0).getDate()?ym+"-"+d.padStart(2,"0"):"";
+  }
+  function monthNow(){const t=todayIST();el("dd").value="";el("mm").value=t.slice(5,7);el("yy").value=t.slice(0,4)}
+  // First detail still missing in our account / the party: everything printed from there is required.
+  const missing=(F,v)=>F.find(([k])=>!String(v[k]||"").trim());
+  function pay(){return {mode,amount:num(el("amt").value)||"",charges:el("chg").value.trim()===""?"":num(el("chg").value),cheque:el("chq").value.replace(/\D/g,""),date:dateVal()}}
 
   function renderTo(){
     const v=el("to").value;
@@ -155,8 +168,8 @@
     if(!modeTouched){mode=a&&a<200000?"NEFT":"RTGS";syncMode()}
     el("modeHint").hidden=!(mode==="RTGS"&&a&&a<200000);
     el("modeHint").textContent="RTGS is for ₹2,00,000 and above. NEFT is better for this amount.";
-    el("tot").textContent="₹"+(t?inr(t):"0.00");
-    el("words").textContent=t?LWBRtgs.words(t):"";
+    el("tot").textContent=t?"₹"+inr(t):"Blank";
+    el("words").textContent=t?LWBRtgs.words(t):"Amount and words stay empty on the form, to write by hand.";
     el("err").textContent="";
     renderPrev();
   }
@@ -167,7 +180,7 @@
     wrap.style.transform="scale("+k+")";box.style.height=Math.ceil(1123*k+20)+"px";
   }
   function renderLog(){
-    el("log").innerHTML=data.log.length?data.log.map(l=>'<tr><td>'+esc(LWBRtgs.dshow(l.pay_date).slice(0,5))+'<small>'+esc(l.by_name||"")+'</small></td><td title="'+esc(l.party)+'">'+esc(l.party)+'<small><span class="pill'+(l.mode==="NEFT"?" n":"")+'">'+esc(l.mode)+"</span> Chq "+esc(l.cheque)+'</small></td><td class="n">'+esc(rs(l.total))+'</td><td><button type="button" class="rt-btn sm" data-again="'+l.id+'" title="Print this form again">🖨</button></td></tr>').join(""):
+    el("log").innerHTML=data.log.length?data.log.map(l=>'<tr><td>'+esc(LWBRtgs.dshow(l.pay_date).slice(0,5))+'<small>'+esc(l.by_name||"")+'</small></td><td title="'+esc(l.party)+'">'+esc(l.party)+'<small><span class="pill'+(l.mode==="NEFT"?" n":"")+'">'+esc(l.mode)+"</span> Chq "+esc(l.cheque)+'</small></td><td class="n">'+(l.total==null?'<span class="pill n">Blank</span>':esc(rs(l.total)))+'</td><td><button type="button" class="rt-btn sm" data-again="'+l.id+'" title="Print this form again">🖨</button></td></tr>').join(""):
       '<tr><td colspan="4" class="rt-empty">No form printed yet.</td></tr>';
   }
   function render(){renderTo();renderPay();renderLog()}
@@ -185,14 +198,15 @@
     if(v.ben_name.length<2)return "Enter the beneficiary account name.";
     if(!/^[A-Z0-9]{6,17}$/.test(v.ben_acc))return "Beneficiary account number: 6 to 17 letters / digits (the form has 17 boxes).";
     if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(v.ben_ifsc))return "IFSC: 11 characters, e.g. HDFC0000123.";
-    if(v.ben_bank.length<2)return "Enter the beneficiary bank.";
+    const e=missing(TO_F,v);if(e)return e[1]+" is required.";
     return "";
   }
   function checkFrom(v){
     v.acc_no=v.acc_no.replace(/\D/g,"");v.phone=v.phone.replace(/\D/g,"").slice(-10);
     if(v.acc_name.length<2)return "Enter our account name.";
     if(!/^\d{6,14}$/.test(v.acc_no))return "Our account number: 6 to 14 digits (the form has 14 boxes).";
-    if(v.phone&&!/^\d{10}$/.test(v.phone))return "Phone number: 10 digits.";
+    if(!/^\d{10}$/.test(v.phone))return "Phone number: 10 digits.";
+    if(!v.branch)return "Branch is required.";
     return "";
   }
   function editFrom(first){
@@ -237,22 +251,26 @@
   }
   el("printBtn").onclick=async()=>{
     const p=pay(),t=party();
-    const e=!data.from.acc_no?"Fill our account first (✏ Our account).":!t?"Choose or add the party to pay.":!(Number(p.amount)>0)?"Enter the amount.":
-      !/^\d{6}$/.test(p.cheque)?"Cheque number must be 6 digits.":!p.date?"Choose the date.":"";
+    const mf=missing(FROM_F,data.from),mt=t&&missing(TO_F,t);
+    const e=mf?"Fill our account first (✏ Our account).":!t?"Choose or add the party to pay.":mt?mt[1]+" is missing. Press ✏ next to the party.":
+      el("amt").value.trim()&&!(Number(p.amount)>0)?"Amount is not right. Correct it or leave it blank.":
+      !/^\d{4}(\d{2})?$/.test(p.cheque)?"Cheque number: enter the first 4 digits, or all 6.":!p.date?"Date: month and year are required; the day can be blank.":"";
     if(e){el("err").textContent=e;if(e.includes("Our account"))editFrom(true);return}
     el("printBtn").disabled=true;
-    const r=await client.rpc("lwb_rtgs_print",{p:{to_id:t.id,mode:p.mode,amount:p.amount,charges:p.charges===""?null:p.charges,cheque:p.cheque,pay_date:p.date}});
+    const r=await client.rpc("lwb_rtgs_print",{p:{to_id:t.id,mode:p.mode,amount:p.amount===""?null:p.amount,charges:p.charges===""?null:p.charges,cheque:p.cheque,pay_date:p.date}});
     el("printBtn").disabled=false;
     if(r.error){el("err").textContent=r.error.message;return}
     printSheet(fixed(),p);
     await load();renderLog();
   };
   el("blankBtn").onclick=()=>printSheet({},{});
-  el("clearBtn").onclick=()=>{el("amt").value="";el("chg").value="";el("chq").value="";el("dt").value=todayIST();modeTouched=false;renderPay();el("amt").focus()};
+  el("clearBtn").onclick=()=>{el("amt").value="";el("chg").value="";el("chq").value="";monthNow();modeTouched=false;renderPay();el("amt").focus()};
   el("log").onclick=e=>{const b=e.target.closest("[data-again]");if(!b)return;
-    const l=data.log.find(x=>String(x.id)===b.dataset.again);if(l)printSheet(Object.assign({},data.from,l.snap||{}),{mode:l.mode,amount:l.amount,charges:l.charges==null?"":l.charges,cheque:l.cheque,date:l.pay_date})};
+    const l=data.log.find(x=>String(x.id)===b.dataset.again);if(l)printSheet(Object.assign({},data.from,l.snap||{}),{mode:l.mode,amount:l.amount==null?"":l.amount,charges:l.charges==null?"":l.charges,cheque:l.cheque,date:l.pay_date})};
   el("mode").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;mode=b.dataset.m;modeTouched=true;syncMode();renderPay()};
-  ["amt","chg","dt"].forEach(id=>el(id).addEventListener("input",renderPay));
+  ["amt","chg"].forEach(id=>el(id).addEventListener("input",renderPay));
+  ["dd","mm","yy"].forEach((id,i,a)=>el(id).addEventListener("input",()=>{const b=el(id);b.value=b.value.replace(/\D/g,"");
+    if(i<2&&b.value.length===2)el(a[i+1]).focus();renderPay()}));
   el("chq").addEventListener("input",()=>{el("chq").value=el("chq").value.replace(/\D/g,"").slice(0,6);renderPay()});
   el("amt").addEventListener("blur",()=>{const n=num(el("amt").value);if(n)el("amt").value=inr(n)});
   el("to").onchange=()=>{renderTo();renderPay()};
@@ -263,7 +281,7 @@
   (async()=>{
     me=await start();if(!me)return;
     ERPShell.mount({role:me.realRole||me.role,name:me.name,onLogout:async()=>{await client.auth.signOut();location.replace("login.html")},group:"Accounts"});
-    el("dt").value=todayIST();
+    monthNow();
     await load();
     el("loading").hidden=true;el("page").hidden=false;
     render();

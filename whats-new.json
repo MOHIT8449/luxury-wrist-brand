@@ -1,7 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 269, "date": "2026-12-24", "roles": ["*"], "en": {"t": "Red strip when the internet is gone", "d": "If the net drops or the server does not answer, a strip at the top says so, with a Check again button. Your typed form stays on the page. When the net is back it turns green: press Save again."}},
+    {"id": 270, "date": "2026-12-24", "roles": ["*"], "en": {"t": "Red strip when the internet is gone", "d": "If the net drops or the server does not answer, a strip at the top says so, with a Check again button. Your typed form stays on the page. When the net is back it turns green: press Save again."}},
+    {"id": 269, "date": "2026-12-24", "roles": ["admin", "accounts", "manager"], "page": "rtgs-form.html",
+     "en": {"t": "RTGS form: amount, day and last 2 cheque digits optional", "d": "In the RTGS form you can leave the amount, the day of the date and the last 2 cheque digits blank and write them by hand on the paper. Party, account details, month, year and the first 4 cheque digits are required."}},
     {"id": 268, "date": "2026-12-24", "roles": ["*"], "page": "lwb-erp.html",
      "en": {"t": "One short link to send the new app", "d": "Send luxurywristbrand.com/lwb-erp on WhatsApp. It shows the LWB ERP picture, and the page has one button: Install from Google Play."}},
     {"id": 267, "date": "2026-12-24", "roles": ["*"], "page": "live-tracking.html",
