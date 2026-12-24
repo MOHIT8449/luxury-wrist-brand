@@ -558,7 +558,7 @@
       #poPrintArea .pa-sum .pa-grand {background:var(--pa-tint)!important;border-top:1.2pt solid var(--pa-ink)!important}
       #poPrintArea .pa-sum .pa-grand label {color:var(--pa-ink);font-weight:800}
       #poPrintArea .pa-sum .pa-grand b {font-size:12pt;color:var(--pa-ink)}
-      /* Whole trip: page 1 = total qty of every SKU + the parties; each PO follows on its own page */
+      /* Whole trip: page 1 = total qty of every SKU, page 2 = the parties; each PO follows on its own page */
       #poPrintArea .pt-dl {display:grid;grid-template-columns:1fr 1fr;gap:.6mm 4mm;margin:2.5mm 0;font-size:8.8pt;font-weight:700}
       #poPrintArea .pt-dl span {display:block;overflow-wrap:anywhere}
       #poPrintArea .pt-dl small {color:#555;font-size:7.5pt;font-weight:600;margin-right:1.5mm}
@@ -567,7 +567,7 @@
       #poPrintArea.po-a5 .pt-tbl th.l,#poPrintArea.po-a5 .pt-tbl td.l {text-align:left}
       #poPrintArea.po-a5 .pt-tbl th:last-child:not(.pt-tk),#poPrintArea.po-a5 .pt-tbl td:last-child:not(.pt-tk) {width:auto;text-align:right}
       #poPrintArea .pt-tbl td.pt-all {font-size:10.5pt;font-weight:800}
-      #poPrintArea .pt-tbl tr.pt-sum td {border-top:1.2pt solid var(--pa-ink);border-bottom:0;background:var(--pa-tint)!important;font-weight:800;color:var(--pa-ink)}
+      #poPrintArea.po-a5 .pt-tbl tbody tr.pt-sum td {border-top:1.2pt solid var(--pa-ink);border-bottom:0;background:var(--pa-tint)!important;font-weight:800;color:var(--pa-ink)}
       #poPrintArea .pa-note {margin-top:2.5mm;border-left:1.6pt solid var(--pa-gold);background:#f5f7f9!important;padding:1.5mm 2.5mm;font-size:9pt;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid}
       #poPrintArea .pa-note b {display:block;font-size:7pt;color:var(--pa-ink);text-transform:uppercase;letter-spacing:.4pt;margin-bottom:.5mm}
     }
@@ -4672,7 +4672,7 @@ async function bulkPrint() {
 }
 
 /* Whole trip in one print (Mohit, 23 Dec 2026): one vehicle delivers to many parties, so Print gives page 1 = total qty of
-   every SKU of the trip + the parties, then each party's PO exactly as Print PO makes it.
+   every SKU of the trip, page 2 = the parties with their total, then each party's PO exactly as Print PO makes it.
    The trip is dispatch_assignments.trip_id. The parties follow drop_no (the delivery order the office sets) when every PO
    of the trip has one; else the PO number, and then the print does not call it a delivery order. */
 async function tripOrder(list, rows) {
@@ -4714,7 +4714,7 @@ async function tripOfPo(id) {
   } catch (e) { return null; }
 }
 
-// "all" = summary + every PO, "summary" = page 1 only, "other" = the second choice of the caller, "" = closed.
+// "all" = summary + every PO, "summary" = the two summary pages only, "other" = the second choice of the caller, "" = closed.
 function askTripPrint(set, { title, other }) {
   const dlg = document.getElementById("tripPrintDlg");
   dlg.innerHTML = `<div class="tp-in"><div class="tp-hd"><div><h3 id="tpTitle">${escapeHtml(title)}</h3>
@@ -4760,7 +4760,8 @@ function tripSkus(parts) {
   return [...by.values()];
 }
 
-async function tripSummaryHtml(parts, set) {
+// Two pages (Mohit, 24 Dec 2026): [every SKU with its total, every party with its total].
+async function tripSummaryPages(parts, set) {
   const safe = v => escapeHtml(v == null ? "" : String(v));
   const qty = v => safe(number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 }));
   let skus = tripSkus(parts);
@@ -4771,25 +4772,29 @@ async function tripSummaryHtml(parts, set) {
   const head = set.oneTrip ? "TRIP SUMMARY" : "PO SUMMARY";
   const now = safe(formatDateTime(new Date().toISOString()).replace(/\/\d{4}/, ""));
   const stops = set.ordered ? "Delivery order" : "Parties";
-  if (parts[0].cls === "po-slip") return "<div class='row'><span><b>" + head + "</b>" + (set.tripNo ? " " + safe(set.tripNo) : "") + "</span><span>" + now + "</span></div>" +
-    (veh ? "<div>Vehicle: <b>" + safe(veh) + "</b></div>" : "") + (drv ? "<div>Driver: <b>" + safe(drv) + "</b></div>" : "") +
-    "<div class='dash'></div><table><thead><tr><th>SKU</th><th class='r'>Total qty</th></tr></thead><tbody>" +
-    skus.map(x => "<tr><td>" + safe(x.sku_name) + "</td><td class='r'><b>" + qty(x.qty) + "</b></td></tr>").join("") + "</tbody></table>" +
-    "<div class='tot'><span>TOTAL</span><span>" + qty(total) + " " + (total === 1 ? "case" : "cases") + "</span></div>" +
-    "<div class='dash'></div><table><thead><tr><th>" + stops + "</th><th class='r'>Qty</th></tr></thead><tbody>" +
-    parts.map((p, i) => "<tr><td>" + (i + 1) + ". <b>" + safe(p.order.customer_name) + "</b><br>" + safe(p.order.order_no) + "</td><td class='r'>" + qty(sumOf(p)) + "</td></tr>").join("") + "</tbody></table>";
+  const items = p => p.lines.length;
+  if (parts[0].cls === "po-slip") {
+    const top = "<div class='row'><span><b>" + head + "</b>" + (set.tripNo ? " " + safe(set.tripNo) : "") + "</span><span>" + now + "</span></div>" +
+      (veh ? "<div>Vehicle: <b>" + safe(veh) + "</b></div>" : "") + (drv ? "<div>Driver: <b>" + safe(drv) + "</b></div>" : "") + "<div class='dash'></div>";
+    const tot = "<div class='tot'><span>TOTAL</span><span>" + qty(total) + " " + (total === 1 ? "case" : "cases") + "</span></div>";
+    return [top + "<table><thead><tr><th>SKU</th><th class='r'>Total qty</th></tr></thead><tbody>" +
+        skus.map(x => "<tr><td>" + safe(x.sku_name) + "</td><td class='r'><b>" + qty(x.qty) + "</b></td></tr>").join("") + "</tbody></table>" + tot,
+      top + "<table><thead><tr><th>" + stops + "</th><th class='r'>SKUs</th><th class='r'>Qty</th></tr></thead><tbody>" +
+        parts.map((p, i) => "<tr><td>" + (i + 1) + ". <b>" + safe(p.order.customer_name) + "</b><br>" + safe(p.order.order_no) + "</td><td class='r'>" + items(p) + "</td><td class='r'><b>" + qty(sumOf(p)) + "</b></td></tr>").join("") + "</tbody></table>" + tot];
+  }
   const line = (label, v) => "<span><small>" + label + "</small>" + (v ? safe(v) : "<i></i>") + "</span>";
   const cols = parts.length <= 4; // qty per party beside the total while it fits A5
-  return "<div class='pa-band'><div class='pa-title'><h1>" + head + "</h1><p>" + parts.length + " POs · " + skus.length + " SKUs</p></div>" +
+  const top = "<div class='pa-band'><div class='pa-title'><h1>" + head + "</h1><p>" + parts.length + " POs · " + skus.length + " SKUs</p></div>" +
       "<div class='pa-no'>" + (set.tripNo ? "<div><small>Trip No.</small><b>" + safe(set.tripNo) + "</b></div>" : "") + "<div><small>Printed</small><b>" + now + "</b></div></div></div>" +
-    "<div class='pt-dl'>" + line("Vehicle No.", veh) + line("Godown Manager", gm) + line("Driver", [drv, mob].filter(Boolean).join(" · ")) + "</div>" +
-    "<div class='pt-h'>" + stops + "</div><table class='pa-items pt-tbl'><thead><tr><th>No.</th><th>Party</th><th class='l'>Order No.</th><th>Qty</th></tr></thead><tbody>" +
-    parts.map((p, i) => "<tr><td>" + (i + 1) + "</td><td>" + safe(p.order.customer_name) + "</td><td class='l'>" + safe(p.order.order_no) + "</td><td class='num'>" + qty(sumOf(p)) + "</td></tr>").join("") + "</tbody></table>" +
-    "<div class='pt-h'>All SKUs together</div><table class='pa-items pt-tbl'><thead><tr><th>Sr</th><th>SKU / Product</th>" +
+    "<div class='pt-dl'>" + line("Vehicle No.", veh) + line("Godown Manager", gm) + line("Driver", [drv, mob].filter(Boolean).join(" · ")) + "</div>";
+  return [top + "<div class='pt-h'>All SKUs together</div><table class='pa-items pt-tbl'><thead><tr><th>Sr</th><th>SKU / Product</th>" +
     (cols ? parts.map((p, i) => "<th>No. " + (i + 1) + "</th>").join("") : "") + "<th>Total Qty</th><th class='pt-tk'>Loaded</th></tr></thead><tbody>" +
     skus.map((x, i) => "<tr><td>" + (i + 1) + "</td><td>" + safe(x.sku_name) + "</td>" + (cols ? x.per.map(q => "<td class='num'>" + (q ? qty(q) : "") + "</td>").join("") : "") +
       "<td class='num pt-all'>" + qty(x.qty) + "</td><td class='pa-tick pt-tk'><span></span></td></tr>").join("") +
-    "<tr class='pt-sum'><td></td><td>TOTAL</td>" + (cols ? parts.map(p => "<td class='num'>" + qty(sumOf(p)) + "</td>").join("") : "") + "<td class='num pt-all'>" + qty(total) + "</td><td class='pt-tk'></td></tr></tbody></table>";
+    "<tr class='pt-sum'><td></td><td>TOTAL</td>" + (cols ? parts.map(p => "<td class='num'>" + qty(sumOf(p)) + "</td>").join("") : "") + "<td class='num pt-all'>" + qty(total) + "</td><td class='pt-tk'></td></tr></tbody></table>",
+    top + "<div class='pt-h'>" + stops + "</div><table class='pa-items pt-tbl'><thead><tr><th>No.</th><th>Party</th><th class='l'>Order No.</th><th>SKUs</th><th>Total Qty</th></tr></thead><tbody>" +
+    parts.map((p, i) => "<tr><td>" + (i + 1) + "</td><td>" + safe(p.order.customer_name) + "</td><td class='l'>" + safe(p.order.order_no) + "</td><td class='num'>" + items(p) + "</td><td class='num pt-all'>" + qty(sumOf(p)) + "</td></tr>").join("") +
+    "<tr class='pt-sum'><td></td><td>TOTAL</td><td></td><td></td><td class='num pt-all'>" + qty(total) + "</td></tr></tbody></table>"];
 }
 
 async function printPoSet(list, { summary = false, only = false, set = null }) {
@@ -4819,7 +4824,7 @@ async function printPoSet(list, { summary = false, only = false, set = null }) {
   // Rajnigandha slips (3 inch) and other brands' A5 PO need different paper: print them separately.
   const kinds = new Set(parts.map(p => p.cls));
   if (kinds.size > 1) { showMessage("Rajnigandha slips and other brand POs print on different paper. Tick only one brand and print again.", "error"); return; }
-  const pages = (summary ? [await tripSummaryHtml(parts, set)] : []).concat(only ? [] : parts.map(p => p.html));
+  const pages = (summary ? await tripSummaryPages(parts, set) : []).concat(only ? [] : parts.map(p => p.html));
   area.className = parts[0].cls;
   area.innerHTML = pages.map(h => '<div class="po-bulk-page">' + h + "</div>").join("");
   document.body.appendChild(area);
@@ -7155,9 +7160,11 @@ function fitSlipPage(){
   const old=area.style.cssText;
   area.style.cssText="display:block;position:absolute;left:-10000px;top:0;visibility:hidden";
   const pages=area.querySelectorAll(".po-bulk-page");
-  const hs=(pages.length?[...pages]:[area]).map(x=>x.getBoundingClientRect().height);
+  // The page is drawn smaller on a wide screen (erp-fit.js zoom) but prints at full size: measure against the real 3 inch.
+  const z=area.getBoundingClientRect().width/288||1;
+  const hs=(pages.length?[...pages]:[area]).map(x=>x.getBoundingClientRect().height/z);
   area.style.cssText=old;
-  const h=Math.max(4,Math.ceil(Math.max(...hs)/96*10)/10+.1);
+  const h=Math.max(4,Math.ceil(Math.max(...hs)/96*10)/10+.2);
   st.textContent="@media print{@page{size:3in "+h+"in;margin:0}}";
 }
 

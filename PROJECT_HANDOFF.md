@@ -1,5 +1,9 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 24 December 2026 - Trip summary on two pages (Mohit)
+The summary is now page 1 = every SKU with its total, page 2 = every party with its number of SKUs and total quantity (A5 and Rajnigandha slip, `tripSummaryPages`). Then the POs as before.
+A long slip broke onto a second page because `fitSlipPage` measured the slip at the screen zoom (`erp-fit.js`, 80-90%) while it prints at 100%; the height is now measured against the real 3 inch width.
+
 ## 24 December 2026 - Print stopped after a Transport popup: fixed (Mohit)
 "Print stopped: 0 of 4 PO ready" with "Transport has unsaved changes": the trip print (23 Dec) loads each PO without its popup, so the Transport fields kept the values of the last popup and
 `poTransportDirty()` read them as unsaved changes of the PO being printed. `reviewOrder` now marks the Transport fields "not loaded" (`poSaveBtn.disabled`) until `revealApprovalActions` fills them. The single
