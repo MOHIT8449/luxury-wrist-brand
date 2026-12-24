@@ -4,4 +4,10 @@
     <color name="colorPrimary">#102947</color>
     <color name="navigationColor">#102947</color>
     <color name="backgroundColor">#FFFFFF</color>
+    <!-- Home, login and location screens: the website's colours. -->
+    <color name="navy">#102947</color>
+    <color name="orange">#FF6A13</color>
+    <color name="orange_dark">#B84300</color>
+    <color name="muted">#4F6176</color>
+    <color name="line">#CFD7E1</color>
 </resources>
