@@ -81,3 +81,13 @@ test('only an active admin can change emails',async()=>{
   await assert.rejects(db.query('select public.lwb_admin_set_email($1,$2)',[id,'z@x.com']),/Only an active Admin/);
   await db.exec(`SELECT set_config('request.jwt.claim.sub','${ADMIN}',false)`);
 });
+test('user name login: both pages make the same login email; it needs no mobile and stays when a mobile is added',async()=>{
+  const read=f=>readFile(new URL('../../'+f,import.meta.url),'utf8'),users=await read('users.html'),login=await read('login.html');
+  const at=users.match(/USER_AT="([^"]+)"/)[1],rule=users.match(/USER_RE=\/(.+?)\/,/)[1];
+  assert.ok(login.includes(`/${rule}/i.test(v)?v.toLowerCase()+"${at}"`));assert.doesNotMatch(at,/staff\.lwb-erp\.in/);
+  const mail='viha.test'+at,id=await create('VIHA TEST',null,mail);
+  assert.equal((await authEmail(id)).email,mail);
+  await assert.rejects(create('VIHA TEST 2',null,mail),/already exists/);
+  await db.query('select public.lwb_admin_set_login($1,$2,null)',[id,'9812345670']);
+  assert.equal((await authEmail(id)).email,mail);
+});
