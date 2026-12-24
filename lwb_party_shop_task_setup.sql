@@ -22,6 +22,10 @@
 --   * A shop that is rejected or sent back (Mohit, 22 Dec 2026): its salesman gets one task for that shop with the reason
 --     (auto_key PARTY_SHOP_REDO:<party id>, due in 2 days). It closes by itself when the shop is saved again.
 --
+--   * Godown pickup (Mohit, 24 Dec 2026): Admin / Sales Head mark parties that only collect from our godown (lwb_party_shop_pickup_setup.sql).
+--     pickup_only + pickup_at (when) + pickup_by (who). Marked = not in the list, whatever its old POs say; a delivery
+--     decided AFTER the mark puts it back with the first-delivery task. A PO with no transport yet does not.
+--
 -- Run after lwb_task_management_setup.sql and lwb_party_loc_confirm_setup.sql. Safe to run again.
 -- Nothing in orders, stock, payments, ledgers or Tally changes.
 SET lock_timeout = '20s';
@@ -36,7 +40,25 @@ DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'lwb_customer_master' AND column_name = 'pickup_only') THEN
     ALTER TABLE public.lwb_customer_master ADD COLUMN pickup_only boolean;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'lwb_customer_master' AND column_name = 'pickup_at') THEN
+    ALTER TABLE public.lwb_customer_master ADD COLUMN pickup_at timestamptz, ADD COLUMN pickup_by uuid;
+  END IF;
 END $$;
+
+-- Every way of ticking it (New Party, Party Master, Shop Location + Photo) keeps who and when; unticked = both empty.
+CREATE OR REPLACE FUNCTION public.lwb_party_pickup_stamp_trg()
+RETURNS trigger LANGUAGE plpgsql SET search_path = ''
+AS $fn$
+BEGIN
+  IF coalesce(NEW.pickup_only, false) THEN NEW.pickup_at := now(); NEW.pickup_by := auth.uid();
+  ELSE NEW.pickup_at := NULL; NEW.pickup_by := NULL; END IF;
+  RETURN NEW;
+END $fn$;
+REVOKE ALL ON FUNCTION public.lwb_party_pickup_stamp_trg() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trg_lwb_party_pickup_stamp ON public.lwb_customer_master;
+CREATE TRIGGER trg_lwb_party_pickup_stamp BEFORE UPDATE OF pickup_only ON public.lwb_customer_master
+  FOR EACH ROW WHEN (coalesce(OLD.pickup_only, false) IS DISTINCT FROM coalesce(NEW.pickup_only, false))
+  EXECUTE FUNCTION public.lwb_party_pickup_stamp_trg();
 
 -- One row per save (who, when, what).
 CREATE TABLE IF NOT EXISTS public.lwb_party_shop_fills (
@@ -65,7 +87,7 @@ RETURNS TABLE(customer_id uuid, customer_code text, customer_name text, city tex
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
   WITH po AS MATERIALIZED (
-    SELECT lower(btrim(o.customer_name)) AS party, o.created_by, o.order_date,
+    SELECT lower(btrim(o.customer_name)) AS party, o.created_by, o.order_date, o.created_at, btrim(coalesce(o.transportation, '')) <> '' AS named,
       split_part(btrim(coalesce(o.transportation, '')), ' |', 1) = 'SELF PICKUP' AS pickup
     FROM public.orders o WHERE lower(btrim(coalesce(o.status, ''))) NOT IN ('cancelled', 'canceled')
   ), pick AS (SELECT x.party FROM po x GROUP BY 1 HAVING bool_and(x.pickup)
@@ -88,8 +110,11 @@ AS $fn$
   LEFT JOIN po_head ph ON ph.party = lower(btrim(m.customer_name))
   LEFT JOIN heads hd ON p.id IS NULL AND hd.id = coalesce(ph.id, (SELECT mh.id FROM main_head mh))
   WHERE coalesce(m.is_active, true) AND m.merged_into IS NULL AND NOT coalesce(m.is_cash_sale, false)
-    AND NOT (m.geo_lat IS NULL AND (EXISTS (SELECT 1 FROM pick k WHERE k.party = lower(btrim(m.customer_name)))
-      OR (coalesce(m.pickup_only, false) AND NOT EXISTS (SELECT 1 FROM po d WHERE d.party = lower(btrim(m.customer_name)) AND NOT d.pickup))))
+    AND NOT (m.geo_lat IS NULL AND EXISTS (SELECT 1 FROM pick k WHERE k.party = lower(btrim(m.customer_name))))
+    -- marked Godown pickup and something still missing: out, until a delivery decided after the mark
+    AND NOT (coalesce(m.pickup_only, false) AND (m.geo_lat IS NULL OR dr.pin OR (m.shop_photo IS NULL AND m.shop_photo2 IS NULL))
+      AND NOT EXISTS (SELECT 1 FROM po d WHERE d.party = lower(btrim(m.customer_name)) AND NOT d.pickup AND d.named
+        AND d.created_at > coalesce(m.pickup_at, '-infinity'::timestamptz)))
 $fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_shop_base() FROM PUBLIC, anon, authenticated;
 
@@ -124,12 +149,12 @@ BEGIN
     UPDATE public.lwb_tasks SET status = 'DONE', done_at = now(), closed_by = t.assigned_to, closed_by_name = t.assigned_to_name,
       last_activity_at = now(), update_count = update_count + 1 WHERE id = t.id;
     INSERT INTO public.lwb_task_updates (task_id, body, by_user, by_name, status_after)
-    VALUES (t.id, 'Marked done · location and photo of every party are saved', t.assigned_to, t.assigned_to_name, 'DONE');
+    VALUES (t.id, 'Marked done · no party is pending any more', t.assigned_to, t.assigned_to_name, 'DONE');
     UPDATE public.erp_notifications SET is_read = true
      WHERE is_read = false AND notification_type LIKE 'TASK\_%' AND message LIKE 'TSK-' || t.id || ' %';
     INSERT INTO public.erp_notifications (user_id, title, message, notification_type)
     SELECT t.assigned_by, left('Task done: ' || t.title, 150),
-      left('TSK-' || t.id || ' · ' || t.title || ' · ' || coalesce(t.assigned_to_name, 'Staff') || ' saved the location and photo of every party.', 600), 'TASK_DONE'
+      left('TSK-' || t.id || ' · ' || t.title || ' · ' || coalesce(t.assigned_to_name, 'Staff') || ' has no party without location and photo any more.', 600), 'TASK_DONE'
     WHERE t.assigned_by IS DISTINCT FROM t.assigned_to;
     n := n + 1;
   END LOOP;
@@ -142,7 +167,8 @@ BEGIN
     UPDATE public.lwb_tasks SET status = 'DONE', done_at = now(), closed_by = t.assigned_to, closed_by_name = t.assigned_to_name,
       last_activity_at = now(), update_count = update_count + 1 WHERE id = t.id;
     INSERT INTO public.lwb_task_updates (task_id, body, by_user, by_name, status_after)
-    VALUES (t.id, 'Marked done · the shop is saved again', t.assigned_to, t.assigned_to_name, 'DONE');
+    VALUES (t.id, CASE WHEN EXISTS (SELECT 1 FROM public.lwb_party_shop_base() b WHERE b.customer_id::text = substr(t.auto_key, 17))
+      THEN 'Marked done · the shop is saved again' ELSE 'Closed · no shop location is needed for this party now' END, t.assigned_to, t.assigned_to_name, 'DONE');
     UPDATE public.erp_notifications SET is_read = true
      WHERE NOT is_read AND ((notification_type = 'PARTY_SHOP_REDO' AND ref_id = substr(t.auto_key, 17))
         OR (notification_type LIKE 'TASK\_%' AND message LIKE 'TSK-' || t.id || ' %'));
@@ -195,15 +221,32 @@ REVOKE ALL ON FUNCTION public.lwb_party_shop_redo_task(uuid, text) FROM PUBLIC, 
 CREATE OR REPLACE FUNCTION public.lwb_party_shop_first_delivery_trg()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
-DECLARE r record; v_party text := lower(btrim(NEW.customer_name)); v_was boolean := false;
+DECLARE r record; v_party text := lower(btrim(NEW.customer_name)); v_was boolean := false; v_blank boolean := false;
 BEGIN
-  IF TG_OP = 'UPDATE' THEN v_was := split_part(btrim(coalesce(OLD.transportation, '')), ' |', 1) = 'SELF PICKUP'; END IF;
+  IF TG_OP = 'UPDATE' THEN
+    v_was := split_part(btrim(coalesce(OLD.transportation, '')), ' |', 1) = 'SELF PICKUP'; v_blank := btrim(coalesce(OLD.transportation, '')) = '';
+  END IF;
+  -- Marked Godown pickup: only a delivery decided after the mark counts, not its old POs.
+  IF btrim(coalesce(NEW.transportation, '')) <> '' AND (TG_OP = 'INSERT' OR v_was OR v_blank) THEN
+    FOR r IN SELECT c.id, c.customer_name, c.pickup_at FROM public.lwb_customer_master c
+      WHERE lower(btrim(c.customer_name)) = v_party AND c.merged_into IS NULL AND c.pickup_only AND c.pickup_at IS NOT NULL LOOP
+      IF NEW.created_at <= r.pickup_at THEN   -- an older PO that is changed to a delivery now: it counts too
+        CONTINUE WHEN TG_OP = 'INSERT';
+        UPDATE public.lwb_customer_master SET pickup_at = NEW.created_at - interval '1 second' WHERE id = r.id;
+      END IF;
+      CONTINUE WHEN EXISTS (SELECT 1 FROM public.orders o WHERE o.id <> NEW.id AND lower(btrim(o.customer_name)) = v_party AND o.created_at > r.pickup_at
+        AND lower(btrim(coalesce(o.status, ''))) NOT IN ('cancelled', 'canceled') AND split_part(btrim(coalesce(o.transportation, '')), ' |', 1) NOT IN ('SELF PICKUP', ''));
+      PERFORM public.lwb_party_shop_one_task(r.id, 'Save shop location + photo', r.customer_name || ' was marked Godown pickup. '
+        || coalesce(NEW.order_no, 'This PO') || ' is a delivery: go to the shop, pin the location and take the photo.', 'TASK_NEW', coalesce(auth.uid(), NEW.created_by));
+    END LOOP;
+  END IF;
   IF EXISTS (SELECT 1 FROM public.orders o WHERE o.id <> NEW.id AND lower(btrim(o.customer_name)) = v_party
        AND lower(btrim(coalesce(o.status, ''))) NOT IN ('cancelled', 'canceled') AND split_part(btrim(coalesce(o.transportation, '')), ' |', 1) <> 'SELF PICKUP')
      OR NOT (v_was OR EXISTS (SELECT 1 FROM public.orders o WHERE o.id <> NEW.id AND lower(btrim(o.customer_name)) = v_party
        AND lower(btrim(coalesce(o.status, ''))) NOT IN ('cancelled', 'canceled'))
        OR EXISTS (SELECT 1 FROM public.lwb_customer_master c WHERE lower(btrim(c.customer_name)) = v_party AND c.pickup_only)) THEN RETURN NULL; END IF;
-  FOR r IN SELECT c.id, c.customer_name FROM public.lwb_customer_master c WHERE lower(btrim(c.customer_name)) = v_party AND c.merged_into IS NULL AND c.geo_lat IS NULL LOOP
+  FOR r IN SELECT c.id, c.customer_name FROM public.lwb_customer_master c WHERE lower(btrim(c.customer_name)) = v_party AND c.merged_into IS NULL AND c.geo_lat IS NULL
+    AND NOT (coalesce(c.pickup_only, false) AND c.pickup_at IS NOT NULL) LOOP
     PERFORM public.lwb_party_shop_one_task(r.id, 'Save shop location + photo', r.customer_name || ' picked up from the godown until now. '
       || coalesce(NEW.order_no, 'This PO') || ' is its first delivery: go to the shop, pin the location and take the photo.', 'TASK_NEW', coalesce(auth.uid(), NEW.created_by));
   END LOOP;
@@ -303,7 +346,7 @@ BEGIN
 EXCEPTION WHEN OTHERS THEN RETURN NULL;   -- a task never stops a party save
 END $fn$;
 DROP TRIGGER IF EXISTS trg_lwb_party_shop_done ON public.lwb_customer_master;
-CREATE TRIGGER trg_lwb_party_shop_done AFTER UPDATE OF is_active, merged_into, geo_lat, shop_photo, shop_photo2 ON public.lwb_customer_master
+CREATE TRIGGER trg_lwb_party_shop_done AFTER UPDATE OF is_active, merged_into, geo_lat, shop_photo, shop_photo2, pickup_only, pickup_at ON public.lwb_customer_master
   FOR EACH STATEMENT EXECUTE FUNCTION public.lwb_party_shop_after_change();
 DROP TRIGGER IF EXISTS trg_lwb_party_shop_done_ps ON public.lwb_party_salesman;
 CREATE TRIGGER trg_lwb_party_shop_done_ps AFTER INSERT OR UPDATE OR DELETE ON public.lwb_party_salesman
