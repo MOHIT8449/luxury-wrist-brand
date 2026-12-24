@@ -1,6 +1,8 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
+    {"id": 269, "date": "2026-12-24", "roles": ["admin", "driver"], "page": "party-shops.html",
+     "en": {"t": "A driver can save shop locations too", "d": "Tick Shop Location + Photo for one driver in Manage Users > Pages. That driver can then save the location and photo of every salesman's parties. The Sales Head confirms them. Other drivers do not get the page."}},
     {"id": 268, "date": "2026-12-24", "roles": ["*"], "page": "lwb-erp.html",
      "en": {"t": "One short link to send the new app", "d": "Send luxurywristbrand.com/lwb-erp on WhatsApp. It shows the LWB ERP picture, and the page has one button: Install from Google Play."}},
     {"id": 267, "date": "2026-12-24", "roles": ["*"], "page": "live-tracking.html",
