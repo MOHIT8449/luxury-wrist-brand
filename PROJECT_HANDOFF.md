@@ -6,6 +6,26 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Location is a must for every staff role in the Android app (24 Dec 2026)
+
+- Mohit (voice): Salesman, Sales Head and Godown Manager also go to the market, so every role gives location. Admin is never tracked.
+- `lwb_staff_location_on_setup.sql`: `lwb_track_wanted()` = driver, or any other staff login whose app sends the header `x-lwb-app` (new app only). Older apps (their notice speaks of drivers) and the website ask nothing from them. Drivers as before.
+- In the app the ERP does not open until location, "Allow all the time" and GPS are on. Checked on every open from the app icon and from a shared ERP link (links used to skip the check). If location is switched off while the ERP is already open, a loud notification asks to turn it on; the open page is not closed. Same work hours as drivers (Live Tracking > Settings).
+- Live Tracking counts all staff; rows of other staff from before 24 Dec show as "Not started". Location record has them from `lwb_tracking_settings.staff_from` (the day after the SQL runs).
+- Notice, small print and `privacy.html` name all staff roles. The Play Console location form must say staff and vehicles, not only drivers.
+- `TaskSirenService` and the "special use" foreground permission are removed: only Admin was left on it, and Admin has no siren since 9 Dec. Staff sirens run in `DriverLocationService`. Google Play then asks only for the location and full-screen forms.
+- Not covered: a salesman who uses the ERP in the phone browser is not asked. Tests: `tests/live-tracking/staff-on.test.mjs`, `page.test.mjs`.
+
+## Android app: home, login and Allow location screens (23 Dec 2026)
+
+- Mohit (voice, previews approved the same day): a home screen first, then a login like the website, policies in small print with a tick, then location and the other permissions together.
+- `res/layout/gate.xml` + `DriverTrackingActivity`: home (nobody signed in) > login (tick needed) > Allow location (every role except Admin, see above) > Android's questions. A signed-in person goes straight to the ERP.
+- Google Play: location must have its own notice right before the permission, not only in a policy. So `notice_text` stays at reading size above the scroll box; the long small print (`notice_policy`) must match what the app does and `privacy.html`.
+- Location and notifications are asked in one go; Android 11+ gives "Allow all the time" only on its settings screen, so that is a second step.
+- The login of the app and the login of the website inside it are still separate (as before).
+- Pull requests put the signed app on the `android-app-test` pre-release to try before going live, and `android/tests/screens.py` opens every screen on an emulator.
+- **New APK / AAB needed**; it replaces 1.0.44 for the Play upload.
+
 ## 24 December 2026 - Godown pickup parties on Shop Location + Photo (Mohit)
 Mohit: a party that collects from the godown needs no location; select such parties on this page and mark them "Godown pickup".
 Admin / Sales Head tick parties in Pending and press **Godown pickup** (`lwb_party_shop_pickup_mark`); the new **Godown pickup** tab lists marked and automatic (every PO Self Pickup) parties, with Undo for marked ones. Salesmen and a helper only see the tab.
