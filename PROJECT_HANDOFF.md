@@ -6,6 +6,22 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Viha Enterprise: parties billed by a second firm (24 Dec 2026)
+
+- Mohit: a few parties take goods from Luxury but their bill comes from Viha Enterprise. Luxury bills Viha at the party rate less the gap (₹5 a case, GST inclusive, `lwb_viha_settings.gap`), in Tally as before. Viha bills the party at the party rate, in the ERP.
+- `lwb_viha_billing_setup.sql`. Off until the Viha login (Users > role VIHA ENTERPRISE) fills its Profile and presses Start. **New POs only**: old bills and payments are never touched.
+- PO: `orders.customer_name` stays the real party (rate list, grade, address, salesman, credit limit, reports). `orders.billed_by = 'VIHA'` and `billed_gap` are fixed on the PO. Money party of such a PO is Viha, from the 4-argument `lwb_order_party`. Choice popups: `viha-lux.js`. Which parties: Customer Master > Billed by (Admin).
+- Viha bill: made by itself when loading is complete (after the Sales Head OK when the quantity differs), from loaded quantity, next number. A wrong bill is cancelled with a reason; its number is kept. Gate Pass wants the Viha bill printed, and the guard types number and amount.
+- Stock moves once, in Luxury, from loading. Viha has no stock.
+- Outstanding: Viha due in Luxury = what the parties owe at the party rate = Luxury bill + margin. Full money received goes to Luxury cash / bank. Payment closes the Luxury bill first; the last ₹5 part becomes a **claim** in the Margin Ledger (`lwb_viha_margin`), paid to Viha at any time as Cash Out > Party refund. Money paid into Viha's own bank makes no claim.
+- Login role `viha` opens only `viha.html` (sales, purchase, payments, ledger, Tax Invoice print, GST Excel). `lwb_viha_gate` allows it only its own functions; policies `lwb_viha_blocked` close every Luxury table. No other role, Admin included, can read the Viha books.
+- Start: two Admin tasks, `VIHA_PARTIES` (`customer-master.html?viha=parties`, tick list, `lwb_viha_parties_save`) and `VIHA_LOGIN` (`users.html?new=viha`), written by `lwb_viha_start_tasks()`. Each closes by itself when a party is chosen / an active Viha login exists.
+- Tax Invoice drawing moved from `tax-invoice.html` to `tax-sheet.js` / `tax-sheet.css`, shared by both.
+- Live money functions are patched in place. **A later setup file that re-creates one of them must keep its `lwb_viha_*`, `lwb_bill_gap` and 4-argument `lwb_order_party` calls.**
+- Limits: sales reports use the party rate, so Luxury sale of these POs shows ₹5 a case more than the Tally bill, and so does the low margin warning. Kasar is not for Viha parties: use a Viha credit note. Credit limit screens outside Ledger & Outstanding use the Luxury bill.
+- Waiting for the CA: e-invoice, e-way bill, credit note rules, receiving money for Viha, and how the margin claim is booked.
+- Test: `tests/viha-billing`.
+
 ## Cash Sale: each buyer is a Retail party in Outstanding (24 Dec 2026)
 
 - Mohit: a Cash Sale buyer who has not paid must show in Outstanding by name and mobile, both compulsory; treat the buyer as Retail until a proper party is made. Before, all buyers shared one CASH SALE balance, so one buyer's payment closed another buyer's bill.

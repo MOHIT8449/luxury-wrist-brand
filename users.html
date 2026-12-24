@@ -199,9 +199,9 @@
     const client=supabase.createClient("https://qstgwhbgbznxemajtave.supabase.co","sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o");
     const el=id=>document.getElementById(id);
     const ROLES=[["admin","ADMIN"],["manager","MANAGER — Sales Head"],["sales","SALES — Salesman"],["warehouse","WAREHOUSE — Godown Manager / Dispatch"],
-      ["transport","TRANSPORT"],["accounts","ACCOUNTS — Tally, Bank check, GST"],["cashier","CASHIER — Cash In / Out, Day book"],["driver","DRIVER — Assigned Delivery"]];
+      ["transport","TRANSPORT"],["accounts","ACCOUNTS — Tally, Bank check, GST"],["cashier","CASHIER — Cash In / Out, Day book"],["driver","DRIVER — Assigned Delivery"],["viha","VIHA ENTERPRISE — Viha books only"]];
     const WHO={admin:"Owner, full access",manager:"Sales Head: all parties, stock, approvals, targets",sales:"Salesman: PO entry, My Sales, only the parties assigned to him (Office salesman = all parties)",
-      warehouse:"Godown manager / dispatch team: Godown Report, loading, stock",transport:"Transport desk",accounts:"Accounts (Tally): Tally bills, bank check, GST, cash book",cashier:"Cashier: Cash In / Out, Bank Deposit, Close Day, Day book, party payment. No Tally / GST / bank check",driver:"Driver: own deliveries only"};
+      warehouse:"Godown manager / dispatch team: Godown Report, loading, stock",transport:"Transport desk",accounts:"Accounts (Tally): Tally bills, bank check, GST, cash book",cashier:"Cashier: Cash In / Out, Bank Deposit, Close Day, Day book, party payment. No Tally / GST / bank check",driver:"Driver: own deliveries only",viha:"Viha Enterprise: its own bills, print, payments and ledger. Opens nothing of Luxury"};
     async function logout(){await client.auth.signOut();location.replace("login.html")}
     async function start(allowed){
       const {data:{session}}=await client.auth.getSession();
@@ -644,6 +644,12 @@
       const sel=el("nuEmp");if(![...sel.options].some(o=>o.value===id))return;
       sel.value=id;pickEmp();el("newUser").scrollIntoView({block:"start"});el("nuMobile").focus();
     }
+    // Task "Create the Viha Enterprise login" (users.html?new=viha): Add New User opens with the role chosen.
+    function newViha(){
+      const q=new URLSearchParams(location.search);if(q.get("new")!=="viha")return;
+      history.replaceState(null,"",location.pathname+location.hash);
+      MP.open();el("nuName").value="VIHA ENTERPRISE";el("nuRole").value="viha";el("nuRole").dispatchEvent(new Event("change",{bubbles:true}));el("nuMobile").focus();
+    }
     function viewAsHash(){if(location.hash==="#viewas"&&window.LWBViewAs){history.replaceState(null,"",location.pathname+location.search);LWBViewAs.pick(client)}}
 
     function renderPreview(){
@@ -682,7 +688,7 @@
       el("loading").hidden=true;el("page").hidden=false;
       loadRoleManager();
       el("vaOpen").onclick=()=>window.LWBViewAs&&LWBViewAs.pick(client);
-      viewAsHash();addEventListener("hashchange",viewAsHash);
+      newViha();viewAsHash();addEventListener("hashchange",viewAsHash);
     })();
   </script>
 <script>
