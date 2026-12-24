@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Reports: day-wise sales by salesman (24 Dec 2026)
+
+- Mohit: pull the day-wise salesman sales any time, plus Office together, plus sale by the party's salesman. `reports.html`, group "Sales Report" (top 3 lines), no SQL. One row per day, one column per person, no-sale days red 0 (Sundays grey, not counted).
+- `v=dp` who took the PO (same rule as the daily WhatsApp sales report). `v=do` same, but everyone who is not a field salesman (Sales Heads, Admin) is one Office column. `v=da` the field salesman assigned to the party now, whoever took the PO; no salesman = Vacant.
+- Differs from the older Salesman-wise view, which credits the party's salesman and falls back to who took the PO.
+- Amount = PO total shared over its lines, qty = approved else ordered. A person can be picked alone (then party names show per day). Excel has the total rows.
+- Test: `tests/reports-daywise`.
+
 ## 24 December 2026 - Shop Location + Photo for one chosen driver (Mohit)
 Mohit: driver Diken Soliya gets the same access as Dhruv Trivedi. `lwb_party_shop_role()` now returns `helper` for a driver too, only when the page is ticked for that login.
 A ticked driver's locations (page and own trips) wait for the Sales Head and clear the party from Pending; other drivers' pins work as before. `lwb_party_shop_saver()` keeps shops saved by a driver as saved after the tick is removed.
