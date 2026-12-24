@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Viha login with a user name (24 Dec 2026)
+
+- Mohit: the Viha login is a firm, not a staff member, so it gets a user name and password of its own.
+- `users.html`: role Viha Enterprise shows User name and hides Employee Master, Email and staff documents. No database change: the user name is saved as the login email `<user name>@login.luxurywristbrand.com` (our own domain, no inbox). `login.html` adds the same ending when the typed text is neither a mobile nor an email.
+- Side panel of any user: Login Email or User name. Password is reset there; Forgot password needs a Login Mobile.
+- The second step after the password is unchanged: WhatsApp code when a mobile is saved, else the Authenticator app.
+- Test: `tests/user-login`.
+
 ## Viha Enterprise: parties billed by a second firm (24 Dec 2026)
 
 - Mohit: a few parties take goods from Luxury but their bill comes from Viha Enterprise. Luxury bills Viha at the party rate less the gap (₹5 a case, GST inclusive, `lwb_viha_settings.gap`), in Tally as before. Viha bills the party at the party rate, in the ERP.
