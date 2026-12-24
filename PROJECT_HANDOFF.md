@@ -2,6 +2,12 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Party refund: proof photo / screenshot (24 Dec 2026)
+
+- Mohit: attach a screenshot to a party refund, so an old settlement can be checked later.
+- `accounts-dashboard.html` Add entry > Cash Out > Party refund: the photo box (hidden for refunds before) shows as "Proof photo / screenshot", without Bill no. and GST. Up to 5 photos, saved on the Cash Out entry (`photo_paths`, bucket `lwb-acc-bills`), opened from the entry in the Day book. No SQL.
+- Test: `tests/party-refund/refund-photo.test.mjs` (browser, web + phone).
+
 ## Reports: A4 PDF, A4 print, tick many, rate-wise (24 Dec 2026)
 
 - Mohit: sales by salesman, party, SKU and rate, any way he wants. `reports.html?r=sales&v=rate`: one row per SKU and PO rate with qty, amount, POs and party names; "SKUs with 2+ rates" on top. No SQL.
