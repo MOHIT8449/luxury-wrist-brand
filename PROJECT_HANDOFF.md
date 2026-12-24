@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Round off of ₹1: gate match and Billing (24 Dec 2026)
+
+- Mohit (voice): a ₹1 round off difference stops a bill. Seen live on 23 Dec, LXY-01468: paper bill 74,744, Accounts had 74,745, the gate said "does not match".
+- `lwb_gate_bill_match` (`lwb_gate_bill_check_setup.sql`): the amount may differ by up to ₹1, exactly ₹1 included (was: less than ₹1). Same limit as Billing and Reconciliation.
+- `party-billing.html`: the bill form says "✓ matches · round off −₹1"; Bills made shows "Round off −₹1" under the amount.
+- The ERP does not round a bill down. PO value = qty x rate with tax. Tally takes the tax out of the rate and rounds that rate to paise first, so its total can be ₹1 to ₹3 away. Tally's Normal Rounding: .50 and above goes up; `tax-invoice.html` does the same.
+- No saved amount is changed. Tests: `tests/gate-bill`.
+
 ## Party refund: proof photo / screenshot (24 Dec 2026)
 
 - Mohit: attach a screenshot to a party refund, so an old settlement can be checked later.
