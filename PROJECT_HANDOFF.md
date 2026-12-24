@@ -1,5 +1,16 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Cash Sale: each buyer is a Retail party in Outstanding (24 Dec 2026)
+
+- Mohit: a Cash Sale buyer who has not paid must show in Outstanding by name and mobile, both compulsory; treat the buyer as Retail until a proper party is made. Before, all buyers shared one CASH SALE balance, so one buyer's payment closed another buyer's bill.
+- `lwb_cash_sale_dues_setup.sql`: money party of a Cash Sale PO = `BUYER NAME (mobile)`, from `lwb_order_party(customer_name, buyer, mobile)`. `orders.customer_name` stays CASH SALE. The live money functions are patched in place; **a later setup file that re-creates one of them must keep `lwb_order_party(...)`** (list in the file).
+- Key is name + mobile, not mobile alone: staff numbers are used for several buyers.
+- Payment on plain CASH SALE is refused. A Cash Sale PO can not be loaded without buyer name + 10-digit mobile, and the buyer is fixed once money has come (trigger `trg_lwb_orders_cash_buyer`). "Collect payment" task goes to the Sales Head of the buyer's last PO.
+- Old CASH SALE receipts were moved to the buyer they were paid for (list at the end of the file), wrong splits cancelled. Total outstanding is unchanged.
+- Goods given but not billed show as "bill pending" beside the name and on the PO list chip; they are not in the ledger total. `LWBPartyPay.isBuyer / buyerOf / retailTag` in `party-pay.js`.
+- Tally bill name of these POs stays CASH SALE. A proper party made later: Party groups, put `BUYER NAME (mobile)` under it.
+- Test: `tests/cash-sale-dues`.
+
 ## Reports: A4 PDF, A4 print, tick many, rate-wise (24 Dec 2026)
 
 - Mohit: sales by salesman, party, SKU and rate, any way he wants. `reports.html?r=sales&v=rate`: one row per SKU and PO rate with qty, amount, POs and party names; "SKUs with 2+ rates" on top. No SQL.

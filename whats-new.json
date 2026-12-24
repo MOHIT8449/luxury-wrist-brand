@@ -1,6 +1,8 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
+    {"id": 273, "date": "2026-12-24", "roles": ["admin", "accounts", "cashier", "manager"], "page": "accounts-books.html",
+     "en": {"t": "Cash Sale: every customer has own outstanding", "d": "A Cash Sale customer who has not paid now shows in Outstanding with name and mobile, tagged Retail. Receive the payment on that customer, not on CASH SALE. Name and mobile are compulsory before loading. Goods given without a bill show as bill pending."}},
     {"id": 272, "date": "2026-12-24", "roles": ["admin"], "page": "reports.html",
      "en": {"t": "Reports: PDF in A4, tick many, and rate-wise sales", "d": "Every report has a PDF button and prints on A4. Tick many parties, salesmen, SKUs or status together. New Sales Report > Rate-wise: each SKU at each rate, with qty, amount and parties."}},
     {"id": 271, "date": "2026-12-24", "roles": ["admin"], "page": "reports.html",

@@ -13,7 +13,7 @@
   <script src="tally-note.js" defer></script>
   <script src="brand-filter.js"></script>
   <script src="erp-period.js"></script>
-  <script src="party-pay.js?v=20261211cb"></script><script src="bill-type.js?v=20261211cb"></script>
+  <script src="party-pay.js?v=20261224cs"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="dup-note.js?v=20261126d"></script>
   <script src="ledger-rows.js?v=20261123a"></script>
   <script src="bill-change.js?v=20261206b"></script>
@@ -335,7 +335,7 @@
     async function loadQk(){const r=await client.rpc("lwb_loading_qty_list");qkMap=new Map((r.error?[]:(r.data||[])).map(x=>[x.order_id,x]))}
     const qkTag=id=>{const x=qkMap.get(id);return !x?"":x.status==="REJECTED"?` <span class="tag t-red" title="${esc("Sales Head sent it back: "+(x.note||""))}">↩ Qty sent back to Godown</span>`:` <span class="tag t-amb" title="${esc("Loaded "+x.loaded_cs+" of "+x.approved_cs+" CS: "+(x.lines||[]).map(l=>l.sku+" "+l.approved+"→"+l.loaded).join(", "))}">🔒 Sales Head qty OK pending</span>`};
     const qkLock=id=>{const x=qkMap.get(id);return x?`<div class="pb-lock">🔒 <b>Loaded qty differs from the PO</b> (${(x.lines||[]).map(l=>esc(l.sku)+" "+esc(l.approved)+" → <b>"+esc(l.loaded)+"</b>").join(", ")}). ${x.status==="REJECTED"?"Sales Head sent it back to the Godown Manager to load again.":"Waiting for the Sales Head OK."} Make the bill after that; you get a bell.</div>`:""};
-    const advTag=p=>{const n=advNote(p);return (window.LWBDup?LWBDup.badge(LWBDup.of(DUPS,p.party)):"")+(n?`<small class="adv-chk">⚠ ${esc(n)}</small>`:"")};
+    const advTag=p=>{const n=advNote(p);return LWBPartyPay.retailTag(p.party,p.unbilled)+(window.LWBDup?LWBDup.badge(LWBDup.of(DUPS,p.party)):"")+(n?`<small class="adv-chk">⚠ ${esc(n)}</small>`:"")};
     const inB=c=>!fb||(c||"")===fb;
     const btag=c=>{const b=info.brandOf(c);return b?`<span class="btag" style="--bc:${esc(b.color||"#235695")}"><i></i>${esc(b.name)}</span>`:'<span class="btag" style="--bc:#8a94a3"><i></i>No brand</span>'};
     function brandChips(){
@@ -421,8 +421,10 @@
       return r==="today"?[t,t]:r==="yest"?[addDays(t,-1),addDays(t,-1)]:r==="7"?[addDays(t,-6),t]:r==="month"?[t.slice(0,8)+"01",t]:
         r==="custom"?[f||"",to||"9999-12-31"]:["","9999-12-31"]}
     const inSpan=(o,[f,t])=>{const d=mkDate(o);return d>=f&&d<=t};
+    // Tally bill name: a Cash Sale bill is made on CASH SALE, the money stays on the buyer
+    const firmOf=o=>LWBPartyPay.isBuyer(o.party)?"CASH SALE":o.party;
     function billForm(o,edit){
-      const names=[...new Set([o.party,o.parent,...membersOf(o.parent)])];
+      const names=[...new Set([firmOf(o),o.parent,...membersOf(o.parent)])];
       // bill names used before on this main party (kept on the bills only, not as parties)
       const used=[...new Set(orders().filter(x=>key(x.parent)===key(o.parent)).flatMap(x=>(x.bills||[]).map(b=>String(b.firm||"").trim())).filter(Boolean))].filter(n=>!names.some(m=>key(m)===key(n)));
       return `<datalist id="dl-${esc(o.order_id)}">${names.concat(used).map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
@@ -455,12 +457,12 @@
         total();check();ask();const a=r.querySelector(".am");a.placeholder="Amount of "+n[0];a.focus()};
       const add=(firm,no,amt)=>{const r=document.createElement("div");r.className="pb-line";
         r.innerHTML=`<input class="fm" list="dl-${esc(o.order_id)}" maxlength="200" placeholder="Bill in name" aria-label="Bill made in name"><input class="no" maxlength="100" placeholder="Invoice no. (one)" aria-label="Tally invoice no." title="One invoice no. only. Several bills: + Another bill"><input class="am" inputmode="decimal" placeholder="Amount ₹" aria-label="Bill amount"><button type="button" class="x" aria-label="Remove">×</button><div class="ner" role="alert" hidden></div>`;
-        r.querySelector(".fm").value=firm==null?o.party:firm;if(no)r.querySelector(".no").value=no;if(amt)r.querySelector(".am").value=r2(amt);
+        r.querySelector(".fm").value=firm==null?firmOf(o):firm;if(no)r.querySelector(".no").value=no;if(amt)r.querySelector(".am").value=r2(amt);
         r.querySelector(".am").oninput=total;r.querySelector(".no").oninput=()=>{check();ask()};
         r.querySelector(".x").onclick=()=>{if(lines.children.length>1)r.remove();else r.querySelectorAll(".no,.am").forEach(i=>i.value="");total();check();ask()};
         r.querySelectorAll("input").forEach(i=>i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();card.querySelector("[data-save]").click()}});
         lines.appendChild(r);return r};
-      if(edit){const b=(o.bills||[]).length?o.bills:[{firm:o.party,no:o.invoice_no,amount:o.bill_amount}];b.forEach(x=>add(x.firm||o.party,x.no,Number(x.amount)));total();check();ask()}else{add(null);total()}
+      if(edit){const b=(o.bills||[]).length?o.bills:[{firm:firmOf(o),no:o.invoice_no,amount:o.bill_amount}];b.forEach(x=>add(x.firm||firmOf(o),x.no,Number(x.amount)));total();check();ask()}else{add(null);total()}
       card.querySelector("[data-add]").onclick=()=>add("").querySelector(".fm").focus();
       wireDate(card.querySelector(".pb-dbx"));
       card.querySelector("[data-save]").onclick=e=>saveBill(o,card,e.currentTarget,edit);
@@ -552,7 +554,7 @@
     // mismatch OK'd when the bill was saved, shown while the bill is still that amount
     const misMade=o=>{const m=mism.get(o.order_id);if(!m||Math.abs(Number(o.bill_amount)-Number(m.bill_amount))>0.5)return "";const d=Number(m.diff);
       return ` <span class="tag ${d<0?"t-red":"t-amb"}" title="${esc("Bill "+rs(m.bill_amount)+", value "+rs(m.expected)+". Saved anyway by "+(m.noted_by||"Accounts")+" on "+dmy(String(m.noted_at).slice(0,10)))}">⚠ ${rs(Math.abs(d))} ${d<0?"short":"extra"}</span>`};
-    const billsOf=o=>(o.bills||[]).length?o.bills:[{firm:o.party,no:o.invoice_no,amount:o.bill_amount}];
+    const billsOf=o=>(o.bills||[]).length?o.bills:[{firm:firmOf(o),no:o.invoice_no,amount:o.bill_amount}];
     // Cashier bill tag: amber "To verify · by NAME" until Accounts verifies, then a small green "✓ Verified"
     function vfTag(o){const v=vfOf(o.order_id);if(!v)return "";const who=String(v.made_by||"Cashier").split(" ")[0];
       return v.verified_at?` <span class="tag t-grn" title="${esc("Made by "+(v.made_by||"Cashier")+" · verified by "+(v.verified_by||"Accounts")+" on "+dmy(String(v.verified_at).slice(0,10)))}">✓ Verified</span>`:
@@ -602,7 +604,7 @@
         if(mdEdit===tr.dataset.o)openEdit(tr)});
     }
     async function saveBill(o,card,btn,edit){
-      const lines=[...card.querySelectorAll(".pb-line")].map(r=>({firm:r.querySelector(".fm").value.trim()||o.party,no:r.querySelector(".no").value.trim(),amount:num(r.querySelector(".am").value)})).filter(l=>l.no||l.amount);
+      const lines=[...card.querySelectorAll(".pb-line")].map(r=>({firm:r.querySelector(".fm").value.trim()||firmOf(o),no:r.querySelector(".no").value.trim(),amount:num(r.querySelector(".am").value)})).filter(l=>l.no||l.amount);
       const date=parseDmy(card.querySelector(".dt").value);
       if(!lines.length)return ERPShell.alert("Enter the Tally invoice no. and amount.");
       const badLine=[...card.querySelectorAll(".pb-line")].find(r=>r.dataset.err==="1");
@@ -655,8 +657,8 @@
     /* ---------- To collect (main party wise) ---------- */
     function renderDue(){
       const q=el("q").value.trim().toLowerCase();
-      const list=[...info.parties.values()].map(V).filter(p=>(p.due>0.5||Math.abs(p.advance)>0.5||p.ret>0.5||Math.abs(p.opening)>0.5)&&match(q,p.party,...p.members,...p.bills.flatMap(b=>[b.order_no,b.invoice_no])))
-        .sort((a,b)=>b.net-a.net);
+      const list=[...info.parties.values()].map(V).filter(p=>(p.due>0.5||Math.abs(p.advance)>0.5||p.ret>0.5||Math.abs(p.opening)>0.5||p.unbilled>0.5)&&match(q,p.party,...p.members,...p.bills.flatMap(b=>[b.order_no,b.invoice_no])))
+        .sort((a,b)=>(b.net+(b.unbilled||0))-(a.net+(a.unbilled||0)));
       if(!fb&&BR().length)return renderDueAll(list);
       sheet=[["Main party","Bill names","Bills due","Oldest bill","Days","Bills due ₹","Opening ₹","Paid, not adjusted ₹","Goods returned (no bill) ₹","Balance ₹ (+ to collect, − advance)"],...list.map(p=>[p.party,p.members.join(", "),p.bills.length,dmy(p.oldest),p.oldest?days(p.oldest):"",r2(p.due),r2(p.opening),r2(p.advance),r2(p.ret),r2(p.net)])];
       if(!list.length){el("body").innerHTML='<div class="pb-empty">No party owes money.</div>';return}
@@ -695,7 +697,7 @@
           <td>${(b.bills||[]).length?(b.bills||[]).map(x=>`<span class="bline"><b>${esc(x.firm||b.party)}</b> · ${esc(x.no)} · ${rs(x.amount)}</span>`).join(""):esc(b.invoice_no)}</td>
           <td class="n">${rs(b.bill_amount)}</td><td class="n">${cn?"− "+rs(cn):"—"}${retOn(b.order_id)>0.5?`<small>return ${rs(retOn(b.order_id))}</small>`:""}${Number(b.credit_pending)>0.5?`<small class="due">CN pending ${rs(b.credit_pending)}</small>`:""}</td><td class="n">${got?rs(got):"—"}</td><td class="n due">${rs(b.due)}</td>
           <td class="n"><button type="button" class="lnk" data-it="${esc(b.order_id)}">ⓘ Items</button>${waitTag(b.order_id)}<br><button type="button" class="lnk" data-rt="${esc(b.order_id)}">↩ Return</button><br><button type="button" class="lnk" data-cn="${esc(b.order_id)}">Credit note</button><br><a class="lnk" href="accounts-invoice.html?order=${encodeURIComponent(b.order_id)}">Details</a></td></tr>`}).join("");
-      return `${p.bills.length?`<div class="pb-scroll"><table class="pb-t"><thead><tr><th>PO</th><th>Bill date</th><th>Bill in name · no. · amount</th><th class="n">Bill</th><th class="n">Credit note / return</th><th class="n">Received</th><th class="n">Due</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="pb-note" style="margin:0 0 8px">No bill due.</p>'}
+      return `${p.bills.length?`<div class="pb-scroll"><table class="pb-t"><thead><tr><th>PO</th><th>Bill date</th><th>Bill in name · no. · amount</th><th class="n">Bill</th><th class="n">Credit note / return</th><th class="n">Received</th><th class="n">Due</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="pb-note" style="margin:0 0 8px">No bill due.${p.unbilled>0.5?" Goods of <b>"+rs(p.unbilled)+"</b> given, Tally bill not made yet.":""}</p>`}
         <div class="pb-foot"><button type="button" class="pb-btn sm grn" data-pay="${esc(p.party)}">Receive payment</button>${fb&&p.advance>0.5&&p.bills.length?`<button type="button" class="pb-btn sm" data-adj="${esc(p.party)}">Adjust ${rs(p.advance)} paid earlier</button>`:""}<button type="button" class="pb-btn sm" data-rtp="${esc(p.party)}">↩ Return</button><button type="button" class="pb-btn sm" data-led="${esc(p.party)}">Ledger →</button></div>`;
     }
     function wireParty(root){
