@@ -8,6 +8,12 @@
 - `lwb_rtgs_form_setup.sql`: `lwb_rtgs_print.amount` may be null, `no_day` = day left blank (`pay_date` then holds the 1st). Print sends `YYYY-MM` for a blank day.
 - Test: `tests/rtgs-form`.
 
+## 24 December 2026 - Shop Location + Photo for one chosen person (Mohit)
+Mohit: one Godown Manager must be able to save the location and photo of every salesman's and Sales Head's parties. Not the whole role.
+Tick **Shop Location + Photo** for the person in Manage Users > Pages. `lwb_party_shop_role()` (`lwb_party_loc_confirm_setup.sql`) then returns `helper`: list, saved shops, photo upload and save work for every party.
+A helper's location is PENDING like a salesman's (Sales Head / Admin confirm it) and a driver does not replace it. Give task, Check and Send back stay with Admin / Sales Head, on the page and in the database. A driver is never a helper.
+Tests: `tests/party-shop-task` (`helper-page.test.mjs` opens the page).
+
 ## 24 December 2026 - Trip summary on two pages (Mohit)
 The summary is now page 1 = every SKU with its total, page 2 = every party with its number of SKUs and total quantity (A5 and Rajnigandha slip, `tripSummaryPages`). Then the POs as before.
 Compact rows; each party / SKU name on one line: `fitSlipPage` shrinks a long name (`.one`) down to 7px, only names over about 42 letters wrap. The party name on the PO slip follows the same rule.

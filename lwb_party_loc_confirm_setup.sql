@@ -24,6 +24,8 @@
 -- 22 Dec 2026, later (Mohit): ONLY a salesman's location is confirmed. A driver's pin (lwb_party_pin_by_driver) rings no
 -- bell and is not in the check list; it stays on the party for the driver's way only, until the salesman saves the shop
 -- (his save replaces it, lwb_party_shop_task_setup.sql). No driver pin is deleted.
+-- 24 Dec 2026 (Mohit): one person of another role (Godown Manager) may save every party's shop: tick Shop Location + Photo for him in
+-- Manage Users > Pages (lwb_party_shop_role = 'helper'). His location waits for the Sales Head like a salesman's; he cannot confirm.
 -- Safe to run again. Nothing in orders, stock, payments or Tally changes.
 SET lock_timeout = '20s';
 BEGIN;
@@ -42,10 +44,24 @@ DO $$ BEGIN
 END $$;
 CREATE INDEX IF NOT EXISTS lwb_customer_master_geo_pending_idx ON public.lwb_customer_master (geo_set_at DESC) WHERE geo_status = 'PENDING';
 
--- A pin saved by a salesman (p_by = geo_by): the driver does not capture that shop again.
+-- Role on Shop Location + Photo: the login's own role, or 'helper' = another role (never a driver) that Admin ticked
+-- party-shops.html for. A helper sees and saves every party, and decides nothing. '' = not active.
+CREATE OR REPLACE FUNCTION public.lwb_party_shop_role(p_user uuid)
+RETURNS text LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE v_role text := coalesce((SELECT lower(btrim(p.role)) FROM public.user_profiles p WHERE p.id = p_user AND p.active = true), '');
+BEGIN
+  IF v_role NOT IN ('', 'admin', 'manager', 'sales', 'salesman', 'driver')
+     AND EXISTS (SELECT 1 FROM public.lwb_user_page_access a WHERE a.user_id = p_user AND 'party-shops.html' = ANY (a.extra)) THEN RETURN 'helper'; END IF;
+  RETURN v_role;
+END $fn$;
+REVOKE ALL ON FUNCTION public.lwb_party_shop_role(uuid) FROM PUBLIC, anon, authenticated;
+
+-- A pin saved by a salesman or a helper (p_by = geo_by): the driver does not capture that shop again.
 CREATE OR REPLACE FUNCTION public.lwb_party_pin_by_sales(p_by uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
-AS $fn$ SELECT EXISTS (SELECT 1 FROM public.user_profiles p WHERE p.id = p_by AND lower(btrim(p.role)) IN ('sales', 'salesman')) $fn$;
+AS $fn$ SELECT EXISTS (SELECT 1 FROM public.user_profiles p WHERE p.id = p_by AND lower(btrim(p.role)) IN ('sales', 'salesman'))
+  OR public.lwb_party_shop_role(p_by) = 'helper' $fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_pin_by_sales(uuid) FROM PUBLIC, anon, authenticated;
 
 -- A pin saved by a driver, or by the system from a delivery (waiting, nobody's name): never asked to confirm.
@@ -63,7 +79,7 @@ DECLARE v_role text := (SELECT lower(btrim(p.role)) FROM public.user_profiles p 
 BEGIN
   IF NEW.geo_lat IS NULL THEN
     NEW.geo_status := NULL; NEW.geo_by := NULL; NEW.geo_acc := NULL; NEW.geo_order_id := NULL; NEW.geo_ok_by := NULL; NEW.geo_ok_at := NULL;
-  ELSIF v_role IS NULL OR v_role IN ('driver', 'sales', 'salesman') THEN
+  ELSIF v_role IS NULL OR v_role IN ('driver', 'sales', 'salesman') OR public.lwb_party_shop_role(auth.uid()) = 'helper' THEN
     NEW.geo_status := 'PENDING'; NEW.geo_by := auth.uid(); NEW.geo_ok_by := NULL; NEW.geo_ok_at := NULL;
   ELSE
     NEW.geo_status := 'CONFIRMED'; NEW.geo_by := NULL; NEW.geo_ok_by := auth.uid(); NEW.geo_ok_at := now();
