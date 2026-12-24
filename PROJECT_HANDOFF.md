@@ -1,5 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## App link with a picture for WhatsApp (24 Dec 2026)
+
+- Mohit: the app link must show a picture and "LWB ERP" on WhatsApp, nothing else. A Google Play testing link has no picture of ours.
+- `lwb-erp.html` (`https://luxurywristbrand.com/lwb-erp`): public, not in Google. Its card is `og-lwb-erp.png`. One button, "Install from Google Play" (Mohit); it opens the Google testing page, where a new person joins once and then installs. Only Gmail IDs on the Play testers list can use them.
+- When the app is open to everyone on Google Play, point the button to the store page.
+
 ## Location is a must for every staff role in the Android app (24 Dec 2026)
 
 - Mohit (voice): Salesman, Sales Head and Godown Manager also go to the market, so every role gives location. Admin is never tracked.
