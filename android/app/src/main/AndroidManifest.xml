@@ -70,11 +70,18 @@
                 <data android:scheme="lwb-driver-gps" android:host="start" />
                 <data android:scheme="lwb-driver-gps" android:host="location" />
             </intent-filter>
+            <!-- ERP links shared on WhatsApp open in the app, after the same location check. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="@string/host_name" />
+            </intent-filter>
         </activity>
 
         <activity
             android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
-            android:exported="true"
+            android:exported="false"
             android:label="@string/app_name">
             <meta-data
                 android:name="android.support.customtabs.trusted.DEFAULT_URL"
@@ -100,14 +107,6 @@
             <meta-data
                 android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY"
                 android:value="customtabs" />
-
-            <!-- ERP links shared on WhatsApp open in the app. -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="@string/host_name" />
-            </intent-filter>
         </activity>
 
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />

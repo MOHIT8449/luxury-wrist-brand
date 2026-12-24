@@ -167,6 +167,8 @@ public final class DriverTrackingActivity extends Activity {
         if(isFinishing())return;
         if(dialog!=null&&dialog.isShowing())dialog.dismiss();
         if(fromPage()){pageLocation();return;}
+        // A shared ERP link: nobody signed in to the app = open it as it is (set password, order page). Signed in = location check first.
+        if(erpLink()!=null&&!loginOpen&&!api.hasSession()){screen(wait);openErp();return;}
         if(loginOpen||!api.hasSession()||!api.agreed()&&api.tracked()){
             screen(loginOpen?login:home);
             return;
@@ -227,6 +229,7 @@ public final class DriverTrackingActivity extends Activity {
      * Ends by itself, back to the ERP page.
      */
     private boolean fromPage(){Uri u=getIntent().getData();return u!=null&&"lwb-driver-gps".equals(u.getScheme())&&"location".equals(u.getHost());}
+    private Uri erpLink(){Uri u=getIntent().getData();return u!=null&&"https".equals(u.getScheme())?u:null;}
     private void pageLocation(){
         screen(wait);change.setVisibility(View.GONE);
         status.setText("Allow location, then go back to the ERP page.");
@@ -303,7 +306,7 @@ public final class DriverTrackingActivity extends Activity {
         // NEW_TASK is required: without it LauncherActivity restarts itself in a new task, the second
         // copy sees the first still alive, thinks the ERP is already open, and closes (app goes back to home).
         startActivity(new Intent(this,com.google.androidbrowserhelper.trusted.LauncherActivity.class)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            .setData(erpLink()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         finish();
     }
 

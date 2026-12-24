@@ -115,7 +115,45 @@ find("While using the app", 40); shot("7-android-location"); tap("While using th
 find("notifications"); shot("8-android-notifications"); tap("permission_allow_button")
 find("Allow all the time"); shot("9-all-the-time")
 
-# 4. Small phone and large letters: the button stays reachable
+# 4. Everything allowed, but the phone's location is off: the ERP stays closed on every way in. No internet, so nothing is sent.
+def link():
+    adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://luxurywristbrand.com/order.html", "-p", PKG)
+
+
+def icon():  # what the phone's home screen sends
+    adb("shell", "am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-f", "0x10200000",
+        "-n", f"{PKG}/.DriverTrackingActivity")
+
+
+def location(on):
+    adb("shell", "cmd", "location", "set-location-enabled", "true" if on else "false")
+
+
+def erp_opened(what):
+    for _ in range(30):
+        top = re.search(r"topResumedActivity=.*", adb("shell", "dumpsys", "activity", "activities"))
+        if top and "DriverTrackingActivity" not in top[0] and "launcher" not in top[0].lower():
+            return print(what, "->", top[0])
+        time.sleep(1)
+    shot("failed")
+    raise SystemExit(f"ERP did not open: {what}: {top and top[0]}")
+
+
+adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_BACKGROUND_LOCATION")
+adb("shell", "appops", "set", PKG, "USE_FULL_SCREEN_INTENT", "allow")
+adb("shell", "svc", "wifi", "disable"); adb("shell", "svc", "data", "disable")
+location(False)
+start(); find("Turn on location", 40); shot("13-location-off")
+adb("shell", "am", "force-stop", PKG)
+link(); find("Turn on location", 40)
+location(True)
+start(); erp_opened("Location on")
+location(False); time.sleep(1)
+icon(); find("Turn on location", 40); shot("14-location-off-again")
+adb("shell", "pm", "clear", PKG); link(); erp_opened("Link, nobody signed in")
+location(True); adb("shell", "svc", "wifi", "enable"); adb("shell", "svc", "data", "enable")
+
+# 5. Small phone and large letters: the button stays reachable
 adb("shell", "wm", "size", "720x1280"); adb("shell", "wm", "density", "320"); adb("shell", "settings", "put", "system", "font_scale", "1.15")
 adb("shell", "pm", "clear", PKG)
 start(); find("home_sign_in"); shot("10-home-small-phone"); tap("home_sign_in"); find("sign_in"); shot("11-login-small-phone")

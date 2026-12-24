@@ -4,7 +4,7 @@
 
 - Mohit (voice): Salesman, Sales Head and Godown Manager also go to the market, so every role gives location. Admin is never tracked.
 - `lwb_staff_location_on_setup.sql`: `lwb_track_wanted()` = driver, or any other staff login whose app sends the header `x-lwb-app` (new app only). Older apps (their notice speaks of drivers) and the website ask nothing from them. Drivers as before.
-- In the app the ERP does not open until location, "Allow all the time" and GPS are on. Same work hours as drivers (Live Tracking > Settings).
+- In the app the ERP does not open until location, "Allow all the time" and GPS are on. Checked on every open from the app icon and from a shared ERP link (links used to skip the check). If location is switched off while the ERP is already open, a loud notification asks to turn it on; the open page is not closed. Same work hours as drivers (Live Tracking > Settings).
 - Live Tracking counts all staff; rows of other staff from before 24 Dec show as "Not started". Location record has them from `lwb_tracking_settings.staff_from` (the day after the SQL runs).
 - Notice, small print and `privacy.html` name all staff roles. The Play Console location form must say staff and vehicles, not only drivers.
 - Not covered: a salesman who uses the ERP in the phone browser is not asked. Tests: `tests/live-tracking/staff-on.test.mjs`, `page.test.mjs`.
