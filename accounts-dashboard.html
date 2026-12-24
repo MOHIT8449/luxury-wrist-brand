@@ -1939,9 +1939,9 @@
           '<div class="f"><label for="eCqBank">Party\'s bank</label><input id="eCqBank" type="text" maxlength="80" autocomplete="off" placeholder="e.g. SBI Udhna"></div></div>'+
           '<div class="f" style="margin-top:10px"><label>Cheque photo</label><div class="pills"><button type="button" data-ph="eCqCam">📷 Take photo</button><button type="button" data-ph="eCqGal">🖼 Gallery</button></div>'+
           '<input type="file" id="eCqCam" accept="image/*" capture="environment" hidden><input type="file" id="eCqGal" accept="image/*" multiple hidden><div class="phs" id="eCqPhs"></div></div></div>'+
-        '<details class="acx-more" id="eMore"><summary>Bill no. · bill photo · GST bill <small>(optional)</small></summary>'+
-          '<div class="f"><label for="eBill">Bill / voucher no.</label><input id="eBill" type="text" maxlength="60" autocomplete="off"></div>'+
-          '<div class="f"><label>Bill photo</label><div class="pills"><button type="button" data-ph="eCam">📷 Take photo</button><button type="button" data-ph="eGal">🖼 Gallery</button></div>'+
+        '<details class="acx-more" id="eMore"><summary><span id="eMoreLab">Bill no. · bill photo · GST bill</span> <small>(optional)</small></summary>'+
+          '<div class="f" id="eBillBox"><label for="eBill">Bill / voucher no.</label><input id="eBill" type="text" maxlength="60" autocomplete="off"></div>'+
+          '<div class="f"><label id="ePhLab">Bill photo</label><div class="pills"><button type="button" data-ph="eCam">📷 Take photo</button><button type="button" data-ph="eGal">🖼 Gallery</button></div>'+
           '<input type="file" id="eCam" accept="image/*" capture="environment" hidden><input type="file" id="eGal" accept="image/*" multiple hidden><div class="phs" id="ePhs"></div></div>'+
           '<div class="f" id="eGstWrap"><label class="chk"><input type="checkbox" id="eGst"> GST bill (with GST number)</label>'+
           '<div class="f2" id="eGstBox" hidden style="margin-top:8px"><div class="f"><label for="eGstAmt">GST amount ₹</label><input id="eGstAmt" type="text" inputmode="decimal" autocomplete="off"></div>'+
@@ -1975,8 +1975,8 @@
       }
       async function save(){
         if(st.kind==="SWAP")return saveSwap();
-        const amt=num(q("#eAmt").value),staffOn=io&&isStaffHead(st.cat),stf=staffOn?staffOf():null,veh=staffOn?null:vehOf(),gst=st.kind==="OUT"&&q("#eGst").checked;
-        const nonCash=io&&st.mode!=="CASH",utr=nonCash||st.kind==="DEPOSIT"?q("#eRef").value.trim():"",bill=q("#eBill").value.trim();
+        const amt=num(q("#eAmt").value),staffOn=io&&isStaffHead(st.cat),stf=staffOn?staffOf():null,veh=staffOn?null:vehOf(),gst=st.kind==="OUT"&&!isRefund()&&q("#eGst").checked;
+        const nonCash=io&&st.mode!=="CASH",utr=nonCash||st.kind==="DEPOSIT"?q("#eRef").value.trim():"",bill=isRefund()?"":q("#eBill").value.trim();
         const p={date:dval("eDate"),time:q("#eTime").value||null,kind:st.kind,category_id:io?st.cat:null,mode:io?st.mode:"CASH",bank_id:st.kind==="IN"&&st.mode==="CHEQUE"?null:q("#eBank").value||null,amount:amt,
           party:stf||veh?"":q("#eParty").value.trim(),vehicle_id:veh?veh.id:null,ref:[utr,bill&&(utr?"Bill "+bill:bill)].filter(Boolean).join(" · "),remark:q("#eRemark").value,
           staff_id:stf?stf.id:null,company_id:q("#eCoBox").hidden?null:q("#eCo").value||null,gst_bill:gst,gst_amount:gst?num(q("#eGstAmt").value)||null:null,gstin:gst?q("#eGstin").value:null,
@@ -2110,7 +2110,9 @@
         q("#eRefBox").hidden=!(nonCash||k==="DEPOSIT"||sw);
         q("#eRefLab").textContent=st.mode==="CHEQUE"?"Cheque no.":k==="DEPOSIT"?"Deposit slip no.":sw?"UTR / Ref no. (optional)":"UTR / Ref no.";
         q("#eCnt").hidden=io&&nonCash;if(io&&nonCash)q("#eNotes").hidden=true;
-        q("#eMore").hidden=k==="IN"||k==="WITHDRAW"||sw||isRefund();q("#eChqBox").hidden=!(k==="IN"&&st.mode==="CHEQUE");q("#eGstWrap").hidden=k!=="OUT";q("#eGstBox").hidden=!q("#eGst").checked;
+        q("#eMore").hidden=k==="IN"||k==="WITHDRAW"||sw;q("#eChqBox").hidden=!(k==="IN"&&st.mode==="CHEQUE");q("#eGstWrap").hidden=k!=="OUT"||isRefund();q("#eGstBox").hidden=!q("#eGst").checked;
+        // Party refund (Mohit, 24 Dec 2026): only a proof photo / screenshot here, no bill no. or GST
+        const rf=isRefund();q("#eBillBox").hidden=rf;q("#eMoreLab").textContent=rf?"Proof photo / screenshot":"Bill no. · bill photo · GST bill";q("#ePhLab").textContent=rf?"Payment slip, account screenshot, chat":"Bill photo";
         q("#eAmtLab").textContent=(k==="IN"?"Amount received":k==="OUT"?"Amount paid":"Amount")+" (₹)";
         q("#ePartyLab").textContent=k==="IN"?"Received from":"Paid to";
         staffBal();
