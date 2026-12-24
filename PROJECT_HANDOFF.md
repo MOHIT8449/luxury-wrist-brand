@@ -1,5 +1,10 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Reports: rate-wise sales and SKU filter (24 Dec 2026)
+
+- Mohit: sales by salesman, party, SKU and rate, any way he wants. `reports.html?r=sales&v=rate`: one row per SKU and PO rate with qty, amount, POs and party names; "SKUs with 2+ rates" on top. No SQL.
+- Every Sales view has an SKU filter; party and SKU stay chosen when switching reports. Test: `tests/reports-daywise`.
+
 ## Reports: day-wise sales by salesman (24 Dec 2026)
 
 - Mohit: pull the day-wise salesman sales any time, plus Office together, plus sale by the party's salesman. `reports.html`, group "Sales Report" (top 3 lines), no SQL. One row per day, one column per person, no-sale days red 0 (Sundays grey, not counted).

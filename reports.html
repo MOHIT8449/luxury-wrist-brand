@@ -156,6 +156,7 @@
         {id:"sales",v:"day",t:"Day-wise Sales",d:"Total POs, parties, qty and amount per day",r:"admin manager accounts"},
         {id:"sales",v:"party",t:"Party-wise Sales",d:"Who bought how much, share %, last PO",r:"admin manager accounts"},
         {id:"sales",v:"sku",t:"SKU-wise Sales",d:"Item qty (IC / CS), average rate, amount",r:"admin manager accounts"},
+        {id:"sales",v:"rate",t:"Rate-wise Sales",d:"Each SKU at each rate: qty, amount and which parties",r:"admin manager accounts"},
         {id:"sales",v:"sm",t:"Salesman-wise Sales",d:"POs, parties, qty and amount per salesman",r:"admin manager accounts"},
         {h:"sales-tracking.html",t:"Target & Margin (Sales Tracking)",d:"Target vs achieved, SKU margin, no-order parties",r:"admin manager"},
         {h:"party-buying.html",t:"Party Buying / Not Buying",d:"Never bought, stopped, not in N days",r:"admin manager"},
@@ -234,10 +235,11 @@
     const qtxt=x=>{const a=[];if(Math.round(x.ic*10))a.push(fmt(x.ic)+" IC");if(Math.round(x.cs*10)||!a.length)a.push(fmt(x.cs)+" CS");return a.join(" · ")};
     const addQ=(x,q,u)=>{if(u==="BOX")x.ic+=q;else x.cs+=q};
     const REP={
-      sales:{t:"Sales",views:[["reg","Register (PO-wise)"],["day","Day-wise"],["party","Party-wise"],["sku","SKU-wise"],["sm","Salesman-wise"],["dp","Day × Person"],["do","Day × Office"],["da","Day × Assigned"]],
-        filters:()=>DAYP[view]?[["pp","Everyone",dayPeople()],["party","All parties",uniq(brandOrders().map(o=>o.customer_name))],["show","",[["both","Amount + Qty"],["amt","Amount only"],["qty","Qty only"]]]]:[
+      sales:{t:"Sales",views:[["reg","Register (PO-wise)"],["day","Day-wise"],["party","Party-wise"],["sku","SKU-wise"],["rate","Rate-wise"],["sm","Salesman-wise"],["dp","Day × Person"],["do","Day × Office"],["da","Day × Assigned"]],
+        filters:()=>DAYP[view]?[["pp","Everyone",dayPeople()],["party","All parties",uniq(brandOrders().map(o=>o.customer_name))],["sku","All SKUs",brandSkus()],["show","",[["both","Amount + Qty"],["amt","Amount only"],["qty","Qty only"]]]]:[
           ["party","All parties",uniq(brandOrders().map(o=>o.customer_name))],
           ["sm","All salesmen",uniq(brandOrders().map(o=>o.sm))],
+          ["sku","All SKUs",brandSkus()],
           ["st","",SALES_ST],
           ["basis","",[["booked","Booked qty"],["loaded","Loaded qty"]]]],
         load:loadSales,build:buildSales},
@@ -251,6 +253,10 @@
     };
     // Drop-down choices only from POs / bills that have a line of the brand chosen on top (Mohit 6 Dec 2026).
     function brandOrders(){const b=BB.get(),m=D.skuMap;return b&&m?D.sales.orders.filter(o=>o.lines.some(it=>m.get(S.skuKey(it.sku_name))===b)):D.sales.orders}
+    // SKUs sold in these dates (of the brand on top), one entry per SKU even when an old name was used.
+    function brandSkus(){const b=BB.get(),m=D.skuMap,out=new Map();
+      for(const o of D.sales.orders)for(const it of o.lines){const k=S.skuKey(it.sku_name);if(k&&!out.has(k)&&(!b||!m||m.get(k)===b))out.set(k,k)}
+      return uniq([...out.keys()])}
     function brandBills(){const b=BB.get(),sk=D.purchase.skus;if(!b||!sk)return D.purchase.bills;
       return D.purchase.bills.filter(x=>x.lines.some(it=>{const s=sk.get(String(it.sku_id))||{};return s.company_id===b||(x.company_id===b&&!s.company_id)}))}
     const uniq=a=>[...new Set(a.map(x=>String(x||"").trim()).filter(Boolean))].sort();
@@ -308,9 +314,9 @@
         const x={day:o.day,who:personOf(o),party:String(o.customer_name||"").trim(),ic:0,cs:0,amt:0};if(F.pp&&x.who!==F.pp)continue;
         let mine=0,full=0;
         for(const it of o.lines){const q=S.lineQty(it,o,"booked"),a=q*num(it.rate);full+=a;
-          if(brand&&(!map||map.get(S.skuKey(it.sku_name))!==brand))continue;mine+=a;addQ(x,q,unitOf(it.sku_name))}
+          if(brand&&(!map||map.get(S.skuKey(it.sku_name))!==brand))continue;if(F.sku&&S.skuKey(it.sku_name)!==F.sku)continue;mine+=a;addQ(x,q,unitOf(it.sku_name))}
         if(full)x.amt=num(o.total_amount)*mine/full;
-        else if(!o.lines.length&&!brand){x.cs=num(o.total_qty);x.amt=num(o.total_amount)}
+        else if(!o.lines.length&&!brand&&!F.sku){x.cs=num(o.total_qty);x.amt=num(o.total_amount)}
         if(x.ic||x.cs||x.amt)X.push(x);
       }
       // Every day of the chosen dates up to today, so a day without sale shows too. Very long periods start at the first PO.
@@ -358,10 +364,11 @@
         const x={o,ic:0,cs:0,amt:0,n:0};
         for(const it of o.lines){
           if(brand&&(!map||map.get(S.skuKey(it.sku_name))!==brand))continue;
+          if(F.sku&&S.skuKey(it.sku_name)!==F.sku)continue;
           const q=S.lineQty(it,o,basis);if(!q)continue;
-          const u=unitOf(it.sku_name),a=q*num(it.rate);addQ(x,q,u);x.amt+=a;x.n++;L.push({o,sku:String(it.sku_name||"—").trim(),q,u,a});
+          const u=unitOf(it.sku_name),a=q*num(it.rate);addQ(x,q,u);x.amt+=a;x.n++;L.push({o,sku:String(it.sku_name||"—").trim(),q,u,a,rate:Math.round(num(it.rate)*100)/100});
         }
-        if(!o.lines.length&&!brand&&basis==="booked"){x.cs=num(o.total_qty);x.amt=num(o.total_amount)}
+        if(!o.lines.length&&!brand&&!F.sku&&basis==="booked"){x.cs=num(o.total_qty);x.amt=num(o.total_amount)}
         if(x.amt||x.ic||x.cs)O.push(x);
       }
       const tot=O.reduce((a,x)=>(a.amt+=x.amt,a.ic+=x.ic,a.cs+=x.cs,a),{amt:0,ic:0,cs:0});
@@ -389,6 +396,17 @@
       if(view==="sm"){
         const rows=grp(x=>x.o.sm,x=>({...base(),sm:x.o.sm})).map(g=>({...g,np:g.parties.size,q:g.ic+g.cs})).filter(g=>match(g.sm));
         return {kpis:kp,rows,def:["amt",false],cols:[{t:"Salesman",k:"sm",cls:"m",w:"w"},{t:"POs",k:"pos",n:1,sum:1},{t:"Parties",k:"np",n:1},Q,AMT,SH]};
+      }
+      if(view==="rate"){
+        // One row per SKU and rate; a SKU's own best selling rate comes first.
+        const m=new Map(),skus=new Map();
+        for(const l of L){const sk=S.skuKey(l.sku),k=sk+"|"+l.rate;if(!m.has(k))m.set(k,{sk,sku:sk,rate:l.rate,ic:0,cs:0,amt:0,pos:new Set(),parties:new Map()});
+          const g=m.get(k);addQ(g,l.q,l.u);g.amt+=l.a;g.pos.add(l.o.id);g.parties.set(key(l.o.customer_name),String(l.o.customer_name||"").trim());skus.set(sk,(skus.get(sk)||new Set()).add(l.rate))}
+        const rows=[...m.values()].map(g=>({...g,q:g.ic+g.cs,npo:g.pos.size,np:g.parties.size,names:[...g.parties.values()].sort().join(", ")})).filter(g=>match(g.sku,g.names,g.rate)).sort((a,b)=>b.q-a.q);
+        const few=x=>{const a=x.names.split(", ");return a.slice(0,3).join(", ")+(a.length>3?" +"+(a.length-3)+" more":"")};
+        return {kpis:[kp[0],kp[1],["SKUs sold",fmt(skus.size),fmt(m.size)+" SKU + rate rows",""],["SKUs with 2+ rates",fmt([...skus.values()].filter(x=>x.size>1).length),"same SKU, different rate",""]],rows,def:["sku",true],
+          cols:[{t:"SKU",k:"sku",cls:"m",w:"w"},{t:"Rate",k:"rate",n:1,cls:"in",v:x=>x.rate?"₹"+x.rate.toLocaleString("en-IN"):"Free / 0"},Q,AMT,{t:"POs",k:"npo",n:1},{t:"Parties",k:"np",n:1},{t:"Party names",k:"names",cls:"mut",w:"w",v:x=>esc(few(x))}],
+          note:"Rate per IC / CS as on the PO. Excel has every party name."};
       }
       // sku
       const m=new Map();for(const l of L){const k=S.skuKey(l.sku);if(!m.has(k))m.set(k,{sku:l.sku,u:l.u,qn:0,amt:0,pos:new Set(),parties:new Set()});const g=m.get(k);g.qn+=l.q;g.amt+=l.a;g.pos.add(l.o.id);g.parties.add(key(l.o.customer_name))}
@@ -538,7 +556,7 @@
       el("groups").addEventListener("click",e=>{const a=e.target.closest("a[data-r]");if(!a)return;e.preventDefault();open(a.dataset.r,a.dataset.v,true)});
       el("back").onclick=()=>{history.pushState(null,"","reports.html");fromUrl()};
       window.addEventListener("popstate",fromUrl);
-      el("views").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;if(DAYP[view]||DAYP[b.dataset.view])F=DAYP[view]&&DAYP[b.dataset.view]?{party:F.party,show:F.show}:{};view=b.dataset.view;sortBy=null;shown=300;history.replaceState(null,"","reports.html?r="+R.key+"&v="+view);drawViews();if(D[R.key])drawFilters();draw()});
+      el("views").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;if(DAYP[view]||DAYP[b.dataset.view])F=DAYP[view]&&DAYP[b.dataset.view]?{party:F.party,sku:F.sku,show:F.show}:{party:F.party,sku:F.sku};view=b.dataset.view;sortBy=null;shown=300;history.replaceState(null,"","reports.html?r="+R.key+"&v="+view);drawViews();if(D[R.key])drawFilters();draw()});
       el("filters").addEventListener("change",e=>{const s=e.target.closest("[data-f]");if(!s)return;F[s.dataset.f]=s.value;shown=300;draw()});
       let qt=0;el("q").addEventListener("input",()=>{clearTimeout(qt);qt=setTimeout(()=>{shown=300;draw()},200)});
       el("box").addEventListener("click",e=>{

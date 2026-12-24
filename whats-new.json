@@ -1,6 +1,8 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
+    {"id": 272, "date": "2026-12-24", "roles": ["admin"], "page": "reports.html",
+     "en": {"t": "Sales Report: rate-wise, and choose one SKU", "d": "Reports > Sales Report > Rate-wise shows each SKU at each rate: qty, amount and which parties got it. Every sales report now also has an SKU box next to party and salesman."}},
     {"id": 271, "date": "2026-12-24", "roles": ["admin"], "page": "reports.html",
      "en": {"t": "Sales Report: day-wise by salesman", "d": "Reports > Sales Report has 3 new reports on top: every day by person, Office together with each salesman separate, and by the party's assigned salesman (party without a salesman = Vacant). Pick dates and brand on top, one person if needed, then Excel or Print."}},
     {"id": 270, "date": "2026-12-24", "roles": ["admin", "driver"], "page": "party-shops.html",
