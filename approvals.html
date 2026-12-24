@@ -11,7 +11,7 @@
   <script src="erp-shell.js?v=20261219od"></script>
   <script src="sales-common.js"></script>
   <script src="brand-filter.js"></script>
-  <script src="sku-rank.js?v=20261206s"></script><script src="approvals.js?v=20261222ps"></script><script src="party-loc-confirm.js?v=20261222five"></script><script src="excel-io.js"></script><script src="bank-read.js?v=20261219br"></script>
+  <script src="sku-rank.js?v=20261206s"></script><script src="approvals.js?v=20261224op"></script><script src="party-loc-confirm.js?v=20261222five"></script><script src="excel-io.js"></script><script src="bank-read.js?v=20261219br"></script>
   <style>
     /* Approvals (Mohit, 7 Nov 2026): one card per kind of permission with its pending count; the card opens
        its list and the approval is given right here. Compact, no side scroll, buttons in one row. */
@@ -93,7 +93,9 @@
     /* Order change popup */
     body.cv-open{overflow:hidden}
     .cv-back{position:fixed;inset:0;z-index:4000;background:rgba(16,41,71,.45);display:grid;place-items:center;padding:12px}
-    .cv{width:min(680px,100%);max-height:calc(100dvh - 24px);background:#fff;border-radius:10px;box-shadow:0 20px 50px rgba(16,41,71,.3);display:flex;flex-direction:column;overflow:hidden;font-size:13px;color:var(--erp-ink)}
+    .cv-back .cv{width:min(680px,100%);max-height:calc(100dvh - 24px);background:#fff;border-radius:10px;box-shadow:0 20px 50px rgba(16,41,71,.3);display:flex;flex-direction:column;overflow:hidden;font-size:13px;color:var(--erp-ink)}
+    /* .cv alone is also the menu arrow of the top bar (erp-shell.js), so the popup box is styled inside .cv-back only */
+    .cv-same{margin:0 0 8px;padding:7px 10px;border-left:3px solid var(--erp-green);background:#eef8f1;border-radius:4px;line-height:1.4}
     .cv-hd{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:2px solid var(--erp-red)}
     .cv-hd>div{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
     .cv-hd span{font-weight:600;text-transform:uppercase}
@@ -141,7 +143,7 @@
     .cv-ft a:first-of-type{margin-left:auto}
     @media(max-width:700px){
       .cv-back{padding:0;align-items:end}
-      .cv{max-height:94dvh;border-radius:12px 12px 0 0}
+      .cv-back .cv{max-height:94dvh;border-radius:12px 12px 0 0}
       .cv-bd{padding:8px 10px}
       .cv-tot b{font-size:13px}
       .cv-info{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}.cv-info div{display:grid;gap:0;line-height:1.25}.cv-info span{font-size:11px}.cv-info span:after{content:none}

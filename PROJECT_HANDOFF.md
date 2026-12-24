@@ -1,5 +1,12 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Order change approval: change already on the PO (24 Dec 2026)
+
+- Mohit: LXY-00836 and LXY-00704 were stuck in Order change approval. Accounts asked, the Sales Head made the same change with Edit PO, so Approve stopped with STALE.
+- `lwb_bill_change_already_on_po_fix.sql`: `lwb_bill_change_on_po(change)`; `lwb_bill_change_apply` then only closes the request (no second stock move, bill moves only when still at the old value). A Tally bill within Rs 5 of the new value counts as already changed (round off). Any other PO difference is still STALE.
+- `approvals.js` popup shows "Already on the PO". `approvals.html`: popup style `.cv` also hit the menu arrows (white dots), now `.cv-back .cv`.
+- Tests: `tests/bill-change` (SQL), `tests/approvals-change` (browser).
+
 ## Party refund: proof photo / screenshot (24 Dec 2026)
 
 - Mohit: attach a screenshot to a party refund, so an old settlement can be checked later.
