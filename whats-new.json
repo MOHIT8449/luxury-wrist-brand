@@ -1,7 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 272, "date": "2026-12-24", "roles": ["admin", "manager", "transport", "warehouse"], "page": "transport-allocation.html", "en": {"t": "Trips tab counts only trips loaded today", "d": "Older POs marked Out for delivery or Delivered today no longer show as today's trips. A trip now counts on the day it was loaded (or assigned)."}},
+    {"id": 273, "date": "2026-12-24", "roles": ["admin", "manager", "transport", "warehouse"], "page": "transport-allocation.html", "en": {"t": "Trips tab counts only trips loaded today", "d": "Older POs marked Out for delivery or Delivered today no longer show as today's trips. A trip now counts on the day it was loaded (or assigned)."}},
+    {"id": 272, "date": "2026-12-24", "roles": ["admin"], "page": "reports.html",
+     "en": {"t": "Reports: PDF in A4, tick many, and rate-wise sales", "d": "Every report has a PDF button and prints on A4. Tick many parties, salesmen, SKUs or status together. New Sales Report > Rate-wise: each SKU at each rate, with qty, amount and parties."}},
     {"id": 271, "date": "2026-12-24", "roles": ["admin"], "page": "reports.html",
      "en": {"t": "Sales Report: day-wise by salesman", "d": "Reports > Sales Report has 3 new reports on top: every day by person, Office together with each salesman separate, and by the party's assigned salesman (party without a salesman = Vacant). Pick dates and brand on top, one person if needed, then Excel or Print."}},
     {"id": 270, "date": "2026-12-24", "roles": ["admin", "driver"], "page": "party-shops.html",
