@@ -45,6 +45,14 @@
     .ps-row .sl-btn{height:38px;flex:none;white-space:nowrap}
     .ps-call{flex:none;width:38px;height:38px;border:1.5px solid var(--erp-line);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
     .ps-none{padding:16px 12px;color:var(--erp-green);font-weight:600}
+    /* Godown pickup (Mohit, 24 Dec 2026): Admin / Sales Head tick parties in Pending that collect from the godown themselves. */
+    .ps-row label.ps-ck{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:38px;margin:0 -4px 0 -6px;cursor:pointer}
+    .ps-ck input{width:20px;height:20px;margin:0;accent-color:#102947;cursor:pointer}
+    .ps-row.sel{background:#eaf1fa}
+    .ps-hint{font-size:12.5px;color:var(--erp-muted);padding:7px 12px;border-bottom:1px solid var(--erp-line)}.ps-hint b{color:#1c2730}
+    .ps-sel{position:sticky;bottom:8px;z-index:20;display:flex;gap:8px;align-items:center;margin:0 0 10px;padding:8px 10px 8px 14px;background:#102947;color:#fff;border-radius:10px;box-shadow:0 4px 16px rgba(16,41,71,.3)}
+    .ps-sel[hidden]{display:none}.ps-sel b{flex:1;font-size:14px;color:#fff}.ps-sel .sl-btn{height:38px;white-space:nowrap;flex:none}
+    .ps-tag.pk{background:#e8eef6;color:#193b64}
     /* Saved shops: photo, who, when, status */
     .ps-tabs{display:flex;gap:8px;margin-bottom:10px}
     .ps-tabs button{flex:1;height:40px;border:1.5px solid var(--erp-line);border-radius:8px;background:#fff;font:600 14px/1 inherit;font-family:inherit;color:#4b5763;cursor:pointer}
@@ -62,6 +70,8 @@
     .ps-shop.w .ps-st{background:#fef3c7;color:#92400e}.ps-shop.r .ps-st{background:#fdecea;color:#c62828}
     .ps-btns .ps-undo{color:#c62828!important;border-color:#f3b8b0!important}
     .ps-btns{display:flex;gap:6px;margin-top:auto;padding-top:5px}.ps-btns .sl-btn{height:34px;font-size:12.5px;padding:0 4px!important;flex:1 1 0;min-width:0;white-space:nowrap}
+    @media(min-width:901px){.ps-sel b{flex:none;margin-right:10px}}   /* buttons on the left: the keyboard tip opens bottom right */
+    @media(max-width:900px){.ps-sel{bottom:calc(94px + env(safe-area-inset-bottom,0px))}}   /* above the phone menu bar */
     /* Save sheet (at the shop) */
     .ps-bd{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:900;display:flex;align-items:center;justify-content:center;padding:12px}
     .ps-sheet{background:#fff;border-radius:12px;width:min(460px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden}
@@ -82,6 +92,8 @@
     .ps-sheet footer{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--erp-line)}
     .ps-sheet footer .sl-btn{height:44px;font-size:15px}.ps-sheet footer .sl-btn:last-child{flex:1}
     @media(max-width:560px){
+      .ps-tabs{gap:6px}.ps-tabs button{height:auto;min-height:44px;padding:4px!important;font-size:12.5px;line-height:1.25}
+      .ps-sel{padding:8px 8px 8px 12px}.ps-sel b{font-size:13px;line-height:1.2}
       .ps-kpi span i{font-size:0}.ps-kpi span i::after{content:"›";font-size:15px;line-height:1}
       .ps-shop .ps-pic{width:96px}.ps-btns{gap:4px}.ps-btns .sl-btn{padding:0 4px!important;font-size:12.5px;min-width:0}.ps-chips button{padding:0 9px}
       .ps-kpi{padding:6px 8px}.ps-kpi b{font-size:19px}.ps-row{padding:8px 10px;gap:8px}
@@ -100,19 +112,21 @@
       <h2><span>Progress, salesman-wise</span><button type="button" class="sl-btn small" id="give">🔔 Give task</button></h2>
       <table class="ps-prog" id="prog"></table>
     </section>
-    <div class="ps-tabs" id="tabs"><button type="button" data-tab="saved">📷 Saved shops</button><button type="button" data-tab="pending">📍 Pending</button></div>
+    <div class="ps-tabs" id="tabs"><button type="button" data-tab="saved">📷 Saved shops</button><button type="button" data-tab="pending">📍 Pending</button><button type="button" data-tab="pickup">🏭 Godown pickup</button></div>
     <div class="ps-acts">
       <input id="q" type="search" placeholder="Search party, code, area" autocomplete="off" aria-label="Search">
       <select id="sm" hidden aria-label="Salesman"></select>
       <button type="button" class="sl-btn ghost" id="refresh">Refresh</button>
     </div>
     <section class="ps-card"><div class="ps-chips" id="chips" hidden></div><div id="list">Loading...</div></section>
-    <p class="sl-note">Open this page on your phone when you are at the shop. Pin the location at the door where goods are unloaded, take the photo and press Save. The party leaves the list. Parties that only pick up from the godown are not in this list; search the name to save one now. They come in by themselves at their first delivery.</p>
+    <div class="ps-sel" id="selBar" hidden><b id="selN" aria-live="polite"></b><button type="button" class="sl-btn ghost" id="selClear">Clear</button><button type="button" class="sl-btn" id="selGo">🏭 Godown pickup</button></div>
+    <p class="sl-note">Open this page on your phone when you are at the shop. Pin the location at the door where goods are unloaded, take the photo and press Save. The party leaves the list. Parties that collect from the godown are in the Godown pickup tab and need no location. They come back to Pending by themselves at their next delivery.</p>
   </main>
   <script>
     const S=LWBSales,{client,el,esc,fmt}=S;
     const MAX_ACC=100;   // same limit as lwb_party_shop_save
     let me=null,head=false,all=false,rows=[],pickup=[],prog=[],saved=[],tab="",chip="",more=60;
+    const picked=new Set();   // ticked in Pending, to mark as Godown pickup
     const toast=(m,t)=>ERPShell.toast?ERPShell.toast(m,t):alert(m);
     const setupMsg=m=>/lwb_party_shop/.test(m||"")?"This page is being set up. Please try again in a few minutes.":m;
     const OFFICE="No salesman";
@@ -125,7 +139,7 @@
         '<div class="ps-kpi" role="button" tabindex="0" data-go="TODAY"><span>Done today<i>View ›</i></span><b>'+fmt(today)+"</b></div>";
       const w=saved.filter(x=>x.status==="WAITING").length;
       el("tabs").querySelectorAll("button").forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);
-        b.textContent=b.dataset.tab==="saved"?"📷 Saved shops · "+fmt(saved.length)+(w?" ("+fmt(w)+" to confirm)":""):"📍 Pending · "+fmt(rows.length)});
+        b.textContent=b.dataset.tab==="pickup"?"🏭 Godown pickup · "+fmt(pickup.length):b.dataset.tab==="saved"?"📷 Saved shops · "+fmt(saved.length)+(w?" ("+fmt(w)+" to confirm)":""):"📍 Pending · "+fmt(rows.length)});
     }
     function drawProg(){
       el("progCard").hidden=!head;if(!head)return;
@@ -175,35 +189,64 @@
       if(picSeen)picSeen.disconnect();
       el("list").querySelectorAll("[data-ph]").forEach(b=>{if(picSeen)picSeen.observe(b);else pic(b.dataset.ph).catch(()=>null).then(u=>setPic(b,u))});
     }
-    function draw(){
-      if(tab==="saved"){drawSaved();return}
+    const hitOf=()=>{const q=el("q").value.trim().toLowerCase(),sm=el("sm").value;
+      return x=>(!q||[x.customer_name,x.customer_code,x.area,x.city,x.address].some(v=>String(v||"").toLowerCase().includes(q)))&&
+        (!sm||(sm==="none"?!x.owner_id:x.owner_id===sm))};
+    function selBar(){
+      el("selBar").hidden=!(head&&tab==="pending"&&picked.size);
+      el("selN").textContent=fmt(picked.size)+(picked.size===1?" party":" parties")+" selected";
+    }
+    // One party. kind: "" = pending, "pickup" = collects from the godown.
+    function row(x,kind){
+      const m=String(x.mobile||"").replace(/\D/g,"").slice(-10),id=esc(x.customer_id),on=picked.has(x.customer_id),undo=kind&&x.marked&&head;
+      return '<div class="ps-row'+(on&&!kind?" sel":"")+'">'+(head&&!kind?'<label class="ps-ck"><input type="checkbox" data-pick="'+id+'"'+(on?" checked":"")+' aria-label="Select '+esc(x.customer_name)+'"></label>':"")+
+        '<div class="who"><b>'+esc(x.customer_name)+"</b><small>"+esc([x.customer_code,all?x.area||x.city:"",kind&&all?x.owner_name||OFFICE:"",x.address].filter(Boolean).join(" · "))+"</small>"+
+        (kind?'<span class="ps-tag pk">'+(x.marked?"Marked"+(x.marked_by?" by "+esc(x.marked_by):"")+(x.marked_at?" · "+esc(when(x.marked_at)):""):"Every PO is Self Pickup")+"</span>":
+          (x.need_loc?'<span class="ps-tag">No location</span>':"")+(x.need_photo?'<span class="ps-tag">No photo</span>':""))+"</div>"+
+        (/^[6-9]\d{9}$/.test(m)?'<a class="ps-call" href="tel:'+m+'" aria-label="Call '+esc(x.customer_name)+'">📞</a>':"")+
+        (undo?'<button type="button" class="sl-btn ghost" data-unpick="'+id+'">↩ Undo</button>':'<button type="button" class="sl-btn'+(kind?" ghost":"")+'" data-open="'+id+'">📍 At shop</button>')+"</div>";
+    }
+    const WHY='<div class="ps-why">Collects from our godown, so no location or photo is needed until its next delivery.';
+    function drawPickup(){
       el("chips").hidden=true;
-      const q=el("q").value.trim().toLowerCase(),sm=el("sm").value;
-      const hit=x=>(!q||[x.customer_name,x.customer_code,x.area,x.city,x.address].some(v=>String(v||"").toLowerCase().includes(q)))&&
-        (!sm||(sm==="none"?!x.owner_id:x.owner_id===sm));
-      const L=rows.filter(hit);
-      // A search also finds what is not pending: self pickup parties (may be saved now) and shops already saved.
+      const L=pickup.filter(hitOf()),part=(t,A)=>A.length?'<div class="ps-group">'+t+" · "+A.length+"</div>"+A.map(x=>row(x,"pickup")).join(""):"";
+      el("list").innerHTML=WHY+(head?" To add a party, tick it in Pending.":"")+"</div>"+
+        (L.length?part("Marked as Godown pickup",L.filter(x=>x.marked))+part("Automatic",L.filter(x=>!x.marked)):
+          '<div class="ps-none"><span style="color:var(--erp-muted)">'+(pickup.length?"No party matches.":"No Godown pickup party yet.")+"</span></div>");
+    }
+    function draw(){
+      selBar();
+      if(tab==="saved"){drawSaved();return}
+      if(tab==="pickup"){drawPickup();return}
+      el("chips").hidden=true;
+      const q=el("q").value.trim(),hit=hitOf(),L=rows.filter(hit);
+      // A search also finds what is not pending: Godown pickup parties (may be saved now) and shops already saved.
       const P=q?pickup.filter(hit):[],D=q?saved.filter(x=>hit({customer_name:x.party,customer_code:x.code,area:x.area,city:x.city,address:x.address,owner_id:x.owner_id})).length:0;
       const also=D?'<div class="ps-none"><button type="button" class="sl-btn ghost" data-tosaved>📷 '+fmt(D)+" in Saved shops</button></div>":"";
       if(!L.length&&!P.length&&also){el("list").innerHTML=also;return}
-      if(!L.length&&!P.length){el("list").innerHTML='<div class="ps-none">'+(rows.length?'<span style="color:var(--erp-muted)">No party matches.</span>':"✓ Location and photo of every party are saved.")+"</div>";return}
+      if(!L.length&&!P.length){el("list").innerHTML='<div class="ps-none">'+(rows.length?'<span style="color:var(--erp-muted)">No party matches.</span>':"✓ No party is pending.")+"</div>";return}
       // Every party: grouped by salesman. Salesman: grouped by area, so one round covers one area.
       const G=x=>all?x.owner_name||OFFICE:x.area||x.city||"Area not given",groups=new Map();
       L.forEach(x=>{const g=G(x);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(x)});
-      const PG="Self pickup, not in pending";
-      if(P.length)groups.set(PG,P);
-      el("list").innerHTML=[...groups].map(([g,A])=>'<div class="ps-group">'+esc(g)+" · "+A.length+"</div>"+(g===PG?'<div class="ps-why">Picks up from our godown, so no location is needed until its first delivery. You can still save it now.</div>':"")+A.map(x=>{
-        const m=String(x.mobile||"").replace(/\D/g,"").slice(-10);
-        return '<div class="ps-row"><div class="who"><b>'+esc(x.customer_name)+"</b><small>"+esc([x.customer_code,all?x.area||x.city:"",x.address].filter(Boolean).join(" · "))+"</small>"+
-          (x.need_loc?'<span class="ps-tag">No location</span>':"")+(x.need_photo?'<span class="ps-tag">No photo</span>':"")+"</div>"+
-          (/^[6-9]\d{9}$/.test(m)?'<a class="ps-call" href="tel:'+m+'" aria-label="Call '+esc(x.customer_name)+'">📞</a>':"")+
-          '<button type="button" class="sl-btn" data-open="'+esc(x.customer_id)+'">📍 At shop</button></div>'}).join("")).join("")+also;
+      el("list").innerHTML=(head&&L.length?'<div class="ps-hint">Party collects from the godown? Tick it and press <b>Godown pickup</b>: no location needed.</div>':"")+
+        [...groups].map(([g,A])=>'<div class="ps-group">'+esc(g)+" · "+A.length+"</div>"+A.map(x=>row(x,"")).join("")).join("")+
+        (P.length?'<div class="ps-group">Godown pickup, not in pending · '+P.length+"</div>"+WHY+" You can still save it now.</div>"+P.map(x=>row(x,"pickup")).join(""):"")+also;
+    }
+    async function markPickup(ids,on){
+      const {data,error}=await client.rpc("lwb_party_shop_pickup_mark",{p_ids:ids,p_on:on});
+      if(error){toast("Not saved: "+setupMsg(error.message),"error");return}
+      if(on)picked.clear();
+      await load();
+      // Undo of a party whose every PO is Self Pickup: it stays here by the automatic rule.
+      const stay=!on&&pickup.some(x=>ids.includes(x.customer_id));
+      toast(on?"✓ "+fmt(data)+(data===1?" party":" parties")+" moved to Godown pickup":stay?"Mark removed. It stays here because every PO is Self Pickup.":"✓ Back in Pending","success");
     }
     async function load(){
       const [r,p,v,k]=await Promise.all([client.rpc("lwb_party_shop_pending"),client.rpc("lwb_party_shop_progress"),client.rpc("lwb_party_shop_saved"),client.rpc("lwb_party_shop_pickup")]);
       const err=r.error||p.error;
       if(err){rows=[];prog=[];el("list").innerHTML='<div class="ps-none" style="color:var(--erp-red)">'+esc(setupMsg(err.message))+"</div>";return}
       rows=r.data||[];prog=p.data||[];saved=Array.isArray(v.data)?v.data:[];pickup=Array.isArray(k.data)?k.data:[];
+      picked.forEach(id=>{if(!rows.some(x=>x.customer_id===id))picked.delete(id)});
       // Admin / Sales Head open on Saved shops, a salesman on his pending list.
       if(!tab)tab=location.hash==="#saved"||(head&&saved.length)?"saved":"pending";
       if(all){
@@ -358,6 +401,11 @@
       el("prog").addEventListener("click",e=>{const a=e.target.closest("[data-chip]");if(a){e.preventDefault();jump(a.dataset.chip,a.dataset.who)}});
       el("kpis").addEventListener("click",e=>{const k=e.target.closest("[data-go]");if(k)jump(k.dataset.go)});
       el("kpis").addEventListener("keydown",e=>{const k=e.target.closest("[data-go]");if(k&&(e.key==="Enter"||e.key===" ")){e.preventDefault();jump(k.dataset.go)}});
+      el("list").addEventListener("change",e=>{const c=e.target.closest("[data-pick]");if(!c)return;
+        picked[c.checked?"add":"delete"](c.dataset.pick);c.closest(".ps-row").classList.toggle("sel",c.checked);selBar()});
+      el("selClear").onclick=()=>{picked.clear();draw()};
+      el("selGo").onclick=async()=>{const b=el("selGo");b.disabled=true;try{await markPickup([...picked],true)}finally{b.disabled=false}};
+      el("list").addEventListener("click",async e=>{const b=e.target.closest("[data-unpick]");if(b){b.disabled=true;try{await markPickup([b.dataset.unpick],false)}finally{b.disabled=false}}});
       el("list").addEventListener("click",e=>{
         if(e.target.closest("[data-more]")){more+=60;draw();return}
         if(e.target.closest("[data-tosaved]")){chip="";setTab("saved");return}
