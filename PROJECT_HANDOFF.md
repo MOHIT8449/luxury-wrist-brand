@@ -1,5 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## RTGS form for Sales Head (24 Dec 2026)
+
+- Mohit: Sales Head must be able to use the bank RTGS form too. Role `manager` added in the menu (`erp-shell.js`), the page check (`rtgs-form.html`) and `lwb_rtgs_can()` (`lwb_rtgs_form_setup.sql`, edited, re-runs on merge).
+- Same rights as Accounts: saved parties, "Our account", print, printed forms of the last 60 days. No other Accounts page was opened.
+- Test: `tests/rtgs-form`.
+
 ## Android app: location notice before the permission (23 Dec 2026)
 
 - Google Play wants a clear notice in the app before background location ("Allow all the time") is asked; the app had none since 21 Nov.
