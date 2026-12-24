@@ -1,5 +1,10 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 24 December 2026 - Shop Location + Photo for one chosen driver (Mohit)
+Mohit: driver Diken Soliya gets the same access as Dhruv Trivedi. `lwb_party_shop_role()` now returns `helper` for a driver too, only when the page is ticked for that login.
+A ticked driver's locations (page and own trips) wait for the Sales Head and clear the party from Pending; other drivers' pins work as before. `lwb_party_shop_saver()` keeps shops saved by a driver as saved after the tick is removed.
+Tests: `tests/party-shop-task`, `tests/party-loc-confirm`.
+
 ## RTGS form: optional amount, day and last 2 cheque digits (24 Dec 2026)
 
 - Mohit (voice): amount, the first 2 digits of the date (day) and the last 2 digits of the cheque number are optional; everything else is required.
