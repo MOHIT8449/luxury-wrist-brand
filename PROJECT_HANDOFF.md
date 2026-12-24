@@ -1,5 +1,25 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Reports: A4 PDF, A4 print, tick many, rate-wise (24 Dec 2026)
+
+- Mohit: sales by salesman, party, SKU and rate, any way he wants. `reports.html?r=sales&v=rate`: one row per SKU and PO rate with qty, amount, POs and party names; "SKUs with 2+ rates" on top. No SQL.
+- Filters with an "All …" label are tick lists (many choices, search, Tick all, Clear) on every built-in report; `F[k]` is an array, `pick(k,value)` checks it. One person ticked in a day-wise report also shows party names.
+- `report-pdf.js` (`LWBReportPdf`): PDF button = real A4 PDF with pdf-lib and Roboto (`assets/fonts/roboto-*.ttf`, Apache 2.0): portrait, landscape when the columns do not fit, a month stays on one sheet. Print = the same table as A4 HTML. `sheet()` in `reports.html` builds the model from the report on screen, with the chosen filters written on top.
+- Every Sales view has an SKU filter; party and SKU stay chosen when switching reports. Test: `tests/reports-daywise`.
+
+## Reports: day-wise sales by salesman (24 Dec 2026)
+
+- Mohit: pull the day-wise salesman sales any time, plus Office together, plus sale by the party's salesman. `reports.html`, group "Sales Report" (top 3 lines), no SQL. One row per day, one column per person, no-sale days red 0 (Sundays grey, not counted).
+- `v=dp` who took the PO (same rule as the daily WhatsApp sales report). `v=do` same, but everyone who is not a field salesman (Sales Heads, Admin) is one Office column. `v=da` the field salesman assigned to the party now, whoever took the PO; no salesman = Vacant.
+- Differs from the older Salesman-wise view, which credits the party's salesman and falls back to who took the PO.
+- Amount = PO total shared over its lines, qty = approved else ordered. A person can be picked alone (then party names show per day). Excel has the total rows.
+- Test: `tests/reports-daywise`.
+
+## 24 December 2026 - Shop Location + Photo for one chosen driver (Mohit)
+Mohit: driver Diken Soliya gets the same access as Dhruv Trivedi. `lwb_party_shop_role()` now returns `helper` for a driver too, only when the page is ticked for that login.
+A ticked driver's locations (page and own trips) wait for the Sales Head and clear the party from Pending; other drivers' pins work as before. `lwb_party_shop_saver()` keeps shops saved by a driver as saved after the tick is removed.
+Tests: `tests/party-shop-task`, `tests/party-loc-confirm`.
+
 ## RTGS form: optional amount, day and last 2 cheque digits (24 Dec 2026)
 
 - Mohit (voice): amount, the first 2 digits of the date (day) and the last 2 digits of the cheque number are optional; everything else is required.
