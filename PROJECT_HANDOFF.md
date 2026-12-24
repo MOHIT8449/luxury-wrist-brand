@@ -11,6 +11,13 @@
 - Tally bill name of these POs stays CASH SALE. A proper party made later: Party groups, put `BUYER NAME (mobile)` under it.
 - Test: `tests/cash-sale-dues`.
 
+## Order change approval: change already on the PO (24 Dec 2026)
+
+- Mohit: LXY-00836 and LXY-00704 were stuck in Order change approval. Accounts asked, the Sales Head made the same change with Edit PO, so Approve stopped with STALE.
+- `lwb_bill_change_already_on_po_fix.sql`: `lwb_bill_change_on_po(change)`; `lwb_bill_change_apply` then only closes the request (no second stock move, bill moves only when still at the old value). A Tally bill within Rs 5 of the new value counts as already changed (round off). Any other PO difference is still STALE.
+- `approvals.js` popup shows "Already on the PO". `approvals.html`: popup style `.cv` also hit the menu arrows (white dots), now `.cv-back .cv`.
+- Tests: `tests/bill-change` (SQL), `tests/approvals-change` (browser).
+
 ## Round off of ₹1: gate match and Billing (24 Dec 2026)
 
 - Mohit (voice): a ₹1 round off difference stops a bill. Seen live on 23 Dec, LXY-01468: paper bill 74,744, Accounts had 74,745, the gate said "does not match".
