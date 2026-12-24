@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Reports: day-wise sales by salesman (24 Dec 2026)
+
+- Mohit: pull the day-wise salesman sales any time, plus Office together, plus sale by the party's salesman. `reports.html`, Sales, no SQL. One row per day, one column per person, no-sale days red 0 (Sundays grey, not counted).
+- `v=dp` who took the PO (same rule as the daily WhatsApp sales report). `v=do` same, but everyone who is not a field salesman (Sales Heads, Admin) is one Office column. `v=da` the field salesman assigned to the party now, whoever took the PO; no salesman = Vacant.
+- Differs from the older Salesman-wise view, which credits the party's salesman and falls back to who took the PO.
+- Amount = PO total shared over its lines, qty = approved else ordered. A person can be picked alone (then party names show per day). Excel has the total rows.
+- Test: `tests/reports-daywise`.
+
 ## 24 December 2026 - Shop Location + Photo for one chosen driver (Mohit)
 Mohit: driver Diken Soliya gets the same access as Dhruv Trivedi. `lwb_party_shop_role()` now returns `helper` for a driver too, only when the page is ticked for that login.
 A ticked driver's locations (page and own trips) wait for the Sales Head and clear the party from Pending; other drivers' pins work as before. `lwb_party_shop_saver()` keeps shops saved by a driver as saved after the tick is removed.

@@ -13,7 +13,7 @@
   <script src="sales-common.js"></script>
   <!-- Reports (Mohit, 24 Nov 2026): one place for every report of the ERP.
        Hub = every report, grouped and searchable; a report that already has its own page opens that page (↗).
-       Reports with no page before are built here (?r=<id>): Sales register / day / party / SKU / salesman,
+       Reports with no page before are built here (?r=<id>): Sales register / day / party / SKU / salesman / day × person,
        Purchase SKU / supplier, Expenses head-wise, Cash In / Out register.
        Dates and brand follow the top bar (erp-period.js / brand-filter.js); each report has its own filters,
        search, sort (tap a column), Excel and Print. Read only, no SQL: orders + order_items, lwb_goods_inward(+_items),
@@ -80,6 +80,11 @@
     .rp-share i{display:block;height:100%;background:var(--erp-blue)}
     .rp-more{padding:8px;text-align:center}
     .rp-note{font-size:12px;color:var(--erp-muted);margin:6px 2px 0}
+    /* day × person */
+    .dm th,.dm td{padding-left:7px;padding-right:7px}
+    .dm td.dd{white-space:nowrap}.dm td.dd i{font-style:normal;font-weight:500;color:var(--erp-muted);font-size:12px}
+    .dm .dz{color:#c62828;font-weight:700}.dm .dz.s{color:var(--erp-muted);font-weight:500}.dm .ok{color:var(--erp-green)}
+    .dm tr.sun td{background:#f1f3f5}.dm td.vac{color:var(--erp-amber);font-weight:700}
     @media(max-width:900px){.rp-kpis{grid-template-columns:1fr 1fr}}
     @media(max-width:640px){
       .rp-find{width:100%}
@@ -101,6 +106,9 @@
       .rp-t td.ph{display:none}
       .rp-t tfoot tr{background:#f4f6f8}
       .rp-t td:empty{display:none}
+      .dm{display:flex!important;flex-direction:column}.dm tfoot{order:-1;border-bottom:2px solid var(--erp-line)}
+      .dm td.dd{grid-column:span 2;order:-2;align-self:center}.dm td.dd::before{display:none!important}.dm td.tt{order:-1}
+      .dm tfoot td{border:0}.dm tfoot td.w{order:-3}.dm td.nm{order:3;white-space:normal}
     }
     @media print{.erp-top,.erp-side,.rp-back,.rp-filt,.rp-views,.rp-more,.erp-quick{display:none!important}.rp-t{font-size:11px}}
   </style>
@@ -146,6 +154,9 @@
         {id:"sales",v:"party",t:"Party-wise Sales",d:"Who bought how much, share %, last PO",r:"admin manager accounts"},
         {id:"sales",v:"sku",t:"SKU-wise Sales",d:"Item qty (IC / CS), average rate, amount",r:"admin manager accounts"},
         {id:"sales",v:"sm",t:"Salesman-wise Sales",d:"POs, parties, qty and amount per salesman",r:"admin manager accounts"},
+        {id:"sales",v:"dp",t:"Day-wise by Person",d:"Every day × every person who took the PO, no-sale days in red",r:"admin manager accounts"},
+        {id:"sales",v:"do",t:"Day-wise: Office + Salesmen",d:"Sales Heads and Admin together as Office, each salesman separate",r:"admin manager accounts"},
+        {id:"sales",v:"da",t:"Day-wise by Assigned Salesman",d:"Sale goes to the party's salesman; party without salesman = Vacant",r:"admin manager accounts"},
         {h:"sales-tracking.html",t:"Target & Margin (Sales Tracking)",d:"Target vs achieved, SKU margin, no-order parties",r:"admin manager"},
         {h:"party-buying.html",t:"Party Buying / Not Buying",d:"Never bought, stopped, not in N days",r:"admin manager"},
         {h:"party-calls.html#report",t:"Party Call Report",d:"Calls, results, why no order",r:"admin manager"},
@@ -223,8 +234,8 @@
     const qtxt=x=>{const a=[];if(Math.round(x.ic*10))a.push(fmt(x.ic)+" IC");if(Math.round(x.cs*10)||!a.length)a.push(fmt(x.cs)+" CS");return a.join(" · ")};
     const addQ=(x,q,u)=>{if(u==="BOX")x.ic+=q;else x.cs+=q};
     const REP={
-      sales:{t:"Sales",views:[["reg","Register (PO-wise)"],["day","Day-wise"],["party","Party-wise"],["sku","SKU-wise"],["sm","Salesman-wise"]],
-        filters:()=>[
+      sales:{t:"Sales",views:[["reg","Register (PO-wise)"],["day","Day-wise"],["party","Party-wise"],["sku","SKU-wise"],["sm","Salesman-wise"],["dp","Day × Person"],["do","Day × Office"],["da","Day × Assigned"]],
+        filters:()=>DAYP[view]?[["pp","Everyone",dayPeople()],["party","All parties",uniq(brandOrders().map(o=>o.customer_name))],["show","",[["both","Amount + Qty"],["amt","Amount only"],["qty","Qty only"]]]]:[
           ["party","All parties",uniq(brandOrders().map(o=>o.customer_name))],
           ["sm","All salesmen",uniq(brandOrders().map(o=>o.sm))],
           ["st","",SALES_ST],
@@ -246,14 +257,19 @@
     let R=null,view="",D={},F={},sortBy=null,sortUp=false,shown=300,cur=null;
 
     async function loadSales(P){
-      const [orders,team,pa]=await Promise.all([S.orders(P.from,P.to),client.rpc("lwb_sales_team").then(r=>r.error?[]:r.data||[],()=>[]),
-        client.rpc("lwb_party_activity").then(r=>r.error?[]:r.data||[],()=>[])]);
+      const [orders,teamR,paR]=await Promise.all([S.orders(P.from,P.to),client.rpc("lwb_sales_team").then(r=>r.error?null:r.data||[],()=>null),
+        client.rpc("lwb_party_activity").then(r=>r.error?null:r.data||[],()=>null)]);
+      const team=teamR||[],pa=paR||[];
       const items=await S.inChunks("order_items","order_id",orders.map(o=>o.id),"order_id,sku_name,ordered_qty,approved_qty,loaded_qty,rate");
       const tm=new Map(team.map(t=>[t.user_id,t.full_name])),pm=new Map(pa.map(p=>[key(p.customer_name),p]));
+      // Day-wise views: who took the PO (same as the daily WhatsApp sales report), and the party's assigned field salesman.
+      const field=new Set(team.filter(t=>t.role!=="manager").map(t=>key(t.full_name))),asg=new Map();
+      for(const p of pa)if(p.salesman_name&&field.has(key(p.salesman_name)))asg.set(key(p.customer_name),key(p.salesman_name));
+      for(const o of orders){o.taker=key(o.sales_person)||key(tm.get(o.created_by))||"NOT SET";o.assigned=asg.get(key(o.customer_name))||VACANT}
       for(const o of orders){const p=pm.get(key(o.customer_name));o.day=istDay(o.order_date||o.created_at);
         o.sm=(p&&p.salesman_name)||tm.get(o.created_by)||String(o.sales_person||"").trim()||"Office";o.city=p?p.city||"":"";o.lines=[]}
       const by=new Map(orders.map(o=>[o.id,o]));for(const it of items){const o=by.get(it.order_id);if(o)o.lines.push(it)}
-      return {orders};
+      return {orders,team,field,ok:!!(teamR&&paR)};
     }
     async function loadPurchase(P){
       const out=[];for(let p=0;p<20;p++){const r=await client.from("lwb_goods_inward").select("*").gte("received_date",P.from).lte("received_date",P.to).order("received_date").range(p*1000,p*1000+999);
@@ -269,11 +285,72 @@
       const lines=((r.data&&r.data.lines)||[]).filter(l=>["IN","OUT","DEPOSIT","WITHDRAW"].includes(l.kind)&&String(l.status||"").toUpperCase()!=="CANCELLED");
       return {lines};
     }
+    /* ---------- Day-wise sales, one column per person (Mohit, 24 Dec 2026) ----------
+       dp: who took the PO · do: same, Sales Heads + Admin together as OFFICE · da: the party's assigned salesman, else VACANT.
+       Same counting as the daily WhatsApp sales report: IST order day, approved else ordered qty, PO total shared over its lines. */
+    const DAYP={dp:1,do:1,da:1},OFFICE="OFFICE",VACANT="VACANT";
+    const personOf=o=>view==="da"?o.assigned:view==="do"&&!D.sales.field.has(o.taker)?OFFICE:o.taker;
+    // Sales Heads, salesmen, then anyone else; OFFICE first, VACANT last.
+    function dayPeople(){
+      const team=D.sales.team.filter(t=>t.active),list=view==="do"?[OFFICE]:[];
+      if(view==="dp")list.push(...team.filter(t=>t.role==="manager").map(t=>key(t.full_name)));
+      list.push(...team.filter(t=>t.role!=="manager").map(t=>key(t.full_name)));
+      const more=uniq(D.sales.orders.map(personOf)).filter(n=>n!==VACANT&&!list.includes(n));
+      return [...new Set([...list,...more,...(view==="da"?[VACANT]:[])])];
+    }
+    function buildDays(){
+      if(!D.sales.ok)return {fail:"Could not load the salesman list. Tap Refresh."};
+      const brand=BB.get(),map=D.skuMap,show=F.show||"both",P=period(),all=dayPeople();
+      const zero=()=>({ic:0,cs:0,amt:0,pos:0,parties:new Set()}),add=(a,x)=>{a.ic+=x.ic;a.cs+=x.cs;a.amt+=x.amt;a.pos++;a.parties.add(x.party)};
+      const X=[];
+      for(const o of D.sales.orders){
+        if(F.party&&o.customer_name!==F.party||String(o.status||"").toLowerCase()==="deleted")continue;
+        const x={day:o.day,who:personOf(o),party:String(o.customer_name||"").trim(),ic:0,cs:0,amt:0};if(F.pp&&x.who!==F.pp)continue;
+        let mine=0,full=0;
+        for(const it of o.lines){const q=S.lineQty(it,o,"booked"),a=q*num(it.rate);full+=a;
+          if(brand&&(!map||map.get(S.skuKey(it.sku_name))!==brand))continue;mine+=a;addQ(x,q,unitOf(it.sku_name))}
+        if(full)x.amt=num(o.total_amount)*mine/full;
+        else if(!o.lines.length&&!brand){x.cs=num(o.total_qty);x.amt=num(o.total_amount)}
+        if(x.ic||x.cs||x.amt)X.push(x);
+      }
+      // Every day of the chosen dates up to today, so a day without sale shows too. Very long periods start at the first PO.
+      const today=S.isoDay(new Date()),to=P.to<today?P.to:today,first=X.reduce((a,x)=>x.day<a?x.day:a,to);
+      let from=P.from;if(S.daysBetween(from,to)>400&&first>from)from=first;
+      const rows=[],byDay=new Map();
+      for(let t=Date.parse(from+"T00:00:00Z"),e=Date.parse(to+"T00:00:00Z");t<=e;t+=864e5){
+        const d=new Date(t),r={day:d.toISOString().slice(0,10),wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getUTCDay()],p:{},tot:zero()};r.sun=r.wd==="Sun";byDay.set(r.day,r);rows.push(r)}
+      const sum={},T=zero();
+      for(const x of X){const r=byDay.get(x.day);if(!r)continue;add(r.p[x.who]=r.p[x.who]||zero(),x);add(r.tot,x);add(sum[x.who]=sum[x.who]||zero(),x);add(T,x)}
+      const people=F.pp?[F.pp]:all.filter(n=>sum[n]),quiet=F.pp?[]:all.filter(n=>!sum[n]&&n!==VACANT);
+      const nm=n=>n===OFFICE?"Office":n===VACANT?"Vacant":n.split(" ").map(w=>w.charAt(0)+w.slice(1).toLowerCase()).join(" ");
+      const firsts=people.map(n=>nm(n).split(" ")[0]),head=n=>{const f=nm(n).split(" ")[0];return firsts.filter(x=>x===f).length>1?nm(n):f};
+      const val=g=>show==="qty"?g.ic+g.cs:g.amt,html=(g,sun)=>!g||!g.pos?'<span class="'+(sun?"dz s":"dz")+'">0</span>':show==="qty"?qtxt(g):rs(g.amt)+(show==="both"?"<small>"+qtxt(g)+"</small>":"");
+      const units=[["IC","ic"],["CS","cs"]].filter(u=>Math.round(T[u[1]]*10));
+      const xl=(t,g)=>[...(show==="qty"?[]:[[t+" ₹",x=>Math.round(num((g(x)||{}).amt))]]),...(show==="amt"?[]:units.map(u=>[t+" "+u[0],x=>Math.round(num((g(x)||{})[u[1]])*100)/100]))];
+      const fold=rs=>f=>{const g=zero();for(const r of rs){const v=f(r);if(v){g.ic+=v.ic;g.cs+=v.cs;g.amt+=v.amt;g.pos+=v.pos}}return g};
+      for(const r of rows){people.forEach((n,i)=>r["p"+i]=r.p[n]?val(r.p[n]):0);r.t=val(r.tot);r.np=r.tot.parties.size;r.pos=r.tot.pos;r.names=[...r.tot.parties].join(", ")}
+      const list=rows.filter(r=>match(dmy(r.day),r.wd,F.pp?r.names:""));
+      const DAY={t:"Date",k:"day",cls:"m",w:"dd",v:x=>dmy(x.day)+" <i>"+x.wd+"</i>",x:[["Date",x=>dmy(x.day)],["Day",x=>x.wd]]};
+      const cols=[DAY,...(F.pp?[{t:"POs",k:"pos",n:1,sum:1},{t:"Parties",k:"np",n:1}]:people.map((n,i)=>({t:head(n),k:"p"+i,n:1,cls:n===VACANT?"vac":"",g:x=>x.p[n],v:x=>html(x.p[n],x.sun),x:xl(nm(n),x=>x.p[n])}))),
+        {t:F.pp?"Sale":"Total",k:"t",n:1,cls:"amt",w:"tt",g:x=>x.tot,v:x=>html(x.tot,x.sun),x:xl("Total",x=>x.tot)},
+        ...(F.pp?[{t:"Party names",k:"names",w:"w",cls:"mut nm",v:x=>esc(x.names)}]:[])];
+      const sold=f=>list.filter(r=>{const g=f(r);return g&&g.pos}).length,none=f=>list.filter(r=>{const g=f(r);return !r.sun&&!(g&&g.pos)}).length;
+      const foot=[["Total",c=>html(fold(list)(c.g))],["Days with sale",c=>'<span class="ok">'+sold(c.g)+"</span>"],["No sale (Sundays not counted)",c=>{const n=none(c.g);return n?'<span class="dz">'+n+"</span>":"0"}]];
+      // Excel: the same three rows at the bottom.
+      const xfoot=[["Total",(c,f)=>f({p:c.xs.p,tot:c.xs.tot})],["Days with sale",(c,f,i)=>i?"":sold(c.g)],["No sale (Sundays not counted)",(c,f,i)=>i?"":none(c.g)]].map(([t,fn])=>cols.flatMap(c=>c===DAY?[t,""]:c.g?c.x.map(([,f],i)=>fn({g:c.g,xs:{p:Object.fromEntries(people.map(n=>[n,fold(list)(r=>r.p[n])])),tot:fold(list)(r=>r.tot)}},f,i)):[t==="Total"&&c.k==="pos"?list.reduce((a,r)=>a+r.pos,0):""]));
+      const share=g=>T.amt?Math.round(num((g||{}).amt)/T.amt*100)+"% of sale":"",vac=sum[VACANT],off=sum[OFFICE],best=people.slice().sort((a,b)=>num((sum[b]||{}).amt)-num((sum[a]||{}).amt))[0];
+      const third=!F.pp&&view==="da"?["Vacant parties",short(vac?vac.amt:0),fmt(vac?vac.parties.size:0)+" without salesman · "+share(vac),vac?"r":""]:!F.pp&&view==="do"?["Office",short(off?off.amt:0),share(off),""]:F.pp?["Parties",fmt(T.parties.size),"bought in these dates",""]:["Highest",best?esc(nm(best)):"—",best?short(sum[best].amt):"","g"];
+      const nos=none(r=>r.tot);
+      return {kpis:[["Sales amount",short(T.amt),fmt(T.pos)+" POs","b"],["Quantity",qtxt(T),"Booked qty",""],third,["Days with no sale",fmt(nos),"Sundays not counted",nos?"r":"g"]],
+        rows:list,def:["day",true],cols,foot,xfoot,tcls:"dm",rc:x=>x.sun?"sun":"",
+        note:(view==="da"?"Sale is counted for the salesman assigned to the party now, whoever took the PO. Party without a salesman is in Vacant.":view==="do"?"Office = Sales Heads and Admin together. Counted by who took the PO.":"Counted by who took the PO, same as the daily WhatsApp sales report.")+(quiet.length?" No sale in these dates: "+quiet.map(nm).join(", ")+".":"")};
+    }
     const NOT_EXPENSE=/^(supplier payment|contra\b.*|asset purchase|gst \/ tax paid|friend swap|cash difference|damaged cash|party refund)$/i;   // same rule as Finance Home
 
     // Every view returns {cols:[{t,k,n,cls,sum,fmt,ph,w}], rows:[obj], kpis:[[label,value,sub,cls]], note}
     const match=(...v)=>{const q=key(el("q").value);return !q||key(v.join(" ")).includes(q)};
     function buildSales(){
+      if(DAYP[view])return buildDays();
       const brand=BB.get(),basis=F.basis||"booked",map=D.skuMap;
       const orders=D.sales.orders.filter(o=>(!F.party||o.customer_name===F.party)&&(!F.sm||o.sm===F.sm)&&(!F.st||stGroup(o.status)===F.st));
       const L=[],O=[];
@@ -385,13 +462,16 @@
       if(D.err){el("box").innerHTML='<div class="sl-msg">'+esc(D.err)+"</div>";el("kpis").innerHTML="";return}
       if(!D[R.key]){el("box").innerHTML='<div class="erp-empty">Loading…</div>';return}
       cur=R.def.build();
+      if(cur.fail){el("box").innerHTML='<div class="sl-msg">'+esc(cur.fail)+"</div>";el("kpis").innerHTML="";cur=null;return}
       el("kpis").innerHTML=cur.kpis.map(k=>'<div class="rp-k '+(k[3]||"")+'"><span>'+esc(k[0])+"</span><b>"+k[1]+"</b>"+(k[2]?"<small>"+esc(k[2])+"</small>":"")+"</div>").join("");
       const rows=sorted(cur.rows),[sk,su]=sortBy||cur.def;
-      let h='<table class="rp-t" data-cf-off><thead><tr>'+cur.cols.map((c,i)=>'<th data-sort="'+c.k+'" class="'+(c.n?"n ":"")+(c.ph?"ph ":"")+(c.k===sk?"s"+(su?" up":""):"")+'">'+esc(c.t)+"</th>").join("")+"</tr></thead><tbody>";
-      h+=rows.slice(0,shown).map(x=>"<tr>"+cur.cols.map(c=>'<td data-l="'+esc(c.t)+'" class="'+[c.n?"n":"",c.cls||"",c.w||"",c.ph?"ph":""].join(" ").trim()+'">'+cell(c,x)+"</td>").join("")+"</tr>").join("");
+      let h='<table class="rp-t '+(cur.tcls||"")+'" data-cf-off><thead><tr>'+cur.cols.map((c,i)=>'<th data-sort="'+c.k+'" class="'+(c.n?"n ":"")+(c.ph?"ph ":"")+(c.k===sk?"s"+(su?" up":""):"")+'">'+esc(c.t)+"</th>").join("")+"</tr></thead><tbody>";
+      h+=rows.slice(0,shown).map(x=>"<tr"+(cur.rc&&cur.rc(x)?' class="'+cur.rc(x)+'"':"")+">"+cur.cols.map(c=>'<td data-l="'+esc(c.t)+'" class="'+[c.n?"n":"",c.cls||"",c.w||"",c.ph?"ph":""].join(" ").trim()+'">'+cell(c,x)+"</td>").join("")+"</tr>").join("");
       if(!rows.length)h+='<tr><td colspan="'+cur.cols.length+'" class="w"><div class="erp-empty">Nothing in these dates / filters.</div></td></tr>';
       h+="</tbody>";
-      if(rows.length){
+      if(rows.length&&cur.foot){
+        h+="<tfoot>"+cur.foot.map(([t,f],n)=>"<tr>"+cur.cols.map((c,i)=>i===0?'<td class="w">'+esc(t)+"</td>":c.g?'<td data-l="'+esc(c.t)+'" class="n '+(c.cls||"")+" "+(c.w||"")+'">'+f(c)+"</td>":c.sum&&!n?'<td data-l="'+esc(c.t)+'" class="n">'+fmt(rows.reduce((a,x)=>a+num(x[c.k]),0))+"</td>":"<td></td>").join("")+"</tr>").join("")+"</tfoot>";
+      }else if(rows.length){
         h+="<tfoot><tr>"+cur.cols.map((c,i)=>{
           if(i===0)return '<td class="w">Total · '+fmt(rows.length)+" rows</td>";
           if(c.k==="q")return '<td data-l="Qty" class="n">'+qtxt(rows.reduce((a,x)=>(a.ic+=num(x.ic),a.cs+=num(x.cs),a),{ic:0,cs:0}))+"</td>";
@@ -414,8 +494,9 @@
       el("rTitle").textContent=R.def.t+" · "+(R.def.views.find(v=>v[0]===view)||[])[1];
       document.title=el("rTitle").textContent+" | Reports";
     }
+    const period=()=>window.LWBPeriod?LWBPeriod.get():{from:S.isoDay(new Date()),to:S.isoDay(new Date())};
     function when(){
-      const P=window.LWBPeriod?LWBPeriod.get():{from:S.isoDay(new Date()),to:S.isoDay(new Date())};
+      const P=period();
       el("when").innerHTML="📅 <b>"+dmy(P.from)+(P.from!==P.to?" – "+dmy(P.to):"")+"</b>"+(BB.get()?" · <b>"+esc(BB.name(BB.get()))+"</b>":" · All brands");
       return P;
     }
@@ -428,7 +509,7 @@
       if(!cur)return;const rows=sorted(cur.rows),P=when(),head=[],get=[];
       for(const c of cur.cols){if(c.x)for(const [t,f] of c.x){head.push(t);get.push(f)}else{head.push(c.t);get.push(x=>c.k==="day"||c.k==="last"?dmy(x[c.k]):c.money||c.n?Math.round(num(x[c.k])*100)/100:String(x[c.k]==null?"":x[c.k]))}}
       const title=el("rTitle").textContent+" · "+dmy(P.from)+" to "+dmy(P.to)+(BB.get()?" · "+BB.name(BB.get()):"");
-      try{await S.excel(el("rTitle").textContent.replace(/[^\w]+/g,"-")+"-"+P.from+"-to-"+P.to,[{name:R.def.t,title,head,rows:rows.map(x=>get.map(f=>f(x)))}])}
+      try{await S.excel(el("rTitle").textContent.replace(/[^\w]+/g,"-")+"-"+P.from+"-to-"+P.to,[{name:R.def.t,title,head,rows:[...rows.map(x=>get.map(f=>f(x))),...(cur.xfoot||[])]}])}
       catch(e){await alert("Excel export failed: "+e.message)}
     }
     function open(id,v,push){
@@ -457,7 +538,7 @@
       el("groups").addEventListener("click",e=>{const a=e.target.closest("a[data-r]");if(!a)return;e.preventDefault();open(a.dataset.r,a.dataset.v,true)});
       el("back").onclick=()=>{history.pushState(null,"","reports.html");fromUrl()};
       window.addEventListener("popstate",fromUrl);
-      el("views").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;view=b.dataset.view;sortBy=null;shown=300;history.replaceState(null,"","reports.html?r="+R.key+"&v="+view);drawViews();if(D[R.key])drawFilters();draw()});
+      el("views").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;if(DAYP[view]||DAYP[b.dataset.view])F=DAYP[view]&&DAYP[b.dataset.view]?{party:F.party,show:F.show}:{};view=b.dataset.view;sortBy=null;shown=300;history.replaceState(null,"","reports.html?r="+R.key+"&v="+view);drawViews();if(D[R.key])drawFilters();draw()});
       el("filters").addEventListener("change",e=>{const s=e.target.closest("[data-f]");if(!s)return;F[s.dataset.f]=s.value;shown=300;draw()});
       let qt=0;el("q").addEventListener("input",()=>{clearTimeout(qt);qt=setTimeout(()=>{shown=300;draw()},200)});
       el("box").addEventListener("click",e=>{
