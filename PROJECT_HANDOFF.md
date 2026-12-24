@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## RTGS form: optional amount, day and last 2 cheque digits (24 Dec 2026)
+
+- Mohit (voice): amount, the first 2 digits of the date (day) and the last 2 digits of the cheque number are optional; everything else is required.
+- Blank parts print as empty boxes / lines to write by hand. The date is now DD / MM / YYYY boxes: month and year are filled, the day starts blank. Cheque number takes 4 or 6 digits.
+- Now also required: our branch and phone, beneficiary branch and address. Bank charges stay optional (the bank fills them).
+- `lwb_rtgs_form_setup.sql`: `lwb_rtgs_print.amount` may be null, `no_day` = day left blank (`pay_date` then holds the 1st). Print sends `YYYY-MM` for a blank day.
+- Test: `tests/rtgs-form`.
+
 ## App link with a picture for WhatsApp (24 Dec 2026)
 
 - Mohit: the app link must show a picture and "LWB ERP" on WhatsApp, nothing else. A Google Play testing link has no picture of ours.
