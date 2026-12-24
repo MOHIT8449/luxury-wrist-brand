@@ -84,6 +84,8 @@ await db.exec(await sql('lwb_bill_change_po_note_setup.sql'));
 await db.exec(await sql('lwb_bill_change_po_note_setup.sql'));  // safe to run again
 await db.exec(await sql('lwb_bill_change_loaded_later_fix.sql'));
 await db.exec(await sql('lwb_bill_change_loaded_later_fix.sql'));  // safe to run again
+await db.exec(await sql('lwb_bill_change_already_on_po_fix.sql'));
+await db.exec(await sql('lwb_bill_change_already_on_po_fix.sql'));  // safe to run again
 await db.exec('GRANT USAGE ON SCHEMA public,auth TO authenticated; GRANT SELECT,UPDATE ON orders TO authenticated');
 
 const today=(await db.query("select (now() at time zone 'Asia/Kolkata')::date::text d")).rows[0].d;
@@ -195,7 +197,7 @@ test('Stale request refused; Admin own change applied at once; checks',async()=>
  await as('accounts');
  let j=await its(o);
  const r=await req(o,j.items.map(i=>({item_id:i.item_id,sku_name:i.sku_name,qty:Number(i.qty)+(i.sku_name==='MAAZA 600'?1:0),rate:Number(i.rate)})));
- await db.query("update order_items set loaded_qty=3 where order_id=$1 and sku_name='MAAZA 600'",[o]);
+ await db.query("update order_items set loaded_qty=4 where order_id=$1 and sku_name='MAAZA 600'",[o]);
  await as('admin');
  await assert.rejects(decide(r.id,true),/STALE/);
  await db.query("update order_items set loaded_qty=2 where order_id=$1 and sku_name='MAAZA 600'",[o]);
@@ -323,6 +325,49 @@ test('Asked before loading, loaded with another qty since: clear send-back messa
  await as('admin');
  await assert.rejects(decide(r.id,true),/asked before loading, and MAAZA 600 was loaded 8 \(not 10\)/);
  assert.equal((await db.query('select status,qty_col from lwb_bill_changes where id=$1',[r.id])).rows[0].qty_col,'approved_qty');
+});
+
+// ---- 24 Dec 2026 (LXY-00836, LXY-00704): the Sales Head made the same change with Edit PO before the approval ----
+test('Same change already on the PO: Approve closes the request, PO, stock and bill stay',async()=>{
+ const p=(await db.query("insert into orders(order_no,customer_name,status) values('LXY-00836','SHREE DEV NARAYAN','approved') returning id")).rows[0].id;
+ await db.query("insert into order_items(order_id,sku_name,ordered_qty,approved_qty,rate) values ($1,'MAAZA 600',10,10,475),($1,'THUMS UP 250',20,20,455),($1,'THUMS UP 740',30,30,410)",[p]);
+ await as('accounts');
+ const j=await its(p),id=n=>j.items.find(i=>i.sku_name===n).item_id;
+ // Maaza removed, THUMS UP 250 fewer cases and new rate, THUMS UP 740 same
+ const r=await req(p,[{item_id:id('THUMS UP 250'),sku_name:'THUMS UP 250',qty:15,rate:460},{item_id:id('THUMS UP 740'),sku_name:'THUMS UP 740',qty:30,rate:410}],'Qty change before loading');
+ await saveBill(p,'T836',19201);  // Tally round off: Rs 1 more
+ const bill=Number((await inv(p)).a);
+ // only one of the two lines done: still refused
+ await db.query("update orders set status='loaded' where id=$1",[p]);
+ await db.query("delete from order_items where order_id=$1 and sku_name='MAAZA 600'",[p]);
+ await db.query("update order_items set loaded_qty=approved_qty where order_id=$1",[p]);
+ await as('admin');
+ await assert.rejects(decide(r.id,true),/STALE/);
+ await db.query("update order_items set loaded_qty=15,rate=460 where order_id=$1 and sku_name='THUMS UP 250'",[p]);
+ const d=await decide(r.id,true);
+ assert.equal(d.status,'APPROVED');assert.equal(d.bill.already,true);
+ assert.deepEqual(await items(p),[{sku_name:'THUMS UP 250',a:15,l:15,r:'460'},{sku_name:'THUMS UP 740',a:30,l:30,r:'410'}]);
+ assert.deepEqual((await head(p)).slice(0,2),[45,19200]);
+ assert.equal(bill,19201);assert.equal(Number((await inv(p)).a),19201);
+ assert.deepEqual(await moves(p),[]);
+});
+
+test('Same change already on the PO, Tally bill still old: only the bill follows; no Tally bill: just closes',async()=>{
+ for(const [no,bill,want] of [['LXY-00704',175501,148501],['LXY-00705',null,null],['LXY-00706',160000,160000]]){
+  const p=(await db.query("insert into orders(order_no,customer_name,status) values($1,'SHREE JAGDISH TRADER','approved') returning id",[no])).rows[0].id;
+  await db.query("insert into order_items(order_id,sku_name,ordered_qty,approved_qty,rate) values ($1,'THUMS UP 250',390,390,450)",[p]);
+  await as('accounts');
+  const j=await its(p);
+  const r=await req(p,[{item_id:j.items[0].item_id,sku_name:'THUMS UP 250',qty:330,rate:450}],'Qty change before loading');
+  if(bill)await saveBill(p,'T'+no,bill);
+  await db.query("update order_items set approved_qty=330,loaded_qty=330 where order_id=$1",[p]);
+  await db.query("update orders set status='loaded' where id=$1",[p]);
+  await as('admin');
+  assert.equal((await decide(r.id,true)).status,'APPROVED');
+  assert.deepEqual((await items(p)).map(i=>[i.a,i.l]),[[330,330]]);
+  if(bill)assert.equal(Number((await inv(p)).a),want);
+  assert.deepEqual(await moves(p),[]);
+ }
 });
 
 // ---------------------------------------------------------------------------------------------------------------
