@@ -51,6 +51,18 @@ CREATE TABLE IF NOT EXISTS public.lwb_rtgs_print (
   printed_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS lwb_rtgs_print_at_idx ON public.lwb_rtgs_print (printed_at DESC);
+-- Mohit, 24 Dec 2026: amount, day of the date and last 2 cheque digits may be left blank (written by hand on the
+-- paper). no_day = the day was blank; pay_date then holds the 1st of that month. Only changed when still needed.
+DO $do$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'lwb_rtgs_print' AND column_name = 'no_day') THEN
+    ALTER TABLE public.lwb_rtgs_print
+      ADD COLUMN no_day boolean NOT NULL DEFAULT false,
+      ALTER COLUMN amount DROP NOT NULL,
+      DROP CONSTRAINT IF EXISTS lwb_rtgs_print_cheque_check,
+      ADD CONSTRAINT lwb_rtgs_print_cheque_check CHECK (cheque ~ '^[0-9]{4}([0-9]{2})?$');
+  END IF;
+END $do$;
 ALTER TABLE public.lwb_rtgs_print ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.lwb_rtgs_print FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON SEQUENCE public.lwb_rtgs_print_id_seq FROM PUBLIC, anon, authenticated;
@@ -90,7 +102,8 @@ BEGIN
   SELECT coalesce(jsonb_agg(p.data || jsonb_build_object('id', p.id, 'name', p.data->>'ben_name') ORDER BY p.data->>'ben_name'), '[]')
     INTO v_to FROM public.lwb_rtgs_party p WHERE p.removed_at IS NULL;
   SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.printed_at DESC), '[]') INTO v_log FROM (
-    SELECT r.id, r.party_id, r.mode, r.amount, r.charges, r.amount + coalesce(r.charges, 0) AS total, r.cheque, r.pay_date,
+    SELECT r.id, r.party_id, r.mode, r.amount, r.charges, r.amount + coalesce(r.charges, 0) AS total, r.cheque,
+           to_char(r.pay_date, CASE WHEN r.no_day THEN 'YYYY-MM' ELSE 'YYYY-MM-DD' END) AS pay_date,
            r.printed_at, r.snap, coalesce(r.snap->>'ben_name', '') AS party, coalesce(u.full_name, '') AS by_name
     FROM public.lwb_rtgs_print r LEFT JOIN public.user_profiles u ON u.id = r.printed_by
     WHERE r.printed_at > now() - interval '60 days'
@@ -115,7 +128,8 @@ BEGIN
                                  'phone', right(regexp_replace(v->>'phone', '\D', '', 'g'), 10));
     IF length(v->>'acc_name') < 2 THEN RAISE EXCEPTION 'Enter our account name.'; END IF;
     IF (v->>'acc_no') !~ '^[0-9]{6,14}$' THEN RAISE EXCEPTION 'Our account number: 6 to 14 digits.'; END IF;
-    IF (v->>'phone') <> '' AND (v->>'phone') !~ '^[0-9]{10}$' THEN RAISE EXCEPTION 'Phone number: 10 digits.'; END IF;
+    IF (v->>'phone') !~ '^[0-9]{10}$' THEN RAISE EXCEPTION 'Phone number: 10 digits.'; END IF;
+    IF (v->>'branch') = '' THEN RAISE EXCEPTION 'Branch is required.'; END IF;
     INSERT INTO public.lwb_rtgs_account(id, data, updated_by, updated_at) VALUES (1, v, auth.uid(), now())
     ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_by = auth.uid(), updated_at = now();
     RETURN 1;
@@ -126,6 +140,8 @@ BEGIN
     IF (v->>'ben_acc') !~ '^[A-Z0-9]{6,17}$' THEN RAISE EXCEPTION 'Beneficiary account number: 6 to 17 letters / digits.'; END IF;
     IF (v->>'ben_ifsc') !~ '^[A-Z]{4}0[A-Z0-9]{6}$' THEN RAISE EXCEPTION 'IFSC: 11 characters, e.g. HDFC0000123.'; END IF;
     IF length(v->>'ben_bank') < 2 THEN RAISE EXCEPTION 'Enter the beneficiary bank.'; END IF;
+    IF (v->>'ben_branch') = '' THEN RAISE EXCEPTION 'Beneficiary branch is required.'; END IF;
+    IF (v->>'ben_addr') = '' THEN RAISE EXCEPTION 'Beneficiary address is required.'; END IF;
     v_id := nullif(p->>'id', '')::bigint;
     IF v_id IS NULL THEN
       INSERT INTO public.lwb_rtgs_party(data) VALUES (v) RETURNING id INTO v_id;
@@ -151,12 +167,12 @@ $fn$;
 
 -- ---------------------------------------------------------------------------
 -- Print: keeps one row with a copy of every detail on the form.
--- p = {to_id, mode, amount, charges?, cheque, pay_date}
+-- p = {to_id, mode, amount?, charges?, cheque (4 or 6 digits), pay_date (YYYY-MM-DD, or YYYY-MM = day blank)}
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.lwb_rtgs_print(p jsonb)
 RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
-DECLARE v_from jsonb; v_to jsonb; v_id bigint; v_amt numeric; v_chg numeric;
+DECLARE v_from jsonb; v_to jsonb; v_id bigint; v_amt numeric; v_chg numeric; v_day text; v_no_day boolean;
 BEGIN
   IF NOT public.lwb_rtgs_can() THEN RAISE EXCEPTION 'The RTGS form is for Admin, Accounts and Sales Head only'; END IF;
   SELECT a.data INTO v_from FROM public.lwb_rtgs_account a WHERE a.id = 1;
@@ -165,12 +181,15 @@ BEGIN
   IF v_to IS NULL THEN RAISE EXCEPTION 'Choose the party to pay.'; END IF;
   v_amt := round(nullif(p->>'amount', '')::numeric, 2);
   v_chg := round(nullif(p->>'charges', '')::numeric, 2);
-  IF v_amt IS NULL OR v_amt <= 0 THEN RAISE EXCEPTION 'Enter the amount.'; END IF;
-  IF coalesce(p->>'cheque', '') !~ '^[0-9]{6}$' THEN RAISE EXCEPTION 'Cheque number must be 6 digits.'; END IF;
+  IF v_amt <= 0 THEN RAISE EXCEPTION 'The amount is not right. Correct it or leave it blank.'; END IF;
+  IF coalesce(p->>'cheque', '') !~ '^[0-9]{4}([0-9]{2})?$' THEN RAISE EXCEPTION 'Cheque number: enter the first 4 digits, or all 6 digits.'; END IF;
   IF coalesce(p->>'mode', '') NOT IN ('RTGS','NEFT') THEN RAISE EXCEPTION 'Choose RTGS or NEFT.'; END IF;
-  INSERT INTO public.lwb_rtgs_print(party_id, snap, mode, amount, charges, cheque, pay_date)
+  v_day := btrim(coalesce(p->>'pay_date', ''));
+  IF v_day !~ '^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$' THEN RAISE EXCEPTION 'Date: month and year are required.'; END IF;
+  v_no_day := length(v_day) = 7;
+  INSERT INTO public.lwb_rtgs_print(party_id, snap, mode, amount, charges, cheque, pay_date, no_day)
   VALUES (nullif(p->>'to_id', '')::bigint, v_from || v_to, p->>'mode', v_amt, v_chg, p->>'cheque',
-          coalesce(nullif(p->>'pay_date', '')::date, (now() AT TIME ZONE 'Asia/Kolkata')::date))
+          (CASE WHEN v_no_day THEN v_day || '-01' ELSE v_day END)::date, v_no_day)
   RETURNING id INTO v_id;
   RETURN v_id;
 END;
