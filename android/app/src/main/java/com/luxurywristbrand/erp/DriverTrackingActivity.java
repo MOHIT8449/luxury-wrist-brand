@@ -184,16 +184,14 @@ public final class DriverTrackingActivity extends Activity {
             });
             return;
         }
-        if(!api.tracked()){ // Not tracked (Admin). The urgent task alarm still runs (TaskSirenService).
+        if(!api.tracked()){ // Not tracked: Admin. No urgent task alarm either (Mohit, 9 Dec 2026).
             // ERP pages use the location (shop pin, live location to a customer): ask once, "while using the app". Never blocks opening.
             if(!fineOk()&&!asked("shop")){askFine(REQ_SHOP,true);return;}
             if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED&&!asked("notify")){
                 requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},REQ_NOTIFY);return;}
-            if(fullScreenAsk())return;
-            TaskSirenService.start(this);openErp();return;
+            openErp();return;
         }
         if(!api.noticed()){noticeAgree.setEnabled(true);screen(notice);return;} // Google Play: before any location permission is asked
-        stopService(new Intent(this,TaskSirenService.class)); // staff: DriverLocationService checks the alarm
         if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
             if(shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)||!asked("fine"))
                 askFine(REQ_FINE,true);

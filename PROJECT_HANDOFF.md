@@ -7,6 +7,7 @@
 - In the app the ERP does not open until location, "Allow all the time" and GPS are on. Checked on every open from the app icon and from a shared ERP link (links used to skip the check). If location is switched off while the ERP is already open, a loud notification asks to turn it on; the open page is not closed. Same work hours as drivers (Live Tracking > Settings).
 - Live Tracking counts all staff; rows of other staff from before 24 Dec show as "Not started". Location record has them from `lwb_tracking_settings.staff_from` (the day after the SQL runs).
 - Notice, small print and `privacy.html` name all staff roles. The Play Console location form must say staff and vehicles, not only drivers.
+- `TaskSirenService` and the "special use" foreground permission are removed: only Admin was left on it, and Admin has no siren since 9 Dec. Staff sirens run in `DriverLocationService`. Google Play then asks only for the location and full-screen forms.
 - Not covered: a salesman who uses the ERP in the phone browser is not asked. Tests: `tests/live-tracking/staff-on.test.mjs`, `page.test.mjs`.
 
 ## Android app: home, login and Allow location screens (23 Dec 2026)
