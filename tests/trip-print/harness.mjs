@@ -14,6 +14,11 @@ export function tables({drops=[2,3,1],role="manager"}={}){
     sku_master:["2.25 L COLA","250 ML ORANGE","600 ML LEMON","1 L WATER"].map((n,i)=>({id:"s"+i,sku_name:n,company_id:"cc",is_active:true,seq_no:i+1})).concat(["PAN MASALA","TOBACCO"].map((n,i)=>({id:"r"+i,sku_name:n,company_id:"rj",is_active:true,seq_no:9+i}))),
     orders,order_items,dispatch_assignments:[A("o1",7,drops?.[0]),A("o2",7,drops?.[1]),A("o3",7,drops?.[2]),A("o4",8),A("o6",9),A("o7",9)],lwb_customer_master:[]};
 }
+// Eight parties with long names, six SKUs.
+export function longTrip(){const T=tables({role:"admin"}),S=["SMALL POUCH 4GM 20/- ( BOX MRP 1040 )","POUCH 2.2GM 10/- (BOX MRP 540)","MINI 0.25GM RS.4.5/- (BOX MRP-216/-)","MINI 0.45GM RS.4.5/- (MRP 225)","TIN 100 GM BOX MRP 350/-","FLAVOUR 2.2 GM 10/- ( MRP 520 )"];
+  S.forEach((n,i)=>T.sku_master.push({id:"L"+i,sku_name:n,company_id:"rj",is_active:true,seq_no:20+i}));
+  ["SAMPLE DAIRY AND TOBACCO (NORTH ROAD)","SAMPLE TOBACCO (OLD MARKET AREA)","SAMPLE BHAI (GARDEN STREET)","SAMPLE STORES (MINI MARKET)","SAMPLE SALES (CITY MARKET)","SAMPLE TRADERS (RIVER SIDE ROAD)","SAMPLE AGENCY (STATION ROAD WEST)","SAMPLE CORNER (LAKE VIEW STREET)"].forEach((n,k)=>{const id="or"+(k+1);
+    T.orders.push(O("r"+(k+1),n,"loaded",{total_qty:60}));S.forEach((x,i)=>T.order_items.push(I(id,x,10+i+k,200)));T.dispatch_assignments.push(A(id,12))});return T}
 function fake(T){
   window.__marks=[];window.__prints=[];
   window.print=()=>{const a=document.getElementById("poPrintArea");window.__prints.push({cls:a.className,pages:[...a.querySelectorAll(".po-bulk-page")].map(x=>x.innerHTML),html:a.innerHTML})};
