@@ -19,6 +19,18 @@
 - Pull requests put the signed app on the `android-app-test` pre-release to try before going live, and `android/tests/screens.py` opens every screen on an emulator.
 - **New APK / AAB needed**; it replaces 1.0.44 for the Play upload.
 
+## 24 December 2026 - Trip summary on two pages (Mohit)
+The summary is now page 1 = every SKU with its total, page 2 = every party with its number of SKUs and total quantity (A5 and Rajnigandha slip, `tripSummaryPages`). Then the POs as before.
+Compact rows; each party / SKU name on one line: `fitSlipPage` shrinks a long name (`.one`) down to 7px, only names over about 42 letters wrap. The party name on the PO slip follows the same rule.
+The PO in a Rajnigandha trip is the first thermal slip again (Mohit, 24 Dec): same lines in the same order as `quick-slip.html` (no GSTIN line, SKUs by name), page 3x4 inch, taller only when a slip does not fit. Pallet text and manager note still print when a PO has them. A test compares it with `slipHtml` in `quick-slip.html`.
+Summary pages have a highlight (`.tband`, `.tcount`): black title band on the slip, and SKUs / Parties / Cases counts on both looks, with the page's own count in black. Two POs of one party count as one party.
+A long slip broke onto a second page because `fitSlipPage` measured the slip at the screen zoom (`erp-fit.js`, 80-90%) while it prints at 100%; the height is now measured against the real 3 inch width.
+
+## 24 December 2026 - Print stopped after a Transport popup: fixed (Mohit)
+"Print stopped: 0 of 4 PO ready" with "Transport has unsaved changes": the trip print (23 Dec) loads each PO without its popup, so the Transport fields kept the values of the last popup and
+`poTransportDirty()` read them as unsaved changes of the PO being printed. `reviewOrder` now marks the Transport fields "not loaded" (`poSaveBtn.disabled`) until `revealApprovalActions` fills them. The single
+Print PO from the list had the same fault. Typed but unsaved Transport in an open popup still stops the print. Test: `tests/trip-print`.
+
 ## RTGS form for Sales Head (24 Dec 2026)
 
 - Mohit: Sales Head must be able to use the bank RTGS form too. Role `manager` added in the menu (`erp-shell.js`), the page check (`rtgs-form.html`) and `lwb_rtgs_can()` (`lwb_rtgs_form_setup.sql`, edited, re-runs on merge).
