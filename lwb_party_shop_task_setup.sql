@@ -93,19 +93,19 @@ AS $fn$
 $fn$;
 REVOKE ALL ON FUNCTION public.lwb_party_shop_base() FROM PUBLIC, anon, authenticated;
 
--- My pending list. Salesman: own parties. Admin / Sales Head: every party.
+-- My pending list. Salesman: own parties. Admin / Sales Head / helper: every party.
 CREATE OR REPLACE FUNCTION public.lwb_party_shop_pending()
 RETURNS TABLE(customer_id uuid, customer_code text, customer_name text, city text, area text, address text, mobile text,
   need_loc boolean, need_photo boolean, owner_id uuid, owner_name text)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
-DECLARE v_role text := public.lwb_task_my_role();
+DECLARE v_role text := public.lwb_party_shop_role(auth.uid());
 BEGIN
-  IF v_role NOT IN ('admin', 'manager', 'sales', 'salesman') THEN RETURN; END IF;
+  IF v_role NOT IN ('admin', 'manager', 'helper', 'sales', 'salesman') THEN RETURN; END IF;
   RETURN QUERY SELECT b.customer_id, b.customer_code, b.customer_name, b.city, b.area, b.address, b.mobile,
       b.need_loc, b.need_photo, b.owner_id, b.owner_name
     FROM public.lwb_party_shop_base() b
-    WHERE (b.need_loc OR b.need_photo) AND (v_role IN ('admin', 'manager') OR b.owner_id = auth.uid())
+    WHERE (b.need_loc OR b.need_photo) AND (v_role IN ('admin', 'manager', 'helper') OR b.owner_id = auth.uid())
     ORDER BY b.owner_name NULLS LAST, b.area NULLS LAST, b.customer_name;
 END $fn$;
 
@@ -219,11 +219,11 @@ DO $$ BEGIN   -- only when missing: no lock on orders when the file runs again
   END IF;
 END $$;
 
--- May this login save this party? (own party / Admin / Sales Head)
+-- May this login save this party? (own party / Admin / Sales Head / helper = page ticked in Manage Users, lwb_party_loc_confirm_setup.sql)
 CREATE OR REPLACE FUNCTION public.lwb_party_shop_can(p_customer uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
-  SELECT CASE public.lwb_task_my_role() WHEN 'admin' THEN true WHEN 'manager' THEN true
+  SELECT CASE public.lwb_party_shop_role(auth.uid()) WHEN 'admin' THEN true WHEN 'manager' THEN true WHEN 'helper' THEN true
     WHEN 'sales' THEN x.mine WHEN 'salesman' THEN x.mine ELSE false END
   FROM (SELECT EXISTS (SELECT 1 FROM public.lwb_party_salesman a WHERE a.customer_id = p_customer AND a.salesman_id = auth.uid()) AS mine) x
 $fn$;
@@ -239,7 +239,7 @@ DECLARE
   v_lm text := nullif(btrim(coalesce(p_landmark, '')), '');
   v_loc boolean; v_pic boolean; g jsonb;
 BEGIN
-  IF public.lwb_task_my_role() NOT IN ('admin', 'manager', 'sales', 'salesman') THEN
+  IF public.lwb_party_shop_role(auth.uid()) NOT IN ('admin', 'manager', 'helper', 'sales', 'salesman') THEN
     RAISE EXCEPTION 'Only Admin, Sales Head or Salesman can save a shop';
   END IF;
   IF NOT public.lwb_party_shop_can(p_customer_id) THEN RAISE EXCEPTION 'Party not found in your list'; END IF;
@@ -357,9 +357,9 @@ RETURNS TABLE(person_id uuid, person_name text, total integer, pending integer, 
   to_confirm integer, done_today integer, task_id bigint, task_status text, task_due date)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
-DECLARE v_role text := public.lwb_task_my_role();
+DECLARE v_role text := public.lwb_party_shop_role(auth.uid());
 BEGIN
-  IF v_role NOT IN ('admin', 'manager', 'sales', 'salesman') THEN RETURN; END IF;
+  IF v_role NOT IN ('admin', 'manager', 'helper', 'sales', 'salesman') THEN RETURN; END IF;
   RETURN QUERY
   WITH b AS (
     SELECT x.owner_id, x.owner_name, count(*)::int AS total, count(*) FILTER (WHERE x.need_loc OR x.need_photo)::int AS pending,
@@ -368,7 +368,7 @@ BEGIN
       count(*) FILTER (WHERE NOT x.need_loc AND NOT x.need_photo AND EXISTS (SELECT 1 FROM public.lwb_party_shop_fills f
         WHERE f.customer_id = x.customer_id AND (f.filled_at AT TIME ZONE 'Asia/Kolkata')::date = public.lwb_task_today()))::int AS done_today
     FROM public.lwb_party_shop_base() x
-    WHERE v_role IN ('admin', 'manager') OR x.owner_id = auth.uid()
+    WHERE v_role IN ('admin', 'manager', 'helper') OR x.owner_id = auth.uid()
     GROUP BY 1, 2
   ), tk AS (
     SELECT DISTINCT ON (t.assigned_to) t.assigned_to, t.id, t.status, t.due_date FROM public.lwb_tasks t
