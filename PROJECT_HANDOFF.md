@@ -2,6 +2,14 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Round off of ₹1: gate match and Billing (24 Dec 2026)
+
+- Mohit (voice): a ₹1 round off difference stops a bill. Seen live on 23 Dec, LXY-01468: paper bill 74,744, Accounts had 74,745, the gate said "does not match".
+- `lwb_gate_bill_match` (`lwb_gate_bill_check_setup.sql`): the amount may differ by up to ₹1, exactly ₹1 included (was: less than ₹1). Same limit as Billing and Reconciliation.
+- `party-billing.html`: the bill form says "✓ matches · round off −₹1"; Bills made shows "Round off −₹1" under the amount.
+- The ERP does not round a bill down. PO value = qty x rate with tax. Tally takes the tax out of the rate and rounds that rate to paise first, so its total can be ₹1 to ₹3 away. Tally's Normal Rounding: .50 and above goes up; `tax-invoice.html` does the same.
+- No saved amount is changed. Tests: `tests/gate-bill`.
+
 ## Party refund: proof photo / screenshot (24 Dec 2026)
 
 - Mohit: attach a screenshot to a party refund, so an old settlement can be checked later.
