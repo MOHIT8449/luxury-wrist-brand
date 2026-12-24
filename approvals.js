@@ -359,6 +359,15 @@
     lines.forEach(l=>{if(!l.item_id||byId.has(String(l.item_id))){out.push(fromLine(l));if(l.item_id)byId.delete(String(l.item_id))}});
     return out;
   }
+  // The asked change is already on the PO (Sales Head changed the PO directly): same rule as lwb_bill_change_on_po.
+  function onPo(r,po){
+    const lines=(r.lines||[]).filter(l=>l&&l.kind),up=v=>String(v||"").trim().toUpperCase();
+    if(!po||!Array.isArray(po.items)||!lines.length)return false;
+    return lines.every(l=>{
+      const at=po.items.filter(it=>!l.item_id||String(it.item_id)===String(l.item_id));
+      return num(l.qty)===0?!at.some(it=>num(it.qty)!==0):at.some(it=>up(it.sku_name)===up(l.sku)&&num(it.qty)===num(l.qty)&&num(it.rate)===num(l.rate));
+    });
+  }
   function changeView(r,po){
     const rows=changeRows(r,po),after=r.qty_col==="loaded_qty"||(po&&po.qty_col==="loaded_qty");
     const nChanged=rows.filter(x=>x.changed).length;
@@ -375,14 +384,19 @@
     };
     // Goods back to / out of the godown (only after loading: lwb_bill_change_stock_setup.sql)
     const back=[],out=[];
-    if(after)rows.filter(x=>x.changed).forEach(x=>{
+    const same=onPo(r,po),bill=same&&po.bill&&po.bill.amount!=null?num(po.bill.amount):null;
+    // Tally bill still at the old value: Approve brings it to the new value (same rule as lwb_bill_change_apply).
+    const billOld=bill!=null&&Math.abs(bill-num(r.old_value))<=5&&Math.abs(bill-num(r.old_value))<=Math.abs(bill-num(r.new_value));
+    if(after&&!same)rows.filter(x=>x.changed).forEach(x=>{
       if(x.old){if(x.q0)back.push(x.old+" · "+qn(x.q0)+" CS");if(x.q1)out.push(x.sku+" · "+qn(x.q1)+" CS");return}
       const d=x.q1-x.q0;if(d<0)back.push(x.sku+" · "+qn(-d)+" CS");if(d>0)out.push(x.sku+" · "+qn(d)+" CS");
     });
     const d=num(r.diff);
     const info=[["Sent by",(r.by||"—")+" · "+when(r.requested_at)],["Reason",r.reason],["Note",r.note],["Bill no.",r.bill_no],
       ["Qty counted",after?"Loaded qty (PO already loaded)":"Approved qty (before loading)"]].filter(x=>x[1]);
-    return '<div class="cv-info">'+info.map(x=>'<div><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>').join("")+'</div>'+
+    return (same?'<div class="cv-same"><b>✓ Already on the PO.</b> Approve only closes this request: PO items and godown stock stay as they are.'+
+        (bill==null?"":billOld?" The Tally bill changes from "+inr(bill)+" to "+inr(bill+d)+".":" Tally bill stays "+inr(bill)+".")+'</div>':"")+
+      '<div class="cv-info">'+info.map(x=>'<div><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>').join("")+'</div>'+
       '<div class="cv-tot"><div><span>Before</span><b>'+inr(r.old_value)+'</b></div><div><span>After</span><b>'+inr(r.new_value)+'</b></div>'+
         '<div class="'+(d<0?"neg":"pos")+'"><span>Change</span><b>'+(d>0?"+":"")+inr(d)+'</b></div></div>'+
       '<div class="cv-h">Items · '+nChanged+' changed'+(rows.length>nChanged?" · "+(rows.length-nChanged)+" same":"")+'</div>'+
