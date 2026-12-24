@@ -33,7 +33,7 @@ test("a trip PO outside the chosen dates is printed and does not stay in the lis
   const x=await run(tables(),'orders.splice(orders.findIndex(o=>o.id==="o3"),1);printPoFromList("o1")',"all");assert.equal(x.out[0].pages.length,5);assert.equal(x.left,6)});
 test("Rajnigandha trip: summary is a slip too",opt,async()=>{
   const x=await run(tables(),'printPoFromList("o6")',"all"),[pr]=x.out;assert.equal(pr.cls,"po-slip");assert.equal(pr.pages.length,4);
-  assert.match(txt(pr.pages[0]),/PAN MASALA 20 TOBACCO 3 TOTAL 23 cases/);assert.match(txt(pr.pages[1]),/1\. PAN CORNER LXY-06 1 12 2\. CITY PAN HOUSE LXY-07 2 11 TOTAL 23 cases/);assert.match(txt(pr.pages[2]),/Receiver sign/)});
+  assert.match(txt(pr.pages[0]),/PAN MASALA 20 TOBACCO 3 TOTAL 23 cases/);assert.match(txt(pr.pages[1]),/1\. PAN CORNER LXY-06 · 1 SKU 12 2\. CITY PAN HOUSE LXY-07 · 2 SKUs 11 TOTAL 23 cases/);assert.match(txt(pr.pages[2]),/Receiver sign/)});
 test("Accounts login, phone: the choice fits, no sideways scroll",opt,async()=>{
   const x=await run(tables({role:"accounts"}),'printPoFromList("o1")',"all",{viewport:{width:360,height:740}});assert.equal(x.wide,false);assert.equal(x.out[0].pages.length,5)});
 // 24 Dec 2026, Admin (may still change Transport after loading): after a Transport popup, every print said "Transport has unsaved changes" and stopped at 0 POs.
@@ -49,3 +49,21 @@ test("a long Rajnigandha trip: SKU slip and party slip each stay on one page",op
   for(const width of [390,1366,1920]){const c=await open(b,s.url,longTrip(),{viewport:{width,height:900}});
     const go=c.p.evaluate(()=>{[1,2,3,4,5,6,7,8].forEach(i=>pickedIds.add("or"+i));return bulkPrint()});await c.p.click('#tripPrintDlg [data-p="summary"]');await go;
     const pdf=(await c.p.pdf({preferCSSPageSize:true})).toString("latin1");await c.close();assert.equal((pdf.match(/\/Type\s*\/Page\b/g)||[]).length,2,width+" px")}});
+test("party names stay on one line inside the 3 inch slip; only a very long one wraps, none is cut",opt,async()=>{
+  const T=longTrip();T.orders.find(o=>o.id==="or2").customer_name="W".repeat(20)+" VERY LONG SAMPLE NAME (OLD MARKET)";T.orders.find(o=>o.id==="or3").customer_name="SAMPLE DAIRY AND TOBACCO HOUSE (NORTH RD)"; // 41 letters
+  const c=await open(b,s.url,T);const go=c.p.evaluate(()=>printPoFromList("or1"));await c.p.click('#tripPrintDlg [data-p="all"]');await go;await c.p.emulateMedia({media:"print"});
+  const r=await c.p.evaluate(()=>[...document.querySelectorAll("#poPrintArea .one")].map(x=>({t:x.textContent,wrap:x.style.whiteSpace==="normal",over:x.scrollWidth>x.clientWidth+1})));await c.close();
+  assert.ok(r.length>20);assert.deepEqual(r.filter(x=>x.over),[]);assert.deepEqual([...new Set(r.filter(x=>x.wrap).map(x=>x.t.includes("VERY LONG")))],[true])});
+test("the PO in a Rajnigandha trip has the same lines in the same order as the first thermal slip (quick-slip.html), on 3x4 inch",opt,async()=>{
+  const {readFileSync}=await import("node:fs");const src=readFileSync(new URL("../../quick-slip.html",import.meta.url),"utf8");
+  const fn=src.slice(src.indexOf("function slipHtml(s){"),src.indexOf("// Page height follows the slip"));
+  const T=longTrip();T.sku_master.push({id:"L9",sku_name:"ZARDA 5 GM",company_id:"rj",is_active:true,seq_no:1});T.order_items.push({...T.order_items.find(i=>i.order_id==="or1"),id:"z",sku_name:"ZARDA 5 GM"}); // 7 SKUs, the most on a live slip
+  const m={customer_name:T.orders.find(o=>o.id==="or1").customer_name,mobile:"9000000009",gstin:"24AAAAA0000A1Z5",billing_address:"12 SAMPLE ROAD, NEAR SAMPLE MARKET",city:"SURAT",pincode:"395001",is_active:true};T.lwb_customer_master=[m];
+  const c=await open(b,s.url,T);const go=c.p.evaluate(()=>printPoFromList("or1"));await c.p.click('#tripPrintDlg [data-p="all"]');await go;
+  const r=await c.p.evaluate(({fn,m,rows})=>{
+    const f=new Function("esc","fmt","money","unitWord","LWBDate","width",fn+";return slipHtml")(x=>escapeHtml(String(x)),n=>Number(n).toLocaleString("en-IN"),n=>Number(n).toLocaleString("en-IN"),()=>"cases",{dt:()=>"WHEN"},"3");
+    const o=orders.find(x=>x.id==="or1"),lines=rows.map(i=>({sku:i.sku_name,qty:i.approved_qty,rate:i.rate,amount:i.approved_qty*i.rate})).sort((x,y)=>x.sku<y.sku?-1:1);
+    const old=document.createElement("div");old.innerHTML=f({order_no:o.order_no,slip_at:"x",party:m.customer_name,party_mobile:m.mobile,party_address:[m.billing_address,m.city,m.pincode].join(", "),lines,total_qty:lines.reduce((t,l)=>t+l.qty,0),total_amount:lines.reduce((t,l)=>t+l.amount,0)});
+    const list=e=>[...e.querySelectorAll("span,div:not(.row):not(.tot):not(.sign),th,td")].map(x=>x.textContent.trim()).filter((t,i)=>i!==1); // 1 = date
+    return {old:list(old),now:list([...document.querySelectorAll("#poPrintArea .po-bulk-page")][2]),page:document.getElementById("poSlipPage").textContent}},{fn,m,rows:T.order_items.filter(i=>i.order_id==="or1")});
+  await c.close();assert.ok(r.old.length>30);assert.deepEqual(r.now,r.old);assert.match(r.page,/size:3in 4in/)});

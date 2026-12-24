@@ -2,6 +2,8 @@
 
 ## 24 December 2026 - Trip summary on two pages (Mohit)
 The summary is now page 1 = every SKU with its total, page 2 = every party with its number of SKUs and total quantity (A5 and Rajnigandha slip, `tripSummaryPages`). Then the POs as before.
+Compact rows; each party / SKU name on one line: `fitSlipPage` shrinks a long name (`.one`) down to 7px, only names over about 42 letters wrap. The party name on the PO slip follows the same rule.
+The PO in a Rajnigandha trip is the first thermal slip again (Mohit, 24 Dec): same lines in the same order as `quick-slip.html` (no GSTIN line, SKUs by name), page 3x4 inch, taller only when a slip does not fit. Pallet text and manager note still print when a PO has them. A test compares it with `slipHtml` in `quick-slip.html`.
 A long slip broke onto a second page because `fitSlipPage` measured the slip at the screen zoom (`erp-fit.js`, 80-90%) while it prints at 100%; the height is now measured against the real 3 inch width.
 
 ## 24 December 2026 - Print stopped after a Transport popup: fixed (Mohit)
