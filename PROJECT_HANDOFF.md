@@ -5,6 +5,12 @@
 - Mohit's photo: Gate Pass Out for delivery said "permission denied for function lwb_gate_out". The phone had the page from before PR 959 with the new bottom bar: Back / app opened again takes the page kept by the browser without asking the server (repeated in `tests/old-page`).
 - `sw.js`: a page open always asks the server (`cache: "no-cache"`). `erp-shell.js` (end, "Old page guard"): compares the scripts of the open page with the server after opening, when the app comes back to the front and every 10 minutes. Untouched page: one automatic refresh. Page in use: bar "This page is an old copy" with Refresh, nothing typed is lost.
 
+## App link with a picture for WhatsApp (24 Dec 2026)
+
+- Mohit: the app link must show a picture and "LWB ERP" on WhatsApp, nothing else. A Google Play testing link has no picture of ours.
+- `lwb-erp.html` (`https://luxurywristbrand.com/lwb-erp`): public, not in Google. Its card is `og-lwb-erp.png`. One button, "Install from Google Play" (Mohit); it opens the Google testing page, where a new person joins once and then installs. Only Gmail IDs on the Play testers list can use them.
+- When the app is open to everyone on Google Play, point the button to the store page.
+
 ## Location is a must for every staff role in the Android app (24 Dec 2026)
 
 - Mohit (voice): Salesman, Sales Head and Godown Manager also go to the market, so every role gives location. Admin is never tracked.
