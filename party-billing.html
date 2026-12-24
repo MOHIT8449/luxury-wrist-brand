@@ -364,7 +364,9 @@
       const val=w?r2(erp+Number(w.diff||0)):erp;
       return {w,a,erp,ret,val,exp:r2(val-ret),old:r2(erp-ret),basis:w?"CHANGE":o.early?"PO":"LOADED"}}
     // "₹5,000 short" red / "₹500 extra" amber / "✓ matches" green: bill total against the value
-    const misTag=(bill,exp)=>{const d=r2(bill-exp);return Math.abs(d)<=1?'<span class="tag t-grn">✓ matches</span>':`<span class="tag ${d<0?"t-red":"t-amb"}">${rs(Math.abs(d))} ${d<0?"short":"extra"}</span>`};
+    // Up to ₹1 is Tally's round off: it matches, and the round off is written (Mohit, 24 Dec 2026)
+    const isRound=d=>Math.abs(d)>0.004&&Math.abs(d)<=1;
+    const misTag=(bill,exp)=>{const d=r2(bill-exp);return Math.abs(d)<=1?`<span class="tag t-grn">✓ matches${isRound(d)?" · round off "+sg(d):""}</span>`:`<span class="tag ${d<0?"t-red":"t-amb"}">${rs(Math.abs(d))} ${d<0?"short":"extra"}</span>`};
     // Goods returns (lwb_party_return_setup.sql): on a PO, and its value
     const RT=()=>(info&&info.returns||[]).filter(r=>!r.cancelled&&inB(r.company_id));
     const retOn=id=>r2(RT().filter(r=>r.order_id===id).reduce((a,r)=>a+Number(r.amount),0));
@@ -552,6 +554,9 @@
     // mismatch OK'd when the bill was saved, shown while the bill is still that amount
     const misMade=o=>{const m=mism.get(o.order_id);if(!m||Math.abs(Number(o.bill_amount)-Number(m.bill_amount))>0.5)return "";const d=Number(m.diff);
       return ` <span class="tag ${d<0?"t-red":"t-amb"}" title="${esc("Bill "+rs(m.bill_amount)+", value "+rs(m.expected)+". Saved anyway by "+(m.noted_by||"Accounts")+" on "+dmy(String(m.noted_at).slice(0,10)))}">⚠ ${rs(Math.abs(d))} ${d<0?"short":"extra"}</span>`};
+    // round off of a made bill: Tally bill − value (value after a return, when that is the one it matches)
+    const roundMade=o=>{const v=valOf(o),b=Number(o.bill_amount)||0,d=[r2(b-v.erp),r2(b-v.exp)].sort((x,y)=>Math.abs(x)-Math.abs(y))[0];
+      return v.erp>0&&isRound(d)?`<small title="${esc("Tally bill "+rs(b)+", value "+rs(b-d))}">Round off ${sg(d)}</small>`:""};
     const billsOf=o=>(o.bills||[]).length?o.bills:[{firm:o.party,no:o.invoice_no,amount:o.bill_amount}];
     // Cashier bill tag: amber "To verify · by NAME" until Accounts verifies, then a small green "✓ Verified"
     function vfTag(o){const v=vfOf(o.order_id);if(!v)return "";const who=String(v.made_by||"Cashier").split(" ")[0];
@@ -581,7 +586,7 @@
           <td class="c1"><b class="pb-po" data-drill-order="${esc(o.order_id)}" data-drill-no="${esc(o.order_no)}" data-drill-bill="${esc(o.invoice_no)}">${esc(o.order_no)}</b>${btTag(o)}<small class="ph-only">${dmy(mdDate(o))}</small>${!fb&&BR().length?" "+btag(o.company_id):""}${d?` <span class="tag ${d[0]}">${d[1]}</span>`:""}${waitTag(o.order_id)}${vfTag(o)}${misMade(o)}${probMap.has(o.order_id)?` <span class="tag t-red" title="${esc(probMap.get(o.order_id).tip)}">⚠ ${esc(probMap.get(o.order_id).t)}</span>`:""}</td>
           <td class="hide-ph" style="white-space:nowrap" title="Bill date">${dmy(mdDate(o))}</td>
           <td class="w"><b>${esc(o.party)}</b>${key(o.parent)!==key(o.party)?` <span class="tag t-blu">under ${esc(o.parent)}</span>`:""}<small title="${esc(bl.map(b=>(b.firm||o.party)+" · "+b.no+" · "+rs(b.amount)).join("\n"))}">${bl.map(b=>(key(b.firm||o.party)!==key(o.party)?esc(b.firm)+" · ":"")+"Bill <b"+(isMerged(b.no)?' class="due"':"")+">"+esc(b.no)+"</b>"+(bl.length>1?" · "+rs(b.amount):"")).join(" | ")}</small></td>
-          <td class="n c4"><b>${rs(o.bill_amount)}</b>${st}</td>
+          <td class="n c4"><b>${rs(o.bill_amount)}</b>${roundMade(o)}${st}</td>
           <td class="n c5"><span class="md-act">${!cashier&&vfOpen(o.order_id)?`<button type="button" class="pb-btn sm grn" data-vf="${esc(o.order_id)}" title="Bill no. and amount checked">✓ Verify</button>`:""}${!cashier||vfOpen(o.order_id)?`<button type="button" class="pb-btn sm go" data-ed>${isOpen?"Close":"✏️ Edit"}</button>`:`<span class="mut" title="Made or verified by Accounts. Ask Accounts to change it.">🔒</span>`}${cashier?"":`<a class="pb-btn sm hide-ph" href="accounts-invoice.html?order=${encodeURIComponent(o.order_id)}" title="PO and bill details">Details</a>`}</span></td></tr>`}).join("");
       el("body").innerHTML=bar+(list.length?`<div class="pb-scroll"><table class="pb-t mk"><thead><tr><th>PO No.</th><th class="hide-ph">Bill date</th><th>Party · bill no.</th><th class="n">Bill</th><th></th></tr></thead><tbody>${rows}</tbody>
           <tfoot><tr><td>${list.length} bill${list.length===1?"":"s"} made</td><td class="hide-ph"></td><td class="hide-ph"></td><td class="n">${rs(sum)}</td><td class="hide-ph"></td></tr></tfoot></table></div>`:
