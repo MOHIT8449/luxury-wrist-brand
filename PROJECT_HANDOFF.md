@@ -3,6 +3,12 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 24 December 2026 - Shop Location + Photo for one chosen person (Mohit)
+Mohit: one Godown Manager must be able to save the location and photo of every salesman's and Sales Head's parties. Not the whole role.
+Tick **Shop Location + Photo** for the person in Manage Users > Pages. `lwb_party_shop_role()` (`lwb_party_loc_confirm_setup.sql`) then returns `helper`: list, saved shops, photo upload and save work for every party.
+A helper's location is PENDING like a salesman's (Sales Head / Admin confirm it) and a driver does not replace it. Give task, Check and Send back stay with Admin / Sales Head, on the page and in the database. A driver is never a helper.
+Tests: `tests/party-shop-task` (`helper-page.test.mjs` opens the page).
+
 ## 24 December 2026 - Trip summary on two pages (Mohit)
 The summary is now page 1 = every SKU with its total, page 2 = every party with its number of SKUs and total quantity (A5 and Rajnigandha slip, `tripSummaryPages`). Then the POs as before.
 Compact rows; each party / SKU name on one line: `fitSlipPage` shrinks a long name (`.one`) down to 7px, only names over about 42 letters wrap. The party name on the PO slip follows the same rule.

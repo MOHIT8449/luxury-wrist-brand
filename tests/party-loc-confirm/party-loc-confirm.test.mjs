@@ -13,6 +13,7 @@ await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated;
 CREATE SCHEMA auth;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+CREATE TABLE public.lwb_user_page_access(user_id uuid primary key,extra text[] not null default '{}');
 CREATE TABLE public.user_profiles(id uuid primary key,full_name text,role text,active boolean);
 CREATE TABLE public.lwb_customer_master(id uuid primary key,customer_code text,customer_name text,city text,area text,billing_address text,mobile text,
   is_active boolean default true,merged_into uuid,geo_lat double precision,geo_lng double precision,geo_set_at timestamptz,shop_photo text,shop_photo2 text,landmark text);

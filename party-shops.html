@@ -112,7 +112,7 @@
   <script>
     const S=LWBSales,{client,el,esc,fmt}=S;
     const MAX_ACC=100;   // same limit as lwb_party_shop_save
-    let me=null,head=false,rows=[],pickup=[],prog=[],saved=[],tab="",chip="",more=60;
+    let me=null,head=false,all=false,rows=[],pickup=[],prog=[],saved=[],tab="",chip="",more=60;
     const toast=(m,t)=>ERPShell.toast?ERPShell.toast(m,t):alert(m);
     const setupMsg=m=>/lwb_party_shop/.test(m||"")?"This page is being set up. Please try again in a few minutes.":m;
     const OFFICE="No salesman";
@@ -120,7 +120,7 @@
     function kpis(){
       const total=prog.reduce((s,x)=>s+x.total,0),pend=prog.reduce((s,x)=>s+x.pending,0),today=prog.reduce((s,x)=>s+x.done_today,0),done=total-pend;
       el("kpis").innerHTML=
-        '<div class="ps-kpi red" role="button" tabindex="0" data-go="pending"><span>'+(head?"Pending":"My pending")+"<i>View ›</i></span><b>"+fmt(pend)+"</b></div>"+
+        '<div class="ps-kpi red" role="button" tabindex="0" data-go="pending"><span>'+(all?"Pending":"My pending")+"<i>View ›</i></span><b>"+fmt(pend)+"</b></div>"+
         '<div class="ps-kpi green" role="button" tabindex="0" data-go="DONE"><span>Done<i>View ›</i></span><b>'+fmt(done)+" <small>of "+fmt(total)+'</small></b><div class="ps-bar"><i style="width:'+(total?Math.round(done/total*100):100)+'%"></i></div></div>'+
         '<div class="ps-kpi" role="button" tabindex="0" data-go="TODAY"><span>Done today<i>View ›</i></span><b>'+fmt(today)+"</b></div>";
       const w=saved.filter(x=>x.status==="WAITING").length;
@@ -187,14 +187,14 @@
       const also=D?'<div class="ps-none"><button type="button" class="sl-btn ghost" data-tosaved>📷 '+fmt(D)+" in Saved shops</button></div>":"";
       if(!L.length&&!P.length&&also){el("list").innerHTML=also;return}
       if(!L.length&&!P.length){el("list").innerHTML='<div class="ps-none">'+(rows.length?'<span style="color:var(--erp-muted)">No party matches.</span>':"✓ Location and photo of every party are saved.")+"</div>";return}
-      // Head: grouped by salesman. Salesman: grouped by area, so one round covers one area.
-      const G=x=>head?x.owner_name||OFFICE:x.area||x.city||"Area not given",groups=new Map();
+      // Every party: grouped by salesman. Salesman: grouped by area, so one round covers one area.
+      const G=x=>all?x.owner_name||OFFICE:x.area||x.city||"Area not given",groups=new Map();
       L.forEach(x=>{const g=G(x);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(x)});
       const PG="Self pickup, not in pending";
       if(P.length)groups.set(PG,P);
       el("list").innerHTML=[...groups].map(([g,A])=>'<div class="ps-group">'+esc(g)+" · "+A.length+"</div>"+(g===PG?'<div class="ps-why">Picks up from our godown, so no location is needed until its first delivery. You can still save it now.</div>':"")+A.map(x=>{
         const m=String(x.mobile||"").replace(/\D/g,"").slice(-10);
-        return '<div class="ps-row"><div class="who"><b>'+esc(x.customer_name)+"</b><small>"+esc([x.customer_code,head?x.area||x.city:"",x.address].filter(Boolean).join(" · "))+"</small>"+
+        return '<div class="ps-row"><div class="who"><b>'+esc(x.customer_name)+"</b><small>"+esc([x.customer_code,all?x.area||x.city:"",x.address].filter(Boolean).join(" · "))+"</small>"+
           (x.need_loc?'<span class="ps-tag">No location</span>':"")+(x.need_photo?'<span class="ps-tag">No photo</span>':"")+"</div>"+
           (/^[6-9]\d{9}$/.test(m)?'<a class="ps-call" href="tel:'+m+'" aria-label="Call '+esc(x.customer_name)+'">📞</a>':"")+
           '<button type="button" class="sl-btn" data-open="'+esc(x.customer_id)+'">📍 At shop</button></div>'}).join("")).join("")+also;
@@ -206,7 +206,7 @@
       rows=r.data||[];prog=p.data||[];saved=Array.isArray(v.data)?v.data:[];pickup=Array.isArray(k.data)?k.data:[];
       // Admin / Sales Head open on Saved shops, a salesman on his pending list.
       if(!tab)tab=location.hash==="#saved"||(head&&saved.length)?"saved":"pending";
-      if(head){
+      if(all){
         const cur=el("sm").value;
         el("sm").innerHTML='<option value="">All salesmen</option>'+prog.map(x=>'<option value="'+esc(x.person_id||"none")+'">'+esc(x.person_name||OFFICE)+"</option>").join("");
         el("sm").value=[...el("sm").options].some(o=>o.value===cur)?cur:"";
@@ -345,8 +345,10 @@
 
     (async()=>{
       me=await S.start(["admin","manager","sales"]);if(!me)return;
-      head=["admin","manager"].includes(me.role);
-      el("sm").hidden=!head;
+      all=["admin","manager"].includes(me.role);
+      // Ticked for another role (Manage Users > Pages, e.g. a Godown Manager): sees and saves every party, but gives no task and confirms nothing.
+      head=all&&["admin","manager"].includes(me.realRole);
+      el("sm").hidden=!all;
       el("list").addEventListener("click",e=>{const b=e.target.closest("[data-open]"),x=b&&[...rows,...pickup].find(r=>r.customer_id===b.dataset.open);if(x)openSheet(x)});
       LWBPartyLoc.use(client);
       const setTab=t=>{tab=t;more=60;kpis();draw()};
