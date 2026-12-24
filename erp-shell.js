@@ -267,8 +267,8 @@
       // for the ticked roles; others find it in search, Accounts also from Bills to make.
       // Company documents (Mohit, 11 Nov 2026): GST / PAN / Aadhaar / licences, renewal reminders, share to a party.
       {t:"Documents",h:"documents.html",i:"note",r:"admin accounts",k:"documents company kyc gst certificate pan aadhaar licence license renewal expiry reminder gstr-1 gstr-3b fssai gumasta share whatsapp party"},
-      // Akhand Anand Bank RTGS form (Mohit, 21 Dec 2026): fixed details saved once; amount + cheque no., then print the bank form.
-      {t:"RTGS Form (Akhand Anand)",h:"rtgs-form.html",i:"bill",r:"admin accounts",k:"rtgs neft form akhand anand bank cheque print transfer payment remittance beneficiary ifsc document"},
+      // Akhand Anand Bank RTGS form (Mohit, 21 Dec 2026): fixed details saved once; amount + cheque no., then print the bank form. Sales Head too (Mohit, 24 Dec 2026).
+      {t:"RTGS Form (Akhand Anand)",h:"rtgs-form.html",i:"bill",r:"admin accounts manager",k:"rtgs neft form akhand anand bank cheque print transfer payment remittance beneficiary ifsc document"},
       {t:"Tax Invoice Print",h:"tax-invoice.html",i:"bill",r:"admin accounts manager",k:"tax invoice gst bill print tally format cgst sgst hsn accounts absent",nm:"accounts manager"},
       // Every accounts page in one group (Mohit, 16 Nov 2026).
       {t:"Driver Collections",h:"driver-collections.html",i:"cash",r:"admin manager accounts",nm:"accounts"},
