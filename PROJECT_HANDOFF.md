@@ -8,6 +8,12 @@
 - The ERP does not round a bill down. PO value = qty x rate with tax. Tally takes the tax out of the rate and rounds that rate to paise first, so its total can be ₹1 to ₹3 away. Tally's Normal Rounding: .50 and above goes up; `tax-invoice.html` does the same.
 - No saved amount is changed. Tests: `tests/gate-bill`.
 
+## Party refund: proof photo / screenshot (24 Dec 2026)
+
+- Mohit: attach a screenshot to a party refund, so an old settlement can be checked later.
+- `accounts-dashboard.html` Add entry > Cash Out > Party refund: the photo box (hidden for refunds before) shows as "Proof photo / screenshot", without Bill no. and GST. Up to 5 photos, saved on the Cash Out entry (`photo_paths`, bucket `lwb-acc-bills`), opened from the entry in the Day book. No SQL.
+- Test: `tests/party-refund/refund-photo.test.mjs` (browser, web + phone).
+
 ## Reports: A4 PDF, A4 print, tick many, rate-wise (24 Dec 2026)
 
 - Mohit: sales by salesman, party, SKU and rate, any way he wants. `reports.html?r=sales&v=rate`: one row per SKU and PO rate with qty, amount, POs and party names; "SKUs with 2+ rates" on top. No SQL.
