@@ -3,9 +3,10 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {createRequire} from "node:module";
 const html=readFileSync(new URL("../../reports.html",import.meta.url),"utf8");
 const cut=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>0&&j>i,a);return html.slice(i,j)};
-const code=cut("const qtxt=","const REP=")+cut("const uniq=","let R=null")+cut("async function loadSales","async function loadPurchase")+cut("const DAYP=","const NOT_EXPENSE=")+cut("function buildSales","function buildPurchase");
+const code=cut("const stGroup=","const stTag=")+cut("const qtxt=","const REP=")+cut("const on=","let R=null")+cut("async function loadSales","async function loadPurchase")+cut("const DAYP=","const NOT_EXPENSE=")+cut("function buildSales","function buildPurchase");
 
 const TEAM=[["h","HEAD ONE","manager"],["a","ANIL SHAH","sales"],["b","BHAVESH SHAH","sales"]].map(([user_id,full_name,role])=>({user_id,full_name,role,active:true}));
 const PARTIES=[["P1","ANIL SHAH"],["P2","BHAVESH SHAH"],["P3",null],["P4","HEAD ONE"]].map(([customer_name,salesman_name])=>({customer_name,salesman_name}));
@@ -44,7 +45,7 @@ test("every day shows; Sunday is not a no-sale day",async()=>{
   assert.equal(no[2],1);   // Head One: no sale on Saturday only
 });
 test("one person; brands never added together",async()=>{
-  const r=await run("dp",{F:{pp:"HEAD ONE"},brand:""});
+  const r=await run("dp",{F:{pp:["HEAD ONE"]},brand:""});
   assert.equal(r.kpis[1][1],"5 IC · 8 CS");
   assert.deepEqual(r.rows.map(x=>x.names),["p2","","","P4"]);
 });
@@ -54,8 +55,24 @@ test("rate-wise: one row per SKU and rate, with its parties",async()=>{
   assert.equal(r.kpis[3][1],"1");
 });
 test("SKU filter: only that SKU's share, in the day-wise and the rate-wise report",async()=>{
-  assert.equal(totals(await run("dp",{brand:"",F:{sku:"RG"}})).Total,450);
-  assert.deepEqual((await run("rate",{brand:"",F:{sku:"RG"}})).rows.map(x=>x.sku),["RG"]);
+  assert.equal(totals(await run("dp",{brand:"",F:{sku:["RG"]}})).Total,450);
+  assert.deepEqual((await run("rate",{brand:"",F:{sku:["RG"]}})).rows.map(x=>x.sku),["RG"]);
+});
+test("many choices together: two people, two parties",async()=>{
+  assert.deepEqual(totals(await run("dp",{F:{pp:["HEAD ONE","ANIL SHAH"]}})),{Head:750,Anil:1000,Total:1750});
+  assert.deepEqual(totals(await run("da",{F:{party:["P1","P3"]}})),{Anil:1000,Vacant:700,Total:1700});
+});
+test("A4 PDF: portrait when it fits, landscape when wide, many rows on more pages",async()=>{
+  const req=createRequire(import.meta.url),f=n=>new URL("../../"+n,import.meta.url).pathname;
+  const PDFLib=req(f("vendor/pdf-lib-1.17.1.min.js")),fontkit=req(f("vendor/fontkit-1.1.1.umd.min.js"));req(f("report-pdf.js"));
+  const libs={PDFLib,fontkit,fonts:[400,700].map(w=>readFileSync(f("assets/fonts/roboto-"+w+".ttf")))};
+  const make=async(n,rows)=>{const cols=[{t:"Date"},...Array.from({length:n},(_,i)=>({t:"Person "+i,n:1}))],c=cols.map((x,i)=>i?{t:"₹12,34,567",s:"1,234 CS"}:{t:"01/12/2026 Tue"});
+    const doc=await PDFLib.PDFDocument.load(await globalThis.LWBReportPdf.bytes({title:"T",sub:"S",kpis:[],cols,rows:Array.from({length:rows},()=>({c})),foot:[c],note:""},libs));
+    return doc.getPages().map(p=>[Math.round(p.getWidth()),Math.round(p.getHeight())])};
+  assert.deepEqual(await make(4,20),[[595,842]]);
+  assert.equal((await make(5,26)).length,1);   // a month on one sheet
+  assert.deepEqual((await make(14,5))[0],[842,595]);
+  const many=await make(4,120);assert.ok(many.length>2);assert.ok(many.every(p=>p[0]===595));
 });
 test("no salesman list: an error, not everything in Vacant",async()=>{
   assert.ok((await run("da",{team:null})).fail);

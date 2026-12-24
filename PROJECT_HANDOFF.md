@@ -1,8 +1,10 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
-## Reports: rate-wise sales and SKU filter (24 Dec 2026)
+## Reports: A4 PDF, A4 print, tick many, rate-wise (24 Dec 2026)
 
 - Mohit: sales by salesman, party, SKU and rate, any way he wants. `reports.html?r=sales&v=rate`: one row per SKU and PO rate with qty, amount, POs and party names; "SKUs with 2+ rates" on top. No SQL.
+- Filters with an "All …" label are tick lists (many choices, search, Tick all, Clear) on every built-in report; `F[k]` is an array, `pick(k,value)` checks it. One person ticked in a day-wise report also shows party names.
+- `report-pdf.js` (`LWBReportPdf`): PDF button = real A4 PDF with pdf-lib and Roboto (`assets/fonts/roboto-*.ttf`, Apache 2.0): portrait, landscape when the columns do not fit, a month stays on one sheet. Print = the same table as A4 HTML. `sheet()` in `reports.html` builds the model from the report on screen, with the chosen filters written on top.
 - Every Sales view has an SKU filter; party and SKU stay chosen when switching reports. Test: `tests/reports-daywise`.
 
 ## Reports: day-wise sales by salesman (24 Dec 2026)
