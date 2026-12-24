@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test live-tracking.test.mjs screens.test.mjs location.test.mjs record.test.mjs page.test.mjs"
+    "test": "node --test live-tracking.test.mjs screens.test.mjs location.test.mjs record.test.mjs staff-on.test.mjs page.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.13",

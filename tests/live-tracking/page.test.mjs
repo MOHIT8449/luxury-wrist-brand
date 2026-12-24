@@ -25,11 +25,18 @@ test('no Google key: the old map opens and the page says so',async()=>{
   assert.match(await txt(p,'#mapNote'),/Google Maps did not open/);assert.ok(hits.some(u=>/openstreetmap/.test(u)));
   assert.equal(await p.locator('[data-m=traffic]').isVisible(),false);await p.context().close();
 });
-test('All staff: other roles are Not tracked and never counted as Location off',async()=>{
+test('All staff: November rows are Not started, a salesman on the new app is live, and Location off counts him too',async()=>{
   const {p}=await open(b,s.base);await p.click('[data-tab=staff]');
-  assert.match(await p.locator('.lt-card',{hasText:'SALES PERSON'}).innerText(),/Not tracked/);
+  const card=()=>p.locator('.lt-card',{hasText:'SALES PERSON'}).innerText();
+  assert.match(await card(),/Not started[\s\S]*install the new Android app/);assert.doesNotMatch(await card(),/Google Maps/);
   assert.match(await p.locator('.lt-card',{hasText:'MAHESH DRIVER'}).innerText(),/Location off/);
-  assert.match(await p.locator('[data-f=off]').innerText(),/1$/);await p.context().close();
+  assert.match(await p.locator('[data-f=off]').innerText(),/1$/);
+  // The clock of the row, not of the machine: the page counts staff rows from 24 Dec 2026.
+  const set=st=>p.evaluate(st=>{Object.assign(data.people.find(x=>x.name==='SALES PERSON'),{status:st,updated_at:new Date(Math.max(Date.now(),STAFF_SINCE)).toISOString()});render()},st);
+  await set('ON');assert.match(await card(),/Live[\s\S]*Google Maps/);
+  assert.match((await p.locator('.leaflet-tooltip').allInnerTexts()).join('|'),/SALES PERSON/);
+  await set('OFF');assert.match(await card(),/Location off/);assert.match(await p.locator('[data-f=off]').innerText(),/2$/);
+  await p.context().close();
 });
 test('Location record: a day, 7 days, filter, open a day, route of that day; phone has no sideways scroll',async()=>{
   for(const o of [{},{width:390,height:844,mobile:true}]){
