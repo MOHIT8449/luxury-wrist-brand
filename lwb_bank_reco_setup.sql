@@ -42,9 +42,17 @@ BEGIN;
 -- ---------------------------------------------------------------------------
 -- 1. Split cash deposits
 -- ---------------------------------------------------------------------------
-DROP INDEX IF EXISTS public.lwb_bank_stmt_lines_link_uidx;
-CREATE UNIQUE INDEX lwb_bank_stmt_lines_link_uidx ON public.lwb_bank_stmt_lines(link_src, link_id)
-  WHERE link_src IS NOT NULL AND status IN ('MATCHED','ASSIGNED') AND how IS DISTINCT FROM 'PART';
+-- Only when the index is not like this yet: DROP INDEX needs the table to itself, and a database copy (System test,
+-- Daily backup) reading it made the apply stop with a statement timeout (25 Dec 2026).
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes i WHERE i.schemaname = 'public' AND i.indexname = 'lwb_bank_stmt_lines_link_uidx'
+                 AND i.indexdef LIKE '%PART%') THEN
+    DROP INDEX IF EXISTS public.lwb_bank_stmt_lines_link_uidx;
+    CREATE UNIQUE INDEX lwb_bank_stmt_lines_link_uidx ON public.lwb_bank_stmt_lines(link_src, link_id)
+      WHERE link_src IS NOT NULL AND status IN ('MATCHED','ASSIGNED') AND how IS DISTINCT FROM 'PART';
+  END IF;
+END $$;
 
 -- Undo of one line of a split deposit puts back the other lines too.
 CREATE OR REPLACE FUNCTION public.lwb_bank_part_follow()
@@ -68,9 +76,13 @@ BEGIN
   RETURN NEW;
 END;
 $fn$;
-DROP TRIGGER IF EXISTS lwb_bank_part_follow ON public.lwb_bank_stmt_lines;
-CREATE TRIGGER lwb_bank_part_follow AFTER UPDATE OF status ON public.lwb_bank_stmt_lines
-FOR EACH ROW EXECUTE FUNCTION public.lwb_bank_part_follow();
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = 'public.lwb_bank_stmt_lines'::regclass AND t.tgname = 'lwb_bank_part_follow') THEN
+    CREATE TRIGGER lwb_bank_part_follow AFTER UPDATE OF status ON public.lwb_bank_stmt_lines
+    FOR EACH ROW EXECUTE FUNCTION public.lwb_bank_part_follow();
+  END IF;
+END $$;
 REVOKE ALL ON FUNCTION public.lwb_bank_part_follow() FROM PUBLIC, anon, authenticated;
 
 -- Sender memory: do not learn from SAME / SPLIT / PART (patched in place, like lwb_money_lock_setup.sql).
