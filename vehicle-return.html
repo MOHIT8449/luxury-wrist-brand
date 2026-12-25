@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="erp-fit.js"></script>
+<title>Vehicle Return | Luxury Wrist Brand ERP</title>
+<script src="vendor/supabase-js-2.119.0.js"></script>
+<script src="page-role.js"></script>
+<style>
+:root{--navy:#132843;--blue:#235695;--line:#dde5f0;--bg:#f1f5fb}
+[hidden]{display:none!important}
+*{box-sizing:border-box}body{margin:0;font:14px Arial,sans-serif;background:var(--bg);color:#142841}
+main{max-width:1200px;margin:auto;padding:18px}
+h1{font-size:20px;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.top small{display:block;color:#58708b;font-size:12px;margin-top:3px}
+#message{margin-bottom:12px;padding:10px 12px;border-radius:8px;background:#e3edfb;font-size:13px}
+#message.error{background:#fde4e4;color:#9c2020}#message.success{background:#e1f6e8;color:#11643c}#message:empty{display:none}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tools label{display:flex;gap:6px;align-items:center;font-size:13px;color:#30475f}
+button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:bold;cursor:pointer;font-size:13px;white-space:nowrap}
+button.secondary{background:#e8edf4;color:#183450}button.go{background:#138342}
+button:disabled{opacity:.5;cursor:not-allowed}
+.veh{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.vh{display:flex;align-items:center;gap:10px;padding:11px 14px;background:#f6f9fd;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.vh b{font-size:16px}.vh .who{color:#58708b;font-size:13px;flex:1;min-width:140px}
+.tag{display:inline-block;font-size:11px;font-weight:bold;border-radius:12px;padding:3px 8px}
+.tag.noapp{background:#fde9d6;color:#7a3a00}.tag.app{background:#e4effc;color:#1d4b85}
+.po{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:10px 14px;border-bottom:1px solid #edf0f4;align-items:center}
+.po:last-child{border-bottom:0}
+.po .n{font-weight:bold;color:#b8461b}.po .p{font-weight:bold}.po .m{color:#60758b;font-size:12px;margin-top:2px}
+.money{display:flex;gap:12px;font-size:13px;flex-wrap:wrap;justify-content:flex-end;text-align:right;align-items:center}
+.money span{display:flex;flex-direction:column;color:#60758b;font-size:11px}.money b{font-size:14px;color:#142841}
+.money .due b{color:#b42323}.money .paid b{color:#17643a}
+.money .go{align-self:center;padding:8px 12px}
+.ret{color:#1d4b85;font-weight:bold}
+.hint{font-size:12px;color:#a02c2c}.hint.ok{color:#17643a}
+.vf{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;background:#fbfcfe;align-items:center;flex-wrap:wrap}
+.vf .cnt{color:#58708b;font-size:12px;margin-right:auto}
+.empty{background:#fff;border:1px dashed #bbcbdd;border-radius:12px;padding:28px;text-align:center;color:#58708b}
+@media(max-width:640px){main{padding:10px 10px 96px}.po{grid-template-columns:1fr}.money{justify-content:flex-start;text-align:left}}
+</style>
+<link rel="stylesheet" href="erp-shell.css?v=20261219nd">
+<script src="erp-shell.js?v=20261219od" data-auto defer></script>
+<link rel="stylesheet" href="lwb-v2.css?v=20261219v8">
+</head>
+<body class="lwb-v2">
+<main>
+<div class="top"><div><h1>🚚 Vehicle Return</h1><small>Vehicle back from delivery: press Mark Delivered. The vehicle is free for new Transport once all its POs are delivered. Take the money in Payment Collection as usual.</small></div>
+<div class="tools"><label id="allBox" hidden><input type="checkbox" id="showAll"> Show app drivers too</label><button id="refresh" class="secondary" type="button">Refresh</button></div></div>
+<div id="message">Connecting to ERP...</div>
+<div id="list"></div>
+</main>
+<script>
+const SUPABASE_URL="https://qstgwhbgbznxemajtave.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const el=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rs=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+const num=v=>Number(v)||0;
+let role="",rows=[],busy=false;
+function message(t,k){const m=el("message");m.textContent=t||"";m.className=k||""}
+const when=s=>{if(!s)return"";const d=new Date(s);return d.toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"})};
+const due=r=>r.bill_amount==null?null:Math.max(0,num(r.bill_amount)-num(r.paid));
+// Cashier only for drivers without the app; Admin any.
+const canDo=r=>role==="admin"||!r.has_app;
+function render(){
+ const all=el("showAll").checked;
+ const list=rows.filter(r=>all||!r.has_app);
+ if(!list.length){el("list").innerHTML='<div class="empty">✓ No PO is waiting. Every vehicle that went out is delivered.</div>';return}
+ const by=new Map();list.forEach(r=>{const k=r.vehicle_no+"|"+(r.driver_mobile||"");if(!by.has(k))by.set(k,[]);by.get(k).push(r)});
+ el("list").innerHTML=[...by.values()].map(g=>{
+  const v=g[0],ok=g.filter(canDo);
+  return '<section class="veh"><div class="vh"><b>'+esc(v.vehicle_no)+'</b><span class="who">'+esc(v.driver_name||"Driver")+(v.driver_mobile?" · "+esc(v.driver_mobile):"")+'</span>'+
+   (v.has_app?'<span class="tag app">Has app</span>':'<span class="tag noapp">No app</span>')+'</div>'+
+   g.map(r=>{const d=due(r);
+    return '<div class="po"><div><span class="n">'+esc(r.order_no)+'</span> <span class="p">'+esc(r.party)+'</span><div class="m">Out '+esc(when(r.out_at))+(r.bill_no?" · Bill "+esc(r.bill_no):" · Bill not made yet")+(r.returned?' · <span class="ret">Return entered at Gate</span>':"")+'</div></div>'+
+     '<div class="money"><span>Bill<b>'+(r.bill_amount==null?"—":rs(r.bill_amount))+'</b></span><span class="paid">Paid<b>'+rs(r.paid)+'</b></span><span class="due">Due<b>'+(d==null?"—":rs(d))+'</b></span>'+
+     (canDo(r)?'<button type="button" class="go" data-done="'+r.order_id+'">✅ Mark Delivered</button>':'<span class="hint">Driver marks it on the app</span>')+'</div></div>'}).join("")+
+   (ok.length>1?'<div class="vf"><span class="cnt">'+g.length+' POs on this vehicle</span><button type="button" class="go" data-done="'+ok.map(r=>r.order_id).join(",")+'">✅ Mark all Delivered ('+ok.length+')</button></div>':"")+'</section>'}).join("");
+}
+async function load(){
+ message("Loading...");
+ const r=await db.rpc("lwb_vret_list");
+ if(r.error){message("Could not load: "+r.error.message,"error");return}
+ rows=Array.isArray(r.data)?r.data:[];
+ render();
+ const n=rows.filter(x=>!x.has_app).length;
+ message(n?n+" PO"+(n==1?"":"s")+" of drivers without the app waiting to be marked Delivered.":"");
+}
+async function done(ids){
+ if(busy)return;
+ const go=rows.filter(r=>ids.includes(r.order_id)&&canDo(r));
+ if(!go.length)return;
+ if(!await confirm("Mark "+(go.length==1?go[0].order_no+" ("+go[0].party+")":go.length+" POs of "+go[0].vehicle_no)+" Delivered?"))return;
+ busy=true;
+ const r=await db.rpc("lwb_vret_deliver",{p_ids:go.map(x=>x.order_id),p_note:null});
+ busy=false;
+ if(r.error){message(r.error.message.replace(/^.*?ERROR:\s*/,""),"error");return}
+ await load();
+ message("✓ "+r.data.delivered+" PO"+(r.data.delivered==1?"":"s")+" marked Delivered: "+(r.data.orders||[]).join(", "),"success");
+}
+el("list").addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b||b.disabled)return;
+ if(b.dataset.done)done(b.dataset.done.split(","));
+});
+el("showAll").addEventListener("change",render);
+el("refresh").addEventListener("click",load);
+(async()=>{
+ try{
+  const {data,error}=await db.auth.getUser();
+  if(error||!data.user){location.href="login.html";return}
+  const p=await db.from("user_profiles").select("role,active").eq("id",data.user.id).single();
+  if(p.error)throw p.error;
+  role=await lwbPageRole(String(p.data.role||"").toLowerCase().trim());
+  if(p.data.active!==true||!["admin","cashier"].includes(role))throw Error("Only Admin or the Cashier can open Vehicle Return.");
+  el("allBox").hidden=role!=="admin";
+  await load();
+ }catch(e){message("Could not start: "+e.message,"error")}
+})();
+</script>
+</body>
+</html>
