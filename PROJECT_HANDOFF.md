@@ -2,6 +2,27 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Bank statement: check only, never guess (25 Dec 2026)
+
+- Mohit: the statement only checks entries staff made by hand. Same amount + same date found = done on that same entry and party. Anything else: nothing.
+- `lwb_bank_reco_setup.sql` (scan): auto (`lwb_bank_reco_auto_do`) now needs `clear` = no other entry of that amount fits the line as near, and no other line fits the entry as near (two ₹10,000 UPI of two parties on one day wait for a person). A remembered sender is clear too.
+- A Bank deposit entry (mode CASH) also fits an RTGS / IMPS from our own account (narration LUXURY WRIST BRAND / Self). A Friend swap fits any line.
+- Cash machine: every deposit tries an exact match first. A short deposit is tried only after that, and never for a Friend swap. Before, ₹1,10,000 took the ₹95,500 line that belonged to another ₹95,500 deposit.
+- New `lwb_bank_line_twins(line)` (Accounts / Admin): ERP entries of the same amount from 7 days before to 3 days after the line, any bank. ✍ Book (single and bulk) asks before booking money that is already entered.
+- `bank-statement.html`:
+  - Removed: the party guess from the narration or sender with ✓ Confirm, which made a new party payment, and "Confirm all sure".
+  - An open line is now 🔎 Check (an ERP entry of the same amount near the date, 🔗 Match after a confirm) or "Not in ERP · nothing to do".
+  - New tiles and filter: To check / Not in ERP.
+- `approvals.html` Match popup: tag "two of this amount that day".
+- Live on 25 Dec, ICICI 0013 had 244 open money-in lines:
+  - 167 have no ERP entry: own transfers, cash machine, UPI not entered.
+  - 34 have an entry of that amount already matched to another line.
+  - 14 were entered as cash.
+  - 9 are own transfers whose deposit was entered on another bank.
+  - 20 have an entry near but the date or mode differs.
+  - All 124 money-out lines (Coca-Cola, own transfers) have no ERP entry.
+- Test: `tests/bank-statement` (bank-reco "never guess").
+
 ## Ledger & Outstanding: proper print format (25 Dec 2026)
 
 - Mohit: the Outstanding print had an empty heading row and a call button on every party. The headings are filter buttons on screen, and the print hid those buttons with the names inside.
