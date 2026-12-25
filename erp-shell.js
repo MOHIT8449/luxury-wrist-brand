@@ -1948,3 +1948,41 @@
   window.ERPLive={get quiet(){return live.quiet},get on(){return live.on},set on(v){live.on=!!v;if(!v&&dotEl)dotEl.remove()},
     refresh:()=>want("api"),changed:t=>announce([].concat(t||"manual")),_classify:classify};
 })();
+
+/* Old page guard (23 Dec 2026): a phone opened a Gate Pass page kept from before an update and its button failed. The page on
+   screen is compared with the page on the server (its scripts). Older: it opens again by itself when nobody has touched it yet,
+   else a small bar asks to refresh, so nothing typed is lost. One automatic refresh per change, so it can never loop. */
+(function(){
+  "use strict";
+  if(!/^https?:$/.test(location.protocol)||window.top!==window||!window.DOMParser)return;
+  let touched=false,last=0,busy=false,mine=null; // mine: scripts of this page when it opened
+  ["pointerdown","keydown","input","change"].forEach(t=>document.addEventListener(t,e=>{if(e.isTrusted)touched=true},true));
+  const own=d=>[...d.querySelectorAll("script")].map(s=>s.getAttribute("src")||s.textContent).filter(t=>t.trim()&&!/cdn-cgi|__CF|cloudflareinsights/.test(t));
+  const sig=l=>{let h=0;for(const c of l.join("\n"))h=(h*31+c.charCodeAt(0))|0;return String(h)};
+  function bar(){
+    if(document.getElementById("lwbOld"))return;
+    const b=document.createElement("div");b.id="lwbOld";b.setAttribute("role","alert");
+    b.style.cssText="position:fixed;left:10px;right:10px;top:calc(66px + env(safe-area-inset-top));margin:0 auto;max-width:440px;z-index:2147483000;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#0f2742;color:#fff;font:600 14px/1.35 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3)";
+    b.innerHTML='<span style="flex:1">This page is an old copy. Refresh it before you work.</span><button type="button" style="border:0;border-radius:9px;background:#ff6a13;color:#0f2742;font:700 14px system-ui,sans-serif;padding:0 14px;min-height:40px;cursor:pointer">Refresh</button>';
+    b.querySelector("button").onclick=()=>location.reload();
+    (document.querySelector("dialog[open]")||document.body).appendChild(b);
+  }
+  async function check(){
+    if(!mine||busy||document.hidden||Date.now()-last<60000)return;
+    busy=true;last=Date.now();
+    try{
+      const r=await fetch(location.pathname+location.search,{cache:"no-cache",headers:{accept:"text/html"}});
+      if(!r.ok||!/text\/html/.test(r.headers.get("content-type")||""))return;
+      const have=mine,miss=own(new DOMParser().parseFromString(await r.text(),"text/html")).filter(t=>!have.has(t));
+      if(!miss.length)return;
+      const k="lwb_old:"+location.pathname,s=sig(miss);let done=true;
+      try{done=sessionStorage.getItem(k)===s;if(!done&&!touched)sessionStorage.setItem(k,s)}catch(e){}
+      if(!touched&&!done)location.reload();else if(!done)bar();
+    }catch(e){}finally{busy=false}
+  }
+  const start=()=>{mine=new Set(own(document));setTimeout(check,400)};
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});
+  window.addEventListener("pageshow",e=>{if(e.persisted){last=0;check()}});
+  setInterval(check,600000);
+})();
