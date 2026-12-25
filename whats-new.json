@@ -1,6 +1,8 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
+    {"id": 280, "date": "2026-12-25", "roles": ["admin", "accounts", "manager"], "page": "accounts-books.html",
+     "en": {"t": "Ledger: Sales Head bank payment shows at once", "d": "A bank payment entered by a Sales Head is now in the party ledger at once with a small Verify pending from bank, and is taken off the ledger balance. Outstanding, receipts and day book count it after Accounts confirms."}},
     {"id": 279, "date": "2026-12-25", "roles": ["admin", "accounts", "manager"], "page": "accounts-books.html",
      "en": {"t": "Outstanding print: proper format with serial numbers", "d": "Print in Ledger & Outstanding now has column names on every page: S.No., Party, Bills, Days, Bills due, Opening / Advance and Balance, with a total at the end. Call buttons do not print. Bill-wise, Ledger, Receipts and Day book print properly too."}},
     {"id": 278, "date": "2026-12-24", "roles": ["admin"], "page": "users.html",
