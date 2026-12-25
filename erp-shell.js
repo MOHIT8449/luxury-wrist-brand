@@ -195,7 +195,8 @@
       // One "Returns" item (Mohit, 4 Nov 2026): Sales Return and Credit Note are tabs on top of it (PAGE_TABS);
       // they leave the side menu only for roles that also have Driver Returns (Salesman keeps Sales Return).
       {t:"Returns",h:"driver-returns.html",i:"undo",r:"admin accounts manager warehouse sales",pt:"Driver Returns Approval"},
-      {t:"Sales Return",h:"sales-return.html",i:"undo",r:"admin sales",nm:"admin",par:"driver-returns.html"},
+      // Cashier enters a sales return here, Accounts / Admin verify it (Mohit, 25 Dec 2026, sales-return-cash.js).
+      {t:"Sales Return",h:"sales-return.html",i:"undo",r:"admin sales cashier accounts",nm:"admin accounts",par:"driver-returns.html",k:"sales return goods back party cashier credit"},
       {t:"Credit Note Preview",h:"credit-note.html",i:"note",r:"admin accounts",nm:"admin accounts",par:"driver-returns.html"}]},
     // Purchase in one place (Mohit, 2 Nov 2026): entry, the list of every purchase bill (like the PO list),
     // ECRS and damage claims. (The scanned sales bill PDFs moved to Accounts, 16 Nov 2026.)
@@ -497,7 +498,7 @@
   // Today's cashier (Mohit, 26 Nov 2026): the Sales Head who holds the cash box now (Cash handover, Received ✓)
   // gets the Cashier page as if Admin had ticked it (lwb_acc_duty_cashier_setup.sql, lwb_acc_on_duty()).
   // It goes away by itself when he hands the box on and the next person presses Received ✓.
-  const DUTY_KEY="lwbDutyCash",DUTY_PAGES=["accounts-dashboard.html#cash","party-billing.html#cash"];
+  const DUTY_KEY="lwbDutyCash",DUTY_PAGES=["accounts-dashboard.html#cash","party-billing.html#cash","sales-return.html"];
   function dutyInfo(){
     try{const c=JSON.parse(localStorage.getItem(DUTY_KEY)||"null");const sid=sessionUid();if(c&&c.on&&(!sid||c.uid===sid))return c}catch(e){}
     return null;
@@ -505,7 +506,7 @@
   const onDuty=()=>!!dutyInfo();
   // The Cashier page tick (accounts-dashboard.html#cash) brings Vehicle Return with it (Mohit, 25 Dec 2026).
   function extraPages(){const c=access();let x=c&&Array.isArray(c.extra)?c.extra:[];
-    if(x.includes("accounts-dashboard.html#cash")&&!x.includes("vehicle-return.html"))x=x.concat("vehicle-return.html");
+    if(x.includes("accounts-dashboard.html#cash"))x=x.concat(["vehicle-return.html","sales-return.html"].filter(h=>!x.includes(h)));
     return onDuty()?x.concat(DUTY_PAGES.filter(h=>!x.includes(h))):x}
   // hide:1 pages (Cashbook) are never listed in the menu, search or dashboard; they open only
   // from their own private link. menuFor still has them, so Manage Users can tick them.
@@ -516,7 +517,7 @@
   const PAY_KEY="lwbPayHide";
   const PAY_PAGES=["finance.html","accounts-dashboard.html","party-billing.html","accounts-books.html","bank-statement.html","bank-payments.html",
     "reconciliation.html","driver-collections.html","vehicle-return.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
-    "party-ledger.html","payment-collection.html","accounts-reset.html","daily-report.html","whatsapp-reports.html","stts-ledger.html"];
+    "party-ledger.html","payment-collection.html","sales-return.html","accounts-reset.html","daily-report.html","whatsapp-reports.html","stts-ledger.html"];
   // While ON the word "Accounts" is not shown anywhere (Mohit 7 Dec 2026): the group left (bills, documents) is
   // "Bills & Documents", and the Accounts / Cashier login shows as "Office".
   const PAY_GROUP="Bills & Documents";
