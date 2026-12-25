@@ -1,7 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 279, "date": "2026-12-24", "roles": ["*"], "en": {"t": "Red strip when the internet is gone", "d": "If the net drops or the server does not answer, a strip at the top says so, with a Check again button. Your typed form stays on the page. When the net is back it turns green: press Save again."}},
+    {"id": 280, "date": "2026-12-25", "roles": ["*"], "en": {"t": "Red strip when the internet is gone", "d": "If the net drops or the server does not answer, a strip at the top says so, with a Check again button. Your typed form stays on the page. When the net is back it turns green: press Save again."}},
+    {"id": 279, "date": "2026-12-25", "roles": ["admin", "accounts", "manager"], "page": "accounts-books.html",
+     "en": {"t": "Outstanding print: proper format with serial numbers", "d": "Print in Ledger & Outstanding now has column names on every page: S.No., Party, Bills, Days, Bills due, Opening / Advance and Balance, with a total at the end. Call buttons do not print. Bill-wise, Ledger, Receipts and Day book print properly too."}},
     {"id": 278, "date": "2026-12-24", "roles": ["admin"], "page": "users.html",
      "en": {"t": "Viha login: your own user name and password", "d": "Manage Users > New User > role Viha Enterprise now asks for a User name and Password. No employee, photo or email is needed; mobile is optional. On the login page, type that user name and password to open the Viha books."}},
     {"id": 277, "date": "2026-12-24", "roles": ["admin", "manager", "sales", "accounts", "cashier", "warehouse"], "page": "tasks.html",
