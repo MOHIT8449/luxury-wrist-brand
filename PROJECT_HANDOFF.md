@@ -5,6 +5,14 @@
 - Mohit's photo: Gate Pass Out for delivery said "permission denied for function lwb_gate_out". The phone had the page from before PR 959 with the new bottom bar: Back / app opened again takes the page kept by the browser without asking the server (repeated in `tests/old-page`).
 - `sw.js`: a page open always asks the server (`cache: "no-cache"`). `erp-shell.js` (end, "Old page guard"): compares the scripts of the open page with the server after opening, when the app comes back to the front and every 10 minutes. Untouched page: one automatic refresh. Page in use: bar "This page is an old copy" with Refresh, nothing typed is lost.
 
+## Ledger & Outstanding: proper print format (25 Dec 2026)
+
+- Mohit: the Outstanding print had an empty heading row and a call button on every party. The headings are filter buttons on screen, and the print hid those buttons with the names inside.
+- `books-print.js` (`LWBBooksPrint`) draws the paper for every list of `accounts-books.html`: S.No., column names again on each A4 page, total once at the end, page numbers, no screen controls. All rows print, also those behind Show more.
+- Outstanding party-wise has its own paper columns (`OUT_PRINT`): one line per party, Days = oldest bill due, Bills due + Opening / Advance = Balance. Other bill names of the party are not printed.
+- Search, tabs and column filters in use are written under the title.
+- Test: `tests/books-print`.
+
 ## Viha login with a user name (24 Dec 2026)
 
 - Mohit: the Viha login is a firm, not a staff member, so it gets a user name and password of its own.
