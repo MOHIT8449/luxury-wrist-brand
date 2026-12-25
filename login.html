@@ -265,8 +265,8 @@
 
   <div id="checkBox" role="status"><i aria-hidden="true"></i>Opening your ERP...</div>
   <form id="loginForm">
-    <label for="login">Mobile Number or Email</label>
-    <input type="text" id="login" placeholder="10-digit mobile or email"
+    <label for="login">Mobile Number, Email or User name</label>
+    <input type="text" id="login" placeholder="Mobile, email or user name"
       autocomplete="username" autocapitalize="none" spellcheck="false" required>
     <p id="loginError" role="alert" hidden></p>
     <label for="password">Password</label>
@@ -463,7 +463,7 @@ function validIndianMobile(raw){
   if(d.length===11&&d.startsWith("0"))d=d.slice(1);
   return /^[6-9]\d{9}$/.test(d)?d:null;
 }
-const ERP_ROLES=["admin","manager","sales","warehouse","transport","accounts","driver","cashier"];
+const ERP_ROLES=["admin","manager","sales","warehouse","transport","accounts","driver","cashier","viha"];
 const NO_IDLE_ROLES=["driver","sales","warehouse"];
 // Admin (Mohit, 27 Nov 2026): no MPIN and no fingerprint on this phone, Password (+ OTP once a day) only.
 let myRole="";
@@ -528,8 +528,8 @@ async function goToErp(user){
   try{await client.rpc("lwb_login_otp_remember",{p_device:LWBUnlock.device()})}catch(e){}
   // Punch login (18 Dec 2026, lwb-punch.js): Sales Head / Accounts / Driver / Godown Manager go on only while
   // punched in on PagarGuru; until then the "Punch in first" screen stays (Check my punch / Log out).
-  if(!["admin","sales"].includes(myRole)&&window.LWBPunch)await new Promise(res=>LWBPunch.guard(client,res));
-  const back=unlockBack||"dashboard.html";
+  if(!["admin","sales","viha"].includes(myRole)&&window.LWBPunch)await new Promise(res=>LWBPunch.guard(client,res));
+  const back=myRole==="viha"?"viha.html":unlockBack||"dashboard.html";
   if(myRole!=="admin"){await offerUnlock(user);rememberMpinLogin(user);}
   LWBUnlock.unlock();
   showMessage(unlockBack?"Unlocked. Opening the ERP...":"Login successful. Opening your ERP Dashboard...");
@@ -623,6 +623,8 @@ function showMpinLogin(){
 el("useMpin").addEventListener("click",()=>{showMpinLogin()});
 // Type the Mobile Number or Email: when this phone / browser has an MPIN for that login, the MPIN pad
 // opens at once (no password). "Login with password instead" there stops this for the rest of the visit.
+// A user name made in Manage Users (Viha Enterprise) is the login email <user name>@login.luxurywristbrand.com.
+const userNameMail=v=>/^[a-z][a-z0-9._-]{2,29}$/i.test(v)?v.toLowerCase()+"@login.luxurywristbrand.com":"";
 const loginKey=v=>{v=String(v||"").trim();return v.includes("@")?v.toLowerCase():(validIndianMobile(v)||"")};
 let mpinAutoOff=false;
 function loginError(message){
@@ -903,17 +905,18 @@ el("loginForm").addEventListener("submit",async event=>{
   if(busy)return;
   const login=el("login").value.trim();
   const password=el("password").value;
-  if(!login||!password){showMessage("Enter Mobile Number or Email, and Password.",true);return;}
+  if(!login||!password){showMessage("Enter Mobile Number, Email or User name, and Password.",true);return;}
   const isEmail=login.includes("@");
   const mobile=isEmail?null:validIndianMobile(login);
   if(isEmail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(login)){
     loginError("Enter a complete email address, like name@example.com.");return;
   }
-  if(!isEmail&&!mobile){loginError("Enter a 10-digit mobile number or your login email.");return}
+  const userMail=isEmail||mobile?"":userNameMail(login);
+  if(!isEmail&&!mobile&&!userMail){loginError("Enter a 10-digit mobile number, your login email or your user name.");return}
   loginError("");
   setBusy(true);showMessage("");
   try{
-    let email=login;
+    let email=userMail||login;
     if(mobile){
       const {data,error}=await client.rpc("lwb_login_email",{p_login:mobile,p_password:password});
       if(error)throw Error(/Too many/.test(error.message)?error.message:"Mobile login is not set up yet. Use your email, or ask Admin.");
@@ -921,7 +924,7 @@ el("loginForm").addEventListener("submit",async event=>{
       email=data;
     }
     const {data,error}=await client.auth.signInWithPassword({email,password});
-    if(error)throw Error(isEmail?"Invalid Email or Password.":"Invalid Mobile Number or Password.");
+    if(error)throw Error(isEmail?"Invalid Email or Password.":userMail?"Invalid User name or Password.":"Invalid Mobile Number or Password.");
     await finishAuthorizedLogin(data.user);
   }catch(e){showMessage(e.message,true);}
   finally{setBusy(false);}
@@ -1011,6 +1014,7 @@ el("fpForm").addEventListener("submit",async event=>{
     finally{busy=false;el("fpSendButton").disabled=false;el("fpSendButton").textContent="Send Code";}
     return;
   }
+  if(userNameMail(typed)||/@login\.luxurywristbrand\.com$/i.test(typed)){showMessage("A user name has no email. Type the Login Mobile, or ask Admin for a new password (Manage Users).",true);return;}
   const email=typed.toLowerCase();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){showMessage("Enter a valid 10-digit mobile number or Login Email.",true);return;}
   if(email.endsWith("@staff.lwb-erp.in")){showMessage("This login has no email. Please type your 10-digit Login Mobile instead.",true);return;}

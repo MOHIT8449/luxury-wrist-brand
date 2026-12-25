@@ -1,0 +1,69 @@
+/* ---------- the invoice sheet: A5 portrait, same boxes as the Tally print ---------- */
+.sheet{width:136mm;min-height:197mm;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:7.4pt;line-height:1.22;display:flex;flex-direction:column;box-sizing:border-box}
+.sheet *{box-sizing:border-box}
+.sheet .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;padding:0 0 1mm}
+.sheet .top .t{font-weight:700;font-size:8.6pt;text-align:center}
+.sheet .top .cp{text-align:right;font-size:6.4pt;font-weight:700}
+.sheet .frame{border:.8px solid #000;display:flex;flex-direction:column;flex:1}
+/* two crossing lines on the top-left corner, like a crossed (A/c payee) cheque: marks a bill printed from the ERP (Mohit, 12 Nov 2026) */
+.sheet .frame{position:relative}
+.sheet .cross{position:absolute;left:0;top:0;width:11mm;height:11mm;pointer-events:none}
+.sheet .cross line{stroke:#000;stroke-width:.45}
+.sheet .co{text-align:center;padding:1.2mm 2mm 1mm;border-bottom:.8px solid #000}
+.sheet .co h1{margin:0 0 .6mm;font-size:15pt;font-weight:700;line-height:1.05}
+.sheet .co div{font-size:6.8pt}
+.sheet .co .g{font-weight:700;font-size:7.6pt;margin-top:.4mm}
+.sheet .co .g span+span{margin-left:6mm}
+.sheet .ref{display:grid;grid-template-columns:1fr 1fr;border-bottom:.8px solid #000}
+.sheet .ref div{padding:.8mm 1.5mm;display:flex;gap:2mm}
+.sheet .ref div+div{border-left:.8px solid #000}
+.sheet .ref .k{min-width:20mm}
+.sheet .ad{display:grid;grid-template-columns:1fr 1fr;border-bottom:.8px solid #000}
+.sheet .ad>div{padding:.6mm 1.5mm 1mm;min-width:0;overflow-wrap:anywhere}
+.sheet .ad>div+div{border-left:.8px solid #000}
+.sheet .ad .h{text-align:center;font-size:7pt;border-bottom:.5px solid #000;margin:0 -1.5mm .7mm;padding-bottom:.4mm}
+.sheet .ad .nm{font-weight:700;font-size:8.6pt;line-height:1.15}
+.sheet .ad .ln{display:grid;grid-template-columns:10mm 2mm 1fr;font-size:7pt}
+.sheet .ad .adr{font-size:6.8pt;white-space:pre-line}
+.sheet .items{flex:1;display:flex;flex-direction:column;border-bottom:.8px solid #000;min-height:40mm}
+.sheet table{border-collapse:collapse;width:100%;table-layout:fixed}
+.sheet .it th{font-weight:400;font-size:7pt;border-bottom:.8px solid #000;padding:.6mm .8mm;vertical-align:bottom;line-height:1.15}
+.sheet .it th+th,.sheet .it td+td{border-left:.8px solid #000}
+.sheet .it td{padding:.5mm .8mm;vertical-align:top;font-size:7.2pt}
+.sheet .it .r{text-align:right}
+.sheet .it .c{text-align:center}
+.sheet .items .fill{flex:1;min-height:6mm;background:linear-gradient(#000,#000) 6% 0/.8px 100% no-repeat,linear-gradient(#000,#000) 39% 0/.8px 100% no-repeat,linear-gradient(#000,#000) 51% 0/.8px 100% no-repeat,linear-gradient(#000,#000) 65% 0/.8px 100% no-repeat,linear-gradient(#000,#000) 76% 0/.8px 100% no-repeat,linear-gradient(#000,#000) 85% 0/.8px 100% no-repeat}
+.sheet .it tr.tx td{font-style:italic}
+.sheet .it tfoot td{border-top:.8px solid #000;font-weight:700;padding:.7mm .8mm}
+.sheet .words{display:grid;grid-template-columns:1fr auto;border-bottom:.8px solid #000}
+.sheet .words .w{padding:.6mm 1.5mm}
+.sheet .words .w small{display:block;font-size:6.6pt}
+.sheet .words .w b{font-size:7.6pt}
+.sheet .words .gt{display:flex;align-items:center;gap:6mm;padding:0 1.5mm;border-left:.8px solid #000;font-weight:700;font-size:9pt}
+.sheet .hs th,.sheet .hs td{border:.6px solid #000;padding:.5mm .8mm;font-size:6.8pt;text-align:right}
+.sheet .hs th{font-weight:700;text-align:center}
+.sheet .hs td:first-child{text-align:left}
+.sheet .hs tr.t td{font-weight:700}
+.sheet .hs{border-left:hidden;border-right:hidden}
+.sheet .tw{padding:.7mm 1.5mm;border-bottom:.8px solid #000;font-size:7.2pt}
+.sheet .bt{display:grid;grid-template-columns:1.25fr auto 1fr;border-bottom:.8px solid #000;min-height:22mm}
+.sheet .bt>div{padding:.8mm 1.5mm;min-width:0}
+.sheet .bt .bk b{display:block;font-size:7.4pt;margin-bottom:.4mm}
+.sheet .bt .bk .ln{display:grid;grid-template-columns:15mm 2mm 1fr;font-size:6.9pt;overflow-wrap:anywhere}
+.sheet .bt .qr{text-align:center;font-size:6.8pt;font-weight:700;padding:.6mm 1mm}
+.sheet .bt .qr img,.sheet .bt .qr svg{display:block;width:19mm;height:19mm;margin:.4mm auto 0}
+.sheet .bt .sg{border-left:.8px solid #000;display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:7.2pt}
+.sheet .bt .sg b{font-weight:700}
+.sheet .dc{padding:.8mm 1.5mm;font-size:6.9pt}
+.sheet .dc b{display:block;font-size:7.2pt}
+.sheet .ft{text-align:center;font-size:6.2pt;padding:.8mm 0 0}
+#printArea{display:none}
+@page{size:A5 portrait;margin:6mm}
+@media print{
+  body>:not(#printArea){display:none!important}
+  html,body{margin:0!important;padding:0!important;background:#fff!important}
+  #printArea{display:block!important}
+  #printArea .sheet{width:100%;min-height:197mm;box-shadow:none}
+  .sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sheet .it tr{break-inside:avoid}
+}

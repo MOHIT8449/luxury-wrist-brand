@@ -149,6 +149,7 @@
           <div><label for="nuName">Full Name *</label><input id="nuName" maxlength="150" required></div>
           <div><label for="nuMobile">Mobile Number</label><input id="nuMobile" type="tel" inputmode="numeric" maxlength="14" placeholder="10 digits"></div>
           <div><label for="nuEmail">Email (optional)</label><input id="nuEmail" type="email" placeholder="name@example.com"></div>
+          <div id="nuUserBox" hidden><label for="nuUser">User name *</label><input id="nuUser" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. viha"></div>
           <div><label for="nuPass">Password *</label><div class="nu-pass"><input id="nuPass" minlength="6" required autocomplete="new-password"><button type="button" class="nu-btn ghost" id="nuGen" title="Make a password">Auto</button></div></div>
           <div><label for="nuRole">Role *</label><select id="nuRole" required></select></div>
           <div><label for="nuActive">Status</label><select id="nuActive"><option value="true">Active</option><option value="false">Inactive</option></select></div>
@@ -199,9 +200,9 @@
     const client=supabase.createClient("https://qstgwhbgbznxemajtave.supabase.co","sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o");
     const el=id=>document.getElementById(id);
     const ROLES=[["admin","ADMIN"],["manager","MANAGER — Sales Head"],["sales","SALES — Salesman"],["warehouse","WAREHOUSE — Godown Manager / Dispatch"],
-      ["transport","TRANSPORT"],["accounts","ACCOUNTS — Tally, Bank check, GST"],["cashier","CASHIER — Cash In / Out, Day book"],["driver","DRIVER — Assigned Delivery"]];
+      ["transport","TRANSPORT"],["accounts","ACCOUNTS — Tally, Bank check, GST"],["cashier","CASHIER — Cash In / Out, Day book"],["driver","DRIVER — Assigned Delivery"],["viha","VIHA ENTERPRISE — Viha books only"]];
     const WHO={admin:"Owner, full access",manager:"Sales Head: all parties, stock, approvals, targets",sales:"Salesman: PO entry, My Sales, only the parties assigned to him (Office salesman = all parties)",
-      warehouse:"Godown manager / dispatch team: Godown Report, loading, stock",transport:"Transport desk",accounts:"Accounts (Tally): Tally bills, bank check, GST, cash book",cashier:"Cashier: Cash In / Out, Bank Deposit, Close Day, Day book, party payment. No Tally / GST / bank check",driver:"Driver: own deliveries only"};
+      warehouse:"Godown manager / dispatch team: Godown Report, loading, stock",transport:"Transport desk",accounts:"Accounts (Tally): Tally bills, bank check, GST, cash book",cashier:"Cashier: Cash In / Out, Bank Deposit, Close Day, Day book, party payment. No Tally / GST / bank check",driver:"Driver: own deliveries only",viha:"Viha Enterprise: its own bills, print, payments and ledger. Opens nothing of Luxury"};
     async function logout(){await client.auth.signOut();location.replace("login.html")}
     async function start(allowed){
       const {data:{session}}=await client.auth.getSession();
@@ -222,7 +223,7 @@
     // New login: photo is compulsory (lwb_documents_setup.sql). Files wait until the login is created.
     async function mountNewDocs(){
       if(!userDocs){el("nuDocsBox").hidden=true;nuDocs=null;return}
-      el("nuDocsBox").hidden=false;
+      el("nuDocsBox").hidden=isViha();
       nuDocs=ERPDocs.panel({client,mount:el("nuDocs"),entity:"USER",id:null,slots:["PHOTO","AADHAAR"]});
     }
     // Message for an action: inside the side panel when it is open, else above the list.
@@ -238,6 +239,10 @@
     let UM=[],umCtx={},umOpen=null;const umF={q:"",role:"",st:"",app:"",ph:""};
     const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
     const roleShort=r=>r?((ROLES.find(x=>x[0]===r)||["",r.toUpperCase()])[1].split(" — ")[0]):"NO ROLE";
+    // User name login (Mohit, 24 Dec 2026): kept as <user name>@login.luxurywristbrand.com, the login page adds the same ending.
+    const USER_AT="@login.luxurywristbrand.com",USER_RE=/^[a-z][a-z0-9._-]{2,29}$/,USER_HELP="User name: 3 to 30 small letters or numbers, no space, starting with a letter.";
+    const loginShow=m=>String(m||"").endsWith(USER_AT)?m.slice(0,-USER_AT.length):m||"";
+    const loginMail=v=>{v=String(v||"").trim().toLowerCase();return v&&!v.includes("@")?v+USER_AT:v};
     const uName=u=>u.full_name||String(u.email||"").split("@")[0]||u.mobile||"—";
     function listMessage(value,isError=false){const m=el("roleManagerMessage");m.textContent=value;m.style.color=isError?"#b12b2b":"var(--erp-muted)"}
 
@@ -319,7 +324,7 @@
       return ph?'<img class="'+cls+'" alt="" src="'+esc(ph)+'">':'<span class="'+cls+' um-ini">'+esc(n.trim().charAt(0).toUpperCase()||"?")+'</span>';
     }
     function umSub(x){const u=x.u;
-      return [u.mobile,x.em?x.em.emp_code:"",x.em&&x.em.designation?x.em.designation:"",u.email&&u.mobile?u.email:(!u.mobile?u.email:"")].filter(Boolean).map(esc).join(" · ")}
+      return [u.mobile,x.em?x.em.emp_code:"",x.em&&x.em.designation?x.em.designation:"",loginShow(u.email)].filter(Boolean).map(esc).join(" · ")}
 
     function renderList(){
       const box=el("umList");
@@ -367,7 +372,7 @@
       const role=fld("ERP Role",select([["","Select Role"],...ROLES],String(u.erp_role||"")));
       const mob=fld("Login Mobile",input(u.mobile,{type:"tel",inputMode:"numeric",maxLength:14,placeholder:"10 digits"}));
       const active=fld("Status",select([["true","ACTIVE"],["false","INACTIVE"]],u.is_active===false?"false":"true"));
-      const mail=fld("Login Email",input(u.email,{type:"email",maxLength:254,placeholder:"name@example.com",autocomplete:"off"}),"w");
+      const mail=fld("Login Email or User name",input(loginShow(u.email),{maxLength:254,placeholder:"name@example.com or user name",autocomplete:"off",autocapitalize:"none",spellcheck:false}),"w");
       const pw=document.createElement("div");pw.className="um-pw";const pass=input("",{placeholder:"Keep current",autocomplete:"new-password"});
       const gen=document.createElement("button");gen.type="button";gen.className="um-b";gen.textContent="Auto";gen.title="Make a password";gen.onclick=()=>{pass.value=makePassword()};pw.append(pass,gen);
       fld("New Password",pw,"w");
@@ -566,7 +571,8 @@
       if(mobRaw&&!mob){roleMessage("Login Mobile must be a valid 10-digit Indian number.",true);return}
       if(role==="driver"&&!mob){roleMessage("A driver needs the Login Mobile saved by the Sales Head in Driver Assignment.",true);return}
       if(pass&&pass.length<6){roleMessage("New Password must be at least 6 characters.",true);return}
-      const email=f.mail.value.trim().toLowerCase(),emailChanged=email!==String(u.email||"").toLowerCase();
+      const mailTyped=f.mail.value.trim().toLowerCase(),email=loginMail(mailTyped),emailChanged=email!==String(u.email||"").toLowerCase();
+      if(mailTyped&&!mailTyped.includes("@")&&!USER_RE.test(mailTyped)){roleMessage(USER_HELP,true);return}
       if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){roleMessage("Login Email is not valid.",true);return}
       if(!mob&&!email){roleMessage("Keep a Login Mobile or a Login Email, or the user cannot sign in.",true);return}
       btn.disabled=true;
@@ -586,7 +592,7 @@
         }
         if(emailChanged&&!email)await setEmail();
         await loadRoleManager();
-        const login=[mobChanged&&mob?"mobile "+mob:"",emailChanged?(email?"email "+email:"no email"):""].filter(Boolean).join(" and ");
+        const login=[mobChanged&&mob?"mobile "+mob:"",emailChanged?(email?(email===mailTyped?"email ":"user name ")+mailTyped:"no email"):""].filter(Boolean).join(" and ");
         roleMessage("Saved "+fullName+"."+(login?" Login is now "+login+".":"")+(pass?" New password is set; share it with the user.":""));
       }catch(err){roleMessage("Could not save: "+err.message,true)}
       finally{btn.disabled=false}
@@ -595,7 +601,7 @@
     // New login from an employee: fills name, mobile and the role of the Work / Post; linked after Create.
     let emps=null;
     function fillEmpPick(){
-      const sel=el("nuEmp"),box=el("nuEmpBox"),cur=sel.value;box.hidden=!emps;if(!emps)return;
+      const sel=el("nuEmp"),box=el("nuEmpBox"),cur=sel.value;box.hidden=!emps||isViha();if(!emps)return;
       sel.replaceChildren(new Option("— New person —",""),...emps.filter(x=>x.is_active&&!x.user_id).map(x=>new Option(x.emp_code+" · "+x.name+(x.designation?" · "+x.designation:""),String(x.id))));
       sel.value=[...sel.options].some(o=>o.value===cur)?cur:"";
     }
@@ -603,28 +609,35 @@
       const x=(emps||[]).find(y=>String(y.id)===el("nuEmp").value);if(!x)return;
       el("nuName").value=x.name||"";el("nuMobile").value=x.mobile||"";if(x.role_for_post)el("nuRole").value=x.role_for_post;
     }
+    // Viha Enterprise is a firm, not staff: user name + password, no employee, email, photo or Aadhaar.
+    const isViha=()=>el("nuRole").value==="viha";
+    function vihaForm(){
+      const on=isViha();el("nuUserBox").hidden=!on;el("nuEmpBox").hidden=on||!emps;el("nuEmail").parentElement.hidden=on;el("nuDocsBox").hidden=on||!userDocs;
+      if(on){el("nuEmp").value="";el("nuEmail").value=""}else el("nuUser").value="";
+    }
     async function createUser(e){
       e.preventDefault();
-      const name=el("nuName").value.trim(),mobRaw=el("nuMobile").value.trim(),mob=mobile10(mobRaw),email=el("nuEmail").value.trim(),pass=el("nuPass").value,role=el("nuRole").value;
+      const name=el("nuName").value.trim(),mobRaw=el("nuMobile").value.trim(),mob=mobile10(mobRaw),viha=isViha(),user=viha?el("nuUser").value.trim().toLowerCase():"",email=viha?loginMail(user):el("nuEmail").value.trim(),pass=el("nuPass").value,role=el("nuRole").value;
       el("nuDone").hidden=true;
       if(!name){newMessage("Enter Full Name.",true);return}
       if(mobRaw&&!mob){newMessage("Enter a valid 10-digit mobile number.",true);return}
+      if(viha&&!USER_RE.test(user)){newMessage(user?USER_HELP:"Enter the User name.",true);return}
       if(!mob&&!email){newMessage("Enter a mobile number or an email.",true);return}
       if(pass.length<6){newMessage("Password must be at least 6 characters.",true);return}
       if(!role){newMessage("Select a role.",true);return}
       if(role==="driver"&&!mob){newMessage("A driver needs a mobile number.",true);return}
-      if(nuDocs&&nuDocs.missing().length){newMessage("Add the staff photo first (📷 Camera or 🖼 Gallery below). A photo is compulsory for every staff login.",true);return}
+      if(!viha&&nuDocs&&nuDocs.missing().length){newMessage("Add the staff photo first (📷 Camera or 🖼 Gallery below). A photo is compulsory for every staff login.",true);return}
       el("nuSave").disabled=true;newMessage("Creating login...");
       try{
         const {data:newId,error}=await client.rpc("lwb_admin_create_user",{p_full_name:name,p_mobile:mob||null,p_email:email||null,p_password:pass,p_role:role,p_active:el("nuActive").value==="true"});
-        if(error)throw Error(setupHint(error));
+        if(error)throw Error(viha&&/already exists/.test(error.message||"")?"User name "+user+" is already used. Choose another one.":setupHint(error));
         const empId=el("nuEmp").value;
         let linkErr="";if(empId&&newId){const ln=await client.rpc("lwb_emp_link_login",{p_staff:Number(empId),p_user:newId});if(ln.error)linkErr=" Not linked to the employee: "+ln.error.message}
-        const docErr=nuDocs&&newId?await nuDocs.flush(newId):"";
+        const docErr=!viha&&nuDocs&&newId?await nuDocs.flush(newId):"";
         newMessage((docErr?"Login created, but the photo / document was NOT saved: "+docErr+" Use 📷 Photo & Docs on the user's row.":"")+linkErr,!!(docErr||linkErr));
-        el("nuDoneText").textContent="Login created for "+name+" ("+(ROLES.find(r=>r[0]===role)||["",role])[1]+")\nWebsite: "+LWBShare.SITE+"/login.html\nLogin: "+[mob,email].filter(Boolean).join(" or ")+"\nPassword: "+pass;
+        el("nuDoneText").textContent="Login created for "+name+" ("+(ROLES.find(r=>r[0]===role)||["",role])[1]+")\nWebsite: "+LWBShare.SITE+"/login.html\n"+(viha?"User name: "+user:"Login: "+[mob,email].filter(Boolean).join(" or "))+"\nPassword: "+pass;
         el("nuDone").hidden=false;
-        el("newUserForm").reset();el("nuRole").value="";mountNewDocs();
+        el("newUserForm").reset();el("nuRole").value="";await mountNewDocs();vihaForm();
         await loadRoleManager();
       }catch(err){newMessage("Could not create login: "+err.message,true)}
       finally{el("nuSave").disabled=false}
@@ -644,6 +657,12 @@
       const sel=el("nuEmp");if(![...sel.options].some(o=>o.value===id))return;
       sel.value=id;pickEmp();el("newUser").scrollIntoView({block:"start"});el("nuMobile").focus();
     }
+    // Task "Create the Viha Enterprise login" (users.html?new=viha): Add New User opens with the role chosen.
+    function newViha(){
+      const q=new URLSearchParams(location.search);if(q.get("new")!=="viha")return;
+      history.replaceState(null,"",location.pathname+location.hash);
+      MP.open();el("nuName").value="VIHA ENTERPRISE";el("nuRole").value="viha";el("nuRole").dispatchEvent(new Event("change",{bubbles:true}));setTimeout(()=>el("nuUser").focus(),60);
+    }
     function viewAsHash(){if(location.hash==="#viewas"&&window.LWBViewAs){history.replaceState(null,"",location.pathname+location.search);LWBViewAs.pick(client)}}
 
     function renderPreview(){
@@ -662,7 +681,7 @@
       const rs=el("nuRole");rs.add(new Option("Select Role",""));for(const [v,t] of ROLES)rs.add(new Option(t,v));
       el("nuGen").onclick=()=>{el("nuPass").value=makePassword()};
       el("newUserForm").addEventListener("submit",createUser);
-      el("nuEmp").addEventListener("change",pickEmp);
+      el("nuEmp").addEventListener("change",()=>{pickEmp();vihaForm()});el("nuRole").addEventListener("change",vihaForm);
       el("nuWa").onclick=()=>LWBShare.wa(el("nuDoneText").textContent,el("nuMobile").value);
       el("nuCopy").onclick=async()=>{try{await navigator.clipboard.writeText(el("nuDoneText").textContent);ERPShell.toast("Copied. Paste it in WhatsApp.")}catch(e){await alert(el("nuDoneText").textContent)}};
       for(const [v,t] of ROLES)el("umRole").add(new Option(t.split(" — ")[0],v));
@@ -682,7 +701,7 @@
       el("loading").hidden=true;el("page").hidden=false;
       loadRoleManager();
       el("vaOpen").onclick=()=>window.LWBViewAs&&LWBViewAs.pick(client);
-      viewAsHash();addEventListener("hashchange",viewAsHash);
+      newViha();viewAsHash();addEventListener("hashchange",viewAsHash);
     })();
   </script>
 <script>
@@ -697,10 +716,10 @@ window.MP=LWBMasterPopup.mount({panel:"newUser",bar:document.querySelector("#rol
 sv.setAttribute("form","newUserForm");const box=sv.parentElement,cb=document.createElement("button");cb.type="button";cb.className="secondary";cb.textContent="Cancel";cb.onclick=()=>window.MP&&MP.close();box.appendChild(cb);
 LWBFkForm.mount({key:"nu",card:c,title:c.querySelector(".erp-card-head h2"),grid:"newUserForm",actions:box,primary:sv,
   hide:[c.querySelector(".erp-card-head")],docs:"nuDocsBox",
-  sections:[{title:"User Details",ids:["nuEmp","nuName","nuMobile","nuEmail"]},{title:"Login & Role",ids:["nuPass","nuRole","nuActive"]}],
+  sections:[{title:"User Details",ids:["nuEmp","nuName","nuMobile","nuEmail"]},{title:"Login & Role",ids:["nuUser","nuPass","nuRole","nuActive"]}],
   tips:{nuEmp:"Pick a person already in Employee Master, or make a new one.",nuName:"Name shown in the ERP.",nuMobile:"10-digit mobile. The user can log in with it.",
-    nuEmail:"Optional email login.",nuPass:"At least 6 letters. Auto makes one.",nuRole:"Decides which pages the user sees.",nuActive:"Inactive users cannot log in."},
-  side:()=>({heading:"User name will be shown here",title:v("nuName"),empty:"Type the full name",lines:[["Mobile",v("nuMobile")],["Role",v("nuRole")],["Status",v("nuActive")]]})});
+    nuEmail:"Optional email login.",nuUser:"Type this with the password on the login page. Small letters and numbers, no space.",nuPass:"At least 6 letters. Auto makes one.",nuRole:"Decides which pages the user sees.",nuActive:"Inactive users cannot log in."},
+  side:()=>({heading:"User name will be shown here",title:v("nuName"),empty:"Type the full name",lines:[["User name",v("nuUser")],["Mobile",v("nuMobile")],["Role",v("nuRole")],["Status",v("nuActive")]]})});
 })();
 </script>
 </body>

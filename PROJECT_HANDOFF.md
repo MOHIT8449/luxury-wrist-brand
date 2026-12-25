@@ -1,5 +1,40 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Viha login with a user name (24 Dec 2026)
+
+- Mohit: the Viha login is a firm, not a staff member, so it gets a user name and password of its own.
+- `users.html`: role Viha Enterprise shows User name and hides Employee Master, Email and staff documents. No database change: the user name is saved as the login email `<user name>@login.luxurywristbrand.com` (our own domain, no inbox). `login.html` adds the same ending when the typed text is neither a mobile nor an email.
+- Side panel of any user: Login Email or User name. Password is reset there; Forgot password needs a Login Mobile.
+- The second step after the password is unchanged: WhatsApp code when a mobile is saved, else the Authenticator app.
+- Test: `tests/user-login`.
+
+## Viha Enterprise: parties billed by a second firm (24 Dec 2026)
+
+- Mohit: a few parties take goods from Luxury but their bill comes from Viha Enterprise. Luxury bills Viha at the party rate less the gap (₹5 a case, GST inclusive, `lwb_viha_settings.gap`), in Tally as before. Viha bills the party at the party rate, in the ERP.
+- `lwb_viha_billing_setup.sql`. Off until the Viha login (Users > role VIHA ENTERPRISE) fills its Profile and presses Start. **New POs only**: old bills and payments are never touched.
+- PO: `orders.customer_name` stays the real party (rate list, grade, address, salesman, credit limit, reports). `orders.billed_by = 'VIHA'` and `billed_gap` are fixed on the PO. Money party of such a PO is Viha, from the 4-argument `lwb_order_party`. Choice popups: `viha-lux.js`. Which parties: Customer Master > Billed by (Admin).
+- Viha bill: made by itself when loading is complete (after the Sales Head OK when the quantity differs), from loaded quantity, next number. A wrong bill is cancelled with a reason; its number is kept. Gate Pass wants the Viha bill printed, and the guard types number and amount.
+- Stock moves once, in Luxury, from loading. Viha has no stock.
+- Outstanding: Viha due in Luxury = what the parties owe at the party rate = Luxury bill + margin. Full money received goes to Luxury cash / bank. Payment closes the Luxury bill first; the last ₹5 part becomes a **claim** in the Margin Ledger (`lwb_viha_margin`), paid to Viha at any time as Cash Out > Party refund. Money paid into Viha's own bank makes no claim.
+- Login role `viha` opens only `viha.html` (sales, purchase, payments, ledger, Tax Invoice print, GST Excel). `lwb_viha_gate` allows it only its own functions; policies `lwb_viha_blocked` close every Luxury table. No other role, Admin included, can read the Viha books.
+- Start: two Admin tasks, `VIHA_PARTIES` (`customer-master.html?viha=parties`, tick list, `lwb_viha_parties_save`) and `VIHA_LOGIN` (`users.html?new=viha`), written by `lwb_viha_start_tasks()`. Each closes by itself when a party is chosen / an active Viha login exists.
+- Tax Invoice drawing moved from `tax-invoice.html` to `tax-sheet.js` / `tax-sheet.css`, shared by both.
+- Live money functions are patched in place. **A later setup file that re-creates one of them must keep its `lwb_viha_*`, `lwb_bill_gap` and 4-argument `lwb_order_party` calls.**
+- Limits: sales reports use the party rate, so Luxury sale of these POs shows ₹5 a case more than the Tally bill, and so does the low margin warning. Kasar is not for Viha parties: use a Viha credit note. Credit limit screens outside Ledger & Outstanding use the Luxury bill.
+- Waiting for the CA: e-invoice, e-way bill, credit note rules, receiving money for Viha, and how the margin claim is booked.
+- Test: `tests/viha-billing`.
+
+## Cash Sale: each buyer is a Retail party in Outstanding (24 Dec 2026)
+
+- Mohit: a Cash Sale buyer who has not paid must show in Outstanding by name and mobile, both compulsory; treat the buyer as Retail until a proper party is made. Before, all buyers shared one CASH SALE balance, so one buyer's payment closed another buyer's bill.
+- `lwb_cash_sale_dues_setup.sql`: money party of a Cash Sale PO = `BUYER NAME (mobile)`, from `lwb_order_party(customer_name, buyer, mobile)`. `orders.customer_name` stays CASH SALE. The live money functions are patched in place; **a later setup file that re-creates one of them must keep `lwb_order_party(...)`** (list in the file).
+- Key is name + mobile, not mobile alone: staff numbers are used for several buyers.
+- Payment on plain CASH SALE is refused. A Cash Sale PO can not be loaded without buyer name + 10-digit mobile, and the buyer is fixed once money has come (trigger `trg_lwb_orders_cash_buyer`). "Collect payment" task goes to the Sales Head of the buyer's last PO.
+- Old CASH SALE receipts, the goods return and refund of LXY-01371 were moved to the buyer they belong to (list at the end of the file), wrong splits cancelled. A refund on plain CASH SALE is refused too. Total outstanding is unchanged.
+- Goods given but not billed show as "bill pending" beside the name and on the PO list chip; they are not in the ledger total. `LWBPartyPay.isBuyer / buyerOf / retailTag` in `party-pay.js`.
+- Tally bill name of these POs stays CASH SALE. A proper party made later: Party groups, put `BUYER NAME (mobile)` under it.
+- Test: `tests/cash-sale-dues`.
+
 ## Order change approval: change already on the PO (24 Dec 2026)
 
 - Mohit: LXY-00836 and LXY-00704 were stuck in Order change approval. Accounts asked, the Sales Head made the same change with Edit PO, so Approve stopped with STALE.

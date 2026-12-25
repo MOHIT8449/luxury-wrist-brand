@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261219od"></script>
   <script src="sales-common.js"></script>
-  <script src="party-pay.js"></script>
+  <script src="party-pay.js?v=20261224v"></script>
   <style>
     /* Bank payment entered by the Sales Head, checked by Accounts / cashier (Mohit, 22 Dec 2026). lwb_payment_claim_setup.sql */
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
@@ -154,7 +154,7 @@
     /* ---------- party dues: Sales Head from his read-only call, others from Party payment ---------- */
     const dues=()=>infoP||(infoP=(async()=>{
       if(me.realRole==="manager"){const r=await client.rpc("lwb_sales_outstanding",{p_days:400});if(r.error)throw r.error;const raw=r.data||{};
-        return LWBPartyPay.load({rpc:n=>Promise.resolve(n==="lwb_party_return_list"?{data:raw.returns||[]}:n==="lwb_party_billing"?{data:raw}:n==="lwb_party_ledger_bal"?client.rpc(n):{data:[]})})}   // ledger closing = same number as Ledger & Outstanding
+        return LWBPartyPay.load({rpc:n=>Promise.resolve(n==="lwb_party_return_list"?{data:raw.returns||[]}:n==="lwb_party_billing"?{data:raw}:n==="lwb_party_ledger_bal"||n==="lwb_viha_split"?client.rpc(n):{data:[]})})}   // ledger closing = same number as Ledger & Outstanding
       return LWBPartyPay.load(client)})().catch(e=>{infoP=null;throw e}));
     const net=(info,party,c)=>{const x=info.parties.get(key(info.parentOf(party)));if(!x)return 0;const b=c&&x.brands&&x.brands[c]?x.brands[c]:c&&x.brands&&Object.keys(x.brands).length>1?null:x;
       return b?Number(b.net!=null?b.net:b.due+(b.opening||0)-b.advance-(b.ret||0))||0:0};
@@ -229,7 +229,7 @@
       let sg=[],si=-1;
       const drawS=()=>{el("fS").innerHTML=sg.map((n,i)=>'<button type="button" tabindex="-1" data-i="'+i+'" class="'+(i===si?"on":"")+'">'+esc(n)+"</button>").join("")||'<div class="bp-hint" style="padding:8px 11px">No party with this name</div>';el("fS").hidden=false};
       el("fP").oninput=()=>{F.party="";F.co="";el("fD").textContent="";el("fCw").hidden=true;const q=key(el("fP").value).split(" ").filter(Boolean);if(!q.length){el("fS").hidden=true;return}
-        sg=names.filter(n=>{const k=key(n);return q.every(w=>k.includes(w))}).slice(0,30);si=sg.length?0:-1;drawS()};
+        sg=names.concat(INFO?[...INFO.parties.values()].map(x=>x.party).filter(LWBPartyPay.isBuyer):[]).filter(n=>{const k=key(n);return q.every(w=>k.includes(w))}).slice(0,30);si=sg.length?0:-1;drawS()};
       el("fP").onkeydown=e=>{if(el("fS").hidden)return;if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(sg.length){si=(si+(e.key==="ArrowDown"?1:-1)+sg.length)%sg.length;drawS()}}else if((e.key==="Enter"||e.key==="Tab")&&sg[si]){if(e.key==="Enter")e.preventDefault();pick(sg[si])}};
       el("fP").onblur=()=>setTimeout(()=>{if(el("fS"))el("fS").hidden=true},200);
       el("fS").onmousedown=e=>{const b=e.target.closest("[data-i]");if(b){e.preventDefault();pick(sg[Number(b.dataset.i)])}};
@@ -324,7 +324,7 @@
       await load();if(!D)return;
       if(D.can_enter){if(!D.can_check&&U.get("list")!=="1")show="DUE";draw();loadDue()}
       if(D.can_enter){
-        const all=[];for(let p=0;p<20;p++){const r=await client.from("lwb_customer_master").select("customer_name,is_active,merged_into").order("customer_name").range(p*1000,p*1000+999);if(r.error||!r.data)break;all.push(...r.data.filter(x=>x.is_active!==false&&!x.merged_into));if(r.data.length<1000)break}
+        const all=[];for(let p=0;p<20;p++){const r=await client.from("lwb_customer_master").select("customer_name,is_active,merged_into,is_cash_sale").order("customer_name").range(p*1000,p*1000+999);if(r.error||!r.data)break;all.push(...r.data.filter(x=>x.is_active!==false&&!x.merged_into&&!x.is_cash_sale));if(r.data.length<1000)break}
         names=[...new Set(all.map(x=>String(x.customer_name||"").trim()).filter(Boolean))];
         if(U.get("new")==="1"){history.replaceState(null,"",location.pathname);openNew(U.get("party")||"");return}
       }

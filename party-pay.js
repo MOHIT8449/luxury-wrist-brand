@@ -21,6 +21,12 @@
   const parseDmy=t=>{const m=String(t||"").trim().match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/);if(!m)return "";
     const y=m[3].length===2?"20"+m[3]:m[3],iso=y+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"),d=new Date(iso+"T12:00:00Z");
     return isNaN(d)||d.toISOString().slice(0,10)!==iso?"":iso};
+  // Cash Sale buyer (lwb_cash_sale_dues_setup.sql): walk-in customer as a Retail party "NAME (mobile)" until a real party is made.
+  const isBuyer=n=>/ \([6-9]\d{9}\)$/.test(String(n||"").trim());
+  const buyerOf=o=>o&&o.cash_buyer_name&&/^[6-9]\d{9}$/.test(o.cash_buyer_mobile||"")?String(o.cash_buyer_name).trim()+" ("+o.cash_buyer_mobile+")":"";
+  // Tag beside the name: Retail + goods taken but not billed yet (not in the ledger balance).
+  const retailTag=(party,unbilled)=>isBuyer(party)?' <span style="display:inline-block;background:#e8f0fb;color:#1a4a8a;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700;line-height:18px;white-space:nowrap" title="Cash Sale customer, no party made yet">Retail</span>'
+    +(unbilled>0.5?' <span style="display:inline-block;background:#fff3d6;color:#8a5a00;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700;line-height:18px;white-space:nowrap" title="Goods given, Tally bill not made yet">'+rs(unbilled)+' bill pending</span>':""):"";
   const NOTES=["500","200","100","50","20","10"];
   const MODES=[["CASH","Cash",""],["UPI","UPI","UTR / ref"],["BANK","Bank / RTGS","UTR / ref"],["CHEQUE","Cheque","Cheque no."]];
   const errText=e=>{const m=String((e&&e.message)||e||"");
@@ -31,10 +37,12 @@
   /* ---------- data ---------- */
   async function load(client){
     // Goods returns (lwb_party_return_setup.sql); missing function = none, as before.
-    const [{data,error},rt,dl,lb]=await Promise.all([client.rpc("lwb_party_billing",{p_days:400}),client.rpc("lwb_party_return_list",{p_days:400}).then(r=>r,()=>({error:1})),
+    const [{data,error},rt,dl,lb,vh]=await Promise.all([client.rpc("lwb_party_billing",{p_days:400}),client.rpc("lwb_party_return_list",{p_days:400}).then(r=>r,()=>({error:1})),
       client.rpc("lwb_receipt_date_log_list",{p_days:400}).then(r=>r,()=>({error:1})),
       // party balance = ledger closing (lwb_party_ledger_balance_setup.sql); missing function = old bill-list sum
-      Promise.resolve().then(()=>client.rpc("lwb_party_ledger_bal")).then(r=>r,()=>({error:1}))]);
+      Promise.resolve().then(()=>client.rpc("lwb_party_ledger_bal")).then(r=>r,()=>({error:1})),
+      // Viha parties (lwb_viha_billing_setup.sql): Viha's Outstanding = what its parties owe; missing function / not started = none
+      Promise.resolve().then(()=>client.rpc("lwb_viha_split")).then(r=>r,()=>({error:1}))]);
     if(error)throw Error(errText(error));
     // date changes of receipts (lwb_receipt_date_change_setup.sql); missing function = none
     if(dl&&!dl.error&&Array.isArray(dl.data)&&data&&Array.isArray(data.receipts)){
@@ -47,11 +55,18 @@
     const parentByKey=new Map(groups.map(g=>[key(g.member),g.parent]));
     const parentOf=n=>{let v=String(n||"").trim();for(let i=0;i<4;i++){const p=parentByKey.get(key(v));if(!p||key(p)===key(v))break;v=p}return v};
     const parties=new Map();
-    const get=p=>{const k=key(p);if(!parties.has(k))parties.set(k,{party:p,bills:[],due:0,advance:0,opening:0,ret:0,members:[],billed:0,oldest:"",brands:{}});return parties.get(k)};
-    const slot=(x,c)=>{c=c||"";return x.brands[c]||(x.brands[c]={company_id:c,bills:[],due:0,advance:0,opening:0,ret:0,net:0,oldest:""})};
+    const get=p=>{const k=key(p);if(!parties.has(k))parties.set(k,{party:p,bills:[],due:0,advance:0,opening:0,ret:0,members:[],billed:0,unbilled:0,oldest:"",brands:{}});return parties.get(k)};
+    const slot=(x,c)=>{c=c||"";return x.brands[c]||(x.brands[c]={company_id:c,bills:[],due:0,advance:0,opening:0,ret:0,net:0,unbilled:0,oldest:""})};
+    const viha=vh&&!vh.error&&vh.data&&vh.data.live===true?vh.data:null,vRow=new Map();
+    if(viha)for(const p of viha.parties)for(const r of p.rows)if(!p.own)vRow.set(r.order_id,{for:p.party,...r});
+    const vMake=new Map((viha?viha.to_bill:[]).map(r=>[r.order_id,r.party]));
     for(const o of d.orders||[]){
-      o.parent=o.parent||parentOf(o.party);
-      if(!o.invoice_no)continue;
+      o.parent=o.parent||parentOf(o.party);if(vMake.has(o.order_id))o.viha_for=vMake.get(o.order_id);
+      {const v=vRow.get(o.order_id);if(v){o.viha_for=v.for;o.luxury_due=o.due;o.viha_margin=Number(v.margin_due)||0;if(o.viha_margin>0)o.due=r2(Math.max(0,Number(o.due)||0)+o.viha_margin)}}
+      if(!o.invoice_no){
+        const v=r2(o.due);
+        if(v>0.5&&isBuyer(o.party)&&(/^(loaded|invoiced|delivered)$/i.test(String(o.status||""))||o.delivery)){const x=get(o.parent);x.unbilled=r2(x.unbilled+v);const b=slot(x,o.company_id);b.unbilled=r2((b.unbilled||0)+v)}
+        continue}
       const due=r2(o.due);
       const x=get(o.parent);x.billed+=Number(o.bill_amount)||0;
       if(due>0.5){x.bills.push(o);x.due+=due;if(!x.oldest||String(o.invoice_date)<x.oldest)x.oldest=String(o.invoice_date||"");
@@ -66,6 +81,8 @@
     }
     // New return (not against a bill) = return credit on the main party; one against a bill is in that bill's Due.
     for(const r of returns){if(r.cancelled||r.order_id)continue;const x=get(parentOf(r.parent||r.party)),v=Number(r.amount)||0;x.ret+=v;slot(x,hasB?r.company_id:"").ret+=v}
+    // margin already received is Viha's claim, not its advance
+    if(viha)for(const b of viha.brands){const x=get(parentOf(viha.party)),v=Number(b.held)||0;x.advance-=v;slot(x,b.company_id).advance-=v}
     for(const g of groups)get(g.parent).members.push(g.member);
     for(const x of parties.values()){
       x.bills.sort((a,b)=>String(a.invoice_date).localeCompare(String(b.invoice_date))||String(a.entered_at).localeCompare(String(b.entered_at))||String(a.order_no).localeCompare(String(b.order_no)));
@@ -74,7 +91,7 @@
         b.due=r2(b.due);b.advance=r2(b.advance);b.opening=r2(b.opening);b.ret=r2(b.ret);b.net=r2(b.due+b.opening-b.advance-b.ret)}
     }
     const brandOf=id=>companies.find(c=>c.id===id)||null;
-    const info={raw:d,parties,parentOf,today:d.today||today(),companies,brandOf,branded:hasB&&companies.length>1,returns};
+    const info={raw:d,parties,parentOf,today:d.today||today(),companies,brandOf,branded:hasB&&companies.length>1,returns,viha};
     const L=lb&&!lb.error&&lb.data&&!Array.isArray(lb.data)&&Array.isArray(lb.data.rows)?lb.data:null;
     if(L)applyLedger(info,L.rows,L.over);
     return info;
@@ -96,6 +113,8 @@
     for(const o of (info.raw&&info.raw.orders)||[]){if(!o.invoice_no||!(Number(o.due)<-0.5))continue;
       const kk=k(o.parent||o.party),a=extra.get(kk)||[];a.push({order_no:o.order_no,order_id:o.order_id,company_id:o.company_id||"",invoice_no:o.invoice_no,amount:r2(-o.due)});extra.set(kk,a)}
     for(const z of over||[]){const kk=k(z.parent),a=extra.get(kk)||[];if(!a.some(y=>String(y.order_no)===String(z.order_no)))a.push({order_no:z.order_no,company_id:z.company_id||"",amount:r2(z.amount),noBill:true});extra.set(kk,a)}
+    // Viha: the ledger is at Luxury's rate; the parties also owe its margin, and margin received is its own ledger (LWBViha)
+    if(info.viha)for(const v of info.viha.brands){const b=slot(get(info.viha.party),v.company_id);b.led=r2((b.led||0)+(Number(v.claim)||0)+(Number(v.margin_due)||0))}
     for(const [kk,x] of parties){
       let net=0,other=0;
       for(const b of Object.values(x.brands)){const list=b.due+b.opening-b.advance-b.ret;b.net=r2((b.led||0)-b.ret);b.other=r2(b.net-list);net+=b.net;other+=b.other;
@@ -106,7 +125,7 @@
     return info;
   }
   // One brand of a party (id "" = money / bills with no brand). Same shape as a party, with its name and bill names.
-  const EMPTY={bills:[],due:0,advance:0,opening:0,ret:0,net:0,other:0,extra:[],oldest:""};
+  const EMPTY={bills:[],unbilled:0,due:0,advance:0,opening:0,ret:0,net:0,other:0,extra:[],oldest:""};
   function slice(x,c){if(!x)return null;const b=x.brands&&x.brands[c||""]||EMPTY;return {...b,company_id:c||"",party:x.party,members:x.members,brands:x.brands}}
   // ONE outstanding for every screen (Mohit, 24 Nov 2026: Dashboard ₹69.82 L vs Ledger & Outstanding ₹32.14 L).
   // Same rule as Ledger & Outstanding "To collect": per party (brand slice when c is given)
@@ -142,10 +161,11 @@
   const savedBrand=()=>{try{return localStorage.getItem("lwbBrand")||""}catch(e){return ""}};
   // One balance per party: bills due + opening − money not yet set against bills.
   // > 0 = still to collect, < 0 = advance (we hold the party's money).
-  const balText=p=>{if(!p)return "";const n=r2(p.net!=null?p.net:p.due+(p.opening||0)-p.advance-(p.ret||0));return n>0.5?"due "+rs(n):n<-0.5?"advance "+rs(-n):"settled"};
+  const balText=p=>{if(!p)return "";const n=r2(p.net!=null?p.net:p.due+(p.opening||0)-p.advance-(p.ret||0));const u=p.unbilled>0.5?rs(p.unbilled)+" bill pending":"";return n>0.5||n<-0.5?(n>0?"due "+rs(n):"advance "+rs(-n))+(u?" · "+u:""):u||"settled"};
   const billNames=o=>(o.bills||[]).length?(o.bills||[]).map(b=>(b.firm||o.party)+" · "+b.no+((o.bills||[]).length>1?" · "+rs(b.amount):"")).join("\n"):(o.invoice_no||"");
 
   /* ---------- styles (once) ---------- */
+  function vihaLux(){return window.LWBViha?Promise.resolve(LWBViha):new Promise((ok,bad)=>{const s=document.createElement("script");s.src="viha-lux.js?v=20261224v";s.onload=()=>ok(LWBViha);s.onerror=()=>bad(Error("Could not load the Viha popup."));document.head.appendChild(s)})}
   function css(){
     if(document.getElementById("lpp-css"))return;
     const s=document.createElement("style");s.id="lpp-css";
@@ -233,6 +253,13 @@
   function open(o){
     css();
     const info=o.info,adjust=!!o.adjust;
+    // Viha, or a party billed by Viha: "from which party" popup (viha-lux.js)
+    if(info.viha&&!o.noViha){
+      const k=o.party?key(info.parentOf(o.party)):"",own=k&&info.parties.get(k),isV=k&&k===key(info.viha.party),n=k&&info.viha.names.find(x=>key(info.parentOf(x))===k);
+      if(isV||n){const go=f=>vihaLux().then(V=>V.pay({...o,for:f}));
+        if(isV||!(own&&own.due>0.5))return go(n||"");
+        return vihaLux().then(V=>V.which(n,own.due,info.viha)).then(w=>w==="viha"?go(n):w==="luxury"?open({...o,noViha:true}):null)}
+    }
     let party=o.party?info.parentOf(o.party):"",how="auto",busy=false,brand="";
     const BR=info.branded?info.companies:[];
     function pickDefaultBrand(){
@@ -474,9 +501,11 @@
     pin.value=party;
     if(o.party&&o.lockParty){pin.disabled=true}
     function drawList(){const v=key(pin.value);shown=names.filter(n=>!v||key(n).includes(v)||(info.parties.get(key(n))||{members:[]}).members.some(m=>key(m).includes(v))).slice(0,40);hi=0;
-      list.innerHTML=shown.map((n,i)=>{const x=info.parties.get(key(n));return `<button type="button" data-i="${i}"${i?"":' class="on"'}><span>${esc(n)}${x&&x.members.length?`<small style="display:block">${esc(x.members.slice(0,4).join(", "))}${x.members.length>4?" …":""}</small>`:""}</span><small>${(y=>y&&(y.due>0.5||y.advance>0.5||y.opening)?balText(y):"")(bOf(x))}</small></button>`}).join("")||'<p class="hint" style="padding:9px">Not in the Party Master</p>';
+      list.innerHTML=shown.map((n,i)=>{const x=info.parties.get(key(n));return `<button type="button" data-i="${i}"${i?"":' class="on"'}><span>${esc(n)}${x&&x.members.length?`<small style="display:block">${esc(x.members.slice(0,4).join(", "))}${x.members.length>4?" …":""}</small>`:""}</span><small>${(y=>y&&(y.due>0.5||y.advance>0.5||y.opening||y.unbilled>0.5)?balText(y):"")(bOf(x))}</small></button>`}).join("")||'<p class="hint" style="padding:9px">Not in the Party Master</p>';
       list.hidden=false;list.querySelectorAll("[data-i]").forEach(b=>b.onmousedown=e=>{e.preventDefault();pick(shown[Number(b.dataset.i)])})}
-    function pick(n){party=n;pin.value=n;list.hidden=true;manual=new Map();if(!o.brand||!brand)pickDefaultBrand();drawAll()}
+    function pick(n){
+      if(info.viha&&!o.noViha&&!adjust&&(key(n)===key(info.viha.party)||info.viha.names.some(x=>key(info.parentOf(x))===key(n)))){close();return open({...o,party:n})}
+      party=n;pin.value=n;list.hidden=true;manual=new Map();if(!o.brand||!brand)pickDefaultBrand();drawAll()}
     pin.onfocus=drawList;pin.oninput=()=>{party="";drawList();drawAll()};
     pin.onblur=()=>setTimeout(()=>{list.hidden=true;if(!party&&pin.value.trim()){const p=info.parentOf(pin.value.trim());const m=names.find(n=>key(n)===key(p));if(m)pick(m)}},150);
     pin.onkeydown=e=>{if(list.hidden)return;if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();hi=Math.max(0,Math.min(shown.length-1,hi+(e.key==="ArrowDown"?1:-1)));list.querySelectorAll("[data-i]").forEach((b,i)=>b.classList.toggle("on",i===hi))}
@@ -627,8 +656,8 @@
   const SKIP=new Set("RG M S MS MESSRS SHREE SHRI SRI THE".split(" "));
   const core=v=>key(v).split(" ").filter(w=>w&&!SKIP.has(w)).join("");
   // -> the other main party with bills / opening and the same core name, or null
-  function lookalike(info,name){if(!info||!info.parties||!name)return null;const k=key(name),c=core(name);if(c.length<4)return null;
-    let best=null;for(const x of info.parties.values()){if(key(x.party)===k)continue;
+  function lookalike(info,name){if(!info||!info.parties||!name||isBuyer(name))return null;const k=key(name),c=core(name);if(c.length<4)return null;
+    let best=null;for(const x of info.parties.values()){if(key(x.party)===k||isBuyer(x.party))continue;
       if(core(x.party)!==c&&!(x.members||[]).some(m=>core(m)===c))continue;
       if(!(x.bills.length||Math.abs(x.opening)>0.5||x.due>0.5))continue;
       if(!best||x.bills.length+Math.abs(x.net)>best.bills.length+Math.abs(best.net))best=x}
@@ -641,5 +670,5 @@
   // Brand of a bill to make (Mohit, 23 Nov 2026, LXY-00560): a PO whose brand is not known (SKU not matched, or lines of
   // two brands, company_id NULL) shows under every brand, so it never drops off the to-do list when a brand is picked.
   const makeInBrand=(o,b)=>!b||!o.company_id||o.company_id===b;
-  window.LWBPartyPay={load,applyLedger,open,changeDate,dateLogText,needsBill,makeInBrand,billNames,balText,key,rs,dmy,errText,slice,activeBrands,lookalike,core,outstanding,byBrand};
+  window.LWBPartyPay={isBuyer,buyerOf,retailTag,load,applyLedger,open,changeDate,dateLogText,needsBill,makeInBrand,billNames,balText,key,rs,dmy,errText,slice,activeBrands,lookalike,core,outstanding,byBrand};
 })();

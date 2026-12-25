@@ -13,7 +13,7 @@
   <script src="brand-filter.js"></script>
   <script src="erp-period.js"></script>
   <script src="erp-colfilter.js"></script>
-  <script src="party-pay.js?v=20261211cb"></script><script src="bill-type.js?v=20261211cb"></script>
+  <script src="party-pay.js?v=20261224v"></script><script src="viha-lux.js?v=20261224v"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="dup-note.js?v=20261126d"></script>
   <script src="ledger-rows.js?v=20261123a"></script><script src="ledger-share.js?v=20261128e"></script>
   <script src="dial-book.js?v=20261201a"></script>
@@ -164,6 +164,7 @@
       <button type="button" class="ab-b" id="rfBtn" title="Refresh">↻</button>
     </div>
     <div id="err"></div>
+    <div id="viha"></div>
     <div class="ab-kpis" id="kpis"></div>
     <div class="ab-tabs" role="tablist" id="tabs"></div>
     <div class="ab-card">
@@ -209,7 +210,7 @@
         const dupQ=window.LWBDup&&!VIEW()?LWBDup.pending(client,true):Promise.resolve([]);
         // Sales Head (Mohit, 27 Nov 2026): same page, fed from his read-only call (lwb_sales_outstanding), same numbers as Accounts.
         if(VIEW()){const r=await client.rpc("lwb_sales_outstanding",{p_days:400});if(r.error)throw r.error;const raw=r.data||{};
-          info=await LWBPartyPay.load({rpc:n=>Promise.resolve(n==="lwb_party_return_list"?{data:raw.returns||[]}:n==="lwb_party_billing"?{data:raw}:{data:[]})})}
+          info=await LWBPartyPay.load({rpc:n=>Promise.resolve(n==="lwb_party_return_list"?{data:raw.returns||[]}:n==="lwb_party_billing"?{data:raw}:n==="lwb_viha_split"?client.rpc(n):{data:[]})})}
         else info=await LWBPartyPay.load(client);
         DUPS=await dupQ;
         const cxq=VIEW()?Promise.resolve({data:[]}):client.rpc("lwb_ledger_cancelled",{p_days:400});
@@ -243,6 +244,7 @@
           LWBPartyPay.applyLedger(info,[...g.values()],[...po.values()].filter(z=>z.amount>0.5))}
         byNo=new Map();for(const o of info.raw.orders||[])byNo.set(String(o.order_no),o);
         fb=curBrand();loadedAt=Date.now();
+        if(window.LWBViha)LWBViha.strip(el("viha"),{client,info,view:VIEW(),onSaved:()=>load()});
         drawKpis();draw();
       }catch(e){
         const m=String((e&&e.message)||e);
@@ -274,8 +276,9 @@
         const b=[0,0,0,0];let oldest=0;
         for(const o of p.bills||[]){const d=daysOld(o.invoice_date),due=r2(o.due);b[d>90?3:d>60?2:d>30?1:0]+=due;oldest=Math.max(oldest,d)}
         const net=r2(p.net!=null?p.net:p.due+(p.opening||0)-p.advance-(p.ret||0));
-        if(Math.abs(net)<0.5&&!(p.bills||[]).length)continue;
-        out.push({pk,party:p0.party,members:membersOf(pk),bills:(p.bills||[]).length,due:r2(p.due),opening:r2(p.opening||0),advance:r2(p.advance||0),ret:r2(p.ret||0),other:r2(p.other||0),net,b,oldest})}
+        const unb=r2(p.unbilled||0);
+        if(Math.abs(net)<0.5&&!(p.bills||[]).length&&unb<0.5)continue;
+        out.push({pk,unb,party:p0.party,members:membersOf(pk),bills:(p.bills||[]).length,due:r2(p.due),opening:r2(p.opening||0),advance:r2(p.advance||0),ret:r2(p.ret||0),other:r2(p.other||0),net,b,oldest})}
       return out;
     }
     function dueBills(){
@@ -362,9 +365,9 @@
       const q=qVal();
       if(outMode==="party"){
         tools('<input id="q" type="search" placeholder="Search party or bill name…" autocomplete="off">'+seg("oMode",[["party","Party-wise"],["bill","Bill-wise"]],outMode)+seg("oShow",[["due","To collect"],["adv","Advance"],["all","All"]],outShow));
-        let L=outParties().filter(x=>outShow==="all"||(outShow==="due"?x.net>0.5:x.net<-0.5)).filter(x=>match(q,x.party,...x.members)).sort((a,b)=>outShow==="adv"?a.net-b.net:b.net-a.net);
+        let L=outParties().filter(x=>outShow==="all"||(outShow==="due"?x.net>0.5||x.net+x.unb>0.5:x.net<-0.5)).filter(x=>match(q,x.party,...x.members)).sort((a,b)=>outShow==="adv"?a.net-b.net:(b.net+b.unb)-(a.net+a.unb));
         el("box").innerHTML=table("outP",[
-          {h:"Party",v:x=>x.party,p:1,html:x=>(window.LWBDial?LWBDial.lead("PARTY",x.party,x.party,esc(x.party)):esc(x.party))+dupB(x.pk)+(x.members.length?'<small>'+esc(x.members.slice(0,3).join(", "))+(x.members.length>3?" …":"")+"</small>":"")+'<small class="ab-ph">'+x.bills+" bill"+(x.bills===1?"":"s")+(x.bills?' · <span class="'+dcls(x.oldest)+'">'+x.oldest+" days</span>":"")+"</small>"},
+          {h:"Party",v:x=>x.party,p:1,html:x=>(window.LWBDial?LWBDial.lead("PARTY",x.party,x.party,esc(x.party)):esc(x.party))+LWBPartyPay.retailTag(x.party,x.unb)+dupB(x.pk)+(x.members.length?'<small>'+esc(x.members.slice(0,3).join(", "))+(x.members.length>3?" …":"")+"</small>":"")+'<small class="ab-ph">'+x.bills+" bill"+(x.bills===1?"":"s")+(x.bills?' · <span class="'+dcls(x.oldest)+'">'+x.oldest+" days</span>":"")+"</small>"},
           {h:"Bills",v:x=>x.bills,n:1,hp:1},
           {h:"Oldest",v:x=>x.bills?x.oldest:"",n:1,hp:1,html:x=>x.bills?'<span class="ab-days '+dcls(x.oldest)+'">'+x.oldest+"d</span>":""},
           {h:"Adv / Opening",v:x=>r2(x.opening-x.advance-x.ret+x.other),n:1,hp:1,html:x=>{const v=r2(x.opening-x.advance-x.ret+x.other);return Math.abs(v)<0.5?"":v<0?'<span class="ab-adv">−'+rs(-v)+"</span>":'<span class="ab-dr">'+rs(v)+"</span>"}},
@@ -395,7 +398,7 @@
       if(!p){el("box").innerHTML='<div class="ab-empty">No bill due for this party.</div>';cur=null;return}
       const net=r2(p.net!=null?p.net:p.due+(p.opening||0)-p.advance-(p.ret||0)),m=membersOf(pk);
       const bills=(p.bills||[]).map(o=>({...o,pk,days:daysOld(o.invoice_date),got:r2((Number(o.driver)||0)+(Number(o.office)||0)),cn:r2((Number(o.credit_notes)||0)+(Number(o.approved_return)||0)-(Number(o.debit_notes)||0))}));
-      el("box").innerHTML=(m.length?'<p class="ab-note" style="margin:0 0 6px">Bill names: '+esc(m.join(", "))+"</p>":"")+dupS(pk)+
+      el("box").innerHTML=(m.length?'<p class="ab-note" style="margin:0 0 6px">Bill names: '+esc(m.join(", "))+"</p>":"")+(LWBPartyPay.isBuyer(name)?'<p class="ab-note" style="margin:0 0 6px">Cash Sale customer'+LWBPartyPay.retailTag(name,p.unbilled)+"</p>":"")+dupS(pk)+
         '<div class="ab-sum" style="--n:'+(Math.abs(p.other||0)>0.5?6:5)+'"><div><small>Bills due</small><b class="ab-due">'+rs(p.due)+'</b></div><div><small>Opening</small><b>'+rs(p.opening||0)+'</b></div><div><small>Advance (not set to a bill)</small><b class="ab-adv">'+rs(p.advance||0)+'</b></div><div><small>Goods return (no bill)</small><b class="ab-adv">'+rs(p.ret||0)+'</b></div>'+(Math.abs(p.other||0)>0.5?'<div><small>'+(p.other<0?"Paid extra on bills":"Not in bill list")+'</small><b class="'+(p.other<0?"ab-adv":"ab-due")+'">'+rs(Math.abs(p.other))+"</b></div>":"")+'<div class="big"><small>Balance (= ledger)</small><b>'+bal(net)+"</b></div></div>"+extraNote(p)+
         table("outPB",[
           {h:"Bill date",v:b=>String(b.invoice_date||"").slice(0,10),html:b=>dmy(b.invoice_date)+'<small class="ab-ph">'+esc(billNo(b))+"</small>"},

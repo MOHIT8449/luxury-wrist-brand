@@ -12,7 +12,7 @@
   <script src="brand-filter.js"></script>
   <script src="erp-period.js"></script>
   <script src="party-credit.js"></script>
-  <script src="party-pay.js?v=20261211cb"></script><script src="bill-type.js?v=20261211cb"></script>
+  <script src="party-pay.js?v=20261224v"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="sku-image.js"></script>
   <script src="bill-change.js?v=20261206b"></script>
   <script src="push-items.js?v=20261206a"></script>
@@ -3965,7 +3965,7 @@ async function ensurePartyDue() {
     const r = await db.rpc("lwb_sales_outstanding", { p_days: 400 });
     if (r.error) throw r.error;
     const raw = r.data || {};
-    const fake = { rpc: n => Promise.resolve(n === "lwb_party_return_list" ? { data: raw.returns || [] } : { data: raw }) };
+    const fake = { rpc: n => Promise.resolve(n === "lwb_party_return_list" ? { data: raw.returns || [] } : n === "lwb_viha_split" ? db.rpc(n) : { data: raw }) };
     PD = await LWBPartyPay.load(fake);
     await loadRemarks();
   } catch (e) { console.warn("Party due not loaded", e); PD = false; }
@@ -3976,6 +3976,11 @@ async function ensurePartyDue() {
    ("payment kal aayega", "payment aa gaya, Tally kar lo", any query); Accounts reads it here. lwb_payment_remarks_setup.sql.
    RM: main party key -> remarks, newest first. null = not set up yet / not allowed. */
 let RM = null;
+// Money party of a PO: a Cash Sale PO is on its own buyer (name + mobile), not on the shared CASH SALE.
+// Party billed by Viha Enterprise (lwb_viha_billing_setup.sql): both names on the PO, so the godown and driver know where the goods go.
+const vihaParty = o => o.billed_by === "VIHA" ? "VIHA ENTERPRISE, for " + (o.customer_name || "") : o.customer_name;
+const vihaTag = o => o.billed_by === "VIHA" ? '<span style="display:block;font-size:11px;font-weight:700;color:#5b2aa0">Billed by VIHA ENTERPRISE</span>' : "";
+const payParty = order => LWBPartyPay.buyerOf(order) || order.customer_name || "";
 const rmKey = party => LWBPartyPay.key(PD ? PD.parentOf(party || "") : party || "");
 async function loadRemarks() {
   const r = await db.rpc("lwb_payment_remark_list", { p_days: 120 });
@@ -3987,13 +3992,14 @@ const rmWhen = v => { const d = new Date(v); return isNaN(d) ? "" : d.toLocaleSt
 function partyDue(order) {
   if (PD === null) return { k: "wait" };
   if (PD === false) return { k: "" };
-  const w = PD.parties.get(LWBPartyPay.key(PD.parentOf(order.customer_name || "")));
+  const w = PD.parties.get(LWBPartyPay.key(PD.parentOf(payParty(order))));
   if (!w) return { k: "none", net: 0, bills: [] };
   // Top bar brand chosen: that brand's due / advance only (20 Nov 2026, payments are brand-wise). All = every brand.
   let br = ""; try { br = localStorage.getItem("lwbBrand") || ""; } catch (e) {}
   const p = br && (PD.companies || []).some(c => c.id === br) ? LWBPartyPay.slice(w, br) : w;
   const days = p.oldest ? Math.max(0, Math.round((Date.parse(PD.today + "T00:00:00Z") - Date.parse(String(p.oldest).slice(0, 10) + "T00:00:00Z")) / 864e5)) : null;
-  return { k: p.net > 0.5 ? "due" : p.net < -0.5 ? "adv" : "none", p, net: p.net, bills: p.bills || [], days };
+  const net = p.net + (p.unbilled || 0);   // Cash Sale goods given but not billed yet are also to be paid
+  return { k: net > 0.5 ? "due" : net < -0.5 ? "adv" : "none", p, net, unbilled: p.unbilled || 0, bills: p.bills || [], days };
 }
 // Column filter value (split column): "Has due" / "No dues" / "Advance", plus "Bill over 30 days".
 function payLabel(order) {
@@ -4012,11 +4018,11 @@ function payCell(order) {
   if (x.k === "adv") return `<div class="pay-c"><span class="pb pb-ok">${payRs(x.net)} advance</span>${rmLine(order)}</div>`;
   const n = x.bills.length;
   return `<div class="pay-c"><span class="pb pb-pen">${payRs(x.net)} due</span>` +
-    (n ? `<small class="pay-d${x.days > 30 ? " late" : ""}">${n} bill${n === 1 ? "" : "s"} · oldest ${x.days} day${x.days === 1 ? "" : "s"}</small>` : "") + rmLine(order) + `</div>`;
+    (n ? `<small class="pay-d${x.days > 30 ? " late" : ""}">${n} bill${n === 1 ? "" : "s"} · oldest ${x.days} day${x.days === 1 ? "" : "s"}</small>` : x.unbilled > 0.5 ? `<small class="pay-d">bill pending</small>` : "") + rmLine(order) + `</div>`;
 }
 // Latest remark of the party, one line under the due (full list on tap).
 function rmLine(order) {
-  const l = RM && RM.get(rmKey(order.customer_name));
+  const l = RM && RM.get(rmKey(payParty(order)));
   if (!l || !l.length) return "";
   const r = l[0];
   return `<small class="pay-rm" title="${escapeHtml(r.note + " · " + (r.by_name || "") + " · " + rmWhen(r.created_at))}">💬 ${escapeHtml(r.note)}</small>`;
@@ -4029,7 +4035,7 @@ function openPay(id) {
   if (!order) return;
   const x = partyDue(order);
   if (!x.k || x.k === "wait") return;
-  const p = x.p || {}, party = p.party || order.customer_name || "";
+  const p = x.p || {}, party = p.party || payParty(order);
   const dmyOnly = v => v ? String(v).slice(8, 10) + "/" + String(v).slice(5, 7) + "/" + String(v).slice(2, 4) : "";
   const age = d => d ? Math.max(0, Math.round((Date.parse(PD.today + "T00:00:00Z") - Date.parse(String(d).slice(0, 10) + "T00:00:00Z")) / 864e5)) : "";
   const rows = x.bills.map(b => { const d = age(b.invoice_date);
@@ -4050,7 +4056,7 @@ function openPay(id) {
   const box = document.createElement("div");
   box.className = "pay-ov";
   box.innerHTML = `<div class="pay-dlg" role="dialog" aria-modal="true"><header><h3>💰 Party due</h3><button type="button" class="btn btn-light" data-x>✕</button></header>
-    <div class="pay-bd"><p class="pay-who"><b>${escapeHtml(party)}</b>${order.sales_person ? " · " + escapeHtml(order.sales_person) : ""}${Math.abs(p.opening || 0) > 0.5 ? " · Opening " + payRs(p.opening) : ""}</p>
+    <div class="pay-bd"><p class="pay-who"><b>${escapeHtml(party)}</b>${LWBPartyPay.retailTag(party, x.unbilled)}${order.sales_person ? " · " + escapeHtml(order.sales_person) : ""}${Math.abs(p.opening || 0) > 0.5 ? " · Opening " + payRs(p.opening) : ""}</p>
     <div class="pay-sum"><div><small>Bills due</small><b class="${p.due > 0.5 ? "due" : ""}">${payRs(p.due)}</b></div>
       <div><small>Advance</small><b>${payRs(less())}</b></div>
       <div><small>${x.net < -0.5 ? "Advance" : "Total due"}</small><b class="${x.net > 0.5 ? "due" : "ok"}">${payRs(x.net)}</b></div></div>
@@ -4435,7 +4441,7 @@ function renderDueTotal(list) {
   if (!pill) return;
   if (!CAN_PAY || !PD || !list.length) { pill.hidden = true; return; }
   const seen = new Map();
-  list.forEach(o => { const x = partyDue(o); if (x.k === "due" && x.p) seen.set(LWBPartyPay.key(x.p.party), x.net); });
+  list.forEach(o => { const x = partyDue(o); if (x.k === "due" && x.p && x.p.net > 0.5) seen.set(LWBPartyPay.key(x.p.party), x.p.net); });
   const tot = [...seen.values()].reduce((t, v) => t + v, 0);
   pill.hidden = false;
   document.getElementById("poDueAmt").textContent = payRs(tot);
@@ -5863,7 +5869,7 @@ function renderOrders() {
             </td>
 
             <td class="c-cust">
-              ${window.LWBDial?LWBDial.lead("PARTY",order.customer_name,order.customer_name,escapeHtml(order.customer_name || "-")):escapeHtml(order.customer_name || "-")}<span class="roi-w" data-roi="${order.id}">${roiBadge(order.id)}</span>${dupBadge(order)}${cashBuyerLine(order)}
+              ${window.LWBDial?LWBDial.lead("PARTY",order.customer_name,order.customer_name,escapeHtml(order.customer_name || "-")):escapeHtml(order.customer_name || "-")}<span class="roi-w" data-roi="${order.id}">${roiBadge(order.id)}</span>${dupBadge(order)}${cashBuyerLine(order)}${vihaTag(order)}
             </td>
 
             <td class="c-sp" data-label="Sales person">
@@ -7101,7 +7107,7 @@ async function printApprovedPO(documentType="challan",collect=null){
         "<div class='pa-band'><div class='pa-title'><h1>PROFORMA INVOICE"+(eligibleForPoPrint(order)?"":" <small>("+safe(order.status)+")</small>")+"</h1><p>Sales Order / PO</p></div>"+
           "<div class='pa-no'><div><small>Order No.</small><b>"+safe(order.order_no)+"</b></div><div><small>Date &amp; Time</small><b>"+noYear(order.order_date||order.created_at)+"</b></div></div></div>"+
         "<div class='pa-parts'>"+
-          "<div class='pa-card'><h3>Bill To</h3><div class='pa-big'>"+safe(order.customer_name)+"</div><dl>"+
+          "<div class='pa-card'><h3>Bill To</h3><div class='pa-big'>"+safe(vihaParty(order))+"</div><dl>"+
             (cashPo
               ? row("Buyer",dash(order.cash_buyer_name))+row("Mobile","<span class='pa-key'>"+dash(order.cash_buyer_mobile)+"</span>")
               : row(taxId?taxId[0]:"GSTIN / PAN",taxId?"<span class='pa-key'>"+safe(taxId[1])+"</span>":"<span class='pa-miss'>Not given</span>")+
@@ -7129,7 +7135,7 @@ async function printApprovedPO(documentType="challan",collect=null){
       printArea.className="po-slip";
       printArea.innerHTML=
         "<div class='row'><span>PO <b>"+safe(order.order_no)+"</b></span><span>"+safe(formatDateTime(order.order_date||order.created_at))+"</span></div>"+
-        "<div class='party one'>"+safe(order.customer_name)+"</div>"+
+        "<div class='party one'>"+safe(vihaParty(order))+"</div>"+
         (cashBuyerText(order)?"<div>Buyer: <b>"+safe(cashBuyerText(order))+"</b></div>":"")+
         (!cashPo&&pMob?"<div>Mobile: <b>"+safe(pMob)+"</b></div>":"")+
         (addr?"<div class='addr'>"+safe(addr)+"</div>":"")+
@@ -7146,7 +7152,7 @@ async function printApprovedPO(documentType="challan",collect=null){
     printArea.innerHTML=
       "<div class='dc-head'><h1>"+(isPo?"SALES ORDER (PO)":"DELIVERY CHALLAN")+"</h1><div class='dc-sub'>Luxury Wrist Brand · "+safe(order.status)+"</div></div>"+
       "<div class='dc-info'>"+
-        info([["Order No.",safe(order.order_no)],["Customer Name",safe(order.customer_name)+(cashBuyerText(order)?"<br><small>Buyer: "+safe(cashBuyerText(order))+"</small>":"")],["Transportation",dash(order.transportation)]].concat(spText?[["Pallet &amp; Sheet",safe(spText)]]:[]))+
+        info([["Order No.",safe(order.order_no)],["Customer Name",safe(vihaParty(order))+(cashBuyerText(order)?"<br><small>Buyer: "+safe(cashBuyerText(order))+"</small>":"")],["Transportation",dash(order.transportation)]].concat(spText?[["Pallet &amp; Sheet",safe(spText)]]:[]))+
         info([["Date &amp; Time",safe(formatDateTime(order.order_date||order.created_at))],["Sales Person",dash(order.sales_person)],["Total Items",safe(approvedLines.length)]])+
       "</div>"+
       "<p class='dc-crew'>Godown Manager: <span>"+dash(a.loading_person)+"</span> &nbsp;|&nbsp; Driver: <span>"+dash(a.driver_name)+
