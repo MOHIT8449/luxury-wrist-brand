@@ -1,5 +1,17 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Returns: Edit until verified (25 Dec 2026)
+
+- Mohit: a return entered with a mistake had only Cancel. The Godown Manager may change or cancel it until it is verified, never after.
+- SQL `lwb_return_edit_setup.sql` changes five live functions in place. Run it again after any of the return setup files.
+  - `lwb_gate_return_add` (with id) and `lwb_return_count` accept a WAITING return: Godown Manager, Admin or the one who entered it. A bill return keeps the vehicle's own Godown Manager / gate holder rule. Another Sales Head uses Send back.
+  - `count_by` / `count_at` stay. New: `edit_by`, `edit_at`, `edit_prev` (figures before the last change); all changes are in `lwb_change_log`.
+  - The old RETURN_VERIFY bell is closed, a new "Return changed, verify again" goes out.
+  - `lwb_gate_return_cancel`: any Godown Manager, reason needed.
+  - `lwb_return_verify_seen(kind, id, ok, note, seen)`: Verify is refused when the return was changed after the page was opened.
+- UI `driver-returns.html`: Edit on the cards of Count to verify and on Approved returns waiting for verify; "Changed by ... Before: ...".
+- Tests: `tests/return-edit` (PGlite, `screens.mjs` for the page).
+
 ## Nine web app patterns (25 Dec 2026)
 
 - Mohit sent a reel ("9 Web App Patterns") as a reference: use each pattern where it fits in the ERP. Our logo colours stay. No SQL.
