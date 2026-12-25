@@ -1,6 +1,7 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
+    {"id": 279, "date": "2026-12-25", "roles": ["admin", "accounts"], "page": "bank-statement.html", "en": {"t": "Bank statement only checks what staff entered, never guesses", "d": "Same amount on the same date, right mode and only one entry: done on that party by itself. Two parties with one amount that day, or a date that differs: 🔎 Check, you Match it. No more guessed party Confirm. Book warns if the money is already entered."}},
     {"id": 278, "date": "2026-12-24", "roles": ["admin"], "page": "users.html",
      "en": {"t": "Viha login: your own user name and password", "d": "Manage Users > New User > role Viha Enterprise now asks for a User name and Password. No employee, photo or email is needed; mobile is optional. On the login page, type that user name and password to open the Viha books."}},
     {"id": 277, "date": "2026-12-24", "roles": ["admin", "manager", "sales", "accounts", "cashier", "warehouse"], "page": "tasks.html",
