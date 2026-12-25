@@ -13,6 +13,13 @@
 - Not done on purpose: dragging POs between stages. Each stage needs its own details (driver, vehicle, loaded qty, bill).
 - Test: `tests/web-patterns`.
 
+## Text size A+: popups fit the screen, Submit not cut off (25 Dec 2026)
+
+- Mohit's photo: the Transport panel of a PO had no button to assign the driver. The PC had text size A+ on: `.erp-main` is zoomed 1.1 (`--erp-zoom`), so a 100vh panel was 10% taller than the screen and its footer (Submit) was below the edge. Not a rights issue.
+- `erp-fit.js`: inside `.erp-main`, `--lwb-vz` is divided by `--erp-zoom` as well, so every vh / vw size is right at A- / A / A+. On phones the vh / vw rewrite runs only when the text size is not A.
+- `erp-shell.js` `fsSet` calls `LWBFit.sync()` after a change.
+- Test: `tests/text-size`.
+
 ## Sales Head bank payments: confirmed by the bank statement (25 Dec 2026)
 
 - Mohit: when a Sales Head enters a party payment, only the bank check is left. When the statement has it, confirm it.

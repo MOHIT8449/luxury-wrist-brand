@@ -816,7 +816,7 @@
      bottom bar with Home, two daily pages, New PO and Menu. Only the look changes: same pages, same rights. */
   const FS_KEY="lwbFs",HC_KEY="lwbHc",FS=[0.92,1,1.1];
   function fsSet(n){n=Math.max(0,Math.min(2,n|0));try{localStorage.setItem(FS_KEY,String(n))}catch(e){}
-    document.documentElement.style.setProperty("--erp-zoom",FS[n]);document.querySelectorAll("[data-fs]").forEach(b=>b.classList.toggle("on",Number(b.dataset.fs)===n))}
+    document.documentElement.style.setProperty("--erp-zoom",FS[n]);if(window.LWBFit&&LWBFit.sync)LWBFit.sync();document.querySelectorAll("[data-fs]").forEach(b=>b.classList.toggle("on",Number(b.dataset.fs)===n))}
   function fsGet(){let n=1;try{n=Number(localStorage.getItem(FS_KEY)??1)}catch(e){}return Number.isFinite(n)?n:1}
   function hcSet(on){document.body.classList.toggle("erp-hc",!!on);try{localStorage.setItem(HC_KEY,on?"1":"0")}catch(e){}document.querySelectorAll(".erp-hc-btn").forEach(b=>b.setAttribute("aria-pressed",String(!!on)))}
   function corp(top,side,groups,isActive,role,page,title,group,opts){
