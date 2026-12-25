@@ -2,6 +2,19 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Nine web app patterns (25 Dec 2026)
+
+- Mohit sent a reel ("9 Web App Patterns") as a reference: use each pattern where it fits in the ERP. Our logo colours stay. No SQL.
+- Already there, not built twice: Sidebar (menu bar on a computer, side menu on a phone, his choice of 17 Dec), Command Palette (Ctrl K, `erp-cmdk.js`), Data Table (sort / filter on every list, `erp-autofilter.js`).
+- Modal (`erp-shell.js` `open()`): a question starting with Delete / Remove / Cancel / Reject / Clear gets a red "Yes, delete" and "No, keep it". The safe button has the focus, so Enter alone does not delete. `opts.ok` / `opts.cancel` still win. Other questions unchanged.
+- Side Drawer (`warehouse-orders.html`): Track PO and History open on the right from 761px; phone keeps the sheet from below.
+- Kanban (`task-board.js` + `moveIds` / `moveCard` in `tasks.html`): drag a card to In progress (own task), Done (own or given by me / Admin, asks first) or Done back to To do (giver / Admin, one task). Only tasks a person gave; system tasks (`auto_key` / `ref_type`) close by themselves. Mouse only. Saves through `lwb_task_update`, which checks the rights again.
+- Bulk Actions: `.erp-bulkbar` (`erp-shell.css`), dark bar at the bottom like PO / Sales, on Tasks (All rows) and Purchase List (Stages).
+- Tooltip (`erp-tip.js`, every ERP page): shows a button's own `title`. Phone: press and hold an icon-only button; that press does not click. Opt out: `data-notip`.
+- Inline Edit (`erp-inline.js`, `LWBInline.cell`): Party Master mobile, city, credit days. Admin only; sends just that value to `lwb_party_master_save`. A mobile that another party has is refused.
+- Not done on purpose: dragging POs between stages. Each stage needs its own details (driver, vehicle, loaded qty, bill).
+- Test: `tests/web-patterns`.
+
 ## Text size A+: popups fit the screen, Submit not cut off (25 Dec 2026)
 
 - Mohit's photo: the Transport panel of a PO had no button to assign the driver. The PC had text size A+ on: `.erp-main` is zoomed 1.1 (`--erp-zoom`), so a 100vh panel was 10% taller than the screen and its footer (Submit) was below the edge. Not a rights issue.
