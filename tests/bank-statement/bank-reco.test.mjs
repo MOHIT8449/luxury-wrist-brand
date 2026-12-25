@@ -245,3 +245,40 @@ test('auto: a staff payment found in the statement is done by itself; same day w
  assert.ok(!pend.includes(A)&&!pend.includes(B));
  const L=await list();assert.equal(L.lines.find(l=>/NEFT-HDFCN1/.test(l.narration)).status,'OPEN');
 });
+
+test('never guess (25 Dec 2026): two parties, one amount, one day = check by hand; own-account RTGS fits a bank deposit; exact cash first; Book warns',async()=>{
+ const G1='GUESS PARTY ONE',G2='GUESS PARTY TWO';
+ for(const p of [G1,G2])await db.query("insert into lwb_customer_master values($1)",[p]);
+ await as('accounts');
+ for(const p of [G1,G2])await one('select public.lwb_party_receive($1,$2,$3::jsonb,null,null)',[p,D(3),JSON.stringify([{mode:'UPI',amount:20000}])]);
+ await as('admin');
+ const own=await one('select public.lwb_acc_add_entry($1::jsonb)',[JSON.stringify({date:D(2),kind:'DEPOSIT',bank_id:bank,amount:800000})]);
+ const big=await one('select public.lwb_acc_add_entry($1::jsonb)',[JSON.stringify({date:D(1),kind:'DEPOSIT',bank_id:bank,amount:110000})]);
+ const exact=await one('select public.lwb_acc_add_entry($1::jsonb)',[JSON.stringify({date:D(1),kind:'DEPOSIT',bank_id:bank,amount:95500})]);
+ // an older deposit of each amount (not in this statement): the import's one-of-a-kind matcher leaves both
+ for(const [n,a] of [[6,800000],[4,95500]])await one('select public.lwb_acc_add_entry($1::jsonb)',[JSON.stringify({date:D(n),kind:'DEPOSIT',bank_id:bank,amount:a})]);
+ const im=await imp([row(3,'UPI/333/UPI/XX33@oksbi/SBI/G',20000),row(2,'RTGS-AANBR2026-LUXURY WRIST BRAND-1003202000005-AANB0000',800000),
+   row(1,'CAM/72462SRY/CASH DEP-Other/01',95500),row(1,'INF/INFT/0468/NILKANTH ENTERP',294749)]);
+ assert.equal(im.matched,0,'the old one-of-a-kind matcher has two of each amount here');
+ const d=await preview(bank);
+ const g=d.proposals.filter(p=>p.party===G1||p.party===G2);
+ assert.equal(g.length,1,'one line: one proposal');assert.equal(g[0].same_day,true);assert.equal(g[0].clear,false,'two entries of 20,000 that day');
+ const o=d.proposals.find(p=>p.id===own);assert.equal(o.kind,'SAME');assert.equal(o.mode_ok,true);assert.equal(o.clear,true);
+ const c=d.proposals.find(p=>p.kind==='CASH'&&p.lines.some(l=>/72462SRY/.test(l.narration)));
+ assert.equal(c.id,exact,'the exact ₹95,500 deposit gets the ₹95,500 line, not ₹1,10,000 as short');assert.equal(Number(c.short),0);
+ assert.ok(!d.proposals.some(p=>p.id===big),'₹1,10,000 has no line of its own');
+ const r=await one('select public.lwb_bank_reco_auto($1)',[bank]);
+ assert.equal(r.done,2,'own transfer + exact cash; the 20,000 waits');
+ const pend=(await dash()).pending;
+ assert.ok(pend.some(p=>p.party===G1)&&pend.some(p=>p.party===G2),'neither party is checked by a guess');
+ assert.ok(!pend.some(p=>p.id===own)&&!pend.some(p=>p.id===exact));
+ // ✍ Book guard: same money already entered (any bank, in the bank or not) / never entered
+ const L=(await list()).lines;
+ const upi=L.find(l=>/UPI\/333/.test(l.narration)),nil=L.find(l=>/NILKANTH/.test(l.narration));
+ const tw=await one('select public.lwb_bank_line_twins($1)',[upi.id]);
+ assert.deepEqual(tw.map(t=>t.party).sort(),[G1,G2]);assert.ok(tw.every(t=>t.in_bank===false&&t.mode==='UPI'));
+ const rtgs=L.find(l=>/AANBR/.test(l.narration));
+ const tw2=await one('select public.lwb_bank_line_twins($1)',[rtgs.id]);assert.equal(tw2.length,2);assert.equal(tw2[0].in_bank,true,'nearest first: the one done in the bank');assert.equal(tw2[1].in_bank,false);
+ assert.deepEqual(await one('select public.lwb_bank_line_twins($1)',[nil.id]),[]);
+ await as('manager');await assert.rejects(one('select public.lwb_bank_line_twins($1)',[nil.id]),/Accounts or Admin only/);
+});
