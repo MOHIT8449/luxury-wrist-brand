@@ -67,10 +67,9 @@
     .tag{display:inline-block;border-radius:99px;padding:0 7px;font-size:11.5px;font-weight:700;line-height:19px;white-space:nowrap}
     .t-grn{background:#e3f5ec;color:#13824a}.t-blu{background:#e8f0fd;color:#235694}.t-amb{background:#fff1d6;color:#8a5300}.t-gry{background:#eef0f3;color:#4b5763}
     .bs-steps{font-size:12.5px;color:var(--erp-muted);margin:0 0 6px;line-height:1.6}
-    .bs-sure{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 6px;font-size:12.5px;color:var(--erp-muted)}
-    .bs-sure span{flex:1 1 220px;min-width:0}
     .bs-r .n small.lk .sg{color:#4b5763;font-weight:400}.bs-r .n small.lk .sg b{color:#235694}.bs-r .n small.lk .sg.ok b{color:#13824a}
     .bs-r .n small.lk .sg i{font-style:normal;color:var(--erp-muted)}
+    .bs-r .n small.lk .sg.chk b{color:#9a5b00}.bs-r .n small.lk .sg.no{color:var(--erp-muted)}
     .bs-btn.okl{border-color:#13824a;color:#13824a;background:#fff}
     .bs-empty{color:var(--erp-muted);font-size:14px;padding:12px 2px}
     .bs-more{text-align:center;padding:8px}
@@ -143,7 +142,7 @@
     <div class="bs-kpis" id="kpis"></div>
     <section class="bs-card">
       <div class="bs-tabs" id="tabs">
-        <button type="button" data-t="OPEN">Suspense<span class="cnt" id="cOpen" hidden></span></button>
+        <button type="button" data-t="OPEN">Not matched<span class="cnt" id="cOpen" hidden></span></button>
         <button type="button" data-t="MATCHED">Matched</button>
         <button type="button" data-t="ASSIGNED">Booked</button>
         <button type="button" data-t="IGNORED">Ignored</button>
@@ -167,7 +166,7 @@
     const HOW={SAME:"Matched (same amount)",SPLIT:"Cash deposit (many lines)",PART:"Part of cash deposit",CONTRA:"Contra (bank transfer)",AUTO:"Matched by itself",MATCH:"Matched",PARTY:"Party payment",DEPOSIT:"Cash deposit",WITHDRAW:"Cash withdrawn",IN:"Other income",OUT:"Expense",IGNORE:"Ignored"};
     const SRC={ENTRY:"Accounts entry",PAYMENT:"Party payment",DRIVER_ONLINE:"Driver money",DRIVER_CASH:"Driver money",OLD:"Old payment"};
     const topB=()=>window.LWBBrand&&bankCos.length?LWBBrand.get(bankCos):"";
-    let H=new Map(),isAdm=false,D=null,bankId=null,tab="OPEN",dir="all",q="",days=90,sel=new Set(),parties=[],pinfo=null,suppliers=[],bankCos=[],cur=0,vis=[],pending=null,shown=200;
+    let H=new Map(),isAdm=false,D=null,bankId=null,tab="OPEN",grp="all",dir="all",q="",days=90,sel=new Set(),parties=[],pinfo=null,suppliers=[],bankCos=[],cur=0,vis=[],pending=null,shown=200;
 
     function say(t,kind){el("msg").hidden=!t;el("msg").textContent=t||"";el("msg").className="bs-msg"+(kind?" "+kind:"")}
     async function rpc(name,args){const {data,error}=await client.rpc(name,args);if(error)throw Error(errText(error));return data}
@@ -191,12 +190,12 @@
       el("bank").innerHTML=D.banks.length?D.banks.map(b=>'<option value="'+b.id+'"'+(b.id===bankId?" selected":"")+'>'+esc(b.name)+(b.account_no&&!String(b.name).includes(String(b.account_no).slice(-4))?" · "+esc(String(b.account_no).slice(-4)):"")+(b.open?" ("+b.open+")":"")+'</option>').join(""):'<option value="">No bank added</option>';
       el("upBtn").hidden=!D.is_admin||!D.banks.length;
       if(!D.banks.length)say("Add your bank account first on Accounts > Heads & Banks.","");
-      const L=D.lines,open=L.filter(l=>l.status==="OPEN"),oi=open.filter(l=>+l.credit>0),oo=open.filter(l=>+l.debit>0);
+      const L=D.lines,open=L.filter(l=>l.status==="OPEN"),chk=open.filter(l=>near(l).length),none=open.filter(l=>!near(l).length);
       const sum=a=>a.reduce((s,l)=>s+Number(l.credit)+Number(l.debit),0);
       const b=D.banks.find(x=>x.id===bankId)||{};
       el("kpis").innerHTML=
-        '<button type="button" class="bs-kpi'+(oi.length?" amb":"")+'" data-go="OPEN" data-dir="in"><h3>Suspense · money in</h3><div class="v">'+rs(sum(oi))+'</div><small>'+oi.length+' lines not booked</small></button>'+
-        '<button type="button" class="bs-kpi'+(oo.length?" amb":"")+'" data-go="OPEN" data-dir="out"><h3>Suspense · money out</h3><div class="v">'+rs(sum(oo))+'</div><small>'+oo.length+' lines not booked</small></button>'+
+        '<button type="button" class="bs-kpi'+(chk.length?" amb":"")+'" data-go="OPEN" data-grp="chk"><h3>🔎 To check · ERP entry near</h3><div class="v">'+rs(sum(chk))+'</div><small>'+chk.length+' line'+(chk.length===1?"":"s")+': date or mode differs, or 2 of one amount</small></button>'+
+        '<button type="button" class="bs-kpi" data-go="OPEN" data-grp="none"><h3>Not in ERP · nothing to do</h3><div class="v">'+rs(sum(none))+'</div><small>'+none.length+' lines: own transfers, company payments…</small></button>'+
         '<button type="button" class="bs-kpi" data-go="MATCHED"><h3>Matched with ERP</h3><div class="v">'+L.filter(l=>l.status==="MATCHED").length+'</div><small>'+(window.LWBPeriod?esc(LWBPeriod.get().label):"Last "+days+" days")+'</small></button>'+
         '<button type="button" class="bs-kpi" data-go="UP"><h3>Statement up to</h3><div class="v">'+(b.last_date?dmy(b.last_date):"—")+'</div><small>'+(D.imports.length?D.imports.length+" uploads":"Nothing uploaded yet")+'</small></button>';
       el("cOpen").hidden=!open.length;el("cOpen").textContent=open.length;
@@ -207,19 +206,19 @@
       if(tab==="UP")return renderUploads();
       const words=key(q)?q.toUpperCase().split(/\s+/).filter(Boolean):[];
       let list=D.lines.filter(l=>l.status===tab&&(dir==="all"||(dir==="in"?+l.credit>0:+l.debit>0))&&
+        (tab!=="OPEN"||grp==="all"||(grp==="chk")===(near(l).length>0))&&
         (!words.length||words.every(w=>(String(l.narration||"")+" "+(l.ref||"")+" "+(l.party||"")+" "+(+l.credit||+l.debit)).toUpperCase().includes(w))));
       const admin=D.is_admin&&tab==="OPEN";
-      const sure=admin?list.map(l=>({l,b:best(l)})).filter(x=>x.b&&x.b.sure&&(x.b.kind==="MATCH"||x.b.co||!bankCos.length)):[];
       vis=list.slice(0,shown);if(cur>=vis.length)cur=Math.max(0,vis.length-1);
       el("body").innerHTML='<div class="bs-filter"><input type="search" id="q" placeholder="Search narration, ref, party, amount" value="'+esc(q)+'" autocomplete="off">'+
+        (tab==="OPEN"?'<select id="grp" aria-label="Which lines"><option value="all">All not matched</option><option value="chk"'+(grp==="chk"?" selected":"")+'>🔎 To check</option><option value="none"'+(grp==="none"?" selected":"")+'>Not in ERP</option></select>':"")+
         '<select id="dir" aria-label="In or out"><option value="all">In + Out</option><option value="in"'+(dir==="in"?" selected":"")+'>Money in</option><option value="out"'+(dir==="out"?" selected":"")+'>Money out</option></select>'+
         (tab==="OPEN"||window.LWBPeriod?"":'<select id="days" aria-label="Days">'+[30,90,180,365].map(n=>'<option value="'+n+'"'+(n===days?" selected":"")+'>Last '+n+' days</option>').join("")+'</select>')+'</div>'+
         (admin&&list.length?'<div class="bs-keys">Keyboard: <kbd>↑</kbd> <kbd>↓</kbd> line · <kbd>Enter</kbd> book · <kbd>Space</kbd> tick · <kbd>Ctrl</kbd>+<kbd>A</kbd> tick all · <kbd>B</kbd> book ticked · <kbd>/</kbd> search · <kbd>M</kbd> match · <kbd>Esc</kbd> close</div>':"")+
-        (admin?'<div class="bs-steps">Daily: <b>①</b> download yesterday\'s statement (Excel) from net banking · <b>②</b> ⬆ Upload · <b>③</b> <span class="tag t-grn">✓ Confirm</span> the suggestions · <b>④</b> ✍ Book the rest</div>':"")+
-        (admin&&sure.length?'<div class="bs-sure"><button type="button" class="bs-btn grn" id="allSure">✓ Confirm all sure ('+sure.length+' · '+rs(sure.reduce((a,x)=>a+(+x.l.credit||+x.l.debit||0),0))+')</button><span>Green = same sender as before, or the only ERP entry of that amount. Others: check, then Confirm.</span></div>':"")+
+        (tab==="OPEN"?'<div class="bs-steps"><b>①</b> ⬆ Upload · <b>②</b> ERP entry with the <b>same amount, same date</b> (UPI = UPI, NEFT / RTGS = bank) and only one → <b>done by itself</b> on that party · <b>③</b> <span class="tag t-amb">🔎 Check</span> = entry near, but date / mode differs or two of one amount → 🔗 Match the right one · <b>④</b> Not in ERP → nothing to do</div>':"")+
         (list.length?'<div class="bs-list"><div class="bs-r head">'+(admin?'<input type="checkbox" id="all" aria-label="Tick all shown"'+(vis.length&&vis.every(l=>sel.has(l.id))?" checked":"")+'>':"<span></span>")+'<span>Date</span><span>Narration</span><span style="text-align:right">Amount</span><span></span></div>'+
           vis.map(l=>row(l,admin)).join("")+'</div>'+(list.length>shown?'<div class="bs-more"><button type="button" class="bs-btn sm" id="more">Show '+Math.min(200,list.length-shown)+' more of '+(list.length-shown)+'</button></div>':"")
-        :'<div class="bs-empty">'+(tab==="OPEN"?(D.lines.length?"Suspense is empty. Every line is booked.":"Upload the bank statement (Excel / CSV) to start."):"Nothing here.")+'</div>')+
+        :'<div class="bs-empty">'+(tab==="OPEN"?(D.lines.length?"Every line is matched or booked.":"Upload the bank statement (Excel / CSV) to start."):"Nothing here.")+'</div>')+
         (admin?'<div id="bar"></div>':"");
       el("q").oninput=e=>{q=e.target.value;const p=e.target.selectionStart;renderTab();const n=el("q");n.focus();n.setSelectionRange(p,p)};
       el("dir").onchange=e=>{dir=e.target.value;renderTab()};
@@ -229,8 +228,9 @@
       el("body").querySelectorAll("[data-ck]").forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.ck):sel.delete(c.dataset.ck);c.closest(".bs-r").classList.toggle("sel",c.checked);drawBar()});
       el("body").querySelectorAll("[data-bk]").forEach(b=>b.onclick=()=>bookOne(D.lines.find(l=>l.id===b.dataset.bk)));
       el("body").querySelectorAll("[data-sg]").forEach(b=>b.onclick=()=>suggest(D.lines.find(l=>l.id===b.dataset.sg)));
-      el("body").querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>{const l=D.lines.find(x=>x.id===b.dataset.ok);confirmOne(l,best(l),b)});
-      if(el("allSure"))el("allSure").onclick=()=>confirmAll(sure,el("allSure"));
+      el("body").querySelectorAll("[data-ok]").forEach(b=>b.onclick=async()=>{const l=D.lines.find(x=>x.id===b.dataset.ok),bb=best(l);if(!bb||bb.kind!=="MATCH")return;
+        if(await ERPShell.confirm("Bank "+dmy(l.date)+" "+rs(+l.credit||+l.debit)+"\n= ERP "+(SRC[bb.c.src]||bb.c.src).toLowerCase()+" of "+bb.label+" · "+bb.why+"?\n\nOK = this is the same money (the entry is checked, nothing new is made)"))confirmOne(l,bb,b)});
+      if(el("grp"))el("grp").onchange=e=>{grp=e.target.value;renderTab()};
       el("body").querySelectorAll("[data-undo]").forEach(b=>b.onclick=()=>undo(D.lines.find(l=>l.id===b.dataset.undo),b));
       if(admin)drawBar();
       paintCur(false);
@@ -258,7 +258,7 @@
       else if(k===" "&&l&&!e.ctrlKey){e.preventDefault();sel.has(l.id)?sel.delete(l.id):sel.add(l.id);if(cur<vis.length-1)cur++;renderTab();paintCur(true)}
       else if((k==="a"||k==="A")&&e.ctrlKey){e.preventDefault();const all=vis.every(x=>sel.has(x.id));vis.forEach(x=>all?sel.delete(x.id):sel.add(x.id));renderTab()}
       else if((k==="b"||k==="B")&&!e.ctrlKey&&sel.size){e.preventDefault();const s2=document.getElementById("bType");if(s2)s2.focus()}
-      else if((k==="m"||k==="M")&&!e.ctrlKey&&l&&l.sugg&&l.sugg.length){e.preventDefault();suggest(l)}
+      else if((k==="m"||k==="M")&&!e.ctrlKey&&l&&near(l).length){e.preventDefault();suggest(l)}
     });
     // "RG. SHIV TOBECO" has no bills but "SHIV TOBECO" has: money on the first one would stay as advance
     // with 0 bills while the second still shows due. Ask before booking. -> party to book, or "" = go back.
@@ -270,51 +270,39 @@
       let best="";for(const p of parties){const k=key(p);if(k.length>=5&&n.includes(k.slice(0,Math.min(14,k.length)))&&k.length>key(best).length)best=p}return best}
     /* ---------- suggestion: which ERP entry / party this money is (one tap Confirm) ---------- */
     const coName=id=>(bankCos.find(c=>c.id===id)||{}).name||"";
-    function partyBrand(party,amt){
-      const x=pinfo&&pinfo.parties.get(LWBPartyPay.key(party));if(!x)return {due:null,co:""};
-      const br=Object.values(x.brands||{}).filter(b=>b.company_id&&(b.due>0.5||b.bills.length));
-      const hit=br.find(b=>b.bills.some(o=>Math.abs(r2(o.due)-amt)<0.5)||Math.abs(r2(b.due)-amt)<0.5);
-      const b=hit||(br.length===1?br[0]:null);
-      return {due:r2(b?b.due:x.due),co:b?b.company_id:""};
-    }
+    // Mohit (25 Dec 2026): the statement only checks what staff entered. Same amount + same date (+ mode) and the
+    // only one = done by itself (server, every 10 min / after upload). Left here: an ERP entry of the same amount
+    // near the date (check, then Match on that same entry), or no ERP entry at all (nothing to do). The page never
+    // guesses a party and never makes a new payment by itself.
+    const dgap=(a,b)=>Math.round((new Date(a+"T12:00:00Z")-new Date(b+"T12:00:00Z"))/864e5);
+    const near=l=>l.status!=="OPEN"?[]:(l.sugg||[]).filter(c=>{const d=dgap(c.date,l.date);return d<=3&&d>=(c.mode==="CHEQUE"?-30:-7)});
     function best(l){
       if(l.status!=="OPEN")return null;
-      const h=H.get(l.id),amt=r2(+l.credit||+l.debit);
-      if(l.sugg&&l.sugg.length){
-        let c=l.sugg.length===1?l.sugg[0]:null;
-        if(!c&&h&&h.sure){const m=l.sugg.filter(x=>key(x.party)===key(h.sure));if(m.length===1)c=m[0]}
-        if(!c)return null;
-        return {kind:"MATCH",c,sure:true,label:c.party||c.category||"ERP entry",why:"ERP "+(SRC[c.src]||c.src).toLowerCase()+" · "+c.mode+" · "+dmy(c.date)};
-      }
-      if(!(+l.credit>0))return null;
-      let party="",why="",sure=false,co="";
-      if(h&&h.map&&h.map.length){const t=h.map[0];party=t.party;co=t.company_id||"";sure=!!h.sure;why="paid from this account before ("+t.n+"×)"+(h.map.length>1?" · also "+h.map.slice(1,3).map(m=>m.party).join(", "):"")}
-      if(!party&&h&&h.name){const n=key(h.name);if(n.length>=4){const m=parties.filter(p=>key(p).startsWith(n.slice(0,12))||n.startsWith(key(p).slice(0,12)));if(m.length===1){party=m[0];why="name in narration"}}}
-      if(!party){const g=guessParty(l);if(g){party=g;why="name in narration"}}
-      if(!party&&pinfo){const hits=[];for(const x of pinfo.parties.values()){const b=(x.bills||[]).find(o=>Math.abs(r2(o.due)-amt)<0.5);if(b)hits.push([x.party,"same as bill "+(b.no||b.invoice_no||"")]);else if(Math.abs(r2(x.due)-amt)<0.5)hits.push([x.party,"same as total due"])}
-        if(hits.length===1){party=hits[0][0];why=hits[0][1]}}
-      if(!party)return null;
-      const pb=partyBrand(party,amt);if(!co)co=pb.co;
-      return {kind:"PARTY",party,label:party,why,sure,co,coName:bankCos.length>1?coName(co):"",due:pb.due};
+      const h=H.get(l.id),N=near(l);
+      if(!N.length)return null;
+      let c=N.length===1?N[0]:null;
+      if(!c&&h&&h.sure){const m=N.filter(x=>key(x.party)===key(h.sure));if(m.length===1)c=m[0]}
+      if(!c)return {kind:"MANY",n:N.length,label:N.length+" ERP entries of this amount",why:"pick the right one"};
+      const d=dgap(c.date,l.date);
+      return {kind:"MATCH",c,sure:false,label:c.party||c.category||"ERP entry",why:c.mode+" · ERP "+dmy(c.date)+(d?" ("+(d>0?d+" day"+(d>1?"s":"")+" after":(-d)+" day"+(d<-1?"s":"")+" before")+" the bank)":" · same day")};
     }
-    async function confirmOne(l,b,btn,quiet){
-      if(!b)return false;
-      let p;
-      if(b.kind==="MATCH")p={type:"MATCH",src:b.c.src,id:b.c.id};
-      else{if(bankCos.length&&!b.co){if(!quiet)bookOne(l,{party:b.party});return false}
-        const nm=quiet?b.party:await checkParty(b.party);if(!nm)return false;p={type:"PARTY",party:nm};if(b.co)p.company_id=b.co}
+    // Before a hand booking: is this money already entered in the ERP (same amount, 7 days before to 3 after,
+    // any bank)? Then booking would make it twice: say so, Match the entry instead.
+    async function twinOk(L){
+      const hits=[];
+      await Promise.all(L.map(async l=>{try{const t=await rpc("lwb_bank_line_twins",{p_id:l.id})||[];if(t.length)hits.push({l,t})}catch(_){}}));
+      if(!hits.length)return true;
+      return ERPShell.confirm("Already entered in the ERP. Booking makes the same money twice:\n\n"+
+        hits.slice(0,6).map(h=>dmy(h.l.date)+" "+rs(+h.l.credit||+h.l.debit)+" → "+h.t.slice(0,3).map(t=>(t.party||t.category||"entry")+" ("+t.mode+" "+dmy(t.date)+
+          (t.in_bank?", in bank "+dmy(t.line_date):t.bank?", "+t.bank:"")+")").join(", ")).join("\n")+(hits.length>6?"\n…":"")+
+        "\n\nUse 🔗 Match on that entry instead.\nOK = book anyway (it is other money) · Cancel = go back");
+    }
+    async function confirmOne(l,b,btn){
+      if(!b||b.kind!=="MATCH")return false;
       if(btn)btn.disabled=true;
-      try{const r=await rpc("lwb_bank_stmt_assign",{p_ids:[l.id],p});if(r.errors&&r.errors.length)throw Error(r.errors[0].error);
-        if(!quiet){sel.delete(l.id);await load();ERPShell.toast&&ERPShell.toast(b.kind==="MATCH"?"Matched":"Booked on "+p.party)}return true}
-      catch(e){if(btn)btn.disabled=false;if(quiet)throw e;await ERPShell.alert(errText(e));return false}
-    }
-    async function confirmAll(list,btn){
-      const sum=list.reduce((a,x)=>a+(+x.l.credit||+x.l.debit||0),0);
-      if(!await ERPShell.confirm("Confirm "+list.length+" line"+(list.length>1?"s":"")+" ("+rs(sum)+")?\n\n"+list.slice(0,8).map(x=>dmy(x.l.date)+" "+rs(+x.l.credit||+x.l.debit)+" → "+x.b.label).join("\n")+(list.length>8?"\n…":"")))return;
-      btn.disabled=true;let ok=0;const bad=[];
-      for(const x of list){try{if(await confirmOne(x.l,x.b,null,true))ok++}catch(e){bad.push(dmy(x.l.date)+" "+rs(+x.l.credit||+x.l.debit)+": "+errText(e))}}
-      await load();
-      if(bad.length)await ERPShell.alert(ok+" confirmed. Not done:\n"+bad.join("\n"));else ERPShell.toast&&ERPShell.toast(ok+" confirmed")
+      try{const r=await rpc("lwb_bank_stmt_assign",{p_ids:[l.id],p:{type:"MATCH",src:b.c.src,id:b.c.id}});if(r.errors&&r.errors.length)throw Error(r.errors[0].error);
+        sel.delete(l.id);await load();ERPShell.toast&&ERPShell.toast("Matched");return true}
+      catch(e){if(btn)btn.disabled=false;await ERPShell.alert(errText(e));return false}
     }
     function row(l,admin){
       const amt=+l.credit>0?'<span class="a in">+'+rs(l.credit)+'</span>':'<span class="a out">−'+rs(l.debit)+'</span>';
@@ -322,10 +310,11 @@
       let x="",info="";
       if(l.status==="OPEN"){
         const bb=best(l);
-        if(bb){info='<span class="sg'+(bb.sure?" ok":"")+'">'+(bb.kind==="MATCH"?"🔗 ":"👤 ")+'<b>'+esc(bb.label)+'</b>'+(bb.due!=null?' · due <b>'+rs(bb.due)+'</b>':"")+(bb.coName?' · '+esc(bb.coName):"")+' <i>'+esc(bb.why)+'</i></span>';
-          if(D.is_admin)x+='<button type="button" class="bs-btn sm '+(bb.sure?"grn":"okl")+'" data-ok="'+l.id+'" title="'+(bb.kind==="MATCH"?"Match with this ERP entry":"Book as party payment of "+esc(bb.label))+'">✓ Confirm</button>'}
-        if(D.is_admin)x+='<button type="button" class="bs-btn sm pri" data-bk="'+l.id+'">✍ Book</button>';
-        if(l.sugg&&l.sugg.length&&!(bb&&bb.kind==="MATCH"&&l.sugg.length===1))x+='<button type="button" class="bs-btn sm" data-sg="'+l.id+'">🔗 Match'+(l.sugg.length>1?" ("+l.sugg.length+")":"")+'</button>';
+        if(bb){info='<span class="sg chk">🔎 Check: <b>'+esc(bb.label)+'</b> <i>'+esc(bb.why)+'</i></span>';
+          if(D.is_admin)x+=bb.kind==="MATCH"?'<button type="button" class="bs-btn sm okl" data-ok="'+l.id+'" title="This bank money is that ERP entry">🔗 Match</button>'
+            :'<button type="button" class="bs-btn sm okl" data-sg="'+l.id+'" title="Pick the ERP entry">🔗 Match ('+bb.n+')</button>'}
+        else info='<span class="sg no">Not in ERP · nothing to do</span>';
+        if(D.is_admin)x+='<button type="button" class="bs-btn sm" data-bk="'+l.id+'" title="Only for money that was never entered in the ERP">✍ Book</button>';
       }else{
         const k=l.linked||{};
         x='<span class="tag '+(l.status==="MATCHED"?"t-grn":l.status==="IGNORED"?"t-gry":"t-blu")+'">'+esc(HOW[l.how]||l.status)+'</span>';
@@ -431,6 +420,7 @@
           Object.assign(p,{type:kind,category_id:Number(h.id),party:name||null})}
         else if(c.t==="CONTRA"){if(!KB.value)return ERPShell.alert("Add the other bank on Accounts > Heads & Banks first.");Object.assign(p,{type:"CONTRA",to_bank_id:Number(KB.value)})}
         else p.type=c.t;
+        if(p.type!=="IGNORE"&&!await twinOk([l]))return;
         btn.disabled=true;
         try{const r=await rpc("lwb_bank_stmt_assign",{p_ids:[l.id],p});
           if(r.errors&&r.errors.length)throw Error(r.errors[0].error);
@@ -479,6 +469,7 @@
       const sum=L.reduce((s,l)=>s+Number(l.credit)+Number(l.debit),0);
       const what={PARTY:"party payment of "+party+" (oldest bill first, outstanding drops)",DEPOSIT:"cash deposit",WITHDRAW:"cash withdrawn from bank",IN:"income",OUT:"expense",IGNORE:"ignored"}[type];
       if(!one&&!await ERPShell.confirm("Book "+L.length+" line"+(L.length>1?"s":"")+" ("+rs(sum)+") as "+what+"?"))return;
+      if(type!=="IGNORE"&&!await twinOk(L))return;
       const p={type};if(type==="PARTY"||type==="IN"||type==="OUT")p.party=party||null;if(type==="PARTY"&&brand)p.company_id=brand;if(type==="IGNORE")p.note=party||null;if(head)p.category_id=Number(head);
       btn.disabled=true;
       try{const r=await rpc("lwb_bank_stmt_assign",{p_ids:L.map(l=>l.id),p});
@@ -498,10 +489,11 @@
       return {back,close};
     }
     function suggest(l){
+      const N=near(l);if(!N.length)return;
       const s=sheet("Match "+rs(+l.credit||+l.debit)+" · "+dmy(l.date),'<div style="font-size:13px;color:var(--erp-muted)">'+esc(l.narration||"")+'</div>'+
-        l.sugg.map((c,i)=>'<div class="bs-cand"><div><b>'+esc(c.party||c.category||"—")+'</b><small>'+esc(SRC[c.src]||c.src)+' · '+esc(c.mode)+' · '+dmy(c.date)+(c.ref?" · Ref "+esc(c.ref):"")+(c.category&&c.party?" · "+esc(c.category):"")+'</small></div>'+
+        N.map((c,i)=>'<div class="bs-cand"><div><b>'+esc(c.party||c.category||"—")+'</b><small>'+esc(SRC[c.src]||c.src)+' · '+esc(c.mode)+' · '+dmy(c.date)+(c.ref?" · Ref "+esc(c.ref):"")+(c.category&&c.party?" · "+esc(c.category):"")+'</small></div>'+
           (D.is_admin?'<button type="button" class="bs-btn sm grn" data-i="'+i+'">Match</button>':"")+'</div>').join(""));
-      s.back.querySelectorAll("[data-i]").forEach(b=>b.onclick=async()=>{const c=l.sugg[Number(b.dataset.i)];b.disabled=true;
+      s.back.querySelectorAll("[data-i]").forEach(b=>b.onclick=async()=>{const c=N[Number(b.dataset.i)];b.disabled=true;
         try{const r=await rpc("lwb_bank_stmt_assign",{p_ids:[l.id],p:{type:"MATCH",src:c.src,id:c.id}});
           if(r.errors.length)throw Error(r.errors[0].error);s.close();sel.delete(l.id);await load()}
         catch(e){b.disabled=false;await ERPShell.alert(errText(e))}});
@@ -563,12 +555,12 @@
         try{const m=await rpc("lwb_bank_reco_auto",{p_bank_id:bankId});r.matched+=Number(m&&m.done)||0}catch(_){}
         await load();
         const left=D.lines.filter(l=>l.status==="OPEN").length;
-        say("Uploaded "+dmy(r.from)+" – "+dmy(r.to)+": "+r.new+" new line"+(r.new===1?"":"s")+", "+r.skipped+" already there (skipped), "+r.matched+" matched with ERP by itself. "+left+" in Suspense"+(left?": press ✓ Confirm on the suggestions.":"."),"ok")}
+        say("Uploaded "+dmy(r.from)+" – "+dmy(r.to)+": "+r.new+" new line"+(r.new===1?"":"s")+", "+r.skipped+" already there (skipped), "+r.matched+" matched with ERP by itself. "+left+" not matched"+(left?": 🔎 Check the ones with an ERP entry near, the rest are not in the ERP.":"."),"ok")}
       catch(e){btn.disabled=false;say(errText(e),"bad")}
     }
 
     el("tabs").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;shown=200;renderTab()});
-    el("kpis").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;tab=b.dataset.go;dir=b.dataset.dir||"all";renderTab();el("tabs").scrollIntoView({behavior:"smooth",block:"start"})});
+    el("kpis").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;tab=b.dataset.go;dir=b.dataset.dir||"all";grp=b.dataset.grp||"all";renderTab();el("tabs").scrollIntoView({behavior:"smooth",block:"start"})});
     el("bank").onchange=e=>{bankId=Number(e.target.value)||null;sel.clear();pending=null;el("preview").hidden=true;say("");try{localStorage.setItem("lwbBankStmtBank",String(bankId))}catch(_){}load()};
     el("file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)onFile(f)};
 
