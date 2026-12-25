@@ -17,7 +17,8 @@ export function data(N) {
   orders.push({...orders.at(-1), order_id: 'ux', order_no: 'LXY-90001', invoice_no: null, due: 3200, status: 'loaded', bill_amount: 0});
   for (let i = 1; i <= N; i++) for (let j = 0; j <= i % 3; j++) bill('PARTY ' + String(i).padStart(3, '0') + ' GENERAL STORE (KAMREJ)', 900 + (N - i) * 410 + j * 35, (i * 7 + j * 5) % 100);
   return {lwb_party_billing: {today: TODAY, orders, groups, advance_b: [{parent: 'SHREE JAGDISH TRADER (BARDOLI)', company_id: CC, amount: 285912}], openings_b: opening, receipts: [], companies: [{id: CC, name: 'COCA-COLA', color: '#c62828'}, {id: RJ, name: 'RAJNIGANDHA', color: '#235695'}]},
-    lwb_party_ledger_bj: led, lwb_party_return_list: [], lwb_receipt_date_log_list: [], lwb_ledger_cancelled: []};
+    lwb_party_ledger_bj: led, lwb_party_return_list: [], lwb_receipt_date_log_list: [], lwb_ledger_cancelled: [], lwb_payment_claim_pending: [['ARATI TRADERS', 45000, 8, 'UPI', CC], ['SHREE JAGDISH TRADER (BARDOLI)', 143158, 2, 'BANK', CC],
+      ['SHREE JAGDISH TRADER (BARDOLI)', 900, 8, 'UPI', RJ], ['VIHA ENTERPRISE', 500, 0, 'UPI', CC]].map(([party, amount, d, mode, company_id], i) => ({id: 'w' + i, party, amount, pay_date: day(d), mode, company_id, by: 'HARSH', at: day(0)}))};
 }
 const TYPE = {html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png'};
 export async function open(browser, N, query = '?v=out', viewport = {width: 1280, height: 900}) {

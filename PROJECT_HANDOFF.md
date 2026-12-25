@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Ledger: Sales Head bank payments as "Verify pending from bank" (25 Dec 2026)
+
+- Mohit: SHIV RATAN (BAMROLI) had bank entries that did not show in the ledger. They were Sales Head entries (`lwb_payment_claims`, PENDING). They must show at once with a small "Verify pending from bank" and be taken off the ledger balance.
+- `accounts-books.html`: waiting entries are ledger rows (`BANK_WAIT`, kept in `waitL`, merged in `ledOf`): party ledger, List of ledgers, Copy / Image, Excel, Print. A line under the totals gives the pending amount and the verified balance.
+- NOT counted before Confirm: Outstanding, KPIs, Receipts, Party payments, Day book, Dashboard, WhatsApp reports (all from the money tables, unchanged). Reject / cancel = the row goes away.
+- SQL `lwb_payment_claim_ledger_setup.sql`: `lwb_payment_claim_pending()` for ledger viewers (Sales Head: his brands).
+- Tests: `tests/books-print`, `tests/payment-claim`.
+
 ## Old copy of a page after an update (23 Dec 2026)
 
 - Mohit's photo: Gate Pass Out for delivery said "permission denied for function lwb_gate_out". The phone had the page from before PR 959 with the new bottom bar: Back / app opened again takes the page kept by the browser without asking the server (repeated in `tests/old-page`).
