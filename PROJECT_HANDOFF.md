@@ -1,5 +1,15 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Money calls slow again after the Viha change (25 Dec 2026)
+
+- Mohit: "why does loading take so long now, it did not before". Request logs: small calls unchanged; from 24 Dec evening (PR 979, Viha) PO credit 0.40 -> 0.72 s, Billing 0.68 -> 1.28 s, party balance 0.43 -> 0.83 s, Outstanding 0.78 -> 1.08 s. Bank match 0.35 -> about 0.9 s on 25 Dec (PR 981 put an old piece back).
+- Why: for every PO, Viha or not, the bill amount asked `lwb_bill_gap` and the money party went through two nested functions. Postgres prepares a function called inside a function again on every call.
+- `lwb_speed_money_calls_2_setup.sql`: gap only for a Viha PO; `lwb_order_party(4 args)` is plain SQL that goes into the query (not SECURITY DEFINER, closed to the app); `lwb_tally_bill_rows(days, parties[])` so PO credit reads one party's POs (the one-argument name calls it: change rows there); `lwb_order_companies()` = brand of all POs in one read (same rule as `lwb_order_company`, change both); Viha list compares each name once; machine remainders read once.
+- Changing these functions later: start from the live definition and keep the `lwb_speed` / `lwb_speed2` pieces. In a function that runs per PO, do not call another function for the normal case.
+- Not the cause: PR 964 page check (about 7 ms on a PC, 35 to 55 ms on a slow phone, after the page is open), the 10 minute bank job (about 1.4 s).
+- Jio lines that enter Cloudflare at Ahmedabad add about 80 ms to every call (same on 23 Dec); the office line enters at Mumbai.
+- Test: `tests/speed-money-calls/speed-again.test.mjs` (same rows, amounts and rights for six roles).
+
 ## Returns: Edit until verified (25 Dec 2026)
 
 - Mohit: a return entered with a mistake had only Cancel. The Godown Manager may change or cancel it until it is verified, never after.
