@@ -6,6 +6,14 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Viha billing: old bills and old account (25 Dec 2026)
+
+- Mohit: the old account of three Viha parties is settled through Viha; what is still unpaid of one party must show under Viha Enterprise.
+- Settled part = credit note no. `VIHA` ("Received through Viha Enterprise") on each old bill, entered as data. It is in no cash, bank or opening balance. `accounts-books.html` and `party-ledger.html` show it as "Received through Viha". Cancel the note to undo.
+- Unpaid old bill under Viha: `lwb_viha_old_bill_setup.sql`, table `lwb_viha_old_bills`. Insert the PO there, then set `orders.billed_by = 'VIHA'`. Gap 0, no Viha bill (the goods are already billed), no margin; the gate still goes by the Tally bill. `lwb_viha_book()` returns them as `old`, the Viha login shows "Old bill <no.>" in the party's ledger. Money is received as for any Viha party.
+- The file changes live functions in place: run it again after `lwb_viha_billing_setup.sql`.
+- Tests: `tests/viha-billing` (last test).
+
 ## Sales Return for the Cashier, Accounts verify (25 Dec 2026)
 
 - Mohit: give the Cashier a Sales Return option. Before: a Cashier login had no Return button, the database refused the return form, and the old `sales-return.html` form looks for ERP tax invoices (there are none; bills are made in Tally).
