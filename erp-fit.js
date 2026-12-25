@@ -8,6 +8,9 @@
    CSS zoom draws vh / vw units 20% short (100vh = 80% of the screen). This file
    rewrites them in the page's stylesheets to calc(Nvh * var(--lwb-vz)), where
    --lwb-vz = 1 / zoom, so full-height popups and side panels still fill the screen.
+   Text size A- / A+ (erp-shell.js, --erp-zoom) zooms .erp-main once more, so inside it
+   --lwb-vz is divided by that size too, on phones as well: without this a side panel was
+   10% taller than the screen at A+ and its bottom buttons (Submit) were cut off.
    Scripts that place popups from getBoundingClientRect() use LWBFit.z() to convert. */
 (function(){
   "use strict";
@@ -23,9 +26,10 @@
     /* fit to page (Mohit, 21 Dec 2026): page bodies use the full screen width at every size,
        never a narrow centred box (pages had their own 1200-1450px caps) */
     "html body.erp .erp-main>:is(main,.container,.wrap,.page){max-width:none}"+
-    "@media screen and (min-width:1100px){:root{--lwb-vz:1.1111}html{zoom:.9}}"+
-    "@media screen and (min-width:1280px){:root{--lwb-vz:1.17647}html{zoom:.85}}"+
-    "@media screen and (min-width:1700px){:root{--lwb-vz:1.25}html{zoom:.8}}";
+    "@media screen and (min-width:1100px){:root{--lwb-fit:1.1111;--lwb-vz:1.1111}html{zoom:.9}}"+
+    "@media screen and (min-width:1280px){:root{--lwb-fit:1.17647;--lwb-vz:1.17647}html{zoom:.85}}"+
+    "@media screen and (min-width:1700px){:root{--lwb-fit:1.25;--lwb-vz:1.25}html{zoom:.8}}"+
+    "body.erp.erp-corp .erp-main{--lwb-vz:calc(var(--lwb-fit,1) / var(--erp-zoom,1))}";
   var st=D.createElement("style");st.id="lwb-fit";st.textContent=css;
   (D.head||H).appendChild(st);
 
@@ -79,8 +83,8 @@
   function run(){queued=false;fixSheets()}
   function soon(){if(!queued){queued=true;(window.requestAnimationFrame||setTimeout)(run)}}
 
-  // Only desktop zoom needs viewport-unit compensation. A phone can render
-  // hundreds of rows without walking their styles or scanning every sheet.
+  // Only desktop zoom or a changed text size (A- / A+) needs viewport-unit compensation. A phone
+  // at normal size can render hundreds of rows without walking their styles or scanning every sheet.
   var desktop=window.matchMedia("(min-width:1100px)");
   var watcher=new MutationObserver(function(muts){
     var sheet=false;
@@ -96,12 +100,13 @@
   });
   function loaded(e){if(e.target&&e.target.tagName==="LINK")fixSheets()}
   function scan(){fixSheets();fixInline(D.body)}
+  function textSized(){var t=parseFloat(H.style.getPropertyValue("--erp-zoom"));return t>0&&t!==1}
   function syncZoom(){
     watcher.disconnect();
     D.removeEventListener("DOMContentLoaded",scan);
     D.removeEventListener("load",loaded,true);
     window.removeEventListener("load",fixSheets);
-    if(!desktop.matches)return;
+    if(!desktop.matches&&!textSized())return;
     watcher.observe(H,{childList:true,subtree:true});
     scan();
     D.addEventListener("DOMContentLoaded",scan);
@@ -110,5 +115,6 @@
   }
   if(desktop.addEventListener)desktop.addEventListener("change",syncZoom);
   else desktop.addListener(syncZoom);
+  window.LWBFit.sync=syncZoom; /* erp-shell.js calls it when the text size changes */
   syncZoom();
 })();
