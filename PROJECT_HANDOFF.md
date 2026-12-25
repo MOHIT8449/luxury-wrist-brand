@@ -2,6 +2,18 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Returns: Edit until verified (25 Dec 2026)
+
+- Mohit: a return entered with a mistake had only Cancel. The Godown Manager may change or cancel it until it is verified, never after.
+- SQL `lwb_return_edit_setup.sql` changes five live functions in place. Run it again after any of the return setup files.
+  - `lwb_gate_return_add` (with id) and `lwb_return_count` accept a WAITING return: Godown Manager, Admin or the one who entered it. A bill return keeps the vehicle's own Godown Manager / gate holder rule. Another Sales Head uses Send back.
+  - `count_by` / `count_at` stay. New: `edit_by`, `edit_at`, `edit_prev` (figures before the last change); all changes are in `lwb_change_log`.
+  - The old RETURN_VERIFY bell is closed, a new "Return changed, verify again" goes out.
+  - `lwb_gate_return_cancel`: any Godown Manager, reason needed.
+  - `lwb_return_verify_seen(kind, id, ok, note, seen)`: Verify is refused when the return was changed after the page was opened.
+- UI `driver-returns.html`: Edit on the cards of Count to verify and on Approved returns waiting for verify; "Changed by ... Before: ...".
+- Tests: `tests/return-edit` (PGlite, `screens.mjs` for the page).
+
 ## Vehicle Return: Cashier marks Delivered for drivers without the app (25 Dec 2026)
 
 - Mohit: two drivers have no phone, so nobody presses Delivered after Out for delivery; the PO stays open and the vehicle stays busy (no new Transport). Then: "only the Cashier, just a Mark Delivered option".
