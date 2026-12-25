@@ -3,6 +3,13 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Text size A+: popups fit the screen, Submit not cut off (25 Dec 2026)
+
+- Mohit's photo: the Transport panel of a PO had no button to assign the driver. The PC had text size A+ on: `.erp-main` is zoomed 1.1 (`--erp-zoom`), so a 100vh panel was 10% taller than the screen and its footer (Submit) was below the edge. Not a rights issue.
+- `erp-fit.js`: inside `.erp-main`, `--lwb-vz` is divided by `--erp-zoom` as well, so every vh / vw size is right at A- / A / A+. On phones the vh / vw rewrite runs only when the text size is not A.
+- `erp-shell.js` `fsSet` calls `LWBFit.sync()` after a change.
+- Test: `tests/text-size`.
+
 ## Sales Head bank payments: confirmed by the bank statement (25 Dec 2026)
 
 - Mohit: when a Sales Head enters a party payment, only the bank check is left. When the statement has it, confirm it.
