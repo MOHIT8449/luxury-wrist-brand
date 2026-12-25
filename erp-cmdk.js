@@ -156,6 +156,7 @@
       ["Receipts","list",AB+"?v=rec","receipt register",[AB]],
       ["Party payments","users",AB+"?v=sum","party payments received",[AB]],
       ["Driver collection","wallet","driver-collections.html","driver cash collection"],
+      ["Vehicle Return","truck","vehicle-return.html","vehicle return no app driver mark delivered"],
       ["Staff advance","user",AD+"?tab=staff","staff advance upad salary ledger",ACC]]],
     ["acc","Accounts",[
       ["Party ledger","book",AB+"?v=led","ledger khata statement party",[AB]],
