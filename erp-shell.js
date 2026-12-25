@@ -345,11 +345,14 @@
       let input=null;
       if(kind==="prompt"){input=document.createElement("textarea");input.rows=2;input.className="erp-dlg-input";input.placeholder=opts.placeholder||"Type here";input.value=opts.value||"";box.append(input)}
       const row=document.createElement("div");row.className="erp-dlg-actions";
+      // "Delete this draft?" -> buttons [No, keep it] [Yes, delete], and the safe one is ready first (25 Dec 2026):
+      // the button says what it does, and Enter pressed too early does not delete.
+      const verb=kind==="danger"?(/^\s*(delete|remove|cancel|reject|clear)\b/i.exec(first.textContent)||[])[1]:"";
       const ok=document.createElement("button");ok.type="button";ok.className="erp-dlg-ok";
-      ok.textContent=opts.ok||(kind==="danger"?"Yes, continue":kind==="confirm"?"Yes, continue":kind==="prompt"?"Submit":"OK");
+      ok.textContent=opts.ok||(verb?"Yes, "+verb.toLowerCase():kind==="danger"?"Yes, continue":kind==="confirm"?"Yes, continue":kind==="prompt"?"Submit":"OK");
       const asks=kind==="confirm"||kind==="danger"||kind==="prompt";
       let no=null;
-      if(asks){no=document.createElement("button");no.type="button";no.className="erp-dlg-no";no.textContent=opts.cancel||"Cancel";row.append(no)}
+      if(asks){no=document.createElement("button");no.type="button";no.className="erp-dlg-no";no.textContent=opts.cancel||(!verb?"Cancel":/^reject$/i.test(verb)?"No, go back":"No, keep it");row.append(no)}
       row.append(ok);box.append(row);back.append(box);
       const last=document.activeElement;
       // A page popup opened with showModal() sits in the browser's top layer, above any z-index,
@@ -363,7 +366,7 @@
       }}catch(e){host=null}
       if(!host)document.body.append(back);
       requestAnimationFrame(()=>back.classList.add("show"));
-      (input||ok).focus();
+      (input||(verb?no:ok)).focus();
       function close(v){
         back.classList.remove("show");document.removeEventListener("keydown",key,true);
         setTimeout(()=>{if(host){try{host.close()}catch(e){}host.remove()}else back.remove()},160);
@@ -372,7 +375,7 @@
       }
       function key(e){
         if(e.key==="Escape"){e.preventDefault();close(kind==="prompt"?null:asks?false:undefined)}
-        else if(e.key==="Enter"&&!(input&&e.shiftKey)){e.preventDefault();ok.click()}
+        else if(e.key==="Enter"&&!(input&&e.shiftKey)){e.preventDefault();(verb&&document.activeElement!==ok?no:ok).click()}
         else if(e.key==="Tab"){const f=[input,no,ok].filter(Boolean),i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?f.length-1:1))%f.length].focus()}
       }
       document.addEventListener("keydown",key,true);
@@ -1725,6 +1728,8 @@
   if(!window.LWBKeys&&!document.querySelector('script[src*="erp-keys.js"]')){const s=document.createElement("script");s.src="erp-keys.js";document.head.appendChild(s)}
   // Every drop-down searches like the SKU box in New PO (erp-select.js).
   if(!window.LWBSelect&&!document.querySelector('script[src*="erp-select.js"]')){const s=document.createElement("script");s.src="erp-select.js";document.head.appendChild(s)}
+  // Names on icon buttons: mouse over on a computer, press and hold on a phone (erp-tip.js, 25 Dec 2026).
+  if(!window.LWBTip&&!document.querySelector('script[src*="erp-tip.js"]')){const s=document.createElement("script");s.src="erp-tip.js?v=20261225a";document.head.appendChild(s)}
   // Suggestions under every search box: names on the page + Party / SKU master (erp-suggest.js, Mohit 16 Dec 2026).
   if(!window.LWBSearchSuggest&&!document.querySelector('script[src*="erp-suggest.js"]')){const s=document.createElement("script");s.src="erp-suggest.js?v=20261216sy";document.head.appendChild(s)}
   window.ERPShell={mount,findModules,payHidden,payRoleName,payPage:h=>payHidden()&&payPage(h),onDuty,dutyInfo,security:openSecurity,isApp:appMode,apkBuild,menuFor,viewOnly,menuForMe,hiddenPages,extraPages,pageRole,pageRoleFresh,allPages,icon:svg,alert:erpAlert,confirm:erpConfirm,prompt:erpPrompt,toast,done:erpDone};

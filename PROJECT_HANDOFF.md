@@ -1,5 +1,18 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Nine web app patterns (25 Dec 2026)
+
+- Mohit sent a reel ("9 Web App Patterns") as a reference: use each pattern where it fits in the ERP. Our logo colours stay. No SQL.
+- Already there, not built twice: Sidebar (menu bar on a computer, side menu on a phone, his choice of 17 Dec), Command Palette (Ctrl K, `erp-cmdk.js`), Data Table (sort / filter on every list, `erp-autofilter.js`).
+- Modal (`erp-shell.js` `open()`): a question starting with Delete / Remove / Cancel / Reject / Clear gets a red "Yes, delete" and "No, keep it". The safe button has the focus, so Enter alone does not delete. `opts.ok` / `opts.cancel` still win. Other questions unchanged.
+- Side Drawer (`warehouse-orders.html`): Track PO and History open on the right from 761px; phone keeps the sheet from below.
+- Kanban (`task-board.js` + `moveIds` / `moveCard` in `tasks.html`): drag a card to In progress (own task), Done (own or given by me / Admin, asks first) or Done back to To do (giver / Admin, one task). Only tasks a person gave; system tasks (`auto_key` / `ref_type`) close by themselves. Mouse only. Saves through `lwb_task_update`, which checks the rights again.
+- Bulk Actions: `.erp-bulkbar` (`erp-shell.css`), dark bar at the bottom like PO / Sales, on Tasks (All rows) and Purchase List (Stages).
+- Tooltip (`erp-tip.js`, every ERP page): shows a button's own `title`. Phone: press and hold an icon-only button; that press does not click. Opt out: `data-notip`.
+- Inline Edit (`erp-inline.js`, `LWBInline.cell`): Party Master mobile, city, credit days. Admin only; sends just that value to `lwb_party_master_save`. A mobile that another party has is refused.
+- Not done on purpose: dragging POs between stages. Each stage needs its own details (driver, vehicle, loaded qty, bill).
+- Test: `tests/web-patterns`.
+
 ## Sales Head bank payments: confirmed by the bank statement (25 Dec 2026)
 
 - Mohit: when a Sales Head enters a party payment, only the bank check is left. When the statement has it, confirm it.
