@@ -1,6 +1,8 @@
 /* LUXURY WRIST BRAND ERP — service worker.
    Lets phones install the ERP as an app. Pages and every Supabase call always go to the network, so
    each merge is live at once. Only when the phone has no internet does a page open show offline.html.
+   no-cache on a page open (23 Dec 2026): Back, or the app opened again by Android, may ask for the copy kept by the
+   browser; that old page called a closed function (Gate Pass). Now the server is always asked first.
    Speed (17 Dec 2026): code files that carry a version (erp-shell.js?v=..., vendor/...) are kept on the
    phone and opened from there at once, while a fresh copy is fetched in the background for next time.
    A merge that changes a file's ?v= is live at once (new address); a file changed without a new ?v= is
@@ -29,7 +31,7 @@ async function fresh(req,cache){
   return res;
 }
 self.addEventListener("fetch",e=>{
-  if(e.request.mode==="navigate"){e.respondWith(fetch(e.request).catch(()=>caches.match(OFFLINE,{cacheName:"lwb-offline-navy-1"})));return}
+  if(e.request.mode==="navigate"){e.respondWith(fetch(e.request,{cache:"no-cache"}).catch(()=>caches.match(OFFLINE,{cacheName:"lwb-offline-navy-1"})));return}
   if(!keptCode(e.request))return;
   e.respondWith((async()=>{
     const cache=await caches.open(CODE);
