@@ -256,3 +256,20 @@ test('no UTR (Mohit, 22 Dec 2026): saved without it; same party + amount is aske
  await db.query('select public.lwb_bank_automatch($1)',[bank]);
  assert.equal((await db.query("select status from lwb_bank_stmt_lines where narration like '%SAMPLE' and credit=6100")).rows[0].status,'MATCHED');
 });
+
+test('party ledger (Mohit, 25 Dec 2026): only waiting entries, for ledger viewers, Sales Head in his brands',async()=>{
+ await db.exec(await sql('lwb_payment_claim_ledger_setup.sql'));await db.exec(await sql('lwb_payment_claim_ledger_setup.sql'));
+ const pend=async w=>{await as(w);return (await db.query('select lwb_payment_claim_pending() v')).rows[0].v};
+ const id=(await save('head',{utr:undefined,amount:7300})).id;
+ const all=(await db.query("select count(*)::int n from lwb_payment_claims where status='PENDING'")).rows[0].n;
+ const L=await pend('accounts'),x=L.find(r=>r.id===id);assert.equal(L.length,all);
+ assert.equal(Number(x.amount),7300);assert.equal(x.by,'head user');
+ assert.ok((await pend('head')).some(r=>r.id===id));
+ for(const w of ['driver','sales'])assert.deepEqual(await pend(w),[]);
+ await db.query('insert into t_brand values ($1,$2)',[ids.head2,'00000000-0000-4000-8000-0000000000ff']);
+ assert.ok(!(await pend('head2')).some(r=>r.id===id));
+ await decide('accounts',id,true,bank);
+ assert.ok(!(await pend('accounts')).some(r=>r.id===id));
+ await save('head',{utr:undefined,amount:7400});
+ assert.match((await db.query("select t::text v from lwb_tasks t where auto_key='PAY_CLAIM' and status='OPEN' and assigned_to=$1",[ids.accounts])).rows[0].v,/shows it as Verify pending from bank/);
+});

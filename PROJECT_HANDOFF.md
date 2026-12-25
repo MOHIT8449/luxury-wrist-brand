@@ -2,6 +2,14 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Ledger: Sales Head bank payments as "Verify pending from bank" (25 Dec 2026)
+
+- Mohit: SHIV RATAN (BAMROLI) had bank entries that did not show in the ledger. They were Sales Head entries (`lwb_payment_claims`, PENDING). They must show at once with a small "Verify pending from bank" and be taken off the ledger balance.
+- `accounts-books.html`: waiting entries are ledger rows (`BANK_WAIT`, kept in `waitL`, merged in `ledOf`): party ledger, List of ledgers, Copy / Image, Excel, Print. A line under the totals gives the pending amount and the verified balance.
+- NOT counted before Confirm: Outstanding, KPIs, Receipts, Party payments, Day book, Dashboard, WhatsApp reports (all from the money tables, unchanged). Reject / cancel = the row goes away.
+- SQL `lwb_payment_claim_ledger_setup.sql`: `lwb_payment_claim_pending()` for ledger viewers (Sales Head: his brands).
+- Tests: `tests/books-print`, `tests/payment-claim`.
+
 ## Old copy of a page after an update (23 Dec 2026)
 
 - Mohit's photo: Gate Pass Out for delivery said "permission denied for function lwb_gate_out". The phone had the page from before PR 959 with the new bottom bar: Back / app opened again takes the page kept by the browser without asking the server (repeated in `tests/old-page`).
