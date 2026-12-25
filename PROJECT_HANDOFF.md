@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Viha billing: old bills and old account (25 Dec 2026)
+
+- Mohit: the old account of three Viha parties is settled through Viha; what is still unpaid of one party must show under Viha Enterprise.
+- Settled part = credit note no. `VIHA` ("Received through Viha Enterprise") on each old bill, entered as data. It is in no cash, bank or opening balance. `accounts-books.html` and `party-ledger.html` show it as "Received through Viha". Cancel the note to undo.
+- Unpaid old bill under Viha: `lwb_viha_old_bill_setup.sql`, table `lwb_viha_old_bills`. Insert the PO there, then set `orders.billed_by = 'VIHA'`. Gap 0, no Viha bill (the goods are already billed), no margin; the gate still goes by the Tally bill. `lwb_viha_book()` returns them as `old`, the Viha login shows "Old bill <no.>" in the party's ledger. Money is received as for any Viha party.
+- The file changes live functions in place: run it again after `lwb_viha_billing_setup.sql`.
+- Tests: `tests/viha-billing` (last test).
+
 ## Sales Return for the Cashier, Accounts verify (25 Dec 2026)
 
 - Mohit: give the Cashier a Sales Return option. Before: a Cashier login had no Return button, the database refused the return form, and the old `sales-return.html` form looks for ERP tax invoices (there are none; bills are made in Tally).
