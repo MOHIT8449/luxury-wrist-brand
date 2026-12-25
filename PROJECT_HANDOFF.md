@@ -6,6 +6,26 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Nine web app patterns (25 Dec 2026)
+
+- Mohit sent a reel ("9 Web App Patterns") as a reference: use each pattern where it fits in the ERP. Our logo colours stay. No SQL.
+- Already there, not built twice: Sidebar (menu bar on a computer, side menu on a phone, his choice of 17 Dec), Command Palette (Ctrl K, `erp-cmdk.js`), Data Table (sort / filter on every list, `erp-autofilter.js`).
+- Modal (`erp-shell.js` `open()`): a question starting with Delete / Remove / Cancel / Reject / Clear gets a red "Yes, delete" and "No, keep it". The safe button has the focus, so Enter alone does not delete. `opts.ok` / `opts.cancel` still win. Other questions unchanged.
+- Side Drawer (`warehouse-orders.html`): Track PO and History open on the right from 761px; phone keeps the sheet from below.
+- Kanban (`task-board.js` + `moveIds` / `moveCard` in `tasks.html`): drag a card to In progress (own task), Done (own or given by me / Admin, asks first) or Done back to To do (giver / Admin, one task). Only tasks a person gave; system tasks (`auto_key` / `ref_type`) close by themselves. Mouse only. Saves through `lwb_task_update`, which checks the rights again.
+- Bulk Actions: `.erp-bulkbar` (`erp-shell.css`), dark bar at the bottom like PO / Sales, on Tasks (All rows) and Purchase List (Stages).
+- Tooltip (`erp-tip.js`, every ERP page): shows a button's own `title`. Phone: press and hold an icon-only button; that press does not click. Opt out: `data-notip`.
+- Inline Edit (`erp-inline.js`, `LWBInline.cell`): Party Master mobile, city, credit days. Admin only; sends just that value to `lwb_party_master_save`. A mobile that another party has is refused.
+- Not done on purpose: dragging POs between stages. Each stage needs its own details (driver, vehicle, loaded qty, bill).
+- Test: `tests/web-patterns`.
+
+## Text size A+: popups fit the screen, Submit not cut off (25 Dec 2026)
+
+- Mohit's photo: the Transport panel of a PO had no button to assign the driver. The PC had text size A+ on: `.erp-main` is zoomed 1.1 (`--erp-zoom`), so a 100vh panel was 10% taller than the screen and its footer (Submit) was below the edge. Not a rights issue.
+- `erp-fit.js`: inside `.erp-main`, `--lwb-vz` is divided by `--erp-zoom` as well, so every vh / vw size is right at A- / A / A+. On phones the vh / vw rewrite runs only when the text size is not A.
+- `erp-shell.js` `fsSet` calls `LWBFit.sync()` after a change.
+- Test: `tests/text-size`.
+
 ## Sales Head bank payments: confirmed by the bank statement (25 Dec 2026)
 
 - Mohit: when a Sales Head enters a party payment, only the bank check is left. When the statement has it, confirm it.
