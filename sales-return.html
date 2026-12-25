@@ -8,7 +8,8 @@
 <script src="erp-date.js"></script><script src="erp-recent.js"></script>
 <script src="vendor/supabase-js-2.119.0.js"></script>
 <script src="brand-filter.js"></script><script src="page-role.js"></script>
-<style>
+<script src="party-list.js" defer></script><script src="bill-change.js?v=20261225r"></script><script src="sales-return-cash.js?v=20261225r"></script>
+<style id="srOld">
 *{box-sizing:border-box}
 body{margin:0;background:#f3f6fb;color:#17243b;font-family:Arial,sans-serif}
 header{background:#14233d;color:#fff;padding:22px}
@@ -240,6 +241,9 @@ async function initialize() {
     if (!profile.data.active) {
       throw new Error("Your account is inactive.");
     }
+
+    // Cashier enters, Accounts / Admin verify (Mohit, 25 Dec 2026); everyone else gets the page as before.
+    if (window.LWBSalesReturn && await LWBSalesReturn.start(db)) return;
 
     userRole = String(await lwbPageRole(String(profile.data.role).toLowerCase())).toLowerCase();
 

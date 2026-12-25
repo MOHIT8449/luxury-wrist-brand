@@ -8,6 +8,7 @@
  *   Old value / new value / difference + every changed line; Admin: Approve / Send back.
  * LWBBillChange.ret({client, order:{order_id}|null, party, parties, onSaved})   (lwb_party_return_setup.sql)
  *   Goods return in CS + PCS: lines of the bill (PO rate) + any other SKU; no order = New return of a party.
+ *   request:true = the Cashier (sales-return.html): sent to Accounts to verify, nothing saved on the party yet.
  */
 (function(){
  'use strict';
@@ -205,7 +206,7 @@
  const today=()=>new Date(Date.now()+330*60000).toISOString().slice(0,10);
  const cspc=(c,p)=>[c?c+" CS":"",p?p+" PCS":""].filter(Boolean).join(" + ")||"0";
  async function ret(o){
-  const {client,order}=o,oid=order&&order.order_id||null;
+  const {client,order}=o,oid=order&&order.order_id||null,rq=!!o.request,label=rq?"Send to Accounts":"Save return";
   const {data:d,error}=await client.rpc("lwb_party_return_form",{p_order_id:oid,p_party:oid?null:(o.party||null)});
   if(error)return say(/lwb_party_return_form|schema cache/i.test(error.message)?"Run lwb_party_return_setup.sql first (merge the update).":errText(error));
   d.skus=await brandSkus(client,d.skus||[],oid?(d.items||[]).map(i=>i.sku_name):[],x=>x.sku);
@@ -220,9 +221,9 @@
    <div class="bc-row"><button type="button" class="bc-lnk" data-add>+ ${oid?"Other SKU (not on this bill)":"Add SKU"}</button><span class="sp bc-sum" data-sum></span></div>
    <div class="bc-row ra"><input type="date" class="bc-in" data-date value="${today()}" max="${today()}" aria-label="Return date" style="flex:0 0 auto">
     <input class="bc-in" data-note maxlength="300" placeholder="Note (why it came back)" style="flex:2 1 160px">
-    ${bill?`<input class="bc-in" data-cn maxlength="100" placeholder="Tally credit note no. (optional)" style="flex:1 1 150px">`:""}
-    <button type="button" class="bc-btn pri" data-save>Save return</button></div>
-   <div class="bc-note">${!oid?"The value comes off this party's balance at once (return credit).":bill?"A credit note is saved on bill "+esc(bill.invoice_no)+" at once, so its Due and To collect go down.":"Make the Tally bill for the value after this return."} Godown stock does not change here.</div>`);
+    ${bill&&!rq?`<input class="bc-in" data-cn maxlength="100" placeholder="Tally credit note no. (optional)" style="flex:1 1 150px">`:""}
+    <button type="button" class="bc-btn pri" data-save>${label}</button></div>
+   <div class="bc-note">${rq?"Accounts verify it first. Until then the party's balance does not change.":!oid?"The value comes off this party's balance at once (return credit).":bill?"A credit note is saved on bill "+esc(bill.invoice_no)+" at once, so its Due and To collect go down.":"Make the Tally bill for the value after this return."} Godown stock does not change here.</div>`);
   const tb=b.querySelector("tbody"),sum=b.querySelector("[data-sum]");
   const val=x=>x.r>0?r2((x.cs+(x.ppc&&x.pc?x.pc/x.ppc:0))*x.r):0;
   function draw(){
@@ -246,8 +247,9 @@
   draw();
   // New return: list the party's bills, so the return can be taken against one bill (credit note on that bill)
   const bl=b.querySelector("[data-bl]"),pin0=b.querySelector("[data-party]");
-  function drawBills(){if(!bl)return;const n=pin0.value.trim(),all=n?(o.billsOf(n)||[]):[],bs=all.slice(0,30);bl.hidden=!n;
-   bl.innerHTML=bs.length?`<b>Bill reference · tap the bill the goods came back on <span class="mu">(${all.length} bill${all.length>1?"s":""}${all.length>30?", newest 30":""} · or fill below = no bill)</span></b><div class="bl">${bs.map(x=>`<button type="button" data-bo="${esc(x.order_id)}"><b>Bill ${esc(x.invoice_no||"—")}</b> · ${esc(x.order_no)} · ${rs(x.bill_amount)}<small>${esc(String(x.invoice_date||"").slice(0,10).split("-").reverse().join("/"))} · ${Number(x.due)>0.5?`<span class="bc-tag bc-red">Due ${rs(x.due)}</span>`:`<span class="bc-tag bc-grn">Paid</span>`}</small></button>`).join("")}</div>`:`<b>No bill made for this party yet <span class="mu">· fill below = return without a bill</span></b>`;
+  let blN=null;   // same party: keep the buttons, else leaving the party box redraws them and the first tap on a bill is lost
+  function drawBills(){if(!bl)return;const n=pin0.value.trim();if(n===blN)return;blN=n;const all=n?(o.billsOf(n)||[]):[],bs=all.slice(0,30);bl.hidden=!n;
+   bl.innerHTML=bs.length?`<b>Bill reference · tap the bill the goods came back on <span class="mu">(${all.length} bill${all.length>1?"s":""}${all.length>30?", newest 30":""} · or fill below = no bill)</span></b><div class="bl">${bs.map(x=>`<button type="button" data-bo="${esc(x.order_id)}"><b>Bill ${esc(x.invoice_no||"—")}</b> · ${esc(x.order_no)} · ${rs(x.bill_amount)}<small>${esc(String(x.invoice_date||"").slice(0,10).split("-").reverse().join("/"))} · ${x.due==null?"":Number(x.due)>0.5?`<span class="bc-tag bc-red">Due ${rs(x.due)}</span>`:`<span class="bc-tag bc-grn">Paid</span>`}</small></button>`).join("")}</div>`:`<b>No bill made for this party yet <span class="mu">· fill below = return without a bill</span></b>`;
    bl.querySelectorAll("[data-bo]").forEach(t=>t.onclick=()=>{close();ret({...o,order:{order_id:t.dataset.bo}})})}
   if(bl){drawBills();pin0.addEventListener("change",drawBills);pin0.addEventListener("input",drawBills)}
   b.querySelector("[data-add]").onclick=()=>{rows.push({id:null,sku:"",cs:0,pc:0,r:0,ppc:null});draw();const s=tb.querySelectorAll(".bc-sk");s[s.length-1].focus()};
@@ -265,14 +267,15 @@
    if(oid)note=(on.map(x=>x.sku+" "+cspc(x.cs,x.pc)).join(", ")+(note?" · "+note:"")).slice(0,300); // narration on the bill's credit note: what came back
    if(!date)return say("Enter the return date.");
    const t=r2(on.reduce((a,x)=>a+val(x),0));
-   if(!await ask(`Save return of ${rs(t)}${oid?" on "+d.order_no:""} from ${oid?d.party:party}?\n\n`+on.map(x=>x.sku+" · "+cspc(x.cs,x.pc)+" · "+rs(val(x))).join("\n")))return;
-   btn.disabled=true;btn.textContent="Saving…";
-   let r,err;
-   try{({data:r,error:err}=await client.rpc("lwb_party_return_save",{p_order_id:oid,p_party:oid?null:party,p_return_date:date,
-     p_items:on.map(x=>({item_id:x.id||null,sku_name:x.sku,cases:x.cs,pcs:x.pc,rate:x.r})),p_note:note||null,p_note_no:cn&&cn.value.trim()||null}))}
+   if(!await ask(`${rq?"Send":"Save"} return of ${rs(t)}${oid?" on "+d.order_no:""} from ${oid?d.party:party}?\n\n`+on.map(x=>x.sku+" · "+cspc(x.cs,x.pc)+" · "+rs(val(x))).join("\n")))return;
+   btn.disabled=true;btn.textContent=rq?"Sending…":"Saving…";
+   let r,err;const items=on.map(x=>({item_id:x.id||null,sku_name:x.sku,cases:x.cs,pcs:x.pc,rate:x.r}));
+   try{({data:r,error:err}=await(rq?client.rpc("lwb_acc_ret_add",{p:{order_id:oid,party:oid?null:party,date,items,note:note||null}})
+     :client.rpc("lwb_party_return_save",{p_order_id:oid,p_party:oid?null:party,p_return_date:date,p_items:items,p_note:note||null,p_note_no:cn&&cn.value.trim()||null})))}
    catch(x){err=x}
-   if(err){btn.disabled=false;btn.textContent="Save return";return say(errText(err))}
+   if(err){btn.disabled=false;btn.textContent=label;return say(errText(err))}
    close();o.onSaved&&o.onSaved(r);
+   if(rq)return done("Sent to Accounts",`${r.req_no} · ${r.party} · ${rs(r.amount)}\n\nThe amount comes off the party's balance after Accounts verify it.`);
    done("Return saved",`${r.return_no} · ${r.party} · − ${rs(r.amount)}`+(r.credit_note?`\n\nCredit note ${r.credit_note} saved on bill ${bill.invoice_no}: Due goes down by ${rs(r.amount)}.`:oid?"\n\nNo Tally bill yet: make the bill for the value after this return.":"\n\nThe party's balance goes down by "+rs(r.amount)+"."));
   };
  }

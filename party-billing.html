@@ -16,8 +16,8 @@
   <script src="party-pay.js?v=20261224v"></script><script src="viha-lux.js?v=20261224v"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="dup-note.js?v=20261126d"></script>
   <script src="ledger-rows.js?v=20261123a"></script>
-  <script src="bill-change.js?v=20261206b"></script>
-  <script src="acc-hub.js?v=20261219oc"></script>
+  <script src="bill-change.js?v=20261225r"></script>
+  <script src="acc-hub.js?v=20261225r"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
     [hidden]{display:none!important}
@@ -255,6 +255,8 @@
       try{
         if(window.LWBDup)LWBDup.pending(client,true).then(d=>{DUPS=d||[];if(DUPS.length&&tab==="due"&&info)render()});
         // Tally credit note no. / REFUND written on new returns (lwb_acc_mismatch_tieout_setup.sql); missing function = none.
+        // Sales returns the Cashier sent, still to verify (lwb_cashier_sales_return_setup.sql); missing function = none.
+        if(!cashier)client.rpc("lwb_acc_ret_list").then(r=>{SRW=(r.error?[]:(r.data||[])).filter(x=>x.status==="WAITING");if(tab==="ret"&&info&&SRW.length)render()},()=>{});
         client.rpc("lwb_party_return_cn_marks").then(r=>{CNM=new Map((r.error?[]:(r.data||[])).map(m=>[m.id,m]));if(tab==="ret"&&info)render()},()=>{});
         const [x,early,chg,mk,tb,pr,mm,vf]=await Promise.all([LWBPartyPay.load(client).then(async v=>{await loadQk().catch(()=>{});return v}),client.rpc("lwb_bills_before_loading"),client.rpc("lwb_bill_change_list",{p_days:(chgSpan=chgDays())}),client.rpc("lwb_admin_order_marks",{p_ids:null}),client.rpc("lwb_tax_bill_access"),client.rpc("lwb_tally_no_problems"),client.rpc("lwb_bill_mismatch_list",{p_days:400}),client.rpc("lwb_tally_verify_list",{p_days:400})]);
         // Tax invoice print in the Tally layout (lwb_tax_bill_print_setup.sql): button only while Admin has it on for me.
@@ -867,7 +869,8 @@
     /* ---------- PO changes (Admin approval) ---------- */
     /* ---------- Goods returns ---------- */
     // New return (not against a bill): Tally still shows the full amount until a credit note is made there (Mohit, 19 Dec 2026)
-    let CNM=new Map();
+    let CNM=new Map(),SRW=[];
+    const srBar=()=>SRW.length?`<div class="pb-vf" role="status">⏳ <span><b>${SRW.length} sales return${SRW.length===1?"":"s"} by Cashier · ${rs(SRW.reduce((a,x)=>a+Number(x.amount),0))}</b> to verify.</span> <a class="pb-btn sm grn" style="display:inline-flex;align-items:center;text-decoration:none" href="sales-return.html">Open ↗</a></div>`:"";
     const cnCell=r=>{if(r.cancelled||r.order_no)return "";const m=CNM.get(r.id);
       return m?'<small><span class="tag t-grn" title="'+esc((m.by?"by "+m.by:"")+(m.at?" · "+dmy(String(m.at).slice(0,10)):""))+'">✓ '+(m.tally_cn==="REFUND"?"Refunded":"Tally CN "+esc(m.tally_cn))+'</span> <button type="button" class="pb-btn sm" data-rcn="'+esc(r.id)+'" title="Change">✎</button></small>'
         :'<small><button type="button" class="pb-btn sm" data-rcn="'+esc(r.id)+'" style="color:#c8102e;font-weight:800" title="Write the Tally credit note no. (or REFUND)">⚠ Tally CN?</button></small>'};
@@ -876,8 +879,8 @@
       const list=(info.returns||[]).filter(r=>inB(r.company_id)&&inPer(r.return_date)&&match(q,r.return_no,r.party,r.parent,r.order_no,r.invoice_no,r.credit_note,...(r.items||[]).map(i=>i.sku)));
       const it=r=>(r.items||[]).map(i=>i.sku+" · "+LWBBillChange.cspc(i.cases,i.pcs)).join(", ");
       sheet=[["Date","Return no.","Party","PO","Tally bill","Credit note","Items (CS + PCS)","Amount ₹","By","Status","Note"],...list.map(r=>[dmy(r.return_date),r.return_no,r.party,r.order_no||"",r.invoice_no||"",r.credit_note||"",it(r),r2(r.amount),r.by||"",r.cancelled?"Cancelled":"Saved",r.note||""])];
-      if(!list.length){el("body").innerHTML='<div class="pb-empty">No return '+(GPER?"in these dates":"yet")+'. Use ↩ Return above (any party, any SKU) or ↩ Return on a bill.</div>';return}
-      el("body").innerHTML=`<div class="pb-scroll"><table class="pb-t resp chg"><thead><tr><th>Return / party</th><th class="hide-ph">Against</th><th class="n">Amount</th><th></th></tr></thead><tbody>${list.map(r=>
+      if(!list.length){el("body").innerHTML=srBar()+'<div class="pb-empty">No return '+(GPER?"in these dates":"yet")+'. Use ↩ Return above (any party, any SKU) or ↩ Return on a bill.</div>';return}
+      el("body").innerHTML=srBar()+`<div class="pb-scroll"><table class="pb-t resp chg"><thead><tr><th>Return / party</th><th class="hide-ph">Against</th><th class="n">Amount</th><th></th></tr></thead><tbody>${list.map(r=>
         `<tr class="pr"${r.cancelled?' style="opacity:.55"':""}><td><b>${esc(r.return_no)}</b> · ${esc(r.party)}${!fb&&BR().length&&r.company_id?" "+btag(r.company_id):""}<small>${dmy(r.return_date)}${r.by?" · "+esc(r.by):""} · ${esc(it(r))}${r.note?" · "+esc(r.note):""}</small><small class="ph-only">${r.order_no?esc(r.order_no)+(r.invoice_no?" · bill "+esc(r.invoice_no):" · no Tally bill yet"):"Not against a bill"}</small></td>
           <td class="hide-ph">${r.order_no?`<b>${esc(r.order_no)}</b><small>${r.invoice_no?"Bill "+esc(r.invoice_no)+(r.credit_note?" · CN "+esc(r.credit_note):""):"No Tally bill yet"}</small>`:'<span class="tag t-blu">New return</span><small>off the party balance</small>'+cnCell(r)}</td>
           <td class="n"><b class="${r.cancelled?"":"adv"}">− ${rs(r.amount)}</b>${r.cancelled?'<small><span class="tag t-gry">Cancelled</span></small>':""}<span class="ph-only">${cnCell(r)}</span></td>
