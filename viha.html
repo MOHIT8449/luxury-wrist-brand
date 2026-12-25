@@ -58,14 +58,15 @@ async function call(fn,args){const r=await client.rpc(fn,args||{});if(r.error)th
 async function load(){B=await call("lwb_viha_book");draw()}
 
 /* ---------- figures ---------- */
-const live=()=>B.bills.filter(b=>!b.cancelled_at),notes=()=>B.notes.filter(n=>!n.cancelled_at);
+const live=()=>B.bills.filter(b=>!b.cancelled_at),notes=()=>B.notes.filter(n=>!n.cancelled_at),old=()=>B.old||[];
 function entries(party){
   const a=live().filter(b=>b.party===party).map(b=>({d:b.bill_date,t:"Bill "+b.bill_no,dr:N(b.amount),cr:0,at:b.made_at,o:1}))
+    .concat(old().filter(b=>b.party===party).map(b=>({d:b.date,t:"Old bill "+b.bill_no,s:"Billed by Luxury before Viha billing",dr:N(b.amount),cr:0,at:b.at,o:0})))
     .concat(notes().filter(n=>n.party===party).map(n=>({d:n.note_date,t:(n.kind==="CREDIT"?"Credit note ":"Debit note ")+n.note_no,s:n.reason,dr:n.kind==="DEBIT"?N(n.amount):0,cr:n.kind==="CREDIT"?N(n.amount):0,at:n.made_at,o:2})))
     .concat(B.payments.filter(p=>p.party===party).map(p=>({d:p.date,t:"Received, "+md(p.mode),s:p.ref||"",dr:0,cr:N(p.amount),at:p.at,o:3})));
   return a.sort((x,y)=>String(x.d).localeCompare(String(y.d))||x.o-y.o||String(x.at).localeCompare(String(y.at)));
 }
-const names=()=>[...new Set(B.parties.map(p=>p.name).concat(B.bills.map(b=>b.party),B.payments.map(p=>p.party)))].sort();
+const names=()=>[...new Set(B.parties.map(p=>p.name).concat(B.bills.map(b=>b.party),old().map(b=>b.party),B.payments.map(p=>p.party)))].sort();
 const dues=()=>names().map(p=>{const e=entries(p);return {party:p,due:r2(sum(e,x=>x.dr)-sum(e,x=>x.cr)),n:e.length}});
 const toLux=()=>{const billed=B.purchases.filter(p=>p.amount!=null);return {due:sum(billed,p=>Math.max(0,N(p.due))),wait:B.purchases.filter(p=>p.amount==null)}};
 const inMonth=d=>!month||String(d).slice(0,7)===month;

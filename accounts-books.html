@@ -192,7 +192,8 @@
       PAYMENT:["Receipt","cr","Payment collection"],OFFICE_PAYMENT:["Receipt","cr","Payment collection"],DRIVER_PAYMENT:["Receipt","cr","Driver money"],PARTY_PAYMENT:["Receipt","cr","Party payment"],BANK_WAIT:["Receipt","wt","Party payment"],PARTY_REFUND:["Payment","dr","Refund to party"],
       DRIVER_RETURN:["Return","rt","Driver return"],SALES_RETURN:["Return","rt","Sales return"],PARTY_RETURN:["Return","rt","Goods return"],CREDIT_NOTE:["Credit Note","rt"]};
     const isKasar=x=>/^KASAR\b/i.test(String(x.ref_no||""))||/\bkasar\b/i.test(String(x.note||""));
-    const vt=x=>x.entry_kind==="CANCELLED"?["Cancelled","cx",x.cx_label]:isKasar(x)?["Kasar","ks","Kasar"]:VT[x.entry_kind]||[x.entry_kind,"op"];
+    const isViha=x=>x.entry_kind==="CREDIT_NOTE"&&x.ref_no==="VIHA";   // old account settled through Viha: in no cash or bank of Luxury
+    const vt=x=>x.entry_kind==="CANCELLED"?["Cancelled","cx",x.cx_label]:isKasar(x)?["Kasar","ks","Kasar"]:isViha(x)?["Receipt","cr","Received through Viha"]:VT[x.entry_kind]||[x.entry_kind,"op"];
     const PAYK=new Set(["PAYMENT","OFFICE_PAYMENT","DRIVER_PAYMENT","PARTY_PAYMENT","BANK_WAIT"]);
     const BILLK=new Set(["ERP_BILL","TALLY_BILL","OLD_INVOICE"]);
     const MODE={CASH:"💵 Cash",UPI:"📱 UPI",BANK:"🏦 Bank",RTGS:"🏦 Bank",NEFT:"🏦 Bank",CHEQUE:"🧾 Cheque",ONLINE:"📱 Online"};
@@ -837,7 +838,7 @@
         if(BILLK.has(k)){const t=window.LWBBillType?LWBBillType.kindOf(kinds.get(oid(x))):null;
           if(t==="CASH")return po(x.order_no)||ref;if(t==="GST")return ref||po(x.order_no);
           return k==="ERP_BILL"?po(x.order_no)||ref:ref||po(x.order_no)}
-        if(isKasar(x))return "Kasar";
+        if(isKasar(x))return "Kasar";if(isViha(x))return "Received through Viha";
         if(k==="BANK_WAIT")return "Payment (verify pending)";
         if(PAYK.has(k))return "Payment";
         if(k==="PARTY_REFUND")return "Refund";
