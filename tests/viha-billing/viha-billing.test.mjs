@@ -147,3 +147,20 @@ test('Luxury popups send the UTR in the field the money calls read',async()=>{
   const js=await readFile(new URL('../../viha-lux.js',import.meta.url),'utf8');
   assert.doesNotMatch(js,/ref_no:/);assert.equal(js.match(/[,{]ref:/g).length,2);
 });
+test('old Luxury bill moved to Viha: due on both sides, no Viha bill, no margin, paid once',async()=>{
+  const sql=await readFile(new URL('../../lwb_viha_old_bill_setup.sql',import.meta.url),'utf8');
+  await db.exec('CREATE UNIQUE INDEX ON orders(id)');await db.exec(sql);const m=await src();await db.exec(sql);assert.equal(await src(),m,'safe to run again');
+  const bills=async()=>+(await one('SELECT count(*) c FROM lwb_viha_bills')).c,book=async()=>{await as('viha');const j=(await one('SELECT lwb_viha_book() j')).j;await as('acc');return j};
+  const n0=await bills(),d0=(await due('SHOP TWO')||{due:0,margin:0}),c0=+(await split()).claim;
+  await as('adm');await db.query("UPDATE lwb_customer_master SET billed_by='VIHA' WHERE customer_name='SHOP TWO'");await as('acc');
+  const x=await po('SHOP TWO',[['COLA',10,410]]);await db.query("UPDATE orders SET billed_by='LUXURY' WHERE id=$1",[x]);await loadPo(x);await tally(x,'T-OLD',4100);
+  await assert.rejects(db.query("UPDATE orders SET billed_by='VIHA' WHERE id=$1",[x]),/already made/);
+  await db.query('INSERT INTO lwb_viha_old_bills(order_id) VALUES ($1)',[x]);await db.query("UPDATE orders SET billed_by='VIHA' WHERE id=$1",[x]);
+  assert.equal(+(await one('SELECT billed_gap g FROM orders WHERE id=$1',[x])).g,0);
+  let d=await due('SHOP TWO');assert.equal(d.due-d0.due,4100);assert.equal(d.margin,d0.margin);
+  let b=await book();assert.deepEqual(b.old.map(o=>[o.party,o.bill_no,+o.amount]),[['SHOP TWO','T-OLD',4100]]);assert.ok(!b.missing.some(o=>o.order_id===x));
+  await db.query("UPDATE orders SET status='delivered' WHERE id=$1",[x]);assert.equal(await bills(),n0);
+  assert.equal((await one('SELECT lwb_po_bill_ready($1) r',[x])).r,true);
+  await receive('SHOP TWO',4100,[x]);assert.equal(+(await one('SELECT lwb_order_tally_due($1) d',[x])).d,0);assert.equal(+(await split()).claim,c0);
+  b=await book();assert.ok(b.payments.some(p=>p.party==='SHOP TWO'&&+p.amount===4100&&p.in==='LUXURY'));assert.equal(+b.old[0].amount,4100);
+});

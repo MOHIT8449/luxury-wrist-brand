@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Viha billing: old bills and old account (25 Dec 2026)
+
+- Mohit: the old account of three Viha parties is settled through Viha; what is still unpaid of one party must show under Viha Enterprise.
+- Settled part = credit note no. `VIHA` ("Received through Viha Enterprise") on each old bill, entered as data. It is in no cash, bank or opening balance. `accounts-books.html` and `party-ledger.html` show it as "Received through Viha". Cancel the note to undo.
+- Unpaid old bill under Viha: `lwb_viha_old_bill_setup.sql`, table `lwb_viha_old_bills`. Insert the PO there, then set `orders.billed_by = 'VIHA'`. Gap 0, no Viha bill (the goods are already billed), no margin; the gate still goes by the Tally bill. `lwb_viha_book()` returns them as `old`, the Viha login shows "Old bill <no.>" in the party's ledger. Money is received as for any Viha party.
+- The file changes live functions in place: run it again after `lwb_viha_billing_setup.sql`.
+- Tests: `tests/viha-billing` (last test).
+
 ## Sales Return for the Cashier, Accounts verify (25 Dec 2026)
 
 - Mohit: give the Cashier a Sales Return option. Before: a Cashier login had no Return button, the database refused the return form, and the old `sales-return.html` form looks for ERP tax invoices (there are none; bills are made in Tally).
