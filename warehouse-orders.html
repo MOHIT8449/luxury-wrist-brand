@@ -1193,6 +1193,14 @@
     .po-journey .jw b {display:inline;font-size:inherit;color:#0f5132}
     .track-card {width:min(980px,100%)}
     .track-card .modal-header h3 {font-size:16px;margin:0}
+    /* Side drawer (25 Dec 2026): Track and History slide in on the right, the PO list stays in view behind them. Phone keeps the sheet from below. */
+    @media (min-width:761px) {
+      #trackModal, #histModal {padding:0;align-items:stretch;justify-content:flex-end;background:rgba(12,24,34,.28)}
+      #trackModal .track-card, #histModal .track-card {width:min(520px,100%);height:100%;max-height:none;border-radius:0;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(12,24,34,.22);animation:trackIn .18s ease-out}
+      #trackModal .modal-body, #histModal .modal-body {flex:1;overflow:auto}
+    }
+    @keyframes trackIn {from {transform:translateX(30px);opacity:.4}}
+    @media (prefers-reduced-motion:reduce) {#trackModal .track-card, #histModal .track-card {animation:none}}
     .track-card .po-journey {margin:0}
     .track-card .modal-footer {padding:10px 14px;justify-content:flex-start}
     .track-card .modal-footer[hidden] {display:none}

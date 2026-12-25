@@ -23,6 +23,8 @@
   .tb-col>h3 small{margin-left:auto;font-size:11px;font-weight:500;color:var(--erp-muted)}
   .tb-card{background:#fff;border:1px solid #e3e8ec;border-radius:11px;padding:10px 11px;margin-bottom:8px;cursor:pointer;display:grid;gap:6px;box-shadow:0 1px 2px rgba(16,32,44,.05);transition:box-shadow .15s,transform .15s}
   .tb-card:last-child{margin-bottom:0}.tb-card:hover,.tb-card:focus-visible{box-shadow:0 5px 16px rgba(16,32,44,.13);transform:translateY(-1px);outline:none}
+  .tb-card[draggable=true]{cursor:grab}.tb-card.drag{opacity:.45}.tb-grip{margin-left:auto;color:#94a0ab;font-size:13px;line-height:1;letter-spacing:-1px}
+  .tb-cols.moving{align-items:stretch}.tb-cols.moving .tb-col{opacity:.5}.tb-cols.moving .tb-col.can{opacity:1;outline:2px dashed #ff6a13;outline-offset:-2px}.tb-cols.moving .tb-col.over{background:#fff3eb}
   .tb-tags{display:flex;gap:5px;flex-wrap:wrap}.tb-tag{font-size:11px;font-weight:600;background:#eff2f5;color:#56636f;border-radius:7px;padding:2px 7px;white-space:nowrap}
   .tb-tag.u{background:#fdeee6;color:#c2410c}.tb-tag.r{background:#fdecec;color:#c62828}.tb-tag.g{background:#e5f5ec;color:#157a41}.tb-tag.b{background:#e8f0fd;color:#235695}.tb-tag.a{background:#fff4dc;color:#925a00}
   .tb-card b.t{font-size:14px;font-weight:700;line-height:1.3;color:#102947;overflow-wrap:anywhere}
@@ -198,12 +200,27 @@
   const avs=g=>{const M=[...g.M].sort((a,b)=>b.T.some(pend)-a.T.some(pend));return '<span class="tb-avs">'+M.slice(0,4).map(m=>av(m.name,m.role)).join("")+(M.length>4?'<span class="tb-av x">+'+(M.length-4)+"</span>":"")+"</span>"};
   const count=g=>g.total==null?"<span><strong>"+g.pending+"</strong> "+(g.party?"pending":"waiting")+(g.money?" · "+inr(g.money):"")+"</span>":"<span>"+g.done+"/"+g.total+" "+(g.unit==="party"?"parties":g.unit+(g.total===1?"":"s"))+"</span>";
 
+  // Drag a card to another column (25 Dec 2026): a computer with a mouse only; on a phone the panel's buttons do the same.
+  const wide=()=>matchMedia("(min-width:761px) and (hover:hover) and (pointer:fine)").matches;
+  const moves=g=>o.canMove&&wide()?["PROG","DONE","TODO"].filter(k=>k!==g.col&&o.canMove(g.T,k)):[];
+  let dragG=null;
+  function dragStop(){dragG=null;document.querySelectorAll(".tb-cols.moving,.tb-col.can,.tb-col.over,.tb-card.drag").forEach(e=>e.classList.remove("moving","can","over","drag"))}
+  function drags(){
+    document.addEventListener("dragstart",e=>{const c=e.target.closest&&e.target.closest(".tb-card[draggable=true]");if(!c)return;
+      dragG=groups().find(g=>g.key===c.dataset.tbg)||null;if(!dragG)return;
+      e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",dragG.title);const can=moves(dragG);
+      setTimeout(()=>{if(!dragG)return;c.classList.add("drag");c.closest(".tb-cols").classList.add("moving");document.querySelectorAll(".tb-col").forEach(s=>s.classList.toggle("can",can.includes(s.dataset.tbcol)))})});
+    document.addEventListener("dragover",e=>{if(!dragG)return;const s=e.target.closest&&e.target.closest(".tb-col.can");
+      document.querySelectorAll(".tb-col.over").forEach(z=>z!==s&&z.classList.remove("over"));if(s){e.preventDefault();e.dataTransfer.dropEffect="move";s.classList.add("over")}});
+    document.addEventListener("drop",e=>{if(!dragG)return;const s=e.target.closest&&e.target.closest(".tb-col.can"),g=dragG;dragStop();if(s){e.preventDefault();o.onMove(g.T,s.dataset.tbcol)}});
+    document.addEventListener("dragend",dragStop);
+  }
   function board(G){
     if(!col||!G.some(g=>g.col===col))col=(COLS.find(c=>G.some(g=>g.col===c[0]))||COLS[0])[0];
     return '<div class="tb-chips">'+COLS.map(([k,t])=>'<button type="button" class="'+k+(col===k?" on":"")+'" data-tbc="'+k+'"><b>'+G.filter(g=>g.col===k).length+"</b>"+t+"</button>").join("")+"</div>"+
       '<div class="tb-cols">'+COLS.map(([k,t])=>{const L=G.filter(g=>g.col===k);
-        return '<section class="tb-col'+(col===k?" on":"")+'"><h3><i class="tb-dot '+k+'"></i>'+t+" <em>"+L.length+"</em>"+(k==="DONE"?"<small>last 7 days</small>":"")+"</h3>"+
-          (L.length?L.map(g=>'<article class="tb-card" tabindex="0" role="button" data-tbg="'+esc(g.key)+'"><div class="tb-tags"><span class="tb-tag">'+esc(g.cat)+"</span>"+(g.urgent?'<span class="tb-tag u">Urgent</span>':"")+"</div>"+
+        return '<section class="tb-col'+(col===k?" on":"")+'" data-tbcol="'+k+'"><h3><i class="tb-dot '+k+'"></i>'+t+" <em>"+L.length+"</em>"+(k==="DONE"?"<small>last 7 days</small>":"")+"</h3>"+
+          (L.length?L.map(g=>'<article class="tb-card" tabindex="0" role="button" data-tbg="'+esc(g.key)+'"'+(moves(g).length?' draggable="true"':"")+'><div class="tb-tags"><span class="tb-tag">'+esc(g.cat)+"</span>"+(g.urgent?'<span class="tb-tag u">Urgent</span>':"")+(moves(g).length?'<span class="tb-grip" title="Drag to another column" aria-hidden="true">⠿</span>':"")+"</div>"+
             '<b class="t">'+esc(g.title)+"</b>"+'<div class="tb-pr">'+(g.total==null?"":ring(g.pct,18))+count(g)+(g.total==null?"":"<b>"+g.pct+"%</b>")+"</div>"+
             '<div class="tb-ft">'+avs(g)+(g.M.length===1?'<span style="font-size:11.5px;color:#56636f;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(g.M[0].name)+"</span>":"")+dueTag(g)+"</div></article>").join(""):'<div class="tb-none">Nothing here.</div>')+"</section>"}).join("")+"</div>";
   }
@@ -395,7 +412,7 @@
   window.LWBTaskBoard={
     mount(b,opt){box=b;o=opt;try{const v=localStorage.getItem("lwbTaskView");if(["board","list","time"].includes(v))V=v}catch(e){}
       if(o.me.realRole==="manager"||o.me.realRole==="warehouse")who="TEAM";
-      if(this._c)return;this._c=1;
+      if(this._c)return;this._c=1;drags();
       document.addEventListener("click",click);
       document.addEventListener("keydown",e=>{
         if(e.key==="Escape"&&dim&&!document.querySelector(".mp-modal:not([hidden])")){close();return}
