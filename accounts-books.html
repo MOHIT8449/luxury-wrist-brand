@@ -15,7 +15,7 @@
   <script src="erp-colfilter.js"></script>
   <script src="party-pay.js?v=20261224v"></script><script src="viha-lux.js?v=20261224v"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="dup-note.js?v=20261126d"></script>
-  <script src="ledger-rows.js?v=20261123a"></script><script src="ledger-share.js?v=20261128e"></script>
+  <script src="ledger-rows.js?v=20261123a"></script><script src="books-print.js?v=20261225a"></script><script src="ledger-share.js?v=20261128e"></script>
   <script src="dial-book.js?v=20261201a"></script>
   <style>
     /* Ledger & Outstanding (Mohit, 20 Nov 2026): the Accounts "Display" books in one place, like Tally.
@@ -317,7 +317,7 @@
       opt=opt||{};
       const head=cols.map(c=>c.h),rows=items.map(x=>({data:cols.map(c=>c.v(x)),x}));
       const list=CF.apply(k,head,rows,opt.cf);
-      cur={k,cols,list,onRow,title:opt.title||""};
+      cur={k,cols,list,onRow,title:opt.title||"",print:opt.print,printNote:opt.printNote};
       const cl=c=>(c.n?"n ":"")+(c.hp?"hp":"");
       const tot=cols.some(c=>c.sum)?'<tfoot><tr>'+cols.map((c,i)=>'<td class="'+cl(c)+'">'+(i===0?(list.length+" row"+(list.length===1?"":"s")):c.sum?(c.money===false?r2(list.reduce((a,r)=>a+(Number(r.data[i])||0),0)):rs(list.reduce((a,r)=>a+(Number(r.data[i])||0),0))):"")+"</td>").join("")+"</tr></tfoot>":"";
       return '<div class="ab-cfph">'+CF.chips(k,head)+'</div><table class="ab-t"><thead><tr>'+cols.map((c,i)=>'<th class="'+cl(c)+'">'+CF.th(k,head,i,c.h)+"</th>").join("")+'</tr></thead><tbody>'+
@@ -358,6 +358,15 @@
         '. Check for a payment entered twice (driver money + party payment).</p>'};
 
     // 1. Outstanding (Receivables): party-wise or bill-wise, ageing; party → its bills; bill → voucher
+    // On paper: one line per party, S.No. first; Bills due is added so that every line adds up to the balance (Mohit, 25 Dec 2026)
+    const adjOf=x=>r2(x.opening-x.advance-x.ret+x.other);
+    const OUT_PRINT=[
+      {h:"Party",v:x=>x.party,pv:x=>"<b>"+esc(x.party)+"</b>"+(x.unb>0.5?"<small>"+rs(x.unb)+" bill pending</small>":"")},
+      {h:"Bills",v:x=>x.bills,n:1,sum:1,pt:String},
+      {h:"Days",v:x=>x.bills?x.oldest:"",n:1,pv:x=>x.bills?'<b class="'+dcls(x.oldest)+'">'+x.oldest+"</b>":""},
+      {h:"Bills due",v:x=>x.due,n:1,sum:1,pv:x=>Math.abs(x.due)<0.5?"":rs(x.due)},
+      {h:"Opening / Advance",v:adjOf,n:1,sum:1,pv:x=>{const v=adjOf(x);return Math.abs(v)<0.5?"":'<span class="'+(v<0?"ab-adv":"ab-dr")+'">'+rs(v)+"</span>"}},
+      {h:"Balance",v:x=>x.net,n:1,sum:1,pv:x=>"<b>"+bal(x.net)+"</b>",pt:bal}];
     function drawOut(){
       el("note").textContent="Outstanding = Tally bill − credit notes / returns − driver money − payments set to the bill; party balance also takes off advance and adds opening. Same figures as the Ledger closing. Ageing = days since the bill date.";
       if(outPk)return drawOutParty();
@@ -370,8 +379,8 @@
           {h:"Party",v:x=>x.party,p:1,html:x=>(window.LWBDial?LWBDial.lead("PARTY",x.party,x.party,esc(x.party)):esc(x.party))+LWBPartyPay.retailTag(x.party,x.unb)+dupB(x.pk)+(x.members.length?'<small>'+esc(x.members.slice(0,3).join(", "))+(x.members.length>3?" …":"")+"</small>":"")+'<small class="ab-ph">'+x.bills+" bill"+(x.bills===1?"":"s")+(x.bills?' · <span class="'+dcls(x.oldest)+'">'+x.oldest+" days</span>":"")+"</small>"},
           {h:"Bills",v:x=>x.bills,n:1,hp:1},
           {h:"Oldest",v:x=>x.bills?x.oldest:"",n:1,hp:1,html:x=>x.bills?'<span class="ab-days '+dcls(x.oldest)+'">'+x.oldest+"d</span>":""},
-          {h:"Adv / Opening",v:x=>r2(x.opening-x.advance-x.ret+x.other),n:1,hp:1,html:x=>{const v=r2(x.opening-x.advance-x.ret+x.other);return Math.abs(v)<0.5?"":v<0?'<span class="ab-adv">−'+rs(-v)+"</span>":'<span class="ab-dr">'+rs(v)+"</span>"}},
-          {h:"Balance",v:x=>x.net,n:1,sum:1,html:x=>bal(x.net)}],L,x=>{outPk=x.pk;shown=300;draw()},{title:"Outstanding party-wise",empty:"No party "+(outShow==="adv"?"with advance":"to collect from")});
+          {h:"Adv / Opening",v:adjOf,n:1,hp:1,html:x=>{const v=adjOf(x);return Math.abs(v)<0.5?"":v<0?'<span class="ab-adv">−'+rs(-v)+"</span>":'<span class="ab-dr">'+rs(v)+"</span>"}},
+          {h:"Balance",v:x=>x.net,n:1,sum:1,html:x=>bal(x.net)}],L,x=>{outPk=x.pk;shown=300;draw()},{title:"Outstanding party-wise",print:OUT_PRINT,printNote:"Days = age of the oldest bill due. Balance = Bills due + Opening / Advance (minus = advance or return).",empty:"No party "+(outShow==="adv"?"with advance":"to collect from")});
       }else{
         tools('<input id="q" type="search" placeholder="Search party, bill no., PO…" autocomplete="off">'+seg("oMode",[["party","Party-wise"],["bill","Bill-wise"]],outMode)+seg("oShow",[["due","All due"],["30","> 30 days"],["60","> 60 days"],["90","> 90 days"]],/^\d+$/.test(outShow)?outShow:"due"));
         const min=/^\d+$/.test(outShow)?Number(outShow):-1;
@@ -831,11 +840,15 @@
           rows:[["","","Opening balance","","","","",L.open],...L.rows.map(x=>[x.d,vt(x)[0],vt(x)[2]||"",x.ref_no||"",x.order_no||"",x.debit||"",x.credit||"",x.bal]),["","","Closing balance","","",L.dr,L.cr,L.close]]}])}
       return S.excel((cur.title||"Accounts").replace(/[^A-Za-z0-9]+/g,"_"),[{name:cur.title||"Sheet",title:(cur.title||"")+bLab(),head:cur.cols.map(c=>c.h),rows:cur.list.map(r=>r.data)}]);
     }
+    // Paper format: books-print.js. Every row of the list prints, also those behind "Show more".
     function print(){
+      if(!cur)return ERPShell.toast("Nothing to print");
       const w=window.open("","_blank");if(!w)return ERPShell.alert("Allow pop-ups for this site to print.");
-      const t=el("crumb").textContent,tb=el("box").querySelector(".ab-t");
-      w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+esc(t)+'</title><style>body{font:12px Arial,sans-serif;color:#142841;margin:20px}h1{font-size:15px;margin:0 0 10px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f7}.n{text-align:right;white-space:nowrap}small{display:block;color:#667}.lwb-cf,.ab-ph{display:none}tfoot td{font-weight:bold}</style></head><body><h1>LUXURY WRIST BRAND · '+esc(t)+"</h1>"+
-        (el("box").querySelector(".ab-sum")?el("box").querySelector(".ab-sum").outerHTML.replace(/<div/g,"<span").replace(/<\/div>/g,"</span> &nbsp; "):"")+(tb?tb.outerHTML:"")+"<p><small>Printed "+dmy(today())+"</small></p></body></html>");
+      const P=LWBBooksPrint,q=qVal(),sm=el("box").querySelector(".ab-sum"),tb=el("box").querySelector(".ab-t");
+      const sub=[...[...el("tools").querySelectorAll('.ab-seg [aria-pressed="true"]')].map(b=>b.textContent.trim()),
+        cur.ledger?"":cur.list.length+(cur.k==="outP"?(cur.list.length===1?" party":" parties"):" row"+(cur.list.length===1?"":"s")),q?"Search: "+q:"",!cur.ledger&&CF.count(cur.k)?"Column filter / sort on":""].filter(Boolean).join(" · ");
+      w.document.write(P.doc({title:el("crumb").textContent,sub,note:cur.printNote,printed:dmy(today()),
+        body:(sm?P.clean(sm.outerHTML):"")+(cur.ledger?P.clean(tb.outerHTML):P.table(cur.print||cur.cols,cur.list.map(r=>r.x)))}));
       w.document.close();w.focus();setTimeout(()=>w.print(),300);
     }
 
