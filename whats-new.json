@@ -1,7 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 287, "date": "2026-12-25", "roles": ["warehouse", "admin", "manager", "sales"], "page": "driver-returns.html",
+    {"id": 288, "date": "2026-12-25", "roles": ["cashier", "manager", "admin"], "page": "vehicle-return.html",
+   "en": {"t": "Vehicle Return opens for the cashier", "d": "Vehicle Return no longer says only Admin or the Cashier can open it for the cashier. The Sales Head who holds the cash box today can open it too, and it shows in his menu."}},
+  {"id": 287, "date": "2026-12-25", "roles": ["warehouse", "admin", "manager", "sales"], "page": "driver-returns.html",
      "en": {"t": "Returns: Edit a return until it is verified", "d": "Count to verify now has an Edit button for the Godown Manager. Party, SKU, reason and quantity can be corrected, or the return cancelled, until the Sales Head or salesman verifies. The card shows who changed it and the old figures. After Verify it is locked."}},
     {"id": 286, "date": "2026-12-25", "roles": ["cashier", "admin"], "page": "vehicle-return.html",
      "en": {"t": "Vehicle Return: Cashier marks Delivered for drivers without the app", "d": "When a vehicle of a driver without the app comes back, the Cashier opens Accounts > Vehicle Return and presses Mark Delivered. The vehicle is then free for new Transport. Take the money in Payment Collection as usual."}},

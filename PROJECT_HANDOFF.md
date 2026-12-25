@@ -1,5 +1,14 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Vehicle Return: access fix (25 Dec 2026)
+
+- Mohit: the cashier login got "Only Admin or the Cashier can open Vehicle Return" right after the page went live.
+- `vehicle-return.html` now asks the database (`lwb_vret_staff()`) who may open it, instead of the menu ticks the browser
+  had saved (an old saved copy of the menu script did not know the new page).
+- `lwb_vehicle_return_access_setup.sql`: `lwb_vret_staff()` also lets in the Sales Head holding the cash box today
+  (`lwb_acc_duty_cashier`). `erp-shell.js`: Vehicle Return added to the duty cashier's pages (menu).
+- Tests: `tests/vehicle-return` (11).
+
 ## Returns: Edit until verified (25 Dec 2026)
 
 - Mohit: a return entered with a mistake had only Cancel. The Godown Manager may change or cancel it until it is verified, never after.

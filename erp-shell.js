@@ -490,7 +490,7 @@
   // Today's cashier (Mohit, 26 Nov 2026): the Sales Head who holds the cash box now (Cash handover, Received ✓)
   // gets the Cashier page as if Admin had ticked it (lwb_acc_duty_cashier_setup.sql, lwb_acc_on_duty()).
   // It goes away by itself when he hands the box on and the next person presses Received ✓.
-  const DUTY_KEY="lwbDutyCash",DUTY_PAGES=["accounts-dashboard.html#cash","party-billing.html#cash"];
+  const DUTY_KEY="lwbDutyCash",DUTY_PAGES=["accounts-dashboard.html#cash","party-billing.html#cash","vehicle-return.html"];
   function dutyInfo(){
     try{const c=JSON.parse(localStorage.getItem(DUTY_KEY)||"null");const sid=sessionUid();if(c&&c.on&&(!sid||c.uid===sid))return c}catch(e){}
     return null;

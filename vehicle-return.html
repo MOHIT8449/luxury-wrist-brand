@@ -4,7 +4,6 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="erp-fit.js"></script>
 <title>Vehicle Return | Luxury Wrist Brand ERP</title>
 <script src="vendor/supabase-js-2.119.0.js"></script>
-<script src="page-role.js"></script>
 <style>
 :root{--navy:#132843;--blue:#235695;--line:#dde5f0;--bg:#f1f5fb}
 [hidden]{display:none!important}
@@ -110,10 +109,12 @@ el("refresh").addEventListener("click",load);
  try{
   const {data,error}=await db.auth.getUser();
   if(error||!data.user){location.href="login.html";return}
-  const p=await db.from("user_profiles").select("role,active").eq("id",data.user.id).single();
-  if(p.error)throw p.error;
-  role=await lwbPageRole(String(p.data.role||"").toLowerCase().trim());
-  if(p.data.active!==true||!["admin","cashier"].includes(role))throw Error("Only Admin or the Cashier can open Vehicle Return.");
+  // The database decides who opens this page (Admin, the Cashier, a login with the Cashier page, today's cash box holder),
+  // not the menu ticks saved in this browser (Mohit, 25 Dec 2026: the cashier was refused after the update).
+  const s=await db.rpc("lwb_vret_staff");
+  if(s.error)throw s.error;
+  role=String(s.data||"");
+  if(!["admin","cashier"].includes(role))throw Error("Only Admin or the Cashier can open Vehicle Return.");
   el("allBox").hidden=role!=="admin";
   await load();
  }catch(e){message("Could not start: "+e.message,"error")}
