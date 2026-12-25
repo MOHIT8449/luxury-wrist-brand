@@ -10,6 +10,16 @@
 - Jio lines that enter Cloudflare at Ahmedabad add about 80 ms to every call (same on 23 Dec); the office line enters at Mumbai.
 - Test: `tests/speed-money-calls/speed-again.test.mjs` (same rows, amounts and rights for six roles).
 
+## Sales Return for the Cashier, Accounts verify (25 Dec 2026)
+
+- Mohit: give the Cashier a Sales Return option. Before: a Cashier login had no Return button, the database refused the return form, and the old `sales-return.html` form looks for ERP tax invoices (there are none; bills are made in Tally).
+- `lwb_cashier_sales_return_setup.sql`: table `lwb_acc_ret_requests` (SR-xxxx). `lwb_acc_ret_role()` = admin / accounts / cashier (Cashier login, cash box holder, or a login with the Cashier page ticked). `lwb_acc_ret_add` checks the lines with `lwb_party_return_save` in check mode (`lwb.ret_check`) and saves only the request; `lwb_acc_ret_decide` VERIFY (Accounts / Admin) saves the real return RET-xxxx + credit note on a bill, REJECT needs a reason, CANCEL = the sender. Run again after `lwb_party_return_setup.sql`.
+- Same goods twice: a Godown count (GR-xxxx, or the count of a bill return) moves only stock and a driver return on a PO with a Tally bill does not lower Due, so those are never a second credit. A return entered by Accounts (RET-xxxx), a typed credit note, or a driver return of a PO without a Tally bill can be. `lwb_acc_ret_others(order, party, date, skip)` lists all of them (same bill, or same party within 15 days); shown as a warning, not a block, in the return popup (Cashier and Accounts), on the waiting card and in the Verify question.
+- Not changed: only Accounts / Admin make credit notes; Godown count and Verify of goods stay in Returns; stock does not change here.
+- UI: `sales-return.html` + `sales-return-cash.js` for these roles (everyone else sees the old form), `LWBBillChange.ret({request:true})`, Return button for the Cashier in `acc-hub.js`, bar in Accounts > Returns when some wait, menu item, bells `SALES_RETURN_REQ` / `SALES_RETURN_DONE`.
+- Also fixed in the return popup: the first tap on a bill after typing the party was lost.
+- Tests: `tests/cashier-sales-return` (PGlite, `screens.mjs`).
+
 ## Returns: Edit until verified (25 Dec 2026)
 
 - Mohit: a return entered with a mistake had only Cancel. The Godown Manager may change or cancel it until it is verified, never after.
