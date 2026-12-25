@@ -3,6 +3,18 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Returns: Edit until verified (25 Dec 2026)
+
+- Mohit: a return entered with a mistake had only Cancel. The Godown Manager may change or cancel it until it is verified, never after.
+- SQL `lwb_return_edit_setup.sql` changes five live functions in place. Run it again after any of the return setup files.
+  - `lwb_gate_return_add` (with id) and `lwb_return_count` accept a WAITING return: Godown Manager, Admin or the one who entered it. A bill return keeps the vehicle's own Godown Manager / gate holder rule. Another Sales Head uses Send back.
+  - `count_by` / `count_at` stay. New: `edit_by`, `edit_at`, `edit_prev` (figures before the last change); all changes are in `lwb_change_log`.
+  - The old RETURN_VERIFY bell is closed, a new "Return changed, verify again" goes out.
+  - `lwb_gate_return_cancel`: any Godown Manager, reason needed.
+  - `lwb_return_verify_seen(kind, id, ok, note, seen)`: Verify is refused when the return was changed after the page was opened.
+- UI `driver-returns.html`: Edit on the cards of Count to verify and on Approved returns waiting for verify; "Changed by ... Before: ...".
+- Tests: `tests/return-edit` (PGlite, `screens.mjs` for the page).
+
 ## Vehicle Return: Cashier marks Delivered for drivers without the app (25 Dec 2026)
 
 - Mohit: two drivers have no phone, so nobody presses Delivered after Out for delivery; the PO stays open and the vehicle stays busy (no new Transport). Then: "only the Cashier, just a Mark Delivered option".
