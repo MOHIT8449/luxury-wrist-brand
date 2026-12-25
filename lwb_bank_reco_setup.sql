@@ -30,6 +30,8 @@
 --    line as near and no other line fits the entry as near (two ₹10,000 UPI of two parties on one day = 🔎 check
 --    by hand). A bank deposit entry also fits money from our own account (RTGS from LUXURY WRIST BRAND / Self).
 --    Cash machine: exact deposits first, a short one only after (never for a friend swap).
+--    Sales Head bank payments waiting for Accounts (lwb_bank_claim_auto_do): the same rule; found = confirmed by
+--    itself and matched, before the staff entries (after every upload and in the cron).
 --    lwb_bank_line_twins(line): ERP entries of the same amount near the line, so ✍ Book warns before the same
 --    money is entered twice.
 -- 3. Tasks (cron every 10 min): BANK_NOT_FOUND (Accounts + Admin) = entries whose date the uploaded
@@ -403,11 +405,74 @@ $fn$;
 CREATE OR REPLACE FUNCTION public.lwb_bank_reco_auto(p_bank_id bigint DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
+DECLARE v_c jsonb; v_r jsonb;
 BEGIN
   IF NOT public.lwb_acc_tally_user() THEN RAISE EXCEPTION 'Accounts or Admin only'; END IF;
-  RETURN public.lwb_bank_reco_auto_do(p_bank_id);
+  BEGIN v_c := public.lwb_bank_claim_auto_do(p_bank_id); EXCEPTION WHEN others THEN v_c := jsonb_build_object('done', 0, 'error', SQLERRM); END;
+  v_r := public.lwb_bank_reco_auto_do(p_bank_id);
+  RETURN v_r || jsonb_build_object('done', coalesce((v_r->>'done')::int, 0) + coalesce((v_c->>'done')::int, 0), 'claims', v_c);
 END;
 $fn$;
+
+-- Sales Head bank payments waiting for Accounts (lwb_payment_claims, bank-payments.html). Mohit (25 Dec 2026):
+-- "when a Sales Head enters a party payment only the bank check is left": found in the statement = confirmed by
+-- itself (party receipt, the line matched to it, the Sales Head gets the bell), same rule as staff entries:
+-- same amount, same paid day (UPI that day, NEFT / IMPS / RTGS that day or the next, cheque up to 10 days), the
+-- mode fits, exactly one such open line, the line fits no other waiting payment and no other ERP entry, and the
+-- party has no bank payment of that amount that day. Anything else waits for Accounts as before. Confirmed by the
+-- user who runs it (cron: Admin); never one's own entry. p_bank NULL = every bank.
+CREATE OR REPLACE FUNCTION public.lwb_bank_claim_auto_do(p_bank bigint)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE c record; v_line record; v_n int; r jsonb; v_pay uuid; v_m jsonb; v_done int := 0; v_amt numeric := 0; v_err jsonb := '[]'::jsonb;
+BEGIN
+  IF to_regclass('public.lwb_payment_claims') IS NULL
+     OR to_regprocedure('public.lwb_payment_claim_decide(uuid,boolean,bigint,text,boolean)') IS NULL THEN
+    RETURN jsonb_build_object('done', 0, 'skipped', 'no bank payment entries');
+  END IF;
+  FOR c IN EXECUTE $q$
+      SELECT k.id, k.party, k.mode, k.amount, k.pay_date, k.bank_id, k.created_by,
+             k.pay_date + CASE WHEN k.mode = 'CHEQUE' THEN 10 WHEN k.mode = 'UPI' THEN 0 ELSE 1 END AS last_day
+      FROM public.lwb_payment_claims k
+      WHERE k.status = 'PENDING' AND k.pay_date >= (now() AT TIME ZONE 'Asia/Kolkata')::date - 60
+        AND k.created_by IS DISTINCT FROM auth.uid()
+      ORDER BY k.pay_date, k.created_at $q$ LOOP
+    SELECT count(*) INTO v_n FROM public.lwb_bank_stmt_lines s
+    WHERE s.status = 'OPEN' AND s.credit = c.amount AND s.txn_date BETWEEN c.pay_date AND c.last_day
+      AND s.bank_id = coalesce(c.bank_id, p_bank, s.bank_id) AND public.lwb_bank_mode_fits(c.mode, s.narration);
+    CONTINUE WHEN v_n <> 1;
+    SELECT s.id, s.bank_id, s.txn_date, s.narration INTO v_line FROM public.lwb_bank_stmt_lines s
+    WHERE s.status = 'OPEN' AND s.credit = c.amount AND s.txn_date BETWEEN c.pay_date AND c.last_day
+      AND s.bank_id = coalesce(c.bank_id, p_bank, s.bank_id) AND public.lwb_bank_mode_fits(c.mode, s.narration);
+    -- the line could be another waiting payment, or an entry Accounts already made: then a person decides
+    EXECUTE $q$ SELECT count(*) FROM public.lwb_payment_claims k
+      WHERE k.status = 'PENDING' AND k.id <> $1 AND k.amount = $2
+        AND $3 BETWEEN k.pay_date AND k.pay_date + CASE WHEN k.mode = 'CHEQUE' THEN 10 WHEN k.mode = 'UPI' THEN 0 ELSE 1 END
+        AND public.lwb_bank_mode_fits(k.mode, $4) $q$ INTO v_n USING c.id, c.amount, v_line.txn_date, v_line.narration;
+    CONTINUE WHEN v_n > 0;
+    SELECT count(*) INTO v_n FROM public.lwb_bank_candidates(v_line.bank_id, v_line.txn_date - 40) k
+    WHERE k.dir = 'C' AND k.need AND k.amount = c.amount
+      AND v_line.txn_date BETWEEN coalesce((SELECT t.pay_date FROM public.lwb_tally_payments t WHERE k.src = 'PAYMENT' AND t.id = k.id), k.book_date)
+                              AND coalesce((SELECT t.pay_date FROM public.lwb_tally_payments t WHERE k.src = 'PAYMENT' AND t.id = k.id), k.book_date)
+                                  + CASE WHEN k.mode = 'CHEQUE' THEN 10 WHEN k.mode = 'UPI' THEN 0 ELSE 1 END;
+    CONTINUE WHEN v_n > 0;
+    BEGIN
+      EXECUTE 'SELECT public.lwb_payment_claim_decide($1, true, $2, $3, false)' INTO r
+        USING c.id, v_line.bank_id, 'Found in bank statement ' || to_char(v_line.txn_date, 'DD/MM');
+      SELECT t.id INTO v_pay FROM public.lwb_tally_payments t
+      WHERE t.receipt_id = (r->'receipt'->>'receipt_id')::uuid AND t.cancelled_at IS NULL AND t.amount = c.amount LIMIT 1;
+      IF v_pay IS NOT NULL THEN
+        v_m := public.lwb_bank_reco_apply_do(jsonb_build_array(jsonb_build_object('src', 'PAYMENT', 'id', v_pay, 'lines', jsonb_build_array(v_line.id))));
+      END IF;
+      v_done := v_done + 1; v_amt := v_amt + c.amount;
+    EXCEPTION WHEN others THEN
+      v_err := v_err || jsonb_build_array(jsonb_build_object('party', c.party, 'amount', c.amount, 'error', SQLERRM));
+    END;
+  END LOOP;
+  RETURN jsonb_build_object('done', v_done, 'amount', v_amt, 'errors', v_err);
+END;
+$fn$;
+REVOKE ALL ON FUNCTION public.lwb_bank_claim_auto_do(bigint) FROM PUBLIC, anon, authenticated;
 
 -- Before booking a bank line by hand (Mohit, 25 Dec 2026: the statement only checks what staff entered, it
 -- must never make the same payment twice): ERP entries of the same amount from 7 days before to 3 days
@@ -473,7 +538,7 @@ CREATE OR REPLACE FUNCTION public.lwb_task_bank_reco_sync()
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE v_admin uuid; v_to uuid[]; u uuid; d jsonb; v_old text := current_setting('request.jwt.claim.sub', true);
-        v_auto jsonb; v_n integer; v_amt numeric; v_pn integer; v_pamt numeric; v_steps jsonb; v_res text; v_out jsonb := '{}'::jsonb; v_role text;
+        v_auto jsonb; v_claims jsonb; v_n integer; v_amt numeric; v_pn integer; v_pamt numeric; v_steps jsonb; v_res text; v_out jsonb := '{}'::jsonb; v_role text;
 BEGIN
   IF to_regprocedure('public.lwb_task_auto_put(text,uuid,text,text,date,text,jsonb,jsonb,boolean)') IS NULL THEN
     RETURN jsonb_build_object('skipped', 'no task system');
@@ -485,6 +550,7 @@ BEGIN
   v_to := coalesce(v_to, '{}'::uuid[]) || CASE WHEN v_admin = ANY(coalesce(v_to, '{}'::uuid[])) THEN '{}'::uuid[] ELSE ARRAY[v_admin] END;
 
   PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
+  BEGIN v_claims := public.lwb_bank_claim_auto_do(NULL); EXCEPTION WHEN others THEN v_claims := jsonb_build_object('error', SQLERRM); END;
   BEGIN v_auto := public.lwb_bank_reco_auto_do(NULL); EXCEPTION WHEN others THEN v_auto := jsonb_build_object('error', SQLERRM); END;
   d := public.lwb_bank_reco_data(NULL);
   PERFORM set_config('request.jwt.claim.sub', coalesce(v_old,''), true);
@@ -522,7 +588,7 @@ BEGIN
         || 'Open Approvals > Bank payment check > 🔗 Match with statement, look at the list and press Confirm. Closes by itself.',
       public.lwb_acc_today(), 'approvals.html#bank', jsonb_build_object('count', v_pn, 'amount', round(v_pamt)), NULL, true);
   END IF;
-  v_out := v_out || jsonb_build_object('match', v_res, 'auto', v_auto);
+  v_out := v_out || jsonb_build_object('match', v_res, 'auto', v_auto, 'claims', v_claims);
   UPDATE public.lwb_tasks t SET status = 'DONE', done_at = now(), closed_by_name = 'System', last_activity_at = now()
   WHERE t.status IN ('OPEN','IN_PROGRESS') AND t.auto_key = 'BANK_NOT_FOUND' AND NOT (t.assigned_to = ANY(v_to));
   RETURN v_out;
