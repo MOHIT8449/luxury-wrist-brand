@@ -2,6 +2,14 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Viha billing: old bills and old account (25 Dec 2026)
+
+- Mohit: the old account of three Viha parties is settled through Viha; what is still unpaid of one party must show under Viha Enterprise.
+- Settled part = credit note no. `VIHA` ("Received through Viha Enterprise") on each old bill, entered as data. It is in no cash, bank or opening balance. `accounts-books.html` and `party-ledger.html` show it as "Received through Viha". Cancel the note to undo.
+- Unpaid old bill under Viha: `lwb_viha_old_bill_setup.sql`, table `lwb_viha_old_bills`. Insert the PO there, then set `orders.billed_by = 'VIHA'`. Gap 0, no Viha bill (the goods are already billed), no margin; the gate still goes by the Tally bill. `lwb_viha_book()` returns them as `old`, the Viha login shows "Old bill <no.>" in the party's ledger. Money is received as for any Viha party.
+- The file changes live functions in place: run it again after `lwb_viha_billing_setup.sql`.
+- Tests: `tests/viha-billing` (last test).
+
 ## Sales Return for the Cashier, Accounts verify (25 Dec 2026)
 
 - Mohit: give the Cashier a Sales Return option. Before: a Cashier login had no Return button, the database refused the return form, and the old `sales-return.html` form looks for ERP tax invoices (there are none; bills are made in Tally).
