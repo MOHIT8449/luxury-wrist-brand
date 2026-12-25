@@ -6,6 +6,14 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Ledger: Sales Head bank payments as "Verify pending from bank" (25 Dec 2026)
+
+- Mohit: SHIV RATAN (BAMROLI) had bank entries that did not show in the ledger. They were Sales Head entries (`lwb_payment_claims`, PENDING). They must show at once with a small "Verify pending from bank" and be taken off the ledger balance.
+- `accounts-books.html`: waiting entries are ledger rows (`BANK_WAIT`, kept in `waitL`, merged in `ledOf`): party ledger, List of ledgers, Copy / Image, Excel, Print. A line under the totals gives the pending amount and the verified balance.
+- NOT counted before Confirm: Outstanding, KPIs, Receipts, Party payments, Day book, Dashboard, WhatsApp reports (all from the money tables, unchanged). Reject / cancel = the row goes away.
+- SQL `lwb_payment_claim_ledger_setup.sql`: `lwb_payment_claim_pending()` for ledger viewers (Sales Head: his brands).
+- Tests: `tests/books-print`, `tests/payment-claim`.
+
 ## Old copy of a page after an update (23 Dec 2026)
 
 - Mohit's photo: Gate Pass Out for delivery said "permission denied for function lwb_gate_out". The phone had the page from before PR 959 with the new bottom bar: Back / app opened again takes the page kept by the browser without asking the server (repeated in `tests/old-page`).
