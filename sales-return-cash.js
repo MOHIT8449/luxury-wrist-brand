@@ -59,14 +59,16 @@
       <div class="mu"><b>${esc(x.req_no)}</b> · ${x.order_no?esc(x.order_no)+(x.invoice_no?" · bill "+esc(x.invoice_no):""):"No bill"} · returned ${dmy(x.return_date)} · by ${esc(x.by||"")}, ${when(x.at)}</div>
       <div>${(x.lines||[]).map(l=>`<div class="ln"><span>${esc(l.sku)}</span><b>${esc(qty(l))}</b><i>${rs(l.amount)}</i></div>`).join("")}</div>
       ${x.note?`<div class="mu">Note: ${esc(x.note)}</div>`:""}
+      ${x.status==="WAITING"?LWBBillChange.othBox(x.others):""}
       ${x.decided_at?`<div class="mu">${t} by ${esc(x.decided_by||"")}, ${when(x.decided_at)}${x.return_no?" · "+esc(x.return_no):""}${x.credit_note?" · credit note "+esc(x.credit_note):""}${x.decide_note?" · "+esc(x.decide_note):""}</div>`:""}
       ${x.can_verify||x.can_cancel?`<div class="ac">${x.can_cancel?`<button type="button" class="bad" data-act="CANCEL" data-id="${esc(x.id)}">Cancel</button>`:""}${x.can_verify?`<button type="button" class="bad" data-act="REJECT" data-id="${esc(x.id)}">Send back</button><button type="button" class="pri" data-act="VERIFY" data-id="${esc(x.id)}">✓ Verify ${rs(x.amount)}</button>`:""}</div>`:""}</div>`;
   }
   async function act(x,a){
     if(busy||!x)return;
     let note=null;
+    if(a==="VERIFY"){await load();x=list.find(y=>y.id===x.id);if(!x||x.status!=="WAITING")return ERPShell.alert("This return is no longer waiting. The list is refreshed.")}   // Accounts may have entered the same goods meanwhile
     if(a==="REJECT"){note=await ERPShell.prompt("Why is "+x.req_no+" of "+x.party+" sent back?");if(note===null)return;if(note.trim().length<3)return ERPShell.alert("Write why it is sent back.")}
-    else if(!await ERPShell.confirm(a==="CANCEL"?"Cancel "+x.req_no+" of "+x.party+" ("+rs(x.amount)+")?":"Verify "+x.req_no+" of "+x.party+"?\n\n"+rs(x.amount)+" comes off the party's balance."+(x.order_no?" A credit note is saved on the bill of "+x.order_no+".":"")))return;
+    else if(!await ERPShell.confirm(a==="CANCEL"?"Cancel "+x.req_no+" of "+x.party+" ("+rs(x.amount)+")?":"Verify "+x.req_no+" of "+x.party+"?\n\n"+rs(x.amount)+" comes off the party's balance."+(x.order_no?" A credit note is saved on the bill of "+x.order_no+".":"")+LWBBillChange.othAsk(x.others)))return;
     busy=true;
     try{
       const {data,error}=await db.rpc("lwb_acc_ret_decide",{p_id:x.id,p_act:a,p_note:note,p_cn:null});

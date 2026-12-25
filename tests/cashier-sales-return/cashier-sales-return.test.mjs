@@ -16,7 +16,11 @@ CREATE TABLE sku_master(sku_name text, is_active boolean, pcs_per_case int, comp
 CREATE TABLE lwb_customer_master(customer_name text);
 CREATE TABLE lwb_tally_party_map(tally_key text, customer_name text);
 CREATE TABLE lwb_tally_invoices(order_id uuid primary key, invoice_no text, invoice_date date, amount numeric);
-CREATE TABLE lwb_tally_notes(id uuid default gen_random_uuid() primary key, order_id uuid, kind text, note_no text, note_date date, amount numeric, reason text, created_by uuid, cancelled_at timestamptz, cancelled_by uuid);
+CREATE TABLE lwb_tally_notes(id uuid default gen_random_uuid() primary key, order_id uuid, kind text, note_no text, note_date date, amount numeric, reason text, created_by uuid, cancelled_at timestamptz, cancelled_by uuid, is_kasar boolean default false);
+CREATE TABLE lwb_driver_delivery_returns(id uuid default gen_random_uuid() primary key, order_id uuid, status text, total_return_amount numeric, created_at timestamptz default now());
+CREATE TABLE lwb_driver_delivery_return_items(return_id uuid, sku_name text, qty int, uom text);
+CREATE TABLE lwb_gate_returns(id uuid default gen_random_uuid() primary key, return_no text, party text, order_id uuid, lines jsonb, status text, created_at timestamptz default now());
+CREATE FUNCTION lwb_rc_qty(a bigint, b int) RETURNS text LANGUAGE sql AS $$ SELECT concat_ws(' + ', CASE WHEN a/b>0 THEN a/b||' case' END, CASE WHEN a%b>0 THEN a%b||' pcs' END) $$;
 CREATE TABLE lwb_user_page_access(user_id uuid, extra text[]);
 CREATE FUNCTION lwb_party_parent(text) RETURNS text LANGUAGE sql AS $$ SELECT $1 $$;
 CREATE FUNCTION lwb_party_key(text) RETURNS text LANGUAGE sql AS $$ SELECT upper(btrim($1)) $$;
@@ -85,4 +89,24 @@ test('the PO rate changed after it was sent: Accounts cannot verify another amou
   const r = await add('cashbox', {order_id: oid, items: [{item_id: item, cases: 1, pcs: 0}]});
   await db.exec('update order_items set rate=470');
   await assert.rejects(act('accounts', r.id, 'VERIFY'), /rate changed/); assert.equal(await n('lwb_party_returns'), 2);
+});
+
+test('the same goods entered another way are shown before Verify: Accounts return, typed credit note, driver, Godown count', async () => {
+  const w = (await call('accounts', 'public.lwb_acc_ret_list()')).find(x => x.status === 'WAITING');   // 1 CS on LXY-1 from the test before
+  const nos = l => l.map(x => x.no);
+  assert.deepEqual(nos(w.others), ['RET-0001'], 'the verified return of the same bill; not itself, not the other party');
+  assert.deepEqual([w.others[0].money, w.others[0].same_bill, w.others[0].what], [true, true, 'MAAZA 250 2 CS + 12 PCS']);
+  await db.query("insert into lwb_tally_notes(order_id,kind,note_no,note_date,amount,reason,is_kasar) values($1,'CREDIT','CN-9',current_date-60,300,'typed',false),($1,'CREDIT','KASAR',current_date,5,'k',true)", [oid]);
+  await db.query("insert into lwb_driver_delivery_returns(order_id,status,total_return_amount) values($1,'APPROVED',480),($1,'REJECTED',99)", [oid]);
+  await db.query("insert into lwb_gate_returns(return_no,party,lines,status) values('GR-1','shree traders',$1,'WAITING'),('GR-2','SHREE TRADERS',$1,'CANCELLED'),('GR-3','RAJ STORE',$1,'WAITING')", [JSON.stringify([{sku_name: 'MAAZA 250', per: 24, good: 20, leak: 5, short: 3, driver: 28}])]);
+  await db.exec("insert into lwb_gate_returns(return_no,party,lines,status,created_at) values('GR-0','SHREE TRADERS','[]','WAITING',now()-interval '40 days')");
+  const o = await call('cashbox', 'public.lwb_acc_ret_others($1,null,$2)', [oid, today]);
+  assert.deepEqual(o.map(x => [x.no, x.money]).sort(), [['CN-9', true], ['Driver return', false], ['GR-1', false], ['RET-0001', true], [w.req_no, false]].sort());
+  assert.equal(o.find(x => x.no === 'GR-1').what, 'MAAZA 250 1 case + 1 pcs', 'short pieces did not come back');
+  // no bill: by party name, in 15 days
+  assert.deepEqual(nos(await call('cashbox', "public.lwb_acc_ret_others(null,'Raj Store',$1)", [today])).sort(), ['GR-3', 'RET-0002']);
+  assert.deepEqual(await call('cashbox', "public.lwb_acc_ret_others(null,'Raj Store',$1)", ['2026-01-01']), []);
+  await db.query('delete from lwb_tally_invoices where order_id=$1', [oid]);
+  assert.equal((await call('admin', 'public.lwb_acc_ret_others($1,null,$2)', [oid, today])).find(x => x.kind === 'DRIVER').money, true, 'no Tally bill: the driver return lowers the balance itself');
+  await assert.rejects(call('warehouse', "public.lwb_acc_ret_others(null,'Raj Store',$1)", [today]), /Only the Cashier/);
 });

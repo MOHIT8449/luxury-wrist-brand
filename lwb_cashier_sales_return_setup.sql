@@ -8,6 +8,7 @@
 --                             Cashier page ticked) / NULL.
 --   * lwb_acc_ret_bills()     Tally bills of the last 400 days to choose from.
 --   * lwb_acc_ret_add(p)      send a return to Accounts (checked with the rules of lwb_party_return_save, nothing saved there).
+--   * lwb_acc_ret_others(..)  the same goods entered another way (Accounts return, credit note, driver, Godown count): a warning.
 --   * lwb_acc_ret_list()      waiting ones + the last 30 days (the Cashier: only his own).
 --   * lwb_acc_ret_decide(id, act, note, cn)   VERIFY / REJECT = Accounts, Admin; CANCEL = the one who sent it.
 -- lwb_party_return_form / lwb_party_return_save are changed in place (text replace); a line that is not found stops the file.
@@ -135,6 +136,70 @@ BEGIN
 END
 $fn$;
 
+-- Is the same return already entered another way? Same bill (any date), or same party within 15 days of the return date.
+-- money = true: it has already lowered the balance (RET-xxxx, a typed credit note, a driver return of a PO without a Tally bill).
+-- money = false: goods count of the Godown (stock only), a driver return whose bill waits for its credit note, or SR-xxxx still waiting.
+CREATE OR REPLACE FUNCTION public.lwb_acc_ret_others(p_order uuid, p_party text, p_date date, p_skip uuid DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE
+  v_date date := coalesce(p_date, (now() AT TIME ZONE 'Asia/Kolkata')::date);
+  v_party text := p_party; v_key text;
+BEGIN
+  IF public.lwb_acc_ret_role() IS NULL THEN RAISE EXCEPTION 'Only the Cashier, Accounts or Admin can see sales returns'; END IF;
+  IF p_order IS NOT NULL THEN
+    SELECT public.lwb_order_party(o.customer_name, o.cash_buyer_name, o.cash_buyer_mobile, o.billed_by)::text INTO v_party FROM public.orders o WHERE o.id = p_order;
+  END IF;
+  IF nullif(btrim(coalesce(v_party,'')),'') IS NULL THEN RETURN '[]'::jsonb; END IF;
+  v_key := public.lwb_party_key(public.lwb_party_parent(btrim(v_party)));
+  RETURN (SELECT coalesce(jsonb_agg(jsonb_build_object('kind', x.kind, 'no', x.no, 'date', x.d, 'amount', x.amt, 'money', x.money,
+      'order_no', o.order_no, 'same_bill', coalesce(x.order_id = p_order, false), 'what', left(x.what, 160))
+      ORDER BY x.money DESC, x.d DESC, x.no), '[]'::jsonb)
+    FROM (
+      SELECT 'RET' AS kind, r.return_no AS no, r.return_date AS d, r.amount AS amt, true AS money, r.order_id, r.party::text AS party,
+             (SELECT string_agg(i.sku_name || ' ' || concat_ws(' + ', CASE WHEN i.cases > 0 THEN i.cases || ' CS' END, CASE WHEN i.pcs > 0 THEN i.pcs || ' PCS' END), ', ' ORDER BY i.sku_name)
+              FROM public.lwb_party_return_items i WHERE i.return_id = r.id) AS what
+      FROM public.lwb_party_returns r
+      WHERE r.cancelled_at IS NULL AND (r.order_id = p_order OR r.return_date BETWEEN v_date - 15 AND v_date + 15)
+      UNION ALL
+      SELECT 'CN', n.note_no, n.note_date, n.amount, true, n.order_id, NULL, n.reason
+      FROM public.lwb_tally_notes n
+      WHERE n.kind = 'CREDIT' AND n.cancelled_at IS NULL AND NOT coalesce(n.is_kasar, false)
+        AND (n.order_id = p_order OR n.note_date BETWEEN v_date - 15 AND v_date + 15)
+        AND NOT EXISTS (SELECT 1 FROM public.lwb_party_returns r WHERE r.note_id = n.id)
+      UNION ALL
+      SELECT 'DRIVER', 'Driver return', (d.created_at AT TIME ZONE 'Asia/Kolkata')::date, d.total_return_amount,
+             d.status = 'APPROVED' AND NOT EXISTS (SELECT 1 FROM public.lwb_tally_invoices t WHERE t.order_id = d.order_id AND t.amount IS NOT NULL),
+             d.order_id, NULL,
+             (SELECT string_agg(i.sku_name || ' ' || i.qty || ' ' || i.uom, ', ' ORDER BY i.sku_name) FROM public.lwb_driver_delivery_return_items i WHERE i.return_id = d.id)
+      FROM public.lwb_driver_delivery_returns d
+      WHERE coalesce(d.status,'') NOT IN ('REJECTED','CANCELLED')
+        AND (d.order_id = p_order OR (d.created_at AT TIME ZONE 'Asia/Kolkata')::date BETWEEN v_date - 15 AND v_date + 15)
+      UNION ALL
+      SELECT 'GODOWN', g.return_no, (g.created_at AT TIME ZONE 'Asia/Kolkata')::date, NULL, false, g.order_id, g.party::text,
+             (SELECT string_agg((l->>'sku_name') || ' ' || public.lwb_rc_qty(q.pcs, coalesce(nullif(l->>'per','')::int, 1)), ', ' ORDER BY l->>'sku_name')
+              FROM jsonb_array_elements(g.lines) l
+              CROSS JOIN LATERAL (SELECT coalesce(sum(nullif(l->>k,'')::numeric), 0)::bigint AS pcs FROM unnest(ARRAY['good','leak','damage','expiry','gasless']) k) q
+              WHERE q.pcs > 0)
+      FROM public.lwb_gate_returns g
+      WHERE g.status <> 'CANCELLED'
+        AND (g.order_id = p_order OR (g.created_at AT TIME ZONE 'Asia/Kolkata')::date BETWEEN v_date - 15 AND v_date + 15)
+      UNION ALL
+      SELECT 'SR', s.req_no, s.return_date, s.amount, false, s.order_id, s.party,
+             (SELECT string_agg((l->>'sku') || ' ' || concat_ws(' + ', nullif(l->>'cases','0') || ' CS', nullif(l->>'pcs','0') || ' PCS'), ', ') FROM jsonb_array_elements(s.lines) l)
+      FROM public.lwb_acc_ret_requests s
+      WHERE s.status = 'WAITING' AND s.id IS DISTINCT FROM p_skip
+        AND (s.order_id = p_order OR s.return_date BETWEEN v_date - 15 AND v_date + 15)
+    ) x
+    LEFT JOIN public.orders o ON o.id = x.order_id
+    WHERE (x.order_id = p_order
+           OR public.lwb_party_key(public.lwb_party_parent(btrim(coalesce(x.party,
+                public.lwb_order_party(o.customer_name, o.cash_buyer_name, o.cash_buyer_mobile, o.billed_by)::text)))) = v_key)
+      AND (NOT (SELECT public.lwb_admin_po_blind()) OR o.created_by IS NULL
+           OR NOT (o.created_by = ANY ((SELECT public.lwb_admin_po_makers())::uuid[]))));
+END
+$fn$;
+
 CREATE OR REPLACE FUNCTION public.lwb_acc_ret_list()
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
@@ -146,6 +211,7 @@ BEGIN
       'by', (SELECT u.full_name FROM public.user_profiles u WHERE u.id = r.created_by), 'at', r.created_at,
       'decided_by', (SELECT u.full_name FROM public.user_profiles u WHERE u.id = r.decided_by), 'decided_at', r.decided_at,
       'decide_note', r.decide_note, 'return_no', r.return_no, 'credit_note', r.credit_note,
+      'others', CASE WHEN r.status = 'WAITING' THEN public.lwb_acc_ret_others(r.order_id, r.party, r.return_date, r.id) END,
       'can_verify', r.status = 'WAITING' AND v_role IN ('admin','accounts'),
       'can_cancel', r.status = 'WAITING' AND r.created_by = auth.uid())
       ORDER BY (r.status = 'WAITING') DESC, r.created_at DESC), '[]'::jsonb)
@@ -198,7 +264,7 @@ BEGIN
 END
 $fn$;
 
-REVOKE ALL ON FUNCTION public.lwb_acc_ret_role(), public.lwb_acc_ret_bills(), public.lwb_acc_ret_add(jsonb), public.lwb_acc_ret_list(), public.lwb_acc_ret_decide(uuid, text, text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.lwb_acc_ret_role(), public.lwb_acc_ret_bills(), public.lwb_acc_ret_add(jsonb), public.lwb_acc_ret_list(), public.lwb_acc_ret_decide(uuid, text, text, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.lwb_acc_ret_others(uuid, text, date, uuid), public.lwb_acc_ret_role(), public.lwb_acc_ret_bills(), public.lwb_acc_ret_add(jsonb), public.lwb_acc_ret_list(), public.lwb_acc_ret_decide(uuid, text, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.lwb_acc_ret_others(uuid, text, date, uuid), public.lwb_acc_ret_role(), public.lwb_acc_ret_bills(), public.lwb_acc_ret_add(jsonb), public.lwb_acc_ret_list(), public.lwb_acc_ret_decide(uuid, text, text, text) TO authenticated;
 
 COMMIT;
