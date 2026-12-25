@@ -12,7 +12,7 @@
   <script src="master-popup.js"></script>
   <script src="sales-common.js"></script>
   <script src="task-center.js?v=20261222tb"></script>
-  <script src="task-board.js?v=20261222tb"></script>
+  <script src="task-board.js?v=20261225a"></script>
   <style>
     .tk-new{height:44px;font-size:15px}
     .tk-top{display:flex;gap:8px;margin-bottom:14px}
@@ -402,7 +402,7 @@
       if(!list.length){el("list").innerHTML='<div class="erp-empty">'+(st==="OPEN"&&!kpi?"✓ No pending task for anyone.":"No task here.")+"</div>";return}
       el("list").innerHTML=bulkBar()+'<table class="ta-tbl"><colgroup><col style="width:4%"><col style="width:31%"><col style="width:15%"><col style="width:14%"><col style="width:11%"><col style="width:12%"><col style="width:13%"></colgroup>'+
         '<thead><tr><th class="c">'+(shown.length?'<input type="checkbox" class="ck" data-all="1" aria-label="Select all"'+(sel.size&&sel.size===shown.length?" checked":"")+">":"")+"</th><th>Task</th><th>Given to</th><th>Given by</th><th>Due</th><th>Pending since</th><th>Status</th></tr></thead><tbody>"+list.slice(0,600).map(row).join("")+"</tbody></table>"+
-        (list.length>600?'<div class="erp-empty">Showing 600 of '+list.length+". Use the filters.</div>":"");
+        (sel.size?'<div class="erp-bulkpad"></div>':"")+(list.length>600?'<div class="erp-empty">Showing 600 of '+list.length+". Use the filters.</div>":"");
       setTimeout(syncAll,250);
     }
     function bulkBar(){
@@ -410,8 +410,7 @@
       const n=sel.size,all=n===shown.length;
       return '<div class="ta-bulk'+(n?" has":"")+'" id="bulk"><label><input type="checkbox" data-all="1"'+(all?" checked":"")+'> Select all</label>'+
         '<span class="n">'+(n?"<b>"+n+"</b> selected":"Tick tasks to mark them done together")+'</span><span class="sp"></span>'+
-        (n?'<button type="button" class="sl-btn ghost" data-bulk="clear">Clear</button>':"")+
-        '<button type="button" class="sl-btn" data-bulk="done"'+(n?"":" disabled")+'>✅ Mark Done'+(n?" ("+n+")":"")+"</button></div>";
+        "</div>"+(n?'<div class="erp-bulkbar" role="region" aria-label="Selected tasks"><b>'+n+' selected</b><button type="button" data-bulk="clear">Clear</button><button type="button" class="go" data-bulk="done">✅ Mark Done ('+n+")</button></div>":"");
     }
     // Tick "Select all" when every task the list shows now is ticked (also after a column filter / search).
     function syncAll(){const v=[...document.querySelectorAll("#list input[data-sel]")].filter(c=>c.closest("tr").offsetParent!==null);
@@ -687,6 +686,26 @@
       ERPShell.toast({DONE:"TSK-"+id+" done. 🔔 sent.",IN_PROGRESS:"Marked as started.",OPEN:"Task opened again.",CANCELLED:"Task cancelled.",DUE:"Due date changed.",NOTE:"Note sent."}[a]);
       await load();
     }
+    // Board: a card pulled to another column (computer). Only tasks a person gave; the ones the system makes close by themselves.
+    // Same rights, same question and same database function as the buttons in the panel.
+    const moveIds=(T,to)=>T.some(x=>x.auto_key||x.ref_type)?[]:
+      to==="DONE"?T.filter(x=>pending(x)&&(toMe(x)||giver(x))).map(x=>x.id):
+      to==="PROG"?T.filter(x=>x.status==="OPEN"&&toMe(x)).map(x=>x.id):
+      to==="TODO"&&T.length===1&&T[0].status==="DONE"&&giver(T[0])?[T[0].id]:[];
+    let moving=false;
+    async function moveCard(T,to){
+      const ids=moveIds(T,to);if(!ids.length||moving)return;
+      const st={DONE:"DONE",PROG:"IN_PROGRESS",TODO:"OPEN"}[to],L=T.filter(x=>ids.includes(x.id));
+      const names=[...new Set(L.map(x=>toMe(x)?"you":x.assigned_to_name||"Staff"))].join(", "),what=ids.length>1?ids.length+" tasks":"TSK-"+ids[0];
+      if(to==="DONE"&&!await confirm("Mark "+what+" as done?\n\n"+L[0].title+"\nFor: "+names,{ok:"Yes, done"}))return;
+      if(to==="TODO"&&!await confirm("Open "+what+" again?\n\n"+L[0].title+"\nFor: "+names,{ok:"Yes, open again"}))return;
+      moving=true;const bad=[];
+      try{for(const id of ids){const {error}=await client.rpc("lwb_task_update",{p_id:id,p_status:st,p_note:null,p_due:null});if(error)bad.push("TSK-"+id+": "+setupMsg(error.message))}
+        if(bad.length)await alert("Could not save:\n"+bad.slice(0,8).join("\n"));
+        else ERPShell.toast(to==="DONE"?what+" done. 🔔 sent.":to==="TODO"?"Task opened again.":L.some(x=>lateDays(x)>0)?"Marked as started. It stays under Overdue till it is done.":"Marked as started.");
+        await load();
+      }finally{moving=false}
+    }
     async function stepTick(cb){
       const [id,i]=cb.dataset.step.split("|").map(Number);cb.disabled=true;
       const {data,error}=await client.rpc("lwb_task_check",{p_id:id,p_idx:i,p_done:cb.checked});
@@ -786,7 +805,7 @@
       el("refresh").onclick=load;
       document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!document.activeElement.matches("textarea,input"))load()});
       // Detail panel for every role; the board itself only where there is a team to see.
-      LWBTaskBoard.mount(el("tbBox"),{client,me,rows:()=>rows,body,link:taskLink,onPick:async id=>{openId=id;if(!updates.has(id)){await loadUpdates(id);LWBTaskBoard.redraw()}},onClose:()=>{openId=0;passOpen=0}});
+      LWBTaskBoard.mount(el("tbBox"),{client,me,rows:()=>rows,body,link:taskLink,canMove:(T,to)=>moveIds(T,to).length>0,onMove:moveCard,onPick:async id=>{openId=id;if(!updates.has(id)){await loadUpdates(id);LWBTaskBoard.redraw()}},onClose:()=>{openId=0;passOpen=0}});
       el("loading").hidden=true;el("page").hidden=false;
       await load();
       // Admin / Sales Head / Godown Manager: opens on the board (not when a task / tab / form is asked for).

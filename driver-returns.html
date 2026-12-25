@@ -304,12 +304,12 @@ const KEYS=[["good","good"],["damage","dmg"],["gasless","gas"],["leak","leak"],[
 // Expiry was entered but the database did not save it (its update has not run yet).
 const expLost=(lines,data)=>lines.some(l=>l.exp_cs||l.exp_pcs)&&!(data&&data.expiry_pcs>0);
 function countDlg(r,lines){
- const prev=vmap.get(r.id),old=new Map(((prev&&prev.lines)||[]).map(x=>[x.item_id,x]));
+ const prev=vmap.get(r.id),ed=!!(prev&&prev.status==="WAITING"),old=new Map(((prev&&prev.lines)||[]).map(x=>[x.item_id,x]));
  const uw=l=>LWBBrand.short(U(l.sku_name));
  const st=new Map(lines.map(l=>{const per=Math.max(1,Number(l.pcs_per_case)||1),o=old.get(l.item_id)||{};
   return [l.item_id,{per,q:Number(l.qty_pcs)||0,good:+o.good||0,damage:+o.damage||0,gasless:+o.gasless||0,leak:+o.leak||0,expiry:+o.expiry||0}]}));
  el("rcvBox").classList.add("wide");
- el("rcvTitle").textContent="Count return · "+(r.order_no||"")+" · "+(r.party_name||"");
+ el("rcvTitle").textContent=(ed?"Edit return · ":"Count return · ")+(r.order_no||"")+" · "+(r.party_name||"");
  el("rcvHelp").innerHTML="Count each SKU in cases + pcs. What is not entered is <b style='color:#b62e2e'>Short</b>. Stock changes only after the Sales Head / salesman verifies.";
  const t=node("table",null,"ct ent");t.setAttribute("data-cf-off","");
  t.innerHTML='<thead><tr><th>SKU</th><th>Driver</th>'+KINDS.map(k=>'<th class="'+k[2]+'">'+k[1]+'</th>').join("")+'<th>Short</th></tr></thead>';
@@ -335,8 +335,8 @@ function countDlg(r,lines){
   const sh=tr.insertCell();sh.dataset.l="Short";const b=node("span",null,"sh");sh.append(b);shorts.set(l.item_id,b);
  }
  tb.append(totRow);el("rcvBody").replaceChildren(t);total();
- el("rcvNote").value=(prev&&prev.status==="SENT_BACK"&&prev.count_note)||"";
- el("rcvOk").textContent="Send for verify →";el("rcvDlg").hidden=false;
+ el("rcvNote").value=(prev&&(ed||prev.status==="SENT_BACK")&&prev.count_note)||"";
+ el("rcvOk").textContent=ed?"✓ Save changes":"Send for verify →";el("rcvDlg").hidden=false;
  el("rcvOk").onclick=async()=>{if(total()||busy)return;
   const sh=lines.filter(l=>left(st.get(l.item_id))>0);
   if(sh.length&&!await confirm("Short: "+sh.map(l=>l.sku_name+" "+csTxt(left(st.get(l.item_id)),st.get(l.item_id).per,l.sku_name)).join(", ")+"\nSend for verify with this short?"))return;
@@ -348,6 +348,7 @@ function countDlg(r,lines){
    if(error)throw error;
    await load();
    if(expLost(sent,data))return message("Count of "+r.order_no+" is sent, but Expiry was NOT saved: the update is still going live. Ask the Sales Head to send it back, then count again in a few minutes.","error");
+   if(ed)return message(r.order_no+" return changed. Sales Head and salesman got a new notification to verify.","success");
    message("Count of "+r.order_no+" sent for verify. Sales Head and salesman got a notification. Stock changes after they verify."+(data&&data.short_pcs>0?" Short is shown to them.":""),"success");
   }catch(e){message("Failed: "+e.message,"error");render()}
   finally{busy=false}};
@@ -360,8 +361,9 @@ async function verify(v,ok,note){
  if(ok&&!await confirm("Verify return count of "+v.order_no+" · "+v.party+"?\nGood goes to saleable stock; Damage, Gasless, Leakage / Breakage and Expiry to their stock places."))return;
  busy=true;document.querySelectorAll(".vfoot button").forEach(b=>b.disabled=true);
  try{
-  const {data,error}=v.nb?await db.rpc("lwb_gate_return_verify",{p_id:v.id,p_ok:ok,p_note:note||null}):await db.rpc("lwb_return_verify",{p_return_id:v.id,p_ok:ok,p_note:note||null});
-  if(error)throw error;
+  // seen = the figures on this screen: a return the godown changed meanwhile is refused (lwb_return_edit_setup.sql).
+  const {data,error}=v.seen?await db.rpc("lwb_return_verify_seen",{p_kind:v.nb?"NB":"BILL",p_id:v.id,p_ok:ok,p_note:note||null,p_seen:v.seen}):v.nb?await db.rpc("lwb_gate_return_verify",{p_id:v.id,p_ok:ok,p_note:note||null}):await db.rpc("lwb_return_verify",{p_return_id:v.id,p_ok:ok,p_note:note||null});
+  if(error){if(/changed this return/.test(error.message||"")){await load();message(error.message,"error");return}throw error}
   await load();
   const sk=data&&data.skipped&&data.skipped.length?" Not in SKU Master (stock not changed): "+data.skipped.join(", ")+".":"";
   message(ok?"Verified. "+v.order_no+" ("+v.party+") return is in stock ("+(data&&data.lines||0)+" stock line"+(data&&data.lines==1?"":"s")+")."+sk:"Sent back to the godown to count again.",sk?"error":"success");
@@ -375,9 +377,10 @@ async function nbDlg(prev){
  if(!SKUS){const r=await db.from("sku_master").select("sku_name,pcs_per_case").eq("is_active",true).order("sku_name");SKUS=new Map((r.data||[]).map(x=>[String(x.sku_name).trim().toUpperCase(),Math.max(1,Number(x.pcs_per_case)||1)]))}
  let dl=el("nbSkuList");if(!dl){dl=document.createElement("datalist");dl.id="nbSkuList";document.body.append(dl);for(const k of SKUS.keys())dl.append(new Option(k))}
  el("rcvBox").classList.add("wide");
+ const ed=!!(prev&&prev.status==="WAITING");   // not verified yet: correct a mistake (Mohit, 25 Dec 2026)
  const drv=prev&&prev.status==="DRIVER";   // written by the driver: the godown counts what really came
- el("rcvTitle").textContent=prev?(drv?"Count driver's return · ":"Count again · ")+prev.return_no+" · "+prev.party:"＋ Return without a bill";
- el("rcvHelp").innerHTML=drv?"The driver's figures are filled in. Count the goods and correct them. Stock changes only after the Sales Head / salesman verifies. Party money is not changed here.":"Old return of a party, not on today's bill. Pick the party, add each SKU and count it. Stock changes only after the Sales Head / salesman verifies. Party money is not changed here.";
+ el("rcvTitle").textContent=prev?(drv?"Count driver's return · ":ed?"Edit return · ":"Count again · ")+prev.return_no+" · "+prev.party:"＋ Return without a bill";
+ el("rcvHelp").innerHTML=ed?"Correct the party, SKU, reason or quantity. It can be changed until the Sales Head / salesman verifies.":drv?"The driver's figures are filled in. Count the goods and correct them. Stock changes only after the Sales Head / salesman verifies. Party money is not changed here.":"Old return of a party, not on today's bill. Pick the party, add each SKU and count it. Stock changes only after the Sales Head / salesman verifies. Party money is not changed here.";
  const top=node("div",null,"nb-top");
  top.innerHTML='<label>Party *<input id="nbParty" list="lwbPartyList" data-party-list autocomplete="off" placeholder="Type party name"></label><label>Old bill / PO no. (optional)<input id="nbRef" maxlength="60" placeholder="e.g. 7012790909"></label>';
  // One line = one SKU, one reason (dropdown), one quantity (Mohit, 23 Dec 2026). Same SKU with a second reason = one more line.
@@ -411,7 +414,7 @@ async function nbDlg(prev){
  if(window.LWBParties)LWBParties.attach?.([el("nbParty")]);
  if(prev){el("nbParty").value=prev.party||"";el("nbRef").value=prev.bill_ref||""}
  el("rcvNote").value=(prev&&prev.count_note)||"";
- el("rcvOk").textContent="Send for verify →";el("rcvOk").disabled=false;el("rcvDlg").hidden=false;
+ el("rcvOk").textContent=ed?"✓ Save changes":"Send for verify →";el("rcvOk").disabled=false;el("rcvDlg").hidden=false;
  if(!prev)el("nbParty").focus();
  el("rcvOk").onclick=async()=>{
   if(busy)return;
@@ -427,10 +430,11 @@ async function nbDlg(prev){
   if(!lines.length)return message("Add at least one SKU.","error");
   busy=true;
   try{
-   const {data,error}=await db.rpc("lwb_gate_return_add",{p:{id:prev?prev.id:null,order_id:!prev&&el("nbCame")&&el("nbCame").value||null,party,bill_ref:el("nbRef").value.trim()||null,note:el("rcvNote").value.trim()||null,lines}});
+   const {data,error}=await db.rpc("lwb_gate_return_add",{p:{id:prev?prev.id:null,...(ed?{seen:prev.seen}:{}),order_id:!prev&&el("nbCame")&&el("nbCame").value||null,party,bill_ref:el("nbRef").value.trim()||null,note:el("rcvNote").value.trim()||null,lines}});
    if(error)throw error;
    el("rcvDlg").hidden=true;status="VERIFY";await load();
    if(expLost(lines,data))return message((data&&data.return_no||"Return")+" is sent, but Expiry was NOT saved: the update is still going live. Ask the Sales Head to send it back, then count again in a few minutes.","error");
+   if(ed)return message(prev.return_no+" changed. The Sales Head / salesman got a new notification to verify.","success");
    message((data&&data.return_no||"Return")+" for "+party.toUpperCase()+" sent for verify."+(data&&data.salesman?" The party's salesman and Sales Head got a notification.":" No salesman is set for this party: Sales Head verifies."),"success");
   }catch(e){message("Failed: "+e.message,"error")}
   finally{busy=false}};
@@ -445,6 +449,9 @@ async function nbCancel(v){
  catch(e){message("Failed: "+e.message,"error")}
  finally{busy=false}
 }
+// Change a return that is not verified yet: godown, Admin or the one who entered it (can_edit comes from the database).
+const editRet=v=>v.nb?nbDlg(v):receive({id:v.id,order_no:v.order_no,party_name:v.party});
+const editBtn=v=>{const b=node("button","✎ Edit","approve");b.type="button";b.onclick=()=>editRet(v);return b};
 function verifyCard(v){
  const L=v.lines||[],st=v.status,c=node("div",null,"vcard "+(st==="WAITING"||st==="DRIVER"?"wait":st==="SENT_BACK"?"back":"done"));
  const h=node("div",null,"vhead");
@@ -476,6 +483,8 @@ function verifyCard(v){
   const diff=L.some(x=>keys.some(y=>(+x[y]||0)!==k(x.sku_name,y)))||dl.some(x=>!L.some(y=>y.sku_name===x.sku_name));
   b.append(node("div",diff?"⚠ Driver wrote: "+dl.map(x=>x.sku_name+" "+(KINDS.find(y=>y[0]===x.key)||[])[1]+" "+csTxt(+x.pcs,x.per,x.sku_name)).join(", "):"✓ Same as the driver wrote",diff?"cnt-st a":"meta"))}
  b.append(node("div",(st==="DRIVER"?"Entered by driver ":v.nb?"Added by ":"Counted by ")+(v.count_by||"—")+" · "+when(v.count_at)+(v.driver&&st!=="DRIVER"?" · Driver: "+v.driver:"")+(v.count_note?" · Note: "+v.count_note:""),"meta"));
+ if(v.edit_at&&st!=="SENT_BACK"){const was=(v.edit_prev||[]).flatMap(x=>KINDS.filter(([k])=>+x[k]).map(([k,lab])=>x.sku_name+" "+lab.replace("✓ ","")+" "+csTxt(+x[k],x.per,x.sku_name))).join(", ");
+  b.append(node("div","✎ Changed by "+(v.edit_by||"—")+" · "+when(v.edit_at)+(was?" · Before: "+was:""),"cnt-st a"))}
  if(st==="SENT_BACK")b.append(node("div","↩ Sent back by "+(v.verify_by||"—")+" · "+when(v.verify_at)+(v.verify_note?" · "+v.verify_note:"")+" · Godown counts again.","cnt-st r"));
  if(st==="VERIFIED")b.append(node("div","✓ Verified by "+(v.verify_by||"—")+" · "+when(v.verify_at)+(v.verify_note?" · "+v.verify_note:""),"meta"));
  c.append(b);
@@ -483,12 +492,14 @@ function verifyCard(v){
   const f=node("div",null,"vfoot"),inp=document.createElement("input");inp.maxLength=300;inp.placeholder="Note (needed for Send back)";
   const no=node("button","↩ Send back","reject"),ok=node("button","✓ Verify & add to stock","approve");no.type=ok.type="button";
   no.onclick=()=>verify(v,false,inp.value);ok.onclick=()=>verify(v,true,inp.value);
-  f.append(inp,no,ok);c.append(f);
+  f.append(inp,no);if(v.can_edit&&(v.nb||canReceive())){const e=editBtn(v);e.className="secondary";f.append(e)}f.append(ok);c.append(f);
  }else if(st==="WAITING")b.append(node("div","Waiting for the Sales Head / salesman of this "+(v.nb?"party":"PO")+" to verify.","cnt-st a"));
- if(v.nb&&(v.can_count||v.can_cancel)&&!v.can_verify){
+ const edit=v.can_edit&&canReceive()&&!v.can_verify;
+ if((edit||v.nb&&(v.can_count||v.can_cancel))&&!v.can_verify){
   const f=node("div",null,"vfoot");
-  if(v.can_cancel){const x=node("button","✕ Cancel","secondary");x.type="button";x.onclick=()=>nbCancel(v);f.append(x)}
-  if(v.can_count){const a=node("button",st==="DRIVER"?"✓ Count":"🔁 Count again","approve");a.type="button";a.onclick=()=>nbDlg(v);f.append(a)}
+  if(v.nb&&v.can_cancel){const x=node("button","✕ Cancel","secondary");x.type="button";x.onclick=()=>nbCancel(v);f.append(x)}
+  if(edit)f.append(editBtn(v));
+  if(v.nb&&v.can_count){const a=node("button",st==="DRIVER"?"✓ Count":"🔁 Count again","approve");a.type="button";a.onclick=()=>nbDlg(v);f.append(a)}
   c.append(f);
  }
  return c;
@@ -587,7 +598,8 @@ function render(){
   if(status==="APPROVED"&&receipts){
    const got=receipts.get(r.id);
    if(got)info.append(node("div","📦 Goods received by "+(got.received_by_name||"—")+" · "+when(got.received_at)+(got.received_note?" · "+got.received_note:""),"meta"));
-   else if(vmap.get(r.id)&&vmap.get(r.id).status==="WAITING"){const v=vmap.get(r.id);info.append(node("div","⏳ Counted by "+(v.count_by||"—")+" · "+when(v.count_at)+" · waiting for Sales Head / salesman to verify","cnt-st a"))}
+   else if(vmap.get(r.id)&&vmap.get(r.id).status==="WAITING"){const v=vmap.get(r.id);info.append(node("div","⏳ Counted by "+(v.count_by||"—")+" · "+when(v.count_at)+" · waiting for Sales Head / salesman to verify","cnt-st a"));
+    if(v.can_edit&&canReceive()){const act=node("div",null,"actions");act.append(editBtn(v));card.append(act)}}
    else if(canReceive()){const v=vmap.get(r.id),back=v&&v.status==="SENT_BACK";
     if(back)info.append(node("div","↩ Sent back by "+(v.verify_by||"—")+(v.verify_note?": "+v.verify_note:"")+" · count again","cnt-st r"));
     const act=node("div",null,"actions"),b=node("button",back?"🔁 Count again":vlist!==null?"📦 Count return goods":"📦 Check return goods (case + pcs)","approve");b.type="button";b.onclick=()=>receive(r);act.append(b);card.append(act)}

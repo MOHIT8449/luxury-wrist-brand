@@ -47,7 +47,7 @@
     tally:{name:"Accounts · Tally",chip:"Tally",acts:["pay","IN","OUT","DEPOSIT","close","ret"],
       row:[["Tally",["make","made","chg","ret","bt"]],["Party",["books"]],["Bank & GST",["stages","verify","deps","cheques","gst"]],["Cash",["book","sum"]]],more:["grp","close","cdiff","dmg","dup","staff","veh","setup"],
       kpis:["make","verify","gst","chq","coll","hand"],first:"make"},
-    cash:{name:"Cashier",chip:"Cashier",acts:["pay","IN","OUT","DEPOSIT","close"],
+    cash:{name:"Cashier",chip:"Cashier",acts:["pay","IN","OUT","DEPOSIT","close","ret"],
       // Bills to make / Bills made for Cashier too (Mohit, 11 Dec 2026); his bills wait for the Accounts Verify
       row:[["Bills",["make","made"]],["Cash",["book","deps","cheques","close","cdiff","dmg","dup","staff","veh"]]],more:[],kpis:["open","cin","cout","dep","chq","hand"],first:"book"},
     party:{name:"Party & Collections",chip:"Party",acts:["pay","ret"],
@@ -135,7 +135,7 @@
     .hub-top h1,.hub-top .sp{display:none}.hub-top{gap:5px}.hub-top>div:empty{display:none}
     .hub-acts{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:5px}.hub-views a{padding:0 9px;font-size:12.5px}
     .hub-acts button{height:46px;flex-direction:column;gap:0;font-size:11.5px;line-height:1.15}.hub-acts em{font-size:16px}
-    .hub-acts .l{display:none}.hub-acts .s{display:inline}.hub-acts.many [data-hub-a=ret]{display:none}
+    .hub-acts .l{display:none}.hub-acts .s{display:inline}.hub-acts.many [data-hub-a=ret]{display:none}.hub-acts.six{gap:4px}.hub-acts.six button{padding:0 1px}
     .hub-als{flex-direction:column;gap:4px}.hub-al{flex:none;width:100%;padding:5px 8px;font-size:12.5px}.hub-al span{display:none}.hub-al input{width:96px}.hub-al input[type=date]{width:132px}.hub-al.op{flex-basis:auto;flex-wrap:wrap;row-gap:4px}.hub-al.op b{flex:0 0 100%}.hub-al.op input{margin-left:0;min-width:0}.hub-al.op input[type=date]{flex:0 0 136px}.hub-al.op input+input{flex:1 1 60px;width:auto}
     .hub-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.hub-kpis.n4{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-k{padding:6px 7px;border-left-width:3px}
     .hub-k h3{font-size:11px}.hub-k b{font-size:15px}.hub-k small{font-size:10.5px}
@@ -152,11 +152,17 @@
   function drawActs(){const b=el("hubActs");if(!b)return;
     const A=ACTS.filter(x=>VIEWS[view].acts.includes(x[0]));
     // phone: one row; Return is hidden there when other buttons are shown (it is in More)
-    b.style.setProperty("--n",String(A.filter(x=>x[0]!=="ret"||A.length<3).length));
-    b.classList.toggle("many",A.length>=3);
-    b.innerHTML=A.map(([a,i,l,s])=>'<button type="button" data-hub-a="'+a+'"><em>'+i+'</em><span class="l">'+l+'</span><span class="s">'+s+'</span></button>').join("")}
+    // (the Cashier keeps it in the row: his tabs have no More on a module page, Mohit 25 Dec 2026)
+    const hideRet=A.length>=3&&VIEWS[view].only!=="cash";
+    b.style.setProperty("--n",String(A.filter(x=>x[0]!=="ret"||!hideRet).length));
+    b.classList.toggle("many",hideRet);
+    const six=A.length>5&&!hideRet,SHORT=six?{pay:"Pay",DEPOSIT:"Bank"}:{};   // six in one phone row: shorter words
+    b.classList.toggle("six",six);
+    b.innerHTML=A.map(([a,i,l,s])=>'<button type="button" data-hub-a="'+a+'"><em>'+i+'</em><span class="l">'+l+'</span><span class="s">'+(SHORT[a]||s)+'</span></button>').join("")}
   // pay is on both halves; cash entries / Close Day on the cash half; Return on the billing half
   function act(a){
+    // Cashier: Sales Return has its own page, Accounts verify it there (Mohit, 25 Dec 2026)
+    if(a==="ret"&&VIEWS[view].only==="cash"){location.href="sales-return.html?new=1";return}
     const here=a==="pay"||(a==="ret"?o.page==="bill":o.page==="cash");
     if(here){o.onAct&&o.onAct(a);return}
     location.href=a==="ret"?FILE.bill+"?tab=ret&new=ret#"+view:FILE.cash+"?new="+a+"#"+view;

@@ -256,3 +256,48 @@ test('no UTR (Mohit, 22 Dec 2026): saved without it; same party + amount is aske
  await db.query('select public.lwb_bank_automatch($1)',[bank]);
  assert.equal((await db.query("select status from lwb_bank_stmt_lines where narration like '%SAMPLE' and credit=6100")).rows[0].status,'MATCHED');
 });
+
+test('party ledger (Mohit, 25 Dec 2026): only waiting entries, for ledger viewers, Sales Head in his brands',async()=>{
+ await db.exec(await sql('lwb_payment_claim_ledger_setup.sql'));await db.exec(await sql('lwb_payment_claim_ledger_setup.sql'));
+ const pend=async w=>{await as(w);return (await db.query('select lwb_payment_claim_pending() v')).rows[0].v};
+ const id=(await save('head',{utr:undefined,amount:7300})).id;
+ const all=(await db.query("select count(*)::int n from lwb_payment_claims where status='PENDING'")).rows[0].n;
+ const L=await pend('accounts'),x=L.find(r=>r.id===id);assert.equal(L.length,all);
+ assert.equal(Number(x.amount),7300);assert.equal(x.by,'head user');
+ assert.ok((await pend('head')).some(r=>r.id===id));
+ for(const w of ['driver','sales'])assert.deepEqual(await pend(w),[]);
+ await db.query('insert into t_brand values ($1,$2)',[ids.head2,'00000000-0000-4000-8000-0000000000ff']);
+ assert.ok(!(await pend('head2')).some(r=>r.id===id));
+ await decide('accounts',id,true,bank);
+ assert.ok(!(await pend('accounts')).some(r=>r.id===id));
+ await save('head',{utr:undefined,amount:7400});
+ assert.match((await db.query("select t::text v from lwb_tasks t where auto_key='PAY_CLAIM' and status='OPEN' and assigned_to=$1",[ids.accounts])).rows[0].v,/shows it as Verify pending from bank/);
+});
+
+test('bank statement (Mohit, 25 Dec 2026): a waiting payment found in the statement is confirmed and matched by itself; never a guess',async()=>{
+ await db.exec(`DO $$ BEGIN
+   IF to_regprocedure('public.lwb_acc_tally_user()') IS NULL THEN
+     CREATE FUNCTION public.lwb_acc_tally_user() RETURNS boolean LANGUAGE sql STABLE AS 'SELECT public.lwb_tally_staff()'; END IF;
+   IF to_regprocedure('public.lwb_appr_inr(numeric)') IS NULL THEN
+     CREATE FUNCTION public.lwb_appr_inr(n numeric) RETURNS text LANGUAGE sql AS 'SELECT ''₹''||round(n)::text'; END IF; END $$`);
+ for(const f of ['lwb_bank_daily_match_setup.sql','lwb_money_lock_setup.sql','lwb_bank_reco_setup.sql'])await db.exec(await sql(f));
+ const sure=(await save('head',{utr:undefined,amount:8800})).id;
+ const a1=(await save('head',{utr:undefined,amount:5500})).id,a2=(await save('head',{utr:undefined,amount:5500,party:Q,company_id:C})).id;
+ const neft=(await save('head',{utr:undefined,amount:12345})).id;
+ await as('admin');await call('select public.lwb_bank_stmt_import($1,$2,$3::jsonb)',[bank,'s2.csv',JSON.stringify([
+   {date:today,narration:'UPI/111222333444/UPI/XX12@oksbi/SBI/SAMPLE TRADERS',ref:'',debit:0,credit:8800},
+   {date:today,narration:'UPI/555666777888/UPI/XX34@ybl/HDFC/K',ref:'',debit:0,credit:5500},
+   {date:today,narration:'NEFT-HDFCN52026-SOMEONE-123-HDFC',ref:'',debit:0,credit:12345}])]);
+ await as('head');await assert.rejects(one('select public.lwb_bank_reco_auto($1)',[bank]),/Accounts or Admin only/);
+ await as('accounts');const r=await one('select public.lwb_bank_reco_auto($1)',[bank]);
+ assert.equal(r.claims.done,1,'only the one clear payment');assert.equal(Number(r.claims.amount),8800);
+ const st=async id=>(await db.query('select status,decide_note,bank_id,receipt_id from lwb_payment_claims where id=$1',[id])).rows[0];
+ const s=await st(sure);assert.equal(s.status,'CONFIRMED');assert.match(s.decide_note,/Found in bank statement/);assert.equal(Number(s.bank_id),Number(bank));
+ const line=(await db.query("select status,link_src,link_id from lwb_bank_stmt_lines where credit=8800")).rows[0];
+ assert.equal(line.status,'MATCHED');assert.equal(line.link_src,'PAYMENT');
+ assert.equal((await db.query('select receipt_id from lwb_tally_payments where id=$1',[line.link_id])).rows[0].receipt_id,s.receipt_id);
+ assert.equal((await st(a1)).status,'PENDING','two waiting payments of 5,500 that day and one line: Accounts decides');
+ assert.equal((await st(a2)).status,'PENDING');
+ assert.equal((await st(neft)).status,'PENDING','entered as UPI, bank line is NEFT');
+ assert.equal((await bells('head','PAYMENT_CLAIM_OK')).filter(b=>/8,800|8800/.test(b.message)).length,1,'the Sales Head gets the bell');
+});

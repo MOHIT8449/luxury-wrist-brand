@@ -188,7 +188,8 @@
       // One "Returns" item (Mohit, 4 Nov 2026): Sales Return and Credit Note are tabs on top of it (PAGE_TABS);
       // they leave the side menu only for roles that also have Driver Returns (Salesman keeps Sales Return).
       {t:"Returns",h:"driver-returns.html",i:"undo",r:"admin accounts manager warehouse sales",pt:"Driver Returns Approval"},
-      {t:"Sales Return",h:"sales-return.html",i:"undo",r:"admin sales",nm:"admin",par:"driver-returns.html"},
+      // Cashier enters a sales return here, Accounts / Admin verify it (Mohit, 25 Dec 2026, sales-return-cash.js).
+      {t:"Sales Return",h:"sales-return.html",i:"undo",r:"admin sales cashier accounts",nm:"admin accounts",par:"driver-returns.html",k:"sales return goods back party cashier credit"},
       {t:"Credit Note Preview",h:"credit-note.html",i:"note",r:"admin accounts",nm:"admin accounts",par:"driver-returns.html"}]},
     // Purchase in one place (Mohit, 2 Nov 2026): entry, the list of every purchase bill (like the PO list),
     // ECRS and damage claims. (The scanned sales bill PDFs moved to Accounts, 16 Nov 2026.)
@@ -265,6 +266,8 @@
       {t:"Tax Invoice Print",h:"tax-invoice.html",i:"bill",r:"admin accounts manager",k:"tax invoice gst bill print tally format cgst sgst hsn accounts absent",nm:"accounts manager"},
       // Every accounts page in one group (Mohit, 16 Nov 2026).
       {t:"Driver Collections",h:"driver-collections.html",i:"cash",r:"admin manager accounts",nm:"accounts"},
+      // Vehicle Return (Mohit, 25 Dec 2026): drivers without the app; only the Cashier marks the PO Delivered (plus Admin).
+      {t:"Vehicle Return",h:"vehicle-return.html",i:"truck",r:"admin cashier",k:"vehicle return driver no app no phone mark delivered settle cash credit goods returned free vehicle"},
       {t:"Sheet & Pallet Ledger",h:"sheet-pallet.html",i:"layers",r:"admin manager accounts warehouse",vo:"accounts"},
       {t:"Sales Bill PDFs",h:"sales-bill-scans.html",i:"bill",r:"admin accounts manager",k:"scan pdf sales bill invoice register upload",vo:"accounts"},
       {t:"Daily Summary",h:"daily-report.html",i:"stock",r:"admin manager accounts",nm:"accounts"},
@@ -345,11 +348,14 @@
       let input=null;
       if(kind==="prompt"){input=document.createElement("textarea");input.rows=2;input.className="erp-dlg-input";input.placeholder=opts.placeholder||"Type here";input.value=opts.value||"";box.append(input)}
       const row=document.createElement("div");row.className="erp-dlg-actions";
+      // "Delete this draft?" -> buttons [No, keep it] [Yes, delete], and the safe one is ready first (25 Dec 2026):
+      // the button says what it does, and Enter pressed too early does not delete.
+      const verb=kind==="danger"?(/^\s*(delete|remove|cancel|reject|clear)\b/i.exec(first.textContent)||[])[1]:"";
       const ok=document.createElement("button");ok.type="button";ok.className="erp-dlg-ok";
-      ok.textContent=opts.ok||(kind==="danger"?"Yes, continue":kind==="confirm"?"Yes, continue":kind==="prompt"?"Submit":"OK");
+      ok.textContent=opts.ok||(verb?"Yes, "+verb.toLowerCase():kind==="danger"?"Yes, continue":kind==="confirm"?"Yes, continue":kind==="prompt"?"Submit":"OK");
       const asks=kind==="confirm"||kind==="danger"||kind==="prompt";
       let no=null;
-      if(asks){no=document.createElement("button");no.type="button";no.className="erp-dlg-no";no.textContent=opts.cancel||"Cancel";row.append(no)}
+      if(asks){no=document.createElement("button");no.type="button";no.className="erp-dlg-no";no.textContent=opts.cancel||(!verb?"Cancel":/^reject$/i.test(verb)?"No, go back":"No, keep it");row.append(no)}
       row.append(ok);box.append(row);back.append(box);
       const last=document.activeElement;
       // A page popup opened with showModal() sits in the browser's top layer, above any z-index,
@@ -363,7 +369,7 @@
       }}catch(e){host=null}
       if(!host)document.body.append(back);
       requestAnimationFrame(()=>back.classList.add("show"));
-      (input||ok).focus();
+      (input||(verb?no:ok)).focus();
       function close(v){
         back.classList.remove("show");document.removeEventListener("keydown",key,true);
         setTimeout(()=>{if(host){try{host.close()}catch(e){}host.remove()}else back.remove()},160);
@@ -372,7 +378,7 @@
       }
       function key(e){
         if(e.key==="Escape"){e.preventDefault();close(kind==="prompt"?null:asks?false:undefined)}
-        else if(e.key==="Enter"&&!(input&&e.shiftKey)){e.preventDefault();ok.click()}
+        else if(e.key==="Enter"&&!(input&&e.shiftKey)){e.preventDefault();(verb&&document.activeElement!==ok?no:ok).click()}
         else if(e.key==="Tab"){const f=[input,no,ok].filter(Boolean),i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?f.length-1:1))%f.length].focus()}
       }
       document.addEventListener("keydown",key,true);
@@ -485,13 +491,16 @@
   // Today's cashier (Mohit, 26 Nov 2026): the Sales Head who holds the cash box now (Cash handover, Received ✓)
   // gets the Cashier page as if Admin had ticked it (lwb_acc_duty_cashier_setup.sql, lwb_acc_on_duty()).
   // It goes away by itself when he hands the box on and the next person presses Received ✓.
-  const DUTY_KEY="lwbDutyCash",DUTY_PAGES=["accounts-dashboard.html#cash","party-billing.html#cash"];
+  const DUTY_KEY="lwbDutyCash",DUTY_PAGES=["accounts-dashboard.html#cash","party-billing.html#cash","sales-return.html"];
   function dutyInfo(){
     try{const c=JSON.parse(localStorage.getItem(DUTY_KEY)||"null");const sid=sessionUid();if(c&&c.on&&(!sid||c.uid===sid))return c}catch(e){}
     return null;
   }
   const onDuty=()=>!!dutyInfo();
-  function extraPages(){const c=access();const x=c&&Array.isArray(c.extra)?c.extra:[];return onDuty()?x.concat(DUTY_PAGES.filter(h=>!x.includes(h))):x}
+  // The Cashier page tick (accounts-dashboard.html#cash) brings Vehicle Return with it (Mohit, 25 Dec 2026).
+  function extraPages(){const c=access();let x=c&&Array.isArray(c.extra)?c.extra:[];
+    if(x.includes("accounts-dashboard.html#cash"))x=x.concat(["vehicle-return.html","sales-return.html"].filter(h=>!x.includes(h)));
+    return onDuty()?x.concat(DUTY_PAGES.filter(h=>!x.includes(h))):x}
   // hide:1 pages (Cashbook) are never listed in the menu, search or dashboard; they open only
   // from their own private link. menuFor still has them, so Manage Users can tick them.
   // 🙈 Payment hide (Mohit, 7 Dec 2026, lwb_pay_hide_setup.sql): one secret Admin switch (code word in Module Search +
@@ -500,8 +509,8 @@
   // then read again on every page (payHideCheck); <html class="pay-hidden"> lets pages / CSS drop money parts.
   const PAY_KEY="lwbPayHide";
   const PAY_PAGES=["finance.html","accounts-dashboard.html","party-billing.html","accounts-books.html","bank-statement.html","bank-payments.html",
-    "reconciliation.html","driver-collections.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
-    "party-ledger.html","payment-collection.html","accounts-reset.html","daily-report.html","whatsapp-reports.html","stts-ledger.html"];
+    "reconciliation.html","driver-collections.html","vehicle-return.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
+    "party-ledger.html","payment-collection.html","sales-return.html","accounts-reset.html","daily-report.html","whatsapp-reports.html","stts-ledger.html"];
   // While ON the word "Accounts" is not shown anywhere (Mohit 7 Dec 2026): the group left (bills, documents) is
   // "Bills & Documents", and the Accounts / Cashier login shows as "Office".
   const PAY_GROUP="Bills & Documents";
@@ -813,7 +822,7 @@
      bottom bar with Home, two daily pages, New PO and Menu. Only the look changes: same pages, same rights. */
   const FS_KEY="lwbFs",HC_KEY="lwbHc",FS=[0.92,1,1.1];
   function fsSet(n){n=Math.max(0,Math.min(2,n|0));try{localStorage.setItem(FS_KEY,String(n))}catch(e){}
-    document.documentElement.style.setProperty("--erp-zoom",FS[n]);document.querySelectorAll("[data-fs]").forEach(b=>b.classList.toggle("on",Number(b.dataset.fs)===n))}
+    document.documentElement.style.setProperty("--erp-zoom",FS[n]);if(window.LWBFit&&LWBFit.sync)LWBFit.sync();document.querySelectorAll("[data-fs]").forEach(b=>b.classList.toggle("on",Number(b.dataset.fs)===n))}
   function fsGet(){let n=1;try{n=Number(localStorage.getItem(FS_KEY)??1)}catch(e){}return Number.isFinite(n)?n:1}
   function hcSet(on){document.body.classList.toggle("erp-hc",!!on);try{localStorage.setItem(HC_KEY,on?"1":"0")}catch(e){}document.querySelectorAll(".erp-hc-btn").forEach(b=>b.setAttribute("aria-pressed",String(!!on)))}
   function corp(top,side,groups,isActive,role,page,title,group,opts){
@@ -1725,6 +1734,8 @@
   if(!window.LWBKeys&&!document.querySelector('script[src*="erp-keys.js"]')){const s=document.createElement("script");s.src="erp-keys.js";document.head.appendChild(s)}
   // Every drop-down searches like the SKU box in New PO (erp-select.js).
   if(!window.LWBSelect&&!document.querySelector('script[src*="erp-select.js"]')){const s=document.createElement("script");s.src="erp-select.js";document.head.appendChild(s)}
+  // Names on icon buttons: mouse over on a computer, press and hold on a phone (erp-tip.js, 25 Dec 2026).
+  if(!window.LWBTip&&!document.querySelector('script[src*="erp-tip.js"]')){const s=document.createElement("script");s.src="erp-tip.js?v=20261225a";document.head.appendChild(s)}
   // Suggestions under every search box: names on the page + Party / SKU master (erp-suggest.js, Mohit 16 Dec 2026).
   if(!window.LWBSearchSuggest&&!document.querySelector('script[src*="erp-suggest.js"]')){const s=document.createElement("script");s.src="erp-suggest.js?v=20261216sy";document.head.appendChild(s)}
   window.ERPShell={mount,findModules,payHidden,payRoleName,payPage:h=>payHidden()&&payPage(h),onDuty,dutyInfo,security:openSecurity,isApp:appMode,apkBuild,menuFor,viewOnly,menuForMe,hiddenPages,extraPages,pageRole,pageRoleFresh,allPages,icon:svg,alert:erpAlert,confirm:erpConfirm,prompt:erpPrompt,toast,done:erpDone};
@@ -1947,4 +1958,42 @@
 
   window.ERPLive={get quiet(){return live.quiet},get on(){return live.on},set on(v){live.on=!!v;if(!v&&dotEl)dotEl.remove()},
     refresh:()=>want("api"),changed:t=>announce([].concat(t||"manual")),_classify:classify};
+})();
+
+/* Old page guard (23 Dec 2026): a phone opened a Gate Pass page kept from before an update and its button failed. The page on
+   screen is compared with the page on the server (its scripts). Older: it opens again by itself when nobody has touched it yet,
+   else a small bar asks to refresh, so nothing typed is lost. One automatic refresh per change, so it can never loop. */
+(function(){
+  "use strict";
+  if(!/^https?:$/.test(location.protocol)||window.top!==window||!window.DOMParser)return;
+  let touched=false,last=0,busy=false,mine=null; // mine: scripts of this page when it opened
+  ["pointerdown","keydown","input","change"].forEach(t=>document.addEventListener(t,e=>{if(e.isTrusted)touched=true},true));
+  const own=d=>[...d.querySelectorAll("script")].map(s=>s.getAttribute("src")||s.textContent).filter(t=>t.trim()&&!/cdn-cgi|__CF|cloudflareinsights/.test(t));
+  const sig=l=>{let h=0;for(const c of l.join("\n"))h=(h*31+c.charCodeAt(0))|0;return String(h)};
+  function bar(){
+    if(document.getElementById("lwbOld"))return;
+    const b=document.createElement("div");b.id="lwbOld";b.setAttribute("role","alert");
+    b.style.cssText="position:fixed;left:10px;right:10px;top:calc(66px + env(safe-area-inset-top));margin:0 auto;max-width:440px;z-index:2147483000;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#0f2742;color:#fff;font:600 14px/1.35 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3)";
+    b.innerHTML='<span style="flex:1">This page is an old copy. Refresh it before you work.</span><button type="button" style="border:0;border-radius:9px;background:#ff6a13;color:#0f2742;font:700 14px system-ui,sans-serif;padding:0 14px;min-height:40px;cursor:pointer">Refresh</button>';
+    b.querySelector("button").onclick=()=>location.reload();
+    (document.querySelector("dialog[open]")||document.body).appendChild(b);
+  }
+  async function check(){
+    if(!mine||busy||document.hidden||Date.now()-last<60000)return;
+    busy=true;last=Date.now();
+    try{
+      const r=await fetch(location.pathname+location.search,{cache:"no-cache",headers:{accept:"text/html"}});
+      if(!r.ok||!/text\/html/.test(r.headers.get("content-type")||""))return;
+      const have=mine,miss=own(new DOMParser().parseFromString(await r.text(),"text/html")).filter(t=>!have.has(t));
+      if(!miss.length)return;
+      const k="lwb_old:"+location.pathname,s=sig(miss);let done=true;
+      try{done=sessionStorage.getItem(k)===s;if(!done&&!touched)sessionStorage.setItem(k,s)}catch(e){}
+      if(!touched&&!done)location.reload();else if(!done)bar();
+    }catch(e){}finally{busy=false}
+  }
+  const start=()=>{mine=new Set(own(document));setTimeout(check,400)};
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});
+  window.addEventListener("pageshow",e=>{if(e.persisted){last=0;check()}});
+  setInterval(check,600000);
 })();

@@ -164,10 +164,6 @@
     .pr-acts a.red{background:#c8102e;border-color:#c8102e;color:#fff}
     .st-table td.c-trk{width:1%}
     input.pk{width:17px;height:17px;margin:0 7px 0 0;vertical-align:-3px;cursor:pointer;accent-color:#235695}
-    .pk-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#eef4ff;border-bottom:1px solid #c9dafc;font-size:13.5px}
-    .pk-bar b{color:#235695;margin-right:auto}.pk-bar button{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--erp-line);background:#fff;color:var(--erp-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-    .pk-bar button.red{background:#c8102e;border-color:#c8102e;color:#fff}.pk-bar button.warn{color:#b26b00;border-color:#f3d39b}
-    .pk-bar button.go{background:#13824a;border-color:#13824a;color:#fff}.pk-bar button.pur{background:#1a4170;border-color:#1a4170;color:#fff}
     tr[data-row]{cursor:pointer}tr[data-row]:hover>td{background:#f7f9fb}
     /* SKU chips of an order + ⋯ menu (Mohit, 8 Dec 2026) */
     .skl{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;max-width:640px}
@@ -645,9 +641,9 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
       for(const k of [...BSEL]){const bb=bills.find(z=>String(z.id)===k);if(!bb||!canPickB(bb))BSEL.delete(k)}
       const allOn=(pickable.length+pickB.length)>0&&pickable.every(k=>SEL.has(k))&&pickB.every(k=>BSEL.has(k));
       const bSel=[...BSEL].map(k=>bills.find(z=>String(z.id)===k)).filter(Boolean),nChk=bSel.filter(needChk).length,nTl=bSel.filter(needTally).length;
-      let h=SEL.size||BSEL.size?'<div class="pk-bar"><b>'+[SEL.size?fmt(SEL.size)+" ECRS order"+(SEL.size>1?"s":""):"",BSEL.size?fmt(BSEL.size)+" bill"+(BSEL.size>1?"s":""):""].filter(Boolean).join(" + ")+" selected</b>"+
+      let h=SEL.size||BSEL.size?'<div class="erp-bulkbar" role="region" aria-label="Selected rows"><b>'+[SEL.size?fmt(SEL.size)+" ECRS order"+(SEL.size>1?"s":""):"",BSEL.size?fmt(BSEL.size)+" bill"+(BSEL.size>1?"s":""):""].filter(Boolean).join(" + ")+" selected</b>"+
         (SEL.size&&can.dispatch?'<button type="button" class="warn" data-bulk="cancel">✕ Cancel</button>':"")+(SEL.size&&can.ordDel?'<button type="button" class="red" data-bulk="delete">🗑 Delete</button>':"")+
-        (nChk?'<button type="button" class="go" data-bulk="verify">✓ Verify: All OK ('+nChk+")</button>":"")+(nTl?'<button type="button" class="pur" data-bulk="tally">✓ Tally done ('+nTl+")</button>":"")+
+        (nChk?'<button type="button" class="go" data-bulk="verify">✓ Verify: All OK ('+nChk+")</button>":"")+(nTl?'<button type="button" class="go" data-bulk="tally">✓ Tally done ('+nTl+")</button>":"")+
         '<button type="button" data-bulk="clear">Clear</button></div>':"";
       h+='<table class="pr-table st-table"><thead><tr><th>'+(pickable.length+pickB.length?'<input type="checkbox" class="pk" data-pickall="1"'+(allOn?" checked":"")+' aria-label="Select all rows shown" title="Select all rows shown">':"")+'Order / Invoice</th><th>Vehicle / Dates</th><th class="n">Qty</th><th>Stage</th><th>Accounts</th><th></th></tr></thead><tbody>';
       for(const x of list.slice(0,shownMax)){
@@ -660,7 +656,7 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
         h+='<tr class="bill" data-row="'+(b?"b:"+b.id:"t:"+t.id)+'" title="Click to view"><td class="c-inv">'+c1+'</td><td class="c-veh">'+c2+'</td><td class="n c-qty qty">'+stQty(x)+'</td><td class="c-trk">'+tracker(x)+badge+'</td><td class="c-acc">'+accTags(x)+'</td><td class="c-act"><div class="pr-acts st-acts">'+stActs(x)+"</div></td></tr>";
       }
       if(!list.length)h+='<tr><td colspan="6" class="erp-empty">Nothing in this stage.</td></tr>';
-      h+="</tbody></table>";
+      h+="</tbody></table>"+(SEL.size||BSEL.size?'<div class="erp-bulkpad"></div>':"");
       if(list.length>shownMax)h+='<div class="pr-more"><button type="button" class="pr-x" id="more">Show more ('+fmt(list.length-shownMax)+" more)</button></div>";
       el("box").innerHTML=h;
     }

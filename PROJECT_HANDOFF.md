@@ -1,5 +1,104 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Sales Return for the Cashier, Accounts verify (25 Dec 2026)
+
+- Mohit: give the Cashier a Sales Return option. Before: a Cashier login had no Return button, the database refused the return form, and the old `sales-return.html` form looks for ERP tax invoices (there are none; bills are made in Tally).
+- `lwb_cashier_sales_return_setup.sql`: table `lwb_acc_ret_requests` (SR-xxxx). `lwb_acc_ret_role()` = admin / accounts / cashier (Cashier login, cash box holder, or a login with the Cashier page ticked). `lwb_acc_ret_add` checks the lines with `lwb_party_return_save` in check mode (`lwb.ret_check`) and saves only the request; `lwb_acc_ret_decide` VERIFY (Accounts / Admin) saves the real return RET-xxxx + credit note on a bill, REJECT needs a reason, CANCEL = the sender. Run again after `lwb_party_return_setup.sql`.
+- Same goods twice: a Godown count (GR-xxxx, or the count of a bill return) moves only stock and a driver return on a PO with a Tally bill does not lower Due, so those are never a second credit. A return entered by Accounts (RET-xxxx), a typed credit note, or a driver return of a PO without a Tally bill can be. `lwb_acc_ret_others(order, party, date, skip)` lists all of them (same bill, or same party within 15 days); shown as a warning, not a block, in the return popup (Cashier and Accounts), on the waiting card and in the Verify question.
+- Not changed: only Accounts / Admin make credit notes; Godown count and Verify of goods stay in Returns; stock does not change here.
+- UI: `sales-return.html` + `sales-return-cash.js` for these roles (everyone else sees the old form), `LWBBillChange.ret({request:true})`, Return button for the Cashier in `acc-hub.js`, bar in Accounts > Returns when some wait, menu item, bells `SALES_RETURN_REQ` / `SALES_RETURN_DONE`.
+- Also fixed in the return popup: the first tap on a bill after typing the party was lost.
+- Tests: `tests/cashier-sales-return` (PGlite, `screens.mjs`).
+
+## Returns: Edit until verified (25 Dec 2026)
+
+- Mohit: a return entered with a mistake had only Cancel. The Godown Manager may change or cancel it until it is verified, never after.
+- SQL `lwb_return_edit_setup.sql` changes five live functions in place. Run it again after any of the return setup files.
+  - `lwb_gate_return_add` (with id) and `lwb_return_count` accept a WAITING return: Godown Manager, Admin or the one who entered it. A bill return keeps the vehicle's own Godown Manager / gate holder rule. Another Sales Head uses Send back.
+  - `count_by` / `count_at` stay. New: `edit_by`, `edit_at`, `edit_prev` (figures before the last change); all changes are in `lwb_change_log`.
+  - The old RETURN_VERIFY bell is closed, a new "Return changed, verify again" goes out.
+  - `lwb_gate_return_cancel`: any Godown Manager, reason needed.
+  - `lwb_return_verify_seen(kind, id, ok, note, seen)`: Verify is refused when the return was changed after the page was opened.
+- UI `driver-returns.html`: Edit on the cards of Count to verify and on Approved returns waiting for verify; "Changed by ... Before: ...".
+- Tests: `tests/return-edit` (PGlite, `screens.mjs` for the page).
+
+## Vehicle Return: Cashier marks Delivered for drivers without the app (25 Dec 2026)
+
+- Mohit: two drivers have no phone, so nobody presses Delivered after Out for delivery; the PO stays open and the vehicle stays busy (no new Transport). Then: "only the Cashier, just a Mark Delivered option".
+- New page `vehicle-return.html` (Accounts menu). Open to Admin and the Cashier only: role `cashier`, or a login Admin gave the Cashier page (`accounts-dashboard.html#cash`, e.g. VISHAL PATEL, a Sales Head login); that tick brings this page with it (`extraPages` in erp-shell.js). Plain Accounts (Tally) cannot open it.
+- Lists POs that left the godown (Gate Pass Out or trip started), with no driver delivery entry and no Delivered mark, grouped by vehicle, with bill / paid / due and "Return entered at Gate". One Mark Delivered per PO and Mark all Delivered per vehicle. The Cashier sees only drivers without an active driver login; Admin can tick "Show app drivers too".
+- `lwb_vehicle_return_setup.sql`: `lwb_vret_staff()`, `lwb_vret_list()`, `lwb_vret_deliver(uuid[], note)`. Writes the same `lwb_admin_order_marks` DELIVERED row as Admin's mark (role CASHIER / ADMIN, note "Vehicle Return · paid Rs x of Rs y" or "bill not made"), so the busy-vehicle rule (`lwb_load_open_all`) frees the vehicle and the Delivered bell goes out. Make-bill bell to Accounts when no Tally bill yet. Money and returns are not entered here: Payment Collection / party payment and Gate return as before.
+- Tests: `tests/vehicle-return` (PGlite + page).
+
+
+## Nine web app patterns (25 Dec 2026)
+
+- Mohit sent a reel ("9 Web App Patterns") as a reference: use each pattern where it fits in the ERP. Our logo colours stay. No SQL.
+- Already there, not built twice: Sidebar (menu bar on a computer, side menu on a phone, his choice of 17 Dec), Command Palette (Ctrl K, `erp-cmdk.js`), Data Table (sort / filter on every list, `erp-autofilter.js`).
+- Modal (`erp-shell.js` `open()`): a question starting with Delete / Remove / Cancel / Reject / Clear gets a red "Yes, delete" and "No, keep it". The safe button has the focus, so Enter alone does not delete. `opts.ok` / `opts.cancel` still win. Other questions unchanged.
+- Side Drawer (`warehouse-orders.html`): Track PO and History open on the right from 761px; phone keeps the sheet from below.
+- Kanban (`task-board.js` + `moveIds` / `moveCard` in `tasks.html`): drag a card to In progress (own task), Done (own or given by me / Admin, asks first) or Done back to To do (giver / Admin, one task). Only tasks a person gave; system tasks (`auto_key` / `ref_type`) close by themselves. Mouse only. Saves through `lwb_task_update`, which checks the rights again.
+- Bulk Actions: `.erp-bulkbar` (`erp-shell.css`), dark bar at the bottom like PO / Sales, on Tasks (All rows) and Purchase List (Stages).
+- Tooltip (`erp-tip.js`, every ERP page): shows a button's own `title`. Phone: press and hold an icon-only button; that press does not click. Opt out: `data-notip`.
+- Inline Edit (`erp-inline.js`, `LWBInline.cell`): Party Master mobile, city, credit days. Admin only; sends just that value to `lwb_party_master_save`. A mobile that another party has is refused.
+- Not done on purpose: dragging POs between stages. Each stage needs its own details (driver, vehicle, loaded qty, bill).
+- Test: `tests/web-patterns`.
+
+## Text size A+: popups fit the screen, Submit not cut off (25 Dec 2026)
+
+- Mohit's photo: the Transport panel of a PO had no button to assign the driver. The PC had text size A+ on: `.erp-main` is zoomed 1.1 (`--erp-zoom`), so a 100vh panel was 10% taller than the screen and its footer (Submit) was below the edge. Not a rights issue.
+- `erp-fit.js`: inside `.erp-main`, `--lwb-vz` is divided by `--erp-zoom` as well, so every vh / vw size is right at A- / A / A+. On phones the vh / vw rewrite runs only when the text size is not A.
+- `erp-shell.js` `fsSet` calls `LWBFit.sync()` after a change.
+- Test: `tests/text-size`.
+
+## Sales Head bank payments: confirmed by the bank statement (25 Dec 2026)
+
+- Mohit: when a Sales Head enters a party payment, only the bank check is left. When the statement has it, confirm it.
+- `lwb_bank_reco_setup.sql`: `lwb_bank_claim_auto_do(bank|NULL)` confirms a PENDING `lwb_payment_claims` row through `lwb_payment_claim_decide`. That makes the receipt, sends the bell and syncs the task. It then matches the statement line to the new payment (`lwb_bank_reco_apply_do`).
+- A claim is confirmed only when all of these hold:
+  - same amount, and the line is on the paid day (UPI that day, NEFT / RTGS / IMPS up to the next day, cheque up to 10 days);
+  - the mode fits;
+  - exactly one such open line, of the claim's bank if it has one;
+  - no other waiting claim and no unverified ERP entry fits that line;
+  - the decide function's own checks pass (same-party payment, UTR, never one's own entry).
+- Runs after every upload (`lwb_bank_reco_auto`, Accounts / Admin, before the staff entries) and in the cron `lwb_task_bank_reco_sync` (as Admin). The note on the claim says "Found in bank statement DD/MM".
+- Live on 25 Dec: 11 of the 13 waiting claims qualify (₹5,90,429). The other two wait for Accounts: ₹2,000 (two lines that day) and ₹13,470 (not in the statement).
+- Test: `tests/payment-claim` (last test).
+
+## Ledger: Sales Head bank payments as "Verify pending from bank" (25 Dec 2026)
+
+- Mohit: SHIV RATAN (BAMROLI) had bank entries that did not show in the ledger. They were Sales Head entries (`lwb_payment_claims`, PENDING). They must show at once with a small "Verify pending from bank" and be taken off the ledger balance.
+- `accounts-books.html`: waiting entries are ledger rows (`BANK_WAIT`, kept in `waitL`, merged in `ledOf`): party ledger, List of ledgers, Copy / Image, Excel, Print. A line under the totals gives the pending amount and the verified balance.
+- NOT counted before Confirm: Outstanding, KPIs, Receipts, Party payments, Day book, Dashboard, WhatsApp reports (all from the money tables, unchanged). Reject / cancel = the row goes away.
+- SQL `lwb_payment_claim_ledger_setup.sql`: `lwb_payment_claim_pending()` for ledger viewers (Sales Head: his brands).
+- Tests: `tests/books-print`, `tests/payment-claim`.
+
+## Old copy of a page after an update (23 Dec 2026)
+
+- Mohit's photo: Gate Pass Out for delivery said "permission denied for function lwb_gate_out". The phone had the page from before PR 959 with the new bottom bar: Back / app opened again takes the page kept by the browser without asking the server (repeated in `tests/old-page`).
+- `sw.js`: a page open always asks the server (`cache: "no-cache"`). `erp-shell.js` (end, "Old page guard"): compares the scripts of the open page with the server after opening, when the app comes back to the front and every 10 minutes. Untouched page: one automatic refresh. Page in use: bar "This page is an old copy" with Refresh, nothing typed is lost.
+
+## Bank statement: check only, never guess (25 Dec 2026)
+
+- Mohit: the statement only checks entries staff made by hand. Same amount + same date found = done on that same entry and party. Anything else: nothing.
+- `lwb_bank_reco_setup.sql` (scan): auto (`lwb_bank_reco_auto_do`) now needs `clear` = no other entry of that amount fits the line as near, and no other line fits the entry as near (two ₹10,000 UPI of two parties on one day wait for a person). A remembered sender is clear too.
+- A Bank deposit entry (mode CASH) also fits an RTGS / IMPS from our own account (narration LUXURY WRIST BRAND / Self). A Friend swap fits any line.
+- Cash machine: every deposit tries an exact match first. A short deposit is tried only after that, and never for a Friend swap. Before, ₹1,10,000 took the ₹95,500 line that belonged to another ₹95,500 deposit.
+- New `lwb_bank_line_twins(line)` (Accounts / Admin): ERP entries of the same amount from 7 days before to 3 days after the line, any bank. ✍ Book (single and bulk) asks before booking money that is already entered.
+- `bank-statement.html`:
+  - Removed: the party guess from the narration or sender with ✓ Confirm, which made a new party payment, and "Confirm all sure".
+  - An open line is now 🔎 Check (an ERP entry of the same amount near the date, 🔗 Match after a confirm) or "Not in ERP · nothing to do".
+  - New tiles and filter: To check / Not in ERP.
+- `approvals.html` Match popup: tag "two of this amount that day".
+- Live on 25 Dec, ICICI 0013 had 244 open money-in lines:
+  - 167 have no ERP entry: own transfers, cash machine, UPI not entered.
+  - 34 have an entry of that amount already matched to another line.
+  - 14 were entered as cash.
+  - 9 are own transfers whose deposit was entered on another bank.
+  - 20 have an entry near but the date or mode differs.
+  - All 124 money-out lines (Coca-Cola, own transfers) have no ERP entry.
+- Test: `tests/bank-statement` (bank-reco "never guess").
+
 ## Ledger & Outstanding: proper print format (25 Dec 2026)
 
 - Mohit: the Outstanding print had an empty heading row and a call button on every party. The headings are filter buttons on screen, and the print hid those buttons with the names inside.
