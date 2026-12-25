@@ -1,0 +1,106 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+
+// lwb_vehicle_return_setup.sql on a tiny copy of the live tables (no live database).
+const ids={admin:'00000000-0000-4000-8000-000000000001',accounts:'00000000-0000-4000-8000-000000000002',manager:'00000000-0000-4000-8000-000000000003',driver:'00000000-0000-4000-8000-000000000004',
+  cashier:'00000000-0000-4000-8000-000000000005',vishal:'00000000-0000-4000-8000-000000000006'};
+const db=new PGlite();
+await db.exec(`
+CREATE ROLE anon; CREATE ROLE authenticated;
+CREATE SCHEMA auth;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+CREATE TABLE public.user_profiles(id uuid primary key,full_name text,role text,active boolean,mobile text);
+CREATE TABLE public.orders(id uuid default gen_random_uuid() primary key,order_no text,order_date timestamptz default now(),customer_name text,
+  status text CHECK (status IN ('loaded','invoiced','dispatched','cancelled','approved','transport_allocated')),transportation text default 'DELIVERY');
+CREATE TABLE public.dispatch_assignments(id uuid default gen_random_uuid() primary key,order_id uuid,vehicle_no text,driver_name text,driver_mobile text,
+  loading_completed_at timestamptz default now(),updated_at timestamptz default now());
+CREATE TABLE public.lwb_po_out_delivery(order_id uuid primary key,out_at timestamptz default now());
+CREATE TABLE public.lwb_dtrip(id bigserial primary key,status text,stops uuid[],started_at timestamptz);
+CREATE TABLE public.lwb_delivery_reports(order_id uuid,delivery_status text);
+CREATE TABLE public.lwb_admin_order_marks(id uuid default gen_random_uuid() primary key,order_id uuid not null,kind text not null,mark_date date not null,old_status text,note text,
+  marked_by uuid not null,marked_by_name text,marked_at timestamptz not null default now(),marked_by_role text,UNIQUE(order_id,kind));
+CREATE TABLE public.lwb_tally_invoices(order_id uuid primary key,invoice_no text,amount numeric);
+CREATE TABLE public.lwb_tally_payments(order_id uuid,amount numeric,cancelled_at timestamptz);
+CREATE TABLE public.lwb_party_allocs(order_id uuid,amount numeric,cancelled_at timestamptz);
+CREATE TABLE public.lwb_gate_returns(id uuid default gen_random_uuid() primary key,order_id uuid,status text);
+CREATE TABLE public.lwb_user_page_access(user_id uuid primary key,hidden text[] not null default '{}',extra text[] not null default '{}');
+CREATE TABLE public.erp_notifications(id bigserial primary key,user_id uuid,title text,message text,notification_type text,order_id uuid,is_read boolean default false);
+CREATE FUNCTION public.lwb_order_office_paid(p_order_id uuid) RETURNS numeric LANGUAGE sql STABLE AS $$
+  SELECT round(COALESCE((SELECT sum(p.amount) FROM public.lwb_tally_payments p WHERE p.order_id = p_order_id AND p.cancelled_at IS NULL),0)
+             + COALESCE((SELECT sum(a.amount) FROM public.lwb_party_allocs a WHERE a.order_id = p_order_id AND a.cancelled_at IS NULL),0), 2) $$;
+GRANT USAGE ON SCHEMA public, auth TO authenticated;
+`);
+await db.query(`insert into user_profiles values($1,'Mohit','admin',true,null),($2,'Yogesh','accounts',true,null),($3,'Vinesh','manager',true,null),($4,'Mahesh','driver',true,'+91 82387 94124'),($5,'Kiran','cashier',true,null),($6,'VISHAL PATEL','manager',true,null)`,
+  [ids.admin,ids.accounts,ids.manager,ids.driver,ids.cashier,ids.vishal]);
+// Vishal is a Sales Head login with the Cashier page ticked (as on the live database).
+await db.query(`insert into lwb_user_page_access(user_id,extra) values($1,'{accounts-dashboard.html#cash,credit-note.html}'),($2,'{credit-note.html}')`,[ids.vishal,ids.manager]);
+await db.exec(await readFile(new URL('../../lwb_vehicle_return_setup.sql',import.meta.url),'utf8'));
+
+async function po(no,{mobile='9537235319',driver='AMBABHAI',vehicle='GJ05CT5991',out=true,trip=false,status='loaded',transportation='DELIVERY'}={}){
+  const id=(await db.query(`insert into orders(order_no,customer_name,status,transportation) values($1,'SHREE DEV NARAYAN',$2,$3) returning id`,[no,status,transportation])).rows[0].id;
+  await db.query('insert into dispatch_assignments(order_id,vehicle_no,driver_name,driver_mobile) values($1,$2,$3,$4)',[id,vehicle,driver,mobile]);
+  if(out)await db.query('insert into lwb_po_out_delivery(order_id) values($1)',[id]);
+  if(trip)await db.query(`insert into lwb_dtrip(status,stops,started_at) values('STARTED',array[$1::uuid],now())`,[id]);
+  return id;
+}
+async function as(who,q,p){await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[who]]);return db.query(q,p)}
+const list=who=>as(who,'select lwb_vret_list() r').then(x=>x.rows[0].r);
+const deliver=(who,ids_,note=null)=>as(who,'select lwb_vret_deliver($1::uuid[],$2) r',[ids_,note]).then(x=>x.rows[0].r);
+
+test('only Admin and the Cashier (role, or the Cashier page ticked) open the list; app flag',async()=>{
+  const a=await po('LXY-1');
+  const b=await po('LXY-2',{mobile:'8238794124',driver:'MAHESH VASAVA',vehicle:'GJ38TA1757'});
+  const c=await po('LXY-3',{out:false});                 // still in the godown
+  const d=await po('LXY-4',{out:false,trip:true});       // trip started with the OTP
+  const e=await po('LXY-5',{transportation:'SELF PICKUP'});
+  for(const w of ['manager','accounts','driver'])await assert.rejects(list(w),/Only Admin or the Cashier/);
+  assert.ok((await list('vishal')).length>=3);assert.ok((await list('cashier')).length>=3);
+  const r=await list('admin');
+  const got=Object.fromEntries(r.map(x=>[x.order_no,x]));
+  assert.ok(got['LXY-1']&&got['LXY-2']&&got['LXY-4']);
+  assert.ok(!got['LXY-3']&&!got['LXY-5']);
+  assert.equal(got['LXY-1'].has_app,false);
+  assert.equal(got['LXY-2'].has_app,true);
+  for(const id of [a,b,c,d,e])await db.query('update orders set status=$2 where id=$1',[id,'cancelled']);
+});
+
+test('Cashier marks Delivered: one button, note keeps what was paid; Make-bill bell when no bill',async()=>{
+  const a=await po('LXY-10'),b=await po('LXY-11');
+  await db.query(`insert into lwb_tally_invoices values($1,'T-11',1000)`,[b]);
+  await db.query('insert into lwb_tally_payments values($1,400,null)',[b]);
+  await db.query(`insert into lwb_gate_returns(order_id,status) values($1,'COUNTED')`,[b]);
+  assert.equal((await list('vishal')).find(x=>x.order_id===b).returned,true);
+  const r=await deliver('vishal',[a,b,a],'Back at 6 pm');
+  assert.equal(r.delivered,2);assert.deepEqual([...r.orders].sort(),['LXY-10','LXY-11']);
+  const m=Object.fromEntries((await db.query(`select order_id,kind,marked_by_name,marked_by_role,note,old_status from lwb_admin_order_marks where order_id=any($1)`,[[a,b]])).rows.map(x=>[x.order_id,x]));
+  assert.equal(m[a].kind,'DELIVERED');assert.equal(m[a].marked_by_name,'VISHAL PATEL');assert.equal(m[a].marked_by_role,'CASHIER');
+  assert.equal(m[a].note,'Vehicle Return · bill not made · Back at 6 pm');assert.equal(m[b].note,'Vehicle Return · paid Rs 400 of Rs 1000 · Back at 6 pm');
+  assert.equal(m[a].old_status,'loaded');
+  assert.equal((await db.query('select status from orders where id=$1',[a])).rows[0].status,'loaded');
+  assert.equal((await db.query(`select count(*)::int n from erp_notifications where order_id=$1 and notification_type='TALLY_BILL_PENDING' and user_id=$2`,[a,ids.accounts])).rows[0].n,1);
+  assert.equal((await db.query(`select count(*)::int n from erp_notifications where order_id=$1`,[b])).rows[0].n,0);
+  assert.ok(!(await list('cashier')).some(x=>x.order_id===a||x.order_id===b));
+  await assert.rejects(deliver('cashier',[a]),/already delivered/);
+});
+
+test('a PO of an app driver: Cashier refused, Admin can; all or nothing',async()=>{
+  const a=await po('LXY-30',{mobile:'8238794124'});
+  const b=await po('LXY-31');
+  await assert.rejects(deliver('cashier',[b,a]),/has the app/);
+  assert.equal((await db.query(`select count(*)::int n from lwb_admin_order_marks where order_id=$1`,[b])).rows[0].n,0);
+  assert.equal((await deliver('admin',[a])).delivered,1);
+  assert.equal((await db.query(`select marked_by_role r from lwb_admin_order_marks where order_id=$1`,[a])).rows[0].r,'ADMIN');
+});
+
+test('refuses: not out yet, driver already reported, nothing ticked, other roles',async()=>{
+  const a=await po('LXY-40',{out:false});
+  await assert.rejects(deliver('cashier',[a]),/not gone out/);
+  const b=await po('LXY-41');
+  await db.query(`insert into lwb_delivery_reports values($1,'DELIVERED')`,[b]);
+  await assert.rejects(deliver('cashier',[b]),/already delivered/);
+  const c=await po('LXY-42');
+  await assert.rejects(deliver('cashier',[]),/at least one PO/);
+  for(const w of ['manager','accounts','driver'])await assert.rejects(deliver(w,[c]),/Only Admin or the Cashier/);
+});
