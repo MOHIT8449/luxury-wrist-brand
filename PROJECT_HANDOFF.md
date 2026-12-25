@@ -3,6 +3,15 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Vehicle Return: Cashier marks Delivered for drivers without the app (25 Dec 2026)
+
+- Mohit: two drivers have no phone, so nobody presses Delivered after Out for delivery; the PO stays open and the vehicle stays busy (no new Transport). Then: "only the Cashier, just a Mark Delivered option".
+- New page `vehicle-return.html` (Accounts menu). Open to Admin and the Cashier only: role `cashier`, or a login Admin gave the Cashier page (`accounts-dashboard.html#cash`, e.g. VISHAL PATEL, a Sales Head login); that tick brings this page with it (`extraPages` in erp-shell.js). Plain Accounts (Tally) cannot open it.
+- Lists POs that left the godown (Gate Pass Out or trip started), with no driver delivery entry and no Delivered mark, grouped by vehicle, with bill / paid / due and "Return entered at Gate". One Mark Delivered per PO and Mark all Delivered per vehicle. The Cashier sees only drivers without an active driver login; Admin can tick "Show app drivers too".
+- `lwb_vehicle_return_setup.sql`: `lwb_vret_staff()`, `lwb_vret_list()`, `lwb_vret_deliver(uuid[], note)`. Writes the same `lwb_admin_order_marks` DELIVERED row as Admin's mark (role CASHIER / ADMIN, note "Vehicle Return · paid Rs x of Rs y" or "bill not made"), so the busy-vehicle rule (`lwb_load_open_all`) frees the vehicle and the Delivered bell goes out. Make-bill bell to Accounts when no Tally bill yet. Money and returns are not entered here: Payment Collection / party payment and Gate return as before.
+- Tests: `tests/vehicle-return` (PGlite + page).
+
+
 ## Nine web app patterns (25 Dec 2026)
 
 - Mohit sent a reel ("9 Web App Patterns") as a reference: use each pattern where it fits in the ERP. Our logo colours stay. No SQL.
