@@ -3,6 +3,20 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Sales Head bank payments: confirmed by the bank statement (25 Dec 2026)
+
+- Mohit: when a Sales Head enters a party payment, only the bank check is left. When the statement has it, confirm it.
+- `lwb_bank_reco_setup.sql`: `lwb_bank_claim_auto_do(bank|NULL)` confirms a PENDING `lwb_payment_claims` row through `lwb_payment_claim_decide`. That makes the receipt, sends the bell and syncs the task. It then matches the statement line to the new payment (`lwb_bank_reco_apply_do`).
+- A claim is confirmed only when all of these hold:
+  - same amount, and the line is on the paid day (UPI that day, NEFT / RTGS / IMPS up to the next day, cheque up to 10 days);
+  - the mode fits;
+  - exactly one such open line, of the claim's bank if it has one;
+  - no other waiting claim and no unverified ERP entry fits that line;
+  - the decide function's own checks pass (same-party payment, UTR, never one's own entry).
+- Runs after every upload (`lwb_bank_reco_auto`, Accounts / Admin, before the staff entries) and in the cron `lwb_task_bank_reco_sync` (as Admin). The note on the claim says "Found in bank statement DD/MM".
+- Live on 25 Dec: 11 of the 13 waiting claims qualify (₹5,90,429). The other two wait for Accounts: ₹2,000 (two lines that day) and ₹13,470 (not in the statement).
+- Test: `tests/payment-claim` (last test).
+
 ## Ledger: Sales Head bank payments as "Verify pending from bank" (25 Dec 2026)
 
 - Mohit: SHIV RATAN (BAMROLI) had bank entries that did not show in the ledger. They were Sales Head entries (`lwb_payment_claims`, PENDING). They must show at once with a small "Verify pending from bank" and be taken off the ledger balance.
