@@ -265,6 +265,8 @@
       {t:"Tax Invoice Print",h:"tax-invoice.html",i:"bill",r:"admin accounts manager",k:"tax invoice gst bill print tally format cgst sgst hsn accounts absent",nm:"accounts manager"},
       // Every accounts page in one group (Mohit, 16 Nov 2026).
       {t:"Driver Collections",h:"driver-collections.html",i:"cash",r:"admin manager accounts",nm:"accounts"},
+      // Vehicle Return (Mohit, 25 Dec 2026): drivers without the app; only the Cashier marks the PO Delivered (plus Admin).
+      {t:"Vehicle Return",h:"vehicle-return.html",i:"truck",r:"admin cashier",k:"vehicle return driver no app no phone mark delivered settle cash credit goods returned free vehicle"},
       {t:"Sheet & Pallet Ledger",h:"sheet-pallet.html",i:"layers",r:"admin manager accounts warehouse",vo:"accounts"},
       {t:"Sales Bill PDFs",h:"sales-bill-scans.html",i:"bill",r:"admin accounts manager",k:"scan pdf sales bill invoice register upload",vo:"accounts"},
       {t:"Daily Summary",h:"daily-report.html",i:"stock",r:"admin manager accounts",nm:"accounts"},
@@ -494,7 +496,10 @@
     return null;
   }
   const onDuty=()=>!!dutyInfo();
-  function extraPages(){const c=access();const x=c&&Array.isArray(c.extra)?c.extra:[];return onDuty()?x.concat(DUTY_PAGES.filter(h=>!x.includes(h))):x}
+  // The Cashier page tick (accounts-dashboard.html#cash) brings Vehicle Return with it (Mohit, 25 Dec 2026).
+  function extraPages(){const c=access();let x=c&&Array.isArray(c.extra)?c.extra:[];
+    if(x.includes("accounts-dashboard.html#cash")&&!x.includes("vehicle-return.html"))x=x.concat("vehicle-return.html");
+    return onDuty()?x.concat(DUTY_PAGES.filter(h=>!x.includes(h))):x}
   // hide:1 pages (Cashbook) are never listed in the menu, search or dashboard; they open only
   // from their own private link. menuFor still has them, so Manage Users can tick them.
   // 🙈 Payment hide (Mohit, 7 Dec 2026, lwb_pay_hide_setup.sql): one secret Admin switch (code word in Module Search +
@@ -503,7 +508,7 @@
   // then read again on every page (payHideCheck); <html class="pay-hidden"> lets pages / CSS drop money parts.
   const PAY_KEY="lwbPayHide";
   const PAY_PAGES=["finance.html","accounts-dashboard.html","party-billing.html","accounts-books.html","bank-statement.html","bank-payments.html",
-    "reconciliation.html","driver-collections.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
+    "reconciliation.html","driver-collections.html","vehicle-return.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
     "party-ledger.html","payment-collection.html","accounts-reset.html","daily-report.html","whatsapp-reports.html","stts-ledger.html"];
   // While ON the word "Accounts" is not shown anywhere (Mohit 7 Dec 2026): the group left (bills, documents) is
   // "Bills & Documents", and the Accounts / Cashier login shows as "Office".
