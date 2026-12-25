@@ -6,6 +6,14 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Ledger & Outstanding: proper print format (25 Dec 2026)
+
+- Mohit: the Outstanding print had an empty heading row and a call button on every party. The headings are filter buttons on screen, and the print hid those buttons with the names inside.
+- `books-print.js` (`LWBBooksPrint`) draws the paper for every list of `accounts-books.html`: S.No., column names again on each A4 page, total once at the end, page numbers, no screen controls. All rows print, also those behind Show more.
+- Outstanding party-wise has its own paper columns (`OUT_PRINT`): one line per party, Days = oldest bill due, Bills due + Opening / Advance = Balance. Other bill names of the party are not printed.
+- Search, tabs and column filters in use are written under the title.
+- Test: `tests/books-print`.
+
 ## Viha login with a user name (24 Dec 2026)
 
 - Mohit: the Viha login is a firm, not a staff member, so it gets a user name and password of its own.
