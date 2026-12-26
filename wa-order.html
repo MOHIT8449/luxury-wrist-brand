@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Order | Luxury Wrist Brand</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#102947">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/montserrat-latin-5.3.1.woff2" crossorigin>
+<style>
+/* Order page opened from the WhatsApp chat (Mohit, 26 Dec 2026): every product with its rate on one page.
+   The key after # says whose order it is; the page never sends a mobile or a rate. Bill and Confirm order are in the chat. */
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:400 700;font-display:swap;src:url("/assets/fonts/montserrat-latin-5.3.1.woff2") format("woff2")}
+:root{color-scheme:light;--navy:#102947;--org:#ff6a13;--orgi:#b84300;--mut:#5b6b80;--ln:#dbe1e9;--grn:#157347}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--navy);font:15px/1.4 Montserrat,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--org);outline-offset:1px}
+/* order page */
+.hd{background:var(--navy);color:#fff}.hd>div,.wrap,.bar>div{max-width:1240px;margin:auto;padding-inline:12px}
+.hd>div{display:flex;align-items:center;gap:10px;padding-block:9px}.hd b{display:block;font-size:16px;line-height:1.2}.hd span{font-size:12.5px;color:#cbd6e3}.hd .r{margin-left:auto;text-align:right;flex:none;font-weight:700;color:#ffb385;font-size:13px}
+.tl{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--ln);padding-block:8px}
+.tl .wrap{display:flex;gap:8px;align-items:center}.tl input{flex:0 1 230px;height:40px;border:1.5px solid var(--ln);border-radius:9px;padding:0 10px;font-size:16px}
+.cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1}.cats button{flex:none;height:36px;border:1px solid var(--ln);background:#f1f4f7;border-radius:18px;padding:0 12px;font-size:13px;font-weight:600}
+.grid{columns:3 340px;column-gap:14px;padding-block:10px 110px}
+section{break-inside:avoid;border:1px solid var(--ln);border-radius:11px;margin-bottom:12px;overflow:hidden;scroll-margin-top:66px}
+section.big{break-inside:auto}
+h2{margin:0;background:#f1f4f7;font-size:13px;padding:6px 10px;display:flex;justify-content:space-between}h2 i{font-style:normal;color:var(--orgi)}
+.s{display:grid;grid-template-columns:38px minmax(0,1fr) 58px 106px;gap:8px;align-items:center;padding:5px 8px;border-top:1px solid #edf0f4;break-inside:avoid}
+.s.on{background:#fff6ef;box-shadow:inset 3px 0 0 var(--org)}
+.s .t{width:38px;height:42px;display:grid;place-items:center;border-radius:7px;background:#f3f5f8;font-weight:700;font-size:12px;color:var(--mut);overflow:hidden}.t img{width:100%;height:100%;object-fit:contain;background:#fff}
+.s b{display:block;font-size:13px;line-height:1.22}.s small{color:var(--mut);font-size:12px}
+.rt{text-align:right;font-weight:800;font-size:15px;line-height:1.15}.rt small{display:block;font-weight:600;color:var(--grn);font-size:11.5px}.rt.no{font-size:11.5px;font-weight:600;color:var(--mut)}
+.q{display:flex;border:1.5px solid var(--ln);border-radius:9px;overflow:hidden;background:#fff}.on .q{border-color:var(--org)}
+.q button{width:32px;height:42px;border:0;background:#f1f4f7;font-size:19px;font-weight:700;padding:0}.q input{width:39px;border:0;text-align:center;font-size:16px;font-weight:800;padding:0;background:none}.q input::placeholder{color:#b6c1ce;font-weight:500}
+.bar{position:fixed;inset:auto 0 0;background:#0b1e36;color:#fff;padding-block:9px;z-index:9}.bar>div{display:flex;gap:10px;align-items:center}.bar p{margin:0;flex:1;font-size:12.5px;color:#cbd6e3;line-height:1.35}.bar strong{display:block;font-size:18px;color:#fff}.bar em{font-style:normal;color:#ffb385}
+.go{border:0;border-radius:11px;background:var(--org);color:#0b1e36;font-weight:800;height:48px;padding:0 20px;flex:none}.go:disabled{opacity:.45}
+.none{padding:20px;color:var(--mut)}
+@media(max-width:640px){.tl .wrap{flex-wrap:wrap}.tl input{flex:1 1 100%}.cats{flex:1 1 100%}.hd .r{font-size:12px}section{scroll-margin-top:112px}}
+.msg{max-width:440px;margin:12vh auto 0;padding:0 20px;text-align:center}.msg h1{font-size:22px;line-height:1.25;margin:0 0 8px}.msg p{margin:0 0 18px;color:var(--mut)}
+.msg a,.msg button{display:inline-block;border:0;border-radius:11px;background:var(--org);color:#0b1e36;font-weight:700;padding:13px 22px;text-decoration:none}
+.msg .tick{width:58px;height:58px;border-radius:50%;background:#e3f4ea;color:var(--grn);display:grid;place-items:center;margin:0 auto 12px;font-size:30px;font-weight:700}
+.er{background:#fff1ef;color:#a3180c;font-size:13px;font-weight:600;padding:8px 12px;text-align:center}
+</style>
+</head>
+<body>
+<main id="msg" class="msg" role="status"><h1>Opening your order page…</h1></main>
+<main id="page" hidden>
+  <div class="hd"><div><div><b id="nm"></b><span>Rate per case, today</span></div><div class="r" id="br"></div></div></div>
+  <div class="tl"><div class="wrap"><input id="find" type="search" placeholder="Search: 250ml, Maaza" aria-label="Search product"><div class="cats" id="cats"></div></div></div>
+  <div class="wrap grid" id="grid"></div>
+  <div class="bar"><div class="er" id="er" role="alert" hidden></div><div><p id="sum" aria-live="polite"></p><button type="button" class="go" id="go" disabled>Send order</button></div></div>
+</main>
+<script>
+"use strict";
+const API="/api/whatsapp?page=1",CHAT="https://wa.me/919992699905";
+const $=i=>document.getElementById(i),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inr=n=>Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
+const store={get(k){try{return localStorage.getItem(k)||""}catch(e){return ""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const key=location.hash.slice(1),DRAFT="lwbWaCart";
+// This phone's own secret: the link works only on the first phone that opens it.
+let dev=store.get("lwbWaPhone");
+if(!/^[0-9a-f]{64}$/.test(dev)){dev=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,"0")).join("");store.set("lwbWaPhone",dev)}
+let skus=[],by=new Map(),cats=[],cart={},sheet={rates:{}},busy=false,seq=0,timer=0;
+
+async function call(a,items){
+  const r=await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({a,t:key,d:dev,items})});
+  const j=await r.json();
+  if(j.error){const e=new Error(j.error);e.code=j.error;throw e}
+  return j;
+}
+const WHY={
+  expired:["This link has closed","For your safety a link works for 3 hours. Send Hi on WhatsApp to get a new one.",true],
+  other_phone:["This link is open on another phone","Send Hi from your own WhatsApp to get your own link.",true]};
+function say(h,p,btn){$("page").hidden=true;$("msg").hidden=false;$("msg").innerHTML="<h1>"+esc(h)+"</h1><p>"+esc(p)+"</p>"+btn}
+const hiBtn='<a href="'+CHAT+'?text=Hi">Send Hi on WhatsApp</a>';
+function fail(e){
+  const w=WHY[e.code];
+  if(w)say(w[0],w[1],hiBtn);
+  else say("The page did not open","Check your internet and try again.",'<button type="button" onclick="location.reload()">Try again</button>');
+}
+const list=()=>Object.entries(cart).map(([sku,qty])=>({sku,qty}));
+const unit=(s,n)=>(/box/i.test(s.unit||"")?"box":"case")+(n===1?"":/box/i.test(s.unit||"")?"es":"s");
+const mrpRe=/\s*MRP\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*(?:\/-)?/i;
+const ini=n=>n.replace(mrpRe,"").split(/\s+/).filter(w=>/^[A-Z]{3,}$/i.test(w)&&!/^can$/i.test(w)).map(w=>w[0]).slice(0,2).join("").toUpperCase()||"•";
+
+function draw(){
+  $("cats").innerHTML=cats.length>1?cats.map((c,i)=>'<button type="button" data-c="'+i+'">'+esc(c)+"</button>").join(""):"";
+  $("grid").innerHTML=cats.map((c,i)=>{
+    const rows=skus.filter(s=>s.category===c);
+    return '<section id="c'+i+'"'+(rows.length>8?' class="big"':"")+"><h2>"+esc(c)+"<i></i></h2>"+rows.map(s=>{
+      const m=(s.name.match(mrpRe)||[])[1],info=[m?"MRP "+m:"",s.pcs?s.pcs+" pcs":""].filter(Boolean).join(" · ");
+      return '<div class="s" data-n="'+esc(s.name)+'"><span class="t" data-i="'+esc(ini(s.name))+'">'+(s.img?'<img src="'+esc(s.img)+'" alt="" loading="lazy">':esc(ini(s.name)))+"</span><span><b>"+esc(s.name.replace(mrpRe," ").replace(/\s+/g," ").trim())+"</b><small>"+esc(info)+'</small></span><span class="rt"></span>'+
+        '<span class="q"><button type="button" data-d="-1" aria-label="Less">−</button><input inputmode="numeric" maxlength="4" placeholder="0" enterkeyhint="next" autocomplete="off" aria-label="'+esc(s.name)+" "+unit(s,2)+'"><button type="button" data-d="1" aria-label="More">+</button></span></div>';
+    }).join("")+"</section>";
+  }).join("")+'<p class="none" id="none" hidden>No product found.</p>';
+  $("grid").querySelectorAll("img").forEach(i=>i.addEventListener("error",()=>{i.parentNode.textContent=i.parentNode.dataset.i}));
+}
+function up(){
+  let n=0,amt=0,lines=0,noRate=0,kg=0;
+  document.querySelectorAll(".s").forEach(e=>{
+    const s=by.get(e.dataset.n),q=cart[s.name]||0,r=Number(sheet.rates[s.name])||0,i=e.querySelector("input"),t=e.querySelector(".rt");
+    e.classList.toggle("on",!!q);if(document.activeElement!==i)i.value=q||"";
+    t.className="rt"+(r?"":" no");t.innerHTML=r?"₹"+inr(r)+(q?"<small>₹"+inr(r*q)+"</small>":""):"Rate on call";
+    if(q){n+=q;lines++;kg+=q*(Number(s.kg)||0);if(r)amt+=r*q;else noRate++}
+  });
+  cats.forEach((c,i)=>{const k=skus.reduce((a,s)=>a+(s.category===c?cart[s.name]||0:0),0);document.querySelector("#c"+i+" h2 i").textContent=k||""});
+  const m=sheet.more||{},more=m.kg?inr(m.kg)+" kg":m.pallets?m.pallets+" pallet":"";
+  $("sum").innerHTML=n?"<strong>"+(amt?"₹"+inr(amt)+" · ":"")+inr(n)+" case"+(n===1?"":"s")+"</strong>"+lines+" product"+(lines===1?"":"s")+(kg?" · "+inr(Math.round(kg))+" kg":"")+(noRate?" · "+noRate+" without rate":"")+(more?"<br><em>"+more+" more for a better rate</em>":""):"<strong>No cases yet</strong>Fill cases for any product";
+  $("go").disabled=!n||busy;
+}
+// The rate can change with the weight, so the database is asked again after each change.
+function ask(){
+  clearTimeout(timer);const my=++seq;
+  timer=setTimeout(async()=>{
+    try{const r=await call("rates",list());if(my===seq){sheet=r.sheet;up()}}
+    catch(e){if(my===seq&&WHY[e.code])fail(e)}
+  },450);
+}
+function set(name,v){
+  const q=Math.max(0,Math.min(5000,parseInt(v,10)||0));
+  if(q)cart[name]=q;else delete cart[name];
+  $("er").hidden=true;store.set(DRAFT,JSON.stringify(cart));up();ask();
+}
+async function send(){
+  if(busy||!list().length)return;
+  busy=true;$("go").disabled=true;$("go").textContent="Sending…";$("er").hidden=true;
+  try{
+    await call("send",list());
+    store.del(DRAFT);clearTimeout(timer);seq++;scrollTo(0,0);
+    say("One last step","Your bill is on WhatsApp. Tap Confirm order there to place the order.",'<a href="'+CHAT+'">Open WhatsApp</a>');
+    $("msg").insertAdjacentHTML("afterbegin",'<div class="tick">✓</div>');
+  }catch(e){
+    if(WHY[e.code]){fail(e);return}
+    $("er").textContent=e.code==="not_sent"?"WhatsApp did not take the bill. Send Hi on WhatsApp and try again.":e.code==="too_many_products"?"Please send up to 60 products in one order.":"The order did not go. Check your internet and tap again.";
+    $("er").hidden=false;
+  }finally{busy=false;$("go").textContent="Send order";up()}
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.d){const n=b.closest(".s").dataset.n;if(document.activeElement.matches("input"))document.activeElement.blur();set(n,(cart[n]||0)+Number(b.dataset.d))}
+  else if(b.dataset.c)$("c"+b.dataset.c).scrollIntoView();
+  else if(b.id==="go")send();
+});
+document.addEventListener("input",e=>{
+  const row=e.target.closest(".s");
+  if(row){const v=e.target.value.replace(/\D/g,"");if(v!==e.target.value)e.target.value=v;set(row.dataset.n,v);return}
+  if(e.target.id!=="find")return;
+  const w=e.target.value.toLowerCase().split(/\s+/).filter(Boolean);let any=false;
+  document.querySelectorAll("section").forEach((s,i)=>{let k=false;
+    s.querySelectorAll(".s").forEach(r=>{const h=w.every(x=>(r.dataset.n+" "+cats[i]).toLowerCase().includes(x));r.hidden=!h;k=k||h});
+    s.hidden=!k;any=any||k});
+  $("none").hidden=any;
+});
+document.addEventListener("focusin",e=>{if(e.target.matches(".q input"))e.target.select()});
+document.addEventListener("focusout",e=>{const r=e.target.closest&&e.target.closest(".s");if(r&&e.target.matches("input"))e.target.value=cart[r.dataset.n]||""});
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||!e.target.matches(".q input"))return;
+  const a=[...document.querySelectorAll(".s:not([hidden]) .q input")],n=a[a.indexOf(e.target)+1];if(n)n.focus();else e.target.blur();
+});
+addEventListener("hashchange",()=>location.reload());
+
+(async()=>{
+  if(!/^[0-9a-f]{64}$/.test(key)){fail({code:"expired"});return}
+  try{
+    const r=await call("open");
+    skus=r.skus.map(s=>({...s,category:s.category||"Other"}));by=new Map(skus.map(s=>[s.name,s]));
+    // Small bottles first (250ML, 600ML, 1.25L...), then the other groups as they come.
+    const size=c=>{const m=c.match(/^([\d.]+)\s*(ML|L)\b/i);return m?Number(m[1])*(/^l$/i.test(m[2])?1000:1):99999};
+    cats=[...new Set(skus.map(s=>s.category))].sort((x,y)=>size(x)-size(y));
+    sheet=r.sheet;
+    // A bill already in the chat (Change) wins; else what was typed here before the page closed.
+    let old={};try{old=JSON.parse(store.get(DRAFT))||{}}catch(e){}
+    for(const [n,q] of r.cart.length?r.cart.map(c=>[c.sku,c.qty]):Object.entries(old))if(by.has(n)&&Number.isInteger(q)&&q>0&&q<=5000)cart[n]=q;
+    $("nm").textContent=sheet.party||"New customer";
+    $("br").innerHTML=esc(r.brands.join(", "))+"<br>"+skus.length+" products";
+    draw();$("msg").hidden=true;$("page").hidden=false;up();
+    if(list().length)ask();
+  }catch(e){fail(e)}
+})();
+</script>
+</body>
+</html>

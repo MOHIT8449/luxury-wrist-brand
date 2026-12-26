@@ -1,0 +1,85 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+
+// WhatsApp order page (lwb_wa_order_page_setup.sql, 26 Dec 2026): the number decides the rate; links.
+const f=n=>readFile(new URL('../../'+n,import.meta.url),'utf8');
+const CC='10000000-0000-4000-8000-000000000001',P=n=>'20000000-0000-4000-8000-00000000000'+n;
+const db=new PGlite();
+await db.exec(`
+CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
+CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT NULL::uuid $$;
+CREATE TABLE user_profiles(id uuid primary key,role text,active boolean,full_name text);
+CREATE TABLE lwb_companies(id uuid primary key,name text,color text,active boolean default true,sort_no int default 0,quick_slip boolean default false);
+CREATE TABLE sku_master(id uuid primary key default gen_random_uuid(),sku_name text,is_active boolean default true,company_id uuid,category text,pcs_per_case numeric,pack_unit text,image_url text,unit_weight_kg numeric,cases_per_pallet numeric);
+CREATE TABLE lwb_customer_master(id uuid primary key,customer_name text,mobile text,city text,is_active boolean default true,contact_person text,area text,is_cash_sale boolean default false,rate_slab_code text,rate_slab_at timestamptz);
+CREATE TABLE lwb_party_salesman(customer_id uuid primary key,salesman_id uuid);
+CREATE TABLE orders(id uuid default gen_random_uuid() primary key,order_no text unique,order_date timestamptz,customer_name text,transportation text,sales_person text,status text,total_qty numeric,total_amount numeric,total_weight numeric,created_by uuid,created_at timestamptz default now());
+CREATE TABLE order_items(id bigserial primary key,order_id uuid,sku_name text,ordered_qty numeric,approved_qty numeric,loaded_qty numeric,rate numeric,unit_weight numeric,amount numeric,total_weight numeric);
+CREATE TABLE erp_notifications(id bigserial primary key,user_id uuid,title text,message text,notification_type text,order_id uuid,is_read boolean default false);
+CREATE TABLE lwb_rate_slabs(code text primary key,name text,kind text,active boolean default true,sort_no int,transport text,min_kg numeric,below_kg numeric,min_pallets numeric,auto_for text);
+CREATE TABLE lwb_rate_pack_skus(pack_id int,sku_key text); CREATE TABLE lwb_rate_slab_rates(pack_id int,code text,rate numeric);
+GRANT USAGE ON SCHEMA public TO anon,authenticated,service_role;
+insert into lwb_companies(id,name) values('${CC}','COCA-COLA');
+insert into sku_master(sku_name,company_id,unit_weight_kg) values('250ML COKE','${CC}',7.6),('2.25L COKE','${CC}',21.5),('CHARGE','${CC}',4.8);
+insert into lwb_rate_slabs(code,name,kind,sort_no,min_kg,auto_for) values('s10','B','grade',10,3000,null),('s12','C','grade',12,1500,null),('s13','CASE SALE','grade',13,null,'cash');
+insert into lwb_rate_pack_skus values(1,'250ML COKE'),(2,'2.25L COKE');
+insert into lwb_rate_slab_rates values(1,'s10',450),(1,'s12',455),(1,'s13',456),(2,'s10',660),(2,'s12',665),(2,'s13',670);
+insert into lwb_customer_master(id,customer_name,mobile,rate_slab_code) values('${P(1)}','B PARTY','+91 98250 11111','s10'),('${P(2)}','TWIN A','9825022222','s12'),('${P(3)}','TWIN B','9825022222','s12'),('${P(4)}','NO GRADE','9825044444',null);
+insert into orders(id,order_no,order_date,customer_name,status) values('30000000-0000-4000-8000-000000000001','LXY-00001',now(),'NO GRADE','delivered');
+insert into order_items(order_id,sku_name,rate) values('30000000-0000-4000-8000-000000000001','250ML COKE',433);
+`);
+const meaning=await f('lwb_grade_meaning_setup.sql');
+await db.exec(meaning.slice(meaning.indexOf('CREATE OR REPLACE FUNCTION public.lwb_rate_grade_pick'),meaning.indexOf('CREATE OR REPLACE FUNCTION public.lwb_rate_grade_info_save')).replace(/COMMENT[\s\S]*$/,''));
+for(const n of ['lwb_web_order_setup','lwb_whatsapp_order_setup','lwb_web_order_otp_setup','lwb_web_order_verify_setup','lwb_web_order_grade_rate_setup','lwb_wa_order_page_setup','lwb_wa_order_page_setup'])await db.exec(await f(n+'.sql'));
+const one=async(q,p=[])=>(await db.query(q,p)).rows[0].r;
+const J=JSON.stringify,quote=(m,i)=>one('select lwb_wa_order_quote($1,$2::jsonb) r',[m,J(i)]),sheet=(m,i)=>one('select lwb_wa_page_sheet($1,$2::jsonb) r',[m,J(i)]);
+const NEW='9000000001',small=[{sku:'2.25L COKE',qty:10},{sku:'CHARGE',qty:2}],big=[{sku:'2.25L COKE',qty:150}];
+
+test('new number: grade C at any weight; a product without a grade rate has none',async()=>{
+ let q=await quote(NEW,small);
+ assert.deepEqual(q.lines.map(l=>[l.sku,l.rate,l.amount]),[['2.25L COKE',665,6650],['CHARGE',null,null]]);
+ assert.equal(q.amount,6650);assert.equal(q.rated,1);assert.equal(q.more,null);assert.equal(q.kg,224.6);
+ assert.equal((await quote(NEW,big)).lines[0].rate,665);
+ const s=await sheet(NEW,[]);assert.equal(s.is_new,true);assert.deepEqual(s.rates,{'250ML COKE':455,'2.25L COKE':665});
+});
+test('known party: its own grade by weight, page and bill agree',async()=>{
+ for(const [items,rate] of [[small,670],[[{sku:'2.25L COKE',qty:80}],665],[big,660]]){
+  const q=await quote('9825011111',items),s=await sheet('9825011111',items);
+  assert.equal(q.lines[0].rate,rate);assert.equal(s.rates['2.25L COKE'],rate);assert.equal(s.party,'B PARTY');assert.equal(s.is_new,false);
+ }
+});
+test('no grade = last PO rate; number on two parties = no rate and no name',async()=>{
+ assert.deepEqual((await sheet('9825044444',[])).rates,{'250ML COKE':433});
+ const s=await sheet('9825022222',small);assert.deepEqual(s.rates,{});assert.equal(s.party,null);assert.equal(s.is_new,false);
+ assert.equal((await quote('9825022222',small)).amount,null);
+});
+test('orders: the party PO and the new customer keep the rates that were shown',async()=>{
+ const put=(m,items)=>one("select lwb_web_order_intake($1::jsonb,'WHATSAPP') r",[J({mobile:m,name:'Test',shop:'Shop',brand:CC,items})]);
+ await put('9825011111',small);
+ assert.equal(Number(await one("select rate r from order_items where sku_name='2.25L COKE'")),670);
+ await put(NEW,small);
+ const w=(await db.query("select wait_reason,quote from lwb_web_orders where mobile=$1",[NEW])).rows[0];
+ assert.equal(w.wait_reason,'NEW_CUSTOMER');assert.equal(w.quote.amount,6650);
+ await put('9825022222',small);assert.equal(await one("select quote r from lwb_web_orders where mobile='9825022222'"),null);
+});
+test('website: no rate without the code token',async()=>{
+ const q=await one('select lwb_web_order_quote_web($1::jsonb) r',[J({mobile:NEW,token:'bad',items:small})]);
+ assert.deepEqual(q.lines,[]);assert.equal(q.amount,undefined);
+});
+test('link: first phone only, 3 hours, 10 bills, key not stored, browser has no access',async()=>{
+ const t=await one('select lwb_wa_link_new($1) r',[NEW]),A='a'.repeat(64),B='b'.repeat(64);
+ const use=(k,d,s=false)=>one('select lwb_wa_link_use($1,$2,$3) r',[k,d,s]);
+ assert.match(t,/^[0-9a-f]{64}$/);
+ assert.equal((await db.query('select 1 from lwb_wa_order_links where token_hash=$1',[t])).rows.length,0);
+ assert.deepEqual(await use(t,A),{mobile:NEW});assert.deepEqual(await use(t,B),{error:'other_phone'});
+ assert.deepEqual(await use('c'.repeat(64),A),{error:'expired'});assert.deepEqual(await use(t,''),{error:'expired'});
+ for(let i=0;i<10;i++)assert.ok((await use(t,A,true)).mobile);
+ assert.deepEqual(await use(t,A,true),{error:'expired'});assert.ok((await use(t,A)).mobile);
+ await db.exec("update lwb_wa_order_links set expires_at=now()-interval '1 minute'");
+ assert.deepEqual(await use(t,A),{error:'expired'});
+ for(const role of ['anon','authenticated'])for(const q of ["select lwb_wa_link_new('9000000001')","select lwb_wa_page_sheet('9825011111','[]')","select lwb_wa_order_quote('9825011111','[]')","select lwb_new_customer_quote('[]')","select * from lwb_wa_order_links"]){
+  await db.exec('SET ROLE '+role);await assert.rejects(db.query(q),/permission denied/);await db.exec('RESET ROLE');
+ }
+});
