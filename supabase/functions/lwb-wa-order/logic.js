@@ -79,6 +79,9 @@ const S = {
     hi: "नीचे बटन दबाएँ: सारे प्रोडक्ट आपके रेट के साथ एक ही पेज पर हैं। केस भरें और ऑर्डर भेजें 🛒",
     gu: "નીચે બટન દબાવો: બધી પ્રોડક્ટ તમારા રેટ સાથે એક જ પેજ પર છે. કેસ ભરો અને ઓર્ડર મોકલો 🛒" },
   pageAgain: { en: "Tap the button to change the cases 👇", hi: "केस बदलने के लिए नीचे बटन दबाएँ 👇", gu: "કેસ બદલવા નીચે બટન દબાવો 👇" },
+  needDetails: { en: "Before the first order we need your firm name, name, area and address. Tap the button, fill them at the top and send the order again 👇",
+    hi: "पहले ऑर्डर से पहले आपकी फर्म का नाम, आपका नाम, एरिया और पता चाहिए। नीचे बटन दबाएँ, सबसे ऊपर भरें और ऑर्डर फिर भेजें 👇",
+    gu: "પહેલા ઓર્ડર પહેલાં તમારી ફર્મનું નામ, તમારું નામ, વિસ્તાર અને સરનામું જોઈએ. નીચે બટન દબાવો, સૌથી ઉપર ભરો અને ઓર્ડર ફરી મોકલો 👇" },
   pageBtn: { en: "Open order page", hi: "ऑर्डर पेज खोलें", gu: "ઓર્ડર પેજ ખોલો" },
   pageFoot: { en: "हिंदी / ગુજરાતી: type Language", hi: "भाषा बदलने के लिए Language लिखें", gu: "ભાષા બદલવા Language લખો" },
   billEndNew: { en: "Today's rate. GST and scheme as per the bill.", hi: "आज का रेट। GST और स्कीम बिल के हिसाब से।", gu: "આજનો રેટ. GST અને સ્કીમ બિલ મુજબ." },
@@ -418,6 +421,12 @@ export function step(state, input, ctx) {
     }
     if (getsBill(ctx, st)) { st.stage = "confirm"; return out([], { quote: true }); }
     return out([], { submit: { shop: st.shop, city: st.city } });
+  }
+  // A new number confirms a bill of the order page but its details are not saved yet: they are filled on the page.
+  if (ctx.needDetails && st.cart.some((c) => onPage(ctx).includes(brandOf(st, c)))
+      && (pick === "a:ok" || (text && (st.stage === "shop" || (st.stage === "confirm" && YES.test(text)))))) {
+    st.stage = "confirm";
+    return out([pageMsg(ctx, lang, "", "needDetails")]);
   }
   // Bill seen: Confirm order (or "yes" typed).
   if ((pick === "a:ok" || (YES.test(text) && st.stage === "confirm")) && st.cart.length) {
