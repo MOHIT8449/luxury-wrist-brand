@@ -108,7 +108,7 @@
         '<div class="cust"><b>'+esc(x.customer_name||x.shop_name||x.contact_name)+"</b><small>"+
           esc([x.customer_name?x.shop_name:"",x.contact_name,x.city].filter(Boolean).join(" · "))+' · <a href="tel:+91'+esc(x.mobile)+'">'+esc(x.mobile)+'</a> · <a href="'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a></small>'+
           (parties&&x.status==="WAITING"?'<small class="why">Parties with this number: '+esc(parties)+"</small>":"")+"</div>"+
-        '<div class="its"><b>'+esc(x.brand_name||"")+" · "+cases+" "+unitOf(x)+" · "+items.length+" SKU</b><br>"+items.map(i=>esc(i.sku)+" <b>"+Number(i.qty)+"</b>").join(" · ")+
+        '<div class="its"><b>'+esc(x.brand_name||"")+" · "+cases+" "+unitOf(x)+" · "+items.length+" SKU"+(x.quote&&x.quote.amount!=null?" · ₹"+Number(x.quote.amount).toLocaleString("en-IN"):"")+"</b><br>"+items.map(i=>esc(i.sku)+" <b>"+Number(i.qty)+"</b>").join(" · ")+
           (x.note?'<span class="note">📝 '+esc(x.note)+"</span>":"")+
           (x.status==="REJECTED"&&x.reject_reason?'<span class="note">Reason: '+esc(x.reject_reason)+"</span>":"")+
           (x.status!=="WAITING"&&x.handled_by_name?"<small> · "+esc(x.handled_by_name)+"</small>":"")+"</div>"+

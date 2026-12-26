@@ -10,16 +10,22 @@
 // rate and the order weight (step returns quote:true; index.ts asks lwb_wa_order_quote and calls billMsgs),
 // then "Confirm order" sends it. A new number sees the weight in the cart and is asked for the shop, as before.
 //
+// 26 Dec 2026 (Mohit): with ctx.pageOn, "Hi" gives one button that opens the order page with all products
+// (page.js, wa-order.html). The page's cart comes back as a bill in this chat; a new number gets the bill too
+// (grade C rate) and is asked for the shop name after Confirm order. Rajnigandha keeps the list chat.
+//
 // step(state, input, ctx) -> {state, replies:[msg...], submit?:{shop, city}, quote?:true}
 //   state  : {stage, brand, cat, page, sku, cart:[{sku,qty,brand?}], shop, city, lang}
 //   input  : {kind:'text', text} | {kind:'pick', id} | {kind:'order', items:[{id, qty}], note}
-//   ctx    : {catalog:{brands:[{id,name}], skus:[{name,brand,category,pcs,unit,kg}]}, party:{name}|null, profileName, catalogOn}
+//   ctx    : {catalog:{brands:[{id,name}], skus:[{name,brand,category,pcs,unit,kg}]}, party:{name}|null, profileName, catalogOn, pageOn}
 //   msg    : {type:'text', body} | {type:'buttons', body, buttons:[{id,title}]}
 //            | {type:'list', body, button, sections:[{title, rows:[{id,title,description}]}]}
 //            | {type:'catalog', body, footer}
+//            | {type:'page', body, footer, button}  index.ts makes the link and sends it as {type:'cta', url}
 // WhatsApp limits: list = max 10 rows in all, row title 24, row description 72, section title 24,
 // list button 20, reply buttons max 3 with title 20, footer 60.
 import { catalogBrandIds, cartIndex } from "./feed.js";
+import { pageBrandIds } from "./page.js";
 
 export const MAX_ROWS = 10;
 export const LANGS = ["en", "hi", "gu"];
@@ -69,6 +75,13 @@ const S = {
   catalog: { en: "Tap the button below to see all products. Add cases with +, then send the cart 🛒\nPrice shown is about MRP × pieces; your bill has your own rate.",
     hi: "नीचे बटन दबाकर सारे प्रोडक्ट देखें। + से केस डालें, फिर कार्ट भेजें 🛒\nदिखाया दाम लगभग MRP × पीस है; बिल में आपका अपना रेट लगेगा।",
     gu: "નીચે બટન દબાવી બધી પ્રોડક્ટ જુઓ. + થી કેસ ઉમેરો, પછી કાર્ટ મોકલો 🛒\nબતાવેલો ભાવ અંદાજે MRP × પીસ છે; બિલમાં તમારો પોતાનો રેટ લાગશે." },
+  page: { en: "Tap the button to see all products on one page with your rate. Fill the cases and send the order 🛒",
+    hi: "नीचे बटन दबाएँ: सारे प्रोडक्ट आपके रेट के साथ एक ही पेज पर हैं। केस भरें और ऑर्डर भेजें 🛒",
+    gu: "નીચે બટન દબાવો: બધી પ્રોડક્ટ તમારા રેટ સાથે એક જ પેજ પર છે. કેસ ભરો અને ઓર્ડર મોકલો 🛒" },
+  pageAgain: { en: "Tap the button to change the cases 👇", hi: "केस बदलने के लिए नीचे बटन दबाएँ 👇", gu: "કેસ બદલવા નીચે બટન દબાવો 👇" },
+  pageBtn: { en: "Open order page", hi: "ऑर्डर पेज खोलें", gu: "ઓર્ડર પેજ ખોલો" },
+  pageFoot: { en: "हिंदी / ગુજરાતી: type Language", hi: "भाषा बदलने के लिए Language लिखें", gu: "ભાષા બદલવા Language લખો" },
+  billEndNew: { en: "Today's rate. GST and scheme as per the bill.", hi: "आज का रेट। GST और स्कीम बिल के हिसाब से।", gu: "આજનો રેટ. GST અને સ્કીમ બિલ મુજબ." },
   footer: { en: "To change language, type Language", hi: "भाषा बदलने के लिए Language लिखें", gu: "ભાષા બદલવા Language લખો" },
   other: { en: "To order {b}, type \"{b}\".", hi: "{b} का ऑर्डर देना हो तो \"{b}\" लिखें।", gu: "{b} નો ઓર્ડર આપવો હોય તો \"{b}\" લખો." },
   gone: { en: "{n} product(s) in your cart are not available now, so I left them out.", hi: "कार्ट के {n} प्रोडक्ट अभी नहीं मिलते, उन्हें छोड़ दिया।", gu: "કાર્ટની {n} પ્રોડક્ટ હાલ મળતી નથી, એ છોડી દીધી." },
@@ -107,6 +120,7 @@ const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " 
 const START = /^(hi+|hello|hey|hii|order|order karen|order karein|order करें|ऑर्डर|ऑर्डर करें|menu|start|namaste|नमस्ते|jai shree krishna|kem cho|કેમ છો|નમસ્તે|ઓર્ડર)\b/i;
 const CANCEL = /^(cancel|stop|रद्द|रद्द करें|band|बंद|રદ|બંધ)\b/i;
 const YES = /^(yes|ok|okay|confirm|done|haa?n?|ha|हाँ|हां|हा|ठीक है|પાકો|હા)$/i;
+const LANGNAME = { english: "en", hindi: "hi", "हिंदी": "hi", "हिन्दी": "hi", gujarati: "gu", "ગુજરાતી": "gu" };
 const LANGWORD = /^(language|lang|bhasha|bhasa|भाषा|ભાષા)$/i;
 
 function brandSkus(ctx, brand) { return (ctx.catalog.skus || []).filter((s) => s.brand === brand); }
@@ -121,6 +135,14 @@ export function hello(ctx, lang) {
   const who = ctx.party && ctx.party.name ? ctx.party.name : ctx.profileName || "";
   return tr(lang, "hello") + (who ? " " + who : "") + " 🙏";
 }
+
+// Brands ordered on the order page (empty when the page is off).
+const onPage = (ctx) => (ctx.pageOn ? pageBrandIds(ctx.catalog) : []);
+function pageMsg(ctx, lang, lead, key) {
+  return { type: "page", body: (lead ? lead + "\n\n" : "") + tr(lang, key || "page"), footer: tr(lang, "pageFoot"), button: tr(lang, "pageBtn") };
+}
+// A bill with rates before the order goes: a known party, and anyone ordering a brand of the order page.
+const getsBill = (ctx, st) => !!ctx.party || (st.cart || []).some((c) => onPage(ctx).includes(brandOf(st, c)));
 
 function brandMenu(ctx, lang, lead) {
   const brands = (ctx.catalog.brands || []).slice(0, MAX_ROWS);
@@ -215,7 +237,7 @@ export function billMsgs(ctx, st, quotes) {
     else if (q && q.more && Number(q.more.pallets) > 0) out.push(tr(lang, "morePal", { p: q.more.pallets }));
     return out.join("\n");
   });
-  const body = parts.join("\n\n") + "\n\n" + tr(lang, "billEnd");
+  const body = parts.join("\n\n") + "\n\n" + tr(lang, ctx.party ? "billEnd" : "billEndNew");
   const buttons = [{ id: "a:ok", title: tr(lang, "bOk") }, { id: "a:more", title: tr(lang, "bChange") }, { id: "a:cancel", title: tr(lang, "bCancel") }];
   // A long bill does not fit in a button message (1024): send it as text, then the buttons.
   if (body.length + tr(lang, "confirmQ").length + 2 > 1000) return [{ type: "text", body }, { type: "buttons", body: tr(lang, "confirmQ"), buttons }];
@@ -230,6 +252,14 @@ function cartMenu(ctx, st, lead) {
 // What "Hi" opens: WhatsApp's own catalog (when on), else the brand list.
 export function mainMenu(ctx, st, lead) {
   const lang = L(st);
+  const pages = onPage(ctx);
+  if (pages.length) {
+    st.stage = "brand";
+    const others = (ctx.catalog.brands || []).filter((b) => !pages.includes(b.id) && brandSkus(ctx, b.id).length);
+    const m = pageMsg(ctx, lang, lead);
+    if (others.length) m.body += "\n\n" + others.map((b) => tr(lang, "other", { b: b.name })).join("\n");
+    return [m];
+  }
   const inCat = ctx.catalogOn ? catalogBrandIds(ctx.catalog) : [];
   if (inCat.length) {
     st.stage = "brand";
@@ -296,11 +326,11 @@ export function step(state, input, ctx) {
     st.brand = items[0].brand;
     st.note = String(input.note || "").replace(/\s+/g, " ").trim().slice(0, 200);
     const pre = gone ? [{ type: "text", body: tr(lang, "gone", { n: gone }) }] : [];
-    if (!ctx.party && !st.shop) {
+    if (!getsBill(ctx, st) && !st.shop) {
       st.stage = "shop";
       return out([...pre, { type: "text", body: cartText(ctx, st) + "\n\n" + tr(lang, "askShop") }]);
     }
-    if (ctx.party) { st.stage = "confirm"; return out(pre, { quote: true }); }
+    if (getsBill(ctx, st)) { st.stage = "confirm"; return out(pre, { quote: true }); }
     return out(pre, { submit: { shop: st.shop, city: st.city } });
   }
 
@@ -311,6 +341,7 @@ export function step(state, input, ctx) {
     return out(mainMenu(ctx, st, tr(lang, "langSet")));
   }
   if (!pick && LANGWORD.test(text)) return out([langMenu()]);
+  if (!pick && st.stage !== "shop" && LANGNAME[text.toLowerCase()]) return step(st, { kind: "pick", id: "l:" + LANGNAME[text.toLowerCase()] }, ctx);
 
   if (pick === "a:cancel" || CANCEL.test(text)) {
     st = keep(st);
@@ -322,7 +353,7 @@ export function step(state, input, ctx) {
     if (st.cart.length) return out([cartMenu(ctx, st, hello(ctx, lang) + " " + tr(lang, "pending"))]);
     st = keep(st);
     // Before a language is chosen: English, with the language buttons first.
-    if (firstTime) return out([langMenu(head), ...mainMenu(ctx, st)]);
+    if (firstTime && !onPage(ctx).length) return out([langMenu(head), ...mainMenu(ctx, st)]);
     return out(mainMenu(ctx, st, head));
   }
   const typedBrand = !pick && text && st.stage !== "qty" && st.stage !== "shop" ? findBrand(ctx, text) : null;
@@ -334,6 +365,7 @@ export function step(state, input, ctx) {
       return out([cartMenu(ctx, st, tr(lang, "oneBrand", { b: brandName(ctx, id) }))]);
     }
     st.brand = id; st.cat = ""; st.page = 0; st.stage = "product";
+    if (onPage(ctx).includes(id)) return out([pageMsg(ctx, lang)]);
     return out([productMenu(ctx, st)]);
   }
   if (pick.startsWith("c:")) {
@@ -353,21 +385,23 @@ export function step(state, input, ctx) {
   if (pick === "a:more") {
     st.cat = ""; st.page = 0; st.stage = "product";
     if (!st.brand) return out(mainMenu(ctx, st));
+    if (onPage(ctx).includes(st.brand)) return out([pageMsg(ctx, lang, "", "pageAgain")]);
     return out([productMenu(ctx, st)]);
   }
   if (pick === "a:send") {
     if (!st.cart.length) return out(st.brand ? [productMenu(ctx, st)] : mainMenu(ctx, st, tr(lang, "nothing")));
-    if (!ctx.party && !st.shop) {
+    if (!getsBill(ctx, st) && !st.shop) {
       st.stage = "shop";
       return out([{ type: "text", body: tr(lang, "askShop") }]);
     }
-    if (ctx.party) { st.stage = "confirm"; return out([], { quote: true }); }
+    if (getsBill(ctx, st)) { st.stage = "confirm"; return out([], { quote: true }); }
     return out([], { submit: { shop: st.shop, city: st.city } });
   }
   // Bill seen: Confirm order (or "yes" typed).
   if ((pick === "a:ok" || (YES.test(text) && st.stage === "confirm")) && st.cart.length) {
-    if (st.stage !== "confirm" && ctx.party) { st.stage = "confirm"; return out([], { quote: true }); }
+    if (st.stage !== "confirm" && getsBill(ctx, st)) { st.stage = "confirm"; return out([], { quote: true }); }
     st.quoted = st.stage === "confirm";
+    if (!ctx.party && !st.shop) { st.stage = "shop"; return out([{ type: "text", body: tr(lang, "askShop") }]); }
     return out([], { submit: { shop: st.shop, city: st.city } });
   }
 
@@ -400,7 +434,7 @@ export function step(state, input, ctx) {
   if (st.cart.length) return out([cartMenu(ctx, st)]);
   st = keep(st);
   const head = hello(ctx, lang) + " " + tr(lang, "welcome");
-  if (firstTime) return out([langMenu(head), ...mainMenu(ctx, st)]);
+  if (firstTime && !onPage(ctx).length) return out([langMenu(head), ...mainMenu(ctx, st)]);
   return out(mainMenu(ctx, st, head));
 }
 
@@ -451,6 +485,9 @@ export function apiBody(to, m) {
   if (m.type === "list") return { ...base, type: "interactive", interactive: { type: "list", body: { text: cut(m.body, 1024) },
     action: { button: cut(m.button, 20), sections: m.sections.map((s) => ({ title: cut(s.title, 24),
       rows: s.rows.slice(0, MAX_ROWS).map((r) => ({ id: cut(r.id, 200), title: cut(r.title, 24), ...(r.description ? { description: cut(r.description, 72) } : {}) })) })) } } };
+  if (m.type === "cta") return { ...base, type: "interactive", interactive: { type: "cta_url", body: { text: cut(m.body, 1024) },
+    ...(m.footer ? { footer: { text: cut(m.footer, 60) } } : {}),
+    action: { name: "cta_url", parameters: { display_text: cut(m.button, 20), url: m.url } } } };
   if (m.type === "catalog") return { ...base, type: "interactive", interactive: { type: "catalog_message", body: { text: cut(m.body, 1024) },
     ...(m.footer ? { footer: { text: cut(m.footer, 60) } } : {}),
     action: { name: "catalog_message", ...(m.thumb ? { parameters: { thumbnail_product_retailer_id: m.thumb } } : {}) } } };

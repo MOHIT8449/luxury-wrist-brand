@@ -3,6 +3,16 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## WhatsApp order: all products on one page; new number = grade C (26 Dec 2026)
+
+- Mohit: ordering in the chat one product at a time is too slow; show every SKU with its rate on one page like New PO. The number decides the rate: on one active party = that party's grade, on no party = grade C.
+- Flow: "Hi" to 99926 99905 sends one button (`cta_url`) to `wa-order.html#<key>`. Cases go to `POST /api/whatsapp?page=1` (`{a: open | rates | send}`, Edge Function `lwb-wa-order`, `page.js`). "send" puts the bill in the chat of the number that asked for the link; only Confirm order there makes the order. A new number is asked for shop name and area once, after Confirm.
+- `lwb_wa_order_page_setup.sql`: `lwb_wa_order_links` (hash of the key only, first phone that opens it, 3 hours, 10 bills), `lwb_wa_page_sheet` (all rates at the grade the cart gets), `lwb_new_customer_quote`, and `lwb_wa_order_quote` / `lwb_web_order_quote_web` now give a new number grade C. Do not run `lwb_web_order_grade_rate_setup.sql` again after it.
+- Grade C for a new number is the same at any weight. A party follows its own ladder (below 1.5 ton a C party gets CASE SALE). A party with no grade gets its last PO rate. A number on 2+ parties gets no rate.
+- `lwb_web_orders.quote` keeps the rates a new customer was shown; Website Orders shows the amount and Make PO fills them.
+- Tobacco brands (Rajnigandha) are not on the page; they keep the list chat. If the link or the button message fails, the list chat runs. Secret `WA_ORDER_PAGE=off` turns the page off. The page comes before the Meta catalog (`WA_CATALOG`), which shows one price to everyone and was refused on 26 Dec ("Products not found in FB catalog").
+- Tests: `tests/whatsapp-order/order-page.test.mjs`, `tests/web-order/order-page.test.mjs`.
+
 ## PO / Sales: one line on top; Rajnigandha Slips page removed (26 Dec 2026)
 
 - Mohit (voice): no separate Rajnigandha page, everything from PO / Sales; Pending delivery, Outstanding, the Salesman picker and the second "PO / Sales" name leave the header; search and + New PO stand next to the dates.
