@@ -21,12 +21,17 @@
  * English product list for Meta Commerce Manager (feed.js). With secret WA_CATALOG = "on", "Hi" sends WhatsApp's own
  * catalog; a cart sent from it is one order per brand. Without that secret the list chat runs as before.
  * Chat language: English first, English / हिंदी / ગુજરાતી buttons (kept in the session).
+ * Order page (26 Dec 2026, Mohit, lwb_wa_order_page_setup.sql + page.js): "Hi" sends a button to wa-order.html (all
+ * products, own rate; a new number gets grade C). The page calls POST ?page=1 {a: open | rates | send, t: link key, d: phone key}.
+ * "send" puts the bill in the chat of the number that asked for the link; the order is made only by Confirm order there.
+ * Secret WA_ORDER_PAGE = "off" goes back to the catalog / list chat.
  * Landing Rate (16 Dec 2026, lwb_wa_staff_landing_setup.sql + landing.js): Admin / Sales Head get today's landing,
  * base rate and margin as a photo card (same formula as rates.html); if the photo fails the same rates go as text.
  */
 import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { step, fresh, inputOf, apiBody, doneText, orderGroups, mainMenu, tr, billMsgs } from "./logic.js";
 import { feedCsv } from "./feed.js";
+import { pageLink, pageSkus, pageCart, pageState, pageCartOf } from "./page.js";
 import { staffStep, menu as staffMenu, reportReplies } from "./staff.js";
 import { landingRows, landingSvg, landingCaption, landingText } from "./landing.js";
 import { initWasm, Resvg } from "npm:@resvg/resvg-wasm@2.6.2";
@@ -134,6 +139,58 @@ function serverDb() {
   return createClient(serverUrl, serverSecret, { auth: { autoRefreshToken: false, persistSession: false } });
 }
 
+// The bill of a cart: one quote per brand (party's own grade; a new number gets grade C). null = quote failed.
+async function quoteCart(db: any, mobile: string, state: any) {
+  const quotes: any[] = [];
+  for (const g of orderGroups(state)) {
+    const q = await db.rpc("lwb_wa_order_quote", { p_mobile: mobile, p_items: g.items });
+    if (q.error) { console.error("quote", q.error.message); return null; }
+    quotes.push({ ...g, q: q.data });
+  }
+  return quotes;
+}
+
+// wa-order.html. The link key decides the number; nothing the page says about the customer or the rate is used.
+async function pageCall(db: any, body: any, send: (to: string, m: any) => Promise<boolean>) {
+  const a = String(body?.a || "");
+  if (!["open", "rates", "send"].includes(a)) return { error: "bad_request" };
+  const link = await db.rpc("lwb_wa_link_use", { p_token: String(body?.t || ""), p_device: String(body?.d || ""), p_send: a === "send" });
+  if (link.error) { console.error("page link", link.error.message); return { error: "server" }; }
+  if (!link.data?.mobile) return { error: link.data?.error || "expired" };
+  const mobile = link.data.mobile;
+  const cat = await db.rpc("lwb_web_catalog");
+  if (cat.error || !cat.data) { console.error("page catalog", cat.error?.message); return { error: "server" }; }
+  const sess = await db.from("lwb_wa_sessions").select("state,updated_at").eq("mobile", mobile).maybeSingle();
+  const old = sess.data?.state || fresh();
+  const stale = !!sess.data && Date.now() - Date.parse(sess.data.updated_at) > SESSION_HOURS * 3600e3;
+  const cart = a === "open" ? (stale ? [] : pageCartOf(old, cat.data)) : pageCart(cat.data, body.items);
+  if (a !== "send") {
+    const sheet = await db.rpc("lwb_wa_page_sheet", { p_mobile: mobile, p_items: cart.map((c: any) => ({ sku: c.sku, qty: c.qty })) });
+    if (sheet.error || !sheet.data) { console.error("page sheet", sheet.error?.message); return { error: "server" }; }
+    if (a === "rates") return { sheet: sheet.data };
+    const skus = pageSkus(cat.data);
+    const names = (cat.data.brands || []).filter((b: any) => skus.some((s: any) => s.brand === b.id)).map((b: any) => b.name);
+    return { sheet: sheet.data, brands: names, cart, skus: skus.map((s: any) => ({ name: s.name, category: s.category, pcs: s.pcs, unit: s.unit, kg: s.kg, img: s.img })) };
+  }
+  if (!cart.length) return { error: "empty" };
+  if (cart.length > 60) return { error: "too_many_products" };
+  const who = await db.rpc("lwb_wa_party", { p_mobile: mobile });
+  if (who.error) { console.error("page party", who.error.message); return { error: "server" }; }
+  const party = who.data?.count === 1 ? { name: who.data.name } : null;
+  const state: any = pageState(stale ? { ...fresh(), lang: old.lang || "" } : { ...fresh(), ...old }, cat.data, cart);
+  const quotes = await quoteCart(db, mobile, state);
+  if (!quotes) return { error: "server" };
+  const saved = await db.from("lwb_wa_sessions").upsert({ mobile, state, updated_at: new Date().toISOString() });
+  if (saved.error) { console.error("page session", saved.error.message); return { error: "server" }; }
+  for (const m of billMsgs({ catalog: cat.data, party }, state, quotes)) {
+    if (!(await send("91" + mobile, m))) {
+      await db.from("lwb_wa_sessions").upsert({ mobile, state: old, updated_at: sess.data?.updated_at || new Date().toISOString() });
+      return { error: "not_sent" };
+    }
+  }
+  return { ok: true };
+}
+
 Deno.serve(async (req) => {
   const url = new URL(req.url);
   // Product list for the WhatsApp catalog (Meta Commerce Manager reads it on a schedule). Public: same data as order.html.
@@ -155,18 +212,8 @@ Deno.serve(async (req) => {
 
   const raw = await req.text();
   if (raw.length > 200000) return new Response("Too large", { status: 413 });
-  const secret = Deno.env.get("WA_APP_SECRET") || "";
-  if (!secret) { console.error("WA_APP_SECRET not set: message ignored"); return new Response("ok"); }
-  if (!(await validSignature(raw, req.headers.get("x-hub-signature-256") || "", secret))) return new Response("Bad signature", { status: 401 });
-
-  let body: any;
-  try { body = JSON.parse(raw); } catch { return new Response("ok"); }
   const token = Deno.env.get("WA_ACCESS_TOKEN"), phoneId = Deno.env.get("WA_PHONE_NUMBER_ID");
-  const db = serverDb();
-  if (!token || !phoneId || !db) { console.error("WhatsApp order not configured"); return new Response("ok"); }
-  const catalogOn = /^(on|1|true|yes)$/i.test(Deno.env.get("WA_CATALOG") || "");
   const graph = Deno.env.get("WA_GRAPH_VERSION") || "v26.0";
-
   const send = async (to: string, m: any) => {
     const r = await fetch("https://graph.facebook.com/" + graph + "/" + phoneId + "/messages", {
       method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
@@ -175,6 +222,23 @@ Deno.serve(async (req) => {
     if (!r.ok) console.error("WhatsApp send failed", r.status, (await r.text()).slice(0, 300));
     return r.ok;
   };
+  if (url.searchParams.get("page") === "1") {
+    const json = (v: any) => new Response(JSON.stringify(v), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    const pdb = serverDb();
+    if (raw.length > 30000 || !pdb || !token || !phoneId) return json({ error: "server" });
+    try { return json(await pageCall(pdb, JSON.parse(raw), send)); }
+    catch (e) { console.error("order page", String(e).slice(0, 300)); return json({ error: "server" }); }
+  }
+  const secret = Deno.env.get("WA_APP_SECRET") || "";
+  if (!secret) { console.error("WA_APP_SECRET not set: message ignored"); return new Response("ok"); }
+  if (!(await validSignature(raw, req.headers.get("x-hub-signature-256") || "", secret))) return new Response("Bad signature", { status: 401 });
+
+  let body: any;
+  try { body = JSON.parse(raw); } catch { return new Response("ok"); }
+  const db = serverDb();
+  if (!token || !phoneId || !db) { console.error("WhatsApp order not configured"); return new Response("ok"); }
+  const catalogOn = /^(on|1|true|yes)$/i.test(Deno.env.get("WA_CATALOG") || "");
+  const pageOn = !/^(off|0|false|no)$/i.test(Deno.env.get("WA_ORDER_PAGE") || "");
 
   let catalog: any = null;
   for (const entry of body?.entry || []) {
@@ -246,7 +310,7 @@ Deno.serve(async (req) => {
           }
           const who = await db.rpc("lwb_wa_party", { p_mobile: mobile });
           const party = who.data && who.data.count === 1 ? { name: who.data.name } : null;
-          const ctx: any = { catalog, party, profileName: names.get(from) || "", catalogOn };
+          const ctx: any = { catalog, party, profileName: names.get(from) || "", catalogOn, pageOn };
           const sess = await db.from("lwb_wa_sessions").select("state,updated_at").eq("mobile", mobile).maybeSingle();
           let state = sess.data?.state || fresh();
           // Old session: start again, but keep the chosen language.
@@ -257,15 +321,10 @@ Deno.serve(async (req) => {
           let replies = r.replies;
           let next = r.state;
           if (r.quote) {
-            // Known party: its bill with its own grade rate and the weight first (lwb_web_order_grade_rate_setup.sql).
-            const quotes: any[] = [];
-            let qok = true;
-            for (const g of orderGroups(next)) {
-              const q = await db.rpc("lwb_wa_order_quote", { p_mobile: mobile, p_items: g.items });
-              if (q.error) { console.error("quote", q.error.message); qok = false; break; }
-              quotes.push({ ...g, q: q.data });
-            }
-            if (qok) replies = [...replies, ...billMsgs(ctx, next, quotes)];
+            // Its bill with its own rate and the weight first (lwb_web_order_grade_rate_setup.sql, lwb_wa_order_page_setup.sql).
+            const quotes = await quoteCart(db, mobile, next);
+            if (quotes) replies = [...replies, ...billMsgs(ctx, next, quotes)];
+            else if (!party && !next.shop) { next.stage = "shop"; replies = [...replies, { type: "text", body: tr(lang, "askShop") }]; }
             else r.submit = { shop: next.shop, city: next.city };   // quote not set up: send the order as before
           }
           if (r.submit) {
@@ -289,12 +348,18 @@ Deno.serve(async (req) => {
             else if (done.length) next = { ...next, cart: next.cart.filter((c: any) => badBrands.includes(c.brand || next.brand)) };   // keep only what did not go
           }
           await db.from("lwb_wa_sessions").upsert({ mobile, state: next, updated_at: new Date().toISOString() });
-          for (const m of replies) {
-            const ok = await send(from, m);
-            // Catalog not linked to this number yet (or Meta refused it): fall back to the list chat.
-            if (!ok && m.type === "catalog") {
+          for (const reply of replies) {
+            let m = reply;
+            if (m.type === "page") {
+              const t = await db.rpc("lwb_wa_link_new", { p_mobile: mobile });
+              if (t.error) console.error("page link", t.error.message);
+              m = t.data ? { ...m, type: "cta", url: pageLink(t.data) } : m;
+            }
+            const ok = m.type !== "page" && await send(from, m);
+            // Catalog not linked to this number yet, no page link, or Meta refused the message: fall back to the list chat.
+            if (!ok && ["catalog", "cta", "page"].includes(m.type)) {
               const st2 = { ...next, stage: "idle" };
-              const fb = mainMenu({ ...ctx, catalogOn: false }, st2);
+              const fb = mainMenu({ ...ctx, catalogOn: false, pageOn: false }, st2);
               for (const f of fb) await send(from, f);
               await db.from("lwb_wa_sessions").upsert({ mobile, state: st2, updated_at: new Date().toISOString() });
               break;
