@@ -5,6 +5,14 @@
 - Mohit: same rule as Coca-Cola. Since the slip ended (21 Dec) nobody checked the min rate of a Rajnigandha PO; 13 such POs were approved by the Sales Head.
 - `lwb_rajni_rate_ok_setup.sql` redefines `lwb_rate_po_punch`, `lwb_rate_po_route`, `lwb_rate_waiting`, `lwb_rate_approve`: a `direct_out` brand is on the normal check. Run it again after `lwb_cc_rate_limit_setup.sql`, `lwb_rate_approve_loaded_fix.sql` or `lwb_rajni_direct_out_setup.sql`. POs approved earlier are not touched. No page change. Test: `tests/cc-rate-limit`.
 
+## Godown location as a WhatsApp photo card (26 Dec 2026)
+
+- Mohit: send the godown location with a photo; a tap on the photo opens Google Maps. A normal WhatsApp photo cannot carry a link, so the photo is the link card of `https://luxurywristbrand.com/godown`.
+- `godown.html` (public, not in Google): Open Graph tags + `og-godown.jpg` (1200x630, under 300 KB), then JavaScript opens Google Maps once per tab. Never turn it into a 301 / 302 or a meta refresh: WhatsApp would show Google's card. No address on the photo, so an address change needs only the page text.
+- WhatsApp keeps a card per link. After changing the photo, use a new file name for it.
+- Its Maps link is the home page one (`mf5Y8...`). `wa-share.js` and the truck driver messages use another one (`ymaoB...`); both open the same Google place (checked 26 Dec 2026).
+- Tests: `tests/godown-link/godown-link.test.mjs`.
+
 ## Bill pending / Bill made for the sales side (26 Dec 2026)
 
 - Mohit: the two bill tabs of PO / Sales must also show on the sales side. They were built for Admin and Accounts only (`CAN_BILL`), so a Sales Head never had them; not a fault of the new top line (#996).
