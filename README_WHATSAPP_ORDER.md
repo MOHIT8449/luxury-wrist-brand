@@ -64,3 +64,11 @@ the amount, the total weight (e.g. "705 kg (0.7 ton)") and, when a bigger order 
 better rate". It taps **Confirm order** and the PO is made at the same rates. The rate is picked like New PO: the party's grade,
 then down the ladder by weight / pallets (Rate & Scheme > Slab Rate). The website order page shows the same after the WhatsApp code.
 Needs `lwb_web_order_grade_rate_setup.sql` (applied by the Supabase apply workflow on merge). New numbers see the weight only.
+
+## Order page: all products at once (26 Dec 2026)
+
+"Hi" sends one button, **Open order page**: every Coca-Cola product with its rate on one page. The customer fills the cases and taps
+Send order, the bill comes in the chat, and **Confirm order** there places it. A number in Party Master gets its own grade's rate; a
+new number gets grade C and is asked for the shop name and area once. A link works 3 hours, on the first phone that opens it.
+Rajnigandha stays in the chat (type "Rajnigandha"). Nothing to set up in Meta. To go back to the old chat, add the Supabase Edge
+Function secret `WA_ORDER_PAGE` = `off`.
