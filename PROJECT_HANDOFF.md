@@ -2,6 +2,16 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## PO / Sales: one line on top; Rajnigandha Slips page removed (26 Dec 2026)
+
+- Mohit (voice): no separate Rajnigandha page, everything from PO / Sales; Pending delivery, Outstanding, the Salesman picker and the second "PO / Sales" name leave the header; search and + New PO stand next to the dates.
+- `warehouse-orders.html` `poTopRow()` moves the title menu, last update, search and + New PO into the breadcrumb row that `erp-shell.js` draws (`.erp-bc.po-top`, style in `po-fk-orders.css`). Phone: two lines, New PO stays in the bottom bar. Pending delivery is still on the PO Dashboard, Outstanding in Ledger & Outstanding, sales person in the column filter and in search.
+- The yellow strip counted approved Rajnigandha POs without transport, and its page could no longer give a driver (`lwb_quick_slips` refuses new slips since 21 Dec). Now: tab "Rajnigandha Transport N" next to Transport while another brand is picked (`otherBrandTab`, any `direct_out` brand, Admin / Sales Head); a tap picks the brand and opens those POs.
+- `quick-slip.html` only forwards old links (bells, bookmarks) to the same PO. `RATE_APPROVAL` bells and pushes open `warehouse-orders.html?rate=`. Older Rajnigandha POs still waiting for a rate OK show ₹ Rate OK to Admin on their row.
+- Old slips (273, last 21 Dec): tables and functions unchanged. Track shows the slip's driver and vehicle; Print PO gives the same 3 inch slip (the 2 inch choice and the "Reprint N" line are gone).
+- Known gap, not changed here: a Rajnigandha PO below the min rate is not sent to Admin (`lwb_rate_po_route` skips the brand).
+- Tests: `tests/po-top-row`; `tests/trip-print/first-slip.js` keeps the first slip's lines.
+
 ## Production checks from a reel of 30 prompts (26 Dec 2026)
 
 - Mohit sent a reel ("make your vibe-coded app production ready"). Each point was checked against the code, the live database and logs; only what was missing and useful was built.
