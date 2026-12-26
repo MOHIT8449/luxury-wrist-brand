@@ -6,6 +6,14 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## WhatsApp order page: details of a new number at the top, asked once (26 Dec 2026)
+
+- Mohit: a first-time customer must give mobile, firm, name, area and address on the page itself; once served, the number is known. `lwb_wa_customer_details_setup.sql`: table `lwb_wa_customers` (service role only), `lwb_web_orders.address`.
+- `wa-order.html`: five boxes on top for a number on no active party; Send order does not go without them (checked again in `pageDetails`, page.js). The mobile is the WhatsApp number, shown and locked, never taken from the page. Next time: one line with Edit.
+- An old bill confirmed without details (`ctx.needDetails`) gets the page button instead of the shop question. The question stays for brands outside the page (Rajnigandha) and when the page is off.
+- Make PO > + New Party is filled from the order. `lwb_web_order_done` puts contact name and area on the party with the same mobile (empty boxes only). From then on the number is a known party.
+- Never re-run `lwb_web_order_setup.sql` or `lwb_wa_order_page_setup.sql` after this file.
+
 ## WhatsApp order: "Hi" always starts fresh, chat closes after 5 minutes (26 Dec 2026)
 
 - Mohit's test phone sent "Hi" while the old chat waited for a number of cases and got "Type only the number of cases". A greeting (`GREET`) now starts again at every step, and a product list sent before the order page opens the page.

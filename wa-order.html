@@ -12,7 +12,8 @@
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/montserrat-latin-5.3.1.woff2" crossorigin>
 <style>
 /* Order page opened from the WhatsApp chat (Mohit, 26 Dec 2026): every product with its rate on one page.
-   The key after # says whose order it is; the page never sends a mobile or a rate. Bill and Confirm order are in the chat. */
+   The key after # says whose order it is; the page never sends a mobile or a rate.
+   A new number fills its details at the top once. Bill and Confirm order are in the chat. */
 @font-face{font-family:"Montserrat";font-style:normal;font-weight:400 700;font-display:swap;src:url("/assets/fonts/montserrat-latin-5.3.1.woff2") format("woff2")}
 :root{color-scheme:light;--navy:#102947;--org:#ff6a13;--orgi:#b84300;--mut:#5b6b80;--ln:#dbe1e9;--grn:#157347}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -37,6 +38,14 @@ h2{margin:0;background:#f1f4f7;font-size:13px;padding:6px 10px;display:flex;just
 .q button{width:32px;height:42px;border:0;background:#f1f4f7;font-size:19px;font-weight:700;padding:0}.q input{width:39px;border:0;text-align:center;font-size:16px;font-weight:800;padding:0;background:none}.q input::placeholder{color:#b6c1ce;font-weight:500}
 .bar{position:fixed;inset:auto 0 0;background:#0b1e36;color:#fff;padding-block:9px;z-index:9}.bar>div{display:flex;gap:10px;align-items:center}.bar p{margin:0;flex:1;font-size:12.5px;color:#cbd6e3;line-height:1.35}.bar strong{display:block;font-size:18px;color:#fff}.bar em{font-style:normal;color:#ffb385}
 .go{border:0;border-radius:11px;background:var(--org);color:#0b1e36;font-weight:800;height:48px;padding:0 20px;flex:none}.go:disabled{opacity:.45}
+.me{border:1.5px solid var(--org);border-radius:11px;margin-top:10px;padding:9px 10px 11px;background:#fffaf6}
+.me h2{background:none;padding:0 0 7px;font-size:14px;gap:8px}.me h2 span{font-weight:500;font-size:12.5px;color:var(--mut);text-align:right}
+.me form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.6fr);gap:8px}
+.me label{font-size:12.5px;font-weight:600}.me input{display:block;width:100%;height:42px;margin-top:3px;border:1.5px solid var(--ln);border-radius:9px;padding:0 10px;font-size:16px;font-weight:600;background:#fff}
+.me input[readonly]{background:#eaf5ee;border-color:#b9dcc6;color:var(--grn);font-weight:700}.me .bad{border-color:#c2261a;background:#fff1ef}
+.me.ok{border:1px solid var(--ln);background:#fff;padding:8px 10px;display:flex;gap:10px;align-items:center}.me.ok p{margin:0;flex:1;font-size:12.5px;color:var(--mut);line-height:1.35;overflow-wrap:anywhere}.me.ok b{color:var(--navy);font-size:14px}
+.me.ok button{border:1px solid var(--ln);background:#f1f4f7;border-radius:9px;height:38px;padding:0 14px;font-size:13px;font-weight:700;flex:none}
+@media(max-width:900px){.me form{grid-template-columns:repeat(2,minmax(0,1fr))}.me .w{grid-column:1/-1}}
 .none{padding:20px;color:var(--mut)}
 @media(max-width:640px){.tl .wrap{flex-wrap:wrap}.tl input{flex:1 1 100%}.cats{flex:1 1 100%}.hd .r{font-size:12px}section{scroll-margin-top:112px}}
 .msg{max-width:440px;margin:12vh auto 0;padding:0 20px;text-align:center}.msg h1{font-size:22px;line-height:1.25;margin:0 0 8px}.msg p{margin:0 0 18px;color:var(--mut)}
@@ -49,6 +58,7 @@ h2{margin:0;background:#f1f4f7;font-size:13px;padding:6px 10px;display:flex;just
 <main id="msg" class="msg" role="status"><h1>Opening your order page…</h1></main>
 <main id="page" hidden>
   <div class="hd"><div><div><b id="nm"></b><span>Rate per case, today</span></div><div class="r" id="br"></div></div></div>
+  <div class="wrap" id="meBox" hidden></div>
   <div class="tl"><div class="wrap"><input id="find" type="search" placeholder="Search: 250ml, Maaza" aria-label="Search product"><div class="cats" id="cats"></div></div></div>
   <div class="wrap grid" id="grid"></div>
   <div class="bar"><div class="er" id="er" role="alert" hidden></div><div><p id="sum" aria-live="polite"></p><button type="button" class="go" id="go" disabled>Send order</button></div></div>
@@ -63,10 +73,10 @@ const key=location.hash.slice(1),DRAFT="lwbWaCart";
 // This phone's own secret: the link works only on the first phone that opens it.
 let dev=store.get("lwbWaPhone");
 if(!/^[0-9a-f]{64}$/.test(dev)){dev=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,"0")).join("");store.set("lwbWaPhone",dev)}
-let skus=[],by=new Map(),cats=[],cart={},sheet={rates:{}},busy=false,seq=0,timer=0;
+let skus=[],by=new Map(),cats=[],cart={},sheet={rates:{}},me=null,mobile="",busy=false,seq=0,timer=0;
 
-async function call(a,items){
-  const r=await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({a,t:key,d:dev,items})});
+async function call(a,items,c){
+  const r=await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({a,t:key,d:dev,items,c})});
   const j=await r.json();
   if(j.error){const e=new Error(j.error);e.code=j.error;throw e}
   return j;
@@ -86,6 +96,25 @@ const unit=(s,n)=>(/box/i.test(s.unit||"")?"box":"case")+(n===1?"":/box/i.test(s
 const mrpRe=/\s*MRP\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*(?:\/-)?/i;
 const ini=n=>n.replace(mrpRe,"").split(/\s+/).filter(w=>/^[A-Z]{3,}$/i.test(w)&&!/^can$/i.test(w)).map(w=>w[0]).slice(0,2).join("").toUpperCase()||"•";
 
+// Details of a new number: all needed, asked once. The mobile is the WhatsApp number, so it can not be changed here.
+const FIELDS=[["name","Your name",2,60,"name"],["firm","Firm / shop name",2,100,"organization"],["area","Area",2,60,"address-level3"],["address","Full address",5,200,"street-address"]];
+const okField=(f,v)=>{v=String(v||"").trim();return v.length>=f[2]&&/\p{L}/u.test(v)&&!/(https?:\/\/|www\.)/i.test(v)};
+const meOk=()=>!me||FIELDS.every(f=>okField(f,me[f[0]]));
+function drawMe(edit){
+  const b=$("meBox");b.hidden=!me;if(!me)return;
+  $("nm").textContent=!edit&&me.firm||"New customer";
+  b.innerHTML=edit?'<div class="me"><h2>Your details<span>All needed, only once</span></h2><form autocomplete="on"><label>Mobile ✓ WhatsApp<input readonly value="'+esc(mobile)+'"></label>'+
+    FIELDS.map(f=>'<label'+(f[0]==="address"?' class="w"':"")+">"+f[1]+' *<input data-f="'+f[0]+'" maxlength="'+f[3]+'" autocomplete="'+f[4]+'" enterkeyhint="next" value="'+esc(me[f[0]]||"")+'"></label>').join("")+"</form></div>"
+    :'<div class="me ok"><p><b>'+esc(me.firm)+"</b> · "+esc(me.name)+" · "+esc(mobile)+"<br>"+esc(me.address)+", "+esc(me.area)+'</p><button type="button" id="edit">Edit</button></div>';
+}
+function askMe(){
+  if(!document.querySelector(".me form"))drawMe(true);
+  let first=null;
+  FIELDS.forEach(f=>{const i=document.querySelector('[data-f="'+f[0]+'"]'),bad=!okField(f,me[f[0]]);i.classList.toggle("bad",bad);i.setAttribute("aria-invalid",bad);if(bad&&!first)first=i});
+  scrollTo(0,0);if(first)first.focus({preventScroll:true});
+  $("er").textContent="Fill your details at the top first.";$("er").hidden=false;
+}
+function keepDraft(){store.set(DRAFT,JSON.stringify({k:key.slice(0,12),cart,me}))}
 function draw(){
   $("cats").innerHTML=cats.length>1?cats.map((c,i)=>'<button type="button" data-c="'+i+'">'+esc(c)+"</button>").join(""):"";
   $("grid").innerHTML=cats.map((c,i)=>{
@@ -122,18 +151,20 @@ function ask(){
 function set(name,v){
   const q=Math.max(0,Math.min(5000,parseInt(v,10)||0));
   if(q)cart[name]=q;else delete cart[name];
-  $("er").hidden=true;store.set(DRAFT,JSON.stringify({k:key.slice(0,12),cart}));up();ask();
+  $("er").hidden=true;keepDraft();up();ask();
 }
 async function send(){
   if(busy||!list().length)return;
+  if(!meOk()){askMe();return}
   busy=true;$("go").disabled=true;$("go").textContent="Sending…";$("er").hidden=true;
   try{
-    await call("send",list());
+    await call("send",list(),me||undefined);
     store.del(DRAFT);clearTimeout(timer);seq++;scrollTo(0,0);
     say("One last step","Your bill is on WhatsApp. Tap Confirm order there to place the order.",'<a href="'+CHAT+'">Open WhatsApp</a>');
     $("msg").insertAdjacentHTML("afterbegin",'<div class="tick">✓</div>');
   }catch(e){
     if(WHY[e.code]){fail(e);return}
+    if(e.code==="details"){if(!me){location.reload();return}askMe();return}
     $("er").textContent=e.code==="not_sent"?"WhatsApp did not take the bill. Send Hi on WhatsApp and try again.":e.code==="too_many_products"?"Please send up to 60 products in one order.":"The order did not go. Check your internet and tap again.";
     $("er").hidden=false;
   }finally{busy=false;$("go").textContent="Send order";up()}
@@ -143,10 +174,12 @@ document.addEventListener("click",e=>{
   if(b.dataset.d){const n=b.closest(".s").dataset.n;if(document.activeElement.matches("input"))document.activeElement.blur();set(n,(cart[n]||0)+Number(b.dataset.d))}
   else if(b.dataset.c)$("c"+b.dataset.c).scrollIntoView();
   else if(b.id==="go")send();
+  else if(b.id==="edit")drawMe(true);
 });
 document.addEventListener("input",e=>{
   const row=e.target.closest(".s");
   if(row){const v=e.target.value.replace(/\D/g,"");if(v!==e.target.value)e.target.value=v;set(row.dataset.n,v);return}
+  if(e.target.dataset.f){me[e.target.dataset.f]=e.target.value;e.target.classList.remove("bad");e.target.removeAttribute("aria-invalid");$("er").hidden=true;keepDraft();return}
   if(e.target.id!=="find")return;
   const w=e.target.value.toLowerCase().split(/\s+/).filter(Boolean);let any=false;
   document.querySelectorAll("section").forEach((s,i)=>{let k=false;
@@ -157,6 +190,7 @@ document.addEventListener("input",e=>{
 document.addEventListener("focusin",e=>{if(e.target.matches(".q input"))e.target.select()});
 document.addEventListener("focusout",e=>{const r=e.target.closest&&e.target.closest(".s");if(r&&e.target.matches("input"))e.target.value=cart[r.dataset.n]||""});
 document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&e.target.dataset.f){e.preventDefault();const a=[...document.querySelectorAll("[data-f]")],n=a[a.indexOf(e.target)+1];if(n)n.focus();else e.target.blur();return}
   if(e.key!=="Enter"||!e.target.matches(".q input"))return;
   const a=[...document.querySelectorAll(".s:not([hidden]) .q input")],n=a[a.indexOf(e.target)+1];if(n)n.focus();else e.target.blur();
 });
@@ -172,11 +206,12 @@ addEventListener("hashchange",()=>location.reload());
     cats=[...new Set(skus.map(s=>s.category))].sort((x,y)=>size(x)-size(y));
     sheet=r.sheet;
     // A bill already in the chat (Change) wins; else what was typed on this same link before the page closed.
-    let old={};try{const d=JSON.parse(store.get(DRAFT));if(d&&d.k===key.slice(0,12))old=d.cart||{}}catch(e){}
+    let old={},typed=null;try{const d=JSON.parse(store.get(DRAFT));if(d&&d.k===key.slice(0,12)){old=d.cart||{};typed=d.me}}catch(e){}
+    if(r.mobile){mobile=r.mobile;me={...(r.details||{}),...(typed||{})}}
     for(const [n,q] of r.cart.length?r.cart.map(c=>[c.sku,c.qty]):Object.entries(old))if(by.has(n)&&Number.isInteger(q)&&q>0&&q<=5000)cart[n]=q;
     $("nm").textContent=sheet.party||"New customer";
     $("br").innerHTML=esc(r.brands.join(", "))+"<br>"+skus.length+" products";
-    draw();$("msg").hidden=true;$("page").hidden=false;up();
+    draw();$("msg").hidden=true;$("page").hidden=false;drawMe(!meOk());up();
     if(list().length)ask();
   }catch(e){fail(e)}
 })();
