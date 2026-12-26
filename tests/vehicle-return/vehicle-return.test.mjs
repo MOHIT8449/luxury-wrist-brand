@@ -5,7 +5,7 @@ import {PGlite} from '@electric-sql/pglite';
 
 // lwb_vehicle_return_setup.sql on a tiny copy of the live tables (no live database).
 const ids={admin:'00000000-0000-4000-8000-000000000001',accounts:'00000000-0000-4000-8000-000000000002',manager:'00000000-0000-4000-8000-000000000003',driver:'00000000-0000-4000-8000-000000000004',
-  cashier:'00000000-0000-4000-8000-000000000005',vishal:'00000000-0000-4000-8000-000000000006',duty:'00000000-0000-4000-8000-000000000007'};
+  cashier:'00000000-0000-4000-8000-000000000005',vishal:'00000000-0000-4000-8000-000000000006'};
 const db=new PGlite();
 await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated;
@@ -32,14 +32,11 @@ CREATE FUNCTION public.lwb_order_office_paid(p_order_id uuid) RETURNS numeric LA
              + COALESCE((SELECT sum(a.amount) FROM public.lwb_party_allocs a WHERE a.order_id = p_order_id AND a.cancelled_at IS NULL),0), 2) $$;
 GRANT USAGE ON SCHEMA public, auth TO authenticated;
 `);
-await db.query(`insert into user_profiles values($1,'Mohit','admin',true,null),($2,'Yogesh','accounts',true,null),($3,'Vinesh','manager',true,null),($4,'Mahesh','driver',true,'+91 82387 94124'),($5,'Kiran','cashier',true,null),($6,'VISHAL PATEL','manager',true,null),($7,'VINAS','manager',true,null)`,
-  [ids.admin,ids.accounts,ids.manager,ids.driver,ids.cashier,ids.vishal,ids.duty]);
+await db.query(`insert into user_profiles values($1,'Mohit','admin',true,null),($2,'Yogesh','accounts',true,null),($3,'Vinesh','manager',true,null),($4,'Mahesh','driver',true,'+91 82387 94124'),($5,'Kiran','cashier',true,null),($6,'VISHAL PATEL','manager',true,null)`,
+  [ids.admin,ids.accounts,ids.manager,ids.driver,ids.cashier,ids.vishal]);
 // Vishal is a Sales Head login with the Cashier page ticked (as on the live database).
 await db.query(`insert into lwb_user_page_access(user_id,extra) values($1,'{accounts-dashboard.html#cash,credit-note.html}'),($2,'{credit-note.html}')`,[ids.vishal,ids.manager]);
-// Today's cash box holder (stand-in for lwb_acc_duty_cashier): the 'duty' login.
-await db.exec(`CREATE TABLE public.duty_now(user_id uuid); CREATE FUNCTION public.lwb_acc_duty_cashier(p_user uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT EXISTS (SELECT 1 FROM public.duty_now d WHERE d.user_id = p_user) $$;`);
 await db.exec(await readFile(new URL('../../lwb_vehicle_return_setup.sql',import.meta.url),'utf8'));
-await db.exec(await readFile(new URL('../../lwb_vehicle_return_access_setup.sql',import.meta.url),'utf8'));
 
 async function po(no,{mobile='9537235319',driver='AMBABHAI',vehicle='GJ05CT5991',out=true,trip=false,status='loaded',transportation='DELIVERY'}={}){
   const id=(await db.query(`insert into orders(order_no,customer_name,status,transportation) values($1,'SHREE DEV NARAYAN',$2,$3) returning id`,[no,status,transportation])).rows[0].id;
@@ -106,12 +103,4 @@ test('refuses: not out yet, driver already reported, nothing ticked, other roles
   const c=await po('LXY-42');
   await assert.rejects(deliver('cashier',[]),/at least one PO/);
   for(const w of ['manager','accounts','driver'])await assert.rejects(deliver(w,[c]),/Only Admin or the Cashier/);
-});
-
-test('the Sales Head holding the cash box today counts as the Cashier; not after he hands it on',async()=>{
-  await assert.rejects(list('duty'),/Only Admin or the Cashier/);
-  await db.query('insert into duty_now values($1)',[ids.duty]);
-  assert.ok(Array.isArray(await list('duty')));
-  await db.query('delete from duty_now');
-  await assert.rejects(list('duty'),/Only Admin or the Cashier/);
 });

@@ -506,6 +506,9 @@
   // gets the Cashier page as if Admin had ticked it (lwb_acc_duty_cashier_setup.sql, lwb_acc_on_duty()).
   // It goes away by itself when he hands the box on and the next person presses Received ✓.
   const DUTY_KEY="lwbDutyCash",DUTY_PAGES=["accounts-dashboard.html#cash","party-billing.html#cash","sales-return.html","vehicle-return.html"];
+  // Assigned in the morning (Mohit, 26 Dec 2026, lwb_acc_cashier_duty_setup.sql): the assigned person has it at once, and the
+  // permanent Cashier page tick of another Sales Head rests that day (rest).
+  const dutyRest=()=>{try{const c=JSON.parse(localStorage.getItem(DUTY_KEY)||"null");const sid=sessionUid();return !!(c&&c.rest&&!c.on&&(!sid||c.uid===sid))}catch(e){return false}};
   function dutyInfo(){
     try{const c=JSON.parse(localStorage.getItem(DUTY_KEY)||"null");const sid=sessionUid();if(c&&c.on&&(!sid||c.uid===sid))return c}catch(e){}
     return null;
@@ -513,6 +516,7 @@
   const onDuty=()=>!!dutyInfo();
   // The Cashier page tick (accounts-dashboard.html#cash) brings Vehicle Return with it (Mohit, 25 Dec 2026).
   function extraPages(){const c=access();let x=c&&Array.isArray(c.extra)?c.extra:[];
+    if(dutyRest())x=x.filter(h=>h!=="accounts-dashboard.html#cash"&&h!=="party-billing.html#cash");
     if(x.includes("accounts-dashboard.html#cash"))x=x.concat(["vehicle-return.html","sales-return.html"].filter(h=>!x.includes(h)));
     return onDuty()?x.concat(DUTY_PAGES.filter(h=>!x.includes(h))):x}
   // hide:1 pages (Cashbook) are never listed in the menu, search or dashboard; they open only
@@ -798,7 +802,7 @@
     brandTop(top,role);
     dateTop(top,role);
     slimTop(top,role,page,opts);
-    refreshAccess(role).then(changed=>{
+    const access=()=>refreshAccess(role).then(changed=>{
       if(!changed)return;
       if(blocked(role,page,hiddenPages()))return;
       groups=menuForMe(role);flat=groups.flatMap(g=>g.items.map(i=>({...i,g:g.group})));drawSide();drawQuick();corp(top,side,groups,isActive,role,page,title,group,opts);
@@ -806,6 +810,7 @@
       pageTabs(page,role);
       document.dispatchEvent(new CustomEvent("erp:access"));
     });
+    access();document.addEventListener("erp:duty",access);   // assigned / changed as today's cashier while this page is open
     return {menu:groups};
   }
 
@@ -1206,8 +1211,8 @@
       try{localStorage.setItem(ACCESS_KEY,JSON.stringify({uid:user.id,hidden,extra}))}catch(e){}
       // Sales Head: is he today's cashier (holds the cash box)? No SQL yet / error = no.
       if(String(role||mountedRole||"").toLowerCase()==="manager"){
-        let d=null;try{const x=await c.rpc("lwb_acc_on_duty");d=!x.error&&x.data&&x.data.on_duty?x.data:null}catch(e){}
-        try{localStorage.setItem(DUTY_KEY,JSON.stringify({uid:user.id,on:!!d,since:d&&d.since,amount:d&&d.amount}))}catch(e){}
+        let d=null,rest=false;try{const x=await c.rpc("lwb_acc_on_duty");d=!x.error&&x.data&&x.data.on_duty?x.data:null;rest=!!(!x.error&&x.data&&x.data.rest)}catch(e){}
+        try{localStorage.setItem(DUTY_KEY,JSON.stringify({uid:user.id,on:!!d,rest,since:d&&d.since,amount:d&&d.amount}))}catch(e){}
       }else{try{localStorage.removeItem(DUTY_KEY)}catch(e){}}
       return JSON.stringify([hiddenPages(),extraPages()])!==before;
     }catch(e){return false}
@@ -1392,7 +1397,7 @@
       if(!["admin","manager"].includes(role))return;
       const c=window.__lwbBellClient;if(!c)return;
       await new Promise(r=>setTimeout(r,4000));
-      if(!window.LWBGateNag)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="gate-duty-nag.js?v=20261216sz";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBGateNag)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="gate-duty-nag.js?v=20261226cd";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       window.LWBGateNag.init({db:c,role});
     }catch(e){}
   }
@@ -1439,6 +1444,7 @@
     try{
       if(!CHIP_ROLES.includes(role))return;
       const c=window.__lwbBellClient;if(!c)return;
+      let dutyMe=null;
       const draw=async()=>{
         // Cashier = latest receiver who is not Admin (Admin only keeps the cash at night, lwb_acc_cashier_admin_safe_setup.sql).
         let S=null,CS=[],HS=[];
@@ -1454,7 +1460,9 @@
         if(!CS.length&&!HS.length){if(el)el.remove();return}
         if(!el){el=document.createElement("a");el.className="erp-cashier";const u=top.querySelector(".erp-user");if(!u)return;u.prepend(el)}
         const first=a=>a.map(h=>String(h.name||"").split(/\s+/)[0]).join(" + "),ids=a=>a.map(h=>h.id).sort().join();
-        const me=CS.some(h=>h.id===S.me),t=v=>v?new Date(v).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"}):"";
+        const me=CS.some(h=>h.id===S.me);
+        if(role==="manager"&&me!==dutyMe){dutyMe=me;if(me!==onDuty())document.dispatchEvent(new CustomEvent("erp:duty"))}
+        const t=v=>v?new Date(v).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"}):"";
         const apart=HS.length&&ids(HS)!==ids(CS);   // cash kept by someone else (Admin at night)
         el.classList.toggle("me",me);
         el.replaceChildren(document.createTextNode("💼 "));const lb=document.createElement("small");lb.textContent="Cashier:";const nm=document.createElement("b");
@@ -1464,12 +1472,17 @@
           (apart?"\nCash box with "+HS.map(h=>h.name).join(" + ")+" since "+t(HS[0].since):"")+(S.pending?"\nHanding to "+S.pending+" · waiting":"");
         el.setAttribute("aria-label",el.title);
         if(me||["admin","accounts","cashier"].includes(role))el.href="accounts-dashboard.html#cash";else el.removeAttribute("href");
+        // Admin / Sales Head: tap = see or change today's cashier (gate-duty-nag.js)
+        if((role==="admin"||role==="manager"&&!me)&&!vaOn()){const ask=e=>{if(!window.LWBGateNag||!LWBGateNag.cashier)return;e.preventDefault();LWBGateNag.cashier()};el.setAttribute("role","button");el.tabIndex=0;el.style.cursor="pointer";
+          el.onclick=ask;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")ask(e)};el.title+="\nTap to assign / change"}
+        else{el.removeAttribute("role");el.removeAttribute("tabindex");el.style.cursor="";el.onclick=el.onkeydown=null}
         if(S.pending)cashAsk(c,role,draw);
       };
       await draw().catch(e=>{const x=document.createElement("a");x.className="erp-cashier";x.textContent="💼 ⚠ "+String(e&&e.message||e).slice(0,70);const u=top.querySelector(".erp-user");if(u)u.prepend(x)});setInterval(()=>{if(!document.hidden)draw().catch(()=>{})},60000);
       document.addEventListener("visibilitychange",()=>{if(!document.hidden)draw().catch(()=>{})});
       // live (Mohit 28 Nov 2026): a cash handover saved on another phone shows here at once (popup for the taker)
-      let lt=0;addEventListener("erp-live",e=>{const n=(e.detail&&e.detail.t)||[];if(n.some(x=>/shift/.test(x))){clearTimeout(lt);lt=setTimeout(()=>{if(!document.hidden)draw().catch(()=>{})},400)}});
+      document.addEventListener("erp:cashier",()=>draw().catch(()=>{}));
+      let lt=0;addEventListener("erp-live",e=>{const n=(e.detail&&e.detail.t)||[];if(n.some(x=>/shift|cduty/.test(x))){clearTimeout(lt);lt=setTimeout(()=>{if(!document.hidden)draw().catch(()=>{})},400)}});
     }catch(e){}
   }
 
