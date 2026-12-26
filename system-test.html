@@ -49,6 +49,10 @@
     .st-num.r{color:#a1121f}.st-num.g{color:#13623a}.st-num.a{color:#9a5b00}
     .st-why{color:#a1121f;font-size:12.5px}.mut{color:#6b7785;font-size:12px}
     .st-lab,.st-m{display:none}
+    .st-err summary{padding:8px 10px;font-weight:700;font-size:13px;cursor:pointer}
+    .st-err .e{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:6px 10px;border-top:1px solid #eef1f4;font-size:13px}
+    .st-err .e>div{min-width:0;overflow-wrap:anywhere}.st-err .e small{display:block;color:#6b7785;font-size:11.5px}
+    .st-err .e .st-num{color:#a1121f;white-space:nowrap}
     .st-runs .st-run{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,64px) 90px;gap:0 10px;padding:6px 8px;border-top:1px solid #eef1f4;font-size:13px;cursor:pointer;align-items:center}
     .st-runs .st-run.h{border-top:0;background:#f7f8fa;color:#556;font-size:11.5px;font-weight:600;cursor:default}
     .st-runs .st-run.cur{background:#fff3eb}
@@ -81,6 +85,7 @@
     <div class="st-tiles" id="tiles"></div>
     <div class="st-areas" id="areas"></div>
     <div class="st-tabs" id="tabs"></div>
+    <details class="st-card st-err" id="errs" hidden><summary></summary><div id="errRows"></div></details>
     <div class="st-card"><div class="st-r h"><div>Result</div><div>Test</div><div>Role</div><div>Expected</div><div>Actual</div><div>Reason</div></div><div id="rows"></div></div>
   </main>
   <script>
@@ -135,6 +140,13 @@
           '<div class="st-num g">'+x.pass+'</div><div class="st-num'+(x.fail?' r':'')+'">'+x.fail+'</div><div class="st-num'+(x.warn?' a':'')+'">'+x.warn+'</div>'+
           '<div class="c-link">'+(x.run_url?'<a href="'+esc(x.run_url)+'" target="_blank" rel="noopener noreferrer">Open ↗</a>':'')+'</div></div>').join("");
     }
+    // Script errors on staff screens, last 7 days (erp-care.js -> lwb_page_trouble).
+    async function loadErrs(){
+      const {data:d,error}=await client.rpc("lwb_page_trouble_list");if(error)return;
+      const l=d||[],box=el("errs");box.hidden=false;
+      box.querySelector("summary").textContent="Errors on staff screens, last 7 days: "+(l.length||"none");
+      el("errRows").innerHTML=l.map(x=>'<div class="e"><div><b>'+esc(x.page)+'</b> · '+esc(x.message)+'<small>'+esc([String(x.roles||"").split(", ").map(r=>ROLE[r]||r).join(", "),x.phone?"Phone":"",x.place].filter(Boolean).join(" · "))+'</small></div><div class="st-num">'+Number(x.times)+' ×<small>'+esc(when(x.last_at))+'</small></div></div>').join("");
+    }
     async function load(id){
       msg("");
       const {data:d,error}=await client.rpc("lwb_system_test_runs",{p_limit:60,p_id:id||null});
@@ -151,7 +163,7 @@
     (async()=>{
       const me=await S.start(["admin"]);if(!me)return;
       el("loading").hidden=true;el("page").hidden=false;
-      load();
+      load();loadErrs();
     })();
   </script>
 </body>
