@@ -150,3 +150,31 @@ test('Rate OK on a slip PO that is already loaded: only the rate OK, PO leaves t
   assert.equal((await db.query('select status from lwb_rate_approvals where order_id=$1',[o])).rows[0].status,'APPROVED');
   assert.equal((await run('admin','select public.lwb_rate_waiting() v')).rows[0].v.some(x=>x.order_id===o),false);
 });
+
+// Since 21 Dec 2026 Rajnigandha has no slip (direct_out): lwb_rajni_rate_ok_setup.sql puts it on the normal check.
+test('Rajnigandha without a slip (direct_out): below min goes to Admin, his OK approves the PO, no slip', async()=>{
+  await db.exec(`ALTER TABLE lwb_companies ADD COLUMN direct_out boolean NOT NULL DEFAULT false; UPDATE lwb_companies SET direct_out=true WHERE name='RAJNIGANDHA';`);
+  const direct=await read('lwb_rajni_direct_out_setup.sql'),i=direct.indexOf('CREATE OR REPLACE FUNCTION public.lwb_direct_out_company(');
+  await db.exec(direct.slice(i,direct.indexOf('$fn$;',i)+5));
+  const before=await headPo('RG-3',[['RG POUCH 10',3,320]]);assert.equal(await st(before),'approved'); // the gap
+  const old=await headPo('RG-4',[['RG POUCH 10',3,320]]);await run('head','select public.lwb_rate_request($1,$2,null)',[old,P]);await db.query(`update orders set status='loaded' where id=$1`,[old]);
+  const ok=await read('lwb_rajni_rate_ok_setup.sql');await db.exec(ok);await db.exec(ok); // safe to run again
+  assert.equal(await st(before),'approved'); // POs approved earlier stay
+  const waiting=async o=>(await run('admin','select public.lwb_rate_waiting() v')).rows[0].v.find(x=>x.order_id===o);
+  assert.equal((await waiting(old)).slip,true); // goods gone: still an old slip request
+  const o=await headPo('RG-5',[['RG POUCH 10',3,320]]);assert.equal(await st(o),'pending_approval');
+  assert.equal((await waiting(o)).slip,false);
+  const bells=async(t,who)=>(await db.query('select count(*)::int n from erp_notifications where notification_type=$1 and order_id=$2 and user_id=$3',[t,o,ids[who]])).rows[0].n;
+  assert.equal(await bells('PO_RATE_APPROVAL','admin'),1);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids.head]);
+  await db.query(`update orders set status='approved',approved_by=$2,approved_at=now() where id=$1`,[o,ids.head]);
+  assert.equal(await st(o),'pending_approval'); // the Sales Head can not pass it
+  await assert.rejects(run('head','select public.lwb_rate_approve($1)',[o]),/Only Admin/);
+  await run('admin','select public.lwb_rate_approve($1)',[o]);
+  assert.equal(await st(o),'approved');assert.equal(await bells('PO_RATE_APPROVED','head'),1);assert.equal(await waiting(o),undefined);
+  assert.equal((await db.query('select count(*)::int n from lwb_quick_slips where order_id=$1',[o])).rows[0].n,0);
+  await run('admin','select public.lwb_rate_approve($1)',[old]);assert.equal(await st(old),'loaded');
+  assert.equal(await st(await headPo('RG-6',[['RG POUCH 10',3,330]])),'approved'); // at min
+  assert.equal(await st(await headPo('RG-7',[['RG POUCH 10',3,300]],'admin')),'approved');
+  assert.equal(await st(await headPo('CC-9',[['CAN 250',5,400]])),'pending_approval'); // Coca-Cola as before
+});
