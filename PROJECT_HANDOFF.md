@@ -23,6 +23,17 @@
 
 
 
+
+## Today's cashier is assigned in the morning, like Gate Pass duty (26 Dec 2026)
+
+- Mohit: assign one person as the cashier by 10 AM, as with Gate Pass duty; that person then sees the Cashier role.
+- `gate-duty-nag.js`: second popup "No cashier today" for Admin / Sales Head, 8 AM - 9 PM IST, "Later" = 5 minutes, never together with the gate popup. It stops when somebody is assigned or a non-Admin presses Received on the cash box that day. Top bar round button > Today's cashier (`erp-shell.js` `cashierChip`) opens it any time to change (`LWBGateNag.cashier()`). Not shown while payments are hidden or in View as.
+- `lwb_acc_cashier_duty_setup.sql` (run after `lwb_acc_cashier_morning_setup.sql`, `lwb_cashier_sales_return_setup.sql`, `lwb_vehicle_return_setup.sql`): table `lwb_acc_cashier_duty` (one ACTIVE per IST day, never carries over), `lwb_acc_cduty_now / _board / _assign`. `lwb_acc_duty_cashier`: nobody assigned = old cash box rule; assigned = that person (Sales Head or Accounts) at once, plus a Sales Head who still holds the box until it is handed over. When the assigned person hands the box on (or Admin uses Substitute), the work goes with the box.
+- The permanent Cashier page tick (VISHAL) rests while somebody else is assigned: menu (`rest` in `lwb_acc_on_duty`), `lwb_acc_ret_role`, `lwb_vret_staff` (`lwb_acc_cash_tick`). Admin, Accounts and Cashier logins never lose anything.
+- 10 AM bell (`lwb_cashier_reminder`) now also comes when the cash is not in the safe. Cashier days counts assigned days.
+- `lwb_vret_staff` here already includes the change of PR 992 (`lwb_vehicle_return_access_setup.sql`). If that file is applied after this one, run this file again.
+- Tests: `tests/cashier-role` (last test), `tests/cashier-duty` (page).
+
 ## WhatsApp order: a new customer sends its location instead of the address (26 Dec 2026)
 
 - Mohit: no typing of area and address for a new party, take its current location. `wa-order.html`: "Send my location" (best GPS point in 15 seconds, 100 m or better, in India; checked again by `pageDetails`). Not allowed / not found, or by choice: area + address as before.
