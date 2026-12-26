@@ -842,7 +842,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261219nd"><link rel="stylesheet" href="po-gold-theme.css?v=20261206a">
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
-<script src="viha-lux.js?v=20261224v"></script><script src="brand-filter.js"></script><script src="party-place.js?v=20261222a"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js?v=20261206s"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261223gs"></script>
+<script src="viha-lux.js?v=20261224v"></script><script src="brand-filter.js"></script><script src="party-place.js?v=20261226a"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js?v=20261206s"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261223gs"></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
 </head>
 
@@ -1600,7 +1600,8 @@ function openPartyDialog(mode) {
   set("pdGstin", k.gstin, has(k.gstin));
   resetPartyLocation(mode === "fill" && k.has_location);
   const placeBox = document.getElementById("pdPlace");
-  partyPlace = mode === "new" && window.LWBPartyPlace ? LWBPartyPlace.mount(placeBox, {db}) : null;
+  partyPlace = mode === "new" && window.LWBPartyPlace ? LWBPartyPlace.mount(placeBox, {db, at: wo?.geo_lat != null ? {lat: Number(wo.geo_lat), lng: Number(wo.geo_lng), acc: Number(wo.geo_acc)} : null}) : null;
+  if (wo?.geo_lat != null && !wo.address) note.textContent = "The customer sent its location, not a written address. Open it on the map below and write the address.";
   placeBox.hidden = !partyPlace;
   if (partyPlace) document.getElementById("pdLocRow").hidden = true;
   document.getElementById("partyDlg").showModal();
