@@ -2598,8 +2598,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     pickListRange(7, false);
     LWBPeriod.hide("#sumChips", "#sumDates", "#listChips", "#listDates");
     LWBPeriod.on(() => { pickSummaryRange(summaryRange, false); pickListRange(7, true); });
-    await loadBrands();
-    try{const tb=await db.rpc("lwb_tax_bill_access");TAX_BILL=!tb.error&&!!(tb.data&&tb.data.can);}catch(e){TAX_BILL=false;}
+    // Both at the same time (26 Dec 2026): the list opens one round trip sooner.
+    await Promise.all([loadBrands(), (async()=>{try{const tb=await db.rpc("lwb_tax_bill_access");TAX_BILL=!tb.error&&!!(tb.data&&tb.data.can);}catch(e){TAX_BILL=false;}})()]);
     await Promise.all([loadOrders(), loadWarehouseSkuMaster(), VIEW_ONLY ? null : loadPoSavedDirectory()]);
     if (CAN_HEAD) loadRajniWaiting();
     sendDelayAlerts();
