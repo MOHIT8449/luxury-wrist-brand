@@ -69,6 +69,6 @@ Needs `lwb_web_order_grade_rate_setup.sql` (applied by the Supabase apply workfl
 
 "Hi" sends one button, **Open order page**: every Coca-Cola product with its rate on one page. The customer fills the cases and taps
 Send order, the bill comes in the chat, and **Confirm order** there places it. A number in Party Master gets its own grade's rate; a
-new number gets grade C and is asked for the shop name and area once. A link works 3 hours, on the first phone that opens it.
+new number gets grade C and fills name, firm, area and address at the top of the page on its first order (`lwb_wa_customer_details_setup.sql`). A link works 3 hours, on the first phone that opens it.
 Rajnigandha stays in the chat (type "Rajnigandha"). Nothing to set up in Meta. To go back to the old chat, add the Supabase Edge
 Function secret `WA_ORDER_PAGE` = `off`.
