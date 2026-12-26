@@ -206,51 +206,38 @@
       catch(e){el("view").innerHTML='<div class="sl-msg">'+esc(/lwb_gate_board/.test(e.message)?"Gate Pass is being set up. Try again in a few minutes.":e.message)+"</div>";el("kpis").innerHTML="";el("duty").innerHTML="";return}
       render();loadTrips();
     }
-    // Bill entry at the gate: BN = bills per PO, BT = what is typed (kept while the list refreshes), checked with Accounts' bill.
-    let BN={};const BT=new Map(),bSeq=new Map(),bWait=new Map();
+    // Bill entered once (Mohit, 24 Dec 2026): a bill Accounts / Cashier made is not typed again. Only a CASH SALE PO without
+    // a bill gets the boxes: what the gate types from the paper bill is saved as its bill (Accounts verifies it later).
+    // BN = {order id: "made" | "cash"} (lwb_gate_bill_once_setup.sql), BT = what is typed (kept while the list refreshes).
+    let BN={};const BT=new Map();
     async function loadBills(){
-      BN={};if(!canOut())return;const ids=(B.out_wait||[]).filter(okOut).map(o=>o.order_id);
-      if(ids.length)BN=await rpc("lwb_gate_bill_info",{p_ids:ids})||{};
-      for(const id of ids){const t=BT.get(id),n=num(BN[id])||1;if(!t||t.rows.length!==n)BT.set(id,{rows:Array.from({length:n},()=>({no:"",amount:""})),res:null})}
+      BN={};if(!canOut())return;const ids=(B.out_wait||[]).filter(o=>!QK.has(o.order_id)).map(o=>o.order_id);
+      if(ids.length)try{BN=await rpc("lwb_gate_bill_need",{p_ids:ids})||{}}catch(x){BN={}}
+      for(const id of ids)if(BN[id]==="cash"&&!BT.has(id))BT.set(id,{rows:[{no:"",amount:""}]});
     }
-    const bFull=t=>t.rows.every(x=>x.no.trim()&&x.amount.trim()),bOk=id=>!!(BT.get(id)&&BT.get(id).res&&BT.get(id).res.ok);
+    const amtOk=v=>/^\d{1,9}(\.\d{1,2})?$/.test(String(v).replace(/[,\s]/g,""))&&+String(v).replace(/[,\s]/g,"")>0;
+    const bFull=t=>t.rows.every(x=>x.no.trim()&&x.amount.trim()),bOk=id=>{const t=BT.get(id);return !t||bFull(t)&&t.rows.every(x=>amtOk(x.amount))};
     function bState(id){
       const t=BT.get(id);if(!t)return ["w",""];
-      if(t.res&&t.res.ok)return ["y","✓ Matches Accounts"];
-      if(!bFull(t))return ["w",t.rows.length>1?"Enter all "+t.rows.length+" bills":"Enter from the paper bill"];
-      if(t.err)return ["n",esc(t.err)];
-      if(!t.res)return ["w","Checking…"];
-      const L=t.res.lines||[],a=L.some(x=>!x.no),b=L.some(x=>x.no&&!x.amount);
-      return ["n",(a&&b?"Bill number and amount do":a?"Bill number does":"Amount does")+" not match Accounts"+(t.told?' <span class="gp-mut">Accounts told</span>':'<button type="button" class="sl-btn ghost small" data-a="btell" data-id="'+esc(id)+'">Tell Accounts</button>')];
+      if(!bFull(t))return ["w","Cash Sale: no bill in the ERP yet. Enter it from the paper bill"];
+      if(!t.rows.every(x=>amtOk(x.amount)))return ["n","Enter a valid amount"];
+      return ["y","✓ Saved as the bill on Out for delivery · Accounts will verify"];
     }
     function billRow(o){
-      const t=BT.get(o.order_id);if(!t)return "";const L=(t.res&&t.res.lines)||[],c=(i,k)=>L[i]?(L[i][k]?"gb-y":k==="amount"&&!L[i].no?"":"gb-n"):"",s=bState(o.order_id);
-      return '<tr class="gp-bl" data-bo="'+esc(o.order_id)+'"><td class="x"></td><td colspan="5">'+t.rows.map((x,i)=>'<div class="gp-b"><input data-bk="no" data-bi="'+i+'" class="'+c(i,"no")+'" value="'+esc(x.no)+'" maxlength="100" autocomplete="off" placeholder="Bill number" aria-label="Bill number of '+esc(o.order_no||"")+'">'+
-        '<input data-bk="amount" data-bi="'+i+'" class="'+c(i,"amount")+'" value="'+esc(x.amount)+'" maxlength="14" inputmode="decimal" autocomplete="off" placeholder="Amount ₹" aria-label="Bill amount of '+esc(o.order_no||"")+'"></div>').join("")+'<div class="gp-bs gb-'+s[0]+'">'+s[1]+"</div></td></tr>";
+      const t=BT.get(o.order_id);if(!t)return "";const s=bState(o.order_id);
+      return '<tr class="gp-bl" data-bo="'+esc(o.order_id)+'"><td class="x"></td><td colspan="5">'+t.rows.map((x,i)=>'<div class="gp-b"><input data-bk="no" data-bi="'+i+'" value="'+esc(x.no)+'" maxlength="100" autocomplete="off" placeholder="Bill number" aria-label="Bill number of '+esc(o.order_no||"")+'">'+
+        '<input data-bk="amount" data-bi="'+i+'" value="'+esc(x.amount)+'" maxlength="14" inputmode="decimal" autocomplete="off" placeholder="Amount ₹" aria-label="Bill amount of '+esc(o.order_no||"")+'"></div>').join("")+'<div class="gp-bs gb-'+s[0]+'">'+s[1]+"</div></td></tr>";
     }
     function billPaint(id){
       const tr=[...document.querySelectorAll("tr.gp-bl")].find(x=>x.dataset.bo===id),t=BT.get(id);if(!tr||!t)return;
-      const L=(t.res&&t.res.lines)||[],s=bState(id),box=tr.querySelector(".gp-bs");box.className="gp-bs gb-"+s[0];box.innerHTML=s[1];
-      tr.querySelectorAll("input").forEach(x=>{const l=L[x.dataset.bi],k=x.dataset.bk;x.className=l?(l[k]?"gb-y":k==="amount"&&!l.no?"":"gb-n"):""});
+      const s=bState(id),box=tr.querySelector(".gp-bs");box.className="gp-bs gb-"+s[0];box.innerHTML=s[1];
       goState(tr.closest(".gp-card"));
     }
     function billTyped(e){
       const id=e.target.closest("tr").dataset.bo,t=BT.get(id);if(!t)return;
       if(e.target.dataset.bk==="amount")e.target.value=e.target.value.replace(/[^\d.,]/g,"");
-      t.rows[e.target.dataset.bi][e.target.dataset.bk]=e.target.value;t.res=null;t.err="";t.told=false;
-      const n=(bSeq.get(id)||0)+1;bSeq.set(id,n);clearTimeout(bWait.get(id));billPaint(id);
-      if(bFull(t))bWait.set(id,setTimeout(async()=>{
-        try{const res=await rpc("lwb_gate_bill_check",{p_order:id,p_lines:t.rows});if(bSeq.get(id)===n)t.res=res}catch(x){if(bSeq.get(id)===n)t.err=x.message}
-        if(bSeq.get(id)===n)billPaint(id);
-      },500));
+      t.rows[e.target.dataset.bi][e.target.dataset.bk]=e.target.value;billPaint(id);
     }
-    // A bill that did not match is checked again by itself, so Accounts' correction shows without typing again.
-    async function billAgain(){
-      if(document.hidden||busy)return;
-      for(const tr of document.querySelectorAll("tr.gp-bl")){const id=tr.dataset.bo,t=BT.get(id),n=bSeq.get(id);if(!t||!bFull(t)||!(t.err||t.res&&!t.res.ok))continue;
-        try{const res=await rpc("lwb_gate_bill_check",{p_order:id,p_lines:t.rows});if(bSeq.get(id)===n&&BT.get(id)===t&&(res.ok||t.err)){t.res=res;t.err="";billPaint(id)}}catch(x){}}
-    }
-    setInterval(billAgain,20000);
     function goState(c){
       const go=c&&c.querySelector("[data-a=out]");if(!go)return;
       const ids=[...c.querySelectorAll("input[data-po]:checked")].map(i=>i.dataset.po),n=ids.length;
@@ -271,7 +258,7 @@
           :'<small style="color:#8a5a00;font-weight:700">📦 Driver has not checked the load yet</small>')+"</span>"+
         (GOTP.has(Number(t.id))&&GOTP.get(Number(t.id)).until>Date.now()?otpHtml(GOTP.get(Number(t.id)).code):'<button type="button" class="sl-btn small" data-otp="'+t.id+'">🔑 Trip OTP</button>')+'</div>').join("");
     }
-    const okOut=o=>!!o.bill_no&&!QK.has(o.order_id);
+    const okOut=o=>(!!o.bill_no||BN[o.order_id]==="cash")&&!QK.has(o.order_id);
     const readyOut=()=>(B.out_wait||[]).filter(okOut);
     // 9 Dec 2026: a counted return waits for Sales verify (count_status WAITING) and is not "to check" any more.
     const retWait=()=>(B.returns||[]).filter(r=>r.status==="APPROVED"&&!r.received_at&&r.count_status!=="WAITING");
@@ -312,12 +299,12 @@
       duty();kpis();
       document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("on",x.dataset.tab===tab));
       el("view").innerHTML=tab==="out"?outView():tab==="ret"?retView():tab==="pal"?palView():tab==="pur"?purView():tab==="cash"?cashView():tab==="gst"?gstView():logView();
-      if(tab==="pal")palCalc();dirty=false;
+      if(tab==="pal")palCalc();if(tab==="out")document.querySelectorAll(".gp-card").forEach(goState);dirty=false;
       el("entry").hidden=!B.can_act;
       el("help").innerHTML=HELP[tab];
     }
     const HELP={
-      out:"<b>Gate Pass duty:</b> stand at the gate when a loaded vehicle leaves. Take the Tally bill of each party, enter its <b>bill number and amount</b> (they must match Accounts), give the bill to the driver, then press <b>Out for delivery</b>. A PO without its Tally bill cannot go out. Salesman, Sales Head and Admin see “Out for delivery” on the PO.",
+      out:"<b>Gate Pass duty:</b> stand at the gate when a loaded vehicle leaves. Give the Tally bill to the driver and press <b>Out for delivery</b>. A bill that Accounts or the Cashier already entered is not typed again. <b>Cash Sale</b> without a bill in the ERP: enter its <b>bill number and amount</b> from the paper bill; it is saved as the bill and Accounts verifies it. Any other PO without its Tally bill cannot go out. Salesman, Sales Head and Admin see “Out for delivery” on the PO.",
       pal:"<b>Pallets:</b> when a vehicle comes back, count the pallets / sheets of each party on it and press <b>Approve pallets</b>. Given − back = left with that party (its balance). If a party sends pallets back with its own vehicle, use <b>＋ Party pallets in</b> with photos; the Sales Head verifies it, then the party balance goes down.",
       ret:"<b>Market returns:</b> when the vehicle comes back, count each SKU: Good / Damage / Gasless / Leakage-Breakage / Expiry (rest = Short) and send for verify. The Sales Head or the salesman of the PO verifies; only then the goods go into stock. Sent back = count again.",
       pur:"<b>Purchase vehicle:</b> check every purchase vehicle before it is unloaded. <b>Check vehicle</b> = All OK, or short / damage / leakage / gasless per SKU with photos (kept out of saleable stock). <b>Mismatch</b> = wrong SKU, extra goods or goods not in the bill; Admin and Sales Head get it at once.",
@@ -342,7 +329,7 @@
           '<span class="erp-badge">'+rows.length+" PO · "+cs(tot)+" CS</span>"+(vp[0]+vp[1]?'<span class="gp-pal" title="Pallets / sheets on the POs of this vehicle">▦ '+esc(ps(vp[0],vp[1]))+"</span>":"")+(hold?'<span class="erp-badge amber">'+hold+" waiting</span>":'<span class="erp-badge green">✓ Ready</span>')+"</div>"+
           '<table class="gp-t" data-cf-off><thead><tr><th class="x"></th><th>PO</th><th>Party</th><th>Tally bill</th><th class="n">Cases</th><th class="hide-m">Loaded</th></tr></thead><tbody>'+
           rows.map(o=>'<tr class="'+(okOut(o)?"":"off")+'"><td class="x"><input type="checkbox" data-po="'+esc(o.order_id)+'" aria-label="Pick '+esc(o.order_no)+'"'+(okOut(o)&&canOut()?" checked":" disabled")+'></td><td class="po">'+esc(o.order_no||"")+
-            '</td><td>'+esc(o.party||"")+'<span class="sub-m">'+(o.loaded_at?"Loaded "+esc(ago(o.loaded_at))+" ago":"")+"</span></td><td>"+(o.bill_no?'<span class="erp-badge green">'+(canOut()?"✓ Made":esc(o.bill_no))+"</span>":'<span class="erp-badge red">Bill pending</span>')+(QK.has(o.order_id)?' <span class="erp-badge amber" title="Loaded qty differs from the PO">⚠ Sales Head qty OK pending</span>':"")+
+            '</td><td>'+esc(o.party||"")+'<span class="sub-m">'+(o.loaded_at?"Loaded "+esc(ago(o.loaded_at))+" ago":"")+"</span></td><td>"+(o.bill_no?'<span class="erp-badge green">'+(canOut()?"✓ Made":esc(o.bill_no))+"</span>":BN[o.order_id]==="cash"?'<span class="erp-badge amber">Cash Sale · enter bill</span>':'<span class="erp-badge red">Bill pending</span>')+(QK.has(o.order_id)?' <span class="erp-badge amber" title="Loaded qty differs from the PO">⚠ Sales Head qty OK pending</span>':"")+
             '</td><td class="n cs">'+cs(o.cases)+'</td><td class="hide-m gp-mut">'+(o.loaded_at?esc(tm(o.loaded_at))+" · "+esc(ago(o.loaded_at))+" ago":"")+(o.loaded_by?" · "+esc(o.loaded_by):"")+"</td></tr>"+(okOut(o)&&canOut()&&!dpend.length?billRow(o):"")).join("")+"</tbody></table>";
         if(dpend.length&&ok.length)h+='<div class="gp-foot gp-mut"><span class="erp-badge amber">👤 Driver pending</span> Pick a free driver for this vehicle first. Out for delivery opens after that.</div>';
         else if(canOut()&&ok.length)h+='<div class="gp-foot"><span class="grow"></span>'+
@@ -613,12 +600,12 @@
         '<label>Godown Manager *<select name="to" required><option value="">Pick…</option>'+gmOpts(h&&h.user_id)+'</select></label><label>Note<input name="note" maxlength="300" placeholder="e.g. Ramesh on leave, going home at 2 PM"></label>'+foot(assign?"Assign":"Hand over"),
         f=>{if(!f.to.value)throw Error("Pick the Godown Manager");return rpc(assign?"lwb_gate_assign":"lwb_gate_handover",{p_user:f.to.value,p_note:f.note.value||null})});
     }
-    // Bill number + amount is the only entry (Mohit, 23 Dec 2026): all bills match -> one press sends the vehicle out. ↩ takes it back.
+    // One press sends the vehicle out; only a Cash Sale PO without a bill sends what was typed (Mohit, 24 Dec 2026). ↩ takes it back.
     async function outSend(card){
       const ids=[...card.querySelectorAll("input[data-po]:checked")].map(i=>i.dataset.po),v=card.dataset.veh;
       if(!ids.length)return ERPShell.toast("Pick a PO","error");
       const go=card.querySelector("[data-a=out]");if(busy)return;busy=true;go.disabled=true;
-      try{const n=await rpc("lwb_gate_out_bills",{p_ids:ids,p_vehicle:v==="—"?null:v,p_checks:{},p_note:null,p_bills:Object.fromEntries(ids.map(i=>[i,BT.get(i).rows]))});
+      try{const n=await rpc("lwb_gate_out_bills",{p_ids:ids,p_vehicle:v==="—"?null:v,p_checks:{},p_note:null,p_bills:Object.fromEntries(ids.filter(i=>BT.has(i)).map(i=>[i,BT.get(i).rows]))});
         ids.forEach(i=>BT.delete(i));ERPShell.toast(n+" PO out for delivery · "+v+(v==="—"?"":await otpAfterOut(v)));busy=false;await load()}
       catch(x){ERPShell.toast(err(x),"error");goState(card)}finally{busy=false}
     }
@@ -670,7 +657,6 @@
         else if(a==="palx"){reopen.delete(b.closest(".gp-card").dataset.trip);return render()}
         else if(a==="palin")return palInDlg();
         else if(a==="inok"||a==="inno")return inDlg(b.dataset.id,a==="inok");
-        else if(a==="btell"){const id=b.dataset.id,t=BT.get(id);b.disabled=true;try{await rpc("lwb_gate_bill_tell",{p_order:id,p_lines:t.rows,p_vehicle:b.closest(".gp-card").dataset.veh.replace("—","")});t.told=true;ERPShell.toast("Accounts told. The vehicle waits until the bill matches.")}finally{billPaint(id)}return}
         else if(a==="cashadd")return cashDlg();
         else if(a==="cashok"||a==="cashno")return cashDecDlg(b.dataset.id,a==="cashok");
         else if(a==="cashx")return cashXDlg(b.dataset.id);
