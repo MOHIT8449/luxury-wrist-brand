@@ -1,5 +1,14 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Vehicle Return: access fix (26 Dec 2026)
+
+- Mohit: the cashier login got "Only Admin or the Cashier can open Vehicle Return" right after the page went live.
+- `vehicle-return.html` now asks the database (`lwb_vret_staff()`) who may open it, instead of the menu ticks the browser
+  had saved (an old saved copy of the menu script did not know the new page). Who counts as the Cashier is decided by
+  `lwb_vret_staff()` in `lwb_acc_cashier_duty_setup.sql` (PR 1005: assigned cashier, cash box holder, Cashier page tick).
+- Tests: `tests/vehicle-return/page.test.mjs` (6).
+
+
 ## Bill pending / Bill made for the sales side (26 Dec 2026)
 
 - Mohit: the two bill tabs of PO / Sales must also show on the sales side. They were built for Admin and Accounts only (`CAN_BILL`), so a Sales Head never had them; not a fault of the new top line (#996).
