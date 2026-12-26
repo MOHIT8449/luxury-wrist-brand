@@ -2,6 +2,11 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## WhatsApp order: language buttons with every "Hi", order page in that language (26 Dec 2026)
+
+- Mohit: give a language choice in WhatsApp. "Hi" now sends the language buttons (English, Hindi, Gujarati) and then the order page button; the choice is kept per number. A waiting bill comes again in the new language.
+- `wa-order.html` gets `lang` with `open` and translates its own words (`WORDS`). Product names and the bill photo stay English (the photo font has Latin letters only). This is the customer order bot's language option, the ERP itself stays English only.
+
 ## WhatsApp order: the bill goes as a photo (26 Dec 2026)
 
 - Mohit: the bill must go as a photo, not typed, with a professional look made for the customer (not the staff PO image of `po-share.js`). `supabase/functions/lwb-wa-order/bill-image.js` draws it, one photo per brand; then a short message with the total and the three buttons.
