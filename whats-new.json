@@ -1,7 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 296, "date": "2026-12-26", "roles": ["admin", "manager", "accounts", "warehouse", "sales"], "page": "warehouse-orders.html", "en": {"t": "Self Pickup and Cash Sale POs: Delivered at loading", "d": "Self Pickup and Cash Sale POs now become Delivered as soon as they are loaded, with no Out for delivery step. Track on PO / Sales shows \"Delivered at loading\"."}},
+    {"id": 297, "date": "2026-12-26", "roles": ["admin", "manager", "accounts", "warehouse", "sales"], "page": "warehouse-orders.html", "en": {"t": "Self Pickup and Cash Sale POs: Delivered at loading", "d": "Self Pickup and Cash Sale POs now become Delivered as soon as they are loaded, with no Out for delivery step. Track on PO / Sales shows \"Delivered at loading\"."}},
+    {"id": 296, "date": "2026-12-26", "roles": ["admin", "manager"], "page": "web-orders.html",
+     "en": {"t": "New party from a website or WhatsApp order gets grade C", "d": "When you tap Make PO for a new customer and add it with + New Party, the party gets grade C by itself once the PO is made. A grade you set yourself is not changed, and you can change grade C any time."}},
     {"id": 295, "date": "2026-12-26", "roles": ["admin", "manager"], "page": "web-orders.html",
      "en": {"t": "WhatsApp order: new customer fills its details first", "d": "A new number now fills name, firm, area and address at the top of the order page. All are needed, only on the first order. Website Orders shows the address, and + New Party in Make PO comes already filled."}},
     {"id": 294, "date": "2026-12-26", "roles": ["admin", "manager"],
