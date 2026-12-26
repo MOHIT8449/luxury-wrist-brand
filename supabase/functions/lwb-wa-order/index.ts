@@ -29,7 +29,7 @@
  * base rate and margin as a photo card (same formula as rates.html); if the photo fails the same rates go as text.
  */
 import { createClient } from "npm:@supabase/supabase-js@2.118.0";
-import { step, fresh, inputOf, apiBody, doneText, orderGroups, mainMenu, tr, billMsgs } from "./logic.js";
+import { step, fresh, wake, inputOf, apiBody, doneText, orderGroups, mainMenu, tr, billMsgs } from "./logic.js";
 import { feedCsv } from "./feed.js";
 import { pageLink, pageSkus, pageCart, pageState, pageCartOf } from "./page.js";
 import { staffStep, menu as staffMenu, reportReplies } from "./staff.js";
@@ -312,12 +312,12 @@ Deno.serve(async (req) => {
           const party = who.data && who.data.count === 1 ? { name: who.data.name } : null;
           const ctx: any = { catalog, party, profileName: names.get(from) || "", catalogOn, pageOn };
           const sess = await db.from("lwb_wa_sessions").select("state,updated_at").eq("mobile", mobile).maybeSingle();
-          let state = sess.data?.state || fresh();
-          // Old session: start again, but keep the chosen language.
-          if (sess.data && Date.now() - Date.parse(sess.data.updated_at) > SESSION_HOURS * 3600e3) state = { ...fresh(), lang: state.lang || "" };
+          // 5 minutes without a message closes the chat (wake in logic.js).
+          const woke: any = wake(sess.data?.state, input, sess.data ? Date.now() - Date.parse(sess.data.updated_at) : 0);
+          const state = woke.state;
           lang = state.lang || "en";
 
-          const r: any = step(state, input, ctx);
+          const r: any = step(state, woke.input, ctx);
           let replies = r.replies;
           let next = r.state;
           if (r.quote) {
