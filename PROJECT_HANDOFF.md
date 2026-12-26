@@ -4,7 +4,7 @@
 
 - Mohit: the salesman's WhatsApp DP and his order photo must have the same colour, one colour per salesman. Since #945 (logo colours) Nadim and Bimal were both navy; Mayur and William always shared brown.
 - `po-share.js`: `SALES` has its seven different colours back; `OWN` fixes Nadim purple, Mayur brown, Bimal pink, William teal. Any other salesman still gets a colour from his name. Admin, Sales Head and the red low rate are unchanged.
-- DP files: project files `whatsapp-profile/sales-team-dp/final/`. Tests: `tests/po-share-colours`.
+- DP files: project files `whatsapp-profile/sales-team-dp/final-white-red/`. Tests: `tests/po-share-colours`.
 
 ## Bill pending / Bill made for the sales side (26 Dec 2026)
 
