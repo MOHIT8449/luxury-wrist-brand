@@ -2,6 +2,14 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## WhatsApp order page: details of a new number at the top, asked once (26 Dec 2026)
+
+- Mohit: a first-time customer must give mobile, firm, name, area and address on the page itself; once served, the number is known. `lwb_wa_customer_details_setup.sql`: table `lwb_wa_customers` (service role only), `lwb_web_orders.address`.
+- `wa-order.html`: five boxes on top for a number on no active party; Send order does not go without them (checked again in `pageDetails`, page.js). The mobile is the WhatsApp number, shown and locked, never taken from the page. Next time: one line with Edit.
+- An old bill confirmed without details (`ctx.needDetails`) gets the page button instead of the shop question. The question stays for brands outside the page (Rajnigandha) and when the page is off.
+- Make PO > + New Party is filled from the order. `lwb_web_order_done` puts contact name and area on the party with the same mobile (empty boxes only). From then on the number is a known party.
+- Never re-run `lwb_web_order_setup.sql` or `lwb_wa_order_page_setup.sql` after this file.
+
 ## WhatsApp order: "Hi" always starts fresh, chat closes after 5 minutes (26 Dec 2026)
 
 - Mohit's test phone sent "Hi" while the old chat waited for a number of cases and got "Type only the number of cases". A greeting (`GREET`) now starts again at every step, and a product list sent before the order page opens the page.
