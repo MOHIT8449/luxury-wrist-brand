@@ -152,7 +152,7 @@
       }else if(tab==="orders"){
         el("tabTitle").textContent="My Orders";
         el("box").innerHTML=renderOrders(hit);
-        el("note").textContent=(moErr?"Orders could not load: "+moErr+". ":"")+"Not delivered yet: every pending PO. Other tabs: dates chosen on top"+(plan&&plan.kind==="FIELD"?", your orders and orders of your parties.":", orders you took.")+" You can change or cancel your own order only until the Sales Head approves it.";
+        el("note").textContent=(moErr?"Orders could not load: "+moErr+". ":"")+"Not delivered yet and Bill pending: POs of any date. Other tabs: dates chosen on top"+(plan&&plan.kind==="FIELD"?", your orders and orders of your parties.":", orders you took.")+" You can change or cancel your own order only until the Sales Head approves it.";
         return;
       }else{
         const g=new Map();for(const l of pLines){const k=key(l.sku);if(!g.has(k))g.set(k,{sku:l.sku,q:0,amt:0,p:new Set()});const x=g.get(k);x.q+=l.q;x.amt+=l.amt;x.p.add(key(l.o.customer_name))}
@@ -206,6 +206,10 @@
     const isWaiting=o=>["","pending","submitted","pending_manager","pending_approval","pending_review","new"].includes(S.status(o));
     // Delivered = driver report, or Admin / Sales Head "Mark delivered" (lwb_my_orders_delivered_marks_fix.sql), or status delivered.
     const isDelivered=o=>o.delivery_status==="DELIVERED"||o.delivery_status==="PARTIAL"||["delivered","closed","completed"].includes(S.status(o));
+    // Bill pending / Bill made of his own POs, as on the office PO list (Mohit, 26 Dec 2026). An office PO comes without bill facts, so it is in neither.
+    const isBillMade=o=>!o.office&&!isCancelled(o)&&!!o.billed_at;
+    const isBillPending=o=>!o.office&&!isCancelled(o)&&!o.billed_at&&(["loaded","invoiced","dispatched"].includes(S.status(o))||isDelivered(o));
+    const billTag=o=>isBillMade(o)?'<span class="erp-badge green">Bill made</span><span>'+esc(LWBDate.dt(o.billed_at))+"</span>":isBillPending(o)?'<span class="erp-badge red">Bill pending</span>':"";
     const isPendingDelivery=o=>!isCancelled(o)&&!isDelivered(o);
     function stage(o){
       const when=v=>LWBDate.dt(v);
@@ -220,7 +224,7 @@
       if(st==="transport_allocated")return ["blue","Driver assigned",veh];
       // 25 Nov 2026: Loaded (godown) -> bill made -> Out for delivery when Accounts presses it (billed_at / out_at, lwb_order_status_chain_setup.sql).
       if(st==="loading")return ["blue","Loading in progress",veh];
-      if(st==="loaded")return o.out_at?["blue","Out for delivery",veh]:o.billed_at?["blue","Loaded · bill made",veh]:["blue","Loaded · bill pending",veh];
+      if(st==="loaded")return ["blue",o.out_at?"Out for delivery":"Loaded",veh];
       if(st==="invoiced")return ["blue","Billed · on the way",veh];
       return ["",esc(st.replace(/_/g," ")||"—"),""];
     }
@@ -234,7 +238,7 @@
         {t:"PO given",s:S.shortDate(o.order_date),on:true},
         {t:"Approved",s:"",on:!isWaiting(o)},
         {t:"Loaded",s:veh,on:loaded,wait:st==="loading"?"Loading in progress"+(veh?" · "+veh:""):st==="transport_allocated"?"Driver assigned"+(veh?" · "+veh:""):""},
-        {t:"Out for delivery",s:o.out_at?when(o.out_at):"",on:out,wait:loaded?(o.billed_at?"Bill made · Accounts to send out":"Bill pending (Accounts)"):""},
+        {t:"Out for delivery",s:o.out_at?when(o.out_at):"",on:out,wait:loaded&&!o.office?(o.billed_at?"Bill made · Accounts to send out":"Bill pending (Accounts)"):""},
         {t:"Delivered",s:when(o.delivered_at)+(d==="PARTIAL"?" · Part":""),on:isDelivered(o),
           stop:d==="NOT_DELIVERED",wait:d==="NOT_DELIVERED"?"Not delivered":""}
       ];
@@ -246,20 +250,20 @@
       if(!myOrders)return '<div class="sl-msg">'+esc(moErr||"Loading...")+"</div>";
       // Not delivered yet = every pending PO of any date; Delivered / Cancelled / All follow the top bar dates
       const inP=o=>!window.LWBPeriod||LWBPeriod.has(o.order_date||o.created_at),dated=myOrders.filter(inP);
-      const groups={pending:myOrders.filter(isPendingDelivery),delivered:dated.filter(o=>!isCancelled(o)&&isDelivered(o)),cancelled:dated.filter(isCancelled),all:myOrders.filter(o=>isPendingDelivery(o)||inP(o))};
-      const F=[["pending","Not delivered yet"],["delivered","Delivered"],["cancelled","Cancelled"],["all","All"]];
+      const groups={pending:myOrders.filter(isPendingDelivery),delivered:dated.filter(o=>!isCancelled(o)&&isDelivered(o)),billpending:myOrders.filter(isBillPending),billmade:dated.filter(isBillMade),cancelled:dated.filter(isCancelled),all:myOrders.filter(o=>isPendingDelivery(o)||inP(o))};
+      const F=[["pending","Not delivered yet"],["delivered","Delivered"],["billpending","Bill pending"],["billmade","Bill made"],["cancelled","Cancelled"],["all","All"]];
       let h='<div class="mo-filter">'+F.map(([k,l])=>'<button type="button" class="erp-pill'+(k===moFilter?" active":"")+'" data-mof="'+k+'">'+esc(l)+' <span class="n">'+groups[k].length+"</span></button>").join("")+"</div>";
       if(justSaved&&!savedShown){const so=myOrders.find(o=>String(o.id)===justSaved);if(so){savedShown=true;if(!groups[moFilter].includes(so)){moFilter="all";return renderOrders(hit)}
         setTimeout(()=>{document.querySelector(".mo-card.just-saved")?.scrollIntoView({block:"center"});window.ERPShell&&ERPShell.toast&&ERPShell.toast("PO "+(so.order_no||"")+" saved. It is at the top of the list.","success")},50)}}
       let list=groups[moFilter].filter(o=>hit(o.order_no+" "+o.customer_name));
       if(justSaved){const i=list.findIndex(o=>String(o.id)===justSaved);if(i>0)list=[list[i],...list.slice(0,i),...list.slice(i+1)]}
-      if(!list.length)return h+'<div class="erp-empty">'+(moFilter==="pending"?"No pending orders. Everything is delivered.":"Nothing to show.")+"</div>";
+      if(!list.length)return h+'<div class="erp-empty">'+(moFilter==="pending"?"No pending orders. Everything is delivered.":moFilter==="billpending"?"No bill pending. Every loaded order has its bill.":"Nothing to show.")+"</div>";
       h+='<div class="mo-list">';
       for(const o of list.slice(0,200)){
         const [c,label,extra]=stage(o),open=openId===o.id;
         h+='<div class="mo-card'+(String(o.id)===justSaved?" just-saved":"")+'" data-id="'+esc(o.id)+'"'+(o.office?"":' data-drill-order="'+esc(o.id)+'" data-drill-no="'+esc(o.order_no||"")+'"')+'><div class="mo-top"><div class="who"><b>'+esc(o.order_no||"—")+"</b>"+(String(o.id)===justSaved?'<span class="js-tag">Just saved</span>':"")+" · "+esc(o.customer_name||"")+
           "<small>"+S.shortDate(o.order_date)+(o.office?' <span class="mo-off" title="Taken by office: only total quantity and amount are shown">Office order</span>':"")+'</small></div><div class="mo-amt"><b>'+short(o.total_amount)+"</b>"+fmt(o.total_qty)+" cases</div></div>"+
-          '<div class="mo-stage"><span class="erp-badge '+c+'">'+label+"</span>"+(extra?"<span>"+extra+"</span>":"")+billNote(o)+"</div>"+
+          '<div class="mo-stage"><span class="erp-badge '+c+'">'+label+"</span>"+(extra?"<span>"+extra+"</span>":"")+billTag(o)+billNote(o)+"</div>"+
           (isCancelled(o)?"":track(o));
         const acts=(o.can_edit?'<button type="button" class="sl-btn small" data-act="edit">Modify Order</button><button type="button" class="sl-btn small ghost" data-act="cancel">Cancel Order</button>':"")+
           (o.office?"":'<button type="button" class="sl-btn small ghost" data-act="view">'+(open?"Hide SKUs":"View SKUs")+"</button>")+
