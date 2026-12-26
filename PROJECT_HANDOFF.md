@@ -1,5 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Order photo: each salesman's own colour again (26 Dec 2026)
+
+- Mohit: the salesman's WhatsApp DP and his order photo must have the same colour, one colour per salesman. Since #945 (logo colours) Nadim and Bimal were both navy; Mayur and William always shared brown.
+- `po-share.js`: `SALES` has its seven different colours back; `OWN` fixes Nadim purple, Mayur brown, Bimal pink, William teal. Any other salesman still gets a colour from his name. Admin, Sales Head and the red low rate are unchanged.
+- DP files: project files `whatsapp-profile/sales-team-dp/final/`. Tests: `tests/po-share-colours`.
+
 ## Bill pending / Bill made for the sales side (26 Dec 2026)
 
 - Mohit: the two bill tabs of PO / Sales must also show on the sales side. They were built for Admin and Accounts only (`CAN_BILL`), so a Sales Head never had them; not a fault of the new top line (#996).
