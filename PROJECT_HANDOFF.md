@@ -3,6 +3,11 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## WhatsApp order: the bill goes as a photo (26 Dec 2026)
+
+- Mohit: the bill must go as a photo, not typed, with a professional look made for the customer (not the staff PO image of `po-share.js`). `supabase/functions/lwb-wa-order/bill-image.js` draws it, one photo per brand; then a short message with the total and the three buttons.
+- Same engine as the Landing Rate card (resvg + Roboto, Latin letters only: a Hindi / Gujarati shop name shows the mobile). If the photo can not be made or uploaded, the text bill goes as before. Secret `WA_BILL_PHOTO=off` turns it off.
+
 ## New party from a website / WhatsApp order gets grade C (26 Dec 2026)
 
 - Mohit chose it on a card. `lwb_web_order_new_party_grade_setup.sql` replaces `lwb_web_order_done`: a party added after the order, same mobile, no grade = grade C (logged in `lwb_party_slab_log`). Old parties and set grades are not touched.
