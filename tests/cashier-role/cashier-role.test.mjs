@@ -506,3 +506,79 @@ test('Receiver counts the notes too: Received with his own count, slip has both 
  assert.equal(Number(S.parts[0].recv_notes.coins),b);assert.equal(S.parts[0].status,'RECEIVED');
  await assert.rejects(one('select public.lwb_acc_shift_receive_count($1,$2::jsonb,null)',[g.id,JSON.stringify({coins:b})]),/not waiting/);
 });
+
+test("Today's cashier is assigned in the morning, like Gate Pass duty; a forgotten day keeps the old rule (Mohit 26 Dec 2026)",async()=>{
+ await db.exec(`CREATE TABLE IF NOT EXISTS public.lwb_user_page_access(user_id uuid primary key,hidden text[],extra text[]);
+  ALTER TABLE public.lwb_acc_shift_handovers ADD COLUMN IF NOT EXISTS part_notes jsonb;
+  CREATE OR REPLACE FUNCTION public.lwb_acc_is_admin_user(p uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT EXISTS(SELECT 1 FROM public.user_profiles WHERE id=p AND role='admin') $$;`);
+ const morning=await sql('lwb_acc_cashier_morning_setup.sql');
+ await db.exec(morning.match(/CREATE OR REPLACE FUNCTION public\.lwb_acc_tijori_now[\s\S]*?\$fn\$[\s\S]*?\$fn\$;/)[0]);
+ // manager = VISHAL: a Sales Head with the permanent Cashier page tick
+ await db.query("insert into lwb_user_page_access values($1,'{}','{accounts-dashboard.html#cash}')",[ids.manager]);
+ await db.exec(await sql('lwb_acc_cashier_duty_setup.sql'));
+ await db.exec(await sql('lwb_acc_cashier_duty_setup.sql')); // safe to run again
+ const duty=async who=>{await as(who);return one('select public.lwb_acc_on_duty()')};
+ const ret=async who=>{await as(who);return one('select public.lwb_acc_ret_role()')};
+ const vret=async who=>{await as(who);return one('select public.lwb_vret_staff()')};
+ const assign=async(by,to,note=null)=>{await as(by);return one('select public.lwb_acc_cduty_assign($1,$2)',[ids[to],note])};
+ const hand=async(by,to)=>{await as(by);const b=Math.round(Number((await one('select public.lwb_acc_shift_list(null,null)')).book??0)*100)/100;
+   const {rows:[x]}=await db.query('select coalesce(amount,0) a from public.lwb_acc_cash_at($1::date+1)',[today]);const amt=Number(x.a);
+   return one('select public.lwb_acc_shift_give3($1::jsonb,$2::jsonb,null,$3::jsonb)',[JSON.stringify([{to:ids[to],amount:amt}]),JSON.stringify({coins:amt}),'[]'])};
+ const receive=async(who,g)=>{await as(who);await one('select public.lwb_acc_shift_receive($1,null,null)',[g.id])};
+ // everything so far happened yesterday; the box went to the safe at night
+ await receive('admin',await hand('manager2','admin'));
+ await db.exec("update lwb_acc_shift_handovers set given_at=given_at-interval '1 day',received_at=received_at-interval '1 day'");
+
+ // nobody assigned: yesterday's cashier goes on, the popup asks, one bell to Admin
+ assert.equal((await duty('manager2')).on_duty,true);assert.equal((await duty('manager2')).rest,false);
+ assert.equal(await ret('manager'),'cashier');assert.equal(await vret('manager'),'cashier');   // the tick works
+ await as('admin');let B=await one('select public.lwb_acc_cduty_board()');
+ assert.equal(B.done,false);assert.equal(B.assigned,null);assert.ok(B.people.every(p=>p.role!=='admin')&&B.people.some(p=>p.role==='accounts'));
+ assert.equal((await db.query('select public.lwb_cashier_reminder() n')).rows[0].n,1);
+ assert.equal((await db.query('select public.lwb_cashier_reminder() n')).rows[0].n,0);
+
+ // who may assign, and whom
+ for(const r of ['accounts','cashier','sales'])await assert.rejects(assign(r,'manager2'),/Only Admin \/ Sales Head/);
+ await as('accounts');assert.equal(await one('select public.lwb_acc_cduty_board()'),null);
+ await assert.rejects(assign('admin','sales'),/not in the list/);await assert.rejects(assign('admin','admin'),/not in the list/);
+ await assert.rejects(call('select * from public.lwb_acc_cashier_duty'),/permission denied/);
+
+ // Admin assigns manager2: at once, before any cash; the ticked Sales Head rests
+ B=await assign('admin','manager2','Vishal on leave');assert.equal(B.assigned,ids.manager2);assert.equal(B.done,true);
+ assert.equal((await duty('manager2')).assigned,true);assert.equal((await dash()).is_cashier,true);
+ assert.equal((await duty('manager')).rest,true);await assert.rejects(dash(),/./);
+ assert.equal(await ret('manager'),null);assert.equal(await vret('manager'),null);assert.equal(await vret('manager2'),'cashier');
+ await assert.rejects(assign('admin','manager2'),/already today/);
+ const n=(await db.query("select title,message from erp_notifications where user_id=$1 and notification_type='ACC_CASHIER_DUTY'",[ids.manager2])).rows;
+ assert.equal(n.length,1);assert.match(n[0].message,/Vishal on leave/);
+ // Accounts and Cashier logins never lose their work
+ await as('accounts');await dash();await as('cashier');assert.equal((await dash()).is_cashier,true);
+
+ // a Sales Head changes it to the other one; Admin hears it
+ await assign('manager2','manager');
+ assert.equal((await duty('manager')).on_duty,true);assert.equal((await duty('manager2')).on_duty,false);assert.equal((await duty('manager2')).rest,true);
+ assert.match((await db.query("select title from erp_notifications where user_id=$1 and notification_type='ACC_CASHIER_DUTY' order by id desc",[ids.admin])).rows[0].title,/Today's cashier/);
+ await as('admin');let T=await one('select public.lwb_acc_today_cashier()');
+ assert.deepEqual(T.cashiers.map(x=>x.id),[ids.manager]);assert.deepEqual(T.holders.map(x=>x.id),[ids.admin]);
+
+ // the box goes to manager2 all the same: while holding it manager2 can work and hand it over; then only the assigned one
+ await receive('manager2',await hand('admin','manager2'));
+ assert.equal((await duty('manager2')).on_duty,true);assert.equal((await duty('manager')).on_duty,true);
+ await receive('manager',await hand('manager2','manager'));
+ assert.equal((await duty('manager2')).on_duty,false);assert.equal((await duty('manager')).on_duty,true);
+
+ // the assigned cashier hands the box on in the day: the work goes with the box, no popup again
+ await receive('manager2',await hand('manager','manager2'));
+ assert.equal((await duty('manager2')).on_duty,true);assert.equal((await duty('manager')).on_duty,false);
+ await as('admin');B=await one('select public.lwb_acc_cduty_board()');assert.equal(B.assigned,null);assert.equal(B.done,true);
+
+ // Accounts can be the day's cashier too; next day nothing carries over
+ await assign('admin','accounts');await as('accounts');assert.equal((await dash()).is_cashier,true);
+ await receive('admin',await hand('manager2','admin'));
+ const days=await (async()=>{await as('admin');return one('select public.lwb_acc_cashier_days($1,$1)',[today])})();
+ assert.ok(days.people.some(p=>p.id===ids.accounts));
+ await db.exec("update lwb_acc_cashier_duty set day=day-1;update lwb_acc_shift_handovers set given_at=given_at-interval '1 day',received_at=received_at-interval '1 day'");
+ await as('accounts');assert.equal((await dash()).is_cashier,false);
+ assert.equal((await duty('manager2')).on_duty,true);   // nobody assigned: the last cashier goes on
+ await as('admin');assert.equal((await one('select public.lwb_acc_cduty_board()')).done,false);
+});
