@@ -1,5 +1,10 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Rajnigandha below the min rate goes to Admin (26 Dec 2026)
+
+- Mohit: same rule as Coca-Cola. Since the slip ended (21 Dec) nobody checked the min rate of a Rajnigandha PO; 13 such POs were approved by the Sales Head.
+- `lwb_rajni_rate_ok_setup.sql` redefines `lwb_rate_po_punch`, `lwb_rate_po_route`, `lwb_rate_waiting`, `lwb_rate_approve`: a `direct_out` brand is on the normal check. Run it again after `lwb_cc_rate_limit_setup.sql`, `lwb_rate_approve_loaded_fix.sql` or `lwb_rajni_direct_out_setup.sql`. POs approved earlier are not touched. No page change. Test: `tests/cc-rate-limit`.
+
 ## WhatsApp order: language buttons with every "Hi", order page in that language (26 Dec 2026)
 
 - Mohit: give a language choice in WhatsApp. "Hi" now sends the language buttons (English, Hindi, Gujarati) and then the order page button; the choice is kept per number. A waiting bill comes again in the new language.
@@ -48,7 +53,6 @@
 - The yellow strip counted approved Rajnigandha POs without transport, and its page could no longer give a driver (`lwb_quick_slips` refuses new slips since 21 Dec). Now: tab "Rajnigandha Transport N" next to Transport while another brand is picked (`otherBrandTab`, any `direct_out` brand, Admin / Sales Head); a tap picks the brand and opens those POs.
 - `quick-slip.html` only forwards old links (bells, bookmarks) to the same PO. `RATE_APPROVAL` bells and pushes open `warehouse-orders.html?rate=`. Older Rajnigandha POs still waiting for a rate OK show ₹ Rate OK to Admin on their row.
 - Old slips (273, last 21 Dec): tables and functions unchanged. Track shows the slip's driver and vehicle; Print PO gives the same 3 inch slip (the 2 inch choice and the "Reprint N" line are gone).
-- Known gap, not changed here: a Rajnigandha PO below the min rate is not sent to Admin (`lwb_rate_po_route` skips the brand).
 - Tests: `tests/po-top-row`; `tests/trip-print/first-slip.js` keeps the first slip's lines.
 
 ## Production checks from a reel of 30 prompts (26 Dec 2026)
