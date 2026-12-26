@@ -12,6 +12,7 @@
 
 
 
+
 ## Production checks from a reel of 30 prompts (26 Dec 2026)
 
 - Mohit sent a reel ("make your vibe-coded app production ready"). Each point was checked against the code, the live database and logs; only what was missing and useful was built.
@@ -745,6 +746,17 @@ PO / Sales → Out for delivery uses out-fleet.js, the filtered list before pagi
 **Status:** Active development / verification. Do not assume all modules are completed or fully tested.
 
 
+
+## "No internet" strip with Check again (21 Dec 2026, Mohit) — UX pattern 20, first slice
+- New `erp-net.js`, loaded by `erp-shell.js` on every ERP page (`cashbook.html` loads it directly). It wraps `window.fetch` for
+  `*.supabase.co` only: a network failure (not an AbortError) or the browser going offline shows a red strip under the top bar
+  ("No internet" + "Check again"); a 502/503/504 answer shows an amber "server busy" strip.
+- While shown it checks `/auth/v1/health` every 10 s, on `online` and on the button. When the connection works it turns green
+  ("Back online — press Save again") for 6 s. Page content moves down by the strip's real height.
+- Never reloads the page and never retries a save by itself, so typed forms stay and nothing is saved twice. No SQL, RPC,
+  permission or business-logic change. `LWBNet.state()` / `LWBNet.check()` for page code.
+- Test: `cd tests/erp-net && npm install && node --test` (Playwright, file:// fixture). Screenshots: project files
+  `screenshots/net-strip/`.
 
 ## Website and ERP speed pass (20 Dec 2026) · based on bbe2c74
 - Home uses the actual banner slot for image selection. The gallery plays only in view, with a still image for reduced motion. Login prepares slides one at a time after load. The first photo stays in the page.

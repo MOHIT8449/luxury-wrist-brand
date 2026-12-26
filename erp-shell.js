@@ -87,6 +87,13 @@
     const s=document.createElement("script");s.src=base+"erp-maintenance.js";
     (document.head||document.documentElement).appendChild(s);
   }
+  // "No internet" strip with "Check again" (erp-net.js, Mohit 21 Dec 2026): shows when the net drops or the
+  // database cannot be reached; the page is not reloaded, so what the user typed stays.
+  if(!window.LWBNet&&!document.querySelector('script[src*="erp-net.js"]')){
+    const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
+    const s=document.createElement("script");s.src=base+"erp-net.js?v=20261221n";
+    (document.head||document.documentElement).appendChild(s);
+  }
   // Typed text in CAPITAL letters on every page (erp-caps.js).
   if(!window.ERPCaps&&!document.querySelector('script[src*="erp-caps.js"]')){
     const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
