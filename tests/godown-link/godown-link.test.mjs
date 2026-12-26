@@ -8,14 +8,14 @@ const MAP='https://maps.app.goo.gl/mf5Y8FScJ1DD3zgj9';
 test('the page carries its own card tags and never redirects without JavaScript', async ()=>{
   const h=await readFile(new URL('godown.html',root),'utf8');
   assert.match(h,/property="og:url" content="https:\/\/luxurywristbrand\.com\/godown"/);
-  assert.match(h,/property="og:image" content="https:\/\/luxurywristbrand\.com\/og-godown\.jpg"/);
+  assert.match(h,/property="og:image" content="https:\/\/luxurywristbrand\.com\/og-godown-2\.jpg"/);
   assert.ok(!/http-equiv="refresh"/i.test(h));
   assert.ok(h.indexOf('og:image')<h.indexOf('<script>'));
   assert.ok(h.includes('location.href="'+MAP+'"')&&h.includes('<a href="'+MAP+'">'));
 });
 
 test('the photo is a 1200x630 JPEG under 300 KB', async ()=>{
-  const b=await readFile(new URL('og-godown.jpg',root));
+  const b=await readFile(new URL('og-godown-2.jpg',root));
   assert.ok(b.length<300*1024,b.length+' bytes');
   let i=2;
   while(!(b[i+1]>=0xC0&&b[i+1]<=0xC2))i+=2+b.readUInt16BE(i+2);
