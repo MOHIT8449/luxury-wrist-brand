@@ -30,6 +30,7 @@
  */
 import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { step, fresh, wake, inputOf, apiBody, doneText, orderGroups, mainMenu, tr, billMsgs } from "./logic.js";
+import { billSvg, billDate, latin } from "./bill-image.js";
 import { feedCsv } from "./feed.js";
 import { pageLink, pageSkus, pageCart, pageState, pageCartOf, pageDetails } from "./page.js";
 import { staffStep, menu as staffMenu, reportReplies } from "./staff.js";
@@ -139,6 +140,9 @@ function serverDb() {
   return createClient(serverUrl, serverSecret, { auth: { autoRefreshToken: false, persistSession: false } });
 }
 
+// Name on the bill photo; a name the photo font can not draw gives the mobile.
+const billName = (mobile: string, ...names: any[]) => names.find((x) => x && latin(x)) || mobile;
+
 // The bill of a cart: one quote per brand (party's own grade; a new number gets grade C). null = quote failed.
 async function quoteCart(db: any, mobile: string, state: any) {
   const quotes: any[] = [];
@@ -158,7 +162,8 @@ async function customerOf(db: any, mobile: string) {
 }
 
 // wa-order.html. The link key decides the number; nothing the page says about the customer or the rate is used.
-async function pageCall(db: any, body: any, send: (to: string, m: any) => Promise<boolean>) {
+async function pageCall(db: any, body: any, send: (to: string, m: any) => Promise<boolean>,
+  billPhotos: (quotes: any[], cat: any, customer: string) => Promise<string[] | null>) {
   const a = String(body?.a || "");
   if (!["open", "rates", "send"].includes(a)) return { error: "bad_request" };
   const link = await db.rpc("lwb_wa_link_use", { p_token: String(body?.t || ""), p_device: String(body?.d || ""), p_send: a === "send" });
@@ -199,7 +204,8 @@ async function pageCall(db: any, body: any, send: (to: string, m: any) => Promis
   if (!quotes) return { error: "server" };
   const saved = await db.from("lwb_wa_sessions").upsert({ mobile, state, updated_at: new Date().toISOString() });
   if (saved.error) { console.error("page session", saved.error.message); return { error: "server" }; }
-  for (const m of billMsgs({ catalog: cat.data, party }, state, quotes)) {
+  const photos = await billPhotos(quotes, cat.data, billName(mobile, party?.name, cust?.firm));
+  for (const m of billMsgs({ catalog: cat.data, party }, state, quotes, photos)) {
     if (!(await send("91" + mobile, m))) {
       await db.from("lwb_wa_sessions").upsert({ mobile, state: old, updated_at: sess.data?.updated_at || new Date().toISOString() });
       return { error: "not_sent" };
@@ -239,11 +245,36 @@ Deno.serve(async (req) => {
     if (!r.ok) console.error("WhatsApp send failed", r.status, (await r.text()).slice(0, 300));
     return r.ok;
   };
+  const uploadPng = async (bytes: Uint8Array, name: string) => {
+    const f = new FormData();
+    f.append("messaging_product", "whatsapp");
+    f.append("type", "image/png");
+    f.append("file", new Blob([bytes], { type: "image/png" }), name);
+    const r = await fetch("https://graph.facebook.com/" + graph + "/" + phoneId + "/media", { method: "POST", headers: { Authorization: "Bearer " + token }, body: f });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.id) throw Error("media upload " + r.status + " " + JSON.stringify(j).slice(0, 200));
+    return String(j.id);
+  };
+  // The bill photos (one per brand). null = no photo: the same bill goes as text.
+  const billPhotos = async (quotes: any[], cat: any, customer: string) => {
+    if (/^(off|0|false|no)$/i.test(Deno.env.get("WA_BILL_PHOTO") || "")) return null;
+    try {
+      const ids: string[] = [];
+      for (const g of quotes) {
+        const b = (cat.brands || []).find((x: any) => x.id === g.brand);
+        const box = (cat.skus || []).some((x: any) => x.brand === g.brand && /box/i.test(x.unit || ""));
+        const svg = billSvg({ date: billDate(Date.now()), customer, brand: b?.name || "", unit: box ? "box" : "case", q: g.q, items: g.items,
+          pcs: Object.fromEntries((cat.skus || []).map((x: any) => [x.name, x.pcs])) });
+        ids.push(await uploadPng(await svgToPng(svg), "order.png"));
+      }
+      return ids;
+    } catch (e) { console.error("bill photo", String(e).slice(0, 300)); return null; }
+  };
   if (url.searchParams.get("page") === "1") {
     const json = (v: any) => new Response(JSON.stringify(v), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
     const pdb = serverDb();
     if (raw.length > 30000 || !pdb || !token || !phoneId) return json({ error: "server" });
-    try { return json(await pageCall(pdb, JSON.parse(raw), send)); }
+    try { return json(await pageCall(pdb, JSON.parse(raw), send, billPhotos)); }
     catch (e) { console.error("order page", String(e).slice(0, 300)); return json({ error: "server" }); }
   }
   const secret = Deno.env.get("WA_APP_SECRET") || "";
@@ -295,16 +326,6 @@ Deno.serve(async (req) => {
               if (!r.ok) console.error("staff code send failed", r.status, (await r.text()).slice(0, 300));
               return r.ok;
             };
-            const uploadPng = async (bytes: Uint8Array, name: string) => {
-              const f = new FormData();
-              f.append("messaging_product", "whatsapp");
-              f.append("type", "image/png");
-              f.append("file", new Blob([bytes], { type: "image/png" }), name);
-              const r = await fetch("https://graph.facebook.com/" + graph + "/" + phoneId + "/media", { method: "POST", headers: { Authorization: "Bearer " + token }, body: f });
-              const j = await r.json().catch(() => ({}));
-              if (!r.ok || !j.id) throw Error("media upload " + r.status + " " + JSON.stringify(j).slice(0, 200));
-              return String(j.id);
-            };
             const replies = await staffTurn(db, mobile, who.data, input, sendOtp, uploadPng);
             for (const m of replies) await send(from, m);
             continue;
@@ -342,7 +363,7 @@ Deno.serve(async (req) => {
           if (r.quote) {
             // Its bill with its own rate and the weight first (lwb_web_order_grade_rate_setup.sql, lwb_wa_order_page_setup.sql).
             const quotes = await quoteCart(db, mobile, next);
-            if (quotes) replies = [...replies, ...billMsgs(ctx, next, quotes)];
+            if (quotes) replies = [...replies, ...billMsgs(ctx, next, quotes, await billPhotos(quotes, catalog, billName(mobile, party?.name, next.shop)))];
             else if (!party && !next.shop) { next.stage = "shop"; replies = [...replies, { type: "text", body: tr(lang, "askShop") }]; }
             else r.submit = { shop: next.shop, city: next.city };   // quote not set up: send the order as before
           }
