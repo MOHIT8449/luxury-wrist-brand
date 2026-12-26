@@ -6,6 +6,12 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## WhatsApp order: a new customer sends its location instead of the address (26 Dec 2026)
+
+- Mohit: no typing of area and address for a new party, take its current location. `wa-order.html`: "Send my location" (best GPS point in 15 seconds, 100 m or better, in India; checked again by `pageDetails`). Not allowed / not found, or by choice: area + address as before.
+- `lwb_wa_customer_location_setup.sql`: `geo_lat / geo_lng / geo_acc` on `lwb_wa_customers` and `lwb_web_orders`; replaces `lwb_web_order_keep_quote`. Never re-run `lwb_wa_customer_details_setup.sql` after it.
+- Website Orders shows a Map link. Make PO > + New Party opens with the location filled (`LWBPartyPlace.mount(..., {at})`); staff check it is the shop, write the billing address and Save. The location goes on a party only with that Save.
+
 ## WhatsApp order: language buttons with every "Hi", order page in that language (26 Dec 2026)
 
 - Mohit: give a language choice in WhatsApp. "Hi" now sends the language buttons (English, Hindi, Gujarati) and then the order page button; the choice is kept per number. A waiting bill comes again in the new language.

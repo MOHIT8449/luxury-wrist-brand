@@ -1,6 +1,7 @@
 /* Shop location + photo of a party on a form (Mohit voice, 22 Dec 2026): New Party in PO Entry and Party Master.
    Same data as Shop Location + Photo (lwb_party_place_setup.sql).
      const f=LWBPartyPlace.mount(box,{db,saved});   saved = the party's row when it is edited, else null
+     at = {lat,lng,acc} the customer sent itself on its WhatsApp order: filled in, can be changed
      f.missing()  -> ["location","photo"] still empty (a pickup-only party misses nothing)
      await f.save(partyId,isNew) -> {to,status}     uploads the photo, saves; keeps the upload when saving fails
    Location: 📍 the phone's GPS at the shop, 🗺 a tap on the map, or a pasted Google Maps link (the office is not at the shop). */
@@ -59,7 +60,7 @@
       d.querySelector("[data-no]").onclick=()=>d.close();ok.onclick=()=>{used=true;d.close()};
     });
   }
-  function mount(box,{db,saved}){
+  function mount(box,{db,saved,at}){
     if(!document.getElementById("ppl-css")){const s=document.createElement("style");s.id="ppl-css";s.textContent=css;document.head.append(s)}
     const has={loc:!!(saved&&saved.geo_lat!=null),photo:saved&&(saved.shop_photo2||saved.shop_photo)||null};
     box.className="ppl";box.hidden=false;
@@ -113,6 +114,7 @@
       catch(x){if(window.ERPShell&&ERPShell.toast)ERPShell.toast("Photo not readable. Take it again.","error")}};
     $("cam").onclick=()=>$("fc").click();$("gal").onclick=()=>$("fg").click();$("fc").onchange=file;$("fg").onchange=file;
     $("pk").onchange=draw;draw();
+    if(at&&!has.loc){setLoc(at,"GPS",at.acc);$("lt").insertAdjacentHTML("beforeend"," · sent by the customer: check it is the shop")}
     const lm=()=>$("lm").value.trim();
     return {missing,changed:()=>!!(loc||pic||lm()!==lm0||$("pk").checked!==pk0),
       async save(id,isNew){

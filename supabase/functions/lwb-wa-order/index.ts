@@ -156,7 +156,7 @@ async function quoteCart(db: any, mobile: string, state: any) {
 
 // Details a new number filled on the order page (lwb_wa_customer_details_setup.sql). null = not filled yet.
 async function customerOf(db: any, mobile: string) {
-  const r = await db.from("lwb_wa_customers").select("firm,name,area,address").eq("mobile", mobile).maybeSingle();
+  const r = await db.from("lwb_wa_customers").select("firm,name,area,address,geo_lat,geo_lng,geo_acc").eq("mobile", mobile).maybeSingle();
   if (r.error) throw new Error("customer details: " + r.error.message);
   return r.data || null;
 }
@@ -199,7 +199,7 @@ async function pageCall(db: any, body: any, send: (to: string, m: any) => Promis
     if (kept.error) { console.error("page details", kept.error.message); return { error: "server" }; }
   }
   const state: any = pageState(stale ? { ...fresh(), lang: old.lang || "" } : { ...fresh(), ...old }, cat.data, cart);
-  if (cust) { state.shop = cust.firm; state.city = cust.area; }
+  if (cust) { state.shop = cust.firm; state.city = cust.area || ""; }
   const quotes = await quoteCart(db, mobile, state);
   if (!quotes) return { error: "server" };
   const saved = await db.from("lwb_wa_sessions").upsert({ mobile, state, updated_at: new Date().toISOString() });
@@ -354,7 +354,7 @@ Deno.serve(async (req) => {
           const sess = await db.from("lwb_wa_sessions").select("state,updated_at").eq("mobile", mobile).maybeSingle();
           // 5 minutes without a message closes the chat (wake in logic.js).
           const woke: any = wake(sess.data?.state, input, sess.data ? Date.now() - Date.parse(sess.data.updated_at) : 0);
-          const state = cust ? { ...woke.state, shop: cust.firm, city: cust.area } : woke.state;
+          const state = cust ? { ...woke.state, shop: cust.firm, city: cust.area || "" } : woke.state;
           lang = state.lang || "en";
 
           const r: any = step(state, woke.input, ctx);
