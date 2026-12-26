@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Godown location as a WhatsApp photo card (26 Dec 2026)
+
+- Mohit: send the godown location with a photo; a tap on the photo opens Google Maps. A normal WhatsApp photo cannot carry a link, so the photo is the link card of `https://luxurywristbrand.com/godown`.
+- `godown.html` (public, not in Google): Open Graph tags + `og-godown.jpg` (1200x630, under 300 KB), then JavaScript opens Google Maps once per tab. Never turn it into a 301 / 302 or a meta refresh: WhatsApp would show Google's card. No address on the photo, so an address change needs only the page text.
+- WhatsApp keeps a card per link. After changing the photo, use a new file name for it.
+- Its Maps link is the home page one (`mf5Y8...`). `wa-share.js` and the truck driver messages use another one (`ymaoB...`); both open the same Google place (checked 26 Dec 2026).
+- Tests: `tests/godown-link/godown-link.test.mjs`.
+
 ## Bill pending / Bill made for the sales side (26 Dec 2026)
 
 - Mohit: the two bill tabs of PO / Sales must also show on the sales side. They were built for Admin and Accounts only (`CAN_BILL`), so a Sales Head never had them; not a fault of the new top line (#996).
