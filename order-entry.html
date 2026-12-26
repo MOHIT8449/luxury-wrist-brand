@@ -3621,8 +3621,18 @@ const blankValue = v => v === "" || v == null;
 
 async function loadRates(){
   const note = document.getElementById("ratesOff");
+  // All rate reads start together (26 Dec 2026), used one by one below in the same order as before.
+  const role = String(currentProfile?.role || "").trim().toLowerCase(), head = ["admin","manager"].includes(role);
+  const go = q => q.then(r => r, error => ({error}));
+  const orderRates = go(db.rpc("lwb_order_rates")), saleRates = go(db.rpc("lwb_sale_rates")),
+    slabRates = Promise.all([go(db.from("lwb_rate_slabs").select("*").order("sort_no").order("code")), go(db.rpc("lwb_order_slab_rates"))]),
+    landing = head ? Promise.all([
+      go(db.from("lwb_rate_settings").select("mepd_pct,roi_main,roi_landing").eq("id",1).maybeSingle()),
+      go(db.from("lwb_rate_packs").select("*")),
+      go(db.from("lwb_rate_pack_skus").select("sku_key,pack_id")),
+      go(db.from("lwb_mepd_schemes").select("categories,mepd_pct,valid_from,valid_to,created_at"))]) : null;
   try{
-    const {data,error} = await db.rpc("lwb_order_rates");
+    const {data,error} = await orderRates;
     if(error) throw error;
     slab3BySku = new Map((data || []).map(x => [skuKey(x.sku), number(x.slab3_rate)]));
     note.hidden = slab3BySku.size > 0;
@@ -3633,23 +3643,18 @@ async function loadRates(){
     note.textContent = "Slab rate is not set yet (Rate & Scheme). Enter the rate manually.";
   }
   try{
-    const [sl,own] = await Promise.all([db.from("lwb_rate_slabs").select("*").order("sort_no").order("code"), db.rpc("lwb_order_slab_rates")]);
+    const [sl,own] = await slabRates;
     if(!sl.error && (sl.data || []).length) rateSlabs = sl.data.map(x => ({...x, party:x.party ? String(x.party).toUpperCase() : null, transport:x.transport || null}));
     ownSlabRates = own.error ? new Map() : new Map((own.data || []).map(x => [skuKey(x.sku) + "|" + x.code, number(x.rate)]));
   }catch(error){ console.warn("Slab List not loaded", error); }
   fillSlabOptions();
   try{
-    const {data,error} = await db.rpc("lwb_sale_rates");
+    const {data,error} = await saleRates;
     if(!error) saleLimits = new Map((data || []).map(x => [skuKey(x.sku_key), {min:x.min_rate == null ? null : number(x.min_rate), std:x.std_rate == null ? null : number(x.std_rate)}]));
   }catch(error){ saleLimits = new Map(); }
-  const role = String(currentProfile?.role || "").trim().toLowerCase();
-  if(!["admin","manager"].includes(role)) return;
+  if(!head) return;
   try{
-    const [st,pk,ln] = await Promise.all([
-      db.from("lwb_rate_settings").select("mepd_pct,roi_main,roi_landing").eq("id",1).maybeSingle(),
-      db.from("lwb_rate_packs").select("*"),
-      db.from("lwb_rate_pack_skus").select("sku_key,pack_id")
-    ]);
+    const [st,pk,ln,sc] = await landing;
     if(st.error || pk.error || ln.error || !st.data) return;
     rateSettings = {mepd_pct:number(st.data.mepd_pct), roi_main:number(st.data.roi_main), roi_landing:number(st.data.roi_landing)};
     const packs = new Map((pk.data || []).map(x => [x.id, x]));
@@ -3659,7 +3664,6 @@ async function loadRates(){
     document.getElementById("roiHead").textContent = "ROI " + rateSettings.roi_landing;
     document.getElementById("totalDiff5Label").textContent = "Diff total ROI " + rateSettings.roi_landing;
     document.getElementById("mepdPct").textContent = rateSettings.mepd_pct + "%";
-    const sc = await db.from("lwb_mepd_schemes").select("categories,mepd_pct,valid_from,valid_to,created_at");
     mepdSchemes = sc.error ? [] : (sc.data || []);
   }catch(error){
     console.warn("Landing not loaded", error);
