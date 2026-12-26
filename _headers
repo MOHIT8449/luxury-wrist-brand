@@ -2,6 +2,8 @@
 # Content-Security-Policy is in REPORT-ONLY mode (security audit, 18 Dec 2026): the browser only writes a
 # console warning when a page loads something from outside this list; nothing is blocked. Watch the console,
 # add what is really needed, then switch the header name to Content-Security-Policy.
+# The short Content-Security-Policy (26 Dec 2026) IS enforced: no other site can frame a page, change its base
+# address or receive its forms. It does not limit scripts, photos, maps or the database.
 # Every page is kept out of Google (ERP pages are for staff only),
 # except the public pages listed below.
 /*
@@ -11,6 +13,7 @@
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(self), microphone=(), payment=()
+  Content-Security-Policy: base-uri 'self'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests
   Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://maps.googleapis.com https://maps.gstatic.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https://qstgwhbgbznxemajtave.supabase.co; connect-src 'self' https://qstgwhbgbznxemajtave.supabase.co wss://qstgwhbgbznxemajtave.supabase.co https://maps.googleapis.com https://routes.googleapis.com https://router.project-osrm.org; worker-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'
 
 /
