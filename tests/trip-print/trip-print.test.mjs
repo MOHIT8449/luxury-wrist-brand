@@ -54,14 +54,13 @@ test("party names stay on one line inside the 3 inch slip; only a very long one 
   const c=await open(b,s.url,T);const go=c.p.evaluate(()=>printPoFromList("or1"));await c.p.click('#tripPrintDlg [data-p="all"]');await go;await c.p.emulateMedia({media:"print"});
   const r=await c.p.evaluate(()=>[...document.querySelectorAll("#poPrintArea .one")].map(x=>({t:x.textContent,wrap:x.style.whiteSpace==="normal",over:x.scrollWidth>x.clientWidth+1})));await c.close();
   assert.ok(r.length>20);assert.deepEqual(r.filter(x=>x.over),[]);assert.deepEqual([...new Set(r.filter(x=>x.wrap).map(x=>x.t.includes("VERY LONG")))],[true])});
-test("the PO in a Rajnigandha trip has the same lines in the same order as the first thermal slip (quick-slip.html), on 3x4 inch",opt,async()=>{
-  const {readFileSync}=await import("node:fs");const src=readFileSync(new URL("../../quick-slip.html",import.meta.url),"utf8");
-  const fn=src.slice(src.indexOf("function slipHtml(s){"),src.indexOf("// Page height follows the slip"));
+test("the PO in a Rajnigandha trip has the same lines in the same order as the first thermal slip, on 3x4 inch",opt,async()=>{
+  const {readFileSync}=await import("node:fs");const fn=readFileSync(new URL("./first-slip.js",import.meta.url),"utf8");
   const T=longTrip();T.sku_master.push({id:"L9",sku_name:"ZARDA 5 GM",company_id:"rj",is_active:true,seq_no:1});T.order_items.push({...T.order_items.find(i=>i.order_id==="or1"),id:"z",sku_name:"ZARDA 5 GM"}); // 7 SKUs, the most on a live slip
   const m={customer_name:T.orders.find(o=>o.id==="or1").customer_name,mobile:"9000000009",gstin:"24AAAAA0000A1Z5",billing_address:"12 SAMPLE ROAD, NEAR SAMPLE MARKET",city:"SURAT",pincode:"395001",is_active:true};T.lwb_customer_master=[m];
   const c=await open(b,s.url,T);const go=c.p.evaluate(()=>printPoFromList("or1"));await c.p.click('#tripPrintDlg [data-p="all"]');await go;
   const r=await c.p.evaluate(({fn,m,rows})=>{
-    const f=new Function("esc","fmt","money","unitWord","LWBDate","width",fn+";return slipHtml")(x=>escapeHtml(String(x)),n=>Number(n).toLocaleString("en-IN"),n=>Number(n).toLocaleString("en-IN"),()=>"cases",{dt:()=>"WHEN"},"3");
+    const f=new Function("esc","fmt","money","unitWord","LWBDate","width",fn+"\nreturn slipHtml")(x=>escapeHtml(String(x)),n=>Number(n).toLocaleString("en-IN"),n=>Number(n).toLocaleString("en-IN"),()=>"cases",{dt:()=>"WHEN"},"3");
     const o=orders.find(x=>x.id==="or1"),lines=rows.map(i=>({sku:i.sku_name,qty:i.approved_qty,rate:i.rate,amount:i.approved_qty*i.rate})).sort((x,y)=>x.sku<y.sku?-1:1);
     const old=document.createElement("div");old.innerHTML=f({order_no:o.order_no,slip_at:"x",party:m.customer_name,party_mobile:m.mobile,party_address:[m.billing_address,m.city,m.pincode].join(", "),lines,total_qty:lines.reduce((t,l)=>t+l.qty,0),total_amount:lines.reduce((t,l)=>t+l.amount,0)});
     const list=e=>[...e.querySelectorAll("span,div:not(.row):not(.tot):not(.sign),th,td")].map(x=>x.textContent.trim()).filter((t,i)=>i!==1); // 1 = date
