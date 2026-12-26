@@ -2,6 +2,12 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## New party from a website / WhatsApp order gets grade C (26 Dec 2026)
+
+- Mohit chose it on a card. `lwb_web_order_new_party_grade_setup.sql` replaces `lwb_web_order_done`: a party added after the order, same mobile, no grade = grade C (logged in `lwb_party_slab_log`). Old parties and set grades are not touched.
+- As a party it follows the usual grade C rule: under 1.5 ton it gets CASE SALE. Only a number on no party gets C at any weight.
+- Never re-run `lwb_web_order_setup.sql` or `lwb_wa_customer_details_setup.sql` after this file.
+
 ## WhatsApp order page: details of a new number at the top, asked once (26 Dec 2026)
 
 - Mohit: a first-time customer must give mobile, firm, name, area and address on the page itself; once served, the number is known. `lwb_wa_customer_details_setup.sql`: table `lwb_wa_customers` (service role only), `lwb_web_orders.address`.
