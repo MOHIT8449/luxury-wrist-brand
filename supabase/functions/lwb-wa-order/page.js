@@ -38,3 +38,14 @@ export function pageCartOf(state, catalog) {
   const onPage = new Set(pageBrandIds(catalog)), st = state || {};
   return (st.cart || []).filter((c) => onPage.has(c.brand || st.brand)).map((c) => ({ sku: c.sku, qty: c.qty }));
 }
+
+// First order of a new number: firm, name, area and address, all needed (Mohit, 26 Dec 2026). The mobile is never taken
+// from the page: it is the WhatsApp number that asked for the link.
+export function pageDetails(d) {
+  const f = (k, min, max) => {
+    const v = String((d && d[k]) ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+    return v.length < min || !/\p{L}/u.test(v) || /(https?:\/\/|www\.)/i.test(v) ? "" : v;
+  };
+  const r = { firm: f("firm", 2, 100), name: f("name", 2, 60), area: f("area", 2, 60), address: f("address", 5, 200) };
+  return Object.values(r).every(Boolean) ? r : null;
+}
