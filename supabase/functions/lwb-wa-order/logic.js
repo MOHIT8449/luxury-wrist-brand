@@ -371,6 +371,10 @@ export function step(state, input, ctx) {
 
   if (pick.startsWith("l:") && LANGS.includes(pick.slice(2))) {
     st.lang = lang = pick.slice(2);
+    if (st.cart.some((c) => onPage(ctx).includes(brandOf(st, c)))) {
+      // A bill waiting for Confirm order comes again in the new language; else the page opens with its cases.
+      return st.stage === "confirm" ? out([], { quote: true }) : out(mainMenu(ctx, st, tr(lang, "langSet")));
+    }
     if (st.cart.length) return out([cartMenu(ctx, st, tr(lang, "langSet"))]);
     st = keep(st);
     return out(mainMenu(ctx, st, tr(lang, "langSet")));
@@ -386,11 +390,13 @@ export function step(state, input, ctx) {
   if (/^(order|start|ORDER)$/i.test(pick) || (!pick && (GREET.test(text) || (START.test(text) && st.stage !== "qty" && st.stage !== "shop")))) {
     const head = hello(ctx, lang) + " " + tr(lang, "welcome");
     // Cases already picked for the order page: the page opens with them filled in.
-    if (st.cart.some((c) => onPage(ctx).includes(brandOf(st, c)))) { st.sku = ""; return out(mainMenu(ctx, st, head)); }
+    if (st.cart.some((c) => onPage(ctx).includes(brandOf(st, c)))) { st.sku = ""; return out([langMenu(), ...mainMenu(ctx, st, head)]); }
     if (st.cart.length) return out([cartMenu(ctx, st, hello(ctx, lang) + " " + tr(lang, "pending"))]);
     st = keep(st);
     // Before a language is chosen: English, with the language buttons first.
-    if (firstTime && !onPage(ctx).length) return out([langMenu(head), ...mainMenu(ctx, st)]);
+    // With the order page: the language buttons come with every "Hi", the page button last (Mohit, 26 Dec 2026).
+    if (onPage(ctx).length) return out([langMenu(), ...mainMenu(ctx, st, head)]);
+    if (firstTime) return out([langMenu(head), ...mainMenu(ctx, st)]);
     return out(mainMenu(ctx, st, head));
   }
   const typedBrand = !pick && text && st.stage !== "qty" && st.stage !== "shop" ? findBrand(ctx, text) : null;
@@ -479,7 +485,8 @@ export function step(state, input, ctx) {
   if (st.cart.length) return out([cartMenu(ctx, st)]);
   st = keep(st);
   const head = hello(ctx, lang) + " " + tr(lang, "welcome");
-  if (firstTime && !onPage(ctx).length) return out([langMenu(head), ...mainMenu(ctx, st)]);
+  if (onPage(ctx).length) return out([langMenu(), ...mainMenu(ctx, st, head)]);
+  if (firstTime) return out([langMenu(head), ...mainMenu(ctx, st)]);
   return out(mainMenu(ctx, st, head));
 }
 
