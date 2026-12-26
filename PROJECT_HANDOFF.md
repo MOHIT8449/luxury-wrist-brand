@@ -2,6 +2,14 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Bill pending / Bill made for the sales side (26 Dec 2026)
+
+- Mohit: the two bill tabs of PO / Sales must also show on the sales side. They were built for Admin and Accounts only (`CAN_BILL`), so a Sales Head never had them; not a fault of the new top line (#996).
+- `warehouse-orders.html`: new `SEE_BILL` (Admin, Accounts, Sales Head) opens the tabs and the red Bill pending mark. `CAN_BILL` still decides who makes a bill. A Sales Head who is the cashier makes bills in Accounts > Bills to make.
+- `my-sales.html#orders` (Salesman): same two tabs from `billed_at` of `lwb_my_orders`, own POs only. An office PO of his party comes without bill facts (`lwb_salesman_office_order_hide_setup.sql`), so it is in neither tab, and its card no longer says "bill pending". No bill number for a Salesman. No SQL.
+- Bill pending here = loaded or delivered without a bill. Accounts > Bills to make also counts approved POs not loaded yet, so its number can be higher.
+- Tests: `tests/po-top-row/bill-tabs.test.mjs`.
+
 ## Today's cashier is assigned in the morning, like Gate Pass duty (26 Dec 2026)
 
 - Mohit: assign one person as the cashier by 10 AM, as with Gate Pass duty; that person then sees the Cashier role.
