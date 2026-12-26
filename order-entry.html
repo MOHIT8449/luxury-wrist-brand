@@ -1589,8 +1589,11 @@ function openPartyDialog(mode) {
     : "Name, address and mobile are required. The party is saved in Party Master and picked in this PO.";
   document.getElementById("pdNameRow").hidden = mode === "fill";
   set("pdName", mode === "new" ? document.getElementById("customerName").value.trim().toUpperCase() : "", false);
+  // New customer of a website / WhatsApp order: the details it gave are filled in.
+  const wo = mode === "new" && currentWebOrder?.wait_reason === "NEW_CUSTOMER" ? currentWebOrder : null;
+  if (wo) Object.assign(k, {mobile: wo.mobile, address: [wo.address, wo.city].filter(Boolean).join(", ")});
   set("pdMobile", k.mobile, String(k.mobile || "").replace(/\D/g, "").length >= 10);
-  set("pdAddress", k.address, has(k.address));
+  set("pdAddress", k.address, !wo && has(k.address));
   set("pdCity", k.city, has(k.city));
   set("pdPin", k.pincode, has(k.pincode));
   set("pdPan", k.pan, has(k.pan));
@@ -3391,9 +3394,9 @@ async function loadWebOrder(id){
       const l = (w.quote?.lines || []).find(q => q.sku === i.sku && Number(q.rate) > 0);
       return {sku: i.sku, qty: String(i.qty), rate: l ? l.rate : "", hand: !!l};
     })});
-  const who = [w.shop_name, w.contact_name, w.city, w.mobile].filter(Boolean).join(" · ");
+  const who = [w.shop_name, w.contact_name, w.address, w.city, w.mobile].filter(Boolean).join(" · ");
   showMessage("Website order W-" + w.id + " from " + who + (w.note ? ". Note: " + w.note : "") + ". " +
-    (party ? "Party found by mobile. " : matched.length > 1 ? "This number is on " + matched.map(m => m.name).join(", ") + ": pick the right party. " : "New customer: pick the party or add it with + New Party. ") +
+    (party ? "Party found by mobile. " : matched.length > 1 ? "This number is on " + matched.map(m => m.name).join(", ") + ": pick the right party. " : "New customer: tap + New Party (its details are filled in), or pick the party. ") +
     (w.quote?.amount != null ? "Rates are filled as shown to the customer (grade C). Check, then Submit." : "Enter rates, then Submit."), "success");
 }
 /* GATE CASH SALE (lwb_gate_cash_guest_setup.sql, Mohit 18 Dec 2026): Gate Pass > Cash sale > "Make PO" opens

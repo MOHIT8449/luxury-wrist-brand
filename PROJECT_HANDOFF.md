@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## WhatsApp order page: details of a new number at the top, asked once (26 Dec 2026)
+
+- Mohit: a first-time customer must give mobile, firm, name, area and address on the page itself; once served, the number is known. `lwb_wa_customer_details_setup.sql`: table `lwb_wa_customers` (service role only), `lwb_web_orders.address`.
+- `wa-order.html`: five boxes on top for a number on no active party; Send order does not go without them (checked again in `pageDetails`, page.js). The mobile is the WhatsApp number, shown and locked, never taken from the page. Next time: one line with Edit.
+- An old bill confirmed without details (`ctx.needDetails`) gets the page button instead of the shop question. The question stays for brands outside the page (Rajnigandha) and when the page is off.
+- Make PO > + New Party is filled from the order. `lwb_web_order_done` puts contact name and area on the party with the same mobile (empty boxes only). From then on the number is a known party.
+- Never re-run `lwb_web_order_setup.sql` or `lwb_wa_order_page_setup.sql` after this file.
+
 ## WhatsApp order: "Hi" always starts fresh, chat closes after 5 minutes (26 Dec 2026)
 
 - Mohit's test phone sent "Hi" while the old chat waited for a number of cases and got "Type only the number of cases". A greeting (`GREET`) now starts again at every step, and a product list sent before the order page opens the page.
