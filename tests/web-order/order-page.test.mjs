@@ -13,7 +13,8 @@ CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ S
 CREATE TABLE user_profiles(id uuid primary key,role text,active boolean,full_name text);
 CREATE TABLE lwb_companies(id uuid primary key,name text,color text,active boolean default true,sort_no int default 0,quick_slip boolean default false);
 CREATE TABLE sku_master(id uuid primary key default gen_random_uuid(),sku_name text,is_active boolean default true,company_id uuid,category text,pcs_per_case numeric,pack_unit text,image_url text,unit_weight_kg numeric,cases_per_pallet numeric);
-CREATE TABLE lwb_customer_master(id uuid primary key,customer_name text,mobile text,city text,is_active boolean default true,contact_person text,area text,is_cash_sale boolean default false,rate_slab_code text,rate_slab_at timestamptz);
+CREATE TABLE lwb_customer_master(id uuid primary key,customer_name text,mobile text,city text,is_active boolean default true,contact_person text,area text,is_cash_sale boolean default false,rate_slab_code text,rate_slab_at timestamptz,rate_slab_by uuid,created_at timestamptz default now());
+CREATE TABLE lwb_party_slab_log(customer_id uuid,customer_name text,old_code text,new_code text,changed_by uuid);
 CREATE TABLE lwb_party_salesman(customer_id uuid primary key,salesman_id uuid);
 CREATE TABLE orders(id uuid default gen_random_uuid() primary key,order_no text unique,order_date timestamptz,customer_name text,transportation text,sales_person text,status text,total_qty numeric,total_amount numeric,total_weight numeric,created_by uuid,created_at timestamptz default now());
 CREATE TABLE order_items(id bigserial primary key,order_id uuid,sku_name text,ordered_qty numeric,approved_qty numeric,loaded_qty numeric,rate numeric,unit_weight numeric,amount numeric,total_weight numeric);
@@ -32,7 +33,7 @@ insert into order_items(order_id,sku_name,rate) values('30000000-0000-4000-8000-
 `);
 const meaning=await f('lwb_grade_meaning_setup.sql');
 await db.exec(meaning.slice(meaning.indexOf('CREATE OR REPLACE FUNCTION public.lwb_rate_grade_pick'),meaning.indexOf('CREATE OR REPLACE FUNCTION public.lwb_rate_grade_info_save')).replace(/COMMENT[\s\S]*$/,''));
-for(const n of ['lwb_web_order_setup','lwb_whatsapp_order_setup','lwb_web_order_otp_setup','lwb_web_order_verify_setup','lwb_web_order_grade_rate_setup','lwb_wa_order_page_setup','lwb_wa_order_page_setup','lwb_wa_customer_details_setup','lwb_wa_customer_details_setup'])await db.exec(await f(n+'.sql'));
+for(const n of ['lwb_web_order_setup','lwb_whatsapp_order_setup','lwb_web_order_otp_setup','lwb_web_order_verify_setup','lwb_web_order_grade_rate_setup','lwb_wa_order_page_setup','lwb_wa_order_page_setup','lwb_wa_customer_details_setup','lwb_wa_customer_details_setup','lwb_web_order_new_party_grade_setup','lwb_web_order_new_party_grade_setup'])await db.exec(await f(n+'.sql'));
 const one=async(q,p=[])=>(await db.query(q,p)).rows[0].r;
 const J=JSON.stringify,quote=(m,i)=>one('select lwb_wa_order_quote($1,$2::jsonb) r',[m,J(i)]),sheet=(m,i)=>one('select lwb_wa_page_sheet($1,$2::jsonb) r',[m,J(i)]);
 const NEW='9000000001',small=[{sku:'2.25L COKE',qty:10},{sku:'CHARGE',qty:2}],big=[{sku:'2.25L COKE',qty:150}];
@@ -98,4 +99,20 @@ test('details of a new number: address on its order; name and area go to the par
  assert.deepEqual(c,{contact_person:'RAMESH',area:'KAMREJ'});
  assert.equal(await one('select status r from lwb_web_orders where id=$1',[id]),'PO_MADE');assert.equal((await sheet(M,[])).is_new,false);
  for(const role of ['anon','authenticated']){await db.exec('SET ROLE '+role);await assert.rejects(db.query('select * from lwb_wa_customers'),/permission denied/);await db.exec('RESET ROLE');}
+});
+test('party added for a new customer order gets grade C; an old party or a set grade is not changed',async()=>{
+ const slab=(await f('lwb_party_slab_setup.sql'));const a=slab.indexOf('CREATE OR REPLACE FUNCTION public.lwb_party_slab_guard');
+ await db.exec(slab.slice(a,slab.indexOf('$fn$;',a)+5)+' CREATE TRIGGER g BEFORE UPDATE ON lwb_customer_master FOR EACH ROW EXECUTE FUNCTION lwb_party_slab_guard()');
+ const run=async(n,when,grade)=>{
+  const M='900000008'+n,O='30000000-0000-4000-8000-00000000008'+n,C='20000000-0000-4000-8000-00000000008'+n;
+  const id=Number((await one("select lwb_web_order_intake($1::jsonb,'WHATSAPP') r",[J({mobile:M,name:'TEST',shop:'SHOP '+n,brand:CC,items:small})])).ref.slice(2));
+  await db.query('insert into lwb_customer_master(id,customer_name,mobile,rate_slab_code,created_at) values($1,$2,$3,$4,now()+$5::interval)',[C,'SHOP '+n,M,grade,when]);
+  await db.query('insert into orders(id,order_no,customer_name) values($1,$2,$3)',[O,'LXY-0088'+n,'SHOP '+n]);
+  await db.query('select lwb_web_order_done($1,$2)',[id,O]);
+  return [await one('select rate_slab_code r from lwb_customer_master where id=$1',[C]),(await db.query('select old_code,new_code from lwb_party_slab_log where customer_id=$1',[C])).rows,M];
+ };
+ const n=await run(1,'1 minute',null);assert.deepEqual(n.slice(0,2),['s12',[{old_code:null,new_code:'s12'}]]);
+ assert.equal((await sheet(n[2],[{sku:'2.25L COKE',qty:80}])).rates['2.25L COKE'],665);
+ assert.deepEqual((await run(2,'-1 day',null)).slice(0,2),[null,[]]);
+ assert.deepEqual((await run(3,'1 minute','s10')).slice(0,2),['s10',[]]);
 });
