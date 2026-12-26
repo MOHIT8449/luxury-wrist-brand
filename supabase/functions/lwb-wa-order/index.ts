@@ -187,7 +187,7 @@ async function pageCall(db: any, body: any, send: (to: string, m: any) => Promis
     const skus = pageSkus(cat.data);
     const names = (cat.data.brands || []).filter((b: any) => skus.some((s: any) => s.brand === b.id)).map((b: any) => b.name);
     const mine = isNew ? { mobile, details: await customerOf(db, mobile) } : {};
-    return { ...mine, sheet: sheet.data, brands: names, cart, skus: skus.map((s: any) => ({ name: s.name, category: s.category, pcs: s.pcs, unit: s.unit, kg: s.kg, img: s.img })) };
+    return { ...mine, lang: old.lang || "en", sheet: sheet.data, brands: names, cart, skus: skus.map((s: any) => ({ name: s.name, category: s.category, pcs: s.pcs, unit: s.unit, kg: s.kg, img: s.img })) };
   }
   if (!cart.length) return { error: "empty" };
   if (cart.length > 60) return { error: "too_many_products" };
