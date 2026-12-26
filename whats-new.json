@@ -1,8 +1,10 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 294, "date": "2026-12-26", "roles": ["admin", "accounts", "cashier", "manager", "sales"], "page": "warehouse-orders.html",
+    {"id": 295, "date": "2026-12-26", "roles": ["admin", "accounts", "cashier", "manager", "sales"], "page": "warehouse-orders.html",
      "en": {"t": "PO credit, Billing and Outstanding open faster", "d": "The party credit in a PO, Billing, Outstanding and Bank Statement had become slow after the 24 and 25 December updates. They load faster now. No amount has changed."}},
+    {"id": 294, "date": "2026-12-26", "roles": ["admin", "manager"],
+     "en": {"t": "WhatsApp order: Hi always starts fresh", "d": "Hi on 99926 99905 now opens the order page button at any step, even when the chat was waiting for a number. After 5 minutes without a message the chat closes and the next message starts new. A bill waiting for Confirm order stays open."}},
     {"id": 293, "date": "2026-12-26", "roles": ["admin", "manager"], "page": "web-orders.html",
      "en": {"t": "WhatsApp order: all products on one page", "d": "A customer who sends Hi on 99926 99905 gets a button to one page with all Coca-Cola products and rates. A party gets the rate of its own grade, a new number gets grade C. The bill comes in the chat and Confirm order places it. Make PO keeps the rates shown."}},
     {"id": 292, "date": "2026-12-26", "roles": ["admin", "manager", "accounts"], "page": "warehouse-orders.html",

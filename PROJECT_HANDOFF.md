@@ -10,6 +10,13 @@
 - Jio lines that enter Cloudflare at Ahmedabad add about 80 ms to every call (same on 23 Dec); the office line enters at Mumbai.
 - Test: `tests/speed-money-calls/speed-again.test.mjs` (same rows, amounts and rights for six roles).
 
+## WhatsApp order: "Hi" always starts fresh, chat closes after 5 minutes (26 Dec 2026)
+
+- Mohit's test phone sent "Hi" while the old chat waited for a number of cases and got "Type only the number of cases". A greeting (`GREET`) now starts again at every step, and a product list sent before the order page opens the page.
+- `wake()` in `logic.js`: 5 minutes without a message (`IDLE_MS`) drops the half-made cart; language and shop name stay. No message is sent when it closes. A bill waiting for Confirm order, or for the shop name after it, keeps 6 hours (`BILL_MS`) unless the customer sends "Hi". The order page link still works 3 hours, so a slow customer loses nothing there.
+- "Hi" within 5 minutes with cases already on a bill opens the page with those cases. Cases typed on a page but not sent belong to that link only. The staff menu keeps its 6 hours.
+- Tests: `tests/whatsapp-order/order-page.test.mjs`.
+
 ## WhatsApp order: all products on one page; new number = grade C (26 Dec 2026)
 
 - Mohit: ordering in the chat one product at a time is too slow; show every SKU with its rate on one page like New PO. The number decides the rate: on one active party = that party's grade, on no party = grade C.
