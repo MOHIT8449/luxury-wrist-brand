@@ -2,6 +2,14 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Godown location as a WhatsApp photo card (26 Dec 2026)
+
+- Mohit: send the godown location with a photo; a tap on the photo opens Google Maps. A normal WhatsApp photo cannot carry a link, so the photo is the link card of `https://luxurywristbrand.com/godown`.
+- `godown.html` (public, not in Google): Open Graph tags + `og-godown.jpg` (1200x630, under 300 KB), then JavaScript opens Google Maps once per tab. Never turn it into a 301 / 302 or a meta refresh: WhatsApp would show Google's card. No address on the photo, so an address change needs only the page text.
+- WhatsApp keeps a card per link. After changing the photo, use a new file name for it.
+- Its Maps link is the home page one (`mf5Y8...`). `wa-share.js` and the truck driver messages use another one (`ymaoB...`); both open the same Google place (checked 26 Dec 2026).
+- Tests: `tests/godown-link/godown-link.test.mjs`.
+
 ## Bill pending / Bill made for the sales side (26 Dec 2026)
 
 - Mohit: the two bill tabs of PO / Sales must also show on the sales side. They were built for Admin and Accounts only (`CAN_BILL`), so a Sales Head never had them; not a fault of the new top line (#996).
