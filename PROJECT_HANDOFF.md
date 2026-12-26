@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Bill pending / Bill made for the sales side (26 Dec 2026)
+
+- Mohit: the two bill tabs of PO / Sales must also show on the sales side. They were built for Admin and Accounts only (`CAN_BILL`), so a Sales Head never had them; not a fault of the new top line (#996).
+- `warehouse-orders.html`: new `SEE_BILL` (Admin, Accounts, Sales Head) opens the tabs and the red Bill pending mark. `CAN_BILL` still decides who makes a bill. A Sales Head who is the cashier makes bills in Accounts > Bills to make.
+- `my-sales.html#orders` (Salesman): same two tabs from `billed_at` of `lwb_my_orders`, own POs only. An office PO of his party comes without bill facts (`lwb_salesman_office_order_hide_setup.sql`), so it is in neither tab, and its card no longer says "bill pending". No bill number for a Salesman. No SQL.
+- Bill pending here = loaded or delivered without a bill. Accounts > Bills to make also counts approved POs not loaded yet, so its number can be higher.
+- Tests: `tests/po-top-row/bill-tabs.test.mjs`.
+
 ## Today's cashier is assigned in the morning, like Gate Pass duty (26 Dec 2026)
 
 - Mohit: assign one person as the cashier by 10 AM, as with Gate Pass duty; that person then sees the Cashier role.
