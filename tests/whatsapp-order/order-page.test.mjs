@@ -83,9 +83,13 @@ test('5 minutes without a message: next message is a new chat; a bill waiting fo
  assert.equal(wake(null,T('Hi'),0).state.stage,'idle');
 });
 
-test('details of a new number: all four needed; Confirm without them opens the page, not a question',()=>{
+test('details of a new number: firm, name and location or address; Confirm without them opens the page, not a question',()=>{
  const d={firm:' Jay  Ambe ',name:'Ramesh',area:'Varachha',address:'12, Main Road'};
- assert.deepEqual(pageDetails({...d,mobile:'9'}),{firm:'Jay Ambe',name:'Ramesh',area:'Varachha',address:'12, Main Road'});
+ assert.deepEqual(pageDetails({...d,mobile:'9'}),{firm:'Jay Ambe',name:'Ramesh',area:'Varachha',address:'12, Main Road',geo_lat:null,geo_lng:null,geo_acc:null});
+ const g={lat:21.2,lng:72.85,acc:19.6},n={firm:'Jay Ambe',name:'Ramesh'};
+ assert.deepEqual(pageDetails({...n,geo:g}),{...n,area:null,address:null,geo_lat:21.2,geo_lng:72.85,geo_acc:20});
+ for(const x of [{acc:101},{acc:null},{lat:51},{lng:'72.85'},{lat:NaN},{lat:0,lng:0}]){assert.equal(pageDetails({...n,geo:{...g,...x}}),null,JSON.stringify(x));assert.equal(pageDetails({...d,geo:{...g,...x}}).geo_lat,null);}
+ assert.equal(pageDetails({firm:'Jay Ambe',geo:g}),null);
  assert.ok(pageDetails({...d,firm:'જય અંબે',name:'रमेश'}));
  for(const k of Object.keys(d))for(const v of ['',' ','1234567','www.x.com spam',null])assert.equal(pageDetails({...d,[k]:v}),null,k+v);
  assert.equal(pageDetails(null),null);assert.equal(pageDetails('x'),null);

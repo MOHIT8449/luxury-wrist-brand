@@ -33,7 +33,7 @@ insert into order_items(order_id,sku_name,rate) values('30000000-0000-4000-8000-
 `);
 const meaning=await f('lwb_grade_meaning_setup.sql');
 await db.exec(meaning.slice(meaning.indexOf('CREATE OR REPLACE FUNCTION public.lwb_rate_grade_pick'),meaning.indexOf('CREATE OR REPLACE FUNCTION public.lwb_rate_grade_info_save')).replace(/COMMENT[\s\S]*$/,''));
-for(const n of ['lwb_web_order_setup','lwb_whatsapp_order_setup','lwb_web_order_otp_setup','lwb_web_order_verify_setup','lwb_web_order_grade_rate_setup','lwb_wa_order_page_setup','lwb_wa_order_page_setup','lwb_wa_customer_details_setup','lwb_wa_customer_details_setup','lwb_web_order_new_party_grade_setup','lwb_web_order_new_party_grade_setup'])await db.exec(await f(n+'.sql'));
+for(const n of ['lwb_web_order_setup','lwb_whatsapp_order_setup','lwb_web_order_otp_setup','lwb_web_order_verify_setup','lwb_web_order_grade_rate_setup','lwb_wa_order_page_setup','lwb_wa_order_page_setup','lwb_wa_customer_details_setup','lwb_wa_customer_details_setup','lwb_web_order_new_party_grade_setup','lwb_web_order_new_party_grade_setup','lwb_wa_customer_location_setup','lwb_wa_customer_location_setup'])await db.exec(await f(n+'.sql'));
 const one=async(q,p=[])=>(await db.query(q,p)).rows[0].r;
 const J=JSON.stringify,quote=(m,i)=>one('select lwb_wa_order_quote($1,$2::jsonb) r',[m,J(i)]),sheet=(m,i)=>one('select lwb_wa_page_sheet($1,$2::jsonb) r',[m,J(i)]);
 const NEW='9000000001',small=[{sku:'2.25L COKE',qty:10},{sku:'CHARGE',qty:2}],big=[{sku:'2.25L COKE',qty:150}];
@@ -99,6 +99,15 @@ test('details of a new number: address on its order; name and area go to the par
  assert.deepEqual(c,{contact_person:'RAMESH',area:'KAMREJ'});
  assert.equal(await one('select status r from lwb_web_orders where id=$1',[id]),'PO_MADE');assert.equal((await sheet(M,[])).is_new,false);
  for(const role of ['anon','authenticated']){await db.exec('SET ROLE '+role);await assert.rejects(db.query('select * from lwb_wa_customers'),/permission denied/);await db.exec('RESET ROLE');}
+});
+test('new customer sends a location instead of the address: it is on the order; one of the two is needed',async()=>{
+ const M='9000000066';
+ await assert.rejects(db.query("insert into lwb_wa_customers(mobile,firm,name) values('9000000065','AB','CD')"),/place_chk/);
+ await assert.rejects(db.query("insert into lwb_wa_customers(mobile,firm,name,geo_lat,geo_lng,geo_acc) values('9000000065','AB','CD',51,0,5)"),/check constraint/);
+ await db.query("insert into lwb_wa_customers(mobile,firm,name,geo_lat,geo_lng,geo_acc) values($1,'AB','CD',21.2,72.85,20)",[M]);
+ const id=Number((await one("select lwb_web_order_intake($1::jsonb,'WHATSAPP') r",[J({mobile:M,name:'CD',shop:'AB',city:'',brand:CC,items:small})])).ref.slice(2));
+ const w=(await db.query('select address,geo_lat,geo_lng,geo_acc::int acc from lwb_web_orders where id=$1',[id])).rows[0];
+ assert.deepEqual(w,{address:null,geo_lat:21.2,geo_lng:72.85,acc:20});
 });
 test('party added for a new customer order gets grade C; an old party or a set grade is not changed',async()=>{
  const slab=(await f('lwb_party_slab_setup.sql'));const a=slab.indexOf('CREATE OR REPLACE FUNCTION public.lwb_party_slab_guard');
