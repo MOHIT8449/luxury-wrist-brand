@@ -3,6 +3,19 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Production checks from a reel of 30 prompts (26 Dec 2026)
+
+- Mohit sent a reel ("make your vibe-coded app production ready"). Each point was checked against the code, the live database and logs; only what was missing and useful was built.
+- `lwb_production_ready_setup.sql`:
+  - The API runs with `safeupdate`: a DELETE without WHERE inside any function called from a page is refused. It broke `lwb_rent_km_save` (Fleet Master > Save rent chart) and `lwb_order_delay_notify` (94 refusals on 25 Dec; the 30-minute job still sent the bells). Both changed in place to `WHERE true`. Run again after `lwb_rent_km_chart_setup.sql` or `lwb_order_delay_alert_setup.sql`. In new SQL always write a WHERE. PGlite and psql do not refuse it, so tests do not catch it.
+  - `lwb_page_errors`, `lwb_page_trouble()` (any active login), `lwb_page_trouble_list()` (Admin). The name has no save / add word on purpose: ERPLive would take it for a save and refresh the page.
+- `erp-care.js` (loaded by `erp-shell.js`): Back / Forward returns to the same place once the rows are there; script errors go to System Test Report > Errors on staff screens (page, text, file:line, role; long quoted text and numbers of 4+ digits masked; at most 5 per page open). A page that breaks while opening shows a Refresh bar.
+- Fewer round trips one after another: Party Master 10 reads together, New PO rate reads together, PO / Sales brand and tax bill check together, `LWBBrand.skuMap` reads names and SKUs together.
+- `_headers`: a short CSP is now enforced (base-uri, frame-ancestors, form-action, upgrade-insecure-requests). The full list stays report-only. `object-src` is left out: PDF previews in frames.
+- `.github/workflows/uptime.yml`: about every 10 minutes; 4 failed checks open an issue for the owner, closed when it answers again.
+- Not needed now: CSRF tokens (login is a bearer token, no cookies), read replicas, autoscaling, partitions (database 404 MB, 31 of 160 connections), React error boundaries, virtual scrolling (lists open in pages).
+- Tests: `tests/production-ready`.
+
 ## Viha billing: old bills and old account (25 Dec 2026)
 
 - Mohit: the old account of three Viha parties is settled through Viha; what is still unpaid of one party must show under Viha Enterprise.
