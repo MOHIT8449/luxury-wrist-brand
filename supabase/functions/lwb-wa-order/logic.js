@@ -97,6 +97,7 @@ const S = {
   moreKg: { en: "💡 Order {kg} kg more to get a better rate.", hi: "💡 {kg} kg और मँगाएँ तो रेट और अच्छा मिलेगा।", gu: "💡 {kg} kg વધુ મંગાવો તો રેટ વધુ સારો મળશે." },
   morePal: { en: "💡 Order {p} pallet more to get a better rate.", hi: "💡 {p} पैलेट और मँगाएँ तो रेट और अच्छा मिलेगा।", gu: "💡 {p} પૅલેટ વધુ મંગાવો તો રેટ વધુ સારો મળશે." },
   billEnd: { en: "Rate as per your account today. GST and scheme as per the bill.", hi: "रेट आज के आपके खाते के हिसाब से है। GST और स्कीम बिल के हिसाब से।", gu: "રેટ આજના તમારા ખાતા મુજબ છે. GST અને સ્કીમ બિલ મુજબ." },
+  someOnCall: { en: "Rate on call: our team will tell you the rate of those products.", hi: "On call: उन प्रोडक्ट का रेट हमारी टीम बताएगी।", gu: "On call: તે પ્રોડક્ટનો રેટ અમારી ટીમ જણાવશે." },
   confirmQ: { en: "Shall I place this order?", hi: "ये ऑर्डर भेज दें?", gu: "આ ઓર્ડર મોકલી દઈએ?" },
   bOk: { en: "✅ Confirm order", hi: "✅ ऑर्डर पक्का करें", gu: "✅ ઓર્ડર પાકો કરો" },
   bChange: { en: "✏️ Change", hi: "✏️ बदलें", gu: "✏️ બદલો" },
@@ -223,8 +224,22 @@ function weightLine(ctx, lang, items) {
 }
 
 // The bill a known party sees before it confirms. quotes = [{brand, items, q}] where q is lwb_wa_order_quote.
-export function billMsgs(ctx, st, quotes) {
+export function billMsgs(ctx, st, quotes, photos) {
   const lang = L(st);
+  const buttons = [{ id: "a:ok", title: tr(lang, "bOk") }, { id: "a:more", title: tr(lang, "bChange") }, { id: "a:cancel", title: tr(lang, "bCancel") }];
+  // The bill as a photo per brand (bill-image.js), then a short message with the total and the buttons.
+  if (photos && photos.length === quotes.length && photos.length) {
+    const sum = quotes.map(({ brand, items, q }) => {
+      const t = totalLine(ctx, lang, items), out = ["*" + brandName(ctx, brand) + "* · " + t.n + " " + t.u];
+      if (q && q.amount != null) out.push(tr(lang, "amount", { a: inr(q.amount) }));
+      if (q && Array.isArray(q.lines) && q.lines.some((l) => l.rate == null)) out.push(tr(lang, "someOnCall"));
+      if (q && q.more && Number(q.more.kg) > 0) out.push(tr(lang, "moreKg", { kg: inr(q.more.kg) }));
+      else if (q && q.more && Number(q.more.pallets) > 0) out.push(tr(lang, "morePal", { p: q.more.pallets }));
+      return out.join("\n");
+    });
+    return [...photos.map((id) => ({ type: "image", media_id: id })),
+      { type: "buttons", body: sum.join("\n\n") + "\n\n" + tr(lang, ctx.party ? "billEnd" : "billEndNew") + "\n\n" + tr(lang, "confirmQ"), buttons }];
+  }
   const parts = quotes.map(({ brand, items, q }) => {
     const lines = (q && Array.isArray(q.lines) && q.lines.length ? q.lines : items.map((c) => ({ sku: c.sku, qty: c.qty })));
     const t = totalLine(ctx, lang, items);
@@ -243,7 +258,6 @@ export function billMsgs(ctx, st, quotes) {
     return out.join("\n");
   });
   const body = parts.join("\n\n") + "\n\n" + tr(lang, ctx.party ? "billEnd" : "billEndNew");
-  const buttons = [{ id: "a:ok", title: tr(lang, "bOk") }, { id: "a:more", title: tr(lang, "bChange") }, { id: "a:cancel", title: tr(lang, "bCancel") }];
   // A long bill does not fit in a button message (1024): send it as text, then the buttons.
   if (body.length + tr(lang, "confirmQ").length + 2 > 1000) return [{ type: "text", body }, { type: "buttons", body: tr(lang, "confirmQ"), buttons }];
   return [{ type: "buttons", body: body + "\n\n" + tr(lang, "confirmQ"), buttons }];
