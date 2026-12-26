@@ -39,13 +39,20 @@ export function pageCartOf(state, catalog) {
   return (st.cart || []).filter((c) => onPage.has(c.brand || st.brand)).map((c) => ({ sku: c.sku, qty: c.qty }));
 }
 
-// First order of a new number: firm, name, area and address, all needed (Mohit, 26 Dec 2026). The mobile is never taken
-// from the page: it is the WhatsApp number that asked for the link.
+// First order of a new number: firm and name, and the phone's location or area + address (Mohit, 26 Dec 2026).
+// The mobile is never taken from the page: it is the WhatsApp number that asked for the link.
 export function pageDetails(d) {
   const f = (k, min, max) => {
     const v = String((d && d[k]) ?? "").replace(/\s+/g, " ").trim().slice(0, max);
     return v.length < min || !/\p{L}/u.test(v) || /(https?:\/\/|www\.)/i.test(v) ? "" : v;
   };
-  const r = { firm: f("firm", 2, 100), name: f("name", 2, 60), area: f("area", 2, 60), address: f("address", 5, 200) };
-  return Object.values(r).every(Boolean) ? r : null;
+  const geo = pageGeo(d && d.geo);
+  const r = { firm: f("firm", 2, 100), name: f("name", 2, 60), area: f("area", 2, 60) || null, address: f("address", 5, 200) || null, ...geo };
+  return r.firm && r.name && (geo.geo_lat !== null || (r.area && r.address)) ? r : null;
+}
+// A point in India, 100 m or better (the same limit as the ERP's shop location). Anything else counts as no location.
+function pageGeo(g) {
+  const ok = g && [g.lat, g.lng, g.acc].every((n) => typeof n === "number" && Number.isFinite(n))
+    && g.lat >= 6 && g.lat <= 38 && g.lng >= 68 && g.lng <= 98 && g.acc >= 0 && g.acc <= 100;
+  return ok ? { geo_lat: g.lat, geo_lng: g.lng, geo_acc: Math.round(g.acc) } : { geo_lat: null, geo_lng: null, geo_acc: null };
 }
