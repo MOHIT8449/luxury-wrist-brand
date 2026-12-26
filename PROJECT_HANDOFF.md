@@ -10,6 +10,12 @@
 - Jio lines that enter Cloudflare at Ahmedabad add about 80 ms to every call (same on 23 Dec); the office line enters at Mumbai.
 - Test: `tests/speed-money-calls/speed-again.test.mjs` (same rows, amounts and rights for six roles).
 
+## WhatsApp order: a new customer sends its location instead of the address (26 Dec 2026)
+
+- Mohit: no typing of area and address for a new party, take its current location. `wa-order.html`: "Send my location" (best GPS point in 15 seconds, 100 m or better, in India; checked again by `pageDetails`). Not allowed / not found, or by choice: area + address as before.
+- `lwb_wa_customer_location_setup.sql`: `geo_lat / geo_lng / geo_acc` on `lwb_wa_customers` and `lwb_web_orders`; replaces `lwb_web_order_keep_quote`. Never re-run `lwb_wa_customer_details_setup.sql` after it.
+- Website Orders shows a Map link. Make PO > + New Party opens with the location filled (`LWBPartyPlace.mount(..., {at})`); staff check it is the shop, write the billing address and Save. The location goes on a party only with that Save.
+
 ## WhatsApp order: language buttons with every "Hi", order page in that language (26 Dec 2026)
 
 - Mohit: give a language choice in WhatsApp. "Hi" now sends the language buttons (English, Hindi, Gujarati) and then the order page button; the choice is kept per number. A waiting bill comes again in the new language.
