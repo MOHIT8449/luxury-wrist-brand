@@ -32,7 +32,7 @@ h2{margin:0;background:#f1f4f7;font-size:13px;padding:6px 10px;display:flex;just
 .s{display:grid;grid-template-columns:38px minmax(0,1fr) 58px 106px;gap:8px;align-items:center;padding:5px 8px;border-top:1px solid #edf0f4;break-inside:avoid}
 .s.on{background:#fff6ef;box-shadow:inset 3px 0 0 var(--org)}
 .s .t{width:38px;height:42px;display:grid;place-items:center;border-radius:7px;background:#f3f5f8;font-weight:700;font-size:12px;color:var(--mut);overflow:hidden}.t img{width:100%;height:100%;object-fit:contain;background:#fff}
-.s b{display:block;font-size:13px;line-height:1.22}.s small{color:var(--mut);font-size:12px}
+.s b{display:block;font-size:13px;line-height:1.22}.s small{color:var(--mut);font-size:12px;white-space:nowrap}
 .rt{text-align:right;font-weight:800;font-size:15px;line-height:1.15}.rt small{display:block;font-weight:600;color:var(--grn);font-size:11.5px}.rt.no{font-size:11.5px;font-weight:600;color:var(--mut)}
 .q{display:flex;border:1.5px solid var(--ln);border-radius:9px;overflow:hidden;background:#fff}.on .q{border-color:var(--org)}
 .q button{width:32px;height:42px;border:0;background:#f1f4f7;font-size:19px;font-weight:700;padding:0}.q input{width:39px;border:0;text-align:center;font-size:16px;font-weight:800;padding:0;background:none}.q input::placeholder{color:#b6c1ce;font-weight:500}
@@ -57,7 +57,7 @@ h2{margin:0;background:#f1f4f7;font-size:13px;padding:6px 10px;display:flex;just
 <body>
 <main id="msg" class="msg" role="status"><h1>Opening your order page…</h1></main>
 <main id="page" hidden>
-  <div class="hd"><div><div><b id="nm"></b><span>Rate per case, today</span></div><div class="r" id="br"></div></div></div>
+  <div class="hd"><div><div><b id="nm"></b><span id="rp">Rate per case, today</span></div><div class="r" id="br"></div></div></div>
   <div class="wrap" id="meBox" hidden></div>
   <div class="tl"><div class="wrap"><input id="find" type="search" placeholder="Search: 250ml, Maaza" aria-label="Search product"><div class="cats" id="cats"></div></div></div>
   <div class="wrap grid" id="grid"></div>
@@ -69,6 +69,45 @@ const API="/api/whatsapp?page=1",CHAT="https://wa.me/919992699905";
 const $=i=>document.getElementById(i),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const inr=n=>Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
 const store={get(k){try{return localStorage.getItem(k)||""}catch(e){return ""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+// The language chosen in the WhatsApp chat (customer order bot only; the ERP itself stays English).
+const WORDS={
+ "Rate per case, today":["आज का रेट, प्रति केस","આજનો રેટ, દરેક કેસનો"],
+ "Search: 250ml, Maaza":["खोजें: 250ml, Maaza","શોધો: 250ml, Maaza"],
+ "Send order":["ऑर्डर भेजें","ઓર્ડર મોકલો"],
+ "Sending…":["भेज रहे हैं…","મોકલી રહ્યા છીએ…"],
+ "New customer":["नए ग्राहक","નવા ગ્રાહક"],
+ "products":["प्रोडक्ट","પ્રોડક્ટ"],
+ "product":["प्रोडक्ट","પ્રોડક્ટ"],
+ "case":["केस","કેસ"],
+ "cases":["केस","કેસ"],
+ "pcs":["पीस","પીસ"],
+ "kg":["किलो","કિલો"],
+ "pallet":["पैलेट","પેલેટ"],
+ "No product found.":["कोई प्रोडक्ट नहीं मिला।","કોઈ પ્રોડક્ટ મળી નથી."],
+ "Rate on call":["रेट फ़ोन पर","રેટ ફોન પર"],
+ "without rate":["बिना रेट","રેટ વગર"],
+ "more for a better rate":["और लेने पर बेहतर रेट","વધુ લેવાથી સારો રેટ"],
+ "No cases yet":["अभी कोई केस नहीं","હજી કોઈ કેસ નથી"],
+ "Fill cases for any product":["किसी भी प्रोडक्ट के केस भरें","કોઈ પણ પ્રોડક્ટના કેસ ભરો"],
+ "Your details":["आपकी जानकारी","તમારી વિગત"],
+ "All needed, only once":["सब ज़रूरी, सिर्फ़ एक बार","બધું જરૂરી, ફક્ત એક વાર"],
+ "Mobile":["मोबाइल","મોબાઇલ"],
+ "Your name":["आपका नाम","તમારું નામ"],
+ "Firm / shop name":["फर्म / दुकान का नाम","ફર્મ / દુકાનનું નામ"],
+ "Area":["एरिया","વિસ્તાર"],
+ "Full address":["पूरा पता","પૂરું સરનામું"],
+ "Edit":["बदलें","બદલો"],
+ "Fill your details at the top first.":["पहले ऊपर अपनी जानकारी भरें।","પહેલા ઉપર તમારી વિગત ભરો."],
+ "One last step":["बस एक आख़िरी कदम","બસ એક છેલ્લું પગલું"],
+ "Your bill is on WhatsApp. Tap Confirm order there to place the order.":["आपका बिल WhatsApp पर भेज दिया है। ऑर्डर पक्का करने के लिए वहाँ Confirm वाला बटन दबाएँ।","તમારું બિલ WhatsApp પર મોકલ્યું છે. ઓર્ડર પાકો કરવા ત્યાં Confirm વાળું બટન દબાવો."],
+ "Open WhatsApp":["WhatsApp खोलें","WhatsApp ખોલો"],
+ "WhatsApp did not take the bill. Send Hi on WhatsApp and try again.":["WhatsApp पर बिल नहीं गया। WhatsApp पर Hi भेजकर फिर कोशिश करें।","WhatsApp પર બિલ ગયું નથી. WhatsApp પર Hi મોકલી ફરી પ્રયત્ન કરો."],
+ "Please send up to 60 products in one order.":["एक ऑर्डर में 60 तक प्रोडक्ट भेजें।","એક ઓર્ડરમાં 60 સુધી પ્રોડક્ટ મોકલો."],
+ "The order did not go. Check your internet and tap again.":["ऑर्डर नहीं गया। इंटरनेट देखकर फिर दबाएँ।","ઓર્ડર ગયો નથી. ઇન્ટરનેટ જોઈ ફરી દબાવો."],
+ "This link has closed":["यह लिंक बंद हो गया है","આ લિંક બંધ થઈ ગઈ છે"],
+ "For your safety a link works for 3 hours. Send Hi on WhatsApp to get a new one.":["सुरक्षा के लिए लिंक 3 घंटे चलता है। नया लिंक पाने के लिए WhatsApp पर Hi भेजें।","સલામતી માટે લિંક 3 કલાક ચાલે છે. નવી લિંક માટે WhatsApp પર Hi મોકલો."],
+ "Send Hi on WhatsApp":["WhatsApp पर Hi भेजें","WhatsApp પર Hi મોકલો"]};
+let lang="en";const T=s=>lang==="en"?s:((WORDS[s]||[])[lang==="hi"?0:1]||s);
 const key=location.hash.slice(1),DRAFT="lwbWaCart";
 // This phone's own secret: the link works only on the first phone that opens it.
 let dev=store.get("lwbWaPhone");
@@ -84,11 +123,11 @@ async function call(a,items,c){
 const WHY={
   expired:["This link has closed","For your safety a link works for 3 hours. Send Hi on WhatsApp to get a new one.",true],
   other_phone:["This link is open on another phone","Send Hi from your own WhatsApp to get your own link.",true]};
-function say(h,p,btn){$("page").hidden=true;$("msg").hidden=false;$("msg").innerHTML="<h1>"+esc(h)+"</h1><p>"+esc(p)+"</p>"+btn}
-const hiBtn='<a href="'+CHAT+'?text=Hi">Send Hi on WhatsApp</a>';
+function say(h,p,btn){$("page").hidden=true;$("msg").hidden=false;$("msg").innerHTML="<h1>"+esc(T(h))+"</h1><p>"+esc(T(p))+"</p>"+btn}
+const hiBtn=()=>'<a href="'+CHAT+'?text=Hi">'+T("Send Hi on WhatsApp")+"</a>";
 function fail(e){
   const w=WHY[e.code];
-  if(w)say(w[0],w[1],hiBtn);
+  if(w)say(w[0],w[1],hiBtn());
   else say("The page did not open","Check your internet and try again.",'<button type="button" onclick="location.reload()">Try again</button>');
 }
 const list=()=>Object.entries(cart).map(([sku,qty])=>({sku,qty}));
@@ -102,17 +141,17 @@ const okField=(f,v)=>{v=String(v||"").trim();return v.length>=f[2]&&/\p{L}/u.tes
 const meOk=()=>!me||FIELDS.every(f=>okField(f,me[f[0]]));
 function drawMe(edit){
   const b=$("meBox");b.hidden=!me;if(!me)return;
-  $("nm").textContent=!edit&&me.firm||"New customer";
-  b.innerHTML=edit?'<div class="me"><h2>Your details<span>All needed, only once</span></h2><form autocomplete="on"><label>Mobile ✓ WhatsApp<input readonly value="'+esc(mobile)+'"></label>'+
-    FIELDS.map(f=>'<label'+(f[0]==="address"?' class="w"':"")+">"+f[1]+' *<input data-f="'+f[0]+'" maxlength="'+f[3]+'" autocomplete="'+f[4]+'" enterkeyhint="next" value="'+esc(me[f[0]]||"")+'"></label>').join("")+"</form></div>"
-    :'<div class="me ok"><p><b>'+esc(me.firm)+"</b> · "+esc(me.name)+" · "+esc(mobile)+"<br>"+esc(me.address)+", "+esc(me.area)+'</p><button type="button" id="edit">Edit</button></div>';
+  $("nm").textContent=!edit&&me.firm||T("New customer");
+  b.innerHTML=edit?'<div class="me"><h2>'+T("Your details")+'<span>'+T("All needed, only once")+'</span></h2><form autocomplete="on"><label>'+T("Mobile")+' ✓ WhatsApp<input readonly value="'+esc(mobile)+'"></label>'+
+    FIELDS.map(f=>'<label'+(f[0]==="address"?' class="w"':"")+">"+T(f[1])+' *<input data-f="'+f[0]+'" maxlength="'+f[3]+'" autocomplete="'+f[4]+'" enterkeyhint="next" value="'+esc(me[f[0]]||"")+'"></label>').join("")+"</form></div>"
+    :'<div class="me ok"><p><b>'+esc(me.firm)+"</b> · "+esc(me.name)+" · "+esc(mobile)+"<br>"+esc(me.address)+", "+esc(me.area)+'</p><button type="button" id="edit">'+T("Edit")+'</button></div>';
 }
 function askMe(){
   if(!document.querySelector(".me form"))drawMe(true);
   let first=null;
   FIELDS.forEach(f=>{const i=document.querySelector('[data-f="'+f[0]+'"]'),bad=!okField(f,me[f[0]]);i.classList.toggle("bad",bad);i.setAttribute("aria-invalid",bad);if(bad&&!first)first=i});
   scrollTo(0,0);if(first)first.focus({preventScroll:true});
-  $("er").textContent="Fill your details at the top first.";$("er").hidden=false;
+  $("er").textContent=T("Fill your details at the top first.");$("er").hidden=false;
 }
 function keepDraft(){store.set(DRAFT,JSON.stringify({k:key.slice(0,12),cart,me}))}
 function draw(){
@@ -120,11 +159,11 @@ function draw(){
   $("grid").innerHTML=cats.map((c,i)=>{
     const rows=skus.filter(s=>s.category===c);
     return '<section id="c'+i+'"'+(rows.length>8?' class="big"':"")+"><h2>"+esc(c)+"<i></i></h2>"+rows.map(s=>{
-      const m=(s.name.match(mrpRe)||[])[1],info=[m?"MRP "+m:"",s.pcs?s.pcs+" pcs":""].filter(Boolean).join(" · ");
+      const m=(s.name.match(mrpRe)||[])[1],info=[m?"MRP "+m:"",s.pcs?s.pcs+" "+T("pcs"):""].filter(Boolean).join(" · ");
       return '<div class="s" data-n="'+esc(s.name)+'"><span class="t" data-i="'+esc(ini(s.name))+'">'+(s.img?'<img src="'+esc(s.img)+'" alt="" loading="lazy">':esc(ini(s.name)))+"</span><span><b>"+esc(s.name.replace(mrpRe," ").replace(/\s+/g," ").trim())+"</b><small>"+esc(info)+'</small></span><span class="rt"></span>'+
         '<span class="q"><button type="button" data-d="-1" aria-label="Less">−</button><input inputmode="numeric" maxlength="4" placeholder="0" enterkeyhint="next" autocomplete="off" aria-label="'+esc(s.name)+" "+unit(s,2)+'"><button type="button" data-d="1" aria-label="More">+</button></span></div>';
     }).join("")+"</section>";
-  }).join("")+'<p class="none" id="none" hidden>No product found.</p>';
+  }).join("")+'<p class="none" id="none" hidden>'+T("No product found.")+'</p>';
   $("grid").querySelectorAll("img").forEach(i=>i.addEventListener("error",()=>{i.parentNode.textContent=i.parentNode.dataset.i}));
 }
 function up(){
@@ -132,12 +171,12 @@ function up(){
   document.querySelectorAll(".s").forEach(e=>{
     const s=by.get(e.dataset.n),q=cart[s.name]||0,r=Number(sheet.rates[s.name])||0,i=e.querySelector("input"),t=e.querySelector(".rt");
     e.classList.toggle("on",!!q);if(document.activeElement!==i)i.value=q||"";
-    t.className="rt"+(r?"":" no");t.innerHTML=r?"₹"+inr(r)+(q?"<small>₹"+inr(r*q)+"</small>":""):"Rate on call";
+    t.className="rt"+(r?"":" no");t.innerHTML=r?"₹"+inr(r)+(q?"<small>₹"+inr(r*q)+"</small>":""):T("Rate on call");
     if(q){n+=q;lines++;kg+=q*(Number(s.kg)||0);if(r)amt+=r*q;else noRate++}
   });
   cats.forEach((c,i)=>{const k=skus.reduce((a,s)=>a+(s.category===c?cart[s.name]||0:0),0);document.querySelector("#c"+i+" h2 i").textContent=k||""});
-  const m=sheet.more||{},more=m.kg?inr(m.kg)+" kg":m.pallets?m.pallets+" pallet":"";
-  $("sum").innerHTML=n?"<strong>"+(amt?"₹"+inr(amt)+" · ":"")+inr(n)+" case"+(n===1?"":"s")+"</strong>"+lines+" product"+(lines===1?"":"s")+(kg?" · "+inr(Math.round(kg))+" kg":"")+(noRate?" · "+noRate+" without rate":"")+(more?"<br><em>"+more+" more for a better rate</em>":""):"<strong>No cases yet</strong>Fill cases for any product";
+  const m=sheet.more||{},more=m.kg?inr(m.kg)+" "+T("kg"):m.pallets?m.pallets+" "+T("pallet"):"";
+  $("sum").innerHTML=n?"<strong>"+(amt?"₹"+inr(amt)+" · ":"")+inr(n)+" "+T(n===1?"case":"cases")+"</strong>"+lines+" "+T(lines===1?"product":"products")+(kg?" · "+inr(Math.round(kg))+" "+T("kg"):"")+(noRate?" · "+noRate+" "+T("without rate"):"")+(more?"<br><em>"+more+" "+T("more for a better rate")+"</em>":""):"<strong>"+T("No cases yet")+"</strong>"+T("Fill cases for any product");
   $("go").disabled=!n||busy;
 }
 // The rate can change with the weight, so the database is asked again after each change.
@@ -156,18 +195,18 @@ function set(name,v){
 async function send(){
   if(busy||!list().length)return;
   if(!meOk()){askMe();return}
-  busy=true;$("go").disabled=true;$("go").textContent="Sending…";$("er").hidden=true;
+  busy=true;$("go").disabled=true;$("go").textContent=T("Sending…");$("er").hidden=true;
   try{
     await call("send",list(),me||undefined);
     store.del(DRAFT);clearTimeout(timer);seq++;scrollTo(0,0);
-    say("One last step","Your bill is on WhatsApp. Tap Confirm order there to place the order.",'<a href="'+CHAT+'">Open WhatsApp</a>');
+    say("One last step","Your bill is on WhatsApp. Tap Confirm order there to place the order.",'<a href="'+CHAT+'">'+T("Open WhatsApp")+"</a>");
     $("msg").insertAdjacentHTML("afterbegin",'<div class="tick">✓</div>');
   }catch(e){
     if(WHY[e.code]){fail(e);return}
     if(e.code==="details"){if(!me){location.reload();return}askMe();return}
-    $("er").textContent=e.code==="not_sent"?"WhatsApp did not take the bill. Send Hi on WhatsApp and try again.":e.code==="too_many_products"?"Please send up to 60 products in one order.":"The order did not go. Check your internet and tap again.";
+    $("er").textContent=T(e.code==="not_sent"?"WhatsApp did not take the bill. Send Hi on WhatsApp and try again.":e.code==="too_many_products"?"Please send up to 60 products in one order.":"The order did not go. Check your internet and tap again.");
     $("er").hidden=false;
-  }finally{busy=false;$("go").textContent="Send order";up()}
+  }finally{busy=false;$("go").textContent=T("Send order");up()}
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
@@ -200,6 +239,7 @@ addEventListener("hashchange",()=>location.reload());
   if(!/^[0-9a-f]{64}$/.test(key)){fail({code:"expired"});return}
   try{
     const r=await call("open");
+    if(r.lang==="hi"||r.lang==="gu"){lang=r.lang;document.documentElement.lang=lang;$("rp").textContent=T("Rate per case, today");$("find").placeholder=T("Search: 250ml, Maaza");$("go").textContent=T("Send order")}
     skus=r.skus.map(s=>({...s,category:s.category||"Other"}));by=new Map(skus.map(s=>[s.name,s]));
     // Small bottles first (250ML, 600ML, 1.25L...), then the other groups as they come.
     const size=c=>{const m=c.match(/^([\d.]+)\s*(ML|L)\b/i);return m?Number(m[1])*(/^l$/i.test(m[2])?1000:1):99999};
@@ -209,8 +249,8 @@ addEventListener("hashchange",()=>location.reload());
     let old={},typed=null;try{const d=JSON.parse(store.get(DRAFT));if(d&&d.k===key.slice(0,12)){old=d.cart||{};typed=d.me}}catch(e){}
     if(r.mobile){mobile=r.mobile;me={...(r.details||{}),...(typed||{})}}
     for(const [n,q] of r.cart.length?r.cart.map(c=>[c.sku,c.qty]):Object.entries(old))if(by.has(n)&&Number.isInteger(q)&&q>0&&q<=5000)cart[n]=q;
-    $("nm").textContent=sheet.party||"New customer";
-    $("br").innerHTML=esc(r.brands.join(", "))+"<br>"+skus.length+" products";
+    $("nm").textContent=sheet.party||T("New customer");
+    $("br").innerHTML=esc(r.brands.join(", "))+"<br>"+skus.length+" "+T("products");
     draw();$("msg").hidden=true;$("page").hidden=false;drawMe(!meOk());up();
     if(list().length)ask();
   }catch(e){fail(e)}
