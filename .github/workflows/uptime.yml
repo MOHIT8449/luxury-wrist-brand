@@ -3,6 +3,7 @@
 # Not answering 4 times in about 2 minutes: an issue "ERP is not answering" is opened for the owner (GitHub sends
 # e-mail / app alert). When it answers again the issue is closed with a note. One issue per stop, never repeated.
 # GitHub may start a timed run some minutes late, so this is an alarm, not a stop-watch.
+# Cloudflare refuses GitHub's robot on the site (403), so for the website this sees only no answer, 404 and 5xx.
 # Only the public key of the login page is used; no login and no data. Pull requests: check only, no issue.
 name: Uptime check
 
@@ -32,7 +33,14 @@ jobs:
           KEY: sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o
           DB: https://qstgwhbgbznxemajtave.supabase.co
         run: |
-          site() { curl -fsS -m 20 https://luxurywristbrand.com/login -o page.html 2>err.txt && grep -qi 'luxury wrist' page.html; }
+          # Cloudflare's bot protection answers GitHub with 403: that still means the site's front door is up.
+          # No answer, 404 or 5xx is a stop. The protection is left as it is.
+          site() {
+            code=$(curl -sS -m 20 -D head.txt -o page.html -w '%{http_code}' https://luxurywristbrand.com/login 2>err.txt) || return 1
+            echo "status $code" > err.txt
+            [ "$code" = 200 ] && grep -qi 'luxury wrist' page.html && return 0
+            [ "$code" = 403 ] && grep -qi '^server: *cloudflare' head.txt
+          }
           data() { curl -fsS -m 20 -X POST "$DB/rest/v1/rpc/lwb_maintenance_status" -H "apikey: $KEY" -H 'content-type: application/json' -d '{}' -o /dev/null 2>err.txt; }
           for try in 1 2 3 4; do
             down=""
