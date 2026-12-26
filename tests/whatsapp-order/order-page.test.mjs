@@ -13,11 +13,11 @@ const newc={catalog,party:null,profileName:'A',catalogOn:true,pageOn:true},known
 const T=t=>({kind:'text',text:t}),P=id=>({kind:'pick',id});
 const paged=(st,ctx)=>pageState(st,catalog,pageCart(catalog,[{sku:'250ML COKE MRP 20',qty:10}]));
 
-test('Hi: one message with the page button, for new and known numbers; Rajnigandha stays in the chat',()=>{
+test('Hi: language buttons, then the page button, for new and known numbers; Rajnigandha stays in the chat',()=>{
  for(const c of [newc,known]){
   const r=step(null,T('Hi'),c);
-  assert.equal(r.replies.length,1);assert.equal(r.replies[0].type,'page');
-  assert.match(r.replies[0].body,/type "RAJNIGANDHA"/);
+  assert.deepEqual(r.replies.map(x=>x.type),['buttons','page']);assert.deepEqual(r.replies[0].buttons.map(b=>b.id),['l:en','l:hi','l:gu']);
+  assert.match(r.replies[1].body,/type "RAJNIGANDHA"/);
  }
  assert.equal(step({...fresh()},T('rajnigandha'),newc).replies[0].type,'list');
  assert.equal(step({...fresh()},T('coca cola'),newc).replies[0].type,'page');
@@ -28,7 +28,7 @@ test('typing a language name changes the language',()=>{
 });
 test('button message is a Meta cta_url within the limits',()=>{
  for(const lang of ['en','hi','gu']){
-  const m=step({...fresh(),lang},T('Hi'),newc).replies[0],b=apiBody('919',{...m,type:'cta',url:pageLink('a'.repeat(64))}).interactive;
+  const m=step({...fresh(),lang},T('Hi'),newc).replies.at(-1),b=apiBody('919',{...m,type:'cta',url:pageLink('a'.repeat(64))}).interactive;
   assert.equal(b.type,'cta_url');assert.equal(b.action.name,'cta_url');assert.equal(b.action.parameters.display_text,m.button);
   assert.ok([...m.button].length<=20&&m.footer.length<=60);assert.match(b.action.parameters.url,/^https:\/\/luxurywristbrand\.com\/wa-order#a{64}$/);
  }
@@ -61,25 +61,25 @@ test('a Rajnigandha cart from the chat is kept beside the page cart',()=>{
 test('Hi starts fresh at any step, also when a number or the shop name was asked',()=>{
  const qty={...fresh(),lang:'en',brand:'cc',stage:'qty',sku:'250ML COKE MRP 20'};
  for(const t of ['Hi','hi 🙏','Hello!','नमस्ते','કેમ છો','order'])for(const st of [qty,{...qty,stage:'shop'}])
-  assert.equal(step(st,T(t),newc).replies[0].type,'page',t);
+  assert.equal(step(st,T(t),newc).replies.at(-1).type,'page',t);
  assert.equal(step(qty,T('10'),newc).state.cart[0].qty,10);
  const shop=step({...paged(fresh()),stage:'shop'},T('Hi-Tech Store, Adajan'),newc);assert.equal(shop.submit.shop,'Hi-Tech Store');
- const r=step(paged(fresh()),T('Hi'),newc);assert.equal(r.replies[0].type,'page');assert.equal(pageCartOf(r.state,catalog)[0].qty,10);
- assert.equal(step({...fresh(),brand:'cc'},P('c:0'),newc).replies[0].type,'page');
+ const r=step(paged(fresh()),T('Hi'),newc);assert.equal(r.replies.at(-1).type,'page');assert.equal(pageCartOf(r.state,catalog)[0].qty,10);
+ assert.equal(step({...fresh(),brand:'cc'},P('c:0'),newc).replies.at(-1).type,'page');
  assert.equal(step({...fresh(),brand:'rg',stage:'product'},P('p:RG 2.2GM'),newc).state.stage,'qty');
 });
 test('5 minutes without a message: next message is a new chat; a bill waiting for Confirm is not lost',()=>{
  const MIN=60e3,half={...fresh(),lang:'hi',shop:'Jay Ambe',brand:'rg',stage:'qty',sku:'RG 2.2GM',cart:[{sku:'RG 2.2GM',qty:2,brand:'rg'}]};
  assert.equal(wake(half,T('5'),4*MIN).state,half);
  let w=wake(half,T('5'),6*MIN);assert.deepEqual([w.state.cart,w.state.stage,w.state.lang,w.state.shop],[[],'idle','hi','Jay Ambe']);
- assert.equal(step(w.state,w.input,newc).replies[0].type,'page');
- w=wake(half,P('p:RG 2.2GM'),6*MIN);assert.equal(step(w.state,w.input,newc).replies[0].type,'page');
+ assert.equal(step(w.state,w.input,newc).replies.at(-1).type,'page');
+ w=wake(half,P('p:RG 2.2GM'),6*MIN);assert.equal(step(w.state,w.input,newc).replies.at(-1).type,'page');
  const bill=paged(fresh());
  for(const i of [P('a:ok'),P('a:more'),T('ok')])assert.equal(wake(bill,i,60*MIN).state,bill);
  w=wake(bill,P('a:ok'),60*MIN);assert.ok(step(w.state,w.input,known).submit);
  assert.equal(wake({...bill,stage:'shop'},T('Jay Ambe, Surat'),20*MIN).state.cart.length,1);
  assert.equal(wake(bill,T('Hi'),6*MIN).state.cart.length,0);
- w=wake(bill,P('a:ok'),7*60*MIN);assert.equal(step(w.state,w.input,known).replies[0].type,'page');
+ w=wake(bill,P('a:ok'),7*60*MIN);assert.equal(step(w.state,w.input,known).replies.at(-1).type,'page');
  assert.equal(wake(null,T('Hi'),0).state.stage,'idle');
 });
 
@@ -114,4 +114,15 @@ test('bill photo: same lines and totals as the bill, then a short message with t
   assert.match(m[1].body,/4,550/);assert.equal(m[1].buttons.length,3);assert.ok(m[1].body.length<1024);
  }
  for(const p of [null,[]])assert.match(billMsgs(newc,st,qs,p)[0].body,/250ML COKE MRP 20/);
+});
+
+test('language picked: page in it; a waiting bill comes again; the page has every word in Hindi and Gujarati',async()=>{
+ let r=step(step(null,T('Hi'),newc).state,P('l:hi'),newc);assert.equal(r.state.lang,'hi');assert.deepEqual(r.replies.map(x=>x.type),['page']);
+ assert.equal(step(r.state,T('Hi'),newc).replies[1].button,'ऑर्डर पेज खोलें');
+ r=step(paged(fresh()),P('l:gu'),newc);assert.equal(r.quote,true);assert.equal(r.state.stage,'confirm');assert.equal(r.state.cart.length,1);
+ r=step({...paged(fresh()),stage:'brand'},P('l:gu'),newc);assert.equal(r.replies[0].type,'page');assert.equal(r.state.cart.length,1);
+ const h=await readFile(new URL('../../wa-order.html',import.meta.url),'utf8');
+ const W=new Function(h.slice(h.indexOf('const WORDS='),h.indexOf('let lang="en"'))+'return WORDS')();
+ for(const [k,v] of Object.entries(W)){assert.equal(v.length,2,k);assert.ok(v.every(Boolean),k);}
+ for(const m of h.matchAll(/\bT\("([^"]+)"\)/g))assert.ok(W[m[1]],m[1]);
 });

@@ -21,6 +21,12 @@
 
 
 
+
+## WhatsApp order: language buttons with every "Hi", order page in that language (26 Dec 2026)
+
+- Mohit: give a language choice in WhatsApp. "Hi" now sends the language buttons (English, Hindi, Gujarati) and then the order page button; the choice is kept per number. A waiting bill comes again in the new language.
+- `wa-order.html` gets `lang` with `open` and translates its own words (`WORDS`). Product names and the bill photo stay English (the photo font has Latin letters only). This is the customer order bot's language option, the ERP itself stays English only.
+
 ## WhatsApp order: the bill goes as a photo (26 Dec 2026)
 
 - Mohit: the bill must go as a photo, not typed, with a professional look made for the customer (not the staff PO image of `po-share.js`). `supabase/functions/lwb-wa-order/bill-image.js` draws it, one photo per brand; then a short message with the total and the three buttons.
