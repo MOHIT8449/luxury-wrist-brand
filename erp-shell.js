@@ -177,8 +177,7 @@
       // Website Orders (Mohit, 20 Nov 2026): orders customers send from luxurywristbrand.com/order.html (lwb_web_order_setup.sql).
       {t:"Website Orders",h:"web-orders.html",i:"cart",r:"admin manager",k:"website online customer order web shop retailer whatsapp link",pt:"Website Orders (customer orders from the website)"},
       // Rajnigandha (Mohit, 4 Nov 2026): no own menu items. A Rajnigandha PO prints its slip from PO / Sales
-      // (Print), its waiting POs show on top of that list; the rate list is the Rajnigandha tab of Rate List.
-      {t:"Rajnigandha Slips",h:"quick-slip.html",i:"note",r:"admin manager accounts sales",k:"rajnigandha slip parchi thermal print kachcha",vo:"accounts",nm:"admin manager accounts sales",par:"warehouse-orders.html my-sales.html#orders"},
+      // (Print) and gets its driver + vehicle there; the rate list is the Rajnigandha tab of Rate List.
       {t:"Rajnigandha Rate List",h:"rajni-rates.html",i:"bill",r:"admin",k:"rajnigandha rate landing min max profit margin approval",nm:"admin",par:"rates.html"},
       {t:"My Sales",h:"my-sales.html",i:"chart",r:"sales"},
       // Party Rate Offer (Mohit, 16 Nov 2026): rate per case given to one party, category-wise, with (i) past rates.
@@ -546,7 +545,7 @@
       if(r.status===403&&window.__lwbPunchRun&&/supabase\.co\/rest\//.test(u))r.clone().text().then(t=>{if(/"hint"\s*:\s*"lwb_punch"/.test(t))window.__lwbPunchRun()}).catch(()=>{});
       return r})}}
   if(payHidden()){document.documentElement.classList.add("pay-hidden");
-    const st=document.createElement("style");st.textContent=".pay-hidden #billMore,.pay-hidden #poDuePill,.pay-hidden .c-pay,.pay-hidden .erp-cashier,.pay-hidden .lwb-cr{display:none!important}";(document.head||document.documentElement).appendChild(st)}
+    const st=document.createElement("style");st.textContent=".pay-hidden #billMore,.pay-hidden .c-pay,.pay-hidden .erp-cashier,.pay-hidden .lwb-cr{display:none!important}";(document.head||document.documentElement).appendChild(st)}
   function menuForMe(role){return menuFor(role,hiddenPages(),extraPages()).map(g=>({group:payGroup(g.group),so:g.so,items:g.items.filter(i=>!i.hide&&!(payHidden()&&payPage(i.h)))})).filter(g=>g.items.length)}
   const herePage=()=>(location.pathname.split("/").pop()||"dashboard.html").replace(/^$/,"dashboard.html");
   const withHtml=p=>/\.html$/.test(p)?p:p+".html";
@@ -584,7 +583,7 @@
 
   const DIAL_ROLES=["admin","manager","accounts","sales","warehouse","cashier","transport"];
   const DRV_OFF=["tasks.html","complaint-box.html"];
-  const GM_OFF=["goods-inward.html","warehouse-orders.html","quick-slip.html","sales-return.html","tax-invoice.html","fleet-master.html","fixed-assets.html"];
+  const GM_OFF=["goods-inward.html","warehouse-orders.html","sales-return.html","tax-invoice.html","fleet-master.html","fixed-assets.html"];
   // Older pages (data-auto) stay on "Loading…" (erp-shell.css) until the top bar and menu are in place,
   // so the plain old-looking page never flashes first after a refresh (Mohit, 24 Nov 2026).
   const READY=()=>document.documentElement.classList.add("erp-ready");
@@ -993,7 +992,7 @@
      Same rules: only pages this login may open, the rest under "Other", "Full list" = old side menu. */
   const SM_TILES=[
     ["Daily work",[["🛒","New order","order-entry.html"],["📋","My orders","my-sales.html#orders"],["↩️","Sales return","sales-return.html"],
-      ["🚚","Driver returns","driver-returns.html"],["🏪","Market stock","market-report.html"],["🧾","Rajnigandha slip","quick-slip.html"]]],
+      ["🚚","Driver returns","driver-returns.html"],["🏪","Market stock","market-report.html"]]],
     ["My parties",[["👥","My parties","my-sales.html"],["📞","Call list","party-calls.html"],["📱","Mobile pending","party-mobile.html"],
       ["📍","Shop location","party-shops.html"],["🪪","Owner + PAN","party-owner.html"],["☎️","Dial book","dial-book.html"]]],
     ["Me",[["🏠","Today","dashboard.html"],["🎯","My target","sales-targets.html"],["📝","My tasks","tasks.html"],["📢","Complaint box","complaint-box.html"]]]
