@@ -10,6 +10,12 @@
 - Jio lines that enter Cloudflare at Ahmedabad add about 80 ms to every call (same on 23 Dec); the office line enters at Mumbai.
 - Test: `tests/speed-money-calls/speed-again.test.mjs` (same rows, amounts and rights for six roles).
 
+## New party from a website / WhatsApp order gets grade C (26 Dec 2026)
+
+- Mohit chose it on a card. `lwb_web_order_new_party_grade_setup.sql` replaces `lwb_web_order_done`: a party added after the order, same mobile, no grade = grade C (logged in `lwb_party_slab_log`). Old parties and set grades are not touched.
+- As a party it follows the usual grade C rule: under 1.5 ton it gets CASE SALE. Only a number on no party gets C at any weight.
+- Never re-run `lwb_web_order_setup.sql` or `lwb_wa_customer_details_setup.sql` after this file.
+
 ## WhatsApp order page: details of a new number at the top, asked once (26 Dec 2026)
 
 - Mohit: a first-time customer must give mobile, firm, name, area and address on the page itself; once served, the number is known. `lwb_wa_customer_details_setup.sql`: table `lwb_wa_customers` (service role only), `lwb_web_orders.address`.
