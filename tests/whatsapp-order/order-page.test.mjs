@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {step, fresh, billMsgs, apiBody, orderGroups} from '../../supabase/functions/lwb-wa-order/logic.js';
+import {step, fresh, wake, billMsgs, apiBody, orderGroups} from '../../supabase/functions/lwb-wa-order/logic.js';
 import {pageCart, pageState, pageCartOf, pageSkus, pageLink} from '../../supabase/functions/lwb-wa-order/page.js';
 
 // Order page (26 Dec 2026): all products on one page, bill and Confirm order in the chat.
@@ -54,4 +54,29 @@ test('known party: Confirm sends it; Change opens the page with the same cases',
 test('a Rajnigandha cart from the chat is kept beside the page cart',()=>{
  const st=paged({...fresh(),brand:'rg',cart:[{sku:'RG 2.2GM',qty:2}]});
  assert.deepEqual(orderGroups(st).map(g=>g.brand),['rg','cc']);
+});
+
+test('Hi starts fresh at any step, also when a number or the shop name was asked',()=>{
+ const qty={...fresh(),lang:'en',brand:'cc',stage:'qty',sku:'250ML COKE MRP 20'};
+ for(const t of ['Hi','hi 🙏','Hello!','नमस्ते','કેમ છો','order'])for(const st of [qty,{...qty,stage:'shop'}])
+  assert.equal(step(st,T(t),newc).replies[0].type,'page',t);
+ assert.equal(step(qty,T('10'),newc).state.cart[0].qty,10);
+ const shop=step({...paged(fresh()),stage:'shop'},T('Hi-Tech Store, Adajan'),newc);assert.equal(shop.submit.shop,'Hi-Tech Store');
+ const r=step(paged(fresh()),T('Hi'),newc);assert.equal(r.replies[0].type,'page');assert.equal(pageCartOf(r.state,catalog)[0].qty,10);
+ assert.equal(step({...fresh(),brand:'cc'},P('c:0'),newc).replies[0].type,'page');
+ assert.equal(step({...fresh(),brand:'rg',stage:'product'},P('p:RG 2.2GM'),newc).state.stage,'qty');
+});
+test('5 minutes without a message: next message is a new chat; a bill waiting for Confirm is not lost',()=>{
+ const MIN=60e3,half={...fresh(),lang:'hi',shop:'Jay Ambe',brand:'rg',stage:'qty',sku:'RG 2.2GM',cart:[{sku:'RG 2.2GM',qty:2,brand:'rg'}]};
+ assert.equal(wake(half,T('5'),4*MIN).state,half);
+ let w=wake(half,T('5'),6*MIN);assert.deepEqual([w.state.cart,w.state.stage,w.state.lang,w.state.shop],[[],'idle','hi','Jay Ambe']);
+ assert.equal(step(w.state,w.input,newc).replies[0].type,'page');
+ w=wake(half,P('p:RG 2.2GM'),6*MIN);assert.equal(step(w.state,w.input,newc).replies[0].type,'page');
+ const bill=paged(fresh());
+ for(const i of [P('a:ok'),P('a:more'),T('ok')])assert.equal(wake(bill,i,60*MIN).state,bill);
+ w=wake(bill,P('a:ok'),60*MIN);assert.ok(step(w.state,w.input,known).submit);
+ assert.equal(wake({...bill,stage:'shop'},T('Jay Ambe, Surat'),20*MIN).state.cart.length,1);
+ assert.equal(wake(bill,T('Hi'),6*MIN).state.cart.length,0);
+ w=wake(bill,P('a:ok'),7*60*MIN);assert.equal(step(w.state,w.input,known).replies[0].type,'page');
+ assert.equal(wake(null,T('Hi'),0).state.stage,'idle');
 });
