@@ -6,6 +6,17 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## WhatsApp order: the bill goes as a photo (26 Dec 2026)
+
+- Mohit: the bill must go as a photo, not typed, with a professional look made for the customer (not the staff PO image of `po-share.js`). `supabase/functions/lwb-wa-order/bill-image.js` draws it, one photo per brand; then a short message with the total and the three buttons.
+- Same engine as the Landing Rate card (resvg + Roboto, Latin letters only: a Hindi / Gujarati shop name shows the mobile). If the photo can not be made or uploaded, the text bill goes as before. Secret `WA_BILL_PHOTO=off` turns it off.
+
+## New party from a website / WhatsApp order gets grade C (26 Dec 2026)
+
+- Mohit chose it on a card. `lwb_web_order_new_party_grade_setup.sql` replaces `lwb_web_order_done`: a party added after the order, same mobile, no grade = grade C (logged in `lwb_party_slab_log`). Old parties and set grades are not touched.
+- As a party it follows the usual grade C rule: under 1.5 ton it gets CASE SALE. Only a number on no party gets C at any weight.
+- Never re-run `lwb_web_order_setup.sql` or `lwb_wa_customer_details_setup.sql` after this file.
+
 ## WhatsApp order page: details of a new number at the top, asked once (26 Dec 2026)
 
 - Mohit: a first-time customer must give mobile, firm, name, area and address on the page itself; once served, the number is known. `lwb_wa_customer_details_setup.sql`: table `lwb_wa_customers` (service role only), `lwb_web_orders.address`.
