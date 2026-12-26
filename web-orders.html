@@ -89,7 +89,7 @@
       const br=rows.filter(inB),n=k=>br.filter(x=>!k||x.status===k).length;
       el("tabs").innerHTML=TABS.map(([k,t])=>'<button type="button" class="wo-tab'+(tab===k?" on":"")+(k==="WAITING"&&n(k)?" wait":"")+'" data-tab="'+k+'">'+t+"<span>"+n(k)+"</span></button>").join("");
       const q=el("q").value.trim().toLowerCase();
-      const list=br.filter(x=>(!tab||x.status===tab)&&(!q||["W-"+x.id,x.mobile,x.contact_name,x.shop_name,x.city,x.customer_name,x.order_no,x.brand_name,(x.items||[]).map(i=>i.sku).join(" ")].join(" ").toLowerCase().includes(q)));
+      const list=br.filter(x=>(!tab||x.status===tab)&&(!q||["W-"+x.id,x.mobile,x.contact_name,x.shop_name,x.city,x.address,x.customer_name,x.order_no,x.brand_name,(x.items||[]).map(i=>i.sku).join(" ")].join(" ").toLowerCase().includes(q)));
       el("list").innerHTML=list.length?list.map(item).join(""):'<div class="erp-empty">'+(tab==="WAITING"?"Nothing waiting. Orders from known parties become POs by themselves (PO / Sales > Pending Review).":"No website order here.")+"</div>";
     }
     function item(x){
@@ -106,7 +106,7 @@
       return '<div class="wo'+(x.status==="WAITING"?" waiting":"")+'">'+
         '<div class="ref"><b>W-'+x.id+"</b><small>"+esc(when(x.created_at))+(x.channel==="WHATSAPP"?" · WhatsApp":"")+'</small><span class="why">'+st+"</span></div>"+
         '<div class="cust"><b>'+esc(x.customer_name||x.shop_name||x.contact_name)+"</b><small>"+
-          esc([x.customer_name?x.shop_name:"",x.contact_name,x.city].filter(Boolean).join(" · "))+' · <a href="tel:+91'+esc(x.mobile)+'">'+esc(x.mobile)+'</a> · <a href="'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a></small>'+
+          esc([x.customer_name?x.shop_name:"",x.contact_name,[x.address,x.city].filter(Boolean).join(", ")].filter(Boolean).join(" · "))+' · <a href="tel:+91'+esc(x.mobile)+'">'+esc(x.mobile)+'</a> · <a href="'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a></small>'+
           (parties&&x.status==="WAITING"?'<small class="why">Parties with this number: '+esc(parties)+"</small>":"")+"</div>"+
         '<div class="its"><b>'+esc(x.brand_name||"")+" · "+cases+" "+unitOf(x)+" · "+items.length+" SKU"+(x.quote&&x.quote.amount!=null?" · ₹"+Number(x.quote.amount).toLocaleString("en-IN"):"")+"</b><br>"+items.map(i=>esc(i.sku)+" <b>"+Number(i.qty)+"</b>").join(" · ")+
           (x.note?'<span class="note">📝 '+esc(x.note)+"</span>":"")+
