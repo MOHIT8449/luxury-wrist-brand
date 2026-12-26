@@ -2,6 +2,12 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## WhatsApp order: a new customer sends its location instead of the address (26 Dec 2026)
+
+- Mohit: no typing of area and address for a new party, take its current location. `wa-order.html`: "Send my location" (best GPS point in 15 seconds, 100 m or better, in India; checked again by `pageDetails`). Not allowed / not found, or by choice: area + address as before.
+- `lwb_wa_customer_location_setup.sql`: `geo_lat / geo_lng / geo_acc` on `lwb_wa_customers` and `lwb_web_orders`; replaces `lwb_web_order_keep_quote`. Never re-run `lwb_wa_customer_details_setup.sql` after it.
+- Website Orders shows a Map link. Make PO > + New Party opens with the location filled (`LWBPartyPlace.mount(..., {at})`); staff check it is the shop, write the billing address and Save. The location goes on a party only with that Save.
+
 ## WhatsApp order: language buttons with every "Hi", order page in that language (26 Dec 2026)
 
 - Mohit: give a language choice in WhatsApp. "Hi" now sends the language buttons (English, Hindi, Gujarati) and then the order page button; the choice is kept per number. A waiting bill comes again in the new language.
