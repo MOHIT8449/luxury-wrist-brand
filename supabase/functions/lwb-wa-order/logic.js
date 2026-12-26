@@ -118,6 +118,8 @@ export const fresh = () => ({ stage: "idle", brand: "", cat: "", page: 0, sku: "
 const cut = (s, n) => { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const START = /^(hi+|hello|hey|hii|order|order karen|order karein|order करें|ऑर्डर|ऑर्डर करें|menu|start|namaste|नमस्ते|jai shree krishna|kem cho|કેમ છો|નમસ્તે|ઓર્ડર)\b/i;
+// The whole message is a greeting ("Hi", "Hello 🙏"): starts again at any step, also when a number or a shop name was asked.
+const GREET = /^(hi+|hello|hey|order|menu|start|namaste|नमस्ते|ऑर्डर|નમસ્તે|ઓર્ડર|kem cho|કેમ છો)[\s\p{P}\p{S}]*$/iu;
 const CANCEL = /^(cancel|stop|रद्द|रद्द करें|band|बंद|રદ|બંધ)\b/i;
 const YES = /^(yes|ok|okay|confirm|done|haa?n?|ha|हाँ|हां|हा|ठीक है|પાકો|હા)$/i;
 const LANGNAME = { english: "en", hindi: "hi", "हिंदी": "hi", "हिन्दी": "hi", gujarati: "gu", "ગુજરાતી": "gu" };
@@ -299,6 +301,22 @@ function findBrand(ctx, text) {
   return (ctx.catalog.brands || []).find((b) => norm(b.name) === t || norm(b.name).replace(/ /g, "") === t.replace(/ /g, "")) || null;
 }
 
+// 5 minutes without a message closes the chat (Mohit, 26 Dec 2026): the next message starts fresh. The language and the
+// shop name stay. A bill that waits for Confirm order, or for the shop name after it, stays open for 6 hours: the
+// customer may be checking it. "Hi" after 5 minutes starts fresh there too.
+export const IDLE_MS = 5 * 60e3, BILL_MS = 6 * 3600e3;
+export function wake(state, input, age) {
+  const st = state || fresh();
+  if (!(age > IDLE_MS)) return { state: st, input };
+  const text = input.kind === "text" ? String(input.text || "").trim() : "";
+  const pick = input.kind === "pick" ? String(input.id || "") : "";
+  const bill = ["confirm", "shop"].includes(st.stage) || /^a:(ok|send|more|cancel)$/.test(pick);
+  if (age <= BILL_MS && bill && !GREET.test(text)) return { state: st, input };
+  // An old list or button: its cart is gone, so open the start message.
+  const old = /^(c|cp|pg|p):|^a:(ok|send|more)$/.test(pick);
+  return { state: keep(st), input: old ? { kind: "pick", id: "order" } : input };
+}
+
 export function step(state, input, ctx) {
   let st = { ...fresh(), ...(state || {}) };
   st.cart = Array.isArray(st.cart) ? st.cart.slice() : [];
@@ -348,8 +366,10 @@ export function step(state, input, ctx) {
     return out([{ type: "text", body: tr(lang, "cancelled") }]);
   }
   // Template "Order करें" button, or hi / order typed: start (keep a half-made cart).
-  if (/^(order|start|ORDER)$/i.test(pick) || (!pick && START.test(text) && st.stage !== "qty" && st.stage !== "shop")) {
+  if (/^(order|start|ORDER)$/i.test(pick) || (!pick && (GREET.test(text) || (START.test(text) && st.stage !== "qty" && st.stage !== "shop")))) {
     const head = hello(ctx, lang) + " " + tr(lang, "welcome");
+    // Cases already picked for the order page: the page opens with them filled in.
+    if (st.cart.some((c) => onPage(ctx).includes(brandOf(st, c)))) { st.sku = ""; return out(mainMenu(ctx, st, head)); }
     if (st.cart.length) return out([cartMenu(ctx, st, hello(ctx, lang) + " " + tr(lang, "pending"))]);
     st = keep(st);
     // Before a language is chosen: English, with the language buttons first.
@@ -368,6 +388,8 @@ export function step(state, input, ctx) {
     if (onPage(ctx).includes(id)) return out([pageMsg(ctx, lang)]);
     return out([productMenu(ctx, st)]);
   }
+  // A product list sent before the order page was on: open the page instead.
+  if (/^(c|cp|pg|p):/.test(pick) && onPage(ctx).includes(st.brand)) { st.stage = "brand"; st.sku = ""; return out([pageMsg(ctx, lang)]); }
   if (pick.startsWith("c:")) {
     const c = cats(brandSkus(ctx, st.brand))[Number(pick.slice(2))];
     st.cat = c || ""; st.page = 0; st.stage = "product";
