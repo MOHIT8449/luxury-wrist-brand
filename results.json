@@ -1,0 +1,360 @@
+{
+ "run_at": "2026-12-26T10:25:24.793Z",
+ "seconds": 89,
+ "total": 35,
+ "pass": 32,
+ "fail": 2,
+ "warn": 1,
+ "results": [
+  {
+   "area": "func",
+   "role": "accounts",
+   "expected": "₹5,000 → ₹5,100",
+   "actual": "₹5,000 → ₹5,100",
+   "reason": "OK",
+   "where": "Accounts Dashboard › Cash In",
+   "title": "Cash In ₹100 → cash goes up",
+   "status": "PASS"
+  },
+  {
+   "area": "func",
+   "role": "accounts",
+   "expected": "₹5,000 → ₹4,970",
+   "actual": "₹5,000 → ₹4,970",
+   "reason": "OK",
+   "where": "Accounts Dashboard › Cash Out",
+   "title": "Cash Out ₹30 → cash goes down",
+   "status": "PASS"
+  },
+  {
+   "area": "func",
+   "role": "accounts",
+   "expected": "₹5,000 (restored)",
+   "actual": "₹5,000",
+   "reason": "OK",
+   "where": "Accounts Dashboard › Cancel",
+   "title": "Cash Out cancelled → cash restored",
+   "status": "PASS"
+  },
+  {
+   "area": "func",
+   "role": "admin",
+   "expected": "0 → 240 pcs",
+   "actual": "0 → 240 pcs",
+   "reason": "OK",
+   "where": "Goods Inward › Inventory",
+   "title": "Goods Inward 10 cases → stock goes up",
+   "status": "PASS"
+  },
+  {
+   "area": "func",
+   "role": "warehouse",
+   "expected": "240 pcs (unchanged)",
+   "actual": "240 pcs",
+   "reason": "OK",
+   "where": "Stock Transfer / Damage",
+   "title": "Damage entry → stock unchanged before approval",
+   "status": "PASS"
+  },
+  {
+   "area": "func",
+   "role": "manager",
+   "expected": "Saleable −24, Damage +24",
+   "actual": "Saleable 240→216, Damage 0→24",
+   "reason": "OK",
+   "where": "Approvals › Stock move",
+   "title": "Damage approved → saleable goes down, damage goes up",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "manager",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Only active Accounts or Admin can enter money",
+   "where": "Database rule",
+   "title": "manager → cannot \"Cash entry\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "sales",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Only active Accounts or Admin can enter money",
+   "where": "Database rule",
+   "title": "sales → cannot \"Cash entry\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "warehouse",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Only active Accounts or Admin can enter money",
+   "where": "Database rule",
+   "title": "warehouse → cannot \"Cash entry\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "driver",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Only active Accounts or Admin can enter money",
+   "where": "Database rule",
+   "title": "driver → cannot \"Cash entry\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "accounts",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Only an active admin or manager can post goods inward",
+   "where": "Database rule",
+   "title": "accounts → cannot \"Goods Inward\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "cashier",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Only an active admin or manager can post goods inward",
+   "where": "Database rule",
+   "title": "cashier → cannot \"Goods Inward\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "sales",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Only an active admin or manager can post goods inward",
+   "where": "Database rule",
+   "title": "sales → cannot \"Goods Inward\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "driver",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Only an active admin or manager can post goods inward",
+   "where": "Database rule",
+   "title": "driver → cannot \"Goods Inward\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "accounts",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Only Godown Manager, Sales Head or Admin can move stock",
+   "where": "Database rule",
+   "title": "accounts → cannot \"Stock move request\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "cashier",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Only Godown Manager, Sales Head or Admin can move stock",
+   "where": "Database rule",
+   "title": "cashier → cannot \"Stock move request\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "sales",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Only Godown Manager, Sales Head or Admin can move stock",
+   "where": "Database rule",
+   "title": "sales → cannot \"Stock move request\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "driver",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Only Godown Manager, Sales Head or Admin can move stock",
+   "where": "Database rule",
+   "title": "driver → cannot \"Stock move request\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "manager",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Active ERP Admin required",
+   "where": "Database rule",
+   "title": "manager → cannot \"Change a user role\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "accounts",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Active ERP Admin required",
+   "where": "Database rule",
+   "title": "accounts → cannot \"Change a user role\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "cashier",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Active ERP Admin required",
+   "where": "Database rule",
+   "title": "cashier → cannot \"Change a user role\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "sales",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Active ERP Admin required",
+   "where": "Database rule",
+   "title": "sales → cannot \"Change a user role\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "warehouse",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Active ERP Admin required",
+   "where": "Database rule",
+   "title": "warehouse → cannot \"Change a user role\"",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "driver",
+   "expected": "Blocked",
+   "actual": "Blocked",
+   "reason": "Active ERP Admin required",
+   "where": "Database rule",
+   "title": "driver → cannot \"Change a user role\"",
+   "status": "PASS"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "0 without a rule",
+   "actual": "0 / 332",
+   "reason": "OK",
+   "where": "Live database",
+   "title": "Security rule (RLS) on every table",
+   "status": "PASS"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "0 dangerous",
+   "actual": "1 dangerous, 1 to check (57 open)",
+   "reason": "Can change data without login: lwb_web_otp_verify",
+   "where": "Live database (anon key)",
+   "title": "No dangerous function runs without login",
+   "status": "FAIL"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "0 view",
+   "actual": "0 view",
+   "reason": "OK",
+   "where": "Live database (anon key)",
+   "title": "No view (report) opens without login",
+   "status": "PASS"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "0 table",
+   "actual": "0 table",
+   "reason": "OK",
+   "where": "Test database (anon key)",
+   "title": "No data visible without login",
+   "status": "PASS"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "All blocked",
+   "actual": "All blocked",
+   "reason": "OK",
+   "where": "Test database",
+   "title": "Salesman cannot do Admin work",
+   "status": "PASS"
+  },
+  {
+   "area": "access",
+   "role": "",
+   "expected": "0 closed",
+   "actual": "0 closed, 773 functions",
+   "reason": "OK",
+   "where": "Test database (with the SQL of the PR)",
+   "title": "Every function behind a page button is open to logged-in users",
+   "status": "PASS"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "0 file",
+   "actual": "0 file",
+   "reason": "OK (public key only)",
+   "where": "Website files",
+   "title": "No secret key in the website code",
+   "status": "PASS"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "All headers",
+   "actual": "All present",
+   "reason": "OK",
+   "where": "luxurywristbrand.com",
+   "title": "Website security headers",
+   "status": "PASS"
+  },
+  {
+   "area": "security",
+   "role": "",
+   "expected": "0 ERROR",
+   "actual": "0 ERROR, 900 WARN",
+   "reason": "Public Can Execute SECURITY DEFINER Function, Signed-In Users Can Execute SECURITY DEFINER Function",
+   "where": "Live project",
+   "title": "Supabase security advisor",
+   "status": "WARN"
+  },
+  {
+   "area": "recon",
+   "role": "",
+   "expected": "Difference ₹0",
+   "actual": "₹12,57,604 = ₹12,57,604",
+   "reason": "OK",
+   "where": "Live › Accounts Dashboard",
+   "title": "Closing cash of yesterday = opening cash of today",
+   "status": "PASS"
+  },
+  {
+   "area": "recon",
+   "role": "",
+   "expected": "0 SKU",
+   "actual": "2 SKU",
+   "reason": "Minus stock: 250ML THUMS UP MRP 20: -27 cases, 500ML KINLEY MRP 10: -12 cases",
+   "where": "Live › Inventory",
+   "title": "No SKU has negative stock",
+   "status": "FAIL"
+  }
+ ]
+}
