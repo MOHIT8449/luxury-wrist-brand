@@ -462,8 +462,6 @@
     #poAllocationStatus {font-size:12px;color:#1a613a;margin-top:12px;line-height:1.6}
     #poAllocationStatus.error {color:#bb2929}
     #poAllocationStatus.lock {color:#8a5a00;font-weight:700}
-    .rj-wait{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff4e0;border:1px solid #f0c987;color:#7a4b00;border-radius:8px;padding:7px 10px;margin:0 0 8px;font-size:13px;font-weight:600;text-decoration:none}
-    .rj-wait[hidden]{display:none}.rj-wait b{color:#5c3800}.rj-wait span.go{margin-left:auto;font-weight:700;white-space:nowrap}
     #poPrintArea {display:none}
     #poPrintArea .po-bulk-page {break-after:page;page-break-after:always}
     /* Print PO = the Rajnigandha quick slip look (Mohit, 20 Nov 2026): 3 inch strip, black on white. */
@@ -1113,13 +1111,7 @@
     .po-view button.on {background:var(--erp-red,#c8102e);color:#fff}
     body.po-view-dash #poListView {display:none}
     body.po-view-list #poSummary {display:none}
-    .po-pend-pill {display:inline-flex;align-items:center;gap:6px;border:1px solid #f1c9cf;background:#fff5f6;color:#1b2f4b;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
-    .po-pend-pill b {color:var(--erp-red,#c8102e)}
-    .po-pend-pill span {color:#6b7785;font-weight:600}
-    .po-pend-pill:hover {background:#ffe9ec}
-    .po-due-pill {text-decoration:none;border-color:#f3c4a8;background:#fff8f2}.po-due-pill:hover {background:#ffefe2}
     .erp-ls-back .status {white-space:nowrap}
-    body.po-view-dash .po-pend-pill {display:none}
     .pulse-next {animation:pulseNext .8s ease-in-out 3;box-shadow:0 0 0 0 rgba(22,163,74,.6)}
     @keyframes pulseNext {0%{box-shadow:0 0 0 0 rgba(22,163,74,.6)}70%{box-shadow:0 0 0 12px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
     .po-tab .sm {display:none}
@@ -1129,7 +1121,6 @@
     .po-title h2 {font-size:20px;margin:0}
     .po-view {padding:2px}
     .po-view button {padding:5px 12px!important;font-size:13px!important}
-    .po-pend-pill {padding:4px 10px;font-size:12.5px;gap:4px}
     .po-search {flex:1 1 260px;min-width:180px;max-width:520px;height:34px;box-sizing:border-box;border:1.5px solid #d5dde8;border-radius:8px;padding:0 10px;font:inherit;font-size:13.5px;background:#fff}
     .po-search:focus {outline:none;border-color:var(--erp-red,#102947);box-shadow:0 0 0 3px rgba(16,41,71,.12)}
     body.po-view-dash .po-search {display:none}
@@ -1647,7 +1638,7 @@
       .po-tab.zero b {color:#a3adb8}
     }
 </style>
-<link rel="stylesheet" href="erp-shell.css?v=20261219nd"><link rel="stylesheet" href="po-gold-theme.css?v=20261206a"><link rel="stylesheet" href="po-fk-orders.css?v=20261217fk">
+<link rel="stylesheet" href="erp-shell.css?v=20261219nd"><link rel="stylesheet" href="po-gold-theme.css?v=20261206a"><link rel="stylesheet" href="po-fk-orders.css?v=20261226t">
 <script src="trip-rent.js" defer></script>
 <script src="trip-rent-ask.js" defer></script>
 <script src="trip-suggest.js" defer></script>
@@ -1692,8 +1683,7 @@
 
     <div class="page-title">
       <div class="po-title">
-        <!-- Flipkart Seller Hub "Orders" look (Mohit, 17 Dec 2026): title opens a small Orders menu on hover / tap,
-             salesman picker next to it (like Flipkart's Warehouse picker). Every link goes to our own pages. -->
+        <!-- Flipkart Seller Hub "Orders" look (Mohit, 17 Dec 2026): title opens a small Orders menu on hover / tap. Every link goes to our own pages. -->
         <div class="pofk-menu" id="pofkMenu">
           <button type="button" class="pofk-mbtn" aria-haspopup="true" aria-expanded="false" onclick="pofkMenu()"><h2>PO / Sales</h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="pofk-fly" role="menu">
@@ -1708,7 +1698,6 @@
             <a role="menuitem" href="#" onclick="pofkGo('late');return false"><b>Late POs</b><small>Approval 12h+ · Delivery 36h+</small></a>
           </div>
         </div>
-        <label class="pofk-pick" title="Show the POs of one sales person"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Salesman</span><select id="pofkSp" aria-label="Sales person" onchange="pofkPickSp(this.value)"><option value="">All</option></select></label>
         <!-- Dashboard or PO List, one at a time (2 Nov 2026, Mohit: like the Cases / Pallet button) -->
         <div class="po-view" role="tablist" aria-label="View">
           <button type="button" role="tab" data-view="list" onclick="setPoView('list')">📋 PO List</button>
@@ -1716,10 +1705,8 @@
           <!-- Direct Vehicle (Mohit, 23 Nov 2026): company truck straight to the party; advance, final qty, balance. -->
           <button type="button" data-view="dv" onclick="location.href='direct-vehicle.html'" title="Direct Dispatch POs: party advance, final qty, balance">🚛 Direct Dispatch</button>
         </div>
-        <!-- Total pending delivery on the PO List too (Mohit, 16 Nov 2026); the Dashboard view has the full card. -->
-        <button type="button" class="po-pend-pill" id="poPendPill" hidden title="All POs not delivered yet · tap to see the list">🚚 Pending delivery <b id="poPendN">-</b> <span id="poPendAmt"></span></button>
-        <a class="po-pend-pill po-due-pill" id="poDuePill" hidden href="accounts-books.html?v=out" title="Total still due from the parties of the POs in this list (each party once) · tap for Outstanding">💰 Outstanding <b id="poDueAmt">-</b> <span id="poDueN"></span></a>
-        <!-- Main page search next to Pending delivery (Mohit, 20 Nov 2026); no party pop-up list here. -->
+        <!-- 26 Dec 2026 (Mohit): Pending delivery, Outstanding and the Salesman picker left this row. poTopRow() puts the title
+             menu, the search and + New PO into the breadcrumb line next to the dates, so the list starts higher. -->
         <input id="searchBox" class="po-search" type="search" autocomplete="off"
           placeholder="Search PO no, party, salesman, amount, status..."
           aria-label="Search this page" oninput="resetPageAndRender()">
@@ -1837,8 +1824,6 @@
 
     <div id="poListView">
     <!-- PO list: one tab per stage with counts, date range, column filters, Excel (2 Nov 2026, like the company DMS) -->
-    <!-- Rajnigandha POs still waiting (rate OK by Admin, driver & vehicle): Mohit, 4 Nov 2026 -->
-    <a class="rj-wait" id="rjWait" href="quick-slip.html" hidden></a>
     <!-- Late POs: highlight only, Admin + Sales Head get a bell (lwb_order_delay_alert_setup.sql). Nothing is blocked. -->
     <div class="late-strip" id="lateStrip" role="group" aria-label="Late orders" hidden></div>
     <section class="po-tabs" id="poTabs" role="tablist" aria-label="PO stage"></section>
@@ -1951,6 +1936,7 @@
         <ol class="po-journey" id="trackJourney" aria-label="Where this PO is now"></ol>
         <div id="trackLiveMap" hidden></div>
         <div class="adm-mark" id="trackAdmMark" hidden></div>
+        <div class="adm-mark" id="trackSlip" hidden></div>
         <button type="button" class="btn btn-light hist-open" id="trackHistBtn">📜 Full history: prints &amp; changes</button>
       </div>
       <div class="modal-footer" id="trackFoot" hidden></div>
@@ -2601,7 +2587,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Both at the same time (26 Dec 2026): the list opens one round trip sooner.
     await Promise.all([loadBrands(), (async()=>{try{const tb=await db.rpc("lwb_tax_bill_access");TAX_BILL=!tb.error&&!!(tb.data&&tb.data.can);}catch(e){TAX_BILL=false;}})()]);
     await Promise.all([loadOrders(), loadWarehouseSkuMaster(), VIEW_ONLY ? null : loadPoSavedDirectory()]);
-    if (CAN_HEAD) loadRajniWaiting();
     sendDelayAlerts();
     const lateParam = new URLSearchParams(location.search).get('late');
     if (lateParam === 'delivery' || lateParam === 'approval') pickStatusFilter('late_' + lateParam);
@@ -2832,13 +2817,6 @@ async function loadSummary() {
   setAlert(".a-urgent", "sumUrgent", urg, "No urgent order pending",
     formatNumber(urg.urgent) + " urgent, " + formatNumber(number(urg.count) - number(urg.urgent)) + " high · deliver first");
   document.getElementById("sumPendAmount").textContent = rupees(pend.amount);
-  const pill = document.getElementById("poPendPill");
-  if (pill) {
-    const n = number(pend.count);
-    document.getElementById("poPendN").textContent = formatNumber(n) + " PO" + (n === 1 ? "" : "s");
-    document.getElementById("poPendAmt").textContent = "· " + rupees(pend.amount);
-    pill.hidden = false;
-  }
   document.getElementById("sumPendNote").textContent =
     (pend.oldest ? "Oldest: " + new Date(pend.oldest + "T00:00:00").toLocaleDateString("en-IN") : "");
 }
@@ -3117,12 +3095,9 @@ function fillColumnFilters() {
   };
   fill("spFilter", orders.map(o => o.sales_person).concat(drafts.map(d => d.sales_person)), "All sales persons");
   fill("tpFilter", orders.map(o => o.transportation), "All transport");
-  // Salesman picker in the title row (Flipkart "Warehouse" style) mirrors the hidden spFilter.
-  const pk = document.getElementById("pofkSp"), sp = document.getElementById("spFilter");
-  if (pk) { pk.innerHTML = [...sp.options].map(o => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.value ? o.text : "All")}</option>`).join(""); pk.value = sp.value; }
 }
 
-/* Flipkart-style Orders menu + salesman picker (Mohit, 17 Dec 2026). Only moves to our existing views / pages. */
+/* Flipkart-style Orders menu (Mohit, 17 Dec 2026). Only moves to our existing views / pages. */
 function pofkMenu(open) {
   const m = document.getElementById("pofkMenu"); if (!m) return;
   const on = open == null ? !m.classList.contains("open") : !!open;
@@ -3136,17 +3111,36 @@ function pofkGo(k) {
   if (k === "late") { pickStatusFilter(orders.some(isLateDelivery) || !orders.some(isLateApproval) ? "late_delivery" : "late_approval"); return; }
   pickStatusFilter(k === "list" ? "pending" : k);
 }
-function pofkPickSp(v) {
-  const sp = document.getElementById("spFilter");
-  sp.value = [...sp.options].some(o => o.value === v) ? v : "";
-  syncFilter(sp);
-}
 document.addEventListener("click", e => { const m = document.getElementById("pofkMenu"); if (m && !m.contains(e.target)) pofkMenu(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") pofkMenu(false); });
 document.addEventListener("DOMContentLoaded", () => {
   const hid = window.ERPShell && ERPShell.hiddenPages ? ERPShell.hiddenPages() : [];
   document.querySelectorAll("#pofkMenu [data-pg]").forEach(a => { if (hid.includes(a.dataset.pg)) a.hidden = true; });
 });
+
+/* One line on top (Mohit, 26 Dec 2026): Home > PO / Sales menu, last update, search, dates, brand, + New PO.
+   erp-shell.js draws the breadcrumb and moves the date / brand pickers into it; ours join it whenever it is (re)drawn. */
+(function poTopRow() {
+  const $ = id => document.getElementById(id), head = document.querySelector(".page-title");
+  const menu = $("pofkMenu"), view = document.querySelector(".po-view"), upd = $("listUpdated"), box = $("searchBox"), add = $("poNewBtn");
+  let seen = null;
+  const place = () => {
+    const bc = document.querySelector(".erp-main > .erp-bc");
+    if (!bc) return;
+    const name = bc.querySelector(":scope > b");
+    if (name) name.replaceWith(menu); else if (menu.parentElement !== bc) bc.prepend(menu);
+    if (view.parentElement !== bc || upd.parentElement !== bc || box.parentElement !== bc) {
+      const typing = document.activeElement === box;
+      menu.after(view, upd, box);
+      if (typing) box.focus();
+    }
+    if (bc.lastElementChild !== add) bc.append(add);
+    bc.classList.add("po-top"); head.hidden = true;
+    if (seen !== bc) { seen = bc; new MutationObserver(place).observe(bc, { childList: true }); }
+  };
+  const start = () => { place(); const main = document.querySelector(".erp-main"); if (main) new MutationObserver(place).observe(main, { childList: true }); return !!main; };
+  if (!start()) { const wait = new MutationObserver(() => { if (start()) wait.disconnect(); }); wait.observe(document.body, { childList: true, subtree: true }); }
+})();
 
 /* Friendly empty list (Flipkart style): own LWB drawing + one line per tab + the next step. */
 const POFK_EMPTY = {
@@ -3706,6 +3700,22 @@ function poCfRow(o) {
 }
 const poTh = (i, label) => PO_CF.th("po", PO_CF_HEAD, i, label == null ? PO_CF_HEAD[i] : label);
 
+/* Another brand is picked on top: its list hides the Rajnigandha POs waiting for transport, so their number stands
+   next to the Transport tab (was the yellow strip that opened the Rajnigandha Slips page). A tap picks the brand and opens Transport. */
+function otherBrandTab() {
+  if (!CAN_HEAD || !brandPick()) return "";
+  return brandCompanies.filter(c => c.direct_out === true && c.active !== false && c.id !== brandPick()).map(c => {
+    const n = orders.filter(o => orderStage(o) === "approved" && isDirectOutOrder(o) && matchesBrand(o, c.id)).length;
+    return n ? `<button type="button" class="po-tab other" onclick="openBrandTransport('${c.id}')" title="${escapeHtml(c.name)}: ${n} approved POs need a driver and vehicle. Tap to open them."><span class="pt-l">${escapeHtml(brandWord(c.name))} Transport</span> <b>${n}</b></button>` : "";
+  }).join("");
+}
+const brandWord = n => String(n || "").toLowerCase().replace(/(^|[\s-])\S/g, x => x.toUpperCase());
+function openBrandTransport(id) {
+  document.getElementById("statusFilter").value = "approved";
+  LWBBrand.pick(id);
+  pickStatusFilter("approved");
+}
+
 function renderTabs(base, current) {
   const count = k => base.filter(order => matchesTab(order, k)).length;
   const main = mainTabOf(current);
@@ -3720,7 +3730,7 @@ function renderTabs(base, current) {
       onclick="pickStatusFilter('${tab.k}')"><span class="pt-l">${tab.warn ? "⚠ " : ""}${tab.t}</span> <b>${n}</b></button>`;
     if (tab.warn) return "";
     // Flipkart-style thin line between groups: before dispatch | on the way / done | all + bills.
-    return (tab.grp ? '<i class="pt-sep" aria-hidden="true"></i>' : "") + html;
+    return (tab.grp ? '<i class="pt-sep" aria-hidden="true"></i>' : "") + html + (tab.k === "approved" ? otherBrandTab() : "");
   }).join("");
   renderLateStrip(base, current);
   const box = document.getElementById("poSubTabs");
@@ -4442,19 +4452,6 @@ async function markPoPrinted(id, kind) {
   } catch (e) {}
 }
 
-// 💰 Outstanding (Mohit, 20 Nov 2026): one number on top = total due of the parties in the list shown now
-// (tab + search + column filters), each party once. Same party due as the Party Due column.
-function renderDueTotal(list) {
-  const pill = document.getElementById("poDuePill");
-  if (!pill) return;
-  if (!CAN_PAY || !PD || !list.length) { pill.hidden = true; return; }
-  const seen = new Map();
-  list.forEach(o => { const x = partyDue(o); if (x.k === "due" && x.p && x.p.net > 0.5) seen.set(LWBPartyPay.key(x.p.party), x.p.net); });
-  const tot = [...seen.values()].reduce((t, v) => t + v, 0);
-  pill.hidden = false;
-  document.getElementById("poDueAmt").textContent = payRs(tot);
-  document.getElementById("poDueN").textContent = "· " + seen.size + " part" + (seen.size === 1 ? "y" : "ies");
-}
 function renderListFoot(filtered, pages) {
   const foot = document.getElementById("poFoot");
   if (!filtered.length) { foot.hidden = true; return; }
@@ -4986,6 +4983,7 @@ function trackOrder(id) {
   const foot = document.getElementById("trackFoot");
   foot.hidden = true;
   renderAdminMark(order, "trackAdmMark");
+  renderOldSlip(order);
   document.getElementById("trackHistBtn").onclick = () => openPoHistory(order.id);
   const liveBox = document.getElementById("trackLiveMap");
   if (window.LWBPoMap) LWBPoMap.hide(liveBox);
@@ -5002,6 +5000,19 @@ function trackOrder(id) {
       : `<button class="btn btn-green" onclick="openBill('${order.id}')">🧾 Enter Tally bill no.</button>`;
     foot.hidden = false;
   });
+}
+
+/* Rajnigandha POs up to 21 Dec 2026 have their driver + vehicle only on the old slip (lwb_quick_slips): shown in Track. */
+async function renderOldSlip(order) {
+  const box = document.getElementById("trackSlip");
+  box.hidden = true; box.textContent = ""; box.dataset.oid = String(order.id);
+  if (isPending(order)) return;
+  await loadItemsFor([order.id]);
+  if (!slipLines(orderItemsCache.get(order.id) || [])) return;
+  const { data, error } = await db.rpc("lwb_quick_slip_get", { p_order_id: order.id });
+  if (error || !data || box.dataset.oid !== String(order.id)) return;
+  box.innerHTML = `<span class="am-log">🧾 Slip ${escapeHtml(formatDateTime(data.slip_at))} · Driver <b>${escapeHtml(data.driver_name || "-")}</b> · Vehicle <b>${escapeHtml(data.vehicle_no || "-")}</b></span>`;
+  box.hidden = false;
 }
 
 /* Admin (temporary): driver / Godown Manager did not press Loaded / Delivered in the app, so the PO is
@@ -5775,7 +5786,7 @@ function renderOrders() {
   const base = orders.filter(columnMatcher());
   renderTabs(base, filter);
   if (filter !== "out") window.LWBOutFleet?.show(db, [], "");
-  if (filter === "draft") { renderDueTotal([]); renderDrafts(area); return; }
+  if (filter === "draft") { renderDrafts(area); return; }
 
   let filtered = base.filter(order => matchesTab(order, filter));
   const fillWant = document.getElementById("fillFilter").value;
@@ -5805,7 +5816,6 @@ function renderOrders() {
 
   filtered = sugArrange(filtered, filter);
   filtered = PO_CF.apply("po", PO_CF_HEAD, filtered.map(poCfRow), { list: [1, 5], split: CAN_PAY ? [9] : [], sortNum: CAN_PAY ? [9] : [] }).map(r => r.o);
-  renderDueTotal(filtered);
   if (justSavedId) {
     const i = filtered.findIndex(o => o.id === justSavedId);
     if (i > 0) filtered = [filtered[i], ...filtered.slice(0, i), ...filtered.slice(i + 1)];
@@ -6918,63 +6928,18 @@ function printBlocked(order){
 async function printPoFromList(id){
   if(poPrintBlocked(orders.find(o=>o.id===id)))return;
   if(await printTripIfAny(id))return;
-  if(await printSlipIfAny(id))return;
   await printQuietly(id,"po");
-}
-/* Rajnigandha (quick-slip brand) PO, Mohit 4 Nov 2026: Print gives its thermal slip, not the A5 PO.
-   Only a PO whose every line is of a quick-slip brand and that has a slip; else the normal PO prints. */
-async function printSlipIfAny(id){
-  const slipCos=new Set(brandCompanies.filter(c=>c.quick_slip===true).map(c=>c.id));
-  if(!slipCos.size||!skuBrandMap)return false;
-  if(!orderItemsCache.has(id))await loadItemsFor([id]);
-  const items=orderItemsCache.get(id)||[];
-  if(!items.length||!items.every(i=>slipCos.has(itemBrand(i))))return false;
-  const {data,error}=await db.rpc("lwb_quick_slip_get",{p_order_id:id});
-  if(error||!data)return false;
-  const href="quick-slip.html?order="+encodeURIComponent(id)+"&print=1";
-  if(/Android/i.test(navigator.userAgent)){location.href=href;return true}
-  if(document.getElementById("reviewModal").classList.contains("show"))closeModal();
-  document.getElementById("slipPrintFrame")?.remove();
-  const frame=document.createElement("iframe");
-  frame.id="slipPrintFrame";frame.title="Slip print";frame.setAttribute("aria-hidden","true");
-  frame.style.cssText="position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none";
-  let answered=false;
-  const fallback=setTimeout(()=>{if(!answered){frame.remove();location.href=href}},20000);
-  const onMessage=e=>{
-    if(e.source!==frame.contentWindow||!e.data?.lwbPoPrint)return;
-    if(e.data.lwbPoPrint==="ready"){answered=true;clearTimeout(fallback);return}
-    window.removeEventListener("message",onMessage);clearTimeout(fallback);
-    if(!answered){frame.remove();location.href=href}
-  };
-  window.addEventListener("message",onMessage);
-  frame.src=href;document.body.appendChild(frame);
-  return true;
 }
 async function printPoFromModal(){
   if(selectedOrder&&poPrintBlocked(orders.find(o=>o.id===selectedOrder.id)||selectedOrder))return;
-  // The Rajnigandha slip prints saved lines only: unsaved Qty / Rate edits must be submitted first (Mohit, 24 Nov 2026).
+  // Only saved lines print: unsaved Qty / Rate edits must be submitted first (Mohit, 24 Nov 2026).
   if(selectedOrder&&reviewReady&&poItemsSignature(selectedItems)!==savedPoItemsSignature){
     alert("PO has unsaved SKU changes. Press Submit before printing.");return;
   }
   // Unsaved transport / note: printApprovedPO says so; the trip print would reload the PO and lose them.
   const clean=reviewReady&&!poTransportDirty()&&!managerNoteSaving&&document.getElementById("managerNote").value.trim()===managerNoteOriginal.trim();
   if(selectedOrder&&clean&&await printTripIfAny(selectedOrder.id))return;
-  if(selectedOrder&&await printSlipIfAny(selectedOrder.id))return;
   printApprovedPO("po");
-}
-/* Rajnigandha POs waiting for Admin rate OK or for driver & vehicle (were on the Rajnigandha Slips page). */
-async function loadRajniWaiting(){
-  const box=document.getElementById("rjWait");
-  try{
-    const [l,rw]=await Promise.all([db.rpc("lwb_quick_slip_list",{p_from:null,p_to:null}),db.rpc("lwb_rate_waiting")]);
-    if(l.error)return;
-    const rate=rw.error?[]:(rw.data||[]).filter(r=>r.slip!==false),rateIds=new Set(rate.map(r=>r.order_id));
-    const drv=((l.data&&l.data.waiting)||[]).filter(w=>!rateIds.has(w.order_id));
-    // Rate OK count is on Approvals (Mohit, 7 Nov 2026), not here; only POs waiting for driver & vehicle stay.
-    if(!drv.length){box.hidden=true;return}
-    box.innerHTML="Rajnigandha: <b>"+drv.length+"</b> waiting for driver &amp; vehicle"+'<span class="go">Open &rarr;</span>';
-    box.hidden=false;
-  }catch(e){box.hidden=true}
 }
 // Click anywhere on a PO line (not on its buttons / checkbox) opens it for edit.
 function openRow(event, id) {
@@ -7138,7 +7103,7 @@ async function printApprovedPO(documentType="challan",collect=null){
       // Print PO = the Rajnigandha quick slip (Mohit, 20 Nov 2026): PO no + date, party, SKU / Qty / Rate / Amount, total, receiver sign.
       const addr=[pm.billing_address,pm.city,pm.pincode].map(x=>String(x||"").trim()).filter(Boolean).join(", ");
       const money=v=>safe(number(v).toLocaleString("en-IN",{maximumFractionDigits:2}));
-      // Same lines in the same order as the first 3x4 inch thermal slip (quick-slip.html), Mohit 24 Dec 2026: no GSTIN line, SKUs by name.
+      // Same lines in the same order as the first 3x4 inch thermal slip (quick-slip.html, page removed 26 Dec 2026), Mohit 24 Dec 2026: no GSTIN line, SKUs by name.
       const slipRows=[...approvedLines].sort((x,y)=>String(x.sku||"").localeCompare(String(y.sku||"")));
       printArea.className="po-slip";
       printArea.innerHTML=
@@ -7494,7 +7459,8 @@ let CAN_SP=false; // Admin / Sales Head / Accounts / Godown: pallet / sheet give
 let CAN_MARK=false; // Admin only (30 Nov 2026): mark Loaded / Delivered by hand
 let PO_ROLE=""; // admin / manager / warehouse / accounts
 const MARK_KEY="warehouse-orders.html#mark"; // in the user's hidden list = turned off (Manage Users > Pages)
-// Rate below the minimum (lwb_cc_rate_limit_setup.sql): POs waiting for Admin's rate OK, and the min rate by SKU.
+// Rate below the minimum (lwb_cc_rate_limit_setup.sql; r.slip = an older Rajnigandha PO, goods already gone, shown to
+// Admin only as the ₹ Rate OK button): POs waiting for Admin's rate OK, and the min rate by SKU.
 let rateWait=new Map(), saleMin=null, rateOrderId=null;
 const rateKey=n=>String(n||"").trim().toUpperCase();
 async function loadRateWait(){
@@ -7502,7 +7468,7 @@ async function loadRateWait(){
   try{
     if(!saleMin){const {data,error}=await db.rpc("lwb_sale_rates");saleMin=new Map(error?[]:(data||[]).filter(x=>x.min_rate!=null).map(x=>[rateKey(x.sku_key),Number(x.min_rate)]));}
     const {data,error}=await db.rpc("lwb_rate_waiting");
-    rateWait=new Map(error?[]:(data||[]).filter(r=>!r.slip).map(r=>[r.order_id,r]));
+    rateWait=new Map(error?[]:(data||[]).map(r=>[r.order_id,r]));
   }catch(e){rateWait=new Map();}
 }
 // SKU lines of this PO below the minimum rate (no landing here).
@@ -7539,7 +7505,7 @@ async function approveRateOk(){
     const {error}=await db.rpc("lwb_rate_approve",{p_order_id:id});
     if(error)throw error;
     closeRateOk();
-    showMessage("PO "+(r.order_no||"")+" approved. Assign transport next.","success");
+    showMessage("PO "+(r.order_no||"")+(r.slip?" rate approved.":" approved. Assign transport next."),"success");
     await loadOrders();
   }catch(e){alert("Could not approve: "+(e.message||e));}
   finally{btn.disabled=false;}
@@ -7913,7 +7879,7 @@ function statusBadge(order) {
           ? status.replace(/_/g, " ")
           : "pending"
       )}
-    </span>${rateWait.has(order.id) ? '<span class="status rate-wait" title="Rate below min: waiting for Admin rate OK">Wait Admin ₹ OK</span>' : ""}
+    </span>${rateWait.has(order.id) && !rateWait.get(order.id).slip ? '<span class="status rate-wait" title="Rate below min: waiting for Admin rate OK">Wait Admin ₹ OK</span>' : ""}
   `;
 
 }
@@ -8197,8 +8163,6 @@ function wireCountCards() {
   const pend = pendingList;
   const pendBox = document.querySelector(".ps-pend");
   ERPList.card(pendBox, pend, false);
-  const pill = document.getElementById("poPendPill");
-  if (pill) pill.addEventListener("click", () => ERPList.open(pend()));
   pendBox.querySelector(".ps-pend-head > div:last-child")
     .insertAdjacentHTML("beforeend", '<small class="erp-drill-hint">View pending list ›</small>');
   ERPList.cards({

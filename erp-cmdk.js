@@ -136,12 +136,11 @@
   const CATS=[
     ["sales","Sales",[
       ["New PO","cart","order-entry.html","new order po entry"],
-      ["PO / Sales list","list","warehouse-orders.html","po list orders approval"],
+      ["PO / Sales list","list","warehouse-orders.html","po list orders approval rajnigandha slip parchi"],
       ["My orders","list","my-sales.html#orders","po list orders"],
       ["Website orders","globe","web-orders.html","online web customer"],
       ["Direct dispatch","truck","direct-vehicle.html","company truck direct vehicle"],
       ["Returns","undo","driver-returns.html","return credit note sales return"],
-      ["Rajnigandha slip","bill","quick-slip.html","parchi slip thermal"],
       ["Sales targets","target","sales-targets.html","target achievement"],
       ["Sales tracking","chart","sales-tracking.html","party buying tracking"],
       ["Party call list","phone","party-calls.html","call"],
