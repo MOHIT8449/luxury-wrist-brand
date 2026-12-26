@@ -1,0 +1,57 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {step, fresh, billMsgs, apiBody, orderGroups} from '../../supabase/functions/lwb-wa-order/logic.js';
+import {pageCart, pageState, pageCartOf, pageSkus, pageLink} from '../../supabase/functions/lwb-wa-order/page.js';
+
+// Order page (26 Dec 2026): all products on one page, bill and Confirm order in the chat.
+const catalog={brands:[{id:'cc',name:'COCA-COLA'},{id:'rg',name:'RAJNIGANDHA'}],skus:[
+ {name:'250ML COKE MRP 20',brand:'cc',category:'250ML CSD',pcs:28,kg:7.6},{name:'2.25L COKE MRP 90',brand:'cc',category:'2.25L CSD',pcs:9,kg:21.5},
+ {name:'RG 2.2GM',brand:'rg',category:'PAN MASALA',pcs:48,unit:'BOX'}]};
+const newc={catalog,party:null,profileName:'A',catalogOn:true,pageOn:true},known={...newc,party:{name:'ANAND TRADERS'}};
+const T=t=>({kind:'text',text:t}),P=id=>({kind:'pick',id});
+const paged=(st,ctx)=>pageState(st,catalog,pageCart(catalog,[{sku:'250ML COKE MRP 20',qty:10}]));
+
+test('Hi: one message with the page button, for new and known numbers; Rajnigandha stays in the chat',()=>{
+ for(const c of [newc,known]){
+  const r=step(null,T('Hi'),c);
+  assert.equal(r.replies.length,1);assert.equal(r.replies[0].type,'page');
+  assert.match(r.replies[0].body,/type "RAJNIGANDHA"/);
+ }
+ assert.equal(step({...fresh()},T('rajnigandha'),newc).replies[0].type,'list');
+ assert.equal(step({...fresh()},T('coca cola'),newc).replies[0].type,'page');
+ assert.equal(step(null,T('Hi'),{...newc,pageOn:false,catalogOn:false}).replies[0].type,'buttons');
+});
+test('typing a language name changes the language',()=>{
+ const r=step({...fresh()},T('ગુજરાતી'),newc);assert.equal(r.state.lang,'gu');assert.equal(r.replies[0].type,'page');assert.match(r.replies[0].body,/ગુજરાતી/);
+});
+test('button message is a Meta cta_url within the limits',()=>{
+ for(const lang of ['en','hi','gu']){
+  const m=step({...fresh(),lang},T('Hi'),newc).replies[0],b=apiBody('919',{...m,type:'cta',url:pageLink('a'.repeat(64))}).interactive;
+  assert.equal(b.type,'cta_url');assert.equal(b.action.name,'cta_url');assert.equal(b.action.parameters.display_text,m.button);
+  assert.ok([...m.button].length<=20&&m.footer.length<=60);assert.match(b.action.parameters.url,/^https:\/\/luxurywristbrand\.com\/wa-order#a{64}$/);
+ }
+});
+test('page cart: only products of the page, whole cases, once each',()=>{
+ assert.deepEqual(pageCart(catalog,[{sku:'250ML COKE MRP 20',qty:5},{sku:'250ML COKE MRP 20',qty:7},{sku:'RG 2.2GM',qty:3},{sku:'NOPE',qty:3},{sku:'2.25L COKE MRP 90',qty:1.5},{sku:'2.25L COKE MRP 90',qty:-1},null]),
+  [{sku:'250ML COKE MRP 20',qty:7,brand:'cc'}]);
+ assert.deepEqual(pageCart(catalog,'x'),[]);assert.equal(pageSkus(catalog).length,2);
+});
+test('new number: bill, Confirm asks the shop once, then the order goes',()=>{
+ let r=step(paged(fresh()),P('a:ok'),newc);
+ assert.ok(!r.submit);assert.equal(r.state.stage,'shop');
+ r=step(r.state,T('Jay Ambe Store, Varachha'),newc);
+ assert.deepEqual(r.submit,{shop:'Jay Ambe Store',city:'Varachha'});assert.equal(r.state.quoted,true);
+ assert.ok(step(paged({...fresh(),shop:'Jay Ambe'}),P('a:ok'),newc).submit);
+ const m=billMsgs(newc,paged(fresh()),[{brand:'cc',items:[{sku:'250ML COKE MRP 20',qty:10}],q:{lines:[{sku:'250ML COKE MRP 20',qty:10,rate:455,amount:4550}],amount:4550,kg:76}}]);
+ assert.match(m[0].body,/10 cases × ₹455 = ₹4,550/);assert.doesNotMatch(m[0].body,/your account|grade/i);
+});
+test('known party: Confirm sends it; Change opens the page with the same cases',()=>{
+ assert.ok(step(paged(fresh()),P('a:ok'),known).submit);
+ const r=step(paged(fresh()),P('a:more'),known);
+ assert.equal(r.replies[0].type,'page');assert.deepEqual(pageCartOf(r.state,catalog),[{sku:'250ML COKE MRP 20',qty:10}]);
+ assert.equal(step(r.state,P('a:send'),newc).quote,true);
+});
+test('a Rajnigandha cart from the chat is kept beside the page cart',()=>{
+ const st=paged({...fresh(),brand:'rg',cart:[{sku:'RG 2.2GM',qty:2}]});
+ assert.deepEqual(orderGroups(st).map(g=>g.brand),['rg','cc']);
+});
