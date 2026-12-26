@@ -1,7 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 303, "date": "2026-12-26", "roles": ["admin", "manager", "accounts", "warehouse", "sales"], "page": "warehouse-orders.html", "en": {"t": "Self Pickup and Cash Sale POs: Delivered at loading", "d": "Self Pickup and Cash Sale POs now become Delivered as soon as they are loaded, with no Out for delivery step. Track on PO / Sales shows \"Delivered at loading\"."}},
+    {"id": 304, "date": "2026-12-26", "roles": ["admin", "manager", "accounts", "warehouse", "sales"], "page": "warehouse-orders.html", "en": {"t": "Self Pickup and Cash Sale POs: Delivered at loading", "d": "Self Pickup and Cash Sale POs now become Delivered as soon as they are loaded, with no Out for delivery step. Track on PO / Sales shows \"Delivered at loading\"."}},
+    {"id": 303, "date": "2026-12-26", "roles": ["*"], "page": "godown.html",
+     "en": {"t": "Bigger LWB name on the godown photo card", "d": "The godown location card on WhatsApp now shows a large LWB logo, Luxury Wrist Brand and Since 2018 next to the godown photo. Send luxurywristbrand.com/godown?v=3 to get the new card."}},
     {"id": 302, "date": "2026-12-26", "roles": ["*"], "page": "godown.html",
      "en": {"t": "Godown location as a photo card", "d": "Send luxurywristbrand.com/godown on WhatsApp. It shows a big godown photo, and tapping it opens Google Maps. The page also has the address, unloading time and a call button."}},
     {"id": 301, "date": "2026-12-26", "roles": ["manager", "sales"], "page": "warehouse-orders.html",

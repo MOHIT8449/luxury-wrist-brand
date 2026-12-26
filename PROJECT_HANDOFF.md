@@ -3,8 +3,9 @@
 ## Godown location as a WhatsApp photo card (26 Dec 2026)
 
 - Mohit: send the godown location with a photo; a tap on the photo opens Google Maps. A normal WhatsApp photo cannot carry a link, so the photo is the link card of `https://luxurywristbrand.com/godown`.
-- `godown.html` (public, not in Google): Open Graph tags + `og-godown.jpg` (1200x630, under 300 KB), then JavaScript opens Google Maps once per tab. Never turn it into a 301 / 302 or a meta refresh: WhatsApp would show Google's card. No address on the photo, so an address change needs only the page text.
-- WhatsApp keeps a card per link. After changing the photo, use a new file name for it.
+- `godown.html` (public, not in Google): Open Graph tags + `og-godown-2.jpg` (1200x630, under 300 KB), then JavaScript opens Google Maps once per tab. Never turn it into a 301 / 302 or a meta refresh: WhatsApp would show Google's card. No address on the photo, so an address change needs only the page text.
+- Second photo, same day (Mohit): large LWB logo, LUXURY WRIST BRAND and SINCE 2018 on the left, godown on the right. He first said 2019, then chose 2018, the year on the home and careers pages.
+- WhatsApp keeps a card per link. After changing the photo, use a new file name for it and share the link with the next number (`/godown?v=3` now).
 - Its Maps link is the home page one (`mf5Y8...`). `wa-share.js` and the truck driver messages use another one (`ymaoB...`); both open the same Google place (checked 26 Dec 2026).
 - Tests: `tests/godown-link/godown-link.test.mjs`.
 
