@@ -5036,7 +5036,7 @@ async function renderAdminMark(order, boxId) {
   if (!mr.error) marks = mr.data || [];
   if (!ur.error) undos = ur.data || [];
   if (box.dataset.oid !== String(order.id)) return;
-  const log = marks.map(m => `${m.marked_by_role === "MANAGER" ? "Sales Head" : "Admin"} <b>${escapeHtml(m.marked_by_name || "")}</b> marked <b>${m.kind === "LOADED" ? "Loaded" : "Delivered"}</b> on ${dmy(m.mark_date)}${m.note ? " · " + escapeHtml(m.note) : ""}`)
+  const log = marks.map(m => m.marked_by_role === "AUTO" ? `✓ <b>Delivered</b> at loading on ${dmy(m.mark_date)} · ${escapeHtml(m.marked_by_name || "Auto")}${m.note ? " · " + escapeHtml(m.note) : ""}` : `${m.marked_by_role === "MANAGER" ? "Sales Head" : "Admin"} <b>${escapeHtml(m.marked_by_name || "")}</b> marked <b>${m.kind === "LOADED" ? "Loaded" : "Delivered"}</b> on ${dmy(m.mark_date)}${m.note ? " · " + escapeHtml(m.note) : ""}`)
     .concat(undos.map(u => `<span class="am-undo">↩ Admin <b>${escapeHtml(u.undone_by_name || "")}</b> took back <b>Delivered</b> → <b>${u.to_step === "OUT" ? "Out for delivery" : "Loaded"}</b> on ${escapeHtml(formatDateTime(u.undone_at))}</span>${u.reason ? " · " + escapeHtml(u.reason) : ""}${u.was_marked_by ? " (was marked by " + escapeHtml(u.was_marked_by) + ")" : u.had_driver_report ? " (driver report removed)" : ""}`)).join("<br>");
   const btns = (canMarkLoaded(order) ? `<button type="button" class="btn btn-light" onclick="openMark('${order.id}','LOADED')">✓ Mark Loaded</button>` : "")
     + (canMarkDelivered(order) ? `<button type="button" class="btn btn-green" onclick="openMark('${order.id}','DELIVERED')">✓ Mark Delivered</button>` : "")
