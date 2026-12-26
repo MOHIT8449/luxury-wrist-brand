@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {step, fresh, wake, billMsgs, apiBody, orderGroups} from '../../supabase/functions/lwb-wa-order/logic.js';
+import {billSvg, billDate, latin} from '../../supabase/functions/lwb-wa-order/bill-image.js';
 import {pageCart, pageState, pageCartOf, pageSkus, pageLink, pageDetails} from '../../supabase/functions/lwb-wa-order/page.js';
 
 // Order page (26 Dec 2026): all products on one page, bill and Confirm order in the chat.
@@ -94,4 +96,22 @@ test('details of a new number: all four needed; Confirm without them opens the p
  assert.ok(step({...paged(fresh()),shop:'JAY AMBE',city:'VARACHHA'},P('a:ok'),newc).submit);
  assert.equal(step(paged(fresh()),P('a:cancel'),need).state.cart.length,0);
  assert.equal(step({...fresh(),brand:'rg',stage:'shop',cart:[{sku:'RG 2.2GM',qty:2,brand:'rg'}]},T('Jay Ambe, Surat'),need).submit.shop,'Jay Ambe');
+});
+
+test('bill photo: same lines and totals as the bill, then a short message with the buttons; no photo = text bill',async()=>{
+ const q={lines:[{sku:'250ML COKE MRP 20',qty:10,rate:455,amount:4550},{sku:'A & B <X>',qty:2,rate:null,amount:null}],amount:4550,kg:1954.75,pallets:2.09};
+ const s=billSvg({date:billDate(Date.UTC(2026,11,26,8,0)),customer:'Jay Ambe',brand:'Coca-Cola',unit:'case',q,items:[],pcs:{'250ML COKE MRP 20':28}});
+ assert.ok(s.includes((await readFile(new URL('../../assets/lwb-mark.svg',import.meta.url),'utf8')).match(/<path.*(?=<\/svg>)/s)[0]),'our logo');
+ for(const x of ['26/12/2026, 01:30 PM','Jay Ambe','Coca-Cola','>250ML COKE<','MRP ₹20','28 pcs in a case','>₹455<','>₹4,550<','A &amp; B &lt;X&gt;','On call','12 cases  ·  1,955 kg'])assert.ok(s.includes(x),x);
+ assert.ok(billSvg({date:'x',customer:'',unit:'box',q:null,items:[{sku:'4GM 20/- ( BOX MRP 1040 )',qty:3}]}).includes('4GM 20/- ( BOX MRP 1040 )'));
+ assert.equal(billDate(Date.UTC(2026,11,25,18,30)),'26/12/2026, 12:00 AM');
+ assert.ok(billSvg({date:'x',customer:'',q:null,items:[{sku:'RG 2.2GM',qty:3}]}).includes('3 cases'));
+ assert.ok(latin('JAY AMBE & CO. (SURAT)')&&!latin('જય અંબે')&&!latin('जय अंबे'));
+ const st=paged(fresh()),qs=[{brand:'cc',items:[{sku:'250ML COKE MRP 20',qty:10}],q}];
+ for(const lang of ['en','hi','gu']){
+  const m=billMsgs(newc,{...st,lang},qs,['77']);
+  assert.deepEqual(m.map(x=>x.type),['image','buttons']);assert.equal(apiBody('91',m[0]).image.id,'77');
+  assert.match(m[1].body,/4,550/);assert.equal(m[1].buttons.length,3);assert.ok(m[1].body.length<1024);
+ }
+ for(const p of [null,[]])assert.match(billMsgs(newc,st,qs,p)[0].body,/250ML COKE MRP 20/);
 });
