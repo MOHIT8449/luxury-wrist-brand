@@ -1,6 +1,8 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
+    {"id": 298, "date": "2026-12-26", "roles": ["admin", "manager"],
+     "en": {"t": "WhatsApp order: choose the language", "d": "When a customer sends Hi on 99926 99905, buttons for English, Hindi and Gujarati come with the order page button. The chat and the order page then use that language. The bill photo stays in English."}},
     {"id": 297, "date": "2026-12-26", "roles": ["admin", "manager"], "page": "web-orders.html",
      "en": {"t": "WhatsApp order: the bill goes as a photo", "d": "A customer who orders on 99926 99905 now gets the bill as a clean photo with product, cases, rate, amount and total. Confirm order, Change and Cancel come below it."}},
     {"id": 296, "date": "2026-12-26", "roles": ["admin", "manager"], "page": "web-orders.html",
