@@ -2550,6 +2550,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     VIEW_ONLY = ["warehouse", "accounts"].includes(role);
     document.getElementById("poNewBtn").hidden = !["admin", "manager"].includes(role) || !!(window.ERPShell && ERPShell.hiddenPages().includes("order-entry.html"));
     CAN_BILL = ["accounts", "admin"].includes(role);
+    SEE_BILL = CAN_BILL || role === "manager"; // Sales Head sees Bill pending / Bill made, view only (Mohit, 26 Dec 2026)
     IS_ADMIN = role === "admin";
     CAN_HEAD = ["admin", "manager"].includes(role);
     // Payment hide ON (erp-shell.js): no Party Due column, no Outstanding pill, for everybody.
@@ -3610,7 +3611,7 @@ const PO_TABS = [
   { k: "transport", t: "<span class=\"lg\">Transport </span>Assigned" },
   { k: "loading", t: "Loading" },
   // Mohit, 25 Nov 2026: Loaded (Godown Manager) -> Out for delivery (Accounts makes the Tally bill, gives it
-  // with the vehicle and presses Out for delivery) -> Delivered. "Bill pending" (Accounts / Admin only) is last.
+  // with the vehicle and presses Out for delivery) -> Delivered. "Bill pending" (Admin, Accounts, Sales Head) is last.
   { k: "loaded", t: "Loaded" },
   { k: "out", t: "Out<span class=\"lg\"> for delivery</span>", grp: 1 },
   { k: "delivered", t: "Delivered" },
@@ -3722,7 +3723,7 @@ function renderTabs(base, current) {
   document.getElementById("poTabs").innerHTML = PO_TABS.map(tab => {
     if (tab.sep) return "";
     if (tab.draft && !draftsOn) return "";
-    if (tab.bill && !CAN_BILL) return "";
+    if (tab.bill && !SEE_BILL) return "";
     const n = tab.draft ? drafts.filter(matchesDraftFilters).length : count(tab.k);
     if (tab.warn && !n) return "";
     const css = ["po-tab", tab.warn ? "warn" : "", tab.bill && n ? (tab.k === "billmade" ? "bm" : "bp") : "", tab.k === main ? "on" : "", n ? "" : "zero"].join(" ");
@@ -3796,7 +3797,7 @@ function ageText(from) {
   return h < 1 ? Math.max(1, Math.round(h * 60)) + "m" : h < 48 ? Math.floor(h) + "h" : Math.floor(h / 24) + "d";
 }
 function billPendingBadge(order) {
-  if (!CAN_BILL || !isBillPending(order)) return "";
+  if (!SEE_BILL || !isBillPending(order)) return "";
   const f = flowOf(order), from = f.loaded_at || order.updated_at;
   const age = from ? ageText(from) : "";
   return `<span class="bp-b" title="Loaded${f.loaded_at ? " " + formatDateTime(f.loaded_at) : ""}: Tally bill not made yet">🧾 Bill pending${age ? " " + age : ""}</span>`;
@@ -7430,6 +7431,7 @@ async function saveManagerNote(){
 // (loading / loaded / billed, not delivered) only Admin / Sales Head, with a reason, through
 // lwb_head_modify_order (Godown Manager, Driver and Accounts get a bell).
 let VIEW_ONLY=false;
+let SEE_BILL=false; // Admin / Accounts / Sales Head: Bill pending and Bill made tabs
 let CAN_BILL=false; // Accounts / Admin: enter the Tally bill no. from the list
 // Tax invoice in the Tally layout (lwb_tax_bill_print_setup.sql): Admin always, others while Admin has it on.
 let TAX_BILL=false;
