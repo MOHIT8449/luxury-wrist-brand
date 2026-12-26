@@ -100,6 +100,14 @@
     const s=document.createElement("script");s.src=base+"erp-caps.js";
     (document.head||document.documentElement).appendChild(s);
   }
+  // Back returns to the same place in a list; script errors are counted for Admin (erp-care.js, 26 Dec 2026).
+  if(!window.LWBCare&&!document.querySelector('script[src*="erp-care.js"]')){
+    const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
+    const s=document.createElement("script");s.src=base+"erp-care.js?v=20261226a";
+    // Errors before that file is there wait in this list.
+    const q=window.__lwbErr=[];["error","unhandledrejection"].forEach(t=>addEventListener(t,e=>{if(window.__lwbErr===q)q.push(e)},true));
+    (document.head||document.documentElement).appendChild(s);
+  }
   // Excel-style filter on every list table + page search (erp-autofilter.js, 20 Nov 2026).
   if(!window.LWBAuto&&!document.querySelector('script[src*="erp-autofilter.js"]')){
     const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
