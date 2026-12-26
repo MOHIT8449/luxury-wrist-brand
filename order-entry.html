@@ -3137,7 +3137,7 @@ async function saveOrder(){
             if(!error){ slipError = null; rateWaiting = true; slipNote = "\n\nRate is below the allowed min, so this PO is sent to Admin for rate OK. The slip is made and goes to Accounts when Admin approves."; }
           }
         }
-        if(slipError) slipNote = "\n\nSlip not made: " + (/lwb_quick_slip/.test(slipError.message || "") ? "ask Admin to run lwb_quick_slip_setup.sql." : (slipError.message || "database error")) + "\nOpen Rajnigandha Slips to enter driver & vehicle again.";
+        if(slipError) slipNote = "\n\nSlip not made: " + (/lwb_quick_slip/.test(slipError.message || "") ? "ask Admin to run lwb_quick_slip_setup.sql." : (slipError.message || "database error")) + "\nOpen PO / Sales and give the driver & vehicle in Transport.";
         else if(!slipNote) slipDone = true;
       }catch(error){
         if(!made.length) throw error;
@@ -3205,9 +3205,8 @@ async function saveOrder(){
     slipLink.hidden = !slipOrder || slipHeld;
     if(slipOrder && !slipHeld){
       // Rajnigandha: the slip is the print; the slip PO goes to Accounts.
-      slipLink.href = slipDone ? "quick-slip.html?order=" + encodeURIComponent(slipOrder.id) + "&print=1" : "quick-slip.html";
+      slipLink.href = "warehouse-orders.html?order=" + encodeURIComponent(slipOrder.id) + (slipDone ? "&action=print" : "");
       slipLink.onclick = slipDone ? event => printSavedPoInFrame(event, slipLink.href) : null;
-      if(!createdOrder){ list.href = "quick-slip.html" + (slipDone ? "?order=" + encodeURIComponent(slipOrder.id) : ""); list.innerHTML = "Open Rajnigandha Slips &rarr;"; }
       if(slipDone) printSavedPoInFrame({preventDefault(){}}, slipLink.href);
     }
 

@@ -6,6 +6,16 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## PO / Sales: one line on top; Rajnigandha Slips page removed (26 Dec 2026)
+
+- Mohit (voice): no separate Rajnigandha page, everything from PO / Sales; Pending delivery, Outstanding, the Salesman picker and the second "PO / Sales" name leave the header; search and + New PO stand next to the dates.
+- `warehouse-orders.html` `poTopRow()` moves the title menu, last update, search and + New PO into the breadcrumb row that `erp-shell.js` draws (`.erp-bc.po-top`, style in `po-fk-orders.css`). Phone: two lines, New PO stays in the bottom bar. Pending delivery is still on the PO Dashboard, Outstanding in Ledger & Outstanding, sales person in the column filter and in search.
+- The yellow strip counted approved Rajnigandha POs without transport, and its page could no longer give a driver (`lwb_quick_slips` refuses new slips since 21 Dec). Now: tab "Rajnigandha Transport N" next to Transport while another brand is picked (`otherBrandTab`, any `direct_out` brand, Admin / Sales Head); a tap picks the brand and opens those POs.
+- `quick-slip.html` only forwards old links (bells, bookmarks) to the same PO. `RATE_APPROVAL` bells and pushes open `warehouse-orders.html?rate=`. Older Rajnigandha POs still waiting for a rate OK show ₹ Rate OK to Admin on their row.
+- Old slips (273, last 21 Dec): tables and functions unchanged. Track shows the slip's driver and vehicle; Print PO gives the same 3 inch slip (the 2 inch choice and the "Reprint N" line are gone).
+- Known gap, not changed here: a Rajnigandha PO below the min rate is not sent to Admin (`lwb_rate_po_route` skips the brand).
+- Tests: `tests/po-top-row`; `tests/trip-print/first-slip.js` keeps the first slip's lines.
+
 ## Production checks from a reel of 30 prompts (26 Dec 2026)
 
 - Mohit sent a reel ("make your vibe-coded app production ready"). Each point was checked against the code, the live database and logs; only what was missing and useful was built.
