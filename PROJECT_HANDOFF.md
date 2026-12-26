@@ -1,5 +1,10 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## WhatsApp order: the bill goes as a photo (26 Dec 2026)
+
+- Mohit: the bill must go as a photo, not typed, with a professional look made for the customer (not the staff PO image of `po-share.js`). `supabase/functions/lwb-wa-order/bill-image.js` draws it, one photo per brand; then a short message with the total and the three buttons.
+- Same engine as the Landing Rate card (resvg + Roboto, Latin letters only: a Hindi / Gujarati shop name shows the mobile). If the photo can not be made or uploaded, the text bill goes as before. Secret `WA_BILL_PHOTO=off` turns it off.
+
 ## New party from a website / WhatsApp order gets grade C (26 Dec 2026)
 
 - Mohit chose it on a card. `lwb_web_order_new_party_grade_setup.sql` replaces `lwb_web_order_done`: a party added after the order, same mobile, no grade = grade C (logged in `lwb_party_slab_log`). Old parties and set grades are not touched.
