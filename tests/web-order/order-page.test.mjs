@@ -32,7 +32,7 @@ insert into order_items(order_id,sku_name,rate) values('30000000-0000-4000-8000-
 `);
 const meaning=await f('lwb_grade_meaning_setup.sql');
 await db.exec(meaning.slice(meaning.indexOf('CREATE OR REPLACE FUNCTION public.lwb_rate_grade_pick'),meaning.indexOf('CREATE OR REPLACE FUNCTION public.lwb_rate_grade_info_save')).replace(/COMMENT[\s\S]*$/,''));
-for(const n of ['lwb_web_order_setup','lwb_whatsapp_order_setup','lwb_web_order_otp_setup','lwb_web_order_verify_setup','lwb_web_order_grade_rate_setup','lwb_wa_order_page_setup','lwb_wa_order_page_setup'])await db.exec(await f(n+'.sql'));
+for(const n of ['lwb_web_order_setup','lwb_whatsapp_order_setup','lwb_web_order_otp_setup','lwb_web_order_verify_setup','lwb_web_order_grade_rate_setup','lwb_wa_order_page_setup','lwb_wa_order_page_setup','lwb_wa_customer_details_setup','lwb_wa_customer_details_setup'])await db.exec(await f(n+'.sql'));
 const one=async(q,p=[])=>(await db.query(q,p)).rows[0].r;
 const J=JSON.stringify,quote=(m,i)=>one('select lwb_wa_order_quote($1,$2::jsonb) r',[m,J(i)]),sheet=(m,i)=>one('select lwb_wa_page_sheet($1,$2::jsonb) r',[m,J(i)]);
 const NEW='9000000001',small=[{sku:'2.25L COKE',qty:10},{sku:'CHARGE',qty:2}],big=[{sku:'2.25L COKE',qty:150}];
@@ -82,4 +82,20 @@ test('link: first phone only, 3 hours, 10 bills, key not stored, browser has no 
  for(const role of ['anon','authenticated'])for(const q of ["select lwb_wa_link_new('9000000001')","select lwb_wa_page_sheet('9825011111','[]')","select lwb_wa_order_quote('9825011111','[]')","select lwb_new_customer_quote('[]')","select * from lwb_wa_order_links"]){
   await db.exec('SET ROLE '+role);await assert.rejects(db.query(q),/permission denied/);await db.exec('RESET ROLE');
  }
+});
+test('details of a new number: address on its order; name and area go to the party made from it',async()=>{
+ const M='9000000077',put=(m,ch)=>one('select lwb_web_order_intake($1::jsonb,$2) r',[J({mobile:m,name:'RAMESH',shop:'JAY AMBE',city:'VARACHHA',brand:CC,items:small}),ch]);
+ await db.query("insert into lwb_wa_customers(mobile,firm,name,area,address) values($1,'JAY AMBE','RAMESH','VARACHHA','12 Main Road')",[M]);
+ const id=Number((await put(M,'WHATSAPP')).ref.slice(2));
+ assert.equal(await one('select address r from lwb_web_orders where id=$1',[id]),'12 Main Road');
+ await db.query("insert into lwb_wa_customers(mobile,firm,name,area,address) values('9825044444','X1','X1','X1','99 Old Road')");
+ await put('9825044444','WHATSAPP');assert.equal(await one("select address r from lwb_web_orders where mobile='9825044444'"),null);
+ await db.exec("insert into user_profiles values('40000000-0000-4000-8000-000000000001','admin',true,'BOSS'); create or replace function auth.uid() returns uuid language sql as $$ select '40000000-0000-4000-8000-000000000001'::uuid $$");
+ await db.query("insert into lwb_customer_master(id,customer_name,mobile,area) values($1,'JAY AMBE',$2,'KAMREJ')",[P(7),M]);
+ await db.exec("insert into orders(id,order_no,customer_name) values('30000000-0000-4000-8000-000000000007','LXY-00777','JAY AMBE')");
+ await db.query("select lwb_web_order_done($1,'30000000-0000-4000-8000-000000000007')",[id]);
+ const c=(await db.query('select contact_person,area from lwb_customer_master where id=$1',[P(7)])).rows[0];
+ assert.deepEqual(c,{contact_person:'RAMESH',area:'KAMREJ'});
+ assert.equal(await one('select status r from lwb_web_orders where id=$1',[id]),'PO_MADE');assert.equal((await sheet(M,[])).is_new,false);
+ for(const role of ['anon','authenticated']){await db.exec('SET ROLE '+role);await assert.rejects(db.query('select * from lwb_wa_customers'),/permission denied/);await db.exec('RESET ROLE');}
 });

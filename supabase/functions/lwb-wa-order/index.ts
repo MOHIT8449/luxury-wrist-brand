@@ -31,7 +31,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { step, fresh, wake, inputOf, apiBody, doneText, orderGroups, mainMenu, tr, billMsgs } from "./logic.js";
 import { feedCsv } from "./feed.js";
-import { pageLink, pageSkus, pageCart, pageState, pageCartOf } from "./page.js";
+import { pageLink, pageSkus, pageCart, pageState, pageCartOf, pageDetails } from "./page.js";
 import { staffStep, menu as staffMenu, reportReplies } from "./staff.js";
 import { landingRows, landingSvg, landingCaption, landingText } from "./landing.js";
 import { initWasm, Resvg } from "npm:@resvg/resvg-wasm@2.6.2";
@@ -150,6 +150,13 @@ async function quoteCart(db: any, mobile: string, state: any) {
   return quotes;
 }
 
+// Details a new number filled on the order page (lwb_wa_customer_details_setup.sql). null = not filled yet.
+async function customerOf(db: any, mobile: string) {
+  const r = await db.from("lwb_wa_customers").select("firm,name,area,address").eq("mobile", mobile).maybeSingle();
+  if (r.error) throw new Error("customer details: " + r.error.message);
+  return r.data || null;
+}
+
 // wa-order.html. The link key decides the number; nothing the page says about the customer or the rate is used.
 async function pageCall(db: any, body: any, send: (to: string, m: any) => Promise<boolean>) {
   const a = String(body?.a || "");
@@ -163,6 +170,10 @@ async function pageCall(db: any, body: any, send: (to: string, m: any) => Promis
   const sess = await db.from("lwb_wa_sessions").select("state,updated_at").eq("mobile", mobile).maybeSingle();
   const old = sess.data?.state || fresh();
   const stale = !!sess.data && Date.now() - Date.parse(sess.data.updated_at) > SESSION_HOURS * 3600e3;
+  const who = await db.rpc("lwb_wa_party", { p_mobile: mobile });
+  if (who.error) { console.error("page party", who.error.message); return { error: "server" }; }
+  const party = who.data?.count === 1 ? { name: who.data.name } : null;
+  const isNew = who.data?.count === 0;
   const cart = a === "open" ? (stale ? [] : pageCartOf(old, cat.data)) : pageCart(cat.data, body.items);
   if (a !== "send") {
     const sheet = await db.rpc("lwb_wa_page_sheet", { p_mobile: mobile, p_items: cart.map((c: any) => ({ sku: c.sku, qty: c.qty })) });
@@ -170,14 +181,20 @@ async function pageCall(db: any, body: any, send: (to: string, m: any) => Promis
     if (a === "rates") return { sheet: sheet.data };
     const skus = pageSkus(cat.data);
     const names = (cat.data.brands || []).filter((b: any) => skus.some((s: any) => s.brand === b.id)).map((b: any) => b.name);
-    return { sheet: sheet.data, brands: names, cart, skus: skus.map((s: any) => ({ name: s.name, category: s.category, pcs: s.pcs, unit: s.unit, kg: s.kg, img: s.img })) };
+    const mine = isNew ? { mobile, details: await customerOf(db, mobile) } : {};
+    return { ...mine, sheet: sheet.data, brands: names, cart, skus: skus.map((s: any) => ({ name: s.name, category: s.category, pcs: s.pcs, unit: s.unit, kg: s.kg, img: s.img })) };
   }
   if (!cart.length) return { error: "empty" };
   if (cart.length > 60) return { error: "too_many_products" };
-  const who = await db.rpc("lwb_wa_party", { p_mobile: mobile });
-  if (who.error) { console.error("page party", who.error.message); return { error: "server" }; }
-  const party = who.data?.count === 1 ? { name: who.data.name } : null;
+  let cust: any = null;
+  if (isNew) {
+    cust = pageDetails(body.c);
+    if (!cust) return { error: "details" };
+    const kept = await db.from("lwb_wa_customers").upsert({ mobile, ...cust, updated_at: new Date().toISOString() });
+    if (kept.error) { console.error("page details", kept.error.message); return { error: "server" }; }
+  }
   const state: any = pageState(stale ? { ...fresh(), lang: old.lang || "" } : { ...fresh(), ...old }, cat.data, cart);
+  if (cust) { state.shop = cust.firm; state.city = cust.area; }
   const quotes = await quoteCart(db, mobile, state);
   if (!quotes) return { error: "server" };
   const saved = await db.from("lwb_wa_sessions").upsert({ mobile, state, updated_at: new Date().toISOString() });
@@ -310,11 +327,13 @@ Deno.serve(async (req) => {
           }
           const who = await db.rpc("lwb_wa_party", { p_mobile: mobile });
           const party = who.data && who.data.count === 1 ? { name: who.data.name } : null;
-          const ctx: any = { catalog, party, profileName: names.get(from) || "", catalogOn, pageOn };
+          const isNew = who.data?.count === 0;
+          const cust = isNew ? await customerOf(db, mobile) : null;
+          const ctx: any = { catalog, party, profileName: cust?.name || names.get(from) || "", catalogOn, pageOn, needDetails: pageOn && isNew && !cust };
           const sess = await db.from("lwb_wa_sessions").select("state,updated_at").eq("mobile", mobile).maybeSingle();
           // 5 minutes without a message closes the chat (wake in logic.js).
           const woke: any = wake(sess.data?.state, input, sess.data ? Date.now() - Date.parse(sess.data.updated_at) : 0);
-          const state = woke.state;
+          const state = cust ? { ...woke.state, shop: cust.firm, city: cust.area } : woke.state;
           lang = state.lang || "en";
 
           const r: any = step(state, woke.input, ctx);

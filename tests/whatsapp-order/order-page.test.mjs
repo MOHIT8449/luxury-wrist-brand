@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {step, fresh, wake, billMsgs, apiBody, orderGroups} from '../../supabase/functions/lwb-wa-order/logic.js';
-import {pageCart, pageState, pageCartOf, pageSkus, pageLink} from '../../supabase/functions/lwb-wa-order/page.js';
+import {pageCart, pageState, pageCartOf, pageSkus, pageLink, pageDetails} from '../../supabase/functions/lwb-wa-order/page.js';
 
 // Order page (26 Dec 2026): all products on one page, bill and Confirm order in the chat.
 const catalog={brands:[{id:'cc',name:'COCA-COLA'},{id:'rg',name:'RAJNIGANDHA'}],skus:[
@@ -79,4 +79,19 @@ test('5 minutes without a message: next message is a new chat; a bill waiting fo
  assert.equal(wake(bill,T('Hi'),6*MIN).state.cart.length,0);
  w=wake(bill,P('a:ok'),7*60*MIN);assert.equal(step(w.state,w.input,known).replies[0].type,'page');
  assert.equal(wake(null,T('Hi'),0).state.stage,'idle');
+});
+
+test('details of a new number: all four needed; Confirm without them opens the page, not a question',()=>{
+ const d={firm:' Jay  Ambe ',name:'Ramesh',area:'Varachha',address:'12, Main Road'};
+ assert.deepEqual(pageDetails({...d,mobile:'9'}),{firm:'Jay Ambe',name:'Ramesh',area:'Varachha',address:'12, Main Road'});
+ assert.ok(pageDetails({...d,firm:'જય અંબે',name:'रमेश'}));
+ for(const k of Object.keys(d))for(const v of ['',' ','1234567','www.x.com spam',null])assert.equal(pageDetails({...d,[k]:v}),null,k+v);
+ assert.equal(pageDetails(null),null);assert.equal(pageDetails('x'),null);
+ const need={...newc,needDetails:true};
+ for(const [st,i] of [[paged(fresh()),P('a:ok')],[paged(fresh()),T('ok')],[{...paged(fresh()),stage:'shop'},T('Jay Ambe, Surat')]]){
+  const r=step(st,i,need);assert.equal(r.submit,undefined);assert.equal(r.replies[0].type,'page');assert.match(r.replies[0].body,/firm name/);assert.equal(pageCartOf(r.state,catalog)[0].qty,10);
+ }
+ assert.ok(step({...paged(fresh()),shop:'JAY AMBE',city:'VARACHHA'},P('a:ok'),newc).submit);
+ assert.equal(step(paged(fresh()),P('a:cancel'),need).state.cart.length,0);
+ assert.equal(step({...fresh(),brand:'rg',stage:'shop',cart:[{sku:'RG 2.2GM',qty:2,brand:'rg'}]},T('Jay Ambe, Surat'),need).submit.shop,'Jay Ambe');
 });
