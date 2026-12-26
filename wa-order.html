@@ -122,7 +122,7 @@ function ask(){
 function set(name,v){
   const q=Math.max(0,Math.min(5000,parseInt(v,10)||0));
   if(q)cart[name]=q;else delete cart[name];
-  $("er").hidden=true;store.set(DRAFT,JSON.stringify(cart));up();ask();
+  $("er").hidden=true;store.set(DRAFT,JSON.stringify({k:key.slice(0,12),cart}));up();ask();
 }
 async function send(){
   if(busy||!list().length)return;
@@ -171,8 +171,8 @@ addEventListener("hashchange",()=>location.reload());
     const size=c=>{const m=c.match(/^([\d.]+)\s*(ML|L)\b/i);return m?Number(m[1])*(/^l$/i.test(m[2])?1000:1):99999};
     cats=[...new Set(skus.map(s=>s.category))].sort((x,y)=>size(x)-size(y));
     sheet=r.sheet;
-    // A bill already in the chat (Change) wins; else what was typed here before the page closed.
-    let old={};try{old=JSON.parse(store.get(DRAFT))||{}}catch(e){}
+    // A bill already in the chat (Change) wins; else what was typed on this same link before the page closed.
+    let old={};try{const d=JSON.parse(store.get(DRAFT));if(d&&d.k===key.slice(0,12))old=d.cart||{}}catch(e){}
     for(const [n,q] of r.cart.length?r.cart.map(c=>[c.sku,c.qty]):Object.entries(old))if(by.has(n)&&Number.isInteger(q)&&q>0&&q<=5000)cart[n]=q;
     $("nm").textContent=sheet.party||"New customer";
     $("br").innerHTML=esc(r.brands.join(", "))+"<br>"+skus.length+" products";

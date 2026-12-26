@@ -6,6 +6,13 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## WhatsApp order: "Hi" always starts fresh, chat closes after 5 minutes (26 Dec 2026)
+
+- Mohit's test phone sent "Hi" while the old chat waited for a number of cases and got "Type only the number of cases". A greeting (`GREET`) now starts again at every step, and a product list sent before the order page opens the page.
+- `wake()` in `logic.js`: 5 minutes without a message (`IDLE_MS`) drops the half-made cart; language and shop name stay. No message is sent when it closes. A bill waiting for Confirm order, or for the shop name after it, keeps 6 hours (`BILL_MS`) unless the customer sends "Hi". The order page link still works 3 hours, so a slow customer loses nothing there.
+- "Hi" within 5 minutes with cases already on a bill opens the page with those cases. Cases typed on a page but not sent belong to that link only. The staff menu keeps its 6 hours.
+- Tests: `tests/whatsapp-order/order-page.test.mjs`.
+
 ## WhatsApp order: all products on one page; new number = grade C (26 Dec 2026)
 
 - Mohit: ordering in the chat one product at a time is too slow; show every SKU with its rate on one page like New PO. The number decides the rate: on one active party = that party's grade, on no party = grade C.
