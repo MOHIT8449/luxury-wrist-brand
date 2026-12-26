@@ -3,6 +3,11 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## WhatsApp order: language buttons with every "Hi", order page in that language (26 Dec 2026)
+
+- Mohit: give a language choice in WhatsApp. "Hi" now sends the language buttons (English, Hindi, Gujarati) and then the order page button; the choice is kept per number. A waiting bill comes again in the new language.
+- `wa-order.html` gets `lang` with `open` and translates its own words (`WORDS`). Product names and the bill photo stay English (the photo font has Latin letters only). This is the customer order bot's language option, the ERP itself stays English only.
+
 ## WhatsApp order: the bill goes as a photo (26 Dec 2026)
 
 - Mohit: the bill must go as a photo, not typed, with a professional look made for the customer (not the staff PO image of `po-share.js`). `supabase/functions/lwb-wa-order/bill-image.js` draws it, one photo per brand; then a short message with the total and the three buttons.
