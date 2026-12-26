@@ -40,12 +40,17 @@ h2{margin:0;background:#f1f4f7;font-size:13px;padding:6px 10px;display:flex;just
 .go{border:0;border-radius:11px;background:var(--org);color:#0b1e36;font-weight:800;height:48px;padding:0 20px;flex:none}.go:disabled{opacity:.45}
 .me{border:1.5px solid var(--org);border-radius:11px;margin-top:10px;padding:9px 10px 11px;background:#fffaf6}
 .me h2{background:none;padding:0 0 7px;font-size:14px;gap:8px}.me h2 span{font-weight:500;font-size:12.5px;color:var(--mut);text-align:right}
-.me form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.6fr);gap:8px}
+.me form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.loc{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;align-items:center}.loc>*{grid-column:1/-1}.loc .a{grid-column:auto}
+.loc p{margin:0;font-size:12.5px;color:var(--mut);line-height:1.35}.loc p.no{color:#a3180c;font-weight:600}
+.loc .pin{height:46px;border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:700;padding:0 14px}.loc .pin.bad{outline:3px solid #c2261a;outline-offset:1px}.loc .pin:disabled{opacity:.7}
+.loc .alt{border:0;background:none;color:#1a4170;font-size:13.5px;font-weight:700;text-decoration:underline;padding:6px;min-height:36px}
+.loc .got{display:flex;align-items:center;gap:8px;background:#eaf5ee;border:1.5px solid #b9dcc6;border-radius:9px;padding:4px 4px 4px 10px;color:var(--grn);font-weight:700;font-size:14px}.loc .got span{flex:1}
 .me label{font-size:12.5px;font-weight:600}.me input{display:block;width:100%;height:42px;margin-top:3px;border:1.5px solid var(--ln);border-radius:9px;padding:0 10px;font-size:16px;font-weight:600;background:#fff}
 .me input[readonly]{background:#eaf5ee;border-color:#b9dcc6;color:var(--grn);font-weight:700}.me .bad{border-color:#c2261a;background:#fff1ef}
 .me.ok{border:1px solid var(--ln);background:#fff;padding:8px 10px;display:flex;gap:10px;align-items:center}.me.ok p{margin:0;flex:1;font-size:12.5px;color:var(--mut);line-height:1.35;overflow-wrap:anywhere}.me.ok b{color:var(--navy);font-size:14px}
 .me.ok button{border:1px solid var(--ln);background:#f1f4f7;border-radius:9px;height:38px;padding:0 14px;font-size:13px;font-weight:700;flex:none}
-@media(max-width:900px){.me form{grid-template-columns:repeat(2,minmax(0,1fr))}.me .w{grid-column:1/-1}}
+@media(max-width:900px){.me form{grid-template-columns:repeat(2,minmax(0,1fr))}.me .w{grid-column:1/-1}.loc .a.w{grid-column:1/-1}.loc{grid-template-columns:minmax(0,1fr)}}
 .none{padding:20px;color:var(--mut)}
 @media(max-width:640px){.tl .wrap{flex-wrap:wrap}.tl input{flex:1 1 100%}.cats{flex:1 1 100%}.hd .r{font-size:12px}section{scroll-margin-top:112px}}
 .msg{max-width:440px;margin:12vh auto 0;padding:0 20px;text-align:center}.msg h1{font-size:22px;line-height:1.25;margin:0 0 8px}.msg p{margin:0 0 18px;color:var(--mut)}
@@ -96,6 +101,14 @@ const WORDS={
  "Firm / shop name":["फर्म / दुकान का नाम","ફર્મ / દુકાનનું નામ"],
  "Area":["एरिया","વિસ્તાર"],
  "Full address":["पूरा पता","પૂરું સરનામું"],
+ "Send my location":["मेरी लोकेशन भेजें","મારું લોકેશન મોકલો"],
+ "Tap at your shop and press Allow. No need to write the address.":["दुकान पर रहकर दबाएँ और Allow करें। पता लिखने की ज़रूरत नहीं।","દુકાન પર રહીને દબાવો અને Allow કરો. સરનામું લખવાની જરૂર નથી."],
+ "Write the address instead":["पता लिखकर दें","સરનામું લખીને આપો"],
+ "Send my location instead":["लोकेशन भेजें","લોકેશન મોકલો"],
+ "Finding your location…":["लोकेशन ढूँढ रहे हैं…","લોકેશન શોધી રહ્યા છીએ…"],
+ "Location received":["लोकेशन मिल गई","લોકેશન મળી ગયું"],
+ "Location is not allowed on this phone. Write the address, or allow it and try again.":["फ़ोन में लोकेशन की अनुमति नहीं है। पता लिखें, या अनुमति देकर फिर दबाएँ।","ફોનમાં લોકેશનની મંજૂરી નથી. સરનામું લખો, અથવા મંજૂરી આપી ફરી દબાવો."],
+ "Exact location not found. Write the address, or turn on GPS and try again.":["सही लोकेशन नहीं मिली। पता लिखें, या GPS चालू करके फिर दबाएँ।","ચોક્કસ લોકેશન મળ્યું નથી. સરનામું લખો, અથવા GPS ચાલુ કરી ફરી દબાવો."],
  "Edit":["बदलें","બદલો"],
  "Fill your details at the top first.":["पहले ऊपर अपनी जानकारी भरें।","પહેલા ઉપર તમારી વિગત ભરો."],
  "One last step":["बस एक आख़िरी कदम","બસ એક છેલ્લું પગલું"],
@@ -135,21 +148,48 @@ const unit=(s,n)=>(/box/i.test(s.unit||"")?"box":"case")+(n===1?"":/box/i.test(s
 const mrpRe=/\s*MRP\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*(?:\/-)?/i;
 const ini=n=>n.replace(mrpRe,"").split(/\s+/).filter(w=>/^[A-Z]{3,}$/i.test(w)&&!/^can$/i.test(w)).map(w=>w[0]).slice(0,2).join("").toUpperCase()||"•";
 
-// Details of a new number: all needed, asked once. The mobile is the WhatsApp number, so it can not be changed here.
+// Details of a new number, asked once: firm, name, and the phone's location or area + address (checked again in page.js). The mobile is the WhatsApp number, so it can not be changed here.
 const FIELDS=[["name","Your name",2,60,"name"],["firm","Firm / shop name",2,100,"organization"],["area","Area",2,60,"address-level3"],["address","Full address",5,200,"street-address"]];
 const okField=(f,v)=>{v=String(v||"").trim();return v.length>=f[2]&&/\p{L}/u.test(v)&&!/(https?:\/\/|www\.)/i.test(v)};
-const meOk=()=>!me||FIELDS.every(f=>okField(f,me[f[0]]));
+const PLACE=["area","address"],needs=f=>!(me.geo&&PLACE.includes(f[0]));
+const meOk=()=>!me||FIELDS.every(f=>!needs(f)||okField(f,me[f[0]]));
+let typing=false,finding=0,locNote="";
+const box=(f,c)=>'<label'+(c?' class="'+c+'"':"")+">"+T(f[1])+' *<input data-f="'+f[0]+'" maxlength="'+f[3]+'" autocomplete="'+f[4]+'" enterkeyhint="next" value="'+esc(me[f[0]]||"")+'"></label>';
+function drawLoc(){
+  const b=$("loc");if(!b)return;
+  if(me.geo){b.innerHTML='<div class="got"><span>✓ '+T("Location received")+" · ± "+me.geo.acc+' m</span><button type="button" class="alt" id="reloc">'+T("Edit")+"</button></div>";return}
+  const pin=(c,t)=>'<button type="button" class="'+c+'" id="pin"'+(finding?" disabled":"")+">📍 "+T(finding?"Finding your location…":t)+"</button>";
+  b.innerHTML=typing?(locNote?'<p class="no" role="alert">'+T(locNote)+"</p>":"")+box(FIELDS[2],"a w")+box(FIELDS[3],"a w")+(navigator.geolocation?pin("alt","Send my location instead"):"")
+    :pin("pin","Send my location")+"<p>"+T("Tap at your shop and press Allow. No need to write the address.")+'</p><button type="button" class="alt" id="write">'+T("Write the address instead")+"</button>";
+}
+// The best point within 15 seconds; 100 m or better, else the address is asked.
+function locate(){
+  const my=Date.now();let best=null,id=0,end=0;finding=my;locNote="";$("er").hidden=true;drawLoc();
+  const done=code=>{
+    clearTimeout(end);navigator.geolocation.clearWatch(id);if(finding!==my)return;finding=0;
+    if(best&&best.acc<=100)me.geo=best;
+    else{typing=true;locNote=code===1?"Location is not allowed on this phone. Write the address, or allow it and try again.":"Exact location not found. Write the address, or turn on GPS and try again."}
+    keepDraft();drawLoc();
+  };
+  id=navigator.geolocation.watchPosition(p=>{const c=p.coords,acc=Math.ceil(c.accuracy);if(!best||acc<best.acc)best={lat:c.latitude,lng:c.longitude,acc};if(acc<=30)done()},
+    e=>{if(e.code===1)done(1)},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+  // The wait starts again after Allow is pressed, so a slow answer to the phone's question is not a failure.
+  const wait=()=>{end=setTimeout(done,15000)};
+  if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:"geolocation"}).then(s=>{if(finding!==my)return;if(s.state==="prompt"){end=setTimeout(done,60000);s.onchange=()=>{if(finding===my&&s.state==="granted"){clearTimeout(end);wait()}}}else wait()}).catch(wait);
+  else end=setTimeout(done,40000);
+}
 function drawMe(edit){
   const b=$("meBox");b.hidden=!me;if(!me)return;
   $("nm").textContent=!edit&&me.firm||T("New customer");
   b.innerHTML=edit?'<div class="me"><h2>'+T("Your details")+'<span>'+T("All needed, only once")+'</span></h2><form autocomplete="on"><label>'+T("Mobile")+' ✓ WhatsApp<input readonly value="'+esc(mobile)+'"></label>'+
-    FIELDS.map(f=>'<label'+(f[0]==="address"?' class="w"':"")+">"+T(f[1])+' *<input data-f="'+f[0]+'" maxlength="'+f[3]+'" autocomplete="'+f[4]+'" enterkeyhint="next" value="'+esc(me[f[0]]||"")+'"></label>').join("")+"</form></div>"
-    :'<div class="me ok"><p><b>'+esc(me.firm)+"</b> · "+esc(me.name)+" · "+esc(mobile)+"<br>"+esc(me.address)+", "+esc(me.area)+'</p><button type="button" id="edit">'+T("Edit")+'</button></div>';
+    box(FIELDS[0])+box(FIELDS[1],"w")+'<div class="loc" id="loc"></div></form></div>'
+    :'<div class="me ok"><p><b>'+esc(me.firm)+"</b> · "+esc(me.name)+" · "+esc(mobile)+"<br>"+(me.geo?"📍 "+T("Location received"):esc(me.address)+", "+esc(me.area))+'</p><button type="button" id="edit">'+T("Edit")+'</button></div>';
+  if(edit)drawLoc();
 }
 function askMe(){
   if(!document.querySelector(".me form"))drawMe(true);
   let first=null;
-  FIELDS.forEach(f=>{const i=document.querySelector('[data-f="'+f[0]+'"]'),bad=!okField(f,me[f[0]]);i.classList.toggle("bad",bad);i.setAttribute("aria-invalid",bad);if(bad&&!first)first=i});
+  FIELDS.forEach(f=>{const i=document.querySelector('[data-f="'+f[0]+'"]')||$("pin"),bad=needs(f)&&!okField(f,me[f[0]]);if(!i)return;i.classList.toggle("bad",bad);i.setAttribute("aria-invalid",bad);if(bad&&!first)first=i});
   scrollTo(0,0);if(first)first.focus({preventScroll:true});
   $("er").textContent=T("Fill your details at the top first.");$("er").hidden=false;
 }
@@ -214,6 +254,9 @@ document.addEventListener("click",e=>{
   else if(b.dataset.c)$("c"+b.dataset.c).scrollIntoView();
   else if(b.id==="go")send();
   else if(b.id==="edit")drawMe(true);
+  else if(b.id==="pin")locate();
+  else if(b.id==="write"){finding=0;typing=true;locNote="";drawLoc();document.querySelector('[data-f="area"]').focus()}
+  else if(b.id==="reloc"){me.geo=null;typing=false;keepDraft();drawLoc()}
 });
 document.addEventListener("input",e=>{
   const row=e.target.closest(".s");
@@ -247,7 +290,10 @@ addEventListener("hashchange",()=>location.reload());
     sheet=r.sheet;
     // A bill already in the chat (Change) wins; else what was typed on this same link before the page closed.
     let old={},typed=null;try{const d=JSON.parse(store.get(DRAFT));if(d&&d.k===key.slice(0,12)){old=d.cart||{};typed=d.me}}catch(e){}
-    if(r.mobile){mobile=r.mobile;me={...(r.details||{}),...(typed||{})}}
+    if(r.mobile){
+      const d=r.details||{},{geo_lat:lat,geo_lng:lng,geo_acc:acc,...rest}=d;
+      mobile=r.mobile;me={...rest,geo:lat==null?null:{lat,lng,acc:Number(acc)},...(typed||{})};typing=!navigator.geolocation||!!(me.area||me.address);
+    }
     for(const [n,q] of r.cart.length?r.cart.map(c=>[c.sku,c.qty]):Object.entries(old))if(by.has(n)&&Number.isInteger(q)&&q>0&&q<=5000)cart[n]=q;
     $("nm").textContent=sheet.party||T("New customer");
     $("br").innerHTML=esc(r.brands.join(", "))+"<br>"+skus.length+" "+T("products");
