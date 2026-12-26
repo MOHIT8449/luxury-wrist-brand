@@ -48,7 +48,7 @@
   async function skuMap(client){
     if(skuCache)return skuCache;
     skuCache=(async()=>{
-      const out=new Map();units=new Map();await aliases(client);
+      const out=new Map(),old=aliases(client);units=new Map();   // both read at the same time
       for(let p=0;p<10;p++){
         let r=await client.from("sku_master").select("sku_name,company_id,pack_unit").range(p*1000,p*1000+999);
         if(r.error)r=await client.from("sku_master").select("sku_name,company_id").range(p*1000,p*1000+999);
@@ -56,6 +56,7 @@
         for(const s of r.data||[]){out.set(skuKey(s.sku_name),s.company_id||"");if(s.pack_unit)units.set(skuKey(s.sku_name),s.pack_unit)}
         if((r.data||[]).length<1000)break;
       }
+      await old;
       const byWords=new Map();for(const [k,c] of out){const w=wordKey(k);if(!byWords.has(w)||(c&&!byWords.get(w)))byWords.set(w,c)}
       const get=out.get.bind(out),has=out.has.bind(out);
       // Exact name, else the SKU's current name (renamed), else the same words in another order.

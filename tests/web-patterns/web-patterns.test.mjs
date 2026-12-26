@@ -69,6 +69,7 @@ test("names on icons: mouse over on a computer; press and hold on a phone does n
   const p=await parties({role:"admin"});await add(p);await p.hover("#ic");await p.waitForSelector(".lwb-tip");assert.equal(await p.textContent(".lwb-tip"),"Track PO");assert.equal(await p.getAttribute("#ic","title"),null);
   await p.click("#ic");assert.equal(await p.evaluate(()=>window.n),1);await p.mouse.move(5,700);await p.waitForTimeout(100);assert.equal(await p.getAttribute("#ic","title"),"Track PO");await p.context().close();
   const f=await parties({role:"admin",...PHONE});await add(f);await f.locator("#ic").scrollIntoViewIfNeeded();await f.tap("#ic");assert.equal(await f.evaluate(()=>window.n),1,"short tap works");
+  await f.evaluate(()=>scrollTo({top:0,behavior:"instant"})); // tap may have moved the button under the top bar while the page was still opening
   await f.waitForFunction(()=>{const y=scrollY,same=y===window.y0;window.y0=y;return same},null,{polling:200}); // the page glides after a tap; a hold only counts on a still page
   const r=await f.locator("#ic").boundingBox(),c=await f.context().newCDPSession(f),pt=[{x:r.x+20,y:r.y+20}];
   await c.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:pt});await f.waitForTimeout(700);assert.equal(await f.textContent(".lwb-tip"),"Track PO");

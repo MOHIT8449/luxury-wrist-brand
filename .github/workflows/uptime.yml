@@ -1,0 +1,65 @@
+# Is the ERP answering? (Mohit, 26 Dec 2026, production checks.) About every 10 minutes GitHub opens the login page
+# and asks the database one small question. On 17 Dec the database stopped for 19 minutes and nobody was told.
+# Not answering 4 times in about 2 minutes: an issue "ERP is not answering" is opened for the owner (GitHub sends
+# e-mail / app alert). When it answers again the issue is closed with a note. One issue per stop, never repeated.
+# GitHub may start a timed run some minutes late, so this is an alarm, not a stop-watch.
+# Only the public key of the login page is used; no login and no data. Pull requests: check only, no issue.
+name: Uptime check
+
+on:
+  schedule:
+    - cron: "4/10 * * * *"
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/uptime.yml"]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Ask the website and the database
+        id: ask
+        env:
+          KEY: sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o
+          DB: https://qstgwhbgbznxemajtave.supabase.co
+        run: |
+          site() { curl -fsS -m 20 https://luxurywristbrand.com/login -o page.html 2>err.txt && grep -qi 'luxury wrist' page.html; }
+          data() { curl -fsS -m 20 -X POST "$DB/rest/v1/rpc/lwb_maintenance_status" -H "apikey: $KEY" -H 'content-type: application/json' -d '{}' -o /dev/null 2>err.txt; }
+          for try in 1 2 3 4; do
+            down=""
+            site || { down="website"; echo "website: $(cat err.txt)"; }
+            data || { down="${down:+$down and }database"; echo "database: $(cat err.txt)"; }
+            [ -z "$down" ] && break
+            [ $try -lt 4 ] && sleep 30
+          done
+          echo "down=$down" >> "$GITHUB_OUTPUT"
+          echo "Not answering: ${down:-nothing, all fine}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Tell the owner
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOWN: ${{ steps.ask.outputs.down }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          title="ERP is not answering"
+          now=$(TZ=Asia/Kolkata date '+%-d %b, %-I:%M %p')
+          open=$(gh issue list -R "$REPO" --state open --author 'app/github-actions' --json number,title --jq "[.[]|select(.title==\"$title\")][0].number // empty")
+          if [ -n "$DOWN" ] && [ -z "$open" ]; then
+            gh issue create -R "$REPO" --title "$title" --assignee "$OWNER" \
+              --body "@$OWNER The $DOWN did not answer 4 checks in a row at $now (India time). This issue closes by itself when it answers again."
+          elif [ -z "$DOWN" ] && [ -n "$open" ]; then
+            gh issue close "$open" -R "$REPO" --comment "Answering again at $now (India time)."
+          fi
+      - name: Mark a failed pull request check
+        if: github.event_name == 'pull_request' && steps.ask.outputs.down != ''
+        run: exit 1
