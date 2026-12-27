@@ -26,7 +26,7 @@
   const later=k=>{try{localStorage.setItem(k,String(Date.now()+GAP))}catch(e){}};
   const toast=(t,k)=>window.ERPShell&&ERPShell.toast?ERPShell.toast(t,k):alert(t);
   async function check(force){
-    if(open||!DB||(!force&&!due(KEY)))return;
+    if(open||!DB||(!force&&(!due(KEY)||document.querySelector(".ldl-bd"))))return;
     const h=hourIST();if(!force&&(h<8||h>=21))return;
     const {data,error}=await DB.rpc("lwb_gate_nag");
     if(error||!data||data.holder){if(!error||error.code!=="PGRST301")later(KEY);return}
@@ -66,7 +66,7 @@
   const names=a=>(a||[]).map(x=>x.name).join(" + ");
   const hidden=()=>!!(window.ERPShell&&ERPShell.payHidden&&ERPShell.payHidden());
   async function cashier(force){
-    if(open||!DB||hidden()||(!force&&!due(CKEY)))return;
+    if(open||!DB||hidden()||(!force&&(!due(CKEY)||document.querySelector(".ldl-bd"))))return;
     const h=hourIST();if(!force&&(h<8||h>=21))return;
     const {data,error}=await DB.rpc("lwb_acc_cduty_board");
     if(open)return;
