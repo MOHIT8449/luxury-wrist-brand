@@ -81,7 +81,10 @@ main{margin-top:8px!important}
 <script src="dial-book.js?v=20261201a" defer></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v7">
 <link rel="stylesheet" href="fleet-board.css?v=2112dl">
-<script src="fleet-board.js?v=2112dl"></script>
+<script src="fleet-board.js?v=2712tl"></script>
+<link rel="stylesheet" href="truck-load.css?v=2712b">
+<script src="truck-load.js?v=2712b"></script>
+<style>.taSplit[hidden],#assignView[hidden]{display:none}</style>
 <script src="driver-later.js?v=2112dl"></script>
 </head>
 <body class="lwb-v2">
@@ -89,10 +92,12 @@ main{margin-top:8px!important}
 <main>
 <!-- Compact top (Mohit, 21 Dec 2026): page name sits next to the LWB logo; counts, brand and Refresh share one row. -->
 <h1 class="taH1">Transport Allocation</h1>
-<div class="taBar" id="taBar"><div class="stats"><div class="stat"><span>Approved Orders</span><strong id="approvedCount">0</strong></div><div class="stat"><span>Allocated Orders</span><strong id="allocatedCount">0</strong></div><div class="stat"><span>Total Listed</span><strong id="totalCount">0</strong></div></div><span class="taGrow"></span><a id="fleetLink" href="vehicle-gps.html" hidden style="font-weight:700;color:#143257">Fleet map ↗</a><button class="primary" id="refresh">↻ Refresh Orders</button></div>
+<div class="taBar" id="taBar"><div class="taViews" id="taViews" role="tablist"><button type="button" role="tab" data-taview="assign">🚚 Assign</button><button type="button" role="tab" data-taview="list">All orders &amp; vehicles</button></div><div class="stats"><div class="stat"><span>Approved Orders</span><strong id="approvedCount">0</strong></div><div class="stat"><span>Allocated Orders</span><strong id="allocatedCount">0</strong></div><div class="stat"><span>Total Listed</span><strong id="totalCount">0</strong></div></div><span class="taGrow"></span><a id="fleetLink" href="vehicle-gps.html" hidden style="font-weight:700;color:#143257">Fleet map ↗</a><button class="primary" id="refresh">↻ Refresh Orders</button></div>
 <div id="message" class="message"></div>
 <!-- Wide screens: trucks left, order list right (21 Dec 2026). Phones and small laptops stay stacked. -->
-<div class="taSplit"><div class="taMain">
+<!-- Assign (27 Dec 2026, truck-load.js): tick orders, the vehicle fills up, driver, one button. Everything else stays in the second view. -->
+<section id="assignView" aria-label="Assign orders to a vehicle"></section>
+<div class="taSplit" hidden><div class="taMain">
 <section id="fleetBoard" aria-label="Vehicle and shutter overview"></section>
 </div><aside class="taSide" aria-label="Order list">
 <div class="panel"><div class="toolbar"><input id="search" data-party-list placeholder="Search order no, customer, sales person..."><select id="filter" hidden aria-hidden="true"><option value="ready">Ready for Allocation</option><option value="allocated">Allocated</option><option value="all">All Orders</option></select></div><div class="tatabs" id="taTabs" role="tablist"></div><div class="sgbar" id="sugBar" hidden></div><div class="sggear" id="sugGear" hidden></div><div class="selbar" id="selBar" hidden><span id="selText"></span><button type="button" class="c" id="selClear">Clear</button><button type="button" class="w" id="selTrip">🚚 One trip</button></div><div class="tablewrap"><table><thead><tr><th class="ck"><input type="checkbox" id="selAll" title="Select all ready POs" aria-label="Select all"></th><th>ORDER NO</th><th>DATE</th><th>CUSTOMER</th><th>SALES PERSON</th><th>QTY</th><th>AMOUNT</th><th>WEIGHT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">Loading orders...</td></tr></tbody></table></div></div>
@@ -161,7 +166,7 @@ if(window.LWBTrip)tripOf=await LWBTrip.ofOrders(db,assignments.filter(a=>a.trip_
 if(fleetVehicles.length){await loadBusy();paintVehicles();}
 window.LWBFleet?.show({db,reload:load,list:()=>$('search'),pending:()=>orders.filter(o=>stage(o)==='ready'),driverPending:dPendPlates,
   assign:(id,k)=>sugMake([id],k)});
-render();if(window.LWBSuggest){await sugLoad();render();}}catch(e){notice('Could not load orders: '+e.message,true);}}
+render();assignShow();if(window.LWBSuggest){await sugLoad();render();assignShow();}}catch(e){notice('Could not load orders: '+e.message,true);}}
 function assignmentFor(id){return assignments.find(a=>a.order_id===id);}
 // Plates loaded / allocated with "Driver: assign later" (badge on the Trips cards and shutters).
 function dPendPlates(){const live=new Set(orders.filter(o=>allocatedStatuses.has(status(o.status))).map(o=>o.id));
@@ -202,7 +207,7 @@ try{const p=JSON.parse(localStorage.getItem('lwbSugPref')||'null');if(p){sug.mod
 const sugKeep=()=>{try{localStorage.setItem('lwbSugPref',JSON.stringify({on:true,mode:sug.mode,cap:sug.cap}));}catch(_){}};
 const sugCaps=()=>[...new Set(fleetVehicles.map(v=>Number(v.capacity_kg)).filter(c=>c>0))].sort((a,b)=>a-b);
 const sugCap=()=>sug.cap||sugCaps().slice(-1)[0]||1700;
-async function sugLoad(){if(!window.LWBSuggest)return;const r=await LWBSuggest.items(db,taLists().merge);sug.err=r.error?r.error.message:null;sug.items=r.error?null:r.items;}
+async function sugLoad(){if(!window.LWBSuggest)return;const r=await LWBSuggest.items(db,[...taLists().merge,...taLists().full]);sug.err=r.error?r.error.message:null;sug.items=r.error?null:r.items;}
 function sugGroup(list){const ids=new Set(list.map(o=>o.id)),its=(sug.items||[]).filter(x=>ids.has(x.id)).map(x=>{const o=orders.find(y=>y.id===x.id);return o?{...x,kg:Number(o.total_weight)||0}:x;});
   const g=LWBSuggest.group(its,{mode:sug.mode,cap:sugCap(),vehicles:fleetVehicles});const rank=t=>Math.min(...t.items.map(x=>prioRank(orders.find(o=>o.id===x.id)||{})));
   g.trips.sort((a,b)=>rank(a)-rank(b)||b.kg-a.kg);return g;}
@@ -269,13 +274,41 @@ async function dropSave(tripId,ids,touched){
 $('poList').addEventListener('click',e=>{const b=e.target.closest('[data-drop]');if(!b||busy)return;dropMove(targets,b);dropTouched=true;dropPaintPopup();});
 $('rows').addEventListener('click',e=>{const b=e.target.closest('[data-dropopen]');if(b){e.stopPropagation();dropOpen(Number(b.dataset.dropopen));}});
 function openOrder(id){openOrders([id]);}
-function openOrders(ids){const list=ids.map(id=>orders.find(x=>x.id===id)).filter(Boolean);if(!list.length)return;targets=list;const o=list[0];selected=o;const multi=list.length>1;const a=assignmentFor(o.id)||{};
+// Assign view (Mohit, 27 Dec 2026): it fills this page's own popup form and presses the same Save, so trip, busy rule,
+// rent, delivery order and messages stay in one place. The popup opens only for "More options" or when the rule stops it.
+let taView='assign';try{if(localStorage.getItem('lwbTaView')==='list')taView='list';}catch(_){}
+function viewPaint(){document.querySelectorAll('[data-taview]').forEach(b=>{const on=b.dataset.taview===taView;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
+  $('assignView').hidden=taView!=='assign';document.querySelector('.taSplit').hidden=taView!=='list';}
+$('taViews').addEventListener('click',e=>{const b=e.target.closest('[data-taview]');if(!b)return;taView=b.dataset.taview;try{localStorage.setItem('lwbTaView',taView);}catch(_){}viewPaint();});
+viewPaint();
+const mkeyOf=v=>String(v||'').replace(/\D/g,'').slice(-10),istDay=t=>new Date(new Date(t).getTime()+198e5).toISOString().slice(0,10);
+function assignVehicles(){const today=istDay(Date.now()),by=new Map();
+  for(const o of orders){if(!['transport_allocated','allocated'].includes(status(o.status)))continue;const a=assignmentFor(o.id);if(!a||!a.vehicle_no)continue;
+    const k=vkeyOf(a.vehicle_no),r=by.get(k)||{now:[],older:0};a.trip_id!=null&&a.assigned_at&&istDay(a.assigned_at)===today?r.now.push([a.drop_no??999,o]):r.older++;by.set(k,r);}
+  return fleetVehicles.map(v=>{const b=busyOf(v.vehicle_no),r=by.get(vkeyOf(v.vehicle_no))||{now:[],older:0};
+    return {no:v.vehicle_no,type:v.vehicle_type||'',cap:Number(v.capacity_kg)||0,own:v.ownership!=='TRANSPORTER',older:r.older,waiting:r.now.sort((x,y)=>x[0]-y[0]).map(x=>x[1]),
+      busy:b?(b.state==='LOADING'?'In loading: ':'Out for delivery: ')+(b.orders||[]).slice(0,3).join(', '):''};});}
+function assignShow(){if(!window.LWBTruck)return;LWBTruck.assign({mount:$('assignView'),db,ready:()=>orders.filter(o=>stage(o)==='ready'&&!isSelfPickupTA(o)),vehicles:assignVehicles,
+  area:id=>((sug.items||[]).find(x=>x.id===id)||{}).area||'',
+  drivers:()=>fleetDrivers.map(d=>({id:mkeyOf(d.mobile)||d.driver_name,name:d.driver_name,mobile:d.mobile,trip:/^On trip/.test(d.status||''),busy:!!mkeyOf(d.mobile)&&busyList.some(b=>b.mkey&&b.mkey===mkeyOf(d.mobile))})),
+  managers:()=>godownManagers?[...$('loadingManager').options].filter(x=>x.value&&(x.value===(selfLoader||{}).id||godownManagers.some(m=>m.user_id===x.value))).map(x=>({id:x.value,name:x.text.split(' · ')[0]})):null,
+  form:c=>assignFill(c,true),save:assignSave});}
+async function assignFill(c,show){openOrders(c.ids,!show);$('vehicleNo').value=c.vehicle;if(c.driver){$('driverName').value=c.driver.name;$('driverMobile').value=c.driver.mobile||'';}
+  if(c.later)setLater(true);if(godownManagers&&c.manager)$('loadingManager').value=c.manager;fleetPickVehicle();
+  if(tripUi)tripUi.kind(LWBTrip.guess(c.vehicle,fleetVehicles),true);
+  if(c.ordered){dropTouched=true;dropPaintPopup();}
+  await tripFindJoin();}
+async function assignSave(c){await assignFill(c,false);const ok=await saveAllocation();
+  if(ok){$('message').scrollIntoView({block:'nearest'});return true;}
+  if(!$('loadBlock').hidden){$('overlay').classList.add('show');return false;}
+  closeModal();$('message').scrollIntoView({block:'nearest'});return false;}
+function openOrders(ids,quiet=false){const list=ids.map(id=>orders.find(x=>x.id===id)).filter(Boolean);if(!list.length)return;targets=list;const o=list[0];selected=o;const multi=list.length>1;const a=assignmentFor(o.id)||{};
 $('modalTitle').textContent='Transport Allocation - '+(o.order_no||'');
 if(multi){const kg=list.reduce((s,x)=>s+(Number(x.total_weight)||0),0),pa=new Set(list.map(x=>String(x.customer_name||'').trim().toUpperCase())).size;$('details').innerHTML='';$('details').hidden=true;$('modalTitle').textContent='One trip · '+list.length+' PO · '+pa+' part'+(pa===1?'y':'ies')+' · '+number(kg)+' KG';
 dropTouched=false;$('poList').hidden=false;dropPaintPopup();}
 else{$('poList').hidden=true;$('details').hidden=false;$('details').innerHTML=detail('ORDER NO',o.order_no)+detail('CUSTOMER',o.customer_name)+detail('DATE',date(o.order_date))+detail('SALES PERSON',o.sales_person)+detail('QUANTITY',number(o.total_qty))+detail('AMOUNT',money(o.total_amount))+detail('WEIGHT',number(o.total_weight)+' KG')+detail('TRANSPORTATION',o.transportation);}
 $('loadingPerson').value=a.loading_person||'';if(godownManagers){const sel=$('loadingManager'),nm=v=>String(v||'').trim().toLowerCase();let mid=a.loading_manager_id||'';if(!mid&&a.loading_person){const g=godownManagers.find(x=>String(x.user_id).startsWith('S:')&&nm(x.full_name)===nm(a.loading_person));if(g)mid=g.user_id;}if(mid&&![...sel.options].some(x=>x.value===mid))sel.append(new Option(a.loading_person||'Godown Manager',mid));sel.value=mid;}$('driverName').value=a.driver_name||'';$('driverMobile').value=a.driver_mobile||'';setLater(!!(window.LWBDriverLater&&a.order_id&&LWBDriverLater.pending(a)));$('vehicleNo').value=a.vehicle_no||'';$('transporterName').value=a.transporter_name||o.transportation||'';$('remarks').value=a.remarks||'';
-tripSetup(a);if(window.LWBSuggest)sugHintFor(list);else $('sugHint').hidden=true;$('overlay').classList.add('show');}
+tripSetup(a);if(window.LWBSuggest)sugHintFor(list);else $('sugHint').hidden=true;if(!quiet)$('overlay').classList.add('show');}
 // Driver: assign later (Mohit, 21 Dec 2026): more vehicles than drivers. Save + load the vehicle now; any free driver
 // takes it later (Loading / Gate Pass "Pick driver"). Out for delivery is refused until a driver is picked.
 function setLater(on){const c=$('driverLater');c.checked=!!on;const n=$('driverName'),m=$('driverMobile');
@@ -331,7 +364,7 @@ async function loadRuleOk(list,base,live){
   return false;
 }
 async function saveAllocation(e){
-  e.preventDefault();
+  e?.preventDefault();
   if(!selected||busy)return;
   const list=targets.length?targets.slice():[selected];
   const base={
@@ -415,6 +448,7 @@ async function saveAllocation(e){
     notice('Vehicle/Driver SAVED for '+ok.join(', ')+'.'+tripTxt+rentTxt+dropTxt+' '+(later?'Driver pending: pick a free driver on Loading or Gate Pass before Out for delivery.':base.driver_mobile?'Driver and Dispatch team notified in the ERP.':'Dispatch team notified in the ERP. No driver mobile entered, so the driver was not notified.')+(failed.length?' NOT saved: '+failed.join(' | '):''),failed.length>0);
     await load();
     if(window.LWBRentAsk)LWBRentAsk.check(db);
+    return true;
   }catch(err){
     notice('Save failed: '+err.message,true);
   }finally{
