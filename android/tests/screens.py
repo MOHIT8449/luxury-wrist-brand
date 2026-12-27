@@ -76,6 +76,12 @@ def settings(**values):
 print(adb("install", "-r", APK))
 adb("logcat", "-c")
 
+# 0. The LWB logo on the app icon, in the phone's list of apps
+adb("shell", "input", "keyevent", "3"); time.sleep(3)
+adb("shell", "input", "swipe", "540", "1900", "540", "500", "200"); time.sleep(2)
+find("LWB ERP"); shot("0-app-icon")
+adb("shell", "input", "keyevent", "3")
+
 # 1. Home first, then login
 start()
 find("home_sign_in"); find("Privacy Policy"); shot("1-home")
