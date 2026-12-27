@@ -14,6 +14,6 @@ test("the theme pairs are readable (4.5:1)",()=>{
     assert.ok(ratio(a,b)>=4.5,a+" on "+b)});
 test("every page loads the theme, and the logo keeps its own colours",()=>{
   assert.match(read("erp-shell.js"),/lwb-neon\.css\?v=/);
-  for(const f of ["index","login","careers","order","privacy","terms","share","404","cashbook"]){
+  for(const f of ["index","login","careers","order","privacy","terms","share","404","cashbook","coca-cola-distributor-surat","rajnigandha-wholesaler-surat"]){
     assert.match(read(f+".html"),/<html[^>]*data-neon=/,f);assert.match(read(f+".html"),/lwb-neon\.css\?v=/,f)}
   assert.match(read("assets/lwb-mark.svg"),/#B26336/)});
