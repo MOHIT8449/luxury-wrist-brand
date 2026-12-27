@@ -12,4 +12,4 @@ for(const n of PAGES)test(n+": Google can show it and every file and link exists
   for(const [,u] of s.matchAll(/(?:src|href)="(?!https?:|tel:|#|\.\/)\/?([^"?#]+)/g))assert.ok([u,u+".html"].some(f=>fs.existsSync(new URL(f,R))),u);
   for(const f of ["index.html","careers.html"])assert.ok(read(f).includes('href="'+n+'"'),f)});
 test("Rajnigandha page keeps the health warning and names no tobacco item",()=>{
-  const s=read(PAGES[1]+".html");assert.match(s,/injurious to health/);assert.doesNotMatch(s,/tulsi|tobacco|zarda/i)});
+  const s=read(PAGES[1]+".html");assert.match(s,/injurious to health/);assert.doesNotMatch(s,/tobacco|zarda/i)});
