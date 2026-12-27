@@ -12,9 +12,13 @@
 
 ## Google Search Console ownership file (27 Dec 2026)
 
+## Order page shows in Google (27 Dec 2026)
+
+- Mohit said yes: `order.html` is a public page and was in `sitemap.xml`, but `_headers` still kept it out of Google. `/order` is now on the public list there; canonical and sitemap use `/order` (the address without `.html`, where Pages sends visitors). Staff pages, `order-entry` included, stay out of Google.
+
 ## Google Search Console ownership (27 Dec 2026)
 
-- Mohit is adding `https://luxurywristbrand.com/` (URL prefix) to Search Console. Ownership = the `google-site-verification` meta tag in the head of `index.html`; do not remove it. The first code (an HTML file answered by `functions/_middleware.js`) was not the one for this account and was removed the same day.
+- `https://luxurywristbrand.com/` (URL prefix) is in Search Console. Mohit first verified it with a second Gmail by mistake: that is the `google-site-verification` meta tag in the head of `index.html`. His main Gmail is meant to own it, with the HTML file answered by `functions/_middleware.js` (`GOOGLE_FILE`; believed to be the main Gmail's code, its Verify press will tell). Do not remove the main one, or Google drops the ownership. The meta tag can go once the main Gmail is verified and Mohit agrees.
 
 ## PO / Sales and Transport Assignment: fill the vehicle and assign (27 Dec 2026)
 
