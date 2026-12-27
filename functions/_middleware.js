@@ -10,10 +10,6 @@ const MOVE = new Set(["luxury-wrist-brand.pages.dev", "www.luxurywristbrand.com"
 // Android app download on our own domain (Mohit, 22 Nov 2026): /app.apk -> latest signed APK.
 const APK = "https://github.com/MOHIT8449/luxury-wrist-brand/releases/download/android-app/lwb-erp.apk";
 
-// Google Search Console ownership file (Mohit, 27 Dec 2026). Answered here because Pages redirects *.html to the
-// address without .html, and Google wants the exact file. Keep it: Google checks again from time to time.
-const GOOGLE_FILE = "googleef744e75212c143c.html";
-
 // What's new list = Admin only (Mohit, 16 Dec 2026): /whats-new.json (system change notes) is served
 // only to a logged-in Admin. The page sends its login token; Supabase lwb_is_admin() decides.
 // Everyone else (other roles, not logged in, direct link) gets 404, so no one else can read what changed.
@@ -60,9 +56,6 @@ export async function onRequest({ request, next }) {
     url.hostname = OWN;
     url.port = "";
     return Response.redirect(url.toString(), 301);
-  }
-  if (url.pathname === "/" + GOOGLE_FILE) {
-    return new Response("google-site-verification: " + GOOGLE_FILE, { headers: { "content-type": "text/html; charset=utf-8" } });
   }
   const gone = goneTarget(url);
   if (gone) return Response.redirect(gone, 301);
