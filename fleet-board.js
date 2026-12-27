@@ -339,5 +339,7 @@
     const all=snapshot.moves,prev=all.filter(x=>x.previous),moves=all.filter(x=>!x.previous);
     return freeOwn(snapshot.fleet.filter(v=>key(v.plate)).map(v=>dayOf(key(v.plate),Number(v.kg),moves,prev,v))).map(d=>({plate:d.k,cap:d.cap,type:BODY[d.type]||''}));
   }
-  window.LWBFleet={show,key,ownFree,vehicleArt};
+  // Active vehicles of the last read: plate, kg, own, type, model (truck view on the Loading page).
+  const fleet=()=>snapshot?snapshot.fleet:[];
+  window.LWBFleet={show,key,ownFree,vehicleArt,modelIndex,fleet};
 })();
