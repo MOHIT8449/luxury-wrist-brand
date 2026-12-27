@@ -10,6 +10,10 @@
 - Jio lines that enter Cloudflare at Ahmedabad add about 80 ms to every call (same on 23 Dec); the office line enters at Mumbai.
 - Test: `tests/speed-money-calls/speed-again.test.mjs` (same rows, amounts and rights for six roles).
 
+## Google Search Console ownership file (27 Dec 2026)
+
+- Mohit is adding `https://luxurywristbrand.com/` (URL prefix) to Search Console with the HTML file method. `functions/_middleware.js` answers `/googleef744e75212c143c.html`; do not remove it, or Google drops the ownership.
+
 ## PO / Sales and Transport Assignment: fill the vehicle and assign (27 Dec 2026)
 
 - Mohit: wants a vehicle loading picture (from a reel) and to assign pending orders, driver and transport from it. Agreed: assigning goes in Transport Assignment; the Loading page shows the same picture, view only. Loading / counting, Gate Out and Delivered stay on their own pages.
