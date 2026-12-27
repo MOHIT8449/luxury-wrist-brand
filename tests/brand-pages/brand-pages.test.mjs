@@ -1,4 +1,4 @@
-// Public brand pages for Google (Mohit, 28 Dec 2026). Run: node --test tests/brand-pages/brand-pages.test.mjsbrand-pages.test.mjs
+// Public brand pages for Google (Mohit, 28 Dec 2026). Run: node --test tests/brand-pages/brand-pages.test.mjs
 import test from "node:test";import assert from "node:assert/strict";import fs from "node:fs";
 const R=new URL("../../",import.meta.url),read=f=>fs.readFileSync(new URL(f,R),"utf8");
 const PAGES=["coca-cola-distributor-surat","rajnigandha-wholesaler-surat"];
@@ -13,3 +13,7 @@ for(const n of PAGES)test(n+": Google can show it and every file and link exists
   for(const f of ["index.html","careers.html"])assert.ok(read(f).includes('href="'+n+'"'),f)});
 test("Rajnigandha page keeps the health warning and names no tobacco item",()=>{
   const s=read(PAGES[1]+".html");assert.match(s,/injurious to health/);assert.doesNotMatch(s,/tobacco|zarda/i)});
+for(const n of PAGES)test(n+": only the office number, no staff numbers (Mohit, 27 Dec 2026)",()=>{
+  const s=read(n+".html"),nums=[...s.matchAll(/(?:tel:\+|wa\.me\/)(\d+)/g)].map(m=>m[1]);
+  assert.deepEqual([...new Set(nums)],["919274382694"]);
+  assert.deepEqual([...new Set(s.match(/\b\d{5} \d{5}\b/g))],["92743 82694"])});

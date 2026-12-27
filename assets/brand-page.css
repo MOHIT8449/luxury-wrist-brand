@@ -233,3 +233,4 @@ footer .fcols nav{display:block}
 .why.four{grid-template-columns:minmax(0,1fr)}
 @media (min-width:640px){.rgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.people{grid-template-columns:1fr 1fr}.why.four{grid-template-columns:1fr 1fr}}
 @media (min-width:960px){.rgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.rcard{padding:20px}.rcard img{height:170px}.rcard h3{font-size:16.5px}.rcard p{font-size:13.5px}.why.four{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.people .ph:only-child{grid-column:1/-1;justify-self:center;width:100%;max-width:400px}

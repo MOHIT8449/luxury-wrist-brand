@@ -2,8 +2,8 @@
 
 ## Two public brand pages for Google: Coca-Cola, Rajnigandha (28 Dec 2026)
 
-- Mohit: more people should find us on Google. `coca-cola-distributor-surat.html` and `rajnigandha-wholesaler-surat.html`, each with its own text, packs, sales people and FAQ (not copies: Google drops copied area pages). Look = the careers page (`data-neon="careers"`), rules in `assets/brand-page.css`.
-- Packs come from the online order catalogue (`lwb_web_catalog`, Dec 2026), written by hand, no prices. When a pack starts or stops, change the page. Facts and phone numbers are the home page's own.
+- Mohit: more people should find us on Google. `coca-cola-distributor-surat.html` and `rajnigandha-wholesaler-surat.html`, each with its own text, packs, reasons and FAQ (not copies: Google drops copied area pages). Look = the careers page (`data-neon="careers"`), rules in `assets/brand-page.css`.
+- Packs come from the online order catalogue (`lwb_web_catalog`, Dec 2026), written by hand, no prices. When a pack starts or stops, change the page. Facts are the home page's own. Only the office number (92743 82694) is shown: no staff names or numbers on these pages (Mohit, 27 Dec 2026).
 - Rajnigandha page: health warning stays, trade supply only, and no tobacco item may be added (ask Mohit what the "00" packs in the catalogue are first).
 - Links: footer of home, careers and both pages; `_headers` public list; `sitemap.xml`. Order buttons open `/order?brand=...`.
 - Tests: `tests/brand-pages/brand-pages.test.mjs`.
