@@ -1,10 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
-## Transport Assignment: fill the vehicle and assign (27 Dec 2026)
+## PO / Sales and Transport Assignment: fill the vehicle and assign (27 Dec 2026)
 
 - Mohit: wants a vehicle loading picture (from a reel) and to assign pending orders, driver and transport from it. Agreed: assigning goes in Transport Assignment; the Loading page shows the same picture, view only. Loading / counting, Gate Out and Delivered stay on their own pages.
+- Same day (Mohit): everything in one place, so the same view is in **PO / Sales > Transport Pending** (Admin, Sales Head) as **Fill vehicle**, with **List** for the old list (`lwbPoFill`). `po-fill.js` gives it the page's orders, drivers and vehicles and saves: busy rule, trip, each PO, delivery order. It needs a driver with a valid mobile, or Pick driver later. More options = the page's own 🚚 Transport popup. The Transport Assignment page stays for the Transport login.
 - `truck-load.js` + `truck-load.css`, pictures in `assets/trucks/` (navy, cut from `fleet-models.webp`; `small.webp` = the ten thumbs side by side). `LWBTruck.assign` = Transport, `LWBTruck.inside` = Loading. No SQL.
-- `transport-allocation.html`: new first view **Assign**; everything that was there is under **All orders & vehicles** (choice kept in `lwbTaView`). Assign fills the page's own popup form and calls the same `saveAllocation`, so trip, busy rule, rent, delivery order and messages have one code path. If the busy rule stops it, the popup opens with the reason (Admin: Allow once).
+- `transport-allocation.html`: new first view **Assign**; everything that was there is under **All orders & vehicles** (choice kept in `lwbTaView`). On this page Assign fills the page's own popup form and calls the same `saveAllocation`, so trip, busy rule, rent, delivery order and messages have one code path. If the busy rule stops it, the popup opens with the reason (Admin: Allow once).
 - Assign refuses a load over the vehicle's capacity. **More options** (popup) does not, same as before: use it for a special case, a vehicle not in Fleet Master, rent or remarks.
 - Today's trip not loaded yet: its orders are already in the picture and new ones join that trip. Orders waiting from an earlier day only give a warning.
 - Letters A, B, C = driver goes to the nearest party first. After ↑ ↓ they turn into 1, 2, 3 and that order is saved (`lwb_trip_drops_set`).

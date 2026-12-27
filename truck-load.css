@@ -83,10 +83,15 @@
   .tlFoot span{flex:1;min-width:0;font-size:13px;line-height:1.25}.tlFoot span b{display:block;font-size:15px}.tlFoot .tlGo{flex:none;min-height:44px;font-size:15px}
   .tlHead h2{font-size:22px}.tlPct b{font-size:28px}}
 @media(prefers-reduced-motion:reduce){.tlBar i{transition:none}}
-#assignView{padding:12px;border-radius:14px;background:#eceff3;margin-bottom:14px}
+#assignView,#poFill{padding:12px;border-radius:14px;background:#eceff3;margin-bottom:14px}
 .tl .tlPo,.tlIn{border-radius:0!important}
 .tlSide .mut,.tlTwo .mut{margin:2px 0 6px}
 .tlTwo>.tlCard{align-self:start}
 #truckInside .tlV{flex-basis:200px}#truckInside .tlV span{white-space:nowrap}
 @media(max-width:899px){body.has-bnav .tlFoot{bottom:calc(92px + env(safe-area-inset-bottom))}}
-@media(max-width:600px){#assignView{padding:8px;margin-left:-4px;margin-right:-4px}.tlFree{font-size:12px;padding:3px 9px}.tlFree b{font-size:14px}}
+@media(max-width:600px){#assignView,#poFill{padding:8px;margin-left:-4px;margin-right:-4px}.tlFree{font-size:12px;padding:3px 9px}.tlFree b{font-size:14px}}
+.taViews[hidden],#poFill[hidden]{display:none}
+#poFillBar{margin:0 0 8px}
+body.po-fill #poListView>:is(.table-card,#poSelBar,#listRangeNote,.toolbar){display:none!important}
+.tlOk{margin-bottom:8px;padding:9px 12px;border-radius:10px;background:#e3f4ea;color:#0b5a32;font-weight:600}.tlOk.bad{background:#fdeceb;color:#a11b16}
+.tlGrid>.tlOk{grid-column:1/-1;margin:0}

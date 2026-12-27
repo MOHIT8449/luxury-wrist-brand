@@ -1,6 +1,7 @@
 /* LUXURY WRIST BRAND ERP: truck view (Mohit, 27 Dec 2026).
  * LWBTruck.assign(o)  Transport Assignment > Assign: tick pending POs, the vehicle fills up, pick driver and Godown Manager, one button.
  *                     It never saves on its own: o.save() goes through the page's normal Save Allocation (trip, busy rule, delivery order).
+ *                     PO / Sales > Transport Pending uses it too (po-fill.js).
  * LWBTruck.inside(o)  Loading & Dispatch: the same picture of what goes in each vehicle. View only.
  * One box = 1/72 of the vehicle's capacity in kg, not one real case. The place of a real case is not recorded anywhere. */
 (() => {
@@ -88,7 +89,7 @@ ${cap>0?`<div class="tlFree${left<0?' over':''}"><b>${nf(Math.abs(left))} kg</b>
 
   /* ---------- Transport Assignment: Assign ---------- */
   const TICK='<svg viewBox="0 0 24 24" fill="none" stroke="#102947" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l6 6L20 6"/></svg>';
-  const A={o:null,pick:[],set:false,veh:'',drv:null,later:false,gm:'',q:'',all:false,busy:false,items:new Map(),had:new Set()};
+  const A={o:null,pick:[],set:false,veh:'',drv:null,later:false,gm:'',q:'',all:false,busy:false,msg:null,items:new Map(),had:new Set()};
   let slide=false;
   function assign(o){
     A.o=o;const el=o.mount;el.classList.add('tl');
@@ -124,9 +125,10 @@ ${cap>0?`<div class="tlFree${left<0?' over':''}"><b>${nf(Math.abs(left))} kg</b>
   }
   // Until the office sets an order, the driver goes to the nearest party first: letters. After ↑ ↓: 1, 2, 3.
   const tagOf=(i,old)=>A.set?String(old+i+1):String.fromCharCode(65+(old+i)%26);
+  // o.search: the page has its own search box (PO / Sales), so this view shows none.
   function paintPend(){
     const box=A.o.mount.querySelector('.tlPendList');if(!box)return;
-    const q=A.q.trim().toLowerCase(),area=A.o.area,list=A.o.ready().filter(x=>!q||[x.order_no,x.customer_name,x.sales_person,area(x.id)].some(t=>String(t||'').toLowerCase().includes(q)));
+    const q=(A.o.search?A.o.search():A.q).trim().toLowerCase(),area=A.o.area,list=A.o.ready().filter(x=>!q||[x.order_no,x.customer_name,x.sales_person,area(x.id)].some(t=>String(t||'').toLowerCase().includes(q)));
     const groups=new Map(),blind=[];
     for(const x of list){if(!kgOf(x)){blind.push(x);continue;}const a=area(x.id)||'';if(!groups.has(a))groups.set(a,[]);groups.get(a).push(x);}
     const out=[],other=[];
@@ -147,7 +149,7 @@ ${cap>0?`<div class="tlFree${left<0?' over':''}"><b>${nf(Math.abs(left))} kg</b>
     const inside=[...s.old.map((x,i)=>({x,tag:tagOf(i,0),old:true})),...s.mine.map((x,i)=>({x,tag:tagOf(i,s.old.length),i}))];
     const go=A.busy?'Saving…':why?why.t:'Assign '+PO(n)+(A.later?', driver later':' to '+String((s.drivers.find(d=>d.id===A.drv)||{}).name||'').split(' ')[0]),off=A.busy||!!why;
     const strip=el.querySelector('.tlVs')?.scrollLeft||0,focus=document.activeElement?.classList?.contains('tlFind')?document.activeElement.selectionStart:null;
-    el.innerHTML=`<div class="tlGrid"><section class="tlPend" aria-label="Pending orders"><h2>Pending orders <i>${s.ready.length}</i></h2><input class="tlFind" type="search" placeholder="Search party, PO or area" aria-label="Search pending orders" value="${esc(A.q)}"><div class="tlPendList"></div></section>
+    el.innerHTML=`<div class="tlGrid">${A.msg?`<div class="tlOk${A.msg.bad?' bad':''}" role="status">${esc(A.msg.text)}</div>`:''}<section class="tlPend" aria-label="Pending orders"><h2>Pending orders <i>${s.ready.length}</i></h2>${A.o.search?'':`<input class="tlFind" type="search" placeholder="Search party, PO or area" aria-label="Search pending orders" value="${esc(A.q)}">`}<div class="tlPendList"></div></section>
 <section class="tlMid" aria-label="Vehicle"><div class="tlVs">${s.vehicles.map(x=>`<button type="button" class="tlV${x.no===A.veh?' on':''}${x.busy?' busy':''}" data-veh="${esc(x.no)}" aria-pressed="${x.no===A.veh}">${thumb(x.type)}<span><b>${esc(x.no)}</b>${x.cap?nf(x.cap)+' kg':'kg not set'}${x.own?'':' · Rent'}<em class="${x.busy?'b':x.waiting.length?'a':'f'}">${x.busy?'Busy':x.waiting.length?PO(x.waiting.length)+' given':'Free'}</em></span></button>`).join('')}</div>
 ${v?head(v.no,v.type,v.cap,s.kg)+picture(v.type,v.cap,inside.map(r=>({tag:r.tag,kg:kgOf(r.x),items:A.items.get(r.x.id)})),v.no+', '+nf(s.kg)+' kg picked'):''}
 ${why&&why.w?`<div class="tlWarn bad" role="status">⛔ ${esc(why.w)}</div>`:''}${v&&v.older&&!v.busy?`<div class="tlWarn">⚠ ${PO(v.older)} from an earlier day still wait${v.older===1?'s':''} on this vehicle. New orders go as a separate trip.</div>`:''}${s.blind?`<div class="tlWarn">⚠ Weight is not set for ${PO(s.blind)}. The % does not count ${s.blind===1?'it':'them'}.</div>`:''}</section>
@@ -157,7 +159,7 @@ ${inside.map(r=>`<div class="tlIn"><i class="${r.old?'old':''}">${r.tag}</i><spa
 ${s.gms?`<div><h3>Godown Manager</h3><div class="tlOpt">${s.gms.map(g=>`<button type="button" class="tlO${g.id===A.gm?' on':''}" data-gm="${esc(g.id)}" aria-pressed="${g.id===A.gm}">${esc(g.name)}</button>`).join('')}</div></div>`:''}
 <div class="tlDo"><button type="button" class="tlGo" data-save ${off?'disabled':''}>${esc(go)}</button><button type="button" class="tlAlt" data-form ${n?'':'disabled'} title="Other vehicle, rent, remarks">More options</button></div></aside>
 <div class="tlFoot"><span><b>${PO(n)} · ${v&&v.cap?Math.round(100*s.kg/v.cap)+'%':nf(s.kg)+' kg'}</b>${v?esc(v.no)+' · '+nf(s.kg)+' kg':''}</span>${why&&why.go?`<button type="button" class="tlGo" data-side>${esc(why.t)}</button>`:`<button type="button" class="tlGo" data-save ${off?'disabled':''}>${esc(A.busy||why?go:'Assign')}</button>`}</div></div>`;
-    paintPend();el.querySelector('.tlVs').scrollLeft=strip;
+    paintPend();el.querySelector('.tlVs').scrollLeft=A.msg&&A.msg.ok?0:strip;
     if(focus!=null){const f=el.querySelector('.tlFind');f.focus();f.setSelectionRange(focus,focus);}
     if(slide){slide=false;const t=el.querySelector('.tlTruck');if(t&&t.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)t.animate([{transform:'translateX(28%)',opacity:0},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.7,.2,1)'});}
   }
@@ -177,11 +179,15 @@ ${s.gms?`<div><h3>Godown Manager</h3><div class="tlOpt">${s.gms.map(g=>`<button 
     else if('save' in d){
       if(stop(state()))return;
       A.busy=true;paint();
-      let ok=false;try{ok=await A.o.save(chosen());}finally{A.busy=false;}
-      if(ok){A.pick=[];A.set=false;A.drv=null;A.later=false;A.veh='';slide=true;}
+      let r=false;try{r=await A.o.save(chosen());}finally{A.busy=false;}
+      // true / false when the page shows its own message, else {ok, bad, text} shown on top of this view
+      A.msg=r&&r.text?r:null;
+      if(r===true||r&&r.ok){A.pick=[];A.set=false;A.drv=null;A.later=false;A.veh='';slide=true;}
     }else return;
+    if(!('save' in d))A.msg=null;
     if(A.pick.length<2)A.set=false;
     paint();
+    if(A.msg)A.o.mount.querySelector('.tlOk')?.scrollIntoView({block:'center',behavior:'smooth'});
   }
 
   /* ---------- Loading & Dispatch: what goes in each vehicle (view only) ---------- */

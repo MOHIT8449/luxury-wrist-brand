@@ -28,12 +28,13 @@ const FX = {user: {id: id(99)}, profile: {role: 'admin', active: true, full_name
     lwb_trip_suggest_data: {data: orders.map((o, i) => ({order_id: o.id, area: P[i][1] || null}))}}};
 const srv = await serve(REPO), br = await chromium.launch();
 test.after(async () => { await br.close(); await srv.close(); });
-async function open(page, k, fx) {
+async function open(page, k, fx, before) {
   const ctx = await br.newContext({viewport: k === 'phone' ? {width: 390, height: 844} : {width: 1440, height: 900}, deviceScaleFactor: process.env.SHOTS ? 2 : 1, isMobile: k === 'phone'}), errors = [];
   await ctx.route('**/*', async r => { const q = new URL(r.request().url()); if (q.hostname !== '127.0.0.1') return r.abort();
     if (q.pathname.startsWith('/vendor/supabase-js')) return r.fulfill({contentType: 'text/javascript', body: `window.__FX=${JSON.stringify(fx)};\n${FAKE}`}); return r.continue(); });
-  const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(8000);
-  await p.goto(srv.base + page); await p.waitForSelector('.tlTruck'); await p.waitForTimeout(1200);
+  const p = await ctx.newPage(); p.on('pageerror', e => /reading 'total'/.test(e.message) || errors.push(e.message)); // 'total': the fake database only, same as trip-print/harness.mjs
+  p.setDefaultTimeout(8000);
+  await p.goto(srv.base + page); if (!(before && await before(p))) await p.waitForSelector('.tlTruck'); await p.waitForTimeout(1200);
   const ok = p.locator('.lwb-wn-ok'); if (await ok.count()) await ok.click({timeout: 3000}).catch(() => {});
   return {p, errors, ctx, shot: (n, o = {}) => process.env.SHOTS ? p.waitForTimeout(500).then(() => p.screenshot({path: `${process.env.SHOTS}/${n}-${k}.png`, ...o})) : 0,
     fits: () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), calls: n => p.evaluate(n => __CALLS.filter(c => c.name === n).map(c => c.params), n)};
@@ -80,4 +81,32 @@ for (const k of ['web', 'phone']) test('loading page on ' + k, async () => {
   await p.click(`[data-see="${id(2)}"]`); assert.match(await p.innerText('.tlItems'), /KINLEY WATER 1 L\s*20/); await p.locator('#truckInside').scrollIntoViewIfNeeded(); await shot('3-loading', {fullPage: k === 'phone'}); assert.ok(await fits());
   await p.click('[data-trip="T6"]'); assert.match(await p.innerText('#truckInside'), /51%[\s\S]*Driver not picked yet/);
   await p.click('[data-load]'); assert.ok(await p.locator('#overlay').isVisible()); assert.deepEqual(errors, []); await ctx.close();
+});
+for (const k of ['web', 'phone']) test('PO / Sales, Transport Pending on ' + k, async () => {
+  const fx = structuredClone(FX); fx.rpc.lwb_trip_find = {data: null}; fx.profile = {id: id(99), role: 'manager', active: true, full_name: 'TEST HEAD'};
+  const {p, errors, ctx, shot, fits, calls} = await open('warehouse-orders.html', k, fx, async p => { await p.waitForFunction(() => typeof orders !== 'undefined' && orders.length > 5); await p.evaluate(() => pickStatusFilter('approved')); });
+  const go = p.locator('.tlSide [data-save]');
+  assert.match(await p.innerText('.tlPend h2'), /Pending orders\s*7/); assert.ok(await p.locator('#ordersArea').isHidden());
+  await p.fill('#searchBox', 'kirti'); await p.waitForFunction(() => document.querySelectorAll('.tlPo').length === 1); await p.fill('#searchBox', ''); await p.waitForFunction(() => document.querySelectorAll('.tlPo').length === 7);
+  await p.click('[data-veh="GJ05CY3870"]'); assert.match(await p.innerText('.tlSide'), /MAHAVIR STORES[\s\S]*already given/);
+  await p.click('[data-veh="GJ05CY1702"]'); await p.click('[data-all]'); assert.match(await p.innerText('.tlPct'), /83%/);
+  await p.click('[data-drv="9800000000"]'); await p.click(`[data-gm="${GM}"]`); assert.equal(await go.innerText(), 'Assign 3 orders to MEHUL');
+  await p.click('[data-mv="-1"][data-i="2"]');
+  await p.evaluate(() => scrollTo(0, 0)); await shot('4-po-sales'); await shot('4-po-sales-full', {fullPage: true}); assert.ok(await fits(), 'no sideways scroll');
+  // More options: the page's own popup with the same picks
+  await p.click('[data-form]'); await p.waitForFunction(() => poVehicleNo.value === 'GJ05CY1702'); await p.waitForTimeout(300);
+  assert.deepEqual(await p.evaluate(() => [poDriverName.value, poDriverMobile.value, poLoadingManager.value, poDType, document.querySelectorAll('#poSugHint input:checked').length]), ['MEHUL VALVI', '9800000000', GM, 'OWN', 2]);
+  await p.evaluate(() => { closeModal(); }).catch(() => {}); await p.waitForTimeout(300);
+  await go.click({force: k === 'phone'}); await p.waitForSelector('.tlOk'); assert.match(await p.innerText('.tlOk'), /LXY-01560, LXY-01562, LXY-01561 given to GJ05CY1702 \(trip T-2712-02\)\. Driver MEHUL VALVI\. Godown Manager DHRUV TRIVEDI/); await shot('5-po-sales-done');
+  assert.deepEqual((await calls('lwb_trip_open')).map(x => [x.p.vehicle_no, x.p.kind, x.p.driver_mobile]), [['GJ05CY1702', 'OWN', '9800000000']]);
+  assert.deepEqual((await calls('lwb_trip_drops_set')).map(x => x.p_orders.slice(-3)), [[id(1), id(3), id(2)]]);
+  await p.click('[data-fill="list"]'); assert.ok(await p.locator('#ordersArea').isVisible()); assert.ok(await p.locator('#poFill').isHidden());
+  await p.evaluate(() => pickStatusFilter('pending')); assert.ok(await p.locator('#poFillBar').isHidden()); assert.deepEqual(errors, []); await ctx.close();
+});
+test('PO / Sales: an open earlier delivery stops the save; Accounts gets no Fill vehicle', async () => {
+  const fx = structuredClone(FX); fx.rpc.lwb_load_rule_check.data = {on: true, admin: true, allowed: [], open: [{order_no: 'LXY-01500', party: 'OLD PARTY', need_text: 'delivery not entered'}]};
+  const to = async p => { await p.waitForFunction(() => typeof orders !== 'undefined' && orders.length > 5); await p.evaluate(() => pickStatusFilter('approved')); };
+  let c = await open('warehouse-orders.html', 'web', fx, to); await c.p.click('[data-veh="GJ05CY1702"]'); await c.p.click(`[data-po="${id(1)}"]`); await c.p.click('[data-later]'); await c.p.click(`[data-gm="${GM}"]`); await c.p.click('.tlSide [data-save]');
+  await c.p.waitForSelector('.tlOk.bad'); assert.match(await c.p.innerText('.tlOk'), /Not assigned[\s\S]*LXY-01500 OLD PARTY[\s\S]*More options/); assert.deepEqual(await c.calls('lwb_trip_open'), []); assert.deepEqual(c.errors, []); await c.ctx.close();
+  fx.profile.role = 'accounts'; c = await open('warehouse-orders.html', 'web', fx, async p => { await to(p); return 1; }); assert.ok(await c.p.locator('#poFillBar').isHidden()); assert.ok(await c.p.locator('#ordersArea').isVisible()); await c.ctx.close();
 });
