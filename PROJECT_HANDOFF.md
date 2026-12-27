@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Two public brand pages for Google: Coca-Cola, Rajnigandha (28 Dec 2026)
+
+- Mohit: more people should find us on Google. `coca-cola-distributor-surat.html` and `rajnigandha-wholesaler-surat.html`, each with its own text, packs, sales people and FAQ (not copies: Google drops copied area pages). Look = the careers page (`data-neon="careers"`), rules in `assets/brand-page.css`.
+- Packs come from the online order catalogue (`lwb_web_catalog`, Dec 2026), written by hand, no prices. When a pack starts or stops, change the page. Facts and phone numbers are the home page's own.
+- Rajnigandha page: health warning stays, trade supply only, and no tobacco item (Tulsi, 00) may be added.
+- Links: footer of home, careers and both pages; `_headers` public list; `sitemap.xml`. Order buttons open `/order?brand=...`.
+- Tests: `tests/brand-pages/brand-pages.test.mjs`.
+
 ## Order page shows in Google (27 Dec 2026)
 
 - Mohit said yes: `order.html` is a public page and was in `sitemap.xml`, but `_headers` still kept it out of Google. `/order` is now on the public list there; canonical and sitemap use `/order` (the address without `.html`, where Pages sends visitors). Staff pages, `order-entry` included, stay out of Google.
