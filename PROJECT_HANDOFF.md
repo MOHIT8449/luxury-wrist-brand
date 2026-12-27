@@ -6,6 +6,15 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Two public brand pages for Google: Coca-Cola, Rajnigandha (27 Dec 2026)
+
+- Mohit: more people should find us on Google. `coca-cola-distributor-surat.html` and `rajnigandha-wholesaler-surat.html`, each with its own text, packs, reasons and FAQ (not copies: Google drops copied area pages). Look = the careers page (`data-neon="careers"`), rules in `assets/brand-page.css`.
+- Packs come from the online order catalogue (`lwb_web_catalog`, Dec 2026), written by hand, no prices. When a pack starts or stops, change the page. Facts are the home page's own.
+- One number online (Mohit, 27 Dec 2026): anyone who finds us online gets the Instagram number **92741 28015**, on home, careers, order and both new pages (call and WhatsApp). Staff names and numbers are off the home page's Contact us. Printed papers (letterhead, pallet sheet) and the WhatsApp order bot still show 92743 82694.
+- Rajnigandha page: health warning stays, trade supply only, and no tobacco item may be added (ask Mohit what the "00" packs in the catalogue are first).
+- Links: footer of home, careers and both pages; `_headers` public list; `sitemap.xml`. Order buttons open `/order?brand=...`.
+- Tests: `tests/brand-pages/brand-pages.test.mjs`.
+
 ## Order page shows in Google (27 Dec 2026)
 
 - Mohit said yes: `order.html` is a public page and was in `sitemap.xml`, but `_headers` still kept it out of Google. `/order` is now on the public list there; canonical and sitemap use `/order` (the address without `.html`, where Pages sends visitors). Staff pages, `order-entry` included, stay out of Google.
