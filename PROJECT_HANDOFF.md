@@ -1,5 +1,9 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Google Search Console ownership (27 Dec 2026)
+
+- Mohit is adding `https://luxurywristbrand.com/` (URL prefix) to Search Console. Ownership = the `google-site-verification` meta tag in the head of `index.html`; do not remove it. The first code (an HTML file answered by `functions/_middleware.js`) was not the one for this account and was removed the same day.
+
 ## Late delivery: the Sales Head gives an update (27 Dec 2026)
 
 - Mohit: a delivery that leaves the godown is done the same day; the rare one that stays open must come to the Sales Head as a task + popup, and he says what happened.
@@ -10,10 +14,6 @@
 - Tasks `LATE_DELIVERY` / `LATE_DELIVERY_OK` through `lwb_task_auto_put`, own cron `lwb_late_delivery_tasks` every 10 minutes, and after each save. Open button = `dashboard.html?late=1`.
 - `late-delivery.js` (loaded by `erp-shell.js`): 8 AM - 10 PM IST, Later = 15 minutes, waits while another popup is open.
 - Tests: `tests/late-delivery` (`SHOTS=<folder>` saves pictures).
-
-## Google Search Console ownership file (27 Dec 2026)
-
-- Mohit is adding `https://luxurywristbrand.com/` (URL prefix) to Search Console with the HTML file method. `functions/_middleware.js` answers `/googleef744e75212c143c.html`; do not remove it, or Google drops the ownership.
 
 ## PO / Sales and Transport Assignment: fill the vehicle and assign (27 Dec 2026)
 
