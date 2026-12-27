@@ -2,6 +2,15 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Two public brand pages for Google: Coca-Cola, Rajnigandha (27 Dec 2026)
+
+- Mohit: more people should find us on Google. `coca-cola-distributor-surat.html` and `rajnigandha-wholesaler-surat.html`, each with its own text, packs, reasons and FAQ (not copies: Google drops copied area pages). Look = the careers page (`data-neon="careers"`), rules in `assets/brand-page.css`.
+- Packs come from the online order catalogue (`lwb_web_catalog`, Dec 2026), written by hand, no prices. When a pack starts or stops, change the page. Facts are the home page's own.
+- One number online (Mohit, 27 Dec 2026): anyone who finds us online gets the Instagram number **92741 28015**, on home, careers, order and both new pages (call and WhatsApp). Staff names and numbers are off the home page's Contact us. Printed papers (letterhead, pallet sheet) and the WhatsApp order bot still show 92743 82694.
+- Rajnigandha page: health warning stays, trade supply only, and no tobacco item may be added (ask Mohit what the "00" packs in the catalogue are first).
+- Links: footer of home, careers and both pages; `_headers` public list; `sitemap.xml`. Order buttons open `/order?brand=...`.
+- Tests: `tests/brand-pages/brand-pages.test.mjs`.
+
 ## Order page shows in Google (27 Dec 2026)
 
 - Mohit said yes: `order.html` is a public page and was in `sitemap.xml`, but `_headers` still kept it out of Google. `/order` is now on the public list there; canonical and sitemap use `/order` (the address without `.html`, where Pages sends visitors). Staff pages, `order-entry` included, stay out of Google.
