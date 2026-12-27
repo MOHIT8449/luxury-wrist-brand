@@ -100,7 +100,9 @@ body.tab-pur .stats,body.tab-pur #salesPanel{display:none!important}
 <script src="dial-book.js?v=20261201a" defer></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v7">
 <link rel="stylesheet" href="fleet-board.css?v=2112dl">
-<script src="fleet-board.js?v=2112dl"></script>
+<script src="fleet-board.js?v=2712tl"></script>
+<link rel="stylesheet" href="truck-load.css?v=2712b">
+<script src="truck-load.js?v=2712b"></script>
 <script src="driver-later.js?v=2112dl"></script>
 </head>
 <body class="lwb-v2">
@@ -133,6 +135,7 @@ body.tab-pur .stats,body.tab-pur #salesPanel{display:none!important}
 <div class="stat">Loaded Orders<strong id="loadedCount">…</strong></div>
 </div>
 <div class="panel" id="salesPanel">
+<section id="truckInside" aria-label="What goes in each vehicle"></section>
 <section id="fleetBoard" aria-label="Vehicle and shutter overview"></section>
 <div class="toolbar">
 <input id="search" data-party-list placeholder="Search order no, customer, driver...">
@@ -408,7 +411,7 @@ if(fleet)window.LWBFleet?.show({db,reload:load,list:()=>$('search'),driverPendin
   if(!o)return;
   await openOrder(o.id);
   if(selected?.id===o.id&&!busyBay)$('loadedFrom').value=bay;
-}});
+}})?.then(truckShow);
 render();
 // Opened from a loading-assignment notification
 const want=new URLSearchParams(location.search).get('order');
@@ -442,8 +445,29 @@ const qOf=o=>{const c=qchk.get(o.id);return c&&((c.status==='PENDING'&&o.status=
 // 30 Nov 2026 (Mohit): Mark Loaded = the Godown Manager doing the loading (or Admin). Sales Head: view only.
 function notMine(a){return role==='manager'||role==='warehouse'&&a.loading_manager_id!==user.id&&(pickups.get(a.order_id)||{}).godown_user_id!==user.id;}
 
+// What goes in each vehicle (Mohit, 27 Dec 2026, truck-load.js): same picture as Transport Assignment, view only here.
+// A trip stays until all its POs are loaded, and that day after it.
+function truckTrips(){
+  const by=new Map(),today=new Date(Date.now()+198e5).toISOString().slice(0,10),key=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const fleet=new Map((window.LWBFleet?.fleet?.()||[]).map(v=>[key(v.plate),v]));
+  for(const o of orders.filter(inB)){
+    if(!['transport_allocated','loading','loaded'].includes(o.status)||isPickup(o))continue;
+    const a=assignment(o.id),no=key(a.vehicle_no);if(!no)continue;
+    const k=a.trip_id!=null?'T'+a.trip_id:'V'+no;
+    if(!by.has(k))by.set(k,{key:k,no,driver:a.driver_name||'',rows:[]});
+    by.get(k).rows.push({o,a});
+  }
+  const done=r=>r.o.status==='loaded',day=t=>t?new Date(new Date(t).getTime()+198e5).toISOString().slice(0,10):'';
+  return [...by.values()].filter(t=>t.rows.some(r=>!done(r)||day(r.a.loading_completed_at)===today)).map(t=>{
+    const f=fleet.get(t.no)||{};t.rows.sort((x,y)=>(x.a.drop_no??999)-(y.a.drop_no??999));
+    return {key:t.key,no:t.no,driver:t.driver,type:f.model||'',cap:Number(f.kg)||0,set:t.rows.some(r=>r.a.drop_no!=null),orders:t.rows.map(r=>r.o),left:t.rows.filter(r=>!done(r)).length};
+  }).sort((x,y)=>(x.left?0:1)-(y.left?0:1));
+}
+function truckShow(){if(window.LWBTruck&&ready)LWBTruck.inside({mount:$('truckInside'),db,trips:truckTrips,load:openOrder,canLoad:o=>o.status!=='loaded'&&!notMine(assignment(o.id))});}
+
 function render(){
 if(!ready)return;
+truckShow();
 $('approvedCount').textContent=orders.filter(inB).filter(waiting).length;
 $('pendingCount').textContent=orders.filter(inB).filter(o=>o.status==='transport_allocated').length;
 $('loadingCount').textContent=orders.filter(inB).filter(o=>o.status==='loading').length;

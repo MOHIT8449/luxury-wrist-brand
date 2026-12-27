@@ -3,6 +3,18 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## PO / Sales and Transport Assignment: fill the vehicle and assign (27 Dec 2026)
+
+- Mohit: wants a vehicle loading picture (from a reel) and to assign pending orders, driver and transport from it. Agreed: assigning goes in Transport Assignment; the Loading page shows the same picture, view only. Loading / counting, Gate Out and Delivered stay on their own pages.
+- Same day (Mohit): everything in one place, so the same view is in **PO / Sales > Transport Pending** (Admin, Sales Head) as **Fill vehicle**, with **List** for the old list (`lwbPoFill`). `po-fill.js` gives it the page's orders, drivers and vehicles and saves: busy rule, trip, each PO, delivery order. It needs a driver with a valid mobile, or Pick driver later. More options = the page's own 🚚 Transport popup. The Transport Assignment page stays for the Transport login.
+- `truck-load.js` + `truck-load.css`, pictures in `assets/trucks/` (navy, cut from `fleet-models.webp`; `small.webp` = the ten thumbs side by side). `LWBTruck.assign` = Transport, `LWBTruck.inside` = Loading. No SQL.
+- `transport-allocation.html`: new first view **Assign**; everything that was there is under **All orders & vehicles** (choice kept in `lwbTaView`). On this page Assign fills the page's own popup form and calls the same `saveAllocation`, so trip, busy rule, rent, delivery order and messages have one code path. If the busy rule stops it, the popup opens with the reason (Admin: Allow once).
+- Assign refuses a load over the vehicle's capacity. **More options** (popup) does not, same as before: use it for a special case, a vehicle not in Fleet Master, rent or remarks.
+- Today's trip not loaded yet: its orders are already in the picture and new ones join that trip. Orders waiting from an earlier day only give a warning.
+- Letters A, B, C = driver goes to the nearest party first. After ↑ ↓ they turn into 1, 2, 3 and that order is saved (`lwb_trip_drops_set`).
+- One box = 1/72 of the capacity in kg, coloured by brand. It is not a real case and its place is not recorded anywhere. A PO with 0 kg (Rajnigandha without weight in SKU Master) is not in the %, and the page says so.
+- Tests: `tests/truck-load/truck-load.test.mjs` (`SHOTS=<folder>` saves pictures).
+
 ## Android app: LWB logo on the app icon and opening screen (27 Dec 2026)
 
 - Mohit: our logo does not show in the app. The app icon and the opening (splash) picture were still the first red "LWB" placeholder; home and login already had the logo.
