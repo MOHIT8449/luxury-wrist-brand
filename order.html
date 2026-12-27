@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Place an Order | Luxury Wrist Brand</title>
 <meta name="description" content="Shops and retailers: send your Coca-Cola and other brand orders to Luxury Wrist Brand, Surat, online. Pick products and cases, we confirm by call.">
-<link rel="canonical" href="https://luxurywristbrand.com/order.html">
+<link rel="canonical" href="https://luxurywristbrand.com/order">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="favicon-32.png">
 <link rel="apple-touch-icon" href="app-icon-192.png">
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Place an Order | Luxury Wrist Brand">
 <meta property="og:description" content="Pick products and cases, send the order. We confirm by call.">
-<meta property="og:url" content="https://luxurywristbrand.com/order.html">
+<meta property="og:url" content="https://luxurywristbrand.com/order">
 <meta property="og:image" content="https://luxurywristbrand.com/og-image.png">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/montserrat-latin-5.3.1.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/cormorant-garamond-latin-5.3.1.woff2" crossorigin>
@@ -168,7 +168,7 @@ button{cursor:pointer}
 <header class="top">
   <div class="wrap">
     <a href="index.html" class="brand" aria-label="Luxury Wrist Brand home"><span class="lwb-id"><img src="/assets/lwb-mark.svg" width="94" height="32" alt="LWB"><b>Luxury<br>Wrist Brand</b></span></a>
-    <a href="tel:+919274382694" class="home">📞 Call</a>
+    <a href="tel:+919274128015" class="home">📞 Call</a>
     <a href="index.html" class="home">Home</a>
   </div>
 </header>
@@ -243,7 +243,7 @@ button{cursor:pointer}
 "use strict";
 const SUPABASE_URL="https://qstgwhbgbznxemajtave.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o";
-const OFFICE_WA="919274382694";
+const OFFICE_WA="919274128015";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store={get(k){try{return localStorage.getItem(k)||""}catch(e){return ""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -491,7 +491,7 @@ async function loadCatalog(){
   drawBrands();drawCats();drawList();drawSum();
 }
 function catalogHelp(message){
-  $("brands").innerHTML='<div class="catalog-help"><p></p><button type="button" id="retryProducts" class="btn btn-gold">Try again</button><a class="btn btn-line" href="tel:+919274382694">Call office</a></div>';
+  $("brands").innerHTML='<div class="catalog-help"><p></p><button type="button" id="retryProducts" class="btn btn-gold">Try again</button><a class="btn btn-line" href="tel:+919274128015">Call office</a></div>';
   $("brands").querySelector("p").textContent=message;
   $("retryProducts").onclick=loadCatalog;
 }
