@@ -15,7 +15,7 @@ test('delivery order of a trip', async t => {
   const srv = await serve(REPO), br = await chromium.launch();
   try { await Promise.all([['phone', {width: 390, height: 844}], ['web', {width: 1366, height: 800}]].map(([k, viewport]) => t.test(k, async () => {
     const ctx = await br.newContext({viewport, deviceScaleFactor: 2, isMobile: k === 'phone'}), errors = [];
-    await ctx.addInitScript(() => localStorage.setItem('lwbTaTab', 'assigned'));
+    await ctx.addInitScript(() => { localStorage.setItem('lwbTaTab', 'assigned'); localStorage.setItem('lwbTaView', 'list'); });
     await ctx.route('**/*', async r => { const q = new URL(r.request().url()); if (q.hostname !== '127.0.0.1') return r.abort();
       if (q.pathname.startsWith('/vendor/supabase-js')) return r.fulfill({contentType: 'text/javascript', body: `window.__FX=${JSON.stringify(FX)};\n${FAKE}`}); return r.continue(); });
     const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(8000);
