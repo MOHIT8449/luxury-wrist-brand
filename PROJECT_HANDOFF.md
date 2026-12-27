@@ -2,6 +2,10 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Google Search Console ownership file (27 Dec 2026)
+
+- Mohit is adding `https://luxurywristbrand.com/` (URL prefix) to Search Console with the HTML file method. `functions/_middleware.js` answers `/googleef744e75212c143c.html`; do not remove it, or Google drops the ownership.
+
 ## PO / Sales and Transport Assignment: fill the vehicle and assign (27 Dec 2026)
 
 - Mohit: wants a vehicle loading picture (from a reel) and to assign pending orders, driver and transport from it. Agreed: assigning goes in Transport Assignment; the Loading page shows the same picture, view only. Loading / counting, Gate Out and Delivered stay on their own pages.
