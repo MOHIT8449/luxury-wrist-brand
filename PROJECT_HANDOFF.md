@@ -5,6 +5,15 @@
 - Mohit: same rule as Coca-Cola. Since the slip ended (21 Dec) nobody checked the min rate of a Rajnigandha PO; 13 such POs were approved by the Sales Head.
 - `lwb_rajni_rate_ok_setup.sql` redefines `lwb_rate_po_punch`, `lwb_rate_po_route`, `lwb_rate_waiting`, `lwb_rate_approve`: a `direct_out` brand is on the normal check. Run it again after `lwb_cc_rate_limit_setup.sql`, `lwb_rate_approve_loaded_fix.sql` or `lwb_rajni_direct_out_setup.sql`. POs approved earlier are not touched. No page change. Test: `tests/cc-rate-limit`.
 
+## Two public brand pages for Google: Coca-Cola, Rajnigandha (27 Dec 2026)
+
+- Mohit: more people should find us on Google. `coca-cola-distributor-surat.html` and `rajnigandha-wholesaler-surat.html`, each with its own text, packs, reasons and FAQ (not copies: Google drops copied area pages). Look = the careers page (`data-neon="careers"`), rules in `assets/brand-page.css`.
+- Packs come from the online order catalogue (`lwb_web_catalog`, Dec 2026), written by hand, no prices. When a pack starts or stops, change the page. Facts are the home page's own.
+- One number online (Mohit, 27 Dec 2026): anyone who finds us online gets the Instagram number **92741 28015**, on home, careers, order and both new pages (call and WhatsApp). Staff names and numbers are off the home page's Contact us. Printed papers (letterhead, pallet sheet) and the WhatsApp order bot still show 92743 82694.
+- Rajnigandha page: health warning stays, trade supply only, and no tobacco item may be added (ask Mohit what the "00" packs in the catalogue are first).
+- Links: footer of home, careers and both pages; `_headers` public list; `sitemap.xml`. Order buttons open `/order?brand=...`.
+- Tests: `tests/brand-pages/brand-pages.test.mjs`.
+
 ## Order page shows in Google (27 Dec 2026)
 
 - Mohit said yes: `order.html` is a public page and was in `sitemap.xml`, but `_headers` still kept it out of Google. `/order` is now on the public list there; canonical and sitemap use `/order` (the address without `.html`, where Pages sends visitors). Staff pages, `order-entry` included, stay out of Google.
