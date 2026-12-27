@@ -28,6 +28,7 @@
 
 
 
+
 ## Android app: LWB logo on the app icon and opening screen (27 Dec 2026)
 
 - Mohit: our logo does not show in the app. The app icon and the opening (splash) picture were still the first red "LWB" placeholder; home and login already had the logo.
