@@ -1,8 +1,21 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Two public brand pages for Google: Coca-Cola, Rajnigandha (27 Dec 2026)
+
+- Mohit: more people should find us on Google. `coca-cola-distributor-surat.html` and `rajnigandha-wholesaler-surat.html`, each with its own text, packs, reasons and FAQ (not copies: Google drops copied area pages). Look = the careers page (`data-neon="careers"`), rules in `assets/brand-page.css`.
+- Packs come from the online order catalogue (`lwb_web_catalog`, Dec 2026), written by hand, no prices. When a pack starts or stops, change the page. Facts are the home page's own.
+- One number online (Mohit, 27 Dec 2026): anyone who finds us online gets the Instagram number **92741 28015**, on home, careers, order and both new pages (call and WhatsApp). Staff names and numbers are off the home page's Contact us. Printed papers (letterhead, pallet sheet) and the WhatsApp order bot still show 92743 82694.
+- Rajnigandha page: health warning stays, trade supply only, and no tobacco item may be added (ask Mohit what the "00" packs in the catalogue are first).
+- Links: footer of home, careers and both pages; `_headers` public list; `sitemap.xml`. Order buttons open `/order?brand=...`.
+- Tests: `tests/brand-pages/brand-pages.test.mjs`.
+
+## Order page shows in Google (27 Dec 2026)
+
+- Mohit said yes: `order.html` is a public page and was in `sitemap.xml`, but `_headers` still kept it out of Google. `/order` is now on the public list there; canonical and sitemap use `/order` (the address without `.html`, where Pages sends visitors). Staff pages, `order-entry` included, stay out of Google.
+
 ## Google Search Console ownership (27 Dec 2026)
 
-- Mohit is adding `https://luxurywristbrand.com/` (URL prefix) to Search Console. Ownership = the `google-site-verification` meta tag in the head of `index.html`; do not remove it. The first code (an HTML file answered by `functions/_middleware.js`) was not the one for this account and was removed the same day.
+- `https://luxurywristbrand.com/` (URL prefix) is in Search Console. Mohit first verified it with a second Gmail by mistake: that is the `google-site-verification` meta tag in the head of `index.html`. His main Gmail is meant to own it, with the HTML file answered by `functions/_middleware.js` (`GOOGLE_FILE`; believed to be the main Gmail's code, its Verify press will tell). Do not remove the main one, or Google drops the ownership. The meta tag can go once the main Gmail is verified and Mohit agrees.
 
 ## Late delivery: the Sales Head gives an update (27 Dec 2026)
 
