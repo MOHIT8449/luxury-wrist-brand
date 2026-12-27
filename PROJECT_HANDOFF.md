@@ -6,6 +6,14 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Android app: LWB logo on the app icon and opening screen (27 Dec 2026)
+
+- Mohit: our logo does not show in the app. The app icon and the opening (splash) picture were still the first red "LWB" placeholder; home and login already had the logo.
+- Android 8+: `mipmap-anydpi-v26/ic_launcher.xml` = white + `drawable/ic_launcher_front.xml` (the same `lwb_mark.xml`, 60 of 108 wide so no phone shape cuts it), also used for Android 13 themed icons. Android 7: the `mipmap-*/ic_launcher.png` files. Opening picture: `drawable-xxxhdpi/splash.png`.
+- Needs a new app version on Google Play. The icon on the Play Store page is separate: a 512x512 PNG uploaded in Play Console > Store listing (project files `app-icon/LWB-play-store-icon-512.png`).
+- The status bar bell (`ic_notification.xml`) stays: Android shows only a one-colour shape there.
+- Check: `android/tests/screens.py` saves `0-app-icon.png` from the emulator.
+
 ## Godown location as a WhatsApp photo card (26 Dec 2026)
 
 - Mohit: send the godown location with a photo; a tap on the photo opens Google Maps. A normal WhatsApp photo cannot carry a link, so the photo is the link card of `https://luxurywristbrand.com/godown`.
