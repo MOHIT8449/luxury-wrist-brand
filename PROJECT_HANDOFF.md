@@ -5,8 +5,6 @@
 - Mohit: same rule as Coca-Cola. Since the slip ended (21 Dec) nobody checked the min rate of a Rajnigandha PO; 13 such POs were approved by the Sales Head.
 - `lwb_rajni_rate_ok_setup.sql` redefines `lwb_rate_po_punch`, `lwb_rate_po_route`, `lwb_rate_waiting`, `lwb_rate_approve`: a `direct_out` brand is on the normal check. Run it again after `lwb_cc_rate_limit_setup.sql`, `lwb_rate_approve_loaded_fix.sql` or `lwb_rajni_direct_out_setup.sql`. POs approved earlier are not touched. No page change. Test: `tests/cc-rate-limit`.
 
-## Google Search Console ownership file (27 Dec 2026)
-
 ## Google Search Console ownership (27 Dec 2026)
 
 - Mohit is adding `https://luxurywristbrand.com/` (URL prefix) to Search Console. Ownership = the `google-site-verification` meta tag in the head of `index.html`; do not remove it. The first code (an HTML file answered by `functions/_middleware.js`) was not the one for this account and was removed the same day.
