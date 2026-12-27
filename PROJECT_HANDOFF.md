@@ -2,6 +2,14 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Android app: LWB logo on the app icon and opening screen (27 Dec 2026)
+
+- Mohit: our logo does not show in the app. The app icon and the opening (splash) picture were still the first red "LWB" placeholder; home and login already had the logo.
+- Android 8+: `mipmap-anydpi-v26/ic_launcher.xml` = white + `drawable/ic_launcher_front.xml` (the same `lwb_mark.xml`, 60 of 108 wide so no phone shape cuts it), also used for Android 13 themed icons. Android 7: the `mipmap-*/ic_launcher.png` files. Opening picture: `drawable-xxxhdpi/splash.png`.
+- Needs a new app version on Google Play. The icon on the Play Store page is separate: a 512x512 PNG uploaded in Play Console > Store listing (project files `app-icon/LWB-play-store-icon-512.png`).
+- The status bar bell (`ic_notification.xml`) stays: Android shows only a one-colour shape there.
+- Check: `android/tests/screens.py` saves `0-app-icon.png` from the emulator.
+
 ## Godown location as a WhatsApp photo card (26 Dec 2026)
 
 - Mohit: send the godown location with a photo; a tap on the photo opens Google Maps. A normal WhatsApp photo cannot carry a link, so the photo is the link card of `https://luxurywristbrand.com/godown`.
