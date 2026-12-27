@@ -6,9 +6,13 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Order page shows in Google (27 Dec 2026)
+
+- Mohit said yes: `order.html` is a public page and was in `sitemap.xml`, but `_headers` still kept it out of Google. `/order` is now on the public list there; canonical and sitemap use `/order` (the address without `.html`, where Pages sends visitors). Staff pages, `order-entry` included, stay out of Google.
+
 ## Google Search Console ownership (27 Dec 2026)
 
-- Mohit is adding `https://luxurywristbrand.com/` (URL prefix) to Search Console. Ownership = the `google-site-verification` meta tag in the head of `index.html`; do not remove it. The first code (an HTML file answered by `functions/_middleware.js`) was not the one for this account and was removed the same day.
+- `https://luxurywristbrand.com/` (URL prefix) is in Search Console. Mohit first verified it with a second Gmail by mistake: that is the `google-site-verification` meta tag in the head of `index.html`. His main Gmail is meant to own it, with the HTML file answered by `functions/_middleware.js` (`GOOGLE_FILE`; believed to be the main Gmail's code, its Verify press will tell). Do not remove the main one, or Google drops the ownership. The meta tag can go once the main Gmail is verified and Mohit agrees.
 
 ## PO / Sales and Transport Assignment: fill the vehicle and assign (27 Dec 2026)
 
