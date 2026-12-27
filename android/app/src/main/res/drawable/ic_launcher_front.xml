@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LWB logo for the app icon: 60 of 108 wide, so round and square phone icon shapes never cut it. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/lwb_mark"
+    android:insetLeft="22.22%" android:insetRight="22.22%"
+    android:insetTop="40.56%" android:insetBottom="40.56%" />
