@@ -3,6 +3,10 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Google Search Console ownership file (27 Dec 2026)
+
+- Mohit is adding `https://luxurywristbrand.com/` (URL prefix) to Search Console with the HTML file method. `functions/_middleware.js` answers `/googleef744e75212c143c.html`; do not remove it, or Google drops the ownership.
+
 ## PO / Sales and Transport Assignment: fill the vehicle and assign (27 Dec 2026)
 
 - Mohit: wants a vehicle loading picture (from a reel) and to assign pending orders, driver and transport from it. Agreed: assigning goes in Transport Assignment; the Loading page shows the same picture, view only. Loading / counting, Gate Out and Delivered stay on their own pages.
