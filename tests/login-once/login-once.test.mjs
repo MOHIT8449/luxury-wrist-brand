@@ -36,7 +36,7 @@ test('careers page (like vtcgroup.in/careers): departments, why work with us, ap
   const c=await read('careers.html');
   assert.equal((c.match(/class="dcard rv"/g)||[]).length,6);
   for(const s of ['id="teams"','class="perks"','class="steps"','class="cta2"','class="wrap fcols"'])assert.ok(c.includes(s),s);
-  assert.match(c,/wa\.me\/919274382694\?text=[^"]*apply%20for%20a%20job/);
+  assert.match(c,/wa\.me\/919274128015\?text=[^"]*apply%20for%20a%20job/);
   assert.equal((home.match(/href="careers\.html"/g)||[]).length,3);
   assert.match(await read('_headers'),/\/careers\.html\n  ! X-Robots-Tag/);
   assert.doesNotMatch(c,/pages\.dev/);

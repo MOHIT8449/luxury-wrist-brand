@@ -98,7 +98,7 @@ class Review(unittest.TestCase):
         self.visit("order.html")
         p = self.p
         p.fill("#name", "DEMO")
-        self.assertEqual(p.get_attribute(".catalog-help a", "href"), "tel:+919274382694")
+        self.assertEqual(p.get_attribute(".catalog-help a", "href"), "tel:+919274128015")
         p.click("#retryProducts")
         p.click('[data-step="1"]')
         self.assertEqual(p.input_value("#name"), "DEMO")
