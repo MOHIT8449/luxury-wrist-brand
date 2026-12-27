@@ -6,6 +6,10 @@
 - `po-share.js`: `SALES` has its seven different colours back; `OWN` fixes Nadim purple, Mayur brown, Bimal pink, William teal. Any other salesman still gets a colour from his name. Admin, Sales Head and the red low rate are unchanged.
 - DP files: project files `whatsapp-profile/sales-team-dp/final-white-red/`. Tests: `tests/po-share-colours`.
 
+## Google Search Console ownership file (27 Dec 2026)
+
+- Mohit is adding `https://luxurywristbrand.com/` (URL prefix) to Search Console with the HTML file method. `functions/_middleware.js` answers `/googleef744e75212c143c.html`; do not remove it, or Google drops the ownership.
+
 ## PO / Sales and Transport Assignment: fill the vehicle and assign (27 Dec 2026)
 
 - Mohit: wants a vehicle loading picture (from a reel) and to assign pending orders, driver and transport from it. Agreed: assigning goes in Transport Assignment; the Loading page shows the same picture, view only. Loading / counting, Gate Out and Delivered stay on their own pages.
