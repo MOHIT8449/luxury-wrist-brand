@@ -10,6 +10,17 @@
 - Edge Function `lwb-gate-tablet` (send, open). `gate-tablet.js` (bar, lock, checks), `erp-shell.js` / `login.html` send every other page to `gate-tablet.html`. "Add return (no bill)" is hidden on the tablet (it needs the party master): own phone.
 - Tests: `tests/gate-tablet/sql.test.mjs` (PGlite), `page.test.mjs` (Playwright).
 
+## Bank payments: another mode, all-found groups, same payment counted once (28 Dec 2026)
+
+- Mohit: (1) entered UPI but the bank has NEFT = popup to whoever entered it to change the mode; (2) three parties pay ₹25,000 the same day and three lines came = confirm all three, two lines for three entries = all wait; (3) the same payment entered by two people counts once, and entering an amount already entered that day asks first.
+- `lwb_bank_reco_setup.sql`:
+  - `lwb_bank_claim_auto_do` now works on groups: waiting bank payments (`lwb_payment_claims`) that fit exactly the same open lines, as many payments as lines, no other waiting payment or ERP entry (`lwb_bank_line_entry_waits`) fits them, none is a possible double entry (`lwb_payment_claim_twice` = `lwb_payment_claim_same` + another person's waiting entry of the same party + amount within a day), none is the runner's own. All of a group or none (one subtransaction). Old one-line rule = group of one.
+  - Another mode: `lwb_bank_claim_mode_hints` (one payment, no line of its own mode, exactly one line of the other kind in that kind's window, nothing else wants it). The creator gets bell `PAYMENT_CLAIM_MODE` once (`lwb_payment_claim_mode_told`). `lwb_payment_claim_hints()` for the page, `lwb_payment_claim_set_mode(id, mode)` (creator or checker; note keeps "Mode X changed to Y by …"; then runs the claim auto as Admin, so it is confirmed at once).
+  - Staff entries (`lwb_bank_reco_scan` part B): `clear` also for a full group of different parties (same lines, as many entries as lines), and never while a waiting bank payment (`lwb_bank_claim_windows`) fits the line.
+  - `lwb_pay_same_day(party, amount, date)`: payments of that party + amount on that paid day (a receipt split over modes counts as its total) and waiting bank payments.
+- Pages: `bank-payments.html` (🔁 hint + Change to NEFT / UPI button, ⚠ Double entry? line, "Already entered" popup before sending), `party-pay.js` (`LWBPartyPay.sameDay`, before saving a Party payment; `noSame` skips), `tally-payment.js` (bill payment), `erp-operations-notifications.js` (bell type).
+- Tests: `tests/payment-claim` test 14, `tests/bank-statement/bank-reco.test.mjs` test 8. Screenshots: `screenshots/bank-mode-group-twice/`.
+
 ## Viha margin when the party pays before loading (28 Dec 2026)
 
 - A Viha PO paid before loading: the bill was closed, but the margin (loaded cases x gap) was 0 at that time and stayed in the party's advance, shown as due and advance together.

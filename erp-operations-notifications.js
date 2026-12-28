@@ -94,6 +94,7 @@
   [/^PAYMENT_CLAIM_NEW$/,"🏦","act","Payment to confirm","Check"],
   [/^PAYMENT_CLAIM_OK$/,"✅","ok","Payment confirmed",""],
   [/^PAYMENT_CLAIM_NO$/,"❌","bad","Payment rejected","Open"],
+  [/^PAYMENT_CLAIM_MODE$/,"🔁","act","Change the payment mode","Open"],
   [/^ACC_BANK_REJECTED$/,"❌","bad","Bank entry rejected",""],
   [/^ACC_CASHIER_/,"💼","info","Today's cashier",""],
   [/^ACC_CASH_HANDOVER$/,"💵","act","Cash handover","Check"],
