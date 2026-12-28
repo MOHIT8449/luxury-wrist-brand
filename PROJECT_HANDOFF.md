@@ -1,5 +1,12 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Old POs with the payment collected = Delivered (28 Dec 2026)
+
+- Mohit: POs of earlier days whose payment is already collected must show Delivered by themselves, no button.
+- `lwb_paid_delivered_auto_setup.sql`: `lwb_paid_deliver_sweep()`, once on install and every 10 minutes (cron `lwb_paid_deliver_sweep`). Loaded before today, sent out, bill paid (difference up to Rs 500 and 2% counts, stays in Outstanding), last money after loading. Self Pickup: sent out + paid. Mark = `lwb_admin_order_marks` DELIVERED, `marked_by_role` AUTO, name "Payment received". Today's vehicles are left to the Cashier. After Admin's Undo Delivered a PO is never marked by itself again (`lwb_paid_deliver_skip`).
+- `lwb_out_day`: a PO delivered before the gate pressed Out counts on its real day. On 28 Dec the gate pressed Out for 48 POs delivered 21 to 26 Dec, and the Dashboard list asked for them again.
+- Tests: `tests/vehicle-return/paid-auto.test.mjs`, `vehicle-return.test.mjs`.
+
 ## Payment entered = Delivered (28 Dec 2026)
 
 - Mohit: when the driver is back and the cashier enters the party's payment against the bill, the PO is delivered. No separate step, with or without the app; Delivered first, then settle, in one place.
@@ -60,6 +67,17 @@
 ## Google Search Console ownership (27 Dec 2026)
 
 - `https://luxurywristbrand.com/` (URL prefix) is in Search Console. Mohit first verified it with a second Gmail by mistake: that is the `google-site-verification` meta tag in the head of `index.html`. His main Gmail is meant to own it, with the HTML file answered by `functions/_middleware.js` (`GOOGLE_FILE`; believed to be the main Gmail's code, its Verify press will tell). Do not remove the main one, or Google drops the ownership. The meta tag can go once the main Gmail is verified and Mohit agrees.
+
+## Late delivery: the Sales Head gives an update (27 Dec 2026)
+
+- Mohit: a delivery that leaves the godown is done the same day; the rare one that stays open must come to the Sales Head as a task + popup, and he says what happened.
+- `lwb_late_delivery_ask_setup.sql`: open POs come from the busy-vehicle rule (`lwb_load_open_all` need DELIVERY = OUT, `lwb_load_busy_all` = LOADED, not marked Out). Limit in `lwb_late_dlv_rule`: OUT = 8 AM the next day (the Cashier answers the same evening first, see Payment entered = Delivered; for 8 PM the same day set out_days 0, out_time 20:00), LOADED = 8 PM the next day; a start after 8 PM counts as the next day. Mohit said go live (28 Dec) without choosing the time; these are Claude's defaults. POs with no vehicle are not asked.
+- Owner: Sales Head who made the PO, else the salesman's head (`lwb_rate_ask_head`), else Admin.
+- Answers in `lwb_late_dlv_updates`: Delivered (date), On the way, Shop closed, Coming back, Not sent yet (LOADED only); all but Delivered carry the day to ask again (max 7 days).
+- Delivered does not close the PO (rule of 30 Nov: driver / Admin, Cashier on Vehicle Return). Admin gets the same popup: Confirm = `lwb_admin_mark_order` with the date given; Not delivered = the Sales Head is asked again.
+- Tasks `LATE_DELIVERY` / `LATE_DELIVERY_OK` through `lwb_task_auto_put`, own cron `lwb_late_delivery_tasks` every 10 minutes, and after each save. Open button = `dashboard.html?late=1`.
+- `late-delivery.js` (loaded by `erp-shell.js`): 8 AM - 10 PM IST, Later = 15 minutes, waits while another popup is open.
+- Tests: `tests/late-delivery` (`SHOTS=<folder>` saves pictures).
 
 ## PO / Sales and Transport Assignment: fill the vehicle and assign (27 Dec 2026)
 
