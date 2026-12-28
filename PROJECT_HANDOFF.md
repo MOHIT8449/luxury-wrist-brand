@@ -2,6 +2,12 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Out for delivery: "Vehicle back?" on every vehicle (28 Dec 2026)
+
+- Mohit (voice): the cashier must confirm for each vehicle that went out whether it is back, with a clear Mark Delivered button.
+- `cash-out.js`: each open vehicle shows **Vehicle back?** with **Yes, back** (POs ticked, Mark Delivered) and **Not back** (reason, as before). After Yes the PO stays in To update as "delivered, money due" until Collect or Credit. Payment on a PO still marks it Delivered by itself.
+- `lwb_payment_delivered_setup.sql`: `lwb_out_back(ids)` (Admin / Cashier); `lwb_vret_deliver_core` got `p_credit` (false here: the money is still asked).
+
 ## Rajnigandha runs exactly like Coca-Cola (28 Dec 2026)
 
 - Mohit: nothing separate for Rajnigandha; approval, transport, loading, loaded, delivery as Coca-Cola. This ends the 21 Dec "Transport = Out for delivery" flow.
