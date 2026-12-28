@@ -1,6 +1,6 @@
 /* Pending tasks side column (Mohit, 11 Dec 2026): the main Dashboard (only there, Mohit 19 Dec 2026) shows its pending tasks in a column
-   on the right (wide screen) or as a card on top (phone). Admin / Sales Head also see the team (who has the
-   most late tasks). Data: lwb_tasks (RLS) + lwb_task_center (lwb_task_center_setup.sql).
+   on the right (computer) or as one small strip (tablet, phone). Everyone opens on his own tasks; a person with a
+   team below him has a "My team" tab; only Admin sees everybody (Mohit, 28 Dec 2026; lwb_task_team_scope_setup.sql). Data: lwb_tasks (RLS) + lwb_task_center (lwb_task_center_setup.sql).
    <script src="task-side.js" data-main="#dashboard"></script> */
 (function(){
   const me_=document.currentScript,SEL=(me_&&me_.dataset.main)||".erp-main";
@@ -24,10 +24,16 @@
   .tks-none{font-size:12.5px;color:#5c718b;padding:6px 0}
   .tks-more{display:none}
   body.tks-on #taskAlert a.tk-al[href="tasks.html"],body.tks-on #taskAlert a.tk-al.team,body.tks-on #taskBtn{display:none!important}
-  @media(max-width:1299px){
+  .tks:not(.all) .tks-l>.tks-i:nth-child(n+6){display:none}.tks.open:not(.all) .tks-l>.tks-i:nth-child(n+6){display:grid}
+  .tks:not(.all) .tks-more{display:block;border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--erp-red,#102846);padding:4px 0;cursor:pointer}
+  .tks:not(.all) .tks-i b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+  @media(max-width:1299px){.tks-wrap{grid-template-columns:minmax(0,1fr) 252px}}
+  @media(max-width:999px){
     .tks-wrap{grid-template-columns:minmax(0,1fr)}.tks{order:-1;position:static;max-height:none;margin-bottom:10px}
-    .tks-l>.tks-i:nth-child(n+5){display:none}.tks.open .tks-l>.tks-i:nth-child(n+5){display:grid}
-    .tks-more{display:block;border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--erp-red,#102846);padding:4px 0;cursor:pointer}
+  }
+  @media(min-width:761px) and (max-width:999px){   /* the phone strip is in lwb-app.css (.la-open) */
+    .tks h4,.tks-mini{cursor:pointer}
+    .tks:not(.show)>:is(.tks-seg,.tks-l,.tks-more,.tks-all){display:none}.tks:not(.show) .tks-mini{margin-bottom:0}
   }`;
   const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const today=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
@@ -43,9 +49,10 @@
     if(!document.getElementById("tksCss")){const s=document.createElement("style");s.id="tksCss";s.textContent=CSS;document.head.appendChild(s)}
     const wrap=document.createElement("div"),body=document.createElement("div");wrap.className="tks-wrap";body.className="tks-body";
     [...main.children].forEach(c=>{if(c.tagName!=="SCRIPT"&&c.tagName!=="STYLE")body.appendChild(c)});
-    aside=document.createElement("aside");aside.className="tks";aside.id="taskSide";aside.innerHTML='<div class="tks-none">Loading tasks…</div>';
+    aside=document.createElement("aside");aside.className="tks"+(role==="admin"?" all":"");aside.id="taskSide";aside.innerHTML='<div class="tks-none">Loading tasks…</div>';
     wrap.append(body,aside);main.appendChild(wrap);document.body.classList.add("tks-on");
-    aside.addEventListener("click",e=>{const b=e.target.closest("[data-tks]");if(b){seg=b.dataset.tks;draw();return}
+    aside.addEventListener("click",e=>{if(e.target.closest("h4,.tks-mini")){aside.classList.toggle("show");return}
+      const b=e.target.closest("[data-tks]");if(b){seg=b.dataset.tks;draw();return}
       if(e.target.closest(".tks-more"))aside.classList.toggle("open"),draw()});
     return true;
   }
@@ -56,10 +63,12 @@
       const q=[C.from("lwb_tasks").select("id,title,due_date,priority,status,assigned_by_name,auto_key,ref_type,checklist,parent_id").eq("assigned_to",uid).in("status",["OPEN","IN_PROGRESS"]).order("due_date").limit(300),
         C.from("lwb_tasks").select("id",{count:"exact",head:true}).eq("assigned_to",uid).eq("status","DONE").gte("done_at",start),
         C.from("lwb_tasks").select("id,title,due_date,status,assigned_to_name").eq("assigned_by",uid).neq("assigned_to",uid).in("status",["OPEN","IN_PROGRESS"]).order("due_date").limit(300)];
-      if(role==="admin"||role==="manager")q.push(C.rpc("lwb_task_center",{p_days:7}));
+      if(["admin","manager","warehouse"].includes(role))q.push(C.rpc("lwb_task_center",{p_days:7}));
       const [a,b,g,t]=await Promise.all(q);
       mine=a.error?[]:a.data||[];doneToday=b.error?0:b.count||0;given=g.error?[]:g.data||[];team=t&&!t.error?t.data:null;
-      if(!seg)seg=team?"team":"mine";
+      // Not Admin: the team tab is only the people below; nobody below = no team tab.
+      if(team&&role!=="admin"){const P=(team.people||[]).filter(p=>p.id!==uid);team=P.length?{...team,people:P}:null}
+      if(!seg||(seg==="team"&&!team))seg=team&&role==="admin"?"team":"mine";
       draw();
     }catch(e){if(aside)aside.innerHTML='<div class="tks-none">Tasks could not load.</div>'}
     busy=false;
@@ -77,7 +86,7 @@
     const n=isTeam?tl:mine.length,o=isTeam?to:mineLate,dn=isTeam?td:doneToday;
     let h='<h4>📋 '+(isTeam?"Team pending":"My tasks")+'<span class="sp"></span><span class="cnt'+(n?"":" ok")+'">'+n+"</span></h4>"+
       '<div class="tks-mini"><div style="background:#fff4dc"><b style="color:#b26b00">'+n+'</b><small>Pending</small></div><div style="background:#fdecec"><b style="color:#c62828">'+o+'</b><small>Overdue</small></div><div style="background:#e5f5ec"><b style="color:#13824a">'+dn+"</b><small>Done today</small></div></div>";
-    const segs=[];if(team)segs.push(["team","Team"]);segs.push(["mine","Mine "+mine.length]);if(given.length)segs.push(["given","Given by me "+given.length]);
+    const segs=[["mine","Mine "+mine.length]];if(team&&role==="admin")segs.unshift(["team","Team"]);else if(team)segs.push(["team","My team "+T.reduce((s,p)=>s+p.pending,0)]);if(given.length)segs.push(["given","Given by me "+given.length]);
     if(segs.length>1)h+='<div class="tks-seg">'+segs.map(([k,t])=>'<button type="button" data-tks="'+k+'" class="'+(seg===k?"on":"")+'">'+esc(t)+"</button>").join("")+"</div>";
     let list="";
     if(isTeam){
@@ -92,7 +101,7 @@
     }
     h+='<div class="tks-l">'+list+"</div>";
     const cnt=(list.match(/class="tks-i"/g)||[]).length;
-    if(cnt>4)h+='<button type="button" class="tks-more">'+(aside.classList.contains("open")?"Show less":"Show all "+cnt)+"</button>";
+    if(cnt>5)h+='<button type="button" class="tks-more">'+(aside.classList.contains("open")?"Show less":"Show all "+cnt)+"</button>";
     h+='<a class="tks-all" href="tasks.html'+(team?"?view=ov":"")+'">'+(team?"📊 Task Center →":"All my tasks →")+"</a>";
     aside.innerHTML=h;
   }
