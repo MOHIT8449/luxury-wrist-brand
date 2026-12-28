@@ -82,7 +82,7 @@ body.erp-compact .modalbody .actions button{flex:1 1 auto}
 .sl-all{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;font-weight:700;font-size:13.5px;margin:0}
 .sl-bar select{width:auto;min-width:0;max-width:150px;flex:0 1 150px;margin:0}
 .sl-bar button{flex:0 0 auto;white-space:nowrap}
-@media(max-width:700px){.sl-bar{padding:8px;gap:6px}.sl-all{white-space:nowrap}.sl-bar button{padding-left:10px;padding-right:10px}.sl-bar select{font-size:14px!important;padding-left:8px!important}}
+@media(max-width:700px){.sl-q{display:none}.sl-bar{padding:8px;gap:6px}.sl-all{white-space:nowrap}.sl-bar button{padding-left:10px;padding-right:10px}.sl-bar select{font-size:14px!important;padding-left:8px!important}}
 .sl-pick{display:inline-flex;vertical-align:middle;margin:0 8px 0 0;padding:4px}
 
 /* Godown Manager: Sales (loading) / Purchase (unloading) tabs. */
@@ -531,7 +531,7 @@ if(visible)pickAllIds=visible.filter(canPick).map(o=>o.id);
 const n=picked.size,all=pickAllIds.length>0&&pickAllIds.every(id=>picked.has(id));
 $('pickBar').hidden=!pickAllIds.length&&!n;
 $('pickAll').checked=all;$('pickAll').indeterminate=!all&&n>0;
-$('pickCount').textContent=n?n+' PO · '+fmt(orders.filter(o=>picked.has(o.id)).reduce((t,o)=>t+number(o.total_qty),0)):'Select all '+pickAllIds.length;
+$('pickCount').innerHTML=n?n+' PO<span class="sl-q"> · '+fmt(orders.filter(o=>picked.has(o.id)).reduce((t,o)=>t+number(o.total_qty),0))+' qty</span>':'Select all '+pickAllIds.length;
 $('pickLoad').disabled=!n||saving;$('pickLoad').textContent='✅ Loaded'+(n?' ('+n+')':'');
 }
 async function pickLoaded(){

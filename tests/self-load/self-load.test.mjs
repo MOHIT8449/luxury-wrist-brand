@@ -91,7 +91,7 @@ for (const k of ['web', 'phone']) test('Loading & Dispatch on ' + k, async () =>
   assert.equal(await p.locator('[data-pick]').count(), 3, 'the Coca-Cola PO of another is not there');
   assert.ok(await p.locator('#pickLoad').isDisabled()); assert.equal(await p.inputValue('#pickFrom'), 'Rajnigandha');
   await p.check(`[data-pick="${oid(0)}"]`); await p.check(`[data-pick="${oid(1)}"]`);
-  assert.match(await p.innerText('#pickCount'), /2 PO · 540/); assert.match(await p.innerText('#pickLoad'), /Loaded \(2\)/);
+  assert.match(await p.innerText('#pickCount'), k === 'web' ? /^2 PO · 540 qty$/ : /^2 PO$/); assert.match(await p.innerText('#pickLoad'), /Loaded \(2\)/);
   if (process.env.SHOTS) { await p.locator('#pickBar').scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.screenshot({path: `${process.env.SHOTS}/pick-${k}.png`}); }
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
   await p.evaluate(() => { window.confirm = async () => true; }); await p.click('#pickLoad');
