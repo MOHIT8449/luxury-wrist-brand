@@ -133,10 +133,8 @@ BEGIN
     v_txt := p_src || ' · ' || CASE WHEN v_bill IS NULL THEN 'bill not made'
                                     ELSE 'paid Rs ' || rtrim(to_char(v_paid,'FM999999990.##'),'.') || ' of Rs ' || rtrim(to_char(v_bill,'FM999999990.##'),'.') END
              || coalesce(' · ' || v_note, '');
-    BEGIN
-      UPDATE public.orders SET status = 'delivered' WHERE id = v_id;
-    EXCEPTION WHEN check_violation THEN NULL;  -- the live status list has no 'delivered': the mark still counts
-    END;
+    -- orders.status is not touched: the live status list has no 'delivered', and lwb_orders_step_role_guard stops
+    -- everybody but Admin and the driver from setting it (28 Dec 2026, the Cashier could not save). The mark is Delivered.
     INSERT INTO public.lwb_admin_order_marks(order_id, kind, mark_date, old_status, note, marked_by, marked_by_name, marked_by_role)
     VALUES (v_id, 'DELIVERED', v_today, v_st, left(v_txt, 300), auth.uid(), v_me, upper(p_role));
     -- whoever marks it here has seen what was paid: the rest is on credit

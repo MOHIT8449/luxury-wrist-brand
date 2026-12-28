@@ -43,6 +43,10 @@ await db.query(`insert into user_profiles values($1,'Mohit','admin',true,null),(
   [ids.admin,ids.accounts,ids.manager,ids.driver,ids.cashier,ids.vishal]);
 // Vishal is a Sales Head login with the Cashier page ticked (as on the live database).
 await db.query(`insert into lwb_user_page_access(user_id,extra) values($1,'{accounts-dashboard.html#cash,credit-note.html}'),($2,'{credit-note.html}')`,[ids.vishal,ids.manager]);
+// the live guard on orders.status: only the driver / Admin may set delivered (28 Dec 2026: it stopped the Cashier)
+await db.exec("CREATE FUNCTION public.lwb_active_role() RETURNS text LANGUAGE sql STABLE AS $$ SELECT lower(role) FROM public.user_profiles WHERE id=auth.uid() AND active $$");
+{const g=await readFile(new URL('../../lwb_po_step_roles_setup.sql',import.meta.url),'utf8'),i=g.indexOf('CREATE OR REPLACE FUNCTION public.lwb_orders_step_role_guard()'),e='EXECUTE FUNCTION public.lwb_orders_step_role_guard();';
+  await db.exec(g.slice(i,g.indexOf(e)+e.length))}
 await db.exec(await readFile(new URL('../../lwb_vehicle_return_setup.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../../lwb_payment_delivered_setup.sql',import.meta.url),'utf8'));
 

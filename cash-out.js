@@ -96,7 +96,7 @@
     if(panel)return;
     find="";tab="todo";panel=document.createElement("div");panel.className="co-p";
     panel.innerHTML='<div class="co-d" role="dialog" aria-modal="true" aria-label="Out for delivery"><div class="co-h"><div><h2>🚚 Out for delivery</h2><small></small></div><button type="button" data-cox aria-label="Close">✕</button></div><div class="co-t"></div>'+
-      '<div class="co-f"><input type="search" placeholder="🔍 Vehicle, party or PO" aria-label="Find a vehicle, party or PO" autocomplete="off"></div><div class="co-l"></div></div>';
+      '<div class="co-f" data-nosuggest><input type="search" placeholder="🔍 Vehicle, party or PO" aria-label="Find a vehicle, party or PO" autocomplete="off"></div><div class="co-l"></div></div>';
     document.body.append(panel);document.body.style.overflow="hidden";document.addEventListener("keydown",onEsc,true);
     panel.querySelector("input").oninput=e=>{find=e.target.value;list()};
     panel.onclick=e=>{const b=e.target.closest("button");
