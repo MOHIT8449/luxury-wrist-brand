@@ -1197,13 +1197,8 @@
     .track-card .modal-footer[hidden] {display:none}
     .track-card .modal-footer a.btn {text-decoration:none}
     .track-modal .bill-card {width:min(460px,100%)}
-    .status.rate-wait {background:#fff1dc;color:#9a5b00;margin-top:3px}
-    .track-modal .rate-card {width:min(760px,100%)}
-    .rate-card table {width:100%;min-width:0;border-collapse:collapse;font-size:13px}
-    .rate-card th,.rate-card td {padding:6px 8px;border-bottom:1px solid #eef1f5;text-align:right;white-space:nowrap}
-    .rate-card th:first-child,.rate-card td:first-child {text-align:left;white-space:normal}
-    .rate-card th {background:#f5f7fa;font-size:11.5px}
-    .rate-card tr.low td {background:#fdecef}
+    .low-po {display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#fde4e4;color:#c8102e;font-size:11px;font-weight:800;white-space:nowrap}
+    .low-po:empty {display:none}
     /* PO popup: a SKU line below the min rate is red (6 Nov, Mohit) */
     #itemsBody tr.rate-low td {background:#fde4e4!important}
     #itemsBody tr.rate-low td:first-child {box-shadow:inset 4px 0 0 #c8102e}
@@ -1229,11 +1224,6 @@
     }
     #itemsFoot td {font-weight:700;background:#f5f6f8;border-top:2px solid #ffb385;padding:7px 6px;white-space:nowrap}
     #itemsBody tr.rate-low {background:#fde4e4!important;border-color:#e89a9a!important}
-    .rate-card .low-tag {color:#c8102e;font-weight:800;font-size:11px;margin-left:6px}
-    .rate-card .ok {color:#13824a;font-weight:700} .rate-card .warn {color:#b26a00;font-weight:700}
-    .rate-card .rate-sub {color:#667;font-size:12.5px;margin:0 0 8px}
-    .rate-card .rate-scroll {overflow-x:auto}
-    @media (max-width:600px){.rate-card .hide-m{display:none}.rate-card table{table-layout:fixed;font-size:12px}.rate-card th:first-child,.rate-card td:first-child{width:38%}.rate-card th,.rate-card td{padding:6px 4px;white-space:normal}.rate-card .low-tag{display:block;margin:0}}
     .bill-info {background:#f6f7f9;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.5;margin-bottom:12px}
     .bill-form {display:grid;gap:10px}
     .bill-form[hidden] {display:none}
@@ -1646,7 +1636,7 @@
 <script src="dial-book.js?v=20261201a" defer></script>
 <script src="erp-list.js"></script>
 <script src="erp-colfilter.js?v=20261219fb"></script>
-<script src="sku-rank.js?v=20261206s"></script><script src="po-share.js?v=20261206s"></script>
+<script src="sku-rank.js?v=20261206s"></script><script src="po-share.js?v=20261228lr"></script>
 <script src="dup-note.js?v=20261126d"></script>
 <script src="excel-io.js"></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
@@ -2004,24 +1994,6 @@
         <a class="btn btn-light sp-link" href="sheet-pallet.html">Ledger</a>
         <button class="btn btn-light" onclick="closeSp()">Cancel</button>
         <button class="btn btn-green" id="spSave" onclick="saveSp()">Save</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Coca-Cola PO with a rate below the minimum: Admin only presses Approve (lwb_cc_rate_limit_setup.sql) -->
-  <div class="modal track-modal" id="rateModal" onclick="if(event.target===this)closeRateOk()">
-    <div class="modal-card track-card rate-card">
-      <div class="modal-header">
-        <h3 id="rateTitle">Rate below min</h3>
-        <button class="close-btn" onclick="closeRateOk()" aria-label="Close">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p class="rate-sub" id="rateSub"></p>
-        <div class="rate-scroll" id="rateBody"></div>
-      </div>
-      <div class="modal-footer" style="justify-content:flex-end">
-        <button class="btn btn-light" onclick="closeRateOk()">Back</button>
-        <button class="btn btn-green" id="rateOkBtn" onclick="approveRateOk()">✔ Approve</button>
       </div>
     </div>
   </div>
@@ -2602,7 +2574,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const findParam=new URLSearchParams(location.search).get('find');
     if(findParam){const sb=document.getElementById('searchBox');if(sb){sb.value=findParam.slice(0,80);pickStatusFilter('all')}const u=new URL(location.href);u.searchParams.delete('find');history.replaceState(null,'',u)}
     const rateId=new URLSearchParams(location.search).get('rate');
-    if(rateId){if(rateWait.has(rateId))openRateOk(rateId);else showMessage('This PO is not waiting for a rate OK any more.','success');}
+    if(rateId&&orders.some(o=>o.id===rateId))reviewOrder(rateId); // links of the old "rate below min" bells
     // Just saved on PO Entry (?saved=<id>): this PO first in the list, highlighted (Mohit, 18 Nov 2026).
     const savedParam=new URLSearchParams(location.search).get('saved');
     if(savedParam){
@@ -2705,7 +2677,7 @@ async function loadOrders() {
     const listRows = window.ERPOrderDays ? await ERPOrderDays.filter(db, [...byId.values()]) : [...byId.values()];
     orders = ERPRecent.sort(listRows);
     orderFill.clear();
-    await Promise.all([loadDeliveredOrders(), brandPick() ? loadItemsFor(orders.map(o => o.id)) : null, loadDrafts(), loadRateWait(),
+    await Promise.all([loadDeliveredOrders(), brandPick() ? loadItemsFor(orders.map(o => o.id)) : null, loadDrafts(), loadSaleMin(),
       window.LWBDup ? LWBDup.pending(db).then(d => { dupNotes = d || []; }) : null]);
 
     fillColumnFilters();
@@ -4152,6 +4124,26 @@ async function loadRoiPo(pageOrders) {
     const id = w.dataset.roi; if (!roiPo.has(id)) return;
     w.innerHTML = roiBadge(id); const tr = w.closest("tr"); if (tr) tr.classList.add("row-roi");
   });
+}
+// "Low rate" badge next to the party (Mohit, 28 Dec 2026): a line is below the min rate of the day the PO was made.
+// Only a highlight. Admin / Sales Head (the RPC gives others nothing). lowPo: order id -> {less, lines}.
+const lowPo = new Map(), lowAsked = new Set();
+function lowBadge(id) {
+  const r = lowPo.get(id);
+  return r ? `<span class="low-po" title="${escapeHtml("Sold below the minimum rate\n" + r.lines.map(l => l.sku + ": ₹" + formatNumber(l.rate) + " (min ₹" + formatNumber(l.min) + ")").join("\n"))}">Low rate −₹${formatNumber(r.less)}</span>` : "";
+}
+async function loadLowPo(pageOrders) {
+  const ids = pageOrders.map(o => o.id).filter(id => id && !lowAsked.has(id));
+  if (!ids.length) return;
+  ids.forEach(id => lowAsked.add(id));
+  try {
+    for (let i = 0; i < ids.length; i += 400) {
+      const r = await db.rpc("lwb_rate_low", { p_ids: ids.slice(i, i + 400) });
+      if (r.error) return;
+      (r.data || []).forEach(x => lowPo.set(x.id, x));
+    }
+  } catch (e) { return; }
+  document.querySelectorAll("#ordersArea [data-low]").forEach(w => { w.innerHTML = lowBadge(w.dataset.low); });
 }
 // 🖨 badge next to the PO no.: printed N times; red when the PO lines changed after the last print.
 function printBadge(id) {
@@ -5880,7 +5872,7 @@ function renderOrders() {
             </td>
 
             <td class="c-cust">
-              ${window.LWBDial?LWBDial.lead("PARTY",order.customer_name,order.customer_name,escapeHtml(order.customer_name || "-")):escapeHtml(order.customer_name || "-")}<span class="roi-w" data-roi="${order.id}">${roiBadge(order.id)}</span>${dupBadge(order)}${cashBuyerLine(order)}${vihaTag(order)}
+              ${window.LWBDial?LWBDial.lead("PARTY",order.customer_name,order.customer_name,escapeHtml(order.customer_name || "-")):escapeHtml(order.customer_name || "-")}<span class="roi-w" data-roi="${order.id}">${roiBadge(order.id)}</span><span data-low="${order.id}">${lowBadge(order.id)}</span>${dupBadge(order)}${cashBuyerLine(order)}${vihaTag(order)}
             </td>
 
             <td class="c-sp" data-label="Sales person">
@@ -5919,7 +5911,6 @@ ${CAN_PAY ? `            <td class="c-pay" data-label="Party Due" data-pay="${or
               ${!isCancelled(order) ? `<button class="btn btn-light btn-track" title="Copy order image for WhatsApp (no order no.). Phone: downloads it." aria-label="Copy order image" onclick="LWBPoShare.quick(db,'${order.id}')">${LWBPoShare.ICON}</button>` : ""}
               ${spButtonFor(order) && !isSlipBrandOrder(order) ? `<button class="btn btn-light" title="Pallet / Sheet given to party and returned" onclick="openSp('${order.id}')">▦<span class="lbl-long"> Pallet</span></button>` : ""}
               ${CAN_BILL && canMakeBill(order) ? `<span class="mkb" data-mkb="${order.id}">${makeBillBtn(order)}</span>` : ""}
-              ${IS_ADMIN && rateWait.has(order.id) ? `<button class="btn btn-green" title="Rate below min: check and approve" onclick="openRateOk('${order.id}')">₹ Rate OK</button>` : ""}
               ${poPrintAllowed(order) ? `<button class="btn btn-light" title="Print PO" onclick="printPoFromList('${order.id}')">🖨 PO</button>` : ""}
               ${TAX_BILL && printAllowed(order) && !isSlipBrandOrder(order) ? `<button class="btn btn-light" title="Print tax invoice (Tally layout)" onclick="taxBillPrint('${order.id}', this)">🖨 Bill</button>` : ""}
               ${eligibleForPoPrint(order) && !VIEW_ONLY ? `<button class="btn btn-green" title="Driver / Vehicle / Godown Manager"
@@ -5941,6 +5932,7 @@ ${CAN_PAY ? `            <td class="c-pay" data-label="Party Due" data-pay="${or
   loadOrderLines(pageOrders);
   loadListExtras(pageOrders);
   loadRoiPo(pageOrders);
+  loadLowPo(pageOrders);
   if (CAN_PAY) ensurePartyDue();
   renderSelBar();
 
@@ -7454,56 +7446,19 @@ let CAN_SP=false; // Admin / Sales Head / Accounts / Godown: pallet / sheet give
 let CAN_MARK=false; // Admin only (30 Nov 2026): mark Loaded / Delivered by hand
 let PO_ROLE=""; // admin / manager / warehouse / accounts
 const MARK_KEY="warehouse-orders.html#mark"; // in the user's hidden list = turned off (Manage Users > Pages)
-// Rate below the minimum (lwb_cc_rate_limit_setup.sql; r.slip = an older Rajnigandha PO, goods already gone, shown to
-// Admin only as the ₹ Rate OK button): POs waiting for Admin's rate OK, and the min rate by SKU.
-let rateWait=new Map(), saleMin=null, rateOrderId=null;
+// Min rate by SKU. A rate below it is only highlighted, nobody has to OK it (lwb_rate_highlight_only_setup.sql, 28 Dec 2026).
+let saleMin=null;
 const rateKey=n=>String(n||"").trim().toUpperCase();
-async function loadRateWait(){
-  if(VIEW_ONLY)return;
-  try{
-    if(!saleMin){const {data,error}=await db.rpc("lwb_sale_rates");saleMin=new Map(error?[]:(data||[]).filter(x=>x.min_rate!=null).map(x=>[rateKey(x.sku_key),Number(x.min_rate)]));}
-    const {data,error}=await db.rpc("lwb_rate_waiting");
-    rateWait=new Map(error?[]:(data||[]).map(r=>[r.order_id,r]));
-  }catch(e){rateWait=new Map();}
+async function loadSaleMin(){
+  lowPo.clear();lowAsked.clear();
+  if(VIEW_ONLY||saleMin)return;
+  try{const {data,error}=await db.rpc("lwb_sale_rates");saleMin=new Map(error?[]:(data||[]).filter(x=>x.min_rate!=null).map(x=>[rateKey(x.sku_key),Number(x.min_rate)]));}
+  catch(e){saleMin=null;}
 }
 // SKU lines of this PO below the minimum rate (no landing here).
 function belowMinItems(items){
   return (items||[]).filter(it=>{const m=saleMin&&saleMin.get(rateKey(it.sku_name));return m!=null&&(Number(it.rate)||0)<m;})
     .map(it=>({sku:it.sku_name,rate:Number(it.rate)||0,min:saleMin.get(rateKey(it.sku_name))}));
-}
-function openRateOk(id){
-  const r=rateWait.get(id);if(!r)return;
-  rateOrderId=id;
-  const rs=v=>"₹"+(Number(v)||0).toLocaleString("en-IN",{maximumFractionDigits:2});
-  const see=r.lines.some(l=>l.landing!=null);
-  document.getElementById("rateTitle").textContent="PO "+(r.order_no||"")+(r.brand?" · "+r.brand:"");
-  document.getElementById("rateSub").textContent=[r.party,r.sales_person?"by "+r.sales_person:"",formatDate(r.order_date||r.requested_at),r.transportation].filter(Boolean).join(" · ");
-  let q=0,amt=0,land=0,pf=0;
-  const rows=r.lines.map(l=>{
-    const low=l.min_rate!=null&&Number(l.rate)<Number(l.min_rate),per=l.landing!=null?Number(l.rate)-Number(l.landing):null;
-    q+=Number(l.qty)||0;amt+=(Number(l.qty)||0)*Number(l.rate);if(per!=null){land+=(Number(l.qty)||0)*Number(l.landing);pf+=(Number(l.qty)||0)*per;}
-    const cls=per==null?"":per<=0||low?"warn":"ok";
-    return '<tr'+(low?' class="low"':'')+'><td>'+escapeHtml(l.sku)+(low?'<span class="low-tag">Below min</span>':'')+'</td><td>'+formatNumber(l.qty)+'</td><td>'+rs(l.rate)+'</td><td>'+(l.min_rate!=null?rs(l.min_rate):"-")+'</td>'+
-      (see?'<td class="hide-m">'+(l.landing!=null?rs(l.landing):"-")+'</td><td class="hide-m '+cls+'">'+(per!=null?rs(per):"-")+'</td><td class="'+cls+'">'+(per!=null?rs(per*(Number(l.qty)||0)):"-")+'</td>':'')+'</tr>';
-  }).join("");
-  document.getElementById("rateBody").innerHTML='<table><thead><tr><th>SKU</th><th>CS</th><th>Given ₹</th><th>Min ₹</th>'+
-    (see?'<th class="hide-m">Landing ₹</th><th class="hide-m">Profit/CS</th><th>Profit</th>':'')+'</tr></thead><tbody>'+rows+
-    '<tr><th>Total</th><th>'+formatNumber(q)+'</th><th>'+rs(amt)+'</th><th></th>'+(see?'<th class="hide-m">'+rs(land)+'</th><th class="hide-m"></th><th class="'+(pf>0?"ok":"warn")+'">'+rs(pf)+'</th>':'')+'</tr></tbody></table>';
-  document.getElementById("rateOkBtn").hidden=!r.can_approve;
-  document.getElementById("rateModal").classList.add("show");
-}
-function closeRateOk(){document.getElementById("rateModal").classList.remove("show");rateOrderId=null;}
-async function approveRateOk(){
-  const id=rateOrderId,r=rateWait.get(id);if(!r)return;
-  const btn=document.getElementById("rateOkBtn");btn.disabled=true;
-  try{
-    const {error}=await db.rpc("lwb_rate_approve",{p_order_id:id});
-    if(error)throw error;
-    closeRateOk();
-    showMessage("PO "+(r.order_no||"")+(r.slip?" rate approved.":" approved. Assign transport next."),"success");
-    await loadOrders();
-  }catch(e){alert("Could not approve: "+(e.message||e));}
-  finally{btn.disabled=false;}
 }
 const lateEditable=o=>Boolean(o)&&CAN_HEAD&&poAllocationLocked(o)&&!isDeliveredOrder(o);
 const canEditItems=o=>Boolean(o)&&!VIEW_ONLY&&(isPending(o)||(eligibleForPoPrint(o)&&!poAllocationLocked(o))||lateEditable(o));
@@ -7588,6 +7543,8 @@ async function approveOrder(opts={}) {
   const approving=isPending(selectedOrder);
   if (approving&&selectedOrder.reapprove_from&&!IS_ADMIN){alert('This PO was edited after approval. Only Admin can approve it again.');return false;}
   if (!poItemsValid()) return false;
+  // Rate below the minimum: said in the question, never stopped (Mohit, 28 Dec 2026).
+  const low=approving?belowMinItems(selectedItems):[];
   // GST / Cash bill: whoever approves (Sales Head / Admin) is asked in a popup every time (Mohit, 28 Nov 2026).
   let btNew = null, btDefault = false;
   if (approving && hasBillType(selectedOrder)) {
@@ -7595,7 +7552,7 @@ async function approveOrder(opts={}) {
     const r = await LWBBillType.choose({
       title: "GST or Cash bill?",
       html: '<div class="lbt-sum"><b>' + escapeHtml(o.order_no || "") + "</b> · " + escapeHtml(o.customer_name || "") +
-        " · <b>" + formatMoney(calculateApprovalTotals().amount) + "</b> · " + selectedItems.length + " SKU</div>",
+        " · <b>" + formatMoney(calculateApprovalTotals().amount) + "</b> · " + selectedItems.length + " SKU" + low.map(x => '<div style="width:100%;color:#c8102e;font-weight:700">Low rate: ' + escapeHtml(x.sku) + " ₹" + formatNumber(x.rate) + " (min ₹" + formatNumber(x.min) + ")</div>").join("") + "</div>",
       note: o.bill_note, current: o.bill_type_set_by ? o.bill_type : null, def: o.bill_type, canDefault: true
     });
     if (!r) return false;
@@ -7608,16 +7565,8 @@ async function approveOrder(opts={}) {
     pushOk = await LWBPush.approveCheck(selectedOrder);
     if (pushOk === false) return false;
   }
-  // Rate below the minimum: a Sales Head's approval sends the PO to Admin for a rate OK (database rule).
-  const low=approving&&!IS_ADMIN?belowMinItems(selectedItems):[];
-  if(low.length){
-    const list=low.map(x=>x.sku+" ₹"+x.rate+" (min ₹"+x.min+")").join("\n");
-    if(rateWait.has(selectedOrder.id)){alert("This PO is already waiting for Admin rate OK.\n\n"+list+"\n\nRaise the rate to the minimum to approve it yourself.");return false;}
-    if(!await confirm("Rate below the minimum:\n"+list+"\n\nThe PO goes to Admin for a rate OK. After Admin approves it, assign transport as usual.",
-      {title:"Send to Admin for rate OK",ok:"Send to Admin"}))return false;
-  }
-  if (!opts.quiet && !low.length && !btNew && !pushOk && !await confirm(approving
-    ? 'Approve '+selectedOrder.order_no+' with '+selectedItems.length+' SKU(s)?'
+  if (!opts.quiet && !btNew && !pushOk && !await confirm(approving
+    ? 'Approve '+selectedOrder.order_no+' with '+selectedItems.length+' SKU(s)?'+(low.length?'\n\nLow rate:\n'+low.map(x=>x.sku+' ₹'+x.rate+' (min ₹'+x.min+')').join('\n'):'')
     : 'Save changes to approved PO '+selectedOrder.order_no+' ('+selectedItems.length+' SKU)?')) return false;
   const btn=document.getElementById('approveOrderBtn');
   btn.classList.remove("lwb-confirmed");
@@ -7667,11 +7616,6 @@ async function approveOrder(opts={}) {
     // Reload the order so newly added SKU lines get their ids (a second save must not add them again).
     const id=selectedOrder.id;
     await loadOrders();
-    if(approving&&rateWait.has(id)){
-      closeModal();
-      showMessage("PO "+(orders.find(o=>o.id===id)?.order_no||"")+" sent to Admin for rate OK (rate below the minimum).","success");
-      return true;
-    }
     await reviewOrder(id);
     if (approving && !opts.quiet && reviewReady && selectedOrder?.id === id && isApproved(selectedOrder)) {
       btn.classList.add("lwb-confirmed");
@@ -7874,7 +7818,7 @@ function statusBadge(order) {
           ? status.replace(/_/g, " ")
           : "pending"
       )}
-    </span>${rateWait.has(order.id) && !rateWait.get(order.id).slip ? '<span class="status rate-wait" title="Rate below min: waiting for Admin rate OK">Wait Admin ₹ OK</span>' : ""}
+    </span>
   `;
 
 }

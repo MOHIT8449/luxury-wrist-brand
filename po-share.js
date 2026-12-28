@@ -60,7 +60,7 @@
       y+=rowH});
     [["TOTAL QTY",fmt(T.cases)+" case"+(hasPal?" ("+fmt(r2(T.pallet))+" pallet)":"")],["TOTAL AMOUNT","₹ "+fmt(T.amount)],["WEIGHT",fmt(T.weight)+" KG"]]
       .forEach(([a,b])=>{cell(0,0,y,BLUE,a,INK,true,"c");cell(1,3,y,PALE,b,INK,true,"c");y+=rowH});
-    if(low){cell(0,3,y,RED,"RATE BELOW MIN: "+low+" LINE"+(low>1?"S":"")+" (ADMIN OK NEEDED)","#fff",true,"c");y+=rowH}
+    if(low){cell(0,3,y,RED,"RATE BELOW MIN: "+low+" LINE"+(low>1?"S":"")+"","#fff",true,"c");y+=rowH}
     return cv;
   }
 
