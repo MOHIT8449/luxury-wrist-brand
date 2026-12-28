@@ -25,7 +25,9 @@ const shot = (p, n) => process.env.SHOTS ? p.screenshot({path: `${process.env.SH
 for (const [name, width, height] of [['phone', 390, 1240], ['web', 1366, 800]]) test(`made bills are not typed again; Cash Sale bill typed at the gate (${name})`, async () => {
   const {p, ctx, errors} = await open(b, srv.base, 'gate-pass.html', fx(), {width, height, query: '?tab=out', scale: process.env.SHOTS ? 2 : 1});
   const go = p.locator('[data-veh="GJ05AB1234"] [data-a=out]'), text = () => p.locator('#view').innerText();
-  assert.doesNotMatch(await text(), /3701|3702/, 'the number of Accounts is not shown');
+  assert.match(await text(), /3701[\s\S]*3702/, 'the made bill number is shown, nothing to type (Mohit, 28 Dec 2026)');
+  assert.match((await p.locator('#hero').innerText()).replace(/\s+/g, ' '), /Pending out for delivery 1 vehicle ready · 3 PO · 1 PO waiting 2/);
+  assert.match(await text(), /GJ05AB1234[\s\S]*waiting, cannot go yet[\s\S]*GJ05CD5678/i, 'vehicles that can go come first');
   assert.equal(await p.locator('tr.gp-bl').count(), 1, 'boxes only for the Cash Sale PO without a bill');
   assert.match(await text(), /Cash Sale · enter bill/); assert.match(await text(), /Bill pending/);
   assert.ok(await go.isDisabled(), 'Cash Sale bill not typed yet');
@@ -48,6 +50,13 @@ test('only made bills on the vehicle: Out for delivery at once', async () => {
   assert.equal(await p.locator('tr.gp-bl').count(), 0); assert.ok(await go.isEnabled());
   await go.click(); await p.waitForTimeout(300);
   assert.deepEqual((await calls(p, 'lwb_gate_out_bills'))[0].p_bills, {});
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test('the big button opens the pending list from any other tab', async () => {
+  const {p, ctx, errors} = await open(b, srv.base, 'gate-pass.html', fx(), {width: 390, height: 844, query: '?tab=gst'});
+  assert.equal(await p.locator('[data-a=out]').count(), 0); await p.click('#hero');
+  assert.equal(await p.locator('[data-a=out]').count(), 1); assert.ok(await p.locator('#entry, #refresh').last().isVisible(), 'title buttons stay on the page');
   assert.deepEqual(errors, []); await ctx.close();
 });
 

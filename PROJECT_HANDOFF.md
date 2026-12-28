@@ -1,5 +1,12 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Gate Pass: Pending out for delivery first, one press per vehicle (28 Dec 2026)
+
+- Mohit (voice): Out for delivery is what the gate person does most all day, so it must stand out: a "Pending out for delivery" option that lists every waiting vehicle, each sent with a single click. Preview approved the same day. Goes live together with "bill entered only once" below (was PR 989).
+- `gate-dash.js`: big orange button on top of the holder's Dashboard (vehicles in state GATE), opens `gate-pass.html?tab=out`. Always today's count, also when Yesterday / Last 7 days is picked.
+- `gate-pass.html`: the same button (`#hero`) replaces the Out tab; the other six tabs are one row. On the Out list the number boxes are hidden, on phone the page title row (Damage, Gate entry, Refresh) is below the list. Vehicles that can go come first, latest loaded on top; then "Waiting, cannot go yet".
+- The bill number is now shown to the gate person (nothing is matched any more, so nothing to hide). Server rules unchanged: loaded, bill made, quantity OK, driver picked, not out already; Trip OTP as before; ↩ takes it back.
+
 ## Gate Pass: bill entered only once; Cash Sale bill at the gate (Mohit, 24 Dec 2026)
 
 - Mohit: the Cashier enters bill number + amount and the gate person was asked to type them again. Decision card (24 Dec): only for Cash Sale may the gate enter a missing bill.
@@ -7,33 +14,6 @@
 - Lost on purpose: the paper bill is no longer compared with Accounts at the gate for made bills (`lwb_gate_bill_check` / `_tell` stay for old pages).
 - `gate-pass.html`: boxes only for a Cash Sale PO without a bill ("Cash Sale · enter bill"); Out for delivery is enabled at once when every bill is made.
 - Tests: `tests/gate-bill/bill-once.test.mjs` (PGlite), `page.test.mjs` updated (Playwright).
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 ## App login: Forgot password / First time open their form (28 Dec 2026)
 
