@@ -1,8 +1,10 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 323, "date": "2026-12-28", "roles": ["admin", "accounts", "cashier"], "page": "party-billing.html",
+    {"id": 324, "date": "2026-12-28", "roles": ["admin", "accounts", "cashier"], "page": "party-billing.html",
      "en": {"t": "Bills to make: remove an old PO from the list", "d": "Admin opens a loaded PO and taps Remove from this list. Stock, outstanding and the PO do not change. Removed (number) above the list shows them, with Put back. 16 old November POs of Shree Jagdish Trader are removed."}},
+    {"id": 323, "date": "2026-12-28", "roles": ["cashier", "accounts", "admin"], "page": "accounts-dashboard.html",
+     "en": {"t": "Delivered by the driver stays in To update", "d": "In Out for delivery, a PO the driver marks Delivered stays in To update until the Cashier presses Payment or Credit. Two POs of today that had left the list are back."}},
     {"id": 322, "date": "2026-12-28", "roles": ["cashier", "accounts", "admin"], "page": "accounts-dashboard.html",
      "en": {"t": "Out for delivery: button next to Party payment, and bill no.", "d": "On the Accounts pages the wide strip is gone. Out for delivery is one more button in the same row as Party payment and Cash In, with the number still to update. In the list each PO also shows its Tally bill number. POs delivered before now are Delivered with the balance in Outstanding, not asked again."}},
     {"id": 321, "date": "2026-12-28", "roles": ["cashier", "accounts", "admin"], "page": "accounts-dashboard.html",

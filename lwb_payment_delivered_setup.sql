@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS public.lwb_out_rule (id integer PRIMARY KEY DEFAULT 1
 INSERT INTO public.lwb_out_rule(id, from_day) VALUES (1, (now() AT TIME ZONE 'Asia/Kolkata' - interval '4 hours')::date) ON CONFLICT (id) DO NOTHING;
 -- Goods delivered before the two-button list went live are not asked: Delivered, the money stays in Outstanding (Mohit,
 -- 28 Dec 2026: "I started today, the old ones are delivered, show them delivered"). Set once, on the first run.
+-- Delivered by the driver alone is still asked: the PO stays in To update until the Cashier has the bill (Mohit, same day).
 ALTER TABLE public.lwb_out_rule ADD COLUMN IF NOT EXISTS closed_until timestamptz;
 UPDATE public.lwb_out_rule SET closed_until = now() WHERE id = 1 AND closed_until IS NULL;
 ALTER TABLE public.lwb_out_rule ENABLE ROW LEVEL SECURITY;
@@ -280,7 +281,8 @@ BEGIN
     SELECT p.*,
       CASE WHEN p.open THEN NOT (p.answer IS NOT NULL AND p.answer <> 'CREDIT' AND p.ans_day >= v_day)
            WHEN upper(coalesce(p.delivery_status,'')) = 'NOT_DELIVERED' AND p.marked_at IS NULL THEN false
-           WHEN coalesce(least(p.marked_at, p.rep_at), p.out_at) < v_old THEN false   -- old: Delivered, rest in Outstanding
+           -- old: Delivered, rest in Outstanding. Not when only the driver pressed Delivered: his money still comes to the Cashier
+           WHEN CASE WHEN p.kind = 'VEH' THEN p.marked_at ELSE coalesce(least(p.marked_at, p.rep_at), p.out_at) END < v_old THEN false
            ELSE NOT (p.credit OR (p.paid > 0 AND public.lwb_out_new_money(p.id, p.made_at)) OR (p.amount IS NOT NULL AND p.amount - p.paid <= CASE WHEN p.paid > 0 THEN greatest(0.5, least(500, p.amount * 0.02)) ELSE 0.5 END)) END AS todo
     FROM p)
   SELECT coalesce(jsonb_agg(jsonb_build_object(
