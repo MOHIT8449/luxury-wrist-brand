@@ -5,6 +5,13 @@
 - Mohit: same rule as Coca-Cola. Since the slip ended (21 Dec) nobody checked the min rate of a Rajnigandha PO; 13 such POs were approved by the Sales Head.
 - `lwb_rajni_rate_ok_setup.sql` redefines `lwb_rate_po_punch`, `lwb_rate_po_route`, `lwb_rate_waiting`, `lwb_rate_approve`: a `direct_out` brand is on the normal check. Run it again after `lwb_cc_rate_limit_setup.sql`, `lwb_rate_approve_loaded_fix.sql` or `lwb_rajni_direct_out_setup.sql`. POs approved earlier are not touched. No page change. Test: `tests/cc-rate-limit`.
 
+## Gate Pass Dashboard: Add purchase (28 Dec 2026)
+
+- Mohit (voice): the gate person has two main jobs, Pending out for delivery and the purchase vehicles that come in. Second big button below the first: "+ Add purchase" with four boxes (invoice number, vehicle number, driver name, driver mobile) and today's count.
+- `lwb_gate_purchase_in_setup.sql`: table `lwb_gate_purchase_in`, `lwb_gate_purchase_in_list / _add / _remove` (today's holder or Admin adds; Sales Head may read). Driver name and mobile are optional, so a vehicle is never stopped by them; a vehicle that came before fills its last driver. Same invoice + vehicle twice is refused. One line in the gate register.
+- It is not a purchase bill: no stock, no amount, Goods Inward is unchanged. "Bill made" = the same invoice number exists in Goods Inward.
+- `gate-dash.js` (`purin` screen). Tests: `tests/gate-dash/purchase-in.test.mjs`, `page.test.mjs`.
+
 ## Gate Pass: Pending out for delivery first, one press per vehicle (28 Dec 2026)
 
 - Mohit (voice): Out for delivery is what the gate person does most all day, so it must stand out: a "Pending out for delivery" option that lists every waiting vehicle, each sent with a single click. Preview approved the same day. Goes live together with "bill entered only once" below (was PR 989).
