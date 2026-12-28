@@ -164,3 +164,13 @@ test('old Luxury bill moved to Viha: due on both sides, no Viha bill, no margin,
   await receive('SHOP TWO',4100,[x]);assert.equal(+(await one('SELECT lwb_order_tally_due($1) d',[x])).d,0);assert.equal(+(await split()).claim,c0);
   b=await book();assert.ok(b.payments.some(p=>p.party==='SHOP TWO'&&+p.amount===4100&&p.in==='LUXURY'));assert.equal(+b.old[0].amount,4100);
 });
+test('money received before loading: the margin becomes a claim when the PO is loaded',async()=>{
+  await db.exec("INSERT INTO lwb_customer_master(id,customer_name,is_active,is_cash_sale,party_type,billed_by) VALUES (u('p4'),'SHOP FOUR',true,false,'WS','VIHA')");
+  const run=async()=>{const c0=+(await split()).claim,x=await po('SHOP FOUR',[['COLA',10,410]]);await tally(x,'T-EARLY'+c0,4050);
+    const r=await receive('SHOP FOUR',4100,[x]);assert.equal(+r.margin,0);await loadPo(x);return [+(await split()).claim-c0,x]};
+  const sql=await readFile(new URL('../../lwb_viha_late_margin_fix.sql',import.meta.url),'utf8');
+  assert.equal((await run())[0],0,'before the fix');
+  await db.exec(sql);const m=await src();await db.exec(sql);assert.equal(await src(),m,'safe to run again');
+  const [c,x]=await run();assert.equal(c,100,'this PO and the one stuck before the fix');assert.equal(+(await one('SELECT lwb_viha_margin_left($1) l',[x])).l,0);
+  assert.equal(+(await one('SELECT lwb_order_tally_due($1) d',[x])).d,0);
+});
