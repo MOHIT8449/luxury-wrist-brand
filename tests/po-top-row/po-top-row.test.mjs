@@ -14,13 +14,15 @@ test("search still filters; the title menu opens the Dashboard and the switch go
   assert.equal(await p.locator("#ordersArea .po-row").count(),1);await p.fill("#searchBox","");
   await p.click(".pofk-mbtn");await p.click('.pofk-fly a:has-text("PO Dashboard")');
   assert.ok(await p.isVisible("#poSummary"));await p.click('.po-top .po-view [data-view="list"]');assert.ok(await p.isVisible("#poListView"));await close()});
-test("Coca-Cola picked: Rajnigandha waiting for transport is counted; a tap picks the brand and opens those POs",opt,async()=>{
-  const {p,close}=await open(b,s.url);assert.match(await p.textContent(".po-tab.other"),/Rajnigandha Transport\s*4/);
-  await p.click(".po-tab.other");await p.waitForFunction(()=>brandPick()==="rj"&&document.querySelectorAll("#ordersArea .po-row").length===4);
-  assert.equal(await p.locator(".po-tab.other").count(),0);assert.equal(await p.inputValue("#statusFilter"),"approved");
-  assert.equal(await p.locator('#ordersArea .po-row button:has-text("Transport")').count(),4);await close();
-  const all=await open(b,s.url,{brand:""});assert.equal(await all.p.locator(".po-tab.other").count(),0);await all.close();
-  const acc=await open(b,s.url,{role:"accounts"});assert.equal(await acc.p.locator(".po-tab.other").count(),0);await acc.close()});
+test("One Transport tab for every brand: no separate Rajnigandha button; All brands counts both together",opt,async()=>{
+  const row=p=>p.evaluate(()=>({tabs:document.getElementById("poTabs").textContent,n:+[...document.querySelectorAll("#poTabs .po-tab")].find(x=>x.getAttribute("onclick").includes("'approved'")).querySelector("b").textContent}));
+  const cc=await open(b,s.url),rj=await open(b,s.url,{brand:"rj"}),all=await open(b,s.url,{brand:""});
+  const [c,r,a]=[await row(cc.p),await row(rj.p),await row(all.p)];
+  for(const x of [c,r,a])assert.doesNotMatch(x.tabs,/Rajnigandha/i);
+  assert.equal(r.n,4);assert.equal(a.n,c.n+r.n);
+  await all.p.evaluate(()=>pickStatusFilter("approved"));await all.p.waitForTimeout(300);
+  assert.equal(await all.p.locator('#ordersArea .po-row button:has-text("Transport")').count(),a.n);
+  await cc.close();await rj.close();await all.close()});
 test("Track shows the driver and vehicle of an old Rajnigandha slip, nothing for Coca-Cola",opt,async()=>{
   const {p,close}=await open(b,s.url,{brand:"",T:data()});
   const r=await p.evaluate(async()=>{const old=db.rpc;db.rpc=(f,a)=>f==="lwb_quick_slip_get"?Promise.resolve({data:{slip_at:"2026-12-10T06:00:00Z",driver_name:"TEST <DRIVER>",vehicle_no:"GJ05AB1234"},error:null}):old(f,a);
