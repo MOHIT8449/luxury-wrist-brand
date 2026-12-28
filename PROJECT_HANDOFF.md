@@ -10,6 +10,12 @@
 - Edge Function `lwb-gate-tablet` (send, open). `gate-tablet.js` (bar, lock, checks), `erp-shell.js` / `login.html` send every other page to `gate-tablet.html`. "Add return (no bill)" is hidden on the tablet (it needs the party master): own phone.
 - Tests: `tests/gate-tablet/sql.test.mjs` (PGlite), `page.test.mjs` (Playwright).
 
+## Viha margin when the party pays before loading (28 Dec 2026)
+
+- A Viha PO paid before loading: the bill was closed, but the margin (loaded cases x gap) was 0 at that time and stayed in the party's advance, shown as due and advance together.
+- `lwb_viha_late_margin_fix.sql` changes `lwb_viha_sync_trg()`: when margin is left on the PO, `lwb_viha_apply` runs after loading. Run again after `lwb_viha_billing_setup.sql`.
+- Test: last one in `tests/viha-billing`.
+
 ## Low rate: only a highlight, no Admin OK (28 Dec 2026)
 
 - Mohit (voice): a PO below the min rate must be made and approved as any other PO, only marked as sold at a low rate. LXY-01625 (Rajnigandha, 1 rupee below min) was stopped after "Rajnigandha runs exactly like Coca-Cola" went live the same day; from 21 Dec until then the Sales Head could approve such POs. This ends the 2 Nov Admin rate OK for every brand (Coca-Cola had no min rate set).
