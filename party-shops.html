@@ -11,10 +11,11 @@
   <script src="erp-shell.js?v=20261222one"></script>
   <script src="party-loc-confirm.js?v=20261222five"></script>
   <script src="sales-common.js"></script>
+  <script src="party-map.js?v=20261228pm"></script>
   <style>
     /* Mohit (22 Dec 2026, voice): every salesman saves the location and a shop photo of his own parties while standing at
        the shop, so the driver gets the way straight there and never has to save it (lwb_party_shop_task_setup.sql). */
-    .ps-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+    .ps-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}.ps-kpis[hidden]{display:none}
     .ps-kpi{background:#fff;border:1px solid var(--erp-line);border-radius:8px;padding:8px 12px}
     .ps-kpi span{display:block;font-size:12px;color:var(--erp-muted)}
     .ps-kpi b{display:block;font-size:22px;line-height:1.2}.ps-kpi b small{font-size:13px;color:var(--erp-muted);font-weight:600}
@@ -106,21 +107,21 @@
 <body class="lwb-v2">
   <div id="loading" class="status">Checking account access...</div>
   <main id="page" class="erp-main" hidden>
-    <div class="erp-pagehead"><h1>📍 Shop Location + Photo</h1></div>
+    <div class="erp-pagehead"><h1 id="ttl">📍 Shop Location + Photo</h1></div>
     <div class="ps-kpis" id="kpis"></div>
     <section class="ps-card" id="progCard" hidden>
       <h2><span>Progress, salesman-wise</span><button type="button" class="sl-btn small" id="give">🔔 Give task</button></h2>
       <table class="ps-prog" id="prog"></table>
     </section>
-    <div class="ps-tabs" id="tabs"><button type="button" data-tab="saved">📷 Saved shops</button><button type="button" data-tab="pending">📍 Pending</button><button type="button" data-tab="pickup">🏭 Godown pickup</button></div>
+    <div class="ps-tabs" id="tabs"><button type="button" data-tab="map">🗺 Party map</button><button type="button" data-tab="saved">📷 Saved shops</button><button type="button" data-tab="pending">📍 Pending</button><button type="button" data-tab="pickup">🏭 Godown pickup</button></div>
     <div class="ps-acts">
       <input id="q" type="search" placeholder="Search party, code, area" autocomplete="off" aria-label="Search">
       <select id="sm" hidden aria-label="Salesman"></select>
       <button type="button" class="sl-btn ghost" id="refresh">Refresh</button>
     </div>
-    <section class="ps-card"><div class="ps-chips" id="chips" hidden></div><div id="list">Loading...</div></section>
+    <section class="ps-card"><div class="ps-chips" id="chips" hidden></div><div id="lists"><div id="mapBox" hidden></div><div id="list">Loading...</div></div></section>
     <div class="ps-sel" id="selBar" hidden><b id="selN" aria-live="polite"></b><button type="button" class="sl-btn ghost" id="selClear">Clear</button><button type="button" class="sl-btn" id="selGo">🏭 Godown pickup</button></div>
-    <p class="sl-note">Open this page on your phone when you are at the shop. Pin the location at the door where goods are unloaded, take the photo and press Save. The party leaves the list. Parties that collect from the godown are in the Godown pickup tab and need no location. They come back to Pending by themselves at their next delivery.</p>
+    <p class="sl-note" id="note">Open this page on your phone when you are at the shop. Pin the location at the door where goods are unloaded, take the photo and press Save. The party leaves the list. Parties that collect from the godown are in the Godown pickup tab and need no location. They come back to Pending by themselves at their next delivery.</p>
   </main>
   <script>
     const S=LWBSales,{client,el,esc,fmt}=S;
@@ -139,7 +140,7 @@
         '<div class="ps-kpi" role="button" tabindex="0" data-go="TODAY"><span>Done today<i>View ›</i></span><b>'+fmt(today)+"</b></div>";
       const w=saved.filter(x=>x.status==="WAITING").length;
       el("tabs").querySelectorAll("button").forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);
-        b.textContent=b.dataset.tab==="pickup"?"🏭 Godown pickup · "+fmt(pickup.length):b.dataset.tab==="saved"?"📷 Saved shops · "+fmt(saved.length)+(w?" ("+fmt(w)+" to confirm)":""):"📍 Pending · "+fmt(rows.length)});
+        b.textContent=b.dataset.tab==="map"?"🗺 Party map":b.dataset.tab==="pickup"?"🏭 Godown pickup · "+fmt(pickup.length):b.dataset.tab==="saved"?"📷 Saved shops · "+fmt(saved.length)+(w?" ("+fmt(w)+" to confirm)":""):"📍 Pending · "+fmt(rows.length)});
     }
     function drawProg(){
       el("progCard").hidden=!head;if(!head)return;
@@ -197,9 +198,9 @@
       el("selN").textContent=fmt(picked.size)+(picked.size===1?" party":" parties")+" selected";
     }
     // One party. kind: "" = pending, "pickup" = collects from the godown.
-    function row(x,kind){
+    function row(x,kind,plain){   // plain = no tick box (Party map)
       const m=String(x.mobile||"").replace(/\D/g,"").slice(-10),id=esc(x.customer_id),on=picked.has(x.customer_id),undo=kind&&x.marked&&head;
-      return '<div class="ps-row'+(on&&!kind?" sel":"")+'">'+(head&&!kind?'<label class="ps-ck"><input type="checkbox" data-pick="'+id+'"'+(on?" checked":"")+' aria-label="Select '+esc(x.customer_name)+'"></label>':"")+
+      return '<div class="ps-row'+(on&&!kind?" sel":"")+'">'+(head&&!kind&&!plain?'<label class="ps-ck"><input type="checkbox" data-pick="'+id+'"'+(on?" checked":"")+' aria-label="Select '+esc(x.customer_name)+'"></label>':"")+
         '<div class="who"><b>'+esc(x.customer_name)+"</b><small>"+esc([x.customer_code,all?x.area||x.city:"",kind&&all?x.owner_name||OFFICE:"",x.address].filter(Boolean).join(" · "))+"</small>"+
         (kind?'<span class="ps-tag pk">'+(x.marked?"Marked"+(x.marked_by?" by "+esc(x.marked_by):"")+(x.marked_at?" · "+esc(when(x.marked_at)):""):"Every PO is Self Pickup")+"</span>":
           (x.need_loc?'<span class="ps-tag">No location</span>':"")+(x.need_photo?'<span class="ps-tag">No photo</span>':""))+"</div>"+
@@ -214,8 +215,20 @@
         (L.length?part("Marked as Godown pickup",L.filter(x=>x.marked))+part("Automatic",L.filter(x=>!x.marked)):
           '<div class="ps-none"><span style="color:var(--erp-muted)">'+(pickup.length?"No party matches.":"No Godown pickup party yet.")+"</span></div>");
     }
+    // Party map (Mohit, 28 Dec 2026): every party by taluka, from its saved location (party-map.js). Same search and salesman filter.
+    function drawMap(){
+      el("chips").hidden=true;el("list").innerHTML="";
+      const hit=hitOf(),on=saved.filter(x=>x.status!=="REJECTED"&&x.lat!=null&&x.lng!=null),has=new Set(on.map(x=>x.id));
+      LWBPartyMap.show({box:el("mapBox"),all,leaflet:loadLeaflet,row:(x,pk)=>row(x,pk?"pickup":"",true),
+        saved:on.filter(x=>hit({customer_name:x.party,customer_code:x.code,area:x.area,city:x.city,address:x.address,owner_id:x.owner_id})),
+        rest:rows.concat(pickup.map(x=>({...x,pickup:true}))).filter(x=>!has.has(x.customer_id)&&hit(x))});
+    }
     function draw(){
+      const m=tab==="map";
+      el("mapBox").hidden=!m;el("kpis").hidden=m;el("note").hidden=m;if(m)el("progCard").hidden=true;else drawProg();
+      el("ttl").textContent=m?"🗺 Party Map":"📍 Shop Location + Photo";
       selBar();
+      if(m){drawMap();return}
       if(tab==="saved"){drawSaved();return}
       if(tab==="pickup"){drawPickup();return}
       el("chips").hidden=true;
@@ -248,18 +261,19 @@
       rows=r.data||[];prog=p.data||[];saved=Array.isArray(v.data)?v.data:[];pickup=Array.isArray(k.data)?k.data:[];
       picked.forEach(id=>{if(!rows.some(x=>x.customer_id===id))picked.delete(id)});
       // Admin / Sales Head open on Saved shops, a salesman on his pending list.
-      if(!tab)tab=location.hash==="#saved"||(head&&saved.length)?"saved":"pending";
+      if(!tab)tab=location.hash==="#map"?"map":location.hash==="#saved"||(head&&saved.length)?"saved":"pending";
       if(all){
         const cur=el("sm").value;
         el("sm").innerHTML='<option value="">All salesmen</option>'+prog.map(x=>'<option value="'+esc(x.person_id||"none")+'">'+esc(x.person_name||OFFICE)+"</option>").join("");
         el("sm").value=[...el("sm").options].some(o=>o.value===cur)?cur:"";
       }
-      kpis();drawProg();draw();
+      kpis();draw();
     }
 
     // ---- Save sheet: 1 pin the location, 2 photo, landmark (optional), Save. Only what is missing is asked. ----
     let sheet=null;
-    function leaflet(){
+    // Not named "leaflet": the library puts its own window.leaflet there and would replace this function.
+    function loadLeaflet(){
       if(window.L)return Promise.resolve();
       return new Promise((ok,bad)=>{const l=document.createElement("link"),s=document.createElement("script");
         l.rel="stylesheet";l.href="assets/leaflet/leaflet.css";s.src="assets/leaflet/leaflet.js";s.onload=ok;s.onerror=bad;document.head.append(l,s)});
@@ -349,7 +363,7 @@
           gps('Location pinned, accuracy <b class="g">± '+s.fix.acc+" m</b>. Check the pin on the map.");
           s.pin=s.fix;$("#stLoc").classList.add("ok");$("#stLoc em").textContent="✓ Pinned";$("#pin").textContent="↻ Pin again";$("#pin").classList.add("ghost");ready();
           try{
-            await leaflet();if(sheet!==s||!s.pin)return;
+            await loadLeaflet();if(sheet!==s||!s.pin)return;
             $("#psMap").hidden=false;if(s.map)s.map.remove();
             s.map=L.map($("#psMap"),{scrollWheelZoom:false,zoomControl:false}).setView([s.pin.lat,s.pin.lng],17);
             L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(s.map);
@@ -392,7 +406,7 @@
       // Ticked for another role (Manage Users > Pages, e.g. a Godown Manager): sees and saves every party, but gives no task and confirms nothing.
       head=all&&["admin","manager"].includes(me.realRole);
       el("sm").hidden=!all;
-      el("list").addEventListener("click",e=>{const b=e.target.closest("[data-open]"),x=b&&[...rows,...pickup].find(r=>r.customer_id===b.dataset.open);if(x)openSheet(x)});
+      el("lists").addEventListener("click",e=>{const b=e.target.closest("[data-open]"),x=b&&[...rows,...pickup].find(r=>r.customer_id===b.dataset.open);if(x)openSheet(x)});
       LWBPartyLoc.use(client);
       const setTab=t=>{tab=t;more=60;kpis();draw()};
       el("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab)});
@@ -401,12 +415,12 @@
       el("prog").addEventListener("click",e=>{const a=e.target.closest("[data-chip]");if(a){e.preventDefault();jump(a.dataset.chip,a.dataset.who)}});
       el("kpis").addEventListener("click",e=>{const k=e.target.closest("[data-go]");if(k)jump(k.dataset.go)});
       el("kpis").addEventListener("keydown",e=>{const k=e.target.closest("[data-go]");if(k&&(e.key==="Enter"||e.key===" ")){e.preventDefault();jump(k.dataset.go)}});
-      el("list").addEventListener("change",e=>{const c=e.target.closest("[data-pick]");if(!c)return;
+      el("lists").addEventListener("change",e=>{const c=e.target.closest("[data-pick]");if(!c)return;
         picked[c.checked?"add":"delete"](c.dataset.pick);c.closest(".ps-row").classList.toggle("sel",c.checked);selBar()});
       el("selClear").onclick=()=>{picked.clear();draw()};
       el("selGo").onclick=async()=>{const b=el("selGo");b.disabled=true;try{await markPickup([...picked],true)}finally{b.disabled=false}};
-      el("list").addEventListener("click",async e=>{const b=e.target.closest("[data-unpick]");if(b){b.disabled=true;try{await markPickup([b.dataset.unpick],false)}finally{b.disabled=false}}});
-      el("list").addEventListener("click",e=>{
+      el("lists").addEventListener("click",async e=>{const b=e.target.closest("[data-unpick]");if(b){b.disabled=true;try{await markPickup([b.dataset.unpick],false)}finally{b.disabled=false}}});
+      el("lists").addEventListener("click",e=>{
         if(e.target.closest("[data-more]")){more+=60;draw();return}
         if(e.target.closest("[data-tosaved]")){chip="";setTab("saved");return}
         const u=e.target.closest("[data-sback]"),ux=u&&saved.find(y=>y.id===u.dataset.sback);if(ux){LWBPartyLoc.sendBack(ux);return}
