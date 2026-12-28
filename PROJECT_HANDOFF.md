@@ -13,7 +13,9 @@
 ## Out for delivery button on the Accounts pages (28 Dec 2026)
 
 - Mohit (voice): the Cashier must see the Out for delivery button inside Accounts too, not go back to the Dashboard each time.
-- `accounts-dashboard.html` and `party-billing.html`: `#cashOut` below `#hubActs`, `LWBCashOut.mount(node, client, role, {slim: true, onChange: load})`. Same people and same list as on the Dashboard. Slim never opens by itself at 7 PM; Hand over cash already stops until 0.
+- `accounts-dashboard.html` and `party-billing.html`: one more button inside `#hubActs`, right after Party payment, with the number still to update (`LWBCashOut.mount(#hubActs, client, role, {slim: true, onChange: load})`; `drawActs` in `acc-hub.js` calls `LWBCashOut.icon()` after each redraw). First built as a full width strip; Mohit wanted a button like Party payment, not a strip. Phone: 7 buttons = two rows of 4. Same people and list as on the Dashboard. Each PO line in the list shows its Tally bill number (`bill_no`), and the search finds it. A PO already delivered says "✓ Delivered" (was "delivered, money due"). It never opens by itself at 7 PM here; Hand over cash already stops until 0.
+- Old POs (Mohit, same day): goods already delivered when this went live are not asked, they are Delivered and the money is in Outstanding. `lwb_out_rule.closed_until` (set once on the first run), used in `lwb_out_day`. A PO delivered after that is asked Payment / Credit once.
+- `erp-shell.js`: `vaOn` was used in the live refresh block but defined in another one, so after each save `announce()` stopped with an error (since #1005): "Part of this page did not open", and other people's open pages did not refresh. Defined there too.
 
 ## Party map: parties by taluka (28 Dec 2026)
 

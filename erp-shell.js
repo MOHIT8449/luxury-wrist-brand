@@ -1890,6 +1890,7 @@
     sendNames.add(info.name);
     clearTimeout(sendTimer);sendTimer=setTimeout(()=>{const t=[...sendNames];sendNames.clear();announce(t)},400);
   }
+  const vaOn=()=>{try{return !!localStorage.getItem("lwbViewAs")}catch(e){return false}};   // the one on top is not visible in this block
   let bc=null;try{bc=new BroadcastChannel("lwb-live")}catch(e){}
   let chan=null,chanReady=false;
   function announce(tables){
