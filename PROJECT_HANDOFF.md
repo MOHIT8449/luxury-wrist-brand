@@ -10,6 +10,11 @@
 - Edge Function `lwb-gate-tablet` (send, open). `gate-tablet.js` (bar, lock, checks), `erp-shell.js` / `login.html` send every other page to `gate-tablet.html`. "Add return (no bill)" is hidden on the tablet (it needs the party master): own phone.
 - Tests: `tests/gate-tablet/sql.test.mjs` (PGlite), `page.test.mjs` (Playwright).
 
+## Out for delivery button on the Accounts pages (28 Dec 2026)
+
+- Mohit (voice): the Cashier must see the Out for delivery button inside Accounts too, not go back to the Dashboard each time.
+- `accounts-dashboard.html` and `party-billing.html`: `#cashOut` below `#hubActs`, `LWBCashOut.mount(node, client, role, {slim: true, onChange: load})`. Same people and same list as on the Dashboard. Slim never opens by itself at 7 PM; Hand over cash already stops until 0.
+
 ## Party map: parties by taluka (28 Dec 2026)
 
 - Mohit: all shop locations are saved, so show which party is in which area.

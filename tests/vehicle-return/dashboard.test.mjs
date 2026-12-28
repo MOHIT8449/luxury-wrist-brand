@@ -119,3 +119,16 @@ for (const [name, w, h] of [['phone', 390, 844], ['web', 1366, 860]]) test(`Nigh
   await c.o.p.locator('.erp-dlg-back button').last().click(); assert.equal(await c.r, false); assert.ok(await c.o.p.locator('.co-p').isVisible()); await c.o.ctx.close();
   for (const f of [ok('cashier', ROWS.filter(r => !r.todo)), ok('admin')]) { const x = await gate(f); assert.equal(await x.r, true); await x.o.ctx.close(); }
 });
+
+for (const [name, w, h] of [['phone', 390, 844], ['web', 1366, 860]]) test(`Accounts pages: slim button below the actions, payment without leaving the page (${name})`, async () => {
+  for (const [page, q] of [['accounts-dashboard.html', '#cash'], ['party-billing.html', '?tab=make']]) {
+    const {p, ctx, errors} = await open(b, srv.base, page, fx(), {width: w, height: h, query: q, scale: process.env.SHOTS ? 2 : 1, now: NIGHT}); p.setDefaultTimeout(8000);
+    await p.waitForSelector('.co-b.sm'); assert.match(flat(await p.locator('.co-b').innerText()), /Out for delivery ?3 vehicles to update · 3 to collect( · 4 out today)? 6$/);
+    await p.waitForTimeout(500); assert.equal(await p.locator('.co-p').count(), 0, 'does not open by itself');
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.co-b').offsetHeight < 62));
+    await shot(p, `8-${page.split('.')[0]}-${name}`);
+    await p.click('.co-b'); await p.click('[data-copay=a]'); await p.waitForSelector('[data-od=a]'); await p.fill('.amt[data-m=CASH]', '5000'); await p.locator('[data-ok]').last().click(); await p.waitForSelector('.lpp', {state: 'detached'});
+    await p.waitForTimeout(200); assert.deepEqual(await calls(p, 'lwb_pay_delivered'), [{p_ids: ['a'], p_receipt: 'r1'}]); assert.ok(await p.locator('.co-p').isVisible());
+    assert.deepEqual(errors, []); await ctx.close();
+  }
+});
