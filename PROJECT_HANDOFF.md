@@ -12,6 +12,15 @@
 
 ## Google Search Console ownership file (27 Dec 2026)
 
+## Purchase vehicle at the gate fills New Purchase (28 Dec 2026)
+
+- Mohit (voice): when the gate person does Add purchase, Sales Head, Admin and Accounts must know, and New Purchase must show how many vehicles wait for their bill, with nothing typed twice.
+- `lwb_gate_purchase_in_setup.sql` (extended, safe to run again): columns `done_at / done_by`; trigger `lwb_gate_purchase_bell` sends bell `GATE_PURCHASE_IN` to active admin / manager / accounts and marks it read when the entry is removed or its bill is made; `lwb_gate_purchase_pending()` (last 15 days, no bill with that invoice number); `lwb_gate_purchase_in_done(id)` (Admin, Sales Head).
+- `gate-purchase.js`: yellow bar with the count + list. New Purchase (`goods-inward.html`): the list opens by itself; **Make bill** fills invoice no., vehicle, driver name, mobile and received date; `?gate=<id>` from the bell does the same. On Save the entry is done, by invoice number, or the picked one if the vehicle is still the same (gate typed a wrong number). **Already made** (two taps) takes one off the list.
+- Accounts cannot make a new purchase, so the bell opens the Purchase List (`?gatepur=1`) with the same list, read only.
+- Not filled: supplier, invoice date, SKU lines (the gate does not enter them).
+- Tests: `tests/gate-dash/new-purchase.test.mjs`, `purchase-in.test.mjs`.
+
 ## Old POs with the payment collected = Delivered (28 Dec 2026)
 
 - Mohit: POs of earlier days whose payment is already collected must show Delivered by themselves, no button.
