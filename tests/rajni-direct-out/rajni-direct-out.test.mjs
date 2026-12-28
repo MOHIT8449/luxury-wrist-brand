@@ -116,3 +116,15 @@ test('Night task lists Rajnigandha POs gone out with no bill; closes when billed
   assert.equal(r.rows[0].r.pos,0);
   assert.equal((await db.query(`select count(*)::int n from lwb_tasks where auto_key='RG_BILL_NIGHT' and status='OPEN'`)).rows[0].n,0);
 });
+
+test('28 Dec 2026: same flow as Coca-Cola. Transport no longer skips Loading; the Godown Manager loads it', async()=>{
+  const f=await readFile(new URL('../../lwb_rajni_same_flow_setup.sql',import.meta.url),'utf8');
+  await db.exec(f.slice(f.indexOf('UPDATE public.lwb_companies'),f.indexOf('CREATE OR REPLACE'))); // the switches (rate part: cc-rate-limit)
+  assert.deepEqual((await db.query(`select quick_slip q,direct_out d from lwb_companies where id=$1`,[RG])).rows[0],{q:false,d:false});
+  const id=await po('LXY-SAME','RG 2.2GM');await as(ids.head);await give(id);
+  assert.deepEqual(await row(id),{status:'transport_allocated',loaded:null,lc:false,out_by:null});
+  await assert.rejects(db.query(`update orders set status='loaded' where id=$1`,[id]),/Godown Manager/);
+  await db.query(`insert into erp_notifications(user_id,title,notification_type,order_id) values($1,'Load','LOADING_ASSIGNMENT_DISPATCH',$2)`,[ids.gm,id]);
+  assert.equal((await db.query(`select count(*)::int n from erp_notifications where order_id=$1 and user_id=$2`,[id,ids.gm])).rows[0].n,1);
+  await as(ids.gm);await db.query(`update orders set status='loaded' where id=$1`,[id]);assert.equal((await row(id)).status,'loaded');
+});
