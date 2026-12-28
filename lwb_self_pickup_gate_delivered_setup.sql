@@ -5,8 +5,7 @@
 --   * Self Pickup POs were already on Gate Pass > Out (lwb_gate_board lists every loaded PO). They can only go out
 --     once their Tally bill is made, like every PO (LXY-01430 on 21 Dec was waiting for its bill).
 --   * New: when a Self Pickup PO is marked Out for delivery (lwb_po_out_delivery row: Gate Pass holder or Admin), it is
---     marked Delivered at once, the same way as Admin's "Delivered" mark: orders.status = 'delivered' (kept as it is
---     if the live status list refuses it) and a lwb_admin_order_marks DELIVERED row (marked_by_role = 'GATE',
+--     marked Delivered at once, the same way as Admin's "Delivered" mark: a lwb_admin_order_marks DELIVERED row (marked_by_role = 'GATE',
 --     note "Self Pickup: delivered when it left the gate"). PO / Sales, Billing and the busy-vehicle rule already read
 --     that mark.
 --   * Godown Delivery / Rajnigandha POs: unchanged.
@@ -18,6 +17,9 @@ CREATE OR REPLACE FUNCTION public.lwb_is_self_pickup(p_order uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
   SELECT coalesce((SELECT upper(btrim(split_part(coalesce(to_jsonb(o) ->> 'transportation', ''), '|', 1))) LIKE 'SELF%'
+                   -- or chosen as the transporter when the vehicle was given (28 Dec 2026)
+                   OR coalesce((SELECT upper(btrim(coalesce(to_jsonb(a) ->> 'transporter_name', ''))) LIKE 'SELF%' FROM public.dispatch_assignments a
+                                WHERE a.order_id = o.id ORDER BY a.updated_at DESC NULLS LAST LIMIT 1), false)
                    FROM public.orders o WHERE o.id = p_order), false)
 $fn$;
 REVOKE ALL ON FUNCTION public.lwb_is_self_pickup(uuid) FROM PUBLIC, anon;
@@ -34,11 +36,8 @@ BEGIN
   END IF;
   SELECT lower(btrim(coalesce(o.status::text, ''))) INTO v_st FROM public.orders o WHERE o.id = NEW.order_id;
   IF v_st NOT IN ('loaded', 'invoiced', 'dispatched') THEN RETURN NULL; END IF;
-  BEGIN
-    UPDATE public.orders SET status = 'delivered' WHERE id = NEW.order_id;
-  EXCEPTION WHEN check_violation OR invalid_text_representation THEN
-    NULL;  -- the live status list has no 'delivered': keep it loaded, the mark still counts (same as Admin's mark)
-  END;
+  -- orders.status is not touched: the live status list has no 'delivered', and lwb_orders_step_role_guard would stop
+  -- the gate person's Out for delivery. The mark counts (28 Dec 2026).
   INSERT INTO public.lwb_admin_order_marks(order_id, kind, mark_date, old_status, note, marked_by, marked_by_name, marked_by_role)
   VALUES (NEW.order_id, 'DELIVERED', (now() AT TIME ZONE 'Asia/Kolkata')::date, v_st,
           'Self Pickup: delivered when it left the gate', v_by, left(coalesce(NEW.out_by_name, 'Gate'), 80), 'GATE')
