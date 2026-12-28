@@ -193,7 +193,7 @@
       // Party Owner + PAN (Mohit, 10 Dec 2026): owner name (must) + PAN (optional) of every party; task closes by itself.
       {t:"Party Owner + GST / PAN",h:"party-owner.html",i:"users",r:"admin manager sales",k:"owner name proprietor pan card gst gstin registered contact person party fill pending task kyc"},
       // Shop Location + Photo (Mohit, 22 Dec 2026): salesman pins the shop and takes its photo; task closes by itself.
-      {t:"Shop Location + Photo",h:"party-shops.html",i:"pin",r:"admin manager sales",k:"party location pin gps map shop godown photo address direction pending task salesman visit"},
+      {t:"Shop Location + Party Map",h:"party-shops.html",i:"pin",r:"admin manager sales",k:"photo area map taluka area wise party location pin gps map shop godown photo address direction pending task salesman visit"},
       {t:"Outside Market Stock",h:"market-report.html",i:"pin",r:"admin manager sales"},
       // Sales Targets (Mohit, 2 Dec 2026): Company > Admin > Sales Head > Salesman targets (month / 2 weeks / week / day / custom,
       // value, volume, SKU-wise), focus parties, team report. Salesman: My Target; Sales Head: team; Admin: Setup + Report.
