@@ -1,7 +1,11 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 319, "date": "2026-12-28", "roles": ["warehouse", "admin", "manager", "driver", "sales", "accounts"], "page": "gate-pass.html", "en": {"t": "Out for delivery without the Trip OTP", "d": "Gate Pass: pressing Out for delivery now starts the driver's trip by itself, no OTP (for now). Vehicles show 🚚 Trip starts on Out, or 📵 No app."}},
+    {"id": 321, "date": "2026-12-28", "roles": ["warehouse", "admin", "manager", "driver", "sales", "accounts"], "page": "gate-pass.html", "en": {"t": "Out for delivery without the Trip OTP", "d": "Gate Pass: pressing Out for delivery now starts the driver's trip by itself, no OTP (for now). Vehicles show 🚚 Trip starts on Out, or 📵 No app."}},
+    {"id": 320, "date": "2026-12-28", "roles": ["admin", "manager", "sales"], "page": "party-shops.html",
+     "en": {"t": "Party map: which party is in which area", "d": "Shop Location page, new Party map tab: Surat district by taluka with the number of parties in each. Tap an area to see its parties. Parties with no saved location are listed separately."}},
+    {"id": 319, "date": "2026-12-28", "roles": ["admin", "manager"], "page": "sales-head.html",
+     "en": {"t": "Sales Head Task: Outstanding, Sales, Vehicle, Driver", "d": "Four icons, one page each. Payment due by party and brand, who sold how much today, tons loaded and delivered by each vehicle and driver, and who did no work with the reason. At 8 PM Admin gets one report."}},
     {"id": 318, "date": "2026-12-28", "roles": ["*"], "page": "dashboard.html",
      "en": {"t": "Everyone sees only their own tasks", "d": "Each person sees their own tasks. A Sales Head also sees their team: Harsh Golakiya sees Vishal, Vinas and all salesmen; Vishal and Vinas see their own. The Dashboard shows them in a small card at the side for everyone. Admin still sees all."}},
     {"id": 317, "date": "2026-12-28", "roles": ["cashier", "admin"], "page": "dashboard.html",

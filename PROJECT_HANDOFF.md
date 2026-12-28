@@ -6,6 +6,27 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Party map: parties by taluka (28 Dec 2026)
+
+- Mohit: all shop locations are saved, so show which party is in which area.
+- `party-shops.html` > **Party map** tab (`#map`), code in `party-map.js`. No SQL: it uses the lists the page already loads, so a salesman sees his own parties only. Search and salesman filter work on it.
+- The area comes only from the saved location (point in boundary; up to 300 m outside a boundary = nearest area). It is never guessed from name, address or pin code. Everything else is under **Not on the map**; a location outside the ten talukas is under **Outside Surat district**. A location within 150 m of our godown gets a red tag. A driver's unconfirmed location counts as not saved, as in the rest of the page. Cash Sale is not a shop and is left out.
+- `assets/surat-talukas.json`: geoBoundaries.org IND ADM3 (2018), licence ODbL 1.0, keep the credit on the map. The source splits Surat City into 5 zones whose names do not match the real localities (Amroli shops fell in "Adajan"), so they are joined into one Surat City. Inside an area the list is grouped by the place in brackets in the party name. Street pictures (OpenStreetMap) load only when zoomed in; no party data is sent anywhere.
+- Menu name is now "Shop Location + Party Map" (same page, same access).
+- Test: `tests/party-shop-task/map-page.test.mjs`.
+
+## Sales Head Task: Outstanding, Sales, Vehicle, Driver + 8 PM report (28 Dec 2026)
+
+- Mohit (voice): Admin > Harsh Golakiya > the other Sales Heads and all salesmen; Harsh answers for every sale and reports to Admin. Then: four icons on one dashboard, a separate page for each; not called "My responsibility", it is the Task.
+- `sales-head.html` = the 4 icons + report; `?p=outstanding|sales|vehicle|driver` = the pages. `head-sales.js` = the same icons on the Dashboard (head only) and the menu flag `lwbHeadSales`. Admin opens it from Sales > Sales Head Task.
+- The head = the Sales Head with other Sales Heads under them in Team tree (`lwb_task_boss`, `lwb_payment_head()`); no name in code. Rows for Harsh: `lwb_task_tree_head_sales_setup.sql`. Without them the page says no head is set and nothing else runs.
+- `lwb_payment_head_setup.sql`. Outstanding: answers in `lwb_payment_follow` (PROMISE with date, PAID, BILL, NO_ANSWER; asked again on the date given, +1, +3, +1 days). To answer = due over Rs 1,000 and 15 days or more, or the date has come. A payment of what was due at the answer (Rs 500 / 2% short allowed) finishes it. Brand due = ledger company; a party in advance in one brand and due in the other shows under the brand.
+- Sales: `lwb_payment_head_sales(day)`, same rules as the evening WhatsApp report (person who took the order, not cancelled). Vehicle / Driver: `lwb_payment_head_move(day)` reads `lwb_vehicle_day`; own goods vehicles (not forklift, two wheeler) and own drivers are always listed; attendance from PagarGuru without salary. Reasons for no work: `lwb_payment_head_why`.
+- Rajnigandha SKUs have no weight in SKU Master, so those POs show 0 T with "Weight not set".
+- Report `lwb_payment_head_report`: Send to Admin, or by itself at 8 PM marked "Not sent by"; 10 AM reminder; neither on Sunday. Bells `PAYMENT_HEAD_*`.
+- `lwb_task_os_sync`: parties without a salesman go to the head's Collect payment task (19 parties, Rs 27.96 L were with Admin as "Set Sales Head").
+- RPC names start `lwb_payment_` so Payment hide covers them. Tests: `tests/payment-head` (`SHOTS=<folder>` saves pictures).
+
 ## Tasks: own + own team only; small side card for everyone (28 Dec 2026)
 
 - Mohit (voice): a Sales Head saw everybody's tasks on the Dashboard. Each person sees only their own tasks and those of the team below; the Dashboard shows a small card at the side for everyone, as Admin has.
