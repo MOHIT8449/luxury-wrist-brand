@@ -10,6 +10,15 @@
 - Edge Function `lwb-gate-tablet` (send, open). `gate-tablet.js` (bar, lock, checks), `erp-shell.js` / `login.html` send every other page to `gate-tablet.html`. "Add return (no bill)" is hidden on the tablet (it needs the party master): own phone.
 - Tests: `tests/gate-tablet/sql.test.mjs` (PGlite), `page.test.mjs` (Playwright).
 
+## Rajnigandha: the Godown Manager picks POs and marks them Loaded (28 Dec 2026)
+
+- Mohit: 38 Rajnigandha POs stood in Assigned. Since "runs exactly like Coca-Cola" they need Loading, but Transport was given with the Sales Head's own name as Godown Manager, so no Godown Manager saw them and the Sales Head may not load. Mohit: the Godown Manager can pick them and mark Loaded; set it for Rajnigandha.
+- `lwb_self_load_setup.sql`: `lwb_companies.self_load` (ON for RAJNIGANDHA), `lwb_self_load_orders()`, `lwb_self_load_take(ids)`, `lwb_self_load(ids, from)` (approved quantity, all or none, name of who pressed; the busy-vehicle rule stays). `lwb_my_verify_queue` counts them. Other brands unchanged.
+- `loading-dispatch.html`: tick boxes + bar (shutter, Loaded) for a Godown Manager. One PO opened with Verify Loading works too (less quantity, photo). Loaded together asks for no vehicle photo. `role-dashboard.js`: they are in the Load tile.
+- Same day, data: 23 of the 38 marked Delivered on the live database after Mohit's yes (payment of the same amount had come; note on each mark). 15 left: 14 to ask, and LXY-01625 (live self pickup).
+- Rajnigandha SKUs never had a godown count, so live stock does not go down when they are loaded (`lwb_count_load_out` starts at a count).
+- Tests: `tests/self-load` (`SHOTS=<folder>` saves pictures). Screenshots: `screenshots/self-load/`.
+
 ## Bank payments: another mode, all-found groups, same payment counted once (28 Dec 2026)
 
 - Mohit: (1) entered UPI but the bank has NEFT = popup to whoever entered it to change the mode; (2) three parties pay ₹25,000 the same day and three lines came = confirm all three, two lines for three entries = all wait; (3) the same payment entered by two people counts once, and entering an amount already entered that day asks first.
