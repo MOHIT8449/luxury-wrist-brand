@@ -4,17 +4,20 @@ import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 
 // lwb_gate_purchase_in_setup.sql (Mohit, 28 Dec 2026) on a tiny copy of what it reads.
-const db = new PGlite(), U = n => '00000000-0000-4000-8000-00000000000' + n, admin = U(1), head = U(2), gm = U(3), gm2 = U(4);
+const db = new PGlite(), U = n => '00000000-0000-4000-8000-00000000000' + n, admin = U(1), head = U(2), gm = U(3), gm2 = U(4), acc = U(5);
 await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
-CREATE TABLE public.people(id uuid, name text, role text); INSERT INTO people VALUES ('${admin}','MOHIT','admin'),('${head}','VISHAL','manager'),('${gm}','MAHESH','warehouse'),('${gm2}','SURESH','warehouse');
+CREATE TABLE public.people(id uuid, name text, role text); INSERT INTO people VALUES ('${admin}','MOHIT','admin'),('${head}','VISHAL','manager'),('${gm}','MAHESH','warehouse'),('${gm2}','SURESH','warehouse'),('${acc}','RIYA','accounts');
 CREATE FUNCTION public.lwb_gate_today() RETURNS date LANGUAGE sql AS $$ SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date $$;
 CREATE FUNCTION public.lwb_gate_role(p uuid) RETURNS text LANGUAGE sql AS $$ SELECT role FROM public.people WHERE id = p $$;
 CREATE FUNCTION public.lwb_gate_name(p uuid) RETURNS text LANGUAGE sql AS $$ SELECT name FROM public.people WHERE id = p $$;
 CREATE FUNCTION public.lwb_gate_is_holder(p uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT p IS NOT DISTINCT FROM '${gm}'::uuid $$;
 CREATE TABLE public.lwb_gate_log(id bigserial, kind text CHECK (kind IN ('OTHER_IN')), title text, vehicle_no text, detail jsonb, note text);
 CREATE FUNCTION public.lwb_gate_add_log(k text, t text, v text, o uuid[], i uuid, d jsonb, n text) RETURNS bigint LANGUAGE sql AS $$ INSERT INTO public.lwb_gate_log(kind,title,vehicle_no,detail,note) VALUES (k,t,v,d,n) RETURNING id $$;
+CREATE TABLE public.user_profiles(id uuid, role text, active boolean); INSERT INTO user_profiles VALUES ('${admin}','admin',true),('${head}','Manager',true),('${acc}','accounts',true),('${U(6)}','accounts',false),('${gm}','warehouse',true);
+CREATE TABLE public.erp_notifications(id bigserial, user_id uuid, title text, message text, notification_type text, ref_type text, ref_id text, is_read boolean default false);
+CREATE FUNCTION public.lwb_gate_bell(u uuid[], k text, t text, m text, rt text, ri text) RETURNS void LANGUAGE sql AS $$ INSERT INTO public.erp_notifications(user_id,notification_type,title,message,ref_type,ref_id) SELECT x,k,t,m,rt,ri FROM unnest(u) x WHERE x IS DISTINCT FROM auth.uid() $$;
 CREATE TABLE public.lwb_goods_inward(invoice_no text, vehicle_no text, driver_name text, driver_mobile text, received_date date, created_at timestamptz default now());
 INSERT INTO public.lwb_goods_inward VALUES ('7012','GJ05 BU 4860','BHARAT','9800000002',current_date);`);
 const sql = await readFile(new URL('../../lwb_gate_purchase_in_setup.sql', import.meta.url), 'utf8'); await db.exec(sql); await db.exec(sql);
@@ -42,4 +45,18 @@ test('rights: another Godown Manager nothing, Sales Head only looks, Admin all',
   await as(head); assert.ok((await list()).rows.length); await assert.rejects(add('9', 'GJ05BU4860', null, null), /holder/); await as(admin); assert.ok(await add('9', 'GJ05BU4860', null, null));
   assert.equal(await val("select has_function_privilege('anon','public.lwb_gate_purchase_in_add(text,text,text,text)','execute')"), false);
   assert.equal(await val("select has_table_privilege('authenticated','public.lwb_gate_purchase_in','select')"), false);
+});
+test('Admin, Sales Head and Accounts get the bell; New Purchase sees the vehicle until its bill is made', async () => {
+  const pend = () => val('select lwb_gate_purchase_pending()'), bells = async id => (await db.query("select user_id, message, is_read from erp_notifications where notification_type='GATE_PURCHASE_IN' and ref_id=$1 order by user_id", [String(id)])).rows;
+  await as(gm); const id = await add('8001', 'GJ05BV8697', 'Imran', '9800000003'), id2 = await add('8002', 'GJ05BV8698', '', ''), id3 = await add('8003', 'GJ05BV8699', '', '');
+  const b = await bells(id); assert.deepEqual(b.map(x => x.user_id), [admin, head, acc]); assert.match(b[0].message, /Invoice 8001 · GJ05BV8697 · Imran · 9800000003/);
+  await assert.rejects(pend(), /Only Admin/); await as(acc); const l = await pend(); assert.ok(!l.some(x => x.inv === '7012')); assert.deepEqual(l.slice(-3).map(x => x.inv), ['8001', '8002', '8003']); assert.equal(l.at(-3).mobile, '9800000003');
+  await assert.rejects(val('select lwb_gate_purchase_in_done($1)', [id]), /Only Admin/);
+  await as(head); await val('select lwb_gate_purchase_in_done($1)', [id]); assert.ok((await bells(id)).every(x => x.is_read)); assert.ok((await bells(id2)).every(x => !x.is_read));
+  await db.exec("INSERT INTO lwb_goods_inward VALUES ('8002','X','X','9',current_date)"); await as(gm); await val('select lwb_gate_purchase_in_remove($1)', [id3]); assert.ok((await bells(id3)).every(x => x.is_read));
+  await as(admin); assert.ok(!(await pend()).some(x => /^800/.test(x.inv))); assert.equal((await list()).rows.find(x => x.inv === '8001').bill, true);
+  for (const f of ['lwb_gate_purchase_pending()', 'lwb_gate_purchase_in_done(bigint)']) assert.equal(await val(`select has_function_privilege('anon','public.${f}','execute')`), false);
+});
+test('a bell that fails never stops the gate', async () => {
+  await db.exec('ALTER TABLE erp_notifications RENAME TO gone'); await as(gm); assert.ok(await add('8009', 'GJ05BV8600', '', ''));
 });
