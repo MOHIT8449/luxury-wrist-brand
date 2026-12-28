@@ -26,13 +26,13 @@ const day = (role = 'cashier', rows = ROWS) => ({data: {day: '2026-12-19', role,
 const acc = {opening_set: true, opening: 12000, closing_set: true, closing: 48250, closes: [], lines: [{kind: 'IN', mode: 'CASH', amount: 36250, category: 'Party payment', party: TWO, date: '2026-12-19'}]};
 const fx = ({role = 'cashier', extra = [], duty = {on_duty: false, rest: false}, list = day()} = {}) => ({user: {id: 'u1'}, profile: {id: 'u1', role, active: true, full_name: 'KIRAN'},
   tables: {lwb_user_page_access: [{hidden: [], extra}]}, rpc: {
-    lwb_whats_new_last: {data: 99999}, lwb_acc_dashboard: {data: acc}, lwb_acc_on_duty: {data: duty}, lwb_party_billing: {data: billing}, lwb_out_day: list, lwb_out_answer: {data: {saved: 1}}, lwb_pay_out_list: {data: {plain: true, rows: ROWS.filter(r => r.open)}},
+    lwb_whats_new_last: {data: 99999}, lwb_acc_dashboard: {data: acc}, lwb_acc_on_duty: {data: duty}, lwb_party_billing: {data: billing}, lwb_out_day: list, lwb_out_answer: {data: {saved: 1}}, lwb_out_back: {data: {delivered: 1}}, lwb_pay_out_list: {data: {plain: true, rows: ROWS.filter(r => r.open)}},
     lwb_pay_delivered: {data: {delivered: 1, orders: ['LXY-01476']}}, lwb_party_receive: {data: {receipt_id: 'r1', party: SHOP, amount: 18575, split: 18575, advance: 0}}}});
 let srv, b;
 before(async () => { srv = await serve(REPO); b = await chromium.launch(); if (process.env.SHOTS) await mkdir(process.env.SHOTS, {recursive: true}); });
 after(async () => { await b.close(); srv.close(); });
 const calls = (p, n) => p.evaluate(n => window.__CALLS.filter(c => c.name === n).map(c => c.params), n);
-const shot = async (p, n) => process.env.SHOTS ? (await p.waitForTimeout(/^[47]/.test(n) ? 3500 : 200), await p.screenshot({path: `${process.env.SHOTS}/${n}.png`})) : null;
+const shot = async (p, n) => process.env.SHOTS ? (await p.addStyleTag({content: '[class*=toast]{visibility:hidden!important}'}), await p.waitForTimeout(300), await p.screenshot({path: `${process.env.SHOTS}/${n}.png`})) : null;
 const go = async (f, width = 1366, height = 860) => { const o = await open(b, srv.base, 'dashboard.html', f, {width, height, scale: process.env.SHOTS ? 2 : 1}); o.p.setDefaultTimeout(8000); return o; };
 const flat = s => s.replace(/\s+/g, ' ').trim();
 
@@ -55,6 +55,11 @@ for (const [name, w, h] of [['phone', 390, 844], ['web', 1366, 860]]) test(`Cash
   await p.click('[data-cot=done]'); assert.match(flat(await L.innerText()), /Vehicle breakdown.*TYRE WORK.*On credit ₹5,000/); await shot(p, `3-updated-${name}`); await p.click('[data-cot=todo]');
   await p.fill('.co-f input', '5991'); assert.equal(await p.locator('.co-v').count(), 1); await p.fill('.co-f input', '');
   await p.click('[data-cocr=s]'); await p.waitForFunction(() => window.__CALLS.some(c => c.name === 'lwb_out_answer')); await p.waitForTimeout(150);
+  assert.equal(await p.locator('.co-q').count(), 2, 'Vehicle back? only while it is out');
+  assert.ok(await p.evaluate(() => [...document.querySelectorAll('.co-q')].every(q => q.scrollWidth <= q.clientWidth && q.offsetHeight < 70)), 'one row');
+  await p.click('[data-coyes="a,b"]'); await p.locator('.co-a input[value=a]').uncheck(); await p.locator('.co-a input[value=b]').uncheck(); assert.ok(await p.locator('[data-yes]').isDisabled());
+  await p.locator('.co-a input[value=a]').check(); await p.locator('.co-a input[value=b]').check(); await shot(p, `4a-vehicle-back-${name}`); await p.locator('.co-a input[value=a]').uncheck();
+  await p.click('[data-yes]'); await p.waitForSelector('.co-a', {state: 'detached'}); assert.deepEqual(await calls(p, 'lwb_out_back'), [{p_ids: ['b']}]);
   await p.click('[data-conb="a,b"]'); assert.ok(await p.locator('[data-yes]').isDisabled()); await p.click('[data-why=MARKET]'); await p.locator('.co-a input[value=b]').uncheck(); await p.fill('.co-a .nt', 'Comes tomorrow');
   await shot(p, `4-not-back-${name}`); await p.click('[data-yes]'); await p.waitForSelector('.co-a', {state: 'detached'});
   assert.deepEqual(await calls(p, 'lwb_out_answer'), [{p_ids: ['s'], p_answer: 'CREDIT', p_note: null}, {p_ids: ['a'], p_answer: 'MARKET', p_note: 'COMES TOMORROW'}]);
@@ -99,7 +104,7 @@ test('who gets the button; Accounts can take payment but not answer', async () =
   assert.deepEqual(tick, [1, true], 'Sales Head with the Cashier page'); assert.deepEqual(duty, [1, true], "today's cashier");
   assert.deepEqual(plain, [0, false]); assert.deepEqual(wh, [0, false]); assert.deepEqual(old, [0, true]); assert.deepEqual(none, [1, true], 'nothing out: the button shows 0');
   const {p, ctx} = await go(fx({role: 'accounts', list: day('accounts')})); await p.click('[data-co]');
-  assert.ok(await p.locator('[data-copay=a]').isVisible()); assert.equal(await p.locator('[data-cocr],[data-conb]').count(), 0); await ctx.close();
+  assert.ok(await p.locator('[data-copay=a]').isVisible()); assert.equal(await p.locator('[data-cocr],[data-conb]').count(), 0); assert.equal(await p.locator('.co-q').count(), 0); await ctx.close();
 });
 
 for (const [name, w, h] of [['phone', 390, 844], ['web', 1366, 860]]) test(`Night: the list opens by itself; Hand over cash waits for 0, Admin is not stopped (${name})`, async () => {
