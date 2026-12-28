@@ -1,5 +1,5 @@
 /* Late delivery update (Mohit, 27 Dec 2026). Admin / Sales Head only. Needs lwb_late_delivery_ask_setup.sql.
-   A PO that left the godown is delivered the same day. Still open after the time limit (8 PM) -> its Sales Head gets
+   A PO that left the godown is delivered the same day. Still open the next day -> its Sales Head gets
    this popup and says what happened. "Delivered" goes to Admin, who confirms it here; only then is the PO Delivered.
    Shown 8 AM - 10 PM IST, "Later" = 15 minutes. LWBLateDelivery.open() or ?late=1 (the task's Open button) opens it any time. */
 (function(){

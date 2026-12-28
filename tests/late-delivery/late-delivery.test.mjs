@@ -61,15 +61,15 @@ async function po(n, by, d, out, {no = "LXY-" + n, tr = "DELIVERY", at = `now() 
     ${out ? `INSERT INTO lwb_po_out_delivery VALUES ('${O(n)}',${at});` : ""}`);
 }
 
-test("limit: out = 8 PM the same day, loaded only = 8 PM the next day, a start after 8 PM = one day later", async () => {
+test("limit: out = 8 AM the next day, loaded only = 8 PM the next day, a start after 8 PM = one day later", async () => {
   await po(90, "harsh", 0, true, {at: "'2026-02-10 09:30+05:30'"}); await po(91, "harsh", 0, true, {at: "'2026-02-10 20:05+05:30'"}); await po(92, "harsh", 0, false, {at: "'2026-02-10 18:25+05:30'"});
   const r = (await db.query("select order_no, to_char(due at time zone 'Asia/Kolkata','DD HH24:MI') d from lwb_late_dlv_rows() order by 1")).rows.map(x => x.d);
-  assert.deepEqual(r, ["10 20:00", "11 20:00", "11 20:00"]);
+  assert.deepEqual(r, ["11 08:00", "12 08:00", "11 20:00"]);
   await db.exec("DELETE FROM dispatch_assignments; DELETE FROM lwb_po_out_delivery; DELETE FROM orders");
 });
 
 test("each late PO goes to its own Sales Head; no head = Admin; not late, pickup and direct POs are not asked", async () => {
-  await po(1, "harsh", 1, true); await po(2, "bimal", 2, false); await po(3, "vinas", 1, true); await po(4, null, 1, true);
+  await po(1, "harsh", 2, true); await po(2, "bimal", 2, false); await po(3, "vinas", 2, true); await po(4, null, 2, true);
   await po(5, "harsh", 0, true); await po(6, "harsh", 1, false); await po(7, "harsh", 3, true, {tr: "SELF PICKUP"}); await po(8, "harsh", 3, true, {tr: "DIRECT VEHICLE"});
   assert.deepEqual(nos((await board("harsh")).ask), ["LXY-1", "LXY-2"]);
   assert.deepEqual(nos((await board("vinas")).ask), ["LXY-3"]);
@@ -112,7 +112,7 @@ test("other answers wait until 8 PM of the chosen day, then ask again; driver's 
 test("Admin's own Delivered closes at once; one PO that cannot be marked does not stop the others", async () => {
   await answer("admin", {order_id: O(4), answer: "DELIVERED", date: day(0)});
   assert.equal((await db.query("select count(*)::int n from lwb_admin_order_marks where order_id=$1", [O(4)])).rows[0].n, 1);
-  await po(10, "vinas", 1, true, {no: "LXY-BAD"});
+  await po(10, "vinas", 2, true, {no: "LXY-BAD"});
   await answer("vinas", ...[3, 10].map(n => ({order_id: O(n), answer: "DELIVERED", date: day(0)})));
   const r = await confirm("admin", (await board("admin")).confirm.map(x => x.upd_id), true);
   assert.deepEqual(r, {done: 1, errors: ["PO LXY-BAD has no vehicle"]});
@@ -120,7 +120,7 @@ test("Admin's own Delivered closes at once; one PO that cannot be marked does no
 });
 
 test("40 late POs still make one task (30 steps); other roles and guests are refused", async () => {
-  for (let n = 11; n <= 50; n++) await po(n, "harsh", 1, true);
+  for (let n = 11; n <= 50; n++) await po(n, "harsh", 2, true);
   await db.query("select lwb_late_dlv_task_sync()");
   const t = (await tasks("LATE_DELIVERY")).find(x => x.assigned_to === U.harsh); assert.match(t.title, /: 40$/); assert.equal(t.n, 30);
   await assert.rejects(board("gm"), /Only Admin/); await assert.rejects(board("bimal"), /Only Admin/);

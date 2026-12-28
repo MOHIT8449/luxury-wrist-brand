@@ -64,7 +64,7 @@
 ## Late delivery: the Sales Head gives an update (27 Dec 2026)
 
 - Mohit: a delivery that leaves the godown is done the same day; the rare one that stays open must come to the Sales Head as a task + popup, and he says what happened.
-- `lwb_late_delivery_ask_setup.sql`: open POs come from the busy-vehicle rule (`lwb_load_open_all` need DELIVERY = OUT, `lwb_load_busy_all` = LOADED, not marked Out). Limit in `lwb_late_dlv_rule`: OUT = 8 PM the same day, LOADED = 8 PM the next day; a start after 8 PM counts as the next day. The 8 PM limit is Claude's assumption, not yet confirmed. POs with no vehicle are not asked.
+- `lwb_late_delivery_ask_setup.sql`: open POs come from the busy-vehicle rule (`lwb_load_open_all` need DELIVERY = OUT, `lwb_load_busy_all` = LOADED, not marked Out). Limit in `lwb_late_dlv_rule`: OUT = 8 AM the next day (the Cashier answers the same evening first, see Payment entered = Delivered; for 8 PM the same day set out_days 0, out_time 20:00), LOADED = 8 PM the next day; a start after 8 PM counts as the next day. Mohit said go live (28 Dec) without choosing the time; these are Claude's defaults. POs with no vehicle are not asked.
 - Owner: Sales Head who made the PO, else the salesman's head (`lwb_rate_ask_head`), else Admin.
 - Answers in `lwb_late_dlv_updates`: Delivered (date), On the way, Shop closed, Coming back, Not sent yet (LOADED only); all but Delivered carry the day to ask again (max 7 days).
 - Delivered does not close the PO (rule of 30 Nov: driver / Admin, Cashier on Vehicle Return). Admin gets the same popup: Confirm = `lwb_admin_mark_order` with the date given; Not delivered = the Sales Head is asked again.

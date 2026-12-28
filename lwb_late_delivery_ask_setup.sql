@@ -4,9 +4,9 @@
 -- limit, the Sales Head gets a task and a popup asking what happened, and answers there.
 --
 -- Which POs: the open POs of the busy-vehicle rule (lwb_load_open_all with no delivery entry, lwb_load_busy_all).
---   Out for delivery        -> asked after 8 PM of the same day
+--   Out for delivery        -> asked from 8 AM of the next day: the Cashier answers the same evening first (lwb_payment_delivered_setup.sql)
 --   loaded, not marked Out  -> asked after 8 PM of the next day (the vehicle stays busy the same way)
---   A start after 8 PM counts as the next day. Change the limit in lwb_late_dlv_rule (limit_time, out_days, loaded_days, is_on).
+--   A start after 8 PM counts as the next day. Change the limit in lwb_late_dlv_rule (limit_time, out_time, out_days, loaded_days, is_on).
 --   Not asked: POs with no vehicle yet, Self Pickup, Direct Vehicle, quick slips.
 -- Who: the Sales Head who made the PO, else the Sales Head of its salesman, else Admin.
 -- Answers: DELIVERED (with date), ON_WAY, SHOP_CLOSED, COMING_BACK, NOT_SENT (loaded only). All except DELIVERED carry the
@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS public.lwb_late_dlv_rule (
   id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
   is_on boolean NOT NULL DEFAULT true,
   limit_time time NOT NULL DEFAULT '20:00',
-  out_days integer NOT NULL DEFAULT 0 CHECK (out_days BETWEEN 0 AND 10),
+  out_time time NOT NULL DEFAULT '08:00',
+  out_days integer NOT NULL DEFAULT 1 CHECK (out_days BETWEEN 0 AND 10),
   loaded_days integer NOT NULL DEFAULT 1 CHECK (loaded_days BETWEEN 0 AND 10)
 );
 INSERT INTO public.lwb_late_dlv_rule(id) VALUES (1) ON CONFLICT (id) DO NOTHING;
@@ -73,7 +74,8 @@ AS $fn$
   d AS (
     SELECT s.*, r.limit_time,
       (((s.since AT TIME ZONE 'Asia/Kolkata') + (interval '24 hours' - r.limit_time::interval))::date
-        + CASE WHEN s.stage = 'OUT' THEN r.out_days ELSE r.loaded_days END + r.limit_time) AT TIME ZONE 'Asia/Kolkata' AS due
+        + CASE WHEN s.stage = 'OUT' THEN r.out_days ELSE r.loaded_days END
+        + CASE WHEN s.stage = 'OUT' THEN r.out_time ELSE r.limit_time END) AT TIME ZONE 'Asia/Kolkata' AS due
     FROM s CROSS JOIN r)
   SELECT d.order_id, d.order_no, d.party, d.vehicle_no, d.driver_name, d.driver_mobile,
     (o.order_date AT TIME ZONE 'Asia/Kolkata')::date, d.stage, d.since, d.due, w.id, w.full_name,
