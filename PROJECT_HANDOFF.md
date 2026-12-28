@@ -10,6 +10,11 @@
 - Edge Function `lwb-gate-tablet` (send, open). `gate-tablet.js` (bar, lock, checks), `erp-shell.js` / `login.html` send every other page to `gate-tablet.html`. "Add return (no bill)" is hidden on the tablet (it needs the party master): own phone.
 - Tests: `tests/gate-tablet/sql.test.mjs` (PGlite), `page.test.mjs` (Playwright).
 
+## Out for delivery: two buttons per PO, Payment or Credit (28 Dec 2026)
+
+- Mohit (voice): payment (half or full) or the party did not pay; keep two options. Replaces the "Vehicle back? Yes, back" step below.
+- `cash-out.js`, no SQL change: **Payment** opens the popup (any amount = Delivered). **Credit** on a PO still out asks once, then `lwb_pay_delivered(ids, null)` = Delivered + CREDIT; on a delivered / self pickup PO `lwb_out_answer(CREDIT)` as before. Already paid in full: one **Delivered** button (`lwb_out_back`). **Not back** is a small button in the vehicle header, reasons as before. Accounts sees only Payment.
+
 ## Out for delivery: "Vehicle back?" on every vehicle (28 Dec 2026)
 
 - Mohit (voice): the cashier must confirm for each vehicle that went out whether it is back, with a clear Mark Delivered button.
