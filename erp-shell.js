@@ -1399,6 +1399,7 @@
     rateRecheck(role);
     gateNag(role);
     partyLoc(role);
+    lateDelivery(role);
   }
 
   // Gate Pass duty reminder (Mohit, 9 Dec 2026): nobody has today's gate duty -> Admin / Sales Head popup every 5 min till assigned.
@@ -1407,8 +1408,20 @@
       if(!["admin","manager"].includes(role))return;
       const c=window.__lwbBellClient;if(!c)return;
       await new Promise(r=>setTimeout(r,4000));
-      if(!window.LWBGateNag)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="gate-duty-nag.js?v=20261226cd";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBGateNag)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="gate-duty-nag.js?v=20261227ld";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       window.LWBGateNag.init({db:c,role});
+    }catch(e){}
+  }
+
+  // Late delivery (Mohit, 27 Dec 2026): a PO still open after the time limit -> its Sales Head says what happened;
+  // Admin confirms "Delivered" (late-delivery.js). Last of the popups, so it waits for the others.
+  async function lateDelivery(role){
+    try{
+      if(!["admin","manager"].includes(role))return;
+      const c=window.__lwbBellClient;if(!c)return;
+      await new Promise(r=>setTimeout(r,7000));
+      if(!window.LWBLateDelivery)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="late-delivery.js?v=20261227a";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      window.LWBLateDelivery.init({db:c,role});
     }catch(e){}
   }
 
