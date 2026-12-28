@@ -1,6 +1,8 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
+    {"id": 313, "date": "2026-12-28", "roles": ["admin", "manager", "accounts"], "page": "goods-inward.html",
+     "en": {"t": "Purchase vehicle at the gate: New Purchase fills by itself", "d": "When the gate adds a purchase vehicle, Admin, Sales Head and Accounts get a notification. New Purchase shows how many vehicles came without a bill: pick one and the invoice, vehicle, driver and mobile are filled. Accounts sees the same list in the Purchase List."}},
     {"id": 312, "date": "2026-12-28", "roles": ["admin", "manager"], "page": "dashboard.html",
      "en": {"t": "Late delivery: the Sales Head gives an update", "d": "A PO out for delivery and still open the next day comes to its Sales Head as a popup and a task: delivered, on the way, shop closed or coming back. Delivered comes to Admin to confirm, then the PO closes and the vehicle is free. Loaded but not marked Out: asked after 8 PM the next day."}},
     {"id": 311, "date": "2026-12-28", "roles": ["cashier", "accounts", "admin"], "page": "dashboard.html",

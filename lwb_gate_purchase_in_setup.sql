@@ -7,6 +7,10 @@
 --   lwb_gate_purchase_in_list(range)     TODAY / YDAY / WEEK -> {rows:[...], known:[{v,d,m}]}; bill = same invoice number is in Goods Inward
 --   lwb_gate_purchase_in_add(invoice, vehicle, driver, mobile)   today's holder or Admin
 --   lwb_gate_purchase_in_remove(id)      today's wrong entry, by the same people
+-- Same day (Mohit): every vehicle added is told to Admin, Sales Head and Accounts, and New Purchase fills itself from it.
+--   lwb_gate_purchase_bell               trigger: bell GATE_PURCHASE_IN to them; read by itself when removed or its bill is made
+--   lwb_gate_purchase_pending()          vehicles of the last 15 days without a purchase bill (Admin, Sales Head, Accounts)
+--   lwb_gate_purchase_in_done(id)        its bill is made (New Purchase saved it, or the number at the gate was wrong)
 -- No stock, bill, payment or Goods Inward row is changed. The gate register gets one line per vehicle.
 -- Needs: lwb_gate_pass_setup.sql, lwb_gate_bill_check_setup.sql. Safe to run again.
 
@@ -26,6 +30,8 @@ CREATE TABLE IF NOT EXISTS public.lwb_gate_purchase_in (
   removed_at    timestamptz,
   removed_by    uuid
 );
+ALTER TABLE public.lwb_gate_purchase_in ADD COLUMN IF NOT EXISTS done_at timestamptz;
+ALTER TABLE public.lwb_gate_purchase_in ADD COLUMN IF NOT EXISTS done_by uuid;
 CREATE INDEX IF NOT EXISTS lwb_gate_purchase_in_day ON public.lwb_gate_purchase_in (day DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS lwb_gate_purchase_in_once ON public.lwb_gate_purchase_in (upper(invoice_no), vehicle_no) WHERE removed_at IS NULL;
 ALTER TABLE public.lwb_gate_purchase_in ENABLE ROW LEVEL SECURITY;
@@ -47,7 +53,7 @@ BEGIN
   v_to := CASE v_r WHEN 'YDAY' THEN v_day - 1 ELSE v_day END;
   SELECT coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'at', p.at, 'day', p.day, 'inv', p.invoice_no, 'veh', p.vehicle_no,
            'driver', p.driver_name, 'mobile', p.driver_mobile, 'by', p.by_name, 'mine', p.day = v_day,
-           'bill', EXISTS (SELECT 1 FROM public.lwb_goods_inward g WHERE upper(btrim(g.invoice_no)) = upper(p.invoice_no)
+           'bill', p.done_at IS NOT NULL OR EXISTS (SELECT 1 FROM public.lwb_goods_inward g WHERE upper(btrim(g.invoice_no)) = upper(p.invoice_no)
                            AND g.received_date >= p.day - 30))
          ORDER BY p.at DESC), '[]')
   INTO v_rows FROM public.lwb_gate_purchase_in p WHERE p.removed_at IS NULL AND p.day BETWEEN v_from AND v_to;
@@ -112,6 +118,60 @@ BEGIN
 END;
 $fn$;
 
+-- Bell to every active Admin, Sales Head and Accounts login. A bell that fails never stops the gate.
+CREATE OR REPLACE FUNCTION public.lwb_gate_purchase_bell()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $fn$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    PERFORM public.lwb_gate_bell(
+      (SELECT array_agg(u.id) FROM public.user_profiles u WHERE u.active = true AND lower(btrim(u.role)) IN ('admin', 'manager', 'accounts')),
+      'GATE_PURCHASE_IN', 'Purchase vehicle at the godown: ' || NEW.vehicle_no,
+      'Invoice ' || NEW.invoice_no || ' · ' || NEW.vehicle_no || coalesce(' · ' || NEW.driver_name, '') || coalesce(' · ' || NEW.driver_mobile, '') || '. Purchase bill to be made.',
+      'GATE_PURCHASE_IN', NEW.id::text);
+  ELSIF NEW.removed_at IS NOT NULL OR NEW.done_at IS NOT NULL THEN
+    UPDATE public.erp_notifications SET is_read = true
+    WHERE notification_type = 'GATE_PURCHASE_IN' AND ref_id = NEW.id::text AND is_read = false;
+  END IF;
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+  RAISE WARNING 'lwb_gate_purchase_bell: %', SQLERRM; RETURN NULL;
+END;
+$fn$;
+DROP TRIGGER IF EXISTS lwb_gate_purchase_bell ON public.lwb_gate_purchase_in;
+CREATE TRIGGER lwb_gate_purchase_bell AFTER INSERT OR UPDATE OF removed_at, done_at ON public.lwb_gate_purchase_in
+  FOR EACH ROW EXECUTE FUNCTION public.lwb_gate_purchase_bell();
+
+CREATE OR REPLACE FUNCTION public.lwb_gate_purchase_pending()
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+BEGIN
+  IF coalesce(public.lwb_gate_role(auth.uid()), '') NOT IN ('admin', 'manager', 'accounts') THEN
+    RAISE EXCEPTION 'Only Admin, Sales Head or Accounts.';
+  END IF;
+  RETURN (SELECT coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'at', p.at, 'day', p.day, 'inv', p.invoice_no, 'veh', p.vehicle_no,
+           'driver', p.driver_name, 'mobile', p.driver_mobile, 'by', p.by_name) ORDER BY p.at), '[]')
+    FROM public.lwb_gate_purchase_in p
+    WHERE p.removed_at IS NULL AND p.done_at IS NULL AND p.day >= public.lwb_gate_today() - 15
+      AND NOT EXISTS (SELECT 1 FROM public.lwb_goods_inward g WHERE upper(btrim(g.invoice_no)) = upper(p.invoice_no)
+                      AND g.received_date >= p.day - 30));
+END;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.lwb_gate_purchase_in_done(p_id bigint)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $fn$
+BEGIN
+  IF coalesce(public.lwb_gate_role(auth.uid()), '') NOT IN ('admin', 'manager') THEN
+    RAISE EXCEPTION 'Only Admin or Sales Head.';
+  END IF;
+  UPDATE public.lwb_gate_purchase_in SET done_at = now(), done_by = auth.uid() WHERE id = p_id AND removed_at IS NULL AND done_at IS NULL;
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.lwb_gate_purchase_bell() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.lwb_gate_purchase_pending(), public.lwb_gate_purchase_in_done(bigint) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.lwb_gate_purchase_pending(), public.lwb_gate_purchase_in_done(bigint) TO authenticated;
 REVOKE ALL ON FUNCTION public.lwb_gate_purchase_in_list(text), public.lwb_gate_purchase_in_add(text,text,text,text), public.lwb_gate_purchase_in_remove(bigint) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.lwb_gate_purchase_in_list(text), public.lwb_gate_purchase_in_add(text,text,text,text), public.lwb_gate_purchase_in_remove(bigint) TO authenticated;
 

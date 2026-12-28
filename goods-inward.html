@@ -79,6 +79,7 @@ html,body{max-width:100%;overflow-x:hidden}main,.panel,.form-grid,.field{min-wid
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
+<script src="gate-purchase.js?v=20261228a"></script>
 <style>
 /* Compact layout: whole header form fits without scrolling. */
 .dmg-box{border:1px solid #e3e7ec;border-radius:8px;padding:10px 12px;margin-top:4px;background:#fbfbfc}
@@ -160,6 +161,7 @@ body.td-open{overflow:hidden}
 
   <section class="panel">
     <div class="sectionhead"><div><h2 id="giTitle">New Purchase / Goods Inward</h2></div><span id="access" class="tag">Connecting...</span><a href="purchase-register.html" class="gi-list-link">📋 Purchase List</a></div>
+    <div id="gatePur"></div>
     <div class="form-grid">
       <div class="field w2"><label for="supplierSearch">Supplier / Company *</label><div class="search-wrap"><input id="supplierSearch" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="supplierResults" aria-expanded="false" placeholder="Type supplier name or code..." required><div id="supplierResults" class="search-results" role="listbox"></div></div><select id="supplier" hidden aria-hidden="true"><option value="">Choose supplier</option></select><select id="taxMode" hidden aria-hidden="true"><option value="intrastate">CGST + SGST</option><option value="interstate">IGST</option></select><div class="hint" id="supplierHint">Select a Supplier from Master. <a href="supplier-master.html">Add / Edit Supplier</a></div></div>
       <div class="field"><label for="invoice">Invoice No. *</label><input id="invoice" maxlength="100" required placeholder="Invoice Number" autocomplete="off"><div class="hint dup-msg" id="invoiceHint"></div></div>
@@ -531,7 +533,7 @@ async function start(key){
     if(profileError)throw profileError;if(!prof||prof.active!==true)throw new Error('Active ERP profile required.');
     prof.role=await lwbPageRole(prof.role);profile=prof;$('access').textContent=prof.role==='warehouse'?'GODOWN MANAGER — GOODS INWARD':(CAN_POST.includes(prof.role)||(IS_EDIT&&CAN_EDIT.includes(prof.role)))?prof.role.toUpperCase()+' — GOODS INWARD':'VIEW ONLY';
     godownMode();
-    $('keybox').style.display='none';clearNotice();await loadData();await mountGiDocs();await loadEdit();prefillMissing();await prefillEcrs();
+    $('keybox').style.display='none';clearNotice();await loadData();await mountGiDocs();await loadEdit();prefillMissing();await prefillEcrs();await gateStart();
   }catch(e){$('access').textContent='Not connected';$('keybox').style.display='block';show('Connection failed: '+(e.message||String(e)));}
   recalc();
 }
@@ -555,6 +557,33 @@ function prefillMissing(){
   const d=(q.get('date')||'').trim(),m=d.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/),iso=m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):/^\d{4}-\d{2}-\d{2}/.test(d)?d.slice(0,10):'';
   if(iso)$('invoiceDate').value=iso;
   $('invoice').dispatchEvent(new Event('input',{bubbles:true}));
+}
+// Purchase vehicles written at the gate (Dashboard → Add purchase) whose bill is not made yet: a yellow bar with the
+// count, a list to pick from, and ?gate=<id> from the bell. Picking one fills invoice, vehicle, driver and received
+// date, so nothing is typed twice (Mohit, 28 Dec 2026; gate-purchase.js, lwb_gate_purchase_in_setup.sql).
+let GATE=null,gatePur=null;
+async function gateStart(){
+  if(IS_EDIT||!window.LWBGatePurchase||!['admin','manager'].includes(profile?.role))return;
+  gatePur=LWBGatePurchase.mount({client:db,mount:$('gatePur'),canMake:true,onPick:gateFill});
+  const rows=await gatePur.load(),q=new URLSearchParams(location.search),id=q.get('gate');
+  if(id){const x=rows.find(r=>String(r.id)===id);history.replaceState(null,'',location.pathname);
+    if(x)gateFill(x);else show('The purchase bill of this vehicle is already made (or the gate entry was removed).','info');return;}
+  if(rows.length&&!ECRS_ID&&!q.get('inv'))gatePur.open();
+}
+function gateFill(x){
+  GATE=x;gatePur.picked(x.id);
+  const v=window.LWBVeh?LWBVeh.fmt(x.veh):x.veh,set=(id,val)=>{$(id).value=val||'';$(id).dispatchEvent(new Event('input',{bubbles:true}));};
+  set('vehicle',v);set('driverName',x.driver);set('driverMobile',x.mobile);set('receivedDate',x.day);set('invoice',x.inv);
+  tdRender();show('Filled from the gate: '+[x.inv,v,x.driver,x.mobile].filter(Boolean).join(' · ')+'\nNow choose the supplier and enter the SKU lines.','success');
+  $('supplierSearch').focus();
+}
+// Bill saved: its gate entry is done, also when the bill was typed without picking or the invoice number was corrected.
+async function gateSaved(invoice){
+  if(!gatePur)return;
+  const same=gatePur.rows().find(r=>r.inv.toUpperCase()===String(invoice).trim().toUpperCase()),key=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,''),
+    x=same||(GATE&&key(GATE.veh)===key($('vehicle').value)?GATE:null);GATE=null;gatePur.picked(null);
+  if(x)await db.rpc('lwb_gate_purchase_in_done',{p_id:x.id});
+  await gatePur.load();
 }
 // Godown Manager who checks this purchase vehicle: only that person gets the popup (lwb_purchase_damage_report_setup.sql).
 let godownList=null;
@@ -841,6 +870,7 @@ async function save(){
       taskMsg+=l.error?`\nECRS order was not joined to this bill (${l.error.message}). Use Purchase List → Open → ECRS order.`:'\nJoined to its ECRS order (Purchase List → Stages).';
       if(!l.error){ECRS_ID='';history.replaceState(null,'',location.pathname);}
     }
+    try{await gateSaved(invoice)}catch(e){}
     resetForm();
     await loadData();
     show(`Goods Inward SAVED successfully.\nInvoice: ${data?.invoice_no||invoice}\nSKU Lines: ${data?.sku_count||rows.length}\nTotal Pieces Added: ${format(data?.total_pcs||0)} PCS\n${mrpBill?'Deemed / Taxable Value':'Taxable Amount'}: ${rupees(invoiceTaxable/100)}\nGST Amount: ${rupees(invoiceGst/100)}\nInvoice Total: ${rupees(invoiceGross/100)}\nLive Main Godown stock updated.${taskMsg}${spMsg}${ckMsg.includes('WARNING')?'':ckMsg}${docMsg.includes('WARNING')?'':docMsg}`,spMsg.includes('WARNING')?'error':'success');
@@ -924,7 +954,7 @@ $('supplier').addEventListener('change',()=>{updateSupplierHint();recalc();});
 $('add').addEventListener('click',itemRow);
 $('addTransport').addEventListener('click',saveNewTransport);
 $('save').addEventListener('click',save);
-$('reset').addEventListener('click',async()=>{if(await confirm('Clear the unsaved Goods Inward form?')){resetForm();clearNotice();}});
+$('reset').addEventListener('click',async()=>{if(await confirm('Clear the unsaved Goods Inward form?')){resetForm();clearNotice();GATE=null;gatePur?.picked(null);}});
 
 $('connect').addEventListener('click',()=>start($('keyInput').value.trim()));
 resetForm();
