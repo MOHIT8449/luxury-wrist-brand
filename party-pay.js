@@ -40,12 +40,14 @@
   /* ---------- data ---------- */
   async function load(client){
     // Goods returns (lwb_party_return_setup.sql); missing function = none, as before.
-    const [{data,error},rt,dl,lb,vh]=await Promise.all([client.rpc("lwb_party_billing",{p_days:400}),client.rpc("lwb_party_return_list",{p_days:400}).then(r=>r,()=>({error:1})),
+    const [{data,error},rt,dl,lb,vh,sk]=await Promise.all([client.rpc("lwb_party_billing",{p_days:400}),client.rpc("lwb_party_return_list",{p_days:400}).then(r=>r,()=>({error:1})),
       client.rpc("lwb_receipt_date_log_list",{p_days:400}).then(r=>r,()=>({error:1})),
       // party balance = ledger closing (lwb_party_ledger_balance_setup.sql); missing function = old bill-list sum
       Promise.resolve().then(()=>client.rpc("lwb_party_ledger_bal")).then(r=>r,()=>({error:1})),
       // Viha parties (lwb_viha_billing_setup.sql): Viha's Outstanding = what its parties owe; missing function / not started = none
-      Promise.resolve().then(()=>client.rpc("lwb_viha_split")).then(r=>r,()=>({error:1}))]);
+      Promise.resolve().then(()=>client.rpc("lwb_viha_split")).then(r=>r,()=>({error:1})),
+      // old POs Admin took off Bills to make (lwb_bill_skip_setup.sql); missing function = none
+      Promise.resolve().then(()=>client.rpc("lwb_bill_skip_list")).then(r=>r,()=>({error:1}))]);
     if(error)throw Error(errText(error));
     // date changes of receipts (lwb_receipt_date_change_setup.sql); missing function = none
     if(dl&&!dl.error&&Array.isArray(dl.data)&&data&&Array.isArray(data.receipts)){
@@ -63,7 +65,9 @@
     const viha=vh&&!vh.error&&vh.data&&vh.data.live===true?vh.data:null,vRow=new Map();
     if(viha)for(const p of viha.parties)for(const r of p.rows)if(!p.own)vRow.set(r.order_id,{for:p.party,...r});
     const vMake=new Map((viha?viha.to_bill:[]).map(r=>[r.order_id,r.party]));
+    const skips=new Map((sk&&!sk.error&&Array.isArray(sk.data)?sk.data:[]).map(x=>[x.order_id,x]));
     for(const o of d.orders||[]){
+      if(skips.has(o.order_id))o.bill_skip=skips.get(o.order_id);
       o.parent=o.parent||parentOf(o.party);if(vMake.has(o.order_id))o.viha_for=vMake.get(o.order_id);
       {const v=vRow.get(o.order_id);if(v){o.viha_for=v.for;o.luxury_due=o.due;o.viha_margin=Number(v.margin_due)||0;if(o.viha_margin>0)o.due=r2(Math.max(0,Number(o.due)||0)+o.viha_margin)}}
       if(!o.invoice_no){
@@ -748,7 +752,7 @@
   // loaded / invoiced, marked Loaded / Delivered by Admin, or dated on / after MAKE_FROM (old delivered POs from
   // before this screen are left out). One rule for the page and the Dashboard (Mohit, 16 Nov 2026).
   const MAKE_FROM="2026-09-30";
-  const needsBill=(o,marks)=>!o.invoice_no&&(["loaded","invoiced"].includes(String(o.status).toLowerCase())||!!(marks&&marks.has(o.order_id))||String(o.dispatch_date||o.order_date||"").slice(0,10)>=MAKE_FROM);
+  const needsBill=(o,marks)=>!o.invoice_no&&!o.bill_skip&&(["loaded","invoiced"].includes(String(o.status).toLowerCase())||!!(marks&&marks.has(o.order_id))||String(o.dispatch_date||o.order_date||"").slice(0,10)>=MAKE_FROM);
   // Brand of a bill to make (Mohit, 23 Nov 2026, LXY-00560): a PO whose brand is not known (SKU not matched, or lines of
   // two brands, company_id NULL) shows under every brand, so it never drops off the to-do list when a brand is picked.
   const makeInBrand=(o,b)=>!b||!o.company_id||o.company_id===b;
