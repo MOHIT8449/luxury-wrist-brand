@@ -76,3 +76,14 @@ test('a Sales Head who left has no team; his salesman still sees his own',async(
   await db.query('update user_profiles set active=false where id=$1',[ids.head2]);
   assert.deepEqual(await sees('head2'),[]);assert.deepEqual(await sees('s2'),['s2']);
 });
+test('lwb_task_tree_head_sales_setup.sql: the head Sales Head sees the other two and all salesmen; they do not see him or each other',async()=>{
+  await db.exec('delete from lwb_task_boss');
+  await db.query("update user_profiles set active=true,full_name=case id when $1 then 'HARSH GOLAKIYA' when $2 then 'VISHAL PATEL' else full_name end",[ids.head,ids.head2]);
+  const vin=id(9);who[vin]='vinas';ids.vinas=vin;await db.query("insert into user_profiles values($1,'manager',true,'VINAS ZALAVADIYA')",[vin]);
+  await as('admin','select lwb_task_add($1)',[{title:'For Vinas',assignees:[vin]}]);
+  const f=await rd('lwb_task_tree_head_sales_setup.sql');await db.exec(f);await db.exec(f);
+  assert.deepEqual(await names('head'),['head','head2','s1','s2','vinas']);
+  assert.deepEqual(await names('head2'),['head2','s2']);assert.deepEqual(await sees('vinas'),['vinas']);
+  await as('admin','select lwb_task_set_boss($1,$2)',[vin,ids.head2]);await db.exec(f); // Admin's own choice stays
+  assert.ok((await names('head2')).includes('vinas'));
+});
