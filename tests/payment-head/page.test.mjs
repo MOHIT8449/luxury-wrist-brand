@@ -41,7 +41,7 @@ for (const [name, w, h] of SIZES) test(`head: answers, gives to seller, sends th
   await first.locator('[data-open]').click(); await first.locator('[data-pick=BILL]').click(); await first.locator('[data-save]').click();
   assert.match(await p.locator('#message').innerText(), /what is wrong/); assert.equal((await calls(p, 'lwb_payment_head_answer')).length, 0);
   await first.locator('[data-pick=PROMISE]').click(); assert.equal(await p.inputValue('#fd'), '2026-12-20');
-  await p.fill('#fn', 'BY NEFT'); await fits(p); await inside(p); await p.locator('[data-save]').evaluate(e => e.scrollIntoView({block: 'center'})); await shot(p, `2-answer-${name}`);
+  await p.fill('#fn', 'BY NEFT'); await fits(p); await inside(p); await p.setViewportSize({width: w, height: 1000}); await shot(p, `2-answer-${name}`);
   await first.locator('[data-save]').click(); await p.waitForFunction(() => /^Saved/.test(document.getElementById('message').textContent));
   assert.deepEqual(await calls(p, 'lwb_payment_head_answer'), [{p_party: rows[0].party, p_answer: 'PROMISE', p_date: '2026-12-20', p_note: 'BY NEFT'}]);
   await p.locator('[data-p]').nth(1).locator('[data-give]').click(); await p.locator('.erp-dlg button').last().click();
