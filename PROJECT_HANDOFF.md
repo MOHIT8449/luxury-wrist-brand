@@ -6,6 +6,15 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Purchase vehicle at the gate fills New Purchase (28 Dec 2026)
+
+- Mohit (voice): when the gate person does Add purchase, Sales Head, Admin and Accounts must know, and New Purchase must show how many vehicles wait for their bill, with nothing typed twice.
+- `lwb_gate_purchase_in_setup.sql` (extended, safe to run again): columns `done_at / done_by`; trigger `lwb_gate_purchase_bell` sends bell `GATE_PURCHASE_IN` to active admin / manager / accounts and marks it read when the entry is removed or its bill is made; `lwb_gate_purchase_pending()` (last 15 days, no bill with that invoice number); `lwb_gate_purchase_in_done(id)` (Admin, Sales Head).
+- `gate-purchase.js`: yellow bar with the count + list. New Purchase (`goods-inward.html`): the list opens by itself; **Make bill** fills invoice no., vehicle, driver name, mobile and received date; `?gate=<id>` from the bell does the same. On Save the entry is done, by invoice number, or the picked one if the vehicle is still the same (gate typed a wrong number). **Already made** (two taps) takes one off the list.
+- Accounts cannot make a new purchase, so the bell opens the Purchase List (`?gatepur=1`) with the same list, read only.
+- Not filled: supplier, invoice date, SKU lines (the gate does not enter them).
+- Tests: `tests/gate-dash/new-purchase.test.mjs`, `purchase-in.test.mjs`.
+
 ## Old POs with the payment collected = Delivered (28 Dec 2026)
 
 - Mohit: POs of earlier days whose payment is already collected must show Delivered by themselves, no button.
