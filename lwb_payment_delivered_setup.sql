@@ -10,6 +10,34 @@
 --   lwb_pay_delivered()        payment popup: Admin / Cashier always; Accounts only together with a payment of that party
 -- A PO still in the godown is never closed (advance / old due). Payments confirmed from Bank Payments, a new split of an
 -- old advance and a bill made later do not mark anything: nobody saw the vehicle come back.
+--
+-- Day report (Mohit, 28 Dec 2026): every PO that went out needs an answer the same night, so the count comes to 0.
+--   lwb_out_reports            the answers: CREDIT (goods delivered, money later) or why the vehicle / PO is not back
+--   lwb_out_day(day)           every PO that went out up to that day: todo = an answer is still needed
+--   lwb_out_answer()           save an answer (Admin / Cashier)
+-- Fully paid = no answer needed. CREDIT closes the question for good (the party's Outstanding goes on as before). A PO that is not
+-- back is asked again the next day. Self Pickup, Cash Sale, Direct dispatch and a PO without a vehicle are "collect only":
+-- money or CREDIT, never Delivered here. The day changes at 4 AM.
+
+CREATE TABLE IF NOT EXISTS public.lwb_out_reports (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
+  day date NOT NULL,
+  answer text NOT NULL CHECK (answer IN ('CREDIT','MARKET','BREAKDOWN','SHOP_CLOSED','COMING_BACK')),
+  note text CHECK (length(note) <= 200),
+  by_user uuid NOT NULL,
+  by_name text,
+  at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS lwb_out_reports_order_idx ON public.lwb_out_reports(order_id, id DESC);
+ALTER TABLE public.lwb_out_reports ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.lwb_out_reports FROM PUBLIC, anon, authenticated;
+
+-- first day of the report: older POs that are already delivered are not asked
+CREATE TABLE IF NOT EXISTS public.lwb_out_rule (id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1), from_day date NOT NULL);
+INSERT INTO public.lwb_out_rule(id, from_day) VALUES (1, (now() AT TIME ZONE 'Asia/Kolkata' - interval '4 hours')::date) ON CONFLICT (id) DO NOTHING;
+ALTER TABLE public.lwb_out_rule ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.lwb_out_rule FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.lwb_vret_rows()
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
@@ -108,6 +136,11 @@ BEGIN
     END;
     INSERT INTO public.lwb_admin_order_marks(order_id, kind, mark_date, old_status, note, marked_by, marked_by_name, marked_by_role)
     VALUES (v_id, 'DELIVERED', v_today, v_st, left(v_txt, 300), auth.uid(), v_me, upper(p_role));
+    -- whoever marks it here has seen what was paid: the rest is on credit
+    IF v_bill IS NULL OR v_bill - v_paid > 0.5 THEN
+      INSERT INTO public.lwb_out_reports(order_id, day, answer, by_user, by_name)
+      VALUES (v_id, (now() AT TIME ZONE 'Asia/Kolkata' - interval '4 hours')::date, 'CREDIT', auth.uid(), v_me);
+    END IF;
 
     IF v_bill IS NULL AND NOT EXISTS (SELECT 1 FROM public.lwb_tally_invoices t WHERE t.order_id = v_id) THEN
       INSERT INTO public.erp_notifications (user_id, title, message, notification_type, order_id)
@@ -162,3 +195,115 @@ END;
 $fn$;
 REVOKE ALL ON FUNCTION public.lwb_pay_delivered(uuid[], uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.lwb_pay_delivered(uuid[], uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.lwb_out_day(p_day date DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE
+  v_role text := public.lwb_vret_staff();
+  v_today date := (now() AT TIME ZONE 'Asia/Kolkata' - interval '4 hours')::date;
+  v_day date := coalesce(p_day, v_today);
+  v_from date; v_rows jsonb;
+BEGIN
+  IF v_role IS NULL THEN
+    IF NOT (public.lwb_tally_staff() OR public.lwb_acc_cashier()) THEN RAISE EXCEPTION 'Only Admin, Accounts or the Cashier can see this list'; END IF;
+    v_role := 'accounts';
+  END IF;
+  SELECT from_day INTO v_from FROM public.lwb_out_rule WHERE id = 1;
+  WITH o AS (
+    SELECT o.id, o.order_no, o.customer_name, o.cash_buyer_name, o.cash_buyer_mobile, o.billed_by,
+      upper(btrim(split_part(coalesce(to_jsonb(o) ->> 'transportation',''), '|', 1))) AS tr,
+      a.order_id IS NOT NULL AS has_veh, a.vehicle_no, a.driver_name, a.driver_mobile, a.loading_completed_at,
+      x.out_at AS gate_at, t.invoice_no, t.amount, t.entered_at AS bill_at,
+      m.marked_at, m.marked_by_name, d.delivery_status, d.created_at AS rep_at
+    FROM public.orders o
+    LEFT JOIN LATERAL (SELECT * FROM public.dispatch_assignments da WHERE da.order_id = o.id
+                       ORDER BY da.updated_at DESC NULLS LAST LIMIT 1) a ON true
+    LEFT JOIN public.lwb_po_out_delivery x ON x.order_id = o.id
+    LEFT JOIN public.lwb_tally_invoices t ON t.order_id = o.id
+    LEFT JOIN public.lwb_admin_order_marks m ON m.order_id = o.id AND m.kind = 'DELIVERED'
+    LEFT JOIN LATERAL (SELECT * FROM public.lwb_delivery_reports z WHERE z.order_id = o.id ORDER BY z.created_at DESC LIMIT 1) d ON true
+    WHERE lower(btrim(coalesce(o.status::text,''))) IN ('loaded','invoiced','dispatched','delivered','closed','completed')
+      AND o.order_date >= now() - interval '60 days'),
+  k AS (
+    SELECT o.*,
+      CASE WHEN o.tr LIKE 'DIRECT%' THEN 'DIRECT' WHEN public.lwb_is_cash_sale_party(o.customer_name::text) THEN 'CASH'
+           WHEN o.tr LIKE 'SELF%' THEN 'SELF' WHEN NOT o.has_veh THEN 'NOVEH' ELSE 'VEH' END AS kind,
+      (SELECT min(s.started_at) FROM public.lwb_dtrip s WHERE o.id = ANY (s.stops) AND s.status IN ('STARTED','RETURNING','CLOSED')) AS trip_at
+    FROM o),
+  w AS (
+    SELECT k.*, (k.marked_at IS NOT NULL OR k.rep_at IS NOT NULL) AS closed,
+      -- no gate / trip record (marked by hand): the loading day counts, not the day of the mark
+      CASE WHEN k.kind = 'DIRECT' THEN coalesce(k.gate_at, k.bill_at)
+           WHEN k.gate_at IS NOT NULL OR k.trip_at IS NOT NULL THEN coalesce(k.gate_at, k.trip_at)
+           WHEN k.marked_at IS NOT NULL OR k.rep_at IS NOT NULL THEN coalesce(k.loading_completed_at, k.rep_at, k.marked_at) END AS out_at
+    FROM k),
+  r AS (
+    SELECT w.*, (w.out_at AT TIME ZONE 'Asia/Kolkata' - interval '4 hours')::date AS out_day,
+      u.answer, u.day AS ans_day, u.note, u.by_name, u.at AS ans_at,
+      EXISTS (SELECT 1 FROM public.lwb_out_reports c WHERE c.order_id = w.id AND c.answer = 'CREDIT') AS credit
+    FROM w LEFT JOIN LATERAL (SELECT * FROM public.lwb_out_reports q WHERE q.order_id = w.id ORDER BY q.id DESC LIMIT 1) u ON true
+    WHERE w.out_at IS NOT NULL),
+  p AS (
+    SELECT r.*, (r.kind = 'VEH' AND NOT r.closed) AS open, public.lwb_order_office_paid(r.id) AS paid
+    FROM r
+    WHERE r.out_day <= v_day
+      AND ((r.kind = 'VEH' AND NOT r.closed) OR r.out_day >= greatest(v_from, v_day - 30))
+      -- finished on an earlier day: not shown again
+      AND NOT (r.credit AND r.out_day < v_day AND coalesce(r.ans_day, v_day) < v_day)),
+  f AS (
+    SELECT p.*,
+      CASE WHEN p.open THEN NOT (p.answer IS NOT NULL AND p.answer <> 'CREDIT' AND p.ans_day >= v_day)
+           WHEN upper(coalesce(p.delivery_status,'')) = 'NOT_DELIVERED' AND p.marked_at IS NULL THEN false
+           ELSE NOT (p.credit OR (p.amount IS NOT NULL AND p.amount - p.paid <= 0.5)) END AS todo
+    FROM p)
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+      'order_id', f.id, 'order_no', f.order_no, 'party', btrim(f.customer_name::text),
+      'pay_party', btrim(public.lwb_order_party(f.customer_name::text, f.cash_buyer_name, f.cash_buyer_mobile, f.billed_by)),
+      'company_id', public.lwb_order_company(f.id), 'kind', f.kind, 'open', f.open, 'todo', f.todo,
+      'vehicle_no', coalesce(nullif(btrim(f.vehicle_no),''),'-'), 'driver_name', f.driver_name, 'driver_mobile', f.driver_mobile,
+      'out_at', f.out_at, 'out_day', f.out_day, 'bill_no', f.invoice_no, 'bill_amount', f.amount, 'paid', f.paid,
+      'returned', EXISTS (SELECT 1 FROM public.lwb_gate_returns g WHERE g.order_id = f.id AND upper(coalesce(g.status,'')) <> 'CANCELLED'),
+      'not_delivered', NOT f.open AND f.marked_at IS NULL AND upper(coalesce(f.delivery_status,'')) = 'NOT_DELIVERED',
+      'answer', CASE WHEN f.open AND f.todo THEN NULL WHEN f.open THEN f.answer WHEN f.credit THEN 'CREDIT' END,
+      'last', CASE WHEN f.open AND f.todo THEN f.answer END,
+      'note', f.note, 'by', f.by_name, 'at', f.ans_at) ORDER BY f.out_at, f.order_no), '[]'::jsonb)
+    INTO v_rows
+  FROM f
+  WHERE f.todo OR f.out_day = v_day OR f.ans_day = v_day OR (f.marked_at AT TIME ZONE 'Asia/Kolkata' - interval '4 hours')::date = v_day;
+  RETURN jsonb_build_object('day', v_day, 'role', v_role, 'rows', v_rows);
+END;
+$fn$;
+REVOKE ALL ON FUNCTION public.lwb_out_day(date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.lwb_out_day(date) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.lwb_out_answer(p_ids uuid[], p_answer text, p_note text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE
+  v_today date := (now() AT TIME ZONE 'Asia/Kolkata' - interval '4 hours')::date;
+  v_ans text := upper(btrim(coalesce(p_answer,''))); v_note text := nullif(btrim(coalesce(p_note,'')),'');
+  v_me text; v_r jsonb; v_n integer := 0; v_ids uuid[];
+BEGIN
+  IF public.lwb_vret_staff() IS NULL THEN RAISE EXCEPTION 'Only Admin or the Cashier can give this update'; END IF;
+  IF v_ans NOT IN ('CREDIT','MARKET','BREAKDOWN','SHOP_CLOSED','COMING_BACK') THEN RAISE EXCEPTION 'Choose what happened'; END IF;
+  IF length(coalesce(v_note,'')) > 200 THEN RAISE EXCEPTION 'Note is too long'; END IF;
+  SELECT array_agg(DISTINCT i) INTO v_ids FROM unnest(p_ids) i;
+  IF coalesce(cardinality(v_ids),0) = 0 THEN RAISE EXCEPTION 'Choose at least one PO'; END IF;
+  SELECT full_name INTO v_me FROM public.user_profiles WHERE id = auth.uid();
+  FOR v_r IN SELECT e FROM jsonb_array_elements(public.lwb_out_day(NULL) -> 'rows') e WHERE (e ->> 'order_id')::uuid = ANY (v_ids) LOOP
+    IF v_ans = 'CREDIT' AND (v_r ->> 'open')::boolean THEN
+      RAISE EXCEPTION 'PO % is not delivered yet. Open it and press Mark Delivered.', v_r ->> 'order_no';
+    ELSIF v_ans <> 'CREDIT' AND NOT (v_r ->> 'open')::boolean THEN
+      RAISE EXCEPTION 'PO % is not on the way any more. Refresh the list.', v_r ->> 'order_no';
+    END IF;
+    INSERT INTO public.lwb_out_reports(order_id, day, answer, note, by_user, by_name)
+    VALUES ((v_r ->> 'order_id')::uuid, v_today, v_ans, v_note, auth.uid(), v_me);
+    v_n := v_n + 1;
+  END LOOP;
+  IF v_n <> cardinality(v_ids) THEN RAISE EXCEPTION 'The list has changed. Refresh and try again.'; END IF;
+  RETURN jsonb_build_object('saved', v_n);
+END;
+$fn$;
+REVOKE ALL ON FUNCTION public.lwb_out_answer(uuid[], text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.lwb_out_answer(uuid[], text, text) TO authenticated;

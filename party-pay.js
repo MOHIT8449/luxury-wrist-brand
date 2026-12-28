@@ -263,7 +263,8 @@
 
   /* ---------- POs out for delivery: Delivered first, then the money ---------- */
   // outBox({client, box, rows(row)->bool, now()->{date, money, cash, hits:Set(order ids the money reaches)}, onChange})
-  // Ticks by itself once money is typed: cash (the driver brought it), or money that reaches that PO's bill. Not when the
+  // Ticks by itself once money is typed: cash (the driver brought it; not when
+  // the party has POs on two vehicles, or one PO was picked), or money that reaches that PO's bill. Not when the
   // payment is dated before the PO went out. The person can always tick / untick. saved(receipt) marks the ticked ones.
   const istDay=s=>s?new Date(new Date(s).getTime()+330*60e3).toISOString().slice(0,10):"";
   const outWhen=s=>s?new Date(s).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}):"";
@@ -271,7 +272,7 @@
     let all=[],plain=false,shown=[];const hand=new Map();
     const ready=Promise.resolve().then(()=>c.client.rpc("lwb_pay_out_list")).then(r=>{if(!r.error&&r.data){all=r.data.rows||[];plain=!!r.data.plain}},()=>{}).then(()=>all);   // no SQL yet / no right = no box
     const ticked=r=>{if(hand.has(r.order_id))return hand.get(r.order_id);const n=c.now();
-      return n.money>0.009&&!(n.date&&n.date<istDay(r.out_at))&&(n.cash>0.009||n.hits.has(r.order_id))};
+      return n.money>0.009&&!(n.date&&n.date<istDay(r.out_at))&&(n.cash>0.009&&shown.every(x=>x.vehicle_no===r.vehicle_no)||n.hits.has(r.order_id))};
     const ids=()=>shown.filter(ticked).map(r=>r.order_id);
     function sync(){c.box.querySelectorAll("[data-od]").forEach(i=>{const r=shown.find(x=>x.order_id===i.dataset.od),t=ticked(r);i.checked=t;i.closest("label").classList.toggle("on",t)})}
     function draw(){
@@ -373,7 +374,7 @@
 
     const whole=()=>info.parties.get(key(party))||{party,bills:[],due:0,advance:0,opening:0,members:[],brands:{}};
     // first = the PO picked from the out-for-delivery list: its bill comes before the older ones
-    let first=null;
+    let first=o.first||null;   // o.first: order id, its bill first (Collect on the day report, cash-out.js)
     const P=()=>{const x=BR.length?slice(whole(),brand):whole();if(!first)return x;
       const b=x.bills.find(y=>y.order_id===first);return b?{...x,bills:[b,...x.bills.filter(y=>y!==b)]}:x};
     const firstOn=()=>!!first&&P().bills.some(y=>y.order_id===first);
@@ -537,7 +538,7 @@
       pickDefaultBrand();if(r.company_id&&BR.some(c=>c.id===r.company_id))brand=r.company_id;
       drawAll();q('.amt[data-m="CASH"]').focus()}
     if(!adjust)OB=outBox({client:o.client,box:q("[data-out]"),rows:r=>!!party&&key(info.parentOf(r.pay_party))===key(party)&&inB(r),
-      now:()=>({date:parseDmy(dt.value),money:money(),cash:num(q('.amt[data-m="CASH"]').value),hits:new Set(plan().keys())}),onChange:()=>drawLeft()});
+      now:()=>({date:parseDmy(dt.value),money:money(),cash:first?0:num(q('.amt[data-m="CASH"]').value),hits:new Set(plan().keys())}),onChange:()=>drawLeft()});
     function drawAll(){drawOut();q('[data-h="auto"]').textContent=firstOn()?"This PO first":"Oldest bill first";drawBrand();drawSum();qa("[data-h]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.h===how)));drawBills();drawLeft()}
     q("[data-kin]").oninput=()=>{if(how==="auto")drawBills();drawLeft()};
     qa("[data-k]").forEach(b=>b.onclick=()=>{setKmode(b.dataset.k);if(how==="auto")drawBills();drawLeft()});

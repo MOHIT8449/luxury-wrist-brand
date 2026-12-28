@@ -116,11 +116,11 @@
     const outs=()=>{if(OB){OB.draw();lab()}};
     if(PP&&PP.css)PP.css();if(OB)OB.ready.then(()=>{if(o.po&&OB.row(o.po)){const r=OB.row(o.po);if(r.company_id)D.q("[data-b]").value=r.company_id;OB.tick(o.po,true);const c=D.qa(".ck input").find(x=>x.value===o.po);if(c)c.checked=true}outs()});
     D.q(".bd").addEventListener("input",e=>{if(!e.target.closest("[data-out]"))lab()});D.q("[data-b]").onchange=outs;
-    F.onchange=()=>{if(OB)OB.clear();due();outs()};due();D.q("[data-c]").onclick=()=>D.close();
+    F.onchange=()=>{if(OB)OB.clear();due();outs()};due();{const c=o.first&&D.qa(".ck input").find(x=>x.value===o.first);if(c)c.checked=true}D.q("[data-c]").onclick=()=>D.close();
     D.q("[data-ok]").onclick=async()=>{
       if(busy)return;const a=r2(num(D.q("[data-a]").value)),m=D.q("[data-m]").value,ref=D.q("[data-r]").value.trim(),d=D.q("[data-d]").value;
       if(!f)return D.fail("Choose who paid.");
-      if(!a&&OB&&OB.plain()&&OB.ids().length){busy=true;D.close();await OB.saved(null);return}
+      if(!a&&OB&&OB.plain()&&OB.ids().length){busy=true;D.close();await OB.saved(null);if(o.onDelivered)o.onDelivered();return}
       if(!(a>0))return D.fail("Enter the amount.");if(!d||d>today())return D.fail("Enter a valid date.");
       if(m!=="CASH"&&!ref)return D.fail("Enter the UTR / cheque number.");
       busy=true;D.q("[data-ok]").disabled=true;

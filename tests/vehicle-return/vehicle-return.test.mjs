@@ -18,10 +18,11 @@ CREATE TABLE public.dispatch_assignments(id uuid default gen_random_uuid() prima
   loading_completed_at timestamptz default now(),updated_at timestamptz default now());
 CREATE TABLE public.lwb_po_out_delivery(order_id uuid primary key,out_at timestamptz default now());
 CREATE TABLE public.lwb_dtrip(id bigserial primary key,status text,stops uuid[],started_at timestamptz);
-CREATE TABLE public.lwb_delivery_reports(order_id uuid,delivery_status text);
+CREATE TABLE public.lwb_delivery_reports(order_id uuid,delivery_status text,created_at timestamptz default now());
 CREATE TABLE public.lwb_admin_order_marks(id uuid default gen_random_uuid() primary key,order_id uuid not null,kind text not null,mark_date date not null,old_status text,note text,
   marked_by uuid not null,marked_by_name text,marked_at timestamptz not null default now(),marked_by_role text,UNIQUE(order_id,kind));
-CREATE TABLE public.lwb_tally_invoices(order_id uuid primary key,invoice_no text,amount numeric);
+CREATE TABLE public.lwb_tally_invoices(order_id uuid primary key,invoice_no text,amount numeric,entered_at timestamptz default now());
+CREATE FUNCTION public.lwb_is_cash_sale_party(p text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT upper(btrim(p))='CASH SALE' $$;
 CREATE TABLE public.lwb_tally_payments(order_id uuid,amount numeric,cancelled_at timestamptz,receipt_id uuid,party text,created_by uuid,created_at timestamptz default now());
 CREATE TABLE public.lwb_party_allocs(order_id uuid,amount numeric,cancelled_at timestamptz);
 CREATE TABLE public.lwb_gate_returns(id uuid default gen_random_uuid() primary key,order_id uuid,status text);
@@ -151,4 +152,46 @@ test('Accounts: only with their own payment of that party; other roles never',as
   assert.equal((await pay('accounts',[a],await receipt('accounts','shree dev narayan'))).delivered,1);
   assert.equal((await markOf(a)).marked_by_role,'ACCOUNTS');
   for(const w of ['manager','driver']){await assert.rejects(pay(w,[a]),/Only Admin, Accounts or the Cashier/);await assert.rejects(as(w,'select lwb_pay_out_list()'),/Only Admin/)}
+});
+
+const day=(who,d=null)=>as(who,'select lwb_out_day($1::date) r',[d]).then(x=>x.rows[0].r);
+const report=(who,ids_,a,note=null)=>as(who,'select lwb_out_answer($1::uuid[],$2,$3) r',[ids_,a,note]).then(x=>x.rows[0].r);
+const D=n=>db.query(`select to_char((now() at time zone 'Asia/Kolkata' - interval '4 hours')::date+$1::int,'YYYY-MM-DD') d`,[n]).then(x=>x.rows[0].d);
+const mkBill=(id,amt)=>db.query('insert into lwb_tally_invoices(order_id,invoice_no,amount) values($1,$2,$3)',[id,'B-'+amt,amt]);
+const paid0=(id,amt)=>db.query(`insert into lwb_tally_payments(order_id,amount) values($1,$2)`,[id,amt]);
+const rowOf=(r,no)=>r.rows.find(x=>x.order_no===no);
+
+test('day report: every PO that went out needs an answer; paid / credit / not back brings it to 0; not back is asked again',async()=>{
+  await db.query(`update orders set status='cancelled'`);
+  const a=await po('LXY-701'),b=await po('LXY-702'),c=await po('LXY-703',{transportation:'SELF PICKUP | X'}),d=await po('LXY-704',{out:false,transportation:'DIRECT VEHICLE'}),
+    e=await po('LXY-705'),g=await po('LXY-706',{out:false}),s=await po('LXY-707',{transportation:'SELF PICKUP'});
+  await db.query(`update orders set customer_name='CASH SALE' where id=$1`,[s]);
+  for(const [i,m] of [[a,100],[b,200],[c,300],[d,400],[e,500],[g,600],[s,70]])await mkBill(i,m);
+  await paid0(s,70);                                                                   // cash sale fully paid
+  await db.query(`insert into lwb_delivery_reports(order_id,delivery_status) values($1,'DELIVERED')`,[e]);   // app driver delivered, no money yet
+  let r=await day('cashier');
+  assert.equal(r.role,'cashier');assert.ok(!rowOf(r,'LXY-706'),'still in the godown');
+  assert.deepEqual(r.rows.map(x=>[x.order_no,x.kind,x.open,x.todo]).sort(),[['LXY-701','VEH',true,true],['LXY-702','VEH',true,true],['LXY-703','SELF',false,true],['LXY-704','DIRECT',false,true],['LXY-705','VEH',false,true],['LXY-707','CASH',false,false]]);
+  await paid0(a,100);await as('cashier',`select lwb_pay_delivered(array[$1::uuid],null)`,[a]);                 // paid + delivered
+  await assert.rejects(report('cashier',[b],'CREDIT'),/not delivered yet/);await assert.rejects(report('cashier',[c],'MARKET'),/not on the way/);
+  await assert.rejects(report('accounts',[c],'CREDIT'),/Only Admin or the Cashier/);await assert.rejects(report('manager',[c],'CREDIT'),/Only Admin/);await assert.rejects(day('manager'),/Only Admin, Accounts/);
+  await assert.rejects(report('cashier',[g],'CREDIT'),/list has changed/);await assert.rejects(report('cashier',[c],'XX'),/Choose what/);
+  assert.equal((await report('cashier',[b],'MARKET','Comes tomorrow')).saved,1);assert.equal((await report('admin',[c,d,e],'CREDIT')).saved,3);
+  r=await day('admin');assert.equal(r.rows.filter(x=>x.todo).length,0,'0 tonight');assert.equal(rowOf(r,'LXY-702').answer,'MARKET');assert.equal(rowOf(r,'LXY-703').answer,'CREDIT');assert.equal(r.rows.length,6);
+  r=await day('accounts',await D(1));assert.equal(r.role,'accounts');
+  assert.deepEqual(r.rows.map(x=>[x.order_no,x.todo,x.last]),[['LXY-702',true,'MARKET']],'only the vehicle that is not back is asked again');
+  // Delivered without money by the Cashier = credit, no second question
+  await as('cashier',`select lwb_pay_delivered(array[$1::uuid],null)`,[b]);r=await day('cashier');assert.deepEqual([rowOf(r,'LXY-702').open,rowOf(r,'LXY-702').todo,rowOf(r,'LXY-702').answer],[false,false,'CREDIT']);
+  // a PO that went out today is not part of yesterday's report
+  assert.equal((await day('cashier',await D(-1))).rows.length,0);
+});
+test('day report: delivered POs from before the first day are not asked; an open one is',async()=>{
+  await db.query(`update orders set status='cancelled'`);
+  const a=await po('LXY-801'),b=await po('LXY-802',{transportation:'SELF'});await mkBill(a,10);await mkBill(b,10);
+  await db.query(`update lwb_po_out_delivery set out_at=now()-interval '3 days' where order_id=any($1::uuid[])`,[[a,b]]);
+  assert.deepEqual((await day('cashier')).rows.map(x=>x.order_no),['LXY-801']);
+  // loaded some days ago, marked Delivered by hand today, never out at the gate: not today's vehicle
+  const c=await po('LXY-803',{out:false});await mkBill(c,10);await db.query(`update dispatch_assignments set loading_completed_at=now()-interval '3 days' where order_id=$1`,[c]);
+  await db.query(`insert into lwb_admin_order_marks(order_id,kind,mark_date,marked_by) values($1,'DELIVERED',current_date,$2)`,[c,ids.admin]);
+  assert.ok(!(await day('cashier')).rows.some(x=>x.order_no==='LXY-803'&&x.todo));
 });
