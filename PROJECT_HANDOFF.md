@@ -6,6 +6,12 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Viha margin when the party pays before loading (28 Dec 2026)
+
+- A Viha PO paid before loading: the bill was closed, but the margin (loaded cases x gap) was 0 at that time and stayed in the party's advance, shown as due and advance together.
+- `lwb_viha_late_margin_fix.sql` changes `lwb_viha_sync_trg()`: when margin is left on the PO, `lwb_viha_apply` runs after loading. Run again after `lwb_viha_billing_setup.sql`.
+- Test: last one in `tests/viha-billing`.
+
 ## Low rate: only a highlight, no Admin OK (28 Dec 2026)
 
 - Mohit (voice): a PO below the min rate must be made and approved as any other PO, only marked as sold at a low rate. LXY-01625 (Rajnigandha, 1 rupee below min) was stopped after "Rajnigandha runs exactly like Coca-Cola" went live the same day; from 21 Dec until then the Sales Head could approve such POs. This ends the 2 Nov Admin rate OK for every brand (Coca-Cola had no min rate set).
