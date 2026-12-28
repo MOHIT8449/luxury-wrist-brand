@@ -42,6 +42,10 @@
 .gd-a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:#ff6a13;color:#102947!important;font-weight:800;text-decoration:none!important;margin-bottom:8px}
 .gd-n{color:#54677e;font-size:13px;padding:12px 0;text-align:center}
 .gd-sh{margin:10px 0 5px;font-size:13.5px;font-weight:800}
+.gd-out{display:flex;align-items:center;gap:12px;min-height:76px;box-sizing:border-box;padding:12px 14px;margin:0 0 8px;border-radius:14px;background:#ff6a13;color:#102947!important;text-decoration:none!important}
+.gd-out .e{font-size:30px;line-height:1}.gd-out .t{flex:1;min-width:0;font-size:19px;font-weight:800;line-height:1.2}.gd-out .t small{display:block;font-size:13px;font-weight:600;margin-top:2px}
+.gd-out .c{flex:none;min-width:52px;padding:0 8px;box-sizing:border-box;border-radius:12px;background:#102947;color:#fff;font-size:28px;font-weight:800;line-height:52px;text-align:center}
+@media(min-width:761px){.gd-out{max-width:520px}}
 @media(max-width:1000px){.gd-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:480px){.gd-g{gap:6px}.gd-b{padding:8px;min-height:84px}.gd-b b{font-size:21px}.gd-b span{font-size:12px}.gd-b small{font-size:11.5px}.gd-top button{max-width:none}}`;
 
@@ -85,10 +89,13 @@
       b("dial-book.html","Dial book","📞","call a number"),
       b("gate-pass.html?tab=gst","Guest entry",fmt(T?d.guest.inside:d.guest.n),T?"inside now":"visitors")]]];
   }
+  // The work done most often all day comes first (Mohit, 28 Dec 2026): one press opens every vehicle waiting to go out.
+  const outBtn=d=>{const g=d.sales.filter(o=>o.state==="GATE"),v=nv(g);
+    return '<a class="gd-out" href="gate-pass.html?tab=out"><span class="e">🚚</span><span class="t">Pending out for delivery<small>'+(g.length?s1(v,"vehicle")+" · "+fmt(g.length)+" PO at the gate":"No vehicle is waiting")+'</small></span><span class="c">'+fmt(v)+"</span></a>"};
   function paint(){
     if(!host)return;
     const d=D[range];
-    host.innerHTML='<div class="gd-top" role="group" aria-label="Days">'+R.map(r=>'<button type="button" data-gdr="'+r[0]+'" class="'+(r[0]===range?"on":"")+'" aria-pressed="'+(r[0]===range)+'">'+r[1]+"</button>").join("")+"</div>"+
+    host.innerHTML=(D.TODAY&&!D.TODAY.error?outBtn(D.TODAY):"")+'<div class="gd-top" role="group" aria-label="Days">'+R.map(r=>'<button type="button" data-gdr="'+r[0]+'" class="'+(r[0]===range?"on":"")+'" aria-pressed="'+(r[0]===range)+'">'+r[1]+"</button>").join("")+"</div>"+
       (!d?'<div class="gd-n">Loading…</div>':d.error?'<div class="gd-er">Could not load the day view. '+esc(d.error)+"</div>":
       boxes(d).map(([t,l])=>'<div class="gd-h">'+t+'</div><div class="gd-g">'+l.map(b=>{const in_='<span>'+esc(b.label)+"</span><div><b>"+esc(b.big)+"</b><small>"+esc(b.sub)+"</small></div>",c='class="gd-b'+(b.warn?" hot":"")+'"';
         return /\.html/.test(b.id)?"<a "+c+' href="'+b.id+'">'+in_+"</a>":'<button type="button" '+c+' data-gdo="'+b.id+'">'+in_+"</button>"}).join("")+"</div>").join(""));
@@ -123,7 +130,7 @@
         '<div class="gd-sh">Vehicle given, not started</div>'+card(vehRows(P,(v,l,x)=>row(esc(plate(v)),esc(x.driver||"No driver")+"<br>"+line(x,l),qs(qty(all(l))))),"None.")];
     }
     const G=S("GATE"),O=d.sales.filter(o=>["ROAD","DELIVERED","NOT_DELIVERED"].includes(o.state));
-    return ["Out for delivery",stats([[nv(G),"at the gate"],[nv(S("ROAD")),"on the road"],[S("DELIVERED").length,"PO delivered"]])+(T&&G.length?link("gate-pass.html?tab=out","Enter bills and send out"):"")+
+    return ["Out for delivery",stats([[nv(G),"at the gate"],[nv(S("ROAD")),"on the road"],[S("DELIVERED").length,"PO delivered"]])+(T&&G.length?link("gate-pass.html?tab=out","Send out"):"")+
       card(vehRows(O,(v,l,x)=>{const n=l.filter(o=>o.state==="DELIVERED").length;return row(esc(plate(v)),esc(x.driver||"")+tel(x.mobile)+(x.out_at?" · out "+(range==="WEEK"?dm(x.out_at)+" ":"")+tm(x.out_at):"")+"<br>"+l.map(o=>esc(o.party)).join(", "),
         n+"/"+l.length,'<span class="gd-p '+(n===l.length?"g":"b")+'">'+(n===l.length?"Delivered":l.some(o=>o.state==="NOT_DELIVERED")?"Some not delivered":"On the road")+"</span>")}),"No vehicle went out.")];
   }
