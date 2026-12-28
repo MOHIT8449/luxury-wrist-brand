@@ -75,6 +75,16 @@ body.erp-compact .modalbody .actions{position:sticky;bottom:-12px;margin:12px -1
 body.erp-compact .modalbody .actions button{flex:1 1 auto}
 #fromBox{margin-top:12px}
 
+/* Rajnigandha: tick POs, mark Loaded together. */
+.sl-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;margin:0 0 8px;background:#eef6f0;border:1px solid #b7dfc2;border-radius:10px;position:sticky;top:0;z-index:4}
+.sl-bar[hidden]{display:none}
+.sl-bar input,.sl-pick input{width:20px;height:20px;margin:0;flex:0 0 auto}
+.sl-all{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;font-weight:700;font-size:13.5px;margin:0}
+.sl-bar select{width:auto;min-width:0;max-width:150px;flex:0 1 150px;margin:0}
+.sl-bar button{flex:0 0 auto;white-space:nowrap}
+@media(max-width:700px){.sl-q{display:none}.sl-bar{padding:8px;gap:6px}.sl-all{white-space:nowrap}.sl-bar button{padding-left:10px;padding-right:10px}.sl-bar select{font-size:14px!important;padding-left:8px!important}}
+.sl-pick{display:inline-flex;vertical-align:middle;margin:0 8px 0 0;padding:4px}
+
 /* Godown Manager: Sales (loading) / Purchase (unloading) tabs. */
 .ld-tabs{display:flex;gap:6px;margin:10px 0 12px;background:#eef1f4;padding:4px;border-radius:12px}
 .ld-tabs[hidden]{display:none}
@@ -145,6 +155,11 @@ body.tab-pur .stats,body.tab-pur #salesPanel{display:none!important}
 <option value="all">All Orders</option>
 <option value="loaded">Loaded Only</option>
 </select>
+</div>
+<div class="sl-bar" id="pickBar" hidden>
+<label class="sl-all"><input type="checkbox" id="pickAll"><span id="pickCount"></span></label>
+<select id="pickFrom" aria-label="Loaded from (shutter / gate)"></select>
+<button type="button" class="green" id="pickLoad" disabled>✅ Loaded</button>
 </div>
 <div class="tablewrap">
 <table>
@@ -287,7 +302,10 @@ if(v&&window.LWBPurchaseDamage)LWBPurchaseDamage.view({client:db,id:v.dataset.vi
 // Each refresh owns its snapshot so an older background response can never replace newer work.
 let generation=0, ready=false, historyState='';
 const one=x=>Array.isArray(x)?x[0]:x;
-const isAssigned=row=>one(row.dispatch_assignments)?.loading_manager_id===user.id||
+// Brands where any Godown Manager picks the PO and loads it (Rajnigandha, lwb_self_load_setup.sql).
+let openLoad=new Set(),picked=new Set();
+const canPick=o=>openLoad.has(o.id)&&['transport_allocated','loading'].includes(o.status);
+const isAssigned=row=>openLoad.has(row.id)||one(row.dispatch_assignments)?.loading_manager_id===user.id||
   one(row.lwb_order_pickup)?.godown_user_id===user.id;
 const byPriority=rows=>ERPRecent.sort(rows).sort((a,b)=>prioRank(a)-prioRank(b));
 async function readRows(query){
@@ -350,10 +368,14 @@ async function loadWarehouse(){
   const version=++generation;
   historyState='…';
   if($('message').classList.contains('error'))$('message').style.display='none';
-  const [rows,busy]=await Promise.all([
+  const [rows,busy,self]=await Promise.all([
     pages(()=>db.from('orders').select(details).in('status',['transport_allocated','loading']).order('order_date',{ascending:false}),version),
-    readRows(db.rpc('lwb_load_busy_list'))
+    readRows(db.rpc('lwb_load_busy_list')),
+    db.rpc('lwb_self_load_orders')
   ]);
+  if(version!==generation)return;
+  openLoad=new Set(self.error?[]:self.data||[]);
+  picked=new Set([...picked].filter(id=>openLoad.has(id)));
   await warehouseRows(rows,version,false);
   if(version!==generation)return;
   busyList=busy;
@@ -443,7 +465,7 @@ let qchk=new Map();
 const qOf=o=>{const c=qchk.get(o.id);return c&&((c.status==='PENDING'&&o.status==='loaded')||(c.status==='REJECTED'&&o.status==='loading'))?c:null;};
 // Only the Godown Manager chosen by the Sales Head loads the vehicle (Sales Head / Admin always can).
 // 30 Nov 2026 (Mohit): Mark Loaded = the Godown Manager doing the loading (or Admin). Sales Head: view only.
-function notMine(a){return role==='manager'||role==='warehouse'&&a.loading_manager_id!==user.id&&(pickups.get(a.order_id)||{}).godown_user_id!==user.id;}
+function notMine(a){return role==='manager'||role==='warehouse'&&!openLoad.has(a.order_id)&&a.loading_manager_id!==user.id&&(pickups.get(a.order_id)||{}).godown_user_id!==user.id;}
 
 // What goes in each vehicle (Mohit, 27 Dec 2026, truck-load.js): same picture as Transport Assignment, view only here.
 // A trip stays until all its POs are loaded, and that day after it.
@@ -483,13 +505,13 @@ const visible=orders.filter(inB).filter(o=>{
 const a=assignment(o.id);
 if((filter==='active'||filter==='mine')&&o.status==='loaded')return false;
 if(filter==='loaded'&&o.status!=='loaded')return false;
-if(filter==='mine'&&a.loading_manager_id&&a.loading_manager_id!==user.id)return false;
+if(filter==='mine'&&!openLoad.has(o.id)&&a.loading_manager_id&&a.loading_manager_id!==user.id)return false;
 return [o.order_no,o.customer_name,a.driver_name,a.vehicle_no].some(v=>String(v||'').toLowerCase().includes(q));
 });
 $('rows').innerHTML=visible.length?visible.map(o=>{
 const a=assignment(o.id);
 return `<tr>
-<td><strong>${safe(o.order_no)}</strong>${prioBadge(o)}</td>
+<td>${canPick(o)?`<label class="sl-pick"><input type="checkbox" data-pick="${safe(o.id)}" ${picked.has(o.id)?'checked':''} aria-label="Select ${safe(o.order_no)}"></label>`:''}<strong>${safe(o.order_no)}</strong>${prioBadge(o)}</td>
 <td>${safe(date(o.order_date))}</td>
 <td>${window.LWBDial?LWBDial.lead('PARTY',o.customer_name,o.customer_name,safe(o.customer_name)):safe(o.customer_name)}</td>
 <td>${dlCell(o,a)||(window.LWBDial?LWBDial.lead('MOB',a.driver_mobile||'',a.driver_name||'Driver',safe(a.driver_name||'-')):safe(a.driver_name||'-'))}</td>
@@ -500,6 +522,40 @@ return `<tr>
 <td><button data-id="${safe(o.id)}">${o.status==='loaded'?'View / Print':waiting(o)?'View':'Verify Loading'}</button></td>
 </tr>`;
 }).join(''):'<tr><td colspan="9">No orders found.</td></tr>';
+pickBar(visible);
+}
+// Tick POs and mark them Loaded together with the approved quantity. Less quantity: open that PO.
+let pickAllIds=[];
+function pickBar(visible){
+if(visible)pickAllIds=visible.filter(canPick).map(o=>o.id);
+const n=picked.size,all=pickAllIds.length>0&&pickAllIds.every(id=>picked.has(id));
+$('pickBar').hidden=!pickAllIds.length&&!n;
+$('pickAll').checked=all;$('pickAll').indeterminate=!all&&n>0;
+$('pickCount').innerHTML=n?n+' PO<span class="sl-q"> · '+fmt(orders.filter(o=>picked.has(o.id)).reduce((t,o)=>t+number(o.total_qty),0))+' qty</span>':'Select all '+pickAllIds.length;
+$('pickLoad').disabled=!n||saving;$('pickLoad').textContent='✅ Loaded'+(n?' ('+n+')':'');
+}
+async function pickLoaded(){
+if(saving||!picked.size)return;
+const from=$('pickFrom').value,list=orders.filter(o=>picked.has(o.id));
+if(!from){alert('Select the shutter / gate the goods were loaded from.');$('pickFrom').focus();return;}
+const veh=[...new Set(list.map(o=>assignment(o.id).vehicle_no||'-'))].join(', ');
+if(!await confirm('Vehicle Loaded: '+list.length+' PO in '+veh+' with the full approved quantity?\n\n'+list.map(o=>o.order_no+' '+o.customer_name).join('\n')+'\n\nLess quantity in a PO: untick it and open it with Verify Loading.'))return;
+saving=true;pickBar();
+try{
+const r=await db.rpc('lwb_self_load',{p_ids:list.map(o=>o.id),p_from:from});
+if(r.error)throw r.error;
+picked.clear();
+message(list.length+' PO marked Loaded. Next: Out for delivery at the gate.');
+await load();
+}catch(e){message('Not marked Loaded: '+e.message,true);}
+finally{saving=false;pickBar();}
+}
+// Opened one PO that is not on this Godown Manager's name yet: put their name on it first.
+async function takeLoad(){
+const a=assignment(selected.id);
+if(role!=='warehouse'||!openLoad.has(selected.id)||a.loading_manager_id===user.id)return;
+const r=await db.rpc('lwb_self_load_take',{p_ids:[selected.id]});if(r.error)throw r.error;
+a.loading_manager_id=user.id;
 }
 
 // Godown Manager's photos of the loaded vehicle and of damage at loading (lwb_documents_setup.sql, record ORDER).
@@ -619,6 +675,7 @@ if(!a.id)throw Error('Transport assignment not found.');
 // Mohit, 25 Nov 2026: the shutter / gate is chosen at Start Loading, so PO / Sales shows it while loading.
 const from=$('loadedFrom').value;
 if(!from){alert('Select the shutter / gate where this vehicle is being loaded.');$('loadedFrom').focus();return;}
+await takeLoad();
 const {error:e1}=await db.from('dispatch_assignments').update({loading_started_at:now,loaded_from:from}).eq('id',a.id);
 if(e1)throw e1;
 const {data,error:e2}=await db.from('orders').update({status:'loading'}).eq('id',selected.id).eq('status','transport_allocated').select('id');
@@ -657,6 +714,7 @@ try{
 const a=assignment(selected.id);
 if(!a.id)throw Error('Transport assignment not found.');
 if(!['transport_allocated','loading'].includes(selected.status))throw Error('Order cannot be completed in this status.');
+await takeLoad();
 for(const {item,qty} of quantitiesToSave){
 const {error}=await db.from('order_items').update({loaded_qty:qty}).eq('id',item.id).eq('order_id',selected.id);
 if(error)throw error;
@@ -728,6 +786,10 @@ if(dl){LWBDriverLater.pick({db,ids:dl.dataset.dlpick.split(','),vehicle:dl.datas
 const btn=e.target.closest('button[data-id]');
 if(btn)openOrder(btn.dataset.id);
 });
+$('rows').addEventListener('change',e=>{const c=e.target.closest('[data-pick]');if(!c)return;c.checked?picked.add(c.dataset.pick):picked.delete(c.dataset.pick);pickBar();});
+$('pickAll').onchange=e=>{for(const id of pickAllIds)e.target.checked?picked.add(id):picked.delete(id);render();};
+$('pickLoad').onclick=pickLoaded;
+$('pickFrom').innerHTML=$('loadedFrom').innerHTML;$('pickFrom').value='Rajnigandha';
 $('refresh').onclick=()=>{load();if(role==='warehouse')loadPurchase();};
 $('search').oninput=render;
 $('filter').onchange=render;
