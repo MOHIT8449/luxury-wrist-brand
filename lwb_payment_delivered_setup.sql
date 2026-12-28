@@ -235,7 +235,10 @@ BEGIN
     SELECT k.*, (k.marked_at IS NOT NULL OR k.rep_at IS NOT NULL) AS closed,
       -- no gate / trip record (marked by hand): the loading day counts, not the day of the mark
       CASE WHEN k.kind = 'DIRECT' THEN coalesce(k.gate_at, k.bill_at)
-           WHEN k.gate_at IS NOT NULL OR k.trip_at IS NOT NULL THEN coalesce(k.gate_at, k.trip_at)
+           -- the gate can press Out days later (28 Dec 2026: 48 old POs in one go): a PO delivered before that went out before that
+           WHEN k.gate_at IS NOT NULL OR k.trip_at IS NOT NULL THEN
+             CASE WHEN least(k.marked_at, k.rep_at) < k.gate_at THEN least(k.gate_at, k.trip_at, coalesce(k.loading_completed_at, k.marked_at, k.rep_at), k.marked_at, k.rep_at)
+                  ELSE coalesce(k.gate_at, k.trip_at) END
            WHEN k.marked_at IS NOT NULL OR k.rep_at IS NOT NULL THEN coalesce(k.loading_completed_at, k.rep_at, k.marked_at) END AS out_at
     FROM k),
   r AS (
