@@ -1,9 +1,10 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
-## Rajnigandha below the min rate goes to Admin (26 Dec 2026)
+## Rajnigandha runs exactly like Coca-Cola (28 Dec 2026)
 
-- Mohit: same rule as Coca-Cola. Since the slip ended (21 Dec) nobody checked the min rate of a Rajnigandha PO; 13 such POs were approved by the Sales Head.
-- `lwb_rajni_rate_ok_setup.sql` redefines `lwb_rate_po_punch`, `lwb_rate_po_route`, `lwb_rate_waiting`, `lwb_rate_approve`: a `direct_out` brand is on the normal check. Run it again after `lwb_cc_rate_limit_setup.sql`, `lwb_rate_approve_loaded_fix.sql` or `lwb_rajni_direct_out_setup.sql`. POs approved earlier are not touched. No page change. Test: `tests/cc-rate-limit`.
+- Mohit: nothing separate for Rajnigandha; approval, transport, loading, loaded, delivery as Coca-Cola. This ends the 21 Dec "Transport = Out for delivery" flow.
+- `lwb_rajni_same_flow_setup.sql` switches `quick_slip` and `direct_out` off for RAJNIGANDHA (all special rules read these two), so Loading is a step again and a rate below min goes to Admin (13 such POs had been approved by the Sales Head since 21 Dec). Switch both back together or not at all. `lwb_rate_waiting.slip` now means "goods already gone".
+- PO / Sales: the "Rajnigandha Transport" tab (`otherBrandTab`) is removed; All brands shows both in one Transport tab. The PO print stays on the 3 inch slip (`slipLines`, by brand name). The 9 PM "Rajnigandha bills to make" task stops; Bills to make covers every brand.
 
 ## Purchase vehicle at the gate fills New Purchase (28 Dec 2026)
 

@@ -151,14 +151,14 @@ test('Rate OK on a slip PO that is already loaded: only the rate OK, PO leaves t
   assert.equal((await run('admin','select public.lwb_rate_waiting() v')).rows[0].v.some(x=>x.order_id===o),false);
 });
 
-// Since 21 Dec 2026 Rajnigandha has no slip (direct_out): lwb_rajni_rate_ok_setup.sql puts it on the normal check.
-test('Rajnigandha without a slip (direct_out): below min goes to Admin, his OK approves the PO, no slip', async()=>{
+// lwb_rajni_same_flow_setup.sql: Rajnigandha has no slip / direct_out switch any more, so the normal check applies.
+test('Rajnigandha as Coca-Cola: below min goes to Admin, the OK approves the PO, no slip', async()=>{
   await db.exec(`ALTER TABLE lwb_companies ADD COLUMN direct_out boolean NOT NULL DEFAULT false; UPDATE lwb_companies SET direct_out=true WHERE name='RAJNIGANDHA';`);
   const direct=await read('lwb_rajni_direct_out_setup.sql'),i=direct.indexOf('CREATE OR REPLACE FUNCTION public.lwb_direct_out_company(');
   await db.exec(direct.slice(i,direct.indexOf('$fn$;',i)+5));
   const before=await headPo('RG-3',[['RG POUCH 10',3,320]]);assert.equal(await st(before),'approved'); // the gap
   const old=await headPo('RG-4',[['RG POUCH 10',3,320]]);await run('head','select public.lwb_rate_request($1,$2,null)',[old,P]);await db.query(`update orders set status='loaded' where id=$1`,[old]);
-  const ok=await read('lwb_rajni_rate_ok_setup.sql');await db.exec(ok);await db.exec(ok); // safe to run again
+  const ok=await read('lwb_rajni_same_flow_setup.sql');await db.exec(ok);await db.exec(ok); // safe to run again
   assert.equal(await st(before),'approved'); // POs approved earlier stay
   const waiting=async o=>(await run('admin','select public.lwb_rate_waiting() v')).rows[0].v.find(x=>x.order_id===o);
   assert.equal((await waiting(old)).slip,true); // goods gone: still an old slip request
