@@ -29,7 +29,7 @@ const noScroll = p => p.evaluate(() => document.documentElement.scrollWidth <= i
 
 for (const [n, w, h] of [['phone', 390, 1180], ['web', 1366, 800]]) test('Dashboard of the holder: boxes, days, details (' + n + ')', async () => {
   const {p, ctx, errors} = await go('dashboard.html', fx(), w, h);
-  assert.equal(await p.locator('.gd-b').count(), 15); assert.equal(await p.locator('.rd-gflow').count(), 0);
+  assert.equal(await p.locator('.gd-b').count(), 15); assert.match(flat(await p.locator('.gd-out').innerText()), /Pending out for delivery 1 vehicle · 2 PO at the gate 1/); assert.equal(await p.locator('.gd-out').getAttribute('href'), 'gate-pass.html?tab=out'); assert.equal(await p.locator('.rd-gflow').count(), 0);
   assert.match(flat(await box(p, 'Today sales')), /6 1 delivered · 4 pending/); assert.match(flat(await box(p, 'Out for delivery')), /1 1 at the gate/);
   assert.equal(await p.locator('.lh-tiles:visible, .lh-chips:visible, .la-grid:visible').count(), 0);
   assert.match(flat(await box(p, 'Coca-Cola stock')), /3,946 cases/); assert.ok(await noScroll(p)); await shot(p, '1-boxes-' + n);
