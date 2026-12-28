@@ -1,8 +1,8 @@
-// PO / Sales with two brands: Coca-Cola and Rajnigandha (direct_out). Names and rates are made up.
+// PO / Sales with two brands: Coca-Cola and Rajnigandha (same steps, both switches off). Names and rates are made up.
 import {serve,chromium,open as openPage,tables} from "../trip-print/harness.mjs";
 export {serve,chromium};
 export function data(role="manager"){
-  const T=tables({role}),base=T.orders[0];T.lwb_companies.find(c=>c.id==="rj").direct_out=true;
+  const T=tables({role}),base=T.orders[0];T.lwb_companies.find(c=>c.id==="rj").quick_slip=false;
   const add=(n,party,sku,q,rate,status)=>{const id="p"+n;T.orders.push({...base,id,order_no:"LXY-01"+n,customer_name:party,status,transportation:"DELIVERY",sales_person:"TEST SALES",total_qty:q,total_amount:q*rate,total_weight:q*9});
     T.order_items.push({id:id+"i",order_id:id,sku_name:sku,ordered_qty:q,approved_qty:q,loaded_qty:0,rate,unit_weight:9})};
   add(501,"SAMPLE COLD DRINKS (STATION ROAD)","250 ML ORANGE",125,430,"pending");add(502,"SAMPLE MARKETING (GARDEN ROAD)","1 L WATER",40,440,"pending");
