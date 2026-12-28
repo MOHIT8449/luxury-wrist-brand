@@ -6,6 +6,15 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Tasks: own + own team only; small side card for everyone (28 Dec 2026)
+
+- Mohit (voice): a Sales Head saw everybody's tasks on the Dashboard. Each person sees only their own tasks and those of the team below; the Dashboard shows a small card at the side for everyone, as Admin has.
+- `lwb_task_team_scope_setup.sql` (run after `lwb_task_tree_setup.sql` and `lwb_task_work_setup.sql`; if one of them runs again, run this again). Team = Team tree "Reports to" (`lwb_task_boss`), else the salesman's Sales Head (`lwb_salesmen.head_id`), all levels down: `lwb_task_under`. Row access (`lwb_task_visible`), Task Center and the party lists on a task follow it. Only Admin sees all. A task you gave stays visible to you.
+- `lwb_task_tree_head_sales_setup.sql`: Mohit, same day: Admin > Harsh Golakiya > the other two Sales Heads (Vishal, Vinas) and all salesmen. Saved in the same Team tree, so this is the one place for "who is under whom" (`lwb_task_under(user, boss)`).
+- A person with no team set sees only their own. Accounts, Godown Managers and drivers are under nobody until Admin sets "Reports to" in Team tree. Parties with no salesman still show to every Sales Head.
+- `task-side.js`: opens on own tasks, tab "My team" only when there is a team; right column from 1000 px, one strip below that. Admin unchanged.
+- Tests: `tests/task-center/task-team-scope.test.mjs`, `side-card.test.mjs`.
+
 ## Out for delivery: two buttons per PO, Payment or Credit (28 Dec 2026)
 
 - Mohit (voice): payment (half or full) or the party did not pay; keep two options. Replaces the "Vehicle back? Yes, back" step below.
