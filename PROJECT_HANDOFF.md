@@ -6,6 +6,13 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Old POs with the payment collected = Delivered (28 Dec 2026)
+
+- Mohit: POs of earlier days whose payment is already collected must show Delivered by themselves, no button.
+- `lwb_paid_delivered_auto_setup.sql`: `lwb_paid_deliver_sweep()`, once on install and every 10 minutes (cron `lwb_paid_deliver_sweep`). Loaded before today, sent out, bill paid (difference up to Rs 500 and 2% counts, stays in Outstanding), last money after loading. Self Pickup: sent out + paid. Mark = `lwb_admin_order_marks` DELIVERED, `marked_by_role` AUTO, name "Payment received". Today's vehicles are left to the Cashier. After Admin's Undo Delivered a PO is never marked by itself again (`lwb_paid_deliver_skip`).
+- `lwb_out_day`: a PO delivered before the gate pressed Out counts on its real day. On 28 Dec the gate pressed Out for 48 POs delivered 21 to 26 Dec, and the Dashboard list asked for them again.
+- Tests: `tests/vehicle-return/paid-auto.test.mjs`, `vehicle-return.test.mjs`.
+
 ## Payment entered = Delivered (28 Dec 2026)
 
 - Mohit: when the driver is back and the cashier enters the party's payment against the bill, the PO is delivered. No separate step, with or without the app; Delivered first, then settle, in one place.
