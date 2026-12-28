@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="erp-fit.js"></script>
+<title>My Responsibility | Luxury Wrist Brand ERP</title>
+<script src="vendor/supabase-js-2.119.0.js"></script>
+<style>
+:root{--navy:#132843;--blue:#235695;--line:#dde5f0;--bg:#f1f5fb;--mute:#58708b;--red:#a32020;--green:#11643c}
+[hidden]{display:none!important}
+*{box-sizing:border-box}body{margin:0;font:14px Arial,sans-serif;background:var(--bg);color:#142841}
+main{max-width:1240px;margin:auto;padding:16px}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.top small{display:block;color:var(--mute);font-size:12.5px;margin-top:3px}
+.tools{display:flex;gap:8px;align-items:center}
+#message{margin-bottom:10px;padding:10px 12px;border-radius:8px;background:#e3edfb;font-size:13px}
+#message.error{background:#fde4e4;color:#9c2020}#message.success{background:#e1f6e8;color:var(--green)}#message:empty{display:none}
+main button,main .btn{display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#183450;border:1px solid #b9c7d8;border-radius:9px;padding:0 13px;min-height:40px;font:bold 13px Arial,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+main button.go{background:#138342;border-color:#138342;color:#fff}main button.main{background:var(--blue);border-color:var(--blue);color:#fff}main button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+main button:disabled{opacity:.5;cursor:not-allowed}
+select,input{min-height:40px;border:1px solid #b9c7d8;border-radius:9px;padding:0 10px;font:14px Arial,sans-serif;background:#fff;color:#142841;min-width:0}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.sum div,.box{background:#fff;border:1px solid var(--line);border-radius:12px}
+.sum div{padding:10px 14px}.sum span,.sum small{display:block;color:var(--mute);font-size:12.5px}.sum b{font-size:22px;line-height:1.35}
+.sum .bad b{color:var(--red)}.sum .ok b{color:var(--green)}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;align-items:start}
+.col{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.ch span{color:var(--mute);font-size:12.5px}
+.p{padding:10px 14px;border-bottom:1px solid #edf0f4}.p:last-child{border-bottom:0}
+.p1{display:flex;justify-content:space-between;align-items:center;gap:10px}.p1>div{min-width:0}
+.p .n{font-weight:bold}.p .m{color:var(--mute);font-size:12.5px;margin-top:2px}.p .a{font-size:16px;font-weight:bold;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:bold;border-radius:12px;padding:2px 9px;background:#e8edf4;color:#183450}
+.tag.r{background:#fde4e1;color:#961c12}.tag.o{background:#fdebd6;color:#7a3a00}.tag.g{background:#dcf3e4;color:var(--green)}
+.acts{display:flex;gap:7px;margin-top:8px}.acts>*{flex:0 1 auto;padding:0 12px}
+.form{margin-top:10px;padding-top:10px;border-top:1px dashed #c5d2e2;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.form .q{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}main .form .q button{padding:0 4px}
+.form .r{display:flex;gap:7px}.form .r input[type=text],.send .r input{flex:1 1 0;width:0;min-width:0}
+.empty{padding:20px 14px;color:var(--mute);text-align:center}
+.send{padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.send .r{display:flex;gap:8px}
+.send p{margin:0;color:var(--mute);font-size:12.5px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.col{display:contents}.rep{order:-1}}
+@media(max-width:640px){main{padding:10px 10px 96px}.sum{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sum div{padding:9px 11px}.sum b{font-size:19px}
+.acts>*{flex:1;padding:0 6px}.form .q{grid-template-columns:repeat(2,minmax(0,1fr))}.top{align-items:flex-start}}
+</style>
+<link rel="stylesheet" href="erp-shell.css?v=20261219nd">
+<script src="erp-shell.js?v=20261219od" data-auto defer></script>
+<link rel="stylesheet" href="lwb-v2.css?v=20261219v8">
+</head>
+<body class="lwb-v2">
+<main>
+<div class="top"><div><h1 id="title">My responsibility</h1><small id="sub">Payment follow-up of every party, whoever made the sale</small></div>
+<div class="tools"><select id="day" aria-label="Report day" hidden></select><button id="refresh" type="button">Refresh</button></div></div>
+<div id="message">Connecting to ERP...</div>
+<div class="sum" id="sum"></div>
+<div class="cols" id="cols"></div>
+</main>
+<script>
+const SUPABASE_URL="https://qstgwhbgbznxemajtave.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const el=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>Number(v)||0;
+const rs=n=>"₹"+Math.round(num(n)).toLocaleString("en-IN");
+const big=n=>num(n)>=1e5?"₹"+(num(n)/1e5).toFixed(2)+" L":rs(n);
+const dt=s=>s?new Date(String(s).slice(0,10)+"T00:00:00Z").toLocaleDateString("en-IN",{day:"numeric",month:"short",timeZone:"UTC"}):"";
+const tm=s=>new Date(s).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"});
+const plus=(d,n)=>{const x=new Date(d+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const ANS=[["PROMISE","Will pay on a date"],["PAID","Paid already"],["BILL","Bill problem"],["NO_ANSWER","No answer"]];
+const said=a=>a.answer==="PROMISE"?"Will pay on "+dt(a.next_on):a.answer==="PAID"?"Says it is paid":a.answer==="BILL"?"Bill problem":a.answer==="NO_ANSWER"?"No answer on the phone":"";
+const TODO=["BROKEN","TODAY","ASK"];
+let B=null,past=null,openP="",pick="",busy=false,all=false;
+// also a toast: the list is long and the line on top may be out of sight
+function message(t,k){const m=el("message");m.textContent=t||"";m.className=k||"";if(t&&k&&window.ERPShell)ERPShell.toast(t,k)}
+const err=e=>String(e.message||e).replace(/^.*?ERROR:\s*/,"");
+
+function tag(r){
+ if(r.state==="BROKEN")return '<span class="tag r">Promised '+esc(dt(r.next_on))+", not paid</span>";
+ if(r.state==="TODAY")return '<span class="tag o">Promised for today</span>';
+ if(r.state==="WAIT")return '<span class="tag g">'+esc(said(r))+"</span>";
+ return r.answer&&r.state==="ASK"?'<span class="tag">Last: '+esc(said(r))+"</span>":"";
+}
+const meta=r=>[r.age==null?"":r.age===0?"Today's bill":r.age+(r.age===1?" day":" days"),r.seller||"Seller not set",num(r.promises)>1?r.promises+" promises in 60 days":""].filter(Boolean).join(" · ");
+function form(r){
+ return '<div class="form"><div class="q">'+ANS.map(([k,t])=>'<button type="button" data-pick="'+k+'" class="'+(pick===k?"on":"")+'">'+t+"</button>").join("")+"</div>"+
+  (pick?'<div class="r">'+(pick==="PROMISE"?'<input type="date" id="fd" aria-label="Payment day" min="'+B.today+'" max="'+plus(B.today,60)+'" value="'+plus(B.today,1)+'">':"")+
+   '<input type="text" id="fn" maxlength="300" placeholder="'+(pick==="BILL"?"What is wrong with the bill?":"Note (optional)")+'"></div><button type="button" class="go" data-save="1">Save answer</button>':"")+"</div>";
+}
+function party(r,act){
+ const give=r.seller_id&&B.head&&r.seller_id!==B.head.id&&["sales","manager"].includes(r.seller_role);
+ return '<div class="p" data-p="'+esc(r.party)+'"><div class="p1"><div><div class="n">'+esc(r.party)+'</div><div class="m">'+esc(meta(r))+'</div></div><span class="a">'+rs(r.due)+"</span></div>"+
+  (tag(r)||r.note?'<div class="m">'+tag(r)+(r.note?" "+esc(r.note):"")+"</div>":"")+
+  (act?'<div class="acts">'+(/^\d{10}$/.test(r.mobile||"")?'<a class="btn" href="tel:+91'+r.mobile+'">Call</a>':"")+
+   '<a class="btn" href="accounts-books.html?v=led&party='+encodeURIComponent(r.party)+'">Ledger</a>'+
+   (B.me==="HEAD"?(give?'<button type="button" data-give="1">Give to seller</button>':"")+'<button type="button" class="'+(openP===r.party?"on":"main")+'" data-open="1">Answer</button>':"")+"</div>"+
+   (openP===r.party?form(r):""):"")+"</div>";
+}
+const card=(t,n,body,c)=>'<div class="box'+(c||"")+'"><div class="ch"><h2>'+t+"</h2><span>"+n+"</span></div>"+body+"</div>";
+const answers=list=>card("Answers given",list.length,list.length?list.map(a=>'<div class="p"><div class="p1"><div><div class="n">'+esc(a.party)+'</div><div class="m">'+esc(said(a))+(a.note?" · "+esc(a.note):"")+'</div></div><span class="a">'+rs(a.due)+"</span></div></div>").join(""):'<div class="empty">No answer saved yet.</div>');
+function sums(s){
+ el("sum").innerHTML='<div><span>Outstanding</span><b>'+big(s.due)+"</b><small>"+s.parties+" parties, all sellers</small></div>"+
+  '<div class="ok"><span>Collected</span><b>'+big(s.got)+"</b><small>from "+s.paid_by+(s.paid_by===1?" party":" parties")+"</small></div>"+
+  '<div class="'+(s.todo?"bad":"ok")+'"><span>Not answered</span><b>'+s.todo+"</b><small>"+(s.broken?s.broken+(s.broken===1?" promise":" promises")+" not kept":"15 days or more, or promised")+"</small></div>"+
+  '<div class="'+(num(s.over30)?"bad":"ok")+'"><span>Over 30 days</span><b>'+big(s.over30)+"</b><small>"+s.over30_n+(s.over30_n===1?" party":" parties")+"</small></div>";
+}
+function bySeller(){
+ const m=new Map();B.rows.forEach(r=>{const k=r.seller||"Seller not set";const x=m.get(k)||{n:0,due:0};x.n++;x.due+=num(r.due);m.set(k,x)});
+ return card("Outstanding by seller",m.size,[...m].sort((a,b)=>b[1].due-a[1].due).map(([k,x])=>'<div class="p"><div class="p1"><div><div class="n">'+esc(k)+'</div><div class="m">'+x.n+(x.n===1?" party":" parties")+'</div></div><span class="a">'+big(x.due)+"</span></div></div>").join("")||'<div class="empty">Nothing due.</div>');
+}
+function render(){
+ const head=B.head&&B.head.name||"";
+ el("title").textContent=B.me==="HEAD"?"My responsibility":"Report from "+(head||"the head of all sales");
+ if(past){
+  sums(past.data.sum);
+  el("cols").innerHTML='<div class="col">'+card("Not answered",past.data.missed.length,past.data.missed.map(r=>party(r,false)).join("")||'<div class="empty">Every party was answered.</div>')+'</div><div class="col">'+
+   card("Report of "+esc(dt(past.day)),past.by_itself?'<span class="tag r">Not sent by '+esc(past.head_name)+"</span>":"Sent "+esc(tm(past.at)),'<div class="p">'+(past.note?esc(past.note):'<span class="m">No note.</span>')+"</div>")+answers(past.data.answers)+"</div>";
+  return;
+ }
+ sums(B.sum);
+ const todo=B.rows.filter(r=>TODO.includes(r.state)),rest=B.rows.filter(r=>!TODO.includes(r.state)),R=B.report;
+ const status=R?(R.by_itself?'<span class="tag r">Not sent by '+esc(head)+"</span>":'<span class="tag g">Sent '+esc(tm(R.at))+"</span>"):"Due by 8 PM";
+ const send=card("Today's report",status,B.me==="HEAD"?'<div class="send"><div class="r"><input type="text" id="note" maxlength="500" placeholder="Note for Admin (optional)" value="'+esc(R&&R.note||"")+'"><button type="button" class="go" id="send">'+(R?"Send again":"Send to Admin")+"</button></div><p>"+
+   (todo.length?todo.length+(todo.length===1?" party":" parties")+" without an answer will show in red to Admin.":"Every party is answered.")+"</p></div>":
+  '<div class="send">'+(R&&R.note?"<div>"+esc(R.note)+"</div>":"")+(todo.length?'<button type="button" class="main" id="ask">Remind '+esc(head)+" ("+todo.length+")</button>":"<p>Every party is answered.</p>")+"</div>"," rep");
+ el("cols").innerHTML='<div class="col">'+card(B.me==="HEAD"?"Answer today":"Not answered",todo.length,todo.map(r=>party(r,true)).join("")||'<div class="empty">Every party is answered.</div>')+
+  card("Other parties with money due",rest.length,(all?rest:rest.slice(0,10)).map(r=>party(r,B.me==="HEAD"&&r.due>1000)).join("")+(!all&&rest.length>10?'<div class="send"><button type="button" id="all">Show all '+rest.length+" parties</button></div>":"")||'<div class="empty">Nothing else is due.</div>')+'</div><div class="col">'+send+answers(B.answers)+bySeller()+"</div>";
+}
+async function load(keep){
+ if(!keep)message("Loading...");
+ const r=await db.rpc("lwb_payment_head_board");
+ if(r.error){message("Could not load: "+err(r.error),"error");return false}
+ B=r.data;past=null;
+ try{if(B.me==="HEAD")localStorage.setItem("lwbHeadSales",(await db.auth.getUser()).data.user.id)}catch(e){}
+ const d=el("day");d.hidden=!B.days.length;d.innerHTML='<option value="">Today</option>'+B.days.map(x=>'<option value="'+x+'">'+esc(dt(x))+"</option>").join("");
+ if(!B.head){el("sum").innerHTML="";el("cols").innerHTML="";message("No head of all sales is set. In Tasks > Team tree, set the other Sales Heads to report to one Sales Head.","error");return false}
+ render();if(!keep)message("");return true;
+}
+async function run(fn,p,ok){
+ if(busy)return;busy=true;
+ try{const r=await db.rpc(fn,p);if(r.error){message(err(r.error),"error");return false}
+  if(fn!=="lwb_task_add"){openP="";pick=""}
+  await load(true);message(ok(r.data),"success");return true}
+ catch(e){message(err(e),"error")}finally{busy=false}
+}
+el("cols").addEventListener("click",async e=>{
+ const b=e.target.closest("button");if(!b)return;
+ const box=b.closest("[data-p]"),r=box&&B.rows.find(x=>x.party===box.dataset.p);
+ if(b.dataset.open){openP=openP===r.party?"":r.party;pick="";message("");render()}
+ else if(b.dataset.pick){pick=b.dataset.pick;message("");render()}
+ else if(b.dataset.save){
+  const p={p_party:r.party,p_answer:pick,p_date:pick==="PROMISE"?el("fd").value||null:null,p_note:el("fn").value.trim()||null};
+  if(pick==="PROMISE"&&!p.p_date)return message("Choose the day the party will pay.","error");
+  if(pick==="BILL"&&!p.p_note)return message("Write what is wrong with the bill.","error");
+  await run("lwb_payment_head_answer",p,d=>"Saved: "+r.party+". It comes back on "+dt(d.next_on)+" if still unpaid.");
+ }
+ else if(b.dataset.give){
+  if(!await confirm("Give a task to "+r.seller+" to collect "+rs(r.due)+" from "+r.party+"?"))return;
+  await run("lwb_task_add",{p:{title:"Collect payment: "+r.party.slice(0,90)+" · "+rs(r.due),details:"Oldest unpaid bill: "+(r.age||0)+" days. Collect the payment, then write here what the party said.",proof:"NOTE",assignees:[r.seller_id]}},()=>"Task given to "+r.seller+". The answer to Admin is still yours.");
+ }
+ else if(b.id==="all"){all=true;render()}
+ else if(b.id==="send")await run("lwb_payment_head_send",{p_note:el("note").value.trim()||null},d=>"Report sent to Admin. Answers: "+d.answers+", not answered: "+d.not_answered+".");
+ else if(b.id==="ask")await run("lwb_payment_head_ask",{},()=>"Reminder sent to "+B.head.name+".");
+});
+el("day").addEventListener("change",async e=>{
+ const v=e.target.value;if(!v){past=null;render();return}
+ const r=await db.rpc("lwb_payment_head_past",{p_day:v});
+ if(r.error||!r.data){message(r.error?err(r.error):"No report for that day.","error");return}
+ message("");past=r.data;render();
+});
+el("refresh").addEventListener("click",()=>load());
+(async()=>{
+ try{
+  const {data,error}=await db.auth.getUser();
+  if(error||!data.user){location.href="login.html";return}
+  await load();
+ }catch(e){message("Could not start: "+err(e),"error")}
+})();
+</script>
+</body>
+</html>
