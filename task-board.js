@@ -109,8 +109,8 @@
   const PARTY=["PARTY_SHOP","PARTY_OWNER_PAN","PARTY_MOBILE","PARTY_DUP"];
   // Work that many people get under different titles: one name for the card.
   const NAME={PARTY_SHOP:"Save shop location + photo",PARTY_OWNER_PAN:"Fill party owner name + GST / PAN",PARTY_MOBILE:"Fill party mobile numbers",PARTY_DUP:"Fix duplicate party numbers",PARTY_SHOP_REDO:"Save the shop again (sent back)",
-    LOAD_CLOSE:"Close deliveries before the next loading",ECRS_CONFIRM:"Confirm company loading",REF_PURCHASE_BILL:"Purchase vehicles: check + photos"};
-  const CAT=[[/^PARTY|^FOCUS/,"Party details"],[/^APPR_/,"Approval"],[/^(OUTST|BANK|PAY_|CHQ|BILL|RG_BILL|LEDGER)/,"Accounts"],[/^(LOAD|ECRS|PCHECK|REF_PURCHASE)/,"Delivery + stock"],[/^REPORT/,"Report"]];
+    LOAD_CLOSE:"Close deliveries before the next loading",LATE_DELIVERY:"Late delivery: give an update",LATE_DELIVERY_OK:"Late delivery: confirm delivered",ECRS_CONFIRM:"Confirm company loading",REF_PURCHASE_BILL:"Purchase vehicles: check + photos"};
+  const CAT=[[/^PARTY|^FOCUS/,"Party details"],[/^APPR_/,"Approval"],[/^(OUTST|BANK|PAY_|CHQ|BILL|RG_BILL|LEDGER)/,"Accounts"],[/^(LOAD|LATE_DELIVERY|ECRS|PCHECK|REF_PURCHASE)/,"Delivery + stock"],[/^REPORT/,"Report"]];
   let o=null,box=null,V="board",who="",q="",col="",W=null,wAt=0,wBusy=false,TEAM=null,D=null,dim=null,pushed=false,back=null;
   const items=new Map();
 
