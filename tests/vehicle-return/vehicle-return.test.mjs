@@ -230,13 +230,14 @@ test('part of the money came = no more questions; an old advance on the bill is 
 });
 test('delivered before the start time: Delivered + Outstanding, not asked; open vehicles and later ones are',async()=>{
   await db.query(`update orders set status='cancelled'`);
-  const a=await po('LXY-781'),b=await po('LXY-782'),c=await po('LXY-783');
-  for(const i of [a,b,c])await mkBill(i,1000);
+  const a=await po('LXY-781'),b=await po('LXY-782'),c=await po('LXY-783'),e=await po('LXY-784');
+  for(const i of [a,b,c,e])await mkBill(i,1000);
   await as('cashier','select lwb_out_back($1::uuid[])',[[a]]);
+  await db.query(`insert into lwb_delivery_reports(order_id,delivery_status) values($1,'DELIVERED')`,[e]);   // the driver, no payment yet
   await db.query('update lwb_out_rule set closed_until=clock_timestamp()');
   await as('cashier','select lwb_out_back($1::uuid[])',[[b]]);
   const r=(await day('cashier')).rows.map(x=>[x.order_no,x.todo,x.open]);
-  assert.deepEqual(r,[['LXY-781',false,false],['LXY-782',true,false],['LXY-783',true,true]]);
+  assert.deepEqual(r,[['LXY-781',false,false],['LXY-782',true,false],['LXY-783',true,true],['LXY-784',true,false]]);
   await db.query(`update lwb_out_rule set closed_until='-infinity'`);
 });
 test('Vehicle back: Delivered, the money is still asked until Collect or Credit',async()=>{
