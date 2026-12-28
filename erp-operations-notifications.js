@@ -119,6 +119,7 @@
   [/^GATE_TABLET$/,"▣","act","Open the gate tablet?","Open"],
   [/^GATE_HANDOVER$/,"🚧","act","Gate duty handover","Take duty"],
   [/^GATE_MISMATCH$/,"⚠","bad","Purchase mismatch at gate","Check"],
+  [/^GATE_PURCHASE_IN$/,"🚛","act","Purchase vehicle came: bill to make","Open"],
   [/^GATE_PURCHASE$/,"🚛","act","Purchase vehicle at gate","Check"],
   [/^GATE_RETURN$/,"↩","act","Market return at gate","Check"],
   [/^DRIVER_RETURN_ENTRY$/,"↩","act","Return coming with driver","Count"],
@@ -312,6 +313,7 @@
   [/^LABOUR_EXTRA$/,["approvals.html","labour.html"]],
   [/^LABOUR_/,["labour.html"]],
   [/^GATE_MISMATCH$/,["gate-pass.html?tab=pur&bill={r}","purchase-register.html?report={r}"]],
+  [/^GATE_PURCHASE_IN$/,["goods-inward.html?gate={r}","purchase-register.html?gatepur=1"]],   // Accounts cannot make a new purchase: they get the list
   [/^GATE_PURCHASE$/,["gate-pass.html?tab=pur&bill={r}","purchase-register.html?bill={r}"]],
   [/^DRIVER_RETURN_ENTRY$/,["driver-returns.html?verify=1"]],
   [/^GATE_RETURN$/,["gate-pass.html?tab=ret","driver-returns.html?order={o}"]],
