@@ -3710,22 +3710,6 @@ function poCfRow(o) {
 }
 const poTh = (i, label) => PO_CF.th("po", PO_CF_HEAD, i, label == null ? PO_CF_HEAD[i] : label);
 
-/* Another brand is picked on top: its list hides the Rajnigandha POs waiting for transport, so their number stands
-   next to the Transport tab (was the yellow strip that opened the Rajnigandha Slips page). A tap picks the brand and opens Transport. */
-function otherBrandTab() {
-  if (!CAN_HEAD || !brandPick()) return "";
-  return brandCompanies.filter(c => c.direct_out === true && c.active !== false && c.id !== brandPick()).map(c => {
-    const n = orders.filter(o => orderStage(o) === "approved" && isDirectOutOrder(o) && matchesBrand(o, c.id)).length;
-    return n ? `<button type="button" class="po-tab other" onclick="openBrandTransport('${c.id}')" title="${escapeHtml(c.name)}: ${n} approved POs need a driver and vehicle. Tap to open them."><span class="pt-l">${escapeHtml(brandWord(c.name))} Transport</span> <b>${n}</b></button>` : "";
-  }).join("");
-}
-const brandWord = n => String(n || "").toLowerCase().replace(/(^|[\s-])\S/g, x => x.toUpperCase());
-function openBrandTransport(id) {
-  document.getElementById("statusFilter").value = "approved";
-  LWBBrand.pick(id);
-  pickStatusFilter("approved");
-}
-
 function renderTabs(base, current) {
   const count = k => base.filter(order => matchesTab(order, k)).length;
   const main = mainTabOf(current);
@@ -3740,7 +3724,7 @@ function renderTabs(base, current) {
       onclick="pickStatusFilter('${tab.k}')"><span class="pt-l">${tab.warn ? "⚠ " : ""}${tab.t}</span> <b>${n}</b></button>`;
     if (tab.warn) return "";
     // Flipkart-style thin line between groups: before dispatch | on the way / done | all + bills.
-    return (tab.grp ? '<i class="pt-sep" aria-hidden="true"></i>' : "") + html + (tab.k === "approved" ? otherBrandTab() : "");
+    return (tab.grp ? '<i class="pt-sep" aria-hidden="true"></i>' : "") + html;
   }).join("");
   renderLateStrip(base, current);
   const box = document.getElementById("poSubTabs");
@@ -7170,9 +7154,10 @@ async function printApprovedPO(documentType="challan",collect=null){
   }
 }
 
-// Every SKU line of the PO is of a quick-slip brand (Rajnigandha).
+// Every SKU line of the PO is of a brand whose PO prints on the 3 inch slip (Rajnigandha). Only the paper: its steps are the
+// same as Coca-Cola (lwb_rajni_same_flow_setup.sql, Mohit 28 Dec 2026), so this goes by name, not by quick_slip.
 function slipLines(items){
-  const slipCos=new Set((brandCompanies||[]).filter(c=>c.quick_slip===true).map(c=>c.id));
+  const slipCos=new Set((brandCompanies||[]).filter(c=>c.quick_slip===true||/^rajnigandha$/i.test(String(c.name||"").trim())).map(c=>c.id));
   return !!(slipCos.size&&skuBrandMap&&items.length&&items.every(i=>slipCos.has(itemBrand(i))));
 }
 // PO slip page: 3 x 4 inch; taller only when the longest slip needs it (a long SKU list still prints as one strip). Challan keeps A4.
