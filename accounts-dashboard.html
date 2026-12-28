@@ -12,7 +12,7 @@
   <script src="erp-shell.js?v=20261219od"></script>
 <script src="erp-list.js"></script>
   <script src="excel-io.js"></script>
-  <script src="party-pay.js?v=20261224v"></script><script src="bill-type.js?v=20261211cb"></script>
+  <script src="party-pay.js?v=20261228d"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="dup-note.js?v=20261126d"></script>
   <script src="acc-hub.js?v=20261225r"></script>
   <script src="handover-slip.js?v=20261128s"></script>
@@ -2207,7 +2207,7 @@
     async function partyPay(party,amount,mode,opt){
       opt=opt||{};
       try{if(!PI)PI=await LWBPartyPay.load(client)}catch(e){await ERPShell.alert(e.message);return}
-      LWBPartyPay.open({client,info:PI,party:party||"",amount,mode,date:opt.date||undefined,brand:opt.brand||(window.LWBBrand&&PI.companies&&LWBBrand.get(PI.companies))||undefined,remark:opt.remark,lockParty:!!opt.lockParty,dupOpen:!!opt.dupOpen,
+      LWBPartyPay.open({client,info:PI,party:party||"",amount,mode,date:opt.date||undefined,brand:opt.brand||(window.LWBBrand&&PI.companies&&LWBBrand.get(PI.companies))||undefined,remark:opt.remark,po:opt.po||undefined,lockParty:!!opt.lockParty,dupOpen:!!opt.dupOpen,
         canDup:!!(DUP&&DUP.can_add)&&!opt.noDup,onSaved:async r=>{
         if(opt.after){try{await opt.after(r)}catch(e){await ERPShell.alert(errText(e))}}
         if(r.dupOnly){ERPShell.toast&&ERPShell.toast("🧾 "+(r.dupKind==="TORN"?"Torn":"Duplicate")+" note "+rs(r.dup)+" saved · "+r.party+" · Admin informed");outRows=null;PI=null;load();return}
@@ -2381,7 +2381,7 @@
       // ?new=DEPOSIT / ?new=CLOSE come from the buttons of the billing half (acc-hub.js)
       if(D&&["IN","OUT","DEPOSIT"].includes(nw)){newEntry(nw,{company:qs.get("company")||""});history.replaceState(null,"",location.pathname+location.hash)}
       else if(D&&nw==="CLOSE"){closeDay();history.replaceState(null,"",location.pathname+location.hash)}
-      else if(D&&nw==="PAY"){partyPay("");history.replaceState(null,"",location.pathname+location.hash)}   // today's cashier: Dashboard button
+      else if(D&&nw==="PAY"){partyPay("",undefined,undefined,{po:qs.get("po")||""});history.replaceState(null,"",location.pathname+location.hash)}   // today's cashier: Dashboard button
     })();
   </script>
 </body>

@@ -1,5 +1,16 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Payment entered = Delivered (28 Dec 2026)
+
+- Mohit: when the driver is back and the cashier enters the party's payment against the bill, the PO is delivered. No separate step, with or without the app; Delivered first, then settle, in one place.
+- `party-pay.js` (Party payment popup): with no party chosen, **Vehicle back?** lists every PO out for delivery by vehicle; a tap opens its party and brand, ticks Delivered and puts the money on that PO's bill before older ones ("This PO first"). With a party chosen, **Out for delivery** shows its POs (chosen brand) with a tick. `outBox` is the shared part; `viha-lux.js` uses it too. `LWBPartyPay.open({po})` / `accounts-dashboard.html?new=PAY&po=<order id>#cash` opens on a PO.
+- Ticks by itself once money is typed: any cash, or UPI / bank / cheque that reaches that PO's bill. Not when the payment date is before the PO went out. The person can always change the tick. Part payment = Delivered, the rest stays due. No money (credit) = **Mark Delivered**, Cashier / Admin only.
+- Never by itself: a PO still in the godown, a bank payment confirmed in Bank Payments, a new split of an old advance, a bill made later, the single-bill Payment Collection popup (`tally-payment.js`).
+- `lwb_payment_delivered_setup.sql` (after `lwb_vehicle_return_setup.sql`; if that one runs again, run this again): `lwb_pay_out_list()`, `lwb_pay_delivered(ids, receipt)`, `lwb_vret_rows()`, `lwb_vret_deliver_core()`; replaces `lwb_vret_list` / `lwb_vret_deliver`. Same `lwb_admin_order_marks` row as before, note "With payment · paid Rs x of Rs y" or "Cashier · ...". Accounts can mark only with a payment they just entered for that party. If marking fails the payment stays saved and the popup says so. Wrong tick: Admin takes Delivered back as before.
+- Vehicle Return: now every driver (the "no app only" rule is gone), **Delivered** and **Payment** on each PO. It asks the database who may open it, which is the fix of PR 992.
+- Goods returned: still entered at the Gate, before or after Delivered.
+- Tests: `tests/vehicle-return` (`payment.test.mjs` = popup).
+
 ## Gate Pass: Pending out for delivery first, one press per vehicle (28 Dec 2026)
 
 - Mohit (voice): Out for delivery is what the gate person does most all day, so it must stand out: a "Pending out for delivery" option that lists every waiting vehicle, each sent with a single click. Preview approved the same day. Goes live together with "bill entered only once" below (was PR 989).

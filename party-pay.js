@@ -8,6 +8,9 @@
      adjust : true = only split the advance already received (no new money)
      brand  : company id to start with (Rajnigandha / Coca-Cola). Money of one brand goes only to that
               brand's bills; its advance and opening stay with that brand (lwb_brand_money_setup.sql).
+   po     : order id of a PO that is out for delivery: opens on its party, money goes to that PO first, Delivered ticked
+   Payment = Delivered (Mohit, 28 Dec 2026, lwb_payment_delivered_setup.sql): the party's POs that are out for delivery show
+   on top with a Delivered tick; saving marks them (outBox, also used by the Viha popup in viha-lux.js).
    info.parties: x.brands[companyId | ""] = {bills, due, advance, opening, net, oldest}  ("" = no brand) */
 (function(){
   if(window.LWBPartyPay)return;
@@ -165,7 +168,7 @@
   const billNames=o=>(o.bills||[]).length?(o.bills||[]).map(b=>(b.firm||o.party)+" · "+b.no+((o.bills||[]).length>1?" · "+rs(b.amount):"")).join("\n"):(o.invoice_no||"");
 
   /* ---------- styles (once) ---------- */
-  function vihaLux(){return window.LWBViha?Promise.resolve(LWBViha):new Promise((ok,bad)=>{const s=document.createElement("script");s.src="viha-lux.js?v=20261224v";s.onload=()=>ok(LWBViha);s.onerror=()=>bad(Error("Could not load the Viha popup."));document.head.appendChild(s)})}
+  function vihaLux(){return window.LWBViha?Promise.resolve(LWBViha):new Promise((ok,bad)=>{const s=document.createElement("script");s.src="viha-lux.js?v=20261228d";s.onload=()=>ok(LWBViha);s.onerror=()=>bad(Error("Could not load the Viha popup."));document.head.appendChild(s)})}
   function css(){
     if(document.getElementById("lpp-css"))return;
     const s=document.createElement("style");s.id="lpp-css";
@@ -234,6 +237,15 @@
 .lpp .kz.on{background:#9a6b00;color:#fff}
 .lpp .ksr .go{border:0;background:none;color:#7a5300;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0;font-size:12px}
 .lpp .cwarn{background:#fff6d6;color:#7a5600;border-radius:8px;padding:6px 10px;font-size:13px;margin:6px 0 0}
+.lod{border:1.5px solid #9cc7ae;background:#f2faf5;border-radius:10px;padding:8px 10px;display:grid;gap:6px;font-size:14px;color:#1b2f4b}.lod[hidden]{display:none!important}
+.lod-h{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.lod-h span{color:#5b6b80;font-size:12.5px}
+.lod .lod-r{display:flex;gap:10px;align-items:center;background:#fff;border:1.5px solid #d5dbe3;border-radius:9px;padding:7px 10px;margin:0;font-weight:400;font-size:14px;color:#1b2f4b;cursor:pointer}
+.lod .lod-r.on{border-color:#13824a;background:#e6f6ec}.lod .lod-r input{width:22px;height:22px;margin:0;padding:0;flex:none;accent-color:#13824a}
+.lod .m{flex:1;min-width:0}.lod .m i{display:none;font-style:normal;font-weight:700;color:#13824a}.lod .on .m i{display:inline}.lod .m small{display:block;color:#66788e;font-size:12px}.lod .m em{font-style:normal;color:#1d4b85;font-weight:700}
+.lod .a{text-align:right;font-size:12px;color:#66788e;white-space:nowrap}.lod .a b{display:block;font-size:14px;color:#b3122b}.lod .a b.g{color:#13824a}
+.lod-l{display:grid;gap:5px;max-height:232px;overflow:auto}.lod-l h4{margin:4px 0 0;font-size:12.5px;color:#4b5763}
+.lod-l button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;width:100%;border:1.5px solid #d5dbe3;background:#fff;border-radius:9px;padding:7px 10px;font:inherit;color:#1b2f4b;cursor:pointer}.lod-l button:hover,.lod-l button:focus{border-color:#13824a}
+.lod-l button small{display:block;color:#66788e;font-size:12.5px}
 .lpp .bpk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .lpp .bpk button{border:2px solid #d5dbe3;background:#fff;border-radius:10px;padding:7px 10px;text-align:left;font:inherit;cursor:pointer;color:var(--bc)}
 .lpp .bpk button b{display:flex;align-items:center;gap:6px;font-size:14px}.lpp .bpk button b i{width:9px;height:9px;border-radius:50%;background:var(--bc)}
@@ -247,6 +259,39 @@
  .lpp .mode{grid-template-columns:72px minmax(0,1fr)}.lpp .mode input.ref{grid-column:2}.lpp .notes{margin-left:0}
  .lpp .sum b{font-size:14px}.lpp td input{width:92px}.lpp .seg button{font-size:12px}}`;
     document.head.appendChild(s);
+  }
+
+  /* ---------- POs out for delivery: Delivered first, then the money ---------- */
+  // outBox({client, box, rows(row)->bool, now()->{date, money, cash, hits:Set(order ids the money reaches)}, onChange})
+  // Ticks by itself once money is typed: cash (the driver brought it), or money that reaches that PO's bill. Not when the
+  // payment is dated before the PO went out. The person can always tick / untick. saved(receipt) marks the ticked ones.
+  const istDay=s=>s?new Date(new Date(s).getTime()+330*60e3).toISOString().slice(0,10):"";
+  const outWhen=s=>s?new Date(s).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}):"";
+  function outBox(c){
+    let all=[],plain=false,shown=[];const hand=new Map();
+    const ready=Promise.resolve().then(()=>c.client.rpc("lwb_pay_out_list")).then(r=>{if(!r.error&&r.data){all=r.data.rows||[];plain=!!r.data.plain}},()=>{}).then(()=>all);   // no SQL yet / no right = no box
+    const ticked=r=>{if(hand.has(r.order_id))return hand.get(r.order_id);const n=c.now();
+      return n.money>0.009&&!(n.date&&n.date<istDay(r.out_at))&&(n.cash>0.009||n.hits.has(r.order_id))};
+    const ids=()=>shown.filter(ticked).map(r=>r.order_id);
+    function sync(){c.box.querySelectorAll("[data-od]").forEach(i=>{const r=shown.find(x=>x.order_id===i.dataset.od),t=ticked(r);i.checked=t;i.closest("label").classList.toggle("on",t)})}
+    function draw(){
+      shown=all.filter(c.rows);c.box.hidden=!shown.length;if(!shown.length){c.box.innerHTML="";return}
+      c.box.className="lod";
+      c.box.innerHTML='<div class="lod-h">🚚 <b>Out for delivery</b><span>Tick = Delivered when you save'+(plain?", with or without money":"")+'</span></div>'+shown.map(r=>{
+        const d=r.bill_amount==null?null:r2(Math.max(0,r.bill_amount-r.paid));
+        return '<label class="lod-r"><input type="checkbox" data-od="'+esc(r.order_id)+'"><span class="m"><b>'+esc(r.order_no)+'</b> <i>Delivered</i><small>'+esc([r.vehicle_no,r.driver_name,"out "+outWhen(r.out_at)].filter(Boolean).join(" · "))+(r.returned?' · <em>return at gate</em>':"")+'</small></span><span class="a">'+(d==null?"bill not made":d>0.5?"due <b>"+rs(d)+"</b>":'<b class="g">paid</b>')+'</span></label>'}).join("");
+      c.box.querySelectorAll("[data-od]").forEach(i=>i.onchange=()=>{hand.set(i.dataset.od,i.checked);sync();if(c.onChange)c.onChange()});
+      sync();
+    }
+    async function saved(receipt){
+      const list=receipt||plain?ids():[];if(!list.length)return null;
+      const say=(t,k)=>window.ERPShell&&ERPShell.toast?ERPShell.toast(t,k):null;
+      const r=await Promise.resolve().then(()=>c.client.rpc("lwb_pay_delivered",{p_ids:list,p_receipt:receipt||null})).catch(e=>({error:e}));
+      if(r.error){const t=(receipt?"Payment saved. ":"")+"NOT marked Delivered: "+errText(r.error);if(window.ERPShell&&ERPShell.alert)ERPShell.alert(t);else alert(t);return {error:t}}
+      const n=(r.data&&r.data.orders)||[];if(n.length)setTimeout(()=>say("✅ Delivered: "+n.join(", "),"success"),receipt?2600:0);
+      return r.data||{};
+    }
+    return {ready,draw,sync,ids,saved,tick:(id,v)=>hand.set(id,v),clear:()=>hand.clear(),row:id=>all.find(r=>r.order_id===id),all:()=>all,plain:()=>plain};
   }
 
   /* ---------- popup ---------- */
@@ -282,11 +327,13 @@
     back.innerHTML=`<div class="lpp" role="dialog" aria-modal="true" aria-labelledby="lppT">
 <header><h3 id="lppT"></h3><button type="button" data-x aria-label="Close">✕</button></header>
 <div class="bd">
+ <div class="lod" data-outl hidden></div>
  <div style="position:relative" data-pbox><label class="l" for="lppP">Party (main party or any name it is billed in)</label>
   <input id="lppP" autocomplete="off" placeholder="Type party name" role="combobox" aria-expanded="false"><div class="clist" hidden></div></div>
  <div data-brand hidden><label class="l">Which brand is this payment for? <span style="color:#b3122b">*</span></label><div class="bpk" data-bpk></div></div>
  <div class="sum" data-sum></div>
  <p class="hint" data-nob hidden></p>
+ <div class="lod" data-out hidden></div>
  <div data-money>
   <div class="row2" style="margin-bottom:10px"><div><label class="l">Date received</label><div class="dbx"><input class="dt" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" aria-label="Date received"><button type="button" aria-label="Open calendar">📅</button><input type="date" tabindex="-1" aria-hidden="true"></div></div>
    <div><label class="l" for="lppR">Remark</label><input id="lppR" maxlength="300" autocomplete="off" placeholder="optional"></div></div>
@@ -319,13 +366,17 @@
     const dt=q(".dt"),dp=q(".dbx input[type=date]");
     dt.value=dmy(o.date||info.today);dp.value=o.date||info.today;dp.max=info.today;
     q(".dbx button").onclick=()=>{try{dp.showPicker()}catch(_){dp.click()}};
-    dp.onchange=()=>{dt.value=dmy(dp.value)};
-    dt.oninput=()=>{const d=dt.value.replace(/\D/g,"");if(/^\d{8}$/.test(d)&&!dt.value.includes("/"))dt.value=d.slice(0,2)+"/"+d.slice(2,4)+"/"+d.slice(4)};
+    dp.onchange=()=>{dt.value=dmy(dp.value);drawLeft()};
+    dt.oninput=()=>{const d=dt.value.replace(/\D/g,"");if(/^\d{8}$/.test(d)&&!dt.value.includes("/"))dt.value=d.slice(0,2)+"/"+d.slice(2,4)+"/"+d.slice(4);drawLeft()};
     if(o.amount)q('.amt[data-m="'+(o.mode||"CASH")+'"]').value=r2(o.amount);
     if(o.remark)q("#lppR").value=o.remark;
 
     const whole=()=>info.parties.get(key(party))||{party,bills:[],due:0,advance:0,opening:0,members:[],brands:{}};
-    const P=()=>BR.length?slice(whole(),brand):whole();
+    // first = the PO picked from the out-for-delivery list: its bill comes before the older ones
+    let first=null;
+    const P=()=>{const x=BR.length?slice(whole(),brand):whole();if(!first)return x;
+      const b=x.bills.find(y=>y.order_id===first);return b?{...x,bills:[b,...x.bills.filter(y=>y!==b)]}:x};
+    const firstOn=()=>!!first&&P().bills.some(y=>y.order_id===first);
     const bname=()=>{const c=BR.find(x=>x.id===brand);return c?c.name:""};
     function drawBrand(){
       const box=q("[data-brand]");box.hidden=!BR.length||!party;if(box.hidden)return;
@@ -464,8 +515,30 @@
       q("[data-left]").innerHTML=adjust?`<span>Advance ${rs(m)}</span><span>Adjusted now <b>${rs(split)}</b></span><span>Advance left <b class="${left<-0.5?"r":"g"}">${rs(left)}</b></span>`:
         `<span>Against bills <b>${rs(split)}</b></span>${ks.length?`<span>Kasar <b style="color:#9a6b00">${rs(ks.reduce((a,x)=>a+x.amount,0))}</b></span>`:""}<span>${left<-0.5?"More than received":"Stays as advance"} <b class="${left<-0.5?"r":"g"}">${rs(Math.abs(left))}</b></span>`;
       if(dupReady&&!q("[data-dline]").hidden)drawDup();
+      outSync();
     }
-    function drawAll(){drawBrand();drawSum();qa("[data-h]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.h===how)));drawBills();drawLeft()}
+    // Out for delivery (outBox): this party's POs of the chosen brand; with no party yet, all of them by vehicle to pick from.
+    let OB=null;
+    const outSync=()=>{if(!OB)return;OB.sync();const n=OB.ids().length,ok=q("[data-ok]");if(!n)return;
+      const none=money()<0.01&&!kas()&&!dupAmt();
+      if(none){if(OB.plain())ok.textContent="Mark Delivered"}else if(money()>0.009||OB.plain())ok.textContent=ok.textContent.replace(/ payment$/,bname()?"":" payment")+" + Delivered"};
+    const inB=r=>!BR.length||!r.company_id||!brand||r.company_id===brand;
+    function drawOut(){if(!OB)return;OB.draw();
+      const box=q("[data-outl]"),list=party?[]:OB.all().filter(r=>!topB||!r.company_id||r.company_id===topB);box.hidden=!list.length;
+      if(!list.length){box.innerHTML="";return}
+      const by=new Map();for(const r of list){const k=r.vehicle_no+" · "+(r.driver_name||"Driver");if(!by.has(k))by.set(k,[]);by.get(k).push(r)}
+      box.innerHTML='<div class="lod-h">🚚 <b>Vehicle back?</b><span>Tap its PO: Delivered and payment together</span></div><div class="lod-l">'+[...by].map(([k,g])=>'<h4>'+esc(k)+'</h4>'+g.map(r=>{const d=r.bill_amount==null?null:r2(Math.max(0,r.bill_amount-r.paid));
+        return '<button type="button" data-po="'+esc(r.order_id)+'"><span><b>'+esc(r.order_no)+'</b><small>'+esc(r.party)+'</small></span><span class="a">'+(d==null?"bill not made":d>0.5?"due <b>"+rs(d)+"</b>":'<b class="g">paid</b>')+'</span></button>'}).join("")).join("")+'</div>';
+      box.querySelectorAll("[data-po]").forEach(b=>b.onclick=()=>pickPo(OB.row(b.dataset.po)))}
+    function pickPo(r){
+      const viha=info.viha&&info.viha.names.some(x=>key(info.parentOf(x))===key(info.parentOf(r.party)))&&key(info.parentOf(r.pay_party))===key(info.viha.party);
+      if(viha){close();return open({...o,party:r.party,po:r.order_id})}
+      party=info.parentOf(r.pay_party);pin.value=party;list.hidden=true;manual=new Map();OB.clear();OB.tick(r.order_id,true);first=r.order_id;how="auto";
+      pickDefaultBrand();if(r.company_id&&BR.some(c=>c.id===r.company_id))brand=r.company_id;
+      drawAll();q('.amt[data-m="CASH"]').focus()}
+    if(!adjust)OB=outBox({client:o.client,box:q("[data-out]"),rows:r=>!!party&&key(info.parentOf(r.pay_party))===key(party)&&inB(r),
+      now:()=>({date:parseDmy(dt.value),money:money(),cash:num(q('.amt[data-m="CASH"]').value),hits:new Set(plan().keys())}),onChange:()=>drawLeft()});
+    function drawAll(){drawOut();q('[data-h="auto"]').textContent=firstOn()?"This PO first":"Oldest bill first";drawBrand();drawSum();qa("[data-h]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.h===how)));drawBills();drawLeft()}
     q("[data-kin]").oninput=()=>{if(how==="auto")drawBills();drawLeft()};
     qa("[data-k]").forEach(b=>b.onclick=()=>{setKmode(b.dataset.k);if(how==="auto")drawBills();drawLeft()});
     if(adjust)q("[data-kline]").hidden=true;
@@ -505,8 +578,9 @@
       list.hidden=false;list.querySelectorAll("[data-i]").forEach(b=>b.onmousedown=e=>{e.preventDefault();pick(shown[Number(b.dataset.i)])})}
     function pick(n){
       if(info.viha&&!o.noViha&&!adjust&&(key(n)===key(info.viha.party)||info.viha.names.some(x=>key(info.parentOf(x))===key(n)))){close();return open({...o,party:n})}
+      if(key(n)!==key(party)){first=null;if(OB)OB.clear()}
       party=n;pin.value=n;list.hidden=true;manual=new Map();if(!o.brand||!brand)pickDefaultBrand();drawAll()}
-    pin.onfocus=drawList;pin.oninput=()=>{party="";drawList();drawAll()};
+    pin.onfocus=drawList;pin.oninput=()=>{party="";first=null;if(OB)OB.clear();drawList();drawAll()};
     pin.onblur=()=>setTimeout(()=>{list.hidden=true;if(!party&&pin.value.trim()){const p=info.parentOf(pin.value.trim());const m=names.find(n=>key(n)===key(p));if(m)pick(m)}},150);
     pin.onkeydown=e=>{if(list.hidden)return;if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();hi=Math.max(0,Math.min(shown.length-1,hi+(e.key==="ArrowDown"?1:-1)));list.querySelectorAll("[data-i]").forEach((b,i)=>b.classList.toggle("on",i===hi))}
       else if(e.key==="Enter"){e.preventDefault();if(shown[hi])pick(shown[hi])}else if(e.key==="Escape"){e.stopPropagation();list.hidden=true}};
@@ -544,7 +618,7 @@
           return de?{err:errText(de)}:{row:dd}};
         if(!lines.length&&dupA&&!kas()){ // only a duplicate / torn note, no money
           busy=true;q("[data-ok]").disabled=true;
-          try{const r=await saveDup(null);if(r.err)return fail(r.err);close();if(o.onSaved)o.onSaved({dupOnly:true,dup:dupA,dupKind:dkind,party,amount:0,split:0,advance:0})}
+          try{const r=await saveDup(null);if(r.err)return fail(r.err);close();await OB.saved(null);if(o.onSaved)o.onSaved({dupOnly:true,dup:dupA,dupKind:dkind,party,amount:0,split:0,advance:0})}
           catch(e){fail(errText(e))}
           finally{busy=false;q("[data-ok]").disabled=false}
           return;
@@ -563,15 +637,18 @@
               const r=await o.client.rpc("lwb_party_adjust",a);if(r.error)throw r.error}
             const {error}=await o.client.rpc("lwb_kasar_save",{p_order_id:k.order_id,p_amount:k.amount,p_kind:"LESS",p_date:date,p_remark:remark});
             if(error)throw error;
-            close();
+            close();await OB.saved(null);
             if(o.onSaved)o.onSaved({kasarOnly:true,kasar:k.amount,bill:k.bill.invoice_no||k.bill.order_no,party,amount:0,split:0,advance:0});
           }catch(e){fail(errText(e))}
           finally{busy=false;q("[data-ok]").disabled=false}
           return;
         }
+        if(!lines.length&&OB.plain()&&OB.ids().length){ // credit / nothing paid now: only Delivered
+          busy=true;q("[data-ok]").disabled=true;close();await OB.saved(null);if(o.onDelivered)o.onDelivered();return;
+        }
         if(!lines.length)return fail("Enter the money received (Cash / UPI / Bank / Cheque)"+(o.canDup?", a kasar amount or the duplicate / torn notes.":" or a kasar amount."));
         const m=money();if(billSum>m+0.5)return fail("Bills "+rs(billSum)+" is more than the money received "+rs(m)+".");
-        args=["lwb_party_receive",{p_party:party,p_pay_date:date,p_lines:lines,p_allocs:how==="auto"?null:how==="adv"?[]:allocs,p_remark:q("#lppR").value.trim()||null}];
+        args=["lwb_party_receive",{p_party:party,p_pay_date:date,p_lines:lines,p_allocs:how==="auto"?(firstOn()&&allocs.length?allocs:null):how==="adv"?[]:allocs,p_remark:q("#lppR").value.trim()||null}];
         if(BR.length)args[1].p_company_id=brand;
         const S=split();if(S.err)return fail("Kasar: "+S.err);
         const ks=S.kasar;
@@ -596,6 +673,7 @@
         if(error)throw error;
         const dr=!adjust&&dupAmt()?await saveDup(data&&data.receipt_id).catch(e=>({err:errText(e)})):null;
         close();
+        if(OB)await OB.saved(data&&data.receipt_id);
         if(dr&&dr.err&&window.ERPShell&&ERPShell.alert)ERPShell.alert("Payment saved. The duplicate / torn note was NOT saved: "+dr.err);
         if(o.onSaved)o.onSaved({...(data||{}),...(dr&&dr.row?{dup:dupAmt(),dupKind:dkind}:{})});
       }catch(e){fail(errText(e))}
@@ -604,7 +682,10 @@
     pickDefaultBrand();
     drawAll();
     if(o.dupOpen&&!dtog.hidden)setTimeout(()=>setDup(true),80);
-    setTimeout(()=>{(party?(adjust?q("[data-ok]"):q('.amt[data-m="'+(o.mode||"CASH")+'"]')):pin).focus()},60);
+    const foc=()=>{if(back.isConnected&&!back.contains(document.activeElement))(party?(adjust?q("[data-ok]"):q('.amt[data-m="'+(o.mode||"CASH")+'"]')):pin).focus()};
+    if(OB)OB.ready.then(rows=>{if(!back.isConnected)return;const r=o.po&&OB.row(o.po);if(r&&!party)return pickPo(r);if(r){OB.tick(r.order_id,true);first=r.order_id;drawAll()}else{drawOut();drawLeft()}
+      if(party||!rows.length)foc()});   // with vehicles to pick from, the party list does not open over them
+    if(party)setTimeout(foc,60);
     return {close};
   }
   // Change the date of a receipt (wrong day entered). Admin / Accounts. lwb_receipt_date_change_setup.sql
@@ -670,5 +751,5 @@
   // Brand of a bill to make (Mohit, 23 Nov 2026, LXY-00560): a PO whose brand is not known (SKU not matched, or lines of
   // two brands, company_id NULL) shows under every brand, so it never drops off the to-do list when a brand is picked.
   const makeInBrand=(o,b)=>!b||!o.company_id||o.company_id===b;
-  window.LWBPartyPay={isBuyer,buyerOf,retailTag,load,applyLedger,open,changeDate,dateLogText,needsBill,makeInBrand,billNames,balText,key,rs,dmy,errText,slice,activeBrands,lookalike,core,outstanding,byBrand};
+  window.LWBPartyPay={isBuyer,buyerOf,retailTag,load,applyLedger,open,changeDate,dateLogText,needsBill,makeInBrand,billNames,balText,key,rs,dmy,errText,slice,activeBrands,lookalike,core,outstanding,byBrand,outBox,css};
 })();

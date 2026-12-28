@@ -98,7 +98,7 @@
     try{S=S||await split(o.client)}catch(e){D.body("");D.fail(errText(e));return D.wait}
     const brands=(o.info&&o.info.companies)||await o.client.from("lwb_companies").select("id,name").eq("active",true).order("sort_no").then(r=>r.data||[],()=>[]);
     let saved="";try{saved=localStorage.getItem("lwbBrand")||""}catch(e){}
-    D.body(`<label>Money came from<select data-f><option value="">Choose the party</option>${S.names.map(n=>`<option${n===f?" selected":""}>${esc(n)}</option>`).join("")}<option value="*">Viha Enterprise itself</option></select></label><div data-due></div>
+    D.body(`<label>Money came from<select data-f><option value="">Choose the party</option>${S.names.map(n=>`<option${n===f?" selected":""}>${esc(n)}</option>`).join("")}<option value="*">Viha Enterprise itself</option></select></label><div class="lod" data-out hidden></div><div data-due></div>
       <div class="f2"><label>Date received<input type="date" data-d max="${today()}" value="${o.date||today()}"></label><label>Brand<select data-b>${brands.map(b=>`<option value="${esc(b.id)}"${b.id===(o.brand||saved)?" selected":""}>${esc(b.name)}</option>`).join("")}</select></label></div>
       <div class="f2"><label>Mode<select data-m>${["CASH","UPI","BANK","CHEQUE"].map(m=>`<option value="${m}"${m===o.mode?" selected":""}>${MODE[m]}</option>`).join("")}</select></label><label>Amount<input data-a inputmode="decimal" autocomplete="off" placeholder="₹ 0" value="${o.amount?r2(o.amount):""}"></label></div>
       <div class="f2"><label>UTR / cheque no.<input data-r autocomplete="off" maxlength="100"></label><label>Remark<input data-k autocomplete="off" maxlength="300" value="${esc(o.remark||"")}"></label></div>
@@ -106,16 +106,28 @@
     D.foot('<button type="button" class="b" data-c>Cancel</button><button type="button" class="b pri" data-ok>Save payment</button>');
     const F=D.q("[data-f]"),due=()=>{f=F.value;const p=S.parties.find(x=>x.party===f),op=p?p.rows.filter(r=>r.due>0.5).reverse():[];
       D.q("[data-due]").innerHTML=!f||f==="*"?"":p?eq(p.due,p.bill_due,p.margin_due)+(op.length>1?`<p class="hint" style="margin:8px 0 4px">Oldest bill is cleared first. Tick a bill to clear it before the others.</p>${op.map(r=>`<label class="ck"><input type="checkbox" value="${esc(r.order_id)}">${esc(r.order_no)} · bill ${esc(r.invoice_no)} · <b class="red">${rs(r.due)}</b></label>`).join("")}`:""):'<p class="hint">No bill due. The money stays as this party\'s advance.</p>'};
-    F.onchange=due;due();D.q("[data-c]").onclick=()=>D.close();
+    // Payment = Delivered (party-pay.js outBox): the POs of this party that are out for delivery
+    const PP=window.LWBPartyPay,K=PP&&PP.key,OB=PP&&PP.outBox?PP.outBox({client:o.client,box:D.q("[data-out]"),
+      rows:r=>!!f&&f!=="*"&&K(r.party)===K(f)&&(!r.company_id||r.company_id===D.q("[data-b]").value),onChange:()=>lab(),
+      now:()=>{const a=num(D.q("[data-a]").value),h=new Set(D.qa(".ck input:checked").map(x=>x.value)),p=S.parties.find(x=>x.party===f);let left=a;
+        const op=p?p.rows.filter(r=>r.due>0.5).reverse():[];for(const r of [...op.filter(x=>h.has(x.order_id)),...op.filter(x=>!h.has(x.order_id))]){if(left<0.01)break;h.add(r.order_id);left-=r.due}
+        return {date:D.q("[data-d]").value,money:a,cash:D.q("[data-m]").value==="CASH"?a:0,hits:h}}}):null;
+    const lab=()=>{if(!OB)return;OB.sync();const n=OB.ids().length,m=num(D.q("[data-a]").value)>0;D.q("[data-ok]").textContent=!n?"Save payment":m?"Save payment + Delivered":OB.plain()?"Mark Delivered":"Save payment"};
+    const outs=()=>{if(OB){OB.draw();lab()}};
+    if(PP&&PP.css)PP.css();if(OB)OB.ready.then(()=>{if(o.po&&OB.row(o.po)){const r=OB.row(o.po);if(r.company_id)D.q("[data-b]").value=r.company_id;OB.tick(o.po,true);const c=D.qa(".ck input").find(x=>x.value===o.po);if(c)c.checked=true}outs()});
+    D.q(".bd").addEventListener("input",e=>{if(!e.target.closest("[data-out]"))lab()});D.q("[data-b]").onchange=outs;
+    F.onchange=()=>{if(OB)OB.clear();due();outs()};due();D.q("[data-c]").onclick=()=>D.close();
     D.q("[data-ok]").onclick=async()=>{
       if(busy)return;const a=r2(num(D.q("[data-a]").value)),m=D.q("[data-m]").value,ref=D.q("[data-r]").value.trim(),d=D.q("[data-d]").value;
-      if(!f)return D.fail("Choose who paid.");if(!(a>0))return D.fail("Enter the amount.");if(!d||d>today())return D.fail("Enter a valid date.");
+      if(!f)return D.fail("Choose who paid.");
+      if(!a&&OB&&OB.plain()&&OB.ids().length){busy=true;D.close();await OB.saved(null);return}
+      if(!(a>0))return D.fail("Enter the amount.");if(!d||d>today())return D.fail("Enter a valid date.");
       if(m!=="CASH"&&!ref)return D.fail("Enter the UTR / cheque number.");
       busy=true;D.q("[data-ok]").disabled=true;
       const line=[{mode:m,amount:a,ref:ref||null}],p={p_pay_date:d,p_lines:line,p_remark:D.q("[data-k]").value.trim()||null,p_company_id:D.q("[data-b]").value||null};
       const r=f==="*"?await o.client.rpc("lwb_party_receive",{...p,p_party:S.party,p_allocs:null}):await o.client.rpc("lwb_viha_receive",{...p,p_for:f,p_first:D.qa(".ck input:checked").map(x=>x.value)});
       if(r.error){busy=false;D.q("[data-ok]").disabled=false;return D.fail(errText(r.error))}
-      D.close();const x=r.data||{};if(o.onSaved)o.onSaved({...x,amount:a,party:f==="*"?S.party:f+" (Viha)",split:r2(num(x.split)+num(x.margin)),advance:r2(num(x.advance)-num(x.margin))});
+      D.close();const x=r.data||{};if(OB)await OB.saved(x.receipt_id);if(o.onSaved)o.onSaved({...x,amount:a,party:f==="*"?S.party:f+" (Viha)",split:r2(num(x.split)+num(x.margin)),advance:r2(num(x.advance)-num(x.margin))});
     };
     return D.wait;
   }
