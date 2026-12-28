@@ -5,7 +5,8 @@
    Each PO has two buttons: Payment (part or full) or Credit (nothing received). Both mark it Delivered. A vehicle that is
    still out has a small Not back, which takes the reason.
    Payment opens the Party payment popup right here (party-pay.js). Self Pickup, Cash Sale, Direct vehicle: same two buttons,
-   never marked Delivered here. On the Dashboard of the Cashier, today's cashier, Accounts and Admin.
+   never marked Delivered here. On the Dashboard of the Cashier, today's cashier, Accounts and Admin,
+   and as a slim button on both Accounts pages (Mohit, 28 Dec 2026: no going back to the Dashboard each time).
    nightOk(): the Cashier hands over the night cash / closes the day only at 0 (accounts-dashboard.html).
    lwb_out_day / lwb_out_answer (lwb_payment_delivered_setup.sql) decide; refused or not installed = no button. */
 (function(){
@@ -18,14 +19,16 @@
   const PAGE="accounts-dashboard.html#cash",NIGHT=18,REMIND=19;   // from 6 PM the cash handover waits for 0; from 7 PM the list opens by itself
   const WHY={MARKET:"Still in the market",BREAKDOWN:"Vehicle breakdown",SHOP_CLOSED:"Shop closed",COMING_BACK:"Goods coming back"};
   const KIND={SELF:"Self pickup",CASH:"Cash sale",DIRECT:"Direct vehicle",NOVEH:"No vehicle"};
-  let C=null,host=null,ROLE="",D=null,panel=null,tab="todo",find="",info=null,busy=false,timer=0,after=null;
+  let C=null,host=null,ROLE="",D=null,panel=null,tab="todo",find="",info=null,busy=false,timer=0,after=null,opt={};
 
   const css=`#cashOut[hidden]{display:none!important}
 .co-b{display:flex;align-items:center;gap:12px;width:100%;max-width:520px;min-height:76px;box-sizing:border-box;padding:12px 14px;margin:0 0 10px;border:0;border-radius:14px;background:#ff6a13;color:#102947;font-family:inherit;text-align:left;cursor:pointer}
 .co-b .e{font-size:30px;line-height:1}.co-b .t{flex:1;min-width:0;font-size:19px;font-weight:800;line-height:1.2}.co-b .t small{display:block;font-size:13px;font-weight:600;margin-top:2px}
-.co-b .c{flex:none;min-width:52px;padding:0 8px;box-sizing:border-box;border-radius:12px;background:#102947;color:#fff;font-size:28px;font-weight:800;line-height:52px;text-align:center}
+.co-b i{font-style:normal}.co-b .c{flex:none;min-width:52px;padding:0 8px;box-sizing:border-box;border-radius:12px;background:#102947;color:#fff;font-size:28px;font-weight:800;line-height:52px;text-align:center}
 .co-b.late{background:#b3122b;color:#fff}.co-b.ok{background:#e6f6ec;color:#0b5a31}.co-b.ok .c{background:#13824a}
 @media(max-width:760px){.co-b{max-width:none}}
+.co-b.sm{max-width:none;min-height:46px;padding:5px 12px;margin:0 0 8px;border-radius:10px}.co-b.sm .e{font-size:20px}.co-b.sm .t{font-size:15px}.co-b.sm .t small{display:inline;margin-left:8px}.co-b.sm .c{min-width:40px;font-size:19px;line-height:34px;border-radius:8px}
+@media(max-width:760px){.co-b.sm .t small{display:block;margin:0;font-size:12px}.co-b.sm i{display:none}}
 .co-p{position:fixed;inset:0;z-index:1000;background:rgba(16,41,71,.45);display:flex;justify-content:flex-end}
 .co-d{position:relative;width:min(620px,100vw);height:100dvh;display:flex;flex-direction:column;background:#f3f5f8;color:#102947}
 .co-h{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#102947;border-bottom:3px solid #ff6a13}
@@ -62,7 +65,7 @@
     if(!host)return;host.hidden=!D;if(!D)return;
     const c=count(),t=split(rows().filter(r=>r.out_day===D.day));
     const sub=c.n?[c.v?s1(c.v,"vehicle")+" to update":"",c.o?c.o+" to collect":""].filter(Boolean).join(" · "):"✓ All updated";
-    host.innerHTML='<button type="button" class="co-b'+(!c.n?" ok":hour()>=REMIND?" late":"")+'" data-co><span class="e">🚚</span><span class="t">Out for delivery<small>'+sub+" · "+t.veh.length+' out today</small></span><span class="c">'+c.n+"</span></button>";
+    host.innerHTML='<button type="button" class="co-b'+(opt.slim?" sm":"")+(!c.n?" ok":hour()>=REMIND?" late":"")+'" data-co><span class="e">🚚</span><span class="t">Out for delivery<small>'+sub+"<i> · "+t.veh.length+' out today</i></small></span><span class="c">'+c.n+"</span></button>";
   }
   function line(r){
     const d=due(r),b=[],id=esc(r.order_id);
@@ -141,7 +144,7 @@
     if(busy)return;busy=true;
     try{
       const r=rows().find(x=>x.order_id===id),I=await party(),K=LWBPartyPay.key,cb=after;if(!r)return;
-      const again=()=>{info=null;load();if(panel)party().catch(()=>{});if(window.LWBRoleDash)LWBRoleDash.refresh();if(cb)cb()};
+      const again=()=>{info=null;load();if(panel)party().catch(()=>{});if(window.LWBRoleDash)LWBRoleDash.refresh();if(cb)cb();else if(opt.onChange)opt.onChange()};
       const viha=I.viha&&K(I.parentOf(r.pay_party))===K(I.viha.party);
       LWBPartyPay.open({client:C,info:I,...(r.open?{po:id}:{party:viha?r.party:r.pay_party,first:id,brand:r.company_id||undefined}),onDelivered:again,onSaved:x=>{
         say(x.kasarOnly?"Kasar "+rs(x.kasar)+" saved · "+x.party:rs(x.amount)+" received from "+x.party+(num(x.advance)>0.5?" · advance "+rs(x.advance):""));again()}});
@@ -158,15 +161,16 @@
   }
   // From 7 PM the list opens by itself for the Cashier, again every 30 minutes, until it is 0
   function remind(){
-    if(!host||panel||!D||D.role!=="cashier"||hour()<REMIND||!todo().length||(window.LWBViewAs&&LWBViewAs.on&&LWBViewAs.on())||document.querySelector(".lpp-back,.vh-back,.erp-dlg-back,.gdn"))return;
+    if(!host||opt.slim||panel||!D||D.role!=="cashier"||hour()<REMIND||!todo().length||(window.LWBViewAs&&LWBViewAs.on&&LWBViewAs.on())||document.querySelector(".lpp-back,.vh-back,.erp-dlg-back,.gdn"))return;
     let t=0;try{t=Number(localStorage.getItem("lwbOutAsk"))||0}catch(e){}
     if(Date.now()-t<30*60e3)return;try{localStorage.setItem("lwbOutAsk",String(Date.now()))}catch(e){}
     show();
   }
   function style(){if(!document.getElementById("coCss")){const s=document.createElement("style");s.id="coCss";s.textContent=css;document.head.append(s)}}
-  function mount(node,client,role){
+  // o.slim = one thin row (Accounts pages, never opens by itself); o.onChange = read that page again after a payment
+  function mount(node,client,role,o){
     if(!node||!window.LWBPartyPay)return;
-    C=client;host=node;ROLE=role;style();
+    C=client;host=node;ROLE=role;opt=o||{};style();
     node.onclick=e=>{if(e.target.closest("[data-co]"))show()};
     document.addEventListener("erp:access",load);document.addEventListener("erp:duty",load);
     clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load()},90000);

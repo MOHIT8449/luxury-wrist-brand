@@ -12,7 +12,7 @@
   <script src="erp-shell.js?v=20261219od"></script>
 <script src="erp-list.js"></script>
   <script src="excel-io.js"></script>
-  <script src="party-pay.js?v=20261228d"></script><script src="cash-out.js?v=20261228f"></script><script src="bill-type.js?v=20261211cb"></script>
+  <script src="party-pay.js?v=20261228d"></script><script src="cash-out.js?v=20261228g"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="dup-note.js?v=20261126d"></script>
   <script src="acc-hub.js?v=20261225r"></script>
   <script src="handover-slip.js?v=20261128s"></script>
@@ -448,6 +448,7 @@
       </div>
     </div>
     <div class="hub-acts" id="hubActs"></div>
+    <div id="cashOut" hidden></div>
     <div id="msg" class="acx-msg" hidden></div>
     <div class="hub-als" id="hubAls"></div>
     <div class="hub-kpis" id="hubKpis"></div>
@@ -2375,6 +2376,7 @@
       if(hv.away)return;
       tab=hv.tab;
       el("loading").hidden=true;el("page").hidden=false;
+      if(window.LWBCashOut)LWBCashOut.mount(el("cashOut"),client,role,{slim:true,onChange:load});   // Out for delivery, as on the Dashboard
       setPeriod("today");
       if(window.LWBPeriod){LWBPeriod.hide(el("period").querySelectorAll("[data-p]"),"#pDates");el("pDates").style.display="none";LWBPeriod.on(()=>{setPeriod();load()})}
       await Promise.all([load(),loadCompanies().catch(()=>{COS=[]})]);

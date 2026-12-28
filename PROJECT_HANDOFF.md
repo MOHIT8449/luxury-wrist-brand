@@ -1,5 +1,10 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Out for delivery button on the Accounts pages (28 Dec 2026)
+
+- Mohit (voice): the Cashier must see the Out for delivery button inside Accounts too, not go back to the Dashboard each time.
+- `accounts-dashboard.html` and `party-billing.html`: `#cashOut` below `#hubActs`, `LWBCashOut.mount(node, client, role, {slim: true, onChange: load})`. Same people and same list as on the Dashboard. Slim never opens by itself at 7 PM; Hand over cash already stops until 0.
+
 ## Tasks: own + own team only; small side card for everyone (28 Dec 2026)
 
 - Mohit (voice): a Sales Head saw everybody's tasks on the Dashboard. Each person sees only their own tasks and those of the team below; the Dashboard shows a small card at the side for everyone, as Admin has.
