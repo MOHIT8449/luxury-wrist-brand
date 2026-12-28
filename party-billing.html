@@ -13,11 +13,11 @@
   <script src="tally-note.js" defer></script>
   <script src="brand-filter.js"></script>
   <script src="erp-period.js"></script>
-  <script src="party-pay.js?v=20261228d"></script><script src="cash-out.js?v=20261228g"></script><script src="viha-lux.js?v=20261228d"></script><script src="bill-type.js?v=20261211cb"></script>
+  <script src="party-pay.js?v=20261228d"></script><script src="cash-out.js?v=20261228h"></script><script src="viha-lux.js?v=20261228d"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="dup-note.js?v=20261126d"></script>
   <script src="ledger-rows.js?v=20261123a"></script>
   <script src="bill-change.js?v=20261225s"></script>
-  <script src="acc-hub.js?v=20261225r"></script>
+  <script src="acc-hub.js?v=20261228a"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
     [hidden]{display:none!important}
@@ -200,7 +200,6 @@
     <!-- Accounts in one place (19 Nov 2026): same header as accounts-dashboard.html, see acc-hub.js -->
     <div class="hub-top"><h1>Accounts</h1><div id="brandBox"></div><span class="sp"></span><button type="button" class="hub-ico" id="reload" title="Refresh">↻</button></div>
     <div class="hub-acts" id="hubActs"></div>
-    <div id="cashOut" hidden></div>
     <div id="msg" class="pb-msg" hidden></div>
     <div class="hub-als" id="hubAls"></div>
     <div id="viha"></div>
@@ -1021,7 +1020,7 @@
       if(hv.away)return;
       tab=hv.tab;
       el("loading").hidden=true;el("page").hidden=false;
-      if(window.LWBCashOut)LWBCashOut.mount(el("cashOut"),client,role,{slim:true,onChange:load});   // Out for delivery, as on the Dashboard
+      if(window.LWBCashOut)LWBCashOut.mount(el("hubActs"),client,role,{slim:true,onChange:load});   // Out for delivery, as on the Dashboard
       await load();
       // Return button of the cash half: ?tab=ret&new=ret opens the Return form here
       if(info&&new URLSearchParams(location.search).get("new")==="ret"){history.replaceState(null,"",location.pathname+"?tab=ret"+location.hash);newReturn(null,"")}
