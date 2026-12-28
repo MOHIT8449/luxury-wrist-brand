@@ -184,13 +184,16 @@
       // Removed from menu (Mohit, 6 Dec 2026): party rates are done in Order Entry > Rate card; the page opens from its "More ↗" link.
       // Outstanding (Mohit, 20 Nov 2026): Sales Head sees unpaid / part-paid bills, party-wise dues, ledger; tells Accounts.
       // Outstanding & Ledger for Sales Head (20 Nov 2026) is now the same Ledger & Outstanding page, view only (27 Nov 2026).
+      // Head of all sales (Mohit, 28 Dec 2026): payment follow-up of every seller's parties + the 8 PM report to Admin (lwb_payment_head_setup.sql).
+      // Admin, and the one Sales Head on top of Team tree (extraPages, flag set by head-sales.js); the database checks again.
+      {t:"Sales Head Task",h:"sales-head.html",i:"check",r:"admin",k:"sales head task report harsh payment follow up vehicle driver sales today outstanding promise date call party answer"},
       {t:"Party Call List",h:"party-calls.html",i:"phone",r:"admin manager sales"},
       // Party Mobile Pending (Mohit, 21 Nov 2026): parties without a mobile number; fill here, task closes by itself.
       {t:"Party Mobile Pending",h:"party-mobile.html",i:"phone",r:"admin manager sales",k:"mobile number missing phone party contact fill pending task"},
       // Party Owner + PAN (Mohit, 10 Dec 2026): owner name (must) + PAN (optional) of every party; task closes by itself.
       {t:"Party Owner + GST / PAN",h:"party-owner.html",i:"users",r:"admin manager sales",k:"owner name proprietor pan card gst gstin registered contact person party fill pending task kyc"},
       // Shop Location + Photo (Mohit, 22 Dec 2026): salesman pins the shop and takes its photo; task closes by itself.
-      {t:"Shop Location + Photo",h:"party-shops.html",i:"pin",r:"admin manager sales",k:"party location pin gps map shop godown photo address direction pending task salesman visit"},
+      {t:"Shop Location + Party Map",h:"party-shops.html",i:"pin",r:"admin manager sales",k:"photo area map taluka area wise party location pin gps map shop godown photo address direction pending task salesman visit"},
       {t:"Outside Market Stock",h:"market-report.html",i:"pin",r:"admin manager sales"},
       // Sales Targets (Mohit, 2 Dec 2026): Company > Admin > Sales Head > Salesman targets (month / 2 weeks / week / day / custom,
       // value, volume, SKU-wise), focus parties, team report. Salesman: My Target; Sales Head: team; Admin: Setup + Report.
@@ -518,6 +521,7 @@
   function extraPages(){const c=access();let x=c&&Array.isArray(c.extra)?c.extra:[];
     if(dutyRest())x=x.filter(h=>h!=="accounts-dashboard.html#cash"&&h!=="party-billing.html#cash");
     if(x.includes("accounts-dashboard.html#cash"))x=x.concat(["vehicle-return.html","sales-return.html"].filter(h=>!x.includes(h)));
+    try{const h=localStorage.getItem("lwbHeadSales");if(h&&h===sessionUid()&&!x.includes("sales-head.html"))x=x.concat("sales-head.html")}catch(e){}
     return onDuty()?x.concat(DUTY_PAGES.filter(h=>!x.includes(h))):x}
   // hide:1 pages (Cashbook) are never listed in the menu, search or dashboard; they open only
   // from their own private link. menuFor still has them, so Manage Users can tick them.
@@ -527,7 +531,7 @@
   // then read again on every page (payHideCheck); <html class="pay-hidden"> lets pages / CSS drop money parts.
   const PAY_KEY="lwbPayHide";
   const PAY_PAGES=["finance.html","accounts-dashboard.html","party-billing.html","accounts-books.html","bank-statement.html","bank-payments.html",
-    "reconciliation.html","driver-collections.html","vehicle-return.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
+    "reconciliation.html","driver-collections.html","vehicle-return.html","sales-head.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
     "party-ledger.html","payment-collection.html","sales-return.html","accounts-reset.html","daily-report.html","whatsapp-reports.html","stts-ledger.html"];
   // While ON the word "Accounts" is not shown anywhere (Mohit 7 Dec 2026): the group left (bills, documents) is
   // "Bills & Documents", and the Accounts / Cashier login shows as "Office".
@@ -1376,7 +1380,7 @@
       const {data}=await c.auth.getSession();const user=data&&data.session&&data.session.user;if(!user)return;
       // Login page "type your email, MPIN pad opens" needs the login name next to this phone's MPIN flag.
       try{const o=JSON.parse(localStorage.getItem("lwbMpin")||"null");if(o&&o.uid===user.id&&!o.who&&mpinWho(user)){o.who=mpinWho(user);localStorage.setItem("lwbMpin",JSON.stringify(o))}}catch(e){}
-      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20261228ps";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20261228sh";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       window.LWBOperationsNotifications.init({db:c,user,role,mount:top.querySelector(".erp-user"),pages:menuForMe(role).flatMap(g=>g.items.map(i=>i.h.split("#")[0]))});
     }catch(e){}
     profitSwitch(top,role);
