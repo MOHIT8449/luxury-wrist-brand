@@ -36,6 +36,7 @@
   [/^VEHICLE_LOADED$/,"🚛","move","Vehicle loaded",""],
   [/^LOADING_ASSIGNMENT/,"🚚","move","Vehicle assigned",""],
   [/^ORDER_DELIVERED$/,"✅","ok","Delivered",""],
+  [/^PAYMENT_LEFT_NIGHT$/,"💰","money","Money left",""],
   [/^ORDER_PARTIAL$/,"🟠","info","Part delivered",""],
   [/^ORDER_NOT_DELIVERED$/,"⚠","bad","Not delivered",""],
   [/^ORDER_CANCELLED$/,"✖","bad","Order cancelled",""],
@@ -150,7 +151,7 @@
  };
  const CAT_OF=[
   [/^(TASK_|COMPLAINT_|SALES_PLAN$|ANNOUNCEMENT$)/,"task"],
-  [/^(DELIVERY_COLLECTION|ACC_|HIRED_RATE_|TALLY_NOTE_|PAYMENT_FOLLOWUP|PAYMENT_CLAIM_|LABOUR_|RECEIPT_EDIT_|BILL_TYPE_MISMATCH|BILL_AMOUNT_MISMATCH)/,"money"],
+  [/^(DELIVERY_COLLECTION|ACC_|HIRED_RATE_|TALLY_NOTE_|PAYMENT_FOLLOWUP|PAYMENT_LEFT_|PAYMENT_CLAIM_|LABOUR_|RECEIPT_EDIT_|BILL_TYPE_MISMATCH|BILL_AMOUNT_MISMATCH)/,"money"],
   [/^BILL_TYPE_/,"order"],
   [/^(ORDER_LOADED|ORDER_DISPATCHED|ORDER_DELIVERED|ORDER_PARTIAL|ORDER_NOT_DELIVERED|VEHICLE_LOADED|LOADING_ASSIGNMENT|TALLY_BILL_PENDING|PO_APPROVED_LOADING|DELIVERY_RETURN|RETURN_CHECKED|LOAD_QTY|GPS_)/,"delivery"],
   [/^(STOCK_|GODOWN_|PURCHASE_|MARKET_)/,"stock"],
@@ -273,6 +274,7 @@
   [/^BILL_AMOUNT_MISMATCH$/,["party-billing.html?order={o}","warehouse-orders.html?order={o}"]],
   // Sales Head "Tell Accounts" (lwb_sales_head_outstanding_setup.sql): Party & Collections > To collect; Cashier: Cashier view.
   [/^PAYMENT_FOLLOWUP$/,["party-billing.html#party","accounts-dashboard.html#cash","accounts-books.html?v=out"]],
+  [/^PAYMENT_LEFT_NIGHT$/,["accounts-books.html?v=out","my-sales.html#orders"]],
   [/^PO_APPROVED_LOADING$/,["loading-dispatch.html?order={o}","warehouse-orders.html"]],
   [/^LOAD_QTY_CHECK$/,["approvals.html#loadqty","warehouse-orders.html?order={o}"]],
   [/^LOAD_QTY_OK$/,["party-billing.html?order={o}","loading-dispatch.html?order={o}","warehouse-orders.html?order={o}"]],
