@@ -5,6 +5,13 @@
 - Mohit: same rule as Coca-Cola. Since the slip ended (21 Dec) nobody checked the min rate of a Rajnigandha PO; 13 such POs were approved by the Sales Head.
 - `lwb_rajni_rate_ok_setup.sql` redefines `lwb_rate_po_punch`, `lwb_rate_po_route`, `lwb_rate_waiting`, `lwb_rate_approve`: a `direct_out` brand is on the normal check. Run it again after `lwb_cc_rate_limit_setup.sql`, `lwb_rate_approve_loaded_fix.sql` or `lwb_rajni_direct_out_setup.sql`. POs approved earlier are not touched. No page change. Test: `tests/cc-rate-limit`.
 
+## App login: Forgot password / First time open their form (28 Dec 2026)
+
+- A Salesman could not log in to the app: the password box was empty (no attempt reached the server). The way out was also blocked: the app opens the website for "Forgot password?" and "First time / Access code", and a browser still signed in went straight to the ERP instead of showing the form.
+- `login.html?forgot=` and `login.html?first=` (empty value, sent by the app) now show the form and skip the saved-login check. Back opens the plain login page without logging the browser out. A WhatsApp link with a mobile in it (`?first=98...`) is unchanged: staff use it as their ERP link.
+- App: "Forgot password?" sends `?forgot=`; an empty password has its own message. Both need the next app update.
+- Tests: `tests/login-form-link/login-form-link.test.mjs`.
+
 ## Two public brand pages for Google: Coca-Cola, Rajnigandha (27 Dec 2026)
 
 - Mohit: more people should find us on Google. `coca-cola-distributor-surat.html` and `rajnigandha-wholesaler-surat.html`, each with its own text, packs, reasons and FAQ (not copies: Google drops copied area pages). Look = the careers page (`data-neon="careers"`), rules in `assets/brand-page.css`.
