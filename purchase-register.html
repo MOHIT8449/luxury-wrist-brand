@@ -10,6 +10,7 @@
 <script src="erp-period.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261219od"></script>
+<script src="gate-purchase.js?v=20261228a"></script>
 <script src="erp-list.js"></script>
 <script src="erp-docs.js"></script>
 <script src="purchase-damage.js?v=20261218h72"></script>
@@ -237,6 +238,7 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
       <div class="pr-head-btns"><a href="#" id="matchLink" role="button" hidden title="Upload the company statement PDF or bill list (Excel / CSV) and see which invoices are not entered yet">🔍 Match Bills</a><a href="sales-bill-scans.html" id="sbsLink" hidden>📄 Sales Bill PDFs</a><a href="goods-inward.html" class="main" id="newLink" hidden>+ New Purchase</a></div></div>
     <nav class="seg" id="seg" aria-label="Purchase"><button type="button" data-pv="stages" hidden>🚚 Stages</button><button type="button" data-pv="bills">📋 Bills</button><a href="purchase-claims.html" id="segClaims" hidden>⚠ Claims<b id="segN"></b></a></nav>
     <div id="err" class="pr-err" hidden></div>
+    <div id="gatePur"></div>
     <div id="missBar" class="pr-miss" hidden role="status"></div>
     <div class="pr-tabs" id="tabs" role="tablist" aria-label="Bill status"></div>
     <div class="pr-kpis" id="kpis"></div>
@@ -1018,6 +1020,11 @@ Verify: All OK, or damage / leakage / breakage / gasless / shortage lines (SKU �
       let k="30";try{k=localStorage.getItem("lwbPrRange")||"30"}catch(e){}
       if(!["0","7","30","month"].includes(k))k="30";
       setRange(k);
+      // Vehicles written at the gate whose purchase bill is not made yet (Mohit, 28 Dec 2026).
+      if(window.LWBGatePurchase&&["admin","manager","accounts"].includes(r)){
+        const g=LWBGatePurchase.mount({client,mount:el("gatePur"),canMake:["admin","manager"].includes(r),onPick:x=>{location.href="goods-inward.html?gate="+encodeURIComponent(x.id)}});
+        g.load().then(()=>{if(new URLSearchParams(location.search).get("gatepur")){history.replaceState(null,"",location.pathname);g.open()}});
+      }
       await loadMissing();
       if(new URLSearchParams(location.search).get("missing")){history.replaceState(null,"",location.pathname);if(can.missing)openMissing()}
     })();
