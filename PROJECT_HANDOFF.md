@@ -1,5 +1,14 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Party map: parties by taluka (28 Dec 2026)
+
+- Mohit: all shop locations are saved, so show which party is in which area.
+- `party-shops.html` > **Party map** tab (`#map`), code in `party-map.js`. No SQL: it uses the lists the page already loads, so a salesman sees his own parties only. Search and salesman filter work on it.
+- The area comes only from the saved location (point in boundary; up to 300 m outside a boundary = nearest area). It is never guessed from name, address or pin code. Everything else is under **Not on the map**; a location outside the ten talukas is under **Outside Surat district**. A location within 150 m of our godown gets a red tag. A driver's unconfirmed location counts as not saved, as in the rest of the page. Cash Sale is not a shop and is left out.
+- `assets/surat-talukas.json`: geoBoundaries.org IND ADM3 (2018), licence ODbL 1.0, keep the credit on the map. The source splits Surat City into 5 zones whose names do not match the real localities (Amroli shops fell in "Adajan"), so they are joined into one Surat City. Inside an area the list is grouped by the place in brackets in the party name. Street pictures (OpenStreetMap) load only when zoomed in; no party data is sent anywhere.
+- Menu name is now "Shop Location + Party Map" (same page, same access).
+- Test: `tests/party-shop-task/map-page.test.mjs`.
+
 ## Sales Head Task: Outstanding, Sales, Vehicle, Driver + 8 PM report (28 Dec 2026)
 
 - Mohit (voice): Admin > Harsh Golakiya > the other Sales Heads and all salesmen; Harsh answers for every sale and reports to Admin. Then: four icons on one dashboard, a separate page for each; not called "My responsibility", it is the Task.
