@@ -185,6 +185,16 @@ test('day report: every PO that went out needs an answer; paid / credit / not ba
   // a PO that went out today is not part of yesterday's report
   assert.equal((await day('cashier',await D(-1))).rows.length,0);
 });
+test('Vehicle back: Delivered, the money is still asked until Collect or Credit',async()=>{
+  await db.query(`update orders set status='cancelled'`);
+  const a=await po('LXY-751'),b=await po('LXY-752');await mkBill(a,100);await mkBill(b,200);await paid0(b,200);
+  const back=(who,i)=>as(who,'select lwb_out_back($1::uuid[]) r',[i]).then(x=>x.rows[0].r);
+  for(const w of ['manager','accounts','driver'])await assert.rejects(back(w,[a]),/Only Admin or the Cashier/);
+  assert.equal((await back('cashier',[a,b])).delivered,2);assert.equal((await markOf(a)).note,'Vehicle back · paid Rs 0 of Rs 100');
+  assert.equal((await back('cashier',[a])).delivered,0,'pressed twice: nothing more');
+  let r=await day('cashier');assert.deepEqual(r.rows.map(x=>[x.order_no,x.open,x.todo]),[['LXY-751',false,true],['LXY-752',false,false]]);
+  await report('cashier',[a],'CREDIT');r=await day('cashier');assert.equal(r.rows.filter(x=>x.todo).length,0);
+});
 test('day report: delivered POs from before the first day are not asked; an open one is',async()=>{
   await db.query(`update orders set status='cancelled'`);
   const a=await po('LXY-801'),b=await po('LXY-802',{transportation:'SELF'});await mkBill(a,10);await mkBill(b,10);
