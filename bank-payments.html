@@ -24,12 +24,13 @@
     .bp-c.on{border-color:#102947;box-shadow:inset 0 0 0 1px #102947}
     .bp-c b{display:block;font-size:19px;white-space:nowrap}.bp-c.d b{color:#c4231d}.bp-cards.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.bp-c.w b{color:#a85f00}.bp-c.o b{color:#0f7a43}.bp-c.x b{color:#c4231d}
     .bp-list{background:#fff;border:1px solid var(--erp-line);border-radius:11px;overflow:hidden}
-    .bp-it{display:grid;grid-template-columns:minmax(0,1fr) auto 150px;gap:2px 16px;padding:10px 14px;border-bottom:1px solid #eef0f2;align-items:center}
+    .bp-it{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(150px,auto);gap:2px 16px;padding:10px 14px;border-bottom:1px solid #eef0f2;align-items:center}
     .bp-it:last-child{border:0}
     .bp-it .p{font-weight:700;overflow-wrap:anywhere}.bp-it .a{font-weight:800;font-size:16px;text-align:right;color:#1a4170}
     .bp-it small{grid-column:1/3;color:#54677e;font-size:12.5px;overflow-wrap:anywhere}.bp-it small a{color:#153255;font-weight:600}
-    .bp-it .s{grid-row:1/3;grid-column:3;text-align:right;display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+    .bp-it .s{grid-row:1/3;grid-column:3;text-align:right;display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:nowrap}
     .bp-it .why{grid-column:1/3;color:#c4231d;font-size:12.5px;font-weight:600;overflow-wrap:anywhere}
+    .bp-it .hint{grid-column:1/3;color:#7a4700;font-size:12.5px;font-weight:600;overflow-wrap:anywhere}
     .tag{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;background:#fff4e2;color:#a85f00;white-space:nowrap}
     .tag.o{background:#e8f6ee;color:#0f7a43}.tag.x{background:#fdeeed;color:#c4231d}.tag.c{background:#eeeff1;color:#54677e}
     .bp-it.due .a{color:#c4231d}.bp-it.due{padding:8px 14px}.bp-it.over{background:#e8f6ee;box-shadow:inset 0 0 0 2px #0f7a43}.bp-it small .old{color:#c4231d;font-weight:700}.bp-it small .wt{color:#a85f00;font-weight:700}
@@ -96,11 +97,31 @@
       return m};
     const rpc=async(n,a)=>{const r=await client.rpc(n,a);if(r.error)throw Error(errText(r.error));return r.data};
     const utrT=r=>r.utr?" · UTR "+r.utr:"";
-    let me=null,D=null,show="",infoP=null,names=[],popKey=null;
+    let me=null,D=null,show="",infoP=null,names=[],popKey=null,HINT=new Map();
+    // Mohit (28 Dec 2026): the same payment entered twice counts once. Another waiting entry of the same party + amount
+    // (paid within a day) by another person, or the payment already in the ERP ('same', for those who check).
+    const twice=r=>{if(r.status!=="PENDING")return null;const d=x=>Date.parse(String(x).slice(0,10));
+      const o=D.rows.find(x=>x.id!==r.id&&x.status==="PENDING"&&key(x.party)===key(r.party)&&Number(x.amount)===Number(r.amount)&&Math.abs(d(x.pay_date)-d(r.pay_date))<=864e5&&x.by!==r.by);
+      if(o)return rs(o.amount)+" also entered by "+(o.mine?"you":o.by||"Sales Head")+" (waiting)";
+      const s=(r.same||[])[0];return s?rs(r.amount)+" already in the ledger, "+(MODE[s.mode]||s.mode||"")+" on "+LWBDate.d(s.date)+(s.by?", entered by "+s.by:""):null};
+    const tm=t=>new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"});
+    const sameTxt=(party,amt,day,w)=>"Already entered: "+party+" "+rs(amt)+" paid on "+LWBDate.d(day)+"\n\n"
+      +w.map(x=>"• "+rs(x.amount)+" · "+String(x.mode||"").replace(/\bBANK\b/g,"NEFT / RTGS").replace(/\bCASH\b/g,"Cash").replace(/\bCHEQUE\b/g,"Cheque")+" · by "+(x.by||"staff")+", "+tm(x.at)+(x.what==="waiting"?" (waiting for Accounts)":"")).join("\n")
+      +"\n\nIs this a second payment? Press Yes only if the party paid again.";
+    const fixTxt=h=>"Change to "+(h.mode==="UPI"?"UPI":"NEFT");
+    // Money came by another mode (entered UPI, came NEFT): one tap changes it; it is then confirmed by itself.
+    async function fixMode(r,after){
+      const h=HINT.get(r.id);if(!h)return;
+      if(!await confirm("The bank statement has "+rs(r.amount)+" from "+r.party+" as "+MODE[h.mode]+" on "+LWBDate.d(h.date)+(h.bank?" ("+h.bank+")":"")+", but it was entered as "+MODE[r.mode]+".\n\nChange the mode to "+MODE[h.mode]+"?"))return;
+      try{const x=await rpc("lwb_payment_claim_set_mode",{p_id:r.id,p_mode:h.mode});infoP=null;
+        toast(x&&x.status==="CONFIRMED"?rs(r.amount)+" from "+r.party+": mode changed and confirmed, now in the party ledger":"Mode changed to "+MODE[h.mode]+". It waits for Accounts.");
+        await load();if(D.can_enter)loadDue();if(after)after()}
+      catch(e){toast(e.message,"error")}
+    }
 
     /* ---------- list ---------- */
     async function load(){
-      try{D=await rpc("lwb_payment_claim_list");draw()}
+      try{const [d,h]=await Promise.all([rpc("lwb_payment_claim_list"),rpc("lwb_payment_claim_hints").catch(()=>[])]);D=d;HINT=new Map((h||[]).map(x=>[x.id,x]));draw()}
       catch(e){if(!D)el("list").innerHTML='<div class="bp-empty">'+esc(e.message)+"</div>";else toast(e.message,"error")}
     }
     const toCheck=()=>D.rows.filter(r=>r.status==="PENDING"&&!r.mine&&D.can_check);
@@ -140,13 +161,15 @@
       if(show==="DUE")return drawDue();
       const L=D.rows.filter(r=>!show||r.status===show);
       el("list").innerHTML=L.length?L.map(r=>{
-        const chk=r.status==="PENDING"&&D.can_check&&!r.mine;
+        const chk=r.status==="PENDING"&&D.can_check&&!r.mine,hn=r.status==="PENDING"&&HINT.get(r.id),tw=twice(r);
         const tag=r.status==="PENDING"?(chk?"":'<span class="tag">'+(D.can_check?"Another person checks":"Waiting for Accounts")+"</span>"):r.status==="CONFIRMED"?'<span class="tag o">✓ Confirmed</span>':r.status==="REJECTED"?'<span class="tag x">✕ Rejected</span>':'<span class="tag c">Cancelled</span>';
         return '<div class="bp-it"><span class="p">'+esc(r.party)+'</span><span class="a">'+rs(r.amount)+"</span><small>"+esc(MODE[r.mode])+" · paid "+LWBDate.d(r.pay_date)+esc(utrT(r))
           +(D.can_check?" · entered by "+(r.mine?"you":esc(r.by||"Sales Head")):"")
           +(r.status==="CONFIRMED"?" · in party ledger, "+esc(r.bank||"")+" by "+esc(r.done_by||""):"")+(r.note?" · "+esc(r.note):"")+' · <a href="#" data-shot="'+esc(r.id)+'">Screenshot</a></small>'
           +(r.status==="REJECTED"?'<span class="why">Reason: '+esc(r.reason||"")+"</span>":"")
-          +'<span class="s">'+tag+(chk?'<button type="button" class="bp-b g s" data-chk="'+esc(r.id)+'">Check</button>':"")+(r.status==="PENDING"&&r.mine?'<button type="button" class="bp-b r s" data-cancel="'+esc(r.id)+'">Cancel</button>':"")+"</span></div>"}).join("")
+          +(hn?'<span class="hint">🔁 In the bank as <b>'+esc(MODE[hn.mode])+"</b> on "+LWBDate.d(hn.date)+(hn.bank?" · "+esc(hn.bank):"")+", entered as "+esc(MODE[r.mode])+"</span>":"")
+          +(tw&&D.can_check?'<span class="why">⚠ Double entry? '+esc(tw)+"</span>":"")
+          +'<span class="s">'+tag+(hn&&(r.mine||D.can_check)?'<button type="button" class="bp-b s" data-fix="'+esc(r.id)+'">'+fixTxt(hn)+"</button>":"")+(chk?'<button type="button" class="bp-b g s" data-chk="'+esc(r.id)+'">Check</button>':"")+(r.status==="PENDING"&&r.mine?'<button type="button" class="bp-b r s" data-cancel="'+esc(r.id)+'">Cancel</button>':"")+"</span></div>"}).join("")
         :'<div class="bp-empty">'+(show?"Nothing here.":D.can_check?"No bank payment is waiting.":"No bank payment entered yet. Press + Bank payment when a party sends a payment screenshot.")+"</div>";
     }
     const shotUrl=async r=>{const x=await client.storage.from("lwb-pay-shots").createSignedUrl(r.shot,600);if(x.error)throw x.error;return x.data.signedUrl};
@@ -251,6 +274,9 @@
         const bad=!F.party?["Choose the party from the list","fP"]:!F.co?["Choose the brand of this payment",""]:!(amt>0)?["Enter the amount","fA"]:!day||day>D.today?["Check the payment date","fT"]:!F.blob?["Add the payment screenshot or PDF","fI"]:null;
         if(bad){msg(bad[0]);if(bad[1])el(bad[1]).focus();return}
         busy=true;const b=el("fGo");b.disabled=true;b.textContent="Sending…";
+        if(!force){let w=[];try{w=await rpc("lwb_pay_same_day",{p_party:F.party,p_amount:amt,p_date:day})||[]}catch(_){w=[]}
+          if(w.length){busy=false;b.disabled=false;b.textContent="Send to Accounts";
+            if(await confirm(sameTxt(F.party,amt,day,w)))return send(true);return}}
         try{
           if(!F.path){const path=me.user.id+"/"+crypto.randomUUID()+".jpg",u=await client.storage.from("lwb-pay-shots").upload(path,F.blob,{contentType:"image/jpeg"});if(u.error)throw Error("Screenshot not uploaded: "+errText(u.error));F.path=path}
           await rpc("lwb_payment_claim_save",{p:{party:F.party,company_id:F.co,mode:F.mode,amount:amt,pay_date:day,shot_path:F.path,force:!!force}});
@@ -272,6 +298,8 @@
       const done=()=>{if(!busy)close()};
       pop('<header><div><b id="popT">🏦 Payment received. Please check and confirm</b><small>'+(at+1)+" of "+Q.length+" · entered by "+esc(r.by||"Sales Head")+", "+LWBDate.dt(r.at)+'</small></div><button type="button" class="x" data-x aria-label="Close">✕</button></header><div class="bp-bd"><div class="bp-cf">'
         +'<a class="bp-img" id="cI" target="_blank" rel="noopener" title="Open the screenshot">Loading screenshot…</a><div><div style="font-weight:800;font-size:16px;overflow-wrap:anywhere">'+esc(r.party)+'</div><div class="bp-am">'+rs(r.amount)+'</div><div class="bp-kv"><span>Paid by</span><b>'+esc(MODE[r.mode])+"</b><span>Paid on</span><b>"+LWBDate.d(r.pay_date)+"</b>"+(r.utr?"<span>UTR</span><b>"+esc(r.utr)+"</b>":"")+"<span>Brand</span><b>"+esc(co(r.company_id)||"—")+'</b><span>Due now</span><b id="cD" style="color:#c4231d">…</b><span>After</span><b id="cA">…</b>'+(r.note?"<span>Note</span><b>"+esc(r.note)+"</b>":"")+"</div></div></div>"
+        +(HINT.get(r.id)?'<div class="bp-wa">🔁 The bank statement has it as <b>'+esc(MODE[HINT.get(r.id).mode])+"</b> on "+LWBDate.d(HINT.get(r.id).date)+(HINT.get(r.id).bank?", "+esc(HINT.get(r.id).bank):"")+'. <button type="button" class="bp-b s" id="cM">'+fixTxt(HINT.get(r.id))+"</button></div>":"")
+        +(!r.same.length&&twice(r)?'<div class="bp-no"><b>Check for a double entry:</b> '+esc(twice(r))+".</div>":"")
         +(r.same.length?'<div class="bp-no"><b>Check for a double entry:</b> '+esc(r.party)+" already has "+rs(r.amount)+" by "+esc(MODE[r.same[0].mode]||"cheque")+" on "+LWBDate.d(r.same[0].date)+(r.same[0].by?", entered by "+esc(r.same[0].by):"")+".</div>":"")
         +(okS&&s.by==="AMOUNT"?(s.n>1?'<div class="bp-wa"><b>'+s.n+" receipts of "+rs(s.amount)+"</b> are in the bank statement near this date. Check the name in the bank app, then confirm.</div>"
           :'<div class="bp-ok">Same amount in the bank statement: '+esc(s.bank)+", "+LWBDate.d(s.date)+", <b>"+rs(s.amount)+"</b>. "+(s.text?"<br><small>"+esc(s.text)+"</small>":"")+"</div>")
@@ -280,6 +308,7 @@
         +'<div id="cR" hidden><label for="cN">Reason for the Sales Head <i>*</i></label><input class="bp-f" id="cN" maxlength="200" autocomplete="off" placeholder="Why is it rejected?"><div class="bp-chips">'+["Money not in the bank","Amount is different","Already entered"].map(t=>'<button type="button" class="bp-b s" data-t="'+t+'">'+t+"</button>").join("")+'</div></div><div id="cMsg" role="status"></div></div>'
         +'<footer><button type="button" class="bp-b" id="cL">Later</button><button type="button" class="bp-b r" id="cX">✕ Reject</button><button type="button" class="bp-b g" id="cO">✓ Confirm</button></footer>',done);
       el("pop").querySelector("[data-x]").onclick=done;
+      if(el("cM"))el("cM").onclick=()=>{if(!busy)fixMode(r,()=>{const n=toCheck();if(n.length)openCheck(n[Math.min(at,n.length-1)].id);else close()})};
       const msg=t=>{if(el("cMsg"))el("cMsg").innerHTML=t?'<div class="bp-no">'+esc(t)+"</div>":""},cur=()=>el("cI")&&el("cI").dataset.id===r.id;
       el("cI").dataset.id=r.id;el("cL").focus();
       shotUrl(r).then(u=>{if(cur()){el("cI").href=u;el("cI").innerHTML='<img alt="Payment screenshot">';el("cI").firstChild.src=u}}).catch(()=>{if(cur())el("cI").textContent="Screenshot could not be opened"});
@@ -308,7 +337,8 @@
       el("rf").onclick=()=>{infoP=null;load().then(()=>D&&loadDue())};
       el("newBtn").onclick=()=>openNew();
       el("cards").onclick=e=>{const b=e.target.closest("[data-show]");if(b){show=show===b.dataset.show?"":b.dataset.show;draw()}};
-      el("list").onclick=async e=>{const t=e.target.closest("[data-chk],[data-cancel],[data-shot],[data-pay]");if(!t)return;
+      el("list").onclick=async e=>{const t=e.target.closest("[data-chk],[data-cancel],[data-shot],[data-pay],[data-fix]");if(!t)return;
+        if(t.dataset.fix)return fixMode(D.rows.find(x=>x.id===t.dataset.fix));
         if(t.dataset.pay)return openNew(t.dataset.pay);
         if(t.dataset.chk)return openCheck(t.dataset.chk);
         if(t.dataset.shot){e.preventDefault();const r=D.rows.find(x=>x.id===t.dataset.shot),w=window.open("","_blank");
