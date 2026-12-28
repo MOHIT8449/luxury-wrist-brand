@@ -190,6 +190,12 @@ test('day report: delivered POs from before the first day are not asked; an open
   const a=await po('LXY-801'),b=await po('LXY-802',{transportation:'SELF'});await mkBill(a,10);await mkBill(b,10);
   await db.query(`update lwb_po_out_delivery set out_at=now()-interval '3 days' where order_id=any($1::uuid[])`,[[a,b]]);
   assert.deepEqual((await day('cashier')).rows.map(x=>x.order_no),['LXY-801']);
+  // delivered 2 days ago, the gate pressed Out only today: not today's vehicle; delivered today after the gate: it is
+  const g=await po('LXY-804'),h=await po('LXY-805');await mkBill(g,10);await mkBill(h,10);
+  await db.query(`update dispatch_assignments set loading_completed_at=now()-interval '3 days' where order_id=any($1::uuid[])`,[[g,h]]);
+  await db.query(`update lwb_po_out_delivery set out_at=now()-interval '1 minute' where order_id=any($1::uuid[])`,[[g,h]]);
+  await db.query(`insert into lwb_delivery_reports values($1,'DELIVERED',now()-interval '2 days'),($2,'DELIVERED',now())`,[g,h]);
+  assert.deepEqual((await day('cashier')).rows.map(x=>x.order_no).filter(x=>/80[45]/.test(x)),['LXY-805']);
   // loaded some days ago, marked Delivered by hand today, never out at the gate: not today's vehicle
   const c=await po('LXY-803',{out:false});await mkBill(c,10);await db.query(`update dispatch_assignments set loading_completed_at=now()-interval '3 days' where order_id=$1`,[c]);
   await db.query(`insert into lwb_admin_order_marks(order_id,kind,mark_date,marked_by) values($1,'DELIVERED',current_date,$2)`,[c,ids.admin]);

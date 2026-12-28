@@ -1,8 +1,10 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 311, "date": "2026-12-28", "roles": ["admin", "accounts", "cashier", "manager", "sales"], "page": "warehouse-orders.html",
+    {"id": 312, "date": "2026-12-28", "roles": ["admin", "accounts", "cashier", "manager", "sales"], "page": "warehouse-orders.html",
      "en": {"t": "PO credit, Billing and Outstanding open faster", "d": "The party credit in a PO, Billing, Outstanding and Bank Statement had become slow after the 24 and 25 December updates. They load faster now. No amount has changed."}},
+    {"id": 311, "date": "2026-12-28", "roles": ["cashier", "accounts", "admin"], "page": "dashboard.html",
+     "en": {"t": "Old POs already paid are now Delivered by themselves", "d": "A PO of an earlier day that went out and is paid becomes Delivered automatically. POs delivered on earlier days no longer show in Out for delivery. Today's vehicles work as before: enter the payment."}},
     {"id": 310, "date": "2026-12-28", "roles": ["cashier", "manager", "accounts", "admin"], "page": "dashboard.html",
      "en": {"t": "Out for delivery: payment = Delivered, 0 left every night", "d": "Dashboard button lists every vehicle that went out. Enter the payment and the PO is Delivered; else choose Credit or Not back. Self pickup, cash sale and direct vehicle: only Collect or Credit. From 6 PM the Cashier can hand over the cash only when nothing is left to update."}},
     {"id": 309, "date": "2026-12-28", "roles": ["warehouse", "manager", "admin"], "page": "dashboard.html", "en": {"t": "Gate Pass Dashboard: Add purchase", "d": "Below Pending out for delivery, the Gate Pass holder adds every purchase vehicle that comes in: invoice number, vehicle number, driver name and mobile. The list shows today's vehicles and whether the purchase bill is made."}},
