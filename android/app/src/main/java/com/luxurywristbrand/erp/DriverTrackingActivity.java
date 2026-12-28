@@ -68,7 +68,7 @@ public final class DriverTrackingActivity extends Activity {
         findViewById(R.id.home_sign_in).setOnClickListener(v->openLogin());
         findViewById(R.id.home_privacy).setOnClickListener(v->web("privacy.html"));
         findViewById(R.id.home_terms).setOnClickListener(v->web("terms.html"));
-        findViewById(R.id.forgot).setOnClickListener(v->web("login.html"));
+        findViewById(R.id.forgot).setOnClickListener(v->web("login.html?forgot="));
         findViewById(R.id.first_time).setOnClickListener(v->web("login.html?first="));
         change.setOnClickListener(v->openLogin());
         signIn.setOnClickListener(v->signIn());
@@ -311,7 +311,8 @@ public final class DriverTrackingActivity extends Activity {
     private void signIn() {
         String e=email.getText().toString().trim(),p=password.getText().toString();
         hideKeyboard();
-        if(e.isEmpty()||p.isEmpty()){loginError("Enter your mobile number (or email) and password.");return;}
+        if(e.isEmpty()){loginError("Enter your mobile number (or email) and password.");return;}
+        if(p.isEmpty()){loginError("Password is empty. Type your password.");password.requestFocus();return;}
         if(!agreeBox.isChecked()){loginError(getString(R.string.agree_first));return;}
         final int attempt=++attemptId;
         loginError(null);signIn.setEnabled(false);signIn.setText("Checking login…");
