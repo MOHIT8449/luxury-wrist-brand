@@ -70,7 +70,7 @@
     else if(!paid(r)){b.push('<button type="button" data-copay="'+id+'"'+(r.todo?"":' class="s"')+">Collect</button>");if(r.todo&&can())b.push('<button type="button" class="w" data-cocr="'+id+'">Credit</button>')}
     const money=d==null?"bill not made":d>0.5?'<span class="d">due '+rs(d)+"</span>":'<span class="g">paid</span>';
     const tag=r.kind!=="VEH"?KIND[r.kind]:r.not_delivered?"driver: not delivered":!r.open&&r.todo?"delivered, money due":"";
-    const done=r.todo?"":r.open?'<span class="co-pl">'+esc(WHY[r.answer]||"")+"</span>":r.not_delivered?'<span class="co-pl">Not delivered</span>':paid(r)?'<span class="co-pl g">Paid '+rs(r.paid)+"</span>":'<span class="co-pl a">On credit '+(d==null?"":rs(d))+"</span>";
+    const done=r.todo?"":r.open?'<span class="co-pl">'+esc(WHY[r.answer]||"")+"</span>":r.not_delivered?'<span class="co-pl">Not delivered</span>':paid(r)?'<span class="co-pl g">Paid '+rs(r.paid)+"</span>":num(r.paid)>0&&d!=null?'<span class="co-pl a">Paid '+rs(r.paid)+", "+rs(d)+" due</span>":'<span class="co-pl a">On credit '+(d==null?"":rs(d))+"</span>";
     const who=!r.todo&&r.answer&&r.by?" "+esc(String(r.by).split(/\s+/)[0])+", "+esc(when(r.at)):"";
     return '<div class="co-r"><span class="m"><b>'+esc(r.kind==="CASH"?r.pay_party:r.party)+"</b><small>"+esc(r.order_no)+(r.todo?" · "+money:"")+(tag?" · <em>"+tag+"</em>":"")+(r.returned?" · <em>return at gate</em>":"")+
       (r.todo&&r.last&&WHY[r.last]?"<br>Last update: "+WHY[r.last]+", "+esc(when(r.at)):"")+"</small>"+(done?"<small>"+done+who+(r.note&&r.open?"<br>"+esc(r.note):"")+"</small>":"")+"</span>"+b.join("")+"</div>";
@@ -96,7 +96,7 @@
     if(panel)return;
     find="";tab="todo";panel=document.createElement("div");panel.className="co-p";
     panel.innerHTML='<div class="co-d" role="dialog" aria-modal="true" aria-label="Out for delivery"><div class="co-h"><div><h2>🚚 Out for delivery</h2><small></small></div><button type="button" data-cox aria-label="Close">✕</button></div><div class="co-t"></div>'+
-      '<div class="co-f"><input type="search" placeholder="🔍 Vehicle, party or PO" aria-label="Find a vehicle, party or PO" autocomplete="off"></div><div class="co-l"></div></div>';
+      '<div class="co-f" data-nosuggest><input type="search" placeholder="🔍 Vehicle, party or PO" aria-label="Find a vehicle, party or PO" autocomplete="off"></div><div class="co-l"></div></div>';
     document.body.append(panel);document.body.style.overflow="hidden";document.addEventListener("keydown",onEsc,true);
     panel.querySelector("input").oninput=e=>{find=e.target.value;list()};
     panel.onclick=e=>{const b=e.target.closest("button");
