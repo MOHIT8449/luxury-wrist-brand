@@ -4,7 +4,6 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="erp-fit.js"></script>
 <title>Vehicle Return | Luxury Wrist Brand ERP</title>
 <script src="vendor/supabase-js-2.119.0.js"></script>
-<script src="page-role.js"></script>
 <style>
 :root{--navy:#132843;--blue:#235695;--line:#dde5f0;--bg:#f1f5fb}
 [hidden]{display:none!important}
@@ -31,13 +30,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .money{display:flex;gap:12px;font-size:13px;flex-wrap:wrap;justify-content:flex-end;text-align:right;align-items:center}
 .money span{display:flex;flex-direction:column;color:#60758b;font-size:11px}.money b{font-size:14px;color:#142841}
 .money .due b{color:#b42323}.money .paid b{color:#17643a}
-.money .go{align-self:center;padding:8px 12px}
+.money .go{align-self:center;padding:8px 12px}.money .acts{display:flex;flex-direction:row;gap:8px}.pay{display:inline-flex;align-items:center;border:1.5px solid #138342;color:#0f6b36;background:#fff;border-radius:8px;padding:6px 12px;font-weight:bold;font-size:13px;text-decoration:none;white-space:nowrap}
 .ret{color:#1d4b85;font-weight:bold}
 .hint{font-size:12px;color:#a02c2c}.hint.ok{color:#17643a}
 .vf{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;background:#fbfcfe;align-items:center;flex-wrap:wrap}
 .vf .cnt{color:#58708b;font-size:12px;margin-right:auto}
 .empty{background:#fff;border:1px dashed #bbcbdd;border-radius:12px;padding:28px;text-align:center;color:#58708b}
-@media(max-width:640px){main{padding:10px 10px 96px}.po{grid-template-columns:1fr}.money{justify-content:flex-start;text-align:left}}
+@media(max-width:640px){main{padding:10px 10px 96px}.po{grid-template-columns:1fr}.money{justify-content:flex-start;text-align:left}.money .acts{width:100%}.money .acts>*{flex:1;justify-content:center;text-align:center}}
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
@@ -45,8 +44,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </head>
 <body class="lwb-v2">
 <main>
-<div class="top"><div><h1>🚚 Vehicle Return</h1><small>Vehicle back from delivery: press Mark Delivered. The vehicle is free for new Transport once all its POs are delivered. Take the money in Payment Collection as usual.</small></div>
-<div class="tools"><label id="allBox" hidden><input type="checkbox" id="showAll"> Show app drivers too</label><button id="refresh" class="secondary" type="button">Refresh</button></div></div>
+<div class="top"><div><h1>🚚 Vehicle Return</h1><small>Vehicle back from delivery: press Delivered, or Payment to enter the money and mark it Delivered together. The vehicle is free for new Transport once all its POs are delivered.</small></div>
+<div class="tools"><button id="refresh" class="secondary" type="button">Refresh</button></div></div>
 <div id="message">Connecting to ERP...</div>
 <div id="list"></div>
 </main>
@@ -62,22 +61,19 @@ let role="",rows=[],busy=false;
 function message(t,k){const m=el("message");m.textContent=t||"";m.className=k||""}
 const when=s=>{if(!s)return"";const d=new Date(s);return d.toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"})};
 const due=r=>r.bill_amount==null?null:Math.max(0,num(r.bill_amount)-num(r.paid));
-// Cashier only for drivers without the app; Admin any.
-const canDo=r=>role==="admin"||!r.has_app;
 function render(){
- const all=el("showAll").checked;
- const list=rows.filter(r=>all||!r.has_app);
+ const list=rows;
  if(!list.length){el("list").innerHTML='<div class="empty">✓ No PO is waiting. Every vehicle that went out is delivered.</div>';return}
  const by=new Map();list.forEach(r=>{const k=r.vehicle_no+"|"+(r.driver_mobile||"");if(!by.has(k))by.set(k,[]);by.get(k).push(r)});
  el("list").innerHTML=[...by.values()].map(g=>{
-  const v=g[0],ok=g.filter(canDo);
+  const v=g[0],ok=g;
   return '<section class="veh"><div class="vh"><b>'+esc(v.vehicle_no)+'</b><span class="who">'+esc(v.driver_name||"Driver")+(v.driver_mobile?" · "+esc(v.driver_mobile):"")+'</span>'+
    (v.has_app?'<span class="tag app">Has app</span>':'<span class="tag noapp">No app</span>')+'</div>'+
    g.map(r=>{const d=due(r);
     return '<div class="po"><div><span class="n">'+esc(r.order_no)+'</span> <span class="p">'+esc(r.party)+'</span><div class="m">Out '+esc(when(r.out_at))+(r.bill_no?" · Bill "+esc(r.bill_no):" · Bill not made yet")+(r.returned?' · <span class="ret">Return entered at Gate</span>':"")+'</div></div>'+
      '<div class="money"><span>Bill<b>'+(r.bill_amount==null?"—":rs(r.bill_amount))+'</b></span><span class="paid">Paid<b>'+rs(r.paid)+'</b></span><span class="due">Due<b>'+(d==null?"—":rs(d))+'</b></span>'+
-     (canDo(r)?'<button type="button" class="go" data-done="'+r.order_id+'">✅ Mark Delivered</button>':'<span class="hint">Driver marks it on the app</span>')+'</div></div>'}).join("")+
-   (ok.length>1?'<div class="vf"><span class="cnt">'+g.length+' POs on this vehicle</span><button type="button" class="go" data-done="'+ok.map(r=>r.order_id).join(",")+'">✅ Mark all Delivered ('+ok.length+')</button></div>':"")+'</section>'}).join("");
+     '<span class="acts"><button type="button" class="go" data-done="'+r.order_id+'">✅ Delivered</button><a class="pay" href="accounts-dashboard.html?new=PAY&po='+encodeURIComponent(r.order_id)+'#cash">💵 Payment</a></span>'+'</div></div>'}).join("")+
+   (ok.length>1?'<div class="vf"><span class="cnt">'+g.length+' POs on this vehicle</span><button type="button" class="go" data-done="'+ok.map(r=>r.order_id).join(",")+'">✅ All Delivered ('+ok.length+')</button></div>':"")+'</section>'}).join("");
 }
 async function load(){
  message("Loading...");
@@ -85,12 +81,12 @@ async function load(){
  if(r.error){message("Could not load: "+r.error.message,"error");return}
  rows=Array.isArray(r.data)?r.data:[];
  render();
- const n=rows.filter(x=>!x.has_app).length;
- message(n?n+" PO"+(n==1?"":"s")+" of drivers without the app waiting to be marked Delivered.":"");
+ const n=rows.length;
+ message(n?n+" PO"+(n==1?"":"s")+" out for delivery, not marked Delivered yet.":"");
 }
 async function done(ids){
  if(busy)return;
- const go=rows.filter(r=>ids.includes(r.order_id)&&canDo(r));
+ const go=rows.filter(r=>ids.includes(r.order_id));
  if(!go.length)return;
  if(!await confirm("Mark "+(go.length==1?go[0].order_no+" ("+go[0].party+")":go.length+" POs of "+go[0].vehicle_no)+" Delivered?"))return;
  busy=true;
@@ -104,17 +100,16 @@ el("list").addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b||b.disabled)return;
  if(b.dataset.done)done(b.dataset.done.split(","));
 });
-el("showAll").addEventListener("change",render);
 el("refresh").addEventListener("click",load);
 (async()=>{
  try{
   const {data,error}=await db.auth.getUser();
   if(error||!data.user){location.href="login.html";return}
-  const p=await db.from("user_profiles").select("role,active").eq("id",data.user.id).single();
-  if(p.error)throw p.error;
-  role=await lwbPageRole(String(p.data.role||"").toLowerCase().trim());
-  if(p.data.active!==true||!["admin","cashier"].includes(role))throw Error("Only Admin or the Cashier can open Vehicle Return.");
-  el("allBox").hidden=role!=="admin";
+  // The database decides who opens this page (Admin, the Cashier, today's cashier), not the menu saved in this browser.
+  const s=await db.rpc("lwb_vret_staff");
+  if(s.error)throw s.error;
+  role=String(s.data||"");
+  if(!["admin","cashier"].includes(role))throw Error("Only Admin or the Cashier can open Vehicle Return.");
   await load();
  }catch(e){message("Could not start: "+e.message,"error")}
 })();
