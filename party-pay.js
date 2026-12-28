@@ -653,6 +653,10 @@
         }
         if(!lines.length)return fail("Enter the money received (Cash / UPI / Bank / Cheque)"+(o.canDup?", a kasar amount or the duplicate / torn notes.":" or a kasar amount."));
         const m=money();if(billSum>m+0.5)return fail("Bills "+rs(billSum)+" is more than the money received "+rs(m)+".");
+        // Mohit (28 Dec 2026): the same party + amount already entered for this day (by anyone) = ask first
+        if(!o.noSame){busy=true;q("[data-ok]").disabled=true;let go=true;
+          try{go=await LWBPartyPay.sameDay(o.client,party,m,date)}catch(e){go=true}
+          busy=false;q("[data-ok]").disabled=false;if(!go)return}
         args=["lwb_party_receive",{p_party:party,p_pay_date:date,p_lines:lines,p_allocs:how==="auto"?(firstOn()&&allocs.length?allocs:null):how==="adv"?[]:allocs,p_remark:q("#lppR").value.trim()||null}];
         if(BR.length)args[1].p_company_id=brand;
         const S=split();if(S.err)return fail("Kasar: "+S.err);
@@ -756,5 +760,17 @@
   // Brand of a bill to make (Mohit, 23 Nov 2026, LXY-00560): a PO whose brand is not known (SKU not matched, or lines of
   // two brands, company_id NULL) shows under every brand, so it never drops off the to-do list when a brand is picked.
   const makeInBrand=(o,b)=>!b||!o.company_id||o.company_id===b;
-  window.LWBPartyPay={isBuyer,buyerOf,retailTag,load,applyLedger,open,changeDate,dateLogText,needsBill,makeInBrand,billNames,balText,key,rs,dmy,errText,slice,activeBrands,lookalike,core,outstanding,byBrand,outBox,css};
+  // Mohit (28 Dec 2026): the same party + amount already entered for that paid day (by anyone: Accounts, cashier,
+  // Sales Head bank payment) = "is this a second payment?" before saving. true = save. Not set up / offline = save.
+  async function sameDay(client,party,amount,date){
+    const r=await client.rpc("lwb_pay_same_day",{p_party:party,p_amount:amount,p_date:date});
+    const w=r&&!r.error&&Array.isArray(r.data)?r.data:[];if(!w.length)return true;
+    const md=v=>String(v||"").replace(/\bBANK\b/g,"NEFT / RTGS").replace(/\bCASH\b/g,"Cash").replace(/\bCHEQUE\b/g,"Cheque");
+    const tm=t=>new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"});
+    const t="Already entered: "+party+" "+rs(amount)+" paid on "+dmy(date)+"\n\n"
+      +w.map(x=>"• "+rs(x.amount)+" · "+md(x.mode)+" · by "+(x.by||"staff")+", "+tm(x.at)+(x.what==="waiting"?" (bank payment waiting for Accounts)":"")).join("\n")
+      +"\n\nIs this a second payment? Press Yes only if the party paid again.";
+    return window.ERPShell&&ERPShell.confirm?await ERPShell.confirm(t):window.confirm(t);
+  }
+  window.LWBPartyPay={sameDay,isBuyer,buyerOf,retailTag,load,applyLedger,open,changeDate,dateLogText,needsBill,makeInBrand,billNames,balText,key,rs,dmy,errText,slice,activeBrands,lookalike,core,outstanding,byBrand,outBox,css};
 })();
