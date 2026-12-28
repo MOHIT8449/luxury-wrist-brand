@@ -19,7 +19,7 @@ const ROWS = [row('c', 'LXY-01470', NAME, {vehicle_no: 'GJ38TA1757', driver_name
   row('a', 'LXY-01476', SHOP), row('b', 'LXY-01480', TWO, {bill_amount: 10800}),
   row('e', 'LXY-01482', 'DEMO TRADERS (VESU)', {open: false, vehicle_no: 'GJ05BX4420', driver_name: 'SURESH', driver_mobile: null, bill_amount: 9200}),
   row('s', 'LXY-01484', TWO, {...own, kind: 'SELF', bill_amount: 4300}), row('q', 'LXY-01485', 'CASH SALE', {...own, kind: 'CASH', pay_party: 'RAVI PATEL (9000000009)', bill_amount: 650}), row('v', 'LXY-01486', SHOP, {...own, kind: 'DIRECT', bill_amount: 250000}),
-  row('p', 'LXY-01471', TWO, {open: false, todo: false, vehicle_no: 'GJ05KK1200', driver_name: 'IMRAN', bill_amount: 12000, paid: 12000}),
+  row('p', 'LXY-01471', TWO, {open: false, todo: false, vehicle_no: 'GJ05KK1200', driver_name: 'IMRAN', bill_amount: 50000, paid: 20000}),
   row('m', 'LXY-01472', SHOP, {todo: false, vehicle_no: 'GJ05LL7788', driver_name: 'KAMLESH', answer: 'BREAKDOWN', note: 'TYRE WORK, BACK TOMORROW', by: 'KIRAN PATEL', at: '2026-12-19T06:00:00Z'}),
   row('n', 'LXY-01473', TWO, {...own, kind: 'SELF', todo: false, answer: 'CREDIT', bill_amount: 5000, by: 'KIRAN PATEL', at: '2026-12-19T06:00:00Z'})];
 const day = (role = 'cashier', rows = ROWS) => ({data: {day: '2026-12-19', role, rows}});
@@ -52,7 +52,7 @@ for (const [name, w, h] of [['phone', 390, 844], ['web', 1366, 860]]) test(`Cash
   for (const id of ['s', 'q', 'v', 'e']) { const r = p.locator('.co-r', {has: p.locator(`[data-copay=${id}]`)}); assert.deepEqual(await r.locator('button').allInnerTexts(), ['Collect', 'Credit'], id); }
   assert.match(await L.innerText(), /RAVI PATEL/); assert.equal(await p.locator('[data-conb]').count(), 2);
   await shot(p, `2-to-update-${name}`);
-  await p.click('[data-cot=done]'); assert.match(flat(await L.innerText()), /Vehicle breakdown.*TYRE WORK.*On credit ₹5,000/); await shot(p, `3-updated-${name}`); await p.click('[data-cot=todo]');
+  await p.click('[data-cot=done]'); assert.match(flat(await L.innerText()), /Vehicle breakdown.*TYRE WORK.*On credit ₹5,000/); assert.match(flat(await L.innerText()), /Paid ₹20,000, ₹30,000 due/); await shot(p, `3-updated-${name}`); await p.click('[data-cot=todo]');
   await p.fill('.co-f input', '5991'); assert.equal(await p.locator('.co-v').count(), 1); await p.fill('.co-f input', '');
   await p.click('[data-cocr=s]'); await p.waitForFunction(() => window.__CALLS.some(c => c.name === 'lwb_out_answer')); await p.waitForTimeout(150);
   assert.equal(await p.locator('.co-q').count(), 2, 'Vehicle back? only while it is out');
