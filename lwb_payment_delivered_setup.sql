@@ -15,6 +15,7 @@
 --   lwb_out_reports            the answers: CREDIT (goods delivered, money later) or why the vehicle / PO is not back
 --   lwb_out_day(day)           every PO that went out up to that day: todo = an answer is still needed
 --   lwb_out_answer()           save an answer (Admin / Cashier)
+--   lwb_out_back()             "Vehicle back": its POs are Delivered, the money is asked next (Admin / Cashier)
 -- Fully paid = no answer needed. CREDIT closes the question for good (the party's Outstanding goes on as before). A PO that is not
 -- back is asked again the next day. Self Pickup, Cash Sale, Direct dispatch and a PO without a vehicle are "collect only":
 -- money or CREDIT, never Delivered here. The day changes at 4 AM.
@@ -93,7 +94,9 @@ REVOKE ALL ON FUNCTION public.lwb_pay_out_list() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.lwb_pay_out_list() TO authenticated;
 
 -- p_skip: a PO closed by somebody else in the meantime (the driver on the app) is left alone instead of an error.
-CREATE OR REPLACE FUNCTION public.lwb_vret_deliver_core(p_ids uuid[], p_note text, p_role text, p_src text, p_skip boolean)
+-- p_credit: money left = on credit, no more questions. false = the money is still asked (Collect / Credit).
+DROP FUNCTION IF EXISTS public.lwb_vret_deliver_core(uuid[], text, text, text, boolean);
+CREATE OR REPLACE FUNCTION public.lwb_vret_deliver_core(p_ids uuid[], p_note text, p_role text, p_src text, p_skip boolean, p_credit boolean DEFAULT true)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE
@@ -137,7 +140,7 @@ BEGIN
     INSERT INTO public.lwb_admin_order_marks(order_id, kind, mark_date, old_status, note, marked_by, marked_by_name, marked_by_role)
     VALUES (v_id, 'DELIVERED', v_today, v_st, left(v_txt, 300), auth.uid(), v_me, upper(p_role));
     -- whoever marks it here has seen what was paid: the rest is on credit
-    IF v_bill IS NULL OR v_bill - v_paid > 0.5 THEN
+    IF p_credit AND (v_bill IS NULL OR v_bill - v_paid > 0.5) THEN
       INSERT INTO public.lwb_out_reports(order_id, day, answer, by_user, by_name)
       VALUES (v_id, (now() AT TIME ZONE 'Asia/Kolkata' - interval '4 hours')::date, 'CREDIT', auth.uid(), v_me);
     END IF;
@@ -155,7 +158,7 @@ BEGIN
   RETURN jsonb_build_object('delivered', cardinality(v_done), 'orders', to_jsonb(v_done));
 END;
 $fn$;
-REVOKE ALL ON FUNCTION public.lwb_vret_deliver_core(uuid[], text, text, text, boolean) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.lwb_vret_deliver_core(uuid[], text, text, text, boolean, boolean) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.lwb_vret_deliver(p_ids uuid[], p_note text DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
@@ -195,6 +198,18 @@ END;
 $fn$;
 REVOKE ALL ON FUNCTION public.lwb_pay_delivered(uuid[], uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.lwb_pay_delivered(uuid[], uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.lwb_out_back(p_ids uuid[])
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE v_role text := public.lwb_vret_staff();
+BEGIN
+  IF v_role IS NULL THEN RAISE EXCEPTION 'Only Admin or the Cashier can give this update'; END IF;
+  RETURN public.lwb_vret_deliver_core(p_ids, NULL, v_role, 'Vehicle back', true, false);
+END;
+$fn$;
+REVOKE ALL ON FUNCTION public.lwb_out_back(uuid[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.lwb_out_back(uuid[]) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.lwb_out_day(p_day date DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
