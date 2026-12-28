@@ -1,8 +1,10 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 318, "date": "2026-12-28", "roles": ["admin", "manager"], "page": "sales-head.html",
+    {"id": 319, "date": "2026-12-28", "roles": ["admin", "manager"], "page": "sales-head.html",
      "en": {"t": "Sales Head Report: one person answers for every payment", "d": "The head Sales Head sees every party with money due, whoever made the sale. After calling, the answer is saved with the payment date; an unkept date comes back. At 8 PM Admin gets the report, with parties not answered on top."}},
+    {"id": 318, "date": "2026-12-28", "roles": ["*"], "page": "dashboard.html",
+     "en": {"t": "Everyone sees only their own tasks", "d": "Each person sees their own tasks. A Sales Head also sees their team: Harsh Golakiya sees Vishal, Vinas and all salesmen; Vishal and Vinas see their own. The Dashboard shows them in a small card at the side for everyone. Admin still sees all."}},
     {"id": 317, "date": "2026-12-28", "roles": ["cashier", "admin"], "page": "dashboard.html",
      "en": {"t": "Out for delivery: only Payment or Credit", "d": "Each PO now has two buttons. Payment: the party paid, part or full. Credit: nothing received. Both mark the PO Delivered, so Yes, back is gone. A vehicle that is still out has a small Not back button."}},
     {"id": 316, "date": "2026-12-28", "roles": ["cashier", "sales", "manager", "admin"], "page": "dashboard.html",

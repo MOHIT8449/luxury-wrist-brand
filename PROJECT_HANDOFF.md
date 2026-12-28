@@ -3,13 +3,22 @@
 ## Head of all sales, part 1: payment follow-up + 8 PM report (28 Dec 2026)
 
 - Mohit (voice): Admin > Harsh Golakiya > the other Sales Heads and all salesmen. Whoever sells (Rajnigandha too), the follow-up is Harsh's, reported to Admin. Preview agreed the same day.
-- The head = the Sales Head with other Sales Heads under them in Team tree (`lwb_task_boss`, `lwb_payment_head()`); no name in code. The two rows come from PR 1028; until they exist the page says no head is set and nothing else runs.
+- The head = the Sales Head with other Sales Heads under them in Team tree (`lwb_task_boss`, `lwb_payment_head()`); no name in code. Rows for Harsh: `lwb_task_tree_head_sales_setup.sql`. Without them the page says no head is set and nothing else runs.
 - `lwb_payment_head_setup.sql`: answers `lwb_payment_follow` (PROMISE with date, PAID, BILL, NO_ANSWER; asked again on `next_on`: the date given, +1, +3, +1 days). To answer = due over Rs 1,000 and 15 days or more, or the date has come. A payment of what was due at the answer (Rs 500 / 2% short allowed) finishes it. Limits are in `lwb_payment_head_rows()`.
 - Report `lwb_payment_head_report`: Send to Admin, or by itself at 8 PM marked "Not sent by"; 10 AM reminder to the head; neither on Sunday. Bells `PAYMENT_HEAD_*`.
 - `lwb_task_os_sync`: parties without a salesman go to the head's Collect payment task (19 parties, Rs 27.96 L were with Admin as "Set Sales Head").
 - `sales-head.html` (Admin = report view, head = answers), `head-sales.js` (Dashboard strip, menu flag `lwbHeadSales`). RPC names start `lwb_payment_` so Payment hide covers them.
 - Part 2, not built: vehicles not used, outside transport, deliveries not confirmed, people absent, each with a reason from the head.
 - Tests: `tests/payment-head` (`SHOTS=<folder>` saves pictures).
+
+## Tasks: own + own team only; small side card for everyone (28 Dec 2026)
+
+- Mohit (voice): a Sales Head saw everybody's tasks on the Dashboard. Each person sees only their own tasks and those of the team below; the Dashboard shows a small card at the side for everyone, as Admin has.
+- `lwb_task_team_scope_setup.sql` (run after `lwb_task_tree_setup.sql` and `lwb_task_work_setup.sql`; if one of them runs again, run this again). Team = Team tree "Reports to" (`lwb_task_boss`), else the salesman's Sales Head (`lwb_salesmen.head_id`), all levels down: `lwb_task_under`. Row access (`lwb_task_visible`), Task Center and the party lists on a task follow it. Only Admin sees all. A task you gave stays visible to you.
+- `lwb_task_tree_head_sales_setup.sql`: Mohit, same day: Admin > Harsh Golakiya > the other two Sales Heads (Vishal, Vinas) and all salesmen. Saved in the same Team tree, so this is the one place for "who is under whom" (`lwb_task_under(user, boss)`).
+- A person with no team set sees only their own. Accounts, Godown Managers and drivers are under nobody until Admin sets "Reports to" in Team tree. Parties with no salesman still show to every Sales Head.
+- `task-side.js`: opens on own tasks, tab "My team" only when there is a team; right column from 1000 px, one strip below that. Admin unchanged.
+- Tests: `tests/task-center/task-team-scope.test.mjs`, `side-card.test.mjs`.
 
 ## Out for delivery: two buttons per PO, Payment or Credit (28 Dec 2026)
 
