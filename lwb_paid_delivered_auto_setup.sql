@@ -37,7 +37,8 @@ BEGIN
   FOR v_r IN
     WITH o AS (
       SELECT o.id, lower(btrim(o.status::text)) AS st, t.amount AS bill, public.lwb_order_office_paid(o.id) AS paid,
-        upper(btrim(split_part(coalesce(to_jsonb(o) ->> 'transportation',''), '|', 1))) LIKE 'SELF%' AS self,
+        upper(btrim(split_part(coalesce(to_jsonb(o) ->> 'transportation',''), '|', 1))) LIKE 'SELF%'
+          OR upper(btrim(coalesce(to_jsonb(a) ->> 'transporter_name',''))) LIKE 'SELF%' AS self,
         a.loading_completed_at AS loaded_at
       FROM public.orders o
       JOIN public.lwb_tally_invoices t ON t.order_id = o.id

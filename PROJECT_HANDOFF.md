@@ -5,6 +5,7 @@
 - Mohit (voice): the cashier must confirm for each vehicle that went out whether it is back, with a clear Mark Delivered button.
 - `cash-out.js`: each open vehicle shows **Vehicle back?** with **Yes, back** (POs ticked, Mark Delivered) and **Not back** (reason, as before). After Yes the PO stays in To update as "delivered, money due" until Collect or Credit. Payment on a PO still marks it Delivered by itself.
 - Fix, same day: Cashier got "Only the driver (or Admin) can mark ... delivered". `lwb_vret_deliver_core` and the Self Pickup gate trigger no longer update `orders.status` (`lwb_orders_step_role_guard` refuses it for other roles, and the live status list has no `delivered`); the mark alone counts. The tests now run with that guard.
+- Self Pickup also when only the transporter name on the vehicle entry says SELF PICKUP (LXY-01622 had "DELIVERY" on the PO; 12 such POs in 40 days): collect only, Delivered at the gate. Money entered and at most Rs 500 and 2% short = paid in this list, the rest stays in Outstanding.
 - `lwb_payment_delivered_setup.sql`: `lwb_out_back(ids)` (Admin / Cashier); `lwb_vret_deliver_core` got `p_credit` (false here: the money is still asked).
 
 ## Rajnigandha runs exactly like Coca-Cola (28 Dec 2026)

@@ -17,6 +17,9 @@ CREATE OR REPLACE FUNCTION public.lwb_is_self_pickup(p_order uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
   SELECT coalesce((SELECT upper(btrim(split_part(coalesce(to_jsonb(o) ->> 'transportation', ''), '|', 1))) LIKE 'SELF%'
+                   -- or chosen as the transporter when the vehicle was given (28 Dec 2026)
+                   OR coalesce((SELECT upper(btrim(coalesce(to_jsonb(a) ->> 'transporter_name', ''))) LIKE 'SELF%' FROM public.dispatch_assignments a
+                                WHERE a.order_id = o.id ORDER BY a.updated_at DESC NULLS LAST LIMIT 1), false)
                    FROM public.orders o WHERE o.id = p_order), false)
 $fn$;
 REVOKE ALL ON FUNCTION public.lwb_is_self_pickup(uuid) FROM PUBLIC, anon;

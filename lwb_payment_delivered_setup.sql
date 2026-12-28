@@ -16,7 +16,9 @@
 --   lwb_out_day(day)           every PO that went out up to that day: todo = an answer is still needed
 --   lwb_out_answer()           save an answer (Admin / Cashier)
 --   lwb_out_back()             "Vehicle back": its POs are Delivered, the money is asked next (Admin / Cashier)
--- Fully paid = no answer needed. CREDIT closes the question for good (the party's Outstanding goes on as before). A PO that is not
+-- Paid = no answer needed; a small difference (up to Rs 500 and 2% of the bill) counts as paid and stays in Outstanding.
+-- Self Pickup = chosen on the PO, or as the transporter when the vehicle was given (LXY-01622, 28 Dec 2026).
+-- CREDIT closes the question for good (the party's Outstanding goes on as before). A PO that is not
 -- back is asked again the next day. Self Pickup, Cash Sale, Direct dispatch and a PO without a vehicle are "collect only":
 -- money or CREDIT, never Delivered here. The day changes at 4 AM.
 
@@ -61,6 +63,7 @@ AS $fn$
     LEFT JOIN public.lwb_tally_invoices t ON t.order_id = o.id
     WHERE lower(btrim(coalesce(o.status::text,''))) IN ('loaded','invoiced','dispatched')
       AND upper(btrim(split_part(coalesce(to_jsonb(o) ->> 'transportation',''), '|', 1))) NOT LIKE 'SELF%'
+      AND upper(btrim(coalesce(to_jsonb(a) ->> 'transporter_name',''))) NOT LIKE 'SELF%'
       AND upper(btrim(split_part(coalesce(to_jsonb(o) ->> 'transportation',''), '|', 1))) NOT LIKE 'DIRECT%'
       AND (x.order_id IS NOT NULL OR EXISTS (SELECT 1 FROM public.lwb_dtrip d WHERE o.id = ANY (d.stops) AND d.status IN ('STARTED','RETURNING','CLOSED')))
       AND NOT EXISTS (SELECT 1 FROM public.lwb_delivery_reports d WHERE d.order_id = o.id)
@@ -226,7 +229,7 @@ BEGIN
   WITH o AS (
     SELECT o.id, o.order_no, o.customer_name, o.cash_buyer_name, o.cash_buyer_mobile, o.billed_by,
       upper(btrim(split_part(coalesce(to_jsonb(o) ->> 'transportation',''), '|', 1))) AS tr,
-      a.order_id IS NOT NULL AS has_veh, a.vehicle_no, a.driver_name, a.driver_mobile, a.loading_completed_at,
+      a.order_id IS NOT NULL AS has_veh, upper(btrim(coalesce(to_jsonb(a) ->> 'transporter_name',''))) LIKE 'SELF%' AS self_tp, a.vehicle_no, a.driver_name, a.driver_mobile, a.loading_completed_at,
       x.out_at AS gate_at, t.invoice_no, t.amount, t.entered_at AS bill_at,
       m.marked_at, m.marked_by_name, d.delivery_status, d.created_at AS rep_at
     FROM public.orders o
@@ -241,7 +244,7 @@ BEGIN
   k AS (
     SELECT o.*,
       CASE WHEN o.tr LIKE 'DIRECT%' THEN 'DIRECT' WHEN public.lwb_is_cash_sale_party(o.customer_name::text) THEN 'CASH'
-           WHEN o.tr LIKE 'SELF%' THEN 'SELF' WHEN NOT o.has_veh THEN 'NOVEH' ELSE 'VEH' END AS kind,
+           WHEN o.tr LIKE 'SELF%' OR o.self_tp THEN 'SELF' WHEN NOT o.has_veh THEN 'NOVEH' ELSE 'VEH' END AS kind,
       (SELECT min(s.started_at) FROM public.lwb_dtrip s WHERE o.id = ANY (s.stops) AND s.status IN ('STARTED','RETURNING','CLOSED')) AS trip_at
     FROM o),
   w AS (
@@ -271,7 +274,7 @@ BEGIN
     SELECT p.*,
       CASE WHEN p.open THEN NOT (p.answer IS NOT NULL AND p.answer <> 'CREDIT' AND p.ans_day >= v_day)
            WHEN upper(coalesce(p.delivery_status,'')) = 'NOT_DELIVERED' AND p.marked_at IS NULL THEN false
-           ELSE NOT (p.credit OR (p.amount IS NOT NULL AND p.amount - p.paid <= 0.5)) END AS todo
+           ELSE NOT (p.credit OR (p.amount IS NOT NULL AND p.amount - p.paid <= CASE WHEN p.paid > 0 THEN greatest(0.5, least(500, p.amount * 0.02)) ELSE 0.5 END)) END AS todo
     FROM p)
   SELECT coalesce(jsonb_agg(jsonb_build_object(
       'order_id', f.id, 'order_no', f.order_no, 'party', btrim(f.customer_name::text),

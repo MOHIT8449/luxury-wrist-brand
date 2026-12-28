@@ -10,6 +10,7 @@ await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 CREATE TABLE public.orders(id uuid primary key, order_no text, status text CHECK (status IN ('approved','loaded','invoiced','dispatched','delivered','cancelled')), transportation text);
+CREATE TABLE public.dispatch_assignments(order_id uuid, transporter_name text, updated_at timestamptz default now());
 CREATE TABLE public.lwb_po_out_delivery(order_id uuid primary key, out_at timestamptz default now(), out_by uuid, out_by_name text);
 CREATE TABLE public.lwb_admin_order_marks(id uuid primary key default gen_random_uuid(), order_id uuid not null, kind text not null, mark_date date not null,
   old_status text, note text, marked_by uuid not null, marked_by_name text, marked_at timestamptz not null default now(), marked_by_role text);
@@ -31,5 +32,8 @@ test("Self Pickup out at the gate = Delivered; Godown Delivery stays out for del
   const st = (await db.query("select order_no, status from orders order by order_no")).rows;
   assert.deepEqual(st, [{ order_no: "PO-G", status: "loaded" }, { order_no: "PO-S", status: "loaded" }]);
   const m = (await db.query("select kind, marked_by_role, marked_by_name, old_status from lwb_admin_order_marks")).rows;
+  await db.exec(`insert into orders values ('10000000-0000-4000-8000-000000000003','PO-T','loaded','DELIVERY'); insert into dispatch_assignments(order_id,transporter_name) values ('10000000-0000-4000-8000-000000000003','SELF PICKUP');
+    insert into lwb_po_out_delivery(order_id, out_by) values ('10000000-0000-4000-8000-000000000003','${GATE}')`);
+  assert.equal((await db.query("select count(*)::int n from lwb_admin_order_marks where order_id='10000000-0000-4000-8000-000000000003'")).rows[0].n, 1);
   assert.deepEqual(m, [{ kind: "DELIVERED", marked_by_role: "GATE", marked_by_name: "HARSH (Gate)", old_status: "loaded" }]);
 });

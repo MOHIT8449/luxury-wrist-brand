@@ -14,7 +14,7 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current
 CREATE TABLE public.user_profiles(id uuid primary key,full_name text,role text,active boolean,mobile text);
 CREATE TABLE public.orders(id uuid default gen_random_uuid() primary key,order_no text,order_date timestamptz default now(),customer_name text,
   status text CHECK (status IN ('loaded','invoiced','dispatched','cancelled','approved','transport_allocated')),transportation text default 'DELIVERY',cash_buyer_name text,cash_buyer_mobile text,billed_by text);
-CREATE TABLE public.dispatch_assignments(id uuid default gen_random_uuid() primary key,order_id uuid,vehicle_no text,driver_name text,driver_mobile text,
+CREATE TABLE public.dispatch_assignments(id uuid default gen_random_uuid() primary key,order_id uuid,vehicle_no text,transporter_name text,driver_name text,driver_mobile text,
   loading_completed_at timestamptz default now(),updated_at timestamptz default now());
 CREATE TABLE public.lwb_po_out_delivery(order_id uuid primary key,out_at timestamptz default now());
 CREATE TABLE public.lwb_dtrip(id bigserial primary key,status text,stops uuid[],started_at timestamptz);
@@ -188,6 +188,15 @@ test('day report: every PO that went out needs an answer; paid / credit / not ba
   await as('cashier',`select lwb_pay_delivered(array[$1::uuid],null)`,[b]);r=await day('cashier');assert.deepEqual([rowOf(r,'LXY-702').open,rowOf(r,'LXY-702').todo,rowOf(r,'LXY-702').answer],[false,false,'CREDIT']);
   // a PO that went out today is not part of yesterday's report
   assert.equal((await day('cashier',await D(-1))).rows.length,0);
+});
+test('Self Pickup chosen only as the transporter; paid but a few rupees short',async()=>{
+  await db.query(`update orders set status='cancelled'`);
+  const a=await po('LXY-761'),b=await po('LXY-762'),c=await po('LXY-763'),d=await po('LXY-764'),e=await po('LXY-765');
+  await db.query(`update dispatch_assignments set transporter_name='Self Pickup' where order_id=any($1::uuid[])`,[[a,b]]);
+  for(const [i,m,p] of [[a,23475,23472],[b,1000,0],[c,53535,53305],[d,43105,42560],[e,400,0]]){await mkBill(i,m);if(p)await paid0(i,p)}
+  assert.ok(!(await list('admin')).some(x=>x.order_id===a),'not in the payment popup as a vehicle');
+  await as('cashier','select lwb_out_back($1::uuid[])',[[c,d,e]]);
+  assert.deepEqual((await day('cashier')).rows.map(x=>[x.order_no,x.kind,x.open,x.todo]),[['LXY-761','SELF',false,false],['LXY-762','SELF',false,true],['LXY-763','VEH',false,false],['LXY-764','VEH',false,true],['LXY-765','VEH',false,true]]);
 });
 test('Vehicle back: Delivered, the money is still asked until Collect or Credit',async()=>{
   await db.query(`update orders set status='cancelled'`);

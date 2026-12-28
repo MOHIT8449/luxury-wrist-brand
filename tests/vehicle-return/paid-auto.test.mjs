@@ -14,7 +14,7 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current
 CREATE TABLE public.user_profiles(id uuid primary key,full_name text,role text,active boolean,mobile text);
 CREATE TABLE public.orders(id uuid default gen_random_uuid() primary key,order_no text,order_date timestamptz default now(),customer_name text,
   status text CHECK (status IN ('loaded','invoiced','dispatched','cancelled','approved','transport_allocated')),transportation text default 'DELIVERY',cash_buyer_name text,cash_buyer_mobile text,billed_by text);
-CREATE TABLE public.dispatch_assignments(id uuid default gen_random_uuid() primary key,order_id uuid,vehicle_no text,driver_name text,driver_mobile text,
+CREATE TABLE public.dispatch_assignments(id uuid default gen_random_uuid() primary key,order_id uuid,vehicle_no text,transporter_name text,driver_name text,driver_mobile text,
   loading_completed_at timestamptz default now(),updated_at timestamptz default now());
 CREATE TABLE public.lwb_po_out_delivery(order_id uuid primary key,out_at timestamptz default now());
 CREATE TABLE public.lwb_dtrip(id bigserial primary key,status text,stops uuid[],started_at timestamptz);
@@ -65,18 +65,19 @@ const sweep=()=>db.query('select lwb_paid_deliver_sweep() n').then(r=>r.rows[0].
 
 test('install marks old paid POs only; Undo is respected; later payments follow',async()=>{
   const a=await po('A paid');await po('B split',{alloc:true});await po('C 125 short',{bill:10800,paid:[10675,1]});await po('D self',{tr:'SELF PICKUP | X',days:0,paid:[10000,1]});
+  const e=await po('E transporter self',{days:0,bill:23475,paid:[23472,0]});await db.query(`update dispatch_assignments set transporter_name='SELF PICKUP' where order_id=$1`,[e]);
   await po('m part',{paid:[6000,1]});const late=await po('n unpaid',{paid:null});await po('o today',{days:0,paid:[10000,0]});await po('p advance',{paid:[10000,5]});
   await po('q godown',{out:false});await po('r no bill',{bill:0});await po('s 400 of 5000 short',{bill:5000,paid:[4600,1]});await po('t direct',{tr:'DIRECT VEHICLE'});
   const d=await po('u driver said no');await db.query(`insert into lwb_delivery_reports values($1,'NOT_DELIVERED')`,[d]);
   const x=await po('v cancelled');await db.query('update lwb_tally_payments set cancelled_at=now() where order_id=$1',[x]);
   await db.exec(sql);
-  assert.deepEqual(await marked(),['A paid','B split','C 125 short','D self']);
+  assert.deepEqual(await marked(),['A paid','B split','C 125 short','D self','E transporter self']);
   const m=(await db.query(`select note,marked_by,marked_by_name n,marked_by_role r,old_status s from lwb_admin_order_marks where order_id=$1`,[a])).rows[0];
   assert.deepEqual(m,{note:'Payment collected · paid Rs 10000 of Rs 10000',marked_by:ids.cashier,n:'Payment received',r:'AUTO',s:'loaded'});
   // nothing of these is asked at night
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids.cashier]);
   const todo=(await db.query('select lwb_out_day(null) r')).rows[0].r.rows.filter(r=>r.todo).map(r=>r.order_no);
-  assert.ok(!todo.some(n=>/^[A-D] /.test(n)),todo.join());assert.ok(todo.includes('m part'));
+  assert.ok(!todo.some(n=>/^[A-E] /.test(n)),todo.join());assert.ok(todo.includes('m part'));
   assert.equal(await sweep(),0);
   await db.query('delete from lwb_admin_order_marks where order_id=$1',[a]);assert.equal(await sweep(),0,'Undo stays undone');
   await db.query('insert into lwb_tally_payments(order_id,amount,created_by) values($1,10000,$2)',[late,ids.cashier]);assert.equal(await sweep(),1);
