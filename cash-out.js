@@ -43,7 +43,7 @@
 .co-vh button{flex:none;min-height:36px;padding:0 11px;border:1px solid #b9c5d2;border-radius:9px;background:#fff;color:#54677e;font-family:inherit;font-weight:700;font-size:12.5px;cursor:pointer}
 .co-r{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid #eef0f2;font-size:14px}.co-r:first-child{border-top:0}
 .co-r .m{flex:1;min-width:0}.co-r .m b{font-weight:700;overflow-wrap:anywhere}.co-r .m small{display:block;color:#54677e;font-size:12.5px}.co-r .m em{font-style:normal;font-weight:700;color:#1d4b85}
-.co-r .m .d{color:#b3122b;font-weight:800;font-size:13.5px}.co-r .m em.g{color:#13824a}.co-r .m .bn{color:#102947;font-weight:700;white-space:nowrap}.co-r .m .g{color:#13824a;font-weight:700}
+.co-r .m .d{white-space:nowrap;color:#b3122b;font-weight:800;font-size:13.5px}.co-r .m em.g{color:#13824a}.co-r .m .bn{color:#102947;font-weight:700;white-space:nowrap}.co-r .m .g{color:#13824a;font-weight:700}
 .co-r button{flex:none;min-height:40px;padding:0 12px;border-radius:9px;border:1.5px solid #13824a;background:#13824a;color:#fff;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}.co-r button.w{background:#fff;border-color:#9a6b00;color:#7a5300}.co-r button.s{background:#fff;color:#0b5a31}
 .co-t{display:flex;gap:6px;padding:10px 12px 0}.co-t button{flex:1;min-height:42px;border:1px solid #c6d0db;border-radius:9px;background:#fff;color:#102947;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}.co-t button.on{background:#102947;border-color:#102947;color:#fff}.co-t button b{color:#b3122b}.co-t button.on b{color:#ffb27f}
 .co-sh{margin:12px 0 6px;font-size:13.5px;font-weight:800}.co-sh small{font-weight:600;color:#54677e}
