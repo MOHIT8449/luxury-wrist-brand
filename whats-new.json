@@ -1,8 +1,10 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 316, "date": "2026-12-28", "roles": ["admin", "accounts", "cashier", "manager", "sales"], "page": "warehouse-orders.html",
+    {"id": 317, "date": "2026-12-28", "roles": ["admin", "accounts", "cashier", "manager", "sales"], "page": "warehouse-orders.html",
      "en": {"t": "PO credit, Billing and Outstanding open faster", "d": "The party credit in a PO, Billing, Outstanding and Bank Statement had become slow after the 24 and 25 December updates. They load faster now. No amount has changed."}},
+    {"id": 316, "date": "2026-12-28", "roles": ["cashier", "sales", "manager", "admin"], "page": "dashboard.html",
+     "en": {"t": "Any payment = Delivered, balance goes to Sales at 9 PM", "d": "Once a party pays any amount, its PO is Delivered and leaves the Out for delivery list. The balance stays in Outstanding, and at 9 PM the salesman, Sales Head and Admin get an alert with the party and the amount left. The Cashier can mark Delivered again."}},
     {"id": 315, "date": "2026-12-28", "roles": ["cashier", "admin"], "page": "dashboard.html",
      "en": {"t": "Out for delivery asks: Vehicle back?", "d": "Every vehicle now has two buttons. Yes, back marks its POs Delivered, then enter the payment or choose Credit. Not back takes the reason and is asked again the next day."}},
     {"id": 314, "date": "2026-12-28", "roles": ["admin", "manager", "warehouse", "transport"], "page": "warehouse-orders.html",
