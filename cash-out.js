@@ -6,7 +6,7 @@
    still out has a small Not back, which takes the reason.
    Payment opens the Party payment popup right here (party-pay.js). Self Pickup, Cash Sale, Direct vehicle: same two buttons,
    never marked Delivered here. On the Dashboard of the Cashier, today's cashier, Accounts and Admin,
-   and as a slim button on both Accounts pages (Mohit, 28 Dec 2026: no going back to the Dashboard each time).
+   and as a button next to Party payment on both Accounts pages (Mohit, 28 Dec 2026).
    nightOk(): the Cashier hands over the night cash / closes the day only at 0 (accounts-dashboard.html).
    lwb_out_day / lwb_out_answer (lwb_payment_delivered_setup.sql) decide; refused or not installed = no button. */
 (function(){
@@ -24,11 +24,12 @@
   const css=`#cashOut[hidden]{display:none!important}
 .co-b{display:flex;align-items:center;gap:12px;width:100%;max-width:520px;min-height:76px;box-sizing:border-box;padding:12px 14px;margin:0 0 10px;border:0;border-radius:14px;background:#ff6a13;color:#102947;font-family:inherit;text-align:left;cursor:pointer}
 .co-b .e{font-size:30px;line-height:1}.co-b .t{flex:1;min-width:0;font-size:19px;font-weight:800;line-height:1.2}.co-b .t small{display:block;font-size:13px;font-weight:600;margin-top:2px}
-.co-b i{font-style:normal}.co-b .c{flex:none;min-width:52px;padding:0 8px;box-sizing:border-box;border-radius:12px;background:#102947;color:#fff;font-size:28px;font-weight:800;line-height:52px;text-align:center}
+.co-b .c{flex:none;min-width:52px;padding:0 8px;box-sizing:border-box;border-radius:12px;background:#102947;color:#fff;font-size:28px;font-weight:800;line-height:52px;text-align:center}
 .co-b.late{background:#b3122b;color:#fff}.co-b.ok{background:#e6f6ec;color:#0b5a31}.co-b.ok .c{background:#13824a}
 @media(max-width:760px){.co-b{max-width:none}}
-.co-b.sm{max-width:none;min-height:46px;padding:5px 12px;margin:0 0 8px;border-radius:10px}.co-b.sm .e{font-size:20px}.co-b.sm .t{font-size:15px}.co-b.sm .t small{display:inline;margin-left:8px}.co-b.sm .c{min-width:40px;font-size:19px;line-height:34px;border-radius:8px}
-@media(max-width:760px){.co-b.sm .t small{display:block;margin:0;font-size:12px}.co-b.sm i{display:none}}
+.hub-acts button.co-i{background:#ff6a13;color:#102947}.hub-acts button.co-i.late{background:#8f0f22;color:#fff}.hub-acts button.co-i.ok{background:#e6f6ec;color:#0b5a31;border:1px solid #9fd4b4}
+.co-i b{flex:none;min-width:20px;padding:0 6px;box-sizing:border-box;border-radius:99px;background:#102947;color:#fff;font-size:12.5px;line-height:20px;text-align:center}.co-i.ok b{background:#13824a}
+@media(max-width:600px){.hub-acts.co7{grid-template-columns:repeat(4,minmax(0,1fr))}.hub-acts .co-i{position:relative}.co-i b{position:absolute;top:3px;right:4px;min-width:18px;padding:0 5px;font-size:11px;line-height:17px}}
 .co-p{position:fixed;inset:0;z-index:1000;background:rgba(16,41,71,.45);display:flex;justify-content:flex-end}
 .co-d{position:relative;width:min(620px,100vw);height:100dvh;display:flex;flex-direction:column;background:#f3f5f8;color:#102947}
 .co-h{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#102947;border-bottom:3px solid #ff6a13}
@@ -42,7 +43,7 @@
 .co-vh button{flex:none;min-height:36px;padding:0 11px;border:1px solid #b9c5d2;border-radius:9px;background:#fff;color:#54677e;font-family:inherit;font-weight:700;font-size:12.5px;cursor:pointer}
 .co-r{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid #eef0f2;font-size:14px}.co-r:first-child{border-top:0}
 .co-r .m{flex:1;min-width:0}.co-r .m b{font-weight:700;overflow-wrap:anywhere}.co-r .m small{display:block;color:#54677e;font-size:12.5px}.co-r .m em{font-style:normal;font-weight:700;color:#1d4b85}
-.co-r .m .d{color:#b3122b;font-weight:800;font-size:13.5px}.co-r .m .g{color:#13824a;font-weight:700}
+.co-r .m .d{color:#b3122b;font-weight:800;font-size:13.5px}.co-r .m em.g{color:#13824a}.co-r .m .bn{color:#102947;font-weight:700;white-space:nowrap}.co-r .m .g{color:#13824a;font-weight:700}
 .co-r button{flex:none;min-height:40px;padding:0 12px;border-radius:9px;border:1.5px solid #13824a;background:#13824a;color:#fff;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}.co-r button.w{background:#fff;border-color:#9a6b00;color:#7a5300}.co-r button.s{background:#fff;color:#0b5a31}
 .co-t{display:flex;gap:6px;padding:10px 12px 0}.co-t button{flex:1;min-height:42px;border:1px solid #c6d0db;border-radius:9px;background:#fff;color:#102947;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}.co-t button.on{background:#102947;border-color:#102947;color:#fff}.co-t button b{color:#b3122b}.co-t button.on b{color:#ffb27f}
 .co-sh{margin:12px 0 6px;font-size:13.5px;font-weight:800}.co-sh small{font-weight:600;color:#54677e}
@@ -62,20 +63,31 @@
   }
   const todo=()=>rows().filter(r=>r.todo),count=()=>{const s=split(todo());return {v:s.veh.length,o:s.own.length,n:s.veh.length+s.own.length}};
   function button(){
+    if(opt.slim)return icon();
     if(!host)return;host.hidden=!D;if(!D)return;
     const c=count(),t=split(rows().filter(r=>r.out_day===D.day));
     const sub=c.n?[c.v?s1(c.v,"vehicle")+" to update":"",c.o?c.o+" to collect":""].filter(Boolean).join(" · "):"✓ All updated";
-    host.innerHTML='<button type="button" class="co-b'+(opt.slim?" sm":"")+(!c.n?" ok":hour()>=REMIND?" late":"")+'" data-co><span class="e">🚚</span><span class="t">Out for delivery<small>'+sub+"<i> · "+t.veh.length+' out today</i></small></span><span class="c">'+c.n+"</span></button>";
+    host.innerHTML='<button type="button" class="co-b'+(!c.n?" ok":hour()>=REMIND?" late":"")+'" data-co><span class="e">🚚</span><span class="t">Out for delivery<small>'+sub+" · "+t.veh.length+' out today</small></span><span class="c">'+c.n+"</span></button>";
+  }
+  // Accounts pages: one more button in the row Party payment, Cash In ... (acc-hub.js draws the row again and calls this)
+  function icon(){
+    if(!host||!opt.slim)return;let b=host.querySelector(".co-i");
+    host.classList.toggle("co7",!!D&&host.querySelectorAll("button:not(.co-i)").length>5);
+    if(!D){if(b)b.remove();return}
+    if(!b){b=document.createElement("button");b.type="button";b.dataset.co="";const f=host.firstElementChild;if(f)f.after(b);else host.append(b)}
+    const n=count().n;b.className="co-i"+(!n?" ok":hour()>=REMIND?" late":"");b.title=n?n+" to update":"All updated";
+    b.innerHTML='<em>🚚</em><span class="l">Out for delivery</span><span class="s">Delivery</span><b>'+(n||"✓")+"</b>";
+    const k=host.children.length-(host.classList.contains("many")?1:0);host.style.setProperty("--n",String(k));   // phone: columns in the row (Return is hidden there)
   }
   function line(r){
     const d=due(r),b=[],id=esc(r.order_id);
     if(r.open&&paid(r)&&can())b.push('<button type="button" data-codl="'+id+'">Delivered</button>');
     else if(r.open||!paid(r)){b.push('<button type="button" data-copay="'+id+'"'+(r.todo?"":' class="s"')+">Payment</button>");if(r.todo&&can())b.push('<button type="button" class="w" data-cocr="'+id+'">Credit</button>')}
     const money=d==null?"bill not made":d>0.5?'<span class="d">due '+rs(d)+"</span>":'<span class="g">paid</span>';
-    const tag=r.kind!=="VEH"?KIND[r.kind]:r.not_delivered?"driver: not delivered":!r.open&&r.todo?"delivered, money due":"";
-    const done=r.todo?"":r.open?'<span class="co-pl">'+esc(WHY[r.answer]||"")+"</span>":r.not_delivered?'<span class="co-pl">Not delivered</span>':paid(r)?'<span class="co-pl g">Paid '+rs(r.paid)+"</span>":num(r.paid)>0&&d!=null?'<span class="co-pl a">Paid '+rs(r.paid)+", "+rs(d)+" due</span>":'<span class="co-pl a">On credit '+(d==null?"":rs(d))+"</span>";
+    const tag=r.kind!=="VEH"?KIND[r.kind]:r.not_delivered?"driver: not delivered":!r.open&&r.todo?"✓ Delivered":"";
+    const done=r.todo?"":r.open?'<span class="co-pl">'+esc(WHY[r.answer]||"")+"</span>":r.not_delivered?'<span class="co-pl">Not delivered</span>':paid(r)?'<span class="co-pl g">Paid '+rs(r.paid)+"</span>":num(r.paid)>0&&d!=null?'<span class="co-pl a">Paid '+rs(r.paid)+", "+rs(d)+" due</span>":'<span class="co-pl a">Outstanding '+(d==null?"":rs(d))+"</span>";
     const who=!r.todo&&r.answer&&r.by?" "+esc(String(r.by).split(/\s+/)[0])+", "+esc(when(r.at)):"";
-    return '<div class="co-r"><span class="m"><b>'+esc(r.kind==="CASH"?r.pay_party:r.party)+"</b><small>"+esc(r.order_no)+(r.todo?" · "+money:"")+(tag?" · <em>"+tag+"</em>":"")+(r.returned?" · <em>return at gate</em>":"")+
+    return '<div class="co-r"><span class="m"><b>'+esc(r.kind==="CASH"?r.pay_party:r.party)+"</b><small>"+esc(r.order_no)+(r.bill_no?' · <span class="bn">Bill '+esc(r.bill_no)+"</span>":"")+(r.todo?" · "+money:"")+(tag?" · <em"+(tag==="✓ Delivered"?' class="g"':"")+">"+tag+"</em>":"")+(r.returned?" · <em>return at gate</em>":"")+
       (r.todo&&r.last&&WHY[r.last]?"<br>Last update: "+WHY[r.last]+", "+esc(when(r.at)):"")+"</small>"+(done?"<small>"+done+who+(r.note&&r.open?"<br>"+esc(r.note):"")+"</small>":"")+"</span>"+b.join("")+"</div>";
   }
   function list(){
@@ -89,7 +101,7 @@
       return '<section class="co-v"><div class="co-vh"><div><b>'+esc(v.vehicle_no)+"</b><small>"+esc(v.driver_name||"Driver")+(v.out_at?" · out "+esc(when(v.out_at)):"")+"</small></div>"+(tab==="todo"&&can()&&g.some(r=>r.open)?'<button type="button" data-conb="'+esc(g.filter(r=>r.open).map(r=>r.order_id).join(","))+'">Not back</button>':"")+(tel?'<a href="tel:'+esc(tel)+'" aria-label="Call the driver">📞</a>':"")+
         "</div>"+g.map(line).join("")+"</section>"}).join("")+
       (S.own.length?'<div class="co-sh">Taken by the party <small>· payment or credit</small></div><section class="co-v">'+S.own.map(line).join("")+"</section>":"")||
-      '<div class="co-n">'+(q.length?"No vehicle, party or PO with this name.":tab==="todo"?"✓ 0 left. Every vehicle is updated.":"Nothing updated yet.")+"</div>";
+      '<div class="co-n">'+(q.length?"No vehicle, party, PO or bill with this name.":tab==="todo"?"✓ 0 left. Every vehicle is updated.":"Nothing updated yet.")+"</div>";
   }
   function close(){if(panel){panel.remove();panel=null;document.body.style.overflow="";document.removeEventListener("keydown",onEsc,true);after=null}}
   // Esc closes the payment popup first, then this list (capture: seen before the popup removes itself)
@@ -98,7 +110,7 @@
     if(panel)return;
     find="";tab="todo";panel=document.createElement("div");panel.className="co-p";
     panel.innerHTML='<div class="co-d" role="dialog" aria-modal="true" aria-label="Out for delivery"><div class="co-h"><div><h2>🚚 Out for delivery</h2><small></small></div><button type="button" data-cox aria-label="Close">✕</button></div><div class="co-t"></div>'+
-      '<div class="co-f" data-nosuggest><input type="search" placeholder="🔍 Vehicle, party or PO" aria-label="Find a vehicle, party or PO" autocomplete="off"></div><div class="co-l"></div></div>';
+      '<div class="co-f" data-nosuggest><input type="search" placeholder="🔍 Vehicle, party, PO or bill no." aria-label="Find a vehicle, party, PO or bill number" autocomplete="off"></div><div class="co-l"></div></div>';
     document.body.append(panel);document.body.style.overflow="hidden";document.addEventListener("keydown",onEsc,true);
     panel.querySelector("input").oninput=e=>{find=e.target.value;list()};
     panel.onclick=e=>{const b=e.target.closest("button");
@@ -167,7 +179,7 @@
     show();
   }
   function style(){if(!document.getElementById("coCss")){const s=document.createElement("style");s.id="coCss";s.textContent=css;document.head.append(s)}}
-  // o.slim = one thin row (Accounts pages, never opens by itself); o.onChange = read that page again after a payment
+  // o.slim = a button in the row of node (Accounts pages, never opens by itself); o.onChange = read that page again after a payment
   function mount(node,client,role,o){
     if(!node||!window.LWBPartyPay)return;
     C=client;host=node;ROLE=role;opt=o||{};style();
@@ -185,5 +197,5 @@
     await ERPShell.alert("Update these first: "+[c.v?s1(c.v,"vehicle"):"",c.o?s1(c.o,"collect-only PO"):""].filter(Boolean).join(" and ")+" of Out for delivery. For each PO choose Payment or Credit, or Not back if the vehicle is still out. Then "+(day?"close the day":"hand over the cash")+".");
     show();after=onPaid||null;return false;
   }
-  window.LWBCashOut={mount,nightOk};
+  window.LWBCashOut={mount,nightOk,icon};
 })();

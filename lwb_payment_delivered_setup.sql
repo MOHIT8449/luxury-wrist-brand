@@ -41,6 +41,10 @@ REVOKE ALL ON TABLE public.lwb_out_reports FROM PUBLIC, anon, authenticated;
 -- first day of the report: older POs that are already delivered are not asked
 CREATE TABLE IF NOT EXISTS public.lwb_out_rule (id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1), from_day date NOT NULL);
 INSERT INTO public.lwb_out_rule(id, from_day) VALUES (1, (now() AT TIME ZONE 'Asia/Kolkata' - interval '4 hours')::date) ON CONFLICT (id) DO NOTHING;
+-- Goods delivered before the two-button list went live are not asked: Delivered, the money stays in Outstanding (Mohit,
+-- 28 Dec 2026: "I started today, the old ones are delivered, show them delivered"). Set once, on the first run.
+ALTER TABLE public.lwb_out_rule ADD COLUMN IF NOT EXISTS closed_until timestamptz;
+UPDATE public.lwb_out_rule SET closed_until = now() WHERE id = 1 AND closed_until IS NULL;
 ALTER TABLE public.lwb_out_rule ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.lwb_out_rule FROM PUBLIC, anon, authenticated;
 
@@ -221,13 +225,13 @@ DECLARE
   v_role text := public.lwb_vret_staff();
   v_today date := (now() AT TIME ZONE 'Asia/Kolkata' - interval '4 hours')::date;
   v_day date := coalesce(p_day, v_today);
-  v_from date; v_rows jsonb;
+  v_from date; v_old timestamptz; v_rows jsonb;
 BEGIN
   IF v_role IS NULL THEN
     IF NOT (public.lwb_tally_staff() OR public.lwb_acc_cashier()) THEN RAISE EXCEPTION 'Only Admin, Accounts or the Cashier can see this list'; END IF;
     v_role := 'accounts';
   END IF;
-  SELECT from_day INTO v_from FROM public.lwb_out_rule WHERE id = 1;
+  SELECT from_day, coalesce(closed_until, '-infinity') INTO v_from, v_old FROM public.lwb_out_rule WHERE id = 1;
   WITH o AS (
     SELECT o.id, coalesce((to_jsonb(o) ->> 'created_at')::timestamptz, o.order_date) AS made_at, o.order_no, o.customer_name, o.cash_buyer_name, o.cash_buyer_mobile, o.billed_by,
       upper(btrim(split_part(coalesce(to_jsonb(o) ->> 'transportation',''), '|', 1))) AS tr,
@@ -276,6 +280,7 @@ BEGIN
     SELECT p.*,
       CASE WHEN p.open THEN NOT (p.answer IS NOT NULL AND p.answer <> 'CREDIT' AND p.ans_day >= v_day)
            WHEN upper(coalesce(p.delivery_status,'')) = 'NOT_DELIVERED' AND p.marked_at IS NULL THEN false
+           WHEN coalesce(least(p.marked_at, p.rep_at), p.out_at) < v_old THEN false   -- old: Delivered, rest in Outstanding
            ELSE NOT (p.credit OR (p.paid > 0 AND public.lwb_out_new_money(p.id, p.made_at)) OR (p.amount IS NOT NULL AND p.amount - p.paid <= CASE WHEN p.paid > 0 THEN greatest(0.5, least(500, p.amount * 0.02)) ELSE 0.5 END)) END AS todo
     FROM p)
   SELECT coalesce(jsonb_agg(jsonb_build_object(
