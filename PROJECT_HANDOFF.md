@@ -6,6 +6,13 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Low rate: only a highlight, no Admin OK (28 Dec 2026)
+
+- Mohit (voice): a PO below the min rate must be made and approved as any other PO, only marked as sold at a low rate. LXY-01625 (Rajnigandha, 1 rupee below min) was stopped after "Rajnigandha runs exactly like Coca-Cola" went live the same day; from 21 Dec until then the Sales Head could approve such POs. This ends the 2 Nov Admin rate OK for every brand (Coca-Cola had no min rate set).
+- `lwb_rate_highlight_only_setup.sql`: `lwb_rate_po_route` / `lwb_rate_po_punch` do nothing, `lwb_rate_waiting` is always empty (40 old requests stop waiting, rows kept), a rate below min can be typed on an approved PO; once loading starts only Admin can lower a line below min, as before. If `lwb_cc_rate_limit_setup.sql` or `lwb_rajni_same_flow_setup.sql` runs again, run this after it.
+- `lwb_rate_low(ids)`: red **Low rate −₹** badge next to the party in PO / Sales (Admin, Sales Head), measured against the min rate of the day the PO was made. The ₹ Rate OK button and popup, the "Wait Admin ₹ OK" tag and Approvals > Low rate approval are removed. The red line in PO Entry and Order Review stays.
+- Tests: `tests/cc-rate-limit`, `tests/po-top-row/low-rate.test.mjs` (`SHOTS=<folder>` saves pictures).
+
 ## Out for delivery button on the Accounts pages (28 Dec 2026)
 
 - Mohit (voice): the Cashier must see the Out for delivery button inside Accounts too, not go back to the Dashboard each time.
