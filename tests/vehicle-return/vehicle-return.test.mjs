@@ -14,7 +14,7 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current
 CREATE TABLE public.user_profiles(id uuid primary key,full_name text,role text,active boolean,mobile text);
 CREATE TABLE public.orders(id uuid default gen_random_uuid() primary key,order_no text,order_date timestamptz default now(),customer_name text,
   status text CHECK (status IN ('loaded','invoiced','dispatched','cancelled','approved','transport_allocated')),transportation text default 'DELIVERY',cash_buyer_name text,cash_buyer_mobile text,billed_by text);
-CREATE TABLE public.dispatch_assignments(id uuid default gen_random_uuid() primary key,order_id uuid,vehicle_no text,driver_name text,driver_mobile text,
+CREATE TABLE public.dispatch_assignments(id uuid default gen_random_uuid() primary key,order_id uuid,vehicle_no text,transporter_name text,driver_name text,driver_mobile text,
   loading_completed_at timestamptz default now(),updated_at timestamptz default now());
 CREATE TABLE public.lwb_po_out_delivery(order_id uuid primary key,out_at timestamptz default now());
 CREATE TABLE public.lwb_dtrip(id bigserial primary key,status text,stops uuid[],started_at timestamptz);
@@ -24,7 +24,7 @@ CREATE TABLE public.lwb_admin_order_marks(id uuid default gen_random_uuid() prim
 CREATE TABLE public.lwb_tally_invoices(order_id uuid primary key,invoice_no text,amount numeric,entered_at timestamptz default now());
 CREATE FUNCTION public.lwb_is_cash_sale_party(p text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT upper(btrim(p))='CASH SALE' $$;
 CREATE TABLE public.lwb_tally_payments(order_id uuid,amount numeric,cancelled_at timestamptz,receipt_id uuid,party text,created_by uuid,created_at timestamptz default now());
-CREATE TABLE public.lwb_party_allocs(order_id uuid,amount numeric,cancelled_at timestamptz);
+CREATE TABLE public.lwb_party_allocs(order_id uuid,amount numeric,cancelled_at timestamptz,receipt_id uuid);
 CREATE TABLE public.lwb_gate_returns(id uuid default gen_random_uuid() primary key,order_id uuid,status text);
 CREATE TABLE public.lwb_user_page_access(user_id uuid primary key,hidden text[] not null default '{}',extra text[] not null default '{}');
 CREATE TABLE public.erp_notifications(id bigserial primary key,user_id uuid,title text,message text,notification_type text,order_id uuid,is_read boolean default false);
@@ -43,7 +43,12 @@ await db.query(`insert into user_profiles values($1,'Mohit','admin',true,null),(
   [ids.admin,ids.accounts,ids.manager,ids.driver,ids.cashier,ids.vishal]);
 // Vishal is a Sales Head login with the Cashier page ticked (as on the live database).
 await db.query(`insert into lwb_user_page_access(user_id,extra) values($1,'{accounts-dashboard.html#cash,credit-note.html}'),($2,'{credit-note.html}')`,[ids.vishal,ids.manager]);
+// the live guard on orders.status: only the driver / Admin may set delivered (28 Dec 2026: it stopped the Cashier)
+await db.exec("CREATE FUNCTION public.lwb_active_role() RETURNS text LANGUAGE sql STABLE AS $$ SELECT lower(role) FROM public.user_profiles WHERE id=auth.uid() AND active $$");
+{const g=await readFile(new URL('../../lwb_po_step_roles_setup.sql',import.meta.url),'utf8'),i=g.indexOf('CREATE OR REPLACE FUNCTION public.lwb_orders_step_role_guard()'),e='EXECUTE FUNCTION public.lwb_orders_step_role_guard();';
+  await db.exec(g.slice(i,g.indexOf(e)+e.length))}
 await db.exec(await readFile(new URL('../../lwb_vehicle_return_setup.sql',import.meta.url),'utf8'));
+await db.exec(await readFile(new URL('../../lwb_out_new_money_setup.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../../lwb_payment_delivered_setup.sql',import.meta.url),'utf8'));
 
 async function po(no,{mobile='9537235319',driver='AMBABHAI',vehicle='GJ05CT5991',out=true,trip=false,status='loaded',transportation='DELIVERY'}={}){
@@ -184,6 +189,43 @@ test('day report: every PO that went out needs an answer; paid / credit / not ba
   await as('cashier',`select lwb_pay_delivered(array[$1::uuid],null)`,[b]);r=await day('cashier');assert.deepEqual([rowOf(r,'LXY-702').open,rowOf(r,'LXY-702').todo,rowOf(r,'LXY-702').answer],[false,false,'CREDIT']);
   // a PO that went out today is not part of yesterday's report
   assert.equal((await day('cashier',await D(-1))).rows.length,0);
+});
+test('Self Pickup chosen only as the transporter; paid but a few rupees short',async()=>{
+  await db.query(`update orders set status='cancelled'`);
+  const a=await po('LXY-761'),b=await po('LXY-762'),c=await po('LXY-763'),d=await po('LXY-764'),e=await po('LXY-765');
+  await db.query(`update dispatch_assignments set transporter_name='Self Pickup' where order_id=any($1::uuid[])`,[[a,b]]);
+  for(const [i,m,p] of [[a,23475,23472],[b,1000,0],[c,53535,53305],[d,43105,0],[e,400,0]]){await mkBill(i,m);if(p)await paid0(i,p)}
+  assert.ok(!(await list('admin')).some(x=>x.order_id===a),'not in the payment popup as a vehicle');
+  await as('cashier','select lwb_out_back($1::uuid[])',[[c,d,e]]);
+  assert.deepEqual((await day('cashier')).rows.map(x=>[x.order_no,x.kind,x.open,x.todo]),[['LXY-761','SELF',false,false],['LXY-762','SELF',false,true],['LXY-763','VEH',false,false],['LXY-764','VEH',false,true],['LXY-765','VEH',false,true]]);
+});
+test('part of the money came = no more questions; an old advance on the bill is not that; sales side told at night, once',async()=>{
+  await db.query(`update orders set status='cancelled'`);
+  const a=await po('LXY-771'),b=await po('LXY-772'),c=await po('LXY-773'),e=await po('LXY-774'),h=await po('LXY-775');
+  for(const i of [a,b,c,e,h])await mkBill(i,50000);
+  await as('cashier','select lwb_out_back($1::uuid[])',[[a,b,c,h]]);
+  await paid0(a,20000);                                                              // 20,000 of 50,000
+  const r=async at=>{const id=(await db.query('select gen_random_uuid() i')).rows[0].i;await db.query(`insert into lwb_tally_payments(receipt_id,amount,created_at) values($1,900,now()-$2::interval)`,[id,at]);return id};
+  await db.query('insert into lwb_party_allocs values($1,900,null,$2)',[b,await r('5 days')]);   // left over from an old receipt
+  await db.query(`insert into lwb_tally_payments(order_id,amount) values($1,49800)`,[h]);         // 200 short: not told
+  assert.deepEqual((await day('cashier')).rows.map(x=>[x.order_no,x.todo]),[['LXY-771',false],['LXY-772',true],['LXY-773',true],['LXY-774',true],['LXY-775',false]]);
+  await db.exec(`create table if not exists lwb_sm(order_id uuid,user_id uuid);
+    create or replace function lwb_order_salesmen(p uuid) returns setof uuid language sql stable as $$ select user_id from public.lwb_sm where order_id=p $$;
+    create or replace function lwb_admin_po_makers() returns uuid[] language sql stable as $$ select array['${ids.admin}'::uuid] $$;
+    alter table orders add column if not exists created_by uuid;`);
+  await db.query('update orders set created_by=$2 where id=$1',[c,ids.admin]);           // Admin's own PO
+  await db.query('insert into lwb_sm values($1,$2),($3,$2)',[a,ids.driver,c]);             // (driver id stands in for a salesman)
+  await db.exec(await readFile(new URL('../../lwb_out_sales_night_setup.sql',import.meta.url),'utf8'));
+  await db.query("select set_config('request.jwt.claim.sub','',false)");
+  const night=()=>db.query('select lwb_out_sales_night() n').then(x=>x.rows[0].n);
+  assert.equal(await night(),4);
+  const m=Object.fromEntries((await db.query(`select user_id,title,message from erp_notifications where notification_type='PAYMENT_LEFT_NIGHT'`)).rows.map(x=>[x.user_id,x]));
+  assert.equal(m[ids.driver].message,'SHREE DEV NARAYAN (LXY-771): Rs 20,000 came, Rs 30,000 left. Please talk to the party about the balance.');
+  assert.equal(m[ids.driver].title,'Delivered, Rs 30,000 left from 1 PO');
+  assert.ok(/LXY-773/.test(m[ids.admin].message)&&!/LXY-773/.test(m[ids.manager].message),"Admin's own PO stays with Admin");
+  for(const u of [ids.manager,ids.vishal,ids.admin]){assert.match(m[u].message,/LXY-772/);assert.doesNotMatch(m[u].message,/LXY-77[45]/)}
+  assert.equal(await night(),0,'told once');
+  await assert.rejects(day('driver'),/Only Admin/);
 });
 test('Vehicle back: Delivered, the money is still asked until Collect or Credit',async()=>{
   await db.query(`update orders set status='cancelled'`);
