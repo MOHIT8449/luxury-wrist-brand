@@ -5,6 +5,13 @@
 - Mohit: same rule as Coca-Cola. Since the slip ended (21 Dec) nobody checked the min rate of a Rajnigandha PO; 13 such POs were approved by the Sales Head.
 - `lwb_rajni_rate_ok_setup.sql` redefines `lwb_rate_po_punch`, `lwb_rate_po_route`, `lwb_rate_waiting`, `lwb_rate_approve`: a `direct_out` brand is on the normal check. Run it again after `lwb_cc_rate_limit_setup.sql`, `lwb_rate_approve_loaded_fix.sql` or `lwb_rajni_direct_out_setup.sql`. POs approved earlier are not touched. No page change. Test: `tests/cc-rate-limit`.
 
+## Old POs with the payment collected = Delivered (28 Dec 2026)
+
+- Mohit: POs of earlier days whose payment is already collected must show Delivered by themselves, no button.
+- `lwb_paid_delivered_auto_setup.sql`: `lwb_paid_deliver_sweep()`, once on install and every 10 minutes (cron `lwb_paid_deliver_sweep`). Loaded before today, sent out, bill paid (difference up to Rs 500 and 2% counts, stays in Outstanding), last money after loading. Self Pickup: sent out + paid. Mark = `lwb_admin_order_marks` DELIVERED, `marked_by_role` AUTO, name "Payment received". Today's vehicles are left to the Cashier. After Admin's Undo Delivered a PO is never marked by itself again (`lwb_paid_deliver_skip`).
+- `lwb_out_day`: a PO delivered before the gate pressed Out counts on its real day. On 28 Dec the gate pressed Out for 48 POs delivered 21 to 26 Dec, and the Dashboard list asked for them again.
+- Tests: `tests/vehicle-return/paid-auto.test.mjs`, `vehicle-return.test.mjs`.
+
 ## Payment entered = Delivered (28 Dec 2026)
 
 - Mohit: when the driver is back and the cashier enters the party's payment against the bill, the PO is delivered. No separate step, with or without the app; Delivered first, then settle, in one place.
