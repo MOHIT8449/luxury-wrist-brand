@@ -621,6 +621,7 @@
         return {gb,chk};
       })();
       const tasksRead=safe(C.from("lwb_tasks").select("id,title,due_date,priority,status,assigned_by_name").eq("assigned_to",UID).in("status",["OPEN","IN_PROGRESS"]).order("due_date").limit(300)).then(rows=>rows||[]);
+      const selfRead=safe(C.rpc("lwb_self_load_orders"));
       const completedRead=safe(C.from("dispatch_assignments").select("order_id")
         .gte("loading_completed_at",t+"T00:00:00+05:30").lt("loading_completed_at",shift(t,1)+"T00:00:00+05:30").limit(1000));
       const [orders,vq,gb0,completed]=await Promise.all([loadOrders(),verifyQueue(),safe(C.rpc("lwb_gate_board")),completedRead]);
@@ -638,7 +639,8 @@
         const [r,p]=await Promise.all([safe(C.from("dispatch_assignments").select("id,order_id,loading_manager_id,vehicle_no,driver_name,driver_mobile,assigned_at,loading_completed_at").in("order_id",part)),
           safe(C.from("lwb_order_pickup").select("order_id,godown_user_id,vehicle_no,driver_name").in("order_id",part))]);
         if(r)asg.push(...r);if(p)pick.push(...p)}
-      const mine=new Set(asg.filter(a=>a.loading_manager_id===UID).map(a=>a.order_id).concat(pick.filter(p=>p.godown_user_id===UID).map(p=>p.order_id)));
+      // Rajnigandha: any Godown Manager may load these (lwb_self_load_setup.sql)
+      const mine=new Set((await selfRead||[]).concat(asg.filter(a=>a.loading_manager_id===UID).map(a=>a.order_id),pick.filter(p=>p.godown_user_id===UID).map(p=>p.order_id)));
       const aOf=new Map();for(const a of asg.sort((x,y)=>String(x.id).localeCompare(String(y.id))))aOf.set(a.order_id,a);
       const pOf=new Map(pick.map(p=>[p.order_id,p]));
       const plate=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
