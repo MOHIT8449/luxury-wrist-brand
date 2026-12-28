@@ -2,6 +2,20 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Tasks: own + own team only; small side card for everyone (28 Dec 2026)
+
+- Mohit (voice): a Sales Head saw everybody's tasks on the Dashboard. Each person sees only their own tasks and those of the team below; the Dashboard shows a small card at the side for everyone, as Admin has.
+- `lwb_task_team_scope_setup.sql` (run after `lwb_task_tree_setup.sql` and `lwb_task_work_setup.sql`; if one of them runs again, run this again). Team = Team tree "Reports to" (`lwb_task_boss`), else the salesman's Sales Head (`lwb_salesmen.head_id`), all levels down: `lwb_task_under`. Row access (`lwb_task_visible`), Task Center and the party lists on a task follow it. Only Admin sees all. A task you gave stays visible to you.
+- `lwb_task_tree_head_sales_setup.sql`: Mohit, same day: Admin > Harsh Golakiya > the other two Sales Heads (Vishal, Vinas) and all salesmen. Saved in the same Team tree, so this is the one place for "who is under whom" (`lwb_task_under(user, boss)`).
+- A person with no team set sees only their own. Accounts, Godown Managers and drivers are under nobody until Admin sets "Reports to" in Team tree. Parties with no salesman still show to every Sales Head.
+- `task-side.js`: opens on own tasks, tab "My team" only when there is a team; right column from 1000 px, one strip below that. Admin unchanged.
+- Tests: `tests/task-center/task-team-scope.test.mjs`, `side-card.test.mjs`.
+
+## Out for delivery: two buttons per PO, Payment or Credit (28 Dec 2026)
+
+- Mohit (voice): payment (half or full) or the party did not pay; keep two options. Replaces the "Vehicle back? Yes, back" step below.
+- `cash-out.js`, no SQL change: **Payment** opens the popup (any amount = Delivered). **Credit** on a PO still out asks once, then `lwb_pay_delivered(ids, null)` = Delivered + CREDIT; on a delivered / self pickup PO `lwb_out_answer(CREDIT)` as before. Already paid in full: one **Delivered** button (`lwb_out_back`). **Not back** is a small button in the vehicle header, reasons as before. Accounts sees only Payment.
+
 ## Out for delivery: "Vehicle back?" on every vehicle (28 Dec 2026)
 
 - Mohit (voice): the cashier must confirm for each vehicle that went out whether it is back, with a clear Mark Delivered button.
