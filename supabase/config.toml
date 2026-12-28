@@ -40,3 +40,8 @@ verify_jwt = false
 # lwb_gsync_config). Every Admin action checks the Admin JWT inside the function.
 [functions.lwb-google-contacts]
 verify_jwt = false
+
+# Shared Gate Pass tablet (gate-tablet.html): nobody is logged in there yet, so there is no JWT. The tablet's secret key
+# (Admin adds the tablet) and the 6-digit WhatsApp OTP are checked by the database (lwb_gate_tablet_setup.sql).
+[functions.lwb-gate-tablet]
+verify_jwt = false
