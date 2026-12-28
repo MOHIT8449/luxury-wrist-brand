@@ -186,7 +186,7 @@
       // Outstanding & Ledger for Sales Head (20 Nov 2026) is now the same Ledger & Outstanding page, view only (27 Nov 2026).
       // Head of all sales (Mohit, 28 Dec 2026): payment follow-up of every seller's parties + the 8 PM report to Admin (lwb_payment_head_setup.sql).
       // Admin, and the one Sales Head on top of Team tree (extraPages, flag set by head-sales.js); the database checks again.
-      {t:"Sales Head Report",h:"sales-head.html",i:"check",r:"admin",k:"sales head report harsh responsibility payment follow up outstanding promise date call party answer"},
+      {t:"Sales Head Task",h:"sales-head.html",i:"check",r:"admin",k:"sales head task report harsh payment follow up vehicle driver sales today outstanding promise date call party answer"},
       {t:"Party Call List",h:"party-calls.html",i:"phone",r:"admin manager sales"},
       // Party Mobile Pending (Mohit, 21 Nov 2026): parties without a mobile number; fill here, task closes by itself.
       {t:"Party Mobile Pending",h:"party-mobile.html",i:"phone",r:"admin manager sales",k:"mobile number missing phone party contact fill pending task"},

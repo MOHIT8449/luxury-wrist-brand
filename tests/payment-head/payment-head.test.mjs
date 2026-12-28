@@ -31,7 +31,16 @@ CREATE TABLE public.orders(id uuid primary key default gen_random_uuid(),order_n
 CREATE TABLE public.sales_returns(id uuid primary key default gen_random_uuid(),order_id uuid,return_no text,total_amount numeric,approval_status text,created_at timestamptz default now());
 CREATE TABLE public.lwb_customer_master(id uuid primary key default gen_random_uuid(),customer_name text,mobile text);
 CREATE TABLE public.lwb_party_salesman(customer_id uuid primary key,salesman_id uuid);
-CREATE TABLE public.t_led(entry_date date,entry_kind text,customer_name text,debit numeric,credit numeric,order_no text,created_at timestamptz default now());
+CREATE TABLE public.t_led(entry_date date,entry_kind text,customer_name text,debit numeric,credit numeric,order_no text,created_at timestamptz default now(),company_id uuid);
+CREATE TABLE public.lwb_companies(id uuid primary key,name text,pack_unit text);
+CREATE TABLE public.sku_master(sku_name text,company_id uuid);
+CREATE TABLE public.order_items(order_id uuid,sku_name text,ordered_qty numeric,approved_qty numeric,rate numeric);
+CREATE TABLE public.lwb_vehicles(id uuid primary key default gen_random_uuid(),vehicle_no text,capacity_kg numeric,body_type text,ownership text,is_active boolean default true);
+CREATE TABLE public.lwb_acc_staff(id bigserial primary key,name text,mobile text,alt_mobile text,designation text,active boolean default true,third_party boolean,default_vehicle_id uuid);
+CREATE TABLE public.lwb_pg_attendance(empl_code text,att_date date,status text,status2 text,in_time timestamp);
+CREATE TABLE public.t_veh(j jsonb);
+CREATE FUNCTION public.lwb_pg_code_of(bigint) RETURNS text LANGUAGE sql AS $$ SELECT $1::text $$;
+CREATE FUNCTION public.lwb_vehicle_day(date,date) RETURNS jsonb LANGUAGE sql AS $$ SELECT jsonb_build_object('rows',coalesce(jsonb_agg(j),'[]')) FROM public.t_veh $$;
 CREATE FUNCTION public.lwb_rate_waiting() RETURNS jsonb LANGUAGE sql AS $$ SELECT '[]'::jsonb $$;
 CREATE FUNCTION public.lwb_bill_change_list(int) RETURNS jsonb LANGUAGE sql AS $$ SELECT '[]'::jsonb $$;
 CREATE FUNCTION public.lwb_hired_rate_list() RETURNS jsonb LANGUAGE sql AS $$ SELECT '{"groups":[]}'::jsonb $$;
@@ -44,7 +53,7 @@ CREATE FUNCTION public.lwb_receipt_edit_asks(text,int) RETURNS jsonb LANGUAGE sq
 CREATE FUNCTION public.lwb_rate_ask_head(p_by uuid,p_party text) RETURNS uuid LANGUAGE sql AS $$
   SELECT coalesce((SELECT head_id FROM public.lwb_salesmen WHERE user_id=p_by),
     (SELECT s.head_id FROM public.lwb_customer_master m JOIN public.lwb_party_salesman a ON a.customer_id=m.id JOIN public.lwb_salesmen s ON s.user_id=a.salesman_id WHERE upper(m.customer_name)=upper(p_party) LIMIT 1)) $$;
-CREATE FUNCTION public.lwb_party_ledger_b() RETURNS TABLE(entry_date date,entry_kind text,customer_name text,debit numeric,credit numeric,order_no text,created_at timestamptz) LANGUAGE sql AS $$ SELECT * FROM public.t_led $$;`);
+CREATE FUNCTION public.lwb_party_ledger_b() RETURNS TABLE(entry_date date,entry_kind text,customer_name text,debit numeric,credit numeric,order_no text,created_at timestamptz,company_id uuid) LANGUAGE sql AS $$ SELECT * FROM public.t_led $$;`);
 await db.exec(await rd('lwb_task_auto_links_setup.sql'));
 const sql = await rd('lwb_payment_head_setup.sql');
 await db.exec(sql); await db.exec(sql);
@@ -54,8 +63,10 @@ const as = w => db.query("select set_config('request.jwt.claim.sub',$1,false)", 
 const rpc = async (w, q, a = []) => { await as(w); await db.exec('SET ROLE authenticated'); try { return await one('select ' + q, a); } finally { await db.exec('RESET ROLE'); await as(''); } };
 const day = await one("select to_char((now() at time zone 'Asia/Kolkata')::date,'YYYY-MM-DD')");
 const plus = n => { const d = new Date(day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const bill = (party, amt, ago, po = null) => db.query("insert into t_led values($1,'BILL',$2,$3,0,$4,now()-make_interval(days=>$5))", [plus(-ago), party, amt, po, ago]);
-const pay = (party, amt) => db.query("insert into t_led values($1,'CASH PAYMENT',$2,0,$3,null,now())", [day, party, amt]);
+const CC = id(8), RG = id(9);
+const bill = (party, amt, ago, po = null, co = CC) => db.query("insert into t_led values($1,'BILL',$2,$3,0,$4,now()-make_interval(days=>$5),$6)", [plus(-ago), party, amt, po, ago, co]);
+const pay = (party, amt, co = CC) => db.query("insert into t_led values($1,'CASH PAYMENT',$2,0,$3,null,now(),$4)", [day, party, amt, co]);
+await db.query("insert into lwb_companies values($1,'COCA-COLA','CASE'),($2,'RAJNIGANDHA','BOX')", [CC, RG]);
 const state = async p => (await rpc('h', 'lwb_payment_head_board()')).rows.find(r => r.party === p)?.state;
 const ans = (p, a, d = null, n = null, w = 'h') => rpc(w, 'lwb_payment_head_answer($1,$2,$3,$4)', [p, a, d, n]);
 const sunday = new Date(day + 'T00:00:00Z').getUTCDay() === 0;
@@ -71,7 +82,7 @@ test('Team tree decides the head; the others are refused', async () => {
   assert.equal(await rpc('h', 'lwb_payment_head_me()'), 'HEAD'); assert.equal(await rpc('admin', 'lwb_payment_head_me()'), 'ADMIN');
   for (const w of ['vishal', 'vinas', 'sm', 'acc', '']) {
     assert.equal(await rpc(w, 'lwb_payment_head_me()'), '');
-    for (const q of ['lwb_payment_head_board()', 'lwb_payment_head_past(current_date)', 'lwb_payment_head_send(null)', 'lwb_payment_head_ask()'])
+    for (const q of ['lwb_payment_head_board()', 'lwb_payment_head_past(current_date)', 'lwb_payment_head_send(null)', 'lwb_payment_head_ask()', 'lwb_payment_head_home()', 'lwb_payment_head_sales()', 'lwb_payment_head_move()', "lwb_payment_head_why_save('DRIVER','1','On leave')"])
       await assert.rejects(rpc(w, q), /Only/, w + ' ' + q);
   }
   for (const q of ['lwb_payment_head_rows()', 'lwb_payment_head_data()', "lwb_payment_head_tick('NIGHT')", 'lwb_payment_head_keep(null,null,true)']) await assert.rejects(rpc('h', q), /permission denied/);
@@ -92,6 +103,12 @@ test('board: every seller, oldest unpaid bill, who must be answered', async () =
   assert.ok(!r['PAID CO']);
   assert.deepEqual(b.sum, {due: 46900, parties: 4, got: 50500, paid_by: 2, over30: 9900, over30_n: 2, todo: 2, broken: 0});
   assert.equal(b.rows[0].party, 'RAJ PAN');
+  // Rajnigandha in advance, Coca-Cola due: not due in all, still listed for the brand
+  await bill('Two Co', 4000, 5); await pay('Two Co', 9000, RG);
+  const c = await rpc('h', 'lwb_payment_head_board()'), t = c.rows.find(x => x.party === 'TWO CO');
+  assert.deepEqual([t.state, t.due, t.brands], ['CLEAR', -5000, {[CC]: 4000, [RG]: -9000}]); assert.equal(c.sum.due, 46900); assert.equal(c.sum.parties, 4);
+  assert.deepEqual(c.brands.map(x => [x.name, x.unit]), [['COCA-COLA', 'cs'], ['RAJNIGANDHA', 'IC']]);
+  await db.exec("delete from t_led where customer_name='Two Co'");
 });
 
 test('answers: rules, waiting, broken promise, and payment closes it', async () => {
@@ -109,13 +126,50 @@ test('answers: rules, waiting, broken promise, and payment closes it', async () 
   assert.equal(b.answers.length, 1); assert.equal(b.answers[0].note, 'Rate wrong');
 });
 
+test('sales of the day: person who took the order, brand share, no sale listed, cancelled left out', async () => {
+  await db.query("insert into sku_master values('Coke',$1),('RG Box',$2)", [CC, RG]);
+  const o = (await db.query("insert into orders(order_no,customer_name,sales_person,total_amount,status,created_by) values('S1','Om Sai','Name sm',1000,'pending_approval',$1),('S2','Om Sai','Name sm',500,'cancelled',$1),('S3','Raj Pan',null,0,'approved',$2) returning id", [U.sm, U.vinas])).rows;
+  await db.query("insert into order_items values($1,'coke',10,8,50),($1,'RG Box',2,null,300),($2,'Coke',5,5,100),($3,'RG Box',4,4,0)", o.map(x => x.id));
+  await db.query("update orders set order_date=now()-interval '3 days' where order_no='P1'");
+  const s = await rpc('h', 'lwb_payment_head_sales()'), p = Object.fromEntries(s.people.map(x => [x.name, x]));
+  assert.deepEqual([s.sum.orders, s.sum.amount, s.sum.wait, s.sum.parties], [2, 1000, 1, 2]);
+  assert.deepEqual(s.orders.find(x => x.no === 'S1').brands, {[CC]: {qty: 8, amount: 400}, [RG]: {qty: 2, amount: 600}});
+  assert.deepEqual([p['NAME SM'].amount, p['NAME VINAS'].orders, p['NAME VISHAL'].orders, p['NAME H'].orders], [1000, 1, 0, 0]); assert.ok(!p['NAME ACC']);
+});
+
+test('vehicles and drivers: loaded, delivered, not used, absent, outside; reason only from the head', async () => {
+  const v = (await db.query("insert into lwb_vehicles(vehicle_no,capacity_kg,body_type,ownership) values('GJ05A1',3500,'PICKUP','OWN'),('GJ05B2',1500,'THREE_WHEELER','OWN'),('GJ05F9',5000,'FORKLIFT','OWN'),('GJ07T1',11000,'EICHER','TRANSPORTER') returning id")).rows;
+  await db.query("insert into lwb_acc_staff(name,mobile,designation,third_party,default_vehicle_id) values('Driver One','9800000001','DRIVER',false,$1),('Driver Two','9800000002','DRIVER',null,$2),('Truck Man','9800000003','DRIVER',false,$3)", [v[0].id, v[1].id, v[3].id]);
+  await db.query("insert into lwb_pg_attendance values('1',$1,'Present','Late Commers',$1::date+time '09:20'),('2',$1,'Absent','',null)", [day]);
+  const at = n => plus(n) + 'T06:00:00+00:00', row = x => db.query('insert into t_veh values($1)', [{kind: 'GODOWN', cases: 100, ret_cases: 0, ...x}]);
+  await row({order_no: 'V1', party: 'A', vehicle_key: 'GJ05A1', vehicle_no: 'GJ05A1', driver_name: 'driver  one', kg: 2000, loaded_at: at(0), mark_delivered: day, ret_cases: 50});
+  await row({order_no: 'V2', party: 'B', vehicle_key: 'GJ05A1', vehicle_no: 'GJ05A1', driver_mobile: '919800000001', driver_name: 'One', kg: 1000, loaded_at: at(0)});
+  await row({order_no: 'V3', party: 'C', vehicle_key: 'GJ07T1', vehicle_no: 'GJ07T1', driver_name: 'Truck Man', kg: 5000, loaded_at: at(-2), report: 'DELIVERED', reported_at: at(0)});
+  await row({order_no: 'V4', party: 'D', vehicle_key: 'GJ07T1', vehicle_no: 'GJ07T1', driver_name: 'Truck Man', kg: 9000, loaded_at: at(-3), mark_delivered: plus(-1)});
+  await row({order_no: 'V5', party: 'E', kind: 'SELF', vehicle_key: 'X', vehicle_no: 'X', kg: 300, loaded_at: at(0), mark_delivered: day});
+  const m = await rpc('h', 'lwb_payment_head_move()'), V = Object.fromEntries(m.vehicles.map(x => [x.no, x])), D = Object.fromEntries(m.drivers.map(x => [x.name, x]));
+  assert.deepEqual(Object.keys(V).sort(), ['GJ05A1', 'GJ05B2', 'GJ07T1']);
+  assert.deepEqual([V.GJ05A1.load_kg, V.GJ05A1.load_n, V.GJ05A1.done_kg, V.GJ05A1.done_cs, V.GJ05A1.out_n], [3000, 2, 1000, 50, 1]);
+  assert.deepEqual([V.GJ07T1.load_kg, V.GJ07T1.done_kg, V.GJ07T1.own], [0, 5000, false]);
+  assert.deepEqual([D['Driver One'].load_n, D['Driver One'].att, D['Driver Two'].att.status, D['Truck Man'].own], [2, {status: 'Present', in: '09:20', late: true}, 'Absent', false]);
+  assert.deepEqual([m.sum.own, m.sum.own_worked, m.sum.outside, m.sum.drivers, m.sum.drivers_worked, m.sum.absent, m.sum.v_no_why, m.sum.d_no_why, m.sum.self_n], [2, 1, 1, 2, 1, 1, 1, 1, 1]);
+  await assert.rejects(rpc('admin', "lwb_payment_head_why_save('VEHICLE','GJ05B2','In repair')"), /Only the head/);
+  await assert.rejects(rpc('h', "lwb_payment_head_why_save('VEHICLE','NOPE','In repair')"), /Not found/); await assert.rejects(rpc('h', "lwb_payment_head_why_save('VEHICLE','GJ05B2',' ')"), /Write the reason/);
+  await rpc('h', "lwb_payment_head_why_save('VEHICLE','GJ05B2','No load')"); await rpc('h', "lwb_payment_head_why_save('VEHICLE','GJ05B2','In repair')");
+  const h = await rpc('admin', 'lwb_payment_head_home()');
+  assert.equal(h.move.v_no_why, 0); assert.equal(h.sales.amount, 1000); assert.ok(h.sum && !h.rows);
+  const y = await rpc('h', 'lwb_payment_head_move($1)', [plus(-1)]), t = y.vehicles.find(x => x.no === 'GJ07T1');
+  assert.deepEqual([t.done_kg, t.out_n, y.vehicles.find(x => x.no === 'GJ05B2').why], [9000, 1, null], 'yesterday: one delivered, one still out');
+});
+
 test('report: sent once a day to Admin, kept, 8 PM does not repeat it; Admin reminder', async () => {
   await bill('Late Co', 20000, 45);
   const r = await rpc('h', 'lwb_payment_head_send($1)', ['Party out of town']); assert.deepEqual(r, {answers: 1, not_answered: 1});
   const n = (await db.query("select user_id,title,message from erp_notifications where notification_type='PAYMENT_HEAD_REPORT'")).rows;
-  assert.equal(n.length, 1); assert.equal(n[0].user_id, U.admin); assert.equal(n[0].title, 'Payment report from Name h'); assert.match(n[0].message, /Not answered: 1\./);
+  assert.equal(n.length, 1); assert.equal(n[0].user_id, U.admin); assert.equal(n[0].title, 'Sales Head report from Name h'); assert.match(n[0].message, /Not answered: 1\. Sales .*1,000.*Loaded 3.0 T, delivered 6.0 T\. Own vehicles used: 1 of 2\./);
   const past = await rpc('admin', 'lwb_payment_head_past($1)', [day]);
   assert.equal(past.note, 'Party out of town'); assert.equal(past.data.missed[0].party, 'LATE CO'); assert.equal(past.by_itself, false);
+  assert.deepEqual(past.data.idle.map(x => [x.kind, x.name, x.why, x.absent]), [['Vehicle', 'GJ05B2', 'In repair', false], ['Driver', 'Driver Two', null, true]]); assert.equal(past.data.sales.sum.amount, 1000);
   assert.equal(await one("select lwb_payment_head_tick('NIGHT')"), sunday ? 'off' : 'sent');
   assert.equal((await rpc('admin', 'lwb_payment_head_ask()')).asked, 1); await assert.rejects(rpc('admin', 'lwb_payment_head_ask()'), /last 30 minutes/);
   assert.equal(await one("select user_id from erp_notifications where notification_type='PAYMENT_HEAD_ASK'"), U.h);
@@ -125,7 +179,7 @@ test('timer: not sent = goes by itself and says so; morning reminder; the login 
   await db.exec('delete from lwb_payment_head_report; delete from erp_notifications');
   await as(''); assert.equal(await one("select lwb_payment_head_tick('NIGHT')"), 'done');
   assert.equal(await one('select by_itself from lwb_payment_head_report'), true);
-  assert.equal(await one("select title from erp_notifications"), 'Name h did not send the payment report');
+  assert.equal(await one("select title from erp_notifications"), 'Name h did not send the report');
   assert.equal(await one("select lwb_payment_head_tick('MORNING')"), 'done');
   assert.match(await one("select title from erp_notifications where notification_type='PAYMENT_HEAD_ASK'"), /1 to call today/);
   assert.equal(await one("select coalesce(auth.uid()::text,'')"), '');

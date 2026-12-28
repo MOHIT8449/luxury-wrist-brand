@@ -146,7 +146,7 @@
       ["Party call list","phone","party-calls.html","call"],
       ["My sales","chart","my-sales.html","sale"]]],
     ["pay","Payments",[
-      ["Sales Head report","list","sales-head.html","sales head payment follow up promise outstanding report"],
+      ["Sales Head task","list","sales-head.html","sales head payment follow up promise outstanding report"],
       ["Receive payment","rupee",AB+"?v=out&pay=1","receive payment party collection jama",[AB]],
       ["Receive payment","rupee",AD+"?new=PAY","receive payment party collection jama",["!"+AB,AD]],
       ["Cash in","cin",AD+"?new=IN","cash in entry jama",ACC],

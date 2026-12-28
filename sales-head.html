@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="erp-fit.js"></script>
-<title>My Responsibility | Luxury Wrist Brand ERP</title>
+<title>Sales Head Task | Luxury Wrist Brand ERP</title>
 <script src="vendor/supabase-js-2.119.0.js"></script>
 <style>
 :root{--navy:#132843;--blue:#235695;--line:#dde5f0;--bg:#f1f5fb;--mute:#58708b;--red:#a32020;--green:#11643c}
@@ -42,6 +42,18 @@ select,input{min-height:40px;border:1px solid #b9c7d8;border-radius:9px;padding:
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.col{display:contents}.rep{order:-1}}
 @media(max-width:640px){main{padding:10px 10px 96px}.sum{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sum div{padding:9px 11px}.sum b{font-size:19px}
 .acts>*{flex:1;padding:0 6px}.form .q{grid-template-columns:repeat(2,minmax(0,1fr))}.top{align-items:flex-start}}
+.icons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.icons a{display:flex;gap:13px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px 14px;color:#142841;text-decoration:none;min-width:0}
+.icons a:hover{border-color:var(--navy)}.icons i{flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:14px;color:#fff}.icons svg{width:26px;height:26px}
+.icons span{min-width:0}.icons em{display:block;font-style:normal;font-weight:bold;font-size:15px}.icons b{display:block;font-size:21px;line-height:1.3}.icons small{display:block;color:var(--mute);font-size:12.5px}.icons small.r{color:var(--red);font-weight:bold}
+.tabs4{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-bottom:12px;max-width:760px}
+.tabs4 a{text-align:center;padding:10px 4px;border:1px solid #b9c7d8;border-radius:9px;background:#fff;color:#183450;font-weight:bold;font-size:13px;text-decoration:none;overflow:hidden;text-overflow:ellipsis}.tabs4 a.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.two{display:flex;gap:18px;text-align:right}.two span{color:var(--mute);font-size:12px}.two b{display:block;font-size:16px;color:#142841;white-space:nowrap}.two .g b{color:var(--green)}.two .z b{color:#93a3b6}
+.p.tap{cursor:pointer}.sub{margin-top:8px;border-top:1px dashed #c5d2e2;padding-top:6px}.sub div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:13px}.sub div>span:last-child{white-space:nowrap}
+.why{display:flex;gap:7px;margin-top:8px}.why select{flex:1 1 0;width:0}.why input{flex:1 1 0;width:0}
+@media(max-width:860px){.icons{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.icons{gap:9px}.icons a{flex-direction:column;align-items:flex-start;gap:9px;padding:13px 12px}.icons i{width:46px;height:46px}.icons b{font-size:19px}.tabs4{gap:5px;grid-template-columns:1fr 1.7fr 1fr 1.1fr 1fr}.tabs4 a{font-size:11.5px;padding:10px 2px}.two{gap:12px}}
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
@@ -49,10 +61,13 @@ select,input{min-height:40px;border:1px solid #b9c7d8;border-radius:9px;padding:
 </head>
 <body class="lwb-v2">
 <main>
-<div class="top"><div><h1 id="title">My responsibility</h1><small id="sub">Payment follow-up of every party, whoever made the sale</small></div>
-<div class="tools"><select id="day" aria-label="Report day" hidden></select><button id="refresh" type="button">Refresh</button></div></div>
+<div class="top"><div><h1 id="title">Task</h1><small id="sub"></small></div>
+<div class="tools"><select id="day" aria-label="Report day" hidden></select><input type="date" id="date" aria-label="Day" hidden><button id="refresh" type="button">Refresh</button></div></div>
+<nav class="tabs4" id="tabs" hidden></nav>
 <div id="message">Connecting to ERP...</div>
+<div class="icons" id="icons" hidden></div>
 <div class="sum" id="sum"></div>
+<div class="chips" id="chips" hidden></div>
 <div class="cols" id="cols"></div>
 </main>
 <script>
@@ -81,7 +96,7 @@ function tag(r){
  if(r.state==="WAIT")return '<span class="tag g">'+esc(said(r))+"</span>";
  return r.answer&&r.state==="ASK"?'<span class="tag">Last: '+esc(said(r))+"</span>":"";
 }
-const meta=r=>[r.age==null?"":r.age===0?"Today's bill":r.age+(r.age===1?" day":" days"),r.seller||"Seller not set",num(r.promises)>1?r.promises+" promises in 60 days":""].filter(Boolean).join(" · ");
+const meta=r=>[r.age==null?"":r.age===0?"Today's bill":r.age+(r.age===1?" day":" days"),r.seller||"Seller not set",num(r.promises)>1?r.promises+" promises in 60 days":"",r.rest&&Math.abs(r.rest)>1?(r.rest>0?"other brand "+rs(r.rest)+" due":"other brand "+rs(-r.rest)+" in advance"):""].filter(Boolean).join(" · ");
 function form(r){
  return '<div class="form"><div class="q">'+ANS.map(([k,t])=>'<button type="button" data-pick="'+k+'" class="'+(pick===k?"on":"")+'">'+t+"</button>").join("")+"</div>"+
   (pick?'<div class="r">'+(pick==="PROMISE"?'<input type="date" id="fd" aria-label="Payment day" min="'+B.today+'" max="'+plus(B.today,60)+'" value="'+plus(B.today,1)+'">':"")+
@@ -100,40 +115,119 @@ const card=(t,n,body,c)=>'<div class="box'+(c||"")+'"><div class="ch"><h2>'+t+"<
 const answers=list=>card("Answers given",list.length,list.length?list.map(a=>'<div class="p"><div class="p1"><div><div class="n">'+esc(a.party)+'</div><div class="m">'+esc(said(a))+(a.note?" · "+esc(a.note):"")+'</div></div><span class="a">'+rs(a.due)+"</span></div></div>").join(""):'<div class="empty">No answer saved yet.</div>');
 function sums(s){
  el("sum").innerHTML='<div><span>Outstanding</span><b>'+big(s.due)+"</b><small>"+s.parties+" parties, all sellers</small></div>"+
-  '<div class="ok"><span>Collected</span><b>'+big(s.got)+"</b><small>from "+s.paid_by+(s.paid_by===1?" party":" parties")+"</small></div>"+
+  '<div class="ok"><span>Collected today</span><b>'+big(s.got)+"</b><small>from "+s.paid_by+(s.paid_by===1?" party":" parties")+"</small></div>"+
   '<div class="'+(s.todo?"bad":"ok")+'"><span>Not answered</span><b>'+s.todo+"</b><small>"+(s.broken?s.broken+(s.broken===1?" promise":" promises")+" not kept":"15 days or more, or promised")+"</small></div>"+
   '<div class="'+(num(s.over30)?"bad":"ok")+'"><span>Over 30 days</span><b>'+big(s.over30)+"</b><small>"+s.over30_n+(s.over30_n===1?" party":" parties")+"</small></div>";
 }
-function bySeller(){
- const m=new Map();B.rows.forEach(r=>{const k=r.seller||"Seller not set";const x=m.get(k)||{n:0,due:0};x.n++;x.due+=num(r.due);m.set(k,x)});
+function bySeller(rows){
+ const m=new Map();rows.forEach(r=>{const k=r.seller||"Seller not set";const x=m.get(k)||{n:0,due:0};x.n++;x.due+=num(r.due);m.set(k,x)});
  return card("Outstanding by seller",m.size,[...m].sort((a,b)=>b[1].due-a[1].due).map(([k,x])=>'<div class="p"><div class="p1"><div><div class="n">'+esc(k)+'</div><div class="m">'+x.n+(x.n===1?" party":" parties")+'</div></div><span class="a">'+big(x.due)+"</span></div></div>").join("")||'<div class="empty">Nothing due.</div>');
 }
-function render(){
- const head=B.head&&B.head.name||"";
- el("title").textContent=B.me==="HEAD"?"My responsibility":"Report from "+(head||"the head of all sales");
+const PAGES=[["outstanding","Outstanding"],["sales","Sales"],["vehicle","Vehicle"],["driver","Driver"]];
+const PAGE=(PAGES.find(x=>x[0]===new URLSearchParams(location.search).get("p"))||[""])[0];
+const ICON={outstanding:["#b3261e",'<path d="M6 4h12M6 9h12M6 4c8 0 8 9 0 9l9 7"/>'],sales:["#11643c",'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'],
+ vehicle:["#235695",'<path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>'],driver:["#c2570c",'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3.5-7 8-7s8 2 8 7"/>']};
+const t1=kg=>(num(kg)/1000).toFixed(1)+" T";
+const plural=(n,w)=>n+" "+(n===1?w:w==="party"?"parties":w+"s");
+let S=null,M=null,brand="",openK="";
+const tile=(c,t,v,s)=>'<div class="'+c+'"><span>'+t+"</span><b>"+v+"</b><small>"+s+"</small></div>";
+function icons(h){
+ const s=h.sum,a=h.sales,m=h.move||{},idle=num(m.own)-num(m.own_worked),off=num(m.drivers)-num(m.drivers_worked);
+ const V={outstanding:[big(s.due),s.todo?s.todo+" to answer":plural(s.parties,"party"),s.todo],sales:[big(a.amount),plural(a.orders,"order")+" today",0],
+  vehicle:[t1(m.load_kg)+" loaded",idle?idle+" of "+m.own+" not used":"All "+num(m.own)+" used",idle],driver:[num(m.drivers_worked)+" of "+num(m.drivers)+" worked",m.absent?m.absent+" absent":off?off+" no delivery":"None absent",m.absent]};
+ return PAGES.map(([k,n])=>'<a href="sales-head.html?p='+k+'" data-icon="'+k+'"><i style="background:'+ICON[k][0]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICON[k][1]+"</svg></i><span><em>"+n+"</em><b>"+V[k][0]+'</b><small class="'+(V[k][2]?"r":"")+'">'+V[k][1]+"</small></span></a>").join("");
+}
+// ---- first page: 4 icons + the report
+function home(){
+ const head=B.head.name;
+ el("sub").textContent=past?"Report of "+dt(past.day):"Outstanding, sales, vehicles and drivers of today";
+ el("icons").hidden=false;
+ const D=past?past.data:null;
+ el("icons").innerHTML=icons(D?{sum:D.sum,sales:D.sales.sum,move:D.move}:{sum:B.sum,sales:B.sales,move:B.move});
  if(past){
-  sums(past.data.sum);
-  el("cols").innerHTML='<div class="col">'+card("Not answered",past.data.missed.length,past.data.missed.map(r=>party(r,false)).join("")||'<div class="empty">Every party was answered.</div>')+'</div><div class="col">'+
-   card("Report of "+esc(dt(past.day)),past.by_itself?'<span class="tag r">Not sent by '+esc(past.head_name)+"</span>":"Sent "+esc(tm(past.at)),'<div class="p">'+(past.note?esc(past.note):'<span class="m">No note.</span>')+"</div>")+answers(past.data.answers)+"</div>";
+  el("cols").innerHTML='<div class="col">'+card("Report of "+esc(dt(past.day)),past.by_itself?'<span class="tag r">Not sent by '+esc(past.head_name)+"</span>":"Sent "+esc(tm(past.at)),'<div class="p">'+(past.note?esc(past.note):'<span class="m">No note.</span>')+"</div>"," rep")+
+   card("Parties not answered",D.missed.length,D.missed.map(r=>party(r,false)).join("")||'<div class="empty">Every party was answered.</div>')+'</div><div class="col">'+
+   card("Sales by seller",big(D.sales.sum.amount),D.sales.people.map(x=>'<div class="p"><div class="p1"><div><div class="n">'+esc(x.name)+'</div><div class="m">'+(x.orders?plural(x.orders,"order"):"No sale")+'</div></div><span class="a">'+rs(x.amount)+"</span></div></div>").join(""))+
+   card("Did no work",D.idle.length,D.idle.map(x=>'<div class="p"><div class="p1"><div class="n">'+esc(x.name)+'</div><span class="m">'+x.kind+(x.absent?" · Absent":"")+'</span></div><div class="m">'+(x.why?esc(x.why):'<span class="tag r">No reason given</span>')+"</div></div>").join("")||'<div class="empty">Every vehicle and driver worked.</div>')+answers(D.answers)+"</div>";
   return;
  }
- sums(B.sum);
- const todo=B.rows.filter(r=>TODO.includes(r.state)),rest=B.rows.filter(r=>!TODO.includes(r.state)),R=B.report;
+ const R=B.report,todo=B.sum.todo,mv=B.move||{},left=[todo?plural(todo,"party"):"",mv.v_no_why?plural(mv.v_no_why,"vehicle"):"",mv.d_no_why?plural(mv.d_no_why,"driver"):""].filter(Boolean).join(", ");
  const status=R?(R.by_itself?'<span class="tag r">Not sent by '+esc(head)+"</span>":'<span class="tag g">Sent '+esc(tm(R.at))+"</span>"):"Due by 8 PM";
- const send=card("Today's report",status,B.me==="HEAD"?'<div class="send"><div class="r"><input type="text" id="note" maxlength="500" placeholder="Note for Admin (optional)" value="'+esc(R&&R.note||"")+'"><button type="button" class="go" id="send">'+(R?"Send again":"Send to Admin")+"</button></div><p>"+
-   (todo.length?todo.length+(todo.length===1?" party":" parties")+" without an answer will show in red to Admin.":"Every party is answered.")+"</p></div>":
-  '<div class="send">'+(R&&R.note?"<div>"+esc(R.note)+"</div>":"")+(todo.length?'<button type="button" class="main" id="ask">Remind '+esc(head)+" ("+todo.length+")</button>":"<p>Every party is answered.</p>")+"</div>"," rep");
+ el("cols").innerHTML='<div class="col">'+card("Today's report",status,B.me==="HEAD"?'<div class="send"><div class="r"><input type="text" id="note" maxlength="500" placeholder="Note for Admin (optional)" value="'+esc(R&&R.note||"")+'"><button type="button" class="go" id="send">'+(R?"Send again":"Send to Admin")+"</button></div><p>"+
+   (left?"Still without an answer: "+left+". These show in red to Admin.":"Everything is answered.")+"</p></div>":
+  '<div class="send">'+(R&&R.note?"<div>"+esc(R.note)+"</div>":"")+(left?"<p>Still without an answer: "+left+".</p>":"<p>Everything is answered.</p>")+(todo?'<button type="button" class="main" id="ask">Remind '+esc(head)+"</button>":"")+"</div>"," rep")+"</div>";
+}
+// ---- Outstanding
+const chipRow=list=>{el("chips").hidden=false;el("chips").innerHTML=list.map(([k,t])=>'<button type="button" data-brand="'+esc(k)+'" class="'+(brand===k?"on":"")+'">'+esc(t)+"</button>").join("")};
+function outstanding(){
+ const own=B.rows.filter(r=>r.state!=="CLEAR"),owe=k=>B.rows.reduce((s,r)=>s+Math.max(0,num((r.brands||{})[k])),0),none=owe("");
+ chipRow([["","All brands"]].concat(B.brands.map(b=>[b.id,b.name+"  "+big(owe(b.id))])).concat(none>1?[["-","Brand not set  "+big(none)]]:[]));
+ const key=brand==="-"?"":brand,rows=brand?B.rows.filter(r=>num((r.brands||{})[key])>1).map(r=>({...r,due:num(r.brands[key]),rest:num(r.due)-num(r.brands[key])})).sort((a,b)=>b.due-a.due):own;
+ const todo=rows.filter(r=>TODO.includes(r.state)),rest=rows.filter(r=>!TODO.includes(r.state));
+ if(brand){const d=rows.reduce((s,r)=>s+r.due,0),o=rows.filter(r=>r.age>30);el("sum").innerHTML=tile("","Outstanding",big(d),plural(rows.length,"party"))+tile(todo.length?"bad":"ok","To answer",todo.length,big(todo.reduce((s,r)=>s+r.due,0)))+tile(o.length?"bad":"ok","Over 30 days",big(o.reduce((s,r)=>s+r.due,0)),plural(o.length,"party"))}
+ else sums(B.sum);
  el("cols").innerHTML='<div class="col">'+card(B.me==="HEAD"?"Answer today":"Not answered",todo.length,todo.map(r=>party(r,true)).join("")||'<div class="empty">Every party is answered.</div>')+
-  card("Other parties with money due",rest.length,(all?rest:rest.slice(0,10)).map(r=>party(r,B.me==="HEAD"&&r.due>1000)).join("")+(!all&&rest.length>10?'<div class="send"><button type="button" id="all">Show all '+rest.length+" parties</button></div>":"")||'<div class="empty">Nothing else is due.</div>')+'</div><div class="col">'+send+answers(B.answers)+bySeller()+"</div>";
+  card("Other parties with money due",rest.length,(all?rest:rest.slice(0,10)).map(r=>party(r,B.me==="HEAD"&&r.due>1000&&r.state!=="CLEAR")).join("")+(!all&&rest.length>10?'<div class="send"><button type="button" id="all">Show all '+rest.length+" parties</button></div>":"")||'<div class="empty">Nothing else is due.</div>')+'</div><div class="col">'+bySeller(rows)+answers(B.answers)+"</div>";
+}
+// ---- Sales of a day
+const unit=id=>(S.brands.find(b=>b.id===id)||{unit:"cs"}).unit;
+const qty=os=>{const q={};os.forEach(o=>Object.entries(o.brands).forEach(([k,v])=>{if(!brand||k===brand){const u=unit(k);q[u]=(q[u]||0)+num(v.qty)}}));return Object.entries(q).map(([u,n])=>Math.round(n).toLocaleString("en-IN")+" "+u).join(" · ")};
+const amt=o=>brand?num((o.brands[brand]||{}).amount):num(o.amount);
+function sales(){
+ chipRow([["","All brands"]].concat(S.brands.map(b=>[b.id,b.name+"  "+big(S.orders.reduce((s,o)=>s+num((o.brands[b.id]||{}).amount),0))])));
+ const os=S.orders.filter(o=>!brand||o.brands[brand]),sum=l=>l.reduce((s,o)=>s+amt(o),0),wait=os.filter(o=>o.wait);
+ el("sum").innerHTML=tile("ok","Sales",big(sum(os)),qty(os)||"No sale")+tile("","Orders",os.length,plural(new Set(os.map(o=>o.party)).size,"party"))+tile("","Sellers with a sale",new Set(os.map(o=>o.person)).size,"of "+S.people.length)+tile(wait.length?"bad":"ok","Not approved yet",wait.length,big(sum(wait))+", in the total");
+ const list=S.people.map(p=>({...p,os:os.filter(o=>o.person===p.name)})).map(p=>({...p,a:sum(p.os)})).sort((a,b)=>b.a-a.a||a.name.localeCompare(b.name));
+ el("cols").innerHTML='<div class="col">'+card("Who sold how much",big(sum(os)),list.map(p=>'<div class="p'+(p.os.length?" tap":"")+'" data-k="'+esc(p.name)+'"><div class="p1"><div><div class="n">'+esc(p.name)+'</div><div class="m">'+(p.role==="manager"?"Sales Head · ":p.role==="sales"?"Salesman · ":"")+(p.os.length?plural(p.os.length,"order")+" · "+qty(p.os):'<span class="tag r">No sale</span>')+'</div></div><span class="a">'+rs(p.a)+"</span></div>"+
+   (openK===p.name?'<div class="sub">'+p.os.map(o=>"<div><span>"+esc(o.party)+' <span class="m">'+esc(o.no)+(o.wait?" · not approved":"")+"</span></span><span>"+(amt(o)?rs(amt(o)):"Rate not set")+"</span></div>").join("")+"</div>":"")+"</div>").join(""))+'</div><div class="col">'+
+  card("By brand","",S.brands.map(b=>{const l=S.orders.filter(o=>o.brands[b.id]);return '<div class="p"><div class="p1"><div><div class="n">'+esc(b.name)+'</div><div class="m">'+plural(l.length,"order")+" · "+Math.round(l.reduce((s,o)=>s+num(o.brands[b.id].qty),0)).toLocaleString("en-IN")+" "+b.unit+'</div></div><span class="a">'+rs(l.reduce((s,o)=>s+num(o.brands[b.id].amount),0))+"</span></div></div>"}).join(""))+"</div>";
+}
+// ---- Vehicles / drivers of a day
+const WHY={VEHICLE:["No load for it","In repair","No driver","Driver absent"],DRIVER:["On leave","Did not inform","No load","No vehicle"]};
+const BODY={PICKUP:"Pickup",THREE_WHEELER:"Three wheeler",EICHER:"Eicher",TRUCK:"Truck"};
+const work=x=>x.load_n+x.done_n+x.out_n+x.given_n;
+function mover(x,isV){
+ const k=x.k,kind=isV?"VEHICLE":"DRIVER",idle=!work(x),a=x.att,abs=a&&/^absent/i.test(a.status||"");
+ const info=isV?[BODY[x.body],x.cap?t1(x.cap)+" capacity":"",x.drove||x.fixed||"No fixed driver"]:[x.drove||x.fixed||"No fixed vehicle",a?(abs?(idle?"":"Punch shows absent"):a.in?"In "+a.in+(a.late?" (late)":""):a.status):x.own?"No punch":"Outside driver"];
+ const tags=(idle?(abs?'<span class="tag r">Absent</span> ':'<span class="tag r">'+(isV?"Not used":"No delivery")+"</span> "):"")+(x.out_n?'<span class="tag o">'+x.out_n+" not delivered yet</span> ":"")+(x.given_n?'<span class="tag">'+x.given_n+" to load</span> ":"")+(x.nokg?'<span class="tag">Weight not set on '+plural(x.nokg,"PO")+"</span> ":"");
+ const ps=M.rows.filter(r=>(isV?r.vk:r.dk)===k);
+ return '<div class="p'+(ps.length?" tap":"")+'" data-k="'+esc(k)+'"><div class="p1"><div><div class="n">'+esc(x[isV?"no":"name"])+'</div><div class="m">'+esc(info.filter(Boolean).join(" · "))+'</div></div><div class="two"><span class="'+(num(x.load_kg)?"":"z")+'"><b>'+t1(x.load_kg)+"</b>"+plural(x.load_n,"PO")+' loaded</span><span class="'+(num(x.done_kg)?"g":"z")+'"><b>'+t1(x.done_kg)+"</b>"+plural(x.done_n,"PO")+" delivered</span></div></div>"+(tags||x.why?'<div class="m">'+tags+(x.why?esc(x.why):"")+"</div>":"")+
+  (idle&&x.own&&B.me==="HEAD"&&M.day===B.today?'<div class="why"><select data-why="'+kind+'" aria-label="Reason"><option value="">'+(x.why?"Change reason":"Why?")+"</option>"+WHY[kind].map(w=>"<option>"+w+"</option>").join("")+'<option value="*">Other reason</option></select></div>':"")+
+  (openK===k?'<div class="sub">'+ps.map(r=>"<div><span>"+esc(r.party)+' <span class="m">'+esc(r.no)+"</span></span><span>"+(num(r.kg)?t1(r.kg):Math.round(num(r.cs))+" cs / IC")+" · "+(r.done?"Delivered":r.out?"Not delivered yet":r.load?"Loaded":"To load")+"</span></div>").join("")+"</div>":"")+"</div>";
+}
+function move(isV){
+ const m=M.sum,l=isV?M.vehicles:M.drivers,own=l.filter(x=>x.own),out=l.filter(x=>!x.own),idle=own.filter(x=>!work(x)),busy=own.filter(work);
+ el("sum").innerHTML=tile("","Loaded",t1(m.load_kg),plural(m.load_n,"PO"))+tile("ok","Delivered",t1(m.done_kg),plural(m.done_n,"PO"))+
+  (isV?tile(idle.length?"bad":"ok","Own vehicles used",busy.length+" of "+own.length,idle.length?idle.length+" not used":"None left idle")+tile("","Outside vehicles",m.outside,m.out_n?plural(m.out_n,"PO")+" not delivered yet":"Nothing left out")
+   :tile(idle.length?"bad":"ok","Own drivers worked",busy.length+" of "+own.length,idle.length?idle.length+" no delivery":"All worked")+tile(m.absent?"bad":"ok","Absent",m.absent,"from the punch machine"));
+ const w=isV?"vehicles":"drivers",c=(t,a,e)=>card(t,a.length,a.map(x=>mover(x,isV)).join("")||'<div class="empty">'+e+"</div>");
+ el("cols").innerHTML='<div class="col">'+c("Own "+w+" that worked",busy,"No own "+(isV?"vehicle":"driver")+" has worked yet.")+'</div><div class="col">'+c(isV?"Own vehicles not used":"Own drivers with no delivery",idle,"None.")+c("Outside "+w,out,"None.")+
+  (isV&&m.self_n+m.direct_n?card("Not on our vehicles","",[["Self pickup",m.self_n,m.self_kg],["Company truck, direct",m.direct_n,m.direct_kg]].filter(x=>x[1]).map(x=>'<div class="p"><div class="p1"><div><div class="n">'+x[0]+'</div><div class="m">'+plural(x[1],"PO")+' delivered</div></div><span class="a">'+t1(x[2])+"</span></div></div>").join("")):"")+"</div>";
+}
+function render(){
+ const name=(PAGES.find(x=>x[0]===PAGE)||[])[1];
+ el("title").textContent=name||(B.me==="HEAD"?"Today's Task":"Sales Head Task: "+B.head.name);
+ if(!PAGE)return home();
+ el("sub").textContent={outstanding:"Every party with payment due, whoever made the sale",sales:"Orders taken on the day, by the person who took them",vehicle:"Loaded and delivered on the day, vehicle-wise",driver:"Loaded and delivered on the day, driver-wise"}[PAGE];
+ if(PAGE==="outstanding")outstanding();else if(PAGE==="sales")sales();else move(PAGE==="vehicle");
 }
 async function load(keep){
  if(!keep)message("Loading...");
- const r=await db.rpc("lwb_payment_head_board");
- if(r.error){message("Could not load: "+err(r.error),"error");return false}
- B=r.data;past=null;
+ const day=el("date").value||null,get=async(fn,p)=>{const r=await db.rpc(fn,p);if(r.error)throw r.error;return r.data};
+ try{
+  if(PAGE==="outstanding")B=await get("lwb_payment_head_board");
+  else if(!PAGE)B=await get("lwb_payment_head_home");
+  else{
+   const [me,d]=await Promise.all([get("lwb_payment_head_me"),get(PAGE==="sales"?"lwb_payment_head_sales":"lwb_payment_head_move",{p_day:day})]);
+   B={me,head:{},days:[],today:B&&B.today||d.day};if(PAGE==="sales")S=d;else M=d;
+   el("date").hidden=false;el("date").max=B.today;el("date").value=d.day;
+  }
+ }catch(e){message("Could not load: "+err(e),"error");return false}
+ past=null;
  try{if(B.me==="HEAD")localStorage.setItem("lwbHeadSales",(await db.auth.getUser()).data.user.id)}catch(e){}
- const d=el("day");d.hidden=!B.days.length;d.innerHTML='<option value="">Today</option>'+B.days.map(x=>'<option value="'+x+'">'+esc(dt(x))+"</option>").join("");
- if(!B.head){el("sum").innerHTML="";el("cols").innerHTML="";message("No head of all sales is set. In Tasks > Team tree, set the other Sales Heads to report to one Sales Head.","error");return false}
+ el("tabs").hidden=!PAGE;el("tabs").innerHTML='<a href="sales-head.html">‹ Task</a>'+PAGES.map(([k,n])=>'<a href="sales-head.html?p='+k+'" class="'+(k===PAGE?"on":"")+'">'+n+"</a>").join("");
+ const d=el("day");d.hidden=!!PAGE||!B.days.length;d.innerHTML='<option value="">Today</option>'+B.days.map(x=>'<option value="'+x+'">'+esc(dt(x))+"</option>").join("");
+ if(!B.head){message("No head of all sales is set. In Tasks > Team tree, set the other Sales Heads to report to one Sales Head.","error");return false}
  render();if(!keep)message("");return true;
 }
 async function run(fn,p,ok){
@@ -144,7 +238,8 @@ async function run(fn,p,ok){
  catch(e){message(err(e),"error")}finally{busy=false}
 }
 el("cols").addEventListener("click",async e=>{
- const b=e.target.closest("button");if(!b)return;
+ const b=e.target.closest("button");
+ if(!b){const t=e.target.closest(".tap");if(t&&!e.target.closest("select,input,a")){openK=openK===t.dataset.k?"":t.dataset.k;render()}return}
  const box=b.closest("[data-p]"),r=box&&B.rows.find(x=>x.party===box.dataset.p);
  if(b.dataset.open){openP=openP===r.party?"":r.party;pick="";message("");render()}
  else if(b.dataset.pick){pick=b.dataset.pick;message("");render()}
@@ -162,6 +257,14 @@ el("cols").addEventListener("click",async e=>{
  else if(b.id==="send")await run("lwb_payment_head_send",{p_note:el("note").value.trim()||null},d=>"Report sent to Admin. Answers: "+d.answers+", not answered: "+d.not_answered+".");
  else if(b.id==="ask")await run("lwb_payment_head_ask",{},()=>"Reminder sent to "+B.head.name+".");
 });
+// why a vehicle was not used / a driver did no delivery
+el("cols").addEventListener("change",async e=>{
+ const s=e.target.closest("[data-why]");if(!s||!s.value)return;
+ let w=s.value;if(w==="*"){w=await prompt("What is the reason?");if(!w||!w.trim()){s.value="";return}}
+ await run("lwb_payment_head_why_save",{p_kind:s.dataset.why,p_ref:s.closest("[data-k]").dataset.k,p_why:w.trim()},()=>"Reason saved.");
+});
+el("chips").addEventListener("click",e=>{const b=e.target.closest("[data-brand]");if(b){brand=b.dataset.brand;openK="";all=false;render()}});
+el("date").addEventListener("change",()=>{if(el("date").value){openK="";load()}});
 el("day").addEventListener("change",async e=>{
  const v=e.target.value;if(!v){past=null;render();return}
  const r=await db.rpc("lwb_payment_head_past",{p_day:v});
