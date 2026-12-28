@@ -746,7 +746,7 @@
       const rank=RANK[me.realRole]||99;
       el("who").textContent=roleName(me.realRole);
       el("sub").textContent=rank===1?"Give a task to anyone. You see every task and its progress; the person gets a 🔔 at once."
-        :rank<5?"Give a task to your level or below. You also see the tasks of everyone below you (Team).":"Your tasks with due date. Mark them done; the giver gets a 🔔. You can also give a task to your own level.";
+        :rank<5?"Give a task to your level or below. You see your own tasks and those of your team.":"Your tasks with due date. Mark them done; the giver gets a 🔔. You can also give a task to your own level.";
       el("chainNote").textContent="Admin › Sales Head › Godown Manager › Accounts › Salesman / Driver / Transport. You give a task to your level, below, or your team in the tree. To a senior or Admin it goes as ⬆ Request (Normal, no siren).";
       const qs=new URLSearchParams(location.search),qid=Number(qs.get("id")||qs.get("siren"));
       // 🔕 Admin hears no siren (Mohit 9 Dec 2026), so the Admin siren demo button stays hidden.
