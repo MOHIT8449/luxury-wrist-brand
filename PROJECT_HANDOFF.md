@@ -1,5 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Viha margin when the party pays before loading (28 Dec 2026)
+
+- A Viha PO paid before loading: the bill was closed, but the margin (loaded cases x gap) was 0 at that time and stayed in the party's advance, shown as due and advance together.
+- `lwb_viha_late_margin_fix.sql` changes `lwb_viha_sync_trg()`: when margin is left on the PO, `lwb_viha_apply` runs after loading. Run again after `lwb_viha_billing_setup.sql`.
+- Test: last one in `tests/viha-billing`.
+
 ## Out for delivery button on the Accounts pages (28 Dec 2026)
 
 - Mohit (voice): the Cashier must see the Out for delivery button inside Accounts too, not go back to the Dashboard each time.
