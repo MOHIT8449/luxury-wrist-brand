@@ -1,5 +1,12 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Low rate: only a highlight, no Admin OK (28 Dec 2026)
+
+- Mohit (voice): a PO below the min rate must be made and approved as any other PO, only marked as sold at a low rate. LXY-01625 (Rajnigandha, 1 rupee below min) was stopped after "Rajnigandha runs exactly like Coca-Cola" went live the same day; from 21 Dec until then the Sales Head could approve such POs. This ends the 2 Nov Admin rate OK for every brand (Coca-Cola had no min rate set).
+- `lwb_rate_highlight_only_setup.sql`: `lwb_rate_po_route` / `lwb_rate_po_punch` do nothing, `lwb_rate_waiting` is always empty (40 old requests stop waiting, rows kept), a rate below min can be typed on an approved PO; once loading starts only Admin can lower a line below min, as before. If `lwb_cc_rate_limit_setup.sql` or `lwb_rajni_same_flow_setup.sql` runs again, run this after it.
+- `lwb_rate_low(ids)`: red **Low rate −₹** badge next to the party in PO / Sales (Admin, Sales Head), measured against the min rate of the day the PO was made. The ₹ Rate OK button and popup, the "Wait Admin ₹ OK" tag and Approvals > Low rate approval are removed. The red line in PO Entry and Order Review stays.
+- Tests: `tests/cc-rate-limit`, `tests/po-top-row/low-rate.test.mjs` (`SHOTS=<folder>` saves pictures).
+
 ## Out for delivery button on the Accounts pages (28 Dec 2026)
 
 - Mohit (voice): the Cashier must see the Out for delivery button inside Accounts too, not go back to the Dashboard each time.
