@@ -1,8 +1,10 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 307, "date": "2026-12-27", "roles": ["admin", "manager"], "page": "dashboard.html",
+    {"id": 308, "date": "2026-12-28", "roles": ["admin", "manager"], "page": "dashboard.html",
      "en": {"t": "Late delivery: the Sales Head gives an update", "d": "A PO still open after 8 PM on its delivery day comes to its Sales Head as a popup and a task: delivered, on the way, shop closed or coming back. Delivered comes to Admin to confirm, then the PO closes and the vehicle is free. Loaded but not marked Out: asked after 8 PM the next day."}},
+    {"id": 307, "date": "2026-12-28", "roles": ["*"],
+     "en": {"t": "Forgot password works from the phone app", "d": "In the phone app, Forgot password? and First time / Access code now open their own form even if the phone's browser is still logged in to the ERP. If the password box is empty, the app says so clearly. Forgot password? and the clear message come with the next app update."}},
     {"id": 306, "date": "2026-12-27", "roles": ["*"], "page": "coca-cola-distributor-surat.html",
      "en": {"t": "Coca-Cola and Rajnigandha pages on our website", "d": "Our website has two new public pages, so shops searching on Google can find us: Coca-Cola distributor in Surat and Rajnigandha wholesaler in Surat. The website now shows one number, 92741 28015, for calls and WhatsApp."}},
     {"id": 305, "date": "2026-12-27", "roles": ["admin", "manager", "transport", "warehouse"], "page": "warehouse-orders.html",
