@@ -45,7 +45,15 @@
 .gd-out{display:flex;align-items:center;gap:12px;min-height:76px;box-sizing:border-box;padding:12px 14px;margin:0 0 8px;border-radius:14px;background:#ff6a13;color:#102947!important;text-decoration:none!important}
 .gd-out .e{font-size:30px;line-height:1}.gd-out .t{flex:1;min-width:0;font-size:19px;font-weight:800;line-height:1.2}.gd-out .t small{display:block;font-size:13px;font-weight:600;margin-top:2px}
 .gd-out .c{flex:none;min-width:52px;padding:0 8px;box-sizing:border-box;border-radius:12px;background:#102947;color:#fff;font-size:28px;font-weight:800;line-height:52px;text-align:center}
-@media(min-width:761px){.gd-out{max-width:520px}}
+.gd-out.pur{background:#fff;border:2px solid #102947;width:100%;font-family:inherit;text-align:left;cursor:pointer}
+.gd-f{background:#fff;border:1px solid #dbe2ea;border-radius:11px;padding:12px;margin-bottom:8px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gd-f label{display:grid;gap:4px;min-width:0;font-size:12.5px;font-weight:700;color:#3b4c61}.gd-f input{font:inherit;font-size:16px;font-weight:700;color:#102947;height:46px;padding:0 11px;border:1.5px solid #c6d0db;border-radius:9px;box-sizing:border-box;width:100%;min-width:0;background:#fff}
+.gd-f input:focus{border-color:#1a4170;outline:0}.gd-f .up{text-transform:uppercase}.gd-f .w{grid-column:1/-1}
+.gd-f .er{color:#b3261e;font-size:13px;font-weight:700}.gd-f .er:empty{display:none}
+.gd-f button{min-height:50px;border:0;border-radius:11px;background:#ff6a13;color:#102947;font:inherit;font-size:17px;font-weight:800;cursor:pointer}.gd-f button:disabled{opacity:.5}
+.gd-x{border:1px solid #c6d0db;border-radius:8px;background:#fff;color:#54677e;min-width:40px;min-height:36px;font-size:14px;cursor:pointer}
+.gd-two{display:grid;gap:8px;margin:0 0 8px}.gd-two .gd-out{margin:0}
+@media(min-width:761px){.gd-two{grid-template-columns:repeat(2,minmax(0,520px))}}
 @media(max-width:1000px){.gd-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:480px){.gd-g{gap:6px}.gd-b{padding:8px;min-height:84px}.gd-b b{font-size:21px}.gd-b span{font-size:12px}.gd-b small{font-size:11.5px}.gd-top button{max-width:none}}`;
 
@@ -92,10 +100,36 @@
   // The work done most often all day comes first (Mohit, 28 Dec 2026): one press opens every vehicle waiting to go out.
   const outBtn=d=>{const g=d.sales.filter(o=>o.state==="GATE"),v=nv(g);
     return '<a class="gd-out" href="gate-pass.html?tab=out"><span class="e">🚚</span><span class="t">Pending out for delivery<small>'+(g.length?s1(v,"vehicle")+" · "+fmt(g.length)+" PO at the gate":"No vehicle is waiting")+'</small></span><span class="c">'+fmt(v)+"</span></a>"};
+  // Second job of the gate (Mohit, 28 Dec 2026): every purchase vehicle that comes in is added at once (lwb_gate_purchase_in_setup.sql).
+  let PI=null;
+  const purBtn=()=>{if(!PI)return "";const n=PI.rows.length,w=PI.rows.filter(x=>!x.bill).length;
+    return '<button type="button" class="gd-out pur" data-gdo="purin"><span class="e">🚛</span><span class="t">+ Add purchase<small>'+(n?s1(n,"vehicle")+" came today"+(w?" · "+fmt(w)+" bill pending":""):"No vehicle added today")+'</small></span><span class="c">'+fmt(n)+"</span></button>"};
+  async function loadPI(){try{const x=await C.rpc("lwb_gate_purchase_in_list",{p_range:"TODAY"});if(!x.error&&x.data)PI=x.data}catch(e){}}
+  const piList=()=>'<div class="gd-sh">Came today · '+PI.rows.length+"</div>"+card(PI.rows.map(p=>'<div class="gd-r"><div><b>'+esc(p.veh)+"</b> · "+esc(p.inv)+"<small>"+tm(p.at)+(p.driver?" · "+esc(p.driver):"")+tel(p.mobile)+"</small></div>"+
+    '<span class="gd-p '+(p.bill?"g":"a")+'">'+(p.bill?"✓ Bill made":"Bill pending")+'</span><button type="button" class="gd-x" data-gdrm="'+esc(p.id)+'" aria-label="Remove '+esc(p.veh)+'" title="Wrong entry">✕</button></div>'),"No vehicle added yet.");
+  const piForm=()=>'<form class="gd-f" id="gdPi" autocomplete="off"><label>Invoice number *<input name="inv" class="up" maxlength="60" required></label><label>Vehicle number *<input name="veh" class="up" maxlength="15" required placeholder="GJ05AB1234"></label>'+
+    '<label>Driver name<input name="drv" maxlength="80"></label><label>Driver mobile<input name="mob" type="tel" inputmode="numeric" maxlength="14"></label><div class="er w" role="alert"></div><button class="w">+ Add purchase</button></form>';
+  const toast=(t,k)=>window.ERPShell&&ERPShell.toast?ERPShell.toast(t,k):0;
+  async function piSend(f){
+    const v=k=>f.elements[k].value.trim(),er=f.querySelector(".er"),b=f.querySelector("button"),mob=v("mob").replace(/\D/g,"");er.textContent="";
+    if(!v("inv")||v("veh").replace(/[^a-z0-9]/gi,"").length<4)return er.textContent="Enter the invoice number and the full vehicle number.";
+    if(mob&&mob.slice(-10).length!==10)return er.textContent="Driver mobile must be 10 digits.";
+    b.disabled=true;
+    try{const x=await C.rpc("lwb_gate_purchase_in_add",{p_invoice:v("inv"),p_vehicle:v("veh"),p_driver:v("drv")||null,p_mobile:mob||null});if(x.error)throw Error(x.error.message);
+      toast("Purchase vehicle added");f.reset();await loadPI();dlg.querySelector("#gdPl").innerHTML=piList();paint();f.elements.inv.focus()}
+    catch(e){er.textContent=e.message}finally{b.disabled=false}
+  }
+  async function piDrop(b){
+    if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Remove?";setTimeout(()=>{if(b.isConnected){b.dataset.sure="";b.textContent="✕"}},4000);return}
+    b.disabled=true;const x=await C.rpc("lwb_gate_purchase_in_remove",{p_id:Number(b.dataset.gdrm)});if(x.error){toast(x.error.message,"error");b.disabled=false;return}
+    await loadPI();dlg.querySelector("#gdPl").innerHTML=piList();paint();
+  }
+  // The same vehicle again: its last driver is filled in (can be changed).
+  function piKnown(f){const v=f.elements.veh.value.replace(/[^a-z0-9]/gi,"").toUpperCase(),k=(PI.known||[]).find(x=>x.v===v);if(!k||f.elements.drv.value||f.elements.mob.value)return;f.elements.drv.value=k.d||"";f.elements.mob.value=k.m||""}
   function paint(){
     if(!host)return;
     const d=D[range];
-    host.innerHTML=(D.TODAY&&!D.TODAY.error?outBtn(D.TODAY):"")+'<div class="gd-top" role="group" aria-label="Days">'+R.map(r=>'<button type="button" data-gdr="'+r[0]+'" class="'+(r[0]===range?"on":"")+'" aria-pressed="'+(r[0]===range)+'">'+r[1]+"</button>").join("")+"</div>"+
+    host.innerHTML='<div class="gd-two">'+(D.TODAY&&!D.TODAY.error?outBtn(D.TODAY):"")+purBtn()+"</div>"+'<div class="gd-top" role="group" aria-label="Days">'+R.map(r=>'<button type="button" data-gdr="'+r[0]+'" class="'+(r[0]===range?"on":"")+'" aria-pressed="'+(r[0]===range)+'">'+r[1]+"</button>").join("")+"</div>"+
       (!d?'<div class="gd-n">Loading…</div>':d.error?'<div class="gd-er">Could not load the day view. '+esc(d.error)+"</div>":
       boxes(d).map(([t,l])=>'<div class="gd-h">'+t+'</div><div class="gd-g">'+l.map(b=>{const in_='<span>'+esc(b.label)+"</span><div><b>"+esc(b.big)+"</b><small>"+esc(b.sub)+"</small></div>",c='class="gd-b'+(b.warn?" hot":"")+'"';
         return /\.html/.test(b.id)?"<a "+c+' href="'+b.id+'">'+in_+"</a>":'<button type="button" '+c+' data-gdo="'+b.id+'">'+in_+"</button>"}).join("")+"</div>").join(""));
@@ -115,6 +149,7 @@
   const vehRows=(rows,f)=>by(rows,o=>o.veh||"").map(([v,l])=>f(v,l,l.find(o=>o.driver)||{}));
   function screen(){
     const d=D[range],T=range==="TODAY",S=s=>d.sales.filter(o=>o.state===s);
+    if(scr==="purin")return ["Add purchase",piForm()+'<div id="gdPl">'+piList()+"</div>"];
     if(scr==="sales")return [T?"Today sales":"Sales",stats([[d.sales.length,"orders"],[S("DELIVERED").length,"delivered"],[S("ROAD").length,"on the road"],[S("PENDING").length+S("LOADING").length+S("GATE").length,"pending"]])+fourTabs(d.sales,"sales")];
     if(scr==="purchase"){const c=d.purchase.filter(p=>p.checked_at).length;return [T?"Today purchase":"Purchase",stats([[d.purchase.length,"bills"],[c,"checked"],[d.purchase.length-c,"to check"]])+(T&&c<d.purchase.length?link("gate-pass.html?tab=pur","Check purchase"):"")+fourTabs(d.purchase,"purchase")]}
     if(scr==="stock"){const c=d.stock.reduce((a,x)=>a+num(x.c),0);return ["Coca-Cola stock",stats([[fmt(c),"cases now"],[d.stock.length,"items"]])+card(d.stock.map(x=>row(esc(x.s),"",fmt(x.c)+" cs"+(num(x.p)?" "+fmt(x.p)+" pcs":""))),"No stock.")]}
@@ -137,13 +172,14 @@
   function show(){
     const d=D[range];if(!d||d.error||!dlg)return;
     const [t,h]=screen(),top=dlg.querySelector(".gd-db");
-    dlg.innerHTML='<div class="gd-dh"><div><h2>'+esc(t)+"</h2><small>"+esc(R.find(r=>r[0]===range)[1])+(d.from===d.to?" · "+dm(d.from):" · "+dm(d.from)+" to "+dm(d.to))+' · quantities only</small></div><button type="button" data-gdx aria-label="Close">✕</button></div><div class="gd-db">'+h+"</div>";
+    dlg.innerHTML='<div class="gd-dh"><div><h2>'+esc(t)+"</h2><small>"+(scr==="purin"?"Every purchase vehicle that comes in today":esc(R.find(r=>r[0]===range)[1])+(d.from===d.to?" · "+dm(d.from):" · "+dm(d.from)+" to "+dm(d.to))+" · quantities only")+'</small></div><button type="button" data-gdx aria-label="Close">✕</button></div><div class="gd-db">'+h+"</div>";
     if(top)dlg.querySelector(".gd-db").scrollTop=top.scrollTop;
   }
   function open(id){
     scr=id;tab="";
     if(!dlg){dlg=document.createElement("dialog");dlg.className="gd-d";document.body.append(dlg);
-      dlg.addEventListener("click",e=>{const t=e.target.closest("[data-gdt]");if(t){tab=t.dataset.gdt;dlg.querySelector(".gd-db").scrollTop=0;show()}else if(e.target===dlg||e.target.closest("[data-gdx]"))dlg.close()})}
+      dlg.addEventListener("click",e=>{const t=e.target.closest("[data-gdt]");if(t){tab=t.dataset.gdt;dlg.querySelector(".gd-db").scrollTop=0;show()}else if(e.target.closest("[data-gdrm]"))piDrop(e.target.closest("[data-gdrm]"));else if(e.target===dlg||e.target.closest("[data-gdx]"))dlg.close()});
+      dlg.addEventListener("submit",e=>{if(e.target.id==="gdPi"){e.preventDefault();piSend(e.target)}});dlg.addEventListener("change",e=>{if(e.target.name==="veh"&&e.target.form&&e.target.form.id==="gdPi")piKnown(e.target.form)})}
     dlg.innerHTML="";show();if(!dlg.open)dlg.showModal();
   }
   async function load(){
@@ -151,7 +187,7 @@
     paint();
     let d;try{const x=await C.rpc("lwb_gate_dash",{p_range:r});d=x.error?{error:x.error.message}:x.data||{error:"No answer."}}catch(e){d={error:e.message}}
     if(d.error&&D[r]&&!D[r].error)return; // a failed refresh keeps the last numbers
-    D[r]=d;at[r]=Date.now();if(n===seq){paint();if(dlg&&dlg.open)show()}
+    D[r]=d;at[r]=Date.now();if(r==="TODAY")await loadPI();if(n===seq){paint();if(dlg&&dlg.open){if(scr!=="purin")show();else if(PI&&dlg.querySelector("#gdPl"))dlg.querySelector("#gdPl").innerHTML=piList()}}
   }
   function mount(node,client){
     if(!node)return;C=client;host=node;
