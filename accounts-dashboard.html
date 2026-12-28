@@ -12,7 +12,7 @@
   <script src="erp-shell.js?v=20261219od"></script>
 <script src="erp-list.js"></script>
   <script src="excel-io.js"></script>
-  <script src="party-pay.js?v=20261224v"></script><script src="bill-type.js?v=20261211cb"></script>
+  <script src="party-pay.js?v=20261228d"></script><script src="cash-out.js?v=20261228a"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="dup-note.js?v=20261126d"></script>
   <script src="acc-hub.js?v=20261225r"></script>
   <script src="handover-slip.js?v=20261128s"></script>
@@ -1034,6 +1034,7 @@
         '</tbody></table></div>';
     }
     async function shiftGive(){
+      if(window.LWBCashOut&&!await LWBCashOut.nightOk(client,null,load))return;   // from 6 PM: Out for delivery list at 0 first
       let PP;try{PP=(await rpc("lwb_acc_cash_people_get",{}))||{}}catch(e){await ERPShell.alert(e.message);return}
       const tjp=()=>TJ.filter(t=>!t.me&&!(PP.list||[]).some(p=>p.id===t.id)).map(t=>({id:t.id,name:t.name,role:"admin",tj:true}));
       let people=(PP.list||[]).filter(p=>!p.me).concat(tjp());
@@ -2207,7 +2208,7 @@
     async function partyPay(party,amount,mode,opt){
       opt=opt||{};
       try{if(!PI)PI=await LWBPartyPay.load(client)}catch(e){await ERPShell.alert(e.message);return}
-      LWBPartyPay.open({client,info:PI,party:party||"",amount,mode,date:opt.date||undefined,brand:opt.brand||(window.LWBBrand&&PI.companies&&LWBBrand.get(PI.companies))||undefined,remark:opt.remark,lockParty:!!opt.lockParty,dupOpen:!!opt.dupOpen,
+      LWBPartyPay.open({client,info:PI,party:party||"",amount,mode,date:opt.date||undefined,brand:opt.brand||(window.LWBBrand&&PI.companies&&LWBBrand.get(PI.companies))||undefined,remark:opt.remark,po:opt.po||undefined,lockParty:!!opt.lockParty,dupOpen:!!opt.dupOpen,
         canDup:!!(DUP&&DUP.can_add)&&!opt.noDup,onSaved:async r=>{
         if(opt.after){try{await opt.after(r)}catch(e){await ERPShell.alert(errText(e))}}
         if(r.dupOnly){ERPShell.toast&&ERPShell.toast("🧾 "+(r.dupKind==="TORN"?"Torn":"Duplicate")+" note "+rs(r.dup)+" saved · "+r.party+" · Admin informed");outRows=null;PI=null;load();return}
@@ -2274,6 +2275,7 @@
       if(!D.last_close){await ERPShell.alert("Set the opening cash first (box at the top).");return}
       const day=shift(D.last_close,1);
       if(day>D.today){await ERPShell.alert("Today ("+dmy(D.today)+") is already closed.");return}
+      if(window.LWBCashOut&&!await LWBCashOut.nightOk(client,day,load))return;   // every vehicle that went out has an update (Mohit, 28 Dec 2026)
       let info;
       try{const {data,error}=await client.rpc("lwb_acc_dashboard",{p_from:day,p_to:day});if(error)throw error;info=data}catch(e){await ERPShell.alert(errText(e));return}
       const L=info.lines,sum=f=>L.filter(f).reduce((a,l)=>a+Number(l.amount),0);
@@ -2381,7 +2383,7 @@
       // ?new=DEPOSIT / ?new=CLOSE come from the buttons of the billing half (acc-hub.js)
       if(D&&["IN","OUT","DEPOSIT"].includes(nw)){newEntry(nw,{company:qs.get("company")||""});history.replaceState(null,"",location.pathname+location.hash)}
       else if(D&&nw==="CLOSE"){closeDay();history.replaceState(null,"",location.pathname+location.hash)}
-      else if(D&&nw==="PAY"){partyPay("");history.replaceState(null,"",location.pathname+location.hash)}   // today's cashier: Dashboard button
+      else if(D&&nw==="PAY"){partyPay("",undefined,undefined,{po:qs.get("po")||""});history.replaceState(null,"",location.pathname+location.hash)}   // today's cashier: Dashboard button
     })();
   </script>
 </body>
