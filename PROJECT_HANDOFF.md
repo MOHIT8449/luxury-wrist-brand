@@ -6,6 +6,12 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Rajnigandha runs exactly like Coca-Cola (28 Dec 2026)
+
+- Mohit: nothing separate for Rajnigandha; approval, transport, loading, loaded, delivery as Coca-Cola. This ends the 21 Dec "Transport = Out for delivery" flow.
+- `lwb_rajni_same_flow_setup.sql` switches `quick_slip` and `direct_out` off for RAJNIGANDHA (all special rules read these two), so Loading is a step again and a rate below min goes to Admin (13 such POs had been approved by the Sales Head since 21 Dec). Switch both back together or not at all. `lwb_rate_waiting.slip` now means "goods already gone".
+- PO / Sales: the "Rajnigandha Transport" tab (`otherBrandTab`) is removed; All brands shows both in one Transport tab. The PO print stays on the 3 inch slip (`slipLines`, by brand name). The 9 PM "Rajnigandha bills to make" task stops; Bills to make covers every brand.
+
 ## Purchase vehicle at the gate fills New Purchase (28 Dec 2026)
 
 - Mohit (voice): when the gate person does Add purchase, Sales Head, Admin and Accounts must know, and New Purchase must show how many vehicles wait for their bill, with nothing typed twice.
@@ -195,7 +201,6 @@ A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) 
 - The yellow strip counted approved Rajnigandha POs without transport, and its page could no longer give a driver (`lwb_quick_slips` refuses new slips since 21 Dec). Now: tab "Rajnigandha Transport N" next to Transport while another brand is picked (`otherBrandTab`, any `direct_out` brand, Admin / Sales Head); a tap picks the brand and opens those POs.
 - `quick-slip.html` only forwards old links (bells, bookmarks) to the same PO. `RATE_APPROVAL` bells and pushes open `warehouse-orders.html?rate=`. Older Rajnigandha POs still waiting for a rate OK show ₹ Rate OK to Admin on their row.
 - Old slips (273, last 21 Dec): tables and functions unchanged. Track shows the slip's driver and vehicle; Print PO gives the same 3 inch slip (the 2 inch choice and the "Reprint N" line are gone).
-- Known gap, not changed here: a Rajnigandha PO below the min rate is not sent to Admin (`lwb_rate_po_route` skips the brand).
 - Tests: `tests/po-top-row`; `tests/trip-print/first-slip.js` keeps the first slip's lines.
 
 ## Production checks from a reel of 30 prompts (26 Dec 2026)
