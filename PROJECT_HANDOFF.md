@@ -1,5 +1,10 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Out for delivery button on the Accounts pages (28 Dec 2026)
+
+- Mohit (voice): the Cashier must see the Out for delivery button inside Accounts too, not go back to the Dashboard each time.
+- `accounts-dashboard.html` and `party-billing.html`: `#cashOut` below `#hubActs`, `LWBCashOut.mount(node, client, role, {slim: true, onChange: load})`. Same people and same list as on the Dashboard. Slim never opens by itself at 7 PM; Hand over cash already stops until 0.
+
 ## Party map: parties by taluka (28 Dec 2026)
 
 - Mohit: all shop locations are saved, so show which party is in which area.
