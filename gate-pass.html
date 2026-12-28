@@ -151,6 +151,24 @@
       .gp-ch input{width:120px}
       .gp-sub{flex-wrap:nowrap;gap:4px}.gp-sub button{flex:1;padding:4px 2px;white-space:nowrap}.gp-sub .em{display:none}
     }
+    /* Out for delivery first (Mohit, 28 Dec 2026): one big button on top, every vehicle a card with one press. */
+    #view .gp-t td.bn{font-weight:700}#view .gp-t td.bn small{display:block;color:var(--erp-muted);font-size:11.5px;font-weight:500}
+    .gp-hero{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:68px;padding:10px 14px;margin-bottom:8px;border:0;border-radius:14px;background:#ff6a13;color:#102947;font:inherit;text-align:left;cursor:pointer}
+    .gp-hero .t{flex:1;min-width:0;font-size:18px;font-weight:800;line-height:1.2}.gp-hero .t small{display:block;font-size:13px;font-weight:600;margin-top:2px}
+    .gp-hero .c{flex:none;min-width:48px;padding:0 8px;box-sizing:border-box;border-radius:12px;background:#102947;color:#fff;font-size:26px;font-weight:800;line-height:48px;text-align:center}
+    .gp-hero .e{font-size:28px;line-height:1}
+    .gp-hero[aria-pressed=false]{background:#fff;border:2px solid #ff6a13}
+    .gp-bar [data-tab=out]{display:none}
+    body.gp-out .gp-kpis{display:none}
+    #view .gp-card .go{min-height:52px;font-size:17px;font-weight:800;border-radius:12px;background:#ff6a13;color:#102947;border-color:#ff6a13}
+    #view .gp-card .go:disabled{opacity:.45}
+    @media(min-width:761px){#view .gp-card .go{min-width:280px}.gp-hero{max-width:520px}}
+    @media(max-width:760px){
+      .gp-bar{grid-template-columns:repeat(6,minmax(0,1fr))}.gp-tab{font-size:11px!important;padding:6px 0!important;letter-spacing:0}
+      body.gp-out #page:not([hidden]){display:flex;flex-direction:column}body.gp-out #page>*{min-width:0}body.gp-out .erp-pagehead{order:9;margin-top:10px}
+      body.gp-out .gp-duty.me{padding:5px 10px;flex-wrap:nowrap}body.gp-out .gp-duty.me .sub,body.gp-out .gp-duty.me br,body.gp-out .gp-duty.me .ic{display:none}
+      body.gp-out .gp-duty.me .who,body.gp-out .gp-duty.me .who b{font-size:13.5px}body.gp-out .gp-duty.me .gp-acts{width:auto}
+    }
   </style>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v7">
 </head>
@@ -162,6 +180,7 @@
       <button type="button" class="sl-btn ghost small" id="entry" title="Other vehicle / material in or out">＋ Gate entry</button>
       <button type="button" class="sl-btn ghost small" id="refresh" aria-label="Refresh" title="Refresh">↻</button></div>
     <div class="gp-duty" id="duty"></div>
+    <button type="button" class="gp-hero" id="hero" data-tab="out" hidden></button>
     <div id="trips"></div>
     <div class="sl-kpis gp-kpis" id="kpis"></div>
     <div class="gp-bar">
@@ -241,7 +260,7 @@
     function goState(c){
       const go=c&&c.querySelector("[data-a=out]");if(!go)return;
       const ids=[...c.querySelectorAll("input[data-po]:checked")].map(i=>i.dataset.po),n=ids.length;
-      go.disabled=!(n>0&&ids.every(bOk));go.textContent="🚚 Out for delivery ("+n+")";
+      go.disabled=!(n>0&&ids.every(bOk));go.textContent="🚚 Out for delivery"+(c.querySelectorAll("input[data-po]").length>1?" ("+n+" PO)":"");
     }
     let QK=new Map(),DP=new Set(); // DP: POs whose vehicle has no driver yet (lwb_driver_later_setup.sql)
     const GOTP=new Map(),otpHtml=c=>'<span class="code" title="Valid 30 minutes">'+esc(c)+'</span><small class="sub" style="color:var(--erp-muted)">tell the driver · 30 min</small>';
@@ -293,10 +312,15 @@
         ["pur",purWait().length?"red":"","Purchase to check",purWait().length,(B.purchases||[]).filter(p=>p.checked_at).length+" checked today"]];
       el("kpis").innerHTML=k.map(x=>'<div class="sl-kpi '+x[1]+'" data-go="'+x[0]+'"><span>'+esc(x[2])+"</span><b>"+x[3]+"</b><small>"+esc(x[4])+"</small></div>").join("");
       const cnt={out:readyOut().length,ret:retWait().length,pal:openTrips().length+pendIns().length,pur:purWait().length,cash:cashOpen().length,gst:inside().length,log:0};
-      document.querySelectorAll("[data-tab]").forEach(b=>{const n=cnt[b.dataset.tab];b.innerHTML=b.innerHTML.replace(/<i>.*?<\/i>/,"")+(n?"<i>"+n+"</i>":"")});
+      document.querySelectorAll(".gp-tab").forEach(b=>{const n=cnt[b.dataset.tab];b.innerHTML=b.innerHTML.replace(/<i>.*?<\/i>/,"")+(n?"<i>"+n+"</i>":"")});
+    }
+    function hero(){
+      const l=(B.out_wait||[]).filter(o=>okOut(o)&&!DP.has(o.order_id)),v=new Set(l.map(o=>o.vehicle_no||"—")).size,all=new Set((B.out_wait||[]).map(o=>o.vehicle_no||"—")).size,w=(B.out_wait||[]).length-l.length,h=el("hero");
+      h.hidden=false;h.setAttribute("aria-pressed",String(tab==="out"));document.body.classList.toggle("gp-out",tab==="out");
+      h.innerHTML='<span class="e">🚚</span><span class="t">Pending out for delivery<small>'+(l.length?v+" vehicle"+(v===1?"":"s")+" ready · "+l.length+" PO":"Nothing ready to send")+(w?" · "+w+" PO waiting":"")+'</small></span><span class="c">'+all+"</span>";
     }
     function render(){
-      duty();kpis();
+      duty();kpis();hero();
       document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("on",x.dataset.tab===tab));
       el("view").innerHTML=tab==="out"?outView():tab==="ret"?retView():tab==="pal"?palView():tab==="pur"?purView():tab==="cash"?cashView():tab==="gst"?gstView():logView();
       if(tab==="pal")palCalc();if(tab==="out")document.querySelectorAll(".gp-card").forEach(goState);dirty=false;
@@ -316,9 +340,13 @@
     function outView(){
       const groups=new Map();
       for(const o of B.out_wait||[]){const k=o.vehicle_no||"—";if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o)}
-      let h="";
+      // Vehicles that can go now come first, the one loaded last on top.
+      const can=l=>l.some(o=>okOut(o)&&!DP.has(o.order_id)),last=l=>Math.max(...l.map(o=>+new Date(o.loaded_at||0)));
+      const list=[...groups].sort((a,b)=>can(b[1])-can(a[1])||last(b[1])-last(a[1]));
+      let h="",sec=false;
       if(!groups.size)h+='<div class="gp-card"><div class="gp-empty">No loaded vehicle waiting at the gate.</div></div>';
-      for(const [v,rows] of groups){
+      for(const [v,rows] of list){
+        if(!can(rows)&&!sec){sec=true;h+='<div class="gp-sec">Waiting, cannot go yet</div>'}
         const ok=rows.filter(okOut),hold=rows.length-ok.length,tot=rows.reduce((s,o)=>s+num(o.cases),0),d=rows.find(o=>o.driver)||{};
         // Driver: assign later (lwb_driver_later_setup.sql): no driver yet -> no Out for delivery until a free driver is picked.
         const dpend=rows.filter(o=>DP.has(o.order_id)),canPick=canOut()||["admin","manager","warehouse","transport"].includes(me&&me.role);
@@ -327,9 +355,9 @@
           (d.driver&&!dpend.length?'<span class="mut">'+esc(d.driver)+(d.driver_mobile?' · <a href="tel:'+esc(d.driver_mobile)+'">📞</a>':"")+"</span>":"")+
           (dpend.length&&window.LWBDriverLater?LWBDriverLater.badge()+(canPick?'<button type="button" class="dlBtn" data-a="dlpick" data-ids="'+esc(dpend.map(o=>o.order_id).join(","))+'">👤 Pick driver</button>':""):"")+
           '<span class="erp-badge">'+rows.length+" PO · "+cs(tot)+" CS</span>"+(vp[0]+vp[1]?'<span class="gp-pal" title="Pallets / sheets on the POs of this vehicle">▦ '+esc(ps(vp[0],vp[1]))+"</span>":"")+(hold?'<span class="erp-badge amber">'+hold+" waiting</span>":'<span class="erp-badge green">✓ Ready</span>')+"</div>"+
-          '<table class="gp-t" data-cf-off><thead><tr><th class="x"></th><th>PO</th><th>Party</th><th>Tally bill</th><th class="n">Cases</th><th class="hide-m">Loaded</th></tr></thead><tbody>'+
+          '<table class="gp-t" data-cf-off><thead><tr><th class="x"></th><th>PO</th><th>Party</th><th>Bill no.</th><th class="n">Cases</th><th class="hide-m">Loaded</th></tr></thead><tbody>'+
           rows.map(o=>'<tr class="'+(okOut(o)?"":"off")+'"><td class="x"><input type="checkbox" data-po="'+esc(o.order_id)+'" aria-label="Pick '+esc(o.order_no)+'"'+(okOut(o)&&canOut()?" checked":" disabled")+'></td><td class="po">'+esc(o.order_no||"")+
-            '</td><td>'+esc(o.party||"")+'<span class="sub-m">'+(o.loaded_at?"Loaded "+esc(ago(o.loaded_at))+" ago":"")+"</span></td><td>"+(o.bill_no?'<span class="erp-badge green">'+(canOut()?"✓ Made":esc(o.bill_no))+"</span>":BN[o.order_id]==="cash"?'<span class="erp-badge amber">Cash Sale · enter bill</span>':'<span class="erp-badge red">Bill pending</span>')+(QK.has(o.order_id)?' <span class="erp-badge amber" title="Loaded qty differs from the PO">⚠ Sales Head qty OK pending</span>':"")+
+            '</td><td>'+esc(o.party||"")+'<span class="sub-m">'+(o.loaded_at?"Loaded "+esc(ago(o.loaded_at))+" ago":"")+"</span></td><td>"+(o.bill_no?'<span class="erp-badge green">'+"✓ "+esc(o.bill_no)+"</span>":BN[o.order_id]==="cash"?'<span class="erp-badge amber">Cash Sale · enter bill</span>':'<span class="erp-badge red">Bill pending</span>')+(QK.has(o.order_id)?' <span class="erp-badge amber" title="Loaded qty differs from the PO">⚠ Sales Head qty OK pending</span>':"")+
             '</td><td class="n cs">'+cs(o.cases)+'</td><td class="hide-m gp-mut">'+(o.loaded_at?esc(tm(o.loaded_at))+" · "+esc(ago(o.loaded_at))+" ago":"")+(o.loaded_by?" · "+esc(o.loaded_by):"")+"</td></tr>"+(okOut(o)&&canOut()&&!dpend.length?billRow(o):"")).join("")+"</tbody></table>";
         if(dpend.length&&ok.length)h+='<div class="gp-foot gp-mut"><span class="erp-badge amber">👤 Driver pending</span> Pick a free driver for this vehicle first. Out for delivery opens after that.</div>';
         else if(canOut()&&ok.length)h+='<div class="gp-foot"><span class="grow"></span>'+
