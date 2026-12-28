@@ -117,6 +117,14 @@
       if(!dt){err.textContent="Enter the payment date.";return}
       if(got>due+1){err.textContent="Received "+rs(got)+" is more than the money due "+rs(due)+".";return}
       const left=Math.max(0,Math.round((due-got)*100)/100);
+      // Mohit (28 Dec 2026): the same party + amount already entered for this day = ask first (party-pay.js)
+      try{const r=await o.db.rpc("lwb_pay_same_day",{p_party:ord.party,p_amount:got,p_date:dt}),w=r&&!r.error&&Array.isArray(r.data)?r.data:[];
+        if(w.length){const md=v=>String(v||"").replace(/\bBANK\b/g,"NEFT / RTGS").replace(/\bCASH\b/g,"Cash").replace(/\bCHEQUE\b/g,"Cheque"),
+            tm=t=>new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"});
+          if(!await confirm("Already entered: "+ord.party+" "+rs(got)+" paid on "+dt.split("-").reverse().join("/")+"\n\n"
+            +w.map(x=>"• "+rs(x.amount)+" · "+md(x.mode)+" · by "+(x.by||"staff")+", "+tm(x.at)+(x.what==="waiting"?" (bank payment waiting for Accounts)":"")).join("\n")
+            +"\n\nIs this a second payment? Press Yes only if the party paid again."))return}}
+      catch(e){}
       if(!await confirm("Save payment of "+rs(got)+" from "+ord.party+"?\n\n"+shown.join("\n")+
         "\n\n"+(left>0.5?rs(left)+" stays as the party's outstanding.":"The bill is fully paid.")))return;
       // GST / Cash bill (lwb_order_bill_type_setup.sql): mode not matching the bill = popup, kept on record
