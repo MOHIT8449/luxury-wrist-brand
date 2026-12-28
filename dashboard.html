@@ -8,10 +8,11 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261228gt"></script>
-  <script src="party-pay.js?v=20261224v"></script><script src="bill-type.js?v=20261211cb"></script>
+  <script src="party-pay.js?v=20261228d"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="brand-filter.js"></script><script src="erp-period.js" data-roles="admin accounts"></script><script src="sku-rank.js?v=20261206s"></script>
+  <script src="cash-out.js?v=20261228a"></script>
   <script src="gate-dash.js?v=20261228t"></script>
-  <script src="role-dashboard.js?v=20261223ge"></script>
+  <script src="role-dashboard.js?v=20261228a"></script>
   <script src="admin-business.js?v=20261223gs"></script>
   <script src="erp-list.js"></script><script src="task-side.js?v=20261211tc" data-main="#dashboard"></script>
   <script src="approvals.js?v=20261211s"></script>
@@ -277,6 +278,7 @@
       <figure class="bn-preview" id="focusPreview" hidden><div class="bn-pic" id="focusPreviewPic"><img id="focusPreviewImg" alt="Banner preview"></div><figcaption><span>This is how everyone will see it</span><span id="focusPreviewInfo"></span></figcaption></figure>
     </form>
     <section class="tk-dash" id="taskCard" hidden></section>
+    <div id="cashOut" hidden></div>
     <div id="roleDash" hidden></div>
 
     <div class="erp-pagehead">
@@ -974,6 +976,7 @@
         // Dashboard shortcuts live in the searchable menu; no duplicate Quick Access list.
         heroSearch();
         roleDashboard(role,profile.full_name,user.id,plan);
+        if(window.LWBCashOut&&["cashier","manager","accounts","admin"].includes(role))LWBCashOut.mount(document.getElementById("cashOut"),client,role);
         loadSummary();
         if(role==="admin"){loadCashBox();setInterval(()=>{if(!document.hidden)loadCashBox()},60000)}
         // Bug check fix: only Accounts, Cashier and Sales Head can ever hold the cash box (lwb_acc_shift_list refuses the rest).

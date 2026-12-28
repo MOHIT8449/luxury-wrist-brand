@@ -283,7 +283,7 @@
       {t:"Tax Invoice Print",h:"tax-invoice.html",i:"bill",r:"admin accounts manager",k:"tax invoice gst bill print tally format cgst sgst hsn accounts absent",nm:"accounts manager"},
       // Every accounts page in one group (Mohit, 16 Nov 2026).
       {t:"Driver Collections",h:"driver-collections.html",i:"cash",r:"admin manager accounts",nm:"accounts"},
-      // Vehicle Return (Mohit, 25 Dec 2026): drivers without the app; only the Cashier marks the PO Delivered (plus Admin).
+      // Vehicle Return (Mohit, 25 + 28 Dec 2026): POs out for delivery, every driver; the Cashier (plus Admin) marks Delivered or opens the payment.
       {t:"Vehicle Return",h:"vehicle-return.html",i:"truck",r:"admin cashier",k:"vehicle return driver no app no phone mark delivered settle cash credit goods returned free vehicle"},
       {t:"Sheet & Pallet Ledger",h:"sheet-pallet.html",i:"layers",r:"admin manager accounts warehouse",vo:"accounts"},
       {t:"Sales Bill PDFs",h:"sales-bill-scans.html",i:"bill",r:"admin accounts manager",k:"scan pdf sales bill invoice register upload",vo:"accounts"},
