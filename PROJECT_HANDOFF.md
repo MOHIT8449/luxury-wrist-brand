@@ -4,7 +4,7 @@
 
 - Mohit (voice): Out for delivery is what the gate person does most all day, so it must stand out: a "Pending out for delivery" option that lists every waiting vehicle, each sent with a single click. Preview approved the same day. Goes live together with "bill entered only once" below (was PR 989).
 - `gate-dash.js`: big orange button on top of the holder's Dashboard (vehicles in state GATE), opens `gate-pass.html?tab=out`. Always today's count, also when Yesterday / Last 7 days is picked.
-- `gate-pass.html`: the same button (`#hero`) replaces the Out tab; the other six tabs are one row. On the Out list the number boxes are hidden, on phone the page title row (Damage, Gate entry, Refresh) is below the list. Vehicles that can go come first, latest loaded on top; then "Waiting, cannot go yet".
+- `gate-pass.html`: no big button here (Mohit, same day: only on the Dashboard of the person who has Gate Pass today). On the Out list the number boxes are hidden, on phone the page title row (Damage, Gate entry, Refresh) is below the list. Vehicles that can go come first, latest loaded on top; then "Waiting, cannot go yet".
 - The bill number is now shown to the gate person (nothing is matched any more, so nothing to hide). Server rules unchanged: loaded, bill made, quantity OK, driver picked, not out already; Trip OTP as before; ↩ takes it back.
 
 ## Gate Pass: bill entered only once; Cash Sale bill at the gate (Mohit, 24 Dec 2026)
