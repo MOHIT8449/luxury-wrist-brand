@@ -1,8 +1,11 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 344, "date": "2026-12-29", "roles": ["admin", "accounts", "cashier"], "page": "party-billing.html",
+    {"id": 345, "date": "2026-12-29", "roles": ["admin", "accounts", "cashier"], "page": "party-billing.html",
      "en": {"t": "Rajnigandha: full bill in Make bill", "d": "In Bills to make, Make bill on a Rajnigandha PO shows every SKU with its quantity and amount, and the full bill total, ready to enter in Tally. Invoice no. and amount are entered as before."}},
+    {"id": 344, "date": "2026-12-29", "roles": ["admin", "manager", "warehouse"], "page": "gate-pass.html",
+     "en": {"t": "Unloading ends with one photo and Submit report; one form for returns",
+     "d": "Start unloading: add the damaged plates, take the photo at the end, press Submit report. The purchase check is made by itself, no second page. Same batch joins in one line. Only damaged goods need a photo. + Add return, also on the tablet, takes goods, sheets and pallets in one form."}},
     {"id": 343, "date": "2026-12-29", "roles": ["admin", "manager", "warehouse"], "page": "gate-pass.html",
      "en": {"t": "Scan sticker reads the batch correctly", "d": "Batch, product code, best before, cases and plate number are now read letter by letter from the company sticker, and faster. The batch is checked with the best before date. If they do not match, the app asks you to compare it."}},
     {"id": 342, "date": "2026-12-29", "roles": ["admin", "manager", "sales"], "page": "order-entry.html",

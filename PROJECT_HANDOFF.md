@@ -7,6 +7,19 @@
 - Not built, on purpose: splitting one PO into several bills below ₹50,000.
 - No SQL. Test: `tests/rajni-full-bill` (`SHOTS=<folder>` saves pictures).
 
+## Gate Pass: camera for damaged goods, one + Add return form, also on the tablet (29 Dec 2026)
+
+- Mohit: the Gate Pass person must be able to enter a return on the tablet (goods, sheets / pallets), entry only. Photos: only of the damaged goods, taken right there with the camera, no upload and no vehicle photo; same in returns; everything from one place.
+- `shot.js` (`LWBShot`): full-screen live camera (round button, Done). `open()` gives the photos, `save()` / `list()` store and show them, `strip()` draws them. No live camera: the phone's own camera opens (`capture`, one photo at a time).
+- Unloading ends with Submit report (Mohit: no third page). `unload.js`: plate after plate, same item + type + batch = one line (each plate still editable), one photo step at the end (not for Short only; Submit without one opens the camera), then `lwb_unload_submit`. The vehicle check form no longer opens after unloading; it stays for bills checked without unloading and for changes.
+- `lwb_unload_submit_setup.sql`: `lwb_unload_submit(id)` finishes the unloading and writes the vehicle check of each bill (damage lines, or All OK without damage) through `lwb_purchase_damage_report`. A plate whose item is in no bill, or is more than the bill, stays open and is told; that bill is not called All OK. Bill made later: deferred trigger `trg_lwb_unload_report` checks it by itself and never stops the bill. If `lwb_gate_tablet_setup.sql` is applied again, apply this after it.
+- `purchase-damage.js`: the VEHICLE photo slot and the "from unloading" notes are gone; damage photo by camera. Old vehicle photos still show in the read-only view.
+- `gate-return.js` (`LWBGateReturn.open`): one form for goods, sheets and pallets of a party, opened from the + Add return button (`gate-dash.js`), Gate Pass (+ Add return, + Party pallets in) and `driver-returns.html` (+ Add return, `?add=1`). Damage / leakage / gasless / expired goods need a photo; good stock does not. A second Send after a failed photo never makes a second return. Edit / Count again still use the old dialog.
+- `lwb_gate_photo_setup.sql`: `lwb_gate_photo_add` / `lwb_gate_photo_list` (returns until verified, purchase bills), document record GATE_RETURN, and both functions allowed on the tablet. Before this, photos of the vehicle check could not be saved on the tablet. If `lwb_gate_tablet_setup.sql` is ever applied again, apply this file after it.
+- `party-list.js`: on the tablet the party names come from `lwb_gate_pallet_board` (names only).
+- A goods entry is `lwb_gate_returns` WAITING, a pallet entry `lwb_gate_pallet_ins` PENDING: no stock, no balance until verified. The tablet gate refuses the verify functions.
+- Tests: `tests/gate-tablet` (page, photo, sql), `tests/unload`.
+
 ## Scan sticker: right batch, own letter reader (29 Dec 2026)
 
 - Mohit's second sticker (1L Kinley): batch 6L26MA1E1A came as 6L26MATETA. Google Lens shows the printed words too; the barcode itself (Code 128) holds only the plate number 000000000061590182.
@@ -110,7 +123,7 @@
 - Day: duty given (or he taps his own name when nobody has it) → OTP by itself once per duty → right code opens his login and accepts / starts the duty → he chooses a 4-digit PIN. 15 minutes without a touch, or Lock → PIN. Hand over → locks at once, OTP to the next person; the old holder stays on duty until it is entered. Duty moved, new day, 5 wrong PINs, Lock / Remove by Admin → the login itself is deleted.
 - OTP limits: 45 s between, 12 an hour, valid 5 minutes, 5 tries. No OTP / no mobile: "Ask Admin or Sales Head to open" (`GATE_TABLET` notification), they press Open tablet; their name is in the log.
 - `lwb_gate_tablet_setup.sql`: tables `lwb_gate_tablet*`, RPCs `lwb_gate_tablet_*`, and one line in `lwb_maintenance_gate()` → `lwb_gate_tablet_gate(path)`: a tablet login may call only the listed gate functions / tables (HTTP 403, hint `lwb_gate_tablet`). A new RPC used by gate-pass.html, gate-dash.js or driver-returns.html must be added to that list, or it is refused on the tablet. Storage and Realtime do not pass this hook. Any later full rewrite of `lwb_maintenance_gate` must keep the line.
-- Edge Function `lwb-gate-tablet` (send, open). `gate-tablet.js` (bar, lock, checks), `erp-shell.js` / `login.html` send every other page to `gate-tablet.html`. "Add return (no bill)" is hidden on the tablet (it needs the party master): own phone.
+- Edge Function `lwb-gate-tablet` (send, open). `gate-tablet.js` (bar, lock, checks), `erp-shell.js` / `login.html` send every other page to `gate-tablet.html`. "Add return" works on the tablet since 29 Dec 2026.
 - Tests: `tests/gate-tablet/sql.test.mjs` (PGlite), `page.test.mjs` (Playwright).
 - 29 Dec: `lwb_gate_tablet_admin` failed without a tablet (`record "s" is not assigned yet`), so Add / Remove could not be used. plpgsql needs every record filled before the first run of a connection; the SQL test now runs every call as on a new connection.
 
