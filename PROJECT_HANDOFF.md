@@ -3,6 +3,13 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Scan sticker reads tilted stickers (29 Dec 2026)
+
+- Mohit: "the data does not come by itself". Cause: the words were read from the camera picture as it was; 3-4 degrees of tilt was enough to misread the batch, and the screen showed nothing while it kept trying.
+- `plate-scan.js`: `find()` locates the barcode (turn and size), `look()` cuts the sticker out straight at one size, reads it, and reads the batch line once more alone. `voter()`: sure = 3 equal batch readings, twice any other, plus item, code and best before or plate number. After 8 seconds the best reading is shown with "Check the batch".
+- What is read shows live. Reader starts loading when Damage is pressed. Older devices without SIMD use `tesseract-core-lstm.wasm.js`.
+- Test: `tests/unload` ("sticker held off ..."). Still only one real sticker; heavy blur is not read.
+
 ## Party ledger: total agrees with closing, Tally bill numbers (29 Dec 2026)
 
 - Mohit (voice, with the ledger PDF of one party): total in, total out and the difference must agree, and bills must show the Tally bill number, not our PO.

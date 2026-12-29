@@ -116,7 +116,7 @@
   // Third job (Mohit, 29 Dec 2026): Start unloading, damage yes / no, sticker of each damaged plate (unload.js).
   const unBtn=()=>PI?'<button type="button" class="gd-out unl" data-gdul=""><span class="e">📦</span><span class="t">Start unloading<small>Damage or no damage, scan sticker</small></span><span class="c">›</span></button>':"";
   async function unload(v){
-    try{if(!window.LWBUnload)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="unload.js?v=20261229u";s.onload=ok;s.onerror=()=>bad(Error("Could not load. Check the internet and try again."));document.head.append(s)});
+    try{if(!window.LWBUnload)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="unload.js?v=20261229v";s.onload=ok;s.onerror=()=>bad(Error("Could not load. Check the internet and try again."));document.head.append(s)});
       const u=await C.auth.getUser(),r=await C.from("user_profiles").select("role").eq("id",u.data.user.id).single();
       if(dlg&&dlg.open)dlg.close();LWBUnload.open({client:C,role:String(r.data&&r.data.role||"").toLowerCase().trim(),vehicle:v||null,onDone:()=>{at={};load()}})}
     catch(e){toast(e.message,"error")}
