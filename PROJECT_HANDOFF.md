@@ -3,6 +3,15 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Party ledger: total agrees with closing, Tally bill numbers (29 Dec 2026)
+
+- Mohit (voice, with the ledger PDF of one party): total in, total out and the difference must agree, and bills must show the Tally bill number, not our PO.
+- Cause: Total added only the entries of the period and left out the opening; the closing had it. `ledOf()` in `accounts-books.html` now also gives `tdr` / `tcr` (opening included), used by the table total and Excel. `dr` / `cr` stay the period figures (boxes on top: Opening + Debit - Credit = Closing).
+- `ledger-share.js`: Total has the opening; on a last page after page 1 the opening and the period entries are written above it.
+- Invoice no. = Tally bill no. for every bill, also Cash (this replaces "Cash = PO no." of 28 Nov 2026), also in the one-bill image. One PO with two Tally bills = two lines. A bill with no Tally bill is shown as "Tally bill pending (PO)"; there were none on 29 Dec 2026.
+- The PO stays small on the screen and in its own Excel column; it is not on paper, image, PDF or copied text. No bill, payment or opening is changed.
+- Test: `tests/books-print/ledger-total.test.mjs` (`SHOTS=<folder>` saves pictures).
+
 ## 10 design rules: keyboard, press answer, tidy phone lists (29 Dec 2026)
 
 - Mohit sent a video with 10 design rules for an app. The busy screens were checked against them, on phone and web.
