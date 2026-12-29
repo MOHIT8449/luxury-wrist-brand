@@ -8,6 +8,16 @@
 - Checked in the browser on 48 pictures made from 3 stickers (straight, turned, dark, far, blurred, creased, and the photo of the tablet screen): 46 fully right, 1 heavily blurred with the cases left empty, 1 very slanted not called sure (asks to check the batch). Not yet tried on the gate tablet itself. Google Cloud Vision was not tested (no key); it is the other choice (needs a key and sends the picture out; 1,000 a month free, then $1.50 per 1,000).
 - Test: `tests/unload` (`sticker-creased.jpg`, `sticker-on-tablet.jpg`).
 
+## Edit payment: change the brand of a saved payment (29 Dec 2026)
+
+- Mohit: a payment was saved as Coca-Cola instead of Rajnigandha (or the reverse) and Edit payment had no brand to pick. The wrong entry itself is not changed by this PR.
+- `lwb_receipt_brand_change_setup.sql`: `lwb_receipt_brand_plan` decides what moves and is used by both the preview (`lwb_receipt_brand_check`, writes nothing) and the save (`lwb_receipt_edit_brand`). Money on bills of another brand is released, then goes to the new brand's oldest due bills; the rest is that brand's advance. Amount, cash book, cash difference and bank match do not move; the Sales Head's claim row gets the new brand too. Viha keeps its own order of bills (`lwb_party_apply_b`).
+- Who: Admin and Accounts, as Edit payment. Entered on an earlier day or confirmed in the bank = Admin (rule of `lwb_money_lock_payment`): Accounts send `lwb_receipt_brand_ask` (`company_old` / `company_new` on `lwb_receipt_edit_ask`), Admin decides in Approvals > Old cash payment change.
+- Record: `lwb_ledger_edit_log` action BRAND (before / after with brand and bills), shown on the receipt.
+- Refused: part of the money was refunded to the party, Viha margin paid, payment of one PO.
+- NOTE: `lwb_receipt_edit_decide` / `_asks` are replaced here; if `lwb_receipt_past_edit_setup.sql` is applied again, apply this file after it.
+- Tests: `tests/receipt-brand` (SQL and page; `SHOTS=<folder>` saves pictures).
+
 ## Gate Pass: camera for damaged goods, one + Add return form, also on the tablet (29 Dec 2026)
 
 - Mohit: the Gate Pass person must be able to enter a return on the tablet (goods, sheets / pallets), entry only. Photos: only of the damaged goods, taken right there with the camera, no upload and no vehicle photo; same in returns; everything from one place.

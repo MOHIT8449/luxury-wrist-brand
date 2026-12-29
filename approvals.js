@@ -211,11 +211,12 @@
        return {items,amount:sum(items,i=>i.amount)};
      }},
     // Old-day / handed over cash payment change asked by Accounts (Mohit, 27 Nov 2026). lwb_receipt_past_edit_setup.sql.
-    {key:"payedit",icon:"✏️",title:"Old cash payment change",sub:"Day already handed over",roles:["admin"],page:"accounts-books.html",
+    {key:"payedit",icon:"✏️",title:"Old cash payment change",sub:"Day already handed over, or wrong brand",roles:["admin"],page:"accounts-books.html",
      async load(c){
        const rows=((await rpc(c,"lwb_receipt_edit_asks",{p_status:"WAITING",p_days:60}))||[]).filter(x=>x.can_decide);
        const adj=x=>x.adjust&&x.adjust.kind?"Cash difference "+(x.adjust.kind==="SHORT"?"Short ":"Extra ")+inr(x.adjust.from)+" → "+inr(x.adjust.to):"";
-       const what=x=>x.action==="DELETE"?"Delete payment "+inr(x.total_old):"Cash "+inr(x.cash_old)+" → "+inr(x.cash_new)+(num(x.total_old)!==num(x.cash_old)||num(x.total_new)!==num(x.cash_new)?" · total "+inr(x.total_old)+" → "+inr(x.total_new):"");
+       const cash=x=>x.action==="DELETE"?"Delete payment "+inr(x.total_old):"Cash "+inr(x.cash_old)+" → "+inr(x.cash_new)+(num(x.total_old)!==num(x.cash_old)||num(x.total_new)!==num(x.cash_new)?" · total "+inr(x.total_old)+" → "+inr(x.total_new):"");
+       const what=x=>x.brand_new?"Brand "+(x.brand_old||"not chosen")+" → "+x.brand_new+" · "+inr(x.total_old)+(num(x.total_old)!==num(x.total_new)||num(x.cash_old)!==num(x.cash_new)?" · "+cash(x):""):cash(x);
        const items=rows.map(x=>({id:String(x.id),person:x.by,ref:"Paid on "+dmy(x.date_old),party:x.party,amount:num(x.cash_new)-num(x.cash_old),when:x.at,
          lines:[what(x),adj(x)].filter(Boolean),
          meta:[x.reason,x.by&&"By "+x.by,x.date_new&&x.date_new!==x.date_old?"New date "+dmy(x.date_new):""].filter(Boolean),
