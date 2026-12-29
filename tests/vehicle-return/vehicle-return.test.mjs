@@ -50,6 +50,7 @@ await db.exec("CREATE FUNCTION public.lwb_active_role() RETURNS text LANGUAGE sq
 await db.exec(await readFile(new URL('../../lwb_vehicle_return_setup.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../../lwb_out_new_money_setup.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../../lwb_payment_delivered_setup.sql',import.meta.url),'utf8'));
+await db.query(`update lwb_out_rule set closed_until='-infinity'`);   // the old ones: own test in vehicle-return.test.mjs
 
 async function po(no,{mobile='9537235319',driver='AMBABHAI',vehicle='GJ05CT5991',out=true,trip=false,status='loaded',transportation='DELIVERY'}={}){
   const id=(await db.query(`insert into orders(order_no,customer_name,status,transportation) values($1,'SHREE DEV NARAYAN',$2,$3) returning id`,[no,status,transportation])).rows[0].id;
@@ -226,6 +227,18 @@ test('part of the money came = no more questions; an old advance on the bill is 
   for(const u of [ids.manager,ids.vishal,ids.admin]){assert.match(m[u].message,/LXY-772/);assert.doesNotMatch(m[u].message,/LXY-77[45]/)}
   assert.equal(await night(),0,'told once');
   await assert.rejects(day('driver'),/Only Admin/);
+});
+test('delivered before the start time: Delivered + Outstanding, not asked; open vehicles and later ones are',async()=>{
+  await db.query(`update orders set status='cancelled'`);
+  const a=await po('LXY-781'),b=await po('LXY-782'),c=await po('LXY-783'),e=await po('LXY-784');
+  for(const i of [a,b,c,e])await mkBill(i,1000);
+  await as('cashier','select lwb_out_back($1::uuid[])',[[a]]);
+  await db.query(`insert into lwb_delivery_reports(order_id,delivery_status) values($1,'DELIVERED')`,[e]);   // the driver, no payment yet
+  await db.query('update lwb_out_rule set closed_until=clock_timestamp()');
+  await as('cashier','select lwb_out_back($1::uuid[])',[[b]]);
+  const r=(await day('cashier')).rows.map(x=>[x.order_no,x.todo,x.open]);
+  assert.deepEqual(r,[['LXY-781',false,false],['LXY-782',true,false],['LXY-783',true,true],['LXY-784',true,false]]);
+  await db.query(`update lwb_out_rule set closed_until='-infinity'`);
 });
 test('Vehicle back: Delivered, the money is still asked until Collect or Credit',async()=>{
   await db.query(`update orders set status='cancelled'`);

@@ -16,7 +16,7 @@ CREATE TABLE public.user_profiles(id uuid primary key,role text,active boolean,f
 CREATE TABLE public.lwb_companies(id uuid default gen_random_uuid() primary key,name text,pack_unit text);
 CREATE TABLE public.lwb_user_companies(user_id uuid,company_id uuid);
 CREATE TABLE public.sku_master(sku_name text,company_id uuid);
-CREATE TABLE public.orders(id uuid default gen_random_uuid() primary key,order_no text,transportation text,order_date timestamptz default now(),
+CREATE TABLE public.orders(id uuid default gen_random_uuid() primary key,order_no text,transportation text,order_date timestamptz default now(),created_at timestamptz default now(),
   customer_name text,sales_person text,status text,total_qty numeric,total_amount numeric,created_by uuid,approved_by uuid,approved_at timestamptz);
 CREATE TABLE public.order_items(id bigserial primary key,order_id uuid,sku_name text,ordered_qty numeric,approved_qty numeric,loaded_qty numeric default 0,rate numeric);
 CREATE TABLE public.dispatch_assignments(order_id uuid);
@@ -177,4 +177,36 @@ test('Rajnigandha as Coca-Cola: below min goes to Admin, the OK approves the PO,
   assert.equal(await st(await headPo('RG-6',[['RG POUCH 10',3,330]])),'approved'); // at min
   assert.equal(await st(await headPo('RG-7',[['RG POUCH 10',3,300]],'admin')),'approved');
   assert.equal(await st(await headPo('CC-9',[['CAN 250',5,400]])),'pending_approval'); // Coca-Cola as before
+});
+
+// lwb_rate_highlight_only_setup.sql (28 Dec 2026, Mohit): a low rate is only highlighted, for every brand.
+test('Low rate is only a highlight: no wait, no bell, the Sales Head approves', async()=>{
+  const old=await headPo('HL-0',[['RG POUCH 10',3,320]]);assert.equal(await st(old),'pending_approval'); // stuck before, as LXY-01625
+  const f=await read('lwb_rate_highlight_only_setup.sql');await db.exec(f);await db.exec(f); // safe to run again
+  assert.equal(await st(old),'pending_approval'); // no PO is changed by the file
+  assert.equal((await db.query(`select count(*)::int n from erp_notifications where notification_type='PO_RATE_APPROVAL' and not is_read`)).rows[0].n,0);
+  assert.deepEqual((await run('admin','select public.lwb_rate_waiting() v')).rows[0].v,[]);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids.head]);
+  await db.query(`update orders set status='approved',approved_by=$2,approved_at=now() where id=$1`,[old,ids.head]);
+  assert.equal(await st(old),'approved');
+  const rg=await headPo('HL-1',[['RG POUCH 10',3,320]]),cc=await headPo('HL-2',[['CAN 250',5,400],['RGB 200',5,1]]),ok=await headPo('HL-3',[['RG POUCH 10',3,330]]);
+  for(const o of [rg,cc,ok])assert.equal(await st(o),'approved');
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids.sales]);
+  const sp=(await db.query(`insert into orders(order_no,customer_name,status,created_by) values('HL-4','X','pending_approval',$1) returning id`,[ids.sales])).rows[0].id;
+  await db.query(`insert into order_items(order_id,sku_name,ordered_qty,rate) values($1,'RG POUCH 10',2,325)`,[sp]);
+  assert.equal((await db.query('select count(*)::int n from erp_notifications where order_id=any($1)',[[rg,cc,ok,sp]])).rows[0].n,0);
+  // an approved PO can be changed to a low rate; once loading starts only Admin can
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids.head]);
+  await db.query(`update order_items set rate=315 where order_id=$1`,[rg]);
+  await db.query(`update orders set status='transport_allocated' where id=$1`,[rg]);await db.query(`update order_items set rate=316 where order_id=$1`,[rg]);await db.query(`update order_items set rate=315 where order_id=$1`,[rg]);
+  await db.query(`update orders set status='loading' where id=$1`,[rg]);
+  await assert.rejects(db.query(`update order_items set rate=310 where order_id=$1`,[rg]),/RATE_BELOW_MIN/);
+  const all=[rg,cc,ok,sp],low=async who=>(await run(who,'select public.lwb_rate_low($1) v',[all])).rows[0].v;
+  const h=await low('head'),by=id=>h.find(x=>x.id===id);
+  assert.equal(h.length,3);assert.equal(Number(by(rg).less),45);assert.equal(by(ok),undefined);
+  assert.deepEqual(by(cc).lines.map(l=>l.sku),['CAN 250']);assert.equal('landing' in by(cc).lines[0],false);
+  assert.deepEqual((await low('sales')).map(x=>x.id),[sp]);assert.deepEqual(await low('accounts'),[]);
+  // a min raised later does not mark a PO made before it
+  await run('admin','select public.lwb_price_limits_save($1)',[JSON.stringify([{sku_key:'RG POUCH 10',landing:300,min_rate:340,std_rate:350}])]);
+  assert.equal((await low('head')).some(x=>x.id===ok),false);
 });
