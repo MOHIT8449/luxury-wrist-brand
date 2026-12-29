@@ -398,12 +398,11 @@ BEGIN
       ON CONFLICT (tablet_id) DO UPDATE SET user_id = excluded.user_id, ok_at = excluded.ok_at, ok_name = excluded.ok_name;
     END IF;
   END IF;
-  IF t.id IS NOT NULL THEN
-    PERFORM public.lwb_gate_tablet_end(t.id, true);
-    SELECT * INTO g FROM public.lwb_gate_tablet_target();
-    SELECT * INTO a FROM public.lwb_gate_tablet_ask WHERE tablet_id = t.id AND greatest(asked_at, ok_at) > now() - interval '10 minutes';
-    SELECT public.lwb_gate_name(x.user_id) AS name, x.locked_at INTO s FROM public.lwb_gate_tablet_session x WHERE x.tablet_id = t.id AND x.ended_at IS NULL ORDER BY x.opened_at DESC LIMIT 1;
-  END IF;
+  IF t.id IS NOT NULL THEN PERFORM public.lwb_gate_tablet_end(t.id, true); END IF;
+  -- Always filled, also without a tablet (no row = empty): an unfilled record is an error on the first run of a connection.
+  SELECT * INTO g FROM public.lwb_gate_tablet_target();
+  SELECT * INTO a FROM public.lwb_gate_tablet_ask WHERE tablet_id = t.id AND greatest(asked_at, ok_at) > now() - interval '10 minutes';
+  SELECT public.lwb_gate_name(x.user_id) AS name, x.locked_at INTO s FROM public.lwb_gate_tablet_session x WHERE x.tablet_id = t.id AND x.ended_at IS NULL ORDER BY x.opened_at DESC LIMIT 1;
   RETURN jsonb_build_object('admin', v_role = 'admin', 'added', t.paired_at IS NOT NULL, 'code', v_code, 'last_seen', t.last_seen,
     'open', CASE WHEN t.id IS NOT NULL THEN s.name END, 'locked', CASE WHEN t.id IS NOT NULL THEN s.locked_at IS NOT NULL END,
     'waits', CASE WHEN t.id IS NOT NULL THEN public.lwb_gate_name(coalesce(g.user_id, a.user_id)) END,
