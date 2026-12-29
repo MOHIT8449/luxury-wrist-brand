@@ -7,7 +7,7 @@
  */
 (function(){
   'use strict';
-  const V='20261229u',TYPES=[['DAMAGE','Damage','Leakage / Breakage'],['GASLESS','Gasless',''],['SHORTAGE','Short','']],TL={DAMAGE:'Damage',GASLESS:'Gasless',SHORTAGE:'Short'};
+  const V='20261229v',TYPES=[['DAMAGE','Damage','Leakage / Breakage'],['GASLESS','Gasless',''],['SHORTAGE','Short','']],TL={DAMAGE:'Damage',GASLESS:'Gasless',SHORTAGE:'Short'};
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num=v=>Number(v||0),tm=t=>t?new Date(t).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'}).toUpperCase():'';
   const dmy=d=>d?String(d).slice(8,10)+'/'+String(d).slice(5,7)+'/'+String(d).slice(0,4):'';
@@ -106,7 +106,8 @@
     try{
       if(a==='see')pick(B.vehicles[b.dataset.v]);
       else if(a==='start'){const x=B.vehicles[b.dataset.v];b.disabled=true;const id=await rpc('lwb_unload_start',{p_vehicle:x.veh});cur={veh:x.veh,id};await load()}
-      else if(a==='no'||a==='yes'){await rpc('lwb_unload_do',{p_id:v.unload.id,p_do:a==='no'?'NO_DAMAGE':'DAMAGE'});await load()}
+      else if(a==='no'||a==='yes'){if(a==='yes')js('plate-scan.js?v='+V,()=>!!window.LWBPlateScan).then(()=>LWBPlateScan.reader()).catch(()=>{});// the reader loads while the next screen is read
+        await rpc('lwb_unload_do',{p_id:v.unload.id,p_do:a==='no'?'NO_DAMAGE':'DAMAGE'});await load()}
       else if(a==='cancel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Remove start?';return}await rpc('lwb_unload_do',{p_id:v.unload.id,p_do:'CANCEL'});cur=null;await load()}
       else if(a==='finish'){await rpc('lwb_unload_do',{p_id:v.unload.id,p_do:'FINISH'});toast('Unloading of '+plate(v.veh)+' finished','success');await load();const w=vis(),l=w?w.bills.filter(x=>!x.checked):[];if(O.onDone)O.onDone();if(l.length===1){busy=false;return check(l[0].id)}}
       else if(a==='scan')await scan();
