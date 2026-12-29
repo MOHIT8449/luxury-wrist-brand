@@ -6,6 +6,18 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Money calls slow again after the Viha change (25 Dec 2026)
+
+- Mohit: "why does loading take so long now, it did not before". Request logs: small calls unchanged; from 24 Dec evening (PR 979, Viha) PO credit 0.40 -> 0.72 s, Billing 0.68 -> 1.28 s, party balance 0.43 -> 0.83 s, Outstanding 0.78 -> 1.08 s. Bank match 0.35 -> about 0.9 s on 25 Dec (PR 981 put an old piece back).
+- Why: for every PO, Viha or not, the bill amount asked `lwb_bill_gap` and the money party went through two nested functions. Postgres prepares a function called inside a function again on every call.
+- `lwb_speed_money_calls_2_setup.sql`: gap only for a Viha PO; `lwb_order_party(4 args)` is plain SQL that goes into the query (not SECURITY DEFINER, closed to the app); `lwb_tally_bill_rows(days, parties[])` so PO credit reads one party's POs (the one-argument name calls it: change rows there); `lwb_order_companies()` = brand of all POs in one read (same rule as `lwb_order_company`, change both); Viha list compares each name once; machine remainders read once.
+- Changing these functions later: start from the live definition and keep the `lwb_speed` / `lwb_speed2` pieces. In a function that runs per PO, do not call another function for the normal case.
+- Not the cause: PR 964 page check (about 7 ms on a PC, 35 to 55 ms on a slow phone, after the page is open), the 10 minute bank job (about 1.4 s).
+- Jio lines that enter Cloudflare at Ahmedabad add about 80 ms to every call (same on 23 Dec); the office line enters at Mumbai.
+- Test: `tests/speed-money-calls/speed-again.test.mjs` (same rows, amounts and rights for six roles).
+
+## Google Search Console ownership file (27 Dec 2026)
+
 ## Rajnigandha: the Godown Manager picks POs and marks them Loaded (28 Dec 2026)
 
 - Mohit: 38 Rajnigandha POs stood in Assigned. Since "runs exactly like Coca-Cola" they need Loading, but Transport was given with the Sales Head's own name as Godown Manager, so no Godown Manager saw them and the Sales Head may not load. Mohit: the Godown Manager can pick them and mark Loaded; set it for Rajnigandha.
