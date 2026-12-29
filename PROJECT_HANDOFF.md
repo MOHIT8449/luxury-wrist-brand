@@ -1,5 +1,15 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Shared Gate Pass tablet: OTP by itself to the person on duty (28 Dec 2026)
+
+- Mohit (voice): one tablet at the gate with its own e-mail and mobile; when Gate Pass is assigned or handed over, the OTP must go by itself to that person's own WhatsApp, then the tablet shows that person's login and role. Decision card (28 Dec): the tablet opens **only Gate Pass work**.
+- The tablet has no ERP login of its own. Admin: Gate Pass › Tablet › Add tablet gives an 8-digit code (10 minutes, once); the tablet opens `gate-tablet.html`, enters it and keeps a secret key (`localStorage.lwbTablet`; the database keeps only its hash). One tablet at a time.
+- Day: duty given (or he taps his own name when nobody has it) → OTP by itself once per duty → right code opens his login and accepts / starts the duty → he chooses a 4-digit PIN. 15 minutes without a touch, or Lock → PIN. Hand over → locks at once, OTP to the next person; the old holder stays on duty until it is entered. Duty moved, new day, 5 wrong PINs, Lock / Remove by Admin → the login itself is deleted.
+- OTP limits: 45 s between, 12 an hour, valid 5 minutes, 5 tries. No OTP / no mobile: "Ask Admin or Sales Head to open" (`GATE_TABLET` notification), they press Open tablet; their name is in the log.
+- `lwb_gate_tablet_setup.sql`: tables `lwb_gate_tablet*`, RPCs `lwb_gate_tablet_*`, and one line in `lwb_maintenance_gate()` → `lwb_gate_tablet_gate(path)`: a tablet login may call only the listed gate functions / tables (HTTP 403, hint `lwb_gate_tablet`). A new RPC used by gate-pass.html, gate-dash.js or driver-returns.html must be added to that list, or it is refused on the tablet. Storage and Realtime do not pass this hook. Any later full rewrite of `lwb_maintenance_gate` must keep the line.
+- Edge Function `lwb-gate-tablet` (send, open). `gate-tablet.js` (bar, lock, checks), `erp-shell.js` / `login.html` send every other page to `gate-tablet.html`. "Add return (no bill)" is hidden on the tablet (it needs the party master): own phone.
+- Tests: `tests/gate-tablet/sql.test.mjs` (PGlite), `page.test.mjs` (Playwright).
+
 ## Order photo: each salesman's own colour again (26 Dec 2026)
 
 - Mohit: the salesman's WhatsApp DP and his order photo must have the same colour, one colour per salesman. Since #945 (logo colours) Nadim and Bimal were both navy; Mayur and William always shared brown.
