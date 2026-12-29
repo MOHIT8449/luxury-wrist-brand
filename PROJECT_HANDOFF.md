@@ -6,6 +6,16 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Edit payment: change the brand of a saved payment (29 Dec 2026)
+
+- Mohit: a payment was saved as Coca-Cola instead of Rajnigandha (or the reverse) and Edit payment had no brand to pick. The wrong entry itself is not changed by this PR.
+- `lwb_receipt_brand_change_setup.sql`: `lwb_receipt_brand_plan` decides what moves and is used by both the preview (`lwb_receipt_brand_check`, writes nothing) and the save (`lwb_receipt_edit_brand`). Money on bills of another brand is released, then goes to the new brand's oldest due bills; the rest is that brand's advance. Amount, cash book, cash difference and bank match do not move; the Sales Head's claim row gets the new brand too. Viha keeps its own order of bills (`lwb_party_apply_b`).
+- Who: Admin and Accounts, as Edit payment. Entered on an earlier day or confirmed in the bank = Admin (rule of `lwb_money_lock_payment`): Accounts send `lwb_receipt_brand_ask` (`company_old` / `company_new` on `lwb_receipt_edit_ask`), Admin decides in Approvals > Old cash payment change.
+- Record: `lwb_ledger_edit_log` action BRAND (before / after with brand and bills), shown on the receipt.
+- Refused: part of the money was refunded to the party, Viha margin paid, payment of one PO.
+- NOTE: `lwb_receipt_edit_decide` / `_asks` are replaced here; if `lwb_receipt_past_edit_setup.sql` is applied again, apply this file after it.
+- Tests: `tests/receipt-brand` (SQL and page; `SHOTS=<folder>` saves pictures).
+
 ## Gate Pass: camera for damaged goods, one + Add return form, also on the tablet (29 Dec 2026)
 
 - Mohit: the Gate Pass person must be able to enter a return on the tablet (goods, sheets / pallets), entry only. Photos: only of the damaged goods, taken right there with the camera, no upload and no vehicle photo; same in returns; everything from one place.

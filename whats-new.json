@@ -1,7 +1,10 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 345, "date": "2026-12-29", "roles": ["warehouse", "admin", "manager", "driver", "sales", "accounts"], "page": "gate-pass.html", "en": {"t": "Out for delivery without the Trip OTP", "d": "Gate Pass: pressing Out for delivery now starts the driver's trip by itself, no OTP (for now). Vehicles show 🚚 Trip starts on Out, or 📵 No app."}},
+    {"id": 346, "date": "2026-12-29", "roles": ["warehouse", "admin", "manager", "driver", "sales", "accounts"], "page": "gate-pass.html", "en": {"t": "Out for delivery without the Trip OTP", "d": "Gate Pass: pressing Out for delivery now starts the driver's trip by itself, no OTP (for now). Vehicles show 🚚 Trip starts on Out, or 📵 No app."}},
+    {"id": 345, "date": "2026-12-29", "roles": ["admin", "accounts"], "page": "accounts-books.html",
+     "en": {"t": "Edit payment: change the brand of a saved payment",
+     "d": "Ledger, open a receipt, Edit: pick the right brand. You see which bills are due again, which bills get the money and the balance of each brand before you save. Party total stays the same. For a payment of an earlier day, Accounts send it to Admin for OK."}},
     {"id": 344, "date": "2026-12-29", "roles": ["admin", "manager", "warehouse"], "page": "gate-pass.html",
      "en": {"t": "Unloading ends with one photo and Submit report; one form for returns",
      "d": "Start unloading: add the damaged plates, take the photo at the end, press Submit report. The purchase check is made by itself, no second page. Same batch joins in one line. Only damaged goods need a photo. + Add return, also on the tablet, takes goods, sheets and pallets in one form."}},
