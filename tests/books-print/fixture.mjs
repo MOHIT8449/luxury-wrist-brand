@@ -21,8 +21,8 @@ export function data(N) {
       ['SHREE JAGDISH TRADER (BARDOLI)', 900, 8, 'UPI', RJ], ['VIHA ENTERPRISE', 500, 0, 'UPI', CC]].map(([party, amount, d, mode, company_id], i) => ({id: 'w' + i, party, amount, pay_date: day(d), mode, company_id, by: 'HARSH', at: day(0)}))};
 }
 const TYPE = {html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png'};
-export async function open(browser, N, query = '?v=out', viewport = {width: 1280, height: 900}) {
-  const ctx = await browser.newContext({viewport, deviceScaleFactor: 2}), D = data(N);
+export async function open(browser, N, query = '?v=out', viewport = {width: 1280, height: 900}, change = d => d) {
+  const ctx = await browser.newContext({viewport, deviceScaleFactor: 2}), D = change(data(N));
   await ctx.addInitScript(() => {try {localStorage.setItem('lwbBrand', 'c1')} catch (e) {} window.print = () => {window.__printed = 1}});
   await ctx.route('**/*', r => {
     const u = new URL(r.request().url()), f = u.pathname.slice(1);
