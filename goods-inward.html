@@ -160,7 +160,7 @@ body.td-open{overflow:hidden}
   <section class="keybox" id="keybox"><div class="flex"><div class="field" style="flex:1;min-width:220px"><label for="keyInput">Browser-safe Supabase Publishable Key</label><input id="keyInput" placeholder="sb_publishable_..." autocomplete="off"></div><button id="connect" type="button">Connect</button></div></section>
 
   <section class="panel">
-    <div class="sectionhead"><div><h2 id="giTitle">New Purchase / Goods Inward</h2></div><span id="access" class="tag">Connecting...</span><a href="purchase-register.html" class="gi-list-link">📋 Purchase List</a></div>
+    <div class="sectionhead"><div><h2 id="giTitle">New Purchase</h2></div><span id="access" class="tag">Connecting...</span><a href="purchase-register.html" class="gi-list-link">📋 Purchase List</a></div>
     <div id="gatePur"></div>
     <div class="form-grid">
       <div class="field w2"><label for="supplierSearch">Supplier / Company *</label><div class="search-wrap"><input id="supplierSearch" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="supplierResults" aria-expanded="false" placeholder="Type supplier name or code..." required><div id="supplierResults" class="search-results" role="listbox"></div></div><select id="supplier" hidden aria-hidden="true"><option value="">Choose supplier</option></select><select id="taxMode" hidden aria-hidden="true"><option value="intrastate">CGST + SGST</option><option value="interstate">IGST</option></select><div class="hint" id="supplierHint">Select a Supplier from Master. <a href="supplier-master.html">Add / Edit Supplier</a></div></div>
@@ -188,7 +188,7 @@ body.td-open{overflow:hidden}
   </section>
 
   <section class="panel">
-    <div class="sectionhead"><div><h2>Material / SKU Details<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Normal bill: enter Taxable Amount. MRP bill (Rajnigandha, cigarettes): enter Net Sale and Deemed Taxable Value; GST is on the Deemed Value and Total = Net Sale + GST. No Deemed Value on the bill: leave it empty and GST is on Net Sale.
+    <div class="sectionhead"><div><h2>SKU Details<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Normal bill: enter Taxable Amount. MRP bill (Rajnigandha, cigarettes): enter Net Sale and Deemed Taxable Value; GST is on the Deemed Value and Total = Net Sale + GST. No Deemed Value on the bill: leave it empty and GST is on Net Sale.
 GST % comes from SKU Master. For CGST + SGST each tax is rounded separately, so ₹0.01 differences can occur; check the bill total before saving.
 Cess is not included: an SKU with Cess cannot be saved yet.">i</button></h2></div><button id="add" type="button">+ Add SKU</button></div>
     <div class="gi-wrap"><table class="gi-table" aria-label="Goods Inward SKU lines">

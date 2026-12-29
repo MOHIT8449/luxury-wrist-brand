@@ -3,6 +3,17 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## 10 design rules: keyboard, press answer, tidy phone lists (29 Dec 2026)
+
+- Mohit sent a video with 10 design rules for an app. The busy screens were checked against them, on phone and web.
+- Rule 9, `erp-kb.js` (loaded by `erp-shell.js`; Cashbook has its own tag): while a box is typed in and the keyboard covers the page (`visualViewport` shorter than the window), the popup is fitted into the visible part and the row of its main button (words in `GO`) becomes sticky just above the keyboard. Inline styles only, put back when the keyboard closes. Leave out: `data-nokb`. `--lwb-kb` = keyboard height, `html.lwb-kb` = open.
+- Order Entry: the bar with total / Draft / Save was hidden while typing; now it sits above the keyboard and steps aside while the party list is open.
+- Rule 10, `lwb-motion.js` + `erp-net.js`: a press that starts a database write / RPC gets the running light after 0.25 s until the call ends, also on pages that never say "Saving...". `erp-net.js` announces each call (`lwb-net-call`); the call itself is untouched. It does not disable the button.
+- Rules 1, 4, 5 (`lwb-app.css`, phone only): names without a phone number start at the left edge, 10px between boxes, table cards inside a white box are rows with a line.
+- Rule 3: shorter headings on Loading & Dispatch, New Purchase, Sales Return.
+- Rule 6 (emoji in button names) is Mohit's choice and not changed here.
+- Test: `tests/design-rules` (`SHOTS=<folder>` saves pictures; the keyboard is a stand-in).
+
 ## Start unloading, damaged plates by sticker, batch-wise damage (29 Dec 2026)
 
 - Mohit (voice): every Coca-Cola plate (pallet) has a company sticker with item, quantity and batch. When a vehicle starts to unload: Start unloading, then damage or no damage; for damage / gasless / leakage / breakage / short scan the sticker there and enter the quantity, so that the claim mail and a report are batch-wise. Decision card: **only plates with damage** are scanned. The step is called "Scan sticker" and OK, never "Take photo"; the photo of the damaged goods is separate.
