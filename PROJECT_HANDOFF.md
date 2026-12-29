@@ -15,6 +15,7 @@ A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) 
 - `lwb_gate_tablet_setup.sql`: tables `lwb_gate_tablet*`, RPCs `lwb_gate_tablet_*`, and one line in `lwb_maintenance_gate()` → `lwb_gate_tablet_gate(path)`: a tablet login may call only the listed gate functions / tables (HTTP 403, hint `lwb_gate_tablet`). A new RPC used by gate-pass.html, gate-dash.js or driver-returns.html must be added to that list, or it is refused on the tablet. Storage and Realtime do not pass this hook. Any later full rewrite of `lwb_maintenance_gate` must keep the line.
 - Edge Function `lwb-gate-tablet` (send, open). `gate-tablet.js` (bar, lock, checks), `erp-shell.js` / `login.html` send every other page to `gate-tablet.html`. "Add return (no bill)" is hidden on the tablet (it needs the party master): own phone.
 - Tests: `tests/gate-tablet/sql.test.mjs` (PGlite), `page.test.mjs` (Playwright).
+- 29 Dec: `lwb_gate_tablet_admin` failed without a tablet (`record "s" is not assigned yet`), so Add / Remove could not be used. plpgsql needs every record filled before the first run of a connection; the SQL test now runs every call as on a new connection.
 
 ## Order photo: each salesman's own colour again (26 Dec 2026)
 
