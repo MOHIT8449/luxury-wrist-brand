@@ -7204,10 +7204,25 @@ function loadedView(){return !!selectedOrder&&!canEditItems(selectedOrder)&&["lo
 function viewQty(item){return loadedView()&&item.loaded_qty!=null?Number(item.loaded_qty)||0:Number(item.approved_qty)||0;}
 /* Rate requests on the open PO (Mohit, 29 Dec 2026). A rate approved in the "Rate requests" popup, or by somebody else on
    another screen, was not picked up by an open Order Review: it kept the old rate and Approve PO wrote it back. */
+let ASK_RULE = null;   // {boss, min:{SKU: rate}}: this Sales Head sends a rate below Min to his head (lwb_rate_ask_team_head_setup.sql)
+const ownAsk = item => !!ASK_RULE && item.ask_by === currentUser?.id;
+const askMin = item => ASK_RULE && ASK_RULE.min[rateKey(item.sku_name)] != null ? Number(ASK_RULE.min[rateKey(item.sku_name)]) : null;
+// A new rate below Min on this line (a rate the PO already has, or an approved one, stays allowed).
+const needsAsk = item => { const m = askMin(item), r = Number(item.rate) || 0; return m != null && r < m && !(item.id && item.sku_name === item._original_sku_name && r >= item._db_rate); };
+const askBtn = (item, i) => needsAsk(item) ? `<span class="ask-do"><button type="button" class="ok" onclick="sendLowAsk(this,${i})">Ask ${escapeHtml(ASK_RULE.boss.split(' ')[0])} ₹${formatNumber(Number(item.rate) || 0)}</button></span>` : '';
+async function sendLowAsk(btn, i){
+  const item = selectedItems[i], asked = Number(item?.rate) || 0; if(!item || !(asked > 0)) return;
+  if(!item.id || item.sku_name !== item._original_sku_name){ alert("New item: put the Min rate ₹" + formatNumber(askMin(item)) + ", save the PO, then ask for the lower rate."); return; }
+  btn.disabled = true;
+  const {data, error} = await db.from("order_items").update({asked_rate:asked, ask_note:"Lower rate asked in Order Review"}).eq("id", item.id).select("id,asked_rate,ask_fixed_rate,ask_status,ask_by");
+  if(error || !data?.length){ btn.disabled = false; alert("Not sent: " + (error?.message || "open the PO again")); return; }
+  Object.assign(item, data[0], {rate:item._db_rate}); renderItems();
+  window.ERPShell?.toast?.("Rate request sent to " + ASK_RULE.boss + ".", "success");
+}
 function askTag(item){
   if(!item.id || item.asked_rate == null || !["PENDING","APPROVED"].includes(item.ask_status) || item.sku_name !== item._original_sku_name) return '';
   const was = item.ask_fixed_rate == null ? '' : `<s>₹${formatNumber(item.ask_fixed_rate)}</s> → `;
-  return `<span class="ask-tag">${item.ask_status==='APPROVED'?'Rate changed':'Rate asked, not approved yet'}: ${was}₹${formatNumber(item.asked_rate)}</span>${item.ask_status==='PENDING' && CAN_HEAD ? `<span class="ask-do" data-ask="${escapeHtml(item.id)}"><button type="button" class="ok" onclick="decideAsk(this,true)">Approve ₹${formatNumber(item.asked_rate)}</button><button type="button" class="no" onclick="decideAsk(this,false)">Reject</button><label title="Do not keep this rate for the party's next orders"><input type="checkbox"> Only this PO</label></span>` : ''}`;
+  return `<span class="ask-tag">${item.ask_status==='APPROVED'?'Rate changed':'Rate asked, not approved yet'}: ${was}₹${formatNumber(item.asked_rate)}</span>${item.ask_status==='PENDING' && ownAsk(item) ? `<span class="ask-tag">⏳ Waiting for ${escapeHtml(ASK_RULE.boss)}</span>` : item.ask_status==='PENDING' && CAN_HEAD ? `<span class="ask-do" data-ask="${escapeHtml(item.id)}"><button type="button" class="ok" onclick="decideAsk(this,true)">Approve ₹${formatNumber(item.asked_rate)}</button><button type="button" class="no" onclick="decideAsk(this,false)">Reject</button><label title="Do not keep this rate for the party's next orders"><input type="checkbox"> Only this PO</label></span>` : ''}`;
 }
 // Approve / Reject on the amber line itself (Mohit, 29 Dec 2026); same as the Rate Requests popup. The PO stays open.
 async function decideAsk(btn, ok){
@@ -7226,7 +7241,7 @@ async function decideAsk(btn, ok){
 // Puts rates changed in the database since this PO was opened into the boxes; other edits stay. Returns what changed.
 async function syncAskRates(){
   const o = selectedOrder; if(!o || !reviewReady) return [];
-  const {data, error} = await db.from("order_items").select("id,rate,asked_rate,ask_fixed_rate,ask_status").eq("order_id", o.id);
+  const {data, error} = await db.from("order_items").select("id,rate,asked_rate,ask_fixed_rate,ask_status,ask_by").eq("order_id", o.id);
   if(error) throw error;
   if(selectedOrder !== o || !reviewReady) return [];
   const now = new Map((data || []).map(x => [x.id, x])), moved = [], rates = new Map();
@@ -7234,7 +7249,7 @@ async function syncAskRates(){
   selectedItems.forEach(item => {
     const x = item.id && now.get(item.id); if(!x) return;
     if(item.ask_status !== x.ask_status) redraw = true;
-    item.asked_rate = x.asked_rate; item.ask_fixed_rate = x.ask_fixed_rate; item.ask_status = x.ask_status;
+    item.asked_rate = x.asked_rate; item.ask_fixed_rate = x.ask_fixed_rate; item.ask_status = x.ask_status; item.ask_by = x.ask_by;
     const r = number(x.rate); if(r === item._db_rate) return;
     item._db_rate = r; rates.set(item.id, r);
     if(item.sku_name !== item._original_sku_name || number(item.rate) === r) return;
@@ -7246,7 +7261,7 @@ async function syncAskRates(){
 }
 document.addEventListener("lwb-rate-ask-decided", () => { syncAskRates().catch(e => console.warn("Rates not refreshed", e)); });
 async function openRateAsks(){
-  if(!window.LWBRateRecheck) await new Promise(ok => { const s = document.createElement("script"); s.src = "rate-recheck.js?v=20261229b"; s.onload = s.onerror = ok; document.head.appendChild(s); });
+  if(!window.LWBRateRecheck) await new Promise(ok => { const s = document.createElement("script"); s.src = "rate-recheck.js?v=20261229c"; s.onload = s.onerror = ok; document.head.appendChild(s); });
   if(window.LWBRateRecheck) LWBRateRecheck.open(db);
 }
 function renderItems() {
@@ -7273,7 +7288,7 @@ function renderItems() {
       <td class="i-no">${i+1}</td>
       <td class="i-sku" data-label="SKU / Product"><div class="i-skubox">${window.LWBSkuImg?LWBSkuImg.html(item.sku_name):''}<div class="i-skutx">${warehouseSkuInputMarkup(item, i, editable)}${ask}<small class="i-pack" id="itemPack${i}"></small><label class="i-wt" ${unit>0||!editable?'hidden':''}>Weight KG/CS ${input('unit_weight', unit, 'number')}</label></div></div></td>
       <td class="i-qty" data-label="Qty" style="text-align:right">${lh('approved_qty','qty')}${(()=>{const x=bm.get(String(item.id));return x&&(x.q!==x.q0||x.r!==x.r0)?`<span class="bc-q" title="Changed from Billing (approved)">✎ Bill ${x.q!==x.q0?formatNumber(x.q0)+' → '+formatNumber(x.q):''}${x.r!==x.r0?' ₹'+formatNumber(x.r0)+' → '+formatNumber(x.r):''}</span>`:''})()}<small class="q-diff" id="itemQd${i}">${lv&&item.loaded_qty!=null?(qty!==okQ?`<b class="${qty>okQ?'up':'down'}">Loaded</b> OK ${formatNumber(okQ)}`:'Loaded'):qdText(qd, ord)}</small></td>
-      <td class="i-rate" data-label="Rate ₹" style="text-align:right">${lh('rate','rate')}<span class="min-tag" id="itemMin${i}">${low?'Below min ₹'+formatNumber(minR):''}</span></td>
+      <td class="i-rate" data-label="Rate ₹" style="text-align:right">${lh('rate','rate')}<span class="min-tag" id="itemMin${i}">${low?'Below min ₹'+formatNumber(minR):''}</span><span id="itemAsk${i}">${askBtn(item, i)}</span></td>
       <td class="i-amt" data-label="Amount" id="itemAmount${i}" style="text-align:right">${formatMoney(qty*rate)}</td>
       ${PF_COLS.map((h,j)=>`<td class="lwb-pf-c lwb-pf-only" data-label="${h}" id="itemPc${i}_${j}"></td>`).join('')}
       <td class="i-act">${editable?`<button class="btn btn-red" title="Remove SKU" aria-label="Remove SKU" onclick="removeSku(${i})">Remove</button>`:''}</td>
@@ -7339,6 +7354,7 @@ function itemChanged(input) {
   const minR = saleMin && saleMin.get(rateKey(item.sku_name)), low = minR != null && (Number(item.rate)||0) < minR;
   document.getElementById('itemRow'+i)?.classList.toggle('rate-low', low);
   const tag=document.getElementById('itemMin'+i); if(tag) tag.textContent = low ? 'Below min ₹'+formatNumber(minR) : '';
+  const ab=document.getElementById('itemAsk'+i); if(ab) ab.innerHTML = askBtn(item, i);
   calculateApprovalTotals();
 }
 
@@ -7514,6 +7530,7 @@ const rateKey=n=>String(n||"").trim().toUpperCase();
 async function loadSaleMin(){
   lowPo.clear();lowAsked.clear();
   if(VIEW_ONLY||saleMin)return;
+  if(CAN_HEAD&&!IS_ADMIN) try{const {data,error}=await db.rpc("lwb_rate_ask_rule");ASK_RULE=!error&&data&&data.min?data:null;}catch(e){}
   try{const {data,error}=await db.rpc("lwb_sale_rates");saleMin=new Map(error?[]:(data||[]).filter(x=>x.min_rate!=null).map(x=>[rateKey(x.sku_key),Number(x.min_rate)]));}
   catch(e){saleMin=null;}
 }
@@ -7605,6 +7622,12 @@ async function approveOrder(opts={}) {
   const approving=isPending(selectedOrder);
   if (approving&&selectedOrder.reapprove_from&&!IS_ADMIN){alert('This PO was edited after approval. Only Admin can approve it again.');return false;}
   if (!poItemsValid()) return false;
+  if (ASK_RULE) {
+    const no = selectedItems.filter(needsAsk);
+    if (no.length) { alert('Below Min rate:\n' + no.map(x => x.sku_name + ' ₹' + formatNumber(Number(x.rate) || 0) + ' (Min ₹' + formatNumber(askMin(x)) + ')').join('\n') + '\n\nPress the Ask button on the line, or put the Min rate.'); return false; }
+    if (approving && selectedItems.some(x => x.ask_status === 'PENDING' && ownAsk(x))) await syncAskRates().catch(() => []);   // decided meanwhile?
+    if (approving && selectedItems.some(x => x.ask_status === 'PENDING' && ownAsk(x))) { alert('The rate request of ' + selectedOrder.order_no + ' is waiting for ' + ASK_RULE.boss + '. Approve the PO after that.'); return false; }
+  }
   // Rate below the minimum: said in the question, never stopped (Mohit, 28 Dec 2026).
   const low=approving?belowMinItems(selectedItems):[];
   // GST / Cash bill: whoever approves (Sales Head / Admin) is asked in a popup every time (Mohit, 28 Nov 2026).

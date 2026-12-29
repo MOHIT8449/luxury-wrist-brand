@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Rajnigandha: a rate below Min goes from Vinas to Harsh, the PO waits (29 Dec 2026)
+
+- Mohit (voice + his pick on the question "should the PO wait?": yes). Exception to "Allow low-rate POs" of 28 Dec (only highlighted), which stays for everybody else.
+- `lwb_rate_ask_team_head_setup.sql`: who asks whom = Team tree "Reports to" (`lwb_task_boss`) when both are Sales Heads (`lwb_rate_ask_boss`); SKUs = Min rate in the Rajnigandha rate list and on no rate pack (`lwb_rate_ask_min`). Triggers: `lwb_rate_ask_z_boss` (no new rate below Min, no deciding of an own request), `lwb_rate_ask_po_wait` (the asker cannot approve the PO while it waits), `lwb_rate_ask_min_end` (new landing / Min ends approved rates of that SKU). Rates already on a PO, and POs already approved, are not touched.
+- Order Entry: `minAsk()`; Order Review: `ASK_RULE`, `needsAsk()`, `sendLowAsk()`; both read `lwb_rate_ask_rule()` (null = not under the rule). The asker sees "Waiting for ...".
+- To stop the rule: remove "Reports to" of that Sales Head in Team tree.
+- Test: `tests/rate-ask-keep`.
+
 ## Approve / Reject a rate request inside Order Review and the siren (29 Dec 2026)
 
 - `warehouse-orders.html`: an amber line with a waiting request has Approve, Reject and "Only this PO" (`decideAsk()`, Admin / Sales Head, `lwb_rate_ask_decide`, same as the Rate Requests popup). Other edits in the open PO stay.
