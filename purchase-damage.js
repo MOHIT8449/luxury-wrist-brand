@@ -217,7 +217,7 @@
       if(a==='add'){readLines();lines.push({...first(),sku:''});drawLines();const l=back.querySelectorAll('.pd-line .sku');l[l.length-1].focus();return}
       if(a==='scan'){
         readLines();
-        try{if(!window.LWBPlateScan)await new Promise((ok,bad)=>{const s=document.createElement('script');s.src='plate-scan.js?v=20261229v';s.onload=ok;s.onerror=()=>bad(Error('The sticker reader could not load. Check the internet.'));document.head.append(s)});
+        try{if(!window.LWBPlateScan)await new Promise((ok,bad)=>{const s=document.createElement('script');s.src='plate-scan.js?v=20261229w';s.onload=ok;s.onerror=()=>bad(Error('The sticker reader could not load. Check the internet.'));document.head.append(s)});
           const r=await LWBPlateScan.open();if(!r)return;
           const m=r.nosticker?null:LWBPlateScan.match(r,d.skus.map(s=>({id:s.id,n:s.name}))),k=lines.findIndex(l=>!l.cs&&!l.pc&&!l.bt),L={...first(),bt:r.batch||'',ns:!!r.nosticker};if(m)L.sku=m.id;
           if(k>=0)lines[k]=L;else lines.push(L);drawLines();const c=back.querySelectorAll('.pd-line .cs');c[k>=0?k:c.length-1].focus()}
