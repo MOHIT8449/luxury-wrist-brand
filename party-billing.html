@@ -354,6 +354,13 @@
     // (the rule is LWBPartyPay.needsBill, so the Dashboard counts the same POs)
     // Brand picked: POs of that brand + POs with no known brand (tagged "No brand"), also the ones not loaded yet.
     const toMake=()=>(info.raw.orders||[]).filter(o=>LWBPartyPay.makeInBrand(o,fb)&&LWBPartyPay.needsBill(o,marks)).concat((info.early||[]).filter(o=>LWBPartyPay.makeInBrand(o,fb)));
+    // Old POs Admin took off the list (lwb_bill_skip_setup.sql): nothing else of the PO changes
+    const skipped=()=>(info.raw.orders||[]).filter(o=>o.bill_skip&&!o.invoice_no&&LWBPartyPay.makeInBrand(o,fb));
+    let mkSkip=false;
+    async function skipSet(ids,off,reason){
+      const {error}=await client.rpc("lwb_bill_skip_set",{p_ids:ids,p_off:off,p_reason:reason||null});
+      if(error){ERPShell.alert("Not saved: "+errText(error));return}
+      toast(off?"Removed from the list":"Back in Bills to make");await load()}
     const membersOf=p=>{const x=info.parties.get(key(p));return x?x.members:[]};
     const match=(q,...v)=>!q||v.some(x=>String(x==null?"":x).toLowerCase().includes(q));
 
@@ -499,10 +506,12 @@
       const span=mkSpan(mkRange),list=all.filter(o=>inSpan(o,span));
       const sum=list.reduce((a,o)=>a+valOf(o).val,0);
       sheet=[["PO No.","Date","Stage","Party","Main party","Value ₹"],...list.map(o=>[o.order_no,dmy(mkDate(o)),o.early?"Approved, not loaded":"Loaded",o.party,o.parent,r2(o.erp_amount)])];
+      const sk=skipped().filter(o=>match(q,o.order_no,o.party,o.parent)),skN=sk.length;
+      const skBox=`<div class="pb-scroll" style="margin:0 0 10px"><table class="pb-t mk" data-cf-off><thead><tr><th>Removed PO</th><th class="hide-ph">Loaded</th><th>Party</th><th class="n">Value</th><th></th></tr></thead><tbody>${sk.map(o=>`<tr class="mut"><td class="c1"><b class="pb-po" data-drill-order="${esc(o.order_id)}" data-drill-no="${esc(o.order_no)}">${esc(o.order_no)}</b><small class="ph-only">${dmy(mkDate(o))}</small></td><td class="hide-ph" style="white-space:nowrap">${dmy(mkDate(o))}</td><td class="w"><b>${esc(o.party)}</b><small>${esc(o.bill_skip.reason)} · ${esc(o.bill_skip.by||"")} ${dmy(String(o.bill_skip.at||"").slice(0,10))}</small></td><td class="n c4"><b>${rs(o.erp_amount)}</b></td><td class="n c5">${admin?`<button type="button" class="pb-btn sm" data-skb="${esc(o.order_id)}">↩ Put back</button>`:""}</td></tr>`).join("")}</tbody></table></div>`;
       const vfN=cashier?0:made().filter(o=>vfOpen(o.order_id)).length;
       const bar=(vfN?`<div class="pb-vf" role="status">⏳ <span><b>${vfN} bill${vfN===1?"":"s"} by Cashier</b> to verify in Bills made.</span><button type="button" class="pb-btn sm pri" data-govf>Verify now</button></div>`:"")+`<div class="mk-bar"><div class="mk-chips" role="group" aria-label="Date">${MK_R.map(([k,t])=>`<button type="button" data-mr="${k}"${mkRange===k?' class="on"':""}>${t}<i>${k==="all"?all.length:all.filter(o=>inSpan(o,mkSpan(k))).length}</i></button>`).join("")}</div>
         <label class="mk-dates${mkRange==="custom"?" on":""}" title="Custom dates (loaded date)"><input type="date" id="mkF" value="${mkRange==="custom"?mkFrom:span[0]}" max="${info.today}" aria-label="From date"><span>to</span><input type="date" id="mkT" value="${mkRange==="custom"?mkTo:span[1]==="9999-12-31"?"":span[1]}" max="${info.today}" aria-label="To date"></label>
-        <span class="mk-sum"><b>${list.length}</b> bill${list.length===1?"":"s"} · <b>${rs(sum)}</b></span></div>`;
+        ${skN?`<button type="button" class="lnk" data-skv aria-expanded="${mkSkip}">Removed (${skN})</button>`:""}<span class="mk-sum"><b>${list.length}</b> bill${list.length===1?"":"s"} · <b>${rs(sum)}</b></span></div>`+(skN&&mkSkip?skBox:"");
       const rows=list.map(o=>{
         const d=DELIVERY[String(o.delivery||"").toUpperCase()],grp=key(o.parent)!==key(o.party),isOpen=mkOpen.has(o.order_id),ret=retOn(o.order_id);
         const names=[...new Set([o.parent,...membersOf(o.parent)])].filter(n=>key(n)!==key(o.party)),v=valOf(o);
@@ -518,13 +527,16 @@
         all.length?`<div class="pb-empty">No bill to make in these dates. <button type="button" class="lnk" data-mr="all">Show all ${all.length}</button></div>`:
         `<div class="pb-empty">${q?"No bill to make for “"+esc(el("q").value.trim())+"”.":"✓ No approved PO is waiting for a Tally bill."}</div>`);
       el("body").querySelectorAll("[data-mr]").forEach(b=>b.onclick=()=>{mkRange=b.dataset.mr;renderMake()});
+      {const b=el("body").querySelector("[data-skv]");if(b)b.onclick=()=>{mkSkip=!mkSkip;renderMake()}}
+      el("body").querySelectorAll("[data-skb]").forEach(b=>b.onclick=()=>{b.disabled=true;skipSet([b.dataset.skb],false).finally(()=>{b.disabled=false})});
       const gv=el("body").querySelector("[data-govf]");if(gv)gv.onclick=()=>{mdVf=true;LWBAccHub.setTab("made");tab="made";render()};
       const dates=()=>{let f=el("mkF").value,t=el("mkT").value;if(f&&t&&f>t)[f,t]=[t,f];mkFrom=f;mkTo=t;mkRange=f||t?"custom":"all";renderMake()};
       el("mkF").onchange=dates;el("mkT").onchange=dates;
       // tap a row (or Make bill) to open the bill entry under it; others stay as typed
       const toggle=tr=>{const id=tr.dataset.o,o=list.find(x=>x.order_id===id),btn=tr.querySelector("[data-go]"),nx=tr.nextElementSibling;
         if(nx&&nx.classList.contains("sub")){nx.remove();mkOpen.delete(id);tr.classList.remove("open");btn.textContent="Make bill";btn.classList.add("pri");return null}
-        const sub=document.createElement("tr");sub.className="sub";const lock=qkLock(id);sub.innerHTML=`<td colspan="5">${lock||`<div class="pb-bill" data-o="${esc(id)}">${billForm(o)}</div>`}</td>`;
+        const sub=document.createElement("tr");sub.className="sub";const lock=qkLock(id);sub.innerHTML=`<td colspan="5">${lock||`<div class="pb-bill" data-o="${esc(id)}">${billForm(o)}</div>`}${admin&&!o.early?`<div style="text-align:right;padding:2px 10px 8px"><button type="button" class="lnk" data-skr>✕ Remove from this list</button></div>`:""}</td>`;
+        {const b=sub.querySelector("[data-skr]");if(b)b.onclick=async()=>{const why=await LWBBillType.askReason({title:"Remove "+o.order_no+" from Bills to make?",html:"<p>No bill will be asked for this PO. Stock, outstanding and the PO stay as they are. You can put it back any time.</p>",placeholder:"Reason",ok:"Remove"});if(why){mkOpen.delete(id);await skipSet([id],true,why)}}}
         tr.after(sub);mkOpen.add(id);tr.classList.add("open");btn.textContent="Close";btn.classList.remove("pri");if(lock)return null;
         const card=sub.querySelector(".pb-bill");wireBill(card,o);return card};
       el("body").querySelectorAll("tr.pr").forEach(tr=>{

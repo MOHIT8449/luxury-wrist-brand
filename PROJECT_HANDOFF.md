@@ -89,6 +89,13 @@
 - `lwb_task_os_sync`: parties without a salesman go to the head's Collect payment task (19 parties, Rs 27.96 L were with Admin as "Set Sales Head").
 - RPC names start `lwb_payment_` so Payment hide covers them. Tests: `tests/payment-head` (`SHOTS=<folder>` saves pictures).
 
+## Bills to make: take an old PO off the list (28 Dec 2026)
+
+- Mohit: old November POs of Shree Jagdish Trader must leave Bills to make with no stock or outstanding change. Checked on live: loaded before the 10 Dec count, no bill / payment / return on them now; 10 had a Tally bill that Accounts deleted on 23 Nov. Do not delete such POs: `lwb_admin_delete_orders` also removes their PO change rows in `lwb_stock_moves`, which moves today's stock.
+- `lwb_bill_skip_setup.sql`: `lwb_bill_skips` (active = off the list), `lwb_bill_skip_list()`, `lwb_bill_skip_set(ids, off, reason)` (Admin; loaded and unbilled only). Adds one line to `lwb_task_acc_late_sync` and `lwb_my_verify_queue`: run it again if either is created again. Puts the 16 chosen POs off once.
+- `party-pay.js` load() sets `o.bill_skip`; `needsBill` leaves it out, so Bills to make, Finance Home, Dashboard and tab counts agree. `party-billing.html`: "Remove from this list" under an open row, "Removed (n)" with Put back (Admin).
+- Left on the list for Accounts to check: LXY-00114, 00136, 00189, 00270, 01147. Test: `tests/bill-skip`.
+
 ## Tasks: own + own team only; small side card for everyone (28 Dec 2026)
 
 - Mohit (voice): a Sales Head saw everybody's tasks on the Dashboard. Each person sees only their own tasks and those of the team below; the Dashboard shows a small card at the side for everyone, as Admin has.
