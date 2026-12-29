@@ -1,6 +1,8 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
+    {"id": 342, "date": "2026-12-29", "roles": ["admin", "manager", "sales"], "page": "order-entry.html",
+     "en": {"t": "Ask a lower rate again after an approval", "d": "The approved rate of a party stays fixed for the salesman, but he can press Ask lower rate and send a new request. The PO keeps the approved rate until it is decided. A request sent from Modify Order now reaches the Sales Head too. History shows every decision."}},
     {"id": 341, "date": "2026-12-29", "roles": ["admin", "manager", "warehouse"], "page": "gate-pass.html",
      "en": {"t": "Scan sticker reads tilted, dark and far stickers", "d": "Start unloading: the plate sticker is now read even when it is held tilted, upside down, a little far or in low light. Item, batch and cases appear on the screen while it reads. If it is not sure, it shows what it read so you can compare and press OK."}},
     {"id": 340, "date": "2026-12-29", "roles": ["admin", "manager", "accounts", "cashier"], "page": "accounts-books.html",
