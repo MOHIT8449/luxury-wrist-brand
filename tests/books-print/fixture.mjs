@@ -29,11 +29,11 @@ export async function open(browser, N, query = '?v=out', viewport = {width: 1280
     if (u.host !== 'erp.test') return r.abort();
     let body;
     if (f.startsWith('vendor/supabase')) body = 'window.__D=' + JSON.stringify(D) + `;window.supabase={createClient(){const q=()=>{const o={then:(a,b)=>Promise.resolve({data:[],error:null}).then(a,b)};return new Proxy(o,{get:(t,k)=>k==='then'?t.then:()=>q()})};
-      return {rpc:n=>n in __D?Promise.resolve({data:__D[n],error:null}):Promise.resolve({data:null,error:{message:'does not exist'}}),from:q,auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}}}};`;
+      return {rpc:(n,a)=>((window.__calls=window.__calls||[]).push([n,a]),n in __D)?Promise.resolve({data:__D[n],error:null}):Promise.resolve({data:null,error:{message:'does not exist'}}),from:q,auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}}}};`;
     else if (f === 'erp-shell.js') body = 'window.ERPShell={alert:m=>{window.__alert=m},toast(){},esc:String};';
     else if (existsSync(join(REPO, f)) && f) body = readFileSync(join(REPO, f));
     else return r.fulfill({status: 404, body: ''});
-    if (f === 'sales-common.js') body += "\nLWBSales.start=async()=>({role:'admin'});";
+    if (f === 'sales-common.js') body += "\nLWBSales.start=async()=>({role:window.__D.__role||'admin'});";
     r.fulfill({contentType: TYPE[f.split('.').pop()] || 'application/octet-stream', body});
   });
   const p = await ctx.newPage(), errors = [];p.on('pageerror', e => errors.push(String(e)));
