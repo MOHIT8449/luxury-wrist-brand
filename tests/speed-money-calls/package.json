@@ -1,1 +1,1 @@
-{"name":"speed-money-calls","private":true,"type":"module","scripts":{"test":"node --test speed-money-calls.test.mjs"},"devDependencies":{"@electric-sql/pglite":"0.5.13"}}
+{"name":"speed-money-calls","private":true,"type":"module","scripts":{"test":"node --test"},"devDependencies":{"@electric-sql/pglite":"0.5.13"}}

@@ -3,6 +3,16 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Money calls slow again after the Viha change (25 Dec 2026)
+
+- Mohit: "why does loading take so long now, it did not before". Request logs: small calls unchanged; from 24 Dec evening (PR 979, Viha) PO credit 0.40 -> 0.72 s, Billing 0.68 -> 1.28 s, party balance 0.43 -> 0.83 s, Outstanding 0.78 -> 1.08 s. Bank match 0.35 -> about 0.9 s on 25 Dec (PR 981 put an old piece back).
+- Why: for every PO, Viha or not, the bill amount asked `lwb_bill_gap` and the money party went through two nested functions. Postgres prepares a function called inside a function again on every call.
+- `lwb_speed_money_calls_2_setup.sql`: gap only for a Viha PO; `lwb_order_party(4 args)` is plain SQL that goes into the query (not SECURITY DEFINER, closed to the app); `lwb_tally_bill_rows(days, parties[])` so PO credit reads one party's POs (the one-argument name calls it: change rows there); `lwb_order_companies()` = brand of all POs in one read (same rule as `lwb_order_company`, change both); Viha list compares each name once; machine remainders read once.
+- Changing these functions later: start from the live definition and keep the `lwb_speed` / `lwb_speed2` pieces. In a function that runs per PO, do not call another function for the normal case.
+- Not the cause: PR 964 page check (about 7 ms on a PC, 35 to 55 ms on a slow phone, after the page is open), the 10 minute bank job (about 1.4 s).
+- Jio lines that enter Cloudflare at Ahmedabad add about 80 ms to every call (same on 23 Dec); the office line enters at Mumbai.
+- Test: `tests/speed-money-calls/speed-again.test.mjs` (same rows, amounts and rights for six roles).
+
 ## Google Search Console ownership file (27 Dec 2026)
 
 ## Rajnigandha: the Godown Manager picks POs and marks them Loaded (28 Dec 2026)
