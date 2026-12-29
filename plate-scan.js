@@ -1,7 +1,8 @@
 /* LUXURY WRIST BRAND ERP — scan the company sticker of a plate / pallet (plate-scan.js). Mohit, 29 Dec 2026.
  *
- * The barcode on the Coca-Cola plate sticker holds only the plate number, so the printed words are read:
- * item, product code, batch, best before, case quantity and plate number. The reader (vendor/tesseract-7.0.0, about 7 MB)
+ * The barcode on the Coca-Cola plate sticker holds only the plate number (checked on two stickers), so the printed values
+ * are read too: code, batch, best before and cases letter by letter at their place on the sticker (values(), our own reader,
+ * no download), the item name and any other sticker as words. The word reader (vendor/tesseract-7.0.0, about 7 MB)
  * loads from our own site the first time a sticker is scanned. The picture stays on the phone; no other company gets it.
  *
  *   LWBPlateScan.open()  -> Promise<{text, item, code, batch, bb, made, cases, mrp, plate, blob} | {nosticker:true} | null>
@@ -19,7 +20,9 @@
   const okDate=(y,m,d)=>{const t=new Date(Date.UTC(y,m-1,d));return t.getUTCMonth()===m-1&&t.getUTCDate()===d?t.toISOString().slice(0,10):null};
   // Batch 6L03MA1C1B: year 6, month L (A = January … L = December), day 03. O and 0 look the same, so the day is always digits.
   function fixBatch(b){const m=/^([0-9OISB])([A-L1])([0-9OISBZQD]{2})([A-Z0-9]{2,12})$/.exec(b||'');if(!m)return null;
-    const y=dig(m[1]),mo=m[2]==='1'?'I':m[2],d=dig(m[3]);return +d>=1&&+d<=31?y+mo+d+m[4]:null}
+    const y=dig(m[1]),mo=m[2]==='1'?'I':m[2],d=dig(m[3]);if(+d<1||+d>31)return null;
+    // 6L26MATETA is 6L26MA1E1A: after the two plant letters it goes digit, letter, digit, letter
+    const t=/^([A-Z]{2})([0-9TILO])([A-Z])([0-9TILO])([A-Z])$/.exec(m[4]),n=x=>dig(x.replace('T','1'));return y+mo+d+(t?t[1]+n(t[2])+t[3]+n(t[4])+t[5]:m[4])}
   function madeOn(b,near){const m=/^(\d)([A-L])(\d{2})/.exec(b||'');if(!m)return null;const now=near||new Date(),dec=Math.floor(now.getFullYear()/10)*10;
     let y=dec+ +m[1];if(y>now.getFullYear()+1)y-=10;return okDate(y,MON.indexOf(m[2])+1,+m[3])}
   function parse(text,now){
@@ -119,29 +122,103 @@
     let lo=0,hi=255;for(let k=0;lo<255&&(k+=n[lo])<p.length/400;)lo++;for(let k=0;hi>lo&&(k+=n[hi])<p.length/400;)hi--;const f=255/Math.max(40,hi-lo);
     for(let i=0;i<p.length;i+=4)p[i]=p[i+1]=p[i+2]=Math.max(0,Math.min(255,(p[i]-lo)*f));g.putImageData(d,0,0);return c;
   }
-  const words=async(c,set)=>{const w=await reader();if(w.set!==set){await w.setParameters(set?{tessedit_pageseg_mode:'6',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'}:{tessedit_pageseg_mode:'4',tessedit_char_whitelist:''});w.set=set}return (await w.recognize(c)).data.text};
-  // The batch line alone, read a second time in capitals and digits only.
-  async function batchLine(c,k){
-    const W=c.width,X=W*.22,Y=W*.17,w=W*.4,h=W*.085,s=k*1800/W,d=document.createElement('canvas');d.width=Math.round(w*s)+40;d.height=Math.round(h*s)+40;const g=d.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,d.width,d.height);g.imageSmoothingQuality='high';g.drawImage(c,X,Y,w,h,20,20,w*s,h*s);
-    return parse((await words(d,true)).replace(/ /g,'')).batch;
+  /* Every sticker has the same layout, so each value has its place, counted from the middle of the barcode in barcode widths. */
+  const CELL={code:[-.6,-.525,.5,.12],bb:[.04,-.525,.5,.12],batch:[-.62,-.405,.6,.115],cases:[.04,-.415,.5,.12]},WIDE=1800,BAR=WIDE/1.85;
+  // The big letters of one place, one by one (the small labels above and below are left out).
+  function glyphs(c,cell){
+    const X=Math.round(WIDE*.57+cell[0]*BAR),Y=Math.max(0,Math.round(c.height*.63+cell[1]*BAR)),W=Math.round(cell[2]*BAR),H=Math.round(cell[3]*BAR),p=c.getContext('2d',{willReadFrequently:true}).getImageData(X,Y,W,H).data,n=W*H,g=new Float32Array(n);
+    for(let i=0;i<n;i++)g[i]=p[i*4];
+    const S=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++)for(let x=0,r=0;x<W;x++){r+=g[y*W+x];S[(y+1)*(W+1)+x+1]=S[y*(W+1)+x+1]+r}
+    const ink=new Uint8Array(n),R=34;let lo=255,hi=0;for(let i=0;i<n;i++){if(g[i]<lo)lo=g[i];if(g[i]>hi)hi=g[i]}
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=Math.max(0,x-R),b=Math.min(W,x+R),t=Math.max(0,y-R),d=Math.min(H,y+R),m=(S[d*(W+1)+b]-S[t*(W+1)+b]-S[d*(W+1)+a]+S[t*(W+1)+a])/((b-a)*(d-t));if(g[y*W+x]<m-(hi-lo)*.13)ink[y*W+x]=1}
+    const id=new Int32Array(n),all=[];
+    for(let s=0;s<n;s++){if(!ink[s]||id[s])continue;const k=all.length+1,q=[s];id[s]=k;let x0=W,x1=0,y0=H,y1=0,m=0;
+      while(q.length){const i=q.pop(),x=i%W,y=(i-x)/W;m++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){const a=x+u,b=y+v,j=b*W+a;if(a>=0&&b>=0&&a<W&&b<H&&ink[j]&&!id[j]){id[j]=k;q.push(j)}}}
+      all.push({k,x:x0,y:y0,w:x1-x0+1,h:y1-y0+1,m})}
+    const big=all.filter(o=>o.h>=36&&o.h<=66&&o.w>=5&&o.w<=70&&o.m>=60);let row=[];
+    for(const t of [0,.03,-.03,.06,-.06])for(const o of big){const r=big.filter(q=>Math.abs(q.y+q.h/2-o.y-o.h/2-(q.x-o.x)*t)<(t?7:12)&&Math.abs(q.h-o.h)<11);if(r.length>row.length)row=r}
+    row.sort((a,b)=>a.x-b.x);return {W,H,g,id,row,lo,hi};
   }
-  // One reading can turn 1C1B into T. A batch counts by itself only when item, code and best before or plate number are read
-  // too and three readings agree, twice as many as any other. Else the best one is shown and staff is asked to compare it.
-  const SIZES=[1400,1200,1300,1000],OLD=[1270,1600,1000,1900],ZOOM=[.7,.55,.85];
+  // A letter as 10 x 14 grey points, at its own height, in the middle.
+  function dots(G,o){
+    const N=10,M=14,v=[],h=o.h,w=h*N/M,x0=o.x+o.w/2-w/2;for(let j=0;j<M;j++)for(let i=0;i<N;i++){let s=0,k=0;const xa=x0+i*w/N,xb=x0+(i+1)*w/N,ya=o.y+j*h/M,yb=o.y+(j+1)*h/M;
+      for(let y=Math.floor(ya);y<yb;y++)for(let x=Math.floor(xa);x<xb;x++){k++;if(x>=0&&y>=0&&x<G.W&&y<G.H&&G.id[y*G.W+x]===o.k)s++}v.push(k?s/k:0)}return v;
+  }
+  // How each letter looks on the sticker (10 x 14 points, from two real stickers). SEEN = taken from a sticker; the others
+  // are drawn from a common typeface, so a batch with one of them is always shown for checking.
+  const LOOK={'0':'02frxwre201jxslmuyk1dxo7129sydqv80000bwpxn100002pxzg000000kzzf000000hzzf000000gzyi000000iyun100001nvlu600008vl8vn5017pv81gwslltwd001dqxxrd10','1':'00006qxd00003huzzj0000jyuvzj0000ei7lzj0000000kzk0000000kzk0000000jzk0000000izj0000000hzj0000000hzj0000000gzj0000000gyk0000000gyk0000000bug00','2':'01anvyvk600auxqpuxn32mxg329qwb2ll3001hyh0320000iyf0000005sv8000001hyk100000ewn300000avo400000dwo400001dws500002hwq600000eyyqkkkig6fwxwwxwvsc','3':'1epwxvpe20dxujgjtyg0mwb0008uu49b10001nx80000004su500003anyi10003oyzs400001dlrwk30000002kyh22000006vqlm300006wrizk2003lyh4oypijsyq403fsyytj50','4':'00001gur6000009uzva10005otyva1002jrfqva101gti5lwa00atk72lxb04rsa11kxb0lwf300jxc0yrd978qyh2zwuuuvzzwroqqpopwzsk233222kyd1000000hxc0000000eu90','5':'bxywvwwwg0gzqkjkjja0fy90000000hy80000000lza5fie400lztvzzzt80kzxkcdnyq3bpc0001kzf00000007xl00000003um7g200009yicyj1003ow72mynggrxf003gqxxqc10','6':'019muxvl6009tvnkqxo43ovc214lxdbxk10005i8jyc27a8300pyknvxwrb0szyrgejwv8rzq3000fylpzf00004uqkyc00002qsdyi00005un5tt8002jxb0fxuliowk102eqxyti30','7':'grsussvyxjfpponorxzo0111016uyf000000ezs4000001nzj1000008wv6000000jzj1000006xs5000001hzh0000006uv6000000hzk1000004tw7000000fyl0000001kv900000','8':'03hsyytk501lzyttyzo2bytb22dvybizd0000jzigzi1004oze5tymegryr40gzzzzzzf04rytorwzp3izl201avzenw50000jzmlw60001kzmezp835hvzd2ozwsvzzo205jswyrg30','9':'06muxxse104ryrjkuxe0hyl5008tu6pv70000fzgru30000aylnya0000gzqeyo401atzr2ixvoqwpwr01alpnc5to00000007xj6b10000eycdwe0007st44qwlgjuwc006lsxxqa00','A':'001fwr5000004szyi10000eyswu60001pxcmyh1009xq29xr401myf02oye05vv700ezp3gzo2006vxbqzshediwzlxzzyyxyzzvzneefffgszt5000000axj00000001o700000000a','B':'qyzyzysj30wzvttuyzp3vv9457hwzews10002mzjxt20003pziyxjdfhpzv7xzzzzzzzj0xyqmoqvzu8xt30015nznxs100009yvyt20000axyyva446bqzsyzvuuuxzxdqxyxyzxqd1','C':'01epwzyqe13lyzxuxzykhzvh859iwyuxc10001gxyo20000017zf00000000ze00000000ze00000000zi00000000zo20000005vxc00000ewgyug969ixy2kyzxwxzzl01dpvyvpf3','D':'zzzzyunc10thhhjpyzt5o000002jzwo0000000lzo00000004zo00000000so00000000no00000000oo00000000uo00000006zo0000000ozo000002lzuthhhioxzs4zzzzzwpd10','E':'ewxursrsm3iztkimllg2hzj2000000gzj1000000gzj1000000ezn3231000fzxssuqog1fzukjmkg90dzn2000000czm20000008yn20000006wp30000006wuhfhgdc34osuwyzxwd','F':'zzzzzzzzzzzuiiiiiiiizp00000000zp00000000zp00000000zp00000000zr77777777zzzzzzzzzyzscccccccczp00000000zp00000000zp00000000zp00000000zp00000000','G':'08luyzxsi3lzyqkjmvzxzt500000gzv30000000fg0000000008000000000400000000040000azzzz900006kkkki000000000x500000000zv8000004nhzzskilrzz05ktyzxsj7','H':'z00000002zz00000002zz00000002zz00000002zz00000002zz43333335zzzzzzzzzzzzggggggghzz00000002zz00000002zz00000002zz00000002zz00000002zz00000002z','I':'0002zz00000002zz00000002zz00000002zz00000002zz00000002zz00000002zz00000002zz00000002zz00000002zz00000002zz00000002zz00000002zz00000002zz0000','J':'0000hzzzz800009iiuz80000000pz80000000pz80000000pz80000000pz80000000pz80000000pz80000000pz80000000pz87qj0000rz63yx5006zw00hzxkkwze000esyyrb00','K':'r000000jzrr00000jzp1r0000lzo10r000mzp100r00mzo1000r0mzl00000snzzd00000zyhwyb0000w508xya000r000ayx700r0000ezv30r00000izs2r000000mzrr0000001qz','L':'ewc0000000hzh0000000gzi1000000ezj1000000dzj1000000dzl1000000czl2000000bym2000000axn2000000axm20000009wo20000008vq41000008uxnkjjif64lvxyzwvsd','M':'h10000004pv4000000czxd000000kwpp100004uldw90000exa3sk0001nq20jw6006wh008xj00ix7001qu33ss1000gycaxl00006usoyb00000mzyt300000cyzk0000003ota000','N':'zm0000000uzza000000usww300000uqfzn00000ur1rza0000ur05xu2000ur00ezl000ur000qza00ur0005yw30ur0000fzo0ur00000rzbsr000005yusr000000ezzr0000000qz','O':'0covyyvob0qzxojjoyzqzn300003ozp00000001q800000000700000000000000000000000000000010000000009000000007r10000001qzp300002nzpzyojjoxzo0bnvyyvna0','P':'zzzzzzxrf1znhhhilvzqzb000001rzzb000000dzzb000000bzzb000000jzzb00004gyxzzzzzzzzu8zmhhhhf910zb00000000zb00000000zb00000000zb00000000zb00000000','Q':'05luyyul509xue88euy9ws200002swz80000007zx00000000wv00000000ux00000000wz70000005zyp000000nyezo7106mze09rzzzyq900002gzc00000001vv932000005qyya','R':'zzzzzzxsh2rhhhhilvzuk0000001qzk0000000azk0000000azk0000000nzoaaaabeqzuzzzzzzzvk3m6666lzk00k00001tz90k000008zv2k000000lzmk0000002vzk0000000az','S':'0aovyzwqf1jzvkffjvzqzu200002rzzj0000005bzt20000000qzwja200002jxzzztk800019hqxzzp0000001atz000000003yn10000000yzm100000iztzvlhgktzt1eqwyzwqf1','T':'zzzzzzzzzziiijzzjiii0001zz10000001zz10000001zz10000001zz10000001zz10000001zz10000001zz10000001zz10000001zz10000001zz10000001zz10000001zz1000','U':'z00000000xz00000000xz00000000xz00000000xz00000000xz00000000xz00000000xz00000000xz00000000xz30000002zzc000000czzv500006vzhzyojjpzyg08nvzyum70','V':'a000000008p00000000nz50000004yzi000000gzzu000000tzoza00008zp8zq0000nza0sz6004yt00ezl00jzf002xy21xx2000jzdczl00005zopz600000oyyp0000008zz9000','W':'0003zz4000000ezze000000pvxp000001ynpy20000bzfgzb0000lz66zm0000wv00uw0007zk00kz700hza009zh00qx1001xq05yo0000oy4kze0000ezjyz300003zyzs000000sz','X':'za000000bzyx400004xydzr0000qzd0lzh00gzl001sy97yt10005xwvy600000dzzg000000qzzu20000izjhzl000azq10pzc04wx4003wx5rzc0000czszm000000mzs10000001t','Y':'u10000001tzj000000izuy800006yv8zu1001sz90kzj00hzl002uz87yv20007ytuy800000gzzh0000000yz00000000yz00000000yz00000000yz00000000yz00000000yz0000','Z':'zzzzzzzzzziiiiiiikzz0000000mzi000000ezo0000009yu2000005xx6000003uzb000001rzf000000kzl000000ezp1000008yv2000000wy80000000zsiiiiiiiizzzzzzzzzz'},SEEN='0123456789ABCELM';
+  const flat=v=>{const m=v.reduce((a,b)=>a+b,0)/v.length,z=v.map(x=>x-m),k=Math.sqrt(z.reduce((a,b)=>a+b*b,0))||1;return z.map(x=>x/k)};
+  const TPL=Object.entries(LOOK).map(([c,t])=>[c,flat([...t].map(x=>parseInt(x,36)))]);
+  const DIG='0123456789',ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ',MO='ABCDEFGHIJKL';
+  function letter(G,o,set){const v=flat(dots(G,o)),l=TPL.filter(t=>set.includes(t[0])).map(([c,t])=>[c,t.reduce((a,x,i)=>a+x*v[i],0)]).sort((a,b)=>b[1]-a[1]);return {c:l[0][0],s:l[0][1],d:l[0][1]-l[1][1]}}
+  // Shelf life from the batch day to the best before day: 180 for Sprite, 365 for Kinley. A wrong year, month, day or date does not fit.
+  const LIFE=[60,75,90,100,120,135,150,180,210,240,270,300,365,540,730],fitsLife=(made,bb)=>{if(!made||!bb)return false;const n=Math.round((Date.parse(bb)-Date.parse(made))/864e5);return LIFE.some(x=>Math.abs(x-n)<=1)};
+  // Batch 6L03MA1C1B is always digit, month letter, 2 digits, 2 letters, digit, letter, digit, letter: a 1 can not become a T.
+  const FORM=[DIG,MO,DIG,DIG,ABC,ABC,DIG,ABC,DIG,ABC];
+  function values(c){
+    const r=parse(''),num=(k,n)=>{const G=glyphs(c,CELL[k]),l=G.row;if(!n.includes(l.length))return '';const a=l.map(o=>letter(G,o,DIG));return a.every(x=>x.s>.62&&x.d>.05)?a.map(x=>x.c).join(''):''};
+    r.code=num('code',[6]);r.cases=num('cases',[1,2,3]);if(r.cases)r.cases=String(+r.cases);const b=num('bb',[6]);if(b)r.bb=okDate(2000+ +b.slice(0,2),+b.slice(2,4),+b.slice(4))||'';
+    const G=glyphs(c,CELL.batch);r.found=G.row.length;
+    if(G.row.length===10){const a=G.row.map((o,i)=>letter(G,o,FORM[i])),any=G.row.map(o=>letter(G,o,DIG+ABC));
+      if(a.every(x=>x.s>.55)&&+(a[2].c+a[3].c)>=1&&+(a[2].c+a[3].c)<=31){r.batch=a.map(x=>x.c).join('');r.made=madeOn(r.batch)||'';r.sharp=a.every((x,i)=>x.s>.68&&x.d>.05&&SEEN.includes(x.c)&&any[i].s-x.s<.12)}}
+    return r;
+  }
+  /* The barcode itself (Code 128): only the plate number is in it, with a check digit, so it is right or not read at all. */
+  const FIT=1.045;// find() measures a little wide; the places in CELL are counted in its widths
+  const BARS='212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232233111'.slice(0,-1).match(/\d{6}/g);
+  function barcode(src,f){
+    const n=Math.round(Math.min(2400,Math.max(900,f.w*1.3*1.5))),h=9,c=document.createElement('canvas');c.width=n;c.height=h;const g=c.getContext('2d',{willReadFrequently:true}),s=n/(f.w*1.3);g.fillStyle='#fff';g.imageSmoothingQuality='high';
+    const row=(k,turn)=>{g.setTransform(1,0,0,1,0,0);g.fillRect(0,0,n,h);g.translate(n/2,h/2);g.scale(s,s);g.rotate(-f.a+(turn?Math.PI:0));const v=k*f.w*.045;g.translate(-f.x+v*Math.sin(f.a),-f.y-v*Math.cos(f.a));g.drawImage(src,0,0);
+      const p=g.getImageData(0,0,n,h).data,l=new Float32Array(n);for(let x=0;x<n;x++){let t=0;for(let y=0;y<h;y++){const i=(y*n+x)*4;t+=p[i]*.3+p[i+1]*.59+p[i+2]*.11}l[x]=t/h}return l};
+    const read=l=>{
+      const R=Math.round(n/28),sum=new Float64Array(n+1);for(let i=0;i<n;i++)sum[i+1]=sum[i]+l[i];const runs=[];let was=null,at=0;
+      for(let x=0;x<n;x++){const a=Math.max(0,x-R),b=Math.min(n,x+R);let lo=255,hi=0;for(let i=a;i<b;i+=2){if(l[i]<lo)lo=l[i];if(l[i]>hi)hi=l[i]}const t=((sum[b]-sum[a])/(b-a)+(lo+hi)/2)/2,k=hi-lo>28&&l[x]<t;
+        if(k!==was){if(was!==null){const e=l[x-1]-l[x]||1,z=Math.max(0,Math.min(1,(l[x-1]-t)/e));runs.push([was,x-1+z-at,at]);at=x-1+z}was=k}}
+      const sym=i=>{const q=runs.slice(i,i+6);if(q.length<6)return null;const w=q.reduce((a,b)=>a+b[1],0),m=w/11;let best=null;BARS.forEach((b,v)=>{let e=0;for(let j=0;j<6;j++)e+=Math.abs(q[j][1]/m-b[j]);if(!best||e<best.e)best={v,e,w}});return best.e<2.6?best:null};
+      for(let i=0;i<runs.length-30;i++){if(!runs[i][0])continue;const a=sym(i);if(!a||a.v<103||a.v>105)continue;const v=[a.v];let w=a.w;
+        for(let j=i+6;;j+=6){const b=sym(j);if(!b||Math.abs(b.w/w-1)>.3)break;w=b.w;v.push(b.v);const t=runs.slice(j+6,j+13).map(q=>q[1]/(w/11));
+          if(v.length>=4&&t.length===7&&[2,3,3,1,1,1,2].reduce((e,x,q)=>e+Math.abs(x-t[q]),0)<2.8){const d=v.slice(0,-1);if(d.reduce((s,x,q)=>s+x*(q||1),0)%103!==v[v.length-1])continue;
+            let set=d[0]===105?'C':d[0]===104?'B':'A',o='';for(const x of d.slice(1)){if(set==='C'){if(x<100)o+=String(x).padStart(2,'0');else if(x===100)set='B';else if(x===101)set='A'}else if(x===99)set='C';else if(x<95)o+=String.fromCharCode(x+32)}const z=runs[j+12];return {o,a:runs[i][2],b:z[2]+z[1]}}}}
+      return null};
+    for(const k of [0,1,-1,2,-2])for(const t of [0,1]){const r=read(row(k,t));if(!r||!/^\d{12,20}$/.test(r.o))continue;
+      // its ends give the exact middle and width, and which side is up
+      const m=((r.a+r.b)/2-n/2)/s*(t?-1:1);const q={...f,x:f.x+m*Math.cos(f.a),y:f.y+m*Math.sin(f.a),w:(r.b-r.a)/s*FIT},d=middle(src,q)*q.w;return {plate:r.o,turn:!!t,f:{...q,x:q.x-d*Math.sin(f.a),y:q.y+d*Math.cos(f.a)}}}return null;
+  }
+  // Top and bottom of the bars, for the exact height of the barcode on the picture.
+  function middle(src,f){
+    const n=160,m=81,c=document.createElement('canvas');c.width=n;c.height=m;const g=c.getContext('2d',{willReadFrequently:true}),sx=n/(f.w*.9),sy=m/(f.w*.8);g.fillStyle='#fff';g.fillRect(0,0,n,m);g.imageSmoothingQuality='high';
+    g.translate(n/2,m/2);g.scale(sx,sy);g.rotate(-f.a);g.translate(-f.x,-f.y);g.drawImage(src,0,0);const p=g.getImageData(0,0,n,m).data;
+    const row=y=>flat(Array.from({length:n},(_,x)=>p[(y*n+x)*4+1])),mid=row(40),like=y=>row(y).reduce((a,x,i)=>a+x*mid[i],0)>.5;let a=40,b=40;while(a>0&&like(a-1))a--;while(b<m-1&&like(b+1))b++;
+    return ((a+b)/2-40)/m*.8;
+  }
+  const words=async(c,mode)=>{const w=await reader();if(w.set!==mode){await w.setParameters({tessedit_pageseg_mode:mode});w.set=mode}return (await w.recognize(c)).data.text};
+  // The top line of the sticker: the name of the item.
+  async function name(c,k){const x=0,y=Math.round(c.height*.63-.735*BAR),h=Math.round(.2*BAR),d=document.createElement('canvas');d.width=[1000,1400,800,1200][k%4];d.height=Math.round(h*d.width/WIDE);const g=d.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,x,y,WIDE,h,0,0,d.width,d.height);const r=parse(await words(d,'6'));return {...parse(''),item:r.item,mrp:r.mrp}}
+  const OLD=[1270,1600,1000,1900];
+  // Counts what every look has read. sure = the batch is read clearly twice or more, twice as many times as any other, and
+  // fits the best before date. Else the best one is shown and staff is asked to compare it.
   function voter(){
-    const by=new Map(),F={};for(const k of ['item','code','bb','cases','mrp','plate'])F[k]=new Map();
-    const list=m=>[...m].sort((a,b)=>b[1]-a[1]),top=m=>(list(m)[0]||[''])[0];
-    const best=()=>{const r=parse('');for(const k in F)r[k]=top(F[k]);if(r.plate&&r.plate.includes(r.code))r.code=(list(F.code).find(x=>!r.plate.includes(x[0]))||[''])[0];r.batch=top(by);r.made=madeOn(r.batch)||'';r.ok=!!(r.batch&&(r.code||r.item)&&(r.bb||r.plate));return r};
-    return {best,add(r){if(!r)return;for(const k in F)if(r[k])F[k].set(r[k],(F[k].get(r[k])||0)+1);if(r.batch)by.set(r.batch,(by.get(r.batch)||0)+1)},
-      sure(){const l=list(by),r=best();return l[0]&&l[0][1]>=3&&l[0][1]>=2*(l[1]?l[1][1]:0)&&r.item&&r.code&&(r.bb||r.plate)?{...r,sure:true}:null}};
+    let own='';const by=new Map(),clear=new Map(),F={};for(const k of ['item','code','bb','cases','mrp','plate'])F[k]=new Map();
+    const list=m=>[...m].sort((a,b)=>b[1]-a[1]),top=m=>(list(m)[0]||[''])[0],inc=(m,k,n)=>m.set(k,(m.get(k)||0)+n);
+    const best=()=>{const r=parse('');for(const k in F)r[k]=top(F[k]);if(r.plate&&r.code&&r.plate.includes(r.code))r.code=(list(F.code).find(x=>!r.plate.includes(x[0]))||[''])[0];if(own)r.plate=own;r.batch=top(by);r.made=madeOn(r.batch)||'';r.ok=!!(r.batch&&(r.code||r.item)&&(r.bb||r.plate));return r};
+    // the barcode of another sticker: nothing of the last one is kept
+    return {best,sticker(p){if(own&&own!==p){by.clear();clear.clear();for(const k in F)F[k].clear()}own=p},add(r,n){if(!r)return;for(const k in F)if(r[k])inc(F[k],r[k],n||1);if(r.batch){inc(by,r.batch,r.sharp?3:n||1);if(r.sharp)inc(clear,r.batch,1)}},
+      sure(){const l=list(by),r=best();return l[0]&&clear.get(l[0][0])>=2&&l[0][1]>=2*(l[1]?l[1][1]:0)&&r.code&&fitsLife(r.made,r.bb)?{...r,sure:true}:null}};
   }
-  // One look at a picture: the sticker is found by its barcode, cut out straight and read; no barcode seen = the whole picture is read.
+  // One look at a picture: the sticker is found by its barcode and cut out straight, then every value is read at its place.
+  // No barcode seen, or nothing at those places after three looks = the whole picture is read as words.
   async function look(src,w,h,k,votes){
-    const f=find(src,w,h);if(!f){votes.add(parse(await words(grey(src,w,h,OLD[k%4]),false)));return false}
-    let c=cut(src,f,SIZES[k%4],look.turn),r=parse(await words(c,false));
-    // upside down: nothing is read, so the next look turns it
-    if(!r.item&&!r.code&&!r.batch&&!r.bb){look.turn=!look.turn;return true}
-    votes.add(r);const b=await batchLine(c,ZOOM[k%3]);if(b)votes.add({...parse(''),batch:b,made:madeOn(b)||''});return true;
+    const f=find(src,w,h);if(!f){votes.add(parse(await words(grey(src,w,h,OLD[k%4]),'4')));return false}
+    const b=barcode(src,f),at=b?b.f:f;if(b){look.turn=b.turn;votes.sticker(b.plate)}
+    let c=cut(src,at,WIDE,look.turn),r=values(c);
+    if(!b&&!r.batch&&!r.code){const c2=cut(src,f,WIDE,!look.turn),r2=values(c2);if(r2.batch||r2.code){look.turn=!look.turn;c=c2;r=r2}}
+    // seen from the side the words lean differently from the bars: try a little more turn both ways
+    const good=x=>(x.sharp?4:x.batch?1:0)+!!x.code+!!x.bb+!!x.cases;
+    if(b)for(const t of [.045,-.045,.08,-.08]){if(good(r)>=7)break;const c2=cut(src,{...at,a:at.a+t},WIDE,look.turn),r2=values(c2);if(good(r2)>good(r)){r=r2;c=c2}}
+    r.plate=b?b.plate:'';votes.add(r,2);
+    if(!votes.best().item)votes.add(await name(c,k));
+    if(!r.batch&&k>=3){const o=parse(await words(grey(c,c.width,c.height,1400),'4'));o.plate='';votes.add(o)}
+    return true;
   }
   const jpg=(src,w,h,crop)=>new Promise(ok=>{const [x,y,cw,ch]=crop||[0,0,w,h],s=Math.min(1,1280/Math.max(cw,ch)),c=document.createElement('canvas');c.width=Math.round(cw*s);c.height=Math.round(ch*s);c.getContext('2d').drawImage(src,x,y,cw,ch,0,0,c.width,c.height);c.toBlob(b=>ok(b),'image/jpeg',.78)});
 
@@ -165,7 +242,7 @@
       const say=(t,s)=>{$('.ps-s').innerHTML=esc(t)+(s?'<small>'+esc(s)+'</small>':'')};
       const stop=()=>{run++;if(st)st.getTracks().forEach(t=>t.stop());st=null};
       const end=r=>{live=false;stop();d.close();d.remove();done(r)};
-      const rows=(r,no)=>{$('.ps-r').hidden=false;$('.ps-r').innerHTML=[['Item',r.item||no],['Batch',r.batch||(no==='…'?no:'Not read')],['Best before',r.bb?dm(r.bb):no],['Cases',r.cases||no]].map(x=>'<span>'+x[0]+'</span><b>'+esc(x[1])+'</b>').join('')};
+      const rows=(r,no)=>{$('.ps-r').hidden=false;$('.ps-r').innerHTML=[['Item',r.item||no],['Batch',r.batch||(no==='…'?no:'Not read')],['Best before',r.bb?dm(r.bb):no],['Cases',r.cases||no],['Plate no.',r.plate||no]].map(x=>'<span>'+x[0]+'</span><b>'+esc(x[1])+'</b>').join('')};
       function show(r,blob){
         got={...r,blob};$('.ps-f').classList.add('ok');const ok=!!r.batch;
         rows(r,'—');
@@ -186,7 +263,7 @@
             if(!live||me!==run)return;
             // another sticker may come into view: start counting again
             lost=seen?0:lost+1;if(lost===3)votes=voter();
-            const sum=votes.sure()||(Date.now()-t0>8000&&k>=4&&votes.best().batch&&votes.best());
+            let sum=votes.sure();if(sum&&!sum.item&&k<6)sum=null;sum=sum||(Date.now()-t0>8000&&k>=4&&votes.best().batch&&votes.best());
             if(sum){const blob=await jpg(frame,frame.width,frame.height);v.pause();stop();if(navigator.vibrate)navigator.vibrate(80);return show(sum,blob)}
             const now=votes.best();if(now.item||now.code||now.batch)rows(now,'…');
           }
@@ -204,7 +281,7 @@
       file.onchange=async()=>{
         const f=file.files[0];file.value='';if(!f)return;stop();const me=run,url=URL.createObjectURL(f),im=$('img');v.hidden=true;$('.ps-f').hidden=true;im.hidden=false;b('cam').hidden=true;say('Reading the sticker…','A few seconds.');
         try{await new Promise((ok,bad)=>{im.onload=ok;im.onerror=()=>bad(Error('This picture could not be opened.'));im.src=url});
-          const w=im.naturalWidth,h=im.naturalHeight,votes=voter();for(let k=0;k<5;k++){await look(im,w,h,k,votes);if(!live||me!==run)return;if(votes.sure())break}
+          const w=im.naturalWidth,h=im.naturalHeight,votes=voter();for(let k=0;k<5;k++){await look(im,w,h,k,votes);if(!live||me!==run)return;const s=votes.sure();if(s&&s.item)break}
           show(votes.sure()||votes.best(),await jpg(im,w,h))}
         catch(e){if(live&&me===run){say(e.message||'Could not read the sticker','Scan again.');b('cam').hidden=false}}
         finally{setTimeout(()=>URL.revokeObjectURL(url),2000)}
@@ -214,5 +291,5 @@
       camera();
     });
   }
-  root.LWBPlateScan={...api,open,reader,find,look,voter};
+  root.LWBPlateScan={...api,open,reader,find,look,voter,barcode};
 })(typeof window==='undefined'?globalThis:window);

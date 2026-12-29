@@ -7,7 +7,7 @@
  */
 (function(){
   'use strict';
-  const V='20261229v',TYPES=[['DAMAGE','Damage','Leakage / Breakage'],['GASLESS','Gasless',''],['SHORTAGE','Short','']],TL={DAMAGE:'Damage',GASLESS:'Gasless',SHORTAGE:'Short'};
+  const V='20261229w',TYPES=[['DAMAGE','Damage','Leakage / Breakage'],['GASLESS','Gasless',''],['SHORTAGE','Short','']],TL={DAMAGE:'Damage',GASLESS:'Gasless',SHORTAGE:'Short'};
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num=v=>Number(v||0),tm=t=>t?new Date(t).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'}).toUpperCase():'';
   const dmy=d=>d?String(d).slice(8,10)+'/'+String(d).slice(5,7)+'/'+String(d).slice(0,4):'';
