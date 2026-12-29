@@ -103,6 +103,9 @@ test('lower rate ask: reason needed, bell + task, approve puts rate + keeps offe
   assert.equal((await db.query('select total_amount::float t from orders where id=$1',[o])).rows[0].t,10600);
   const off=(await db.query(`select o.party_name,o.offer_type,l.item,l.rate::float r from lwb_party_rate_offers o join lwb_party_rate_offer_lines l on l.offer_id=o.id`)).rows;
   assert.deepEqual(off.map(x=>[x.party_name,x.offer_type,x.item,x.r]),[['RAJ TRADERS','CONTINUOUS','250ML CSD',445]]);
+  // 29 Dec 2026: the kept rate comes by itself in this party's next order (every SKU of the pack), not in another party's
+  const next=async p=>((await run('sales','select lwb_party_offer_rates($1) r',[p])).rows[0].r.rates).map(x=>[x.sku_key,Number(x.rate)]);
+  assert.ok((await next('RAJ TRADERS')).some(x=>x[0]==='250ML CSD MRP.20'&&x[1]===445));assert.deepEqual(await next('ANOTHER PARTY'),[]);
   await assert.rejects(run('head','select lwb_rate_ask_decide($1,true,false)',[it[0].id]),/already approved/);
   await run('admin','select lwb_rate_ask_decide($1,false,false)',[it[1].id]);
   const b=(await db.query('select rate::float r,ask_status s from order_items where id=$1',[it[1].id])).rows[0];

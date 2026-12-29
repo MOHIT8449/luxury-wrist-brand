@@ -1,5 +1,18 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Approved rate request = the party's rate, history, highlight (29 Dec 2026)
+
+- Mohit (voice): a rate asked by a salesman and approved must become that party's rate in the rate card and come by itself in the next order; a list of what was asked and approved; the product with a changed rate lightly highlighted when the PO is approved.
+- Why it did not: `lwb_rate_ask_decide(item, ok, keep)` makes the party rate only with keep, and "Keep for this party" was never ticked. `rate-recheck.js` and `party-rates.html` now send keep = true, unless the new "Only this PO" is ticked. The rate is kept for the pack (the rate card is pack-wise), so it covers every flavour of that pack.
+- `rate-recheck.js`: tabs Waiting / History (`lwb_rate_ask_list(90)`; Sales Head sees his own team, Admin all; "PO has ₹x now" when the PO line was changed later). Opened from Rate card ⋮ and PO / Sales title menu › Rate Requests.
+- `warehouse-orders.html`: an open Order Review did not pick up a rate approved in the popup and Approve PO wrote the old rate back. `syncAskRates()` runs on `lwb-rate-ask-decided` and before every save; a rate changed elsewhere stops the save once and is shown. Lines with a request are light amber (`rate-ask`) while the PO waits for approval.
+- `order-entry.html`: when a salesman edited a PO, an approved lower rate went back to the grade rate (5 lines, 21 to 25 Dec). It stays now (`data-ok-rate`).
+- Newest event wins (`lwb_rate_ask_party_rate_setup.sql`): a rate made by an approved request (`lwb_party_rate_offers.ask_item`) ends when the pack's landing fields or the party's own grade rate change (triggers `lwb_rate_ask_rate_end_*`; cancelled with a note), so the party takes the new grade rate; an approval after that counts again. Rates typed on the Rate card / Party Rate Offer page do not end by this (unchanged).
+- Rate card (Order Entry): From / Till date for changed rates (`lwb_rate_card_save` valid_from / valid_to, type DATED). After Till: grade rate again.
+- Requests approved before this change (Mohit's yes, 29 Dec): `lwb_rate_ask_past_approvals_setup.sql`, one time, newest per party + pack, offers `RO-OLD-…`; skipped when the scheme or grade rate moved after the approval.
+- Offer number: the 100th offer of a day no longer loops for ever (`lpad`).
+- Test: `tests/rate-ask-keep`.
+
 ## Old dummy POs of the system setup deleted (29 Dec 2026)
 
 - Mohit (voice): the old POs in Bills to make were test entries of the setup, remove them from the whole system for every role. 20 POs of 5 to 13 Nov: the 16 taken off the list on 28 Dec and LXY-00114, 00136, 00189, 00270.
