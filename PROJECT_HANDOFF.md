@@ -7,6 +7,13 @@
 - Not built, on purpose: splitting one PO into several bills below ₹50,000.
 - No SQL. Test: `tests/rajni-full-bill` (`SHOTS=<folder>` saves pictures).
 
+## Scan sticker: right batch, own letter reader (29 Dec 2026)
+
+- Mohit's second sticker (1L Kinley): batch 6L26MA1E1A came as 6L26MATETA. Google Lens shows the printed words too; the barcode itself (Code 128) holds only the plate number 000000000061590182.
+- `plate-scan.js` `values()`: after the sticker is cut out by its barcode, each value is read at its fixed place, letter by letter, against letter shapes taken from the two real stickers (`LOOK`, `SEEN`). Batch form: digit, month letter, 2 digits, 2 letters, digit, letter, digit, letter. `barcode()` reads the plate number with its check digit. Tesseract is left for the item name and for stickers of another form.
+- sure = two clear readings, no rival, and batch day + shelf life = best before (`LIFE`). A letter not seen on a real sticker yet (D, F, G ...) or another batch form always asks to compare.
+- Test: `tests/unload` with both stickers (`sticker.jpg`, `sticker-kinley.jpg`).
+
 ## A lower rate can be asked again after an approval (29 Dec 2026)
 
 - Mohit: the salesman got 440 -> 438 approved and could not ask 436 (party rate locked since 22 Nov; approved rate = party rate since today). His pick: let him ask again; the rate stays fixed until it is decided.
