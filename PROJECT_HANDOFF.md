@@ -1,5 +1,12 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Old dummy POs of the system setup deleted (29 Dec 2026)
+
+- Mohit (voice): the old POs in Bills to make were test entries of the setup, remove them from the whole system for every role. 20 POs of 5 to 13 Nov: the 16 taken off the list on 28 Dec and LXY-00114, 00136, 00189, 00270.
+- `lwb_old_dummy_po_delete.sql` (one time, all or nothing): stops when a PO has a bill, payment, return or hand-made pallet entry, or when any SKU's stock would differ. The 3 approved PO changes of these POs stay in `lwb_stock_moves` without the PO link, because today's stock includes them.
+- Full copy (PO, lines, linked rows, not bells) in `lwb_order_audit` (action DELETE), `details.linked_rows`. No login can read it. LXY-01147 (went out and came back) and current POs are not touched.
+- Test: `tests/old-dummy-po/sql.test.mjs` (PGlite).
+
 ## Shared Gate Pass tablet: OTP by itself to the person on duty (28 Dec 2026)
 
 - Mohit (voice): one tablet at the gate with its own e-mail and mobile; when Gate Pass is assigned or handed over, the OTP must go by itself to that person's own WhatsApp, then the tablet shows that person's login and role. Decision card (28 Dec): the tablet opens **only Gate Pass work**.
