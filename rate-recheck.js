@@ -42,8 +42,8 @@
   const askHtml=a=>'<div class="rrk-it rrk-ask" data-ask="'+esc(a.id)+'"><div class="rrk-t"><span class="rrk-u">ASK</span>'+esc(a.party)+'</div>'+
     '<div class="rrk-d">'+esc(a.order_no||"")+' · '+esc(a.sku)+' · '+money(a.qty)+' cs<br><span class="rrk-fix">Fixed ₹'+money(a.fixed)+'</span> → <b class="rrk-want">Asked ₹'+money(a.asked)+'</b> <span class="rrk-diff">−₹'+money(Number(a.fixed)-Number(a.asked))+' / cs</span>'+
     '<br><small class="rrk-m">“'+esc(a.note||"")+'” · '+esc(a.by||"")+' · '+esc(ago(a.at))+'</small></div><div class="rrk-a">'+
-    (a.can_change?'<label class="rrk-keep"><input type="checkbox" data-once> Only this PO</label><button type="button" class="ok" data-askok>Approve</button>':'<small class="rrk-m">PO moved ahead</small>')+
-    '<button type="button" class="no" data-askno>Reject</button></div></div>';
+    (a.waits_for?'<small class="rrk-m">Waiting for '+esc(a.waits_for)+'</small></div></div>':(a.can_change?'<label class="rrk-keep"><input type="checkbox" data-once> Only this PO</label><button type="button" class="ok" data-askok>Approve</button>':'<small class="rrk-m">PO moved ahead</small>')+
+    '<button type="button" class="no" data-askno>Reject</button></div></div>');
   const hiHtml=a=>{const ok=a.status==="APPROVED";return '<div class="rrk-hi"><b class="p">'+esc(a.party)+'</b><span class="rrk-st'+(ok?"":" n")+'">'+(ok?"✓ Approved":"✕ Rejected")+'</span>'+
     '<span class="rrk-d" style="margin:0">'+esc(a.sku)+' · '+money(a.qty)+' cs</span><span><span class="rrk-fix">₹'+money(a.fixed)+'</span> → <b class="rrk-want">₹'+money(a.asked)+'</b></span>'+
     '<small class="rrk-m">'+esc(a.order_no||"")+' · Asked by '+esc(a.by||"-")+', '+esc(ago(a.at))+(a.note?' · “'+esc(a.note)+'”':"")+'<br>'+(ok?"Approved":"Rejected")+' by <b>'+esc(a.decided_by||"-")+'</b>, '+esc(ago(a.decided_at))+

@@ -92,7 +92,8 @@
 @media(max-width:560px){
   .pd-back{padding:0;place-items:end stretch}
   .pd-pop{width:100%;max-height:96vh;border-radius:12px 12px 0 0;padding:12px}
-  .pd-line,.pd-hd{grid-template-columns:minmax(0,1fr) 42px 42px 104px 30px}
+  .pd-line,.pd-hd{grid-template-columns:minmax(0,1fr) 50px 44px 100px 30px}
+  .pd-line input{padding:0 4px}.pd-line input[type=number]{-moz-appearance:textfield;appearance:textfield}.pd-line input::-webkit-inner-spin-button{display:none}
   .pd-line select.sku{grid-column:1/-1}
   .pd-hd span:first-child{display:none}
   .pd-hd span:nth-child(2){grid-column:1}
