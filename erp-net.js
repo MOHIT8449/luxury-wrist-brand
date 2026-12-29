@@ -116,6 +116,9 @@
       const u=String((input&&input.url)||input||"");
       const p=f0.apply(null,arguments);
       if(!isSB(u))return p;
+      // For the light on a pressed button (lwb-motion.js): only says that a call has started and when it ends.
+      try{const m=String((arguments[1]&&arguments[1].method)||(input&&input.method)||"GET").toUpperCase();
+        window.dispatchEvent(new CustomEvent("lwb-net-call",{detail:{write:m!=="GET"&&m!=="HEAD"&&!/\/auth\/v1\//.test(u),ended:p}}))}catch(e){}
       return p.then(r=>{
         if(r.status>=502&&r.status<=504)bad("server");
         else if(state!=="ok")good();
