@@ -143,3 +143,37 @@ for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PH
     const w=await p.evaluate(()=>window.__writes.length);assert.equal(await p.evaluate(()=>approveOrder({quiet:true})),false);
     assert.match((await p.evaluate(()=>window.__alerts)).at(-1),/waiting for TEST HEAD/);assert.equal(await p.evaluate(()=>window.__writes.length),w);
     await close();assert.deepEqual(errs,[])});
+
+// Second request on an approved rate (29 Dec 2026): Modify Order of the salesman, and a new PO at the fixed party rate.
+for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PHONE]])
+  test("Salesman "+name+": approved rate stays fixed, Ask lower rate sends a second request, change and take back",opt,async()=>{
+    const T=data("manager"),o=T.orders.find(x=>x.id==="p501"),l=T.order_items.find(i=>i.order_id==="p501");
+    const {p,errs,close}=await open(b,s.url,{role:"manager",brand:"",T,opts:{...(SHOTS?{deviceScaleFactor:2}:{}),...opts}});
+    T.user_profiles.forEach(u=>{u.role="sales"});
+    await p.goto(s.url+"/order-entry.html");await p.waitForFunction(()=>typeof db!=="undefined"&&skuMasterByName.size>0,null,{timeout:15000});
+    const load=async(line,offer)=>p.evaluate(async({o,line,offer})=>{
+      window.__saved=[];window.__alerts=[];window.alert=async m=>{window.__alerts.push(String(m))};window.confirm=async()=>true;
+      if(!window.__rpc){window.__rpc=db.rpc.bind(db);window.__from=db.from.bind(db)}
+      db.rpc=(f,a)=>f==="lwb_party_offer_rates"?Promise.resolve({data:{can_change:false,rates:offer?[{sku_key:"250 ML ORANGE",rate:offer,offer_no:"RO-2912-07",offer_type:"CONTINUOUS"}]:[]},error:null})
+        :f==="lwb_sales_modify_order"?(window.__saved.push(a),Promise.resolve({data:null,error:{message:"test stop"}})):window.__rpc(f,a);
+      db.from=t=>{if(t!=="orders"&&t!=="order_items")return window.__from(t);const r={data:t==="orders"?{...o,created_by:currentUser.id}:[{...line,ask_by:currentUser.id}],error:null},q=new Proxy({},{get:(_,k)=>k==="then"?(a,z)=>Promise.resolve(r).then(a,z):()=>q});return q};
+      await loadOrderForEdit(o.id);if(!offerRates.size)await loadPartyRates(o.customer_name);applyRates()},{o,line:{...l,...line},offer});
+    const row=()=>p.evaluate(()=>{const r=document.querySelector("#itemsBody tr"),i=r.querySelector(".rate");return [i.value,i.readOnly,r.querySelector(".rate-hint").textContent.trim()]});
+    const saved=async()=>JSON.parse(await p.evaluate(async()=>{await saveOrder().catch(()=>{});return JSON.stringify((window.__saved.at(-1)?.p_items||[]).map(({asked_rate,ask_note,ask_new,rate})=>({asked_rate,ask_note,ask_new,rate}))[0]||null)}));
+    await load({rate:438,asked_rate:438,ask_fixed_rate:440,ask_status:"APPROVED",ask_note:"x"},438);
+    let r=await row();assert.deepEqual(r.slice(0,2),["438",true]);assert.match(r[2],/Fixed rate ₹438.*Ask lower rate/);
+    if(SHOTS){await p.evaluate(()=>{document.querySelector("#itemsBody .qty").value="125";calculateRow(document.querySelector("#itemsBody .qty"));document.querySelector("#itemsBody tr").scrollIntoView({block:"center"})});await p.waitForTimeout(400)}if(SHOTS)await p.screenshot({path:SHOTS+"/11-ask-again-"+name+".png"});
+    await p.click("#itemsBody .ask-btn");assert.match(await p.textContent(".ask-pop"),/Party rate fixed₹438/);
+    await p.fill("#askRate","438");await p.fill("#askNote","Other dealer gives 436");await p.click("#askSend");assert.match((await p.evaluate(()=>window.__alerts)).at(-1),/lower than ₹438/);
+    await p.fill("#askRate","436");if(SHOTS)await p.screenshot({path:SHOTS+"/12-ask-pop-"+name+".png"});await p.click("#askSend");
+    r=await row();assert.deepEqual(r.slice(0,2),["438",true]);assert.match(r[2],/Rate request ₹436 sent.*Change/);
+    if(SHOTS)await p.screenshot({path:SHOTS+"/13-asked-"+name+".png"});
+    assert.deepEqual(await saved(),{asked_rate:436,ask_note:"OTHER DEALER GIVES 436",ask_new:true,rate:438});
+    // opened again while it waits: shown, kept on save, may be taken back
+    await load({rate:438,asked_rate:436,ask_fixed_rate:438,ask_status:"PENDING",ask_note:"again"},438);
+    assert.match((await row())[2],/Rate request ₹436 sent/);assert.deepEqual(await saved(),{asked_rate:436,ask_note:"again",rate:438});
+    await p.click("#itemsBody .ask-btn");await p.click("#askDrop");assert.deepEqual(await saved(),{asked_rate:null,rate:438});
+    // approved for this PO only, party rate is higher: the PO keeps the approved rate
+    await load({rate:436,asked_rate:436,ask_fixed_rate:438,ask_status:"APPROVED",ask_note:"x"},438);r=await row();assert.equal(r[0],"436");assert.match(r[2],/Approved rate ₹436/);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+    await close();assert.deepEqual(errs,[])});
