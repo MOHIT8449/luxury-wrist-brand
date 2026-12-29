@@ -1,18 +1,18 @@
 /* LUXURY WRIST BRAND ERP — scan the company sticker of a plate / pallet (plate-scan.js). Mohit, 29 Dec 2026.
  *
- * The barcode on the Coca-Cola plate sticker holds only the plate number (checked on two stickers), so the printed values
- * are read too: code, batch, best before and cases letter by letter at their place on the sticker (values(), our own reader,
- * no download), the item name and any other sticker as words. The word reader (vendor/tesseract-7.0.0, about 7 MB)
- * loads from our own site the first time a sticker is scanned. The picture stays on the phone; no other company gets it.
+ * The barcode on the Coca-Cola plate sticker holds only the plate number (checked on three stickers), so the printed lines
+ * are read too: find() the barcode, cut() the sticker out straight, read each value at its place (printed()), and compare with
+ * the letter shapes (values()). The picture stays on the phone; no other company gets it.
  *
- *   LWBPlateScan.open()  -> Promise<{text, item, code, batch, bb, made, cases, mrp, plate, blob} | {nosticker:true} | null>
+ *   LWBPlateScan.open({name})  -> Promise<{text, item, code, batch, bb, made, cases, mrp, plate, blob} | {nosticker:true} | null>
+ *        name(read) = our own item name for the sticker, shown instead of the printed one.
  *        Camera with a frame: reads by itself, then OK. No live camera -> the phone's camera opens instead.
  *   LWBPlateScan.parse(text)          -> fields (tested in node)
  *   LWBPlateScan.match(read, skus)    -> our SKU for the sticker, or null when not sure. skus = [{id, n}]
  */
 (function(root){
   'use strict';
-  const DIR='vendor/tesseract-7.0.0/',MON='ABCDEFGHIJKL';
+  const DIR='vendor/sticker-reader-1/',MON='ABCDEFGHIJKL';
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   /* ---------- what the sticker says ---------- */
@@ -30,7 +30,7 @@
     const long=raw.replace(/(\d) (?=\d)/g,'$1').match(/\d{18}/g)||[];r.plate=long.sort((a,b)=>long.filter(x=>x===b).length-long.filter(x=>x===a).length)[0]||'';if(/^0+$|^[1-9]0{8}/.test(r.plate))r.plate='';
     const it=L.find(x=>/\d\s*(ML|L)[A-Z]{2,}.*\d\s?X\s?\d/.test(x))||L.find(x=>/\d\s*(ML|L)\b/.test(x)&&/[A-Z]{4}/.test(x))||'';r.item=it.replace(/^[^0-9A-Z]+|[^0-9A-Z.]+$/g,'').replace(/(\d)\. (?=\d)/g,'$1.');
     // specks before the size and after the price are not part of the name
-    {const m=/(?:\d{1,2}[. ])?\d{1,4}\s?(?:ML|L)[A-Z].*/.exec(r.item);if(m)r.item=m[0].replace(/^(\d) (?=\d)/,'$1.').replace(/([.,]\s?00) .{1,3}$/,'$1').replace(/^([\d.]+ ?M?L)P[A-Z0-9]{0,3} ?TN(?=\d ?X)/,'$1PLBTN')}
+    {const m=/(?:\d{1,2}[. ])?\d{1,4}\s?(?:ML|L)[A-Z].*/.exec(r.item);if(m)r.item=m[0].replace(/^(\d) (?=\d)/,'$1.').replace(/([.,]\s?00) ?[^0-9]?.{0,2}$/,'$1').replace(/^([\d.]+ ?M?L)P[A-Z0-9]{0,3} ?TN(?=\d ?X)/,'$1PLBTN')}
     const mr=/(\d{2,3})[.,]\s?00\b/.exec(it);if(mr)r.mrp=String(+mr[1]);
     for(let i=0;i<L.length;i++){
       const six=!/0{5}/.test(L[i])&&L[i].match(/\b\d{6}\b/g)||[];
@@ -65,15 +65,31 @@
   if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
 
   /* ---------- reading ---------- */
-  let W=null;
-  // Older phones and tablets have no fast (SIMD) arithmetic: they get the plain reader.
-  const simd=()=>{try{return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))}catch(e){return false}};
+  // The reader: a small text reading model that runs on the phone itself (vendor/sticker-reader-1/README.md), about 16 MB the
+  // first time, then kept on the phone. Tesseract, used before, took 1 for T and M for V (29 Dec 2026).
+  const CHARS='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.,-/:()&+% ';
+  let W=null,ready=false,pct=0;
   const js=src=>new Promise((ok,bad)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>bad(Error('The sticker reader could not load. Check the internet.'));document.head.append(s)});
+  async function file(u,part){
+    let box=null;try{box=await caches.open('lwb-sticker-reader-1');const r=await box.match(u);if(r)return await r.arrayBuffer()}catch(e){}
+    const r=await fetch(u).catch(()=>null);if(!r||!r.ok)throw Error('The sticker reader could not load. Check the internet.');
+    const total=part.size,l=[];let n=0;const rd=r.body.getReader();for(;;){const x=await rd.read();if(x.done)break;l.push(x.value);n+=x.value.length;part.done=n;pct=Math.min(99,Math.round(100*(parts[0].done+parts[1].done)/(parts[0].size+parts[1].size)))}
+    const b=await new Blob(l).arrayBuffer();if(b.byteLength!==total)throw Error('The sticker reader did not load fully. Try again.');
+    try{if(box)await box.put(u,new Response(b))}catch(e){}return b;
+  }
+  const parts=[{size:14848852,done:0},{size:12096752,done:0}];
   function reader(){
-    if(!W)W=(async()=>{if(!window.Tesseract)await js(DIR+'tesseract.min.js');const at=new URL(DIR,document.baseURI).href;
-      const w=await Tesseract.createWorker('eng',1,{workerPath:at+'worker.min.js',corePath:at+(simd()?'tesseract-core-simd-lstm.wasm.js':'tesseract-core-lstm.wasm.js'),langPath:at.replace(/\/$/,''),workerBlobURL:false,gzip:true});
-      await w.setParameters({tessedit_pageseg_mode:'4'});return w})().catch(e=>{W=null;throw e});
+    if(!W)W=(async()=>{const at=new URL(DIR,document.baseURI).href;if(!window.ort)await js(at+'ort.wasm.min.js');
+      const [wasm,model]=await Promise.all([file(at+'ort-wasm-simd-threaded.wasm',parts[0]),file(at+'letters.onnx',parts[1])]);
+      const e=ort.env.wasm;e.numThreads=1;e.proxy=true;e.wasmPaths=at;e.wasmBinary=wasm;const s=await ort.InferenceSession.create(new Uint8Array(model),{executionProviders:['wasm'],graphOptimizationLevel:'all'});ready=true;return s})().catch(e=>{W=null;throw e});
     return W;
+  }
+  // One printed line -> {t: text, p: how sure of the least sure letter}
+  async function line(c,x,y,w,h){
+    const s=await reader(),H=48,Wd=Math.max(48,Math.round(w*H/h)),d=document.createElement('canvas');d.width=Wd;d.height=H;const g=d.getContext('2d',{willReadFrequently:true});g.fillStyle='#ddd';g.fillRect(0,0,Wd,H);g.imageSmoothingQuality='high';g.drawImage(c,x,y,w,h,0,0,Wd,H);
+    const p=g.getImageData(0,0,Wd,H).data,n=Wd*H,v=new Float32Array(n*3);for(let i=0;i<n;i++)v[i]=v[i+n]=v[i+2*n]=p[i*4]/127.5-1;
+    const o=(await s.run({x:new ort.Tensor('float32',v,[1,3,H,Wd])})).fetch_name_0,[,T,K]=o.dims,a=o.data;let t='',q=1,was=0;
+    for(let i=0;i<T;i++){let k=0;for(let j=1;j<K;j++)if(a[i*K+j]>a[i*K+k])k=j;if(k&&k!==was){t+=CHARS[k-1];q=Math.min(q,a[i*K+k])}was=k}return {t:t.trim(),p:q};
   }
   // Find the barcode of the sticker in the picture: its bars tell how far the sticker is turned and how big it is, so the
   // sticker is cut out straight and at one size before the words are read. A sticker held 3-4 degrees off was not read (29 Dec 2026).
@@ -157,7 +173,7 @@
   const FORM=[DIG,MO,DIG,DIG,ABC,ABC,DIG,ABC,DIG,ABC];
   function values(c){
     const r=parse(''),num=(k,n)=>{const G=glyphs(c,CELL[k]),l=G.row;if(!n.includes(l.length))return '';const a=l.map(o=>letter(G,o,DIG));return a.every(x=>x.s>.62&&x.d>.05)?a.map(x=>x.c).join(''):''};
-    r.code=num('code',[6]);r.cases=num('cases',[1,2,3]);if(r.cases)r.cases=String(+r.cases);const b=num('bb',[6]);if(b)r.bb=okDate(2000+ +b.slice(0,2),+b.slice(2,4),+b.slice(4))||'';
+    r.code=num('code',[6]);r.cases=num('cases',[2,3]);if(r.cases)r.cases=String(+r.cases);const b=num('bb',[6]);if(b)r.bb=okDate(2000+ +b.slice(0,2),+b.slice(2,4),+b.slice(4))||'';
     const G=glyphs(c,CELL.batch);r.found=G.row.length;
     if(G.row.length===10){const a=G.row.map((o,i)=>letter(G,o,FORM[i])),any=G.row.map(o=>letter(G,o,DIG+ABC));
       if(a.every(x=>x.s>.55)&&+(a[2].c+a[3].c)>=1&&+(a[2].c+a[3].c)<=31){r.batch=a.map(x=>x.c).join('');r.made=madeOn(r.batch)||'';r.sharp=a.every((x,i)=>x.s>.68&&x.d>.05&&SEEN.includes(x.c)&&any[i].s-x.s<.12)}}
@@ -191,33 +207,46 @@
     const row=y=>flat(Array.from({length:n},(_,x)=>p[(y*n+x)*4+1])),mid=row(40),like=y=>row(y).reduce((a,x,i)=>a+x*mid[i],0)>.5;let a=40,b=40;while(a>0&&like(a-1))a--;while(b<m-1&&like(b+1))b++;
     return ((a+b)/2-40)/m*.8;
   }
-  const words=async(c,mode)=>{const w=await reader();if(w.set!==mode){await w.setParameters({tessedit_pageseg_mode:mode});w.set=mode}return (await w.recognize(c)).data.text};
-  // The top line of the sticker: the name of the item.
-  async function name(c,k){const x=0,y=Math.round(c.height*.63-.735*BAR),h=Math.round(.2*BAR),d=document.createElement('canvas');d.width=[1000,1400,800,1200][k%4];d.height=Math.round(h*d.width/WIDE);const g=d.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,x,y,WIDE,h,0,0,d.width,d.height);const r=parse(await words(d,'6'));return {...parse(''),item:r.item,mrp:r.mrp}}
-  const OLD=[1270,1600,1000,1900];
-  // Counts what every look has read. sure = the batch is read clearly twice or more, twice as many times as any other, and
+  // Each printed value on its own line, at its place. Not the right form = once more a little higher or lower.
+  const PLACE={code:[-.6,-.465,.5],bb:[.04,-.465,.5],batch:[-.62,-.348,.6],cases:[.04,-.355,.5],item:[-.74,-.592,1.45]};
+  const FORMS={
+    code:t=>/^\d{6}$/.test(t=t.replace(/\D/g,''))?t:'',
+    bb:t=>/^\d{6}$/.test(t=t.replace(/\D/g,''))&&okDate(2000+ +t.slice(0,2),+t.slice(2,4),+t.slice(4))||'',
+    batch:t=>fixBatch(t.toUpperCase().replace(/[^A-Z0-9]/g,''))||'',
+    cases:t=>/^\d{2,3}$/.test(t=t.replace(/\s/g,''))&&+t>9?String(+t):'',
+    item:t=>{const r=parse(t);return r.item&&/[A-Z]{4}/.test(r.item)?r.item:''}};
+  async function printed(c,k,keys){
+    const r=parse(''),sure={};
+    for(const key of keys){const [x,y,w]=PLACE[key];let b=null;
+      for(const o of [[0,.02,-.02],[.01,-.01,.03],[-.012,.02,-.03]][k%3]){const h=.088*BAR,z=await line(c,Math.max(0,WIDE*.57+x*BAR),c.height*.63+(y+o)*BAR-h/2,w*BAR,h),v=FORMS[key](z.t);if(v&&(key!=='cases'||z.p>.8)&&(!b||z.p>b.p))b={v,p:z.p};if(b&&b.p>.8)break}
+      if(b){r[key]=b.v;sure[key]=b.p}}
+    if(r.item)r.mrp=parse(r.item).mrp;r.made=madeOn(r.batch)||'';r.sharp=!!r.batch&&sure.batch>.8;return r;
+  }
+  // Counts what every look has read. sure = the batch is read clearly twice (or three times at all), twice as often as any other, and
   // fits the best before date. Else the best one is shown and staff is asked to compare it.
   function voter(){
     let own='';const by=new Map(),clear=new Map(),F={};for(const k of ['item','code','bb','cases','mrp','plate'])F[k]=new Map();
     const list=m=>[...m].sort((a,b)=>b[1]-a[1]),top=m=>(list(m)[0]||[''])[0],inc=(m,k,n)=>m.set(k,(m.get(k)||0)+n);
     const best=()=>{const r=parse('');for(const k in F)r[k]=top(F[k]);if(r.plate&&r.code&&r.plate.includes(r.code))r.code=(list(F.code).find(x=>!r.plate.includes(x[0]))||[''])[0];if(own)r.plate=own;r.batch=top(by);r.made=madeOn(r.batch)||'';r.ok=!!(r.batch&&(r.code||r.item)&&(r.bb||r.plate));return r};
     // the barcode of another sticker: nothing of the last one is kept
-    return {best,sticker(p){if(own&&own!==p){by.clear();clear.clear();for(const k in F)F[k].clear()}own=p},add(r,n){if(!r)return;for(const k in F)if(r[k])inc(F[k],r[k],n||1);if(r.batch){inc(by,r.batch,r.sharp?3:n||1);if(r.sharp)inc(clear,r.batch,1)}},
-      sure(){const l=list(by),r=best();return l[0]&&clear.get(l[0][0])>=2&&l[0][1]>=2*(l[1]?l[1][1]:0)&&r.code&&fitsLife(r.made,r.bb)?{...r,sure:true}:null}};
+    return {best,sticker(p){if(own&&own!==p){by.clear();clear.clear();for(const k in F)F[k].clear()}own=p},add(r,n){if(!r)return;for(const k in F)if(r[k])inc(F[k],r[k],n||1);if(r.batch){inc(by,r.batch,1);if(r.sharp)inc(clear,r.batch,1)}},
+      sure(){const l=list(by),r=best();return l[0]&&(clear.get(l[0][0])>=2||l[0][1]>=3)&&l[0][1]>=2*(l[1]?l[1][1]:0)&&r.code&&fitsLife(r.made,r.bb)?{...r,sure:true}:null}};
   }
   // One look at a picture: the sticker is found by its barcode and cut out straight, then every value is read at its place.
-  // No barcode seen, or nothing at those places after three looks = the whole picture is read as words.
   async function look(src,w,h,k,votes){
-    const f=find(src,w,h);if(!f){votes.add(parse(await words(grey(src,w,h,OLD[k%4]),'4')));return false}
+    const f=find(src,w,h);if(!f)return false;
     const b=barcode(src,f),at=b?b.f:f;if(b){look.turn=b.turn;votes.sticker(b.plate)}
-    let c=cut(src,at,WIDE,look.turn),r=values(c);
+    let a=at,c=cut(src,at,WIDE,look.turn),r=values(c);
     if(!b&&!r.batch&&!r.code){const c2=cut(src,f,WIDE,!look.turn),r2=values(c2);if(r2.batch||r2.code){look.turn=!look.turn;c=c2;r=r2}}
     // seen from the side the words lean differently from the bars: try a little more turn both ways
     const good=x=>(x.sharp?4:x.batch?1:0)+!!x.code+!!x.bb+!!x.cases;
-    if(b)for(const t of [.045,-.045,.08,-.08]){if(good(r)>=7)break;const c2=cut(src,{...at,a:at.a+t},WIDE,look.turn),r2=values(c2);if(good(r2)>good(r)){r=r2;c=c2}}
-    r.plate=b?b.plate:'';votes.add(r,2);
-    if(!votes.best().item)votes.add(await name(c,k));
-    if(!r.batch&&k>=3){const o=parse(await words(grey(c,c.width,c.height,1400),'4'));o.plate='';votes.add(o)}
+    for(const t of [.045,-.045,.08,-.08]){if(good(r)>=7)break;const c2=cut(src,{...at,a:at.a+t},WIDE,look.turn),r2=values(c2);if(good(r2)>good(r)){r=r2;c=c2}}
+    // no reader yet (first time, no internet): the letter shapes alone, always shown for checking
+    if(!ready){r.sharp=false;r.plate=b?b.plate:'';votes.add(r);return true}
+    const was=votes.best(),p=await printed(c,k,['batch','bb','code','cases'].concat(was.item?[]:['item']));p.plate=b?b.plate:'';
+    // both ways of reading give the same batch = counts as two clear readings
+    votes.add(p,3);if(p.sharp&&r.batch===p.batch)votes.add({...parse(''),batch:p.batch,sharp:true});
+    for(const q of ['code','bb','cases'])if(!p[q]&&r[q])votes.add({...parse(''),[q]:r[q]});
     return true;
   }
   const jpg=(src,w,h,crop)=>new Promise(ok=>{const [x,y,cw,ch]=crop||[0,0,w,h],s=Math.min(1,1280/Math.max(cw,ch)),c=document.createElement('canvas');c.width=Math.round(cw*s);c.height=Math.round(ch*s);c.getContext('2d').drawImage(src,x,y,cw,ch,0,0,c.width,c.height);c.toBlob(b=>ok(b),'image/jpeg',.78)});
@@ -231,7 +260,8 @@
 .ps-r{margin:8px 12px 0;background:#fff;color:#102947;border-radius:11px;padding:8px 12px;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}.ps-r b{font-size:15.5px;overflow-wrap:anywhere}.ps-r span{color:#54677e}
 .ps-b{display:flex;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}.ps-b button{flex:1;min-width:0;min-height:52px;border-radius:12px;border:1px solid #5b7391;background:none;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer;padding:0 6px}.ps-b .go{background:#ff6a13;border-color:#ff6a13;color:#102947}.ps-b .ok{background:#13824a;border-color:#13824a}.ps [hidden]{display:none!important}`;
   const dm=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'—';
-  function open(){
+  function open(O){
+    const our=r=>{try{return O&&O.name&&O.name(r)||''}catch(e){return ''}};
     return new Promise(done=>{
       if(!document.getElementById('psCss')){const s=document.createElement('style');s.id='psCss';s.textContent=CSS;document.head.append(s)}
       const d=document.createElement('dialog');d.className='ps';
@@ -242,7 +272,7 @@
       const say=(t,s)=>{$('.ps-s').innerHTML=esc(t)+(s?'<small>'+esc(s)+'</small>':'')};
       const stop=()=>{run++;if(st)st.getTracks().forEach(t=>t.stop());st=null};
       const end=r=>{live=false;stop();d.close();d.remove();done(r)};
-      const rows=(r,no)=>{$('.ps-r').hidden=false;$('.ps-r').innerHTML=[['Item',r.item||no],['Batch',r.batch||(no==='…'?no:'Not read')],['Best before',r.bb?dm(r.bb):no],['Cases',r.cases||no],['Plate no.',r.plate||no]].map(x=>'<span>'+x[0]+'</span><b>'+esc(x[1])+'</b>').join('')};
+      const rows=(r,no)=>{$('.ps-r').hidden=false;$('.ps-r').innerHTML=[['Item',our(r)||r.item||no],['Batch',r.batch||(no==='…'?no:'Not read')],['Best before',r.bb?dm(r.bb):no],['Cases',r.cases||no],['Plate no.',r.plate||no]].map(x=>'<span>'+x[0]+'</span><b>'+esc(x[1])+'</b>').join('')};
       function show(r,blob){
         got={...r,blob};$('.ps-f').classList.add('ok');const ok=!!r.batch;
         rows(r,'—');
@@ -252,8 +282,8 @@
       function crop(){const B=v.getBoundingClientRect(),F=$('.ps-f').getBoundingClientRect(),s=Math.max(B.width/v.videoWidth,B.height/v.videoHeight),ox=(v.videoWidth*s-B.width)/2,oy=(v.videoHeight*s-B.height)/2,p=.1;
         const x=(F.left-B.left+ox-F.width*p)/s,y=(F.top-B.top+oy-F.height*p)/s,w=F.width*(1+2*p)/s,h=F.height*(1+2*p)/s,X=Math.max(0,x),Y=Math.max(0,y);return [X,Y,Math.min(v.videoWidth-X,w),Math.min(v.videoHeight-Y,h)]}
       async function loop(me){
-        say('Getting the reader ready…','Only the first time takes longer.');
-        try{await reader()}catch(e){if(me===run)say(e.message,'You can press No sticker and type the batch.');return}
+        const wait=setInterval(()=>{if(me===run&&live)say('Getting the reader ready… '+(pct?pct+'%':''),'Only the first time takes longer.')},250);
+        try{await reader()}catch(e){}finally{clearInterval(wait)}if(me!==run||!live)return;
         rows(parse(''),'…');let votes=voter(),k=0,lost=0;const t0=Date.now();
         while(live&&me===run){
           const late=Date.now()-t0;say(k&&!lost?'Sticker found, reading…':'Keep the whole sticker inside the frame',late>7000?'Go closer, keep it steady, avoid shine. Or press Scan sticker to use the phone camera.':'It reads by itself.');
@@ -263,7 +293,7 @@
             if(!live||me!==run)return;
             // another sticker may come into view: start counting again
             lost=seen?0:lost+1;if(lost===3)votes=voter();
-            let sum=votes.sure();if(sum&&!sum.item&&k<6)sum=null;sum=sum||(Date.now()-t0>8000&&k>=4&&votes.best().batch&&votes.best());
+            let sum=votes.sure();if(sum&&!sum.item&&!our(sum)&&k<6)sum=null;sum=sum||(Date.now()-t0>8000&&k>=4&&votes.best().batch&&votes.best());
             if(sum){const blob=await jpg(frame,frame.width,frame.height);v.pause();stop();if(navigator.vibrate)navigator.vibrate(80);return show(sum,blob)}
             const now=votes.best();if(now.item||now.code||now.batch)rows(now,'…');
           }
@@ -281,7 +311,7 @@
       file.onchange=async()=>{
         const f=file.files[0];file.value='';if(!f)return;stop();const me=run,url=URL.createObjectURL(f),im=$('img');v.hidden=true;$('.ps-f').hidden=true;im.hidden=false;b('cam').hidden=true;say('Reading the sticker…','A few seconds.');
         try{await new Promise((ok,bad)=>{im.onload=ok;im.onerror=()=>bad(Error('This picture could not be opened.'));im.src=url});
-          const w=im.naturalWidth,h=im.naturalHeight,votes=voter();for(let k=0;k<5;k++){await look(im,w,h,k,votes);if(!live||me!==run)return;const s=votes.sure();if(s&&s.item)break}
+          const w=im.naturalWidth,h=im.naturalHeight,votes=voter();for(let k=0;k<5;k++){await look(im,w,h,k,votes);if(!live||me!==run)return;const s=votes.sure();if(s&&(s.item||our(s)))break}
           show(votes.sure()||votes.best(),await jpg(im,w,h))}
         catch(e){if(live&&me===run){say(e.message||'Could not read the sticker','Scan again.');b('cam').hidden=false}}
         finally{setTimeout(()=>URL.revokeObjectURL(url),2000)}
