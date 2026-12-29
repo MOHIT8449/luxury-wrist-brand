@@ -35,8 +35,11 @@ await db.exec((await read('lwb_punch_login_setup.sql')).match(/CREATE OR REPLACE
 const sql=await read('lwb_gate_tablet_setup.sql');
 await db.exec(sql);await db.exec(sql); // safe to run again
 
+// Every call as on a new connection: plpgsql then plans each line again. An unfilled record fails only on that first run,
+// and one shared test connection hid it (Tablet box, 29 Dec 2026).
+const fresh=()=>db.exec(`DO $$ DECLARE f regprocedure; BEGIN FOR f IN SELECT oid FROM pg_proc WHERE proname LIKE 'lwb_gate_tablet%' LOOP EXECUTE format('ALTER FUNCTION %s COST 100',f); END LOOP; END $$`);
 async function api(role,who,sid,stmt,params=[],path='/rpc/'+(stmt.match(/select (?:public\.)?(\w+)\(/)||[])[1],method='POST'){
-  await db.exec('BEGIN');
+  await fresh();await db.exec('BEGIN');
   try{
     await db.query("select set_config('request.jwt.claims',$1,true),set_config('request.path',$2,true),set_config('request.method',$3,true)",[JSON.stringify(who?{sub:who,session_id:sid}:{}),path,method]);
     await db.exec('SET LOCAL ROLE '+role);
@@ -60,6 +63,7 @@ await db.exec('grant execute on function lwb_gate_holder() to authenticated');
 test('add the tablet: only Admin, 8-digit code once, wrong codes counted',async()=>{
   assert.match((await adm(acc,null)).error,/Admin \/ Sales Head only/);assert.match((await adm(dhruv,null)).error,/only/);
   assert.match((await adm(head,'ADD')).error,/Only Admin/);
+  for(const [w,a] of [[admin,true],[head,false]]){const n=await adm(w,null);assert.equal(n.error,undefined);assert.equal(n.v.added,false);assert.equal(n.v.admin,a);assert.equal(n.v.open,null)}
   assert.equal((await state()).gone,true);
   const d=(await adm(admin,'ADD')).v;assert.match(d.code,/^\d{8}$/);assert.equal(d.added,false);
   assert.match((await api('anon',null,null,'select lwb_gate_tablet_pair($1)',['00000000'])).v.error,/Wrong code/);
@@ -141,9 +145,9 @@ test('next day it is closed; nobody assigned = he starts it himself with his OTP
   assert.equal((await otpIn(harsh,S(5))).error,undefined);assert.equal((await state()).target.kind,'START');assert.equal(await can(harsh,S(5)),'ok');
 });
 test('Lock and Remove from the ERP work at once; a removed tablet can do nothing',async()=>{
-  await adm(head,'LOCK');assert.match(await can(harsh,S(5)),/has ended/);
+  assert.equal((await adm(head,'LOCK')).error,undefined);assert.match(await can(harsh,S(5)),/has ended/);
   await otpIn(harsh,S(6));assert.match((await adm(head,'REMOVE')).error,/Only Admin/);
-  await adm(admin,'REMOVE');assert.match(await can(harsh,S(6)),/has ended/);assert.equal((await state()).gone,true);
+  const rm=await adm(admin,'REMOVE');assert.equal(rm.error,undefined);assert.equal(rm.v.added,false);assert.match(await can(harsh,S(6)),/has ended/);assert.equal((await state()).gone,true);
   assert.match((await srv('otp_put',harsh,false,'x')).v.error,/removed/);assert.match((await srv('check',harsh,'x')).v.error,/removed/);
   assert.match((await adm(admin,'ADD')).v.code,/^\d{8}$/);
 });
