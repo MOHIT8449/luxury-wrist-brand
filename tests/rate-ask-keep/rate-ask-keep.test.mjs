@@ -45,6 +45,42 @@ for(const [name,opts] of [["web",{}],["phone",PHONE]])
     if(SHOTS)await p.screenshot({path:SHOTS+"/3-history-"+name+".png"});
     await p.fill(".rrk-q","river");assert.equal(await p.locator(".rrk-hi").count(),1);
     await close();assert.deepEqual(errs,[])});
+for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PHONE]])
+  test("Approve on the line itself "+name+": rate comes at once, other edits stay",opt,async()=>{
+    const {p,errs,close}=await page(opts);await p.fill('#itemsBody tr:nth-child(2) input[data-field="approved_qty"]',"30");
+    assert.equal(await p.locator("#itemsBody .ask-do").count(),1);
+    assert.equal(await p.evaluate(()=>{const b=document.querySelector("#itemsBody .ask-do"),t=[...b.children].map(x=>x.getBoundingClientRect());return t.every(r=>r.right<=innerWidth&&Math.abs(r.top+r.height/2-t[0].top-t[0].height/2)<3)&&document.documentElement.scrollWidth<=innerWidth}),true);
+    if(SHOTS){await p.waitForTimeout(900);await p.screenshot({path:SHOTS+"/5-line-"+name+".png"})}
+    await p.click("#itemsBody .ask-do .ok");await p.waitForFunction(()=>/Rate changed/.test(document.querySelector("#itemsBody .ask-tag")?.textContent));
+    assert.deepEqual(await p.evaluate(()=>window.__decide),[{p_item:"p501i",p_ok:true,p_keep:true}]);
+    assert.deepEqual(await boxes(p),["442","180"]);assert.equal(await p.inputValue('#itemsBody tr:nth-child(2) input[data-field="approved_qty"]'),"30");assert.equal(await p.locator("#itemsBody .ask-do").count(),0);
+    if(SHOTS)await p.screenshot({path:SHOTS+"/6-after-"+name+".png"});await close();assert.deepEqual(errs,[])});
+for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PHONE]])
+  test("siren of a rate request "+name+": Approve / Reject in place of Done, only that PO, closes when nothing is left",opt,async()=>{
+    const {p,errs,close}=await page(opts);
+    await p.evaluate(async()=>{const rpc=db.rpc;window.__tasks=[];db.rpc=(f,a)=>{
+        if(f==="lwb_task_my_sirens")return Promise.resolve({data:window.__quiet?[]:[{id:576,title:"Lower rate asked: SAMPLE COLD DRINKS (STATION ROAD) · LXY-01501",details:"250 ML ORANGE ₹445 → asked ₹442",assigned_by_name:"TEST SALESMAN",siren_count:1}],error:null});
+        if(/^lwb_task_/.test(f)){window.__tasks.push([f,a]);return Promise.resolve({data:"DONE",error:null})}
+        if(f==="lwb_rate_ask_list")return rpc(f,a).then(r=>({...r,data:[...r.data,{...r.data[0],id:"z9",order_no:"LXY-01777",status:"PENDING"}]}));return rpc(f,a)};
+      delete window.LWBSiren;await new Promise(ok=>{const x=document.createElement("script");x.src="task-siren.js?t=1";x.onload=ok;document.head.appendChild(x)});LWBSiren.init({db,user:{id:"u"},role:"manager"})});
+    await p.waitForSelector(".lsr");assert.equal(await p.locator('.lsr [data-s="done"]').count(),0);
+    assert.equal(await p.evaluate(()=>[...document.querySelectorAll(".lsr-btns button")].every(b=>b.scrollWidth<=b.clientWidth+1)),true);
+    if(SHOTS)await p.screenshot({path:SHOTS+"/7-siren-"+name+".png"});
+    await p.click('.lsr [data-s="rate"]');await p.waitForSelector(".rrk [data-ask]");assert.equal(await p.locator(".lsr").count(),0);
+    assert.deepEqual(await p.$$eval(".rrk [data-ask]",e=>e.map(x=>x.dataset.ask)),["p501i"]);
+    if(SHOTS)await p.screenshot({path:SHOTS+"/8-siren-popup-"+name+".png"});
+    await p.click(".rrk [data-askok]");await p.waitForFunction(()=>window.__decide.length);
+    assert.equal(await p.evaluate(()=>window.__tasks.some(x=>x[0]==="lwb_task_update")),false);   // the decision closes it in the database
+    await p.evaluate(()=>LWBSiren.show({id:577,title:"Lower rate asked: SAMPLE COLD DRINKS (STATION ROAD) · LXY-01501"}));await p.click('.lsr [data-s="rate"]');
+    await p.waitForFunction(()=>!document.querySelector(".lsr"));assert.equal((await p.evaluate(()=>window.__tasks.find(x=>x[0]==="lwb_task_update")))[1].p_id,577);
+    await p.evaluate(()=>LWBSiren.show({id:578,title:"Send the truck"}));assert.equal(await p.locator('.lsr [data-s="done"]').count(),1);await p.evaluate(()=>LWBSiren.hide());
+    await close();assert.deepEqual(errs,[])});
+test("line: Only this PO, Reject, and an error keeps the buttons",opt,async()=>{
+  let c=await page();await c.p.check("#itemsBody .ask-do input");await c.p.click("#itemsBody .ask-do .ok");await c.p.waitForFunction(()=>window.__decide.length);assert.equal((await c.p.evaluate(()=>window.__decide))[0].p_keep,false);await c.close();
+  c=await page();await c.p.evaluate(()=>{const r=db.rpc;db.rpc=(f,a)=>f==="lwb_rate_ask_decide"&&!window.__ok2?Promise.resolve({error:{message:"other team"}}):f==="lwb_rate_ask_decide"?(window.__decide.push(a),window.__line.ask_status="REJECTED",Promise.resolve({data:{},error:null})):r(f,a)});
+  await c.p.click("#itemsBody .ask-do .no");await c.p.waitForFunction(()=>window.__alerts.length);assert.match((await c.p.evaluate(()=>window.__alerts))[0],/other team/);assert.equal(await c.p.isEnabled("#itemsBody .ask-do .no"),true);
+  await c.p.evaluate(()=>{window.__ok2=1});await c.p.click("#itemsBody .ask-do .no");await c.p.waitForFunction(()=>!document.querySelector("#itemsBody tr.rate-ask"));
+  assert.deepEqual(await c.p.evaluate(()=>window.__decide),[{p_item:"p501i",p_ok:false,p_keep:false}]);assert.equal((await boxes(c.p))[0],"445");await c.close()});
 test("Only this PO: not kept for the party",opt,async()=>{
   const {p,close}=await page();await p.evaluate(()=>openRateAsks());await p.check(".rrk [data-once]");await p.click(".rrk [data-askok]");
   await p.waitForFunction(()=>window.__decide.length);assert.equal((await p.evaluate(()=>window.__decide))[0].p_keep,false);await close()});

@@ -5,6 +5,8 @@
      ✅ Done  -> marks the task done, the siren stops for good.
      ⏰ Remind in 20 min -> hides the alarm; it rings again at the next 20-minute time.
      Open task -> tasks.html?id=..
+     Rate request (Mohit, 29 Dec 2026): "Approve / Reject" in place of Done. Done only stopped the siren, the rate was
+     never decided. The task closes by itself after the last decision (lwb_rate_ask_siren_setup.sql).
    Browsers allow sound only after the person has touched the page once; until then the alarm shows
    "Tap to sound the siren". Admin: LWBSiren.demo() plays the same alarm with a sample task. */
 (function(){
@@ -46,6 +48,8 @@
   .lsr-btns button{flex:1;min-width:0;height:48px;border-radius:10px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;border:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .lsr-done{background:#1b7f3b;color:#fff}
   .lsr-done.sure{background:#0d5c28;box-shadow:0 0 0 3px #b9e6c8}
+  .lsr-btns .lsr-done[data-s=rate]{flex:1 0 auto;padding:0 8px}.lsr-done[data-s=rate]~button{padding:0 8px;flex:0 0 auto!important}
+  @media(max-width:420px){.lsr-done[data-s=rate],.lsr-done[data-s=rate]~button{font-size:13px!important}.lsr-btns:has([data-s=rate]){gap:6px}}
   .lsr-later{background:#fff;color:#1c232b;border-color:#d5dae0!important}
   .lsr-open{flex:0 0 auto!important;background:#fff;color:#c62828;border-color:#f3c2c2!important;padding:0 12px}
   .lsr-foot{font-size:11.5px;color:#7a838c;text-align:center;margin-top:10px}
@@ -88,6 +92,22 @@
     if(!keepCtx&&box){const m=box.querySelector(".lsr-mute");if(m)m.textContent="🔊 Sound"}
   }
 
+  // ---------- Rate request: the PO number at the end of "Lower rate asked: PARTY · LXY-01649" ----------
+  const rateAsk=t=>{const m=/^Lower rate asked: .* · (\S+)$/.exec(String(t.title||""));return m?m[1]:""};
+  async function decideRate(t,b){
+    const po=rateAsk(t),label=b.textContent;b.disabled=true;b.textContent="Opening...";
+    try{
+      if(!window.LWBRateRecheck)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="rate-recheck.js?v=20261229b";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      const {data,error}=await db.rpc("lwb_rate_ask_list",{p_days:15});if(error)throw error;
+      if((data||[]).some(a=>a.status==="PENDING"&&a.order_no===po&&a.can_change)){
+        db.rpc("lwb_task_siren_seen",{p_id:t.id}).then(()=>{}).catch(()=>{});
+        hide();await LWBRateRecheck.open(db,po);return}
+      // nothing left to decide (PO moved ahead, cancelled, or decided elsewhere): the task just closes
+      const r=await db.rpc("lwb_task_update",{p_id:t.id,p_status:"DONE",p_note:"No rate left to decide",p_due:null});if(r.error&&!/already done|Open the task again/i.test(r.error.message))throw r.error;
+      hide();toast("Nothing left to decide for "+po+". Siren stopped.");document.dispatchEvent(new CustomEvent("lwb:task-changed"));
+    }catch(e){b.disabled=false;b.textContent=label;alert("Could not open the rate request: "+(e&&e.message||"check the internet and try again"))}
+  }
+
   // ---------- Full-screen alarm ----------
   function show(t,opt){
     opt=opt||{};cur=t;
@@ -101,9 +121,9 @@
       '<p class="lsr-t">'+esc(t.title)+"</p>"+(t.details?'<p class="lsr-d">'+esc(t.details)+"</p>":"")+
       '<div class="lsr-m"><span class="r">TSK-'+esc(t.id)+'</span><span>From '+by+"</span>"+(t.due_date?"<span>Due "+esc(window.LWBDate?LWBDate.d(t.due_date):t.due_date)+"</span>":"")+"</div>"+
       '<div class="lsr-tap">🔊📳 Tap anywhere to start the siren + vibration</div>'+
-      '<div class="lsr-btns"><button type="button" class="lsr-done" data-s="done">✅ Done</button><button type="button" class="lsr-later" data-s="later" title="Hide now, ring again in '+every+' min">⏰ Later '+every+"m</button>"+
+      '<div class="lsr-btns">'+(rateAsk(t)&&!opt.demo?'<button type="button" class="lsr-done" data-s="rate">₹ Approve / Reject</button>':'<button type="button" class="lsr-done" data-s="done">✅ Done</button>')+'<button type="button" class="lsr-later" data-s="later" title="Hide now, ring again in '+every+' min">⏰ Later '+every+"m</button>"+
       (opt.demo?"":'<button type="button" class="lsr-open" data-s="open" title="Open task">Open</button>')+"</div>"+
-      '<div class="lsr-foot">'+(opt.demo?'📳 Vibration keeps going even on Mute. Demo only, no task is changed. <button type="button" data-s="phone">📱 Send a demo siren to my phone</button>':"📳 Vibrates even when muted. Rings only 9 AM - 8 PM. Stops when Done.")+"</div></div></div>";
+      '<div class="lsr-foot">'+(opt.demo?'📳 Vibration keeps going even on Mute. Demo only, no task is changed. <button type="button" data-s="phone">📱 Send a demo siren to my phone</button>':"📳 Vibrates even when muted. Rings only 9 AM - 8 PM. Stops when "+(rateAsk(t)?"the rate is approved or rejected.":"Done."))+"</div></div></div>";
     document.body.appendChild(box);
     box.addEventListener("pointerdown",()=>{if(!buzz)startVibe();if(ctx&&ctx.state!=="running"){ctx.resume().then(()=>{box&&box.classList.remove("locked")}).catch(()=>{})}},true);
     box.addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(b)act(b,opt)});
@@ -119,6 +139,7 @@
     if(opt.demo){if(s==="done"&&!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tap again: Done";return}
       if(String(t.id)==="0")db.rpc("lwb_task_siren_seen",{p_id:0}).then(()=>{}).catch(()=>{}); // demo sent to the phone app
       hide();return}
+    if(s==="rate"){decideRate(t,b);return}
     if(s==="done"){
       if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tap again: Done";return}
       b.disabled=true;b.textContent="Saving...";
