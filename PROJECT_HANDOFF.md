@@ -3,6 +3,19 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Approved rate request = the party's rate, history, highlight (29 Dec 2026)
+
+- Mohit (voice): a rate asked by a salesman and approved must become that party's rate in the rate card and come by itself in the next order; a list of what was asked and approved; the product with a changed rate lightly highlighted when the PO is approved.
+- Why it did not: `lwb_rate_ask_decide(item, ok, keep)` makes the party rate only with keep, and "Keep for this party" was never ticked. `rate-recheck.js` and `party-rates.html` now send keep = true, unless the new "Only this PO" is ticked. The rate is kept for the pack (the rate card is pack-wise), so it covers every flavour of that pack.
+- `rate-recheck.js`: tabs Waiting / History (`lwb_rate_ask_list(90)`; Sales Head sees his own team, Admin all; "PO has ₹x now" when the PO line was changed later). Opened from Rate card ⋮ and PO / Sales title menu › Rate Requests.
+- `warehouse-orders.html`: an open Order Review did not pick up a rate approved in the popup and Approve PO wrote the old rate back. `syncAskRates()` runs on `lwb-rate-ask-decided` and before every save; a rate changed elsewhere stops the save once and is shown. Lines with a request are light amber (`rate-ask`) while the PO waits for approval.
+- `order-entry.html`: when a salesman edited a PO, an approved lower rate went back to the grade rate (5 lines, 21 to 25 Dec). It stays now (`data-ok-rate`).
+- Newest event wins (`lwb_rate_ask_party_rate_setup.sql`): a rate made by an approved request (`lwb_party_rate_offers.ask_item`) ends when the pack's landing fields or the party's own grade rate change (triggers `lwb_rate_ask_rate_end_*`; cancelled with a note), so the party takes the new grade rate; an approval after that counts again. Rates typed on the Rate card / Party Rate Offer page do not end by this (unchanged).
+- Rate card (Order Entry): From / Till date for changed rates (`lwb_rate_card_save` valid_from / valid_to, type DATED). After Till: grade rate again.
+- Requests approved before this change (Mohit's yes, 29 Dec): `lwb_rate_ask_past_approvals_setup.sql`, one time, newest per party + pack, offers `RO-OLD-…`; skipped when the scheme or grade rate moved after the approval.
+- Offer number: the 100th offer of a day no longer loops for ever (`lpad`).
+- Test: `tests/rate-ask-keep`.
+
 ## Old dummy POs of the system setup deleted (29 Dec 2026)
 
 - Mohit (voice): the old POs in Bills to make were test entries of the setup, remove them from the whole system for every role. 20 POs of 5 to 13 Nov: the 16 taken off the list on 28 Dec and LXY-00114, 00136, 00189, 00270.

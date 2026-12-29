@@ -107,6 +107,9 @@ tr.rc-roi td:first-child{box-shadow:inset 3px 0 0 var(--rc-red)}
 .rc-foot .rc-imgb{border-color:var(--rc-teal);color:var(--rc-teal)}
 .rc-foot .rc-imgb.on{background:var(--rc-teal);color:#fff}
 .rc-foot .rc-more{font-size:12.5px;font-weight:600;color:var(--rc-blue);text-decoration:none;white-space:nowrap}
+.rc-dt{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--rc-line);font-size:12.5px;color:var(--rc-mute)}.rc-dt[hidden]{display:none}
+.rc-dt label{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--rc-ink);margin:0}
+.rc-dt input{width:136px!important;height:32px;min-width:0!important;margin:0;padding:0 6px;border:1px solid #d7dbe1;border-radius:6px;font:inherit;font-size:13px;background:#fff}
 .rc-empty{padding:18px 14px;color:var(--rc-mute);font-size:13px}
 .rc-i{width:20px;height:20px;border-radius:50%;border:1px solid #c7cdd6;background:#fff;color:#4b5563;font:italic 700 11px/1 Georgia,serif;cursor:pointer;padding:0}
 .rc-i:hover,.rc-i.on{border-color:var(--rc-blue);color:#fff;background:var(--rc-blue)}
@@ -198,6 +201,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
       '<button type="button" class="rc-x" aria-label="Close" data-close>✕</button></div>' +
       '<div class="rc-tools"><input id="rcFind" type="search" placeholder="Search pack (e.g. 250)" autocomplete="off"><div class="rc-cw" id="rcCatW"><button type="button" class="rc-cb" id="rcCatB" aria-haspopup="true" aria-expanded="false">All categories</button><div class="rc-cf" id="rcCatF"></div></div><button type="button" id="rcRoi" class="rc-roi" hidden>ROI</button></div>' +
       '<div class="rc-list" id="rcList"></div>' +
+      '<div class="rc-dt" id="rcDt" hidden><label>From<input type="date" id="rcFrom"></label><label>Till<input type="date" id="rcTill"></label><span>Till blank = no end date</span></div>' +
       '<div class="rc-foot"><span class="rc-note" id="rcNote"></span><button type="button" id="rcAsk" class="rc-asks" hidden disabled title="Send the rate the party asks to Sales Head / Admin">Send rate ask</button><button type="button" id="rcSent" class="rc-imgb rc-sentb" title="Rate lists sent to this party: which day, which rate">🕘<span class="rc-wd"> Sent</span></button><button type="button" id="rcImg" class="rc-imgb" title="Photo of pack name + rate, to send the party on WhatsApp. Tick packs to send only those.">📷 Image</button><button type="button" id="rcSave" class="rc-save" hidden disabled>Save</button><button type="button" data-close>Close</button></div></div>';
     document.body.appendChild(d);
     if(window.matchMedia) matchMedia("(max-width:560px)").addEventListener("change", () => { if(d.open && !peopleOpen && !imgOpen && !sentOpen) paint(); });
@@ -228,7 +232,8 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     d.addEventListener("click", e => { if(!menu.contains(e.target)) shut(); });
     d.querySelector("#rcReq").onclick = () => { shut(); if(window.LWBRateRecheck) LWBRateRecheck.open(); };
     d.querySelector("#rcMore").onclick = () => { shut(); window.open("party-rates.html", "_blank", "noopener"); };
-    document.addEventListener("lwb-rate-ask-decided", reqCount);
+    document.addEventListener("lwb-rate-ask-decided", async () => { reqCount(); if(!selectedParty) return;
+      try{ await loadPartyRates(selectedParty.customer_name); if(typeof applyRates === "function") applyRates(); if(d.open && !peopleOpen && !imgOpen && !sentOpen) paint(); }catch(e){} });
     d.querySelector("#rcPpl").onclick = () => { shut(); peopleOpen = !peopleOpen; imgOpen = false; sentOpen = false; peopleOpen ? people() : paint(); foot(); };
     return d;
   }
@@ -247,7 +252,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     const offK = p.skus.find(k => offerRates.has(k)), offer = offK ? offerRates.get(offK) : null;
     let rate = null, src = "", hi = "";
     if(offer && base != null && number(base) < number(offer.rate)){ rate = number(base); src = baseLbl; hi = "Offer ₹" + nf(offer.rate) + " is higher"; }
-    else if(offer){ rate = number(offer.rate); src = "Offer " + (offer.offer_no || ""); }
+    else if(offer){ rate = number(offer.rate); src = "Offer " + (offer.offer_no || "") + (offer.offer_type === "DATED" && offer.valid_to ? " till " + dayTxt(offer.valid_to) : ""); }
     else if(base != null){ rate = number(base); src = baseLbl; }
     else {
       const lk = p.skus.find(k => partyRates.has(k));
@@ -451,11 +456,16 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     mc.className = "rc-m " + (m == null ? "" : m > 0 ? "pos" : "neg");
     mc.innerHTML = (m == null ? "—" : "<b>" + (m > 0 ? "+" : m < 0 ? "−" : "") + nf(Math.abs(m)) + "</b>") + (land == null ? "" : '<small class="rc-ml">L ' + nf(land) + "</small>");
   }
+  const istDay = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  const dayTxt = v => new Date(v + "T12:00:00+05:30").toLocaleDateString("en-IN", {day: "2-digit", month: "short", timeZone: "Asia/Kolkata"});
   function foot(){
     const d = dlg(), b = d.querySelector("#rcSave"), n = edits.size;
     const ab = d.querySelector("#rcAsk"), na = askEdits.size;
     ab.hidden = canEditRates || peopleOpen || imgOpen || sentOpen || !(window.LWBPush && LWBPush.state.ok); ab.disabled = !na || askBusy;
     ab.textContent = askBusy ? "Sending…" : na ? "Send " + na + " rate ask" + (na > 1 ? "s" : "") : "Send rate ask";
+    // From / Till date of the changed rates (Mohit, 29 Dec 2026). After the Till date the party goes back to the grade rate.
+    const dt = d.querySelector("#rcDt"), f = d.querySelector("#rcFrom"); dt.hidden = !canEditRates || !n || peopleOpen || imgOpen || sentOpen;
+    f.min = d.querySelector("#rcTill").min = istDay(); if(!n){ f.value = ""; d.querySelector("#rcTill").value = ""; } else if(!f.value) f.value = istDay();
     b.hidden = !canEditRates || peopleOpen || imgOpen || sentOpen; b.disabled = !n || busy;
     b.textContent = busy ? "Saving…" : n ? "Save " + n + " rate" + (n > 1 ? "s" : "") : "Save";
     if(!(imgOpen && quoteDone)) d.querySelector("#rcNote").classList.remove("rc-ok");
@@ -463,7 +473,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     if(sentOpen){ d.querySelector("#rcNote").textContent = "Rate lists sent to this party, newest first."; return; }
     if(!sel.size && !n && catSel.size){ d.querySelector("#rcNote").innerHTML = "<b>" + catSel.size + " categor" + (catSel.size > 1 ? "ies" : "y") + "</b> picked. 📷 Image = their packs."; return; }
     if(sel.size && !n){ d.querySelector("#rcNote").innerHTML = "<b>" + sel.size + " ticked</b>. Tap 📤 Send for the party image / WhatsApp."; return; }
-    d.querySelector("#rcNote").textContent = canEditRates ? (n ? "Saved as this party's rate from today (Party Rate Offer)." : "Type a new rate to change it for this party.") : window.LWBPush && LWBPush.state.ok ? "Party asks ₹: only for items not taken 30+ days, once in 30 days." : "View only";
+    d.querySelector("#rcNote").textContent = canEditRates ? (n ? "Saved as this party's rate for these dates (Party Rate Offer)." : "Type a new rate to change it for this party.") : window.LWBPush && LWBPush.state.ok ? "Party asks ₹: only for items not taken 30+ days, once in 30 days." : "View only";
   }
 
   async function save(){
@@ -476,19 +486,23 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
       const roi = roiPick.has(i) ? roiOf(landingBySku.get(lk), lk) : 0;
       lines.push({item: packs[i].pack, rate: r, landing: land == null ? null : Math.round(land * 100) / 100, roi: roi > 0 ? roi : null});
     }
+    const from = document.getElementById("rcFrom").value || istDay(), till = document.getElementById("rcTill").value;
+    if(from < istDay()){ alert("From date cannot be before today."); return; }
+    if(till && till < from){ alert("Till date is before the From date."); return; }
+    let done = "Saved. Order lines use the new rate.";
     busy = true; foot();
     try{
       // Admin / allowed Sales Head / Salesman (lwb_rate_card_perm_setup.sql): one continuous Party Rate Offer from today.
-      const {data, error} = await db.rpc("lwb_rate_card_save", {p:{party_name: selectedParty.customer_name, party_code: selectedParty.customer_code || null, lines}});
+      const {data, error} = await db.rpc("lwb_rate_card_save", {p:{party_name: selectedParty.customer_name, party_code: selectedParty.customer_code || null, lines, valid_from: from, valid_to: till || null}});
       if(error) throw error;
+      done = from > istDay() ? "Saved. The new rate starts on " + dayTxt(from) + (till ? ", till " + dayTxt(till) : "") + "." : till ? "Saved till " + dayTxt(till) + ". Order lines use the new rate." : done;
       edits.clear(); roiPick.clear();
       await loadPartyRates(selectedParty.customer_name);
       await loadRoiLines(); histOpen = -1;
       if(typeof applyRates === "function") applyRates();
-      document.getElementById("rcNote").textContent = "Saved " + (data && data.offer_no ? data.offer_no : "") + ". Order lines use the new rate.";
     }catch(e){
       alert("Rate not saved: " + (e && e.message ? e.message : e));
-    }finally{ busy = false; paint(); if(!edits.size) document.getElementById("rcNote").textContent = "Saved. Order lines use the new rate."; }
+    }finally{ busy = false; paint(); if(!edits.size) document.getElementById("rcNote").textContent = done; }
   }
 
   // First SKU of the pack that is in the SKU Master (and in the brand picked on top): "+" adds it to the PO.

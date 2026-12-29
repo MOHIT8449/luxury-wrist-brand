@@ -43,9 +43,10 @@
     const marg=(p,g)=>{const v=val(p,g),old=g.rate==null?null:r2(p.mg0(n(g.rate))+n(g.roi)),nw=okv(v)?r2(p.mg1(Number(v))+n(g.roi)):null;
       return (old==null||old===nw?"":"<s>"+(old>0?"+":old<0?"−":"")+rs(Math.abs(old))+" → </s>")+(nw==null?"—":mt(nw))+(nw==null?"":roiTag(n(g.roi)))};
     function parties(p){
-      const L=(p.parties||[]).filter(x=>!x.grade),G=(p.parties||[]).filter(x=>x.grade&&n(x.diff));
+      const L=(p.parties||[]).filter(x=>!x.grade&&!x.asked),A=(p.parties||[]).filter(x=>x.asked),G=(p.parties||[]).filter(x=>x.grade&&n(x.diff));
       return (L.length?'<details class="gst-pp"'+(open.get("pp"+p.id)?" open":"")+' data-k="pp'+esc(p.id)+'"><summary><b>'+L.length+" part"+(L.length===1?"y has its":"ies have their")+' own rate</b> on this pack (Party Rate Offer). It does not change here.</summary>'+
           L.map(x=>{const m=r2(p.mg1(n(x.rate))+n(x.roi));return "<div><span>"+esc(x.party)+"</span><b>₹"+rs(x.rate)+"</b>"+mt(m)+roiTag(n(x.roi))+"</div>"}).join("")+"</details>":"")+
+        (A.length?'<div class="gst-pp">'+esc(A.map(x=>x.party+" ₹"+rs(x.rate)).join(", "))+": the approved rate request ends; the party gets the grade rate.</div>":"")+
         (G.length?'<div class="gst-pp">'+esc(G.map(x=>x.party).join(", "))+": the special ± on the grade ends; the party gets the grade rate.</div>":"");
     }
     function row(p,g){

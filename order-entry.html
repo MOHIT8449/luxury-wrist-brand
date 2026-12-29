@@ -842,7 +842,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261219nd"><link rel="stylesheet" href="po-gold-theme.css?v=20261206a">
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
-<script src="viha-lux.js?v=20261228d"></script><script src="brand-filter.js"></script><script src="party-place.js?v=20261226a"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js?v=20261206s"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261223gs"></script>
+<script src="viha-lux.js?v=20261228d"></script><script src="brand-filter.js"></script><script src="party-place.js?v=20261226a"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js?v=20261206s"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261229"></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
 </head>
 
@@ -1852,6 +1852,8 @@ async function loadOrderForEdit(id) {
     row.querySelector(".qty").value = String(pallet ? i.ordered_pallet_qty : (i.ordered_qty ?? ""));
     row.querySelector(".rate").value = i.rate == null ? "" : String(i.rate);
     row.dataset.hand = "1";   // keep the rate the order was taken at; −/+ still changes it
+    // A lower rate already approved for this PO stays when the salesman edits it (it went back to the grade rate).
+    if (i.ask_status === "APPROVED" && number(i.asked_rate) > 0) { row.dataset.okRate = String(i.asked_rate); row.dataset.okSku = skuKey(i.sku_name); }
     if (i.roi_used != null) row.dataset.roiUse = String(Number(i.roi_used) || 0);
     calculateRow(row.querySelector(".qty"));
   }
@@ -3959,7 +3961,9 @@ function gradeFixed(row){
   const key = skuKey(row.querySelector(".sku-name").value);
   const g = pickGrade(), fs = focusSlab();
   const fr = fs ? slabRateFor(key, fs) : null;
-  return fr != null ? {rate:fr, label:"Focus party"} : (g ? (slabRateFor(key, g.slab) != null ? {rate:slabRateFor(key, g.slab), label:"Grade " + g.slab.name} : null) : null);
+  const fx = fr != null ? {rate:fr, label:"Focus party"} : (g ? (slabRateFor(key, g.slab) != null ? {rate:slabRateFor(key, g.slab), label:"Grade " + g.slab.name} : null) : null);
+  const ok = row.dataset.okSku === key ? number(row.dataset.okRate) : 0;
+  return fx && ok > 0 && ok < number(fx.rate) ? {rate:ok, label:"Approved rate"} : fx;
 }
 function gradeLine(row, key, g, fs, gRate){
   const fx = gradeFixed(row);

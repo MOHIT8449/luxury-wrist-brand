@@ -1,0 +1,79 @@
+// Approved rate request: kept for the party, shown at once in the open Order Review, never overwritten, history (29 Dec 2026).
+import {test,before,after} from "node:test";import assert from "node:assert/strict";
+import {serve,chromium,open,data} from "../po-top-row/harness.mjs";
+const opt={skip:chromium?false:"playwright not installed"},SHOTS=process.env.SHOTS;let s,b;
+before(async()=>{if(chromium){s=await serve();b=await chromium.launch()}});after(async()=>{await b?.close();s?.close()});
+const t0="2026-12-29T06:07:00Z",PHONE={viewport:{width:390,height:844}};
+async function page(opts={}){
+  const T=data("manager"),l=T.order_items.find(i=>i.order_id==="p501");
+  Object.assign(l,{rate:445,asked_rate:442,ask_fixed_rate:445,ask_note:"please change rate",ask_status:"PENDING"});
+  T.order_items.push({...l,id:"p501b",sku_name:"1 L WATER",ordered_qty:40,approved_qty:40,rate:180,asked_rate:null,ask_fixed_rate:null,ask_note:null,ask_status:null});
+  const c=await open(b,s.url,{role:"manager",brand:"",T,opts:{...(SHOTS?{deviceScaleFactor:2}:{}),...opts}});
+  await c.p.evaluate(({t0})=>{
+    sessionStorage.setItem("lwbRrkSeen",'["ap501i"]');window.__decide=[];window.__writes=[];window.__alerts=[];
+    window.alert=async m=>{window.__alerts.push(String(m))};window.confirm=async()=>true;window.LWBPush=undefined;
+    window.__line={id:"p501i",rate:445,asked_rate:442,ask_fixed_rate:445,ask_status:"PENDING"};
+    const from=db.from,rpc=db.rpc;
+    const row=(id,x)=>({id,order_no:"LXY-01501",party:"SAMPLE COLD DRINKS (STATION ROAD)",sku:"250 ML ORANGE",qty:125,rate:445,fixed:445,asked:442,note:"please change rate",status:"PENDING",at:t0,by:"TEST SALESMAN",can_change:true,...x});
+    db.from=t=>{const o=from(t);
+      if(t==="order_items"){const sel=o.select;o.select=c=>{if(!/ask_status/.test(c||""))return sel(c);const q={eq:()=>q,then:(a,z)=>Promise.resolve({data:[{...window.__line}],error:null}).then(a,z)};return q}}
+      const u=o.update;o.update=v=>{window.__writes.push([t,v]);return u(v)};return o};
+    window.__lwbBellClient=db;db.rpc=(f,a)=>{
+      if(f==="lwb_rate_ask_list")return Promise.resolve({error:null,data:[row("p501i",{status:window.__line.ask_status,rate:window.__line.rate,decided_by:"TEST HEAD",decided_at:t0}),
+        row("h1",{order_no:"LXY-01400",party:"SAMPLE STORES (RIVER ROAD)",sku:"1 L WATER",fixed:180,asked:175,rate:180,status:"APPROVED",decided_by:"TEST HEAD",decided_at:"2026-12-21T05:00:00Z"}),
+        row("h2",{order_no:"LXY-01390",party:"SAMPLE SALES (MAIN BAZAR)",status:"REJECTED",decided_by:"TEST HEAD",decided_at:"2026-12-20T05:00:00Z"})]});
+      if(f==="lwb_rate_ask_decide"){window.__decide.push(a);Object.assign(window.__line,{rate:442,ask_status:"APPROVED"});return Promise.resolve({data:{},error:null})}
+      return rpc(f,a)}},{t0});
+  await c.p.evaluate(()=>reviewOrder("p501"));await c.p.waitForSelector("#itemsBody tr.rate-ask");return c}
+const boxes=p=>p.$$eval('#itemsBody input[data-field="rate"]',e=>e.map(x=>x.value));
+for(const [name,opts] of [["web",{}],["phone",PHONE]])
+  test("popup Approve "+name+": kept for the party, open review takes the rate, only that line highlighted",opt,async()=>{
+    const {p,errs,close}=await page(opts);
+    assert.match(await p.textContent("#itemsBody .ask-tag"),/not approved yet: ₹445 → ₹442/);
+    await p.fill('#itemsBody tr:nth-child(2) input[data-field="approved_qty"]',"30");   // an edit in progress stays
+    await p.evaluate(()=>openRateAsks());await p.waitForSelector(".rrk [data-askok]");
+    if(SHOTS)await p.screenshot({path:SHOTS+"/1-popup-"+name+".png"});
+    await p.click(".rrk [data-askok]");await p.waitForFunction(()=>/Rate changed/.test(document.querySelector("#itemsBody .ask-tag")?.textContent));
+    assert.deepEqual(await p.evaluate(()=>window.__decide),[{p_item:"p501i",p_ok:true,p_keep:true}]);
+    assert.deepEqual(await boxes(p),["442","180"]);assert.equal(await p.locator("#itemsBody tr.rate-ask").count(),1);
+    assert.match(await p.textContent("#summaryAmount"),/60,650/);   // 125 x 442 + 30 x 180
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    if(SHOTS){await p.waitForTimeout(3500);await p.screenshot({path:SHOTS+"/2-review-"+name+".png"})}
+    await p.evaluate(()=>openRateAsks());await p.waitForSelector(".rrk-hi");
+    const h=await p.$$eval(".rrk-hi",e=>e.map(x=>x.textContent));assert.equal(h.length,3);
+    assert.match(h[0],/✓ Approved.*₹445 → ₹442.*TEST SALESMAN.*TEST HEAD/);assert.match(h[1],/PO has ₹180 now/);assert.match(h[2],/✕ Rejected/);
+    if(SHOTS)await p.screenshot({path:SHOTS+"/3-history-"+name+".png"});
+    await p.fill(".rrk-q","river");assert.equal(await p.locator(".rrk-hi").count(),1);
+    await close();assert.deepEqual(errs,[])});
+test("Only this PO: not kept for the party",opt,async()=>{
+  const {p,close}=await page();await p.evaluate(()=>openRateAsks());await p.check(".rrk [data-once]");await p.click(".rrk [data-askok]");
+  await p.waitForFunction(()=>window.__decide.length);assert.equal((await p.evaluate(()=>window.__decide))[0].p_keep,false);await close()});
+test("approved on another screen: Approve PO saves nothing first, then saves the new rate",opt,async()=>{
+  const {p,errs,close}=await page();
+  const go=async()=>{await p.evaluate(()=>{window.__r=undefined;selectedOrder.bill_type=null;approveOrder().then(r=>{window.__r=r})});await p.click(".lbt-ov .lbt-big.g");await p.waitForFunction(()=>window.__r!==undefined)};
+  await p.evaluate(()=>Object.assign(window.__line,{rate:442,ask_status:"APPROVED"}));
+  await go();let r=await p.evaluate(()=>({r:window.__r,w:window.__writes,a:window.__alerts}));
+  assert.equal(r.r,false);assert.deepEqual(r.w,[]);assert.match(r.a[0],/250 ML ORANGE ₹445 → ₹442/);assert.equal((await boxes(p))[0],"442");
+  await go();r=await p.evaluate(()=>window.__writes);
+  assert.equal(r.find(x=>x[0]==="order_items"&&x[1].sku_name==="250 ML ORANGE")[1].rate,442);assert.ok(r.some(x=>x[0]==="orders"&&x[1].status==="approved"));
+  await close();assert.deepEqual(errs,[])});
+for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PHONE]])
+  test("Rate card "+name+": From / Till date only while a rate is changed, sent with the save",opt,async()=>{
+    const T=data("admin");const {p,errs,close}=await open(b,s.url,{role:"admin",brand:"",T,opts:{...(SHOTS?{deviceScaleFactor:2}:{}),...opts}});
+    await p.goto(s.url+"/order-entry.html");await p.waitForFunction(()=>typeof db!=="undefined"&&typeof openRateCard==="function"&&skuMasterByName.size>0,null,{timeout:15000});
+    await p.evaluate(()=>{window.__save=[];window.alert=async m=>{window.__alert=String(m)};const rpc=db.rpc;db.rpc=(f,a)=>{
+        if(f==="lwb_rate_card_save"){window.__save.push(a.p);return Promise.resolve({data:{offer_no:"RO-1"},error:null})}
+        const D={lwb_rate_card_info:{can_edit:true,is_admin:true},lwb_rate_card_packs:[{pack:"250ML CSD",skus:["250 ML ORANGE"]},{pack:"1L WATER",skus:["1 L WATER"]}],lwb_party_offer_rates:{can_change:true,rates:[]},lwb_party_last_rates:[{sku:"250 ML ORANGE",rate:445},{sku:"1 L WATER",rate:180}]}[f];
+        return D?Promise.resolve({data:D,error:null}):rpc(f,a)};
+      selectedParty={customer_name:"SAMPLE COLD DRINKS (STATION ROAD)"};return loadPartyRates(selectedParty.customer_name).then(()=>openRateCard())});
+    await p.waitForSelector("#rcList input.rc-in");assert.equal(await p.isVisible("#rcDt"),false);
+    await p.fill("#rcList input.rc-in >> nth=0","442");assert.equal(await p.isVisible("#rcDt"),true);
+    const from=await p.inputValue("#rcFrom"),till=new Date(Date.parse(from)+7*864e5).toISOString().slice(0,10);
+    await p.fill("#rcTill",new Date(Date.parse(from)-864e5).toISOString().slice(0,10));await p.click("#rcSave");assert.match(await p.evaluate(()=>window.__alert),/before the From/);
+    await p.fill("#rcTill",till);if(SHOTS)await p.screenshot({path:SHOTS+"/4-ratecard-"+name+".png"});
+    assert.equal(await p.evaluate(()=>{const d=document.getElementById("rateCardDlg");return d.scrollWidth>d.clientWidth}),false);
+    await p.click("#rcSave");await p.waitForFunction(()=>window.__save.length);const r=(await p.evaluate(()=>window.__save))[0];
+    assert.deepEqual([r.lines[0].rate,r.valid_from,r.valid_to],[442,from,till]);await p.waitForFunction(()=>/Saved till/.test(document.getElementById("rcNote").textContent));assert.equal(await p.isVisible("#rcDt"),false);
+    await p.evaluate(async()=>{if(!window.LWBRateRecheck)await new Promise(ok=>{const x=document.createElement("script");x.src="rate-recheck.js";x.onload=ok;document.head.appendChild(x)});LWBRateRecheck.open(db)});
+    await p.click('.rrk [data-tab="hist"]');await p.click(".rrk-x");   // in front of the open Rate card
+    await close();assert.deepEqual(errs,[])});
