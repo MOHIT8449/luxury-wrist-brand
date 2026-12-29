@@ -1855,7 +1855,10 @@ async function loadOrderForEdit(id) {
     row.querySelector(".rate").value = i.rate == null ? "" : String(i.rate);
     row.dataset.hand = "1";   // keep the rate the order was taken at; −/+ still changes it
     // A lower rate already approved for this PO stays when the salesman edits it (it went back to the grade rate).
-    if (i.ask_status === "APPROVED" && number(i.asked_rate) > 0) { row.dataset.okRate = String(i.asked_rate); row.dataset.okSku = skuKey(i.sku_name); }
+    // Same when a second request on top of it is waiting or was rejected (29 Dec 2026): the line has the first approved rate.
+    const okRate = i.ask_status === "APPROVED" ? number(i.asked_rate) : ["PENDING","REJECTED"].includes(i.ask_status) && number(i.ask_fixed_rate) === number(i.rate) ? number(i.rate) : 0;
+    if (okRate > 0) { row.dataset.okRate = String(okRate); row.dataset.okSku = skuKey(i.sku_name); }
+    if (i.ask_status === "PENDING" && i.ask_by === currentUser.id) { row.dataset.askRate = String(i.asked_rate); row.dataset.askNote = i.ask_note || ""; row.dataset.askWas = skuKey(i.sku_name); }
     if (i.roi_used != null) row.dataset.roiUse = String(Number(i.roi_used) || 0);
     calculateRow(row.querySelector(".qty"));
   }
@@ -2983,7 +2986,8 @@ async function saveOrder(){
       itemError = "SKU line " + (index+1) + ": " + sku + " ₹" + formatNumber(rate) + " is below the " + minR.label + " ₹" + formatNumber(minR.rate) + ". Type the rate again and send the request to " + askRule.boss + ".";
       return;
     }
-    if(row.dataset.askRate && number(row.dataset.askRate) < rate){ item.asked_rate = number(row.dataset.askRate); item.ask_note = row.dataset.askNote || ""; }
+    if(row.dataset.askRate && number(row.dataset.askRate) < rate){ item.asked_rate = number(row.dataset.askRate); item.ask_note = row.dataset.askNote || ""; if(editOrder && row.dataset.askWas !== skuKey(sku)) item.ask_new = true; }
+    else if(editOrder && row.dataset.askWas === skuKey(sku)) item.asked_rate = null;   // request taken back
     if(quantityMode === "PALLET"){
       if(!master || !Number.isSafeInteger(Number(master.cases_per_pallet)) || Number(master.cases_per_pallet)<1){
         itemError = "SKU line " + (index+1) + ": set the real Cases per Pallet in SKU Master first.";
@@ -3085,6 +3089,7 @@ async function saveOrder(){
         + (document.getElementById("billNote").value.trim() === String(editOrder.bill_note || "").trim() ? "" : await saveBillNote(editOrder.id, true));
       await alert("Order " + (editOrder.order_no || "") + (data && data.changed
         ? " saved. Sales Head is informed of the changes."
+        : data && data.asks ? " saved. Rate request updated."
         : ": nothing changed.") + priorityNote);
       location.href = "my-sales.html?saved=" + encodeURIComponent(editOrder.id) + "#orders";
     }catch(error){
@@ -3904,7 +3909,7 @@ function applyRates(){
     rateInput.readOnly = locked;
     if(offer){
       // Party Rate Offer: fills for everyone; a salesman cannot change it, Admin / Sales Head can (Mohit, 22 Nov 2026).
-      const want = String(number(offer.rate));
+      const fx = locked ? lockedRate(row) : null, want = String(fx ? fx.rate : number(offer.rate));
       if((locked || row.dataset.hand !== "1") && document.activeElement !== rateInput && rateInput.value !== want){
         rateInput.value = want;
         if(locked) row.dataset.hand = "";
@@ -3914,6 +3919,12 @@ function applyRates(){
       const changed = rateInput.value !== "" && number(rateInput.value) !== number(offer.rate);
       hint.textContent = (locked ? "🔒 Fixed rate ₹" : "Offer rate ₹") + formatNumber(offer.rate) + " · " + (offer.offer_no || "") + till + (changed ? " · changed to ₹" + formatNumber(rateInput.value) : "");
       hint.className = "rate-hint offer";
+      if(locked){   // 29 Dec 2026 (Mohit): the rate stays fixed, but a salesman may ask for a lower one again
+        if(fx.rate < number(offer.rate)) hint.textContent = "🔒 Approved rate ₹" + formatNumber(fx.rate);
+        if(row.dataset.askRate && number(row.dataset.askRate) >= fx.rate){ delete row.dataset.askRate; delete row.dataset.askNote; }
+        if(row.dataset.askRate){ hint.textContent = "🔒 ₹" + formatNumber(fx.rate) + " · Rate request ₹" + formatNumber(row.dataset.askRate) + " sent"; row.classList.add("ask-low"); }
+        if(!canLowerRate()) hint.insertAdjacentHTML("beforeend", ' <button type="button" class="ask-btn" onclick="askLower(this)">' + (row.dataset.askRate ? "Change" : "Ask lower rate") + "</button>");
+      }
       if(last) usedLast = true;
       row.classList.toggle("below-min", !!(lim && lim.min != null && rateInput.value !== "" && number(rateInput.value) < lim.min));
       return;
@@ -3974,6 +3985,13 @@ function gradeFixed(row){
   const fx = fr != null ? {rate:fr, label:"Focus party"} : (g ? (slabRateFor(key, g.slab) != null ? {rate:slabRateFor(key, g.slab), label:"Grade " + g.slab.name} : null) : null);
   const ok = row.dataset.okSku === key ? number(row.dataset.okRate) : 0;
   return fx && ok > 0 && ok < number(fx.rate) ? {rate:ok, label:"Approved rate"} : fx;
+}
+/* A party rate that is fixed for a salesman: the offer, or a lower rate approved for this PO. null = not fixed. */
+function lockedRate(row){
+  const key = skuKey(row.querySelector(".sku-name").value), off = offerRates.get(key);
+  if(!off || offerCanChange) return null;
+  const ok = row.dataset.okSku === key ? number(row.dataset.okRate) : 0;
+  return ok > 0 && ok < number(off.rate) ? {rate:ok, label:"Approved rate"} : {rate:number(off.rate), label:"Party rate"};
 }
 /* Rajnigandha (Mohit, 29 Dec 2026): a Sales Head who reports to another Sales Head cannot give a rate below the Min rate;
    the typed rate goes to that head as a rate request (lwb_rate_ask_team_head_setup.sql). Everybody else: only highlighted. */
@@ -4038,7 +4056,7 @@ function rateLeft(input){
   askLower(input, typed);
 }
 async function askLower(el, typed){
-  const row = el.closest("tr"), toHead = minAsk(row), fx = toHead || gradeFixed(row); if(!fx) return;
+  const row = el.closest("tr"), toHead = minAsk(row), gf = gradeFixed(row), lk = lockedRate(row), fx = toHead || (lk && !(gf && gf.rate < lk.rate) ? lk : gf); if(!fx) return;
   const sku = row.querySelector(".sku-name").value.trim();
   const w = document.createElement("div"); w.className = "ask-pop";
   w.innerHTML = '<div class="ask-box" role="dialog" aria-label="Rate request"><b>Rate request</b><small>' + escHtml(sku) + "</small>" +

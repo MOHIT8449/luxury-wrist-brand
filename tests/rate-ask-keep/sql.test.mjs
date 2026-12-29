@@ -130,3 +130,39 @@ test('Rajnigandha below Min: goes to the head, the PO waits, only the head / Adm
   await assert.rejects(add('rajni',await mk('rajni'),446),/RATE_BELOW_MIN/);   // new company rate: ask again
   const o2=await mk('rajni'),i2=await add('rajni',o2,448,440);await run('head','select lwb_rate_ask_decide($1,false,false)',[i2]);
   await run('rajni',`update orders set status='approved' where id=$1`,[o2]);assert.equal(Number((await one('select rate from order_items where id=$1',[i2])).rate),448)});
+
+test('Modify order: the request is saved, a second one after an approval too; history keeps both; decided meanwhile stays (29 Dec 2026)',async()=>{
+  await db.exec(`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS unit_weight numeric, ADD COLUMN IF NOT EXISTS total_weight numeric, ADD COLUMN IF NOT EXISTS entry_uom text;
+    ALTER TABLE sku_master ADD COLUMN IF NOT EXISTS is_active boolean DEFAULT true;
+    CREATE OR REPLACE FUNCTION lwb_order_pending(p text) RETURNS boolean LANGUAGE sql AS $$ SELECT lower(p) IN ('pending','pending_approval') $$;
+    CREATE OR REPLACE FUNCTION lwb_sku_visible(p_sku_name text) RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;
+    INSERT INTO sku_master(sku_name) VALUES('AG BOX'),('AG CAN');DELETE FROM lwb_tasks;`);
+  for(const f of ['lwb_sales_modify_order_setup.sql','lwb_rate_ask_again_setup.sql','lwb_rate_ask_again_setup.sql'])await db.exec(await read(f));
+  const mk=async()=>(await one(`insert into orders(order_no,customer_name,status,created_by) values($1,'AG PARTY','pending_approval',$2) returning id`,['A-'+(++n),ids.sales])).id;
+  const o=await mk();await db.query(`insert into order_items(order_id,sku_name,ordered_qty,rate) values($1,'AG BOX',10,440)`,[o]);
+  const save=async(x={},...more)=>(await run('sales','select lwb_sales_modify_order($1,$2,$3) j',[o,'',JSON.stringify([{sku_name:'AG BOX',ordered_qty:10,rate:440,...x},...more])]))[0].j;
+  const line=async(k='AG BOX')=>{const r=await one('select id,rate,amount,asked_rate,ask_status,ask_fixed_rate from order_items where order_id=$1 and sku_name=$2',[o,k]);return r};
+  const is=async(rate,asked,st)=>{const l=await line();assert.deepEqual([Number(l.rate),l.asked_rate==null?null:Number(l.asked_rate),l.ask_status],[rate,asked,st]);return l.id};
+  const hist=async()=>(await run('admin','select lwb_rate_ask_list(15) j'))[0].j.filter(x=>x.party==='AG PARTY').map(x=>[Number(x.fixed),Number(x.asked),x.status]).sort();
+  const decide=(id,ok,keep=true)=>run('admin','select lwb_rate_ask_decide($1,$2,$3)',[id,ok,keep]);
+  const A={asked_rate:438,ask_note:'party asks'};
+  assert.equal((await save({...A,ask_new:true})).asks,1);let id=await is(440,438,'PENDING');
+  assert.equal((await one(`select count(*)::int c from lwb_tasks where status='OPEN'`)).c>0,true);
+  assert.equal((await save({ordered_qty:12})).asks,0);await is(440,438,'PENDING');   // an old page sends no asked_rate
+  await save({asked_rate:null});await is(440,null,null);
+  await save({...A,ask_new:true});await decide(id,true);await is(438,438,'APPROVED');
+  await save({...A,ordered_qty:15});await is(438,438,'APPROVED');assert.equal(Number((await line()).amount),438*15);   // page was open at 440 while it was approved
+  await db.exec(`delete from lwb_tasks`);
+  assert.equal((await save({rate:438,asked_rate:436,ask_note:'one more',ask_new:true})).asks,1);await is(438,436,'PENDING');
+  assert.equal((await one(`select count(*)::int c from lwb_tasks where status='OPEN'`)).c>0,true);   // the siren task comes again
+  assert.deepEqual(await hist(),[[438,436,'PENDING'],[440,438,'APPROVED']]);
+  await decide(id,false);await is(438,436,'REJECTED');
+  await save({rate:438,asked_rate:436,ask_note:'one more'});await is(438,436,'REJECTED');   // old request, already rejected
+  await save({rate:438,asked_rate:436,ask_note:'one more',ask_new:true});await is(438,436,'PENDING');   // typed again
+  await decide(id,true);await is(436,436,'APPROVED');
+  assert.deepEqual(await hist(),[[438,436,'APPROVED'],[438,436,'REJECTED'],[440,438,'APPROVED']]);
+  assert.equal(Number((await run('sales',`select lwb_party_offer_rates('AG PARTY') j`))[0].j.rates[0].rate),436);   // next order
+  await save({rate:436},{sku_name:'AG CAN',ordered_qty:5,rate:100,asked_rate:95,ask_note:'new line',ask_new:true});assert.equal((await line('AG CAN')).ask_status,'PENDING');
+  await assert.rejects(save({rate:436,asked_rate:436,ask_note:'same rate',ask_new:true}),/must be lower/);
+  await assert.rejects(save({rate:430}),/OFFER_RATE_FIXED/);
+  await assert.rejects(run('sales','select * from lwb_rate_ask_log'),/permission denied/)});
