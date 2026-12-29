@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Scan sticker: stronger reader on the phone (29 Dec 2026)
+
+- The gate tablet read 6L03MA1C1B as 6L03VA1C1B and MRP 90 as 20 (third sticker, creased). Its barcode also holds only the plate number.
+- Tesseract is gone. `vendor/sticker-reader-1/`: PP-OCRv6 small text recognition (last layer cut to Latin letters) on onnxruntime-web, about 16 MB once, kept in the browser cache `lwb-sticker-reader-1`. Free, no key, no picture leaves the phone. New model file = new folder and cache name.
+- `plate-scan.js`: `printed()` reads each line at its place, `values()` (letter shapes) is the second opinion and the only one when the reader could not load; then it always asks to compare. `open({name})` shows our own item name.
+- Checked in the browser on 48 pictures made from 3 stickers (straight, turned, dark, far, blurred, creased, and the photo of the tablet screen): 46 fully right, 1 heavily blurred with the cases left empty, 1 very slanted not called sure (asks to check the batch). Not yet tried on the gate tablet itself. Google Cloud Vision was not tested (no key); it is the other choice (needs a key and sends the picture out; 1,000 a month free, then $1.50 per 1,000).
+- Test: `tests/unload` (`sticker-creased.jpg`, `sticker-on-tablet.jpg`).
+
 ## Gate Pass: camera for damaged goods, one + Add return form, also on the tablet (29 Dec 2026)
 
 - Mohit: the Gate Pass person must be able to enter a return on the tablet (goods, sheets / pallets), entry only. Photos: only of the damaged goods, taken right there with the camera, no upload and no vehicle photo; same in returns; everything from one place.
