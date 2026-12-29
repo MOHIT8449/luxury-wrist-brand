@@ -1213,6 +1213,12 @@
     #itemsBody tr.rate-ask:not(.rate-low) td:first-child {box-shadow:inset 4px 0 0 #d99a00}
     #itemsBody .ask-tag {display:block;color:#7a5200;font-size:11px;font-weight:700;line-height:1.3;margin-top:2px;white-space:normal}
     #itemsBody .ask-tag s {font-weight:400}
+    #itemsBody .ask-do {display:flex;align-items:center;gap:6px;margin-top:4px;white-space:nowrap}
+    #itemsBody .ask-do button {height:30px;min-height:0;width:auto;margin:0;padding:0 10px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #f3b8b0;background:#fff;color:#b42318}
+    #itemsBody .ask-do button.ok {background:#0f7a3d;border-color:#0f7a3d;color:#fff}
+    #itemsBody .ask-do button:disabled {opacity:.55}
+    #itemsBody .ask-do label {display:inline-flex;align-items:center;gap:4px;margin:0;font-size:11.5px;font-weight:400;color:#5b4a1f}
+    #itemsBody .ask-do input {width:auto!important;min-width:0!important;height:auto;margin:0}
     #itemsBody td.i-rate {white-space:nowrap}
     #itemsBody .i-pack {display:block;color:#8a94a0;font-size:10.5px;margin-top:1px}
     #itemsBody .i-pack:empty {display:none}
@@ -7208,7 +7214,21 @@ function viewQty(item){return loadedView()&&item.loaded_qty!=null?Number(item.lo
 function askTag(item){
   if(!item.id || item.asked_rate == null || !["PENDING","APPROVED"].includes(item.ask_status) || item.sku_name !== item._original_sku_name) return '';
   const was = item.ask_fixed_rate == null ? '' : `<s>₹${formatNumber(item.ask_fixed_rate)}</s> → `;
-  return `<span class="ask-tag">${item.ask_status==='APPROVED'?'Rate changed':'Rate asked, not approved yet'}: ${was}₹${formatNumber(item.asked_rate)}</span>`;
+  return `<span class="ask-tag">${item.ask_status==='APPROVED'?'Rate changed':'Rate asked, not approved yet'}: ${was}₹${formatNumber(item.asked_rate)}</span>${item.ask_status==='PENDING' && CAN_HEAD ? `<span class="ask-do" data-ask="${escapeHtml(item.id)}"><button type="button" class="ok" onclick="decideAsk(this,true)">Approve ₹${formatNumber(item.asked_rate)}</button><button type="button" class="no" onclick="decideAsk(this,false)">Reject</button><label title="Do not keep this rate for the party's next orders"><input type="checkbox"> Only this PO</label></span>` : ''}`;
+}
+// Approve / Reject on the amber line itself (Mohit, 29 Dec 2026); same as the Rate Requests popup. The PO stays open.
+async function decideAsk(btn, ok){
+  const box = btn.closest(".ask-do"), once = box.querySelector("input").checked, bs = [...box.querySelectorAll("button,input")];
+  bs.forEach(b => b.disabled = true);
+  const {error} = await db.rpc("lwb_rate_ask_decide", {p_item:box.dataset.ask, p_ok:ok, p_keep:ok && !once});
+  if(error){
+    bs.forEach(b => b.disabled = false);
+    alert("Not saved: " + String(error.message).replace(/^.*?ERROR:\s*/, ""));
+    syncAskRates().catch(() => {});   // somebody else may have decided it already
+    return;
+  }
+  window.ERPShell?.toast?.(!ok ? "Rejected. The PO keeps the fixed rate." : once ? "Approved for this PO only." : "Approved. This is now the party's rate for next orders too.", "success");
+  document.dispatchEvent(new CustomEvent("lwb-rate-ask-decided", {detail:{item:box.dataset.ask, ok}}));
 }
 // Puts rates changed in the database since this PO was opened into the boxes; other edits stay. Returns what changed.
 async function syncAskRates(){
@@ -7233,7 +7253,7 @@ async function syncAskRates(){
 }
 document.addEventListener("lwb-rate-ask-decided", () => { syncAskRates().catch(e => console.warn("Rates not refreshed", e)); });
 async function openRateAsks(){
-  if(!window.LWBRateRecheck) await new Promise(ok => { const s = document.createElement("script"); s.src = "rate-recheck.js?v=20261229"; s.onload = s.onerror = ok; document.head.appendChild(s); });
+  if(!window.LWBRateRecheck) await new Promise(ok => { const s = document.createElement("script"); s.src = "rate-recheck.js?v=20261229b"; s.onload = s.onerror = ok; document.head.appendChild(s); });
   if(window.LWBRateRecheck) LWBRateRecheck.open(db);
 }
 function renderItems() {
