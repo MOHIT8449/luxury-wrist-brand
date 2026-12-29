@@ -21,10 +21,10 @@ const fx = {user: {id: 'u1'}, profile: {role: 'warehouse', active: true, full_na
 let srv, plain, cams = {}, dir = process.env.SHOTS; const tmp = n => join(tmpdir(), `lwb-sticker-${n}.mjpeg`);
 before(async () => {
   srv = await serve(REPO); if (dir) await mkdir(dir, {recursive: true});
-  // the photo as a camera picture: phone upright 1080x1920, computer 1280x720
+  // the photo as a camera picture: phone upright 1080x1920 and held 4-5 degrees off, computer 1280x720
   const exe = process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM} : {}; plain = await chromium.launch(exe); const p = await plain.newPage(); await p.goto(srv.base + 'app-icon-192.png');
   for (const [n, W, H, s, x, y] of [['phone', 1080, 1920, .6, 89, 473], ['web', 1280, 720, .8, 0, -177]]) {
-  const b64 = await p.evaluate(async ([W, H, s, x, y]) => { const i = new Image(); i.src = '/tests/unload/sticker.jpg'; await i.decode(); const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#7d8a86'; g.fillRect(0, 0, W, H); g.drawImage(i, x, y, i.naturalWidth * s, i.naturalHeight * s); return c.toDataURL('image/jpeg', .9).split(',')[1]; }, [W, H, s, x, y]);
+  const b64 = await p.evaluate(async ([W, H, s, x, y]) => { const i = new Image(); i.src = '/tests/unload/sticker.jpg'; await i.decode(); const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#7d8a86'; g.fillRect(0, 0, W, H); if (H > W) { g.translate(W / 2, H / 2); g.rotate(.08); g.translate(-W / 2, -H / 2); } g.drawImage(i, x, y, i.naturalWidth * s, i.naturalHeight * s); return c.toDataURL('image/jpeg', .9).split(',')[1]; }, [W, H, s, x, y]);
   const f = Buffer.from(b64, 'base64'); await writeFile(tmp(n), Buffer.concat(Array(8).fill(f)));
   cams[n] = await chromium.launch({...exe, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-video-capture=' + tmp(n)]});
   }
@@ -99,4 +99,17 @@ for (const [n, w, h] of [['phone', 390, 844], ['web', 1366, 800]]) test('Purchas
   const {p, ctx, errors} = await open(plain, srv.base, 'purchase-claims.html', f, {width: w, height: h, scale: dir ? 2 : 1}); await p.click('a[href="#batch"]'); await p.waitForSelector('.pc-table.bat td b'); const t = flat(await p.locator('.pc-table.bat').innerText());
   assert.match(t, /6L03MA1C1B made 03\/12\/2026 2\.25L SPRITE MRP 90 · 2 plates scanned Damage 10 CS Gasless 1 CS \+ 4 pcs 7012793127 · GJ05BX0033 18\/12\/2026 · Mail not sent/); assert.match(t, /Vehicle check pending/); assert.match(t, /No batch/);
   assert.ok(await p.locator('#box').evaluate(x => x.scrollWidth <= x.clientWidth + 1)); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.equal(await p.locator('#tabs .active').innerText(), 'By batch'); await p.locator('#bulk').evaluate(x => scrollTo(0, x.getBoundingClientRect().top + scrollY - 110)); await p.waitForTimeout(400); await shot(p, '11-by-batch-' + n); assert.deepEqual(errors, []); await ctx.close();
+});
+
+// Mohit, 29 Dec 2026, first day: "the data does not come by itself". A sticker held a little off was not read and nothing was shown.
+test('sticker held off, upside down, on its side, dark, far or partly outside: read right or not called sure', {timeout: 60000}, async () => {
+  const c = await plain.newContext(), p = await c.newPage(); await p.goto(srv.base + 'app-icon-192.png'); await p.addScriptTag({url: srv.base + 'plate-scan.js'});
+  const out = await p.evaluate(async () => {
+    const i = new Image(); i.src = '/tests/unload/sticker.jpg'; await i.decode(); const r = {};
+    for (const [n, deg, size, light, dx] of [['tilt', 6, .95, 1, 0], ['tilt other way', -9, .9, 1, 0], ['upside down', 180, 1, 1, 0], ['side', 90, .62, 1, 0], ['dark', 3, .9, .35, 0], ['far', 4, .65, .8, 0], ['cut right', 3, 1, 1, .4], ['cut left', 3, 1, 1, -.4]]) {
+      const k = document.createElement('canvas'); k.width = 1080; k.height = 720; const g = k.getContext('2d'); g.fillStyle = '#667'; g.fillRect(0, 0, 1080, 720); g.filter = `brightness(${light})`; g.translate(540 + dx * 1080, 360); g.rotate(deg / 57.3); const w = 1080 * size, h = w * i.naturalHeight / i.naturalWidth; g.drawImage(i, -w / 2, -h / 2, w, h);
+      const v = LWBPlateScan.voter(); let s = null; for (let a = 0; a < 6 && !s; a++) { await LWBPlateScan.look(k, 1080, 720, a, v); s = v.sure(); } r[n] = s ? [s.batch, s.code] : null; }
+    return r; });
+  for (const n of ['tilt', 'tilt other way', 'upside down', 'side', 'dark', 'far']) assert.deepEqual(out[n], ['6L03MA1C1B', '106590'], n);
+  for (const n of ['cut right', 'cut left']) assert.ok(!out[n] || out[n][0] === '6L03MA1C1B', n + ' ' + out[n]); console.log(JSON.stringify(out)); await c.close();
 });
