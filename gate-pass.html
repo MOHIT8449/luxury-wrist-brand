@@ -8,7 +8,7 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261223op"></script>
+  <script src="erp-shell.js?v=20261228gt"></script>
   <script src="sales-common.js"></script>
   <script src="purchase-damage.js?v=20261218h72"></script>
   <script src="driver-later.js?v=2112dl"></script>
@@ -151,6 +151,9 @@
       .gp-ch input{width:120px}
       .gp-sub{flex-wrap:nowrap;gap:4px}.gp-sub button{flex:1;padding:4px 2px;white-space:nowrap}.gp-sub .em{display:none}
     }
+    .tb-r{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--erp-line)}.tb-r>div{flex:1;min-width:0;font-size:15px}.tb-r small{display:block;font-size:12.5px;color:var(--erp-muted);line-height:1.4}.tb-r .sl-btn{flex:none;min-width:112px}.tb-red{color:var(--erp-red)!important;border-color:var(--erp-red)!important}.tb-ask{color:#a63f00}
+    .tb-code{padding:12px;border-radius:10px;background:#fff6e6;text-align:center;font-size:34px;font-weight:800;letter-spacing:4px}
+    .tb-log{max-height:190px;overflow:auto;border-top:1px solid var(--erp-line);padding-top:9px;font-size:13px}.tb-log div{display:grid;grid-template-columns:112px 1fr;gap:0 8px;padding:4px 0}.tb-log span:first-child{white-space:nowrap}.tb-log small{grid-column:2;color:var(--erp-muted)}
     /* Out for delivery (Mohit, 28 Dec 2026): every vehicle a card with one press. The big "Pending out for delivery" button is only on the Dashboard of today's holder (gate-dash.js). */
     #view .gp-t td.bn{font-weight:700}#view .gp-t td.bn small{display:block;color:var(--erp-muted);font-size:11.5px;font-weight:500}
     body.gp-out .gp-kpis{display:none}
@@ -170,6 +173,7 @@
   <main id="page" class="erp-main" hidden>
     <div class="erp-pagehead"><h1>Gate Pass</h1><span class="erp-badge blue" id="dayBadge">Today</span><span class="grow"></span>
       <a class="sl-btn ghost small" href="damage-register.html" title="Damage, leakage, gasless, loose packing">🧾 Damage</a>
+      <button type="button" class="sl-btn ghost small" id="tablet" title="Shared tablet at the gate" hidden>▣ Tablet</button>
       <button type="button" class="sl-btn ghost small" id="entry" title="Other vehicle / material in or out">＋ Gate entry</button>
       <button type="button" class="sl-btn ghost small" id="refresh" aria-label="Refresh" title="Refresh">↻</button></div>
     <div class="gp-duty" id="duty"></div>
@@ -615,6 +619,32 @@
         '<label>Godown Manager *<select name="to" required><option value="">Pick…</option>'+gmOpts(h&&h.user_id)+'</select></label><label>Note<input name="note" maxlength="300" placeholder="e.g. Ramesh on leave, going home at 2 PM"></label>'+foot(assign?"Assign":"Hand over"),
         f=>{if(!f.to.value)throw Error("Pick the Godown Manager");return rpc(assign?"lwb_gate_assign":"lwb_gate_handover",{p_user:f.to.value,p_note:f.note.value||null})});
     }
+    // Shared gate tablet (Mohit, 28 Dec 2026; lwb_gate_tablet_setup.sql): Admin adds / removes it, Admin or Sales Head opens it without OTP or locks it.
+    async function tabletDlg(){
+      const f=dialog('<div id="tb"><h3>Gate tablet</h3><p>Loading…</p></div>',async()=>{});
+      const row=(t,s,a,l,c)=>'<div class="tb-r"><div><b>'+t+"</b><small>"+s+'</small></div><button type="button" class="sl-btn small '+(c||"ghost")+'" data-tb="'+a+'">'+l+"</button></div>";
+      const show=(d,msg)=>{
+        const on=d.added,seen=d.last_seen?Math.round((Date.now()-new Date(d.last_seen))/6e4):null;
+        f.innerHTML='<h3>Gate tablet '+(on?'<span class="erp-badge '+(d.open?"green":"blue")+'">'+(d.open?(d.locked?"Locked · ":"Open · ")+esc(d.open):d.waits?"Waits for "+esc(d.waits):"Nobody has Gate Pass")+"</span>":'<span class="erp-badge amber">Not added</span>')+"</h3>"+
+          (d.code?'<p>On the tablet open <b>luxurywristbrand.com/gate-tablet</b> in Chrome and enter this code within 10 minutes:</p><div class="tb-code">'+esc(d.code.slice(0,4)+" "+d.code.slice(4))+"</div>":"")+
+          (on?"<p>"+(seen==null?"":seen<3?"Tablet is on now.":"Tablet last seen "+esc(dm(d.last_seen)+" "+tm(d.last_seen))+".")+" It opens only for the person who has Gate Pass, with the OTP on that person's WhatsApp.</p>"+
+            row("Open without OTP",d.allowed?"Allowed for "+esc(d.waits)+". The tablet opens in a few seconds.":(d.asked?'<b class="tb-ask">'+esc(d.waits)+" is asking now.</b> ":"")+"When the OTP does not come. Your name is saved with it.","OPEN","Open tablet",d.asked?"":"ghost")+
+            row("Lock now","The person has to enter a new OTP.","LOCK","Lock tablet")+
+            (d.admin?row("Tablet lost or changed","It stops at once. A new tablet can be added after that.","REMOVE","Remove tablet","ghost tb-red"):""):
+            d.admin?(d.code?"":"<p>One tablet stays at the gate. It opens only for the person who has Gate Pass today, with the OTP on that person's WhatsApp, and only for Gate Pass work.</p>")+row(d.code?"Code not working?":"Add the tablet","Admin gives an 8-digit code, the tablet keeps it.","ADD",d.code?"New code":"Add tablet",d.code?"ghost":""):"<p>Only Admin can add the tablet.</p>")+
+          ((d.log||[]).length?'<div class="tb-log"><b>Last 7 days</b>'+d.log.map(l=>"<div><span>"+esc(dm(l.at)+" "+tm(l.at))+"</span><span>"+esc(l.who||"")+"</span><small>"+esc(l.what)+"</small></div>").join("")+"</div>":"")+
+          '<div class="err">'+esc(msg||"")+'</div><div class="row"><button type="button" class="sl-btn ghost" data-close>Close</button></div>';
+        f.querySelector("[data-close]").onclick=()=>{clearInterval(t);el("dlg").close()};
+        f.querySelectorAll("[data-tb]").forEach(b=>b.onclick=async()=>{
+          const a=b.dataset.tb;if(a==="REMOVE"&&b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tap again to remove";return}
+          b.disabled=true;try{last=await rpc("lwb_gate_tablet_admin",{p_do:a});code=last.code||"";show(last)}catch(x){show(last,x.message)}});
+      };
+      let last={},code="";
+      const get=async()=>{try{const d=await rpc("lwb_gate_tablet_admin",{p_do:null});if(!el("dlg").open||f.querySelector("[data-sure]"))return;last={...d,code:d.added?"":code};show(last)}
+        catch(x){if(!last.log)f.innerHTML='<h3>Gate tablet</h3><p>'+esc(/lwb_gate_tablet_admin/.test(x.message)?"The gate tablet is being set up. Try again in a few minutes.":x.message)+'</p><div class="row"><button type="button" class="sl-btn ghost" onclick="this.closest(\'dialog\').close()">Close</button></div>'}};
+      const t=setInterval(()=>{if(!el("dlg").open||!f.querySelector(".tb-r"))clearInterval(t);else if(!document.hidden)get()},6000);
+      await get();
+    }
     // One press sends the vehicle out; only a Cash Sale PO without a bill sends what was typed (Mohit, 24 Dec 2026). ↩ takes it back.
     async function outSend(card){
       const ids=[...card.querySelectorAll("input[data-po]:checked")].map(i=>i.dataset.po),v=card.dataset.veh;
@@ -686,7 +716,7 @@
       me=await S.start(["admin","manager","warehouse"]);if(!me)return;
       el("loading").hidden=true;el("page").hidden=false;
       el("dayBadge").textContent="Today "+LWBDate.d(new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}));
-      el("refresh").onclick=load;el("entry").onclick=entryDlg;
+      el("refresh").onclick=load;el("entry").onclick=entryDlg;el("tablet").hidden=!["admin","manager"].includes(me.role);el("tablet").onclick=tabletDlg;
       document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;history.replaceState(null,"","?tab="+tab);render()});
       el("kpis").addEventListener("click",e=>{const k=e.target.closest("[data-go]");if(k){tab=k.dataset.go;render()}});
       el("duty").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)act(b.dataset.a,b)});
@@ -706,6 +736,7 @@
       el("view").addEventListener("change",e=>{const c=e.target.closest(".gp-card");if(!c)return;
         goState(c)});
       await load();
+      if(qs.has("tablet")&&!el("tablet").hidden)tabletDlg();
       const bill=qs.get("bill");if(bill&&tab==="pur"&&B&&B.can_act&&(B.purchases||[]).some(p=>p.id===bill&&!p.checked_at))LWBPurchaseDamage.form({client,id:bill,role:me.role,onDone:load});
       setInterval(()=>{if(!document.hidden&&!el("dlg").open&&!document.querySelector(".pd-back")&&!dirty&&!document.activeElement?.matches("input[data-bk]"))load()},60000);
     })();
