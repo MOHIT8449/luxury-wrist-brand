@@ -102,14 +102,27 @@
   function watch(b){
     if(b._lmWatch)return;
     const look=()=>{
-      const busy=b.getAttribute("aria-busy")==="true"||(b.disabled===true&&/\b[A-Za-z]{2,}ing\b[^.…]{0,24}(\.\.\.|…)/.test(b.value||b.textContent||""));   // always true or false: a link has no "disabled"
+      const busy=!!b._lmNet||b.getAttribute("aria-busy")==="true"||(b.disabled===true&&/\b[A-Za-z]{2,}ing\b[^.…]{0,24}(\.\.\.|…)/.test(b.value||b.textContent||""));   // always true or false: a link has no "disabled"
       if(b.classList.contains("lm-busy")!==busy)b.classList.toggle("lm-busy",busy);
       const ok=b.classList.contains("lwb-confirmed");if(ok&&!b._lmOk)done(b);b._lmOk=ok;
     };
-    b._lmOk=b.classList.contains("lwb-confirmed");
+    b._lmLook=look;b._lmOk=b.classList.contains("lwb-confirmed");
     b._lmWatch=new MutationObserver(look);
     b._lmWatch.observe(b,{attributes:true,attributeFilter:["disabled","aria-busy","class"],childList:true,characterData:true,subtree:true});
   }
+
+  // Every press gets an answer (Mohit, 29 Dec 2026): when a press starts a call that has not come back after a
+  // quarter second, the same light runs until it ends, also on pages that never say "Saving...". erp-net.js tells
+  // about each call ("lwb-net-call"); this script only looks.
+  let asked=null,askedAt=-1e9;
+  window.addEventListener("lwb-net-call",e=>{
+    const b=asked,c=e.detail;if(!b||!b.isConnected||!c||!c.write||performance.now()-askedAt>600)return;
+    b._lmCalls=(b._lmCalls||0)+1;
+    const t=setTimeout(()=>{if(b._lmCalls>0){b._lmNet=true;b._lmLook&&b._lmLook()}},250);
+    const end=()=>{if(asked===b)askedAt=performance.now();   // a save made of several calls stays lit
+      setTimeout(()=>{clearTimeout(t);b._lmCalls--;if(b._lmCalls<=0){b._lmCalls=0;b._lmNet=false;b._lmLook&&b._lmLook()}},120)};
+    c.ended.then(end,end);
+  });
 
   // 11 Progress morph: the button turns into a bar with the real count (files made, rows saved).
   function progress(b,label){
@@ -158,6 +171,8 @@
     if(b&&!off(b)){
       if(!b.closest(".erp-dlg")&&!b.closest(SEG)){pressed=b;pressedAt=performance.now()}   // "Yes" in a popup is not the button that saves
       watch(b);
+      if(b.closest(SEG)||b.closest(".erp-bnav,.erp-side,.erp-top"))asked=null;
+      else{asked=b.closest(".erp-dlg")&&pressed?pressed:b;askedAt=performance.now()}   // after "Yes" the light is on the page's own button
     }
     if(calm())return;
     const g=e.target.closest(SEG);if(g&&e.target!==g)slideFrom(g);

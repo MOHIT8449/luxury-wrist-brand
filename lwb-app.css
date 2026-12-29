@@ -185,3 +185,18 @@ body.la-on #taskAlert .tk-al :is(small,.go,.n-late){display:none}
 body.erp.erp-corp.compact-entry.has-bnav .actions{bottom:calc(84px + env(safe-area-inset-bottom))}
 body.erp.erp-corp.compact-entry.has-bnav{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 body.erp.erp-corp.compact-entry.has-bnav.kb-open{padding-bottom:40vh}
+/* 10 design rules, phone (Mohit, 29 Dec 2026): one reading edge, the same gap between boxes, no box inside a box. */
+@media (max-width:760px){
+/* No phone number saved: the hidden call button no longer pushes the name away from its label. */
+body.erp .erp-data-scroll.erp-tcards .dl-cb.lead[hidden]{display:none!important}
+body.erp .erp-data-scroll.erp-tcards .dl-ln:has(>.dl-cb.lead[hidden])~small{padding-left:0}
+/* A list inside a white box: rows with a line between them, not a second set of boxes. */
+body.erp .erp-main :is(.panel,.card,.erp-card,section) .erp-data-scroll.erp-tcards table:not(table table)>tbody>tr{margin:0;border:0;border-bottom:1px solid var(--la-line);border-radius:0;box-shadow:none;padding:12px 0}
+body.erp .erp-main :is(.panel,.card,.erp-card,section) .erp-data-scroll.erp-tcards table:not(table table)>tbody>tr:last-child{border-bottom:0}
+body.erp .erp-main .panel .gi-table tr.gi-row{margin:0;border:0;border-bottom:1px solid var(--la-line);border-radius:0;padding:10px 0}
+body.erp .erp-data-scroll.erp-tcards td>.badge{display:inline-block;line-height:1.35;padding-block:3px;border-radius:8px;white-space:normal}
+/* 10px between boxes everywhere. */
+body.erp.lwb-v2 .erp-main .v2-hero{gap:10px;margin-bottom:10px}
+body.erp.lwb-v2 .erp-main .v2-hero>section{margin:0}
+body.erp #roleDash .rd-grid{gap:10px}
+}
