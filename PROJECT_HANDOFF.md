@@ -6,6 +6,19 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Approved rate request = the party's rate, history, highlight (29 Dec 2026)
+
+- Mohit (voice): a rate asked by a salesman and approved must become that party's rate in the rate card and come by itself in the next order; a list of what was asked and approved; the product with a changed rate lightly highlighted when the PO is approved.
+- Why it did not: `lwb_rate_ask_decide(item, ok, keep)` makes the party rate only with keep, and "Keep for this party" was never ticked. `rate-recheck.js` and `party-rates.html` now send keep = true, unless the new "Only this PO" is ticked. The rate is kept for the pack (the rate card is pack-wise), so it covers every flavour of that pack.
+- `rate-recheck.js`: tabs Waiting / History (`lwb_rate_ask_list(90)`; Sales Head sees his own team, Admin all; "PO has ₹x now" when the PO line was changed later). Opened from Rate card ⋮ and PO / Sales title menu › Rate Requests.
+- `warehouse-orders.html`: an open Order Review did not pick up a rate approved in the popup and Approve PO wrote the old rate back. `syncAskRates()` runs on `lwb-rate-ask-decided` and before every save; a rate changed elsewhere stops the save once and is shown. Lines with a request are light amber (`rate-ask`) while the PO waits for approval.
+- `order-entry.html`: when a salesman edited a PO, an approved lower rate went back to the grade rate (5 lines, 21 to 25 Dec). It stays now (`data-ok-rate`).
+- Newest event wins (`lwb_rate_ask_party_rate_setup.sql`): a rate made by an approved request (`lwb_party_rate_offers.ask_item`) ends when the pack's landing fields or the party's own grade rate change (triggers `lwb_rate_ask_rate_end_*`; cancelled with a note), so the party takes the new grade rate; an approval after that counts again. Rates typed on the Rate card / Party Rate Offer page do not end by this (unchanged).
+- Rate card (Order Entry): From / Till date for changed rates (`lwb_rate_card_save` valid_from / valid_to, type DATED). After Till: grade rate again.
+- Requests approved before this change (Mohit's yes, 29 Dec): `lwb_rate_ask_past_approvals_setup.sql`, one time, newest per party + pack, offers `RO-OLD-…`; skipped when the scheme or grade rate moved after the approval.
+- Offer number: the 100th offer of a day no longer loops for ever (`lpad`).
+- Test: `tests/rate-ask-keep`.
+
 ## Old dummy POs of the system setup deleted (29 Dec 2026)
 
 - Mohit (voice): the old POs in Bills to make were test entries of the setup, remove them from the whole system for every role. 20 POs of 5 to 13 Nov: the 16 taken off the list on 28 Dec and LXY-00114, 00136, 00189, 00270.
