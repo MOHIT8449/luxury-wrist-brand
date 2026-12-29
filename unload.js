@@ -25,8 +25,8 @@
 .ul-t{font-weight:800;color:#54677e;font-size:12.5px;text-transform:uppercase;letter-spacing:.3px;margin:12px 0 6px}.ul-e{color:#b3261e;font-weight:700;font-size:13.5px;margin-top:8px}.ul-e:empty{display:none}.ul-m{color:#54677e;font-size:13px}
 .ul-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ul-g label{display:grid;gap:4px;font-size:12.5px;font-weight:700;color:#3b4c61;min-width:0}.ul-g .w{grid-column:1/-1}.ul-g input,.ul-g select{font:inherit;font-size:16px;font-weight:700;color:#102947;height:46px;padding:0 10px;border:1.5px solid #c6d0db;border-radius:9px;width:100%;min-width:0;background:#fff}.ul-g .up{text-transform:uppercase}.ul-g .q{font-size:22px;text-align:center;border-color:#ff6a13}
 .ul-ty{display:flex;gap:6px}.ul-ty button{flex:1;min-width:0;min-height:50px;border-radius:10px;border:1.5px solid #c6d0db;background:#fff;color:#102947;font:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:2px 4px;line-height:1.15}.ul-ty button.on{background:#fde2e0;border-color:#c8102e;color:#9e1528}.ul-ty small{font-weight:600;font-size:11px;color:inherit}
-.ul-ph{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ul-ph img{width:58px;height:58px;object-fit:cover;border-radius:8px;border:1px solid #dbe2ea}
 .ul-f{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dbe2ea}.ul-f button{flex:1;min-width:0;min-height:52px;font-size:16px}.ul-f button.th{flex:0 0 auto}`;
+  const shotJs=()=>js('shot.js?v=20261229c',()=>!!window.LWBShot);
   const js=(src,ok)=>ok()?Promise.resolve():new Promise((y,n)=>{const s=document.createElement('script');s.src=src;s.onload=y;s.onerror=()=>n(Error('Could not load. Check the internet and try again.'));document.head.append(s)});
   let C,O,D,B,cur=null,F=null,busy=false,el;
   const rpc=async(f,a)=>{const r=await C.rpc(f,a);if(r.error)throw Error(/lwb_unload_/.test(r.error.message)&&/find|exist|schema cache/i.test(r.error.message)?'Unloading is being set up. Try again in a few minutes.':r.error.message);return r.data};
@@ -66,12 +66,12 @@
         '<label>'+(F.nosticker?'Batch (from bottle)':'Batch number *')+'<input class="up" data-f="batch" maxlength="30" autocomplete="off" value="'+esc(F.batch)+'"></label><label>Cases on the plate<input data-f="pcases" inputmode="numeric" maxlength="4" value="'+esc(F.pcases)+'"></label></div></div>'+
       '<div class="ul-c"><div class="ul-g"><div class="w ul-ty" role="group" aria-label="Type">'+TYPES.map(t=>'<button type="button" data-ty="'+t[0]+'" class="'+(F.issue===t[0]?'on':'')+'" aria-pressed="'+(F.issue===t[0])+'">'+t[1]+(t[2]?'<br><small>'+t[2]+'</small>':'')+'</button>').join('')+'</div>'+
         '<label>'+(s.u==='BOX'?'IC':'Cases')+' '+TL[F.issue].toLowerCase().replace('damage','damaged')+' *<input class="q" data-f="cs" inputmode="numeric" maxlength="4" placeholder="0" value="'+esc(F.cs)+'"></label><label>Loose PCS<input class="q" style="border-color:#c6d0db" data-f="pc" inputmode="numeric" maxlength="4" placeholder="0" value="'+esc(F.pc)+'"></label></div></div>'+
-      '<div class="ul-c"><div class="ul-r"><div><b style="font-size:14.5px">Photo of the damaged goods</b><small>'+(F.have?F.have+' saved already':'Helps the company accept the claim')+'</small></div><button type="button" class="n s" data-u="photo">📷 Add photo</button></div>'+(F.ph.length?'<div class="ul-ph" style="margin-top:8px">'+F.ph.map(x=>'<img alt="Damaged goods" src="'+x.url+'">').join('')+'</div>':'')+'</div><div class="ul-e" role="alert"></div>',
+      (F.issue==='SHORTAGE'?'':'<div class="ul-c"><div class="ul-r"><div><b style="font-size:14.5px">Photo of the damaged goods'+(F.have?'':'\u00a0*')+'</b><small>'+(F.have?F.have+' saved already':'Only the damaged goods, not the vehicle')+'</small></div><button type="button" class="n s" data-u="photo">📷 Take photo</button></div>'+(F.ph.length?LWBShot.strip(F.ph,'phx'):'')+'</div>')+'<div class="ul-e" role="alert"></div>',
       (F.id?'<button type="button" class="n th" data-u="del">Remove</button>':'<button type="button" class="n th" data-u="back">Back</button>')+'<button type="button" class="n o" data-u="save">Save plate</button>'];
   }
   function draw(){
     const v=cur&&vis(),[t,s,h,f]=!B?['Unloading','','<div class="ul-c ul-m">Loading…</div>','']:!v?list():F?form(v):one(v),top=el.querySelector('.ul-b'),k=(cur?cur.veh:'')+!!F,keep=top&&top.dataset.k===k?top.scrollTop:0;
-    el.innerHTML='<div class="ul-h">'+(cur&&v?'<button type="button" data-u="back" aria-label="Back">‹</button>':'')+'<div><h2>'+esc(t)+'</h2><small>'+esc(s)+'</small></div><button type="button" data-u="x" aria-label="Close">✕</button></div><div class="ul-b" data-k="'+esc(k)+'">'+h+'</div>'+(f?'<div class="ul-f">'+f+'</div>':'')+'<input type="file" accept="image/*" capture="environment" multiple hidden>';
+    el.innerHTML='<div class="ul-h">'+(cur&&v?'<button type="button" data-u="back" aria-label="Back">‹</button>':'')+'<div><h2>'+esc(t)+'</h2><small>'+esc(s)+'</small></div><button type="button" data-u="x" aria-label="Close">✕</button></div><div class="ul-b" data-k="'+esc(k)+'">'+h+'</div>'+(f?'<div class="ul-f">'+f+'</div>':'');
     el.querySelector('.ul-b').scrollTop=keep;
   }
   const grab=()=>{if(F)el.querySelectorAll('[data-f]').forEach(i=>{F[i.dataset.f]=i.value.trim()})};
@@ -83,21 +83,23 @@
     const known=r.code&&B.codes[r.code],m=known&&sku(known).id?sku(known):LWBPlateScan.match(r,B.skus)||{};
     F={...old,nosticker:false,item:r.item||(r.batch?'Read':''),code:r.code,bb:r.bb,plate:r.plate,batch:r.batch,pcases:r.cases||(m.k?String(m.k):''),sku:m.id||'',scan:r.blob||null};
   }
-  // Phone photos are large: 1280 px is enough for a claim.
-  const shrink=f=>new Promise((ok,bad)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const s=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):bad(Error('Photo could not be read')),'image/jpeg',.76)};i.onerror=()=>bad(Error('Photo could not be read'));i.src=u});
+  // Photos are taken here with the camera, never chosen from files (Mohit, 29 Dec 2026).
+  async function photo(){await shotJs();for(const blob of await LWBShot.open({title:'Photo of the damaged goods',max:6-F.ph.length}))F.ph.push({blob,url:URL.createObjectURL(blob)});return F.ph.length>0}
   async function save(v){
     grab();const w=/^\d*$/,er=t=>{throw Error(t)};
     if(!F.sku)er('Choose the item.');if(!F.nosticker&&!F.batch)er('Type the batch number, or go back and press No sticker.');
     if(!w.test(F.cs)||!w.test(F.pc)||!w.test(F.pcases))er('Cases and PCS must be whole numbers.');if(!(num(F.cs)+num(F.pc)))er('Enter the damaged cases or PCS.');
+    // No photo yet: the camera opens by itself.
+    if(F.issue!=='SHORTAGE'&&!F.have&&!F.ph.length&&!await photo())er('Take a photo of the damaged goods.');
     const {data:{session:S}}=await C.auth.getSession();if(!S)er('Login again and retry.');
     const id=await rpc('lwb_unload_plate',{p:{id:F.id||undefined,unload:v.unload.id,sku:F.sku,issue:F.issue,cs:F.cs,pc:F.pc,batch:F.batch,nosticker:F.nosticker,plate:F.plate,code:F.code,bb:F.bb,pcases:F.pcases}});
     F.id=id; // a failed photo is sent again without a second plate
     const put=async b=>{const p='PLATE/'+id+'/DAMAGE/'+S.user.id.replace(/-/g,'')+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg',r=await C.storage.from('lwb-documents').upload(p,b,{contentType:'image/jpeg',upsert:false});if(r.error)throw Error('Plate saved, but a photo did not go: '+r.error.message+'. Press Save plate again.');await rpc('lwb_unload_photo',{p_plate:id,p_path:p,p_mime:'image/jpeg',p_size:b.size||0})};
     if(F.scan){await put(F.scan);F.scan=null;F.have++}
-    while(F.ph.length){await put(F.ph[0].blob);URL.revokeObjectURL(F.ph[0].url);F.ph.shift();F.have++}
+    while(F.issue!=='SHORTAGE'&&F.ph.length){await put(F.ph[0].blob);URL.revokeObjectURL(F.ph[0].url);F.ph.shift();F.have++}
     toast('Damaged plate saved','success');F=null;
   }
-  async function check(bill){await js('purchase-damage.js?v='+V,()=>!!window.LWBPurchaseDamage);el.close();LWBPurchaseDamage.form({client:C,id:bill,role:O.role,onDone:()=>O.onDone&&O.onDone()})}
+  async function check(bill){await js('purchase-damage.js?v=20261229c',()=>!!window.LWBPurchaseDamage);el.close();LWBPurchaseDamage.form({client:C,id:bill,role:O.role,onDone:()=>O.onDone&&O.onDone()})}
   async function act(b){
     const a=b.dataset.u,v=vis();
     if(a==='x')return el.close();
@@ -113,7 +115,7 @@
       else if(a==='scan')await scan();
       else if(a==='none'){F=blank({nosticker:true})}
       else if(a==='edit'){const p=v.unload.plates.find(x=>x.id===num(b.dataset.p));F=blank({id:p.id,sku:p.sku,batch:p.batch||'',pcases:p.pcases||'',issue:p.issue,cs:p.cs||'',pc:p.pc||'',item:p.plate||p.code?p.name:'',code:p.code||'',bb:p.bb||'',plate:p.plate||'',nosticker:p.nosticker,have:p.photos.length})}
-      else if(a==='photo'){grab();el.querySelector('input[type=file]').click();return}
+      else if(a==='photo'){grab();if(F.ph.length<6)await photo()}
       else if(a==='del'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Remove?';return}await rpc('lwb_unload_plate_remove',{p_id:F.id});F=null;await load()}
       else if(a==='save'){b.disabled=true;b.textContent='Saving…';try{await save(v)}catch(e){b.disabled=false;b.textContent='Save plate';throw e}await load()}
       else if(a==='check'){busy=false;return check(b.dataset.b)}
@@ -124,9 +126,8 @@
     C=o.client;O=o;B=null;F=null;cur=null;busy=false;
     if(!document.getElementById('ulCss')){const s=document.createElement('style');s.id='ulCss';s.textContent=CSS;document.head.append(s)}
     if(!el||!el.isConnected){el=document.createElement('dialog');el.className='ul-d';document.body.append(el);
-      el.addEventListener('click',e=>{if(e.target===el)return F?0:el.close();const t=e.target.closest('[data-ty]'),b=e.target.closest('[data-u]');if(t){grab();F.issue=t.dataset.ty;draw()}else if(b)act(b)});
-      el.addEventListener('change',async e=>{if(e.target.type==='file'){grab();const l=[...e.target.files].slice(0,6);try{for(const f of l){if(F.ph.length>=6)break;const blob=await shrink(f);F.ph.push({blob,url:URL.createObjectURL(blob)})}}catch(x){toast(x.message,'error')}draw()}
-        else if(e.target.dataset.f==='sku'){grab();const k=sku(F.sku).k;if(k&&!F.pcases)F.pcases=String(k);draw()}});
+      el.addEventListener('click',e=>{if(e.target===el)return F?0:el.close();const t=e.target.closest('[data-ty]'),b=e.target.closest('[data-u]');const px=e.target.closest('[data-phx]');if(px){grab();const x=F.ph.splice(px.dataset.phx,1)[0];URL.revokeObjectURL(x.url);return draw()}if(t){grab();F.issue=t.dataset.ty;draw()}else if(b)act(b)});
+      el.addEventListener('change',e=>{if(e.target.dataset.f==='sku'){grab();const k=sku(F.sku).k;if(k&&!F.pcases)F.pcases=String(k);draw()}});
       el.addEventListener('cancel',e=>{if(F){e.preventDefault();F=null;draw()}});el.addEventListener('close',()=>{if(O.onDone)O.onDone()})}
     draw();if(!el.open)el.showModal();
     try{await load();if(o.vehicle){const k=String(o.vehicle).toUpperCase().replace(/[^A-Z0-9]/g,'');pick(B.vehicles.find(v=>v.veh===k))}draw()}

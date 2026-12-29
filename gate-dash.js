@@ -45,7 +45,6 @@
 .gd-out{display:flex;align-items:center;gap:12px;min-height:76px;box-sizing:border-box;padding:12px 14px;margin:0 0 8px;border-radius:14px;background:#ff6a13;color:#102947!important;text-decoration:none!important}
 .gd-out .e{font-size:30px;line-height:1}.gd-out .t{flex:1;min-width:0;font-size:19px;font-weight:800;line-height:1.2}.gd-out .t small{display:block;font-size:13px;font-weight:600;margin-top:2px}
 .gd-out .c{flex:none;min-width:52px;padding:0 8px;box-sizing:border-box;border-radius:12px;background:#102947;color:#fff;font-size:28px;font-weight:800;line-height:52px;text-align:center}
-.gd-k{min-height:58px;color:#102947!important;text-decoration:none!important}.gd-k .e{flex:none;width:34px;font-size:24px;text-align:center}.gd-k b{font-size:16px}
 .gd-out.pur,.gd-out.unl,.gd-out.ret{background:#fff;border:2px solid #102947;width:100%;font-family:inherit;text-align:left;cursor:pointer}
 .gd-f{background:#fff;border:1px solid #dbe2ea;border-radius:11px;padding:12px;margin-bottom:8px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .gd-f label{display:grid;gap:4px;min-width:0;font-size:12.5px;font-weight:700;color:#3b4c61}.gd-f input{font:inherit;font-size:16px;font-weight:700;color:#102947;height:46px;padding:0 11px;border:1.5px solid #c6d0db;border-radius:9px;box-sizing:border-box;width:100%;min-width:0;background:#fff}
@@ -116,17 +115,15 @@
     '<label>Driver name<input name="drv" maxlength="80"></label><label>Driver mobile<input name="mob" type="tel" inputmode="numeric" maxlength="14"></label><div class="er w" role="alert"></div><button class="w">+ Add purchase</button></form>';
   // Third job (Mohit, 29 Dec 2026): Start unloading, damage yes / no, sticker of each damaged plate (unload.js).
   const unBtn=()=>PI?'<button type="button" class="gd-out unl" data-gdul=""><span class="e">📦</span><span class="t">Start unloading<small>Damage or no damage, scan sticker</small></span><span class="c">›</span></button>':"";
-  // Fourth job (Mohit, 29 Dec 2026): what a party gives back, goods or sheets / pallets. Entry only: Sales verifies, then stock / balance changes.
-  const retBtn=()=>PI?'<button type="button" class="gd-out ret" data-gdo="ret"><span class="e">↩</span><span class="t">+ Add return<small>Goods, sheets or pallets</small></span><span class="c">›</span></button>':"";
-  const pick=(u,e,t,s,n)=>'<a class="gd-r gd-k" href="'+u+'"><span class="e">'+e+"</span><div><b>"+t+"</b><small>"+s+"</small></div>"+(num(n)?'<span class="gd-p o">'+fmt(n)+"</span>":"")+'<span class="v">›</span></a>';
-  const retPick=()=>{const d=D.TODAY||{};return '<div class="gd-sh">A party gives something back</div>'+card([
-      pick("driver-returns.html?add=1","📦","Goods return","Damage, leakage, gasless, expiry or good stock"),
-      pick("gate-pass.html?tab=pal&sub=party&add=1","▦","Sheets / pallets return","Count, photo, send to the Sales Head")])+
-    '<div class="gd-n" style="padding:0 0 8px">You only make the entry. Stock and the party balance change after Sales verifies it.</div><div class="gd-sh">Our delivery vehicle came back</div>'+card([
-      pick("gate-pass.html?tab=ret","🚚","Count returned goods","Return entered by the driver",d.returns&&d.returns.todo),
-      pick("gate-pass.html?tab=pal&sub=count","▦","Count pallets of the vehicle","Pallets and sheets that came back")])};
+  // Fourth job (Mohit, 29 Dec 2026): what a party gives back, goods or sheets / pallets. One form (gate-return.js), entry only: Sales verifies, then stock / balance changes.
+  const retBtn=()=>PI?'<button type="button" class="gd-out ret" data-gdret><span class="e">↩</span><span class="t">+ Add return<small>Goods, sheets or pallets</small></span><span class="c">›</span></button>':"";
+  async function addReturn(){
+    try{if(!window.LWBGateReturn)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="gate-return.js?v=20261229c";s.onload=ok;s.onerror=()=>bad(Error("Could not load. Check the internet and try again."));document.head.append(s)});
+      LWBGateReturn.open({client:C,onDone:()=>{at={};load()}})}
+    catch(e){toast(e.message,"error")}
+  }
   async function unload(v){
-    try{if(!window.LWBUnload)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="unload.js?v=20261229v";s.onload=ok;s.onerror=()=>bad(Error("Could not load. Check the internet and try again."));document.head.append(s)});
+    try{if(!window.LWBUnload)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="unload.js?v=20261229c";s.onload=ok;s.onerror=()=>bad(Error("Could not load. Check the internet and try again."));document.head.append(s)});
       const u=await C.auth.getUser(),r=await C.from("user_profiles").select("role").eq("id",u.data.user.id).single();
       if(dlg&&dlg.open)dlg.close();LWBUnload.open({client:C,role:String(r.data&&r.data.role||"").toLowerCase().trim(),vehicle:v||null,onDone:()=>{at={};load()}})}
     catch(e){toast(e.message,"error")}
@@ -179,7 +176,6 @@
   function screen(){
     const d=D[range],T=range==="TODAY",S=s=>d.sales.filter(o=>o.state===s);
     if(scr==="purin")return ["Add purchase",piForm()+'<div id="gdPl">'+piList()+"</div>"];
-    if(scr==="ret")return ["Add return",retPick()];
     if(scr==="sales")return [T?"Today sales":"Sales",stats([[d.sales.length,"orders"],[S("DELIVERED").length,"delivered"],[S("ROAD").length,"on the road"],[S("PENDING").length+S("LOADING").length+S("GATE").length,"pending"]])+fourTabs(d.sales,"sales")];
     if(scr==="purchase"){const c=d.purchase.filter(p=>p.checked_at).length;return [T?"Today purchase":"Purchase",stats([[d.purchase.length,"bills"],[c,"checked"],[d.purchase.length-c,"to check"]])+(T&&c<d.purchase.length?link("gate-pass.html?tab=pur","Check purchase"):"")+fourTabs(d.purchase,"purchase")]}
     if(scr==="stock"){const c=d.stock.reduce((a,x)=>a+num(x.c),0);return ["Coca-Cola stock",stats([[fmt(c),"cases now"],[d.stock.length,"items"]])+card(d.stock.map(x=>row(esc(x.s),"",fmt(x.c)+" cs"+(num(x.p)?" "+fmt(x.p)+" pcs":""))),"No stock.")]}
@@ -202,7 +198,7 @@
   function show(){
     const d=D[range];if(!d||d.error||!dlg)return;
     const [t,h]=screen(),top=dlg.querySelector(".gd-db");
-    dlg.innerHTML='<div class="gd-dh"><div><h2>'+esc(t)+"</h2><small>"+(scr==="ret"?"What came back?":scr==="purin"?"Every purchase vehicle that comes in today":esc(R.find(r=>r[0]===range)[1])+(d.from===d.to?" · "+dm(d.from):" · "+dm(d.from)+" to "+dm(d.to))+" · quantities only")+'</small></div><button type="button" data-gdx aria-label="Close">✕</button></div><div class="gd-db">'+h+"</div>";
+    dlg.innerHTML='<div class="gd-dh"><div><h2>'+esc(t)+"</h2><small>"+(scr==="purin"?"Every purchase vehicle that comes in today":esc(R.find(r=>r[0]===range)[1])+(d.from===d.to?" · "+dm(d.from):" · "+dm(d.from)+" to "+dm(d.to))+" · quantities only")+'</small></div><button type="button" data-gdx aria-label="Close">✕</button></div><div class="gd-db">'+h+"</div>";
     if(top)dlg.querySelector(".gd-db").scrollTop=top.scrollTop;
   }
   function open(id){
@@ -223,7 +219,7 @@
     if(!node)return;C=client;host=node;TB=!!(opt&&opt.tablet);node.classList.toggle("gd-tab",TB);
     if(TB){range="TODAY";D={};PI=null}
     if(!document.getElementById("gdCss")){const s=document.createElement("style");s.id="gdCss";s.textContent=css;document.head.append(s)}
-    node.onclick=e=>{const r=e.target.closest("[data-gdr]"),o=e.target.closest("[data-gdo]"),u=e.target.closest("[data-gdul]");if(u)unload(u.dataset.gdul);else if(r){range=r.dataset.gdr;load()}else if(o)open(o.dataset.gdo)};
+    node.onclick=e=>{const r=e.target.closest("[data-gdr]"),o=e.target.closest("[data-gdo]"),u=e.target.closest("[data-gdul]");if(e.target.closest("[data-gdret]"))addReturn();else if(u)unload(u.dataset.gdul);else if(r){range=r.dataset.gdr;load()}else if(o)open(o.dataset.gdo)};
     load();
   }
   // The Dashboard keeps its cards when nothing changed there, so the boxes refresh on their own.

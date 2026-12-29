@@ -31,7 +31,7 @@ const fake = (U, D, wait, start) => `(()=>{
     lwb_gate_pallet_board:()=>({can_add:true,can_check:true,can_verify:false,trips:[],vehicles:[],wait:[],ins:db.ins||[],names:['PATEL TRADERS','SHREE STORE'],parties:[{party:'SHREE STORE',p:12,s:20,given:20,back:8,last:'2026-12-10'}]}),
     lwb_gate_pallet_in_add:a=>{db.ins=[{id:1,party:a.p.party,p:+a.p.pallets,s:+a.p.sheets,photos:a.p.photos,status:'PENDING',by:'DHRUV TRIVEDI',at:T0,vehicle_no:a.p.vehicle}];return 1},
     lwb_return_verify_list:()=>[],lwb_office_list_driver_returns:()=>[],lwb_gate_me:()=>({is_holder:true}),lwb_gate_return_driver:()=>[],
-    lwb_gate_return_list:()=>db.nb||[],lwb_gate_return_add:a=>{db.nb=[{id:'r1',return_no:'GR-0044',party:a.p.party,status:'WAITING',count_by:'DHRUV TRIVEDI',count_at:T0,can_verify:false,can_edit:true,can_cancel:true,lines:[{sku_name:'SPRITE 2.25L',per:9,good:0,damage:27,gasless:0,leak:0,expiry:0,short:0,driver:27,in_master:true}]}];return {return_no:'GR-0044',salesman:true}}};
+    lwb_gate_return_list:()=>db.nb||[],lwb_gate_return_add:a=>{db.nb=[{id:'r1',return_no:'GR-0044',party:a.p.party,status:'WAITING',count_by:'DHRUV TRIVEDI',count_at:T0,can_verify:false,can_edit:true,can_cancel:true,lines:[{sku_name:'SPRITE 2.25L',per:9,good:0,damage:27,gasless:0,leak:0,expiry:0,short:0,driver:27,in_master:true}]}];return {id:'r1',return_no:'GR-0044',salesman:true}},lwb_gate_photo_add:()=>1,lwb_gate_photo_list:()=>[]};
   const E=b=>{calls.push({type:'edge',...b});
     if(b.action==='send'){if(b.auto&&target()&&db.auto===target().duty)return {skip:true};if(target())db.auto=target().duty;db.otp=b.user;return {sent:true}}
     if(!b.allow&&b.code!=='246810')return {error:'Wrong OTP. Check WhatsApp and try again.'};
@@ -43,14 +43,14 @@ const fake = (U, D, wait, start) => `(()=>{
         onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:'aal1'},error:null})}},
       from:q,rpc:(n,a)=>{calls.push({type:'rpc',name:n,params:a});const f=R[n];const p=Promise.resolve(window.__OFF?no('Failed to fetch'):ok(f?f(a||{}):null));save();return Object.assign(p,{single:()=>p})},
       functions:{invoke:async(n,o)=>{const d=E(o.body);save();return {data:d,error:null}}},
-      storage:{from:()=>({upload:async()=>({error:null}),createSignedUrl:async()=>({data:null})})},channel:()=>{const c={on:()=>c,subscribe:()=>c,unsubscribe(){}};return c},removeChannel(){},removeAllChannels(){}}};
+      storage:{from:()=>({upload:async()=>({error:window.__UPFAIL?{message:'no internet'}:null}),createSignedUrls:async l=>({data:l.map(x=>({path:x,signedUrl:'app-icon-192.png'}))}),createSignedUrl:async()=>({data:null})})},channel:()=>{const c={on:()=>c,subscribe:()=>c,unsubscribe(){}};return c},removeChannel(){},removeAllChannels(){}}};
   window.supabase={createClient:mk};window.__DB=f=>{f(db);save()};
 })();`;
-let srv, b;
-before(async () => { srv = await serve(REPO); b = await chromium.launch(process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM} : {}); if (process.env.SHOTS) await mkdir(process.env.SHOTS, {recursive: true}); });
-after(async () => { await b?.close(); srv?.close(); });
-async function open(page, start = {}, {w = 1280, h = 800, tablet = true} = {}) {
-  const ctx = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: process.env.SHOTS ? 2 : 1});
+let srv, b, cam;
+before(async () => { srv = await serve(REPO); const exe = process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM} : {}; b = await chromium.launch(exe); cam = await chromium.launch({...exe, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']}); if (process.env.SHOTS) await mkdir(process.env.SHOTS, {recursive: true}); });
+after(async () => { await b?.close(); await cam?.close(); srv?.close(); });
+async function open(page, start = {}, {w = 1280, h = 800, tablet = true, cam: live = false} = {}) {
+  const ctx = await (live ? cam : b).newContext({viewport: {width: w, height: h}, deviceScaleFactor: process.env.SHOTS ? 2 : 1});
   if (tablet) await ctx.addInitScript(() => { if (!sessionStorage.getItem('seen')) { sessionStorage.setItem('seen', '1'); localStorage.setItem('lwbk-tip', '1'); localStorage.setItem('lwbTablet', JSON.stringify({key: 'k'.repeat(64)})); } });
   await ctx.route('**/*', async r => {
     const u = new URL(r.request().url());
@@ -147,20 +147,25 @@ test('fits a small tablet, an upright tablet and a phone', async () => {
   }
 });
 
-for (const [n, w, h] of [['tablet', 1280, 800], ['phone', 390, 844]]) test('Add return on the tablet: goods, and sheets / pallets; entry only, no verify (' + n + ')', async () => {
-  const s = {...D1, pins: {u1: '2580'}, open: {s: 's1', user: 'u1', locked: false}, sess: {t: jwt('s1'), user: 'u1'}};
-  const {p, ctx, errors} = await open('gate-tablet.html', s, {w, h}); await p.waitForSelector('.gd-out.ret'); assert.ok(await fits(p)); await shot(p, '20-home-' + n);
-  await p.click('.gd-out.ret'); assert.equal(await p.locator('.gd-d .gd-k').count(), 4); await shot(p, '21-pick-' + n);
-  await p.click('.gd-k[href^="driver-returns"]'); await p.waitForSelector('#nbParty'); await p.waitForSelector('#lwbPartyList option', {state: 'attached'});
-  assert.deepEqual(await p.locator('#lwbPartyList option').evaluateAll(o => o.map(x => x.value)), ['PATEL TRADERS', 'SHREE STORE']);
-  await p.fill('#nbParty', 'SHREE STORE'); await p.fill('.nb-sku', 'SPRITE 2.25L'); await p.selectOption('.nb-why', {index: 2}); await p.locator('.nb-q input').first().fill('3'); assert.ok(await fits(p)); await shot(p, '22-goods-' + n);
-  await p.click('#rcvOk'); await p.waitForSelector('text=GR-0044'); await p.waitForTimeout(300); await shot(p, '23-goods-sent-' + n);
-  assert.equal(await p.locator('button:visible', {hasText: 'Verify & add to stock'}).count(), 0); assert.ok(await p.locator('#addNb').isVisible());
-  const c = await p.evaluate(() => window.__CALLS.find(c => c.name === 'lwb_gate_return_add').params.p); assert.equal(c.party, 'SHREE STORE'); assert.equal(c.lines.length, 1);
-  await p.click('.gt-bar a'); await p.waitForSelector('.gd-out.ret'); await p.click('.gd-out.ret'); await p.click('.gd-k[href*="sub=party"]'); await p.waitForSelector('dialog[open] [name=party]');
-  await p.fill('[name=party]', 'SHREE STORE'); assert.match(await txt(p, '#pbal'), /12 P · 20 S/); await p.fill('dialog[open] [name=p]', '5'); await p.fill('dialog[open] [name=s]', '10');
-  await p.setInputFiles('dialog[open] [name=ph]', REPO + '/app-icon-192.png'); assert.ok(await fits(p)); await shot(p, '24-pallets-' + n);
-  await p.click('dialog[open] button:has-text("Send to Sales Head")'); await p.waitForFunction(() => window.__CALLS.some(c => c.name === 'lwb_gate_pallet_in_add')); await p.waitForTimeout(500); await shot(p, '25-pallets-sent-' + n);
-  assert.equal(await p.locator('[data-a=inok]:visible').count(), 0); await p.reload(); await p.waitForTimeout(500); assert.equal(await p.locator('dialog[open]').count(), 0, 'form opens once');
-  assert.equal(await p.evaluate(() => window.__CALLS.filter(c => /verify$/.test(c.name || '')).length), 0); assert.deepEqual(errors, []); await ctx.close();
+// One form for goods, sheets and pallets (gate-return.js); photos come from the live camera (shot.js), a stand-in picture here.
+const snap = async (p, name) => { await p.locator('.sh .go:not([disabled])').waitFor(); assert.equal(await p.locator('.sh video:visible').count(), 1); await p.waitForTimeout(300); await p.click('.sh .go'); await p.locator('.sh-t img').waitFor(); if (name) await shot(p, name); await p.click('.sh .ok'); await p.locator('.sh').waitFor({state: 'detached'}); };
+const params = (p, n) => p.evaluate(n => window.__CALLS.filter(c => c.name === n).map(c => c.params), n);
+const DAY = {...D1, pins: {u1: '2580'}, open: {s: 's1', user: 'u1', locked: false}, sess: {t: jwt('s1'), user: 'u1'}};
+for (const [n, w, h] of [['tablet', 1280, 800], ['phone', 390, 844]]) test('Add return: goods, sheets and pallets in one form, photos with the camera, entry only (' + n + ')', async () => {
+  const {p, ctx, errors} = await open('gate-tablet.html', DAY, {w, h, cam: true}); await p.waitForSelector('.gd-out.ret'); assert.ok(await fits(p)); await shot(p, '20-home-' + n);
+  await p.click('.gd-out.ret'); const d = p.locator('.gr'), f = k => d.locator(`[data-f=${k}]`), r = k => d.locator(`[data-r="0"][data-k=${k}]`), send = d.locator('[data-g=send]'), e = () => d.locator('.gr-e').innerText(); await f('party').waitFor(); await shot(p, '21-form-' + n);
+  await send.click(); assert.match(await e(), /Choose the party/); await f('party').fill('NOBODY'); await send.click(); assert.match(await e(), /from the list/);
+  await f('party').fill('SHREE STORE'); await f('party').blur(); await d.locator('.gr-bal').waitFor(); assert.match(await d.locator('.gr-bal').innerText(), /12 pallets · 20 sheets/); await send.click(); assert.match(await e(), /goods, sheets or pallets/);
+  await r('sku').fill('SPRITE 2.25L'); await r('why').selectOption('dmg'); await r('cs').fill('3'); await f('p').fill('5'); await p.keyboard.press('Tab'); await p.keyboard.type('10'); await d.locator('[data-g=more]').click(); assert.equal(await d.locator('.sk').count(), 2, 'a tap right after typing is not lost'); await d.locator('[data-x="1"]').click(); assert.equal(await d.locator('input[type=file]').count(), 0, 'nothing to upload');
+  await d.locator('[data-g=gph]').click(); await snap(p, '22-camera-' + n); assert.equal(await d.locator('.sh-s img').count(), 1); assert.ok(await d.locator('.gr-b').evaluate(x => x.scrollWidth <= x.clientWidth)); await shot(p, '23-filled-' + n);
+  await send.click(); await snap(p); await d.locator('.gr-ok').waitFor(); assert.match(await txt(p, '.gr-ok'), /Sent for verify SHREE STORE Goods return GR-0044.*5 pallets · 10 sheets: Sales Head verifies/); await shot(p, '24-sent-' + n);
+  const [g] = await params(p, 'lwb_gate_return_add'), [q] = await params(p, 'lwb_gate_pallet_in_add'), [x] = await params(p, 'lwb_gate_photo_add');
+  assert.deepEqual([g.p.party, g.p.lines.length, g.p.lines[0].sku_name, g.p.lines[0].dmg_cs, g.p.lines[0].good_cs], ['SHREE STORE', 1, 'SPRITE 2.25L', 3, 0]); assert.deepEqual([q.p.pallets, q.p.sheets, q.p.photos.length], ['5', '10', 1]); assert.equal(x.p_kind, 'GATE_RETURN'); assert.match(x.p_path, /^GATE_RETURN\/r1\/DAMAGE\/u1-/);
+  assert.equal((await p.evaluate(() => window.__CALLS.filter(c => /verify$/.test(c.name || '')).length)), 0); await d.locator('[data-g=x]').last().click(); assert.deepEqual(errors, []); await ctx.close();
+});
+test('Add return: photo failed, Send again makes no second return; good stock needs no photo; Returns page opens the same form', async () => {
+  const {p, ctx, errors} = await open('driver-returns.html?add=1', DAY, {cam: true}), d = p.locator('.gr'), r = k => d.locator(`[data-r="0"][data-k=${k}]`); await d.locator('[data-f=party]').waitFor(); await d.locator('[data-f=party]').fill('PATEL TRADERS'); await r('sku').fill('thums up 750ml'); await r('why').selectOption('good'); await r('pc').fill('6');
+  await d.locator('[data-g=send]').click(); await d.locator('.gr-ok').waitFor(); assert.equal((await params(p, 'lwb_gate_photo_add')).length, 0);
+  await d.locator('[data-g=again]').click(); await d.locator('[data-f=party]').fill('PATEL TRADERS'); await r('sku').fill('SPRITE 2.25L'); await r('why').selectOption('leak'); await r('cs').fill('1'); await p.evaluate(() => { window.__UPFAIL = 1; }); await d.locator('[data-g=send]').click(); await snap(p); await p.waitForFunction(() => /photo did not go/.test(document.querySelector('.gr-e').textContent));
+  await p.evaluate(() => { window.__UPFAIL = 0; }); await d.locator('[data-g=send]').click(); await d.locator('.gr-ok').waitFor(); assert.equal((await params(p, 'lwb_gate_return_add')).length, 2); await d.locator('[data-g=x]').last().click(); await p.waitForSelector('text=GR-0044'); assert.equal(await p.locator('button:visible', {hasText: 'Verify & add to stock'}).count(), 0); assert.deepEqual(errors, []); await ctx.close();
 });

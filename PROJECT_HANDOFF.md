@@ -1,13 +1,15 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
-## Gate Pass: + Add return, also on the tablet (29 Dec 2026)
+## Gate Pass: camera for damaged goods, one + Add return form, also on the tablet (29 Dec 2026)
 
-- Mohit: the Gate Pass person takes everything in and out, so he must be able to enter a return on the tablet: goods, and sheets / pallets a party gives back. Entry only, verifying stays with Sales.
-- It was missing only on the tablet ("Add return (no bill)" was hidden there); on the phone every Godown Manager had it, three taps deep.
-- `gate-dash.js`: fourth big button + Add return (`retBtn`, `retPick`) on the tablet Home and the holder's Dashboard: Goods return (`driver-returns.html?add=1`), Sheets / pallets return (`gate-pass.html?tab=pal&sub=party&add=1`), and the two counts for our own vehicle.
-- `party-list.js`: on the tablet the party names come from `lwb_gate_pallet_board` (names only); Party Master stays closed to the tablet.
-- No SQL. A goods entry is `lwb_gate_returns` WAITING, a pallet entry `lwb_gate_pallet_ins` PENDING: no stock, no balance until verified. The tablet gate refuses the three verify functions.
-- Tests: `tests/gate-tablet` ("Add return ...").
+- Mohit: the Gate Pass person must be able to enter a return on the tablet (goods, sheets / pallets), entry only. Photos: only of the damaged goods, taken right there with the camera, no upload and no vehicle photo; same in returns; everything from one place.
+- `shot.js` (`LWBShot`): full-screen live camera (round button, Done). `open()` gives the photos, `save()` / `list()` store and show them, `strip()` draws them. No live camera: the phone's own camera opens (`capture`, one photo at a time).
+- `unload.js`, `purchase-damage.js`: photo of the damaged goods is required (not for Short); Save / Submit without one opens the camera. The VEHICLE slot is gone from the vehicle check; old vehicle photos still show in the read-only view. Photos from unloading are counted there and not asked again.
+- `gate-return.js` (`LWBGateReturn.open`): one form for goods, sheets and pallets of a party, opened from the + Add return button (`gate-dash.js`), Gate Pass (+ Add return, + Party pallets in) and `driver-returns.html` (+ Add return, `?add=1`). Damage / leakage / gasless / expired goods need a photo; good stock does not. A second Send after a failed photo never makes a second return. Edit / Count again still use the old dialog.
+- `lwb_gate_photo_setup.sql`: `lwb_gate_photo_add` / `lwb_gate_photo_list` (returns until verified, purchase bills), document record GATE_RETURN, and both functions allowed on the tablet. Before this, photos of the vehicle check could not be saved on the tablet. If `lwb_gate_tablet_setup.sql` is ever applied again, apply this file after it.
+- `party-list.js`: on the tablet the party names come from `lwb_gate_pallet_board` (names only).
+- A goods entry is `lwb_gate_returns` WAITING, a pallet entry `lwb_gate_pallet_ins` PENDING: no stock, no balance until verified. The tablet gate refuses the verify functions.
+- Tests: `tests/gate-tablet` (page, photo, sql), `tests/unload`.
 
 ## A lower rate can be asked again after an approval (29 Dec 2026)
 

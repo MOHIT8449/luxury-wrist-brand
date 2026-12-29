@@ -40,6 +40,7 @@
       // supabase-js rpc() returns a builder; the pages only await it
       return Object.assign(p,{single:()=>p,select:()=>p});},
     storage:{from:bucket=>({
+      upload:async()=>({data:{},error:null}),
       createSignedUrls:async paths=>{CALLS.push({type:"storage",bucket,paths:clone(paths)});
         return {data:paths.map(p=>({path:p,signedUrl:"data:image/gif;base64,R0lGODlhAQABAAAAACw="})),error:null}},
       createSignedUrl:async p=>({data:{signedUrl:"data:image/gif;base64,R0lGODlhAQABAAAAACw="},error:null})})},

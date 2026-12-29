@@ -158,8 +158,8 @@
       // Time Out is saved by "🏁 Vehicle empty" when unloading is over.
       '<div class="pd-time"><label><span>Time In <small class="pd-opt">(optional)</small></span><input type="time" class="tin"></label><button type="button" data-now="tin">Now</button><span class="pd-out"></span></div>'+
       '<div class="pd-dmg" hidden><div class="pd-hd"><span>SKU</span><span>Type</span><span>IC / CS</span><span>PCS</span><span>Batch no.</span><span></span></div><div class="pd-lines"></div><button type="button" class="pd-add" data-a="add">+ Add line</button> <button type="button" class="pd-add" data-a="scan">Scan sticker</button><div class="pd-err" hidden></div></div>'+
-      // Photos show for All OK too: the vehicle photo is taken at every unloading (Mohit, 18 Nov 2026).
-      '<div class="pd-lab">Photos: vehicle (number plate) and any damaged / gasless cases</div><div class="pd-photos"></div>'+
+      // Only the damaged goods, taken here with the camera; no vehicle photo (Mohit, 29 Dec 2026).
+      '<div class="pd-shot" hidden><div class="pd-lab">Photo of the damaged goods</div><div class="pd-photos"></div></div>'+
       '<div class="pd-lab">Note</div><input class="pd-note" maxlength="300" placeholder="e.g. 2 cases wet near the door">'+
       '<div class="pd-foot"><button type="button" class="go" data-a="save" disabled>Submit</button><button type="button" data-a="close">Later</button></div>');
     const $=s=>back.querySelector(s);
@@ -171,7 +171,17 @@
     const times=()=>{const a=isoOf(day,$('.tin').value);return [a,a&&out0&&out0>=a?out0:null]};
     const showDur=()=>{};
     let docs=null;
-    if(await needDocs()){docs=ERPDocs.panel({client,mount:$('.pd-photos'),entity:'PURCHASE_BILL',id:o.id,slots:['VEHICLE','DAMAGE']})}else $('.pd-photos').textContent='Photos: not available on this page.';
+    let pics=[],up=false;const plPics=()=>pl.filter(p=>lines.some(l=>l.pid===p.id)).reduce((n,p)=>n+p.photos.length,0);
+    const getPics=async()=>(await LWBShot.list(client,'PURCHASE_BILL',[o.id])).get(String(o.id))||[];
+    try{await new Promise((ok,bad)=>{if(window.LWBShot)return ok();const s=document.createElement('script');s.src='shot.js?v=20261229c';s.onload=ok;s.onerror=()=>bad(Error('camera'));document.head.append(s)});
+      docs={busy:()=>up,has:()=>pics.length};pics=await getPics()}catch(e){docs=null}
+    function drawPics(){
+      const n=plPics();if(!docs){$('.pd-photos').textContent='Photos: not available on this page.';return}
+      $('.pd-photos').innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="pd-add" data-a="shot"'+(up?' disabled':'')+'>'+(up?'Saving…':'📷 Take photo')+'</button>'+(n?'<span>✓ '+n+' photo'+(n>1?'s':'')+' from unloading</span>':'')+(o.role!=='warehouse'?'<button type="button" class="pd-add" style="margin-left:auto;font-weight:600" data-a="files">Saved files, video</button>':'')+'</div>'+LWBShot.strip(pics);
+    }
+    // Saved at once on this bill, as before.
+    async function shoot(){const l=await LWBShot.open({title:'Photo of the damaged goods',max:Math.max(1,Math.min(6,10-pics.length))});if(!l.length)return;up=true;drawPics();
+      try{await LWBShot.save(client,'PURCHASE_BILL',o.id,l)}finally{up=false;pics=await getPics();drawPics()}}
     const skuOpts=v=>'<option value="">Choose SKU</option>'+d.skus.map(s=>'<option value="'+esc(s.id)+'"'+(s.id===v?' selected':'')+'>'+esc(s.name)+' ('+qtyTxt(s.cs,s.pc,s.unit)+')</option>').join('');
     function readLines(){back.querySelectorAll('.pd-line').forEach((r,i)=>{const L=lines[i];if(!L)return;L.sku=r.querySelector('.sku').value;L.issue=r.querySelector('.ty').value;L.cs=r.querySelector('.cs').value;L.pc=r.querySelector('.pc').value;L.bt=r.querySelector('.bt').value})}
     function drawLines(){
@@ -181,7 +191,7 @@
     }
     function draw(){
       back.querySelectorAll('.pd-pick button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
-      $('.pd-dmg').hidden=mode!=='dmg';
+      $('.pd-dmg').hidden=$('.pd-shot').hidden=mode!=='dmg';drawPics();
       if(mode==='dmg'&&!lines.length){lines.push(first())}
       if(mode==='dmg')drawLines();
       const s=$('[data-a="save"]');s.disabled=!mode;s.className=mode==='ok'?'ok':'go';
@@ -209,6 +219,8 @@
     back.addEventListener('click',async e=>{
       if(e.target===back)return close();
       const b=e.target.closest('button');if(!b||!back.contains(b)||b.closest('.ed-root'))return;
+      if(b.dataset.a==='shot'){try{await shoot()}catch(x){toast(x.message,'error')}return}
+      if(b.dataset.a==='files'){if(await needDocs()){await ERPDocs.open({client,entity:'PURCHASE_BILL',id:o.id,slots:['DAMAGE'],title:'Damage photos and videos'});pics=await getPics();drawPics()}return}
       if(b.dataset.m){readLines();mode=b.dataset.m;return draw()}
       if(b.dataset.now){$('.'+b.dataset.now).value=hhmm(new Date());return showDur()}
       if(b.dataset.rm!=null){readLines();lines.splice(Number(b.dataset.rm),1);if(!lines.length)lines.push(first());return drawLines()}
@@ -232,9 +244,11 @@
         const [tIn,tOut]=times();
         // Time In / Out optional (Mohit, 18 Nov 2026). Out alone is not saved without In.
         if(tIn&&out0&&out0<tIn){toast('Time In must be before Time Out '+hhmm(out0)+'.','error');$('.tin').focus();return}
+        // Damaged goods without a photo: the camera opens by itself.
+        if(mode==='dmg'&&docs&&!pics.length&&!plPics()&&items.some(x=>x.issue!=='SHORTAGE')){try{await shoot()}catch(x){return toast(x.message,'error')}}
         const pids=mode==='dmg'?lines.filter(l=>l.pid).map(l=>l.pid):[],photos=(docs?docs.has('DAMAGE'):0)+pl.filter(p=>pids.includes(p.id)).reduce((n,p)=>n+p.photos.length,0);
         const txt=mode==='ok'?(pl.length?'⚠ '+pl.length+' DAMAGED PLATE'+(pl.length>1?'S':'')+' WAS ADDED AT UNLOADING. All OK leaves it out.\n':'')+'All goods OK: no damage, gasless or shortage.':items.map(x=>x.sku_name+' · '+issueTxt(x.issue)+': '+qtyTxt(x.cases,x.pcs,unitOfSku(d,x.sku_id))+(x.batch_no?' · Batch '+x.batch_no:'')).join('\n')+'\nPhotos: '+photos;
-        if(mode==='dmg'&&docs&&!photos&&!await confirm('NO PHOTO ADDED\n\nA photo helps the company accept the claim. Submit without a photo?'))return;
+        if(mode==='dmg'&&docs&&!photos&&items.some(x=>x.issue!=='SHORTAGE')&&!await confirm('NO PHOTO ADDED\n\nA photo helps the company accept the claim. Submit without a photo?'))return;
         if(!await confirm((mode==='ok'?'SUBMIT: ALL OK?':'SUBMIT DAMAGE REPORT?')+'\n\n'+vehOf(d.bill)+' · Inv '+d.bill.invoice_no+'\n'+txt+(tIn?'\nTime In '+hhmm(tIn)+(tOut?' · Out '+hhmm(tOut)+' ('+durTxt(tIn,tOut)+')':' · Out: when vehicle is empty'):'\nVehicle time not entered')+'\n\nAdmin and Sales Head will get this report.'))return;
         busy=true;b.disabled=true;
         const tm=tIn&&!(d.bill.time_in&&hhmm(d.bill.time_in)===$('.tin').value)?await client.rpc('lwb_purchase_vehicle_time',{p_inward:o.id,p_in:tIn,p_out:tOut}):{};

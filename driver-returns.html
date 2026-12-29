@@ -8,7 +8,8 @@
 <script src="brand-filter.js"></script><script src="page-role.js"></script>
 <script src="driver-office-ui.js?v=20261220b"></script>
 <script src="party-list.js?v=20261229t" defer></script>
-<script src="tally-note.js" defer></script>
+<script src="shot.js?v=20261229c"></script><script src="tally-note.js" defer></script>
+<script src="gate-return.js?v=20261229c" defer></script>
 <style>
 :root{--navy:#132843;--blue:#235695;--line:#dde5f0;--bg:#f1f5fb}
 *{box-sizing:border-box}body{margin:0;font:14px Arial,sans-serif;background:var(--bg);color:#142841}
@@ -136,7 +137,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <button class="tab vf" type="button" data-status="VERIFY"><small>Count to verify</small><strong id="countVERIFY">—</strong></button>
 </div>
 <div class="only" id="only" hidden><span id="onlyText"></span><button id="onlyAll" class="secondary" type="button">Show all</button></div>
-<div class="tools"><input id="search" data-party-list placeholder="Party, PO No, Driver or Vehicle"><button id="addNb" class="approve" type="button" hidden>＋ Add return (no bill)</button><button id="refresh" class="secondary" type="button">Refresh</button></div>
+<div class="tools"><input id="search" data-party-list placeholder="Party, PO No, Driver or Vehicle"><button id="addNb" class="approve" type="button" hidden>＋ Add return</button><button id="refresh" class="secondary" type="button">Refresh</button></div>
 <div id="list"></div>
 <div class="rcv-bg" id="rcvDlg" hidden role="dialog" aria-modal="true" aria-labelledby="rcvTitle"><div class="rcv-box" id="rcvBox">
 <div class="rcv-head"><b id="rcvTitle">Receive goods</b><button type="button" class="secondary" id="rcvX" aria-label="Close">✕</button></div>
@@ -160,7 +161,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const el=id=>document.getElementById(id);
 const REASON={LEAKAGE:"Damage / Leakage / Breakage",BREAKAGE:"Damage / Leakage / Breakage",DAMAGE:"Damage / Leakage / Breakage",GASLESS:"Gasless",LOW_FILL:"Low Fill"};
 const STATUSES=["PENDING_OFFICE","APPROVED","REJECTED"];
-let UID="",role="",status="PENDING_OFFICE",lists={},busy=false,photos=new Map(),photoUrls=new Map(),receipts=new Map();
+let UID="",role="",status="PENDING_OFFICE",lists={},busy=false,photos=new Map(),photoUrls=new Map(),receipts=new Map(),nbPics=new Map();
 let BB={get:()=>""},OB=new Map();
 // 9 Dec 2026 (Mohit): the godown counts Good / Damage / Gasless / Leakage-Breakage at the gate; the return waits until the
 // Sales Head or the salesman of the PO verifies; only then the goods go into stock (lwb_return_verify_setup.sql).
@@ -192,7 +193,7 @@ async function init(){
   if(window.LWBBrand)try{BB=await LWBBrand.mount(db,{into:"main",onChange:render})}catch(e){}
   if(window.LWBBrand)try{U=await LWBBrand.units(db)}catch(e){}
   await load();
-  if(wantAdd&&!el("addNb").hidden){history.replaceState(null,"",location.pathname);status="VERIFY";render();nbDlg(null)}
+  if(wantAdd&&!el("addNb").hidden){history.replaceState(null,"",location.pathname);addRet()}
   // Opened with nothing pending for the office but a count to verify / a no-bill return sent back: show the Verify tab.
   else if(status==="PENDING_OFFICE"&&!onlyOrder&&!(lists.PENDING_OFFICE||[]).length&&(vlist||[]).some(v=>v.can_verify||v.can_count)){status="VERIFY";render()}
  }catch(e){message("Could not start: "+e.message,"error")}
@@ -206,6 +207,7 @@ async function load(){
   const nr=vlist===null?{error:1}:await db.rpc("lwb_gate_return_list");
   nblist=nr.error?null:(nr.data||[]).map(x=>({...x,nb:true,order_no:x.return_no}));
   if(nblist)vlist=[...vlist.filter(x=>x.status==="WAITING"),...nblist.filter(x=>x.status==="WAITING"||x.status==="DRIVER"),...vlist.filter(x=>x.status!=="WAITING"),...nblist.filter(x=>x.status!=="WAITING"&&x.status!=="DRIVER")];
+  nbPics=nblist&&window.LWBShot?await LWBShot.list(db,"GATE_RETURN",nblist.map(x=>x.id)):new Map();
   if(vlist&&BB.companies&&BB.companies.length>1){const sm=await LWBBrand.skuMap(db);if(sm)for(const v of vlist)v._br=new Set((v.lines||[]).map(x=>sm.get(LWBBrand.skuKey(x.sku_name))).filter(Boolean))}
   el("addNb").hidden=!(nblist&&["warehouse","manager","admin"].includes(role));
   el("tabs").querySelector('[data-status=VERIFY]').hidden=vlist===null;
@@ -372,6 +374,8 @@ async function verify(v,ok,note){
 }
 // Return without a bill (old return of a party), added at the gate: party + old bill no. + SKU lines, counted the same way.
 let SKUS=null;
+// New return: one form for goods, sheets and pallets (gate-return.js, 29 Dec 2026). The form below is for Edit / Count again.
+const addRet=()=>{status="VERIFY";render();LWBGateReturn.open({client:db,onDone:load})};
 async function nbDlg(prev){
  if(busy)return;
  if(!SKUS){const r=await db.from("sku_master").select("sku_name,pcs_per_case").eq("is_active",true).order("sku_name");SKUS=new Map((r.data||[]).map(x=>[String(x.sku_name).trim().toUpperCase(),Math.max(1,Number(x.pcs_per_case)||1)]))}
@@ -487,6 +491,7 @@ function verifyCard(v){
   b.append(node("div","✎ Changed by "+(v.edit_by||"—")+" · "+when(v.edit_at)+(was?" · Before: "+was:""),"cnt-st a"))}
  if(st==="SENT_BACK")b.append(node("div","↩ Sent back by "+(v.verify_by||"—")+" · "+when(v.verify_at)+(v.verify_note?" · "+v.verify_note:"")+" · Godown counts again.","cnt-st r"));
  if(st==="VERIFIED")b.append(node("div","✓ Verified by "+(v.verify_by||"—")+" · "+when(v.verify_at)+(v.verify_note?" · "+v.verify_note:""),"meta"));
+ if(v.nb&&nbPics.get(v.id)){const d=node("div");d.innerHTML=LWBShot.strip(nbPics.get(v.id));b.append(d)}
  c.append(b);
  if(v.can_verify){
   const f=node("div",null,"vfoot"),inp=document.createElement("input");inp.maxLength=300;inp.placeholder="Note (needed for Send back)";
@@ -642,7 +647,7 @@ async function review(r,action){
 }
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{status=t.dataset.status;render()});
 el("refresh").onclick=load;
-el("addNb").onclick=()=>nbDlg(null);
+el("addNb").onclick=addRet;
 el("onlyAll").onclick=()=>{onlyOrder="";history.replaceState(null,"",location.pathname);render()};
 init();
 </script>

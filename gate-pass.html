@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="sales.css">
   <script src="erp-shell.js?v=20261229gt"></script>
   <script src="sales-common.js"></script>
-  <script src="purchase-damage.js?v=20261229v"></script><script src="unload.js?v=20261229v"></script>
+  <script src="purchase-damage.js?v=20261229c"></script><script src="gate-return.js?v=20261229c" defer></script><script src="unload.js?v=20261229c"></script>
   <script src="driver-later.js?v=2112dl"></script>
   <!-- Gate Pass (Mohit, 30 Nov 2026): one of the Godown Managers holds today's gate duty (handed over like the cash box,
        no cash). At the gate he presses Out for delivery for billed + loaded vehicles, checks market returns, checks every
@@ -221,8 +221,6 @@
         DP=new Set(dp.error?[]:(dp.data||[]));await loadBills()}
       catch(e){el("view").innerHTML='<div class="sl-msg">'+esc(/lwb_gate_board/.test(e.message)?"Gate Pass is being set up. Try again in a few minutes.":e.message)+"</div>";el("kpis").innerHTML="";el("duty").innerHTML="";return}
       render();loadTrips();
-      // Add return > Sheets / pallets (gate-dash.js): the form opens by itself, once.
-      if(qs.get("add")&&tab==="pal"){qs.delete("add");history.replaceState(null,"",location.pathname+"?tab=pal&sub=party");if(P&&P.can_add)palInDlg()}
     }
     // Bill entered once (Mohit, 24 Dec 2026): a bill Accounts / Cashier made is not typed again. Only a CASH SALE PO without
     // a bill gets the boxes: what the gate types from the paper bill is saved as its bill (Accounts verifies it later).
@@ -372,7 +370,7 @@
       const rows=B.returns||[];
       // 9 Dec 2026 (Mohit): an old return of a party that is not on a bill is added here (lwb_return_no_bill_setup.sql).
       // 18 Dec 2026 (Mohit): every Godown Manager gets this link, not only today's Gate Pass holder.
-      const add=B?'<div class="gp-foot"><span class="grow gp-mut">Old return of a party, not on a bill?</span><a class="sl-btn small" style="display:inline-flex;align-items:center;text-decoration:none;color:#fff" href="driver-returns.html?add=1">＋ Add return (no bill)</a></div>':"";
+      const add=B?'<div class="gp-foot"><span class="grow gp-mut">Old return of a party, not on a bill?</span><button type="button" class="sl-btn small" data-a="addret">＋ Add return</button></div>':"";
       if(!rows.length)return '<div class="gp-card"><div class="gp-empty">No market return to check.</div>'+add+'</div>';
       return '<div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Status</th><th>PO</th><th>Party</th><th class="n">Cases</th><th class="hide-m">Why</th><th class="hide-m">Driver</th><th class="x hide-m"></th></tr></thead><tbody>'+
         rows.map(r=>{const st=r.received_at?'<span class="erp-badge green">✓ In stock '+esc(tm(r.received_at))+"</span>":r.count_status==="WAITING"?'<span class="erp-badge amber">⏳ Sales verify</span>':r.count_status==="SENT_BACK"?'<span class="erp-badge red" title="'+esc(r.verify_note||"")+'">↩ Sent back</span>':r.status==="APPROVED"?'<span class="erp-badge amber">To check</span>':'<span class="erp-badge">⏳ Office approval</span>';
@@ -448,28 +446,6 @@
       if(!await confirm("Approve pallets of "+(vehicle||"this vehicle")+"?\n\nBack "+b+" of "+g+" pallets"+(g-b>0?"\n"+(g-b)+" stay with the parties (added to their balance).":"")))return false;
       const r=await rpc("lwb_gate_pallet_check",{p:{day,vehicle,lines,note:card.querySelector("input.note").value}});
       reopen.delete(card.dataset.trip);ERPShell.toast("✓ Pallets approved · "+r.bp+" of "+r.gp+" back");return true;
-    }
-    function shrink(file){
-      return new Promise((ok,bad)=>{const img=new Image(),url=URL.createObjectURL(file);
-        img.onload=()=>{const s=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
-          c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?ok(b):bad(Error("Photo could not be read")),"image/jpeg",0.8)};
-        img.onerror=()=>bad(Error("Photo could not be read"));img.src=url});
-    }
-    function palInDlg(){
-      const bal=new Map((P.parties||[]).map(x=>[String(x.party).toUpperCase(),x]));
-      const names=[...new Set((P.parties||[]).filter(x=>num(x.p)>0||num(x.s)>0).map(x=>x.party).concat(P.names||[]))];
-      const f=dialog("<h3>▦ Party pallets in</h3><p>A party sent pallets / sheets back with its own vehicle. Count them, take a photo and submit. The Sales Head verifies; then the party balance goes down.</p>"+
-        '<label>Party *<input name="party" list="gpParties" required autocomplete="off" placeholder="Type to search"></label><datalist id="gpParties">'+names.map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist><div class="gp-sum" id="pbal" hidden></div>'+
-        '<div class="two"><label>Pallets back<input name="p" inputmode="numeric" maxlength="3" placeholder="0"></label><label>Sheets back<input name="s" inputmode="numeric" maxlength="4" placeholder="0"></label></div>'+
-        '<label>Vehicle no.<input name="veh" maxlength="14" placeholder="GJ05AB1234" autocomplete="off"></label>'+
-        '<label>Photos * (1 to 6)<input name="ph" type="file" accept="image/*" capture="environment" multiple></label><div class="gp-ph" id="phv"></div>'+
-        '<label>Note<input name="note" maxlength="300" placeholder="optional, e.g. 2 pallets broken"></label>'+foot("Send to Sales Head"),
-        async f=>{const files=[...f.ph.files].slice(0,6),p=f.p.value.trim(),s=f.s.value.trim();
-          if(!f.party.value.trim())throw Error("Pick the party");if(!(num(p)+num(s)))throw Error("Write the pallets or sheets that came back");if(!files.length)throw Error("Take at least one photo");
-          const paths=[];for(let i=0;i<files.length;i++){const path=me.user.id+"/"+Date.now()+"-"+i+".jpg";const up=await client.storage.from("lwb-gate-pallet-photos").upload(path,await shrink(files[i]),{contentType:"image/jpeg"});if(up.error)throw Error("Photo upload failed: "+up.error.message);paths.push(path)}
-          await rpc("lwb_gate_pallet_in_add",{p:{party:f.party.value.trim(),vehicle:f.veh.value,pallets:p,sheets:s,photos:paths,note:f.note.value}});psub="party";ERPShell.toast("Sent to Sales Head to verify")});
-      f.party.oninput=()=>{const x=bal.get(f.party.value.trim().toUpperCase()),b=el("pbal");b.hidden=!x;if(x)b.innerHTML="Pending with party now: <b style='color:var(--erp-red)'>"+esc(ps(x.p,x.s))+"</b>"};
-      f.ph.onchange=()=>{el("phv").innerHTML=[...f.ph.files].slice(0,6).map(x=>'<img alt="" src="'+URL.createObjectURL(x)+'">').join("")};
     }
     function inDlg(id,ok){
       const i=(P.ins||[]).find(x=>String(x.id)===String(id));if(!i)return;
@@ -704,7 +680,7 @@
         else if(a==="palok"){busy=true;if(!await palOk(b.closest(".gp-card")))return}
         else if(a==="palre"){reopen.add(b.closest("tr").dataset.trip);psub="count";return render()}
         else if(a==="palx"){reopen.delete(b.closest(".gp-card").dataset.trip);return render()}
-        else if(a==="palin")return palInDlg();
+        else if(a==="palin"||a==="addret")return LWBGateReturn.open({client,onDone:load});
         else if(a==="inok"||a==="inno")return inDlg(b.dataset.id,a==="inok");
         else if(a==="cashadd")return cashDlg();
         else if(a==="cashok"||a==="cashno")return cashDecDlg(b.dataset.id,a==="cashok");

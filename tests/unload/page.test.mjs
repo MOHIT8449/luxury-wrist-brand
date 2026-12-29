@@ -52,6 +52,8 @@ const shot = (p, n) => dir ? p.screenshot({path: `${dir}/${n}.png`}) : null, fla
 const fits = async p => { assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'page'); const d = p.locator('.ul-b'); if (await d.count()) assert.ok(await d.evaluate(x => x.scrollWidth <= x.clientWidth), 'popup'); };
 const go = async (b, w, h) => { const x = await open(b, srv.base, 'gate-pass.html', fx, {width: w, height: h, query: '?tab=pur', scale: dir ? 2 : 1}); x.p.setDefaultTimeout(9000); await fake(x.p, structuredClone(V)); return x; };
 
+// The camera of shot.js: a press on the round button, then Done.
+const snap = async (p, name) => { await p.locator('.sh .go:not([disabled])').waitFor(); assert.equal(await p.locator('.sh video:visible').count(), 1, 'live camera, no file chooser'); await p.waitForTimeout(300); await p.click('.sh .go'); await p.locator('.sh-t img').waitFor(); if (name) await shot(p, name); await p.click('.sh .ok'); await p.locator('.sh').waitFor({state: 'detached'}); };
 for (const [n, w, h] of [['phone', 390, 844], ['web', 1366, 800]]) test('Start unloading, damage, scan with the camera, quantity, finish, vehicle check filled (' + n + ')', {timeout: 90000}, async () => {
   const {p, ctx, errors} = await go(cams[n], w, h), d = p.locator('.ul-d'); await fits(p); await shot(p, '1-gate-pass-' + n);
   await p.click('.gp-ul [data-a=unl]'); await p.waitForSelector('.ul-r'); assert.match(flat(await d.innerText()), /TO UNLOAD · 2 GJ05 BX 0033 Came 9:40 AM · BHARAT · Inv 7012793127, 7012793128 ▶ Start unloading/i); await fits(p); await shot(p, '2-vehicles-' + n);
@@ -62,15 +64,15 @@ for (const [n, w, h] of [['phone', 390, 844], ['web', 1366, 800]]) test('Start u
   await p.click('.ps [data-p=ok]'); const f = k => d.locator(`[data-f=${k}]`); await f('sku').waitFor();
   assert.deepEqual([await f('sku').inputValue(), await f('batch').inputValue(), await f('pcases').inputValue()], [S.sprite, '6L03MA1C1B', '48']);
   await d.locator('[data-u=save]').click(); assert.match(await d.locator('.ul-e').innerText(), /damaged cases or PCS/);
-  await f('cs').fill('10'); await d.locator('input[type=file]').setInputFiles(PIC); await d.locator('.ul-ph img').waitFor(); await fits(p); await shot(p, '6-plate-' + n);
+  await f('cs').fill('10'); assert.equal(await d.locator('input[type=file]').count(), 0); await d.locator('[data-u=photo]').click(); await snap(p, '6-camera-' + n); await d.locator('.sh-s img').waitFor(); await fits(p); await shot(p, '6-plate-' + n);
   await d.locator('[data-u=save]').click(); await d.getByText('Damaged plates · 1').waitFor();
   const [{p: sent}] = await calls(p, 'lwb_unload_plate'); assert.deepEqual([sent.sku, sent.issue, sent.cs, sent.batch, sent.plate, sent.code, sent.bb, sent.nosticker], [S.sprite, 'DAMAGE', '10', '6L03MA1C1B', '000000000061284494', '106590', '2027-06-01', false]);
   assert.equal((await p.evaluate(() => window.__ST.up)).length, 2, 'sticker and damaged goods'); assert.match(flat(await d.innerText()), /2\.25L SPRITE MRP 90 Batch 6L03MA1C1B · 2 photos 10 cs Damage/); await fits(p); await shot(p, '7-damaged-plates-' + n);
   // no sticker on the next plate, not in this bill
-  await d.locator('[data-u=none]').click(); await f('sku').selectOption(S.maaza); assert.equal(await f('pcases').inputValue(), '70'); await d.locator('[data-ty=GASLESS]').click(); await f('pc').fill('5'); await shot(p, '8-no-sticker-' + n); await d.locator('[data-u=save]').click(); await d.getByText('Damaged plates · 2').waitFor();
+  await d.locator('[data-u=none]').click(); await f('sku').selectOption(S.maaza); assert.equal(await f('pcases').inputValue(), '70'); await d.locator('[data-ty=GASLESS]').click(); await f('pc').fill('5'); await shot(p, '8-no-sticker-' + n); await d.locator('[data-u=save]').click(); await snap(p); await d.getByText('Damaged plates · 2').waitFor();
   await d.locator('[data-u=finish]').click(); await p.waitForSelector('.pd-pop'); const c = p.locator('.pd-pop');
   assert.match(flat(await c.innerText()), /1 damaged plate from unloading filled in below.*Not in this bill: 600ML MAAZA MRP 35 5 pcs/); assert.deepEqual([await c.locator('.sku').inputValue(), await c.locator('.cs').inputValue(), await c.locator('.bt').inputValue(), await c.locator('.tin').inputValue()], [S.sprite, '10', '6L03MA1C1B', '09:40']);
-  assert.ok(await c.evaluate(x => x.scrollWidth <= x.clientWidth)); await shot(p, '9-vehicle-check-' + n);
+  assert.ok(await c.evaluate(x => x.scrollWidth <= x.clientWidth)); assert.match(await c.innerText(), /✓ 2 photos from unloading/); assert.doesNotMatch(await c.innerText(), /number plate|vehicle photo/i); await shot(p, '9-vehicle-check-' + n);
   await c.locator('[data-a=save]').click(); await p.waitForSelector('.erp-dlg-ok'); assert.match(await p.locator('.erp-dlg').last().innerText(), /Batch 6L03MA1C1B/); await p.click('.erp-dlg-ok'); await c.waitFor({state: 'detached'});
   const id = (await calls(p, 'lwb_unload_use'))[0]; assert.deepEqual([id.p_inward, id.p_ids.length, id.p_undo], ['b1', 1, false]); assert.equal((await calls(p, 'lwb_purchase_check_batches'))[0].p_items[0].batch_no, '6L03MA1C1B');
   assert.deepEqual(errors, []); await ctx.close();
@@ -90,7 +92,8 @@ test('no live camera: Scan sticker opens the phone camera, the picture is read; 
 
 test('vehicle check without a batch asks once, then Submit again sends it', async () => {
   const {p, ctx} = await go(plain, 390, 844); await p.locator('tr [data-a=pcheck]:visible').click(); const c = p.locator('.pd-pop'); await c.locator('[data-m=dmg]').click(); await c.locator('.cs').fill('2'); await c.locator('[data-a=save]').click(); assert.match(await c.locator('.pd-err').innerText(), /Batch no\. is empty: 2\.25L SPRITE/);
-  await c.locator('[data-a=save]').click(); await p.waitForSelector('.erp-dlg-ok'); await ctx.close();
+  await c.locator('[data-a=save]').click(); await p.locator('.sh .go:not([disabled])').waitFor(); assert.match(await p.locator('.sh').innerText(), /Photo of the damaged goods[\s\S]*round button/);
+  await p.locator('.sh input[type=file]').setInputFiles(PIC); await p.click('.sh .ok:not([disabled])'); await p.waitForSelector('.erp-dlg-ok'); const [a] = await calls(p, 'lwb_gate_photo_add'); assert.deepEqual([a.p_kind, a.p_id], ['PURCHASE_BILL', 'b1']); assert.match(a.p_path, /^PURCHASE_BILL\/b1\/DAMAGE\/u1-/); await ctx.close();
 });
 
 for (const [n, w, h] of [['phone', 390, 844], ['web', 1366, 800]]) test('Purchase Claims, By batch (' + n + ')', async () => {
