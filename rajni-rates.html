@@ -51,7 +51,7 @@
 <body class="lwb-v2">
   <div id="loading" class="status">Checking account access...</div>
   <main id="page" class="erp-main" hidden>
-    <div class="erp-pagehead"><h1>Rajnigandha Rate List<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Landing = what the company charges us per box. Min sale = lowest rate a Salesman / Sales Head can give; below it the PO goes to Admin for rate OK before the slip is made. Std sale = rate filled by itself on the PO. Every change is kept in a date-wise history.">i</button></h1>
+    <div class="erp-pagehead"><h1>Rajnigandha Rate List<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Landing = what the company charges us per box. Min sale = lowest rate a Salesman / Sales Head can give; below it the PO is marked Low rate (it is not stopped). Std sale = rate filled by itself on the PO. Every change is kept in a date-wise history.">i</button></h1>
       <span class="rr-tag">Only Admin sees Landing &amp; Profit</span></div>
     <div id="status" class="sl-msg" hidden></div>
     <div class="rr-wrap">
@@ -114,7 +114,7 @@
       const {data,error}=await client.rpc("lwb_price_limits_save",{p:rows});
       el("save").textContent="💾 Save rates";
       if(error){msg(errText(error),true);countChanges();return}
-      msg(data+" SKU rate"+(data===1?"":"s")+" saved. From now on PO below Min goes to Admin.");
+      msg(data+" SKU rate"+(data===1?"":"s")+" saved. A PO below Min is marked Low rate.");
       await loadLimits();render();
     };
 

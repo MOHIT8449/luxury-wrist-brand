@@ -50,6 +50,7 @@ await db.exec("CREATE FUNCTION public.lwb_active_role() RETURNS text LANGUAGE sq
 await db.exec(await readFile(new URL('../../lwb_vehicle_return_setup.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../../lwb_out_new_money_setup.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../../lwb_payment_delivered_setup.sql',import.meta.url),'utf8'));
+await db.query(`update lwb_out_rule set closed_until='-infinity'`);   // the old ones: own test in vehicle-return.test.mjs
 
 const sql=await readFile(new URL('../../lwb_paid_delivered_auto_setup.sql',import.meta.url),'utf8');
 // days = loaded so many days ago; paid = [amount, days ago]

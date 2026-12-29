@@ -213,10 +213,22 @@ BEGIN
     -- Mohit (25 Dec 2026): never guess. Same day + mode fits is "clear" only when no other entry of that
     -- amount fits this line as near, and no other line fits this entry as near (two ₹10,000 UPI of two
     -- parties on one day = check by hand). A remembered sender of that party is clear too.
-    ok AS (SELECT p.sid, p.src, p.cid, p.dd FROM p WHERE p.sameday AND p.fits),
-    q AS (SELECT p.*, p.sameday AND p.fits AND (p.same
+    ok AS (SELECT p.sid, p.src, p.cid, p.dd, p.party FROM p WHERE p.sameday AND p.fits),
+    -- Mohit (28 Dec 2026): three parties pay ₹25,000 the same day and three such lines came = all three are done;
+    -- three entries and two lines = all wait. A group: entries of different parties that fit exactly the same
+    -- lines, as many entries as lines, and no other entry fits those lines.
+    og AS (SELECT ok.src, ok.cid, max(upper(btrim(coalesce(ok.party,'')))) AS party, array_agg(ok.sid ORDER BY ok.sid) AS sids FROM ok GROUP BY ok.src, ok.cid),
+    fg AS (SELECT og.sids FROM og GROUP BY og.sids
+           HAVING count(*) = cardinality(og.sids) AND count(DISTINCT og.party) = count(*)),
+    fg2 AS (SELECT fg.sids FROM fg WHERE NOT EXISTS (SELECT 1 FROM og x WHERE x.sids && fg.sids AND x.sids <> fg.sids)),
+    -- a Sales Head bank payment still waiting may be the money of this line: a person decides
+    cw AS (SELECT * FROM public.lwb_bank_claim_windows()),
+    q AS (SELECT p.*, p.sameday AND p.fits
+            AND NOT EXISTS (SELECT 1 FROM cw WHERE cw.amount = p.amount AND p.txn_date BETWEEN cw.d1 AND cw.d2 AND public.lwb_bank_mode_fits(cw.mode, p.narration))
+            AND (p.same
             OR ((SELECT count(*) FROM ok WHERE ok.sid = p.sid AND ok.dd <= p.dd) = 1
-            AND (SELECT count(*) FROM ok WHERE ok.src = p.src AND ok.cid = p.cid AND ok.dd <= p.dd) = 1)) AS clear
+            AND (SELECT count(*) FROM ok WHERE ok.src = p.src AND ok.cid = p.cid AND ok.dd <= p.dd) = 1)
+            OR EXISTS (SELECT 1 FROM og JOIN fg2 ON fg2.sids = og.sids WHERE og.src = p.src AND og.cid = p.cid)) AS clear
           FROM p)
     SELECT q.*, count(*) OVER (PARTITION BY q.sid) AS nc, count(*) OVER (PARTITION BY q.src, q.cid) AS ns
     FROM q ORDER BY q.same DESC, q.clear DESC, q.sameday DESC, q.fits DESC, q.dd, q.txn_date, q.book_date, q.seq
@@ -430,61 +442,260 @@ $fn$;
 -- "when a Sales Head enters a party payment only the bank check is left": found in the statement = confirmed by
 -- itself (party receipt, the line matched to it, the Sales Head gets the bell), same rule as staff entries:
 -- same amount, same paid day (UPI that day, NEFT / IMPS / RTGS that day or the next, cheque up to 10 days), the
--- mode fits, exactly one such open line, the line fits no other waiting payment and no other ERP entry, and the
--- party has no bank payment of that amount that day. Anything else waits for Accounts as before. Confirmed by the
--- user who runs it (cron: Admin); never one's own entry. p_bank NULL = every bank.
+-- mode fits, the line fits no other waiting payment and no other ERP entry, and the party has no bank payment of
+-- that amount that day. Anything else waits for Accounts as before. Confirmed by the user who runs it (cron:
+-- Admin); never one's own entry. p_bank NULL = every bank.
+-- Mohit (28 Dec 2026):
+--   * three parties pay ₹25,000 the same day and three such lines came: all three are confirmed. Three entries and
+--     only two lines: all three wait. (Entries that fit exactly the same lines, as many entries as lines.)
+--   * the same payment entered twice (Vishal and Vinas, or a Sales Head and Accounts) counts once: such entries
+--     are never confirmed by themselves, Accounts sees "double entry" on them.
+--   * the money came but by another mode (entered UPI, came NEFT): the one who entered it gets a popup once, to
+--     change the mode; after the change it is confirmed by itself.
+CREATE TABLE IF NOT EXISTS public.lwb_payment_claim_mode_told (
+  claim_id uuid PRIMARY KEY,
+  line_id  uuid NOT NULL,
+  told_at  timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.lwb_payment_claim_mode_told ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.lwb_payment_claim_mode_told FROM PUBLIC, anon, authenticated;
+
+-- Waiting bank payments as day windows: a statement line in a window may be that payment (internal; empty
+-- when bank-payments.html is not set up).
+CREATE OR REPLACE FUNCTION public.lwb_bank_claim_windows()
+RETURNS TABLE(id uuid, amount numeric, d1 date, d2 date, mode text)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+BEGIN
+  IF to_regclass('public.lwb_payment_claims') IS NULL THEN RETURN; END IF;
+  RETURN QUERY EXECUTE $q$
+    SELECT c.id, c.amount, c.pay_date, c.pay_date + CASE WHEN c.mode = 'CHEQUE' THEN 10 WHEN c.mode = 'UPI' THEN 0 ELSE 1 END, c.mode
+    FROM public.lwb_payment_claims c
+    WHERE c.status = 'PENDING' AND c.pay_date >= (now() AT TIME ZONE 'Asia/Kolkata')::date - 60 $q$;
+END;
+$fn$;
+
+-- An ERP entry (not a waiting bank payment) of this amount still waits for this statement line.
+CREATE OR REPLACE FUNCTION public.lwb_bank_line_entry_waits(p_line uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+  SELECT EXISTS (
+    SELECT 1 FROM public.lwb_bank_stmt_lines s, LATERAL public.lwb_bank_candidates(s.bank_id, s.txn_date - 40) k
+    WHERE s.id = p_line AND k.dir = 'C' AND k.need AND k.amount = s.credit
+      AND s.txn_date BETWEEN coalesce((SELECT t.pay_date FROM public.lwb_tally_payments t WHERE k.src = 'PAYMENT' AND t.id = k.id), k.book_date)
+                         AND coalesce((SELECT t.pay_date FROM public.lwb_tally_payments t WHERE k.src = 'PAYMENT' AND t.id = k.id), k.book_date)
+                             + CASE WHEN k.mode = 'CHEQUE' THEN 10 WHEN k.mode = 'UPI' THEN 0 ELSE 1 END);
+$fn$;
+
+-- Possible double entry of a waiting bank payment: the party already has this payment in the ERP, or another
+-- person entered the same party + amount (paid within a day) as a waiting bank payment too.
+CREATE OR REPLACE FUNCTION public.lwb_payment_claim_twice(p_id uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE v jsonb;
+BEGIN
+  IF to_regclass('public.lwb_payment_claims') IS NULL THEN RETURN '[]'::jsonb; END IF;
+  EXECUTE $q$
+    SELECT public.lwb_payment_claim_same($1) || coalesce((
+      SELECT jsonb_agg(jsonb_build_object('date', o.pay_date, 'mode', o.mode, 'by', u.full_name, 'at', o.created_at, 'waiting', true) ORDER BY o.created_at)
+      FROM public.lwb_payment_claims c
+      JOIN public.lwb_payment_claims o ON o.id <> c.id AND o.status = 'PENDING' AND o.amount = c.amount
+           AND o.pay_date BETWEEN c.pay_date - 1 AND c.pay_date + 1 AND o.created_by IS DISTINCT FROM c.created_by
+           AND public.lwb_party_key(o.party) = public.lwb_party_key(c.party)
+      LEFT JOIN public.user_profiles u ON u.id = o.created_by
+      WHERE c.id = $1), '[]'::jsonb) $q$ INTO v USING p_id;
+  RETURN v;
+END;
+$fn$;
+
+-- Money came by another mode: one waiting payment, no line of its own mode, exactly one open line of the same
+-- amount of the other kind (UPI <-> NEFT / RTGS / IMPS) in that kind's window, and nothing else wants that line.
+CREATE OR REPLACE FUNCTION public.lwb_bank_claim_mode_hints(p_bank bigint)
+RETURNS TABLE(claim_id uuid, line_id uuid, kind text, bank_id bigint, txn_date date, narration text)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+BEGIN
+  IF to_regclass('public.lwb_payment_claims') IS NULL THEN RETURN; END IF;
+  RETURN QUERY EXECUTE $q$
+    WITH w AS (SELECT * FROM public.lwb_bank_claim_windows()),
+    k AS (SELECT c.id, c.mode, c.amount, c.pay_date, c.bank_id FROM public.lwb_payment_claims c JOIN w ON w.id = c.id
+          WHERE NOT EXISTS (SELECT 1 FROM public.lwb_bank_stmt_lines s WHERE s.status = 'OPEN' AND s.credit = c.amount
+                              AND s.txn_date BETWEEN w.d1 AND w.d2 AND s.bank_id = coalesce(c.bank_id, $1, s.bank_id)
+                              AND public.lwb_bank_mode_fits(c.mode, s.narration))),
+    m AS (SELECT k.id AS kid, s.id AS sid, public.lwb_bank_line_kind(s.narration) AS kind, s.bank_id, s.txn_date, s.narration, s.credit
+          FROM k JOIN public.lwb_bank_stmt_lines s ON s.status = 'OPEN' AND s.credit = k.amount
+           AND s.bank_id = coalesce(k.bank_id, $1, s.bank_id)
+           AND public.lwb_bank_line_kind(s.narration) IN ('UPI','BANK') AND public.lwb_bank_line_kind(s.narration) <> k.mode
+           AND s.txn_date BETWEEN k.pay_date AND k.pay_date + CASE WHEN public.lwb_bank_line_kind(s.narration) = 'UPI' THEN 0 ELSE 1 END)
+    SELECT m.kid, m.sid, m.kind, m.bank_id, m.txn_date, m.narration FROM m
+    WHERE (SELECT count(*) FROM m x WHERE x.kid = m.kid) = 1 AND (SELECT count(*) FROM m x WHERE x.sid = m.sid) = 1
+      AND NOT EXISTS (SELECT 1 FROM w WHERE w.id <> m.kid AND w.amount = m.credit AND m.txn_date BETWEEN w.d1 AND w.d2
+                        AND public.lwb_bank_mode_fits(w.mode, m.narration))
+      AND public.lwb_payment_claim_twice(m.kid) = '[]'::jsonb
+      AND NOT public.lwb_bank_line_entry_waits(m.sid) $q$ USING p_bank;
+END;
+$fn$;
+
 CREATE OR REPLACE FUNCTION public.lwb_bank_claim_auto_do(p_bank bigint)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
-DECLARE c record; v_line record; v_n int; r jsonb; v_pay uuid; v_m jsonb; v_done int := 0; v_amt numeric := 0; v_err jsonb := '[]'::jsonb;
+DECLARE g record; h record; i int; r jsonb; v_pay uuid; v_line record; v_c record; v_sids uuid[]; v_n int;
+        v_done int := 0; v_amt numeric := 0; v_gd int; v_ga numeric; v_err jsonb := '[]'::jsonb; v_told int := 0;
 BEGIN
   IF to_regclass('public.lwb_payment_claims') IS NULL
      OR to_regprocedure('public.lwb_payment_claim_decide(uuid,boolean,bigint,text,boolean)') IS NULL THEN
     RETURN jsonb_build_object('done', 0, 'skipped', 'no bank payment entries');
   END IF;
-  FOR c IN EXECUTE $q$
-      SELECT k.id, k.party, k.mode, k.amount, k.pay_date, k.bank_id, k.created_by,
-             k.pay_date + CASE WHEN k.mode = 'CHEQUE' THEN 10 WHEN k.mode = 'UPI' THEN 0 ELSE 1 END AS last_day
-      FROM public.lwb_payment_claims k
-      WHERE k.status = 'PENDING' AND k.pay_date >= (now() AT TIME ZONE 'Asia/Kolkata')::date - 60
-        AND k.created_by IS DISTINCT FROM auth.uid()
-      ORDER BY k.pay_date, k.created_at $q$ LOOP
-    SELECT count(*) INTO v_n FROM public.lwb_bank_stmt_lines s
-    WHERE s.status = 'OPEN' AND s.credit = c.amount AND s.txn_date BETWEEN c.pay_date AND c.last_day
-      AND s.bank_id = coalesce(c.bank_id, p_bank, s.bank_id) AND public.lwb_bank_mode_fits(c.mode, s.narration);
-    CONTINUE WHEN v_n <> 1;
-    SELECT s.id, s.bank_id, s.txn_date, s.narration INTO v_line FROM public.lwb_bank_stmt_lines s
-    WHERE s.status = 'OPEN' AND s.credit = c.amount AND s.txn_date BETWEEN c.pay_date AND c.last_day
-      AND s.bank_id = coalesce(c.bank_id, p_bank, s.bank_id) AND public.lwb_bank_mode_fits(c.mode, s.narration);
-    -- the line could be another waiting payment, or an entry Accounts already made: then a person decides
-    EXECUTE $q$ SELECT count(*) FROM public.lwb_payment_claims k
-      WHERE k.status = 'PENDING' AND k.id <> $1 AND k.amount = $2
-        AND $3 BETWEEN k.pay_date AND k.pay_date + CASE WHEN k.mode = 'CHEQUE' THEN 10 WHEN k.mode = 'UPI' THEN 0 ELSE 1 END
-        AND public.lwb_bank_mode_fits(k.mode, $4) $q$ INTO v_n USING c.id, c.amount, v_line.txn_date, v_line.narration;
+  -- groups: waiting payments that fit exactly the same open lines, as many payments as lines, and no other
+  -- waiting payment fits any of those lines
+  FOR g IN EXECUTE $q$
+      WITH w AS (SELECT * FROM public.lwb_bank_claim_windows()),
+      kl AS (SELECT w.id AS kid, s.id AS sid FROM w JOIN public.lwb_payment_claims c ON c.id = w.id
+             JOIN public.lwb_bank_stmt_lines s ON s.status = 'OPEN' AND s.credit = w.amount AND s.txn_date BETWEEN w.d1 AND w.d2
+              AND s.bank_id = coalesce(c.bank_id, $1, s.bank_id) AND public.lwb_bank_mode_fits(w.mode, s.narration)),
+      ks AS (SELECT kl.kid, array_agg(kl.sid ORDER BY kl.sid) AS sids FROM kl GROUP BY kl.kid),
+      grp AS (SELECT ks.sids, array_agg(ks.kid ORDER BY c.created_at, c.id) AS kids
+              FROM ks JOIN public.lwb_payment_claims c ON c.id = ks.kid GROUP BY ks.sids)
+      SELECT grp.sids, grp.kids FROM grp
+      WHERE cardinality(grp.kids) = cardinality(grp.sids)
+        AND NOT EXISTS (SELECT 1 FROM kl WHERE kl.sid = ANY(grp.sids) AND NOT (kl.kid = ANY(grp.kids))) $q$ USING p_bank LOOP
+    -- my own entry: another person checks it
+    EXECUTE 'SELECT count(*) FROM public.lwb_payment_claims c WHERE c.id = ANY($1) AND c.created_by = auth.uid()' INTO v_n USING g.kids;
     CONTINUE WHEN v_n > 0;
-    SELECT count(*) INTO v_n FROM public.lwb_bank_candidates(v_line.bank_id, v_line.txn_date - 40) k
-    WHERE k.dir = 'C' AND k.need AND k.amount = c.amount
-      AND v_line.txn_date BETWEEN coalesce((SELECT t.pay_date FROM public.lwb_tally_payments t WHERE k.src = 'PAYMENT' AND t.id = k.id), k.book_date)
-                              AND coalesce((SELECT t.pay_date FROM public.lwb_tally_payments t WHERE k.src = 'PAYMENT' AND t.id = k.id), k.book_date)
-                                  + CASE WHEN k.mode = 'CHEQUE' THEN 10 WHEN k.mode = 'UPI' THEN 0 ELSE 1 END;
-    CONTINUE WHEN v_n > 0;
-    BEGIN
-      EXECUTE 'SELECT public.lwb_payment_claim_decide($1, true, $2, $3, false)' INTO r
-        USING c.id, v_line.bank_id, 'Found in bank statement ' || to_char(v_line.txn_date, 'DD/MM');
-      SELECT t.id INTO v_pay FROM public.lwb_tally_payments t
-      WHERE t.receipt_id = (r->'receipt'->>'receipt_id')::uuid AND t.cancelled_at IS NULL AND t.amount = c.amount LIMIT 1;
-      IF v_pay IS NOT NULL THEN
-        v_m := public.lwb_bank_reco_apply_do(jsonb_build_array(jsonb_build_object('src', 'PAYMENT', 'id', v_pay, 'lines', jsonb_build_array(v_line.id))));
-      END IF;
-      v_done := v_done + 1; v_amt := v_amt + c.amount;
+    -- count once: a possible double entry is never confirmed by itself
+    CONTINUE WHEN EXISTS (SELECT 1 FROM unnest(g.kids) x(id) WHERE public.lwb_payment_claim_twice(x.id) <> '[]'::jsonb);
+    -- an entry Accounts already made may be the money of one of these lines: then a person decides
+    CONTINUE WHEN EXISTS (SELECT 1 FROM unnest(g.sids) x(id) WHERE public.lwb_bank_line_entry_waits(x.id));
+    SELECT array_agg(s.id ORDER BY s.txn_date, s.seq, s.id) INTO v_sids FROM public.lwb_bank_stmt_lines s WHERE s.id = ANY(g.sids);
+    v_gd := 0; v_ga := 0;
+    BEGIN   -- all of the group or none
+      FOR i IN 1 .. cardinality(g.kids) LOOP
+        SELECT s.id, s.bank_id, s.txn_date INTO v_line FROM public.lwb_bank_stmt_lines s WHERE s.id = v_sids[i];
+        -- the ones before in this group are now payments of the same amount: not a double entry (checked above)
+        EXECUTE 'SELECT public.lwb_payment_claim_decide($1, true, $2, $3, $4)' INTO r
+          USING g.kids[i], v_line.bank_id, 'Found in bank statement ' || to_char(v_line.txn_date, 'DD/MM')
+                || CASE WHEN cardinality(g.kids) > 1 THEN ' (' || cardinality(g.kids) || ' of this amount, all found)' ELSE '' END, i > 1;
+        SELECT t.id INTO v_pay FROM public.lwb_tally_payments t
+        WHERE t.receipt_id = (r->'receipt'->>'receipt_id')::uuid AND t.cancelled_at IS NULL AND t.amount = (r->>'amount')::numeric LIMIT 1;
+        IF v_pay IS NOT NULL THEN
+          PERFORM public.lwb_bank_reco_apply_do(jsonb_build_array(jsonb_build_object('src', 'PAYMENT', 'id', v_pay, 'lines', jsonb_build_array(v_line.id))));
+        END IF;
+        v_gd := v_gd + 1; v_ga := v_ga + (r->>'amount')::numeric;
+      END LOOP;
+      v_done := v_done + v_gd; v_amt := v_amt + v_ga;
     EXCEPTION WHEN others THEN
-      v_err := v_err || jsonb_build_array(jsonb_build_object('party', c.party, 'amount', c.amount, 'error', SQLERRM));
+      v_err := v_err || jsonb_build_array(jsonb_build_object('claims', to_jsonb(g.kids), 'error', SQLERRM));
     END;
   END LOOP;
-  RETURN jsonb_build_object('done', v_done, 'amount', v_amt, 'errors', v_err);
+  -- another mode: tell the one who entered it, once
+  FOR h IN SELECT * FROM public.lwb_bank_claim_mode_hints(p_bank) LOOP
+    INSERT INTO public.lwb_payment_claim_mode_told(claim_id, line_id) VALUES (h.claim_id, h.line_id) ON CONFLICT (claim_id) DO NOTHING;
+    CONTINUE WHEN NOT FOUND;
+    EXECUTE 'SELECT c.party, c.amount, c.mode, c.created_by FROM public.lwb_payment_claims c WHERE c.id = $1' INTO v_c USING h.claim_id;
+    PERFORM public.lwb_task_notify(v_c.created_by, 'Change the payment mode: ' || v_c.party,
+      '₹' || to_char(v_c.amount, 'FM99,99,99,990') || ' is in the bank statement of ' || to_char(h.txn_date, 'DD/MM') || ' as '
+        || CASE h.kind WHEN 'UPI' THEN 'UPI' ELSE 'NEFT / RTGS' END || ', but you entered '
+        || CASE v_c.mode WHEN 'UPI' THEN 'UPI' ELSE 'NEFT / RTGS' END || '. Open Bank payments and press "Change to '
+        || CASE h.kind WHEN 'UPI' THEN 'UPI' ELSE 'NEFT / RTGS' END || '". It is then confirmed by itself.', 'PAYMENT_CLAIM_MODE');
+    v_told := v_told + 1;
+  END LOOP;
+  RETURN jsonb_build_object('done', v_done, 'amount', v_amt, 'errors', v_err, 'mode_told', v_told);
 END;
 $fn$;
-REVOKE ALL ON FUNCTION public.lwb_bank_claim_auto_do(bigint) FROM PUBLIC, anon, authenticated;
+
+-- Bank payments page: the waiting payments whose money came by another mode (own ones for a Sales Head, all for
+-- those who check), with the line.
+CREATE OR REPLACE FUNCTION public.lwb_payment_claim_hints()
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE v_check boolean; v jsonb;
+BEGIN
+  IF to_regclass('public.lwb_payment_claims') IS NULL THEN RETURN '[]'::jsonb; END IF;
+  v_check := public.lwb_payment_claim_can('check');
+  IF NOT v_check AND NOT public.lwb_payment_claim_can('enter') THEN RAISE EXCEPTION 'Sales Head, Accounts, Cashier or Admin only'; END IF;
+  EXECUTE $q$
+    SELECT coalesce(jsonb_agg(jsonb_build_object('id', h.claim_id, 'mode', h.kind, 'date', h.txn_date, 'bank', b.name, 'text', left(h.narration, 90))), '[]'::jsonb)
+    FROM public.lwb_bank_claim_mode_hints(NULL) h
+    JOIN public.lwb_payment_claims c ON c.id = h.claim_id
+    LEFT JOIN public.lwb_acc_banks b ON b.id = h.bank_id
+    WHERE $1 OR c.created_by = auth.uid() $q$ INTO v USING v_check;
+  RETURN v;
+END;
+$fn$;
+
+-- Change the mode of a waiting bank payment (the one who entered it, or those who check). The statement is then
+-- checked again at once, so a payment that now fits is confirmed by itself (as the 10-minute check would, by Admin).
+CREATE OR REPLACE FUNCTION public.lwb_payment_claim_set_mode(p_id uuid, p_mode text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE v_mode text := upper(btrim(coalesce(p_mode,''))); c record; v_by text; v_admin uuid; v_old text := current_setting('request.jwt.claim.sub', true);
+        v_st text; v_auto jsonb;
+BEGIN
+  IF to_regclass('public.lwb_payment_claims') IS NULL THEN RAISE EXCEPTION 'Bank payments are not set up'; END IF;
+  IF v_mode NOT IN ('UPI','BANK') THEN RAISE EXCEPTION 'Only UPI or NEFT / RTGS'; END IF;
+  EXECUTE 'SELECT c.id, c.mode, c.status, c.created_by FROM public.lwb_payment_claims c WHERE c.id = $1 FOR UPDATE' INTO c USING p_id;
+  IF c.id IS NULL THEN RAISE EXCEPTION 'Entry not found'; END IF;
+  IF c.status <> 'PENDING' THEN RAISE EXCEPTION 'Already checked: this entry is not waiting any more'; END IF;
+  IF NOT ((c.created_by = auth.uid() AND public.lwb_payment_claim_can('enter')) OR public.lwb_payment_claim_can('check')) THEN
+    RAISE EXCEPTION 'Only the one who entered it, Accounts or the cashier can change the mode';
+  END IF;
+  IF c.mode = v_mode THEN RETURN jsonb_build_object('mode', v_mode, 'status', 'PENDING'); END IF;
+  SELECT coalesce(nullif(btrim(u.full_name),''), 'staff') INTO v_by FROM public.user_profiles u WHERE u.id = auth.uid();
+  EXECUTE $q$ UPDATE public.lwb_payment_claims SET mode = $2,
+      note = left(concat_ws(' · ', note, 'Mode ' || CASE $3 WHEN 'UPI' THEN 'UPI' ELSE 'NEFT / RTGS' END || ' changed to '
+             || CASE $2 WHEN 'UPI' THEN 'UPI' ELSE 'NEFT / RTGS' END || ' by ' || $4), 200)
+    WHERE id = $1 $q$ USING p_id, v_mode, c.mode, coalesce(v_by, 'staff');
+  SELECT p.id INTO v_admin FROM public.user_profiles p WHERE p.active AND lower(btrim(p.role)) = 'admin'
+  ORDER BY (p.full_name ILIKE '%mohit%') DESC, p.full_name LIMIT 1;
+  IF v_admin IS NOT NULL THEN
+    PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
+    BEGIN v_auto := public.lwb_bank_claim_auto_do(NULL); EXCEPTION WHEN others THEN v_auto := jsonb_build_object('error', SQLERRM); END;
+    PERFORM set_config('request.jwt.claim.sub', coalesce(v_old, ''), true);
+  END IF;
+  EXECUTE 'SELECT status FROM public.lwb_payment_claims WHERE id = $1' INTO v_st USING p_id;
+  RETURN jsonb_build_object('mode', v_mode, 'status', v_st);
+END;
+$fn$;
+
+-- Same payment entered twice (Mohit, 28 Dec 2026): before a payment is saved, the same party + amount already in
+-- the ERP for that paid day (any mode, by anyone; a payment split over modes counts as its total), or waiting as a
+-- bank payment. The page asks "is this a second payment?" first.
+CREATE OR REPLACE FUNCTION public.lwb_pay_same_day(p_party text, p_amount numeric, p_date date)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+DECLARE v_key text; v jsonb;
+BEGIN
+  IF NOT coalesce(public.lwb_tally_staff() OR public.lwb_acc_cashier(), false)
+     AND NOT EXISTS (SELECT 1 FROM public.user_profiles p WHERE p.id = auth.uid() AND p.active AND lower(btrim(p.role)) IN ('manager','admin','accounts','cashier')) THEN
+    RAISE EXCEPTION 'Not allowed';
+  END IF;
+  IF p_amount IS NULL OR p_amount <= 0 OR p_date IS NULL OR btrim(coalesce(p_party,'')) = '' THEN RETURN '[]'::jsonb; END IF;
+  v_key := public.lwb_party_key(public.lwb_party_parent(p_party));
+  SELECT coalesce(jsonb_agg(x.j ORDER BY x.at), '[]'::jsonb) INTO v FROM (
+    SELECT jsonb_build_object('what', 'payment', 'mode', string_agg(DISTINCT p.mode, ' + '), 'amount', sum(p.amount),
+             'by', max(u.full_name), 'at', min(p.created_at)) AS j, min(p.created_at) AS at
+    FROM public.lwb_tally_payments p
+    LEFT JOIN public.orders o ON o.id = p.order_id
+    LEFT JOIN public.user_profiles u ON u.id = p.created_by
+    WHERE p.cancelled_at IS NULL AND p.pay_date = p_date
+      AND public.lwb_party_key(public.lwb_party_parent(coalesce(p.party, o.customer_name::text))) = v_key
+    GROUP BY coalesce(p.receipt_id, p.id)
+    HAVING sum(p.amount) = round(p_amount, 2) OR bool_or(p.amount = round(p_amount, 2))) x;
+  IF to_regclass('public.lwb_payment_claims') IS NOT NULL THEN
+    EXECUTE $q$
+      SELECT $1 || coalesce(jsonb_agg(jsonb_build_object('what', 'waiting', 'mode', c.mode, 'amount', c.amount, 'by', u.full_name, 'at', c.created_at) ORDER BY c.created_at), '[]'::jsonb)
+      FROM public.lwb_payment_claims c LEFT JOIN public.user_profiles u ON u.id = c.created_by
+      WHERE c.status = 'PENDING' AND c.amount = round($2, 2) AND c.pay_date = $3 AND public.lwb_party_key(c.party) = $4 $q$
+      INTO v USING v, p_amount, p_date, v_key;
+  END IF;
+  RETURN v;
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.lwb_bank_claim_windows(), public.lwb_bank_line_entry_waits(uuid), public.lwb_payment_claim_twice(uuid),
+  public.lwb_bank_claim_mode_hints(bigint), public.lwb_bank_claim_auto_do(bigint) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.lwb_payment_claim_hints(), public.lwb_payment_claim_set_mode(uuid, text), public.lwb_pay_same_day(text, numeric, date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.lwb_payment_claim_hints(), public.lwb_payment_claim_set_mode(uuid, text), public.lwb_pay_same_day(text, numeric, date) TO authenticated;
 
 -- Before booking a bank line by hand (Mohit, 25 Dec 2026: the statement only checks what staff entered, it
 -- must never make the same payment twice): ERP entries of the same amount from 7 days before to 3 days

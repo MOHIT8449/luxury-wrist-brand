@@ -282,3 +282,24 @@ test('never guess (25 Dec 2026): two parties, one amount, one day = check by han
  assert.deepEqual(await one('select public.lwb_bank_line_twins($1)',[nil.id]),[]);
  await as('manager');await assert.rejects(one('select public.lwb_bank_line_twins($1)',[nil.id]),/Accounts or Admin only/);
 });
+
+test('all found (28 Dec 2026): three parties, one amount, one day, three lines = all three done; three entries and two lines = all wait',async()=>{
+ const P3=['GROUP PARTY ONE','GROUP PARTY TWO','GROUP PARTY THREE'];
+ for(const p of P3)await db.query("insert into lwb_customer_master values($1)",[p]);
+ await as('accounts');
+ for(const p of P3)await one('select public.lwb_party_receive($1,$2,$3::jsonb,null,null)',[p,D(2),JSON.stringify([{mode:'UPI',amount:31000}])]);
+ await as('admin');
+ await imp([row(2,'UPI/701/UPI/XX71@oksbi/SBI/A',31000),row(2,'UPI/702/UPI/XX72@ybl/HDFC/B',31000)]);
+ await as('admin');
+ let d=await preview(bank);
+ assert.ok(d.proposals.filter(p=>P3.includes(p.party)).every(p=>p.clear===false),'two lines for three entries');
+ let r=await one('select public.lwb_bank_reco_auto($1)',[bank]);
+ assert.equal((await dash()).pending.filter(p=>P3.includes(p.party)).length,3,'all three wait');
+ await imp([row(2,'UPI/703/UPI/XX73@ibl/BOB/C',31000)]);
+ d=await preview(bank);
+ const g=d.proposals.filter(p=>P3.includes(p.party));
+ assert.equal(g.length,3);assert.ok(g.every(p=>p.clear===true),'three lines for three entries');
+ assert.equal(new Set(g.map(p=>p.lines[0].id)).size,3,'one line each');
+ r=await one('select public.lwb_bank_reco_auto($1)',[bank]);
+ assert.equal((await dash()).pending.filter(p=>P3.includes(p.party)).length,0,'all three done');
+});

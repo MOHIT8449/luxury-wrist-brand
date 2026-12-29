@@ -44,28 +44,6 @@
   // act kind: ok (green, does it here), no (red), go (opens the page). run(c, item, fieldValue, ui).
   // many:true = this act is also run by "Approve selected" (no confirm per item; one confirm for all).
   const SECTIONS=[
-    {key:"rate",icon:"₹",title:"Low rate approval",sub:"Rate below minimum",roles:["admin"],page:"warehouse-orders.html",
-     async load(c){
-       const rows=(await rpc(c,"lwb_rate_waiting"))||[];
-       const items=rows.filter(r=>r.can_approve).map(r=>{
-         const lines=(r.lines||[]),val=sum(lines,l=>num(l.qty)*num(l.rate));
-         return {id:r.order_id,orderId:r.order_id,person:r.sales_person,ref:r.order_no,party:r.party,amount:val,when:r.requested_at,
-           // Mohit (17 Nov 2026): show the difference too, per unit and in ₹ for the qty, so a low rate is easy to track.
-           lines:lines.filter(l=>l.min_rate!=null&&num(l.rate)<num(l.min_rate)).map(l=>{const dm=r2(num(l.rate)-num(l.min_rate));
-             return l.sku+" · Rate ₹"+num(l.rate)+" · Min ₹"+num(l.min_rate)+" · Diff "+pu(dm)+" × "+num(l.qty)+" = "+(dm<0?"−":"")+inr(Math.round(Math.abs(dm)*num(l.qty)))}),
-           // The same, as parts the list shows as highlighted badges (Mohit, 17 Nov 2026: highlight what I act on).
-           rl:lines.filter(l=>l.min_rate!=null&&num(l.rate)<num(l.min_rate)).map(l=>({sku:l.sku,qty:num(l.qty),rate:num(l.rate),min:num(l.min_rate),diff:r2(num(l.rate)-num(l.min_rate)),loss:Math.round((num(l.min_rate)-num(l.rate))*num(l.qty))})),
-           meta:[r.brand,r.sales_person&&"By "+r.sales_person,r.slip?"Goods already sent":"",r.note].filter(Boolean),
-           detail:{info:[["Sales person",r.sales_person],["PO date",dmy(r.order_date)],["Brand",r.brand],["Type",r.slip?"PO (goods already sent)":"PO"],["Transport",r.transportation],["Driver",r.driver_name],["Vehicle",r.vehicle_no],["Note",r.note]],
-             why:"Rate is below the minimum on "+lines.filter(l=>l.min_rate!=null&&num(l.rate)<num(l.min_rate)).length+" of "+lines.length+" items",
-             rows:lines.map(l=>({sku:l.sku,qty:num(l.qty),rate:num(l.rate),min:l.min_rate==null?null:num(l.min_rate),landing:l.landing==null?null:num(l.landing),flag:l.min_rate!=null&&num(l.rate)<num(l.min_rate)}))},
-           acts:[{t:"✓ Approve rate",kind:"ok",view:true,many:true,confirm:"Approve the rate of "+r.order_no+"?\n\n"+(r.slip?"The slip is made and goes to Accounts.":"The PO is approved and goes on for transport."),
-                  done:"Rate approved.",doneNote:v=>v&&v.already?"PO was already "+(v.status||"loaded")+", so only the rate OK is saved.":r.slip?"Slip is made and sent to Accounts.":"PO is approved and goes on for transport.",
-                  run:c2=>rpc(c2,"lwb_rate_approve",{p_order_id:r.order_id})},
-                 {t:"Open PO",kind:"go",href:"warehouse-orders.html?rate="+encodeURIComponent(r.order_id)}]};
-       });
-       return {items,amount:sum(items,i=>i.amount)};
-     }},
     {key:"market",icon:"⚠",title:"Market order check",sub:"Low margin",roles:["admin","manager"],page:"warehouse-orders.html",
      async load(c,ctx){
        if(!ctx.bells)return null;
@@ -295,9 +273,6 @@
     if(need.length){try{const r=await c.from("orders").select("id,order_no,customer_name,total_amount").in("id",need.slice(0,200));(r.data||[]).forEach(o=>ctx.orders.set(o.id,o))}catch(e){}}
     const res=await Promise.all(list.map(s=>s.load(c,ctx).then(r=>r,e=>({err:errText(e)}))));
     let out=list.map((s,i)=>res[i]&&!res[i].err?Object.assign({},s,res[i],{count:res[i].items.length}):null).filter(Boolean);
-    // A PO waiting for the Admin rate OK is counted there, not again as a new PO.
-    const rate=out.find(s=>s.key==="rate"),po=out.find(s=>s.key==="po");
-    if(rate&&po){const ids=new Set(rate.items.map(i=>i.id));po.items=po.items.filter(i=>!ids.has(i.id));po.count=po.items.length;po.amount=sum(po.items,i=>i.amount)}
     try{await tag(c,out,ctx)}catch(e){}
     return out;
   }

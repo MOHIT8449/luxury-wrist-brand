@@ -158,7 +158,8 @@
     b.classList.toggle("many",hideRet);
     const six=A.length>5&&!hideRet,SHORT=six?{pay:"Pay",DEPOSIT:"Bank"}:{};   // six in one phone row: shorter words
     b.classList.toggle("six",six);
-    b.innerHTML=A.map(([a,i,l,s])=>'<button type="button" data-hub-a="'+a+'"><em>'+i+'</em><span class="l">'+l+'</span><span class="s">'+(SHORT[a]||s)+'</span></button>').join("")}
+    b.innerHTML=A.map(([a,i,l,s])=>'<button type="button" data-hub-a="'+a+'"><em>'+i+'</em><span class="l">'+l+'</span><span class="s">'+(SHORT[a]||s)+'</span></button>').join("");
+    if(window.LWBCashOut)LWBCashOut.icon()}   // Out for delivery button (cash-out.js)
   // pay is on both halves; cash entries / Close Day on the cash half; Return on the billing half
   function act(a){
     // Cashier: Sales Return has its own page, Accounts verify it there (Mohit, 25 Dec 2026)

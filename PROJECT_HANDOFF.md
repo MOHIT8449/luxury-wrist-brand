@@ -1,5 +1,80 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Rajnigandha: the Godown Manager picks POs and marks them Loaded (28 Dec 2026)
+
+- Mohit: 38 Rajnigandha POs stood in Assigned. Since "runs exactly like Coca-Cola" they need Loading, but Transport was given with the Sales Head's own name as Godown Manager, so no Godown Manager saw them and the Sales Head may not load. Mohit: the Godown Manager can pick them and mark Loaded; set it for Rajnigandha.
+- `lwb_self_load_setup.sql`: `lwb_companies.self_load` (ON for RAJNIGANDHA), `lwb_self_load_orders()`, `lwb_self_load_take(ids)`, `lwb_self_load(ids, from)` (approved quantity, all or none, name of who pressed; the busy-vehicle rule stays). `lwb_my_verify_queue` counts them. Other brands unchanged.
+- `loading-dispatch.html`: tick boxes + bar (shutter, Loaded) for a Godown Manager. One PO opened with Verify Loading works too (less quantity, photo). Loaded together asks for no vehicle photo. `role-dashboard.js`: they are in the Load tile.
+- Same day, data: 23 of the 38 marked Delivered on the live database after Mohit's yes (payment of the same amount had come; note on each mark). 15 left: 14 to ask, and LXY-01625 (live self pickup).
+- Rajnigandha SKUs never had a godown count, so live stock does not go down when they are loaded (`lwb_count_load_out` starts at a count).
+- Tests: `tests/self-load` (`SHOTS=<folder>` saves pictures). Screenshots: `screenshots/self-load/`.
+
+## Bank payments: another mode, all-found groups, same payment counted once (28 Dec 2026)
+
+- Mohit: (1) entered UPI but the bank has NEFT = popup to whoever entered it to change the mode; (2) three parties pay ₹25,000 the same day and three lines came = confirm all three, two lines for three entries = all wait; (3) the same payment entered by two people counts once, and entering an amount already entered that day asks first.
+- `lwb_bank_reco_setup.sql`:
+  - `lwb_bank_claim_auto_do` now works on groups: waiting bank payments (`lwb_payment_claims`) that fit exactly the same open lines, as many payments as lines, no other waiting payment or ERP entry (`lwb_bank_line_entry_waits`) fits them, none is a possible double entry (`lwb_payment_claim_twice` = `lwb_payment_claim_same` + another person's waiting entry of the same party + amount within a day), none is the runner's own. All of a group or none (one subtransaction). Old one-line rule = group of one.
+  - Another mode: `lwb_bank_claim_mode_hints` (one payment, no line of its own mode, exactly one line of the other kind in that kind's window, nothing else wants it). The creator gets bell `PAYMENT_CLAIM_MODE` once (`lwb_payment_claim_mode_told`). `lwb_payment_claim_hints()` for the page, `lwb_payment_claim_set_mode(id, mode)` (creator or checker; note keeps "Mode X changed to Y by …"; then runs the claim auto as Admin, so it is confirmed at once).
+  - Staff entries (`lwb_bank_reco_scan` part B): `clear` also for a full group of different parties (same lines, as many entries as lines), and never while a waiting bank payment (`lwb_bank_claim_windows`) fits the line.
+  - `lwb_pay_same_day(party, amount, date)`: payments of that party + amount on that paid day (a receipt split over modes counts as its total) and waiting bank payments.
+- Pages: `bank-payments.html` (🔁 hint + Change to NEFT / UPI button, ⚠ Double entry? line, "Already entered" popup before sending), `party-pay.js` (`LWBPartyPay.sameDay`, before saving a Party payment; `noSame` skips), `tally-payment.js` (bill payment), `erp-operations-notifications.js` (bell type).
+- Tests: `tests/payment-claim` test 14, `tests/bank-statement/bank-reco.test.mjs` test 8. Screenshots: `screenshots/bank-mode-group-twice/`.
+
+## Viha margin when the party pays before loading (28 Dec 2026)
+
+- A Viha PO paid before loading: the bill was closed, but the margin (loaded cases x gap) was 0 at that time and stayed in the party's advance, shown as due and advance together.
+- `lwb_viha_late_margin_fix.sql` changes `lwb_viha_sync_trg()`: when margin is left on the PO, `lwb_viha_apply` runs after loading. Run again after `lwb_viha_billing_setup.sql`.
+- Test: last one in `tests/viha-billing`.
+
+## Low rate: only a highlight, no Admin OK (28 Dec 2026)
+
+- Mohit (voice): a PO below the min rate must be made and approved as any other PO, only marked as sold at a low rate. LXY-01625 (Rajnigandha, 1 rupee below min) was stopped after "Rajnigandha runs exactly like Coca-Cola" went live the same day; from 21 Dec until then the Sales Head could approve such POs. This ends the 2 Nov Admin rate OK for every brand (Coca-Cola had no min rate set).
+- `lwb_rate_highlight_only_setup.sql`: `lwb_rate_po_route` / `lwb_rate_po_punch` do nothing, `lwb_rate_waiting` is always empty (40 old requests stop waiting, rows kept), a rate below min can be typed on an approved PO; once loading starts only Admin can lower a line below min, as before. If `lwb_cc_rate_limit_setup.sql` or `lwb_rajni_same_flow_setup.sql` runs again, run this after it.
+- `lwb_rate_low(ids)`: red **Low rate −₹** badge next to the party in PO / Sales (Admin, Sales Head), measured against the min rate of the day the PO was made. The ₹ Rate OK button and popup, the "Wait Admin ₹ OK" tag and Approvals > Low rate approval are removed. The red line in PO Entry and Order Review stays.
+- Tests: `tests/cc-rate-limit`, `tests/po-top-row/low-rate.test.mjs` (`SHOTS=<folder>` saves pictures).
+
+## Out for delivery button on the Accounts pages (28 Dec 2026)
+
+- Mohit (voice): the Cashier must see the Out for delivery button inside Accounts too, not go back to the Dashboard each time.
+- `accounts-dashboard.html` and `party-billing.html`: one more button inside `#hubActs`, right after Party payment, with the number still to update (`LWBCashOut.mount(#hubActs, client, role, {slim: true, onChange: load})`; `drawActs` in `acc-hub.js` calls `LWBCashOut.icon()` after each redraw). First built as a full width strip; Mohit wanted a button like Party payment, not a strip. Phone: 7 buttons = two rows of 4. Same people and list as on the Dashboard. Each PO line in the list shows its Tally bill number (`bill_no`), and the search finds it. A PO already delivered says "✓ Delivered" (was "delivered, money due"). It never opens by itself at 7 PM here; Hand over cash already stops until 0.
+- Old POs (Mohit, same day): goods already delivered when this went live are not asked, they are Delivered and the money is in Outstanding. `lwb_out_rule.closed_until` (set once on the first run), used in `lwb_out_day`. A PO delivered after that is asked Payment / Credit once. Fix, same day: a PO that only the driver marked Delivered is always asked, also before that time (LXY-01592, LXY-01610 had left the list without a payment); company vehicles use `marked_at` only.
+- `erp-shell.js`: `vaOn` was used in the live refresh block but defined in another one, so after each save `announce()` stopped with an error (since #1005): "Part of this page did not open", and other people's open pages did not refresh. Defined there too.
+
+## Party map: parties by taluka (28 Dec 2026)
+
+- Mohit: all shop locations are saved, so show which party is in which area.
+- `party-shops.html` > **Party map** tab (`#map`), code in `party-map.js`. No SQL: it uses the lists the page already loads, so a salesman sees his own parties only. Search and salesman filter work on it.
+- The area comes only from the saved location (point in boundary; up to 300 m outside a boundary = nearest area). It is never guessed from name, address or pin code. Everything else is under **Not on the map**; a location outside the ten talukas is under **Outside Surat district**. A location within 150 m of our godown gets a red tag. A driver's unconfirmed location counts as not saved, as in the rest of the page. Cash Sale is not a shop and is left out.
+- `assets/surat-talukas.json`: geoBoundaries.org IND ADM3 (2018), licence ODbL 1.0, keep the credit on the map. The source splits Surat City into 5 zones whose names do not match the real localities (Amroli shops fell in "Adajan"), so they are joined into one Surat City. Inside an area the list is grouped by the place in brackets in the party name. Street pictures (OpenStreetMap) load only when zoomed in; no party data is sent anywhere.
+- Menu name is now "Shop Location + Party Map" (same page, same access).
+- Test: `tests/party-shop-task/map-page.test.mjs`.
+
+## Sales Head Task: Outstanding, Sales, Vehicle, Driver + 8 PM report (28 Dec 2026)
+
+- Mohit (voice): Admin > Harsh Golakiya > the other Sales Heads and all salesmen; Harsh answers for every sale and reports to Admin. Then: four icons on one dashboard, a separate page for each; not called "My responsibility", it is the Task.
+- `sales-head.html` = the 4 icons + report; `?p=outstanding|sales|vehicle|driver` = the pages. `head-sales.js` = the same icons on the Dashboard (head only) and the menu flag `lwbHeadSales`. Admin opens it from Sales > Sales Head Task.
+- The head = the Sales Head with other Sales Heads under them in Team tree (`lwb_task_boss`, `lwb_payment_head()`); no name in code. Rows for Harsh: `lwb_task_tree_head_sales_setup.sql`. Without them the page says no head is set and nothing else runs.
+- `lwb_payment_head_setup.sql`. Outstanding: answers in `lwb_payment_follow` (PROMISE with date, PAID, BILL, NO_ANSWER; asked again on the date given, +1, +3, +1 days). To answer = due over Rs 1,000 and 15 days or more, or the date has come. A payment of what was due at the answer (Rs 500 / 2% short allowed) finishes it. Brand due = ledger company; a party in advance in one brand and due in the other shows under the brand.
+- Sales: `lwb_payment_head_sales(day)`, same rules as the evening WhatsApp report (person who took the order, not cancelled). Vehicle / Driver: `lwb_payment_head_move(day)` reads `lwb_vehicle_day`; own goods vehicles (not forklift, two wheeler) and own drivers are always listed; attendance from PagarGuru without salary. Reasons for no work: `lwb_payment_head_why`.
+- Rajnigandha SKUs have no weight in SKU Master, so those POs show 0 T with "Weight not set".
+- Report `lwb_payment_head_report`: Send to Admin, or by itself at 8 PM marked "Not sent by"; 10 AM reminder; neither on Sunday. Bells `PAYMENT_HEAD_*`.
+- `lwb_task_os_sync`: parties without a salesman go to the head's Collect payment task (19 parties, Rs 27.96 L were with Admin as "Set Sales Head").
+- RPC names start `lwb_payment_` so Payment hide covers them. Tests: `tests/payment-head` (`SHOTS=<folder>` saves pictures).
+
+## Tasks: own + own team only; small side card for everyone (28 Dec 2026)
+
+- Mohit (voice): a Sales Head saw everybody's tasks on the Dashboard. Each person sees only their own tasks and those of the team below; the Dashboard shows a small card at the side for everyone, as Admin has.
+- `lwb_task_team_scope_setup.sql` (run after `lwb_task_tree_setup.sql` and `lwb_task_work_setup.sql`; if one of them runs again, run this again). Team = Team tree "Reports to" (`lwb_task_boss`), else the salesman's Sales Head (`lwb_salesmen.head_id`), all levels down: `lwb_task_under`. Row access (`lwb_task_visible`), Task Center and the party lists on a task follow it. Only Admin sees all. A task you gave stays visible to you.
+- `lwb_task_tree_head_sales_setup.sql`: Mohit, same day: Admin > Harsh Golakiya > the other two Sales Heads (Vishal, Vinas) and all salesmen. Saved in the same Team tree, so this is the one place for "who is under whom" (`lwb_task_under(user, boss)`).
+- A person with no team set sees only their own. Accounts, Godown Managers and drivers are under nobody until Admin sets "Reports to" in Team tree. Parties with no salesman still show to every Sales Head.
+- `task-side.js`: opens on own tasks, tab "My team" only when there is a team; right column from 1000 px, one strip below that. Admin unchanged.
+- Tests: `tests/task-center/task-team-scope.test.mjs`, `side-card.test.mjs`.
+
+## Out for delivery: two buttons per PO, Payment or Credit (28 Dec 2026)
+
+- Mohit (voice): payment (half or full) or the party did not pay; keep two options. Replaces the "Vehicle back? Yes, back" step below.
+- `cash-out.js`, no SQL change: **Payment** opens the popup (any amount = Delivered). **Credit** on a PO still out asks once, then `lwb_pay_delivered(ids, null)` = Delivered + CREDIT; on a delivered / self pickup PO `lwb_out_answer(CREDIT)` as before. Already paid in full: one **Delivered** button (`lwb_out_back`). **Not back** is a small button in the vehicle header, reasons as before. Accounts sees only Payment.
+
 ## Out for delivery: "Vehicle back?" on every vehicle (28 Dec 2026)
 
 - Mohit (voice): the cashier must confirm for each vehicle that went out whether it is back, with a clear Mark Delivered button.
