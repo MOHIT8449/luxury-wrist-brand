@@ -6,6 +6,12 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Approve / Reject a rate request inside Order Review and the siren (29 Dec 2026)
+
+- `warehouse-orders.html`: an amber line with a waiting request has Approve, Reject and "Only this PO" (`decideAsk()`, Admin / Sales Head, `lwb_rate_ask_decide`, same as the Rate Requests popup). Other edits in the open PO stay.
+- Siren (`task-siren.js`): a "Lower rate asked" task shows "Approve / Reject" (popup with only that PO) in place of Done. Done had closed 51 such tasks with the rate undecided. `lwb_rate_ask_siren_setup.sql`: trigger `trg_lwb_rate_ask_task_guard` refuses DONE (siren, Tasks page) while the PO is pending / approved and a line waits; `lwb_rate_ask_decide` closes the task after the last line.
+- Test: `tests/rate-ask-keep`.
+
 ## Approved rate request = the party's rate, history, highlight (29 Dec 2026)
 
 - Mohit (voice): a rate asked by a salesman and approved must become that party's rate in the rate card and come by itself in the next order; a list of what was asked and approved; the product with a changed rate lightly highlighted when the PO is approved.
