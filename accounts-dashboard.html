@@ -2383,6 +2383,7 @@
       const qs=new URLSearchParams(location.search),nw=String(qs.get("new")||"").toUpperCase();
       // ?new=DEPOSIT / ?new=CLOSE come from the buttons of the billing half (acc-hub.js)
       if(D&&["IN","OUT","DEPOSIT"].includes(nw)){newEntry(nw,{company:qs.get("company")||""});history.replaceState(null,"",location.pathname+location.hash)}
+      else if(D&&qs.get("line"))showLine(D.lines.find(l=>l.id===qs.get("line")));   // Owner Control: one entry
       else if(D&&nw==="CLOSE"){closeDay();history.replaceState(null,"",location.pathname+location.hash)}
       else if(D&&nw==="PAY"){partyPay("",undefined,undefined,{po:qs.get("po")||""});history.replaceState(null,"",location.pathname+location.hash)}   // today's cashier: Dashboard button
     })();

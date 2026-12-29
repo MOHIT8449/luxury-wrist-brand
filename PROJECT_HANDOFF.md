@@ -3,6 +3,16 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Owner Control and Admin popups (29 Dec 2026)
+
+- Mohit: one page to see and work everything (sales, purchase, returns, ledger, outstanding, money in hand, expenses), and popups only for a new purchase vehicle, a new order, cash in / out and expense. Design approved by him in web view.
+- `owner-control.html` + `owner-control.js`, Admin only, top menu. Reads only. Same sources as Reports (orders, goods inward, `lwb_acc_dashboard`), Ledger & Outstanding (`LWBPartyPay`, `LWBLedgerRows`) and Money Overview (money with drivers). The ledger's opening row is worked back from the party balance, so its last balance always equals the outstanding.
+- Changes are made in the ERP's own page inside a frame over it (PO, purchase bill, ledger, cash book), so approvals, locks and bells stay. Closing it loads the numbers again. New link: `accounts-dashboard.html?tab=book&line=<id>` opens one cash entry.
+- `lwb_owner_popup_setup.sql`: kinds of notifications (`lwb_owner_popup_groups`, the only list), Admin's own switches (`lwb_owner_popup_get` / `_set`), new bells ACC_MONEY_IN / OUT / BANK / CANCEL and ACC_EXPENSE from `lwb_acc_entries` and cash receipts of `lwb_tally_payments`. A failed bell never stops the entry. The Admin who made the entry gets none.
+- Popup, sound and phone alert follow the switches for Admin only; every bell is still saved. If the function gives no answer, everything pops up as before.
+- NOTE: `lwb_push_enqueue` is now defined in this file. If `lwb_speed_push_skip_setup.sql`, `lwb_pay_hide_setup.sql` or `lwb_web_push_setup.sql` is applied again, apply this file after it.
+- Tests: `tests/owner-control`.
+
 ## Edit payment: change the party of a saved payment (29 Dec 2026)
 
 - Mohit: a cash payment was entered on a party with a similar name; Edit payment had no way to change the party.

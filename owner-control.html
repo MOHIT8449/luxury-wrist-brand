@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><script src="erp-fit.js"></script>
+  <title>Owner Control | Luxury Wrist Brand ERP</title>
+  <script src="erp-date.js"></script>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <script src="brand-filter.js"></script><script src="erp-period.js"></script>
+  <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
+  <link rel="stylesheet" href="sales.css">
+  <script src="erp-shell.js?v=20261219od"></script>
+  <script src="sales-common.js"></script>
+  <script src="party-pay.js?v=20261228d"></script>
+  <script src="ledger-rows.js"></script>
+  <script src="report-pdf.js"></script>
+  <script src="wa-share.js"></script>
+  <!-- Owner Control (Mohit, 29 Dec 2026): Admin sees sales, purchase, returns, expenses, outstanding, ledger and money in
+       hand on one page and works from it. Admin only. Same numbers as Reports, Ledger & Outstanding and Finance Home.
+       owner-control.js reads; every change is made in the ERP's own form, opened over this page, so its checks stay. -->
+  <style>
+    .oc{color:#102947;font-variant-numeric:tabular-nums}
+    .oc [hidden]{display:none!important}
+    .oc button,.oc input{font:inherit}
+    .oc-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+    .oc-head h1{margin:0;font-size:21px;font-weight:800}
+    .oc-head .when{color:#4d5f74;font-weight:600;font-size:13px}
+    .oc-head .g{flex:1}
+    .oc-b{min-height:36px;border-radius:7px;border:1px solid #c3cddb;background:#fff;color:#102947;font-weight:700!important;font-size:13px!important;padding:0 11px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+    .oc-b:hover{border-color:#102947}.oc-b:disabled{opacity:.5;cursor:default}
+    .oc-b.p{background:#102947;border-color:#102947;color:#fff}.oc-b.on{background:#ff6a13;border-color:#ff6a13;color:#102947}
+    .oc button:focus-visible,.oc input:focus-visible,.oc-dlg button:focus-visible{outline:2px solid #235695;outline-offset:2px}
+    .oc-tiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px;margin:0 0 10px}
+    .oc-t{text-align:left;cursor:pointer;border-radius:10px;padding:9px 13px;border:1px solid #dce1e8;background:#fff;color:#102947;min-width:0}
+    .oc-t:hover{border-color:#102947}
+    .oc-t span{display:block;font-weight:700;font-size:13px}.oc-t b{display:block;font-size:20px;font-weight:800;white-space:nowrap}
+    .oc-t small{display:block;font-size:12px;font-weight:600;color:#4d5f74;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .oc-t[aria-pressed=true]{background:#102947;border-color:#102947;color:#fff}.oc-t[aria-pressed=true] small{color:#d5dfeb}
+    .oc-card{background:#fff;border:1px solid #dce1e8;border-radius:10px;min-width:0}
+    .oc-bar{padding:8px 11px;display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 10px}
+    .oc-bar h2{margin:0 8px 0 2px;font-size:16px;font-weight:800}
+    .oc-bar .g{flex:1}
+    .oc-views,.oc-acts{display:flex;gap:6px;flex-wrap:wrap}
+    .oc-bar input{height:36px;box-sizing:border-box;width:190px;border:1px solid #c3cddb;border-radius:7px;padding:0 11px!important;color:#102947;min-width:0}
+    .oc-cols{display:grid;grid-template-columns:minmax(270px,1fr) minmax(0,2fr) minmax(250px,.95fr);gap:10px;align-items:start}
+    .oc-pane{max-height:calc(100vh - 265px);min-height:260px;overflow:auto}
+    .oc-pane h3{margin:0;padding:9px 12px;font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:8px}
+    .oc-pane h3 span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+    .oc-x{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px}
+    .oc .oc-x th{position:sticky;top:0;z-index:1;text-align:left;font-size:12px;font-weight:700;color:#4d5f74;background:#f2f4f7;padding:8px 11px;border-bottom:1px solid #dce1e8;white-space:nowrap}
+    .oc .oc-x td{padding:7px 11px;border-bottom:1px solid #e8edf3;vertical-align:top}
+    .oc .oc-x .n{text-align:right;white-space:nowrap}.oc-x .n b{font-weight:800}
+    .oc-x tbody tr{cursor:pointer}.oc-x tbody tr:hover td{background:#f7f9fc}.oc-x tbody tr.on td{background:#fff3eb}
+    .oc-x tbody tr.flat{cursor:default}
+    .oc .oc-x tfoot td{position:sticky;bottom:0;background:#f2f4f7;font-weight:800;border-bottom:0;border-top:1px solid #dce1e8}
+    #ocMid .oc-x td:first-child,#ocPop .oc-pane td:first-child{width:1%;white-space:nowrap}
+    .oc-x small{display:block;color:#4d5f74;font-size:12px;font-weight:500}
+    .oc .oc-lk{border:0;background:none;padding:0!important;min-height:0!important;margin:0;display:inline;line-height:1.35;font-weight:700!important;color:#1c4f8f;cursor:pointer;text-align:left}
+    .oc .neg{color:#b3221a}.oc .pos{color:#17703a}
+    .oc-e{padding:12px 13px;display:flex;flex-direction:column;gap:9px}
+    .oc-e .k{font-size:12px;font-weight:700;color:#4d5f74}.oc-e .no{font-size:17px;font-weight:800;overflow-wrap:anywhere}.oc-e .s{color:#4d5f74;font-size:13px}
+    .oc-e .tot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #dce1e8;padding-top:9px;font-weight:700}.oc-e .tot b{font-size:20px;font-weight:800}
+    .oc-e .do{display:grid;grid-template-columns:1fr 1fr;gap:7px}.oc-e .do .w{grid-column:1/-1}
+    .oc-ln{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;font-size:13px;border-top:1px solid #edf0f3;padding-top:6px}
+    .oc-ln b{font-weight:700}.oc-ln small{color:#4d5f74}
+    .oc-none{padding:26px 14px;text-align:center;color:#4d5f74}
+    .oc-more{padding:9px;text-align:center}
+    .oc-back{display:none}
+    .oc-note{margin:8px 2px 0;font-size:12.5px;color:#4d5f74}
+    .oc-pop{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;align-items:start}
+    .oc-sw{width:96px;padding:0}.oc-sw[aria-pressed=true]{background:#17703a;border-color:#17703a;color:#fff}
+    .oc-dlg{position:fixed;inset:0;z-index:99990;background:rgba(8,22,37,.55);display:flex;align-items:center;justify-content:center;padding:18px}
+    .oc-dlg>div{background:#f2f4f7;border-radius:12px;width:min(1240px,100%);height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(8,22,37,.4)}
+    .oc-dlg header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#102947;color:#fff}
+    .oc-dlg header b{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .oc-dlg header a{color:#dfe7f0;font-size:13px;font-weight:600;white-space:nowrap}
+    .oc-dlg iframe{flex:1;border:0;width:100%;background:#f2f4f7}
+    @media(max-width:1180px){.oc-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.oc-cols{grid-template-columns:minmax(230px,1fr) minmax(0,1.7fr)}#ocWork{grid-column:1/-1;max-height:none;min-height:0}}
+    /* Phone: one step at a time. Names, then the entries of one name, then one entry; Back goes up. */
+    @media(max-width:760px){
+      .oc-head h1{font-size:18px}.oc-head .when{display:none}
+      .oc-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      .oc-t{padding:7px 10px}.oc-t b{font-size:17px}
+      .oc-bar{padding:8px;gap:7px}.oc-bar h2{display:none}.oc-bar .g{display:none}
+      .oc-views{flex-wrap:nowrap;overflow-x:auto;flex:1 1 100%;scrollbar-width:none}
+      .oc-bar input{flex:1 1 100%;width:auto}
+      .oc-acts{flex:1 1 100%;flex-wrap:nowrap}.oc-acts .oc-b{flex:1;padding:0 6px}
+      .oc-cols,.oc-pop{grid-template-columns:minmax(0,1fr)}
+      .oc-pane{max-height:none;min-height:0}
+      .oc-cols[data-step="1"]>:not(#ocLeft),.oc-cols[data-step="2"]>:not(#ocMid),.oc-cols[data-step="3"]>:not(#ocWork){display:none}
+      .oc-back{display:inline-flex}
+      #ocMain[data-step="2"] :is(.oc-tiles,.oc-views,.oc-bar input),#ocMain[data-step="3"] :is(.oc-tiles,.oc-bar){display:none}
+      .oc .oc-x th,.oc .oc-x td{padding:7px 8px}
+      .oc .oc-x .ph{display:none}
+      .oc-dlg{padding:0}.oc-dlg>div{border-radius:0}
+    }
+  </style>
+<link rel="stylesheet" href="lwb-v2.css?v=20261219v10">
+</head>
+<body class="lwb-v2">
+  <div id="loading" class="status">Checking account access...</div>
+  <main id="page" class="erp-main oc" hidden>
+    <div class="oc-head"><h1 id="ocTitle">Owner Control</h1><span id="ocWhen" class="when"></span><span class="g"></span>
+      <button type="button" class="oc-b" id="ocRefresh" title="Refresh">Refresh</button><button type="button" class="oc-b" id="ocPopBtn">My notifications</button></div>
+    <section id="ocMain" data-step="1">
+      <div class="oc-tiles" id="ocTiles"></div>
+      <div class="oc-card oc-bar"><h2 id="ocName"></h2><div class="oc-views" id="ocViews"></div><span class="g"></span>
+        <input id="ocQ" type="search" placeholder="Search name, bill, item" aria-label="Search" autocomplete="off">
+        <div class="oc-acts"><span id="ocAdd" style="display:contents"></span><button type="button" class="oc-b" id="ocXl">Excel</button><button type="button" class="oc-b" id="ocPdf">PDF</button><button type="button" class="oc-b" id="ocWa">WhatsApp</button></div></div>
+      <div class="oc-cols" id="ocCols" data-step="1"><div class="oc-card oc-pane" id="ocLeft"></div><div class="oc-card oc-pane" id="ocMid"></div><div class="oc-card oc-pane" id="ocWork"></div></div>
+      <p class="oc-note" id="ocNote"></p>
+    </section>
+    <section id="ocPop" class="oc-pop" hidden></section>
+  </main>
+  <script src="owner-control.js?v=20261229a"></script>
+</body>
+</html>
