@@ -6,6 +6,17 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## 10 design rules: keyboard, press answer, tidy phone lists (29 Dec 2026)
+
+- Mohit sent a video with 10 design rules for an app. The busy screens were checked against them, on phone and web.
+- Rule 9, `erp-kb.js` (loaded by `erp-shell.js`; Cashbook has its own tag): while a box is typed in and the keyboard covers the page (`visualViewport` shorter than the window), the popup is fitted into the visible part and the row of its main button (words in `GO`) becomes sticky just above the keyboard. Inline styles only, put back when the keyboard closes. Leave out: `data-nokb`. `--lwb-kb` = keyboard height, `html.lwb-kb` = open.
+- Order Entry: the bar with total / Draft / Save was hidden while typing; now it sits above the keyboard and steps aside while the party list is open.
+- Rule 10, `lwb-motion.js` + `erp-net.js`: a press that starts a database write / RPC gets the running light after 0.25 s until the call ends, also on pages that never say "Saving...". `erp-net.js` announces each call (`lwb-net-call`); the call itself is untouched. It does not disable the button.
+- Rules 1, 4, 5 (`lwb-app.css`, phone only): names without a phone number start at the left edge, 10px between boxes, table cards inside a white box are rows with a line.
+- Rule 3: shorter headings on Loading & Dispatch, New Purchase, Sales Return.
+- Rule 6 (emoji in button names) is Mohit's choice and not changed here.
+- Test: `tests/design-rules` (`SHOTS=<folder>` saves pictures; the keyboard is a stand-in).
+
 ## Start unloading, damaged plates by sticker, batch-wise damage (29 Dec 2026)
 
 - Mohit (voice): every Coca-Cola plate (pallet) has a company sticker with item, quantity and batch. When a vehicle starts to unload: Start unloading, then damage or no damage; for damage / gasless / leakage / breakage / short scan the sticker there and enter the quantity, so that the claim mail and a report are batch-wise. Decision card: **only plates with damage** are scanned. The step is called "Scan sticker" and OK, never "Take photo"; the photo of the damaged goods is separate.
