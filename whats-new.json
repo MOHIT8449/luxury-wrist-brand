@@ -1,8 +1,10 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 346, "date": "2026-12-29", "roles": ["admin", "accounts", "cashier"], "page": "party-billing.html",
+    {"id": 347, "date": "2026-12-29", "roles": ["admin", "accounts", "cashier"], "page": "party-billing.html",
      "en": {"t": "Rajnigandha: full bill in Make bill", "d": "In Bills to make, Make bill on a Rajnigandha PO shows every SKU with its quantity and amount, and the full bill total, ready to enter in Tally. Invoice no. and amount are entered as before."}},
+    {"id": 346, "date": "2026-12-29", "roles": ["admin", "manager", "warehouse"], "page": "gate-pass.html",
+     "en": {"t": "Scan sticker has a new, stronger reader", "d": "Creased, dark, tilted and slightly blurred stickers are read correctly, usually in one look. The item shows our own name and MRP. The first scan on a phone or tablet takes longer because the reader is saved on it once."}},
     {"id": 345, "date": "2026-12-29", "roles": ["admin", "accounts"], "page": "accounts-books.html",
      "en": {"t": "Edit payment: change the brand of a saved payment",
      "d": "Ledger, open a receipt, Edit: pick the right brand. You see which bills are due again, which bills get the money and the balance of each brand before you save. Party total stays the same. For a payment of an earlier day, Accounts send it to Admin for OK."}},
