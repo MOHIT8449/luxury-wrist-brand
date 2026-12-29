@@ -41,7 +41,7 @@
 /* the ERP look, without its menu and at full size for fingers */
 html:has(body.gt-on){zoom:1!important;--lwb-fit:1!important;--lwb-vz:1!important}body.gt-on .erp-main{margin-left:0!important;padding:14px 20px 30px!important}
 /* pages of other work are not on the tablet */
-body.gt-on a[href^="damage-register"],body.gt-on a[href^="sheet-pallet"],body.gt-on a[href^="order-entry"],body.gt-on a[href^="driver-returns.html?add"],body.gt-on a[href^="party-ledger"],body.gt-on #addNb,body.gt-on .gp-duty .gp-acts{display:none!important}`;
+body.gt-on a[href^="damage-register"],body.gt-on a[href^="sheet-pallet"],body.gt-on a[href^="order-entry"],body.gt-on a[href^="party-ledger"],body.gt-on .gp-duty .gp-acts{display:none!important}`;
   function style(){if(document.getElementById("gtCss"))return;const s=document.createElement("style");s.id="gtCss";s.textContent=css;document.head.append(s)}
 
   function handover(done){

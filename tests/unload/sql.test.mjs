@@ -65,6 +65,7 @@ CREATE FUNCTION public.lwb_gate_tablet_live(p uuid) RETURNS text LANGUAGE sql AS
 await db.exec(await file('lwb_gate_purchase_in_setup.sql'));
 await db.exec((await file('lwb_gate_tablet_setup.sql')).match(/CREATE OR REPLACE FUNCTION public\.lwb_gate_tablet_gate[\s\S]*?\$fn\$;/)[0]);
 const un=await file('lwb_unload_setup.sql');await db.exec(un);await db.exec(un); // safe to run again
+const sub=await file('lwb_unload_submit_setup.sql');await db.exec(sub);await db.exec(sub);
 async function as(who){await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[who]||''])}
 async function call(q,args=[]){await db.exec('SET ROLE authenticated');try{return (await db.query(q,args)).rows}finally{await db.exec('RESET ROLE')}}
 // A purchase entry: header + lines in one transaction (like lwb_post_goods_inward).
@@ -99,7 +100,8 @@ test('gate vehicle without a bill: start, damage, plate with photo, finish; the 
   const p=await plate(u);const path=await photo(p);await assert.rejects(act(u,'NO_DAMAGE'),/Remove the 1/);await assert.rejects(act(u,'CANCEL'),/Remove the 1/);
   [x]=await veh('GJ05BX0033');assert.equal(x.unload.damage,true);assert.equal(x.unload.plates[0].batch,'6L03MA1C1B');assert.deepEqual(x.unload.plates[0].photos,[path]);assert.equal((await board()).codes['106590'],sku.rg);
   await act(u,'FINISH');
-  const b=await bill('7001',[[sku.rg,10]],'GJ05BX0033'),b2=await bill('7002',[[sku.pp,5]],'GJ05BX0033');
+  // by hand, as before Submit report (a vehicle whose report did not go by itself)
+  await db.exec('alter table lwb_goods_inward disable trigger trg_lwb_unload_report');const b=await bill('7001',[[sku.rg,10]],'GJ05BX0033'),b2=await bill('7002',[[sku.pp,5]],'GJ05BX0033');await db.exec('alter table lwb_goods_inward enable trigger trg_lwb_unload_report');
   let f=await forBill(b);assert.equal(f.plates.length,1);assert.ok(f.gate_at&&f.end);f=await forBill(b2);assert.equal(f.plates.length,0);assert.equal(f.other.length,1);
   assert.equal(await use(b,[p]),1);assert.equal(await docs(b),1);assert.equal((await forBill(b)).plates.length,1,'no check yet: still waiting');
   assert.equal(await use(b,[p],true),1);assert.equal(await docs(b),0);await use(b,[p]);
@@ -146,4 +148,37 @@ test('rights: Salesman nothing, Accounts only the vehicle check, tables closed, 
   await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({session_id:'11111111-1111-4111-8111-111111111111'})]);
   for(const f of ['board','start','do','plate','plate_remove','photo','for_bill','use'])await db.query('select lwb_gate_tablet_gate($1)',['/rest/v1/rpc/lwb_unload_'+f]);
   await assert.rejects(db.query('select lwb_gate_tablet_gate($1)',['/rest/v1/rpc/lwb_unload_batches']),/only Gate Pass work/);
+});
+
+// Submit report ends the work (Mohit, 29 Dec 2026): no vehicle check form after it.
+const submit=async(u,who='godown')=>{await as(who);return v1('select lwb_unload_submit($1)',[u])};
+const lines=async b=>(await db.query('select i.sku_name s,i.issue t,i.batch_no b,i.cases c,i.pcs p from lwb_purchase_check_items i join lwb_purchase_checks c on c.id=i.check_id where c.inward_id=$1 order by 1,2,3',[b])).rows.map(r=>[r.s,r.t,r.b,r.c,r.p].join('|'));
+const P=n=>({plate:'0000000001'+String(n).padStart(8,'0')});
+test('Submit report: same batch one line, other batch / item own line, photos and time on the bill',async()=>{
+  const b=await bill('8001',[[sku.rg,100],[sku.pp,50]],'GJ05CC0001'),u=await start('GJ05CC0001');await assert.rejects(submit(u),/First press/);await act(u,'DAMAGE');await assert.rejects(submit(u),/Add the damaged plate/);
+  const a=await plate(u,{...P(1),batch:'B1',cs:'10'});await plate(u,{...P(2),batch:'B1',cs:'5',pc:'3'});await plate(u,{...P(3),batch:'B2',cs:'4'});await plate(u,{...P(4),batch:'B1',cs:'1',issue:'GASLESS'});await plate(u,{...P(5),batch:'B1',cs:'2',sku:sku.pp});
+  await photo(a,'1-endx');await assert.rejects(submit(u,'acc'),/Only Admin/);const r=await submit(u);assert.deepEqual(r,{sent:['8001'],left:[],bills:1});
+  assert.deepEqual(await lines(b),['PASS PASS|DAMAGE|B1|2|0','RG 4G|DAMAGE|B1|15|3','RG 4G|DAMAGE|B2|4|0','RG 4G|GASLESS|B1|1|0']);assert.equal(await docs(b),1);const t=await T(b);assert.ok(t.time_in&&t.time_out);
+  assert.match((await db.query("select message m from erp_notifications where ref_id=$1 and notification_type='PURCHASE_DAMAGE' limit 1",[b])).rows[0].m,/Photos 1\./);
+  assert.deepEqual((await submit(u)).sent,[],'pressed twice: nothing new');
+  await plate(u,{...P(6),batch:'B2',cs:'1'});assert.deepEqual((await submit(u)).sent,['8001']);assert.deepEqual((await lines(b))[2],'RG 4G|DAMAGE|B2|5|0','a plate found later is added');
+  await db.query("update lwb_purchase_checks set claim_status='SENT' where inward_id=$1",[b]);await plate(u,{...P(7),batch:'B2',cs:'1'});await assert.rejects(submit(u),/already with the company/);assert.equal((await lines(b)).length,4);
+});
+test('two bills, no damage, item in no bill, more than the bill',async()=>{
+  const ck=async b=>(await db.query('select has_damage d from lwb_purchase_checks where inward_id=$1',[b])).rows[0]?.d;
+  let a=await bill('8011',[[sku.pp,5]],'GJ05CC0002'),b=await bill('8012',[[sku.rg,10]],'GJ05CC0002'),u=await start('GJ05CC0002');await plate(u,P(11));
+  assert.deepEqual((await submit(u)).sent.sort(),['8011','8012']);assert.deepEqual([await ck(a),await ck(b)],[false,true]);
+  a=await bill('8013',[[sku.pp,5]],'GJ05CC0003');u=await start('GJ05CC0003');await act(u,'NO_DAMAGE');assert.deepEqual((await submit(u)).sent,['8013']);assert.equal(await ck(a),false);
+  a=await bill('8014',[[sku.pp,5]],'GJ05CC0004');u=await start('GJ05CC0004');const p=await plate(u,P(12));let r=await submit(u);assert.deepEqual([r.sent,r.left],[[],['RG 4G']]);assert.equal(await ck(a),undefined,'not called All OK');
+  await plate(u,{...P(12),id:p,sku:sku.pp,cs:'6'});r=await submit(u);assert.deepEqual(r.left,['PASS PASS'],'6 cases, bill has 5');await plate(u,{...P(12),id:p,sku:sku.pp,cs:'5'});assert.deepEqual((await submit(u)).left,[]);assert.equal(await ck(a),true);
+});
+test('bill made after the report: checked by itself, stock moved, never stops the bill',async()=>{
+  await gate('8021','GJ05CC0005');const u=await start('GJ05CC0005'),p=await plate(u,P(21));await photo(p,'2-endx');assert.deepEqual(await submit(u),{sent:[],left:['RG 4G'],bills:0});
+  const b=await bill('8021',[[sku.rg,10]],'GJ05CC0005');assert.deepEqual(await lines(b),['RG 4G|DAMAGE|6L03MA1C1B|2|0']);assert.equal(await docs(b),1);assert.ok((await T(b)).time_out);
+  const s=(await db.query("select tgname from pg_trigger where tgname='trg_lwb_pdr_stock'")).rows.length;assert.equal(s,1);
+  await gate('8022','GJ05CC0006');const u2=await start('GJ05CC0006');await act(u2,'NO_DAMAGE');const early=await bill('8022',[[sku.rg,1]],'GJ05CC0006');assert.deepEqual(await lines(early),[]);assert.equal((await db.query('select 1 from lwb_purchase_checks where inward_id=$1',[early])).rows.length,0,'unloading not finished: waits');
+  await gate('8031','GJ05CC0008');await gate('8032','GJ05CC0008');const u4=await start('GJ05CC0008');await plate(u4,P(24));await submit(u4);const w1=await bill('8032',[[sku.pp,5]],'GJ05CC0008'),ch=async b=>(await db.query('select has_damage d from lwb_purchase_checks where inward_id=$1',[b])).rows[0]?.d;assert.equal(await ch(w1),undefined);const w2=await bill('8031',[[sku.rg,5]],'GJ05CC0008');assert.deepEqual([await ch(w1),await ch(w2)],[false,true],'the first bill waited for the plate');
+  await gate('8023','GJ05CC0007');const u3=await start('GJ05CC0007');await plate(u3,{...P(23),cs:'9'});await submit(u3);const small=await bill('8023',[[sku.rg,1]],'GJ05CC0007');assert.ok(small);assert.deepEqual(await lines(small),[]);
+  await db.query('select lwb_gate_tablet_gate($1)',['/rest/v1/rpc/lwb_unload_submit']);
+  assert.equal((await db.query("select has_function_privilege('authenticated','public.lwb_unload_report(uuid)','execute') a")).rows[0].a,false);
 });

@@ -8,9 +8,9 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261228gt"></script>
+  <script src="erp-shell.js?v=20261229gt"></script>
   <script src="sales-common.js"></script>
-  <script src="purchase-damage.js?v=20261229w"></script><script src="unload.js?v=20261229w"></script>
+  <script src="purchase-damage.js?v=20261229x"></script><script src="gate-return.js?v=20261229x" defer></script><script src="unload.js?v=20261229x"></script>
   <script src="driver-later.js?v=2112dl"></script>
   <!-- Gate Pass (Mohit, 30 Nov 2026): one of the Godown Managers holds today's gate duty (handed over like the cash box,
        no cash). At the gate he presses Out for delivery for billed + loaded vehicles, checks market returns, checks every
@@ -334,7 +334,7 @@
       out:"<b>Gate Pass duty:</b> stand at the gate when a loaded vehicle leaves. Give the Tally bill to the driver and press <b>Out for delivery</b>. A bill that Accounts or the Cashier already entered is not typed again. <b>Cash Sale</b> without a bill in the ERP: enter its <b>bill number and amount</b> from the paper bill; it is saved as the bill and Accounts verifies it. Any other PO without its Tally bill cannot go out. <b>📵 No app</b> (driver without the app, third-party vehicle): no Trip OTP, just press Out for delivery; the office marks it Delivered later. <b>Self Pickup</b>: Out for delivery marks the PO Delivered at once (the party took the goods). For now every driver's trip starts by itself on Out for delivery: no OTP. Salesman, Sales Head and Admin see “Out for delivery” on the PO.",
       pal:"<b>Pallets:</b> when a vehicle comes back, count the pallets / sheets of each party on it and press <b>Approve pallets</b>. Given − back = left with that party (its balance). If a party sends pallets back with its own vehicle, use <b>＋ Party pallets in</b> with photos; the Sales Head verifies it, then the party balance goes down.",
       ret:"<b>Market returns:</b> when the vehicle comes back, count each SKU: Good / Damage / Gasless / Leakage-Breakage / Expiry (rest = Short) and send for verify. The Sales Head or the salesman of the PO verifies; only then the goods go into stock. Sent back = count again.",
-      pur:"<b>Purchase vehicle:</b> press <b>Start unloading</b>, then <b>No damage</b> or <b>Damage</b>. For damage, gasless or short: <b>Scan sticker</b> of that plate and write the cases (no sticker on it: <b>No sticker</b>). At the end <b>Unloading finished</b>. <b>Check vehicle</b> fills itself from these plates; it = All OK, or short / damage / leakage / gasless per SKU with photos (kept out of saleable stock). <b>Mismatch</b> = wrong SKU, extra goods or goods not in the bill; Admin and Sales Head get it at once.",
+      pur:"<b>Purchase vehicle:</b> press <b>Start unloading</b>, then <b>No damage</b> or <b>Damage</b>. For damage, gasless or short: <b>Scan sticker</b> of that plate and write the cases (no sticker on it: <b>No sticker</b>). At the end take the photo of the damaged goods and press <b>Submit report</b>: the check of the bill is made by itself. <b>Check vehicle</b> is only for a vehicle without Start unloading. <b>Mismatch</b> = wrong SKU, extra goods or goods not in the bill; Admin and Sales Head get it at once.",
       cash:"<b>Cash sale at the gate:</b> a buyer pays cash / UPI at the godown. Write the buyer, mobile, SKUs and the amount taken, press <b>Send for approval</b>. The Sales Head approves (or not) on his phone; only then press <b>🚚 Goods out</b>. The Sales Head makes the CASH SALE PO with <b>🧾 Make PO</b>.",
       gst:"<b>Guests / visitors:</b> everyone who comes in (guest, company person, service, interview, delivery boy) gets an entry with whom he meets. That person gets a notification. Press <b>Out</b> when the visitor leaves; the list of who is inside now stays on top.",
       log:"<b>Gate register:</b> everything that passed the gate today, with time and who. Use <b>＋ Gate entry</b> for any other vehicle or material going in / out (empty pallets, scrap, company van, sample goods)."};
@@ -381,7 +381,7 @@
       const rows=B.returns||[];
       // 9 Dec 2026 (Mohit): an old return of a party that is not on a bill is added here (lwb_return_no_bill_setup.sql).
       // 18 Dec 2026 (Mohit): every Godown Manager gets this link, not only today's Gate Pass holder.
-      const add=B?'<div class="gp-foot"><span class="grow gp-mut">Old return of a party, not on a bill?</span><a class="sl-btn small" style="display:inline-flex;align-items:center;text-decoration:none;color:#fff" href="driver-returns.html?add=1">＋ Add return (no bill)</a></div>':"";
+      const add=B?'<div class="gp-foot"><span class="grow gp-mut">Old return of a party, not on a bill?</span><button type="button" class="sl-btn small" data-a="addret">＋ Add return</button></div>':"";
       if(!rows.length)return '<div class="gp-card"><div class="gp-empty">No market return to check.</div>'+add+'</div>';
       return '<div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Status</th><th>PO</th><th>Party</th><th class="n">Cases</th><th class="hide-m">Why</th><th class="hide-m">Driver</th><th class="x hide-m"></th></tr></thead><tbody>'+
         rows.map(r=>{const st=r.received_at?'<span class="erp-badge green">✓ In stock '+esc(tm(r.received_at))+"</span>":r.count_status==="WAITING"?'<span class="erp-badge amber">⏳ Sales verify</span>':r.count_status==="SENT_BACK"?'<span class="erp-badge red" title="'+esc(r.verify_note||"")+'">↩ Sent back</span>':r.status==="APPROVED"?'<span class="erp-badge amber">To check</span>':'<span class="erp-badge">⏳ Office approval</span>';
@@ -457,28 +457,6 @@
       if(!await confirm("Approve pallets of "+(vehicle||"this vehicle")+"?\n\nBack "+b+" of "+g+" pallets"+(g-b>0?"\n"+(g-b)+" stay with the parties (added to their balance).":"")))return false;
       const r=await rpc("lwb_gate_pallet_check",{p:{day,vehicle,lines,note:card.querySelector("input.note").value}});
       reopen.delete(card.dataset.trip);ERPShell.toast("✓ Pallets approved · "+r.bp+" of "+r.gp+" back");return true;
-    }
-    function shrink(file){
-      return new Promise((ok,bad)=>{const img=new Image(),url=URL.createObjectURL(file);
-        img.onload=()=>{const s=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
-          c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?ok(b):bad(Error("Photo could not be read")),"image/jpeg",0.8)};
-        img.onerror=()=>bad(Error("Photo could not be read"));img.src=url});
-    }
-    function palInDlg(){
-      const bal=new Map((P.parties||[]).map(x=>[String(x.party).toUpperCase(),x]));
-      const names=[...new Set((P.parties||[]).filter(x=>num(x.p)>0||num(x.s)>0).map(x=>x.party).concat(P.names||[]))];
-      const f=dialog("<h3>▦ Party pallets in</h3><p>A party sent pallets / sheets back with its own vehicle. Count them, take a photo and submit. The Sales Head verifies; then the party balance goes down.</p>"+
-        '<label>Party *<input name="party" list="gpParties" required autocomplete="off" placeholder="Type to search"></label><datalist id="gpParties">'+names.map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist><div class="gp-sum" id="pbal" hidden></div>'+
-        '<div class="two"><label>Pallets back<input name="p" inputmode="numeric" maxlength="3" placeholder="0"></label><label>Sheets back<input name="s" inputmode="numeric" maxlength="4" placeholder="0"></label></div>'+
-        '<label>Vehicle no.<input name="veh" maxlength="14" placeholder="GJ05AB1234" autocomplete="off"></label>'+
-        '<label>Photos * (1 to 6)<input name="ph" type="file" accept="image/*" capture="environment" multiple></label><div class="gp-ph" id="phv"></div>'+
-        '<label>Note<input name="note" maxlength="300" placeholder="optional, e.g. 2 pallets broken"></label>'+foot("Send to Sales Head"),
-        async f=>{const files=[...f.ph.files].slice(0,6),p=f.p.value.trim(),s=f.s.value.trim();
-          if(!f.party.value.trim())throw Error("Pick the party");if(!(num(p)+num(s)))throw Error("Write the pallets or sheets that came back");if(!files.length)throw Error("Take at least one photo");
-          const paths=[];for(let i=0;i<files.length;i++){const path=me.user.id+"/"+Date.now()+"-"+i+".jpg";const up=await client.storage.from("lwb-gate-pallet-photos").upload(path,await shrink(files[i]),{contentType:"image/jpeg"});if(up.error)throw Error("Photo upload failed: "+up.error.message);paths.push(path)}
-          await rpc("lwb_gate_pallet_in_add",{p:{party:f.party.value.trim(),vehicle:f.veh.value,pallets:p,sheets:s,photos:paths,note:f.note.value}});psub="party";ERPShell.toast("Sent to Sales Head to verify")});
-      f.party.oninput=()=>{const x=bal.get(f.party.value.trim().toUpperCase()),b=el("pbal");b.hidden=!x;if(x)b.innerHTML="Pending with party now: <b style='color:var(--erp-red)'>"+esc(ps(x.p,x.s))+"</b>"};
-      f.ph.onchange=()=>{el("phv").innerHTML=[...f.ph.files].slice(0,6).map(x=>'<img alt="" src="'+URL.createObjectURL(x)+'">').join("")};
     }
     function inDlg(id,ok){
       const i=(P.ins||[]).find(x=>String(x.id)===String(id));if(!i)return;
@@ -715,7 +693,7 @@
         else if(a==="palok"){busy=true;if(!await palOk(b.closest(".gp-card")))return}
         else if(a==="palre"){reopen.add(b.closest("tr").dataset.trip);psub="count";return render()}
         else if(a==="palx"){reopen.delete(b.closest(".gp-card").dataset.trip);return render()}
-        else if(a==="palin")return palInDlg();
+        else if(a==="palin"||a==="addret")return LWBGateReturn.open({client,onDone:load});
         else if(a==="inok"||a==="inno")return inDlg(b.dataset.id,a==="inok");
         else if(a==="cashadd")return cashDlg();
         else if(a==="cashok"||a==="cashno")return cashDecDlg(b.dataset.id,a==="cashok");

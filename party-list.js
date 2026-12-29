@@ -15,6 +15,9 @@
       try{
         const db=client();if(!db)return [];
         const {data:{session}}=await db.auth.getSession();if(!session)return [];
+        // The shared gate tablet may not read Party Master: names only, from the gate's own list (29 Dec 2026).
+        let tab=false;try{tab=!!localStorage.getItem("lwbTablet")}catch(e){}
+        if(tab){const g=await db.rpc("lwb_gate_pallet_board",{p_days:1});return g.error?[]:((g.data||{}).names||[]).map(n=>({customer_name:n}))}
         const {data,error}=await db.from("lwb_customer_master").select("customer_name,customer_code").eq("is_active",true).order("customer_name").limit(5000);
         return error?[]:(data||[]).filter(p=>String(p.customer_name||"").trim());
       }catch(e){return []}
