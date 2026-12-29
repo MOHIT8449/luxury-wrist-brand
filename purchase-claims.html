@@ -6,7 +6,7 @@
   <title>Purchase Claims | Luxury Wrist Brand ERP</title>
   <script src="erp-date.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script>
-<script src="brand-filter.js"></script><script src="erp-docs.js"></script><script src="purchase-damage.js?v=20261218h72"></script>
+<script src="brand-filter.js"></script><script src="erp-docs.js"></script><script src="purchase-damage.js?v=20261229u"></script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261219od"></script>
@@ -50,6 +50,8 @@
     @media(max-width:600px){.act .btns{gap:6px}.act .btns>*{flex:1 1 calc(50% - 6px);justify-content:center;margin:0!important}
       .act .btns>span:empty{display:none}.act .btns>button.dl{flex-basis:100%}.act .btns>label{flex:0 0 auto}.act .btns>input[type=date]{flex:1 1 calc(100% - 90px);width:auto!important;min-width:0}}
     @media(max-width:900px){.act .g{grid-template-columns:1fr 1fr}}
+    .pc-table.bat td,.pc-table.bat th{white-space:normal;overflow-wrap:anywhere}.pc-table.bat .q span{display:block;white-space:nowrap}.pc-table.bat .q b{color:#c8102e}.pc-table.bat .iv{display:block;margin-bottom:3px}
+    @media(max-width:600px){.pc-table.bat{font-size:14px}.pc-table.bat td,.pc-table.bat th{padding:8px 7px}}
     #printArea{display:none}
     /* Claim mail in Mohit's Gmail format (19 Nov 2026) */
     .mh{border:1px solid var(--erp-line);border-radius:8px;padding:10px 12px;background:#fff;overflow-x:auto;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#111;max-height:520px;overflow-y:auto}
@@ -97,6 +99,7 @@
       <a class="erp-pill" data-f="RECEIVED" href="#RECEIVED">Received</a>
       <a class="erp-pill" data-f="REJECTED" href="#REJECTED">Rejected</a>
       <a class="erp-pill" data-f="all" href="#all">All</a>
+      <a class="erp-pill" data-f="batch" href="#batch">By batch</a>
     </div>
     <div class="bulk" id="bulk"></div>
     <section class="erp-card act" id="act" hidden></section>
@@ -209,6 +212,7 @@
       const mails=by("mail");
       el("bulk").innerHTML=mails.length?"<span>"+mails.length+" claim"+(mails.length>1?"s":"")+" not mailed yet:</span>"+
         '<button type="button" class="pri" data-act="mailall">Today\'s Mail (all '+mails.length+')</button>':"";
+      if(filter==="batch"){batchView();renderAct();return}
       const list=claims.filter(x=>filter==="all"||(filter==="open"?OPEN.includes(stage(x)):stage(x)===filter));
       let h='<table class="pc-table"><thead><tr><th>Checked</th><th>Invoice</th><th>Supplier</th><th>Vehicle</th><th>Damage / Leakage / Breakage</th><th>Gasless</th><th>Shortage</th><th class="n">Total</th><th>Status</th><th></th></tr></thead><tbody>';
       for(const ch of list){
@@ -228,6 +232,30 @@
       if(!list.length)h+='<tr><td colspan="10" class="erp-empty">No claims here.</td></tr>';
       el("box").innerHTML=h+"</tbody></table>";
       renderAct();
+    }
+
+    /* ---------- batch-wise report (Mohit, 29 Dec 2026): vehicle checks + damaged plates scanned at Start unloading ---------- */
+    let BR=null,bErr="";
+    const MON="ABCDEFGHIJKL";
+    // Batch 6L03…: year 6, month L (A = January … L = December), day 03 = made on 03/12/2026.
+    const madeOn=(b,day)=>{const m=/^(\d)([A-L])(\d{2})/.exec(b||"");if(!m||+m[3]<1||+m[3]>31)return "";let y=Math.floor(+String(day).slice(0,4)/10)*10+ +m[1];if(y>+String(day).slice(0,4))y-=10;return m[3]+"/"+String(MON.indexOf(m[2])+1).padStart(2,"0")+"/"+y};
+    async function loadBatch(){
+      const to=today(),from=new Date(Date.parse(to)-120*864e5).toISOString().slice(0,10);
+      const r=await client.rpc("lwb_unload_batches",{p_from:from,p_to:to});bErr=r.error?r.error.message:"";BR=r.error?[]:r.data||[];if(filter==="batch")render();
+    }
+    function batchView(){
+      if(!BR){el("box").innerHTML='<div class="erp-empty">Loading…</div>';loadBatch();return}
+      const c=BB.get(),G=new Map();
+      for(const x of BR){if(c&&SM&&SM.get(LWBBrand.skuKey(x.sku))!==c)continue;const k=(x.batch||"")+"|"+x.sku;if(!G.has(k))G.set(k,{batch:x.batch,sku:x.sku,day:x.day,plates:0,q:{},inv:new Map(),list:[],pcs:0});
+        const g=G.get(k),q=g.q[x.issue]||(g.q[x.issue]=[0,0]);q[0]+=x.cs;q[1]+=x.pc;g.plates+=num(x.plates);g.pcs+=x.cs*x.pack+x.pc;g.list.push({pcs:x.cs*x.pack+x.pc,per:x.pack,unit:U(x.sku)});g.inv.set((x.inv||"")+"|"+x.veh,x)}
+      const rows=[...G.values()].sort((a,b)=>!a.batch-!b.batch||b.pcs-a.pcs),T={DAMAGE:"Damage",GASLESS:"Gasless",SHORTAGE:"Short"};
+      const S={WAITING:"Vehicle check pending",PENDING:"Mail not sent",SENT:"Awaiting approval",APPROVED:"Approved",RECEIVED:"Received",REJECTED:"Rejected",NONE:""};
+      el("bulk").innerHTML="<span>Last 120 days: <b>"+rows.filter(r=>r.batch).length+"</b> batches with damage, <b>"+esc(sumTxt(rows.flatMap(r=>r.list)))+"</b> in all"+(rows.some(r=>!r.batch)?", <b>"+esc(sumTxt(rows.filter(r=>!r.batch).flatMap(r=>r.list)))+"</b> without a batch number":"")+".</span>";
+      el("box").innerHTML='<table class="pc-table bat"><thead><tr><th>Batch and item</th><th>Quantity</th><th>Invoice and claim</th></tr></thead><tbody>'+
+        rows.map(g=>"<tr><td><b>"+esc(g.batch||"No batch")+"</b>"+(madeOn(g.batch,g.day)?" <small style='display:inline'>made "+madeOn(g.batch,g.day)+"</small>":"")+"<small>"+esc(g.sku)+(g.plates?" · "+g.plates+" plate"+(g.plates>1?"s":"")+" scanned":"")+'</small></td><td class="q">'+
+          Object.keys(T).filter(k=>g.q[k]).map(k=>"<span>"+T[k]+" <b>"+esc(qtyTxt(g.q[k][0],g.q[k][1],U(g.sku)))+"</b></span>").join("")+"</td><td>"+
+          [...g.inv.values()].map(x=>'<span class="iv">'+(x.inv?"<b>"+esc(x.inv)+"</b> · ":"")+esc(x.veh||"")+"<small>"+dmy(x.day)+(S[x.status]?" · "+esc(S[x.status]):"")+"</small></span>").join("")+"</td></tr>").join("")+
+        (rows.length?"":'<tr><td colspan="3" class="erp-empty">'+esc(bErr||"No damage in the last 120 days.")+"</td></tr>")+"</tbody></table>";
     }
 
     /* ---------- action card (mail / approve / return / receive) ---------- */
@@ -392,7 +420,7 @@
         "<tr><td>Vehicle No.</td><td>: <b>"+esc(b.vehicle_no||"")+"</b>"+(b.lr_no?" &nbsp; LR No. : <b>"+esc(b.lr_no)+"</b>":"")+"</td></tr>"+(ch.claim_no?"<tr><td>Claim Ref.</td><td>: <b>"+esc(ch.claim_no)+"</b></td></tr>":"")+"</table>"+
         '<p style="margin:2mm 0">Dear Sir,</p><p style="margin:0 0 2mm;text-indent:12mm">We have received the goods against the above invoice. On unloading and checking the vehicle on '+dmy(ch.verified_on,"/")+", we found the following "+esc(kindWords([ch]))+":</p>"+
         '<table class="grid"><thead><tr><th>#</th><th>SKU</th><th>Type</th><th class="n">IC / CS</th><th class="n">PCS</th></tr></thead><tbody>'+
-        itemRows(ch).map((i,n)=>"<tr><td>"+(n+1)+"</td><td>"+esc(i.sku_name)+"</td><td>"+(MAIL_T[i.issue]||ISSUE[i.issue])+'</td><td class="n">'+num(i.cases)+" "+sh(U(i.sku_name))+'</td><td class="n">'+num(i.pcs)+"</td></tr>").join("")+
+        itemRows(ch).map((i,n)=>"<tr><td>"+(n+1)+"</td><td>"+esc(i.sku_name)+(i.batch_no?"<br>Batch "+esc(i.batch_no):"")+"</td><td>"+(MAIL_T[i.issue]||ISSUE[i.issue])+'</td><td class="n">'+num(i.cases)+" "+sh(U(i.sku_name))+'</td><td class="n">'+num(i.pcs)+"</td></tr>").join("")+
         '</tbody><tfoot><tr><td></td><td colspan="2">Total</td><td class="n" colspan="2">'+esc(t.txt)+"</td></tr></tfoot></table>"+
         (ch.note?'<p style="margin:0 0 2mm"><b>Remarks :</b> '+esc(ch.note)+"</p>":"")+
         '<p style="margin:2mm 0">We request you to kindly pass the claim for the above quantity. A copy of the invoice is attached for your reference.</p><p style="margin:2mm 0">Thank you for your cooperation.</p>'+
@@ -461,7 +489,7 @@
       const v=t.value.trim().toUpperCase();t.value=v;
       const r=await client.rpc("lwb_purchase_check_batches",{p_inward:t.dataset.inw,p_items:[{id:t.dataset.bid,batch_no:v}]});
       if(r.error)return ERPShell.toast("Batch no. not saved: "+r.error.message,"error");
-      for(const ch of claims)for(const i of ch.lwb_purchase_check_items||[])if(String(i.id)===t.dataset.bid)i.batch_no=v||null;
+      for(const ch of claims)for(const i of ch.lwb_purchase_check_items||[])if(String(i.id)===t.dataset.bid)i.batch_no=v||null;BR=null;
       t.classList.toggle("ok",!!v);ERPShell.toast("Batch no. saved.","success");
       const sc=el("mBody").scrollLeft;renderAct();el("mBody").scrollLeft=sc});
     function printDoc(html,name){el("printArea").innerHTML=html;const t=document.title;if(name)document.title=name;setTimeout(()=>{window.print();document.title=t},50)}
@@ -469,7 +497,7 @@
       // Click anywhere on a claim row = read-only damage report (SKU lines, photos); Edit is inside it (Mohit, 8 Dec 2026).
       const tr=e.target.closest("tr[data-row]");if(!tr||e.target.closest("a,button,input,select,textarea,label")||String(getSelection()||"").trim()||!window.LWBPurchaseDamage)return;
       LWBPurchaseDamage.view({client,id:tr.dataset.row,role:me.role,onEdit:()=>location.reload()})});
-    function setTab(){const f=location.hash.replace("#","");filter=["open","mail","approval","return","due","RECEIVED","REJECTED","all"].includes(f)?f:"open";render()}
+    function setTab(){const f=location.hash.replace("#","");filter=["open","mail","approval","return","due","RECEIVED","REJECTED","all","batch"].includes(f)?f:"open";render()}
     window.addEventListener("hashchange",setTab);
     window.addEventListener("afterprint",()=>{el("printArea").innerHTML=""});
     (async()=>{
