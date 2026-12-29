@@ -81,8 +81,8 @@ await db.exec(await sql('lwb_ledger_admin_edit_setup.sql'));  // safe to run aga
 await db.exec(await sql('lwb_ledger_accounts_edit_setup.sql'));
 const P='TEST TRADERS (SURAT)';
 await db.query("insert into lwb_customer_master values($1)",[P]);
-async function po(no,amt,sku='COKE 600'){
- const id=(await db.query('insert into orders(order_no,customer_name,order_date) values($1,$2,$3) returning id',[no,P,today])).rows[0].id;
+async function po(no,amt,sku='COKE 600',who=P){
+ const id=(await db.query('insert into orders(order_no,customer_name,order_date) values($1,$2,$3) returning id',[no,who,today])).rows[0].id;
  await db.query('insert into order_items values($1,1,$2,$3)',[id,amt,sku]);
  await db.query('insert into lwb_tally_invoices(order_id,invoice_no,invoice_date,amount,bills,entered_by) values($1,$2,$3,$4,$5,$6)',[id,'T-'+no,today,amt,JSON.stringify([{firm:P,no:'T-'+no,amount:amt}]),ids.accounts]);
  return id;
@@ -128,8 +128,15 @@ CREATE FUNCTION lwb_viha_live() RETURNS boolean LANGUAGE sql AS $$ SELECT false 
 CREATE TABLE lwb_viha_margin(id bigserial,kind text,receipt_id uuid,order_id uuid,amount numeric);
 CREATE TABLE IF NOT EXISTS lwb_payment_claims(id uuid default gen_random_uuid(),receipt_id uuid,company_id uuid);
 ALTER TABLE lwb_party_allocs ADD COLUMN IF NOT EXISTS refund_id uuid; ALTER TABLE lwb_party_allocs ALTER COLUMN order_id DROP NOT NULL;
+ALTER TABLE lwb_payment_claims ADD COLUMN IF NOT EXISTS party text;
+CREATE TABLE IF NOT EXISTS lwb_dup_notes(id bigserial,party text,company_id uuid,receipt_id uuid,collect_receipt_id uuid,status text default 'PENDING');
+CREATE TABLE lwb_bank_stmt_lines(id bigserial,narration text,credit numeric,status text,link_src text,link_id uuid,how text,receipt_id uuid,party text);
+CREATE TABLE lwb_bank_payer_map(pkey text,party text,company_id uuid,n int default 1,last_at timestamptz,primary key(pkey,party));
+CREATE FUNCTION lwb_bank_payer(t text) RETURNS jsonb LANGUAGE sql AS $$ SELECT jsonb_build_object('key',upper(t)) $$;
+ALTER TABLE lwb_tally_payments ADD COLUMN IF NOT EXISTS for_party text;
+CREATE FUNCTION lwb_is_cash_sale_party(t text) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT upper(btrim(t))='CASH SALE' $$;
 CREATE TABLE bank_ok(id uuid); CREATE FUNCTION lwb_money_bank_confirmed(text,p uuid) RETURNS boolean LANGUAGE sql SECURITY DEFINER AS $$ SELECT EXISTS(SELECT 1 FROM public.bank_ok b WHERE b.id=p) $$;`);
-for(const f of ['lwb_receipt_past_edit_setup.sql','lwb_receipt_brand_change_setup.sql','lwb_receipt_brand_change_setup.sql'])await db.exec(await sql(f)); // twice = safe to run again
+for(const f of ['lwb_receipt_past_edit_setup.sql','lwb_receipt_brand_change_setup.sql','lwb_receipt_party_change_setup.sql','lwb_receipt_brand_change_setup.sql','lwb_receipt_party_change_setup.sql'])await db.exec(await sql(f)); // twice = safe to run again
 
 const N=async rid=>Object.fromEntries((await db.query('select o.order_no n,sum(a.amount)::float8 a from lwb_party_allocs a join orders o on o.id=a.order_id where a.receipt_id=$1 and a.cancelled_at is null group by 1 order by 1',[rid])).rows.map(x=>[x.n,x.a]));
 const brand=async rid=>(await db.query('select distinct company_id c from lwb_tally_payments where receipt_id=$1 and cancelled_at is null',[rid])).rows.map(x=>x.c);
@@ -209,6 +216,60 @@ test('refused: refunded money, a bad brand, a cancelled payment, other roles, no
  await db.query('update lwb_tally_payments set cancelled_at=now() where receipt_id=$1',[f]);await assert.rejects(check(f,C),/not found or cancelled/);
  for(const r of ['manager','driver',''])
   {await as(r);await assert.rejects(check(rid,C),/Only Admin/);await assert.rejects(save(rid,C),/Only Admin/);await assert.rejects(save(rid,C,'please',null,'lwb_receipt_brand_ask'),/Only Admin/)}
- await as('admin');await assert.rejects(call('select public.lwb_receipt_brand_core($1,$2,null,null,null)',[rid,C]),/permission denied/);
+ await as('admin');await assert.rejects(call('select public.lwb_receipt_move_core($1,$2,null,null,null,null)',[rid,C]),/permission denied/);
  await db.exec('SET ROLE anon');await assert.rejects(db.query('select public.lwb_receipt_brand_check($1,$2)',[rid,C]),/permission denied/);await db.exec('RESET ROLE');
+});
+
+// ---- party change (lwb_receipt_party_change_setup.sql)
+const Q='AMBER STORES (SURAT)';
+const mv=async(rid,party,co=R,reason=null,fn='lwb_receipt_edit_move')=>one(`select public.${fn}($1,$2,$3::jsonb,null,$4,$5,$6)`,[rid,(await lines(rid))[0].d,await js(rid),reason,co,party]);
+const plan=(rid,party,co=R)=>one('select public.lwb_receipt_move_check($1,$2,null,$3)',[rid,co,party]);
+const partyOf=async rid=>(await db.query('select distinct party p from lwb_tally_payments where receipt_id=$1 and cancelled_at is null',[rid])).rows.map(x=>x.p);
+const poFor=(party,no,amt)=>po(no,amt,'RAJNI 4G',party);
+let w,q1;
+test('wrong party: money leaves its bills, pays the right party, rest advance; claim, note, bank payer follow; cash book same',async()=>{
+ await as('accounts');await db.query('insert into lwb_customer_master values($1)',[Q]);
+ q1=await poFor(Q,'LXY-02001',500);const p1=await po('LXY-02002',8,'RAJNI 4G');
+ w=(await receive(P,[{mode:'UPI',amount:600,ref:'U1'}],R)).receipt_id;const l=(await lines(w))[0].id;
+ await db.query('insert into lwb_payment_claims(receipt_id,company_id,party) values($1,$2,$3)',[w,R,P]);
+ await db.query('insert into lwb_dup_notes(receipt_id,company_id,party) values($1,$2,$3)',[w,R,P]);
+ await db.query("insert into lwb_bank_stmt_lines(narration,credit,status,link_src,link_id) values('payer one',600,'MATCHED','PAYMENT',$1)",[l]);
+ await db.query("insert into lwb_bank_payer_map values('PAYER ONE',$1,$2,1,now())",[P,R]);
+ const before=await N(w),k=await book(),K=await plan(w,Q);
+ assert.equal(K.moved,true);assert.equal(K.to_party,Q);assert.deepEqual(K.sets.map(x=>[x.order_no,x.amount]),[['LXY-02001',500]]);assert.equal(Number(K.advance),100);
+ assert.deepEqual(Object.fromEntries(K.released.map(x=>[x.order_no,x.amount])),before);assert.deepEqual(await N(w),before,'the check writes nothing');
+ await mv(w,Q,R,'wrong party');
+ assert.deepEqual(await partyOf(w),[Q]);assert.deepEqual(await N(w),{'LXY-02001':500});assert.equal(await due(q1),0);assert.equal(await book(),k);
+ assert.equal((await lines(w))[0].id,l);
+ for(const t of ['lwb_payment_claims','lwb_dup_notes'])assert.equal((await db.query(`select party p from ${t} where receipt_id=$1`,[w])).rows[0].p,Q);
+ assert.deepEqual((await db.query('select party p,n from lwb_bank_payer_map')).rows,[{p:Q,n:1}]);
+ const g=await log(w,'PARTY');assert.equal(g.length,1);assert.equal(g[0].before.party,P);assert.equal(g[0].after.party,Q);assert.equal(g[0].reason,'wrong party');
+ assert.equal((await log(w,'EDIT')).length,0);
+ await mv(w,Q);assert.equal((await log(w,'PARTY')).length,1,'same party again = nothing');
+});
+test('party and brand together, and back',async()=>{
+ await mv(w,P,C);assert.deepEqual(await partyOf(w),[P]);assert.deepEqual(await brand(w),[C]);assert.equal(await due(q1),500);
+ await mv(w,Q,R);assert.equal(await due(q1),0);
+});
+test('old day: Accounts ask, Admin approves; a payment moved after the ask is refused',async()=>{
+ await old(w);await as('accounts');await assert.rejects(mv(w,P),/Needs Admin OK/);
+ await mv(w,P,R,'other party',"lwb_receipt_move_ask");assert.deepEqual(await partyOf(w),[Q]);
+ await as('admin');let a=(await one("select public.lwb_receipt_edit_asks('WAITING',60)"))[0];assert.equal(a.party_new,P);
+ await call('select public.lwb_receipt_edit_decide($1,true,null)',[a.id]);assert.deepEqual(await partyOf(w),[P]);
+ assert.ok((await db.query("select 1 from erp_notifications where user_id=$1 and message like '%AMBER STORES (SURAT) -> TEST TRADERS (SURAT)%'",[ids.accounts])).rows.length);
+ await as('accounts');await mv(w,Q,R,'back',"lwb_receipt_move_ask");await as('admin');await mv(w,Q);
+ a=(await one("select public.lwb_receipt_edit_asks('WAITING',60)"))[0];await assert.rejects(call('select public.lwb_receipt_edit_decide($1,true,null)',[a.id]),/changed after the ask/);
+});
+test('refused: unknown party, CASH SALE, a payment that replaced a note, other roles, anon',async()=>{
+ await as('admin');await assert.rejects(plan(w,'NOBODY AT ALL'),/not in the Party Master/);await assert.rejects(plan(w,'CASH SALE'),/pick the buyer|not in the Party Master/);
+ await db.query("insert into lwb_dup_notes(party,collect_receipt_id,status) values($1,$2,'COLLECTED')",[Q,w]);await assert.rejects(mv(w,P),/replaced a duplicate/);
+ for(const r of ['manager','driver','']){await as(r);await assert.rejects(plan(w,P),/Only Admin/);await assert.rejects(mv(w,P),/Only Admin/);await assert.rejects(mv(w,P,R,'x y z','lwb_receipt_move_ask'),/Only Admin/)}
+ await db.exec('SET ROLE anon');await assert.rejects(db.query('select public.lwb_receipt_move_check($1,$2,null,$3)',[w,R,P]),/permission denied/);await db.exec('RESET ROLE');
+});
+
+test('the one entry of 26/12: moved once by its own file, a second run changes nothing',async()=>{
+ await as('accounts');await poFor(Q,'LXY-01558',53880);const x=(await receive(P,[{mode:'CASH',amount:53880}],R)).receipt_id;await old(x);await as('');
+ const f=(await sql('lwb_receipt_party_move_29dec.sql')).replace('3dedf03f-3666-446e-bb34-dbc5f073e6b6',x);
+ await db.exec(f);assert.deepEqual(await partyOf(x),[Q]);assert.ok((await N(x))['LXY-01558']>0);
+ await as('admin');await mv(x,P);await as('');await db.exec(f);assert.deepEqual(await partyOf(x),[P],'a later change by hand is kept');
 });

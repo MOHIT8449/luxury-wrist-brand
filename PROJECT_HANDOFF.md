@@ -7,6 +7,17 @@
 - Not built, on purpose: splitting one PO into several bills below ₹50,000.
 - No SQL. Test: `tests/rajni-full-bill` (`SHOTS=<folder>` saves pictures).
 
+## Edit payment: change the party of a saved payment (29 Dec 2026)
+
+- Mohit: a cash payment was entered on a party with a similar name; Edit payment had no way to change the party.
+- `lwb_receipt_party_change_setup.sql` turns the brand change into one "move" (party and / or brand): `lwb_receipt_move_check` (preview, writes nothing), `lwb_receipt_edit_move` (save), `lwb_receipt_move_ask` (Accounts to Admin; `party_new` on `lwb_receipt_edit_ask`). The `lwb_receipt_brand_*` names stay as thin wrappers for pages opened earlier.
+- Another party: all bills of the payment are due again on the old party; the money pays the new party's oldest due bills of that brand, the rest is advance. Amount, cash book, cash difference and bank match do not move. The Sales Head's claim, duplicate / torn notes of the payment and the learned bank payer name follow.
+- Rights and Admin OK: same as the brand change. Record: `lwb_ledger_edit_log` action PARTY, shown on the receipt.
+- Refused: refunded money, Viha margin paid, payment of one PO, CASH SALE itself, a party not in the Party Master, a payment that replaced a duplicate note.
+- `lwb_receipt_party_move_29dec.sql` moves the one wrong entry (Mohit's OK, 29 Dec 2026); it runs once.
+- NOTE: if `lwb_receipt_brand_change_setup.sql` or `lwb_receipt_past_edit_setup.sql` is applied again, apply `lwb_receipt_party_change_setup.sql` after it.
+- Tests: `tests/receipt-brand`.
+
 ## Scan sticker: stronger reader on the phone (29 Dec 2026)
 
 - The gate tablet read 6L03MA1C1B as 6L03VA1C1B and MRP 90 as 20 (third sticker, creased). Its barcode also holds only the plate number.
