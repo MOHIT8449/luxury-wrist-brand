@@ -6,7 +6,7 @@
   <title>All Listings | Luxury Wrist Brand ERP</title>
   <script src="erp-date.js"></script><script src="erp-recent.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script><script src="sku-rank.js?v=20261206s"></script>
-  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script><script src="pack-match.js"></script><script src="landing-list.js?v=20261223gs"></script>
+  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script><script src="pack-match.js"></script><script src="sku-new.js?v=20261229a"></script><script src="landing-list.js?v=20261223gs"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261219od"></script>
   <style>
@@ -184,6 +184,7 @@
     #lk .fk-ob.dark{color:#212121!important}#lk .fk-ob.del{color:#c62828!important}
     .lk-tip{font-size:12.5px;color:#6b7684;padding:0 18px 10px}
     @media(max-width:760px){.fk-box .wd{display:none}.lk{place-items:end center;padding:0}.lk-box{width:100%;border-radius:12px 12px 0 0;max-height:88vh}.lk-ft .fk-ob,.lk-ft .fk-add{padding:0 10px;font-size:13.5px}}
+    @media(max-width:760px){.fk-head{gap:6px!important}.fk-head #newSkus,.fk-head #newBtn{padding:0 8px!important;font-size:13px!important;white-space:nowrap}}
     [hidden]{display:none!important}
   </style>
 
@@ -197,6 +198,7 @@
       <div class="fk-seg" id="seg"></div>
       <span class="grow"></span>
       <button type="button" class="fk-sbtn" id="qBtn" title="Search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button type="button" class="fk-ob" id="newSkus" title="New SKUs and who pressed OK">New SKUs</button>
       <a class="fk-add" href="sku-master.html?new=1" data-emb id="newBtn">Add Listing</a>
     </div>
     <div class="fk-tabs" id="tabs"></div>
@@ -545,6 +547,7 @@
       try{const r=await LWBBrand.load(client);brands=r.companies||[];allCos=r.all||brands;brand=LWBBrand.get(brands)}catch(e){}
       document.addEventListener("lwb:brand",e=>{const v=e.detail.id;brand=brands.some(c=>c.id===v)?v:"";render()});
       const p=new URLSearchParams(location.search);if(TABS.some(x=>x[0]===p.get("tab")))tab=p.get("tab");else tab="act";if(p.get("q")){el("q").value=p.get("q");el("q").hidden=false}
+      el("newSkus").onclick=()=>LWBSkuNew.history(client);
       el("qBtn").onclick=()=>{el("q").hidden=!el("q").hidden;if(!el("q").hidden)el("q").focus();else{el("q").value="";render()}};
       ["q","cat","sort"].forEach(id=>el(id).addEventListener("input",()=>{if(id==="sort")sortKey="";render()}));
       document.addEventListener("click",e=>{
