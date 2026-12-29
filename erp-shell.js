@@ -1448,7 +1448,7 @@
       if(!["admin","manager"].includes(role))return;
       const c=window.__lwbBellClient;if(!c)return;
       await new Promise(r=>setTimeout(r,2500));
-      if(!window.LWBRateRecheck)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="rate-recheck.js?v=20261229";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBRateRecheck)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="rate-recheck.js?v=20261229b";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       await window.LWBRateRecheck.init({db:c,role});
     }catch(e){}
   }
@@ -1555,7 +1555,7 @@
       if(["admin","driver"].includes(String(role||"").toLowerCase()))return; // 🔕 Admin: no siren of any kind (Mohit 9 Dec 2026); driver: no Tasks (23 Dec 2026)
       const c=window.__lwbBellClient;if(!c||!role)return;
       const {data}=await c.auth.getSession();const user=data&&data.session&&data.session.user;if(!user)return;
-      if(!window.LWBSiren)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="task-siren.js?v=20261209ns";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBSiren)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="task-siren.js?v=20261229";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       window.LWBSiren.init({db:c,user,role});
     }catch(e){}
   }

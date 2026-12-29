@@ -9,6 +9,12 @@
 - `sku-new.js`: popup (OK, seen / Later = 15 minutes) and "New SKUs" list (who added, who pressed OK, when) on All Listings and SKU Master. The bell loads it on every page; "Mark all read" is not an OK. No siren, no task.
 - Test: `tests/sku-new` (`SHOTS=<folder>` saves pictures).
 
+## Approve / Reject a rate request inside Order Review and the siren (29 Dec 2026)
+
+- `warehouse-orders.html`: an amber line with a waiting request has Approve, Reject and "Only this PO" (`decideAsk()`, Admin / Sales Head, `lwb_rate_ask_decide`, same as the Rate Requests popup). Other edits in the open PO stay.
+- Siren (`task-siren.js`): a "Lower rate asked" task shows "Approve / Reject" (popup with only that PO) in place of Done. Done had closed 51 such tasks with the rate undecided. `lwb_rate_ask_siren_setup.sql`: trigger `trg_lwb_rate_ask_task_guard` refuses DONE (siren, Tasks page) while the PO is pending / approved and a line waits; `lwb_rate_ask_decide` closes the task after the last line.
+- Test: `tests/rate-ask-keep`.
+
 ## Approved rate request = the party's rate, history, highlight (29 Dec 2026)
 
 - Mohit (voice): a rate asked by a salesman and approved must become that party's rate in the rate card and come by itself in the next order; a list of what was asked and approved; the product with a changed rate lightly highlighted when the PO is approved.

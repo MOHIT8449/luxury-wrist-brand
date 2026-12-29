@@ -59,10 +59,10 @@
       out.innerHTML=m.slice(0,100).map(hiHtml).join("")+(m.length>100?'<div class="rrk-0">Newest 100 of '+m.length+'. Search to see the rest.</div>':m.length?"":'<div class="rrk-0">'+(list.length?"Nothing found.":"No rate decided in the last 90 days.")+'</div>')};
     q.oninput=draw;draw();
   }
-  async function show(force){
+  async function show(force,order){
     const db=DB;if(!db)return 0;
     const {data:s}=await db.auth.getSession();const me=s&&s.session&&s.session.user;if(!me)return 0;
-    const asks=await loadAsks(db);
+    const asks=(await loadAsks(db)).filter(a=>!order||a.order_no===order);   // order = one PO only (from its siren)
     let seen=[];try{seen=JSON.parse(sessionStorage.getItem("lwbRrkSeen")||"[]")}catch(e){}
     const ak=asks.filter(a=>force||(!isAdmin()&&!seen.includes("a"+a.id)));
     if(!ak.length&&!force)return 0;
@@ -102,5 +102,5 @@
     DB=db;ROLE=role;await show(false);
   }
   async function pending(db){return (await loadAsks(db||DB)).length}
-  window.LWBRateRecheck={init,open:db=>{if(db)DB=db;return show(true)},pending,asks:db=>loadAsks(db||DB)};
+  window.LWBRateRecheck={init,open:(db,order)=>{if(db)DB=db;return show(true,order)},pending,asks:db=>loadAsks(db||DB)};
 })();
