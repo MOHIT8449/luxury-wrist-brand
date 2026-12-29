@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Rajnigandha: a rate below Min goes from Vinas to Harsh, the PO waits (29 Dec 2026)
+
+- Mohit (voice + his pick on the question "should the PO wait?": yes). Exception to "Allow low-rate POs" of 28 Dec (only highlighted), which stays for everybody else.
+- `lwb_rate_ask_team_head_setup.sql`: who asks whom = Team tree "Reports to" (`lwb_task_boss`) when both are Sales Heads (`lwb_rate_ask_boss`); SKUs = Min rate in the Rajnigandha rate list and on no rate pack (`lwb_rate_ask_min`). Triggers: `lwb_rate_ask_z_boss` (no new rate below Min, no deciding of an own request), `lwb_rate_ask_po_wait` (the asker cannot approve the PO while it waits), `lwb_rate_ask_min_end` (new landing / Min ends approved rates of that SKU). Rates already on a PO, and POs already approved, are not touched.
+- Order Entry: `minAsk()`; Order Review: `ASK_RULE`, `needsAsk()`, `sendLowAsk()`; both read `lwb_rate_ask_rule()` (null = not under the rule). The asker sees "Waiting for ...".
+- To stop the rule: remove "Reports to" of that Sales Head in Team tree.
+- Test: `tests/rate-ask-keep`.
+
 ## Accounts adds a new SKU; Admin and Sales Head press OK (29 Dec 2026)
 
 - Mohit (voice): Accounts must be able to add a new SKU listing; whenever a new SKU comes, Admin and Sales Head get a notification and press OK, so that they know. It is not an approval: the SKU works at once.
