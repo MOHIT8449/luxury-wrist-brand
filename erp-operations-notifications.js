@@ -105,6 +105,7 @@
   [/^DOC_SHARE_OPENED$/,"📁","ok","Documents opened",""],
   [/^DOC_GST_DUE$/,"📊","act","GST return due","File"],
   [/^DOC_/,"📁","act","Document renewal","Renew"],
+  [/^ACC_(MONEY_|EXPENSE$)/,"💵","money","",""],
   [/^ACC_/,"₹","info","",""],
   [/^MARKET_REPORT$/,"🚩","info","Outside stock",""],
   [/^MARKET_REVIEW$/,"✅","ok","",""],
@@ -238,6 +239,10 @@
   if(!by&&/^DELIVERY_COLLECTION$/.test(t))by=((m.match(/^([^·(:]{2,30}?) on [A-Z]{2,6}-\d/)||[])[1]||"").trim();
   if(!by&&ord?.sales_person&&t==="ORDER_NEW")by=ord.sales_person;
   if(by)d.push("By "+by);
+  // Cash and expense alert (lwb_owner_popup_setup.sql): "₹3,500 · Diesel · RAMESH · Cash · remark. By CASHIER".
+  if(/^ACC_(MONEY_|EXPENSE$)/.test(t)){
+   const at=m.lastIndexOf(". By "),p=(at<0?m:m.slice(0,at)).split(" · "),minus=t==="ACC_EXPENSE"||t==="ACC_MONEY_OUT"||/^Cash out/.test(title),gone=t==="ACC_MONEY_CANCEL";
+   return {icon,tone:gone||minus?"bad":"money",head:title,action:"",line2:p.slice(1,3).join(" · "),isParty:false,amount:(gone?"":minus?"− ":"+ ")+(p[0]||""),details:p.slice(3).concat(at<0?[]:["By "+m.slice(at+5)]),cat:"money"}}
   // New SKU (lwb_sku_new_ok_setup.sql): "NAME · BRAND. Added by X. …"; a pack like "1X24 CS" is not a quantity.
   if(t==="SKU_NEW")return {icon,tone,head:title||head,action,line2:m.split(". Added by ")[0],isParty:false,amount:"",details:[((m.match(/\. Added by (.+?)\. Press OK/)||[])[1]||"").replace(/^/,"By ")],cat:"stock"};
   // Purchase vehicle (lwb_purchase_damage_report_setup.sql): "Vehicle X · SUPPLIER · Inv N · 15 CS. lines…"
@@ -345,6 +350,8 @@
   [/^PAYMENT_CLAIM_/,["bank-payments.html?list=1"]],
   [/^ACC_CHEQUE/,["accounts-dashboard.html#cheques"]],
   [/^DOC_/,["documents.html"]],
+  [/^ACC_EXPENSE$/,["owner-control.html?m=exp&e={r}"]],
+  [/^ACC_MONEY_/,["owner-control.html?m=hand&e={r}"]],
   [/^ACC_CASH(IER)?_/,["accounts-dashboard.html#cash","dashboard.html"]],
   [/^ACC_/,["accounts-dashboard.html","accounts-books.html","dashboard.html"]],
   [/^MARKET_/,["market-report.html"]],
@@ -624,7 +631,18 @@
   // Godown Manager: only his own work (loading given to him, purchase vehicle to unload, tasks, his returns).
   // The database already sends / shows only these (lwb_gm_notify_scope_setup.sql); this is the same rule by type.
   const GM_BELL=/^(LOADING_ASSIGNMENT_DISPATCH|PURCHASE_ARRIVED|TASK_|DELIVERY_RETURN_RECEIVE|ANNOUNCEMENT|LABOUR_|GATE_)/;
+  // Admin (Mohit, 29 Dec 2026): only the kinds chosen on Owner Control > My notifications pop up with a sound.
+  // The rest is still counted and listed here. No answer from the database = everything pops up, as before.
+  let popRules=null;
+  async function loadPopRules(){
+   if(String(role||"").trim().toLowerCase()!=="admin")return;
+   try{const {data,error}=await db.rpc("lwb_owner_popup_get");if(!error&&Array.isArray(data)&&data.length)popRules=data.map(g=>[new RegExp(g.rx),g.on])}catch(e){}
+  }
+  const popReadyRules=loadPopRules();
+  document.addEventListener("lwb:popups",loadPopRules);
+  const mute=n=>{const g=popRules&&popRules.find(r=>r[0].test(baseType(n)));return !!g&&!g[1]};
   async function reloadData(){
+   await popReadyRules;
    let qy=db.from("erp_notifications").select("*").eq("user_id",user.id);
    // A picked older date reads that day only, so it is not cut by the latest-70 limit.
    if(when==="date"&&pick){const a=new Date(pick+"T00:00:00");qy=qy.gte("created_at",a.toISOString()).lt("created_at",new Date(+a+864e5).toISOString())}
@@ -649,7 +667,7 @@
    allItems=rows.map(n=>({n,sum:summary(n,orders.get(n.order_id)),href:route(n,pages,role)}));
    render();
    // 🔔 New notification: small popup + its own sound (erp-notify-popup.js). A picked old date is not "new".
-   if(when!=="date"&&window.LWBNotifyPopup)window.LWBNotifyPopup.feed(allItems.map(it=>({...it,tag:(CATS[it.sum.cat]||CATS.other).tag,svg:svg(it.sum.icon),
+   if(when!=="date"&&window.LWBNotifyPopup)window.LWBNotifyPopup.feed(allItems.map(it=>({...it,mute:mute(it.n),tag:(CATS[it.sum.cat]||CATS.other).tag,svg:svg(it.sum.icon),
     open:async()=>{if(it.href===SKU_OK){skuNew(null,true);return}if(!it.n.is_read)await markRead(it.n);if(it.href)location.href=it.href;else show(true)}})));
   }
   // "Market order — please check once" (lwb_rate_check_setup.sql) used to pop up here for every PO, again and
@@ -708,7 +726,7 @@
   let lastLoad=Date.now(),liveOk=false,soon=0;
   const load=()=>{lastLoad=Date.now();return reloadData()};
   // Popup + sound for new notifications; loaded first so the first load is only the "already there" list.
-  const popReady=window.LWBNotifyPopup?Promise.resolve():new Promise(ok=>{const s=document.createElement("script");s.src="erp-notify-popup.js?v=20261229sk";s.onload=ok;s.onerror=ok;document.head.append(s)});
+  const popReady=window.LWBNotifyPopup?Promise.resolve():new Promise(ok=>{const s=document.createElement("script");s.src="erp-notify-popup.js?v=20261229oc";s.onload=ok;s.onerror=ok;document.head.append(s)});
   popReady.then(()=>{try{if(window.LWBNotifyPopup)window.LWBNotifyPopup.quiet=String(role||"").toLowerCase()==="admin";window.LWBNotifyPopup&&window.LWBNotifyPopup.controls(foot)}catch(e){}load()});
   // Phone app open on screen: the push comes here instead of a second banner (sw.js), so read at once.
   if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="LWB_PUSH_IN"){clearTimeout(soon);soon=setTimeout(load,300)}});
