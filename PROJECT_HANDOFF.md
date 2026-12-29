@@ -1,5 +1,14 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Party ledger: total agrees with closing, Tally bill numbers (29 Dec 2026)
+
+- Mohit (voice, with the ledger PDF of one party): total in, total out and the difference must agree, and bills must show the Tally bill number, not our PO.
+- Cause: Total added only the entries of the period and left out the opening; the closing had it. `ledOf()` in `accounts-books.html` now also gives `tdr` / `tcr` (opening included), used by the table total and Excel. `dr` / `cr` stay the period figures (boxes on top: Opening + Debit - Credit = Closing).
+- `ledger-share.js`: Total has the opening; on a last page after page 1 the opening and the period entries are written above it.
+- Invoice no. = Tally bill no. for every bill, also Cash (this replaces "Cash = PO no." of 28 Nov 2026), also in the one-bill image. One PO with two Tally bills = two lines. A bill with no Tally bill is shown as "Tally bill pending (PO)"; there were none on 29 Dec 2026.
+- The PO stays small on the screen and in its own Excel column; it is not on paper, image, PDF or copied text. No bill, payment or opening is changed.
+- Test: `tests/books-print/ledger-total.test.mjs` (`SHOTS=<folder>` saves pictures).
+
 ## 10 design rules: keyboard, press answer, tidy phone lists (29 Dec 2026)
 
 - Mohit sent a video with 10 design rules for an app. The busy screens were checked against them, on phone and web.

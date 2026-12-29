@@ -1,6 +1,8 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
+    {"id": 340, "date": "2026-12-29", "roles": ["admin", "manager", "accounts", "cashier"], "page": "accounts-books.html",
+     "en": {"t": "Party ledger: total matches the closing, Tally bill numbers", "d": "The total now has the opening in it, so total debit minus total credit is the closing. Image, PDF and copied text show the Tally bill number of every bill, not our PO number. Same on the screen, print and Excel."}},
     {"id": 339, "date": "2026-12-29", "roles": ["*"], "page": "order-entry.html",
      "en": {"t": "Save button stays above the phone keyboard", "d": "While you type on a phone, Save / Submit now stays just above the keyboard in the New PO and in popups. A pressed button shows a moving light until the work is finished. Phone lists, gaps and some headings are cleaner. Every button is where it was."}},
     {"id": 338, "date": "2026-12-29", "roles": ["admin", "manager", "warehouse"], "page": "gate-pass.html",
