@@ -1,8 +1,9 @@
 /* LUXURY WRIST BRAND ERP — party ledger / one bill as short text and as clean images for WhatsApp (Mohit, 28 Nov 2026).
-   Ledger: only Date, Invoice no., Debit, Credit + closing. Invoice no.: GST (pakka) bill = Tally bill no., Cash (kachha) = PO no.
+   Ledger: only Date, Invoice no., Debit, Credit + closing. Invoice no. = Tally bill no., one line per bill (Mohit, 29 Dec 2026;
+   before that a Cash bill showed its PO no.). Total has the opening in it, so Total debit - Total credit = Closing.
    WhatsApp-friendly: at most MAX (25) entries on one image / one text; more = pages 1/3, 2/3 … ("Balance c/f" at the end of
    each page, Total + Closing on the last). PDF = every page in one file (pdf-lib, same as the evening report).
-   d = {party, from, period, brand, open, rows:[{date, inv, dr, cr}], dr, cr, close}
+   d = {party, from, period, brand, open, rows:[{date, inv, dr, cr}], dr, cr, close}   dr / cr = entries of the period, without the opening
    LWBLedgerShare.pages(d) / text(d, page) / draw(d, page) / show(d) (popup: pages, Share / Copy / PNG / PDF / Text) / copyText(d)
    LWBLedgerShare.showBill(b) / billText(b) / billDraw(b) -> one bill: items + payments on it + due (bill popup) */
 (function(){
@@ -14,6 +15,13 @@
   const dc=v=>Math.abs(r2(v))<0.5?"":r2(v)>0?" Dr":" Cr";
   const say=(t,k)=>{if(window.ERPShell&&ERPShell.toast)ERPShell.toast(t,k||"success");else alert(t)};
 
+  const hasOpen=d=>Math.abs(r2(d.open))>=0.005;
+  // Lines above the closing. Total = opening + entries. Opening was on page 1: on a later last page it is written again.
+  function totals(d,p){
+    const o=r2(d.open),T=["Total",r2(n(d.dr)+Math.max(o,0)),r2(n(d.cr)+Math.max(-o,0))];
+    return hasOpen(d)&&!p.first?[["Opening "+d.from,Math.max(o,0),Math.max(-o,0)],["Entries "+d.period,r2(d.dr),r2(d.cr)],T]:[T];
+  }
+
   // Pages of at most MAX entries; carry = balance before the page, bal = balance after it
   function pages(d){
     const out=[],R=d.rows;let bal=r2(d.open);
@@ -23,10 +31,10 @@
   }
   function text(d,pi){
     const P=pages(d),p=P[pi||0],L=["*"+d.party+"*","Ledger "+d.period+(d.brand?" · "+d.brand:"")+(p.of>1?" · Page "+p.no+"/"+p.of:""),"Date | Invoice no. | Debit | Credit"];
-    if(p.first&&Math.abs(r2(d.open))>=0.5)L.push(d.from+" | Opening | "+(d.open>0?fmt(d.open):"-")+" | "+(d.open<0?fmt(d.open):"-"));
+    if(p.first&&hasOpen(d))L.push(d.from+" | Opening | "+(d.open>0?fmt(d.open):"-")+" | "+(d.open<0?fmt(d.open):"-"));
     if(!p.first)L.push("Balance b/f: ₹"+fmt(p.carry)+dc(p.carry));
     for(const r of p.rows)L.push(r.date+" | "+(r.inv||"-")+" | "+(r.dr?fmt(r.dr):"-")+" | "+(r.cr?fmt(r.cr):"-"));
-    if(p.last){L.push("*Total* | | "+fmt(d.dr)+" | "+fmt(d.cr));L.push("*Closing balance: ₹"+fmt(d.close)+dc(d.close)+"*")}
+    if(p.last){for(const [t,dr,cr] of totals(d,p))L.push((t==="Total"?"*Total*":t)+" | | "+(dr||t==="Total"?fmt(dr):"-")+" | "+(cr||t==="Total"?fmt(cr):"-"));L.push("*Closing balance: ₹"+fmt(d.close)+dc(d.close)+"*")}
     else L.push("*Balance c/f: ₹"+fmt(p.bal)+dc(p.bal)+"* (next page "+(p.no+1)+"/"+p.of+")");
     return L.join("\n");
   }
@@ -50,8 +58,8 @@
   function draw(d,pi){
     const p=pages(d)[pi||0];
     const C=[130,190,150,150],W=C.reduce((a,b)=>a+b,0),X=[0];C.forEach((w,i)=>X.push(X[i]+w));
-    const hasOpen=p.first&&Math.abs(r2(d.open))>=0.5,info=[["PARTY",d.party],["PERIOD",d.period]].concat(d.brand?[["BRAND",d.brand]]:[]);
-    const rowH=38,nrows=1+info.length+1+(hasOpen||!p.first?1:0)+p.rows.length+(p.last?2:1),H=nrows*rowH+2,sc=3;
+    const open1=p.first&&hasOpen(d),tot=p.last?totals(d,p):[],info=[["PARTY",d.party],["PERIOD",d.period]].concat(d.brand?[["BRAND",d.brand]]:[]);
+    const rowH=38,nrows=1+info.length+1+(open1||!p.first?1:0)+p.rows.length+tot.length+1,H=nrows*rowH+2,sc=3;
     const cv=document.createElement("canvas");cv.width=W*sc;cv.height=H*sc;
     const x=cv.getContext("2d");x.scale(sc,sc);x.fillStyle="#fff";x.fillRect(0,0,W,H);
     const cell=(c1,c2,cy,bg,txt,color,bold,align)=>{const cx=X[c1],w=X[c2+1]-X[c1];txt=String(txt==null?"":txt);
@@ -67,10 +75,10 @@
     ["DATE","INVOICE NO.","DEBIT","CREDIT"].forEach((t,i)=>cell(i,i,y,T.d,t,"#fff",true,"c"));y+=rowH;
     const line=(a,b,dr,cr,bg)=>{cell(0,0,y,bg,a,"#172b48",false,"c");cell(1,1,y,bg,b,"#172b48",true,"c");
       cell(2,2,y,bg,dr?"₹ "+fmt(dr):"","#172b48",false,"r");cell(3,3,y,bg,cr?"₹ "+fmt(cr):"",GREEN,false,"r");y+=rowH};
-    if(hasOpen)line(d.from,"OPENING",d.open>0?d.open:0,d.open<0?-d.open:0,T.p);
+    if(open1)line(d.from,"OPENING",d.open>0?d.open:0,d.open<0?-d.open:0,T.p);
     if(!p.first){balCell("BALANCE B/F",p.carry,y,false);y+=rowH}
     p.rows.forEach((r,i)=>line(r.date,r.inv||"-",r.dr,r.cr,i%2?"#f7f9fc":"#fff"));
-    if(p.last){cell(0,1,y,T.l,"TOTAL",T.i,true,"c");cell(2,2,y,T.l,"₹ "+fmt(d.dr),T.i,true,"r");cell(3,3,y,T.l,"₹ "+fmt(d.cr),GREEN,true,"r");y+=rowH;
+    if(p.last){tot.forEach(([t,dr,cr])=>{const big=t==="Total",bg=big?T.l:T.p;cell(0,1,y,bg,t.toUpperCase(),T.i,big,"c");cell(2,2,y,bg,dr||big?"₹ "+fmt(dr):"",T.i,big,"r");cell(3,3,y,bg,cr||big?"₹ "+fmt(cr):"",GREEN,big,"r");y+=rowH});
       balCell("CLOSING BALANCE",r2(d.close),y,true)}
     else balCell("BALANCE C/F · NEXT "+(p.no+1)+"/"+p.of,p.bal,y,false);
     return cv;
