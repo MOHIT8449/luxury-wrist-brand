@@ -6,6 +6,15 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Accounts adds a new SKU; Admin and Sales Head press OK (29 Dec 2026)
+
+- Mohit (voice): Accounts must be able to add a new SKU listing; whenever a new SKU comes, Admin and Sales Head get a notification and press OK, so that they know. It is not an approval: the SKU works at once.
+- Accounts: Masters › SKU Master, + New SKU. Add only: no edit, bulk add, sequence or photo. All Listings stays closed to Accounts because it shows landing and margins.
+- `lwb_sku_new_ok_setup.sql`: insert rule of `sku_master` now has `accounts` (do not re-run `lwb_core_table_write_rules.sql` after it), trigger `trg_lwb_sku_new`, tables `lwb_sku_new` / `lwb_sku_new_ok` (one row per person who must press OK), RPCs `lwb_sku_new_pending`, `lwb_sku_new_mark_ok`, `lwb_sku_new_list`, `lwb_sku_pack_names`. `lwb_link_rate_skus`: Accounts may link only a SKU it added in the last day that has no pack yet, so its rates work like any other new SKU.
+- Who is asked: every active Admin and Sales Head except the person who added it; a Sales Head with own brands only for those. Several SKUs in 10 minutes are one bell (`SKU_NEW`). SKUs from before this change are not asked.
+- `sku-new.js`: popup (OK, seen / Later = 15 minutes) and "New SKUs" list (who added, who pressed OK, when) on All Listings and SKU Master. The bell loads it on every page; "Mark all read" is not an OK. No siren, no task.
+- Test: `tests/sku-new` (`SHOTS=<folder>` saves pictures).
+
 ## Approve / Reject a rate request inside Order Review and the siren (29 Dec 2026)
 
 - `warehouse-orders.html`: an amber line with a waiting request has Approve, Reject and "Only this PO" (`decideAsk()`, Admin / Sales Head, `lwb_rate_ask_decide`, same as the Rate Requests popup). Other edits in the open PO stay.
