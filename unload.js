@@ -2,12 +2,13 @@
  *
  *   LWBUnload.open({client, role, vehicle, onDone})  -> popup: vehicles to unload; with vehicle it opens that one.
  * One vehicle: Start unloading -> No damage / Damage -> for damage: Scan sticker (plate-scan.js) or No sticker, type,
- * cases, PCS, photo of the damaged goods -> Unloading finished. Only plates with damage are added.
- * Stock and the claim still come from the vehicle check (purchase-damage.js), which fills itself from these plates.
+ * cases, PCS, plate after plate (same item, type and batch = one line) -> photo of the damaged goods, once, at the end
+ * -> Submit report. That ends it (Mohit, 29 Dec 2026): the vehicle check of the bill is made by lwb_unload_submit
+ * (lwb_unload_submit_setup.sql), no second page. A bill made later gets it by itself.
  */
 (function(){
   'use strict';
-  const V='20261229w',TYPES=[['DAMAGE','Damage','Leakage / Breakage'],['GASLESS','Gasless',''],['SHORTAGE','Short','']],TL={DAMAGE:'Damage',GASLESS:'Gasless',SHORTAGE:'Short'};
+  const V='20261229x',TYPES=[['DAMAGE','Damage','Leakage / Breakage'],['GASLESS','Gasless',''],['SHORTAGE','Short','']],TL={DAMAGE:'Damage',GASLESS:'Gasless',SHORTAGE:'Short'};
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num=v=>Number(v||0),tm=t=>t?new Date(t).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'}).toUpperCase():'';
   const dmy=d=>d?String(d).slice(8,10)+'/'+String(d).slice(5,7)+'/'+String(d).slice(0,4):'';
@@ -25,15 +26,16 @@
 .ul-t{font-weight:800;color:#54677e;font-size:12.5px;text-transform:uppercase;letter-spacing:.3px;margin:12px 0 6px}.ul-e{color:#b3261e;font-weight:700;font-size:13.5px;margin-top:8px}.ul-e:empty{display:none}.ul-m{color:#54677e;font-size:13px}
 .ul-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ul-g label{display:grid;gap:4px;font-size:12.5px;font-weight:700;color:#3b4c61;min-width:0}.ul-g .w{grid-column:1/-1}.ul-g input,.ul-g select{font:inherit;font-size:16px;font-weight:700;color:#102947;height:46px;padding:0 10px;border:1.5px solid #c6d0db;border-radius:9px;width:100%;min-width:0;background:#fff}.ul-g .up{text-transform:uppercase}.ul-g .q{font-size:22px;text-align:center;border-color:#ff6a13}
 .ul-ty{display:flex;gap:6px}.ul-ty button{flex:1;min-width:0;min-height:50px;border-radius:10px;border:1.5px solid #c6d0db;background:#fff;color:#102947;font:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:2px 4px;line-height:1.15}.ul-ty button.on{background:#fde2e0;border-color:#c8102e;color:#9e1528}.ul-ty small{font-weight:600;font-size:11px;color:inherit}
-.ul-ph{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ul-ph img{width:58px;height:58px;object-fit:cover;border-radius:8px;border:1px solid #dbe2ea}
 .ul-f{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dbe2ea}.ul-f button{flex:1;min-width:0;min-height:52px;font-size:16px}.ul-f button.th{flex:0 0 auto}`;
+  const shotJs=()=>js('shot.js?v=20261229x',()=>!!window.LWBShot);
   const js=(src,ok)=>ok()?Promise.resolve():new Promise((y,n)=>{const s=document.createElement('script');s.src=src;s.onload=y;s.onerror=()=>n(Error('Could not load. Check the internet and try again.'));document.head.append(s)});
-  let C,O,D,B,cur=null,F=null,busy=false,el;
+  let C,O,D,B,cur=null,F=null,E=[],busy=false,el; // E: photos of the damaged goods, sent with the report
   const rpc=async(f,a)=>{const r=await C.rpc(f,a);if(r.error)throw Error(/lwb_unload_/.test(r.error.message)&&/find|exist|schema cache/i.test(r.error.message)?'Unloading is being set up. Try again in a few minutes.':r.error.message);return r.data};
   const inv=v=>[...new Set([...v.invs,...v.bills.map(b=>b.inv)])];
   const vis=()=>B.vehicles.find(v=>cur&&v.veh===cur.veh&&(v.unload?v.unload.id:null)===cur.id);
   const sku=id=>B.skus.find(s=>s.id===id)||{};
-  const pick=v=>{cur=v?{veh:v.veh,id:v.unload?v.unload.id:null}:null;F=null};
+  const noPh=()=>{E.forEach(x=>URL.revokeObjectURL(x.url));E=[]};
+  const pick=v=>{noPh();cur=v?{veh:v.veh,id:v.unload?v.unload.id:null}:null;F=null};
 
   function list(){
     const row=v=>{const u=v.unload,n=u?u.plates.length:0,st=!u?'':u.end?'<span class="ul-p '+(u.damage?'r':'g')+'">'+(u.damage?n+' plate'+(n===1?'':'s')+' damaged':'✓ No damage')+'</span>':'<span class="ul-p a">Unloading since '+tm(u.at)+'</span>';
@@ -42,20 +44,27 @@
     const sec=(t,l)=>l.length?'<div class="ul-t">'+t+' · '+l.length+'</div>'+l.map(row).join(''):'';
     const L=B.vehicles;return [ 'Unloading','Purchase vehicles of today and yesterday',(L.length?sec('Unloading now',L.filter(v=>v.unload&&!v.unload.end))+sec('To unload',L.filter(v=>!v.unload))+sec('Finished',L.filter(v=>v.unload&&v.unload.end)):'<div class="ul-c ul-m">No purchase vehicle to unload. The vehicle comes here after + Add purchase or its purchase bill.</div>'),''];
   }
-  const line=(p,x)=>'<div class="ul-c"><div class="ul-r"><div><b>'+esc(p.name)+'</b><small>'+(p.batch?'Batch <b style="font-size:13.5px;color:#102947">'+esc(p.batch)+'</b>':'No batch')+(p.nosticker?' · no sticker':'')+(p.photos.length?' · '+p.photos.length+' photo'+(p.photos.length>1?'s':''):'')+(p.used?' · ✓ in the vehicle check':'')+'</small></div>'+
-    '<div style="flex:none;text-align:right"><b>'+esc(ut(p.cs,p.pc,sku(p.sku).u))+'</b><br><span class="ul-p r">'+TL[p.issue]+'</span></div>'+(p.used?'':'<button type="button" class="n s" data-u="edit" data-p="'+p.id+'" aria-label="Change '+esc(p.name)+'">✎</button>')+'</div></div>';
+  // Same item, type and batch = one line; its plates can still be changed one by one.
+  function groups(u){const m=new Map();for(const p of u.plates){const k=[p.sku,p.issue,p.batch||''].join('|');if(!m.has(k))m.set(k,[]);m.get(k).push(p)}return [...m.values()]}
+  const inBill=(v,p)=>v.bills.some(b=>b.skus.includes(p.sku));
+  const line=(v,l)=>{const p=l[0],U=sku(p.sku).u,sum=k=>l.reduce((n,x)=>n+num(x[k]),0),open=l.filter(x=>!x.used);
+    return '<div class="ul-c"><div class="ul-r"><div><b>'+esc(p.name)+'</b><small>'+(p.batch?'Batch <b style="font-size:13.5px;color:#102947">'+esc(p.batch)+'</b>':'No batch')+(l.length>1?' · '+l.length+' plates':'')+(open.length?'':' · ✓ sent')+'</small>'+
+      (open.length&&v.bills.length&&!inBill(v,p)?'<small style="color:#9e1528;font-weight:700">⚠ This item is not in the bill</small>':'')+'</div>'+
+      '<div style="flex:none;text-align:right"><b>'+esc(ut(sum('cs'),sum('pc'),U))+'</b><br><span class="ul-p r">'+TL[p.issue]+'</span></div>'+(l.length===1&&open.length?'<button type="button" class="n s" data-u="edit" data-p="'+p.id+'" aria-label="Change '+esc(p.name)+'">✎</button>':'')+'</div>'+
+      (l.length>1&&open.length?'<div class="ul-2" style="flex-wrap:wrap">'+open.map(x=>'<button type="button" class="n s" style="flex:0 0 auto" data-u="edit" data-p="'+x.id+'">'+esc(ut(x.cs,x.pc,U))+' ✎</button>').join('')+'</div>':'')+'</div>'};
+  // Photos taken at the end carry "-end" in their name; the pictures of the stickers do not count.
+  const ended=u=>u.plates.reduce((n,p)=>n+p.photos.filter(x=>/-end[^/]*$/.test(x)).length,0);
+  const needPh=u=>u.plates.some(p=>!p.used&&p.issue!=='SHORTAGE');
   function one(v){
     const u=v.unload,sub=[v.driver,inv(v).length?'Inv '+inv(v).join(', '):''].filter(Boolean).join(' · ');
     if(!u)return [plate(v.veh),sub,'<div class="ul-c"><div class="ul-q">Unloading not started</div><div class="ul-m">Came '+esc(when(v.at))+'</div></div>','<button type="button" class="n o" data-u="start" data-v="'+B.vehicles.indexOf(v)+'">▶ Start unloading</button>'];
-    const n=u.plates.length,wait=v.bills.filter(b=>!b.checked),left=u.plates.filter(p=>!p.used).length;
-    const chk=wait.length||left?(v.bills.length?v.bills.filter(b=>!b.checked||(left&&u.plates.some(p=>!p.used&&b.skus.includes(p.sku)))).map(b=>'<button type="button" class="n '+(u.end?'o':'')+'" data-u="check" data-b="'+esc(b.id)+'">Vehicle check · '+esc(b.inv)+'</button>').join(''):''):'';
-    return [plate(v.veh),sub,'<div class="ul-c live"><div class="ul-r"><div><b>'+(u.end?'✓ Unloading finished':'Unloading since '+tm(u.at))+'</b><small>'+(u.end?tm(u.at)+' to '+tm(u.end)+' · ':'')+'by '+esc(u.by||'')+'</small></div>'+(!u.end&&!n?'<button type="button" class="n s" data-u="cancel">Wrong start</button>':'')+'</div></div>'+
-      '<div class="ul-c"><div class="ul-q">'+(u.damage==null?'Is there any damage?':u.damage?'⚠ Damage':'✓ No damage')+'</div><div class="ul-m">Damage, gasless, leakage, breakage or short</div>'+
-        (u.damage&&n?'':'<div class="ul-2"><button type="button" class="n big'+(u.damage===false?' good':'')+'" data-u="no">✓ No damage</button><button type="button" class="n big'+(u.damage?' bad':'')+'" data-u="yes">⚠ Damage</button></div>')+
-        (u.damage?'<div class="ul-m" style="margin-top:10px">Scan only the plates with damage.</div><div class="ul-2"><button type="button" class="n o big" data-u="scan">Scan sticker</button><button type="button" class="n big" data-u="none">No sticker</button></div>':'')+'</div>'+
-      (n?'<div class="ul-t">Damaged plates · '+n+'</div>'+u.plates.map(line).join(''):'')+
-      (u.damage!=null&&chk?'<div class="ul-c"><div class="ul-m">'+(left?'Next: open the vehicle check. The damaged plates are filled in already.':'Next: vehicle check of the bill.')+'</div><div class="ul-2" style="flex-wrap:wrap">'+chk+'</div></div>':u.damage&&left&&!v.bills.length?'<div class="ul-c ul-m">The purchase bill is not made yet. These plates fill into its vehicle check by themselves.</div>':''),
-      u.end?'':'<button type="button" class="n k" data-u="finish">✓ Unloading finished</button>'];
+    const n=u.plates.length,left=u.plates.filter(p=>!p.used).length,todo=!u.end||v.bills.some(b=>!b.checked)||(left&&v.bills.length),have=ended(u);
+    return [plate(v.veh),sub,'<div class="ul-c '+(todo?'live':'')+'"><div class="ul-r"><div><b>'+(u.end?(todo?'Report not complete':'✓ Report sent'):'Unloading since '+tm(u.at))+'</b><small>'+(u.end?tm(u.at)+' to '+tm(u.end)+' · ':'')+'by '+esc(u.by||'')+(u.end&&!v.bills.length?' · joins the purchase bill by itself when it is made':'')+'</small></div>'+(!u.end&&!n?'<button type="button" class="n s" data-u="cancel">Wrong start</button>':'')+'</div></div>'+
+      (u.damage&&n?'':'<div class="ul-c"><div class="ul-q">'+(u.damage==null?'Is there any damage?':u.damage?'⚠ Damage':'✓ No damage')+'</div>'+(todo?'<div class="ul-m">Damage, gasless, leakage, breakage or short</div><div class="ul-2"><button type="button" class="n big'+(u.damage===false?' good':'')+'" data-u="no">✓ No damage</button><button type="button" class="n big'+(u.damage?' bad':'')+'" data-u="yes">⚠ Damage</button></div>':'')+'</div>')+
+      (n?'<div class="ul-t">Damaged goods · '+n+' plate'+(n>1?'s':'')+'</div>'+groups(u).map(l=>line(v,l)).join(''):'')+
+      (u.damage&&todo?'<div class="ul-c"><div class="ul-m">'+(n?'Another damaged plate?':'Scan only the plates with damage.')+'</div><div class="ul-2"><button type="button" class="n '+(n?'':'o ')+'big" data-u="scan">Scan sticker</button><button type="button" class="n big" data-u="none">No sticker</button></div></div>':'')+
+      (todo&&needPh(u)?'<div class="ul-c"><div class="ul-r"><div><b style="font-size:14.5px">Photo of the damaged goods'+(have?'':'\u00a0*')+'</b><small>'+(have?have+' saved already':'Once, for all plates')+'</small></div><button type="button" class="n s" data-u="photo">📷 Take photo</button></div>'+(E.length?LWBShot.strip(E,'phx'):'')+'</div>':''),
+      todo&&(u.damage===false||n)?'<button type="button" class="n k" data-u="submit">✓ Submit report</button>':''];
   }
   function form(v){
     const bs=new Set(v.bills.flatMap(b=>b.skus)),opt=s=>'<option value="'+esc(s.id)+'"'+(s.id===F.sku?' selected':'')+'>'+esc(s.n)+'</option>',a=B.skus.filter(s=>bs.has(s.id)),z=B.skus.filter(s=>!bs.has(s.id)),s=sku(F.sku);
@@ -65,43 +74,56 @@
       '<div class="ul-c"><div class="ul-g"><label class="w">Item *<select data-f="sku"><option value="">Choose the item</option>'+(a.length&&z.length?'<optgroup label="In the bill">'+a.map(opt).join('')+'</optgroup><optgroup label="Other">'+z.map(opt).join('')+'</optgroup>':B.skus.map(opt).join(''))+'</select></label>'+
         '<label>'+(F.nosticker?'Batch (from bottle)':'Batch number *')+'<input class="up" data-f="batch" maxlength="30" autocomplete="off" value="'+esc(F.batch)+'"></label><label>Cases on the plate<input data-f="pcases" inputmode="numeric" maxlength="4" value="'+esc(F.pcases)+'"></label></div></div>'+
       '<div class="ul-c"><div class="ul-g"><div class="w ul-ty" role="group" aria-label="Type">'+TYPES.map(t=>'<button type="button" data-ty="'+t[0]+'" class="'+(F.issue===t[0]?'on':'')+'" aria-pressed="'+(F.issue===t[0])+'">'+t[1]+(t[2]?'<br><small>'+t[2]+'</small>':'')+'</button>').join('')+'</div>'+
-        '<label>'+(s.u==='BOX'?'IC':'Cases')+' '+TL[F.issue].toLowerCase().replace('damage','damaged')+' *<input class="q" data-f="cs" inputmode="numeric" maxlength="4" placeholder="0" value="'+esc(F.cs)+'"></label><label>Loose PCS<input class="q" style="border-color:#c6d0db" data-f="pc" inputmode="numeric" maxlength="4" placeholder="0" value="'+esc(F.pc)+'"></label></div></div>'+
-      '<div class="ul-c"><div class="ul-r"><div><b style="font-size:14.5px">Photo of the damaged goods</b><small>'+(F.have?F.have+' saved already':'Helps the company accept the claim')+'</small></div><button type="button" class="n s" data-u="photo">📷 Add photo</button></div>'+(F.ph.length?'<div class="ul-ph" style="margin-top:8px">'+F.ph.map(x=>'<img alt="Damaged goods" src="'+x.url+'">').join('')+'</div>':'')+'</div><div class="ul-e" role="alert"></div>',
+        '<label>'+(s.u==='BOX'?'IC':'Cases')+' '+TL[F.issue].toLowerCase().replace('damage','damaged')+'\u00a0*<input class="q" data-f="cs" inputmode="numeric" maxlength="4" placeholder="0" value="'+esc(F.cs)+'"></label><label>Loose PCS<input class="q" style="border-color:#c6d0db" data-f="pc" inputmode="numeric" maxlength="4" placeholder="0" value="'+esc(F.pc)+'"></label></div></div>'+
+      '<div class="ul-e" role="alert"></div>',
       (F.id?'<button type="button" class="n th" data-u="del">Remove</button>':'<button type="button" class="n th" data-u="back">Back</button>')+'<button type="button" class="n o" data-u="save">Save plate</button>'];
   }
   function draw(){
     const v=cur&&vis(),[t,s,h,f]=!B?['Unloading','','<div class="ul-c ul-m">Loading…</div>','']:!v?list():F?form(v):one(v),top=el.querySelector('.ul-b'),k=(cur?cur.veh:'')+!!F,keep=top&&top.dataset.k===k?top.scrollTop:0;
-    el.innerHTML='<div class="ul-h">'+(cur&&v?'<button type="button" data-u="back" aria-label="Back">‹</button>':'')+'<div><h2>'+esc(t)+'</h2><small>'+esc(s)+'</small></div><button type="button" data-u="x" aria-label="Close">✕</button></div><div class="ul-b" data-k="'+esc(k)+'">'+h+'</div>'+(f?'<div class="ul-f">'+f+'</div>':'')+'<input type="file" accept="image/*" capture="environment" multiple hidden>';
+    el.innerHTML='<div class="ul-h">'+(cur&&v?'<button type="button" data-u="back" aria-label="Back">‹</button>':'')+'<div><h2>'+esc(t)+'</h2><small>'+esc(s)+'</small></div><button type="button" data-u="x" aria-label="Close">✕</button></div><div class="ul-b" data-k="'+esc(k)+'">'+h+'</div>'+(F?'':'<div class="ul-e" role="alert" style="margin:0;padding:6px 12px 0;background:#fff"></div>')+(f?'<div class="ul-f">'+f+'</div>':'');
     el.querySelector('.ul-b').scrollTop=keep;
   }
   const grab=()=>{if(F)el.querySelectorAll('[data-f]').forEach(i=>{F[i.dataset.f]=i.value.trim()})};
   async function load(){B=await rpc('lwb_unload_board');if(cur&&!vis())cur=null}
-  const blank=x=>({id:null,sku:'',batch:'',pcases:'',issue:'DAMAGE',cs:'',pc:'',item:'',code:'',bb:'',plate:'',nosticker:false,scan:null,ph:[],have:0,...x});
+  const blank=x=>({id:null,sku:'',batch:'',pcases:'',issue:'DAMAGE',cs:'',pc:'',item:'',code:'',bb:'',plate:'',nosticker:false,scan:null,...x});
   async function scan(){
     grab();await js('plate-scan.js?v='+V,()=>!!window.LWBPlateScan);const r=await LWBPlateScan.open();if(!r)return;
     const old=F||blank();if(r.nosticker){F={...old,nosticker:true,item:'',code:'',bb:'',plate:''};return}
     const known=r.code&&B.codes[r.code],m=known&&sku(known).id?sku(known):LWBPlateScan.match(r,B.skus)||{};
     F={...old,nosticker:false,item:r.item||(r.batch?'Read':''),code:r.code,bb:r.bb,plate:r.plate,batch:r.batch,pcases:r.cases||(m.k?String(m.k):''),sku:m.id||'',scan:r.blob||null};
   }
-  // Phone photos are large: 1280 px is enough for a claim.
-  const shrink=f=>new Promise((ok,bad)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const s=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):bad(Error('Photo could not be read')),'image/jpeg',.76)};i.onerror=()=>bad(Error('Photo could not be read'));i.src=u});
+  // Photos are taken here with the camera, never chosen from files (Mohit, 29 Dec 2026).
+  async function photo(){await shotJs();for(const blob of await LWBShot.open({title:'Photo of the damaged goods',max:6-E.length}))E.push({blob,url:URL.createObjectURL(blob),at:[]});return E.length>0}
+  async function put(id,b,tag){
+    const {data:{session:S}}=await C.auth.getSession();if(!S)throw Error('Login again and retry.');
+    const p='PLATE/'+id+'/DAMAGE/'+S.user.id.replace(/-/g,'')+'-'+Date.now()+'-'+tag+Math.random().toString(36).slice(2,8)+'.jpg',r=await C.storage.from('lwb-documents').upload(p,b,{contentType:'image/jpeg',upsert:false});
+    if(r.error)throw Error('A photo did not go: '+r.error.message+'. Press the button again.');await rpc('lwb_unload_photo',{p_plate:id,p_path:p,p_mime:'image/jpeg',p_size:b.size||0});
+  }
   async function save(v){
     grab();const w=/^\d*$/,er=t=>{throw Error(t)};
     if(!F.sku)er('Choose the item.');if(!F.nosticker&&!F.batch)er('Type the batch number, or go back and press No sticker.');
     if(!w.test(F.cs)||!w.test(F.pc)||!w.test(F.pcases))er('Cases and PCS must be whole numbers.');if(!(num(F.cs)+num(F.pc)))er('Enter the damaged cases or PCS.');
-    const {data:{session:S}}=await C.auth.getSession();if(!S)er('Login again and retry.');
     const id=await rpc('lwb_unload_plate',{p:{id:F.id||undefined,unload:v.unload.id,sku:F.sku,issue:F.issue,cs:F.cs,pc:F.pc,batch:F.batch,nosticker:F.nosticker,plate:F.plate,code:F.code,bb:F.bb,pcases:F.pcases}});
-    F.id=id; // a failed photo is sent again without a second plate
-    const put=async b=>{const p='PLATE/'+id+'/DAMAGE/'+S.user.id.replace(/-/g,'')+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg',r=await C.storage.from('lwb-documents').upload(p,b,{contentType:'image/jpeg',upsert:false});if(r.error)throw Error('Plate saved, but a photo did not go: '+r.error.message+'. Press Save plate again.');await rpc('lwb_unload_photo',{p_plate:id,p_path:p,p_mime:'image/jpeg',p_size:b.size||0})};
-    if(F.scan){await put(F.scan);F.scan=null;F.have++}
-    while(F.ph.length){await put(F.ph[0].blob);URL.revokeObjectURL(F.ph[0].url);F.ph.shift();F.have++}
-    toast('Damaged plate saved','success');F=null;
+    F.id=id; // a failed picture is sent again without a second plate
+    if(F.scan){await put(id,F.scan,'s');F.scan=null}
+    toast('Plate added','success');F=null;
   }
-  async function check(bill){await js('purchase-damage.js?v='+V,()=>!!window.LWBPurchaseDamage);el.close();LWBPurchaseDamage.form({client:C,id:bill,role:O.role,onDone:()=>O.onDone&&O.onDone()})}
+  async function submit(v){
+    const u=v.unload,L=u.plates.filter(p=>!p.used&&p.issue!=='SHORTAGE');
+    // No photo yet: the camera opens by itself.
+    if(L.length&&!E.length&&!ended(u)&&!await photo())throw Error('Take a photo of the damaged goods.');
+    const b=el.querySelector('[data-u=submit]');if(b){b.disabled=true;b.textContent='Sending…'}
+    // Every bill that has damage gets the photos: one plate of each carries them.
+    const to=[...new Map(L.map(p=>[(v.bills.find(x=>x.skus.includes(p.sku))||{}).id||'',p.id])).values()];
+    for(const x of E)for(const id of to)if(!x.at.includes(id)){await put(id,x.blob,'end');x.at.push(id)}
+    const r=await rpc('lwb_unload_submit',{p_id:u.id});noPh();await load();if(O.onDone)O.onDone();draw();
+    if(r.left.length&&r.bills)throw Error('Not sent: '+r.left.join(', ')+'. The item is not in the bill, or the quantity is more than the bill. Press ✎ to correct it, then Submit report again.');
+    toast('Report of '+plate(v.veh)+' sent','success');
+  }
   async function act(b){
     const a=b.dataset.u,v=vis();
     if(a==='x')return el.close();
-    if(a==='back'){if(F){F=null}else cur=null;return draw()}
+    if(a==='back'){if(F)F=null;else{noPh();cur=null}return draw()}
     if(busy)return;busy=true;const er=t=>{const e=el.querySelector('.ul-e');if(e)e.textContent=t;else toast(t,'error')};
     try{
       if(a==='see')pick(B.vehicles[b.dataset.v]);
@@ -109,24 +131,23 @@
       else if(a==='no'||a==='yes'){if(a==='yes')js('plate-scan.js?v='+V,()=>!!window.LWBPlateScan).then(()=>LWBPlateScan.reader()).catch(()=>{});// the reader loads while the next screen is read
         await rpc('lwb_unload_do',{p_id:v.unload.id,p_do:a==='no'?'NO_DAMAGE':'DAMAGE'});await load()}
       else if(a==='cancel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Remove start?';return}await rpc('lwb_unload_do',{p_id:v.unload.id,p_do:'CANCEL'});cur=null;await load()}
-      else if(a==='finish'){await rpc('lwb_unload_do',{p_id:v.unload.id,p_do:'FINISH'});toast('Unloading of '+plate(v.veh)+' finished','success');await load();const w=vis(),l=w?w.bills.filter(x=>!x.checked):[];if(O.onDone)O.onDone();if(l.length===1){busy=false;return check(l[0].id)}}
+      else if(a==='submit'){try{await submit(v)}catch(e){draw();throw e}}
       else if(a==='scan')await scan();
       else if(a==='none'){F=blank({nosticker:true})}
-      else if(a==='edit'){const p=v.unload.plates.find(x=>x.id===num(b.dataset.p));F=blank({id:p.id,sku:p.sku,batch:p.batch||'',pcases:p.pcases||'',issue:p.issue,cs:p.cs||'',pc:p.pc||'',item:p.plate||p.code?p.name:'',code:p.code||'',bb:p.bb||'',plate:p.plate||'',nosticker:p.nosticker,have:p.photos.length})}
-      else if(a==='photo'){grab();el.querySelector('input[type=file]').click();return}
+      else if(a==='edit'){const p=v.unload.plates.find(x=>x.id===num(b.dataset.p));F=blank({id:p.id,sku:p.sku,batch:p.batch||'',pcases:p.pcases||'',issue:p.issue,cs:p.cs||'',pc:p.pc||'',item:p.plate||p.code?p.name:'',code:p.code||'',bb:p.bb||'',plate:p.plate||'',nosticker:p.nosticker})}
+      else if(a==='photo'){if(E.length<6)await photo()}
       else if(a==='del'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Remove?';return}await rpc('lwb_unload_plate_remove',{p_id:F.id});F=null;await load()}
       else if(a==='save'){b.disabled=true;b.textContent='Saving…';try{await save(v)}catch(e){b.disabled=false;b.textContent='Save plate';throw e}await load()}
-      else if(a==='check'){busy=false;return check(b.dataset.b)}
       draw();
     }catch(e){b.disabled=false;er(e.message||String(e))}finally{busy=false}
   }
   async function open(o){
-    C=o.client;O=o;B=null;F=null;cur=null;busy=false;
+    C=o.client;O=o;B=null;F=null;noPh();cur=null;busy=false;
     if(!document.getElementById('ulCss')){const s=document.createElement('style');s.id='ulCss';s.textContent=CSS;document.head.append(s)}
     if(!el||!el.isConnected){el=document.createElement('dialog');el.className='ul-d';document.body.append(el);
-      el.addEventListener('click',e=>{if(e.target===el)return F?0:el.close();const t=e.target.closest('[data-ty]'),b=e.target.closest('[data-u]');if(t){grab();F.issue=t.dataset.ty;draw()}else if(b)act(b)});
-      el.addEventListener('change',async e=>{if(e.target.type==='file'){grab();const l=[...e.target.files].slice(0,6);try{for(const f of l){if(F.ph.length>=6)break;const blob=await shrink(f);F.ph.push({blob,url:URL.createObjectURL(blob)})}}catch(x){toast(x.message,'error')}draw()}
-        else if(e.target.dataset.f==='sku'){grab();const k=sku(F.sku).k;if(k&&!F.pcases)F.pcases=String(k);draw()}});
+      el.addEventListener('click',e=>{if(e.target===el)return F?0:el.close();const t=e.target.closest('[data-ty]'),b=e.target.closest('[data-u]');const px=e.target.closest('[data-phx]');if(px){if(busy)return;const x=E.splice(px.dataset.phx,1)[0];URL.revokeObjectURL(x.url);return draw()}if(t){grab();F.issue=t.dataset.ty;draw()}else if(b)act(b)});
+      el.addEventListener('input',()=>{const e=el.querySelector('.ul-e');if(e)e.textContent=''});
+      el.addEventListener('change',e=>{if(e.target.dataset.f==='sku'){grab();const k=sku(F.sku).k;if(k&&!F.pcases)F.pcases=String(k);draw()}});
       el.addEventListener('cancel',e=>{if(F){e.preventDefault();F=null;draw()}});el.addEventListener('close',()=>{if(O.onDone)O.onDone()})}
     draw();if(!el.open)el.showModal();
     try{await load();if(o.vehicle){const k=String(o.vehicle).toUpperCase().replace(/[^A-Z0-9]/g,'');pick(B.vehicles.find(v=>v.veh===k))}draw()}

@@ -615,7 +615,7 @@
     appMeta();
     const role=String(opts.role||"").toLowerCase();
     // Gate tablet: a small bar (Home, name, Hand over, Lock) in place of the ERP menu, bells and search.
-    if(tabOn()){const s=document.createElement("script");s.src="gate-tablet.js?v=20261228";s.onload=()=>window.LWBTablet.mount(opts);document.head.appendChild(s);punchGuard(role);return {menu:[]}}
+    if(tabOn()){const s=document.createElement("script");s.src="gate-tablet.js?v=20261229t";s.onload=()=>window.LWBTablet.mount(opts);document.head.appendChild(s);punchGuard(role);return {menu:[]}}
     if(role==="viha"){location.replace("viha.html");return {menu:[]}}   // Viha login: only its own page (the database refuses the rest)
     const page=(location.pathname.split("/").pop()||"dashboard.html").replace(/^$/,"dashboard.html");
     if(blocked(role,page,hiddenPages()))return {menu:[]};
