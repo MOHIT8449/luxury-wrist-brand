@@ -3,6 +3,16 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Edit payment: change the brand of a saved payment (29 Dec 2026)
+
+- Mohit: a payment was saved as Coca-Cola instead of Rajnigandha (or the reverse) and Edit payment had no brand to pick. The wrong entry itself is not changed by this PR.
+- `lwb_receipt_brand_change_setup.sql`: `lwb_receipt_brand_plan` decides what moves and is used by both the preview (`lwb_receipt_brand_check`, writes nothing) and the save (`lwb_receipt_edit_brand`). Money on bills of another brand is released, then goes to the new brand's oldest due bills; the rest is that brand's advance. Amount, cash book, cash difference and bank match do not move; the Sales Head's claim row gets the new brand too. Viha keeps its own order of bills (`lwb_party_apply_b`).
+- Who: Admin and Accounts, as Edit payment. Entered on an earlier day or confirmed in the bank = Admin (rule of `lwb_money_lock_payment`): Accounts send `lwb_receipt_brand_ask` (`company_old` / `company_new` on `lwb_receipt_edit_ask`), Admin decides in Approvals > Old cash payment change.
+- Record: `lwb_ledger_edit_log` action BRAND (before / after with brand and bills), shown on the receipt.
+- Refused: part of the money was refunded to the party, Viha margin paid, payment of one PO.
+- NOTE: `lwb_receipt_edit_decide` / `_asks` are replaced here; if `lwb_receipt_past_edit_setup.sql` is applied again, apply this file after it.
+- Tests: `tests/receipt-brand` (SQL and page; `SHOTS=<folder>` saves pictures).
+
 ## Gate Pass: camera for damaged goods, one + Add return form, also on the tablet (29 Dec 2026)
 
 - Mohit: the Gate Pass person must be able to enter a return on the tablet (goods, sheets / pallets), entry only. Photos: only of the damaged goods, taken right there with the camera, no upload and no vehicle photo; same in returns; everything from one place.
