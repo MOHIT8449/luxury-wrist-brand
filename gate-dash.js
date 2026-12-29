@@ -45,7 +45,8 @@
 .gd-out{display:flex;align-items:center;gap:12px;min-height:76px;box-sizing:border-box;padding:12px 14px;margin:0 0 8px;border-radius:14px;background:#ff6a13;color:#102947!important;text-decoration:none!important}
 .gd-out .e{font-size:30px;line-height:1}.gd-out .t{flex:1;min-width:0;font-size:19px;font-weight:800;line-height:1.2}.gd-out .t small{display:block;font-size:13px;font-weight:600;margin-top:2px}
 .gd-out .c{flex:none;min-width:52px;padding:0 8px;box-sizing:border-box;border-radius:12px;background:#102947;color:#fff;font-size:28px;font-weight:800;line-height:52px;text-align:center}
-.gd-out.pur,.gd-out.unl{background:#fff;border:2px solid #102947;width:100%;font-family:inherit;text-align:left;cursor:pointer}
+.gd-k{min-height:58px;color:#102947!important;text-decoration:none!important}.gd-k .e{flex:none;width:34px;font-size:24px;text-align:center}.gd-k b{font-size:16px}
+.gd-out.pur,.gd-out.unl,.gd-out.ret{background:#fff;border:2px solid #102947;width:100%;font-family:inherit;text-align:left;cursor:pointer}
 .gd-f{background:#fff;border:1px solid #dbe2ea;border-radius:11px;padding:12px;margin-bottom:8px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .gd-f label{display:grid;gap:4px;min-width:0;font-size:12.5px;font-weight:700;color:#3b4c61}.gd-f input{font:inherit;font-size:16px;font-weight:700;color:#102947;height:46px;padding:0 11px;border:1.5px solid #c6d0db;border-radius:9px;box-sizing:border-box;width:100%;min-width:0;background:#fff}
 .gd-f input:focus{border-color:#1a4170;outline:0}.gd-f .up{text-transform:uppercase}.gd-f .w{grid-column:1/-1}
@@ -54,7 +55,7 @@
 .gd-x{border:1px solid #c6d0db;border-radius:8px;background:#fff;color:#54677e;min-width:40px;min-height:36px;font-size:14px;cursor:pointer}
 .gd-x.u{color:#102947;font-weight:800;border-color:#ff6a13;padding:0 8px;font-family:inherit}
 .gd-two{display:grid;gap:8px;margin:0 0 8px}.gd-two .gd-out{margin:0}
-@media(min-width:761px){.gd-two{grid-template-columns:repeat(3,minmax(0,420px))}}
+@media(min-width:761px){.gd-two{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:1280px){.gd-two{grid-template-columns:repeat(4,minmax(0,1fr))}.gd-two .gd-out .t{font-size:17px}}
 .gd-tab .gd-two{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:22px}.gd-tab .gd-out{max-width:none;min-height:132px;padding:0 26px;border-radius:18px}.gd-tab .gd-out .t{font-size:25px}.gd-tab .gd-out .t small{font-size:16px;margin-top:6px}.gd-tab .gd-out .c{min-width:80px;font-size:40px;line-height:80px;border-radius:16px}
 .gd-tab .gd-h{font-size:19px;margin-bottom:12px}.gd-tab .gd-g{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.gd-tab .gd-b{min-height:124px;padding:16px 20px;border-radius:16px}.gd-tab .gd-b span{font-size:17px;font-weight:700}.gd-tab .gd-b b{font-size:33px}.gd-tab .gd-b small{font-size:15px}
 @media(max-width:700px){.gd-tab .gd-two{grid-template-columns:1fr;gap:10px}.gd-tab .gd-out{min-height:92px;padding:10px 16px}.gd-tab .gd-out .t{font-size:18px}.gd-tab .gd-out .t small{font-size:14px;margin-top:3px}.gd-tab .gd-out .c{min-width:60px;font-size:30px;line-height:60px}.gd-tab .gd-g{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gd-tab .gd-b{min-height:104px;padding:12px 14px}}
@@ -115,6 +116,15 @@
     '<label>Driver name<input name="drv" maxlength="80"></label><label>Driver mobile<input name="mob" type="tel" inputmode="numeric" maxlength="14"></label><div class="er w" role="alert"></div><button class="w">+ Add purchase</button></form>';
   // Third job (Mohit, 29 Dec 2026): Start unloading, damage yes / no, sticker of each damaged plate (unload.js).
   const unBtn=()=>PI?'<button type="button" class="gd-out unl" data-gdul=""><span class="e">📦</span><span class="t">Start unloading<small>Damage or no damage, scan sticker</small></span><span class="c">›</span></button>':"";
+  // Fourth job (Mohit, 29 Dec 2026): what a party gives back, goods or sheets / pallets. Entry only: Sales verifies, then stock / balance changes.
+  const retBtn=()=>PI?'<button type="button" class="gd-out ret" data-gdo="ret"><span class="e">↩</span><span class="t">+ Add return<small>Goods, sheets or pallets</small></span><span class="c">›</span></button>':"";
+  const pick=(u,e,t,s,n)=>'<a class="gd-r gd-k" href="'+u+'"><span class="e">'+e+"</span><div><b>"+t+"</b><small>"+s+"</small></div>"+(num(n)?'<span class="gd-p o">'+fmt(n)+"</span>":"")+'<span class="v">›</span></a>';
+  const retPick=()=>{const d=D.TODAY||{};return '<div class="gd-sh">A party gives something back</div>'+card([
+      pick("driver-returns.html?add=1","📦","Goods return","Damage, leakage, gasless, expiry or good stock"),
+      pick("gate-pass.html?tab=pal&sub=party&add=1","▦","Sheets / pallets return","Count, photo, send to the Sales Head")])+
+    '<div class="gd-n" style="padding:0 0 8px">You only make the entry. Stock and the party balance change after Sales verifies it.</div><div class="gd-sh">Our delivery vehicle came back</div>'+card([
+      pick("gate-pass.html?tab=ret","🚚","Count returned goods","Return entered by the driver",d.returns&&d.returns.todo),
+      pick("gate-pass.html?tab=pal&sub=count","▦","Count pallets of the vehicle","Pallets and sheets that came back")])};
   async function unload(v){
     try{if(!window.LWBUnload)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="unload.js?v=20261229v";s.onload=ok;s.onerror=()=>bad(Error("Could not load. Check the internet and try again."));document.head.append(s)});
       const u=await C.auth.getUser(),r=await C.from("user_profiles").select("role").eq("id",u.data.user.id).single();
@@ -143,12 +153,12 @@
   const tabTiles=d=>[["ret","Return check",d.returns.todo,"to count",1],["pur","Purchase check",d.purchase.filter(p=>!p.checked_at).length,"to check",1],["pal","Pallets and sheets",d.pallet.out_p,"out today"],
     ["cash","Cash sale",d.cash.ok,"to give",1],["gst","Guest entry",d.guest.inside,"inside now"],["log","Gate register","›","all entries today"]];
   const tabHome=d=>!d?'<div class="gd-n">Loading…</div>':d.error?'<div class="gd-er">Could not load the numbers. '+esc(d.error)+"</div>":
-    '<div class="gd-two">'+outBtn(d)+purBtn()+unBtn()+'</div><div class="gd-h">Other gate work</div><div class="gd-g">'+tabTiles(d).map(t=>'<a class="gd-b'+(t[4]&&num(t[2])>0?" hot":"")+'" href="gate-pass.html?tab='+t[0]+'"><span>'+t[1]+"</span><div><b>"+(t[2]==="›"?"›":fmt(t[2]))+"</b><small>"+t[3]+"</small></div></a>").join("")+"</div>";
+    '<div class="gd-two">'+outBtn(d)+purBtn()+unBtn()+retBtn()+'</div><div class="gd-h">Other gate work</div><div class="gd-g">'+tabTiles(d).map(t=>'<a class="gd-b'+(t[4]&&num(t[2])>0?" hot":"")+'" href="gate-pass.html?tab='+t[0]+'"><span>'+t[1]+"</span><div><b>"+(t[2]==="›"?"›":fmt(t[2]))+"</b><small>"+t[3]+"</small></div></a>").join("")+"</div>";
   function paint(){
     if(!host)return;
     if(TB){host.innerHTML=tabHome(D.TODAY);return}
     const d=D[range];
-    host.innerHTML='<div class="gd-two">'+(D.TODAY&&!D.TODAY.error?outBtn(D.TODAY):"")+purBtn()+unBtn()+"</div>"+'<div class="gd-top" role="group" aria-label="Days">'+R.map(r=>'<button type="button" data-gdr="'+r[0]+'" class="'+(r[0]===range?"on":"")+'" aria-pressed="'+(r[0]===range)+'">'+r[1]+"</button>").join("")+"</div>"+
+    host.innerHTML='<div class="gd-two">'+(D.TODAY&&!D.TODAY.error?outBtn(D.TODAY):"")+purBtn()+unBtn()+retBtn()+"</div>"+'<div class="gd-top" role="group" aria-label="Days">'+R.map(r=>'<button type="button" data-gdr="'+r[0]+'" class="'+(r[0]===range?"on":"")+'" aria-pressed="'+(r[0]===range)+'">'+r[1]+"</button>").join("")+"</div>"+
       (!d?'<div class="gd-n">Loading…</div>':d.error?'<div class="gd-er">Could not load the day view. '+esc(d.error)+"</div>":
       boxes(d).map(([t,l])=>'<div class="gd-h">'+t+'</div><div class="gd-g">'+l.map(b=>{const in_='<span>'+esc(b.label)+"</span><div><b>"+esc(b.big)+"</b><small>"+esc(b.sub)+"</small></div>",c='class="gd-b'+(b.warn?" hot":"")+'"';
         return /\.html/.test(b.id)?"<a "+c+' href="'+b.id+'">'+in_+"</a>":'<button type="button" '+c+' data-gdo="'+b.id+'">'+in_+"</button>"}).join("")+"</div>").join(""));
@@ -169,6 +179,7 @@
   function screen(){
     const d=D[range],T=range==="TODAY",S=s=>d.sales.filter(o=>o.state===s);
     if(scr==="purin")return ["Add purchase",piForm()+'<div id="gdPl">'+piList()+"</div>"];
+    if(scr==="ret")return ["Add return",retPick()];
     if(scr==="sales")return [T?"Today sales":"Sales",stats([[d.sales.length,"orders"],[S("DELIVERED").length,"delivered"],[S("ROAD").length,"on the road"],[S("PENDING").length+S("LOADING").length+S("GATE").length,"pending"]])+fourTabs(d.sales,"sales")];
     if(scr==="purchase"){const c=d.purchase.filter(p=>p.checked_at).length;return [T?"Today purchase":"Purchase",stats([[d.purchase.length,"bills"],[c,"checked"],[d.purchase.length-c,"to check"]])+(T&&c<d.purchase.length?link("gate-pass.html?tab=pur","Check purchase"):"")+fourTabs(d.purchase,"purchase")]}
     if(scr==="stock"){const c=d.stock.reduce((a,x)=>a+num(x.c),0);return ["Coca-Cola stock",stats([[fmt(c),"cases now"],[d.stock.length,"items"]])+card(d.stock.map(x=>row(esc(x.s),"",fmt(x.c)+" cs"+(num(x.p)?" "+fmt(x.p)+" pcs":""))),"No stock.")]}
@@ -191,7 +202,7 @@
   function show(){
     const d=D[range];if(!d||d.error||!dlg)return;
     const [t,h]=screen(),top=dlg.querySelector(".gd-db");
-    dlg.innerHTML='<div class="gd-dh"><div><h2>'+esc(t)+"</h2><small>"+(scr==="purin"?"Every purchase vehicle that comes in today":esc(R.find(r=>r[0]===range)[1])+(d.from===d.to?" · "+dm(d.from):" · "+dm(d.from)+" to "+dm(d.to))+" · quantities only")+'</small></div><button type="button" data-gdx aria-label="Close">✕</button></div><div class="gd-db">'+h+"</div>";
+    dlg.innerHTML='<div class="gd-dh"><div><h2>'+esc(t)+"</h2><small>"+(scr==="ret"?"What came back?":scr==="purin"?"Every purchase vehicle that comes in today":esc(R.find(r=>r[0]===range)[1])+(d.from===d.to?" · "+dm(d.from):" · "+dm(d.from)+" to "+dm(d.to))+" · quantities only")+'</small></div><button type="button" data-gdx aria-label="Close">✕</button></div><div class="gd-db">'+h+"</div>";
     if(top)dlg.querySelector(".gd-db").scrollTop=top.scrollTop;
   }
   function open(id){

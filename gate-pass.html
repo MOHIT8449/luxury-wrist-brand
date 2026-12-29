@@ -8,7 +8,7 @@
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <link rel="stylesheet" href="sales.css">
-  <script src="erp-shell.js?v=20261228gt"></script>
+  <script src="erp-shell.js?v=20261229gt"></script>
   <script src="sales-common.js"></script>
   <script src="purchase-damage.js?v=20261229v"></script><script src="unload.js?v=20261229v"></script>
   <script src="driver-later.js?v=2112dl"></script>
@@ -221,6 +221,8 @@
         DP=new Set(dp.error?[]:(dp.data||[]));await loadBills()}
       catch(e){el("view").innerHTML='<div class="sl-msg">'+esc(/lwb_gate_board/.test(e.message)?"Gate Pass is being set up. Try again in a few minutes.":e.message)+"</div>";el("kpis").innerHTML="";el("duty").innerHTML="";return}
       render();loadTrips();
+      // Add return > Sheets / pallets (gate-dash.js): the form opens by itself, once.
+      if(qs.get("add")&&tab==="pal"){qs.delete("add");history.replaceState(null,"",location.pathname+"?tab=pal&sub=party");if(P&&P.can_add)palInDlg()}
     }
     // Bill entered once (Mohit, 24 Dec 2026): a bill Accounts / Cashier made is not typed again. Only a CASH SALE PO without
     // a bill gets the boxes: what the gate types from the paper bill is saved as its bill (Accounts verifies it later).

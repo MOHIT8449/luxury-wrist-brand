@@ -98,6 +98,9 @@ test('that login does only Gate Pass work; his own phone is not touched',async()
   assert.equal(await can(dhruv,S(1)),'ok');
   const no=await own(dhruv,S(1),'select * from orders',[],'/rest/v1/orders','GET');assert.match(no.error,/only Gate Pass work/);assert.equal(no.code,'PT403');
   for(const p of ['/rest/v1/rpc/lwb_save_order','/rest/v1/rpc/lwb_gate_cash_decide','/rest/v1/rpc/lwb_task_update'])assert.match((await own(dhruv,S(1),'select 1',[],p)).error,/only Gate Pass work/,p);
+  // Returns: entry yes, verify no (29 Dec 2026).
+  for(const p of ['lwb_gate_return_add','lwb_gate_pallet_in_add','lwb_gate_pallet_board'])assert.equal((await own(dhruv,S(1),'select 1',[],'/rest/v1/rpc/'+p)).error,undefined,p);
+  for(const p of ['lwb_gate_return_verify','lwb_return_verify','lwb_gate_pallet_in_verify'])assert.match((await own(dhruv,S(1),'select 1',[],'/rest/v1/rpc/'+p)).error,/only Gate Pass work/,p);
   assert.match((await own(dhruv,S(1),'select 1',[],'/rest/v1/user_profiles','PATCH')).error,/only Gate Pass/);
   assert.equal((await own(dhruv,S(1),'select 1',[],'/rest/v1/user_profiles','GET')).error,undefined);
   assert.equal((await own(dhruv,S(7),'select * from orders',[],'/rest/v1/orders','GET')).error,undefined);

@@ -7,7 +7,7 @@
 <script src="vendor/supabase-js-2.119.0.js"></script>
 <script src="brand-filter.js"></script><script src="page-role.js"></script>
 <script src="driver-office-ui.js?v=20261220b"></script>
-<script src="party-list.js" defer></script>
+<script src="party-list.js?v=20261229t" defer></script>
 <script src="tally-note.js" defer></script>
 <style>
 :root{--navy:#132843;--blue:#235695;--line:#dde5f0;--bg:#f1f5fb}
@@ -121,7 +121,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:640px){main{padding:12px}.tab{padding:9px}.tab strong{font-size:18px}.lines th,.lines td{padding:6px 4px;font-size:12px}.amount{font-size:17px}}
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
-<script src="erp-shell.js?v=20261228gt" data-auto defer></script>
+<script src="erp-shell.js?v=20261229gt" data-auto defer></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
 </head>
 <body class="lwb-v2">
@@ -192,7 +192,7 @@ async function init(){
   if(window.LWBBrand)try{BB=await LWBBrand.mount(db,{into:"main",onChange:render})}catch(e){}
   if(window.LWBBrand)try{U=await LWBBrand.units(db)}catch(e){}
   await load();
-  if(wantAdd&&!el("addNb").hidden){status="VERIFY";render();nbDlg(null)}
+  if(wantAdd&&!el("addNb").hidden){history.replaceState(null,"",location.pathname);status="VERIFY";render();nbDlg(null)}
   // Opened with nothing pending for the office but a count to verify / a no-bill return sent back: show the Verify tab.
   else if(status==="PENDING_OFFICE"&&!onlyOrder&&!(lists.PENDING_OFFICE||[]).length&&(vlist||[]).some(v=>v.can_verify||v.can_count)){status="VERIFY";render()}
  }catch(e){message("Could not start: "+e.message,"error")}
