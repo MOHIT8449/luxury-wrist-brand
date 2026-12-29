@@ -389,6 +389,19 @@ AS $function$
   FROM public.user_profiles p, public.lwb_admin_po_settings s
   WHERE lower(btrim(p.role)) = ANY (s.maker_roles);
 $function$;
+CREATE OR REPLACE FUNCTION public.lwb_bank_claim_windows()
+RETURNS TABLE(id uuid, amount numeric, d1 date, d2 date, mode text)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $fn$
+BEGIN
+  IF to_regclass('public.lwb_payment_claims') IS NULL THEN RETURN; END IF;
+  RETURN QUERY EXECUTE $q$
+    SELECT c.id, c.amount, c.pay_date, c.pay_date + CASE WHEN c.mode = 'CHEQUE' THEN 10 WHEN c.mode = 'UPI' THEN 0 ELSE 1 END, c.mode
+    FROM public.lwb_payment_claims c
+    WHERE c.status = 'PENDING' AND c.pay_date >= (now() AT TIME ZONE 'Asia/Kolkata')::date - 60 $q$;
+END;
+$fn$;
+
 CREATE OR REPLACE FUNCTION public.lwb_bank_candidates(p_bank bigint, p_since date)
  RETURNS TABLE(src text, id uuid, book_date date, amount numeric, mode text, dir text, refn text, party text, category text, ref text, kind text, need boolean)
  LANGUAGE sql
@@ -637,10 +650,22 @@ BEGIN
     -- Mohit (25 Dec 2026): never guess. Same day + mode fits is "clear" only when no other entry of that
     -- amount fits this line as near, and no other line fits this entry as near (two ₹10,000 UPI of two
     -- parties on one day = check by hand). A remembered sender of that party is clear too.
-    ok AS (SELECT p.sid, p.src, p.cid, p.dd FROM p WHERE p.sameday AND p.fits),
-    q AS (SELECT p.*, p.sameday AND p.fits AND (p.same
+    ok AS (SELECT p.sid, p.src, p.cid, p.dd, p.party FROM p WHERE p.sameday AND p.fits),
+    -- Mohit (28 Dec 2026): three parties pay ₹25,000 the same day and three such lines came = all three are done;
+    -- three entries and two lines = all wait. A group: entries of different parties that fit exactly the same
+    -- lines, as many entries as lines, and no other entry fits those lines.
+    og AS (SELECT ok.src, ok.cid, max(upper(btrim(coalesce(ok.party,'')))) AS party, array_agg(ok.sid ORDER BY ok.sid) AS sids FROM ok GROUP BY ok.src, ok.cid),
+    fg AS (SELECT og.sids FROM og GROUP BY og.sids
+           HAVING count(*) = cardinality(og.sids) AND count(DISTINCT og.party) = count(*)),
+    fg2 AS (SELECT fg.sids FROM fg WHERE NOT EXISTS (SELECT 1 FROM og x WHERE x.sids && fg.sids AND x.sids <> fg.sids)),
+    -- a Sales Head bank payment still waiting may be the money of this line: a person decides
+    cw AS (SELECT * FROM public.lwb_bank_claim_windows()),
+    q AS (SELECT p.*, p.sameday AND p.fits
+            AND NOT EXISTS (SELECT 1 FROM cw WHERE cw.amount = p.amount AND p.txn_date BETWEEN cw.d1 AND cw.d2 AND public.lwb_bank_mode_fits(cw.mode, p.narration))
+            AND (p.same
             OR ((SELECT count(*) FROM ok WHERE ok.sid = p.sid AND ok.dd <= p.dd) = 1
-            AND (SELECT count(*) FROM ok WHERE ok.src = p.src AND ok.cid = p.cid AND ok.dd <= p.dd) = 1)) AS clear
+            AND (SELECT count(*) FROM ok WHERE ok.src = p.src AND ok.cid = p.cid AND ok.dd <= p.dd) = 1)
+            OR EXISTS (SELECT 1 FROM og JOIN fg2 ON fg2.sids = og.sids WHERE og.src = p.src AND og.cid = p.cid)) AS clear
           FROM p)
     SELECT q.*, count(*) OVER (PARTITION BY q.sid) AS nc, count(*) OVER (PARTITION BY q.src, q.cid) AS ns
     FROM q ORDER BY q.same DESC, q.clear DESC, q.sameday DESC, q.fits DESC, q.dd, q.txn_date, q.book_date, q.seq
