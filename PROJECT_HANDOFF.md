@@ -3,6 +3,13 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Old dummy POs of the system setup deleted (29 Dec 2026)
+
+- Mohit (voice): the old POs in Bills to make were test entries of the setup, remove them from the whole system for every role. 20 POs of 5 to 13 Nov: the 16 taken off the list on 28 Dec and LXY-00114, 00136, 00189, 00270.
+- `lwb_old_dummy_po_delete.sql` (one time, all or nothing): stops when a PO has a bill, payment, return or hand-made pallet entry, or when any SKU's stock would differ. The 3 approved PO changes of these POs stay in `lwb_stock_moves` without the PO link, because today's stock includes them.
+- Full copy (PO, lines, linked rows, not bells) in `lwb_order_audit` (action DELETE), `details.linked_rows`. No login can read it. LXY-01147 (went out and came back) and current POs are not touched.
+- Test: `tests/old-dummy-po/sql.test.mjs` (PGlite).
+
 ## Shared Gate Pass tablet: OTP by itself to the person on duty (28 Dec 2026)
 
 - Mohit (voice): one tablet at the gate with its own e-mail and mobile; when Gate Pass is assigned or handed over, the OTP must go by itself to that person's own WhatsApp, then the tablet shows that person's login and role. Decision card (28 Dec): the tablet opens **only Gate Pass work**.
