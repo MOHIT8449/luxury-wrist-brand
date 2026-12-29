@@ -1,8 +1,11 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 329, "date": "2026-12-29", "roles": ["admin", "accounts", "cashier"], "page": "party-billing.html",
+    {"id": 331, "date": "2026-12-29", "roles": ["admin", "accounts", "cashier"], "page": "party-billing.html",
      "en": {"t": "Bills to make: remove an old PO from the list", "d": "Admin opens a loaded PO and taps Remove from this list. Stock, outstanding and the PO do not change. Removed (number) above the list shows them, with Put back. 16 old November POs of Shree Jagdish Trader are removed."}},
+    {"id": 330, "date": "2026-12-29", "roles": ["warehouse", "manager", "admin"], "page": "gate-pass.html", "en": {"t": "Gate tablet: opens with the gate person's own OTP", "d": "One shared tablet at the gate. When Gate Pass is given or handed over, the OTP goes by itself to that person's WhatsApp, and the tablet then does only Gate Pass work in their name. Admin adds, locks or removes it from Gate Pass, button Tablet."}},
+    {"id": 329, "date": "2026-12-29", "roles": ["manager", "sales"], "page": "warehouse-orders.html",
+     "en": {"t": "Each salesman has his own colour on the order photo", "d": "The order photo for WhatsApp is purple for Nadim, brown for Mayur, pink for Bimal and teal for William, the same as their WhatsApp profile pictures."}},
     {"id": 328, "date": "2026-12-29", "roles": ["admin", "accounts", "cashier", "manager", "sales"], "page": "warehouse-orders.html",
      "en": {"t": "PO credit, Billing and Outstanding open faster", "d": "The party credit in a PO, Billing, Outstanding and Bank Statement had become slow after the 24 and 25 December updates. They load faster now. No amount has changed."}},
     {"id": 327, "date": "2026-12-28", "roles": ["warehouse", "manager", "admin"], "page": "loading-dispatch.html",

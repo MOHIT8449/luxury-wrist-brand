@@ -54,6 +54,9 @@
 .gd-x{border:1px solid #c6d0db;border-radius:8px;background:#fff;color:#54677e;min-width:40px;min-height:36px;font-size:14px;cursor:pointer}
 .gd-two{display:grid;gap:8px;margin:0 0 8px}.gd-two .gd-out{margin:0}
 @media(min-width:761px){.gd-two{grid-template-columns:repeat(2,minmax(0,520px))}}
+.gd-tab .gd-two{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:22px}.gd-tab .gd-out{max-width:none;min-height:132px;padding:0 26px;border-radius:18px}.gd-tab .gd-out .t{font-size:25px}.gd-tab .gd-out .t small{font-size:16px;margin-top:6px}.gd-tab .gd-out .c{min-width:80px;font-size:40px;line-height:80px;border-radius:16px}
+.gd-tab .gd-h{font-size:19px;margin-bottom:12px}.gd-tab .gd-g{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.gd-tab .gd-b{min-height:124px;padding:16px 20px;border-radius:16px}.gd-tab .gd-b span{font-size:17px;font-weight:700}.gd-tab .gd-b b{font-size:33px}.gd-tab .gd-b small{font-size:15px}
+@media(max-width:700px){.gd-tab .gd-two{grid-template-columns:1fr;gap:10px}.gd-tab .gd-out{min-height:92px;padding:10px 16px}.gd-tab .gd-out .t{font-size:18px}.gd-tab .gd-out .t small{font-size:14px;margin-top:3px}.gd-tab .gd-out .c{min-width:60px;font-size:30px;line-height:60px}.gd-tab .gd-g{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gd-tab .gd-b{min-height:104px;padding:12px 14px}}
 @media(max-width:1000px){.gd-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:480px){.gd-g{gap:6px}.gd-b{padding:8px;min-height:84px}.gd-b b{font-size:21px}.gd-b span{font-size:12px}.gd-b small{font-size:11.5px}.gd-top button{max-width:none}}`;
 
@@ -126,8 +129,15 @@
   }
   // The same vehicle again: its last driver is filled in (can be changed).
   function piKnown(f){const v=f.elements.veh.value.replace(/[^a-z0-9]/gi,"").toUpperCase(),k=(PI.known||[]).find(x=>x.v===v);if(!k||f.elements.drv.value||f.elements.mob.value)return;f.elements.drv.value=k.d||"";f.elements.mob.value=k.m||""}
+  // Shared gate tablet (Mohit, 28 Dec 2026, gate-tablet.html): the same two big buttons and only the gate's own work.
+  let TB=false;
+  const tabTiles=d=>[["ret","Return check",d.returns.todo,"to count",1],["pur","Purchase check",d.purchase.filter(p=>!p.checked_at).length,"to check",1],["pal","Pallets and sheets",d.pallet.out_p,"out today"],
+    ["cash","Cash sale",d.cash.ok,"to give",1],["gst","Guest entry",d.guest.inside,"inside now"],["log","Gate register","›","all entries today"]];
+  const tabHome=d=>!d?'<div class="gd-n">Loading…</div>':d.error?'<div class="gd-er">Could not load the numbers. '+esc(d.error)+"</div>":
+    '<div class="gd-two">'+outBtn(d)+purBtn()+'</div><div class="gd-h">Other gate work</div><div class="gd-g">'+tabTiles(d).map(t=>'<a class="gd-b'+(t[4]&&num(t[2])>0?" hot":"")+'" href="gate-pass.html?tab='+t[0]+'"><span>'+t[1]+"</span><div><b>"+(t[2]==="›"?"›":fmt(t[2]))+"</b><small>"+t[3]+"</small></div></a>").join("")+"</div>";
   function paint(){
     if(!host)return;
+    if(TB){host.innerHTML=tabHome(D.TODAY);return}
     const d=D[range];
     host.innerHTML='<div class="gd-two">'+(D.TODAY&&!D.TODAY.error?outBtn(D.TODAY):"")+purBtn()+"</div>"+'<div class="gd-top" role="group" aria-label="Days">'+R.map(r=>'<button type="button" data-gdr="'+r[0]+'" class="'+(r[0]===range?"on":"")+'" aria-pressed="'+(r[0]===range)+'">'+r[1]+"</button>").join("")+"</div>"+
       (!d?'<div class="gd-n">Loading…</div>':d.error?'<div class="gd-er">Could not load the day view. '+esc(d.error)+"</div>":
@@ -189,8 +199,9 @@
     if(d.error&&D[r]&&!D[r].error)return; // a failed refresh keeps the last numbers
     D[r]=d;at[r]=Date.now();if(r==="TODAY")await loadPI();if(n===seq){paint();if(dlg&&dlg.open){if(scr!=="purin")show();else if(PI&&dlg.querySelector("#gdPl"))dlg.querySelector("#gdPl").innerHTML=piList()}}
   }
-  function mount(node,client){
-    if(!node)return;C=client;host=node;
+  function mount(node,client,opt){
+    if(!node)return;C=client;host=node;TB=!!(opt&&opt.tablet);node.classList.toggle("gd-tab",TB);
+    if(TB){range="TODAY";D={};PI=null}
     if(!document.getElementById("gdCss")){const s=document.createElement("style");s.id="gdCss";s.textContent=css;document.head.append(s)}
     node.onclick=e=>{const r=e.target.closest("[data-gdr]"),o=e.target.closest("[data-gdo]");if(r){range=r.dataset.gdr;load()}else if(o)open(o.dataset.gdo)};
     load();
