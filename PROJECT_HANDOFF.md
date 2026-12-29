@@ -1,5 +1,12 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Scan sticker reads tilted stickers (29 Dec 2026)
+
+- Mohit: "the data does not come by itself". Cause: the words were read from the camera picture as it was; 3-4 degrees of tilt was enough to misread the batch, and the screen showed nothing while it kept trying.
+- `plate-scan.js`: `find()` locates the barcode (turn and size), `look()` cuts the sticker out straight at one size, reads it, and reads the batch line once more alone. `voter()`: sure = 3 equal batch readings, twice any other, plus item, code and best before or plate number. After 8 seconds the best reading is shown with "Check the batch".
+- What is read shows live. Reader starts loading when Damage is pressed. Older devices without SIMD use `tesseract-core-lstm.wasm.js`.
+- Test: `tests/unload` ("sticker held off ..."). Still only one real sticker; heavy blur is not read.
+
 ## Party ledger: total agrees with closing, Tally bill numbers (29 Dec 2026)
 
 - Mohit (voice, with the ledger PDF of one party): total in, total out and the difference must agree, and bills must show the Tally bill number, not our PO.
