@@ -9,7 +9,9 @@
 - `order-entry.html`: when a salesman edited a PO, an approved lower rate went back to the grade rate (5 lines, 21 to 25 Dec). It stays now (`data-ok-rate`).
 - Newest event wins (`lwb_rate_ask_party_rate_setup.sql`): a rate made by an approved request (`lwb_party_rate_offers.ask_item`) ends when the pack's landing fields or the party's own grade rate change (triggers `lwb_rate_ask_rate_end_*`; cancelled with a note), so the party takes the new grade rate; an approval after that counts again. Rates typed on the Rate card / Party Rate Offer page do not end by this (unchanged).
 - Rate card (Order Entry): From / Till date for changed rates (`lwb_rate_card_save` valid_from / valid_to, type DATED). After Till: grade rate again.
-- Rates approved before this change are not made party rates. Test: `tests/rate-ask-keep`.
+- Requests approved before this change (Mohit's yes, 29 Dec): `lwb_rate_ask_past_approvals_setup.sql`, one time, newest per party + pack, offers `RO-OLD-…`; skipped when the scheme or grade rate moved after the approval.
+- Offer number: the 100th offer of a day no longer loops for ever (`lpad`).
+- Test: `tests/rate-ask-keep`.
 
 ## Old dummy POs of the system setup deleted (29 Dec 2026)
 

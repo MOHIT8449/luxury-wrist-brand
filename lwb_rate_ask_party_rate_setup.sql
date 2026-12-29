@@ -189,6 +189,19 @@ BEGIN
 END;
 $fn$;
 
+-- Offer numbers: lpad(…, 2) cut the 100th offer of a day to "10", and the search for a free number never ended.
+-- One approval is now one offer, so a busy day could reach it.
+DO $do$
+DECLARE f record; d text;
+BEGIN
+  FOR f IN SELECT p.oid FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.prokind = 'f'
+            AND position('lwb_party_rate_offer_no' IN p.prosrc) > 0 AND position('lpad(v_n::text, 2, ''0'')' IN p.prosrc) > 0 LOOP
+    d := replace(pg_get_functiondef(f.oid), 'lpad(v_n::text, 2, ''0'')', 'lpad(v_n::text, greatest(2, length(v_n::text)), ''0'')');
+    EXECUTE d;
+  END LOOP;
+END;
+$do$;
+
 REVOKE ALL ON FUNCTION public.lwb_rate_ask_decide(uuid, boolean, boolean), public.lwb_rate_card_save(jsonb), public.lwb_pack_party_rates(uuid[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.lwb_rate_ask_decide(uuid, boolean, boolean), public.lwb_rate_card_save(jsonb), public.lwb_pack_party_rates(uuid[]) TO authenticated;
 

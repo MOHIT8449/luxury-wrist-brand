@@ -84,3 +84,18 @@ test('Rate card dates: Till day counts, future From waits, wrong dates refused; 
   await db.query(`update lwb_rate_packs set oms=40 where id=$1`,[pack]);assert.equal(await offer('T250 COLA'),430);
   await db.query(`update lwb_party_rate_offers set valid_from=valid_from-3,valid_to=valid_to-1 where offer_type='DATED' and valid_to=$1`,[day(0)]);assert.equal(await offer('T250 COLA'),null);
   await save({});assert.equal((await one(`select offer_type t from lwb_party_rate_offers order by id desc limit 1`)).t,'CONTINUOUS')});
+test('100th offer of a day gets its own number',async()=>{
+  const d=(await one(`select to_char(lwb_party_rate_today(),'DDMM') d`)).d;await db.exec(`delete from lwb_party_rate_offers`);
+  for(let i=1;i<=99;i++)await db.query(`insert into lwb_party_rate_offers(offer_no,party_name,party_key,valid_from) values($1,'X','X',current_date)`,['RO-'+d+'-'+String(i).padStart(2,'0')]);
+  await approve('T250 COLA',438,430);assert.equal((await one(`select offer_no n from lwb_party_rate_offers order by id desc limit 1`)).n,'RO-'+d+'-100');
+  await db.exec(`delete from lwb_party_rate_offers`)});
+test('requests approved earlier: newest per pack becomes the party rate, once; not after a scheme change or when not lower',async()=>{
+  await db.exec(`CREATE TABLE IF NOT EXISTS public.lwb_change_log(id bigserial primary key,changed_at timestamptz default now(),table_name text,action text,row_id text,changes jsonb)`);
+  await db.exec(`update order_items set ask_status='REJECTED'`);
+  await approve('T250 COLA',438,432,false);await approve('T250 LEMON',438,434,false);await approve('T1L',180,175,false);
+  await db.query(`insert into lwb_change_log(table_name,action,row_id,changes) values('lwb_rate_packs','UPDATE',$1,'{"oms":[5,6]}')`,[other]);
+  await db.exec((await read('lwb_offer_vs_grade_setup.sql')).match(/CREATE OR REPLACE FUNCTION public\.lwb_party_grade_rate[\s\S]*?\$fn\$;/)[0]);
+  const old=await read('lwb_rate_ask_past_approvals_setup.sql');await db.exec(old);await db.exec(old);
+  const r=(await db.query(`select o.offer_no,l.item,l.rate::float rate,o.ask_grade_code g from lwb_party_rate_offers o join lwb_party_rate_offer_lines l on l.offer_id=o.id`)).rows;
+  assert.deepEqual(r,[{offer_no:'RO-OLD-001',item:'T250 CSD',rate:434,g:gA}]);assert.equal(await offer('T250 COLA'),434);
+  await db.query(`update lwb_rate_packs set oms=50 where id=$1`,[pack]);await db.exec(old);assert.equal(await offer('T250 COLA'),null)});
