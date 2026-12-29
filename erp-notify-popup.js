@@ -166,7 +166,8 @@
   const drawer=document.querySelector(".lwb-op-panel");
   if(drawer&&!drawer.hidden)return;
   // Purchase vehicle arrived has its own big popup (purchase-damage.js): sound only.
-  queue.push(...show.filter(it=>String(it.n.notification_type||"").toUpperCase()!=="PURCHASE_ARRIVED").reverse());
+  // So has a new SKU (sku-new.js).
+  queue.push(...show.filter(it=>!["PURCHASE_ARRIVED","SKU_NEW"].includes(String(it.n.notification_type||"").toUpperCase())).reverse());
   pump();
  }
 

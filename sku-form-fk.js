@@ -140,7 +140,7 @@
     const t=$("fkfTitle");t.textContent=nm?[nm,cat,pcs?pcs+" pcs":""].filter(Boolean).join(" · "):"Type the SKU name";t.classList.toggle("empty",!nm);
     const id=typeof editingId!=="undefined"?editingId:null,sku=id&&typeof skus!=="undefined"?skus.find(s=>s.id===id):null,url=sku&&sku.image_url;
     $("fkfTiles").innerHTML='<div class="fkf-tile" id="fkfPhoto" role="button" tabindex="0" title="'+(id?"Add / change photo":"Save the SKU first, then add its photo")+'">'+(url?'<img src="'+esc(url)+'" alt="" onerror="this.outerHTML=\'<span class=ph>🖼</span>\'">':'<span class="ph">🖼</span>')+'<span class="plus">+</span><b>Front view <em>*</em></b></div>';
-    $("fkfTip").textContent=id?(url?"Tap the photo to change it.":"No photo yet: tap to add one."):"Photo can be added after Save.";
+    $("fkfTip").textContent=id?(url?"Tap the photo to change it.":"No photo yet: tap to add one."):typeof canEdit!=="undefined"&&!canEdit?"Admin / Sales Head add the photo.":"Photo can be added after Save.";
   }
   tabs.addEventListener("click",e=>{const b=e.target.closest("[data-fkf]");if(!b)return;cur=b.dataset.fkf;const s=$("fkf-"+cur);
     if(s){if(main.scrollHeight>main.clientHeight)main.scrollTo({top:s.offsetTop-main.offsetTop,behavior:"smooth"});else s.scrollIntoView({behavior:"smooth",block:"start"})}refresh()});
