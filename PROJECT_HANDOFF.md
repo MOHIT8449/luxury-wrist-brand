@@ -6,6 +6,15 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Party ledger: total agrees with closing, Tally bill numbers (29 Dec 2026)
+
+- Mohit (voice, with the ledger PDF of one party): total in, total out and the difference must agree, and bills must show the Tally bill number, not our PO.
+- Cause: Total added only the entries of the period and left out the opening; the closing had it. `ledOf()` in `accounts-books.html` now also gives `tdr` / `tcr` (opening included), used by the table total and Excel. `dr` / `cr` stay the period figures (boxes on top: Opening + Debit - Credit = Closing).
+- `ledger-share.js`: Total has the opening; on a last page after page 1 the opening and the period entries are written above it.
+- Invoice no. = Tally bill no. for every bill, also Cash (this replaces "Cash = PO no." of 28 Nov 2026), also in the one-bill image. One PO with two Tally bills = two lines. A bill with no Tally bill is shown as "Tally bill pending (PO)"; there were none on 29 Dec 2026.
+- The PO stays small on the screen and in its own Excel column; it is not on paper, image, PDF or copied text. No bill, payment or opening is changed.
+- Test: `tests/books-print/ledger-total.test.mjs` (`SHOTS=<folder>` saves pictures).
+
 ## 10 design rules: keyboard, press answer, tidy phone lists (29 Dec 2026)
 
 - Mohit sent a video with 10 design rules for an app. The busy screens were checked against them, on phone and web.
