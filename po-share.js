@@ -10,13 +10,15 @@
   // [dark bar, label cell, value cell, grid line, label text]. Red stays free for a low rate.
   const TH=(d,l,p,g,i)=>({d,l,p,g,i});
   const ADMIN=TH("#1e497e","#dbe7fb","#f2f6fd","#8fa9d6","#0f2347"),HEAD=TH("#146c43","#d5efe0","#f1faf4","#86c3a1","#0d223b");
-  const SALES=[TH("#1a4170","#dfe8f4","#f6f7f8","#9ab6d9","#1a4170"),TH("#1b3f6c","#d3e0f0","#f0f5fb","#86a5ca","#0f2643"),
-    TH("#b35a00","#fbe6cf","#fdf6ee","#ff6a13","#4d2700"),TH("#1a4170","#dae5f3","#fdf1f7","#97b4d8","#1a4170"),
-    TH("#3d4f63","#dde3ea","#f4f6f9","#a3b0bf","#1b2733"),TH("#5e6b12","#d4dce5","#eff2f6","#b7c27c","#2a3006"),
-    TH("#7a4a1f","#dee3ea","#f5f7f9","#c9a582","#3a210a")];
+  const SALES=[TH("#5b2a9b","#e7dcf7","#f6f1fd","#b29ad9","#2e1552"),TH("#0f6e78","#d3eef0","#f0fafb","#86c4ca","#073a40"),
+    TH("#b35a00","#fbe6cf","#fdf6ee","#ff6a13","#4d2700"),TH("#a3166b","#f7d6e9","#fdf1f7","#dc93bd","#4d0a32"),
+    TH("#3d4f63","#dde3ea","#f4f6f9","#a3b0bf","#1b2733"),TH("#5e6b12","#e8edcc","#f7f9ec","#b7c27c","#2a3006"),
+    TH("#7a4a1f","#efe1d3","#faf5ef","#c9a582","#3a210a")];
+  // Fixed colours, same as the salesman's WhatsApp profile picture (Mohit, 26 Dec 2026): purple, brown, pink, teal. Others: by name.
+  const OWN={"NADIM TINWALA":0,"MAYUR DESAI":6,"BIMAL BHAVNAGARI":3,"WILLIAM MAKWANA":1};
   function theme(o){
     const r=String(o.role||"").trim().toLowerCase(),nm=String(o.by||"").trim().toUpperCase();
-    if(r==="admin")return ADMIN;if(r==="manager")return HEAD;if(!nm)return ADMIN;
+    if(r==="admin")return ADMIN;if(r==="manager")return HEAD;if(!nm)return ADMIN;if(Object.hasOwn(OWN,nm))return SALES[OWN[nm]];
     let h=2166136261;for(const c of nm){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return SALES[h%SALES.length];
   }
   const RED="#c8102e",RED_BG="#fde4e4";

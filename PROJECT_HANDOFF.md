@@ -6,6 +6,12 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Order photo: each salesman's own colour again (26 Dec 2026)
+
+- Mohit: the salesman's WhatsApp DP and his order photo must have the same colour, one colour per salesman. Since #945 (logo colours) Nadim and Bimal were both navy; Mayur and William always shared brown.
+- `po-share.js`: `SALES` has its seven different colours back; `OWN` fixes Nadim purple, Mayur brown, Bimal pink, William teal. Any other salesman still gets a colour from his name. Admin, Sales Head and the red low rate are unchanged.
+- DP files: project files `whatsapp-profile/sales-team-dp/final-white-red/`. Tests: `tests/po-share-colours`.
+
 ## Money calls slow again after the Viha change (25 Dec 2026)
 
 - Mohit: "why does loading take so long now, it did not before". Request logs: small calls unchanged; from 24 Dec evening (PR 979, Viha) PO credit 0.40 -> 0.72 s, Billing 0.68 -> 1.28 s, party balance 0.43 -> 0.83 s, Outstanding 0.78 -> 1.08 s. Bank match 0.35 -> about 0.9 s on 25 Dec (PR 981 put an old piece back).
