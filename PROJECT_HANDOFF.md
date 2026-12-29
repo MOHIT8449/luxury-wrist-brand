@@ -1,5 +1,16 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 10 design rules: keyboard, press answer, tidy phone lists (29 Dec 2026)
+
+- Mohit sent a video with 10 design rules for an app. The busy screens were checked against them, on phone and web.
+- Rule 9, `erp-kb.js` (loaded by `erp-shell.js`; Cashbook has its own tag): while a box is typed in and the keyboard covers the page (`visualViewport` shorter than the window), the popup is fitted into the visible part and the row of its main button (words in `GO`) becomes sticky just above the keyboard. Inline styles only, put back when the keyboard closes. Leave out: `data-nokb`. `--lwb-kb` = keyboard height, `html.lwb-kb` = open.
+- Order Entry: the bar with total / Draft / Save was hidden while typing; now it sits above the keyboard and steps aside while the party list is open.
+- Rule 10, `lwb-motion.js` + `erp-net.js`: a press that starts a database write / RPC gets the running light after 0.25 s until the call ends, also on pages that never say "Saving...". `erp-net.js` announces each call (`lwb-net-call`); the call itself is untouched. It does not disable the button.
+- Rules 1, 4, 5 (`lwb-app.css`, phone only): names without a phone number start at the left edge, 10px between boxes, table cards inside a white box are rows with a line.
+- Rule 3: shorter headings on Loading & Dispatch, New Purchase, Sales Return.
+- Rule 6 (emoji in button names) is Mohit's choice and not changed here.
+- Test: `tests/design-rules` (`SHOTS=<folder>` saves pictures; the keyboard is a stand-in).
+
 ## Accounts adds a new SKU; Admin and Sales Head press OK (29 Dec 2026)
 
 - Mohit (voice): Accounts must be able to add a new SKU listing; whenever a new SKU comes, Admin and Sales Head get a notification and press OK, so that they know. It is not an approval: the SKU works at once.

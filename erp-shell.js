@@ -90,11 +90,16 @@
     const s=document.createElement("script");s.src=base+"erp-maintenance.js";
     (document.head||document.documentElement).appendChild(s);
   }
+  // Save / Submit stays above the phone keyboard (erp-kb.js, Mohit 29 Dec 2026).
+  if(!window.LWBKb&&!document.querySelector('script[src*="erp-kb.js"]')){
+    const base=(document.currentScript&&document.currentScript.src||"").replace(/[^/]*$/,"");
+    const k=document.createElement("script");k.src=base+"erp-kb.js?v=20261229kb";k.defer=true;document.head.appendChild(k);
+  }
   // "No internet" strip with "Check again" (erp-net.js, Mohit 21 Dec 2026): shows when the net drops or the
   // database cannot be reached; the page is not reloaded, so what the user typed stays.
   if(!window.LWBNet&&!document.querySelector('script[src*="erp-net.js"]')){
     const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
-    const s=document.createElement("script");s.src=base+"erp-net.js?v=20261221n";
+    const s=document.createElement("script");s.src=base+"erp-net.js?v=20261229kb";
     (document.head||document.documentElement).appendChild(s);
   }
   // Typed text in CAPITAL letters on every page (erp-caps.js).
@@ -864,7 +869,7 @@
     document.body.classList.add("erp-corp");
     // Phone app look (18 Dec 2026): the media attribute means a computer never applies this file.
     document.body.dataset.laRole=role||"";
-    if(!document.getElementById("lwbAppCss")){const l=document.createElement("link");l.id="lwbAppCss";l.rel="stylesheet";l.media="(max-width:760px)";l.href="lwb-app.css?v=20261218c";document.head.appendChild(l);
+    if(!document.getElementById("lwbAppCss")){const l=document.createElement("link");l.id="lwbAppCss";l.rel="stylesheet";l.media="(max-width:760px)";l.href="lwb-app.css?v=20261229kb";document.head.appendChild(l);
       const sc=document.createElement("script");sc.src="lwb-app.js?v=20261219qa";sc.defer=true;document.head.appendChild(sc)}
     // Premium look (Mohit, 18 Dec 2026): emerald + gold header and the Dashboard premium home, computer only.
     if(!document.getElementById("lwbPremCss")){const l=document.createElement("link");l.id="lwbPremCss";l.rel="stylesheet";l.media="(min-width:761px)";l.href="lwb-premium.css?v=20261218lx";document.head.appendChild(l);
@@ -879,7 +884,7 @@
       theme.href="lwb-neon.css?v=20261223bm";document.head.appendChild(theme);
       // Button motion (Mohit, 23 Dec 2026): press, ripple, sliding tabs, busy light, tick when saved.
       const motion=document.createElement("link");motion.id="lwbMotionCss";motion.rel="stylesheet";motion.href="lwb-motion.css?v=20261223bm";document.head.appendChild(motion);
-      const mjs=document.createElement("script");mjs.src="lwb-motion.js?v=20261223bm";mjs.defer=true;document.head.appendChild(mjs);
+      const mjs=document.createElement("script");mjs.src="lwb-motion.js?v=20261229kb";mjs.defer=true;document.head.appendChild(mjs);
     }
     const can=h=>groups.some(g=>g.items.some(i=>i.h.split("#")[0]===h));
     const fsBtns='<span class="erp-fs" role="group" aria-label="Text size">'+["A-","A","A+"].map((t,n)=>'<button type="button" data-fs="'+n+'" aria-label="Text size '+t+'">'+t+"</button>").join("")+"</span>";
