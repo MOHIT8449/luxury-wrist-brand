@@ -113,3 +113,33 @@ for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PH
     await p.evaluate(async()=>{if(!window.LWBRateRecheck)await new Promise(ok=>{const x=document.createElement("script");x.src="rate-recheck.js";x.onload=ok;document.head.appendChild(x)});LWBRateRecheck.open(db)});
     await p.click('.rrk [data-tab="hist"]');await p.click(".rrk-x");   // in front of the open Rate card
     await close();assert.deepEqual(errs,[])});
+
+// Rajnigandha (29 Dec 2026): a Sales Head under another Sales Head asks him for a rate below Min.
+const RULE={boss:"TEST HEAD",min:{"250 ML ORANGE":447}};
+for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PHONE]])
+  test("New PO "+name+": a rate below Min opens the request, the line stays at Min and says who decides",opt,async()=>{
+    const T=data("manager");const {p,errs,close}=await open(b,s.url,{role:"manager",brand:"",T,opts:{...(SHOTS?{deviceScaleFactor:2}:{}),...opts}});
+    await p.goto(s.url+"/order-entry.html");await p.waitForFunction(()=>typeof db!=="undefined"&&skuMasterByName.size>0,null,{timeout:15000});
+    await p.evaluate(R=>{askRule=R;window.__alerts=[];window.alert=async m=>{window.__alerts.push(String(m))};document.querySelector("#itemsBody .sku-name").value="250 ML ORANGE";document.querySelector("#itemsBody .qty").value="10";const r=document.querySelector("#itemsBody .rate");r.value="450";rateLeft(r)},RULE);
+    assert.equal(await p.locator(".ask-pop").count(),0);
+    await p.evaluate(()=>{const r=document.querySelector("#itemsBody .rate");r.value="446";rateLeft(r)});
+    await p.waitForSelector(".ask-pop");assert.match(await p.textContent(".ask-pop"),/Min rate fixed₹447.*until TEST HEAD approves/);assert.equal(await p.inputValue("#askRate"),"446");
+    await p.fill("#askNote","Other dealer gives 446");if(SHOTS)await p.screenshot({path:SHOTS+"/9-new-po-"+name+".png"});
+    await p.click("#askSend");assert.match(await p.textContent("#itemsBody .rate-hint"),/Rate request ₹446 to TEST HEAD/);assert.equal(await p.inputValue("#itemsBody .rate"),"447");
+    await p.evaluate(()=>{askRule=null;const r=document.querySelector("#itemsBody .rate");r.value="446";rateLeft(r)});assert.equal(await p.locator(".ask-pop").count(),0);   // everybody else
+    await close();assert.deepEqual(errs,[])});
+for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PHONE]])
+  test("Order Review of the asker "+name+": Ask button below Min, then waiting, no Approve",opt,async()=>{
+    const {p,errs,close}=await page(opts);
+    await p.evaluate(async R=>{window.__line.ask_status=null;window.__line.asked_rate=null;selectedItems.forEach(x=>{x.asked_rate=null;x.ask_status=null});ASK_RULE={...R,min:{"250 ML ORANGE":444}};
+      const from=db.from;db.from=t=>{const o=from(t);if(t==="order_items"){o.update=v=>{window.__writes.push([t,v]);if(!("asked_rate" in v))return from(t).update(v);Object.assign(window.__line,{...v,ask_status:"PENDING",ask_fixed_rate:445,ask_by:currentUser.id});const q={eq:()=>q,select:()=>Promise.resolve({data:[{...window.__line}],error:null})};return q}}return o};renderItems()},RULE);
+    assert.equal(await p.locator("#itemsBody .ask-do").count(),0);
+    await p.fill('#itemsBody tr:nth-child(1) input[data-field="rate"]',"442");
+    assert.match(await p.textContent("#itemsBody .ask-do"),/Ask TEST ₹442/);
+    await p.evaluate(()=>{selectedOrder.bill_type="GST";selectedOrder.bill_type_set_by="x";return approveOrder({quiet:true})});assert.match((await p.evaluate(()=>window.__alerts)).at(-1),/Below Min rate/);
+    await p.click("#itemsBody .ask-do .ok");await p.waitForFunction(()=>/Waiting for TEST HEAD/.test(document.querySelector("#itemsBody").textContent));
+    assert.equal((await boxes(p))[0],"445");assert.equal(await p.locator("#itemsBody .ask-do").count(),0);
+    if(SHOTS){await p.waitForTimeout(3500);await p.screenshot({path:SHOTS+"/10-waiting-"+name+".png"})}
+    const w=await p.evaluate(()=>window.__writes.length);assert.equal(await p.evaluate(()=>approveOrder({quiet:true})),false);
+    assert.match((await p.evaluate(()=>window.__alerts)).at(-1),/waiting for TEST HEAD/);assert.equal(await p.evaluate(()=>window.__writes.length),w);
+    await close();assert.deepEqual(errs,[])});

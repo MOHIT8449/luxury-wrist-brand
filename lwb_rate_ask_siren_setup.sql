@@ -7,6 +7,8 @@
 -- lwb_rate_ask_decide closes the task by itself after the last one. A PO that moved ahead or was cancelled: Done works.
 
 BEGIN;
+-- CREATE OR REPLACE TRIGGER (no DROP): can run during a database copy; never holds up staff for long.
+SET LOCAL lock_timeout = '15s';
 
 CREATE OR REPLACE FUNCTION public.lwb_rate_ask_task_guard()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
@@ -22,8 +24,7 @@ END;
 $fn$;
 REVOKE ALL ON FUNCTION public.lwb_rate_ask_task_guard() FROM PUBLIC, anon, authenticated;
 
-DROP TRIGGER IF EXISTS trg_lwb_rate_ask_task_guard ON public.lwb_tasks;
-CREATE TRIGGER trg_lwb_rate_ask_task_guard BEFORE UPDATE OF status ON public.lwb_tasks FOR EACH ROW
+CREATE OR REPLACE TRIGGER trg_lwb_rate_ask_task_guard BEFORE UPDATE OF status ON public.lwb_tasks FOR EACH ROW
   WHEN (NEW.status = 'DONE' AND OLD.status IS DISTINCT FROM 'DONE' AND NEW.title LIKE 'Lower rate asked: %')
   EXECUTE FUNCTION public.lwb_rate_ask_task_guard();
 

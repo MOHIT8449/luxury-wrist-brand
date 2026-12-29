@@ -5,8 +5,8 @@ import {PGlite} from '@electric-sql/pglite';
 
 // lwb_roi_when_used_setup.sql (Mohit, 23 Dec 2026) on an empty PGlite database, on top of the files it needs. Rates are made up.
 const ids={admin:'00000000-0000-4000-8000-000000000001',head:'00000000-0000-4000-8000-000000000002',
-  sales:'00000000-0000-4000-8000-000000000004'};
-const roles={admin:'admin',head:'manager',sales:'sales'};
+  sales:'00000000-0000-4000-8000-000000000004',rajni:'00000000-0000-4000-8000-000000000005',third:'00000000-0000-4000-8000-000000000006'};
+const roles={admin:'admin',head:'manager',sales:'sales',rajni:'manager',third:'manager'};
 const db=new PGlite();
 await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated;
@@ -99,3 +99,34 @@ test('requests approved earlier: newest per pack becomes the party rate, once; n
   const r=(await db.query(`select o.offer_no,l.item,l.rate::float rate,o.ask_grade_code g from lwb_party_rate_offers o join lwb_party_rate_offer_lines l on l.offer_id=o.id`)).rows;
   assert.deepEqual(r,[{offer_no:'RO-OLD-001',item:'T250 CSD',rate:434,g:gA}]);assert.equal(await offer('T250 COLA'),434);
   await db.query(`update lwb_rate_packs set oms=50 where id=$1`,[pack]);await db.exec(old);assert.equal(await offer('T250 COLA'),null)});
+
+test('Rajnigandha below Min: goes to the head, the PO waits, only the head / Admin decides, then the party rate; others are free',async()=>{
+  await db.exec(`CREATE TABLE IF NOT EXISTS public.lwb_task_boss(user_id uuid primary key,boss_id uuid)`);
+  await db.query(`insert into lwb_task_boss values($1,$2)`,[ids.rajni,ids.head]);
+  await db.exec(`insert into lwb_sku_price_limits(sku_key,landing,min_rate) values('RG BOX',444,447),('T250 COLA',400,440) on conflict(sku_key) do update set min_rate=excluded.min_rate`);
+  const f=await read('lwb_rate_ask_team_head_setup.sql');await db.exec(f);await db.exec(f);
+  assert.deepEqual((await run('rajni','select lwb_rate_ask_rule() r'))[0].r,{boss:'HEAD',min:{'RG BOX':447}});
+  for(const w of ['head','third','admin','sales'])assert.equal((await run(w,'select lwb_rate_ask_rule() r'))[0].r,null);
+  const mk=async by=>(await one(`insert into orders(order_no,customer_name,status,created_by) values($1,'RG PARTY','pending_approval',$2) returning id`,['R-'+(++n),ids[by]])).id;
+  const add=(w,o,rate,ask)=>run(w,`insert into order_items(order_id,sku_name,ordered_qty,approved_qty,rate,asked_rate,ask_note) values($1,'RG Box',10,10,$2,$3,$4) returning id`,[o,rate,ask??null,ask?'party asks':null]).then(r=>r[0].id);
+  const o=await mk('rajni');await assert.rejects(add('rajni',o,446),/RATE_BELOW_MIN: RG BOX ₹446 is below the Min rate ₹447. Send it to HEAD/);
+  await add('head',await mk('head'),446);await add('third',await mk('third'),440);   // everybody else: only highlighted
+  const old=await add('third',await mk('third'),445);await run('rajni','update order_items set rate=445,approved_qty=9 where id=$1',[old]);   // a rate already there stays
+  await assert.rejects(run('rajni','update order_items set rate=444 where id=$1',[old]),/RATE_BELOW_MIN/);
+  await db.exec(`delete from lwb_tasks`);
+  const i=await add('rajni',o,447,446);
+  assert.deepEqual((await db.query(`select assigned_to,priority from lwb_tasks`)).rows,[{assigned_to:ids.head,priority:'URGENT'}]);
+  const seen=async w=>(await run(w,'select lwb_rate_ask_list(15) j'))[0].j.find(x=>x.id===i);
+  assert.equal((await seen('rajni')).waits_for,'HEAD');assert.equal((await seen('head')).waits_for,null);assert.equal(await seen('third'),undefined);
+  await assert.rejects(run('rajni',`update orders set status='approved' where id=$1`,[o]),/waiting for HEAD/);
+  await assert.rejects(run('rajni','select lwb_rate_ask_decide($1,true,true)',[i]),/HEAD decides this rate request/);
+  await assert.rejects(run('third','select lwb_rate_ask_decide($1,true,true)',[i]),/another Sales Head/);
+  await run('head','select lwb_rate_ask_decide($1,true,true)',[i]);
+  assert.equal(Number((await one('select rate from order_items where id=$1',[i])).rate),446);
+  await run('rajni',`update orders set status='approved' where id=$1`,[o]);
+  await run('rajni','update order_items set rate=446 where id=$1',[i]);
+  await add('rajni',await mk('rajni'),446);await assert.rejects(add('rajni',await mk('rajni'),445),/RATE_BELOW_MIN/);   // next order: the party rate
+  await db.exec(`update lwb_sku_price_limits set min_rate=448 where sku_key='RG BOX'`);
+  await assert.rejects(add('rajni',await mk('rajni'),446),/RATE_BELOW_MIN/);   // new company rate: ask again
+  const o2=await mk('rajni'),i2=await add('rajni',o2,448,440);await run('head','select lwb_rate_ask_decide($1,false,false)',[i2]);
+  await run('rajni',`update orders set status='approved' where id=$1`,[o2]);assert.equal(Number((await one('select rate from order_items where id=$1',[i2])).rate),448)});
