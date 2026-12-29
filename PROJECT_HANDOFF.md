@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## A lower rate can be asked again after an approval (29 Dec 2026)
+
+- Mohit: the salesman got 440 -> 438 approved and could not ask 436 (party rate locked since 22 Nov; approved rate = party rate since today). His pick: let him ask again; the rate stays fixed until it is decided.
+- `order-entry.html`: `lockedRate()`; a locked line shows "Ask lower rate" (any fixed party rate, new PO and Modify Order). Modify Order shows a waiting request, may change it or take it back (`askWas`), and keeps a rate approved for that PO only.
+- `lwb_sales_modify_order`: saves `asked_rate` / `ask_note` (they were dropped, so a request sent from Modify Order never arrived). `ask_new` = typed now. A request decided while the page was open stays decided.
+- `lwb_rate_ask_again_setup.sql`: `lwb_rate_ask_log` keeps the earlier decision when a line is asked again; `lwb_rate_ask_list` shows both.
+- Test: `tests/rate-ask-keep`.
+
 ## Scan sticker reads tilted stickers (29 Dec 2026)
 
 - Mohit: "the data does not come by itself". Cause: the words were read from the camera picture as it was; 3-4 degrees of tilt was enough to misread the batch, and the screen showed nothing while it kept trying.

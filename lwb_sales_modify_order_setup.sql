@@ -1,6 +1,7 @@
 -- LUXURY WRIST BRAND ERP — SALESMAN MODIFIES HIS WHOLE ORDER BEFORE APPROVAL
 --
 -- RUN ONCE in Supabase SQL Editor, after lwb_sales_order_followup_setup.sql. Safe to run again.
+-- 29 Dec 2026 (Mohit): a lower rate asked while modifying is saved too (it was dropped); also a second time after an approval.
 --
 -- My Orders > Modify opens the order in PO Entry as it was taken. The salesman
 -- can add SKUs, remove SKUs, change cases / rate and transportation, and save
@@ -13,7 +14,9 @@
 
 BEGIN;
 
--- p_items: [{sku_name, ordered_qty, rate, unit_weight, entry_uom, ordered_pallet_qty, cases_per_pallet_snapshot}]
+-- p_items: [{sku_name, ordered_qty, rate, unit_weight, entry_uom, ordered_pallet_qty, cases_per_pallet_snapshot, asked_rate, ask_note}]
+-- ask_new: true = typed now, so a rejected rate may be asked again with the same words.
+-- asked_rate: number = ask this lower rate, null = take back my waiting request, key missing = leave the request as it is.
 CREATE OR REPLACE FUNCTION public.lwb_sales_modify_order(p_order_id uuid, p_transportation text, p_items jsonb)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
@@ -30,6 +33,9 @@ DECLARE
   v_cpp integer;
   v_seen text[] := '{}';
   v_changes text[] := '{}';
+  v_ask numeric;
+  v_note text;
+  v_asks integer := 0;
 BEGIN
   SELECT * INTO v_o FROM public.orders WHERE id = p_order_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Order not found.'; END IF;
@@ -60,6 +66,7 @@ BEGIN
       RAISE EXCEPTION 'Enter whole cases for %.', v_sku;
     END IF;
     IF coalesce(e->>'rate','') !~ '^\d{1,7}(\.\d{1,2})?$' THEN RAISE EXCEPTION 'Enter the rate for %.', v_sku; END IF;
+    IF e->>'asked_rate' IS NOT NULL AND e->>'asked_rate' !~ '^\d{1,7}(\.\d{1,2})?$' THEN RAISE EXCEPTION 'Enter the asked rate for %.', v_sku; END IF;
   END LOOP;
 
   -- Lines no longer in the order.
@@ -79,11 +86,20 @@ BEGIN
     v_uom := CASE WHEN e->>'entry_uom' = 'PALLET' THEN 'PALLET' ELSE 'CS' END;
     v_pal := CASE WHEN v_uom = 'PALLET' AND coalesce(e->>'ordered_pallet_qty','') ~ '^\d{1,5}$' THEN (e->>'ordered_pallet_qty')::integer END;
     v_cpp := CASE WHEN v_uom = 'PALLET' AND coalesce(e->>'cases_per_pallet_snapshot','') ~ '^\d{1,5}$' THEN (e->>'cases_per_pallet_snapshot')::integer END;
+    v_ask := (e->>'asked_rate')::numeric;
+    v_note := nullif(btrim(coalesce(e->>'ask_note','')),'');
     IF v_uom = 'PALLET' AND (v_pal IS NULL OR v_cpp IS NULL) THEN v_uom := 'CS'; v_pal := NULL; v_cpp := NULL; END IF;
 
     SELECT * INTO v_old FROM public.order_items
     WHERE order_id = p_order_id AND upper(btrim(sku_name)) = upper(v_sku) ORDER BY id LIMIT 1;
     IF FOUND THEN
+      -- This same request was decided while the page was open: the decision stays.
+      IF v_ask IS NOT NULL AND e->>'ask_new' IS DISTINCT FROM 'true' AND v_ask = v_old.asked_rate AND v_note IS NOT DISTINCT FROM v_old.ask_note AND v_old.ask_status IN ('APPROVED','REJECTED') THEN
+        IF v_old.ask_status = 'APPROVED' AND v_rate = v_old.ask_fixed_rate THEN v_rate := v_old.rate; END IF;
+        v_ask := NULL;
+      ELSIF v_ask IS NOT NULL AND (v_old.ask_status IS DISTINCT FROM 'PENDING' OR (v_ask, v_note) IS DISTINCT FROM (v_old.asked_rate, v_old.ask_note)) THEN
+        v_asks := v_asks + 1;
+      END IF;
       IF coalesce(v_old.ordered_qty,0) <> v_qty OR coalesce(v_old.rate,0) <> v_rate THEN
         v_changes := v_changes || (v_sku || ' ' || coalesce(v_old.ordered_qty,0) || '→' || v_qty ||
           CASE WHEN coalesce(v_old.rate,0) <> v_rate THEN ' @ ₹' || v_rate ELSE '' END);
@@ -92,10 +108,18 @@ BEGIN
         amount = v_qty * v_rate, total_weight = v_qty * v_wt,
         entry_uom = v_uom, ordered_pallet_qty = v_pal, cases_per_pallet_snapshot = v_cpp
       WHERE id = v_old.id;
+      IF v_ask IS NOT NULL THEN
+        IF v_old.ask_status = 'REJECTED' THEN UPDATE public.order_items SET asked_rate = NULL, ask_note = NULL WHERE id = v_old.id; END IF;
+        UPDATE public.order_items SET asked_rate = v_ask, ask_note = v_note WHERE id = v_old.id;
+      ELSIF jsonb_typeof(e->'asked_rate') = 'null' AND v_old.ask_status = 'PENDING' AND v_old.ask_by = auth.uid() THEN
+        UPDATE public.order_items SET asked_rate = NULL, ask_note = NULL WHERE id = v_old.id;
+        v_asks := v_asks + 1;
+      END IF;
     ELSE
       INSERT INTO public.order_items (order_id, sku_name, ordered_qty, approved_qty, loaded_qty, rate, unit_weight,
-        amount, total_weight, entry_uom, ordered_pallet_qty, cases_per_pallet_snapshot)
-      VALUES (p_order_id, v_sku, v_qty, NULL, 0, v_rate, v_wt, v_qty * v_rate, v_qty * v_wt, v_uom, v_pal, v_cpp);
+        amount, total_weight, entry_uom, ordered_pallet_qty, cases_per_pallet_snapshot, asked_rate, ask_note)
+      VALUES (p_order_id, v_sku, v_qty, NULL, 0, v_rate, v_wt, v_qty * v_rate, v_qty * v_wt, v_uom, v_pal, v_cpp, v_ask, v_note);
+      IF v_ask IS NOT NULL THEN v_asks := v_asks + 1; END IF;
       v_changes := v_changes || (v_sku || ' added ' || v_qty);
     END IF;
   END LOOP;
@@ -120,7 +144,7 @@ BEGIN
     WHERE p.active = true AND lower(btrim(p.role)) IN ('admin','manager') AND p.id IS DISTINCT FROM auth.uid();
   END IF;
 
-  RETURN jsonb_build_object('order_no', v_o.order_no, 'changed', cardinality(v_changes), 'changes', to_jsonb(v_changes));
+  RETURN jsonb_build_object('order_no', v_o.order_no, 'changed', cardinality(v_changes), 'changes', to_jsonb(v_changes), 'asks', v_asks);
 END;
 $fn$;
 
