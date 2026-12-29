@@ -6,6 +6,14 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Scan sticker: stronger reader on the phone (29 Dec 2026)
+
+- The gate tablet read 6L03MA1C1B as 6L03VA1C1B and MRP 90 as 20 (third sticker, creased). Its barcode also holds only the plate number.
+- Tesseract is gone. `vendor/sticker-reader-1/`: PP-OCRv6 small text recognition (last layer cut to Latin letters) on onnxruntime-web, about 16 MB once, kept in the browser cache `lwb-sticker-reader-1`. Free, no key, no picture leaves the phone. New model file = new folder and cache name.
+- `plate-scan.js`: `printed()` reads each line at its place, `values()` (letter shapes) is the second opinion and the only one when the reader could not load; then it always asks to compare. `open({name})` shows our own item name.
+- Checked in the browser on 48 pictures made from 3 stickers (straight, turned, dark, far, blurred, creased, and the photo of the tablet screen): 46 fully right, 1 heavily blurred with the cases left empty, 1 very slanted not called sure (asks to check the batch). Not yet tried on the gate tablet itself. Google Cloud Vision was not tested (no key); it is the other choice (needs a key and sends the picture out; 1,000 a month free, then $1.50 per 1,000).
+- Test: `tests/unload` (`sticker-creased.jpg`, `sticker-on-tablet.jpg`).
+
 ## Edit payment: change the brand of a saved payment (29 Dec 2026)
 
 - Mohit: a payment was saved as Coca-Cola instead of Rajnigandha (or the reverse) and Edit payment had no brand to pick. The wrong entry itself is not changed by this PR.
