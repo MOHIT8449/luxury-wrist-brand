@@ -86,6 +86,7 @@
   [/^HIRED_RATE_VERIFY$/,"🚚","act","Trip rent","Verify"],
   [/^HIRED_RATE_SENT_BACK$/,"↩","bad","Trip rent sent back","Set again"],
   [/^WEB_ORDER$/,"🌐","act","Website order","Make PO"],
+  [/^SKU_NEW$/,"📦","act","New SKU added","OK"],
   [/^PARTY_CREATED$/,"👤","act","New party added","Check"],
   [/^PARTY_PAN_ASK$/,"🪪","act","Ask for the PAN card again","Open"],
   [/^PARTY_SHOP_REDO$/,"📍","act","Save the shop again","Open"],
@@ -156,7 +157,7 @@
   [/^(DELIVERY_COLLECTION|ACC_|HIRED_RATE_|TALLY_NOTE_|PAYMENT_FOLLOWUP|PAYMENT_LEFT_|PAYMENT_CLAIM_|LABOUR_|RECEIPT_EDIT_|BILL_TYPE_MISMATCH|BILL_AMOUNT_MISMATCH)/,"money"],
   [/^BILL_TYPE_/,"order"],
   [/^(ORDER_LOADED|ORDER_DISPATCHED|ORDER_DELIVERED|ORDER_PARTIAL|ORDER_NOT_DELIVERED|VEHICLE_LOADED|LOADING_ASSIGNMENT|TALLY_BILL_PENDING|PO_APPROVED_LOADING|DELIVERY_RETURN|RETURN_CHECKED|LOAD_QTY|GPS_)/,"delivery"],
-  [/^(STOCK_|GODOWN_|PURCHASE_|MARKET_)/,"stock"],
+  [/^(STOCK_|GODOWN_|PURCHASE_|MARKET_|SKU_)/,"stock"],
   [/^(ORDER_|PO_|RATE_|BILL_CHANGE_|TALLY_BILL_|SALES_RETURN|WEB_ORDER)/,"order"]
  ];
  const catOf=t=>(CAT_OF.find(r=>r[0].test(t))||[0,"other"])[1];
@@ -237,6 +238,8 @@
   if(!by&&/^DELIVERY_COLLECTION$/.test(t))by=((m.match(/^([^·(:]{2,30}?) on [A-Z]{2,6}-\d/)||[])[1]||"").trim();
   if(!by&&ord?.sales_person&&t==="ORDER_NEW")by=ord.sales_person;
   if(by)d.push("By "+by);
+  // New SKU (lwb_sku_new_ok_setup.sql): "NAME · BRAND. Added by X. …"; a pack like "1X24 CS" is not a quantity.
+  if(t==="SKU_NEW")return {icon,tone,head:title||head,action,line2:m.split(". Added by ")[0],isParty:false,amount:"",details:[((m.match(/\. Added by (.+?)\. Press OK/)||[])[1]||"").replace(/^/,"By ")],cat:"stock"};
   // Purchase vehicle (lwb_purchase_damage_report_setup.sql): "Vehicle X · SUPPLIER · Inv N · 15 CS. lines…"
   if(/^PURCHASE_/.test(t)){
    const p=m.split(". ")[0].split(" · "),inv=(p.find(s=>/^Inv /.test(s))||""),cs=(p.find(s=>/ CS$/.test(s))||""),v=(p[0]||"").replace(/^Vehicle /,"");
@@ -353,8 +356,10 @@
  // Admin / Sales / Accounts follow an order on the PO list (warehouse-orders.html: status, vehicle, bill, tracking),
  // not on the godown's Loading page (Mohit, 28 Nov 2026). Godown Manager / Driver / Transport keep their work pages.
  const PO_LIST_ROLES=/^(admin|manager|accounts)$/i;   // manager = Sales Head
+ const SKU_OK="#sku-new";   // no page: opens the OK popup right here (sku-new.js)
  function route(n,pages,role){
   if(String(role||"").trim().toLowerCase()==="driver"&&/^(TASK_|COMPLAINT_)/.test(baseType(n)))return "driver-trip.html";   // no Tasks / Complaint Box for drivers
+  if(baseType(n)==="SKU_NEW")return SKU_OK;
   const t=baseType(n),hit=ROUTES.find(r=>r[0].test(t));
   if(!hit)return "";
   if(n.order_id&&PO_LIST_ROLES.test(String(role||"").trim())&&(!pages||!pages.length||pages.includes("warehouse-orders.html"))&&/^(VEHICLE_LOADED|TALLY_BILL_DONE|PO_APPROVED_LOADING|LOADING_ASSIGNMENT(?!_DRIVER)|ORDER_)/.test(t))
@@ -514,6 +519,7 @@
   // Open = mark read + go to its page. No page: only marks read (the card shows its full text).
   async function open(it,box){
    const {n,href}=it;
+   if(href===SKU_OK){show(false);skuNew(null,true);return true}   // stays unread until OK is pressed
    if(!n.is_read){const {error:err}=await markRead(n);if(err){box.append(el("p","lwb-op-error",err.message));return false}n.is_read=true;counts()}
    if(href){location.href=href;return true}
    return false;
@@ -637,18 +643,32 @@
      for(const o of od||[])orders.set(o.id,o);}catch(e){}
    }
    arrived(rows);
+   skuNew(rows);
    // Market order checks no longer pop up (Mohit, 7 Nov 2026): they wait in the bell and on Approvals.
    allRead.hidden=!unread;
    allItems=rows.map(n=>({n,sum:summary(n,orders.get(n.order_id)),href:route(n,pages,role)}));
    render();
    // 🔔 New notification: small popup + its own sound (erp-notify-popup.js). A picked old date is not "new".
    if(when!=="date"&&window.LWBNotifyPopup)window.LWBNotifyPopup.feed(allItems.map(it=>({...it,tag:(CATS[it.sum.cat]||CATS.other).tag,svg:svg(it.sum.icon),
-    open:async()=>{if(!it.n.is_read)await markRead(it.n);if(it.href)location.href=it.href;else show(true)}})));
+    open:async()=>{if(it.href===SKU_OK){skuNew(null,true);return}if(!it.n.is_read)await markRead(it.n);if(it.href)location.href=it.href;else show(true)}})));
   }
   // "Market order — please check once" (lwb_rate_check_setup.sql) used to pop up here for every PO, again and
   // again. Now it is only a bell row + the "Market order check" card on Approvals (approvals.html), where
   // "✓ Checked OK" marks it read. The PO is never stopped, as before.
   // "Purchase vehicle arrived" (Godown Manager): popup until the vehicle is checked; Later = 15 min.
+  // New SKU: Admin / Sales Head press OK (sku-new.js). Asked once per page and again when a new bell comes,
+  // so an OK that is still open is not lost by "Mark all read".
+  let skAsked=false;const skSeen=new Set();
+  async function skuNew(rows,force){
+   if(!["admin","manager"].includes(String(role||"").trim().toLowerCase()))return;
+   const fresh=(rows||[]).filter(n=>baseType(n)==="SKU_NEW"&&!n.is_read&&!skSeen.has(n.id));fresh.forEach(n=>skSeen.add(n.id));
+   if(!force&&skAsked&&!fresh.length)return;
+   skAsked=true;
+   try{
+    if(!window.LWBSkuNew)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="sku-new.js?v=20261229a";s.onload=ok;s.onerror=bad;document.head.append(s)});
+    await window.LWBSkuNew.check(db,{force:!!force,onDone:()=>reloadData()});
+   }catch(e){}
+  }
   let pdLoading=false;
   async function arrived(rows){
    const a=rows.filter(n=>!n.is_read&&n.ref_id&&baseType(n)==="PURCHASE_ARRIVED"&&Date.now()-new Date(n.created_at)<3*864e5); // 72 hours: a vehicle is gone by then
@@ -688,7 +708,7 @@
   let lastLoad=Date.now(),liveOk=false,soon=0;
   const load=()=>{lastLoad=Date.now();return reloadData()};
   // Popup + sound for new notifications; loaded first so the first load is only the "already there" list.
-  const popReady=window.LWBNotifyPopup?Promise.resolve():new Promise(ok=>{const s=document.createElement("script");s.src="erp-notify-popup.js?v=20261219nd";s.onload=ok;s.onerror=ok;document.head.append(s)});
+  const popReady=window.LWBNotifyPopup?Promise.resolve():new Promise(ok=>{const s=document.createElement("script");s.src="erp-notify-popup.js?v=20261229sk";s.onload=ok;s.onerror=ok;document.head.append(s)});
   popReady.then(()=>{try{if(window.LWBNotifyPopup)window.LWBNotifyPopup.quiet=String(role||"").toLowerCase()==="admin";window.LWBNotifyPopup&&window.LWBNotifyPopup.controls(foot)}catch(e){}load()});
   // Phone app open on screen: the push comes here instead of a second banner (sw.js), so read at once.
   if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="LWB_PUSH_IN"){clearTimeout(soon);soon=setTimeout(load,300)}});

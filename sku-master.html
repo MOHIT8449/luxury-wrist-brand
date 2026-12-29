@@ -12,7 +12,7 @@
 table.one-brand .co-name{display:none}</style>
 <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
-<script src="master-popup.js"></script><script src="erp-embed.js?v=20261223ps"></script>
+<script src="master-popup.js"></script><script src="sku-new.js?v=20261229a"></script><script src="erp-embed.js?v=20261223ps"></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v9">
 <script src="lwb-v2-charts.js?v=20261219v9"></script>
 </head>
@@ -45,7 +45,7 @@ table.one-brand .co-name{display:none}</style>
 <textarea id="bulkText" rows="8" style="width:100%;margin-top:8px;font:13px monospace" placeholder="250ML CSD&#9;300ML TH MRP.20&#10;&#9;250ML SP MRP.20"></textarea>
 <div class="actions"><button type="button" class="secondary" id="bulkCheck">Check List</button><button type="button" id="bulkSave" disabled>Add / Update SKUs</button><span id="bulkInfo" class="hint"></span></div></section>
 <div class="v2-hero v2-hero2" id="v2hero" hidden></div>
-<section class="panel"><div class="toolbar"><div><h2 style="margin-bottom:5px">SKU List</h2><span id="status">Loading...</span></div><input id="search" placeholder="Search SKU name or HSN..."><div class="sku-btns" id="skuBtns"><button type="button" class="secondary" id="bulkBtn" data-sx="bulkPanel" hidden>Bulk add</button><button type="button" class="secondary" data-sx="xlBox">⬇⬆ Excel</button><button type="button" class="secondary" id="seqBtn" hidden title="Set the order SKUs are shown in everywhere">⇅ Sequence</button></div></div>
+<section class="panel"><div class="toolbar"><div><h2 style="margin-bottom:5px">SKU List</h2><span id="status">Loading...</span></div><input id="search" placeholder="Search SKU name or HSN..."><div class="sku-btns" id="skuBtns"><button type="button" class="secondary" id="bulkBtn" data-sx="bulkPanel" hidden>Bulk add</button><button type="button" class="secondary" data-sx="xlBox">⬇⬆ Excel</button><button type="button" class="secondary" id="newSkuBtn" hidden title="New SKUs and who pressed OK">New SKUs</button><button type="button" class="secondary" id="seqBtn" hidden title="Set the order SKUs are shown in everywhere">⇅ Sequence</button></div></div>
 <div class="sg-bar uf-bar" id="ufBar" hidden><span id="ufText"></span><button type="button" id="ufGo" onclick="$('ufRedo').checked=$('ufBar').classList.contains('done');openFrame()">Make one design</button></div><div class="sg-bar" id="sgBar" hidden><span id="sgText"></span><button type="button" id="sgOpen" onclick="openSuggest()">Review photos</button></div><div class="seq-bar" id="seqBar" hidden><span>Type <b>1, 2, 3…</b> = order in every SKU list (per brand). Blank = after numbered, most sold first.</span><span class="seq-btns"><button type="button" class="secondary" id="seqFill" title="Fill blank numbers in the order of most sold">Fill by sales</button><button type="button" id="seqSave">Save sequence</button><button type="button" class="secondary" id="seqCancel">Cancel</button></span></div><div id="brandBar" class="sku-bulk" hidden><span class="sku-bulk"><select id="unitFilter" aria-label="Unit"><option value="">All units</option><option value="CASE">Cases only</option><option value="BOX">IC only</option></select></span><span class="sku-bulk"><select id="orderBy" aria-label="Order"><option value="seq">Order: Sequence</option><option value="sold">Order: Most sold (90 days)</option></select></span><button type="button" class="sku-noco" id="noCoBtn" aria-pressed="false" hidden></button><span class="sku-bulk" id="bulkCo" hidden><span id="bulkCnt">0 selected</span><select id="bulkCoSel"><option value="">— No company —</option></select><button type="button" id="bulkCoBtn" disabled>Set company of selected SKUs</button></span></div>
 <div class="table-wrap"><table><thead><tr><th class="co-col" hidden><input type="checkbox" id="pickAll" aria-label="Select all shown"></th><th class="co-col co-name" hidden>Company</th><th class="co-col" hidden>Unit</th><th>Category</th><th>SKU Name</th><th title="Sequence: 1 = shown first in every SKU list">Seq</th><th title="Cases / IC sold in the last 90 days (rank inside the brand)">Sold 90d</th><th>HSN</th><th>PCS/Case</th><th>Unit Wt/Case KG</th><th>CS/Pallet · IC/Carton</th><th>GST %</th><th>MRP ₹</th><th>Status</th><th>Action</th></tr></thead><tbody id="rows"><tr><td colspan="12">Loading...</td></tr></tbody></table></div></section>
 </main>
@@ -77,7 +77,7 @@ const SUPABASE_PUBLISHABLE_KEY='sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o';
 const $=id=>document.getElementById(id);
 let packs=[],links=new Map(),ratesOn=false;
 const skuKey=v=>String(v||'').trim().toUpperCase();
-let db=null,skus=[],editingId=null,weightColumnAvailable=false,mrpColumnAvailable=false,palletColumnAvailable=false,categoryColumnAvailable=false,canEdit=false;
+let db=null,skus=[],editingId=null,weightColumnAvailable=false,mrpColumnAvailable=false,palletColumnAvailable=false,categoryColumnAvailable=false,canAdd=false,canEdit=false;
 let photoOn=false;
 let companies=[],coOn=false,brand='',picked=new Set(),shown=[];
 const coById=id=>companies.find(c=>c.id===id)||null;
@@ -88,10 +88,10 @@ function pickInfo(){$('bulkCnt').textContent=picked.size+' selected';$('bulkCo')
 async function loadCompanies(hasColumn){
   if(!hasColumn||!window.LWBBrand){coOn=false;return}
   const B=await LWBBrand.load(db,true);companies=B.all||[];coOn=!B.missing;
-  document.querySelectorAll('.co-col').forEach(x=>x.hidden=!coOn);$('companyField').hidden=!coOn;$('unitField').hidden=!coOn||!unitOn;$('packUnit').disabled=!canEdit;$('unitFilter').hidden=!unitOn;$('brandBar').hidden=!coOn;$('bulkCo').hidden=!coOn||!canEdit||!picked.size;
+  document.querySelectorAll('.co-col').forEach(x=>x.hidden=!coOn);$('companyField').hidden=!coOn;$('unitField').hidden=!coOn||!unitOn;$('packUnit').disabled=!canAdd;$('unitFilter').hidden=!unitOn;$('brandBar').hidden=!coOn;$('bulkCo').hidden=!coOn||!canEdit||!picked.size;
   if(!coOn)return;
   const opts=()=>[new Option('— No company —',''),...companies.filter(c=>c.active!==false).map(c=>new Option(c.name,c.id))];
-  $('company').replaceChildren(...opts());$('company').disabled=!canEdit;$('bulkCoSel').replaceChildren(...opts());
+  $('company').replaceChildren(...opts());$('company').disabled=!canAdd;$('bulkCoSel').replaceChildren(...opts());
   // ONE brand picker (Mohit, 8 Dec 2026): the list follows the top bar brand only; no brand chips on the page.
   // "No company (N)" is only a warning button to find SKUs not tied to a brand yet; tap again = back to the top bar brand.
   const none=skus.filter(x=>!x.company_id).length;
@@ -267,7 +267,9 @@ async function saveFrame(){const picks=[...$('ufGrid').querySelectorAll('input:c
 function editSku(id){const x=skus.find(item=>item.id===id);if(!x)return;editingId=id;$('skuName').value=x.sku_name||'';$('category').value=x.category||'';$('hsn').value=x.hsn_code||'';$('pcs').value=x.pcs_per_case??'';$('weight').value=x.unit_weight_kg??'';$('palletCases').value=x.cases_per_pallet??'';$('gst').value=x.gst_rate??'';$('mrp').value=x.mrp_per_case??'';$('active').value=String(x.is_active!==false);$('company').value=x.company_id||'';$('packUnit').value=x.pack_unit||'';unitLabels();$('formTitle').textContent='Edit SKU';$('saveBtn').textContent='Update SKU';if(window.LWBSkuPrice)LWBSkuPrice.section($('spSkuPrice'),x);window.MP&&MP.open();}
 // SKU -> Rate & Scheme rate group, so slab rate on PO Entry comes from this one SKU Master.
 async function loadRateGroups(){
-  if(!canEdit)return;
+  if(!canAdd)return;
+  // Accounts adds only: pack names without any rate; the database links just the SKU it added.
+  if(!canEdit){const r=await db.rpc('lwb_sku_pack_names');if(r.error)return;packs=r.data||[];links=new Map();ratesOn=true;return;}
   const [p,l]=await Promise.all([db.from('lwb_rate_packs').select('id,pack_name,slab3_rate,case_config,active').order('sort_no'),db.from('lwb_rate_pack_skus').select('sku_key,pack_id')]);
   if(p.error||l.error)return;
   packs=(p.data||[]).filter(x=>x.active!==false);links=new Map((l.data||[]).map(x=>[x.sku_key,x.pack_id]));ratesOn=true;
@@ -293,20 +295,20 @@ async function loadSkus(){const {data,error}=await db.from('sku_master').select(
 const hasCol=async c=>skus.length?skus.some(x=>Object.prototype.hasOwnProperty.call(x,c)):!(await db.from('sku_master').select(c).limit(1)).error;
 weightColumnAvailable=await hasCol('unit_weight_kg');
 palletColumnAvailable=await hasCol('cases_per_pallet');
-mrpColumnAvailable=await hasCol('mrp_per_case');$('mrp').disabled=!mrpColumnAvailable||!canEdit;
+mrpColumnAvailable=await hasCol('mrp_per_case');$('mrp').disabled=!mrpColumnAvailable||!canAdd;
 categoryColumnAvailable=await hasCol('category');
 unitOn=await hasCol('pack_unit');
 photoOn=await hasCol('image_url');rawOn=photoOn&&await hasCol('image_raw_url');if(window.LWBSkuImg)LWBSkuImg.load(skus);sgBar();ufBar();
 await loadCompanies(await hasCol('company_id'));
-$('category').disabled=!categoryColumnAvailable||!canEdit;$('category').placeholder=categoryColumnAvailable?'e.g. 250ML CSD':'Run lwb_sku_category_setup.sql';
+$('category').disabled=!categoryColumnAvailable||!canAdd;$('category').placeholder=categoryColumnAvailable?'e.g. 250ML CSD':'Run lwb_sku_category_setup.sql';
 // Category suggestions only from the SKUs of the company chosen in the form (Mohit 6 Dec 2026: brands stay separate).
 const catList=()=>{const c=coOn?$('company').value:'';$('categoryList').replaceChildren(...[...new Set(skus.filter(x=>!c||x.company_id===c).map(x=>x.category).filter(Boolean))].sort().map(c=>new Option(c)))};
 catList();$('company').addEventListener('change',catList);$('category').addEventListener('focus',catList);
 // The list follows the top bar brand when it changes (the "No company" chip stays a page-only choice).
 document.addEventListener('lwb:brand',e=>{if(!coOn)return;brand=e.detail.id||'';loadCompanies(true).then(render)});
 $('bulkBtn').hidden=!canEdit;$('seqBtn').hidden=!canEdit||!seqOn;
-$('weight').disabled=!weightColumnAvailable||!canEdit;
-$('palletCases').disabled=!palletColumnAvailable||!canEdit;
+$('weight').disabled=!weightColumnAvailable||!canAdd;
+$('palletCases').disabled=!palletColumnAvailable||!canAdd;
 $('palletHint').textContent=palletColumnAvailable
 ? ''
 : 'Pallet setup required: run lwb_pallet_quantity_setup.sql in Supabase, then refresh this page.';
@@ -314,7 +316,7 @@ $('weightHint').textContent=weightColumnAvailable
 ? ''
 : 'Weight column is not yet in SKU Master. Run the safe lwb_sku_weight_optional.sql setup first; existing SKUs remain unchanged.';
 render();}
-async function saveSku(event){event.preventDefault();if(!db){notice('Supabase is not connected.',true);return;}if(!canEdit){notice('Only Admin / Manager can change SKU Master.',true);return;}const name=$('skuName').value.trim();const icUnit=($('packUnit').value||companies.find(c=>c.id===$('company').value)?.pack_unit)==='BOX';
+async function saveSku(event){event.preventDefault();if(!db){notice('Supabase is not connected.',true);return;}if(editingId?!canEdit:!canAdd){notice(canAdd?'Only Admin / Sales Head can change a saved SKU.':'Only Admin, Sales Head or Accounts can add a SKU.',true);return;}const name=$('skuName').value.trim();const icUnit=($('packUnit').value||companies.find(c=>c.id===$('company').value)?.pack_unit)==='BOX';
 const oldSku=editingId?skus.find(x=>x.id===editingId):null;
 // IC SKU: PCS per IC blank = keep the saved value (a new IC SKU takes IC per Carton, else 1).
 const pcsText=$('pcs').value.trim();
@@ -349,7 +351,7 @@ if(mrpColumnAvailable){
 const oldName=editingId?(skus.find(x=>x.id===editingId)||{}).sku_name:'';
 // Price & Scheme changes typed but not saved yet: saved first (it asks), then the SKU.
 if(editingId&&window.LWBSkuPrice&&LWBSkuPrice.pending()&&!(await LWBSkuPrice.save()))return;
-$('saveBtn').disabled=true;try{let query=editingId?db.from('sku_master').update(payload).eq('id',editingId):db.from('sku_master').insert(payload);const {error}=await query;if(error)throw error;const rgErr=await saveRateGroup(oldName,name);if(window.LWBEmbed&&LWBEmbed.on){LWBEmbed.saving();LWBEmbed.done(true);}resetForm();window.MP&&MP.close();await loadRateGroups();await loadSkus();notice('SKU saved successfully.'+rgErr,/not saved/.test(rgErr));}catch(e){notice('Save failed: '+e.message,true);}finally{$('saveBtn').disabled=!canEdit;}}
+$('saveBtn').disabled=true;try{let query=editingId?db.from('sku_master').update(payload).eq('id',editingId):db.from('sku_master').insert(payload);const {error}=await query;if(error)throw error;const rgErr=await saveRateGroup(oldName,name);if(window.LWBEmbed&&LWBEmbed.on){LWBEmbed.saving();LWBEmbed.done(true);}resetForm();window.MP&&MP.close();await loadRateGroups();await loadSkus();notice('SKU saved successfully.'+rgErr,/not saved/.test(rgErr));}catch(e){notice('Save failed: '+e.message,true);}finally{$('saveBtn').disabled=!canAdd;}}
 /* Bulk Add: "CATEGORY <tab> SKU [<tab> PCS/Case]" lines pasted from Excel. */
 const normSku=v=>String(v||'').replace(/\s+/g,' ').trim().toUpperCase();
 let bulkPlan=null;
@@ -446,25 +448,26 @@ async function xlApply(plan,progress){
   await loadRateGroups();await loadSkus();
   return done+' SKUs saved.'+linkMsg+(failed.length?'\nNot saved ('+failed.length+'):\n'+failed.join('\n'):'');
 }
-async function init(){resetForm();LWBExcel.panel({mount:$('xlPanel'),file:'SKU-Master',columns:XL_COLS,exportRows:xlExport,plan:xlPlan,apply:xlApply,canImport:()=>canEdit});$('bulkCheck').addEventListener('click',planBulk);$('bulkSave').addEventListener('click',saveBulk);$('bulkText').addEventListener('input',()=>{$('bulkSave').disabled=true;$('bulkInfo').textContent='Click Check List';});$('skuForm').addEventListener('submit',saveSku);$('clearBtn').addEventListener('click',resetForm);$('search').addEventListener('input',render);$('unitFilter').addEventListener('change',render);$('orderBy').addEventListener('change',render);$('seqBtn').addEventListener('click',()=>seqMode(!seqEdit));$('seqCancel').addEventListener('click',()=>seqMode(false));$('seqFill').addEventListener('click',seqFill);$('seqSave').addEventListener('click',seqSave);$('bulkCoBtn').addEventListener('click',setCompanyBulk);$('pickAll').addEventListener('change',e=>{for(const x of shown)e.target.checked?picked.add(x.id):picked.delete(x.id);render();pickInfo()});
+async function init(){resetForm();LWBExcel.panel({mount:$('xlPanel'),file:'SKU-Master',columns:XL_COLS,exportRows:xlExport,plan:xlPlan,apply:xlApply,canImport:()=>canEdit});$('bulkCheck').addEventListener('click',planBulk);$('bulkSave').addEventListener('click',saveBulk);$('bulkText').addEventListener('input',()=>{$('bulkSave').disabled=true;$('bulkInfo').textContent='Click Check List';});$('skuForm').addEventListener('submit',saveSku);$('clearBtn').addEventListener('click',resetForm);$('search').addEventListener('input',render);$('unitFilter').addEventListener('change',render);$('orderBy').addEventListener('change',render);$('newSkuBtn').addEventListener('click',()=>LWBSkuNew.history(db));$('seqBtn').addEventListener('click',()=>seqMode(!seqEdit));$('seqCancel').addEventListener('click',()=>seqMode(false));$('seqFill').addEventListener('click',seqFill);$('seqSave').addEventListener('click',seqSave);$('bulkCoBtn').addEventListener('click',setCompanyBulk);$('pickAll').addEventListener('change',e=>{for(const x of shown)e.target.checked?picked.add(x.id):picked.delete(x.id);render();pickInfo()});
 if(SUPABASE_PUBLISHABLE_KEY.includes('PASTE_YOUR')){notice('Setup needed: add your Supabase publishable key in this HTML file.',true);$('rows').replaceChildren();$('status').textContent='Supabase key not configured';return;}
 if(!window.supabase){notice('Supabase library did not load. Check internet connection.',true);return;}
-try{db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);const {data:{user},error}=await db.auth.getUser();if(error||!user){notice('Please log in to ERP first, then open SKU Master.',true);$('status').textContent='Login required';return;}const {data:profile,error:pe}=await db.from('user_profiles').select('role,active').eq('id',user.id).maybeSingle();if(pe)throw pe;if(profile)profile.role=await lwbPageRole(profile.role);if(!profile||profile.active!==true){notice('Your ERP login is not active.',true);$('status').textContent='Access denied';return;}canEdit=['admin','manager'].includes(String(profile.role||'').trim().toLowerCase());// Only Admin / Manager can add or edit SKUs; other roles get a read-only list.
-for(const control of $('skuForm').elements)control.disabled=!canEdit;if(!canEdit)notice('View only: Admin / Manager can change SKU Master.');await loadRateGroups();if(canEdit&&window.LWBSkuPrice){try{await LWBSkuPrice.init(db,{skus:()=>skus,admin:String(profile.role||'').trim().toLowerCase()==='admin'})}catch(e){}window.LWBSkuPriceSaved=()=>render();}await loadSkus();}catch(e){notice('Connection failed: '+e.message,true);}}
+try{db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);const {data:{user},error}=await db.auth.getUser();if(error||!user){notice('Please log in to ERP first, then open SKU Master.',true);$('status').textContent='Login required';return;}const {data:profile,error:pe}=await db.from('user_profiles').select('role,active').eq('id',user.id).maybeSingle();if(pe)throw pe;if(profile)profile.role=await lwbPageRole(profile.role);if(!profile||profile.active!==true){notice('Your ERP login is not active.',true);$('status').textContent='Access denied';return;}canEdit=['admin','manager'].includes(String(profile.role||'').trim().toLowerCase());// Admin / Sales Head add and edit; Accounts only adds (Mohit, 29 Dec 2026); other roles get a read-only list.
+canAdd=canEdit||String(profile.role||'').trim().toLowerCase()==='accounts';$('newSkuBtn').hidden=!canAdd;
+for(const control of $('skuForm').elements)control.disabled=!canAdd;if(!canAdd)notice('View only: Admin / Sales Head can change SKU Master.');await loadRateGroups();if(canEdit&&window.LWBSkuPrice){try{await LWBSkuPrice.init(db,{skus:()=>skus,admin:String(profile.role||'').trim().toLowerCase()==='admin'})}catch(e){}window.LWBSkuPriceSaved=()=>render();}await loadSkus();}catch(e){notice('Connection failed: '+e.message,true);}}
 // All Listings (listings.html): ?edit=<sku id> opens that SKU's edit popup, ?new=1 the New SKU popup; &embed=1 = popup only.
-init().then(()=>{const q=new URLSearchParams(location.search),id=q.get('edit');if(!canEdit||!window.MP)return;
-  if(id&&skus.some(x=>x.id===id)){if(window.LWBEmbed)LWBEmbed.watch('.mp-modal');editSku(id);}
+init().then(()=>{const q=new URLSearchParams(location.search),id=q.get('edit');if(!canAdd||!window.MP)return;
+  if(canEdit&&id&&skus.some(x=>x.id===id)){if(window.LWBEmbed)LWBEmbed.watch('.mp-modal');editSku(id);}
   else if(q.get('new')==='1'){if(window.LWBEmbed)LWBEmbed.watch('.mp-modal');resetForm();MP.open();}
   else if(window.LWBEmbed&&LWBEmbed.on)LWBEmbed.close();});
 </script>
 <script>
 // List first; add / edit SKU in a popup; Bulk add and Excel behind buttons (4 Nov 2026).
-window.MP=LWBMasterPopup.mount({panel:'skuFormPanel',bar:'skuBtns',newLabel:'+ New SKU',onNew:()=>resetForm(),canNew:()=>canEdit,cancelAfter:'clearBtn',cards:'#rows',mainCol:4});
+window.MP=LWBMasterPopup.mount({panel:'skuFormPanel',bar:'skuBtns',newLabel:'+ New SKU',onNew:()=>resetForm(),canNew:()=>canAdd,cancelAfter:'clearBtn',cards:'#rows',mainCol:4});
 document.querySelectorAll('[data-sx]').forEach(b=>b.addEventListener('click',()=>{const p=$(b.dataset.sx),show=p.hidden;
   document.querySelectorAll('.sku-extra').forEach(x=>x.hidden=true);document.querySelectorAll('[data-sx]').forEach(x=>x.classList.remove('on'));
   if(show){p.hidden=false;b.classList.add('on');p.scrollIntoView({behavior:'smooth',block:'start'})}}));
 </script>
-<script src="sku-form-fk.js?v=20261223ps"></script>
+<script src="sku-form-fk.js?v=20261229a"></script>
 <style>.sg-bar{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#f1faf6;border:1px solid #bbc9da;border-radius:8px;padding:7px 10px;margin:8px 0;font-size:13px;color:#132f52;font-weight:700}.sg-bar[hidden]{display:none}.uf-bar{background:#fff7e8;border-color:#f0cf8f;color:#8a5300}.uf-bar.done{background:#f1faf6;border-color:#bbc9da;color:#132f52}.uf-redo{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-weight:700;color:#14253a;white-space:nowrap}.uf-redo input{width:15px;height:15px;margin:0}.sg-card canvas{width:110px;height:110px;border-radius:6px;border:1px solid #e1e6ec}.sg-card .uf-wait{width:110px;height:110px;display:flex;align-items:center;justify-content:center;color:#8995a3;font-size:11px;background:#f3f5f8;border-radius:6px}.sg-bar button{padding:7px 12px;font-size:13px;white-space:nowrap}
 .sg-box{width:min(760px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column}
 .sg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;overflow:auto;margin:6px 0 10px;padding:2px}

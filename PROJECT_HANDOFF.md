@@ -1,5 +1,14 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Accounts adds a new SKU; Admin and Sales Head press OK (29 Dec 2026)
+
+- Mohit (voice): Accounts must be able to add a new SKU listing; whenever a new SKU comes, Admin and Sales Head get a notification and press OK, so that they know. It is not an approval: the SKU works at once.
+- Accounts: Masters › SKU Master, + New SKU. Add only: no edit, bulk add, sequence or photo. All Listings stays closed to Accounts because it shows landing and margins.
+- `lwb_sku_new_ok_setup.sql`: insert rule of `sku_master` now has `accounts` (do not re-run `lwb_core_table_write_rules.sql` after it), trigger `trg_lwb_sku_new`, tables `lwb_sku_new` / `lwb_sku_new_ok` (one row per person who must press OK), RPCs `lwb_sku_new_pending`, `lwb_sku_new_mark_ok`, `lwb_sku_new_list`, `lwb_sku_pack_names`. `lwb_link_rate_skus`: Accounts may link only a SKU it added in the last day that has no pack yet, so its rates work like any other new SKU.
+- Who is asked: every active Admin and Sales Head except the person who added it; a Sales Head with own brands only for those. Several SKUs in 10 minutes are one bell (`SKU_NEW`). SKUs from before this change are not asked.
+- `sku-new.js`: popup (OK, seen / Later = 15 minutes) and "New SKUs" list (who added, who pressed OK, when) on All Listings and SKU Master. The bell loads it on every page; "Mark all read" is not an OK. No siren, no task.
+- Test: `tests/sku-new` (`SHOTS=<folder>` saves pictures).
+
 ## Approved rate request = the party's rate, history, highlight (29 Dec 2026)
 
 - Mohit (voice): a rate asked by a salesman and approved must become that party's rate in the rate card and come by itself in the next order; a list of what was asked and approved; the product with a changed rate lightly highlighted when the PO is approved.
