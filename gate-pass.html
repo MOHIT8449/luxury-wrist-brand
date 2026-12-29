@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="sales.css">
   <script src="erp-shell.js?v=20261228gt"></script>
   <script src="sales-common.js"></script>
-  <script src="purchase-damage.js?v=20261218h72"></script>
+  <script src="purchase-damage.js?v=20261229u"></script><script src="unload.js?v=20261229u"></script>
   <script src="driver-later.js?v=2112dl"></script>
   <!-- Gate Pass (Mohit, 30 Nov 2026): one of the Godown Managers holds today's gate duty (handed over like the cash box,
        no cash). At the gate he presses Out for delivery for billed + loaded vehicles, checks market returns, checks every
@@ -37,6 +37,7 @@
     .gp-card.ready{border-left:4px solid var(--erp-green)}.gp-card.hold{border-left:4px solid var(--erp-amber)}
     .gp-head{display:flex;align-items:center;gap:8px;padding:7px 12px;flex-wrap:wrap;border-bottom:1px solid #edf0f3}
     .gp-veh{font-weight:800;font-size:16px;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+    .gp-ul{display:flex;align-items:center;gap:10px;margin-bottom:10px}.gp-ul .sl-btn{flex:none;min-height:44px}
     .gp-head .mut,.gp-mut{color:var(--erp-muted);font-size:12.5px}
     .gp-head .grow{flex:1}
     .gp-head a{color:inherit}
@@ -333,7 +334,7 @@
       out:"<b>Gate Pass duty:</b> stand at the gate when a loaded vehicle leaves. Give the Tally bill to the driver and press <b>Out for delivery</b>. A bill that Accounts or the Cashier already entered is not typed again. <b>Cash Sale</b> without a bill in the ERP: enter its <b>bill number and amount</b> from the paper bill; it is saved as the bill and Accounts verifies it. Any other PO without its Tally bill cannot go out. <b>📵 No app</b> (driver without the app, third-party vehicle): no Trip OTP, just press Out for delivery; the office marks it Delivered later. <b>Self Pickup</b>: Out for delivery marks the PO Delivered at once (the party took the goods). For now every driver's trip starts by itself on Out for delivery: no OTP. Salesman, Sales Head and Admin see “Out for delivery” on the PO.",
       pal:"<b>Pallets:</b> when a vehicle comes back, count the pallets / sheets of each party on it and press <b>Approve pallets</b>. Given − back = left with that party (its balance). If a party sends pallets back with its own vehicle, use <b>＋ Party pallets in</b> with photos; the Sales Head verifies it, then the party balance goes down.",
       ret:"<b>Market returns:</b> when the vehicle comes back, count each SKU: Good / Damage / Gasless / Leakage-Breakage / Expiry (rest = Short) and send for verify. The Sales Head or the salesman of the PO verifies; only then the goods go into stock. Sent back = count again.",
-      pur:"<b>Purchase vehicle:</b> check every purchase vehicle before it is unloaded. <b>Check vehicle</b> = All OK, or short / damage / leakage / gasless per SKU with photos (kept out of saleable stock). <b>Mismatch</b> = wrong SKU, extra goods or goods not in the bill; Admin and Sales Head get it at once.",
+      pur:"<b>Purchase vehicle:</b> press <b>Start unloading</b>, then <b>No damage</b> or <b>Damage</b>. For damage, gasless or short: <b>Scan sticker</b> of that plate and write the cases (no sticker on it: <b>No sticker</b>). At the end <b>Unloading finished</b>. <b>Check vehicle</b> fills itself from these plates; it = All OK, or short / damage / leakage / gasless per SKU with photos (kept out of saleable stock). <b>Mismatch</b> = wrong SKU, extra goods or goods not in the bill; Admin and Sales Head get it at once.",
       cash:"<b>Cash sale at the gate:</b> a buyer pays cash / UPI at the godown. Write the buyer, mobile, SKUs and the amount taken, press <b>Send for approval</b>. The Sales Head approves (or not) on his phone; only then press <b>🚚 Goods out</b>. The Sales Head makes the CASH SALE PO with <b>🧾 Make PO</b>.",
       gst:"<b>Guests / visitors:</b> everyone who comes in (guest, company person, service, interview, delivery boy) gets an entry with whom he meets. That person gets a notification. Press <b>Out</b> when the visitor leaves; the list of who is inside now stays on top.",
       log:"<b>Gate register:</b> everything that passed the gate today, with time and who. Use <b>＋ Gate entry</b> for any other vehicle or material going in / out (empty pallets, scrap, company van, sample goods)."};
@@ -487,12 +488,12 @@
     }
     // ---------- 3. purchase ----------
     function purView(){
-      const rows=B.purchases||[];
-      if(!rows.length)return '<div class="gp-card"><div class="gp-empty">No purchase vehicle to check.</div></div>';
-      return '<div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Vehicle</th><th>Bill</th><th class="n">Cases</th><th class="hide-m">Check</th><th class="hide-m">Arrived</th><th class="x hide-m"></th></tr></thead><tbody>'+
+      const rows=B.purchases||[],top=B.can_act?'<div class="gp-ul"><button type="button" class="sl-btn" data-a="unl">📦 Start unloading</button><span class="gp-mut">Every purchase vehicle, also before its bill is made</span></div>':"";
+      if(!rows.length)return top+'<div class="gp-card"><div class="gp-empty">No purchase vehicle to check.</div></div>';
+      return top+'<div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Vehicle</th><th>Bill</th><th class="n">Cases</th><th class="hide-m">Check</th><th class="hide-m">Arrived</th><th class="x hide-m"></th></tr></thead><tbody>'+
         rows.map(p=>{const iss=p.issues||{};const bad=Object.keys(iss).map(k=>(ISSUE[k]||k)+" "+cs(iss[k])).join(" · ");
           const st=!p.checked_at?'<span class="erp-badge red">To check</span>':p.damage?'<span class="erp-badge amber">⚠ '+esc(bad||"Damage")+"</span>":'<span class="erp-badge green">✓ All OK</span>';
-          const acts=B.can_act?(!p.time_in?'<button type="button" class="sl-btn small" data-a="pin">▶ In</button>':!p.time_out?'<button type="button" class="sl-btn small" data-a="pout" title="Unloading over: Time Out = now">🏁 Empty</button>':"")+'<button type="button" class="sl-btn small'+(p.checked_at||!p.time_in?" ghost":"")+'" data-a="pcheck">'+(p.checked_at?"Change":"Check vehicle")+'</button><button type="button" class="sl-btn ghost small" data-a="mis" title="Wrong SKU / extra / not in bill">⚠ Mismatch</button>':"";
+          const acts=B.can_act?(!p.time_in?'<button type="button" class="sl-btn small" data-a="unl">▶ Start unloading</button>':!p.time_out?'<button type="button" class="sl-btn small" data-a="unl" title="Damage or no damage, scan sticker, unloading finished">Unloading</button>':"")+'<button type="button" class="sl-btn small'+(p.checked_at||!p.time_in?" ghost":"")+'" data-a="pcheck">'+(p.checked_at?"Change":"Check vehicle")+'</button><button type="button" class="sl-btn ghost small" data-a="mis" title="Wrong SKU / extra / not in bill">⚠ Mismatch</button>':"";
           return '<tr data-bill="'+esc(p.id)+'"><td class="po">'+esc(veh(p.vehicle_no))+'</td><td><b>'+esc(p.invoice_no||"")+"</b> · "+esc(p.supplier||"")+'<span class="sub-m">'+(p.time_in?"In "+esc(tm(p.time_in))+(p.time_out?" · Out "+esc(tm(p.time_out)):""):esc(dm(p.received_date||p.created_at)))+(p.gm?" · "+esc(p.gm):"")+'</span><span class="sub-m">'+st+(num(p.mismatch)?' <span class="erp-badge red">Mismatch '+num(p.mismatch)+"</span>":"")+(p.photo_due?' <span class="erp-badge red">📷 Photo pending</span>':"")+'</span><span class="m-acts">'+acts+"</span></td>"+
             '<td class="n cs">'+cs(p.cases)+'</td><td class="hide-m">'+st+(num(p.mismatch)?' <span class="erp-badge red">Mismatch '+num(p.mismatch)+"</span>":"")+(p.photo_due?' <span class="erp-badge red">📷 Photo pending</span>':"")+'</td><td class="hide-m gp-mut">'+(p.time_in?"In "+esc(tm(p.time_in))+(p.time_out?" · Out "+esc(tm(p.time_out)):""):esc(dm(p.received_date||p.created_at)))+(p.gm?" · "+esc(p.gm):"")+(p.checked_by?" · ✓ "+esc(p.checked_by):"")+
             '</td><td class="x hide-m"><span class="acts">'+acts+"</span></td></tr>"}).join("")+"</tbody></table></div>";
@@ -708,6 +709,7 @@
         else if(a==="dlpick")return LWBDriverLater.pick({db:client,ids:b.dataset.ids.split(","),vehicle:b.closest(".gp-card").dataset.veh,onDone:async r=>{ERPShell.toast("✓ "+(r.driver_name||"Driver")+" takes "+(r.vehicle_no||""));await load()}});
         else if(a==="undo")return undoDlg(b.dataset.po);
         else if(a==="pcheck")return LWBPurchaseDamage.form({client,id:b.closest("tr").dataset.bill,role:me.role,onDone:load});
+        else if(a==="unl"){const x=b.closest("tr"),p=x&&(B.purchases||[]).find(q=>q.id===x.dataset.bill);return LWBUnload.open({client,role:me.role,vehicle:p&&p.vehicle_no||null,onDone:load})}
         else if(a==="pin"||a==="pout"){const id=b.closest("tr").dataset.bill,p=(B.purchases||[]).find(x=>x.id===id)||{};return LWBPurchaseDamage.mark({client,id,kind:a==="pin"?"IN":"OUT",vehicle:veh(p.vehicle_no),onDone:load})}
         else if(a==="mis")return misDlg(b.closest("tr").dataset.bill);
         else if(a==="palok"){busy=true;if(!await palOk(b.closest(".gp-card")))return}
