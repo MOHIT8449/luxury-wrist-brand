@@ -6,6 +6,13 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Scan sticker: right batch, own letter reader (29 Dec 2026)
+
+- Mohit's second sticker (1L Kinley): batch 6L26MA1E1A came as 6L26MATETA. Google Lens shows the printed words too; the barcode itself (Code 128) holds only the plate number 000000000061590182.
+- `plate-scan.js` `values()`: after the sticker is cut out by its barcode, each value is read at its fixed place, letter by letter, against letter shapes taken from the two real stickers (`LOOK`, `SEEN`). Batch form: digit, month letter, 2 digits, 2 letters, digit, letter, digit, letter. `barcode()` reads the plate number with its check digit. Tesseract is left for the item name and for stickers of another form.
+- sure = two clear readings, no rival, and batch day + shelf life = best before (`LIFE`). A letter not seen on a real sticker yet (D, F, G ...) or another batch form always asks to compare.
+- Test: `tests/unload` with both stickers (`sticker.jpg`, `sticker-kinley.jpg`).
+
 ## A lower rate can be asked again after an approval (29 Dec 2026)
 
 - Mohit: the salesman got 440 -> 438 approved and could not ask 436 (party rate locked since 22 Nov; approved rate = party rate since today). His pick: let him ask again; the rate stays fixed until it is decided.
