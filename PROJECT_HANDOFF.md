@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## A lower rate can be asked again after an approval (29 Dec 2026)
+
+- Mohit: the salesman got 440 -> 438 approved and could not ask 436 (party rate locked since 22 Nov; approved rate = party rate since today). His pick: let him ask again; the rate stays fixed until it is decided.
+- `order-entry.html`: `lockedRate()`; a locked line shows "Ask lower rate" (any fixed party rate, new PO and Modify Order). Modify Order shows a waiting request, may change it or take it back (`askWas`), and keeps a rate approved for that PO only.
+- `lwb_sales_modify_order`: saves `asked_rate` / `ask_note` (they were dropped, so a request sent from Modify Order never arrived). `ask_new` = typed now. A request decided while the page was open stays decided.
+- `lwb_rate_ask_again_setup.sql`: `lwb_rate_ask_log` keeps the earlier decision when a line is asked again; `lwb_rate_ask_list` shows both.
+- Test: `tests/rate-ask-keep`.
+
 ## 10 design rules: keyboard, press answer, tidy phone lists (29 Dec 2026)
 
 - Mohit sent a video with 10 design rules for an app. The busy screens were checked against them, on phone and web.
