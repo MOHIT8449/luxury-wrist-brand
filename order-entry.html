@@ -2872,6 +2872,7 @@ function askSlipDetails(){
 /* SAVE ORDER */
 
 async function saveOrder(){
+  if(document.querySelector(".ask-pop")) return;   // the rate request is still open
 
   const customer =
     document.getElementById("customerName").value.trim();
@@ -2977,6 +2978,11 @@ async function saveOrder(){
       sku_name:sku, ordered_qty:cases, approved_qty:null, loaded_qty:0,
       rate:rate, unit_weight:unitWeight, amount:cases*rate, total_weight:cases*unitWeight
     };
+    const minR = minAsk(row);
+    if(minR && rate < minR.rate){
+      itemError = "SKU line " + (index+1) + ": " + sku + " ₹" + formatNumber(rate) + " is below the " + minR.label + " ₹" + formatNumber(minR.rate) + ". Type the rate again and send the request to " + askRule.boss + ".";
+      return;
+    }
     if(row.dataset.askRate && number(row.dataset.askRate) < rate){ item.asked_rate = number(row.dataset.askRate); item.ask_note = row.dataset.askNote || ""; }
     if(quantityMode === "PALLET"){
       if(!master || !Number.isSafeInteger(Number(master.cases_per_pallet)) || Number(master.cases_per_pallet)<1){
@@ -3627,6 +3633,7 @@ async function loadRates(){
   // All rate reads start together (26 Dec 2026), used one by one below in the same order as before.
   const role = String(currentProfile?.role || "").trim().toLowerCase(), head = ["admin","manager"].includes(role);
   const go = q => q.then(r => r, error => ({error}));
+  if(head && !isAdminLogin()) go(db.rpc("lwb_rate_ask_rule")).then(r => { askRule = r && !r.error && r.data && r.data.min ? r.data : null; });
   const orderRates = go(db.rpc("lwb_order_rates")), saleRates = go(db.rpc("lwb_sale_rates")),
     slabRates = Promise.all([go(db.from("lwb_rate_slabs").select("*").order("sort_no").order("code")), go(db.rpc("lwb_order_slab_rates"))]),
     landing = head ? Promise.all([
@@ -3949,6 +3956,7 @@ function applyRates(){
       hint.className = "rate-hint";
     }
   });
+  if(askRule) document.querySelectorAll("#itemsBody tr").forEach(minAskHint);
   const sb = document.getElementById("saveBtn");
   if(sb && !sb.disabled && !editOrder && /Save & Print Slip|Send to Admin|Save & Approve PO/.test(sb.textContent)) sb.textContent = newOrderButtonLabel();
   document.getElementById("slabWhy").textContent =
@@ -3966,6 +3974,23 @@ function gradeFixed(row){
   const fx = fr != null ? {rate:fr, label:"Focus party"} : (g ? (slabRateFor(key, g.slab) != null ? {rate:slabRateFor(key, g.slab), label:"Grade " + g.slab.name} : null) : null);
   const ok = row.dataset.okSku === key ? number(row.dataset.okRate) : 0;
   return fx && ok > 0 && ok < number(fx.rate) ? {rate:ok, label:"Approved rate"} : fx;
+}
+/* Rajnigandha (Mohit, 29 Dec 2026): a Sales Head who reports to another Sales Head cannot give a rate below the Min rate;
+   the typed rate goes to that head as a rate request (lwb_rate_ask_team_head_setup.sql). Everybody else: only highlighted. */
+let askRule = null;   // {boss, min:{SKU: rate}}
+function minAsk(row){
+  const key = skuKey(row.querySelector(".sku-name").value), min = askRule ? askRule.min[key] : null;
+  if(min == null) return null;
+  const ok = row.dataset.okSku === key ? number(row.dataset.okRate) : 0, off = offerRates.get(key);
+  const low = Math.min(number(min), ok > 0 ? ok : Infinity, off ? number(off.rate) : Infinity);
+  return {rate:low, label:low < number(min) ? "Approved rate" : "Min rate"};
+}
+function minAskHint(row){
+  const m = row.dataset.askRate ? minAsk(row) : null; if(!m) return;
+  if(number(row.dataset.askRate) >= number(row.querySelector(".rate").value)){ delete row.dataset.askRate; delete row.dataset.askNote; return; }
+  const hint = row.querySelector(".rate-hint");
+  hint.innerHTML = "Rate request ₹" + formatNumber(row.dataset.askRate) + " to " + escHtml(askRule.boss) + ' <button type="button" class="ask-btn" onclick="askLower(this)">Change</button>';
+  hint.className = "rate-hint grade asked"; row.classList.add("ask-low");
 }
 function gradeLine(row, key, g, fs, gRate){
   const fx = gradeFixed(row);
@@ -4006,21 +4031,21 @@ function showGradeTag(g, fs){
 }
 /* Salesman typed below the fixed rate: rate goes back to fixed and the Ask popup opens with the typed rate. */
 function rateLeft(input){
-  const row = input.closest("tr"), fx = gradeFixed(row);
-  if(!fx || canLowerRate() || input.value === "" || number(input.value) >= fx.rate) return;
+  const row = input.closest("tr"), fx = minAsk(row) || (canLowerRate() ? null : gradeFixed(row));
+  if(!fx || input.value === "" || number(input.value) >= fx.rate) return;
   const typed = number(input.value);
   input.value = String(fx.rate); row.dataset.hand = ""; calculateRow(input);
   askLower(input, typed);
 }
 async function askLower(el, typed){
-  const row = el.closest("tr"), fx = gradeFixed(row); if(!fx) return;
+  const row = el.closest("tr"), toHead = minAsk(row), fx = toHead || gradeFixed(row); if(!fx) return;
   const sku = row.querySelector(".sku-name").value.trim();
   const w = document.createElement("div"); w.className = "ask-pop";
   w.innerHTML = '<div class="ask-box" role="dialog" aria-label="Rate request"><b>Rate request</b><small>' + escHtml(sku) + "</small>" +
     '<div class="ask-row"><span>' + escHtml(fx.label) + ' fixed</span><b>₹' + formatNumber(fx.rate) + "</b></div>" +
     '<label>Party wants ₹<input id="askRate" type="number" inputmode="decimal" step="0.01" min="0" value="' + escHtml(typed ?? row.dataset.askRate ?? "") + '"></label>' +
     '<label>Why?<input id="askNote" maxlength="300" placeholder="e.g. Other dealer gives ₹445" value="' + escHtml(row.dataset.askNote || "") + '"></label>' +
-    '<small>The PO goes at ₹' + formatNumber(fx.rate) + ". Admin / Sales Head will see your rate.</small>" +
+    (toHead ? '<small>The line stays at ₹' + formatNumber(fx.rate) + ". The PO waits until " + escHtml(askRule.boss) + " approves or rejects your rate.</small>" : '<small>The PO goes at ₹' + formatNumber(fx.rate) + ". Admin / Sales Head will see your rate.</small>") +
     '<div class="ask-acts"><button type="button" id="askSend">Send request</button>' + (row.dataset.askRate ? '<button type="button" class="secondary" id="askDrop">Remove request</button>' : "") +
     '<button type="button" class="secondary" id="askCancel">Cancel</button></div></div>';
   document.body.appendChild(w);

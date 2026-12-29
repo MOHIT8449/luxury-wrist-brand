@@ -97,7 +97,7 @@
   async function decideRate(t,b){
     const po=rateAsk(t),label=b.textContent;b.disabled=true;b.textContent="Opening...";
     try{
-      if(!window.LWBRateRecheck)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="rate-recheck.js?v=20261229b";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBRateRecheck)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="rate-recheck.js?v=20261229c";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       const {data,error}=await db.rpc("lwb_rate_ask_list",{p_days:15});if(error)throw error;
       if((data||[]).some(a=>a.status==="PENDING"&&a.order_no===po&&a.can_change)){
         db.rpc("lwb_task_siren_seen",{p_id:t.id}).then(()=>{}).catch(()=>{});
