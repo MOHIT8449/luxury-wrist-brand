@@ -1,5 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Order photo: each salesman's own colour again (26 Dec 2026)
+
+- Mohit: the salesman's WhatsApp DP and his order photo must have the same colour, one colour per salesman. Since #945 (logo colours) Nadim and Bimal were both navy; Mayur and William always shared brown.
+- `po-share.js`: `SALES` has its seven different colours back; `OWN` fixes Nadim purple, Mayur brown, Bimal pink, William teal. Any other salesman still gets a colour from his name. Admin, Sales Head and the red low rate are unchanged.
+- DP files: project files `whatsapp-profile/sales-team-dp/final-white-red/`. Tests: `tests/po-share-colours`.
+
 ## Money calls slow again after the Viha change (25 Dec 2026)
 
 - Mohit: "why does loading take so long now, it did not before". Request logs: small calls unchanged; from 24 Dec evening (PR 979, Viha) PO credit 0.40 -> 0.72 s, Billing 0.68 -> 1.28 s, party balance 0.43 -> 0.83 s, Outstanding 0.78 -> 1.08 s. Bank match 0.35 -> about 0.9 s on 25 Dec (PR 981 put an old piece back).
