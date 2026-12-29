@@ -1,7 +1,10 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 348, "date": "2026-12-29", "roles": ["warehouse", "admin", "manager", "driver", "sales", "accounts"], "page": "gate-pass.html", "en": {"t": "Out for delivery without the Trip OTP", "d": "Gate Pass: pressing Out for delivery now starts the driver's trip by itself, no OTP (for now). Vehicles show 🚚 Trip starts on Out, or 📵 No app."}},
+    {"id": 349, "date": "2026-12-29", "roles": ["warehouse", "admin", "manager", "driver", "sales", "accounts"], "page": "gate-pass.html", "en": {"t": "Out for delivery without the Trip OTP", "d": "Gate Pass: pressing Out for delivery now starts the driver's trip by itself, no OTP (for now). Vehicles show 🚚 Trip starts on Out, or 📵 No app."}},
+    {"id": 348, "date": "2026-12-29", "roles": ["admin"], "page": "owner-control.html",
+     "en": {"t": "Owner Control: everything on one page, and fewer popups",
+     "d": "Money in hand, sales, purchase, returns, expenses, outstanding and ledger together. Press a name, then an entry, then edit it. My notifications: choose what may pop up. Every cash entry and expense now gives you an alert; bills and vehicle updates wait in the bell."}},
     {"id": 347, "date": "2026-12-29", "roles": ["admin", "accounts"], "page": "accounts-books.html",
      "en": {"t": "Edit payment: change the party of a saved payment",
      "d": "Ledger, open a receipt, Edit: search the right party. Before you save you see which bills are due again, which bills get the money and the balance of both parties. Cash and bank match stay the same. For a payment of an earlier day, Accounts send it to Admin for OK."}},

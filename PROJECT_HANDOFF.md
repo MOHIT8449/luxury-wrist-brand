@@ -6,6 +6,16 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Owner Control and Admin popups (29 Dec 2026)
+
+- Mohit: one page to see and work everything (sales, purchase, returns, ledger, outstanding, money in hand, expenses), and popups only for a new purchase vehicle, a new order, cash in / out and expense. Design approved by him in web view.
+- `owner-control.html` + `owner-control.js`, Admin only, top menu. Reads only. Same sources as Reports (orders, goods inward, `lwb_acc_dashboard`), Ledger & Outstanding (`LWBPartyPay`, `LWBLedgerRows`) and Money Overview (money with drivers). The ledger's opening row is worked back from the party balance, so its last balance always equals the outstanding.
+- Changes are made in the ERP's own page inside a frame over it (PO, purchase bill, ledger, cash book), so approvals, locks and bells stay. Closing it loads the numbers again. New link: `accounts-dashboard.html?tab=book&line=<id>` opens one cash entry.
+- `lwb_owner_popup_setup.sql`: kinds of notifications (`lwb_owner_popup_groups`, the only list), Admin's own switches (`lwb_owner_popup_get` / `_set`), new bells ACC_MONEY_IN / OUT / BANK / CANCEL and ACC_EXPENSE from `lwb_acc_entries` and cash receipts of `lwb_tally_payments`. A failed bell never stops the entry. The Admin who made the entry gets none.
+- Popup, sound and phone alert follow the switches for Admin only; every bell is still saved. If the function gives no answer, everything pops up as before.
+- NOTE: `lwb_push_enqueue` is now defined in this file. If `lwb_speed_push_skip_setup.sql`, `lwb_pay_hide_setup.sql` or `lwb_web_push_setup.sql` is applied again, apply this file after it.
+- Tests: `tests/owner-control`.
+
 ## Edit payment: change the party of a saved payment (29 Dec 2026)
 
 - Mohit: a cash payment was entered on a party with a similar name; Edit payment had no way to change the party.
