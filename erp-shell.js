@@ -8,6 +8,9 @@
   // page goes to the lock screen first, and a lock in another tab locks this tab too.
   // 👁 View as user (view-as.js, Mohit 7 Dec 2026): Admin sees the site as another login, view only.
   // While it is on: purple strip with Exit, Logout = Exit, no idle logout, no task siren / phone alerts.
+  // Shared Gate Pass tablet (gate-tablet.js, Mohit 28 Dec 2026): this browser opens only the gate pages.
+  const tabOn=()=>{try{return !!localStorage.getItem("lwbTablet")}catch(e){return false}};
+  if(tabOn()&&!/\/(gate-pass|driver-returns)(\.html)?$/.test(location.pathname)){document.documentElement.style.visibility="hidden";location.replace("gate-tablet.html")}
   const vaOn=()=>{try{return !!localStorage.getItem("lwbViewAs")}catch(e){return false}};
   if(vaOn()&&!window.LWBViewAs&&!document.querySelector('script[src*="view-as.js"]')){
     const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
@@ -546,6 +549,11 @@
     window.fetch=function(){const u=String((arguments[0]&&arguments[0].url)||arguments[0]||"");return f0.apply(this,arguments).then(r=>{
       if(r.status===404&&/supabase\.co\/rest\//.test(u)&&!payHidden())r.clone().text().then(t=>{if(/"hint"\s*:\s*"lwb_ph"/.test(t)){try{localStorage.setItem(PAY_KEY,"1")}catch(e){}location.reload()}}).catch(()=>{});
       return r})}}
+  // Gate tablet: a call refused because the login is locked or over goes back to the lock screen at once.
+  if(window.fetch&&tabOn()&&!window.__lwbTabFetch){window.__lwbTabFetch=1;const f2=window.fetch;
+    window.fetch=function(){return f2.apply(this,arguments).then(r=>{
+      if(r.status===403&&window.__lwbTabletCheck)r.clone().text().then(t=>{if(/"hint"\s*:\s*"lwb_gate_tablet"/.test(t))window.__lwbTabletCheck()}).catch(()=>{});
+      return r})}}
   // Punch login: a call refused with hint lwb_punch opens the "Punch in first" screen (punchGuard). Hooked here,
   // before any Supabase client is made, because the client keeps the fetch it found when it was made.
   if(window.fetch&&!window.__lwbPunchFetch){window.__lwbPunchFetch=1;const f1=window.fetch;
@@ -600,6 +608,8 @@
   function mountPage(opts){
     appMeta();
     const role=String(opts.role||"").toLowerCase();
+    // Gate tablet: a small bar (Home, name, Hand over, Lock) in place of the ERP menu, bells and search.
+    if(tabOn()){const s=document.createElement("script");s.src="gate-tablet.js?v=20261228";s.onload=()=>window.LWBTablet.mount(opts);document.head.appendChild(s);punchGuard(role);return {menu:[]}}
     if(role==="viha"){location.replace("viha.html");return {menu:[]}}   // Viha login: only its own page (the database refuses the rest)
     const page=(location.pathname.split("/").pop()||"dashboard.html").replace(/^$/,"dashboard.html");
     if(blocked(role,page,hiddenPages()))return {menu:[]};
