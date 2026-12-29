@@ -10,12 +10,13 @@
   <script src="erp-shell.js?v=20261223sp"></script>
   <script src="party-pay.js?v=20261228d"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="brand-filter.js"></script><script src="erp-period.js" data-roles="admin accounts"></script><script src="sku-rank.js?v=20261206s"></script>
-  <script src="cash-out.js?v=20261228f"></script>
+  <script src="cash-out.js?v=20261228h"></script>
+  <script src="head-sales.js?v=20261228b"></script>
   <script src="gate-dash.js?v=20261228p"></script>
-  <script src="role-dashboard.js?v=20261228b"></script>
+  <script src="role-dashboard.js?v=20261228c"></script>
   <script src="admin-business.js?v=20261223gs"></script>
-  <script src="erp-list.js"></script><script src="task-side.js?v=20261211tc" data-main="#dashboard"></script>
-  <script src="approvals.js?v=20261228sf"></script>
+  <script src="erp-list.js"></script><script src="task-side.js?v=20261228tm" data-main="#dashboard"></script>
+  <script src="approvals.js?v=20261228lr"></script>
   <script src="labour.js?v=20261126a"></script>
   <link rel="stylesheet" href="role-dashboard.css?v=20261218gc">
   <link rel="stylesheet" href="claude-ui.css?v=20261217cu">
@@ -279,6 +280,7 @@
     </form>
     <section class="tk-dash" id="taskCard" hidden></section>
     <div id="cashOut" hidden></div>
+    <div id="headSales" hidden></div>
     <div id="roleDash" hidden></div>
 
     <div class="erp-pagehead">
@@ -977,6 +979,7 @@
         heroSearch();
         roleDashboard(role,profile.full_name,user.id,plan);
         if(window.LWBCashOut&&["cashier","manager","accounts","admin"].includes(role))LWBCashOut.mount(document.getElementById("cashOut"),client,role);
+        if(window.LWBHeadSales&&role==="manager"&&!(ERPShell.payHidden&&ERPShell.payHidden()))LWBHeadSales.mount(document.getElementById("headSales"),client,user.id);
         loadSummary();
         if(role==="admin"){loadCashBox();setInterval(()=>{if(!document.hidden)loadCashBox()},60000)}
         // Bug check fix: only Accounts, Cashier and Sales Head can ever hold the cash box (lwb_acc_shift_list refuses the rest).

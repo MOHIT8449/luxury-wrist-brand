@@ -37,6 +37,7 @@
   [/^LOADING_ASSIGNMENT/,"🚚","move","Vehicle assigned",""],
   [/^ORDER_DELIVERED$/,"✅","ok","Delivered",""],
   [/^PAYMENT_LEFT_NIGHT$/,"💰","money","Money left",""],
+  [/^PAYMENT_HEAD_/,"💰","act","Payment follow-up","Open"],
   [/^ORDER_PARTIAL$/,"🟠","info","Part delivered",""],
   [/^ORDER_NOT_DELIVERED$/,"⚠","bad","Not delivered",""],
   [/^ORDER_CANCELLED$/,"✖","bad","Order cancelled",""],
@@ -93,6 +94,7 @@
   [/^PAYMENT_CLAIM_NEW$/,"🏦","act","Payment to confirm","Check"],
   [/^PAYMENT_CLAIM_OK$/,"✅","ok","Payment confirmed",""],
   [/^PAYMENT_CLAIM_NO$/,"❌","bad","Payment rejected","Open"],
+  [/^PAYMENT_CLAIM_MODE$/,"🔁","act","Change the payment mode","Open"],
   [/^ACC_BANK_REJECTED$/,"❌","bad","Bank entry rejected",""],
   [/^ACC_CASHIER_/,"💼","info","Today's cashier",""],
   [/^ACC_CASH_HANDOVER$/,"💵","act","Cash handover","Check"],
@@ -274,6 +276,7 @@
   // Sales Head "Tell Accounts" (lwb_sales_head_outstanding_setup.sql): Party & Collections > To collect; Cashier: Cashier view.
   [/^PAYMENT_FOLLOWUP$/,["party-billing.html#party","accounts-dashboard.html#cash","accounts-books.html?v=out"]],
   [/^PAYMENT_LEFT_NIGHT$/,["accounts-books.html?v=out","my-sales.html#orders"]],
+  [/^PAYMENT_HEAD_/,["sales-head.html"]],
   [/^PO_APPROVED_LOADING$/,["loading-dispatch.html?order={o}","warehouse-orders.html"]],
   [/^LOAD_QTY_CHECK$/,["approvals.html#loadqty","warehouse-orders.html?order={o}"]],
   [/^LOAD_QTY_OK$/,["party-billing.html?order={o}","loading-dispatch.html?order={o}","warehouse-orders.html?order={o}"]],

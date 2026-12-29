@@ -9,7 +9,7 @@
 <script src="erp-date.js"></script>
 <script src="vendor/supabase-js-2.119.0.js"></script><script src="page-role.js"></script>
 <script src="mepd-scheme.js"></script>
-<script src="po-share.js?v=20261226c"></script>
+<script src="po-share.js?v=20261229c"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -2468,8 +2468,7 @@ function belowMinLines(items){
 }
 function newOrderButtonLabel(){
   if(slipBrand(pickedBrand())) return document.querySelector("#itemsBody tr.below-min") && !isAdminLogin() ? "Send to Admin for rate OK" : "Save & Print Slip";
-  // Coca-Cola: a Sales Head PO below the min rate goes to Admin for rate OK (lwb_cc_rate_limit_setup.sql).
-  if(headCreatesApprovedPo() && !isAdminLogin() && document.querySelector("#itemsBody tr.below-min")) return "Send to Admin for rate OK";
+  // A rate below min is only highlighted (lwb_rate_highlight_only_setup.sql, 28 Dec 2026): same button.
   // Phone: short label so the total ₹ · cases · kg stays readable in the bottom bar.
   // 6 Dec 2026 (Mohit): just "Save PO" for every login; approval comes later in PO / Sales List.
   return headCreatesApprovedPo()?"Save & Approve PO":"Save PO";
@@ -3111,14 +3110,8 @@ async function saveOrder(){
       createdOrder = r.order; made.push({...r, slip:false});
       spNote = await saveOrderSheetPallet(createdOrder.id, null);
     }
-    // Rate below the min: the database sends the Sales Head's PO to Admin (status back to pending_approval).
-    let poRateWait = false;
-    if(createdOrder && headCreatesApprovedPo() && !isAdminLogin()){
-      const {data} = await db.from("orders").select("status").eq("id", createdOrder.id).maybeSingle();
-      poRateWait = String(data?.status || "").toLowerCase() === "pending_approval";
-    }
-    // Salesman PO below the min rate: the database sends Admin a "Rate below min" bell at once.
-    const poRateLow = createdOrder && !poRateWait && !headCreatesApprovedPo() && !isAdminLogin() &&
+    // Rate below the min: the PO is saved as any other, the message only says it.
+    const poRateLow = createdOrder && !isAdminLogin() &&
       split.other.some(i => { const l = saleLimits.get(skuKey(i.sku_name)); return l && l.min != null && number(i.rate) < l.min; });
     let slipOrder = null, slipNote = "", slipDone = false, rateWaiting = false;
     if(split.slip.length){
@@ -3174,11 +3167,10 @@ async function saveOrder(){
     const cashTail = cashSale() ? "\nCash sale buyer: " + document.getElementById("cashName").value.trim().toUpperCase() + " · " + document.getElementById("cashMobile").value.trim() : "";
     const normalTail = createdOrder ? cashTail + (orderPriority === "NORMAL" ? "" : "\nPriority: " + orderPriority) +
       (pickupText() ? "\n" + pickupText().split(" | ").join("\n") : "") +
-      (poRateWait ? "\nRate is below the allowed min, so this PO is sent to Admin for rate OK. Assign transport after Admin approves."
-        : poRateLow ? "\nRate is below the allowed min, so Admin is informed for rate OK."
-        : headCreatesApprovedPo() ? "\nReady for transport assignment." : isHeadLogin() ? "\nIn Approval Pending. Approve it from the PO List." : "\nSent to Warehouse Manager for approval.") : "";
+      (poRateLow ? "\nLow rate: below the minimum, marked on the PO." : "") +
+      (headCreatesApprovedPo() ? "\nReady for transport assignment." : isHeadLogin() ? "\nIn Approval Pending. Approve it from the PO List." : "\nSent to Warehouse Manager for approval.") : "";
     await alert(
-      (made.length > 1 ? "2 POs saved.\n\n" : createdOrder && poRateWait ? "PO saved. Sent to Admin for rate OK.\n\n" : createdOrder && headCreatesApprovedPo() ? "PO saved and approved successfully.\n\n" : createdOrder && isHeadLogin() ? "PO saved. Approval pending.\n\n" : createdOrder ? "Order submitted successfully.\n\n" : "PO saved.\n\n") +
+      (made.length > 1 ? "2 POs saved.\n\n" : createdOrder && headCreatesApprovedPo() ? "PO saved and approved successfully.\n\n" : createdOrder && isHeadLogin() ? "PO saved. Approval pending.\n\n" : createdOrder ? "Order submitted successfully.\n\n" : "PO saved.\n\n") +
       made.map(m => sum(m) + (m.slip ? (slipDone ? "\nDriver: " + slipDetails.driver_name + "\nVehicle: " + slipDetails.vehicle_no + "\nSlip ready to print. Sent to Accounts for the Tally bill." : "") : normalTail)).join("\n\n") +
       priorityNote + spNote
     );
@@ -3190,7 +3182,7 @@ async function saveOrder(){
       return;
     }
 
-    saveBtn.textContent = (rateWaiting && !createdOrder) || poRateWait ? "Sent to Admin" : slipDone && !createdOrder ? "Slip Made" : headCreatesApprovedPo() ? "PO Approved" : "Order Submitted";
+    saveBtn.textContent = rateWaiting && !createdOrder ? "Sent to Admin" : slipDone && !createdOrder ? "Slip Made" : headCreatesApprovedPo() ? "PO Approved" : "Order Submitted";
     const list = document.getElementById("savedPoList");
     list.href = poListUrl();
     document.getElementById("savedPoPrint").hidden = true;
@@ -3926,7 +3918,7 @@ function applyRates(){
     row.classList.toggle("below-min", !!lowMin);
     // 17 Nov 2026 (Mohit): no "wrong slab" warning any more (lwb_rate_check_no_slab_setup.sql).
     if(lowMin){
-      hint.textContent = "Below minimum rate ₹" + formatNumber(lim.min) + (isAdminLogin() ? "" : ". Admin approval needed.");
+      hint.textContent = "Below minimum rate ₹" + formatNumber(lim.min);
       hint.className = "rate-hint warn";
     }else if(manualRateLogin() && rateInput.value === ""){
       hint.textContent = last ? "Enter rate · Last bill ₹" + formatNumber(last.rate) : "Enter rate";

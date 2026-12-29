@@ -301,3 +301,49 @@ test('bank statement (Mohit, 25 Dec 2026): a waiting payment found in the statem
  assert.equal((await st(neft)).status,'PENDING','entered as UPI, bank line is NEFT');
  assert.equal((await bells('head','PAYMENT_CLAIM_OK')).filter(b=>/8,800|8800/.test(b.message)).length,1,'the Sales Head gets the bell');
 });
+
+test('bank statement (Mohit, 28 Dec 2026): as many entries as lines = all confirmed; a double entry counts once; another mode = popup and a one-tap change',async()=>{
+ await db.query('delete from t_brand where user_id=$1',[ids.head2]);
+ const T='THIRD STORES';await db.query('insert into lwb_customer_master(customer_name) values($1)',[T]);
+ const st=async id=>(await db.query('select status,decide_note,note,mode from lwb_payment_claims where id=$1',[id])).rows[0];
+ const imp=async(name,rows)=>{await as('admin');await call('select public.lwb_bank_stmt_import($1,$2,$3::jsonb)',[bank,name,JSON.stringify(rows.map(([n,c])=>({date:today,narration:n,ref:'',debit:0,credit:c})))])};
+ const auto=async()=>{await as('accounts');return (await one('select public.lwb_bank_reco_auto($1)',[bank])).claims};
+ // three parties pay 25,000 the same day
+ const g=[(await save('head',{utr:undefined,amount:25000})).id,(await save('head',{utr:undefined,amount:25000,party:Q,company_id:C})).id,
+   (await save('head',{utr:undefined,amount:25000,party:T,company_id:C})).id];
+ await imp('g1.csv',[['UPI/100000000001/UPI/XX01@oksbi/SBI/A',25000],['UPI/100000000002/UPI/XX02@ybl/HDFC/B',25000]]);
+ let r=await auto();
+ for(const id of g)assert.equal((await st(id)).status,'PENDING','three entries, two lines: all three wait');
+ await imp('g2.csv',[['UPI/100000000003/UPI/XX03@ibl/BOB/C',25000]]);
+ r=await auto();assert.ok(r.done>=3,JSON.stringify(r));
+ for(const id of g){const s=await st(id);assert.equal(s.status,'CONFIRMED');assert.match(s.decide_note,/3 of this amount, all found/)}
+ assert.equal((await db.query("select count(*)::int n from lwb_bank_stmt_lines where credit=25000 and status='MATCHED' and link_src='PAYMENT'")).rows[0].n,3);
+ // the same payment entered by two people: never confirmed by itself, Accounts sees it
+ const d1=(await save('head',{utr:undefined,amount:9100})).id;
+ await assert.rejects(save('head2',{utr:undefined,amount:9100}),/SAME_ENTRY/);
+ const d2=(await save('head2',{utr:undefined,amount:9100,force:true})).id;
+ await imp('d.csv',[['UPI/100000000004/UPI/XX04@oksbi/SBI/D',9100],['UPI/100000000005/UPI/XX05@oksbi/SBI/E',9100]]);
+ await auto();
+ assert.equal((await st(d1)).status,'PENDING');assert.equal((await st(d2)).status,'PENDING','two lines but one is a double entry: a person decides');
+ await as('accounts');
+ const same=await one('select public.lwb_pay_same_day($1,$2,$3::date)',[P,9100,today]);
+ assert.equal(same.length,2);assert.ok(same.every(x=>x.what==='waiting'));assert.ok(same.some(x=>x.by==='head2 user'));
+ assert.deepEqual(await one('select public.lwb_pay_same_day($1,$2,$3::date)',[P,9101,today]),[]);
+ assert.ok((await one('select public.lwb_pay_same_day($1,$2,$3::date)',[P,25000,today])).some(x=>x.what==='payment'),'a confirmed one is a payment now');
+ await as('driver');await assert.rejects(call('select public.lwb_pay_same_day($1,$2,$3::date)',[P,9100,today]),/Not allowed/);
+ // entered as UPI, the bank has it as NEFT: the one who entered it is told once and changes it with one tap
+ const m=(await save('head',{utr:undefined,amount:4321})).id;
+ await imp('m.csv',[['NEFT-HDFCN52026122800-SAMPLE TRADERS-PAYMENT',4321]]);
+ r=await auto();assert.equal((await st(m)).status,'PENDING');
+ let b=(await bells('head','PAYMENT_CLAIM_MODE')).filter(x=>/4,321/.test(x.message));
+ assert.equal(b.length,1);assert.match(b[0].title,/Change the payment mode: SAMPLE TRADERS/);assert.match(b[0].message,/as NEFT \/ RTGS, but you entered UPI/);
+ await auto();assert.equal((await bells('head','PAYMENT_CLAIM_MODE')).filter(x=>/4,321/.test(x.message)).length,1,'told once');
+ await as('head');const h=(await one('select public.lwb_payment_claim_hints()')).find(x=>x.id===m);assert.equal(h.mode,'BANK');assert.match(h.text,/SAMPLE TRADERS/);
+ await as('head2');assert.ok(!(await one('select public.lwb_payment_claim_hints()')).some(x=>x.id===m),'not his entry');
+ await assert.rejects(call('select public.lwb_payment_claim_set_mode($1,$2)',[m,'BANK']),/Only the one who entered it/);
+ await as('head');const x=await one('select public.lwb_payment_claim_set_mode($1,$2)',[m,'BANK']);
+ assert.equal(x.status,'CONFIRMED','confirmed at once after the change');
+ const s=await st(m);assert.equal(s.mode,'BANK');assert.match(s.note,/Mode UPI changed to NEFT \/ RTGS by head user/);
+ assert.equal((await db.query("select status from lwb_bank_stmt_lines where credit=4321")).rows[0].status,'MATCHED');
+ await assert.rejects(call('select public.lwb_payment_claim_set_mode($1,$2)',[m,'UPI']),/not waiting any more/);
+});
