@@ -140,6 +140,11 @@
       .pb-t.mk .go{height:30px;min-width:78px;padding:0 8px}.pb-t.mk tr.sub,.pb-t.mk tr.sub>td{display:block}.pb-t.mk tr.sub>td{padding:0 0 8px}}
     .md-act{display:inline-flex;gap:6px;justify-content:flex-end}@media(max-width:600px){.md-act .hide-ph{display:none}}
     .pb-t.mk td.c4 small .tag{margin:2px 0 0}
+    /* full bill of a Rajnigandha PO in Make bill */
+    .fb-box{margin:0 0 8px}.fb-box .mut{color:var(--erp-muted);font-weight:400;font-size:12.5px}
+    .fb-box .fb{width:100%;border-collapse:collapse;font-size:14px}.pb-t.mk .fb thead{display:table-header-group}.pb-t.mk .fb tbody{display:table-row-group}.pb-t.mk .fb tfoot{display:table-footer-group}.pb-t.mk .fb tfoot tr{display:table-row}
+    .pb-t.mk .fb td,.pb-t.mk .fb th{padding:6px 8px;border:0;border-bottom:1px solid var(--erp-line)}.fb .a{color:#1a4170}.pb-t.mk .fb tfoot td{font-size:15px}
+    .fb-w{margin-top:6px;background:#fdf0dc;color:#7a4700;border-radius:8px;padding:6px 10px;font-size:13px}
     .lnk{border:0;background:none;color:#1a4170;font:inherit;font-weight:600;cursor:pointer;padding:0;font-size:13px}
     /* groups */
     .pb-gform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;align-items:end;margin:0 0 12px;padding:12px;background:#f6f8fa;border-radius:10px}
@@ -437,12 +442,26 @@
     const inSpan=(o,[f,t])=>{const d=mkDate(o);return d>=f&&d<=t};
     // Tally bill name: a Cash Sale bill is made on CASH SALE, the money stays on the buyer
     const firmOf=o=>LWBPartyPay.isBuyer(o.party)?"CASH SALE":o.party;
+    // Rajnigandha: Make bill shows the PO's full bill (every SKU, qty, amount) to enter in Tally (Mohit, 29 Dec 2026). Read only.
+    const fullOn=o=>{const c=o.company_id&&info.companies.find(x=>x.id===o.company_id);return !!c&&/^RAJNIGANDHA/i.test(String(c.name||"").trim())};
+    async function fullBill(box,o){
+      box.innerHTML='<div class="mut">Loading items…</div>';
+      try{
+        const {data,error}=await client.from("order_items").select("sku_name,ordered_qty,approved_qty,loaded_qty,rate").eq("order_id",o.order_id).order("sku_name");
+        if(error)throw error;
+        const L=(data||[]).map(i=>{const q=Number(o.early?(i.approved_qty??i.ordered_qty):i.loaded_qty)||0;return {n:i.sku_name,q,a:r2(q*(Number(i.rate)||0))}}).filter(l=>l.q>0);
+        if(!L.length){box.innerHTML='<div class="mut">No items found on this PO.</div>';return}
+        const q=L.reduce((a,l)=>a+l.q,0),t=r2(L.reduce((a,l)=>a+l.a,0)),v=valOf(o),d=r2(v.exp-t),n=x=>Number(x).toLocaleString("en-IN");
+        box.innerHTML=`<table class="fb" data-cf-off><thead><tr><th>Full bill · SKU</th><th class="n">Qty (Box)</th><th class="n">Amount</th></tr></thead><tbody>${L.map(l=>`<tr><td><b>${esc(l.n)}</b></td><td class="n"><b>${n(l.q)}</b></td><td class="n"><b class="a">${rs(l.a)}</b></td></tr>`).join("")}</tbody>
+          <tfoot><tr><td>Total <span class="mut">with GST</span></td><td class="n">${n(q)}</td><td class="n"><b class="a">${rs(t)}</b></td></tr></tfoot></table>${Math.abs(d)>1?`<div class="fb-w">Bill value is <b>${rs(v.exp)}</b> (${sg(d)}): a PO change, return or rate gap is not in these items.</div>`:""}`;
+      }catch(e){box.innerHTML='<div class="mut">Items could not load. Close and open again.</div>'}
+    }
     function billForm(o,edit){
       const names=[...new Set([firmOf(o),o.parent,...membersOf(o.parent)])];
       // bill names used before on this main party (kept on the bills only, not as parties)
       const used=[...new Set(orders().filter(x=>key(x.parent)===key(o.parent)).flatMap(x=>(x.bills||[]).map(b=>String(b.firm||"").trim())).filter(Boolean))].filter(n=>!names.some(m=>key(m)===key(n)));
       return `<datalist id="dl-${esc(o.order_id)}">${names.concat(used).map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
-          ${btLine(o)}<div class="pb-lines"></div>
+          ${btLine(o)}${!edit&&fullOn(o)?'<div class="fb-box" data-fb></div>':""}<div class="pb-lines"></div>
           <div class="pb-foot mk"><button type="button" class="lnk" data-add>+ <span class="lg">Another </span>bill</button>${dateBox(edit&&o.invoice_date?String(o.invoice_date).slice(0,10):info.today)}${cashier?"":`<button type="button" class="pb-btn sm" data-it="${esc(o.order_id)}" title="Less / more cases reached? Change qty here (not Return), also rate / SKU. Goes to Admin.">± Qty<span class="lg"> / Items</span></button>`}${taxBill?`<a class="pb-btn sm" href="tax-invoice.html?order=${encodeURIComponent(o.order_id)}" title="Make and print the tax invoice (Tally layout)">🧾<span class="lg"> Tax bill</span></a>`:""}<span class="tot"></span><button type="button" class="pb-btn pri" data-save>${edit?'Save<span class="lg"> changes</span>':'Save<span class="lg"> bill</span>'}</button></div>`}
     function wireBill(card,o,edit){
       const lines=card.querySelector(".pb-lines"),tot=card.querySelector(".tot"),was=edit?r2(Number(o.bill_amount)||0):0;
@@ -479,6 +498,7 @@
       if(edit){const b=(o.bills||[]).length?o.bills:[{firm:firmOf(o),no:o.invoice_no,amount:o.bill_amount}];b.forEach(x=>add(x.firm||firmOf(o),x.no,Number(x.amount)));total();check();ask()}else{add(null);total()}
       card.querySelector("[data-add]").onclick=()=>add("").querySelector(".fm").focus();
       wireDate(card.querySelector(".pb-dbx"));
+      {const f=card.querySelector("[data-fb]");if(f)fullBill(f,o)}
       card.querySelector("[data-save]").onclick=e=>saveBill(o,card,e.currentTarget,edit);
       wireBt(card,o);
       wireChg(card);

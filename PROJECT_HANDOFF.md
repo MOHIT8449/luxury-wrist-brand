@@ -1,5 +1,12 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Rajnigandha: full bill in Make bill (29 Dec 2026)
+
+- Mohit ("simple one"): Accounts > Bills to make > Make bill on a Rajnigandha PO shows the PO's full bill: each SKU, qty (box), amount with GST, and the total. One PO = one full bill.
+- `party-billing.html`: `fullOn(o)` (brand RAJNIGANDHA), `fullBill(box,o)` reads `order_items` (approved qty before loading, loaded qty after). Read only; invoice no. and amount are typed as before. Not shown in Bills made > Edit or for other brands. If the items do not add up to the bill value, an amber line says so.
+- Not built, on purpose: splitting one PO into several bills below ₹50,000.
+- No SQL. Test: `tests/rajni-full-bill` (`SHOTS=<folder>` saves pictures).
+
 ## Party ledger: total agrees with closing, Tally bill numbers (29 Dec 2026)
 
 - Mohit (voice, with the ledger PDF of one party): total in, total out and the difference must agree, and bills must show the Tally bill number, not our PO.
