@@ -300,7 +300,8 @@
     {group:"Masters",items:[
       {t:"Customer / Party Master",h:"customer-master.html",i:"users",r:"admin manager"},
       {t:"All Listings",h:"listings.html",i:"tag",r:"admin manager",k:"listings flipkart sku master rate list slab rate stock inventory free booked landing grade margin edit",pt:"All Listings (SKU, stock, landing, slab rate on one page)"},
-      {t:"SKU Master",h:"sku-master.html",i:"tag",r:"admin manager",hide:1},
+      // Accounts adds new SKUs here (Mohit, 29 Dec 2026); Admin / Sales Head use All Listings, which shows landing.
+      {t:"SKU Master",h:"sku-master.html",i:"tag",r:"admin manager accounts",hide:"admin manager",k:"sku master add new sku item product listing"},
       {t:"Rate List",h:"rates.html",i:"tag",r:"admin manager",hide:1,k:"rate scheme mepd landing slab rajnigandha coca-cola brand",pt:"Rate List (Coca-Cola Rate & Scheme)"},
       {t:"Slab Rate",h:"rates.html#slab-rate",i:"tag",r:"admin manager",hide:1,k:"slab rate a+ b+ c+ pack size update rate oms margin party slab",pt:"Slab Rate (pack size wise)"},
       {t:"Company / Brand",h:"companies.html",i:"factory",r:"admin manager accounts",vo:"accounts"},
@@ -562,7 +563,7 @@
       return r})}}
   if(payHidden()){document.documentElement.classList.add("pay-hidden");
     const st=document.createElement("style");st.textContent=".pay-hidden #billMore,.pay-hidden .c-pay,.pay-hidden .erp-cashier,.pay-hidden .lwb-cr{display:none!important}";(document.head||document.documentElement).appendChild(st)}
-  function menuForMe(role){return menuFor(role,hiddenPages(),extraPages()).map(g=>({group:payGroup(g.group),so:g.so,items:g.items.filter(i=>!i.hide&&!(payHidden()&&payPage(i.h)))})).filter(g=>g.items.length)}
+  function menuForMe(role){return menuFor(role,hiddenPages(),extraPages()).map(g=>({group:payGroup(g.group),so:g.so,items:g.items.filter(i=>!(i.hide===1||String(i.hide||"").split(" ").includes(role))&&!(payHidden()&&payPage(i.h)))})).filter(g=>g.items.length)}
   const herePage=()=>(location.pathname.split("/").pop()||"dashboard.html").replace(/^$/,"dashboard.html");
   const withHtml=p=>/\.html$/.test(p)?p:p+".html";
   // Role a page should treat this user as. His own role when the page is his;
@@ -1390,7 +1391,7 @@
       const {data}=await c.auth.getSession();const user=data&&data.session&&data.session.user;if(!user)return;
       // Login page "type your email, MPIN pad opens" needs the login name next to this phone's MPIN flag.
       try{const o=JSON.parse(localStorage.getItem("lwbMpin")||"null");if(o&&o.uid===user.id&&!o.who&&mpinWho(user)){o.who=mpinWho(user);localStorage.setItem("lwbMpin",JSON.stringify(o))}}catch(e){}
-      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20261228sh";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20261229sk";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       window.LWBOperationsNotifications.init({db:c,user,role,mount:top.querySelector(".erp-user"),pages:menuForMe(role).flatMap(g=>g.items.map(i=>i.h.split("#")[0]))});
     }catch(e){}
     profitSwitch(top,role);

@@ -12,6 +12,8 @@
 --   * Approved = the party's rate for that SKU, until Admin changes the SKU's landing / Min rate.
 
 BEGIN;
+-- CREATE OR REPLACE TRIGGER (no DROP): can run during a database copy; never holds up staff for long.
+SET LOCAL lock_timeout = '15s';
 
 CREATE OR REPLACE FUNCTION public.lwb_rate_ask_boss(p_user uuid)
 RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
@@ -88,8 +90,7 @@ BEGIN
     rtrim(to_char(v_min, 'FM9999990.99'), '.'), v_name;
 END;
 $fn$;
-DROP TRIGGER IF EXISTS lwb_rate_ask_z_boss ON public.order_items;
-CREATE TRIGGER lwb_rate_ask_z_boss BEFORE INSERT OR UPDATE OF rate, sku_name, ask_status ON public.order_items
+CREATE OR REPLACE TRIGGER lwb_rate_ask_z_boss BEFORE INSERT OR UPDATE OF rate, sku_name, ask_status ON public.order_items
   FOR EACH ROW EXECUTE FUNCTION public.lwb_rate_ask_boss_guard();
 
 -- The PO waits: the asker cannot approve it before the decision. Admin and the head who decides are not stopped.
@@ -105,8 +106,7 @@ BEGIN
   RETURN NEW;
 END;
 $fn$;
-DROP TRIGGER IF EXISTS lwb_rate_ask_po_wait ON public.orders;
-CREATE TRIGGER lwb_rate_ask_po_wait BEFORE UPDATE OF status ON public.orders FOR EACH ROW
+CREATE OR REPLACE TRIGGER lwb_rate_ask_po_wait BEFORE UPDATE OF status ON public.orders FOR EACH ROW
   WHEN (lower(btrim(coalesce(NEW.status, ''))) = 'approved' AND lower(btrim(coalesce(OLD.status, ''))) IN ('pending_approval','pending'))
   EXECUTE FUNCTION public.lwb_rate_ask_po_wait();
 
@@ -121,8 +121,7 @@ BEGIN
   RETURN NULL;
 END;
 $fn$;
-DROP TRIGGER IF EXISTS lwb_rate_ask_min_end ON public.lwb_sku_price_limits;
-CREATE TRIGGER lwb_rate_ask_min_end AFTER UPDATE ON public.lwb_sku_price_limits FOR EACH ROW
+CREATE OR REPLACE TRIGGER lwb_rate_ask_min_end AFTER UPDATE ON public.lwb_sku_price_limits FOR EACH ROW
   WHEN (NEW.min_rate IS DISTINCT FROM OLD.min_rate OR NEW.landing IS DISTINCT FROM OLD.landing) EXECUTE FUNCTION public.lwb_rate_ask_min_end();
 
 -- The list tells the asker who decides, so the page shows no buttons on an own request.
