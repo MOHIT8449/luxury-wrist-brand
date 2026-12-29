@@ -61,7 +61,6 @@
 .pd-time input{height:36px;border:1.5px solid #e3e7ec;border-radius:6px;padding:0 6px;font:inherit;font-size:14px;min-width:0;width:100%}
 .pd-time button{height:36px;border:1px solid #cfd6de;border-radius:6px;background:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:0 8px;flex:none}
 .pd-time label:first-child{flex:1 1 130px}.pd-out{flex:2 1 180px;align-self:center;font-size:12.5px;color:#6b7785}.pd-out b{color:#0d6b36}
-.pd-un{margin:0 0 8px;padding:7px 10px;border-radius:8px;background:#fff2dc;color:#6b4100;font-size:13px}
 .pd-lab{font-size:12.5px;font-weight:700;color:#4b5763;margin:8px 0 4px}
 .pd-line{display:grid;grid-template-columns:minmax(0,1fr) 160px 54px 54px 112px 32px;gap:5px;align-items:center;margin-bottom:5px}
 .pd-line select,.pd-line input,.pd-note{height:36px;border:1.5px solid #e3e7ec;border-radius:6px;padding:0 6px;font:inherit;font-size:14px;background:#fff;min-width:0;width:100%}
@@ -146,13 +145,12 @@
     let mode=o.mode||(ck?(ck.has_damage?'dmg':'ok'):'');
     let lines=(ck&&ck.lwb_purchase_check_items||[]).map(i=>({sku:String(i.sku_id||''),name:i.sku_name,issue:i.issue,cs:i.cases||'',pc:i.pcs||'',bt:i.batch_no||''}));
     // Damaged plates of this vehicle that are in no vehicle check yet.
-    const pl=un&&un.plates||[],oth=un&&un.other||[];
+    const pl=un&&un.plates||[];
     for(const p of pl)lines.push({sku:String(p.sku),name:p.name,issue:p.issue,cs:p.cs||'',pc:p.pc||'',bt:p.batch||'',pid:p.id,ns:p.nosticker});
     if(pl.length)mode='dmg';else if(!mode&&un&&un.damage===false)mode='ok';
     const first=()=>({sku:d.skus.length===1?d.skus[0].id:'',issue:'DAMAGE',cs:'',pc:'',bt:''});
     const back=shell('<div class="pd-h"><span class="ic">🚛</span><div><h3>'+esc(vehOf(d.bill))+' · Vehicle check</h3><small>'+esc(subOf(d))+'</small></div><button type="button" class="x" data-a="close" aria-label="Close">✕</button></div>'+
       '<div class="pd-skus">'+d.skus.map(s=>'<b>'+esc(s.name)+'</b> '+qtyTxt(s.cs,s.pc,s.unit)).join(' · ')+'</div>'+
-      (pl.length||oth.length?'<div class="pd-un">'+(pl.length?'<b>'+pl.length+' damaged plate'+(pl.length>1?'s':'')+'</b> from unloading filled in below. Check and submit.':'')+(oth.length?(pl.length?'<br>':'')+'⚠ Not in this bill: '+esc(oth.map(x=>x.name+' '+qtyTxt(x.cs,x.pc)).join(', '))+'. Enter it in the bill that has this item.':'')+'</div>':'')+
       '<div class="pd-pick"><button type="button" class="ok" data-m="ok">✓ All OK</button><button type="button" class="bad" data-m="dmg">⚠ Damage / Gasless</button></div>'+
       // 9 Dec 2026 (Mohit): In and Out are not typed together. Time In here (or "Vehicle In" on the task);
       // Time Out is saved by "🏁 Vehicle empty" when unloading is over.
@@ -173,7 +171,7 @@
     let docs=null;
     let pics=[],up=false;const plPics=()=>pl.filter(p=>lines.some(l=>l.pid===p.id)).reduce((n,p)=>n+p.photos.length,0);
     const getPics=async()=>(await LWBShot.list(client,'PURCHASE_BILL',[o.id])).get(String(o.id))||[];
-    try{await new Promise((ok,bad)=>{if(window.LWBShot)return ok();const s=document.createElement('script');s.src='shot.js?v=20261229c';s.onload=ok;s.onerror=()=>bad(Error('camera'));document.head.append(s)});
+    try{await new Promise((ok,bad)=>{if(window.LWBShot)return ok();const s=document.createElement('script');s.src='shot.js?v=20261229x';s.onload=ok;s.onerror=()=>bad(Error('camera'));document.head.append(s)});
       docs={busy:()=>up,has:()=>pics.length};pics=await getPics()}catch(e){docs=null}
     function drawPics(){
       const n=plPics();if(!docs){$('.pd-photos').textContent='Photos: not available on this page.';return}
@@ -229,7 +227,7 @@
       if(a==='add'){readLines();lines.push({...first(),sku:''});drawLines();const l=back.querySelectorAll('.pd-line .sku');l[l.length-1].focus();return}
       if(a==='scan'){
         readLines();
-        try{if(!window.LWBPlateScan)await new Promise((ok,bad)=>{const s=document.createElement('script');s.src='plate-scan.js?v=20261229v';s.onload=ok;s.onerror=()=>bad(Error('The sticker reader could not load. Check the internet.'));document.head.append(s)});
+        try{if(!window.LWBPlateScan)await new Promise((ok,bad)=>{const s=document.createElement('script');s.src='plate-scan.js?v=20261229w';s.onload=ok;s.onerror=()=>bad(Error('The sticker reader could not load. Check the internet.'));document.head.append(s)});
           const r=await LWBPlateScan.open();if(!r)return;
           const m=r.nosticker?null:LWBPlateScan.match(r,d.skus.map(s=>({id:s.id,n:s.name}))),k=lines.findIndex(l=>!l.cs&&!l.pc&&!l.bt),L={...first(),bt:r.batch||'',ns:!!r.nosticker};if(m)L.sku=m.id;
           if(k>=0)lines[k]=L;else lines.push(L);drawLines();const c=back.querySelectorAll('.pd-line .cs');c[k>=0?k:c.length-1].focus()}

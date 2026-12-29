@@ -123,7 +123,7 @@
       el.addEventListener('close',()=>{if(O.onDone)O.onDone()})}
     draw();if(!el.open)el.showModal();
     try{
-      const [,g,s]=await Promise.all([js('shot.js?v=20261229c',()=>!!window.LWBShot),C.rpc('lwb_gate_pallet_board',{p_days:1}),C.from('sku_master').select('sku_name').eq('is_active',true).order('sku_name')]);
+      const [,g,s]=await Promise.all([js('shot.js?v=20261229x',()=>!!window.LWBShot),C.rpc('lwb_gate_pallet_board',{p_days:1}),C.from('sku_master').select('sku_name').eq('is_active',true).order('sku_name')]);
       if(g.error)throw Error(g.error.message);if(s.error)throw Error(s.error.message);
       S=new Map((s.data||[]).map(x=>[String(x.sku_name).trim().toUpperCase(),String(x.sku_name).trim()]));P=g.data||{};draw();el.querySelector('[data-f=party]').focus();
     }catch(e){el.querySelector('.gr-b').innerHTML='<div class="gr-c gr-warn">'+esc(e.message)+'</div>'}
