@@ -30,7 +30,7 @@
     const long=raw.replace(/(\d) (?=\d)/g,'$1').match(/\d{18}/g)||[];r.plate=long.sort((a,b)=>long.filter(x=>x===b).length-long.filter(x=>x===a).length)[0]||'';if(/^0+$|^[1-9]0{8}/.test(r.plate))r.plate='';
     const it=L.find(x=>/\d\s*(ML|L)[A-Z]{2,}.*\d\s?X\s?\d/.test(x))||L.find(x=>/\d\s*(ML|L)\b/.test(x)&&/[A-Z]{4}/.test(x))||'';r.item=it.replace(/^[^0-9A-Z]+|[^0-9A-Z.]+$/g,'').replace(/(\d)\. (?=\d)/g,'$1.');
     // specks before the size and after the price are not part of the name
-    {const m=/(?:\d{1,2}[. ])?\d{1,4}\s?(?:ML|L)[A-Z].*/.exec(r.item);if(m)r.item=m[0].replace(/^(\d) (?=\d)/,'$1.').replace(/([.,]\s?00) .{1,3}$/,'$1')}
+    {const m=/(?:\d{1,2}[. ])?\d{1,4}\s?(?:ML|L)[A-Z].*/.exec(r.item);if(m)r.item=m[0].replace(/^(\d) (?=\d)/,'$1.').replace(/([.,]\s?00) .{1,3}$/,'$1').replace(/^([\d.]+ ?M?L)P[A-Z0-9]{0,3} ?TN(?=\d ?X)/,'$1PLBTN')}
     const mr=/(\d{2,3})[.,]\s?00\b/.exec(it);if(mr)r.mrp=String(+mr[1]);
     for(let i=0;i<L.length;i++){
       const six=!/0{5}/.test(L[i])&&L[i].match(/\b\d{6}\b/g)||[];
