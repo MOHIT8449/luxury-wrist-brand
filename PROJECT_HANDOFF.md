@@ -1,5 +1,16 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Start unloading, damaged plates by sticker, batch-wise damage (29 Dec 2026)
+
+- Mohit (voice): every Coca-Cola plate (pallet) has a company sticker with item, quantity and batch. When a vehicle starts to unload: Start unloading, then damage or no damage; for damage / gasless / leakage / breakage / short scan the sticker there and enter the quantity, so that the claim mail and a report are batch-wise. Decision card: **only plates with damage** are scanned. The step is called "Scan sticker" and OK, never "Take photo"; the photo of the damaged goods is separate.
+- `unload.js` (`LWBUnload.open`): gate Home (`gate-dash.js`, also the tablet) and Gate Pass › Purchase. Vehicles come from + Add purchase (all invoices of one vehicle together) and from purchase bills, so it works before the bill is made. Start fills Time In of its bills, Unloading finished fills Time Out (the In and Empty buttons of the Purchase tab are replaced by it).
+- `plate-scan.js`: the sticker barcode holds only the plate number, so the printed words are read on the phone (Tesseract 7.0.0, `vendor/tesseract-7.0.0`, Apache 2.0, about 7 MB, loaded only when a sticker is scanned; nothing is sent to another company). It accepts a batch by itself only when the whole sticker is read and two sizes agree; else staff compares or types it. Tried on one real sticker (`tests/unload/sticker.jpg`); other plants may print it differently. Batch 6L03… = year 6, month L (December), day 03 (seen on one sticker, matches best before minus shelf life).
+- `lwb_unload_setup.sql`: tables `lwb_unload`, `lwb_unload_plates`, `lwb_unload_codes` (product code to SKU, learned from the item chosen), RPCs `lwb_unload_*`. No stock moves here. The vehicle check (`purchase-damage.js`) fills its lines from the plates of that vehicle whose item is in the bill; `lwb_unload_use` marks them and moves their photos to the bill (document entity `PLATE` becomes `PURCHASE_BILL`), so the claim ZIP has them. If the check is deleted, the plates wait again.
+- It patches `lwb_doc_types`, `lwb_doc_access` and `lwb_gate_tablet_gate` in place: after re-running `lwb_documents_setup.sql` or `lwb_gate_tablet_setup.sql`, run it again.
+- Vehicle check: a Coca-Cola damage / gasless line without a batch asks once; Submit again sends it.
+- Purchase Claims › By batch (`lwb_unload_batches`, 120 days): batch, made on, item, damage / gasless / short, invoices, claim status; also plates whose vehicle check is pending. The letter PDF shows the batch too.
+- Tests: `tests/unload` (PGlite, reader, Playwright with the real sticker as the camera; `SHOTS=<folder>` saves pictures).
+
 ## Accounts adds a new SKU; Admin and Sales Head press OK (29 Dec 2026)
 
 - Mohit (voice): Accounts must be able to add a new SKU listing; whenever a new SKU comes, Admin and Sales Head get a notification and press OK, so that they know. It is not an approval: the SKU works at once.
