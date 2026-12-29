@@ -7,6 +7,16 @@
 - Not built, on purpose: splitting one PO into several bills below ₹50,000.
 - No SQL. Test: `tests/rajni-full-bill` (`SHOTS=<folder>` saves pictures).
 
+## Owner Control and Admin popups (29 Dec 2026)
+
+- Mohit: one page to see and work everything (sales, purchase, returns, ledger, outstanding, money in hand, expenses), and popups only for a new purchase vehicle, a new order, cash in / out and expense. Design approved by him in web view.
+- `owner-control.html` + `owner-control.js`, Admin only, top menu. Reads only. Same sources as Reports (orders, goods inward, `lwb_acc_dashboard`), Ledger & Outstanding (`LWBPartyPay`, `LWBLedgerRows`) and Money Overview (money with drivers). The ledger's opening row is worked back from the party balance, so its last balance always equals the outstanding.
+- Changes are made in the ERP's own page inside a frame over it (PO, purchase bill, ledger, cash book), so approvals, locks and bells stay. Closing it loads the numbers again. New link: `accounts-dashboard.html?tab=book&line=<id>` opens one cash entry.
+- `lwb_owner_popup_setup.sql`: kinds of notifications (`lwb_owner_popup_groups`, the only list), Admin's own switches (`lwb_owner_popup_get` / `_set`), new bells ACC_MONEY_IN / OUT / BANK / CANCEL and ACC_EXPENSE from `lwb_acc_entries` and cash receipts of `lwb_tally_payments`. A failed bell never stops the entry. The Admin who made the entry gets none.
+- Popup, sound and phone alert follow the switches for Admin only; every bell is still saved. If the function gives no answer, everything pops up as before.
+- NOTE: `lwb_push_enqueue` is now defined in this file. If `lwb_speed_push_skip_setup.sql`, `lwb_pay_hide_setup.sql` or `lwb_web_push_setup.sql` is applied again, apply this file after it.
+- Tests: `tests/owner-control`.
+
 ## Edit payment: change the party of a saved payment (29 Dec 2026)
 
 - Mohit: a cash payment was entered on a party with a similar name; Edit payment had no way to change the party.
