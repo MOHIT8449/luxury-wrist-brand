@@ -8,7 +8,7 @@
  */
 (function(){
   'use strict';
-  const V='20261229x',TYPES=[['DAMAGE','Damage','Leakage / Breakage'],['GASLESS','Gasless',''],['SHORTAGE','Short','']],TL={DAMAGE:'Damage',GASLESS:'Gasless',SHORTAGE:'Short'};
+  const V='20261229y',TYPES=[['DAMAGE','Damage','Leakage / Breakage'],['GASLESS','Gasless',''],['SHORTAGE','Short','']],TL={DAMAGE:'Damage',GASLESS:'Gasless',SHORTAGE:'Short'};
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num=v=>Number(v||0),tm=t=>t?new Date(t).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'}).toUpperCase():'';
   const dmy=d=>d?String(d).slice(8,10)+'/'+String(d).slice(5,7)+'/'+String(d).slice(0,4):'';
@@ -87,9 +87,9 @@
   async function load(){B=await rpc('lwb_unload_board');if(cur&&!vis())cur=null}
   const blank=x=>({id:null,sku:'',batch:'',pcases:'',issue:'DAMAGE',cs:'',pc:'',item:'',code:'',bb:'',plate:'',nosticker:false,scan:null,...x});
   async function scan(){
-    grab();await js('plate-scan.js?v='+V,()=>!!window.LWBPlateScan);const r=await LWBPlateScan.open();if(!r)return;
+    grab();await js('plate-scan.js?v='+V,()=>!!window.LWBPlateScan);const ours=r=>{const k=r.code&&B.codes[r.code];return k&&sku(k).id?sku(k):LWBPlateScan.match(r,B.skus)||{}},r=await LWBPlateScan.open({name:x=>ours(x).n});if(!r)return;
     const old=F||blank();if(r.nosticker){F={...old,nosticker:true,item:'',code:'',bb:'',plate:''};return}
-    const known=r.code&&B.codes[r.code],m=known&&sku(known).id?sku(known):LWBPlateScan.match(r,B.skus)||{};
+    const m=ours(r);
     F={...old,nosticker:false,item:r.item||(r.batch?'Read':''),code:r.code,bb:r.bb,plate:r.plate,batch:r.batch,pcases:r.cases||(m.k?String(m.k):''),sku:m.id||'',scan:r.blob||null};
   }
   // Photos are taken here with the camera, never chosen from files (Mohit, 29 Dec 2026).

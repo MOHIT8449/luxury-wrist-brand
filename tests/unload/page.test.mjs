@@ -118,16 +118,21 @@ for (const [n, w, h] of [['phone', 390, 844], ['web', 1366, 800]]) test('Purchas
 
 // Mohit, 29 Dec 2026, first day: 6L26MA1E1A came as 6L26MATETA; every value must be right.
 // Before that: "the data does not come by itself". A sticker held a little off was not read and nothing was shown.
-test('sticker held off, upside down, on its side, dark, far or partly outside: read right or not called sure', {timeout: 60000}, async () => {
+for (const [file, batch, code, bb, cases, plate] of [['sticker.jpg', '6L03MA1C1B', '106590', '2027-06-01', '48', '000000000061284494'], ['sticker-kinley.jpg', '6L26MA1E1A', '104593', '2027-12-26', '60', '000000000061590182'], ['sticker-creased.jpg', '6L03MA1C1B', '106590', '2027-06-01', '48', '000000000061270039']]) test('sticker held off, upside down, on its side, dark, far or partly outside: read right or not called sure: ' + file, {timeout: 90000}, async () => {
   const c = await plain.newContext(), p = await c.newPage(); await p.goto(srv.base + 'app-icon-192.png'); await p.addScriptTag({url: srv.base + 'plate-scan.js'});
-  for (const [file, batch, code, bb, cases, plate] of [['sticker.jpg', '6L03MA1C1B', '106590', '2027-06-01', '48', '000000000061284494'], ['sticker-kinley.jpg', '6L26MA1E1A', '104593', '2027-12-26', '60', '000000000061590182']]) {
   const out = await p.evaluate(async file => {
-    const i = new Image(); i.src = '/tests/unload/' + file; await i.decode(); const r = {};
+    await LWBPlateScan.reader(); const i = new Image(); i.src = '/tests/unload/' + file; await i.decode(); const r = {};
     for (const [n, deg, size, light, dx] of [['tilt', 6, .95, 1, 0], ['tilt other way', -9, .9, 1, 0], ['upside down', 180, 1, 1, 0], ['side', 90, .62, 1, 0], ['dark', 3, .9, .35, 0], ['far', 4, .65, .8, 0], ['cut right', 3, 1, 1, .4], ['cut left', 3, 1, 1, -.4]]) {
       const k = document.createElement('canvas'); k.width = 1080; k.height = 720; const g = k.getContext('2d'); g.fillStyle = '#667'; g.fillRect(0, 0, 1080, 720); g.filter = `brightness(${light})`; g.translate(540 + dx * 1080, 360); g.rotate(deg / 57.3); const w = 1080 * size, h = w * i.naturalHeight / i.naturalWidth; g.drawImage(i, -w / 2, -h / 2, w, h);
       const v = LWBPlateScan.voter(); let s = null; for (let a = 0; a < 6 && !s; a++) { await LWBPlateScan.look(k, 1080, 720, a, v); s = v.sure(); } r[n] = s ? [s.batch, s.code, s.bb, s.cases, s.plate] : null; }
     return r; }, file);
   for (const n of ['tilt', 'tilt other way', 'upside down', 'side', 'dark', 'far']) assert.deepEqual(out[n], [batch, code, bb, cases, plate], file + ' ' + n);
   for (const n of ['cut right', 'cut left']) assert.ok(!out[n] || out[n][0] === batch, n + ' ' + out[n]);
-  } await c.close();
+  await c.close();
+});
+test('sticker held off: the picture the gate tablet read wrong (29 Dec 2026)', {timeout: 60000}, async () => {
+  const c = await plain.newContext(), p = await c.newPage(); await p.goto(srv.base + 'app-icon-192.png'); await p.addScriptTag({url: srv.base + 'plate-scan.js'});
+  // the tablet's own picture on which 6L03VA1C1B and MRP 20 were read at the gate
+  const t = await p.evaluate(async () => { await LWBPlateScan.reader(); const i = new Image(); i.src = '/tests/unload/sticker-on-tablet.jpg'; await i.decode(); const v = LWBPlateScan.voter(); for (let a = 0; a < 3 && !v.sure(); a++) await LWBPlateScan.look(i, i.width, i.height, a, v); const r = v.sure() || {}; return [r.batch, r.code, r.mrp, r.cases]; });
+  assert.deepEqual(t, ['6L03MA1C1B', '106590', '90', '48']); await c.close();
 });

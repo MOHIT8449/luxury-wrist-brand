@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 export const REPO = join(HERE, '..', '..');
 const FAKE = readFile(join(HERE, 'fake-supabase.js'), 'utf8');
-const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml'};
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml'};
 
 export async function serve(root) {
   const srv = http.createServer(async (req, res) => {
