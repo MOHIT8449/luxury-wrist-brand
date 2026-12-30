@@ -23,6 +23,8 @@ A swipe action must also be in the tapped details. A phone button presses the pa
 
 1 px line between rows, no column lines. Text left; numbers, amounts and their headings right with `font-variant-numeric:tabular-nums`; `₹1,23,456.00`. Status = small pill with a dot and one word (green done, orange pending, blue in process, red cancelled / failed, grey inactive). Second-line actions (View, Edit, Print, Download) in one ⋯ menu; daily actions stay visible. Headings small, grey, uppercase. Same totals on screen, PDF, Excel and print.
 
+`lwb-tables.css` + `lwb-tables.js` do this on every page by themselves: write a plain `<table>` with a `<thead>`. `data-lt2="Name"` on a button = in the ⋯ menu on a computer; `data-lt-off` on a table = leave it alone.
+
 ## Settings
 
 Titled groups of rows: icon, name + short line, value on the right. Chevron = page, ↗ = other site, switch = real ON / OFF only. Dangerous actions last, in their own red group.

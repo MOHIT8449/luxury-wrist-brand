@@ -3,6 +3,13 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Settings in groups, one table look (30 Dec 2026, Mohit: two reference videos)
+
+- `settings.html`: titled groups of rows (Account and security, Business masters, Operations, System and maintenance, Danger zone last in red). Same links, same rights.
+- `lwb-tables.css` + `lwb-tables.js` (every ERP page, from `erp-shell.js`): small grey headings (the navy band in `lwb-neon.css` is gone), thin row lines, no column lines, number columns and their headings right (found from the values; codes, dates, mobile and invoice numbers stay left), dot in the pill of a Status column.
+- ⋯ menu: a cell with three or more buttons keeps the daily one and moves View / Edit / Print / Download / Delete in the menu; an item presses the page's own button. `data-lt2="Name"` puts a button there by choice (PO List on a computer: Track, Copy image, Pallet). `data-lt-off` on a table leaves it alone.
+- PO List row buttons use line icons (`rowIc`). Print, PDF and Excel are not touched. No SQL. Test: `tests/tables`.
+
 ## Phone design in the real ERP (30 Dec 2026, Mohit: approved preview)
 
 - `lwb-phone.js` + `lwb-phone.css` (760 px and less, loaded on every page by `erp-shell.js`; a computer never applies them). Rules for all pages: `docs/page-design.md`, named in `CLAUDE.md`.
