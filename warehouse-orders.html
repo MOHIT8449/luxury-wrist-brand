@@ -1541,6 +1541,8 @@
     .undo-to {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px}
     .undo-to button {padding:8px 6px;min-height:40px;border:1.5px solid #c7ced6;border-radius:8px;background:#fff;font-size:13px;font-weight:700;color:#3c4654;cursor:pointer}
     .undo-to button.on {border-color:#b45309;background:#fff4e0;color:#92400e}
+    .undo-to .cx {grid-column:1/-1}
+    .undo-to .cx.on {border-color:#b42318;background:#fdecec;color:#b42318}
     .undo-to button:disabled {opacity:.45;cursor:not-allowed}
     .undo-chips {display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0}
     .undo-chips button {padding:2px 8px;border:1px solid #d5dae2;border-radius:999px;background:#f6f8fa;font-size:11.5px;color:#3c4654;cursor:pointer}
@@ -1909,7 +1911,7 @@
       <button type="button" class="btn btn-blue" id="bulkOutBtn" onclick="markOutForDelivery(pickedOrders().filter(canGoOut).map(o=>o.id))" hidden title="Tally bill given: mark the selected POs Out for delivery"></button>
       <button type="button" class="btn btn-light" id="bulkLoadBtn" onclick="openBulkMark('LOADED')" hidden title="Mark the selected POs Loaded together"></button>
       <button type="button" class="btn btn-green" id="bulkDeliverBtn" onclick="openBulkMark('DELIVERED')" hidden title="Mark the selected POs Delivered together"></button>
-      <button type="button" class="btn btn-light am-undo" id="bulkUndoBtn" onclick="openUndo(pickedOrders().filter(canUndoDelivered).map(o=>o.id))" hidden title="Admin: delivered by mistake? Put the selected POs back to Loaded / Out for delivery"></button>
+      <button type="button" class="btn btn-light am-undo" id="bulkUndoBtn" onclick="openUndo(pickedOrders().filter(canUndoDelivered).map(o=>o.id))" hidden title="Admin: delivered by mistake? Put the selected POs back to Loaded / Out for delivery, or cancel them"></button>
       <button type="button" class="btn btn-red" id="bulkDeleteBtn" onclick="deleteOrders(pickedOrders().map(o=>o.id))" hidden title="Admin: delete dummy / duplicate orders for ever">🗑<span class="lg"> Delete selected</span></button>
       <button type="button" class="btn btn-light" id="bulkClearBtn" onclick="clearSelection()" title="Clear selection">✖<span class="lg"> Clear</span></button>
       </span>
@@ -2267,6 +2269,7 @@
       <div class="undo-to" id="undoTo">
         <button type="button" data-to="LOADED" onclick="pickUndoTo('LOADED')">🚚 Loaded</button>
         <button type="button" data-to="OUT" onclick="pickUndoTo('OUT')">🚛 Out for delivery</button>
+        <button type="button" class="cx" data-to="CANCEL" onclick="pickUndoTo('CANCEL')">✕ Cancel order</button>
       </div>
       <div class="mark-form" style="grid-template-columns:1fr">
         <label>Reason (required)<input id="undoReason" maxlength="300" autocomplete="off" placeholder="e.g. Only loaded, marked delivered by mistake"></label>
@@ -5237,15 +5240,15 @@ function openQtyFix(id) {
    and keeps a log line (reason, who, when). To = Loaded, or Out for delivery when the Tally bill is made. */
 let undoFor = null, undoLogOn = true;
 const canUndoDelivered = o => IS_ADMIN && !!o && !isCancelled(o) && isDeliveredOrder(o);
-function openUndo(ids) {
+function openUndo(ids, to) {
   const list = ids.map(id => orders.find(o => String(o.id) === String(id)) || (selectedOrder && String(selectedOrder.id) === String(id) ? selectedOrder : null)).filter(canUndoDelivered);
   if (!list.length) return;
   const billed = list.filter(hasBill).length;
-  undoFor = { list, to: billed === list.length && list.every(o => isOutForDelivery(o)) ? "OUT" : "LOADED" };
+  undoFor = { list, to: to || (billed === list.length && list.every(o => isOutForDelivery(o)) ? "OUT" : "LOADED") };
   document.getElementById("undoTitle").textContent = "↩ Undo Delivered · " + (list.length === 1 ? list[0].order_no || "PO" : list.length + " PO");
   const sum = list.reduce((t, o) => t + (Number(o.total_amount) || 0), 0);
   document.getElementById("undoSub").innerHTML = `<span class="mark-list">${list.map(o => `<b>${escapeHtml(o.order_no || "PO")}</b> ${escapeHtml(o.customer_name || "")} · ${formatMoney(o.total_amount)}${hasBill(o) ? "" : ' <span class="ud-st" style="background:#fff1d6;color:#92400e">no bill</span>'}`).join("<br>")}</span>` +
-    `${list.length} PO · <b>${formatMoney(sum)}</b>. Goods were only loaded, not delivered? Move ${list.length === 1 ? "it" : "them"} back to:`;
+    `${list.length} PO · <b>${formatMoney(sum)}</b>. Not delivered? Move ${list.length === 1 ? "it" : "them"} back, or cancel:`;
   const outBtn = document.querySelector('#undoTo [data-to="OUT"]');
   outBtn.disabled = !billed;
   outBtn.title = billed ? "" : "Tally bill not made: only Loaded";
@@ -5258,8 +5261,16 @@ function pickUndoTo(to) {
   if (!undoFor) return;
   undoFor.to = to;
   document.querySelectorAll("#undoTo button").forEach(b => b.classList.toggle("on", b.dataset.to === to));
+  const n = undoFor.list.length, save = document.getElementById("undoSave"), warn = document.getElementById("undoWarn");
+  save.textContent = to === "CANCEL" ? n > 1 ? "Cancel " + n + " POs" : "Cancel order" : "↩ Undo";
+  if (to === "CANCEL") {
+    const billed = undoFor.list.filter(hasBill);
+    warn.textContent = "The order moves to Cancelled and its goods go back in stock. Godown, Driver and Accounts are told." +
+      (billed.length ? " Tally bill made: " + billed.map(o => o.order_no).join(", ") + ". Clear the payment and bill first; until then it stays Delivered." : "");
+    return;
+  }
   const noBill = undoFor.list.filter(o => !hasBill(o));
-  document.getElementById("undoWarn").textContent = (to === "OUT" && noBill.length
+  warn.textContent = (to === "OUT" && noBill.length
     ? noBill.length + " PO with no Tally bill go to Loaded (" + noBill.map(o => o.order_no).join(", ") + "). " : "")
     + "Stock, bill and payments do not change. You can mark Delivered again later.";
 }
@@ -5269,13 +5280,20 @@ async function saveUndo() {
   if (!undoFor) return;
   const reason = document.getElementById("undoReason").value.trim();
   if (!reason) { alert("Write the reason."); document.getElementById("undoReason").focus(); return; }
-  const { list, to } = undoFor, btn = document.getElementById("undoSave");
+  const { list, to } = undoFor, btn = document.getElementById("undoSave"), cancel = to === "CANCEL";
+  if (cancel) {
+    if (reason.length < 3) { alert("Write the reason."); return; }
+    if (!await confirm("Cancel " + (list.length === 1 ? "order " + list[0].order_no : list.length + " orders") + "?\n" +
+      list.map(o => o.order_no + " · " + (o.customer_name || "") + " · " + formatMoney(o.total_amount)).join("\n") + "\nReason: " + reason,
+      { title: "Undo Delivered and cancel", ok: "Yes, cancel", cancel: "No", danger: true })) return;
+  }
   btn.disabled = true; bulkBusy = true;
   const done = [], failed = [];
   try {
     for (const [i, o] of list.entries()) {
       if (list.length > 1) showMessage("Undo " + (i + 1) + " of " + list.length + ": " + o.order_no + "...", "success");
-      const { error } = await db.rpc("lwb_admin_undo_delivered", { p_order_id: o.id, p_to: to === "OUT" && hasBill(o) ? "OUT" : "LOADED", p_reason: reason });
+      const { error } = cancel ? await db.rpc("lwb_admin_undo_cancel", { p_order_id: o.id, p_reason: reason })
+        : await db.rpc("lwb_admin_undo_delivered", { p_order_id: o.id, p_to: to === "OUT" && hasBill(o) ? "OUT" : "LOADED", p_reason: reason });
       if (error) { if (/lwb_admin_undo_delivered/.test(error.message || "")) undoLogOn = false; failed.push(o.order_no + " (" + String(error.message || error).replace(/^.*?ERROR:\s*/, "") + ")"); }
       else { done.push(o.order_no); deliveredOrders.delete(o.id); }
     }
@@ -5287,7 +5305,7 @@ async function saveUndo() {
     if (document.getElementById("reviewModal").classList.contains("show")) closeModal();
     await loadOrders();
   }
-  showMessage((done.length ? done.length + " PO back to " + (to === "OUT" ? "Out for delivery / Loaded" : "Loaded") + ": " + done.join(", ") : "") +
+  showMessage((done.length ? done.length + " PO " + (cancel ? "cancelled" : "back to " + (to === "OUT" ? "Out for delivery / Loaded" : "Loaded")) + ": " + done.join(", ") : "") +
     (failed.length ? (done.length ? ". " : "") + "Not done: " + failed.join("; ") : ""), failed.length ? "error" : "success");
 }
 
@@ -7300,7 +7318,9 @@ function renderItems() {
   // One button: Approve PO for a pending PO; Submit for an approved one (PO, note and transport together).
   document.getElementById("approveOrderBtn").style.display = (editable || eligibleForPoPrint(selectedOrder)) ? "inline-block" : "none";
   document.getElementById("approveOrderBtn").textContent = isPending(selectedOrder) ? "Approve PO" : "Submit";
-  document.getElementById("cancelOrderBtn").style.display = canCancelOrder(selectedOrder) ? "inline-block" : "none";
+  const cxUndo = !VIEW_ONLY && canUndoDelivered(selectedOrder), cxBtn = document.getElementById("cancelOrderBtn");
+  cxBtn.style.display = cxUndo || canCancelOrder(selectedOrder) ? "inline-block" : "none";
+  cxBtn.textContent = cxUndo ? "Undo Delivered & Cancel" : "Cancel Order";
   document.getElementById("deleteOrderBtn").style.display = IS_ADMIN && selectedOrder ? "inline-block" : "none";
   document.getElementById("printChallanBtn").style.display = !VIEW_ONLY && eligibleForPoPrint(selectedOrder) ? "inline-block" : "none";
   document.getElementById("addSkuBtn").style.display = editable ? "inline-block" : "none";
@@ -7730,6 +7750,7 @@ async function approveOrder(opts={}) {
 async function cancelOrder() {
   const order = selectedOrder;
   if (!order) return;
+  if (!VIEW_ONLY && canUndoDelivered(order)) { openUndo([order.id], "CANCEL"); return; } // Admin: undo + cancel in one step
   if (!canCancelOrder(order)) {
     alert(isDeliveredOrder(order) ? "This order is already delivered. Use Sales Return instead." : "This order cannot be cancelled.");
     return;
@@ -7813,7 +7834,8 @@ async function saveLateModify() {
 const DELETE_LINK_NAMES = {
   order_items: "SKU lines", dispatch_assignments: "Transport / loading", lwb_delivery_reports: "Driver delivery report",
   lwb_tally_invoices: "Tally bill no.", lwb_internal_bills: "ERP bill", erp_notifications: "Bell notifications",
-  lwb_order_pickup: "Self pickup details", lwb_driver_delivery_returns: "Driver returns", lwb_party_payments: "Payments"
+  lwb_order_pickup: "Self pickup details", lwb_driver_delivery_returns: "Driver returns", lwb_party_payments: "Payments",
+  lwb_party_allocs: "Party payment set on this PO", lwb_tally_payments: "Payment on this PO", lwb_admin_order_marks: "Loaded / Delivered marks"
 };
 async function deleteOrders(ids) {
   ids = [...new Set((ids || []).filter(Boolean))];
@@ -7830,12 +7852,15 @@ async function deleteOrders(ids) {
   const list = preview.orders || [];
   if (!list.length) { alert("These orders are already deleted. Refresh the page."); return; }
   const linked = Object.entries(preview.linked || {}).map(([t, n]) => "• " + (DELETE_LINK_NAMES[t] || t.replace(/^lwb_/, "").replace(/_/g, " ")) + ": " + n);
-  const shown = list.slice(0, 12).map(o => o.order_no + " · " + (o.customer_name || "") + " · " + (o.status || "pending"));
+  const amtOf = id => { const o = orders.find(x => String(x.id) === String(id)); return o ? " · " + formatMoney(o.total_amount) : ""; };
+  const shown = list.slice(0, 12).map(o => o.order_no + " · " + (o.customer_name || "") + amtOf(o.id) + " · " + (o.status || "pending"));
+  const L = preview.linked || {}, real = [L.lwb_tally_invoices && "a Tally bill", (L.lwb_party_allocs || L.lwb_tally_payments) && "a payment"].filter(Boolean).join(" and ");
   if (list.length > 12) shown.push("... and " + (list.length - 12) + " more");
   const reason = await prompt(
     "DELETE " + list.length + " order" + (list.length > 1 ? "s" : "") + " for ever? This cannot be undone.\n\n" + shown.join("\n") +
     (linked.length ? "\n\nThese linked records will also be deleted:\n" + linked.join("\n") : "") +
-    "\n\nUse this only for dummy / duplicate data. For a real order use Cancel.\n\nWhy are you deleting? (e.g. dummy, duplicate)",
+    (real ? "\n\n⚠ This has " + real + ", so it looks like a real order. Its bill leaves Outstanding." : "") +
+    "\n\nUse this only for dummy / duplicate data. For a real order use Cancel (if Delivered: Undo Delivered, then Cancel order).\n\nWhy are you deleting? (e.g. dummy, duplicate)",
     "", { title: "Delete order" + (list.length > 1 ? "s" : ""), ok: "Next", danger: true });
   if (reason === null) return;
   if (reason.trim().length < 3) { alert("Write why these orders are deleted."); return; }
