@@ -34,6 +34,8 @@ top of `items`** — do it without being asked:
   "dabaiye"). Hindi words may stay only where the app reads what people type (search aliases, WhatsApp
   order bot commands) and in the customer WhatsApp order bot's own Hindi / Gujarati language option.
 
+- **Design** (Mohit, 30 Dec 2026): every new or changed page follows `docs/page-design.md` (colours, 8 / 16 / 24 spacing,
+  phone parts in `lwb-phone.js`, tables, settings). Reuse those parts, do not write new ones.
 - Pages: compact layout, no sideways scroll on phone, action buttons in one row, key
   numbers (amount, rate, difference, status) bold / coloured, secondary info muted.
 - Show screenshots (web + phone) before merging.
