@@ -3,6 +3,12 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Rate below Min: Save PO opens the request (30 Dec 2026)
+
+- Vinas could not save a PO: ₹897 (Min ₹898) stood in the line without a request (the − button and an opened draft do not fire the "typed" check), and Save PO only said "Type the rate again and send the request".
+- `order-entry.html` `saveOrder`: such a line opens the Rate request popup; "Send & save PO" adds the request and runs the save again. `rateStep` asks at once below Min. The line keeps the Min rate (`data-hand`), so a last / grade rate cannot fill the low rate again and drop the request. Drafts keep `ask` / `askNote` per line. No SQL change.
+- Test: `tests/rate-ask-keep`.
+
 ## Unloading: one list, and a vehicle with a query becomes a task (30 Dec 2026)
 
 - Mohit: one page showed the unloading, the other did not. Reason: Unloading listed vehicles of two days, Gate Pass > Purchase listed unchecked bills of 15 days. Both now read `lwb_unload_board()` and draw with `LWBUnload.html` (`unload.js`). Unloaded vehicles stay 7 days; older unchecked bills are in a closed fold on Gate Pass.
