@@ -1,7 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 354, "date": "2026-12-30", "roles": ["warehouse", "admin", "manager", "driver", "sales", "accounts"], "page": "gate-pass.html", "en": {"t": "Out for delivery without the Trip OTP", "d": "Gate Pass: pressing Out for delivery now starts the driver's trip by itself, no OTP (for now). Vehicles show 🚚 Trip starts on Out, or 📵 No app."}},
+    {"id": 355, "date": "2026-12-30", "roles": ["warehouse", "admin", "manager", "driver", "sales", "accounts"], "page": "gate-pass.html", "en": {"t": "Out for delivery without the Trip OTP", "d": "Gate Pass: pressing Out for delivery now starts the driver's trip by itself, no OTP (for now). Vehicles show 🚚 Trip starts on Out, or 📵 No app."}},
+    {"id": 354, "date": "2026-12-30", "roles": ["*"], "page": "settings.html",
+     "en": {"t": "Settings in clear groups, one look for all lists and reports", "d": "Settings: titled groups, dangerous actions last in red. Lists and reports: thin lines, grey headings, amounts on the right, a dot in each status. When a row has many buttons, the extra ones are in the ⋯ button. In the PO List on a computer, Track and Copy image are there."}},
   {"id": 353, "date": "2026-12-30", "roles": ["admin", "manager", "accounts", "sales"], "page": "warehouse-orders.html",
    "en": {"t": "New phone design", "d": "On the phone: one stats card to swipe, one filter button, a tap on an order opens its details, swipe left for Edit and Print, Select to tick many, and the round + opens New PO as a sheet. Approvals works the same way. The computer view is unchanged."}},
     {"id": 352, "date": "2026-12-30", "roles": ["*"],
