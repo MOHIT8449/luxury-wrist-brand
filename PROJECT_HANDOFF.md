@@ -6,6 +6,15 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## LWB UI spacing: 8 / 16 / 24 and 48 px touch buttons (30 Dec 2026)
+
+- Mohit: one spacing scale in every module. 8 = related items, 16 = card padding (8 on phone), 24 = separate sections. Same colours, content and logic.
+- `lwb-space.css`, always the last sheet (`erp-shell.js`). Top half is written by hand; variables `--sp-1/2/3`, `--card`, `--edge`, `--hit`. The lower half is made by `node tests/spacing/build.mjs` from the pages' own styles (gaps and card padding that were off the scale): run it again after a new page or a changed page style.
+- Buttons and fields are at least 48 px on phone and tablet (up to 1000 px wide), main buttons 40 px with a mouse. Small round icons keep their look and get a 48 px touch area. Known exceptions: − / + of the order line on tablet is 32 px wide, 48 high; the month strip in Documents; the small i / x in Party Rate Offer.
+- Not touched: public site, Cashbook, login, gate tablet, driver app, print, maps.
+- 92 pages measured, before to after: off-scale gaps on phone 303 to 34, uneven cards 195 to 6, buttons / fields under 48 px 2,080 to about 50. No side scroll.
+- Test: `tests/spacing`.
+
 ## Rate below Min: Save PO opens the request (30 Dec 2026)
 
 - Vinas could not save a PO: ₹897 (Min ₹898) stood in the line without a request (the − button and an opened draft do not fire the "typed" check), and Save PO only said "Type the rate again and send the request".
