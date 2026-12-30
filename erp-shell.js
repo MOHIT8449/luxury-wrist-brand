@@ -876,7 +876,7 @@
     // Premium look (Mohit, 18 Dec 2026): emerald + gold header and the Dashboard premium home, computer only.
     if(!document.getElementById("lwbPremCss")){const l=document.createElement("link");l.id="lwbPremCss";l.rel="stylesheet";l.media="(min-width:761px)";l.href="lwb-premium.css?v=20261218lx";document.head.appendChild(l);
       // Live site serves the page as /dashboard (no .html), so match both.
-      if(/^dashboard(\.html)?$/.test(String(page||""))||document.getElementById("dashboard")){const sc=document.createElement("script");sc.src="lwb-home.js?v=20261219qa";sc.defer=true;document.head.appendChild(sc)}}
+      if(/^dashboard(\.html)?$/.test(String(page||""))||document.getElementById("dashboard")){const sc=document.createElement("script");sc.src="lwb-home.js?v=20261230r";sc.defer=true;document.head.appendChild(sc)}}
     // Figma premium theme (Mohit, 19 Dec 2026): one look on every page, computer + phone.
     if(!document.getElementById("lwbFigmaCss")){const l=document.createElement("link");l.id="lwbFigmaCss";l.rel="stylesheet";l.href="lwb-figma.css?v=20261222white";document.head.appendChild(l)}
     // One screen-only layer after the shell, app and desktop base styles.
@@ -1398,7 +1398,7 @@
       const {data}=await c.auth.getSession();const user=data&&data.session&&data.session.user;if(!user)return;
       // Login page "type your email, MPIN pad opens" needs the login name next to this phone's MPIN flag.
       try{const o=JSON.parse(localStorage.getItem("lwbMpin")||"null");if(o&&o.uid===user.id&&!o.who&&mpinWho(user)){o.who=mpinWho(user);localStorage.setItem("lwbMpin",JSON.stringify(o))}}catch(e){}
-      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20261230a";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20261230v";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       window.LWBOperationsNotifications.init({db:c,user,role,mount:top.querySelector(".erp-user"),pages:menuForMe(role).flatMap(g=>g.items.map(i=>i.h.split("#")[0]))});
     }catch(e){}
     profitSwitch(top,role);

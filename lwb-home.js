@@ -24,7 +24,7 @@
     ["WhatsApp","whatsapp-reports.html","chat"],["Gate Pass","gate-pass.html","truck"],["Returns","driver-returns.html","undo"]];
   const TONES=["t1","t3","t2","t4","t6","t5"];
   const CHIPS=[["today","Today"],["7","7 days"],["30","30 days"],["custom","Custom"]];
-  const AP_ICON={rate:"cash",market:"chart",po:"cart",change:"note",loadqty:"box",rent:"truck",bank:"cash",stock:"stock",dreturn:"undo",sreturn:"undo",labour:"users",payedit:"note",party:"users"};
+  const AP_ICON={rate:"cash",rateask:"cash",market:"chart",po:"cart",change:"note",loadqty:"box",rent:"truck",bank:"cash",stock:"stock",dreturn:"undo",sreturn:"undo",labour:"users",payedit:"note",party:"users"};
   let C=null,ROLE="",COMP=null,EL=null,busy=false;
   function client(){
     if(C)return C;
@@ -148,6 +148,7 @@
       const c=client();if(!c)return;
       let why=null;
       if(kind==="ok"){const q=a.confirm||("Approve "+s.title+(it.ref?" · "+it.ref:"")+(it.party?"\n"+it.party:"")+"?");if(!(await (ERPShell.confirm||window.confirm)(q)))return}
+      else if(!a.ask&&a.confirm){if(!(await (ERPShell.confirm||window.confirm)(a.confirm)))return}
       else{why=await (ERPShell.prompt||window.prompt)(a.ask||"Why is it rejected?");if(why==null||!String(why).trim())return}
       busy=true;b.disabled=true;
       try{await (kind==="ok"?a.run(c,it,undefined):a.run(c,it,undefined,why));
