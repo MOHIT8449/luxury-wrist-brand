@@ -8,14 +8,15 @@ async function list(role,opts={}){
   await c.p.evaluate(async()=>{const old=db.rpc;db.rpc=(f,a)=>f==="lwb_sale_rates"?Promise.resolve({data:[{sku_key:"250 ML ORANGE",min_rate:431}],error:null})
       :f==="lwb_rate_low"?Promise.resolve({data:a.p_ids.includes("p501")?[{id:"p501",less:125,lines:[{sku:"250 ML ORANGE",rate:430,min:431}]}]:[],error:null}):old(f,a);
     saleMin=null;await loadOrders();pickStatusFilter("pending")});
-  await c.p.waitForSelector("#ordersArea .low-po");return c}
+  await c.p.waitForSelector("#ordersArea .low-po",{state:"attached"});return c}   // phone: the mark is a word on the line, the badge is in the details
+
 for(const [name,opts] of [["web",{}],["phone",{viewport:{width:390,height:844}}]])
   test("PO list "+name+": Low rate mark on that PO only, no rate OK button or tag",opt,async()=>{
     const {p,errs,close}=await list("manager",opts);
     const r=await p.evaluate(()=>({low:[...document.querySelectorAll("#ordersArea .low-po")].map(e=>e.textContent),row:document.querySelector("#ordersArea .low-po").closest("tr").textContent,
       all:document.getElementById("ordersArea").textContent,wide:document.documentElement.scrollWidth>innerWidth}));
     if(SHOTS)await p.screenshot({path:SHOTS+"/1-list-"+name+".png"});
-    assert.deepEqual(r.low,["Low rate −₹125"]);assert.match(r.row,/LXY-01501/);assert.doesNotMatch(r.all,/Rate OK|Wait Admin/);assert.equal(r.wide,false);
+    assert.deepEqual(r.low,["Low rate −₹125"]);if(name==="phone")assert.equal(await p.locator(".lp-nm .warn").count(),1);assert.match(r.row,/LXY-01501/);assert.doesNotMatch(r.all,/Rate OK|Wait Admin/);assert.equal(r.wide,false);
     await p.evaluate(()=>reviewOrder("p501"));await p.waitForSelector("#itemsBody tr.rate-low");await p.waitForTimeout(400);
     if(SHOTS)await p.screenshot({path:SHOTS+"/2-review-"+name+".png"});
     await close();assert.deepEqual(errs,[])});

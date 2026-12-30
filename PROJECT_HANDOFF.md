@@ -1,5 +1,15 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Phone design in the real ERP (30 Dec 2026, Mohit: approved preview)
+
+- `lwb-phone.js` + `lwb-phone.css` (760 px and less, loaded on every page by `erp-shell.js`; a computer never applies them). Rules for all pages: `docs/page-design.md`, named in `CLAUDE.md`.
+- Dashboard: stats card (`LWBPhone.deck`, from the Dashboard's own tiles), date filter beside the greeting, "Needs your approval" (`window.__lwbApSecs`).
+- PO / Sales: filter button instead of the stage chips (it presses the same tabs; sort through `PO_CF.sort`), one-line rows, details on tap (SKU lines are read then, once), swipe left = Edit / Print, check boxes after Select.
+- Approvals: same parts; the cards, rows and buttons of the page are still there and do the work.
+- New PO: sheet with Close. Closing saves what was typed in Drafts (`saveDraft`); an edit asks first.
+- Bottom bar: floating, + apart; Admin has Approvals (with the count) in place of Accounts, which stays in the Menu and on Home.
+- No SQL, no change in rights or numbers. Tests: `tests/phone-design`.
+
 ## LWB UI spacing: 8 / 16 / 24 and 48 px touch buttons (30 Dec 2026)
 
 - Mohit: one spacing scale in every module. 8 = related items, 16 = card padding (8 on phone), 24 = separate sections. Same colours, content and logic.
