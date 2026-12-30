@@ -6,6 +6,14 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Transport, Live Tracking and Driver pages in the phone design (30 Dec 2026)
+
+- `lwb-icons.js`: on the pages in its `PAGES` list each emoji is wrapped in `<span class="lx">` that shows a line icon. The text stays in the page, so WhatsApp, print, Excel, tests and code that reads a button are not changed. Add a page name to `PAGES` for the next module. Maps and the Transport Board are left out.
+- Phone (`lwb-phone.css`, last block): counters are one card that swipes; red counters come first. `FILTERS` in `lwb-phone.js`: tab / chip rows as one filter button in Live Tracking and Vehicle Report (it presses the page's own tabs).
+- Driver app (`driver-app.js`): no change in flow, buttons or places, only icons.
+- Fixed on the way (phone): Driver Collections cut the last digits of long amounts; Live Tracking map covered the bottom bar; Transport Assignment title sat on the search icon.
+- No SQL, no change in rights or numbers. Test: `tests/move-pages`.
+
 ## Settings in groups, one table look (30 Dec 2026, Mohit: two reference videos)
 
 - `settings.html`: titled groups of rows (Account and security, Business masters, Operations, System and maintenance, Danger zone last in red). Same links, same rights.
