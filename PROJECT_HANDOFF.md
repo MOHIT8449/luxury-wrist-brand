@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Transport, Live Tracking and Driver pages in the phone design (30 Dec 2026)
+
+- `lwb-icons.js`: on the pages in its `PAGES` list each emoji is wrapped in `<span class="lx">` that shows a line icon. The text stays in the page, so WhatsApp, print, Excel, tests and code that reads a button are not changed. Add a page name to `PAGES` for the next module. Maps and the Transport Board are left out.
+- Phone (`lwb-phone.css`, last block): counters are one card that swipes; red counters come first. `FILTERS` in `lwb-phone.js`: tab / chip rows as one filter button in Live Tracking and Vehicle Report (it presses the page's own tabs).
+- Driver app (`driver-app.js`): no change in flow, buttons or places, only icons.
+- Fixed on the way (phone): Driver Collections cut the last digits of long amounts; Live Tracking map covered the bottom bar; Transport Assignment title sat on the search icon.
+- No SQL, no change in rights or numbers. Test: `tests/move-pages`.
+
 ## Settings in groups, one table look (30 Dec 2026, Mohit: two reference videos)
 
 - `settings.html`: titled groups of rows (Account and security, Business masters, Operations, System and maintenance, Danger zone last in red). Same links, same rights.

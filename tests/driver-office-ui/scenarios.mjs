@@ -17,7 +17,7 @@ export const countFx = (data, photo = {data: 1}) => { const fx = returnsFx({role
   fx.tables.sku_master = [{sku_name: 'COKE 750', pcs_per_case: 24}, {sku_name: 'RAJNIGANDHA 4G', pcs_per_case: 12}]; return fx; };
 const box = (p, l, i) => p.locator(`#rcvBody td[data-l="${l}"] input`).nth(i);
 export const fillCount = async p => { await p.click('.tab[data-status=APPROVED]'); await settle(p);
-  await p.locator('#list button', {hasText: /count|receive|check/i}).first().click({timeout: 4000}); await p.waitForSelector('#rcvBody td[data-l="Expiry"]');
+  await p.locator('#list button', {hasText: /count|receive|check/i}).first().click({timeout: 4000}); await p.waitForSelector('#rcvBody td[data-l="Expiry"]'); await p.waitForSelector('#rcvBody .erp-data-scroll'); // the shell wraps the table a frame later
   await box(p, '✓ Good', 0).fill('8'); await box(p, 'Expiry', 0).fill('1'); await box(p, 'Expiry', 1).fill('3'); };
 // 29 Dec 2026: one form for returns (gate-return.js); expired goods need a photo, here through the phone camera's own input.
 const PIC = new URL('../../app-icon-192.png', import.meta.url).pathname;
