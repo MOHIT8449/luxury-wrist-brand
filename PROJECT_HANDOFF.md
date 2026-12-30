@@ -7,6 +7,15 @@
 - Not built, on purpose: splitting one PO into several bills below ₹50,000.
 - No SQL. Test: `tests/rajni-full-bill` (`SHOTS=<folder>` saves pictures).
 
+## LWB UI spacing: 8 / 16 / 24 and 48 px touch buttons (30 Dec 2026)
+
+- Mohit: one spacing scale in every module. 8 = related items, 16 = card padding (8 on phone), 24 = separate sections. Same colours, content and logic.
+- `lwb-space.css`, always the last sheet (`erp-shell.js`). Top half is written by hand; variables `--sp-1/2/3`, `--card`, `--edge`, `--hit`. The lower half is made by `node tests/spacing/build.mjs` from the pages' own styles (gaps and card padding that were off the scale): run it again after a new page or a changed page style.
+- Buttons and fields are at least 48 px on phone and tablet (up to 1000 px wide), main buttons 40 px with a mouse. Small round icons keep their look and get a 48 px touch area. Known exceptions: − / + of the order line on tablet is 32 px wide, 48 high; the month strip in Documents; the small i / x in Party Rate Offer.
+- Not touched: public site, Cashbook, login, gate tablet, driver app, print, maps.
+- 92 pages measured, before to after: off-scale gaps on phone 303 to 34, uneven cards 195 to 6, buttons / fields under 48 px 2,080 to about 50. No side scroll.
+- Test: `tests/spacing`.
+
 ## Rate below Min: Save PO opens the request (30 Dec 2026)
 
 - Vinas could not save a PO: ₹897 (Min ₹898) stood in the line without a request (the − button and an opened draft do not fire the "typed" check), and Save PO only said "Type the rate again and send the request".
