@@ -6,6 +6,12 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Rate below Min: Save PO opens the request (30 Dec 2026)
+
+- Vinas could not save a PO: ₹897 (Min ₹898) stood in the line without a request (the − button and an opened draft do not fire the "typed" check), and Save PO only said "Type the rate again and send the request".
+- `order-entry.html` `saveOrder`: such a line opens the Rate request popup; "Send & save PO" adds the request and runs the save again. `rateStep` asks at once below Min. The line keeps the Min rate (`data-hand`), so a last / grade rate cannot fill the low rate again and drop the request. Drafts keep `ask` / `askNote` per line. No SQL change.
+- Test: `tests/rate-ask-keep`.
+
 ## Unloading: one list, and a vehicle with a query becomes a task (30 Dec 2026)
 
 - Mohit: one page showed the unloading, the other did not. Reason: Unloading listed vehicles of two days, Gate Pass > Purchase listed unchecked bills of 15 days. Both now read `lwb_unload_board()` and draw with `LWBUnload.html` (`unload.js`). Unloaded vehicles stay 7 days; older unchecked bills are in a closed fold on Gate Pass.

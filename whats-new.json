@@ -1,7 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 351, "date": "2026-12-30", "roles": ["warehouse", "admin", "manager", "driver", "sales", "accounts"], "page": "gate-pass.html", "en": {"t": "Out for delivery without the Trip OTP", "d": "Gate Pass: pressing Out for delivery now starts the driver's trip by itself, no OTP (for now). Vehicles show 🚚 Trip starts on Out, or 📵 No app."}},
+    {"id": 352, "date": "2026-12-30", "roles": ["warehouse", "admin", "manager", "driver", "sales", "accounts"], "page": "gate-pass.html", "en": {"t": "Out for delivery without the Trip OTP", "d": "Gate Pass: pressing Out for delivery now starts the driver's trip by itself, no OTP (for now). Vehicles show 🚚 Trip starts on Out, or 📵 No app."}},
+    {"id": 351, "date": "2026-12-30", "roles": ["manager"], "page": "order-entry.html",
+     "en": {"t": "Rate below Min: Save PO now opens the rate request", "d": "When a rate below the Min rate has no request yet, Save PO opens the request itself. Write the reason and press Send & save PO. The minus button also opens it, and a draft keeps the request."}},
     {"id": 350, "date": "2026-12-30", "roles": ["admin", "manager", "warehouse"], "page": "gate-pass.html",
      "en": {"t": "Unloading: one list, and a query goes to the Sales Head",
      "d": "Gate Pass, Purchase and Start unloading now show the same vehicles: to unload, unloading now, unloaded. Damage, gasless, short or mismatch shows on the vehicle, and the Sales Head gets a popup and a task to give an update."}},
