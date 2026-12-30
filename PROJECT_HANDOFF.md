@@ -2,6 +2,16 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Phone design in the real ERP (30 Dec 2026, Mohit: approved preview)
+
+- `lwb-phone.js` + `lwb-phone.css` (760 px and less, loaded on every page by `erp-shell.js`; a computer never applies them). Rules for all pages: `docs/page-design.md`, named in `CLAUDE.md`.
+- Dashboard: stats card (`LWBPhone.deck`, from the Dashboard's own tiles), date filter beside the greeting, "Needs your approval" (`window.__lwbApSecs`).
+- PO / Sales: filter button instead of the stage chips (it presses the same tabs; sort through `PO_CF.sort`), one-line rows, details on tap (SKU lines are read then, once), swipe left = Edit / Print, check boxes after Select.
+- Approvals: same parts; the cards, rows and buttons of the page are still there and do the work.
+- New PO: sheet with Close. Closing saves what was typed in Drafts (`saveDraft`); an edit asks first.
+- Bottom bar: floating, + apart; Admin has Approvals (with the count) in place of Accounts, which stays in the Menu and on Home.
+- No SQL, no change in rights or numbers. Tests: `tests/phone-design`.
+
 ## LWB UI spacing: 8 / 16 / 24 and 48 px touch buttons (30 Dec 2026)
 
 - Mohit: one spacing scale in every module. 8 = related items, 16 = card padding (8 on phone), 24 = separate sections. Same colours, content and logic.

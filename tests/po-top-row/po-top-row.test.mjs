@@ -8,7 +8,7 @@ test("one line on top: name once, search, dates, brand, New PO; Pending delivery
     const r=await p.evaluate(()=>{const bc=document.querySelector(".erp-bc"),vis=e=>!!e&&e.offsetParent!==null,box=[...bc.children].filter(vis).map(e=>e.getBoundingClientRect());
       return {names:[...document.querySelectorAll(".erp-main *")].filter(e=>vis(e)&&!e.children.length&&/^PO \/ Sales$/.test(e.textContent.trim())).length,inBar:["#searchBox",".erp-datepick",".erp-brandpick","#pofkMenu"].every(q=>vis(bc.querySelector(q))),newPo:vis(bc.querySelector("#poNewBtn")),
         old:vis(document.querySelector(".page-title")),gone:["poPendPill","poDuePill","pofkSp","rjWait"].filter(i=>document.getElementById(i)),h:bc.offsetHeight,wide:document.documentElement.scrollWidth>innerWidth}});
-    await close();assert.equal(r.names,1);assert.ok(r.inBar);assert.equal(r.newPo,rows===1);assert.equal(r.old,false);assert.deepEqual(r.gone,[]);assert.ok(r.h<=rows*48,"height "+r.h);assert.equal(r.wide,false);assert.deepEqual(errs,[])}});
+    await close();assert.equal(r.names,1);assert.ok(r.inBar);assert.equal(r.newPo,rows===1);assert.equal(r.old,false);assert.deepEqual(r.gone,[]);assert.ok(r.h<=rows*48+(rows-1)*8,"height "+r.h);assert.equal(r.wide,false);assert.deepEqual(errs,[])}});
 test("search still filters; the title menu opens the Dashboard and the switch goes back to the list",opt,async()=>{
   const {p,close}=await open(b,s.url);await p.fill("#searchBox","marketing");
   assert.equal(await p.locator("#ordersArea .po-row").count(),1);await p.fill("#searchBox","");
