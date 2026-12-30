@@ -2,6 +2,14 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Transport, Live Tracking and Driver pages in the phone design (30 Dec 2026)
+
+- `lwb-icons.js`: on the pages in its `PAGES` list each emoji is wrapped in `<span class="lx">` that shows a line icon. The text stays in the page, so WhatsApp, print, Excel, tests and code that reads a button are not changed. Add a page name to `PAGES` for the next module. Maps and the Transport Board are left out.
+- Phone (`lwb-phone.css`, last block): counters are one card that swipes; red counters come first. `FILTERS` in `lwb-phone.js`: tab / chip rows as one filter button in Live Tracking and Vehicle Report (it presses the page's own tabs).
+- Driver app (`driver-app.js`): no change in flow, buttons or places, only icons.
+- Fixed on the way (phone): Driver Collections cut the last digits of long amounts; Live Tracking map covered the bottom bar; Transport Assignment title sat on the search icon.
+- No SQL, no change in rights or numbers. Test: `tests/move-pages`.
+
 ## Settings in groups, one table look (30 Dec 2026, Mohit: two reference videos)
 
 - `settings.html`: titled groups of rows (Account and security, Business masters, Operations, System and maintenance, Danger zone last in red). Same links, same rights.

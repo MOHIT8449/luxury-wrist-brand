@@ -229,7 +229,22 @@
     let em=$("em",a);if(!Number(n)){em&&em.remove();return}if(!em){em=D.createElement("em");a.append(em)}em.textContent=Number(n)>99?"99+":n}
   D.addEventListener("lwb:approvals",badge);setTimeout(badge,600);setTimeout(badge,2500);addEventListener("hashchange",()=>setTimeout(badge,50));
 
-  function start(){let n=0;const page=$("#ordersArea")?poPage:$("#cards")&&$("#panel")?apPage:$("#oeMain")?sheet:null;if(!page)return;
+  // Tab and chip rows of a page as one filter button: each menu line presses the page's own tab.
+  // get() -> [host, [[head, buttons]]]; an empty row is left out.
+  const FILTERS={
+    "live-tracking":()=>[$(".lt-tools"),[["View",$$("#tabs button")],["Show",$("#filt").hidden?[]:$$("#filt button")],["Show",$("#rec").hidden?[]:$$("#recFilt button")],["Days",$("#rec").hidden?[]:$$("#recRange button")]]],
+    "vehicle-report":()=>[$(".vr-bar"),[["Delivery",$$(".vr-bar>.vr-tab")],["Group by",$$("#subView .vr-tab")]]]
+  };
+  const PAGE=location.pathname.split("/").pop().replace(/\.html$/,"");
+  function rowsPage(){
+    const get=FILTERS[PAGE],main=$(".erp-main");if(!get||!main||main.hidden||!get()[0]||!get()[1][0][1].length)return false;
+    const word=b=>txt(b).replace(/^[^\p{L}\p{N}]+/u,""),on=b=>/(^| )(on|active)( |$)/.test(b.className);
+    const groups=()=>get()[1].filter(g=>g[1].length).map(([head,l])=>({head,items:l.map(b=>{const w=word(b),m=/^Last/.test(w)?null:w.match(/^(.+?)\s*\(?(\d+)\)?$/);return{t:m?m[1]:w,n:m?m[2]:"",on:on(b),run:()=>b.click()}})}));
+    let was="";const run=()=>{if(!MQ.matches)return;const g=groups(),k=JSON.stringify(g);if(k===was)return;was=k;pill(get()[0],groups,"View")};
+    B.classList.add("lp-rows");run();new MutationObserver(run).observe(main,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["class","hidden"]});PG.run=run;return true;
+  }
+
+  function start(){let n=0;const page=$("#ordersArea")?poPage:$("#cards")&&$("#panel")?apPage:$("#oeMain")?sheet:FILTERS[PAGE]?rowsPage:null;if(!page)return;
     const t=setInterval(()=>{if(page()||++n>150)clearInterval(t)},100);if(page())clearInterval(t);
     const sync=()=>{shut();if(PG.run){if(MQ.matches)PG.run();else if(PG.sel)selMode(false)}};
     (MQ.addEventListener?MQ.addEventListener.bind(MQ,"change"):MQ.addListener.bind(MQ))(sync)}
