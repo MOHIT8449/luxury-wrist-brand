@@ -2,6 +2,12 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Rate below Min: Save PO opens the request (30 Dec 2026)
+
+- Vinas could not save a PO: ₹897 (Min ₹898) stood in the line without a request (the − button and an opened draft do not fire the "typed" check), and Save PO only said "Type the rate again and send the request".
+- `order-entry.html` `saveOrder`: such a line opens the Rate request popup; "Send & save PO" adds the request and runs the save again. `rateStep` asks at once below Min. The line keeps the Min rate (`data-hand`), so a last / grade rate cannot fill the low rate again and drop the request. Drafts keep `ask` / `askNote` per line. No SQL change.
+- Test: `tests/rate-ask-keep`.
+
 ## Unloading: one list, and a vehicle with a query becomes a task (30 Dec 2026)
 
 - Mohit: one page showed the unloading, the other did not. Reason: Unloading listed vehicles of two days, Gate Pass > Purchase listed unchecked bills of 15 days. Both now read `lwb_unload_board()` and draw with `LWBUnload.html` (`unload.js`). Unloaded vehicles stay 7 days; older unchecked bills are in a closed fold on Gate Pass.
