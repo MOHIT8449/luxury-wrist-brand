@@ -1,6 +1,8 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
+    {"id": 355, "date": "2026-12-30", "roles": ["admin", "manager", "transport", "driver", "accounts", "warehouse"], "page": "live-tracking.html",
+     "en": {"t": "Transport, Live Tracking and Driver pages in the new design", "d": "On a phone the counters are one card (swipe it) and the tabs are one filter button in Live Tracking and Vehicle Report. Line icons in place of emoji. Drivers: same buttons, same places. Driver Collections shows the full amounts on a phone."}},
     {"id": 354, "date": "2026-12-30", "roles": ["*"], "page": "settings.html",
      "en": {"t": "Settings in clear groups, one look for all lists and reports", "d": "Settings: titled groups, dangerous actions last in red. Lists and reports: thin lines, grey headings, amounts on the right, a dot in each status. When a row has many buttons, the extra ones are in the ⋯ button. In the PO List on a computer, Track and Copy image are there."}},
   {"id": 353, "date": "2026-12-30", "roles": ["admin", "manager", "accounts", "sales"], "page": "warehouse-orders.html",
