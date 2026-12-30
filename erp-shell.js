@@ -146,6 +146,9 @@
     phone:'<path d="M5 3h4l2 5-3 2a11 11 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
     chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
     megaphone:'<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>',
+    print:'<path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/>',
+    edit:'<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+    trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
     keyboard:'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/>',
     tasks:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/>',
     shield:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-4.5"/>',
@@ -883,12 +886,15 @@
     if(!document.getElementById("lwbNeonCss")){
       const theme=document.createElement("link");
       theme.id="lwbNeonCss";theme.rel="stylesheet";theme.media="screen";
-      theme.href="lwb-neon.css?v=20261223bm";document.head.appendChild(theme);
+      theme.href="lwb-neon.css?v=20261230t";document.head.appendChild(theme);
       // Button motion (Mohit, 23 Dec 2026): press, ripple, sliding tabs, busy light, tick when saved.
       const motion=document.createElement("link");motion.id="lwbMotionCss";motion.rel="stylesheet";motion.href="lwb-motion.css?v=20261223bm";document.head.appendChild(motion);
       const mjs=document.createElement("script");mjs.src="lwb-motion.js?v=20261229kb";mjs.defer=true;document.head.appendChild(mjs);
       // Spacing 8 / 16 / 24 and 48 px touch buttons (Mohit, 30 Dec 2026): after every look sheet.
       const space=document.createElement("link");space.id="lwbSpaceCss";space.rel="stylesheet";space.href="lwb-space.css?v=20261230a";document.head.appendChild(space);
+      // One look for every table (Mohit, 30 Dec 2026): grey headings, thin row lines, numbers right, status dot, ⋯ menu.
+      const tb=document.createElement("link");tb.id="lwbTablesCss";tb.rel="stylesheet";tb.href="lwb-tables.css?v=20261230t";document.head.appendChild(tb);
+      const tj=document.createElement("script");tj.src="lwb-tables.js?v=20261230t";tj.defer=true;document.head.appendChild(tj);
       // Phone design (Mohit, 30 Dec 2026): stats card, filter button, tap / swipe rows, Select, New PO sheet. Rules: docs/page-design.md.
       const ph=document.createElement("link");ph.id="lwbPhoneCss";ph.rel="stylesheet";ph.media="(max-width:760px)";ph.href="lwb-phone.css?v=20261230p";document.head.appendChild(ph);
       const pj=document.createElement("script");pj.src="lwb-phone.js?v=20261230p";pj.defer=true;document.head.appendChild(pj);

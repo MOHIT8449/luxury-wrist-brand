@@ -1,5 +1,5 @@
 /* LWB screen colours = the logo (Mohit, 22 Dec 2026): navy, neon orange and white.
-   White is the background everywhere. Navy is for text, the menu bar and table heads. Neon orange is for
+   White is the background everywhere. Navy is for text and the menu bar. Neon orange is for
    main buttons, what is selected and thin accents, always with navy text on it. Orange words on white use
    --nl-deep, because neon orange itself is too light to read there.
    Red = problem, green = done, amber = waiting keep their meaning and stay as each page sets them.
@@ -96,14 +96,14 @@
   html body.erp.erp-corp:not(.erp-hc) :is(.erp-card-head,.sectionhead,.card-title,.hc-title,.modalhead,.oe-head) {
     border-bottom-color:var(--nl-rule)!important
   }
-  /* Tables: navy head, one neon line under it. */
+  /* Tables: small grey head, thin line under it (Mohit, 30 Dec 2026; was a navy band). Rest: lwb-tables.css. */
   html body.erp.erp-corp:not(.erp-hc) .erp-main:not(.fleet-live) :is(.erp-table,.sl-table,.table-card table,.acx-card table,.hc-card table,.ab-card table,.panel table,.lh-tb,.bz-t,#itemsTable,#ordersArea table) thead th:not(.red,.green,.danger,.warn,[style*="background"]) {
-    background:var(--nl-navy)!important;color:var(--nl-white)!important;border-bottom:2px solid var(--nl-orange)!important;
+    background:#f5f7fa!important;color:#52647b!important;border-bottom:1px solid var(--nl-rule)!important;
   }
   html body.erp.erp-corp:not(.erp-hc) :is(.erp-table,.lh-tb,.bz-t,.hc-card table,.acx-card table,.ab-card table) thead th :is(button,a,small,span):not(.erp-badge,.badge,.chip,.tag) {
     color:inherit
   }
-  /* Filters that sit inside a navy table head are white boxes. */
+  /* Filters that sit inside a table head are white boxes. */
   html body.erp.erp-corp:not(.erp-hc) .erp-main table thead th :is(.lwb-cf-btn,.lwb-ms-btn,select,input),
   html body.erp.erp-corp:not(.erp-hc) .erp-main table thead th :is(.lwb-cf-btn,.lwb-ms-btn) * {color:var(--nl-ink)!important}
   html body.erp.erp-corp:not(.erp-hc) .erp-main:not(.fleet-live) .erp-table tbody tr:hover>td:not([style*="background"],.danger,.warn,.red,.green) {

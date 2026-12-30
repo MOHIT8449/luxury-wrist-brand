@@ -1,0 +1,34 @@
+/* One look for every table and report (Mohit, 30 Dec 2026). Rules: docs/page-design.md. Screen only: PDF, Excel and print stay as they are.
+   Loaded after lwb-space.css by erp-shell.js; lwb-tables.js adds the classes (lt-n number, lt-s status, lt-dot pill, lt-h in the menu).
+   High contrast mode and the Transport Board keep their own look. */
+@media screen{
+/* Heading: small, grey, uppercase, no dark band. */
+html body.erp.erp-corp:not(.erp-hc) .erp-main:not(.fleet-live) table:not(.pb,.pb-table) thead th:not(.red,.green,.danger,.warn,[style*="background"]){
+  background:#f5f7fa!important;color:#52647b!important;font-size:11.5px!important;font-weight:600!important;text-transform:uppercase!important;letter-spacing:.4px!important;border-bottom:1px solid #d9e1eb!important}
+/* One thin line between rows, no lines between columns. */
+html body.erp.erp-corp:not(.erp-hc) .erp-main:not(.fleet-live) table.lt :is(td,th){border-left:0!important;border-right:0!important}
+/* Status: small pill with a dot. */
+html body.erp .erp-main td.lt-s .lt-dot::before{content:"";display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:currentColor;vertical-align:middle;flex:none}
+/* Second-line actions in one ⋯ menu. */
+html body.erp .lt-h{display:none!important}
+html body.erp .lt-more{display:inline-grid!important;place-items:center;width:36px;min-width:36px!important;height:32px;min-height:32px!important;padding:0!important;margin:0;border:1px solid #d9e1eb!important;border-radius:10px!important;background:#fff!important;color:#52647b!important;cursor:pointer;vertical-align:middle}
+html body.erp .lt-more:is(:hover,[aria-expanded=true]){background:#f5f7fa!important;color:#102947!important}
+html body.erp .lt-more svg{width:20px;height:20px}
+.lt-menu{position:fixed;z-index:9000;min-width:176px;padding:8px;border:1px solid #d9e1eb;border-radius:14px;background:#fff;box-shadow:0 12px 32px #1029472e;animation:ltIn .16s ease-out}
+.lt-menu button{display:flex;align-items:center;width:100%;min-height:40px;padding:8px 12px;border:0;border-radius:8px;background:none;color:#102947;font:600 14px/1.3 Inter,Arial,sans-serif;text-align:left;cursor:pointer}
+.lt-menu button:is(:hover,:focus-visible){background:#f5f7fa;outline:0}
+.lt-menu button:focus-visible{box-shadow:inset 0 0 0 2px #ff6a13}
+.lt-menu button:disabled{opacity:.45;cursor:default}
+.lt-menu .lt-del{color:#b91c1c}
+.lt-menu .lt-del:not(:first-child){margin-top:8px;border-top:1px solid #e8edf3;border-radius:0 0 8px 8px}
+@keyframes ltIn{from{opacity:0}}
+/* Line icons inside the row buttons of the PO List. */
+html body.erp #ordersArea .act-row .btn>svg{width:16px;height:16px;flex:none;vertical-align:-3px}
+html body.erp #ordersArea .act-row .btn>svg+.lbl-long{margin-left:4px}
+}
+@media screen and (min-width:761px){
+/* Numbers and their headings on the right, all digits the same width. */
+html body.erp .erp-main :not(.erp-tcards)>table.lt>*>tr>:is(td,th).lt-n{text-align:right!important;font-variant-numeric:tabular-nums}
+}
+@media (pointer:coarse){html body.erp .lt-more{width:48px;height:48px}.lt-menu button{min-height:48px}}
+@media (prefers-reduced-motion:reduce){.lt-menu{animation:none}}
