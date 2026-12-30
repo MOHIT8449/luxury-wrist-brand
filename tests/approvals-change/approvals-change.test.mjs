@@ -52,3 +52,32 @@ for (const [name, width, height] of [['web', 1366, 800], ['phone', 390, 844]]) t
   assert.equal(d.length, 1); assert.deepEqual(d[0].params, {p_id: 'a', p_approve: true, p_reply: null});
   assert.deepEqual(errors, []); await ctx.close();
 });
+
+// Rate request tile (Mohit, 30 Dec 2026): Admin sees the lower rates asked by salesmen and decides them here.
+const ask = (id, o) => ({id, order_id: 'o-' + id, order_no: 'PO-' + id, party: 'SAMPLE STORE ' + id, sku: '4GM TEST PACK', qty: 60, rate: 898, fixed: 898, asked: 897, note: 'Other dealer gives 897',
+  status: 'PENDING', at: '2026-12-30T04:56:00Z', by: 'HEAD TWO', waits_for: null, can_change: true, ...o});
+const FXR = {...FX, rpc: {lwb_rate_ask_list: {data: [ask('1'), ask('2', {sku: '750ML TEST SODA', fixed: 335, asked: 325, qty: 10, by: 'SALESMAN ONE', note: 'Regular party'}), ask('3', {sku: '750ML TEST SODA', fixed: 335, asked: 330, qty: 25, by: 'SALESMAN TWO', note: 'Big order'}),
+  ask('old', {can_change: false}), ask('done', {status: 'APPROVED'}), ask('mine', {waits_for: 'HEAD ONE'})]}, lwb_rate_ask_decide: {data: {status: 'APPROVED'}}}};
+for (const [name, width, height] of [['web', 1366, 800], ['phone', 390, 844]]) test('Rate request tile · ' + name, async () => {
+  const ctx = await browser.newContext({viewport: {width, height}, deviceScaleFactor: process.env.SHOT ? 2 : 1, isMobile: width < 600, hasTouch: width < 600}), errors = [];
+  const fake = await readFile(new URL('tests/driver-office-ui/fake-supabase.js', root), 'utf8');
+  await ctx.route('**/*', r => {const u = new URL(r.request().url());
+    if (u.hostname !== '127.0.0.1' || u.pathname === '/whats-new.json') return r.abort();
+    if (u.pathname.startsWith('/vendor/supabase-js')) return r.fulfill({contentType: 'text/javascript', body: `window.__FX=${JSON.stringify(FXR)};\n${fake}`});
+    return r.continue()});
+  const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
+  await p.goto(base + 'approvals.html#rateask'); await p.waitForSelector('.ap-row[data-id="1"]', {timeout: 10000});
+  assert.equal(await p.locator('.ap-row').count(), 3);   // moved ahead, decided and my own request are not here
+  assert.equal(await p.locator('.ap-card[data-k="rateask"] .n').textContent(), '3');
+  const row = id => p.locator(`.ap-row[data-id="${id}"]`);
+  assert.match(await row('1').textContent(), /Asked ₹897.*Fixed ₹898.*Less −₹1\/cs.*Loss ₹60 \(60 cs\).*Other dealer gives 897.*By HEAD TWO/);
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scroll');
+  if (process.env.SHOT) {if (name === 'phone') await p.evaluate(() => window.scrollTo(0, document.querySelector('.ap-row').getBoundingClientRect().top + scrollY - 160)); await p.waitForTimeout(400); await p.screenshot({path: `${process.env.SHOT}/rate-request-${name}.png`})}
+  const decided = async n => {await p.waitForFunction(n => window.__CALLS.filter(c => c.name === 'lwb_rate_ask_decide').length === n, n); return p.evaluate(() => window.__CALLS.filter(c => c.name === 'lwb_rate_ask_decide').at(-1).params)};
+  const settle = async () => {await p.locator('.erp-dlg-back button').last().click(); await p.locator('.erp-dlg-back').waitFor({state: 'detached'})};
+  await row('1').locator('button', {hasText: 'Approve'}).click(); assert.deepEqual(await decided(1), {p_item: '1', p_ok: true, p_keep: true}); await settle();
+  await row('2').locator('select').selectOption('once'); await row('2').locator('button', {hasText: 'Approve'}).click(); assert.deepEqual(await decided(2), {p_item: '2', p_ok: true, p_keep: false}); await settle();
+  await row('3').locator('button', {hasText: 'Reject'}).click(); assert.match(await p.locator('.erp-dlg-back').textContent(), /The PO keeps ₹335/);
+  await p.locator('.erp-dlg-back button', {hasText: 'Reject'}).click(); assert.deepEqual(await decided(3), {p_item: '3', p_ok: false, p_keep: false});
+  assert.deepEqual(errors, []); await ctx.close();
+});

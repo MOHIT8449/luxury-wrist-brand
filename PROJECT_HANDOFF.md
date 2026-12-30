@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Approvals: Rate request box (30 Dec 2026)
+
+- Mohit: a lower rate asked by Vinas (Rajnigandha) did not reach him. That PO was never saved, so there was no request; and Admin had only a quiet bell, no place in Approvals.
+- `approvals.js` section `rateask` (Admin, Sales Head): waiting lines of `lwb_rate_ask_list`, decided with `lwb_rate_ask_decide`. "Party rate" (default: next orders too) or "Only this PO". Left out: POs that moved ahead (loaded / delivered) and my own request that waits for my head. No SQL change; siren and task still go only to the asker's Sales Head.
+- Counts in the Dashboard "Waiting approval" pill too. Bells `RATE_ASK` / `RATE_ASK_INFO` open `approvals.html#rateask`. Dashboard card: an act without `ask` but with `confirm` now asks to confirm, not for a reason.
+- `order-entry.html`: button "Add request", and the line says "goes when you save the PO" until it is saved (`askState`, `data-ask-saved`); "sent" only for a saved request.
+- Tests: `tests/approvals-change`, `tests/rate-ask-keep`.
+
 ## Owner Control and Admin popups (29 Dec 2026)
 
 - Mohit: one page to see and work everything (sales, purchase, returns, ledger, outstanding, money in hand, expenses), and popups only for a new purchase vehicle, a new order, cash in / out and expense. Design approved by him in web view.
