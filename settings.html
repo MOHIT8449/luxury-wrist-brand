@@ -10,19 +10,20 @@
   <script src="erp-shell.js?v=20261219od"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
-    .set-head h1{font-size:21px;font-weight:600;margin:0 0 4px}
-    .set-head p{margin:0 0 16px;color:var(--erp-muted);font-size:13px}
-    .set-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-    .set-card{display:flex;gap:16px;background:#fff;border:1px solid var(--erp-line);border-radius:10px;padding:22px 22px 18px;text-decoration:none;color:var(--erp-ink);transition:box-shadow .15s,border-color .15s}
-    .set-card:hover{border-color:#e5c3ca;box-shadow:0 6px 18px rgba(16,41,71,.08)}
-    .set-ic{width:46px;height:46px;border-radius:10px;background:#f3f4f6;display:grid;place-items:center;flex:none;color:#3b4652}
-    .set-card:hover .set-ic{background:var(--erp-red-soft);color:var(--erp-red)}
-    .set-ic svg{width:22px;height:22px}
-    .set-card b{display:block;font-size:15.5px;font-weight:600}
-    .set-card small{display:block;color:var(--erp-muted);font-size:13px;margin-top:5px;line-height:1.4}
-    .set-card .view{display:inline-flex;align-items:center;gap:4px;margin-top:16px;color:var(--erp-red);font-weight:600;font-size:13.5px}
-    @media(max-width:1200px){.set-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:700px){.set-grid{grid-template-columns:1fr;gap:10px}.set-card{padding:16px}}
+    /* Titled groups of rows (Mohit, 30 Dec 2026; docs/page-design.md > Settings) */
+    .set-head{padding-bottom:16px}.set-head h1{margin:0 0 4px!important}.set-head p{margin:0!important;color:#64748b;font-size:13px}
+    .set-wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;align-items:start}
+    .set-g h2{margin:0 0 8px;padding:0 16px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b}
+    .set-l{background:#fff;border:1px solid #dbe3ec;border-radius:16px;overflow:hidden}
+    .set-r{display:flex;align-items:center;gap:16px;min-height:64px;padding:8px 16px;text-decoration:none;color:#102947;transition:background .15s}
+    .set-r+.set-r{border-top:1px solid #e6ebf1}
+    .set-r:hover{background:#f5f7fa}.set-r:focus-visible{outline:2px solid #ff6a13;outline-offset:-2px;border-radius:12px}
+    .set-r>svg{width:24px;height:24px;flex:none;color:#64748b;stroke-width:1.8}
+    .set-r .t{flex:1;min-width:0}.set-r b{display:block;font-size:15px;font-weight:600}
+    .set-r small{display:block;margin-top:2px;color:#64748b;font-size:13px;line-height:1.35}
+    .set-r .v{color:#64748b;font-size:18px;line-height:1;flex:none}
+    .set-g.danger{grid-column:1/-1}.set-g.danger h2,.set-g.danger b,.set-g.danger .set-r>svg{color:#b71c1c}.set-g.danger .set-l{border-color:#f0c4c4}.set-g.danger .set-r:hover{background:#fdf3f3}
+    @media(max-width:900px){.set-wrap{grid-template-columns:minmax(0,1fr)}}
     [hidden]{display:none!important}
   </style>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v10">
@@ -31,7 +32,7 @@
   <div id="loading" class="status">Checking account access...</div>
   <main id="page" class="erp-main" hidden>
     <div class="set-head"><h1>Settings</h1><p>Users, masters and stock setup for the ERP.</p></div>
-    <div class="set-grid" id="grid"></div>
+    <div class="set-wrap" id="grid"></div>
   </main>
   <script>
     const client=supabase.createClient("https://qstgwhbgbznxemajtave.supabase.co","sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o");
@@ -45,38 +46,44 @@
       return {user:session.user,role,realRole,name:p.full_name||session.user.email};
     }
 
+    const GROUPS=[["acc","Account and security"],["biz","Business masters"],["ops","Operations"],["sys","System and maintenance"],["risk","Danger zone"]];
     const CARDS=[
-      {t:"Login & Security",d:"Your MPIN and fingerprint login on this phone",h:"#security",i:"lock",r:"manager",act:"security"},
-      {t:"Manage Users",d:"Add users, assign ERP roles, driver mobile and active status",h:"users.html",i:"users",r:"admin"},
-      {t:"Customer / Party Master",d:"Party names, billing and contact details",h:"customer-master.html",i:"book",r:"admin manager"},
-      {t:"SKU Master",d:"Products, packing, case rate and weight",h:"sku-master.html",i:"tag",r:"admin manager"},
-      {t:"Supplier Master",d:"Supplier records for goods inward",h:"supplier-master.html",i:"factory",r:"admin manager"},
-      {t:"Goods Inward",d:"Purchase and stock received at warehouse",h:"goods-inward.html",i:"inbox",r:"admin manager"},
-      {t:"Rate & Scheme",d:"Company GR, MEPD, OMS, QPS, ROI, slab rate and scheme ledger",h:"rates.html",i:"tag",r:"admin manager"},
-      {t:"Order History Days",d:"How many days after delivery each role still sees an order",h:"order-history-days.html",i:"note",r:"admin"},
-      {t:"Opening Stock",d:"Starting stock quantity for each SKU",h:"opening-stock.html",i:"box",r:"admin"},
-      {t:"Opening Balance",d:"Party opening balance in Party Ledger",h:"party-ledger.html#openingPanel",i:"cash",r:"admin"},
-      {t:"Brand Data Reset",d:"Remove one brand's POs, payments, purchase and stock till today to start fresh",h:"brand-reset.html",i:"lock",r:"admin"},
-      {t:"Accounts Fresh Start",d:"Remove all Accounts Dashboard entries till today and enter new opening cash and bank balances",h:"accounts-reset.html",i:"lock",r:"admin"},
-      {t:"Daily Backup",d:"Nightly copy of all data and photos, kept outside Supabase. Last backup status and how to restore",h:"backups.html",i:"lock",r:"admin"},
-      {t:"Mobile Demo",d:"See any role's phone app (Godown Manager, Salesman, Driver…) on the PC and try entries: all dummy, nothing is saved",h:"mobile-demo.html",i:"users",r:"admin"},
-      {t:"System Test Report",d:"Nightly robot test of cash, stock, role access and security, with the reason for every failure",h:"system-test.html",i:"check",r:"admin"},
-      {t:"Supabase Logins",d:"Create a new login email and password",h:"https://supabase.com/dashboard/project/qstgwhbgbznxemajtave/auth/users",i:"lock",r:"admin",ext:true}
+      {g:"acc",t:"Login & Security",d:"Your MPIN and fingerprint login on this phone",h:"#security",i:"lock",r:"manager",act:"security"},
+      {g:"acc",t:"Manage Users",d:"Add users, assign ERP roles, driver mobile and active status",h:"users.html",i:"users",r:"admin"},
+      {g:"biz",t:"Customer / Party Master",d:"Party names, billing and contact details",h:"customer-master.html",i:"book",r:"admin manager"},
+      {g:"biz",t:"SKU Master",d:"Products, packing, case rate and weight",h:"sku-master.html",i:"tag",r:"admin manager"},
+      {g:"biz",t:"Supplier Master",d:"Supplier records for goods inward",h:"supplier-master.html",i:"factory",r:"admin manager"},
+      {g:"ops",t:"Goods Inward",d:"Purchase and stock received at warehouse",h:"goods-inward.html",i:"inbox",r:"admin manager"},
+      {g:"biz",t:"Rate & Scheme",d:"Company GR, MEPD, OMS, QPS, ROI, slab rate and scheme ledger",h:"rates.html",i:"tag",r:"admin manager"},
+      {g:"ops",t:"Order History Days",d:"How many days after delivery each role still sees an order",h:"order-history-days.html",i:"note",r:"admin"},
+      {g:"ops",t:"Opening Stock",d:"Starting stock quantity for each SKU",h:"opening-stock.html",i:"box",r:"admin"},
+      {g:"ops",t:"Opening Balance",d:"Party opening balance in Party Ledger",h:"party-ledger.html#openingPanel",i:"cash",r:"admin"},
+      {g:"risk",t:"Brand Data Reset",d:"Remove one brand's POs, payments, purchase and stock till today to start fresh",h:"brand-reset.html",i:"lock",r:"admin"},
+      {g:"risk",t:"Accounts Fresh Start",d:"Remove all Accounts Dashboard entries till today and enter new opening cash and bank balances",h:"accounts-reset.html",i:"lock",r:"admin"},
+      {g:"sys",t:"Daily Backup",d:"Nightly copy of all data and photos, kept outside Supabase. Last backup status and how to restore",h:"backups.html",i:"lock",r:"admin"},
+      {g:"sys",t:"Mobile Demo",d:"See any role's phone app (Godown Manager, Salesman, Driver…) on the PC and try entries: all dummy, nothing is saved",h:"mobile-demo.html",i:"users",r:"admin"},
+      {g:"sys",t:"System Test Report",d:"Nightly robot test of cash, stock, role access and security, with the reason for every failure",h:"system-test.html",i:"check",r:"admin"},
+      {g:"acc",t:"Supabase Logins",d:"Create a new login email and password",h:"https://supabase.com/dashboard/project/qstgwhbgbznxemajtave/auth/users",i:"lock",r:"admin",ext:true}
     ];
     (async()=>{
       const me=await start(["admin","manager"]);if(!me)return;
       ERPShell.mount({role:me.realRole||me.role,name:me.name,onLogout:logout,group:"",title:"Settings"});
       const grid=document.getElementById("grid");
-      CARDS.filter(c=>c.r.split(" ").includes(me.role)&&(c.act!=="security"||ERPShell.isApp())).forEach(c=>{
-        const a=document.createElement("a");a.className="set-card";a.href=c.h;
-        if(c.ext){a.target="_blank";a.rel="noopener noreferrer"}
-        if(c.act==="security")a.addEventListener("click",e=>{e.preventDefault();ERPShell.security()});
-        const ic=document.createElement("span");ic.className="set-ic";ic.innerHTML=ERPShell.icon(c.i);
-        const box=document.createElement("span");
-        const b=document.createElement("b");b.textContent=c.t;
-        const s=document.createElement("small");s.textContent=c.d;
-        const v=document.createElement("span");v.className="view";v.textContent=(c.ext?"Open ↗":"View ›");
-        box.append(b,s,v);a.append(ic,box);grid.appendChild(a);
+      const mine=CARDS.filter(c=>c.r.split(" ").includes(me.role)&&(c.act!=="security"||ERPShell.isApp()));
+      GROUPS.forEach(([key,title])=>{
+        const rows=mine.filter(c=>c.g===key);if(!rows.length)return;
+        const sec=document.createElement("section"),h=document.createElement("h2"),list=document.createElement("div");
+        sec.className="set-g"+(key==="risk"?" danger":"");h.id="g-"+key;h.textContent=title;sec.setAttribute("aria-labelledby",h.id);list.className="set-l";
+        rows.forEach(c=>{
+          const a=document.createElement("a");a.className="set-r";a.href=c.h;
+          if(c.ext){a.target="_blank";a.rel="noopener noreferrer"}
+          if(c.act==="security")a.addEventListener("click",e=>{e.preventDefault();ERPShell.security()});
+          a.innerHTML=ERPShell.icon(c.i);
+          const t=document.createElement("span"),b=document.createElement("b"),s=document.createElement("small"),v=document.createElement("span");
+          t.className="t";b.textContent=c.t;s.textContent=c.d;v.className="v";v.textContent=c.ext?"↗":"›";v.setAttribute("aria-hidden","true");
+          t.append(b,s);a.append(t,v);list.append(a);
+        });
+        sec.append(h,list);grid.append(sec);
       });
       document.getElementById("loading").hidden=true;document.getElementById("page").hidden=false;
     })();

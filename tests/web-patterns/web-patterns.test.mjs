@@ -78,7 +78,7 @@ test("names on icons: mouse over on a computer; press and hold on a phone does n
 });
 test("Track PO opens on the right, the list stays in view; Esc closes",o,async()=>{
   const p=await open(b,s.url,"warehouse-orders.html",{role:"admin"});await p.waitForFunction(()=>typeof orders!=="undefined"&&orders.length>5);await p.evaluate(()=>pickStatusFilter("all"));await p.waitForSelector(".po-row");
-  await p.locator(".btn-track").first().click();await p.waitForTimeout(400);
+  await p.locator(".lt-more").first().click();await p.locator(".lt-menu button",{hasText:"Track"}).click();await p.waitForTimeout(400);
   const r=await p.locator("#trackModal .track-card").boundingBox();assert.ok(Math.abs(r.x+r.width-1366)<2&&r.x>700&&Math.abs(r.height-800)<3,JSON.stringify(r));
   await p.keyboard.press("Escape");await p.waitForTimeout(200);assert.equal(await p.isVisible("#trackModal"),false);
 });

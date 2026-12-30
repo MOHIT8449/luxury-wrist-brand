@@ -2,6 +2,13 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Settings in groups, one table look (30 Dec 2026, Mohit: two reference videos)
+
+- `settings.html`: titled groups of rows (Account and security, Business masters, Operations, System and maintenance, Danger zone last in red). Same links, same rights.
+- `lwb-tables.css` + `lwb-tables.js` (every ERP page, from `erp-shell.js`): small grey headings (the navy band in `lwb-neon.css` is gone), thin row lines, no column lines, number columns and their headings right (found from the values; codes, dates, mobile and invoice numbers stay left), dot in the pill of a Status column.
+- ⋯ menu: a cell with three or more buttons keeps the daily one and moves View / Edit / Print / Download / Delete in the menu; an item presses the page's own button. `data-lt2="Name"` puts a button there by choice (PO List on a computer: Track, Copy image, Pallet). `data-lt-off` on a table leaves it alone.
+- PO List row buttons use line icons (`rowIc`). Print, PDF and Excel are not touched. No SQL. Test: `tests/tables`.
+
 ## Phone design in the real ERP (30 Dec 2026, Mohit: approved preview)
 
 - `lwb-phone.js` + `lwb-phone.css` (760 px and less, loaded on every page by `erp-shell.js`; a computer never applies them). Rules for all pages: `docs/page-design.md`, named in `CLAUDE.md`.
