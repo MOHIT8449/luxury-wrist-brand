@@ -47,8 +47,9 @@
     if(!o.force&&Date.now()-last<5*60e3)return;
     try{if(Date.now()<Number(localStorage.getItem(LATER)||0)&&!o.force)return}catch(e){}
     last=Date.now();
-    const {data,error}=await db.from('lwb_tasks').select(COLS).eq('assigned_to',o.uid).eq('status','OPEN').like('auto_key','VEHICLE_QUERY:%').order('id',{ascending:true}).limit(20);
-    if(error||!data||!data.length||up)return;
+    const {data:rows,error}=await db.from('lwb_tasks').select(COLS).eq('assigned_to',o.uid).eq('status','OPEN').like('auto_key','VEHICLE_QUERY:%').order('id',{ascending:true}).limit(20);
+    const data=(rows||[]).filter(t=>t.auto_data&&(t.auto_data.q||[]).length); // nothing to show = no popup
+    if(error||!data.length||up)return;
     for(let i=0;i<data.length;i++)if(!await box(db,data[i],{...o,popup:true,no:i+1,of:data.length})){last=0;try{localStorage.setItem(LATER,String(Date.now()+WAIT))}catch(e){}return}
   }
   async function open(db,id,o){
