@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Unloading: one list, and a vehicle with a query becomes a task (30 Dec 2026)
+
+- Mohit: one page showed the unloading, the other did not. Reason: Unloading listed vehicles of two days, Gate Pass > Purchase listed unchecked bills of 15 days. Both now read `lwb_unload_board()` and draw with `LWBUnload.html` (`unload.js`). Unloaded vehicles stay 7 days; older unchecked bills are in a closed fold on Gate Pass.
+- `lwb_vehicle_query_setup.sql`: query = damage / gasless / short of the vehicle check, Gate Pass mismatch, a plate that fits no bill. One task per vehicle visit (`auto_key` `VEHICLE_QUERY:U<unload>` or `B<bill>`), to the Sales Head who made the bill, else the one with the most purchase bills, else Admin. Deferred triggers on `lwb_purchase_checks`, `lwb_gate_log`, `lwb_unload`; an error there only warns. The same goods never make a second task; reports older than 3 days make none.
+- `vehicle-query.js`: popup for the Sales Head on every page until an update is written; Later = 30 minutes. "Save update" = in progress, "Settled" = done. A note is needed.
+- NOTE: `lwb_unload_board` is now defined in this file. If `lwb_unload_setup.sql` is applied again, apply this file after it.
+- Tests: `tests/unload`.
+
 ## Approvals: Rate request box (30 Dec 2026)
 
 - Mohit: a lower rate asked by Vinas (Rajnigandha) did not reach him. That PO was never saved, so there was no request; and Admin had only a quiet bell, no place in Approvals.

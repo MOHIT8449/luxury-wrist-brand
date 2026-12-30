@@ -1,5 +1,6 @@
 /* LUXURY WRIST BRAND ERP — Start unloading and damaged plates (unload.js). Mohit, 29 Dec 2026. Needs lwb_unload_setup.sql.
  *
+ *   LWBUnload.html(vehicles,{act,mis,role}) / .press(button,vehicles,{client,role,onDone})  -> the same list on Gate Pass > Purchase.
  *   LWBUnload.open({client, role, vehicle, onDone})  -> popup: vehicles to unload; with vehicle it opens that one.
  * One vehicle: Start unloading -> No damage / Damage -> for damage: Scan sticker (plate-scan.js) or No sticker, type,
  * cases, PCS, plate after plate (same item, type and batch = one line) -> photo of the damaged goods, once, at the end
@@ -8,7 +9,7 @@
  */
 (function(){
   'use strict';
-  const V='20261229y',TYPES=[['DAMAGE','Damage','Leakage / Breakage'],['GASLESS','Gasless',''],['SHORTAGE','Short','']],TL={DAMAGE:'Damage',GASLESS:'Gasless',SHORTAGE:'Short'};
+  const V='20261230a',TYPES=[['DAMAGE','Damage','Leakage / Breakage'],['GASLESS','Gasless',''],['SHORTAGE','Short','']],TL={DAMAGE:'Damage',GASLESS:'Gasless',SHORTAGE:'Short'};
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num=v=>Number(v||0),tm=t=>t?new Date(t).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'}).toUpperCase():'';
   const dmy=d=>d?String(d).slice(8,10)+'/'+String(d).slice(5,7)+'/'+String(d).slice(0,4):'';
@@ -21,29 +22,43 @@
 .ul-b{flex:1;overflow:auto;padding:10px 12px 16px}.ul-c{background:#fff;border:1px solid #dbe2ea;border-radius:11px;padding:10px 12px;margin-bottom:8px}.ul-c.live{border-color:#ff6a13;border-width:2px}
 .ul-r{display:flex;align-items:center;gap:10px}.ul-r>div{flex:1;min-width:0}.ul-r b{font-size:16px;font-weight:800}.ul-c small{display:block;color:#54677e;font-size:12.5px;overflow-wrap:anywhere}
 .ul-p{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:700;background:#e8eef5;color:#102947;white-space:nowrap}.ul-p.g{background:#d3f0df;color:#0b5a31}.ul-p.a{background:#ffe9da;color:#8a3500}.ul-p.r{background:#fde2e0;color:#9e1528}
-.ul-d button.n{min-height:46px;border-radius:10px;border:1.5px solid #c6d0db;background:#fff;color:#102947;font:inherit;font-weight:800;padding:0 14px;cursor:pointer;white-space:nowrap}.ul-d button.o{background:#ff6a13;border-color:#ff6a13}.ul-d button.k{background:#13824a;border-color:#13824a;color:#fff}.ul-d button.s{min-height:38px;padding:0 10px;font-size:13.5px}.ul-d button:disabled{opacity:.5;cursor:wait}
+:is(.ul-d,.ul-i) button.n{min-height:46px;border-radius:10px;border:1.5px solid #c6d0db;background:#fff;color:#102947;font:inherit;font-weight:800;padding:0 14px;cursor:pointer;white-space:nowrap}:is(.ul-d,.ul-i) button.o{background:#ff6a13;border-color:#ff6a13}:is(.ul-d,.ul-i) button.k{background:#13824a;border-color:#13824a;color:#fff}:is(.ul-d,.ul-i) button.s{min-height:38px;padding:0 10px;font-size:13.5px}:is(.ul-d,.ul-i) button:disabled{opacity:.5;cursor:wait}
 .ul-2{display:flex;gap:8px;margin-top:8px}.ul-2 button{flex:1;min-width:0}.ul-q{font-size:17px;font-weight:800;margin:2px 0 4px}.ul-2 button.on.k{background:#13824a}.ul-2 button.big{min-height:60px;font-size:17px}.ul-2 .bad{background:#fde2e0!important;border-color:#e0928c!important;color:#9e1528!important}.ul-2 .good{background:#d3f0df!important;border-color:#8fcfac!important;color:#0b5a31!important}
 .ul-t{font-weight:800;color:#54677e;font-size:12.5px;text-transform:uppercase;letter-spacing:.3px;margin:12px 0 6px}.ul-e{color:#b3261e;font-weight:700;font-size:13.5px;margin-top:8px}.ul-e:empty{display:none}.ul-m{color:#54677e;font-size:13px}
 .ul-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ul-g label{display:grid;gap:4px;font-size:12.5px;font-weight:700;color:#3b4c61;min-width:0}.ul-g .w{grid-column:1/-1}.ul-g input,.ul-g select{font:inherit;font-size:16px;font-weight:700;color:#102947;height:46px;padding:0 10px;border:1.5px solid #c6d0db;border-radius:9px;width:100%;min-width:0;background:#fff}.ul-g .up{text-transform:uppercase}.ul-g .q{font-size:22px;text-align:center;border-color:#ff6a13}
 .ul-ty{display:flex;gap:6px}.ul-ty button{flex:1;min-width:0;min-height:50px;border-radius:10px;border:1.5px solid #c6d0db;background:#fff;color:#102947;font:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:2px 4px;line-height:1.15}.ul-ty button.on{background:#fde2e0;border-color:#c8102e;color:#9e1528}.ul-ty small{font-weight:600;font-size:11px;color:inherit}
-.ul-f{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dbe2ea}.ul-f button{flex:1;min-width:0;min-height:52px;font-size:16px}.ul-f button.th{flex:0 0 auto}`;
+.ul-f{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dbe2ea}.ul-f button{flex:1;min-width:0;min-height:52px;font-size:16px}.ul-f button.th{flex:0 0 auto}
+.ul-qq,.ul-tk{display:flex;align-items:center;gap:10px;margin-top:6px;padding-top:6px;border-top:1px solid #edf0f3}.ul-qq>div,.ul-tk>div{flex:1;min-width:0;overflow-wrap:anywhere}.ul-qq b{font-size:14px;font-weight:800}.ul-qq>b{flex:none;font-size:15.5px;color:#9e1528}.ul-tk b{font-size:13px}.ul-k{border:0;background:none;padding:6px 4px;margin:-6px 0;color:#235695;font:inherit;font-weight:700;cursor:pointer}
+.ul-i{color:#102947;font-size:15px;line-height:1.4}.ul-i .ul-w{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:8px;align-items:start}.ul-i .ul-c{margin:0;min-width:0}`;
   const shotJs=()=>js('shot.js?v=20261229x',()=>!!window.LWBShot);
   const js=(src,ok)=>ok()?Promise.resolve():new Promise((y,n)=>{const s=document.createElement('script');s.src=src;s.onload=y;s.onerror=()=>n(Error('Could not load. Check the internet and try again.'));document.head.append(s)});
   let C,O,D,B,cur=null,F=null,E=[],busy=false,el; // E: photos of the damaged goods, sent with the report
   const rpc=async(f,a)=>{const r=await C.rpc(f,a);if(r.error)throw Error(/lwb_unload_/.test(r.error.message)&&/find|exist|schema cache/i.test(r.error.message)?'Unloading is being set up. Try again in a few minutes.':r.error.message);return r.data};
   const inv=v=>[...new Set([...v.invs,...v.bills.map(b=>b.inv)])];
-  const vis=()=>B.vehicles.find(v=>cur&&v.veh===cur.veh&&(v.unload?v.unload.id:null)===cur.id);
+  const vis=()=>B.vehicles.find(v=>cur&&!v.chk&&v.veh===cur.veh&&(v.unload?v.unload.id:null)===cur.id);
   const sku=id=>B.skus.find(s=>s.id===id)||{};
   const noPh=()=>{E.forEach(x=>URL.revokeObjectURL(x.url));E=[]};
   const pick=v=>{noPh();cur=v?{veh:v.veh,id:v.unload?v.unload.id:null}:null;F=null};
 
-  function list(){
-    const row=v=>{const u=v.unload,n=u?u.plates.length:0,st=!u?'':u.end?'<span class="ul-p '+(u.damage?'r':'g')+'">'+(u.damage?n+' plate'+(n===1?'':'s')+' damaged':'✓ No damage')+'</span>':'<span class="ul-p a">Unloading since '+tm(u.at)+'</span>';
-      return '<div class="ul-c'+(u&&!u.end?' live':'')+'"><div class="ul-r"><div><b>'+esc(plate(v.veh))+'</b> '+st+'<small>'+esc(['Came '+when(v.at),v.driver,inv(v).length?'Inv '+inv(v).join(', '):''].filter(Boolean).join(' · '))+'</small></div>'+
-        '<button type="button" class="n '+(u?(u.end?'s':''):'o')+'" data-u="'+(u?'see':'start')+'" data-v="'+B.vehicles.indexOf(v)+'">'+(!u?'▶ Start unloading':u.end?'Open':'Continue')+'</button></div></div>'};
-    const sec=(t,l)=>l.length?'<div class="ul-t">'+t+' · '+l.length+'</div>'+l.map(row).join(''):'';
-    const L=B.vehicles;return [ 'Unloading','Purchase vehicles of today and yesterday',(L.length?sec('Unloading now',L.filter(v=>v.unload&&!v.unload.end))+sec('To unload',L.filter(v=>!v.unload))+sec('Finished',L.filter(v=>v.unload&&v.unload.end)):'<div class="ul-c ul-m">No purchase vehicle to unload. The vehicle comes here after + Add purchase or its purchase bill.</div>'),''];
+  // One vehicle of the one list (Mohit, 30 Dec 2026): the same card in this popup and on Gate Pass > Purchase.
+  const TS={OPEN:['a','Waiting for update'],IN_PROGRESS:['','Update given'],DONE:['g','✓ Settled']};
+  function card(v,i,o){
+    const u=v.unload,c=v.chk,q=v.query||[],t=v.task,p=(k,x)=>'<span class="ul-p '+k+'">'+x+'</span>',open=u&&u.end&&v.bills.some(b=>!b.checked),n=u?u.plates.length:0;
+    const st=c?(q.length?p('r','⚠ '+[...new Set(q.map(x=>x.what))].join(', ')):p('g','✓ No damage')):!u?p('','Not started'):!u.end?p('a','Unloading since '+tm(u.at)):(q.length?p('r','⚠ '+[...new Set(q.map(x=>x.what))].join(', ')):u.damage?p('r',n+' plate'+(n===1?'':'s')+' damaged'):p('g','✓ No damage'))+(open?' '+p('a','Report not complete'):'');
+    const bill=b=>'<small data-bill="'+esc(b.id)+'"><b style="font-size:12.5px;color:#102947">'+esc(b.inv)+'</b> · '+esc(b.sup||'')+(num(b.cs)?' · '+num(b.cs).toLocaleString('en-IN')+' cs':'')+(o.mis?' <button type="button" class="ul-k" data-a="mis">＋ Mismatch</button>':'')+'</small>',
+      none=v.invs.filter(x=>!v.bills.some(b=>String(b.inv).trim().toUpperCase()===String(x).trim().toUpperCase()));
+    return '<div class="ul-c'+(u&&!u.end?' live':'')+'"><div class="ul-r"><div><b>'+esc(plate(v.veh))+'</b> '+st+'<small>'+esc([c?'Checked '+when(c.at)+' by '+(c.by||''):u&&u.end?'Unloaded '+when(u.end)+' by '+(u.by||''):'Came '+when(v.at),v.driver].filter(Boolean).join(' · '))+'</small></div>'+
+      (c?(o.mis?'<span data-bill="'+esc(v.bills[0].id)+'"><button type="button" class="n s" data-a="pcheck">Change</button></span>':''):o.act?'<button type="button" class="n '+(u?(u.end?'s':''):'o')+'" data-u="'+(u?'see':'start')+'" data-v="'+i+'">'+(!u?'▶ Start unloading':u.end?'Open':'Continue')+'</button>':'')+'</div>'+
+      v.bills.map(bill).join('')+(none.length||!v.bills.length?'<small>'+(none.length?'Inv '+esc(none.join(', '))+' · ':'')+'<span style="color:#8a3500;font-weight:700">Bill pending</span></small>':'')+
+      q.map(x=>'<div class="ul-qq"><div><b>'+esc(x.item)+'</b><small>'+esc([x.what,x.batch?'Batch '+x.batch:'',x.note].filter(Boolean).join(' · '))+'</small></div><b>'+esc(x.qty)+'</b></div>').join('')+
+      (t&&TS[t.status]?'<div class="ul-tk"><div>'+p(TS[t.status][0],TS[t.status][1])+' <b>'+esc(t.to)+'</b>'+(t.note&&t.note.t?'<small>'+esc(t.note.t)+' · '+esc(t.note.by)+' '+esc(when(t.note.at))+'</small>':'')+'</div>'+(t.status!=='DONE'&&(t.mine||O&&O.role==='admin'||o.role==='admin')?'<button type="button" class="n s" data-u="upd" data-t="'+t.id+'">Give update</button>':'')+'</div>':'')+'</div>';
   }
+  function sections(L,o){
+    const over=v=>v.chk||v.unload&&v.unload.end,draw=l=>'<div class="ul-w">'+l.map(v=>card(v,L.indexOf(v),o)).join('')+'</div>',
+      sec=(t,f)=>{const l=L.filter(f);return l.length?'<div class="ul-t">'+t+' · '+l.length+'</div>'+draw(l.slice(0,8))+(l.length>8?'<details><summary class="ul-t">Show '+(l.length-8)+' more</summary>'+draw(l.slice(8))+'</details>':''):''};
+    return sec('Unloading now',v=>v.unload&&!v.unload.end)+sec('To unload',v=>!v.unload&&!v.chk)+sec('Unloaded with a query',v=>over(v)&&(v.query||[]).length)+sec('Unloaded, no damage',v=>over(v)&&!(v.query||[]).length);
+  }
+  function list(){return ['Unloading','To unload, and unloaded in the last 7 days',sections(B.vehicles,{act:true})||'<div class="ul-c ul-m">No purchase vehicle now.</div>','']}
   // Same item, type and batch = one line; its plates can still be changed one by one.
   function groups(u){const m=new Map();for(const p of u.plates){const k=[p.sku,p.issue,p.batch||''].join('|');if(!m.has(k))m.set(k,[]);m.get(k).push(p)}return [...m.values()]}
   const inBill=(v,p)=>v.bills.some(b=>b.skus.includes(p.sku));
@@ -126,6 +141,7 @@
     if(a==='back'){if(F)F=null;else{noPh();cur=null}return draw()}
     if(busy)return;busy=true;const er=t=>{const e=el.querySelector('.ul-e');if(e)e.textContent=t;else toast(t,'error')};
     try{
+      if(a==='upd')return await update(b.dataset.t,async()=>{await load();draw()});
       if(a==='see')pick(B.vehicles[b.dataset.v]);
       else if(a==='start'){const x=B.vehicles[b.dataset.v];b.disabled=true;const id=await rpc('lwb_unload_start',{p_vehicle:x.veh});cur={veh:x.veh,id};await load()}
       else if(a==='no'||a==='yes'){if(a==='yes')js('plate-scan.js?v='+V,()=>!!window.LWBPlateScan).then(()=>LWBPlateScan.reader()).catch(()=>{});// the reader loads while the next screen is read
@@ -141,17 +157,22 @@
       draw();
     }catch(e){b.disabled=false;er(e.message||String(e))}finally{busy=false}
   }
+  const css=()=>{if(!document.getElementById('ulCss')){const s=document.createElement('style');s.id='ulCss';s.textContent=CSS;document.head.append(s)}};
+  async function update(id,done){await js('vehicle-query.js?v=20261230a',()=>!!window.LWBVehicleQuery);await LWBVehicleQuery.open(C,num(id),{onDone:done})}
+  // Gate Pass > Purchase: the same list on the page. A press opens the vehicle here.
+  function html(L,o){css();const h=sections(L,o);return h?'<div class="ul-i">'+h+'</div>':''}
+  async function press(b,L,o){const v=L[b.dataset.v];C=o.client;if(b.dataset.u==='upd')return update(b.dataset.t,o.onDone);return open({...o,vehicle:v.veh,id:v.unload?v.unload.id:null,start:b.dataset.u==='start'})}
   async function open(o){
     C=o.client;O=o;B=null;F=null;noPh();cur=null;busy=false;
-    if(!document.getElementById('ulCss')){const s=document.createElement('style');s.id='ulCss';s.textContent=CSS;document.head.append(s)}
+    css();
     if(!el||!el.isConnected){el=document.createElement('dialog');el.className='ul-d';document.body.append(el);
       el.addEventListener('click',e=>{if(e.target===el)return F?0:el.close();const t=e.target.closest('[data-ty]'),b=e.target.closest('[data-u]');const px=e.target.closest('[data-phx]');if(px){if(busy)return;const x=E.splice(px.dataset.phx,1)[0];URL.revokeObjectURL(x.url);return draw()}if(t){grab();F.issue=t.dataset.ty;draw()}else if(b)act(b)});
       el.addEventListener('input',()=>{const e=el.querySelector('.ul-e');if(e)e.textContent=''});
       el.addEventListener('change',e=>{if(e.target.dataset.f==='sku'){grab();const k=sku(F.sku).k;if(k&&!F.pcases)F.pcases=String(k);draw()}});
       el.addEventListener('cancel',e=>{if(F){e.preventDefault();F=null;draw()}});el.addEventListener('close',()=>{if(O.onDone)O.onDone()})}
     draw();if(!el.open)el.showModal();
-    try{await load();if(o.vehicle){const k=String(o.vehicle).toUpperCase().replace(/[^A-Z0-9]/g,'');pick(B.vehicles.find(v=>v.veh===k))}draw()}
+    try{await load();if(o.vehicle){const k=String(o.vehicle).toUpperCase().replace(/[^A-Z0-9]/g,'');const L=B.vehicles.filter(v=>v.veh===k&&!v.chk),v='id' in o?L.find(v=>(v.unload?v.unload.id:null)===o.id):L[0];pick(v);if(v&&!v.unload&&o.start){draw();const b=el.querySelector('[data-u=start]');if(b)return act(b)}}draw()}
     catch(e){el.querySelector('.ul-b').innerHTML='<div class="ul-c ul-e">'+esc(e.message)+'</div>'}
   }
-  window.LWBUnload={open};
+  window.LWBUnload={open,html,press};
 })();
