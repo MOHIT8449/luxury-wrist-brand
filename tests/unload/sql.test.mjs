@@ -59,13 +59,16 @@ CREATE FUNCTION public.lwb_gate_role(p uuid) RETURNS text LANGUAGE sql AS $$ SEL
 CREATE FUNCTION public.lwb_gate_name(p uuid) RETURNS text LANGUAGE sql AS $$ SELECT full_name FROM public.user_profiles WHERE id=p $$;
 CREATE FUNCTION public.lwb_gate_is_holder(p uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT p='${ids.godown}'::uuid $$;
 CREATE FUNCTION public.lwb_gate_add_log(k text,t text,v text,o uuid[],i uuid,d jsonb,n text) RETURNS bigint LANGUAGE sql AS $$ SELECT 1::bigint $$;
-CREATE TABLE public.lwb_gate_log(id bigint,note text);
+CREATE TABLE public.lwb_gate_log(id bigserial,note text,kind text,inward_id uuid,detail jsonb,at timestamptz default now());
 CREATE FUNCTION public.lwb_gate_bell(u uuid[],k text,t text,m text,rt text,ri text) RETURNS void LANGUAGE sql AS $$ SELECT $$;
 CREATE FUNCTION public.lwb_gate_tablet_live(p uuid) RETURNS text LANGUAGE sql AS $$ SELECT 'ok' $$;`);
 await db.exec(await file('lwb_gate_purchase_in_setup.sql'));
 await db.exec((await file('lwb_gate_tablet_setup.sql')).match(/CREATE OR REPLACE FUNCTION public\.lwb_gate_tablet_gate[\s\S]*?\$fn\$;/)[0]);
 const un=await file('lwb_unload_setup.sql');await db.exec(un);await db.exec(un); // safe to run again
 const sub=await file('lwb_unload_submit_setup.sql');await db.exec(sub);await db.exec(sub);
+await db.exec('alter table lwb_goods_inward add created_by uuid default auth.uid(); alter table lwb_tasks add if not exists auto_data jsonb; create table lwb_salesmen(user_id uuid primary key,head_id uuid)');
+await db.exec(await file('lwb_task_center_setup.sql'));await db.exec((await file('lwb_task_auto_links_setup.sql')).match(/CREATE OR REPLACE FUNCTION public\.lwb_task_auto_put[\s\S]*?\$fn\$;/)[0]);
+const vq=await file('lwb_vehicle_query_setup.sql');await db.exec(vq);await db.exec(vq);
 async function as(who){await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[who]||''])}
 async function call(q,args=[]){await db.exec('SET ROLE authenticated');try{return (await db.query(q,args)).rows}finally{await db.exec('RESET ROLE')}}
 // A purchase entry: header + lines in one transaction (like lwb_post_goods_inward).
@@ -80,7 +83,7 @@ async function bill(inv,lines=[[sku.rg,10],[sku.pp,5]],veh='GJ05AB1234'){
 
 const v1=async(q,a)=>Object.values((await call(q,a))[0])[0];
 const board=async(who='godown')=>{await as(who);return v1('select lwb_unload_board()')};
-const veh=async v=>(await board()).vehicles.filter(x=>x.veh===v);
+const veh=async v=>(await board()).vehicles.filter(x=>x.veh===v&&!x.chk);
 const gate=async(inv,v)=>{await as('godown');return v1('select lwb_gate_purchase_in_add($1,$2,$3,$4)',[inv,v,'BHARAT','9800000002'])};
 const start=async(v,who='godown')=>{await as(who);return v1('select lwb_unload_start($1)',[v])};
 const act=async(id,w)=>{await as('godown');await call('select lwb_unload_do($1,$2)',[id,w])};
@@ -181,4 +184,34 @@ test('bill made after the report: checked by itself, stock moved, never stops th
   await gate('8023','GJ05CC0007');const u3=await start('GJ05CC0007');await plate(u3,{...P(23),cs:'9'});await submit(u3);const small=await bill('8023',[[sku.rg,1]],'GJ05CC0007');assert.ok(small);assert.deepEqual(await lines(small),[]);
   await db.query('select lwb_gate_tablet_gate($1)',['/rest/v1/rpc/lwb_unload_submit']);
   assert.equal((await db.query("select has_function_privilege('authenticated','public.lwb_unload_report(uuid)','execute') a")).rows[0].a,false);
+});
+
+// One list and a task for a vehicle with a query (Mohit, 30 Dec 2026).
+const tasks=async v=>(await db.query("select t.*,p.full_name who from lwb_tasks t join user_profiles p on p.id=t.assigned_to where auto_key like 'VEHICLE_QUERY:%' and auto_data->>'veh'=$1 order by id",[v])).rows;
+const update=async(who,id,st,note)=>{await as(who);return v1('select lwb_task_update($1,$2,$3)',[id,st,note])};
+test('query: one task per vehicle for the Sales Head, update shows in the list, settled closes it; All OK gives none',async()=>{
+  const V='GJ05DD0001',b1=await bill('9001',[[sku.rg,100]],V),b2=await bill('9002',[[sku.pp,50]],V);let x=(await veh(V))[0];assert.equal(x.unload,null);assert.deepEqual(x.query,[]);assert.equal(x.task,null);assert.equal(x.bills[0].cs,100);
+  const u=await start(V);x=(await veh(V))[0];assert.ok(x.unload&&!x.unload.end);await plate(u,{...P(31),batch:'Q1',cs:'10'});await plate(u,{...P(32),batch:'Q2',cs:'2',sku:sku.pp,issue:'GASLESS'});assert.equal((await tasks(V)).length,0,'not before the report');
+  await submit(u);let t=await tasks(V);assert.equal(t.length,1);assert.equal(t[0].who,'Name head');assert.equal(t[0].title,'🚛 '+V+' · Damage 10 cs, Gasless 2 cs');assert.match(t[0].details,/Damage · RG 4G · 10 cs · Batch Q1 · Inv 9001\nGasless · PASS PASS · 2 cs · Batch Q2 · Inv 9002/);assert.equal(t[0].proof,'NOTE');assert.equal(t[0].auto_data.by,'Name godown');
+  x=(await veh(V))[0];assert.deepEqual(x.query.map(q=>[q.what,q.qty,q.batch]),[['Damage','10 cs','Q1'],['Gasless','2 cs','Q2']]);assert.deepEqual([x.task.status,x.task.to,x.task.note,x.task.mine],['OPEN','Name head',null,false]);
+  assert.equal(Number((await db.query("select count(*) n from erp_notifications where user_id=$1 and notification_type='TASK_NEW' and message like '%'||$2||'%'",[ids.head,V])).rows[0].n),1);
+  await update('head',t[0].id,'IN_PROGRESS','Mail sent to the company');x=(await veh(V))[0];assert.deepEqual([x.task.status,x.task.note.t,x.task.note.by],['IN_PROGRESS','Mail sent to the company','Name head']);
+  await db.query("update lwb_purchase_checks set claim_status='SENT' where inward_id=$1",[b1]);assert.equal((await tasks(V))[0].status,'IN_PROGRESS','the claim changes nothing here');
+  await assert.rejects(update('head',t[0].id,'DONE',''),/note needed/);await update('head',t[0].id,'DONE','Credit note received');x=(await veh(V))[0];assert.deepEqual([x.task.status,x.task.note.t],['DONE','Credit note received']);
+  await db.query("update lwb_purchase_checks set claim_status='APPROVED' where inward_id=$1",[b1]);assert.equal((await tasks(V)).length,1,'no second task for the same goods');
+  const k=await bill('9003',[[sku.rg,5]],'GJ05DD0002'),u2=await start('GJ05DD0002');await act(u2,'NO_DAMAGE');await submit(u2);assert.equal((await tasks('GJ05DD0002')).length,0);x=(await veh('GJ05DD0002'))[0];assert.ok(x.unload.end&&x.bills[0].checked);assert.deepEqual(x.query,[]);
+});
+test('query: no bill yet, bill later keeps one task; more goods ask again; corrected to All OK closes; mismatch; old report makes none',async()=>{
+  let V='GJ05DD0003';await gate('9011',V);let u=await start(V);await plate(u,{...P(41),cs:'3'});await submit(u);let t=await tasks(V);assert.equal(t.length,1);assert.equal(t[0].who,'Name head','most purchase bills');assert.match(t[0].details,/bill not made yet/);
+  const b=await bill('9011',[[sku.rg,10]],V);t=await tasks(V);assert.equal(t.length,1);assert.match(t[0].details,/Inv 9011/);assert.match(t[0].link_id,/report=/);await update('head',t[0].id,'IN_PROGRESS','Looking');
+  await plate(u,{...P(42),cs:'1'});await submit(u);t=await tasks(V);assert.deepEqual([t.length,t[0].status,t[0].title],[1,'OPEN','🚛 '+V+' · Damage 4 cs']);
+  await report(b,[]);t=await tasks(V);assert.equal(t[0].status,'DONE');assert.equal(t[0].closed_by_name,'System');
+  V='GJ05DD0004';const m=await bill('9021',[[sku.rg,10]],V);await db.query("insert into lwb_gate_log(kind,inward_id,detail) values('MISMATCH',$1,$2)",[m,JSON.stringify([{what:'WRONG_SKU',billed_sku:'RG 4G',got_sku:'PASS PASS',cs:'5',pcs:''}])]);
+  t=await tasks(V);assert.equal(t[0].title,'🚛 '+V+' · Wrong item 5 cs');u=await start(V);await act(u,'NO_DAMAGE');await submit(u);t=await tasks(V);assert.deepEqual([t.length,t[0].status],[1,'OPEN'],'All OK does not remove the wrong item');assert.equal((await veh(V))[0].query[0].note,'billed RG 4G');
+  const o=await bill('9031',[[sku.rg,10]],'GJ05DD0005');await db.exec('alter table lwb_purchase_checks disable trigger trg_lwb_vehicle_query');await report(o,[{sku_id:sku.rg,sku_name:'RG 4G',pcs_per_case:24,issue:'DAMAGE',cases:2,pcs:0}]);await db.query("update lwb_purchase_checks set created_at=now()-interval '9 days' where inward_id=$1",[o]);await db.exec('alter table lwb_purchase_checks enable trigger trg_lwb_vehicle_query');
+  await db.query("update lwb_purchase_checks set claim_status='SENT' where inward_id=$1",[o]);assert.equal((await tasks('GJ05DD0005')).length,0);
+  const od=(await board()).vehicles.filter(x=>x.veh==='GJ05DD0005'&&x.chk);assert.equal(od.length,0,'9 days old');const ow=await bill('9041',[[sku.rg,10]],'GJ05DD0006');await report(ow,[{sku_id:sku.rg,sku_name:'RG 4G',pcs_per_case:24,issue:'GASLESS',cases:2,pcs:0}]);const oc=(await board()).vehicles.filter(x=>x.veh==='GJ05DD0006');assert.equal(oc.length,1);assert.deepEqual([oc[0].query[0].what,oc[0].task.status,oc[0].unload],['Gasless','OPEN',null],'checked without Start unloading: in the list with its task');
+  await db.query('update lwb_unload set day=day-5,started_at=started_at-interval \'5 days\',ended_at=ended_at-interval \'5 days\' where vehicle_no=$1',['GJ05DD0002']);await db.query("update lwb_goods_inward set received_date=received_date-5 where vehicle_no='GJ05DD0002'");
+  const l=await veh('GJ05DD0002');assert.equal(l.length,1);assert.equal(l[0].bills.length,1,'unloaded vehicles stay 7 days with their bill');
+  for(const f of ['lwb_vehicle_query(bigint,uuid[])','lwb_vehicle_query_sync(bigint,uuid)'])assert.equal((await db.query("select has_function_privilege('authenticated',$1,'execute') a",['public.'+f])).rows[0].a,false);
 });
