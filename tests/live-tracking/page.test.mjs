@@ -41,17 +41,19 @@ test('All staff: November rows are Not started, a salesman on the new app is liv
 test('Location record: a day, 7 days, filter, open a day, route of that day; phone has no sideways scroll',async()=>{
   for(const o of [{},{width:390,height:844,mobile:true}]){
     const {p,errors}=await open(b,s.base,o);
-    await p.click('[data-tab=record]');await p.waitForSelector('.lt-rr');
+    // On a phone the tabs and chips are lines of the one filter button.
+    const go=async(sel,name)=>{if(!o.mobile)return p.click(sel);await p.click('.lp-fb');await p.locator('.lp-menu button').filter({has:p.getByText(name,{exact:true})}).click()};
+    await go('[data-tab=record]','Location record');await p.waitForSelector('.lt-rr');
     assert.equal(await p.locator('#map').isVisible(),false);
     assert.match(await p.locator('.lt-rr').first().innerText(),/MAHESH DRIVER[\s\S]*Not turned on[\s\S]*No location so far today · turned off on the phone/);
     assert.match(await p.locator('.lt-rr.PART').innerText(),/till 8:40|till 08:40/i);
     assert.equal(await p.locator('.lt-bks .off').count(),1);
-    await p.click('[data-k=d7]');await p.waitForSelector('.lt-days');
+    await go('[data-k=d7]','Last 7 days');await p.waitForSelector('.lt-days');
     assert.match(await p.locator('.lt-rr').first().innerText(),/Not turned on 4 days/);
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'sideways scroll');
     await p.locator('[data-open="'+day(5)+'"]').first().click();await p.waitForSelector('.lt-rr .erp-badge');
     assert.equal(await p.inputValue('#recDay'),day(5));
-    await p.click('#recFilt [data-k=ON]');assert.equal(await p.locator('.lt-rr').count(),1);
+    await go('#recFilt [data-k=ON]','On all day');assert.equal(await p.locator('.lt-rr').count(),1);
     await p.click('[data-rt=d1]');await p.waitForTimeout(300);
     assert.equal(await p.locator('#map').isVisible(),true);
     assert.deepEqual(await p.evaluate(()=>window.__rpc.filter(x=>x[0]==='lwb_location_trail').at(-1)[1]),{p_user_id:'d1',p_day:day(5)});
