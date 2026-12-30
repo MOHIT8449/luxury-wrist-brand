@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Stock and purchase pages in the phone design (30 Dec 2026)
+
+- Goods Inward, Purchase List, Purchase Claims, Inventory, Goods in Transit, Opening Stock, Stock Transfer, Night Stock Audit, Damage Register, Godown Report, Sales Return.
+- Phone: tab rows of Inventory, Stock Transfer, Purchase Claims and Purchase List are one filter button (`FILTERS`; it sits in `.lp-row`, our own line above `#tabs`, because these pages redraw their tabs). "Add" and "+ New Entry" stay next to it. Counters of Purchase List / Claims are the swipe card.
+- Line icons on all of them (new drawings in `lwb-icons.js`).
+- Fixed on the way: Purchase Claims cut the last action button on a phone; Purchase List hid 2 of 5 counters on a phone; Stock Transfer counters were in the small label size; links in a page title had their text at the top edge (end of `lwb-tables.css`).
+- No SQL, no change in rights or numbers. Test: `tests/stock-pages` (made-up data in `fixtures.mjs`; `open()` of `tests/web-patterns/harness.mjs` now takes `data` and `rpc`).
+
 ## Transport, Live Tracking and Driver pages in the phone design (30 Dec 2026)
 
 - `lwb-icons.js`: on the pages in its `PAGES` list each emoji is wrapped in `<span class="lx">` that shows a line icon. The text stays in the page, so WhatsApp, print, Excel, tests and code that reads a button are not changed. Add a page name to `PAGES` for the next module. Maps and the Transport Board are left out.

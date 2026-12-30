@@ -893,13 +893,13 @@
       // Spacing 8 / 16 / 24 and 48 px touch buttons (Mohit, 30 Dec 2026): after every look sheet.
       const space=document.createElement("link");space.id="lwbSpaceCss";space.rel="stylesheet";space.href="lwb-space.css?v=20261230a";document.head.appendChild(space);
       // One look for every table (Mohit, 30 Dec 2026): grey headings, thin row lines, numbers right, status dot, ⋯ menu.
-      const tb=document.createElement("link");tb.id="lwbTablesCss";tb.rel="stylesheet";tb.href="lwb-tables.css?v=20261230t";document.head.appendChild(tb);
+      const tb=document.createElement("link");tb.id="lwbTablesCss";tb.rel="stylesheet";tb.href="lwb-tables.css?v=20261230w";document.head.appendChild(tb);
       const tj=document.createElement("script");tj.src="lwb-tables.js?v=20261230t";tj.defer=true;document.head.appendChild(tj);
       // Line icons in place of emoji, module by module (Mohit, 30 Dec 2026); the text of the page is not changed.
-      const ij=document.createElement("script");ij.src="lwb-icons.js?v=20261230v";ij.defer=true;document.head.appendChild(ij);
+      const ij=document.createElement("script");ij.src="lwb-icons.js?v=20261230w";ij.defer=true;document.head.appendChild(ij);
       // Phone design (Mohit, 30 Dec 2026): stats card, filter button, tap / swipe rows, Select, New PO sheet. Rules: docs/page-design.md.
-      const ph=document.createElement("link");ph.id="lwbPhoneCss";ph.rel="stylesheet";ph.media="(max-width:760px)";ph.href="lwb-phone.css?v=20261230v";document.head.appendChild(ph);
-      const pj=document.createElement("script");pj.src="lwb-phone.js?v=20261230v";pj.defer=true;document.head.appendChild(pj);
+      const ph=document.createElement("link");ph.id="lwbPhoneCss";ph.rel="stylesheet";ph.media="(max-width:760px)";ph.href="lwb-phone.css?v=20261230w";document.head.appendChild(ph);
+      const pj=document.createElement("script");pj.src="lwb-phone.js?v=20261230w";pj.defer=true;document.head.appendChild(pj);
     }
     const can=h=>groups.some(g=>g.items.some(i=>i.h.split("#")[0]===h));
     const fsBtns='<span class="erp-fs" role="group" aria-label="Text size">'+["A-","A","A+"].map((t,n)=>'<button type="button" data-fs="'+n+'" aria-label="Text size '+t+'">'+t+"</button>").join("")+"</span>";

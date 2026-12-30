@@ -177,12 +177,12 @@ body.lp-out :is(#lpSheet,.erp-main,.actions){transform:translateY(100vh);transit
 @media print{#lpSheet,#lpDim,.lp-menu,.lp-lh,.lp-sum{display:none!important}}
 @media (max-width:760px){
 /* ---------- Transport, Live Tracking, Driver (office view): the counters as one card, swipe sideways for more ---------- */
-html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6){display:flex!important;gap:0!important;margin:0 0 16px!important;padding:12px 0!important;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;background:#fff!important;border:1px solid var(--lp-line)!important;border-radius:20px!important;box-shadow:var(--lp-sh)!important}
-html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)::-webkit-scrollbar{display:none}
-html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)>*{flex:0 0 42%!important;min-width:0;min-height:48px;margin:0!important;padding:4px 16px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;text-align:left!important;scroll-snap-align:start}
-html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)>*+*{box-shadow:-1px 0 0 var(--lp-line)!important}
-html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)>*::before,html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)>*::after{display:none!important}
-html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)>* :is(b,strong){display:block;font-size:22px!important;line-height:1.25!important;font-weight:800;font-variant-numeric:tabular-nums}
+html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.pc-kpis#kpis,.pr-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6){display:flex!important;gap:0!important;margin:0 0 16px!important;padding:12px 0!important;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;background:#fff!important;border:1px solid var(--lp-line)!important;border-radius:20px!important;box-shadow:var(--lp-sh)!important}
+html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.pc-kpis#kpis,.pr-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)::-webkit-scrollbar{display:none}
+html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.pc-kpis#kpis,.pr-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)>*{flex:0 0 42%!important;min-width:0;min-height:48px;margin:0!important;padding:4px 16px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;text-align:left!important;scroll-snap-align:start}
+html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.pc-kpis#kpis,.pr-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)>*+*{box-shadow:-1px 0 0 var(--lp-line)!important}
+html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.pc-kpis#kpis,.pr-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)>*::before,html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.pc-kpis#kpis,.pr-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)>*::after{display:none!important}
+html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.pc-kpis#kpis,.pr-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)>* :is(b,strong){display:block;font-size:22px!important;line-height:1.25!important;font-weight:800;font-variant-numeric:tabular-nums}
 /* something wrong comes first */
 .erp-main #kpis>.bad{order:-1}
 
@@ -212,4 +212,38 @@ body.lwph:is([data-erp-page=driver-collections],[data-erp-page=driver-returns]) 
 html body.lwph.erp.erp-corp .erp-main.lt-isrec #kpis,html body.lwph.erp.erp-corp .lt-isrec .erp-main #kpis,html body.lwph.erp.erp-corp .erp-main .lt-isrec #kpis,html body.lwph.erp.erp-corp.lt-isrec .erp-main #kpis{display:none!important}
 /* the map stays under the bottom bar */
 body.lwph[data-erp-page=live-tracking] .lt-map{isolation:isolate;z-index:0}
+
+/* ---------- Stock and purchase pages ---------- */
+/* The filter button on its own line above the page's tabs; "Add" / "+ New Entry" stays next to it on the right. */
+body.lwph .lp-row{display:flex;align-items:center;min-height:48px;margin:0 0 16px}
+html body.lwph.erp.erp-corp .lp-row .lp-fb{margin:0;max-width:64%;min-width:0}
+body.lwph.lp-rows[data-erp-page=inventory] #chips{display:none!important}
+html body.lwph.lp-rows:is([data-erp-page=inventory],[data-erp-page=stock-transfer]) .erp-main #tabs{display:flex!important;justify-content:flex-end;height:48px;margin:-64px 0 16px!important;pointer-events:none}
+html body.lwph.lp-rows:is([data-erp-page=inventory],[data-erp-page=stock-transfer]) .erp-main #tabs>*{pointer-events:auto}
+html body.lwph.lp-rows[data-erp-page=inventory] .erp-main #tabs>.hc-tab,html body.lwph.lp-rows[data-erp-page=stock-transfer] .erp-main #tabs>.erp-pill:not(#tabNewBtn){display:none!important}
+html body.lwph.erp.erp-corp.lp-rows[data-erp-page=inventory] #addBtn,html body.lwph.erp.erp-corp.lp-rows[data-erp-page=stock-transfer] #tabNewBtn{min-height:48px;display:inline-flex;align-items:center;border-radius:24px;padding:0 16px;font-size:14px}
+html body.lwph.erp.erp-corp.lp-rows[data-erp-page=inventory] #addDrop{left:auto;right:0}
+/* counters the small-screen rule of the page left out are back: swipe to see them */
+html body.lwph.erp.erp-corp .erp-main .pr-kpis#kpis .pr-kpi{display:block!important}
+html body.lwph.erp.erp-corp .erp-main :is(.pr-kpis,.pc-kpis)#kpis>*>span{white-space:normal}
+html body.lwph.erp.erp-corp[data-erp-page=stock-transfer] #kpis>:nth-child(3){flex-basis:64%!important}
+/* titles with links: the links share one line under the title */
+body.lwph:is([data-erp-page=stock-transfer],[data-erp-page=stock-audit],[data-erp-page=damage-register]) .erp-pagehead{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+body.lwph:is([data-erp-page=stock-transfer],[data-erp-page=stock-audit],[data-erp-page=damage-register]) .erp-pagehead h1{flex:1 0 60%}
+body.lwph:is([data-erp-page=stock-transfer],[data-erp-page=stock-audit],[data-erp-page=damage-register]) .erp-pagehead .grow{display:none}
+body.lwph:is([data-erp-page=stock-transfer],[data-erp-page=damage-register]) .erp-pagehead a.sl-btn{flex:1 1 0}
+/* purchase titles: buttons in one line, the main one first */
+body.lwph[data-erp-page=purchase-register] .pr-head-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;width:100%}
+body.lwph[data-erp-page=purchase-register] .pr-head-btns>a:not([hidden]){flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px}
+body.lwph[data-erp-page=purchase-register] .pr-head-btns>a.main{order:-1;flex-basis:100%}
+/* Goods Inward: link beside the badge line, not a loose box */
+body.lwph[data-erp-page=goods-inward] .gi-list-link{display:inline-flex;align-items:center;gap:6px}
+/* unit next to the number: 920 CS */
+html body.lwph.erp.erp-corp .erp-main .pr-kpis#kpis .pr-kpi>b{display:inline-block!important}
+/* Purchase Claims: the action buttons of a claim use the full card width (the last one was cut) */
+body.lwph[data-erp-page=purchase-claims] #bulk:empty{display:none}
+html body.lwph[data-erp-page=purchase-claims] .erp-tcards .pc-table:not(.bat) td{white-space:normal;overflow-wrap:anywhere}
+html body.lwph[data-erp-page=purchase-claims] .erp-tcards .pc-table:not(.bat) tbody td:last-child{grid-column:1/-1;display:flex!important;flex-wrap:wrap;gap:8px}
+html body.lwph[data-erp-page=purchase-claims] .erp-tcards .pc-table:not(.bat) td:last-child br{display:none}
+html body.lwph[data-erp-page=purchase-claims] .erp-tcards .pc-table:not(.bat) td:last-child button{margin:0;min-height:48px;white-space:nowrap}
 }

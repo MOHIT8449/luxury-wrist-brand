@@ -4,7 +4,7 @@
    Runs only on the pages in PAGES (one module at a time). Maps and the Transport Board are left alone. */
 (function(){
   if(window.LWBIcons)return;
-  const D=document,PAGES="transport-allocation vehicle-report direct-vehicle live-tracking driver-trip driver-delivery driver-collections driver-returns vehicle-return loading-dispatch fleet-master".split(" ");
+  const D=document,PAGES="transport-allocation vehicle-report direct-vehicle live-tracking driver-trip driver-delivery driver-collections driver-returns vehicle-return loading-dispatch fleet-master goods-inward inventory sales-return stock-transfer stock-transit opening-stock stock-audit godown-report purchase-claims purchase-register damage-register".split(" ");
   const page=location.pathname.split("/").pop().replace(/\.html$/,"");
   const P={
     truck:"M2 6h11v10H2zM13 9h4l4 4v3h-8M8 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM19 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0z",
@@ -41,10 +41,30 @@
     no:"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9 9l6 6M15 9l-6 6",
     flag:"M5 22V3h13l-3 4.5L18 12H5",
     lock:"M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
-    back:"M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"};
+    back:"M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
+    fire:"M12 22a6.5 6.5 0 0 0 6.5-6.5c0-4-3-5.5-3.5-9.5-2 1-3 3-3 5-1.5-.5-2-2-2-3.5C7.5 9.5 5.5 12 5.5 15.5A6.5 6.5 0 0 0 12 22z",
+    moon:"M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z",
+    door:"M5 21V3h11v18M3 21h18M12.5 12h.01",
+    history:"M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 8v4l3 2",
+    drop:"M12 3c4 5 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 2-6 6-11z",
+    absent:"M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM2 21c0-4.5 2.5-7 7-7 1.5 0 2.800.3 3.800.8M16 16l5 5M21 16l-5 5",
+    note:"M5 3h10l4 4v14H5zM9 12h6M9 16h6M14 3v5h5",
+    file:"M6 2h8l5 5v15H6zM14 2v5h5",
+    files:"M8 2h7l4 4v12H8zM15 2v4h4M5 6v16h11",
+    video:"M3 6h12v12H3zM15 10l6-3v10l-6-3z",
+    clip:"M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7L9.5 17a1.7 1.7 0 0 1-2.4-2.4L14.5 7.5",
+    down:"M12 3v12M7 10l5 5 5-5M4 20h16",
+    up:"M12 16V4M7 9l5-5 5 5M4 20h16",
+    edit:"M4 20l1-5L16 4l4 4L9 19zM14 6l4 4",
+    print:"M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z",
+    find:"M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM15.5 15.5L21 21",
+    mail:"M3 5h18v14H3zM3 7l9 6 9-6",
+    plus:"M12 5v14M5 12h14"};
   const E={"🚚":"truck","🚛":"truck","📍":"pin","📌":"pin","📋":"list","👥":"users","👤":"user","⚙":"gear","📞":"call","📱":"mobile","📲":"mobile","💵":"cash","💰":"cash","📷":"camera","📸":"camera","🖼":"image","🗑":"trash",
     "🏪":"shop","🏬":"shop","🏭":"godown","🏦":"bank","🧾":"bill","📦":"box","🔑":"key","⏳":"clock","⚠":"warn","⛔":"ban","↻":"refresh","⟳":"refresh","🔁":"refresh","▶":"play","🔔":"bell","🔊":"sound","🔇":"mute","🗺":"map",
-    "🛰":"gps","💡":"bulb","🧩":"join","✅":"ok","❌":"no","🏁":"flag","🔒":"lock","↩":"back"};
+    "🛰":"gps","💡":"bulb","🧩":"join","✅":"ok","❌":"no","🏁":"flag","🔒":"lock","↩":"back",
+    "🔥":"fire","🌙":"moon","🚪":"door","📜":"history","🕘":"history","💧":"drop","🙋":"absent","📝":"note","📄":"file","📑":"files","🎥":"video","📎":"clip","⬇":"down","📥":"down","⬆":"up","📤":"up",
+    "✏":"edit","🖨":"print","🔍":"find","✉":"mail","➕":"plus"};
   const DOT={"🟢":"#0f7a43","🔴":"#c0262d","⚪":"#98a2b3","🟡":"#d08700"},TONE={ok:"#0f7a43",no:"#c0262d"};
   const RX=new RegExp("("+Object.keys(E).concat(Object.keys(DOT)).join("|")+")\\uFE0F?","gu");
   const SKIP="script,style,textarea,select,option,title,svg,.lx,[contenteditable],[data-lx-off],.leaflet-container,.lt-map,#map,.da-map,#fleetBoard,.fleet-live,.pb";

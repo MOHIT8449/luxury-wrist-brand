@@ -32,3 +32,13 @@ html body.erp .erp-main :not(.erp-tcards)>table.lt>*>tr>:is(td,th).lt-n{text-ali
 }
 @media (pointer:coarse){html body.erp .lt-more{width:48px;height:48px}.lt-menu button{min-height:48px}}
 @media (prefers-reduced-motion:reduce){.lt-menu{animation:none}}
+@media screen{
+/* Links that look like buttons in a page title or a two-way switch: text in the middle, like the buttons next to them (30 Dec 2026). */
+body.erp.erp-corp .erp-main .erp-pagehead a.sl-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+body.erp.erp-corp .erp-main nav.seg>a{display:inline-flex;align-items:center;gap:6px}
+body.erp.erp-corp .erp-main .pr-head-btns>a:not([hidden]){display:inline-flex;align-items:center;gap:6px}
+/* a green / red icon on a filled button takes the text colour */
+body.erp.erp-corp .erp-main .sl-btn:not(.ghost)>.lx{--lc:currentColor!important}
+/* Stock Transfer counters: the number is inside its own span and took the small label size. */
+body.erp.erp-corp .erp-main .sl-kpi b span{display:inline;margin:0;font:inherit;color:inherit;letter-spacing:inherit;text-transform:none}
+}
