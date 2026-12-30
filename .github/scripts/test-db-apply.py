@@ -35,24 +35,22 @@ PRE = "SET check_function_bodies = false; SELECT pg_catalog.set_config('search_p
 # 1. empty public schema + safe stubs
 # In small parts first: one DROP SCHEMA of everything needs more locks than the test project has
 # ("out of shared memory", 30 Dec 2026: 1,770 functions, 1,217 tables / indexes, 1,343 triggers).
+# The list is made before the first drop: CASCADE may take a later one with it, and IF EXISTS then skips it.
 DROP_PART = """
 DO $do$
-DECLARE r record;
+DECLARE cmds text[]; c text;
 BEGIN
-  FOR r IN SELECT format('DROP %s IF EXISTS %s CASCADE', x.kind, x.name) AS cmd FROM (
-      SELECT CASE c.relkind WHEN 'v' THEN 'VIEW' WHEN 'm' THEN 'MATERIALIZED VIEW' ELSE 'TABLE' END AS kind, c.oid::regclass::text AS name
-      FROM pg_catalog.pg_class c WHERE c.relnamespace = to_regnamespace('public') AND c.relkind IN ('r','p','v','m')
-      ORDER BY c.oid LIMIT 40) x LOOP
-    EXECUTE r.cmd;
-  END LOOP;
-  IF NOT FOUND THEN
-    FOR r IN SELECT format('DROP ROUTINE IF EXISTS %s CASCADE', p.oid::regprocedure) AS cmd
-        FROM pg_catalog.pg_proc p WHERE p.pronamespace = to_regnamespace('public')
-          AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
-        ORDER BY p.oid LIMIT 300 LOOP
-      EXECUTE r.cmd;
-    END LOOP;
+  SELECT array_agg(format('DROP %s IF EXISTS public.%I CASCADE', x.kind, x.relname)) INTO cmds FROM (
+    SELECT CASE k.relkind WHEN 'v' THEN 'VIEW' WHEN 'm' THEN 'MATERIALIZED VIEW' ELSE 'TABLE' END AS kind, k.relname
+    FROM pg_catalog.pg_class k WHERE k.relnamespace = to_regnamespace('public') AND k.relkind IN ('r','p','v','m')
+    ORDER BY k.oid LIMIT 40) x;
+  IF cmds IS NULL THEN
+    SELECT array_agg(format('DROP ROUTINE IF EXISTS %s CASCADE', x.oid::regprocedure)) INTO cmds FROM (
+      SELECT p.oid FROM pg_catalog.pg_proc p WHERE p.pronamespace = to_regnamespace('public')
+        AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
+      ORDER BY p.oid LIMIT 300) x;
   END IF;
+  FOREACH c IN ARRAY coalesce(cmds, '{}') LOOP EXECUTE c; END LOOP;
 END $do$;
 """
 LEFT = """SELECT (SELECT count(*) FROM pg_catalog.pg_class WHERE relnamespace = to_regnamespace('public') AND relkind IN ('r','p','v','m'))
