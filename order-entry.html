@@ -2944,7 +2944,7 @@ async function saveOrder(){
   }
 
   const items=[];
-  let itemError = "";
+  let itemError = "", askRow = null;
   const lineOf = new Map();
 
   document.querySelectorAll("#itemsBody tr").forEach((row,index)=>{
@@ -2984,7 +2984,8 @@ async function saveOrder(){
     };
     const minR = minAsk(row);
     if(minR && rate < minR.rate){
-      itemError = "SKU line " + (index+1) + ": " + sku + " ₹" + formatNumber(rate) + " is below the " + minR.label + " ₹" + formatNumber(minR.rate) + ". Type the rate again and send the request to " + askRule.boss + ".";
+      // 30 Dec 2026: a message "send the request" was a dead end (− button, saved draft). Open the request here; it saves the PO.
+      itemError = "ask"; askRow = row;
       return;
     }
     if(row.dataset.askRate && number(row.dataset.askRate) < rate){ item.asked_rate = number(row.dataset.askRate); item.ask_note = row.dataset.askNote || ""; if(editOrder && row.dataset.askWas !== skuKey(sku)) item.ask_new = true; }
@@ -3001,6 +3002,7 @@ async function saveOrder(){
     items.push(item);
   });
 
+  if(askRow){ const rt = askRow.querySelector(".rate"); rateLeft(rt, true); return; }
   if(itemError){alert(itemError);return;}
   if(!items.length){
     alert("Please enter at least one valid SKU with quantity.");
@@ -3296,7 +3298,8 @@ function draftState(){
     sku: row.querySelector(".sku-name").value.trim(),
     qty: row.querySelector(".qty").value.trim(),
     rate: row.querySelector(".rate").value.trim(),
-    hand: row.dataset.hand === "1"
+    hand: row.dataset.hand === "1",
+    ...(row.dataset.askRate ? {ask: row.dataset.askRate, askNote: row.dataset.askNote || ""} : {})
   })).filter(i => i.sku || i.qty || i.rate);
   return {
     v: 1, customer: v("customerName").trim(), party: selectedParty || null,
@@ -3474,6 +3477,7 @@ async function fillOrderForm(d){
     applySkuDefaultWeight(sku);
     row.querySelector(".qty").value = i.qty || "";
     if(i.rate !== "" && i.rate != null){ row.querySelector(".rate").value = i.rate; if(i.hand) row.dataset.hand = "1"; }
+    if(i.ask){ row.dataset.askRate = String(i.ask); row.dataset.askNote = i.askNote || ""; }   // a rate request typed before Save Draft
     syncPallet(row);
     calculateRow(row.querySelector(".qty"));
   }
@@ -4051,14 +4055,14 @@ function showGradeTag(g, fs){
     (window.rateCardButton ? rateCardButton() : "");
 }
 /* Salesman typed below the fixed rate: rate goes back to fixed and the Ask popup opens with the typed rate. */
-function rateLeft(input){
-  const row = input.closest("tr"), fx = minAsk(row) || (canLowerRate() ? null : gradeFixed(row));
+function rateLeft(input, saving){
+  const row = input.closest("tr"), m = minAsk(row), fx = m || (canLowerRate() ? null : gradeFixed(row));
   if(!fx || input.value === "" || number(input.value) >= fx.rate) return;
   const typed = number(input.value);
-  input.value = String(fx.rate); row.dataset.hand = ""; calculateRow(input);
-  askLower(input, typed);
+  input.value = String(fx.rate); row.dataset.hand = m ? "1" : ""; calculateRow(input);   // Min rate stays: a last / grade rate must not fill the low rate again
+  askLower(input, typed, saving);
 }
-async function askLower(el, typed){
+async function askLower(el, typed, saving){
   const row = el.closest("tr"), toHead = minAsk(row), gf = gradeFixed(row), lk = lockedRate(row), fx = toHead || (lk && !(gf && gf.rate < lk.rate) ? lk : gf); if(!fx) return;
   const sku = row.querySelector(".sku-name").value.trim();
   const w = document.createElement("div"); w.className = "ask-pop";
@@ -4067,8 +4071,8 @@ async function askLower(el, typed){
     '<label>Party wants ₹<input id="askRate" type="number" inputmode="decimal" step="0.01" min="0" value="' + escHtml(typed ?? row.dataset.askRate ?? "") + '"></label>' +
     '<label>Why?<input id="askNote" maxlength="300" placeholder="e.g. Other dealer gives ₹445" value="' + escHtml(row.dataset.askNote || "") + '"></label>' +
     (toHead ? '<small>The line stays at ₹' + formatNumber(fx.rate) + ". The PO waits until " + escHtml(askRule.boss) + " approves or rejects your rate.</small>" : '<small>The PO goes at ₹' + formatNumber(fx.rate) + ". Admin / Sales Head will see your rate.</small>") +
-    '<small class="ask-save">The request goes only after you save the PO.</small>' +
-    '<div class="ask-acts"><button type="button" id="askSend">Add request</button>' + (row.dataset.askRate ? '<button type="button" class="secondary" id="askDrop">Remove request</button>' : "") +
+    '<small class="ask-save">' + (saving ? "The PO is saved together with this request." : "The request goes only after you save the PO.") + '</small>' +
+    '<div class="ask-acts"><button type="button" id="askSend">' + (saving ? "Send & save PO" : "Add request") + "</button>" + (row.dataset.askRate ? '<button type="button" class="secondary" id="askDrop">Remove request</button>' : "") +
     '<button type="button" class="secondary" id="askCancel">Cancel</button></div></div>';
   document.body.appendChild(w);
   const close = () => { w.remove(); applyRates(); calculateTotals(); };
@@ -4080,6 +4084,7 @@ async function askLower(el, typed){
     if(!(r > 0) || r >= fx.rate){ alert("Enter a rate lower than ₹" + formatNumber(fx.rate) + "."); return; }
     if(note.length < 3){ alert("Write why the party needs a lower rate."); return; }
     row.dataset.askRate = String(r); row.dataset.askNote = note; close();
+    if(saving) saveOrder();
   };
 }
 
@@ -4324,6 +4329,7 @@ function rateStep(button, delta){
   input.value = String(Math.max(0, r2(number(input.value) + delta)));
   row.dataset.hand = "1";
   calculateRow(input);
+  if(minAsk(row)) rateLeft(input);   // − below the Min rate asks at once, like a typed rate
 }
 
 /* Share: same order card / message as CC PO Maker */
