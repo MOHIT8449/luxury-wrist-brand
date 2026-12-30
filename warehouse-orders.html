@@ -5921,14 +5921,14 @@ function renderOrders() {
 ${CAN_PAY ? `            <td class="c-pay" data-label="Party Due" data-pay="${order.id}" onclick="event.stopPropagation();openPay('${order.id}')" title="How much this party owes from earlier bills: tap for the bills">${payCell(order)}</td>` : ""}
 
             <td class="c-act"><div class="act-row">
-              <button class="btn btn-light btn-track" title="Track: where is this PO now" onclick="trackOrder('${order.id}')">📍<span class="lbl-long"> Track</span></button>
-              ${!isCancelled(order) ? `<button class="btn btn-light btn-track" title="Copy order image for WhatsApp (no order no.). Phone: downloads it." aria-label="Copy order image" onclick="LWBPoShare.quick(db,'${order.id}')">${LWBPoShare.ICON}</button>` : ""}
-              ${spButtonFor(order) && !isSlipBrandOrder(order) ? `<button class="btn btn-light" title="Pallet / Sheet given to party and returned" onclick="openSp('${order.id}')">▦<span class="lbl-long"> Pallet</span></button>` : ""}
+              <button class="btn btn-light btn-track" title="Track: where is this PO now" data-lt2="Track" onclick="trackOrder('${order.id}')">${rowIc("pin")}<span class="lbl-long"> Track</span></button>
+              ${!isCancelled(order) ? `<button class="btn btn-light btn-track" title="Copy order image for WhatsApp (no order no.). Phone: downloads it." aria-label="Copy order image" data-lt2="Copy image" onclick="LWBPoShare.quick(db,'${order.id}')">${LWBPoShare.ICON}</button>` : ""}
+              ${spButtonFor(order) && !isSlipBrandOrder(order) ? `<button class="btn btn-light" title="Pallet / Sheet given to party and returned" data-lt2="Pallet / Sheet" onclick="openSp('${order.id}')">${rowIc("layers")}<span class="lbl-long"> Pallet</span></button>` : ""}
               ${CAN_BILL && canMakeBill(order) ? `<span class="mkb" data-mkb="${order.id}">${makeBillBtn(order)}</span>` : ""}
-              ${poPrintAllowed(order) ? `<button class="btn btn-light" title="Print PO" onclick="printPoFromList('${order.id}')">🖨 PO</button>` : ""}
-              ${TAX_BILL && printAllowed(order) && !isSlipBrandOrder(order) ? `<button class="btn btn-light" title="Print tax invoice (Tally layout)" onclick="taxBillPrint('${order.id}', this)">🖨 Bill</button>` : ""}
+              ${poPrintAllowed(order) ? `<button class="btn btn-light" title="Print PO" onclick="printPoFromList('${order.id}')">${rowIc("print")} PO</button>` : ""}
+              ${TAX_BILL && printAllowed(order) && !isSlipBrandOrder(order) ? `<button class="btn btn-light" title="Print tax invoice (Tally layout)" onclick="taxBillPrint('${order.id}', this)">${rowIc("print")} Bill</button>` : ""}
               ${eligibleForPoPrint(order) && !VIEW_ONLY ? `<button class="btn btn-green" title="Driver / Vehicle / Godown Manager"
-                onclick="openTransportAllocation('${order.id}')">🚚<span class="lbl-long"> Transport</span></button>` : ""}
+                onclick="openTransportAllocation('${order.id}')">${rowIc("truck")}<span class="lbl-long"> Transport</span></button>` : ""}
             </div></td>
 
           </tr>
@@ -6024,13 +6024,16 @@ function renderDrafts(area) {
           <td class="c-wt" data-label="Weight" style="text-align:right">${formatNumber(d.total_weight)} KG</td>
           <td class="c-st" data-label="Saved by">${ageBadge(d)}${escapeHtml(d.updated_by_name || d.created_by_name || "-")}</td>
           <td class="c-act"><div class="act-row">
-            <button class="btn btn-green" title="Open, edit and submit as PO" onclick="openDraft('${d.id}')">✏️<span class="lbl-long"> Open</span></button>
-            <button class="btn btn-light draft-del" title="Delete draft" onclick="deleteDraft('${d.id}')">🗑</button>
+            <button class="btn btn-green" title="Open, edit and submit as PO" onclick="openDraft('${d.id}')">${rowIc("edit")}<span class="lbl-long"> Open</span></button>
+            <button class="btn btn-light draft-del" title="Delete draft" aria-label="Delete draft" onclick="deleteDraft('${d.id}')">${rowIc("trash")}</button>
           </div></td>
         </tr>`).join("")}
       </tbody>
     </table>`;
 }
+
+// Line icon of a row button (one family, erp-shell.js).
+function rowIc(n) { return window.ERPShell && ERPShell.icon ? ERPShell.icon(n) : ""; }
 
 async function deleteDraft(id) {
   const d = drafts.find(x => x.id === id);
