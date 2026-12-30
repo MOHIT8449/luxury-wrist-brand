@@ -662,6 +662,7 @@
    }
    arrived(rows);
    skuNew(rows);
+   vehQuery(rows);
    // Market order checks no longer pop up (Mohit, 7 Nov 2026): they wait in the bell and on Approvals.
    allRead.hidden=!unread;
    allItems=rows.map(n=>({n,sum:summary(n,orders.get(n.order_id)),href:route(n,pages,role)}));
@@ -685,6 +686,18 @@
    try{
     if(!window.LWBSkuNew)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="sku-new.js?v=20261229a";s.onload=ok;s.onerror=bad;document.head.append(s)});
     await window.LWBSkuNew.check(db,{force:!!force,onDone:()=>reloadData()});
+   }catch(e){}
+  }
+  // Purchase vehicle with a query (damage, gasless, short, mismatch): the Sales Head writes an update here (vehicle-query.js).
+  // Asked when a page opens and at once for a new one; Later = 30 min. Not in Admin's "View as user".
+  const vqSeen=new Set();
+  async function vehQuery(rows){
+   if(String(role||"").trim().toLowerCase()!=="manager")return;
+   try{
+    if(localStorage.getItem("lwbViewAs"))return;
+    const fresh=rows.filter(n=>!n.is_read&&/^(New task: 🚛|Vehicle query changed)/.test(n.title||"")&&!vqSeen.has(n.id)&&Date.now()-new Date(n.created_at)<3*6e4);fresh.forEach(n=>vqSeen.add(n.id));
+    if(!window.LWBVehicleQuery)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="vehicle-query.js?v=20261230a";s.onload=ok;s.onerror=bad;document.head.append(s)});
+    await window.LWBVehicleQuery.check(db,{uid:user.id,force:!!fresh.length,onDone:()=>reloadData()});
    }catch(e){}
   }
   let pdLoading=false;
