@@ -71,6 +71,25 @@
        // Approve selected: PO / Sales opens with these POs ticked and runs its own bulk Approve (same checks).
        return {items,amount:sum(items,i=>i.amount),manyHref:ids=>"warehouse-orders.html?approve="+ids.map(encodeURIComponent).join(",")};
      }},
+    // Lower rate asked by a salesman / Sales Head (Mohit, 30 Dec 2026: "why does the request not come to me"). The siren and
+    // the task go to the asker's Sales Head; here Admin sees them too and either one can decide. Same RPCs as the Rate
+    // requests popup (rate-recheck.js). Only POs that are not loaded yet; my own request (it waits for my head) is left out.
+    {key:"rateask",icon:"₹",title:"Rate request",sub:"Lower rate asked",roles:["admin","manager"],
+     async load(c){
+       const rows=((await rpc(c,"lwb_rate_ask_list",{p_days:15}))||[]).filter(r=>r.status==="PENDING"&&r.can_change&&!r.waits_for);
+       const fire=(id,ok)=>{try{document.dispatchEvent(new CustomEvent("lwb-rate-ask-decided",{detail:{item:id,ok}}))}catch(e){}};
+       const items=rows.map(r=>{const less=r2(num(r.fixed)-num(r.asked));return {id:String(r.id),orderId:r.order_id,person:r.by,ref:r.order_no||"PO",party:r.party,amount:null,when:r.at,
+         rl:[{sku:r.sku,rate:num(r.asked),min:num(r.fixed),diff:-less,loss:r2(less*num(r.qty)),qty:num(r.qty),names:["Asked","Fixed","Less"],unit:"cs"}],
+         lines:[r.sku+" · ₹"+num(r.fixed)+" → ₹"+num(r.asked)],
+         meta:[r.note&&"“"+r.note+"”",r.by&&"By "+r.by].filter(Boolean),
+         field:{type:"select",label:"Rate for",value:"keep",options:[{v:"keep",t:"Party rate"},{v:"once",t:"Only this PO"}]},
+         detail:{info:[["Item",r.sku],["Qty",num(r.qty)+" cs"],["Fixed rate","₹"+num(r.fixed)],["Asked rate","₹"+num(r.asked)],["Asked by",r.by],["Reason",r.note]],po:r.order_id,flags:[String(r.sku||"").toUpperCase()]},
+         acts:[{t:"✓ Approve",kind:"ok",many:true,done:"Rate ₹"+num(r.asked)+" approved.",doneNote:x=>x&&x.offer?"This is now the party's rate for next orders too.":"Only for this PO.",
+                run:async(c2,i,f)=>{const x=await rpc(c2,"lwb_rate_ask_decide",{p_item:r.id,p_ok:true,p_keep:f!=="once"});fire(r.id,true);return x}},
+               {t:"✗ Reject",kind:"no",confirm:"Reject ₹"+num(r.asked)+" for "+(r.party||"")+"?\nThe PO keeps ₹"+num(r.fixed)+".",done:"Rate request rejected.",
+                run:async c2=>{const x=await rpc(c2,"lwb_rate_ask_decide",{p_item:r.id,p_ok:false,p_keep:false});fire(r.id,false);return x}}]}});   // Open PO is in the details (tap the row): 3 controls fit one row on phone
+       return {items};
+     }},
     {key:"change",icon:"✏",title:"Order change approval",sub:"Qty / rate / SKU change",roles:["admin","manager"],page:"party-billing.html?tab=chg",
      async load(c){
        const rows=((await rpc(c,"lwb_bill_change_list",{p_days:1}))||[]).filter(r=>r.status==="WAITING");
