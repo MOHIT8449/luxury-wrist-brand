@@ -1,5 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Rate below Min: Save PO opens the request (30 Dec 2026)
+
+- Vinas could not save a PO: ₹897 (Min ₹898) stood in the line without a request (the − button and an opened draft do not fire the "typed" check), and Save PO only said "Type the rate again and send the request".
+- `order-entry.html` `saveOrder`: such a line opens the Rate request popup; "Send & save PO" adds the request and runs the save again. `rateStep` asks at once below Min. The line keeps the Min rate (`data-hand`), so a last / grade rate cannot fill the low rate again and drop the request. Drafts keep `ask` / `askNote` per line. No SQL change.
+- Test: `tests/rate-ask-keep`.
+
 ## Unloading: one list, and a vehicle with a query becomes a task (30 Dec 2026)
 
 - Mohit: one page showed the unloading, the other did not. Reason: Unloading listed vehicles of two days, Gate Pass > Purchase listed unchecked bills of 15 days. Both now read `lwb_unload_board()` and draw with `LWBUnload.html` (`unload.js`). Unloaded vehicles stay 7 days; older unchecked bills are in a closed fold on Gate Pass.
