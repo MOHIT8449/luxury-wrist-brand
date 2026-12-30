@@ -887,6 +887,8 @@
       // Button motion (Mohit, 23 Dec 2026): press, ripple, sliding tabs, busy light, tick when saved.
       const motion=document.createElement("link");motion.id="lwbMotionCss";motion.rel="stylesheet";motion.href="lwb-motion.css?v=20261223bm";document.head.appendChild(motion);
       const mjs=document.createElement("script");mjs.src="lwb-motion.js?v=20261229kb";mjs.defer=true;document.head.appendChild(mjs);
+      // Spacing 8 / 16 / 24 and 48 px touch buttons (Mohit, 30 Dec 2026): always the last sheet.
+      const space=document.createElement("link");space.id="lwbSpaceCss";space.rel="stylesheet";space.href="lwb-space.css?v=20261230a";document.head.appendChild(space);
     }
     const can=h=>groups.some(g=>g.items.some(i=>i.h.split("#")[0]===h));
     const fsBtns='<span class="erp-fs" role="group" aria-label="Text size">'+["A-","A","A+"].map((t,n)=>'<button type="button" data-fs="'+n+'" aria-label="Text size '+t+'">'+t+"</button>").join("")+"</span>";
