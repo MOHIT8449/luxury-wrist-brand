@@ -6,6 +6,14 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Approvals: Rate request box (30 Dec 2026)
+
+- Mohit: a lower rate asked by Vinas (Rajnigandha) did not reach him. That PO was never saved, so there was no request; and Admin had only a quiet bell, no place in Approvals.
+- `approvals.js` section `rateask` (Admin, Sales Head): waiting lines of `lwb_rate_ask_list`, decided with `lwb_rate_ask_decide`. "Party rate" (default: next orders too) or "Only this PO". Left out: POs that moved ahead (loaded / delivered) and my own request that waits for my head. No SQL change; siren and task still go only to the asker's Sales Head.
+- Counts in the Dashboard "Waiting approval" pill too. Bells `RATE_ASK` / `RATE_ASK_INFO` open `approvals.html#rateask`. Dashboard card: an act without `ask` but with `confirm` now asks to confirm, not for a reason.
+- `order-entry.html`: button "Add request", and the line says "goes when you save the PO" until it is saved (`askState`, `data-ask-saved`); "sent" only for a saved request.
+- Tests: `tests/approvals-change`, `tests/rate-ask-keep`.
+
 ## Owner Control and Admin popups (29 Dec 2026)
 
 - Mohit: one page to see and work everything (sales, purchase, returns, ledger, outstanding, money in hand, expenses), and popups only for a new purchase vehicle, a new order, cash in / out and expense. Design approved by him in web view.
