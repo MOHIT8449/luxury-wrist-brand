@@ -128,6 +128,30 @@ for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PH
     await p.click("#askSend");assert.match(await p.textContent("#itemsBody .rate-hint"),/Rate request ₹446 to TEST HEAD · goes when you save the PO/);assert.equal(await p.inputValue("#itemsBody .rate"),"447");
     await p.evaluate(()=>{askRule=null;const r=document.querySelector("#itemsBody .rate");r.value="446";rateLeft(r)});assert.equal(await p.locator(".ask-pop").count(),0);   // everybody else
     await close();assert.deepEqual(errs,[])});
+// 30 Dec 2026: "− button" / saved draft left ₹ below Min without a request and Save PO only said "type the rate again".
+for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PHONE]])
+  test("New PO "+name+": below Min without a request, Save PO opens the request and saves the PO with it",opt,async()=>{
+    const T=data("manager");const {p,errs,close}=await open(b,s.url,{role:"manager",brand:"",T,opts:{...(SHOTS?{deviceScaleFactor:2}:{}),...opts}});
+    await p.goto(s.url+"/order-entry.html");await p.waitForFunction(()=>typeof db!=="undefined"&&skuMasterByName.size>0,null,{timeout:15000});
+    await p.evaluate(R=>{window.__alerts=[];window.__po=[];window.alert=async m=>{window.__alerts.push(String(m))};window.confirm=async()=>true;pushShown=true;
+      createPoRecord=async l=>{window.__po.push(l);throw Error("test stop")};
+      selectedParty={customer_name:"SAMPLE STORE"};document.getElementById("customerName").value="SAMPLE STORE";document.getElementById("salesPerson").value="TEST TWO";document.getElementById("transportation").value="DELIVERY";
+      const f=(c,v)=>{document.querySelector("#itemsBody "+c).value=v};f(".sku-name","250 ML ORANGE");f(".qty","60");f(".rate","446");document.querySelector("#itemsBody tr").dataset.hand="1";askRule=R;return saveOrder()},RULE);
+    await p.waitForSelector(".ask-pop",{timeout:3000});assert.deepEqual(await p.evaluate(()=>window.__alerts),[]);
+    assert.equal(await p.inputValue("#askRate"),"446");assert.equal(await p.textContent("#askSend"),"Send & save PO");
+    await p.click("#askSend");assert.match((await p.evaluate(()=>window.__alerts)).at(-1),/Write why/);
+    await p.fill("#askNote","Other dealer gives 446");if(SHOTS)await p.screenshot({path:SHOTS+"/14-save-asks-"+name+".png"});
+    await p.click("#askSend");await p.waitForFunction(()=>window.__po.length,null,{timeout:5000});
+    const l=(await p.evaluate(()=>window.__po))[0][0];assert.deepEqual([l.rate,l.asked_rate,l.ask_note.toUpperCase()],[447,446,"OTHER DEALER GIVES 446"]);
+    // − button below Min asks at once
+    await p.evaluate(()=>{const r=document.querySelector("#itemsBody tr");delete r.dataset.askRate;rateStep(r.querySelector(".step"),-1)});
+    await p.waitForSelector(".ask-pop");assert.equal(await p.inputValue("#askRate"),"446");assert.equal(await p.textContent("#askSend"),"Add request");await p.click("#askCancel");
+    // typed by hand: type, leave the box, send, Save PO
+    const rate=p.locator("#itemsBody .rate").first();await rate.click();await rate.press("Control+a");await rate.pressSequentially("445");await rate.press("Tab");await p.waitForSelector(".ask-pop");
+    await p.fill("#askNote","Again");await p.click("#askSend");assert.match(await p.textContent("#itemsBody .rate-hint"),/Rate request ₹445/);assert.equal(await rate.inputValue(),"447");
+    assert.deepEqual(await p.evaluate(()=>draftState().items.map(i=>[i.rate,i.ask,i.askNote.toUpperCase()])[0]),["447","445","AGAIN"]);
+    await p.evaluate(()=>saveOrder().catch(()=>{}));assert.equal((await p.evaluate(()=>window.__po)).at(-1)[0].asked_rate,445);
+    await close();assert.deepEqual(errs,[])});
 for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PHONE]])
   test("Order Review of the asker "+name+": Ask button below Min, then waiting, no Approve",opt,async()=>{
     const {p,errs,close}=await page(opts);
