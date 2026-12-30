@@ -4,7 +4,7 @@ Every new or changed ERP page follows these. Look only: ids, events, rights and 
 
 **Colours** blue `#1A4170`, navy `#102947`, orange `#FF6A13` (main button, selected), white, light `#F5F7FA`, grey `#64748B`. Official logo. Black + neon only on the Transport Board.
 **Space** 8 inside a group, 16 card padding and phone edges, 24 between sections (`--sp-1/2/3`, `lwb-space.css`). Buttons 48 px on phone / tablet, 40 px with a mouse, 8 px apart.
-**Icons** one line family: `ERPShell.icon(name)`, 24 px, one grey. No emoji in new screens.
+**Icons** one line family: `ERPShell.icon(name)`, 24 px, one grey. No emoji in new screens. Older pages: add the page to `PAGES` in `lwb-icons.js`; each emoji then shows as a line icon and the text stays the same.
 **Motion** 150–300 ms, off with reduced motion.
 
 ## Phone (760 px and less): `lwb-phone.js` + `lwb-phone.css`, loaded on every page by `erp-shell.js`
@@ -13,6 +13,7 @@ Every new or changed ERP page follows these. Look only: ids, events, rights and 
 | --- | --- |
 | One stats card, swipe | `LWBPhone.deck(box, cards)` |
 | One filter button with a menu | `LWBPhone.pill(host, groups, label)` |
+| Tab / chip rows of an older page as one filter button | a line in `FILTERS` (`lwb-phone.js`) |
 | One-line row, details on tap, swipe for actions | `LWBPhone.dress(rows, data)` |
 | Check boxes only after **Select** | button with `data-lpsel` |
 | New entry from **+** as a sheet, typed data kept | see `sheet()` for New PO |
