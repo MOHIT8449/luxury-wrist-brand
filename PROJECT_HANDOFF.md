@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Unloading: one list, and a vehicle with a query becomes a task (30 Dec 2026)
+
+- Mohit: one page showed the unloading, the other did not. Reason: Unloading listed vehicles of two days, Gate Pass > Purchase listed unchecked bills of 15 days. Both now read `lwb_unload_board()` and draw with `LWBUnload.html` (`unload.js`). Unloaded vehicles stay 7 days; older unchecked bills are in a closed fold on Gate Pass.
+- `lwb_vehicle_query_setup.sql`: query = damage / gasless / short of the vehicle check, Gate Pass mismatch, a plate that fits no bill. One task per vehicle visit (`auto_key` `VEHICLE_QUERY:U<unload>` or `B<bill>`), to the Sales Head who made the bill, else the one with the most purchase bills, else Admin. Deferred triggers on `lwb_purchase_checks`, `lwb_gate_log`, `lwb_unload`; an error there only warns. The same goods never make a second task; reports older than 3 days make none.
+- `vehicle-query.js`: popup for the Sales Head on every page until an update is written; Later = 30 minutes. "Save update" = in progress, "Settled" = done. A note is needed.
+- NOTE: `lwb_unload_board` is now defined in this file. If `lwb_unload_setup.sql` is applied again, apply this file after it.
+- Tests: `tests/unload`.
+
 ## Owner Control and Admin popups (29 Dec 2026)
 
 - Mohit: one page to see and work everything (sales, purchase, returns, ledger, outstanding, money in hand, expenses), and popups only for a new purchase vehicle, a new order, cash in / out and expense. Design approved by him in web view.

@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="sales.css">
   <script src="erp-shell.js?v=20261229gt"></script>
   <script src="sales-common.js"></script>
-  <script src="purchase-damage.js?v=20261229y"></script><script src="gate-return.js?v=20261229x" defer></script><script src="unload.js?v=20261229y"></script>
+  <script src="purchase-damage.js?v=20261229y"></script><script src="gate-return.js?v=20261229x" defer></script><script src="unload.js?v=20261230a"></script>
   <script src="driver-later.js?v=2112dl"></script>
   <!-- Gate Pass (Mohit, 30 Nov 2026): one of the Godown Managers holds today's gate duty (handed over like the cash box,
        no cash). At the gate he presses Out for delivery for billed + loaded vehicles, checks market returns, checks every
@@ -41,6 +41,7 @@
     .gp-head .mut,.gp-mut{color:var(--erp-muted);font-size:12.5px}
     .gp-head .grow{flex:1}
     .gp-head a{color:inherit}
+    .gp-old{margin-top:12px}.gp-old summary{cursor:pointer;font-weight:700;color:#54677e;padding:10px 2px}
     .gp-t{width:100%;border-collapse:collapse;font-size:13.5px}
     .gp-t th{background:#f4f6f8;text-align:left;font-size:11px;font-weight:700;color:#4b5763;text-transform:uppercase;letter-spacing:.3px;padding:5px 10px;white-space:nowrap}
     .gp-t td{padding:5px 10px;border-top:1px solid #edf0f3;vertical-align:middle}
@@ -217,7 +218,7 @@
       try{B=await rpc("lwb_gate_board",{});
         // Loaded qty differs from the PO: waits for the Sales Head OK (lwb_loading_qty_ok_setup.sql); missing = none.
         const wait=(B.out_wait||[]).map(o=>o.order_id);
-        const [q,dp]=await Promise.all([client.rpc("lwb_loading_qty_list"),wait.length?client.rpc("lwb_driver_pending_list",{p_ids:wait}):{data:[]},loadP(),loadX()]);QK=new Map((q.error?[]:(q.data||[])).map(x=>[x.order_id,x]));
+        const [q,dp]=await Promise.all([client.rpc("lwb_loading_qty_list"),wait.length?client.rpc("lwb_driver_pending_list",{p_ids:wait}):{data:[]},loadP(),loadX(),loadU()]);QK=new Map((q.error?[]:(q.data||[])).map(x=>[x.order_id,x]));
         DP=new Set(dp.error?[]:(dp.data||[]));await loadBills()}
       catch(e){el("view").innerHTML='<div class="sl-msg">'+esc(/lwb_gate_board/.test(e.message)?"Gate Pass is being set up. Try again in a few minutes.":e.message)+"</div>";el("kpis").innerHTML="";el("duty").innerHTML="";return}
       render();loadTrips();
@@ -278,7 +279,11 @@
     const readyOut=()=>(B.out_wait||[]).filter(okOut);
     // 9 Dec 2026: a counted return waits for Sales verify (count_status WAITING) and is not "to check" any more.
     const retWait=()=>(B.returns||[]).filter(r=>r.status==="APPROVED"&&!r.received_at&&r.count_status!=="WAITING");
-    const purWait=()=>(B.purchases||[]).filter(p=>!p.checked_at);
+    // Purchase vehicles: the one list of Unloading (lwb_unload_board, Mohit 30 Dec 2026). No answer = the bills of the gate board, as before.
+    let UL=null;
+    async function loadU(){try{const {data,error}=await client.rpc("lwb_unload_board");UL=!error&&data&&Array.isArray(data.vehicles)?data.vehicles:null}catch(e){UL=null}}
+    const inUL=()=>new Set((UL||[]).flatMap(v=>v.bills.map(b=>b.id)));
+    const purWait=()=>UL?UL.filter(v=>!v.chk&&(!v.unload||!v.unload.end)):(B.purchases||[]).filter(p=>!p.checked_at);
 
     // ---------- duty strip ----------
     function duty(){
@@ -306,7 +311,8 @@
       const k=[["out",readyOut().length?"green":"","To send out",readyOut().length,vehs+" vehicle"+(vehs===1?"":"s")+(pend?" · "+pend+" waiting":"")],
         ["out","blue","Out today",(B.out_today||[]).length,outV+" vehicle"+(outV===1?"":"s")],
         ["ret",retWait().length?"amber":"","Returns to check",retWait().length,[(B.returns||[]).filter(r=>r.status==="PENDING_OFFICE").length+" office",(B.returns||[]).filter(r=>r.count_status==="WAITING").length+" Sales verify"].join(" · ")],
-        ["pur",purWait().length?"red":"","Purchase to check",purWait().length,(B.purchases||[]).filter(p=>p.checked_at).length+" checked today"]];
+        UL?["pur",purWait().length?"red":"","Vehicles to unload",purWait().length,[UL.filter(v=>v.unload&&!v.unload.end).length+" unloading now",UL.filter(v=>v.task&&v.task.status!=="DONE").length+" with open query"].join(" · ")]
+          :["pur",purWait().length?"red":"","Purchase to check",purWait().length,(B.purchases||[]).filter(p=>p.checked_at).length+" checked today"]];
       el("kpis").innerHTML=k.map(x=>'<div class="sl-kpi '+x[1]+'" data-go="'+x[0]+'"><span>'+esc(x[2])+"</span><b>"+x[3]+"</b><small>"+esc(x[4])+"</small></div>").join("");
       const cnt={out:readyOut().length,ret:retWait().length,pal:openTrips().length+pendIns().length,pur:purWait().length,cash:cashOpen().length,gst:inside().length,log:0};
       document.querySelectorAll(".gp-tab").forEach(b=>{const n=cnt[b.dataset.tab];b.innerHTML=b.innerHTML.replace(/<i>.*?<\/i>/,"")+(n?"<i>"+n+"</i>":"")});
@@ -323,7 +329,7 @@
       out:"<b>Gate Pass duty:</b> stand at the gate when a loaded vehicle leaves. Give the Tally bill to the driver and press <b>Out for delivery</b>. A bill that Accounts or the Cashier already entered is not typed again. <b>Cash Sale</b> without a bill in the ERP: enter its <b>bill number and amount</b> from the paper bill; it is saved as the bill and Accounts verifies it. Any other PO without its Tally bill cannot go out. Salesman, Sales Head and Admin see “Out for delivery” on the PO.",
       pal:"<b>Pallets:</b> when a vehicle comes back, count the pallets / sheets of each party on it and press <b>Approve pallets</b>. Given − back = left with that party (its balance). If a party sends pallets back with its own vehicle, use <b>＋ Party pallets in</b> with photos; the Sales Head verifies it, then the party balance goes down.",
       ret:"<b>Market returns:</b> when the vehicle comes back, count each SKU: Good / Damage / Gasless / Leakage-Breakage / Expiry (rest = Short) and send for verify. The Sales Head or the salesman of the PO verifies; only then the goods go into stock. Sent back = count again.",
-      pur:"<b>Purchase vehicle:</b> press <b>Start unloading</b>, then <b>No damage</b> or <b>Damage</b>. For damage, gasless or short: <b>Scan sticker</b> of that plate and write the cases (no sticker on it: <b>No sticker</b>). At the end take the photo of the damaged goods and press <b>Submit report</b>: the check of the bill is made by itself. <b>Check vehicle</b> is only for a vehicle without Start unloading. <b>Mismatch</b> = wrong SKU, extra goods or goods not in the bill; Admin and Sales Head get it at once.",
+      pur:"<b>Purchase vehicle:</b> press <b>Start unloading</b>, then <b>No damage</b> or <b>Damage</b>. For damage, gasless or short: <b>Scan sticker</b> of that plate and write the cases (no sticker on it: <b>No sticker</b>). At the end take the photo of the damaged goods and press <b>Submit report</b>: the check of the bill is made by itself. <b>Check vehicle</b> is only for a vehicle without Start unloading. <b>Mismatch</b> = wrong SKU, extra goods or goods not in the bill. A vehicle with a query (damage, gasless, short, mismatch) becomes a task of the Sales Head; the update shows here.",
       cash:"<b>Cash sale at the gate:</b> a buyer pays cash / UPI at the godown. Write the buyer, mobile, SKUs and the amount taken, press <b>Send for approval</b>. The Sales Head approves (or not) on his phone; only then press <b>🚚 Goods out</b>. The Sales Head makes the CASH SALE PO with <b>🧾 Make PO</b>.",
       gst:"<b>Guests / visitors:</b> everyone who comes in (guest, company person, service, interview, delivery boy) gets an entry with whom he meets. That person gets a notification. Press <b>Out</b> when the visitor leaves; the list of who is inside now stays on top.",
       log:"<b>Gate register:</b> everything that passed the gate today, with time and who. Use <b>＋ Gate entry</b> for any other vehicle or material going in / out (empty pallets, scrap, company van, sample goods)."};
@@ -455,9 +461,15 @@
     }
     // ---------- 3. purchase ----------
     function purView(){
-      const rows=B.purchases||[],top=B.can_act?'<div class="gp-ul"><button type="button" class="sl-btn" data-a="unl">📦 Start unloading</button><span class="gp-mut">Every purchase vehicle, also before its bill is made</span></div>':"";
-      if(!rows.length)return top+'<div class="gp-card"><div class="gp-empty">No purchase vehicle to check.</div></div>';
-      return top+'<div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Vehicle</th><th>Bill</th><th class="n">Cases</th><th class="hide-m">Check</th><th class="hide-m">Arrived</th><th class="x hide-m"></th></tr></thead><tbody>'+
+      const top=B.can_act?'<div class="gp-ul"><button type="button" class="sl-btn" data-a="unl">📦 Start unloading</button><span class="gp-mut">Every purchase vehicle, also before its bill is made</span></div>':"",none='<div class="gp-card"><div class="gp-empty">No purchase vehicle now.</div></div>';
+      if(!UL)return top+((B.purchases||[]).length?purTable(B.purchases):none);
+      const has=inUL(),rest=(B.purchases||[]).filter(p=>!has.has(p.id)),old=rest.filter(p=>!p.checked_at),done=rest.filter(p=>p.checked_at),h=LWBUnload.html(UL,{act:B.can_act,mis:B.can_act,role:me.role});
+      return (h||none)+(done.length?'<div class="ul-t">Checked today without Start unloading · '+done.length+"</div>"+purTable(done):"")+
+        (old.length?'<details class="gp-old"'+(oldOpen?" open":"")+'><summary>Older bills, not checked · '+old.length+"</summary>"+purTable(old)+"</details>":"");
+    }
+    let oldOpen=false;
+    function purTable(rows){
+      return '<div class="gp-card"><table class="gp-t" data-cf-off><thead><tr><th>Vehicle</th><th>Bill</th><th class="n">Cases</th><th class="hide-m">Check</th><th class="hide-m">Arrived</th><th class="x hide-m"></th></tr></thead><tbody>'+
         rows.map(p=>{const iss=p.issues||{};const bad=Object.keys(iss).map(k=>(ISSUE[k]||k)+" "+cs(iss[k])).join(" · ");
           const st=!p.checked_at?'<span class="erp-badge red">To check</span>':p.damage?'<span class="erp-badge amber">⚠ '+esc(bad||"Damage")+"</span>":'<span class="erp-badge green">✓ All OK</span>';
           const acts=B.can_act?(!p.time_in?'<button type="button" class="sl-btn small" data-a="unl">▶ Start unloading</button>':!p.time_out?'<button type="button" class="sl-btn small" data-a="unl" title="Damage or no damage, scan sticker, unloading finished">Unloading</button>':"")+'<button type="button" class="sl-btn small'+(p.checked_at||!p.time_in?" ghost":"")+'" data-a="pcheck">'+(p.checked_at?"Change":"Check vehicle")+'</button><button type="button" class="sl-btn ghost small" data-a="mis" title="Wrong SKU / extra / not in bill">⚠ Mismatch</button>':"";
@@ -647,12 +659,12 @@
       f.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{dir=b.dataset.d;f.querySelectorAll("[data-d]").forEach(x=>x.classList.toggle("on",x===b))});
     }
     async function misDlg(id){
-      const p=(B.purchases||[]).find(x=>x.id===id);if(!p)return;
+      let p=(B.purchases||[]).find(x=>x.id===id);if(!p)for(const v of UL||[])for(const b of v.bills)if(b.id===id)p={id,vehicle_no:v.veh,invoice_no:b.inv,supplier:b.sup};if(!p)return;
       let skus=[];try{const r=await client.from("lwb_goods_inward_items").select("*").eq("inward_id",id);skus=(r.data||[]).map(x=>x.sku_name).filter(Boolean)}catch(e){}
       const W=[["WRONG_SKU","Wrong SKU"],["EXTRA","Extra"],["NOT_BILLED","Not in bill"],["OTHER","Other"]];
       const line=()=>'<div class="gp-ml"><select class="w1 wt" aria-label="Type">'+W.map(w=>'<option value="'+w[0]+'">'+w[1]+"</option>").join("")+'</select><select class="w2 bs" aria-label="Billed SKU"><option value="">Billed SKU…</option>'+skus.map(s=>'<option>'+esc(s)+"</option>").join("")+
         '</select><input class="w3 gs" list="gpSku" maxlength="80" placeholder="SKU that came" aria-label="SKU that came"><input class="c" inputmode="numeric" placeholder="CS" aria-label="Cases"><input class="p" inputmode="numeric" placeholder="PCS" aria-label="PCS"><button type="button" class="del" aria-label="Remove">✕</button></div>';
-      const f=dialog("<h3>⚠ Mismatch · "+esc(veh(p.vehicle_no))+"</h3><p>"+esc(p.invoice_no||"")+" · "+esc(p.supplier||"")+". Short / damage / gasless go in <b>Check vehicle</b>. Here: wrong SKU, extra goods, goods not in the bill.</p>"+
+      const f=dialog("<h3>⚠ Mismatch · "+esc(veh(p.vehicle_no))+"</h3><p>"+esc(p.invoice_no||"")+" · "+esc(p.supplier||"")+". Short / damage / gasless go in <b>Unloading</b>. Here: wrong SKU, extra goods, goods not in the bill.</p>"+
         '<datalist id="gpSku">'+skus.map(s=>'<option value="'+esc(s)+'">').join("")+'</datalist><div class="gp-ml hd"><span>Type</span><span>Billed SKU</span><span>SKU that came</span><span>CS</span><span>PCS</span><span></span></div><div id="mlines">'+line()+'</div>'+
         '<button type="button" class="sl-btn ghost small" id="addL" style="justify-self:start">＋ Add line</button><label>Note<input name="note" maxlength="300" placeholder="e.g. driver says it was loaded at the depot"></label>'+foot("Send to Admin / Sales Head"),
         f=>{const lines=[...f.querySelectorAll("#mlines .gp-ml")].map(r=>({what:r.querySelector(".wt").value,billed_sku:r.querySelector(".bs").value,got_sku:r.querySelector(".gs").value.trim(),cs:r.querySelector(".c").value.trim()||"0",pcs:r.querySelector(".p").value.trim()||"0"}))
@@ -673,10 +685,10 @@
         else if(a==="out")return outSend(b.closest(".gp-card"));
         else if(a==="dlpick")return LWBDriverLater.pick({db:client,ids:b.dataset.ids.split(","),vehicle:b.closest(".gp-card").dataset.veh,onDone:async r=>{ERPShell.toast("✓ "+(r.driver_name||"Driver")+" takes "+(r.vehicle_no||""));await load()}});
         else if(a==="undo")return undoDlg(b.dataset.po);
-        else if(a==="pcheck")return LWBPurchaseDamage.form({client,id:b.closest("tr").dataset.bill,role:me.role,onDone:load});
+        else if(a==="pcheck")return LWBPurchaseDamage.form({client,id:b.closest("[data-bill]").dataset.bill,role:me.role,onDone:load});
         else if(a==="unl"){const x=b.closest("tr"),p=x&&(B.purchases||[]).find(q=>q.id===x.dataset.bill);return LWBUnload.open({client,role:me.role,vehicle:p&&p.vehicle_no||null,onDone:load})}
         else if(a==="pin"||a==="pout"){const id=b.closest("tr").dataset.bill,p=(B.purchases||[]).find(x=>x.id===id)||{};return LWBPurchaseDamage.mark({client,id,kind:a==="pin"?"IN":"OUT",vehicle:veh(p.vehicle_no),onDone:load})}
-        else if(a==="mis")return misDlg(b.closest("tr").dataset.bill);
+        else if(a==="mis")return misDlg(b.closest("[data-bill]").dataset.bill);
         else if(a==="palok"){busy=true;if(!await palOk(b.closest(".gp-card")))return}
         else if(a==="palre"){reopen.add(b.closest("tr").dataset.trip);psub="count";return render()}
         else if(a==="palx"){reopen.delete(b.closest(".gp-card").dataset.trip);return render()}
@@ -709,7 +721,8 @@
         if(error){b.disabled=false;alert(err(error));return}
         GOTP.set(Number(b.dataset.otp),{code:data.code,until:Date.now()+30*60e3});
         b.outerHTML=otpHtml(data.code)});
-      el("view").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)act(b.dataset.a,b)});
+      el("view").addEventListener("click",e=>{const b=e.target.closest("[data-a]"),u=e.target.closest(".ul-i [data-u]");if(b)act(b.dataset.a,b);else if(u)LWBUnload.press(u,UL,{client,role:me.role,onDone:load}).catch(x=>alert(x.message))});
+      el("view").addEventListener("toggle",e=>{if(e.target.matches(".gp-old"))oldOpen=e.target.open},true);
       el("view").addEventListener("click",e=>{const b=e.target.closest("[data-psub]");if(b){psub=b.dataset.psub;history.replaceState(null,"","?tab=pal&sub="+psub);render()}});
       el("view").addEventListener("input",e=>{if(e.target.dataset.bk)billTyped(e);else if(e.target.matches("input.pn")){e.target.value=e.target.value.replace(/\D/g,"");dirty=true;palCalc()}else if(e.target.matches("input.note"))dirty=true;
         else if(e.target.id==="pq"){pq=e.target.value;const at=e.target.selectionStart;render();const q=el("pq");if(q){q.focus();q.setSelectionRange(at,at)}}});
