@@ -1,7 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 349, "date": "2026-12-29", "roles": ["admin", "manager", "transport", "warehouse"], "page": "transport-allocation.html", "en": {"t": "Trips tab counts only trips loaded today", "d": "Older POs marked Out for delivery or Delivered today no longer show as today's trips. A trip now counts on the day it was loaded (or assigned)."}},
+    {"id": 350, "date": "2026-12-30", "roles": ["admin", "manager", "transport", "warehouse"], "page": "transport-allocation.html", "en": {"t": "Trips tab counts only trips loaded today", "d": "Older POs marked Out for delivery or Delivered today no longer show as today's trips. A trip now counts on the day it was loaded (or assigned)."}},
+    {"id": 349, "date": "2026-12-30", "roles": ["admin", "manager", "sales"], "page": "approvals.html",
+     "en": {"t": "Approvals: new Rate request box", "d": "Every lower rate asked by a salesman or Sales Head now shows in Approvals with party, item, asked rate and fixed rate. Approve or Reject there. In New PO the line says that the request goes only when the PO is saved."}},
     {"id": 348, "date": "2026-12-29", "roles": ["admin"], "page": "owner-control.html",
      "en": {"t": "Owner Control: everything on one page, and fewer popups",
      "d": "Money in hand, sales, purchase, returns, expenses, outstanding and ledger together. Press a name, then an entry, then edit it. My notifications: choose what may pop up. Every cash entry and expense now gives you an alert; bills and vehicle updates wait in the bell."}},
