@@ -8,6 +8,9 @@
   // page goes to the lock screen first, and a lock in another tab locks this tab too.
   // 👁 View as user (view-as.js, Mohit 7 Dec 2026): Admin sees the site as another login, view only.
   // While it is on: purple strip with Exit, Logout = Exit, no idle logout, no task siren / phone alerts.
+  // Shared Gate Pass tablet (gate-tablet.js, Mohit 28 Dec 2026): this browser opens only the gate pages.
+  const tabOn=()=>{try{return !!localStorage.getItem("lwbTablet")}catch(e){return false}};
+  if(tabOn()&&!/\/(gate-pass|driver-returns)(\.html)?$/.test(location.pathname)){document.documentElement.style.visibility="hidden";location.replace("gate-tablet.html")}
   const vaOn=()=>{try{return !!localStorage.getItem("lwbViewAs")}catch(e){return false}};
   if(vaOn()&&!window.LWBViewAs&&!document.querySelector('script[src*="view-as.js"]')){
     const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
@@ -87,11 +90,16 @@
     const s=document.createElement("script");s.src=base+"erp-maintenance.js";
     (document.head||document.documentElement).appendChild(s);
   }
+  // Save / Submit stays above the phone keyboard (erp-kb.js, Mohit 29 Dec 2026).
+  if(!window.LWBKb&&!document.querySelector('script[src*="erp-kb.js"]')){
+    const base=(document.currentScript&&document.currentScript.src||"").replace(/[^/]*$/,"");
+    const k=document.createElement("script");k.src=base+"erp-kb.js?v=20261229kb";k.defer=true;document.head.appendChild(k);
+  }
   // "No internet" strip with "Check again" (erp-net.js, Mohit 21 Dec 2026): shows when the net drops or the
   // database cannot be reached; the page is not reloaded, so what the user typed stays.
   if(!window.LWBNet&&!document.querySelector('script[src*="erp-net.js"]')){
     const cur=document.currentScript,base=cur&&cur.src?cur.src.replace(/[^/]*$/,""):"";
-    const s=document.createElement("script");s.src=base+"erp-net.js?v=20261221n";
+    const s=document.createElement("script");s.src=base+"erp-net.js?v=20261229kb";
     (document.head||document.documentElement).appendChild(s);
   }
   // Typed text in CAPITAL letters on every page (erp-caps.js).
@@ -151,6 +159,8 @@
   const GROUP_ICON={"Sales":"chart","Purchase":"inbox","Stock & Dispatch":"truck","Accounts":"cash","Bills & Documents":"note","Masters":"users","Admin":"gear","View only":"note"};
   const MENU=[
     {group:"",items:[{t:"Dashboard",h:"dashboard.html",i:"home",r:"*"},
+      // Owner Control (Mohit, 29 Dec 2026): sales, purchase, returns, ledger, outstanding, money and expenses on one page.
+      {t:"Owner Control",h:"owner-control.html",i:"chart",top:1,r:"admin",k:"owner control all in one sales purchase return returns ledger outstanding money in hand cash expense expenses notifications popup party wise salesman wise brand wise"},
       // Approvals (Mohit, 7 Nov 2026): everything waiting for Admin / Sales Head OK, one card each (approvals.js).
       {t:"Approvals",h:"approvals.html",i:"shield",top:1,r:"admin manager",k:"approval approve permission pending verify check bank payment trip rent rate market order po change stock"},
       // Search "task" / "task center" / टास्क / ટાસ્ક opens Tasks first (Mohit, 19 Dec 2026).
@@ -297,7 +307,8 @@
     {group:"Masters",items:[
       {t:"Customer / Party Master",h:"customer-master.html",i:"users",r:"admin manager"},
       {t:"All Listings",h:"listings.html",i:"tag",r:"admin manager",k:"listings flipkart sku master rate list slab rate stock inventory free booked landing grade margin edit",pt:"All Listings (SKU, stock, landing, slab rate on one page)"},
-      {t:"SKU Master",h:"sku-master.html",i:"tag",r:"admin manager",hide:1},
+      // Accounts adds new SKUs here (Mohit, 29 Dec 2026); Admin / Sales Head use All Listings, which shows landing.
+      {t:"SKU Master",h:"sku-master.html",i:"tag",r:"admin manager accounts",hide:"admin manager",k:"sku master add new sku item product listing"},
       {t:"Rate List",h:"rates.html",i:"tag",r:"admin manager",hide:1,k:"rate scheme mepd landing slab rajnigandha coca-cola brand",pt:"Rate List (Coca-Cola Rate & Scheme)"},
       {t:"Slab Rate",h:"rates.html#slab-rate",i:"tag",r:"admin manager",hide:1,k:"slab rate a+ b+ c+ pack size update rate oms margin party slab",pt:"Slab Rate (pack size wise)"},
       {t:"Company / Brand",h:"companies.html",i:"factory",r:"admin manager accounts",vo:"accounts"},
@@ -532,7 +543,7 @@
   const PAY_KEY="lwbPayHide";
   const PAY_PAGES=["finance.html","accounts-dashboard.html","party-billing.html","accounts-books.html","bank-statement.html","bank-payments.html",
     "reconciliation.html","driver-collections.html","vehicle-return.html","sales-head.html","money-overview.html","accounts-invoice.html","tally-check.html","party-mapping.html","cashbook.html",
-    "party-ledger.html","payment-collection.html","sales-return.html","accounts-reset.html","daily-report.html","whatsapp-reports.html","stts-ledger.html"];
+    "owner-control.html","party-ledger.html","payment-collection.html","sales-return.html","accounts-reset.html","daily-report.html","whatsapp-reports.html","stts-ledger.html"];
   // While ON the word "Accounts" is not shown anywhere (Mohit 7 Dec 2026): the group left (bills, documents) is
   // "Bills & Documents", and the Accounts / Cashier login shows as "Office".
   const PAY_GROUP="Bills & Documents";
@@ -546,6 +557,11 @@
     window.fetch=function(){const u=String((arguments[0]&&arguments[0].url)||arguments[0]||"");return f0.apply(this,arguments).then(r=>{
       if(r.status===404&&/supabase\.co\/rest\//.test(u)&&!payHidden())r.clone().text().then(t=>{if(/"hint"\s*:\s*"lwb_ph"/.test(t)){try{localStorage.setItem(PAY_KEY,"1")}catch(e){}location.reload()}}).catch(()=>{});
       return r})}}
+  // Gate tablet: a call refused because the login is locked or over goes back to the lock screen at once.
+  if(window.fetch&&tabOn()&&!window.__lwbTabFetch){window.__lwbTabFetch=1;const f2=window.fetch;
+    window.fetch=function(){return f2.apply(this,arguments).then(r=>{
+      if(r.status===403&&window.__lwbTabletCheck)r.clone().text().then(t=>{if(/"hint"\s*:\s*"lwb_gate_tablet"/.test(t))window.__lwbTabletCheck()}).catch(()=>{});
+      return r})}}
   // Punch login: a call refused with hint lwb_punch opens the "Punch in first" screen (punchGuard). Hooked here,
   // before any Supabase client is made, because the client keeps the fetch it found when it was made.
   if(window.fetch&&!window.__lwbPunchFetch){window.__lwbPunchFetch=1;const f1=window.fetch;
@@ -554,7 +570,7 @@
       return r})}}
   if(payHidden()){document.documentElement.classList.add("pay-hidden");
     const st=document.createElement("style");st.textContent=".pay-hidden #billMore,.pay-hidden .c-pay,.pay-hidden .erp-cashier,.pay-hidden .lwb-cr{display:none!important}";(document.head||document.documentElement).appendChild(st)}
-  function menuForMe(role){return menuFor(role,hiddenPages(),extraPages()).map(g=>({group:payGroup(g.group),so:g.so,items:g.items.filter(i=>!i.hide&&!(payHidden()&&payPage(i.h)))})).filter(g=>g.items.length)}
+  function menuForMe(role){return menuFor(role,hiddenPages(),extraPages()).map(g=>({group:payGroup(g.group),so:g.so,items:g.items.filter(i=>!(i.hide===1||String(i.hide||"").split(" ").includes(role))&&!(payHidden()&&payPage(i.h)))})).filter(g=>g.items.length)}
   const herePage=()=>(location.pathname.split("/").pop()||"dashboard.html").replace(/^$/,"dashboard.html");
   const withHtml=p=>/\.html$/.test(p)?p:p+".html";
   // Role a page should treat this user as. His own role when the page is his;
@@ -600,6 +616,8 @@
   function mountPage(opts){
     appMeta();
     const role=String(opts.role||"").toLowerCase();
+    // Gate tablet: a small bar (Home, name, Hand over, Lock) in place of the ERP menu, bells and search.
+    if(tabOn()){const s=document.createElement("script");s.src="gate-tablet.js?v=20261229t";s.onload=()=>window.LWBTablet.mount(opts);document.head.appendChild(s);punchGuard(role);return {menu:[]}}
     if(role==="viha"){location.replace("viha.html");return {menu:[]}}   // Viha login: only its own page (the database refuses the rest)
     const page=(location.pathname.split("/").pop()||"dashboard.html").replace(/^$/,"dashboard.html");
     if(blocked(role,page,hiddenPages()))return {menu:[]};
@@ -853,7 +871,7 @@
     document.body.classList.add("erp-corp");
     // Phone app look (18 Dec 2026): the media attribute means a computer never applies this file.
     document.body.dataset.laRole=role||"";
-    if(!document.getElementById("lwbAppCss")){const l=document.createElement("link");l.id="lwbAppCss";l.rel="stylesheet";l.media="(max-width:760px)";l.href="lwb-app.css?v=20261218c";document.head.appendChild(l);
+    if(!document.getElementById("lwbAppCss")){const l=document.createElement("link");l.id="lwbAppCss";l.rel="stylesheet";l.media="(max-width:760px)";l.href="lwb-app.css?v=20261229kb";document.head.appendChild(l);
       const sc=document.createElement("script");sc.src="lwb-app.js?v=20261219qa";sc.defer=true;document.head.appendChild(sc)}
     // Premium look (Mohit, 18 Dec 2026): emerald + gold header and the Dashboard premium home, computer only.
     if(!document.getElementById("lwbPremCss")){const l=document.createElement("link");l.id="lwbPremCss";l.rel="stylesheet";l.media="(min-width:761px)";l.href="lwb-premium.css?v=20261218lx";document.head.appendChild(l);
@@ -868,7 +886,7 @@
       theme.href="lwb-neon.css?v=20261223bm";document.head.appendChild(theme);
       // Button motion (Mohit, 23 Dec 2026): press, ripple, sliding tabs, busy light, tick when saved.
       const motion=document.createElement("link");motion.id="lwbMotionCss";motion.rel="stylesheet";motion.href="lwb-motion.css?v=20261223bm";document.head.appendChild(motion);
-      const mjs=document.createElement("script");mjs.src="lwb-motion.js?v=20261223bm";mjs.defer=true;document.head.appendChild(mjs);
+      const mjs=document.createElement("script");mjs.src="lwb-motion.js?v=20261229kb";mjs.defer=true;document.head.appendChild(mjs);
     }
     const can=h=>groups.some(g=>g.items.some(i=>i.h.split("#")[0]===h));
     const fsBtns='<span class="erp-fs" role="group" aria-label="Text size">'+["A-","A","A+"].map((t,n)=>'<button type="button" data-fs="'+n+'" aria-label="Text size '+t+'">'+t+"</button>").join("")+"</span>";
@@ -1380,7 +1398,7 @@
       const {data}=await c.auth.getSession();const user=data&&data.session&&data.session.user;if(!user)return;
       // Login page "type your email, MPIN pad opens" needs the login name next to this phone's MPIN flag.
       try{const o=JSON.parse(localStorage.getItem("lwbMpin")||"null");if(o&&o.uid===user.id&&!o.who&&mpinWho(user)){o.who=mpinWho(user);localStorage.setItem("lwbMpin",JSON.stringify(o))}}catch(e){}
-      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20261228sh";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20261229oc";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       window.LWBOperationsNotifications.init({db:c,user,role,mount:top.querySelector(".erp-user"),pages:menuForMe(role).flatMap(g=>g.items.map(i=>i.h.split("#")[0]))});
     }catch(e){}
     profitSwitch(top,role);
@@ -1437,7 +1455,7 @@
       if(!["admin","manager"].includes(role))return;
       const c=window.__lwbBellClient;if(!c)return;
       await new Promise(r=>setTimeout(r,2500));
-      if(!window.LWBRateRecheck)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="rate-recheck.js?v=20261223";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBRateRecheck)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="rate-recheck.js?v=20261229c";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       await window.LWBRateRecheck.init({db:c,role});
     }catch(e){}
   }
@@ -1544,7 +1562,7 @@
       if(["admin","driver"].includes(String(role||"").toLowerCase()))return; // 🔕 Admin: no siren of any kind (Mohit 9 Dec 2026); driver: no Tasks (23 Dec 2026)
       const c=window.__lwbBellClient;if(!c||!role)return;
       const {data}=await c.auth.getSession();const user=data&&data.session&&data.session.user;if(!user)return;
-      if(!window.LWBSiren)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="task-siren.js?v=20261209ns";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBSiren)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="task-siren.js?v=20261229";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       window.LWBSiren.init({db:c,user,role});
     }catch(e){}
   }

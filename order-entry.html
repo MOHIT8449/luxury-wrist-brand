@@ -9,7 +9,7 @@
 <script src="erp-date.js"></script>
 <script src="vendor/supabase-js-2.119.0.js"></script><script src="page-role.js"></script>
 <script src="mepd-scheme.js"></script>
-<script src="po-share.js?v=20261228lr"></script>
+<script src="po-share.js?v=20261229c"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -344,7 +344,9 @@ body.sales-entry .auto-field,body.auto-entry .auto-field,body.auto-entry #slabFi
   body.compact-entry #saveBtn{flex:0 0 auto;padding:13px 16px;font-size:14px}
   body.compact-entry{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   body.compact-entry.has-bnav{padding-bottom:calc(132px + env(safe-area-inset-bottom))}
-  body.compact-entry.kb-open .actions{display:none}
+  /* While typing the bar sits just above the keyboard (Mohit, 29 Dec 2026); it steps aside while a party / SKU list is open. */
+  html.lwb-kb body.erp.erp-corp.compact-entry.kb-open .actions{bottom:var(--lwb-kb,0px)}
+  html.lwb-kb body.erp.erp-corp.compact-entry.kb-open:has(#partyOptions:not([hidden])) .actions{display:none}
   body.compact-entry.kb-open,body.compact-entry.has-bnav.kb-open{padding-bottom:40vh}
   body.compact-entry .party-options{max-height:min(320px,55vh)}
   body.compact-entry .share-more>summary{display:block;margin-top:12px;padding:10px 0;font-size:13px;font-weight:700;color:#1a4170;cursor:pointer}
@@ -842,7 +844,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
 </style>
 <link rel="stylesheet" href="erp-shell.css?v=20261219nd"><link rel="stylesheet" href="po-gold-theme.css?v=20261206a">
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
-<script src="viha-lux.js?v=20261228d"></script><script src="brand-filter.js"></script><script src="party-place.js?v=20261226a"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js?v=20261206s"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261223gs"></script>
+<script src="viha-lux.js?v=20261228d"></script><script src="brand-filter.js"></script><script src="party-place.js?v=20261226a"></script><script src="party-credit.js"></script><script src="dup-note.js?v=20261126d"></script><script src="sku-rank.js?v=20261206s"></script><script src="sku-image.js"></script><script src="sku-pick.js?v=20261210a"></script><script src="push-items.js?v=20261206a"></script><script src="rate-card.js?v=20261229"></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
 </head>
 
@@ -1852,6 +1854,11 @@ async function loadOrderForEdit(id) {
     row.querySelector(".qty").value = String(pallet ? i.ordered_pallet_qty : (i.ordered_qty ?? ""));
     row.querySelector(".rate").value = i.rate == null ? "" : String(i.rate);
     row.dataset.hand = "1";   // keep the rate the order was taken at; −/+ still changes it
+    // A lower rate already approved for this PO stays when the salesman edits it (it went back to the grade rate).
+    // Same when a second request on top of it is waiting or was rejected (29 Dec 2026): the line has the first approved rate.
+    const okRate = i.ask_status === "APPROVED" ? number(i.asked_rate) : ["PENDING","REJECTED"].includes(i.ask_status) && number(i.ask_fixed_rate) === number(i.rate) ? number(i.rate) : 0;
+    if (okRate > 0) { row.dataset.okRate = String(okRate); row.dataset.okSku = skuKey(i.sku_name); }
+    if (i.ask_status === "PENDING" && i.ask_by === currentUser.id) { row.dataset.askRate = String(i.asked_rate); row.dataset.askNote = i.ask_note || ""; row.dataset.askWas = skuKey(i.sku_name); }
     if (i.roi_used != null) row.dataset.roiUse = String(Number(i.roi_used) || 0);
     calculateRow(row.querySelector(".qty"));
   }
@@ -2868,6 +2875,7 @@ function askSlipDetails(){
 /* SAVE ORDER */
 
 async function saveOrder(){
+  if(document.querySelector(".ask-pop")) return;   // the rate request is still open
 
   const customer =
     document.getElementById("customerName").value.trim();
@@ -2973,7 +2981,13 @@ async function saveOrder(){
       sku_name:sku, ordered_qty:cases, approved_qty:null, loaded_qty:0,
       rate:rate, unit_weight:unitWeight, amount:cases*rate, total_weight:cases*unitWeight
     };
-    if(row.dataset.askRate && number(row.dataset.askRate) < rate){ item.asked_rate = number(row.dataset.askRate); item.ask_note = row.dataset.askNote || ""; }
+    const minR = minAsk(row);
+    if(minR && rate < minR.rate){
+      itemError = "SKU line " + (index+1) + ": " + sku + " ₹" + formatNumber(rate) + " is below the " + minR.label + " ₹" + formatNumber(minR.rate) + ". Type the rate again and send the request to " + askRule.boss + ".";
+      return;
+    }
+    if(row.dataset.askRate && number(row.dataset.askRate) < rate){ item.asked_rate = number(row.dataset.askRate); item.ask_note = row.dataset.askNote || ""; if(editOrder && row.dataset.askWas !== skuKey(sku)) item.ask_new = true; }
+    else if(editOrder && row.dataset.askWas === skuKey(sku)) item.asked_rate = null;   // request taken back
     if(quantityMode === "PALLET"){
       if(!master || !Number.isSafeInteger(Number(master.cases_per_pallet)) || Number(master.cases_per_pallet)<1){
         itemError = "SKU line " + (index+1) + ": set the real Cases per Pallet in SKU Master first.";
@@ -3075,6 +3089,7 @@ async function saveOrder(){
         + (document.getElementById("billNote").value.trim() === String(editOrder.bill_note || "").trim() ? "" : await saveBillNote(editOrder.id, true));
       await alert("Order " + (editOrder.order_no || "") + (data && data.changed
         ? " saved. Sales Head is informed of the changes."
+        : data && data.asks ? " saved. Rate request updated."
         : ": nothing changed.") + priorityNote);
       location.href = "my-sales.html?saved=" + encodeURIComponent(editOrder.id) + "#orders";
     }catch(error){
@@ -3623,6 +3638,7 @@ async function loadRates(){
   // All rate reads start together (26 Dec 2026), used one by one below in the same order as before.
   const role = String(currentProfile?.role || "").trim().toLowerCase(), head = ["admin","manager"].includes(role);
   const go = q => q.then(r => r, error => ({error}));
+  if(head && !isAdminLogin()) go(db.rpc("lwb_rate_ask_rule")).then(r => { askRule = r && !r.error && r.data && r.data.min ? r.data : null; });
   const orderRates = go(db.rpc("lwb_order_rates")), saleRates = go(db.rpc("lwb_sale_rates")),
     slabRates = Promise.all([go(db.from("lwb_rate_slabs").select("*").order("sort_no").order("code")), go(db.rpc("lwb_order_slab_rates"))]),
     landing = head ? Promise.all([
@@ -3893,7 +3909,7 @@ function applyRates(){
     rateInput.readOnly = locked;
     if(offer){
       // Party Rate Offer: fills for everyone; a salesman cannot change it, Admin / Sales Head can (Mohit, 22 Nov 2026).
-      const want = String(number(offer.rate));
+      const fx = locked ? lockedRate(row) : null, want = String(fx ? fx.rate : number(offer.rate));
       if((locked || row.dataset.hand !== "1") && document.activeElement !== rateInput && rateInput.value !== want){
         rateInput.value = want;
         if(locked) row.dataset.hand = "";
@@ -3903,6 +3919,12 @@ function applyRates(){
       const changed = rateInput.value !== "" && number(rateInput.value) !== number(offer.rate);
       hint.textContent = (locked ? "🔒 Fixed rate ₹" : "Offer rate ₹") + formatNumber(offer.rate) + " · " + (offer.offer_no || "") + till + (changed ? " · changed to ₹" + formatNumber(rateInput.value) : "");
       hint.className = "rate-hint offer";
+      if(locked){   // 29 Dec 2026 (Mohit): the rate stays fixed, but a salesman may ask for a lower one again
+        if(fx.rate < number(offer.rate)) hint.textContent = "🔒 Approved rate ₹" + formatNumber(fx.rate);
+        if(row.dataset.askRate && number(row.dataset.askRate) >= fx.rate){ delete row.dataset.askRate; delete row.dataset.askNote; }
+        if(row.dataset.askRate){ hint.textContent = "🔒 ₹" + formatNumber(fx.rate) + " · Rate request ₹" + formatNumber(row.dataset.askRate) + " sent"; row.classList.add("ask-low"); }
+        if(!canLowerRate()) hint.insertAdjacentHTML("beforeend", ' <button type="button" class="ask-btn" onclick="askLower(this)">' + (row.dataset.askRate ? "Change" : "Ask lower rate") + "</button>");
+      }
       if(last) usedLast = true;
       row.classList.toggle("below-min", !!(lim && lim.min != null && rateInput.value !== "" && number(rateInput.value) < lim.min));
       return;
@@ -3945,6 +3967,7 @@ function applyRates(){
       hint.className = "rate-hint";
     }
   });
+  if(askRule) document.querySelectorAll("#itemsBody tr").forEach(minAskHint);
   const sb = document.getElementById("saveBtn");
   if(sb && !sb.disabled && !editOrder && /Save & Print Slip|Send to Admin|Save & Approve PO/.test(sb.textContent)) sb.textContent = newOrderButtonLabel();
   document.getElementById("slabWhy").textContent =
@@ -3959,7 +3982,33 @@ function gradeFixed(row){
   const key = skuKey(row.querySelector(".sku-name").value);
   const g = pickGrade(), fs = focusSlab();
   const fr = fs ? slabRateFor(key, fs) : null;
-  return fr != null ? {rate:fr, label:"Focus party"} : (g ? (slabRateFor(key, g.slab) != null ? {rate:slabRateFor(key, g.slab), label:"Grade " + g.slab.name} : null) : null);
+  const fx = fr != null ? {rate:fr, label:"Focus party"} : (g ? (slabRateFor(key, g.slab) != null ? {rate:slabRateFor(key, g.slab), label:"Grade " + g.slab.name} : null) : null);
+  const ok = row.dataset.okSku === key ? number(row.dataset.okRate) : 0;
+  return fx && ok > 0 && ok < number(fx.rate) ? {rate:ok, label:"Approved rate"} : fx;
+}
+/* A party rate that is fixed for a salesman: the offer, or a lower rate approved for this PO. null = not fixed. */
+function lockedRate(row){
+  const key = skuKey(row.querySelector(".sku-name").value), off = offerRates.get(key);
+  if(!off || offerCanChange) return null;
+  const ok = row.dataset.okSku === key ? number(row.dataset.okRate) : 0;
+  return ok > 0 && ok < number(off.rate) ? {rate:ok, label:"Approved rate"} : {rate:number(off.rate), label:"Party rate"};
+}
+/* Rajnigandha (Mohit, 29 Dec 2026): a Sales Head who reports to another Sales Head cannot give a rate below the Min rate;
+   the typed rate goes to that head as a rate request (lwb_rate_ask_team_head_setup.sql). Everybody else: only highlighted. */
+let askRule = null;   // {boss, min:{SKU: rate}}
+function minAsk(row){
+  const key = skuKey(row.querySelector(".sku-name").value), min = askRule ? askRule.min[key] : null;
+  if(min == null) return null;
+  const ok = row.dataset.okSku === key ? number(row.dataset.okRate) : 0, off = offerRates.get(key);
+  const low = Math.min(number(min), ok > 0 ? ok : Infinity, off ? number(off.rate) : Infinity);
+  return {rate:low, label:low < number(min) ? "Approved rate" : "Min rate"};
+}
+function minAskHint(row){
+  const m = row.dataset.askRate ? minAsk(row) : null; if(!m) return;
+  if(number(row.dataset.askRate) >= number(row.querySelector(".rate").value)){ delete row.dataset.askRate; delete row.dataset.askNote; return; }
+  const hint = row.querySelector(".rate-hint");
+  hint.innerHTML = "Rate request ₹" + formatNumber(row.dataset.askRate) + " to " + escHtml(askRule.boss) + ' <button type="button" class="ask-btn" onclick="askLower(this)">Change</button>';
+  hint.className = "rate-hint grade asked"; row.classList.add("ask-low");
 }
 function gradeLine(row, key, g, fs, gRate){
   const fx = gradeFixed(row);
@@ -4000,21 +4049,21 @@ function showGradeTag(g, fs){
 }
 /* Salesman typed below the fixed rate: rate goes back to fixed and the Ask popup opens with the typed rate. */
 function rateLeft(input){
-  const row = input.closest("tr"), fx = gradeFixed(row);
-  if(!fx || canLowerRate() || input.value === "" || number(input.value) >= fx.rate) return;
+  const row = input.closest("tr"), fx = minAsk(row) || (canLowerRate() ? null : gradeFixed(row));
+  if(!fx || input.value === "" || number(input.value) >= fx.rate) return;
   const typed = number(input.value);
   input.value = String(fx.rate); row.dataset.hand = ""; calculateRow(input);
   askLower(input, typed);
 }
 async function askLower(el, typed){
-  const row = el.closest("tr"), fx = gradeFixed(row); if(!fx) return;
+  const row = el.closest("tr"), toHead = minAsk(row), gf = gradeFixed(row), lk = lockedRate(row), fx = toHead || (lk && !(gf && gf.rate < lk.rate) ? lk : gf); if(!fx) return;
   const sku = row.querySelector(".sku-name").value.trim();
   const w = document.createElement("div"); w.className = "ask-pop";
   w.innerHTML = '<div class="ask-box" role="dialog" aria-label="Rate request"><b>Rate request</b><small>' + escHtml(sku) + "</small>" +
     '<div class="ask-row"><span>' + escHtml(fx.label) + ' fixed</span><b>₹' + formatNumber(fx.rate) + "</b></div>" +
     '<label>Party wants ₹<input id="askRate" type="number" inputmode="decimal" step="0.01" min="0" value="' + escHtml(typed ?? row.dataset.askRate ?? "") + '"></label>' +
     '<label>Why?<input id="askNote" maxlength="300" placeholder="e.g. Other dealer gives ₹445" value="' + escHtml(row.dataset.askNote || "") + '"></label>' +
-    '<small>The PO goes at ₹' + formatNumber(fx.rate) + ". Admin / Sales Head will see your rate.</small>" +
+    (toHead ? '<small>The line stays at ₹' + formatNumber(fx.rate) + ". The PO waits until " + escHtml(askRule.boss) + " approves or rejects your rate.</small>" : '<small>The PO goes at ₹' + formatNumber(fx.rate) + ". Admin / Sales Head will see your rate.</small>") +
     '<div class="ask-acts"><button type="button" id="askSend">Send request</button>' + (row.dataset.askRate ? '<button type="button" class="secondary" id="askDrop">Remove request</button>' : "") +
     '<button type="button" class="secondary" id="askCancel">Cancel</button></div></div>';
   document.body.appendChild(w);

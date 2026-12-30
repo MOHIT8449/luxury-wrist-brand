@@ -5319,6 +5319,16 @@
      },
      {
       "type": "rpc",
+      "name": "lwb_gate_photo_list",
+      "params": {
+       "p_kind": "GATE_RETURN",
+       "p_ids": [
+        "g1"
+       ]
+      }
+     },
+     {
+      "type": "rpc",
       "name": "lwb_office_list_driver_returns",
       "params": {
        "p_status": "PENDING_OFFICE"
@@ -5458,6 +5468,16 @@
      {
       "type": "rpc",
       "name": "lwb_gate_return_list"
+     },
+     {
+      "type": "rpc",
+      "name": "lwb_gate_photo_list",
+      "params": {
+       "p_kind": "GATE_RETURN",
+       "p_ids": [
+        "g1"
+       ]
+      }
      },
      {
       "type": "rpc",
@@ -5605,6 +5625,16 @@
      {
       "type": "rpc",
       "name": "lwb_gate_return_list"
+     },
+     {
+      "type": "rpc",
+      "name": "lwb_gate_photo_list",
+      "params": {
+       "p_kind": "GATE_RETURN",
+       "p_ids": [
+        "g1"
+       ]
+      }
      },
      {
       "type": "rpc",
@@ -5764,6 +5794,16 @@
      },
      {
       "type": "rpc",
+      "name": "lwb_gate_photo_list",
+      "params": {
+       "p_kind": "GATE_RETURN",
+       "p_ids": [
+        "g1"
+       ]
+      }
+     },
+     {
+      "type": "rpc",
       "name": "lwb_office_list_driver_returns",
       "params": {
        "p_status": "PENDING_OFFICE"
@@ -5913,6 +5953,16 @@
      {
       "type": "rpc",
       "name": "lwb_gate_return_list"
+     },
+     {
+      "type": "rpc",
+      "name": "lwb_gate_photo_list",
+      "params": {
+       "p_kind": "GATE_RETURN",
+       "p_ids": [
+        "g1"
+       ]
+      }
      },
      {
       "type": "rpc",
@@ -6070,6 +6120,16 @@
      {
       "type": "rpc",
       "name": "lwb_gate_return_list"
+     },
+     {
+      "type": "rpc",
+      "name": "lwb_gate_photo_list",
+      "params": {
+       "p_kind": "GATE_RETURN",
+       "p_ids": [
+        "g1"
+       ]
+      }
      },
      {
       "type": "rpc",
@@ -6392,6 +6452,16 @@
     {
      "type": "rpc",
      "name": "lwb_gate_return_list"
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_photo_list",
+     "params": {
+      "p_kind": "GATE_RETURN",
+      "p_ids": [
+       "g1"
+      ]
+     }
     },
     {
      "type": "from",
@@ -8149,6 +8219,16 @@
     },
     {
      "type": "rpc",
+     "name": "lwb_gate_photo_list",
+     "params": {
+      "p_kind": "GATE_RETURN",
+      "p_ids": [
+       "g1"
+      ]
+     }
+    },
+    {
+     "type": "rpc",
      "name": "lwb_office_list_driver_returns",
      "params": {
       "p_status": "PENDING_OFFICE"
@@ -8261,6 +8341,16 @@
     },
     {
      "type": "rpc",
+     "name": "lwb_gate_photo_list",
+     "params": {
+      "p_kind": "GATE_RETURN",
+      "p_ids": [
+       "g1"
+      ]
+     }
+    },
+    {
+     "type": "rpc",
      "name": "lwb_office_list_driver_returns",
      "params": {
       "p_status": "PENDING_OFFICE"
@@ -8346,9 +8436,9 @@
   "url": "/driver-returns.html",
   "result": {
    "message": {
-    "text": "GR-0002 for OLD PARTY & CO sent for verify. The party's salesman and Sales Head got a notification.",
-    "cls": "success",
-    "hidden": false
+    "text": "",
+    "cls": "",
+    "hidden": true
    },
    "tabs": [
     {
@@ -8403,6 +8493,16 @@
     {
      "type": "rpc",
      "name": "lwb_gate_return_list"
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_photo_list",
+     "params": {
+      "p_kind": "GATE_RETURN",
+      "p_ids": [
+       "g1"
+      ]
+     }
     },
     {
      "type": "rpc",
@@ -8479,6 +8579,13 @@
      ]
     },
     {
+     "type": "rpc",
+     "name": "lwb_gate_pallet_board",
+     "params": {
+      "p_days": 1
+     }
+    },
+    {
      "type": "from",
      "table": "sku_master",
      "chain": [
@@ -8524,73 +8631,17 @@
     },
     {
      "type": "rpc",
-     "name": "lwb_return_verify_list"
-    },
-    {
-     "type": "rpc",
-     "name": "lwb_gate_return_list"
-    },
-    {
-     "type": "rpc",
-     "name": "lwb_office_list_driver_returns",
+     "name": "lwb_gate_photo_add",
      "params": {
-      "p_status": "PENDING_OFFICE"
-     }
-    },
-    {
-     "type": "rpc",
-     "name": "lwb_office_list_driver_returns",
-     "params": {
-      "p_status": "APPROVED"
-     }
-    },
-    {
-     "type": "rpc",
-     "name": "lwb_office_list_driver_returns",
-     "params": {
-      "p_status": "REJECTED"
-     }
-    },
-    {
-     "type": "rpc",
-     "name": "lwb_gate_me"
-    },
-    {
-     "type": "from",
-     "table": "dispatch_assignments",
-     "chain": [
-      "select",
-      "in",
-      "order"
-     ]
-    },
-    {
-     "type": "rpc",
-     "name": "lwb_office_driver_return_photos",
-     "params": {
-      "p_return_ids": [
-       "rt1",
-       "rt2",
-       "rt4",
-       "rt5",
-       "rt6"
-      ]
-     }
-    },
-    {
-     "type": "rpc",
-     "name": "lwb_office_return_receipts",
-     "params": {
-      "p_return_ids": [
-       "rt4",
-       "rt5"
-      ]
+      "p_kind": "GATE_RETURN",
+      "p_id": "r2",
+      "p_path": "GATE_RETURN/r2/DAMAGE/PHOTO",
+      "p_size": 3342
      }
     }
    ],
    "shell": [
     "{\"type\":\"from\",\"table\":\"lwb_companies\",\"chain\":[\"select\",\"order\",\"order\"]}",
-    "{\"type\":\"from\",\"table\":\"lwb_customer_master\",\"chain\":[\"select\",\"eq\",\"order\",\"limit\"]}",
     "{\"type\":\"from\",\"table\":\"lwb_customer_master\",\"chain\":[\"select\",\"eq\",\"order\",\"limit\"]}",
     "{\"type\":\"from\",\"table\":\"lwb_user_page_access\",\"chain\":[\"select\",\"eq\",\"maybeSingle\"]}",
     "{\"type\":\"from\",\"table\":\"lwb_user_page_access\",\"chain\":[\"select\",\"eq\",\"maybeSingle\"]}",
@@ -8607,20 +8658,21 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
-   ]
+   ],
+   "form": "✓Sent for verifyOLD PARTY & COGoods return GR-0002: Sales Head or the party's salesman verifies."
   },
   "blocked": [
    "fonts.googleapis.com"
   ],
   "errors": []
  },
- "ret-no-bill-expiry-sql-missing": {
+ "ret-no-bill-photo-fails": {
   "url": "/driver-returns.html",
   "result": {
    "message": {
-    "text": "GR-0002 is sent, but Expiry was NOT saved: the update is still going live. Ask the Sales Head to send it back, then count again in a few minutes.",
-    "cls": "error",
-    "hidden": false
+    "text": "",
+    "cls": "",
+    "hidden": true
    },
    "tabs": [
     {
@@ -8675,6 +8727,16 @@
     {
      "type": "rpc",
      "name": "lwb_gate_return_list"
+    },
+    {
+     "type": "rpc",
+     "name": "lwb_gate_photo_list",
+     "params": {
+      "p_kind": "GATE_RETURN",
+      "p_ids": [
+       "g1"
+      ]
+     }
     },
     {
      "type": "rpc",
@@ -8751,6 +8813,13 @@
      ]
     },
     {
+     "type": "rpc",
+     "name": "lwb_gate_pallet_board",
+     "params": {
+      "p_days": 1
+     }
+    },
+    {
      "type": "from",
      "table": "sku_master",
      "chain": [
@@ -8796,73 +8865,17 @@
     },
     {
      "type": "rpc",
-     "name": "lwb_return_verify_list"
-    },
-    {
-     "type": "rpc",
-     "name": "lwb_gate_return_list"
-    },
-    {
-     "type": "rpc",
-     "name": "lwb_office_list_driver_returns",
+     "name": "lwb_gate_photo_add",
      "params": {
-      "p_status": "PENDING_OFFICE"
-     }
-    },
-    {
-     "type": "rpc",
-     "name": "lwb_office_list_driver_returns",
-     "params": {
-      "p_status": "APPROVED"
-     }
-    },
-    {
-     "type": "rpc",
-     "name": "lwb_office_list_driver_returns",
-     "params": {
-      "p_status": "REJECTED"
-     }
-    },
-    {
-     "type": "rpc",
-     "name": "lwb_gate_me"
-    },
-    {
-     "type": "from",
-     "table": "dispatch_assignments",
-     "chain": [
-      "select",
-      "in",
-      "order"
-     ]
-    },
-    {
-     "type": "rpc",
-     "name": "lwb_office_driver_return_photos",
-     "params": {
-      "p_return_ids": [
-       "rt1",
-       "rt2",
-       "rt4",
-       "rt5",
-       "rt6"
-      ]
-     }
-    },
-    {
-     "type": "rpc",
-     "name": "lwb_office_return_receipts",
-     "params": {
-      "p_return_ids": [
-       "rt4",
-       "rt5"
-      ]
+      "p_kind": "GATE_RETURN",
+      "p_id": "r2",
+      "p_path": "GATE_RETURN/r2/DAMAGE/PHOTO",
+      "p_size": 3342
      }
     }
    ],
    "shell": [
     "{\"type\":\"from\",\"table\":\"lwb_companies\",\"chain\":[\"select\",\"order\",\"order\"]}",
-    "{\"type\":\"from\",\"table\":\"lwb_customer_master\",\"chain\":[\"select\",\"eq\",\"order\",\"limit\"]}",
     "{\"type\":\"from\",\"table\":\"lwb_customer_master\",\"chain\":[\"select\",\"eq\",\"order\",\"limit\"]}",
     "{\"type\":\"from\",\"table\":\"lwb_user_page_access\",\"chain\":[\"select\",\"eq\",\"maybeSingle\"]}",
     "{\"type\":\"from\",\"table\":\"lwb_user_page_access\",\"chain\":[\"select\",\"eq\",\"maybeSingle\"]}",
@@ -8879,7 +8892,8 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
-   ]
+   ],
+   "form": "A photo did not go: File not found."
   },
   "blocked": [
    "fonts.googleapis.com"

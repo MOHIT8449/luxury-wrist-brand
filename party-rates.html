@@ -767,17 +767,17 @@
         pend.map(a=>'<div class="ask-it"><div class="ask-main"><b>'+esc(a.party)+'</b><small>'+esc(a.order_no||"")+' · '+esc(a.sku)+' · '+money(a.qty)+' cs</small>'+
           '<div class="ask-rates"><span class="ask-fix">Fixed ₹'+money(a.fixed)+'</span><span class="ask-arrow">→</span><b class="ask-want">Asked ₹'+money(a.asked)+'</b><span class="ask-diff">−₹'+money(Number(a.fixed)-Number(a.asked))+' / cs</span></div>'+
           '<small class="ask-why">“'+esc(a.note||"")+'” · '+esc(a.by||"")+' · '+ago(a.at)+'</small></div>'+
-          '<div class="ask-acts">'+(a.can_change?'<label class="ask-keep"><input type="checkbox" data-askkeep="'+esc(a.id)+'"> Keep for this party</label><button type="button" class="pr-btn ok" data-askok="'+esc(a.id)+'">Approve</button>':'<small class="mut">PO moved ahead</small>')+
-          '<button type="button" class="pr-btn no" data-askno="'+esc(a.id)+'">Reject</button></div></div>').join("")+
+          '<div class="ask-acts">'+(a.waits_for?'<small class="mut">Waiting for '+esc(a.waits_for)+'</small></div></div>':(a.can_change?'<label class="ask-keep"><input type="checkbox" data-askonce="'+esc(a.id)+'"> Only this PO</label><button type="button" class="pr-btn ok" data-askok="'+esc(a.id)+'">Approve</button>':'<small class="mut">PO moved ahead</small>')+
+          '<button type="button" class="pr-btn no" data-askno="'+esc(a.id)+'">Reject</button></div></div>')).join("")+
         (done.length?'<div class="ask-done">'+done.map(a=>'<span><b class="'+(a.status==="APPROVED"?"y":"n")+'">'+(a.status==="APPROVED"?"✓ Approved":"✕ Rejected")+'</b> '+esc(a.party)+' · '+esc(a.sku)+' ₹'+money(a.asked)+(a.decided_by?' · '+esc(a.decided_by):"")+'</span>').join("")+'</div>':"");
     }
     document.addEventListener("click",async e=>{
       const ok=e.target.closest("[data-askok]"),no=e.target.closest("[data-askno]");if(!ok&&!no)return;
-      const id=(ok||no).dataset.askok||(ok||no).dataset.askno,keep=!!document.querySelector('[data-askkeep="'+id+'"]:checked');
+      const id=(ok||no).dataset.askok||(ok||no).dataset.askno,keep=!document.querySelector('[data-askonce="'+id+'"]:checked');
       (ok||no).disabled=true;
       const {error}=await client.rpc("lwb_rate_ask_decide",{p_item:id,p_ok:!!ok,p_keep:!!ok&&keep});
       if(error){say(String(error.message).replace(/^.*?ERROR:\s*/,""),"err");(ok||no).disabled=false;return}
-      say(ok?(keep?"Approved and kept as this party's rate.":"Approved. The PO has the new rate."):"Rejected. The PO keeps the fixed rate.","ok");
+      say(ok?(keep?"Approved. This is now the party's rate for next orders too.":"Approved for this PO only."):"Rejected. The PO keeps the fixed rate.","ok");
       await loadAsks();if(ok&&keep)loadList();
     });
   </script>

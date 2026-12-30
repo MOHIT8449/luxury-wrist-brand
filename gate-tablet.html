@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Gate Pass tablet | Luxury Wrist Brand ERP</title>
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <script src="gate-tablet.js?v=20261229t"></script>
+  <script src="gate-dash.js?v=20261229y"></script>
+  <!-- Shared tablet at the gate (Mohit, 28 Dec 2026): lock screen (OTP to the WhatsApp of today's Gate Pass person, PIN after
+       15 minutes) and the gate Home. Add it once: Gate Pass > Tablet (Admin) gives the 8-digit code. gate-tablet.js, lwb_gate_tablet_setup.sql. -->
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100dvh;background:#f3f5f8;color:#102947;font-family:Inter,system-ui,sans-serif}
+    [hidden]{display:none!important}button{font-family:inherit;cursor:pointer}
+    #lock{min-height:100dvh;display:flex}
+    .side{flex:none;width:31%;max-width:400px;padding:44px 40px;background:#102947;color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+    .side img{width:140px;filter:brightness(0) invert(1)}.side .t{font-size:clamp(44px,5.6vw,72px);font-weight:800;line-height:1;letter-spacing:-2px;white-space:nowrap}.side .t small{font-size:.32em;letter-spacing:0;font-weight:700;margin-left:6px}
+    .side .d{font-size:19px;font-weight:600;color:#c9d5e3;margin-top:12px}.side h2{margin:0;font-size:23px;font-weight:800}.side p{margin:6px 0 0;font-size:16px;line-height:1.45;color:#c9d5e3}
+    .box{flex:1;min-width:0;padding:32px clamp(20px,4vw,56px);display:flex;align-items:center;justify-content:space-between;gap:36px}
+    .box.col{flex-direction:column;align-items:stretch;justify-content:center;gap:22px}
+    .l{flex:1;min-width:0;max-width:430px;display:flex;flex-direction:column;gap:20px}
+    .why{font-size:18px;font-weight:700;color:#a63f00}h1{margin:0;font-size:clamp(27px,3vw,38px);font-weight:800;line-height:1.14}.why+h1{margin-top:4px}
+    .s{margin:10px 0 0;font-size:17px;font-weight:500;line-height:1.45;color:#4b5f76}.o{font-size:18px;font-weight:600;line-height:1.45}.o small{display:block;font-size:17px;font-weight:500;color:#4b5f76}
+    .er{color:#b3261e;font-size:17px;font-weight:700;line-height:1.4}.er:empty{display:none}
+    .cells{display:flex;gap:10px}.cells i{width:52px;height:64px;border:2px solid #b9c6d4;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:29px;font-weight:800}.cells i.on{border-color:#ff6a13}
+    .row{display:flex;gap:12px;flex-wrap:wrap}.b{min-height:56px;padding:0 20px;border:1.5px solid #b9c6d4;border-radius:14px;background:#fff;color:#102947;font-size:17px;font-weight:700}.b.p{background:#ff6a13;border-color:#ff6a13}.b:disabled{opacity:.55;cursor:default}
+    .b.t{min-height:44px;padding:0;border:0;background:transparent;color:#1a4170;text-decoration:underline;align-self:flex-start}
+    .pad{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:320px}.pad button{height:68px;border:1px solid #d5dee8;border-radius:14px;background:#fff;color:#102947;font-size:27px;font-weight:700}.pad button.w{font-size:17px}.pad button:active{background:#ffe9da}
+    .who{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:68px;padding:0 24px;border:1px solid #d5dee8;border-radius:16px;background:#fff;color:#102947;font-size:20px;font-weight:700;text-align:left}.who span:last-child{font-size:16px;font-weight:600;color:#4b5f76;white-space:nowrap}
+    .list{display:flex;flex-direction:column;gap:12px}.card{background:#fff;border:1px solid #d5dee8;border-radius:18px;padding:22px}.card h3{margin:0;font-size:20px;font-weight:800}.card .s{margin:6px 0 14px}.card .s:last-child{margin-bottom:0}
+    #home .in{padding:24px 28px}.saved{margin-top:18px;font-size:16px;color:#4b5f76}
+    @media(max-width:1000px) and (orientation:portrait),(max-width:760px){#lock{flex-direction:column}.side{width:100%;max-width:none;padding:18px 22px;flex-direction:row;align-items:center}.side img{width:84px}.side .t{font-size:34px;letter-spacing:-1px}.side .d{font-size:14px;margin-top:4px;text-align:right}.side .n{display:none}
+      .box{flex-direction:column;align-items:center;justify-content:center;gap:26px}.box.col{align-items:stretch}.l{flex:none;width:100%}#home .in{padding:14px}}
+    @media(max-width:480px){.box{padding:20px 16px;justify-content:flex-start}.cells{gap:6px}.cells i{width:44px;height:54px}.pad button{height:58px}.who{padding:0 16px;font-size:17px}.who span:last-child{font-size:14px}}
+    @media(max-width:1100px){.row{gap:8px;flex-wrap:nowrap}.row .b{padding:0 11px;font-size:15px;white-space:nowrap}.box{gap:24px}}
+    @media(min-width:761px) and (max-width:1100px) and (orientation:landscape){.pad{width:270px}}
+    @media(max-height:640px){.pad button{height:56px}.side{padding-top:26px;padding-bottom:26px}.box{padding-top:16px;padding-bottom:16px}.l{gap:14px}}
+  </style>
+</head>
+<body>
+  <div id="lock">
+    <div class="side"><img src="assets/lwb-mark.svg" alt="LWB"><div><div class="t" id="clock"></div><div class="d" id="day"></div></div><div class="n"><h2>Gate Pass tablet</h2><p id="note">Opens only for the person who has Gate Pass.</p></div></div>
+    <main class="box" id="box"></main>
+  </div>
+  <div id="home" hidden></div>
+  <script>
+    const T=LWBTablet,{esc,call,edge}=T,el=id=>document.getElementById(id);
+    let st=null,got=0,mode="",code="",err="",busy=false,help=false,forgot=false,me=null,pinA="",noAuto=0,offline=false,timer=0,homeFor="";
+    const now=()=>Date.now()-got+(st&&st.now?Date.parse(st.now):Date.now());
+    const hm=v=>new Date(v).toLocaleTimeString("en-US",{timeZone:"Asia/Kolkata",hour:"numeric",minute:"2-digit"});
+    const who=()=>st&&st.target||me;
+    const otpLive=()=>{const w=who();return !!(w&&st.otp&&st.otp.user===w.id&&Date.parse(st.otp.until)>now())};
+    const wait=()=>otpLive()?Math.max(0,Math.ceil(st.otp.wait-(Date.now()-got)/1000)):0;
+
+    function tick(){
+      const [t,ap]=hm(Date.now()).split(/\s/);el("clock").innerHTML=esc(t)+"<small>"+esc(ap||"")+"</small>";
+      el("day").textContent=new Date().toLocaleDateString("en-GB",{timeZone:"Asia/Kolkata",weekday:"short",day:"numeric",month:"short"});
+      const b=el("send");if(b&&!busy){const w=wait();b.disabled=w>0;b.textContent=w?"Resend OTP ("+w+"s)":otpLive()?"Resend OTP":"Send OTP"}
+      const o=el("ot");if(o){const h=otpText();if(o.innerHTML!==h)o.innerHTML=h}
+    }
+    const otpText=()=>{const w=who();if(!w)return "";
+      if(!w.end)return "No mobile number is saved for this person.<small>Ask Admin to open.</small>";
+      if(otpLive()){const s=Math.max(0,Math.ceil((Date.parse(st.otp.until)-now())/1000));return "OTP sent to WhatsApp ••••"+esc(w.end)+"<small>Valid for "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+"</small>"}
+      return busy?"Sending the OTP to WhatsApp ••••"+esc(w.end)+"…":"WhatsApp ••••"+esc(w.end)+"<small>Tap Send OTP to get a new one</small>"};
+    const pad=()=>'<div class="pad">'+["1","2","3","4","5","6","7","8","9","Clear","0","Delete"].map(k=>'<button type="button" data-k="'+k+'"'+(k.length>1?' class="w"':"")+">"+k+"</button>").join("")+"</div>";
+    const cells=(n,hide)=>'<div class="cells" id="cells" aria-label="'+n+' digits">'+cellsIn(n,hide)+"</div>";
+    const cellsIn=(n,hide)=>Array.from({length:n},(_,i)=>'<i class="'+(i===code.length?"on":"")+'">'+(code[i]?(hide?"•":esc(code[i])):"")+"</i>").join("");
+    const er=()=>'<div class="er" id="er" role="alert">'+esc(err||(offline?"No internet. Trying again…":""))+"</div>";
+
+    const V={
+      load:()=>'<div class="l"><h1>Gate Pass</h1>'+(offline?er():'<p class="s">Loading…</p>')+"</div>",
+      pair:()=>'<div class="l"><div><h1>Add this tablet</h1><p class="s">Admin opens <b>Gate Pass › Tablet</b> in the ERP and presses <b>Add tablet</b>. Enter the 8-digit code here.</p></div>'+cells(8).replace('class="cells"','class="cells" style="gap:6px;zoom:.8"')+er()+'<a class="b t" style="line-height:44px" href="login.html">Not the gate tablet? Open the ERP login</a></div>'+pad(),
+      pick:()=>'<div><h1>Who has Gate Pass today?</h1><p class="s">Tap your name. The OTP goes to your own WhatsApp.</p></div>'+er()+'<div class="list">'+(st.people||[]).map(p=>'<button type="button" class="who" data-who="'+esc(p.id)+'"><span>'+esc(p.name)+"</span><span>"+(p.end?"WhatsApp ••••"+esc(p.end):"No mobile saved")+"</span></button>").join("")+"</div>",
+      otp:()=>{const w=who(),t=st.target;return '<div class="l"><div><div class="why">'+(t&&t.pending?"Taking Gate Pass now":"Gate Pass today")+"</div><h1>"+esc(w.name)+'</h1><p class="s">'+(!t?"Starting Gate Pass now.":t.pending?"From "+esc(t.from)+", who stays on duty until this OTP is entered.":t.kind==="ASSIGN"?"Given by "+esc(t.by)+" at "+esc(hm(t.at))+".":"On duty since "+esc(hm(t.at))+".")+'</p></div><div class="o" id="ot">'+otpText()+"</div>"+cells(6)+er()+
+        '<div class="row"><button type="button" class="b" id="send" data-a="send">Send OTP</button><button type="button" class="b" data-a="help">OTP not coming?</button></div>'+(t&&t.pending&&st.open?'<button type="button" class="b t" data-a="cancel">Cancel handover</button>':!t?'<button type="button" class="b t" data-a="other">Another person</button>':"")+"</div>"+pad()},
+      help:()=>{const w=who(),a=st.ask&&st.ask.user===w.id;return "<div><h1>OTP not coming?</h1><p class=\"s\">"+esc(w.name)+(w.end?" · WhatsApp ••••"+esc(w.end):"")+"</p></div>"+er()+'<div class="card"><h3>Ask Admin or Sales Head to open</h3><p class="s">They get a message with your name and press <b>Open tablet</b>. No OTP is needed then.</p><button type="button" class="b p" data-a="ask"'+(a?" disabled":"")+">"+(a?"Asked. Waiting for them to open…":"Ask to open")+'</button></div><div class="card"><h3>Or work from your own phone</h3><p class="s">Gate Pass opens in the ERP on your phone as before. No vehicle has to wait.</p></div><div><button type="button" class="b" data-a="back">Back to OTP</button></div>'},
+      setpin:()=>'<div class="l"><div><div class="why">'+esc(st.open.name)+"</div><h1>"+(pinA?"Enter the PIN again":"Choose a 4-digit PIN")+'</h1><p class="s">The tablet locks after 15 minutes without use. This PIN opens it again. Do not tell it to anyone.</p></div>'+cells(4,true)+er()+"</div>"+pad(),
+      pin:()=>'<div class="l"><div><div class="why">Tablet locked</div><h1>'+esc(st.open.name)+'</h1><p class="s">Enter your 4-digit PIN to go on. You still have Gate Pass.</p></div>'+cells(4,true)+er()+'<div class="row"><button type="button" class="b" data-a="forgot">Forgot PIN? Send OTP</button></div></div>'+pad()
+    };
+    const LEN={pair:8,otp:6,setpin:4,pin:4};
+    function paint(m){
+      if(m!==mode){code="";if(mode)err=mode==="load"?"":err}
+      mode=m;
+      el("lock").hidden=m==="home";el("home").hidden=m!=="home";
+      if(m==="home")return home();
+      homeFor="";el("home").innerHTML="";
+      const h=V[m]();if(el("box").dataset.h===h)return;
+      el("box").dataset.h=h;el("box").className="box"+(m==="pick"||m==="help"?" col":"");el("box").innerHTML=h;
+      el("note").textContent=m==="pick"?"Nobody has Gate Pass yet. It starts here, or Admin gives it.":"Opens only for the person who has Gate Pass.";tick();
+    }
+    function home(){
+      const k=st.open.session;if(homeFor===k)return;homeFor=k;
+      const h=el("home");h.innerHTML='<div class="in"><div id="gd"></div><div class="saved">Every entry is saved in the name of '+esc(st.open.name)+".</div></div>";
+      h.prepend(T.bar(st.open.name,"Gate Pass today"+(st.target?" · since "+hm(st.target.at):""),false,()=>poll()));
+      LWBGateDash.mount(el("gd"),T.login(),{tablet:true});
+    }
+    // What to show now, from what the database says
+    async function decide(){
+      if(!T.key())return paint("pair");
+      if(!st)return paint("load");
+      if(st.gone){T.forget();try{await T.login().auth.signOut({scope:"local"})}catch(e){}st=null;err="This tablet was removed by Admin.";mode="pair";code="";return paint("pair")}
+      const s=await T.session(),t=st.target,mine=!!(st.open&&s&&st.open.session===s.id);
+      if(!(t&&t.pending)&&mine&&!forgot){
+        if(!st.open.locked&&T.idle()){await T.lock();T.touch();st.open.locked=true}
+        if(st.open.locked&&st.open.pin)return paint("pin");
+        if(!st.open.locked)return paint(st.open.pin?"home":"setpin");
+      }
+      if(s&&!mine)try{await T.login().auth.signOut({scope:"local"})}catch(e){}
+      if(t)me=null;
+      const w=who();if(!w){help=false;return paint("pick")}
+      paint(help?"help":"otp");
+      if(st.ask&&st.ask.ok&&st.ask.user===w.id)return open({allow:true});
+      if(t&&!t.auto&&t.end&&noAuto!==t.duty){noAuto=t.duty;send(true)}
+    }
+    async function poll(){
+      clearTimeout(timer);
+      if(T.key()&&!document.hidden&&!busy)try{st=await call("state");got=Date.now();if(offline){offline=false;if(mode!=="home"){el("box").dataset.h=""}}}catch(e){offline=true}
+      if(!busy)await decide();
+      clearTimeout(timer);timer=setTimeout(poll,mode==="home"?20000:5000);
+    }
+    async function send(auto){
+      const w=who();if(!w||busy)return;busy=true;if(!auto)err="";paint(mode);const b=el("send");if(b){b.disabled=true}tick();
+      const r=await edge({action:"send",user:w.id,auto:!!auto});busy=false;if(r.error)err=r.error;else if(r.sent)err="";
+      await poll();
+    }
+    async function open(x){
+      const w=who();if(busy||!w)return;busy=true;err="";el("er")&&(el("er").textContent="");
+      const r=await edge({action:"open",user:w.id,forgot,...x});
+      if(r.ok){const s=await T.login().auth.setSession({access_token:r.access_token,refresh_token:r.refresh_token});if(s.error)err=s.error.message;else{T.touch();forgot=help=false;me=null}}
+      else err=r.error||"The tablet could not be opened.";
+      busy=false;code="";el("box").dataset.h="";await poll();
+    }
+    async function full(){
+      const v=code;
+      if(mode==="otp")return open({code:v});
+      busy=true;err="";
+      try{
+        if(mode==="pair"){const r=await call("pair",{p_code:v});if(r.key){T.save(r.key)}else err=r.error}
+        else if(mode==="setpin"&&!pinA){pinA=v}
+        else if(mode==="setpin"&&pinA!==v){pinA="";err="Both PINs did not match. Choose it again."}
+        else{const r=await call("pin",{p_pin:v});pinA="";if(r.error)err=r.error;else T.touch()}
+      }catch(e){err=e.message}
+      busy=false;code="";el("box").dataset.h="";await poll();
+    }
+    function press(k){
+      const n=LEN[mode];if(!n||busy)return;
+      if(k==="Clear")code="";else if(k==="Delete")code=code.slice(0,-1);else if(code.length<n)code+=k;
+      if(code&&err){err="";el("er").textContent=""}
+      el("cells").innerHTML=cellsIn(n,mode==="pin"||mode==="setpin");el("box").dataset.h="";
+      if(code.length===n)full();
+    }
+    el("box").addEventListener("click",async e=>{
+      const k=e.target.closest("[data-k]"),w=e.target.closest("[data-who]"),a=e.target.closest("[data-a]");
+      if(k)return press(k.dataset.k);
+      if(busy)return;
+      if(w){me=st.people.find(p=>p.id===w.dataset.who);err="";paint("otp");if(me.end)send(false);return}
+      if(!a)return;
+      const d=a.dataset.a;
+      if(d==="send")send(false);
+      else if(d==="help"){help=true;err="";paint("help")}
+      else if(d==="back"){help=false;err="";paint("otp")}
+      else if(d==="other"){me=null;err="";paint("pick")}
+      else if(d==="forgot"){forgot=true;err="";paint("otp");if(st.target&&st.target.end)send(false)}
+      else if(d==="cancel"||d==="ask"){busy=true;try{const r=await call(d,d==="ask"?{p_user:who().id}:null);err=r.error||""}catch(x){err=x.message}busy=false;poll()}
+    });
+    document.addEventListener("keydown",e=>{if(el("lock").hidden)return;if(/^\d$/.test(e.key))press(e.key);else if(e.key==="Backspace")press("Delete")});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
+    // The Back button keeps an old copy of Home: check again before it is used.
+    addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
+    window.__lwbTabletCheck=()=>poll();
+    T.watchTouch();setInterval(tick,1000);tick();paint(T.key()?"load":"pair");poll();
+  </script>
+</body>
+</html>

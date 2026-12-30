@@ -15,7 +15,7 @@
   <script src="erp-colfilter.js"></script>
   <script src="party-pay.js?v=20261228d"></script><script src="viha-lux.js?v=20261228d"></script><script src="bill-type.js?v=20261211cb"></script>
   <script src="dup-note.js?v=20261126d"></script>
-  <script src="ledger-rows.js?v=20261123a"></script><script src="books-print.js?v=20261225a"></script><script src="ledger-share.js?v=20261128e"></script>
+  <script src="ledger-rows.js?v=20261123a"></script><script src="books-print.js?v=20261225a"></script><script src="ledger-share.js?v=20261229a"></script>
   <script src="dial-book.js?v=20261201a"></script>
   <style>
     /* Ledger & Outstanding (Mohit, 20 Nov 2026): the Accounts "Display" books in one place, like Tally.
@@ -38,6 +38,11 @@
     .ab-rd .ab-rd-tot{margin-left:auto;font-size:14px}.ab-rd .ab-rd-tot b{color:#13824a;font-size:16px}.ab-rd .ab-rd-tot small{color:#8a5a00}
     .ab-rd .ab-rd-q{margin:0;flex-basis:100%;font-size:13.5px}.ab-rd.del{background:#fff1f1;border-color:#e6a1a1}
     .ab-rd .ab-rd-lock{margin:0;flex-basis:100%;font-size:13px;background:#fff6e5;border:1px solid #f3d49b;color:#7a4a00;border-radius:7px;padding:6px 9px}
+    .ab-rd .bsel{font-weight:700}.ab-rd .ab-rd-plan{flex-basis:100%;background:#fff;border:1px solid #d5dbe3;border-radius:8px;padding:7px 9px;font-size:13px}
+    .ab-rd-plan p{margin:0 0 4px}.ab-rd-plan p>small{color:#66788e;font-size:12px;white-space:nowrap}.ab-rd-plan table{width:100%;border-collapse:collapse;margin-top:5px;font-variant-numeric:tabular-nums}
+    .ab-rd-plan th,.ab-rd-plan td{padding:3px 0 3px 8px;text-align:right;border-top:1px solid #edf0f4;white-space:nowrap}.ab-rd-plan th{color:#66788e;font-size:12px;font-weight:600;border:0}
+    .ab-rd-plan th:first-child,.ab-rd-plan td:first-child{text-align:left;padding-left:0;white-space:normal}.ab-rd-plan tr.t td{font-weight:700}
+    .ab-rd .ab-find{flex:1 1 220px}.ab-rd .ab-find input{height:32px;border:1.5px solid #d5dbe3;font-size:14px}
     .ab-b.ab-del{color:#b3122b;border-color:#efc2c2}.ab-b.ab-delb{background:#b3122b;border-color:#b3122b;color:#fff}
     .ab-hist{color:#8a5a00 !important}
     @media(max-width:560px){.ab-rd .ab-rd-l{grid-template-columns:84px minmax(0,1fr)}.ab-rd .ab-rd-l .rf{grid-column:1/-1}.ab-rd .ab-rd-l.bill{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ab-rd .ab-rd-l [data-rm]{justify-self:start}}
@@ -299,7 +304,9 @@
       for(const x of W)wait+=x.credit;
       for(const x of W.length?led.concat(W).sort((a,b)=>a.d.localeCompare(b.d)):led)if(x.pk===pk&&inB(x.company_id)){if(x.d<p.from)open+=x.debit-x.credit;else if(x.d<=p.to)rows.push(x)}
       let run=open;const out=rows.map(x=>{run+=x.debit-x.credit;return {...x,bal:r2(run)}});
-      return {open:r2(open),rows:out,dr:r2(rows.reduce((a,x)=>a+x.debit,0)),cr:r2(rows.reduce((a,x)=>a+x.credit,0)),close:r2(run),wait:r2(wait),nWait:W.length};
+      return {open:r2(open),rows:out,dr:r2(rows.reduce((a,x)=>a+x.debit,0)),cr:r2(rows.reduce((a,x)=>a+x.credit,0)),
+        // total with the opening in it: tdr - tcr = closing (Mohit, 29 Dec 2026)
+        tdr:r2(Math.max(open,0)+rows.reduce((a,x)=>a+x.debit,0)),tcr:r2(Math.max(-open,0)+rows.reduce((a,x)=>a+x.credit,0)),close:r2(run),wait:r2(wait),nWait:W.length};
     }
 
     /* ---------- KPIs ---------- */
@@ -449,7 +456,7 @@
         crumb([["List of ledgers · "+pt+bLab()]]);
         const L=[...info.parties.keys(),...new Set(led.concat(waitL).map(x=>x.pk))].filter((v,i,a)=>a.indexOf(v)===i).map(pk=>({pk,name:nameOf(pk),...ledOf(pk,p)})).filter(r=>Math.abs(r.open)>0.5||r.rows.length).sort((a,b)=>b.close-a.close);
         el("box").innerHTML=table("ledL",[
-          {h:"Party",v:r=>r.name,p:1,html:r=>(window.LWBDial?LWBDial.lead("PARTY",r.name,r.name,esc(r.name)):esc(r.name))+dupB(r.pk)+(r.nWait?'<small class="ab-wt" style="margin:0">⏳ '+rs(r.wait)+" verify pending from bank</small>":"")},
+          {h:"Party",v:r=>r.name,p:1,html:r=>(window.LWBDial?LWBDial.lead("PARTY",r.name,r.name,esc(r.name)):esc(r.name))+dupB(r.pk)+(r.nWait?'<small class="ab-wt" style="margin:0">⏳ '+rs(r.wait)+" verify pending from bank</small>":"")+(Math.abs(r.open)>0.5?'<small class="ab-ph">Opening '+bal(r.open)+"</small>":"")},
           {h:"Opening",v:r=>r.open,n:1,hp:1,html:r=>bal(r.open)},
           {h:"Debit",v:r=>r.dr,n:1,sum:1,html:r=>r.dr?rs(r.dr):""},
           {h:"Credit",v:r=>r.cr,n:1,sum:1,html:r=>r.cr?'<span class="ab-adv">'+rs(r.cr)+"</span>":""},
@@ -465,16 +472,16 @@
       const vrow=(x,i)=>{const t=vt(x),mo=PAYK.has(x.entry_kind)?modeOf(x):[];
         return '<tr tabindex="0" data-r="'+i+'"'+(x.entry_kind==="CANCELLED"?' class="cxr"':"")+'><td class="hp">'+dmy(x.d)+'</td><td class="p"><small class="ab-ph">'+dmy(x.d)+'</small><span class="ab-vt '+t[1]+'">'+esc(t[0])+"</span>"+
           (x.entry_kind==="CANCELLED"?'<span class="cxa">'+esc(t[2])+"</span>":esc(t[2]&&t[0]!=="Kasar"?t[2]:""))+(mo.length?" "+modeChips(mo):"")+(x.wait?'<span class="ab-wt">'+WT+"</span>":"")+
-          '<small>'+[BILLK.has(x.entry_kind)||x.entry_kind==="CREDIT_NOTE"||x.entry_kind==="DEBIT_NOTE"||x.entry_kind==="PARTY_RETURN"||x.entry_kind==="SALES_RETURN"?(x.ref_no?"No. "+esc(x.ref_no):""):esc(refOf(x)),x.order_no?"PO "+esc(String(x.order_no).replace(/^PO\s*/i,"")):"",key(x.customer_name)!==ledPk?esc(x.customer_name):"",!fb&&multi()&&x.company_id?btag(x.company_id):"",x.note&&!BILLK.has(x.entry_kind)?esc(x.note):""].filter(Boolean).join(" · ")+"</small></td>"+
+          '<small>'+[BILLK.has(x.entry_kind)||x.entry_kind==="CREDIT_NOTE"||x.entry_kind==="DEBIT_NOTE"||x.entry_kind==="PARTY_RETURN"||x.entry_kind==="SALES_RETURN"?(x.ref_no?"No. "+esc(x.ref_no):""):esc(refOf(x)),x.order_no?'<span'+(BILLK.has(x.entry_kind)&&x.entry_kind!=="ERP_BILL"&&x.ref_no?' class="ab-po"':"")+'>PO '+esc(String(x.order_no).replace(/^PO\s*/i,""))+"</span>":"",key(x.customer_name)!==ledPk?esc(x.customer_name):"",!fb&&multi()&&x.company_id?btag(x.company_id):"",x.note&&!BILLK.has(x.entry_kind)?esc(x.note):""].filter(Boolean).join(" · ")+"</small></td>"+
           '<td class="n ab-dr">'+(x.debit?rs2(x.debit):"")+'</td><td class="n ab-adv">'+(x.credit?rs2(x.credit):"")+'</td><td class="n">'+bal(x.bal)+"</td></tr>"};
       const q=qVal();
       cur={k:"led",list:L.rows.map(x=>({x})),onRow:x=>openVoucher(x),ledger:{name,L,p}};
       el("box").innerHTML=(m.length?'<p class="ab-note" style="margin:0 0 6px">Bill names: '+esc(m.join(", "))+"</p>":"")+dupS(ledPk)+split+
-        '<div class="ab-sum"><div><small>Opening '+dmy(p.from)+'</small><b>'+bal(L.open)+'</b></div><div><small>Debit (bills)</small><b class="ab-due">'+rs(L.dr)+'</b></div><div><small>Credit (paid, returns)</small><b class="ab-adv">'+rs(L.cr)+'</b></div><div class="big '+(L.close>0.5?"dr":L.close<-0.5?"cr":"")+'"><small>Closing '+dmy(p.to)+'</small><b>'+bal(L.close)+"</b></div></div>"+extraNote(info.parties.get(ledPk)&&V(info.parties.get(ledPk)))+fixNote(ledPk)+waitNote(L)+
+        '<div class="ab-sum"><div><small>Opening '+dmy(p.from)+'</small><b>'+bal(L.open)+'</b></div><div><small>+ Debit (bills)</small><b class="ab-due">'+rs(L.dr)+'</b></div><div><small>− Credit (paid, returns)</small><b class="ab-adv">'+rs(L.cr)+'</b></div><div class="big '+(L.close>0.5?"dr":L.close<-0.5?"cr":"")+'"><small>= Closing '+dmy(p.to)+'</small><b>'+bal(L.close)+"</b></div></div>"+extraNote(info.parties.get(ledPk)&&V(info.parties.get(ledPk)))+fixNote(ledPk)+waitNote(L)+
         '<table class="ab-t"><thead><tr><th class="hp" style="width:92px">Date</th><th>Particulars</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th></tr></thead><tbody>'+
-        '<tr class="ob"><td class="hp">'+dmy(p.from)+'</td><td><b>Opening balance</b><small class="ab-ph">'+dmy(p.from)+'</small></td><td class="n"></td><td class="n"></td><td class="n">'+bal(L.open)+"</td></tr>"+
+        '<tr class="ob"><td class="hp">'+dmy(p.from)+'</td><td><b>Opening balance</b><small class="ab-ph">'+dmy(p.from)+'</small></td><td class="n ab-dr">'+(L.open>0?rs2(L.open):"")+'</td><td class="n ab-adv">'+(L.open<0?rs2(-L.open):"")+'</td><td class="n">'+bal(L.open)+"</td></tr>"+
         (L.rows.map(vrow).join("")||'<tr class="ob"><td colspan="5" class="ab-empty">No entry in '+pt+(ledFy?"":" · try This FY")+"</td></tr>")+
-        '</tbody><tfoot><tr><td class="hp"></td><td>Closing · '+L.rows.length+" entr"+(L.rows.length===1?"y":"ies")+'</td><td class="n ab-dr">'+rs2(L.dr)+'</td><td class="n ab-adv">'+rs2(L.cr)+'</td><td class="n">'+bal(L.close)+"</td></tr></tfoot></table>";
+        '</tbody><tfoot><tr><td class="hp"></td><td>Total'+(L.open?" with opening":"")+' · '+L.rows.length+" entr"+(L.rows.length===1?"y":"ies")+'</td><td class="n ab-dr">'+rs2(L.tdr)+'</td><td class="n ab-adv">'+rs2(L.tcr)+'</td><td class="n">'+bal(L.close)+"</td></tr></tfoot></table>";
       void q;
     }
 
@@ -548,12 +555,13 @@
     }
 
     /* ---------- party search box (Ctrl+Alt+L) ---------- */
+    const master=new Map(),nm=pk=>master.get(pk)||nameOf(pk);
     function partyNames(){
       const m=new Map();for(const [pk,p] of info.parties)m.set(pk,p.party);for(const x of led)if(x.pk&&!m.has(x.pk))m.set(x.pk,String(x.customer_name).trim());
       return [...m.entries()].sort((a,b)=>a[1].localeCompare(b[1]));
     }
-    function wireFind(inp,list,pick){
-      if(!inp)return;const all=partyNames();let hits=[],hi=0;
+    function wireFind(inp,list,pick,every){   // every = also parties of the Party Master without any entry yet
+      if(!inp)return;const all=partyNames();if(every){const h=new Set(all.map(x=>x[0]));for(const n of info.raw.parties||[]){const p=info.parentOf(n),k=key(p);if(!h.has(k)){h.add(k);master.set(k,p);all.push([k,p])}}all.sort((a,b)=>a[1].localeCompare(b[1]))}let hits=[],hi=0;
       const balOf=pk=>{const p=info.parties.get(pk);if(!p)return 0;const v=V(p);return v?r2(v.net!=null?v.net:0):0};
       function drawList(){const v=key(inp.value);hits=all.filter(([pk,n])=>!v||pk.includes(v)||membersOf(pk).some(m=>key(m).includes(v))).slice(0,60);hi=0;
         list.innerHTML=hits.map(([pk,n],i)=>{const m=membersOf(pk),b=balOf(pk);return '<button type="button" data-i="'+i+'"'+(i?"":' class="on"')+'><span>'+esc(n)+(m.length?'<small class="ab-mut" style="display:block">'+esc(m.slice(0,3).join(", "))+"</small>":"")+'</span><span class="r">'+(Math.abs(b)>0.5?bal(b):"")+"</span></button>"}).join("")||'<div class="ab-empty">No party found</div>';
@@ -663,7 +671,7 @@
           const top=stack[stack.length-1],again=top&&top.again;
           stack.pop();paint();await load();if(again)again();
           if(window.ERPShell&&ERPShell.toast)ERPShell.toast(msg||"Saved","success")}
-        catch(e){const m=String((e&&e.message)||e||"");err.textContent=/lwb_receipt_edit|lwb_tally_bill_|lwb_party_return_(edit|delete)|lwb_receipt_delete|lwb_ledger_cancel|lwb_receipt_duplicate|schema cache/i.test(m)?"Edit is not set up on the database yet.":m.replace(/^.*?ERROR:\s*/,"");err.hidden=false;sv.disabled=false;sv.textContent=t0}
+        catch(e){const m=String((e&&e.message)||e||"");err.textContent=/lwb_receipt_edit|lwb_receipt_move|lwb_tally_bill_|lwb_party_return_(edit|delete)|lwb_receipt_delete|lwb_ledger_cancel|lwb_receipt_duplicate|schema cache/i.test(m)?"Edit is not set up on the database yet.":m.replace(/^.*?ERROR:\s*/,"");err.hidden=false;sv.disabled=false;sv.textContent=t0}
       };
       return box;
     }
@@ -673,6 +681,8 @@
     const isAdm=()=>String(me&&(me.realRole||me.role)||"").toLowerCase()==="admin";
     const lockWhat=(K,lines)=>(lines?"Cash "+rs2(K.cash)+" → "+rs2(K.cash_new):"Cash "+rs2(K.cash)+" goes out")+
       (K.adjust?"\nCash difference "+(K.adjust.kind==="SHORT"?"Short":"Extra")+" "+rs2(K.adjust.from)+" → "+rs2(K.adjust.to)+" (set right by itself)":"")+(K.warn?"\n⚠ "+K.warn:"");
+    const planText=(P,same)=>[P.released.length?"Due again ("+(P.moved?P.party:P.from||"")+"): "+P.released.map(x=>(x.invoice_no||x.order_no)+" "+rs2(x.amount)).join(", "):"",
+      "Goes to: "+(P.auto?"oldest "+P.to+" bills":(P.sets.map(x=>(x.invoice_no||x.order_no)+" "+rs2(x.amount)).join(", ")||"no "+P.to+" bill is due")+(P.advance>0.005?" + "+rs2(P.advance)+" advance":"")),same&&!P.moved?"Party total stays the same.":""].filter(Boolean).join("\n");
     async function lockGate(r,date,lines,reason,remark){
       let K;try{K=await must(client.rpc("lwb_receipt_edit_check",{p_receipt_id:r.receipt_id,p_date:date,p_lines:lines}))}
       catch(e){if(/lwb_receipt_edit_check|schema cache/i.test(String((e&&e.message)||e)))return null;throw e}
@@ -694,9 +704,12 @@
       if(!L||!L.length)return ERPShell.alert("Payment lines not found. Reload the page.");
       const t=today(),y=new Date(Date.parse(t+"T12:00:00Z")-864e5).toISOString().slice(0,10);
       if(dup)L=L.map(m=>({mode:m.mode,amount:m.amount}));
+      const move=!dup,brandy=move&&multi(),pk0=key(info.parentOf(r.party));let pkTo=pk0;   // party / brand of a saved payment (Mohit 29 Dec 2026, lwb_receipt_party_change_setup.sql)
       const row=m=>'<div class="ab-rd-l" data-lid="'+esc(m.id||"")+'"><select aria-label="Mode">'+MODES.map(([k,n])=>'<option value="'+k+'"'+(String(m.mode||"").toUpperCase()===k?" selected":"")+">"+n+"</option>").join("")+'</select>'+
         '<input class="am" inputmode="decimal" placeholder="₹ Amount" value="'+(m.amount!=null?r2(m.amount):"")+'" aria-label="Amount"><input class="rf" maxlength="100" placeholder="UTR / cheque no." value="'+esc(m.ref||"")+'" aria-label="Reference">'+(m.id?"":'<button type="button" class="ab-b sm" data-rm aria-label="Remove line">×</button>')+"</div>";
       const box=panel(b,dup?"⧉ Duplicate payment":"✏️ Edit payment",(dup?'<p class="ab-rd-q">A new payment of '+esc(nameOf(key(info.parentOf(r.party))))+' with the same modes. Change date / amount; enter the new UTR / cheque no.</p>':"")+'<div class="ab-rd-row"><span>Date</span>'+dIn(dup?t:r.pay_date)+'<button type="button" class="ab-b sm" data-dd="'+y+'">Yesterday</button></div>'+
+        (move?'<div class="ab-rd-row"><span>Party</span><div class="ab-find"><input class="pty" autocomplete="off" role="combobox" aria-expanded="false" aria-label="Party of this payment" value="'+esc(nameOf(pk0))+'"><div class="ab-list" hidden></div></div></div>':"")+
+        (brandy?'<div class="ab-rd-row"><span>Brand</span><select class="bsel" aria-label="Brand">'+(r.company_id?"":'<option value="">Pick brand</option>')+info.companies.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===r.company_id?" selected":"")+">"+esc(c.name)+"</option>").join("")+'</select></div>':"")+(move?'<div class="ab-rd-plan" hidden></div>':"")+
         '<div class="ab-rd-ls">'+L.map(row).join("")+'</div><div class="ab-rd-row"><button type="button" class="ab-b sm" data-add>+ Another mode</button><span class="ab-rd-tot"></span></div>'+
         '<div class="ab-rd-row"><span>Remark</span><input class="rk" maxlength="300" value="'+esc(r.remark||"")+'" aria-label="Remark"></div>',dup?"Save new payment":"Save changes",async(bx,reason)=>{
           const lines=[...bx.querySelectorAll(".ab-rd-l")].map(l=>({id:l.dataset.lid||null,mode:l.querySelector("select").value,amount:Number(String(l.querySelector(".am").value).replace(/[,₹\s]/g,"")),ref:l.querySelector(".rf").value.trim()||null}));
@@ -705,6 +718,16 @@
             const res=await must(client.rpc("lwb_receipt_duplicate",{p_receipt_id:r.receipt_id,p_date:bx.querySelector(".ab-rd-d").value,p_lines:lines.map(l=>({mode:l.mode,amount:l.amount,ref:l.ref})),p_remark:bx.querySelector(".rk").value.trim()||null,p_reason:reason}));
             const top=stack[stack.length-1];if(top&&res&&res.receipt_id)top.again=()=>{const n=(info.raw.receipts||[]).find(z=>z.receipt_id===res.receipt_id&&!z.cancelled);if(n)openReceipt(n)};
             return "New payment saved"}
+          const co=brandy?bx.querySelector(".bsel").value:r.company_id||(info.companies[0]||{}).id||"";
+          if(pkTo!==pk0&&!co)throw Error("Pick the brand of this payment");
+          if(pkTo!==pk0||(brandy&&co&&co!==(r.company_id||""))){
+            const args={p_receipt_id:r.receipt_id,p_date:bx.querySelector(".ab-rd-d").value,p_lines:lines,p_remark:bx.querySelector(".rk").value.trim()||null,p_reason:reason,p_company_id:co,p_party:pkTo!==pk0?nm(pkTo):null};
+            const total=r2(lines.reduce((a,l)=>a+l.amount,0)),P=await must(client.rpc("lwb_receipt_move_check",{p_receipt_id:r.receipt_id,p_company_id:co,p_total:total,p_party:args.p_party})),K=await must(client.rpc("lwb_receipt_edit_check",{p_receipt_id:r.receipt_id,p_date:args.p_date,p_lines:lines}));
+            const ask=(P.needs_admin||(K&&K.needs_admin))&&!isAdm(),why=P.why||(K&&K.why)||"";
+            if(ask&&!reason)throw Error("🔒 "+why+". This needs Admin OK: write the reason, then press again.");
+            if(!await ERPShell.confirm((P.moved?"Party "+P.party+" → "+P.to_party+"\n":"")+(P.from_id!==P.to_id?"Brand "+(P.from||"not chosen")+" → "+P.to+"\n":"")+rs2(total)+"\n\n"+planText(P,Math.abs(total-Number(r.total))<0.01)+(K&&K.needs_admin?"\n\n🔒 "+K.why+"\n"+lockWhat(K,lines):"")+(ask?"\n\nThis needs Admin OK. Send to Admin?":"\n\nSave?")))throw Error(ask?"Not sent":"Not changed");
+            await must(client.rpc(ask?"lwb_receipt_move_ask":"lwb_receipt_edit_move",args));
+            return ask?"Sent to Admin for OK":(P.moved?"Payment moved to "+P.to_party:"Brand changed to "+P.to)}
           const g=await lockGate(r,bx.querySelector(".ab-rd-d").value,lines,reason,bx.querySelector(".rk").value.trim()||null);if(g)return g;
           await must(client.rpc("lwb_receipt_edit",{p_receipt_id:r.receipt_id,p_date:bx.querySelector(".ab-rd-d").value,p_lines:lines,p_remark:bx.querySelector(".rk").value.trim()||null,p_reason:reason}));
           return "Payment saved"});
@@ -713,6 +736,31 @@
         if(!K||!K.locked||!box.isConnected)return;
         box.querySelector(".ab-rd-h").insertAdjacentHTML("afterend",'<p class="ab-rd-lock">🔒 '+esc(K.why)+'. Cash change'+(isAdm()?" by Admin: Cash difference is set right by itself.":" needs <b>Admin OK</b>: write the reason and press Send, it goes to Admin.")+'</p>');
         if(!isAdm()){const sv=box.querySelector("[data-dsave]"),ri=box.querySelector(".ab-rd-r");if(sv)sv.textContent="Send to Admin";if(ri)ri.placeholder="Reason (needed for Admin)"}});
+      if(move){
+        // what the new party / brand does, before saving: bills due again, bills paid, both balances now and after
+        const sel=box.querySelector(".bsel"),pl=box.querySelector(".ab-rd-plan"),sv=box.querySelector("[data-dsave]"),pi=box.querySelector(".pty");let run=0,t=0;
+        const sum=()=>r2([...box.querySelectorAll(".am")].reduce((a,i)=>a+(Number(String(i.value).replace(/[,₹\s]/g,""))||0),0));
+        const plan=async()=>{const n=++run,co=sel?sel.value:r.company_id||(info.companies[0]||{}).id||"",moved=pkTo!==pk0;
+          if(moved&&!co){pl.hidden=false;pl.textContent="Pick the brand of this payment.";return}
+          if(!moved&&(!sel||!co||co===(r.company_id||""))){pl.hidden=true;if(sv.dataset.was){sv.textContent=sv.dataset.was;delete sv.dataset.was}return}
+          pl.hidden=false;pl.textContent="Checking the bills...";
+          const total=sum(),{data:P,error}=await client.rpc("lwb_receipt_move_check",{p_receipt_id:r.receipt_id,p_company_id:co,p_total:total,p_party:moved?nm(pkTo):null});
+          if(n!==run||!box.isConnected)return;
+          if(error){pl.innerHTML='<p style="color:#b3122b;margin:0">'+esc(/lwb_receipt_move|schema cache/i.test(error.message)?"This change is not set up on the database yet.":error.message)+"</p>";return}
+          const bl=(L,z)=>L.length?L.map(x=>"<b>"+esc(x.invoice_no||x.order_no)+"</b> "+rs2(x.amount)+" <small>"+esc(x.order_no)+"</small>").join(" · "):z;
+          const now=(pk,id)=>r2(led.filter(x=>x.pk===pk&&(x.company_id||"")===(id||"")).reduce((a,x)=>a+x.debit-x.credit,0)),o=now(pk0,r.company_id),w=now(pkTo,co),nb=co!==(r.company_id||""),hd=(pk,id)=>moved?"<b>"+esc(nm(pk))+"</b>"+(nb||multi()?" "+(id?btag(id):"No brand"):""):id?btag(id):"No brand";
+          const tr=(h,a,b,c)=>"<tr"+(c?' class="t"':"")+"><td>"+h+"</td><td>"+bal(a)+"</td><td>"+bal(b)+"</td></tr>";
+          pl.innerHTML=(P.needs_admin?'<p style="color:#7a4a00">🔒 '+esc(P.why)+(isAdm()?"":": needs <b>Admin OK</b>, write the reason")+"</p>":"")+
+            (P.released.length?"<p>Due again: "+bl(P.released)+"</p>":"")+
+            "<p>Goes to: "+(P.auto?"oldest "+esc(P.to)+" bills":bl(P.sets,"no "+esc(P.to)+" bill is due")+(P.advance>0.005?' · <b class="ab-adv">'+rs2(P.advance)+"</b> advance":""))+"</p>"+
+            "<table><thead><tr><th>Balance</th><th>Now</th><th>After</th></tr></thead><tbody>"+tr(hd(pk0,r.company_id),o,r2(o+Number(r.total)))+tr(hd(pkTo,co),w,r2(w-total))+tr("Both together",r2(o+w),r2(o+w+Number(r.total)-total),1)+"</tbody></table>";
+          if(P.needs_admin&&!isAdm()){if(!sv.dataset.was)sv.dataset.was=sv.textContent;sv.textContent="Send to Admin"}
+        };
+        if(sel)sel.onchange=plan;
+        wireFind(pi,pi.nextElementSibling,pk=>{pkTo=pk;pi.value=nm(pk);plan()},true);
+        const blur=pi.onblur;pi.onblur=()=>{blur();pi.value=nm(pkTo)};   // half typed name = the party stays
+        box.addEventListener("input",e=>{if(e.target.classList.contains("am")&&!pl.hidden){run++;clearTimeout(t);t=setTimeout(plan,350)}});
+      }
       const tot=()=>{const n=[...box.querySelectorAll(".am")].reduce((a,i)=>a+(Number(String(i.value).replace(/[,₹\s]/g,""))||0),0);box.querySelector(".ab-rd-tot").innerHTML="Total <b>"+rs2(n)+"</b>"+(!dup&&Math.abs(n-r.total)>0.005?' <small>(was '+rs2(r.total)+")</small>":"")};
       const wire=()=>{box.querySelectorAll(".am").forEach(i=>i.oninput=tot);box.querySelectorAll("[data-rm]").forEach(x=>x.onclick=()=>{x.parentElement.remove();tot()});tot()};
       box.querySelector("[data-dd]").onclick=()=>{box.querySelector(".ab-rd-d").value=y};
@@ -759,7 +807,7 @@
     // edit history line(s) on the entry
     async function histInto(b,ids){
       try{const {data,error}=await client.rpc("lwb_ledger_edit_log_for",{p_ids:ids});if(error||!Array.isArray(data)||!data.length)return;
-        const txt=x=>x.action==="DUPLICATE"||x.action==="CANCEL"?(x.action==="CANCEL"?"⛔ Cancelled":"⧉ Duplicated from another payment")+" by "+esc(x.by)+" on "+dmy(String(x.at).slice(0,10))+(x.reason?" ("+esc(x.reason)+")":""):(x.action==="DELETE"?"🗑 Deleted":"✏️ Edited")+" by "+esc(x.by)+" on "+dmy(String(x.at).slice(0,10))+(x.before&&x.after&&x.before.total!=null&&Number(x.before.total)!==Number(x.after.total)?" · "+rs2(x.before.total)+" → "+rs2(x.after.total):"")+(x.before&&x.after&&(x.before.pay_date||x.before.invoice_date||x.before.return_date)!==(x.after.pay_date||x.after.invoice_date||x.after.return_date)?" · date "+dmy(x.before.pay_date||x.before.invoice_date||x.before.return_date)+" → "+dmy(x.after.pay_date||x.after.invoice_date||x.after.return_date):"")+(x.reason?" ("+esc(x.reason)+")":"");
+        const txt=x=>x.action==="PARTY"?"👤 Party <b>"+esc((x.before&&x.before.party)||"")+" → "+esc((x.after&&x.after.party)||"")+"</b>"+((x.before&&x.before.brand)!==(x.after&&x.after.brand)?" · brand <b>"+esc((x.before&&x.before.brand)||"not chosen")+" → "+esc((x.after&&x.after.brand)||"")+"</b>":"")+" by "+esc(x.by)+" on "+dmy(String(x.at).slice(0,10))+(x.reason?" ("+esc(x.reason)+")":""):x.action==="BRAND"?"🏷 Brand <b>"+esc((x.before&&x.before.brand)||"not chosen")+" → "+esc((x.after&&x.after.brand)||"")+"</b> by "+esc(x.by)+" on "+dmy(String(x.at).slice(0,10))+(x.reason?" ("+esc(x.reason)+")":""):x.action==="DUPLICATE"||x.action==="CANCEL"?(x.action==="CANCEL"?"⛔ Cancelled":"⧉ Duplicated from another payment")+" by "+esc(x.by)+" on "+dmy(String(x.at).slice(0,10))+(x.reason?" ("+esc(x.reason)+")":""):(x.action==="DELETE"?"🗑 Deleted":"✏️ Edited")+" by "+esc(x.by)+" on "+dmy(String(x.at).slice(0,10))+(x.before&&x.after&&x.before.total!=null&&Number(x.before.total)!==Number(x.after.total)?" · "+rs2(x.before.total)+" → "+rs2(x.after.total):"")+(x.before&&x.after&&(x.before.pay_date||x.before.invoice_date||x.before.return_date)!==(x.after.pay_date||x.after.invoice_date||x.after.return_date)?" · date "+dmy(x.before.pay_date||x.before.invoice_date||x.before.return_date)+" → "+dmy(x.after.pay_date||x.after.invoice_date||x.after.return_date):"")+(x.reason?" ("+esc(x.reason)+")":"");
         const p=document.createElement("p");p.className="ab-note ab-hist";p.innerHTML=data.map(txt).join("<br>");
         const sum=b.querySelector(".ab-sum");if(sum)sum.after(p);else b.append(p);
       }catch(_){}
@@ -808,12 +856,11 @@
         f.innerHTML='<button type="button" class="ab-b t" data-led="'+esc(pk)+'">📒 Party ledger</button>'+(due>0.5?'<button type="button" class="ab-b g" data-pay="'+esc(pk)+'">💰 Receive</button>':"")+
           (id?'<a class="ab-b" href="accounts-invoice.html?order='+encodeURIComponent(id)+'#tally">Bill page ↗</a><a class="ab-b" href="warehouse-orders.html?order='+encodeURIComponent(id)+'">Open PO ↗</a>':"")+(window.LWBLedgerShare&&items.length?'<button type="button" class="ab-b" data-bshare title="Bill image + text: items, payments, due">🖼 Share</button>':"")+
           (canDate()&&id&&o.invoice_no?'<button type="button" class="ab-b" data-bedit>✏️ Edit bill</button><button type="button" class="ab-b ab-del" data-bcx>⛔ Cancel bill</button><button type="button" class="ab-b ab-del" data-bdel>🗑 Delete bill</button>':"")+'<span class="sp"></span><button type="button" class="ab-b" data-close>Close</button>';
-        // Share bill (Mohit 28 Nov 2026): goods, qty, rate, amount + payments set to it + due. Invoice no.: GST = Tally no., Cash = PO no.
+        // Share bill (Mohit 28 Nov 2026): goods, qty, rate, amount + payments set to it + due. Invoice no. = Tally bill no., as in the ledger.
         const bs=f.querySelector("[data-bshare]");
-        if(bs)bs.onclick=async()=>{
-          let t=null;if(window.LWBBillType&&id)try{t=LWBBillType.kindOf((await LWBBillType.load(client,[id])).get(id))}catch(_){}
+        if(bs)bs.onclick=()=>{
           const tno=String(billNo(o)||o.invoice_no||"").trim(),pno=String(no).replace(/^PO\s*/i,"").trim();
-          LWBLedgerShare.showBill({party:o.party||O.customer_name||"",inv:(t==="CASH"?pno||tno:tno||pno)||"-",date:dmy(o.invoice_date||O.order_date||""),brand:o.company_id&&info.brandOf(o.company_id)?info.brandOf(o.company_id).name:"",
+          LWBLedgerShare.showBill({party:o.party||O.customer_name||"",inv:tno||pno||"-",date:dmy(o.invoice_date||O.order_date||""),brand:o.company_id&&info.brandOf(o.company_id)?info.brandOf(o.company_id).name:"",
             items:items.map(i=>({sku:i.sku_name||i.sku||"",qty:i.q,rate:Number(i.rate)||0,amt:i.amt})),bill:billAmt,cn,got,due,
             pays:pays.filter(y=>!/REJECT|CANCEL|BOUNCE/i.test(String(y.status||""))).map(y=>({date:dmy(y.pay_date),mode:modeTxt(String(y.mode||"").toUpperCase().split("+").filter(Boolean))||"-",amount:Number(y.amount)||0}))})};
         const be=f.querySelector("[data-bedit]"),bx=f.querySelector("[data-bdel]");
@@ -827,17 +874,14 @@
     }
 
     /* ---------- Copy / image of the open ledger (Mohit 28 Nov 2026) ----------
-       Only Date, Invoice no., Debit, Credit + closing. Bill: GST (pakka) = Tally bill no., Cash (kachha) = PO no. */
+       Only Date, Invoice no., Debit, Credit + total + closing. Every bill = its Tally bill no. (Mohit 29 Dec 2026), not the PO no. */
     async function ledShare(){
       if(!cur||!cur.ledger)return null;
       const {name,L,p}=cur.ledger,po=v=>String(v||"").replace(/^PO\s*/i,"").trim();
-      const bills=L.rows.filter(x=>BILLK.has(x.entry_kind)),oid=x=>{const o=byNo.get(String(x.order_no));return o?(o.order_id||o.id):null};
-      let kinds=new Map();
-      if(window.LWBBillType){const ids=[...new Set(bills.map(oid).filter(Boolean))];if(ids.length)try{kinds=await LWBBillType.load(client,ids)}catch(_){}}
+      // a bill with no Tally bill yet is named as such, never hidden: the balance has it
       const inv=x=>{const k=x.entry_kind,ref=String(x.ref_no||"").trim();
-        if(BILLK.has(k)){const t=window.LWBBillType?LWBBillType.kindOf(kinds.get(oid(x))):null;
-          if(t==="CASH")return po(x.order_no)||ref;if(t==="GST")return ref||po(x.order_no);
-          return k==="ERP_BILL"?po(x.order_no)||ref:ref||po(x.order_no)}
+        if(k==="ERP_BILL")return "Tally bill pending ("+(po(x.order_no)||ref)+")";
+        if(BILLK.has(k))return ref||"Tally bill pending ("+po(x.order_no)+")";
         if(isKasar(x))return "Kasar";if(isViha(x))return "Received through Viha";
         if(k==="BANK_WAIT")return "Payment (verify pending)";
         if(PAYK.has(k))return "Payment";
@@ -855,7 +899,7 @@
       if(!cur)return;
       if(cur.ledger){const {name,L,p}=cur.ledger;
         return S.excel("Ledger-"+name.replace(/[^A-Za-z0-9]+/g,"_"),[{name:"Ledger",title:"Ledger "+name+bLab()+" · "+dmy(p.from)+" to "+dmy(p.to),head:["Date","Vch type","Particulars","Vch no. / Ref","PO","Debit","Credit","Balance (+Dr / -Cr)"],
-          rows:[["","","Opening balance","","","","",L.open],...L.rows.map(x=>[x.d,vt(x)[0],(vt(x)[2]||"")+(x.wait?" (verify pending from bank)":""),x.ref_no||"",x.order_no||"",x.debit||"",x.credit||"",x.bal]),["","","Closing balance","","",L.dr,L.cr,L.close]]}])}
+          rows:[["","","Opening balance","","",L.open>0?L.open:"",L.open<0?-L.open:"",L.open],...L.rows.map(x=>[x.d,vt(x)[0],(vt(x)[2]||"")+(x.wait?" (verify pending from bank)":""),x.ref_no||"",x.order_no||"",x.debit||"",x.credit||"",x.bal]),["","","Total with opening / Closing balance","","",L.tdr,L.tcr,L.close]]}])}
       return S.excel((cur.title||"Accounts").replace(/[^A-Za-z0-9]+/g,"_"),[{name:cur.title||"Sheet",title:(cur.title||"")+bLab(),head:cur.cols.map(c=>c.h),rows:cur.list.map(r=>r.data)}]);
     }
     // Paper format: books-print.js. Every row of the list prints, also those behind "Show more".
@@ -866,7 +910,7 @@
       const sub=[...[...el("tools").querySelectorAll('.ab-seg [aria-pressed="true"]')].map(b=>b.textContent.trim()),
         cur.ledger?"":cur.list.length+(cur.k==="outP"?(cur.list.length===1?" party":" parties"):" row"+(cur.list.length===1?"":"s")),q?"Search: "+q:"",!cur.ledger&&CF.count(cur.k)?"Column filter / sort on":""].filter(Boolean).join(" · ");
       w.document.write(P.doc({title:el("crumb").textContent,sub,note:cur.printNote,printed:dmy(today()),
-        body:(sm?P.clean(sm.outerHTML):"")+(cur.ledger?P.clean(tb.outerHTML):P.table(cur.print||cur.cols,cur.list.map(r=>r.x)))}));
+        body:(sm?P.clean(sm.outerHTML):"")+(cur.ledger?P.clean(tb.outerHTML.replace(/ · <span class="ab-po">[^<]*<\/span>/g,"")):P.table(cur.print||cur.cols,cur.list.map(r=>r.x)))}));
       w.document.close();w.focus();setTimeout(()=>w.print(),300);
     }
 

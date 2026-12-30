@@ -45,15 +45,19 @@
 .gd-out{display:flex;align-items:center;gap:12px;min-height:76px;box-sizing:border-box;padding:12px 14px;margin:0 0 8px;border-radius:14px;background:#ff6a13;color:#102947!important;text-decoration:none!important}
 .gd-out .e{font-size:30px;line-height:1}.gd-out .t{flex:1;min-width:0;font-size:19px;font-weight:800;line-height:1.2}.gd-out .t small{display:block;font-size:13px;font-weight:600;margin-top:2px}
 .gd-out .c{flex:none;min-width:52px;padding:0 8px;box-sizing:border-box;border-radius:12px;background:#102947;color:#fff;font-size:28px;font-weight:800;line-height:52px;text-align:center}
-.gd-out.pur{background:#fff;border:2px solid #102947;width:100%;font-family:inherit;text-align:left;cursor:pointer}
+.gd-out.pur,.gd-out.unl,.gd-out.ret{background:#fff;border:2px solid #102947;width:100%;font-family:inherit;text-align:left;cursor:pointer}
 .gd-f{background:#fff;border:1px solid #dbe2ea;border-radius:11px;padding:12px;margin-bottom:8px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .gd-f label{display:grid;gap:4px;min-width:0;font-size:12.5px;font-weight:700;color:#3b4c61}.gd-f input{font:inherit;font-size:16px;font-weight:700;color:#102947;height:46px;padding:0 11px;border:1.5px solid #c6d0db;border-radius:9px;box-sizing:border-box;width:100%;min-width:0;background:#fff}
 .gd-f input:focus{border-color:#1a4170;outline:0}.gd-f .up{text-transform:uppercase}.gd-f .w{grid-column:1/-1}
 .gd-f .er{color:#b3261e;font-size:13px;font-weight:700}.gd-f .er:empty{display:none}
 .gd-f button{min-height:50px;border:0;border-radius:11px;background:#ff6a13;color:#102947;font:inherit;font-size:17px;font-weight:800;cursor:pointer}.gd-f button:disabled{opacity:.5}
 .gd-x{border:1px solid #c6d0db;border-radius:8px;background:#fff;color:#54677e;min-width:40px;min-height:36px;font-size:14px;cursor:pointer}
+.gd-x.u{color:#102947;font-weight:800;border-color:#ff6a13;padding:0 8px;font-family:inherit}
 .gd-two{display:grid;gap:8px;margin:0 0 8px}.gd-two .gd-out{margin:0}
-@media(min-width:761px){.gd-two{grid-template-columns:repeat(2,minmax(0,520px))}}
+@media(min-width:761px){.gd-two{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:1280px){.gd-two{grid-template-columns:repeat(4,minmax(0,1fr))}.gd-two .gd-out .t{font-size:17px}}
+.gd-tab .gd-two{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:22px}.gd-tab .gd-out{max-width:none;min-height:132px;padding:0 26px;border-radius:18px}.gd-tab .gd-out .t{font-size:25px}.gd-tab .gd-out .t small{font-size:16px;margin-top:6px}.gd-tab .gd-out .c{min-width:80px;font-size:40px;line-height:80px;border-radius:16px}
+.gd-tab .gd-h{font-size:19px;margin-bottom:12px}.gd-tab .gd-g{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.gd-tab .gd-b{min-height:124px;padding:16px 20px;border-radius:16px}.gd-tab .gd-b span{font-size:17px;font-weight:700}.gd-tab .gd-b b{font-size:33px}.gd-tab .gd-b small{font-size:15px}
+@media(max-width:700px){.gd-tab .gd-two{grid-template-columns:1fr;gap:10px}.gd-tab .gd-out{min-height:92px;padding:10px 16px}.gd-tab .gd-out .t{font-size:18px}.gd-tab .gd-out .t small{font-size:14px;margin-top:3px}.gd-tab .gd-out .c{min-width:60px;font-size:30px;line-height:60px}.gd-tab .gd-g{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gd-tab .gd-b{min-height:104px;padding:12px 14px}}
 @media(max-width:1000px){.gd-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:480px){.gd-g{gap:6px}.gd-b{padding:8px;min-height:84px}.gd-b b{font-size:21px}.gd-b span{font-size:12px}.gd-b small{font-size:11.5px}.gd-top button{max-width:none}}`;
 
@@ -106,9 +110,24 @@
     return '<button type="button" class="gd-out pur" data-gdo="purin"><span class="e">🚛</span><span class="t">+ Add purchase<small>'+(n?s1(n,"vehicle")+" came today"+(w?" · "+fmt(w)+" bill pending":""):"No vehicle added today")+'</small></span><span class="c">'+fmt(n)+"</span></button>"};
   async function loadPI(){try{const x=await C.rpc("lwb_gate_purchase_in_list",{p_range:"TODAY"});if(!x.error&&x.data)PI=x.data}catch(e){}}
   const piList=()=>'<div class="gd-sh">Came today · '+PI.rows.length+"</div>"+card(PI.rows.map(p=>'<div class="gd-r"><div><b>'+esc(p.veh)+"</b> · "+esc(p.inv)+"<small>"+tm(p.at)+(p.driver?" · "+esc(p.driver):"")+tel(p.mobile)+"</small></div>"+
-    '<span class="gd-p '+(p.bill?"g":"a")+'">'+(p.bill?"✓ Bill made":"Bill pending")+'</span><button type="button" class="gd-x" data-gdrm="'+esc(p.id)+'" aria-label="Remove '+esc(p.veh)+'" title="Wrong entry">✕</button></div>'),"No vehicle added yet.");
+    '<span class="gd-p '+(p.bill?"g":"a")+'">'+(p.bill?"✓ Bill made":"Bill pending")+'</span><button type="button" class="gd-x u" data-gdul="'+esc(p.veh)+'" title="Start unloading, damage">Unload</button><button type="button" class="gd-x" data-gdrm="'+esc(p.id)+'" aria-label="Remove '+esc(p.veh)+'" title="Wrong entry">✕</button></div>'),"No vehicle added yet.");
   const piForm=()=>'<form class="gd-f" id="gdPi" autocomplete="off"><label>Invoice number *<input name="inv" class="up" maxlength="60" required></label><label>Vehicle number *<input name="veh" class="up" maxlength="15" required placeholder="GJ05AB1234"></label>'+
     '<label>Driver name<input name="drv" maxlength="80"></label><label>Driver mobile<input name="mob" type="tel" inputmode="numeric" maxlength="14"></label><div class="er w" role="alert"></div><button class="w">+ Add purchase</button></form>';
+  // Third job (Mohit, 29 Dec 2026): Start unloading, damage yes / no, sticker of each damaged plate (unload.js).
+  const unBtn=()=>PI?'<button type="button" class="gd-out unl" data-gdul=""><span class="e">📦</span><span class="t">Start unloading<small>Damage or no damage, scan sticker</small></span><span class="c">›</span></button>':"";
+  // Fourth job (Mohit, 29 Dec 2026): what a party gives back, goods or sheets / pallets. One form (gate-return.js), entry only: Sales verifies, then stock / balance changes.
+  const retBtn=()=>PI?'<button type="button" class="gd-out ret" data-gdret><span class="e">↩</span><span class="t">+ Add return<small>Goods, sheets or pallets</small></span><span class="c">›</span></button>':"";
+  async function addReturn(){
+    try{if(!window.LWBGateReturn)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="gate-return.js?v=20261229x";s.onload=ok;s.onerror=()=>bad(Error("Could not load. Check the internet and try again."));document.head.append(s)});
+      LWBGateReturn.open({client:C,onDone:()=>{at={};load()}})}
+    catch(e){toast(e.message,"error")}
+  }
+  async function unload(v){
+    try{if(!window.LWBUnload)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="unload.js?v=20261229y";s.onload=ok;s.onerror=()=>bad(Error("Could not load. Check the internet and try again."));document.head.append(s)});
+      const u=await C.auth.getUser(),r=await C.from("user_profiles").select("role").eq("id",u.data.user.id).single();
+      if(dlg&&dlg.open)dlg.close();LWBUnload.open({client:C,role:String(r.data&&r.data.role||"").toLowerCase().trim(),vehicle:v||null,onDone:()=>{at={};load()}})}
+    catch(e){toast(e.message,"error")}
+  }
   const toast=(t,k)=>window.ERPShell&&ERPShell.toast?ERPShell.toast(t,k):0;
   async function piSend(f){
     const v=k=>f.elements[k].value.trim(),er=f.querySelector(".er"),b=f.querySelector("button"),mob=v("mob").replace(/\D/g,"");er.textContent="";
@@ -126,10 +145,17 @@
   }
   // The same vehicle again: its last driver is filled in (can be changed).
   function piKnown(f){const v=f.elements.veh.value.replace(/[^a-z0-9]/gi,"").toUpperCase(),k=(PI.known||[]).find(x=>x.v===v);if(!k||f.elements.drv.value||f.elements.mob.value)return;f.elements.drv.value=k.d||"";f.elements.mob.value=k.m||""}
+  // Shared gate tablet (Mohit, 28 Dec 2026, gate-tablet.html): the same two big buttons and only the gate's own work.
+  let TB=false;
+  const tabTiles=d=>[["ret","Return check",d.returns.todo,"to count",1],["pur","Purchase check",d.purchase.filter(p=>!p.checked_at).length,"to check",1],["pal","Pallets and sheets",d.pallet.out_p,"out today"],
+    ["cash","Cash sale",d.cash.ok,"to give",1],["gst","Guest entry",d.guest.inside,"inside now"],["log","Gate register","›","all entries today"]];
+  const tabHome=d=>!d?'<div class="gd-n">Loading…</div>':d.error?'<div class="gd-er">Could not load the numbers. '+esc(d.error)+"</div>":
+    '<div class="gd-two">'+outBtn(d)+purBtn()+unBtn()+retBtn()+'</div><div class="gd-h">Other gate work</div><div class="gd-g">'+tabTiles(d).map(t=>'<a class="gd-b'+(t[4]&&num(t[2])>0?" hot":"")+'" href="gate-pass.html?tab='+t[0]+'"><span>'+t[1]+"</span><div><b>"+(t[2]==="›"?"›":fmt(t[2]))+"</b><small>"+t[3]+"</small></div></a>").join("")+"</div>";
   function paint(){
     if(!host)return;
+    if(TB){host.innerHTML=tabHome(D.TODAY);return}
     const d=D[range];
-    host.innerHTML='<div class="gd-two">'+(D.TODAY&&!D.TODAY.error?outBtn(D.TODAY):"")+purBtn()+"</div>"+'<div class="gd-top" role="group" aria-label="Days">'+R.map(r=>'<button type="button" data-gdr="'+r[0]+'" class="'+(r[0]===range?"on":"")+'" aria-pressed="'+(r[0]===range)+'">'+r[1]+"</button>").join("")+"</div>"+
+    host.innerHTML='<div class="gd-two">'+(D.TODAY&&!D.TODAY.error?outBtn(D.TODAY):"")+purBtn()+unBtn()+retBtn()+"</div>"+'<div class="gd-top" role="group" aria-label="Days">'+R.map(r=>'<button type="button" data-gdr="'+r[0]+'" class="'+(r[0]===range?"on":"")+'" aria-pressed="'+(r[0]===range)+'">'+r[1]+"</button>").join("")+"</div>"+
       (!d?'<div class="gd-n">Loading…</div>':d.error?'<div class="gd-er">Could not load the day view. '+esc(d.error)+"</div>":
       boxes(d).map(([t,l])=>'<div class="gd-h">'+t+'</div><div class="gd-g">'+l.map(b=>{const in_='<span>'+esc(b.label)+"</span><div><b>"+esc(b.big)+"</b><small>"+esc(b.sub)+"</small></div>",c='class="gd-b'+(b.warn?" hot":"")+'"';
         return /\.html/.test(b.id)?"<a "+c+' href="'+b.id+'">'+in_+"</a>":'<button type="button" '+c+' data-gdo="'+b.id+'">'+in_+"</button>"}).join("")+"</div>").join(""));
@@ -178,7 +204,7 @@
   function open(id){
     scr=id;tab="";
     if(!dlg){dlg=document.createElement("dialog");dlg.className="gd-d";document.body.append(dlg);
-      dlg.addEventListener("click",e=>{const t=e.target.closest("[data-gdt]");if(t){tab=t.dataset.gdt;dlg.querySelector(".gd-db").scrollTop=0;show()}else if(e.target.closest("[data-gdrm]"))piDrop(e.target.closest("[data-gdrm]"));else if(e.target===dlg||e.target.closest("[data-gdx]"))dlg.close()});
+      dlg.addEventListener("click",e=>{const t=e.target.closest("[data-gdt]");if(t){tab=t.dataset.gdt;dlg.querySelector(".gd-db").scrollTop=0;show()}else if(e.target.closest("[data-gdul]"))unload(e.target.closest("[data-gdul]").dataset.gdul);else if(e.target.closest("[data-gdrm]"))piDrop(e.target.closest("[data-gdrm]"));else if(e.target===dlg||e.target.closest("[data-gdx]"))dlg.close()});
       dlg.addEventListener("submit",e=>{if(e.target.id==="gdPi"){e.preventDefault();piSend(e.target)}});dlg.addEventListener("change",e=>{if(e.target.name==="veh"&&e.target.form&&e.target.form.id==="gdPi")piKnown(e.target.form)})}
     dlg.innerHTML="";show();if(!dlg.open)dlg.showModal();
   }
@@ -189,10 +215,11 @@
     if(d.error&&D[r]&&!D[r].error)return; // a failed refresh keeps the last numbers
     D[r]=d;at[r]=Date.now();if(r==="TODAY")await loadPI();if(n===seq){paint();if(dlg&&dlg.open){if(scr!=="purin")show();else if(PI&&dlg.querySelector("#gdPl"))dlg.querySelector("#gdPl").innerHTML=piList()}}
   }
-  function mount(node,client){
-    if(!node)return;C=client;host=node;
+  function mount(node,client,opt){
+    if(!node)return;C=client;host=node;TB=!!(opt&&opt.tablet);node.classList.toggle("gd-tab",TB);
+    if(TB){range="TODAY";D={};PI=null}
     if(!document.getElementById("gdCss")){const s=document.createElement("style");s.id="gdCss";s.textContent=css;document.head.append(s)}
-    node.onclick=e=>{const r=e.target.closest("[data-gdr]"),o=e.target.closest("[data-gdo]");if(r){range=r.dataset.gdr;load()}else if(o)open(o.dataset.gdo)};
+    node.onclick=e=>{const r=e.target.closest("[data-gdr]"),o=e.target.closest("[data-gdo]"),u=e.target.closest("[data-gdul]");if(e.target.closest("[data-gdret]"))addReturn();else if(u)unload(u.dataset.gdul);else if(r){range=r.dataset.gdr;load()}else if(o)open(o.dataset.gdo)};
     load();
   }
   // The Dashboard keeps its cards when nothing changed there, so the boxes refresh on their own.

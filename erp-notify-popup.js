@@ -64,6 +64,7 @@
  }
  // Which sound a notification gets (sum = the bell's summary: cat, tone, action).
  function soundOf(type,sum){
+  if(/^ACC_(MONEY_|EXPENSE$)/.test(type))return "money";
   if(sum.tone==="bad")return "alert";
   if(type==="ORDER_NEW")return "order";
   if(sum.cat==="task")return "task";
@@ -141,14 +142,14 @@
  }
 
  // ---------- Feed from the bell ----------
- // items: [{n,sum,href,tag,svg,open}] newest first. The first feed only remembers what is already there.
+ // items: [{n,sum,href,tag,svg,open,mute}] newest first (mute = Admin turned this kind off: list only). The first feed only remembers what is already there.
  let known=null;
  function feed(items){
   const ids=items.map(it=>String(it.n.id));
   if(!known){known=new Set(ids);return}
   const fresh=items.filter(it=>!known.has(String(it.n.id)));
   ids.forEach(id=>known.add(id));
-  const cand=fresh.filter(it=>!it.n.is_read&&!/^CC_/i.test(String(it.n.notification_type||""))&&Date.now()-new Date(it.n.created_at)<15*60000);
+  const cand=fresh.filter(it=>!it.mute&&!it.n.is_read&&!/^CC_/i.test(String(it.n.notification_type||""))&&Date.now()-new Date(it.n.created_at)<15*60000);
   if(!cand.length)return;
   // A tab / window on screen shows it first; a hidden one waits 2 s and shows it only if no visible one did.
   if(document.hidden)setTimeout(()=>ringAndShow(cand),2000);else ringAndShow(cand);
@@ -166,7 +167,8 @@
   const drawer=document.querySelector(".lwb-op-panel");
   if(drawer&&!drawer.hidden)return;
   // Purchase vehicle arrived has its own big popup (purchase-damage.js): sound only.
-  queue.push(...show.filter(it=>String(it.n.notification_type||"").toUpperCase()!=="PURCHASE_ARRIVED").reverse());
+  // So has a new SKU (sku-new.js).
+  queue.push(...show.filter(it=>!["PURCHASE_ARRIVED","SKU_NEW"].includes(String(it.n.notification_type||"").toUpperCase())).reverse());
   pump();
  }
 

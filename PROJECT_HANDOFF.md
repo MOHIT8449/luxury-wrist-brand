@@ -2,6 +2,171 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Owner Control and Admin popups (29 Dec 2026)
+
+- Mohit: one page to see and work everything (sales, purchase, returns, ledger, outstanding, money in hand, expenses), and popups only for a new purchase vehicle, a new order, cash in / out and expense. Design approved by him in web view.
+- `owner-control.html` + `owner-control.js`, Admin only, top menu. Reads only. Same sources as Reports (orders, goods inward, `lwb_acc_dashboard`), Ledger & Outstanding (`LWBPartyPay`, `LWBLedgerRows`) and Money Overview (money with drivers). The ledger's opening row is worked back from the party balance, so its last balance always equals the outstanding.
+- Changes are made in the ERP's own page inside a frame over it (PO, purchase bill, ledger, cash book), so approvals, locks and bells stay. Closing it loads the numbers again. New link: `accounts-dashboard.html?tab=book&line=<id>` opens one cash entry.
+- `lwb_owner_popup_setup.sql`: kinds of notifications (`lwb_owner_popup_groups`, the only list), Admin's own switches (`lwb_owner_popup_get` / `_set`), new bells ACC_MONEY_IN / OUT / BANK / CANCEL and ACC_EXPENSE from `lwb_acc_entries` and cash receipts of `lwb_tally_payments`. A failed bell never stops the entry. The Admin who made the entry gets none.
+- Popup, sound and phone alert follow the switches for Admin only; every bell is still saved. If the function gives no answer, everything pops up as before.
+- NOTE: `lwb_push_enqueue` is now defined in this file. If `lwb_speed_push_skip_setup.sql`, `lwb_pay_hide_setup.sql` or `lwb_web_push_setup.sql` is applied again, apply this file after it.
+- Tests: `tests/owner-control`.
+
+## Edit payment: change the party of a saved payment (29 Dec 2026)
+
+- Mohit: a cash payment was entered on a party with a similar name; Edit payment had no way to change the party.
+- `lwb_receipt_party_change_setup.sql` turns the brand change into one "move" (party and / or brand): `lwb_receipt_move_check` (preview, writes nothing), `lwb_receipt_edit_move` (save), `lwb_receipt_move_ask` (Accounts to Admin; `party_new` on `lwb_receipt_edit_ask`). The `lwb_receipt_brand_*` names stay as thin wrappers for pages opened earlier.
+- Another party: all bills of the payment are due again on the old party; the money pays the new party's oldest due bills of that brand, the rest is advance. Amount, cash book, cash difference and bank match do not move. The Sales Head's claim, duplicate / torn notes of the payment and the learned bank payer name follow.
+- Rights and Admin OK: same as the brand change. Record: `lwb_ledger_edit_log` action PARTY, shown on the receipt.
+- Refused: refunded money, Viha margin paid, payment of one PO, CASH SALE itself, a party not in the Party Master, a payment that replaced a duplicate note.
+- `lwb_receipt_party_move_29dec.sql` moves the one wrong entry (Mohit's OK, 29 Dec 2026); it runs once.
+- NOTE: if `lwb_receipt_brand_change_setup.sql` or `lwb_receipt_past_edit_setup.sql` is applied again, apply `lwb_receipt_party_change_setup.sql` after it.
+- Tests: `tests/receipt-brand`.
+
+## Scan sticker: stronger reader on the phone (29 Dec 2026)
+
+- The gate tablet read 6L03MA1C1B as 6L03VA1C1B and MRP 90 as 20 (third sticker, creased). Its barcode also holds only the plate number.
+- Tesseract is gone. `vendor/sticker-reader-1/`: PP-OCRv6 small text recognition (last layer cut to Latin letters) on onnxruntime-web, about 16 MB once, kept in the browser cache `lwb-sticker-reader-1`. Free, no key, no picture leaves the phone. New model file = new folder and cache name.
+- `plate-scan.js`: `printed()` reads each line at its place, `values()` (letter shapes) is the second opinion and the only one when the reader could not load; then it always asks to compare. `open({name})` shows our own item name.
+- Checked in the browser on 48 pictures made from 3 stickers (straight, turned, dark, far, blurred, creased, and the photo of the tablet screen): 46 fully right, 1 heavily blurred with the cases left empty, 1 very slanted not called sure (asks to check the batch). Not yet tried on the gate tablet itself. Google Cloud Vision was not tested (no key); it is the other choice (needs a key and sends the picture out; 1,000 a month free, then $1.50 per 1,000).
+- Test: `tests/unload` (`sticker-creased.jpg`, `sticker-on-tablet.jpg`).
+
+## Edit payment: change the brand of a saved payment (29 Dec 2026)
+
+- Mohit: a payment was saved as Coca-Cola instead of Rajnigandha (or the reverse) and Edit payment had no brand to pick. The wrong entry itself is not changed by this PR.
+- `lwb_receipt_brand_change_setup.sql`: `lwb_receipt_brand_plan` decides what moves and is used by both the preview (`lwb_receipt_brand_check`, writes nothing) and the save (`lwb_receipt_edit_brand`). Money on bills of another brand is released, then goes to the new brand's oldest due bills; the rest is that brand's advance. Amount, cash book, cash difference and bank match do not move; the Sales Head's claim row gets the new brand too. Viha keeps its own order of bills (`lwb_party_apply_b`).
+- Who: Admin and Accounts, as Edit payment. Entered on an earlier day or confirmed in the bank = Admin (rule of `lwb_money_lock_payment`): Accounts send `lwb_receipt_brand_ask` (`company_old` / `company_new` on `lwb_receipt_edit_ask`), Admin decides in Approvals > Old cash payment change.
+- Record: `lwb_ledger_edit_log` action BRAND (before / after with brand and bills), shown on the receipt.
+- Refused: part of the money was refunded to the party, Viha margin paid, payment of one PO.
+- NOTE: `lwb_receipt_edit_decide` / `_asks` are replaced here; if `lwb_receipt_past_edit_setup.sql` is applied again, apply this file after it.
+- Tests: `tests/receipt-brand` (SQL and page; `SHOTS=<folder>` saves pictures).
+
+## Gate Pass: camera for damaged goods, one + Add return form, also on the tablet (29 Dec 2026)
+
+- Mohit: the Gate Pass person must be able to enter a return on the tablet (goods, sheets / pallets), entry only. Photos: only of the damaged goods, taken right there with the camera, no upload and no vehicle photo; same in returns; everything from one place.
+- `shot.js` (`LWBShot`): full-screen live camera (round button, Done). `open()` gives the photos, `save()` / `list()` store and show them, `strip()` draws them. No live camera: the phone's own camera opens (`capture`, one photo at a time).
+- Unloading ends with Submit report (Mohit: no third page). `unload.js`: plate after plate, same item + type + batch = one line (each plate still editable), one photo step at the end (not for Short only; Submit without one opens the camera), then `lwb_unload_submit`. The vehicle check form no longer opens after unloading; it stays for bills checked without unloading and for changes.
+- `lwb_unload_submit_setup.sql`: `lwb_unload_submit(id)` finishes the unloading and writes the vehicle check of each bill (damage lines, or All OK without damage) through `lwb_purchase_damage_report`. A plate whose item is in no bill, or is more than the bill, stays open and is told; that bill is not called All OK. Bill made later: deferred trigger `trg_lwb_unload_report` checks it by itself and never stops the bill. If `lwb_gate_tablet_setup.sql` is applied again, apply this after it.
+- `purchase-damage.js`: the VEHICLE photo slot and the "from unloading" notes are gone; damage photo by camera. Old vehicle photos still show in the read-only view.
+- `gate-return.js` (`LWBGateReturn.open`): one form for goods, sheets and pallets of a party, opened from the + Add return button (`gate-dash.js`), Gate Pass (+ Add return, + Party pallets in) and `driver-returns.html` (+ Add return, `?add=1`). Damage / leakage / gasless / expired goods need a photo; good stock does not. A second Send after a failed photo never makes a second return. Edit / Count again still use the old dialog.
+- `lwb_gate_photo_setup.sql`: `lwb_gate_photo_add` / `lwb_gate_photo_list` (returns until verified, purchase bills), document record GATE_RETURN, and both functions allowed on the tablet. Before this, photos of the vehicle check could not be saved on the tablet. If `lwb_gate_tablet_setup.sql` is ever applied again, apply this file after it.
+- `party-list.js`: on the tablet the party names come from `lwb_gate_pallet_board` (names only).
+- A goods entry is `lwb_gate_returns` WAITING, a pallet entry `lwb_gate_pallet_ins` PENDING: no stock, no balance until verified. The tablet gate refuses the verify functions.
+- Tests: `tests/gate-tablet` (page, photo, sql), `tests/unload`.
+
+## Scan sticker: right batch, own letter reader (29 Dec 2026)
+
+- Mohit's second sticker (1L Kinley): batch 6L26MA1E1A came as 6L26MATETA. Google Lens shows the printed words too; the barcode itself (Code 128) holds only the plate number 000000000061590182.
+- `plate-scan.js` `values()`: after the sticker is cut out by its barcode, each value is read at its fixed place, letter by letter, against letter shapes taken from the two real stickers (`LOOK`, `SEEN`). Batch form: digit, month letter, 2 digits, 2 letters, digit, letter, digit, letter. `barcode()` reads the plate number with its check digit. Tesseract is left for the item name and for stickers of another form.
+- sure = two clear readings, no rival, and batch day + shelf life = best before (`LIFE`). A letter not seen on a real sticker yet (D, F, G ...) or another batch form always asks to compare.
+- Test: `tests/unload` with both stickers (`sticker.jpg`, `sticker-kinley.jpg`).
+
+## A lower rate can be asked again after an approval (29 Dec 2026)
+
+- Mohit: the salesman got 440 -> 438 approved and could not ask 436 (party rate locked since 22 Nov; approved rate = party rate since today). His pick: let him ask again; the rate stays fixed until it is decided.
+- `order-entry.html`: `lockedRate()`; a locked line shows "Ask lower rate" (any fixed party rate, new PO and Modify Order). Modify Order shows a waiting request, may change it or take it back (`askWas`), and keeps a rate approved for that PO only.
+- `lwb_sales_modify_order`: saves `asked_rate` / `ask_note` (they were dropped, so a request sent from Modify Order never arrived). `ask_new` = typed now. A request decided while the page was open stays decided.
+- `lwb_rate_ask_again_setup.sql`: `lwb_rate_ask_log` keeps the earlier decision when a line is asked again; `lwb_rate_ask_list` shows both.
+- Test: `tests/rate-ask-keep`.
+
+## Scan sticker reads tilted stickers (29 Dec 2026)
+
+- Mohit: "the data does not come by itself". Cause: the words were read from the camera picture as it was; 3-4 degrees of tilt was enough to misread the batch, and the screen showed nothing while it kept trying.
+- `plate-scan.js`: `find()` locates the barcode (turn and size), `look()` cuts the sticker out straight at one size, reads it, and reads the batch line once more alone. `voter()`: sure = 3 equal batch readings, twice any other, plus item, code and best before or plate number. After 8 seconds the best reading is shown with "Check the batch".
+- What is read shows live. Reader starts loading when Damage is pressed. Older devices without SIMD use `tesseract-core-lstm.wasm.js`.
+- Test: `tests/unload` ("sticker held off ..."). Still only one real sticker; heavy blur is not read.
+
+## Party ledger: total agrees with closing, Tally bill numbers (29 Dec 2026)
+
+- Mohit (voice, with the ledger PDF of one party): total in, total out and the difference must agree, and bills must show the Tally bill number, not our PO.
+- Cause: Total added only the entries of the period and left out the opening; the closing had it. `ledOf()` in `accounts-books.html` now also gives `tdr` / `tcr` (opening included), used by the table total and Excel. `dr` / `cr` stay the period figures (boxes on top: Opening + Debit - Credit = Closing).
+- `ledger-share.js`: Total has the opening; on a last page after page 1 the opening and the period entries are written above it.
+- Invoice no. = Tally bill no. for every bill, also Cash (this replaces "Cash = PO no." of 28 Nov 2026), also in the one-bill image. One PO with two Tally bills = two lines. A bill with no Tally bill is shown as "Tally bill pending (PO)"; there were none on 29 Dec 2026.
+- The PO stays small on the screen and in its own Excel column; it is not on paper, image, PDF or copied text. No bill, payment or opening is changed.
+- Test: `tests/books-print/ledger-total.test.mjs` (`SHOTS=<folder>` saves pictures).
+
+## 10 design rules: keyboard, press answer, tidy phone lists (29 Dec 2026)
+
+- Mohit sent a video with 10 design rules for an app. The busy screens were checked against them, on phone and web.
+- Rule 9, `erp-kb.js` (loaded by `erp-shell.js`; Cashbook has its own tag): while a box is typed in and the keyboard covers the page (`visualViewport` shorter than the window), the popup is fitted into the visible part and the row of its main button (words in `GO`) becomes sticky just above the keyboard. Inline styles only, put back when the keyboard closes. Leave out: `data-nokb`. `--lwb-kb` = keyboard height, `html.lwb-kb` = open.
+- Order Entry: the bar with total / Draft / Save was hidden while typing; now it sits above the keyboard and steps aside while the party list is open.
+- Rule 10, `lwb-motion.js` + `erp-net.js`: a press that starts a database write / RPC gets the running light after 0.25 s until the call ends, also on pages that never say "Saving...". `erp-net.js` announces each call (`lwb-net-call`); the call itself is untouched. It does not disable the button.
+- Rules 1, 4, 5 (`lwb-app.css`, phone only): names without a phone number start at the left edge, 10px between boxes, table cards inside a white box are rows with a line.
+- Rule 3: shorter headings on Loading & Dispatch, New Purchase, Sales Return.
+- Rule 6 (emoji in button names) is Mohit's choice and not changed here.
+- Test: `tests/design-rules` (`SHOTS=<folder>` saves pictures; the keyboard is a stand-in).
+
+## Start unloading, damaged plates by sticker, batch-wise damage (29 Dec 2026)
+
+- Mohit (voice): every Coca-Cola plate (pallet) has a company sticker with item, quantity and batch. When a vehicle starts to unload: Start unloading, then damage or no damage; for damage / gasless / leakage / breakage / short scan the sticker there and enter the quantity, so that the claim mail and a report are batch-wise. Decision card: **only plates with damage** are scanned. The step is called "Scan sticker" and OK, never "Take photo"; the photo of the damaged goods is separate.
+- `unload.js` (`LWBUnload.open`): gate Home (`gate-dash.js`, also the tablet) and Gate Pass › Purchase. Vehicles come from + Add purchase (all invoices of one vehicle together) and from purchase bills, so it works before the bill is made. Start fills Time In of its bills, Unloading finished fills Time Out (the In and Empty buttons of the Purchase tab are replaced by it).
+- `plate-scan.js`: the sticker barcode holds only the plate number, so the printed words are read on the phone (Tesseract 7.0.0, `vendor/tesseract-7.0.0`, Apache 2.0, about 7 MB, loaded only when a sticker is scanned; nothing is sent to another company). It accepts a batch by itself only when the whole sticker is read and two sizes agree; else staff compares or types it. Tried on one real sticker (`tests/unload/sticker.jpg`); other plants may print it differently. Batch 6L03… = year 6, month L (December), day 03 (seen on one sticker, matches best before minus shelf life).
+- `lwb_unload_setup.sql`: tables `lwb_unload`, `lwb_unload_plates`, `lwb_unload_codes` (product code to SKU, learned from the item chosen), RPCs `lwb_unload_*`. No stock moves here. The vehicle check (`purchase-damage.js`) fills its lines from the plates of that vehicle whose item is in the bill; `lwb_unload_use` marks them and moves their photos to the bill (document entity `PLATE` becomes `PURCHASE_BILL`), so the claim ZIP has them. If the check is deleted, the plates wait again.
+- It patches `lwb_doc_types`, `lwb_doc_access` and `lwb_gate_tablet_gate` in place: after re-running `lwb_documents_setup.sql` or `lwb_gate_tablet_setup.sql`, run it again.
+- Vehicle check: a Coca-Cola damage / gasless line without a batch asks once; Submit again sends it.
+- Purchase Claims › By batch (`lwb_unload_batches`, 120 days): batch, made on, item, damage / gasless / short, invoices, claim status; also plates whose vehicle check is pending. The letter PDF shows the batch too.
+- Tests: `tests/unload` (PGlite, reader, Playwright with the real sticker as the camera; `SHOTS=<folder>` saves pictures).
+
+## Rajnigandha: a rate below Min goes from Vinas to Harsh, the PO waits (29 Dec 2026)
+
+- Mohit (voice + his pick on the question "should the PO wait?": yes). Exception to "Allow low-rate POs" of 28 Dec (only highlighted), which stays for everybody else.
+- `lwb_rate_ask_team_head_setup.sql`: who asks whom = Team tree "Reports to" (`lwb_task_boss`) when both are Sales Heads (`lwb_rate_ask_boss`); SKUs = Min rate in the Rajnigandha rate list and on no rate pack (`lwb_rate_ask_min`). Triggers: `lwb_rate_ask_z_boss` (no new rate below Min, no deciding of an own request), `lwb_rate_ask_po_wait` (the asker cannot approve the PO while it waits), `lwb_rate_ask_min_end` (new landing / Min ends approved rates of that SKU). Rates already on a PO, and POs already approved, are not touched.
+- Order Entry: `minAsk()`; Order Review: `ASK_RULE`, `needsAsk()`, `sendLowAsk()`; both read `lwb_rate_ask_rule()` (null = not under the rule). The asker sees "Waiting for ...".
+- To stop the rule: remove "Reports to" of that Sales Head in Team tree.
+- Test: `tests/rate-ask-keep`.
+
+## Accounts adds a new SKU; Admin and Sales Head press OK (29 Dec 2026)
+
+- Mohit (voice): Accounts must be able to add a new SKU listing; whenever a new SKU comes, Admin and Sales Head get a notification and press OK, so that they know. It is not an approval: the SKU works at once.
+- Accounts: Masters › SKU Master, + New SKU. Add only: no edit, bulk add, sequence or photo. All Listings stays closed to Accounts because it shows landing and margins.
+- `lwb_sku_new_ok_setup.sql`: insert rule of `sku_master` now has `accounts` (do not re-run `lwb_core_table_write_rules.sql` after it), trigger `trg_lwb_sku_new`, tables `lwb_sku_new` / `lwb_sku_new_ok` (one row per person who must press OK), RPCs `lwb_sku_new_pending`, `lwb_sku_new_mark_ok`, `lwb_sku_new_list`, `lwb_sku_pack_names`. `lwb_link_rate_skus`: Accounts may link only a SKU it added in the last day that has no pack yet, so its rates work like any other new SKU.
+- Who is asked: every active Admin and Sales Head except the person who added it; a Sales Head with own brands only for those. Several SKUs in 10 minutes are one bell (`SKU_NEW`). SKUs from before this change are not asked.
+- `sku-new.js`: popup (OK, seen / Later = 15 minutes) and "New SKUs" list (who added, who pressed OK, when) on All Listings and SKU Master. The bell loads it on every page; "Mark all read" is not an OK. No siren, no task.
+- Test: `tests/sku-new` (`SHOTS=<folder>` saves pictures).
+
+## Approve / Reject a rate request inside Order Review and the siren (29 Dec 2026)
+
+- `warehouse-orders.html`: an amber line with a waiting request has Approve, Reject and "Only this PO" (`decideAsk()`, Admin / Sales Head, `lwb_rate_ask_decide`, same as the Rate Requests popup). Other edits in the open PO stay.
+- Siren (`task-siren.js`): a "Lower rate asked" task shows "Approve / Reject" (popup with only that PO) in place of Done. Done had closed 51 such tasks with the rate undecided. `lwb_rate_ask_siren_setup.sql`: trigger `trg_lwb_rate_ask_task_guard` refuses DONE (siren, Tasks page) while the PO is pending / approved and a line waits; `lwb_rate_ask_decide` closes the task after the last line.
+- Test: `tests/rate-ask-keep`.
+
+## Approved rate request = the party's rate, history, highlight (29 Dec 2026)
+
+- Mohit (voice): a rate asked by a salesman and approved must become that party's rate in the rate card and come by itself in the next order; a list of what was asked and approved; the product with a changed rate lightly highlighted when the PO is approved.
+- Why it did not: `lwb_rate_ask_decide(item, ok, keep)` makes the party rate only with keep, and "Keep for this party" was never ticked. `rate-recheck.js` and `party-rates.html` now send keep = true, unless the new "Only this PO" is ticked. The rate is kept for the pack (the rate card is pack-wise), so it covers every flavour of that pack.
+- `rate-recheck.js`: tabs Waiting / History (`lwb_rate_ask_list(90)`; Sales Head sees his own team, Admin all; "PO has ₹x now" when the PO line was changed later). Opened from Rate card ⋮ and PO / Sales title menu › Rate Requests.
+- `warehouse-orders.html`: an open Order Review did not pick up a rate approved in the popup and Approve PO wrote the old rate back. `syncAskRates()` runs on `lwb-rate-ask-decided` and before every save; a rate changed elsewhere stops the save once and is shown. Lines with a request are light amber (`rate-ask`) while the PO waits for approval.
+- `order-entry.html`: when a salesman edited a PO, an approved lower rate went back to the grade rate (5 lines, 21 to 25 Dec). It stays now (`data-ok-rate`).
+- Newest event wins (`lwb_rate_ask_party_rate_setup.sql`): a rate made by an approved request (`lwb_party_rate_offers.ask_item`) ends when the pack's landing fields or the party's own grade rate change (triggers `lwb_rate_ask_rate_end_*`; cancelled with a note), so the party takes the new grade rate; an approval after that counts again. Rates typed on the Rate card / Party Rate Offer page do not end by this (unchanged).
+- Rate card (Order Entry): From / Till date for changed rates (`lwb_rate_card_save` valid_from / valid_to, type DATED). After Till: grade rate again.
+- Requests approved before this change (Mohit's yes, 29 Dec): `lwb_rate_ask_past_approvals_setup.sql`, one time, newest per party + pack, offers `RO-OLD-…`; skipped when the scheme or grade rate moved after the approval.
+- Offer number: the 100th offer of a day no longer loops for ever (`lpad`).
+- Test: `tests/rate-ask-keep`.
+
+## Old dummy POs of the system setup deleted (29 Dec 2026)
+
+- Mohit (voice): the old POs in Bills to make were test entries of the setup, remove them from the whole system for every role. 20 POs of 5 to 13 Nov: the 16 taken off the list on 28 Dec and LXY-00114, 00136, 00189, 00270.
+- `lwb_old_dummy_po_delete.sql` (one time, all or nothing): stops when a PO has a bill, payment, return or hand-made pallet entry, or when any SKU's stock would differ. The 3 approved PO changes of these POs stay in `lwb_stock_moves` without the PO link, because today's stock includes them.
+- Full copy (PO, lines, linked rows, not bells) in `lwb_order_audit` (action DELETE), `details.linked_rows`. No login can read it. LXY-01147 (went out and came back) and current POs are not touched.
+- Test: `tests/old-dummy-po/sql.test.mjs` (PGlite).
+
+## Shared Gate Pass tablet: OTP by itself to the person on duty (28 Dec 2026)
+
+- Mohit (voice): one tablet at the gate with its own e-mail and mobile; when Gate Pass is assigned or handed over, the OTP must go by itself to that person's own WhatsApp, then the tablet shows that person's login and role. Decision card (28 Dec): the tablet opens **only Gate Pass work**.
+- The tablet has no ERP login of its own. Admin: Gate Pass › Tablet › Add tablet gives an 8-digit code (10 minutes, once); the tablet opens `gate-tablet.html`, enters it and keeps a secret key (`localStorage.lwbTablet`; the database keeps only its hash). One tablet at a time.
+- Day: duty given (or he taps his own name when nobody has it) → OTP by itself once per duty → right code opens his login and accepts / starts the duty → he chooses a 4-digit PIN. 15 minutes without a touch, or Lock → PIN. Hand over → locks at once, OTP to the next person; the old holder stays on duty until it is entered. Duty moved, new day, 5 wrong PINs, Lock / Remove by Admin → the login itself is deleted.
+- OTP limits: 45 s between, 12 an hour, valid 5 minutes, 5 tries. No OTP / no mobile: "Ask Admin or Sales Head to open" (`GATE_TABLET` notification), they press Open tablet; their name is in the log.
+- `lwb_gate_tablet_setup.sql`: tables `lwb_gate_tablet*`, RPCs `lwb_gate_tablet_*`, and one line in `lwb_maintenance_gate()` → `lwb_gate_tablet_gate(path)`: a tablet login may call only the listed gate functions / tables (HTTP 403, hint `lwb_gate_tablet`). A new RPC used by gate-pass.html, gate-dash.js or driver-returns.html must be added to that list, or it is refused on the tablet. Storage and Realtime do not pass this hook. Any later full rewrite of `lwb_maintenance_gate` must keep the line.
+- Edge Function `lwb-gate-tablet` (send, open). `gate-tablet.js` (bar, lock, checks), `erp-shell.js` / `login.html` send every other page to `gate-tablet.html`. "Add return" works on the tablet since 29 Dec 2026.
+- Tests: `tests/gate-tablet/sql.test.mjs` (PGlite), `page.test.mjs` (Playwright).
+- 29 Dec: `lwb_gate_tablet_admin` failed without a tablet (`record "s" is not assigned yet`), so Add / Remove could not be used. plpgsql needs every record filled before the first run of a connection; the SQL test now runs every call as on a new connection.
+
+## Order photo: each salesman's own colour again (26 Dec 2026)
+
+- Mohit: the salesman's WhatsApp DP and his order photo must have the same colour, one colour per salesman. Since #945 (logo colours) Nadim and Bimal were both navy; Mayur and William always shared brown.
+- `po-share.js`: `SALES` has its seven different colours back; `OWN` fixes Nadim purple, Mayur brown, Bimal pink, William teal. Any other salesman still gets a colour from his name. Admin, Sales Head and the red low rate are unchanged.
+- DP files: project files `whatsapp-profile/sales-team-dp/final-white-red/`. Tests: `tests/po-share-colours`.
+
 ## Money calls slow again after the Viha change (25 Dec 2026)
 
 - Mohit: "why does loading take so long now, it did not before". Request logs: small calls unchanged; from 24 Dec evening (PR 979, Viha) PO credit 0.40 -> 0.72 s, Billing 0.68 -> 1.28 s, party balance 0.43 -> 0.83 s, Outstanding 0.78 -> 1.08 s. Bank match 0.35 -> about 0.9 s on 25 Dec (PR 981 put an old piece back).
@@ -74,6 +239,13 @@
 - Report `lwb_payment_head_report`: Send to Admin, or by itself at 8 PM marked "Not sent by"; 10 AM reminder; neither on Sunday. Bells `PAYMENT_HEAD_*`.
 - `lwb_task_os_sync`: parties without a salesman go to the head's Collect payment task (19 parties, Rs 27.96 L were with Admin as "Set Sales Head").
 - RPC names start `lwb_payment_` so Payment hide covers them. Tests: `tests/payment-head` (`SHOTS=<folder>` saves pictures).
+
+## Bills to make: take an old PO off the list (28 Dec 2026)
+
+- Mohit: old November POs of Shree Jagdish Trader must leave Bills to make with no stock or outstanding change. Checked on live: loaded before the 10 Dec count, no bill / payment / return on them now; 10 had a Tally bill that Accounts deleted on 23 Nov. Do not delete such POs: `lwb_admin_delete_orders` also removes their PO change rows in `lwb_stock_moves`, which moves today's stock.
+- `lwb_bill_skip_setup.sql`: `lwb_bill_skips` (active = off the list), `lwb_bill_skip_list()`, `lwb_bill_skip_set(ids, off, reason)` (Admin; loaded and unbilled only). Adds one line to `lwb_task_acc_late_sync` and `lwb_my_verify_queue`: run it again if either is created again. Puts the 16 chosen POs off once.
+- `party-pay.js` load() sets `o.bill_skip`; `needsBill` leaves it out, so Bills to make, Finance Home, Dashboard and tab counts agree. `party-billing.html`: "Remove from this list" under an open row, "Removed (n)" with Put back (Admin).
+- Left on the list for Accounts to check: LXY-00114, 00136, 00189, 00270, 01147. Test: `tests/bill-skip`.
 
 ## Tasks: own + own team only; small side card for everyone (28 Dec 2026)
 

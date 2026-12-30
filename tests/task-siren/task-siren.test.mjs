@@ -117,3 +117,19 @@ test('app demo: Admin demo leaves one DEMO ring (id 0) for the phone app; Later 
   await db.query("insert into lwb_task_siren_demo values($1, now() - interval '11 minutes')",[ids.admin]);
   assert.equal((await call('select count(*)::int n from lwb_task_my_sirens() where id=0'))[0].n,0); // old demo: gone
 });
+
+test('rate request task: Done refused while a line waits, allowed after the decision or when the PO moved ahead', async()=>{
+  await db.exec(`CREATE TABLE IF NOT EXISTS public.orders(id uuid primary key default gen_random_uuid(),order_no text,status text);
+    CREATE TABLE IF NOT EXISTS public.order_items(id uuid primary key default gen_random_uuid(),order_id uuid,ask_status text)`);
+  const sql=await read('lwb_rate_ask_siren_setup.sql');await db.exec(sql);await db.exec(sql);
+  const done=id=>call(`select lwb_task_update($1,'DONE') s`,[id]);
+  const make=async(no,status)=>{const o=(await db.query('insert into orders(order_no,status) values($1,$2) returning id',[no,status])).rows[0].id;
+    await db.query(`insert into order_items(order_id,ask_status) values($1,'PENDING')`,[o]);
+    const [t]=await give('admin',['head'],{title:'Lower rate asked: SAMPLE · TRADERS (CITY) · '+no,priority:'URGENT'});await as('head');return [o,t]};
+  const [o1,t1]=await make('LXY-90001','pending_approval');
+  await assert.rejects(done(t1),/Done does not approve the rate/);assert.equal((await task(t1)).status,'OPEN');
+  await db.query(`update order_items set ask_status='APPROVED' where order_id=$1`,[o1]);
+  assert.equal((await done(t1))[0].s,'DONE');
+  const [,t2]=await make('LXY-90002','loaded');assert.equal((await done(t2))[0].s,'DONE');
+  const [t3]=await give('admin',['head'],{title:'Send the truck'});await as('head');assert.equal((await done(t3))[0].s,'DONE');
+});
