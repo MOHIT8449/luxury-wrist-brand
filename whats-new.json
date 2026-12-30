@@ -1,7 +1,9 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 352, "date": "2026-12-30", "roles": ["manager", "warehouse"], "page": "warehouse-orders.html", "en": {"t": "Printed PO: Vehicle, Driver and Godown Manager blanks before Transport", "d": "A PO printed before 🚚 Transport now shows a dotted line to write Vehicle, Driver and Godown Manager by hand, with a note. Print again after Transport to get the names."}},
+    {"id": 353, "date": "2026-12-30", "roles": ["manager", "warehouse"], "page": "warehouse-orders.html", "en": {"t": "Printed PO: Vehicle, Driver and Godown Manager blanks before Transport", "d": "A PO printed before 🚚 Transport now shows a dotted line to write Vehicle, Driver and Godown Manager by hand, with a note. Print again after Transport to get the names."}},
+    {"id": 352, "date": "2026-12-30", "roles": ["*"],
+     "en": {"t": "Even spacing and bigger buttons on every page", "d": "Cards, forms and lists now keep the same gaps on every page. On phone and tablet the buttons and fields are taller, so they are easier to tap. Nothing was removed and all work stays the same."}},
     {"id": 351, "date": "2026-12-30", "roles": ["manager"], "page": "order-entry.html",
      "en": {"t": "Rate below Min: Save PO now opens the rate request", "d": "When a rate below the Min rate has no request yet, Save PO opens the request itself. Write the reason and press Send & save PO. The minus button also opens it, and a draft keeps the request."}},
     {"id": 350, "date": "2026-12-30", "roles": ["admin", "manager", "warehouse"], "page": "gate-pass.html",
