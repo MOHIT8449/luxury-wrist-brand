@@ -867,12 +867,12 @@
   function fsGet(){let n=1;try{n=Number(localStorage.getItem(FS_KEY)??1)}catch(e){}return Number.isFinite(n)?n:1}
   function hcSet(on){document.body.classList.toggle("erp-hc",!!on);try{localStorage.setItem(HC_KEY,on?"1":"0")}catch(e){}document.querySelectorAll(".erp-hc-btn").forEach(b=>b.setAttribute("aria-pressed",String(!!on)))}
   function corp(top,side,groups,isActive,role,page,title,group,opts){
-    if(!document.getElementById("lwbCorpCss")){const l=document.createElement("link");l.id="lwbCorpCss";l.rel="stylesheet";l.href="lwb-corporate.css?v=20261217co";document.head.appendChild(l)}
-    document.body.classList.add("erp-corp");
+    if(!document.getElementById("lwbCorpCss")){const l=document.createElement("link");l.id="lwbCorpCss";l.rel="stylesheet";l.href="lwb-corporate.css?v=20261230p";document.head.appendChild(l)}
+    document.body.classList.add("erp-corp","lwph");
     // Phone app look (18 Dec 2026): the media attribute means a computer never applies this file.
     document.body.dataset.laRole=role||"";
     if(!document.getElementById("lwbAppCss")){const l=document.createElement("link");l.id="lwbAppCss";l.rel="stylesheet";l.media="(max-width:760px)";l.href="lwb-app.css?v=20261229kb";document.head.appendChild(l);
-      const sc=document.createElement("script");sc.src="lwb-app.js?v=20261219qa";sc.defer=true;document.head.appendChild(sc)}
+      const sc=document.createElement("script");sc.src="lwb-app.js?v=20261230p";sc.defer=true;document.head.appendChild(sc)}
     // Premium look (Mohit, 18 Dec 2026): emerald + gold header and the Dashboard premium home, computer only.
     if(!document.getElementById("lwbPremCss")){const l=document.createElement("link");l.id="lwbPremCss";l.rel="stylesheet";l.media="(min-width:761px)";l.href="lwb-premium.css?v=20261218lx";document.head.appendChild(l);
       // Live site serves the page as /dashboard (no .html), so match both.
@@ -887,8 +887,11 @@
       // Button motion (Mohit, 23 Dec 2026): press, ripple, sliding tabs, busy light, tick when saved.
       const motion=document.createElement("link");motion.id="lwbMotionCss";motion.rel="stylesheet";motion.href="lwb-motion.css?v=20261223bm";document.head.appendChild(motion);
       const mjs=document.createElement("script");mjs.src="lwb-motion.js?v=20261229kb";mjs.defer=true;document.head.appendChild(mjs);
-      // Spacing 8 / 16 / 24 and 48 px touch buttons (Mohit, 30 Dec 2026): always the last sheet.
+      // Spacing 8 / 16 / 24 and 48 px touch buttons (Mohit, 30 Dec 2026): after every look sheet.
       const space=document.createElement("link");space.id="lwbSpaceCss";space.rel="stylesheet";space.href="lwb-space.css?v=20261230a";document.head.appendChild(space);
+      // Phone design (Mohit, 30 Dec 2026): stats card, filter button, tap / swipe rows, Select, New PO sheet. Rules: docs/page-design.md.
+      const ph=document.createElement("link");ph.id="lwbPhoneCss";ph.rel="stylesheet";ph.media="(max-width:760px)";ph.href="lwb-phone.css?v=20261230p";document.head.appendChild(ph);
+      const pj=document.createElement("script");pj.src="lwb-phone.js?v=20261230p";pj.defer=true;document.head.appendChild(pj);
     }
     const can=h=>groups.some(g=>g.items.some(i=>i.h.split("#")[0]===h));
     const fsBtns='<span class="erp-fs" role="group" aria-label="Text size">'+["A-","A","A+"].map((t,n)=>'<button type="button" data-fs="'+n+'" aria-label="Text size '+t+'">'+t+"</button>").join("")+"</span>";
@@ -920,6 +923,9 @@
       si.addEventListener("mousedown",pop);si.addEventListener("focus",pop);
       if(role!=="driver")si.placeholder="Search party, order or page…  (Ctrl K)";}
     const user=top.querySelector(".erp-user");
+    // Phone: one search button in the top bar (party, order, page), same search as Ctrl K.
+    if(role!=="driver"&&!top.querySelector(".lp-find")){const fb=document.createElement("button");fb.type="button";fb.className="lp-find";fb.setAttribute("aria-label","Search party, order or page");
+      fb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';fb.onclick=()=>window.LWBCmdK&&LWBCmdK.open("");user.before(fb)}
     let np=top.querySelector(".erp-newpo");
     if(can("order-entry.html")&&role!=="driver"){
       if(!np){np=document.createElement("a");np.className="erp-newpo";np.href="order-entry.html";np.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>New PO</span>';user.querySelector(".who")?.before(np)}
@@ -982,7 +988,7 @@
     // Corporate look (17 Dec 2026): the bar shows on every page, Dashboard too: Home · 2 daily pages · New PO · Menu.
     const presets={
       sales:[["Home","dashboard.html","home"],["New Order","order-entry.html","cart"],["PO List","my-sales.html#orders","note"],["My Sales","my-sales.html","chart"]],
-      admin:[["Home","dashboard.html","home"],["New Order","order-entry.html","cart"],["PO List","warehouse-orders.html","note"],["Accounts","party-billing.html","bill"]],
+      admin:[["Home","dashboard.html","home"],["New Order","order-entry.html","cart"],["PO List","warehouse-orders.html","note"],["Approvals","approvals.html","shield"]],
       manager:[["Home","dashboard.html","home"],["New Order","order-entry.html","cart"],["PO List","warehouse-orders.html","note"],["Dispatch","loading-dispatch.html","truck"]],
       accounts:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Accounts","party-billing.html","bill"],["Ledger","accounts-books.html","book"]],
       cashier:[["Home","dashboard.html","home"],["Finance","finance.html","chart"],["Accounts","accounts-dashboard.html#cash","cash"],["Bills","party-billing.html#cash","bill"]],
@@ -998,7 +1004,7 @@
     if(newPo)items.splice(Math.min(2,items.length),0,newPo);
     const active=h=>(page==="accounts-dashboard.html"&&h==="party-billing.html")||h===(page+(location.hash||"")) || (!h.includes("#") && h===page && !items.some(i=>i[1]===(page+(location.hash||""))));
     const nav=document.createElement("nav");nav.className="erp-bnav";nav.setAttribute("aria-label","Quick menu");
-    nav.innerHTML=items.map(([t,h,i])=>'<a href="'+h+'" class="'+(h==="order-entry.html"?"new":"")+(active(h)?" active":"")+'"'+(active(h)?' aria-current="page"':'')+'>'+(h==="order-entry.html"?'<span class="c">'+svg("cart")+"</span>":svg(i))+"<span>"+esc(h==="order-entry.html"?"New PO":t)+"</span></a>").join("")+
+    nav.innerHTML=items.map(([t,h,i])=>'<a href="'+h+'" class="'+(h==="order-entry.html"?"new":"")+(active(h)?" active":"")+'"'+(active(h)?' aria-current="page"':'')+'>'+(h==="order-entry.html"?'<span class="c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>':svg(i))+"<span>"+esc(h==="order-entry.html"?"New PO":t)+"</span></a>").join("")+
       '<a href="#menu" class="menu" role="button" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>'+(TILE_ROLES.includes(role)?"More":"Menu")+'</span></a>';
     nav.querySelector("a.menu").onclick=e=>{e.preventDefault();if(TILE_ROLES.includes(role)){gmTiles(role,page);return}document.querySelector(".erp-top .erp-burger")?.click()};
     document.body.appendChild(nav);document.body.classList.add("has-bnav");

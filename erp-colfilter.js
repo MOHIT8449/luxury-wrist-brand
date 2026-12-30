@@ -203,7 +203,10 @@ mark.lwb-hit{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
       if(open&&open.btn===b){close();return}
       show(b,b.dataset.cfk,Number(b.dataset.cf));
     },true);
-    return {apply,th,row,chips,bar,count,clear,close};
+    // Sort from outside (phone filter menu, lwb-phone.js): col null = the list's own order.
+    const sorted=key=>state[key]&&state[key].sort||null;
+    const sort=(key,col,dir)=>{st(key).sort=col?{col,dir}:null;close();fire()};
+    return {apply,th,row,chips,bar,count,clear,close,sort,sorted};
   }
   // Yellow-mark the words of a page search inside el (text only; buttons and inputs left alone).
   function mark(el,q){
