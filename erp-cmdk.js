@@ -340,7 +340,7 @@
         if(root&&!root.hidden&&!inp.value.trim()&&!focusParty)render()}catch(e){}
     };
     if(window.LWBApprovals)run();
-    else{const s=D.createElement("script");s.src="approvals.js?v=20261211s";s.onload=run;D.head.appendChild(s)}
+    else{const s=D.createElement("script");s.src="approvals.js?v=20261230r";s.onload=run;D.head.appendChild(s)}
   }
   function drawCats(){
     const cs=myCats();if(cat!=="all"&&!cs.some(c=>c.k===cat))cat="all";

@@ -125,7 +125,7 @@ for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PH
     await p.evaluate(()=>{const r=document.querySelector("#itemsBody .rate");r.value="446";rateLeft(r)});
     await p.waitForSelector(".ask-pop");assert.match(await p.textContent(".ask-pop"),/Min rate fixed₹447.*until TEST HEAD approves/);assert.equal(await p.inputValue("#askRate"),"446");
     await p.fill("#askNote","Other dealer gives 446");if(SHOTS)await p.screenshot({path:SHOTS+"/9-new-po-"+name+".png"});
-    await p.click("#askSend");assert.match(await p.textContent("#itemsBody .rate-hint"),/Rate request ₹446 to TEST HEAD/);assert.equal(await p.inputValue("#itemsBody .rate"),"447");
+    await p.click("#askSend");assert.match(await p.textContent("#itemsBody .rate-hint"),/Rate request ₹446 to TEST HEAD · goes when you save the PO/);assert.equal(await p.inputValue("#itemsBody .rate"),"447");
     await p.evaluate(()=>{askRule=null;const r=document.querySelector("#itemsBody .rate");r.value="446";rateLeft(r)});assert.equal(await p.locator(".ask-pop").count(),0);   // everybody else
     await close();assert.deepEqual(errs,[])});
 for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PHONE]])
@@ -166,7 +166,7 @@ for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PH
     await p.click("#itemsBody .ask-btn");assert.match(await p.textContent(".ask-pop"),/Party rate fixed₹438/);
     await p.fill("#askRate","438");await p.fill("#askNote","Other dealer gives 436");await p.click("#askSend");assert.match((await p.evaluate(()=>window.__alerts)).at(-1),/lower than ₹438/);
     await p.fill("#askRate","436");if(SHOTS)await p.screenshot({path:SHOTS+"/12-ask-pop-"+name+".png"});await p.click("#askSend");
-    r=await row();assert.deepEqual(r.slice(0,2),["438",true]);assert.match(r[2],/Rate request ₹436 sent.*Change/);
+    r=await row();assert.deepEqual(r.slice(0,2),["438",true]);assert.match(r[2],/Rate request ₹436 · goes when you save the PO.*Change/);
     if(SHOTS)await p.screenshot({path:SHOTS+"/13-asked-"+name+".png"});
     assert.deepEqual(await saved(),{asked_rate:436,ask_note:"OTHER DEALER GIVES 436",ask_new:true,rate:438});
     // opened again while it waits: shown, kept on save, may be taken back
