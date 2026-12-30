@@ -28,6 +28,9 @@ body.erp.erp-corp :is(button,a,input,select,textarea,summary,[tabindex]):focus-v
 /* ---------- 3. Menu bar ---------- */
 .erp-hnav{display:none}
 .erp-tlogo{display:none}
+/* phone-only parts of lwb-phone.js */
+.lp-find{display:none}
+@media(min-width:761px){.lp-sum,.lp-lh,.lp-fb,.lp-main,.lp-sk,.lp-link,#lpSheet,#lpDim,.la-need{display:none!important}}
 .erp-newpo{display:none}
 .erp-side-who{display:none}
 

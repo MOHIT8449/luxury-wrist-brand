@@ -3,6 +3,16 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Phone design in the real ERP (30 Dec 2026, Mohit: approved preview)
+
+- `lwb-phone.js` + `lwb-phone.css` (760 px and less, loaded on every page by `erp-shell.js`; a computer never applies them). Rules for all pages: `docs/page-design.md`, named in `CLAUDE.md`.
+- Dashboard: stats card (`LWBPhone.deck`, from the Dashboard's own tiles), date filter beside the greeting, "Needs your approval" (`window.__lwbApSecs`).
+- PO / Sales: filter button instead of the stage chips (it presses the same tabs; sort through `PO_CF.sort`), one-line rows, details on tap (SKU lines are read then, once), swipe left = Edit / Print, check boxes after Select.
+- Approvals: same parts; the cards, rows and buttons of the page are still there and do the work.
+- New PO: sheet with Close. Closing saves what was typed in Drafts (`saveDraft`); an edit asks first.
+- Bottom bar: floating, + apart; Admin has Approvals (with the count) in place of Accounts, which stays in the Menu and on Home.
+- No SQL, no change in rights or numbers. Tests: `tests/phone-design`.
+
 ## LWB UI spacing: 8 / 16 / 24 and 48 px touch buttons (30 Dec 2026)
 
 - Mohit: one spacing scale in every module. 8 = related items, 16 = card padding (8 on phone), 24 = separate sections. Same colours, content and logic.
