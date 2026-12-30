@@ -233,6 +233,7 @@ body.big-unit #itemsTable:not(.pallet-mode) .pal-col{display:table-cell!importan
 #itemsBody tr.ask-low td:first-child{box-shadow:inset 4px 0 0 #ff6a13}
 .ask-pop{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
 .ask-box{background:#fff;border-radius:12px;padding:16px;width:min(380px,100%);display:flex;flex-direction:column;gap:8px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.ask-box small.ask-save{color:#8a5a00;font-weight:700}
 .ask-box b{font-size:16px}.ask-box small{color:#607388;font-size:12px}.ask-box label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;font-weight:600;color:#33475b}
 .ask-box input{height:38px;border:1.5px solid #c3ccd7;border-radius:7px;padding:0 10px;font:inherit;font-size:15px}
 .ask-row{display:flex;justify-content:space-between;background:#eef2f6;border-radius:7px;padding:7px 10px;font-size:13px}.ask-row b{color:#0f5132;font-size:15px}
@@ -1858,7 +1859,7 @@ async function loadOrderForEdit(id) {
     // Same when a second request on top of it is waiting or was rejected (29 Dec 2026): the line has the first approved rate.
     const okRate = i.ask_status === "APPROVED" ? number(i.asked_rate) : ["PENDING","REJECTED"].includes(i.ask_status) && number(i.ask_fixed_rate) === number(i.rate) ? number(i.rate) : 0;
     if (okRate > 0) { row.dataset.okRate = String(okRate); row.dataset.okSku = skuKey(i.sku_name); }
-    if (i.ask_status === "PENDING" && i.ask_by === currentUser.id) { row.dataset.askRate = String(i.asked_rate); row.dataset.askNote = i.ask_note || ""; row.dataset.askWas = skuKey(i.sku_name); }
+    if (i.ask_status === "PENDING" && i.ask_by === currentUser.id) { row.dataset.askRate = String(i.asked_rate); row.dataset.askNote = i.ask_note || ""; row.dataset.askWas = skuKey(i.sku_name); row.dataset.askSaved = String(i.asked_rate); }
     if (i.roi_used != null) row.dataset.roiUse = String(Number(i.roi_used) || 0);
     calculateRow(row.querySelector(".qty"));
   }
@@ -3922,7 +3923,7 @@ function applyRates(){
       if(locked){   // 29 Dec 2026 (Mohit): the rate stays fixed, but a salesman may ask for a lower one again
         if(fx.rate < number(offer.rate)) hint.textContent = "🔒 Approved rate ₹" + formatNumber(fx.rate);
         if(row.dataset.askRate && number(row.dataset.askRate) >= fx.rate){ delete row.dataset.askRate; delete row.dataset.askNote; }
-        if(row.dataset.askRate){ hint.textContent = "🔒 ₹" + formatNumber(fx.rate) + " · Rate request ₹" + formatNumber(row.dataset.askRate) + " sent"; row.classList.add("ask-low"); }
+        if(row.dataset.askRate){ hint.textContent = "🔒 ₹" + formatNumber(fx.rate) + " · Rate request ₹" + formatNumber(row.dataset.askRate) + askState(row); row.classList.add("ask-low"); }
         if(!canLowerRate()) hint.insertAdjacentHTML("beforeend", ' <button type="button" class="ask-btn" onclick="askLower(this)">' + (row.dataset.askRate ? "Change" : "Ask lower rate") + "</button>");
       }
       if(last) usedLast = true;
@@ -4003,11 +4004,13 @@ function minAsk(row){
   const low = Math.min(number(min), ok > 0 ? ok : Infinity, off ? number(off.rate) : Infinity);
   return {rate:low, label:low < number(min) ? "Approved rate" : "Min rate"};
 }
+/* 30 Dec 2026 (Mohit): "sent" only when it is really saved. A new request goes with the PO, so the line says so. */
+const askState = (row, head) => row.dataset.askSaved && number(row.dataset.askSaved) === number(row.dataset.askRate) && row.dataset.askWas === skuKey(row.querySelector(".sku-name").value) ? (head ? "" : " sent") : " · goes when you save the PO";
 function minAskHint(row){
   const m = row.dataset.askRate ? minAsk(row) : null; if(!m) return;
   if(number(row.dataset.askRate) >= number(row.querySelector(".rate").value)){ delete row.dataset.askRate; delete row.dataset.askNote; return; }
   const hint = row.querySelector(".rate-hint");
-  hint.innerHTML = "Rate request ₹" + formatNumber(row.dataset.askRate) + " to " + escHtml(askRule.boss) + ' <button type="button" class="ask-btn" onclick="askLower(this)">Change</button>';
+  hint.innerHTML = "Rate request ₹" + formatNumber(row.dataset.askRate) + " to " + escHtml(askRule.boss) + askState(row, true) + ' <button type="button" class="ask-btn" onclick="askLower(this)">Change</button>';
   hint.className = "rate-hint grade asked"; row.classList.add("ask-low");
 }
 function gradeLine(row, key, g, fs, gRate){
@@ -4026,7 +4029,7 @@ function gradeLine(row, key, g, fs, gRate){
     rateInput.value = want; row.dataset.hand = ""; refreshRowAmounts(row);
   }
   // 4 Dec 2026 (Mohit): no "Grade X fixed ₹" line under the SKU; the grade sign on top is enough. Only a sent rate request shows.
-  hint.innerHTML = row.dataset.askRate ? "Rate request ₹" + formatNumber(row.dataset.askRate) + " sent" +
+  hint.innerHTML = row.dataset.askRate ? "Rate request ₹" + formatNumber(row.dataset.askRate) + askState(row) +
     (!canLowerRate() ? ' <button type="button" class="ask-btn" onclick="askLower(this)">Change</button>' : "") : "";
   hint.className = "rate-hint grade" + (row.dataset.askRate ? " asked" : "");
   row.classList.toggle("ask-low", !!row.dataset.askRate);
@@ -4064,7 +4067,8 @@ async function askLower(el, typed){
     '<label>Party wants ₹<input id="askRate" type="number" inputmode="decimal" step="0.01" min="0" value="' + escHtml(typed ?? row.dataset.askRate ?? "") + '"></label>' +
     '<label>Why?<input id="askNote" maxlength="300" placeholder="e.g. Other dealer gives ₹445" value="' + escHtml(row.dataset.askNote || "") + '"></label>' +
     (toHead ? '<small>The line stays at ₹' + formatNumber(fx.rate) + ". The PO waits until " + escHtml(askRule.boss) + " approves or rejects your rate.</small>" : '<small>The PO goes at ₹' + formatNumber(fx.rate) + ". Admin / Sales Head will see your rate.</small>") +
-    '<div class="ask-acts"><button type="button" id="askSend">Send request</button>' + (row.dataset.askRate ? '<button type="button" class="secondary" id="askDrop">Remove request</button>' : "") +
+    '<small class="ask-save">The request goes only after you save the PO.</small>' +
+    '<div class="ask-acts"><button type="button" id="askSend">Add request</button>' + (row.dataset.askRate ? '<button type="button" class="secondary" id="askDrop">Remove request</button>' : "") +
     '<button type="button" class="secondary" id="askCancel">Cancel</button></div></div>';
   document.body.appendChild(w);
   const close = () => { w.remove(); applyRates(); calculateTotals(); };
