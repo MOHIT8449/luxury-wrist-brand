@@ -6,6 +6,14 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Unloading: one list, and a vehicle with a query becomes a task (30 Dec 2026)
+
+- Mohit: one page showed the unloading, the other did not. Reason: Unloading listed vehicles of two days, Gate Pass > Purchase listed unchecked bills of 15 days. Both now read `lwb_unload_board()` and draw with `LWBUnload.html` (`unload.js`). Unloaded vehicles stay 7 days; older unchecked bills are in a closed fold on Gate Pass.
+- `lwb_vehicle_query_setup.sql`: query = damage / gasless / short of the vehicle check, Gate Pass mismatch, a plate that fits no bill. One task per vehicle visit (`auto_key` `VEHICLE_QUERY:U<unload>` or `B<bill>`), to the Sales Head who made the bill, else the one with the most purchase bills, else Admin. Deferred triggers on `lwb_purchase_checks`, `lwb_gate_log`, `lwb_unload`; an error there only warns. The same goods never make a second task; reports older than 3 days make none.
+- `vehicle-query.js`: popup for the Sales Head on every page until an update is written; Later = 30 minutes. "Save update" = in progress, "Settled" = done. A note is needed.
+- NOTE: `lwb_unload_board` is now defined in this file. If `lwb_unload_setup.sql` is applied again, apply this file after it.
+- Tests: `tests/unload`.
+
 ## Approvals: Rate request box (30 Dec 2026)
 
 - Mohit: a lower rate asked by Vinas (Rajnigandha) did not reach him. That PO was never saved, so there was no request; and Admin had only a quiet bell, no place in Approvals.
