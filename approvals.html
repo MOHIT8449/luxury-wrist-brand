@@ -11,7 +11,7 @@
   <script src="erp-shell.js?v=20261219od"></script>
   <script src="sales-common.js"></script>
   <script src="brand-filter.js"></script>
-  <script src="sku-rank.js?v=20261206s"></script><script src="approvals.js?v=20261228lr"></script><script src="party-loc-confirm.js?v=20261222five"></script><script src="excel-io.js"></script><script src="bank-read.js?v=20261219br"></script>
+  <script src="sku-rank.js?v=20261206s"></script><script src="approvals.js?v=20261230r"></script><script src="party-loc-confirm.js?v=20261222five"></script><script src="excel-io.js"></script><script src="bank-read.js?v=20261219br"></script>
   <style>
     /* Approvals (Mohit, 7 Nov 2026): one card per kind of permission with its pending count; the card opens
        its list and the approval is given right here. Compact, no side scroll, buttons in one row. */
@@ -258,9 +258,9 @@
       return '<div class="ap-row'+(i.detail?" ap-click":"")+(tick&&sel.has(String(i.id))?" picked":"")+'" data-id="'+esc(i.id)+'"'+(i.detail?' title="Tap to see all details"':"")+'>'+
         '<div class="ap-l1">'+tick+'<span class="ap-ref">'+esc(i.ref)+'</span><span class="ap-party">'+esc(i.party||"")+'</span>'+amt+'<span class="ap-when">'+esc(ago(i.when))+'</span></div>'+
         (i.rl&&i.rl.length?'<ul class="ap-rl">'+i.rl.map(l=>'<li><span class="sku">'+esc(l.sku)+'</span>'+
-          '<span class="b rate">Rate <b>₹'+qn(l.rate)+'</b></span><span class="b min">Min <b>₹'+qn(l.min)+'</b></span>'+
-          '<span class="b diff">Diff <b>'+(l.diff<0?"−":"+")+'₹'+qn(Math.abs(l.diff))+'/pc</b></span>'+
-          '<span class="b loss">Loss <b>₹'+qn(l.loss)+'</b><small> ('+qn(l.qty)+' pc)</small></span></li>').join("")+'</ul>'
+          '<span class="b rate">'+esc((l.names||["Rate"])[0])+' <b>₹'+qn(l.rate)+'</b></span><span class="b min">'+esc((l.names||[0,"Min"])[1])+' <b>₹'+qn(l.min)+'</b></span>'+
+          '<span class="b diff">'+esc((l.names||[0,0,"Diff"])[2])+' <b>'+(l.diff<0?"−":"+")+'₹'+qn(Math.abs(l.diff))+'/'+(l.unit||"pc")+'</b></span>'+
+          '<span class="b loss">Loss <b>₹'+qn(l.loss)+'</b><small> ('+qn(l.qty)+' '+(l.unit||"pc")+')</small></span></li>').join("")+'</ul>'
         :i.lines&&i.lines.length?'<ul class="ap-lines">'+i.lines.map(l=>'<li>'+esc(l)+'</li>').join("")+'</ul>':"")+
         (i.tag||(i.meta&&i.meta.length)?'<div class="ap-meta">'+(i.tag?'<span class="ap-tag '+i.tag.k+'">'+esc(i.tag.t)+'</span>':"")+(i.meta||[]).map(esc).join(" · ")+'</div>':"")+
         '<div class="ap-acts">'+field+i.acts.map((a,n)=>a.href?'<a class="sl-btn ghost" href="'+esc(a.href)+'">'+esc(a.t)+'</a>':'<button type="button" class="sl-btn '+(a.kind==="view"?"ghost":a.kind)+'" data-a="'+n+'">'+esc(a.t)+'</button>').join("")+'</div></div>';
