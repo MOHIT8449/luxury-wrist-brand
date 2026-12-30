@@ -6,6 +6,16 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Phone design in the real ERP (30 Dec 2026, Mohit: approved preview)
+
+- `lwb-phone.js` + `lwb-phone.css` (760 px and less, loaded on every page by `erp-shell.js`; a computer never applies them). Rules for all pages: `docs/page-design.md`, named in `CLAUDE.md`.
+- Dashboard: stats card (`LWBPhone.deck`, from the Dashboard's own tiles), date filter beside the greeting, "Needs your approval" (`window.__lwbApSecs`).
+- PO / Sales: filter button instead of the stage chips (it presses the same tabs; sort through `PO_CF.sort`), one-line rows, details on tap (SKU lines are read then, once), swipe left = Edit / Print, check boxes after Select.
+- Approvals: same parts; the cards, rows and buttons of the page are still there and do the work.
+- New PO: sheet with Close. Closing saves what was typed in Drafts (`saveDraft`); an edit asks first.
+- Bottom bar: floating, + apart; Admin has Approvals (with the count) in place of Accounts, which stays in the Menu and on Home.
+- No SQL, no change in rights or numbers. Tests: `tests/phone-design`.
+
 ## LWB UI spacing: 8 / 16 / 24 and 48 px touch buttons (30 Dec 2026)
 
 - Mohit: one spacing scale in every module. 8 = related items, 16 = card padding (8 on phone), 24 = separate sections. Same colours, content and logic.
