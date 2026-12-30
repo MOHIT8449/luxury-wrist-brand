@@ -175,3 +175,41 @@ body.lp-out :is(#lpSheet,.erp-main,.actions){transform:translateY(100vh);transit
 }
 @media (max-width:760px) and (prefers-reduced-motion:reduce){.lp-menu,#lpSheet,.erp-main,.lp-fr,.lp-dk,.lp-tick,.ap-mrow{animation:none!important;transition:none!important}}
 @media print{#lpSheet,#lpDim,.lp-menu,.lp-lh,.lp-sum{display:none!important}}
+@media (max-width:760px){
+/* ---------- Transport, Live Tracking, Driver (office view): the counters as one card, swipe sideways for more ---------- */
+html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6){display:flex!important;gap:0!important;margin:0 0 16px!important;padding:12px 0!important;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;background:#fff!important;border:1px solid var(--lp-line)!important;border-radius:20px!important;box-shadow:var(--lp-sh)!important}
+html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)::-webkit-scrollbar{display:none}
+html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)>*{flex:0 0 42%!important;min-width:0;min-height:48px;margin:0!important;padding:4px 16px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;text-align:left!important;scroll-snap-align:start}
+html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)>*+*{box-shadow:-1px 0 0 var(--lp-line)!important}
+html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)>*::before,html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)>*::after{display:none!important}
+html body.lwph.erp.erp-corp .erp-main :is(.sl-kpis#kpis,.dv-kpis,.stats:not(.taBar .stats),.tp-kpis.pt6)>* :is(b,strong){display:block;font-size:22px!important;line-height:1.25!important;font-weight:800;font-variant-numeric:tabular-nums}
+/* something wrong comes first */
+.erp-main #kpis>.bad{order:-1}
+
+/* One filter button in place of the tab and chip rows (lwb-phone.js FILTERS). */
+body.lwph.lp-rows :is(#tabs,#filt,#recRange,#recFilt,.vr-bar>.vr-tab,#subView,.vr-bar>.grow,.lt-tools>.grow){display:none!important}
+body.lwph.lp-rows :is(.vr-bar,.erp-main>.lt-tools){display:flex;flex-wrap:nowrap;gap:8px;align-items:center;margin-bottom:16px!important}
+html body.lwph.erp.erp-corp.lp-rows :is(.vr-bar,.lt-tools) .lp-fb{order:-1;margin:0 auto 0 0;max-width:none;min-width:0}
+body.lwph[data-erp-page=live-tracking].lp-rows .erp-main>.lt-tools{flex-wrap:wrap}
+body.lwph[data-erp-page=live-tracking] .lt-tools #stamp{display:none}
+body.lwph[data-erp-page=live-tracking] .lt-tools #q{order:-2}
+body.lwph[data-erp-page=live-tracking] .lt-rec-top{margin:0 0 8px}
+body.lwph[data-erp-page=vehicle-report] #range{display:none}
+
+/* Titles of these pages: one line, 21 px. */
+body.lwph[data-erp-page=driver-delivery] .top{flex-wrap:wrap;gap:8px}
+html body.lwph.erp.erp-corp[data-erp-page=driver-delivery] .erp-main .top h1{font-size:21px!important;line-height:1.25!important}
+/* The office has the ERP bottom bar, so the page's own bar (same filters as the card) is only for the driver. */
+body.lwph.has-bnav[data-erp-page=driver-delivery] .dnav{display:none!important}
+body.lwph .erp-top .taTopName{display:none!important}
+html body.lwph.erp.erp-corp[data-erp-page=live-tracking] .lt-tools .lp-fb{flex:1 1 0}
+html body.lwph.erp.erp-corp[data-erp-page=live-tracking] .lt-tools :is(#refresh,#setBtn){flex:0 0 auto!important;width:auto!important;padding:0 12px!important}
+html body.lwph.erp.erp-corp .erp-main main>:is(.top,div)+.stats:not(.taBar .stats){margin-top:16px!important}
+body.lwph[data-erp-page=driver-delivery] .top>div:last-child>*{display:inline-flex;align-items:center;gap:4px;min-height:48px}
+/* Money lines of a driver's payment / return use the full card width (the last digits were cut on a phone). */
+body.lwph:is([data-erp-page=driver-collections],[data-erp-page=driver-returns]) .card>.erp-data-scroll{grid-area:lines;min-width:0}
+body.lwph:is([data-erp-page=driver-collections],[data-erp-page=driver-returns]) .card>.info{background:none!important;padding:0!important}
+html body.lwph.erp.erp-corp .erp-main.lt-isrec #kpis,html body.lwph.erp.erp-corp .lt-isrec .erp-main #kpis,html body.lwph.erp.erp-corp .erp-main .lt-isrec #kpis,html body.lwph.erp.erp-corp.lt-isrec .erp-main #kpis{display:none!important}
+/* the map stays under the bottom bar */
+body.lwph[data-erp-page=live-tracking] .lt-map{isolation:isolate;z-index:0}
+}

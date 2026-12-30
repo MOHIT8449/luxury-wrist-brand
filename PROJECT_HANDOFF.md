@@ -7,6 +7,14 @@
 - Not built, on purpose: splitting one PO into several bills below ₹50,000.
 - No SQL. Test: `tests/rajni-full-bill` (`SHOTS=<folder>` saves pictures).
 
+## Transport, Live Tracking and Driver pages in the phone design (30 Dec 2026)
+
+- `lwb-icons.js`: on the pages in its `PAGES` list each emoji is wrapped in `<span class="lx">` that shows a line icon. The text stays in the page, so WhatsApp, print, Excel, tests and code that reads a button are not changed. Add a page name to `PAGES` for the next module. Maps and the Transport Board are left out.
+- Phone (`lwb-phone.css`, last block): counters are one card that swipes; red counters come first. `FILTERS` in `lwb-phone.js`: tab / chip rows as one filter button in Live Tracking and Vehicle Report (it presses the page's own tabs).
+- Driver app (`driver-app.js`): no change in flow, buttons or places, only icons.
+- Fixed on the way (phone): Driver Collections cut the last digits of long amounts; Live Tracking map covered the bottom bar; Transport Assignment title sat on the search icon.
+- No SQL, no change in rights or numbers. Test: `tests/move-pages`.
+
 ## Settings in groups, one table look (30 Dec 2026, Mohit: two reference videos)
 
 - `settings.html`: titled groups of rows (Account and security, Business masters, Operations, System and maintenance, Danger zone last in red). Same links, same rights.
