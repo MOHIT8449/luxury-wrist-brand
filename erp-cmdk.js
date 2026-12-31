@@ -200,8 +200,8 @@
       ["Claims","claim","purchase-claims.html","claim damage"]]],
     ["mas","Masters",[
       ["Party master","user","customer-master.html","party customer master"],
-      ["SKU / listings","tag","listings.html","sku listings rate"],
-      ["Rate list","rupee","rates.html","rate list scheme slab"],
+      ["SKU / listings","tag","listings.html","sku listings rate list scheme slab grade landing pack"],
+      ["Rajnigandha rates","rupee","rajni-rates.html","rajnigandha rate list"],
       ["Pallet ledger","layers","sheet-pallet.html","sheet pallet ledger"],
       ["Vehicles","truck","fleet-master.html#vehicles","vehicle master"],
       ["Employees","users","fleet-master.html#employees","employee staff master"],

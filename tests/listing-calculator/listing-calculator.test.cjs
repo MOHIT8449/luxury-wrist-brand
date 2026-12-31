@@ -29,13 +29,11 @@ test("every page gives the same landing for a free bottle pack",()=>{
       margin:r2((455-(496-4.96-3-(496/28-1)*free_bottle))/(1+free_bottle/28))}).landing);
     const run=(f,start,names,vals,call)=>new Function(...names,cut(f,start)+";return "+call)(...vals);
     const got={
-      rates:run("rates.html","function calcLanding(r){",["n","r2","blank","packScheme","settings","p"],[n,r2,blank,none,S,p],"calcLanding(p).J"),
       listings:run("listings.html","function calcLanding(r){",["n","r2","blank","packScheme","settings","LWBListingCalculator","p"],[n,r2,blank,none,S,{},p],"calcLanding(p).J"),
       order:run("order-entry.html","function calcLanding(r, roi, sku){",["number","r2","blankValue","rateSettings","p"],[n,r2,blank,S,p],"calcLanding(p,0)"),
       sales:run("sales-common.js","function landing(pack,settings,scheme){",["num","S","p"],[n,S,p],"landing(p,S,null)"),
       dashboard:run("role-dashboard.js","function landingOf(R,sku,day){",["num","nowK","p"],[n,x=>x,p],"landingOf({bySku:new Map([['X',p]]),cat:new Map(),schemes:[],S:{mepd_pct:1}},'X','2026-12-31')"),
       profit:run("profit-view.js","function parts(sku){",["num","r2","nf","k","partMap"],[n,r2,String,x=>x,new Map([["X",p]])],"parts('X').landing"),
-      party:run("party-rates.html","function parts(p,st,sc,ld){",["dshort","p","S"],[String,p,S],"(o=>o.gr-o.e-o.g-o.qps)(parts(p,S,null,0))"),
       sku:run("sku-price.js","function landing(v,pack,day){",["n","r2","S","BTL_FROM","p"],[n,r2,S,"2026-12-31",p],"landing({gr:496,mode:'bottles',oms:p.free_bottle,mepd:1,qps:2,wpl:1},p).J"),
       whatsapp:run("supabase/functions/lwb-wa-order/landing.js","function landingRows(data) {",["n","r2","blank","packScheme","p"],[n,r2,blank,none,p],"landingRows({settings:{mepd_pct:1},packs:[p]})[0].landing")};
     for(const [k,v] of Object.entries(got))assert.equal(r2(v),want,k+" with "+free_bottle);
