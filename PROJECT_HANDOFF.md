@@ -3,6 +3,13 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Free bottle OMS: ₹1 less per bottle (31 Dec 2026)
+
+- Mohit: OMS = free bottles × (GR / case − ₹1) − free bottles × (margin / case). GR 496, 28 a case, 3.2 free, margin 10 = 52.34. One count only (`free_bottle`): a separate company count was tried and dropped the same day. The ₹1 was taken off once before and removed on 13 Nov 2026 (#354); it is back.
+- Calculator (Mohit, same day): the result is one **Landing rate**. ROI is blank and counts only when typed (screen only, the landing is saved without ROI). Margin is a "Try a margin" example, never saved: `Save` sends `keep_rate`, so the list rate stays and rates are set by grade. Tapping Free bottles opens the sum.
+- The sum is copied in rates.html, listings.html, listing-calculator.js, order-entry.html, sales-common.js, role-dashboard.js, profit-view.js, party-rates.html, sku-price.js and the WhatsApp order function; `tests/listing-calculator` checks that all of them agree. The sku-price history and fixing a ledger entry keep the old sum before 31 Dec 2026.
+- SQL `lwb_free_bottle_oms_setup.sql`: replaces `lwb_calc_pack_parts` and `lwb_listing_calc_apply` (run it again after `lwb_listing_calculator_setup.sql`), updates the stored landings of free bottle SKUs and adds one ledger entry, without ending the special rates of parties: the formula changed, not the company scheme.
+
 ## All Listings: grade rates button + price history (31 Dec 2026)
 
 - Mohit: the margin is not the same for every party, so grade rates must be changeable beside the calculator at any time, and the price changes must be visible date-wise. Admin only.
