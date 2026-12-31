@@ -10,6 +10,7 @@
   <script src="erp-shell.js?v=20261219od"></script>
   <script src="excel-io.js"></script>
   <script src="stts-match.js"></script>
+  <script src="stts-account.js?v=20261231a"></script>
   <script src="brand-filter.js"></script>
   <style>
     .status{text-align:center;padding:80px 20px;font-size:15px;color:#555}
@@ -85,6 +86,21 @@
     @media (max-width:560px){.st-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
     .st-cap{font-size:12.5px;font-weight:700;color:#3b4652;margin:2px 0 0}
     .st-link select{height:30px;border:1.5px solid var(--erp-line);border-radius:7px;font:inherit;font-size:13px;max-width:100%;min-width:0}
+    /* Monthly account: godown sale, billed in the company system, money to take */
+    .acc #kpis{display:none}
+    .sa-k{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 16px}
+    .sa-k div{border:1px solid var(--erp-line);border-radius:8px;padding:8px 16px;min-width:0}
+    .sa-k small{display:block;color:#64748B;font-size:12px}.sa-k b{display:block;font-size:20px;color:#102947;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    .sa-k .red b,.sa-r .red{color:#b42318}.sa-k .grn b,.sa-r .grn{color:#157347}
+    .sa-r{display:grid;grid-template-columns:minmax(150px,1.7fr) repeat(8,minmax(0,1fr));gap:8px;align-items:start;padding:8px;border-bottom:1px solid var(--erp-line);font-variant-numeric:tabular-nums;cursor:pointer}
+    .sa-r>span{text-align:right;min-width:0;overflow-wrap:anywhere}.sa-r>.n{text-align:left}.sa-r b{font-size:14px;color:#102947}.sa-r b.red{color:#b42318}.sa-r b.grn{color:#157347}
+    .sa-r small{display:block;font-size:12px;color:#64748B}.sa-r i{display:none;font-style:normal;font-size:12px;color:#64748B}
+    .sa-r.head{cursor:default;font-size:12px;font-weight:600;color:#64748B;background:#F5F7FA;align-items:end}.sa-r.tot{cursor:default;background:#F5F7FA}
+    .sa-d{padding:8px 16px 16px;background:#F5F7FA;border-bottom:1px solid var(--erp-line);font-size:13px;color:#334155}
+    .sa-d p{margin:4px 0}
+    .sa-w{border:1px solid #f0c987;background:#fff8ec;border-radius:8px;padding:8px 16px;font-size:13px;margin:0 0 8px}
+    @media(max-width:1000px){.sa-k{grid-template-columns:repeat(2,minmax(0,1fr))}.sa-k div:first-child{grid-column:1/-1}
+      .sa-r{grid-template-columns:repeat(2,minmax(0,1fr));padding:16px 8px}.sa-r.head{display:none}.sa-r>span{text-align:left}.sa-r>.n{grid-column:1/-1}.sa-r>.n b{font-size:16px}.sa-r i{display:block}}
     @media(max-width:1100px){.st-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:760px){
       .st-kpis{grid-template-columns:1fr 1fr}
@@ -125,6 +141,7 @@
     <div class="st-kpis" id="kpis"></div>
     <section class="st-card" id="sttsCard">
       <div class="st-tabs" id="tabs">
+        <button type="button" data-t="ACC">Monthly account</button>
         <button type="button" data-t="PROB">Problem bills<span class="cnt" id="cProb" hidden></span></button>
         <button type="button" data-t="ALL">All bills</button>
         <button type="button" data-t="ITEM">Item-wise</button>
@@ -157,7 +174,7 @@
     // Problem = needs a look. "No Rate List scheme" alone is only information.
     const PROB=["NOT_GIVEN","GIVEN_LESS","GIVEN_MORE","NOT_IN_STTS","STTS_SHORT","STTS_MORE"];
     const TAGC={NOT_GIVEN:"t-red",GIVEN_LESS:"t-red",GIVEN_MORE:"t-amb",NOT_IN_STTS:"t-red",STTS_SHORT:"t-red",STTS_MORE:"t-blu",NO_RATE:"t-gry"};
-    let D=null,M=null,month="",tab="PROB",q="",kind="all",flagF="all",itemF="",pending=null,shown=150;
+    let D=null,M=null,month="",tab="ACC",q="",kind="all",flagF="all",itemF="",pending=null,shown=150;
 
     function say(t,k){el("msg").hidden=!t;el("msg").textContent=t||"";el("msg").className="st-msg"+(k?" "+k:"")}
     async function rpc(name,args){const {data,error}=await client.rpc(name,args);if(error)throw Error(errText(error));return data}
@@ -170,13 +187,15 @@
         return r?{fb:+r.fb||0,oms:+r.oms||0,name,from:e.valid_from||String(e.created_at).slice(0,10)}:null}
       return null;
     }
+    const ACC_FROM="2027-01",ACC=new Map();let openRow="";
     const isProb=r=>r.flags.some(f=>PROB.includes(f));
 
     async function load(){
       try{D=await rpc("lwb_stts_data",{p_months:6})}catch(e){say(errText(e),"bad");D={sales:[],claims:[],uploads:[],links:{},packs:[],rates:[]}}
       D.rates=(D.rates||[]).slice().sort((a,b)=>String(b.valid_from||b.created_at).localeCompare(String(a.valid_from||a.created_at))||String(b.created_at).localeCompare(String(a.created_at)));
       const ms=[...new Set(D.sales.map(r=>r.day.slice(0,7)).concat(D.claims.map(r=>r.day.slice(0,7))))].filter(Boolean).sort().reverse();
-      if(!ms.includes(month))month=ms[0]||"";
+      const nowM=new Date(Date.now()+330*60000).toISOString().slice(0,7),accM=nowM<ACC_FROM?ACC_FROM:nowM;if(!ms.includes(accM)){ms.push(accM);ms.sort().reverse()}
+      ACC.clear();if(!ms.includes(month))month=accM;
       el("month").innerHTML=ms.length?ms.map(m=>'<option value="'+m+'"'+(m===month?" selected":"")+">"+monTxt(m)+"</option>").join(""):"<option>No data</option>";
       compute();
     }
@@ -200,7 +219,8 @@
     }
     function renderTab(){
       el("tabs").querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.t===tab)));
-      ({PROB:renderBills,ALL:renderBills,ITEM:renderItems,DATE:renderDates,MONTH:renderMonths,PI:renderPI,LINK:renderLinks,UP:renderUploads})[tab]();
+      el("page").classList.toggle("acc",tab==="ACC");
+      ({ACC:renderAccount,PROB:renderBills,ALL:renderBills,ITEM:renderItems,DATE:renderDates,MONTH:renderMonths,PI:renderPI,LINK:renderLinks,UP:renderUploads})[tab]();
     }
     const unit=r=>r.kind==="FREE"?" btl":"";
     const val=(r,v)=>v==null?"—":r.kind==="FREE"?nf(v):rs(v);
@@ -278,6 +298,38 @@
       h+='</tbody><tfoot><tr><td class="l">Total</td><td></td><td class="hp">'+T.bills+"</td><td>"+nf(Math.round(T.cases))+"</td><td>"+v(T.given)+"</td><td>"+v(T.stts)+"</td><td>"+rs(T.short)+"</td></tr></tfoot></table></div>";
       el("body").innerHTML=h;bind();
     }
+    /* Monthly account (stts-account.js): one row per pack; tap = how the numbers are made. */
+    const n0=v=>Math.round(v).toLocaleString("en-IN"),r2t=v=>v==null?"—":(v<0?"−":"")+"₹"+Math.abs(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+    async function account(m){if(!ACC.has(m)){const y=+m.slice(0,4),k=+m.slice(5),to=m+"-"+String(new Date(Date.UTC(y,k,0)).getUTCDate()).padStart(2,"0");
+      const d=await rpc("lwb_stts_account",{p_to:to});ACC.set(m,{d,...LWBSttsAcc.build(d,m)})}return ACC.get(m)}
+    async function renderAccount(){
+      const m=month,b=el("body");
+      if(m<ACC_FROM){b.innerHTML='<div class="st-empty">The monthly account starts from January 2027.</div>';return}
+      if(!ACC.has(m))b.innerHTML='<div class="st-empty">Loading…</div>';
+      let A;try{A=await account(m)}catch(e){if(tab==="ACC"&&month===m)b.innerHTML='<div class="st-empty">'+esc(errText(e))+"</div>";return}
+      if(tab!=="ACC"||month!==m)return;
+      const T=A.total,cl=v=>v>0.5?"red":v<-0.5?"grn":"",c=(l,v,s,k)=>'<span><i>'+l+'</i><b class="'+(k||"")+'">'+v+"</b><small>"+(s||"")+"</small></span>";
+      let h='<div class="st-note">Billed in company up to '+(A.d.sales_to?dmy(A.d.sales_to):"—")+" · STTS up to "+(A.d.stts_to?dmy(A.d.stts_to):"—")+". Tap a pack to see its dates and sums.</div>"+
+        '<div class="sa-k"><div><small>Sold from godown</small><b>'+n0(T.sold)+' cases</b><small>margin '+rs(T.profit)+'</small></div><div><small>Billed in company</small><b>'+n0(T.punched)+' cases</b><small>'+(T.free?"+ "+n0(T.free)+" free = "+n0(T.stockOut)+" out of company stock":"")+'</small></div>'+
+        '<div class="'+cl(T.open)+'"><small>Not billed yet</small><b>'+n0(T.open)+' cases</b><small>'+rs(T.held)+' on hold</small></div>'+
+        '<div><small>To take from company</small><b>'+rs(T.due)+'</b><small>STTS gave '+rs(T.got)+'</small></div>'+
+        '<div class="'+cl(T.left+T.bfMoney)+'"><small>'+(T.left+T.bfMoney<-0.5?"Company gave more":"Left to take")+'</small><b>'+rs(Math.abs(T.left+T.bfMoney))+'</b><small>'+(Math.abs(T.bfMoney)>0.5?rs(T.bfMoney)+" from earlier months":"")+'</small></div></div>';
+      if(A.unmatched.length)h+='<div class="sa-w"><b>Not in this account:</b> '+A.unmatched.map(u=>esc(u.item)+" ("+n0(u.cases)+" cases, "+rs(u.amt)+")").join(", ")+". Link the pack in Pack link.</div>";
+      if(!A.rows.length){b.innerHTML=h+'<div class="st-empty">Nothing yet for '+monTxt(m)+". Godown sales come by themselves; upload the Sales Register and the STTS Ledger of the month.</div>";return}
+      h+='<div class="sa-r head"><span class="n">Pack</span><span>Sold from godown</span><span>Margin / case</span><span>Billed in company</span><span>Not billed</span><span>To take</span><span>STTS gave</span><span>Left</span><span>Real margin / case</span></div>';
+      for(const r of A.rows){const left=r2(r.left+r.bfMoney);
+        h+='<div class="sa-r" data-acc="'+esc(r.id)+'" role="button" tabindex="0" aria-expanded="'+(openRow===r.id)+'"><span class="n"><b>'+esc(r.pack)+"</b><small>"+r.periods.map(p=>esc(p.txt)).join(" → ")+"</small></span>"+
+          c("Sold from godown",n0(r.sold),r.rate==null?"":"avg "+r2t(r.rate))+c("Margin / case",r2t(r.margin),r.land==null?"":"landing "+r2t(r.land),r.margin==null?"":r.margin>0?"grn":"red")+
+          c("Billed in company",n0(r.punched),r.free?"+ "+nf(r.free)+" free":"")+c("Not billed",n0(r.open),r.held?rs(r.held)+" on hold":"",cl(r.open))+
+          c("To take",rs(r.due),r.gave==null?"":r2t(r.gave)+" / case")+c("STTS gave",rs(r.got),r.gotPer==null?"":r2t(r.gotPer)+" / case")+
+          c("Left",rs(left),r.bfMoney?rs(r.bfMoney)+" earlier":"",cl(left))+c("Real margin / case",r2t(r.real),r.diff?(r.diff>0?"+":"−")+"₹"+nf(Math.abs(r.diff))+" by company":"",r.real==null?"":r.real>0?"grn":"red")+"</div>";
+        if(openRow===r.id)h+='<div class="sa-d">'+
+          r.periods.map(p=>"<p><b>"+esc(p.txt)+"</b> · "+(p.from===p.to?dm(p.from):dm(p.from)+" – "+dm(p.to))+": "+n0(p.sold)+" sold, "+n0(p.paid)+" billed × "+r2t(p.claim)+" = <b>"+rs(p.paid*p.claim)+"</b> to take</p>").join("")+
+          "<p>Margin = bill rate − landing"+(r.margin==null?".":": "+r2t(r.rate)+" − "+r2t(r.land)+" = <b>"+r2t(r.margin)+"</b>"+(Math.abs(r2(r.rate-r.land)-r.margin)>0.02?" (with company ROI used on the bill)":"")+".")+"</p>"+
+          "<p>Not billed = "+(r.bfCases?n0(r.bfCases)+" from earlier months + ":"")+n0(r.sold)+" sold − "+n0(r.punched)+" billed = <b>"+n0(r.open)+" cases</b>."+(r.openFree?" Billing them takes "+n0(r.open)+" + "+nf(r.openFree)+" free = "+nf(r2(r.open+r.openFree))+" cases out of the company stock.":"")+"</p>"+
+          (r.wait>0.5?"<p>"+rs(r.wait)+" is billed after the last STTS date, so it can still come.</p>":"")+"</div>"}
+      b.innerHTML=h;
+    }
     function renderMonths(){
       const g=new Map();
       for(const r of M.all){const m=r.day.slice(0,7);if(!g.has(m))g.set(m,{bills:new Set(),given:0,stts:0,short:0,prob:0,btl:0,sbtl:0});const x=g.get(m);
@@ -322,7 +374,9 @@
       const pk=b.querySelector("#pk");if(pk)pk.onchange=e=>{itemF=e.target.value;renderTab()};
       const mo=b.querySelector("#more");if(mo)mo.onclick=()=>{shown+=150;renderTab()};
     }
+    el("body").addEventListener("keydown",e=>{const a=e.target.closest("[data-acc]");if(a&&(e.key==="Enter"||e.key===" ")){e.preventDefault();a.click()}});
     el("body").addEventListener("click",e=>{
+      const ac=e.target.closest("[data-acc]");if(ac){const id=ac.dataset.acc;openRow=openRow===id?"":id;renderAccount().then(()=>{const x=document.querySelector('[data-acc="'+CSS.escape(id)+'"]');if(x)x.focus({preventScroll:true})});return}
       const r=e.target.closest(".st-r[data-k]");if(r){openBill(r.dataset.k,r.dataset.kd);return}
       const it=e.target.closest("[data-item]");if(it){itemF=it.dataset.item;tab="DATE";renderTab();return}
       const mo=e.target.closest("[data-mon]");if(mo){month=mo.dataset.mon;el("month").value=month;tab="PROB";compute()}
@@ -390,6 +444,9 @@
       catch(e){say(errText(e),"bad");el("pvSave").disabled=false}
     }
     async function exportXls(){
+      if(tab==="ACC"&&month>=ACC_FROM){const A=await account(month);
+        await LWBExcel.write("Company account "+monTxt(month),[{name:"Monthly account",rows:[["Pack","Scheme","Sold from godown","Avg bill rate","Avg landing","Margin / case","Billed in company","Free cases on top","Not billed","On hold ₹","To take ₹","STTS gave ₹","Left ₹","Earlier months ₹","Real margin / case"]].concat(
+          A.rows.map(r=>[r.pack,r.periods.map(p=>p.txt).join(" → "),r.sold,r.rate??"",r.land??"",r.margin??"",r.punched,r.free,r.open,r.held,r.due,r.got,r.left,r.bfMoney,r.real??""]))}]);return}
       const L=filtered().length&&(tab==="PROB"||tab==="ALL")?filtered():M.rows.filter(isProb);
       await LWBExcel.write("STTS "+monTxt(month)+" problem bills",[{name:"Problem bills",rows:[["Date","Bill","Party","Salesman","Item","Cases","Scheme (Rate List)","Rate List","Given","STTS","Short ₹","Problem","MER"]].concat(
         L.map(r=>[dmy(r.day),r.doc,r.outlet,r.salesman,r.kind==="FREE"?(r.freeItem||r.pack):(r.items[0]||r.pack),r.paidPc,schemeTxt(r),r.exp==null?"":r.exp,r.given,r.stts,r.shortRs,r.flags.map(f=>LWBStts.FLAG[f]).join(", "),r.mer]))}]);

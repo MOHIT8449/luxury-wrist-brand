@@ -14,8 +14,8 @@ for(const [n,w,h] of [['web',1440,900],['phone',390,844],['small',360,640]])test
   const land=()=>p.textContent('[data-lsc-out="withRoi"]');
   assert.equal(await land(),'₹90.00');assert.equal(await p.isDisabled('.lsc-panel .lsc-apply'),true);assert.equal(await p.inputValue('[data-lsc-field="roi"]'),'');
   await p.fill('[data-lsc-field="wpl"]','4');assert.equal(await land(),'₹86.00');assert.match(await p.textContent('.lsc-panel .lsc-error'),/List rate ₹85.00 is below this landing/);
-  await p.fill('[data-lsc-field="roi"]','5');assert.equal(await land(),'₹81.00');assert.match(await p.textContent('[data-lsc-roi]'),/ROI ₹5.00 counted/);await p.fill('[data-lsc-field="roi"]','');assert.equal(await land(),'₹86.00');
-  assert.equal(await p.isVisible('[data-lsc-margin]'),false);await p.click('[data-lsc-trial]');await p.fill('[data-lsc-margin]','6');assert.equal(await p.textContent('[data-lsc-trate]'),'₹92.00');await p.waitForTimeout(200);await shot('1-calculator');
+  await p.fill('[data-lsc-field="roi"]','5');assert.equal(await land(),'₹81.00');assert.match(await p.textContent('[data-lsc-roi]'),/ROI ₹5.00 counted/);await p.fill('[data-lsc-field="roi"]','');assert.equal(await land(),'₹86.00');await p.fill('[data-lsc-field="roi"]','5');
+  assert.equal(await p.isVisible('[data-lsc-margin]'),false);await p.click('[data-lsc-trial]');await p.fill('[data-lsc-margin]','6');assert.equal(await p.textContent('[data-lsc-trate]'),'₹87.00');await p.waitForTimeout(200);await shot('1-calculator');
   await p.click('.lsc-panel .lsc-apply');await p.waitForSelector('.lsc-sheet .gst');
   await p.click('.lsc-sheet [data-c="1"]');await p.fill('.lsc-sheet [data-g="P1|s7"]','0');await p.click('.lsc-sheet .lsc-apply');
   assert.match(await p.textContent('.lsc-sheet .lsc-error'),/above 0/);
@@ -24,12 +24,12 @@ for(const [n,w,h] of [['web',1440,900],['phone',390,844],['small',360,640]])test
   assert.deepEqual(over,[0,false,0]);
   await p.click('.lsc-sheet .lsc-apply');await p.waitForSelector('.lsc-panel',{state:'detached'});
   const c=(await x.calls()).filter(z=>z.table||z.rpc);assert.deepEqual(x.errs,[]);
-  const a=await p.evaluate(()=>window.__applied);assert.equal(a.p_expected_rate,85);assert.equal(a.p_values.keep_rate,true);assert.equal(a.p_values.landing,86);assert.equal(a.p_values.margin,-1);assert.deepEqual(a.p_rates,[{code:'s7',rate:90}]);assert.equal(a.p_values.wpl,4);
+  const a=await p.evaluate(()=>window.__applied);assert.equal(a.p_expected_rate,85);assert.equal(a.p_values.keep_rate,true);assert.equal(a.p_values.landing,86);assert.equal(a.p_values.margin,-1);assert.deepEqual(a.p_rates,[{code:'s7',rate:90}]);assert.equal(a.p_values.wpl,4);assert.deepEqual([a.p_values.roi,a.p_values.old_roi],[5,0]);   // typed ROI is saved on the pack
   await x.close()});
 
 // Grade rates button beside the calculator: margin or rate of each grade, and the date-wise history.
 const G=()=>{const t=T(),row=x=>({name:'WATER 1L',gr:100,oms:10,qps:0,mepd:0,fb:0,land:90,s3:85,s7:92,s8:94,...x});
-  t.lwb_rate_slab_roi=[{pack_id:'P1',code:'s7'}];
+  t.lwb_rate_slab_roi=[{pack_id:'P1',code:'s7'}];t.lwb_rate_packs[0].roi=5;
   t.lwb_rate_slab_rates.push({pack_id:'P2',code:'s7',rate:180});
   t.lwb_rate_history=[{id:3,created_at:'2026-12-20T06:30:00Z',valid_from:'2026-12-20',created_by:'u1',rows:[row({wpl:0})]},   // newest first, as the page asks for it
     {id:2,created_at:'2026-12-10T06:30:00Z',valid_from:'2026-12-12',created_by:'u1',rows:[row({s7:90,oms:12,land:88})]},{id:1,created_at:'2026-12-01T06:30:00Z',valid_from:null,created_by:'u1',rows:[row({s7:90,oms:12,land:88,s8:null})]}];return t};
