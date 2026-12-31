@@ -270,7 +270,7 @@
     async function logout(){await client.auth.signOut();location.replace("login.html")}
 
     let me=null,rows=[],brand="",brands=[],allCos=[],tab="all";
-    let settings={mepd_pct:1},packs=new Map(),links=new Map(),schemes=[],slabs=[],roiSet={roi:0,skip:new Set()},gRoi=new Map();
+    let settings={mepd_pct:1},packs=new Map(),links=new Map(),schemes=[],slabs=[],gRoi=new Map();
     let errs=[],rateErrs=[];
 
     /* Landing: same formula as Rate & Scheme (rates.html calcLanding, CC PO Maker LANDING sheet). */
@@ -287,7 +287,7 @@
       return {E,G,J,mg,rt,mp,scheme:sc};
     }
     // Landing is always without ROI; ROI comes off once, where it is used: margin = rate − (landing − ROI) (Mohit, 23 Dec 2026).
-    const packRoi=p=>LWBLandingList.roiOf(p,packCats(p),roiSet);
+    const packRoi=p=>LWBLandingList.roiOf(p);
     const gradeMg=(r,rate,ro)=>r2(calcLanding(r).mg(rate)+(ro?packRoi(r):0));
     const roiOk=p=>packRoi(p)>0;
     const roiOn=(p,x)=>!!(p&&x&&roiOk(p)&&(gRoi.get(p.id)||new Set()).has(x.code));
@@ -300,7 +300,7 @@
     async function load(){
       errs=[];
       const safe=p=>Promise.resolve(p).then(r=>r,e=>({error:e}));
-      const [sk,live,led,lk,pk,sr,sl,st,sc,rs,rr,last]=await Promise.all([
+      const [sk,live,led,lk,pk,sr,sl,st,sc,rr,last]=await Promise.all([
         safe(client.from("sku_master").select("*").order("sku_name")),
         safe(client.from("lwb_live_stock").select("sku_id,sku_name,pcs_per_case,saleable_pcs,damaged_pcs")),
         safe(client.rpc("lwb_inventory_ledger",{p_from:today(),p_to:today()})),
@@ -310,7 +310,6 @@
         safe(client.from("lwb_rate_slabs").select("*").order("sort_no")),
         safe(client.from("lwb_rate_settings").select("mepd_pct").eq("id",1).maybeSingle()),
         safe(client.from("lwb_mepd_schemes").select("*")),
-        safe(client.from("lwb_party_roi_settings").select("roi_per_case,no_roi_categories").eq("id",1).maybeSingle()),
         safe(client.from("lwb_rate_slab_roi").select("pack_id,code")),
         safe(client.rpc("lwb_sku_last_sale")),
         window.LWBSkuRank?safe(LWBSkuRank.load(client)):null
@@ -319,11 +318,10 @@
       if(live.error)errs.push("Stock: "+(live.error.message||live.error));
       if(pk.error)errs.push("Rates: "+(pk.error.message||pk.error));
       // Anything the landing or its ROI is worked out from: the Rate list does not open on half the data.
-      rateErrs=[["Rate packs",pk],["Pack links",lk],["Rate settings",st],["MEPD schemes",sc],["ROI setting",rs]].filter(x=>x[1].error||!x[1].data).map(x=>x[0]+": "+((x[1].error&&x[1].error.message)||"not found"));
+      rateErrs=[["Rate packs",pk],["Pack links",lk],["Rate settings",st],["MEPD schemes",sc]].filter(x=>x[1].error||!x[1].data).map(x=>x[0]+": "+((x[1].error&&x[1].error.message)||"not found"));
       if(st.data)settings={mepd_pct:n(st.data.mepd_pct)};
       schemes=sc.data||[];
       slabs=(sl.data||[]).map(x=>({code:x.code,name:x.name,kind:x.kind||"rule",is_base:!!x.is_base,active:x.active!==false,note:x.note||""}));
-      if(rs.data)roiSet={roi:n(rs.data.roi_per_case),skip:new Set((rs.data.no_roi_categories||[]).map(key))};
       gRoi=new Map();(rr.data||[]).forEach(x=>{if(!gRoi.has(x.pack_id))gRoi.set(x.pack_id,new Set());gRoi.get(x.pack_id).add(x.code)});
       const cat=new Map((sk.data||[]).map(s=>[key(s.sku_name),s.category]));
       packs=new Map((pk.data||[]).map(p=>[p.id,{...p,own:{},skuKeys:[],cat}]));
@@ -487,7 +485,7 @@
       const pack=r.pack,associated=rows.filter(x=>x.pack&&x.pack.id===pack.id).map(x=>x.s.sku_name);
       LWBListingCalculator.open({pack,calculated:r.c,anchor,name:r.s.sku_name,category:r.s.category,ready:Object.prototype.hasOwnProperty.call(pack,"wpl"),history:()=>packHistory(pack),
         save:async(state,result,initial)=>{
-          const before=r2(r.c.J),roi=packRoi(pack),keep=n(pack.slab3_rate),own=gRoi.get(pack.id)||new Set();let step=null;
+          const before=r2(r.c.J),oldRoi=packRoi(pack),roi=+state.roi||0,keep=n(pack.slab3_rate),own=gRoi.get(pack.id)||new Set();let step=null;
           if(before!==result.landing){
             const next=calcLanding({...pack,mepd_pct:+state.mepd,free_bottle:state.mode==="bottles"?+state.oms:0,oms:state.mode==="cash"?+state.oms:null,qps:+state.qps,wpl:+state.wpl});
             const pr=await client.rpc("lwb_pack_party_rates",{p_packs:[pack.id]});
@@ -496,10 +494,10 @@
           }
           const move=(a,b)=>a===b?"₹"+fmt(b,2)+" (no change)":"₹"+fmt(a,2)+" → ₹"+fmt(b,2);
           const rates=await LWBListingCalculator.review({title:"Save "+pack.pack_name+"?",step,
-            lines:[["Landing",move(before,result.landing)],["List rate",keep>0?"₹"+fmt(keep,2)+" (no change)":"Not set"],...(keep>0?[["Margin on list rate",move(r.c.mg(keep),result.margin)]]:[]),["SKUs ("+associated.length+")",associated.join(", ")]],
-            note:(+state.roi?"ROI ₹"+fmt(+state.roi,2)+" was only counted on the screen: the landing is saved without ROI. ":"")+"Used from today. Old bills do not change."});
+            lines:[["Landing",move(before,result.landing)],["List rate",keep>0?"₹"+fmt(keep,2)+" (no change)":"Not set"],...(keep>0?[["Margin on list rate",move(r.c.mg(keep),result.margin)]]:[]),...(roi!==oldRoi?[["ROI",(oldRoi?"₹"+fmt(oldRoi,2):"none")+" → "+(roi?"₹"+fmt(roi,2):"none")]]:[]),["SKUs ("+associated.length+")",associated.join(", ")]],
+            note:"Used from today. Old bills do not change."});
           if(!rates)return false;
-          const {error}=await client.rpc("lwb_listing_calc_apply",{p_pack:pack.id,p_sku:r.s.sku_name,p_updated_at:pack.updated_at,p_effective_mepd:r.c.mp,p_values:{mepd:+state.mepd,mode:state.mode,oms:+state.oms,qps:+state.qps,wpl:+state.wpl,roi,old_roi:roi,margin:result.margin,keep_rate:true,landing:result.landing},p_expected_rate:keep,p_rates:rates});
+          const {error}=await client.rpc("lwb_listing_calc_apply",{p_pack:pack.id,p_sku:r.s.sku_name,p_updated_at:pack.updated_at,p_effective_mepd:r.c.mp,p_values:{mepd:+state.mepd,mode:state.mode,oms:+state.oms,qps:+state.qps,wpl:+state.wpl,roi,old_roi:oldRoi,margin:result.margin,keep_rate:true,landing:result.landing},p_expected_rate:keep,p_rates:rates});
           if(error)throw Error(error.message||"Pricing not saved.");
           ERPShell.toast(rates.length?"Saved. Landing and "+rates.length+" grade rate"+(rates.length>1?"s":"")+" updated.":"Saved. Landing updated.","success");await load();return true;
         }});
@@ -579,10 +577,10 @@
     }
     el("lk").addEventListener("click",e=>{if(e.target===el("lk")||e.target.closest("[data-lkx]"))closeLink()});
 
-    /* Rate list (Mohit 23 Dec 2026): category-wise pack, GR and landing, With / Without ROI (landing-list.js). */
+    /* Rate list (Mohit 23 Dec 2026): category-wise pack, GR and landing; ROI only on a pack that has it (landing-list.js). */
     function openLandList(){
       if(!rows.length||rateErrs.length){ERPShell.alert(rateErrs.length?"Rate list not opened. "+rateErrs.join(" · "):errs.length?errs.join(" · "):"Listings are still loading. Try again in a moment.");return}
-      const groups=LWBLandingList.build([...packs.values()],{cats:packCats,landing:p=>calcLanding(p).J,roiSet});
+      const groups=LWBLandingList.build([...packs.values()],{cats:packCats,landing:p=>calcLanding(p).J});
       LWBLandingList.open({groups,canRoi:me.role==="admin",pick:el("cat").value,date:LWBDate.d(today()),day:today()});
     }
     async function exportExcel(){
