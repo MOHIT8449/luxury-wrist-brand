@@ -1,8 +1,10 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 362, "date": "2026-12-31", "roles": ["admin", "accounts", "cashier"], "page": "party-billing.html",
+    {"id": 363, "date": "2026-12-31", "roles": ["admin", "accounts", "cashier"], "page": "party-billing.html",
      "en": {"t": "Rajnigandha: full bill in Make bill", "d": "In Bills to make, Make bill on a Rajnigandha PO shows every SKU with its quantity and amount, and the full bill total, ready to enter in Tally. Invoice no. and amount are entered as before."}},
+    {"id": 362, "date": "2026-12-31", "roles": ["admin", "manager"], "page": "listings.html",
+     "en": {"t": "Give a party its own rate from All Listings, with two images", "d": "New Party rate button: pick a party, type a margin or a rate, choose the dates and save. You get two images: one for the party with rates only, and one for you with GR, landing, rate and margin. ROI can be removed where it is counted."}},
     {"id": 361, "date": "2026-12-31", "roles": ["admin", "manager"], "page": "listings.html",
      "en": {"t": "All rates are now in All Listings; the old rate pages are removed", "d": "Rate & Scheme, Slab Rate and Party Rate Offer pages are gone. In All Listings the A / B button changes the list, grade and order size rates, and Link rate pack makes a new pack. MEPD is what you type in the calculator. Rate card: old party ROI counts only on a listing with ROI."}},
     {"id": 360, "date": "2026-12-31", "roles": ["admin", "manager", "accounts"], "page": "stts-ledger.html",
