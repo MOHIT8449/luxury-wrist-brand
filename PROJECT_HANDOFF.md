@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## ROI only on the listings that have it, Rate list without the ROI switch (31 Dec 2026)
+
+- Mohit: the company used to give ROI on every case of every category; now only on some packs. ROI counts only on a listing where it is typed.
+- `LWBLandingList.roiOf(pack)` = the pack's own `lwb_rate_packs.roi` (blank or 0 = none). All Listings, Rate & Scheme, Edit SKU and Rate card follow it. A grade marked ROI on a pack without its own ROI gets none.
+- All Listings > calculator: a typed ROI is now saved on the pack (before it was only counted on the screen); clearing it saves 0. `lwb_listing_calc_apply` in `lwb_roi_per_listing_setup.sql`.
+- All Listings > Rate list: Pack, GR, Landing with paise (same number as the listing). A pack with ROI has a green "With ROI" line (Admin only), also in the image and Excel. The With / Without ROI switch is gone.
+- The Company ROI setting (Rate & Scheme > Company ROI) stays only for the old Party Rate Offer page and its ROI report.
+
 ## STTS Ledger > Monthly account (31 Dec 2026)
 
 - Mohit: every calendar month from 1 Jan 2027 (older months left out), what we gave in the market against what the company paid. Two books stay apart: the godown (ERP, orders keep using the physical stock) and the company system (DMS). The company pays only for what is billed in the DMS.
