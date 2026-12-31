@@ -1,5 +1,10 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Gate Pass: "Viha bill not printed" (31 Dec 2026)
+
+- Mohit: the bill was entered but the gate still said Bill pending (LXY-01713, LXY-01589). Both are Viha POs: the Luxury Tally bill was there, the Viha bill was made but never printed, and the gate goes by the printed Viha bill (`lwb_po_bill_ready`). The rule is unchanged; only the words were wrong.
+- `gate-pass.html` (Out tab) and the Gate out card of `role-dashboard.js` name the Viha bill for these POs, known by the party label of `lwb_viha_label`. No SQL. Test: `tests/gate-bill/page.test.mjs`.
+
 ## Party rate in All Listings, with two images (31 Dec 2026)
 
 - Mohit: give a party its rate from All Listings the way the old Party Rate Offer page did, with one image for the party (rates only) and one for the owner (GR, landing, rate, margin), with ROI removable. The parts of the landing (MEPD, free bottles) were shown first and taken out the same day; the owner's image keeps only a small grey "MEPD 1% · OMS ₹48.68" under each pack (OMS = the amount taken in the landing, free bottles in ₹).
