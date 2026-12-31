@@ -112,14 +112,6 @@ test('receipt entered without a party can be named later',async()=>{
   await db.query("SELECT lwb_viha_receipt_for($1,'SHOP TWO')",[r.receipt_id]);
   assert.equal(+(await due('SHOP TWO')).due,4100);assert.equal(+(await split()).claim,c+50);
 });
-test('gate: goes out only with the printed Viha bill; answer says only match or not',async()=>{
-  const x=await po('SHOP TWO',[['COLA',10,410]]);await loadPo(x);await tally(x,'T-8',4050);
-  const ready=async()=>(await one('SELECT lwb_po_bill_ready($1) r',[x])).r;assert.equal(await ready(),false);
-  const b=await vbill(x);await as('viha');await db.query('SELECT lwb_viha_print($1)',[b.id]);assert.equal(await ready(),true);
-  assert.deepEqual((await one('SELECT lwb_gate_bill_lines($1) l',[x])).l,[{no:b.bill_no,amount:4100}]);
-  await as('acc');assert.equal((await one('SELECT lwb_viha_label($1,$2) l',[x,'SHOP TWO'])).l,'VIHA ENTERPRISE, for SHOP TWO');
-  assert.deepEqual((await one('SELECT lwb_gate_bill_lines($1) l',[old])).l,[{no:'T-1',amount:4100}]);
-});
 test('Viha login: own calls only; Luxury logins cannot open its books',async()=>{
   const gate=p=>db.query('SELECT lwb_viha_gate($1)',[p]);
   await as('viha');for(const p of ['/rest/v1/orders','/orders','/rpc/lwb_viha_split','/rpc/lwb_party_ledger','/graphql/v1','/rpc/lwb_viha_book/../orders','',null])await assert.rejects(gate(p),/only Viha/,String(p));
@@ -173,4 +165,20 @@ test('money received before loading: the margin becomes a claim when the PO is l
   await db.exec(sql);const m=await src();await db.exec(sql);assert.equal(await src(),m,'safe to run again');
   const [c,x]=await run();assert.equal(c,100,'this PO and the one stuck before the fix');assert.equal(+(await one('SELECT lwb_viha_margin_left($1) l',[x])).l,0);
   assert.equal(+(await one('SELECT lwb_order_tally_due($1) d',[x])).d,0);
+});
+// last: the live order is billing setup, old bill setup, then this file
+test('gate: a Viha PO goes by the Tally bill, printed Viha bill or not (lwb_viha_gate_tally_setup.sql)',async()=>{
+  const sql=await readFile(new URL('../../lwb_viha_gate_tally_setup.sql',import.meta.url),'utf8');
+  const x=await po('SHOP TWO',[['COLA',10,410]]);await loadPo(x);
+  const ready=async()=>(await one('SELECT lwb_po_bill_ready($1) r',[x])).r,no=async()=>(await one('SELECT lwb_viha_gate_no($1,(SELECT invoice_no FROM lwb_tally_invoices WHERE order_id=$1)) n',[x])).n;
+  await tally(x,'T-8',4050);assert.equal(await ready(),false,'old rule: waits for the print');
+  await db.exec(sql);const m=await src();await db.exec(sql);assert.equal(await src(),m,'safe to run again');
+  const b=await vbill(x);assert.equal(b.printed_at,null);assert.equal(await ready(),true);assert.equal(await no(),'T-8');
+  assert.deepEqual((await one('SELECT lwb_gate_bill_lines($1) l',[x])).l,[{no:'T-8',amount:4050}]);
+  await as('viha');await db.query('SELECT lwb_viha_print($1)',[b.id]);await as('acc');
+  assert.deepEqual((await one('SELECT lwb_gate_bill_lines($1) l',[x])).l,[{no:'T-8',amount:4050}],'printing changes nothing at the gate');
+  assert.equal((await one('SELECT lwb_viha_label($1,$2) l',[x,'SHOP TWO'])).l,'VIHA ENTERPRISE, for SHOP TWO');
+  const y=await po('SHOP TWO',[['COLA',10,410]]);await loadPo(y);const c=await vbill(y);await as('viha');await db.query('SELECT lwb_viha_print($1)',[c.id]);await as('acc');
+  assert.equal((await one('SELECT lwb_po_bill_ready($1) r',[y])).r,false,'no Tally bill: still waits');
+  assert.deepEqual((await one('SELECT lwb_gate_bill_lines($1) l',[old])).l,[{no:'T-1',amount:4100}]);
 });
