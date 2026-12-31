@@ -4,7 +4,7 @@
    category, so a pack without its own ROI has none (Mohit, 31 Dec 2026). Landing itself is without ROI; a pack that has ROI
    gets a "With ROI" line under it (Admin only; Sales Head sees landing without ROI).
    A free bottle pack says how many bottles are free on a case, in the list, the image and Excel (Mohit, 23 Dec 2026); that value is already in the landing.
-   LWBLandingList.build(packs, {cats, landing}) -> [{cat, rows:[{name, gr, free, per, base, roi, why}]}]
+   LWBLandingList.build(packs, {cats, landing}) -> [{cat, rows:[{name, gr, free, per, base, roi, why, pack}]}]
    LWBLandingList.open({groups, canRoi, pick, date}) shows the popup. */
 (function(){
   const n=v=>(v===""||v==null||isNaN(+v))?0:+v;
@@ -22,7 +22,7 @@
       const cats=o.cats(p),names=[...new Set(cats.map(c=>String(c).trim()))];
       // A landing is shown only when it can be worked out: GR is a must, and a free bottle pack also needs its list rate.
       const why=!(n(p.gr)>0)?"GR not set":n(p.free_bottle)>0&&!(n(p.slab3_rate)>0)?"List rate not set":"";
-      const row={name:p.pack_name,gr:n(p.gr),free:n(p.free_bottle),per:n(p.case_config),base:why?null:r2(o.landing(p)),roi:roiOf(p),why};
+      const row={name:p.pack_name,gr:n(p.gr),free:n(p.free_bottle),per:n(p.case_config),base:why?null:r2(o.landing(p)),roi:roiOf(p),why,pack:p};
       (names.length?names:[NOCAT]).forEach(c=>{if(!by.has(c))by.set(c,[]);by.get(c).push(row)});
     });
     const g=[...by].map(([cat,rows])=>({cat,rows}));

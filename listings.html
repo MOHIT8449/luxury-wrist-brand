@@ -6,7 +6,7 @@
   <title>All Listings | Luxury Wrist Brand ERP</title>
   <script src="erp-date.js"></script><script src="erp-recent.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script><script src="sku-rank.js?v=20261206s"></script>
-  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script><script src="pack-match.js"></script><script src="sku-new.js?v=20261229a"></script><script src="landing-list.js?v=20261231w"></script><script src="grade-step.js?v=20261229"></script>
+  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script><script src="pack-match.js"></script><script src="sku-new.js?v=20261229a"></script><script src="landing-list.js?v=20261231x"></script><script src="rate-image.js?v=20261231a"></script><script src="party-rate.js?v=20261231a"></script><script src="grade-step.js?v=20261229"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261219od"></script>
   <style>
@@ -130,7 +130,7 @@
       .fk-add{height:36px;padding:0 12px;font-size:13.5px}
       .fk-tabs,.fk-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.fk-tab,.fk-chip{white-space:nowrap;flex:0 0 auto}
       .fk-tab{font-size:14px;padding:8px 8px}.fk-chip{font-size:13px;padding:6px 12px}
-      .fk-bar{gap:8px}.fk-q{flex:1 1 100%;min-width:0}.fk-fg{flex:1 1 0;min-width:0;display:flex}.fk-fg .ico{display:none}.fk-bar .grow{display:none}#landList{height:42px;padding:0 11px;font-size:13.5px}.fk-fg select{min-width:0;flex:1;padding:0 6px;font-size:13.5px}.fk-cnt,.fk-ob.opt{display:none}
+      .fk-bar{gap:8px}.fk-q{flex:1 1 100%;min-width:0}.fk-fg{flex:1 1 0;min-width:0;display:flex}.fk-fg .ico{display:none}.fk-bar .grow{display:none}#landList,#partyRate{height:42px;padding:0 11px;font-size:13.5px}.fk-fg select{min-width:0;flex:1;padding:0 6px;font-size:13.5px}.fk-cnt,.fk-ob.opt{display:none}
       .fk-t colgroup,.fk-t thead{display:none}
       .fk-t,.fk-t tbody,.fk-t tr{display:block;width:100%}
       .fk-t tr{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 4px;border-top:1px solid #e7eaf0}
@@ -217,6 +217,7 @@
       <span class="grow" style="flex:1"></span><span class="fk-cnt" id="count"></span>
       <button type="button" class="fk-ob opt" id="excel">Downloads</button>
       <button type="button" class="fk-ob" id="landList">Rate list</button>
+      <button type="button" class="fk-ob" id="partyRate" hidden>Party rate</button>
     </div>
     <table class="fk-t" id="tbl" data-cf-off></table>
     <p class="fk-note" id="note"></p>
@@ -592,6 +593,12 @@
       const groups=LWBLandingList.build([...packs.values()],{cats:packCats,landing:p=>calcLanding(p).J});
       LWBLandingList.open({groups,canRoi:me.role==="admin",pick:el("cat").value,date:LWBDate.d(today()),day:today()});
     }
+    /* Party rate (Mohit, 31 Dec 2026): a party's own rates, then one image for the party and one with our margin (party-rate.js). */
+    function openPartyRate(){
+      if(!canRates())return;
+      if(!rows.length||rateErrs.length){ERPShell.alert(rateErrs.length?"Party rate not opened. "+rateErrs.join(" · "):"Listings are still loading. Try again in a moment.");return}
+      LWBPartyRate.open({db:client,groups:LWBLandingList.build([...packs.values()],{cats:packCats,landing:p=>calcLanding(p).J}),grades:gradeSlabs(),canRoi:admin(),canCancel:admin(),calc:calcLanding,day:today()});
+    }
     async function exportExcel(){
       try{
         if(!window.XLSX)await new Promise((ok,no)=>{const t=document.createElement("script");t.src="/vendor/xlsx-0.20.3.full.min.js";t.onload=ok;t.onerror=()=>no(Error("Could not load Excel tool. Check internet."));document.head.appendChild(t)});
@@ -635,7 +642,7 @@
       el("dr").addEventListener("change",e=>{if(e.target.id==="drRoi"){drRoi=e.target.checked;openDr(drId);el("dr").querySelector("#drRoi").focus()}});
       el("dr").addEventListener("click",e=>{if(e.target===el("dr")||e.target.closest("[data-close]"))el("dr").classList.remove("show")});
       document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!el("lk").hidden){closeLink();return}el("dr").classList.remove("show");el("menu").hidden=true;el("pop").hidden=true}});
-      el("excel").onclick=exportExcel;el("landList").onclick=openLandList;
+      el("excel").onclick=exportExcel;el("landList").onclick=openLandList;el("partyRate").hidden=!canRates();el("partyRate").onclick=openPartyRate;
       el("tbl").innerHTML='<tr><td class="fk-empty">Loading listings...</td></tr>';
       await load();
     })();
