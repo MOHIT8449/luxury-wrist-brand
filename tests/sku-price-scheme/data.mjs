@@ -12,7 +12,7 @@ export const tables=()=>({
   lwb_rate_pack_skus:[{sku_key:"1L WATER",pack_id:"P1"},{sku_key:"250ML ORANGE",pack_id:"P2"},{sku_key:"250ML LEMON",pack_id:"P2"}],
   lwb_rate_settings:[{id:1,mepd_pct:1,roi_main:5}],lwb_mepd_schemes:[],
   lwb_party_roi_settings:[{id:1,roi_per_case:5,no_roi_categories:[]}],lwb_rate_slab_roi:[],
-  lwb_rate_slabs:[{code:"s3",name:"3 & 4 TON",kind:"rule",is_base:true,active:true,sort_no:1,diff:0},{code:"s7",name:"A+",kind:"grade",is_base:false,active:true,sort_no:2,diff:0},{code:"s8",name:"A",kind:"grade",is_base:false,active:true,sort_no:3,diff:0}],
+  lwb_rate_slabs:[{code:"s3",name:"LIST RATE",kind:"rule",is_base:true,active:true,sort_no:1,diff:0},{code:"s7",name:"A+",kind:"grade",is_base:false,active:true,sort_no:2,diff:0},{code:"s8",name:"A",kind:"grade",is_base:false,active:true,sort_no:3,diff:0}],
   lwb_rate_slab_rates:[{pack_id:"P1",code:"s7",rate:92},{pack_id:"P1",code:"s8",rate:94}],
   lwb_pack_terms:[TM(1,"P1","gr",100),TM(2,"P1","oms",10,"cash"),TM(3,"P1","mepd",0),TM(4,"P1","qps",0),TM(5,"P2","gr",200),TM(6,"P2","oms",1,"bottles"),TM(7,"P2","mepd",1),TM(8,"P2","qps",0)],
   lwb_rate_history:[]
