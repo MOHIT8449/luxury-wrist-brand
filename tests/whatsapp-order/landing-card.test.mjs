@@ -17,9 +17,9 @@ const data = {
 
 test("landing: same formula as the Rate List page", () => {
   const [a, b, c] = landingRows(data);
-  // free bottles: base = 496 - 4.96 - 496/28*2.8 = 441.44 ; margin = (455-441.44)/(1+0.1) = 12.33
-  assert.equal(a.margin, 12.33);
-  assert.equal(a.landing, Math.round((496 - 4.96 - ((496 / 28) * 2.8 - (12.33 / 28) * 2.8)) * 100) / 100);
+  // free bottles: bottle rate less ₹1: base = 496 - 4.96 - (496/28-1)*2.8 = 444.24 ; margin = (455-444.24)/(1+0.1) = 9.78
+  assert.equal(a.margin, 9.78);
+  assert.equal(a.landing, Math.round((496 - 4.96 - ((496 / 28 - 1) * 2.8 - (9.78 / 28) * 2.8)) * 100) / 100);
   // no free bottles: landing = 762 - 7.62 (default MEPD 1%) - 160 = 594.38 ; margin = 615 - 594.38
   assert.equal(b.landing, 594.38);
   assert.equal(b.margin, 20.62);
