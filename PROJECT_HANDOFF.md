@@ -2,6 +2,15 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## All Listings: grade rates button + price history (31 Dec 2026)
+
+- Mohit: the margin is not the same for every party, so grade rates must be changeable beside the calculator at any time, and the price changes must be visible date-wise. Admin only.
+- `data-lsg` button in `listings.html` opens `LWBListingCalculator.openGrades`: landing, list rate, then margin and rate of each active grade (and FOCUS PARTY); typing one gives the other (`calcLanding().rt` is the inverse of `mg`; +ROI grades include the ROI). Order size / transport slabs are not here, they follow the list rate.
+- Save: review step, the rates are read again (stops when someone else changed one), then the existing `lwb_grade_rates_change`. No new SQL.
+- History button in both popups: `packHistory` compares the `lwb_rate_history` entries of the pack (same as Rate & Scheme, Rate Ledger, Pack history), found by pack name.
+- Phone: the landing box takes the whole row so that both buttons keep 48px.
+- Tests: `tests/listing-calculator` (page test "grade rates and history", web / laptop / phone / small).
+
 ## All Listings: landing and margin calculator + WPL (31 Dec 2026)
 
 - Admin only. The calculator button beside the rate in `listings.html` (`listing-calculator.js` / `.css`): popup on a computer, sheet on a phone. GR is locked; MEPD, cash OMS or free bottles, QPS, WPL, ROI and our margin give the landing and the list rate. A running MEPD category scheme wins. Built on draft PR #1067.
