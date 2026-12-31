@@ -3,6 +3,15 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## All Listings: grade rates button + price history (31 Dec 2026)
+
+- Mohit: the margin is not the same for every party, so grade rates must be changeable beside the calculator at any time, and the price changes must be visible date-wise. Admin only.
+- `data-lsg` button in `listings.html` opens `LWBListingCalculator.openGrades`: landing, list rate, then margin and rate of each active grade (and FOCUS PARTY); typing one gives the other (`calcLanding().rt` is the inverse of `mg`; +ROI grades include the ROI). Order size / transport slabs are not here, they follow the list rate.
+- Save: review step, the rates are read again (stops when someone else changed one), then the existing `lwb_grade_rates_change`. No new SQL.
+- History button in both popups: `packHistory` compares the `lwb_rate_history` entries of the pack (same as Rate & Scheme, Rate Ledger, Pack history), found by pack name.
+- Phone: the landing box takes the whole row so that both buttons keep 48px.
+- Tests: `tests/listing-calculator` (page test "grade rates and history", web / laptop / phone / small).
+
 ## All Listings: landing and margin calculator + WPL (31 Dec 2026)
 
 - Admin only. The calculator button beside the rate in `listings.html` (`listing-calculator.js` / `.css`): popup on a computer, sheet on a phone. GR is locked; MEPD, cash OMS or free bottles, QPS, WPL, ROI and our margin give the landing and the list rate. A running MEPD category scheme wins. Built on draft PR #1067.

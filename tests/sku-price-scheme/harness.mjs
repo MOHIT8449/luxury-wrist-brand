@@ -28,7 +28,7 @@ function fake(T){
       else if(fn==="lwb_grade_rates_change"){top.__calls.push({rpc:fn,a});rate(a.p_rates);data=a.p_rates.length}
       else if(fn==="lwb_pack_party_rates")data=(top.__T.party_rates||[]).filter(x=>a.p_packs.includes(x.pack_id));
       else if(/save|set|link/.test(fn))top.__calls.push({rpc:fn,a});
-      else if(fn==="lwb_pack_terms_people")data={u1:"MOHIT"};
+      else if(fn==="lwb_pack_terms_people"||fn==="lwb_rate_history_people")data={u1:"MOHIT"};
       return Promise.resolve({data,error:null}).then(x,y)}};for(const k of ["single","maybeSingle","select","order","limit","eq","abortSignal"])o[k]=()=>o;return o};
   const ch={on(){return ch},subscribe(){return ch},unsubscribe(){}};
   const user={id:"u1",email:"x@example.com"},session={user,access_token:"x",expires_at:4e9};
