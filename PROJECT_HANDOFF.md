@@ -6,6 +6,16 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Direct Vehicle: third Transportation choice, counted apart (31 Dec 2026)
+
+- Mohit: the company's truck goes straight to the party. A third choice beside Self pickup and Delivery; not in the salesman-wise report, not in delivery pending, own report for Admin; not in a salesman's target but in the company target.
+- New PO: Admin and Sales Head can pick it (salesman: Delivery only, as before). The word on every page is "Direct Vehicle" now (was "Direct dispatch").
+- `lwb_direct_vehicle_apart_setup.sql`: `lwb_direct_pending`, `lwb_direct_summary` (Admin / Sales Head), `lwb_direct_sales`, and in-place patches (marks `/*dv_...*/`, safe to run again) of the live reports, delay alerts, My orders, Sales Head report, order flow tasks and `lwb_target_data`. **When a file that replaces one of those functions runs again, run this file after it.**
+- When the company truck is confirmed on the Direct Vehicle page, the approved PO gets the loaded cases and the Delivered mark by itself (`lwb_direct_done`), and Accounts is asked for the bill then, not at approval. Never touches unapproved, cancelled or godown POs.
+- Night WhatsApp report (`lwb_sales_day_whatsapp_setup.sql`): salesmen and SKU images leave it out (one line shows it, "not in total"); new Admin image "Direct Vehicle" with today's orders and all pending ones, only when there is one.
+- PO / Sales: own "Direct" tab, not in Transport pending or late; line "Direct Vehicle pending" under Total Pending Delivery. Sales Targets: own row, added to the company total only.
+- No old order was changed. Tests: `tests/direct-vehicle` (`apart`, `page`), `tests/daily-whatsapp`.
+
 ## Gate Pass of a Viha PO goes by the Tally bill (31 Dec 2026)
 
 - Mohit: LXY-01713 and LXY-01589 had their Tally bill but the gate said Bill pending, because a Viha PO waited for its Viha bill to be printed. Printing has nothing to do with the gate: bill number entered = Out for delivery.
