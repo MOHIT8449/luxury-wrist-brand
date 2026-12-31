@@ -25,7 +25,11 @@ CREATE TABLE lwb_companies(id uuid primary key, name text, pack_unit text);
 CREATE TABLE lwb_user_companies(user_id uuid, company_id uuid);
 CREATE TABLE lwb_salesmen(user_id uuid, head_id uuid);
 CREATE TABLE sku_master(sku_name text, company_id uuid);
-CREATE TABLE orders(id uuid primary key default gen_random_uuid(), order_no text, order_date timestamptz, created_at timestamptz, status text, sales_person text, created_by uuid, total_amount numeric);
+CREATE TABLE orders(id uuid primary key default gen_random_uuid(), order_no text, order_date timestamptz, created_at timestamptz, status text, sales_person text, created_by uuid, total_amount numeric, total_qty numeric, customer_name text, transportation text);
+CREATE TABLE lwb_delivery_reports(order_id uuid, delivery_status text);
+CREATE TABLE lwb_admin_order_marks(order_id uuid, kind text);
+CREATE FUNCTION lwb_is_direct(p text) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT upper(btrim(split_part(coalesce(p,''),'|',1))) LIKE 'DIRECT%' $$;
+CREATE FUNCTION lwb_order_pending(p text) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT coalesce(lower(btrim(p)),'') IN ('','pending','submitted','pending_approval','new') $$;
 CREATE TABLE order_items(order_id uuid, sku_name text, ordered_qty numeric, approved_qty numeric, rate numeric);
 ${tbl('lwb_daily_wa_config')} INSERT INTO lwb_daily_wa_config(id) VALUES (1);
 ALTER TABLE lwb_daily_wa_config ADD COLUMN template_doc text DEFAULT 'pdf';
@@ -39,6 +43,8 @@ INSERT INTO lwb_user_companies VALUES ('${WILLIAM}','${COKE}'),('${MAYUR}','${CO
 INSERT INTO lwb_salesmen VALUES ('${WILLIAM}','${HARSH}'),('${MAYUR}','${HARSH}'),('${HARSH}',null);
 INSERT INTO sku_master VALUES ('250ML SPRITE MRP 20','${COKE}'),('740ML THUMS UP MRP 35','${COKE}'),('300ML THUMS UP MRP 20','${COKE}'),('RG 2.2GM 10/- (BOX MRP 540)','${RG}'),('SOAP','${id(13)}');
 `);
+const apart = await readFile(new URL('lwb_direct_vehicle_apart_setup.sql', root), 'utf8');
+await db.exec(apart.match(/CREATE OR REPLACE FUNCTION public\.lwb_direct_pending_rows\([\s\S]*?\$fn\$[\s\S]*?\$fn\$;/)[0]);
 await db.exec(sql); await db.exec(sql);   // safe to run again
 const v = async (s, a = []) => Object.values((await db.query(s, a)).rows[0])[0];
 let no = 0;
@@ -111,4 +117,26 @@ test('page: Admin only; time and switch are saved', async () => {
   const p = await v('select lwb_sales_day_page($1)', [D]);
   assert.equal(p.on, false); assert.equal(p.time, '21:00'); assert.equal(p.docs.length, 4);
   assert.equal(await v(`select lwb_sales_day_tick('${D} 21:01+05:30')`), false);
+});
+
+test('Direct Vehicle: in no salesman and not in the brand totals; own image for Admin with what is pending', async () => {
+  const before = await docs();
+  assert.ok(!before.some(x => x.key === 'direct-vehicle'));
+  const dv = async (day, hm, party, status, q) => {
+    const ts = `${day} ${hm}+05:30`;
+    const o = await v(`insert into orders(order_no,order_date,created_at,status,sales_person,total_amount,total_qty,customer_name,transportation) values ($1,$2,$2,$3,'Harsh',$4,$5,$6,'DIRECT VEHICLE') returning id`, ['D' + ++no, ts, status, q * 440, q, party]);
+    await db.query('insert into order_items values ($1,$2,$3,$3,440)', [o, '250ML SPRITE MRP 20', q]);
+    return o;
+  };
+  await dv(D, '13:00', 'Sample Trading', 'pending_approval', 1572);
+  const done = await dv('2026-12-20', '13:00', 'Old Party', 'loaded', 900);
+  await db.query("insert into lwb_admin_order_marks values ($1,'DELIVERED')", [done]);
+  await dv('2026-12-21', '13:00', 'Waiting Party', 'approved', 1000);
+  const d = await docs();
+  assert.deepEqual(tr(d[0]), tr(before[0])); assert.deepEqual(tr(d[1]), tr(before[1]));
+  assert.equal(kv(d[0])['Direct Vehicle'], '1 order · ₹ 6,91,680 (not in total)');
+  const x = d.at(-1);
+  assert.equal(x.key, 'direct-vehicle');
+  assert.deepEqual(tr(x).map(r => [r[0], r[2]]), [['SAMPLE TRADING', '1,572'], ['TOTAL', '1,572'], ['21/12 · WAITING PARTY', '1,000'], ['23/12 · SAMPLE TRADING', '1,572'], ['TOTAL PENDING', '2,572']]);
+  assert.equal(kv(x)['Not approved yet'], '1 order · ₹ 6,91,680 (in total)');
 });

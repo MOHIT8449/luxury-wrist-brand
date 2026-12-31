@@ -62,7 +62,7 @@
           <label>Driver name *<input id="pstDrv" maxlength="40" value="${esc(drv&&drv.name||"")}" autocomplete="off"></label>
           <label>Transport *${window.LWBDial&&LWBDial.trInput?LWBDial.trInput(client,"pstTr",drv&&drv.transport):'<input id="pstTr" maxlength="150" autocomplete="off" value="'+esc(drv&&drv.transport||"")+'">'}</label></div>
         ${drv&&drv.masked?`<label class="pst-sd"><input type="checkbox" id="pstSameDrv" checked><span>Same driver came: <b>${esc((drv.name||"Driver")+" "+drv.masked)}</b><br><small>New driver? Type the new mobile above; the old one stays saved too.</small></span></label>`:""}
-        ${t.dest==="DIRECT"?`<div class="pst-dd">🚛 Direct dispatch to <b>${esc(t.party_name||"party")}</b><br><small>The party's PO becomes what the company sent. A short truck is never filled from the godown.</small></div>
+        ${t.dest==="DIRECT"?`<div class="pst-dd">🚛 Direct vehicle to <b>${esc(t.party_name||"party")}</b><br><small>The party's PO becomes what the company sent. A short truck is never filled from the godown.</small></div>
         <div class="pst-f" style="grid-template-columns:1fr 1fr"><label>Pallets on truck<input id="pstPal" type="number" min="0" step="1" inputmode="numeric" value="${esc(t.pallets??"")}" placeholder="0"></label>
           <label>Sheets on truck<input id="pstSht" type="number" min="0" step="1" inputmode="numeric" value="${esc(t.sheets??"")}" placeholder="0"></label></div>`:""}
         <p class="pst-as" id="pstAs"></p>
