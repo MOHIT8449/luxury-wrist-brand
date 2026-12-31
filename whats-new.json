@@ -1,6 +1,8 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
+    {"id": 364, "date": "2026-12-31", "roles": ["admin", "manager", "accounts"], "page": "order-entry.html",
+     "en": {"t": "Direct Vehicle: third Transportation choice, counted apart", "d": "New Sales Order: Admin and Sales Head can pick Direct Vehicle when the company truck goes straight to the party. It is in no salesman's report or target and not in delivery pending; it counts in the company target. Admin gets its own night report image."}},
     {"id": 363, "date": "2026-12-31", "roles": ["admin", "manager", "warehouse", "accounts", "cashier"], "page": "gate-pass.html",
      "en": {"t": "Viha PO goes out as soon as the bill number is entered", "d": "Gate Pass no longer waits for the Viha bill to be printed. When Accounts or the Cashier enters the Tally bill number, the Viha PO shows that number and Out for delivery opens, same as every other party."}},
     {"id": 362, "date": "2026-12-31", "roles": ["admin", "manager"], "page": "listings.html",
