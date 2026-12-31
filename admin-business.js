@@ -359,7 +359,7 @@
       gpCard&&kpi(COL.gp,"Gross Profit",hidePf?mask:lakh(S.gp),(hidePf?"Hidden · tap to show":pctTxt(S.gp,S.known)+" margin · before ROI")+(S.missing?" · "+fmt(S.missing)+" lines no landing":""),gpD),
       gpCard&&!PH()&&kpi(hidePf||net>=0?COL.gp:"#c62828","Net Profit",!E.ok?"—":hidePf?mask:'<i style="font-style:normal;color:'+(net>=0?"#13824a":"#c62828")+'">'+lakh(net)+"</i>",
         !E.ok?"Needs Accounts":hidePf?"Hidden · tap to show":'<em class="bz-badge '+(net>=0?"up":"dn")+'">'+pctTxt(net,S.known)+" of sales</em>"+(ra?" · ROI +"+lakh(ra):RO.unset?" · ROI month not set":rOn?" · no ROI this time":"")+" · after expenses",netD),
-      kpi("#3a6496","Pending Delivery"+NOW,pend?fmt(pend.count)+" PO"+(pend.count==1?"":"s"):"—",pend?'<em class="dn">'+lakh(pend.amount)+"</em>"+(pend.oldest?" · since "+dm(pend.oldest):" to deliver"):"PO / Sales",pend&&pend.list),
+      kpi("#3a6496","Pending Delivery"+NOW,pend?fmt(pend.count)+" PO"+(pend.count==1?"":"s"):"—",pend?'<em class="dn">'+lakh(pend.amount)+"</em>"+(pend.oldest?" · since "+dm(pend.oldest):" to deliver")+(pend.direct?'<br>+ Direct Vehicle '+fmt(pend.direct.count)+" PO · "+lakh(pend.direct.amount):""):"PO / Sales",pend&&pend.list),
       !PH()&&kpi(COL.sales,"Cash + Bank"+NOW,M.acc?lakh(num(M.cash)+M.bank):"—",M.acc?"Cash "+(M.cash==null?"not set":lakh(M.cash))+" · Bank "+lakh(M.bank):"Accounts",cashD)].filter(Boolean);
     // P&L (every row opens its list)
     const restCats=new Set(M.cats.slice(5).map(x=>x[0]));
