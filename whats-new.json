@@ -1,6 +1,8 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
+    {"id": 358, "date": "2026-12-31", "roles": ["admin"], "page": "listings.html",
+     "en": {"t": "Grade rates and price history in All Listings", "d": "New A / B button beside the calculator: see our margin and rate for each grade and change either one; the other follows. Tap History there, or in the calculator, to see every price change of that SKU with date, time and who changed it."}},
     {"id": 357, "date": "2026-12-31", "roles": ["admin"], "page": "listings.html",
      "en": {"t": "Landing and margin calculator in All Listings", "d": "Tap the calculator beside a SKU: change MEPD, OMS, QPS, WPL, ROI or our margin and see the landing and list rate at once. When the landing changes, the grade rates can be changed in the same step before you save."}},
     {"id": 356, "date": "2026-12-31", "roles": ["admin", "accounts", "cashier", "manager"], "page": "accounts-books.html",
