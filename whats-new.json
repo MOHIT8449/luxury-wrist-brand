@@ -1,7 +1,10 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 365, "date": "2026-12-31", "roles": ["warehouse", "admin", "manager", "driver", "sales", "accounts"], "page": "gate-pass.html", "en": {"t": "Out for delivery without the Trip OTP", "d": "Gate Pass: pressing Out for delivery now starts the driver's trip by itself, no OTP (for now). Vehicles show 🚚 Trip starts on Out, or 📵 No app."}},
+    {"id": 366, "date": "2026-12-31", "roles": ["warehouse", "admin", "manager", "driver", "sales", "accounts"], "page": "gate-pass.html", "en": {"t": "Out for delivery without the Trip OTP", "d": "Gate Pass: pressing Out for delivery now starts the driver's trip by itself, no OTP (for now). Vehicles show 🚚 Trip starts on Out, or 📵 No app."}},
+    {"id": 365, "date": "2026-12-31", "roles": ["admin", "manager", "sales"], "page": "listings.html",
+     "en": {"t": "Rates by party grade only",
+            "d": "Every order gets the rate of the party's own grade, whatever the weight. List rate, Self pickup and Below 3 ton rates are removed. A new grade rate ends older own rates of that pack. A party without a grade gets no Coca-Cola rate: Admin / Sales Head get a task. New rate list task on the 1st of each month."}},
     {"id": 364, "date": "2026-12-31", "roles": ["admin", "manager", "accounts"], "page": "order-entry.html",
      "en": {"t": "Direct Vehicle: third Transportation choice, counted apart", "d": "New Sales Order: Admin and Sales Head can pick Direct Vehicle when the company truck goes straight to the party. It is in no salesman's report or target and not in delivery pending; it counts in the company target. Admin gets its own night report image."}},
     {"id": 363, "date": "2026-12-31", "roles": ["admin", "manager", "warehouse", "accounts", "cashier"], "page": "gate-pass.html",

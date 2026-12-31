@@ -225,6 +225,9 @@ body.big-unit #itemsTable:not(.pallet-mode) .pal-col{display:table-cell!importan
 .gt-badge{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;height:50px;padding:0 8px;border-radius:10px;color:#fff;background:var(--gc,#0f5132);box-shadow:0 2px 6px rgba(0,0,0,.18);line-height:1}
 .gt-badge small{font-size:9px;font-weight:700;letter-spacing:.08em;opacity:.85}.gt-badge b{font-size:24px;font-weight:900;margin-top:2px;white-space:nowrap}
 .gt-badge.long b{font-size:14px}
+.gt-none{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 8px 0 12px;border-radius:8px;background:#fdecec;color:#b42318;font-weight:700}
+.gt-none select{height:40px;width:auto;min-width:120px;border:1px solid #cfd9e7;border-radius:8px;background:#fff;color:#1a4170;font-weight:700;padding:0 8px}
+@media(max-width:760px){.gt-none,.gt-none select{min-height:48px}}
 .gt-txt{color:#0f5132;font-weight:700}.gt-more{color:#8a5a00;background:#fff4e0;border-radius:6px;padding:1px 7px;font-weight:600}
 .off-hi{color:#8a5a00;font-weight:700}
 .rate-hint.grade{color:#0f5132;font-weight:600}.rate-hint.asked{color:#8a5a00}
@@ -937,12 +940,12 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
           <option value="">Select Transportation</option>
           <option value="SELF PICKUP">SELF PICKUP</option>
           <option value="DELIVERY">DELIVERY</option>
-          <option value="DIRECT VEHICLE">DIRECT DISPATCH</option>
+          <option value="DIRECT VEHICLE">DIRECT VEHICLE</option>
         </select>
         <div class="tp-chips" id="tpChips" role="group" aria-label="Transportation">
           <button type="button" data-tp="DELIVERY" onclick="pickTransport(this)">Delivery</button>
           <button type="button" data-tp="SELF PICKUP" onclick="pickTransport(this)">Self pickup</button>
-          <button type="button" data-tp="DIRECT VEHICLE" onclick="pickTransport(this)">Direct dispatch</button>
+          <button type="button" data-tp="DIRECT VEHICLE" onclick="pickTransport(this)">Direct vehicle</button>
         </div>
       </div>
 
@@ -969,12 +972,8 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
       <div class="form-group" id="slabField">
         <label for="rateSlab">Rate slab</label>
         <select id="rateSlab" class="form-control" onchange="calculateTotals()">
-          <option value="auto">Auto (from party / transport / weight)</option>
+          <option value="auto">Auto (party grade)</option>
           <option value="">Manual (I will enter rates)</option>
-          <option value="s1">BELOW 3 TON</option>
-          <option value="s2">SELF PICKUP</option>
-          <option value="s3">3 &amp; 4 TON (Base)</option>
-          <option value="s4">SHREE JAGDISH TRADERS</option>
         </select>
         <span id="slabWhy" class="slab-why"></span>
         <span id="ratesOff" class="rates-off" hidden></span>
@@ -988,7 +987,7 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
       </div>
 
       <div class="form-group qty-mode-field" id="qtyModeField" hidden>
-        <label>Direct dispatch — Quantity Entry Mode</label>
+        <label>Direct vehicle — Quantity Entry Mode</label>
         <div class="qty-mode-toolbar" role="group" aria-label="Case or Pallet Quantity Entry">
           <button id="qtyModeCs" type="button" class="qty-mode-btn selected"
                   aria-pressed="true" onclick="setQuantityMode('CS')">CS</button>
@@ -1520,13 +1519,13 @@ async function loadMinWeights(party) {
   calculateTotals();
 }
 /* Fixed slab of the party (Party Master / Rate & Scheme, lwb_party_slab_setup.sql): Auto then uses it first. */
-let partySlabCode = null, partyFocus = false;
+let partySlabCode = null, partyFocus = false, partySlabKnown = false;
 async function loadPartySlab(party){
-  partySlabCode = null; partyFocus = false;
+  partySlabCode = null; partyFocus = false; partySlabKnown = false;
   try{
     const [c, f] = await Promise.all([db.from("lwb_customer_master").select("rate_slab_code").eq("id", party.id).maybeSingle(),
       db.rpc("lwb_party_focus_today", {p_party: party.customer_name || ""})]);
-    if(!c.error && selectedParty === party) partySlabCode = c.data?.rate_slab_code || null;
+    if(!c.error && c.data && selectedParty === party){ partySlabCode = c.data.rate_slab_code || null; partySlabKnown = true; }
     if(!f.error && selectedParty === party) partyFocus = f.data === true;
   }catch(e){}
   if(selectedParty === party) calculateTotals();
@@ -2659,13 +2658,13 @@ async function saveOrderPriority(orderId){
 }
 
 /* Transport choices (Mohit, 4 Dec 2026): Salesman = Delivery only (already picked). Sales Head / Admin = Self pickup or Delivery.
-   Direct vehicle is not offered here; it shows only for a PO opened from the Direct Vehicle page or an old Direct vehicle PO. */
+   Direct vehicle (31 Dec 2026): third choice for Sales Head / Admin = the company's own truck goes straight to the party. */
 let tpDirectOk = new URLSearchParams(location.search).get("tp") === "dv";
 function transportChoices(){
   const sel = document.getElementById("transportation"), cur = sel.value, head = isHeadLogin();
   if(cur === "DIRECT VEHICLE") tpDirectOk = true;
   if(!head && !cur && !cashSale()) sel.value = "DELIVERY";
-  const show = tp => tp === "DELIVERY" || (tp === "SELF PICKUP" && (head || sel.value === tp)) || (tp === "DIRECT VEHICLE" && tpDirectOk);
+  const show = tp => tp === "DELIVERY" || (tp === "SELF PICKUP" && (head || sel.value === tp)) || (tp === "DIRECT VEHICLE" && (head || tpDirectOk));
   sel.querySelectorAll("option").forEach(o => { if(o.value){ o.hidden = !show(o.value); o.disabled = o.hidden; } });
   document.querySelectorAll("#tpChips button").forEach(b => { b.hidden = !show(b.dataset.tp); });
 }
@@ -2974,6 +2973,10 @@ async function saveOrder(){
       return;
     }
     lineOf.set(skuKey(sku), index+1);
+    if(noGrade() && slab3BySku.has(skuKey(sku))){
+      itemError = customer + " has no grade, so " + sku + " has no rate. " + (isHeadLogin() ? "Set the grade next to the party name." : "Admin and Sales Head have a task to set it. Send the PO after that.");
+      return;
+    }
     if(rawRate === "" || !Number.isFinite(Number(rawRate)) || Number(rawRate) < 0){
       itemError = "SKU line " + (index+1) + ": enter Rate per case.";
       return;
@@ -3715,8 +3718,8 @@ async function showRateHistory(btn){
   ).join("") + '</div><p class="rh-note">Newest on the left</p>';
 }
 
-/* Godown and Direct dispatch rates are apart (Mohit, 18 Dec 2026): a party offer marked Direct counts only on a
-   Direct dispatch PO, one marked Godown only on a godown PO; "Any" on both. */
+/* Godown and Direct vehicle rates are apart (Mohit, 18 Dec 2026): a party offer marked Direct counts only on a
+   Direct vehicle PO, one marked Godown only on a godown PO; "Any" on both. */
 let partyRatesName = "", partyRatesChannel = "";
 function rateChannel(){ return document.getElementById("transportation").value === "DIRECT VEHICLE" ? "DIRECT" : "GODOWN"; }
 async function loadPartyRates(name){
@@ -3766,14 +3769,11 @@ function orderWeightKg(){
   return kg;
 }
 
-/* Slab List (Rate & Scheme > Slab Rate, lwb_rate_slabs_setup.sql): top to bottom, the first ON slab whose
-   rule fits the order (party / transport / weight / pallets) is its slab. Rate = Base (Slab 3) ± the slab's
-   ₹ difference, or the pack's own rate for that slab. Until that file is applied, today's rule is used. */
+/* Rates are by grade only (Mohit, 31 Dec 2026, lwb_grade_rates_only_setup.sql): a party gets the rate of its grade, whatever
+   the transport or weight; a party without a grade gets none (noGrade). The old rules (Shree Jagdish Traders,
+   Self pickup, Below 3 ton) are switched off in lwb_rate_slabs. This list is used only until the database list is loaded. */
 const DEF_SLABS = [
-  {code:"s4", name:"SHREE JAGDISH TRADERS", party:"JAGDISH", diff:-5},
-  {code:"s2", name:"SELF PICKUP", transport:"SELF PICKUP", diff:-5},
-  {code:"s1", name:"BELOW 3 TON", below_kg:3000, diff:5},
-  {code:"s3", name:"3 & 4 TON", min_kg:3000, diff:0, is_base:true}
+  {code:"s3", name:"LIST RATE", diff:0, is_base:true}
 ].map(x => ({party:null, transport:null, min_kg:null, below_kg:null, min_pallets:null, is_base:false, active:true, ...x}));
 let rateSlabs = DEF_SLABS;
 let ownSlabRates = new Map();   // "SKU|code" -> own rate of that pack for that slab
@@ -3816,6 +3816,18 @@ function pickGrade(){
   }
   return {slab, start, more, why: (partySlabCode ? "Grade " : cashSale() ? "Cash sale · grade " : "No grade · ") + start.name + (slab !== start ? " → " + slab.name + " rate (" + formatNumber(kg) + " kg)" : "")};
 }
+/* Mohit, 31 Dec 2026: rates are by grade only. A party without a grade gets no Coca-Cola rate (packs of All Listings) on a new
+   PO; Admin / Sales Head pick the grade here or in their task (lwb_grade_rates_only_setup.sql). An old PO being changed is not stopped. */
+const noGrade = () => !!(selectedParty && partySlabKnown && !partySlabCode && !cashSale() && !editOrder && !focusSlab() && !pickGrade());
+const gradeAsked = new Set();
+async function giveGrade(sel){
+  const party = selectedParty, code = sel.value, g = rateSlabs.find(x => x.code === code); if(!party || !g) return;
+  sel.disabled = true;
+  const {error} = await db.rpc("lwb_party_grade_give", {p_customer: party.id, p_grade: code});
+  if(error){ sel.disabled = false; sel.value = ""; await alert("Grade not saved: " + (error.message || "database error")); return; }
+  if(window.ERPShell && ERPShell.toast) ERPShell.toast(party.customer_name + ": grade " + g.name + " saved.", "success");
+  if(selectedParty === party) loadPartySlab(party);
+}
 const focusSlab = () => selectedParty && partyFocus ? rateSlabs.find(x => x.kind === "focus" && x.active) || null : null;
 function pickSlab(fill){
   const g = pickGrade();
@@ -3830,21 +3842,21 @@ function pickSlab(fill){
     (x.min_kg == null || kg >= Number(x.min_kg)) && (x.below_kg == null || ((fill || kg > 0) && kg < Number(x.below_kg))) &&
     (x.min_pallets == null || pal >= Number(x.min_pallets)) &&
     (fill || x.party || x.transport || x.min_pallets != null || kg > 0));
-  if(!s) return {slab:null, why:""};
+  if(!s || s.is_base) return {slab:null, why:""};   // no list rate: only a grade gives a rate (Mohit, 31 Dec 2026)
   const why = s.min_kg != null || s.below_kg != null ? slabTitle(s) + " order, " + formatNumber(kg) + " kg"
     : s.min_pallets != null ? slabTitle(s) + ", " + formatNumber(pal) + " pallets" : slabTitle(s);
   return {slab:s, why};
 }
 function fillSlabOptions(){
   const sel = document.getElementById("rateSlab"), cur = sel.value;
-  sel.innerHTML = '<option value="auto">Auto (from party / transport / weight)</option><option value="">Manual (I will enter rates)</option>' +
-    rateSlabs.filter(x => x.active).map(x => '<option value="' + x.code + '">' + String(x.name).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) + (x.is_base ? " (Base)" : "") + "</option>").join("");
+  sel.innerHTML = '<option value="auto">Auto (party grade)</option><option value="">Manual (I will enter rates)</option>' +
+    rateSlabs.filter(x => x.active && !x.is_base).map(x => '<option value="' + x.code + '">' + String(x.name).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) + "</option>").join("");
   sel.value = [...sel.options].some(o => o.value === cur) ? cur : "auto";
 }
 // Old drafts saved the slab as 0..3 (Slab 1..4).
 const slabPickValue = v => /^[0-3]$/.test(String(v)) ? "s" + (Number(v) + 1) : v;
 
-/* Transport changed: the slab goes back to Auto (party / transport / weight). "Manual" is never changed. */
+/* Transport changed: the slab goes back to Auto. "Manual" is never changed. */
 function syncSlabToTransport(){
   const slab = document.getElementById("rateSlab");
   if(slab.value !== "") slab.value = "auto";
@@ -3885,7 +3897,7 @@ function applyRates(){
   const cur = currentSlab();
   const g = pickGrade(), fs = focusSlab();
   const {slab, why} = g ? {slab:g.slab, why:g.why} : cur;
-  let usedLast = false;
+  let usedLast = false; const none = noGrade();
   showGradeTag(g, fs);
   document.querySelectorAll("#itemsBody tr").forEach(row => {
     const name = row.querySelector(".sku-name").value;
@@ -3893,6 +3905,15 @@ function applyRates(){
     const hint = row.querySelector(".rate-hint");
     const rateInput = row.querySelector(".rate");
     if(!key || !skuMasterByName.has(key)){ hint.textContent = ""; hint.className = "rate-hint"; const rh = row.querySelector(".rh-btn"); if(rh) rh.hidden = true; return; }
+    if(row.dataset.nograde && !(none && slab3BySku.has(key))){ delete row.dataset.nograde; rateInput.readOnly = false; }
+    if(none && slab3BySku.has(key)){
+      const rh0 = row.querySelector(".rh-btn"); if(rh0) rh0.hidden = true;
+      row.dataset.nograde = "1"; row.dataset.hand = ""; row.classList.remove("ask-low", "below-min", "offer-lock"); rateInput.readOnly = true;
+      if(rateInput.value !== ""){ rateInput.value = ""; refreshRowAmounts(row); }
+      hint.textContent = isHeadLogin() ? "No grade: set the grade of this party on top" : "No grade: Sales Head has to set it first"; hint.className = "rate-hint warn";
+      if(selectedParty.id && !gradeAsked.has(selectedParty.id)){ gradeAsked.add(selectedParty.id); const id = selectedParty.id; db.rpc("lwb_party_grade_ask", {p_customer: id}).then(r => { if(r.error) gradeAsked.delete(id); }, () => gradeAsked.delete(id)); }
+      return;
+    }
     const last = partyRates.get(key);
     const rh = row.querySelector(".rh-btn"); if(rh) rh.hidden = !last || !isAdminLogin();  // Admin only for now (Mohit, 17 Nov 2026)
     const slabRate = slabRateFor(key, slab);
@@ -4048,6 +4069,8 @@ function showGradeTag(g, fs){
   if(!selectedParty){ el.hidden = true; el.innerHTML = ""; return; }
   el.hidden = false;
   el.innerHTML = (g ? '<span class="gt-badge' + (g.start.name.length > 3 ? " long" : "") + '" style="--gc:' + gradeColor(g.start.name) + '" title="Party grade"><small>GRADE</small><b>' + escHtml(g.start.name) + "</b></span>" : "") + (fs ? '<span class="gt-pill focus">★ Focus party rate</span>' : "") +
+    (noGrade() ? '<span class="gt-none">No grade' + (isHeadLogin() ? '<select aria-label="Set the grade of this party" onchange="giveGrade(this)"><option value="">Set grade</option>' +
+      rateSlabs.filter(x => x.kind === "grade" && x.active && x.auto_for !== "cash").map(x => '<option value="' + escHtml(x.code) + '">' + escHtml(x.name) + "</option>").join("") + "</select>" : " · Sales Head has a task to set it") + "</span>" : "") +
     // 5 Dec 2026 (Mohit): no "X rate for this order" while the order is still empty (it showed the lowest grade), and none
     // for a focus party (the focus rate is used, not the grade ladder).
     (g && !fs && orderWeightKg() > 0 && g.slab !== g.start ? '<span class="gt-txt">' + escHtml(g.slab.name) + " rate for this order</span>" : "") +
