@@ -36,7 +36,7 @@
   const icon='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2m4 0h2M8 15h2m4 0h2M8 18h2m4 0h2"/></svg>';
   function button(id,name){return '<button type="button" class="lsc-trigger" data-lsc="'+esc(id)+'" aria-label="Calculate '+esc(name)+'" title="Landing calculator">'+icon+'</button>'}
   const gradeIcon='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h8M3 12h8M3 19h8"/><path d="M15 9l3-5 3 5M16.2 7.3h3.6M16 13h3a2 2 0 0 1 0 4h-3zM16 17h3.4a2 2 0 0 1 0 4H16z"/></svg>';
-  function gradeButton(id,name){return '<button type="button" class="lsc-trigger lsg-trigger" data-lsg="'+esc(id)+'" aria-label="Grade rates of '+esc(name)+'" title="Grade rates and history">'+gradeIcon+'</button>'}
+  function gradeButton(id,name){return '<button type="button" class="lsc-trigger lsg-trigger" data-lsg="'+esc(id)+'" aria-label="Rates of '+esc(name)+'" title="List rate, grade rates and history">'+gradeIcon+'</button>'}
   let closeCurrent=null;
   function close(){if(closeCurrent)closeCurrent()}
   // The popup both buttons use: beside the row on a computer, a sheet on a phone; Esc, a click outside or the cross closes it.
@@ -132,42 +132,51 @@
     };
     render();$(".lsc-close").focus({preventScroll:true});return panel;
   }
-  /* Grade rates of one pack: our margin or the rate of each grade, typing one gives the other.
-     opts: grades [{code, name, rate, roi}], toRate(margin, roi), toMargin(rate, roi), save([{code, name, old, rate}]) -> true when saved. */
+  /* All selling rates of one pack: list rate, grade rates and order size rates. Our margin or the rate, typing one gives the other.
+     opts: list {code, note, rate}, grades [{code, name, rate, roi}], sizes [{code, name, note, rate}] (parties without a grade),
+     landing(list rate) -> landing, toRate(margin, roi), toMargin(rate, roi), roi ₹ (0 = the pack has none), canRoi,
+     save({rates:[{code, name, old, rate}], roi: [codes] or null}) -> true when saved. */
   function openGrades(opts){
     close();if(closeCurrent)return;
-    const rows=opts.grades.map(g=>{const was=g.rate>0?Number(g.rate):null;return {...g,was,now:was,margin:was==null?"":String(opts.toMargin(was,g.roi)),text:was==null?"":String(was)}});
-    const f=frame(opts.anchor,"Grade rates of "+opts.name,head(opts,(opts.category||"No category")+" · "+opts.pack)+
-      '<div class="lsc-body"><div class="lsc-totals"><div class="lsc-row"><span>Landing</span><b>'+money(opts.landing)+'</b></div>'+(opts.roi>0?'<div class="lsc-row"><span>With eligible ROI</span><b>'+money(opts.landing-opts.roi)+'</b></div>':"")+
-      '<div class="lsc-row lsg-list"><span>List rate</span><b>'+(opts.listRate>0?money(opts.listRate)+' <small>margin '+money(opts.toMargin(opts.listRate,false)).replace("₹-","−₹")+'</small>':"Not set")+'</b></div></div>'+
-      '<div class="lsg-row lsg-head"><span>Grade</span><span>Margin ₹</span><span>Rate ₹</span></div>'+
-      rows.map((g,i)=>'<div class="lsg-row" data-lsg-row="'+i+'"><span><b>'+esc(g.name)+'</b>'+(g.roi?'<em title="Margin includes the company ROI">+ROI</em>':"")+'<small></small></span>'+
-        '<input data-lsg-m="'+i+'" inputmode="decimal" autocomplete="off" aria-label="Margin of '+esc(g.name)+'" value="'+esc(g.margin)+'"><input data-lsg-r="'+i+'" inputmode="decimal" autocomplete="off" aria-label="Rate of '+esc(g.name)+'" value="'+esc(g.text)+'"></div>').join("")+
-      '<small class="lsc-footnote">'+(rows.some(g=>g.roi)?"+ROI: this grade gets the company ROI, so its margin includes it. ":"")+'Parties on a grade get its new rate. The list rate and a party\'s own rate do not change.</small><div class="lsc-error" role="status"></div></div>'+
-      '<footer><button class="lsc-apply" type="button">Save grade rates</button></footer>'),panel=f.panel;
+    const row=(g,kind)=>{const was=g.rate>0?Number(g.rate):null;return {...g,kind,was,wasRoi:!!g.roi,roi:!!g.roi,now:was,margin:was==null?"":String(opts.toMargin(was,g.roi)),text:was==null?"":String(was)}};
+    const rows=[row({...opts.list,name:"List rate"},"list"),...opts.grades.map(g=>row(g,"grade")),...opts.sizes.map(g=>row(g,"size"))];
+    const roiOk=opts.roi>0&&opts.canRoi;
+    const line=(g,i)=>'<div class="lsg-row'+(g.kind==="list"?" lsg-base":"")+'" data-lsg-row="'+i+'"><span><b>'+esc(g.name)+'</b>'+(g.kind==="grade"&&roiOk?'<button type="button" class="lsg-roi" data-lsg-roi="'+i+'" title="This grade gets the company ROI: its margin includes it">ROI</button>':g.roi?'<em title="Margin includes the company ROI">+ROI</em>':"")+'<small></small></span>'+
+      '<input data-lsg-m="'+i+'" inputmode="decimal" autocomplete="off" aria-label="Margin of '+esc(g.name)+'" value="'+esc(g.margin)+'"><input data-lsg-r="'+i+'" inputmode="decimal" autocomplete="off" aria-label="Rate of '+esc(g.name)+'" value="'+esc(g.text)+'"></div>';
+    const part=k=>rows.map((g,i)=>g.kind===k?line(g,i):"").join("");
+    const f=frame(opts.anchor,"Rates of "+opts.name,head(opts,(opts.category||"No category")+" · "+opts.pack)+
+      '<div class="lsc-body"><div class="lsc-totals"><div class="lsc-row"><span>Landing <small data-lsg-lwas></small></span><b data-lsg-land></b></div>'+(roiOk?'<div class="lsc-row"><span>With eligible ROI</span><b data-lsg-lroi></b></div>':"")+'</div>'+
+      '<div class="lsg-row lsg-head"><span>Rate</span><span>Margin ₹</span><span>Rate ₹</span></div>'+part("list")+
+      (opts.grades.length?'<div class="lsg-part">Grades</div>'+part("grade"):"")+(opts.sizes.length?'<div class="lsg-part">By order size <small>parties without a grade</small></div>'+part("size"):"")+
+      '<small class="lsc-footnote">Only the rates you change here are saved. A party\'s own rate does not change.</small><div class="lsc-error" role="status"></div></div>'+
+      '<footer><button class="lsc-apply" type="button">Save rates</button></footer>'),panel=f.panel;
     historyTab(f,opts);
-    const error=panel.querySelector(".lsc-error"),apply=panel.querySelector(".lsc-apply"),inputs=panel.querySelectorAll(".lsg-row input");
+    const error=panel.querySelector(".lsc-error"),apply=panel.querySelector(".lsc-apply"),inputs=panel.querySelectorAll(".lsg-row input,.lsg-roi");
     const parse=(t,min)=>{const v=Number(t);return t.trim()===""||!Number.isFinite(v)||v!==round(v)||(min&&v<=0)?null:v};
-    const changed=()=>rows.filter(g=>g.now!=null&&g.now!==g.was);
+    const changed=()=>rows.filter(g=>g.now!=null&&g.now!==g.was),roiMoved=()=>rows.some(g=>g.roi!==g.wasRoi);
     function render(){
       let bad="",low=[];
-      rows.forEach((g,i)=>{const el=panel.querySelector('[data-lsg-row="'+i+'"]'),note=el.querySelector("small"),empty=g.text.trim()===""&&g.margin.trim()==="",wrong=g.now==null&&!(empty&&g.was==null),m=g.now==null?null:opts.toMargin(g.now,g.roi);
+      rows.forEach((g,i)=>{const el=panel.querySelector('[data-lsg-row="'+i+'"]'),note=el.querySelector("small"),empty=g.text.trim()===""&&g.margin.trim()==="",wrong=g.now==null&&!(empty&&g.was==null),m=g.now==null?null:opts.toMargin(g.now,g.roi),rb=el.querySelector(".lsg-roi");
         if(wrong)bad=bad||g.name+": enter a rate above 0 with at most 2 decimals.";
-        if(m!=null&&m<0)low.push(g.name);
+        if(m!=null&&m<0)low.push(g.name);if(rb)rb.setAttribute("aria-pressed",String(g.roi));
         el.classList.toggle("bad",wrong);el.classList.toggle("low",m!=null&&m<0);el.classList.toggle("moved",!wrong&&g.now!=null&&g.now!==g.was);
-        note.textContent=wrong?"":g.now==null?"Not set":g.now!==g.was?(g.was==null?"was not set":"was "+amount("r",g.was)):"";});
+        note.textContent=wrong?"":g.now==null?"Not set":g.now!==g.was?(g.was==null?"was not set":"was "+amount("r",g.was)):g.note||"";});
+      const l0=opts.landing(rows[0].was||0),l1=rows[0].now==null?l0:opts.landing(rows[0].now),roi=panel.querySelector("[data-lsg-lroi]");
+      panel.querySelector("[data-lsg-land]").textContent=money(l1);panel.querySelector("[data-lsg-lwas]").textContent=l1===l0?"":"was "+money(l0)+": free bottles follow the list rate";if(roi)roi.textContent=money(l1-opts.roi);
       error.textContent=bad||(low.length?"Below the landing: "+low.join(", ")+".":"");
-      const k=changed().length;apply.disabled=f.busy||!!bad||!k;apply.textContent=f.busy?"Saving…":k?"Save "+k+" grade rate"+(k>1?"s":""):"Save grade rates";f.place();
+      const k=changed().length;apply.disabled=f.busy||!!bad||!(k||roiMoved());apply.textContent=f.busy?"Saving…":k?"Save "+k+" rate"+(k>1?"s":""):roiMoved()?"Save ROI":"Save rates";f.place();
     }
+    const margin=(i,g)=>{g.margin=g.now==null?"":String(opts.toMargin(g.now,g.roi));panel.querySelector('[data-lsg-m="'+i+'"]').value=g.margin};
+    panel.addEventListener("click",e=>{const b=e.target.closest("[data-lsg-roi]");if(!b||f.busy)return;const i=+b.dataset.lsgRoi;rows[i].roi=!rows[i].roi;margin(i,rows[i]);render()});
     panel.addEventListener("input",e=>{
       const d=e.target.dataset,byM=d.lsgM!=null;if(!byM&&d.lsgR==null)return;const g=rows[+(byM?d.lsgM:d.lsgR)],v=parse(e.target.value,!byM);
       if(byM){g.margin=e.target.value;const r=v==null?null:opts.toRate(v,g.roi);g.now=r>0?r:null;g.text=g.now==null?"":String(g.now);panel.querySelector('[data-lsg-r="'+d.lsgM+'"]').value=g.text}
-      else{g.text=e.target.value;g.now=v;g.margin=v==null?"":String(opts.toMargin(v,g.roi));panel.querySelector('[data-lsg-m="'+d.lsgR+'"]').value=g.margin}
+      else{g.text=e.target.value;g.now=v;margin(d.lsgR,g)}
       render();
     });
     apply.onclick=async()=>{
       if(apply.disabled)return;let fail="";f.busy=true;inputs.forEach(x=>x.disabled=true);render();
-      try{if(await opts.save(changed().map(g=>({code:g.code,name:g.name,old:g.was,rate:g.now})))){f.busy=false;f.close();return}}catch(e){fail=e.message||String(e)}
+      try{if(await opts.save({rates:changed().map(g=>({code:g.code,name:g.name,old:g.was,rate:g.now})),roi:roiMoved()?rows.filter(g=>g.roi).map(g=>g.code):null})){f.busy=false;f.close();return}}catch(e){fail=e.message||String(e)}
       f.busy=false;inputs.forEach(x=>x.disabled=false);render();if(fail)error.textContent=fail;
     };
     render();panel.querySelector(".lsc-close").focus({preventScroll:true});return panel;

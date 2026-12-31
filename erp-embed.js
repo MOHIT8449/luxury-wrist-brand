@@ -1,5 +1,5 @@
 /* LUXURY WRIST BRAND ERP — open a page's own edit popup on top of another page (Mohit, 17 Dec 2026).
-   All Listings (listings.html) opens e.g. rates.html?upd=<pack>&embed=1 or sku-master.html?edit=<sku>&embed=1 in a
+   All Listings (listings.html) opens e.g. sku-master.html?edit=<sku>&embed=1 in a
    see-through frame: only that page's popup shows, over the listing, and it saves with the page's own code.
    LWBEmbed.on            -> true inside such a frame
    LWBEmbed.watch(sel)    -> after a popup matching sel has shown, its close (no save) tells the parent "closed"
@@ -17,10 +17,10 @@
     const st=document.createElement("style");
     st.textContent="html.lwb-embed,html.lwb-embed body{background:transparent!important;overflow:hidden!important}"+
       "html.lwb-embed body>*{visibility:hidden!important}"+
-      "html.lwb-embed .rt-back,html.lwb-embed .mp-modal,html.lwb-embed .ph-modal,html.lwb-embed .erp-dlg-host,html.lwb-embed .erp-dlg-back,html.lwb-embed .erp-toasts,html.lwb-embed .sku-zoom{visibility:visible!important}"+
+      "html.lwb-embed .rt-back,html.lwb-embed .mp-modal,html.lwb-embed .ph-modal,html.lwb-embed .erp-dlg-host,html.lwb-embed .erp-dlg-back,html.lwb-embed .erp-toasts,html.lwb-embed .sku-zoom,html.lwb-embed .lsc-panel,html.lwb-embed .lsc-back{visibility:visible!important}"+
       "html.lwb-embed .mp-modal{overflow:auto}";
     (document.head||document.documentElement).appendChild(st);
-    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.querySelector(".rt-back,.mp-modal:not([hidden]),.erp-dlg-back"))send(touch?"saved":"closed")});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.querySelector(".rt-back,.mp-modal:not([hidden]),.erp-dlg-back,.lsc-panel,.lsc-back"))send(touch?"saved":"closed")});
   }
   function watch(sel){
     if(!on)return;
