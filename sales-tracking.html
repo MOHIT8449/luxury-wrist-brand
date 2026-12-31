@@ -42,7 +42,7 @@
   </main>
   <script>
     const S=LWBSales,{client,el,esc,fmt,short,num,key,pct}=S;
-    const OFFICE="Office / Sales Head";
+    const OFFICE="Office / Sales Head",DIRECT="Direct Vehicle";
     let team=[],parties=[],targets=[],orders=[],lines=[],skuCat=new Map(),cost=null,err="",tab="target",day=S.isoDay(new Date()),ageBucket="all",ageSm="";
     const TABS=[["target","Target & Achievement"],["daily","Daily Work"],["sku","SKU Sales & Margin"],["smsku","Salesman SKUs"],["party","Top Parties"],["noorder","No-Order Parties"]];
 
@@ -80,6 +80,8 @@
         o.takerName=taker?taker.full_name:(String(o.sales_person||"").trim()||OFFICE);
         o.sm=credit==="party"?(p&&p.salesman_id?p.salesman_name:taker&&taker.kind==="FIELD"?taker.full_name:OFFICE):o.takerName;
         o.smId=credit==="party"?(p&&p.salesman_id)||(taker&&taker.kind==="FIELD"?taker.user_id:""):(taker?taker.user_id:"");
+        // Direct Vehicle (company truck to party): own line, in no salesman's name; still in the company total
+        o.direct=/^\s*DIRECT/i.test(String(o.transportation||""));if(o.direct){o.sm=DIRECT;o.smId=""}
         o.city=p?p.city:"";o.cases=0;o.value=0;o.cost=0;o.hasItems=false;
         byOrder.set(o.id,o);
       }
@@ -211,7 +213,7 @@
     function v2Hero(tgt,val,p,proj){
       const h=el("v2hero");if(!h||!window.LWBV2)return;const V=LWBV2;
       const by=new Map(),sm=new Map(),today=S.isoDay(new Date());
-      for(const o of orders){by.set(o.day,(by.get(o.day)||0)+o.value);const k=o.sm||"—";sm.set(k,(sm.get(k)||0)+o.value)}
+      for(const o of orders){by.set(o.day,(by.get(o.day)||0)+o.value);if(o.direct)continue;const k=o.sm||"—";sm.set(k,(sm.get(k)||0)+o.value)}
       const days=[...by.keys()].sort().slice(-31).map(d=>[d.slice(8),by.get(d),d===today]);
       const top=[...sm.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>[x[0],x[1]]);
       h.innerHTML='<section><h3>Company target<small>'+esc(el("from").value.slice(0,7))+'</small></h3><div class="v2-tgt">'+V.ring(tgt?p:null,tgt?p+"%":"—",tgt?"achieved":"not set")+

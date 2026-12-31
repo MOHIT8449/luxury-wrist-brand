@@ -210,7 +210,7 @@
     const isBillMade=o=>!o.office&&!isCancelled(o)&&!!o.billed_at;
     const isBillPending=o=>!o.office&&!isCancelled(o)&&!o.billed_at&&(["loaded","invoiced","dispatched"].includes(S.status(o))||isDelivered(o));
     const billTag=o=>isBillMade(o)?'<span class="erp-badge green">Bill made</span><span>'+esc(LWBDate.dt(o.billed_at))+"</span>":isBillPending(o)?'<span class="erp-badge red">Bill pending</span>':"";
-    const isPendingDelivery=o=>!isCancelled(o)&&!isDelivered(o);
+    const isPendingDelivery=o=>!isCancelled(o)&&!isDelivered(o)&&!(o.direct&&!isWaiting(o)); // approved Direct Vehicle: company truck, not our delivery
     function stage(o){
       const when=v=>LWBDate.dt(v);
       const veh=[o.driver_name,o.vehicle_no].filter(Boolean).map(esc).join(" · ");
@@ -220,6 +220,7 @@
       if(o.delivery_status==="NOT_DELIVERED")return ["red","Not delivered",esc(o.delivery_note||"Driver could not deliver")];
       const st=S.status(o);
       if(isWaiting(o))return ["amber","Waiting for approval",""];
+      if(o.direct&&!isDelivered(o))return ["blue","Direct Vehicle","Company truck goes straight to the party"];
       if(st==="approved")return ["blue","Approved","Driver not assigned yet"];
       if(st==="transport_allocated")return ["blue","Driver assigned",veh];
       // 25 Nov 2026: Loaded (godown) -> bill made -> Out for delivery when Accounts presses it (billed_at / out_at, lwb_order_status_chain_setup.sql).

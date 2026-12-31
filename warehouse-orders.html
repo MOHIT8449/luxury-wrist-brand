@@ -411,6 +411,7 @@
     }
 
 
+    .ps-dv{border:0;background:none;padding:4px 0 0;font:inherit;font-size:12.5px;color:#53667d;cursor:pointer;text-align:left}.ps-dv b{color:#1A4170}.ps-dv[hidden]{display:none}
     #postApprovalPanel {margin-top:23px;padding:18px;border:1px solid #b4dcc1;border-radius:10px;background:#f2fbf5}
     #postApprovalPanel[hidden] {display:none!important}
     #postApprovalPanel h4 {font-size:17px;margin:0 0 8px;color:#115b35}
@@ -1697,7 +1698,7 @@
             <a role="menuitem" href="#" onclick="pofkGo('cancelled');return false"><b>Cancellations</b><small>Cancelled POs</small></a>
             <a role="menuitem" href="driver-returns.html" data-pg="driver-returns.html"><b>Returns</b><small>Market returns from drivers</small></a>
             <a role="menuitem" href="web-orders.html" data-pg="web-orders.html"><b>Website Orders</b><small>Party orders from WhatsApp / website</small></a>
-            <a role="menuitem" href="direct-vehicle.html" data-pg="direct-vehicle.html"><b>Direct Dispatch</b><small>Company truck straight to party</small></a>
+            <a role="menuitem" href="direct-vehicle.html" data-pg="direct-vehicle.html"><b>Direct Vehicle</b><small>Company truck straight to party</small></a>
             <a role="menuitem" href="#" id="pofkAsks" hidden onclick="openRateAsks();return false"><b>Rate Requests</b><small>Waiting and approved rate history</small></a>
             <div class="pofk-fh">Insights</div>
             <a role="menuitem" href="#" onclick="pofkGo('dash');return false"><b>PO Dashboard</b><small>Order flow and sales trend</small></a>
@@ -1709,7 +1710,7 @@
           <button type="button" role="tab" data-view="list" onclick="setPoView('list')">📋 PO List</button>
           <button type="button" role="tab" data-view="dash" onclick="setPoView('dash')">📊 Dashboard</button>
           <!-- Direct Vehicle (Mohit, 23 Nov 2026): company truck straight to the party; advance, final qty, balance. -->
-          <button type="button" data-view="dv" onclick="location.href='direct-vehicle.html'" title="Direct Dispatch POs: party advance, final qty, balance">🚛 Direct Dispatch</button>
+          <button type="button" data-view="dv" onclick="location.href='direct-vehicle.html'" title="Direct Vehicle POs: party advance, final qty, balance">🚛 Direct Vehicle</button>
         </div>
         <!-- 26 Dec 2026 (Mohit): Pending delivery, Outstanding and the Salesman picker left this row. poTopRow() puts the title
              menu, the search and + New PO into the breadcrumb line next to the dates, so the list starts higher. -->
@@ -1734,6 +1735,7 @@
           <div>
             <h3>Total Pending Delivery</h3>
             <small id="sumPendNote"></small>
+            <button type="button" class="ps-dv" id="sumDirect" hidden onclick="event.stopPropagation();setPoView('list');pickStatusFilter('direct')"></button>
           </div>
         </div>
         <div class="ps-kpi"><span>Orders</span><strong id="sumPendCount">-</strong></div>
@@ -1881,6 +1883,7 @@
         <option value="approved_full">Full load</option>
         <option value="approved_merge">Merge</option>
         <option value="approved_pickup">Self Pickup</option>
+        <option value="direct">Direct Vehicle</option>
         <option value="transport">Transport Assigned</option>
         <option value="loading">Loading</option>
         <option value="loaded">Loaded</option>
@@ -2766,7 +2769,8 @@ async function loadSummary() {
   const to = document.getElementById("sumTo").value || from;
   const err = document.getElementById("sumError");
   const ticket = ++summaryRequest;
-  const { data, error } = await db.rpc("lwb_po_approval_summary", { p_from: from, p_to: to });
+  const [{ data, error }, direct] = await Promise.all([db.rpc("lwb_po_approval_summary", { p_from: from, p_to: to }),
+    db.rpc("lwb_direct_summary").then(r => r, () => ({ data: null }))]);
   if (ticket !== summaryRequest) return;
   if (error) {
     err.hidden = false;
@@ -2809,6 +2813,10 @@ async function loadSummary() {
   setAlert(".a-urgent", "sumUrgent", urg, "No urgent order pending",
     formatNumber(urg.urgent) + " urgent, " + formatNumber(number(urg.count) - number(urg.urgent)) + " high · deliver first");
   document.getElementById("sumPendAmount").textContent = rupees(pend.amount);
+  // Direct Vehicle POs are never in the numbers above: their own line (Mohit, 31 Dec 2026)
+  const dv = (direct && direct.data) || {}, dvBox = document.getElementById("sumDirect");
+  dvBox.hidden = !number(dv.count);
+  dvBox.innerHTML = `Direct Vehicle pending: <b>${formatNumber(dv.count)} PO · ${rupees(dv.amount)}</b> (not counted here)`;
   document.getElementById("sumPendNote").textContent =
     (pend.oldest ? "Oldest: " + new Date(pend.oldest + "T00:00:00").toLocaleDateString("en-IN") : "");
 }
@@ -2907,7 +2915,7 @@ function isLateApproval(order) {
 }
 
 function isLateDelivery(order) {
-  return !isCancelled(order) && !isDeliveredOrder(order) && hoursSinceTaken(order) >= DELIVER_HOURS;
+  return !isCancelled(order) && !isDeliveredOrder(order) && !isDirectPo(order) && hoursSinceTaken(order) >= DELIVER_HOURS;
 }
 
 async function loadDeliveredOrders() {
@@ -3567,11 +3575,16 @@ window.addEventListener("resize", () => {
   document.querySelectorAll("#trChips button").forEach(b => b.classList.toggle("on", b.dataset.tr === trendMode));
 })();
 
+/* Direct Vehicle (Mohit, 31 Dec 2026): the company's own truck goes straight to the party. No godown transport or
+   loading, never in Delivery pending / late; it waits in its own tab until the company truck is confirmed. */
+const isDirectPo = o => String(o && o.transportation || "").trim().toUpperCase().startsWith("DIRECT");
+
 /* One stage per order, in the order the PO moves. */
 function orderStage(order) {
   if (isCancelled(order)) return "cancelled";
   if (isDeliveredOrder(order)) return "delivered";
   if (isPending(order)) return "pending";
+  if (isDirectPo(order)) return "direct";
   if (isApproved(order)) return "approved";
   const status = normalizedStatus(order);
   if (["transport_allocated", "allocated"].includes(status)) return "transport";
@@ -3599,6 +3612,7 @@ const PO_TABS = [
     { k: "approved_merge", t: "Merge" },
     { k: "approved_pickup", t: "Self pickup" }] },
   // Mohit, 20 Nov 2026: after Transport Assigned, Loading (godown started loading) and Loaded / Billed get own tabs.
+  { k: "direct", t: "Direct<span class=\"lg\"> Vehicle</span>", hide0: true },
   { k: "transport", t: "<span class=\"lg\">Transport </span>Assigned" },
   { k: "loading", t: "Loading" },
   // Mohit, 25 Nov 2026: Loaded (Godown Manager) -> Out for delivery (Accounts makes the Tally bill, gives it
@@ -3676,11 +3690,11 @@ function pageSearchText(order) {
 const PO_CF = LWBCol.create({ onChange: () => resetPageAndRender() });
 // 20 Nov 2026 (Mohit): no Lines column; Sales Person and Transport are separate, Transport next to Qty.
 const PO_CF_HEAD = ["Order No", "Date", "Customer", "Sales Person", "Qty", "Transport", "Amount", "Weight", "Status"];
-const tpLabel = t => ({ "DELIVERY": "Delivery", "SELF PICKUP": "Self pickup", "SELF_PICKUP": "Self pickup", "DIRECT VEHICLE": "Direct dispatch", "DIRECT_VEHICLE": "Direct dispatch" })[String(t || "").trim().toUpperCase()] || String(t || "").trim();
+const tpLabel = t => ({ "DELIVERY": "Delivery", "SELF PICKUP": "Self pickup", "SELF_PICKUP": "Self pickup", "DIRECT VEHICLE": "Direct vehicle", "DIRECT_VEHICLE": "Direct vehicle" })[String(t || "").trim().toUpperCase()] || String(t || "").trim();
 function tpBadge(t) {
   const l = tpLabel(t);
   if (!l) return `<span class="pay-na">-</span>`;
-  const c = l === "Delivery" ? "dl" : l === "Self pickup" ? "sp" : l === "Direct dispatch" ? "dv" : "";
+  const c = l === "Delivery" ? "dl" : l === "Self pickup" ? "sp" : l === "Direct vehicle" ? "dv" : "";
   return `<span class="tp-b ${c}">${escapeHtml(l)}</span>`;
 }
 function poCfRow(o) {
@@ -3700,7 +3714,7 @@ function renderTabs(base, current) {
     if (tab.draft && !draftsOn) return "";
     if (tab.bill && !SEE_BILL) return "";
     const n = tab.draft ? drafts.filter(matchesDraftFilters).length : count(tab.k);
-    if (tab.warn && !n) return "";
+    if ((tab.warn || (tab.hide0 && tab.k !== main)) && !n) return "";
     const css = ["po-tab", tab.warn ? "warn" : "", tab.bill && n ? (tab.k === "billmade" ? "bm" : "bp") : "", tab.k === main ? "on" : "", n ? "" : "zero"].join(" ");
     const html = `<button type="button" role="tab" aria-selected="${tab.k === main}" class="${css}"
       onclick="pickStatusFilter('${tab.k}')"><span class="pt-l">${tab.warn ? "⚠ " : ""}${tab.t}</span> <b>${n}</b></button>`;
@@ -3839,7 +3853,7 @@ function settleBadge(order) {
 async function loadFlowFlags() {
   if (flowBusy || !flowOn) return;
   // 27 Nov 2026: approved / transport / loading too, so a bill made before loading also shows (Bill made tab, search).
-  const ids = orders.filter(o => ["approved", "transport", "loading", "loaded", "delivered"].includes(orderStage(o))).map(o => o.id);
+  const ids = orders.filter(o => ["approved", "direct", "transport", "loading", "loaded", "delivered"].includes(orderStage(o))).map(o => o.id);
   if (!ids.length) return;
   flowBusy = true;
   try {
@@ -3929,7 +3943,7 @@ function isSettled(order) {
 function stepAt(order) {
   const stage = orderStage(order);
   if (stage === "delivered") return isSettled(order) ? 6 : 5;
-  return { pending: 1, approved: 2, transport: 3, loading: 3, loaded: 4, cancelled: 1 }[stage] ?? 1;
+  return { pending: 1, approved: 2, direct: 2, transport: 3, loading: 3, loaded: 4, cancelled: 1 }[stage] ?? 1;
 }
 function stepInfo(order, i) {
   const j = listJourney.get(order.id) || {};
@@ -4101,7 +4115,7 @@ function stepTrack(order, small) {
   const stage = orderStage(order);
   const at = stepAt(order);
   const name = (label, i) => stage === "cancelled" && i === at ? "Cancelled" : stage === "pending" && i === at ? "Approval pending"
-    : stage === "approved" && i === at ? "Transport pending" : stage === "loaded" && i === at ? (isOutForDelivery(order) ? "Out for delivery" : "Loaded")
+    : stage === "approved" && i === at ? "Transport pending" : stage === "direct" && i === at ? "Company truck" : stage === "loaded" && i === at ? (isOutForDelivery(order) ? "Out for delivery" : "Loaded")
     : stage === "delivered" && i === at ? "Settlement pending" : label;
   const dots = PO_STEPS.map((label, i) => {
     const css = stage === "cancelled" && i === at ? "x" : i < at ? "ok" : i === at ? "now" : "";
@@ -4498,7 +4512,7 @@ function setFill(id, items) {
 function fillStage(order) { return ["loaded", "delivered"].includes(orderStage(order)); }
 /* Before loading (Mohit, 22 Nov 2026): Approval Pending, Transport Pending and Transport Assigned POs have nothing
    loaded or cut yet, so the whole PO is still to go: show 100%, not a blank. Loading / Loaded use the real loaded qty. */
-function preLoadStage(order) { return ["pending", "approved", "transport"].includes(orderStage(order)); }
+function preLoadStage(order) { return ["pending", "approved", "direct", "transport"].includes(orderStage(order)); }
 function fullBadge() {
   return `<span class="fill-b full" title="Nothing loaded yet: the full PO is planned"><i style="--p:100%"></i>100% filled</span>`;
 }
@@ -4519,7 +4533,7 @@ function matchesFill(order, want) {
 let fillLoading = false;
 
 function stageLabel(order) {
-  const names = { pending: "Pending approval", approved: "Approved", transport: "Transport assigned", loading: "Loading",
+  const names = { pending: "Pending approval", approved: "Approved", direct: "Direct Vehicle", transport: "Transport assigned", loading: "Loading",
     loaded: isOutForDelivery(order) ? "Out for delivery" : "Loaded", delivered: "Delivered", cancelled: "Cancelled" };
   return names[orderStage(order)] || normalizedStatus(order).replace(/_/g, " ");
 }
@@ -4610,7 +4624,7 @@ function clearSelection() {
 // POs listed and ticked; on Save they get the same driver / vehicle / Godown Manager (sugApplyRest, one trip).
 // Self Pickup POs keep their own driver, so they are left out. The DB rule "no new loading until the driver's last
 // delivery + payment are closed" (lwb_loading_close_rule_setup.sql) still checks every PO on save.
-const canBulkTransport = o => !VIEW_ONLY && eligibleForPoPrint(o) && !poTransportLocked(o) && !isSelfPickup(o);
+const canBulkTransport = o => !VIEW_ONLY && eligibleForPoPrint(o) && !poTransportLocked(o) && !isSelfPickup(o) && !isDirectPo(o);
 async function bulkTransport() {
   const list = pickedOrders().filter(canBulkTransport);
   if (list.length < 2 || bulkBusy) return;
@@ -5058,7 +5072,7 @@ const reapStepName = st => ["transport_allocated", "allocated"].includes(String(
 const REAPPROVE_SALES_HEAD = false;
 function needsReapproval(o) {
   if (!o || VIEW_ONLY || !CAN_HEAD || (IS_ADMIN && !REAPPROVE_ADMIN) || (!IS_ADMIN && !REAPPROVE_SALES_HEAD)) return false;
-  return ["approved", "transport"].includes(orderStage(o));
+  return ["approved", "direct", "transport"].includes(orderStage(o));
 }
 function reapBadge(o) {
   if (!o || !o.reapprove_from || !isPending(o)) return "";
@@ -5500,7 +5514,7 @@ let billOrder = null;
    Saving uses lwb_save_tally_bills, so the PO leaves Billing > Bills to make at once. */
 let listJourneyFailed = false;
 function canMakeBill(order) {
-  return CAN_BILL && !!order && !isCancelled(order) && ["approved", "transport", "loading", "loaded", "delivered"].includes(orderStage(order));
+  return CAN_BILL && !!order && !isCancelled(order) && ["approved", "direct", "transport", "loading", "loaded", "delivered"].includes(orderStage(order));
 }
 function makeBillBtn(order) {
   if (!canMakeBill(order)) return "";
@@ -5923,7 +5937,7 @@ ${CAN_PAY ? `            <td class="c-pay" data-label="Party Due" data-pay="${or
               ${CAN_BILL && canMakeBill(order) ? `<span class="mkb" data-mkb="${order.id}">${makeBillBtn(order)}</span>` : ""}
               ${poPrintAllowed(order) ? `<button class="btn btn-light" title="Print PO" onclick="printPoFromList('${order.id}')">${rowIc("print")} PO</button>` : ""}
               ${TAX_BILL && printAllowed(order) && !isSlipBrandOrder(order) ? `<button class="btn btn-light" title="Print tax invoice (Tally layout)" onclick="taxBillPrint('${order.id}', this)">${rowIc("print")} Bill</button>` : ""}
-              ${eligibleForPoPrint(order) && !VIEW_ONLY ? `<button class="btn btn-green" title="Driver / Vehicle / Godown Manager"
+              ${eligibleForPoPrint(order) && !isDirectPo(order) && !VIEW_ONLY ? `<button class="btn btn-green" title="Driver / Vehicle / Godown Manager"
                 onclick="openTransportAllocation('${order.id}')">${rowIc("truck")}<span class="lbl-long"> Transport</span></button>` : ""}
             </div></td>
 
@@ -6905,13 +6919,13 @@ function poItemsSignature(items){
 function printAllowed(order){
   if(!order||isCancelled(order))return false;
   const st=orderStage(order);
-  return ["transport","loading","loaded","delivered"].includes(st)||(st==="approved"&&isSelfPickup(order));
+  return ["direct","transport","loading","loaded","delivered"].includes(st)||(st==="approved"&&isSelfPickup(order));
 }
 /* Print PO (Mohit, 19 Nov 2026): opens as soon as the PO is approved; no transport or loading needed, because the
    printed PO goes to the Godown Manager before transport is decided. Challan and Bill keep the transport rule above. */
 function poPrintAllowed(order){
   if(!order||isCancelled(order))return false;
-  return ["approved","transport","loading","loaded","delivered"].includes(orderStage(order));
+  return ["approved","direct","transport","loading","loaded","delivered"].includes(orderStage(order));
 }
 function poPrintBlocked(order){
   if(poPrintAllowed(order))return false;
