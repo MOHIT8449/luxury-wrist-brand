@@ -3,6 +3,22 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Old rate pages removed, everything in All Listings (31 Dec 2026)
+
+- Mohit: remove Rate & Scheme, Slab Rate list and the old rate list. `rates.html` and `party-rates.html` are small redirect pages now (old links and bookmarks open All Listings; `#asks` opens Approvals > rate asks). No table, rate, party rate or bill was removed; order lines, Rate card and approvals still use `lwb_party_rate_offers`.
+- `listing-rates.js` (A / B button in All Listings, "Change rates" in Edit SKU): list rate, grade rates, order size rates (parties without a grade), ROI of a grade (Admin, only on a pack with ROI) and the price history. Saved by `lwb_listing_rates_save`: all or none, refused when someone changed a rate in between, one Rate Ledger entry. Sales Head can use it too (without ROI).
+- Changing the list rate moves no other rate. On a free bottle pack it moves the landing, shown in the popup.
+- New pack: All Listings > Link rate pack > New pack (`lwb_rate_pack_new`): name, pieces, GR, optional MRP and list rate; linked to the SKU in the same step. Rest is typed in the calculator.
+- MEPD: only what is typed on the pack (calculator or Edit SKU). The category MEPD scheme has no page any more; `lwb_mepd_schemes` (both old rows ended in Nov 2026) is still read, so old orders keep their figures.
+- All Listings writes the landing kept for PO profit once per visit (`lwb_pack_limits_sync`), as every Rate & Scheme save did.
+- Not on any page now: grade names and the 3 ton / self pickup rules (`lwb_rate_slabs`), default MEPD % (1), Company ROI of the old offers, Rate Ledger corrections, slab rate image, circular upload, one offer for many parties at once.
+- SQL: `lwb_listing_rates_setup.sql`. Tests: `tests/listing-calculator` (`rates-sql`, `page`), `tests/sku-price-scheme`, `tests/landing-list`.
+
+## Old ROI marks of party rates (31 Dec 2026)
+
+- Party rates saved with ROI ₹5 in the days of ROI on every category count it only while the pack has its own ROI: Rate card and order lines (`rate-card.js` `line()`), grade step (`lwb_pack_party_rates`), PO List mark for orders from 31 Dec 2026 (`lwb_party_roi_orders`). SQL: `lwb_roi_party_lines_setup.sql`. Saved lines and old orders are not changed.
+- The Rate card line with ROI used the class of the With ROI button (`rc-roi`, inline-flex) and broke out of the table; it is `rc-ru` now.
+
 ## ROI only on the listings that have it, Rate list without the ROI switch (31 Dec 2026)
 
 - Mohit: the company used to give ROI on every case of every category; now only on some packs. ROI counts only on a listing where it is typed.

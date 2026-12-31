@@ -89,8 +89,8 @@ tr.rc-sel td{background:#f2f7ff!important}
 tr.rc-ch td{background:#fffaeb!important}
 tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
 @keyframes rcBlink{0%,100%{background:#fdecec}50%{background:#f6c4c4}}
-tr.rc-roi td{background:#fdf1f1;animation:rcBlink 1.1s ease-in-out 3}
-tr.rc-roi td:first-child{box-shadow:inset 3px 0 0 var(--rc-red)}
+tr.rc-ru td{background:#fdf1f1;animation:rcBlink 1.1s ease-in-out 3}
+tr.rc-ru td:first-child{box-shadow:inset 3px 0 0 var(--rc-red)}
 .rc-roib{display:inline-block;margin:4px 0 0;height:22px;padding:0 8px;border-radius:4px;border:1px dashed var(--rc-red);background:#fff;color:var(--rc-red);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}.rc-roib.on{background:var(--rc-red);color:#fff;border-style:solid}
 .rc-roitag{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:4px;background:#fdecec;color:var(--rc-red);font-size:10.5px;font-weight:700;white-space:nowrap}
 .rc-l{color:var(--rc-mute);white-space:nowrap;font-size:13px}
@@ -196,8 +196,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     d.innerHTML = '<div class="rc-wrap"><div class="rc-head"><div style="flex:1;min-width:0"><h3 id="rcTitle">Rate card</h3><small id="rcSub"></small></div>' +
       '<div class="rc-menu" id="rcMenu" hidden><button type="button" class="rc-dots" id="rcDots" aria-label="More options" title="More options">⋮<i id="rcDotN"></i></button><div class="rc-fly">' +
         '<button type="button" id="rcReq" hidden title="Lower rates salesmen asked on POs: Approve / Reject here">📩 Rate requests <b id="rcReqN"></b></button>' +
-        '<button type="button" id="rcPpl" hidden title="Who can change rates">👥 Who can change rates</button>' +
-        '<button type="button" id="rcMore" hidden title="One-time offer, many parties at once, ROI report">↗ Party Rate Offer page</button></div></div>' +
+        '<button type="button" id="rcPpl" hidden title="Who can change rates">👥 Who can change rates</button></div></div>' +
       '<button type="button" class="rc-x" aria-label="Close" data-close>✕</button></div>' +
       '<div class="rc-tools"><input id="rcFind" type="search" placeholder="Search pack (e.g. 250)" autocomplete="off"><div class="rc-cw" id="rcCatW"><button type="button" class="rc-cb" id="rcCatB" aria-haspopup="true" aria-expanded="false">All categories</button><div class="rc-cf" id="rcCatF"></div></div><button type="button" id="rcRoi" class="rc-roi" hidden>ROI</button></div>' +
       '<div class="rc-list" id="rcList"></div>' +
@@ -231,7 +230,6 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     d.querySelector("#rcDots").onclick = e => { e.stopPropagation(); menu.classList.toggle("open"); };
     d.addEventListener("click", e => { if(!menu.contains(e.target)) shut(); });
     d.querySelector("#rcReq").onclick = () => { shut(); if(window.LWBRateRecheck) LWBRateRecheck.open(); };
-    d.querySelector("#rcMore").onclick = () => { shut(); window.open("party-rates.html", "_blank", "noopener"); };
     document.addEventListener("lwb-rate-ask-decided", async () => { reqCount(); if(!selectedParty) return;
       try{ await loadPartyRates(selectedParty.customer_name); if(typeof applyRates === "function") applyRates(); if(d.open && !peopleOpen && !imgOpen && !sentOpen) paint(); }catch(e){} });
     d.querySelector("#rcPpl").onclick = () => { shut(); peopleOpen = !peopleOpen; imgOpen = false; sentOpen = false; peopleOpen ? people() : paint(); foot(); };
@@ -263,9 +261,10 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
         else if(std != null){ rate = std; src = "Rate list"; }
       }
     }
-    // ROI already passed on: the offer in use has its line marked "ROI rate" on the Party Rate Offer page.
+    // ROI already passed on: the offer in use has its line marked "ROI rate". It counts only while the pack itself has ROI (All Listings
+    // > calculator): old ₹5 marks from the days of ROI on every category do not count (Mohit, 31 Dec 2026).
     const rl = offer && src.startsWith("Offer") ? (roiLines.get(rk(offer.item)) || roiLines.get(rk(p.pack))) : null;
-    var roiUsed = rl && number(rl.roi) > 0 && (!rl.offer_no || rl.offer_no === offer.offer_no) ? number(rl.roi) : 0;
+    var roiUsed = rl && number(rl.roi) > 0 && (!rl.offer_no || rl.offer_no === offer.offer_no) ? Math.min(number(rl.roi), Math.max(0, ...p.skus.map(k => roiOf(landingBySku.get(k))))) : 0;
     return {key, rate, src, hi, base, baseLbl, roiUsed};
   }
   // ROI ₹ per case used for "With ROI": only the ROI typed on the pack itself (All Listings > calculator, or Edit SKU). The company
@@ -313,7 +312,6 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     ib.title = sel.size ? "Image / WhatsApp of the " + sel.size + " ticked pack" + (sel.size > 1 ? "s" : "") + " for the party (kept in 🕘 Sent)" : "Photo of pack name + rate only, to send the party on WhatsApp. Tick packs to send only those.";
     const sb = d.querySelector("#rcSent"); sb.hidden = peopleOpen || imgOpen; sb.classList.toggle("on", sentOpen); sb.innerHTML = sentOpen ? "← Rates" : '🕘<span class="rc-wd"> Sent</span>';
     const pb = d.querySelector("#rcPpl"); pb.hidden = !admin(); pb.textContent = peopleOpen ? "← Back to rates" : "👥 Who can change rates";
-    d.querySelector("#rcMore").hidden = !head();
     d.querySelector("#rcMenu").hidden = !head();
     if(side) return;
     const rb = d.querySelector("#rcRoi"); rb.classList.toggle("on", roiOn); rb.innerHTML = '<span class="rc-wd">With </span>ROI';
@@ -342,7 +340,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     const rows = bp.filter(p => (!q || p.pack.toUpperCase().includes(q) || p.skus.some(k => k.includes(q))) && (!catSel.size || catSel.has(catOf(p))));
     lastRows = rows;
     const showA = !canEdit && !!PS;   // cannot change the rate here: type what the party asks
-    if(!rows.length){ list.innerHTML = '<p class="rc-empty">' + (bp.length ? "No pack matches." : packs.length ? "Rate card has no pack of the brand picked on top." : "No rate packs in Rate & Scheme yet.") + "</p>"; return; }
+    if(!rows.length){ list.innerHTML = '<p class="rc-empty">' + (bp.length ? "No pack matches." : packs.length ? "Rate card has no pack of the brand picked on top." : "No rate packs in All Listings yet.") + "</p>"; return; }
     // Phone: no Landing column, landing shows small under the margin (pack name gets the room).
     const narrow = window.matchMedia && matchMedia("(max-width:560px)").matches, showLc = showL && !narrow;
     const lh = admin() ? "LANDING" : "NET LANDING", nCol = 2 + (showL ? 1 : 0) + (showLc ? 1 : 0) + (showA ? 1 : 0) + 1;
@@ -365,7 +363,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
         const roU = ed ? ru : L.roiUsed;
         const tag = roU ? '<span class="rc-roitag">' + (admin() ? "ROI ₹" + nf(roU) + " used" : "Special rate") + "</span>" : "";
         const ask = askOf(p), skuAdd = addSku(p), ps = stOf(p);
-        const cls = [ed ? "rc-ch" : "", roU ? "rc-roi" : "", sel.has(i) ? "rc-sel" : ""].filter(Boolean).join(" ");
+        const cls = [ed ? "rc-ch" : "", roU ? "rc-ru" : "", sel.has(i) ? "rc-sel" : ""].filter(Boolean).join(" ");
         const pend = ask && ask.status === "PENDING" && PS && PS.isHead() ? '<div class="rc-pa">Party asks ₹' + nf(ask.asked) + (ask.by ? " · " + esc(ask.by) : "") +
           ' <button type="button" class="g" data-ask="' + ask.id + '" data-act="GIVE">Give</button><button type="button" data-ask="' + ask.id + '" data-act="COUNTER">Counter</button><button type="button" class="x" data-ask="' + ask.id + '" data-act="REJECT" aria-label="Reject">✕</button></div>' : "";
         const aw = askEdits.has(i) ? askEdits.get(i) : "";
