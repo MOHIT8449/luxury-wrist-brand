@@ -718,7 +718,7 @@
       const blank=v=>v===""||v==null,mp=sc?n(sc.mepd_pct):blank(p.mepd_pct)?n(st.mepd_pct):n(p.mepd_pct);
       const msrc=sc?"Scheme "+dshort(sc.valid_from)+" – "+dshort(sc.valid_to)+" ("+(sc.categories||[]).join(", ")+")"+(sc.note?" · "+sc.note:""):blank(p.mepd_pct)?"No scheme today: default MEPD of Rate setting":"No scheme today: MEPD of this pack";
       const E=D*mp/100,o={gr:D,mp,e:E,msrc,qps:H,ld,list:P,c:C};
-      if(F>0&&C){const base=D-E-H-(D/C)*F,O=Math.round((P-base)/(1+F/C)*100)/100;o.fb=F;o.g=((D/C)*F)-((O/C)*F)}else o.oms=n(p.oms);
+      if(F>0&&C){const Q=(D/C-1)*F,base=D-E-H-Q,O=Math.round((P-base)/(1+F/C)*100)/100;o.fb=F;o.g=Q-((O/C)*F)}else o.oms=n(p.oms);
       return o;
     }
     (async()=>{
