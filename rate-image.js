@@ -1,7 +1,7 @@
 /* LUXURY WRIST BRAND ERP: rate images and WhatsApp text for a party. One drawing for the Rate card (New PO) and Party rate (All Listings).
    LWBRateImage.draw({party, brand, date, valid, lines:[{pack, category, rate, land, margin, note}], own}) -> canvas
      own = false: pack and rate only, made for the party.
-     own = true : landing, rate and margin, marked "Internal copy" (Mohit, 31 Dec 2026). Never sent to the party.
+     own = true : landing, rate and margin, headed "Landing" (Mohit, 31 Dec 2026). Never sent to the party.
    LWBRateImage.text(o) -> the party's list as WhatsApp text (rates only). */
 (function(){
   if(window.LWBRateImage)return;
@@ -19,10 +19,10 @@
     g.fillStyle="#122d4f";g.fillRect(0,0,W,TH);
     g.fillStyle="#ff6a13";g.fillRect(0,TH-4,W,4);
     txt("LUXURY WRIST BRAND",24,24,11.5,"#ff6a13",true);
-    txt(own?"INTERNAL COPY WITH MARGIN":"RATE CARD",W-24,24,11.5,"#ff6a13",true,"right");
+    txt(own?"LANDING":"RATE CARD",W-24,24,11.5,"#ff6a13",true,"right");
     txt(o.party,24,54,22,"#fff",true,"left",W-48);
     txt([o.brand,"Rate per case",o.valid||"As on "+o.date].filter(Boolean).join("   •   "),24,80,12.5,"#b9c4d1",false,"left",W-48);
-    const XL=W-268,XR=W-140;   // right edges of Landing and Rate in the internal copy
+    const XL=W-268,XR=W-140;   // right edges of Landing and Rate in the owner's image
     let y=TH;g.fillStyle="#f5f6f8";g.fillRect(0,y,W,36);
     txt("PACK",24,y+18,11.5,"#6b7280",true);
     if(own){txt("LANDING (₹)",XL,y+18,11.5,"#6b7280",true,"right");txt("RATE (₹)",XR,y+18,11.5,"#6b7280",true,"right");txt("MARGIN (₹)",W-24,y+18,11.5,"#6b7280",true,"right")}

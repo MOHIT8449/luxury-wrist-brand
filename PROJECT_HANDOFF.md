@@ -6,8 +6,8 @@
 - `party-rate.js` (`LWBPartyRate.open`), button "Party rate" beside "Rate list", Admin and Sales Head. Pick a party: its present rate per pack (own rate, or the grade / Focus rate when that is lower, same rule as New PO), or fill from another grade. Margin typed = rate up to the next ₹5, as before.
 - Under each pack: GR − MEPD − OMS / free bottles − QPS − WPL = landing. A pack with its own ROI has it counted, with a Remove button (Admin); the choice is saved as the line's ROI. Margin = rate − landing of All Listings, as on the Rate card.
 - Saved by the existing `lwb_party_rate_offer_save` (until changed / till a date / one order; godown or direct only), so order lines, Rate card and approvals need no change. A line on a grade keeps following it (± difference). "Given rates": last year's rates of the party, images, use again, cancel.
-- `rate-image.js` draws the party image, the internal copy and the WhatsApp text; the Rate card of New PO uses it too. Sharing the party image keeps it in "Sent" of the Rate card (`lwb_rate_quote_save`); the internal copy is never kept as sent and has no Share or WhatsApp button.
-- No SQL. Tests: `tests/party-rate`. One offer for many parties at once is still not on any page.
+- `rate-image.js` draws the party image, the owner's image (headed "Landing") and the WhatsApp text; the Rate card of New PO uses it too. Sharing the party image keeps it in "Sent" of the Rate card (`lwb_rate_quote_save`); the owner's image is never kept as sent and has no Share or WhatsApp button.
+- No category lines (CSD, Juice, Water) on the screen or in these images; the Rate card image of New PO keeps them. No SQL. Tests: `tests/party-rate`. One offer for many parties at once is still not on any page.
 
 ## Old rate pages removed, everything in All Listings (31 Dec 2026)
 

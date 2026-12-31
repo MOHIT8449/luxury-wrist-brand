@@ -49,7 +49,6 @@
 .pty .pty-t th:nth-child(2){text-align:left}.pty .pty-t th.t,.pty-t td.t{text-align:center;padding:0}
 .pty-t td{padding:4px 8px;border-bottom:1px solid #eef1f5;text-align:right;font-variant-numeric:tabular-nums;vertical-align:middle}
 .pty-t td:nth-child(2){text-align:left;overflow-wrap:anywhere}.pty-t td b{font-weight:600}
-.pty-t tr.c td{background:#f5f7fa!important;color:#1a4170;font-weight:600;font-size:12.5px;text-align:left;padding:8px 16px}
 .pty-t tr.on td{background:#fff8f3}
 .pty-t tr:has(+.d) td{border-bottom:0}.pty-t .d td{padding:0 8px 8px 56px;text-align:left}.pty-t .d .pty-roi{margin:4px 0 0}
 .pty .pty-dt{display:none}
@@ -93,10 +92,10 @@
   function open(o){
     css();
     const db=o.db,day=o.day,grades=o.grades,gName=c=>(grades.find(g=>g.code===c)||{}).name||"";
-    // One line per pack, under its first category.
+    // One line per pack, in the order of the Rate list; no category lines on the screen or in the images (Mohit, 31 Dec 2026).
     const seen=new Set(),packs=[];
     o.groups.forEach(g=>g.rows.forEach(r=>{if(seen.has(r.pack.id))return;seen.add(r.pack.id);
-      packs.push({id:r.pack.id,name:r.name,cat:g.cat==="No category"?"":g.cat,skus:r.pack.skuKeys||[],own:r.pack.own||{},land:r.why?null:r.base,why:r.why,parts:r.why?[]:parts(r.pack,o.calc(r.pack)),roi:o.canRoi&&!r.why?n(r.roi):0})}));
+      packs.push({id:r.pack.id,name:r.name,skus:r.pack.skuKeys||[],own:r.pack.own||{},land:r.why?null:r.base,why:r.why,parts:r.why?[]:parts(r.pack,o.calc(r.pack)),roi:o.canRoi&&!r.why?n(r.roi):0})}));
     const byId=new Map(packs.map(p=>[p.id,p]));
     let custs=null,party=null,sugAt=-1,view="rates",offers=null,busy=false,savedAs="",savedNo="",ask=0,imgs=null;
     const rate=new Map(),tick=new Set(),hand=new Set(),noRoi=new Set();let detail=true;
@@ -159,9 +158,7 @@
       if(!party){box.innerHTML='<div class="pty-none">Pick a party to see its rates.</div>';$("ptyInfo").innerHTML="";foot();return}
       $("ptyInfo").innerHTML='<span class="pty-chip">'+(party.grade&&gName(party.grade)?"Grade "+esc(gName(party.grade)):"No grade")+"</span>"+(party.focus?'<span class="pty-chip">Focus party</span>':"")+"<span class=\"tip\">Type a margin or a rate. A margin goes up to the next ₹5 rate.</span>"+'<button type="button" class="pty-roi" data-det aria-pressed="'+detail+'">'+(detail?"Hide":"Show")+" landing details</button>";
       if(!party.ready){box.innerHTML='<div class="pty-none">'+(party.err?esc(party.err):"Loading rates...")+"</div>";foot();return}
-      let cat=null,h="";
-      packs.forEach(p=>{if(p.cat!==cat){cat=p.cat;h+='<tr class="c"><td colspan="4">'+esc(cat||"No category")+'</td><td class="l"></td></tr>'}h+=row(p)});
-      box.innerHTML='<table class="pty-t" data-cf-off data-lt-off><colgroup><col class="t"><col><col class="l"><col class="m"><col class="r"></colgroup><thead><tr><th class="t"><label><input type="checkbox" data-all aria-label="All packs"'+(tick.size===packs.length?" checked":"")+'></label></th><th>Pack</th><th class="l">Landing</th><th>Margin</th><th>Rate</th></tr></thead><tbody>'+h+"</tbody></table>";
+      box.innerHTML='<table class="pty-t" data-cf-off data-lt-off><colgroup><col class="t"><col><col class="l"><col class="m"><col class="r"></colgroup><thead><tr><th class="t"><label><input type="checkbox" data-all aria-label="All packs"'+(tick.size===packs.length?" checked":"")+'></label></th><th>Pack</th><th class="l">Landing</th><th>Margin</th><th>Rate</th></tr></thead><tbody>'+packs.map(row).join("")+"</tbody></table>";
       foot();
     }
     const repaint=()=>{const y=$("ptyList").scrollTop;paint();$("ptyList").scrollTop=y};
@@ -247,17 +244,17 @@
     // ---------- the two images ----------
     const valid=(ty,from,to)=>ty==="ONE_TIME"?"For one order":to?"From "+dd(from)+" till "+dd(to):"From "+dd(from);
     async function images(from){   // from = a saved offer, else the ticked packs
-      let L,v,uns=false;const img=(p,rate,roi)=>({pack:p.name,category:p.cat,rate,land:landOf(p,roi),margin:mgOf(p,rate,roi),note:sum(p,roi)});
+      let L,v,uns=false;const img=(p,rate,roi)=>({pack:p.name,category:"",rate,land:landOf(p,roi),margin:mgOf(p,rate,roi),note:sum(p,roi)});
       try{
-        if(from){L=from.lines.map(l=>{const p=packs.find(x=>key(x.name)===key(l.item));return img(p||{name:l.item,cat:"",land:null,why:""},+l.rate,o.canRoi?n(l.roi):0)});v=valid(from.offer_type,from.valid_from||from.offer_date,from.valid_to)}
+        if(from){L=from.lines.map(l=>{const p=packs.find(x=>key(x.name)===key(l.item));return img(p||{name:l.item,land:null,why:""},+l.rate,o.canRoi?n(l.roi):0)});v=valid(from.offer_type,from.valid_from||from.offer_date,from.valid_to)}
         else{const d=dates();L=lines().map(({p,rate})=>img(p,rate,roiOf(p)));v=valid(d.ty,d.from,d.to);uns=stamp()!==savedAs}
       }catch(e){if(/date/.test(e.message))showDates(true);say(e.message,"bad");return}
-      L.sort((a,b)=>packs.findIndex(p=>p.cat===a.category)-packs.findIndex(p=>p.cat===b.category));
+      L.sort((a,b)=>packs.findIndex(p=>key(p.name)===key(a.pack))-packs.findIndex(p=>key(p.name)===key(b.pack)));
       const D={party:key(party.name),brand:"",date:dd(day),valid:v,lines:L};
       const make=async own=>{const cv=LWBRateImage.draw({...D,own}),blob=await new Promise(ok=>cv.toBlob(ok,"image/png"));
-        const name=((own?"Margin ":"Rate ")+party.name+" "+day).replace(/[^\w .-]+/g,"").trim()+".png";return {url:cv.toDataURL("image/png"),blob,file:new File([blob],name,{type:"image/png"})}};
+        const name=((own?"Landing ":"Rate ")+party.name+" "+day).replace(/[^\w .-]+/g,"").trim()+".png";return {url:cv.toDataURL("image/png"),blob,file:new File([blob],name,{type:"image/png"})}};
       const [pt,own]=await Promise.all([make(false),make(true)]);
-      imgs={D:{...D,lines:L.map(({pack,category,rate})=>({pack,category,rate}))},pt,own,unsaved:uns,sent:false,back:from?"offers":"rates"};view="images";paint();
+      imgs={D:{...D,lines:L.map(({pack,rate})=>({pack,rate}))},pt,own,unsaved:uns,sent:false,back:from?"offers":"rates"};view="images";paint();
       const can=!!(navigator.canShare&&navigator.canShare({files:[pt.file]})),b=(k,a,t,c)=>'<button type="button" class="pty-btn'+(c||"")+'" data-im="'+k+'" data-a="'+a+'">'+t+"</button>";
       $("ptyList").innerHTML='<div class="pty-im"><section><h4>For the party</h4><p>Pack and rate only</p><img alt="Rate image for the party" src="'+pt.url+'"><div class="pty-ib">'+(can?b("pt","share","Share"," navy"):"")+b("pt","wa","WhatsApp",can?"":" navy")+b("pt","copy","Copy image")+b("pt","dl","Download")+"</div></section>"+
         '<section class="own"><h4>For you</h4><p>Has our margin. Do not send it to the party.</p><img alt="Margin image for you" src="'+own.url+'"><div class="pty-ib">'+b("own","copy","Copy image")+b("own","dl","Download")+"</div></section></div>";
@@ -265,7 +262,7 @@
     }
     async function record(via){   // the party's list is kept in "Sent" of the Rate card, once per view
       if(!imgs||imgs.sent)return;const I=imgs;I.sent=true;
-      const r=await db.rpc("lwb_rate_quote_save",{p:{party_name:party.name,party_code:party.code,brand:null,via,lines:I.D.lines.map(l=>({...l,category:l.category||null}))}}).then(x=>x,e=>({error:e}));
+      const r=await db.rpc("lwb_rate_quote_save",{p:{party_name:party.name,party_code:party.code,brand:null,via,lines:I.D.lines}}).then(x=>x,e=>({error:e}));
       if(r.error)I.sent=false;
     }
     function shareJs(){return window.LWBShare?Promise.resolve(LWBShare):new Promise(ok=>{const s=document.createElement("script");s.src="wa-share.js?v=20261207a";s.onload=()=>ok(window.LWBShare||null);s.onerror=()=>ok(null);document.head.appendChild(s)})}

@@ -37,13 +37,13 @@ for(const [n,w,h] of [['web',1440,900],['phone',390,844],['small',360,640]])test
   const c=(await x.calls()).filter(z=>z.rpc==='lwb_party_rate_offer_save');assert.equal(c.length,1);
   assert.equal(c[0].a.p.party_name,'ALPHA TEST STORE');assert.equal(c[0].a.p.offer_type,'CONTINUOUS');assert.equal(c[0].a.p.valid_to,null);
   assert.deepEqual(c[0].a.p.lines.map(l=>[l.item,l.rate,l.landing,l.roi,l.grade,l.diff]),[['WATER 1L',90,87,0,'s8',-4],['CSD 250ML',185,c[0].a.p.lines[1].landing,0,null,null]]);
-  const im=await p.evaluate(()=>__o.at(-1));assert.equal(im.lines[0].margin,3);assert.match(im.lines[0].note,/= 87\.00$/);
+  const im=await p.evaluate(()=>__o.at(-1));assert.equal(im.lines[0].margin,3);assert.ok(im.lines.every(l=>!l.category),'no category lines');assert.match(im.lines[0].note,/= 87\.00$/);
   await shot('2-images');if(w<760){await p.evaluate(()=>{document.querySelector('.pty-im .own').scrollIntoView()});await shot('3-own')}
   if(process.env.SHOTS&&n==='web')for(const k of [0,1])fs.writeFileSync(process.env.SHOTS+'/img-'+k+'.png',Buffer.from((await p.evaluate(k=>document.querySelectorAll('.pty-im img')[k].src,k)).split(',')[1],'base64'));
-  const dl=p.waitForEvent('download');await p.click('[data-im="own"][data-a="dl"]');assert.match((await dl).suggestedFilename(),/^Margin ALPHA/);
+  const dl=p.waitForEvent('download');await p.click('[data-im="own"][data-a="dl"]');assert.match((await dl).suggestedFilename(),/^Landing ALPHA/);
   assert.equal((await x.calls()).filter(z=>z.rpc==='lwb_rate_quote_save').length,0,'the margin image is not kept as sent');
   const d2=p.waitForEvent('download');await p.click('[data-im="pt"][data-a="dl"]');assert.match((await d2).suggestedFilename(),/^Rate ALPHA/);
-  const q=(await x.calls()).filter(z=>z.rpc==='lwb_rate_quote_save');assert.equal(q.length,1);assert.deepEqual(Object.keys(q[0].a.p.lines[0]).sort(),['category','pack','rate']);
+  const q=(await x.calls()).filter(z=>z.rpc==='lwb_rate_quote_save');assert.equal(q.length,1);assert.deepEqual(Object.keys(q[0].a.p.lines[0]).sort(),['pack','rate']);
   await p.click('#ptyBack');await p.keyboard.press('Escape');await p.waitForSelector('#pty',{state:'detached'});assert.deepEqual(x.errs,[]);await x.close()});
 
 test('dates, one order, godown only and a failed save',{skip},async()=>{
@@ -75,6 +75,6 @@ test('the party\'s WhatsApp text has rates only; New PO loads the shared drawing
   const o={party:'ALPHA',brand:'',date:'31/12/2026',valid:'From 31/12/2026',lines:[{pack:'Water 1L',category:'WATER',rate:90.5,land:87.25,margin:3.25,note:'GR 100'}]};
   assert.equal(await p.evaluate(o=>LWBRateImage.text(o),o),'*ALPHA*\nRate per case · From 31/12/2026\n\n*WATER*\nWATER 1L - ₹90.5\n\n- Luxury Wrist Brand');
   const seen=own=>p.evaluate(([o,own])=>{const f=CanvasRenderingContext2D.prototype.fillText,out=[];CanvasRenderingContext2D.prototype.fillText=function(t){out.push(t)};LWBRateImage.draw({...o,own});CanvasRenderingContext2D.prototype.fillText=f;return out.join('|')},[o,own]);
-  assert.doesNotMatch(await seen(false),/87\.25|3\.25|GR|LANDING|MARGIN/i);assert.match(await seen(true),/87\.25\|90\.5\|\+3\.25/);await p.close();
+  assert.doesNotMatch(await seen(false),/87\.25|3\.25|GR|LANDING|MARGIN/i);assert.doesNotMatch(await seen(true),/internal/i);assert.match(await seen(true),/87\.25\|90\.5\|\+3\.25/);await p.close();
   const read=f=>fs.readFileSync(new URL('../../'+f,import.meta.url),'utf8');
   assert.match(read('order-entry.html'),/rate-image\.js[^>]*><\/script><script src="rate-card\.js/);assert.match(read('rate-card.js'),/LWBRateImage\.draw\(o\)[\s\S]*LWBRateImage\.text\(o\)/)});
