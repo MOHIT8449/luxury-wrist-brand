@@ -17,7 +17,7 @@
   const dd=v=>v?String(v).slice(0,10).split("-").reverse().join("/"):"";
   const up5=v=>Math.ceil(v/5-1e-9)*5;   // a rate made from a margin goes up to the next ₹5, as on the old page
   const TYPES={CONTINUOUS:"Until changed",DATED:"Till a date",ONE_TIME:"One order only"};
-  const CHANS={ANY:"Any order",GODOWN:"Godown orders only",DIRECT:"Direct dispatch only"};
+  const CHANS={ANY:"Any order",GODOWN:"Godown orders only",DIRECT:"Direct vehicle only"};
   const STATES={RUNNING:"Running",UPCOMING:"Upcoming",EXPIRED:"Ended",USED:"Used",CANCELLED:"Cancelled"};
   const errText=e=>String(e&&e.message||e||"Please try again.");
 

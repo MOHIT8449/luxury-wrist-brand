@@ -12,6 +12,16 @@
 - **Order when run again:** `lwb_direct_dispatch_setup.sql`, `lwb_party_rate_offer_setup.sql`, `lwb_party_offer_grade_setup.sql`, `lwb_party_offer_reset_setup.sql`, `lwb_rate_ask_party_rate_setup.sql`, `lwb_roi_when_used_setup.sql`, `lwb_web_order_grade_rate_setup.sql`, `lwb_wa_order_page_setup.sql`, then this file: it patches functions of those.
 - Tests: `tests/grade-rates-only`, `tests/listing-calculator`, `tests/web-order`.
 
+## Direct Vehicle: third Transportation choice, counted apart (31 Dec 2026)
+
+- Mohit: the company's truck goes straight to the party. A third choice beside Self pickup and Delivery; not in the salesman-wise report, not in delivery pending, own report for Admin; not in a salesman's target but in the company target.
+- New PO: Admin and Sales Head can pick it (salesman: Delivery only, as before). The word on every page is "Direct Vehicle" now (was "Direct dispatch").
+- `lwb_direct_vehicle_apart_setup.sql`: `lwb_direct_pending`, `lwb_direct_summary` (Admin / Sales Head), `lwb_direct_sales`, and in-place patches (marks `/*dv_...*/`, safe to run again) of the live reports, delay alerts, My orders, Sales Head report, order flow tasks and `lwb_target_data`. **When a file that replaces one of those functions runs again, run this file after it.**
+- When the company truck is confirmed on the Direct Vehicle page, the approved PO gets the loaded cases and the Delivered mark by itself (`lwb_direct_done`), and Accounts is asked for the bill then, not at approval. Never touches unapproved, cancelled or godown POs.
+- Night WhatsApp report (`lwb_sales_day_whatsapp_setup.sql`): salesmen and SKU images leave it out (one line shows it, "not in total"); new Admin image "Direct Vehicle" with today's orders and all pending ones, only when there is one.
+- PO / Sales: own "Direct" tab, not in Transport pending or late; line "Direct Vehicle pending" under Total Pending Delivery. Sales Targets: own row, added to the company total only.
+- No old order was changed. Tests: `tests/direct-vehicle` (`apart`, `page`), `tests/daily-whatsapp`.
+
 ## Gate Pass of a Viha PO goes by the Tally bill (31 Dec 2026)
 
 - Mohit: LXY-01713 and LXY-01589 had their Tally bill but the gate said Bill pending, because a Viha PO waited for its Viha bill to be printed. Printing has nothing to do with the gate: bill number entered = Out for delivery.
