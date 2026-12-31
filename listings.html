@@ -191,7 +191,7 @@
   </style>
 
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v9">
-<link rel="stylesheet" href="listing-calculator.css?v=20261231s"><script src="listing-calculator.js?v=20261231s"></script><script src="listing-rates.js?v=20261231s"></script>
+<link rel="stylesheet" href="listing-calculator.css?v=20261231t"><script src="listing-calculator.js?v=20261231t"></script><script src="listing-rates.js?v=20261231t"></script>
 </head>
 <body class="lwb-v2">
   <div id="loading" class="status">Checking account access...</div>
@@ -294,7 +294,6 @@
     const roiOn=(p,x)=>!!(p&&x&&roiOk(p)&&(gRoi.get(p.id)||new Set()).has(x.code));
     function slabRate(p,x){if(x.is_base)return n(p.slab3_rate);const o=p.own[x.code];return o!=null&&o!==""?+o:null}
     const gradeSlabs=()=>slabs.filter(x=>x.active&&(x.kind==="grade"||x.kind==="focus"));
-    const ruleSlabs=()=>slabs.filter(x=>x.active&&(x.kind||"rule")==="rule");
     const shortName=x=>x.kind==="focus"?"FOCUS":x.name==="CASE SALE"?"CASE":x.name;
     const mgCls=m=>m<0?"neg":m<5?"lo":"ok";
 
@@ -458,7 +457,7 @@
     let drRoi=false;   // side panel: margins with ROI (Admin switch, a view only)
     const admin=()=>!!me&&me.role==="admin";
     const canRates=()=>!!me&&["admin","manager"].includes(me.role)&&["admin","manager"].includes(me.realRole)&&!!window.LWBListingRates;
-    function openRates(r,anchor){   // list rate, grade rates, order size rates, history (listing-rates.js)
+    function openRates(r,anchor){   // list rate, grade rates, history (listing-rates.js)
       if(!canRates()||!r||!r.pack||!r.c)return;
       if(rateErrs.length){ERPShell.alert("Rate data incomplete. Refresh and try again.");return}
       el("menu").hidden=true;el("pop").hidden=true;el("dr").classList.remove("show");
@@ -506,7 +505,7 @@
           '<div><i>QPS</i><b>'+money(n(p.qps))+'</b></div><div><i>WPL</i><b>'+money(n(p.wpl))+'</b></div><div class="key"><i>Landing</i><b>₹'+fmt(c.J,2)+"</b></div></div>"+(admin()?LWBLandingList.roiBox({id:"drRoi",land:r2(c.J),roi:packRoi(p),on:drRoi,mg:n(p.slab3_rate)>0?c.mg(n(p.slab3_rate)):null}):"")+"</section>";
         const line=x=>{const rate=slabRate(p,x);if(rate==null)return '<tr><td>'+esc(x.name)+'</td><td><span class="lo">Set rate</span></td><td></td></tr>';const m=gradeMg(p,rate,(drRoi&&admin())||roiOn(p,x));
           return "<tr><td>"+esc(x.name)+(x.is_base?" <small>BASE</small>":"")+(x.note?"<br><small>"+esc(x.note)+"</small>":"")+"</td><td><b>₹"+money(rate)+'</b></td><td class="'+mgCls(m)+'">'+(m>0?"+":"")+fmt(m,2)+"</td></tr>"};
-        h+='<section><h3>All rates (margin over landing'+(drRoi&&admin()?" with ROI":"")+')</h3><table class="ls-sl"><tr class="grp"><td colspan="3">Grades</td></tr>'+gradeSlabs().map(line).join("")+'<tr class="grp"><td colspan="3">Order size / transport</td></tr>'+ruleSlabs().map(line).join("")+"</table></section>";
+        h+='<section><h3>All rates (margin over landing'+(drRoi&&admin()?" with ROI":"")+')</h3><table class="ls-sl">'+slabs.filter(x=>x.is_base).map(x=>line({...x,name:"List rate"})).join("")+'<tr class="grp"><td colspan="3">Grades</td></tr>'+gradeSlabs().map(line).join("")+"</table></section>";
       }else if(!r.rg){h+='<section><h3>Rate</h3><span style="color:#a35a00">No rate pack is linked to this SKU, so PO Entry can not fill its rate.</span><div style="margin-top:10px"><button type="button" class="fk-add" data-link="'+esc(r.id)+'">Link rate pack</button></div></section>'}
       h+='<section><h3>SKU details</h3><div class="ls-kv"><div><i>HSN</i><b>'+esc(s.hsn_code||"—")+'</b></div><div><i>GST</i><b>'+(s.gst_rate!=null?fmt(s.gst_rate)+"%":"—")+'</b></div><div><i>MRP / '+u+'</i><b>'+(s.mrp_per_case?"₹"+money(n(s.mrp_per_case)):"—")+'</b></div>'+
         '<div><i>Weight / '+u+'</i><b>'+(s.unit_weight_kg?fmt(s.unit_weight_kg,1)+" kg":"—")+'</b></div><div><i>'+u+' / pallet</i><b>'+(s.cases_per_pallet?fmt(s.cases_per_pallet):"—")+'</b></div><div><i>Sequence</i><b>'+(s.seq_no!=null?s.seq_no:"—")+"</b></div></div></section>";

@@ -1,5 +1,10 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Order size rates not shown in All Listings (31 Dec 2026)
+
+- Mohit: the "By order size" part of the rates popup (Shree Jagdish Traders, Self pickup, Below 3 ton) is not needed. Removed from the popup (All Listings and Edit SKU), its price history and the side panel of a SKU, which shows List rate first and then the grades.
+- Screen only: the rule rows of `lwb_rate_slabs` and their rates are untouched, and New PO still picks them for a party without a grade. They do not follow a change of the list rate, and no page edits them any more.
+
 ## Party rate in All Listings, with two images (31 Dec 2026)
 
 - Mohit: give a party its rate from All Listings the way the old Party Rate Offer page did, with one image for the party (rates only) and one for the owner (GR, landing, rate, margin), with ROI removable. The parts of the landing (MEPD, free bottles) were shown first and taken out the same day; the owner's image keeps only a small grey "MEPD 1% · OMS ₹48.68" under each pack (OMS = the amount taken in the landing, free bottles in ₹).

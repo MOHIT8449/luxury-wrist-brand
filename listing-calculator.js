@@ -132,14 +132,14 @@
     };
     render();$(".lsc-close").focus({preventScroll:true});return panel;
   }
-  /* All selling rates of one pack: list rate, grade rates and order size rates. Our margin or the rate, typing one gives the other.
-     opts: list {code, note, rate}, grades [{code, name, rate, roi}], sizes [{code, name, note, rate}] (parties without a grade),
+  /* All selling rates of one pack: list rate and grade rates. Our margin or the rate, typing one gives the other.
+     opts: list {code, note, rate}, grades [{code, name, rate, roi}],
      landing(list rate) -> landing, toRate(margin, roi), toMargin(rate, roi), roi ₹ (0 = the pack has none), canRoi,
      save({rates:[{code, name, old, rate}], roi: [codes] or null}) -> true when saved. */
   function openGrades(opts){
     close();if(closeCurrent)return;
     const row=(g,kind)=>{const was=g.rate>0?Number(g.rate):null;return {...g,kind,was,wasRoi:!!g.roi,roi:!!g.roi,now:was,margin:was==null?"":String(opts.toMargin(was,g.roi)),text:was==null?"":String(was)}};
-    const rows=[row({...opts.list,name:"List rate"},"list"),...opts.grades.map(g=>row(g,"grade")),...opts.sizes.map(g=>row(g,"size"))];
+    const rows=[row({...opts.list,name:"List rate"},"list"),...opts.grades.map(g=>row(g,"grade"))];
     const roiOk=opts.roi>0&&opts.canRoi;
     const line=(g,i)=>'<div class="lsg-row'+(g.kind==="list"?" lsg-base":"")+'" data-lsg-row="'+i+'"><span><b>'+esc(g.name)+'</b>'+(g.kind==="grade"&&roiOk?'<button type="button" class="lsg-roi" data-lsg-roi="'+i+'" title="This grade gets the company ROI: its margin includes it">ROI</button>':g.roi?'<em title="Margin includes the company ROI">+ROI</em>':"")+'<small></small></span>'+
       '<input data-lsg-m="'+i+'" inputmode="decimal" autocomplete="off" aria-label="Margin of '+esc(g.name)+'" value="'+esc(g.margin)+'"><input data-lsg-r="'+i+'" inputmode="decimal" autocomplete="off" aria-label="Rate of '+esc(g.name)+'" value="'+esc(g.text)+'"></div>';
@@ -147,7 +147,7 @@
     const f=frame(opts.anchor,"Rates of "+opts.name,head(opts,(opts.category||"No category")+" · "+opts.pack)+
       '<div class="lsc-body"><div class="lsc-totals"><div class="lsc-row"><span>Landing <small data-lsg-lwas></small></span><b data-lsg-land></b></div>'+(roiOk?'<div class="lsc-row"><span>With eligible ROI</span><b data-lsg-lroi></b></div>':"")+'</div>'+
       '<div class="lsg-row lsg-head"><span>Rate</span><span>Margin ₹</span><span>Rate ₹</span></div>'+part("list")+
-      (opts.grades.length?'<div class="lsg-part">Grades</div>'+part("grade"):"")+(opts.sizes.length?'<div class="lsg-part">By order size <small>parties without a grade</small></div>'+part("size"):"")+
+      (opts.grades.length?'<div class="lsg-part">Grades</div>'+part("grade"):"")+
       '<small class="lsc-footnote">Only the rates you change here are saved. A party\'s own rate does not change.</small><div class="lsc-error" role="status"></div></div>'+
       '<footer><button class="lsc-apply" type="button">Save rates</button></footer>'),panel=f.panel;
     historyTab(f,opts);

@@ -51,7 +51,7 @@
 .lsg-row span b{font-size:13px}.lsg-row span small{display:block}.lsg-row span small:empty{display:none}
 .lsg-row em{font-style:normal;font-size:10px;font-weight:700;color:#14643c;background:#e6f4ec;border-radius:4px;padding:1px 4px;margin-left:4px}
 .lsg-row.lsg-base{border:0;background:#eef4f9;border-radius:8px;padding:0 0 0 8px;margin:0 0 4px}
-.lsg-part{font-size:12px;font-weight:700;color:#1a4170;padding:8px 0 4px}.lsg-part small{font-weight:400}
+.lsg-part{font-size:12px;font-weight:700;color:#1a4170;padding:8px 0 4px}
 .lsc-panel .lsg-roi{margin-left:8px;min-width:40px;height:32px;padding:0 8px;border:1px solid #cfd9e7;border-radius:8px;background:#fff;color:#59697b;font-size:11px;font-weight:700}.lsc-panel .lsg-roi[aria-pressed=true]{background:#e6f4ec;border-color:#14643c;color:#14643c}
 .lsg-row input{width:100%;min-width:0;height:32px;padding:4px 8px;border:1px solid #cfd9e7;border-radius:6px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;color:#142b49;background:#fff}
 .lsg-row input[data-lsg-m]{color:#14643c;font-weight:600}.lsg-row input[data-lsg-r]{font-weight:700}
