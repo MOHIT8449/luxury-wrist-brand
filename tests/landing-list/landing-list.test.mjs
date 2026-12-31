@@ -43,6 +43,7 @@ test("popup: ticks, ROI line, no switch, no sideways scroll on a phone, Sales He
     assert.equal(await list.locator("tbody tr").count(),7);assert.doesNotMatch(await list.innerText(),/^(CSD|JUICE|AFFORDABLE|No category)$/m); // no category lines
     assert.equal(await p.evaluate(g=>LWBLandingList.draw(g,false,"x").height,G.slice(0,2)),(74+36+36*5+1)*2);
     assert.equal(await p.locator("#ll .ll-sw").count(),0);assert.match(await list.innerText(),/OWN RATE\s+100\s+₹89\.00\s+With ROI ₹86\.00/);assert.equal(await list.locator("small.wr").count(),1);
+    assert.ok(await list.locator("small.wr").evaluate(e=>{const r=document.createRange();r.selectNodeContents(e);const c=e.closest("td"),q=r.getBoundingClientRect(),z=c.getBoundingClientRect();return r.getClientRects().length===1&&q.left>=z.left&&q.right<=z.right}),"With ROI fits its column");
     if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+"/list-phone.png"});
     await p.locator("#llCats label",{hasText:"JUICE"}).click();assert.doesNotMatch(await list.innerText(),/JUICE A/);
     await p.locator("#llCats label",{hasText:"All"}).click();assert.match(await list.innerText(),/JUICE A/);
