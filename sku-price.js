@@ -34,18 +34,18 @@
   }
   async function reload(){const id=cur&&cur.pack.id;await init(db);if(id&&cur){cur.pack=packs.get(id);}}
 
-  // Same landing as Rate & Scheme (rates.html calcLanding): free bottles are worth the bottle landing.
+  // Same landing as All Listings (calcLanding): free bottles are worth the bottle landing.
   // Always without ROI (Mohit, 23 Dec 2026): the company gives ROI only when it is used on a party, so it comes off there, once.
   const BTL_FROM="2026-12-31";   // from this day a free bottle is worth the bottle rate less ₹1 (Mohit); older days keep the old sum
   function landing(v,pack,day){
     const C=n(pack.case_config),D=n(v.gr),H=n(v.qps)+n(v.wpl),E=D*n(v.mepd==null?S.mepd_pct:v.mepd)/100;
-    if(v.mode==="bottles"&&n(v.oms)>0&&C){const F=n(v.oms),Q=(D/C-(day&&day<BTL_FROM?0:1))*F,base=D-E-H-Q,P=n(pack.slab3_rate),mg=x=>r2((x-base)/(1+F/C)),O=mg(P),G=Q-(O/C)*F;return {J:r2(D-E-G-H),G:r2(G),E:r2(E),mg}}
-    const G=n(v.oms),J=D-E-G-H;return {J:r2(J),G:r2(G),E:r2(E),mg:x=>r2(x-J)};
+    if(v.mode==="bottles"&&n(v.oms)>0&&C){const F=n(v.oms),Q=(D/C-(day&&day<BTL_FROM?0:1))*F,base=D-E-H-Q,P=n(pack.slab3_rate),mg=x=>r2((x-base)/(1+F/C)),O=mg(P),G=Q-(O/C)*F;return {J:r2(D-E-G-H),G:r2(G),E:r2(E),mg,rt:m=>LWBListingCalculator.rateFor(base,1+F/C,m,mg)}}
+    const G=n(v.oms),J=D-E-G-H,mg=x=>r2(x-J);return {J:r2(J),G:r2(G),E:r2(E),mg,rt:m=>LWBListingCalculator.rateFor(J,1,m,mg)};
   }
   // ROI ₹ / case the company gives on this pack when it is used: only the pack's own ROI (landing-list.js roiOf; Mohit, 31 Dec 2026).
   const roiFor=v=>LWBLandingList.roiOf({roi:v});
   const skusOf=pack=>[...links].filter(([,id])=>id===pack.id).map(([k])=>k);
-  // A category MEPD scheme running today wins over the pack MEPD %, as in Rate & Scheme (rates.html packScheme).
+  // A category MEPD scheme running today wins over the pack MEPD % (none can be added any more: MEPD is typed on the pack; Mohit, 31 Dec 2026).
   function schemeOf(pack){
     if(!window.LWBMepd||!schemes.length)return null;
     const mine=new Set(skusOf(pack));let best=null;
@@ -139,7 +139,7 @@
       row("qps","QPS / case",v.qps||"","₹",{to:true,ph:"0",now:"Now <b>"+(n(v.qps)?money(v.qps):"no QPS")+"</b> "+(n(v.qps)?since(pid,"qps"):"")})+
       row("wpl","WPL / case",v.wpl||"","₹",{to:true,ph:"0",now:"Now <b>"+(n(v.wpl)?money(v.wpl):"no WPL")+"</b> "+(n(v.wpl)?since(pid,"wpl"):"")})+
       '<div class="spr"><label for="spNote">Note</label><input id="spNote" maxlength="200" placeholder="Circular no. / who informed (optional)" class="spnote"></div>'+
-      '<small class="spfoot">A category MEPD scheme on Rate &amp; Scheme wins over the pack MEPD %. A value with a "to" date stops on that date: QPS / WPL then become 0; OMS keeps the last value and shows "enter OMS".</small>';
+      '<small class="spfoot">A value with a "to" date stops on that date: QPS / WPL then become 0; OMS keeps the last value and shows "enter OMS".</small>';
     const f=el("spForm");
     f.oninput=e=>{const r=e.target.closest(".spr");if(r&&r.dataset.f)sum()};
     f.querySelector("#spMode").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;if(b.dataset.m!==cur.mode){cur.mode=b.dataset.m;const o=nowVals(cur.pack);el("sp_oms").value=o.mode===cur.mode?o.oms??"":""}modeUi();sum()});
@@ -272,7 +272,7 @@
     const last=terms.filter(t=>t.pack_id===pack.id&&(f==="landing"||t.field===f)).slice(-1)[0];
     el("spHist").innerHTML='<div class="sphh"><b>Price history</b><div class="spseg2" id="spFld">'+FIELDS.map(([k,l])=>'<button type="button" data-k="'+k+'"'+(k===f?' class="on"':'')+'>'+l+'</button>').join("")+'</div><span class="grow"></span>'+
       '<div class="spseg2" id="spRng">'+RANGES.map(([k,l])=>'<button type="button" data-k="'+k+'"'+(k===cur.range?' class="on"':'')+'>'+l+'</button>').join("")+'</div></div>'+
-      '<div class="spgrid"><div class="spchart">'+chart(series,today,fmt)+'<small>'+(last?"Latest "+(f==="landing"?"entry":lab+" entry")+" "+dm(last.valid_from)+" by "+esc(people[last.created_by]||"Rate & Scheme"):"No change saved yet")+(f==="oms"?" · free bottles shown as ₹ per case":"")+'</small></div>'+
+      '<div class="spgrid"><div class="spchart">'+chart(series,today,fmt)+'<small>'+(last?"Latest "+(f==="landing"?"entry":lab+" entry")+" "+dm(last.valid_from)+" by "+esc(people[last.created_by]||"ERP"):"No change saved yet")+(f==="oms"?" · free bottles shown as ₹ per case":"")+'</small></div>'+
       '<div class="spnow"><div class="nh">NOW · '+dm(today)+'</div>'+nowRows.map(([k,l,v])=>'<div class="nr'+(k===f?" on":"")+'"><i></i>'+l+'<b>'+v+'</b></div>').join("")+
       '<div class="nh" style="margin-top:6px">'+lab.toUpperCase()+' · '+rl.toUpperCase()+'</div><div class="nr"><i></i>Highest<b>'+fmt(ys.length?Math.max(...ys):null)+'</b></div><div class="nr"><i></i>Lowest<b>'+fmt(pastYs.length?Math.min(...pastYs):null)+'</b></div><div class="nr"><i></i>Changes<b>'+changes+'</b></div></div></div>'+
       periodTable(pack,days,today);
@@ -315,7 +315,7 @@
       const by=["gr","mrp","oms","mepd","roi","qps","wpl"].map(f=>p.x.o[f]&&p.x.o[f].t).filter(t=>t&&t.valid_from===p.from).sort((a,b)=>a.created_at<b.created_at?1:-1)[0];
       return '<tr class="'+(gap?"gap":"")+(p.from>today?" fut":"")+'"><td class="l pd" data-l="Dates"><b>'+md(p.from)+(p.to!==p.from?" – "+(p.to.slice(0,7)===p.from.slice(0,7)?Number(p.to.slice(8)):md(p.to)):"")+'</b><small>'+p.n+" day"+(p.n>1?"s":"")+(p.from>today?" · planned":"")+'</small></td>'+
         cell(p,prev,"gr",T.gr)+cell(p,prev,"oms",T.oms)+cell(p,prev,"mepd",T.mepd)+cell(p,prev,"qps",T.qps)+cell(p,prev,"wpl",T.wpl)+cell(p,prev,"roi",T.roi)+
-        '<td class="ld" data-l="Landing">'+(gap?'<span class="need">—</span>':money(p.x.L.J,2))+'</td><td class="l by" data-l="By">'+esc(by?(people[by.created_by]||(by.source==="rate_page"?"Rate & Scheme":"")):"")+'</td></tr>'}).reverse();
+        '<td class="ld" data-l="Landing">'+(gap?'<span class="need">—</span>':money(p.x.L.J,2))+'</td><td class="l by" data-l="By">'+esc(by?(people[by.created_by]||""):"")+'</td></tr>'}).reverse();
     return '<div class="spsec" style="margin:8px 0 4px">Periods <small>newest first · yellow = changed on that date</small></div><table class="sppt" data-cf-off><thead><tr><th class="l">DATES</th><th>GR</th><th>OMS</th><th>MEPD</th><th>QPS</th><th>WPL</th><th>ROI</th><th>LANDING</th><th class="l">BY</th></tr></thead><tbody>'+rows.join("")+'</tbody></table>';
   }
 
@@ -334,7 +334,6 @@
 .spi .sphist{padding:8px 0 12px}.spi .spgrid{grid-template-columns:minmax(0,1fr) 180px}
 .spi-r{border-top:1px solid #e1e4e7;padding:4px 0 6px}.spi-rr{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .spi-c{display:flex;flex-wrap:wrap;gap:6px}.spi-c span{background:#f4f6fa;border-radius:6px;padding:4px 9px;font-size:12.5px;color:#5d728c}.spi-c b{color:#102947;font-size:13.5px}
-.spi-fr{position:fixed;inset:0;z-index:4700;width:100%;height:100%;border:0;background:transparent}
 .spx{position:fixed;inset:0;z-index:4600;background:rgba(11,19,32,.45);display:flex;justify-content:flex-end}
 .spd{width:min(1040px,100%);height:100%;overflow:auto;background:#fff;box-shadow:-8px 0 30px rgba(0,0,0,.2);display:flex;flex-direction:column}
 .sph{position:sticky;top:0;z-index:2;background:#fff;display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #e1e4e7}
@@ -397,7 +396,7 @@
   /* ---------- "Price & Scheme" section of the Edit SKU form ---------- */
   function section(box,item){
     if(!box)return;box.innerHTML="";box.hidden=true;if(!on||!item)return;const pack=packOf(item);box.hidden=false;
-    if(!pack){box.innerHTML='<div class="spstrip"><span class="muted">This SKU is not in a rate pack yet, so it has no price to change. Link it from All Listings (Link rate pack) or Rate &amp; Scheme first.</span></div>';return}
+    if(!pack){box.innerHTML='<div class="spstrip"><span class="muted">This SKU is not in a rate pack yet, so it has no price to change. Link it from All Listings (Link rate pack) first.</span></div>';return}
     const sk=skusOf(pack),w=document.createElement("div");w.className="spi";
     w.innerHTML='<div class="spi-h"><span>Rate pack <b>'+esc(pack.pack_name)+'</b></span>'+(sk.length>1?'<span class="spi-sh">Shared: a change here changes <b>'+sk.length+' SKUs</b></span><small>'+sk.map(esc).join(" · ")+'</small>':'<span class="muted">only this SKU</span>')+'</div>'+
       '<div class="sps" id="spSum"></div><div class="spf" id="spForm"></div><div id="spStep"></div>'+
@@ -410,7 +409,7 @@
     // Enter in this section saves the price, not the whole SKU form.
     w.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();save()}});
   }
-  // Selling rates (list + grades): shown here, changed in the same Update rate popup as All Listings.
+  // Selling rates (list + grades): shown here, changed in the same popup as All Listings (listing-rates.js).
   async function drawSell(){
     const me=cur,pack=me.pack;
     const [s,r]=await Promise.all([db.from("lwb_rate_slabs").select("*").order("sort_no"),db.from("lwb_rate_slab_rates").select("pack_id,code,rate").eq("pack_id",pack.id)]);
@@ -423,18 +422,17 @@
   }
   async function openRates(){
     if(changed().length){await say("Save the price & scheme changes first, then change the selling rates.");return}
-    const me=cur,f=document.createElement("iframe");f.className="spi-fr";f.title="Update rate";f.setAttribute("allowtransparency","true");
-    f.src="rates.html?upd="+encodeURIComponent(me.pack.id)+"&embed=1#slab-rate";
-    const got=async e=>{
-      if(e.origin!==location.origin||e.source!==f.contentWindow||!e.data||!e.data.lwbEmbed)return;
-      window.removeEventListener("message",got);f.remove();
-      if(e.data.lwbEmbed!=="saved")return;
-      if(window.LWBEmbed&&LWBEmbed.touched)LWBEmbed.touched();
-      me.grades=null;await reload();if(cur===me&&me.root.isConnected){drawForm();drawHist();drawSell()}
-      if(window.ERPShell&&ERPShell.toast)ERPShell.toast("Selling rates saved.");
-      if(typeof window.LWBSkuPriceSaved==="function")window.LWBSkuPriceSaved();
-    };
-    window.addEventListener("message",got);(me.root.closest(".mp-modal")||document.body).appendChild(f);
+    const me=cur,id=me.pack.id,[s,r,ro]=await Promise.all([db.from("lwb_rate_slabs").select("*").order("sort_no"),db.from("lwb_rate_slab_rates").select("pack_id,code,rate").eq("pack_id",id),db.from("lwb_rate_slab_roi").select("pack_id,code").eq("pack_id",id)]);
+    if(cur!==me||!me.root.isConnected)return;
+    if(s.error||r.error||ro.error){await say("Rates could not be loaded. Try again.");return}
+    const calc=p=>landNow(nowVals(p),p);
+    LWBListingRates.open({db,anchor:el("spRates"),pack:me.pack,name:me.item.sku_name,category:me.item.category,slabs:s.data||[],own:Object.fromEntries((r.data||[]).map(x=>[x.code,x.rate])),
+      roi:roiFor(me.pack.roi),roiCodes:new Set((ro.data||[]).map(x=>x.code)),canRoi:admin,calc,
+      saved:async()=>{
+        if(window.LWBEmbed&&LWBEmbed.touched)LWBEmbed.touched();   // All Listings reloads when this popup closes
+        me.grades=null;await reload();if(cur===me&&me.root.isConnected){drawForm();drawHist();drawSell()}
+        if(typeof window.LWBSkuPriceSaved==="function")window.LWBSkuPriceSaved();
+      }});
   }
   const pending=()=>!!(cur&&cur.inline&&cur.root.isConnected&&changed().length);
   window.LWBSkuPrice={init,button,open,section,pending,save,get on(){return on}};

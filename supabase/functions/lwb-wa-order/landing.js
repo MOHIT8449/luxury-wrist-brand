@@ -1,5 +1,5 @@
 // "Landing Rate" card for the staff WhatsApp menu (Mohit, 16 Dec 2026). Pure (no network), tested with node.
-// Same formula as the Rate List page (rates.html calcLanding = CC PO Maker LANDING sheet):
+// Same formula as All Listings (listings.html calcLanding = CC PO Maker LANDING sheet):
 //   E = GR x MEPD% (today's MEPD scheme of the pack's SKU categories, else the pack's MEPD %, else the default)
 //   with free bottles: margin at Base = (Base - (GR - E - QPS - GR/case x free)) / (1 + free/case),
 //                      OMS = GR/case x free - margin/case x free
@@ -101,13 +101,13 @@ export function landingSvg(rows, today) {
 
 // Text version: the photo's caption, and the whole message if the photo cannot be made.
 export function landingCaption(rows, today) {
-  return "📋 *Today's Landing Rate* · " + dmy(today) + "\n" + rows.length + " packs · Coca-Cola Rate List\n_Full list: https://luxurywristbrand.com/rates.html_";
+  return "📋 *Today's Landing Rate* · " + dmy(today) + "\n" + rows.length + " packs · Coca-Cola Rate List\n_Full list: https://luxurywristbrand.com/listings.html_";
 }
 export function landingText(rows, today) {
   const L = ["📋 *Today's Landing Rate* · " + dmy(today), "_Pack — Landing (Base · Margin)_", ""];
   rows.forEach((r, i) => L.push((i + 1) + ". " + r.pack + (r.scheme ? " *" : "") + " — *" + num(r.landing) + "*" +
     (r.base ? " (" + num(r.base) + " · " + (r.margin < 0 ? "🔴 " : "") + num(r.margin) + ")" : "")));
   if (rows.some((r) => r.scheme)) L.push("", "_* MEPD scheme of today applied_");
-  L.push("", "_Full list: https://luxurywristbrand.com/rates.html_");
+  L.push("", "_Full list: https://luxurywristbrand.com/listings.html_");
   return L.join("\n").slice(0, 4000);
 }

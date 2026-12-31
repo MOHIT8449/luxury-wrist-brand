@@ -295,7 +295,7 @@
   [/^ORDER_DELAY_DELIVERY$/,["warehouse-orders.html?late=delivery"]],
   [/^ORDER_DELAY_APPROVAL$/,["warehouse-orders.html?late=approval"]],
   [/^RATE_APPROVAL$/,["warehouse-orders.html?rate={o}"]],
-  [/^RATE_ASK(_INFO)?$/,["approvals.html#rateask","party-rates.html#asks"]],
+  [/^RATE_ASK(_INFO)?$/,["approvals.html#rateask"]],
   [/^BILL_CHANGE_/,["party-billing.html?tab=chg&change={o}"]],
   [/^RATE_APPROVED$/,["warehouse-orders.html?order={o}","my-sales.html#orders"]],
   [/^PO_RATE_APPROVAL$/,["warehouse-orders.html?rate={o}"]],
