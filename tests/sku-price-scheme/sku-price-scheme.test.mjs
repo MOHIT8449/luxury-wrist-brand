@@ -135,3 +135,14 @@ test("Rate & Scheme > Landing: without ROI, With ROI columns on a switch; Save a
   assert.deepEqual(h.errs,[]);await h.close();
   h=await ratesPage({edit:T=>{T.user_profiles[0].role="manager"},wait:"#box tbody tr"});assert.doesNotMatch(await h.p.locator("#box").innerText(),/With ROI/i);await h.close();
 });
+
+test("Rate card: a party's old ROI counts only on a pack that has ROI, and its line keeps the table layout",{skip},async()=>{
+  const t=tables();t.lwb_rate_packs[1].roi=5;const L=(item,rate,o)=>({item,item_key:item,rate,roi:5,offer_no:o});
+  t.rpc={lwb_rate_card_packs:[{pack:"WATER 1L",skus:["1L WATER"]},{pack:"CSD 250ML",skus:["250ML ORANGE","250ML LEMON"]}],lwb_party_rate_last:[L("WATER 1L",93,"O1"),L("CSD 250ML",185,"O2")]};
+  const h=await page(b,s.url,t),p=h.p;await p.goto(s.url+"/order-entry.html");await p.waitForFunction(()=>window.openRateCard&&landingBySku);await p.waitForTimeout(1500);
+  const r=await p.evaluate(async()=>{const T=window.top.__T;selectedParty={customer_name:"TEST PARTY"};rateSettings=T.lwb_rate_settings[0];
+    landingBySku=new Map(T.lwb_rate_pack_skus.map(k=>[k.sku_key,T.lwb_rate_packs.find(z=>z.id===k.pack_id)]));
+    offerRates=new Map([["1L WATER",{rate:93,offer_no:"O1",item:"WATER 1L"}],["250ML ORANGE",{rate:185,offer_no:"O2",item:"CSD 250ML"}]]);
+    await openRateCard();return [...document.querySelectorAll(".rc-t tbody tr[data-i]")].map(e=>({roi:/ROI/.test(e.innerText),row:getComputedStyle(e).display,full:e.offsetWidth===e.closest("table").offsetWidth}))});
+  assert.deepEqual(r,[{roi:false,row:"table-row",full:true},{roi:true,row:"table-row",full:true}]);
+  assert.deepEqual(await p.evaluate(()=>[rateCardRoiFor("1L WATER"),rateCardRoiFor("250ML ORANGE")]),[0,5]);await h.close()});

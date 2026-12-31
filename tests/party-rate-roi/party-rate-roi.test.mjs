@@ -105,3 +105,19 @@ test('PO list: orders on an ROI offer line are found; others and non-editors get
   assert.deepEqual(r.map(x=>[x.id,Number(x.cases),Number(x.amount)]),[[a,12,60]]);
   assert.deepEqual((await run('sales','select public.lwb_party_roi_orders($1) r',[[a]])).rows[0].r,[]);
 });
+
+// Mohit, 31 Dec 2026: ROI only on a pack that has its own ROI; old marks on other packs do not count from that day.
+test('old ROI marks count only on a pack that has ROI; older orders stay as they were', async()=>{
+  await db.exec(`alter table lwb_rate_packs add column if not exists roi numeric; alter table orders add column if not exists created_by uuid;
+    alter table lwb_party_rate_offer_lines add column if not exists grade_code text, add column if not exists diff numeric; alter table lwb_party_rate_offers add column if not exists ask_item text;
+    create or replace function public.lwb_admin_po_blind() returns boolean language sql as 'select false'; create or replace function public.lwb_admin_po_makers() returns uuid[] language sql as $$ select '{}'::uuid[] $$;`);
+  const s=await read('lwb_roi_party_lines_setup.sql');await db.exec(s);await db.exec(s);
+  const roi=v=>db.query('update lwb_rate_packs set roi=$2 where id=$1',[pk,v]),po=async id=>(await run('head','select public.lwb_party_roi_orders($1) r',[[id]])).rows[0].r.length;
+  const party=async()=>(await run('head','select public.lwb_pack_party_rates($1) r',[[pk]])).rows[0].r.filter(x=>/kanha/i.test(x.party)).map(x=>x.roi);
+  const at=async d=>{const o=await order('Kanha',[['Thums Up 250ml',12,395]]);await db.query('update orders set order_date=$2 where id=$1',[o,d]);return o};
+  await db.exec("update lwb_party_rate_offers set valid_from='2026-01-01'");
+  const old=await at('2026-12-20T06:00:00Z'),now=await at('2027-01-05T06:00:00Z');
+  await db.exec("update lwb_party_rate_offers set valid_to='2027-12-31' where offer_type='DATED'");
+  await roi(null);assert.deepEqual(await party(),[null]);assert.deepEqual([await po(old),await po(now)],[1,0]);
+  await roi(5);assert.deepEqual(await party(),[5]);assert.deepEqual([await po(old),await po(now)],[1,1]);
+  await assert.rejects(run('sales','select public.lwb_pack_party_rates($1) r',[[pk]]),/Only Admin/)});

@@ -89,8 +89,8 @@ tr.rc-sel td{background:#f2f7ff!important}
 tr.rc-ch td{background:#fffaeb!important}
 tr.rc-ch .rc-in{border-color:#d97706;color:#b45309}
 @keyframes rcBlink{0%,100%{background:#fdecec}50%{background:#f6c4c4}}
-tr.rc-roi td{background:#fdf1f1;animation:rcBlink 1.1s ease-in-out 3}
-tr.rc-roi td:first-child{box-shadow:inset 3px 0 0 var(--rc-red)}
+tr.rc-ru td{background:#fdf1f1;animation:rcBlink 1.1s ease-in-out 3}
+tr.rc-ru td:first-child{box-shadow:inset 3px 0 0 var(--rc-red)}
 .rc-roib{display:inline-block;margin:4px 0 0;height:22px;padding:0 8px;border-radius:4px;border:1px dashed var(--rc-red);background:#fff;color:var(--rc-red);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}.rc-roib.on{background:var(--rc-red);color:#fff;border-style:solid}
 .rc-roitag{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:4px;background:#fdecec;color:var(--rc-red);font-size:10.5px;font-weight:700;white-space:nowrap}
 .rc-l{color:var(--rc-mute);white-space:nowrap;font-size:13px}
@@ -263,9 +263,10 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
         else if(std != null){ rate = std; src = "Rate list"; }
       }
     }
-    // ROI already passed on: the offer in use has its line marked "ROI rate" on the Party Rate Offer page.
+    // ROI already passed on: the offer in use has its line marked "ROI rate". It counts only while the pack itself has ROI (All Listings
+    // > calculator): old ₹5 marks from the days of ROI on every category do not count (Mohit, 31 Dec 2026).
     const rl = offer && src.startsWith("Offer") ? (roiLines.get(rk(offer.item)) || roiLines.get(rk(p.pack))) : null;
-    var roiUsed = rl && number(rl.roi) > 0 && (!rl.offer_no || rl.offer_no === offer.offer_no) ? number(rl.roi) : 0;
+    var roiUsed = rl && number(rl.roi) > 0 && (!rl.offer_no || rl.offer_no === offer.offer_no) ? Math.min(number(rl.roi), Math.max(0, ...p.skus.map(k => roiOf(landingBySku.get(k))))) : 0;
     return {key, rate, src, hi, base, baseLbl, roiUsed};
   }
   // ROI ₹ per case used for "With ROI": only the ROI typed on the pack itself (All Listings > calculator, or Edit SKU). The company
@@ -365,7 +366,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
         const roU = ed ? ru : L.roiUsed;
         const tag = roU ? '<span class="rc-roitag">' + (admin() ? "ROI ₹" + nf(roU) + " used" : "Special rate") + "</span>" : "";
         const ask = askOf(p), skuAdd = addSku(p), ps = stOf(p);
-        const cls = [ed ? "rc-ch" : "", roU ? "rc-roi" : "", sel.has(i) ? "rc-sel" : ""].filter(Boolean).join(" ");
+        const cls = [ed ? "rc-ch" : "", roU ? "rc-ru" : "", sel.has(i) ? "rc-sel" : ""].filter(Boolean).join(" ");
         const pend = ask && ask.status === "PENDING" && PS && PS.isHead() ? '<div class="rc-pa">Party asks ₹' + nf(ask.asked) + (ask.by ? " · " + esc(ask.by) : "") +
           ' <button type="button" class="g" data-ask="' + ask.id + '" data-act="GIVE">Give</button><button type="button" data-ask="' + ask.id + '" data-act="COUNTER">Counter</button><button type="button" class="x" data-ask="' + ask.id + '" data-act="REJECT" aria-label="Reject">✕</button></div>' : "";
         const aw = askEdits.has(i) ? askEdits.get(i) : "";

@@ -1,5 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Old ROI marks of party rates (31 Dec 2026)
+
+- Party rates saved with ROI ₹5 in the days of ROI on every category count it only while the pack has its own ROI: Rate card and order lines (`rate-card.js` `line()`), grade step (`lwb_pack_party_rates`), PO List mark for orders from 31 Dec 2026 (`lwb_party_roi_orders`). SQL: `lwb_roi_party_lines_setup.sql`. Saved lines and old orders are not changed.
+- The Rate card line with ROI used the class of the With ROI button (`rc-roi`, inline-flex) and broke out of the table; it is `rc-ru` now.
+- Still on the old rule: the Party Rate Offer page and its ROI report.
+
 ## ROI only on the listings that have it, Rate list without the ROI switch (31 Dec 2026)
 
 - Mohit: the company used to give ROI on every case of every category; now only on some packs. ROI counts only on a listing where it is typed.
