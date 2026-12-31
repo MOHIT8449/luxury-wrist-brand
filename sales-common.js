@@ -47,7 +47,7 @@
   async function orders(from,to,sel){
     const next=isoDay(new Date(Date.parse(to+"T12:00:00+05:30")+864e5)),out=[];
     for(let page=0;page<50;page++){
-      const r=await client.from("orders").select(sel||"id,order_no,order_date,created_at,customer_name,sales_person,status,total_qty,total_amount,created_by")
+      const r=await client.from("orders").select(sel||"id,order_no,order_date,created_at,customer_name,sales_person,transportation,status,total_qty,total_amount,created_by")
         .gte("order_date",from+"T00:00:00+05:30").lt("order_date",next+"T00:00:00+05:30").order("order_date").range(page*1000,page*1000+999);
       if(r.error)throw r.error;
       out.push(...(r.data||[]));if((r.data||[]).length<1000)break;

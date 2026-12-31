@@ -192,7 +192,7 @@
     const TYPES={
       COMPANY_IN:{l:"Received from Company",short:"From Company",cls:"in",ref:"Purchase Bill No."},
       COMPANY_OUT:{l:"Returned to Company",short:"To Company",cls:"out",ref:"LR No."},
-      PARTY_OUT:{l:"Given to Party (Direct Dispatch)",short:"Given to Party",cls:"p-out",ref:"Bill / Order No."},
+      PARTY_OUT:{l:"Given to Party (Direct Vehicle)",short:"Given to Party",cls:"p-out",ref:"Bill / Order No."},
       PARTY_IN:{l:"Returned by Party",short:"Returned by Party",cls:"p-in",ref:"Ref No."}
     };
     const OPENING="OPENING BALANCE";
@@ -286,7 +286,7 @@
         '<div class="erp-card-body" style="padding:16px"><div class="sp-grid">'+
         '<div class="wide"><label for="fType">Entry Type *</label><select id="fType">'+Object.entries(TYPES).map(([k,v])=>'<option value="'+k+'"'+(k===t?" selected":"")+">"+esc(v.l)+"</option>").join("")+"</select></div>"+
         '<div><label for="fDate">Date *</label><input id="fDate" type="date" value="'+today()+'"></div>'+
-        '<div id="orderBox"><label for="fOrder">Direct Dispatch Order</label><select id="fOrder"><option value="">— Select order (optional) —</option>'+
+        '<div id="orderBox"><label for="fOrder">Direct Vehicle Order</label><select id="fOrder"><option value="">— Select order (optional) —</option>'+
           dvOrders.map(o=>'<option value="'+o.id+'">'+esc(o.order_no+" · "+o.customer_name+" · "+dmy(String(o.order_date).slice(0,10)))+"</option>").join("")+"</select></div>"+
         '<div class="wide" id="partyBox"><label for="fParty">Party *</label><input id="fParty" list="partyList" placeholder="Type to search parties"><datalist id="partyList">'+
           [...new Set(customers.concat(partyTotals().map(x=>x.name)))].map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist><small class="sp-hint" id="partyInfo"></small></div>'+
@@ -829,7 +829,7 @@
       const line=(l,a)=>"<tr><td>"+l+'</td><td class="n">'+num(a[0])+'</td><td class="n">'+num(a[1])+"</td></tr>";
       return docHead("Sheet & Pallet Statement")+
         '<h3>Company</h3><table class="grid"><thead><tr><th></th><th class="n">Pallets</th><th class="n">Sheets</th></tr></thead><tbody>'+line("Received from company",t.ci)+line("Returned to company",t.co)+'</tbody><tfoot>'+line("Balance due to company",t.due)+"</tfoot></table>"+
-        '<h3>Market (direct dispatch parties)</h3><table class="grid"><thead><tr><th></th><th class="n">Pallets</th><th class="n">Sheets</th></tr></thead><tbody>'+line("Given to parties",t.po)+line("Returned by parties",t.pi)+'</tbody><tfoot>'+line("Pending in market",t.market)+"</tfoot></table>"+
+        '<h3>Market (direct vehicle parties)</h3><table class="grid"><thead><tr><th></th><th class="n">Pallets</th><th class="n">Sheets</th></tr></thead><tbody>'+line("Given to parties",t.po)+line("Returned by parties",t.pi)+'</tbody><tfoot>'+line("Pending in market",t.market)+"</tfoot></table>"+
         '<h3>In warehouse (calculated)</h3><table class="grid"><tbody>'+line("Balance due to company − pending in market",t.hand)+"</tbody></table>"+
         '<h3>Party-wise pending</h3><table class="grid"><thead><tr><th>#</th><th>Party</th><th class="n">Given P / S</th><th class="n">Returned P / S</th><th class="n">Pending Pallets</th><th class="n">Pending Sheets</th></tr></thead><tbody>'+
         (list.map((x,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(x.name)+'</td><td class="n">'+num(x.g[0])+" / "+num(x.g[1])+'</td><td class="n">'+num(x.r[0])+" / "+num(x.r[1])+'</td><td class="n"><b>'+num(x.p[0])+'</b></td><td class="n"><b>'+num(x.p[1])+"</b></td></tr>").join("")||'<tr><td colspan="6">No party has a pending balance.</td></tr>')+
