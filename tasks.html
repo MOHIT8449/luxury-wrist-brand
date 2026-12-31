@@ -577,7 +577,7 @@
       if(!gm){if(!gmBusy){gmBusy=true;client.from("lwb_rate_slabs").select("code,name,note,kind,active,sort_no").in("kind",["grade","focus"]).order("sort_no").then(({data,error})=>{
         gm=error?[]:(data||[]).filter(g=>g.active!==false&&(g.kind==="grade"||g.kind==="focus"));gm.forEach(g=>{if(!gmVal.has(g.code))gmVal.set(g.code,g.note||"")});gmBusy=false;render()})}
         return '<div class="tk-gm"><div class="tk-meta">Loading grades...</div></div>'}
-      if(!gm.length)return '<div class="tk-gm"><div class="tk-meta">No party grade found. Open Slab Rate.</div></div>';
+      if(!gm.length)return '<div class="tk-gm"><div class="tk-meta">No party grade found.</div></div>';
       const n=gm.filter(g=>String(gmVal.get(g.code)||"").trim()).length;
       return '<div class="tk-gm"><div class="tk-gm-h"><b>Grade meaning</b><span class="erp-badge '+(n===gm.length?"green":"amber")+'">'+n+' / '+gm.length+' filled</span></div>'+
         gm.map(g=>'<label class="tk-gm-r"><b>'+esc(g.kind==="focus"?"FOCUS":g.name)+'</b><input data-gmc="'+esc(g.code)+'" maxlength="200" value="'+esc(gmVal.get(g.code)||"")+'" placeholder="e.g. Self pickup, 3 ton and more" autocomplete="off"></label>').join("")+
