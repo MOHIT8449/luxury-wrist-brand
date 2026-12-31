@@ -6,7 +6,7 @@
    LWBSkuPrice.init(db) once, then LWBSkuPrice.button(td, skuRow) in each SKU row. */
 (function(){
   "use strict";
-  let db=null,on=false,packs=new Map(),links=new Map(),terms=[],people={},schemes=[],allSkus=()=>[],S={mepd_pct:0},admin=false,cur=null,roiOn=false;
+  let db=null,on=false,packs=new Map(),links=new Map(),terms=[],people={},schemes=[],allSkus=()=>[],S={mepd_pct:0},admin=false,cur=null;
   const FIELDS=[["landing","Landing"],["gr","GR"],["oms","OMS"],["mepd","MEPD"],["qps","QPS"],["wpl","WPL"],["roi","ROI"],["mrp","MRP"]];
   const RANGES=[["week","Week",7],["month","Month",30],["3m","3 Months",91],["year","Year",365],["all","All",0]];
   const n=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
@@ -35,7 +35,7 @@
   async function reload(){const id=cur&&cur.pack.id;await init(db);if(id&&cur){cur.pack=packs.get(id);}}
 
   // Same landing as All Listings (calcLanding): free bottles are worth the bottle landing.
-  // Always without ROI (Mohit, 23 Dec 2026): the company gives ROI only when it is used on a party, so it comes off there, once.
+  // Always without ROI: the ROI typed on a pack is counted once, in the margin of its rates (Mohit, 31 Dec 2026).
   const BTL_FROM="2026-12-31";   // from this day a free bottle is worth the bottle rate less ₹1 (Mohit); older days keep the old sum
   function landing(v,pack,day){
     const C=n(pack.case_config),D=n(v.gr),H=n(v.qps)+n(v.wpl),E=D*n(v.mepd==null?S.mepd_pct:v.mepd)/100;
@@ -135,7 +135,7 @@
       '<div class="spcalc" id="spCalc"></div>'+
       '<div class="spsec">MEPD · ROI · QPS</div>'+
       row("mepd","MEPD %",v.mepd,"%",{to:true,ph:"main "+trim(S.mepd_pct),now:"Now <b>"+(v.mepd==null?"main "+pct(S.mepd_pct):pct(v.mepd))+"</b> "+since(pid,"mepd")+end("mepd")+(sch?' <b class="spend">category scheme '+pct(sch.mepd_pct)+' till '+dm(sch.valid_to)+' wins</b>':"")})+
-      row("roi","ROI / case",v.roi,"₹",{ph:"no ROI",now:"Now <b>"+(n(v.roi)?money(v.roi):"no ROI")+"</b> "+since(pid,"roi")+" · used only on a party / grade marked ROI · 0 = none"})+
+      row("roi","ROI / case",v.roi,"₹",{ph:"no ROI",now:"Now <b>"+(n(v.roi)?money(v.roi):"no ROI")+"</b> "+since(pid,"roi")+" · counted in every margin of this pack · 0 = none"})+
       row("qps","QPS / case",v.qps||"","₹",{to:true,ph:"0",now:"Now <b>"+(n(v.qps)?money(v.qps):"no QPS")+"</b> "+(n(v.qps)?since(pid,"qps"):"")})+
       row("wpl","WPL / case",v.wpl||"","₹",{to:true,ph:"0",now:"Now <b>"+(n(v.wpl)?money(v.wpl):"no WPL")+"</b> "+(n(v.wpl)?since(pid,"wpl"):"")})+
       '<div class="spr"><label for="spNote">Note</label><input id="spNote" maxlength="200" placeholder="Circular no. / who informed (optional)" class="spnote"></div>'+
@@ -144,7 +144,6 @@
     f.oninput=e=>{const r=e.target.closest(".spr");if(r&&r.dataset.f)sum()};
     f.querySelector("#spMode").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;if(b.dataset.m!==cur.mode){cur.mode=b.dataset.m;const o=nowVals(cur.pack);el("sp_oms").value=o.mode===cur.mode?o.oms??"":""}modeUi();sum()});
     modeUi();sum();
-    el("spSum").onchange=e=>{if(e.target.id==="spRoi"){roiOn=e.target.checked;sum();el("spRoi").focus()}};
   }
   const el=id=>cur&&cur.root?cur.root.querySelector("#"+id):null;   // only one form is on the page at a time
   function modeUi(){
@@ -179,18 +178,18 @@
     cur.root.querySelectorAll(".spr[data-f]").forEach(r=>r.classList.toggle("chg",ch.includes(r.dataset.f)));
   }
   const sg=m=>(m>0?"+":"")+money(m,2).replace("₹-","−₹");
-  // Admin: landing without and with ROI, and the difference, with an ON / OFF switch. A view only; nothing is saved.
+  // Admin: landing after ROI, only on a pack that has ROI.
   function roiBox(L,nv,pack,P){
     if(!admin)return "";const r=roiFor(nv.roi);
-    return LWBLandingList.roiBox({id:"spRoi",land:L.J,roi:r,on:roiOn,mg:P?L.mg(P):null});
+    return LWBLandingList.roiBox({land:L.J,roi:r,mg:P?L.mg(P):null});
   }
   /* Grade rates step (grade-step.js): opens right below as soon as a typed value changes the landing. */
   async function loadGrades(me){
-    const id=me.pack.id,[s,r,ro,pr]=await Promise.all([db.from("lwb_rate_slabs").select("*").order("sort_no"),db.from("lwb_rate_slab_rates").select("pack_id,code,rate").eq("pack_id",id),
-      db.from("lwb_rate_slab_roi").select("pack_id,code").eq("pack_id",id),db.rpc("lwb_pack_party_rates",{p_packs:[id]})]);
+    const id=me.pack.id,[s,r,pr]=await Promise.all([db.from("lwb_rate_slabs").select("*").order("sort_no"),db.from("lwb_rate_slab_rates").select("pack_id,code,rate").eq("pack_id",id),
+      db.rpc("lwb_pack_party_rates",{p_packs:[id]})]);
     if(s.error||r.error)return {error:true};
-    const own=new Map((r.data||[]).map(x=>[x.code,x.rate])),tick=new Set((ro.data||[]).map(x=>x.code));
-    return {parties:pr.error?[]:(pr.data||[]),list:(s.data||[]).filter(x=>x.active!==false&&!x.is_base&&(x.kind==="grade"||x.kind==="focus")).map(x=>({code:x.code,name:x.name,rate:own.has(x.code)?Number(own.get(x.code)):null,tick:tick.has(x.code)}))};
+    const own=new Map((r.data||[]).map(x=>[x.code,x.rate]));
+    return {parties:pr.error?[]:(pr.data||[]).map(x=>({...x,roi:0})),list:(s.data||[]).filter(x=>x.active!==false&&!x.is_base&&(x.kind==="grade"||x.kind==="focus")).map(x=>({code:x.code,name:x.name,rate:own.has(x.code)?Number(own.get(x.code)):null}))};
   }
   async function drawStep(old,L,ch){
     const me=cur,box=el("spStep");if(!box||!window.LWBGradeStep)return;
@@ -202,9 +201,9 @@
     // Typed again while the grades were loading: draw today's figures.
     const v=nowVals(me.pack),nv=formVals(),a=landNow(v,me.pack),b=landNow(nv,me.pack);
     if(a.J===b.J||g.error||!g.list.length){me.step.draw({packs:[]});return}
-    const from=changed().map(f=>el("sp_"+f+"_from").value).filter(d=>d>me.today).sort()[0],roi=roiFor(nv.roi);
+    const from=changed().map(f=>el("sp_"+f+"_from").value).filter(d=>d>me.today).sort()[0],ro=x=>admin?roiFor(x.roi):0;   // the ROI of the pack is inside both margins
     me.step.draw({later:from?"Grade rates have no start date: a grade rate changed here is used from today, not from "+dm(from)+".":"",
-      packs:[{id:me.pack.id,name:me.pack.pack_name,before:a.J,after:b.J,mg0:a.mg,mg1:b.mg,parties:g.parties,grades:g.list.map(x=>({code:x.code,name:x.name,rate:x.rate,roi:x.tick?roi:0}))}]});
+      packs:[{id:me.pack.id,name:me.pack.pack_name,before:a.J,after:b.J,mg0:x=>a.mg(x)+ro(v),mg1:x=>b.mg(x)+ro(nv),parties:g.parties,grades:g.list.map(x=>({code:x.code,name:x.name,rate:x.rate,roi:0}))}]});
   }
   const LBL={gr:"GR",mrp:"MRP",oms:"OMS",mepd:"MEPD",roi:"ROI",qps:"QPS",wpl:"WPL"};
   const valTxt=(f,v,mode)=>f==="oms"&&mode==="bottles"?trim(v)+" free bottle"+(n(v)===1?"":"s"):f==="mepd"?pct(v):money(v);
@@ -422,12 +421,12 @@
   }
   async function openRates(){
     if(changed().length){await say("Save the price & scheme changes first, then change the selling rates.");return}
-    const me=cur,id=me.pack.id,[s,r,ro]=await Promise.all([db.from("lwb_rate_slabs").select("*").order("sort_no"),db.from("lwb_rate_slab_rates").select("pack_id,code,rate").eq("pack_id",id),db.from("lwb_rate_slab_roi").select("pack_id,code").eq("pack_id",id)]);
+    const me=cur,id=me.pack.id,[s,r]=await Promise.all([db.from("lwb_rate_slabs").select("*").order("sort_no"),db.from("lwb_rate_slab_rates").select("pack_id,code,rate").eq("pack_id",id)]);
     if(cur!==me||!me.root.isConnected)return;
-    if(s.error||r.error||ro.error){await say("Rates could not be loaded. Try again.");return}
+    if(s.error||r.error){await say("Rates could not be loaded. Try again.");return}
     const calc=p=>landNow(nowVals(p),p);
     LWBListingRates.open({db,anchor:el("spRates"),pack:me.pack,name:me.item.sku_name,category:me.item.category,slabs:s.data||[],own:Object.fromEntries((r.data||[]).map(x=>[x.code,x.rate])),
-      roi:roiFor(me.pack.roi),roiCodes:new Set((ro.data||[]).map(x=>x.code)),canRoi:admin,calc,
+      roi:admin?roiFor(me.pack.roi):0,calc,
       saved:async()=>{
         if(window.LWBEmbed&&LWBEmbed.touched)LWBEmbed.touched();   // All Listings reloads when this popup closes
         me.grades=null;await reload();if(cur===me&&me.root.isConnected){drawForm();drawHist();drawSell()}

@@ -97,11 +97,11 @@ test("no rate pack = a note; a new SKU has no such tab; no sideways scroll on a 
   assert.deepEqual(await p.f.evaluate(()=>["#spSkuPrice","#spForm","#spHist"].filter(q=>{const e=document.querySelector(q);return e.scrollWidth>e.clientWidth+1})),[]);await p.close();
 });
 
-test("With ROI switch: both landings and what ROI saves; Sales Head sees no With ROI",{skip},async()=>{
+test("pack with ROI: landing after ROI, no switch; Sales Head sees no ROI box",{skip},async()=>{
   const h=await open("w1",{edit:T=>{T.lwb_rate_packs[0].roi=5}});
-  assert.match(await h.text(".lroi"),/Without ROI\s+₹90[\s\S]*With ROI\s+₹85[\s\S]*ROI saves\s+₹5/);
-  assert.equal(await h.f.locator("#spRoi").isChecked(),false);await h.click("#spRoi");assert.equal(await h.f.locator("#spRoi").isChecked(),true);
-  assert.match(await h.text(".lroi .on"),/With ROI\s+₹85/);assert.deepEqual(await h.writes(),[]);assert.deepEqual(h.errs,[]);await h.close();
+  assert.match(await h.text(".lroi"),/ROI\s+− ₹5\.00\s+Landing after ROI\s+₹85\.00\s+Margin on list rate\s+\+₹10\.00/);
+  assert.equal(await h.f.locator("#spRoi").count(),0);
+  assert.deepEqual(await h.writes(),[]);assert.deepEqual(h.errs,[]);await h.close();
   const m=await open("w1",{edit:T=>{T.user_profiles[0].role="manager"}});
   assert.match(await m.text("#spSum"),/₹90\.00/);assert.equal(await m.f.locator(".lroi,#spRoi").count(),0);assert.doesNotMatch(await m.p.locator("#tbl").innerText(),/With ROI/);await m.close();
 });

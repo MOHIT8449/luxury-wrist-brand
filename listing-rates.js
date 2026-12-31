@@ -1,8 +1,9 @@
 /* LUXURY WRIST BRAND ERP — selling rates of one pack: list rate, grade rates and the price history (Mohit, 31 Dec 2026).
-   The order size rates (party / transport / weight rules of parties without a grade) are not shown here since the same day.
+   The old rates by party / transport / weight are switched off (lwb_grade_rates_only_setup.sql).
    Used by All Listings (A / B button) and Edit SKU ("Change rates"), in the place of the old Rate & Scheme page.
-   LWBListingRates.open({db, anchor, pack, name, category, slabs, own, roi, roiCodes, canRoi, calc, saved})
-     slabs: rows of lwb_rate_slabs; own: {code: rate}; roi: ROI ₹ of the pack; roiCodes: Set of grades that get it;
+   LWBListingRates.open({db, anchor, pack, name, category, slabs, own, roi, calc, saved})
+     slabs: rows of lwb_rate_slabs; own: {code: rate}; roi: ROI ₹ typed on the pack (0 = none, or not shown to this user);
+     it counts in the margin of every rate of this pack and nowhere else (no ROI mark per grade since 31 Dec 2026, Mohit);
      calc(pack) -> {J: landing, mg(rate) -> margin, rt(margin) -> rate}; saved(result) runs after a save. */
 (function(root){
   "use strict";
@@ -21,20 +22,18 @@
   }
   function open(o){
     const {pack,slabs}=o,c=o.calc(pack),roi=n(o.roi),base=slabs.find(x=>x.is_base)||{code:"s3"},own=x=>{const v=o.own[x.code];return v==null||v===""?null:+v};
-    const ticks=o.roiCodes||new Set();
-    return root.LWBListingCalculator.openGrades({anchor:o.anchor,name:o.name,category:o.category,pack:pack.pack_name+" · "+n(pack.case_config)+" / CS",roi,canRoi:!!o.canRoi,
-      list:{code:base.code,note:base.name||"",rate:n(pack.slab3_rate)},
-      grades:slabs.filter(x=>on(x)&&!x.is_base&&kind(x)!=="rule").map(x=>({code:x.code,name:x.name,rate:own(x),roi:roi>0&&ticks.has(x.code)})),
+    return root.LWBListingCalculator.openGrades({anchor:o.anchor,name:o.name,category:o.category,pack:pack.pack_name+" · "+n(pack.case_config)+" / CS",roi,
+      list:{code:base.code,rate:n(pack.slab3_rate)},
+      grades:slabs.filter(x=>on(x)&&!x.is_base&&kind(x)!=="rule").map(x=>({code:x.code,name:x.name,rate:own(x)})),
       landing:list=>r2(o.calc({...pack,slab3_rate:list}).J),
-      toMargin:(rate,ro)=>r2(c.mg(rate)+(ro?roi:0)),toRate:(m,ro)=>c.rt(r2(m-(ro?roi:0))),history:()=>history(o.db,pack,slabs),
-      save:async({rates,roi:codes})=>{
+      toMargin:rate=>r2(c.mg(rate)+roi),toRate:m=>c.rt(r2(m-roi)),history:()=>history(o.db,pack,slabs),
+      save:async({rates})=>{
         const lines=rates.map(g=>[g.name,(g.old==null?"not set":rs(g.old))+" → "+rs(g.rate)]);
-        if(codes)lines.push(["Grades with ROI",slabs.filter(x=>codes.includes(x.code)).map(x=>x.name).join(", ")||"none"]);
         const ok=await root.LWBListingCalculator.review({title:"Save rates of "+pack.pack_name+"?",lines,note:"Used from today on every SKU of this pack. Old bills do not change."});
         if(!ok)return false;
-        const {data,error}=await o.db.rpc("lwb_listing_rates_save",{p_pack:pack.id,p_rates:rates.map(({code,old,rate})=>({code,old,rate})),p_roi:codes});
+        const {data,error}=await o.db.rpc("lwb_listing_rates_save",{p_pack:pack.id,p_rates:rates.map(({code,old,rate})=>({code,old,rate})),p_roi:null});
         if(error)throw Error(error.message||"Rates not saved.");
-        if(root.ERPShell&&root.ERPShell.toast)root.ERPShell.toast(rates.length?"Saved. "+rates.length+" rate"+(rates.length>1?"s":"")+" updated.":"Saved. ROI updated.","success");
+        if(root.ERPShell&&root.ERPShell.toast)root.ERPShell.toast("Saved. "+rates.length+" rate"+(rates.length>1?"s":"")+" updated.","success");
         await o.saved(data);return true;
       }});
   }

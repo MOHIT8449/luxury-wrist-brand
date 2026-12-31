@@ -125,3 +125,12 @@ test('party added for a new customer order gets grade C; an old party or a set g
  assert.deepEqual((await run(2,'-1 day',null)).slice(0,2),[null,[]]);
  assert.deepEqual((await run(3,'1 minute','s10')).slice(0,2),['s10',[]]);
 });
+// lwb_grade_rates_only_setup.sql (31 Dec 2026)
+test('rates by grade only: own grade at any weight; no grade = no Coca-Cola rate, other products keep the last one',async()=>{
+ const sql=await f('lwb_grade_rates_only_setup.sql'),web=sql.match(/DO \$web\$[\s\S]*?END \$web\$;/)[0];
+ await db.exec("update lwb_rate_slabs set min_kg=null");await db.exec(web);await db.exec(web);
+ for(const items of [small,big]){const q=await quote('9825011111',items);assert.equal(q.lines[0].rate,660);assert.equal(q.more,null);assert.equal((await sheet('9825011111',items)).rates['2.25L COKE'],660)}
+ await db.query("insert into order_items(order_id,sku_name,rate) values('30000000-0000-4000-8000-000000000001','CHARGE',150)");
+ const q=await quote('9825044444',[{sku:'250ML COKE',qty:5},{sku:'CHARGE',qty:2}]);assert.deepEqual(q.lines.map(l=>l.rate),[null,150]);
+ assert.deepEqual((await sheet('9825044444',[])).rates,{CHARGE:150});
+});

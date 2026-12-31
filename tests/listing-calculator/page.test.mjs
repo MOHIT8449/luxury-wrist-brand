@@ -48,9 +48,9 @@ for(const [n,w,h] of [['web',1440,900],['laptop',1100,800],['phone',390,844],['s
   await tap('[data-lsg="w1"]');await p.waitForSelector('.lsg-row');
   const val=q=>p.inputValue(q),row=i=>p.textContent('[data-lsg-row="'+i+'"] small');
   assert.equal(await val('[data-lsg-r="1"]'),'92');assert.equal(await val('[data-lsg-m="1"]'),'7');   // 92 - 90 + ROI 5
-  assert.equal(await val('[data-lsg-m="2"]'),'4');assert.equal(await p.isDisabled('.lsc-panel .lsc-apply'),true);
+  assert.equal(await val('[data-lsg-m="2"]'),'9');assert.equal(await p.isDisabled('.lsc-panel .lsc-apply'),true);
   await p.fill('[data-lsg-m="1"]','10');assert.equal(await val('[data-lsg-r="1"]'),'95');assert.equal(await row(1),'was ₹92');
-  await p.fill('[data-lsg-r="2"]','88');assert.equal(await val('[data-lsg-m="2"]'),'-2');assert.match(await p.textContent('.lsc-panel .lsc-error'),/Below the landing: List rate, A\./);
+  await p.fill('[data-lsg-r="2"]','83');assert.equal(await val('[data-lsg-m="2"]'),'-2');assert.match(await p.textContent('.lsc-panel .lsc-error'),/Below the landing: A\./);
   await p.fill('[data-lsg-r="2"]','0');assert.equal(await p.isDisabled('.lsc-panel .lsc-apply'),true);
   await p.fill('[data-lsg-r="2"]','96');await p.waitForTimeout(200);await shot('4-grades');
   const over=()=>p.evaluate(()=>{const q=document.querySelector('.lsc-panel'),r=q.getBoundingClientRect();return [document.documentElement.scrollWidth-innerWidth>0,r.left<0||r.right>innerWidth+1||r.bottom>innerHeight+1||r.top<0,[...q.querySelectorAll('.lsc-body:not([hidden])')].some(z=>z.scrollWidth>z.clientWidth)]});
@@ -76,7 +76,7 @@ for(const [n,w,h] of [['web',1440,900],['laptop',1100,800],['phone',390,844],['s
   const m=await val('[data-lsg-m="1"]');await p.fill('[data-lsg-m="1"]','1');await p.fill('[data-lsg-m="1"]',m);assert.equal(await val('[data-lsg-r="1"]'),'180');assert.equal(await p.isDisabled('.lsc-panel .lsc-apply'),true);
   await tap('[data-lsc="w1"]').catch(()=>{});assert.deepEqual(x.errs,[]);await x.close()});
 
-// List rate, ROI of a grade and a new pack: what only the old Rate & Scheme page could do (Mohit, 31 Dec 2026).
+// List rate, ROI of the pack and a new pack: what only the old Rate & Scheme page could do (Mohit, 31 Dec 2026).
 for(const [n,w,h] of [['web',1440,900],['phone',390,844],['small',360,640]])test('list rate, no order size rates, ROI: '+n,{skip},async()=>{
   const t=G();t.lwb_rate_slabs.push({code:'s1',name:'BELOW 3 TON',kind:'rule',is_base:false,active:true,sort_no:9},{code:'s5',name:'OFF SLAB',kind:'rule',is_base:false,active:false,sort_no:10});t.lwb_rate_slab_rates.push({pack_id:'P1',code:'s1',rate:99});
   const x=await page(b,s.url,t,{viewport:{width:w,height:h},deviceScaleFactor:process.env.SHOTS?2:1}),p=x.p;
@@ -85,16 +85,19 @@ for(const [n,w,h] of [['web',1440,900],['phone',390,844],['small',360,640]])test
   await p.goto(s.url+'/listings.html');await p.waitForSelector('[data-lsg="w1"]');await p.waitForTimeout(400);
   assert.equal((await x.calls()).filter(z=>z.rpc==='lwb_pack_limits_sync').length,1);   // landing kept for PO profit, once
   await tap('[data-lsg="w1"]');await p.waitForSelector('.lsg-row');
-  assert.deepEqual(await p.$$eval('.lsg-row b',L=>L.map(e=>e.textContent)),['List rate','A+','A']);assert.doesNotMatch(await p.textContent('.lsc-panel'),/order size|BELOW 3 TON/i);
-  await p.fill('[data-lsg-m="0"]','8');assert.equal(await p.inputValue('[data-lsg-r="0"]'),'98');
-  assert.deepEqual(await p.$$eval('.lsg-roi',L=>L.map(e=>e.getAttribute('aria-pressed'))),['true','false']);
-  await p.click('[data-lsg-roi="1"]');assert.equal(await p.inputValue('[data-lsg-m="1"]'),'2');await p.waitForTimeout(150);await shot('7-list-rate');
+  assert.deepEqual(await p.$$eval('.lsg-row b',L=>L.map(e=>e.textContent)),['List rate','A+','A']);assert.equal(await p.inputValue('[data-lsg-m="0"]'),'0');assert.doesNotMatch(await p.textContent('.lsc-panel'),/order size|BELOW 3 TON/i);
+  await p.fill('[data-lsg-m="0"]','13');assert.equal(await p.inputValue('[data-lsg-r="0"]'),'98');   // landing 90, ROI 5
+  assert.equal(await p.locator('.lsg-roi').count(),0);assert.deepEqual(await p.$$eval('[data-lsg-m]',L=>L.slice(1).map(e=>e.value)),['7','9']);   // ROI of the pack in every grade, no button
+  await p.waitForTimeout(150);await shot('7-list-rate');
   assert.deepEqual(await p.evaluate(()=>{const q=document.querySelector('.lsc-panel'),r=q.getBoundingClientRect(),z=q.querySelector('.lsc-body:not([hidden])');return [r.left<0||r.right>innerWidth+1||r.bottom>innerHeight+1||r.top<0,z.scrollWidth>z.clientWidth]}),[false,false]);
-  await p.click('.lsc-panel .lsc-apply');await p.waitForSelector('.lsc-sheet');assert.match(await p.textContent('.lsc-sheet dl'),/List rate₹85\.00 → ₹98\.00.*Grades with ROInone/);
+  await p.click('.lsc-panel .lsc-apply');await p.waitForSelector('.lsc-sheet');assert.match(await p.textContent('.lsc-sheet dl'),/List rate₹85\.00 → ₹98\.00/);
   await p.click('.lsc-sheet .lsc-apply');await p.waitForSelector('.lsc-panel',{state:'detached'});
-  assert.deepEqual((await x.calls()).filter(z=>z.rpc==='lwb_listing_rates_save').map(z=>z.a),[{p_pack:'P1',p_rates:[{code:'s3',old:85,rate:98}],p_roi:[]}]);
+  assert.deepEqual((await x.calls()).filter(z=>z.rpc==='lwb_listing_rates_save').map(z=>z.a),[{p_pack:'P1',p_rates:[{code:'s3',old:85,rate:98}],p_roi:null}]);
   // side panel of a SKU: list rate first, then grades, no order size rates
   await p.waitForTimeout(300);await p.locator('[data-open="w1"]').first().evaluate(e=>e.click());await p.waitForSelector('#drBox .ls-sl');const side=await p.textContent('#drBox .ls-sl');assert.match(side,/^List rate BASE.*GradesA\+.*A/);assert.doesNotMatch(side,/order size|BELOW 3 TON|3 & 4 TON/i);
+  assert.match(await p.textContent('#drBox .lroi'),/ROI− ₹5\.00Landing after ROI₹85\.00Margin on list rate\+₹13\.00/);assert.equal(await p.locator('#drBox input').count(),0);
+  await p.locator('[data-open="a1"]').first().evaluate(e=>e.click());await p.waitForFunction(()=>/ORANGE/.test(document.querySelector('#drBox').textContent));assert.doesNotMatch(await p.textContent('#drBox'),/ROI/);   // no ROI typed: the word is not there
+  await p.locator('[data-open="w1"]').first().evaluate(e=>e.click());await p.waitForFunction(()=>/1L WATER/.test(document.querySelector('#drBox').textContent));
   await p.locator('#drBox .ls-sl').scrollIntoViewIfNeeded();await p.waitForTimeout(300);await shot('7b-side-panel');await p.keyboard.press('Escape');await p.waitForTimeout(300);
   // free bottle pack: the landing follows the list rate
   await p.waitForTimeout(300);await tap('[data-lsg="a1"]');await p.waitForSelector('.lsg-row');const l0=await p.textContent('[data-lsg-land]');

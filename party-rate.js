@@ -274,7 +274,7 @@
         if(error){$("ptyList").innerHTML='<div class="pty-none">'+esc("Not loaded: "+errText(error))+"</div>";return}offers=data||[]}
       $("ptyList").innerHTML=offers.length?'<div class="pty-of">'+offers.map((x,i)=>{const live=x.state==="RUNNING"||x.state==="UPCOMING";
         return "<article><h4>"+esc(x.offer_no)+'<span class="pty-chip '+esc(x.state)+'">'+esc(STATES[x.state]||x.state)+"</span></h4><p>"+esc([valid(x.offer_type,x.valid_from||x.offer_date,x.valid_to),x.by?"by "+x.by:"",x.cancel_note?"Reason: "+x.cancel_note:""].filter(Boolean).join(" · "))+"</p><div>"+
-          x.lines.map(l=>esc(l.item)+" <b>₹"+rs(+l.rate)+"</b>").join(", ")+'</div><div class="pty-ib">'+'<button type="button" class="pty-btn" data-of="'+i+'" data-a="img">Images</button><button type="button" class="pty-btn" data-of="'+i+'" data-a="use">Use again</button>'+
+          x.lines.map(l=>esc(l.item)+" <b>₹"+rs(+l.rate)+"</b>"+(l.ended_at?" (ended)":"")).join(", ")+'</div><div class="pty-ib">'+'<button type="button" class="pty-btn" data-of="'+i+'" data-a="img">Images</button><button type="button" class="pty-btn" data-of="'+i+'" data-a="use">Use again</button>'+
           (live&&(o.canCancel||x.mine)?'<button type="button" class="pty-btn" data-of="'+i+'" data-a="cx">Cancel rate</button>':"")+"</div></article>"}).join("")+"</div>":'<div class="pty-none">No rate given to this party in the last year.</div>';
     }
     async function offerAct(x,a){

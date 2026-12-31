@@ -1,9 +1,15 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
-## Order size rates not shown in All Listings (31 Dec 2026)
+## Rates by party grade only (31 Dec 2026)
 
-- Mohit: the "By order size" part of the rates popup (Shree Jagdish Traders, Self pickup, Below 3 ton) is not needed. Removed from the popup (All Listings and Edit SKU), its price history and the side panel of a SKU, which shows List rate first and then the grades.
-- Screen only: the rule rows of `lwb_rate_slabs` and their rates are untouched, and New PO still picks them for a party without a grade. They do not follow a change of the list rate, and no page edits them any more.
+- Mohit: rates go by grade only, from 1 Jan 2027. The old rules (Shree Jagdish Traders, Self pickup, Below 3 ton) are off in `lwb_rate_slabs` and gone from the rates popup, its history, the side panel and New PO. The base row is LIST RATE without a weight. Nothing is deleted; `lwb_grade_rates_only_setup.sql` says how to undo it.
+- **Own grade on every order:** the weight / transport / pallet conditions of the grades are cleared, so New PO, `lwb_rate_grade_pick` (website / WhatsApp orders) and Party rate all give the party's own grade.
+- **A grade rate changes:** `lwb_party_offer_follow_grade` ends the running own rates (`lwb_party_rate_offer_lines.ended_at`) of the parties of that grade for that pack, fixed ones too. An offer with no line left is cancelled with "Ended: new grade rate". An own rate given after the change is used as before. "Given rates" shows "(ended)". The file itself ends no rate.
+- **Party without a grade:** no Coca-Cola rate in New PO (box empty and locked, PO not saved) and none on the website / WhatsApp order page. Admin and each Sales Head get one task `PARTY_GRADE_NEED` listing the parties (Coca-Cola brand, a Coca-Cola order in 60 days, or asked from New PO) and pick the grade inside it (`lwb_party_grade_need`, `lwb_party_grade_give`) or next to the party name in New PO. It closes by itself; cron every 10 minutes. An old PO being changed, cash sale and focus parties are not stopped.
+- **Monthly task:** `lwb_rate_month_task`, 8:00 AM on the 1st (2nd / 3rd if missed), to Admin: "New grade-wise rate list", opens All Listings.
+- **ROI:** no ROI button on grades. ROI typed in the calculator of a pack is counted in every margin of that pack and in no other pack. `lwb_rate_slab_roi` is not read by these pages any more.
+- **Order when run again:** `lwb_direct_dispatch_setup.sql`, `lwb_party_rate_offer_setup.sql`, `lwb_party_offer_grade_setup.sql`, `lwb_party_offer_reset_setup.sql`, `lwb_rate_ask_party_rate_setup.sql`, `lwb_roi_when_used_setup.sql`, `lwb_web_order_grade_rate_setup.sql`, `lwb_wa_order_page_setup.sql`, then this file: it patches functions of those.
+- Tests: `tests/grade-rates-only`, `tests/listing-calculator`, `tests/web-order`.
 
 ## Gate Pass of a Viha PO goes by the Tally bill (31 Dec 2026)
 
