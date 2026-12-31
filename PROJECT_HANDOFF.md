@@ -2,6 +2,16 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Direct Vehicle: third Transportation choice, counted apart (31 Dec 2026)
+
+- Mohit: the company's truck goes straight to the party. A third choice beside Self pickup and Delivery; not in the salesman-wise report, not in delivery pending, own report for Admin; not in a salesman's target but in the company target.
+- New PO: Admin and Sales Head can pick it (salesman: Delivery only, as before). The word on every page is "Direct Vehicle" now (was "Direct dispatch").
+- `lwb_direct_vehicle_apart_setup.sql`: `lwb_direct_pending`, `lwb_direct_summary` (Admin / Sales Head), `lwb_direct_sales`, and in-place patches (marks `/*dv_...*/`, safe to run again) of the live reports, delay alerts, My orders, Sales Head report, order flow tasks and `lwb_target_data`. **When a file that replaces one of those functions runs again, run this file after it.**
+- When the company truck is confirmed on the Direct Vehicle page, the approved PO gets the loaded cases and the Delivered mark by itself (`lwb_direct_done`), and Accounts is asked for the bill then, not at approval. Never touches unapproved, cancelled or godown POs.
+- Night WhatsApp report (`lwb_sales_day_whatsapp_setup.sql`): salesmen and SKU images leave it out (one line shows it, "not in total"); new Admin image "Direct Vehicle" with today's orders and all pending ones, only when there is one.
+- PO / Sales: own "Direct" tab, not in Transport pending or late; line "Direct Vehicle pending" under Total Pending Delivery. Sales Targets: own row, added to the company total only.
+- No old order was changed. Tests: `tests/direct-vehicle` (`apart`, `page`), `tests/daily-whatsapp`.
+
 ## Gate Pass of a Viha PO goes by the Tally bill (31 Dec 2026)
 
 - Mohit: LXY-01713 and LXY-01589 had their Tally bill but the gate said Bill pending, because a Viha PO waited for its Viha bill to be printed. Printing has nothing to do with the gate: bill number entered = Out for delivery.

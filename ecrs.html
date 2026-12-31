@@ -8,7 +8,7 @@
 <script src="vendor/supabase-js-2.119.0.js"></script>
 <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
 <script src="erp-shell.js?v=20261219od"></script>
-<script src="purchase-stage.js?v=20261218dd"></script>
+<script src="purchase-stage.js?v=20261231dv"></script>
 <script src="vehicle-no.js?v=20261127n"></script><script src="dial-book.js?v=20261201a"></script>
 <style>
 .ec-gate{text-align:center;padding:80px 20px;font-size:15px;color:#555}
@@ -491,8 +491,8 @@ function renderTrucks(){
       <span class="sub">${x.parts.map(([no,p])=>`Order ${no}: ${fmt(p)}`).join(' · ')}</span></div>`; }).join('')+
     `<div class="ec-sku tot"><span class="nm">TOTAL · ${TRUCKS.length} truck</span><span class="r">${fmt(P)} plt <span class="muted">(${fmt(sk.reduce((a,x)=>a+x.pal*info(x.id).ppp,0))} cs)</span></span></div>`;
 }
-/* Godown or Direct dispatch (Mohit, 18 Dec 2026, lwb_direct_dispatch_setup.sql): a truck goes to the godown, or straight
-   to one party for its Direct dispatch PO. A direct truck never comes into godown stock. */
+/* Godown or Direct vehicle (Mohit, 18 Dec 2026, lwb_direct_dispatch_setup.sql): a truck goes to the godown, or straight
+   to one party for its Direct vehicle PO. A direct truck never comes into godown stock. */
 let POS=new Map();
 function destLine(t){
   if(t.dest!=='DIRECT') return `<div class="ec-dest">🏠 Godown stock</div>`;
@@ -504,11 +504,11 @@ async function pickDest(id){
   const since=new Date(Date.now()-60*864e5).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
   const [o,u]=await Promise.all([db.from('orders').select('id,order_no,customer_name,order_date,status,total_qty').ilike('transportation','DIRECT VEHICLE%').gte('order_date',since).order('order_date',{ascending:false}).limit(200),
     db.from('lwb_ecrs_trucks').select('id,order_id').not('order_id','is',null)]);
-  if(o.error){ say('Could not load Direct dispatch POs: '+o.error.message); return; }
+  if(o.error){ say('Could not load Direct vehicle POs: '+o.error.message); return; }
   const taken=new Map((u.data||[]).filter(x=>x.id!==id).map(x=>[x.order_id,x.id]));
   const L=(o.data||[]).filter(x=>!/cancel|reject|deliver|closed|completed|draft/i.test(x.status||'')&&!taken.has(x.id));
   $('pMsg').textContent=`Order ${t.no} · ${dIN(t.day)}: where does this truck go?`;
-  $('pHint').textContent=L.length?'Direct: the company truck goes straight to the party. It does not come into godown stock.':'No open Direct dispatch PO. Make one first: Direct Dispatch › + New Direct Dispatch PO.';
+  $('pHint').textContent=L.length?'Direct: the company truck goes straight to the party. It does not come into godown stock.':'No open Direct vehicle PO. Make one first: Direct Vehicle › + New Direct Vehicle PO.';
   $('pSel').innerHTML='<option value="">🏠 Godown (our stock)</option>'+L.map(x=>`<option value="${x.id}"${x.id===t.order_id?' selected':''}>🚛 ${esc(x.customer_name)} · PO ${esc(x.order_no||'')} · ${fmt(x.total_qty)} cs · ${dIN(x.order_date)}</option>`).join('');
   const ok=await new Promise(res=>{ const m=$('pick'); const done=v=>{ m.style.display='none'; res(v); };
     $('pYes').onclick=()=>done(true); $('pNo').onclick=()=>done(false); m.style.display='flex'; $('pSel').focus(); });
@@ -516,7 +516,7 @@ async function pickDest(id){
   const v=$('pSel').value;
   const {error}=await db.rpc('lwb_ecrs_truck_dest',{p_truck:id,p_dest:v?'DIRECT':'GODOWN',p_order:v||null});
   if(error){ say('Not saved: '+String(error.message).replace(/^.*?ERROR:\s*/,'')); return; }
-  toast(v?'Truck goes to the party (Direct dispatch).':'Truck goes to the godown.'); await loadDay();
+  toast(v?'Truck goes to the party (Direct vehicle).':'Truck goes to the godown.'); await loadDay();
 }
 /* Party message after a Direct truck is confirmed: one tap opens WhatsApp with the text; you press Send there. */
 function partyText(c){

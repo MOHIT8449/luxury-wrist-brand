@@ -105,7 +105,7 @@
     <div class="vr-bar">
       <button type="button" class="vr-tab on" data-zone="GODOWN">Godown Delivery <span id="zG"></span></button>
       <button type="button" class="vr-tab" data-zone="SELF">Self Pickup <span id="zS"></span></button>
-      <button type="button" class="vr-tab" data-zone="DIRECT">Direct Dispatch <span id="zD"></span></button>
+      <button type="button" class="vr-tab" data-zone="DIRECT">Direct Vehicle <span id="zD"></span></button>
       <span class="grow"></span>
       <span class="vr-sub" id="subView"><button type="button" class="vr-tab sm on" data-view="veh">Vehicle-wise</button><button type="button" class="vr-tab sm" data-view="drv">Driver-wise</button></span>
       <button type="button" class="sl-btn ghost small" id="refresh">Refresh</button>
@@ -197,25 +197,25 @@
       const box=el("brands"),list=BB.companies||[];
       if(BB.get()||list.length<2){box.hidden=true;box.innerHTML="";return}
       box.hidden=false;
-      box.innerHTML=list.map(c=>{const rs=ALL.filter(r=>LWBBrand.has((INFO.get(r.order_id)||{}).b,c.id)),t=sum(rs);
-        return '<button type="button" class="vr-brand" data-b="'+esc(c.id)+'" style="--bc:'+esc(c.color||"#235695")+'"><span class="nm">'+esc(c.name)+'</span><span class="q">'+esc(fq(t.qDel))+'</span><small>delivered · '+fmt(t.pos)+" PO · "+ton(t.kgLoaded)+" T loaded"+(t.pend?" · "+fmt(t.pend)+" pending":"")+'</small><span class="grow"></span></button>'}).join("");
+      box.innerHTML=list.map(c=>{const rs=ALL.filter(r=>LWBBrand.has((INFO.get(r.order_id)||{}).b,c.id)),t=sum(rs),pend=sum(rs.filter(r=>kindOf(r)!=="DIRECT")).pend;
+        return '<button type="button" class="vr-brand" data-b="'+esc(c.id)+'" style="--bc:'+esc(c.color||"#235695")+'"><span class="nm">'+esc(c.name)+'</span><span class="q">'+esc(fq(t.qDel))+'</span><small>delivered · '+fmt(t.pos)+" PO · "+ton(t.kgLoaded)+" T loaded"+(pend?" · "+fmt(pend)+" pending":"")+'</small><span class="grow"></span></button>'}).join("");
     }
-    const ZONES={GODOWN:"Godown Delivery",SELF:"Self Pickup",DIRECT:"Direct Dispatch"};
+    const ZONES={GODOWN:"Godown Delivery",SELF:"Self Pickup",DIRECT:"Direct Vehicle"};
     let zone="GODOWN";
     const kindOf=r=>r.kind||"GODOWN";
     const zRows=z=>data.rows.filter(r=>kindOf(r)===z);
     function kpis(){
-      const g=sum(zRows("GODOWN")),sp=sum(zRows("SELF")),dv=sum(zRows("DIRECT")),all=sum(data.rows);
+      const g=sum(zRows("GODOWN")),sp=sum(zRows("SELF")),dv=sum(zRows("DIRECT")),all=sum(data.rows.filter(r=>kindOf(r)!=="DIRECT"));
       const used=new Set(zRows("GODOWN").map(r=>r.vehicle_key).filter(Boolean)).size;
       const k=[["GODOWN","blue","Godown Delivery",ton(g.kgLoaded)+" T",fq(g.qDel)+" delivered · "+fmt(used)+" of "+fmt(data.vehicles.length)+" vehicles"],
         ["SELF","green","Self Pickup",fq(qTot(sp.qDel)?sp.qDel:sp.q),fmt(sp.pos)+" PO · "+ton(sp.kgAll)+" T · party vehicle"],
-        ["DIRECT","green","Direct Dispatch",fq(qTot(dv.qDel)?dv.qDel:dv.q),fmt(dv.pos)+" PO · "+ton(dv.kgAll)+" T · company truck"],
+        ["DIRECT","green","Direct Vehicle",fq(qTot(dv.qDel)?dv.qDel:dv.q),fmt(dv.pos)+" PO · "+ton(dv.kgAll)+" T · company truck"+(dv.pend?" · "+fmt(dv.pend)+" pending":"")],
         ["",all.pend?"red":"green","Pending delivery",fmt(all.pend)+" PO",fmt(all.del)+" delivered · "+fmt(all.parties)+" parties"]];
       el("kpis").innerHTML=k.map(x=>'<div class="sl-kpi '+x[1]+(x[0]?" zone"+(x[0]===zone?" on":""):"")+'"'+(x[0]?' data-z="'+x[0]+'"':"")+"><span>"+esc(x[2])+"</span><b>"+esc(x[3])+'</b><small class="vr-kpi-sub">'+esc(x[4])+"</small></div>").join("");
       el("zG").textContent=g.pos;el("zS").textContent=sp.pos;el("zD").textContent=dv.pos;
       if(window.ERPList){const c=el("kpis").querySelector(".sl-kpi:not(.zone)");
         const cols=[{t:"Type",v:x=>ZONES[kindOf(x)]},{t:"Vehicle",v:x=>x.vehicle_no||"No vehicle"},{t:"Driver",v:"driver_name"},{t:"PO",v:"order_no"},{t:"Party",v:"party"},{t:"Brand",v:x=>[...((INFO.get(x.order_id)||{}).b||[])].map(BB.name||(()=>"")).filter(Boolean).join(", ")},{t:"Qty",v:x=>n(x.cases),num:true,dec:0},{t:"Unit",v:x=>Object.keys(qOf(x)).map(k=>k==="BOX"?"IC":"CS").join("+")},{t:"KG",v:x=>n(x.kg),num:true,sum:true,dec:0},{t:"Status",v:x=>state(x)[0]}];
-        ERPList.card(c,()=>({title:"Pending delivery",sub:"Vehicle report · "+el("range").textContent,rows:data.rows.filter(r=>!delivered(r)),cols}))}
+        ERPList.card(c,()=>({title:"Pending delivery",sub:"Vehicle report · "+el("range").textContent,rows:data.rows.filter(r=>kindOf(r)!=="DIRECT"&&!delivered(r)),cols}))}
     }
     // One table: one line per vehicle (tap = its POs open below), Mohit 24 Nov 2026: the boxes were confusing.
     const HEAD='<thead><tr><th></th><th>Vehicle</th><th>Driver</th><th class="n">POs</th><th class="n">Loaded</th><th class="n">Delivered</th><th>Status</th><th></th></tr></thead>';
@@ -302,7 +302,7 @@
       el("list").innerHTML=html?'<table class="vr-t" data-cf-off>'+HEAD+"<tbody>"+html+'</tbody><tfoot><tr><td></td><td>Total</td><td></td><td class="n c-num" data-l="POs">'+fmt(T.pos)+'</td><td class="n c-num" data-l="Loaded">'+ton(T.kgLoaded)+' T</td><td class="n c-num" data-l="Delivered">'+fq(T.qDel)+'</td><td></td><td></td></tr></tfoot></table>':
         '<div class="erp-empty">No '+esc(ZONES[zone])+" PO on these days.</div>";
       el("help").textContent=zone==="GODOWN"?"Godown Delivery = our own / hired vehicles from the godown (Transport Assignment). Grey lines = no delivery in these days. Tap a vehicle to see its POs. Day = delivered day, else loading done. Tons = PO weight.":
-        zone==="SELF"?"Self Pickup = the party's own vehicle picks up at the godown (vehicle no. entered at loading).":"Direct Dispatch = company truck goes straight to the party (Direct Dispatch page).";
+        zone==="SELF"?"Self Pickup = the party's own vehicle picks up at the godown (vehicle no. entered at loading).":"Direct Vehicle = company truck goes straight to the party (Direct Vehicle page).";
     }
     (async()=>{
       me=await S.start(["admin","manager","transport","accounts"]);if(!me)return;
