@@ -3,6 +3,16 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Party rate in All Listings, with two images (31 Dec 2026)
+
+- Mohit: give a party its rate from All Listings the way the old Party Rate Offer page did, with one image for the party (rates only) and one for the owner (GR, landing, rate, margin), with ROI removable. The parts of the landing (MEPD, free bottles) were shown first and taken out the same day; the owner's image keeps only a small grey "MEPD 1% · OMS ₹48.68" under each pack (OMS = the amount taken in the landing, free bottles in ₹).
+- `party-rate.js` (`LWBPartyRate.open`), button "Party rate" beside "Rate list", Admin and Sales Head. Pick a party: its present rate per pack (own rate, or the grade / Focus rate when that is lower, same rule as New PO), or fill from another grade. Margin typed = rate up to the next ₹5, as before.
+- A pack with its own ROI has it counted, with a Remove button (Admin); the choice is saved as the line's ROI. Margin = rate − landing of All Listings, as on the Rate card.
+- Saved by the existing `lwb_party_rate_offer_save` (until changed / till a date / one order; godown or direct only), so order lines, Rate card and approvals need no change. A line on a grade keeps following it (± difference). "Given rates": last year's rates of the party, images, use again, cancel.
+- Image sizes (Mohit): the party's image is a 3 × 5 inch label, the owner's 4 × 6 inch, 300 dots to the inch; all packs stay on one label.
+- `rate-image.js` draws the party image, the owner's image (headed "Landing") and the WhatsApp text; the Rate card of New PO uses it too. Sharing the party image keeps it in "Sent" of the Rate card (`lwb_rate_quote_save`); the owner's image is never kept as sent and has no Share or WhatsApp button.
+- No category lines (CSD, Juice, Water) on the screen or in these images; the Rate card image of New PO keeps them. No SQL. Tests: `tests/party-rate`. One offer for many parties at once is still not on any page.
+
 ## Old rate pages removed, everything in All Listings (31 Dec 2026)
 
 - Mohit: remove Rate & Scheme, Slab Rate list and the old rate list. `rates.html` and `party-rates.html` are small redirect pages now (old links and bookmarks open All Listings; `#asks` opens Approvals > rate asks). No table, rate, party rate or bill was removed; order lines, Rate card and approvals still use `lwb_party_rate_offers`.
