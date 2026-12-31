@@ -1,11 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
-## Compact All Listings SKU landing and margin calculator (31 Dec 2026; draft PR #1067)
+## All Listings: landing and margin calculator + WPL (31 Dec 2026)
 
-- Admin calculator button beside the linked SKU rate in `listings.html`; compact anchored desktop popup and phone sheet in `listing-calculator.js` / `listing-calculator.css`. MEPD scheme precedence and GR / case pack linkage stay in place.
-- Cash OMS or free bottles, independent WPL deduction, QPS, ROI and target margin. Gross free-bottle value is GR / case configuration × free bottles; subtract target margin / case configuration × free bottles. Existing pack list rate excludes ROI; eligible-party ROI is a distinct preview. Confirm the original gross-value basis with the owner before merge.
-- `lwb_listing_calculator_setup.sql` stages WPL terms and the guarded atomic calculator save, updates the relevant price limits / ledger and landing consumers. Existing grade overrides remain intact. This file must pass a database integration test before merging; it has not been applied to the production database.
-- Validation so far: six calculator unit tests pass; JavaScript / inline scripts syntax checks passed. Browser rendering and end-to-end save still need verification. Keep draft until owner approves the pricing logic and the web / phone previews.
+- Admin only. The calculator button beside the rate in `listings.html` (`listing-calculator.js` / `.css`): popup on a computer, sheet on a phone. GR is locked; MEPD, cash OMS or free bottles, QPS, WPL, ROI and our margin give the landing and the list rate. A running MEPD category scheme wins. Built on draft PR #1067.
+- WPL is a new pack term (`lwb_rate_packs.wpl`, 0 for every pack at first). It comes off the landing like QPS on every page that works out a landing.
+- Apply opens a review step. When the landing changes, the grade rates (`grade-step.js`) are asked there, same as Edit SKU: keep, or change now.
+- Save = `lwb_listing_calc_apply(..., p_rates)` (`lwb_listing_calculator_setup.sql`): terms, list rate, picked grade rates, price limits and one ledger entry, all or nothing. It works the figures out again and stops when they do not match the page.
+- The margin may be below 0 (pack sold under its landing). A free bottle pack keeps its whole-rupee list rate (675, not 675.01): same rule in the page and in the database.
+- Tests: `cd tests/listing-calculator && npm install && node --test` (sums, SQL on PGlite, the real page with made-up rates; needs Playwright for the page).
 
 ## Transport, Live Tracking and Driver pages in the phone design (30 Dec 2026)
 

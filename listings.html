@@ -6,7 +6,7 @@
   <title>All Listings | Luxury Wrist Brand ERP</title>
   <script src="erp-date.js"></script><script src="erp-recent.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script><script src="sku-rank.js?v=20261206s"></script>
-  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script><script src="pack-match.js"></script><script src="sku-new.js?v=20261229a"></script><script src="landing-list.js?v=20261223gs"></script>
+  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script><script src="pack-match.js"></script><script src="sku-new.js?v=20261229a"></script><script src="landing-list.js?v=20261231w"></script><script src="grade-step.js?v=20261229"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261219od"></script>
   <style>
@@ -189,7 +189,7 @@
   </style>
 
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v9">
-<link rel="stylesheet" href="listing-calculator.css?v=20261231a"><script src="listing-calculator.js?v=20261231a"></script>
+<link rel="stylesheet" href="listing-calculator.css?v=20261231b"><script src="listing-calculator.js?v=20261231b"></script>
 </head>
 <body class="lwb-v2">
   <div id="loading" class="status">Checking account access...</div>
@@ -457,11 +457,21 @@
       const pack=r.pack,associated=rows.filter(x=>x.pack&&x.pack.id===pack.id).map(x=>x.s.sku_name);
       LWBListingCalculator.open({pack,calculated:r.c,anchor,name:r.s.sku_name,category:r.s.category,roi:packRoi(pack),ready:Object.prototype.hasOwnProperty.call(pack,"wpl"),
         save:async(state,result,initial)=>{
-          const message="Apply to "+pack.pack_name+"?\n\nLinked SKUs ("+associated.length+"): "+associated.join(", ")+"\n\nLanding ₹"+fmt(r.c.J,2)+" → ₹"+fmt(result.landing,2)+"\nList rate ₹"+fmt(n(pack.slab3_rate),2)+" → ₹"+fmt(result.listRate,2)+"\nOnly the base list rate and edited company supports are saved. Existing grade overrides and historical invoices remain unchanged.";
-          if(!await ERPShell.confirm(message,{ok:"Apply"}))return false;
-          const {error}=await client.rpc("lwb_listing_calc_apply",{p_pack:pack.id,p_sku:r.s.sku_name,p_updated_at:pack.updated_at,p_effective_mepd:r.c.mp,p_values:{mepd:+state.mepd,mode:state.mode,oms:+state.oms,qps:+state.qps,wpl:+state.wpl,roi:+state.roi,old_roi:+initial.roi,margin:+state.margin},p_expected_rate:result.listRate});
+          const before=r2(r.c.J),roi=+state.roi,own=gRoi.get(pack.id)||new Set();let step=null;
+          if(before!==result.landing){
+            const next=calcLanding({...pack,mepd_pct:+state.mepd,free_bottle:state.mode==="bottles"?+state.oms:0,oms:state.mode==="cash"?+state.oms:null,qps:+state.qps,wpl:+state.wpl,slab3_rate:result.listRate});
+            const pr=await client.rpc("lwb_pack_party_rates",{p_packs:[pack.id]});
+            const grades=gradeSlabs().filter(x=>!x.is_base).map(x=>({code:x.code,name:x.name,rate:slabRate(pack,x),roi:own.has(x.code)?roi:0}));
+            if(grades.length)step={packs:[{id:pack.id,name:pack.pack_name,before,after:result.landing,mg0:r.c.mg,mg1:next.mg,parties:pr.error?[]:(pr.data||[]),grades}]};
+          }
+          const move=(a,b)=>a===b?"₹"+fmt(b,2)+" (no change)":"₹"+fmt(a,2)+" → ₹"+fmt(b,2);
+          const rates=await LWBListingCalculator.review({title:"Save "+pack.pack_name+"?",step,
+            lines:[["Landing",move(before,result.landing)],["List rate",n(pack.slab3_rate)>0?move(n(pack.slab3_rate),result.listRate):"not set → ₹"+fmt(result.listRate,2)],["SKUs ("+associated.length+")",associated.join(", ")]],
+            note:"Used from today. Old bills do not change."});
+          if(!rates)return false;
+          const {error}=await client.rpc("lwb_listing_calc_apply",{p_pack:pack.id,p_sku:r.s.sku_name,p_updated_at:pack.updated_at,p_effective_mepd:r.c.mp,p_values:{mepd:+state.mepd,mode:state.mode,oms:+state.oms,qps:+state.qps,wpl:+state.wpl,roi,old_roi:+initial.roi,margin:+state.margin},p_expected_rate:result.listRate,p_rates:rates});
           if(error)throw Error(error.message||"Pricing not saved.");
-          ERPShell.toast("Pricing applied. List updated.","success");await load();return true;
+          ERPShell.toast(rates.length?"Saved. List rate and "+rates.length+" grade rate"+(rates.length>1?"s":"")+" updated.":"Saved. List updated.","success");await load();return true;
         }});
     }
     let drId="";

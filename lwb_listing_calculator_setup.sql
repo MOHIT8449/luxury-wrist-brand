@@ -280,7 +280,7 @@ REVOKE ALL ON FUNCTION public.lwb_calc_pack_parts(uuid) FROM PUBLIC, anon, authe
 
 CREATE OR REPLACE FUNCTION public.lwb_listing_calc_apply(
   p_pack uuid, p_sku text, p_updated_at timestamptz, p_effective_mepd numeric,
-  p_values jsonb, p_expected_rate numeric
+  p_values jsonb, p_expected_rate numeric, p_rates jsonb DEFAULT '[]'::jsonb  -- p_rates = [{code, rate}]: grade rates changed in the same save
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE
@@ -288,6 +288,7 @@ DECLARE
   pct numeric; q numeric; w numeric; ro numeric; om numeric; m numeric;
   mode text; gross numeric; deduction numeric; land numeric; rate numeric; current_oms numeric;
   inherited_roi numeric; v_day date := public.lwb_ist_today(); snapshot jsonb; v_settings jsonb;
+  g jsonb; g_rate numeric;
 BEGIN
   -- ROI and pricing details are Admin-only here, matching the listing's With ROI visibility.
   IF NOT EXISTS (SELECT 1 FROM public.user_profiles WHERE id=auth.uid() AND active IS TRUE AND lower(btrim(role))='admin')
@@ -303,21 +304,26 @@ BEGIN
   ro := (p_values->>'roi')::numeric; om := (p_values->>'oms')::numeric; m := (p_values->>'margin')::numeric;
   mode := p_values->>'mode';
   IF mode NOT IN ('cash','bottles') OR mode IS NULL OR EXISTS (
-    SELECT 1 FROM unnest(ARRAY[pct,q,w,ro,om,m]) AS v(x) WHERE x IS NULL OR x::text IN ('NaN','Infinity','-Infinity') OR x<0 OR x>99999999
-  ) OR pct>100 OR pct<>round(pct,4) OR q<>round(q,2) OR w<>round(w,2) OR ro<>round(ro,2) OR om<>round(om,2) OR m<>round(m,2)
-    THEN RAISE EXCEPTION 'Enter valid nonnegative pricing values.'; END IF;
+    SELECT 1 FROM unnest(ARRAY[pct,q,w,ro,om,m]) AS v(x) WHERE x IS NULL OR x::text IN ('NaN','Infinity','-Infinity') OR abs(x)>99999999
+  ) OR least(pct,q,w,ro,om)<0  -- only the margin may be below 0 (a pack sold under its landing)
+   OR pct>100 OR pct<>round(pct,4) OR q<>round(q,2) OR w<>round(w,2) OR ro<>round(ro,2) OR om<>round(om,2) OR m<>round(m,2)
+    THEN RAISE EXCEPTION 'Enter valid pricing values.'; END IF;
   IF (cur->>'scheme')::boolean AND pct<>p_effective_mepd THEN RAISE EXCEPTION 'Active MEPD category scheme takes precedence.'; END IF;
   IF p.gr<=0 OR (mode='bottles' AND (p.case_config<=0 OR om<=0)) THEN RAISE EXCEPTION 'Set GR and case configuration / free bottles.'; END IF;
   gross := CASE WHEN mode='bottles' THEN p.gr/p.case_config*om ELSE om END;
   deduction := CASE WHEN mode='bottles' THEN gross-m/p.case_config*om ELSE gross END;
   land := p.gr-p.gr*pct/100-deduction-q-w;
   rate := round(land+m,2);
+  -- The margin is kept in paise, so a free bottle pack can come 1 paisa off its whole-rupee rate (675 -> 675.01):
+  -- take the whole rupee when it gives the same margin. Same rule as listing-calculator.js.
+  IF rate<>round(rate) AND abs(round(rate)-rate)<=0.01 AND round(CASE WHEN mode='bottles'
+      THEN (round(rate)-(p.gr-p.gr*pct/100-q-w-gross))/(1+om/p.case_config) ELSE round(rate)-land END,2)=m THEN rate := round(rate); END IF;
   IF deduction<0 OR land<0 OR rate<=0 OR p_expected_rate IS DISTINCT FROM rate THEN RAISE EXCEPTION 'Invalid or changed calculation; refresh and review.'; END IF;
 
   -- Save only changed terms. Explicit zero is valid; inherited MEPD / ROI stay inherited if unchanged.
   IF pct<>p_effective_mepd THEN terms := terms||jsonb_build_array(jsonb_build_object('field','mepd','value',pct)); END IF;
   current_oms := CASE WHEN coalesce(p.free_bottle,0)>0 THEN p.free_bottle ELSE coalesce(p.oms,0) END;
-  IF om<>current_oms OR mode<>CASE WHEN coalesce(p.free_bottle,0)>0 THEN 'bottles' ELSE 'cash' END
+  IF om<>current_oms OR mode<>(CASE WHEN coalesce(p.free_bottle,0)>0 THEN 'bottles' ELSE 'cash' END)
     THEN terms := terms||jsonb_build_array(jsonb_build_object('field','oms','mode',mode,'value',om)); END IF;
   IF q<>coalesce(p.qps,0) THEN terms := terms||jsonb_build_array(jsonb_build_object('field','qps','value',q)); END IF;
   IF w<>coalesce(p.wpl,0) THEN terms := terms||jsonb_build_array(jsonb_build_object('field','wpl','value',w)); END IF;
@@ -336,12 +342,21 @@ BEGIN
   IF rate IS DISTINCT FROM p.slab3_rate THEN
     UPDATE public.lwb_rate_packs SET slab3_rate=rate,updated_at=now(),updated_by=auth.uid() WHERE id=p_pack;
   END IF;
+  -- Grade rates picked in the same step (same checks as lwb_grade_rates_change; the ledger entry below has them).
+  FOR g IN SELECT * FROM jsonb_array_elements(coalesce(p_rates,'[]'::jsonb)) LOOP
+    g_rate := round(nullif(g->>'rate','')::numeric,2);
+    IF NOT EXISTS (SELECT 1 FROM public.lwb_rate_slabs s WHERE s.code=g->>'code' AND s.kind IN ('grade','focus') AND s.active AND NOT s.is_base)
+      THEN RAISE EXCEPTION 'Grade not found. Refresh the page.'; END IF;
+    IF g_rate IS NULL OR g_rate::text IN ('NaN','Infinity') OR g_rate<=0 THEN RAISE EXCEPTION 'Enter a grade rate above 0.'; END IF;
+    INSERT INTO public.lwb_rate_slab_rates(pack_id,code,rate) VALUES(p_pack,g->>'code',g_rate)
+      ON CONFLICT (pack_id,code) DO UPDATE SET rate=EXCLUDED.rate WHERE lwb_rate_slab_rates.rate IS DISTINCT FROM EXCLUDED.rate;
+  END LOOP;
   after_parts := public.lwb_calc_pack_parts(p_pack);
   IF abs((after_parts->>'margin')::numeric-m)>0.01 OR abs((after_parts->>'landing')::numeric-round(land,2))>0.01
     THEN RAISE EXCEPTION 'Saved calculation differs from Rate & Scheme; nothing was changed.'; END IF;
   PERFORM public.lwb_pack_limits_sync(jsonb_build_array(jsonb_build_object('pack_id',p_pack,'landing',(after_parts->>'landing')::numeric)));
 
-  -- Snapshot all packs as in Rate & Scheme; preserve existing slab overrides.
+  -- Snapshot all packs as in Rate & Scheme; slab rates not changed above stay as they are.
   SELECT coalesce(jsonb_agg(jsonb_build_object('name',a.pack_name,'gr',a.gr,'mepd',parts->'mepd',
       'fb',a.free_bottle,'oms',parts->'oms','qps',a.qps,'wpl',a.wpl,'roi',0,'land',parts->'landing')
       || coalesce((SELECT jsonb_object_agg(s.code,CASE WHEN s.is_base THEN a.slab3_rate ELSE sr.rate END)
@@ -355,8 +370,8 @@ BEGIN
   RETURN after_parts;
 END
 $fn$;
-REVOKE ALL ON FUNCTION public.lwb_listing_calc_apply(uuid,text,timestamptz,numeric,jsonb,numeric) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.lwb_listing_calc_apply(uuid,text,timestamptz,numeric,jsonb,numeric) TO authenticated;
+REVOKE ALL ON FUNCTION public.lwb_listing_calc_apply(uuid,text,timestamptz,numeric,jsonb,numeric,jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.lwb_listing_calc_apply(uuid,text,timestamptz,numeric,jsonb,numeric,jsonb) TO authenticated;
 CREATE OR REPLACE FUNCTION public.lwb_rate_history_fix(
   p_id bigint, p_pack text, p_values jsonb, p_valid_from date, p_reason text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
