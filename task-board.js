@@ -342,7 +342,7 @@
     const [x,L]=picked(g),multi=!D.one&&(new Set(g.all.map(r=>r.assigned_to)).size>1||g.party&&wp(g.kind).length>1),hasItems=g.party||g.unit!=="task"||g.T.length>1&&!/^B/.test(g.kind);
     const tabs=[multi&&["people","People",g.party?wp(g.kind).filter(p=>p.id).length:new Set(g.all.map(r=>r.assigned_to)).size],hasItems&&["items",g.party?"Parties":g.unit==="task"?"List":"Items",g.pending],["task","Task + notes",""]].filter(Boolean);
     if(PARTY.includes(g.kind)&&!W&&wBusy){const w=dim.firstChild;w.innerHTML='<div class="tb-dh"><div class="top"><div><h2>'+esc(g.title)+'</h2></div><button type="button" class="tb-x" data-tbx aria-label="Close">✕</button></div></div><div class="tb-dc"><div class="tb-none">Loading…</div></div>';return}
-    if(!D.tab||!tabs.some(t=>t[0]===D.tab))D.tab=tabs[0][0];
+    if(!D.tab||!tabs.some(t=>t[0]===D.tab))D.tab=g.kind==="PARTY_GRADE_NEED"&&pend(x)?"task":tabs[0][0];   // the grades are picked in the task itself
     if(D.per&&D.tab==="people"){D.per="";return panel()}
     if(D.tab==="task"&&D.told!==x.id){D.told=x.id;D.pick=x.id;o.onPick&&o.onPick(x.id)}
     const w=dim.firstChild,old=w.querySelector(".tb-dc"),sc=old&&D.last===D.tab+D.per+D.st?old.scrollTop:0,ae=document.activeElement,keep=ae&&w.contains(ae)&&ae.id?[ae.id,ae.selectionStart,ae.selectionEnd]:null;

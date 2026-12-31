@@ -12,7 +12,7 @@
   <script src="master-popup.js"></script>
   <script src="sales-common.js"></script>
   <script src="task-center.js?v=20261222tb"></script>
-  <script src="task-board.js?v=20261227ld"></script>
+  <script src="task-board.js?v=20261231a"></script>
   <style>
     .tk-new{height:44px;font-size:15px}
     .tk-top{display:flex;gap:8px;margin-bottom:14px}
@@ -537,7 +537,7 @@
       if(/^BANK_(UPLOAD|SUSPENSE)$/.test(x.auto_key||"")&&pending(x))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="bank-statement.html">'+(x.auto_key==="BANK_UPLOAD"?"⬆ Open Bank Statement: upload":"🏦 Open Bank Statement: confirm / book")+"</a>";
       if(x.auto_key==="PAY_CLAIM"&&pending(x))h+='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin:6px 0" href="bank-payments.html">🏦 Check and confirm</a>';
       // Every other system task knows its own page.
-      if(!h&&pending(x)&&x.link_type==="PAGE"&&/^[a-z0-9-]+\.html([?#]|$)/.test(x.link_id||""))h='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="'+esc(x.link_id)+'">Open the page to finish this</a>';
+      if(!h&&pending(x)&&x.auto_key!=="PARTY_GRADE_NEED"&&x.link_type==="PAGE"&&/^[a-z0-9-]+\.html([?#]|$)/.test(x.link_id||""))h='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="'+esc(x.link_id)+'">Open the page to finish this</a>';
       if(!h&&x.auto_key==="PARTY_DUP"&&pending(x))h='<a class="sl-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="dial-book.html">Open Dial Book: fix numbers</a>';
       return h;
     }
@@ -548,6 +548,8 @@
       if(x.auto_key==="GRADE_MEANING_SETUP"&&pending(x))h+=gmBox(x);
       // Party brand + Coca-Cola grade task (lwb_party_brand_grade_task_setup.sql, Mohit 4 Dec 2026): pick right here.
       if(x.auto_key==="PARTY_BRAND_GRADE"&&pending(x))h+=pbBox(x);
+      // Parties without a grade (lwb_grade_rates_only_setup.sql, Mohit 31 Dec 2026): pick the grade right here; the task closes by itself.
+      if(x.auto_key==="PARTY_GRADE_NEED"&&pending(x))h+=ngBox();
       // Staff brand task (lwb_user_brand_task_setup.sql, Mohit 6 Dec 2026): Admin picks each login's brand right here.
       if(x.auto_key==="USER_BRANDS"&&pending(x))h+=ubBox(x);
       const list=updates.get(x.id);
@@ -582,6 +584,28 @@
       return '<div class="tk-gm"><div class="tk-gm-h"><b>Grade meaning</b><span class="erp-badge '+(n===gm.length?"green":"amber")+'">'+n+' / '+gm.length+' filled</span></div>'+
         gm.map(g=>'<label class="tk-gm-r"><b>'+esc(g.kind==="focus"?"FOCUS":g.name)+'</b><input data-gmc="'+esc(g.code)+'" maxlength="200" value="'+esc(gmVal.get(g.code)||"")+'" placeholder="e.g. Self pickup, 3 ton and more" autocomplete="off"></label>').join("")+
         '<div class="tk-btns"><button type="button" class="sl-btn" data-gmsave="'+x.id+'">💾 Save meanings</button></div></div>';
+    }
+    let ng=null,ngBusy=false;
+    function ngLoad(){if(ngBusy)return;ngBusy=true;client.rpc("lwb_party_grade_need").then(({data,error})=>{ng=error?{err:error.message}:data;ngBusy=false;render()})}
+    function ngBox(){
+      if(!ng){ngLoad();return '<div class="tk-gm"><div class="tk-meta">Loading parties...</div></div>'}
+      if(ng.err)return '<div class="tk-gm"><div class="tk-meta">'+esc(ng.err)+'</div></div>';
+      const P=ng.parties||[],G=ng.grades||[],day=d=>{const q=String(d).slice(0,10).split("-");return q[2]+"/"+q[1]+"/"+q[0]};
+      return '<div class="tk-gm"><div class="tk-gm-h"><b>Party grade</b><span class="erp-badge '+(P.length?"amber":"green")+'">'+P.length+' left</span></div>'+
+        (P.length?P.map(p=>'<div class="tk-pb-r"><div class="tk-pb-n"><b>'+esc(p.name)+'</b><small>'+esc([p.city,p.last_order?"Last Coca-Cola order "+day(p.last_order):"No Coca-Cola order in 60 days"].filter(Boolean).join(" · "))+'</small></div>'+
+          '<div class="tk-pb-a"><select data-ngg="'+esc(p.id)+'" class="need" aria-label="Grade of '+esc(p.name)+'"><option value="">Pick grade</option>'+G.map(g=>'<option value="'+esc(g.code)+'">'+esc(g.name)+'</option>').join("")+'</select><button type="button" class="sl-btn" data-ngs="'+esc(p.id)+'">Save</button></div></div>').join("")
+          :'<div class="tk-meta">Every party has a grade.</div>')+'</div>';
+    }
+    async function ngSave(b){
+      const id=b.dataset.ngs,p=ng.parties.find(z=>z.id===id),sel=b.parentElement.querySelector("[data-ngg]");
+      if(!sel.value){await alert("Pick the grade of "+p.name+".");return}
+      b.disabled=sel.disabled=true;b.textContent="Saving...";
+      const {error}=await client.rpc("lwb_party_grade_give",{p_customer:id,p_grade:sel.value});
+      if(error){b.disabled=sel.disabled=false;b.textContent="Save";await alert("Could not save: "+(error.message||"database error"));return}
+      ERPShell.toast(p.name+": grade saved. "+(ng.parties.length-1)+" left.");
+      ng.parties=ng.parties.filter(z=>z.id!==id);
+      // Take the row away without a redraw: a grade picked on another row stays.
+      if(ng.parties.length){const box=b.closest(".tk-gm");b.closest(".tk-pb-r").remove();box.querySelector(".erp-badge").textContent=ng.parties.length+" left"}else{ng=null;await load()}
     }
     let pb=null,pbBusy=false,pbQ="",pbAll=false;const pbPick=new Map();
     const pbBrand=p=>p.coke&&p.raj?"BOTH":p.coke?"COKE":p.raj?"RAJ":"";
@@ -772,6 +796,7 @@
         const gs=e.target.closest("[data-gmsave]");if(gs){gmSave(gs);return}
         const pbb=e.target.closest("[data-pbb]");if(pbb){const [id,v]=pbb.dataset.pbb.split("|"),p=pb.parties.find(z=>z.id===id),c=pbPick.get(id)||{brand:pbBrand(p),grade:p.grade||""};
           pbPick.set(id,{brand:v,grade:v==="RAJ"?"":c.grade});render();return}
+        const ngs=e.target.closest("[data-ngs]");if(ngs){ngSave(ngs);return}
         const pbs=e.target.closest("[data-pbs]");if(pbs){pbSave(pbs);return}
         const ubb=e.target.closest("[data-ubb]");if(ubb){const [id,v]=ubb.dataset.ubb.split("|"),u=ub.users.find(z=>z.id===id);if(u.set&&ubCur(u)===v)ubPick.delete(id);else ubPick.set(id,v);render();return}
         const ubs=e.target.closest("[data-ubs]");if(ubs){ubSave(ubs);return}

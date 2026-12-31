@@ -20,8 +20,8 @@
     const by=new Map();
     packs.filter(p=>p.active!==false).sort((a,b)=>n(a.sort_no)-n(b.sort_no)||String(a.pack_name).localeCompare(b.pack_name)).forEach(p=>{
       const cats=o.cats(p),names=[...new Set(cats.map(c=>String(c).trim()))];
-      // A landing is shown only when it can be worked out: GR is a must, and a free bottle pack also needs its list rate.
-      const why=!(n(p.gr)>0)?"GR not set":n(p.free_bottle)>0&&!(n(p.slab3_rate)>0)?"List rate not set":"";
+      // A landing is shown only when it can be worked out: GR is a must, and a free bottle pack also needs the rate of grade C (kept in slab3_rate).
+      const why=!(n(p.gr)>0)?"GR not set":n(p.free_bottle)>0&&!(n(p.slab3_rate)>0)?"C rate not set":"";
       const row={name:p.pack_name,gr:n(p.gr),free:n(p.free_bottle),per:n(p.case_config),base:why?null:r2(o.landing(p)),roi:roiOf(p),why,pack:p};
       (names.length?names:[NOCAT]).forEach(c=>{if(!by.has(c))by.set(c,[]);by.get(c).push(row)});
     });
@@ -157,22 +157,15 @@
     $("llImg").onclick=e=>run(e.currentTarget,image);$("llXls").onclick=e=>run(e.currentTarget,excel);
     paint();w.querySelector(".x").focus({preventScroll:true});
   }
-  /* Landing without ROI, with ROI and the difference, with the ON / OFF switch (Admin; Mohit, 23 Dec 2026). A view only: nothing is saved.
-     roiBox({id, land, roi, on, mg}) -> HTML; mg = margin of the List rate without ROI (optional) */
+  /* A pack with ROI: the ROI typed on it and the landing after it (Admin). A pack without ROI shows nothing (Mohit, 31 Dec 2026).
+     roiBox({land, roi}) -> HTML */
   function roiCss(){if(document.getElementById("lroiCss"))return;const s=document.createElement("style");s.id="lroiCss";s.textContent=ROICSS;document.head.appendChild(s)}
   function roiBox(o){
+    const r=n(o.roi);if(!r)return "";
     roiCss();
-    const r=n(o.roi);if(!r)return '<div class="lroi"><span>No ROI on this pack</span></div>';
-    const c=(t,j,m,on)=>'<div class="'+(on?"on":"")+'"><small>'+t+"</small><b>₹"+rs(j,2)+"</b>"+(m==null?"":"<em>margin "+(m>0?"+":m<0?"−":"")+"₹"+rs(Math.abs(m),2)+"</em>")+"</div>";
-    return '<div class="lroi"><label><input type="checkbox" role="switch" id="'+esc(o.id)+'"'+(o.on?" checked":"")+"><i></i>With ROI</label>"+c("Without ROI",o.land,o.mg,!o.on)+c("With ROI",r2(o.land-r),o.mg==null?null:r2(o.mg+r),o.on)+
-      '<div class="df"><small>ROI saves</small><b>₹'+rs(r,2)+"</b><em>per case, when used</em></div></div>";
+    return '<div class="lroi"><div><small>ROI</small><b>− ₹'+rs(r,2)+'</b></div><div class="on"><small>Landing after ROI</small><b>₹'+rs(r2(o.land-r),2)+"</b></div></div>";
   }
-  const ROICSS=`.lroi{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:8px 12px;border-top:1px solid #e1e4e7;flex:1 0 100%;color:#5d728c;font-size:13px}
-.lroi small,.lroi em{display:block;font-size:11.5px;font-style:normal}.lroi>div b{font-size:15px}.lroi>div.on b{color:#102947;font-size:17px}.lroi>.df b{color:#13824a}
-.lroi label,.roi-sw{display:inline-flex!important;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:700;color:#102947;cursor:pointer;position:relative;white-space:nowrap}
-.lroi input,.roi-sw input{position:absolute;opacity:0;width:1px!important;height:1px!important;min-height:0!important}
-.lroi i,.roi-sw i{width:40px;height:22px;border-radius:11px;background:#aeb7c2;position:relative;flex:0 0 auto}.lroi i::after,.roi-sw i::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
-.lroi input:checked+i,.roi-sw input:checked+i{background:#ff6a13}.lroi input:checked+i::after,.roi-sw input:checked+i::after{left:21px}.lroi input:focus-visible+i,.roi-sw input:focus-visible+i{outline:2px solid #102947;outline-offset:2px}
-@media(max-width:600px){.lroi{gap:6px 10px}.lroi label{flex:1 0 100%}.lroi>div{flex:1}}`;
+  const ROICSS=`.lroi{display:flex;flex-wrap:wrap;gap:8px 24px;padding:8px 12px;border-top:1px solid #e1e4e7;flex:1 0 100%;color:#5d728c;font-size:13px}
+.lroi small{display:block;font-size:12px}.lroi b{font-size:15px;color:#102947}.lroi .on b{color:#13824a}`;
   window.LWBLandingList={roiBox,roiCss,build,land,withRoi,roiOf,freeTxt,sheetRows,draw,open};
 })();
