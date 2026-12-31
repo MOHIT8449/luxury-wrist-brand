@@ -1,5 +1,14 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## STTS Ledger > Monthly account (31 Dec 2026)
+
+- Mohit: every calendar month from 1 Jan 2027 (older months left out), what we gave in the market against what the company paid. Two books stay apart: the godown (ERP, orders keep using the physical stock) and the company system (DMS). The company pays only for what is billed in the DMS.
+- `stts-ledger.html` first tab, sums in `stts-account.js` (`LWBSttsAcc.build(data, month)`), data from `lwb_stts_account(to)` (`lwb_stts_account_setup.sql`, reads only; Admin / Sales Head / Accounts).
+- Rules from Mohit: margin = bill rate − landing of that day. To take = paid cases × ₹ off in full, or × free bottles × (GR per bottle − ₹1), e.g. 496 ÷ 28 − 1 = 16.71 × 3 = ₹50.13; our margin is not taken off. Free cases come on top in the DMS: 100 cases at 3.2 on 28 = 111.43 out of the company stock. Not billed = godown sale − paid cases, carried to the next month.
+- Real margin = margin + (STTS per case − to take per case), only for bills up to the last STTS date. MEPD, QPS, WPL and ROI are taken as in the calculator. Party returns are not taken off the godown sale.
+- Company item -> our SKU by size, brand, can / zero / diet and MRP; an item with no match is listed on top (Pack link is the fallback).
+- Still open: company stock against godown stock; needs a sample of the DMS stock report. Test: `tests/stts-ledger/account.test.mjs`.
+
 ## Free bottle OMS: ₹1 less per bottle (31 Dec 2026)
 
 - Mohit: OMS = free bottles × (GR / case − ₹1) − free bottles × (margin / case). GR 496, 28 a case, 3.2 free, margin 10 = 52.34. One count only (`free_bottle`): a separate company count was tried and dropped the same day. The ₹1 was taken off once before and removed on 13 Nov 2026 (#354); it is back.
