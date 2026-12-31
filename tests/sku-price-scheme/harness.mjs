@@ -1,4 +1,4 @@
-// The real pages (sku-master.html, listings.html, rates.html) on a small local server, with a stand-in for the
+// The real pages (sku-master.html, listings.html) on a small local server, with a stand-in for the
 // Supabase library that answers from the tables given. Nothing leaves this computer.
 import http from "node:http";import fs from "node:fs";import path from "node:path";import {fileURLToPath} from "node:url";import {createRequire} from "node:module";
 export const ROOT=fileURLToPath(new URL("../../",import.meta.url));
@@ -27,8 +27,15 @@ function fake(T){
       else if(top.__T.rpc&&fn in top.__T.rpc)data=top.__T.rpc[fn];
       else if(fn==="lwb_listing_calc_apply")top.__applied=a;
       else if(fn==="lwb_grade_rates_change"){top.__calls.push({rpc:fn,a});rate(a.p_rates);data=a.p_rates.length}
+      else if(fn==="lwb_listing_rates_save"){top.__calls.push({rpc:fn,a});const p=top.__T.lwb_rate_packs.find(x=>x.id===a.p_pack);let bad=null;
+        for(const z of a.p_rates){const r=top.__T.lwb_rate_slab_rates.find(x=>x.pack_id===p.id&&x.code===z.code),was=z.code==="s3"?p.slab3_rate||null:r?r.rate:null;
+          if(was!==z.old)bad={message:"A rate was changed by someone else just now. Close this and open it again."}}
+        if(bad)return Promise.resolve({data:null,error:bad}).then(x,y);
+        for(const z of a.p_rates)z.code==="s3"?p.slab3_rate=z.rate:rate([{pack_id:p.id,code:z.code,rate:z.rate}]);
+        if(a.p_roi)top.__T.lwb_rate_slab_roi=top.__T.lwb_rate_slab_roi.filter(x=>x.pack_id!==p.id).concat(a.p_roi.map(code=>({pack_id:p.id,code})));data={changed:a.p_rates.length}}
+      else if(fn==="lwb_rate_pack_new"){top.__calls.push({rpc:fn,a});data="PN";top.__T.lwb_rate_packs.push({...top.__T.lwb_rate_packs[0],id:"PN",sort_no:9,pack_name:a.p_name,case_config:a.p_case,gr:a.p_gr,mrp:a.p_mrp,oms:null,free_bottle:0,mepd_pct:null,slab3_rate:a.p_list||0});top.__T.lwb_rate_pack_skus.push({sku_key:a.p_sku,pack_id:"PN"})}
       else if(fn==="lwb_pack_party_rates")data=(top.__T.party_rates||[]).filter(x=>a.p_packs.includes(x.pack_id));
-      else if(/save|set|link/.test(fn))top.__calls.push({rpc:fn,a});
+      else if(/save|set|link|limits_sync/.test(fn))top.__calls.push({rpc:fn,a});
       else if(fn==="lwb_pack_terms_people"||fn==="lwb_rate_history_people")data={u1:"MOHIT"};
       return Promise.resolve({data,error:null}).then(x,y)}};for(const k of ["single","maybeSingle","select","order","limit","eq","abortSignal"])o[k]=()=>o;return o};
   const ch={on(){return ch},subscribe(){return ch},unsubscribe(){}};

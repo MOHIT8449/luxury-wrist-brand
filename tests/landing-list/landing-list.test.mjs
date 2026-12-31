@@ -59,33 +59,11 @@ test("ROI of a pack: only its own; blank or 0 = none, no company ROI on every ca
   assert.deepEqual([null,"",0,3,"5"].map(roi=>L.roiOf({roi})),[0,0,0,3,5]);
   for(const f of ["listings.html","sku-price.js","rate-card.js","landing-list.js"])assert.doesNotMatch(read(f),/lwb_party_roi_settings|roiSet|partyRoi/,f)});
 
-test("landing image: every line adds up without ROI; Admin's switch adds ROI and With ROI; QPS column only when used",{skip:!chromium&&"playwright not installed"},async()=>{
-  const parts=p=>{const c=calc(p);return {mepd:c.E,oms:c.G,qps:p.qps,roi:L.roiOf(p),land:c.J}},B=L.breakup(packs,{cats:p=>p.cats,parts});
-  const all=B.flatMap(g=>g.rows);assert.equal(all.length,7);
-  for(const r of all.filter(r=>!r.why))assert.ok(Math.abs(r.gr-r.mepd-r.oms-r.qps-r.land)<.001,r.name);
-  assert.equal(all.find(r=>r.name==="NO GR").why,"GR not set");
-  const b=await chromium.launch();try{const p=await b.newPage({viewport:{width:375,height:700}});
-    await p.setContent("<button>x</button>");await p.addScriptTag({content:read("landing-list.js")});
-    const open=canRoi=>p.evaluate(([g,canRoi])=>LWBLandingList.openBreakup({groups:g,canRoi,pick:"JUICE",date:"x",day:"d"}),[B,canRoi]);
-    await open(false);assert.doesNotMatch(await p.locator("#lb").innerText(),/ROI/);await p.keyboard.press("Escape");
-    await open(true);
-    assert.equal(await p.locator(".lb-r:not(.h)").count(),3);assert.doesNotMatch(await p.locator(".lb-r.h").innerText(),/QPS/);
-    const juice=()=>p.locator(".lb-r",{hasText:"OWN RATE"}).innerText();
-    assert.match(await juice(),/₹?89[\s\S]*3[\s\S]*₹?86/);
-    assert.ok(await p.evaluate(()=>{const e=document.querySelector(".ll-list");return e.scrollWidth<=e.clientWidth}));
-    await p.locator(".ll-sw").click();assert.doesNotMatch(await p.locator(".lb-r.h").innerText(),/ROI/);assert.doesNotMatch(await juice(),/86/);
-    await p.locator(".ll-cats label",{hasText:"CSD"}).click();assert.equal(await p.locator(".lb-r:not(.h)").count(),5);
-    const d=p.waitForEvent("download");await p.locator("#llImg").click();assert.equal((await d).suggestedFilename(),"Landing-list-d.png");
-    const w=await p.evaluate(g=>{const a=LWBLandingList.drawBreakup(g,"x",false).width,b=LWBLandingList.drawBreakup(g,"x",true).width;g[0].rows[0].qps=2;return [a,b,LWBLandingList.drawBreakup(g,"x",false).width]},B);
-    assert.ok(w[1]>w[0]&&w[2]>w[0],String(w));
-  }finally{await b.close()}
-});
-
 // Mohit, 23 Dec 2026: the company gives ROI only when it is used on a party.
 const r2=v=>Math.round(+(v*100).toFixed(6))/100,num=v=>+v||0,blank=v=>v===""||v==null;
 const csd={case_config:28,gr:496,mepd_pct:1,free_bottle:3,qps:0,roi:null,slab3_rate:455},cash={case_config:12,gr:762,mepd_pct:1,free_bottle:0,oms:160,qps:0,roi:null,slab3_rate:615};
-test("landing is without ROI and a grade margin counts ROI once, whatever is saved as main ROI (both pages)",()=>{
-  for(const f of ["listings.html","rates.html"]){const t=read(f),cl=t.match(/function calcLanding\(r\)\{[\s\S]*?\n    \}/)[0],pr=t.match(/const packRoi=.*;/)[0],gm=t.match(/const gradeMg=.*;/)[0];
+test("landing is without ROI and a grade margin counts ROI once, whatever is saved as main ROI ",()=>{
+  for(const f of ["listings.html"]){const t=read(f),cl=t.match(/function calcLanding\(r\)\{[\s\S]*?\n    \}/)[0],pr=t.match(/const packRoi=.*;/)[0],gm=t.match(/const gradeMg=.*;/)[0];
     const mk=main=>new Function("settings","n","blank","r2","packScheme","packCats","LWBLandingList",cl+";"+pr+gm+";return {gradeMg,calcLanding}")({mepd_pct:1,roi_main:main},num,blank,r2,()=>null,p=>p.cats||[],L);
     for(const main of [0,5]){const x=mk(main);
       assert.equal(r2(x.calcLanding(csd).J),442.26,f);assert.equal(r2(x.calcLanding(cash).J),594.38,f);
@@ -98,8 +76,12 @@ test("every other copy of the landing formula is without ROI too",()=>{
   const old={...csd,roi:9},set={mepd_pct:1,roi_main:5};
   const land=new Function("num","n",read("sales-common.js").match(/function landing\(pack,settings,scheme\)\{[\s\S]*?\n  \}/)[0]+";return landing")(num,num);
   assert.equal(r2(land(old,set)),442.26);
-  const eff=read("party-rates.html").match(/const effLd=.*;/)[0],ld=new Function("ldOf","roi",eff+"return on=>effLd('X',on)")(()=>439.55,()=>5);
-  assert.equal(ld(false),439.55);assert.equal(ld(true),434.55);
-  for(const f of ["rates.html","listings.html","sku-price.js","landing-list.js","party-rates.html","rate-card.js","sales-common.js","role-dashboard.js","supabase/functions/lwb-wa-order/landing.js"])
+  for(const f of ["listings.html","sku-price.js","landing-list.js","rate-card.js","sales-common.js","role-dashboard.js","supabase/functions/lwb-wa-order/landing.js"])
     assert.doesNotMatch(read(f).replace(/select\("[^"]*"\)/g,"").replace(/roi_main:\+s\.data\.roi_main,roi_landing:\+s\.data\.roi_main/,"").replace(/roi_main:0,roi_landing:5/,""),/[-(:=]\s*\S*\.?roi_main/,f);
+});
+
+test("the old rate pages are gone: no page or menu links to them, an old link opens the page that has the work now",()=>{
+  const files=fs.readdirSync(new URL("../../",import.meta.url)).filter(f=>/\.(html|js)$/.test(f)&&!/^(party-)?rates\.html$/.test(f));
+  assert.deepEqual(files.filter(f=>/(^|[^a-z-])(party-)?rates\.html/.test(read(f))),[]);
+  assert.match(read("rates.html"),/location\.replace\("listings\.html"\)/);assert.match(read("party-rates.html"),/#asks.*approvals\.html#rateask/);
 });

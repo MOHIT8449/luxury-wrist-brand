@@ -81,12 +81,13 @@ test("a running category MEPD scheme is used in the landing and said on the row"
   assert.match(await h.text("#spSum"),/₹87\.00/);assert.match(await h.text('[data-f="mepd"]'),/category scheme 3% till .* wins/);await h.close();
 });
 
-test("selling rates open the Update rate popup on top",{skip},async()=>{
-  const h=await open("w1");await h.click("#spRates");
-  let r;for(let i=0;i<100&&!(r=h.p.frames().find(x=>/rates/.test(x.url())));i++)await h.p.waitForTimeout(50);
-  await r.waitForSelector(".rt-back");assert.match(await r.locator(".rt-back h3").innerText(),/WATER 1L/);
-  await r.locator(".rt-back header [data-x]").evaluate(e=>e.click());await h.f.waitForFunction(()=>!document.querySelector(".spi-fr"));
-  assert.deepEqual(await h.writes(),[]);assert.ok(await h.f.locator("#spForm").isVisible());await h.close();
+test("selling rates open the rates popup on top and save from there",{skip},async()=>{
+  const h=await open("w1");await h.click("#spRates");await h.f.waitForSelector(".lsc-panel .lsg-row");assert.match(await h.text(".lsc-panel header"),/1L WATER/);
+  assert.ok(await h.f.locator(".lsc-panel").isVisible());await h.click(".lsc-panel .lsc-close");assert.equal(await h.f.locator(".lsc-panel").count(),0);assert.deepEqual(await h.writes(),[]);assert.ok(await h.f.locator("#spForm").isVisible());
+  await h.click("#spRates");await h.f.waitForSelector(".lsc-panel .lsg-row");await h.set('[data-lsg-r="0"]',"97");await h.click(".lsc-panel .lsc-apply");await h.f.waitForSelector(".lsc-sheet");assert.ok(await h.f.locator(".lsc-sheet").isVisible());
+  await h.click(".lsc-sheet .lsc-apply");await h.f.waitForFunction(()=>!document.querySelector(".lsc-panel"));
+  assert.deepEqual((await h.calls()).filter(c=>c.rpc==="lwb_listing_rates_save").map(c=>c.a),[{p_pack:"P1",p_rates:[{code:"s3",old:95,rate:97}],p_roi:null}]);
+  await h.f.waitForFunction(()=>/List ₹97/.test(document.querySelector("#spSell").innerText));assert.deepEqual(h.errs,[]);await h.close();
 });
 
 test("no rate pack = a note; a new SKU has no such tab; no sideways scroll on a phone",{skip},async()=>{
@@ -119,19 +120,13 @@ test("a rate change asks for the grade rates right below; Keep changes none, Cha
   assert.deepEqual(await h.p.evaluate(()=>__T.lwb_rate_slab_rates.map(x=>x.rate)),[98,94]);assert.deepEqual(h.errs,[]);await h.close();
 });
 
-// Rate & Scheme page, on its own
-async function ratesPage(o={}){const T=tables();if(o.edit)o.edit(T);const h=await page(b,s.url,T,o.ctx);await h.p.goto(s.url+"/rates.html");await h.p.waitForSelector(o.wait||"#landRoi",{state:"attached"});
-  h.w=async()=>(await h.calls()).filter(c=>/lwb_save_rate|lwb_grade_rates_change/.test(c.rpc||"")||/scheme/.test(c.table||""));return h}
-test("Rate & Scheme > Landing: without ROI, With ROI columns on a switch; Save asks for the grade rates",{skip},async()=>{
-  let h=await ratesPage({edit:T=>{T.lwb_rate_packs[0].roi=5}});const row=()=>h.p.locator("#box tbody tr",{has:h.p.locator('input[value="WATER 1L"]')}).innerText();
-  assert.match(await h.p.locator("#box thead").innerText(),/WITH ROI/);assert.match(await row(),/90\.00[\s\S]*5\.00[\s\S]*85\.00/);
-  await h.p.locator("#landRoi").evaluate(e=>e.click());assert.doesNotMatch(await h.p.locator("#box thead").innerText(),/ROI/);
-  assert.equal(await h.p.locator("#roi").count(),0);
-  const gr=()=>h.p.locator("#box tbody tr",{has:h.p.locator('input[value="WATER 1L"]')}).locator('input[data-f="gr"]');
-  await gr().evaluate(e=>{e.value="104";e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}))});
-  await h.p.locator("#save").evaluate(e=>e.click());await h.p.waitForSelector(".gst");assert.match(await h.p.locator(".gst").innerText(),/WATER 1L[\s\S]*₹90 → ₹94/);
-  await h.p.locator(".gs-sheet header [data-x]").evaluate(e=>e.click());await h.p.waitForTimeout(200);assert.deepEqual(await h.w(),[]); // closed = nothing saved
-  await h.p.locator("#save").evaluate(e=>e.click());await h.p.locator("#gsSave").evaluate(e=>e.click());await h.p.waitForFunction(()=>(window.__calls||[]).some(c=>/lwb_save_rate/.test(c.rpc||"")));
-  assert.deepEqual(h.errs,[]);await h.close();
-  h=await ratesPage({edit:T=>{T.user_profiles[0].role="manager"},wait:"#box tbody tr"});assert.doesNotMatch(await h.p.locator("#box").innerText(),/With ROI/i);await h.close();
-});
+test("Rate card: a party's old ROI counts only on a pack that has ROI, and its line keeps the table layout",{skip},async()=>{
+  const t=tables();t.lwb_rate_packs[1].roi=5;const L=(item,rate,o)=>({item,item_key:item,rate,roi:5,offer_no:o});
+  t.rpc={lwb_rate_card_packs:[{pack:"WATER 1L",skus:["1L WATER"]},{pack:"CSD 250ML",skus:["250ML ORANGE","250ML LEMON"]}],lwb_party_rate_last:[L("WATER 1L",93,"O1"),L("CSD 250ML",185,"O2")]};
+  const h=await page(b,s.url,t),p=h.p;await p.goto(s.url+"/order-entry.html");await p.waitForFunction(()=>window.openRateCard&&landingBySku);await p.waitForTimeout(1500);
+  const r=await p.evaluate(async()=>{const T=window.top.__T;selectedParty={customer_name:"TEST PARTY"};rateSettings=T.lwb_rate_settings[0];
+    landingBySku=new Map(T.lwb_rate_pack_skus.map(k=>[k.sku_key,T.lwb_rate_packs.find(z=>z.id===k.pack_id)]));
+    offerRates=new Map([["1L WATER",{rate:93,offer_no:"O1",item:"WATER 1L"}],["250ML ORANGE",{rate:185,offer_no:"O2",item:"CSD 250ML"}]]);
+    await openRateCard();return [...document.querySelectorAll(".rc-t tbody tr[data-i]")].map(e=>({roi:/ROI/.test(e.innerText),row:getComputedStyle(e).display,full:e.offsetWidth===e.closest("table").offsetWidth}))});
+  assert.deepEqual(r,[{roi:false,row:"table-row",full:true},{roi:true,row:"table-row",full:true}]);
+  assert.deepEqual(await p.evaluate(()=>[rateCardRoiFor("1L WATER"),rateCardRoiFor("250ML ORANGE")]),[0,5]);await h.close()});
