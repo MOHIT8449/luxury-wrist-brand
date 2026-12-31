@@ -31,9 +31,10 @@ export function landingRows(data) {
     const P = n(r.slab3_rate);
     let J, O;
     if (F > 0 && C) {
-      const base = D - E - H - (D / C) * F;
+      const Q = (D / C - 1) * F; // bottle rate less ₹1 (Mohit, 31 Dec 2026)
+      const base = D - E - H - Q;
       O = r2((P - base) / (1 + F / C));
-      const G = (D / C) * F - (O / C) * F;
+      const G = Q - (O / C) * F;
       J = D - E - G - H;
     } else {
       J = D - E - n(r.oms) - H;
