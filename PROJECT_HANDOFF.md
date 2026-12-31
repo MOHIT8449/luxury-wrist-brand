@@ -6,6 +6,15 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## All Listings: landing and margin calculator + WPL (31 Dec 2026)
+
+- Admin only. The calculator button beside the rate in `listings.html` (`listing-calculator.js` / `.css`): popup on a computer, sheet on a phone. GR is locked; MEPD, cash OMS or free bottles, QPS, WPL, ROI and our margin give the landing and the list rate. A running MEPD category scheme wins. Built on draft PR #1067.
+- WPL is a new pack term (`lwb_rate_packs.wpl`, 0 for every pack at first). It comes off the landing like QPS on every page that works out a landing.
+- Apply opens a review step. When the landing changes, the grade rates (`grade-step.js`) are asked there, same as Edit SKU: keep, or change now.
+- Save = `lwb_listing_calc_apply(..., p_rates)` (`lwb_listing_calculator_setup.sql`): terms, list rate, picked grade rates, price limits and one ledger entry, all or nothing. It works the figures out again and stops when they do not match the page.
+- The margin may be below 0 (pack sold under its landing). A free bottle pack keeps its whole-rupee list rate (675, not 675.01): same rule in the page and in the database.
+- Tests: `cd tests/listing-calculator && npm install && node --test` (sums, SQL on PGlite, the real page with made-up rates; needs Playwright for the page).
+
 ## Opening credit is set against bills first, then kasar (31 Dec 2026)
 
 - Mohit: without kasar the party shows due, with it the party shows advance. Cause: the ledger counted the opening Cr, but `lwb_order_tally_due` (bill due) did not, and the kasar box only accepts the full bill due, so kasar also covered the opening Cr.
