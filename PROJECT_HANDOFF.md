@@ -3,6 +3,16 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Direct Vehicle: third Transportation choice, counted apart (31 Dec 2026)
+
+- Mohit: the company's truck goes straight to the party. A third choice beside Self pickup and Delivery; not in the salesman-wise report, not in delivery pending, own report for Admin; not in a salesman's target but in the company target.
+- New PO: Admin and Sales Head can pick it (salesman: Delivery only, as before). The word on every page is "Direct Vehicle" now (was "Direct dispatch").
+- `lwb_direct_vehicle_apart_setup.sql`: `lwb_direct_pending`, `lwb_direct_summary` (Admin / Sales Head), `lwb_direct_sales`, and in-place patches (marks `/*dv_...*/`, safe to run again) of the live reports, delay alerts, My orders, Sales Head report, order flow tasks and `lwb_target_data`. **When a file that replaces one of those functions runs again, run this file after it.**
+- When the company truck is confirmed on the Direct Vehicle page, the approved PO gets the loaded cases and the Delivered mark by itself (`lwb_direct_done`), and Accounts is asked for the bill then, not at approval. Never touches unapproved, cancelled or godown POs.
+- Night WhatsApp report (`lwb_sales_day_whatsapp_setup.sql`): salesmen and SKU images leave it out (one line shows it, "not in total"); new Admin image "Direct Vehicle" with today's orders and all pending ones, only when there is one.
+- PO / Sales: own "Direct" tab, not in Transport pending or late; line "Direct Vehicle pending" under Total Pending Delivery. Sales Targets: own row, added to the company total only.
+- No old order was changed. Tests: `tests/direct-vehicle` (`apart`, `page`), `tests/daily-whatsapp`.
+
 ## Gate Pass of a Viha PO goes by the Tally bill (31 Dec 2026)
 
 - Mohit: LXY-01713 and LXY-01589 had their Tally bill but the gate said Bill pending, because a Viha PO waited for its Viha bill to be printed. Printing has nothing to do with the gate: bill number entered = Out for delivery.

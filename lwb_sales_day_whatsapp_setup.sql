@@ -3,6 +3,9 @@
 -- Every evening each Admin gets, for Coca-Cola and for Rajnigandha separately, two WhatsApp images:
 --   1. who brought the sale: name, orders, cases / IC, amount, total
 --   2. SKU-wise: product, size (Rajnigandha: MRP), cases / IC, amount, total
+--   3. Direct Vehicle (31 Dec 2026): company truck straight to the party: today's orders and all that are still pending.
+--      These orders are in no salesman's name and not in images 1 and 2. Sent only when there is one.
+-- Run after lwb_direct_vehicle_apart_setup.sql (lwb_direct_pending_rows).
 -- Rules (shown to Mohit in the preview):
 --   sale = every order of the day that is not cancelled / rejected / deleted; not approved yet is in the total and shown below it
 --   name = who took the order (orders.sales_person, else the login that made it), NOT the party's salesman (Sales Targets does that)
@@ -49,6 +52,7 @@ AS $fn$
 DECLARE
   c record; out jsonb := '[]'::jsonb; rows jsonb; x jsonb; v_cut timestamptz; v_unit text; v_box boolean; v_nice text;
   v_dd text := to_char(p_date, 'DD/MM/YYYY'); t record; late record; lines jsonb;
+  dv record; dp record; v_dv jsonb := '[]'::jsonb;
 BEGIN
   -- when the report before this day went out (else that day at the set time)
   SELECT min(l.created_at) INTO v_cut FROM public.lwb_daily_wa_log l
@@ -56,6 +60,18 @@ BEGIN
   IF v_cut IS NULL THEN
     SELECT (p_date - 1 + g.sales_time) AT TIME ZONE 'Asia/Kolkata' INTO v_cut FROM public.lwb_daily_wa_config g WHERE g.id = 1;
   END IF;
+
+  -- Direct Vehicle orders of the day and older ones entered after the last report
+  SELECT coalesce(jsonb_agg(jsonb_build_object('o', o.id, 'late', (o.order_date::timestamptz AT TIME ZONE 'Asia/Kolkata')::date < p_date,
+           'pend', public.lwb_order_pending(o.status::text), 'no', o.order_no, 'n', upper(btrim(coalesce(o.customer_name, '-'))),
+           'q', coalesce(o.total_qty, 0), 'a', coalesce(o.total_amount, 0),
+           'c', (SELECT s.company_id FROM public.order_items oi JOIN public.sku_master s ON upper(btrim(s.sku_name)) = upper(btrim(oi.sku_name))
+                 WHERE oi.order_id = o.id AND s.company_id IS NOT NULL LIMIT 1)) ORDER BY o.order_no), '[]'::jsonb) INTO v_dv
+  FROM public.orders o
+  WHERE public.lwb_is_direct(o.transportation) AND lower(btrim(coalesce(o.status, ''))) NOT IN ('cancelled', 'canceled', 'rejected', 'deleted')
+    AND ((o.order_date::timestamptz AT TIME ZONE 'Asia/Kolkata')::date = p_date
+         OR ((o.order_date::timestamptz AT TIME ZONE 'Asia/Kolkata')::date < p_date AND o.created_at >= v_cut
+             AND (o.created_at AT TIME ZONE 'Asia/Kolkata')::date <= p_date));
 
   FOR c IN SELECT co.id, upper(btrim(co.name::text)) AS name, upper(coalesce(co.pack_unit::text, '')) = 'BOX' AS box
            FROM public.lwb_companies co WHERE upper(co.name::text) LIKE 'COCA%' OR upper(co.name::text) LIKE 'RAJNI%'
@@ -82,6 +98,7 @@ BEGIN
                (SELECT s.company_id FROM public.sku_master s WHERE upper(btrim(s.sku_name)) = upper(btrim(oi.sku_name)) AND s.company_id IS NOT NULL LIMIT 1) AS cid
         FROM public.order_items oi WHERE oi.order_id = o.id) i ON true
       WHERE lower(btrim(coalesce(o.status, ''))) NOT IN ('cancelled', 'canceled', 'rejected', 'deleted')
+        AND NOT public.lwb_is_direct(o.transportation)  -- in its own image, in no salesman's name
         AND ((o.order_date::timestamptz AT TIME ZONE 'Asia/Kolkata')::date = p_date
              OR ((o.order_date::timestamptz AT TIME ZONE 'Asia/Kolkata')::date < p_date AND o.created_at >= v_cut
                  AND (o.created_at AT TIME ZONE 'Asia/Kolkata')::date <= p_date))
@@ -121,6 +138,12 @@ BEGIN
       rows := rows || jsonb_build_array(jsonb_build_array('kv', 'After last report',
         late.pos || CASE WHEN late.pos = 1 THEN ' order · ' ELSE ' orders · ' END || public.lwb_wa_inr(late.a) || ' (not in total)', 'b'));
     END IF;
+    SELECT count(*) AS pos, coalesce(sum((l->>'a')::numeric), 0) AS a INTO dv
+      FROM jsonb_array_elements(v_dv) l WHERE NOT (l->>'late')::boolean AND l->>'c' = c.id::text;
+    IF dv.pos > 0 THEN
+      rows := rows || jsonb_build_array(jsonb_build_array('kv', 'Direct Vehicle',
+        dv.pos || CASE WHEN dv.pos = 1 THEN ' order · ' ELSE ' orders · ' END || public.lwb_wa_inr(dv.a) || ' (not in total)', 'b'));
+    END IF;
     out := out || jsonb_build_array(jsonb_build_object('key', lower(split_part(c.name, '-', 1)) || '-people', 'title', v_nice || ' sales today',
       'doc', jsonb_build_object('who', c.name || ' · SALES TODAY', 'rows', rows)));
 
@@ -139,6 +162,46 @@ BEGIN
     out := out || jsonb_build_array(jsonb_build_object('key', lower(split_part(c.name, '-', 1)) || '-sku', 'title', v_nice || ' SKU-wise sales',
       'doc', jsonb_build_object('who', c.name || ' · SKU-WISE', 'rows', rows)));
   END LOOP;
+
+  -- 3. Direct Vehicle: today's orders, then every one that has not reached its party
+  SELECT count(*) AS pos, coalesce(sum(r.cases), 0) AS q, coalesce(sum(r.amount), 0) AS a INTO dp FROM public.lwb_direct_pending_rows() r;
+  IF jsonb_array_length(v_dv) > 0 OR dp.pos > 0 THEN
+    SELECT count(*) AS pos, coalesce(sum((l->>'q')::numeric), 0) AS q, coalesce(sum((l->>'a')::numeric), 0) AS a,
+           count(*) FILTER (WHERE (l->>'pend')::boolean) AS pn, coalesce(sum((l->>'a')::numeric) FILTER (WHERE (l->>'pend')::boolean), 0) AS pa
+      INTO t FROM jsonb_array_elements(v_dv) l WHERE NOT (l->>'late')::boolean;
+    SELECT count(*) AS pos, coalesce(sum((l->>'a')::numeric), 0) AS a INTO late FROM jsonb_array_elements(v_dv) l WHERE (l->>'late')::boolean;
+    SELECT coalesce(jsonb_agg(jsonb_build_array('tr', jsonb_build_array(l->>'n', l->>'no', public.lwb_wa_num((l->>'q')::numeric),
+             public.lwb_wa_num((l->>'a')::numeric)), false) ORDER BY (l->>'a')::numeric DESC, l->>'no'), '[]'::jsonb) INTO x
+      FROM jsonb_array_elements(v_dv) l WHERE NOT (l->>'late')::boolean;
+    rows := jsonb_build_array(jsonb_build_array('kv', 'Date', v_dd), jsonb_build_array('sec', 'Orders today'));
+    IF t.pos = 0 THEN
+      rows := rows || jsonb_build_array(jsonb_build_array('kv', 'Orders', 'No Direct Vehicle order today'));
+    ELSE
+      rows := rows || jsonb_build_array(jsonb_build_array('th', jsonb_build_array('PARTY', 'PO', 'CASES', 'AMOUNT'))) || x
+        || jsonb_build_array(jsonb_build_array('tr', jsonb_build_array('TOTAL', t.pos::text, public.lwb_wa_num(t.q), public.lwb_wa_inr(t.a)), true));
+    END IF;
+    IF t.pn > 0 THEN
+      rows := rows || jsonb_build_array(jsonb_build_array('kv', 'Not approved yet',
+        t.pn || CASE WHEN t.pn = 1 THEN ' order · ' ELSE ' orders · ' END || public.lwb_wa_inr(t.pa) || ' (in total)', 'r'));
+    END IF;
+    IF late.pos > 0 THEN
+      rows := rows || jsonb_build_array(jsonb_build_array('kv', 'After last report',
+        late.pos || CASE WHEN late.pos = 1 THEN ' order · ' ELSE ' orders · ' END || public.lwb_wa_inr(late.a) || ' (not in total)', 'b'));
+    END IF;
+    rows := rows || jsonb_build_array(jsonb_build_array('sec', 'Delivery pending'));
+    IF dp.pos = 0 THEN
+      rows := rows || jsonb_build_array(jsonb_build_array('kv', 'Pending', 'Nothing pending', 'g'));
+    ELSE
+      SELECT jsonb_agg(jsonb_build_array('tr', jsonb_build_array(to_char(z.day, 'DD/MM') || ' · ' || z.party, z.order_no, public.lwb_wa_num(z.cases),
+               public.lwb_wa_num(z.amount)), false) ORDER BY z.day, z.order_no) INTO x
+        FROM (SELECT * FROM public.lwb_direct_pending_rows() r ORDER BY r.day, r.order_no LIMIT 20) z;
+      rows := rows || jsonb_build_array(jsonb_build_array('th', jsonb_build_array('PARTY', 'PO', 'CASES', 'AMOUNT'))) || x;
+      IF dp.pos > 20 THEN rows := rows || jsonb_build_array(jsonb_build_array('kv', 'More', (dp.pos - 20) || ' newer orders')); END IF;
+      rows := rows || jsonb_build_array(jsonb_build_array('tr', jsonb_build_array('TOTAL PENDING', dp.pos::text, public.lwb_wa_num(dp.q), public.lwb_wa_inr(dp.a)), true));
+    END IF;
+    out := out || jsonb_build_array(jsonb_build_object('key', 'direct-vehicle', 'title', 'Direct Vehicle',
+      'doc', jsonb_build_object('who', 'DIRECT VEHICLE', 'rows', rows)));
+  END IF;
   RETURN out;
 END;
 $fn$;

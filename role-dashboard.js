@@ -22,7 +22,7 @@
   const OFF=["cancelled","canceled","rejected"];
   const OPEN=["pending_approval","approved","transport_allocated","loading","loaded"];
   const APPROVAL_HOURS=12;
-  const ORDER_COLS="id,order_no,order_date,created_at,customer_name,sales_person,status,total_qty,total_amount,total_weight,created_by,priority";
+  const ORDER_COLS="id,order_no,order_date,created_at,customer_name,sales_person,transportation,status,total_qty,total_amount,total_weight,created_by,priority";
   let C=null,ROLE="",UID="",PLAN=null,box=null,seq=0,BIZ=null,BIZFRESH=false;
   // Speed (19 Nov 2026): reads made in the last minute are used again, so changing the brand in the top bar
   // (or the dashboard drawing again) does not ask the database for the same rows. Refresh clears it.
@@ -189,7 +189,9 @@
     return {team:team||[],targets:tg||[]};
   }
   // Order is credited to the login that took it, else to its sales person text, else Office.
-  function takerOf(o,team){const t=team.find(x=>x.user_id===o.created_by);return t?t.full_name:String(o.sales_person||"").trim()||"Office"}
+  // Direct Vehicle (company truck to party, 31 Dec 2026): in no salesman's name, only in the company total
+  const isDirect=o=>/^\s*DIRECT/i.test(String(o&&o.transportation||""));
+  function takerOf(o,team){if(isDirect(o))return "Direct Vehicle";const t=team.find(x=>x.user_id===o.created_by);return t?t.full_name:String(o.sales_person||"").trim()||"Office"}
   const monthDays=()=>{const t=today(),y=+t.slice(0,4),m=+t.slice(5,7);return new Date(Date.UTC(y,m,0)).getUTCDate()};
   const daysLeft=()=>monthDays()-Number(today().slice(8,10))+1;
   function companyTarget(targets){
@@ -406,7 +408,7 @@
     /* ===== Admin: whole business ===== */
     async admin(){
       const t=today(),y=shift(t,-1);
-      const [orders,sumy,acc,PI,cq,team,ov]=await Promise.all([loadOrdersB(),rpcM("lwb_po_approval_summary",{p_from:t,p_to:t}),
+      const [dvp,orders,sumy,acc,PI,cq,team,ov]=await Promise.all([safe(C.rpc("lwb_direct_summary")),loadOrdersB(),rpcM("lwb_po_approval_summary",{p_from:t,p_to:t}),
         rpcM("lwb_acc_dashboard",{p_from:t,p_to:t}),window.LWBPartyPay?memo("partypay",()=>LWBPartyPay.load(C).catch(()=>null)):null,rpcM("lwb_acc_cheque_list"),salesTeam(),overview()]);
       makeBillsData().then(md=>setMakeBills(PI,md));
       const O=orders||[],L=O.filter(live),td=L.filter(o=>o.day===t),yd=L.filter(o=>o.day===y),mo=L.filter(o=>o.day>=t.slice(0,8)+"01");
@@ -435,7 +437,7 @@
         "Approval is late after "+APPROVAL_HOURS+" hours.");
       const chart=orders?card("📈 Sales — last 7 days","",'<div class="rd-bd">'+sevenDays(O)+"</div>"):"";
       // Salesman today: share of his daily target (month target ÷ days in month), else of the best seller.
-      const g=new Map();for(const o of td){const n=takerOf(o,team.team);g.set(n,(g.get(n)||0)+num(o.total_amount))}
+      const g=new Map();for(const o of td){if(isDirect(o))continue;const n=takerOf(o,team.team);g.set(n,(g.get(n)||0)+num(o.total_amount))}
       const top=Math.max(1,...g.values()),rows=[...g.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8);
       const daily=n=>{const m=team.team.find(x=>x.full_name===n),tr=m&&team.targets.find(x=>x.salesman_id===m.user_id);return tr?num(tr.target_amount)/monthDays():0};
       const anyTarget=rows.some(r=>daily(r[0])>0);
@@ -457,7 +459,7 @@
           colorOf:s=>{const c=BR.all.find(x=>x.id===brandOf(s));return (c&&c.color)||"#8e9fb4"},out:PH()?null:out?{total:out.total,over:out.brand?out.over:out.over30,brand:out.brand,parties:out.parties||null}:ov&&ov.outstanding?{total:Object.values(ov.outstanding).reduce((a,x)=>a+num(x&&x.due),0),over:Object.values(ov.outstanding).reduce((a,x)=>a+num(x&&x.overdue),0),brand:1}:null,
           short:short?short.length:null,ov,alerts:al.join(""),profitOk:profitOk(),fresh:BIZFRESH,
           // Total pending delivery (all dates, all brands): every PO not cancelled and not delivered yet (Mohit, 16 Nov 2026).
-          pending:sumy&&sumy.pending?{count:num(sumy.pending.count),amount:num(sumy.pending.amount),oldest:sumy.pending.oldest||null,
+          pending:sumy&&sumy.pending?{count:num(sumy.pending.count),amount:num(sumy.pending.amount),oldest:sumy.pending.oldest||null,direct:dvp&&num(dvp.count)?{count:num(dvp.count),amount:num(dvp.amount)}:null,
             list:()=>({title:"Total Pending Delivery",sub:"All POs not delivered yet (cancelled not counted)",cols:OCOLS,
               load:async ui=>{const r=await C.rpc("lwb_po_summary_orders",{p_bucket:"pending",p_from:null,p_to:null});if(r.error)throw r.error;
                 const rows=(r.data||[]).slice().sort((a,b)=>String(a.order_date||a.created_at||"").localeCompare(String(b.order_date||b.created_at||"")));
@@ -501,7 +503,7 @@
           (o.priority&&o.priority!=="NORMAL"?badge("r",esc(o.priority))+" ":"")+badge(h>APPROVAL_HOURS?"r":h>APPROVAL_HOURS/2?"a":"g",ago(o.created_at||o.order_date))+"</td>")}).join("")+"</tbody></table></div>"
         :'<div class="rd-empty">✓ No PO waiting for approval.</div>',wait.length>q.length?"Showing "+q.length+" of "+wait.length+" · urgent first, then oldest":"");
       // Target per salesman this month (orders credited to the login that took them).
-      const g=new Map();for(const o of mo){const n=takerOf(o,team.team);g.set(n,(g.get(n)||0)+num(o.total_amount))}
+      const g=new Map();for(const o of mo){if(isDirect(o))continue;const n=takerOf(o,team.team);g.set(n,(g.get(n)||0)+num(o.total_amount))}
       const people=team.team.filter(x=>x.active!==false&&x.kind).map(x=>({n:x.full_name,v:g.get(x.full_name)||0,t:num((team.targets.find(y=>y.salesman_id===x.user_id)||{}).target_amount)}));
       for(const [n,v] of g)if(!people.some(p=>p.n===n))people.push({n,v,t:0});
       people.sort((a,b)=>(pct(b.v,b.t)??-1)-(pct(a.v,a.t)??-1)||b.v-a.v);
