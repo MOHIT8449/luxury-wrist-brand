@@ -274,7 +274,7 @@
     const client=supabase.createClient("https://qstgwhbgbznxemajtave.supabase.co","sb_publishable_YA2Pow327REqgrWPzVCZiA_nw1F32_o");
     const el=id=>document.getElementById(id);
     const SLAB_CH=["SELF PICKUP","DIRECT VEHICLE","12 PALLET","HIGH VOLUME PARTY","MARKET RATE"];
-    const BASE_KEYS=["gr","mepd","fb","oms","qps","roi","land"];
+    const BASE_KEYS=["gr","mepd","fb","oms","qps","wpl","roi","land"];
     // Slab List (lwb_rate_slabs_setup.sql). Same as the rule before it, used until that file is applied.
     const DEF_SLABS=[["s4","SHREE JAGDISH TRADERS","JAGDISH","",-5,0,1],["s2","SELF PICKUP","","SELF PICKUP",-5,0,1],["s1","BELOW 3 TON","","",5,0,1,"",3000],["s3","3 & 4 TON","","",0,1,1,3000]]
       .map(([code,name,party,transport,diff,base,on,min_kg="",below_kg=""])=>({code,name,party,transport,min_kg,below_kg,min_pallets:"",diff,is_base:!!base,in_image:code!=="s4",active:!!on,note:""}));
@@ -312,7 +312,7 @@
 
     /* Same formulas as the CC PO Maker LANDING sheet */
     function calcLanding(r){
-      const C=n(r.case_config),D=n(r.gr),F=n(r.free_bottle),H=n(r.qps);
+      const C=n(r.case_config),D=n(r.gr),F=n(r.free_bottle),H=n(r.qps)+n(r.wpl);
       const sc=packScheme(r);
       const E=D*(sc?n(sc.mepd_pct):blank(r.mepd_pct)?n(settings.mepd_pct):n(r.mepd_pct))/100;
       const base=D-E-H-(C?D/C:0)*F;
@@ -340,7 +340,7 @@
     }
     function snapRows(){
       return packs.filter(p=>p.active!==false).map(r=>{const c=calcLanding(r);
-        return {name:r.pack_name,gr:n(r.gr),mepd:r2(c.E),fb:n(r.free_bottle),oms:r2(c.G),qps:n(r.qps),roi:0,land:r2(c.J),...Object.fromEntries(slabs.filter(x=>x.active).map(x=>[x.code,slabRate(r,x)]))}});
+        return {name:r.pack_name,gr:n(r.gr),mepd:r2(c.E),fb:n(r.free_bottle),oms:r2(c.G),qps:n(r.qps),wpl:n(r.wpl),roi:0,land:r2(c.J),...Object.fromEntries(slabs.filter(x=>x.active).map(x=>[x.code,slabRate(r,x)]))}});
     }
     const codeNo=c=>+String(c).slice(1);
     // Slab rate of a pack: Base = the typed Base rate (slab3_rate); others = the rate typed for this pack, or null = not set yet
@@ -350,7 +350,7 @@
     function snapKeys(){const c=new Set(slabs.filter(x=>x.active).map(x=>x.code));history.forEach(e=>(e.rows||[]).forEach(r=>Object.keys(r).forEach(k=>{if(/^s\d+$/.test(k))c.add(k)})));
       return BASE_KEYS.concat([...c].sort((a,b)=>codeNo(a)-codeNo(b)))}
     const slabLbl=k=>{const x=slabs.find(y=>y.code===k);return x?x.name:"Slab "+codeNo(k)};
-    const snapSig=rows=>{const K=snapKeys();return rows.map(r=>[r.name].concat(K.map(k=>r[k])).join(",")).join("|")};
+    const snapSig=rows=>{const K=snapKeys();return rows.map(r=>[r.name].concat(K.map(k=>k==="wpl"?n(r[k]):r[k])).join(",")).join("|")};
     function ratesChanged(){const last=history[0];return !last||snapSig(last.rows||[])!==snapSig(snapRows())}
 
     const stateNow=()=>JSON.stringify({settings,packs,slabs});
@@ -376,7 +376,7 @@
       if(s.data)settings={mepd_pct:+s.data.mepd_pct,roi_main:+s.data.roi_main,roi_landing:+s.data.roi_main,check_margin:s.data.check_margin==null?"":+s.data.check_margin};
       checkOn=!!s.data&&"check_margin" in s.data&&me.realRole==="admin";el("chkWrap").hidden=!checkOn;
       packs=(p.data||[]).map(x=>({id:x.id,roi:numOrBlank(x.roi),sort_no:x.sort_no,pack_name:x.pack_name,case_config:+x.case_config,gr:+x.gr,mepd_pct:numOrBlank(x.mepd_pct),
-        free_bottle:+x.free_bottle,oms:numOrBlank(x.oms),qps:+x.qps,slab3_rate:+x.slab3_rate,unit_weight:numOrBlank(x.unit_weight),bottle:numOrBlank(x.bottle),
+        free_bottle:+x.free_bottle,oms:numOrBlank(x.oms),qps:+x.qps,wpl:n(x.wpl),slab3_rate:+x.slab3_rate,unit_weight:numOrBlank(x.unit_weight),bottle:numOrBlank(x.bottle),
         slab_landing:numOrBlank(x.slab_landing),slab_margins:[0,1,2,3,4].map(i=>numOrBlank((x.slab_margins||[])[i])),min_margin:numOrBlank(x.min_margin),own:{},active:x.active!==false})).sort((a,b)=>a.sort_no-b.sort_no||a.pack_name.localeCompare(b.pack_name));
       history=h.data||[];
       try{const [sl,sr]=await Promise.all([client.from("lwb_rate_slabs").select("*").order("sort_no").order("code"),client.from("lwb_rate_slab_rates").select("pack_id,code,rate")]);
@@ -586,7 +586,7 @@
       el("tabInfo").textContent=(shown<packs.length?shown+" of "+packs.length+" shown · ":"")+packs.filter(p=>p.active!==false).length+" packs";
       const td=(l,v,cls)=>'<td data-l="'+l+'"'+(cls?' class="'+cls+'"':"")+">"+v+"</td>";
       let h=(packs.length?'<div class="sl-head"><div><b>Landing list</b><small>Landing is without ROI</small></div><span class="grow"></span>'+(me.role==="admin"?'<label class="roi-sw"><input type="checkbox" role="switch" id="landRoi"'+(roiV?" checked":"")+'><i></i>With ROI</label>':"")+'<button type="button" class="sl-btn" id="landImg">Landing image</button></div>':"")+
-        '<table class="rt-table rt-grid"><thead><tr><th>#</th><th class="l">PACK</th><th>CASE<br>CONFIG</th><th>GR</th><th>MEPD %</th><th>MEPD</th><th>FREE<br>BOTTLE</th><th>OMS</th><th>QPS</th><th>LANDING</th>'+(roiV?"<th>ROI</th><th>WITH ROI</th>":"")+
+        '<table class="rt-table rt-grid"><thead><tr><th>#</th><th class="l">PACK</th><th>CASE<br>CONFIG</th><th>GR</th><th>MEPD %</th><th>MEPD</th><th>FREE<br>BOTTLE</th><th>OMS</th><th>QPS</th><th>WPL</th><th>LANDING</th>'+(roiV?"<th>ROI</th><th>WITH ROI</th>":"")+
         "<th>ACTIVE</th></tr></thead><tbody>";
       packs.forEach((r,i)=>{
         if(!packShown(r))return;
@@ -595,7 +595,7 @@
           td("Case config",cellInput(i,"case_config",r.case_config))+td("GR",cellInput(i,"gr",r.gr))+
           td("MEPD %",cellInput(i,"mepd_pct",r.mepd_pct).replace("<input",'<input placeholder="'+esc(settings.mepd_pct)+'"')+(sc?'<div class="sch" title="MEPD Scheme '+esc(sc.valid_from+' to '+sc.valid_to)+'">Scheme '+esc(sc.mepd_pct)+'%</div>':""))+
           td("MEPD",fmt(c.E,2),"num")+td("Free bottle",cellInput(i,"free_bottle",r.free_bottle))+td("OMS",fb?fmt(c.G,2):cellInput(i,"oms",r.oms),"num")+
-          td("QPS",cellInput(i,"qps",r.qps))+td("Landing",fmt(c.J,2),"strong num")+(roiV?td("ROI",packRoi(r)?fmt(packRoi(r),2):"No ROI","num")+td("With ROI",fmt(r2(c.J-packRoi(r)),2),"strong num wroi"):"")+
+          td("QPS",cellInput(i,"qps",r.qps))+td("WPL",fmt(n(r.wpl),2),"num")+td("Landing",fmt(c.J,2),"strong num")+(roiV?td("ROI",packRoi(r)?fmt(packRoi(r),2):"No ROI","num")+td("With ROI",fmt(r2(c.J-packRoi(r)),2),"strong num wroi"):"")+
           '<td class="act" data-l="Active"><input type="checkbox" aria-label="Active" data-i="'+i+'" data-f="active"'+(r.active!==false?" checked":"")+(me.edit?"":" disabled")+"></td></tr>";
       });
       if(packs.length&&!shown)h+='<tr><td colspan="15" class="l">No pack in this category / pack size. Click ALL.</td></tr>';
@@ -609,7 +609,7 @@
     /* Landing image (Mohit, 23 Dec 2026): category, pack, GR, MEPD, OMS, landing, ROI and landing with ROI of the ticked categories (landing-list.js). */
     async function openLandImage(){
       if(isDirty()){await ERPShell.alert("Other changes on this page are not saved yet. Click Save first, then make the image.");return}
-      const groups=LWBLandingList.breakup(packs,{cats:packCats,parts:p=>{const c=calcLanding(p);return {mepd:r2(c.E),oms:r2(c.G),qps:n(p.qps),roi:packRoi(p),land:r2(c.J)}}});
+      const groups=LWBLandingList.breakup(packs,{cats:packCats,parts:p=>{const c=calcLanding(p);return {mepd:r2(c.E),oms:r2(c.G),qps:n(p.qps),wpl:n(p.wpl),roi:packRoi(p),land:r2(c.J)}}});
       LWBLandingList.openBreakup({groups,canRoi:me.role==="admin",pick:catF,date:LWBDate.d(LWBMepd.day()),day:LWBMepd.day()});
     }
     // Plain words for a slab rule: "Party has JAGDISH · Transport = SELF PICKUP · 3,000 kg or more"
@@ -998,7 +998,7 @@
     const canFix=()=>me&&me.realRole==="admin";
     const fixBtn=(e,name)=>canFix()&&e&&e.id!=null?'<button type="button" class="rt-fix" data-fix="'+esc(e.id)+'" data-fixp="'+esc(name)+'" title="Fix a wrong number or the valid from date of this entry">✏ Fix</button>':"";
     const fixedTag=e=>e&&e.fix_count>0?'<button type="button" class="rt-fixed" data-fixlog="'+esc(e.id)+'" title="Corrected '+esc(e.fix_count)+' time(s), last '+esc(dtTxt(e.fixed_at))+'. Tap to see what changed.">✏ fixed</button>':"";
-    const FIX_LBL={gr:"GR",mepd:"MEPD",fb:"Free bottle",oms:"OMS",qps:"QPS",roi:"ROI",land:"Landing"};
+    const FIX_LBL={gr:"GR",mepd:"MEPD",fb:"Free bottle",oms:"OMS",qps:"QPS",wpl:"WPL",roi:"ROI",land:"Landing"};
     function fixPop(title,body,acts){
       const w=document.createElement("div");w.className="rt-back";
       w.innerHTML='<div class="rt-sheet" role="dialog" aria-modal="true"><header><h3>'+title+'</h3><button type="button" data-x aria-label="Close">✕</button></header><div class="body">'+body+'</div><div class="acts">'+acts+'<button type="button" class="rt-add" data-x>Close</button></div></div>';
@@ -1028,8 +1028,8 @@
       w.querySelector("[data-fk]")?.focus();
       // Free bottle packs: OMS and landing follow GR / MEPD / free bottle / QPS / ROI (same formula as Landing, case config + Slab 3 rate of the pack today).
       const pk=packs.find(x=>skuKey(x.pack_name)===skuKey(name)),fv=k=>{const i=w.querySelector('[data-fk="'+k+'"]');return i?n(i.value):0},setv=(k,v)=>{const i=w.querySelector('[data-fk="'+k+'"]');if(i)i.value=r2(v)};
-      w.addEventListener("input",ev=>{const k=ev.target.dataset&&ev.target.dataset.fk;if(!k||!pk||!["gr","mepd","fb","qps","roi"].includes(k))return;
-        const C=n(pk.case_config),D=fv("gr"),E=fv("mepd"),F=fv("fb"),H=fv("qps"),I=fv("roi");if(!(F>0&&C))return;
+      w.addEventListener("input",ev=>{const k=ev.target.dataset&&ev.target.dataset.fk;if(!k||!pk||!["gr","mepd","fb","qps","wpl","roi"].includes(k))return;
+        const C=n(pk.case_config),D=fv("gr"),E=fv("mepd"),F=fv("fb"),H=fv("qps")+fv("wpl"),I=fv("roi");if(!(F>0&&C))return;
         const base=D-E-H-I-(D/C)*F,O=r2((n(pk.slab3_rate)-base)/(1+F/C)),G=((D/C)*F)-((O/C)*F);setv("oms",G);setv("land",D-E-G-H-I)});
       w.querySelector("#fxSave").onclick=async()=>{
         const vals={},bad=[];w.querySelectorAll("[data-fk]").forEach(i=>{const v=i.value.trim();if(v===""||isNaN(+v)||+v<0){bad.push(i.parentNode.firstChild.textContent);return}if(+v!==+i.dataset.old)vals[i.dataset.fk]=+v});
@@ -1049,11 +1049,11 @@
       el("tabTitle").textContent="Rate Ledger";
       el("tabInfo").textContent=history.length+" entries";
       el("tabNote").textContent=ratesChanged()?"Rates or schemes have changed; saving will create a new entry.":"The ledger is up to date. Past entries are never changed or deleted.";
-      const SNAP_KEYS=snapKeys(),LBL={gr:"GR",mepd:"MEPD",fb:"Free btl",oms:"OMS",qps:"QPS",roi:"ROI",land:"Landing"};SNAP_KEYS.forEach(k=>{if(!LBL[k])LBL[k]=slabLbl(k)});
+      const SNAP_KEYS=snapKeys(),LBL={gr:"GR",mepd:"MEPD",fb:"Free btl",oms:"OMS",qps:"QPS",wpl:"WPL",roi:"ROI",land:"Landing"};SNAP_KEYS.forEach(k=>{if(!LBL[k])LBL[k]=slabLbl(k)});
       const td=(l,v,cls)=>'<td data-l="'+l+'"'+(cls?' class="'+cls+'"':"")+">"+v+"</td>";
-      const num=(k,v)=>fmt(v,["mepd","oms","land"].includes(k)?2:k==="fb"?1:0);
+      const num=(k,v)=>fmt(v,["mepd","oms","wpl","land"].includes(k)?2:k==="fb"?1:0);
       const vals=(r,prev)=>SNAP_KEYS.map(k=>'<td data-l="'+LBL[k]+'"'+(prev&&prev[k]!==r[k]?' class="chg" title="previously '+esc(prev[k])+'"':"")+">"+num(k,r[k])+"</td>").join("");
-      const head='<th>GR</th><th>MEPD</th><th>FREE BTL</th><th>OMS</th><th>QPS</th><th>ROI</th><th>LANDING</th>'+SNAP_KEYS.slice(BASE_KEYS.length).map(k=>"<th>"+esc(LBL[k])+"</th>").join("");
+      const head='<th>GR</th><th>MEPD</th><th>FREE BTL</th><th>OMS</th><th>QPS</th><th>WPL</th><th>ROI</th><th>LANDING</th>'+SNAP_KEYS.slice(BASE_KEYS.length).map(k=>"<th>"+esc(LBL[k])+"</th>").join("");
       // 1. Rates on a day: which scheme was running that day (to check the POs punched that day)
       const day=ledDay||LWBMepd.day(),on=entryOn(day);
       let h='<div class="erp-card-body rt-led-day"><b>Rates on date</b><input type="date" id="ledDay" value="'+esc(day)+'">'+

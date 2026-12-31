@@ -2110,7 +2110,7 @@
                 <th class="lwb-pf-only" style="text-align:right">GR</th>
                 <th class="lwb-pf-only" style="text-align:right">MEPD</th>
                 <th class="lwb-pf-only" style="text-align:right">OMS / Free</th>
-                <th class="lwb-pf-only" style="text-align:right">QPS</th>
+                <th class="lwb-pf-only" style="text-align:right">QPS / WPL</th>
                 <th class="lwb-pf-only" style="text-align:right">ROI</th>
                 <th class="lwb-pf-only" style="text-align:right">Landing</th>
                 <th class="lwb-pf-only" style="text-align:right">Profit/CS</th>
@@ -7390,7 +7390,7 @@ function calculateApprovalTotals() {
 
 // Profit per SKU line (rate − landing) for Admin / a person Admin allowed, when the top-bar Profit
 // switch is ON (profit-view.js). Nobody else gets the landing, so nothing shows for them.
-const PF_COLS=['GR','MEPD','OMS / Free','QPS','ROI','Landing','Profit/CS','Profit'];
+const PF_COLS=['GR','MEPD','OMS / Free','QPS / WPL','ROI','Landing','Profit/CS','Profit'];
 function paintProfit(){
   const P=window.LWBProfit, on=!!(P&&P.on()&&P.cols);
   const T={qty:0,amt:0,gr:0,mepd:0,oms:0,qps:0,roi:0,land:0,profit:0,sale:0};

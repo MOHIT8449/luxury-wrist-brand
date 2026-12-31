@@ -1028,8 +1028,8 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
             <th class="pf-col n">− MEPD</th>
             <th class="pf-col n">− OMS</th>
             <th class="pf-col n">− ROI</th>
-            <th class="pf-col n">− QPS</th>
-            <th class="pf-col n pf-hl" title="Landing = GR − MEPD − OMS − ROI − QPS (per case, Rate &amp; Scheme)">= Landing</th>
+            <th class="pf-col n">− QPS / WPL</th>
+            <th class="pf-col n pf-hl" title="Landing = GR − MEPD − OMS − ROI − QPS − WPL (per case, Rate &amp; Scheme)">= Landing</th>
             <th class="pf-col n">Profit / CS</th>
             <th class="pf-col n">Profit Total</th>
             <th class="pf-mob"></th>
@@ -3745,7 +3745,7 @@ function calcLanding(r, roi, sku){
   const S = rateSettings;
   const sm = sku && skuMasterByName.get(skuKey(sku));
   const sc = sm && LWBMepd.find(mepdSchemes, sm.category, document.getElementById("orderDate").value);
-  const C=number(r.case_config), D=number(r.gr), F=number(r.free_bottle), H=number(r.qps), I=number(roi);   // landing is without ROI unless ROI is asked for
+  const C=number(r.case_config), D=number(r.gr), F=number(r.free_bottle), H=number(r.qps)+number(r.wpl), I=number(roi);   // landing is without ROI unless ROI is asked for
   const E = D*(sc?number(sc.mepd_pct):blankValue(r.mepd_pct)?S.mepd_pct:number(r.mepd_pct))/100;
   const base = D-E-H-I-(C?D/C:0)*F;
   const P = number(r.slab3_rate);
@@ -4159,7 +4159,7 @@ function paintLandingCells(row, P, sku, rateRaw, q){
     cell("tot").innerHTML = q ? '<b class="pft' + (neg ? ' neg' : '') + '">' + (per < 0 ? "−" : "") + "₹" + nf(Math.abs(per * q)) + '</b>' : "";
   }
   // Phone: same fixed boxes GR · MEPD · OMS · ROI · QPS · LANDING, then the profit line.
-  const lab = ["GR","MEPD","OMS","ROI","QPS"];
+  const lab = ["GR","MEPD","OMS","ROI","QPS / WPL"];
   if(ro > 0) parts[3] = (parts[3] || 0) + ro;
   mob.innerHTML = '<div class="pm-grid">' + lab.map((k, i) => '<span><small>' + (i ? "−" : "") + k + '</small>' + (parts[i] == null ? "—" : nf(parts[i])) + '</span>').join("") +
     '<span class="L"><small>LANDING</small>' + nf(lv) + '</span></div>' +

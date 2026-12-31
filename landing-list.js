@@ -178,7 +178,7 @@
   }
   const m2=v=>n(v)?rs(v,n(v)%1?2:0):"0";
   const bCols=(rows,on)=>[["GR",r=>r.gr>0?gr(r.gr):"—"],["MEPD",r=>r.why?"":m2(r.mepd)],["OMS",r=>r.why?"":m2(r.oms)]]
-    .concat(rows.some(r=>n(r.qps)>0)?[["QPS",r=>r.why?"":m2(r.qps)]]:[],[["Landing",r=>r.why||"₹"+m2(r.land),1]],
+    .concat(rows.some(r=>n(r.qps)>0)?[["QPS",r=>r.why?"":m2(r.qps)]]:[],(rows.some(r=>n(r.wpl)>0)?[["WPL",r=>r.why?"":m2(r.wpl)]]:[]),[["Landing",r=>r.why||"₹"+m2(r.land),1]],
       on?[["ROI",r=>r.why?"":n(r.roi)?m2(r.roi):"No ROI"],["With ROI",r=>r.why?"":"₹"+m2(n(r.land)-n(r.roi)),1]]:[]);
   function drawBreakup(groups,date,on){
     const rows=flat(groups),cols=bCols(rows,on),W=900+Math.max(0,cols.length-4)*100,P=20,S=2,F="Inter,Arial,sans-serif",HH=74,TH=36,RH=44,H=HH+TH+RH*rows.length+1;
