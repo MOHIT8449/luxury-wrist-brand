@@ -24,6 +24,8 @@ function fake(T){
         for(const z of a.p_terms){top.__T.lwb_pack_terms.push({id:9000+top.__T.lwb_pack_terms.length,pack_id:p.id,field:z.field,mode:z.mode,value:z.value,valid_from:z.from,valid_to:z.to,source:"sku_master",created_at:new Date().toISOString(),created_by:"u1"});
           if(z.from<=t&&(!z.to||z.to>=t)){if(z.field==="oms"){p.oms=z.mode==="cash"?z.value:null;p.free_bottle=z.mode==="bottles"?z.value:0}else p[z.field==="mepd"?"mepd_pct":z.field]=z.value}}
         rate(a.p_rates);data=a.p_terms.length}
+      else if(fn==="lwb_party_rate_offer_save"){top.__calls.push({rpc:fn,a});if(top.__fail)return Promise.resolve({data:null,error:{message:top.__fail}}).then(x,y);data={id:77,offer_no:"RO-TEST-01"}}
+      else if(fn==="lwb_party_rate_offer_cancel")top.__calls.push({rpc:fn,a});
       else if(top.__T.rpc&&fn in top.__T.rpc)data=top.__T.rpc[fn];
       else if(fn==="lwb_listing_calc_apply")top.__applied=a;
       else if(fn==="lwb_grade_rates_change"){top.__calls.push({rpc:fn,a});rate(a.p_rates);data=a.p_rates.length}
