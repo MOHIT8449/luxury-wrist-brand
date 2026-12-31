@@ -3,6 +3,13 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Opening credit is set against bills first, then kasar (31 Dec 2026)
+
+- Mohit: without kasar the party shows due, with it the party shows advance. Cause: the ledger counted the opening Cr, but `lwb_order_tally_due` (bill due) did not, and the kasar box only accepts the full bill due, so kasar also covered the opening Cr.
+- SQL `lwb_opening_credit_adjust_setup.sql`: an opening Cr is one more receipt in `lwb_party_receipt_free_b` (`lwb_party_allocs.receipt_id` = id of the opening row), so new bills, payments and refunds use it, oldest first. `lwb_opening_left(id)` = opening not used yet (also less refunds that no payment covered). Trigger `trg_lwb_opening_sync`: opening changed / deleted = splits taken back and set again. Patched in place: `lwb_party_billing`, `lwb_sales_outstanding`, `lwb_party_credit` (opening left), `lwb_order_payments` (row `OPENING`), `lwb_paid_deliver_sweep` (opening is not proof of delivery), `lwb_kasar_cancel` (refit after undo). Ledger functions unchanged.
+- **Re-running** `lwb_brand_money_setup.sql`, `lwb_party_refund_setup.sql`, `lwb_viha_billing_setup.sql`, `lwb_kasar_setup.sql`, `lwb_speed_money_calls_2_setup.sql` or `lwb_paid_delivered_auto_setup.sql` later undoes part of this: run this file after them.
+- Once: 4 kasar entries corrected (old ones cancelled, kept) and the opening Cr of all parties set against bills due. Test: `tests/opening-credit`.
+
 ## Transport, Live Tracking and Driver pages in the phone design (30 Dec 2026)
 
 - `lwb-icons.js`: on the pages in its `PAGES` list each emoji is wrapped in `<span class="lx">` that shows a line icon. The text stays in the page, so WhatsApp, print, Excel, tests and code that reads a button are not changed. Add a page name to `PAGES` for the next module. Maps and the Transport Board are left out.
