@@ -29,6 +29,32 @@
 .lsc-panel footer{padding:8px;border-top:1px solid #e5eaf1}
 .lsc-panel .lsc-apply{width:100%;min-height:48px;background:#235695;border:0;border-radius:8px;color:#fff;font-weight:700}
 .lsc-panel .lsc-apply:disabled{opacity:.55;cursor:not-allowed}
+/* Grade rates button beside the calculator; one above the other when the box is narrow */
+.lsc-price{container-type:inline-size}
+.lsc-price.two .lsc-trigger{width:40px;height:40px}.lsc-price.two .fk-box{padding-right:86px}.lsc-price.two .lsc-trigger:not(.lsg-trigger){right:44px}
+@container (max-width:219px){.lsc-price.two .fk-box{padding-right:46px;min-height:96px}.lsc-price.two .lsc-trigger:not(.lsg-trigger){right:2px;bottom:44px}.lsc-price.two .lsg-trigger{top:44px}}
+.lsc-panel .lsc-hist{height:48px;flex:none;padding:0 12px;background:#f4f6fa;border:0;border-radius:8px;color:#1a4170;font-weight:600}
+.lsc-panel .lsc-hist[aria-pressed=true]{background:#183a62;color:#fff}
+.lsc-panel [hidden]{display:none!important}
+.lsg-list small{font-weight:400}
+.lsg-row{display:grid;grid-template-columns:minmax(0,1fr) 84px 92px;gap:8px;align-items:center;min-height:40px;border-top:1px solid #eef1f6}
+.lsg-row.lsg-head{min-height:24px;border:0;color:#687789;font-size:11px;font-weight:600}.lsg-head span:not(:first-child){text-align:right;padding-right:8px}
+.lsg-row span b{font-size:13px}.lsg-row span small{display:block}.lsg-row span small:empty{display:none}
+.lsg-row em{font-style:normal;font-size:10px;font-weight:700;color:#14643c;background:#e6f4ec;border-radius:4px;padding:1px 4px;margin-left:4px}
+.lsg-row input{width:100%;min-width:0;height:32px;padding:4px 8px;border:1px solid #cfd9e7;border-radius:6px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;color:#142b49;background:#fff}
+.lsg-row input[data-lsg-m]{color:#14643c;font-weight:600}.lsg-row input[data-lsg-r]{font-weight:700}
+.lsg-row input:focus{outline:2px solid #e98b36;outline-offset:1px}.lsg-row input:disabled{background:#f1f4f8}
+.lsg-row.moved input{border-color:#ff6a13;background:#fff8f3}.lsg-row.low input[data-lsg-m]{color:#c62828}.lsg-row.bad input{border-color:#c62828}
+.lsc-log article{padding:8px 0;border-top:1px solid #e5eaf1}.lsc-log article:first-child{border:0;padding-top:0}
+.lsc-when{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.lsc-when small{text-align:right}
+.lsc-log dl{margin:4px 0 0;display:grid;gap:4px}.lsc-log dl div{display:flex;justify-content:space-between;gap:8px}.lsc-log dt{color:#59697b}
+.lsc-log dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.lsc-log s{color:#7a8798;text-decoration:none}.lsc-log i{font-style:normal;color:#7a8798;padding:0 6px}
+.lsc-log .up{color:#14643c}.lsc-log .down{color:#c62828}.lsc-empty{margin:0;padding:16px 0;color:#687789;text-align:center}
+/* Phone: the landing box takes the whole row, so both buttons keep 48px beside the text */
+@media(max-width:760px){.fk-t:has(.lsc-price.two) tr{grid-template-columns:repeat(6,minmax(0,1fr))}.fk-t:has(.lsc-price.two) td{grid-column:span 3}.fk-t:has(.lsc-price.two) td.p,.fk-t:has(.lsc-price.two) td.pr{grid-column:1/-1}.fk-t:has(.lsc-price.two) td.st{grid-column:1/5}.fk-t:has(.lsc-price.two) td.a{grid-column:5/7}
+  .lsc-price.two .fk-box{padding-right:108px;min-height:64px}.lsc-price.two .fk-box .lbl,.lsc-price.two .fk-box b{display:inline;font-size:14px}.lsc-price.two .fk-box br{display:inline}.lsc-price.two .fk-box small{font-size:12px}
+  .lsc-price.two .lsc-trigger{width:48px;height:48px}.lsc-price.two .lsc-trigger:not(.lsg-trigger){right:54px}.lsc-price.two .lsg-trigger{right:4px}
+  .lsg-row{min-height:48px;grid-template-columns:minmax(0,1fr) 96px 112px}.lsg-row.lsg-head{min-height:24px}.lsg-row input{height:40px;font-size:16px}}
 @media(max-width:760px){.lsc-panel{bottom:0;left:0!important;right:0;top:auto!important;width:100%;max-height:90dvh;border-radius:16px 16px 0 0}.lsc-price .fk-box{padding-right:52px}}
 
 /* Review step before a save, with the grade rates (grade-step.js) */
