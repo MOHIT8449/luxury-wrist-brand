@@ -196,8 +196,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     d.innerHTML = '<div class="rc-wrap"><div class="rc-head"><div style="flex:1;min-width:0"><h3 id="rcTitle">Rate card</h3><small id="rcSub"></small></div>' +
       '<div class="rc-menu" id="rcMenu" hidden><button type="button" class="rc-dots" id="rcDots" aria-label="More options" title="More options">⋮<i id="rcDotN"></i></button><div class="rc-fly">' +
         '<button type="button" id="rcReq" hidden title="Lower rates salesmen asked on POs: Approve / Reject here">📩 Rate requests <b id="rcReqN"></b></button>' +
-        '<button type="button" id="rcPpl" hidden title="Who can change rates">👥 Who can change rates</button>' +
-        '<button type="button" id="rcMore" hidden title="One-time offer, many parties at once, ROI report">↗ Party Rate Offer page</button></div></div>' +
+        '<button type="button" id="rcPpl" hidden title="Who can change rates">👥 Who can change rates</button></div></div>' +
       '<button type="button" class="rc-x" aria-label="Close" data-close>✕</button></div>' +
       '<div class="rc-tools"><input id="rcFind" type="search" placeholder="Search pack (e.g. 250)" autocomplete="off"><div class="rc-cw" id="rcCatW"><button type="button" class="rc-cb" id="rcCatB" aria-haspopup="true" aria-expanded="false">All categories</button><div class="rc-cf" id="rcCatF"></div></div><button type="button" id="rcRoi" class="rc-roi" hidden>ROI</button></div>' +
       '<div class="rc-list" id="rcList"></div>' +
@@ -231,7 +230,6 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     d.querySelector("#rcDots").onclick = e => { e.stopPropagation(); menu.classList.toggle("open"); };
     d.addEventListener("click", e => { if(!menu.contains(e.target)) shut(); });
     d.querySelector("#rcReq").onclick = () => { shut(); if(window.LWBRateRecheck) LWBRateRecheck.open(); };
-    d.querySelector("#rcMore").onclick = () => { shut(); window.open("party-rates.html", "_blank", "noopener"); };
     document.addEventListener("lwb-rate-ask-decided", async () => { reqCount(); if(!selectedParty) return;
       try{ await loadPartyRates(selectedParty.customer_name); if(typeof applyRates === "function") applyRates(); if(d.open && !peopleOpen && !imgOpen && !sentOpen) paint(); }catch(e){} });
     d.querySelector("#rcPpl").onclick = () => { shut(); peopleOpen = !peopleOpen; imgOpen = false; sentOpen = false; peopleOpen ? people() : paint(); foot(); };
@@ -314,7 +312,6 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     ib.title = sel.size ? "Image / WhatsApp of the " + sel.size + " ticked pack" + (sel.size > 1 ? "s" : "") + " for the party (kept in 🕘 Sent)" : "Photo of pack name + rate only, to send the party on WhatsApp. Tick packs to send only those.";
     const sb = d.querySelector("#rcSent"); sb.hidden = peopleOpen || imgOpen; sb.classList.toggle("on", sentOpen); sb.innerHTML = sentOpen ? "← Rates" : '🕘<span class="rc-wd"> Sent</span>';
     const pb = d.querySelector("#rcPpl"); pb.hidden = !admin(); pb.textContent = peopleOpen ? "← Back to rates" : "👥 Who can change rates";
-    d.querySelector("#rcMore").hidden = !head();
     d.querySelector("#rcMenu").hidden = !head();
     if(side) return;
     const rb = d.querySelector("#rcRoi"); rb.classList.toggle("on", roiOn); rb.innerHTML = '<span class="rc-wd">With </span>ROI';
@@ -343,7 +340,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     const rows = bp.filter(p => (!q || p.pack.toUpperCase().includes(q) || p.skus.some(k => k.includes(q))) && (!catSel.size || catSel.has(catOf(p))));
     lastRows = rows;
     const showA = !canEdit && !!PS;   // cannot change the rate here: type what the party asks
-    if(!rows.length){ list.innerHTML = '<p class="rc-empty">' + (bp.length ? "No pack matches." : packs.length ? "Rate card has no pack of the brand picked on top." : "No rate packs in Rate & Scheme yet.") + "</p>"; return; }
+    if(!rows.length){ list.innerHTML = '<p class="rc-empty">' + (bp.length ? "No pack matches." : packs.length ? "Rate card has no pack of the brand picked on top." : "No rate packs in All Listings yet.") + "</p>"; return; }
     // Phone: no Landing column, landing shows small under the margin (pack name gets the room).
     const narrow = window.matchMedia && matchMedia("(max-width:560px)").matches, showLc = showL && !narrow;
     const lh = admin() ? "LANDING" : "NET LANDING", nCol = 2 + (showL ? 1 : 0) + (showLc ? 1 : 0) + (showA ? 1 : 0) + 1;

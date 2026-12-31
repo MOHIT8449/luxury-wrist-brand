@@ -147,7 +147,7 @@
             show:[esc(x.sku),fmt(x.q),short(x.amt),"₹"+(x.q?(x.amt/x.q).toFixed(2):"0"),x.costQ?"₹"+(x.cost/x.costQ).toFixed(2):"Not linked",m==null?"—":'<b style="color:'+(m<0?"var(--erp-red)":"var(--erp-green)")+'">₹'+(m/x.costQ).toFixed(2)+"</b>",m==null?"—":short(m),mp==null?"—":mp+"%",fmt(x.parties.size),(total?(x.amt/total*100).toFixed(1):"0")+"%"]};
         });
         return {title:"SKU Sales & Margin",head:["SKU","Cases","Amount","Avg Rate / Case","Landing / Case","Margin / Case","Total Margin","Margin %","Parties","Share of Sales"],num:[1,2,3,4,5,6,7,8,9],rows,sum:[1,2,6],
-          note:cost?"Margin = sale rate − landing (excl. ROI) from Rate & Scheme, with the MEPD scheme of the order date. Landing uses today's Rate & Scheme values. SKUs not linked in Rate & Scheme show no margin.":"Landing could not be read, so margin is not shown."};
+          note:cost?"Margin = sale rate − landing (excl. ROI) from All Listings, with the MEPD scheme of the order date. Landing uses today's All Listings values. SKUs not linked in All Listings show no margin.":"Landing could not be read, so margin is not shown."};
       }
       if(tab==="smsku"){
         const g=group(lines,l=>l.o.sm+"|"+key(l.sku),l=>({name:l.o.sm,sku:l.sku,q:0,amt:0,parties:new Set(),orders:new Set()}),(x,l)=>{x.q+=l.q;x.amt+=l.amt;x.parties.add(key(l.o.customer_name));x.orders.add(l.o.id)});
@@ -195,7 +195,7 @@
         ["blue","Company Target",tgt?short(tgt):"Not set",tgt?"Achieved "+(p)+"%"+S.bar(p):'<a href="sales-team.html">Set in Sales Team Setup</a>'],
         [p>=100?"green":"","Achieved",short(val),fmt(orders.length)+" orders · "+fmt(cases)+" cases"],
         [tgt&&proj<tgt?"red":"green","Month-end Projection",sameMonth()?short(proj):"—",tgt&&sameMonth()?(proj>=tgt?"On track":"Short by "+short(tgt-proj)):"At today's speed"],
-        ["","Margin",costed?short(margin):"—",costed?(Math.round(margin/costed*1000)/10)+"% on linked SKUs":"Link SKUs in Rate & Scheme"],
+        ["","Margin",costed?short(margin):"—",costed?(Math.round(margin/costed*1000)/10)+"% on linked SKUs":"Link SKUs in All Listings"],
         ["","Today",short(today$.reduce((a,o)=>a+o.value,0)),fmt(today$.length)+" orders · "+fmt(today$.reduce((a,o)=>a+o.cases,0))+" cases"]
       ];
       el("kpis").innerHTML=k.map(x=>'<div class="sl-kpi '+x[0]+'"><span>'+esc(x[1])+"</span><b>"+x[2]+"</b><small>"+x[3]+"</small></div>").join("");

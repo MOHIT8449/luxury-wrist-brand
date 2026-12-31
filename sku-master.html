@@ -4,7 +4,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script src="erp-fit.js"></script>
 <title>SKU Master | Luxury Wrist Brand ERP</title>
 <script src="erp-date.js"></script><script src="erp-recent.js"></script>
-<script src="vendor/supabase-js-2.119.0.js"></script><script src="page-role.js"></script><script src="pack-match.js"></script><script src="excel-io.js"></script><script src="brand-filter.js"></script><script src="sku-image.js"></script><script src="sku-photo-suggest.js"></script><script src="sku-frame.js?v=20261210d"></script><script src="mepd-scheme.js"></script><script src="landing-list.js?v=20261231w"></script><script src="grade-step.js?v=20261229"></script><script src="sku-price.js?v=20261231f"></script><script src="sku-rank.js?v=20261206s"></script>
+<script src="vendor/supabase-js-2.119.0.js"></script><script src="page-role.js"></script><script src="pack-match.js"></script><script src="excel-io.js"></script><script src="brand-filter.js"></script><script src="sku-image.js"></script><script src="sku-photo-suggest.js"></script><script src="sku-frame.js?v=20261210d"></script><script src="mepd-scheme.js"></script><script src="landing-list.js?v=20261231w"></script><script src="grade-step.js?v=20261229"></script><link rel="stylesheet" href="listing-calculator.css?v=20261231s"><script src="listing-calculator.js?v=20261231s"></script><script src="listing-rates.js?v=20261231s"></script><script src="sku-price.js?v=20261231s"></script><script src="sku-rank.js?v=20261206s"></script>
 <style>
 :root{font-family:Arial,Helvetica,sans-serif;color:#16243b;background:#f2f5fa}*{box-sizing:border-box}body{margin:0}header{background:#142640;color:#fff;padding:19px max(22px,5%);display:flex;align-items:center;justify-content:space-between;gap:15px}header h1{font-size:23px;margin:0}header small{color:#c4d3e7}header a{color:white}main{max-width:1300px;margin:28px auto;padding:0 20px}.panel{background:white;border-radius:16px;padding:24px;margin-bottom:22px;box-shadow:0 4px 20px #1d32510b}h2{font-size:20px;margin:0 0 18px}.fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:15px}label{display:block;font-weight:600;font-size:13px;margin-bottom:7px}input,select{width:100%;border:1px solid #ced8e7;border-radius:8px;padding:12px;font-size:14px;background:#fff;color:#142640}input:focus,select:focus{outline:2px solid #85b5ed}.actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}button{cursor:pointer;border:0;border-radius:8px;padding:12px 18px;font-weight:700;background:#235695;color:#fff}button.secondary{background:#e9eef5;color:#183451}button:disabled{opacity:.6;cursor:not-allowed}.message{padding:13px;border-radius:8px;margin-bottom:15px;display:none}.message.error{display:block;background:#fff0ee;color:#9c211b}.message.success{display:block;background:#eaf8ee;color:#196c39}.toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:14px}.toolbar input{max-width:360px}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th{background:#eef3f9;text-align:left}td,th{padding:13px 12px;border-bottom:1px solid #e8edf3}td button{padding:8px 12px}small.hint{display:block;color:#68778d;margin-top:12px}#status{font-size:13px;color:#60738e}@media(max-width:950px){.fields{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.fields{grid-template-columns:1fr}.toolbar{flex-direction:column;align-items:stretch}.toolbar input{max-width:none}header h1{font-size:19px}}
 .sku-bulk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}.sku-bulk select{width:auto;min-width:180px}.sku-bulk span{font-size:13px;color:#4b5b72;font-weight:700}#brandBar{margin-top:6px}#brandBar .sku-bulk{margin:0}#brandBar [hidden]{display:none}
@@ -12,7 +12,7 @@
 table.one-brand .co-name{display:none}</style>
 <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
-<script src="master-popup.js"></script><script src="sku-new.js?v=20261229a"></script><script src="erp-embed.js?v=20261223ps"></script>
+<script src="master-popup.js"></script><script src="sku-new.js?v=20261229a"></script><script src="erp-embed.js?v=20261231s"></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v9">
 <script src="lwb-v2-charts.js?v=20261219v9"></script>
 </head>
@@ -40,7 +40,7 @@ table.one-brand .co-name{display:none}</style>
 <section class="panel sku-extra" id="xlBox" hidden><h2>Excel Import / Export<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Export downloads the full SKU list to Excel. Edit it, or fill new SKUs in the Template, then Import. Rows are matched by SKU Name: a new name creates an SKU, an existing name updates it. Blank cells keep the saved value.">i</button></h2>
 
 <div id="xlPanel" style="margin-top:10px"></div></section>
-<section class="panel sku-extra" id="bulkPanel" hidden><h2>Bulk Add SKUs<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Copy two columns from Excel and paste here: CATEGORY · SKU (a third column, PCS/Case, is optional). A blank category uses the category from the row above. If PCS/Case is missing, it is taken from the Rate &amp; Scheme pack. For SKUs that already exist, only the category is updated.">i</button></h2>
+<section class="panel sku-extra" id="bulkPanel" hidden><h2>Bulk Add SKUs<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Copy two columns from Excel and paste here: CATEGORY · SKU (a third column, PCS/Case, is optional). A blank category uses the category from the row above. If PCS/Case is missing, it is taken from the rate pack. For SKUs that already exist, only the category is updated.">i</button></h2>
 
 <textarea id="bulkText" rows="8" style="width:100%;margin-top:8px;font:13px monospace" placeholder="250ML CSD&#9;300ML TH MRP.20&#10;&#9;250ML SP MRP.20"></textarea>
 <div class="actions"><button type="button" class="secondary" id="bulkCheck">Check List</button><button type="button" id="bulkSave" disabled>Add / Update SKUs</button><span id="bulkInfo" class="hint"></span></div></section>
@@ -286,7 +286,7 @@ async function saveRateGroup(oldName,newName){
   if(newKey&&!links.has(newKey)&&!changes.some(c=>c.sku_name===newKey)&&window.LWBPackMatch){
     auto=LWBPackMatch.match(newName,packs);if(auto)changes.push({sku_name:newKey,pack_id:auto.id});
   }
-  if(!changes.length)return newKey&&!links.has(newKey)&&/\d\s*(ML|LTR|L)\b/.test(newKey)?' No rate pack matches this SKU: add its pack in Rate & Scheme, it links by itself.':'';
+  if(!changes.length)return newKey&&!links.has(newKey)&&/\d\s*(ML|LTR|L)\b/.test(newKey)?' No rate pack matches this SKU: open it in All Listings and tap Link rate pack to pick or make one.':'';
   const {error}=await db.rpc('lwb_link_rate_skus',{p_links:changes});
   if(error)return' Rate group not saved: '+error.message;
   return auto?' Linked to rate pack '+auto.pack_name+' (rate, slab and scheme come from it).':'';
@@ -392,7 +392,7 @@ async function saveBulk(){
   }
   for(const r of update){const {error}=await db.from('sku_master').update({category:r.cat}).eq('id',r.id);if(error)failed.push(r.sku+' — '+error.message);else{done++;if(r.pack&&!links.has(r.sku))linksToSave.push({sku_name:r.sku,pack_id:r.pack})}}
   let linkMsg='';
-  if(linksToSave.length&&ratesOn){const {error}=await db.rpc('lwb_link_rate_skus',{p_links:linksToSave});linkMsg=error?' Rate link failed: '+error.message:' '+linksToSave.length+' SKUs linked to Rate & Scheme packs.'}
+  if(linksToSave.length&&ratesOn){const {error}=await db.rpc('lwb_link_rate_skus',{p_links:linksToSave});linkMsg=error?' Rate link failed: '+error.message:' '+linksToSave.length+' SKUs linked to rate packs.'}
   await loadRateGroups();await loadSkus();$('bulkCheck').disabled=false;
   if(!failed.length)$('bulkText').value='';
   notice(done+' SKUs saved.'+linkMsg+(failed.length?' Not saved ('+failed.length+'): '+failed.slice(0,5).join('; '):''),!!failed.length);
@@ -428,7 +428,7 @@ function xlPlan(rows){
     let err='';for(const [k,lo,hi,int,on=true] of nums){if(r[k]==null||!on)continue;const v=N(r[k]);if(!Number.isFinite(v)||v<lo||v>hi||int&&!Number.isInteger(v)){err=XL_COLS.find(c=>c.k===k).h+' is invalid: '+r[k];break}f[k]=v}
     if(err){bad(err);continue}
     if(r.status!=null){const t=normSku(r.status);if(!/^(ACTIVE|INACTIVE)$/.test(t)){bad('Status must be Active or Inactive');continue}f.is_active=t==='ACTIVE'}
-    let pack=null;if(r.rate_group!=null){pack=packBy.get(normSku(r.rate_group));if(!pack){bad('Rate Group "'+r.rate_group+'" not found in Rate & Scheme');continue}}
+    let pack=null;if(r.rate_group!=null){pack=packBy.get(normSku(r.rate_group));if(!pack){bad('Rate Group "'+r.rate_group+'" not found in the rate packs');continue}}
     const old=have.get(name);
     if(old){const ch={};for(const [k,v] of Object.entries(f))if(String(old[k]??'')!==String(v))ch[k]=v;
       const link=pack&&links.get(skuKey(old.sku_name))!==pack.id?pack.id:null;
