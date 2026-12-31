@@ -974,7 +974,6 @@ body.erp:not(.oe-ready)::after{content:"Loading…";position:fixed;left:0;right:
         <select id="rateSlab" class="form-control" onchange="calculateTotals()">
           <option value="auto">Auto (party grade)</option>
           <option value="">Manual (I will enter rates)</option>
-          <option value="s3">LIST RATE (Base)</option>
         </select>
         <span id="slabWhy" class="slab-why"></span>
         <span id="ratesOff" class="rates-off" hidden></span>
@@ -3843,16 +3842,15 @@ function pickSlab(fill){
     (x.min_kg == null || kg >= Number(x.min_kg)) && (x.below_kg == null || ((fill || kg > 0) && kg < Number(x.below_kg))) &&
     (x.min_pallets == null || pal >= Number(x.min_pallets)) &&
     (fill || x.party || x.transport || x.min_pallets != null || kg > 0));
-  if(!s) return {slab:null, why:""};
-  const why = s.is_base ? "List rate"
-    : s.min_kg != null || s.below_kg != null ? slabTitle(s) + " order, " + formatNumber(kg) + " kg"
+  if(!s || s.is_base) return {slab:null, why:""};   // no list rate: only a grade gives a rate (Mohit, 31 Dec 2026)
+  const why = s.min_kg != null || s.below_kg != null ? slabTitle(s) + " order, " + formatNumber(kg) + " kg"
     : s.min_pallets != null ? slabTitle(s) + ", " + formatNumber(pal) + " pallets" : slabTitle(s);
   return {slab:s, why};
 }
 function fillSlabOptions(){
   const sel = document.getElementById("rateSlab"), cur = sel.value;
   sel.innerHTML = '<option value="auto">Auto (party grade)</option><option value="">Manual (I will enter rates)</option>' +
-    rateSlabs.filter(x => x.active).map(x => '<option value="' + x.code + '">' + String(x.name).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) + (x.is_base ? " (Base)" : "") + "</option>").join("");
+    rateSlabs.filter(x => x.active && !x.is_base).map(x => '<option value="' + x.code + '">' + String(x.name).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) + "</option>").join("");
   sel.value = [...sel.options].some(o => o.value === cur) ? cur : "auto";
 }
 // Old drafts saved the slab as 0..3 (Slab 1..4).

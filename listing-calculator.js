@@ -1,4 +1,4 @@
-/* LWB compact All Listings calculator: the landing rate of a pack. The list rate stays as it is (margins are set by grade);
+/* LWB compact All Listings calculator: the landing rate of a pack. The rates stay as they are (margins are set by grade);
    ROI counts only when it is typed; it is saved on the pack. A margin can be tried as an example (Mohit, 31 Dec 2026). */
 (function(root){
   "use strict";
@@ -9,15 +9,15 @@
   // Existing Rate & Scheme free bottle formula inverted for the requested margin (Mohit, 31 Dec 2026):
   // OMS = free bottles x (GR / case - ₹1) - free bottles x (margin / case).
   // The margin may be below 0: a pack sold under its landing.
-  // Give the margin (-> list rate) or keep = the list rate that stays (-> margin). ROI blank = not counted.
+  // Give the margin (-> rate) or keep = the rate that stays (grade C, slab3_rate) (-> margin). ROI blank = not counted.
   function calculate({gr,caseConfig,mepd,mode,oms,qps,wpl,roi,margin,keep}){
     if(roi===""||roi==null)roi=0;
     if(keep!==undefined){
       const f=mode==="bottles"?num(oms)/num(caseConfig):0,base=num(gr)*(1-num(mepd)/100)-num(qps)-num(wpl)-(f?(num(gr)-num(caseConfig))*f:num(oms));
-      if(f&&!(num(keep)>0))return {error:"Set the list rate of this pack first: the free bottle landing needs it."};
+      if(f&&!(num(keep)>0))return {error:"Set the rate of grade C first (A / B button): the free bottle landing needs it."};
       margin=num(keep)>0&&Number.isFinite(base)?round((num(keep)-base)/(1+f)):0;
     }
-    if(margin===""||margin==null)return {error:"Enter our margin to get the list rate."};
+    if(margin===""||margin==null)return {error:"Enter our margin to get the rate."};
     const vals=[gr,mepd,oms,qps,wpl,roi,margin].map(Number);
     if([gr,mepd,oms,qps,wpl,roi,margin].some(x=>x===""||x==null)||vals.some(x=>!Number.isFinite(x))||[gr,mepd,oms,qps,wpl,roi].some(x=>Number(x)<0)||Number(gr)<=0||Number(mepd)>100||Number(mepd)!==Math.round(Number(mepd)*10000)/10000||
         [oms,qps,wpl,roi,margin].some(x=>Number(x)!==round(Number(x)))||!["cash","bottles"].includes(mode))return {error:"Enter valid pricing values: 0 or more, 2 decimals. Only the margin can be below 0."};
@@ -36,7 +36,7 @@
   const icon='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2m4 0h2M8 15h2m4 0h2M8 18h2m4 0h2"/></svg>';
   function button(id,name){return '<button type="button" class="lsc-trigger" data-lsc="'+esc(id)+'" aria-label="Calculate '+esc(name)+'" title="Landing calculator">'+icon+'</button>'}
   const gradeIcon='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h8M3 12h8M3 19h8"/><path d="M15 9l3-5 3 5M16.2 7.3h3.6M16 13h3a2 2 0 0 1 0 4h-3zM16 17h3.4a2 2 0 0 1 0 4H16z"/></svg>';
-  function gradeButton(id,name){return '<button type="button" class="lsc-trigger lsg-trigger" data-lsg="'+esc(id)+'" aria-label="Rates of '+esc(name)+'" title="List rate, grade rates and history">'+gradeIcon+'</button>'}
+  function gradeButton(id,name){return '<button type="button" class="lsc-trigger lsg-trigger" data-lsg="'+esc(id)+'" aria-label="Rates of '+esc(name)+'" title="Grade rates and history">'+gradeIcon+'</button>'}
   let closeCurrent=null;
   function close(){if(closeCurrent)closeCurrent()}
   // The popup both buttons use: beside the row on a computer, a sheet on a phone; Esc, a click outside or the cross closes it.
@@ -108,12 +108,12 @@
       $("[data-lsc-trial]").setAttribute("aria-expanded",String(trial));$("[data-lsc-try]").hidden=!trial;
       const line=(a,b)=>'<div class="lsc-sub"><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>',C=plain(state.caseConfig),F=plain(num(state.oms));
       $("[data-lsc-detail]").innerHTML=result.error||state.mode!=="bottles"?"":line("One bottle: "+plain(state.gr)+" ÷ "+C+" − ₹1",money(result.bottle))+line("× "+F+" free bottles",money(result.gross))+
-        line("− Our margin on them: "+plain(result.margin)+" ÷ "+C+" × "+F,money(result.marginDeduction))+line("OMS",money(result.omsAmount))+'<small>Our margin = list rate '+esc(money(result.listRate))+' − landing.</small>';
+        line("− Our margin on them: "+plain(result.margin)+" ÷ "+C+" × "+F,money(result.marginDeduction))+line("OMS",money(result.omsAmount))+'<small>Our margin = rate '+esc(money(result.listRate))+' − landing.</small>';
       const t=trial&&margin!==""?calculate({...state,keep:undefined,margin}):null;
       $("[data-lsc-trate]").textContent=t&&!t.error?money(t.roiRate):"—";
       $("[data-lsc-tland]").textContent=t&&!t.error?"landing "+money(t.withRoi)+" + margin":"";   // free bottles: the landing moves with the margin
       const changed=["mepd","mode","oms","qps","wpl","roi"].some(k=>k==="mode"?state[k]!==initial[k]:num(state[k])!==num(initial[k]));
-      error.textContent=result.error||(!opts.ready?"Database setup pending — preview only.":result.margin<0&&changed?"List rate "+money(result.listRate)+" is below this landing.":"");
+      error.textContent=result.error||(!opts.ready?"Database setup pending — preview only.":"");
       apply.disabled=f.busy||!!result.error||!opts.ready||!changed;place();return result;
     }
     $("[data-lsc-more]").onclick=()=>{more=!more;render()};$("[data-lsc-trial]").onclick=()=>{trial=!trial;render();if(trial)$("[data-lsc-margin]").focus({preventScroll:true})};
@@ -132,21 +132,19 @@
     };
     render();$(".lsc-close").focus({preventScroll:true});return panel;
   }
-  /* All selling rates of one pack: list rate and grade rates. Our margin or the rate, typing one gives the other.
-     opts: list {code, rate}, grades [{code, name, rate}],
-     landing(list rate) -> landing, toRate(margin), toMargin(rate) (both count the ROI of the pack), roi ₹ (0 = the pack has none),
+  /* All selling rates of one pack: the grade rates. Our margin or the rate, typing one gives the other.
+     opts: grades [{code, name, rate, ref}], ref = the grade whose rate the free bottles are counted at (C),
+     landing(rate of ref; none = as now) -> landing, toRate(margin), toMargin(rate) (both count the ROI of the pack), roi ₹ (0 = the pack has none),
      save({rates:[{code, name, old, rate}]}) -> true when saved. */
   function openGrades(opts){
     close();if(closeCurrent)return;
-    const row=(g,kind)=>{const was=g.rate>0?Number(g.rate):null;return {...g,kind,was,now:was,margin:was==null?"":String(opts.toMargin(was)),text:was==null?"":String(was)}};
-    const rows=[row({...opts.list,name:"List rate"},"list"),...opts.grades.map(g=>row(g,"grade"))];
-    const line=(g,i)=>'<div class="lsg-row'+(g.kind==="list"?" lsg-base":"")+'" data-lsg-row="'+i+'"><span><b>'+esc(g.name)+'</b><small></small></span>'+
+    const row=g=>{const was=g.rate>0?Number(g.rate):null;return {...g,was,now:was,margin:was==null?"":String(opts.toMargin(was)),text:was==null?"":String(was)}};
+    const rows=opts.grades.map(row);
+    const line=(g,i)=>'<div class="lsg-row" data-lsg-row="'+i+'"><span><b>'+esc(g.name)+'</b><small></small></span>'+
       '<input data-lsg-m="'+i+'" inputmode="decimal" autocomplete="off" aria-label="Margin of '+esc(g.name)+'" value="'+esc(g.margin)+'"><input data-lsg-r="'+i+'" inputmode="decimal" autocomplete="off" aria-label="Rate of '+esc(g.name)+'" value="'+esc(g.text)+'"></div>';
-    const part=k=>rows.map((g,i)=>g.kind===k?line(g,i):"").join("");
     const f=frame(opts.anchor,"Rates of "+opts.name,head(opts,(opts.category||"No category")+" · "+opts.pack)+
       '<div class="lsc-body"><div class="lsc-totals"><div class="lsc-row"><span>Landing <small data-lsg-lwas></small></span><b data-lsg-land></b></div>'+(opts.roi>0?'<div class="lsc-row"><span>After ROI '+money(opts.roi)+' <small>counted in every margin</small></span><b data-lsg-lroi></b></div>':"")+'</div>'+
-      '<div class="lsg-row lsg-head"><span>Rate</span><span>Margin ₹</span><span>Rate ₹</span></div>'+part("list")+
-      (opts.grades.length?'<div class="lsg-part">Grades</div>'+part("grade"):"")+
+      '<div class="lsg-row lsg-head"><span>Grade</span><span>Margin ₹</span><span>Rate ₹</span></div>'+rows.map(line).join("")+
       '<small class="lsc-footnote">Only the rates you change here are saved. Every party gets the new rate of its grade at once; an older own rate for this pack ends.</small><div class="lsc-error" role="status"></div></div>'+
       '<footer><button class="lsc-apply" type="button">Save rates</button></footer>'),panel=f.panel;
     historyTab(f,opts);
@@ -160,8 +158,8 @@
         if(m!=null&&m<0)low.push(g.name);
         el.classList.toggle("bad",wrong);el.classList.toggle("low",m!=null&&m<0);el.classList.toggle("moved",!wrong&&g.now!=null&&g.now!==g.was);
         note.textContent=wrong?"":g.now==null?"Not set":g.now!==g.was?(g.was==null?"was not set":"was "+amount("r",g.was)):g.note||"";});
-      const l0=opts.landing(rows[0].was||0),l1=rows[0].now==null?l0:opts.landing(rows[0].now),roi=panel.querySelector("[data-lsg-lroi]");
-      panel.querySelector("[data-lsg-land]").textContent=money(l1);panel.querySelector("[data-lsg-lwas]").textContent=l1===l0?"":"was "+money(l0)+": free bottles follow the list rate";if(roi)roi.textContent=money(l1-opts.roi);
+      const ref=rows.find(g=>g.ref),l0=opts.landing(),l1=ref&&ref.now!=null&&ref.now!==ref.was?opts.landing(ref.now):l0,roi=panel.querySelector("[data-lsg-lroi]");
+      panel.querySelector("[data-lsg-land]").textContent=money(l1);panel.querySelector("[data-lsg-lwas]").textContent=l1===l0?"":"was "+money(l0)+": free bottles are counted at the rate of C";if(roi)roi.textContent=money(l1-opts.roi);
       error.textContent=bad||(low.length?"Below the landing: "+low.join(", ")+".":"");
       const k=changed().length;apply.disabled=f.busy||!!bad||!k;apply.textContent=f.busy?"Saving…":k?"Save "+k+" rate"+(k>1?"s":""):"Save rates";f.place();
     }

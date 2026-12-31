@@ -28,6 +28,12 @@ UPDATE public.lwb_rate_slabs
                                  'Self pickup, 1.5 ton and more', '1.5 ton and more') THEN NULL ELSE note END
  WHERE kind = 'grade' AND (transport IS NOT NULL OR min_kg IS NOT NULL OR below_kg IS NOT NULL OR min_pallets IS NOT NULL);
 
+-- The List rate is on no page any more. It stays only as the rate the free bottles of a pack are counted at (our margin on them
+-- comes off the landing) and follows grade C when that is changed in All Listings. A pack without one takes its grade C rate.
+UPDATE public.lwb_rate_packs k SET slab3_rate = r.rate, updated_at = now()
+  FROM public.lwb_rate_slab_rates r JOIN public.lwb_rate_slabs s ON s.code = r.code AND s.kind = 'grade' AND s.name = 'C'
+ WHERE r.pack_id = k.id AND r.rate > 0 AND coalesce(k.slab3_rate, 0) <= 0;
+
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM public.lwb_rate_slabs WHERE kind = 'rule' AND active AND NOT is_base) THEN RAISE EXCEPTION 'An old rate rule is still on.'; END IF;

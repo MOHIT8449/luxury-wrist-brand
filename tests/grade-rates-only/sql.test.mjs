@@ -61,6 +61,7 @@ const code=async n=>(await one('select code from lwb_rate_slabs where name=$1',[
 const P={};for(const [k,name,list] of [['csd','T250 CSD',450],['water','T1L WATER',180]])P[k]=(await one(`insert into lwb_rate_packs(sort_no,pack_name,slab3_rate,gr,oms,case_config,active) values(1,$1,$2,600,30,24,true) returning id`,[name,list])).id;
 await db.query(`insert into lwb_rate_pack_skus(sku_key,pack_id) values('T250 COLA',$1),('T250 LEMON',$1),('T1L',$2)`,[P.csd,P.water]);
 for(const [p,c,r] of [['csd',A,440],['csd',B,445],['csd',C,450],['water',B,175]])await db.query('insert into lwb_rate_slab_rates(pack_id,code,rate) values($1,$2,$3)',[P[p],c,r]);
+{const p=(await one(`insert into lwb_rate_packs(sort_no,pack_name,slab3_rate,gr,oms,case_config,active) values(3,'T NO LIST',0,600,30,24,true) returning id`)).id;await db.query('insert into lwb_rate_slab_rates(pack_id,code,rate) values($1,$2,300)',[p,C])}
 const party=async(name,g,o={})=>(await one(`insert into lwb_customer_master(customer_name,is_active,rate_slab_code,rate_slab_at,is_cash_sale,brand_ids) values($1,true,$2,now(),$3,(select array_agg(id) from lwb_companies where name=any($4))) returning id`,[name,g,!!o.cash,o.brands||[]])).id;
 const id={b:await party('B PARTY',B),a:await party('A PARTY',A),coke:await party('COKE NO GRADE',null,{brands:['COCA-COLA']}),raj:await party('RAJ ONLY',null,{brands:['RAJNIGANDHA']}),buys:await party('RAJ BUYS COKE',null,{brands:['RAJNIGANDHA']}),cash:await party('CASH SALE',null,{cash:true})};
 const o=(await one(`insert into orders(order_no,customer_name,status) values('T-1','raj buys coke','delivered') returning id`)).id;await db.query(`insert into order_items(order_id,sku_name,ordered_qty,rate) values($1,'T1L',5,180)`,[o]);
@@ -71,6 +72,8 @@ const tasks=k=>db.query(`select assigned_to_role r,title t,status s,details d fr
 await give('head','B PARTY',[{item:'T250 CSD',rate:430},{item:'T1L WATER',rate:170}]);await give('head','A PARTY',[{item:'T250 CSD',rate:431}]);
 const sql2=await read('lwb_grade_rates_only_setup.sql');await db.exec(sql2);await db.exec(sql2);   // safe to run again
 
+test('a pack without a list rate takes the grade C rate; the others keep theirs',async()=>{
+  assert.deepEqual((await db.query("select pack_name p,slab3_rate::int r from lwb_rate_packs where pack_name in ('T250 CSD','T1L WATER','T NO LIST') order by 1")).rows,[{p:'T NO LIST',r:300},{p:'T1L WATER',r:180},{p:'T250 CSD',r:450}])});
 test('old rules off, own grade whatever the weight or transport',async()=>{
   assert.deepEqual((await db.query("select name from lwb_rate_slabs where kind='rule' and active")).rows,[{name:'LIST RATE'}]);
   for(const [t,kg] of [['DELIVERY',100],['SELF PICKUP',900],['DIRECT VEHICLE',9000]])for(const [n,g] of [['B PARTY','B'],['A PARTY','A']])

@@ -50,8 +50,6 @@
 .lsg-row.lsg-head{min-height:24px;border:0;color:#687789;font-size:11px;font-weight:600}.lsg-head span:not(:first-child){text-align:right;padding-right:8px}
 .lsg-row span b{font-size:13px}.lsg-row span small{display:block}.lsg-row span small:empty{display:none}
 
-.lsg-row.lsg-base{border:0;background:#eef4f9;border-radius:8px;padding:0 0 0 8px;margin:0 0 4px}
-.lsg-part{font-size:12px;font-weight:700;color:#1a4170;padding:8px 0 4px}
 .lsg-row input{width:100%;min-width:0;height:32px;padding:4px 8px;border:1px solid #cfd9e7;border-radius:6px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;color:#142b49;background:#fff}
 .lsg-row input[data-lsg-m]{color:#14643c;font-weight:600}.lsg-row input[data-lsg-r]{font-weight:700}
 .lsg-row input:focus{outline:2px solid #e98b36;outline-offset:1px}.lsg-row input:disabled{background:#f1f4f8}

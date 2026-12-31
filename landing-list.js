@@ -20,8 +20,8 @@
     const by=new Map();
     packs.filter(p=>p.active!==false).sort((a,b)=>n(a.sort_no)-n(b.sort_no)||String(a.pack_name).localeCompare(b.pack_name)).forEach(p=>{
       const cats=o.cats(p),names=[...new Set(cats.map(c=>String(c).trim()))];
-      // A landing is shown only when it can be worked out: GR is a must, and a free bottle pack also needs its list rate.
-      const why=!(n(p.gr)>0)?"GR not set":n(p.free_bottle)>0&&!(n(p.slab3_rate)>0)?"List rate not set":"";
+      // A landing is shown only when it can be worked out: GR is a must, and a free bottle pack also needs the rate of grade C (kept in slab3_rate).
+      const why=!(n(p.gr)>0)?"GR not set":n(p.free_bottle)>0&&!(n(p.slab3_rate)>0)?"C rate not set":"";
       const row={name:p.pack_name,gr:n(p.gr),free:n(p.free_bottle),per:n(p.case_config),base:why?null:r2(o.landing(p)),roi:roiOf(p),why,pack:p};
       (names.length?names:[NOCAT]).forEach(c=>{if(!by.has(c))by.set(c,[]);by.get(c).push(row)});
     });
@@ -158,13 +158,12 @@
     paint();w.querySelector(".x").focus({preventScroll:true});
   }
   /* A pack with ROI: the ROI typed on it and the landing after it (Admin). A pack without ROI shows nothing (Mohit, 31 Dec 2026).
-     roiBox({land, roi, mg}) -> HTML; mg = margin of the List rate without ROI (optional) */
+     roiBox({land, roi}) -> HTML */
   function roiCss(){if(document.getElementById("lroiCss"))return;const s=document.createElement("style");s.id="lroiCss";s.textContent=ROICSS;document.head.appendChild(s)}
   function roiBox(o){
     const r=n(o.roi);if(!r)return "";
-    roiCss();const m=o.mg==null?null:r2(o.mg+r);
-    return '<div class="lroi"><div><small>ROI</small><b>− ₹'+rs(r,2)+'</b></div><div class="on"><small>Landing after ROI</small><b>₹'+rs(r2(o.land-r),2)+"</b></div>"+
-      (m==null?"":'<div><small>Margin on list rate</small><b>'+(m>0?"+":m<0?"−":"")+"₹"+rs(Math.abs(m),2)+"</b></div>")+"</div>";
+    roiCss();
+    return '<div class="lroi"><div><small>ROI</small><b>− ₹'+rs(r,2)+'</b></div><div class="on"><small>Landing after ROI</small><b>₹'+rs(r2(o.land-r),2)+"</b></div></div>";
   }
   const ROICSS=`.lroi{display:flex;flex-wrap:wrap;gap:8px 24px;padding:8px 12px;border-top:1px solid #e1e4e7;flex:1 0 100%;color:#5d728c;font-size:13px}
 .lroi small{display:block;font-size:12px}.lroi b{font-size:15px;color:#102947}.lroi .on b{color:#13824a}`;

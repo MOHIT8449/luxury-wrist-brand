@@ -166,22 +166,21 @@
     });
   }
   function sum(){
-    const pack=cur.pack,sch=schemeOf(pack),old=landNow(nowVals(pack),pack),nv=formVals(),L=landNow(nv,pack),ch=changed(),d=r2(L.J-old.J),P=n(pack.slab3_rate),m=r2(P-L.J);
+    const pack=cur.pack,sch=schemeOf(pack),old=landNow(nowVals(pack),pack),nv=formVals(),L=landNow(nv,pack),ch=changed(),d=r2(L.J-old.J);
     el("spCalc").innerHTML=cur.mode==="bottles"?'<b>Free bottles:</b> '+trim(nv.oms||0)+' × (bottle rate − ₹1 − our margin per bottle) = <b>'+money(L.G,2)+'</b> / case off the landing.':'<b>Cash-off:</b> '+money(nv.oms||0)+' comes straight off the landing.';
     el("spSum").innerHTML='<div class="spk"><small>LANDING / CASE</small><b>'+money(L.J,2)+'</b>'+(d?'<span class="'+(d<0?"dn":"up")+'">'+(d<0?"▼":"▲")+" "+money(Math.abs(d),2)+' vs now</span>':'<span class="mu">no change</span>')+'</div>'+
       '<div class="spl"><div><span>GR</span><b>'+money(nv.gr,2)+'</b></div><div><span>− MEPD '+pct(sch?sch.mepd_pct:nv.mepd==null?S.mepd_pct:nv.mepd)+'</span><b>'+money(L.E,2)+'</b></div><div><span>− OMS'+(cur.mode==="bottles"?" ("+trim(nv.oms||0)+" btl)":"")+'</span><b>'+money(L.G,2)+'</b></div>'+
       '<div><span>− QPS</span><b>'+money(nv.qps,2)+'</b></div><div><span>− WPL</span><b>'+money(nv.wpl,2)+'</b></div><div class="t"><span>Landing</span><b>'+money(L.J,2)+'</b></div></div>'+
-      (P?'<div class="spm">Base rate <b>'+money(P)+'</b> · margin <b class="'+(m<0?"dn":m<5?"lo":"up")+'">'+sg(m)+'</b></div>':"")+roiBox(L,nv,pack,P);
+      roiBox(L,nv);
     drawStep(old,L,ch);
     el("spSave").disabled=!ch.length;
     el("spSave").textContent=ch.length?"Save "+ch.length+" change"+(ch.length>1?"s":""):cur.inline?"Save price & scheme":"Save";
     cur.root.querySelectorAll(".spr[data-f]").forEach(r=>r.classList.toggle("chg",ch.includes(r.dataset.f)));
   }
-  const sg=m=>(m>0?"+":"")+money(m,2).replace("₹-","−₹");
   // Admin: landing after ROI, only on a pack that has ROI.
-  function roiBox(L,nv,pack,P){
+  function roiBox(L,nv){
     if(!admin)return "";const r=roiFor(nv.roi);
-    return LWBLandingList.roiBox({land:L.J,roi:r,mg:P?L.mg(P):null});
+    return LWBLandingList.roiBox({land:L.J,roi:r});
   }
   /* Grade rates step (grade-step.js): opens right below as soon as a typed value changes the landing. */
   async function loadGrades(me){
@@ -219,7 +218,7 @@
       list.map(x=>LBL[x.field]+": "+oldTxt(x.field)+" → "+valTxt(x.field,x.value,x.mode)+" from "+dm(x.from)+(x.to?" to "+dm(x.to):"")).join("\n")+
       "\nLanding today: "+money(a,2)+(a===b?" (no change)":" → "+money(b,2))+(all!==b?"\nLanding when every change is on: "+money(all,2):"")+
       "\n\nChanges "+sk.length+" SKU"+(sk.length===1?"":"s")+": "+sk.join(", ")+
-      (cur.step&&cur.step.rates().length?"\n\nGrade rates change now:\n"+cur.step.text().join("\n")+"\nList rate stays the same.":"\n\nList rate and grade rates stay the same.");
+      (cur.step&&cur.step.rates().length?"\n\nGrade rates change now:\n"+cur.step.text().join("\n"):"\n\nGrade rates stay the same.");
   }
   // true = saved (or nothing to save), false = stopped
   async function save(){
@@ -416,7 +415,7 @@
     const own=new Map((r.data||[]).map(x=>[x.code,x.rate])),bad=s.error||r.error;
     const list=(s.data||[]).filter(x=>x.active!==false&&!x.is_base&&(x.kind==="grade"||x.kind==="focus"));
     const chip=(l,v)=>'<span>'+esc(l)+' <b>'+(n(v)?money(v):"not set")+'</b></span>';
-    el("spSell").innerHTML='<div class="spsec">Selling rates <small>per case</small></div><div class="spi-rr"><div class="spi-c">'+(bad?'<span class="muted">Not loaded. Open the SKU again.</span>':chip("List",pack.slab3_rate)+list.map(x=>chip(x.name,own.get(x.code))).join(""))+'</div><button type="button" class="secondary" id="spRates">Change rates</button></div>';
+    el("spSell").innerHTML='<div class="spsec">Selling rates <small>per case</small></div><div class="spi-rr"><div class="spi-c">'+(bad?'<span class="muted">Not loaded. Open the SKU again.</span>':list.map(x=>chip(x.name,own.get(x.code))).join(""))+'</div><button type="button" class="secondary" id="spRates">Change rates</button></div>';
     el("spRates").onclick=openRates;
   }
   async function openRates(){
