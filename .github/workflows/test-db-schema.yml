@@ -28,7 +28,7 @@ env:
 jobs:
   schema:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40   # the copy alone can take 17 minutes (31 Dec 2026)
     steps:
       - name: Install PostgreSQL 17 tools
         run: |
