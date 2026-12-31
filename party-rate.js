@@ -1,10 +1,10 @@
 /* LUXURY WRIST BRAND ERP: Party rate, opened from All Listings (Mohit, 31 Dec 2026). It does what the old Party Rate Offer page did.
    Pick a party, type a rate or a margin on its packs, save it as the party's rate (Party Rate Offer: new order lines and the Rate card use
    it), then two images: "For the party" with rates only and "For you" with landing and margin.
-   LWBPartyRate.open({db, groups, grades, canRoi, canCancel, day})
+   LWBPartyRate.open({db, groups, grades, canRoi, canCancel, calc, day})
      GR and landing are those of All Listings. A pack with its own ROI has it counted, with a button to take it off for this party (Admin).
      Margin = rate - landing, as on the Rate card.
-     groups = LWBLandingList.build(...) rows (each with its pack), grades = [{code, name, kind}]. */
+     groups = LWBLandingList.build(...) rows (each with its pack), grades = [{code, name, kind}], calc = calcLanding of the page. */
 (function(){
   if(window.LWBPartyRate)return;
   const n=v=>(v===""||v==null||isNaN(+v))?0:+v;
@@ -64,7 +64,7 @@
 .pty-im{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:16px;align-items:start}
 .pty-im section{border:1px solid #d9e0ea;border-radius:12px;padding:16px;min-width:0}.pty-im section.own{border-color:#ffb98f;background:#fff8f3}
 .pty-im h4{margin:0;font-size:15px;font-weight:600;color:#102947}.pty-im p{margin:0 0 8px;color:#64748b;font-size:13px}.pty-im section.own p{color:#c62828;font-weight:600}
-.pty-im img{display:block;width:100%;border:1px solid #e7eaf0;border-radius:8px}
+.pty-im img{display:block;width:100%;max-width:320px;margin:0 auto;border:1px solid #e7eaf0;border-radius:8px}
 .pty-ib{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.pty-ib .pty-btn{flex:1 1 80px;padding:0 8px}
 .pty-of{padding:16px;display:grid;gap:8px}.pty-of article{border:1px solid #d9e0ea;border-radius:12px;padding:12px 16px}
 .pty-of h4{margin:0 0 4px;font-size:15px;font-weight:600;color:#102947;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pty-of p{margin:0 0 4px;color:#64748b;font-size:13px}
@@ -80,13 +80,16 @@
     document.head.appendChild(s);
   }
 
+  // MEPD % and OMS ₹ per case (free bottles in ₹) taken in the landing: the small grey note of the owner's image (Mohit, 31 Dec 2026).
+  const used=c=>[c.E?"MEPD "+r2(c.mp)+"%":"",c.G?"OMS ₹"+rs(r2(c.G)):""].filter(Boolean).join(" · ");
+
   function open(o){
     css();
     const db=o.db,day=o.day,grades=o.grades,gName=c=>(grades.find(g=>g.code===c)||{}).name||"";
     // One line per pack, in the order of the Rate list; no category lines on the screen or in the images (Mohit, 31 Dec 2026).
     const seen=new Set(),packs=[];
     o.groups.forEach(g=>g.rows.forEach(r=>{if(seen.has(r.pack.id))return;seen.add(r.pack.id);
-      packs.push({id:r.pack.id,name:r.name,skus:r.pack.skuKeys||[],own:r.pack.own||{},land:r.why?null:r.base,why:r.why,gr:r.gr,roi:o.canRoi&&!r.why?n(r.roi):0})}));
+      packs.push({id:r.pack.id,name:r.name,skus:r.pack.skuKeys||[],own:r.pack.own||{},land:r.why?null:r.base,why:r.why,gr:r.gr,used:r.why?"":used(o.calc(r.pack)),roi:o.canRoi&&!r.why?n(r.roi):0})}));
     const byId=new Map(packs.map(p=>[p.id,p]));
     let custs=null,party=null,sugAt=-1,view="rates",offers=null,busy=false,savedAs="",savedNo="",ask=0,imgs=null;
     const rate=new Map(),tick=new Set(),hand=new Set(),noRoi=new Set();
@@ -234,20 +237,20 @@
     // ---------- the two images ----------
     const valid=(ty,from,to)=>ty==="ONE_TIME"?"For one order":to?"From "+dd(from)+" till "+dd(to):"From "+dd(from);
     async function images(from){   // from = a saved offer, else the ticked packs
-      let L,v,uns=false;const img=(p,rate,roi)=>({pack:p.name,category:"",rate,gr:p.gr||null,land:landOf(p,roi),margin:mgOf(p,rate,roi),note:roi>0&&p.land!=null?"ROI ₹"+rs(roi)+" counted":""});
+      let L,v,uns=false;const img=(p,rate,roi)=>({pack:p.name,category:"",rate,gr:p.gr||null,land:landOf(p,roi),margin:mgOf(p,rate,roi),note:[p.used,roi>0&&p.land!=null?"ROI ₹"+rs(roi):""].filter(Boolean).join(" · ")});
       try{
         if(from){L=from.lines.map(l=>{const p=packs.find(x=>key(x.name)===key(l.item));return img(p||{name:l.item,land:null,why:""},+l.rate,o.canRoi?n(l.roi):0)});v=valid(from.offer_type,from.valid_from||from.offer_date,from.valid_to)}
         else{const d=dates();L=lines().map(({p,rate})=>img(p,rate,roiOf(p)));v=valid(d.ty,d.from,d.to);uns=stamp()!==savedAs}
       }catch(e){if(/date/.test(e.message))showDates(true);say(e.message,"bad");return}
       L.sort((a,b)=>packs.findIndex(p=>key(p.name)===key(a.pack))-packs.findIndex(p=>key(p.name)===key(b.pack)));
       const D={party:key(party.name),brand:"",date:dd(day),valid:v,lines:L};
-      const make=async own=>{const cv=LWBRateImage.draw({...D,own}),blob=await new Promise(ok=>cv.toBlob(ok,"image/png"));
+      const make=async own=>{const cv=LWBRateImage.label({...D,own}),blob=await new Promise(ok=>cv.toBlob(ok,"image/png"));
         const name=((own?"Landing ":"Rate ")+party.name+" "+day).replace(/[^\w .-]+/g,"").trim()+".png";return {url:cv.toDataURL("image/png"),blob,file:new File([blob],name,{type:"image/png"})}};
       const [pt,own]=await Promise.all([make(false),make(true)]);
       imgs={D:{...D,lines:L.map(({pack,rate})=>({pack,rate}))},pt,own,unsaved:uns,sent:false,back:from?"offers":"rates"};view="images";paint();
       const can=!!(navigator.canShare&&navigator.canShare({files:[pt.file]})),b=(k,a,t,c)=>'<button type="button" class="pty-btn'+(c||"")+'" data-im="'+k+'" data-a="'+a+'">'+t+"</button>";
-      $("ptyList").innerHTML='<div class="pty-im"><section><h4>For the party</h4><p>Pack and rate only</p><img alt="Rate image for the party" src="'+pt.url+'"><div class="pty-ib">'+(can?b("pt","share","Share"," navy"):"")+b("pt","wa","WhatsApp",can?"":" navy")+b("pt","copy","Copy image")+b("pt","dl","Download")+"</div></section>"+
-        '<section class="own"><h4>For you</h4><p>Has our margin. Do not send it to the party.</p><img alt="Margin image for you" src="'+own.url+'"><div class="pty-ib">'+b("own","copy","Copy image")+b("own","dl","Download")+"</div></section></div>";
+      $("ptyList").innerHTML='<div class="pty-im"><section><h4>For the party</h4><p>Pack and rate only · 3 × 5 inch</p><img alt="Rate image for the party" src="'+pt.url+'"><div class="pty-ib">'+(can?b("pt","share","Share"," navy"):"")+b("pt","wa","WhatsApp",can?"":" navy")+b("pt","copy","Copy image")+b("pt","dl","Download")+"</div></section>"+
+        '<section class="own"><h4>For you</h4><p>4 × 6 inch · Do not send it to the party</p><img alt="Margin image for you" src="'+own.url+'"><div class="pty-ib">'+b("own","copy","Copy image")+b("own","dl","Download")+"</div></section></div>";
       $("ptyList").scrollTop=0;say(uns?"Not saved yet. Orders use the old rate until you save.":"",uns?"bad":"");$("ptySave").disabled=false;
     }
     async function record(via){   // the party's list is kept in "Sent" of the Rate card, once per view

@@ -597,7 +597,7 @@
     function openPartyRate(){
       if(!canRates())return;
       if(!rows.length||rateErrs.length){ERPShell.alert(rateErrs.length?"Party rate not opened. "+rateErrs.join(" · "):"Listings are still loading. Try again in a moment.");return}
-      LWBPartyRate.open({db:client,groups:LWBLandingList.build([...packs.values()],{cats:packCats,landing:p=>calcLanding(p).J}),grades:gradeSlabs(),canRoi:admin(),canCancel:admin(),day:today()});
+      LWBPartyRate.open({db:client,groups:LWBLandingList.build([...packs.values()],{cats:packCats,landing:p=>calcLanding(p).J}),grades:gradeSlabs(),canRoi:admin(),canCancel:admin(),calc:calcLanding,day:today()});
     }
     async function exportExcel(){
       try{
