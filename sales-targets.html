@@ -248,6 +248,13 @@
       const by=new Map();for(const x of o)if(x[6]&&x[6]!==id)by.set(x[6],(by.get(x[6])||0)+num(x[3]));
       return {amt:o.reduce((a,x)=>a+num(x[3]),0),pos:o.reduce((a,x)=>a+num(x[4]),0),parties:new Set(o.map(x=>x[2])),qty:l.reduce((a,x)=>a+num(x[3]),0),sku,qtyBy,by};
     }
+    // Direct Vehicle (Mohit, 31 Dec 2026): company truck straight to the party. In no person's achieved; only in the company target.
+    function gotDirect(A,B){
+      const R=RG(A,B),bs=new Set(BR()),inR=(b,d)=>{if(!bs.has(b))return false;const r=R.by(b);return d>=r.from&&d<=r.to};
+      const o=(D.direct||[]).filter(x=>inR(x[0]||"",x[1])),l=(D.direct_l||[]).filter(x=>inR(brandOf(x[1]),x[0])),sku=new Map(),qtyBy=new Map();
+      for(const x of l){sku.set(x[1],(sku.get(x[1])||0)+num(x[2]));const b=brandOf(x[1]);qtyBy.set(b,(qtyBy.get(b)||0)+num(x[2]))}
+      return {amt:sum(o,x=>num(x[2])),pos:sum(o,x=>num(x[3])),sku,qtyBy};
+    }
     // volume tiles: one per brand, in that brand's unit
     const volTiles=(qtyBy,csBy)=>realBR().map(b=>{const q=qtyBy.get(b)||0,c=csBy?csBy.get(b)||0:0;return '<div><span>'+esc(bName(b))+"</span><b>"+fmt(q)+" "+esc(bInfo(b).unit)+"</b>"+(c?"<em>"+pc(q,c)+"%</em>":"")+"</div>"}).join("");
     function outlets(id,A,B){
@@ -391,26 +398,29 @@
     function renderReport(){
       const R=range(),t=T(),list=members(),ids=list.map(x=>x.id),companyView=role==="admin"&&!headPick;
       const coAmt=companyView?coTarget(R,ids):sum(ids,id=>tgt(id,R).amt);
-      const G=sum(ids,id=>got(id,R).amt);
+      const NO={amt:0,pos:0,sku:new Map(),qtyBy:new Map()},DV=companyView?gotDirect(R):NO,DT=companyView?gotDirect(t,t):NO;
+      const G=sum(ids,id=>got(id,R).amt)+DV.amt;
       const QT=new Map(),QG=new Map();for(const id of ids){for(const [k2,v] of tgt(id,R).csBy)QT.set(k2,(QT.get(k2)||0)+v);for(const [k2,v] of got(id,R).qtyBy)QG.set(k2,(QG.get(k2)||0)+v)}
+      for(const [k2,v] of DV.qtyBy)QG.set(k2,(QG.get(k2)||0)+v);
       const idle=D.parties.filter(x=>ids.includes(x[0])&&(!x[2]||x[2]<=addDays(t,-15))).length,assigned=D.parties.filter(x=>ids.includes(x[0])).length;
-      const tdT=sum(ids,id=>tgt(id,t,t).amt),tdG=sum(ids,id=>got(id,t,t).amt);
+      const tdT=sum(ids,id=>tgt(id,t,t).amt),tdG=sum(ids,id=>got(id,t,t).amt)+DT.amt;
       const rows=list.map(x=>{const tp=tgt(x.id,R),g=got(x.id,R),td=tgt(x.id,t,t),tg=got(x.id,t,t),ou=outlets(x.id,R),f=D.focus.filter(z=>z.sm===x.id&&z.date>=R.from&&z.date<=R.to);
         const sf=R.to>t?tgt(x.id,upTo(R,t)).amt:tp.amt;
         return {x,tp,g,p:pc(g.amt,tp.amt),sf,td,tg,tdp:pc(tg.amt,td.amt),ou,f}});
       const SF=rows.reduce((a,r)=>a+r.sf,0);
       const kp=(c,l,v,s)=>'<div class="tg-k '+c+'"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+s+"</div></div>";
       const k='<div class="tg-g k2" style="grid-template-columns:repeat('+(4+realBR().length)+',minmax(0,1fr))">'+
-        kp("gd",role==="admin"&&!headPick?"Company target":"Team target",lakh(coAmt),esc(R.label))+kp(tone(pc(G,SF)),"Achieved",lakh(G),'<b class="'+tone(pc(G,SF))+'">'+(pc(G,coAmt)??"—")+"%</b> of target")+
+        kp("gd",role==="admin"&&!headPick?"Company target":"Team target",lakh(coAmt),esc(R.label))+kp(tone(pc(G,SF)),"Achieved",lakh(G),'<b class="'+tone(pc(G,SF))+'">'+(pc(G,coAmt)??"—")+"%</b> of target"+(DV.amt?"<div>Direct Vehicle "+lakh(DV.amt)+"</div>":""))+
         kp(tone(pc(tdG,tdT)),"Today",lakh(tdG),(pc(tdG,tdT)??"—")+"% of "+lakh(tdT))+realBR().map((b,i)=>{const q=QG.get(b)||0,c=QT.get(b)||0,u=bInfo(b).unit;return kp(i?"mid":"bl",esc(bName(b)),fmt(q)+" "+esc(u),c?pc(q,c)+"% of "+fmt(c)+" "+esc(u):ddmm(R.by(b).from)+" – "+ddmm(R.by(b).to))}).join("")+kp("bad","Outlets idle 15d+",fmt(idle),"of "+fmt(assigned)+" assigned")+"</div>";
       const lb=rows.filter(r=>r.x.role!=="manager"||r.tp.amt).sort((a,b)=>(b.p??-1)-(a.p??-1)||b.g.amt-a.g.amt);
       const lbCard='<div class="tg-c" style="margin-bottom:8px"><h3>Leaderboard — '+esc(R.label)+'</h3><div class="tg-lb">'+lb.slice(0,8).map((r,i)=>'<div class="tg-lbc'+(i?"":" g1")+'"><div class="nm"><span class="tg-rk'+(i?"":" g1")+'">'+(i+1)+"</span>"+esc(r.x.name)+'</div><div class="v">'+lakh(r.g.amt)+"</div>"+bar(r.p,tone(pc(r.g.amt,r.sf))==="ok"?"":tone(pc(r.g.amt,r.sf)))+'<div class="tg-note" style="margin-top:4px"><b class="'+tone(pc(r.g.amt,r.sf))+'">'+(r.p??"—")+"%</b> of "+lakh(r.tp.amt)+" · today <b class=\""+tone(r.tdp)+"\">"+(r.tdp??"—")+"%</b></div></div>").join("")+"</div></div>";
       // chain
       const hs=role==="admin"?heads().filter(h=>!headPick||headPick===h.id):heads().filter(h=>h.id===me.user.id);
       const line=(r,pad)=>'<tr><td style="padding-left:'+pad+'px">'+esc(r.x.name)+'</td><td class="n hm">'+lakh(r.td.amt)+'</td><td class="n">'+lakh(r.tg.amt)+'</td><td class="n">'+pill(r.tdp)+'</td><td class="n hm">'+lakh(r.tp.amt)+'</td><td class="n">'+lakh(r.g.amt)+'</td><td class="n">'+pillP(r.g.amt,r.tp.amt,r.sf)+'</td><td class="n hm">'+r.ou.billed+'</td><td class="n hm">'+r.f.filter(z=>z.done).length+"/"+r.f.length+"</td></tr>";
-      const agg=(rs2,label,cls)=>{const a=rs2.reduce((s,r)=>({sf:s.sf+r.sf,td:s.td+r.td.amt,tg:s.tg+r.tg.amt,tp:s.tp+r.tp.amt,g:s.g+r.g.amt,b:s.b+r.ou.billed,fd:s.fd+r.f.filter(z=>z.done).length,fn:s.fn+r.f.length}),{sf:0,td:0,tg:0,tp:0,g:0,b:0,fd:0,fn:0});
+      const agg=(rs2,label,cls,dv,dt)=>{const a=rs2.reduce((s,r)=>({sf:s.sf+r.sf,td:s.td+r.td.amt,tg:s.tg+r.tg.amt,tp:s.tp+r.tp.amt,g:s.g+r.g.amt,b:s.b+r.ou.billed,fd:s.fd+r.f.filter(z=>z.done).length,fn:s.fn+r.f.length}),{sf:0,td:0,tg:dt?dt.amt:0,tp:0,g:dv?dv.amt:0,b:0,fd:0,fn:0});
         return '<tr class="'+cls+'"><td>'+label+'</td><td class="n hm">'+lakh(a.td)+'</td><td class="n">'+lakh(a.tg)+'</td><td class="n">'+pill(pc(a.tg,a.td))+'</td><td class="n hm">'+lakh(a.tp)+'</td><td class="n">'+lakh(a.g)+'</td><td class="n">'+pillP(a.g,a.tp,a.sf)+'</td><td class="n hm">'+a.b+'</td><td class="n hm">'+a.fd+"/"+a.fn+"</td></tr>"};
-      let body=agg(rows,role==="admin"&&!headPick?"🏢 COMPANY / ADMIN":"TOTAL","grp");
+      let body=agg(rows,role==="admin"&&!headPick?"🏢 COMPANY / ADMIN":"TOTAL","grp",DV,DT);
+      if(DV.amt||DT.amt)body+='<tr data-direct><td>Direct Vehicle <small class="tg-note">company target only</small></td><td class="n hm">—</td><td class="n">'+lakh(DT.amt)+'</td><td class="n"></td><td class="n hm">—</td><td class="n">'+lakh(DV.amt)+'</td><td class="n"></td><td class="n hm">'+DV.pos+' PO</td><td class="n hm"></td></tr>';
       for(const h of hs){const tm=rows.filter(r=>r.x.id===h.id||r.x.head_id===h.id);if(!tm.length)continue;body+=agg(tm,"<b>"+esc(h.name)+'</b> <span style="color:var(--mu);font-weight:500">team</span>',"");body+=tm.map(r=>line(r,18)).join("")}
       const rest=rows.filter(r=>r.x.role!=="manager"&&!hs.some(h=>h.id===r.x.head_id));
       if(rest.length){body+=agg(rest,"<b>No Sales Head</b>","");body+=rest.map(r=>line(r,18)).join("")}
@@ -419,18 +429,19 @@
       // SKU-wise company
       const cs=new Map();for(const x of D.skus_t)if(x.id==null){const b=brandOf(x.sku);if(!BR().includes(b))continue;const r=coRatio(b,mKey(x.month),R,ids);if(r)cs.set(x.sku,(cs.get(x.sku)||0)+num(x.qty)*r)}
       const sold=new Map();for(const id of ids)for(const [k2,v] of got(id,R).sku)sold.set(k2,(sold.get(k2)||0)+v.q);
+      for(const [k2,q] of DV.sku)sold.set(k2,(sold.get(k2)||0)+q);
       const sk=[...new Set([...cs.keys(),...sold.keys()])].map(k2=>({k:k2,t:cs.get(k2)||0,q:sold.get(k2)||0})).sort((a,b)=>(b.t>0)-(a.t>0)||b.q-a.q).slice(0,12);
       const skuCard='<div class="tg-c"><h3>SKU-wise <span class="r">sold / target</span></h3>'+(sk.length?'<table><tr><th>SKU</th><th class="n">Sold / target</th><th class="n">%</th></tr>'+sk.map(s=>"<tr><td>"+skuDot(s.k)+esc(s.k)+'</td><td class="n"><b class="'+(s.t?tone(pc(s.q,s.t)):"")+'">'+fmt(s.q)+"</b>"+(s.t?" / "+fmt(s.t):"")+" "+unitOf(s.k)+'</td><td class="n">'+(s.t?pill(pc(s.q,s.t)):"")+"</td></tr>").join("")+"</table>":'<div class="tg-empty">No SKU sold yet.</div>')+"</div>";
       // brand-wise: each brand in its own month dates
-      const keep=brandSel,bRows=brands().length>1||brandSel?realBR().map(b=>{brandSel=b;const R2=range(),T2=companyView?coTarget(R2,ids):sum(ids,id=>tgt(id,R2).amt),G2=sum(ids,id=>got(id,R2).amt),S2=R2.to>t?sum(ids,id=>tgt(id,upTo(R2,t)).amt):T2;brandSel=keep;
+      const keep=brandSel,bRows=brands().length>1||brandSel?realBR().map(b=>{brandSel=b;const R2=range(),T2=companyView?coTarget(R2,ids):sum(ids,id=>tgt(id,R2).amt),G2=sum(ids,id=>got(id,R2).amt)+(companyView?gotDirect(R2).amt:0),S2=R2.to>t?sum(ids,id=>tgt(id,upTo(R2,t)).amt):T2;brandSel=keep;
         return {b,r:R2.by(b),T2,G2,S2}}):[];brandSel=keep;
       const brandCard=bRows.length?'<div class="tg-c" style="margin-bottom:8px"><h3>Brand-wise — '+esc(R.label)+' <span class="r">each brand in its own month dates</span></h3><table><tr><th>Brand</th><th class="hm">Dates</th><th class="n">Target</th><th class="n">Achieved</th><th class="n">%</th></tr>'+
         bRows.map(x=>'<tr><td><span class="tg-dot" style="background:'+esc(bInfo(x.b).color||"#c8102e")+'"></span><b>'+esc(bName(x.b))+'</b>'+(isCal(x.b)?' <span class="tg-pill gd hm">own calendar</span>':"")+'</td><td class="hm">'+ddmm(x.r.from)+" – "+ddmm(x.r.to)+'</td><td class="n">'+lakh(x.T2)+'</td><td class="n"><b>'+lakh(x.G2)+'</b></td><td class="n">'+pillP(x.G2,x.T2,x.S2)+"</td></tr>").join("")+"</table></div>":"";
       el("box").innerHTML='<div class="tg-bar" style="justify-content:flex-end;flex-wrap:nowrap"><button type="button" class="tg-btn gold" data-xl title="Report for company (Excel)">Excel</button><button type="button" class="tg-btn wa" data-img>📷 Report image</button><button type="button" class="tg-btn" data-wa>WhatsApp text</button></div>'+k+brandCard+lbCard+
         '<div class="tg-g" style="grid-template-columns:1.5fr 1fr">'+chain+skuCard+"</div>";
-      reportRows=rows;reportSku=sk;
+      reportRows=rows;reportSku=sk;reportDirect=DV.amt||DT.amt?["Direct Vehicle","Company target only","","",Math.round(DV.amt),"","",Math.round(DT.amt),"",""]:null;
     }
-    let reportRows=[],reportSku=[];
+    let reportRows=[],reportSku=[],reportDirect=null;
     // company target of the brands in a span: a whole brand month = the company's brand target, part of a month = the team's day plan
     function coTarget(R,ids){let a=0;
       for(const b of realBR()){const r=R.by(b);
@@ -446,15 +457,15 @@
       const R=range();
       await S.excel("Sales target report "+R.from+" to "+R.to+".xlsx",[
         {name:"Team",title:"Sales target report · "+R.label+" ("+R.from+" to "+R.to+")",head:["Name","Role","Sales Head","Target ₹","Achieved ₹","%","Today target ₹","Today ₹","Parties billed","Focus done"],
-         rows:reportRows.map(r=>[r.x.name,r.x.role==="manager"?"Sales Head":"Salesman",r.x.head_id?nameOf(r.x.head_id):"",Math.round(r.tp.amt),Math.round(r.g.amt),r.p??"",Math.round(r.td.amt),Math.round(r.tg.amt),r.ou.billed,r.f.filter(z=>z.done).length+"/"+r.f.length])},
+         rows:reportRows.map(r=>[r.x.name,r.x.role==="manager"?"Sales Head":"Salesman",r.x.head_id?nameOf(r.x.head_id):"",Math.round(r.tp.amt),Math.round(r.g.amt),r.p??"",Math.round(r.td.amt),Math.round(r.tg.amt),r.ou.billed,r.f.filter(z=>z.done).length+"/"+r.f.length]).concat(reportDirect?[reportDirect]:[])},
         {name:"SKU",title:"SKU-wise · "+R.label,head:["SKU","Unit","Target","Sold","%"],rows:reportSku.map(s=>[s.k,unitOf(s.k),Math.round(s.t),s.q,s.t?pc(s.q,s.t):""])}]);
     }
     // ---- Daily report image for the WhatsApp MGR group (Mohit, 2 Dec 2026): month target / achieved / today on top,
     // each person's today target vs achieved, day total. Always today + this month, whatever period is picked.
     function reportImage(){
       const t=T(),MR=MON(t),MS=upTo(MR,t),list=members(),ids=list.map(x=>x.id),companyView=role==="admin"&&!headPick;
-      const mT=companyView?coTarget(MR,ids):sum(ids,id=>tgt(id,MR).amt),mG=sum(ids,id=>got(id,MS).amt);
-      const dT=sum(ids,id=>tgt(id,t,t).amt),dG=sum(ids,id=>got(id,t,t).amt);
+      const mT=companyView?coTarget(MR,ids):sum(ids,id=>tgt(id,MR).amt),DM=companyView?gotDirect(MS).amt:0,DD=companyView?gotDirect(t,t).amt:0,mG=sum(ids,id=>got(id,MS).amt)+DM;
+      const dT=sum(ids,id=>tgt(id,t,t).amt),dG=sum(ids,id=>got(id,t,t).amt)+DD;
       const rows=list.map(x=>{const a=tgt(x.id,t,t).amt,g=got(x.id,t,t),m=tgt(x.id,MR).amt,mg=got(x.id,MS).amt;return {x,a,g:g.amt,by:g.by,m,mg}})
         .filter(r=>r.a>0||r.g>0||r.m>0).sort((p,q)=>(pc(q.g,q.a)??-1)-(pc(p.g,p.a)??-1)||q.g-p.g);
       const W=1080,rowH=78,top=496,H=top+80+rows.length*rowH+rowH+150,c=document.createElement("canvas");c.width=W;c.height=H;
@@ -496,6 +507,7 @@
         txt((pc(r.mg,r.m)??"—")+(r.m?"%":""),cx[5],Y+50,26,700,r.m?col[tone(pc(r.mg,tgt(r.x.id,MS).amt))]:"#53667d","right")});
       const Y=top+80+rows.length*rowH;rr(40,Y+6,W-80,rowH-4,12,"#fff3eb");
       txt("TOTAL TODAY",cx[1],Y+56,28,800);txt(lakh(dT),cx[2]+130,Y+56,28,700,"#53667d","right");txt(lakh(dG),cx[3]+150,Y+56,32,800,col[tone(dp)],"right");pillC(dp,cx[4]+60,Y+58,"right");txt((mp??"—")+"%",cx[5],Y+56,26,800,"#102947","right");
+      if(DM||DD)txt("Totals include Direct Vehicle: today "+lakh(DD)+" · month "+lakh(DM)+" (in no salesman's name)",48,H-112,20,700,"#1a4170");
       txt("Green = target done · Amber = within 10% · Red = short. MONTH = % of month target.",48,H-80,20,600,"#53667d");
       txt("luxurywristbrand.com",48,H-44,22,800,"#1a4170");
       return {canvas:c,file:"Sales report "+t+".png",text:"Daily sales report · "+day+" · Today "+lakh(dG)+" of "+lakh(dT)+" ("+(dp??"—")+"%) · Month "+lakh(mG)+" of "+lakh(mT)+" ("+(mp??"—")+"%)"};
