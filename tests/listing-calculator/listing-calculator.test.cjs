@@ -1,0 +1,12 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const {calculate}=require("../../listing-calculator.js");
+const base={gr:460,caseConfig:28,mepd:2,mode:"cash",oms:30.8,qps:5,wpl:0,roi:5,margin:15};
+test("cash OMS, MEPD percent and ROI are separate",()=>{const a=calculate(base);assert.equal(a.mepdAmount,9.2);assert.equal(a.landing,415);assert.equal(a.withRoi,410);assert.equal(a.listRate,430);assert.equal(a.roiRate,425)});
+test("independent WPL reduces landing and list rate exactly once",()=>{const a=calculate({...base,wpl:4});assert.equal(a.landing,411);assert.equal(a.listRate,426);assert.equal(a.roiRate,421)});
+test("free bottle deduction subtracts full margin / case * free bottles",()=>{let a=calculate({...base,gr:500,caseConfig:25,mode:"bottles",oms:2.5,margin:15});assert.equal(a.gross,50);assert.equal(a.marginDeduction,1.5);assert.equal(a.omsAmount,48.5);let b=calculate({...base,gr:500,caseConfig:25,mode:"bottles",oms:2.5,margin:10});assert.equal(b.marginDeduction,1);assert.ok(b.omsAmount>a.omsAmount)});
+test("decimal support and free bottle values round to paise",()=>{let a=calculate({...base,gr:450,caseConfig:27,mode:"bottles",oms:2.25,margin:13});assert.equal(a.gross,37.5);assert.equal(a.omsAmount,36.42)});
+test("new list rate round trips existing free bottle formula",()=>{for (const M of [5,10,15,20]){const a=calculate({...base,gr:500,caseConfig:25,mode:"bottles",oms:2.5,wpl:6,margin:M});const C=25,D=500,F=2.5,E=10,H=11;const mg=Math.round((a.listRate-(D-E-H-D/C*F))/(1+F/C)*100)/100;assert.equal(mg,M);const oldOms=D/C*F-mg/C*F;assert.ok(Math.abs(oldOms-a.omsAmount)<0.0051)}});
+test("validation rejects invalid values and impossible results",()=>{for(const x of [{mepd:101},{margin:""},{wpl:999},{qps:""},{mode:"bottles",caseConfig:0},{mode:"bottles",oms:0},{margin:NaN}]) assert.ok(calculate({...base,...x}).error)});
+test("margin below 0 works: a pack sold under its landing (Monster)",()=>{const a=calculate({...base,gr:2155,caseConfig:24,mepd:0,oms:200,qps:0,margin:-5});assert.equal(a.landing,1955);assert.equal(a.listRate,1950)});
+test("free bottle pack keeps its whole-rupee list rate (675, not 675.01)",()=>{const b={...base,gr:757,caseConfig:24,mepd:1,mode:"bottles",oms:3.2,qps:0,margin:23.39};const a=calculate(b);assert.equal(a.listRate,675);assert.equal(a.landing,651.62);assert.equal(calculate({...b,wpl:5}).listRate,670)});

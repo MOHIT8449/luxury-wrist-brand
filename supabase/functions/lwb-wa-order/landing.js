@@ -24,7 +24,7 @@ function packScheme(cats, schemes) {
 export function landingRows(data) {
   const set = data.settings || {};
   return (data.packs || []).map((r) => {
-    const C = n(r.case_config), D = n(r.gr), F = n(r.free_bottle), H = n(r.qps);
+    const C = n(r.case_config), D = n(r.gr), F = n(r.free_bottle), H = n(r.qps) + n(r.wpl);
     const sc = packScheme(r.cats, data.schemes);
     const pct = sc ? n(sc.mepd_pct) : blank(r.mepd_pct) ? n(set.mepd_pct) : n(r.mepd_pct);
     const E = D * pct / 100;
