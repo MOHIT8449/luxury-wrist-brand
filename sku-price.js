@@ -6,7 +6,7 @@
    LWBSkuPrice.init(db) once, then LWBSkuPrice.button(td, skuRow) in each SKU row. */
 (function(){
   "use strict";
-  let db=null,on=false,packs=new Map(),links=new Map(),terms=[],people={},schemes=[],allSkus=()=>[],S={mepd_pct:0},roiSet={roi:0,skip:new Set()},admin=false,cur=null,roiOn=false;
+  let db=null,on=false,packs=new Map(),links=new Map(),terms=[],people={},schemes=[],allSkus=()=>[],S={mepd_pct:0},admin=false,cur=null,roiOn=false;
   const FIELDS=[["landing","Landing"],["gr","GR"],["oms","OMS"],["mepd","MEPD"],["qps","QPS"],["wpl","WPL"],["roi","ROI"],["mrp","MRP"]];
   const RANGES=[["week","Week",7],["month","Month",30],["3m","3 Months",91],["year","Year",365],["all","All",0]];
   const n=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
@@ -24,13 +24,12 @@
 
   async function init(client,opts){
     db=client;if(opts&&opts.skus)allSkus=opts.skus;if(opts&&opts.admin!=null)admin=!!opts.admin;
-    const [p,l,s,t,pp,ms,rs]=await Promise.all([db.from("lwb_rate_packs").select("*"),db.from("lwb_rate_pack_skus").select("sku_key,pack_id"),
+    const [p,l,s,t,pp,ms]=await Promise.all([db.from("lwb_rate_packs").select("*"),db.from("lwb_rate_pack_skus").select("sku_key,pack_id"),
       db.from("lwb_rate_settings").select("mepd_pct").eq("id",1).maybeSingle(),
-      db.from("lwb_pack_terms").select("*").order("created_at").order("id"),db.rpc("lwb_pack_terms_people"),db.from("lwb_mepd_schemes").select("*"),
-      db.from("lwb_party_roi_settings").select("roi_per_case,no_roi_categories").eq("id",1).maybeSingle()]);
+      db.from("lwb_pack_terms").select("*").order("created_at").order("id"),db.rpc("lwb_pack_terms_people"),db.from("lwb_mepd_schemes").select("*")]);
     if(p.error||l.error||t.error){on=false;return false}
     packs=new Map((p.data||[]).map(x=>[x.id,x]));links=new Map((l.data||[]).map(x=>[key(x.sku_key),x.pack_id]));
-    S={mepd_pct:n(s.data&&s.data.mepd_pct)};roiSet={roi:n(rs.data&&rs.data.roi_per_case),skip:new Set(((rs.data&&rs.data.no_roi_categories)||[]).map(key))};terms=t.data||[];people=pp.error?{}:(pp.data||{});schemes=(ms&&ms.data)||[];
+    S={mepd_pct:n(s.data&&s.data.mepd_pct)};terms=t.data||[];people=pp.error?{}:(pp.data||{});schemes=(ms&&ms.data)||[];
     on=true;return true;
   }
   async function reload(){const id=cur&&cur.pack.id;await init(db);if(id&&cur){cur.pack=packs.get(id);}}
@@ -43,12 +42,8 @@
     if(v.mode==="bottles"&&n(v.oms)>0&&C){const F=n(v.oms),Q=(D/C-(day&&day<BTL_FROM?0:1))*F,base=D-E-H-Q,P=n(pack.slab3_rate),mg=x=>r2((x-base)/(1+F/C)),O=mg(P),G=Q-(O/C)*F;return {J:r2(D-E-G-H),G:r2(G),E:r2(E),mg}}
     const G=n(v.oms),J=D-E-G-H;return {J:r2(J),G:r2(G),E:r2(E),mg:x=>r2(x-J)};
   }
-  // ROI ₹ / case the company gives on this pack when it is used: the pack's own ROI (0 = none), else the Company ROI of Rate & Scheme,
-  // none for a "No ROI" category (landing-list.js roiOf).
-  function roiFor(v,pack){
-    const mine=new Set(skusOf(pack));
-    return LWBLandingList.roiOf({roi:v},allSkus().filter(x=>mine.has(key(x.sku_name))).map(x=>x.category),roiSet);
-  }
+  // ROI ₹ / case the company gives on this pack when it is used: only the pack's own ROI (landing-list.js roiOf; Mohit, 31 Dec 2026).
+  const roiFor=v=>LWBLandingList.roiOf({roi:v});
   const skusOf=pack=>[...links].filter(([,id])=>id===pack.id).map(([k])=>k);
   // A category MEPD scheme running today wins over the pack MEPD %, as in Rate & Scheme (rates.html packScheme).
   function schemeOf(pack){
@@ -140,7 +135,7 @@
       '<div class="spcalc" id="spCalc"></div>'+
       '<div class="spsec">MEPD · ROI · QPS</div>'+
       row("mepd","MEPD %",v.mepd,"%",{to:true,ph:"main "+trim(S.mepd_pct),now:"Now <b>"+(v.mepd==null?"main "+pct(S.mepd_pct):pct(v.mepd))+"</b> "+since(pid,"mepd")+end("mepd")+(sch?' <b class="spend">category scheme '+pct(sch.mepd_pct)+' till '+dm(sch.valid_to)+' wins</b>':"")})+
-      row("roi","ROI / case",v.roi,"₹",{ph:"company "+trim(roiFor(null,pack)),now:"Now <b>"+(v.roi==null?(roiFor(null,pack)?"company ROI "+money(roiFor(null,pack)):"no ROI"):n(v.roi)?money(v.roi):"no ROI")+"</b> "+since(pid,"roi")+" · used only on a party / grade marked ROI · 0 = none"})+
+      row("roi","ROI / case",v.roi,"₹",{ph:"no ROI",now:"Now <b>"+(n(v.roi)?money(v.roi):"no ROI")+"</b> "+since(pid,"roi")+" · used only on a party / grade marked ROI · 0 = none"})+
       row("qps","QPS / case",v.qps||"","₹",{to:true,ph:"0",now:"Now <b>"+(n(v.qps)?money(v.qps):"no QPS")+"</b> "+(n(v.qps)?since(pid,"qps"):"")})+
       row("wpl","WPL / case",v.wpl||"","₹",{to:true,ph:"0",now:"Now <b>"+(n(v.wpl)?money(v.wpl):"no WPL")+"</b> "+(n(v.wpl)?since(pid,"wpl"):"")})+
       '<div class="spr"><label for="spNote">Note</label><input id="spNote" maxlength="200" placeholder="Circular no. / who informed (optional)" class="spnote"></div>'+
@@ -186,7 +181,7 @@
   const sg=m=>(m>0?"+":"")+money(m,2).replace("₹-","−₹");
   // Admin: landing without and with ROI, and the difference, with an ON / OFF switch. A view only; nothing is saved.
   function roiBox(L,nv,pack,P){
-    if(!admin)return "";const r=roiFor(nv.roi,pack);
+    if(!admin)return "";const r=roiFor(nv.roi);
     return LWBLandingList.roiBox({id:"spRoi",land:L.J,roi:r,on:roiOn,mg:P?L.mg(P):null});
   }
   /* Grade rates step (grade-step.js): opens right below as soon as a typed value changes the landing. */
@@ -207,14 +202,14 @@
     // Typed again while the grades were loading: draw today's figures.
     const v=nowVals(me.pack),nv=formVals(),a=landNow(v,me.pack),b=landNow(nv,me.pack);
     if(a.J===b.J||g.error||!g.list.length){me.step.draw({packs:[]});return}
-    const from=changed().map(f=>el("sp_"+f+"_from").value).filter(d=>d>me.today).sort()[0],roi=roiFor(nv.roi,me.pack);
+    const from=changed().map(f=>el("sp_"+f+"_from").value).filter(d=>d>me.today).sort()[0],roi=roiFor(nv.roi);
     me.step.draw({later:from?"Grade rates have no start date: a grade rate changed here is used from today, not from "+dm(from)+".":"",
       packs:[{id:me.pack.id,name:me.pack.pack_name,before:a.J,after:b.J,mg0:a.mg,mg1:b.mg,parties:g.parties,grades:g.list.map(x=>({code:x.code,name:x.name,rate:x.rate,roi:x.tick?roi:0}))}]});
   }
   const LBL={gr:"GR",mrp:"MRP",oms:"OMS",mepd:"MEPD",roi:"ROI",qps:"QPS",wpl:"WPL"};
   const valTxt=(f,v,mode)=>f==="oms"&&mode==="bottles"?trim(v)+" free bottle"+(n(v)===1?"":"s"):f==="mepd"?pct(v):money(v);
   function oldTxt(f){const v=nowVals(cur.pack);
-    if(f==="roi"&&v.roi==null)return "company "+money(roiFor(null,cur.pack));if(f==="mepd"&&v.mepd==null)return "main "+pct(S.mepd_pct);
+    if(f==="roi"&&v.roi==null)return "none";if(f==="mepd"&&v.mepd==null)return "main "+pct(S.mepd_pct);
     return v[f]==null||v[f]===""?"not set":valTxt(f,v[f],v.mode)}
   // What is changed, for which SKUs, and the landing before and after: asked before every save.
   function askText(list){
@@ -264,7 +259,7 @@
     const series=days.map(d=>{const x=dayVals(pack,d);let y=null,lab="";
       if(f==="landing")y=x.omsGap&&!x.o.oms?null:x.L.J;
       else if(f==="oms"){if(x.o.oms){y=x.o.oms.mode==="bottles"?x.L.G:x.o.oms.v;lab=x.o.oms.mode==="bottles"?trim(x.o.oms.v)+" btl":""}}
-      else if(f==="mepd")y=x.o.mepd?x.o.mepd.v:S.mepd_pct;else if(f==="roi")y=x.o.roi?x.o.roi.v:roiFor(null,pack);else y=x.o[f]?x.o[f].v:null;
+      else if(f==="mepd")y=x.o.mepd?x.o.mepd.v:S.mepd_pct;else if(f==="roi")y=x.o.roi?x.o.roi.v:0;else y=x.o[f]?x.o[f].v:null;
       return {d,y,lab,gap:f==="oms"&&x.omsGap}});
     const ys=series.filter(s=>s.y!=null).map(s=>s.y);
     const pastYs=series.filter(s=>s.y!=null&&s.d<=today).map(s=>s.y);
@@ -315,7 +310,7 @@
       else if(ch&&a&&!b)d="new";else if(ch&&f==="qps"&&a&&a.v===0)d="ended";
       return '<td data-l="'+f.toUpperCase()+'" class="'+(ch?"chg":"same")+'"><b>'+txt(p.x)+'</b>'+(d?'<small>'+d+'</small>':"")+'</td>'};
     const T={gr:x=>money(x.v.gr),oms:x=>x.o.oms?(x.o.oms.ended?'<span class="need">Enter OMS</span>':x.o.oms.mode==="bottles"?trim(x.o.oms.v)+" bottles":"Cash "+money(x.o.oms.v)):'<span class="need">Enter OMS</span>',
-      mepd:x=>pct(x.v.mepd==null?S.mepd_pct:x.v.mepd),qps:x=>n(x.v.qps)?money(x.v.qps):"—",wpl:x=>n(x.v.wpl)?money(x.v.wpl):"—",roi:x=>money(roiFor(x.v.roi,pack))};
+      mepd:x=>pct(x.v.mepd==null?S.mepd_pct:x.v.mepd),qps:x=>n(x.v.qps)?money(x.v.qps):"—",wpl:x=>n(x.v.wpl)?money(x.v.wpl):"—",roi:x=>money(roiFor(x.v.roi))};
     const rows=ps.map((p,i)=>{const prev=ps[i-1],gap=p.x.o.oms==null||p.x.o.oms.ended;
       const by=["gr","mrp","oms","mepd","roi","qps","wpl"].map(f=>p.x.o[f]&&p.x.o[f].t).filter(t=>t&&t.valid_from===p.from).sort((a,b)=>a.created_at<b.created_at?1:-1)[0];
       return '<tr class="'+(gap?"gap":"")+(p.from>today?" fut":"")+'"><td class="l pd" data-l="Dates"><b>'+md(p.from)+(p.to!==p.from?" – "+(p.to.slice(0,7)===p.from.slice(0,7)?Number(p.to.slice(8)):md(p.to)):"")+'</b><small>'+p.n+" day"+(p.n>1?"s":"")+(p.from>today?" · planned":"")+'</small></td>'+
