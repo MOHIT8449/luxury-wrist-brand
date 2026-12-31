@@ -23,9 +23,9 @@ for(const [n,w,h] of [['web',1440,900],['phone',390,844],['small',360,640]])test
   await p.keyboard.press('Enter');await p.waitForSelector('.pty-t');
   const W=R(p,'P1'),C=R(p,'P2');
   assert.equal(await W.locator('[data-r]').inputValue(),'94');assert.match(await W.innerText(),/Now ₹94 · Grade A/);assert.match(await C.innerText(),/Now ₹180 · Party rate RO-OLD-01/);
-  assert.match(await D(p,'P1').innerText(),/GR 100 − OMS 10 − QPS 1 − WPL 2 = 87\.00 − ROI 4 = 83\.00/);assert.equal(await W.locator('[data-m]').inputValue(),'11');
-  await D(p,'P1').locator('[data-roi]').click();assert.doesNotMatch(await D(p,'P1').innerText(),/− ROI/);assert.equal(await W.locator('[data-m]').inputValue(),'7','ROI taken off');
-  assert.match(await D(p,'P2').innerText(),/GR 200 − MEPD 2 \(1%\) − Free bottles 18 \(1 on 10\) = 180\.00/);
+  assert.match(await W.innerText(),w>760?/100\s+83\.00/:/GR ₹100\s+Landing ₹83\.00/);assert.equal(await W.locator('[data-m]').inputValue(),'11');
+  await D(p,'P1').locator('[data-roi]').click();assert.match(await D(p,'P1').innerText(),/ROI not counted/);assert.match(await W.innerText(),/87\.00/);assert.equal(await W.locator('[data-m]').inputValue(),'7','ROI taken off');
+  assert.equal(await D(p,'P2').count(),0);assert.doesNotMatch(await p.innerText('#pty'),/MEPD|Free bottle|QPS|WPL/);
   await W.locator('[data-m]').fill('2');assert.equal(await W.locator('[data-r]').inputValue(),'90','87 + 2 goes up to 90');await W.locator('[data-r]').focus();assert.equal(await W.locator('[data-m]').inputValue(),'3');assert.ok(await W.locator('[data-t]').isChecked());
   await W.locator('[data-r]').fill('95');assert.match(await W.innerText(),/Grade A ₹94 is lower: orders use it/);await W.locator('[data-r]').fill('90');assert.doesNotMatch(await W.innerText(),/is lower/);
   await C.locator('[data-r]').fill('185');assert.deepEqual(await fits(p),[false,false,false]);assert.ok(await p.isHidden('#ptySug'));await p.evaluate(()=>{document.getElementById('ptyList').scrollTop=0});await shot('1-rates');
@@ -37,7 +37,7 @@ for(const [n,w,h] of [['web',1440,900],['phone',390,844],['small',360,640]])test
   const c=(await x.calls()).filter(z=>z.rpc==='lwb_party_rate_offer_save');assert.equal(c.length,1);
   assert.equal(c[0].a.p.party_name,'ALPHA TEST STORE');assert.equal(c[0].a.p.offer_type,'CONTINUOUS');assert.equal(c[0].a.p.valid_to,null);
   assert.deepEqual(c[0].a.p.lines.map(l=>[l.item,l.rate,l.landing,l.roi,l.grade,l.diff]),[['WATER 1L',90,87,0,'s8',-4],['CSD 250ML',185,c[0].a.p.lines[1].landing,0,null,null]]);
-  const im=await p.evaluate(()=>__o.at(-1));assert.equal(im.lines[0].margin,3);assert.ok(im.lines.every(l=>!l.category),'no category lines');assert.match(im.lines[0].note,/= 87\.00$/);
+  const im=await p.evaluate(()=>__o.at(-1));assert.equal(im.lines[0].margin,3);assert.ok(im.lines.every(l=>!l.category),'no category lines');assert.deepEqual([im.lines[0].gr,im.lines[0].land,im.lines[0].note],[100,87,'']);
   await shot('2-images');if(w<760){await p.evaluate(()=>{document.querySelector('.pty-im .own').scrollIntoView()});await shot('3-own')}
   if(process.env.SHOTS&&n==='web')for(const k of [0,1])fs.writeFileSync(process.env.SHOTS+'/img-'+k+'.png',Buffer.from((await p.evaluate(k=>document.querySelectorAll('.pty-im img')[k].src,k)).split(',')[1],'base64'));
   const dl=p.waitForEvent('download');await p.click('[data-im="own"][data-a="dl"]');assert.match((await dl).suggestedFilename(),/^Landing ALPHA/);
@@ -72,9 +72,9 @@ test('Sales Head: no ROI and no cancel of another person\'s rate; Salesman has n
 
 test('the party\'s WhatsApp text has rates only; New PO loads the shared drawing before the Rate card',{skip},async()=>{
   const p=await b.newPage();await p.addScriptTag({path:new URL('../../rate-image.js',import.meta.url).pathname});
-  const o={party:'ALPHA',brand:'',date:'31/12/2026',valid:'From 31/12/2026',lines:[{pack:'Water 1L',category:'WATER',rate:90.5,land:87.25,margin:3.25,note:'GR 100'}]};
+  const o={party:'ALPHA',brand:'',date:'31/12/2026',valid:'From 31/12/2026',lines:[{pack:'Water 1L',category:'WATER',rate:90.5,gr:101,land:87.25,margin:3.25,note:''}]};
   assert.equal(await p.evaluate(o=>LWBRateImage.text(o),o),'*ALPHA*\nRate per case · From 31/12/2026\n\n*WATER*\nWATER 1L - ₹90.5\n\n- Luxury Wrist Brand');
   const seen=own=>p.evaluate(([o,own])=>{const f=CanvasRenderingContext2D.prototype.fillText,out=[];CanvasRenderingContext2D.prototype.fillText=function(t){out.push(t)};LWBRateImage.draw({...o,own});CanvasRenderingContext2D.prototype.fillText=f;return out.join('|')},[o,own]);
-  assert.doesNotMatch(await seen(false),/87\.25|3\.25|GR|LANDING|MARGIN/i);assert.doesNotMatch(await seen(true),/internal/i);assert.match(await seen(true),/87\.25\|90\.5\|\+3\.25/);await p.close();
+  assert.doesNotMatch(await seen(false),/101|87\.25|3\.25|GR|LANDING|MARGIN/i);assert.doesNotMatch(await seen(true),/internal/i);assert.match(await seen(true),/101\|87\.25\|90\.5\|\+3\.25/);await p.close();
   const read=f=>fs.readFileSync(new URL('../../'+f,import.meta.url),'utf8');
   assert.match(read('order-entry.html'),/rate-image\.js[^>]*><\/script><script src="rate-card\.js/);assert.match(read('rate-card.js'),/LWBRateImage\.draw\(o\)[\s\S]*LWBRateImage\.text\(o\)/)});

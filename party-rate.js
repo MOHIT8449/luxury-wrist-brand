@@ -1,10 +1,10 @@
 /* LUXURY WRIST BRAND ERP: Party rate, opened from All Listings (Mohit, 31 Dec 2026). It does what the old Party Rate Offer page did.
    Pick a party, type a rate or a margin on its packs, save it as the party's rate (Party Rate Offer: new order lines and the Rate card use
    it), then two images: "For the party" with rates only and "For you" with landing and margin.
-   LWBPartyRate.open({db, groups, grades, canRoi, calc, day})
-     Landing is the All Listings landing; under each pack its parts are listed (GR, MEPD, OMS or free bottles, QPS, WPL). A pack with its own
-     ROI has it counted, with a button to take it off for this party (Admin). Margin = rate - landing, as on the Rate card.
-     groups = LWBLandingList.build(...) rows (each with its pack), grades = [{code, name, kind}], calc = calcLanding of the page. */
+   LWBPartyRate.open({db, groups, grades, canRoi, canCancel, day})
+     GR and landing are those of All Listings. A pack with its own ROI has it counted, with a button to take it off for this party (Admin).
+     Margin = rate - landing, as on the Rate card.
+     groups = LWBLandingList.build(...) rows (each with its pack), grades = [{code, name, kind}]. */
 (function(){
   if(window.LWBPartyRate)return;
   const n=v=>(v===""||v==null||isNaN(+v))?0:+v;
@@ -44,7 +44,7 @@
 .pty-info{padding:0 16px 8px;color:#64748b;font-size:13px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pty-info:empty{display:none}
 .pty-list{flex:1;overflow:auto;min-height:120px;border-top:1px solid #e7eaf0}
 .pty-t{width:100%;border-collapse:collapse;table-layout:fixed}
-.pty-t col.t{width:48px}.pty-t col.l{width:104px}.pty-t col.m{width:112px}.pty-t col.r{width:128px}
+.pty-t col.t{width:48px}.pty-t col.l{width:88px}.pty-t col.m{width:112px}.pty-t col.r{width:128px}
 .pty .pty-t th{position:sticky;top:0;z-index:1;background:#102947!important;color:#fff!important;font-size:13px;font-weight:600;padding:8px;text-align:right}
 .pty .pty-t th:nth-child(2){text-align:left}.pty .pty-t th.t,.pty-t td.t{text-align:center;padding:0}
 .pty-t td{padding:4px 8px;border-bottom:1px solid #eef1f5;text-align:right;font-variant-numeric:tabular-nums;vertical-align:middle}
@@ -80,25 +80,16 @@
     document.head.appendChild(s);
   }
 
-  // What makes the landing: [[text, amount taken off GR, how]], the first line is GR itself.
-  function parts(k,c){
-    const f=n(k.free_bottle),per=n(k.case_config),P=[["GR",n(k.gr)]];
-    if(c.E)P.push(["MEPD",c.E,r2(c.mp)+"%"]);
-    if(c.G)P.push(f>0&&per?["Free bottles",c.G,rs(f)+" on "+rs(per)]:["OMS",c.G]);
-    if(n(k.qps))P.push(["QPS",n(k.qps)]);if(n(k.wpl))P.push(["WPL",n(k.wpl)]);
-    return P;
-  }
-
   function open(o){
     css();
     const db=o.db,day=o.day,grades=o.grades,gName=c=>(grades.find(g=>g.code===c)||{}).name||"";
     // One line per pack, in the order of the Rate list; no category lines on the screen or in the images (Mohit, 31 Dec 2026).
     const seen=new Set(),packs=[];
     o.groups.forEach(g=>g.rows.forEach(r=>{if(seen.has(r.pack.id))return;seen.add(r.pack.id);
-      packs.push({id:r.pack.id,name:r.name,skus:r.pack.skuKeys||[],own:r.pack.own||{},land:r.why?null:r.base,why:r.why,parts:r.why?[]:parts(r.pack,o.calc(r.pack)),roi:o.canRoi&&!r.why?n(r.roi):0})}));
+      packs.push({id:r.pack.id,name:r.name,skus:r.pack.skuKeys||[],own:r.pack.own||{},land:r.why?null:r.base,why:r.why,gr:r.gr,roi:o.canRoi&&!r.why?n(r.roi):0})}));
     const byId=new Map(packs.map(p=>[p.id,p]));
     let custs=null,party=null,sugAt=-1,view="rates",offers=null,busy=false,savedAs="",savedNo="",ask=0,imgs=null;
-    const rate=new Map(),tick=new Set(),hand=new Set(),noRoi=new Set();let detail=true;
+    const rate=new Map(),tick=new Set(),hand=new Set(),noRoi=new Set();
     const back=document.activeElement,w=document.createElement("div");w.className="pty";w.id="pty";
     w.innerHTML='<div class="pty-box" role="dialog" aria-modal="true" aria-labelledby="ptyT"><div class="pty-hd"><b id="ptyT">Party rate</b><button type="button" class="pty-x" data-x aria-label="Close">✕</button></div>'+
       '<div class="pty-top" id="ptyTop"><input id="ptyP" type="search" autocomplete="off" placeholder="Type party name" aria-label="Party" role="combobox" aria-expanded="false" aria-controls="ptySug">'+
@@ -126,8 +117,6 @@
     const landOf=(p,roi)=>p.land==null?null:r2(p.land-roi);
     const mgOf=(p,v,roi)=>p.land==null?null:r2(v-landOf(p,roi));
     const margin=p=>{const v=rate.get(p.id);return v!==""&&v!=null&&!isNaN(+v)?mgOf(p,+v,roiOf(p)):null};
-    // "GR 496 − MEPD 4.96 (1%) − ... = 442.26", with ROI only where it is counted.
-    const sum=(p,roi)=>p.land==null?p.why:p.parts.map(([t,v,x],i)=>(i?"− ":"")+t+" "+rs(r2(v))+(x?" ("+x+")":"")).join(" ")+" = "+f2(p.land)+(roi>0?" − ROI "+rs(roi)+" = "+f2(p.land-roi):"");
     function fill(){   // rates not typed by hand follow the picked source
       const g=$("ptyG").value;
       packs.forEach(p=>{if(hand.has(p.id))return;const v=g?p.own[g]:(now(p)||{}).rate;rate.set(p.id,v==null||v===""?"":String(+v))});
@@ -141,11 +130,12 @@
     function row(p){
       const v=rate.get(p.id)??"",m=margin(p);
       return '<tr data-id="'+esc(p.id)+'"'+(tick.has(p.id)?' class="on"':"")+'><td class="t"><label><input type="checkbox" data-t aria-label="'+esc(p.name)+'"'+(tick.has(p.id)?" checked":"")+'></label></td>'+
-        "<td><b>"+esc(p.name)+'</b><small class="ld">'+(p.land==null?esc(p.why):"Landing ₹"+f2(landOf(p,roiOf(p))))+"</small>"+'<div data-n>'+note(p)+"</div></td>"+
+        "<td><b>"+esc(p.name)+'</b><small class="ld">'+(p.gr>0?"GR ₹"+rs(p.gr)+"<br>":"")+(p.land==null?esc(p.why):"Landing ₹"+f2(landOf(p,roiOf(p))))+"</small>"+'<div data-n>'+note(p)+"</div></td>"+
+        '<td class="l">'+(p.gr>0?rs(p.gr):"—")+"</td>"+
         '<td class="l">'+(p.land==null?'<small class="no">'+esc(p.why)+"</small>":f2(landOf(p,roiOf(p))))+"</td>"+
         '<td><input type="text" inputmode="decimal" data-m aria-label="Margin of '+esc(p.name)+'"'+(p.land!=null?"":" disabled")+' class="'+(m<0?"neg":"")+'" value="'+(m==null?"":m)+'"></td>'+
         '<td><input type="text" inputmode="decimal" data-r aria-label="Rate of '+esc(p.name)+'" value="'+esc(v)+'"></td></tr>'+
-        (detail&&p.land!=null||p.roi>0?'<tr class="d'+(tick.has(p.id)?" on":"")+'" data-d="'+esc(p.id)+'"><td colspan="4">'+(detail?"<small>"+esc(sum(p,roiOf(p)))+"</small>":"")+(p.roi>0?'<button type="button" class="pty-roi" data-roi="'+esc(p.id)+'" aria-pressed="'+(roiOf(p)>0)+'">'+(roiOf(p)>0?"ROI ₹"+rs(p.roi)+" counted · Remove":"ROI not counted · Add ₹"+rs(p.roi))+"</button>":"")+'</td><td class="l"></td></tr>':"");
+        (p.roi>0?'<tr class="d'+(tick.has(p.id)?" on":"")+'" data-d="'+esc(p.id)+'"><td colspan="4"><button type="button" class="pty-roi" data-roi="'+esc(p.id)+'" aria-pressed="'+(roiOf(p)>0)+'">'+(roiOf(p)>0?"ROI ₹"+rs(p.roi)+" counted · Remove":"ROI not counted · Add ₹"+rs(p.roi))+'</button></td><td class="l"></td><td class="l"></td></tr>':"");
     }
     function paint(){
       const rates=view==="rates";
@@ -156,9 +146,9 @@
       if(!rates)return;
       const box=$("ptyList");
       if(!party){box.innerHTML='<div class="pty-none">Pick a party to see its rates.</div>';$("ptyInfo").innerHTML="";foot();return}
-      $("ptyInfo").innerHTML='<span class="pty-chip">'+(party.grade&&gName(party.grade)?"Grade "+esc(gName(party.grade)):"No grade")+"</span>"+(party.focus?'<span class="pty-chip">Focus party</span>':"")+"<span class=\"tip\">Type a margin or a rate. A margin goes up to the next ₹5 rate.</span>"+'<button type="button" class="pty-roi" data-det aria-pressed="'+detail+'">'+(detail?"Hide":"Show")+" landing details</button>";
+      $("ptyInfo").innerHTML='<span class="pty-chip">'+(party.grade&&gName(party.grade)?"Grade "+esc(gName(party.grade)):"No grade")+"</span>"+(party.focus?'<span class="pty-chip">Focus party</span>':"")+"<span class=\"tip\">Type a margin or a rate. A margin goes up to the next ₹5 rate.</span>";
       if(!party.ready){box.innerHTML='<div class="pty-none">'+(party.err?esc(party.err):"Loading rates...")+"</div>";foot();return}
-      box.innerHTML='<table class="pty-t" data-cf-off data-lt-off><colgroup><col class="t"><col><col class="l"><col class="m"><col class="r"></colgroup><thead><tr><th class="t"><label><input type="checkbox" data-all aria-label="All packs"'+(tick.size===packs.length?" checked":"")+'></label></th><th>Pack</th><th class="l">Landing</th><th>Margin</th><th>Rate</th></tr></thead><tbody>'+packs.map(row).join("")+"</tbody></table>";
+      box.innerHTML='<table class="pty-t" data-cf-off data-lt-off><colgroup><col class="t"><col><col class="l"><col class="l"><col class="m"><col class="r"></colgroup><thead><tr><th class="t"><label><input type="checkbox" data-all aria-label="All packs"'+(tick.size===packs.length?" checked":"")+'></label></th><th>Pack</th><th class="l">GR</th><th class="l">Landing</th><th>Margin</th><th>Rate</th></tr></thead><tbody>'+packs.map(row).join("")+"</tbody></table>";
       foot();
     }
     const repaint=()=>{const y=$("ptyList").scrollTop;paint();$("ptyList").scrollTop=y};
@@ -244,7 +234,7 @@
     // ---------- the two images ----------
     const valid=(ty,from,to)=>ty==="ONE_TIME"?"For one order":to?"From "+dd(from)+" till "+dd(to):"From "+dd(from);
     async function images(from){   // from = a saved offer, else the ticked packs
-      let L,v,uns=false;const img=(p,rate,roi)=>({pack:p.name,category:"",rate,land:landOf(p,roi),margin:mgOf(p,rate,roi),note:sum(p,roi)});
+      let L,v,uns=false;const img=(p,rate,roi)=>({pack:p.name,category:"",rate,gr:p.gr||null,land:landOf(p,roi),margin:mgOf(p,rate,roi),note:roi>0&&p.land!=null?"ROI ₹"+rs(roi)+" counted":""});
       try{
         if(from){L=from.lines.map(l=>{const p=packs.find(x=>key(x.name)===key(l.item));return img(p||{name:l.item,land:null,why:""},+l.rate,o.canRoi?n(l.roi):0)});v=valid(from.offer_type,from.valid_from||from.offer_date,from.valid_to)}
         else{const d=dates();L=lines().map(({p,rate})=>img(p,rate,roiOf(p)));v=valid(d.ty,d.from,d.to);uns=stamp()!==savedAs}
@@ -305,7 +295,6 @@
       if(t.closest("[data-x]")){close();return}
       if(c){pick(custs[+c.dataset.c]);return}
       const ro=t.closest("[data-roi]");if(ro){const id=ro.dataset.roi;noRoi.has(id)?noRoi.delete(id):noRoi.add(id);hand.add(id);repaint();return}
-      if(t.closest("[data-det]")){detail=!detail;repaint();return}
       if(im){act(im.dataset.im,im.dataset.a);return}
       if(of){offerAct(offers[+of.dataset.of],of.dataset.a);return}
       if(!t.closest("#ptySug,#ptyP"))hideSug()});
