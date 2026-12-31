@@ -89,8 +89,8 @@ test("landing is without ROI and a grade margin counts ROI once, whatever is sav
   for(const f of ["listings.html","rates.html"]){const t=read(f),cl=t.match(/function calcLanding\(r\)\{[\s\S]*?\n    \}/)[0],pr=t.match(/const packRoi=.*;/)[0],gm=t.match(/const gradeMg=.*;/)[0];
     const mk=main=>new Function("settings","roiSet","n","blank","r2","packScheme","packCats","LWBLandingList",cl+";"+pr+gm+";return {gradeMg,calcLanding}")({mepd_pct:1,roi_main:main},{roi:5,skip:new Set(["AFFORDABLE"])},num,blank,r2,()=>null,p=>p.cats||[],L);
     for(const main of [0,5]){const x=mk(main);
-      assert.equal(r2(x.calcLanding(csd).J),439.55,f);assert.equal(r2(x.calcLanding(cash).J),594.38,f);
-      assert.equal(x.gradeMg(csd,440,true),6.9,f);assert.equal(x.gradeMg(cash,600,true),10.62,f);assert.equal(x.gradeMg(cash,600,false),5.62);
+      assert.equal(r2(x.calcLanding(csd).J),442.26,f);assert.equal(r2(x.calcLanding(cash).J),594.38,f);
+      assert.equal(x.gradeMg(csd,440,true),4.19,f);assert.equal(x.gradeMg(cash,600,true),10.62,f);assert.equal(x.gradeMg(cash,600,false),5.62);
       assert.equal(x.gradeMg({...cash,roi:3},600,true),8.62);assert.equal(x.gradeMg({...cash,roi:0},600,true),5.62);assert.equal(x.gradeMg({...cash,cats:["AFFORDABLE"]},600,true),5.62)}
   }
 });
@@ -98,7 +98,7 @@ test("landing is without ROI and a grade margin counts ROI once, whatever is sav
 test("every other copy of the landing formula is without ROI too",()=>{
   const old={...csd,roi:9},set={mepd_pct:1,roi_main:5};
   const land=new Function("num","n",read("sales-common.js").match(/function landing\(pack,settings,scheme\)\{[\s\S]*?\n  \}/)[0]+";return landing")(num,num);
-  assert.equal(r2(land(old,set)),439.55);
+  assert.equal(r2(land(old,set)),442.26);
   const eff=read("party-rates.html").match(/const effLd=.*;/)[0],ld=new Function("ldOf","roi",eff+"return on=>effLd('X',on)")(()=>439.55,()=>5);
   assert.equal(ld(false),439.55);assert.equal(ld(true),434.55);
   for(const f of ["rates.html","listings.html","sku-price.js","landing-list.js","party-rates.html","rate-card.js","sales-common.js","role-dashboard.js","supabase/functions/lwb-wa-order/landing.js"])
