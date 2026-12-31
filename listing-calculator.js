@@ -1,5 +1,5 @@
 /* LWB compact All Listings calculator: the landing rate of a pack. The list rate stays as it is (margins are set by grade);
-   ROI counts only when it is typed, and a margin can be tried as an example (Mohit, 31 Dec 2026). */
+   ROI counts only when it is typed; it is saved on the pack. A margin can be tried as an example (Mohit, 31 Dec 2026). */
 (function(root){
   "use strict";
   const round=x=>Math.round(+(x*100).toFixed(6))/100;
@@ -80,7 +80,7 @@
   function open(opts){
     close();if(closeCurrent)return;const p=opts.pack,c=opts.calculated,anchor=opts.anchor;
     const initial={gr:num(p.gr),caseConfig:num(p.case_config),mepd:num(c.mp),mode:num(p.free_bottle)>0?"bottles":"cash",
-      oms:num(p.free_bottle)>0?num(p.free_bottle):num(p.oms),qps:num(p.qps),wpl:num(p.wpl),roi:"",keep:num(p.slab3_rate)};
+      oms:num(p.free_bottle)>0?num(p.free_bottle):num(p.oms),qps:num(p.qps),wpl:num(p.wpl),roi:num(p.roi)||"",keep:num(p.slab3_rate)};
     const state={...initial},plain=x=>Number(x).toLocaleString("en-IN",{maximumFractionDigits:2});let more=false,trial=false,margin="";
     const input=(key,label,unit,disabled=false)=>'<label class="lsc-row"><span>'+esc(label)+(unit?' <small>'+esc(unit)+'</small>':"")+'</span><input data-lsc-field="'+key+'" value="'+esc(state[key])+'" inputmode="decimal" autocomplete="off" '+(disabled?"disabled":"")+'></label>';
     const f=frame(anchor,"Landing calculator for "+opts.name,head(opts,(opts.category||"No category")+" · "+p.pack_name+" · "+initial.caseConfig+" / CS")+
@@ -89,7 +89,7 @@
       '<div class="lsc-switch" role="group" aria-label="OMS type"><button type="button" data-lsc-mode="cash">Cash OMS</button><button type="button" data-lsc-mode="bottles">Free bottles</button></div>'+
       input("oms","OMS","")+
       '<div data-lsc-free><button type="button" class="lsc-more" data-lsc-more aria-expanded="false"><span>OMS</span><b data-lsc-out="omsAmount"></b>'+chev+'</button><div class="lsc-detail" data-lsc-detail hidden></div></div>'+
-      '<div class="lsc-three">'+[["qps","QPS ₹"],["wpl","WPL ₹"],["roi","ROI ₹"]].map(([k,l])=>'<label><span>'+l+'</span><input data-lsc-field="'+k+'" value="'+esc(state[k])+'" inputmode="decimal" autocomplete="off"'+(k==="roi"?' placeholder="Not counted"':"")+'></label>').join("")+'</div>'+
+      '<div class="lsc-three">'+[["qps","QPS ₹"],["wpl","WPL ₹"],["roi","ROI ₹"]].map(([k,l])=>'<label><span>'+l+'</span><input data-lsc-field="'+k+'" value="'+esc(state[k])+'" inputmode="decimal" autocomplete="off"'+(k==="roi"?' placeholder="None"':"")+'></label>').join("")+'</div>'+
       '<div class="lsc-rate"><div><small>Landing rate</small><strong data-lsc-out="withRoi"></strong></div><small data-lsc-roi></small></div>'+
       '<button type="button" class="lsc-more" data-lsc-trial aria-expanded="false"><span>Try a margin <small>example, not saved</small></span>'+chev+'</button>'+
       '<div class="lsc-detail" data-lsc-try hidden><label class="lsc-row"><span>Margin ₹</span><input data-lsc-margin inputmode="decimal" autocomplete="off"></label><div class="lsc-row"><span>Rate <small data-lsc-tland></small></span><b data-lsc-trate>—</b></div></div>'+
@@ -112,7 +112,7 @@
       const t=trial&&margin!==""?calculate({...state,keep:undefined,margin}):null;
       $("[data-lsc-trate]").textContent=t&&!t.error?money(t.roiRate):"—";
       $("[data-lsc-tland]").textContent=t&&!t.error?"landing "+money(t.withRoi)+" + margin":"";   // free bottles: the landing moves with the margin
-      const changed=["mepd","mode","oms","qps","wpl"].some(k=>k==="mode"?state[k]!==initial[k]:num(state[k])!==num(initial[k]));
+      const changed=["mepd","mode","oms","qps","wpl","roi"].some(k=>k==="mode"?state[k]!==initial[k]:num(state[k])!==num(initial[k]));
       error.textContent=result.error||(!opts.ready?"Database setup pending — preview only.":result.margin<0&&changed?"List rate "+money(result.listRate)+" is below this landing.":"");
       apply.disabled=f.busy||!!result.error||!opts.ready||!changed;place();return result;
     }

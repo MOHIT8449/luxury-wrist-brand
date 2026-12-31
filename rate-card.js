@@ -268,28 +268,9 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     var roiUsed = rl && number(rl.roi) > 0 && (!rl.offer_no || rl.offer_no === offer.offer_no) ? number(rl.roi) : 0;
     return {key, rate, src, hi, base, baseLbl, roiUsed};
   }
-  // ROI ₹ per case used for "With ROI": the pack's own ROI, else the Company ROI (Rate & Scheme), none for a "No ROI" category.
-  // 6 Dec 2026 (Mohit): live packs have no own ROI and main ROI is 0, so "With ROI" showed the same landing as
-  // "Without ROI". Now it uses the Landing ROI (the "ROI 5" of the PO grid) when the pack has none.
-  // 6 Dec 2026 (Mohit): ROI = the ₹ / case set on Party Rate Offer > ROI ⚙ (company gives ₹5 on purchase), except the
-  // categories ticked "No ROI" there. A pack's own ROI (Edit SKU) wins. 23 Dec 2026: the old main ROI of Rate & Scheme is not used any more.
-  let partyRoi = null;   // {roi, skip:Set of categories}
-  async function loadPartyRoi(){
-    if(partyRoi || !head()) return;
-    try{
-      const {data, error} = await db.from("lwb_party_roi_settings").select("roi_per_case,no_roi_categories").eq("id", 1).maybeSingle();
-      if(!error && data) partyRoi = {roi: number(data.roi_per_case), skip: new Set((data.no_roi_categories || []).map(rk))};
-    }catch(e){ console.warn("Rate card: ROI setting not loaded", e); }
-  }
-  function roiOf(pk, key){
-    if(pk && pk.roi != null && pk.roi !== "") return number(pk.roi);   // 0 = no ROI on this pack
-    if(partyRoi && partyRoi.roi > 0){
-      const p = packs && packs.find(x => x.skus.includes(key));
-      const cats = (p ? p.skus : [key]).map(k => rk(skuMasterByName.get(k)?.category)).filter(Boolean);
-      return cats.some(c => partyRoi.skip.has(c)) ? 0 : partyRoi.roi;
-    }
-    return 0;
-  }
+  // ROI ₹ per case used for "With ROI": only the ROI typed on the pack itself (All Listings > calculator, or Edit SKU). The company
+  // no longer gives ROI on every category, so a pack without its own ROI has none (Mohit, 31 Dec 2026).
+  const roiOf = pk => number(pk && pk.roi);
   function landing(key){
     const pk = landingBySku.get(key);
     if(!pk || !rateSettings) return null;
@@ -299,14 +280,14 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
   }
   // ROI ₹ / case used on this pack line: picked now on a changed rate (Admin), or the party's saved ROI offer.
   function roiLine(i, L){
-    if(edits.has(i)) return roiPick.has(i) ? roiOf(landingBySku.get(L.key), L.key) : 0;
+    if(edits.has(i)) return roiPick.has(i) ? roiOf(landingBySku.get(L.key)) : 0;
     return L.roiUsed || 0;
   }
   // 16 Dec 2026 (Mohit): "With ROI" switch back (removed 7 Dec). ON = every pack's landing after the company ROI
   // (Admin only); OFF = ROI comes off only on a line where ROI is used. Red line / "ROI used" stay as before.
   function roiView(i, L){
     const u = roiLine(i, L);
-    return u || (admin() && roiOn ? roiOf(landingBySku.get(L.key), L.key) : 0);
+    return u || (admin() && roiOn ? roiOf(landingBySku.get(L.key)) : 0);
   }
   window.rateCardRoiFor = function(sku){  // order line: ROI ₹ of the party's ROI offer for this SKU (0 = none)
     if(!packs || !admin()) return 0;
@@ -377,7 +358,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
         lastCat = c;
         const L = line(p), i = packs.indexOf(p), ed = edits.has(i), r = ed ? edits.get(i) : L.rate;
         const ru = showL ? roiLine(i, L) : 0, ro = showL ? roiView(i, L) : 0, land0 = showL ? landing(L.key) : null, land = land0 == null ? null : land0 - ro, m = land != null && r != null && r !== "" ? number(r) - land : null;
-        const roiAv = admin() && showL && ed && land0 != null ? roiOf(landingBySku.get(L.key), L.key) : 0;
+        const roiAv = admin() && showL && ed && land0 != null ? roiOf(landingBySku.get(L.key)) : 0;
         const roiBtn = roiAv > 0 ? '<button type="button" class="rc-roib' + (roiPick.has(i) ? " on" : "") + '" data-roi="' + i + '" title="Rate not working for this party? Use the company ROI ₹' + nf(roiAv) + ' / case on this rate">' + (roiPick.has(i) ? "ROI ₹" + nf(roiAv) + " ✓" : "Use ROI ₹" + nf(roiAv)) + "</button>" : "";
         const warn = ed && L.base != null && number(r) > number(L.base) ? '<span class="rc-warn">' + esc(L.baseLbl) + " ₹" + nf(L.base) + " is lower: party gets ₹" + nf(L.base) + "</span>" : "";
         // Admin sees "ROI ₹5 used"; Sales Head sees the red line as "Special rate" (no ROI word for the sales side).
@@ -483,7 +464,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
       const r = Number(v);
       if(!(r > 0)){ alert("Enter a rate above 0 for " + packs[i].pack + "."); return; }
       const lk = line(packs[i]).key, land = landingBySku.get(lk) && rateSettings ? calcLanding(landingBySku.get(lk), 0, lk) : null;
-      const roi = roiPick.has(i) ? roiOf(landingBySku.get(lk), lk) : 0;
+      const roi = roiPick.has(i) ? roiOf(landingBySku.get(lk)) : 0;
       lines.push({item: packs[i].pack, rate: r, landing: land == null ? null : Math.round(land * 100) / 100, roi: roi > 0 ? roi : null});
     }
     const from = document.getElementById("rcFrom").value || istDay(), till = document.getElementById("rcTill").value;
@@ -740,13 +721,11 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
         const {data, error} = await db.rpc("lwb_rate_card_packs");
         if(!error) packs = (Array.isArray(data) ? data : []).map(x => ({pack: String(x.pack || ""), skus: (x.skus || []).map(k => String(k).toUpperCase())}));
       }
-      await Promise.all([loadRoiLines(), loadPartyRoi()]);
+      await loadRoiLines();
     }catch(e){}
   };
-  window.rateCardRoiAv = function(sku){  // ROI ₹ that may be used on this SKU (0 = No-ROI category)
-    if(!admin() || !partyRoi) return 0;
-    const k = rk(sku), pk = landingBySku.get(k);
-    return roiOf(pk, k);
+  window.rateCardRoiAv = function(sku){  // ROI ₹ that may be used on this SKU (0 = no ROI on its pack)
+    return admin() ? roiOf(landingBySku.get(rk(sku))) : 0;
   };
   /* Rate requests (Mohit, 7 Dec 2026): salesmen's lower-rate asks on POs are approved from here, not the old Party Rate Offer page. */
   async function reqCount(){
@@ -767,7 +746,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     paint();
     try { d.showModal(); } catch(e) { d.setAttribute("open", ""); }
     const pushLoad = window.LWBPush && LWBPush.state.party !== rk(selectedParty.customer_name) ? LWBPush.load(selectedParty.customer_name) : null;
-    await Promise.all([loadRoiLines(), loadInfo(), loadPartyRoi(), pushLoad, reqCount()]); paint();
+    await Promise.all([loadRoiLines(), loadInfo(), pushLoad, reqCount()]); paint();
     if(!packs){
       try{
         const {data, error} = await db.rpc("lwb_rate_card_packs");
