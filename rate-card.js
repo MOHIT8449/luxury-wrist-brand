@@ -581,47 +581,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     const dt = new Date().toLocaleDateString("en-GB", {day: "2-digit", month: "short", year: "numeric"}).replace(/ /g, "-");
     return {party: String(selectedParty.customer_name || "").toUpperCase(), brand: b && b.name ? String(b.name).toUpperCase() : "", date: dt, lines: ls, cats: ls.some(x => x.category)};
   }
-  // 18 Dec 2026 (Mohit): professional party image: dark teal header with gold line, category bands, clean rows.
-  function drawImg(o){
-    const sc = 2, W = 560, TH = 104, CH = 32, rowH = 44, FH = 46, FT = (b, z) => (b ? "600 " : "") + z + 'px "Segoe UI",Roboto,Arial,sans-serif';
-    const cats = []; o.lines.forEach(l => { if(!cats.includes(l.category)) cats.push(l.category); });
-    const grp = cats.length > 1 || (cats.length === 1 && cats[0]);
-    const H = TH + 36 + o.lines.length * rowH + (grp ? cats.length * CH : 0) + FH;
-    const cv = document.createElement("canvas"); cv.width = W * sc; cv.height = H * sc;
-    const g = cv.getContext("2d"); g.scale(sc, sc); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
-    const txt = (t, x, y, z, c, b, al, mw) => { g.fillStyle = c; g.textAlign = al || "left"; g.textBaseline = "middle"; let s = z; g.font = FT(b, s); while(mw && g.measureText(t).width > mw && s > 10){ s--; g.font = FT(b, s); } g.fillText(t, x, y); };
-    g.fillStyle = "#122d4f"; g.fillRect(0, 0, W, TH);
-    g.fillStyle = "#ff6a13"; g.fillRect(0, TH - 4, W, 4);
-    txt("LUXURY WRIST BRAND", 24, 24, 11.5, "#ff6a13", true);
-    txt("RATE CARD", W - 24, 24, 11.5, "#ff6a13", true, "right");
-    txt(o.party, 24, 54, 22, "#fff", true, "left", W - 48);
-    txt([o.brand, "Rate per case", "As on " + o.date].filter(Boolean).join("   •   "), 24, 80, 12.5, "#b9c4d1", false, "left", W - 48);
-    let y = TH; g.fillStyle = "#f5f6f8"; g.fillRect(0, y, W, 36);
-    txt("PACK", 24, y + 18, 11.5, "#6b7280", true); txt("RATE (₹)", W - 24, y + 18, 11.5, "#6b7280", true, "right"); y += 36;
-    const line1 = yy => { g.strokeStyle = "#eceef2"; g.lineWidth = 1; g.beginPath(); g.moveTo(24, yy - .5); g.lineTo(W - 24, yy - .5); g.stroke(); };
-    (grp ? cats : [null]).forEach(c => {
-      if(grp){ g.fillStyle = "#fff3eb"; g.fillRect(0, y, W, CH); g.fillStyle = "#ff6a13"; g.fillRect(0, y, 4, CH);
-        txt(String(c || "Other").toUpperCase(), 24, y + CH / 2, 12, "#b84300", true); y += CH; }
-      o.lines.filter(l => !grp || l.category === c).forEach(l => {
-        txt(String(l.pack).toUpperCase(), 24, y + rowH / 2, 15.5, "#212121", false, "left", W - 190);
-        txt("₹ " + nf(number(l.rate)), W - 24, y + rowH / 2, 18, "#122d4f", true, "right"); y += rowH; line1(y);
-      });
-    });
-    txt("Rates per case, subject to change.  luxurywristbrand.com", W / 2, y + FH / 2, 11, "#8a909a", false, "center");
-    return cv;
-  }
-  // Same list as WhatsApp text: party, brand + date, then category blocks of "PACK - ₹ rate".
-  function waText(o){
-    const out = ["*" + o.party + "*", [o.brand, "Rate per case", o.date].filter(Boolean).join(" · ")];
-    let cat = null;
-    o.lines.forEach(l => {
-      if(o.cats && l.category !== cat){ cat = l.category; out.push("", "*" + (cat || "OTHER") + "*"); }
-      else if(!o.cats && cat === null){ cat = ""; out.push(""); }
-      out.push(String(l.pack).toUpperCase() + " - ₹" + nf(number(l.rate)));
-    });
-    out.push("", "- Luxury Wrist Brand");
-    return out.join("\n");
-  }
+  // The picture and the WhatsApp text are drawn by rate-image.js (also used by Party rate in All Listings).
   // Keep this list once as sent (first Share / Copy / Download / WhatsApp of this view).
   async function record(o, via){
     if(quoteDone) return;
@@ -649,7 +609,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
     if(!packs){ list.innerHTML = '<p class="rc-empty">Loading…</p>'; return; }
     const o = imgData();
     if(!o.lines.length){ list.innerHTML = '<p class="rc-empty">' + (sel.size ? "No ticked pack has a rate." : "No pack with a rate in this list.") + "</p>"; return; }
-    const cv = drawImg(o), blob = await new Promise(ok => cv.toBlob(ok, "image/png"));
+    const cv = LWBRateImage.draw(o), blob = await new Promise(ok => cv.toBlob(ok, "image/png"));
     const file = ("Rate card " + o.party + " " + o.date).replace(/[^\w .-]+/g, "").trim() + ".png";
     if(!imgOpen) return;
     list.innerHTML = '<div class="rc-iv"><img alt="Rate card image" src="' + cv.toDataURL("image/png") + '"><p>' + o.lines.length + " pack" + (o.lines.length > 1 ? "s" : "") + (sel.size ? " ticked" : "") + " · pack, category + rate only" + (edits.size ? " · unsaved rate changes are not in it" : "") + '</p>' +
@@ -663,7 +623,7 @@ tr.rc-h td{background:#f7f9fc!important;padding:10px 12px;text-align:left}
       if(a === "share"){ try{ await navigator.share({files: [f], title: "Rate card"}); record(o, "IMAGE"); }catch(e){ if(e.name !== "AbortError") say("Could not share. Use Download."); } }
       else if(a === "copy"){ try{ await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]); say("Copied. Paste it in WhatsApp."); record(o, "COPY"); }catch(e){ say("This browser cannot copy images. Use Download."); } }
       else if(a === "wa"){
-        const text = waText(o), S = await shareJs();
+        const text = LWBRateImage.text(o), S = await shareJs();
         if(!S){ try{ window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank"); }catch(e){} record(o, "WHATSAPP"); return; }
         // Share popup (To = this party from the Dial Book). Moved inside this popup so it is on top and clickable.
         S.open({to: selectedParty.customer_name, text, title: "Rate list to the party", client: db});
