@@ -8,6 +8,15 @@
 - Fixed on the way: Purchase Claims cut the last action button on a phone; Purchase List hid 2 of 5 counters on a phone; Stock Transfer counters were in the small label size; links in a page title had their text at the top edge (end of `lwb-tables.css`).
 - No SQL, no change in rights or numbers. Test: `tests/stock-pages` (made-up data in `fixtures.mjs`; `open()` of `tests/web-patterns/harness.mjs` now takes `data` and `rpc`).
 
+## All Listings: grade rates button + price history (31 Dec 2026)
+
+- Mohit: the margin is not the same for every party, so grade rates must be changeable beside the calculator at any time, and the price changes must be visible date-wise. Admin only.
+- `data-lsg` button in `listings.html` opens `LWBListingCalculator.openGrades`: landing, list rate, then margin and rate of each active grade (and FOCUS PARTY); typing one gives the other (`calcLanding().rt` is the inverse of `mg`; +ROI grades include the ROI). Order size / transport slabs are not here, they follow the list rate.
+- Save: review step, the rates are read again (stops when someone else changed one), then the existing `lwb_grade_rates_change`. No new SQL.
+- History button in both popups: `packHistory` compares the `lwb_rate_history` entries of the pack (same as Rate & Scheme, Rate Ledger, Pack history), found by pack name.
+- Phone: the landing box takes the whole row so that both buttons keep 48px.
+- Tests: `tests/listing-calculator` (page test "grade rates and history", web / laptop / phone / small).
+
 ## All Listings: landing and margin calculator + WPL (31 Dec 2026)
 
 - Admin only. The calculator button beside the rate in `listings.html` (`listing-calculator.js` / `.css`): popup on a computer, sheet on a phone. GR is locked; MEPD, cash OMS or free bottles, QPS, WPL, ROI and our margin give the landing and the list rate. A running MEPD category scheme wins. Built on draft PR #1067.

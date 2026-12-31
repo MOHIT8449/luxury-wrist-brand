@@ -189,7 +189,7 @@
   </style>
 
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v9">
-<link rel="stylesheet" href="listing-calculator.css?v=20261231b"><script src="listing-calculator.js?v=20261231b"></script>
+<link rel="stylesheet" href="listing-calculator.css?v=20261231c"><script src="listing-calculator.js?v=20261231c"></script>
 </head>
 <body class="lwb-v2">
   <div id="loading" class="status">Checking account access...</div>
@@ -283,7 +283,8 @@
       let G,J,mg;
       if(F>0&&C){mg=rate=>r2((rate-base)/(1+F/C));const O=mg(P);G=((D/C)*F)-((O/C)*F);J=D-E-G-H}
       else{G=n(r.oms);J=D-E-G-H;mg=rate=>r2(rate-J)}
-      return {E,G,J,mg,mp,scheme:sc};
+      const rt=m=>LWBListingCalculator.rateFor(F>0&&C?base:J,F>0&&C?1+F/C:1,m,mg);   // rate of a margin
+      return {E,G,J,mg,rt,mp,scheme:sc};
     }
     // Landing is always without ROI; ROI comes off once, where it is used: margin = rate − (landing − ROI) (Mohit, 23 Dec 2026).
     const packRoi=p=>LWBLandingList.roiOf(p,packCats(p),roiSet);
@@ -407,7 +408,7 @@
       const lr=n(r.pack.slab3_rate);
       const card='<span class="fk-box chev" data-rate="'+esc(r.id)+'" title="'+(canCalculator()?"Landing calculator":"Update rate (all grades)")+'"><span class="lbl mu">Landing: </span><b>₹'+fmt(r.c.J,2)+"</b>"+(admin()&&packRoi(r.pack)?'<small class="fk-roi" title="Landing when the company ROI is used">With ROI ₹'+fmt(r2(r.c.J-packRoi(r.pack)),2)+"</small>":"<br>")+
         '<span class="lbl mu">List rate: </span>'+(lr>0?"<b>₹"+money(lr)+"</b>":'<b style="color:#a35a00">Set rate</b>')+freeLine(r.pack)+"</span>";
-      return canCalculator()?'<div class="lsc-price">'+card+LWBListingCalculator.button(r.id,r.s.sku_name)+'</div>':card;
+      return canCalculator()?'<div class="lsc-price two">'+card+LWBListingCalculator.button(r.id,r.s.sku_name)+LWBListingCalculator.gradeButton(r.id,r.s.sku_name)+'</div>':card;
     }
     function render(){
       const {list,base,inT}=shown();
@@ -433,7 +434,7 @@
           '<td class="a"><div class="fk-acts"><a class="fk-ic" href="'+skuUrl(r)+'" data-emb title="Edit listing (SKU)">'+SV.edit+'</a><a class="fk-ic" href="'+stockUrl(r)+'" title="Open stock report" data-stop>'+SV.open+'</a><button type="button" class="fk-ic" data-menu="'+esc(r.id)+'" title="More">'+SV.dots+"</button></div></td></tr>";
       }
       el("tbl").innerHTML=h+"</tbody>";
-      el("note").textContent="Free = stock now − booked (POs given, not loaded yet). Tap the calculator to update the linked pack (Admin), or use Update rate in More for individual grade rates; tap Stock for its details; tap a row for everything about the SKU.";
+      el("note").textContent="Free = stock now − booked (POs given, not loaded yet). Tap the calculator for the landing and list rate, and the A / B button for grade rates and price history (Admin); tap Stock for its details; tap a row for everything about the SKU.";
     }
     function openStock(id,anchor){
       const r=rows.find(x=>x.id===id);if(!r)return;const p=el("pop");el("menu").hidden=true;
@@ -449,13 +450,42 @@
 
     let drRoi=false;   // side panel: margins with ROI (Admin switch, a view only)
     const admin=()=>!!me&&me.role==="admin";
+    // Date-wise price changes of one pack, from the Rate Ledger (same entries as Rate & Scheme, Rate Ledger, Pack history).
+    async function packHistory(pack){
+      const [h,pp]=await Promise.all([client.from("lwb_rate_history").select("id,created_at,valid_from,created_by,rows").order("created_at",{ascending:false}).limit(500),client.rpc("lwb_rate_history_people")]);
+      if(h.error)throw Error("History could not be loaded. Try again.");
+      const who=pp.error?{}:pp.data||{},base=(slabs.find(x=>x.is_base)||{code:"s3"}).code,day=d=>new Date(d).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric"});
+      const labels=[["land","Landing"],[base,"List rate"],...slabs.filter(x=>x.active&&!x.is_base).sort((a,b)=>(a.kind==="rule")-(b.kind==="rule")).map(x=>[x.code,x.name]),["gr","GR"],["mepd","MEPD"],["oms","OMS"],["fb","Free bottles"],["qps","QPS"],["wpl","WPL"],["roi","ROI"]];
+      const list=(h.data||[]).slice().reverse().map(e=>{const at=day(e.created_at),from=e.valid_from?day(e.valid_from+"T00:00:00+05:30"):"";
+        return {at:at+", "+new Date(e.created_at).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"numeric",minute:"2-digit"}).toUpperCase(),from:from===at?"":from,by:who[e.created_by]||"",row:(e.rows||[]).find(x=>x.name===pack.pack_name)}}).filter(e=>e.row);
+      return LWBListingCalculator.changes(list,labels);
+    }
+    function openGradeRates(r,anchor){
+      if(!canCalculator()||!r||!r.pack||!r.c)return;
+      if(rateErrs.length){ERPShell.alert("Rate data incomplete. Refresh and try again.");return}
+      el("menu").hidden=true;el("pop").hidden=true;el("dr").classList.remove("show");
+      const pack=r.pack,c=r.c,roi=packRoi(pack);
+      LWBListingCalculator.openGrades({anchor,name:r.s.sku_name,category:r.s.category,pack:pack.pack_name+" · "+n(pack.case_config)+" / CS",landing:r2(c.J),roi,listRate:n(pack.slab3_rate),
+        grades:gradeSlabs().filter(x=>!x.is_base).map(x=>({code:x.code,name:x.name,rate:slabRate(pack,x),roi:roiOn(pack,x)})),
+        toMargin:(rate,ro)=>r2(c.mg(rate)+(ro?roi:0)),toRate:(m,ro)=>c.rt(r2(m-(ro?roi:0))),history:()=>packHistory(pack),
+        save:async list=>{
+          const ok=await LWBListingCalculator.review({title:"Save grade rates of "+pack.pack_name+"?",lines:list.map(g=>[g.name,(g.old==null?"not set":"₹"+fmt(g.old,2))+" → ₹"+fmt(g.rate,2)]),note:"Used from today for the parties on these grades. Old bills do not change."});
+          if(!ok)return false;
+          const cur=await client.from("lwb_rate_slab_rates").select("pack_id,code,rate").eq("pack_id",pack.id);
+          if(cur.error)throw Error("Current rates could not be checked. Try again.");
+          for(const g of list){const z=(cur.data||[]).find(x=>x.code===g.code);if((z&&z.rate!=null?+z.rate:null)!==g.old)throw Error(g.name+" was changed by someone else just now. Close this and open it again.")}
+          const {error}=await client.rpc("lwb_grade_rates_change",{p_rates:list.map(g=>({pack_id:pack.id,code:g.code,rate:g.rate})),p_note:"All Listings grade rates: "+pack.pack_name});
+          if(error)throw Error(error.message||"Grade rates not saved.");
+          ERPShell.toast("Saved. "+list.length+" grade rate"+(list.length>1?"s":"")+" updated.","success");await load();return true;
+        }});
+    }
     const canCalculator=()=>admin()&&me.realRole==="admin"&&!!window.LWBListingCalculator;
     function openCalculator(r,anchor){
       if(!canCalculator()||!r||!r.pack||!r.c)return;
       if(rateErrs.length){ERPShell.alert("Rate data incomplete. Refresh and try again.");return}
       el("menu").hidden=true;el("pop").hidden=true;el("dr").classList.remove("show");
       const pack=r.pack,associated=rows.filter(x=>x.pack&&x.pack.id===pack.id).map(x=>x.s.sku_name);
-      LWBListingCalculator.open({pack,calculated:r.c,anchor,name:r.s.sku_name,category:r.s.category,roi:packRoi(pack),ready:Object.prototype.hasOwnProperty.call(pack,"wpl"),
+      LWBListingCalculator.open({pack,calculated:r.c,anchor,name:r.s.sku_name,category:r.s.category,roi:packRoi(pack),ready:Object.prototype.hasOwnProperty.call(pack,"wpl"),history:()=>packHistory(pack),
         save:async(state,result,initial)=>{
           const before=r2(r.c.J),roi=+state.roi,own=gRoi.get(pack.id)||new Set();let step=null;
           if(before!==result.landing){
@@ -591,6 +621,7 @@
         if(!e.target.closest("#tbl")||e.target.closest("[data-stop],a,.sku-th"))return;
         const sk=e.target.closest("[data-stock]");if(sk){e.stopPropagation();openStock(sk.dataset.stock,sk);return}
         const cb=e.target.closest("[data-lsc]");if(cb){e.stopPropagation();openCalculator(rows.find(x=>x.id===cb.dataset.lsc),cb);return}
+        const gb=e.target.closest("[data-lsg]");if(gb){e.stopPropagation();openGradeRates(rows.find(x=>x.id===gb.dataset.lsg),gb);return}
         const rc=e.target.closest("[data-rate]");if(rc){const r=rows.find(x=>x.id===rc.dataset.rate);if(r&&r.pack){if(canCalculator())openCalculator(r,rc);else openEmbed(rateUrl(r));return}}
         const t=e.target.closest("[data-open]");if(t)openDr(t.dataset.open)});
       el("dr").addEventListener("change",e=>{if(e.target.id==="drRoi"){drRoi=e.target.checked;openDr(drId);el("dr").querySelector("#drRoi").focus()}});
