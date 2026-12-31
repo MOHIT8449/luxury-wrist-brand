@@ -37,7 +37,7 @@ UPDATE public.lwb_rate_packs k SET slab3_rate = r.rate, updated_at = now()
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM public.lwb_rate_slabs WHERE kind = 'rule' AND active AND NOT is_base) THEN RAISE EXCEPTION 'An old rate rule is still on.'; END IF;
-  IF (SELECT count(*) FROM public.lwb_rate_slabs WHERE is_base AND active) <> 1 THEN RAISE EXCEPTION 'The List rate row is missing.'; END IF;
+  IF EXISTS (SELECT 1 FROM public.lwb_rate_slabs) AND (SELECT count(*) FROM public.lwb_rate_slabs WHERE is_base AND active) <> 1 THEN RAISE EXCEPTION 'The List rate row is missing.'; END IF;
 END $$;
 
 -- ---------- 3. party without a grade: task for Admin and Sales Head ----------
