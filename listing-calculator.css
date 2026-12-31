@@ -1,0 +1,43 @@
+/* LWB compact pricing popover. 8px spacing; 48px action targets. */
+.lsc-price{position:relative;min-width:0}
+.lsc-price .fk-box{padding-right:54px}
+.lsc-price .fk-box.chev::after{display:none}
+.lsc-trigger{position:absolute;right:2px;top:0;bottom:0;margin:auto 0;width:48px;height:48px;display:grid;place-items:center;border:0;border-radius:8px;color:#235695;background:transparent;cursor:pointer}
+.lsc-trigger:hover,.lsc-trigger:focus-visible{background:#e3ebf8;outline:2px solid #235695}
+.lsc-panel{position:fixed;z-index:10050;width:min(340px,calc(100vw - 16px));max-height:calc(100dvh - 16px);display:flex;flex-direction:column;background:#fff;color:#172c47;border:1px solid #cfd8e6;border-radius:12px;box-shadow:0 12px 36px #12284238;font:13px/1.3 system-ui,sans-serif;overflow:hidden;box-sizing:border-box}
+.lsc-panel *{box-sizing:border-box}
+.lsc-panel header{display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid #e5eaf1}
+.lsc-panel header>div{min-width:0;flex:1}
+.lsc-panel header b,.lsc-panel header small{display:block;overflow-wrap:anywhere}
+.lsc-panel header b{font-size:14px}.lsc-panel small{color:#687789;font-size:11px}
+.lsc-panel button{font:inherit;cursor:pointer}
+.lsc-panel .lsc-close{width:48px;height:48px;flex:none;background:#f4f6fa;border:0;border-radius:8px;color:#172c47;font-size:22px}
+.lsc-body{padding:8px;overflow:auto;display:grid;gap:0}
+.lsc-row,.lsc-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+.lsc-row b,.lsc-sub b,.lsc-rate strong{font-variant-numeric:tabular-nums;text-align:right}
+.lsc-row input{width:92px;min-width:80px;height:32px;padding:4px 8px;border:1px solid #cfd9e7;border-radius:6px;text-align:right;font:inherit;color:#142b49;background:#fff}
+.lsc-row input:disabled{opacity:1;background:#f1f4f8;color:#667587}
+.lsc-row input:focus{outline:2px solid #e98b36;outline-offset:1px}
+.lsc-static{font-weight:600}.lsc-sub{font-size:11px;color:#59697b;min-height:18px}.lsc-sub b{color:#315579}
+.lsc-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.lsc-switch button{height:48px;border:1px solid #d7dfec;border-radius:8px;background:#f4f6fa;color:#233951;font-weight:600}
+.lsc-switch button[aria-pressed=true]{background:#183a62;border-color:#183a62;color:#fff}
+.lsc-totals{padding:8px;border-radius:8px;background:#eef4f9;margin:8px 0}.lsc-totals .lsc-row{min-height:22px}.lsc-totals b{color:#14643c}
+.lsc-rate{display:flex;justify-content:space-between;gap:8px;margin-top:8px;border-radius:8px;padding:8px;background:#152c48;color:#fff}
+.lsc-rate small{display:block;color:#dce7f4}.lsc-rate strong{font-size:21px;display:block}.lsc-rate b{display:block;color:#ffc18b;margin-top:4px}
+.lsc-panel .lsc-footnote{padding:4px 0}.lsc-error:not(:empty){color:#ab3022;padding:8px 0;font-size:12px}
+.lsc-panel footer{padding:8px;border-top:1px solid #e5eaf1}
+.lsc-panel .lsc-apply{width:100%;min-height:48px;background:#235695;border:0;border-radius:8px;color:#fff;font-weight:700}
+.lsc-panel .lsc-apply:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:760px){.lsc-panel{bottom:0;left:0!important;right:0;top:auto!important;width:100%;max-height:90dvh;border-radius:16px 16px 0 0}.lsc-price .fk-box{padding-right:52px}}
+
+/* Review step before a save, with the grade rates (grade-step.js) */
+.lsc-back{position:fixed;inset:0;z-index:10060;display:grid;place-items:center;padding:16px;background:#10294766}
+.lsc-sheet{width:min(560px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fff;color:#102947;border-radius:12px;overflow:hidden;font:14px/1.4 system-ui,sans-serif;box-sizing:border-box}
+.lsc-sheet header{padding:16px;border-bottom:1px solid #e5eaf1;font-size:16px}
+.lsc-sheet-body{padding:16px;overflow:auto}.lsc-sheet dl{margin:0;display:grid;gap:8px}.lsc-sheet dl div{display:flex;gap:16px;justify-content:space-between}
+.lsc-sheet dt{color:#64748b;flex:none}.lsc-sheet dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.lsc-sheet small{color:#64748b}.lsc-sheet footer{display:flex;gap:8px;padding:16px;border-top:1px solid #e5eaf1}
+.lsc-sheet footer button{flex:1;min-height:48px;border-radius:8px;border:1px solid #1a4170;background:#fff;color:#1a4170;font:inherit;font-weight:700;cursor:pointer}
+.lsc-sheet footer .lsc-apply{background:#ff6a13;border-color:#ff6a13;color:#fff}
+@media(max-width:760px){.lsc-back{place-items:end stretch;padding:0}.lsc-sheet{width:100%;max-height:92dvh;border-radius:16px 16px 0 0}}
