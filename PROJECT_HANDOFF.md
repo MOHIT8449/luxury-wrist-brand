@@ -1,9 +1,11 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
-## Gate Pass: "Viha bill not printed" (31 Dec 2026)
+## Gate Pass of a Viha PO goes by the Tally bill (31 Dec 2026)
 
-- Mohit: the bill was entered but the gate still said Bill pending (LXY-01713, LXY-01589). Both are Viha POs: the Luxury Tally bill was there, the Viha bill was made but never printed, and the gate goes by the printed Viha bill (`lwb_po_bill_ready`). The rule is unchanged; only the words were wrong.
-- `gate-pass.html` (Out tab) and the Gate out card of `role-dashboard.js` name the Viha bill for these POs, known by the party label of `lwb_viha_label`. No SQL. Test: `tests/gate-bill/page.test.mjs`.
+- Mohit: LXY-01713 and LXY-01589 had their Tally bill but the gate said Bill pending, because a Viha PO waited for its Viha bill to be printed. Printing has nothing to do with the gate: bill number entered = Out for delivery.
+- `lwb_viha_gate_tally_setup.sql` replaces `lwb_po_bill_ready`, `lwb_viha_gate_no` and `lwb_gate_bill_lines`: one rule for every PO. The gate shows the Tally bill number. Viha bill, print mark and Viha books are unchanged. No page change.
+- **Order when run again: `lwb_viha_billing_setup.sql`, `lwb_viha_old_bill_setup.sql`, then this file.** The first two hold the old rule; the second alone stops with "not as expected" after this file.
+- Test: `tests/viha-billing`.
 
 ## Party rate in All Listings, with two images (31 Dec 2026)
 
@@ -743,7 +745,7 @@
 - Mohit: a few parties take goods from Luxury but their bill comes from Viha Enterprise. Luxury bills Viha at the party rate less the gap (₹5 a case, GST inclusive, `lwb_viha_settings.gap`), in Tally as before. Viha bills the party at the party rate, in the ERP.
 - `lwb_viha_billing_setup.sql`. Off until the Viha login (Users > role VIHA ENTERPRISE) fills its Profile and presses Start. **New POs only**: old bills and payments are never touched.
 - PO: `orders.customer_name` stays the real party (rate list, grade, address, salesman, credit limit, reports). `orders.billed_by = 'VIHA'` and `billed_gap` are fixed on the PO. Money party of such a PO is Viha, from the 4-argument `lwb_order_party`. Choice popups: `viha-lux.js`. Which parties: Customer Master > Billed by (Admin).
-- Viha bill: made by itself when loading is complete (after the Sales Head OK when the quantity differs), from loaded quantity, next number. A wrong bill is cancelled with a reason; its number is kept. Gate Pass wants the Viha bill printed, and the guard types number and amount.
+- Viha bill: made by itself when loading is complete (after the Sales Head OK when the quantity differs), from loaded quantity, next number. A wrong bill is cancelled with a reason; its number is kept. Gate Pass goes by the Tally bill, not the Viha bill (since 31 Dec 2026, see "Gate Pass of a Viha PO").
 - Stock moves once, in Luxury, from loading. Viha has no stock.
 - Outstanding: Viha due in Luxury = what the parties owe at the party rate = Luxury bill + margin. Full money received goes to Luxury cash / bank. Payment closes the Luxury bill first; the last ₹5 part becomes a **claim** in the Margin Ledger (`lwb_viha_margin`), paid to Viha at any time as Cash Out > Party refund. Money paid into Viha's own bank makes no claim.
 - Login role `viha` opens only `viha.html` (sales, purchase, payments, ledger, Tax Invoice print, GST Excel). `lwb_viha_gate` allows it only its own functions; policies `lwb_viha_blocked` close every Luxury table. No other role, Admin included, can read the Viha books.

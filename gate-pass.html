@@ -275,8 +275,6 @@
           :'<small style="color:#8a5a00;font-weight:700">📦 Driver has not checked the load yet</small>')+"</span>"+
         (GOTP.has(Number(t.id))&&GOTP.get(Number(t.id)).until>Date.now()?otpHtml(GOTP.get(Number(t.id)).code):'<button type="button" class="sl-btn small" data-otp="'+t.id+'">🔑 Trip OTP</button>')+'</div>').join("");
     }
-    // A Viha PO goes by the Viha bill, printed from the Viha login; the Luxury Tally bill does not open the gate (Mohit, 31 Dec 2026).
-    const vihaWait=o=>!o.bill_no&&/^VIHA ENTERPRISE, for /.test(o.party||"");
     const okOut=o=>(!!o.bill_no||BN[o.order_id]==="cash")&&!QK.has(o.order_id);
     const readyOut=()=>(B.out_wait||[]).filter(okOut);
     // 9 Dec 2026: a counted return waits for Sales verify (count_status WAITING) and is not "to check" any more.
@@ -357,7 +355,7 @@
           '<span class="erp-badge">'+rows.length+" PO · "+cs(tot)+" CS</span>"+(vp[0]+vp[1]?'<span class="gp-pal" title="Pallets / sheets on the POs of this vehicle">▦ '+esc(ps(vp[0],vp[1]))+"</span>":"")+(hold?'<span class="erp-badge amber">'+hold+" waiting</span>":'<span class="erp-badge green">✓ Ready</span>')+"</div>"+
           '<table class="gp-t" data-cf-off><thead><tr><th class="x"></th><th>PO</th><th>Party</th><th>Bill no.</th><th class="n">Cases</th><th class="hide-m">Loaded</th></tr></thead><tbody>'+
           rows.map(o=>'<tr class="'+(okOut(o)?"":"off")+'"><td class="x"><input type="checkbox" data-po="'+esc(o.order_id)+'" aria-label="Pick '+esc(o.order_no)+'"'+(okOut(o)&&canOut()?" checked":" disabled")+'></td><td class="po">'+esc(o.order_no||"")+
-            '</td><td>'+esc(o.party||"")+'<span class="sub-m">'+(o.loaded_at?"Loaded "+esc(ago(o.loaded_at))+" ago":"")+"</span></td><td>"+(o.bill_no?'<span class="erp-badge green">'+"✓ "+esc(o.bill_no)+"</span>":BN[o.order_id]==="cash"?'<span class="erp-badge amber">Cash Sale · enter bill</span>':vihaWait(o)?'<span class="erp-badge red" style="border-radius:10px">Viha bill not printed</span><span class="gp-mut" style="display:block;font-size:11.5px">Print it from the Viha login</span>':'<span class="erp-badge red">Bill pending</span>')+(QK.has(o.order_id)?' <span class="erp-badge amber" title="Loaded qty differs from the PO">⚠ Sales Head qty OK pending</span>':"")+
+            '</td><td>'+esc(o.party||"")+'<span class="sub-m">'+(o.loaded_at?"Loaded "+esc(ago(o.loaded_at))+" ago":"")+"</span></td><td>"+(o.bill_no?'<span class="erp-badge green">'+"✓ "+esc(o.bill_no)+"</span>":BN[o.order_id]==="cash"?'<span class="erp-badge amber">Cash Sale · enter bill</span>':'<span class="erp-badge red">Bill pending</span>')+(QK.has(o.order_id)?' <span class="erp-badge amber" title="Loaded qty differs from the PO">⚠ Sales Head qty OK pending</span>':"")+
             '</td><td class="n cs">'+cs(o.cases)+'</td><td class="hide-m gp-mut">'+(o.loaded_at?esc(tm(o.loaded_at))+" · "+esc(ago(o.loaded_at))+" ago":"")+(o.loaded_by?" · "+esc(o.loaded_by):"")+"</td></tr>"+(okOut(o)&&canOut()&&!dpend.length?billRow(o):"")).join("")+"</tbody></table>";
         if(dpend.length&&ok.length)h+='<div class="gp-foot gp-mut"><span class="erp-badge amber">👤 Driver pending</span> Pick a free driver for this vehicle first. Out for delivery opens after that.</div>';
         else if(canOut()&&ok.length)h+='<div class="gp-foot"><span class="grow"></span>'+

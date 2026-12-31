@@ -58,28 +58,3 @@ test('another Godown Manager only looks: no entry boxes', async () => {
   assert.equal(await p.locator('tr.gp-bl').count(), 0); assert.match(await p.locator('#view').innerText(), /3701/);
   assert.equal((await calls(p, 'lwb_gate_bill_need')).length, 0); await ctx.close();
 });
-
-for (const [name, width, height] of [['phone', 390, 1240], ['tablet', 800, 1000], ['web', 1366, 800]]) test(`Viha PO waits for the Viha bill, and says so (${name})`, async () => {
-  const f = fx(), v = {vehicle_no: 'GJ21W1313', driver: 'SUNILBHAI', cases: 110}, q = 'VIHA ENTERPRISE, for SUNILBHAI -BALAJI (KAMREJ)';
-  f.rpc.lwb_gate_board.data.out_wait = [po('v', 'LXY-105', q, {...v, bill_no: null, bill_at: T}), po('w', 'LXY-106', q, {...v, vehicle_no: 'GJ05CU7725', bill_no: 'Viha bill', bill_at: T}), po('c', 'LXY-103', 'KRISHNA AGENCY', {vehicle_no: 'GJ05CD5678', bill_no: null})];
-  f.rpc.lwb_gate_bill_need = {data: {v: 'made', w: 'made'}};
-  const {p, ctx, errors} = await open(b, srv.base, 'gate-pass.html', f, {width, height, query: '?tab=out', scale: process.env.SHOTS ? 2 : 1});
-  const card = v => p.locator(`[data-veh="${v}"]`), wait = await card('GJ21W1313').innerText();
-  assert.match(wait, /Viha bill not printed/); assert.doesNotMatch(wait, /Bill pending/);
-  assert.equal(await card('GJ21W1313').locator('[data-a=out]').count(), 0, 'still cannot go');
-  assert.match(await card('GJ05CD5678').innerText(), /Bill pending/, 'other parties as before');
-  assert.ok(await card('GJ05CU7725').locator('[data-a=out]').isEnabled(), 'printed Viha bill: can go');
-  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
-  await shot(p, `3-viha-${name}`);
-  assert.deepEqual(errors, []); await ctx.close();
-});
-
-test('Dashboard of a Godown Manager without the gate duty names the Viha bill too', async () => {
-  const f = fx(false);
-  f.rpc.lwb_gate_board.data.out_wait = [po('v', 'LXY-105', 'VIHA ENTERPRISE, for SUNILBHAI -BALAJI (KAMREJ)', {vehicle_no: 'GJ21W1313', bill_no: null, bill_at: T}), po('c', 'LXY-103', 'KRISHNA AGENCY', {vehicle_no: 'GJ05CD5678', bill_no: null})];
-  f.rpc.lwb_self_load_orders = {data: ['v', 'c']};
-  const {p, ctx} = await open(b, srv.base, 'dashboard.html', f, {width: 1366, height: 1000});
-  await p.waitForSelector('#rdGate .rd-tasks', {timeout: 8000, state: 'attached'});
-  const t = await p.locator('#rdGate').textContent();
-  assert.match(t, /GJ21W1313[\s\S]*Viha bill not printed/); assert.match(t, /GJ05CD5678[\s\S]*1 bill pending/); await ctx.close();
-});

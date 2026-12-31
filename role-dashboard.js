@@ -674,15 +674,14 @@
 
       /* 2. Gate out (Gate Pass holder): loaded vehicles at the gate. Others see their loaded vehicles waiting for the gate. */
       const okBill=o=>!!o.bill_no;
-      const vihaOnly=x=>x.rows.filter(o=>!okBill(o)).every(o=>/^VIHA ENTERPRISE, for /.test(o.party||"")); // same rule as gate-pass.html
       const gw=G?(G.out_wait||[]).filter(o=>HOLD||mine.has(o.order_id)):[];
       const GV=[...groupBy(gw,o=>o.vehicle_no||"—")].map(([v,rows])=>({v,rows,ok:rows.filter(okBill).length,q:rows.reduce((n,o)=>n+num(o.cases),0),d:rows.find(o=>o.driver)||{},at:rows.map(o=>o.loaded_at).filter(Boolean).sort()[0]}))
         .sort((x,y)=>(y.ok===y.rows.length)-(x.ok===x.rows.length)||String(x.at).localeCompare(String(y.at)));
       const gateReady=GV.filter(x=>x.ok);
       const gateC=G&&(HOLD||GV.length)?card("🚧 2 · Gate out"+(HOLD?"":" (waiting)"),go("gate-pass.html","Gate Pass →"),GV.length?'<div class="rd-tasks">'+GV.map(x=>{const all1=x.ok===x.rows.length;
-        return task(all1?"go":"wt",x.v==="—"?"No vehicle no.":x.v,(x.d.driver?'<span class="rd-tk-w">'+esc(x.d.driver)+tel(x.d.driver_mobile)+"</span>":"")+(all1?badge("g","Ready to go"):badge("a",vihaOnly(x)?"Viha bill not printed":(x.rows.length-x.ok)+" bill pending")),
+        return task(all1?"go":"wt",x.v==="—"?"No vehicle no.":x.v,(x.d.driver?'<span class="rd-tk-w">'+esc(x.d.driver)+tel(x.d.driver_mobile)+"</span>":"")+(all1?badge("g","Ready to go"):badge("a",(x.rows.length-x.ok)+" bill pending")),
           "<b>"+x.rows.length+" PO · "+fmt(x.q)+" "+qWord()+"</b> <small>"+parties(x.rows)+(x.at?" · loaded "+tm(x.at):"")+"</small>",
-          steps(SL,x.ok?4:3,!x.ok),HOLD&&x.ok?btn("gate-pass.html?tab=out","🚚 Out for delivery"):!HOLD?'<small class="rd-tk-x">Gate: '+esc((G.holder&&G.holder.name)||"nobody yet")+"</small>":'<small class="rd-tk-x">'+(vihaOnly(x)?"Print it from the Viha login":"Wait for Tally bill")+"</small>")}).join("")+"</div>":'<div class="rd-empty">✓ No loaded vehicle at the gate.</div>',
+          steps(SL,x.ok?4:3,!x.ok),HOLD&&x.ok?btn("gate-pass.html?tab=out","🚚 Out for delivery"):!HOLD?'<small class="rd-tk-x">Gate: '+esc((G.holder&&G.holder.name)||"nobody yet")+"</small>":'<small class="rd-tk-x">Wait for Tally bill</small>')}).join("")+"</div>":'<div class="rd-empty">✓ No loaded vehicle at the gate.</div>',
         HOLD?"Enter the bill number and amount of each party (must match Accounts), then Out for delivery.":"Today's Gate Pass holder sends these out.","rdGate"):"";
 
       /* 3. Unload purchase: given to me (or every vehicle while I hold the gate) */
