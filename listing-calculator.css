@@ -29,6 +29,15 @@
 .lsc-panel footer{padding:8px;border-top:1px solid #e5eaf1}
 .lsc-panel .lsc-apply{width:100%;min-height:48px;background:#235695;border:0;border-radius:8px;color:#fff;font-weight:700}
 .lsc-panel .lsc-apply:disabled{opacity:.55;cursor:not-allowed}
+/* Opens the sum below a figure; three small fields in one row */
+.lsc-panel .lsc-more{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:0 8px;margin:4px 0;border:0;border-radius:8px;background:#f4f6fa;color:#172c47;text-align:left}
+.lsc-more>span{flex:1}.lsc-more svg{flex:none;color:#235695;transition:transform .15s}.lsc-more[aria-expanded=true] svg{transform:rotate(180deg)}.lsc-more b{font-variant-numeric:tabular-nums}
+.lsc-detail{padding:4px 8px 8px;border-left:2px solid #d7dfec;margin:0 0 4px 8px}.lsc-detail .lsc-sub{font-size:12px;min-height:22px}.lsc-detail .lsc-sub:last-of-type{border-top:1px solid #e5eaf1;font-weight:700}
+.lsc-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0}.lsc-three span{display:block;font-size:12px;padding:4px 0}
+.lsc-three input{width:100%;min-width:0;height:36px;padding:4px 8px;border:1px solid #cfd9e7;border-radius:6px;text-align:right;font:inherit;color:#142b49;background:#fff}.lsc-three input::placeholder{font-size:11px;color:#687789}.lsc-three input:focus{outline:2px solid #e98b36;outline-offset:1px}
+.lsc-rate{align-items:center}
+@media(max-width:760px){.lsc-panel .lsc-more{min-height:48px}.lsc-row input,.lsc-three input{height:40px;font-size:16px}.lsc-three input::placeholder{font-size:12px}}
+
 /* Grade rates button beside the calculator; one above the other when the box is narrow */
 .lsc-price{container-type:inline-size}
 .lsc-price.two .lsc-trigger{width:40px;height:40px}.lsc-price.two .fk-box{padding-right:86px}.lsc-price.two .lsc-trigger:not(.lsg-trigger){right:44px}

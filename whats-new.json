@@ -1,8 +1,10 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 359, "date": "2026-12-31", "roles": ["admin", "manager", "warehouse"], "page": "warehouse-orders.html",
+    {"id": 360, "date": "2026-12-31", "roles": ["admin", "manager", "warehouse"], "page": "warehouse-orders.html",
      "en": {"t": "Out for delivery: vehicle box removed", "d": "PO / Sales, Out tab: the vehicle and GPS box above the list is gone, so the POs start right under the tabs. Each PO still shows its own vehicle, driver and Out time. For live vehicles open Live Tracking."}},
+    {"id": 359, "date": "2026-12-31", "roles": ["admin", "manager"], "page": "listings.html",
+     "en": {"t": "Shorter landing calculator; free bottle OMS is ₹1 less per bottle", "d": "The calculator now shows only the landing rate. ROI counts only when you type it, and a margin can be tried as an example. Tap the free bottles to see the sum. OMS = free bottles × (GR per bottle − ₹1), less our margin on them, on every page. List rates stay the same."}},
     {"id": 358, "date": "2026-12-31", "roles": ["admin"], "page": "listings.html",
      "en": {"t": "Grade rates and price history in All Listings", "d": "New A / B button beside the calculator: see our margin and rate for each grade and change either one; the other follows. Tap History there, or in the calculator, to see every price change of that SKU with date, time and who changed it."}},
     {"id": 357, "date": "2026-12-31", "roles": ["admin"], "page": "listings.html",
