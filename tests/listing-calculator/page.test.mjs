@@ -11,11 +11,11 @@ for(const [n,w,h] of [['web',1440,900],['phone',390,844],['small',360,640]])test
   await p.goto(s.url+'/listings.html');await p.waitForSelector('[data-lsc="w1"]');await p.waitForTimeout(400);await p.evaluate(()=>document.querySelector('[data-lsc="w1"]').scrollIntoView({block:'center'}));await p.waitForTimeout(200);
   const bx=await p.locator('[data-lsc="w1"]').boundingBox();await p.mouse.click(bx.x+bx.width/2,bx.y+bx.height/2);
   if(w>760){const q=await p.locator('.lsc-panel').boundingBox();assert.ok(q.x>=bx.x+bx.width,'the popup does not cover its own row\'s rate')}
-  const out=k=>p.textContent('[data-lsc-out="'+k+'"]');
-  assert.equal(await out('landing'),'₹90.00');assert.equal(await out('listRate'),'₹85.00');
-  assert.match(await p.textContent('.lsc-panel .lsc-error'),/below the landing/);
-  await p.fill('[data-lsc-field="wpl"]','4');await p.fill('[data-lsc-field="margin"]','6');
-  assert.equal(await out('landing'),'₹86.00');assert.equal(await out('listRate'),'₹92.00');await p.waitForTimeout(200);await shot('1-calculator');
+  const land=()=>p.textContent('[data-lsc-out="withRoi"]');
+  assert.equal(await land(),'₹90.00');assert.equal(await p.isDisabled('.lsc-panel .lsc-apply'),true);assert.equal(await p.inputValue('[data-lsc-field="roi"]'),'');
+  await p.fill('[data-lsc-field="wpl"]','4');assert.equal(await land(),'₹86.00');assert.match(await p.textContent('.lsc-panel .lsc-error'),/List rate ₹85.00 is below this landing/);
+  await p.fill('[data-lsc-field="roi"]','5');assert.equal(await land(),'₹81.00');assert.match(await p.textContent('[data-lsc-roi]'),/ROI ₹5.00 counted/);await p.fill('[data-lsc-field="roi"]','');assert.equal(await land(),'₹86.00');
+  assert.equal(await p.isVisible('[data-lsc-margin]'),false);await p.click('[data-lsc-trial]');await p.fill('[data-lsc-margin]','6');assert.equal(await p.textContent('[data-lsc-trate]'),'₹92.00');await p.waitForTimeout(200);await shot('1-calculator');
   await p.click('.lsc-panel .lsc-apply');await p.waitForSelector('.lsc-sheet .gst');
   await p.click('.lsc-sheet [data-c="1"]');await p.fill('.lsc-sheet [data-g="P1|s7"]','0');await p.click('.lsc-sheet .lsc-apply');
   assert.match(await p.textContent('.lsc-sheet .lsc-error'),/above 0/);
@@ -24,7 +24,7 @@ for(const [n,w,h] of [['web',1440,900],['phone',390,844],['small',360,640]])test
   assert.deepEqual(over,[0,false,0]);
   await p.click('.lsc-sheet .lsc-apply');await p.waitForSelector('.lsc-panel',{state:'detached'});
   const c=(await x.calls()).filter(z=>z.table||z.rpc);assert.deepEqual(x.errs,[]);
-  const a=await p.evaluate(()=>window.__applied);assert.equal(a.p_expected_rate,92);assert.deepEqual(a.p_rates,[{code:'s7',rate:90}]);assert.equal(a.p_values.wpl,4);
+  const a=await p.evaluate(()=>window.__applied);assert.equal(a.p_expected_rate,85);assert.equal(a.p_values.keep_rate,true);assert.equal(a.p_values.landing,86);assert.equal(a.p_values.margin,-1);assert.deepEqual(a.p_rates,[{code:'s7',rate:90}]);assert.equal(a.p_values.wpl,4);
   await x.close()});
 
 // Grade rates button beside the calculator: margin or rate of each grade, and the date-wise history.
@@ -75,3 +75,22 @@ for(const [n,w,h] of [['web',1440,900],['laptop',1100,800],['phone',390,844],['s
   await tap('[data-lsg="a1"]');await p.waitForSelector('.lsg-row');assert.equal(await row(1),'Not set');
   const m=await val('[data-lsg-m="0"]');await p.fill('[data-lsg-m="0"]','1');await p.fill('[data-lsg-m="0"]',m);assert.equal(await val('[data-lsg-r="0"]'),'180');assert.equal(await p.isDisabled('.lsc-panel .lsc-apply'),true);
   await tap('[data-lsc="w1"]').catch(()=>{});assert.deepEqual(x.errs,[]);await x.close()});
+
+// Free bottles: one count, bottle rate less ₹1 (Mohit, 31 Dec 2026).
+for(const [n,w,h] of [['web',1440,900],['phone',390,844]])test('free bottle pack: '+n,{skip},async()=>{
+  const t=T();Object.assign(t.lwb_rate_packs[1],{gr:496,case_config:28,free_bottle:3,mepd_pct:1,slab3_rate:455});
+  const x=await page(b,s.url,t,{viewport:{width:w,height:h},deviceScaleFactor:process.env.SHOTS?2:1}),p=x.p;
+  await p.goto(s.url+'/listings.html');await p.waitForSelector('[data-lsc="a1"]');await p.waitForTimeout(400);
+  assert.match(await p.textContent('[data-rate="a1"]'),/3 free bottles on 28$/);
+  await p.evaluate(()=>document.querySelector('[data-lsc="a1"]').scrollIntoView({block:'center',behavior:'instant'}));await p.waitForTimeout(150);
+  const r=await p.locator('[data-lsc="a1"]').boundingBox();await p.mouse.click(r.x+r.width/2,r.y+r.height/2);
+  assert.equal(await p.inputValue('[data-lsc-field="oms"]'),'3');assert.equal(await p.textContent('[data-lsc-out="withRoi"]'),'₹442.26');assert.equal(await p.isVisible('[data-lsc-detail]'),false);
+  if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+n+'-6-short.png'});
+  await p.click('[data-lsc-field="oms"]');assert.equal(await p.isVisible('[data-lsc-detail]'),true);await p.fill('[data-lsc-field="oms"]','3.2');
+  assert.match(await p.textContent('[data-lsc-detail]'),/496 ÷ 28 − ₹1₹16.71× 3.2 free bottles₹53.49− Our margin on them: [\d.]+ ÷ 28 × 3.2/);
+  await p.click('[data-lsc-trial]');await p.fill('[data-lsc-margin]','10');assert.equal(await p.textContent('[data-lsc-trate]'),'₹448.70');assert.equal(await p.textContent('[data-lsc-tland]'),'landing ₹438.70 + margin');
+  const over=await p.evaluate(()=>{const q=document.querySelector('.lsc-panel'),r=q.getBoundingClientRect(),z=q.querySelector('.lsc-body:not([hidden])');return [r.left<0||r.right>innerWidth+1||r.top<0||r.bottom>innerHeight+1,z.scrollWidth>z.clientWidth]});assert.deepEqual(over,[false,false]);
+  await p.waitForTimeout(150);{const g=await p.locator('[data-lsg="a1"]').boundingBox(),q=await p.locator('.lsc-panel').boundingBox();if(w>760)assert.ok(q.x>=g.x+g.width,'the grade rates button stays visible')}
+  if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+n+'-7-free-bottles.png'});
+  await p.click('.lsc-panel .lsc-apply');await p.waitForSelector('.lsc-sheet');await p.click('.lsc-sheet .lsc-apply');await p.waitForSelector('.lsc-panel',{state:'detached'});
+  const a=await p.evaluate(()=>window.__applied);assert.equal(a.p_values.oms,3.2);assert.equal(a.p_values.company,undefined);assert.deepEqual(x.errs,[]);await x.close()});

@@ -37,9 +37,10 @@
 
   // Same landing as Rate & Scheme (rates.html calcLanding): free bottles are worth the bottle landing.
   // Always without ROI (Mohit, 23 Dec 2026): the company gives ROI only when it is used on a party, so it comes off there, once.
-  function landing(v,pack){
+  const BTL_FROM="2026-12-31";   // from this day a free bottle is worth the bottle rate less ₹1 (Mohit); older days keep the old sum
+  function landing(v,pack,day){
     const C=n(pack.case_config),D=n(v.gr),H=n(v.qps)+n(v.wpl),E=D*n(v.mepd==null?S.mepd_pct:v.mepd)/100;
-    if(v.mode==="bottles"&&n(v.oms)>0&&C){const F=n(v.oms),base=D-E-H-(D/C)*F,P=n(pack.slab3_rate),mg=x=>r2((x-base)/(1+F/C)),O=mg(P),G=(D/C)*F-(O/C)*F;return {J:r2(D-E-G-H),G:r2(G),E:r2(E),mg}}
+    if(v.mode==="bottles"&&n(v.oms)>0&&C){const F=n(v.oms),Q=(D/C-(day&&day<BTL_FROM?0:1))*F,base=D-E-H-Q,P=n(pack.slab3_rate),mg=x=>r2((x-base)/(1+F/C)),O=mg(P),G=Q-(O/C)*F;return {J:r2(D-E-G-H),G:r2(G),E:r2(E),mg}}
     const G=n(v.oms),J=D-E-G-H;return {J:r2(J),G:r2(G),E:r2(E),mg:x=>r2(x-J)};
   }
   // ROI ₹ / case the company gives on this pack when it is used: the pack's own ROI (0 = none), else the Company ROI of Rate & Scheme,
@@ -84,7 +85,7 @@
     const o={},F=["gr","mrp","oms","mepd","roi","qps","wpl"];
     for(const f of F)o[f]=valueOn(pack.id,f,d);
     const v={gr:o.gr?o.gr.v:n(pack.gr),mrp:o.mrp?o.mrp.v:null,mode:o.oms?o.oms.mode:"cash",oms:o.oms?o.oms.v:null,mepd:o.mepd?o.mepd.v:null,roi:o.roi?o.roi.v:null,qps:o.qps?o.qps.v:0,wpl:o.wpl?o.wpl.v:0};
-    const L=landing(v,pack);return {o,v,L,omsGap:!!(o.oms&&o.oms.ended)||!o.oms};
+    const L=landing(v,pack,d);return {o,v,L,omsGap:!!(o.oms&&o.oms.ended)||!o.oms};
   }
   function rangeDays(pack,rk){
     const today=ist(),pts=terms.filter(t=>t.pack_id===pack.id);
@@ -172,7 +173,7 @@
   }
   function sum(){
     const pack=cur.pack,sch=schemeOf(pack),old=landNow(nowVals(pack),pack),nv=formVals(),L=landNow(nv,pack),ch=changed(),d=r2(L.J-old.J),P=n(pack.slab3_rate),m=r2(P-L.J);
-    el("spCalc").innerHTML=cur.mode==="bottles"?'<b>Free bottles:</b> '+trim(nv.oms||0)+' × bottle landing = <b>'+money(L.G,2)+'</b> / case off the landing.':'<b>Cash-off:</b> '+money(nv.oms||0)+' comes straight off the landing.';
+    el("spCalc").innerHTML=cur.mode==="bottles"?'<b>Free bottles:</b> '+trim(nv.oms||0)+' × (bottle rate − ₹1 − our margin per bottle) = <b>'+money(L.G,2)+'</b> / case off the landing.':'<b>Cash-off:</b> '+money(nv.oms||0)+' comes straight off the landing.';
     el("spSum").innerHTML='<div class="spk"><small>LANDING / CASE</small><b>'+money(L.J,2)+'</b>'+(d?'<span class="'+(d<0?"dn":"up")+'">'+(d<0?"▼":"▲")+" "+money(Math.abs(d),2)+' vs now</span>':'<span class="mu">no change</span>')+'</div>'+
       '<div class="spl"><div><span>GR</span><b>'+money(nv.gr,2)+'</b></div><div><span>− MEPD '+pct(sch?sch.mepd_pct:nv.mepd==null?S.mepd_pct:nv.mepd)+'</span><b>'+money(L.E,2)+'</b></div><div><span>− OMS'+(cur.mode==="bottles"?" ("+trim(nv.oms||0)+" btl)":"")+'</span><b>'+money(L.G,2)+'</b></div>'+
       '<div><span>− QPS</span><b>'+money(nv.qps,2)+'</b></div><div><span>− WPL</span><b>'+money(nv.wpl,2)+'</b></div><div class="t"><span>Landing</span><b>'+money(L.J,2)+'</b></div></div>'+

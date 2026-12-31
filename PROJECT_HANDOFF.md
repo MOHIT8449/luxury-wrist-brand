@@ -2,6 +2,13 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Free bottle OMS: ₹1 less per bottle (31 Dec 2026)
+
+- Mohit: OMS = free bottles × (GR / case − ₹1) − free bottles × (margin / case). GR 496, 28 a case, 3.2 free, margin 10 = 52.34. One count only (`free_bottle`): a separate company count was tried and dropped the same day. The ₹1 was taken off once before and removed on 13 Nov 2026 (#354); it is back.
+- Calculator (Mohit, same day): the result is one **Landing rate**. ROI is blank and counts only when typed (screen only, the landing is saved without ROI). Margin is a "Try a margin" example, never saved: `Save` sends `keep_rate`, so the list rate stays and rates are set by grade. Tapping Free bottles opens the sum.
+- The sum is copied in rates.html, listings.html, listing-calculator.js, order-entry.html, sales-common.js, role-dashboard.js, profit-view.js, party-rates.html, sku-price.js and the WhatsApp order function; `tests/listing-calculator` checks that all of them agree. The sku-price history and fixing a ledger entry keep the old sum before 31 Dec 2026.
+- SQL `lwb_free_bottle_oms_setup.sql`: replaces `lwb_calc_pack_parts` and `lwb_listing_calc_apply` (run it again after `lwb_listing_calculator_setup.sql`), updates the stored landings of free bottle SKUs and adds one ledger entry, without ending the special rates of parties: the formula changed, not the company scheme.
+
 ## All Listings: grade rates button + price history (31 Dec 2026)
 
 - Mohit: the margin is not the same for every party, so grade rates must be changeable beside the calculator at any time, and the price changes must be visible date-wise. Admin only.
