@@ -201,7 +201,7 @@
     const vt=x=>x.entry_kind==="CANCELLED"?["Cancelled","cx",x.cx_label]:isKasar(x)?["Kasar","ks","Kasar"]:isViha(x)?["Receipt","cr","Received through Viha"]:VT[x.entry_kind]||[x.entry_kind,"op"];
     const PAYK=new Set(["PAYMENT","OFFICE_PAYMENT","DRIVER_PAYMENT","PARTY_PAYMENT","BANK_WAIT"]);
     const BILLK=new Set(["ERP_BILL","TALLY_BILL","OLD_INVOICE"]);
-    const MODE={CASH:"💵 Cash",UPI:"📱 UPI",BANK:"🏦 Bank",RTGS:"🏦 Bank",NEFT:"🏦 Bank",CHEQUE:"🧾 Cheque",ONLINE:"📱 Online"};
+    const MODE={CASH:"💵 Cash",UPI:"📱 UPI",BANK:"🏦 Bank",RTGS:"🏦 Bank",NEFT:"🏦 Bank",CHEQUE:"🧾 Cheque",ONLINE:"📱 Online",OPENING:"📒 Opening credit"};
     const modeOf=x=>{const m=String(x.ref_no||"").trim().split(/\s+/)[0].toUpperCase();return m.split("+").filter(Boolean)};
     const modeTxt=m=>m.map(k=>(MODE[k]||k).replace(/^\S+\s/,"")).join(" + ");
     const modeChips=m=>m.map(k=>'<span class="ab-mode">'+esc(MODE[k]||k)+'</span>').join("");
