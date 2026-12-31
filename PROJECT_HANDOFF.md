@@ -1,5 +1,14 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## All Listings: landing and margin calculator + WPL (31 Dec 2026)
+
+- Admin only. The calculator button beside the rate in `listings.html` (`listing-calculator.js` / `.css`): popup on a computer, sheet on a phone. GR is locked; MEPD, cash OMS or free bottles, QPS, WPL, ROI and our margin give the landing and the list rate. A running MEPD category scheme wins. Built on draft PR #1067.
+- WPL is a new pack term (`lwb_rate_packs.wpl`, 0 for every pack at first). It comes off the landing like QPS on every page that works out a landing.
+- Apply opens a review step. When the landing changes, the grade rates (`grade-step.js`) are asked there, same as Edit SKU: keep, or change now.
+- Save = `lwb_listing_calc_apply(..., p_rates)` (`lwb_listing_calculator_setup.sql`): terms, list rate, picked grade rates, price limits and one ledger entry, all or nothing. It works the figures out again and stops when they do not match the page.
+- The margin may be below 0 (pack sold under its landing). A free bottle pack keeps its whole-rupee list rate (675, not 675.01): same rule in the page and in the database.
+- Tests: `cd tests/listing-calculator && npm install && node --test` (sums, SQL on PGlite, the real page with made-up rates; needs Playwright for the page).
+
 ## Opening credit is set against bills first, then kasar (31 Dec 2026)
 
 - Mohit: without kasar the party shows due, with it the party shows advance. Cause: the ledger counted the opening Cr, but `lwb_order_tally_due` (bill due) did not, and the kasar box only accepts the full bill due, so kasar also covered the opening Cr.
