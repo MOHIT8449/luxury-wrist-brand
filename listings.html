@@ -189,7 +189,7 @@
   </style>
 
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v9">
-<link rel="stylesheet" href="listing-calculator.css?v=20261231c"><script src="listing-calculator.js?v=20261231c"></script>
+<link rel="stylesheet" href="listing-calculator.css?v=20261231f"><script src="listing-calculator.js?v=20261231f"></script>
 </head>
 <body class="lwb-v2">
   <div id="loading" class="status">Checking account access...</div>
@@ -279,9 +279,9 @@
     function calcLanding(r){
       const C=n(r.case_config),D=n(r.gr),F=n(r.free_bottle),H=n(r.qps)+n(r.wpl);
       const sc=packScheme(r),mp=sc?n(sc.mepd_pct):blank(r.mepd_pct)?n(settings.mepd_pct):n(r.mepd_pct);
-      const E=D*mp/100,base=D-E-H-(C?D/C:0)*F,P=n(r.slab3_rate);
+      const E=D*mp/100,Q=C?(D/C-1)*F:0,base=D-E-H-Q,P=n(r.slab3_rate);   // free bottles: bottle rate less ₹1 (Mohit, 31 Dec 2026)
       let G,J,mg;
-      if(F>0&&C){mg=rate=>r2((rate-base)/(1+F/C));const O=mg(P);G=((D/C)*F)-((O/C)*F);J=D-E-G-H}
+      if(F>0&&C){mg=rate=>r2((rate-base)/(1+F/C));const O=mg(P);G=Q-((O/C)*F);J=D-E-G-H}
       else{G=n(r.oms);J=D-E-G-H;mg=rate=>r2(rate-J)}
       const rt=m=>LWBListingCalculator.rateFor(F>0&&C?base:J,F>0&&C?1+F/C:1,m,mg);   // rate of a margin
       return {E,G,J,mg,rt,mp,scheme:sc};
@@ -434,7 +434,7 @@
           '<td class="a"><div class="fk-acts"><a class="fk-ic" href="'+skuUrl(r)+'" data-emb title="Edit listing (SKU)">'+SV.edit+'</a><a class="fk-ic" href="'+stockUrl(r)+'" title="Open stock report" data-stop>'+SV.open+'</a><button type="button" class="fk-ic" data-menu="'+esc(r.id)+'" title="More">'+SV.dots+"</button></div></td></tr>";
       }
       el("tbl").innerHTML=h+"</tbody>";
-      el("note").textContent="Free = stock now − booked (POs given, not loaded yet). Tap the calculator for the landing and list rate, and the A / B button for grade rates and price history (Admin); tap Stock for its details; tap a row for everything about the SKU.";
+      el("note").textContent="Free = stock now − booked (POs given, not loaded yet). Tap the calculator for the landing, and the A / B button for grade rates and price history (Admin); tap Stock for its details; tap a row for everything about the SKU.";
     }
     function openStock(id,anchor){
       const r=rows.find(x=>x.id===id);if(!r)return;const p=el("pop");el("menu").hidden=true;
@@ -485,23 +485,23 @@
       if(rateErrs.length){ERPShell.alert("Rate data incomplete. Refresh and try again.");return}
       el("menu").hidden=true;el("pop").hidden=true;el("dr").classList.remove("show");
       const pack=r.pack,associated=rows.filter(x=>x.pack&&x.pack.id===pack.id).map(x=>x.s.sku_name);
-      LWBListingCalculator.open({pack,calculated:r.c,anchor,name:r.s.sku_name,category:r.s.category,roi:packRoi(pack),ready:Object.prototype.hasOwnProperty.call(pack,"wpl"),history:()=>packHistory(pack),
+      LWBListingCalculator.open({pack,calculated:r.c,anchor,name:r.s.sku_name,category:r.s.category,ready:Object.prototype.hasOwnProperty.call(pack,"wpl"),history:()=>packHistory(pack),
         save:async(state,result,initial)=>{
-          const before=r2(r.c.J),roi=+state.roi,own=gRoi.get(pack.id)||new Set();let step=null;
+          const before=r2(r.c.J),roi=packRoi(pack),keep=n(pack.slab3_rate),own=gRoi.get(pack.id)||new Set();let step=null;
           if(before!==result.landing){
-            const next=calcLanding({...pack,mepd_pct:+state.mepd,free_bottle:state.mode==="bottles"?+state.oms:0,oms:state.mode==="cash"?+state.oms:null,qps:+state.qps,wpl:+state.wpl,slab3_rate:result.listRate});
+            const next=calcLanding({...pack,mepd_pct:+state.mepd,free_bottle:state.mode==="bottles"?+state.oms:0,oms:state.mode==="cash"?+state.oms:null,qps:+state.qps,wpl:+state.wpl});
             const pr=await client.rpc("lwb_pack_party_rates",{p_packs:[pack.id]});
             const grades=gradeSlabs().filter(x=>!x.is_base).map(x=>({code:x.code,name:x.name,rate:slabRate(pack,x),roi:own.has(x.code)?roi:0}));
             if(grades.length)step={packs:[{id:pack.id,name:pack.pack_name,before,after:result.landing,mg0:r.c.mg,mg1:next.mg,parties:pr.error?[]:(pr.data||[]),grades}]};
           }
           const move=(a,b)=>a===b?"₹"+fmt(b,2)+" (no change)":"₹"+fmt(a,2)+" → ₹"+fmt(b,2);
           const rates=await LWBListingCalculator.review({title:"Save "+pack.pack_name+"?",step,
-            lines:[["Landing",move(before,result.landing)],["List rate",n(pack.slab3_rate)>0?move(n(pack.slab3_rate),result.listRate):"not set → ₹"+fmt(result.listRate,2)],["SKUs ("+associated.length+")",associated.join(", ")]],
-            note:"Used from today. Old bills do not change."});
+            lines:[["Landing",move(before,result.landing)],["List rate",keep>0?"₹"+fmt(keep,2)+" (no change)":"Not set"],...(keep>0?[["Margin on list rate",move(r.c.mg(keep),result.margin)]]:[]),["SKUs ("+associated.length+")",associated.join(", ")]],
+            note:(+state.roi?"ROI ₹"+fmt(+state.roi,2)+" was only counted on the screen: the landing is saved without ROI. ":"")+"Used from today. Old bills do not change."});
           if(!rates)return false;
-          const {error}=await client.rpc("lwb_listing_calc_apply",{p_pack:pack.id,p_sku:r.s.sku_name,p_updated_at:pack.updated_at,p_effective_mepd:r.c.mp,p_values:{mepd:+state.mepd,mode:state.mode,oms:+state.oms,qps:+state.qps,wpl:+state.wpl,roi,old_roi:+initial.roi,margin:+state.margin},p_expected_rate:result.listRate,p_rates:rates});
+          const {error}=await client.rpc("lwb_listing_calc_apply",{p_pack:pack.id,p_sku:r.s.sku_name,p_updated_at:pack.updated_at,p_effective_mepd:r.c.mp,p_values:{mepd:+state.mepd,mode:state.mode,oms:+state.oms,qps:+state.qps,wpl:+state.wpl,roi,old_roi:roi,margin:result.margin,keep_rate:true,landing:result.landing},p_expected_rate:keep,p_rates:rates});
           if(error)throw Error(error.message||"Pricing not saved.");
-          ERPShell.toast(rates.length?"Saved. List rate and "+rates.length+" grade rate"+(rates.length>1?"s":"")+" updated.":"Saved. List updated.","success");await load();return true;
+          ERPShell.toast(rates.length?"Saved. Landing and "+rates.length+" grade rate"+(rates.length>1?"s":"")+" updated.":"Saved. Landing updated.","success");await load();return true;
         }});
     }
     let drId="";

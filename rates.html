@@ -315,13 +315,13 @@
       const C=n(r.case_config),D=n(r.gr),F=n(r.free_bottle),H=n(r.qps)+n(r.wpl);
       const sc=packScheme(r);
       const E=D*(sc?n(sc.mepd_pct):blank(r.mepd_pct)?n(settings.mepd_pct):n(r.mepd_pct))/100;
-      const base=D-E-H-(C?D/C:0)*F;
+      const Q=C?(D/C-1)*F:0,base=D-E-H-Q;   // free bottles: bottle rate less ₹1 (Mohit, 31 Dec 2026)
       const P=n(r.slab3_rate),L=P+5,N=P-5,R=P-5;
       let G,J,mg;
       if(F>0&&C){
         mg=rate=>r2((rate-base)/(1+F/C));
         const O=mg(P);
-        G=((D/C)*F)-((O/C)*F);
+        G=Q-((O/C)*F);
         J=D-E-G-H;
       }else{
         G=n(r.oms);J=D-E-G-H;mg=rate=>r2(rate-J);
@@ -1030,7 +1030,7 @@
       const pk=packs.find(x=>skuKey(x.pack_name)===skuKey(name)),fv=k=>{const i=w.querySelector('[data-fk="'+k+'"]');return i?n(i.value):0},setv=(k,v)=>{const i=w.querySelector('[data-fk="'+k+'"]');if(i)i.value=r2(v)};
       w.addEventListener("input",ev=>{const k=ev.target.dataset&&ev.target.dataset.fk;if(!k||!pk||!["gr","mepd","fb","qps","wpl","roi"].includes(k))return;
         const C=n(pk.case_config),D=fv("gr"),E=fv("mepd"),F=fv("fb"),H=fv("qps")+fv("wpl"),I=fv("roi");if(!(F>0&&C))return;
-        const base=D-E-H-I-(D/C)*F,O=r2((n(pk.slab3_rate)-base)/(1+F/C)),G=((D/C)*F)-((O/C)*F);setv("oms",G);setv("land",D-E-G-H-I)});
+        const Q=(D/C-(entryDay(e)<"2026-12-31"?0:1))*F,base=D-E-H-I-Q,O=r2((n(pk.slab3_rate)-base)/(1+F/C)),G=Q-((O/C)*F);setv("oms",G);setv("land",D-E-G-H-I)});
       w.querySelector("#fxSave").onclick=async()=>{
         const vals={},bad=[];w.querySelectorAll("[data-fk]").forEach(i=>{const v=i.value.trim();if(v===""||isNaN(+v)||+v<0){bad.push(i.parentNode.firstChild.textContent);return}if(+v!==+i.dataset.old)vals[i.dataset.fk]=+v});
         if(bad.length){await ERPShell.alert("Enter a number 0 or more: "+bad.join(", "));return}
