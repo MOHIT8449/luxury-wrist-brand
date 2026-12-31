@@ -6,6 +6,23 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## ROI only on the listings that have it, Rate list without the ROI switch (31 Dec 2026)
+
+- Mohit: the company used to give ROI on every case of every category; now only on some packs. ROI counts only on a listing where it is typed.
+- `LWBLandingList.roiOf(pack)` = the pack's own `lwb_rate_packs.roi` (blank or 0 = none). All Listings, Rate & Scheme, Edit SKU and Rate card follow it. A grade marked ROI on a pack without its own ROI gets none.
+- All Listings > calculator: a typed ROI is now saved on the pack (before it was only counted on the screen); clearing it saves 0. `lwb_listing_calc_apply` in `lwb_roi_per_listing_setup.sql`.
+- All Listings > Rate list: Pack, GR, Landing with paise (same number as the listing). A pack with ROI has a green "With ROI" line (Admin only), also in the image and Excel. The With / Without ROI switch is gone.
+- The Company ROI setting (Rate & Scheme > Company ROI) stays only for the old Party Rate Offer page and its ROI report.
+
+## STTS Ledger > Monthly account (31 Dec 2026)
+
+- Mohit: every calendar month from 1 Jan 2027 (older months left out), what we gave in the market against what the company paid. Two books stay apart: the godown (ERP, orders keep using the physical stock) and the company system (DMS). The company pays only for what is billed in the DMS.
+- `stts-ledger.html` first tab, sums in `stts-account.js` (`LWBSttsAcc.build(data, month)`), data from `lwb_stts_account(to)` (`lwb_stts_account_setup.sql`, reads only; Admin / Sales Head / Accounts).
+- Rules from Mohit: margin = bill rate − landing of that day. To take = paid cases × ₹ off in full, or × free bottles × (GR per bottle − ₹1), e.g. 496 ÷ 28 − 1 = 16.71 × 3 = ₹50.13; our margin is not taken off. Free cases come on top in the DMS: 100 cases at 3.2 on 28 = 111.43 out of the company stock. Not billed = godown sale − paid cases, carried to the next month.
+- Real margin = margin + (STTS per case − to take per case), only for bills up to the last STTS date. MEPD, QPS, WPL and ROI are taken as in the calculator. Party returns are not taken off the godown sale.
+- Company item -> our SKU by size, brand, can / zero / diet and MRP; an item with no match is listed on top (Pack link is the fallback).
+- Still open: company stock against godown stock; needs a sample of the DMS stock report. Test: `tests/stts-ledger/account.test.mjs`.
+
 ## Free bottle OMS: ₹1 less per bottle (31 Dec 2026)
 
 - Mohit: OMS = free bottles × (GR / case − ₹1) − free bottles × (margin / case). GR 496, 28 a case, 3.2 free, margin 10 = 52.34. One count only (`free_bottle`): a separate company count was tried and dropped the same day. The ₹1 was taken off once before and removed on 13 Nov 2026 (#354); it is back.
