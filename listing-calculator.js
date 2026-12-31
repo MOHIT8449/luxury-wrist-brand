@@ -25,17 +25,55 @@
   }
   const icon='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2m4 0h2M8 15h2m4 0h2M8 18h2m4 0h2"/></svg>';
   function button(id,name){return '<button type="button" class="lsc-trigger" data-lsc="'+esc(id)+'" aria-label="Calculate '+esc(name)+'" title="Landing calculator">'+icon+'</button>'}
+  const gradeIcon='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h8M3 12h8M3 19h8"/><path d="M15 9l3-5 3 5M16.2 7.3h3.6M16 13h3a2 2 0 0 1 0 4h-3zM16 17h3.4a2 2 0 0 1 0 4H16z"/></svg>';
+  function gradeButton(id,name){return '<button type="button" class="lsc-trigger lsg-trigger" data-lsg="'+esc(id)+'" aria-label="Grade rates of '+esc(name)+'" title="Grade rates and history">'+gradeIcon+'</button>'}
   let closeCurrent=null;
   function close(){if(closeCurrent)closeCurrent()}
+  // The popup both buttons use: beside the row on a computer, a sheet on a phone; Esc, a click outside or the cross closes it.
+  function frame(anchor,label,html){
+    const panel=document.createElement("section");let closed=false;const f={panel,busy:false};
+    panel.className="lsc-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","false");panel.setAttribute("aria-label",label);panel.innerHTML=html;document.body.appendChild(panel);
+    const place=f.place=()=>{if(closed)return;if(innerWidth<=760){panel.style.left="";panel.style.top="";return}const r=anchor.getBoundingClientRect(),q=panel.getBoundingClientRect(),w=q.width,h=q.height,z=w/panel.offsetWidth||1;   // z: the page is zoomed on a computer (erp-fit.js)
+      let left=Math.max(8,Math.min(r.right+8,innerWidth-w-8));if(r.right+8+w>innerWidth&&r.left-w-8>=8)left=r.left-w-8;
+      panel.style.left=left/z+"px";panel.style.top=Math.max(8,Math.min(r.top,innerHeight-h-8))/z+"px";};
+    const cleanup=f.close=()=>{if(f.busy||closed)return;f.closed=closed=true;panel.remove();document.removeEventListener("keydown",onKey,true);document.removeEventListener("pointerdown",onOutside,true);window.removeEventListener("resize",place);window.removeEventListener("scroll",place,true);closeCurrent=null;anchor.setAttribute("aria-expanded","false");if(anchor.isConnected)anchor.focus()};
+    function onOutside(e){if(!f.busy&&!panel.contains(e.target)&&!anchor.contains(e.target)&&!e.target.closest("[data-lsc],[data-lsg],.lsc-back"))cleanup()}
+    function onKey(e){if(e.key==="Escape"){e.preventDefault();e.stopPropagation();cleanup()}}
+    closeCurrent=cleanup;panel.querySelector(".lsc-close").onclick=cleanup;document.addEventListener("keydown",onKey,true);document.addEventListener("pointerdown",onOutside,true);
+    window.addEventListener("resize",place);window.addEventListener("scroll",place,true);anchor.setAttribute("aria-expanded","true");
+    return f;
+  }
+  const head=(opts,sub)=>'<header><div><b>'+esc(opts.name)+'</b><small>'+esc(sub)+'</small></div>'+(opts.history?'<button class="lsc-hist" type="button" aria-pressed="false">History</button>':"")+'<button class="lsc-close" type="button" aria-label="Close">×</button></header>'+(opts.history?'<div class="lsc-body lsc-log" hidden></div>':"");
+  /* What changed from one ledger entry to the next, newest first. entries: [{at, from, by, note, row}] oldest first; labels: [[key, name]] in the order shown. */
+  function changes(entries,labels){
+    const out=[];let prev=null;const val=(r,k)=>r[k]==null||r[k]===""?(/^(wpl|qps|oms|fb|roi)$/.test(k)?0:null):Number(r[k]);
+    for(const e of entries){
+      const list=labels.map(([k,name])=>({k,name,old:prev?val(prev,k):null,now:val(e.row,k)})).filter(x=>prev?x.old!==x.now:x.now!=null&&x.now!==0);
+      if(list.length)out.unshift({...e,first:!prev,list});prev=e.row;
+    }
+    return out;
+  }
+  const amount=(k,v)=>v==null?"—":k==="mepd"?Number(v).toLocaleString("en-IN")+"%":k==="fb"?Number(v).toLocaleString("en-IN"):"₹"+Number(v).toLocaleString("en-IN",{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
+  function historyTab(f,opts){
+    const b=f.panel.querySelector(".lsc-hist");if(!b)return;const log=f.panel.querySelector(".lsc-log"),rest=[...f.panel.children].filter(x=>x.tagName!=="HEADER"&&x!==log);let loaded=false;
+    b.onclick=async()=>{
+      const on=log.hidden;b.setAttribute("aria-pressed",String(on));log.hidden=!on;rest.forEach(x=>x.hidden=on);log.scrollTop=0;
+      if(on&&!loaded){loaded=true;log.innerHTML='<p class="lsc-empty">Loading history…</p>';
+        try{const list=await opts.history();
+          log.innerHTML=list.map(e=>'<article><div class="lsc-when"><b>'+esc(e.at)+'</b><small>'+esc([e.by,e.from?"from "+e.from:""].filter(Boolean).join(" · "))+'</small></div>'+(e.first?'<small>First saved rates</small>':"")+
+            '<dl>'+e.list.map(x=>'<div><dt>'+esc(x.name)+'</dt><dd>'+(e.first?"":'<s>'+amount(x.k,x.old)+'</s><i>→</i>')+'<b class="'+(!e.first&&x.old!=null&&x.now!=null&&x.k!=="mepd"&&x.k!=="fb"?x.now>x.old?"up":"down":"")+'">'+amount(x.k,x.now)+'</b></dd></div>').join("")+'</dl></article>').join("")||'<p class="lsc-empty">No price change saved yet.</p>'}
+        catch(e){loaded=false;log.innerHTML='<p class="lsc-error" role="alert">'+esc(e.message||e)+'</p>'}}
+      f.place();
+    };
+  }
   function open(opts){
     close();if(closeCurrent)return;const p=opts.pack,c=opts.calculated,anchor=opts.anchor;
     const initial={gr:num(p.gr),caseConfig:num(p.case_config),mepd:num(c.mp),mode:num(p.free_bottle)>0?"bottles":"cash",
       oms:num(p.free_bottle)>0?num(p.free_bottle):num(p.oms),qps:num(p.qps),wpl:num(p.wpl),roi:num(opts.roi),
       margin:num(p.slab3_rate)>0?c.mg(num(p.slab3_rate)):""};
-    const state={...initial};let busy=false,closed=false;
-    const panel=document.createElement("section");panel.className="lsc-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","false");panel.setAttribute("aria-label","Landing calculator");
+    const state={...initial};
     const input=(key,label,unit,disabled=false)=>'<label class="lsc-row"><span>'+esc(label)+(unit?' <small>'+esc(unit)+'</small>':"")+'</span><input data-lsc-field="'+key+'" value="'+esc(state[key])+'" inputmode="decimal" autocomplete="off" '+(disabled?"disabled":"")+'></label>';
-    panel.innerHTML='<header><div><b>'+esc(opts.name)+'</b><small>'+esc(opts.category||"No category")+' · '+esc(p.pack_name)+' · '+esc(initial.caseConfig)+' / CS</small></div><button class="lsc-close" type="button" aria-label="Close">×</button></header>'+
+    const f=frame(anchor,"Landing calculator for "+opts.name,head(opts,(opts.category||"No category")+" · "+p.pack_name+" · "+initial.caseConfig+" / CS")+
       '<div class="lsc-body"><div class="lsc-row lsc-static"><span>GR <small>locked</small></span><b>'+money(initial.gr)+'</b></div>'+
       input("mepd","MEPD","%",!!c.scheme)+'<div class="lsc-sub"><span>'+(c.scheme?"Active category scheme":"MEPD deduction")+'</span><b data-lsc-out="mepdAmount"></b></div>'+
       '<div class="lsc-switch" role="group" aria-label="OMS type"><button type="button" data-lsc-mode="cash">Cash OMS</button><button type="button" data-lsc-mode="bottles">Free bottles</button></div>'+
@@ -47,12 +85,8 @@
       input("margin","Our Margin","₹")+
       '<div class="lsc-rate"><div><small>Final List Rate</small><strong data-lsc-out="listRate"></strong></div><div><small>With ROI*</small><b data-lsc-out="roiRate"></b></div></div>'+
       '<small class="lsc-footnote">*Only for eligible party/grade. List rate excludes ROI.</small><div class="lsc-error" role="status"></div></div>'+
-      '<footer><button class="lsc-apply" type="button">Apply</button></footer>';
-    document.body.appendChild(panel);
+      '<footer><button class="lsc-apply" type="button">Apply</button></footer>'),panel=f.panel,place=f.place;historyTab(f,opts);
     const $=s=>panel.querySelector(s), fields=panel.querySelectorAll("[data-lsc-field]"), apply=$(".lsc-apply"), error=$(".lsc-error");
-    const place=()=>{if(closed)return;if(innerWidth<=760){panel.style.left="";panel.style.top="";return}const r=anchor.getBoundingClientRect(),q=panel.getBoundingClientRect(),w=q.width,h=q.height,z=w/panel.offsetWidth||1;   // z: the page is zoomed on a computer (erp-fit.js)
-      let left=Math.max(8,Math.min(r.right+8,innerWidth-w-8));if(r.right+8+w>innerWidth&&r.left-w-8>=8)left=r.left-w-8;
-      panel.style.left=left/z+"px";panel.style.top=Math.max(8,Math.min(r.top,innerHeight-h-8))/z+"px";};
     function render(){
       const result=calculate(state);
       panel.querySelectorAll("[data-lsc-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lscMode===state.mode)));
@@ -60,27 +94,63 @@
       const omsLabel=panel.querySelector('[data-lsc-field="oms"]').parentElement.querySelector("span");omsLabel.textContent=state.mode==="bottles"?"Free bottles / CS":"OMS cash ₹";
       panel.querySelectorAll("[data-lsc-out]").forEach(el=>el.textContent=result.error?"—":money(result[el.dataset.lscOut]));
       error.textContent=result.error||(!opts.ready?"Database setup pending — preview only.":num(state.margin)<0?"List rate is below the landing.":"");
-      apply.disabled=busy||!!result.error||!opts.ready;place();return result;
+      apply.disabled=f.busy||!!result.error||!opts.ready;place();return result;
     }
     fields.forEach(i=>i.addEventListener("input",()=>{state[i.dataset.lscField]=i.value.trim();render()}));
-    panel.querySelectorAll("[data-lsc-mode]").forEach(b=>b.addEventListener("click",()=>{if(busy||state.mode===b.dataset.lscMode)return;state.mode=b.dataset.lscMode;state.oms=initial.mode===state.mode?initial.oms:"";$('[data-lsc-field="oms"]').value=state.oms;render()}));
-    function cleanup(){if(busy||closed)return;closed=true;panel.remove();document.removeEventListener("keydown",onKey,true);document.removeEventListener("pointerdown",onOutside,true);window.removeEventListener("resize",place);window.removeEventListener("scroll",place,true);closeCurrent=null;anchor.setAttribute("aria-expanded","false");if(anchor.isConnected)anchor.focus()}
-    function onOutside(e){if(!busy&&!panel.contains(e.target)&&!anchor.contains(e.target)&&!e.target.closest("[data-lsc]"))cleanup()}
-    function onKey(e){if(e.key==="Escape"){e.preventDefault();e.stopPropagation();cleanup()}}
-    closeCurrent=cleanup;$(".lsc-close").onclick=cleanup;document.addEventListener("keydown",onKey,true);document.addEventListener("pointerdown",onOutside,true);
-    window.addEventListener("resize",place);window.addEventListener("scroll",place,true);
+    panel.querySelectorAll("[data-lsc-mode]").forEach(b=>b.addEventListener("click",()=>{if(f.busy||state.mode===b.dataset.lscMode)return;state.mode=b.dataset.lscMode;state.oms=initial.mode===state.mode?initial.oms:"";$('[data-lsc-field="oms"]').value=state.oms;render()}));
     apply.onclick=async()=>{
       const result=render();if(apply.disabled||result.error)return;
-      busy=true;apply.disabled=true;apply.textContent="Applying…";fields.forEach(i=>i.disabled=true);
+      f.busy=true;apply.disabled=true;apply.textContent="Applying…";fields.forEach(i=>i.disabled=true);
       try{
         const ok=await opts.save(state,result,initial);
-        if(ok){busy=false;cleanup();return}
+        if(ok){f.busy=false;f.close();return}
       }catch(e){error.textContent=e.message||String(e)}
-      finally{busy=false;if(!closed){fields.forEach(i=>i.disabled=i.dataset.lscField==="mepd"&&!!c.scheme);apply.textContent="Apply";apply.disabled=false}}
+      finally{f.busy=false;if(!f.closed){fields.forEach(i=>i.disabled=i.dataset.lscField==="mepd"&&!!c.scheme);apply.textContent="Apply";apply.disabled=false}}
     };
-    anchor.setAttribute("aria-expanded","true");
     render();$(".lsc-close").focus({preventScroll:true});return panel;
   }
+  /* Grade rates of one pack: our margin or the rate of each grade, typing one gives the other.
+     opts: grades [{code, name, rate, roi}], toRate(margin, roi), toMargin(rate, roi), save([{code, name, old, rate}]) -> true when saved. */
+  function openGrades(opts){
+    close();if(closeCurrent)return;
+    const rows=opts.grades.map(g=>{const was=g.rate>0?Number(g.rate):null;return {...g,was,now:was,margin:was==null?"":String(opts.toMargin(was,g.roi)),text:was==null?"":String(was)}});
+    const f=frame(opts.anchor,"Grade rates of "+opts.name,head(opts,(opts.category||"No category")+" · "+opts.pack)+
+      '<div class="lsc-body"><div class="lsc-totals"><div class="lsc-row"><span>Landing</span><b>'+money(opts.landing)+'</b></div>'+(opts.roi>0?'<div class="lsc-row"><span>With eligible ROI</span><b>'+money(opts.landing-opts.roi)+'</b></div>':"")+
+      '<div class="lsc-row lsg-list"><span>List rate</span><b>'+(opts.listRate>0?money(opts.listRate)+' <small>margin '+money(opts.toMargin(opts.listRate,false)).replace("₹-","−₹")+'</small>':"Not set")+'</b></div></div>'+
+      '<div class="lsg-row lsg-head"><span>Grade</span><span>Margin ₹</span><span>Rate ₹</span></div>'+
+      rows.map((g,i)=>'<div class="lsg-row" data-lsg-row="'+i+'"><span><b>'+esc(g.name)+'</b>'+(g.roi?'<em title="Margin includes the company ROI">+ROI</em>':"")+'<small></small></span>'+
+        '<input data-lsg-m="'+i+'" inputmode="decimal" autocomplete="off" aria-label="Margin of '+esc(g.name)+'" value="'+esc(g.margin)+'"><input data-lsg-r="'+i+'" inputmode="decimal" autocomplete="off" aria-label="Rate of '+esc(g.name)+'" value="'+esc(g.text)+'"></div>').join("")+
+      '<small class="lsc-footnote">'+(rows.some(g=>g.roi)?"+ROI: this grade gets the company ROI, so its margin includes it. ":"")+'Parties on a grade get its new rate. The list rate and a party\'s own rate do not change.</small><div class="lsc-error" role="status"></div></div>'+
+      '<footer><button class="lsc-apply" type="button">Save grade rates</button></footer>'),panel=f.panel;
+    historyTab(f,opts);
+    const error=panel.querySelector(".lsc-error"),apply=panel.querySelector(".lsc-apply"),inputs=panel.querySelectorAll(".lsg-row input");
+    const parse=(t,min)=>{const v=Number(t);return t.trim()===""||!Number.isFinite(v)||v!==round(v)||(min&&v<=0)?null:v};
+    const changed=()=>rows.filter(g=>g.now!=null&&g.now!==g.was);
+    function render(){
+      let bad="",low=[];
+      rows.forEach((g,i)=>{const el=panel.querySelector('[data-lsg-row="'+i+'"]'),note=el.querySelector("small"),empty=g.text.trim()===""&&g.margin.trim()==="",wrong=g.now==null&&!(empty&&g.was==null),m=g.now==null?null:opts.toMargin(g.now,g.roi);
+        if(wrong)bad=bad||g.name+": enter a rate above 0 with at most 2 decimals.";
+        if(m!=null&&m<0)low.push(g.name);
+        el.classList.toggle("bad",wrong);el.classList.toggle("low",m!=null&&m<0);el.classList.toggle("moved",!wrong&&g.now!=null&&g.now!==g.was);
+        note.textContent=wrong?"":g.now==null?"Not set":g.now!==g.was?(g.was==null?"was not set":"was "+amount("r",g.was)):"";});
+      error.textContent=bad||(low.length?"Below the landing: "+low.join(", ")+".":"");
+      const k=changed().length;apply.disabled=f.busy||!!bad||!k;apply.textContent=f.busy?"Saving…":k?"Save "+k+" grade rate"+(k>1?"s":""):"Save grade rates";f.place();
+    }
+    panel.addEventListener("input",e=>{
+      const d=e.target.dataset,byM=d.lsgM!=null;if(!byM&&d.lsgR==null)return;const g=rows[+(byM?d.lsgM:d.lsgR)],v=parse(e.target.value,!byM);
+      if(byM){g.margin=e.target.value;const r=v==null?null:opts.toRate(v,g.roi);g.now=r>0?r:null;g.text=g.now==null?"":String(g.now);panel.querySelector('[data-lsg-r="'+d.lsgM+'"]').value=g.text}
+      else{g.text=e.target.value;g.now=v;g.margin=v==null?"":String(opts.toMargin(v,g.roi));panel.querySelector('[data-lsg-m="'+d.lsgR+'"]').value=g.margin}
+      render();
+    });
+    apply.onclick=async()=>{
+      if(apply.disabled)return;let fail="";f.busy=true;inputs.forEach(x=>x.disabled=true);render();
+      try{if(await opts.save(changed().map(g=>({code:g.code,name:g.name,old:g.was,rate:g.now})))){f.busy=false;f.close();return}}catch(e){fail=e.message||String(e)}
+      f.busy=false;inputs.forEach(x=>x.disabled=false);render();if(fail)error.textContent=fail;
+    };
+    render();panel.querySelector(".lsc-close").focus({preventScroll:true});return panel;
+  }
+  // Rate of a margin on a pack: the whole rupee when it gives the same margin (675, not 675.01), as in calculate().
+  function rateFor(base,factor,margin,toMargin){const r=round(base+margin*factor),w=Math.round(r);return w!==r&&Math.abs(w-r)<0.011&&toMargin(w)===toMargin(r)?w:r}
   /* Asked before every save: what changes, and the grade rates in the same step when the landing changes (grade-step.js). -> null (back) or [{code, rate}] */
   function review({title,lines,note,step}){
     return new Promise(done=>{
@@ -99,6 +169,6 @@
       back.querySelector(".lsc-apply").focus({preventScroll:true});
     });
   }
-  root.LWBListingCalculator={calculate,button,open,close,review};
+  root.LWBListingCalculator={calculate,button,gradeButton,open,openGrades,rateFor,changes,close,review};
   if(typeof module!=="undefined"&&module.exports)module.exports=root.LWBListingCalculator;
 })(typeof window!=="undefined"?window:globalThis);
