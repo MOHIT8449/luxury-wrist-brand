@@ -1,5 +1,12 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Compact All Listings SKU landing and margin calculator (31 Dec 2026; draft PR #1067)
+
+- Admin calculator button beside the linked SKU rate in `listings.html`; compact anchored desktop popup and phone sheet in `listing-calculator.js` / `listing-calculator.css`. MEPD scheme precedence and GR / case pack linkage stay in place.
+- Cash OMS or free bottles, independent WPL deduction, QPS, ROI and target margin. Gross free-bottle value is GR / case configuration × free bottles; subtract target margin / case configuration × free bottles. Existing pack list rate excludes ROI; eligible-party ROI is a distinct preview. Confirm the original gross-value basis with the owner before merge.
+- `lwb_listing_calculator_setup.sql` stages WPL terms and the guarded atomic calculator save, updates the relevant price limits / ledger and landing consumers. Existing grade overrides remain intact. This file must pass a database integration test before merging; it has not been applied to the production database.
+- Validation so far: six calculator unit tests pass; JavaScript / inline scripts syntax checks passed. Browser rendering and end-to-end save still need verification. Keep draft until owner approves the pricing logic and the web / phone previews.
+
 ## Transport, Live Tracking and Driver pages in the phone design (30 Dec 2026)
 
 - `lwb-icons.js`: on the pages in its `PAGES` list each emoji is wrapped in `<span class="lx">` that shows a line icon. The text stays in the page, so WhatsApp, print, Excel, tests and code that reads a button are not changed. Add a page name to `PAGES` for the next module. Maps and the Transport Board are left out.
