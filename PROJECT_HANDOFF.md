@@ -8,6 +8,22 @@
 - Fixed on the way: Purchase Claims cut the last action button on a phone; Purchase List hid 2 of 5 counters on a phone; Stock Transfer counters were in the small label size; links in a page title had their text at the top edge (end of `lwb-tables.css`).
 - No SQL, no change in rights or numbers. Test: `tests/stock-pages` (made-up data in `fixtures.mjs`; `open()` of `tests/web-patterns/harness.mjs` now takes `data` and `rpc`).
 
+## Old rate pages removed, everything in All Listings (31 Dec 2026)
+
+- Mohit: remove Rate & Scheme, Slab Rate list and the old rate list. `rates.html` and `party-rates.html` are small redirect pages now (old links and bookmarks open All Listings; `#asks` opens Approvals > rate asks). No table, rate, party rate or bill was removed; order lines, Rate card and approvals still use `lwb_party_rate_offers`.
+- `listing-rates.js` (A / B button in All Listings, "Change rates" in Edit SKU): list rate, grade rates, order size rates (parties without a grade), ROI of a grade (Admin, only on a pack with ROI) and the price history. Saved by `lwb_listing_rates_save`: all or none, refused when someone changed a rate in between, one Rate Ledger entry. Sales Head can use it too (without ROI).
+- Changing the list rate moves no other rate. On a free bottle pack it moves the landing, shown in the popup.
+- New pack: All Listings > Link rate pack > New pack (`lwb_rate_pack_new`): name, pieces, GR, optional MRP and list rate; linked to the SKU in the same step. Rest is typed in the calculator.
+- MEPD: only what is typed on the pack (calculator or Edit SKU). The category MEPD scheme has no page any more; `lwb_mepd_schemes` (both old rows ended in Nov 2026) is still read, so old orders keep their figures.
+- All Listings writes the landing kept for PO profit once per visit (`lwb_pack_limits_sync`), as every Rate & Scheme save did.
+- Not on any page now: grade names and the 3 ton / self pickup rules (`lwb_rate_slabs`), default MEPD % (1), Company ROI of the old offers, Rate Ledger corrections, slab rate image, circular upload, one offer for many parties at once.
+- SQL: `lwb_listing_rates_setup.sql`. Tests: `tests/listing-calculator` (`rates-sql`, `page`), `tests/sku-price-scheme`, `tests/landing-list`.
+
+## Old ROI marks of party rates (31 Dec 2026)
+
+- Party rates saved with ROI ₹5 in the days of ROI on every category count it only while the pack has its own ROI: Rate card and order lines (`rate-card.js` `line()`), grade step (`lwb_pack_party_rates`), PO List mark for orders from 31 Dec 2026 (`lwb_party_roi_orders`). SQL: `lwb_roi_party_lines_setup.sql`. Saved lines and old orders are not changed.
+- The Rate card line with ROI used the class of the With ROI button (`rc-roi`, inline-flex) and broke out of the table; it is `rc-ru` now.
+
 ## ROI only on the listings that have it, Rate list without the ROI switch (31 Dec 2026)
 
 - Mohit: the company used to give ROI on every case of every category; now only on some packs. ROI counts only on a listing where it is typed.

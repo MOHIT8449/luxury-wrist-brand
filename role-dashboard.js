@@ -349,7 +349,7 @@
     inn.innerHTML='<div class="rd-empty">Loading…</div>';
     let P=null;try{P=await profitOf(await ordersOn(day))}catch(e){console.error(e)}
     if(my!==pseq)return;
-    if(!P){inn.innerHTML='<div class="rd-empty">Profit could not load. Landing (Rate & Scheme) is seen only by Admin and Sales Head.</div>';return}
+    if(!P){inn.innerHTML='<div class="rd-empty">Profit could not load. Landing (All Listings) is seen only by Admin and Sales Head.</div>';return}
     const rows=P.rows.slice().sort((a,b)=>b.profit-a.profit),tone=v=>v<0?"rd-neg":v>0?"rd-pos":"";
     const lines=x=>'<tr class="rd-lines" hidden><td colspan="7"><table><thead><tr><th>SKU</th><th class="n">Cases</th><th class="n">Rate ₹</th><th class="n">Landing ₹</th><th class="n hide-sm">Per case ₹</th><th class="n">Profit ₹</th></tr></thead><tbody>'+
       x.lines.map(l=>"<tr><td>"+esc(l.sku)+'</td><td class="n">'+fmt(l.q)+'</td><td class="n">'+l.rate.toFixed(2)+'</td><td class="n">'+(l.land==null?badge("a","Not set"):l.land.toFixed(2))+'</td><td class="n hide-sm '+(l.land==null?"":tone(l.rate-l.land))+'">'+(l.land==null?"—":(l.rate-l.land).toFixed(2))+'</td><td class="n '+tone(l.p)+'">'+(l.p==null?"—":rs(l.p))+"</td></tr>").join("")+"</tbody></table></td></tr>";
@@ -357,7 +357,7 @@
       (rows.length?'<div class="rd-scroll"><table class="rd-ptab"><thead><tr><th>PO No.</th><th>Party</th><th class="hide-sm">Salesman</th><th class="n hide-sm">Cases</th><th class="n">Sale ₹</th><th class="n">Profit ₹</th><th class="n hide-sm">%</th></tr></thead><tbody>'+
         rows.map(x=>'<tr data-oid="'+esc(x.o.id)+'"><td><b class="rd-po">'+esc(x.o.order_no||"—")+"</b>"+(x.missing?" "+badge("a",x.missing+" SKU no landing"):"")+"</td><td>"+esc(x.o.customer_name||"—")+'</td><td class="hide-sm">'+esc(takerOf(x.o,TEAM))+'</td><td class="n hide-sm">'+fmt(x.cases)+'</td><td class="n">'+fmt(x.sale)+'</td><td class="n '+tone(x.profit)+'"><b>'+fmt(x.profit)+'</b></td><td class="n hide-sm">'+margin(x.profit,x.sale-x.lines.filter(l=>l.land==null).reduce((b,l)=>b+l.rate*l.q,0))+"</td></tr>"+lines(x)).join("")+"</tbody></table></div>"
         :'<div class="rd-empty">No order on this day.</div>')+
-      '<div class="rd-note">'+'<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Profit = (PO rate − landing per case) × cases. Landing is from Rate &amp; Scheme, without ROI. Tap an order to see SKU-wise. Cancelled / rejected orders are not counted.">i</button>'+(P.missing?" <b>"+fmt(P.missing)+" SKU line"+(P.missing==1?"":"s")+"</b> have no landing (link the SKU in Rate & Scheme), so they are left out of profit.":"")+"</div>";
+      '<div class="rd-note">'+'<button type="button" class="erp-i" aria-label="Info" title="Info" data-tip="Profit = (PO rate − landing per case) × cases. Landing is from All Listings, without ROI. Tap an order to see SKU-wise. Cancelled / rejected orders are not counted.">i</button>'+(P.missing?" <b>"+fmt(P.missing)+" SKU line"+(P.missing==1?"":"s")+"</b> have no landing (link the SKU in Rate & Scheme), so they are left out of profit.":"")+"</div>";
   }
 
   /* ---------- layout ---------- */

@@ -190,8 +190,8 @@
       // Website Orders (Mohit, 20 Nov 2026): orders customers send from luxurywristbrand.com/order.html (lwb_web_order_setup.sql).
       {t:"Website Orders",h:"web-orders.html",i:"cart",r:"admin manager",k:"website online customer order web shop retailer whatsapp link",pt:"Website Orders (customer orders from the website)"},
       // Rajnigandha (Mohit, 4 Nov 2026): no own menu items. A Rajnigandha PO prints its slip from PO / Sales
-      // (Print) and gets its driver + vehicle there; the rate list is the Rajnigandha tab of Rate List.
-      {t:"Rajnigandha Rate List",h:"rajni-rates.html",i:"bill",r:"admin",k:"rajnigandha rate landing min max profit margin approval",nm:"admin",par:"rates.html"},
+      // (Print) and gets its driver + vehicle there; its rate list opens from its rows in All Listings.
+      {t:"Rajnigandha Rate List",h:"rajni-rates.html",i:"bill",r:"admin",k:"rajnigandha rate landing min max profit margin approval",nm:"admin",par:"listings.html"},
       {t:"My Sales",h:"my-sales.html",i:"chart",r:"sales"},
       // Party Rate Offer (Mohit, 16 Nov 2026): rate per case given to one party, category-wise, with (i) past rates.
       // Removed from menu (Mohit, 6 Dec 2026): party rates are done in Order Entry > Rate card; the page opens from its "More ↗" link.
@@ -309,11 +309,9 @@
       {t:"Cashbook",h:"cashbook.html",i:"cash",r:"admin",hide:1}]},
     {group:"Masters",items:[
       {t:"Customer / Party Master",h:"customer-master.html",i:"users",r:"admin manager"},
-      {t:"All Listings",h:"listings.html",i:"tag",r:"admin manager",k:"listings flipkart sku master rate list slab rate stock inventory free booked landing grade margin edit",pt:"All Listings (SKU, stock, landing, slab rate on one page)"},
+      {t:"All Listings",h:"listings.html",i:"tag",r:"admin manager",k:"listings flipkart sku master rate list slab rate rate scheme mepd oms new pack stock inventory free booked landing grade margin edit",pt:"All Listings (SKU, stock, landing, all rates on one page)"},
       // Accounts adds new SKUs here (Mohit, 29 Dec 2026); Admin / Sales Head use All Listings, which shows landing.
       {t:"SKU Master",h:"sku-master.html",i:"tag",r:"admin manager accounts",hide:"admin manager",k:"sku master add new sku item product listing"},
-      {t:"Rate List",h:"rates.html",i:"tag",r:"admin manager",hide:1,k:"rate scheme mepd landing slab rajnigandha coca-cola brand",pt:"Rate List (Coca-Cola Rate & Scheme)"},
-      {t:"Slab Rate",h:"rates.html#slab-rate",i:"tag",r:"admin manager",hide:1,k:"slab rate a+ b+ c+ pack size update rate oms margin party slab",pt:"Slab Rate (pack size wise)"},
       {t:"Company / Brand",h:"companies.html",i:"factory",r:"admin manager accounts",vo:"accounts"},
       {t:"Supplier Master",h:"supplier-master.html",i:"factory",r:"admin manager"},
       {t:"Vehicle Master",h:"fleet-master.html#vehicles",i:"truck",r:"admin manager transport"},
@@ -843,7 +841,6 @@
   // only with the pages this login may open.
   const PAGE_TABS=[
     [["Driver Returns","driver-returns.html"],["Sales Return","sales-return.html"],["Credit Note","credit-note.html"]],
-    [["Coca-Cola","rates.html"],["Rajnigandha","rajni-rates.html"]],
     [["Sales Tracking","sales-tracking.html"],["Party Buying","party-buying.html"]],
     [["Stock","inventory.html"],["Transit","stock-transit.html"],["Damage","damage-register.html"],["Transfer","stock-transfer.html"],["Audit","stock-audit.html"],["Opening","opening-stock.html"]]
   ];

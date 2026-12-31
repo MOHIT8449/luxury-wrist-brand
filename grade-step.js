@@ -1,6 +1,6 @@
 /* Grade rates step (Mohit, 23 Dec 2026): when a rate or scheme changes a landing, the same screen asks right below:
    keep the grade rates as they are, or change them now. No reminder comes later (lwb_roi_when_used_setup.sql).
-   Used by Edit SKU / SKU Master price form (sku-price.js) and Rate & Scheme (rates.html).
+   Used by Edit SKU / SKU Master price form (sku-price.js).
    const st = LWBGradeStep.create(box, {onChange});
    st.draw({later, packs:[{id, name, before, after, mg0(rate), mg1(rate), parties:[{party, rate, roi, grade}],
                            grades:[{code, name, rate, roi}]}]})   // before / after = landing without ROI; mg0 / mg1 = margin at the
