@@ -6,7 +6,7 @@
   <title>All Listings | Luxury Wrist Brand ERP</title>
   <script src="erp-date.js"></script><script src="erp-recent.js"></script>
   <script src="vendor/supabase-js-2.119.0.js"></script><script src="sku-rank.js?v=20261206s"></script>
-  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script><script src="pack-match.js"></script><script src="sku-new.js?v=20261229a"></script><script src="landing-list.js?v=20261223gs"></script>
+  <script src="brand-filter.js"></script><script src="mepd-scheme.js"></script><script src="sku-image.js"></script><script src="pack-match.js"></script><script src="sku-new.js?v=20261229a"></script><script src="landing-list.js?v=20261231w"></script><script src="grade-step.js?v=20261229"></script>
   <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
   <script src="erp-shell.js?v=20261219od"></script>
   <style>
@@ -189,6 +189,7 @@
   </style>
 
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v9">
+<link rel="stylesheet" href="listing-calculator.css?v=20261231b"><script src="listing-calculator.js?v=20261231b"></script>
 </head>
 <body class="lwb-v2">
   <div id="loading" class="status">Checking account access...</div>
@@ -276,7 +277,7 @@
     function packCats(p){return (p.skuKeys||[]).map(k=>p.cat.get(k)).filter(Boolean)}
     function packScheme(p){let best=null;for(const c of packCats(p)){const s=LWBMepd.find(schemes,c);if(s&&(!best||String(s.created_at)>String(best.created_at)))best=s}return best}
     function calcLanding(r){
-      const C=n(r.case_config),D=n(r.gr),F=n(r.free_bottle),H=n(r.qps);
+      const C=n(r.case_config),D=n(r.gr),F=n(r.free_bottle),H=n(r.qps)+n(r.wpl);
       const sc=packScheme(r),mp=sc?n(sc.mepd_pct):blank(r.mepd_pct)?n(settings.mepd_pct):n(r.mepd_pct);
       const E=D*mp/100,base=D-E-H-(C?D/C:0)*F,P=n(r.slab3_rate);
       let G,J,mg;
@@ -404,8 +405,9 @@
       if(r.rg)return '<span class="fk-box plain"><span class="mu">Rate in</span> <a href="rajni-rates.html" data-stop>Rajnigandha Rate List</a></span>';
       if(!r.pack)return '<span class="fk-box chev need" data-link="'+esc(r.id)+'" title="Link a rate pack"><span class="lbl mu">No rate pack</span><br><b>Link<span class="wd"> rate</span> pack</b></span>';
       const lr=n(r.pack.slab3_rate);
-      return '<span class="fk-box chev" data-rate="'+esc(r.id)+'" title="Update rate (all grades)"><span class="lbl mu">Landing: </span><b>₹'+fmt(r.c.J,2)+"</b>"+(admin()&&packRoi(r.pack)?'<small class="fk-roi" title="Landing when the company ROI is used">With ROI ₹'+fmt(r2(r.c.J-packRoi(r.pack)),2)+"</small>":"<br>")+
+      const card='<span class="fk-box chev" data-rate="'+esc(r.id)+'" title="'+(canCalculator()?"Landing calculator":"Update rate (all grades)")+'"><span class="lbl mu">Landing: </span><b>₹'+fmt(r.c.J,2)+"</b>"+(admin()&&packRoi(r.pack)?'<small class="fk-roi" title="Landing when the company ROI is used">With ROI ₹'+fmt(r2(r.c.J-packRoi(r.pack)),2)+"</small>":"<br>")+
         '<span class="lbl mu">List rate: </span>'+(lr>0?"<b>₹"+money(lr)+"</b>":'<b style="color:#a35a00">Set rate</b>')+freeLine(r.pack)+"</span>";
+      return canCalculator()?'<div class="lsc-price">'+card+LWBListingCalculator.button(r.id,r.s.sku_name)+'</div>':card;
     }
     function render(){
       const {list,base,inT}=shown();
@@ -431,7 +433,7 @@
           '<td class="a"><div class="fk-acts"><a class="fk-ic" href="'+skuUrl(r)+'" data-emb title="Edit listing (SKU)">'+SV.edit+'</a><a class="fk-ic" href="'+stockUrl(r)+'" title="Open stock report" data-stop>'+SV.open+'</a><button type="button" class="fk-ic" data-menu="'+esc(r.id)+'" title="More">'+SV.dots+"</button></div></td></tr>";
       }
       el("tbl").innerHTML=h+"</tbody>";
-      el("note").textContent="Free = stock now − booked (POs given, not loaded yet). Tap Landing & Rate to change the rate of every grade (or to link a rate pack if none); tap Stock for its details; tap a row for everything about the SKU.";
+      el("note").textContent="Free = stock now − booked (POs given, not loaded yet). Tap the calculator to update the linked pack (Admin), or use Update rate in More for individual grade rates; tap Stock for its details; tap a row for everything about the SKU.";
     }
     function openStock(id,anchor){
       const r=rows.find(x=>x.id===id);if(!r)return;const p=el("pop");el("menu").hidden=true;
@@ -447,6 +449,31 @@
 
     let drRoi=false;   // side panel: margins with ROI (Admin switch, a view only)
     const admin=()=>!!me&&me.role==="admin";
+    const canCalculator=()=>admin()&&me.realRole==="admin"&&!!window.LWBListingCalculator;
+    function openCalculator(r,anchor){
+      if(!canCalculator()||!r||!r.pack||!r.c)return;
+      if(rateErrs.length){ERPShell.alert("Rate data incomplete. Refresh and try again.");return}
+      el("menu").hidden=true;el("pop").hidden=true;el("dr").classList.remove("show");
+      const pack=r.pack,associated=rows.filter(x=>x.pack&&x.pack.id===pack.id).map(x=>x.s.sku_name);
+      LWBListingCalculator.open({pack,calculated:r.c,anchor,name:r.s.sku_name,category:r.s.category,roi:packRoi(pack),ready:Object.prototype.hasOwnProperty.call(pack,"wpl"),
+        save:async(state,result,initial)=>{
+          const before=r2(r.c.J),roi=+state.roi,own=gRoi.get(pack.id)||new Set();let step=null;
+          if(before!==result.landing){
+            const next=calcLanding({...pack,mepd_pct:+state.mepd,free_bottle:state.mode==="bottles"?+state.oms:0,oms:state.mode==="cash"?+state.oms:null,qps:+state.qps,wpl:+state.wpl,slab3_rate:result.listRate});
+            const pr=await client.rpc("lwb_pack_party_rates",{p_packs:[pack.id]});
+            const grades=gradeSlabs().filter(x=>!x.is_base).map(x=>({code:x.code,name:x.name,rate:slabRate(pack,x),roi:own.has(x.code)?roi:0}));
+            if(grades.length)step={packs:[{id:pack.id,name:pack.pack_name,before,after:result.landing,mg0:r.c.mg,mg1:next.mg,parties:pr.error?[]:(pr.data||[]),grades}]};
+          }
+          const move=(a,b)=>a===b?"₹"+fmt(b,2)+" (no change)":"₹"+fmt(a,2)+" → ₹"+fmt(b,2);
+          const rates=await LWBListingCalculator.review({title:"Save "+pack.pack_name+"?",step,
+            lines:[["Landing",move(before,result.landing)],["List rate",n(pack.slab3_rate)>0?move(n(pack.slab3_rate),result.listRate):"not set → ₹"+fmt(result.listRate,2)],["SKUs ("+associated.length+")",associated.join(", ")]],
+            note:"Used from today. Old bills do not change."});
+          if(!rates)return false;
+          const {error}=await client.rpc("lwb_listing_calc_apply",{p_pack:pack.id,p_sku:r.s.sku_name,p_updated_at:pack.updated_at,p_effective_mepd:r.c.mp,p_values:{mepd:+state.mepd,mode:state.mode,oms:+state.oms,qps:+state.qps,wpl:+state.wpl,roi,old_roi:+initial.roi,margin:+state.margin},p_expected_rate:result.listRate,p_rates:rates});
+          if(error)throw Error(error.message||"Pricing not saved.");
+          ERPShell.toast(rates.length?"Saved. List rate and "+rates.length+" grade rate"+(rates.length>1?"s":"")+" updated.":"Saved. List updated.","success");await load();return true;
+        }});
+    }
     let drId="";
     function openDr(id){
       drId=id;
@@ -459,7 +486,7 @@
       if(r.c){
         const p=r.pack,c=r.c;
         h+='<section><h3>Landing · '+esc(p.pack_name)+'</h3><div class="ls-kv"><div><i>GR</i><b>'+money(n(p.gr))+'</b></div><div><i>MEPD '+fmt(c.mp,2)+'%'+(c.scheme?" (scheme)":"")+'</i><b>'+fmt(c.E,2)+'</b></div><div><i>'+(n(p.free_bottle)>0?esc(LWBLandingList.freeTxt({free:n(p.free_bottle),per:n(p.case_config)})):"OMS")+'</i><b>'+fmt(c.G,2)+'</b></div>'+
-          '<div><i>QPS</i><b>'+money(n(p.qps))+'</b></div><div class="key"><i>Landing</i><b>₹'+fmt(c.J,2)+"</b></div></div>"+(admin()?LWBLandingList.roiBox({id:"drRoi",land:r2(c.J),roi:packRoi(p),on:drRoi,mg:n(p.slab3_rate)>0?c.mg(n(p.slab3_rate)):null}):"")+"</section>";
+          '<div><i>QPS</i><b>'+money(n(p.qps))+'</b></div><div><i>WPL</i><b>'+money(n(p.wpl))+'</b></div><div class="key"><i>Landing</i><b>₹'+fmt(c.J,2)+"</b></div></div>"+(admin()?LWBLandingList.roiBox({id:"drRoi",land:r2(c.J),roi:packRoi(p),on:drRoi,mg:n(p.slab3_rate)>0?c.mg(n(p.slab3_rate)):null}):"")+"</section>";
         const line=x=>{const rate=slabRate(p,x);if(rate==null)return '<tr><td>'+esc(x.name)+'</td><td><span class="lo">Set rate</span></td><td></td></tr>';const m=gradeMg(p,rate,(drRoi&&admin())||roiOn(p,x));
           return "<tr><td>"+esc(x.name)+(x.is_base?" <small>BASE</small>":"")+(x.note?"<br><small>"+esc(x.note)+"</small>":"")+"</td><td><b>₹"+money(rate)+'</b></td><td class="'+mgCls(m)+'">'+(m>0?"+":"")+fmt(m,2)+"</td></tr>"};
         h+='<section><h3>All rates (margin over landing'+(drRoi&&admin()?" with ROI":"")+')</h3><table class="ls-sl"><tr class="grp"><td colspan="3">Grades</td></tr>'+gradeSlabs().map(line).join("")+'<tr class="grp"><td colspan="3">Order size / transport</td></tr>'+ruleSlabs().map(line).join("")+"</table></section>";
@@ -563,7 +590,8 @@
         if(e.target.closest("#menu [data-open]")){el("menu").hidden=true;openDr(e.target.closest("[data-open]").dataset.open);return}
         if(!e.target.closest("#tbl")||e.target.closest("[data-stop],a,.sku-th"))return;
         const sk=e.target.closest("[data-stock]");if(sk){e.stopPropagation();openStock(sk.dataset.stock,sk);return}
-        const rc=e.target.closest("[data-rate]");if(rc){const r=rows.find(x=>x.id===rc.dataset.rate);if(r&&r.pack){openEmbed(rateUrl(r));return}}
+        const cb=e.target.closest("[data-lsc]");if(cb){e.stopPropagation();openCalculator(rows.find(x=>x.id===cb.dataset.lsc),cb);return}
+        const rc=e.target.closest("[data-rate]");if(rc){const r=rows.find(x=>x.id===rc.dataset.rate);if(r&&r.pack){if(canCalculator())openCalculator(r,rc);else openEmbed(rateUrl(r));return}}
         const t=e.target.closest("[data-open]");if(t)openDr(t.dataset.open)});
       el("dr").addEventListener("change",e=>{if(e.target.id==="drRoi"){drRoi=e.target.checked;openDr(drId);el("dr").querySelector("#drRoi").focus()}});
       el("dr").addEventListener("click",e=>{if(e.target===el("dr")||e.target.closest("[data-close]"))el("dr").classList.remove("show")});
