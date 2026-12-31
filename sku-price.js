@@ -7,7 +7,7 @@
 (function(){
   "use strict";
   let db=null,on=false,packs=new Map(),links=new Map(),terms=[],people={},schemes=[],allSkus=()=>[],S={mepd_pct:0},roiSet={roi:0,skip:new Set()},admin=false,cur=null,roiOn=false;
-  const FIELDS=[["landing","Landing"],["gr","GR"],["oms","OMS"],["mepd","MEPD"],["qps","QPS"],["roi","ROI"],["mrp","MRP"]];
+  const FIELDS=[["landing","Landing"],["gr","GR"],["oms","OMS"],["mepd","MEPD"],["qps","QPS"],["wpl","WPL"],["roi","ROI"],["mrp","MRP"]];
   const RANGES=[["week","Week",7],["month","Month",30],["3m","3 Months",91],["year","Year",365],["all","All",0]];
   const n=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
   const r2=v=>Math.round(v*100)/100;
@@ -38,7 +38,7 @@
   // Same landing as Rate & Scheme (rates.html calcLanding): free bottles are worth the bottle landing.
   // Always without ROI (Mohit, 23 Dec 2026): the company gives ROI only when it is used on a party, so it comes off there, once.
   function landing(v,pack){
-    const C=n(pack.case_config),D=n(v.gr),H=n(v.qps),E=D*n(v.mepd==null?S.mepd_pct:v.mepd)/100;
+    const C=n(pack.case_config),D=n(v.gr),H=n(v.qps)+n(v.wpl),E=D*n(v.mepd==null?S.mepd_pct:v.mepd)/100;
     if(v.mode==="bottles"&&n(v.oms)>0&&C){const F=n(v.oms),base=D-E-H-(D/C)*F,P=n(pack.slab3_rate),mg=x=>r2((x-base)/(1+F/C)),O=mg(P),G=(D/C)*F-(O/C)*F;return {J:r2(D-E-G-H),G:r2(G),E:r2(E),mg}}
     const G=n(v.oms),J=D-E-G-H;return {J:r2(J),G:r2(G),E:r2(E),mg:x=>r2(x-J)};
   }
@@ -60,7 +60,7 @@
   const packOf=item=>{const id=links.get(key(item.sku_name));return id?packs.get(id):null};
   function nowVals(pack){
     const fb=n(pack.free_bottle)>0;
-    return {gr:n(pack.gr),mrp:pack.mrp,mode:fb?"bottles":"cash",oms:fb?n(pack.free_bottle):pack.oms,mepd:pack.mepd_pct,roi:pack.roi,qps:n(pack.qps)};
+    return {gr:n(pack.gr),mrp:pack.mrp,mode:fb?"bottles":"cash",oms:fb?n(pack.free_bottle):pack.oms,mepd:pack.mepd_pct,roi:pack.roi,qps:n(pack.qps),wpl:n(pack.wpl)};
   }
 
   function button(td,item){
@@ -75,15 +75,15 @@
   function valueOn(pid,f,d){
     const t=cover(pid,f,d);if(t)return {t,v:n(t.value),mode:t.mode};
     const past=terms.filter(x=>x.pack_id===pid&&x.field===f&&x.valid_from<=d);
-    if(f==="qps")return {t:null,v:0,none:past.length>0};
+    if(f==="qps"||f==="wpl")return {t:null,v:0,none:past.length>0};
     if(!past.length)return null;
     const last=past.reduce((a,b)=>(b.created_at>a.created_at||(b.created_at===a.created_at&&b.id>a.id))?b:a);
     return {t:null,v:n(last.value),mode:last.mode,ended:true,last};
   }
   function dayVals(pack,d){
-    const o={},F=["gr","mrp","oms","mepd","roi","qps"];
+    const o={},F=["gr","mrp","oms","mepd","roi","qps","wpl"];
     for(const f of F)o[f]=valueOn(pack.id,f,d);
-    const v={gr:o.gr?o.gr.v:n(pack.gr),mrp:o.mrp?o.mrp.v:null,mode:o.oms?o.oms.mode:"cash",oms:o.oms?o.oms.v:null,mepd:o.mepd?o.mepd.v:null,roi:o.roi?o.roi.v:null,qps:o.qps?o.qps.v:0};
+    const v={gr:o.gr?o.gr.v:n(pack.gr),mrp:o.mrp?o.mrp.v:null,mode:o.oms?o.oms.mode:"cash",oms:o.oms?o.oms.v:null,mepd:o.mepd?o.mepd.v:null,roi:o.roi?o.roi.v:null,qps:o.qps?o.qps.v:0,wpl:o.wpl?o.wpl.v:0};
     const L=landing(v,pack);return {o,v,L,omsGap:!!(o.oms&&o.oms.ended)||!o.oms};
   }
   function rangeDays(pack,rk){
@@ -97,7 +97,7 @@
   }
   function periods(pack,days){
     const out=[];let p=null;
-    for(const d of days){const x=dayVals(pack,d),k=["gr","mrp","oms","mepd","roi","qps"].map(f=>x.o[f]?(x.o[f].t?x.o[f].t.id:"e"+(x.o[f].ended?1:0)):"-").join("|")+(x.omsGap?"g":"");
+    for(const d of days){const x=dayVals(pack,d),k=["gr","mrp","oms","mepd","roi","qps","wpl"].map(f=>x.o[f]?(x.o[f].t?x.o[f].t.id:"e"+(x.o[f].ended?1:0)):"-").join("|")+(x.omsGap?"g":"");
       if(p&&p.k===k){p.to=d;p.n++}else{p={k,from:d,to:d,n:1,x};out.push(p)}}
     return out;
   }
@@ -141,8 +141,9 @@
       row("mepd","MEPD %",v.mepd,"%",{to:true,ph:"main "+trim(S.mepd_pct),now:"Now <b>"+(v.mepd==null?"main "+pct(S.mepd_pct):pct(v.mepd))+"</b> "+since(pid,"mepd")+end("mepd")+(sch?' <b class="spend">category scheme '+pct(sch.mepd_pct)+' till '+dm(sch.valid_to)+' wins</b>':"")})+
       row("roi","ROI / case",v.roi,"₹",{ph:"company "+trim(roiFor(null,pack)),now:"Now <b>"+(v.roi==null?(roiFor(null,pack)?"company ROI "+money(roiFor(null,pack)):"no ROI"):n(v.roi)?money(v.roi):"no ROI")+"</b> "+since(pid,"roi")+" · used only on a party / grade marked ROI · 0 = none"})+
       row("qps","QPS / case",v.qps||"","₹",{to:true,ph:"0",now:"Now <b>"+(n(v.qps)?money(v.qps):"no QPS")+"</b> "+(n(v.qps)?since(pid,"qps"):"")})+
+      row("wpl","WPL / case",v.wpl||"","₹",{to:true,ph:"0",now:"Now <b>"+(n(v.wpl)?money(v.wpl):"no WPL")+"</b> "+(n(v.wpl)?since(pid,"wpl"):"")})+
       '<div class="spr"><label for="spNote">Note</label><input id="spNote" maxlength="200" placeholder="Circular no. / who informed (optional)" class="spnote"></div>'+
-      '<small class="spfoot">A category MEPD scheme on Rate &amp; Scheme wins over the pack MEPD %. A value with a "to" date stops on that date: QPS then becomes 0; OMS keeps the last value and shows "enter OMS".</small>';
+      '<small class="spfoot">A category MEPD scheme on Rate &amp; Scheme wins over the pack MEPD %. A value with a "to" date stops on that date: QPS / WPL then become 0; OMS keeps the last value and shows "enter OMS".</small>';
     const f=el("spForm");
     f.oninput=e=>{const r=e.target.closest(".spr");if(r&&r.dataset.f)sum()};
     f.querySelector("#spMode").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;if(b.dataset.m!==cur.mode){cur.mode=b.dataset.m;const o=nowVals(cur.pack);el("sp_oms").value=o.mode===cur.mode?o.oms??"":""}modeUi();sum()});
@@ -156,17 +157,17 @@
   }
   function formVals(){
     const v=nowVals(cur.pack),g=f=>{const x=el("sp_"+f).value.trim();return x===""?null:Number(x)};
-    const o={gr:g("gr"),mrp:g("mrp"),mode:cur.mode,oms:g("oms"),mepd:g("mepd"),roi:g("roi"),qps:g("qps")};
-    if(o.gr==null)o.gr=v.gr;if(o.qps==null)o.qps=0;return o;
+    const o={gr:g("gr"),mrp:g("mrp"),mode:cur.mode,oms:g("oms"),mepd:g("mepd"),roi:g("roi"),qps:g("qps"),wpl:g("wpl")};
+    if(o.gr==null)o.gr=v.gr;if(o.qps==null)o.qps=0;if(o.wpl==null)o.wpl=0;return o;
   }
   // Fields that will be saved: another value (or OMS type), or a date range given for the same value.
   function changed(){
     const v=nowVals(cur.pack);
-    return ["gr","mrp","oms","mepd","roi","qps"].filter(f=>{
-      const x=el("sp_"+f).value.trim(),b=v[f],has=!(b==null||b===""||(f==="qps"&&!n(b)));
+    return ["gr","mrp","oms","mepd","roi","qps","wpl"].filter(f=>{
+      const x=el("sp_"+f).value.trim(),b=v[f],has=!(b==null||b===""||((f==="qps"||f==="wpl")&&!n(b)));
       if(x==="")return has;
       if((el("sp_"+f+"_to")&&el("sp_"+f+"_to").value)||el("sp_"+f+"_from").value!==cur.today)return true;
-      return f==="qps"&&!has?Number(x)!==0:!has||Number(x)!==n(b)||(f==="oms"&&cur.mode!==v.mode);
+      return (f==="qps"||f==="wpl")&&!has?Number(x)!==0:!has||Number(x)!==n(b)||(f==="oms"&&cur.mode!==v.mode);
     });
   }
   function sum(){
@@ -174,7 +175,7 @@
     el("spCalc").innerHTML=cur.mode==="bottles"?'<b>Free bottles:</b> '+trim(nv.oms||0)+' × bottle landing = <b>'+money(L.G,2)+'</b> / case off the landing.':'<b>Cash-off:</b> '+money(nv.oms||0)+' comes straight off the landing.';
     el("spSum").innerHTML='<div class="spk"><small>LANDING / CASE</small><b>'+money(L.J,2)+'</b>'+(d?'<span class="'+(d<0?"dn":"up")+'">'+(d<0?"▼":"▲")+" "+money(Math.abs(d),2)+' vs now</span>':'<span class="mu">no change</span>')+'</div>'+
       '<div class="spl"><div><span>GR</span><b>'+money(nv.gr,2)+'</b></div><div><span>− MEPD '+pct(sch?sch.mepd_pct:nv.mepd==null?S.mepd_pct:nv.mepd)+'</span><b>'+money(L.E,2)+'</b></div><div><span>− OMS'+(cur.mode==="bottles"?" ("+trim(nv.oms||0)+" btl)":"")+'</span><b>'+money(L.G,2)+'</b></div>'+
-      '<div><span>− QPS</span><b>'+money(nv.qps,2)+'</b></div><div class="t"><span>Landing</span><b>'+money(L.J,2)+'</b></div></div>'+
+      '<div><span>− QPS</span><b>'+money(nv.qps,2)+'</b></div><div><span>− WPL</span><b>'+money(nv.wpl,2)+'</b></div><div class="t"><span>Landing</span><b>'+money(L.J,2)+'</b></div></div>'+
       (P?'<div class="spm">Base rate <b>'+money(P)+'</b> · margin <b class="'+(m<0?"dn":m<5?"lo":"up")+'">'+sg(m)+'</b></div>':"")+roiBox(L,nv,pack,P);
     drawStep(old,L,ch);
     el("spSave").disabled=!ch.length;
@@ -209,7 +210,7 @@
     me.step.draw({later:from?"Grade rates have no start date: a grade rate changed here is used from today, not from "+dm(from)+".":"",
       packs:[{id:me.pack.id,name:me.pack.pack_name,before:a.J,after:b.J,mg0:a.mg,mg1:b.mg,parties:g.parties,grades:g.list.map(x=>({code:x.code,name:x.name,rate:x.rate,roi:x.tick?roi:0}))}]});
   }
-  const LBL={gr:"GR",mrp:"MRP",oms:"OMS",mepd:"MEPD",roi:"ROI",qps:"QPS"};
+  const LBL={gr:"GR",mrp:"MRP",oms:"OMS",mepd:"MEPD",roi:"ROI",qps:"QPS",wpl:"WPL"};
   const valTxt=(f,v,mode)=>f==="oms"&&mode==="bottles"?trim(v)+" free bottle"+(n(v)===1?"":"s"):f==="mepd"?pct(v):money(v);
   function oldTxt(f){const v=nowVals(cur.pack);
     if(f==="roi"&&v.roi==null)return "company "+money(roiFor(null,cur.pack));if(f==="mepd"&&v.mepd==null)return "main "+pct(S.mepd_pct);
@@ -269,7 +270,7 @@
     let changes=0;for(let i=1;i<series.length;i++)if(series[i].y!==series[i-1].y&&series[i].y!=null&&series[i-1].y!=null)changes++;
     const fmt=v=>v==null?"—":f==="mepd"?pct(v):money(v,v%1?2:0);
     const nv=dayVals(pack,today);
-    const nowRows=[["oms","OMS",nv.o.oms?(nv.o.oms.mode==="bottles"?trim(nv.o.oms.v)+" btl":"Cash "+money(nv.o.oms.v)):"—"],["landing","Landing",money(nv.L.J,2)],["gr","GR",money(nv.v.gr)],["mepd","MEPD",pct(nv.v.mepd==null?S.mepd_pct:nv.v.mepd)],["qps","QPS",n(nv.v.qps)?money(nv.v.qps):"—"],["roi","ROI",money(roiFor(nv.v.roi,pack))],["mrp","MRP",money(nv.v.mrp)]];
+    const nowRows=[["oms","OMS",nv.o.oms?(nv.o.oms.mode==="bottles"?trim(nv.o.oms.v)+" btl":"Cash "+money(nv.o.oms.v)):"—"],["landing","Landing",money(nv.L.J,2)],["gr","GR",money(nv.v.gr)],["mepd","MEPD",pct(nv.v.mepd==null?S.mepd_pct:nv.v.mepd)],["qps","QPS",n(nv.v.qps)?money(nv.v.qps):"—"],["wpl","WPL",n(nv.v.wpl)?money(nv.v.wpl):"—"],["roi","ROI",money(roiFor(nv.v.roi,pack))],["mrp","MRP",money(nv.v.mrp)]];
     nowRows.sort((a,b)=>(b[0]===f)-(a[0]===f));
     const lab=FIELDS.find(x=>x[0]===f)[1],rl=RANGES.find(x=>x[0]===cur.range)[1];
     const last=terms.filter(t=>t.pack_id===pack.id&&(f==="landing"||t.field===f)).slice(-1)[0];
@@ -313,13 +314,13 @@
       else if(ch&&a&&!b)d="new";else if(ch&&f==="qps"&&a&&a.v===0)d="ended";
       return '<td data-l="'+f.toUpperCase()+'" class="'+(ch?"chg":"same")+'"><b>'+txt(p.x)+'</b>'+(d?'<small>'+d+'</small>':"")+'</td>'};
     const T={gr:x=>money(x.v.gr),oms:x=>x.o.oms?(x.o.oms.ended?'<span class="need">Enter OMS</span>':x.o.oms.mode==="bottles"?trim(x.o.oms.v)+" bottles":"Cash "+money(x.o.oms.v)):'<span class="need">Enter OMS</span>',
-      mepd:x=>pct(x.v.mepd==null?S.mepd_pct:x.v.mepd),qps:x=>n(x.v.qps)?money(x.v.qps):"—",roi:x=>money(roiFor(x.v.roi,pack))};
+      mepd:x=>pct(x.v.mepd==null?S.mepd_pct:x.v.mepd),qps:x=>n(x.v.qps)?money(x.v.qps):"—",wpl:x=>n(x.v.wpl)?money(x.v.wpl):"—",roi:x=>money(roiFor(x.v.roi,pack))};
     const rows=ps.map((p,i)=>{const prev=ps[i-1],gap=p.x.o.oms==null||p.x.o.oms.ended;
-      const by=["gr","mrp","oms","mepd","roi","qps"].map(f=>p.x.o[f]&&p.x.o[f].t).filter(t=>t&&t.valid_from===p.from).sort((a,b)=>a.created_at<b.created_at?1:-1)[0];
+      const by=["gr","mrp","oms","mepd","roi","qps","wpl"].map(f=>p.x.o[f]&&p.x.o[f].t).filter(t=>t&&t.valid_from===p.from).sort((a,b)=>a.created_at<b.created_at?1:-1)[0];
       return '<tr class="'+(gap?"gap":"")+(p.from>today?" fut":"")+'"><td class="l pd" data-l="Dates"><b>'+md(p.from)+(p.to!==p.from?" – "+(p.to.slice(0,7)===p.from.slice(0,7)?Number(p.to.slice(8)):md(p.to)):"")+'</b><small>'+p.n+" day"+(p.n>1?"s":"")+(p.from>today?" · planned":"")+'</small></td>'+
-        cell(p,prev,"gr",T.gr)+cell(p,prev,"oms",T.oms)+cell(p,prev,"mepd",T.mepd)+cell(p,prev,"qps",T.qps)+cell(p,prev,"roi",T.roi)+
+        cell(p,prev,"gr",T.gr)+cell(p,prev,"oms",T.oms)+cell(p,prev,"mepd",T.mepd)+cell(p,prev,"qps",T.qps)+cell(p,prev,"wpl",T.wpl)+cell(p,prev,"roi",T.roi)+
         '<td class="ld" data-l="Landing">'+(gap?'<span class="need">—</span>':money(p.x.L.J,2))+'</td><td class="l by" data-l="By">'+esc(by?(people[by.created_by]||(by.source==="rate_page"?"Rate & Scheme":"")):"")+'</td></tr>'}).reverse();
-    return '<div class="spsec" style="margin:8px 0 4px">Periods <small>newest first · yellow = changed on that date</small></div><table class="sppt" data-cf-off><thead><tr><th class="l">DATES</th><th>GR</th><th>OMS</th><th>MEPD</th><th>QPS</th><th>ROI</th><th>LANDING</th><th class="l">BY</th></tr></thead><tbody>'+rows.join("")+'</tbody></table>';
+    return '<div class="spsec" style="margin:8px 0 4px">Periods <small>newest first · yellow = changed on that date</small></div><table class="sppt" data-cf-off><thead><tr><th class="l">DATES</th><th>GR</th><th>OMS</th><th>MEPD</th><th>QPS</th><th>WPL</th><th>ROI</th><th>LANDING</th><th class="l">BY</th></tr></thead><tbody>'+rows.join("")+'</tbody></table>';
   }
 
   // styles (one place, so sku-master.html stays as it is)

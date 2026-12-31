@@ -50,7 +50,7 @@
   // Same formula as Rate & Scheme LANDING (excl. ROI is landing − ROI): per case.
   function parts(sku){
     const p=partMap.get(k(sku));if(!p)return null;
-    const C=num(p.case_config),D=num(p.gr),F=num(p.free_bottle),H=num(p.qps),I=num(p.roi),pct=num(p.mepd_pct),E=D*pct/100;
+    const C=num(p.case_config),D=num(p.gr),F=num(p.free_bottle),H=num(p.qps)+num(p.wpl),I=num(p.roi),pct=num(p.mepd_pct),E=D*pct/100;
     let G,gLabel,gTag;
     if(F>0&&C){const base=D-E-H-I-(D/C)*F,O=r2((num(p.slab3_rate)-base)/(1+F/C));G=((D/C)*F)-((O/C)*F);gLabel="Free bottle";gTag=nf(F)+" free bottle"}
     else{G=num(p.oms);gLabel="Cash off";gTag=G?"cash off":""}
@@ -64,13 +64,13 @@
     if(!pt)return l==null?"":'<span class="lwb-pf-line">Landing <b>'+nf(l)+'</b> (Rate List)</span>';
     const it=[["GR",nf(pt.gr)],["MEPD",nf(pt.mepd)+' <i title="'+(pt.mepdFrom==="scheme"?'MEPD scheme'+(pt.schemeTo?' till '+esc(String(pt.schemeTo).split("-").reverse().join("/")):''):pt.mepdFrom==="pack"?'Pack %':'Default %')+'">('+nf(pt.mepdPct)+'%)</i>']];
     if(pt.oms)it.push([pt.omsTag?esc(pt.omsTag.replace(/^cash off$/,"Cash off")):esc(pt.omsLabel),nf(pt.oms)]);
-    if(pt.qps)it.push(["QPS",nf(pt.qps)]);
+    if(pt.qps)it.push(["QPS / WPL",nf(pt.qps)]);
     if(pt.roi)it.push(["ROI",nf(pt.roi)]);
     const lv=l==null?pt.landing:l,warn=l!=null&&Math.abs(pt.landing-l)>0.5?' <b class="pfw" title="Rate &amp; Scheme today gives ₹'+nf(pt.landing)+'. Save Rate &amp; Scheme to update the landing.">!</b>':"";
     return '<span class="lwb-pf-line">'+it.map(([a,b])=>a+' <b>'+b+'</b>').join(' · ')+' · Landing <b>'+nf(lv)+'</b>'+warn+'</span>';
   }
   // Columns for a PO SKU table, same as the popup (Mohit 13 Nov 2026): GR, MEPD, OMS / Free, QPS, ROI, Landing, Profit/CS, Profit.
-  const COLS=["GR","MEPD","OMS / Free","QPS","ROI","Landing","Profit/CS","Profit"];
+  const COLS=["GR","MEPD","OMS / Free","QPS / WPL","ROI","Landing","Profit/CS","Profit"];
   function cols(sku,rate,qty,roi){
     const ro=num(roi),q=num(qty),l0=on()?landing(sku):null,l=l0==null?null:l0-ro,pt=on()?parts(sku):null,has=rate!==""&&rate!=null&&Number.isFinite(Number(rate));
     const per=l==null||!has?null:num(rate)-l,cls=per==null?"":per>0?"pf":"pf neg";
@@ -108,7 +108,7 @@
       const warn=pt&&l!=null&&Math.abs(pt.landing-l)>0.5?' <b class="pfw" title="Rate &amp; Scheme today gives ₹'+nf(pt.landing)+'. Save Rate &amp; Scheme to update the landing.">!</b>':"";
       const cells=[
         ["GR",pt?nf(pt.gr):"—"],["MEPD",pt?d(pt.mepd)+' <small>'+nf(pt.mepdPct)+'%</small>':"—"],
-        [pt?esc(pt.omsLabel):"OMS",d(pt?pt.oms:0)+(pt&&pt.omsTag?' <small class="pf-gt">'+esc(pt.omsTag)+'</small>':'')],["QPS",d(pt?pt.qps:0)],["ROI",d(pt?pt.roi:0)],
+        [pt?esc(pt.omsLabel):"OMS",d(pt?pt.oms:0)+(pt&&pt.omsTag?' <small class="pf-gt">'+esc(pt.omsTag)+'</small>':'')],["QPS / WPL",d(pt?pt.qps:0)],["ROI",d(pt?pt.roi:0)],
         ["Landing",l==null?"—":nf(l)+warn],["Sale",nf(rate)],["Profit/CS",per==null?"—":(per>0?"+":"")+nf(per)],["Profit",per==null?"—":rs(per*q)]];
       return '<tr class="'+(per!=null&&per<=0?"pfl":"")+'"><td class="sku">'+esc(x.sku)+(pt?'<small>'+esc(pt.pack)+'</small>':l!=null?'<small>Rate List landing</small>':'<small>No landing</small>')+'</td><td class="n q" data-l="Qty">'+nf(q)+'</td>'+
         cells.map(([h,v],i)=>'<td class="n'+(i>=7?' pf'+cls:'')+(i===5?' land':'')+'" data-l="'+h.replace(/<[^>]+>/g,"")+'">'+v+'</td>').join("")+'</tr>';
@@ -117,10 +117,10 @@
     const sch=[...schemes.values()].map(p=>'<span>'+esc(p.category)+': MEPD '+nf(p.mepdPct)+'% '+(p.mepdFrom==="scheme"?'scheme'+(p.schemeTo?' till '+esc(String(p.schemeTo).split("-").reverse().join("/")):'')+(p.schemeNote?' · '+esc(p.schemeNote):''):p.mepdFrom==="pack"?'(pack %)':'(default %)')+'</span>').join("");
     dlg.innerHTML='<div class="pf-card"><div class="pf-head"><b>Profit breakdown'+(title?' · '+esc(title):'')+'</b><button type="button" data-pf-close aria-label="Close">✕</button></div>'+
       '<div class="pf-sum"><span>Sale <b>'+rs(T.sale)+'</b></span><span>Landing <b>'+rs(T.land)+'</b></span><span class="'+(T.profit>0?"":"neg")+'">Profit <b>'+rs(T.profit)+'</b> ('+nf(pctOf)+'%)</span></div>'+
-      '<p class="pf-how">Landing = GR − MEPD − OMS / free bottle − QPS − ROI (per case, from Rate &amp; Scheme). Profit = Sale − Landing.</p>'+
+      '<p class="pf-how">Landing = GR − MEPD − OMS / free bottle − QPS − WPL − ROI (per case, from Rate &amp; Scheme). Profit = Sale − Landing.</p>'+
       (sch?'<div class="pf-sch">'+sch+'</div>':'')+
-      '<div class="pf-wrap"><table><thead><tr><th>SKU</th><th class="n">Qty</th><th class="n">GR</th><th class="n">MEPD</th><th class="n">OMS / Free</th><th class="n">QPS</th><th class="n">ROI</th><th class="n">Landing</th><th class="n">Sale</th><th class="n">Profit/CS</th><th class="n">Profit</th></tr></thead><tbody>'+rows+'</tbody>'+
-      '<tfoot><tr><td>Total</td><td class="n" data-l="Qty">'+nf(T.qty)+'</td><td class="n" data-l="GR">'+rs(T.gr)+'</td><td class="n" data-l="MEPD">'+rs(T.mepd)+'</td><td class="n" data-l="OMS / Free">'+rs(T.oms)+'</td><td class="n" data-l="QPS">'+rs(T.qps)+'</td><td class="n" data-l="ROI">'+rs(T.roi)+'</td><td class="n" data-l="Landing">'+rs(T.land)+'</td><td class="n" data-l="Sale">'+rs(T.sale)+'</td><td class="n" data-l="Profit %">'+nf(pctOf)+'%</td><td class="n pf'+(T.profit>0?"":" neg")+'" data-l="Profit">'+rs(T.profit)+'</td></tr></tfoot></table></div>'+
+      '<div class="pf-wrap"><table><thead><tr><th>SKU</th><th class="n">Qty</th><th class="n">GR</th><th class="n">MEPD</th><th class="n">OMS / Free</th><th class="n">QPS / WPL</th><th class="n">ROI</th><th class="n">Landing</th><th class="n">Sale</th><th class="n">Profit/CS</th><th class="n">Profit</th></tr></thead><tbody>'+rows+'</tbody>'+
+      '<tfoot><tr><td>Total</td><td class="n" data-l="Qty">'+nf(T.qty)+'</td><td class="n" data-l="GR">'+rs(T.gr)+'</td><td class="n" data-l="MEPD">'+rs(T.mepd)+'</td><td class="n" data-l="OMS / Free">'+rs(T.oms)+'</td><td class="n" data-l="QPS / WPL">'+rs(T.qps)+'</td><td class="n" data-l="ROI">'+rs(T.roi)+'</td><td class="n" data-l="Landing">'+rs(T.land)+'</td><td class="n" data-l="Sale">'+rs(T.sale)+'</td><td class="n" data-l="Profit %">'+nf(pctOf)+'%</td><td class="n pf'+(T.profit>0?"":" neg")+'" data-l="Profit">'+rs(T.profit)+'</td></tr></tfoot></table></div>'+
       ((gap||noLand||noParts)?'<p class="pf-note">'+[gap?gap+' SKU: "!" = landing in Rate List is old, save Rate &amp; Scheme once.':'',noLand?noLand+' SKU has no landing, so no profit is counted for it.':'',noParts?noParts+' SKU is not linked to a Rate &amp; Scheme pack (flat landing, no breakdown).':''].filter(Boolean).join(' ')+'</p>':'')+
       '<div class="pf-foot"><button type="button" data-pf-close>Close</button></div></div>';
     dlg.open?null:dlg.showModal();
