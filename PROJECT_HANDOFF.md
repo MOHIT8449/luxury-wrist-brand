@@ -7,6 +7,16 @@
 - Not built, on purpose: splitting one PO into several bills below ₹50,000.
 - No SQL. Test: `tests/rajni-full-bill` (`SHOTS=<folder>` saves pictures).
 
+## No siren for anyone: popup + two vibrations (1 Jan 2027)
+
+- Mohit: stop the siren; show a popup in its place (same actions, Later as before) and vibrate twice on the phone. Names in code (`siren`, `TASK_SIREN`, `LWBSiren`) stay.
+- `lwb_task_popup_setup.sql`: `lwb_task_my_sirens()` (asked by the installed Android app) is always empty, so old apps go silent without an update. `lwb_task_my_sirens(p_popup boolean)` gives the list to the website and the new app; same name, so `lwb_maintenance_gate` needs no change. Do not run the older siren SQL files again after it.
+- `task-siren.js`: white popup, no sound, no flashing, `navigator.vibrate([250,150,250])` once per reminder. iPhone browsers cannot vibrate; Android Chrome only after the page was touched once. An open popup is checked every minute and closes by itself when the task was handled on another screen. `erp-notify-popup.js` skips TASK_SIREN (no second popup or sound).
+- `sw.js`: urgent alert vibrates `[250,150,250]` (phone's normal notification tone stays); ERP open on screen = only the popup.
+- Android (**new app version needed**): channel `task-popup` without sound, old channel `task-siren-alarm` deleted, `task_siren.ogg` removed. `SirenActivity` opens over the lock screen; a rate request shows Approve / Reject (opens the ERP), because the server refuses Done on it. Until a phone has the new version it gets nothing from the app itself: the popup shows when the ERP is open, or as a phone alert if alerts are on.
+- Same timing: every 20 minutes, 9 AM - 8 PM, till done. Admin gets none.
+- Tests: `tests/admin-no-siren`, `tests/rate-ask-keep`, `tests/push`, `android/tests/screens.py`.
+
 ## CAPTCHA on the website login, step 1 (1 Jan 2027)
 
 - Mohit: put a CAPTCHA on the website login. `LWBCaptcha.mount(box)` in `lwb-captcha.js` (same Turnstile widget as order.html) shows the check above Sign In on `login.html`. It starts when the form is seen, so a browser already signed in does not load it.

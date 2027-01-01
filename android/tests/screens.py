@@ -168,9 +168,27 @@ adb("shell", "am", "force-stop", PKG)
 link(); find("Turn on location", 40)
 location(True)
 start(); erp_opened("Location on")
+# Urgent task popup (1 Jan 2027): its channel has no sound and two vibrations
+for _ in range(20):
+    ch = re.search(r"NotificationChannel\{[^\n]*?mId='task-popup'[^\n]*", adb("shell", "dumpsys", "notification"))
+    if ch:
+        break
+    time.sleep(1)
+print(ch and ch[0])
+if not ch or "mSound=null" not in ch[0] or "250, 150, 250" not in ch[0]:
+    raise SystemExit("task-popup channel missing, or it has a sound / other vibration")
 location(False); time.sleep(1)
 icon(); find("Turn on location", 40); shot("14-location-off-again")
 adb("shell", "pm", "clear", PKG); adb("shell", "am", "force-stop", "com.android.chrome"); time.sleep(2); link(); erp_opened("Link, nobody signed in")
+
+# The popup itself: an urgent task, then a rate request (closed by Approve / Reject in the ERP, so no Done).
+adb("root"); time.sleep(3); adb("wait-for-device")
+def popup(title, details):
+    subprocess.run(["adb", "shell", f"am start -n {PKG}/.SirenActivity -f 0x14000000 --el id 42 --es title '{title}' --es details '{details}' --es by 'SAMPLE PERSON (Salesman)' --ei count 2 --ei every 20"], timeout=60)
+popup("Send the truck to SAMPLE TRADERS", "Party is waiting since morning.")
+find("Done"); find("Later"); find("Open task in ERP"); shot("15-task-popup")
+popup("Lower rate asked: SAMPLE TRADERS · LXY-00001", "250 ML ORANGE ₹445, asked ₹442")
+find("Approve / Reject"); find("Later"); shot("16-rate-popup")
 
 crash = adb("logcat", "-d", "-b", "crash")
 if PKG in crash:
