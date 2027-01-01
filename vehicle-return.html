@@ -104,6 +104,7 @@ el("refresh").addEventListener("click",load);
 (async()=>{
  try{
   const {data,error}=await db.auth.getUser();
+  if(error&&error.name==="AuthRetryableFetchError"){setTimeout(()=>location.reload(),4000);return}  // no answer (weak net, or this page is closing): not a logout
   if(error||!data.user){location.href="login.html";return}
   // The database decides who opens this page (Admin, the Cashier, today's cashier), not the menu saved in this browser.
   const s=await db.rpc("lwb_vret_staff");

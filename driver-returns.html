@@ -180,6 +180,7 @@ const canReview=()=>role==="admin"||role==="warehouse"||role==="manager";
 async function init(){
  try{
   const {data,error}=await db.auth.getUser();
+  if(error&&error.name==="AuthRetryableFetchError"){setTimeout(()=>location.reload(),4000);return}  // no answer (weak net, or this page is closing): not a logout
   if(error||!data.user){location.href="login.html";return}
   UID=data.user.id;
   const p=await db.from("user_profiles").select("role,active").eq("id",data.user.id).single();
