@@ -118,7 +118,7 @@
   // Fourth job (Mohit, 29 Dec 2026): what a party gives back, goods or sheets / pallets. One form (gate-return.js), entry only: Sales verifies, then stock / balance changes.
   const retBtn=()=>PI?'<button type="button" class="gd-out ret" data-gdret><span class="e">↩</span><span class="t">+ Add return<small>Goods, sheets or pallets</small></span><span class="c">›</span></button>':"";
   async function addReturn(){
-    try{if(!window.LWBGateReturn)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="gate-return.js?v=20261229x";s.onload=ok;s.onerror=()=>bad(Error("Could not load. Check the internet and try again."));document.head.append(s)});
+    try{if(!window.LWBGateReturn)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="gate-return.js?v=20270101e";s.onload=ok;s.onerror=()=>bad(Error("Could not load. Check the internet and try again."));document.head.append(s)});
       LWBGateReturn.open({client:C,onDone:()=>{at={};load()}})}
     catch(e){toast(e.message,"error")}
   }
