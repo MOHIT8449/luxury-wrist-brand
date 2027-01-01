@@ -94,7 +94,7 @@ public final class DriverLocationService extends Service implements LocationList
         if(destroyed)return;
         try {
             wake.acquire(25000);
-            // 🚨 Urgent task alarm: once a minute, also outside location hours (SirenAlarm).
+            // Urgent task popup: once a minute, also outside location hours (SirenAlarm).
             try{SirenAlarm.poll(this,api);}catch(Exception ignored){}
             long now=SystemClock.elapsedRealtime();
             if(now-lastChecked>60000||lastChecked==0){

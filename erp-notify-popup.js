@@ -149,7 +149,8 @@
   if(!known){known=new Set(ids);return}
   const fresh=items.filter(it=>!known.has(String(it.n.id)));
   ids.forEach(id=>known.add(id));
-  const cand=fresh.filter(it=>!it.mute&&!it.n.is_read&&!/^CC_/i.test(String(it.n.notification_type||""))&&Date.now()-new Date(it.n.created_at)<15*60000);
+  // TASK_SIREN has its own silent popup (task-siren.js), so no second one and no sound here.
+  const cand=fresh.filter(it=>!it.mute&&!it.n.is_read&&!/^CC_/i.test(String(it.n.notification_type||""))&&!(window.LWBSiren&&it.n.notification_type==="TASK_SIREN")&&Date.now()-new Date(it.n.created_at)<15*60000);
   if(!cand.length)return;
   // A tab / window on screen shows it first; a hidden one waits 2 s and shows it only if no visible one did.
   if(document.hidden)setTimeout(()=>ringAndShow(cand),2000);else ringAndShow(cand);
