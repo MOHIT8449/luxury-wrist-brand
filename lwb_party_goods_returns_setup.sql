@@ -6,6 +6,7 @@
 --     One row per return and SKU, in pcs. Day = the day the return was entered (IST).
 --     Returns without a bill (lwb_gate_returns) and driver returns counted by the godown (lwb_driver_delivery_returns).
 --     WAITING / SENT_BACK are given too, so the page can say how many are not in the totals; CANCELLED never.
+--     dates = expiry dates of the line, when they were entered (lwb_return_exp_date_setup.sql).
 --     Money returns of Accounts (lwb_party_returns) have no damage type and are not here: Owner Control shows those.
 -- Needs: lwb_return_edit_setup.sql, lwb_return_expiry_setup.sql, the admin PO filter. Safe to run again.
 
@@ -23,7 +24,7 @@ BEGIN
       'sku_id', x->>'sku_id', 'sku_name', x->>'sku_name', 'per', greatest(coalesce((x->>'per')::numeric, 1), 1),
       'damage', coalesce((x->>'damage')::numeric, 0), 'leak', coalesce((x->>'leak')::numeric, 0),
       'gasless', coalesce((x->>'gasless')::numeric, 0), 'expiry', coalesce((x->>'expiry')::numeric, 0),
-      'good', coalesce((x->>'good')::numeric, 0)) ORDER BY r.day DESC, r.no DESC, x->>'sku_name'), '[]'::jsonb)
+      'good', coalesce((x->>'good')::numeric, 0), 'dates', coalesce(x->'dates', '[]'::jsonb)) ORDER BY r.day DESC, r.no DESC, x->>'sku_name'), '[]'::jsonb)
   INTO v
   FROM (
     SELECT g.id, g.return_no AS no, upper(btrim(g.party)) AS party, (g.created_at AT TIME ZONE 'Asia/Kolkata')::date AS day, g.status, g.lines

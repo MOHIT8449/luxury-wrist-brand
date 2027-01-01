@@ -101,7 +101,9 @@
     .hc-total{display:flex;justify-content:flex-end;margin-top:12px}
     .hc-total button{height:46px;border:0;border-radius:6px;background:var(--acc);color:var(--ink);font:inherit;font-size:17px;padding:0 18px;cursor:pointer;margin:0;width:auto}
     .hc-sel .pr{margin-left:auto}
-    .pr-by{display:flex;gap:8px}.pr-by .on{background:var(--acc)!important;border-color:#e65500!important;font-weight:700}
+    .pr-w{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;background:#eef1f5;color:#3c4a5c;white-space:nowrap}
+    .pr-w.damage{background:var(--red-soft);color:var(--red-d)}.pr-w.leak{background:var(--amb-soft);color:#8a5200}.pr-w.gasless{background:#e6ecfa;color:#235695}.pr-w.good{background:var(--grn-soft);color:#17703a}
+    .pr-by{display:flex;gap:8px;flex-wrap:wrap}.pr-by .on{background:var(--acc)!important;border-color:#e65500!important;font-weight:700}
     .pr-t td,.pr-t th{font-variant-numeric:tabular-nums}.pr-t .bad{color:var(--red)!important;font-weight:700}
     .pr-in{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
     .pr-in th,.pr-in td{padding:7px 8px!important;border-bottom:1px solid #ecebf0;text-align:left}.pr-in .num{text-align:right;white-space:nowrap}
@@ -119,6 +121,7 @@
       .hc-tab{height:38px;font-size:14px;padding:0 10px;gap:7px}
       .hc-tabs{gap:6px}
       .hc-sel{margin-left:0;gap:8px}.hc-sel label{width:100%;justify-content:space-between}.hc-sel select{flex:1;min-width:0}
+      .pr-w{white-space:normal;border-radius:8px;padding:1px 7px;font-size:12px}.hc-t.pr-t tr.flt td:not(.e){grid-column:1/-1}
       .hc-sel .pr{width:100%;justify-content:center;margin-left:0;height:48px}
       .hc-t tr.trace .pr-in td{display:table-cell}
       .hc-t{font-size:13.5px}
@@ -328,7 +331,7 @@
     }
 
     // Party-wise returns (Mohit, 1 Jan 2027): lwb_party_goods_returns_setup.sql, read only when the list is opened.
-    let ret=null,retErr="",retBy="party";
+    let ret=null,retErr="",retBy="list";
     async function loadRet(from,to){
       const r=await client.rpc("lwb_party_goods_returns",{p_from:from,p_to:to}).then(r=>r,e=>({error:e}));
       if(from!==el("from").value||to!==el("to").value)return;   // the dates changed meanwhile
@@ -510,7 +513,7 @@
 
     function renderSel(){
       const box=el("sel");
-      if(tab==="ret"){box.hidden=false;box.innerHTML='<div class="pr-by" role="group" aria-label="Show by">'+[["party","Party-wise"],["item","Item-wise"]].map(([k,t])=>'<button type="button" class="hc-btn'+(retBy===k?" on":"")+'" aria-pressed="'+(retBy===k)+'" data-retby="'+k+'">'+t+"</button>").join("")+'</div><button type="button" class="hc-btn" data-act="dmg">&#8249; Back to stock</button>';return}
+      if(tab==="ret"){box.hidden=false;box.innerHTML='<div class="pr-by" role="group" aria-label="Show by">'+[["list","All entries"],["party","Party-wise"],["item","Item-wise"]].map(([k,t])=>'<button type="button" class="hc-btn'+(retBy===k?" on":"")+'" aria-pressed="'+(retBy===k)+'" data-retby="'+k+'">'+t+"</button>").join("")+'</div><button type="button" class="hc-btn" data-act="dmg">&#8249; Back to stock</button>';return}
       if(tab!=="dmg"){box.hidden=true;box.innerHTML="";return}
       box.hidden=false;
       box.innerHTML='<label>Warehouse <i>*</i><select disabled><option>Main Warehouse (MW001)</option></select></label>'
@@ -619,10 +622,11 @@
       for(const x of ret||[]){
         const s=skuInfo(x.sku_id,x.sku_name);if(brand&&s.company!==brand)continue;
         if(x.status!=="VERIFIED"){wait.add(x.id);continue}
-        const l={id:x.id,day:x.day,no:x.no,party:x.party,sku:s,name:x.sku_name,bad:0};
+        const l={id:x.id,day:x.day,no:x.no,party:x.party,sku:s,name:x.sku_name,dates:x.dates||[],pcs:x,bad:0};
         for(const [k] of RALL){l[k]=num(x[k])/Math.max(1,num(x.per));if(k!=="good")l.bad+=l[k]}
         lines.push(l);
       }
+      if(retBy==="list")return retList(lines,wait);
       const nums=g=>[...RK.map(k=>c(g[k[0]])),c(g.bad),c(g.good)],heads=[...RK.map(k=>k[1]),"Total bad","Good"];
       const by=retBy,name=by==="party"?"Party":"Item",rows=retGroups(lines,by).filter(g=>match("",g.key)),tot=retSum("Total");
       for(const g of rows){for(const k of [...RALL.map(x=>x[0]),"bad"])tot[k]+=g[k];for(const n of g.nos)tot.nos.set(...n);g.data=[g.key,g.nos.size,...nums(g),shortDate(g.last)]}
@@ -631,9 +635,30 @@
         xtot:["Total",tot.nos.size,...nums(tot),""],sheet:name+"-wise",
         more:[{name:name==="Party"?"Party and items":"Item and parties",head:[...two(name),"BUOM",...heads],rows:()=>rows.flatMap(g=>retSort(g.sub).map(x=>[g.key,x.key,unitOf(x.sku),...nums(x)]))},
           {name:"Every return",head:["Date","Return No.","Party","Item","BUOM",...heads],rows:()=>lines.filter(on).map(l=>[shortDate(l.day),l.no,l.party,l.name,unitOf(l.sku),...nums(l)])}],
-        note:(wait.size?"<b>"+fmt(wait.size)+(wait.size===1?" return is":" returns are")+" waiting for verify and not counted here.</b> ":"")+"Returns of parties as counted in the godown and verified, in cases (IC for Rajnigandha), by the day the return was entered. Change the dates in the top bar. This is not the whole Damage &amp; Leakage stock: goods that came damaged from the company, or got damaged in the godown, have no party and are not here."};
+        note:retNote(wait)+"Returns of parties as counted in the godown and verified, in cases (IC for Rajnigandha), by the day the return was entered. Change the dates in the top bar. This is not the whole Damage &amp; Leakage stock: goods that came damaged from the company, or got damaged in the godown, have no party and are not here."};
+    }
+    // All entries (Mohit, 1 Jan 2027): Date, Party Name, Item Name, Quantity, Reason for Return, Expiry Date. One line per reason and expiry date.
+    const WHY={damage:"Damage",leak:"Leakage / Breakage",gasless:"Gasless",expiry:"Expiry",good:"Good stock"};
+    const retNote=wait=>(wait.size?"<b>"+fmt(wait.size)+(wait.size===1?" return is":" returns are")+" waiting for verify and not counted here.</b> ":"");
+    function retList(lines,wait){
+      const rows=[];
+      for(const l of lines)for(const [k] of RALL){
+        let rest=num(l.pcs[k]);const d=l.dates.filter(x=>x.k===k).map(x=>[num(x.pcs),x.on]);rest-=d.reduce((a,x)=>a+x[0],0);if(rest>0)d.push([rest,""]);
+        for(const [pcs,on] of d)rows.push({day:l.day,party:l.party,name:l.name,sku:l.sku,per:num(l.pcs.per)||1,k,pcs,on});
+      }
+      const q=r=>LWBBrand.pack(r.pcs,r.per,r.sku.unit),out=rows.filter(r=>match("",r.party+" "+r.name+" "+WHY[r.k])).sort((a,b)=>b.day.localeCompare(a.day)||a.party.localeCompare(b.party)||a.name.localeCompare(b.name));
+      for(const r of out){r.q=q(r);r.data=[shortDate(r.day),r.party,r.name,r.q,WHY[r.k],r.on?shortDate(r.on):""]}
+      const sum=LWBBrand.packSum(out.map(r=>({pcs:r.pcs,per:r.per,unit:r.sku.unit})));
+      return {title:"Returns · "+shortDate(el("from").value)+" to "+shortDate(el("to").value),xhead:["Date","Party Name","Item Name","Quantity","Reason for Return","Expiry Date"],rows:out,sum,err:retErr||null,xtot:["Total","","",sum,"",""],sheet:"Returns",
+        note:retNote(wait)+"Returns of parties as counted in the godown and verified. Expiry Date is the date on the pack, written in Add return. Returns entered without it show Not entered. Change the dates in the top bar."};
+    }
+    function retListTable(rows,v){
+      let h='<table class="hc-t pr-t pr-l" data-lt-off data-cf-off><thead><tr>'+th("Date")+th("Party Name")+th("Item Name")+th("Quantity","num")+th("Reason for Return")+th("Expiry Date")+"</tr>"+fltRow(["e","desc","e","e","e","e"]).replace("Item name","Search party or item")+"</thead><tbody>";
+      for(const r of rows)h+='<tr class="row"><td data-l="Date">'+esc(shortDate(r.day))+'</td><td class="wide"><b>'+esc(r.party)+'</b></td><td class="wide">'+esc(r.name)+'</td><td class="num" data-l="Quantity"><b>'+esc(r.q)+'</b></td><td data-l="Reason for Return"><span class="pr-w '+r.k+'">'+esc(WHY[r.k])+'</span></td><td data-l="Expiry Date">'+(r.on?"<b>"+esc(shortDate(r.on))+"</b>":'<span class="zero">Not entered</span>')+"</td></tr>";
+      return h+"</tbody>"+(rows.length?'<tfoot><tr><td class="wide" colspan="3">Total <span class="ls">'+fmt(v.rows.length)+(v.rows.length===1?" entry":" entries")+'</span></td><td class="num wide" data-l="Quantity">'+esc(v.sum)+'</td><td class="ph-hide" colspan="2"></td></tr></tfoot>':"")+"</table>";
     }
     function retTable(rows,v){
+      if(retBy==="list")return retListTable(rows,v);
       const party=retBy==="party",cell=(v,l,cls)=>'<td class="num '+(v?cls||"":"zero")+'" data-l="'+l+'">'+(v?n2(v):"—")+"</td>";
       const cells=g=>RK.map(k=>cell(g[k[0]],k[1])).join("")+cell(g.bad,"Total bad","bad")+cell(g.good,"Good");
       const label=g=>party?"<b>"+esc(g.key)+"</b>":'<div class="hc-nm">'+pic(g.key)+"<div><b>"+esc(g.key)+"</b></div></div>";
@@ -661,7 +686,7 @@
       el("totalBox").hidden=tab!=="stock";
       el("totalBtn").textContent=showTotal?"Hide Total":"Show Total";
       title.hidden=!VIEWS.includes(tab)&&tab!=="ret";
-      if(tab==="ret"&&!ret){title.textContent=(retBy==="party"?"Party":"Item")+"-wise returns";current=null;box.innerHTML='<div class="inv-empty">Loading returns...</div>';foot.innerHTML="";el("tabNote").innerHTML="";return}
+      if(tab==="ret"&&!ret){title.textContent="Returns";current=null;box.innerHTML='<div class="inv-empty">Loading returns...</div>';foot.innerHTML="";el("tabNote").innerHTML="";return}
       if(tab==="exp"){current={title:"Expiring Soon",rows:[]};box.innerHTML=expTable();foot.innerHTML="";el("tabNote").innerHTML="";return}
       const v=tab==="stock"?saleableView():tab==="ret"?retView():HELD.includes(tab)?heldView(tab):view();
       let rows=v.rows;
@@ -696,7 +721,7 @@
         sheet["!cols"]=(current.xhead||current.head).map(h=>({wch:/SKU|Supplier|Party|Reference/.test(h)?30:15}));
         const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,current.sheet||"Inventory");
         for(const m of current.more||[]){const x=XLSX.utils.aoa_to_sheet(LWBDate.rows([m.head,...m.rows()]));x["!cols"]=m.head.map(h=>({wch:/Party|Item/.test(h)?30:12}));XLSX.utils.book_append_sheet(book,x,m.name)}
-        XLSX.writeFile(book,"Inventory-"+(tab==="ret"?retBy+"-wise-returns":tab)+(tab==="stock"&&chip!=="all"?"-"+chip:"")+(brand?"-"+brandName().replace(/[^A-Za-z0-9]+/g,"_"):"")+"-"+el("to").value+".xlsx");
+        XLSX.writeFile(book,"Inventory-"+(tab==="ret"?(retBy==="list"?"returns":retBy+"-wise-returns"):tab)+(tab==="stock"&&chip!=="all"?"-"+chip:"")+(brand?"-"+brandName().replace(/[^A-Za-z0-9]+/g,"_"):"")+"-"+el("to").value+".xlsx");
       }catch(e){await ERPShell.alert("Excel export failed: "+e.message)}
     }
 

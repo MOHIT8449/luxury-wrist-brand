@@ -19,7 +19,7 @@ INSERT INTO user_profiles VALUES('${U(1)}','admin',true),('${U(2)}','manager',tr
 INSERT INTO orders VALUES('${U(8)}','PO-1','party b','${U(2)}'),('${U(9)}','PO-2','PARTY ADMIN','${U(1)}');
 INSERT INTO lwb_gate_returns(return_no,party,lines,status,created_at) VALUES
  ('GR-1','PARTY A ','[{"sku_id":"s1","sku_name":"COLA","per":24,"damage":12,"leak":0,"gasless":24,"expiry":0,"good":0},{"sku_name":"SODA","per":12,"leak":3}]','VERIFIED','2026-12-15T18:29:00Z'),
- ('GR-2','PARTY A','[{"sku_name":"SODA","per":12,"expiry":12}]','VERIFIED','2026-12-15T18:31:00Z'),
+ ('GR-2','PARTY A','[{"sku_name":"SODA","per":12,"expiry":12,"dates":[{"k":"expiry","pcs":12,"on":"2026-12-10"}]}]','VERIFIED','2026-12-15T18:31:00Z'),
  ('GR-3','PARTY A','[{"sku_name":"SODA","per":12,"good":12}]','WAITING','2026-12-15T05:00:00Z'),
  ('GR-4','PARTY A','[{"sku_name":"SODA","per":12,"good":12}]','CANCELLED','2026-12-15T05:00:00Z');
 INSERT INTO lwb_driver_delivery_returns(order_id,count_status,count_lines,created_at) VALUES
@@ -35,7 +35,7 @@ test('one row per SKU, India day, cancelled and not counted left out', async () 
   assert.deepEqual(r.map(x => [x.no, x.party, x.sku_name, x.status]).sort(), [['GR-1', 'PARTY A', 'COLA', 'VERIFIED'], ['GR-1', 'PARTY A', 'SODA', 'VERIFIED'], ['GR-3', 'PARTY A', 'SODA', 'WAITING'], ['PO-1', 'PARTY B', 'COLA', 'VERIFIED'], ['PO-2', 'PARTY ADMIN', 'COLA', 'VERIFIED']]);
   const c = r.find(x => x.no === 'GR-1' && x.sku_name === 'COLA');
   assert.deepEqual([c.per, c.damage, c.leak, c.gasless, c.expiry, c.good, c.day], [24, 12, 0, 24, 0, 0, '2026-12-15']);
-  assert.deepEqual((await call(U(1), '2026-12-16', '2026-12-16')).map(x => x.no), ['GR-2']);   // 12:01 AM in India
+  assert.deepEqual((await call(U(1), '2026-12-16', '2026-12-16')).map(x => [x.no, x.dates]), [['GR-2', [{k: 'expiry', pcs: 12, on: '2026-12-10'}]]]);   // 12:01 AM in India
   assert.deepEqual(await call(U(1), '2026-11-01', '2026-11-02'), []);
 });
 test('roles: the Inventory page roles only; admin PO stays hidden from others', async () => {
