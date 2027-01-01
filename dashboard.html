@@ -925,6 +925,12 @@
           .eq("id", user.id)
           .single();
 
+        // No answer (weak net, or this page is closing): try again, never log out.
+        if (profileError && !profileError.code) {
+          setTimeout(() => location.reload(), 4000);
+          return;
+        }
+
         if (profileError || !profile) {
 
           await client.auth.signOut();

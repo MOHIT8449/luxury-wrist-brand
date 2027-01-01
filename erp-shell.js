@@ -550,6 +550,19 @@
   const PAY_GROUP="Bills & Documents";
   const payGroup=g=>payHidden()&&g==="Accounts"?PAY_GROUP:g;
   const payRoleName=r=>payHidden()&&["accounts","cashier"].includes(String(r||"").toLowerCase())?"Office":"";
+  // A tap opens the next page (Mohit, 1 Jan 2027: Accounts opened Login, then the Dashboard). On an iPhone every call still
+  // running on the old page then fails at once, and the old page took that as "not logged in" / "no access" and sent the
+  // user to Login or the Dashboard instead of the page tapped. While a page is leaving, a cut-off call is not answered;
+  // if the page is still here after 8 s (the next page did not open), the error is given as usual.
+  if(window.fetch&&!window.__lwbLeaveFetch){window.__lwbLeaveFetch=1;const f9=window.fetch;let gone=0;
+    const go=()=>{gone=Date.now()},left=()=>gone?8000-(Date.now()-gone):0;
+    if(window.navigation&&navigation.addEventListener)navigation.addEventListener("navigate",e=>{if(!e.hashChange&&!(e.destination&&e.destination.sameDocument)&&e.downloadRequest==null)go()});
+    addEventListener("beforeunload",go);addEventListener("pagehide",go);addEventListener("pageshow",()=>{gone=0});
+    addEventListener("click",e=>{const a=!e.defaultPrevented&&e.target&&e.target.closest&&e.target.closest("a[href]");
+      if(a&&!a.target&&!a.hasAttribute("download")&&/^https?:$/.test(a.protocol)&&a.href.split("#")[0]!==location.href.split("#")[0])go()});
+    window.fetch=function(){return f9.apply(this,arguments).catch(async e=>{
+      if(e&&e.name!=="AbortError"){await new Promise(r=>setTimeout(r,0));const w=left();if(w>0)await new Promise(r=>setTimeout(r,w))}
+      throw e})}}
   function payHidden(){try{return localStorage.getItem(PAY_KEY)==="1"}catch(e){return false}}
   const payPage=h=>PAY_PAGES.includes(String(h||"").split(/[?#]/)[0]);
   // A page left open when the switch goes ON: the first refused call (hint lwb_ph) reloads it at once, so it closes
@@ -1386,7 +1399,8 @@
       const {data,error}=await c.auth.mfa.getAuthenticatorAssuranceLevel();
       if(error||!data||data.currentLevel==="aal2")return;
       const {data:s}=await c.auth.getSession();if(!s||!s.session)return;
-      const ok=await c.rpc("lwb_login_otp_ok");if(!ok.error&&ok.data===true)return;
+      // Only a clear "no" opens Login. A call that did not get through is not a "no": the database itself refuses a login without the OTP.
+      const ok=await c.rpc("lwb_login_otp_ok");if(ok.error||ok.data!==false)return;
       location.replace("login.html?otp=1");
     }catch(e){}
   }
