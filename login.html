@@ -473,6 +473,7 @@ function noQuickUnlock(){
   ["lwbMpin","lwbMpinNo","lwbUnlockNo"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
   el("useMpin").hidden=true;
 }
+const NO_NET="No internet or the server is not answering. You are still logged in. Please try again.";
 async function checkProfile(user){
   if(!user?.id)throw Error("Login session could not be verified.");
   const {data:profile,error}=await client.from("user_profiles")
@@ -482,6 +483,7 @@ async function checkProfile(user){
     await client.auth.signOut();
     throw Error("System under maintenance. Only Admin can log in right now. Please try again later.");
   }
+  if(error&&!error.code)throw Error(NO_NET);  // no answer from the database: keep the login
   if(error||!profile||profile.active!==true||
      !ERP_ROLES.includes(String(profile.role||"").trim().toLowerCase())){
     await client.auth.signOut();
@@ -533,7 +535,7 @@ async function goToErp(user){
   const back=myRole==="viha"?"viha.html":unlockBack||"dashboard.html";
   if(myRole!=="admin"){await offerUnlock(user);rememberMpinLogin(user);}
   LWBUnlock.unlock();
-  showMessage(unlockBack?"Unlocked. Opening the ERP...":"Login successful. Opening your ERP Dashboard...");
+  showMessage(unlockBack?"Opening the ERP...":"Login successful. Opening your ERP Dashboard...");
   // replace, not assign: the login page must not stay in the back history. Before, Back from the Dashboard
   // (or the Android app's back button) opened the login page again, so staff saw it twice.
   leaving=true;
@@ -661,6 +663,7 @@ function showLock(user,why){
 // The phone or the MPIN said yes: check the login is still valid, then the usual role / OTP checks.
 async function openAfterUnlock(){
   const r=await client.auth.getUser();
+  if(r.error&&r.error.name==="AuthRetryableFetchError")throw Error(NO_NET);
   if(r.error||!r.data?.user||r.data.user.id!==lockUser.id){
     try{await client.auth.signOut({scope:"local"})}catch(e){}
     LWBUnlock.unlock();unlockBack=lockUser=null;showOnly("loginForm");
@@ -738,7 +741,9 @@ async function finishAuthorizedLogin(user){
   await checkProfile(user);
   const aal=await client.auth.mfa.getAuthenticatorAssuranceLevel();
   if(!aal.error&&aal.data?.currentLevel==="aal2")return goToErp(user);
-  const ok=await client.rpc("lwb_login_otp_ok");
+  let ok=await client.rpc("lwb_login_otp_ok");
+  if(ok.error&&!ok.error.code)ok=await client.rpc("lwb_login_otp_ok");
+  if(ok.error&&!ok.error.code)throw Error(NO_NET);  // no answer: do not ask for an OTP that may already be done
   if(!ok.error&&ok.data===true)return goToErp(user);
   // Admin, Sales Head, Accounts: OTP once a day on this phone / computer (lwb_login_otp_daily_setup.sql).
   try{const t=await client.rpc("lwb_login_otp_today",{p_device:LWBUnlock.device()});if(!t.error&&t.data===true)return goToErp(user)}catch(e){}
@@ -855,6 +860,7 @@ async function checkExistingLogin(){
   if(new URLSearchParams(location.search).get("otp"))showMessage("Enter your OTP to open the ERP.",true);
   if(new URLSearchParams(location.search).get("idle"))showMessage("Logged out after 1 hour without any activity. Please log in again.",true);
   const {data,error}=await client.auth.getSession();
+  if(error&&error.name==="AuthRetryableFetchError")throw Error(NO_NET);
   const lk=LWBUnlock.locked();
   if(error||!data?.session){
     if(lk)LWBUnlock.unlock();
@@ -892,12 +898,27 @@ async function checkExistingLogin(){
   }
   // Verify current auth session, not merely cached session metadata.
   const result=await client.auth.getUser();
+  if(result.error&&result.error.name==="AuthRetryableFetchError")throw Error(NO_NET);
   if(result.error||!result.data?.user){
     await client.auth.signOut();
     return;
   }
+  // Already logged in and sent here by an ERP page: go back to that page, not the Dashboard (1 Jan 2027).
+  unlockBack=unlockBack||cameFrom();
   try{await finishAuthorizedLogin(result.data.user);}
-  catch(e){showMessage(e.message,true);}
+  catch(e){if(e.message===NO_NET)throw e;showMessage(e.message,true);}
+}
+// The ERP page that opened this login page. Once per page in 20 s, so a page that really needs Login can not go round and round.
+function cameFrom(){
+  try{
+    const x=new URL(document.referrer);if(x.origin!==location.origin)return null;
+    const page=x.pathname.split("/").pop().replace(/\.html$/,"");
+    if(!page||/^(login|index|order|careers|privacy|terms|share|404|offline|viha|gate-tablet|dashboard)$/.test(page)||/-surat$/.test(page))return null;
+    const was=JSON.parse(sessionStorage.getItem("lwbCameFrom")||"null");
+    if(was&&was.page===page&&Date.now()-was.at<20e3)return null;
+    sessionStorage.setItem("lwbCameFrom",JSON.stringify({page,at:Date.now()}));
+    return LWBUnlock.safeBack(x.href);
+  }catch(e){return null}
 }
 // Email signs in directly. A mobile number is turned into its login email by
 // the database, which answers only when the password is correct.
@@ -1134,7 +1155,10 @@ const checkDone=()=>{if(!leaving)document.documentElement.classList.remove("lwb-
 // Session found and the ERP opens: keep "Opening your ERP..." until the next page loads. Any other end
 // (no session, OTP, lock, MPIN, error): show the right form.
 if(askedForm)checkDone();
-else checkExistingLogin().then(checkDone,e=>{checkDone();showMessage((e&&e.message)||String(e),true)});
+else (async()=>{
+  // Weak net: try 3 times before the login form shows. The login is kept, so a refresh opens the ERP.
+  for(let n=1;;n++)try{return await checkExistingLogin()}catch(e){if(n>2||!e||e.message!==NO_NET)throw e;await new Promise(r=>setTimeout(r,1500*n))}
+})().then(checkDone,e=>{checkDone();showMessage((e&&e.message)||String(e),true)});
 setTimeout(checkDone,15000);
 // Page shown again from the browser's back / forward memory: check the login afresh instead of
 // showing the old filled-in form.

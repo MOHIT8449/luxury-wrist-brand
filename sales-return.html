@@ -224,6 +224,7 @@ async function initialize() {
 
     const {data:{user},error} = await db.auth.getUser();
 
+    if(error&&error.name==="AuthRetryableFetchError"){setTimeout(()=>location.reload(),4000);return}  // no answer (weak net, or this page is closing): not a logout
     if (error || !user) {
       location.href = "login.html";
       return;

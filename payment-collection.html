@@ -110,6 +110,7 @@ async function init(){
   el("collectionDate").value=today();
   try{
     const {data:auth,error:authError}=await db.auth.getUser();
+    if(authError&&authError.name==="AuthRetryableFetchError"){setTimeout(()=>location.reload(),4000);return}  // no answer (weak net, or this page is closing): not a logout
     if(authError||!auth.user){location.href="login.html";return}
     const {data:profile,error:profileError}=await db.from("user_profiles")
       .select("role,active").eq("id",auth.user.id).single();
