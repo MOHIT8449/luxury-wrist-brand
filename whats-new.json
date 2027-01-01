@@ -1,8 +1,11 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 367, "date": "2027-01-01", "roles": ["admin", "accounts", "cashier"], "page": "party-billing.html",
+    {"id": 368, "date": "2027-01-01", "roles": ["admin", "accounts", "cashier"], "page": "party-billing.html",
      "en": {"t": "Rajnigandha: full bill in Make bill", "d": "In Bills to make, Make bill on a Rajnigandha PO shows every SKU with its quantity and amount, and the full bill total, ready to enter in Tally. Invoice no. and amount are entered as before."}},
+    {"id": 367, "date": "2027-01-01", "roles": ["admin", "manager"], "page": "listings.html",
+     "en": {"t": "All Listings: the pencil shows Opening until the edit popup comes",
+            "d": "After tapping the pencil nothing was seen for a few seconds, so it looked broken. Now Opening stays on the screen until Edit SKU opens, with a Close button. If the internet is slow you get Try again, and if it can not open you see the reason."}},
     {"id": 366, "date": "2027-01-01", "roles": ["*"], "page": "party-billing.html",
      "en": {"t": "Accounts opens Accounts, not the Login page",
             "d": "On a phone, tapping Accounts could open the Login page and then the Dashboard. Now the page you tap opens. With weak internet the ERP tries again and does not log you out."}},
