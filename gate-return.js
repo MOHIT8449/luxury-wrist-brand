@@ -3,6 +3,7 @@
  *   LWBGateReturn.open({client, onDone})      Gate Home (tablet, Dashboard), Gate Pass, Returns.
  * Goods   -> lwb_gate_return_add (waits for Sales Head / salesman), photos lwb_gate_photo_add.
  * Pallets -> lwb_gate_pallet_in_add (waits for Sales Head / Admin); only today's gate holder, Admin, Sales Head.
+ * Expiry date (1 Jan 2027): optional on each item, for Inventory > Party-wise returns.
  * Entry only: no stock and no party balance changes before it is verified. Photos: camera only (shot.js).
  */
 (function(){
@@ -16,6 +17,7 @@
 .gr-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gr-g .w{grid-column:1/-1}.gr label{display:grid;gap:4px;min-width:0;font-size:12.5px;font-weight:700;color:#3b4c61}
 .gr input,.gr select{font:inherit;font-size:16px;font-weight:700;color:#102947;height:46px;padding:0 10px;border:1.5px solid #c6d0db;border-radius:9px;width:100%;min-width:0;background:#fff}.gr input::placeholder{font-weight:500;color:#7a8a9c}.gr .q{text-align:center;font-size:19px;border-color:#ff6a13}.gr .up{text-transform:uppercase}
 .gr-r{display:grid;grid-template-columns:minmax(0,1fr) 128px 72px 72px 34px;gap:6px;align-items:center;margin-bottom:8px}.gr-r .q{padding:0 4px}.gr-r button{height:46px;border:0;background:none;color:#8a96a3;font-size:17px;cursor:pointer}
+.gr-r{padding-bottom:8px;border-bottom:1px solid #eef0f2}.gr-r .on{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 180px;align-items:center}
 .gr button.n{min-height:46px;border-radius:10px;border:1.5px solid #c6d0db;background:#fff;color:#102947;font:inherit;font-weight:800;padding:0 14px;cursor:pointer}.gr button.o{background:#ff6a13;border-color:#ff6a13}.gr button:disabled{opacity:.5;cursor:wait}
 .gr-p{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid #eef0f2}.gr-p b{flex:1;min-width:0;font-size:14px}.gr-p b small{display:block;font-weight:600;color:#54677e;font-size:12.5px}
 .gr-bal{color:#8a3500;background:#fff5ee;border-radius:8px;padding:7px 10px;font-size:13.5px;font-weight:700}.gr-warn{color:#9e1528;background:#fde2e0;border-radius:8px;padding:8px 10px;font-size:13.5px;font-weight:700}.gr-warn a{color:#102947}
@@ -28,7 +30,7 @@
   let C,O,P,S,F,el,busy=false,ask=0,down=false,late=false;
   // Never redraw while a finger is down: the button under it would be gone and the tap lost.
   const redraw=()=>{if(down||busy)late=true;else{grabSafe();draw()}};
-  const row=why=>({sku:'',why:why||'',cs:'',pc:''});
+  const row=why=>({sku:'',why:why||'',cs:'',pc:'',on:''});
   const fresh=()=>({party:'',ref:'',note:'',veh:'',order:'',link:[],rows:[row()],p:'',s:'',gph:[],pph:[],sent:null,pal:false,done:''});
   const bal=()=>((P&&P.parties)||[]).find(x=>String(x.party).trim().toUpperCase()===F.party.trim().toUpperCase());
   const entry=()=>F.link.find(x=>x.entry);
@@ -43,7 +45,7 @@
         F.link.length?'<label class="w">Goods came with<select data-f="order"><option value="">The party\'s own vehicle</option>'+F.link.map(x=>'<option value="'+esc(x.order_id)+'"'+(x.order_id===F.order?' selected':'')+'>'+esc([x.driver||'Driver',x.vehicle_no,x.order_no].filter(Boolean).join(' · '))+'</option>').join('')+'</select></label>':'')+
         '<label>Vehicle no.<input class="up" data-f="veh" maxlength="14" autocomplete="off" placeholder="GJ05AB1234" value="'+esc(F.veh)+'"></label><label>Old bill / PO no.<input data-f="ref" maxlength="60" autocomplete="off" placeholder="optional" value="'+esc(F.ref)+'"></label></div></div>'+
       (e?'':'<div class="gr-c"><div class="gr-t">📦 Goods <small>leave empty if none</small></div>'+F.rows.map((r,i)=>'<div class="gr-r"><input class="sk" data-r="'+i+'" data-k="sku" list="grSkus" autocomplete="off" placeholder="Type the item" aria-label="Item" value="'+esc(r.sku)+'"><select data-r="'+i+'" data-k="why" aria-label="Reason"><option value="">Reason</option>'+WHY.map(w=>'<option value="'+w[0]+'"'+(w[0]===r.why?' selected':'')+'>'+w[1]+'</option>').join('')+'</select>'+
-          '<input class="q" data-r="'+i+'" data-k="cs" inputmode="numeric" maxlength="4" placeholder="CS" aria-label="Cases" value="'+esc(r.cs)+'"><input class="q" data-r="'+i+'" data-k="pc" inputmode="numeric" maxlength="4" placeholder="PCS" aria-label="Loose pcs" value="'+esc(r.pc)+'"><button type="button" data-x="'+i+'" aria-label="Remove item">✕</button></div>').join('')+
+          '<input class="q" data-r="'+i+'" data-k="cs" inputmode="numeric" maxlength="4" placeholder="CS" aria-label="Cases" value="'+esc(r.cs)+'"><input class="q" data-r="'+i+'" data-k="pc" inputmode="numeric" maxlength="4" placeholder="PCS" aria-label="Loose pcs" value="'+esc(r.pc)+'"><button type="button" data-x="'+i+'" aria-label="Remove item">✕</button><label class="on">Expiry date on the pack<input type="date" data-r="'+i+'" data-k="on" min="2020-01-01" max="2040-12-31" value="'+esc(r.on)+'"></label></div>').join('')+
         '<button type="button" class="n" data-g="more">+ Add item</button>'+(bad()?cam('gph','Photo of the damaged goods','Taken here with the camera'):'')+'</div>')+
       (P.can_add?'<div class="gr-c"><div class="gr-t">▦ Sheets and pallets <small>leave empty if none</small></div>'+(b&&(num(b.p)||num(b.s))?'<div class="gr-bal" style="margin-bottom:8px">With the party now: '+esc(ps(b.p,b.s))+'</div>':'')+
         '<div class="gr-g"><label>Pallets back<input class="q" data-f="p" inputmode="numeric" maxlength="3" placeholder="0" value="'+esc(F.p)+'"></label><label>Sheets back<input class="q" data-f="s" inputmode="numeric" maxlength="4" placeholder="0" value="'+esc(F.s)+'"></label></div>'+(pals()?cam('pph','Photo of the sheets / pallets','Taken here with the camera'):'')+'</div>':'')+
@@ -56,7 +58,7 @@
     el.innerHTML='<div class="gr-h"><div><h2>Add return</h2><small>Goods, sheets and pallets in one entry</small></div><button type="button" data-g="x" aria-label="Close">✕</button></div><div class="gr-b">'+(P?body():'<div class="gr-c gr-m">Loading…</div>')+'</div><div class="gr-e" role="alert"></div>'+
       (P?'<div class="gr-f">'+(F.done?'<button type="button" class="n" data-g="again">+ Another return</button><button type="button" class="n o" data-g="x">Close</button>':'<button type="button" class="n o" data-g="send">Send for verify</button>')+'</div>':'')+
       '<datalist id="grParties">'+((P&&P.names)||[]).map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist><datalist id="grSkus">'+(S?[...S.values()].map(n=>'<option value="'+esc(n)+'">').join(''):'')+'</datalist>';
-    el.querySelector('.gr-b').scrollTop=F.done?0:top;if(k){const f=el.querySelector(k);if(f){f.focus();if(f.setSelectionRange)f.setSelectionRange(f.value.length,f.value.length)}}
+    el.querySelector('.gr-b').scrollTop=F.done?0:top;if(k){const f=el.querySelector(k);if(f){f.focus();if(f.setSelectionRange&&f.type!=='date')f.setSelectionRange(f.value.length,f.value.length)}}
     if(!F.done)er(msg);
   }
   const grab=()=>{el.querySelectorAll('[data-f]').forEach(i=>{F[i.dataset.f]=i.value});el.querySelectorAll('[data-k]').forEach(i=>{F.rows[i.dataset.r][i.dataset.k]=i.value})};
@@ -73,7 +75,7 @@
     for(const r of entry()?[]:F.rows){const n=r.sku.trim();if(!n){if(r.cs||r.pc)throw Error('Choose the item.');continue}
       const u=n.toUpperCase();if(!S.has(u))throw Error(n+' is not in the item list. Pick it from the list.');if(!r.why)throw Error('Choose the reason of '+n+'.');
       if(!w.test(r.cs.trim())||!w.test(r.pc.trim())||!(num(r.cs)+num(r.pc)))throw Error('Enter the quantity of '+n+' in whole numbers.');
-      const o=by.get(u)||{sku_name:S.get(u)};if(!by.has(u)){for(const k of KEYS)o[k+'_cs']=o[k+'_pcs']=0;by.set(u,o)}o[r.why+'_cs']+=num(r.cs);o[r.why+'_pcs']+=num(r.pc)}
+      const o=by.get(u)||{sku_name:S.get(u)};if(!by.has(u)){for(const k of KEYS)o[k+'_cs']=o[k+'_pcs']=0;by.set(u,o)}o[r.why+'_cs']+=num(r.cs);o[r.why+'_pcs']+=num(r.pc);if(r.on)(o.dates=o.dates||[]).push({k:r.why,cs:num(r.cs),pcs:num(r.pc),on:r.on})}
     return [...by.values()];
   }
   async function send(b){

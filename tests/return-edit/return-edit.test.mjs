@@ -18,6 +18,7 @@ const drv=await root('lwb_driver_party_return_setup.sql'),cut=(a,b)=>{const i=dr
 await db.exec(cut('ALTER TABLE public.lwb_gate_returns ADD COLUMN','CREATE INDEX IF NOT EXISTS lwb_gate_returns_order')+cut('CREATE OR REPLACE FUNCTION public.lwb_gate_return_link','REVOKE ALL ON FUNCTION public.lwb_gate_return_link')
   +cut('DO $do$','END $do$;').replace(", 'public.lwb_dtrip_today()'",'')+'END $do$;'+cut('CREATE OR REPLACE FUNCTION public.lwb_gate_return_list()','REVOKE ALL ON FUNCTION public.lwb_gate_return_list()'));
 const sql=await root('lwb_return_edit_setup.sql');await db.exec(sql);await db.exec(sql); // safe to run again
+const dt=await root('lwb_return_exp_date_setup.sql');await db.exec(dt);await db.exec(dt);
 await db.exec(`insert into user_profiles values('${admin}','MOHIT','admin',true),('${head}','VISHAL','manager',true),('${gm1}','HARSH','warehouse',true),('${gm2}','RAMESH','warehouse',true),
   ('${sales}','MEHUL','sales',true),('${head2}','VINAS','manager',true),('${acc}','YOGESH','accounts',true);
 insert into lwb_customer_master values('40000000-0000-4000-8000-000000000001','ROYAL TRADERS',true),('40000000-0000-4000-8000-000000000002','OTHER SHOP',true);
@@ -54,6 +55,16 @@ test('no bill: other party takes the PO off; send back and count again clears th
   await seen(head,'NB',id,false,v.seen,'count again');await add(gm2,{id,lines:[{sku_name:'SODA',good_cs:2}]});v=await get(gm1,id);assert.deepEqual([v.count_by,v.edit_at,v.edit_prev],['RAMESH',null,null]);
   await assert.rejects(call(acc,'select lwb_gate_return_cancel($1,$2) j',[id,'wrong one']),/can cancel/);assert.equal((await call(gm1,'select lwb_gate_return_cancel($1,$2) j',[id,'wrong one'])).status,'CANCELLED');
   await assert.rejects(add(gm1,{id,lines:[{sku_name:'SODA',good_cs:2}]}),/verified or cancelled/);
+});
+test('expiry date: optional, kept per reason, checked, no change to stock',async()=>{
+  const n=(await stock()).length,D=(dates,o={})=>({lines:[{sku_name:'MAAZA',exp_cs:3,dmg_pcs:5,...o,dates}]});
+  const {id}=await add(gm1,D([{k:'exp',cs:2,pcs:0,on:'2026-12-31'},{k:'exp',cs:1,on:'2027-01-15'},{k:'dmg',pcs:5,on:'2027-03-01'}]));
+  let v=await get(gm1,id);assert.equal(v.lines.length,1);assert.equal(v.lines[0].expiry,72);
+  assert.deepEqual(v.lines[0].dates,[{k:'expiry',on:'2026-12-31',pcs:48},{k:'expiry',on:'2027-01-15',pcs:24},{k:'damage',on:'2027-03-01',pcs:5}]);
+  for(const d of [[{k:'exp',cs:4,on:'2026-12-31'}],[{k:'gas',cs:1,on:'2026-12-31'}]])await assert.rejects(add(gm1,D(d)),/more than the return of MAAZA/);
+  for(const d of [[{k:'exp',cs:1,on:'2026-02-31'}],[{k:'exp',cs:1,on:'31/12/2026'}],[{k:'x',cs:1,on:'2026-12-31'}],'x'])await assert.rejects(add(gm1,D(d)),/Check the expiry date of MAAZA/);
+  await add(gm1,{id,seen:v.seen,...D(undefined)});v=await get(gm1,id);assert.ok(!('dates' in v.lines[0]));assert.equal(v.edit_prev[0].dates.length,3);
+  await seen(head,'NB',id,true,v.seen);assert.deepEqual((await stock()).slice(n),[['MAAZA','DAMAGE',5],['MAAZA','EXPIRY',72]]);
 });
 test('bill return: same rules; only the vehicle\'s own Godown Manager',async()=>{
   const n=(await stock()).length,count=(u,o)=>call(u,'select lwb_return_count($1,$2::jsonb) j',[ret,JSON.stringify([{item_id:li,...o}])]);
