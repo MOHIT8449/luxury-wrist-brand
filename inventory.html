@@ -100,6 +100,12 @@
     .hc-view{margin-left:auto;color:var(--mut);font-size:15px}
     .hc-total{display:flex;justify-content:flex-end;margin-top:12px}
     .hc-total button{height:46px;border:0;border-radius:6px;background:var(--acc);color:var(--ink);font:inherit;font-size:17px;padding:0 18px;cursor:pointer;margin:0;width:auto}
+    .hc-sel .pr{margin-left:auto}
+    .pr-by{display:flex;gap:8px}.pr-by .on{background:var(--acc)!important;border-color:#e65500!important;font-weight:700}
+    .pr-t td,.pr-t th{font-variant-numeric:tabular-nums}.pr-t .bad{color:var(--red)!important;font-weight:700}
+    .pr-in{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+    .pr-in th,.pr-in td{padding:7px 8px!important;border-bottom:1px solid #ecebf0;text-align:left}.pr-in .num{text-align:right;white-space:nowrap}
+    .pr-in small{display:block;color:var(--mut)}
     .inv-note{font-size:12.5px;color:var(--mut);margin:12px 2px 0;line-height:1.55}
     .inv-note b{color:var(--ink)}
     .inv-msg{padding:16px;color:var(--red);font-weight:600;white-space:pre-wrap}
@@ -113,6 +119,8 @@
       .hc-tab{height:38px;font-size:14px;padding:0 10px;gap:7px}
       .hc-tabs{gap:6px}
       .hc-sel{margin-left:0;gap:8px}.hc-sel label{width:100%;justify-content:space-between}.hc-sel select{flex:1;min-width:0}
+      .hc-sel .pr{width:100%;justify-content:center;margin-left:0;height:48px}
+      .hc-t tr.trace .pr-in td{display:table-cell}
       .hc-t{font-size:13.5px}
       /* Phone: one card per line, no sideways scroll */
       .hc-t:not(.inv-t) thead tr:first-child{display:none}
@@ -155,6 +163,7 @@
             <button type="button" data-act="in">Stock in list (purchase)</button>
             <button type="button" data-act="out">Loaded list (stock out)</button>
             <button type="button" data-act="moves">All stock entries</button>
+            <button type="button" data-act="ret">Party-wise returns</button>
             <button type="button" data-act="refresh">Refresh</button>
           </div></div>
         <button type="button" class="hc-btn red" id="fltBtn" title="Filter" aria-label="Filter"><svg width="19" height="19" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg></button>
@@ -251,7 +260,8 @@
         if(window.LWBSkuRank)live=await LWBSkuRank.lines(client,live);  // SKU Master sequence (6 Dec 2026)
       }catch(e){errors.stock=e.message||String(e)}
 
-      await Promise.all([loadIn(start,end),loadLedger(from,to),loadMoves(start,end)]);
+      ret=null;
+      await Promise.all([loadIn(start,end),loadLedger(from,to),loadMoves(start,end),tab==="ret"?loadRet(from,to):null]);
       if(!ledger)await loadOut(start,end);
       all={live,inLines,outLines,moves,held};
       el("refresh").disabled=false;
@@ -315,6 +325,14 @@
         outLines=(ledger.out_lines||[]).map(x=>{const s=skuInfo(x.sku_id,x.sku_name);return {date:x.at,ref:x.order_no,party:x.party,status:x.status,sku:s,cases:num(x.cases),pcs:num(x.cases)*s.pack}});
         held=(ledger.held_rows||[]).map(x=>({sku:skuInfo(x.sku_id,null),bucket:String(x.bucket||"").toUpperCase(),pcs:num(x.pcs),pending:num(x.pending_pcs),last:x.last_at}));
       }catch(e){ledger=null;errors.ledger=[e.message||String(e),e.details,e.hint,e.code].filter(Boolean).join(" · ");console.warn("Inventory ledger not available:",e)}
+    }
+
+    // Party-wise returns (Mohit, 1 Jan 2027): lwb_party_goods_returns_setup.sql, read only when the list is opened.
+    let ret=null,retErr="",retBy="party";
+    async function loadRet(from,to){
+      const r=await client.rpc("lwb_party_goods_returns",{p_from:from,p_to:to}).then(r=>r,e=>({error:e}));
+      if(from!==el("from").value||to!==el("to").value)return;   // the dates changed meanwhile
+      retErr=r.error?r.error.message||String(r.error):"";ret=r.error?[]:r.data||[];
     }
 
     // Old way (until lwb_inventory_ledger_setup.sql runs): loaded POs from Loading & Dispatch only.
@@ -477,7 +495,7 @@
     function renderTabs(){
       el("tabs").innerHTML=TABS.map(([id,label,n])=>{
         if(id==="add")return '<div class="hc-menu"><button type="button" class="hc-tab" id="addBtn">Add<span class="plus">+</span></button><div class="hc-drop" id="addDrop" hidden><a href="goods-inward.html">Goods Inward (purchase)</a><a href="stock-transfer.html">Stock Transfer (damage, leakage, gasless, loose)</a><a href="stock-audit.html">Night Stock Audit (godown count)</a><a href="opening-stock.html">Opening Stock</a></div></div>';
-        return '<button type="button" class="hc-tab'+(id===tab?" active":"")+'" data-tab="'+id+'">'+esc(label)+(n?'<span class="n">'+fmt(n())+"</span>":"")+"</button>";
+        return '<button type="button" class="hc-tab'+(id===(tab==="ret"?"dmg":tab)?" active":"")+'" data-tab="'+id+'">'+esc(label)+(n?'<span class="n">'+fmt(n())+"</span>":"")+"</button>";
       }).join("");
     }
 
@@ -492,11 +510,12 @@
 
     function renderSel(){
       const box=el("sel");
+      if(tab==="ret"){box.hidden=false;box.innerHTML='<div class="pr-by" role="group" aria-label="Show by">'+[["party","Party-wise"],["item","Item-wise"]].map(([k,t])=>'<button type="button" class="hc-btn'+(retBy===k?" on":"")+'" aria-pressed="'+(retBy===k)+'" data-retby="'+k+'">'+t+"</button>").join("")+'</div><button type="button" class="hc-btn" data-act="dmg">&#8249; Back to stock</button>';return}
       if(tab!=="dmg"){box.hidden=true;box.innerHTML="";return}
       box.hidden=false;
       box.innerHTML='<label>Warehouse <i>*</i><select disabled><option>Main Warehouse (MW001)</option></select></label>'
         +'<label>Storage Location Type <i>*</i><select id="locType"><option value="">All locations</option>'
-        +GROUP.dmg.map(k=>[k,LOC[k]]).map(([k,v])=>'<option value="'+k+'"'+(locType===k?" selected":"")+">"+esc(v)+"</option>").join("")+"</select></label>";
+        +GROUP.dmg.map(k=>[k,LOC[k]]).map(([k,v])=>'<option value="'+k+'"'+(locType===k?" selected":"")+">"+esc(v)+"</option>").join("")+'</select></label><button type="button" class="hc-btn pr" data-act="ret">Party-wise returns</button>';
     }
 
     function renderChips(){
@@ -582,6 +601,54 @@
       return h+"</tbody></table>";
     }
 
+    // Returns of parties as the godown counted them: Party-wise (tap = its items) or Item-wise (tap = its parties).
+    const RK=[["damage","Damage"],["leak","Leakage"],["gasless","Gasless"],["expiry","Expiry"]],RALL=[...RK,["good","Good"]];
+    const retSum=(name,sku)=>({key:name,id:"ret:"+name,sku,nos:new Map(),sub:new Map(),last:"",damage:0,leak:0,gasless:0,expiry:0,good:0,bad:0});
+    function retAdd(g,l){
+      for(const [k] of RALL)g[k]+=l[k];g.bad+=l.bad;
+      g.nos.set(l.id,shortDate(l.day)+" · "+l.no);if(l.day>g.last)g.last=l.day;
+    }
+    const retSort=m=>[...m.values()].sort((a,b)=>b.bad-a.bad||b.good-a.good||a.key.localeCompare(b.key));
+    function retGroups(lines,by){
+      const m=new Map(),at=(map,k,sku)=>{if(!map.has(k))map.set(k,retSum(k,sku));return map.get(k)};
+      for(const l of lines){const a=by==="party"?l.party:l.name,b=by==="party"?l.name:l.party,g=at(m,a,l.sku);retAdd(g,l);retAdd(at(g.sub,b,l.sku),l)}
+      return retSort(m);
+    }
+    function retView(){
+      const lines=[],wait=new Set(),c=v=>+v.toFixed(2);
+      for(const x of ret||[]){
+        const s=skuInfo(x.sku_id,x.sku_name);if(brand&&s.company!==brand)continue;
+        if(x.status!=="VERIFIED"){wait.add(x.id);continue}
+        const l={id:x.id,day:x.day,no:x.no,party:x.party,sku:s,name:x.sku_name,bad:0};
+        for(const [k] of RALL){l[k]=num(x[k])/Math.max(1,num(x.per));if(k!=="good")l.bad+=l[k]}
+        lines.push(l);
+      }
+      const nums=g=>[...RK.map(k=>c(g[k[0]])),c(g.bad),c(g.good)],heads=[...RK.map(k=>k[1]),"Total bad","Good"];
+      const by=retBy,name=by==="party"?"Party":"Item",rows=retGroups(lines,by).filter(g=>match("",g.key)),tot=retSum("Total");
+      for(const g of rows){for(const k of [...RALL.map(x=>x[0]),"bad"])tot[k]+=g[k];for(const n of g.nos)tot.nos.set(...n);g.data=[g.key,g.nos.size,...nums(g),shortDate(g.last)]}
+      const on=l=>rows.some(g=>g.key===(by==="party"?l.party:l.name)),two=n=>n==="Party"?["Party","Item"]:["Item","Party"];
+      return {title:name+"-wise returns · "+shortDate(el("from").value)+" to "+shortDate(el("to").value),xhead:[name,"Returns",...heads,"Last return"],rows,tot,err:retErr||null,
+        xtot:["Total",tot.nos.size,...nums(tot),""],sheet:name+"-wise",
+        more:[{name:name==="Party"?"Party and items":"Item and parties",head:[...two(name),"BUOM",...heads],rows:()=>rows.flatMap(g=>retSort(g.sub).map(x=>[g.key,x.key,unitOf(x.sku),...nums(x)]))},
+          {name:"Every return",head:["Date","Return No.","Party","Item","BUOM",...heads],rows:()=>lines.filter(on).map(l=>[shortDate(l.day),l.no,l.party,l.name,unitOf(l.sku),...nums(l)])}],
+        note:(wait.size?"<b>"+fmt(wait.size)+(wait.size===1?" return is":" returns are")+" waiting for verify and not counted here.</b> ":"")+"Returns of parties as counted in the godown and verified, in cases (IC for Rajnigandha), by the day the return was entered. Change the dates in the top bar. This is not the whole Damage &amp; Leakage stock: goods that came damaged from the company, or got damaged in the godown, have no party and are not here."};
+    }
+    function retTable(rows,v){
+      const party=retBy==="party",cell=(v,l,cls)=>'<td class="num '+(v?cls||"":"zero")+'" data-l="'+l+'">'+(v?n2(v):"—")+"</td>";
+      const cells=g=>RK.map(k=>cell(g[k[0]],k[1])).join("")+cell(g.bad,"Total bad","bad")+cell(g.good,"Good");
+      const label=g=>party?"<b>"+esc(g.key)+"</b>":'<div class="hc-nm">'+pic(g.key)+"<div><b>"+esc(g.key)+"</b></div></div>";
+      let h='<table class="hc-t pr-t" data-lt-off data-cf-off><thead><tr><th class="ex"></th>'+th(party?"Party":"Item")+th("Returns","num")+RK.map(k=>th(k[1],"num")).join("")+th("Total bad","num","Damage + Leakage + Gasless + Expiry")+th("Good","num","Came back in good condition and went to Saleable")+th("Last return")+"</tr>"
+        +fltRow(["e","desc",..."eeeeeeee"]).replace("Item name",party?"Search party":"Search item")+"</thead><tbody>";
+      for(const g of rows){
+        const open=openRows.has(g.id);
+        h+='<tr class="row sku'+(open?" open":"")+'" data-sku="'+esc(g.id)+'"><td class="ex ph-hide">&#8250;</td><td class="desc wide">'+label(g)+'</td><td class="num" data-l="Returns">'+fmt(g.nos.size)+"</td>"+cells(g)+'<td data-l="Last return">'+esc(shortDate(g.last))+"</td></tr>";
+        if(open)h+='<tr class="trace"><td colspan="10"><table class="pr-in" data-lt-off data-cf-off><thead><tr><th>'+(party?"Item":"Party")+"</th><th>Returned as</th></tr></thead><tbody>"
+          +retSort(g.sub).map(x=>"<tr><td>"+esc(x.key)+"<small>"+esc([...x.nos.values()].join(", "))+"</small></td><td>"+RALL.filter(k=>x[k[0]]).map(k=>esc(k[1])+" <b>"+n2(x[k[0]])+"</b> "+esc(unitOf(x.sku))).join(", ")+"</td></tr>").join("")+"</tbody></table></td></tr>";
+      }
+      const n=v.rows.length,what=party?n===1?" party":" parties":n===1?" item":" items";
+      return h+"</tbody>"+(rows.length?'<tfoot><tr><td class="ph-hide"></td><td class="wide">Total <span class="ls">'+fmt(n)+what+'</span></td><td class="num" data-l="Returns">'+fmt(v.tot.nos.size)+"</td>"+cells(v.tot)+'<td class="ph-hide"></td></tr></tfoot>':"")+"</table>";
+    }
+
     function expTable(){
       return '<table class="hc-t"><thead><tr>'+th("Item Code")+th("Item Name")+th("Mfg Date")+th("Expiry Date")+th("Available Qty (EA)","num")+th("Available QTY (BUOM)","num")+"</tr>"+fltRow(["code","desc","e","e","e","e"])+"</thead><tbody></tbody></table>"
         +'<div class="inv-empty">Mfg and Expiry dates are not entered at Goods Inward yet, so no SKU can show here.<br>Once Goods Inward takes them, SKUs near expiry show here: red for today or past, orange for the next 15 days.</div>';
@@ -593,35 +660,43 @@
       const box=el("tableBox"),foot=el("foot"),title=el("tabTitle");
       el("totalBox").hidden=tab!=="stock";
       el("totalBtn").textContent=showTotal?"Hide Total":"Show Total";
-      title.hidden=!VIEWS.includes(tab);
+      title.hidden=!VIEWS.includes(tab)&&tab!=="ret";
+      if(tab==="ret"&&!ret){title.textContent=(retBy==="party"?"Party":"Item")+"-wise returns";current=null;box.innerHTML='<div class="inv-empty">Loading returns...</div>';foot.innerHTML="";el("tabNote").innerHTML="";return}
       if(tab==="exp"){current={title:"Expiring Soon",rows:[]};box.innerHTML=expTable();foot.innerHTML="";el("tabNote").innerHTML="";return}
-      const v=tab==="stock"?saleableView():HELD.includes(tab)?heldView(tab):view();
+      const v=tab==="stock"?saleableView():tab==="ret"?retView():HELD.includes(tab)?heldView(tab):view();
       let rows=v.rows;
       if(VIEWS.includes(tab)){const q=nameKey(fDesc);rows=q?rows.filter(r=>nameKey(r.key).includes(q)):rows;title.textContent=v.title+(brand?" · "+brandName():"")}
+      if(tab==="ret")title.textContent=v.title+(brand?" · "+brandName():"");
       current={...v,rows};
       el("tabNote").innerHTML=v.note||"";
       if(v.err){box.innerHTML='<div class="inv-msg">Could not load this report: '+esc(v.err)+"</div>";foot.innerHTML="";return}
       const pages=Math.max(1,Math.ceil(rows.length/perPage));if(page>pages)page=pages;
       const from=(page-1)*perPage,shown=rows.slice(from,from+perPage);
       if(tab==="stock")box.innerHTML=saleableTable(shown);
+      else if(tab==="ret")box.innerHTML=retTable(shown,v);
       else if(HELD.includes(tab))box.innerHTML=dmgTable(shown);
       else box.innerHTML=rows.length?simpleTable(v,shown).replace('class="inv-t','class="hc-t inv-t'):"";
-      if(!rows.length)box.innerHTML+='<div class="inv-empty">'+(fCode||fDesc?"No rows match the filter.":tab==="stock"&&chip==="short"?"No SKU is short. Every booked PO has stock.":tab==="stock"&&chip==="low"?"No SKU is low or out of stock.":tab==="stock"&&chip.startsWith("idle")?"Every SKU in stock sold in these days.":tab==="gas"?"No gasless stock.":tab==="loose"?"No loose stock.":tab==="dmg"?"No damage, leakage, breakage, expiry or loss stock.":"No entries for the selected dates.")+"</div>";
+      if(!rows.length)box.innerHTML+='<div class="inv-empty">'+(fCode||fDesc?"No rows match the filter.":tab==="stock"&&chip==="short"?"No SKU is short. Every booked PO has stock.":tab==="stock"&&chip==="low"?"No SKU is low or out of stock.":tab==="stock"&&chip.startsWith("idle")?"Every SKU in stock sold in these days.":tab==="ret"?"No verified party return in these dates. Change the dates in the top bar.":tab==="gas"?"No gasless stock.":tab==="loose"?"No loose stock.":tab==="dmg"?"No damage, leakage, breakage, expiry or loss stock.":"No entries for the selected dates.")+"</div>";
       foot.innerHTML='<div class="hc-pg"><button type="button" data-pg="first"'+(page<=1?" disabled":"")+' aria-label="First page">&laquo;</button><button type="button" data-pg="prev"'+(page<=1?" disabled":"")+' aria-label="Previous page">&lsaquo;</button><button type="button" class="cur">'+page+'</button><button type="button" data-pg="next"'+(page>=pages?" disabled":"")+' aria-label="Next page">&rsaquo;</button><button type="button" data-pg="last"'+(page>=pages?" disabled":"")+' aria-label="Last page">&raquo;</button></div>'
         +'<label class="hc-per"><select id="perPage">'+[50,100,200,500].map(n=>"<option"+(n===perPage?" selected":"")+">"+n+"</option>").join("")+"</select> Items per page</label>"
         +'<span class="hc-view">View '+(rows.length?fmt(from+1):0)+" - "+fmt(from+shown.length)+" of "+fmt(rows.length)+"</span>";
     }
-    function setTab(id){tab=id;page=1;try{localStorage.setItem("lwb_inventory_tab",id)}catch(e){}render()}
+    function setTab(id){
+      if((id==="ret")!==(tab==="ret"))fCode=fDesc="";   // an item name typed in one list is not a party name in the other
+      tab=id;page=1;try{localStorage.setItem("lwb_inventory_tab",id)}catch(e){}render();
+      if(id==="ret"&&!ret)loadRet(el("from").value,el("to").value).then(()=>{if(tab==="ret"&&ret)render()});
+    }
     function loadScript(src){return new Promise((ok,fail)=>{const t=document.createElement("script");t.src=src;t.onload=ok;t.onerror=()=>fail(Error("Could not load Excel tool. Check internet."));document.head.appendChild(t)})}
     async function exportExcel(){
       try{
         if(!current||current.err||!current.rows.length){await ERPShell.alert("Nothing to export for this report.");return}
         if(!window.XLSX)await loadScript("/vendor/xlsx-0.20.3.full.min.js");
         const range=shortDate(el("from").value)+" to "+shortDate(el("to").value);
-        const sheet=XLSX.utils.aoa_to_sheet(LWBDate.rows([["LUXURY WRIST BRAND — Inventory — "+current.title+(brand?" — "+brandName():"")],[range],[],current.xhead||current.head,...(tab==="stock"&&selected.size?current.rows.filter(r=>selected.has(r.id)):current.rows).map(r=>r.data)]));
+        const sheet=XLSX.utils.aoa_to_sheet(LWBDate.rows([["LUXURY WRIST BRAND — Inventory — "+current.title+(brand?" — "+brandName():"")],[range],[],current.xhead||current.head,...(tab==="stock"&&selected.size?current.rows.filter(r=>selected.has(r.id)):current.rows).map(r=>r.data),...(current.xtot?[current.xtot]:[])]));
         sheet["!cols"]=(current.xhead||current.head).map(h=>({wch:/SKU|Supplier|Party|Reference/.test(h)?30:15}));
-        const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,"Inventory");
-        XLSX.writeFile(book,"Inventory-"+tab+(tab==="stock"&&chip!=="all"?"-"+chip:"")+(brand?"-"+brandName().replace(/[^A-Za-z0-9]+/g,"_"):"")+"-"+el("to").value+".xlsx");
+        const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,current.sheet||"Inventory");
+        for(const m of current.more||[]){const x=XLSX.utils.aoa_to_sheet(LWBDate.rows([m.head,...m.rows()]));x["!cols"]=m.head.map(h=>({wch:/Party|Item/.test(h)?30:12}));XLSX.utils.book_append_sheet(book,x,m.name)}
+        XLSX.writeFile(book,"Inventory-"+(tab==="ret"?retBy+"-wise-returns":tab)+(tab==="stock"&&chip!=="all"?"-"+chip:"")+(brand?"-"+brandName().replace(/[^A-Za-z0-9]+/g,"_"):"")+"-"+el("to").value+".xlsx");
       }catch(e){await ERPShell.alert("Excel export failed: "+e.message)}
     }
 
@@ -631,7 +706,7 @@
       ERPShell.mount({role:me.realRole||me.role,name:me.name,onLogout:logout,group:"Inventory",title:"Inventory"});
       const now=new Date(),past=new Date(now.getTime()-29*864e5);
       el("to").value=isoDay(now);el("from").value=isoDay(past);
-      const okTab=t=>TABS.some(x=>x[0]===t&&x[0]!=="add")||VIEWS.includes(t);
+      const okTab=t=>TABS.some(x=>x[0]===t&&x[0]!=="add")||VIEWS.includes(t)||t==="ret";
       try{const t=localStorage.getItem("lwb_inventory_tab");if(okTab(t))tab=t}catch(e){}
       const p=new URLSearchParams(location.search).get("tab");if(okTab(p))tab=p;
       if(p==="held")tab="dmg";if(p==="rc")tab="gas";
@@ -644,6 +719,8 @@
         const act=tg.closest("[data-act]");
         if(act){closeDrops();const a=act.dataset.act;if(a==="excel")exportExcel();else if(a==="refresh")loadAll();else setTab(a);return}
         if(!tg.closest(".hc-drop"))closeDrops();
+        const rb=tg.closest("[data-retby]");
+        if(rb){if(rb.dataset.retby!==retBy){retBy=rb.dataset.retby;fDesc="";page=1;render()}return}
         if(tg.closest("input,select,label,a"))return;
         const r=tg.closest("tr.sku[data-sku]");
         if(r){const id=r.dataset.sku;openRows.has(id)?openRows.delete(id):openRows.add(id);render();return}

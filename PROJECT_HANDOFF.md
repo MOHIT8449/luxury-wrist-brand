@@ -1,5 +1,12 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Inventory: Party-wise returns (1 Jan 2027)
+
+- Mohit: wants returns party-wise on the Damage & Leakage tab. Button there (also in Actions, `inventory.html?tab=ret`): one line per party with Damage / Leakage / Gasless / Expiry / Total bad / Good in cases; tap = its items. **Item-wise** switch: one line per item, tap = its parties (Mohit, same day). Dates and brand = top bar. Excel: the list, the two levels together, and every return.
+- SQL `lwb_party_goods_returns_setup.sql`: read-only `lwb_party_goods_returns(from, to)` for Admin, Sales Head, Godown Manager, Accounts. Verified godown counts only (`lwb_gate_returns`, counted driver returns), day = when the return was entered; waiting ones are only counted in the note.
+- Not the same as Owner Control > Returns: that is the money Accounts took off the party's balance and has no damage type. Also not the whole Damage & Leakage stock: purchase damage has no party.
+- Tests: `tests/party-returns-report` (`node --test`, `node screens.mjs`).
+
 ## No siren for anyone: popup + two vibrations (1 Jan 2027)
 
 - Mohit: stop the siren; show a popup in its place (same actions, Later as before) and vibrate twice on the phone. Names in code (`siren`, `TASK_SIREN`, `LWBSiren`) stay.
