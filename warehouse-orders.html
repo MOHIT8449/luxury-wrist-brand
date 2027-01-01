@@ -1656,8 +1656,7 @@
 <script src="excel-io.js"></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v2">
 <link rel="stylesheet" href="po-list-cards.css?v=20261221cl">
-<link rel="stylesheet" href="fleet-board.css?v=2312nm">
-<script src="out-fleet.js?v=2312nm"></script>
+<link rel="stylesheet" href="fleet-board.css?v=3012nv">
 <link rel="stylesheet" href="truck-load.css?v=2712b">
 <script src="fleet-board.js?v=2712tl" defer></script>
 <script src="truck-load.js?v=2712b" defer></script>
@@ -1838,7 +1837,6 @@
     <!-- Late POs: highlight only, Admin + Sales Head get a bell (lwb_order_delay_alert_setup.sql). Nothing is blocked. -->
     <div class="late-strip" id="lateStrip" role="group" aria-label="Late orders" hidden></div>
     <section class="po-tabs" id="poTabs" role="tablist" aria-label="PO stage"></section>
-    <section id="outFleet" hidden></section>
     <div class="po-subs" id="poSubTabs" role="group" hidden></div>
     <!-- Transport Pending: fill a vehicle with the orders, or the plain list (27 Dec 2026, po-fill.js) -->
     <div class="taViews" id="poFillBar" role="tablist" hidden><button type="button" role="tab" data-fill="fill">🚚 Fill vehicle</button><button type="button" role="tab" data-fill="list">📋 List</button></div>
@@ -5815,7 +5813,6 @@ function renderOrders() {
 
   const base = orders.filter(columnMatcher());
   renderTabs(base, filter);
-  if (filter !== "out") window.LWBOutFleet?.show(db, [], "");
   window.LWBPoFill?.sync(filter);
   if (filter === "draft") { renderDrafts(area); return; }
 
@@ -5851,7 +5848,6 @@ function renderOrders() {
     const i = filtered.findIndex(o => o.id === justSavedId);
     if (i > 0) filtered = [filtered[i], ...filtered.slice(0, i), ...filtered.slice(i + 1)];
   }
-  if (filter === "out") window.LWBOutFleet?.show(db, filtered.map(o=>({id:o.id,order_no:o.order_no,customer_name:o.customer_name,out:flowOf(o).out_at})), String(currentProfile?.role || "").trim().toLowerCase());
   lastFiltered = filtered;
   const pages = Math.max(1, Math.ceil(filtered.length / LIST_PAGE_SIZE));
   if (listPage > pages) listPage = pages;
