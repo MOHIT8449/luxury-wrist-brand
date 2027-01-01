@@ -1425,7 +1425,7 @@
       const {data}=await c.auth.getSession();const user=data&&data.session&&data.session.user;if(!user)return;
       // Login page "type your email, MPIN pad opens" needs the login name next to this phone's MPIN flag.
       try{const o=JSON.parse(localStorage.getItem("lwbMpin")||"null");if(o&&o.uid===user.id&&!o.who&&mpinWho(user)){o.who=mpinWho(user);localStorage.setItem("lwbMpin",JSON.stringify(o))}}catch(e){}
-      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20261230v";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBOperationsNotifications)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="erp-operations-notifications.js?v=20270101p";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       window.LWBOperationsNotifications.init({db:c,user,role,mount:top.querySelector(".erp-user"),pages:menuForMe(role).flatMap(g=>g.items.map(i=>i.h.split("#")[0]))});
     }catch(e){}
     profitSwitch(top,role);
@@ -1581,15 +1581,14 @@
     }catch(e){}finally{cashAsking=false}
   }
 
-  // 🚨 Urgent task siren: full-screen alarm + siren sound on any page when an urgent task rings
-  // (task-siren.js, lwb_task_siren_setup.sql). Until the SQL is run nothing shows.
+  // Urgent task: popup + two vibrations on any page, no siren for anyone (Mohit, 1 Jan 2027; task-siren.js, lwb_task_popup_setup.sql).
   async function taskSiren(role){
     try{
       if(vaOn())return;
       if(["admin","driver"].includes(String(role||"").toLowerCase()))return; // 🔕 Admin: no siren of any kind (Mohit 9 Dec 2026); driver: no Tasks (23 Dec 2026)
       const c=window.__lwbBellClient;if(!c||!role)return;
       const {data}=await c.auth.getSession();const user=data&&data.session&&data.session.user;if(!user)return;
-      if(!window.LWBSiren)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="task-siren.js?v=20261229";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
+      if(!window.LWBSiren)await new Promise((ok,bad)=>{const s=document.createElement("script");s.src="task-siren.js?v=20270101p";s.onload=ok;s.onerror=bad;document.head.appendChild(s)});
       window.LWBSiren.init({db:c,user,role});
     }catch(e){}
   }
