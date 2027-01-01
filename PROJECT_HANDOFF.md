@@ -3,6 +3,15 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Inventory: Party-wise returns (1 Jan 2027)
+
+- Mohit: wants returns party-wise on the Damage & Leakage tab. Button there (also in Actions, `inventory.html?tab=ret`): one line per party with Damage / Leakage / Gasless / Expiry / Total bad / Good in cases; tap = its items. **Item-wise** switch: one line per item, tap = its parties (Mohit, same day). Dates and brand = top bar. Excel: the list, the two levels together, and every return.
+- **All entries** (first view; Mohit named the columns): Date, Party Name, Item Name, Quantity, Reason for Return, Expiry Date. One line per reason and expiry date; Excel has the same six columns.
+- Expiry date was never stored. `lwb_return_exp_date_setup.sql` patches `lwb_gate_return_add` (run it after `lwb_return_edit_setup.sql`): optional `dates` per item line, kept as `lines[].dates`. Entered in Add return (`gate-return.js`) and Edit / Count (`driver-returns.html`). Optional; the driver app does not ask it. Older returns show Not entered.
+- SQL `lwb_party_goods_returns_setup.sql`: read-only `lwb_party_goods_returns(from, to)` for Admin, Sales Head, Godown Manager, Accounts. Verified godown counts only (`lwb_gate_returns`, counted driver returns), day = when the return was entered; waiting ones are only counted in the note.
+- Not the same as Owner Control > Returns: that is the money Accounts took off the party's balance and has no damage type. Also not the whole Damage & Leakage stock: purchase damage has no party.
+- Tests: `tests/party-returns-report` (`node --test`, `node screens.mjs`).
+
 ## No siren for anyone: popup + two vibrations (1 Jan 2027)
 
 - Mohit: stop the siren; show a popup in its place (same actions, Later as before) and vibrate twice on the phone. Names in code (`siren`, `TASK_SIREN`, `LWBSiren`) stay.

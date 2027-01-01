@@ -9,7 +9,7 @@
 <script src="driver-office-ui.js?v=20261220b"></script>
 <script src="party-list.js?v=20261229t" defer></script>
 <script src="shot.js?v=20261229x"></script><script src="tally-note.js" defer></script>
-<script src="gate-return.js?v=20261229x" defer></script>
+<script src="gate-return.js?v=20270101e" defer></script>
 <style>
 :root{--navy:#132843;--blue:#235695;--line:#dde5f0;--bg:#f1f5fb}
 *{box-sizing:border-box}body{margin:0;font:14px Arial,sans-serif;background:var(--bg);color:#142841}
@@ -100,6 +100,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:640px){.nb-row{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}.nb-row .nb-sku{grid-column:1/4;grid-row:1;width:calc(100% - 38px)}.nb-row .nb-x{grid-column:3;grid-row:1;justify-self:end}}
 .nb-l{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #edf0f3;font-size:13.5px}.nb-l:first-child{border-top:0}.nb-l b{flex:1;min-width:0;overflow-wrap:anywhere}.nb-l span{border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700;white-space:nowrap}.nb-l strong{min-width:92px;text-align:right;white-space:nowrap}
 .nb-l .gd{background:#e3f4ea;color:#13824a}.nb-l .dm{background:#fde4e4;color:#b62e2e}.nb-l .gl{background:#e6ecfa;color:#235695}.nb-l .lk{background:#fff1d6;color:#8a5a00}.nb-l .ex{background:#e6eaef;color:#1a4170}
+.nb-on{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#4b5763}.nb-on input{width:170px;height:38px;padding:0 9px;border:1px solid #bbcbdd;border-radius:8px;font:14px Arial;box-sizing:border-box}
 .nb-x{background:none;color:#8a96a3;padding:2px 6px;font-size:16px}.nb-add{margin:6px 0}
 @media(max-width:640px){.nb-top{grid-template-columns:1fr}.tools{flex-wrap:wrap}.tools input{flex:1 1 100%}.tools button{flex:1}}
 .cnt-st{margin-top:6px;font-size:12.5px;font-weight:700}.cnt-st.a{color:#8a5a00}.cnt-st.r{color:#b62e2e}
@@ -377,6 +378,8 @@ async function verify(v,ok,note){
 let SKUS=null;
 // New return: one form for goods, sheets and pallets (gate-return.js, 29 Dec 2026). The form below is for Edit / Count again.
 const addRet=()=>{status="VERIFY";render();LWBGateReturn.open({client:db,onDone:load})};
+// Pcs of one reason, split by the expiry date entered with them (1 Jan 2027): [[pcs, "2026-12-31"], [pcs, ""]].
+const byDate=(l,k)=>{const d=(l.dates||[]).filter(x=>x.k===k).map(x=>[+x.pcs,x.on]),rest=+l[k]-d.reduce((a,x)=>a+x[0],0);return rest>0?[...d,[rest,""]]:d};
 async function nbDlg(prev){
  if(busy)return;
  if(!SKUS){const r=await db.from("sku_master").select("sku_name,pcs_per_case").eq("is_active",true).order("sku_name");SKUS=new Map((r.data||[]).map(x=>[String(x.sku_name).trim().toUpperCase(),Math.max(1,Number(x.pcs_per_case)||1)]))}
@@ -396,12 +399,12 @@ async function nbDlg(prev){
   for(const [k,lab] of KINDS)rs.add(new Option(lab.replace("✓ ",""),k));
   const mk=(ph,lab)=>{const w=node("label",null,"nb-q"),i=document.createElement("input");i.type="number";i.min="0";i.step="1";i.inputMode="numeric";i.placeholder="0";i.setAttribute("aria-label",ph);w.append(i,node("small",lab));return [w,i]};
   const [cw,cs]=mk("Cases","CS"),[pw,pc]=mk("Loose pcs","pcs");
-  const x=node("button","✕","nb-x"),row={tr,si,rs,cs,pc};x.type="button";x.setAttribute("aria-label","Remove SKU");x.onclick=()=>{tr.remove();rows.splice(rows.indexOf(row),1)};
-  if(init){si.value=init.sku_name;rs.value=init.k;cs.value=Math.floor(init.pcs/init.per)||"";pc.value=init.pcs%init.per||""}
+  const x=node("button","✕","nb-x"),on=document.createElement("input"),ol=node("label","Expiry date on the pack","nb-on"),row={tr,si,rs,cs,pc,on};on.type="date";on.min="2020-01-01";on.max="2040-12-31";ol.append(on);x.type="button";x.setAttribute("aria-label","Remove SKU");x.onclick=()=>{tr.remove();rows.splice(rows.indexOf(row),1)};
+  if(init){si.value=init.sku_name;rs.value=init.k;cs.value=Math.floor(init.pcs/init.per)||"";pc.value=init.pcs%init.per||"";on.value=init.on||""}
   else if(rows.length)rs.value=rows[rows.length-1].rs.value;   // most returns of a party have one reason
-  tr.append(si,rs,cw,pw,x);t.append(tr);rows.push(row);
+  tr.append(si,rs,cw,pw,x,ol);t.append(tr);rows.push(row);
  };
- const had=((prev&&prev.lines)||[]).flatMap(l=>KINDS.filter(([k])=>+l[k]).map(([k])=>({sku_name:l.sku_name,per:Math.max(1,+l.per||1),k,pcs:+l[k]})));
+ const had=((prev&&prev.lines)||[]).flatMap(l=>KINDS.filter(([k])=>+l[k]).flatMap(([k])=>byDate(l,k).map(([pcs,on])=>({sku_name:l.sku_name,per:Math.max(1,+l.per||1),k,pcs,on}))));
  for(const l of had.length?had:[null])addRow(l);
  const more=node("button","＋ Add SKU","secondary nb-add");more.type="button";more.onclick=()=>{addRow();rows[rows.length-1].si.focus()};
  // Goods that came with a driver who delivered to this party today: his PO is linked, so it also shows in his app.
@@ -430,7 +433,7 @@ async function nbDlg(prev){
    if(!r.rs.value){r.rs.focus();return message("Choose the reason of "+sku+".","error")}
    if(!n(r.cs)&&!n(r.pc)){r.cs.focus();return message("Enter the quantity of "+sku+".","error")}
    const u=sku.toUpperCase(),o=by.get(u)||{sku_name:sku};if(!by.has(u)){for(const [,p] of KEYS)o[p+"_cs"]=o[p+"_pcs"]=0;by.set(u,o)}
-   const p=KEYS.find(k=>k[0]===r.rs.value)[1];o[p+"_cs"]+=n(r.cs);o[p+"_pcs"]+=n(r.pc)}
+   const p=KEYS.find(k=>k[0]===r.rs.value)[1];o[p+"_cs"]+=n(r.cs);o[p+"_pcs"]+=n(r.pc);if(r.on.value)(o.dates=o.dates||[]).push({k:p,cs:n(r.cs),pcs:n(r.pc),on:r.on.value})}
   const lines=[...by.values()];
   if(!lines.length)return message("Add at least one SKU.","error");
   busy=true;
@@ -476,7 +479,7 @@ function verifyCard(v){
  t.innerHTML='<thead><tr><th>SKU</th><th class="hm">Driver</th><th class="gd">Good</th><th class="dm"><span class="hm">Damage</span><span class="sm" data-s="Dmg"></span></th><th class="gl"><span class="hm">Gasless</span><span class="sm" data-s="Gas"></span></th><th class="lk"><span class="hm">Leak/Break</span><span class="sm" data-s="L/B"></span></th><th class="ex"><span class="hm">Expiry</span><span class="sm" data-s="Exp"></span></th><th>Short</th></tr></thead>';
  const tb=t.createTBody();
  // Without a bill: only what came back, one line per SKU and reason.
- if(v.nb){sm.remove();t.remove();const nl=node("div",null,"nb-ls");for(const x of L)for(const [k,lab,cls] of KINDS)if(+x[k]){const d=node("div",null,"nb-l");d.append(node("b",x.sku_name),node("span",lab.replace("✓ ",""),cls),node("strong",q(x,k)));nl.append(d)}b.append(nl)}
+ if(v.nb){sm.remove();t.remove();const nl=node("div",null,"nb-ls");for(const x of L)for(const [k,lab,cls] of KINDS)if(+x[k]){const d=node("div",null,"nb-l");const ds=byDate(x,k).filter(y=>y[1]).map(y=>LWBDate.d(y[1]));d.append(node("b",x.sku_name+(ds.length?" · Exp "+ds.join(", "):"")),node("span",lab.replace("✓ ",""),cls),node("strong",q(x,k)));nl.append(d)}b.append(nl)}
  if(!v.nb)for(const x of L){const tr=tb.insertRow();tr.insertCell().textContent=x.sku_name;
   const dc=tr.insertCell();dc.className="hm";dc.textContent=csTxt(+x.driver,x.per,x.sku_name);
   tr.cells[0].append(node("small"," · Driver "+csTxt(+x.driver,x.per,x.sku_name),"sm"));
