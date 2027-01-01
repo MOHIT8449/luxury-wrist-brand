@@ -8,6 +8,15 @@
 - Outstanding rule, for reference: it starts with the Tally bill, not with Delivered. Two places also count loaded POs without a bill: the brand figure on the Dashboard (`lwb_company_overview`) and Party due (`lwb_party_credit`).
 - Test: `tests/undo-delivered`.
 
+## CAPTCHA on the website login, step 1 (1 Jan 2027)
+
+- Mohit: put a CAPTCHA on the website login. `LWBCaptcha.mount(box)` in `lwb-captcha.js` (same Turnstile widget as order.html) shows the check above Sign In on `login.html`. It starts when the form is seen, so a browser already signed in does not load it.
+- The token goes to Supabase as `captchaToken`. Supabase checks it only when its own CAPTCHA setting is on. **That setting is OFF and must stay OFF for now:** the Android app signs in with the password itself (`TrackingApi.login`) and sends no token, so every installed app would be refused.
+- So today this is a check on the page only; a script that calls the login API directly is not stopped by it. That is still held by the wrong-try limits of the mobile login, Supabase's own limits and the OTP.
+- Cloudflare asks for a tick = no login call before the tick. Cloudflare not reachable or in error = login works without a token, so staff are never locked out.
+- Step 2 (not done): the app sends a token too, "Send Code" by email sends one (`resetPasswordForEmail`), all phones have that app version, then the Supabase setting goes on.
+- Tests: `tests/login-captcha`.
+
 ## All Listings: pencil looked dead (1 Jan 2027)
 
 - Mohit: the pencil does not open. Log of that minute: the popup's data took about 4 s; the screenshot at 12:25:23 is inside that wait and shows nothing.
