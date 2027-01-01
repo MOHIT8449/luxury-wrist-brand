@@ -58,14 +58,17 @@ for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PH
 for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PHONE]])
   test("siren of a rate request "+name+": Approve / Reject in place of Done, only that PO, closes when nothing is left",opt,async()=>{
     const {p,errs,close}=await page(opts);
-    await p.evaluate(async()=>{const rpc=db.rpc;window.__tasks=[];db.rpc=(f,a)=>{
-        if(f==="lwb_task_my_sirens")return Promise.resolve({data:window.__quiet?[]:[{id:576,title:"Lower rate asked: SAMPLE COLD DRINKS (STATION ROAD) · LXY-01501",details:"250 ML ORANGE ₹445 → asked ₹442",assigned_by_name:"TEST SALESMAN",siren_count:1}],error:null});
+    await p.mouse.click(2,2);
+    await p.evaluate(async()=>{const rpc=db.rpc;window.__tasks=[];window.__vibe=[];navigator.vibrate=v=>{window.__vibe.push(v);return true};window.AudioContext=window.webkitAudioContext=function(){window.__sound=1};db.rpc=(f,a)=>{
+        if(f==="lwb_task_my_sirens"&&a&&a.p_popup===true)return Promise.resolve({data:window.__quiet?[]:[{id:576,title:"Lower rate asked: SAMPLE COLD DRINKS (STATION ROAD) · LXY-01501",details:"250 ML ORANGE ₹445 → asked ₹442",assigned_by_name:"TEST SALESMAN",siren_count:1}],error:null});
         if(/^lwb_task_/.test(f)){window.__tasks.push([f,a]);return Promise.resolve({data:"DONE",error:null})}
         if(f==="lwb_rate_ask_list")return rpc(f,a).then(r=>({...r,data:[...r.data,{...r.data[0],id:"z9",order_no:"LXY-01777",status:"PENDING"}]}));return rpc(f,a)};
       delete window.LWBSiren;await new Promise(ok=>{const x=document.createElement("script");x.src="task-siren.js?t=1";x.onload=ok;document.head.appendChild(x)});LWBSiren.init({db,user:{id:"u"},role:"manager"})});
     await p.waitForSelector(".lsr");assert.equal(await p.locator('.lsr [data-s="done"]').count(),0);
+    assert.deepEqual(await p.evaluate(()=>[window.__vibe,window.__sound]),[[[250,150,250]],undefined]);   // two vibrations, no sound (1 Jan 2027)
+    assert.doesNotMatch(await p.textContent(".lsr"),/siren|ring/i);
     assert.equal(await p.evaluate(()=>[...document.querySelectorAll(".lsr-btns button")].every(b=>b.scrollWidth<=b.clientWidth+1)),true);
-    if(SHOTS)await p.screenshot({path:SHOTS+"/7-siren-"+name+".png"});
+    if(SHOTS)await p.waitForTimeout(400),await p.screenshot({path:SHOTS+"/7-siren-"+name+".png"});
     await p.click('.lsr [data-s="rate"]');await p.waitForSelector(".rrk [data-ask]");assert.equal(await p.locator(".lsr").count(),0);
     assert.deepEqual(await p.$$eval(".rrk [data-ask]",e=>e.map(x=>x.dataset.ask)),["p501i"]);
     if(SHOTS)await p.screenshot({path:SHOTS+"/8-siren-popup-"+name+".png"});
@@ -73,7 +76,9 @@ for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PH
     assert.equal(await p.evaluate(()=>window.__tasks.some(x=>x[0]==="lwb_task_update")),false);   // the decision closes it in the database
     await p.evaluate(()=>LWBSiren.show({id:577,title:"Lower rate asked: SAMPLE COLD DRINKS (STATION ROAD) · LXY-01501"}));await p.click('.lsr [data-s="rate"]');
     await p.waitForFunction(()=>!document.querySelector(".lsr"));assert.equal((await p.evaluate(()=>window.__tasks.find(x=>x[0]==="lwb_task_update")))[1].p_id,577);
-    await p.evaluate(()=>LWBSiren.show({id:578,title:"Send the truck"}));assert.equal(await p.locator('.lsr [data-s="done"]').count(),1);await p.evaluate(()=>LWBSiren.hide());
+    await p.evaluate(()=>LWBSiren.show({id:578,title:"Send the truck to SAMPLE TRADERS",details:"Party is waiting since morning.",assigned_by_name:"TEST HEAD",assigned_by_role:"Sales Head",siren_count:2}));assert.equal(await p.locator('.lsr [data-s="done"]').count(),1);
+    if(SHOTS){await p.waitForTimeout(400);await p.screenshot({path:SHOTS+"/9-task-popup-"+name+".png"})}
+    await p.click('.lsr [data-s="later"]');assert.equal(await p.locator(".lsr").count(),0);assert.ok(await p.evaluate(()=>window.__tasks.some(x=>x[0]==="lwb_task_siren_seen"&&x[1].p_id===578)));
     await close();assert.deepEqual(errs,[])});
 test("line: Only this PO, Reject, and an error keeps the buttons",opt,async()=>{
   let c=await page();await c.p.check("#itemsBody .ask-do input");await c.p.click("#itemsBody .ask-do .ok");await c.p.waitForFunction(()=>window.__decide.length);assert.equal((await c.p.evaluate(()=>window.__decide))[0].p_keep,false);await c.close();

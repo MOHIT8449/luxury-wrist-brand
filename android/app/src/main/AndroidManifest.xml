@@ -15,7 +15,7 @@
     <!-- Staff location also when the app is closed ("Allow all the time"), and again after a phone restart. -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Urgent task alarm (SirenAlarm / SirenActivity), checked by DriverLocationService. -->
+    <!-- Urgent task popup, no sound (SirenAlarm / SirenActivity), checked by DriverLocationService. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
@@ -37,7 +37,7 @@
             android:resource="@string/asset_statements" />
 
         <service android:name=".DriverLocationService" android:exported="false" android:foregroundServiceType="location" />
-        <!-- Full-screen urgent task alarm over the lock screen. -->
+        <!-- Urgent task popup over the lock screen. -->
         <activity android:name=".SirenActivity" android:exported="false"
             android:showWhenLocked="true" android:turnScreenOn="true"
             android:excludeFromRecents="true" android:launchMode="singleTop"

@@ -71,3 +71,23 @@ test('everyone else keeps the siren as before', async()=>{
   await as('sales');const r=await call('select id from lwb_task_my_sirens()');
   assert.deepEqual(r.map(x=>Number(x.id)),[u]);
 });
+
+test('1 Jan 2027: old app list is empty for everyone, the popup list has the task, Admin none, texts without siren', async()=>{
+  const sql=await read('lwb_task_popup_setup.sql');await db.exec(sql);await db.exec(sql); // safe to run again
+  const [u]=await give('admin',['sales'],{priority:'URGENT'});
+  await db.query('update lwb_tasks set siren_next_at=$2 where id=$1',[u,await ist(10)]);
+  assert.ok(await tick(await ist(10))>=1);
+  await db.query('update lwb_tasks set siren_last_at=now() where id=$1',[u]);
+  await as('sales');
+  assert.equal((await call('select count(*)::int n from lwb_task_my_sirens()'))[0].n,0);
+  const mine=async()=>(await call('select id from lwb_task_my_sirens(p_popup=>true)')).map(r=>Number(r.id));
+  assert.ok((await mine()).includes(u));
+  await as('head');assert.ok(!(await mine()).includes(u));
+  await as('admin');assert.deepEqual(await mine(),[]);
+  await as('sales');await call('select lwb_task_siren_seen($1)',[u]);assert.ok(!(await mine()).includes(u)); // Later
+  const n=(await db.query("select title,message from erp_notifications where message like $1 order by id desc limit 1",['TSK-'+u+' %'])).rows[0];
+  assert.match(n.title,/^Urgent task · reminder 1: /);assert.doesNotMatch(n.title+n.message,/siren|🚨/i);
+  assert.equal(await tick(await ist(10)),0); // still every 20 minutes
+  await as('admin');await call('select lwb_task_siren_set($1,false)',[u]);
+  assert.equal((await db.query('select body from lwb_task_updates where task_id=$1 order by id desc limit 1',[u])).rows[0].body,'Reminder popup turned off');
+});
