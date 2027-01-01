@@ -7,7 +7,7 @@ import {returnsFx} from '../driver-office-ui/fixtures.mjs';
 const {chromium} = createRequire(import.meta.url)('playwright'), dir = process.argv[2], srv = await serve(REPO), b = await chromium.launch();
 const line = (sku, per, o) => ({sku_name: sku, per, good: 0, damage: 0, gasless: 0, leak: 0, expiry: 0, ...o}), at = '2026-12-19T05:40:00Z', later = '2026-12-19T06:05:00.123456+00:00';
 const base = {return_no: 'GR-0037', party: 'SAMPLE TRADERS (OLD CITY)', po_no: 'PO-1041', status: 'WAITING', salesman: 'TEST SALESMAN', count_by: 'TEST GODOWN', count_at: at};
-const L1 = [line('MAAZA 600 ML', 24, {expiry: 528}), line('THUMS UP 250 ML', 24, {leak: 11}), line('SODA 750 ML', 12, {leak: 2})];
+const L1 = [line('MAAZA 600 ML', 24, {expiry: 528, dates: [{k: 'expiry', pcs: 240, on: '2026-12-15'}]}), line('THUMS UP 250 ML', 24, {leak: 11}), line('SODA 750 ML', 12, {leak: 2})];
 const list = who => [{...base, id: 'g1', lines: L1, seen: at, can_edit: who !== 'manager', can_cancel: true, can_verify: who !== 'warehouse'},
   {...base, id: 'g2', return_no: 'GR-0036', party: 'SAMPLE COLD DRINKS', lines: [line('MAAZA 600 ML', 24, {good: 240})], seen: later, edit_at: later, edit_by: 'TEST GODOWN', edit_prev: [line('MAAZA 600 ML', 24, {good: 288})], can_edit: who !== 'manager', can_cancel: true, can_verify: who !== 'warehouse'},
   {...base, id: 'g3', return_no: 'GR-0035', status: 'VERIFIED', lines: [line('SODA 750 ML', 12, {good: 12})], verify_by: 'TEST HEAD', verify_at: later, can_edit: false, can_cancel: false, can_verify: false}];
@@ -22,8 +22,8 @@ try {
     assert.match(await p.innerText('#list'), /Changed by TEST GODOWN[\s\S]*Before: MAAZA 600 ML Good 12 CS/);
     if (who === 'warehouse') {
       await shot('1-list'); await edits.first().click(); assert.match(await p.innerText('#rcvTitle'), /Edit return · GR-0037/); assert.equal(await p.innerText('#rcvOk'), '✓ Save changes');
-      assert.deepEqual(await p.locator('.nb-why').evaluateAll(x => x.map(y => y.value)), ['expiry', 'leak', 'leak']); await p.getByLabel('Cases').first().fill('20'); await shot('2-edit'); await fit();
-      await p.click('#rcvOk'); await p.waitForTimeout(400); const [c] = await calls('lwb_gate_return_add'); assert.deepEqual([c.p.id, c.p.seen, c.p.lines[0].exp_cs], ['g1', at, 20]); assert.match(await p.innerText('#message'), /GR-0037 changed/);
+      assert.deepEqual(await p.locator('.nb-why').evaluateAll(x => x.map(y => y.value)), ['expiry', 'expiry', 'leak', 'leak']); assert.deepEqual(await p.locator('.nb-on input').evaluateAll(x => x.map(y => y.value)), ['2026-12-15', '', '', '']); await p.locator('.nb-on input').nth(1).fill('2026-12-20'); await p.getByLabel('Cases').first().fill('20'); await shot('2-edit'); await fit();
+      await p.click('#rcvOk'); await p.waitForTimeout(400); const [c] = await calls('lwb_gate_return_add'); assert.deepEqual([c.p.id, c.p.seen, c.p.lines[0].exp_cs], ['g1', at, 32]); assert.deepEqual(c.p.lines[0].dates, [{k: 'exp', cs: 20, pcs: 0, on: '2026-12-15'}, {k: 'exp', cs: 12, pcs: 0, on: '2026-12-20'}]); assert.match(await p.innerText('#message'), /GR-0037 changed/);
     } else { if (who === 'manager') await shot('3-sales-head'); else await shot('4-admin'); }
     if (who === 'manager') {
       await p.getByRole('button', {name: /Verify & add to stock/}).nth(1).click(); await p.waitForTimeout(400);
