@@ -120,7 +120,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "lwb_dial_find"
    ]
   },
@@ -250,7 +250,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "lwb_dial_find"
    ]
   },
@@ -372,7 +372,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "lwb_dial_find"
     ]
    },
@@ -485,7 +485,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "lwb_dial_find"
     ]
    },
@@ -599,7 +599,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "lwb_dial_find"
     ]
    },
@@ -722,7 +722,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "lwb_dial_find"
     ]
    }
@@ -846,7 +846,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "lwb_dial_find"
     ]
    },
@@ -961,7 +961,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "lwb_dial_find"
     ]
    },
@@ -1071,7 +1071,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "lwb_dial_find"
     ]
    }
@@ -1193,7 +1193,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "lwb_dial_find"
     ]
    },
@@ -1306,7 +1306,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "lwb_dial_find"
     ]
    }
@@ -1437,7 +1437,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "lwb_dial_find"
    ]
   },
@@ -1565,7 +1565,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}",
     "lwb_dial_find"
    ]
@@ -1777,7 +1777,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_pay_hide_state\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
    ]
   },
   "blocked": [
@@ -1852,7 +1852,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
    ]
   },
   "blocked": [
@@ -1932,7 +1932,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
    ]
   },
   "blocked": [
@@ -2041,7 +2041,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
     ]
    },
    "OUTSTANDING": {
@@ -2142,7 +2142,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
     ]
    },
    "VERIFIED": {
@@ -2243,7 +2243,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
     ]
    }
   },
@@ -2352,7 +2352,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
    ]
   },
   "blocked": [
@@ -2518,7 +2518,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "lwb_dial_find"
    ]
   },
@@ -2648,7 +2648,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "lwb_dial_find"
    ]
   },
@@ -2778,7 +2778,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "lwb_dial_find"
    ]
   },
@@ -2917,7 +2917,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "lwb_dial_find"
    ]
   },
@@ -3097,7 +3097,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "lwb_dial_find"
     ]
    }
@@ -3277,7 +3277,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "lwb_dial_find"
     ]
    }
@@ -3410,7 +3410,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "lwb_dial_find"
     ]
    }
@@ -3559,7 +3559,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "lwb_dial_find"
     ]
    }
@@ -3731,7 +3731,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
    ]
   },
@@ -3902,7 +3902,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
    ]
   },
@@ -4067,7 +4067,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
     ]
    },
@@ -4224,7 +4224,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
     ]
    },
@@ -4386,7 +4386,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
     ]
    },
@@ -4550,7 +4550,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
     ]
    }
@@ -4719,7 +4719,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
     ]
    },
@@ -4876,7 +4876,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
     ]
    },
@@ -5036,7 +5036,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
     ]
    }
@@ -5204,7 +5204,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
    ]
   },
@@ -5375,7 +5375,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
    ]
   },
@@ -5536,7 +5536,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
     ]
    },
    "APPROVED": {
@@ -5688,7 +5688,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
     ]
    },
    "VERIFY": {
@@ -5845,7 +5845,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
     ]
    }
   },
@@ -6021,7 +6021,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
     ]
    },
    "APPROVED": {
@@ -6183,7 +6183,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
     ]
    },
    "VERIFY": {
@@ -6350,7 +6350,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
     ]
    }
   },
@@ -6629,7 +6629,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
    ]
   },
   "blocked": [
@@ -6782,7 +6782,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_profit_landing\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
    ]
   },
   "blocked": [
@@ -6915,7 +6915,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
     ]
    },
@@ -7041,7 +7041,7 @@
      "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
      "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+     "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
      "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
     ]
    }
@@ -7180,7 +7180,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
    ]
   },
@@ -7337,7 +7337,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
    ]
   },
@@ -7580,7 +7580,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
    ]
   },
@@ -7823,7 +7823,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
    ]
   },
@@ -8003,7 +8003,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
    ]
   },
@@ -8244,7 +8244,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
    ]
   },
@@ -8413,7 +8413,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_new_pending\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}",
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}",
     "{\"type\":\"rpc\",\"name\":\"lwb_trip_rent_due\"}"
    ]
   },
@@ -8690,7 +8690,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
    ]
   },
   "blocked": [
@@ -8923,7 +8923,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
    ],
    "form": "✓Sent for verifyOLD PARTY & COGoods return GR-0002: Sales Head or the party's salesman verifies."
   },
@@ -9157,7 +9157,7 @@
     "{\"type\":\"rpc\",\"name\":\"lwb_punch_status\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_push_public_config\"}",
     "{\"type\":\"rpc\",\"name\":\"lwb_sku_aliases\"}",
-    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\"}"
+    "{\"type\":\"rpc\",\"name\":\"lwb_task_my_sirens\",\"params\":{\"p_popup\":true}}"
    ],
    "form": "A photo did not go: File not found."
   },

@@ -1,8 +1,10 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 369, "date": "2027-01-01", "roles": ["admin", "manager", "warehouse", "accounts", "cashier"], "page": "inventory.html",
+    {"id": 370, "date": "2027-01-01", "roles": ["admin", "manager", "warehouse", "accounts", "cashier"], "page": "inventory.html",
      "en": {"t": "Stock and purchase pages in the new design", "d": "Inventory, Stock Transfer, Purchase List and Purchase Claims: on a phone the tabs are one filter button and the counters are one card (swipe it). Purchase List shows all 5 counters and Claims shows every button. Line icons in place of emoji on all stock pages."}},
+    {"id": 369, "date": "2027-01-01", "roles": ["manager", "accounts", "sales", "warehouse", "transport"], "page": "tasks.html",
+     "en": {"t": "No more siren: a popup and two vibrations", "d": "Urgent tasks and lower rate requests no longer ring a siren for anyone. A popup shows on the screen with Done or Approve / Reject, Later and Open, and the phone vibrates twice. It still comes every 20 minutes, 9 AM to 8 PM, until done."}},
     {"id": 368, "date": "2027-01-01", "roles": ["*"], "page": "login.html",
      "en": {"t": "Login page: a human check above Sign In", "d": "A small Cloudflare check now shows above Sign In. Most people do nothing. If it asks, tick \"Verify you are human\" and tap Sign In. OTP, MPIN and the Android app login are as before."}},
     {"id": 367, "date": "2027-01-01", "roles": ["admin", "manager"], "page": "listings.html",
