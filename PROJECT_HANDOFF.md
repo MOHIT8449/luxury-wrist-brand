@@ -2,6 +2,11 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Out for delivery: vehicle box removed (Mohit, 30 Dec 2026)
+PO / Sales > Out: the whole "Out for delivery · n / n vehicles" box is gone (heading, Refresh GPS, vehicle cards, one-minute GPS refresh). `out-fleet.js` and
+`tests/out-fleet` are deleted, so the page makes no GPS calls for the list. Each PO row still shows its vehicle, driver and Out time. Unchanged: the small map inside a
+single PO (`po-live-map.js`), Live Tracking, Vehicle GPS and GPS recording from driver phones. Test: `tests/out-no-vehicle-box`.
+
 ## Inventory: Party-wise returns (1 Jan 2027)
 
 - Mohit: wants returns party-wise on the Damage & Leakage tab. Button there (also in Actions, `inventory.html?tab=ret`): one line per party with Damage / Leakage / Gasless / Expiry / Total bad / Good in cases; tap = its items. **Item-wise** switch: one line per item, tap = its parties (Mohit, same day). Dates and brand = top bar. Excel: the list, the two levels together, and every return.

@@ -1,6 +1,6 @@
-#fleetBoard,#outFleet{background:white;color:#0e243e;border:1px solid #d0dae6;border-radius:14px;padding:10px;margin:10px 0;min-width:0;max-width:100%;box-sizing:border-box;font:13px/1.45 system-ui;overflow-wrap:anywhere}
-#fleetBoard :is(button,select),#outFleet button{font:600 12px/1.4 system-ui;border:1px solid #ccd7e4;background:white;color:#143257;border-radius:9px;min-height:36px;padding:6px;cursor:pointer;min-width:0;max-width:100%;white-space:normal;width:auto;margin:0}
-#fleetBoard button.on,#outFleet button.on{background:#0e2540;color:white;border-bottom:3px solid #ff6a13}
+#fleetBoard{background:white;color:#0e243e;border:1px solid #d0dae6;border-radius:14px;padding:10px;margin:10px 0;min-width:0;max-width:100%;box-sizing:border-box;font:13px/1.45 system-ui;overflow-wrap:anywhere}
+#fleetBoard :is(button,select){font:600 12px/1.4 system-ui;border:1px solid #ccd7e4;background:white;color:#143257;border-radius:9px;min-height:36px;padding:6px;cursor:pointer;min-width:0;max-width:100%;white-space:normal;width:auto;margin:0}
+#fleetBoard button.on{background:#0e2540;color:white;border-bottom:3px solid #ff6a13}
 .fbLine,.fbTabs,.fbCells{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin:6px 0}
 .fbTabs button,.fbCells>*{flex:1}
 .fbCells>*{background:#eff3f7;padding:8px;border-radius:10px;min-width:75px;text-align:center}
@@ -11,11 +11,6 @@
 .fbYard span{grid-column:1/5;align-self:center}
 .fbYard button:last-child{grid-column:5/7;border-right:6px solid #143359}
 #fleetBoard .fbGold{background:#f3cb71;color:#182433}
-#outFleet .fbPins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:5px;margin-top:6px;max-height:225px;overflow:auto}
-#outFleet .fbPins button{text-align:left}
-#outFleet .fbPins small{display:block;font-size:11px;color:inherit}
-#outFleet .fbInfo{flex:1;min-width:0}#outFleet .fbInfo span,#outFleet .fbNote{color:#506278;font-size:12px}#outFleet .fbNote{display:block;margin-top:5px;font-size:11px}#outFleet .fbLine{margin:0;flex-wrap:nowrap}#outFleet .fbLine button{flex:none;white-space:nowrap}
-#outFleet .fbDetail{margin-top:6px;padding:6px 12px 8px;background:#0e243f;color:white;border-radius:12px;border-top:3px solid #ff6a13;max-height:180px;overflow:auto}
 @media(min-width:900px){#fleetBoard{max-width:none;margin:12px 0;padding:12px 18px}} /* fit to page: full width (was a 940-1180px centred box) */
 #fleetBoard details{background:#fff6db;border-radius:8px;padding:6px 9px;margin:6px 0;color:#b84300;font-size:12px}
 #fleetBoard summary{cursor:pointer;font-weight:650}
