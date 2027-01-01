@@ -1,8 +1,11 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 366, "date": "2026-12-31", "roles": ["admin", "accounts", "cashier"], "page": "party-billing.html",
+    {"id": 367, "date": "2027-01-01", "roles": ["admin", "accounts", "cashier"], "page": "party-billing.html",
      "en": {"t": "Rajnigandha: full bill in Make bill", "d": "In Bills to make, Make bill on a Rajnigandha PO shows every SKU with its quantity and amount, and the full bill total, ready to enter in Tally. Invoice no. and amount are entered as before."}},
+    {"id": 366, "date": "2027-01-01", "roles": ["*"], "page": "party-billing.html",
+     "en": {"t": "Accounts opens Accounts, not the Login page",
+            "d": "On a phone, tapping Accounts could open the Login page and then the Dashboard. Now the page you tap opens. With weak internet the ERP tries again and does not log you out."}},
     {"id": 365, "date": "2026-12-31", "roles": ["admin", "manager", "sales"], "page": "listings.html",
      "en": {"t": "Rates by party grade only",
             "d": "Every order gets the rate of the party's own grade, whatever the weight. List rate, Self pickup and Below 3 ton rates are removed. A new grade rate ends older own rates of that pack. A party without a grade gets no Coca-Cola rate: Admin / Sales Head get a task. New rate list task on the 1st of each month."}},
