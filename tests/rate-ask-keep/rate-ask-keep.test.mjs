@@ -78,7 +78,9 @@ for(const [name,opts] of [["web",{viewport:{width:1366,height:800}}],["phone",PH
     await p.waitForFunction(()=>!document.querySelector(".lsr"));assert.equal((await p.evaluate(()=>window.__tasks.find(x=>x[0]==="lwb_task_update")))[1].p_id,577);
     await p.evaluate(()=>LWBSiren.show({id:578,title:"Send the truck to SAMPLE TRADERS",details:"Party is waiting since morning.",assigned_by_name:"TEST HEAD",assigned_by_role:"Sales Head",siren_count:2}));assert.equal(await p.locator('.lsr [data-s="done"]').count(),1);
     if(SHOTS){await p.waitForTimeout(400);await p.screenshot({path:SHOTS+"/9-task-popup-"+name+".png"})}
-    await p.click('.lsr [data-s="later"]');assert.equal(await p.locator(".lsr").count(),0);assert.ok(await p.evaluate(()=>window.__tasks.some(x=>x[0]==="lwb_task_siren_seen"&&x[1].p_id===578)));
+    await p.evaluate(()=>{window.__quiet=0;LWBSiren.hide();return LWBSiren.show({id:576,title:"Send the truck"})});await p.evaluate(()=>LWBSiren.check());assert.equal(await p.locator(".lsr").count(),1);   // still waiting: stays
+    await p.evaluate(()=>{window.__quiet=1;return LWBSiren.check()});assert.equal(await p.locator(".lsr").count(),0);   // handled on another screen: closes by itself
+    await p.evaluate(()=>LWBSiren.show({id:578,title:"Send the truck"}));await p.click('.lsr [data-s="later"]');assert.equal(await p.locator(".lsr").count(),0);assert.ok(await p.evaluate(()=>window.__tasks.some(x=>x[0]==="lwb_task_siren_seen"&&x[1].p_id===578)));
     await close();assert.deepEqual(errs,[])});
 test("line: Only this PO, Reject, and an error keeps the buttons",opt,async()=>{
   let c=await page();await c.p.check("#itemsBody .ask-do input");await c.p.click("#itemsBody .ask-do .ok");await c.p.waitForFunction(()=>window.__decide.length);assert.equal((await c.p.evaluate(()=>window.__decide))[0].p_keep,false);await c.close();

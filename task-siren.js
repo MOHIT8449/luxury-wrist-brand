@@ -94,9 +94,13 @@
 
   // ---------- Check for my reminders ----------
   async function check(){
-    if(!db||box||document.hidden)return;
+    if(!db||document.hidden)return;
+    const open=cur;
     const r=await db.rpc("lwb_task_my_sirens",{p_popup:true});
-    if(r.error||box)return;
+    if(r.error)return;
+    // Done / decided / Later on another screen while this popup is open: it closes by itself.
+    if(open&&cur===open&&!(r.data||[]).some(x=>String(x.id)===String(open.id))){hide();toast("TSK-"+open.id+" was already handled.")}
+    if(box)return;
     const t=(r.data||[]).find(x=>!skip.has(x.id+"@"+x.siren_count));
     if(t){skip.add(t.id+"@"+t.siren_count);show(t)}
   }
