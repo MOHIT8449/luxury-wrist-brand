@@ -11,7 +11,7 @@
   <script src="erp-shell.js?v=20261219od"></script>
   <script src="master-popup.js"></script>
   <script src="sales-common.js"></script>
-  <script src="task-center.js?v=20261222tb"></script>
+  <script src="task-center.js?v=20270101p"></script>
   <script src="task-board.js?v=20261231a"></script>
   <style>
     .tk-new{height:44px;font-size:15px}
@@ -193,7 +193,7 @@
           <label class="lb" for="f_due">Due date *</label><input type="date" id="f_due" required>
           <div class="tk-due" id="dueChips"></div>
         </div>
-        <div><label class="tk-urgent"><input type="checkbox" id="f_urgent"><span>🚨 Urgent<small>Siren + 📳 vibration on the phone every 20 min (9 AM - 8 PM) till done</small></span></label></div>
+        <div><label class="tk-urgent"><input type="checkbox" id="f_urgent"><span>Urgent<small>Popup + 2 vibrations on the phone every 20 min (9 AM - 8 PM) till done</small></span></label></div>
         <div><label class="lb">Repeat</label><div class="tk-opt" id="f_rep"><button type="button" class="tk-chip on" data-rep="ONCE">Once</button><button type="button" class="tk-chip" data-rep="DAILY">Daily</button><button type="button" class="tk-chip" data-rep="WEEKLY">Weekly</button></div></div>
         <div><label class="lb">Proof needed to close</label><div class="tk-opt" id="f_proof"><button type="button" class="tk-chip on" data-proof="NONE">None</button><button type="button" class="tk-chip" data-proof="NOTE">💬 Note</button><button type="button" class="tk-chip" data-proof="PHOTO">📷 Photo</button></div></div>
         <div><label class="lb" for="f_link">About (party / PO / vehicle)</label><input type="text" id="f_link" maxlength="150" placeholder="e.g. Om Sai Traders, LXY00731, GJ05 AB 1123"></div>
@@ -254,8 +254,8 @@
       if(d===-1)return '<span class="erp-badge blue">Due tomorrow</span>';
       return '<span class="erp-badge">Due '+esc(LWBDate.d(x.due_date))+"</span>";
     }
-    // 🚨 Urgent task siren (lwb_task_siren_setup.sql): rings every 20 min till done.
-    const sirenBadge=x=>!pending(x)||(!x.siren&&!(x.siren_count>0))?"":x.siren?'<span class="tk-siren" title="Siren rings every 20 min (9 AM - 8 PM) till done">🚨 Siren'+(x.siren_count?" · rang "+x.siren_count+"×":"")+"</span>":'<span class="tk-siren off">🔕 Siren off</span>';
+    // Urgent task reminder popup (lwb_task_siren_setup.sql, no siren since lwb_task_popup_setup.sql): every 20 min till done.
+    const sirenBadge=x=>!pending(x)||(!x.siren&&!(x.siren_count>0))?"":x.siren?'<span class="tk-siren" title="Reminder popup every 20 min (9 AM - 8 PM) till done">Reminder'+(x.siren_count?" · "+x.siren_count+"×":"")+"</span>":'<span class="tk-siren off">Reminder off</span>';
     const STATE={OPEN:["To do",""],IN_PROGRESS:["Started","blue"],DONE:["Done","green"],CANCELLED:["Cancelled",""]};
 
     // ---------- Give a task ----------
@@ -279,7 +279,7 @@
       const n=picked.size,names=people.filter(p=>picked.has(p.id)).map(p=>p.name);
       el("selCount").textContent=n?n+" selected: "+names.slice(0,6).join(", ")+(n>6?" +"+(n-6)+" more":""):"Nobody selected";
       const up=people.filter(p=>picked.has(p.id)&&p.kind==="REQUEST").length;
-      if(up)el("selCount").textContent+=" · ⬆ "+up+" as Request (Normal, no siren)";
+      if(up)el("selCount").textContent+=" · ⬆ "+up+" as Request (Normal, no reminder popup)";
       el("send").textContent=n>1?"Give Task to "+n+" people":"Give Task";
     }
     async function loadPeople(){
@@ -569,7 +569,7 @@
       if(giver(x)){
         if(pending(x)){
           h+='<input type="date" id="d'+x.id+'" value="'+esc(x.due_date)+'" min="'+today()+'" aria-label="New due date">'+B("DUE","Change due date",1)+B("CANCELLED","Cancel task",1);
-          if("siren" in x)h+=x.siren?B("SIREN_OFF","🔕 Siren off",1):B("SIREN_ON","🚨 Siren on",1);
+          if("siren" in x)h+=x.siren?B("SIREN_OFF","Reminder off",1):B("SIREN_ON","Reminder on",1);
         }else h+=B("OPEN","↺ Open again",1);
       }
       return h+"</div></div></div>";
@@ -695,8 +695,8 @@
       let status=a,due=null;
       if(a==="SIREN_ON"||a==="SIREN_OFF"){
         b.disabled=true;const r=await client.rpc("lwb_task_siren_set",{p_id:id,p_on:a==="SIREN_ON"});b.disabled=false;
-        if(r.error){await alert("Could not change the siren: "+(/lwb_task_siren/.test(r.error.message)?"Run lwb_task_siren_setup.sql in Supabase first.":r.error.message));return}
-        ERPShell.toast(a==="SIREN_ON"?"🚨 Siren on: rings every 20 min till done.":"🔕 Siren off for TSK-"+id+".");await load();return}
+        if(r.error){await alert("Could not change the reminder: "+(/lwb_task_siren/.test(r.error.message)?"Run lwb_task_siren_setup.sql in Supabase first.":r.error.message));return}
+        ERPShell.toast(a==="SIREN_ON"?"Reminder on: popup every 20 min till done.":"Reminder off for TSK-"+id+".");await load();return}
       if(a==="PASS"){passOpen=id;passPick.clear();if(!people.length)loadPeople().then(render);render();return}
       if(a==="NOTE"){status=null;if(!note){await alert("Please write a note.");box&&box.focus();return}}
       if(a==="DUE"){status=null;due=el("d"+id).value;if(!due||due===x.due_date){await alert("Please pick a new due date.");return}}
@@ -771,9 +771,9 @@
       el("who").textContent=roleName(me.realRole);
       el("sub").textContent=rank===1?"Give a task to anyone. You see every task and its progress; the person gets a 🔔 at once."
         :rank<5?"Give a task to your level or below. You see your own tasks and those of your team.":"Your tasks with due date. Mark them done; the giver gets a 🔔. You can also give a task to your own level.";
-      el("chainNote").textContent="Admin › Sales Head › Godown Manager › Accounts › Salesman / Driver / Transport. You give a task to your level, below, or your team in the tree. To a senior or Admin it goes as ⬆ Request (Normal, no siren).";
+      el("chainNote").textContent="Admin › Sales Head › Godown Manager › Accounts › Salesman / Driver / Transport. You give a task to your level, below, or your team in the tree. To a senior or Admin it goes as ⬆ Request (Normal, no reminder popup).";
       const qs=new URLSearchParams(location.search),qid=Number(qs.get("id")||qs.get("siren"));
-      // 🔕 Admin hears no siren (Mohit 9 Dec 2026), so the Admin siren demo button stays hidden.
+      // Admin gets no reminder popup (Mohit 9 Dec 2026).
       document.addEventListener("lwb:task-changed",()=>load());
       if(qs.get("tab")==="ALL"&&me.realRole==="admin")tab="ALL";
       document.addEventListener("click",e=>{
