@@ -7,39 +7,36 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
-import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * 🚨 Urgent task alarm (Mohit, 22 Nov 2026; lwb_task_siren_setup.sql + lwb_task_siren_native_setup.sql).
- * The server rings an URGENT task every 20 min (9 AM - 8 PM) until it is Done. The app's background
- * service calls poll() every minute; a new ring shows an alarm notification on the phone's ALARM sound
- * (rings in Silent mode, repeats until touched) that opens SirenActivity full screen over the lock screen.
+ * Urgent task popup (Mohit, 22 Nov 2026; no siren since 1 Jan 2027, lwb_task_popup_setup.sql).
+ * The server reminds of an URGENT task every 20 min (9 AM - 8 PM) until it is Done. The app's background
+ * service calls poll() every minute; a new reminder shows a notification WITHOUT sound, with two short
+ * vibrations (felt on Silent too), that opens SirenActivity over the lock screen.
  */
 final class SirenAlarm {
-    static final String CHANNEL="task-siren-alarm";
+    // A channel's sound cannot be changed once it is on a phone: new id, and the old siren channel is deleted.
+    static final String CHANNEL="task-popup",OLD_CHANNEL="task-siren-alarm";
     static final int NOTE=408;
-    static final long[] VIBE={0,1000,200,1000,200,1000,200,300,150,300,150,300,600};
+    static final long[] VIBE={0,250,150,250};
     private static long lastPoll=0;
-
-    static Uri sound(Context c){ return Uri.parse("android.resource://"+c.getPackageName()+"/"+R.raw.task_siren); }
-    static AudioAttributes alarmAudio(){
-        return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
-    }
 
     static void channel(Context c){
         if(Build.VERSION.SDK_INT<26)return;
         NotificationManager nm=c.getSystemService(NotificationManager.class);
+        nm.deleteNotificationChannel(OLD_CHANNEL);
         if(nm.getNotificationChannel(CHANNEL)!=null)return;
-        NotificationChannel ch=new NotificationChannel(CHANNEL,"Urgent task alarm",NotificationManager.IMPORTANCE_HIGH);
-        ch.setDescription("Siren + vibration for URGENT tasks, every 20 min till done (9 AM - 8 PM).");
-        ch.setSound(sound(c),alarmAudio());
+        NotificationChannel ch=new NotificationChannel(CHANNEL,"Urgent task popup",NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription("Popup and two vibrations for urgent tasks, every 20 min till done (9 AM - 8 PM). No sound.");
+        // No sound; the alarm usage stays so the vibration is felt when the phone is on Silent.
+        ch.setSound(null,new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
         ch.enableVibration(true);ch.setVibrationPattern(VIBE);
-        ch.setBypassDnd(true);ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(ch);
     }
 
@@ -50,7 +47,7 @@ final class SirenAlarm {
             if(lastPoll!=0&&now-lastPoll<55000)return;
             lastPoll=now;
         }
-        String raw=api.rpcRaw("lwb_task_my_sirens",new JSONObject());
+        String raw=api.rpcRaw("lwb_task_my_sirens",new JSONObject().put("p_popup",true));
         if(raw==null||!raw.startsWith("["))return;
         JSONArray list=new JSONArray(raw);
         for(int i=0;i<list.length();i++){
@@ -59,7 +56,7 @@ final class SirenAlarm {
             if(rang(c,key))continue;
             remember(c,key);
             ring(c,t);
-            return; // one alarm at a time; the next one comes on the next minute
+            return; // one popup at a time; the next one comes on the next minute
         }
     }
 
@@ -87,14 +84,14 @@ final class SirenAlarm {
         PendingIntent full=PendingIntent.getActivity(c,(int)(t.optLong("id")%100000),screen(c,t),
             PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL):new Notification.Builder(c);
-        b.setSmallIcon(R.drawable.ic_notification).setContentTitle("🚨 URGENT task")
+        b.setSmallIcon(R.drawable.ic_notification).setContentTitle("Urgent task")
             .setContentText(t.optString("title")).setStyle(new Notification.BigTextStyle().bigText(t.optString("title")+"\nFrom "+t.optString("assigned_by_name","Admin")+" · tap to open"))
             .setCategory(Notification.CATEGORY_ALARM).setPriority(Notification.PRIORITY_MAX)
             .setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(full).setFullScreenIntent(full,true)
             .setAutoCancel(true);
-        if(Build.VERSION.SDK_INT<26){b.setSound(sound(c),android.media.AudioManager.STREAM_ALARM);b.setVibrate(VIBE);}
-        Notification n=b.build();
-        n.flags|=Notification.FLAG_INSISTENT; // sound repeats until the person touches it
-        c.getSystemService(NotificationManager.class).notify(NOTE,n);
+        if(Build.VERSION.SDK_INT<26)b.setVibrate(VIBE);
+        NotificationManager nm=c.getSystemService(NotificationManager.class);
+        nm.cancel(NOTE); // a reminder still on the phone: the new one vibrates again
+        nm.notify(NOTE,b.build());
     }
 }
