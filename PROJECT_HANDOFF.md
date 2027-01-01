@@ -3,6 +3,15 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## CAPTCHA on the website login, step 1 (1 Jan 2027)
+
+- Mohit: put a CAPTCHA on the website login. `LWBCaptcha.mount(box)` in `lwb-captcha.js` (same Turnstile widget as order.html) shows the check above Sign In on `login.html`. It starts when the form is seen, so a browser already signed in does not load it.
+- The token goes to Supabase as `captchaToken`. Supabase checks it only when its own CAPTCHA setting is on. **That setting is OFF and must stay OFF for now:** the Android app signs in with the password itself (`TrackingApi.login`) and sends no token, so every installed app would be refused.
+- So today this is a check on the page only; a script that calls the login API directly is not stopped by it. That is still held by the wrong-try limits of the mobile login, Supabase's own limits and the OTP.
+- Cloudflare asks for a tick = no login call before the tick. Cloudflare not reachable or in error = login works without a token, so staff are never locked out.
+- Step 2 (not done): the app sends a token too, "Send Code" by email sends one (`resetPasswordForEmail`), all phones have that app version, then the Supabase setting goes on.
+- Tests: `tests/login-captcha`.
+
 ## All Listings: pencil looked dead (1 Jan 2027)
 
 - Mohit: the pencil does not open. Log of that minute: the popup's data took about 4 s; the screenshot at 12:25:23 is inside that wait and shows nothing.

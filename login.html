@@ -9,7 +9,7 @@
 
   <script src="vendor/supabase-js-2.119.0.js"></script>
   <script src="quick-unlock.js?v=20261121b"></script>
-  <script src="lwb-captcha.js?v=20261219c"></script>
+  <script src="lwb-captcha.js?v=20270101l"></script>
   <script src="erp-maintenance.js" defer></script>
   <script src="lwb-punch.js?v=20261218pl" defer></script>
 
@@ -215,6 +215,9 @@
     #waForm #waResend{color:#b84300;font-size:13px;text-decoration:underline;text-underline-offset:3px}
     #waForm #waResend:disabled{color:#4e6076;opacity:1;text-decoration:none}
     .wa-options{text-align:center;border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+    /* CAPTCHA above Sign In (lwb-captcha.js): room kept, so the button does not jump. */
+    #loginCapBox{min-height:65px;margin:0 0 16px}
+    #loginCapBox[hidden]{display:none}
   </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
@@ -273,6 +276,7 @@
     <label for="password">Password</label>
     <input type="password" id="password" placeholder="Enter your password"
       autocomplete="current-password" required>
+    <div id="loginCapBox" data-action="login"></div>
     <button type="submit" id="loginButton">Sign In</button>
     <button type="button" class="secondary" id="useMpin" hidden>Login with MPIN</button>
     <button type="button" class="link-btn" id="forgotLink">Forgot password?</button>
@@ -922,6 +926,7 @@ function cameFrom(){
 }
 // Email signs in directly. A mobile number is turned into its login email by
 // the database, which answers only when the password is correct.
+const loginCap=LWBCaptcha.mount(el("loginCapBox"));
 el("loginForm").addEventListener("submit",async event=>{
   event.preventDefault();
   if(busy)return;
@@ -938,6 +943,8 @@ el("loginForm").addEventListener("submit",async event=>{
   loginError("");
   setBusy(true);showMessage("");
   try{
+    const cap=await loginCap.take();
+    if(cap.need)throw Error("Please tick the \"Verify you are human\" box, then tap Sign In.");
     let email=userMail||login;
     if(mobile){
       const {data,error}=await client.rpc("lwb_login_email",{p_login:mobile,p_password:password});
@@ -945,11 +952,11 @@ el("loginForm").addEventListener("submit",async event=>{
       if(!data)throw Error("Invalid Mobile Number or Password.");
       email=data;
     }
-    const {data,error}=await client.auth.signInWithPassword({email,password});
+    const {data,error}=await client.auth.signInWithPassword({email,password,options:cap.token?{captchaToken:cap.token}:{}});
     if(error)throw Error(isEmail?"Invalid Email or Password.":userMail?"Invalid User name or Password.":"Invalid Mobile Number or Password.");
     await finishAuthorizedLogin(data.user);
   }catch(e){showMessage(e.message,true);}
-  finally{setBusy(false);}
+  finally{setBusy(false);loginCap.again();}
 });
 el("otpForm").addEventListener("submit",async event=>{
   event.preventDefault();
