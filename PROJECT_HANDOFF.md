@@ -2,6 +2,18 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Rates by party grade only (31 Dec 2026)
+
+- Mohit: rates go by grade only, from 1 Jan 2027. The old rules (Shree Jagdish Traders, Self pickup, Below 3 ton) are off in `lwb_rate_slabs` and gone from the rates popup, its history, the side panel and New PO. The base row is without a weight. Nothing is deleted; `lwb_grade_rates_only_setup.sql` says how to undo it.
+- **Own grade on every order:** the weight / transport / pallet conditions of the grades are cleared, so New PO, `lwb_rate_grade_pick` (website / WhatsApp orders) and Party rate all give the party's own grade.
+- **A grade rate changes:** `lwb_party_offer_follow_grade` ends the running own rates (`lwb_party_rate_offer_lines.ended_at`) of the parties of that grade for that pack, fixed ones too. An offer with no line left is cancelled with "Ended: new grade rate". An own rate given after the change is used as before. "Given rates" shows "(ended)". The file itself ends no rate.
+- **Party without a grade:** no Coca-Cola rate in New PO (box empty and locked, PO not saved) and none on the website / WhatsApp order page. Admin and each Sales Head get one task `PARTY_GRADE_NEED` listing the parties (Coca-Cola brand, a Coca-Cola order in 60 days, or asked from New PO) and pick the grade inside it (`lwb_party_grade_need`, `lwb_party_grade_give`) or next to the party name in New PO. It closes by itself; cron every 10 minutes. An old PO being changed, cash sale and focus parties are not stopped.
+- **No list rate on any page** (Mohit): gone from All Listings, Edit SKU, history, new pack and New PO (no party picked = no rate filled). `lwb_rate_packs.slab3_rate` stays in the database as the rate the free bottles are counted at in the landing; the rates popup keeps it equal to grade C when C is changed. No landing changes by this update.
+- **Monthly task:** `lwb_rate_month_task`, 8:00 AM on the 1st (2nd / 3rd if missed), to Admin: "New grade-wise rate list", opens All Listings.
+- **ROI:** no ROI button on grades. ROI typed in the calculator of a pack is counted in every margin of that pack and in no other pack. `lwb_rate_slab_roi` is not read by these pages any more.
+- **Order when run again:** `lwb_direct_dispatch_setup.sql`, `lwb_party_rate_offer_setup.sql`, `lwb_party_offer_grade_setup.sql`, `lwb_party_offer_reset_setup.sql`, `lwb_rate_ask_party_rate_setup.sql`, `lwb_roi_when_used_setup.sql`, `lwb_web_order_grade_rate_setup.sql`, `lwb_wa_order_page_setup.sql`, then this file: it patches functions of those.
+- Tests: `tests/grade-rates-only`, `tests/listing-calculator`, `tests/web-order`.
+
 ## Direct Vehicle: third Transportation choice, counted apart (31 Dec 2026)
 
 - Mohit: the company's truck goes straight to the party. A third choice beside Self pickup and Delivery; not in the salesman-wise report, not in delivery pending, own report for Admin; not in a salesman's target but in the company target.

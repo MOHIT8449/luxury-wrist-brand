@@ -22,7 +22,7 @@ test("landing keeps its paise",()=>{assert.deepEqual([439.55,448.25,165,570.01].
 test("free bottle packs follow the page's landing",()=>{assert.equal(L.land(row("CSD A")),r2(calc(packs[1]).J))});
 test("no landing is guessed when GR or a free bottle pack's list rate is missing",()=>{
   assert.equal(L.land(row("NO GR")),null);assert.equal(row("NO GR").why,"GR not set");
-  assert.equal(L.land(row("FREE, NO LIST")),null);assert.equal(row("FREE, NO LIST").why,"List rate not set")});
+  assert.equal(L.land(row("FREE, NO LIST")),null);assert.equal(row("FREE, NO LIST").why,"C rate not set")});
 test("Excel rows: category, pack, GR, landing",()=>{
   const x=L.sheetRows(G.filter(g=>g.cat==="JUICE"),true,"23/12/2026");
   assert.deepEqual(x[3].slice(-2),["Landing","With ROI"]);assert.deepEqual(x[4],["JUICE","JUICE A",10,"",100,89,""]);assert.deepEqual(x[5].slice(-2),[89,86]);assert.deepEqual(x[6],["JUICE","NO GR",10,"","","GR not set",""]);

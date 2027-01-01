@@ -28,7 +28,7 @@ test("own section and tab; opening, looking and an untouched Save write nothing"
   assert.match(await h.text('[data-f="roi"]'),/no ROI/);assert.match(await h.text('[data-f="qps"]'),/no QPS/);
   assert.equal(await h.f.locator("#sp_roi").inputValue(),"");
   assert.ok(await h.f.locator("#spSave").isDisabled());
-  assert.match(await h.text("#spSell"),/List ₹95\s+A\+ ₹92\s+A ₹94/);
+  assert.match(await h.text("#spSell"),/A\+ ₹92\s+A ₹94/);
   assert.deepEqual(await h.writes(),[]);assert.deepEqual(h.errs,[]);await h.close();
 });
 
@@ -37,7 +37,7 @@ test("only the changed field is saved, after a question; the list behind shows i
   await h.set("#sp_oms","12");await h.set("#sp_gr","101");await h.set("#sp_gr","100"); // typed back = not a change
   assert.match(await h.text("#spSave"),/Save 1 change/);
   await h.click("#spSave");const t=await h.text(dlg);
-  assert.match(t,/OMS: ₹10 → ₹12 from/);assert.match(t,/Landing today: ₹90\.00 → ₹88\.00/);assert.match(t,/Changes 1 SKU: 1L WATER/);assert.match(t,/grade rates stay the same/);
+  assert.match(t,/OMS: ₹10 → ₹12 from/);assert.match(t,/Landing today: ₹90\.00 → ₹88\.00/);assert.match(t,/Changes 1 SKU: 1L WATER/);assert.match(t,/Grade rates stay the same/);
   await h.click(".erp-dlg-no");await h.p.waitForTimeout(250);assert.deepEqual(await h.writes(),[]);
   await h.click("#spSave");await h.click(".erp-dlg-ok");await h.f.waitForFunction(()=>/₹12/.test(document.querySelector('[data-f="oms"] .spw').textContent));
   assert.deepEqual(await h.writes(),[{rpc:"lwb_pack_terms_save",a:{p_pack:"P1",p_terms:[{field:"oms",mode:"cash",value:12,from:today,to:null,note:""}]}}]);
@@ -84,10 +84,10 @@ test("a running category MEPD scheme is used in the landing and said on the row"
 test("selling rates open the rates popup on top and save from there",{skip},async()=>{
   const h=await open("w1");await h.click("#spRates");await h.f.waitForSelector(".lsc-panel .lsg-row");assert.match(await h.text(".lsc-panel header"),/1L WATER/);
   assert.ok(await h.f.locator(".lsc-panel").isVisible());await h.click(".lsc-panel .lsc-close");assert.equal(await h.f.locator(".lsc-panel").count(),0);assert.deepEqual(await h.writes(),[]);assert.ok(await h.f.locator("#spForm").isVisible());
-  await h.click("#spRates");await h.f.waitForSelector(".lsc-panel .lsg-row");await h.set('[data-lsg-r="0"]',"97");await h.click(".lsc-panel .lsc-apply");await h.f.waitForSelector(".lsc-sheet");assert.ok(await h.f.locator(".lsc-sheet").isVisible());
+  await h.click("#spRates");await h.f.waitForSelector(".lsc-panel .lsg-row");await h.set('[data-lsg-r="1"]',"97");await h.click(".lsc-panel .lsc-apply");await h.f.waitForSelector(".lsc-sheet");assert.ok(await h.f.locator(".lsc-sheet").isVisible());
   await h.click(".lsc-sheet .lsc-apply");await h.f.waitForFunction(()=>!document.querySelector(".lsc-panel"));
-  assert.deepEqual((await h.calls()).filter(c=>c.rpc==="lwb_listing_rates_save").map(c=>c.a),[{p_pack:"P1",p_rates:[{code:"s3",old:95,rate:97}],p_roi:null}]);
-  await h.f.waitForFunction(()=>/List ₹97/.test(document.querySelector("#spSell").innerText));assert.deepEqual(h.errs,[]);await h.close();
+  assert.deepEqual((await h.calls()).filter(c=>c.rpc==="lwb_listing_rates_save").map(c=>c.a),[{p_pack:"P1",p_rates:[{code:"s8",old:94,rate:97}],p_roi:null}]);
+  await h.f.waitForFunction(()=>/A ₹97/.test(document.querySelector("#spSell").innerText));assert.deepEqual(h.errs,[]);await h.close();
 });
 
 test("no rate pack = a note; a new SKU has no such tab; no sideways scroll on a phone",{skip},async()=>{
@@ -97,11 +97,11 @@ test("no rate pack = a note; a new SKU has no such tab; no sideways scroll on a 
   assert.deepEqual(await p.f.evaluate(()=>["#spSkuPrice","#spForm","#spHist"].filter(q=>{const e=document.querySelector(q);return e.scrollWidth>e.clientWidth+1})),[]);await p.close();
 });
 
-test("With ROI switch: both landings and what ROI saves; Sales Head sees no With ROI",{skip},async()=>{
+test("pack with ROI: landing after ROI, no switch; Sales Head sees no ROI box",{skip},async()=>{
   const h=await open("w1",{edit:T=>{T.lwb_rate_packs[0].roi=5}});
-  assert.match(await h.text(".lroi"),/Without ROI\s+₹90[\s\S]*With ROI\s+₹85[\s\S]*ROI saves\s+₹5/);
-  assert.equal(await h.f.locator("#spRoi").isChecked(),false);await h.click("#spRoi");assert.equal(await h.f.locator("#spRoi").isChecked(),true);
-  assert.match(await h.text(".lroi .on"),/With ROI\s+₹85/);assert.deepEqual(await h.writes(),[]);assert.deepEqual(h.errs,[]);await h.close();
+  assert.match(await h.text(".lroi"),/ROI\s+− ₹5\.00\s+Landing after ROI\s+₹85\.00\s*$/);
+  assert.equal(await h.f.locator("#spRoi").count(),0);
+  assert.deepEqual(await h.writes(),[]);assert.deepEqual(h.errs,[]);await h.close();
   const m=await open("w1",{edit:T=>{T.user_profiles[0].role="manager"}});
   assert.match(await m.text("#spSum"),/₹90\.00/);assert.equal(await m.f.locator(".lroi,#spRoi").count(),0);assert.doesNotMatch(await m.p.locator("#tbl").innerText(),/With ROI/);await m.close();
 });
