@@ -20,7 +20,7 @@ test('saved session: "Opening your ERP" in place of the form, form back when the
   assert.match(login,/localStorage\.getItem\("sb-qstgwhbgbznxemajtave-auth-token"\)\)document\.documentElement\.classList\.add\("lwb-checking"\)/);
   assert.match(login,/id="checkBox"/);
   assert.match(login,/html\.lwb-checking #loginForm/);
-  assert.match(login,/checkExistingLogin\(\)\.then\(checkDone,/);
+  assert.match(login,/return await checkExistingLogin\(\)/);assert.match(login,/\}\)\(\)\.then\(checkDone,/);
   assert.match(login,/setTimeout\(checkDone,15000\)/);
 });
 test('home page v4 (corporate, like the Flipkart Seller home): banner, tiles, why cards, brands, steps, story, FAQ, footer columns', ()=>{

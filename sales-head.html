@@ -275,6 +275,7 @@ el("refresh").addEventListener("click",()=>load());
 (async()=>{
  try{
   const {data,error}=await db.auth.getUser();
+  if(error&&error.name==="AuthRetryableFetchError"){setTimeout(()=>location.reload(),4000);return}  // no answer (weak net, or this page is closing): not a logout
   if(error||!data.user){location.href="login.html";return}
   await load();
  }catch(e){message("Could not start: "+err(e),"error")}
