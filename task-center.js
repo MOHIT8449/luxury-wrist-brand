@@ -145,7 +145,7 @@
       R("b","Godown Manager","Accounts, Salesman, Driver","+ his team in this tree")+
       R("p","Accounts","Salesman, Driver","+ his team in this tree")+
       R("a","Salesman / Driver","own level","+ his team in this tree")+
-      R("r","Anyone","⬆ Request to a senior / Admin","Normal only, no siren. Shows as “⬆ Request” in his list.")+
+      R("r","Anyone","⬆ Request to a senior / Admin","Normal only, no reminder popup. Shows as “⬆ Request” in his list.")+
       "</div></div>";
   }
   function tree(){
