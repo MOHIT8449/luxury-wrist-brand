@@ -130,3 +130,23 @@ test("Rate card: a party's old ROI counts only on a pack that has ROI, and its l
     await openRateCard();return [...document.querySelectorAll(".rc-t tbody tr[data-i]")].map(e=>({roi:/ROI/.test(e.innerText),row:getComputedStyle(e).display,full:e.offsetWidth===e.closest("table").offsetWidth}))});
   assert.deepEqual(r,[{roi:false,row:"table-row",full:true},{roi:true,row:"table-row",full:true}]);
   assert.deepEqual(await p.evaluate(()=>[rateCardRoiFor("1L WATER"),rateCardRoiFor("250ML ORANGE")]),[0,5]);await h.close()});
+
+// The pencil (Mohit, 1 Jan 2027): something is always on the screen between the tap and the popup, and it never gets stuck.
+for(const [n,w,ht] of [["web",1440,900],["phone",390,844]])test("pencil: Opening stays until the popup shows; Close, slow net and no access: "+n,{skip},async()=>{
+  const x=await page(b,s.url,tables(),{serviceWorkers:"block",viewport:{width:w,height:ht},deviceScaleFactor:process.env.SHOTS?2:1}),p=x.p;
+  const shot=k=>process.env.SHOTS?p.screenshot({path:process.env.SHOTS+"/"+n+"-"+k+".png"}):null;
+  let hold=1500,hit=0;await p.route(/\/sku-master\.html/,async r=>{const q=await r.fetch();let t=await q.text();assert.ok(t.includes("async function loadSkus(){"));hit++;
+    t=t.replace("async function loadSkus(){","async function loadSkus(){await new Promise(r=>setTimeout(r,"+hold+"));");await r.fulfill({response:q,body:t})});
+  await p.goto(s.url+"/listings.html");await p.waitForFunction(()=>typeof rows!=="undefined"&&rows.length&&document.querySelector("a.fk-ic[data-emb],a[data-emb]:not(#newBtn)"));
+  const tap=()=>p.evaluate(()=>{const a=document.querySelector("a.fk-ic[data-emb]");a?a.click():openEmbed(skuUrl(rows[0]))});
+  const st=()=>p.evaluate(()=>{const d=document.getElementById("emb").contentDocument,m=d&&d.querySelector(".mp-modal");return {wait:!document.getElementById("wait").hidden,frame:!document.getElementById("emb").hidden,pop:!!m&&!m.hidden}});
+  await tap();let gap=0,i=0,z;for(;i<200;i++){z=await st();if(!z.wait&&!z.pop)gap++;if(z.pop&&!z.wait)break;if(i===10)await shot("1-opening");await p.waitForTimeout(40)}
+  assert.ok(hit&&i>20,"the popup was held back");assert.equal(gap,0,"never an empty screen");assert.ok(z.pop);await p.waitForTimeout(300);await shot("2-edit");
+  await p.evaluate(()=>document.getElementById("emb").contentDocument.querySelector(".mp-cancel").click());await p.waitForFunction(()=>document.getElementById("emb").hidden);
+  hold=60000;await tap();await p.waitForTimeout(300);await p.evaluate(()=>embWait(true));await shot("3-slow");
+  assert.equal(await p.isVisible("[data-emb-again]"),true);await p.click("[data-emb-close]");assert.deepEqual([(await st()).wait,(await st()).frame],[false,false]);
+  await tap();await p.keyboard.press("Escape");assert.equal((await st()).frame,false);
+  hold=0;await p.evaluate(()=>{window.__T.user_profiles.forEach(u=>u.active=false)});await tap();
+  await p.waitForFunction(()=>document.getElementById("emb").hidden);assert.match(await p.textContent(".erp-toasts"),/login is not active/);
+  assert.deepEqual(x.errs,[]);await x.close();
+});
