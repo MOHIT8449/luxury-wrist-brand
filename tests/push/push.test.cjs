@@ -39,15 +39,15 @@ test('actual Web Push encryption is decryptable by the subscribed browser key',(
  const clear=ece.decrypt(req.body,{version:'aes128gcm',privateKey:receiver,authSecret:auth});assert.equal(clear.toString(),payload);
 });
 function worker(){
- const handlers={},shown=[],navigated=[];let stored={user_id:'owner'};
+ const handlers={},shown=[],navigated=[];let stored={user_id:'owner'},windows=[];
  const scope={location:{origin:'https://luxurywristbrand.com'},addEventListener:(n,f)=>handlers[n]=f,
-  registration:{showNotification:async(t,o)=>shown.push({t,o})},clients:{claim:async()=>{},matchAll:async()=>[],openWindow:async u=>navigated.push(u)}};
+  registration:{showNotification:async(t,o)=>shown.push({t,o})},clients:{claim:async()=>{},matchAll:async()=>windows,openWindow:async u=>navigated.push(u)}};
  const ctx=vm.createContext({self:scope,URL,Promise,caches:{},indexedDB:{}});vm.runInContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx);
  // IndexedDB is replaced by an in-memory adapter; handlers and authorization code are the real SW.
  ctx.__store=async(action,value)=>{if(action==='get')return stored;if(action==='clear'){stored=undefined;return;}stored=value;};
  vm.runInContext('pushStore=__store',ctx);
  const event=async(type,data)=>{let work;handlers[type]({...data,waitUntil:p=>work=p});await work;};
- return {shown,navigated,event,setUser:u=>stored=u?{user_id:u}:undefined};
+ return {shown,navigated,event,setWindows:x=>windows=x,setUser:u=>stored=u?{user_id:u}:undefined};
 }
 test('a shared phone suppresses another login and signed-out notifications',async()=>{
  const w=worker();const push=payload=>w.event('push',{data:{json:()=>payload}});
@@ -56,6 +56,13 @@ test('a shared phone suppresses another login and signed-out notifications',asyn
  w.setUser('owner');await push({user_id:'owner',title:'ERP',body:'owned',url:'https://evil.test/phish',tag:'n1'});
  assert.equal(w.shown.length,1);assert.equal(w.shown[0].o.data.url,'/dashboard.html');
  assert.equal(w.shown[0].o.tag,'n1');
+});
+test('urgent task alert: two short vibrations; ERP open on screen gets its popup and no second alert',async()=>{
+ const w=worker(),p={user_id:'owner',title:'Urgent task',url:'/tasks.html?siren=42',tag:'lwb-siren-42',siren:true};
+ await w.event('push',{data:{json:()=>p}});
+ assert.deepEqual([...w.shown[0].o.vibrate],[250,150,250]);assert.equal(w.shown[0].o.renotify,true);
+ const got=[];w.setWindows([{focused:true,visibilityState:'visible',url:'https://luxurywristbrand.com/dashboard.html',postMessage:m=>got.push(m.type)}]);
+ await w.event('push',{data:{json:()=>p}});assert.equal(w.shown.length,1);assert.ok(got.includes('LWB_SIREN'));
 });
 test('tapping an owned banner opens the same order; foreign links stay on the ERP origin',async()=>{
  const w=worker();await w.event('notificationclick',{notification:{close(){},data:{user_id:'owner',url:'/warehouse-orders.html?order=one'}}});
