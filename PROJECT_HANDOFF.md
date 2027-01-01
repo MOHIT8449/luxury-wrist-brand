@@ -2,6 +2,14 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## All Listings: pencil looked dead (1 Jan 2027)
+
+- Mohit: the pencil does not open. Log of that minute: the popup's data took about 4 s; the screenshot at 12:25:23 is inside that wait and shows nothing.
+- Why: "Opening..." was hidden 0.4 s after the frame loaded, but Edit SKU shows only after its own login check and data. In between a see-through frame covered the page. If `sku-master.html` could not load its data, that frame stayed for ever.
+- `erp-embed.js`: tells the parent `open` when the popup shows; `LWBEmbed.fail(text)` when it can not. `listings.html`: "Opening..." stays until `open`; Close / Esc; Try again after 12 s; the reason as a toast.
+- `sku-master.html`: rate packs and price data load together (one wait less).
+- Tests: `tests/sku-price-scheme` (slow, failed and refused popup).
+
 ## Accounts tap opened Login, then the Dashboard (1 Jan 2027)
 
 - Mohit (iPhone, Admin): tap Accounts, the Login page comes, then the page that was open before. Seen in the live log, 5:41 AM.
