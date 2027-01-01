@@ -8,6 +8,11 @@
 - Fixed on the way: Purchase Claims cut the last action button on a phone; Purchase List hid 2 of 5 counters on a phone; Stock Transfer counters were in the small label size; links in a page title had their text at the top edge (end of `lwb-tables.css`).
 - No SQL, no change in rights or numbers. Test: `tests/stock-pages` (made-up data in `fixtures.mjs`; `open()` of `tests/web-patterns/harness.mjs` now takes `data` and `rpc`).
 
+## Out for delivery: vehicle box removed (Mohit, 30 Dec 2026)
+PO / Sales > Out: the whole "Out for delivery · n / n vehicles" box is gone (heading, Refresh GPS, vehicle cards, one-minute GPS refresh). `out-fleet.js` and
+`tests/out-fleet` are deleted, so the page makes no GPS calls for the list. Each PO row still shows its vehicle, driver and Out time. Unchanged: the small map inside a
+single PO (`po-live-map.js`), Live Tracking, Vehicle GPS and GPS recording from driver phones. Test: `tests/out-no-vehicle-box`.
+
 ## Inventory: Party-wise returns (1 Jan 2027)
 
 - Mohit: wants returns party-wise on the Damage & Leakage tab. Button there (also in Actions, `inventory.html?tab=ret`): one line per party with Damage / Leakage / Gasless / Expiry / Total bad / Good in cases; tap = its items. **Item-wise** switch: one line per item, tap = its parties (Mohit, same day). Dates and brand = top bar. Excel: the list, the two levels together, and every return.
