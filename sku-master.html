@@ -12,7 +12,7 @@
 table.one-brand .co-name{display:none}</style>
 <link rel="stylesheet" href="erp-shell.css?v=20261219nd">
 <script src="erp-shell.js?v=20261219od" data-auto defer></script>
-<script src="master-popup.js"></script><script src="sku-new.js?v=20261229a"></script><script src="erp-embed.js?v=20261231s"></script>
+<script src="master-popup.js"></script><script src="sku-new.js?v=20261229a"></script><script src="erp-embed.js?v=20270101a"></script>
 <link rel="stylesheet" href="lwb-v2.css?v=20261219v9">
 <script src="lwb-v2-charts.js?v=20261219v9"></script>
 </head>
@@ -453,12 +453,13 @@ if(SUPABASE_PUBLISHABLE_KEY.includes('PASTE_YOUR')){notice('Setup needed: add yo
 if(!window.supabase){notice('Supabase library did not load. Check internet connection.',true);return;}
 try{db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);const {data:{user},error}=await db.auth.getUser();if(error||!user){notice('Please log in to ERP first, then open SKU Master.',true);$('status').textContent='Login required';return;}const {data:profile,error:pe}=await db.from('user_profiles').select('role,active').eq('id',user.id).maybeSingle();if(pe)throw pe;if(profile)profile.role=await lwbPageRole(profile.role);if(!profile||profile.active!==true){notice('Your ERP login is not active.',true);$('status').textContent='Access denied';return;}canEdit=['admin','manager'].includes(String(profile.role||'').trim().toLowerCase());// Admin / Sales Head add and edit; Accounts only adds (Mohit, 29 Dec 2026); other roles get a read-only list.
 canAdd=canEdit||String(profile.role||'').trim().toLowerCase()==='accounts';$('newSkuBtn').hidden=!canAdd;
-for(const control of $('skuForm').elements)control.disabled=!canAdd;if(!canAdd)notice('View only: Admin / Sales Head can change SKU Master.');await loadRateGroups();if(canEdit&&window.LWBSkuPrice){try{await LWBSkuPrice.init(db,{skus:()=>skus,admin:String(profile.role||'').trim().toLowerCase()==='admin'})}catch(e){}window.LWBSkuPriceSaved=()=>render();}await loadSkus();}catch(e){notice('Connection failed: '+e.message,true);}}
+for(const control of $('skuForm').elements)control.disabled=!canAdd;if(!canAdd)notice('View only: Admin / Sales Head can change SKU Master.');const price=canEdit&&window.LWBSkuPrice;await Promise.all([loadRateGroups(),price?LWBSkuPrice.init(db,{skus:()=>skus,admin:String(profile.role||'').trim().toLowerCase()==='admin'}).catch(()=>{}):null]);if(price)window.LWBSkuPriceSaved=()=>render();await loadSkus();}catch(e){notice('Connection failed: '+e.message,true);}}
 // All Listings (listings.html): ?edit=<sku id> opens that SKU's edit popup, ?new=1 the New SKU popup; &embed=1 = popup only.
-init().then(()=>{const q=new URLSearchParams(location.search),id=q.get('edit');if(!canAdd||!window.MP)return;
+init().then(()=>{const q=new URLSearchParams(location.search),id=q.get('edit'),E=window.LWBEmbed;
+  if(!canAdd||!window.MP){if(E)E.fail($('message').textContent||'This popup could not open. Please try again.');return;}
   if(canEdit&&id&&skus.some(x=>x.id===id)){if(window.LWBEmbed)LWBEmbed.watch('.mp-modal');editSku(id);}
   else if(q.get('new')==='1'){if(window.LWBEmbed)LWBEmbed.watch('.mp-modal');resetForm();MP.open();}
-  else if(window.LWBEmbed&&LWBEmbed.on)LWBEmbed.close();});
+  else if(E)E.fail(id&&!canEdit?'Only Admin / Sales Head can change a listing.':$('message').textContent||'This listing was not found. Reload the page and try again.');});
 </script>
 <script>
 // List first; add / edit SKU in a popup; Bulk add and Excel behind buttons (4 Nov 2026).

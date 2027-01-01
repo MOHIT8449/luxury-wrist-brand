@@ -123,7 +123,13 @@
     .ls-sl tr.grp td{font-weight:600;color:#6b7684;font-size:12px;text-transform:uppercase;padding-top:12px}
     .ls-sl .ok{color:#137333;font-weight:600}.ls-sl .lo{color:#b45309;font-weight:600}.ls-sl .neg{color:#c62828;font-weight:600}
     .ls-emb{position:fixed;inset:0;z-index:4000;width:100%;height:100%;border:0;background:transparent}
-    .ls-wait{position:fixed;inset:0;z-index:3990;background:#0b132040;display:grid;place-items:center;color:#fff;font-weight:600}
+    .ls-wait{position:fixed;inset:0;z-index:4010;background:#0b132073;display:grid;place-items:center;padding:16px}
+    .ls-wbox{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 16px;max-width:420px;padding:16px;border-radius:12px;background:#fff;color:#102947;font-weight:600}
+    .ls-wbox i{width:24px;height:24px;border:3px solid #dfe5ec;border-top-color:#1a4170;border-radius:50%;animation:lsSpin .8s linear infinite}
+    .ls-wbox b{flex:0 1 auto;text-align:center}.ls-wbox span{display:flex;gap:8px}
+    .ls-wbox button{min-height:40px;padding:0 16px;border:1px solid #dfe3ea;border-radius:8px;background:#fff;color:#1a4170;font:inherit;cursor:pointer}
+    .ls-wbox button.go{background:#ff6a13;border-color:#ff6a13;color:#fff}@media(max-width:760px){.ls-wbox button{min-height:48px}}
+    @keyframes lsSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.ls-wbox i{animation:none}}
     @media(max-width:1200px){.fk-t col.c-i{width:0}.fk-t th.i,.fk-t td.i{display:none}.fk-t col.c-so{width:9%}}
     @media(max-width:760px){
       .fk-head{gap:8px}.fk-head h1{font-size:19px;flex:1;order:0}.fk-head .grow{display:none}.fk-sbtn{order:1;height:36px;width:36px}.fk-add{order:2}.fk-seg{order:3;flex-basis:100%;display:flex}.fk-seg button{flex:1;justify-content:center;padding:6px 8px;font-size:13px}
@@ -222,7 +228,7 @@
     <table class="fk-t" id="tbl" data-cf-off></table>
     <p class="fk-note" id="note"></p>
   </main>
-  <iframe id="emb" class="ls-emb" title="Edit" hidden allowtransparency="true"></iframe><div class="ls-wait" id="wait" hidden>Opening...</div>
+  <iframe id="emb" class="ls-emb" title="Edit" hidden allowtransparency="true"></iframe><div class="ls-wait" id="wait" hidden></div>
   <div class="fk-menu" id="menu" hidden></div><div class="fk-pop" id="pop" hidden></div>
   <div class="lk" id="lk" hidden><div class="lk-box" role="dialog" aria-modal="true" aria-labelledby="lkT" id="lkBox"></div></div>
   <div class="ls-dr" id="dr"><aside id="drBox" aria-modal="true" role="dialog"></aside></div>
@@ -250,14 +256,26 @@
     const skuUrl=r=>"sku-master.html?edit="+encodeURIComponent(r.id);
     const stockUrl=r=>"inventory.html?q="+encodeURIComponent(r.s.sku_name);
     // Edit popups of SKU Master open over this page (erp-embed.js); they save with that page's own code.
-    function openEmbed(url){
-      const [a,h]=url.split("#");el("dr").classList.remove("show");el("menu").hidden=true;
-      el("wait").hidden=false;const f=el("emb");f.hidden=false;f.src=a+(a.includes("?")?"&":"?")+"embed=1"+(h?"#"+h:"");
-      f.onload=()=>setTimeout(()=>{el("wait").hidden=true},400);
+    // "Opening..." stays until the popup really shows (the frame says "open"). Before, it went away early and a see-through
+    // frame covered the page, so the pencil looked dead (Mohit, 1 Jan 2027). Close, Esc or Try again work while waiting.
+    let embUrl="",embT=0;
+    function embWait(slow){
+      el("wait").innerHTML='<div class="ls-wbox" role="status"><i></i><b>'+(slow?"This is taking longer than usual. Check the internet.":"Opening...")+'</b><span>'+(slow?'<button type="button" class="go" data-emb-again>Try again</button>':"")+'<button type="button" data-emb-close>Close</button></span></div>';
+      el("wait").hidden=false;
     }
+    function closeEmbed(){clearTimeout(embT);const f=el("emb");f.hidden=true;f.src="about:blank";el("wait").hidden=true}
+    function openEmbed(url){
+      const [a,h]=url.split("#");embUrl=url;el("dr").classList.remove("show");el("menu").hidden=true;
+      embWait(false);clearTimeout(embT);embT=setTimeout(()=>embWait(true),12000);
+      const f=el("emb");f.hidden=false;f.src=a+(a.includes("?")?"&":"?")+"embed=1"+(h?"#"+h:"");
+    }
+    el("wait").addEventListener("click",e=>{if(e.target.closest("[data-emb-again]"))openEmbed(embUrl);else if(e.target.closest("[data-emb-close]"))closeEmbed()});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!el("wait").hidden)closeEmbed()});
     window.addEventListener("message",async e=>{
-      if(e.origin!==location.origin||!e.data||!e.data.lwbEmbed)return;
-      const f=el("emb");f.hidden=true;f.src="about:blank";el("wait").hidden=true;
+      if(e.origin!==location.origin||!e.data||!e.data.lwbEmbed||e.source!==el("emb").contentWindow||el("emb").hidden)return;
+      if(e.data.lwbEmbed==="open"){clearTimeout(embT);el("wait").hidden=true;return}
+      closeEmbed();
+      if(e.data.lwbEmbed==="failed"){ERPShell.toast(e.data.text||"This popup could not open. Please try again.","error");return}
       if(e.data.lwbEmbed==="saved"){ERPShell.toast("Saved. List updated.","success");await load()}
     });
     async function start(allowed){
