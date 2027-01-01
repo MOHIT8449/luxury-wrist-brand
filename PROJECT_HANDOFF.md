@@ -2,6 +2,16 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Accounts tap opened Login, then the Dashboard (1 Jan 2027)
+
+- Mohit (iPhone, Admin): tap Accounts, the Login page comes, then the page that was open before. Seen in the live log, 5:41 AM.
+- Why: `party-billing.html` moves on to `accounts-dashboard.html` at once. On an iPhone every call still running on a page fails when the page leaves. `otpGuard` read the failed `lwb_login_otp_ok` as "OTP not done" and opened Login over the move; Login found the login valid and opened the Dashboard.
+- `erp-shell.js`: `otpGuard` opens Login only on a clear `false`. A call cut off while the page is leaving is not answered for 8 s (`__lwbLeaveFetch`), so no page can send the user elsewhere over the tap. The database still refuses a login without the OTP (`lwb_maintenance_gate`).
+- Pages that ask `auth.getUser()` and the Dashboard: no answer = try again after 4 s, not Login / logout.
+- `login.html`: no answer from the server never logs out (3 tries, then a message). Already logged in and sent here by an ERP page = back to that page (`cameFrom`), once in 20 s per page.
+- Access of every role is unchanged. Open question to Mohit: Cashier's menu shows Tasks, Complaint Box and Keyboard Shortcuts, but those pages do not take the Cashier role and open the Dashboard (no Cashier login is active today).
+- Tests: `tests/menu-links` (every menu link of 8 roles, Accounts tabs, taps while a page is loading, weak net).
+
 ## Rates by party grade only (31 Dec 2026)
 
 - Mohit: rates go by grade only, from 1 Jan 2027. The old rules (Shree Jagdish Traders, Self pickup, Below 3 ton) are off in `lwb_rate_slabs` and gone from the rates popup, its history, the side panel and New PO. The base row is without a weight. Nothing is deleted; `lwb_grade_rates_only_setup.sql` says how to undo it.
