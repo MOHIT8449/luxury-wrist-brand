@@ -3,6 +3,16 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Accounts tap opened Login, then the Dashboard (1 Jan 2027)
+
+- Mohit (iPhone, Admin): tap Accounts, the Login page comes, then the page that was open before. Seen in the live log, 5:41 AM.
+- Why: `party-billing.html` moves on to `accounts-dashboard.html` at once. On an iPhone every call still running on a page fails when the page leaves. `otpGuard` read the failed `lwb_login_otp_ok` as "OTP not done" and opened Login over the move; Login found the login valid and opened the Dashboard.
+- `erp-shell.js`: `otpGuard` opens Login only on a clear `false`. A call cut off while the page is leaving is not answered for 8 s (`__lwbLeaveFetch`), so no page can send the user elsewhere over the tap. The database still refuses a login without the OTP (`lwb_maintenance_gate`).
+- Pages that ask `auth.getUser()` and the Dashboard: no answer = try again after 4 s, not Login / logout.
+- `login.html`: no answer from the server never logs out (3 tries, then a message). Already logged in and sent here by an ERP page = back to that page (`cameFrom`), once in 20 s per page.
+- Access of every role is unchanged. Open question to Mohit: Cashier's menu shows Tasks, Complaint Box and Keyboard Shortcuts, but those pages do not take the Cashier role and open the Dashboard (no Cashier login is active today).
+- Tests: `tests/menu-links` (every menu link of 8 roles, Accounts tabs, taps while a page is loading, weak net).
+
 ## Rates by party grade only (31 Dec 2026)
 
 - Mohit: rates go by grade only, from 1 Jan 2027. The old rules (Shree Jagdish Traders, Self pickup, Below 3 ton) are off in `lwb_rate_slabs` and gone from the rates popup, its history, the side panel and New PO. The base row is without a weight. Nothing is deleted; `lwb_grade_rates_only_setup.sql` says how to undo it.
