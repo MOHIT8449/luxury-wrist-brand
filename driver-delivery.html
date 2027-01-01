@@ -522,6 +522,7 @@ function detail(label,value){const box=elt("div",undefined,"detail");box.append(
 async function init(){
  try{
   const {data,error}=await db.auth.getUser();
+  if(error&&error.name==="AuthRetryableFetchError"){setTimeout(()=>location.reload(),4000);return}  // no answer (weak net, or this page is closing): not a logout
   if(error||!data.user){location.href="login.html";return}
   user=data.user;
   const p=await db.from("user_profiles").select("role,active,full_name,mobile").eq("id",user.id).single();

@@ -248,6 +248,7 @@ message('Please paste your existing Supabase publishable key into the HTML code.
 return;
 }
 const {data,error}=await db.auth.getUser();
+if(error&&error.name==="AuthRetryableFetchError"){setTimeout(()=>location.reload(),4000);return}  // no answer (weak net, or this page is closing): not a logout
 if(error||!data.user){location.href='login.html';return;}
 user=data.user;
 const profile=await db.from('user_profiles').select('full_name,role,active').eq('id',user.id).single();
