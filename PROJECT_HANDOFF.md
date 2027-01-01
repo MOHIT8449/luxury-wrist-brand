@@ -5,6 +5,14 @@ PO / Sales > Out: the whole "Out for delivery · n / n vehicles" box is gone (he
 `tests/out-fleet` are deleted, so the page makes no GPS calls for the list. Each PO row still shows its vehicle, driver and Out time. Unchanged: the small map inside a
 single PO (`po-live-map.js`), Live Tracking, Vehicle GPS and GPS recording from driver phones. Test: `tests/out-no-vehicle-box`.
 
+## All Listings: pencil looked dead (1 Jan 2027)
+
+- Mohit: the pencil does not open. Log of that minute: the popup's data took about 4 s; the screenshot at 12:25:23 is inside that wait and shows nothing.
+- Why: "Opening..." was hidden 0.4 s after the frame loaded, but Edit SKU shows only after its own login check and data. In between a see-through frame covered the page. If `sku-master.html` could not load its data, that frame stayed for ever.
+- `erp-embed.js`: tells the parent `open` when the popup shows; `LWBEmbed.fail(text)` when it can not. `listings.html`: "Opening..." stays until `open`; Close / Esc; Try again after 12 s; the reason as a toast.
+- `sku-master.html`: rate packs and price data load together (one wait less).
+- Tests: `tests/sku-price-scheme` (slow, failed and refused popup).
+
 ## Accounts tap opened Login, then the Dashboard (1 Jan 2027)
 
 - Mohit (iPhone, Admin): tap Accounts, the Login page comes, then the page that was open before. Seen in the live log, 5:41 AM.
