@@ -3,6 +3,8 @@
    see-through frame: only that page's popup shows, over the listing, and it saves with the page's own code.
    LWBEmbed.on            -> true inside such a frame
    LWBEmbed.watch(sel)    -> after a popup matching sel has shown, its close (no save) tells the parent "closed"
+   The parent is told "open" when the popup shows, so its "Opening..." box stays until then.
+   LWBEmbed.fail(text)    -> the popup can not open: the parent closes the frame and shows the text
    LWBEmbed.saving()      -> call before a save starts (so the close is not counted as "closed")
    LWBEmbed.touched()     -> something was saved while the popup stays open: its close then tells "saved" (the list reloads)
    LWBEmbed.done(ok)      -> after the save: "saved" (ok true) or back to normal (ok false) */
@@ -10,7 +12,7 @@
   if(window.LWBEmbed)return;
   const p=new URLSearchParams(location.search);
   let on=false;try{on=p.get("embed")==="1"&&window.parent!==window&&window.parent.location.origin===location.origin}catch(e){on=false}
-  const send=what=>{try{window.parent.postMessage({lwbEmbed:what,page:location.pathname.split("/").pop()},location.origin)}catch(e){}};
+  const send=(what,text)=>{try{window.parent.postMessage({lwbEmbed:what,text,page:location.pathname.split("/").pop()},location.origin)}catch(e){}};
   let busy=false,seen=false,sent=false,touch=false;
   if(on){
     document.documentElement.classList.add("lwb-embed");
@@ -26,10 +28,10 @@
     if(!on)return;
     const shown=()=>[...document.querySelectorAll(sel)].some(x=>!x.hidden&&x.isConnected);
     const mo=new MutationObserver(()=>{
-      if(shown()){seen=true;return}
+      if(shown()){if(!seen){seen=true;send("open")}return}
       if(seen&&!busy&&!sent){sent=true;mo.disconnect();send(touch?"saved":"closed")}
     });
     mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
   }
-  window.LWBEmbed={on,param:k=>p.get(k),watch,saving(){busy=true},touched(){touch=true},done(ok){busy=false;if(on&&ok&&!sent){sent=true;send("saved")}},close(){if(on&&!sent){sent=true;send(touch?"saved":"closed")}}};
+  window.LWBEmbed={on,param:k=>p.get(k),watch,saving(){busy=true},touched(){touch=true},done(ok){busy=false;if(on&&ok&&!sent){sent=true;send("saved")}},fail(text){if(on&&!sent){sent=true;send("failed",text)}},close(){if(on&&!sent){sent=true;send(touch?"saved":"closed")}}};
 })();
