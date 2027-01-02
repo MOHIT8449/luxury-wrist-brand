@@ -1,8 +1,10 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
-    {"id": 374, "date": "2027-01-02", "roles": ["admin"], "page": "warehouse-orders.html",
+    {"id": 375, "date": "2027-01-02", "roles": ["admin"], "page": "warehouse-orders.html",
      "en": {"t": "Undo Delivered and cancel in one step", "d": "Marked Delivered by mistake? In PO / Sales select one or many orders, press Undo Delivered and choose Cancel order. If a bill or payment is made, clear it first. Delete now warns when an order has a bill or payment."}},
+    {"id": 374, "date": "2027-01-02", "roles": ["admin"], "page": "whatsapp-reports.html",
+     "en": {"t": "Coca-Cola sales on WhatsApp at 1 PM every day", "d": "Every day at 1 PM you get today's Coca-Cola sales as images like the night report: with office, without office, office only and SKU-wise. Rajnigandha is not in it. Time, on / off and Test to me are in WhatsApp Reports."}},
     {"id": 373, "date": "2027-01-02", "roles": ["admin", "manager", "sales"],
      "en": {"t": "WhatsApp: see a party's order as a demo", "d": "Admin, Sales Head and Salesmen get the 250 ml post with Order Now, each by own name. Send Demo to 99926 99905 to see it again. Demo and a party name, for example Demo Jagdish, shows that party's own rates and bill (a salesman: his own parties). No party gets it and no order is made."}},
     {"id": 372, "date": "2027-01-02", "roles": ["*"], "page": "order-entry.html",
