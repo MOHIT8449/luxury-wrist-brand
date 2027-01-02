@@ -110,10 +110,11 @@
       </div>
     </section>
     <section class="wa-card" id="noonCard">
-      <h2>1 PM Coca-Cola sales <small>Coca-Cola only, up to that time: with office, without office, office only, SKU-wise · to Admin every day</small></h2>
+      <h2>Coca-Cola sales, twice a day <small>Only salesmen, and office with salesmen, up to that time · to Admin every day</small></h2>
       <div class="wa-set">
         <label><input type="checkbox" id="snOn"> <b>Send every day</b></label>
-        <label>At <input type="time" id="snTime" max="22:55" aria-label="1 PM Coca-Cola sales report time"></label>
+        <label>At <input type="time" id="snTime" max="22:55" aria-label="First Coca-Cola sales report time"></label>
+        <label>and <input type="time" id="snTime2" max="22:55" aria-label="Second Coca-Cola sales report time"></label>
         <button type="button" class="btn p" id="snSave">Save time</button>
         <button type="button" class="btn" id="snTest">Test to me</button>
       </div>
@@ -173,7 +174,7 @@ Luxury Wrist Brand ERP</pre>
     const dmy=d=>String(d||"").slice(0,10).split("-").reverse().join("/");
     const hm=t=>t?new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"}):"";
     const KINDS=[["EVENING","Evening report"],["DAYBOOK","Day Book · Sales"],["ACCBOOK","Day Book · Accounts"],["SALESMAN","Salesman"],["MGR","MGR"],["TEAM","Team"],["ADMIN","Admin"],["ACCOUNTS","Accounts"],["GODOWN","Godown"]];
-    const KNAME={...Object.fromEntries(KINDS),SALES_DAY:"Daily sales",SALES_NOON:"1 PM Coca-Cola"};
+    const KNAME={...Object.fromEntries(KINDS),SALES_DAY:"Daily sales",SALES_NOON:"Coca-Cola sales"};
     const ROLE={admin:"Admin",manager:"Sales Head",sales:"Salesman",salesman:"Salesman",accounts:"Accounts",warehouse:"Godown Mgr",transport:"Transport",cashier:"Cashier"};
     let P=null,dirty=new Map();
     const fail=e=>{el("err").textContent=e&&e.message||String(e);el("err").hidden=false};
@@ -262,10 +263,10 @@ Luxury Wrist Brand ERP</pre>
       }catch(e){fail(e)}
     }
     async function loadNoon(){
-      try{const s=await rpc("lwb_sales_noon_page");el("snOn").checked=!!s.on;el("snTime").value=s.time||""}catch(e){fail(e)}
+      try{const s=await rpc("lwb_sales_noon_page");el("snOn").checked=!!s.on;el("snTime").value=s.time||"";el("snTime2").value=s.time2||""}catch(e){fail(e)}
     }
     el("snSave").onclick=async()=>{
-      try{await rpc("lwb_sales_noon_save",{p_on:el("snOn").checked,p_time:el("snTime").value});ERPShell.toast("Saved");loadNoon()}catch(e){fail(e)}};
+      try{await rpc("lwb_sales_noon_save",{p_on:el("snOn").checked,p_time:el("snTime").value,p_time2:el("snTime2").value});ERPShell.toast("Saved");loadNoon()}catch(e){fail(e)}};
     el("snTest").onclick=async()=>{
       if(!await ERPShell.confirm("Send today's Coca-Cola sales up to now to your own WhatsApp?"))return;
       try{await rpc("lwb_sales_noon_test");ERPShell.toast("Sending… check WhatsApp in a minute");setTimeout(load,15000)}catch(e){fail(e)}};

@@ -12,6 +12,7 @@
 
 - Mohit (voice): every day at 1 PM the day's Coca-Cola sales like the night report images; Rajnigandha never in it.
 - `lwb_sales_noon_whatsapp_setup.sql`: `lwb_sales_noon_docs` takes the Coca-Cola images of `lwb_sales_day_docs` and makes four: with office, without office (salesmen only), office only (Sales Heads and Admin), SKU-wise; each has the time. `_claim / _call / _tick / _page / _save / _test` as in the night report; cron `lwb_sales_noon_whatsapp`. Log kind `SALES_NOON`, so the night report's "After last report" is not touched.
+- Same day (Mohit): twice a day, 1 PM and 6:30 PM (`noon_time2`, empty = once), and only two images: only salesmen; office and salesmen. The second send has `@2` at the end of `report_key`.
 - Edge Function `lwb-daily-whatsapp` body `{noon: date}`. Switch, time (`lwb_daily_wa_config.noon_on / noon_time`) and Test to me: WhatsApp Reports.
 - Test: `tests/daily-whatsapp/sales-noon.test.mjs`.
 
