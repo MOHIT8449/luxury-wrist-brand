@@ -2,6 +2,13 @@
 
 ## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
 `lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
+## Coca-Cola sales on WhatsApp at 1 PM (2 Jan 2027)
+
+- Mohit (voice): every day at 1 PM the day's Coca-Cola sales like the night report images; Rajnigandha never in it.
+- `lwb_sales_noon_whatsapp_setup.sql`: `lwb_sales_noon_docs` takes the Coca-Cola images of `lwb_sales_day_docs` and makes four: with office, without office (salesmen only), office only (Sales Heads and Admin), SKU-wise; each has the time. `_claim / _call / _tick / _page / _save / _test` as in the night report; cron `lwb_sales_noon_whatsapp`. Log kind `SALES_NOON`, so the night report's "After last report" is not touched.
+- Edge Function `lwb-daily-whatsapp` body `{noon: date}`. Switch, time (`lwb_daily_wa_config.noon_on / noon_time`) and Test to me: WhatsApp Reports.
+- Test: `tests/daily-whatsapp/sales-noon.test.mjs`.
+
 ## WhatsApp: demo of a party's order for Admin, Sales Head, Salesman (2 Jan 2027)
 
 - Mohit: first send me the demo of how a party orders on WhatsApp: a post of the day (250 ml Thums Up, Sprite, Fanta, Coke, Limca) with Order Now below it. For now it is for Admin, Sales Head and Salesmen, no parties. They type "Demo <party name>" to 99926 99905 (`supabase/functions/lwb-wa-order/demo.js`).
