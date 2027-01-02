@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Undo Delivered and cancel in one step (30 Dec 2026)
+
+- Mohit: many POs are marked Delivered together, some by mistake; do not delete, take Delivered back and cancel.
+- `lwb_admin_undo_cancel_setup.sql`: `lwb_admin_undo_cancel(order, reason)`, Admin only, one transaction = `lwb_admin_undo_delivered` to Loaded + `lwb_head_cancel_order`. Refused, PO stays Delivered: driver money, a payment on the PO, a Tally bill not squared, a goods return on the PO. Logs as before (`lwb_po_undo_delivered`, `lwb_order_audit`).
+- `warehouse-orders.html`: third choice **Cancel order** in the Undo Delivered popup (one or many POs); the order popup of a delivered PO has **Undo Delivered & Cancel** for Admin. Delete popup shows the amount and warns when the PO has a Tally bill or payment (a real PO was deleted in place of its duplicate).
+- Outstanding rule, for reference: it starts with the Tally bill, not with Delivered. Two places also count loaded POs without a bill: the brand figure on the Dashboard (`lwb_company_overview`) and Party due (`lwb_party_credit`).
+- Test: `tests/undo-delivered`.
+
 ## Coca-Cola sales on WhatsApp at 1 PM (2 Jan 2027)
 
 - Mohit (voice): every day at 1 PM the day's Coca-Cola sales like the night report images; Rajnigandha never in it.
