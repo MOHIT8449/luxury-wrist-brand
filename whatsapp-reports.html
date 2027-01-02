@@ -57,7 +57,7 @@
     .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .mrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
     .mrow input[type=text]{flex:1;min-width:130px}
-    .btn{height:34px;border:1px solid var(--erp-line);border-radius:6px;padding:0 10px;background:#fff;cursor:pointer;font:inherit;font-size:13.5px;font-weight:600}
+    .btn{height:34px;border:1px solid var(--erp-line);border-radius:6px;padding:0 10px;background:#fff;color:#1a4170;cursor:pointer;font:inherit;font-size:13.5px;font-weight:600}
     .btn.p{background:#1a4170;border-color:#1a4170;color:#fff}
     details.help{font-size:13.5px}details.help pre{background:#f6f7f9;border-radius:6px;padding:8px;white-space:pre-wrap;font-size:12.5px}
     .err{background:#ffebeb;color:#9b2020;padding:10px 12px;border-radius:8px;margin-bottom:10px;white-space:pre-wrap}
@@ -107,6 +107,15 @@
         <label><input type="checkbox" id="cfgOn"> <b>Send reports after Close Day</b></label>
         <label>Back-up time if day not closed <input type="time" id="cfgTime" aria-label="Back-up time"></label>
         <label><input type="checkbox" id="cfgTasks"> Focus parties → task to salesman</label>
+      </div>
+    </section>
+    <section class="wa-card" id="noonCard">
+      <h2>1 PM Coca-Cola sales <small>Coca-Cola only, up to that time: with office, without office, office only, SKU-wise · to Admin every day</small></h2>
+      <div class="wa-set">
+        <label><input type="checkbox" id="snOn"> <b>Send every day</b></label>
+        <label>At <input type="time" id="snTime" max="22:55" aria-label="1 PM Coca-Cola sales report time"></label>
+        <button type="button" class="btn p" id="snSave">Save time</button>
+        <button type="button" class="btn" id="snTest">Test to me</button>
       </div>
     </section>
     <section class="wa-card" id="salesCard">
@@ -164,7 +173,7 @@ Luxury Wrist Brand ERP</pre>
     const dmy=d=>String(d||"").slice(0,10).split("-").reverse().join("/");
     const hm=t=>t?new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"}):"";
     const KINDS=[["EVENING","Evening report"],["DAYBOOK","Day Book · Sales"],["ACCBOOK","Day Book · Accounts"],["SALESMAN","Salesman"],["MGR","MGR"],["TEAM","Team"],["ADMIN","Admin"],["ACCOUNTS","Accounts"],["GODOWN","Godown"]];
-    const KNAME={...Object.fromEntries(KINDS),SALES_DAY:"Daily sales"};
+    const KNAME={...Object.fromEntries(KINDS),SALES_DAY:"Daily sales",SALES_NOON:"1 PM Coca-Cola"};
     const ROLE={admin:"Admin",manager:"Sales Head",sales:"Salesman",salesman:"Salesman",accounts:"Accounts",warehouse:"Godown Mgr",transport:"Transport",cashier:"Cashier"};
     let P=null,dirty=new Map();
     const fail=e=>{el("err").textContent=e&&e.message||String(e);el("err").hidden=false};
@@ -243,7 +252,7 @@ Luxury Wrist Brand ERP</pre>
         (l.status==="SENT"?'<span class="tag g">✓ Sent</span>':l.status==="FAILED"?'<span class="tag r">Failed</span> <small>'+esc(l.error||"")+"</small>":'<span class="tag a">Sending…</span>')+"</td></tr>").join(""):"<tr><td colspan='4'><small>Nothing sent for this date yet.</small></td></tr>");
     }
     async function load(){
-      el("err").hidden=true;loadSales();
+      el("err").hidden=true;loadSales();loadNoon();
       try{P=await rpc("lwb_daily_wa_page",{p_date:el("day").value||today()});render()}catch(e){fail(e)}
     }
     async function loadSales(){
@@ -252,6 +261,14 @@ Luxury Wrist Brand ERP</pre>
         el("sdDocs").innerHTML=(s.docs||[]).map(d=>'<div class="rp"><div class="rp-top"><b>'+esc(d.title)+'</b></div><div class="rp-doc">'+docHtml(d.doc)+"</div></div>").join("");
       }catch(e){fail(e)}
     }
+    async function loadNoon(){
+      try{const s=await rpc("lwb_sales_noon_page");el("snOn").checked=!!s.on;el("snTime").value=s.time||""}catch(e){fail(e)}
+    }
+    el("snSave").onclick=async()=>{
+      try{await rpc("lwb_sales_noon_save",{p_on:el("snOn").checked,p_time:el("snTime").value});ERPShell.toast("Saved");loadNoon()}catch(e){fail(e)}};
+    el("snTest").onclick=async()=>{
+      if(!await ERPShell.confirm("Send today's Coca-Cola sales up to now to your own WhatsApp?"))return;
+      try{await rpc("lwb_sales_noon_test");ERPShell.toast("Sending… check WhatsApp in a minute");setTimeout(load,15000)}catch(e){fail(e)}};
     el("sdSave").onclick=async()=>{
       try{await rpc("lwb_sales_day_save",{p_on:el("sdOn").checked,p_time:el("sdTime").value});ERPShell.toast("Saved");loadSales()}catch(e){fail(e)}};
     el("sdTest").onclick=async()=>{

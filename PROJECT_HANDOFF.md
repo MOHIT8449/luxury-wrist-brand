@@ -8,6 +8,13 @@
 - Fixed on the way: Purchase Claims cut the last action button on a phone; Purchase List hid 2 of 5 counters on a phone; Stock Transfer counters were in the small label size; links in a page title had their text at the top edge (end of `lwb-tables.css`).
 - No SQL, no change in rights or numbers. Test: `tests/stock-pages` (made-up data in `fixtures.mjs`; `open()` of `tests/web-patterns/harness.mjs` now takes `data` and `rpc`).
 
+## Coca-Cola sales on WhatsApp at 1 PM (2 Jan 2027)
+
+- Mohit (voice): every day at 1 PM the day's Coca-Cola sales like the night report images; Rajnigandha never in it.
+- `lwb_sales_noon_whatsapp_setup.sql`: `lwb_sales_noon_docs` takes the Coca-Cola images of `lwb_sales_day_docs` and makes four: with office, without office (salesmen only), office only (Sales Heads and Admin), SKU-wise; each has the time. `_claim / _call / _tick / _page / _save / _test` as in the night report; cron `lwb_sales_noon_whatsapp`. Log kind `SALES_NOON`, so the night report's "After last report" is not touched.
+- Edge Function `lwb-daily-whatsapp` body `{noon: date}`. Switch, time (`lwb_daily_wa_config.noon_on / noon_time`) and Test to me: WhatsApp Reports.
+- Test: `tests/daily-whatsapp/sales-noon.test.mjs`.
+
 ## WhatsApp: demo of a party's order for Admin, Sales Head, Salesman (2 Jan 2027)
 
 - Mohit: first send me the demo of how a party orders on WhatsApp: a post of the day (250 ml Thums Up, Sprite, Fanta, Coke, Limca) with Order Now below it. For now it is for Admin, Sales Head and Salesmen, no parties. They type "Demo <party name>" to 99926 99905 (`supabase/functions/lwb-wa-order/demo.js`).
