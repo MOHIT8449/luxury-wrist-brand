@@ -25,6 +25,8 @@
  * products, own rate; a new number gets grade C). The page calls POST ?page=1 {a: open | rates | send, t: link key, d: phone key}.
  * "send" puts the bill in the chat of the number that asked for the link; the order is made only by Confirm order there.
  * Secret WA_ORDER_PAGE = "off" goes back to the catalog / list chat.
+ * Demo (2 Jan 2027, Mohit, demo.js): Admin, Sales Head or Salesman (own parties) types "Demo <party name>" and gets that party's
+ * post, order page and bill on his own number. It is kept in his session (state.demo); nothing goes to the party and no order is made.
  * Landing Rate (16 Dec 2026, lwb_wa_staff_landing_setup.sql + landing.js): Admin / Sales Head get today's landing,
  * base rate and margin as a photo card (same formula as rates.html); if the photo fails the same rates go as text.
  */
@@ -33,6 +35,7 @@ import { step, fresh, wake, inputOf, apiBody, doneText, orderGroups, mainMenu, t
 import { billSvg, billDate, latin } from "./bill-image.js";
 import { feedCsv } from "./feed.js";
 import { pageLink, pageSkus, pageCart, pageState, pageCartOf, pageDetails } from "./page.js";
+import { DEMO_ROLES, demoPick, demoIntro, demoBill, demoPress, postMsg } from "./demo.js";
 import { staffStep, menu as staffMenu, reportReplies } from "./staff.js";
 import { landingRows, landingSvg, landingCaption, landingText } from "./landing.js";
 import { initWasm, Resvg } from "npm:@resvg/resvg-wasm@2.6.2";
@@ -124,6 +127,35 @@ async function staffTurn(db: any, mobile: string, who: any, input: any, sendOtp:
       console.error("staff report", rep.error?.message || rep.data?.error);
       replies = [{ type: "text", body: "Could not make the report right now. Please try again or open https://luxurywristbrand.com" }];
     } else replies = reportReplies(rep.data);
+  } else if (a?.type === "demo" || a?.type === "demo_press") {
+    const sendPost = async () => {
+      const t = await db.rpc("lwb_wa_link_new", { p_mobile: mobile });
+      if (t.error || !t.data) { console.error("demo link", t.error?.message); return { type: "text", body: "Could not make the demo right now. Please try again after some time." }; }
+      return postMsg(pageLink(t.data));
+    };
+    if (a.type === "demo") {
+      let rows: any[] = [];
+      if (a.name.length >= 3) {
+        let q = db.from("lwb_customer_master").select("id,customer_name,mobile").eq("is_active", true);
+        for (const w of a.name.split(" ")) q = q.ilike("customer_name", "%" + w + "%");
+        const f = await q.order("customer_name").limit(200);
+        if (f.error) console.error("demo party", f.error.message);
+        rows = f.data || [];
+        if (/^sales/.test(who.role) && rows.length) {
+          const own = await db.from("lwb_party_salesman").select("customer_id").eq("salesman_id", who.user_id).in("customer_id", rows.map((r: any) => r.id));
+          if (own.error) console.error("demo own parties", own.error.message);
+          const ids = new Set((own.data || []).map((r: any) => r.customer_id));
+          rows = rows.filter((r: any) => ids.has(r.id));
+        }
+      }
+      const p: any = demoPick(a.name, rows);
+      if (p.say) replies = [{ type: "text", body: p.say }];
+      else { next = { ...next, demo: p.party }; replies = [demoIntro(p.party.name), await sendPost()]; }
+    } else {
+      const c = await db.rpc("lwb_web_catalog");
+      const d: any = demoPress(a.id, { catalog: c.data || { brands: [], skus: [] }, party: next.demo }, next.demo);
+      replies = d.page && next.demo ? [await sendPost()] : d.replies || demoPress("", {}, null).replies;
+    }
   } else if (a?.type === "logout") {
     await db.rpc("lwb_wa_staff_logout", { p_mobile: mobile });
   }
@@ -175,14 +207,24 @@ async function pageCall(db: any, body: any, send: (to: string, m: any) => Promis
   const sess = await db.from("lwb_wa_sessions").select("state,updated_at").eq("mobile", mobile).maybeSingle();
   const old = sess.data?.state || fresh();
   const stale = !!sess.data && Date.now() - Date.parse(sess.data.updated_at) > SESSION_HOURS * 3600e3;
-  const who = await db.rpc("lwb_wa_party", { p_mobile: mobile });
+  // Staff demo: the page and the bill of that party, sent only to this staff number (demo.js).
+  let demo: any = null;
+  if (old.mode === "staff" && old.demo) {
+    const s = await db.rpc("lwb_wa_staff_who", { p_mobile: mobile });
+    if (stale || s.error || !DEMO_ROLES.includes(s.data?.role) || !s.data?.verified) return { error: "expired" };
+    demo = old.demo;
+  }
+  const rateOf = demo ? demo.mobile : mobile;
+  const who = await db.rpc("lwb_wa_party", { p_mobile: rateOf });
   if (who.error) { console.error("page party", who.error.message); return { error: "server" }; }
   const party = who.data?.count === 1 ? { name: who.data.name } : null;
   const isNew = who.data?.count === 0;
-  const cart = a === "open" ? (stale ? [] : pageCartOf(old, cat.data)) : pageCart(cat.data, body.items);
+  if (demo && !party) return { error: "expired" };
+  const cart = a === "open" && demo ? demo.cart || [] : a === "open" ? (stale ? [] : pageCartOf(old, cat.data)) : pageCart(cat.data, body.items);
   if (a !== "send") {
-    const sheet = await db.rpc("lwb_wa_page_sheet", { p_mobile: mobile, p_items: cart.map((c: any) => ({ sku: c.sku, qty: c.qty })) });
+    const sheet = await db.rpc("lwb_wa_page_sheet", { p_mobile: rateOf, p_items: cart.map((c: any) => ({ sku: c.sku, qty: c.qty })) });
     if (sheet.error || !sheet.data) { console.error("page sheet", sheet.error?.message); return { error: "server" }; }
+    if (demo) sheet.data.party = "DEMO · " + demo.name;
     if (a === "rates") return { sheet: sheet.data };
     const skus = pageSkus(cat.data);
     const names = (cat.data.brands || []).filter((b: any) => skus.some((s: any) => s.brand === b.id)).map((b: any) => b.name);
@@ -191,6 +233,17 @@ async function pageCall(db: any, body: any, send: (to: string, m: any) => Promis
   }
   if (!cart.length) return { error: "empty" };
   if (cart.length > 60) return { error: "too_many_products" };
+  if (demo) {
+    const st: any = pageState(fresh(), cat.data, cart);
+    const qs = await quoteCart(db, rateOf, st);
+    if (!qs) return { error: "server" };
+    const kept = await db.from("lwb_wa_sessions").upsert({ mobile, state: { ...old, demo: { ...demo, cart } }, updated_at: new Date().toISOString() });
+    if (kept.error) { console.error("demo session", kept.error.message); return { error: "server" }; }
+    for (const m of demoBill({ catalog: cat.data, party }, st, qs, await billPhotos(qs, cat.data, billName(rateOf, "DEMO · " + demo.name)))) {
+      if (!(await send("91" + mobile, m))) return { error: "not_sent" };
+    }
+    return { ok: true };
+  }
   let cust: any = null;
   if (isNew) {
     cust = pageDetails(body.c);
