@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {staffStep} from '../../supabase/functions/lwb-wa-order/staff.js';
 import {apiBody} from '../../supabase/functions/lwb-wa-order/logic.js';
-import {demoName,demoPick,demoBill,demoPress,postMsg,POST} from '../../supabase/functions/lwb-wa-order/demo.js';
+import {demoName,demoPick,demoBill,demoPress,postMsg,POST,teamName,teamPost,teamTemplate,teamTemplateSend,TEAM_DEMO} from '../../supabase/functions/lwb-wa-order/demo.js';
 
 // Demo of a party's WhatsApp order for staff (2 Jan 2027).
 const T=t=>({kind:'text',text:t}),P=id=>({kind:'pick',id});
@@ -35,4 +35,14 @@ test('demo bill: same bill, its buttons never place an order',()=>{
  for(const ph of [['1'],null]){const m=demoBill(c,{lang:'',cart,brand:'cc'},q,ph).find(x=>x.buttons);assert.match(m.body,/DEMO/);assert.match(m.body,/4,400/);assert.ok(m.buttons.every(b=>b.id.startsWith('demo:')));}
  assert.match(demoPress('demo:a:ok',c,{name:'X',cart}).replies[0].body,/DEMO[\s\S]*COCA-COLA · 10 cases/);
  assert.equal(demoPress('demo:a:more',c,{}).page,true);assert.match(demoPress('demo:a:ok',c,null).replies[0].body,/closed/);
+});
+test('team post: own name, demo line, no number check needed; only Admin, Sales Head, Salesman',()=>{
+ for(const r of ['admin','manager','sales','salesman'])for(const v of [true,false]){
+  assert.equal(staffStep({},T('Demo'),ctx(r,v)).action.type,'demo_team');assert.equal(staffStep({},P('demo:start'),ctx(r,v)).action.tapped,true);
+  assert.equal(staffStep({mode:'staff',demo:TEAM_DEMO},P('demo:a:ok'),ctx(r,v)).action.type,'demo_press');}
+ for(const r of ['accounts','cashier','warehouse','driver'])assert.ok(!/demo/.test(staffStep({},P('demo:start'),ctx(r)).action?.type||''));
+ assert.equal(teamName(' HARSH  GOLAKIYA '),'Mr. Harsh Golakiya');
+ const b=teamPost('HARSH GOLAKIYA','https://x').body;assert.match(b,/^\*Mr\. Harsh Golakiya\*, please \*Order Now\*/);assert.match(b,/Limca[\s\S]*demo message for you to see/);
+ const t=teamTemplate('H'),body=t.components[1].text;assert.ok(!/^\{\{|\}\}$/.test(body));assert.match(body,/^Hello \*\{\{1\}\}\*, please/);assert.equal(body.match(/\{\{/g).length,1);
+ const s=teamTemplateSend('91','A B').template;assert.equal(s.name,t.name);assert.equal(s.components[2].parameters[0].payload,'demo:start');
 });

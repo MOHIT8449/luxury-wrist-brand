@@ -10,12 +10,34 @@ export const DEMO_ROLES = ["admin", "manager", "sales", "salesman"];   // a sale
 
 export const POST = {
   image: "https://luxurywristbrand.com/assets/wa-posts/250ml-2027-01-02.jpg",
-  body: "Good day 🙏\nOrder your *250 ml* for today: Thums Up, Sprite, Fanta and Coca-Cola.\n\nTap Order Now, fill the cases and send. The page shows your own rate.",
+  body: "Good day 🙏\nOrder your *250 ml* for today: Thums Up, Sprite, Fanta, Coca-Cola and Limca.\n\nTap Order Now, fill the cases and send. The page shows your own rate.",
   button: "🛒 Order Now",
 };
 export const postMsg = (url) => ({ type: "cta", image: POST.image, body: POST.body, button: POST.button, footer: "Luxury Wrist Brand", url });
 
-// "Demo Jagdish" -> "jagdish"; "Demo" -> ""; anything else -> null.
+// The same post to our own team, each by own name (Mohit, 2 Jan 2027). "Demo" alone gives it inside WhatsApp's 24 hours;
+// the template below is the same post for a person who has not written to the number in the last 24 hours.
+// Its order page has the rates of a new party (grade C) under the name DEMO PARTY; no real party can have this number.
+export const TEAM_DEMO = { name: "DEMO PARTY", mobile: "1000000000", team: true };
+export const teamName = (name) => "Mr. " + (String(name || "").replace(/\s+/g, " ").trim().toLowerCase().replace(/(^|[\s.])\p{L}/gu, (c) => c.toUpperCase()).slice(0, 60) || "Team");
+const TEAM_BODY = "{{1}}, please *Order Now* 🙏\n\nOrder your *250 ml* for today: Thums Up, Sprite, Fanta, Coca-Cola and Limca.\n\nTap Order Now, fill the cases and send.\n\n_This is a demo message for you to see. All your parties will get a message like this._";
+export const teamPost = (name, url) => ({ ...postMsg(url), body: TEAM_BODY.replace("{{1}}", "*" + teamName(name) + "*") });
+export const teamPage = (url) => ({ type: "cta", body: "🧪 DEMO\nTap below, fill the cases and send. You will get the bill here.\nNo order is made.", button: POST.button, url });
+export const TEAM_TEMPLATE = { name: "lwb_team_order_post_demo", language: "en" };
+export const teamTemplate = (handle) => ({ ...TEAM_TEMPLATE, category: "MARKETING", components: [
+  { type: "HEADER", format: "IMAGE", example: { header_handle: [handle] } },
+  { type: "BODY", text: "Hello *" + TEAM_BODY.replace("{{1}}", "{{1}}*"), example: { body_text: [["Mr. Harsh Patel"]] } },
+  { type: "FOOTER", text: "Luxury Wrist Brand" },
+  { type: "BUTTONS", buttons: [{ type: "QUICK_REPLY", text: "Order Now" }] },
+] });
+export const teamTemplateSend = (to, name) => ({ messaging_product: "whatsapp", to, type: "template", template: {
+  name: TEAM_TEMPLATE.name, language: { code: TEAM_TEMPLATE.language }, components: [
+    { type: "header", parameters: [{ type: "image", image: { link: POST.image } }] },
+    { type: "body", parameters: [{ type: "text", text: teamName(name) }] },
+    { type: "button", sub_type: "quick_reply", index: "0", parameters: [{ type: "payload", payload: "demo:start" }] },
+  ] } });
+
+// "Demo Jagdish" -> "jagdish"; "Demo" -> "" (the team post); anything else -> null.
 export function demoName(text) {
   const m = /^demo(?:\s+(.*))?$/is.exec(String(text || "").trim());
   return m ? (m[1] || "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 60) : null;

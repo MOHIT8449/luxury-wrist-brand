@@ -156,6 +156,12 @@ export function staffStep(state, input, ctx) {
     return out([{ type: "text", body: "Hello " + w.name + " 🙏\nThe WhatsApp menu is not available for " + (ROLE_NAME[w.role] || w.role) + " yet. Please use https://luxurywristbrand.com" }]);
   }
 
+  // The team demo has no party's data, so it works before the number is verified too.
+  const demoRole = DEMO_ROLES.includes(w.role);
+  if (demoRole && pick === "demo:start") return out([], { type: "demo_team", tapped: true });
+  if (demoRole && !pick && demoName(text) === "") return out([], { type: "demo_team" });
+  if (demoRole && st.demo?.team && pick.startsWith("demo:")) return out([], { type: "demo_press", id: pick });
+
   // ---- first time: verify the number with a 6-digit code ----
   if (!w.verified) {
     const code = text.replace(/\s/g, "").match(/^\d{6}$/);
@@ -169,7 +175,7 @@ export function staffStep(state, input, ctx) {
   }
 
   // Admin, Sales Head, Salesman: a party's WhatsApp order as the party sees it (demo.js).
-  if (DEMO_ROLES.includes(w.role)) {
+  if (demoRole) {
     const name = pick ? null : demoName(text);
     if (name !== null) { st = { ...st, stage: "idle", kind: "" }; return out([], { type: "demo", name }); }
     if (pick.startsWith("demo:")) return out([], { type: "demo_press", id: pick });
