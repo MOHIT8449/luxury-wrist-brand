@@ -82,10 +82,13 @@ Deno.serve(async (req) => {
     const tij = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.tijori ?? '')) ? String(body.tijori) : '';
     // {sales: date} = daily Coca-Cola / Rajnigandha sales images to Admin (lwb_sales_day_whatsapp_setup.sql)
     const sales = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.sales ?? '')) ? String(body.sales) : '';
-    let date = tij || sales || String(body?.date || '').slice(0, 10);
+    // {noon: date} = the same for Coca-Cola only, at 1 PM (lwb_sales_noon_whatsapp_setup.sql)
+    const noon = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.noon ?? '')) ? String(body.noon) : '';
+    let date = tij || sales || noon || String(body?.date || '').slice(0, 10);
     if (!hand && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return json(400, { error: 'date required' });
     const claim = hand ? await db.rpc('lwb_handover_wa_claim', { p_batch: hand })
       : tij ? await db.rpc('lwb_tijori_wa_claim', { p_date: tij })
+      : noon ? await db.rpc('lwb_sales_noon_claim', { p_date: noon, p_test_user: body?.test_user || null })
       : sales ? await db.rpc('lwb_sales_day_claim', { p_date: sales, p_test_user: body?.test_user || null })
       : await db.rpc('lwb_daily_wa_claim', { p_date: date, p_test_user: body?.test_user || null, p_only: body?.only || null });
     if (claim.error) return json(500, { error: claim.error.message });
