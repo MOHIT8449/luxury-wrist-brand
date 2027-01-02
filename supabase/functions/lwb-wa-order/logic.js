@@ -537,7 +537,8 @@ export function apiBody(to, m) {
   if (m.type === "list") return { ...base, type: "interactive", interactive: { type: "list", body: { text: cut(m.body, 1024) },
     action: { button: cut(m.button, 20), sections: m.sections.map((s) => ({ title: cut(s.title, 24),
       rows: s.rows.slice(0, MAX_ROWS).map((r) => ({ id: cut(r.id, 200), title: cut(r.title, 24), ...(r.description ? { description: cut(r.description, 72) } : {}) })) })) } } };
-  if (m.type === "cta") return { ...base, type: "interactive", interactive: { type: "cta_url", body: { text: cut(m.body, 1024) },
+  if (m.type === "cta") return { ...base, type: "interactive", interactive: { type: "cta_url",
+    ...(m.image ? { header: { type: "image", image: { link: m.image } } } : {}), body: { text: cut(m.body, 1024) },
     ...(m.footer ? { footer: { text: cut(m.footer, 60) } } : {}),
     action: { name: "cta_url", parameters: { display_text: cut(m.button, 20), url: m.url } } } };
   if (m.type === "catalog") return { ...base, type: "interactive", interactive: { type: "catalog_message", body: { text: cut(m.body, 1024) },
