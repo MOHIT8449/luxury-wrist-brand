@@ -6,8 +6,10 @@
 //   state  : {mode:'staff', stage:'idle'|'code'|'date', kind, codeAt}
 //   input  : {kind:'text', text} | {kind:'pick', id}
 //   ctx    : {who:{name, role, verified}, today:'YYYY-MM-DD' (India), now: ms}
-//   action : {type:'send_code'} | {type:'check_code', code} | {type:'report', kind, from, to, label} | {type:'logout'}
+//   action : {type:'send_code'} | {type:'check_code', code} | {type:'report', kind, from, to, label} | {type:'logout'} | {type:'demo', name} | {type:'demo_press', id}
 // After a report index.ts calls reportReplies(data, ctx) for the text + buttons.
+
+import { demoName, DEMO_ROLES } from "./demo.js";
 
 const cut = (s, n) => { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 
@@ -154,6 +156,12 @@ export function staffStep(state, input, ctx) {
     return out([{ type: "text", body: "Hello " + w.name + " 🙏\nThe WhatsApp menu is not available for " + (ROLE_NAME[w.role] || w.role) + " yet. Please use https://luxurywristbrand.com" }]);
   }
 
+  // The team demo has no party's data, so it works before the number is verified too.
+  const demoRole = DEMO_ROLES.includes(w.role);
+  if (demoRole && pick === "demo:start") return out([], { type: "demo_team", tapped: true });
+  if (demoRole && !pick && demoName(text) === "") return out([], { type: "demo_team" });
+  if (demoRole && st.demo?.team && pick.startsWith("demo:")) return out([], { type: "demo_press", id: pick });
+
   // ---- first time: verify the number with a 6-digit code ----
   if (!w.verified) {
     const code = text.replace(/\s/g, "").match(/^\d{6}$/);
@@ -166,6 +174,12 @@ export function staffStep(state, input, ctx) {
     return out([{ type: "buttons", body: "🔐 Please type the 6-digit code sent above.", buttons: [{ id: "v:resend", title: "🔁 Send new code" }] }]);
   }
 
+  // Admin, Sales Head, Salesman: a party's WhatsApp order as the party sees it (demo.js).
+  if (demoRole) {
+    const name = pick ? null : demoName(text);
+    if (name !== null) { st = { ...st, stage: "idle", kind: "" }; return out([], { type: "demo", name }); }
+    if (pick.startsWith("demo:")) return out([], { type: "demo_press", id: pick });
+  }
   if (pick === "x:logout") {
     st = { mode: "staff", stage: "idle", kind: "", codeAt: 0 };
     return out([{ type: "text", body: "✅ Logged out. Next time you send \"Hi\" you will need to verify with a code again." }], { type: "logout" });

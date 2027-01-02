@@ -3,6 +3,14 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## WhatsApp: demo of a party's order for Admin, Sales Head, Salesman (2 Jan 2027)
+
+- Mohit: first send me the demo of how a party orders on WhatsApp: a post of the day (250 ml Thums Up, Sprite, Fanta, Coke, Limca) with Order Now below it. For now it is for Admin, Sales Head and Salesmen, no parties. They type "Demo <party name>" to 99926 99905 (`supabase/functions/lwb-wa-order/demo.js`).
+- A salesman can pick only his own parties (`lwb_party_salesman`).
+- He gets the post (`assets/wa-posts/`, 1.91:1 so a Meta template can use it too), the order page at that party's rate, the bill and the last message. The demo is `state.demo` in his own staff session; `pageCall` checks again that the number is verified staff of those roles. Nothing goes to the party, and the `demo:` buttons never reach `lwb_web_order_intake`.
+- Team post (Mohit, same day): "Mr. <name>, please Order Now", a demo line below, to Admin, Sales Heads and Salesmen. "Demo" alone gives it. To send it first, `lwb-wa-order?team=1` with the daily-report secret, from SQL (`net.http_post`): `{"a":"template"}` makes the Meta template `lwb_team_order_post_demo` or gives its status; `{"a":"send","users":[ids]}` sends it. The server refuses everyone except those roles. Order Now opens a demo page (DEMO PARTY, grade C), also before the number is verified, because it has no party data. Delivery results: function log lines `wa status`.
+- Sending the post to parties is NOT built. Outside 24 hours after a party's own message, WhatsApp takes only an approved Meta template.
+
 ## Back from New PO logged the salesman out (Mohit, 2 Jan 2027)
 
 - Complaint (Bimal): Back asks OTP. On Android Chrome, Back answers a page's calls from the browser's stored copy. New PO (`maybeSingle`, a list) and the Dashboard (`single`, one object) read `user_profiles` at the same address, so the Dashboard got the list, took the account as not active and called `signOut()`. A salesman needs OTP at every login, so it asked again.
