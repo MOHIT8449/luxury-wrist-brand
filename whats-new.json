@@ -1,6 +1,8 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
+    {"id": 376, "date": "2027-01-02", "roles": ["admin", "accounts", "cashier"], "page": "party-billing.html",
+     "en": {"t": "Rajnigandha: full bill in Make bill", "d": "In Bills to make, Make bill on a Rajnigandha PO shows every SKU with its quantity and amount, and the full bill total, ready to enter in Tally. Invoice no. and amount are entered as before."}},
     {"id": 375, "date": "2027-01-02", "roles": ["admin"], "page": "whatsapp-reports.html",
      "en": {"t": "Coca-Cola sales on WhatsApp at 1 PM and 6:30 PM", "d": "The Coca-Cola sales report now comes twice a day, at 1 PM and 6:30 PM, with two images: only salesmen, and office with salesmen. Both times can be changed in WhatsApp Reports. The 7 PM report is the same as before."}},
     {"id": 374, "date": "2027-01-02", "roles": ["admin"], "page": "whatsapp-reports.html",
