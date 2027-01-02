@@ -19,7 +19,7 @@ function fake(T){
     o.range=(a,b)=>{rows=rows.slice(a,b+1);return o};
     o.eq=(k,v)=>{rows=rows.filter(r=>!(k in r)||r[k]===v);return o};o.in=(k,v)=>{rows=rows.filter(r=>!(k in r)||v.includes(r[k]));return o};
     o.single=o.maybeSingle=()=>{one=true;return o};return o};
-  const rpc=(fn,a)=>{const o={then(x,y){let data=null,error=null;
+  const rpc=(fn,a)=>{const o={then(x,y){let data=T.__rpc&&fn in T.__rpc?JSON.parse(JSON.stringify(T.__rpc[fn])):null,error=null;
     if(window.__fail[fn])error={message:window.__fail[fn]};
     if(["lwb_task_update","lwb_party_master_save"].includes(fn)){window.__calls.push([fn,a]);
       if(!error&&fn==="lwb_task_update"){const t=T.lwb_tasks.find(t=>t.id===a.p_id);if(a.p_status)t.status=a.p_status;t.done_at=a.p_status==="DONE"?new Date().toISOString():null}
@@ -29,10 +29,11 @@ function fake(T){
   window.supabase={createClient:()=>({from,rpc,channel:()=>ch,removeChannel(){},functions:{invoke:async()=>({data:null,error:null})},storage:{from:()=>({getPublicUrl:()=>({data:{publicUrl:""}}),createSignedUrl:async()=>({data:null})})},
     auth:{getSession:async()=>({data:{session}}),getUser:async()=>({data:{user}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({})}})};
 }
-export async function open(b,base,page,{role,...opts}={}){
+// data = more tables, rpc = answers of database calls by name (tests/stock-pages/fixtures.mjs)
+export async function open(b,base,page,{role,data,rpc,...opts}={}){
   const c=await b.newContext({viewport:{width:1366,height:800},...opts}),p=await c.newPage();p.errs=[];p.on("pageerror",e=>p.errs.push(e.message));
   await c.route("**/*",r=>{const u=r.request().url();
-    if(/vendor\/supabase-js/.test(u))return r.fulfill({contentType:"text/javascript",body:"("+fake+")("+JSON.stringify(tables(role))+")"});
+    if(/vendor\/supabase-js/.test(u))return r.fulfill({contentType:"text/javascript",body:"("+fake+")("+JSON.stringify({...tables(role),...data,__rpc:rpc||{}})+")"});
     if(/\/whats-new\.json/.test(u))return r.fulfill({contentType:"application/json",body:'{"items":[]}'});
     return u.startsWith(base)?r.continue():r.abort()});
   await p.goto(base+"/"+page);p.calls=()=>p.evaluate(()=>window.__calls);return p;

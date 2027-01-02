@@ -233,13 +233,19 @@
   // get() -> [host, [[head, buttons]]]; an empty row is left out.
   const FILTERS={
     "live-tracking":()=>[$(".lt-tools"),[["View",$$("#tabs button")],["Show",$("#filt").hidden?[]:$$("#filt button")],["Show",$("#rec").hidden?[]:$$("#recFilt button")],["Days",$("#rec").hidden?[]:$$("#recRange button")]]],
-    "vehicle-report":()=>[$(".vr-bar"),[["Delivery",$$(".vr-bar>.vr-tab")],["Group by",$$("#subView .vr-tab")]]]
+    "vehicle-report":()=>[$(".vr-bar"),[["Delivery",$$(".vr-bar>.vr-tab")],["Group by",$$("#subView .vr-tab")]]],
+    "inventory":()=>[row("tabs"),[["Stock",$$("#tabs .hc-tab[data-tab]")],["Show",$("#chips").hidden?[]:$$("#chips .hc-chip")]]],
+    "stock-transfer":()=>[row("tabs"),[["View",$$("#tabs .erp-pill")]]],
+    "purchase-claims":()=>[row("tabs"),[["Claims",$$("#tabs .erp-pill")]]],
+    "purchase-register":()=>[row("tabs"),[["Bills",$$("#tabs .pr-tab")]]]
   };
+  // A line of our own just above the page's tabs: these pages draw their tab row again and again.
+  function row(id){const t=$("#"+id);let r=$(".lp-row");if(t&&!r){r=D.createElement("div");r.className="lp-row";t.before(r)}return r}
   const PAGE=location.pathname.split("/").pop().replace(/\.html$/,"");
   function rowsPage(){
     const get=FILTERS[PAGE],main=$(".erp-main");if(!get||!main||main.hidden||!get()[0]||!get()[1][0][1].length)return false;
-    const word=b=>txt(b).replace(/^[^\p{L}\p{N}]+/u,""),on=b=>/(^| )(on|active)( |$)/.test(b.className);
-    const groups=()=>get()[1].filter(g=>g[1].length).map(([head,l])=>({head,items:l.map(b=>{const w=word(b),m=/^Last/.test(w)?null:w.match(/^(.+?)\s*\(?(\d+)\)?$/);return{t:m?m[1]:w,n:m?m[2]:"",on:on(b),run:()=>b.click()}})}));
+    const word=b=>{const c=b.cloneNode(true),n=$("b,.n",c),v=n?txt(n):"";$$("i,b,.n",c).forEach(x=>x.remove());return(txt(c)+(n?" "+v:"")).trim().replace(/^[^\p{L}\p{N}]+/u,"")},on=b=>/(^| )(on|active)( |$)/.test(b.className);
+    const groups=()=>get()[1].filter(g=>g[1].length).map(([head,l])=>({head,items:l.map(b=>{const w=word(b),m=/^Last/.test(w)?null:w.match(/^(.+?)\s*\(?(\d+)\)?$/);return{t:m?m[1]:w,n:m?m[2]:"",s:m&&$(".lp-row")?m[1]+" · "+m[2]:"",on:on(b),run:()=>b.click()}})}));
     let was="";const run=()=>{if(!MQ.matches)return;const g=groups(),k=JSON.stringify(g);if(k===was)return;was=k;pill(get()[0],groups,"View")};
     B.classList.add("lp-rows");run();new MutationObserver(run).observe(main,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["class","hidden"]});PG.run=run;return true;
   }

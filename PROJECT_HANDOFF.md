@@ -1,5 +1,13 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Stock and purchase pages in the phone design (30 Dec 2026)
+
+- Goods Inward, Purchase List, Purchase Claims, Inventory, Goods in Transit, Opening Stock, Stock Transfer, Night Stock Audit, Damage Register, Godown Report, Sales Return.
+- Phone: tab rows of Inventory, Stock Transfer, Purchase Claims and Purchase List are one filter button (`FILTERS`; it sits in `.lp-row`, our own line above `#tabs`, because these pages redraw their tabs). "Add" and "+ New Entry" stay next to it. Counters of Purchase List / Claims are the swipe card.
+- Line icons on all of them (new drawings in `lwb-icons.js`).
+- Fixed on the way: Purchase Claims cut the last action button on a phone; Purchase List hid 2 of 5 counters on a phone; Stock Transfer counters were in the small label size; links in a page title had their text at the top edge (end of `lwb-tables.css`).
+- No SQL, no change in rights or numbers. Test: `tests/stock-pages` (made-up data in `fixtures.mjs`; `open()` of `tests/web-patterns/harness.mjs` now takes `data` and `rpc`).
+
 ## Coca-Cola sales on WhatsApp at 1 PM (2 Jan 2027)
 
 - Mohit (voice): every day at 1 PM the day's Coca-Cola sales like the night report images; Rajnigandha never in it.
