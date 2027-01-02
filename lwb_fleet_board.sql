@@ -54,12 +54,15 @@ begin
   )
   select coalesce(jsonb_agg(jsonb_build_object(
     'plate',vehicle_no,'trip',trip_id,'kg',total_weight,'bay',loaded_from,'at',assigned_at,
-    'previous',coalesce(greatest(finished,out_at,loading_completed_at,loading_started_at,assigned_at)<midnight,true),
+    -- A trip belongs to the day it was loaded (else assigned), not the day it went out or was marked
+    -- delivered: on 21 Dec an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made them count as today's trips.
+    'previous',coalesce(coalesce(loading_started_at,assigned_at)<midnight,true),
     'state',case when finished is not null then 'Completed'
       when out_at is not null then 'On road' when status='loading' then 'Loading'
       when status in ('loaded','invoiced','dispatched') then 'Ready' else 'Waiting' end
   ) order by assigned_at),'[]'::jsonb) into rows_json from moves
-  where finished is null or finished>=midnight and finished<midnight+interval '1 day';
+  where finished is null
+     or coalesce(loading_started_at,assigned_at)>=midnight and finished>=midnight and finished<midnight+interval '1 day';
   return jsonb_build_object('moves',rows_json,'fleet',(select coalesce(jsonb_agg(jsonb_build_object(
     'plate',vehicle_no,'kg',capacity_kg,'own',ownership<>'TRANSPORTER','type',body_type,'model',vehicle_type)
     order by vehicle_no),'[]'::jsonb)

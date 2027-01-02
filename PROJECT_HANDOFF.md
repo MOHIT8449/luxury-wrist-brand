@@ -1,5 +1,7 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## 21 December 2026 — Trips tab: count a trip on its loading day (Mohit)
+`lwb_fleet_board.sql`: a PO is "today" only when it was loaded today (`loading_started_at`, else `assigned_at`); before, the latest of out / delivered / loading / assigned decided it. On 21 Dec at 08:46 an Admin bulk mark (Out + Delivered) of 18-19 Dec POs made GJ05CY1702, GJ05CY3712, GJ05CY3870, GJ07TU7996 etc. show 3-4 "trips today". Older POs finished today are no longer returned; older POs still open stay as "previous" (Earlier PO open / Check older PO).
 ## Coca-Cola sales on WhatsApp at 1 PM (2 Jan 2027)
 
 - Mohit (voice): every day at 1 PM the day's Coca-Cola sales like the night report images; Rajnigandha never in it.
