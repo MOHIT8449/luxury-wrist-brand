@@ -3,6 +3,13 @@
 ## 21 December 2026 — Printed PO: Godown Manager / Vehicle / Driver blank before Transport (Mohit)
 Mohit's photo of LXY-01417 (printed 21/12 10:25 AM) had "—" for Vehicle No., Driver and Godown Manager. Cause: the A5 PO reads them from the latest `dispatch_assignments` row (+ `lwb_order_pickup` for Self Pickup); LXY-01417 was approved but had no Transport row at all (still none at 14:30 IST), so there was nothing to print. Fields read were correct. Print PO opens right after approval by design (19 Nov 2026), and the Godown Manager is chosen only in 🚚 Transport. `warehouse-orders.html` A5 PO: an empty Vehicle / Driver / Godown Manager prints a dotted write-in line instead of "—", plus a note "Transport not assigned yet. Write by hand, or print again after 🚚 Transport." when all three are empty. Once Transport is saved, the reprint shows the names. Rajnigandha slip and the Delivery Challan are unchanged.
 
+## Coca-Cola sales on WhatsApp at 1 PM (2 Jan 2027)
+
+- Mohit (voice): every day at 1 PM the day's Coca-Cola sales like the night report images; Rajnigandha never in it.
+- `lwb_sales_noon_whatsapp_setup.sql`: `lwb_sales_noon_docs` takes the Coca-Cola images of `lwb_sales_day_docs` and makes four: with office, without office (salesmen only), office only (Sales Heads and Admin), SKU-wise; each has the time. `_claim / _call / _tick / _page / _save / _test` as in the night report; cron `lwb_sales_noon_whatsapp`. Log kind `SALES_NOON`, so the night report's "After last report" is not touched.
+- Edge Function `lwb-daily-whatsapp` body `{noon: date}`. Switch, time (`lwb_daily_wa_config.noon_on / noon_time`) and Test to me: WhatsApp Reports.
+- Test: `tests/daily-whatsapp/sales-noon.test.mjs`.
+
 ## WhatsApp: demo of a party's order for Admin, Sales Head, Salesman (2 Jan 2027)
 
 - Mohit: first send me the demo of how a party orders on WhatsApp: a post of the day (250 ml Thums Up, Sprite, Fanta, Coke, Limca) with Order Now below it. For now it is for Admin, Sales Head and Salesmen, no parties. They type "Demo <party name>" to 99926 99905 (`supabase/functions/lwb-wa-order/demo.js`).
