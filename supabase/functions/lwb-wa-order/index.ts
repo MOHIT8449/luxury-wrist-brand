@@ -291,8 +291,19 @@ async function teamCall(db: any, body: any, graphUrl: string, token: string, pho
   const asJson = (v: any) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(v) });
   if (body?.a === "template") {
     const info = (await meta("/debug_token?input_token=" + encodeURIComponent(token))).data || {};
-    const waba = (info.granular_scopes || []).filter((g: any) => /^whatsapp_business_/.test(g.scope)).flatMap((g: any) => g.target_ids || [])[0] || String(body.waba || "");
-    if (!/^\d+$/.test(waba)) return { error: "no_account", scopes: info.scopes || [] };
+    // The WhatsApp account that has our number: from the token, the system user's accounts, or the id Meta's webhook showed in the log.
+    let ids: string[] = (info.granular_scopes || []).filter((g: any) => /^whatsapp_business_/.test(g.scope)).flatMap((g: any) => g.target_ids || []), why = "";
+    if (!ids.length) {
+      try { ids = ((await meta("/" + (info.user_id || "me") + "/assigned_whatsapp_business_accounts?fields=id,name")).data || []).map((x: any) => String(x.id)); }
+      catch (e) { why = (e as Error).message; }
+    }
+    if (/^\d+$/.test(String(body.waba || ""))) ids.unshift(String(body.waba));
+    let waba = "";
+    for (const id of new Set(ids)) {
+      const n = await meta("/" + id + "/phone_numbers?fields=id").catch((e) => { why = e.message; return {}; });
+      if ((n.data || []).some((x: any) => String(x.id) === phoneId)) { waba = id; break; }
+    }
+    if (!waba) return { error: "no_account", tried: ids.length, why, scopes: info.scopes || [] };
     const find = async () => ((await meta("/" + waba + "/message_templates?fields=name,status,category,rejected_reason&name=" + TEAM_TEMPLATE.name)).data || []).find((t: any) => t.name === TEAM_TEMPLATE.name);
     const old = await find();
     if (old) return { template: old };
@@ -410,7 +421,7 @@ Deno.serve(async (req) => {
         if (!id || !status) continue;
         const er = (st.errors || [])[0];
         const msg = er ? ((er.code ? er.code + ": " : "") + (er.error_data?.details || er.title || er.message || "")).slice(0, 280) : null;
-        if (status !== "read") console.log("wa status", id, status, msg || "");
+        if (status !== "read") console.log("wa status", id, status, msg || "", "account", String(entry?.id || ""));
         try { await db.rpc("lwb_trip_wa_status", { p_wa_id: id, p_status: status, p_error: msg }); } catch { /* not set up */ }
       }
       const names = new Map((v.contacts || []).map((c: any) => [String(c.wa_id), String(c?.profile?.name || "").slice(0, 60)]));
