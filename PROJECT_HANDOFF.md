@@ -8,6 +8,14 @@
 - Outstanding rule, for reference: it starts with the Tally bill, not with Delivered. Two places also count loaded POs without a bill: the brand figure on the Dashboard (`lwb_company_overview`) and Party due (`lwb_party_credit`).
 - Test: `tests/undo-delivered`.
 
+## WhatsApp: demo of a party's order for Admin, Sales Head, Salesman (2 Jan 2027)
+
+- Mohit: first send me the demo of how a party orders on WhatsApp: a post of the day (250 ml Thums Up, Sprite, Fanta, Coke, Limca) with Order Now below it. For now it is for Admin, Sales Head and Salesmen, no parties. They type "Demo <party name>" to 99926 99905 (`supabase/functions/lwb-wa-order/demo.js`).
+- A salesman can pick only his own parties (`lwb_party_salesman`).
+- He gets the post (`assets/wa-posts/`, 1.91:1 so a Meta template can use it too), the order page at that party's rate, the bill and the last message. The demo is `state.demo` in his own staff session; `pageCall` checks again that the number is verified staff of those roles. Nothing goes to the party, and the `demo:` buttons never reach `lwb_web_order_intake`.
+- Team post (Mohit, same day): "Mr. <name>, please Order Now", a demo line below, to Admin, Sales Heads and Salesmen. "Demo" alone gives it. To send it first, `lwb-wa-order?team=1` with the daily-report secret, from SQL (`net.http_post`): `{"a":"template"}` makes the Meta template `lwb_team_order_post_demo` or gives its status; `{"a":"send","users":[ids]}` sends it. The server refuses everyone except those roles. Order Now opens a demo page (DEMO PARTY, grade C), also before the number is verified, because it has no party data. Delivery results: function log lines `wa status`.
+- Sending the post to parties is NOT built. Outside 24 hours after a party's own message, WhatsApp takes only an approved Meta template.
+
 ## Back from New PO logged the salesman out (Mohit, 2 Jan 2027)
 
 - Complaint (Bimal): Back asks OTP. On Android Chrome, Back answers a page's calls from the browser's stored copy. New PO (`maybeSingle`, a list) and the Dashboard (`single`, one object) read `user_profiles` at the same address, so the Dashboard got the list, took the account as not active and called `signOut()`. A salesman needs OTP at every login, so it asked again.
