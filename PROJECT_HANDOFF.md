@@ -6,6 +6,12 @@ Self Pickup POs were already on Gate Pass > Out (`lwb_gate_board` lists every lo
 ## 21 December 2026 — Out for delivery without Trip OTP (TEMPORARY) + no-app drivers (Mohit, voice)
 A driver with no app login (third-party vehicle, e.g. GOPAL PAWAR · GJ19Y9416) never gets an `lwb_dtrip` row, so there was never an OTP for him: `lwb_gate_out` has no OTP check (LXY-01405 went out 21 Dec 10:46 IST). Then Mohit asked: "अभी टेम्पररी ... विदाउट OTP सभी का आउट ऑफ डिलीवरी". New `lwb_trip_start_at_gate_setup.sql`: an AFTER INSERT trigger on `lwb_po_out_delivery` runs `lwb_dtrip_ensure` for the driver logins on that PO's mobile and touches READY trips that have the PO as a stop; a BEFORE INSERT/UPDATE trigger on `lwb_dtrip` turns a READY trip with any stop already out into STARTED (`start_how = 'GATE'`, bell "Out for delivery at the gate (no OTP)"). Switch: `lwb_trip_gate_settings.auto_start` (true now; set false to bring the OTP back), read by `lwb_trip_gate_auto()`. `gate-pass.html`: each waiting vehicle shows **🚚 Trip starts on Out** / **📵 No app · no OTP** (or 🔑 OTP after Out when the switch is off); no Trip OTP buttons while auto start is on; the Out toast says the trip started. Busy-vehicle rule (PR 902) unchanged. Test: `tests/driver-trip/trip-start-at-gate.test.mjs` (3 tests).
 
+## Back from New PO logged the salesman out (Mohit, 2 Jan 2027)
+
+- Complaint (Bimal): Back asks OTP. On Android Chrome, Back answers a page's calls from the browser's stored copy. New PO (`maybeSingle`, a list) and the Dashboard (`single`, one object) read `user_profiles` at the same address, so the Dashboard got the list, took the account as not active and called `signOut()`. A salesman needs OTP at every login, so it asked again.
+- `fresh-read.js`, right after `vendor/supabase-js` on every page: database and login reads use `cache: "no-store"`, so they always ask the server. **New pages must load it too** (the test checks).
+- OTP rules are not changed. Test: `tests/menu-links/back-cache.test.mjs` (own small server, because Playwright routes skip the browser's store).
+
 ## Out for delivery: vehicle box removed (Mohit, 30 Dec 2026)
 PO / Sales > Out: the whole "Out for delivery · n / n vehicles" box is gone (heading, Refresh GPS, vehicle cards, one-minute GPS refresh). `out-fleet.js` and
 `tests/out-fleet` are deleted, so the page makes no GPS calls for the list. Each PO row still shows its vehicle, driver and Out time. Unchanged: the small map inside a
