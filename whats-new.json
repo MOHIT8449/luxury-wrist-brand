@@ -1,6 +1,7 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
+    {"id": 376, "date": "2027-01-02", "roles": ["manager", "warehouse"], "page": "warehouse-orders.html", "en": {"t": "Printed PO: Vehicle, Driver and Godown Manager blanks before Transport", "d": "A PO printed before 🚚 Transport now shows a dotted line to write Vehicle, Driver and Godown Manager by hand, with a note. Print again after Transport to get the names."}},
     {"id": 375, "date": "2027-01-02", "roles": ["admin"], "page": "whatsapp-reports.html",
      "en": {"t": "Coca-Cola sales on WhatsApp at 1 PM and 6:30 PM", "d": "The Coca-Cola sales report now comes twice a day, at 1 PM and 6:30 PM, with two images: only salesmen, and office with salesmen. Both times can be changed in WhatsApp Reports. The 7 PM report is the same as before."}},
     {"id": 374, "date": "2027-01-02", "roles": ["admin"], "page": "whatsapp-reports.html",
