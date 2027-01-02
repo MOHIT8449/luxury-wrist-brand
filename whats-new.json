@@ -1,6 +1,8 @@
 {
   "_help": "What's new popup (whats-new.js). EVERY PR adds ONE entry at the TOP of items: id = previous top id + 1, date = merge day (YYYY-MM-DD, IST), roles = who the change is for (admin, manager = Sales Head, accounts, cashier, sales = Salesman, warehouse = Godown Manager, transport, driver, or * for everyone; shown as tags, but ONLY Admin ever sees this list, since 16 Dec 2026), page = the page to open (optional), en = short title (t) + one or two simple lines (d), in English only (no Hindi since 21 Dec 2026). See CLAUDE.md.",
   "items": [
+    {"id": 373, "date": "2027-01-02", "roles": ["admin"], "page": "whatsapp-reports.html",
+     "en": {"t": "Coca-Cola sales on WhatsApp at 1 PM every day", "d": "Every day at 1 PM you get today's Coca-Cola sales as images like the night report: each salesman, salesmen total, office total and SKU-wise. Rajnigandha is not in it. Time, on / off and Test to me are in WhatsApp Reports."}},
     {"id": 372, "date": "2027-01-02", "roles": ["*"], "page": "order-entry.html",
      "en": {"t": "Back from New PO no longer logs you out", "d": "On Android phones, Back or the X on New PO could log the user out and ask for password and OTP again. Now the Dashboard opens and you stay logged in. After Back, pages also show the latest numbers. OTP rules are the same."}},
     {"id": 371, "date": "2027-01-01", "roles": ["admin", "manager", "warehouse"], "page": "warehouse-orders.html",

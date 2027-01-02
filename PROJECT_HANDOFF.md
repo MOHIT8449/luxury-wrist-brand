@@ -1,5 +1,12 @@
 # LUXURY WRIST BRAND ERP — Project Handover
 
+## Coca-Cola sales on WhatsApp at 1 PM (2 Jan 2027)
+
+- Mohit (voice): every day at 1 PM the day's Coca-Cola sales like the night report images; Rajnigandha never in it.
+- `lwb_sales_noon_whatsapp_setup.sql`: `lwb_sales_noon_docs` takes the Coca-Cola images of `lwb_sales_day_docs` and adds SALESMEN TOTAL, OFFICE TOTAL (Sales Heads and Admin) and the time. `_claim / _call / _tick / _page / _save / _test` as in the night report; cron `lwb_sales_noon_whatsapp`. Log kind `SALES_NOON`, so the night report's "After last report" is not touched.
+- Edge Function `lwb-daily-whatsapp` body `{noon: date}`. Switch, time (`lwb_daily_wa_config.noon_on / noon_time`) and Test to me: WhatsApp Reports.
+- Test: `tests/daily-whatsapp/sales-noon.test.mjs`.
+
 ## Back from New PO logged the salesman out (Mohit, 2 Jan 2027)
 
 - Complaint (Bimal): Back asks OTP. On Android Chrome, Back answers a page's calls from the browser's stored copy. New PO (`maybeSingle`, a list) and the Dashboard (`single`, one object) read `user_profiles` at the same address, so the Dashboard got the list, took the account as not active and called `signOut()`. A salesman needs OTP at every login, so it asked again.
