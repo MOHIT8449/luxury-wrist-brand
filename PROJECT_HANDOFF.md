@@ -8,6 +8,12 @@
 - Outstanding rule, for reference: it starts with the Tally bill, not with Delivered. Two places also count loaded POs without a bill: the brand figure on the Dashboard (`lwb_company_overview`) and Party due (`lwb_party_credit`).
 - Test: `tests/undo-delivered`.
 
+## Back from New PO logged the salesman out (Mohit, 2 Jan 2027)
+
+- Complaint (Bimal): Back asks OTP. On Android Chrome, Back answers a page's calls from the browser's stored copy. New PO (`maybeSingle`, a list) and the Dashboard (`single`, one object) read `user_profiles` at the same address, so the Dashboard got the list, took the account as not active and called `signOut()`. A salesman needs OTP at every login, so it asked again.
+- `fresh-read.js`, right after `vendor/supabase-js` on every page: database and login reads use `cache: "no-store"`, so they always ask the server. **New pages must load it too** (the test checks).
+- OTP rules are not changed. Test: `tests/menu-links/back-cache.test.mjs` (own small server, because Playwright routes skip the browser's store).
+
 ## Out for delivery: vehicle box removed (Mohit, 30 Dec 2026)
 PO / Sales > Out: the whole "Out for delivery · n / n vehicles" box is gone (heading, Refresh GPS, vehicle cards, one-minute GPS refresh). `out-fleet.js` and
 `tests/out-fleet` are deleted, so the page makes no GPS calls for the list. Each PO row still shows its vehicle, driver and Out time. Unchanged: the small map inside a
