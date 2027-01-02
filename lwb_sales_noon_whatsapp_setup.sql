@@ -1,8 +1,10 @@
 -- LUXURY WRIST BRAND ERP — 1 PM COCA-COLA SALES REPORT ON WHATSAPP TO ADMIN (Mohit, 2 Jan 2027)
 --
--- Every day at 1 PM each Admin gets the night report's two images for Coca-Cola only, up to that minute:
---   1. by person: salesmen, SALESMEN TOTAL, office (Sales Heads, Admin), OFFICE TOTAL, TOTAL
---   2. SKU-wise
+-- Every day at 1 PM each Admin gets Coca-Cola sales as images like the night report, up to that minute:
+--   1. with office: salesmen, SALESMEN TOTAL, office (Sales Heads, Admin), OFFICE TOTAL, TOTAL
+--   2. without office: salesmen only
+--   3. office only: Sales Heads and Admin
+--   4. SKU-wise
 -- Rajnigandha and Direct Vehicle images are never in it.
 -- Numbers come from lwb_sales_day_docs (the night report), so both follow one rule. The night report is unchanged.
 -- Run after lwb_sales_day_whatsapp_setup.sql. Own switch and time: Reports > WhatsApp Reports.
@@ -15,12 +17,12 @@ BEGIN;
 ALTER TABLE public.lwb_daily_wa_config ADD COLUMN IF NOT EXISTS noon_on boolean NOT NULL DEFAULT true;
 ALTER TABLE public.lwb_daily_wa_config ADD COLUMN IF NOT EXISTS noon_time time NOT NULL DEFAULT '13:00';
 
--- The Coca-Cola images of the night report, with the two group totals and the time in the Date row
+-- The Coca-Cola images of the night report, split by group, with the time in the Date row
 CREATE OR REPLACE FUNCTION public.lwb_sales_noon_docs(p_date date, p_now timestamptz DEFAULT now())
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $fn$
 DECLARE d jsonb; r jsonb; out jsonb := '[]'::jsonb; rows jsonb; sm jsonb; ofc jsonb; tail jsonb; tot jsonb; v_sm boolean;
-  s numeric[]; t numeric[]; v_when text;
+  s numeric[]; t numeric[]; v_when text; top jsonb; r_sm jsonb; r_of jsonb;
 BEGIN
   v_when := to_char(p_date, 'DD/MM/YYYY') || CASE WHEN (p_now AT TIME ZONE 'Asia/Kolkata')::date = p_date
               THEN ' · up to ' || to_char(p_now AT TIME ZONE 'Asia/Kolkata', 'FMHH12:MI AM') ELSE '' END;
@@ -47,11 +49,18 @@ BEGIN
     IF tot IS NOT NULL THEN
       -- office = total less salesmen, so the three totals always agree
       t := ARRAY[public.lwb_sales_noon_n(tot->1->>1), public.lwb_sales_noon_n(tot->1->>2), public.lwb_sales_noon_n(tot->1->>3)];
-      rows := rows || sm
-        || jsonb_build_array(jsonb_build_array('tr', jsonb_build_array('SALESMEN TOTAL', s[1]::text, public.lwb_wa_num(s[2]), public.lwb_wa_inr(s[3])), true))
-        || ofc
-        || jsonb_build_array(jsonb_build_array('tr', jsonb_build_array('OFFICE TOTAL', (t[1] - s[1])::text, public.lwb_wa_num(t[2] - s[2]), public.lwb_wa_inr(t[3] - s[3])), true))
-        || jsonb_build_array(tot) || tail;
+      r_sm := jsonb_build_array(jsonb_build_array('tr', jsonb_build_array('SALESMEN TOTAL', s[1]::text, public.lwb_wa_num(s[2]), public.lwb_wa_inr(s[3])), true));
+      r_of := jsonb_build_array(jsonb_build_array('tr', jsonb_build_array('OFFICE TOTAL', (t[1] - s[1])::text, public.lwb_wa_num(t[2] - s[2]), public.lwb_wa_inr(t[3] - s[3])), true));
+      top := rows;
+      -- the notes (not approved yet ...) are about all orders, so only the first image has them
+      out := out || jsonb_build_array(
+        jsonb_build_object('key', 'coca-people', 'title', 'Coca-Cola sales with office',
+          'doc', jsonb_build_object('who', 'COCA-COLA · WITH OFFICE', 'rows', top || sm || r_sm || ofc || r_of || jsonb_build_array(tot) || tail)),
+        jsonb_build_object('key', 'coca-salesmen', 'title', 'Coca-Cola sales without office',
+          'doc', jsonb_build_object('who', 'COCA-COLA · WITHOUT OFFICE', 'rows', top || sm || r_sm)),
+        jsonb_build_object('key', 'coca-office', 'title', 'Coca-Cola office sales',
+          'doc', jsonb_build_object('who', 'COCA-COLA · OFFICE ONLY', 'rows', top || ofc || r_of)));
+      CONTINUE;
     END IF;
     out := out || jsonb_build_array(jsonb_set(d, '{doc,rows}', rows));
   END LOOP;

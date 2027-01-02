@@ -70,19 +70,22 @@ const noon = (day = D, at = D + ' 13:02+05:30') => v('select lwb_sales_noon_docs
 
 test('Coca-Cola only: salesmen, office and total agree with the night report', async () => {
   const d = await noon(), night = await docs();
-  assert.deepEqual(d.map(x => x.key), ['coca-people', 'coca-sku']);
+  assert.deepEqual(d.map(x => x.key), ['coca-people', 'coca-salesmen', 'coca-office', 'coca-sku']);
+  assert.deepEqual(tr(d[1]), [['MAYUR', '1', '50', '22,000'], ['WILLIAM', '0', '0', 'No sale'], ['SALESMEN TOTAL', '1', '50', '₹ 22,000']]);
+  assert.deepEqual(tr(d[2]), [['HARSH (SALES HEAD)', '1', '87', '43,115'], ['VINAS', '1', '10', '4,500'], ['OFFICE TOTAL', '2', '97', '₹ 47,615']]);
+  assert.ok(!kv(d[1])['Not approved yet'] && !kv(d[2])['Not approved yet']);
   assert.deepEqual(tr(d[0]), [['MAYUR', '1', '50', '22,000'], ['WILLIAM', '0', '0', 'No sale'], ['SALESMEN TOTAL', '1', '50', '₹ 22,000'],
     ['HARSH (SALES HEAD)', '1', '87', '43,115'], ['VINAS', '1', '10', '4,500'], ['OFFICE TOTAL', '2', '97', '₹ 47,615'], ['TOTAL', '3', '147', '₹ 69,615']]);
   assert.equal(kv(d[0]).Date, '23/12/2026 · up to 1:02 PM');
   assert.equal(kv(d[0])['Not approved yet'], kv(night[0])['Not approved yet']);
-  assert.deepEqual(tr(d[1]), tr(night[1]));
+  assert.deepEqual(tr(d[3]), tr(night[1]));
   assert.ok(!/RAJNI|RG 2/.test(JSON.stringify(d)));
   assert.equal(kv((await noon(D, '2026-12-24 13:00+05:30'))[0]).Date, '23/12/2026');
 });
 
-test('no sale yet: one image, all zero', async () => {
+test('no sale yet: no SKU image, all zero', async () => {
   const d = await noon('2026-12-10');
-  assert.equal(d.length, 1);
+  assert.equal(d.length, 3);
   assert.deepEqual(tr(d[0]).slice(-1)[0].slice(1, 3), ['0', '0']);
 });
 
@@ -92,13 +95,13 @@ test('tick: from 1 PM for one hour, once, failed again, only Admin; night report
   assert.equal(await tick('12:55'), false); assert.equal(await tick('14:00'), false); assert.equal(await tick('13:00'), true);
   assert.deepEqual(await v('select body from net.calls'), {noon: D});
   const m = (await v('select lwb_sales_noon_claim($1)', [D])).messages;
-  assert.equal(m.length, 2); assert.deepEqual([...new Set(m.map(x => x.to))], ['919700000001']);
+  assert.equal(m.length, 4); assert.deepEqual([...new Set(m.map(x => x.to))], ['919700000001']);
   assert.equal((await v('select lwb_sales_noon_claim($1)', [D])).messages.length, 0);
   assert.equal(await tick('13:05'), false);
   await db.query(`update lwb_daily_wa_log set status='FAILED' where id=$1`, [m[1].id]);
   assert.equal(await tick('13:10'), true);
   assert.equal((await v('select lwb_sales_noon_claim($1)', [D])).messages.length, 1);
-  assert.equal((await v('select lwb_sales_noon_claim($1,$2)', [D, ADMIN])).messages.length, 2);   // test send
+  assert.equal((await v('select lwb_sales_noon_claim($1,$2)', [D, ADMIN])).messages.length, 4);   // test send
   assert.equal(JSON.stringify(await docs()), before);
   assert.equal((await v('select lwb_sales_day_claim($1)', [D])).messages.length, 4);
 });
